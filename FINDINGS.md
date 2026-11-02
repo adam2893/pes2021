@@ -112,3 +112,14 @@ Method: bounded linear decode from each stub target only, never following branch
 - The classifier calls 88% of already-catalogued bodies `ordinary`, against 85% of uncatalogued ones. **probable**: about 1,364 relocated ordinary functions are missing from the pesrecomp catalogue, and therefore from Ghidra's function list.
 - 156 uncatalogued bodies start with `pushfq`. That shape fits protector entry code. **guess**. Out of scope under rule 1; not analysed further.
 - Open question 6 is now partly answered: the pesrecomp sweep found 572 of 2,178 stub targets.
+
+## 2026-11-02: host skeleton runs on macOS
+
+Track: C, milestone 2 (macOS half). `CMakeLists.txt` plus `src/platform/sdl/main.cpp`: SDL3 (brew 3.4.18) window, event loop, a GPU render pass that clears to green, Esc or close to quit. `--frames N` exits after N presented frames, so it can be checked without a person.
+
+- `cmake -B build && cmake --build build -j2`, then `./build/pes_host --frames 120`: prints `gpu driver: metal` and `presented 120 frames`, exit 0. **confirmed** (run on this Mac, 2026-11-02).
+- Not done: the iPad/iOS build. It needs an iOS SDL3 build plus Xcode signing with the owner's Apple ID, so the owner has to be present.
+
+## 2026-11-02: referee chain decompiled for naming
+
+Track: B. `src/tools/ghidra_batch.py` runs pesrecomp's `ghidra_query.query()` for many addresses in one JVM (5 GB heap). 17 functions (the referee chain, its callees, and the three `.impdata` foul-scorer bodies) were decompiled in 10 s. Output goes to `private-reference/pc/ghidra/referee1/` (local only). Ghidra had no function at the four relocated bodies beyond their entry (`end == start`), so their pseudocode comes from Ghidra's fallback function.

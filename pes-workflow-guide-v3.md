@@ -1,0 +1,419 @@
+# PES 2021 Personal Reverse-Engineering, Modding and Porting Workflow (v3)
+
+**Audience:** an AI assistant working with me on a private, local project.
+**Owner:** me. I own the PC and PS4 copies of the game legally. Nothing from this project will be distributed. No Konami code, assets, decompiler output or derived tooling leaves my machine.
+
+**What changed from v2:**
+
+1. **The goal is now explicit: a platform-agnostic game.** I want native builds for macOS, iOS, iPadOS, Android and Linux, as well as Windows. v2 could not reach that: every v2 step runs inside the Windows exe, and v2 left the renderer, audio, file and OS layers until "much later". v3 adds **Track C, a portable engine host**, which starts now and grows alongside the PC work.
+2. **The PC hook work (Track B) becomes the oracle for the portable engine.** Each subsystem is written once, in portable C++, checked against the real game on PC through hooks, and then compiled unchanged into the portable host.
+3. **The boot-from-entry recomp (pesrecomp) is stopped, not paused.** It spent three weeks and 142 GB mostly running the protector (section 13). Its useful parts are kept.
+4. **Findings from 2026-11-02 are recorded:** the pinned exe hash, the section 12 checks, how Sider works, what FootballLife has already mapped, and the state of pesrecomp.
+
+---
+
+## 1. Goal
+
+Build my own **portable, readable, moddable engine** that plays PES 2021 from my installed game data on every platform I use. The original game stays the reference for behaviour.
+
+Concretely:
+
+1. a native build for macOS, iOS/iPadOS, Android, Linux and Windows,
+2. that loads my own installed PES 2021 data (CPKs, database, textures, models, animation, audio) at run time and never ships it,
+3. whose game logic I wrote myself as readable source, checked against the original where fidelity matters,
+4. and that I can extend with leagues, competitions, teams, kits, stadiums and new features.
+
+Success is **incremental on both sides**: the PC game keeps running with my hooks at every step, and the portable host runs on Mac and iPad at every step, doing a little more each milestone.
+
+**Scale, stated honestly.** `.trace` holds about 39 MB of game code. At v2's rule of thumb of one function per 480 bytes that is about 80,000 functions, and `.pdata` has room for about 150,000 unwind entries. Library code (CRT, STL, zlib, CRI middleware) gets replaced, not rebuilt, but the order of magnitude stands. This is a multi-year project of the size of OpenRCT2 or OpenMW. The plan is arranged so that each month still leaves something that runs.
+
+## 2. Ground rules for the AI
+
+1. **Do not attempt to remove, defeat, bypass, emulate or devirtualize Denuvo or the startup protector.** This includes running protector code inside a recompiler, emulator or interpreter to get the game to start. The protector lives in the startup path (`.impdata` and the CRT seam) and is out of scope. Work on the running original game and on the readable gameplay code. Reading XOR-obfuscated constants is fine (section 7.4). Reading ordinary functions that were relocated into `.impdata` is fine (section 6).
+2. **Evidence before names.** Every name, type and claim carries a confidence level and the evidence it rests on.
+3. **Reading is not verification.** Past bugs in this project passed visual inspection (adc/sbb carry, RCR overflow flag, `pop rsp`, LEA segment base). Anything that matters must be checked against behaviour in the running game.
+4. **Counts and values beat traces.** Hit counts at an address and values at an address are order-independent. Positional diffs across huge captures are not reliable.
+5. **State acceptance criteria before changing anything**, so "we moved the crash" cannot be reported as "we fixed it".
+6. **Community research is a map, not a specification.** Aoba's wiki, Sider's patterns, FootballLife's research and my own cross-check notes all start as `probable`. Promote only after checking against my exe and against behaviour.
+7. **Keep three kinds of code apart** (section 4): code I wrote, material derived from Konami binaries, and third-party projects.
+8. **Offline only.** Do not touch online or account features.
+9. **Report uncertainty plainly.** Do not call a mechanism "pinned down" until a falsifiable check passes.
+10. **Portable code has no platform in it.** Anything under `src/engine/` and `src/game/` uses no Windows types, no game memory layouts and no raw game addresses (section 10.2).
+11. **One thing at a time on this Mac.** It has 16 GB of RAM. Parallel builds of big generated code panicked it twice. Default to `-j2` and one long run at a time.
+
+## 3. Strategy
+
+| Option | Verdict |
+|---|---|
+| Static recomp of the PC exe, booting from its entry point (pesrecomp) | **Stopped.** Booting from entry means executing the protector first (rule 1). Even past that, the output still calls Win32 and Direct3D 11 everywhere, so a port would still need the whole platform layer, under code nobody can read. Keep its tools and records (section 13). |
+| Run the original under CrossOver, Wine or Proton | **A reference environment, not a route.** It already reaches the main menu on this Mac. It gives Mac and Linux only, never iOS, and no source. Useful for running the oracle on the Mac. |
+| Decompile the PC exe's gameplay code (`.trace` and relocated `.impdata` functions) | **Primary analysis.** The section 12 checks pass on my exe. |
+| Hook-and-replace in the PC exe (Track B) | **The oracle.** It proves each subsystem I write behaves like the original, inside the real game. |
+| **New portable engine host that loads my game data (Track C)** | **The route to every platform.** The OpenRCT2 and OpenMW model. Starts now. |
+| Decompile the PS4 eboot | **Cross-check, already dumped and matched once** (section 8). Use it when a PC function stays unclear, and for the platform comparison of file formats. |
+| PES 2020 and PES 2015 builds | **Oracles.** PES 2020 for plaintext constants and logic. PES 2015 for RTTI class names. |
+| FL_2026.exe (Football Life 2026) | **A related build with a large existing map.** Match it against my exe to carry FootballLife's addresses over (section 8). |
+
+Three tracks run in parallel:
+
+- **Track A, data:** formats, databases, leagues, teams, kits, stadiums.
+- **Track B, oracle:** decompile, name, reimplement, hook into the PC game, verify.
+- **Track C, portable host:** my own engine on Mac and iPad first, then everywhere else, reading the formats from Track A and running the subsystems from Track B.
+
+## 4. Repository layout
+
+```
+pes-project/
+  private-reference/        # derived from Konami binaries. NEVER committed anywhere public
+    pc/                     # exe hashes, version notes, IDA/Ghidra databases
+    fl2026/                 # FL_2026.exe hash and match notes
+    pes2020/                # oracle build notes (constants, logic)
+    pes2015/                # RTTI / class hierarchy notes
+    ps4/                    # (deferred) eboot, PRX, patch version notes
+    community/              # Aoba research, cross-check notes, RE-INVENTORY.md
+  third-party/              # other people's projects, read-only reference, licence noted per folder
+    sider7-master/          # source, no source licence (section 9.3)
+    sider/                  # release binaries 7.4.1
+    FootballLife-new-leagues-main/   # MIT
+    pes-file-tools-master/  # no licence file found: reference only
+    pes-gani-master/        # MIT
+  db/
+    functions.sqlite        # the naming database (section 7)
+    matches.sqlite          # cross-build matches (PC <-> FL_2026 <-> PES 2020 <-> PES 2015 <-> PS4)
+    structs/                # recovered game types, one file per subsystem
+    seeds/                  # imported name tables with source + confidence
+  src/                      # MY code only
+    engine/                 # Track C: platform-free engine core (no OS, no game addresses)
+      core/                 # memory, jobs, time, logging, math
+      vfs/                  # virtual file system over my installed data
+      formats/              # readers: cpk, ftex, fmdl, gani, uniparam, pesdb ...
+      render/  audio/  input/  anim/  ui/
+    game/                   # portable game logic, shared by Track B and Track C
+      referee/  competition/  stats/  ai/  match/ ...
+    platform/               # the only place OS and graphics APIs appear
+      sdl/                  # windows, input, audio device, GPU device for every platform
+      apple/  android/      # small platform-specific shims only
+    host/                   # Track C executable (Mac, iOS, Android, Linux, Windows)
+    hooks/                  # Track B: Windows DLL, game-struct adapters, call into src/game
+    tools/                  # my scripts (extra_funcs, xref, verify_*)
+  tests/
+    behaviour/              # recorded real inputs and outputs from the PC game
+    golden/                 # format golden files (hashes of decoded output, not the data)
+  logs/                     # captures, with exe hash + date + command in the header
+  notes/                    # findings, one dated file per investigation
+  FINDINGS.md               # running notebook (keep corrections and retractions)
+```
+
+Rules:
+
+- Anything derived from a Konami binary lives under `private-reference/` or `db/`.
+- Anything I wrote lives under `src/`.
+- Other people's code lives under `third-party/` and is read, not copied, unless its licence allows it.
+- Game data is never copied into the repo. The host is pointed at my install directory.
+
+## 5. Phase 0: pinned versions (done 2026-11-02)
+
+| Item | Value |
+|---|---|
+| Exe | `PES2021.exe`, 458,739,200 bytes |
+| SHA-256 (clean) | `58964c5a56dd5c4be2aa54a91444ed4fae61e899a1983f088bf5110167945ad9` |
+| PE timestamp | `0x5F5ED4BF` (2020-09-14) |
+| Version | 1.01. Matches all 42 "old" bytes of Sider's `pes2021.1.01.00.cmp`, none of the "new" ones, so it is **unpatched** |
+| Sections | `.trace` at `0x140001000`, 0x252D800 bytes. `.data` file-backed to `0x1436CF800`, uninitialised after. `.impdata` at `0x143D14000`, 0x17C3D94F bytes (398 MB) |
+| IDA database | already exists beside the exe (`PES2021.exe.id0` and related). Move to `private-reference/pc/` |
+
+To do:
+
+1. When Sider's patcher is run, record the **patched hash** too. One database per hash, and say which one each capture used.
+2. Keep a PES 2020 image (constants oracle) and, if possible, a PES 2015 build (RTTI).
+3. Get FL_2026.exe onto this machine and record its hash (section 8).
+4. Confirm CrossOver runs the original with Sider loaded, so the oracle runs on the Mac. The Windows VM stays the reference for debugger and hardware-breakpoint work.
+
+## 6. Section layout notes (carried from v2, confirmed)
+
+- `.trace` holds the game code.
+- `.impdata` is mostly protector material and **is not analysed wholesale**. It also holds ordinary functions that the protector moved out of `.trace` byte for byte, reached through 5-byte `jmp` stubs. Both Aoba's research (referee scoring) and FootballLife (a regulation search loop) found these independently. On my exe, `ScoreToSeverity` `0x1405B6800` and `GetFoulThresholds` `0x1405B82E0` are such stubs.
+- **Every tool that walks code must follow those stubs into `.impdata`.** FootballLife had a crash because its tools walked only `.trace` and missed an `.impdata` copy of a search loop.
+- A hit for a constant inside `.impdata` counts only if a straight decode forward from a stub target reaches it. A four-byte value turns up by chance in 398 MB.
+- `.data` has an uninitialised tail. Addresses there (such as `gMatchContext` `0x1436F3DC8`) read zero statically. Use live memory.
+
+## 7. Track B, part 1: discovery, seed names and the naming database
+
+### 7.1 Function discovery
+
+`.pdata` is not a function list. MSVC omits leaf functions. In my cross-check, 37.3% of direct call targets in a 3,000-function `.trace` sample had no `.pdata` entry.
+
+1. Run the call-target sweep (`tools/extra_funcs.py`) over `.trace`, **then follow every `jmp` stub into `.impdata` and sweep from those targets too**.
+2. Import the recovered starts into the decompiler.
+3. Treat `jmp` targets inside `.trace` as tail calls, not new entries, unless they are stubs into `.impdata`.
+4. Re-run after any change to the function set.
+
+### 7.2 Seed names (all `probable`)
+
+- **Aoba's named functions** and tables (as in v2: `CheckStyleBitmask` `0x1408CB0B0`, `CheckStyleAtPosition` `0x140A64030`, `CardDecisionEngine` `0x1405B7470`, `IsDOGSO` `0x1405B7390`, `ScoreToSeverity` `0x1405B6800`, `GetFoulThresholds` `0x1405B82E0`, `StatModifierPipeline` `0x14092AF10`, `EvaluateFatigueThreshold` `0x140512CD0`, `GetPlayerData` `0x140A48A10`, `GetTeamData` `0x140A48A30`, the AI action table `off_1434A4D50`, action properties `dword_1426484F0`, position compatibility `0x142613D20`, `gMatchContext` `0x1436F3DC8`).
+- **FootballLife's research and my `RE-INVENTORY.md`.** These cover competition registration, the season builder, the fixture generator, the regulation parser, the edit-block layout, promotion and relegation, and club slots. **They are addresses in FL_2026.exe, not my exe.** Import them into `db/seeds/` tagged `source=footballlife, build=fl2026`. Do not apply them to my exe until section 8 carries them over.
+- Debug strings in `.rdata`. The wiki's string addresses are the operand address of the referencing instruction. Resolve to the literal.
+- Library code (CRT, STL, zlib, CRI): mark `library` and skip.
+- PES 2015 RTTI names, only where structure and strings justify the match.
+
+### 7.3 The naming database
+
+As in v2. One row per function:
+
+```
+id, pc_addr, fl2026_addr, ps4_addr, pes2020_addr, pes2015_addr, name, summary, signature,
+subsystem, callers, callees,
+confidence   -- confirmed | probable | guess
+evidence     -- JSON: strings, constants, class names, behaviour log refs
+source       -- aoba | footballlife | rtti | string | cross-build | ai | manual
+verified_by  -- behaviour test id or null
+port_status  -- not started | named | reimplemented | verified | in host
+fidelity     -- exact | behavioural | free   (section 10.4)
+updated
+```
+
+Rules as in v2: `guess` and `probable` names are never ground truth for callers; promote to `confirmed` only with a behaviour check or a hard anchor; never overwrite `confirmed` without a note; apply names to the decompiler by script; record failed wiki addresses.
+
+### 7.4 Constants: decode, do not guess
+
+Some globals are XOR-obfuscated. On my exe the raw dword at `0x1482B3DC4` is `0xC749DAD1`, and `0xC749DAD1 ^ 0xC749DAD4 = 5` (the WAIT_TIMER minimum). Record raw and decoded values, cross-check against PES 2020, and verify at run time when the value matters.
+
+### 7.5 AI naming procedure
+
+As in v2: bottom-up order; give evidence, not just code; required output per function (name, summary, inputs and outputs, side effects, confidence, evidence); review 10 to 20 percent of each batch; `Subsystem_Class_Method` names; unknowns stay `sub_<addr>`.
+
+Known layouts to start from, kept apart because they are **three different representations of a player**:
+
+- the runtime player data block, 296 bytes, playing-style bitmask at `+0x48` (Aoba),
+- the `Player.bin` record on disk, 312 bytes (FootballLife `player-record.md`),
+- the edit-block player entry, stride 380 (`0x17C`) (FootballLife, FL_2026.exe).
+
+## 8. Track B, part 2: cross-build matching
+
+1. **My exe to FL_2026.exe first.** It is the cheapest high-value check in the project. Diff the two `.trace` sections. If they are identical apart from FootballLife's byte patches, every FootballLife address carries over at once. If not, match by function bytes and call graph, and carry over only what matches.
+2. **My exe to PES 2020** for constants and logic. Aoba lists anchors (for example `CardDecisionEngine` is `sub_146002AD0` there).
+3. **My exe to PES 2015** for class names (RTTI).
+4. **PS4: already done once in pesrecomp.** `data/ps4/eboot.bin` is dumped, and `tools/engine_match.py` matched 185,555 Windows functions against 118,530 PS4 ones: 9,206 matched, 4,260 ambiguous (`analysis/PS4_MATCH_RESULTS.md`). The scorer needs a shared string, so it only reaches the 11% of functions that reference one. Treat every pair as `guess` until checked; use the 204 pairs scoring 0.85 or more first.
+5. Store every match with its method in `matches.sqlite`. Fuzzy matches are `guess`. Reject matches that conflict with a `confirmed` name.
+
+## 9. Track B, part 3: hooks and behaviour checks on the PC game
+
+### 9.1 Loading my code into the game
+
+Settled by reading Sider's source and FootballLife:
+
+- Sider's patcher changes 42 bytes of the exe file (six in `.trace` at `0x1415CFCF1`, plus a small stub) so the game loads `sider.dll` after its window is created. Running the patcher again removes the change.
+- Sider's Lua runs on LuaJIT with `ffi`, so a Lua module can call `VirtualProtect` and `LoadLibraryA`.
+- **My hook DLL is loaded from a small Sider Lua module**, the way FootballLife loads `fl26join.dll` (`sider/fl26joindll.lua`). I do not write my own injector.
+
+### 9.2 Hook rules
+
+1. A function table keyed by my names: byte pattern, resolved address, signature, replacement or wrapper.
+2. **Patterns must match exactly once, or the DLL fails loudly.** Sider accepts the first match and does not check for a second. Do not copy that.
+3. **Stay off Sider's bytes.** Sider looks up about 48 hook points and, at most of them, overwrites 12 or more bytes inside a function (`mov rax, imm64` then `call rax` or `jmp rax`). After Sider starts, read its log for each hook address and record them in `db/` as off-limits.
+4. My hooks are trampolines at function entry (MinHook or my own), not mid-function patches.
+5. Anything not replaced falls back to the original.
+6. **The DLL contains adapters, not logic.** An adapter converts the game's structs to my portable types, calls `src/game/`, and converts the result back (section 10.2).
+
+### 9.3 Sider as reference
+
+`third-party/sider7-master/` has no source licence. Its only licence (`doc/license.txt`) covers redistributing the program unmodified. Read it to understand it; re-derive patterns and hook code myself.
+
+### 9.4 Behaviour verification
+
+As in v2: hook at entry and exit and log arguments, return values and memory touched; build `tests/behaviour/` cases from recorded inputs and outputs; `confirmed` only after matching behaviour; prefer hit-count probes; repeat important captures; log exe hash, date, command and filter.
+
+**New:** every recorded case is replayed against the portable C++ in `src/game/` on the Mac, without the game. That is how a subsystem moves from "verified on PC" to "verified in host" (section 10.5).
+
+### 9.5 Pilot: referee and card system
+
+Unchanged from v2 except that the C++ goes in `src/game/referee/` and must build on macOS as well as Windows.
+
+Chain (all `probable`): `LiveJudge` `0x14050E4A0` → `CardDecisionEngine` `0x1405B7470`, which uses `IsDOGSO` `0x1405B7390`, the foul scorers (`0x1405B6970`, `0x1405B7200`, `0x1405B6D40`), `ScoreToSeverity` `0x1405B6800` and `GetFoulThresholds` `0x1405B82E0`, then `CardEventPackager` `0x1405B8000`. Thresholds reported: T1=40, T2=80, T3=110 outside the penalty area.
+
+Steps: name every function with evidence; check the constants against PES 2020; write portable C++; hook the entry point and run both side by side on identical foul inputs; replace and play full matches; replay the recorded cases on the Mac; only then promote to `confirmed`.
+
+### 9.6 Second pilot: competition registration
+
+Start this once section 8 has carried FootballLife's addresses over. It is closer to my league goals, and FootballLife has mapped it:
+
+- the season builder and `register_all`,
+- the fixture generator and its branches by competition kind,
+- the regulation record parser,
+- promotion and relegation at season end.
+
+FootballLife shows why data alone cannot add competitions: the list of competition ids that register during a season is a table compiled into the exe. In the portable engine that table becomes data I own.
+
+## 10. Track C: the portable engine host
+
+### 10.1 Platform choices
+
+| Need | Choice |
+|---|---|
+| Language and build | C++20, CMake. One source tree for every target |
+| Windows, input, audio device, GPU | **SDL3**, including its GPU API (Metal on Apple, Vulkan on Android and Linux, Direct3D 12 on Windows). One render backend to write, not three |
+| Shaders | Written once, cross-compiled per backend (SDL_shadercross or SPIRV-Cross) |
+| Scripting for mods | Plain Lua 5.4 interpreter. iOS forbids JIT, so no LuaJIT in portable code |
+| Platform order | macOS first, iPadOS/iOS second (same Metal path), then Linux, Android, Windows |
+| Builds | macOS and iOS from the first week. Every commit must still build both |
+
+### 10.2 Layering
+
+```
+host            the executable for each platform
+  ui            my own menus (PES menu layouts are a later, optional reader)
+  modes         league, cup, Master League, exhibition
+  match         the 60 Hz match simulation, deterministic and headless-capable
+  game/*        referee, competition, stats, AI ... (shared with Track B)
+  anim render audio input
+  formats       cpk ftex fmdl gani uniparam pesdb ...
+  vfs core
+platform        SDL3 plus tiny per-OS shims
+```
+
+Rules:
+
+1. **`src/game/` and `src/engine/` never include a platform header**, never use a Windows type, and never hold a raw game address.
+2. **My own types, not the game's memory layout.** Game structs exist only inside `src/hooks/` adapters. The portable code defines its own `Player`, `Team`, `Foul`, `Regulation` and so on.
+3. **The match simulation runs at a fixed 60 Hz and is deterministic**, separate from rendering. FootballLife notes the original simulation is tied to 60 fps. A deterministic simulation can run headless, which is what makes replaying PC recordings on the Mac possible.
+4. **No game data in the repo.** The host takes my install path, mounts the CPKs through the VFS, and reads everything from there. On iPad the data is copied onto the device by me, outside the app bundle.
+
+### 10.3 Data formats (shared with Track A)
+
+| Format | Starting point | Status |
+|---|---|---|
+| CPK (CRI archive) | `pes-file-tools` `cpk.py`, `crilayla.py` | Readable in Python. Port to C++ from my own understanding; no licence file found for that repo |
+| FPK, fsop, zlib wrappers | `pes-file-tools` | Same |
+| ftex textures | `pes-file-tools` `ftex.py` | Same. Check on PS4 whether textures are tiled |
+| uniparam (kits) | `pes-file-tools` `uniparam.py` | Same |
+| gani animation in `.mtar` | `pes-gani` (MIT) | Decodes 4,389 clips, 20-bone rig, Fox `StrCode32` names |
+| pesdb tables (`Player.bin`, `Team.bin`, `Competition*.bin` ...) | FootballLife `pesdb.py` and research docs (MIT) | Player record documented. Others partly |
+| fmdl models | pt-pc `docs/formats/` (P.T., same engine family), community notes | **New work.** Needed before anything shows on screen |
+| Audio banks (CRI) | none yet | New work. Later |
+| Stadium and scene data | none yet | New work. Later |
+
+Every reader gets golden tests in `tests/golden/`: decode my file, hash the decoded output, commit the hash, never the data.
+
+### 10.4 Fidelity tiers
+
+Decide per subsystem before writing it, and record it in the database:
+
+| Tier | Meaning | Examples | Check |
+|---|---|---|---|
+| **exact** | Same outputs as the original for the same inputs | referee thresholds and card decisions, competition rules, fixtures, promotion and relegation, stat modifiers | recorded PC cases replay with identical results |
+| **behavioural** | Same distributions and feel, not identical frame by frame | player AI, positioning, match flow, physics feel | statistical comparison over many recorded matches |
+| **free** | My own design, matching only the data | rendering, UI, audio mixing, camera, platform services | none against the original |
+
+Without this, the project tries to clone the renderer exactly and never ships.
+
+### 10.5 How a subsystem moves through the tracks
+
+```
+named (Track B)  ->  portable C++ in src/game  ->  hooked into the PC game, verified
+      ->  recorded cases replay on the Mac  ->  wired into the host  ->  in host
+```
+
+`port_status` in the database tracks this. "Percentage of the game in the host" is the number to watch.
+
+## 11. Track A: data mods and formats
+
+1. Learn the existing pipeline: option files and edit data, CPK and DpFileList, Sider LiveCPK, ftex and fmdl tools, save decryption.
+2. Document the database tables that define competitions, leagues, teams and fixtures in `db/structs/`, starting from FootballLife's research.
+3. Prototype a new league as data on PC first. FootballLife's Mod Studio already does this for Football Life 2026; read how before building my own.
+4. Every format I document feeds a reader in `src/engine/formats/` (section 10.3).
+5. **Platform comparison (optional, needs the PS4 dump):** extract the same ftex, a shader and a CRI audio bank from PS4 and PC CPKs. Record tiling, keys and naming differences. Currently unverified.
+
+## 12. Verification checklist for community research
+
+Results on my exe (`58964c5a…`) on 2026-11-02, static only:
+
+| Check | Result |
+|---|---|
+| Obfuscated constant at `0x1482B3DC4` | raw `0xC749DAD1`, decoded 5. **Pass** |
+| Direct calls to `CheckStyleAtPosition` `0x140A64030` | 216. **Pass** (distinct caller count not checked) |
+| Callers of `CheckPlayingStyle` `0x1405C0F00` | 13. **Pass** |
+| Prologues of `IsDOGSO`, `CardDecisionEngine`, `LiveJudge`, `CheckStyleAtPosition` | ordinary. **Pass** |
+| `ScoreToSeverity`, `GetFoulThresholds` | 5-byte `jmp` stubs into `.impdata`. Consistent with "relocated" |
+| Position-compatibility bytes at `0x142613D20` | `0000180000d0000000000700003c0000`. **No reference to compare yet** |
+| Surviving debug strings in `.rdata` | **Not checked** |
+| Relocated functions start on `.pdata` entries with ordinary prologues | **Not checked** (stub targets not yet decoded) |
+
+Finish the three open rows before trusting the referee chain. If any check fails, the build differs: stop and re-pin. Starting scripts: `tools/verify_aoba.py`, `verify_strings.py`, `verify_census.py`, `aoba_xref.py`, `aoba_symbols.py`.
+
+## 13. pesrecomp: what happened and what to keep
+
+**What happened (2026-10-13 to 2026-11-02).** 218 commits and 142 GB on disk, almost all aimed at booting the recompiled exe from its entry point. In the latest clean run, 18,997 of 22,518 blocks were in `.impdata`, and game code reached 438 distinct `.trace` blocks, fewer than an earlier baseline of 482. The setbacks follow from the route: stale lifts of pages the protector rewrites at run time, faults on writes to code pages, data lifted as code, retry loops inflating block counts, and two kernel panics from parallel builds. None of the commits touched gameplay, the referee chain or leagues.
+
+**Decision.** The boot lane is stopped under rule 1. `analysis/TODO.md`'s "boot first" goal is superseded by this guide. The lift corpus, runner and build outputs are frozen in place: not deleted, not extended.
+
+**Keep and carry over:**
+
+- the working rules: a `Confidence:` line in every record, contract tests that are checked against deliberate failures, retractions kept with reasons, measured numbers in every commit;
+- `src/recon/`: 21 small reconstructions with 51 comparison tests. They are startup and engine plumbing, not gameplay; use them as examples of the record format;
+- static analysis tools for section 7 and section 12: `pe_model.py`, `extra_funcs.py`, `census_blocks.py`, `aoba_symbols.py`, `aoba_xref.py`, `verify_aoba.py`, `verify_strings.py`, `verify_census.py`, `verify_impdata_addr.py`;
+- the Ghidra project and its export (`out/ghidra/`, 188,117 function rows) and `ghidra_import.py` / `ghidra_query.py`. Check which exe hash it was built from before relying on it;
+- the cross-build matcher, its feature files (`out/features/`) and the PS4 eboot (section 8);
+- the hardware-breakpoint probes (`tools/hw_*.py`, `count_probe.py`) for section 9.4 hit counts and value captures on the Windows VM;
+- the reconstruction record format, `recon_ab.py`, `recon_golden.py` and `tests/recon_contract.py`, as the template for `tests/behaviour/`;
+- `docs/AOBA-CROSSCHECK.md` and the text copy of Aoba's research;
+- as reference only: the runtime's Windows API stubs (`runtime/src/hle_*.cpp`) show which OS services the game uses, which helps when writing `src/platform/`.
+
+Not carried over: the lift corpus and runner (`build/`, most of `out/`, about 105 GB), the boot-state memory dumps in `local/` (32 GB), and the boot-lane analyses.
+
+## 14. Tooling lessons
+
+As in v2, plus:
+
+- Compare on values and counts at an address, not positional visit numbers.
+- A hardware dump at the exact instruction settles an argument that reading cannot.
+- Every fixed tooling bug gets a regression test that fails on the old code and passes on the new.
+- CDB counters: initialise them and use explicit decimal (`0n308`).
+- Do not pipe a producer into `head`.
+- Retractions stay in the notebook.
+- Absence of an interior address from a block-start trace does not mean the instruction was skipped.
+- **Distinct coverage of game code is a progress metric; total block counts are not.**
+- **Tools that walk code must follow stubs into `.impdata`.**
+- **Never lift or analyse relocated pages from the file image when the question is about run time.** The protector rewrites them.
+- **Builds: `-j2` on this Mac.**
+- **For Track C, a test that runs on the Mac without the game is worth more than one that needs the Windows VM.**
+
+## 15. Milestones
+
+| # | Track | Milestone | Done when |
+|---|---|---|---|
+| 1 | B | Setup | Exe pinned (done), section 12 fully passes, PES 2020 image available, game runs with Sider and logging |
+| 2 | C | Host skeleton | SDL3 window, input and a cleared screen on macOS and on my iPad, from one CMake tree |
+| 3 | B | FL_2026 match | `.trace` diff done, FootballLife addresses carried over or rejected with reasons |
+| 4 | A/C | First data on screen | VFS mounts my CPKs; a C++ ftex reader shows a kit texture on Mac and iPad; golden tests pass |
+| 5 | B | Seeds and discovery | Call-target sweep (including `.impdata` stubs) merged; Aoba and FootballLife names imported as `probable` |
+| 6 | B | First hook | One referee function in portable C++, hooked into the PC game, behaviour test passes |
+| 7 | C | First logic in host | The same referee code replays recorded PC cases on the Mac, headless, with identical decisions |
+| 8 | A/C | Database in host | Players, teams and competitions load from my `pesdb` files into my own types |
+| 9 | B/C | Competition engine | Season builder and fixture generator reimplemented, verified on PC, generating a full season headless on the Mac |
+| 10 | C | Models and animation | fmdl reader and gani playback: a player model running a clip on Mac and iPad |
+| 11 | C | First kick-about | Pitch, ball and 22 players in the host with the 60 Hz simulation, my own simple AI (`free`/`behavioural` tier) |
+| 12 | B/C | Match logic | Referee, stats and fatigue from verified subsystems running inside the host's matches |
+| 13 | C | More platforms | Linux and Android builds pass the same headless tests |
+| 14 | all | Expand | Further subsystems move to "in host"; percentage tracked |
+
+Order of work: 1 and 2 together, then 3 and 4, then the rest roughly in order. Track C never waits for Track B to finish.
+
+## 16. Open questions
+
+1. ~~How does Sider inject and find its hook points?~~ Answered (section 9.1).
+2. ~~Does my exe match the community research build?~~ Mostly answered: three section 12 rows remain.
+3. Is FL_2026.exe's `.trace` identical to mine apart from patches? (section 8)
+4. Which pt-pc format documents apply to PES fmdl unchanged?
+5. ~~Is the PS4 dump worth doing?~~ Already done (section 8). Open: how precise are the 9,206 matches?
+6. Which other relocated functions sit in `.impdata`, and does the stub-following sweep find them all?
+7. What licence, if any, covers `pes-file-tools`? Until known, reference only.
+8. How faithful must the match AI be? Decide the tier before starting it.
+9. How does data get onto the iPad: Files app import, or a desktop sync tool I write?
+
+## 17. How the AI should report progress
+
+- Lead with what changed, then evidence, then what is still unverified.
+- Separate **confirmed**, **probable** and **guess** in every summary.
+- When a hypothesis is replaced, record both the old claim and why it fell.
+- Propose the next smallest falsifiable check, not a large new investigation.
+- **Say which track a piece of work belongs to, and whether it moved anything closer to running in the host.**

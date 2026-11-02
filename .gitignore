@@ -1,0 +1,31 @@
+# Game install and anything copied from it. Never tracked.
+eFootball-PES-2021/
+*.exe
+*.dll
+*.cpk
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+*.i64
+*.idb
+
+# Derived from Konami binaries (guide section 4). Local only.
+private-reference/
+logs/
+
+# Third-party projects, read-only reference, kept in place.
+FootballLife-new-leagues-main/
+pes-file-tools-master/
+pes-gani-master/
+sider/
+sider7-master/
+*.pdf
+
+# Build output and OS noise
+build/
+.DS_Store
+
+# Per-machine Claude settings
+.claude/settings.local.json

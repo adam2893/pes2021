@@ -31,3 +31,45 @@ Caveats:
 - `analysis/catalog_cpy-1.07.json` claims 233,322 functions. **probable** (README claim, not re-measured here).
 - The Ghidra import ran with ASCII Strings, Decompiler Switch Analysis and Function ID missing (transaction errors in `import_report.json`). String xrefs and jump tables from Ghidra are incomplete.
 - `build/`, `out/` and `local/` (about 137 GB) are frozen. Do not extend.
+
+## 2026-11-02: section 12 open rows (static)
+
+Track: B, milestone 1. Script: `src/tools/check_sec12.py`, follow-up `src/tools/probe_sec12_followup.py`. Log: `logs/2026-11-02-sec12.log` (local only). The exe hash was checked as pinned at the start of the run.
+
+Acceptance criteria were set before running: (a) each wiki string has a rip-relative reference at or next to the wiki address, (b) each stub is a 5-byte `jmp` into `.impdata` whose target decodes as an ordinary function ending in `ret`, (c) the version resource names the version.
+
+### a. Debug strings: PASS, 4 of 4
+
+| String | Wiki address | Reference | Literal |
+|---|---|---|---|
+| Kick Action Decided | `0x14210DDD2` | `lea rdx` at `0x14210DDC5` (-13) | `0x142BEE870` |
+| SetLyaer | `0x1406F0BE4` | `lea rdx` at `0x1406F0BDD`, ends at the wiki address | `0x1425DE770` |
+| ragdoll_Ayashii | `0x1406E6064` | `lea rdx` at `0x1406E6067` (+3) | `0x1425DEAB0` |
+| Change ControlMode | `0x1408A93B0` | `lea rdx` at `0x1408A93A9`; the wiki address is `call 0x1405CE4E0` (debug print) | `0x14260CCB0` "[Command] Change ControlMode by gage use..." |
+
+The first pass marked "Change ControlMode" FAIL. That was my literal search matching 10 bytes inside the string; it was not a mismatch in the exe. Wiki addresses sit within 13 bytes of the referencing instruction, not exactly on it. **confirmed** (static).
+
+### b. Relocated stubs: PASS, 2 of 2
+
+- `ScoreToSeverity` `0x1405B6800`: `jmp 0x143F71690`, 5 bytes. The target is in `.impdata` and is a `.pdata` start. 14 instructions, `push rbx` prologue, ends in `ret`. It calls `0x1405B82E0` (the `GetFoulThresholds` stub). **confirmed** (static shape). The names stay **probable** (Aoba).
+- `GetFoulThresholds` `0x1405B82E0`: `jmp 0x143FA8760`, 5 bytes. The target is in `.impdata` and is a `.pdata` start (extent ends `0x143FA8834`). 54 instructions, standard save-registers prologue, ends in `ret` at `0x143FA8833`. **confirmed** (static shape).
+- Corroboration for the Aoba chain: `GetFoulThresholds` calls `0x140A48A10` and `0x140A48A30` (Aoba's `GetPlayerData` and `GetTeamData`), plus `0x1405B6870` and `0x140A72E70` (unnamed).
+
+### New: threshold word in GetFoulThresholds
+
+Branch at `0x143FA8800` (`jae`) picks one of two 16-bit values written to `[rdi]`:
+
+- taken: immediate `0x5028`, so the bytes are 40, 80;
+- not taken: `word [0x1482B3DC8] ^ 0x50FC`. The raw file value is `0x00C0`, which decodes to `0x503C`, so the bytes are 60, 80.
+
+40/80 matches the wiki's T1=40, T2=80. **probable**: the instruction semantics are confirmed statically, but the file value at `0x1482B3DC8` is not checked at run time, and the branch condition is not yet understood. `0x1482B3DC8` sits next to the known XOR constant at `0x1482B3DC4` (raw `0xC749DAD1`, re-read today). Next check: hit-count and value probe on `0x143FA8810` vs `0x143FA8816` during fouls (section 9.4, needs the VM).
+
+### c. Version label: resolved
+
+The PE version resource says FileVersion `1.1.0.0`, ProductVersion `1.1.0.0`, ProductName "eFootball PES 2021". That agrees with the guide's "1.01". pesrecomp's "1.07.0x" label is not supported by the exe; it is probably a release-group label. **confirmed** for the resource strings.
+
+### Still open in section 12
+
+- Position-compatibility bytes at `0x142613D20`: no reference to compare against. Stays open.
+
+Section 12 is now 7 of 8 rows passing. None failed, so the build does not need re-pinning.

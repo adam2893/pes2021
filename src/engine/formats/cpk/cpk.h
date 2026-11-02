@@ -1,0 +1,38 @@
+// CPK archive reader (TOC only). Format note: docs/formats/cpk.md
+#pragma once
+#include <cstdint>
+#include <istream>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "formats/cpk/error.h"
+
+namespace pes::cpk {
+
+struct Entry {
+  std::string dir, name;
+  uint64_t offset = 0;          // absolute file offset of the stored bytes
+  uint64_t stored_size = 0;
+  uint64_t extracted_size = 0;
+  int64_t id = -1;              // -1: archive has no ID column
+  std::string path() const;     // dir and name joined with '/', '\' turned into '/'
+};
+
+class Archive {
+ public:
+  static Archive open(const std::string& path);                  // throws Error
+  static Archive from_stream(std::unique_ptr<std::istream> in);  // throws Error
+
+  const std::vector<Entry>& entries() const { return entries_; }
+  uint64_t file_size() const { return size_; }
+  // Reads only this entry's bytes; decompresses CRILAYLA when stored != extracted.
+  std::vector<uint8_t> extract(const Entry& e) const;
+
+ private:
+  std::unique_ptr<std::istream> in_;
+  uint64_t size_ = 0;
+  std::vector<Entry> entries_;
+};
+
+}  // namespace pes::cpk

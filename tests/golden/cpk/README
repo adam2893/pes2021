@@ -1,0 +1,7 @@
+Hashes only, no game data. One file per archive:
+  entries N
+  listing <sha256 of sorted "path\toffset\tstored\textracted\tid\n" lines>
+  <sha256 of each entry's extracted bytes, in sorted listing order>
+Produced by the independent oracle (pes-file-tools Python reader) run from /tmp/cpk_oracle, see docs/formats/cpk.md.
+
+crilayla.txt: real compressed entries, "stem<TAB>path<TAB>sha256", from src/tools/oracles/cpk_oracle_entry.py (run python3 -I -B from a scratch dir).

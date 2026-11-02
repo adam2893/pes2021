@@ -9,6 +9,20 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_library(pes_game STATIC src/game/referee/foul_severity.cpp)
 target_include_directories(pes_game PUBLIC src/game)
 enable_testing()
+
+# Portable engine: file formats. No SDL, no platform headers.
+add_library(pes_engine STATIC
+  src/engine/formats/cpk/cpk.cpp
+  src/engine/formats/cpk/crilayla.cpp
+  src/engine/formats/cpk/utf_table.cpp)
+target_include_directories(pes_engine PUBLIC src/engine)
+add_executable(cpk_unit_test tests/engine/cpk_unit_test.cpp)
+target_link_libraries(cpk_unit_test PRIVATE pes_engine)
+add_test(NAME cpk_unit COMMAND cpk_unit_test)
+add_executable(cpk_golden_test tests/engine/cpk_golden_test.cpp)
+target_link_libraries(cpk_golden_test PRIVATE pes_engine)
+add_test(NAME cpk_golden COMMAND cpk_golden_test ${CMAKE_SOURCE_DIR}/tests/golden/cpk)
+set_tests_properties(cpk_golden PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(foul_severity_test tests/game/foul_severity_test.cpp)
 target_link_libraries(foul_severity_test PRIVATE pes_game)
 add_test(NAME foul_severity COMMAND foul_severity_test)

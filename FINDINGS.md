@@ -154,3 +154,16 @@ Track: C, milestone 2 (iPad half). Xcode 16.4, the iOS 18.5 SDK and simulator, a
     cmake -B build-ios-sim -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 && cmake --build build-ios-sim -j2 --target pes_host
 
 The iOS branch is unbuilt and **unverified**.
+
+## 2026-11-02: C++ CPK reader matches the pes-file-tools oracle
+
+Track: A/C, milestone 4 (first part). Written by pes-porter; the CRILAYLA real-data check was added by the main session.
+
+- `src/engine/formats/cpk/` (static lib `pes_engine`, no SDL): `Archive::open`, `entries()`, `extract()`. Reads only the header, TOC and requested entry, and never the whole archive. Every offset and size is bounds-checked; tables are capped at 256 MiB; CRILAYLA output is capped. Format note in my own words: `docs/formats/cpk.md`. pes-file-tools has no licence, so its code was read and run as an oracle, not copied.
+- Oracle: pes-file-tools' own Python reader, run `python3 -I -B` from a scratch dir. Scripts: `src/tools/oracles/`.
+- Results (`PES_DATA` set; `ctest`: 3/3 pass; without `PES_DATA` the golden test is skipped):
+  - Uncompressed: 66 entries in dt42_all, dt18_all, dt17_x64 and dt10_x64 match entry for entry (listing hash plus a hash per file). **confirmed** against the oracle.
+  - CRILAYLA: the small archives have no compressed entries. A TOC-only scan found compressed entries in `dt00_x64` (1 of 496: `movie/fade/settings.json`, 548 to 1,614 bytes) and `dt14_all` (14,671 of 14,672, `.dds` symbols). Both checked entries match the oracle. A corrupted golden hash makes the test exit 1. **confirmed** for these 2 entries.
+- PES detail: file offsets count from `TocOffset` (0x800), not `ContentOffset` (0x1000). **probable** (holds on all archives tested).
+- Not supported: ITOC-only and ETOC-only archives. Column types other than 0, 2, 4, 6 and 10 are a guess.
+- Housekeeping: the porter's first oracle run wrote `__pycache__` into `pes-file-tools-master`. It was removed, and no `.pyc` files remain. Always use `-B`.

@@ -146,3 +146,11 @@ Track: C (shared with B), tier `exact`, port_status: reimplemented, **not verifi
 - Static library `pes_game` (no SDL), test `tests/game/foul_severity_test.cpp` under CTest: a full 0..255 sweep, boundaries, the zone set, and a degenerate t1 == t2 case. `ctest`: 1/1 pass.
 - Contract check: changing the midpoint test from `>` to `>=` makes the test fail with 3 failures (scores 60 and 70). Restored, rebuilt, pass. During this a stale object first made the restored build look failing; a touch and rebuild fixed it. Lesson: after a mutation check, force a rebuild of the restored file.
 - Limit: the expected values come from the same static reading as the code. They guard the transcription, not the reading. Verification needs recorded cases from the PC game (guide 9.4, VM).
+
+## 2026-11-02: iOS build not attempted (blocked)
+
+Track: C, milestone 2 (iPad half). Xcode 16.4, the iOS 18.5 SDK and simulator, and 2 code-signing identities are present. `CMakeLists.txt` has an iOS branch that fetches SDL3 `release-3.4.18` (the brew version) and builds it statically. Running it was refused by the auto-mode permission check, because the build downloads and compiles code from GitHub. It needs the owner's approval. Command to run by hand:
+
+    cmake -B build-ios-sim -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 && cmake --build build-ios-sim -j2 --target pes_host
+
+The iOS branch is unbuilt and **unverified**.

@@ -96,3 +96,19 @@ Acceptance criteria were set before running: instruction text quoted by Football
 - Correction kept: the first run showed 2/5. That was three errors on my side, not in the exe. I paired the 0x141264659 address with the 0x141264B51 bytes, read row 50's call as the instruction at the address (it is the one before), and included `0x140A6C54A`, which comes from Sider's custom-events example (`RE-INVENTORY.md` line 324), not from FootballLife. It was dropped.
 
 Reading: FL_2026.exe's `.trace` appears to be my exe (FileVersion 1.1.0.0) plus FootballLife's byte patches and added sections. That is consistent with its file being 171,520 bytes larger. **probable**: shown for 5 instructions and 98 function starts, not for the whole section. Consequence: FootballLife addresses can be carried over one by one with a local check (start in catalogue, or quoted bytes match). They are not yet applied in the DB.
+
+## 2026-11-02: relocated .impdata bodies classified
+
+Track: B, milestone 5. Script: `src/tools/classify_relocated.py` (table `relocated`; run after `seed_db.py`). Log: `logs/2026-11-02-relocated.log`. Peak RAM 500 MB.
+
+Method: bounded linear decode from each stub target only, never following branches, stopped at the first `ret`, an undecodable byte, or 4 KB. No protector code is walked.
+
+| Class | Catalogued | Uncatalogued |
+|---|---|---|
+| ordinary (usual prologue, reaches `ret`, no odd instruction) | 502 | 1,364 |
+| ret_odd | 60 | 222 |
+| no_ret | 10 | 20 |
+
+- The classifier calls 88% of already-catalogued bodies `ordinary`, against 85% of uncatalogued ones. **probable**: about 1,364 relocated ordinary functions are missing from the pesrecomp catalogue, and therefore from Ghidra's function list.
+- 156 uncatalogued bodies start with `pushfq`. That shape fits protector entry code. **guess**. Out of scope under rule 1; not analysed further.
+- Open question 6 is now partly answered: the pesrecomp sweep found 572 of 2,178 stub targets.

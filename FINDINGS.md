@@ -137,3 +137,12 @@ Skeptic results:
 - Aoba names the batch judges wrong or unsupported (**guess**): `GetAdjustedPosition` (looks like the foul position), `FoulEventRouter` (a general match-event handler), `CardEscalation`, `ParallelFoulTracker`, `CardTrackerDispatch`.
 
 Next runtime check (VM, guide 9.4): one value probe at `0x143FA87F8`. Capture the classify result in `eax`, `[team+0x254]` and the x float at `[rsp+0x20]`, read the word at `0x1482B3DC8` at run time, and count hits at `0x143FA8810` vs `0x143FA8816` over a match.
+
+## 2026-11-02: first portable referee code
+
+Track: C (shared with B), tier `exact`, port_status: reimplemented, **not verified** against the running game. Written by pes-porter.
+
+- `src/game/referee/foul_severity.{h,cpp}`: `score_to_severity` and `foul_thresholds` in namespace `pes::referee`. The {40,80,110} and {60,80,110} threshold sets are data in `RefereeRules`, not logic. The zone flag is named neutrally because which box it means is unsettled. No platform headers and no raw addresses (grep-checked).
+- Static library `pes_game` (no SDL), test `tests/game/foul_severity_test.cpp` under CTest: a full 0..255 sweep, boundaries, the zone set, and a degenerate t1 == t2 case. `ctest`: 1/1 pass.
+- Contract check: changing the midpoint test from `>` to `>=` makes the test fail with 3 failures (scores 60 and 70). Restored, rebuilt, pass. During this a stale object first made the restored build look failing; a touch and rebuild fixed it. Lesson: after a mutation check, force a rebuild of the restored file.
+- Limit: the expected values come from the same static reading as the code. They guard the transcription, not the reading. Verification needs recorded cases from the PC game (guide 9.4, VM).

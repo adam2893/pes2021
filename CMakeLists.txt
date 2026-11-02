@@ -5,6 +5,14 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# Portable game logic: no SDL, no platform headers; builds headless.
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp)
+target_include_directories(pes_game PUBLIC src/game)
+enable_testing()
+add_executable(foul_severity_test tests/game/foul_severity_test.cpp)
+target_link_libraries(foul_severity_test PRIVATE pes_game)
+add_test(NAME foul_severity COMMAND foul_severity_test)
+
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   # No system SDL3 for iOS: build the same release brew ships on macOS, statically.
   include(FetchContent)

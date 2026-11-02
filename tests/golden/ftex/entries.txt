@@ -1,0 +1,7 @@
+dt35_g4	Asset/model/character/uniform/badge/#windx11/badge00.ftex	5e16857487680c9e4c70932c7f270e15b6113430ff9482faa45e28c132aa2128	4	64	64	5
+dt35_g4	Asset/model/character/uniform/badge/#windx11/badge07.ftex	ab1ddd42ea4c86def501fd85b0882d3532b32477448055702e1455df2aa92a18	11	128	128	6
+dt35_g4	Asset/model/character/uniform/nocloth/#windx11/collar_001_alp.ftex	6669302ca70e3c60bbc8342d669cae86e0bd746d3905924830c845b00bdc09d6	4	256	256	7
+dt34_g4	Asset/model/character/uniform/texture/#windx11/u0014p2_name_ex.ftex	26d419178e3d6638c6b4490b8cca987260099ac6e6f14319b48726bc9ee7cbd1	11	1024	512	9
+dt34_g4	Asset/model/character/uniform/texture/#windx11/u0133g1_chest.ftex	5b640b1ae1312b487672953d95af12028957565c8f264bf45a323f435ed3ad70	11	1024	128	9
+dt33_g4	Asset/model/character/boots/k0051/#windx11/ek0051i_n_L_nrm.ftex	eb0a200ea30f3d33355d7a71cc20361c02d7b481d54c3cc9f9c5537389e9282f	9	512	256	8
+dt33_g4	Asset/model/character/boots/k0083/#windx11/ek0083i_m_L_mtm.ftex	cbfd2e194357b1f2497117bc5e3775ada09661ed563c5b8fc21c1bc4ca2949fd	2	512	256	8

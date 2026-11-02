@@ -167,3 +167,13 @@ Track: A/C, milestone 4 (first part). Written by pes-porter; the CRILAYLA real-d
 - PES detail: file offsets count from `TocOffset` (0x800), not `ContentOffset` (0x1000). **probable** (holds on all archives tested).
 - Not supported: ITOC-only and ETOC-only archives. Column types other than 0, 2, 4, 6 and 10 are a guess.
 - Housekeeping: the porter's first oracle run wrote `__pycache__` into `pes-file-tools-master`. It was removed, and no `.pyc` files remain. Always use `-B`.
+
+## 2026-11-02: C++ ftex reader matches the oracle on 7 real textures
+
+Track: A/C, milestone 4 (second part). Written by pes-porter; re-run and checked by the main session (`ctest` 5/5 with `PES_DATA`, layering grep clean, no `.pyc` in third-party).
+
+- `src/engine/formats/ftex/` (in `pes_engine`, links the system zlib from the macOS SDK; nothing downloaded): `parse()`, `to_dds()`, own `PixelFormat` enum. Bounds-checked; each mip level is capped at 256 MiB, the whole texture at 512 MiB. Format note: `docs/formats/ftex.md`. Oracle: `src/tools/oracles/ftex_oracle.py` (pes-file-tools `ftexToDds`).
+- 7 of 7 real entries match the oracle (DDS SHA-256 plus format, width, height, mips): badges (BC3, BC7), a collar (BC3), boots (BC5 normal map, BC1), and two kit textures from `dt34_g4.cpk`: `Asset/model/character/uniform/texture/#windx11/u0014p2_name_ex.ftex` (BC7 1024x512, 9 mips) and `u0133g1_chest.ftex` (BC7 1024x128). A corrupted golden hash fails the test. **confirmed** for the chunked-zlib BC1/BC3/BC5/BC7 2D path on these entries.
+- Seen in the data: formats BC1, BC3, BC5 and BC7 (ids 2, 4, 9, 11), versions 2.03 and 2.04, ftexs count always 0.
+- Unverified: other format ids, cube maps, volumes, `.ftexs` side files (rejected with an error), PS4 tiling, colour-space bits.
+- Milestone 4 still needs the VFS mount and the texture on screen. Apple-silicon Metal supports BC formats on macOS; iPad needs a check or a CPU decode.

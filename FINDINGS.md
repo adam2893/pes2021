@@ -73,3 +73,26 @@ The PE version resource says FileVersion `1.1.0.0`, ProductVersion `1.1.0.0`, Pr
 - Position-compatibility bytes at `0x142613D20`: no reference to compare against. Stays open.
 
 Section 12 is now 7 of 8 rows passing. None failed, so the build does not need re-pinning.
+
+## 2026-11-02: naming database seeded
+
+Track: B, milestone 5 (partial). Script: `src/tools/seed_db.py` (pinned-hash check, rebuilds from scratch, refuses to overwrite non-seed names). Output: `db/functions.sqlite`, 14.8 MB, peak RAM 674 MB. The sqlite file is git-ignored until hand-made names exist; the script reproduces it.
+
+Acceptance criteria were set before running: the row count equals the catalogue, every Aoba seed either resolves or is recorded with its reason, FL addresses stay in `seeds` and are never applied, and stub targets are recorded.
+
+- `functions`: 233,322 rows, matching the catalogue's `function_count`. 230,862 in `.trace`, 2,457 in `.impdata`.
+- Aoba: 76 named seeds (pesrecomp's wiki parse plus the guide's list), all 76 at catalogued starts, applied as `probable`. 32 further wiki addresses had no parsable name; 27 of those are function starts. They are kept in `seeds` with `applied=0`.
+- `impl_addr`: 2,178 `.trace` starts are 5-byte `jmp rel32` stubs into `.impdata`, 2,178 distinct targets. **Only 572 targets are catalogued starts; 1,606 relocated bodies are missing from the catalogue.** This partly answers guide open question 6: the sweep did not find them all. **confirmed** (static count).
+- FootballLife: 148 rows from `RE-INVENTORY.md` section 1, `build=fl2026`, `applied=0`.
+
+## 2026-11-02: FootballLife addresses hold in my exe without FL_2026.exe
+
+Track: B, milestone 3 (partial: answers open question 3 without the FL exe). Script: `src/tools/check_fl_carry.py`. Log: `logs/2026-11-02-fl-carry.log`.
+
+Acceptance criteria were set before running: instruction text quoted by FootballLife must decode at exactly that address in my exe, and FL addresses must hit my catalogued starts far above a shifted control.
+
+- 5 of 5 quoted instructions match at the exact address: `0x1414B6F72` `mov edx,0x1877068`; `0x141264659` `cmp eax,0xe80` and `0x141264B51` `mov r12d,0x26000001` (the original bytes the fl26reg64 patch replaces); `0x1414C9CC0` `and dword [rcx+0x304],0x3fffffff`; `0x14134E910` `cmp eax,0x7d0` right after `call 0x1414c9890`.
+- 98 of 140 distinct FL `.trace` addresses are my catalogued function starts. Control: the same addresses + 0x40 give 5. Most of the other 42 are documented as interior sites, not starts.
+- Correction kept: the first run showed 2/5. That was three errors on my side, not in the exe. I paired the 0x141264659 address with the 0x141264B51 bytes, read row 50's call as the instruction at the address (it is the one before), and included `0x140A6C54A`, which comes from Sider's custom-events example (`RE-INVENTORY.md` line 324), not from FootballLife. It was dropped.
+
+Reading: FL_2026.exe's `.trace` appears to be my exe (FileVersion 1.1.0.0) plus FootballLife's byte patches and added sections. That is consistent with its file being 171,520 bytes larger. **probable**: shown for 5 instructions and 98 function starts, not for the whole section. Consequence: FootballLife addresses can be carried over one by one with a local check (start in catalogue, or quoted bytes match). They are not yet applied in the DB.

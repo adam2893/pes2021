@@ -27,7 +27,7 @@ assert h.hexdigest() == PINNED, "exe hash mismatch: " + h.hexdigest()
 
 if os.path.exists(OUT):
     old = sqlite3.connect(OUT)
-    edited = old.execute("select count(*) from functions where source not in ('aoba') and name is not null").fetchone()[0]
+    edited = old.execute("select count(*) from functions where source not in ('aoba','ai') and name is not null").fetchone()[0]
     old.close()
     assert edited == 0, "db holds %d non-seed names; refusing to rebuild" % edited
     os.remove(OUT)
@@ -106,6 +106,20 @@ for a in aoba["unresolved"]:
                ("pc", a, None, "aoba", "probable", "pesrecomp out/aoba_symbols.json unresolved",
                 int(a in starts or a in impls), 0, "wiki address with no name parsed; data symbol or interior address"))
 
+# Reviewed and unreviewed AI naming batches: db/seeds/*.tsv override Aoba names; the Aoba name stays in seeds.
+import glob                                                          # noqa: E402
+for path in sorted(glob.glob(os.path.join(REPO, "db/seeds/*.tsv"))):
+    for line in open(path, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        addr, name, conf, reviewed, ev = line.rstrip("\n").split("\t")
+        a = int(addr, 16)
+        assert a in starts, "%s: %s is not a catalogued start" % (path, addr)
+        db.execute("update functions set name=?, confidence=?, source='ai', subsystem=?, evidence=? where pc_addr=?",
+                   (name, conf, name.split("_")[0], json.dumps({"batch": os.path.basename(path), "reviewed": reviewed, "note": ev}), a))
+        db.execute("insert into seeds (build,addr,name,source,confidence,evidence,resolved,applied,note) values (?,?,?,?,?,?,?,?,?)",
+                   ("pc", a, name, "ai", conf, ev, 1, 1, os.path.basename(path)))
+
 # FootballLife: RE-INVENTORY.md section 1 table rows. Addresses only; never applied.
 inv = open(os.path.join(REPO, "RE-INVENTORY.md"), encoding="utf-8").read().split("\n## 2.")[0]
 fl = 0
@@ -115,8 +129,10 @@ for line in inv.splitlines():
     cells = [c.strip() for c in line.strip("|").split("|")]
     for a in re.findall(r"0x14[0-9a-fA-F]{7}\b", cells[0]):
         db.execute("insert into seeds (build,addr,name,source,confidence,evidence,resolved,applied,note) values (?,?,?,?,?,?,?,?,?)",
-                   ("fl2026", int(a, 16), None, "footballlife", "probable", " | ".join(cells)[:500], None, 0,
-                    "FL_2026.exe address; not carried over (guide section 8)"))
+                   ("fl2026", int(a, 16), None, "footballlife", "probable", " | ".join(cells)[:500],
+                    int(int(a, 16) in starts), 0,
+                    "FL_2026.exe address; resolved=1 means it is also a catalogued start in my exe "
+                    "(FINDINGS 2026-11-02 FL check); not applied"))
         fl += 1
 
 meta = {"exe_sha256": PINNED, "catalog": "pesrecomp analysis/catalog_cpy-1.07.json", "built": now,

@@ -1,11 +1,32 @@
 cmake_minimum_required(VERSION 3.24)
-project(pes_host LANGUAGES CXX)
+project(pes_host LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(SDL3 REQUIRED CONFIG)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  # No system SDL3 for iOS: build the same release brew ships on macOS, statically.
+  include(FetchContent)
+  set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+  set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(SDL3 GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+                            GIT_TAG release-3.4.18 GIT_SHALLOW TRUE)
+  FetchContent_MakeAvailable(SDL3)
+else()
+  find_package(SDL3 REQUIRED CONFIG)
+endif()
 
-add_executable(pes_host src/platform/sdl/main.cpp)
+add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp)
 target_link_libraries(pes_host PRIVATE SDL3::SDL3)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  set_target_properties(pes_host PROPERTIES
+    MACOSX_BUNDLE_GUI_IDENTIFIER "local.pes.host"
+    MACOSX_BUNDLE_BUNDLE_NAME "pes host"
+    MACOSX_BUNDLE_BUNDLE_VERSION "0.1"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1"
+    XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
+else()
+  set_target_properties(pes_host PROPERTIES MACOSX_BUNDLE OFF)
+endif()

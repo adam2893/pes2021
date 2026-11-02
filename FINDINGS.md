@@ -123,3 +123,17 @@ Track: C, milestone 2 (macOS half). `CMakeLists.txt` plus `src/platform/sdl/main
 ## 2026-11-02: referee chain decompiled for naming
 
 Track: B. `src/tools/ghidra_batch.py` runs pesrecomp's `ghidra_query.query()` for many addresses in one JVM (5 GB heap). 17 functions (the referee chain, its callees, and the three `.impdata` foul-scorer bodies) were decompiled in 10 s. Output goes to `private-reference/pc/ghidra/referee1/` (local only). Ghidra had no function at the four relocated bodies beyond their entry (`end == start`), so their pseudocode comes from Ghidra's fallback function.
+
+## 2026-11-02: referee batch 1 named and spot-checked
+
+Track: B, toward milestone 6. pes-namer named 17 functions from the Ghidra output, all `probable` or `guess`, source `ai`. Rows: `db/seeds/referee1.tsv` (tracked); `seed_db.py` now applies `db/seeds/*.tsv` over the Aoba names and keeps the Aoba name in `seeds`. pes-skeptic checked 3 of 17 rows (18%) against raw disassembly.
+
+Skeptic results:
+
+- **GetFoulThresholds** (`0x1405B82E0` -> `0x143FA8760`): holds. `bt eax,0xb` at `0x143FA87FC` tests bit 11 of the `0x140A72E70` result. Bit clear writes `0x5028` (T1 40, T2 80). Bit set writes `word[0x1482B3DC8]^0x50FC`, which is 60, 80 from the file value. `mov byte [rdi+2],0x6e` at `0x143FA87F8` is unconditional, so **T3 = 110 in both cases**. This answers the branch question from the earlier entry. The 60 stays **probable** until the word is read at run time.
+- **ScoreToSeverity** (`0x1405B6800` -> `0x143F71690`): holds, and the exact semantics are pinned. The score and thresholds are unsigned bytes. score < T1 gives 0. score < T2 gives 1, or 2 when score > T1 + ((T2-T1) >> 1); the comparison is strict and the midpoint is floored. score < T3 gives 3, otherwise 4. With 40/80/110: 39 gives 0, 40 to 60 give 1, 61 to 79 give 2, 80 to 109 give 3, 110 and above give 4. **probable** (static, instruction-level).
+- **ClassifyFoulZone** (`0x140A72E70`): mechanics hold. In the band |x| > `p[+0x18]` and |z| < `p[+0x1c]` (both strict), the result is 0x800 when teamDir*x > 0, else 0x400. **Not settled statically:** whether 0x800 means the box the team attacks or its own box. So "60/80 inside the attacked box" remains unproven.
+- Severity labels (3 = yellow, 4 = red) are **guess**; no string anchors them.
+- Aoba names the batch judges wrong or unsupported (**guess**): `GetAdjustedPosition` (looks like the foul position), `FoulEventRouter` (a general match-event handler), `CardEscalation`, `ParallelFoulTracker`, `CardTrackerDispatch`.
+
+Next runtime check (VM, guide 9.4): one value probe at `0x143FA87F8`. Capture the classify result in `eax`, `[team+0x254]` and the x float at `[rsp+0x20]`, read the word at `0x1482B3DC8` at run time, and count hits at `0x143FA8810` vs `0x143FA8816` over a match.

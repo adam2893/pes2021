@@ -73,6 +73,7 @@ function	fouledVel	0x140a6c8f0	0x140a6c8f0	48 89 5C 24 08 57 48 83 EC 30 33 C0 4
 function	Referee_Pitch_ClassifyFoulZone	0x140a72e70	0x140a72e70	48 83 EC 28 F3 0F 10 19 0F 57 C0 0F 29 74 24 10
 function	BallPlayer_DefaultTierFactory	0x140a74020	0x140a74020	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? BA 02 00 00 00 48 8D 4C 24 38
 function	Competition_Fixture_CollectMatchSlots	0x140fc8e20	0x140fc8e20	48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B8 00 00 00 0F B7 F2
+function	Competition_RegulationTable_RebuildFromList	0x14126f7e0	0x14126f7e0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 00 01 00 00 48 C7 45 9F FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 27 4C 8B F1 48 89 4D 97 48 8D B9 C4 01 00 00
 function	Competition_Season_EventDriver	0x141314fc0	0x141314fc0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC C8 00 00 00 48 C7 45 07 FE FF FF FF E8 ?? ?? ?? ??
 function	Competition_Season_BuildSeason	0x1413156e0	0x1413156e0	4C 89 44 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F8 FE FF FF FF
 function	Competition_Season_BuildEntrantLists3And5	0x141344920	0x141344920	48 8B C4 55 41 56 41 57 48 8D 68 A1 48 81 EC A0 00 00 00 48 C7 45 3F FE FF FF FF
@@ -86,6 +87,7 @@ function	Competition_FixtureBuilder_BuildKnockout	0x1413f49f0	0x1413f49f0	40 55 
 function	Competition_FixtureBuilder_BuildKind4	0x1413f63e0	0x1413f63e0	40 56 57 41 56 48 83 EC 30 44 0F B7 F2
 function	Competition_RegulationTable_LowerBound	0x1414b7fe0	0x1414b7fe0	4C 8B CA 48 B8 75 6E AF 25 87 B8 CA 14
 function	Competition_RegulationTable_GetOrBlank	0x1414bb000	0x1414bb000	40 53 48 83 EC 20 B8 FF FF 00 00 44 0F B7 C2
+function	Edit_Tables_RecountSlots	0x1414bc0a0	0x1414bc0a0	48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 15 ?? ?? ?? ??
 function	Competition_RegulationTable_Find	0x1414bc860	0x1414bc860	83 B9 9C 78 83 01 02 44 0F B7 D2 4C 8B C9
 function	Competition_Regulation_SetDivision	0x1414c9cc0	0x1414c9cc0	81 A1 04 03 00 00 FF FF FF 3F 0F B6 C2
 function	Competition_Regulation_AddRoundIndex	0x1414c9db0	0x1414c9db0	33 C0 4C 8D 81 88 00 00 00 44 8B D0

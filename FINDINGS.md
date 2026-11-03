@@ -383,3 +383,28 @@ pes-skeptic did static reads only, plus the replay test. It ran no new decompile
   - `Match_Team_ComputeDirection` returns ±1 only for periods 0–9; its default case returns a low byte of 0.
   - `+0x254` is also written at construction (`0x141A33D96` = 1), copied (`0x1404167B3`, `0x1415D9831`) and loaded from a stream (`0x14215D35E`, likely replay).
   - The static link is missing: the setter's object (`*(state+0x6D50)`) is not shown to be the `Match_World_GetTeamData` object the referee reads. Only the run-time flip pattern supports that.
+
+## 2026-11-03: why the live regulation table has 199 rows, not 212 (Track A/B)
+
+- **Boot 214 = the update pack, confirmed.** `download/dt80_100E_x64.cpk` (the game's update data pack) has its own `common/etc/pesdb/CompetitionRegulation.bin` with **214 rows**: the boot count. It holds 172 (`BELGIUM_D1_LEAGUE_4`, Play-Offs Group B, 4 teams) and 175 (`DENMARK_D1_LEAGUE_4`, Play-Offs Group B, 6 teams), the two ids missing from `Data/`. The update restructures both leagues' play-offs:
+  - Belgium: 156 + 172 replace 157/158.
+  - Denmark: 148 + 175 replace 149/150, and 147 drops from 14 to 12 teams.
+
+  `Data/` holds the file only in dt00 and dt10 (212 rows; our VFS serves dt10). Our VFS mounts only `Data/`, so every golden and replay that reads pesdb tables reads the pre-update data. **confirmed** (file read, counts, ids; parsed with our reader into `private-reference/pesdb-dump/CompetitionRegulation_dt80.txt`).
+- **At Master League creation, 15 rows go: 214 → 199, confirmed.** The 15:
+  - the placeholder KONAMI Cup: 47, 48 and 8 group replicas, comp 37 `FAKE_KONAMI`;
+  - KONAMI League: 99, comp 86;
+  - the obsolete Denmark and Belgium groups: 149, 150, 157, 158.
+
+  Every other row of the update file is live, and nothing else is.
+- **Ruled out as the selector:**
+  - a field in the record: a byte- and bit-level scan of all 2352 bytes finds nothing that splits the 15 from the 199 except the id;
+  - a delete list: the pesdb folder has `CoachDeleteList` and `PlayerDeleteList`, but no regulation delete list;
+  - the season include table: all 15 are in it.
+- **Mechanism, partly read.** Only two instructions write the count at `edit+0xD0BCF4`:
+  - `Competition_RegulationLoader_BuildTable` (`0x1414F1D38`), at boot;
+  - `Edit_Tables_RecountSlots` `0x1414BC0A0`, which counts the 300 slots whose u16 id is not 0xFFFF.
+
+  Among its 10 callers, `Competition_RegulationTable_RebuildFromList` `0x14126F7E0` (**guess**) copies the 0x314-byte records of a vector at `obj+0x48..0x50` (obj = `DAT_1436FED48`) into the slots, then recounts. So the live table at creation is probably that vector's contents, and the 15 were never in it. **probable**. Who fills the vector, and by what rule, is open. It might come from the save or the option file, or from a filter by competition.
+- **Next check (runtime, one VM session):** at boot, after the first P2 hit, put a `ba w2` on the id of slot 149 (its rank in the sorted 214-row table) and print `kb` when it changes. Alternatively, break on `0x14126F7E0` and dump the vector's ids and its fill site.
+- **Engine follow-up (Track C):** the VFS should mount `download/` above `Data/`, as the game does (DpFileList, not read yet). Then the pesdb goldens should be re-pinned on the post-update tables.

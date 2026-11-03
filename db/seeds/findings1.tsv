@@ -14,3 +14,5 @@
 0x1404fe9c0	Match_Team_UpdateSideState	guess	no	sets team+0x255 flag, then team+0x254 from Match_Team_ComputeDirection; only caller 0x1404f6c30 (FINDINGS 2026-11-03 team direction)
 0x14050d280	Match_Restart_GetPosition	probable	no	restart types read from constants: 1/7 (0,0) kickoff, 2 throw-in, 3 goal kick, 4 corner, 5/default foul spot (free kick), 6 (sign(x) * geom[8], 0) penalty spot; skeptic-checked (FINDINGS 2026-11-03 team direction)
 0x14050d250	Match_Restart_GetPositionWrap	guess	no	calls Match_Restart_GetPosition and returns its out pointer (FINDINGS 2026-11-03 team direction)
+0x1414bc0a0	Edit_Tables_RecountSlots	probable	no	recounts four EditData tables into edit+0xd0bce8..0xd0bcf4; the regulation count is the 300 slots (stride 0x314) whose u16 id != 0xffff; one of only two writers of edit+0xd0bcf4 (FINDINGS 2026-11-03 199 vs 212)
+0x14126f7e0	Competition_RegulationTable_RebuildFromList	guess	no	copies each 0x314-byte record of the vector at obj+0x48..0x50 into slot i of edit+0xc12e9c (FUN_141261ca0), per-kind follow-ups, then recount; called on DAT_1436fed48 from 0x141267040 (FINDINGS 2026-11-03 199 vs 212)

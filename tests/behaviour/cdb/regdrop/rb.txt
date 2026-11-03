@@ -1,0 +1,4 @@
+$$ Entry of Competition_RegulationTable_RebuildFromList (rcx = source object): vector bounds, every record id (u16 at +0), and the caller stack.
+.catch { r $t6 = poi(@rcx+0x48); r $t7 = poi(@rcx+0x50); .printf "RB rcx=%p obj=%p begin=%p end=%p n314=%d\n", @rcx, poi(0x1436fed48), @$t6, @$t7, (@$t7-@$t6)/0n788; .if ((@$t7 > @$t6) & ((@$t7-@$t6) < 0n400000)) { .for (r $t8 = @$t6; @$t8 < @$t7; r $t8 = @$t8 + 0n788) { .printf "RBI %04x\n", wo(@$t8) } } }
+.catch { kb 12 }
+gc

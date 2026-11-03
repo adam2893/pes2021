@@ -1,0 +1,6 @@
+$$ Write to the regulation count edit+0xd0bcf4: new value and who wrote it. Capped at 60 hits.
+r $t4 = @$t4 + 1
+.catch { .printf "CW n=%d count=%d\n", @$t4, dwo(@$t2+0xd0bcf4) }
+.catch { kb 10 }
+.if (@$t4 >= 0n60) { bc 2; .echo CWCAP }
+gc

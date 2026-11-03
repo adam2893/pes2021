@@ -105,6 +105,8 @@ site	sub_1408A9242@lea_str_ChangeControlMode	0x1408a93a9	0x1408a93a9	48 8D 15 ??
 site	sub_1408A9242@wiki_ChangeControlMode	0x1408a93b0	0x1408a93b0	E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
 site	sub_141264601@fl26reg64_region_cmp	0x141264659	0x141264659	3D 80 0E 00 00 74 ?? 8B 8F 08 03 00 00
 site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 26 41 81 FF 2C 01 00 00
+site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
+site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	sub_14134E6C0@fixture_bound_2000	0x14134e910	0x14134e910	3D D0 07 00 00 0F 83 ?? ?? ?? ?? 8B C0 48 69 C8 08 02 00 00 48 8D B3 64 5F D6 00
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??
 site	sub_1416853D0@or_this_flags	0x141685425	0x141685425	83 4B 14 01 49 89 58 20 EB ?? 33 C9

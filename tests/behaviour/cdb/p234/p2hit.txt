@@ -1,0 +1,6 @@
+$$ P2 entry Competition_RegulationTable_GetOrBlank: rcx = EditData base, dx = u16 regulation id. bp 0, capped at 400 hits.
+r $t1 = @$t1 + 1
+r $t2 = @rcx
+.catch { .printf "P2E id=%04x ret=%p edit=%p mode=%d count=%d\n", @dx & 0xffff, poi(@rsp), @rcx, dwo(@rcx+0x183789c), dwo(@rcx+0xd0bcf4) }
+.if (@$t1 >= 0n400) { bd 0; .echo P2CAP }
+gc

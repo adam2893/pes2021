@@ -14,3 +14,7 @@
 0x141957e8b	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
 0x1419582cf	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
 0x14195849c	DEADBEEF fatal seen when Fox/Scripts/Gr/init.lua fails to load (wrong working dir); containing function not read
+0x141315df0	called at 0x141300b42; reaches EventDriver by tail jump (probable), not read
+0x1414cb73d	GetOrBlank boot caller return address; caller not read
+0x1414f80ab	GetOrBlank boot caller return address; caller not read
+0x141300b42	call site to 0x141315df0; cited via its return address 0x141300b47

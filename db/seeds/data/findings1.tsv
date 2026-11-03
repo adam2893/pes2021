@@ -33,3 +33,5 @@
 0x1419582ca	site	sub_141958250@call_with_MainRender	probable	no	passes the result of the MainRender lookup (0x1423C4700) to sub_1416853D0 without a null check
 0x143fa881b	site	Referee_Foul_GetFoulThresholds@after_writes	probable	no	P1 exit-capture point; both T1/T2 write paths and the T3 write precede it (FINDINGS 2026-11-03 P1)
 0x143f716af	site	Referee_Foul_ScoreToSeverity@ret_from_GetFoulThresholds	confirmed	no	return address on 6/6 P1 hits, inside the ScoreToSeverity body 0x143f71690 (FINDINGS 2026-11-03 P1)
+0x1413155df	site	Competition_Season_EventDriver@ret_from_BuildSeason	confirmed	no	return address at BuildSeason entry; call 0x1413156e0 at 0x1413155da (FINDINGS 2026-11-03 P3)
+0x141300b47	site	Competition_Season_EventDriver@caller_ret	confirmed	no	return address on all 30 P4 hits; follows call 0x141315df0 at 0x141300b42 (FINDINGS 2026-11-03 P4)

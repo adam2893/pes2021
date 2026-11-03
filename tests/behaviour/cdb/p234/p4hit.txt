@@ -1,0 +1,5 @@
+$$ P4 entry Competition_Season_EventDriver: rcx and its first 8 qwords, caller stack. bp 2, capped at 30 hits.
+r $t7 = @$t7 + 1
+.catch { .printf "P4E n=%d rcx=%p ret=%p\n", @$t7, @rcx, poi(@rsp); dq @rcx L8; kb 6 }
+.if (@$t7 >= 0n30) { bd 2; .echo P4CAP }
+gc

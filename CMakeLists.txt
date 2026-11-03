@@ -49,7 +49,7 @@ add_test(NAME pesdb_golden COMMAND pesdb_golden_test ${CMAKE_SOURCE_DIR}/tests/g
 set_tests_properties(pesdb_golden PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(foul_severity_test tests/game/foul_severity_test.cpp)
 target_link_libraries(foul_severity_test PRIVATE pes_game)
-add_test(NAME foul_severity COMMAND foul_severity_test)
+add_test(NAME foul_severity COMMAND foul_severity_test ${CMAKE_SOURCE_DIR}/tests/behaviour/referee/p1_thresholds_2026-11-03.tsv)
 # Every address cited in FINDINGS.md has a name or a skip reason (skips with 77 when the db is not built).
 add_test(NAME names_cover_findings COMMAND python3 -I ${CMAKE_SOURCE_DIR}/src/tools/check_names.py ${CMAKE_SOURCE_DIR})
 set_tests_properties(names_cover_findings PROPERTIES SKIP_RETURN_CODE 77)

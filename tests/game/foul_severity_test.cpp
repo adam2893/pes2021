@@ -1,4 +1,7 @@
 #include <cstdio>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include "referee/foul_severity.h"
 
 using namespace pes::referee;
@@ -7,7 +10,7 @@ static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 #define SEV(s, t, want) CHECK(score_to_severity(s, t) == (want))
 
-int main() {
+int main(int argc, char** argv) {
   const RefereeRules r;
   const FoulThresholds n = foul_thresholds(false, r), z = foul_thresholds(true, r);
   CHECK(n.t1 == 40 && n.t2 == 80 && n.t3 == 110);
@@ -27,6 +30,23 @@ int main() {
   // Degenerate t1==t2: middle band empty.
   const FoulThresholds d{50, 50, 100};
   SEV(49, d, 0); SEV(50, d, 3); SEV(99, d, 3); SEV(100, d, 4);
+
+  // Replay: fouls captured in the game (P1). Bit 11 of the ClassifyFoulZone result selects the pair.
+  if (argc > 1) {
+    std::ifstream f(argv[1]);
+    CHECK(f.good());
+    int cases = 0;
+    for (std::string line; std::getline(f, line);) {
+      if (line.empty() || line[0] == '#') continue;
+      std::istringstream in(line);
+      std::string eax; double x, y; int t1, t2, t3;
+      in >> eax >> x >> y >> t1 >> t2 >> t3;
+      const FoulThresholds got = foul_thresholds((std::stoul(eax, nullptr, 16) >> 11) & 1, r);
+      CHECK(got.t1 == t1 && got.t2 == t2 && got.t3 == t3);
+      ++cases;
+    }
+    CHECK(cases > 0);
+  }
 
   std::printf(fails ? "%d failure(s)\n" : "all passed\n", fails);
   return fails != 0;

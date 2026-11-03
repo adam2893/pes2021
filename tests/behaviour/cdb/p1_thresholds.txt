@@ -1,0 +1,6 @@
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+ba e1 0x143fa8760 ".printf \"P1E caller=%p out=%p word=%04x\\n\", poi(@rsp), @rdx, wo(0x1482b3dc8); r $t1 = @$t1 + 1; .if (@$t1 > 0n600) { bc *; .echo P1CAP }; gc"
+ba e1 0x143fa87f8 ".printf \"P1Z eax=%08x x=%08x y=%08x\\n\", @eax, dwo(@rsp+0x20), dwo(@rsp+0x28); gc"
+ba e1 0x143fa881b ".printf \"P1X t1=%d t2=%d t3=%d\\n\", by(@rdi), by(@rdi+1), by(@rdi+2); gc"
+g

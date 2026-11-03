@@ -8,8 +8,8 @@ struct FoulThresholds {
   uint8_t t1, t2, t3;
 };
 
-// Data, not constants in logic: the zone pair {60,80} is only `probable`
-// (decoded from a static file value; confirm at run time, FINDINGS 2026-11-02).
+// Data, not constants in logic. The zone pair {60,80} matches the game at run time
+// (P1 capture, FINDINGS 2026-11-03; replay cases in tests/behaviour/referee/).
 struct RefereeRules {
   FoulThresholds normal{40, 80, 110};
   FoulThresholds zone{60, 80, 110};

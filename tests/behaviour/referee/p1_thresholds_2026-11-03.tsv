@@ -1,0 +1,10 @@
+# P1 capture, PES2021.exe 58964c5a...45ad9, 2026-11-03, VM unraidvm, cdb ba e1 (tests/behaviour/cdb/p1_thresholds.txt).
+# One CPU-vs-CPU exhibition match. Every call came from 0x143f716af (inside the ScoreToSeverity body). Runtime word at 0x1482b3dc8 = 0x00c0 on every hit.
+# zone_eax = ClassifyFoulZone result at 0x143fa87f8; x, y = floats at [rsp+0x20], [rsp+0x28]; t1 t2 t3 = output bytes at 0x143fa881b.
+# zone_eax	x	y	t1	t2	t3
+0xa1	1.98	-13.91	40	80	110
+0x8a1	38.09	-9.68	60	80	110
+0x2151	-28.10	27.61	40	80	110
+0xa1	25.60	-11.80	40	80	110
+0xa1	25.61	-9.73	40	80	110
+0x851	-36.76	11.45	60	80	110

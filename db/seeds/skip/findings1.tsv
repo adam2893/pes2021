@@ -13,3 +13,4 @@
 0x140400695	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
 0x141957e8b	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
 0x1419582cf	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x14195849c	DEADBEEF fatal seen when Fox/Scripts/Gr/init.lua fails to load (wrong working dir); containing function not read

@@ -1,0 +1,5 @@
+$$ Entry of the day placement 0x141350290 (edx = day, r8w = match record index). For regulation 17 matches print the day, the record index, the packed word at +4 (u16 regulation, round bits 16-27, kind bits 28-29) and the team handles at +0x14 and +0x18.
+r $t1 = @$t1 + 1
+.if ((@$t2 != 0) & ((@r8 & 0xffff) < 0n13000)) { r $t5 = @$t2 + 0xe9ff08 + (@r8 & 0xffff) * 0x254; .if (wo(@$t5+4) == 0n17) { .catch { .printf "PM day=%d id=%d rec0=%d w4=%08x a=%x b=%x\n", @edx, @r8 & 0xffff, wo(@$t5), dwo(@$t5+4), dwo(@$t5+0x14), dwo(@$t5+0x18) } } }
+.if (@$t1 >= 0n40000) { bc 1; .echo PMCAP }
+gc

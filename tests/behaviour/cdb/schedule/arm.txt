@@ -1,0 +1,5 @@
+$$ First Competition_RegulationTable_GetOrBlank call: keep the EditData base (rcx) for the match table, then clear this breakpoint.
+r $t2 = @rcx
+.printf "PA edit=%p\n", @rcx
+bc 0
+gc

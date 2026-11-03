@@ -5,7 +5,7 @@ The full plan is `pes-workflow-guide-v3.md`. Read the section a task needs, not 
 ## Hard rules (from guide section 2)
 
 - Never remove, bypass, emulate or devirtualize Denuvo or the startup protector (`.impdata` startup path, CRT seam). Reading relocated ordinary functions and decoding XOR constants is fine.
-- Offline only. Nothing derived from Konami binaries leaves this machine.
+- Offline only. Nothing derived from Konami binaries leaves this machine, except git pushes of this repo to its private backup remote `github.com/adam2893/pes2021` (user decision 2026-11-03). Never make that repo public, never add another remote, and never commit game files, archives, the sqlite db or `private-reference/`.
 - Every name or claim carries `confirmed | probable | guess` plus its evidence. Community research starts as `probable`. FootballLife addresses are FL_2026.exe addresses, not mine, until section 8 carries them over.
 - State acceptance criteria before changing anything. Reading is not verification.
 - `src/engine/` and `src/game/` contain no platform headers, Windows types or raw game addresses.

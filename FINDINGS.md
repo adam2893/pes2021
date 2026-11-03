@@ -587,3 +587,15 @@ Unverified:
 - **Not ported:** ids above 175 and any case not seen in the capture. These return `nullopt`.
 
 Mutations moving a tier, the case-1 rule, the mode-1 rounds or the period value each fail the replay.
+
+## 2026-11-03: league matches and their days, read and ported (Track B/C, static)
+
+- **`Competition_FixtureBuilder_EmitLeague` `0x1413F4430`.** For each round r below the setup's total, then each leg, row i and column j > i, with both indices real teams (byes skipped): if `table[leg][i][j].round == r`, it allocates a match record (`0x1414BC710`). It sets `+4` to the regulation id plus `(r | 0x2000) << 16`, so round r sits in bits 16–27 and kind 2 in bits 28–29. Team i goes to `+0x18` when the cell's home flag is 1, else to `+0x14`; team j takes the other slot. The match is then appended to its round's fixture record (`0x141579EE0` lookup, or `0x141579DB0` to allocate), at most 16 entries. Overflow, or a full match table, drops the match silently, as FootballLife reported. **probable** (read).
+- **`Competition_Season_ScheduleMatches` `0x141350B40`** walks each round's fixture record, up to 16 entries of up to 3 match ids. For each match it takes the **first** date entry whose round equals record bits 16–27 and whose flags equal bits 28–29, then calls `Competition_Calendar_FileMatchOnDay` `0x141350290`. That function stores the match index in the day record at `edit+0x16038A8 + day × 0x2C4`: 280 u16 slots, with the count in slot 0x118. It also handles a 0x36-over-0x35 replacement rule, then sets date and kickoff fields. **probable** (read; agrees with FootballLife).
+- **Port:** `league_matches(table, teams)` (creation order, slots `+0x14`/`+0x18`) and `match_day(dates, round, kind = 2)`. The tests check:
+  - the 20-team double round robin gives 380 matches, 10 per round, each ordered pair once;
+  - the odd case skips byes;
+  - composed with the captured Premier League team handles, its confirmed table and calendar, all 380 matches get a day over 38 distinct days, and no team plays twice on a day.
+
+  Not yet replayed against the game. Which of `+0x14` and `+0x18` is home is also not established.
+- **Probe ready** for the next ML creation: `tests/behaviour/cdb/schedule/` logs every Premier League match the game files under a day: day, record index, packed word, both team handles. One run turns the above into a cell-by-cell replay.

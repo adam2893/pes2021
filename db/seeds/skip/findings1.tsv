@@ -36,6 +36,4 @@
 0x1413f3c30	group-replica league builder branch of BuildLeague; not read yet
 0x1413f40f0	group-replica league builder branch of BuildLeague; not read yet
 0x1413f42c0	group-replica league builder branch of BuildLeague; not read yet
-0x1413f4430	fixture record builder after the round table (FL inventory); not read yet
-0x141350290	called once from 0x141350b40 per fixture entry to place it on a day (FootballLife); not read yet
 0x1413f38c0	return site in BuildLeague after the RoundTable call (probe ba1)

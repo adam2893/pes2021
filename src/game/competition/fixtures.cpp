@@ -117,4 +117,26 @@ std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t
   }
 }
 
+std::vector<LeagueMatch> league_matches(const RoundTable& table, std::span<const uint32_t> teams) {
+  std::vector<LeagueMatch> out;
+  const uint32_t n = uint32_t(teams.size());
+  if (table.empty() || n < 2) return out;
+  const uint32_t rounds = league_round_count(n, uint32_t(table.size()));
+  for (uint32_t r = 0; r < rounds; ++r)
+    for (const auto& m : table)
+      for (uint32_t i = 0; i < m.size() && i < n; ++i)
+        for (uint32_t j = i + 1; j < m[i].size() && j < n; ++j) {
+          const Pairing& c = m[i][j];
+          if (c.round != r) continue;
+          out.push_back(c.home == 1 ? LeagueMatch{r, teams[j], teams[i]} : LeagueMatch{r, teams[i], teams[j]});
+        }
+  return out;
+}
+
+int32_t match_day(std::span<const RoundDate> dates, uint32_t round, uint32_t kind) {
+  for (const auto& d : dates)
+    if (uint32_t(d.round) == round && uint32_t(d.flags) == kind) return d.day;
+  return -1;
+}
+
 }  // namespace pes::competition

@@ -97,7 +97,8 @@ function	Competition_Season_EventDriver	0x141314fc0	0x141314fc0	48 89 4C 24 08 5
 function	Competition_Season_BuildSeason	0x1413156e0	0x1413156e0	4C 89 44 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F8 FE FF FF FF
 function	Competition_Season_BuildEntrantLists3And5	0x141344920	0x141344920	48 8B C4 55 41 56 41 57 48 8D 68 A1 48 81 EC A0 00 00 00 48 C7 45 3F FE FF FF FF
 function	Competition_Season_ProgressionSwitch	0x141345cc0	0x141345cc0	48 8B C4 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 58 08 48 89 70 18 48 89 78 20 4D 8B F8
-function	Competition_Season_AssignRoundEntries	0x141350b40	0x141350b40	48 8B C4 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 48 C7 40 A8 FE FF FF FF 48 89 58 08
+function	Competition_Calendar_FileMatchOnDay	0x141350290	0x141350290	48 89 4C 24 08 53 41 54 41 55 41 56 48 83 EC 38 45 0F B7 E0
+function	Competition_Season_ScheduleMatches	0x141350b40	0x141350b40	48 8B C4 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 48 C7 40 A8 FE FF FF FF 48 89 58 08
 function	Competition_Season_FillSpecialEntrants	0x14135fef0	0x14135fef0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 48 C7 45 C0 FE FF FF FF
 function	Competition_SeasonEnd_FilterLeaguesByConfederation	0x141365c50	0x141365c50	44 88 4C 24 20 44 89 44 24 18 55 56
 function	Competition_Season_TryEnterCompetition	0x1413ac170	0x1413ac170	48 8B C4 56 57 41 56 48 81 EC A0 00 00 00 48 C7 44 24 20 FE FF FF FF 48 89 58 08 48 89 68 10 0F B7 F2
@@ -106,11 +107,13 @@ function	Competition_FixtureBuilder_Setup	0x1413f29e0	0x1413f29e0	40 53 56 57 48
 function	Competition_FixtureBuilder_InitTable	0x1413f30f0	0x1413f30f0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78 48 C7 45 B0 FE FF FF FF 48 8D 79 08
 function	Competition_FixtureBuilder_BuildLeague	0x1413f36c0	0x1413f36c0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 0F B7 F2
 function	Competition_FixtureBuilder_RoundTable	0x1413f3e00	0x1413f3e00	48 89 4C 24 08 53 56 57 48 83 EC 60 41 0F B6 F8
+function	Competition_FixtureBuilder_EmitLeague	0x1413f4430	0x1413f4430	66 89 54 24 10 57 41 54 48 81 EC 98 00 00 00
 function	Competition_FixtureBuilder_BuildKnockout	0x1413f49f0	0x1413f49f0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 D0 00 00 00 44 0F B7 E2
 function	Competition_FixtureBuilder_BuildKind4	0x1413f63e0	0x1413f63e0	40 56 57 41 56 48 83 EC 30 44 0F B7 F2
 function	Competition_RegulationTable_LowerBound	0x1414b7fe0	0x1414b7fe0	4C 8B CA 48 B8 75 6E AF 25 87 B8 CA 14
 function	Competition_RegulationTable_GetOrBlank	0x1414bb000	0x1414bb000	40 53 48 83 EC 20 B8 FF FF 00 00 44 0F B7 C2
 function	Edit_Tables_RecountSlots	0x1414bc0a0	0x1414bc0a0	48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 15 ?? ?? ?? ??
+function	Competition_MatchTable_AllocFree	0x1414bc710	0x1414bc710	4C 8B C9 33 C0 B9 FF FF 00 00 66 0F 1F 44 00 00
 function	Competition_RegulationTable_Find	0x1414bc860	0x1414bc860	83 B9 9C 78 83 01 02 44 0F B7 D2 4C 8B C9
 function	Competition_Regulation_SetDivision	0x1414c9cc0	0x1414c9cc0	81 A1 04 03 00 00 FF FF FF 3F 0F B6 C2
 function	Competition_Regulation_AddRoundIndex	0x1414c9db0	0x1414c9db0	33 C0 4C 8D 81 88 00 00 00 44 8B D0
@@ -119,6 +122,8 @@ function	Competition_RegulationLoader_ParseRecord	0x1414f7e80	0x1414f7e80	48 89 
 function	Competition_RegulationTable_Exists	0x14151d190	0x14151d190	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 33 D2 48 8B 40 48
 function	Competition_Regulation_GetLeagueFixtureFlag	0x141546a40	0x141546a40	66 89 4C 24 08 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF
 function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 83 78 48 00
+function	Competition_FixtureRecord_Allocate	0x141579db0	0x141579db0	48 89 5C 24 18 56 41 56 41 57 48 83 EC 20 4C 8B FA
+function	Competition_FixtureRecord_FindForRound	0x141579ee0	0x141579ee0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B EA 48 8B F9 E8 ?? ?? ?? ?? 33 DB
 function	Competition_Calendar_DropRounds	0x14157e650	0x14157e650	48 89 54 24 10 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 89 74 24 50 48 8B F2 48 8B F9
 function	Competition_SeasonIncludeTable_CopyAll	0x14157e760	0x14157e760	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 56 48 83 EC 20 48 8B D9
 function	Competition_SeasonEvents_Load	0x14157e850	0x14157e850	48 89 5C 24 08 48 89 6C 24 18 56 57 41 56 48 83 EC 20 48 8B E9

@@ -73,4 +73,22 @@ struct DateCaseData {
 std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t id, const DateRegulation& reg,
                                                     const DateCaseData& data);
 
+// One league match as the fixture-record builder creates it (Competition_FixtureBuilder_EmitLeague).
+// slot14/slot18: the team handles written at match record +0x14 and +0x18. The row team goes to +0x18 when
+// its cell's home flag is 1, else to +0x14 (which of the two slots is "home" is not established).
+struct LeagueMatch {
+  uint32_t round = 0;
+  uint32_t slot14 = 0, slot18 = 0;
+};
+
+// Matches in the game's creation order: round ascending, then leg, row i, column j > i; byes (the dummy
+// index of an odd table) are skipped. teams: the regulation's team handles in builder order.
+// shortcut: the game drops a match silently when its round's fixture record already has 16 entries or the
+// 13000-record match table is full; not modelled (no shipped league hits either).
+std::vector<LeagueMatch> league_matches(const RoundTable& table, std::span<const uint32_t> teams);
+
+// The calendar day of a match: the first date entry with the match's round and kind (league kind 2), or -1
+// when there is none (the game then never files the match under a day).
+int32_t match_day(std::span<const RoundDate> dates, uint32_t round, uint32_t kind = 2);
+
 }  // namespace pes::competition

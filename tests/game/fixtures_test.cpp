@@ -123,6 +123,26 @@ static void calendar_exe(const char* data, const char* capture) {
     ++lists;
   }
   CHECK(lists == 9);
+  {  // Premier League schedule from the captured team handles: every match gets a day, no team twice a day.
+    std::ifstream g(capture);
+    std::vector<uint32_t> teams;
+    for (std::string l; std::getline(g, l);)
+      if (l.rfind("RTT id=17 ", 0) == 0) {
+        std::istringstream in(l.substr(l.find("flag=") + 7));
+        for (std::string h; in >> h;) teams.push_back(uint32_t(std::stoul(h, nullptr, 16)));
+      }
+    CHECK(teams.size() == 20);
+    const auto cal = big_league_calendar(base, 20, d14, d16, d18);
+    std::map<int32_t, std::set<uint32_t>> busy;
+    int placed = 0;
+    for (const auto& m : league_matches(league_round_table(20, 2, false), teams)) {
+      const int32_t day = match_day(cal, m.round);
+      CHECK(day >= 0);
+      CHECK(busy[day].insert(m.slot14).second && busy[day].insert(m.slot18).second);
+      ++placed;
+    }
+    CHECK(placed == 380 && busy.size() == 38);
+  }
   std::printf("calendar: %d big-league date lists replayed\n", lists);
 }
 
@@ -276,7 +296,32 @@ static void dates_unit() {
   CHECK(fixture_dates(62, 115, {}, c1)->empty());
 }
 
+static void matches_unit() {
+  // 20-team double round robin: 380 matches, each ordered pair once, rounds 0..37 in order, 10 per round.
+  std::vector<uint32_t> teams;
+  for (uint32_t k = 0; k < 20; ++k) teams.push_back(100 + k);
+  const auto ms = league_matches(league_round_table(20, 2, false), teams);
+  CHECK(ms.size() == 380);
+  std::set<std::pair<uint32_t, uint32_t>> pairs;
+  std::vector<int> per_round(38);
+  uint32_t last = 0;
+  for (const auto& m : ms) {
+    CHECK(m.round >= last && m.round < 38 && m.slot14 != m.slot18);
+    last = m.round;
+    ++per_round[m.round];
+    CHECK(pairs.insert({m.slot14, m.slot18}).second);  // the return leg swaps the slots
+  }
+  for (int c : per_round) CHECK(c == 10);
+  // Odd count: 5 teams, 1 leg -> 10 matches, byes skipped.
+  const auto odd = league_matches(league_round_table(5, 1, false), std::vector<uint32_t>{1, 2, 3, 4, 5});
+  CHECK(odd.size() == 10);
+  // Day lookup: first entry with the round and kind; -1 when absent.
+  const RoundDate d[] = {{233, 0, 2}, {240, 1, 2}, {245, 1, 0}, {250, 1, 2}};
+  CHECK(match_day(d, 1) == 240 && match_day(d, 1, 0) == 245 && match_day(d, 0) == 233 && match_day(d, 7) == -1);
+}
+
 int main(int argc, char** argv) {
+  matches_unit();
   calendar_unit();
   dates_unit();
   if (argc > 1) replay(argv[1]);

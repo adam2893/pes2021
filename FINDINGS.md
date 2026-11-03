@@ -553,3 +553,13 @@ The probe dumped every RoundTable result at its shared return `0x1413F38C0`, plu
 - **Port:** `big_league_calendar`, which reads the four tables from the exe at test time. All **9** case-5 date lists in the capture match it entry by entry: 17–20 and 50 (20 teams), 21, 22 and 118 (18), and 116 (16). **confirmed**. Moving the 17-team threshold fails 24 checks. The 14-team branch is not exercised by the shipped data.
 - **Other date cases** are captured but not ported: 58 lists in all. Examples: 79 (Championship) has 46 entries, 80 has 42, Scotland 117 has 36 starting on day 226, 30 has 23, and cups such as 23–28 have 5–12. Ids 115, 133 and 141 return none.
 - Next: how fixture records take a day from these lists (`0x141350B40` / `0x141350290`; FootballLife describes the match lookup by competition key), and the remaining date cases.
+
+## 2026-11-03: PES 2015 supplied; RTTI class names in 2021 (Track B)
+
+- The user supplied PES 2015 (owned), as `Pro Evolution Soccer 2015/` (git-ignored). `PES2015.exe`: SHA-256 `71ed2c56fce2adb69d9b7b650a14432e0ae803ca53944ef5d6feb2e8b27ab4d5`, **32-bit x86** (PE32, base 400000), PE timestamp 2014-10-29, 37 MB. Being 32-bit, its code cannot match 2021 by bytes. Its use is class names and structure, per guide section 8 step 3.
+- RTTI type names (`.?AV…@@` / `.?AU…@@`): 7,227 in 2015 and **11,435 in our 2021 exe**; 4,371 are shared, 2,856 appear only in 2015 and 7,064 only in 2021.
+  - The 2015-only names are mostly global, menu, process, `rs` and `commandautomake`, plus 37 under `ai`.
+  - The 2021 names include match and season classes, e.g. `OwnerSeasonTaskJudge` tasks, league chapters, `AddFoul` and `AssistantRefereePropUnit`.
+
+  So 2021 carries its own class names. Mapping its RTTI (type descriptor → complete object locator → vtable) names classes and their virtual functions directly, without carrying anything over from 2015. **confirmed** (string counts); the vtable map is not built yet.
+- `pt-pc-main/` (user-supplied, MIT, git-ignored) is a third-party native port of P.T., a Fox Engine title. It can serve as a read-only reference for Fox Engine formats later.

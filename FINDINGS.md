@@ -519,3 +519,20 @@ One VM run with `tests/behaviour/cdb/fixtures/`: a new Master League, simulated 
   - how the table becomes fixture records (`0x1413F4430`).
 
   The RTT line gives the 20 team handles in builder order, for when fixture records are replayed. Their low 12 bits are 1–19 with one 0x0F1, so a slot index, which is a **guess**.
+
+## 2026-11-03: PES 2020 exe available as a read-only cross-reference (Track B)
+
+The user supplied the PES 2020 they own as `PES2020 voices38/` (git-ignored). `PES2020.exe` details:
+- SHA-256 `79f95f53f5d2717aef5fa3f8cd730e18cc5e5e4272f4da7b778c83fa76a7c69d`;
+- 396 MB, PE timestamp 1594063932 (2020-07-06), image base 140000000 (same as 2021);
+- 16 sections: `.xdata` holds the main code (0x24DBE00 raw) and `.idata` is 0x15334260 bytes.
+
+The code is readable with capstone. PES 2020 addresses are written here as `sub_…`, so the naming check does not take them for 2021 addresses. Use: read-only, to check our 2021 readings; carry-over per function follows guide section 8.
+
+First check, of Aoba's "plaintext constants" claim for the referee:
+- PES 2020's GetFoulThresholds `sub_146004100` loads `byte [team+0x254]` into the zone call `sub_140A73270` (ClassifyFoulZone) and writes T3 = `0x6E` unconditionally.
+- On `bt eax, 0xB` it writes `word 0x503C` (60/80) when the bit is set, else `0x5028` (40/80). These are plaintext immediates where 2021 uses `word[0x1482B3DC8] ^ 0x50FC`.
+
+That agrees with the 2021 run-time value (word 0x00C0, so 60) and with our port. **confirmed** (two builds plus run time).
+
+Nearby PES 2020 counterparts seen in passing, all **probable**: GetTeamData is `sub_140A489F0` (2021 `0x140A48A30`) and GetFoulPosition is `sub_1405B88B0`. `sub_1405BA040` matches the start of 2021's CardEventPackager (same `r9d` team split, `[ctx+0x270]` read).

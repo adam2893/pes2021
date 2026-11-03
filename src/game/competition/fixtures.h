@@ -1,7 +1,7 @@
 // League round table: which round each pair of teams meets in, and who is at home.
 // Port of Competition_FixtureBuilder_RoundTable (0x1413F3E00) with its setup (0x1413F29E0, 0x1413F30F0),
-// FINDINGS 2026-11-03 league fixtures. fidelity: behavioural until a runtime replay pins the home pattern
-// (instruction-level read; aiming for exact).
+// FINDINGS 2026-11-03 league fixtures. fidelity: exact (all 800 cells of the game's 20-team double round
+// robin match; odd counts and other leg counts are checked by properties only).
 #pragma once
 #include <cstdint>
 #include <vector>

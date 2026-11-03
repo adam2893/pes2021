@@ -1,5 +1,8 @@
 // league_round_table: structural properties of a round robin, for even and odd team counts and 1-3 legs.
 #include <cstdio>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include <set>
 #include "competition/fixtures.h"
 
@@ -32,7 +35,29 @@ static void check(uint32_t n, uint32_t legs, bool first_home) {
   }
 }
 
-int main() {
+// Replay: the game's table for regulation 17 (20 teams, 2 legs, flag 0) at RoundTable's return, cell by cell.
+static void replay(const char* path) {
+  const auto t = league_round_table(20, 2, false);
+  std::ifstream f(path);
+  int cells = 0;
+  for (std::string l; std::getline(f, l);) {
+    if (l.rfind("RTR ", 0) != 0) continue;
+    std::istringstream in(l.substr(4));
+    unsigned leg = 0, row = 0; char colon = 0;
+    in >> leg >> row >> colon;
+    for (unsigned j = 0; j < 20; ++j) {
+      unsigned r = 0, h = 0; char comma = 0;
+      in >> r >> comma >> h;
+      CHECK(leg < 2 && row < 20 && t[leg][row][j].round == r && t[leg][row][j].home == h);
+      ++cells;
+    }
+  }
+  CHECK(cells == 800);
+  std::printf("replay: %d cells\n", cells);
+}
+
+int main(int argc, char** argv) {
+  if (argc > 1) replay(argv[1]);
   for (uint32_t n : {2u, 4u, 6u, 18u, 20u, 3u, 5u, 9u})
     for (uint32_t legs : {1u, 2u, 3u}) { check(n, legs, false); check(n, legs, true); }
   // Home balance for an even league: over two legs every team has n-1 home matches.

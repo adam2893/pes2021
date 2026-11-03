@@ -495,3 +495,27 @@ Against today's findings:
 - **Card softening inside the box**: the helper is `0x1405B7390`, which Aoba (and our seeds) call IsDOGSO. With 0x800 set, DecideFoul lowers severity 3–4 to 1, or 4 to 3, depending on DOGSO. That is the real-world rule that a penalty foul denying a goal chance gets a lesser card. **probable** (Aoba plus the read).
 - **Disagreement**: Aoba describes the pitch geometry at `gMatchContext+0x2AA8` as an 8-float structure. ClassifyFoulZone reads p[0..7] and p[0x11], and Match_Restart_GetPosition reads p[8] (the penalty spot). So the structure is at least 0x12 floats.
 - Not yet done: import the ~65 PDF names pesrecomp missed, as Aoba seeds marked probable. Most are player AI (playing styles, runs, marking), outside current work. The parse needs care, because the PDF mixes in PES 2020 addresses.
+
+## 2026-11-03: league round table confirmed at run time (Track B/C)
+
+One VM run with `tests/behaviour/cdb/fixtures/`: a new Master League, simulated to the first fixture. Data: `tests/behaviour/competition/roundtable_2026-11-03.txt`.
+
+- `Competition_FixtureBuilder_RoundTable` was called for 20 leagues at creation, all with the third argument (first-home flag) 0:
+  - 17–22 and 50: 18–20 teams, 2 legs;
+  - 79–82: English and second-tier leagues, 20–24 teams, 2 legs;
+  - 116–118: Russia 16 × 2, Scotland 10 × **4**, Turkey 18 × 2;
+  - 134: 12 × **3**;
+  - 147: 12 × 2;
+  - 155: 16 × 2;
+  - 105, 107: 4 × 1;
+  - 30: 24 × 1.
+
+  Legs and size match the setup reading (`+0x308 >> 29`; team count). **confirmed**.
+- For regulation 17 (Premier League: 20 teams, 2 legs), all **800 cells** of the game's table equal `league_round_table(20, 2, false)`: round, home flag, and the empty diagonal `{55, 2}`. **confirmed**. The replay is in ctest `fixtures`. The two home-rule mutations that passed the property tests now fail (684 and 4 checks). Port fidelity raised to `exact`.
+- Still open:
+  - odd team counts, and 3–4 legs, are checked only against the properties, not against the game;
+  - the cup-group builders;
+  - how a round becomes a date (`0x1415801EC`);
+  - how the table becomes fixture records (`0x1413F4430`).
+
+  The RTT line gives the 20 team handles in builder order, for when fixture records are replayed. Their low 12 bits are 1–19 with one 0x0F1, so a slot index, which is a **guess**.

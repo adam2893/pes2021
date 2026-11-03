@@ -57,7 +57,7 @@ target_compile_definitions(season_select_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE
 add_test(NAME season_select COMMAND season_select_test)
 add_executable(fixtures_test tests/game/fixtures_test.cpp)
 target_link_libraries(fixtures_test PRIVATE pes_game)
-add_test(NAME fixtures COMMAND fixtures_test)
+add_test(NAME fixtures COMMAND fixtures_test ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/roundtable_2026-11-03.txt)
 # Every address cited in FINDINGS.md has a name or a skip reason (skips with 77 when the db is not built).
 add_test(NAME names_cover_findings COMMAND python3 -I ${CMAKE_SOURCE_DIR}/src/tools/check_names.py ${CMAKE_SOURCE_DIR})
 set_tests_properties(names_cover_findings PROPERTIES SKIP_RETURN_CODE 77)

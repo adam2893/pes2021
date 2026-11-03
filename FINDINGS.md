@@ -563,3 +563,27 @@ The probe dumped every RoundTable result at its shared return `0x1413F38C0`, plu
 
   So 2021 carries its own class names. Mapping its RTTI (type descriptor → complete object locator → vtable) names classes and their virtual functions directly, without carrying anything over from 2015. **confirmed** (string counts); the vtable map is not built yet.
 - `pt-pc-main/` (user-supplied, MIT, git-ignored) is a third-party native port of P.T., a Fox Engine title. It can serve as a read-only reference for Fox Engine formats later.
+
+## 2026-11-03: fixture date cases ported, all 58 captured lists replay (Track C; pes-porter)
+
+pes-porter ported the date lookup `Competition_Calendar_GetRoundDates` for every case seen in the capture: `fixture_dates(case, id, DateRegulation, DateCaseData)` in `src/game/competition/fixtures.{h,cpp}`. The case-5 logic became the generic `trim_calendar`. The test reads the id-to-case byte table and every list from the exe (table addresses are in `tests/game/fixtures_test.cpp`). **All 58 DT lists of the capture replay exactly**: 23 cases, day, round, flags and count. ctest `fixtures`. I re-ran it, and no game addresses remain under `src/`.
+
+Case behaviours (pes-porter read the decompile and helper disassembly; **confirmed** by replay unless noted):
+- **Verbatim list:** cases 2, 25, 34, 37.
+- **Per-id lists for ids 2–6:** `Competition_Calendar_EuropeanCup` `0x141581410`. Ids 3 and 5 share a list, and id 5 gets day+1 from an `(id − 5)` rule.
+- **List plus mode filter** (mode = in-memory `+0x300 >> 29`):
+  - cases 6, 29, 31, 32, 38, 39, 43, 47 push the list first; cases 27 and 57 look up the regulation first.
+  - Mode 0 (`0x14157F720`) erases flag-0 rows and turns flag 1 into 2. Mode 1 (`0x14157F790`) does the same only for rounds 53–54. Other modes change nothing.
+- **By period** (`Competition_Regulation_GetPeriod` `0x141543910` = `+0x308 >> 23 & 0x3F`): cases 42, 51, 54. 12 selects the main list, 13–15 a second list.
+
+  This is the same field as `ml_class` in the Master League filter (file bit 108). There, 1–48 was kept and 49–53 dropped, so it is probably a calendar or season-type code. That is a **guess**.
+- **Trim by team count:** cases 5, 8, 22, 28. The first tier whose limit exceeds the team count supplies rounds to erase, then the rest are renumbered. Case 28 is the English 79–82: 46 entries, minus 8 below 21 teams or 4 below 23.
+- **Case 62:** empty.
+
+Unverified:
+- **Mode** is not mapped to the file. The test supplies it per id, and modes 0 and 1 give the same list for several ids.
+- **Id 120's team count** (16) is inferred.
+- **Not exercised:** the period 13–15 lists and the not-found paths (unit-tested against the read only).
+- **Not ported:** ids above 175 and any case not seen in the capture. These return `nullopt`.
+
+Mutations moving a tier, the case-1 rule, the mode-1 rounds or the period value each fail the replay.

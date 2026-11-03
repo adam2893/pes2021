@@ -45,18 +45,76 @@ RoundTable league_round_table(uint32_t teams, uint32_t legs, bool first_home) {
   return t;
 }
 
+std::vector<RoundDate> trim_calendar(std::span<const RoundDate> base, uint32_t teams, std::span<const TrimTier> tiers) {
+  std::vector<RoundDate> out(base.begin(), base.end());
+  for (const TrimTier& t : tiers) {
+    if (teams >= t.below) continue;
+    for (int32_t r : t.drop)
+      for (auto it = out.begin(); it != out.end(); ++it)
+        if (it->round == r) { out.erase(it); break; }
+    break;
+  }
+  for (size_t k = 0; k < out.size(); ++k) out[k].round = int32_t(k);
+  return out;
+}
+
 std::vector<RoundDate> big_league_calendar(std::span<const RoundDate> base, uint32_t teams,
                                            std::span<const int32_t> drop14, std::span<const int32_t> drop16,
                                            std::span<const int32_t> drop18) {
-  std::vector<RoundDate> out(base.begin(), base.end());
-  const std::span<const int32_t> drop = teams < 15 ? drop14 : teams < 17 ? drop16 : teams < 19 ? drop18
-                                                                                             : std::span<const int32_t>{};
-  if (drop.empty()) return out;  // the game renumbers anyway; base rounds are already 0..n-1
-  for (int32_t r : drop)
-    for (auto it = out.begin(); it != out.end(); ++it)
-      if (it->round == r) { out.erase(it); break; }
-  for (size_t k = 0; k < out.size(); ++k) out[k].round = int32_t(k);
+  const TrimTier tiers[] = {{15, drop14}, {17, drop16}, {19, drop18}};
+  return trim_calendar(base, teams, tiers);
+}
+
+std::vector<RoundDate> apply_date_mode(std::vector<RoundDate> rows, uint32_t mode) {
+  if (mode > 1) return rows;
+  std::vector<RoundDate> out;
+  for (RoundDate r : rows) {
+    const bool scoped = mode == 0 || r.round == 53 || r.round == 54;
+    if (scoped && r.flags == 0) continue;
+    if (scoped && r.flags == 1) r.flags = 2;
+    out.push_back(r);
+  }
   return out;
+}
+
+std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t id, const DateRegulation& reg,
+                                                    const DateCaseData& d) {
+  const auto list = [](std::span<const RoundDate> s) { return std::vector<RoundDate>(s.begin(), s.end()); };
+  switch (date_case) {
+    case 1: {  // ids 2-6
+      if (id == 2) return list(d.rows[0]);
+      if (id == 4) return list(d.rows[2]);
+      if (id == 6) return list(d.rows[3]);
+      if (id != 3 && id != 5) return std::nullopt;
+      auto v = list(d.rows[1]);
+      const uint32_t k = id - 5;  // ids 5, 0x405, ... (every 0x400 up to 0x3005) shift the list by one day
+      if (k <= 0x3000 && (k & 0x3ff) == 0)
+        for (auto& r : v) r.day += 1;
+      return v;
+    }
+    case 2: case 25: case 34: case 37:  // verbatim list
+      return list(d.rows[0]);
+    case 6: case 29: case 31: case 32: case 38: case 39: case 43: case 47:  // list, then the mode filter
+      return reg.found ? apply_date_mode(list(d.rows[0]), reg.mode) : list(d.rows[0]);
+    case 27: case 57:  // same, but nothing at all without a regulation record
+      return reg.found ? apply_date_mode(list(d.rows[0]), reg.mode) : std::vector<RoundDate>{};
+    case 42: case 51: case 54:  // by period
+      if (reg.period == 12) return list(d.rows[0]);
+      if (reg.period >= 13 && reg.period <= 15) return list(d.rows[1]);
+      return std::vector<RoundDate>{};
+    case 5: case 22: case 8: case 28: {
+      std::vector<TrimTier> tiers;
+      if (date_case == 8) tiers = {{25, d.drop[0]}};
+      else if (date_case == 28) tiers = {{21, d.drop[0]}, {23, d.drop[1]}};
+      else tiers = {{15, d.drop[0]}, {17, d.drop[1]}, {19, d.drop[2]}};
+      if (!reg.found) return list(d.rows[0]);  // the game returns the untrimmed base
+      return trim_calendar(d.rows[0], reg.teams, tiers);
+    }
+    case 62:
+      return std::vector<RoundDate>{};
+    default:
+      return std::nullopt;
+  }
 }
 
 }  // namespace pes::competition

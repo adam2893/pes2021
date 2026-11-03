@@ -1,9 +1,11 @@
 // League round table: which round each pair of teams meets in, and who is at home.
-// Port of Competition_FixtureBuilder_RoundTable (0x1413F3E00) with its setup (0x1413F29E0, 0x1413F30F0),
+// Port of Competition_FixtureBuilder_RoundTable with its Setup and InitTable (names in db/seeds),
 // FINDINGS 2026-11-03 league fixtures. fidelity: exact (all 800 cells of the game's 20-team double round
 // robin match; odd counts and other leg counts are checked by properties only).
 #pragma once
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -29,12 +31,46 @@ struct RoundDate {
   int32_t day = 0, round = 0, flags = 0;
 };
 
-// Big-league calendar (date-switch case 5, helper 0x141582550 in the pinned exe; FINDINGS 2026-11-03
-// fixture dates): the 38-entry base calendar, minus the rounds a smaller league does not play, renumbered.
-// drop14/drop16/drop18: the game's removal lists for <15, <17 and <19 teams (12, 8 and 4 round numbers).
-// For each listed round the first entry with that round is erased; then rounds are renumbered 0..n-1.
+// Trim a base calendar by team count: the first tier whose limit exceeds `teams` supplies a list of round
+// numbers; for each the first entry with that round is erased, then rounds are renumbered 0..n-1 (FINDINGS 2026-11-03
+// fixture dates). No tier matches: renumber only.
+struct TrimTier {
+  uint32_t below;                  // applies when teams < below
+  std::span<const int32_t> drop;   // round numbers to remove
+};
+std::vector<RoundDate> trim_calendar(std::span<const RoundDate> base, uint32_t teams, std::span<const TrimTier> tiers);
+
+// Big-league calendar (date-switch case 5): trim_calendar with tiers <15, <17, <19 teams (12, 8 and 4 rounds).
 std::vector<RoundDate> big_league_calendar(std::span<const RoundDate> base, uint32_t teams,
                                            std::span<const int32_t> drop14, std::span<const int32_t> drop16,
                                            std::span<const int32_t> drop18);
+
+// Cup-style lists carry flag 0/1 pairs (first/second leg). The regulation's mode (record +0x300 >> 29) filters
+// them: mode 0 erases every flag-0 entry and turns flag 1 into 2; mode 1
+// does the same only for rounds 53 and 54 (0x35, 0x36); other modes change nothing.
+std::vector<RoundDate> apply_date_mode(std::vector<RoundDate> rows, uint32_t mode);
+
+// Regulation state the date lookup reads at runtime. None of it is mapped to the file layout yet except as noted.
+struct DateRegulation {
+  bool found = true;      // the regulation record exists (Competition_RegulationTable_Find != null)
+  uint32_t mode = 2;      // record +0x300 >> 29 (not mapped to the file)
+  uint32_t teams = 0;     // record +0x308 bits 16-22 (= +0x30a & 0x7f, the team count; matches the RTE lines)
+  uint32_t period = 0;    // record +0x308 bits 23-28 (file bit 108, FINDINGS); 12 or 13..15 select a list
+};
+
+// The game's static tables for one date-switch case (read from the exe by the caller).
+//  rows[0]: main list; rows[1]: list for period 13..15 (cases 42, 51, 54).
+//  Case 1 (ids 2-6) uses rows[0..3] = the lists of id 2, id 3 and 5, id 4, id 6.
+//  drop: the trim lists of a trim case, in tier order.
+struct DateCaseData {
+  std::array<std::span<const RoundDate>, 4> rows;
+  std::array<std::span<const int32_t>, 3> drop;
+};
+
+// Fixture date list for regulation `id` (1..175) taking the case `date_case` the game's id-to-case byte table gives it.
+// Ported cases: 1, 2, 5, 6, 8, 22, 25, 27, 28, 29, 31, 32, 34, 37, 38, 39, 42, 43, 47, 51, 54, 57, 62 (empty).
+// nullopt for any other case. fidelity: exact against the 58 captured lists (tests/behaviour/competition).
+std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t id, const DateRegulation& reg,
+                                                    const DateCaseData& data);
 
 }  // namespace pes::competition

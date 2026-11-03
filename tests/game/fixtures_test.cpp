@@ -1,6 +1,7 @@
 // league_round_table: structural properties of a round robin, for even and odd team counts and 1-3 legs.
 #include <cstdio>
 #include <fstream>
+#include <algorithm>
 #include <map>
 #include <sstream>
 #include <string>
@@ -88,8 +89,9 @@ static void calendar_exe(const char* data, const char* capture) {
   const std::string exe = std::string(data) + "/../PES2021.exe";
   const std::string b = pe_read(exe, 0x14298ed80, 38 * 12), l14 = pe_read(exe, 0x14298ef78, 48),
                     l16 = pe_read(exe, 0x14298ef58, 32), l18 = pe_read(exe, 0x14298ef48, 16);
+  const int f0 = fails;
   CHECK(b.size() == 38 * 12 && l14.size() == 48 && l16.size() == 32 && l18.size() == 16);
-  if (fails) return;
+  if (fails != f0) return;
   std::vector<RoundDate> base;
   for (int i = 0; i < 38; ++i) base.push_back({int32_t(pe_u32(b, i * 12)), int32_t(pe_u32(b, i * 12 + 4)), int32_t(pe_u32(b, i * 12 + 8))});
   auto list = [](const std::string& s) { std::vector<int32_t> v; for (size_t i = 0; i < s.size(); i += 4) v.push_back(int32_t(pe_u32(s, i))); return v; };
@@ -124,10 +126,161 @@ static void calendar_exe(const char* data, const char* capture) {
   std::printf("calendar: %d big-league date lists replayed\n", lists);
 }
 
+// Full replay of the date lookup (all 58 DT lines): the byte table that maps id-1 to a case, and every static
+// list the ported cases read, come from the pinned exe (addresses live here only).
+struct Src { uint32_t kase; uint64_t va; int n; };
+static std::vector<RoundDate> read_rows(const std::string& exe, uint64_t va, int n) {
+  const std::string b = pe_read(exe, va, size_t(n) * 12);
+  std::vector<RoundDate> v;
+  CHECK(b.size() == size_t(n) * 12);
+  for (size_t i = 0; i + 12 <= b.size(); i += 12) v.push_back({int32_t(pe_u32(b, i)), int32_t(pe_u32(b, i + 4)), int32_t(pe_u32(b, i + 8))});
+  return v;
+}
+static std::vector<int32_t> read_ints(const std::string& exe, uint64_t va, int n) {
+  const std::string b = pe_read(exe, va, size_t(n) * 4);
+  std::vector<int32_t> v;
+  CHECK(b.size() == size_t(n) * 4);
+  for (size_t i = 0; i + 4 <= b.size(); i += 4) v.push_back(int32_t(pe_u32(b, i)));
+  return v;
+}
+
+// Runtime state of the regulation that is not in the capture and not mapped to the file: record +0x300 >> 29
+// per id. Each value reproduces the captured list (checked below; 0 and 1 coincide for lists whose flag pairs sit in rounds 53/54).
+static const std::map<unsigned, uint32_t> kMode = {
+  {23, 0}, {24, 1}, {25, 1}, {26, 0}, {27, 0}, {28, 0}, {53, 0}, {123, 0}, {125, 1}, {122, 1}, {124, 0},
+  {137, 0}, {142, 0}, {86, 0}, {87, 2}, {88, 0}, {89, 0}, {90, 0}, {91, 0}, {95, 0}, {128, 0}, {129, 0},
+  {130, 0}, {92, 0}, {59, 1}, {83, 1}, {161, 2}};
+
+static void dates_exe(const char* data, const char* capture) {
+  const std::string exe = std::string(data) + "/../PES2021.exe";
+  const int f0 = fails;
+  const std::string bt = pe_read(exe, 0x1415802e8, 175);
+  CHECK(bt.size() == 175);
+  if (bt.size() != 175) return;
+  struct Spec { uint32_t kase; std::vector<std::pair<uint64_t, int>> rows; std::vector<std::pair<uint64_t, int>> drop; };
+  const std::vector<Spec> specs = {
+    {1, {{0x14298e018, 2}, {0x14298dfd0, 6}, {0x14298df00, 7}, {0x14298df60, 9}}, {}},
+    {2, {{0x14298dee8, 1}}, {}},
+    {5, {{0x14298ed80, 38}}, {{0x14298ef78, 12}, {0x14298ef58, 8}, {0x14298ef48, 4}}},
+    {6, {{0x14298e950, 14}}, {}},
+    {8, {{0x1429900a0, 25}}, {{0x1429901d0, 2}}},
+    {22, {{0x1429908c0, 38}}, {{0x142990ab8, 12}, {0x142990a98, 8}, {0x142990a88, 4}}},
+    {25, {{0x14298e6b0, 12}}, {}},
+    {27, {{0x142990710, 12}}, {}},
+    {28, {{0x14298fb50, 46}}, {{0x14298fd88, 8}, {0x14298fd78, 4}}},
+    {29, {{0x14298fda8, 4}}, {}},
+    {31, {{0x14298e7c0, 2}}, {}},
+    {32, {{0x14298e7f0, 2}}, {}},
+    {34, {{0x14298e760, 3}}, {}},
+    {37, {{0x14298f830, 36}}, {}},
+    {38, {{0x14298ea00, 10}}, {}},
+    {39, {{0x14298ec80, 10}}, {}},
+    {42, {{0x14298f660, 33}, {0x14298f7f0, 5}}, {}},
+    {43, {{0x14298ec00, 10}}, {}},
+    {47, {{0x14298ea80, 10}}, {}},
+    {51, {{0x14298f180, 22}, {0x14298f290, 10}}, {}},
+    {54, {{0x14298efb0, 30}, {0x14298f120, 6}}, {}},
+    {57, {{0x142990be0, 8}}, {}},
+  };
+  std::map<uint32_t, std::vector<std::vector<RoundDate>>> rows;
+  std::map<uint32_t, std::vector<std::vector<int32_t>>> drops;
+  for (const Spec& sp : specs) {
+    for (auto [va, n] : sp.rows) rows[sp.kase].push_back(read_rows(exe, va, n));
+    for (auto [va, n] : sp.drop) drops[sp.kase].push_back(read_ints(exe, va, n));
+  }
+  if (fails != f0) return;
+  auto data_for = [&](uint32_t k) {
+    DateCaseData d;
+    for (size_t i = 0; i < rows[k].size(); ++i) d.rows[i] = rows[k][i];
+    for (size_t i = 0; i < drops[k].size(); ++i) d.drop[i] = drops[k][i];
+    return d;
+  };
+  std::ifstream f(capture);
+  int lists = 0;
+  std::map<uint32_t, int> per_case;
+  for (std::string l; std::getline(f, l);) {
+    unsigned id = 0, n = 0;
+    if (std::sscanf(l.c_str(), "DT id=%u n=%u:", &id, &n) != 2) continue;
+    const uint32_t kase = uint8_t(bt[id - 1]);
+    CHECK(rows.count(kase) || kase == 62);
+    std::vector<RoundDate> got;
+    std::istringstream in(l.substr(l.find(':') + 1));
+    for (int d, r, fl; ;) {
+      char c1, c2;
+      if (!(in >> d >> c1 >> r >> c2 >> fl)) break;
+      got.push_back({d, r, fl});
+    }
+    CHECK(got.size() == n);
+    DateRegulation reg;
+    reg.teams = shapes.count(id) ? shapes[id].teams : id == 120 ? 16 : 0;  // 120: no RTE line; 15 or 16 give the same list
+    reg.period = 12;
+    reg.mode = kMode.count(id) ? kMode.at(id) : 2;
+    const auto want = fixture_dates(kase, id, reg, data_for(kase));
+    CHECK(want.has_value());
+    if (!want) continue;
+    bool same = want->size() == got.size();
+    for (size_t k = 0; same && k < got.size(); ++k)
+      same = (*want)[k].day == got[k].day && (*want)[k].round == got[k].round && (*want)[k].flags == got[k].flags;
+    CHECK(same);
+    if (!same) std::printf("  id %u case %u mismatch\n", id, kase);
+    // The mode input is not free: where a filter applies, 'no filter' does not reproduce the list (and vice versa); modes 0 and 1 may coincide.
+    if (kMode.count(id) && kase != 62)
+      for (uint32_t m : {0u, 1u, 2u}) {
+        if (m == reg.mode || (m < 2 && reg.mode < 2)) continue;  // modes 0 and 1 can coincide (round-53/54-only lists)
+        DateRegulation o = reg; o.mode = m;
+        const auto alt = fixture_dates(kase, id, o, data_for(kase));
+        CHECK(!(alt && alt->size() == got.size() && std::equal(alt->begin(), alt->end(), want->begin(), [](auto& a, auto& b) { return a.day == b.day && a.round == b.round && a.flags == b.flags; })));
+      }
+    ++lists; ++per_case[kase];
+  }
+  CHECK(lists == 58 && per_case.size() == 23);
+  std::printf("dates: %d lists in %zu cases replayed\n", lists, per_case.size());
+}
+
+// Branches the capture does not reach.
+static void dates_unit() {
+  const std::vector<RoundDate> a = {{10, 46, 0}, {11, 46, 1}, {12, 53, 0}, {13, 53, 1}, {14, 54, 1}};
+  auto m0 = apply_date_mode(a, 0), m1 = apply_date_mode(a, 1);
+  CHECK(m0.size() == 3 && m0[0].day == 11 && m0[0].flags == 2 && m0[2].flags == 2);
+  CHECK(m1.size() == 4 && m1[0].flags == 0 && m1[1].flags == 1 && m1[2].day == 13 && m1[2].flags == 2);
+  CHECK(apply_date_mode(a, 2).size() == 5);
+  DateCaseData d; d.rows[0] = a;
+  DateRegulation r; r.mode = 0;
+  CHECK(fixture_dates(27, 59, r, d)->size() == 3);
+  r.found = false;
+  CHECK(fixture_dates(27, 59, r, d)->empty() && fixture_dates(57, 161, r, d)->empty());   // find-first cases: nothing
+  CHECK(fixture_dates(31, 86, r, d)->size() == 5);                                         // push-first: base unfiltered
+  const std::vector<RoundDate> alt = {{1, 0, 2}};
+  d.rows[1] = alt;
+  r = {}; r.period = 12;
+  CHECK(fixture_dates(42, 134, r, d)->size() == 5);
+  for (uint32_t p : {13u, 14u, 15u}) { r.period = p; CHECK(fixture_dates(42, 134, r, d)->size() == 1); }
+  for (uint32_t p : {0u, 11u, 16u}) { r.period = p; CHECK(fixture_dates(54, 155, r, d)->empty()); }
+  // Trim cases: tier selection by team count and the untrimmed base without a regulation record.
+  std::vector<RoundDate> base;
+  for (int i = 0; i < 6; ++i) base.push_back({100 + i, i, 2});
+  const int32_t d0[] = {1}, d1[] = {2, 3};
+  DateCaseData t; t.rows[0] = base; t.drop[0] = d0; t.drop[1] = d1;
+  DateRegulation g; g.teams = 20;
+  CHECK(fixture_dates(28, 79, g, t)->size() == 5);   // < 21: first list
+  g.teams = 22; CHECK(fixture_dates(28, 79, g, t)->size() == 4);
+  g.teams = 23; CHECK(fixture_dates(28, 79, g, t)->size() == 6);
+  g.teams = 24; g.found = false; CHECK(fixture_dates(8, 30, g, t)->size() == 6);
+  g.teams = 24; g.found = true; CHECK(fixture_dates(8, 30, g, t)->size() == 5);
+  g.teams = 25; CHECK(fixture_dates(8, 30, g, t)->size() == 6);
+  // Case 1: id 5 is shifted a day, id 3 is not.
+  const std::vector<RoundDate> six = {{50, 0, 2}};
+  DateCaseData c1; c1.rows[1] = six;
+  CHECK(fixture_dates(1, 3, {}, c1)->at(0).day == 50 && fixture_dates(1, 5, {}, c1)->at(0).day == 51);
+  CHECK(!fixture_dates(1, 7, {}, c1).has_value() && !fixture_dates(63, 1, {}, c1).has_value());
+  CHECK(fixture_dates(62, 115, {}, c1)->empty());
+}
+
 int main(int argc, char** argv) {
   calendar_unit();
+  dates_unit();
   if (argc > 1) replay(argv[1]);
-  if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) calendar_exe(d, argv[1]);
+  if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); }
   for (uint32_t n : {2u, 4u, 6u, 18u, 20u, 3u, 5u, 9u})
     for (uint32_t legs : {1u, 2u, 3u}) { check(n, legs, false); check(n, legs, true); }
   // Home balance for an even league: over two legs every team has n-1 home matches.

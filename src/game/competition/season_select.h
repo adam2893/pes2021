@@ -29,8 +29,8 @@ struct SeasonSelection {
 
 // The event loader (Competition_SeasonEvents_Load) adds 1 to year and year2 of key-13 rows when the
 // date year is 2020 or 2021. Apply to the raw table before select_season.
-// shortcut: the game also skips the bump when the packed date equals a runtime global (0x1437F47F8 in the
-// pinned exe, unread), upgrade when that global is known.
+// shortcut: the game also skips the bump when the packed date equals a runtime global
+// (Competition_SeasonEvents_LastBumpDate, unread), upgrade when that global is known.
 void apply_loader_year_bump(std::vector<SeasonEvent>& events, uint16_t date_year);
 
 // Master League creation keeps a regulation unless (FINDINGS 2026-11-03 regulation drop):

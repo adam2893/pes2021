@@ -122,7 +122,10 @@ function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 
 function	Competition_Calendar_DropRounds	0x14157e650	0x14157e650	48 89 54 24 10 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 89 74 24 50 48 8B F2 48 8B F9
 function	Competition_SeasonIncludeTable_CopyAll	0x14157e760	0x14157e760	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 56 48 83 EC 20 48 8B D9
 function	Competition_SeasonEvents_Load	0x14157e850	0x14157e850	48 89 5C 24 08 48 89 6C 24 18 56 57 41 56 48 83 EC 20 48 8B E9
+function	Competition_Calendar_FilterMode0	0x14157f720	0x14157f720	48 89 5C 24 08 57 48 83 EC 20 48 8B 19 48 8B F9 48 8B 41 08
+function	Competition_Calendar_FilterMode1	0x14157f790	0x14157f790	48 89 5C 24 10 56 48 83 EC 20 48 8B 19 48 8B F1 48 8B 41 08
 function	Competition_Calendar_GetRoundDates	0x14157f810	0x14157f810	40 55 53 57 48 8B EC 48 83 EC 20 48 8B DA
+function	Competition_Calendar_EuropeanCup	0x141581410	0x141581410	48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 20 41 C6 00 00
 function	BallPlayer_TierAssignment	0x141fb9fb0	0x141fb9fb0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 E8 FE FF FF FF 48 89 9C 24 C0 00 00 00 48 8B F9
 function	BallPlayer_MatchSituationEval	0x141fbdae0	0x141fbdae0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 48 C7 45 D0 FE FF FF FF
 function	BallPlayer_TierMapping	0x141fc09d0	0x141fc09d0	BA 02 00 00 00 83 F9 05 77 ?? 48 63 C1

@@ -27,3 +27,7 @@
 0x141582550	Competition_Calendar_BigLeague	probable	no	case 5 helper: copies the 38-entry calendar at 0x14298ed80, then drops 12/8/4 rounds (lists 0x14298ef78/ef58/ef48) for <15/<17/<19 teams and renumbers; runtime replay matches 9 leagues (FINDINGS 2026-11-03 fixture dates)
 0x14157e650	Competition_Calendar_DropRounds	probable	no	erases the first entry whose round equals each listed value, then renumbers rounds 0..n-1 (FINDINGS 2026-11-03 fixture dates)
 0x14151d190	Competition_RegulationTable_Exists	probable	no	true when the u16 id is in the regulation table (edit+0xc12e9c, count edit+0xd0bcf4) (FINDINGS 2026-11-03 fixture dates)
+0x141581410	Competition_Calendar_EuropeanCup	probable	no	date helper for ids 2-6 (and >= 0x402): pushes the static list per id; day+1 when (id-5) <= 0x3000 and (id-5) & 0x3ff == 0 (pes-porter read, replay matches ids 2-6) (FINDINGS 2026-11-03 date cases)
+0x14157f720	Competition_Calendar_FilterMode0	probable	no	erases flag-0 rows and turns flag 1 into 2 (pes-porter read; replay) (FINDINGS 2026-11-03 date cases)
+0x14157f790	Competition_Calendar_FilterMode1	probable	no	as FilterMode0 but only for rounds 53 and 54 (pes-porter read; replay) (FINDINGS 2026-11-03 date cases)
+0x141543910	Competition_Regulation_GetPeriod	probable	no	returns regulation +0x308 >> 23 & 0x3f; 12 picks the main date list, 13-15 the second (pes-porter read; replay) (FINDINGS 2026-11-03 date cases)

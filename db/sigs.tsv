@@ -107,6 +107,8 @@ site	sub_141264601@fl26reg64_region_cmp	0x141264659	0x141264659	3D 80 0E 00 00 7
 site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 26 41 81 FF 2C 01 00 00
 site	sub_14134E6C0@fixture_bound_2000	0x14134e910	0x14134e910	3D D0 07 00 00 0F 83 ?? ?? ?? ?? 8B C0 48 69 C8 08 02 00 00 48 8D B3 64 5F D6 00
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??
+site	sub_1416853D0@or_this_flags	0x141685425	0x141685425	83 4B 14 01 49 89 58 20 EB ?? 33 C9
+site	sub_141958250@call_with_MainRender	0x1419582ca	0x1419582ca	E8 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 48 8D 4C 24 60
 site	KickActionDecider@lea_str	0x14210ddc5	0x14210ddc5	48 8D 15 ?? ?? ?? ?? 4C 8B C0 4C 8B CB E8 ?? ?? ?? ?? 45 33 FF
 site	KickActionDecider@wiki_KickActionDecided	0x14210ddd2	0x14210ddd2	E8 ?? ?? ?? ?? 45 33 FF 44 38 BF 79 41 00 00
 site	Referee_Foul_GetFoulThresholds@mov_rdi_outptr	0x143fa877b	0x143fa877b	48 89 D7 48 8B 0D ?? ?? ?? ?? 44 89 C2

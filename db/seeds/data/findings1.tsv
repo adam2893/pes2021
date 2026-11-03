@@ -28,3 +28,6 @@
 0x143fa8816	site	Referee_Foul_GetFoulThresholds@write_zone_xored	probable	no	VM hit-count probe: zone path
 0x143fa8833	site	Referee_Foul_GetFoulThresholds@ret	confirmed	no	ret, last insn of the relocated body
 0x143fa877b	site	Referee_Foul_GetFoulThresholds@mov_rdi_outptr	confirmed	no	mov rdi,rdx: second argument is the output pointer for T1,T2,T3 (capstone, 2026-11-03)
+0x142a80f10	string	str_MainRender	confirmed	no	"MainRender" read at address; used by the caller at 0x1419582CA to look up the render object (VM crash 2026-11-03)
+0x141685425	site	sub_1416853D0@or_this_flags	confirmed	no	or dword [rbx+14h],1 with rbx = first argument; AV here on the VM when the MainRender object is null (cdb 2026-11-03)
+0x1419582ca	site	sub_141958250@call_with_MainRender	probable	no	passes the result of the MainRender lookup (0x1423C4700) to sub_1416853D0 without a null check

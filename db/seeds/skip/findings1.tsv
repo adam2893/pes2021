@@ -6,3 +6,5 @@
 0x141367010	decompiled as include-list neighbour; role not determined
 0x143fa8834	end of the GetFoulThresholds .pdata extent, not an address in use
 0x140a6c54a	Sider custom-events example address, dropped from the FL check
+0x1423c4700	lookup called with a "MainRender" key; one call site read, role not named yet
+0x14041170f	pesrecomp's historical startup crash site on the VM (no GPU then); not re-observed

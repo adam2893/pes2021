@@ -599,3 +599,12 @@ Mutations moving a tier, the case-1 rule, the mode-1 rounds or the period value 
 
   Not yet replayed against the game. Which of `+0x14` and `+0x18` is home is also not established.
 - **Probe ready** for the next ML creation: `tests/behaviour/cdb/schedule/` logs every Premier League match the game files under a day: day, record index, packed word, both team handles. One run turns the above into a cell-by-cell replay.
+
+## 2026-11-03: RTTI vtable map of the 2021 exe (Track B)
+
+`src/tools/rtti_map.py <exe> <out>` resolves MSVC x64 RTTI: type descriptor (`.?AV…`), complete object locator (signature 1, self-RVA), then the vtable after the qword that points to the locator. It scans only the non-executable sections under 64 MB; on this exe that takes 1 s and about 100 MB. Output, local only: `private-reference/rtti/vtables.tsv` and `virtuals.tsv`.
+
+- Result: **11,029 classes, 13,461 locators and vtables (one each), 160,661 virtual slots, 30,023 distinct virtual functions**, 26,371 of them owned by a single class. The rest are shared bodies, presumably identical-code folding, so their class is ambiguous.
+- Cross-check: 14 of our named functions are virtual, and the classes fit their independent names. Aoba's AI functions sit on `match::ai::ActionSelector…` classes (`GP_PullAwaySystem` on `ActionSelectorPullAway`, `DR_ParamSelection` on `ActionSelectorDiagonalRun`). `PES15_EngageDecision` is `match::player::ActionPress` slot 6, and `MatchControlUpdate` is `match::MatchControl` slot 1. **confirmed** that the map works. Each class attribution is **probable**, or a **guess** for shared bodies.
+- New: the Master League regulation rebuild caller `0x141267040` (a skip row until now) is slot 2 of **`process::ModeDataCreationThread`**. It runs on the mode-data creation thread, which fits the worker-thread stacks of the regdrop probe.
+- Use: look up `virtuals.tsv` before naming a function. A class plus slot is a strong naming hint. Not imported into the db, to avoid 30k automatic names; take names from it per batch.

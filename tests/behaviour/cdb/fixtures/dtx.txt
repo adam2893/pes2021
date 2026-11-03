@@ -1,4 +1,4 @@
 $$ Return of the date lookup: the vector it filled (begin, end at t18 and t18+8), entries day,round,flags.
-.catch { r $t8 = poi(@$t18); .printf "DT id=%d n=%d:", @$t19, (poi(@$t18+8) - @$t8) / 0n12; .for (; @$t8 < poi(@$t18+8); r $t8 = @$t8 + 0n12) { .printf " %d,%d,%d", dwo(@$t8), dwo(@$t8+4), dwo(@$t8+8) }; .printf "\n" }
+.catch { .printf "DT id=%d n=%d:", @$t19, (poi(@$t18+8) - poi(@$t18)) / 0n12; .for (r $t8 = poi(@$t18); @$t8 < poi(@$t18+8); r $t8 = @$t8 + 0n12) { .printf " %d,%d,%d", dwo(@$t8), dwo(@$t8+4), dwo(@$t8+8) }; .printf "\n" }
 bc 3
 gc

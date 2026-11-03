@@ -1,0 +1,87 @@
+// pesdb unit test: hand-built records, WESYS wrapper, malformed sizes. No game data.
+#include <zlib.h>
+
+#include <cstdio>
+#include <cstring>
+
+#include "formats/pesdb/pesdb.h"
+
+using namespace pes::pesdb;
+using Bytes = std::vector<uint8_t>;
+static int failures = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++failures; } } while (0)
+
+static void put32(Bytes& b, size_t o, uint32_t v) { for (int i = 0; i < 4; ++i) b[o + i] = uint8_t(v >> (8 * i)); }
+static void set_bits(Bytes& r, size_t bit, unsigned w, uint32_t v) {
+  for (unsigned i = 0; i < w; ++i) {
+    const size_t p = bit + i;
+    r[p / 8] = uint8_t((r[p / 8] & ~(1u << (p % 8))) | (((v >> i) & 1u) << (p % 8)));
+  }
+}
+static Bytes wrap(const Bytes& raw) {
+  uLongf n = compressBound(raw.size());
+  Bytes z(n);
+  compress(z.data(), &n, raw.data(), raw.size());
+  Bytes f = {0xff, 0x10, 0x81, 'W', 'E', 'S', 'Y', 'S', 0, 0, 0, 0, 0, 0, 0, 0};
+  put32(f, 8, uint32_t(n));
+  put32(f, 12, uint32_t(raw.size()));
+  f.insert(f.end(), z.begin(), z.begin() + n);
+  return f;
+}
+template <class F> static bool throws(F f) { try { f(); } catch (const Error&) { return true; } return false; }
+
+int main() {
+  // player
+  Bytes p(kPlayerSize * 2, 0);
+  put32(p, 8, 4242);
+  set_bits(p, 155, 5, 21); set_bits(p, 216, 7, 85); set_bits(p, 233, 9, 300);
+  set_bits(p, 256, 7, 44); set_bits(p, 408, 6, 20); set_bits(p, 434, 4, 12);
+  std::memcpy(&p[0x44], "Full Name", 9);
+  std::memcpy(&p[0x44 + 3 * 0x3d], "Printed", 7);
+  put32(p, kPlayerSize + 8, 7);
+  for (const Bytes& f : {p, wrap(p)}) {  // raw and wrapped give the same result
+    auto v = parse_players(f.data(), f.size());
+    CHECK(v.size() == 2);
+    CHECK(v[0].id == 4242 && v[0].playing_style == 21 && v[0].height_cm == 185 && v[0].nationality == 300);
+    CHECK(v[0].weight_kg == 74 && v[0].age == 35 && v[0].registered_position == 12);
+    CHECK(v[0].names[0] == "Full Name" && v[0].names[1].empty() && v[0].names[3] == "Printed");
+    CHECK(v[1].id == 7 && v[1].age == 15 && v[1].height_cm == 100);
+  }
+  // team, competition, entry, kind
+  Bytes t(kTeamSize, 0);
+  put32(t, 0, 99); put32(t, 8, 1234);
+  std::memcpy(&t[0x170], "Club", 4);
+  auto tv = parse_teams(t.data(), t.size());
+  CHECK(tv.size() == 1 && tv[0].id == 1234 && tv[0].first_dword == 99 && tv[0].name == "Club" && tv[0].raw.size() == kTeamSize);
+  Bytes c(kCompetitionSize, 0);
+  c[3] = 5 << 3; c[4] = 2; c[5] = 77; c[6] = 0x22;
+  std::memcpy(&c[8], "LEAGUE_X", 8);
+  auto cv = parse_competitions(c.data(), c.size());
+  CHECK(cv.size() == 1 && cv[0].area == 5 && cv[0].parent == 2 && cv[0].id == 77 && cv[0].flags == 0x22 && cv[0].code == "LEAGUE_X");
+  Bytes e(kEntrySize, 0);
+  put32(e, 0, 1234); put32(e, 4, 9); put32(e, 8, 77 | (3u << 8));
+  auto ev = parse_entries(e.data(), e.size());
+  CHECK(ev.size() == 1 && ev[0].team_id == 1234 && ev[0].row_id == 9 && ev[0].comp_id == 77 && ev[0].slot == 3);
+  Bytes k(kKindSize, 0);
+  k[0] = 4; std::memcpy(&k[0x41], "LEAGUE", 6);
+  auto kv = parse_kinds(k.data(), k.size());
+  CHECK(kv.size() == 1 && kv[0].id == 4 && kv[0].code == "LEAGUE" && kv[0].name.empty());
+  // malformed
+  CHECK(parse_players(nullptr, 0).empty());
+  CHECK(throws([&] { parse_players(p.data(), kPlayerSize + 1); }));
+  CHECK(throws([&] { parse_teams(t.data(), kTeamSize - 1); }));
+  CHECK(throws([&] { parse_entries(e.data(), 13); }));
+  Bytes w = wrap(p);
+  CHECK(throws([&] { parse_players(w.data(), w.size() - 1); }));      // zsize != file size
+  CHECK(throws([&] { parse_players(w.data(), 12); }));                // truncated header
+  Bytes bad = w; bad[20] ^= 0xff; bad[21] ^= 0xff;
+  CHECK(throws([&] { parse_players(bad.data(), bad.size()); }));      // corrupt zlib
+  Bytes lie = w; put32(lie, 12, 1u << 30);
+  CHECK(throws([&] { parse_players(lie.data(), lie.size()); }));      // oversize claim, rejected before allocation
+  Bytes lie2 = w; put32(lie2, 12, uint32_t(p.size()) + 1);
+  CHECK(throws([&] { parse_players(lie2.data(), lie2.size()); }));    // usize mismatch
+  CHECK(throws([&] { bit_field(p.data(), 4, 30, 5); }));
+  CHECK(bit_field(p.data(), kPlayerSize, 0, 32) == 0);
+  if (!failures) std::printf("pesdb unit: ok\n");
+  return failures ? 1 : 0;
+}

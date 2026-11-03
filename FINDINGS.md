@@ -201,3 +201,14 @@ Track: C. cavecrew-reviewer reviewed the CPK, ftex and VFS readers (1 red, 10 ye
 - Left as documented risk: the entry-offset base heuristic (`TocOffset` vs `ContentOffset`).
 
 Gate (re-run by the main session): `ctest` 6/6 with `PES_DATA`; real mount still shows 29 archives, 80,516 files, 0 failed; kit snapshot checksum matches the earlier run.
+
+## 2026-11-03: pesdb tables load through my VFS (milestone 8, format level)
+
+Track: A/C. Written by pes-porter; re-run by the main session (`ctest` 8/8 with `PES_DATA`; golden files hold counts and hashes only).
+
+- **Wrapper:** each `common/etc/pesdb/*.bin` starts with `ff 10 81 "WESYS"`, then u32 compressed size, u32 uncompressed size, then a zlib stream. No encryption. `Player.bin`: 1,227,668 + 16 = file size, inflating to 5,547,984 = 17,782 x 312. **confirmed** (exact arithmetic; oracle match). The first 3 bytes are unexplained.
+- `src/engine/formats/pesdb/`: Player, Team, Competition, CompetitionEntry, CompetitionKind. Rows on this install: 17,782 / 663 / 91 / 1,291 / 9. dt00 and dt10 hold identical copies of these tables. RE-INVENTORY's 27,927 players and 743 teams are Football Life's modded database, not this install.
+- Oracle: FootballLife `tools/pesdb.py` (MIT, credited in `CREDITS.md`). Counts and canonical-dump hashes match on all 5 tables. Caveat: FL has no Player parser, so the Player comparison checks my C++ against FL's *documented* bit layout, not against the game.
+- Confidence: wrapper, player id and names, and kind ids are **confirmed**; the six player bit fields, team id/name, and competition and entry fields are **probable** (FL layout); the team manager dword, competition `parent` and kind bytes 1 to 3 are **guess**. Unknown bytes stay raw.
+- Peak RSS for the full mount plus loading all five tables: 56.2 MB.
+- Not done: Coach, Stadium, Regulation and the other tables; the other ~90 player ability fields; `src/game` types; host use. Milestone 8 wording ("into my own types") is met only at format-record level.

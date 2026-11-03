@@ -16,6 +16,7 @@ add_library(pes_engine STATIC
   src/engine/formats/cpk/crilayla.cpp
   src/engine/formats/cpk/utf_table.cpp
   src/engine/formats/ftex/ftex.cpp
+  src/engine/formats/pesdb/pesdb.cpp
   src/engine/vfs/vfs.cpp)
 target_include_directories(pes_engine PUBLIC src/engine)
 find_package(ZLIB REQUIRED)  # system libz (macOS and iOS SDKs ship it); nothing is downloaded
@@ -38,6 +39,14 @@ add_executable(vfs_unit_test tests/engine/vfs_unit_test.cpp)
 target_include_directories(vfs_unit_test PRIVATE tests/engine)
 target_link_libraries(vfs_unit_test PRIVATE pes_engine)
 add_test(NAME vfs_unit COMMAND vfs_unit_test)
+add_executable(pesdb_unit_test tests/engine/pesdb_unit_test.cpp)
+target_link_libraries(pesdb_unit_test PRIVATE pes_engine)
+add_test(NAME pesdb_unit COMMAND pesdb_unit_test)
+add_executable(pesdb_golden_test tests/engine/pesdb_golden_test.cpp)
+target_include_directories(pesdb_golden_test PRIVATE tests/engine)
+target_link_libraries(pesdb_golden_test PRIVATE pes_engine)
+add_test(NAME pesdb_golden COMMAND pesdb_golden_test ${CMAKE_SOURCE_DIR}/tests/golden/pesdb)
+set_tests_properties(pesdb_golden PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(foul_severity_test tests/game/foul_severity_test.cpp)
 target_link_libraries(foul_severity_test PRIVATE pes_game)
 add_test(NAME foul_severity COMMAND foul_severity_test)

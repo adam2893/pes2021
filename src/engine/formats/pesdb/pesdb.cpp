@@ -1,0 +1,120 @@
+#include "formats/pesdb/pesdb.h"
+
+#include <zlib.h>
+
+#include <cstring>
+
+namespace pes::pesdb {
+namespace {
+
+constexpr size_t kMaxOut = 256u << 20;
+
+uint32_t u32(const uint8_t* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (uint32_t(p[3]) << 24); }
+
+// NUL-terminated string inside a fixed slot.
+std::string cstr(const uint8_t* p, size_t n) {
+  const void* z = std::memchr(p, 0, n);
+  return std::string(reinterpret_cast<const char*>(p), z ? static_cast<const uint8_t*>(z) - p : n);
+}
+
+// Unwraps and checks the size; returns the raw table.
+std::vector<uint8_t> table(const uint8_t* d, size_t n, size_t rec, const char* what) {
+  auto raw = unwrap(d, n);
+  if (raw.size() % rec != 0) throw Error(std::string(what) + ": size is not a multiple of the record size");
+  return raw;
+}
+
+}  // namespace
+
+std::vector<uint8_t> unwrap(const uint8_t* d, size_t n) {
+  if (n < 8 || std::memcmp(d + 3, "WESYS", 5) != 0) return std::vector<uint8_t>(d, d + n);
+  if (n < 16) throw Error("WESYS: truncated header");
+  const uint32_t zsize = u32(d + 8), usize = u32(d + 12);
+  if (zsize != n - 16) throw Error("WESYS: compressed size does not match file size");
+  if (usize > kMaxOut) throw Error("WESYS: output too large");
+  std::vector<uint8_t> out(usize);
+  uLongf got = usize;
+  if (uncompress(out.data(), &got, d + 16, zsize) != Z_OK || got != usize) throw Error("WESYS: bad zlib stream");
+  return out;
+}
+
+uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned width) {
+  if (width == 0 || width > 32 || bit + width > rec_size * 8) throw Error("bit_field out of range");
+  uint64_t v = 0;  // at most 5 bytes touched
+  const size_t first = bit / 8, last = (bit + width - 1) / 8;
+  for (size_t i = last + 1; i-- > first;) v = (v << 8) | rec[i];
+  return static_cast<uint32_t>((v >> (bit % 8)) & ((uint64_t(1) << width) - 1));
+}
+
+std::vector<Player> parse_players(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kPlayerSize, "Player");
+  std::vector<Player> out(raw.size() / kPlayerSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kPlayerSize];
+    Player& p = out[i];
+    std::memcpy(p.raw.data(), r, kPlayerSize);
+    p.id = u32(r + 8);
+    p.playing_style = bit_field(r, kPlayerSize, 155, 5);
+    p.height_cm = bit_field(r, kPlayerSize, 216, 7) + 100;
+    p.nationality = bit_field(r, kPlayerSize, 233, 9);
+    p.weight_kg = bit_field(r, kPlayerSize, 256, 7) + 30;
+    p.age = bit_field(r, kPlayerSize, 408, 6) + 15;
+    p.registered_position = bit_field(r, kPlayerSize, 434, 4);
+    for (size_t k = 0; k < 4; ++k) p.names[k] = cstr(r + 0x44 + k * 0x3d, 0x3d);
+  }
+  return out;
+}
+
+std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kTeamSize, "Team");
+  std::vector<Team> out(raw.size() / kTeamSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kTeamSize];
+    out[i].first_dword = u32(r);
+    out[i].id = u32(r + 8);
+    out[i].name = cstr(r + 0x170, 70);
+    out[i].raw.assign(r, r + kTeamSize);
+  }
+  return out;
+}
+
+std::vector<Competition> parse_competitions(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kCompetitionSize, "Competition");
+  std::vector<Competition> out(raw.size() / kCompetitionSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kCompetitionSize];
+    std::memcpy(out[i].raw.data(), r, kCompetitionSize);
+    out[i].area = r[3] >> 3;
+    out[i].parent = r[4];
+    out[i].id = r[5];
+    out[i].flags = r[6];
+    out[i].code = cstr(r + 8, 28);
+  }
+  return out;
+}
+
+std::vector<CompetitionEntry> parse_entries(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kEntrySize, "CompetitionEntry");
+  std::vector<CompetitionEntry> out(raw.size() / kEntrySize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kEntrySize];
+    const uint32_t cs = u32(r + 8);
+    out[i] = {u32(r), u32(r + 4), cs & 0xff, cs >> 8};
+  }
+  return out;
+}
+
+std::vector<CompetitionKind> parse_kinds(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kKindSize, "CompetitionKind");
+  std::vector<CompetitionKind> out(raw.size() / kKindSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kKindSize];
+    out[i].id = r[0];
+    std::memcpy(out[i].unknown.data(), r + 1, 3);
+    out[i].name = cstr(r + 4, 61);
+    out[i].code = cstr(r + 0x41, 23);
+  }
+  return out;
+}
+
+}  // namespace pes::pesdb

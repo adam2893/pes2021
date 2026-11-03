@@ -1,6 +1,8 @@
-$$ Entry of Competition_FixtureBuilder_RoundTable (rcx = builder, dx = regulation id, r8b = first-home flag). Log every call. For regulation 17 (first time only) arm a breakpoint on the return address (ba1) to dump the table.
+$$ Entry of Competition_FixtureBuilder_RoundTable (rcx = builder, dx = regulation id, r8b = first-home flag). Log the call and keep builder, id and flag for the dump at its return (ba1, 0x1413f38c0).
 r $t1 = @$t1 + 1
-.catch { .printf "RTE n=%d id=%d flag=%d legs=%d size=%d odd=%d ret=%p\n", @$t1, @dx & 0xffff, @r8 & 0xff, dwo(@rcx+0x3c), dwo(@rcx+0x40), by(@rcx+0x44), poi(@rsp) }
-.if (((@dx & 0xffff) == 0n17) & (@$t3 == 0)) { r $t3 = @rcx; r $t4 = @r8 & 0xff; ba1 e1 (poi(@rsp)) "$$>< C:/games/PES2021/probe4/rtx.txt"; .echo RTXARMED }
-.if (@$t1 >= 0n400) { bc 0; .echo RTECAP }
+r $t3 = @rcx
+r $t4 = @r8 & 0xff
+r $t2 = @dx & 0xffff
+.catch { .printf "RTE n=%d id=%d flag=%d legs=%d size=%d odd=%d ret=%p\n", @$t1, @$t2, @$t4, dwo(@rcx+0x3c), dwo(@rcx+0x40), by(@rcx+0x44), poi(@rsp) }
+.if (@$t1 >= 0n400) { bc 0; bc 1; .echo RTECAP }
 gc

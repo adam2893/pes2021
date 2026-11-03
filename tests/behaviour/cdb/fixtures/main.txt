@@ -1,5 +1,10 @@
 sxd -c2 ".echo AV2; r; kb 25; q" av
 r $t1 = 0
+r $t15 = 0
+r $t16 = 0
+r $t17 = 0
 ba0 e1 0x1413f3e00 "$$>< C:/games/PES2021/probe4/rte.txt"
+ba1 e1 0x1413f38c0 "$$>< C:/games/PES2021/probe4/rtx.txt"
+ba2 e1 0x14157f810 "$$>< C:/games/PES2021/probe4/dte.txt"
 bl
 g

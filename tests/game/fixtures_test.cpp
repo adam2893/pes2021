@@ -4,7 +4,9 @@
 #include <sstream>
 #include <string>
 #include <set>
+#include <cstdlib>
 #include "competition/fixtures.h"
+#include "pe_read.h"
 
 using namespace pes::competition;
 static int fails = 0;
@@ -56,7 +58,43 @@ static void replay(const char* path) {
   std::printf("replay: %d cells\n", cells);
 }
 
+static void calendar_unit() {
+  std::vector<RoundDate> base;
+  for (int r = 0; r < 6; ++r) base.push_back({100 + r, r, 2});
+  const int32_t d14[] = {1, 3}, d16[] = {4}, d18[] = {5};
+  auto c = big_league_calendar(base, 14, d14, d16, d18);
+  CHECK(c.size() == 4 && c[0].day == 100 && c[1].day == 102 && c[2].day == 104 && c[3].day == 105);
+  CHECK(c[0].round == 0 && c[1].round == 1 && c[2].round == 2 && c[3].round == 3);
+  CHECK(big_league_calendar(base, 16, d14, d16, d18).size() == 5);
+  CHECK(big_league_calendar(base, 18, d14, d16, d18).back().day == 104);
+  CHECK(big_league_calendar(base, 19, d14, d16, d18).size() == 6);
+}
+
+// The game's own tables (pinned exe, FINDINGS 2026-11-03 fixture dates): 38-entry base and the three drop lists.
+static void calendar_exe(const char* data) {
+  const std::string exe = std::string(data) + "/../PES2021.exe";
+  const std::string b = pe_read(exe, 0x14298ed80, 38 * 12), l14 = pe_read(exe, 0x14298ef78, 48),
+                    l16 = pe_read(exe, 0x14298ef58, 32), l18 = pe_read(exe, 0x14298ef48, 16);
+  CHECK(b.size() == 38 * 12 && l14.size() == 48 && l16.size() == 32 && l18.size() == 16);
+  if (fails) return;
+  std::vector<RoundDate> base;
+  for (int i = 0; i < 38; ++i) base.push_back({int32_t(pe_u32(b, i * 12)), int32_t(pe_u32(b, i * 12 + 4)), int32_t(pe_u32(b, i * 12 + 8))});
+  auto list = [](const std::string& s) { std::vector<int32_t> v; for (size_t i = 0; i < s.size(); i += 4) v.push_back(int32_t(pe_u32(s, i))); return v; };
+  const auto d14 = list(l14), d16 = list(l16), d18 = list(l18);
+  CHECK(base.front().day == 233 && base.back().day == 142);  // season from 21 Aug to 22 May (day of year)
+  for (int i = 0; i < 38; ++i) CHECK(base[i].round == i && base[i].flags == 2);
+  CHECK(big_league_calendar(base, 20, d14, d16, d18).size() == 38);
+  CHECK(big_league_calendar(base, 18, d14, d16, d18).size() == 34);
+  CHECK(big_league_calendar(base, 16, d14, d16, d18).size() == 30);
+  CHECK(big_league_calendar(base, 14, d14, d16, d18).size() == 26);
+  // A double round robin of n teams needs 2(n-1) rounds: the calendar sizes match 20, 18, 16, 14 teams exactly.
+  for (uint32_t n : {20u, 18u, 16u, 14u}) CHECK(big_league_calendar(base, n, d14, d16, d18).size() == league_round_count(n, 2));
+  std::printf("calendar: exe tables read\n");
+}
+
 int main(int argc, char** argv) {
+  calendar_unit();
+  if (const char* d = std::getenv("PES_DATA"); d && *d) calendar_exe(d);
   if (argc > 1) replay(argv[1]);
   for (uint32_t n : {2u, 4u, 6u, 18u, 20u, 3u, 5u, 9u})
     for (uint32_t legs : {1u, 2u, 3u}) { check(n, legs, false); check(n, legs, true); }

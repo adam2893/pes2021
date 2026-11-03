@@ -10,6 +10,7 @@
 #include <string>
 
 #include "competition/season_select.h"
+#include "pe_read.h"
 #include "formats/pesdb/pesdb.h"
 #include "vfs/vfs.h"
 
@@ -18,26 +19,7 @@ using namespace pes::competition;
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
-static uint32_t u32(const std::string& b, size_t o) {
-  return uint8_t(b[o]) | uint8_t(b[o + 1]) << 8 | uint8_t(b[o + 2]) << 16 | uint32_t(uint8_t(b[o + 3])) << 24;
-}
-
-// Reads n bytes at virtual address va of a PE file (section table walk). Empty on failure.
-static std::string pe_read(const std::string& pe, uint64_t va, size_t n) {
-  if (pe.size() < 0x40) return {};
-  const uint32_t nt = u32(pe, 0x3c);
-  if (nt + 0x108 > pe.size()) return {};
-  const uint64_t base = u32(pe, nt + 0x30) | uint64_t(u32(pe, nt + 0x34)) << 32;
-  const unsigned nsec = uint8_t(pe[nt + 6]) | uint8_t(pe[nt + 7]) << 8;
-  const size_t sec = nt + 0x18 + (uint8_t(pe[nt + 0x14]) | uint8_t(pe[nt + 0x15]) << 8);
-  for (unsigned i = 0; i < nsec && sec + i * 40 + 40 <= pe.size(); ++i) {
-    const size_t s = sec + i * 40;
-    const uint64_t rva = u32(pe, s + 12), rsize = u32(pe, s + 16), raw = u32(pe, s + 20);
-    if (va >= base + rva && va + n <= base + rva + rsize && raw + (va - base - rva) + n <= pe.size())
-      return pe.substr(raw + (va - base - rva), n);
-  }
-  return {};
-}
+static uint32_t u32(const std::string& b, size_t o) { return pe_u32(b, o); }
 
 static void unit() {
   CHECK(ml_keeps_regulation(2, 1) && ml_keeps_regulation(17, 48) && ml_keeps_regulation(60, 54));
@@ -71,8 +53,7 @@ static void unit() {
 }
 
 static void replay(const char* data) {
-  std::ifstream fe(std::string(data) + "/../PES2021.exe", std::ios::binary);
-  const std::string pe((std::istreambuf_iterator<char>(fe)), {});
+  const std::string pe = std::string(data) + "/../PES2021.exe";
   // Table addresses in the pinned exe (58964c5a...45ad9), FINDINGS 2026-11-03.
   const std::string evt = pe_read(pe, 0x14298ca30, 15 * 20), tab = pe_read(pe, 0x14298cb60, 246 * 20);
   CHECK(evt.size() == 15 * 20 && tab.size() == 246 * 20);

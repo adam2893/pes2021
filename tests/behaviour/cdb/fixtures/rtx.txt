@@ -1,6 +1,4 @@
-$$ Return from RoundTable for regulation 17: team ids (builder +0x20, u32 each), then every row of every leg as round,home pairs (builder +8: legs, rows, cells of 8 bytes).
-.catch { .printf "RTT flag=%d", @$t4; .for (r $t12 = poi(@$t3+0x20); @$t12 < poi(@$t3+0x28); r $t12 = @$t12 + 4) { .printf " %x", dwo(@$t12) }; .printf "\n" }
-.catch { r $t5 = poi(@$t3+8); r $t6 = poi(@$t3+0x10); r $t13 = 0; .for (r $t7 = @$t5; @$t7 < @$t6; r $t7 = @$t7 + 0n24) { r $t14 = 0; .for (r $t10 = poi(@$t7); @$t10 < poi(@$t7+8); r $t10 = @$t10 + 0n24) { .printf "RTR %d %d:", @$t13, @$t14; .for (r $t11 = poi(@$t10); @$t11 < poi(@$t10+8); r $t11 = @$t11 + 8) { .printf " %d,%d", dwo(@$t11), dwo(@$t11+4) }; .printf "\n"; r $t14 = @$t14 + 1 }; r $t13 = @$t13 + 1 } }
-bc 1
-.echo RTXDONE
+$$ Return of RoundTable into BuildLeague (0x1413f38c0): team handles (builder +0x20) and every row of every leg as round,home pairs (builder +8).
+.catch { .printf "RTT id=%d flag=%d", @$t2, @$t4; .for (r $t12 = poi(@$t3+0x20); @$t12 < poi(@$t3+0x28); r $t12 = @$t12 + 4) { .printf " %x", dwo(@$t12) }; .printf "\n" }
+.catch { r $t5 = poi(@$t3+8); r $t6 = poi(@$t3+0x10); r $t13 = 0; .for (r $t7 = @$t5; @$t7 < @$t6; r $t7 = @$t7 + 0n24) { r $t14 = 0; .for (r $t10 = poi(@$t7); @$t10 < poi(@$t7+8); r $t10 = @$t10 + 0n24) { .printf "RTR %d %d %d:", @$t2, @$t13, @$t14; .for (r $t11 = poi(@$t10); @$t11 < poi(@$t10+8); r $t11 = @$t11 + 8) { .printf " %d,%d", dwo(@$t11), dwo(@$t11+4) }; .printf "\n"; r $t14 = @$t14 + 1 }; r $t13 = @$t13 + 1 } }
 gc

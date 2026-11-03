@@ -1,0 +1,5 @@
+$$ Day-step helper 0x1415120d0 (FootballLife: computes how far the day advances). Once the match table holds the regulation-17 schedule (record 0 +4 low word 17), dump records 0..379: index, +4 word, team handles at +0x14 and +0x18, +8 word. Then clear this breakpoint. Capped at 5000 hits.
+r $t1 = @$t1 + 1
+.if (@$t2 != 0) { r $t5 = @$t2 + 0xe9ff08; .if (wo(@$t5+4) == 0n17) { .for (r $t6 = 0; @$t6 < 0n380; r $t6 = @$t6 + 1) { r $t7 = @$t5 + @$t6 * 0x254; .printf "MR %d w4=%08x a=%x b=%x w8=%08x\n", wo(@$t7), dwo(@$t7+4), dwo(@$t7+0x14), dwo(@$t7+0x18), dwo(@$t7+8) }; bc 1; .echo MRDONE } }
+.if (@$t1 >= 0n5000) { bc 1; .echo DUMPCAP }
+gc

@@ -479,3 +479,19 @@ On PES 2020 (user question, 2026-11-03): Aoba's PDF says its referee constants w
 - the fixture and season code is ordinary readable code.
 
 Not available yet.
+
+## 2026-11-03: cross-reference with Aoba's wiki (Track B)
+
+Full text of the PDF the user supplied is in `private-reference/aoba/aoba.txt` (102 pages, pypdf). It names 133 functions, but pesrecomp's import only brought in 68 of them. It does not cover competitions, seasons or fixtures; those are cross-checked against FootballLife instead. On the referee code it agrees with our independently derived names on all 18 functions both cover.
+
+Against today's findings:
+- **`TeamData+0x254`**: Aoba calls it **AttackDirection** (+1/-1, "which goal is forward"; PES 2017 at +252). That resolves the open pairing from the skeptic entry:
+  - ClassifyFoulZone sets 0x800 when `dir * x > 0`, and that bit is the penalty box (restart type 6).
+  - With dir as the attacking direction, the team whose direction is used must be the **fouled** team.
+  - So `Referee_Judge_DecideFoul`'s `param_2` (and P1's `player`/esi) is the fouled player, and `param_3` (P1's r9) the fouler.
+
+  **probable** (Aoba plus a consistent static picture). Not runtime-checked: a check would compare `player` against the match's foul list. The 9/9 sign match then says each foul was in the half the fouled team attacks, which is the fouler's own half. The conclusion "60/80 applies in the fouling team's own box" is unchanged. Struct row renamed `attack_direction`.
+- **Free kick vs penalty**: Aoba says `CardEventPackager` (`0x1405B8000`) "determines FK/PEN". That independently supports restart type 5 = free kick and 6 = penalty.
+- **Card softening inside the box**: the helper is `0x1405B7390`, which Aoba (and our seeds) call IsDOGSO. With 0x800 set, DecideFoul lowers severity 3–4 to 1, or 4 to 3, depending on DOGSO. That is the real-world rule that a penalty foul denying a goal chance gets a lesser card. **probable** (Aoba plus the read).
+- **Disagreement**: Aoba describes the pitch geometry at `gMatchContext+0x2AA8` as an 8-float structure. ClassifyFoulZone reads p[0..7] and p[0x11], and Match_Restart_GetPosition reads p[8] (the penalty spot). So the structure is at least 0x12 floats.
+- Not yet done: import the ~65 PDF names pesrecomp missed, as Aoba seeds marked probable. Most are player AI (playing styles, runs, marking), outside current work. The parse needs care, because the PDF mixes in PES 2020 addresses.

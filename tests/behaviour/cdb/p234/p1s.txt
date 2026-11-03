@@ -1,0 +1,3 @@
+$$ P1 in ScoreToSeverity after the GetFoulThresholds call (0x143f716af): foul score (bl) and the thresholds in the buffer at [rsp+0x38].
+.catch { .printf "P1S score=%d t1=%d t2=%d t3=%d\n", @ebx & 0xff, by(@rsp+0x38), by(@rsp+0x39), by(@rsp+0x3a) }
+gc

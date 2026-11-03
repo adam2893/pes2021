@@ -1,0 +1,5 @@
+$$ P1 entry GetFoulThresholds: caller, out pointer, threshold word. Armed by p3hit.txt. Stops all probes after 600 calls.
+r $t8 = @$t8 + 1
+.catch { .printf "P1E n=%d caller=%p out=%p word=%04x\n", @$t8, poi(@rsp), @rdx, wo(0x1482b3dc8) }
+.if (@$t8 > 0n600) { bc *; .echo P1CAP }
+gc

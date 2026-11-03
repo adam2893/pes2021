@@ -1,5 +1,6 @@
 // Unit cases for select_season, plus a replay of the 2026-11-03 Master League capture when
 // PES_DATA (the game's Data folder) is set. The replay reads the season tables from the exe next to it.
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -74,36 +75,37 @@ static void replay(const char* data) {
   std::vector<uint16_t> have;
   for (const auto& g : pes::pesdb::parse_regulations(b.data(), b.size())) have.push_back(g.id);
 
-  // Captured BuildSeason include vector: P3I lines, 182 bytes of u16.
-  std::ifstream fc(std::string(SOURCE_DIR) + "/tests/behaviour/competition/p234_2026-11-03.txt");
-  std::string bytes;
-  for (std::string l; std::getline(fc, l);)
-    if (l.rfind("P3I ", 0) == 0) {
-      std::istringstream in(l.substr(4));
-      for (std::string w; in >> w;) { const uint32_t v = std::stoul(w, nullptr, 16); bytes.append(reinterpret_cast<const char*>(&v), 4); }
-    }
-  CHECK(bytes.size() >= 182);
+  // Captured BuildSeason include vector (P3I lines, 182 bytes of u16) and, in the second capture, the whole live
+  // regulation table at creation (P2R lines, 199 rows).
+  auto load = [](const char* name, std::string& bytes, std::vector<uint16_t>& live) {
+    std::ifstream fc(std::string(SOURCE_DIR) + "/tests/behaviour/competition/" + name);
+    for (std::string l; std::getline(fc, l);)
+      if (l.rfind("P3I ", 0) == 0) {
+        std::istringstream in(l.substr(4));
+        for (std::string w; in >> w;) { const uint32_t v = std::stoul(w, nullptr, 16); bytes.append(reinterpret_cast<const char*>(&v), 4); }
+      } else if (l.rfind("P2R ", 0) == 0) {
+        live.push_back(uint16_t(std::stoul(l.substr(l.find("id=") + 3, 4), nullptr, 16)));
+      }
+  };
+  std::string bytes, bytes2;
+  std::vector<uint16_t> unused, live;
+  load("p234_2026-11-03.txt", bytes, unused);
+  load("p234_2026-11-03b.txt", bytes2, live);
+  CHECK(bytes.size() >= 182 && bytes2.size() >= 182 && live.size() == 199);
   if (fails) return;
-  std::vector<uint16_t> captured;
+  std::vector<uint16_t> captured, captured2;
   for (size_t i = 0; i < 182; i += 2) captured.push_back(uint8_t(bytes[i]) | uint8_t(bytes[i + 1]) << 8);
+  for (size_t i = 0; i < 182; i += 2) captured2.push_back(uint8_t(bytes2[i]) | uint8_t(bytes2[i + 1]) << 8);
+  CHECK(captured == captured2);  // two new Master Leagues, same include list
 
   // Day 181 = season start; year 2020 (any year > 2019 with these events). Events 0 and 3 fire.
   CHECK((select_season(events, entries, have, 181, 2020, false).events == std::vector<int32_t>{0, 3}));
-  // The live regulation table at creation differs from the file (214 rows at boot, 199 at creation; not dumped).
-  // Use the file's ids plus the captured ids (those existed live, since the game picked them). The captured list
-  // must then be the selection minus ids the save had removed, in order.
-  std::vector<uint16_t> live = have;
-  live.insert(live.end(), captured.begin(), captured.end());
+  // Filtered on the live table, the selection is exactly the captured list, in order. The file has 212 rows; the
+  // live table lacks 99, 157, 158, 149 and 150 (KONAMI League; Denmark and Belgium bottom groups), among others.
   const auto sel = select_season(events, entries, live, 181, 2020, false).include;
-  std::vector<uint16_t> left_out;
-  size_t k = 0;
-  for (uint16_t id : sel) (k < captured.size() && captured[k] == id) ? void(++k) : left_out.push_back(id);
-  CHECK(k == captured.size());  // captured is an ordered subsequence of the selection
-  // Known gap, 2026-11-03: in the file but not in the save's table at creation (KONAMI League; Denmark and Belgium
-  // bottom groups). Close it by dumping the live table at BuildSeason (p3hit.txt) and filtering on that.
-  CHECK((left_out == std::vector<uint16_t>{99, 157, 158, 149, 150}));
-  for (uint16_t id : left_out) std::printf("left out by the game: %u\n", id);
-  std::printf("replay: %zu captured ids, %zu selected from file + captured ids\n", captured.size(), sel.size());
+  CHECK(sel == captured);
+  for (uint16_t id : {99, 157, 158, 149, 150}) CHECK(std::find(live.begin(), live.end(), id) == live.end());
+  std::printf("replay: %zu captured ids, %zu selected from the live table\n", captured.size(), sel.size());
 }
 
 int main() {

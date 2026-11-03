@@ -1,8 +1,13 @@
-$$ P3 entry Competition_Season_BuildSeason: dump args, the include vector at r8 (u16 ids) and every live regulation record (id, +0x80, +0x84) seen through P2. bp 1, capped at 5 hits.
+$$ P3 entry Competition_Season_BuildSeason: dump args, the include vector at r8 (u16 ids) and every live regulation record (id, +0x80, +0x84) seen through P2. bp 1, first hit only: it then clears P2-P4 and arms P1.
 r $t3 = @$t3 + 1
 .catch { .printf "P3E n=%d rcx=%p rdx=%p r8=%p ret=%p\n", @$t3, @rcx, @rdx, @r8, poi(@rsp); dq @rcx L4; dq @rdx L4; dq @r8 L4 }
 .catch { r $t4 = poi(@r8); r $t5 = poi(@r8+8); .printf "P3V begin=%p end=%p n20=%d\n", @$t4, @$t5, (@$t5-@$t4)/0n20; .if ((@$t5 > @$t4) & ((@$t5-@$t4) < 0n4000)) { .for (r $t6 = @$t4; @$t6 < @$t5; r $t6 = @$t6 + 0n20) { .printf "P3I %08x %08x %08x %08x %08x\n", dwo(@$t6), dwo(@$t6+4), dwo(@$t6+8), dwo(@$t6+0xc), dwo(@$t6+0x10) } } }
 .catch { .if (@$t2 != 0) { .printf "P2T count=%d mode=%d\n", dwo(@$t2+0xd0bcf4), dwo(@$t2+0x183789c); .for (r $t6 = 0; (@$t6 < dwo(@$t2+0xd0bcf4)) & (@$t6 < 0n300); r $t6 = @$t6 + 1) { .printf "P2R %d id=%04x f80=%08x kind=%08x\n", @$t6, wo(@$t2+0xc12e9c+@$t6*0x314), dwo(@$t2+0xc12e9c+@$t6*0x314+0x80), dwo(@$t2+0xc12e9c+@$t6*0x314+0x84) } } }
 .catch { kb 8 }
-.if (@$t3 >= 0n5) { bd 1; .echo P3CAP }
+$$ Then switch to the P1 match probes (hardware breakpoints are limited to 4).
+bc 0 1 2
+ba e1 0x143fa8760 "$$>< C:/games/PES2021/p1e.txt"
+ba e1 0x143fa87f8 "$$>< C:/games/PES2021/p1z.txt"
+ba e1 0x143f716af "$$>< C:/games/PES2021/p1s.txt"
+.echo P1ARMED
 gc

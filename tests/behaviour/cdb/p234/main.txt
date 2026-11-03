@@ -3,6 +3,7 @@ r $t1 = 0
 r $t2 = 0
 r $t3 = 0
 r $t7 = 0
+r $t8 = 0
 ba e1 0x1414bb000 "$$>< C:/games/PES2021/p2hit.txt"
 ba e1 0x1413156e0 "$$>< C:/games/PES2021/p3hit.txt"
 ba e1 0x141314fc0 "$$>< C:/games/PES2021/p4hit.txt"

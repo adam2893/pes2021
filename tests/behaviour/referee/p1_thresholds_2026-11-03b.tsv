@@ -1,0 +1,15 @@
+# Second P1 capture, PES2021.exe 58964c5a...45ad9, 2026-11-03, VM unraidvm, cdb ba e1 (tests/behaviour/cdb/p234/p1*.txt).
+# New Master League (user as coach), CPU vs CPU: one full match, then the first half of a second (game froze in the replay editor at half time).
+# User-read match stats for the full match: fouls 2 and 3 (offsides 0 and 1). Every call came from 0x143f716af; runtime word 0x00c0 on every hit.
+# zone_eax = result at 0x143fa87f8; x, y = floats at [rsp+0x20], [rsp+0x28]; t1 t2 t3 = threshold bytes at [rsp+0x38] in ScoreToSeverity (0x143f716af).
+# Extra columns (ignored by foul_severity_test): player = esi (11-21 = team 1), dir = byte copied from [team+0x254] (255 = -1), score = bl.
+# zone_eax	x	y	t1	t2	t3	player	dir	score
+0x61	0.82	15.32	40	80	110	7	1	36
+0x191	-11.58	-29.12	40	80	110	18	255	13
+0x61	13.50	6.20	40	80	110	5	1	4
+0x61	22.07	6.64	40	80	110	16	1	49
+0x61	10.46	5.41	40	80	110	20	1	19
+0x51	-26.15	0.10	40	80	110	10	255	74
+0x91	-14.00	-4.02	40	80	110	15	255	17
+0x91	-14.00	-4.02	40	80	110	15	255	58
+0x91	-32.16	-3.42	40	80	110	21	255	29

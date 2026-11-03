@@ -1,0 +1,3 @@
+$$ P1 after PenaltyAreaCheck (0x143fa87f8): zone result, foul x/y, player index (esi, 11-21 = team 1), that team's direction byte [team+0x254] (copied to [rsp+0x60]), r9 argument (ebp).
+.catch { .printf "P1Z eax=%08x x=%08x y=%08x player=%d dir=%d r9=%d\n", @eax, dwo(@rsp+0x20), dwo(@rsp+0x28), @esi, by(@rsp+0x60), @ebp }
+gc

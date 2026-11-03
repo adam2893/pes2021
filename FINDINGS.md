@@ -297,3 +297,10 @@ Static read of EventDriver `0x141314FC0` and its helpers (Ghidra), checked again
 - Check: the 91 captured include ids appear **in order** in the static table, and all selected entries have key 0 or 3. **confirmed** (static table plus one runtime capture). This corrects the earlier entries: the list **is** static data in the exe, stored at a 20-byte stride, which is why the contiguous u16 search found nothing. It is filtered at run time. FL's "static in the exe" holds in that sense; their sample ids still do not appear as regulation ids (different numbering, not checked).
 - Not checked: why some key-0 entries were left out (presumably their ids are missing from EditData); what `0x14149F4F0`'s value 7 means; and the other path, `0x141315FD0` / `0x141314350` with the league2 list.
 - P1 aside: Aoba's wiki (PDF the user supplied, 2026-11-03) names `0x140A72E70` "PenaltyAreaCheck", with 0x800 = inside the box, marked "implied". The two 0x800 calls in P1 sat deep at each end, which fits. Own or attacked box is still open.
+
+## 2026-11-03: correction from FootballLife's repo (Track B)
+
+FL's repo (`FootballLife-new-leagues-main`, MIT) explains two things in the include-list entry above.
+- `edit+0x1642A1C` is the **current-day counter** (u16), not a league id (FL `research-findings.md` ~3546, 4164; `league-phase-swiss-decode.md` 282). So field 1 of the event table at `0x14298CA30` is a **day**. Events 0 and 3 fire on day 181 (0xB5, season start), and EventDriver fires the season events due today. The earlier "league 181" reading is wrong. **probable** (FL plus the matching 0xB5 on the captured stack). This supports the name EventDriver; it stays `probable`.
+- High bits of a regulation id are a **replica index**: `replica_rid = master + (group+1) * 1024` (FL ~11232; "replicas 1026 + 1024k" in `league-phase-swiss-decode.md`). In the capture, `0x0402 … 0x2002` are group replicas 1 to 8 of regulation 2. This replaces the earlier `slot << 10` **guess**. **probable**.
+- FL calls regulation 17 (0x11) the Premier League; 0x11 is in the captured list. A full id-to-name map is not in FL's docs; it should come from the game's competition database.

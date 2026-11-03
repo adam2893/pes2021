@@ -4,7 +4,7 @@
 0x1414c9cc0	Competition_Regulation_SetDivision	probable	no	and [rcx+0x304],0x3fffffff; shl dl,30; or: division in bits 30-31 (RE-INVENTORY FL row; bytes match, FL check 2026-11-02)
 0x141546a40	Competition_Regulation_GetLeagueFixtureFlag	guess	no	door passes its result as an extra flag to BuildLeague for kind 1; body not read
 0x1413ac310	Competition_Season_OnCompetitionEntered	guess	no	door calls it only on success; body not read
-0x141314fc0	Competition_Season_EventDriver	probable	no	selects season events whose league field equals edit+0x1642a1c (181 at run time), filters the include table by them and by EditData regulations, then calls BuildSeason once at ML creation (FINDINGS 2026-11-03 include list source)
+0x141314fc0	Competition_Season_EventDriver	probable	no	fires season events whose day field equals the day counter edit+0x1642a1c (181 at ML creation), filters the include table by them and by EditData regulations, then calls BuildSeason once at ML creation (FINDINGS 2026-11-03 include list source)
 0x1405ce4e0	Debug_PrintfStub	probable	no	3 insns: spill r8/r9, ret; called with "[Command] Change ControlMode..." string (sec12 row); logging compiled out
 0x14157e760	Competition_SeasonIncludeTable_CopyAll	probable	no	copies all 246 x 20-byte entries of 0x14298cb60 into a vector; only caller EventDriver (FINDINGS 2026-11-03 include list source)
 0x14157e850	Competition_SeasonEvents_Load	probable	no	appends the 15 x 20-byte entries of 0x14298ca30; bumps fields of event 13 when the date year is 2020 or 2021 (FINDINGS 2026-11-03 include list source)

@@ -37,3 +37,4 @@
 0x1413f40f0	group-replica league builder branch of BuildLeague; not read yet
 0x1413f42c0	group-replica league builder branch of BuildLeague; not read yet
 0x1413f38c0	return site in BuildLeague after the RoundTable call (probe ba1)
+0x1415120d0	day-step helper (FootballLife: computes how far the day advances); probe hook only, not read

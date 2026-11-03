@@ -652,3 +652,13 @@ One VM run with `tests/behaviour/cdb/schedule/`: a new Master League, the user's
   - The two team identifications conflict. Taking `handle >> 14` as the team id, the 20 handles name 19 real 2020/21 clubs plus Bournemouth (4071), and **no Arsenal (101)**. `0x19000C` is then Manchester United (100) and `0x1A0008` is Leeds (104).
   - So either `handle >> 14` is not the file's team id (my team-name dump may be misread), or Master League swaps the user's club into another slot. **open**.
   - The two hypotheses give different Arsenal home/away sequences over league games 1–6. If `+0x18` is home (Arsenal = `0x1A0008`): H A H A H A, with game 2 against `0x1A800D`. If `+0x14` is home (Arsenal = `0x19000C`): H A H A A H, with game 2 against `0x330009`. The user's schedule screen settles it.
+
+## 2026-11-03: league team handles are entry slots; a later draw is likely (Track B)
+
+Correction and refinement of the previous entry.
+
+- **Handle layout.** A team handle in the builder list and the match records is `team_id << 14 | entry slot`.
+  - The Premier League's 20 `CompetitionEntry` rows (competition 9) hold slots 1–20 in alphabetical order. 19 of the 20 handles are exactly `file team id << 14 | slot`, for example `0x19000C` = Manchester United (100), slot 12 (0-based).
+  - Slot 1 is Arsenal (101) in the file, but its handle is `0x3F9C0F1`: id 4071 with low bits 0xF1. The user's club is Arsenal, so this is probably Master League's copy of the user's club, a reserved id plus a marker. **probable**. So Arsenal is **not** missing; the previous entry's "no Arsenal" was a misreading. The same handle list appeared in two runs with Arsenal chosen.
+- **Draw.** The captured schedule puts Arsenal's handle against Aston Villa's slot on day 233, and against Manchester United in rounds 11 (day 324) and 30. The user's screen shows Arsenal (home) vs Manchester United as the first league game. So the clubs that play are probably assigned to the slots after the schedule is built, by a draw, and the handles in the match records are placeholders at filing time. **guess**.
+- **Next check (VM, no matches):** `tests/behaviour/cdb/schedule/main2.txt` (task `pesprobe5b`) dumps match records 0–379 (`+4`, `+0x14`, `+0x18`, `+8`) at the first day-step call (`0x1415120D0`, FootballLife) after creation. If the records then hold real clubs, the user's first fixture names the home slot directly.

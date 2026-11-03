@@ -35,3 +35,5 @@
 0x143f716af	site	Referee_Foul_ScoreToSeverity@ret_from_GetFoulThresholds	confirmed	no	return address on 6/6 P1 hits, inside the ScoreToSeverity body 0x143f71690 (FINDINGS 2026-11-03 P1)
 0x1413155df	site	Competition_Season_EventDriver@ret_from_BuildSeason	confirmed	no	return address at BuildSeason entry; call 0x1413156e0 at 0x1413155da (FINDINGS 2026-11-03 P3)
 0x141300b47	site	Competition_Season_EventDriver@caller_ret	confirmed	no	return address on all 30 P4 hits; follows call 0x141315df0 at 0x141300b42 (FINDINGS 2026-11-03 P4)
+0x14298cb60	table	Competition_SeasonIncludeTable	confirmed	no	246 x 20 bytes; u16 regulation id at +0 (id | slot<<10), u32 event key at +16; the 91 captured include ids are an ordered subsequence (keys 0 and 3) (FINDINGS 2026-11-03 include list source)
+0x14298ca30	table	Competition_SeasonEventTable	probable	no	15 x 20 bytes {key, league, year, league2, year2}; events 0 and 3 have league 181 (FINDINGS 2026-11-03 include list source)

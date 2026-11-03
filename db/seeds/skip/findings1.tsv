@@ -18,3 +18,5 @@
 0x1414cb73d	GetOrBlank boot caller return address; caller not read
 0x1414f80ab	GetOrBlank boot caller return address; caller not read
 0x141300b42	call site to 0x141315df0; cited via its return address 0x141300b47
+0x14149f4f0	returns table[obj+0xf0] from 0x1434fc9c0; EventDriver treats result 7 as match-any; role not read
+0x141314350	called by EventDriver with the league2 list before BuildSeason; decompiled, role not read

@@ -37,4 +37,9 @@ void apply_loader_year_bump(std::vector<SeasonEvent>& events, uint16_t date_year
     if (e.key == 13) { ++e.year; ++e.year2; }
 }
 
+bool ml_keeps_regulation(uint16_t id, uint8_t ml_class) {
+  if (id == 149 || id == 150 || id == 157 || id == 158 || id == 177) return false;
+  return ml_class != 0 && (ml_class < 49 || ml_class > 53);
+}
+
 }  // namespace pes::competition

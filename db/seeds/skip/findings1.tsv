@@ -28,3 +28,7 @@
 0x143bd2f70	DATA ref to Competition_SeasonIncludeTable_CopyAll in a function list; list not identified
 0x141267040	vtable-called caller of the regulation rebuild; role not determined
 0x1414f1d38	site: count write inside Competition_RegulationLoader_BuildTable
+0x141264c22	return site of the push in the ML regulation build loop; containing function bounds not recovered by Ghidra
+0x1412670f3	return site in 0x141267040 of the call into the ML regulation build loop
+0x1436fed48	global pointer to the ML regulation rebuild source object; written at ML creation (GW probe)
+0x1414f6cb3	return site in the regulation loader caller 0x1414f6c60 (CW probe stack)

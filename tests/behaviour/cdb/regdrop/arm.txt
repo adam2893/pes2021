@@ -1,7 +1,7 @@
-$$ At boot, on Competition_RegulationTable_GetOrBlank (rcx = EditData): arm a write watch on the regulation count (ba2) and on the end pointer of the rebuild source vector at poi(0x1436fed48)+0x50 (ba3) once that object exists. Then clear ba0.
-r $t1 = @$t1 + 1
-.catch { .printf "RA n=%d edit=%p count=%d obj=%p\n", @$t1, @rcx, dwo(@rcx+0xd0bcf4), poi(0x1436fed48) }
-.if (@$t2 == 0) { r $t2 = @rcx; ba2 w4 (@rcx+0xd0bcf4) "$$>< C:/games/PES2021/probe3/cw.txt"; .echo CWARMED }
-.if ((@$t3 == 0) & (poi(0x1436fed48) != 0)) { r $t3 = poi(0x1436fed48); ba3 w8 (@$t3+0x50) "$$>< C:/games/PES2021/probe3/vw.txt"; .echo VWARMED }
-.if (((@$t2 != 0) & (@$t3 != 0)) | (@$t1 >= 0n2000)) { bc 0; .echo ARMDONE }
+$$ Once, at the first Competition_RegulationTable_GetOrBlank (rcx = EditData): replace this breakpoint with a write watch on the regulation count (ba2).
+r $t2 = @rcx
+.printf "RA edit=%p count=%d obj=%p\n", @rcx, dwo(@rcx+0xd0bcf4), poi(0x1436fed48)
+bc 2
+ba2 w4 (@$t2+0xd0bcf4) "$$>< C:/games/PES2021/probe3/cw.txt"
+.echo CWARMED
 gc

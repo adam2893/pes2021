@@ -74,6 +74,7 @@ struct CompetitionRegulation {  // CompetitionRegulation.bin record, 2352 bytes
   uint8_t group = 0;     // +0x0a, 0xff = main row
   uint8_t teams = 0;     // +0x0b bits 0-5
   bool seeded = false;   // +0x0b bit 6
+  uint8_t ml_class = 0;  // 6 bits at bit 108 (+0x0d bit 4); meaning unknown, 49-53 on the KONAMI rows
   std::string name_en;   // +0x1e0 (one of ~12 language slots)
   std::string code;      // +0x41f, 32 bytes, e.g. "ENGLAND_D1_LEAGUE"
   std::vector<uint8_t> raw;

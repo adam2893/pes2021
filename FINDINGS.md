@@ -416,3 +416,29 @@ pes-skeptic did static reads only, plus the replay test. It ran no new decompile
   - The FootballLife-based Python oracle, run on the same extracted bins, gives dumps byte-identical to ours for the five tables it covers. **confirmed**.
   - CompetitionRegulation has no oracle; its hash is our own dump. The diff from the old data is only real format updates: 172 and 175 added; Denmark 141/147 14 → 12 teams, 148 renamed, 151 5 → 2; Belgium 156 6 → 4, 159 3 → 2; Russia 116 18 → 16.
 - `season_select_test` now also pins the boot-to-creation step: the live table equals the 214-row update file minus exactly the 15 ids (47, 48, 99, 149, 150, 157, 158 and the 8 KONAMI Cup replicas), with nothing live that the file lacks. **confirmed** (one capture's live table; the rule that picks the 15 is still open, see the previous entry).
+
+## 2026-11-03: the Master League regulation filter, found and ported (Track B/C, runtime + static)
+
+Two VM runs with `tests/behaviour/cdb/regdrop/`, each a new Master League simulated to the first fixture. Data: `tests/behaviour/competition/regdrop_2026-11-03.txt`.
+
+**Sequence at creation (confirmed, two runs):**
+1. The regulation count goes to 0, then back to 214: the table is reloaded from the update file through the boot loader path (`0x1414F6CB3`).
+2. The global `0x1436FED48` gets a new source object.
+3. A loop walks every slot of the reloaded table and pushes kept records onto `obj+0x48` with `Vector_Regulation_PushBack` `0x140F3AE90`. The VW probe saw 199 pushes, one id each, in table order. The push returns to `0x141264C22`; the caller is `0x1412670F3`.
+4. `Competition_RegulationTable_RebuildFromList` copies the 199 into the table, and the count becomes 199.
+
+**The loop's two filters (static read of `0x141264C22`'s loop, `0x1412645B0`, `0x141547070`):**
+- `Competition_ML_IsExcludedRegulationId` `0x141547070` returns true for ids 149–150 and 157–158 (`0x95`/`0x96`, `0x9D`/`0x9E`). So the old Denmark and Belgium groups are **hard-coded**. **confirmed**.
+- `Competition_ML_SkipRegulation` `0x1412645B0` keeps a record only if all of these hold:
+  - `+0x30C` bits 7–12 are non-zero and not 0x1D;
+  - `+0x308` bits 23–28 are in 1–0x30 or above 0x35;
+  - the id is not 0xB1 (177).
+
+  It also has a skip path on the flag `edit+0x1789466` and `+0x30C` bit 21, via three helper checks; that path is not read.
+- In the file, the `+0x308` field is the 6 bits at bit 108 (byte 0xD, bit 4). Values: 1–48 on all 199 kept rows, and 49, 50 or 52 on all 11 KONAMI rows. Its meaning is unknown, so it is called `ml_class`. The mapping from memory field to file bits is **probable**: the values match exactly, but the parser is not read.
+- The other runtime-only conditions are not needed to reproduce the shipped data.
+
+**Port:** `ml_keeps_regulation(id, ml_class)` in `src/game/competition/season_select.cpp`, plus `CompetitionRegulation::ml_class` in the pesdb reader. Applied to the update file, it gives **exactly** the 199 live ids. `season_select_test` checks this against the capture, with unit cases on both sides of each condition. Fidelity: `behavioural`, because the two runtime-only conditions and the bit-21 path are not ported. That closes the 199-vs-212 question:
+- 212 is the pre-update file;
+- 214 is the update file;
+- 199 is what this filter keeps.

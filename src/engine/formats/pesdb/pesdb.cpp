@@ -129,6 +129,7 @@ std::vector<CompetitionRegulation> parse_regulations(const uint8_t* d, size_t n)
     g.group = r[0xa];
     g.teams = r[0xb] & 0x3f;
     g.seeded = (r[0xb] >> 6) & 1;
+    g.ml_class = (r[0xd] >> 4 | r[0xe] << 4) & 0x3f;
     g.name_en = cstr(r + 0x1e0, 0x75);  // shortcut: slot length assumed from the next language's start
     g.code = cstr(r + 0x41f, 32);
     g.raw.assign(r, r + kRegulationSize);

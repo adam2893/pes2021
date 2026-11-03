@@ -1,6 +1,6 @@
-$$ Write to the rebuild source vector's end pointer: size in 0x314-byte records and the id of the last record. Stack for the first 3 hits. Capped at 600 hits.
+$$ Write to the rebuild source vector end pointer: size in 0x314-byte records and the id of the last record. Stack for the first 3 hits and then every 50th. Capped at 600 hits.
 r $t5 = @$t5 + 1
 .catch { r $t6 = poi(@$t3+0x48); r $t7 = poi(@$t3+0x50); .printf "VW n=%d begin=%p end=%p n314=%d last=%04x\n", @$t5, @$t6, @$t7, (@$t7-@$t6)/0n788, wo(@$t7-0n788) }
-.if (@$t5 <= 3) { .catch { kb 12 } }
+.if ((@$t5 <= 3) | ((@$t5 % 0n50) == 0)) { .catch { kb 12 } }
 .if (@$t5 >= 0n600) { bc 3; .echo VWCAP }
 gc

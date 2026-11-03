@@ -40,6 +40,10 @@ static std::string pe_read(const std::string& pe, uint64_t va, size_t n) {
 }
 
 static void unit() {
+  CHECK(ml_keeps_regulation(2, 1) && ml_keeps_regulation(17, 48) && ml_keeps_regulation(60, 54));
+  CHECK(!ml_keeps_regulation(47, 49) && !ml_keeps_regulation(99, 53) && !ml_keeps_regulation(60, 0));
+  CHECK(!ml_keeps_regulation(149, 5) && !ml_keeps_regulation(158, 5) && !ml_keeps_regulation(177, 5));
+  CHECK(ml_keeps_regulation(148, 5) && ml_keeps_regulation(159, 5) && ml_keeps_regulation(172, 5));
   {  // Loader bump: key 13 stored with year 2019 fires on day 216 of 2020 only after the bump.
     std::vector<SeasonEvent> ev13 = {{13, 216, 2019, 216, 2019}};
     const IncludeEntry inc13[] = {{40, 13}};
@@ -89,7 +93,11 @@ static void replay(const char* data) {
   vfs.mount_game(data);
   const auto b = vfs.read("common/etc/pesdb/CompetitionRegulation.bin");
   std::vector<uint16_t> have;
-  for (const auto& g : pes::pesdb::parse_regulations(b.data(), b.size())) have.push_back(g.id);
+  std::vector<uint16_t> ml_kept;  // ML creation filter applied to the file, in file order
+  for (const auto& g : pes::pesdb::parse_regulations(b.data(), b.size())) {
+    have.push_back(g.id);
+    if (ml_keeps_regulation(g.id, g.ml_class)) ml_kept.push_back(g.id);
+  }
 
   // Captured BuildSeason include vector (P3I lines, 182 bytes of u16) and, in the second capture, the whole live
   // regulation table at creation (P2R lines, 199 rows).
@@ -125,6 +133,8 @@ static void replay(const char* data) {
     std::sort(gone.begin(), gone.end());
     CHECK((gone == std::vector<uint16_t>{47, 48, 99, 149, 150, 157, 158, 1071, 2095, 3119, 4143, 5167, 6191, 7215, 8239}));
     CHECK(have.size() - gone.size() == live.size());  // nothing live that the file lacks
+    std::sort(ml_kept.begin(), ml_kept.end());
+    CHECK(ml_kept == live);  // the ported filter gives exactly the live table (live is in id order)
   }
   // Filtered on the live table, the selection is exactly the captured list, in order.
   const auto sel = select_season(events, entries, live, 181, 2020, false).include;

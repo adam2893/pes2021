@@ -1,0 +1,7 @@
+$$ Write to the global 0x1436fed48 (rebuild source object): new value, writer stack, then (re)arm the end-pointer watch on obj+0x50 (ba3). Capped at 20 hits.
+r $t1 = @$t1 + 1
+.printf "GW n=%d obj=%p\n", @$t1, poi(0x1436fed48)
+.catch { kb 10 }
+.if (poi(0x1436fed48) != 0) { r $t3 = poi(0x1436fed48); r $t5 = 0; bc 3; ba3 w8 (@$t3+0x50) "$$>< C:/games/PES2021/probe3/vw.txt"; .echo VWARMED }
+.if (@$t1 >= 0n20) { bc 0; .echo GWCAP }
+gc

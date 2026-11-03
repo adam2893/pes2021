@@ -4,7 +4,8 @@ r $t2 = 0
 r $t3 = 0
 r $t4 = 0
 r $t5 = 0
-ba0 e1 0x1414bb000 "$$>< C:/games/PES2021/probe3/arm.txt"
+ba0 w8 0x1436fed48 "$$>< C:/games/PES2021/probe3/gw.txt"
 ba1 e1 0x14126f7e0 "$$>< C:/games/PES2021/probe3/rb.txt"
+ba2 e1 0x1414bb000 "$$>< C:/games/PES2021/probe3/arm.txt"
 bl
 g

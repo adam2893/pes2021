@@ -33,6 +33,13 @@ struct SeasonSelection {
 // pinned exe, unread), upgrade when that global is known.
 void apply_loader_year_bump(std::vector<SeasonEvent>& events, uint16_t date_year);
 
+// Master League creation keeps a regulation unless (FINDINGS 2026-11-03 regulation drop):
+// its id is 149, 150, 157, 158 or 177 (hard-coded in the game), or its 6-bit class is 0 or 49..53.
+// shortcut: the game also checks two runtime-only conditions (an edit flag plus record bit 21, and a 6-bit
+// field at record +0x30c bits 7-12 must be non-zero and not 0x1d); no row of the shipped data needs
+// them, port them when a row does.
+bool ml_keeps_regulation(uint16_t id, uint8_t ml_class);
+
 // day: the save's day counter. year: calendar year. any_year: the game's "match any year" mode.
 // existing: regulation ids present in the save; entries naming other ids are skipped.
 // Before 2020 nothing fires (the game checks year > 2019).

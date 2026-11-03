@@ -225,3 +225,12 @@ Track: B, toward the second pilot (guide 9.6). Ghidra batch: 15 functions in abo
 - Catalogue note: some functions are split into small `.trace` chunks in the pesrecomp catalogue (for example, `0x141343BF0` has size 6). Sizes in `functions` are not function lengths.
 
 Next runtime check (VM): dump the u16 at +0 and the dword at +0x80 for the first 20 regulation records at edit+0xC12E9C. That settles the sort order and the id layout. Next static step: decode `0x141314FC0` and `0x141315FD0` to find the include list.
+
+## 2026-11-03: the "55-id include list" is not a literal in the exe (bounded search)
+
+Track: B. FL (`research-findings.md` ~line 12553) says the season builder `0x1413156E0` runs at creation with a fixed include list of 55 ids, "static in the exe", containing `... 67 68 76 93 94 96 97 98 119 ... 162 ...`.
+
+- Searched `.rdata`, `.data` and `.trace` for the run 67, 68, 76, 93, 94, 96, 97, 98 as consecutive u8, u16 and u32: **no hit**.
+- Ghidra decompiles of the driver `0x141314FC0` and its neighbours `0x141315FD0`, `0x141362480`, `0x141367290`, `0x141348210` and `0x141367010` contain none of those ids as immediates. The driver walks a runtime vector of 20-byte entries.
+- Reading: the list is probably assembled at run time from data (event or calendar entries), not compiled in as a table. This contradicts FL's "static in the exe". **guess**: the search is bounded to contiguous runs and to those six functions. Other encodings (deltas, bitsets, non-consecutive order) are not excluded.
+- Runtime check (VM): break at `0x1413156E0` at career creation and dump the include vector (third argument) plus the source of the 20-byte entries.

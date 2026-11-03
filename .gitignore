@@ -36,3 +36,8 @@ build-*/
 
 # PES 2020 install supplied by the user (game files; never commit)
 PES2020 voices38/
+
+# PES 2015 install supplied by the user (game files; never commit)
+Pro Evolution Soccer 2015/
+# P.T. for PC (third-party Fox Engine port), read-only reference
+pt-pc-main/

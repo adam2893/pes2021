@@ -10,3 +10,4 @@ RegulationRecord	0x80	4	unknown_80	i32	probable	set from a signed byte; distinct
 RegulationRecord	0x84	4	kind	u32	probable	door dispatch: 1 league, 3 knockout, 4 kind4, 2/5/6 no fixtures
 RegulationRecord	0x88	0xe8	round_indices	i32[58]	probable	Get/AddRoundIndex, 0x3a slots
 RegulationRecord	0x304	4	flags	u32	probable	bit 8 = may enter (door); bits 30-31 division (SetDivision)
+TeamData	0x254	0x1	direction	int8	probable	+1/-1, sign equals foul x for 9/9 P1 calls; written by Match_Team_SetDirection, flips at half time; ClassifyFoulZone sets 0x800 when dir*x > 0 (FINDINGS 2026-11-03 team direction)

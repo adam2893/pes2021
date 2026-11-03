@@ -336,3 +336,18 @@ Setup: `tests/behaviour/cdb/p234/` (P2–P4 until BuildSeason, which dumps the w
 - **Halves:** the direction flips between calls 3 and 4, and flips back between calls 6 and 7. Before the first flip, team 0 (players 0–10) is +1 and team 1 is -1. Between the flips it is the other way round. After the second flip, team 1 is -1 again. That fits sides changing at half time. So calls 1–6 would be match 1 and calls 7–9 the first half of match 2. **probable**.
 - **Calls are not fouls:** calls 7 and 8 have the same player and the same x/y, but scores 17 and 58. So one incident was scored twice, and the score has a random or state-dependent part. Calls 7 and 8 are the same incident. **confirmed**. Why scored twice is **guess**. The match-1 split from the previous point gives 6 calls, 3 per team. The user read fouls 2 and 3 from the match stats, so at least one call was not counted as a foul. **probable** (depends on the split).
 - What `[team+0x254]` means is still open. It could be the attacking direction or the side of the team's own goal. That decides whether the earlier bit-11 calls (|x| ≈ 37) were in the fouling team's own box or the attacked box.
+
+## 2026-11-03: team direction and the 60/80 box, settled statically (Track B)
+
+Static read (Ghidra, `private-reference/pc/decomp/teamdir/`) of every byte write to `+0x254`. A byte-pattern search over the executable sections found 11 writes; one is a one-line setter.
+
+- `TeamData+0x254` is written once per update by `Match_Team_SetDirection` `0x140A42570`. Its only caller is `0x1404FE9C0`, at `0x1404FEBAB`. The value comes from `Match_Team_ComputeDirection` `0x1404F4AE0`, which returns +1 or -1 per team. The sign depends on the match period at `state+0x1168` (cases 0–9) and a flag at `state+0x1574`. So the value flips between periods. This matches the half-time flips seen in the second P1 capture. **probable**.
+- `Referee_Judge_PackageFoulEvent` `0x1405B8000` classifies the foul spot with the same team's direction:
+  - bit 11 clear: restart type 5 at the foul spot;
+  - bit 11 set: restart type 6, at the position from `Match_Restart_GetPosition` `0x14050D280`.
+  For type 6 that function returns `(sign(foul_x) * geom[8], 0)`: a fixed point on the pitch's centre line at the foul's end. That is the penalty spot. So bit 11 means "penalty". **probable** (geom[8] not read at run time; the box edge p[6] fits |x| ≈ 36, and the first capture's two bit-11 calls were at |x| 36.8 and 38.1).
+- Answer to the open question: a penalty is awarded in the box the fouling team defends. So **the 60/80 thresholds apply to fouls inside the fouling team's own penalty area**, not the box it attacks. **probable**. This does not depend on which of DecideFoul's two players is the fouler.
+  - Register pass-through: ScoreToSeverity hands DecideFoul's `param_2` to GetFoulThresholds, and P1's `player` (esi) is that `param_2`. P1's r9 player was always on the other team.
+  - If `param_2` is the fouler, `+0x254` points to the team's own goal. If it is the fouled player, `+0x254` is the attacking direction. **guess** for the first reading: `param_3` matches `FUN_140A62690`'s per-team player, which fits a ball holder, but that is not read.
+- Either reading gives the same picture: all 9 P1 calls in the second capture were in the half the fouling team defends.
+- Side note, not checked further: DecideFoul treats bit 11 specially when picking the card. At its line 336, with 0x800 set, severities 3–4 can be lowered to 1, or 4 to 3, depending on `0x1405B7390` (**guess**: a rule such as softer punishment for a penalty foul).

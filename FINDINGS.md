@@ -177,3 +177,13 @@ Track: A/C, milestone 4 (second part). Written by pes-porter; re-run and checked
 - Seen in the data: formats BC1, BC3, BC5 and BC7 (ids 2, 4, 9, 11), versions 2.03 and 2.04, ftexs count always 0.
 - Unverified: other format ids, cube maps, volumes, `.ftexs` side files (rejected with an error), PS4 tiling, colour-space bits.
 - Milestone 4 still needs the VFS mount and the texture on screen. Apple-silicon Metal supports BC formats on macOS; iPad needs a check or a CPU decode.
+
+## 2026-11-03: milestone 4 met on macOS (kit texture on screen through my VFS)
+
+Track: C (with A). Written by pes-porter; the visual check was done by the main session.
+
+- `src/engine/vfs/`: `Vfs::mount_dir` reads only the TOCs of every `*.cpk` in a directory, in sorted filename order. Real `Data/`: 29 archives, 80,516 unique paths, 121 duplicate paths, 0 failed. Peak RSS for the full mount is 44.9 MB. Duplicate rule "last mounted wins" is a **guess**: every duplicate is a lower-numbered archive overridden by a higher one, which fits but does not prove it. `vfs_unit` test covers lookup, a missing path and override order.
+- Host: `pes_host --data <Data> --show <vfs path> [--snapshot /tmp/x.bmp]` reads an ftex through the VFS, uploads mip 0 as a native BC texture (Metal on Apple silicon supports BC7), and blits it scaled to fit. No custom shaders. Error exits: 1 when the load fails, 2 when `--data` is missing, 3 when the format is unsupported.
+- Evidence: `a0150g1.ftex` (2048x2048 BC7, from `dt34_g4.cpk`) shows a complete kit UV layout in plausible colours: white body, sponsor, crest, maker logo, sleeve badges. I viewed it from the snapshot (`/tmp`, not in the repo). The first test texture, `u0014p2_name_ex.ftex`, turned out to be an extended-letter glyph sheet (ö, ü), not a kit. **confirmed** for macOS, milestone 4 wording ("VFS mounts my CPKs; a C++ ftex reader shows a kit texture").
+- Limits: the snapshot is a second render into an offscreen texture, not a swapchain readback. sRGB versus linear handling is unchecked. Only mip 0 is uploaded. iPad is not done (see the iOS entry).
+- `ctest` 6/6 pass with `PES_DATA`.

@@ -15,7 +15,8 @@ add_library(pes_engine STATIC
   src/engine/formats/cpk/cpk.cpp
   src/engine/formats/cpk/crilayla.cpp
   src/engine/formats/cpk/utf_table.cpp
-  src/engine/formats/ftex/ftex.cpp)
+  src/engine/formats/ftex/ftex.cpp
+  src/engine/vfs/vfs.cpp)
 target_include_directories(pes_engine PUBLIC src/engine)
 find_package(ZLIB REQUIRED)  # system libz (macOS and iOS SDKs ship it); nothing is downloaded
 target_link_libraries(pes_engine PUBLIC ZLIB::ZLIB)
@@ -33,6 +34,10 @@ add_executable(ftex_golden_test tests/engine/ftex_golden_test.cpp)
 target_link_libraries(ftex_golden_test PRIVATE pes_engine)
 add_test(NAME ftex_golden COMMAND ftex_golden_test ${CMAKE_SOURCE_DIR}/tests/golden/ftex)
 set_tests_properties(ftex_golden PROPERTIES SKIP_RETURN_CODE 77)
+add_executable(vfs_unit_test tests/engine/vfs_unit_test.cpp)
+target_include_directories(vfs_unit_test PRIVATE tests/engine)
+target_link_libraries(vfs_unit_test PRIVATE pes_engine)
+add_test(NAME vfs_unit COMMAND vfs_unit_test)
 add_executable(foul_severity_test tests/game/foul_severity_test.cpp)
 target_link_libraries(foul_severity_test PRIVATE pes_game)
 add_test(NAME foul_severity COMMAND foul_severity_test)
@@ -51,7 +56,7 @@ else()
 endif()
 
 add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp)
-target_link_libraries(pes_host PRIVATE SDL3::SDL3)
+target_link_libraries(pes_host PRIVATE SDL3::SDL3 pes_engine)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   set_target_properties(pes_host PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER "local.pes.host"

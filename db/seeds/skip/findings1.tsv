@@ -8,3 +8,8 @@
 0x140a6c54a	Sider custom-events example address, dropped from the FL check
 0x1423c4700	lookup called with a "MainRender" key; one call site read, role not named yet
 0x14041170f	pesrecomp's historical startup crash site on the VM (no GPU then); not re-observed
+0x1402279af	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x1403ff82a	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x140400695	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x141957e8b	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x1419582cf	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start

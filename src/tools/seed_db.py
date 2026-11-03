@@ -87,6 +87,7 @@ db.executemany("insert into functions (pc_addr,size,section,catalog_source,impl_
 starts = set(r[0] for r in rows)
 impls = set(r[4] for r in rows if r[4])
 
+import glob                                                          # noqa: E402
 # Aoba seeds: pesrecomp's parse of the wiki text plus the guide's 7.2 list.
 aoba = json.load(open(os.path.join(PESRECOMP, "out/aoba_symbols.json")))
 guide = {0x1408CB0B0: "CheckStyleBitmask", 0x140A64030: "CheckStyleAtPosition", 0x1405B7470: "CardDecisionEngine",
@@ -96,6 +97,13 @@ guide = {0x1408CB0B0: "CheckStyleBitmask", 0x140A64030: "CheckStyleAtPosition", 
 seeds = {int(a, 16): (n, "pesrecomp out/aoba_symbols.json") for a, n in aoba["names"].items()}
 for a, n in guide.items():
     seeds.setdefault(a, (n, "guide v3 section 7.2/9.5"))
+# Names from the full text of Aoba's wiki PDF that pesrecomp's parse missed (db/seeds/aoba/*.tsv: addr, name, pages).
+for path in sorted(glob.glob(os.path.join(REPO, "db/seeds/aoba/*.tsv"))):
+    for line in open(path, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        addr, name, pages = line.rstrip("\n").split("\t")
+        seeds.setdefault(int(addr, 16), (name, "Aoba wiki PDF p.%s (%s)" % (pages, os.path.basename(path))))
 named = 0
 for a, (n, ev) in sorted(seeds.items()):
     ok = a in starts

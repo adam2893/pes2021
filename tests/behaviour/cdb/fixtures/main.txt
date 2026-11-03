@@ -1,0 +1,5 @@
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+ba0 e1 0x1413f3e00 "$$>< C:/games/PES2021/probe4/rte.txt"
+bl
+g

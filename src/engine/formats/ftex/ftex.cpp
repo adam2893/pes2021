@@ -80,7 +80,11 @@ std::vector<uint8_t> read_frame(const Rd& in, uint64_t off, uint32_t chunks, uin
     if (uint64_t(co) + cs > in.n - off) throw Error("ftex: chunk past end");
     const uint8_t* src = in.p + off + co;
     if (cs != us) {
-      pos += inflate_capped(src, cs, out.data() + pos, expect - pos);
+      // The last chunk may overshoot the level size (output is clamped to `expect`); others must match `us`.
+      const size_t got = inflate_capped(src, cs, out.data() + pos, expect - pos);
+      // us is a u16: a 64 KiB chunk is stored as 0 (seen in the real kit textures)
+      if (got != std::min<size_t>(us ? us : 65536u, expect - pos)) throw Error("ftex: chunk inflated size differs from declared size");
+      pos += got;
     } else {
       const size_t k = std::min<size_t>(cs, expect - pos);
       std::memcpy(out.data() + pos, src, k);
@@ -131,6 +135,7 @@ Texture parse(const uint8_t* data, size_t size) {
   for (uint32_t k = 0; k < frames; ++k) {
     const size_t h = 64 + size_t(k) * 16;
     const uint32_t level = k % t.mip_count;
+    if (data[h + 13] != 0) throw Error("ftex: .ftexs side files not supported");
     if (data[h + 12] != level) throw Error("ftex: unexpected mip index");
     const uint64_t expect = mip_size(t.format, t.width, t.height, depth, level);
     total += expect;

@@ -24,6 +24,7 @@ class Vfs {
 
   bool exists(const std::string& path) const { return index_.count(path) != 0; }
   // Throws cpk::Error if the path is not mounted or the entry is bad.
+  // Not thread-safe: archives share one stream each (see cpk::Archive::extract).
   std::vector<uint8_t> read(const std::string& path) const;
   // Label of the archive that serves path, or "" if absent.
   std::string source(const std::string& path) const;

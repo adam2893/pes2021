@@ -2,12 +2,16 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <system_error>
 
 namespace pes::vfs {
 
 void Vfs::mount(std::string label, cpk::Archive archive) {
   const uint32_t ai = uint32_t(archives_.size());
-  archives_.push_back(std::make_unique<cpk::Archive>(std::move(archive)));
+  auto owned = std::make_unique<cpk::Archive>(std::move(archive));
+  archives_.reserve(archives_.size() + 1);  // reserve first so the two pushes below cannot throw apart
+  labels_.reserve(labels_.size() + 1);
+  archives_.push_back(std::move(owned));
   labels_.push_back(std::move(label));
   const auto& es = archives_.back()->entries();
   index_.reserve(index_.size() + es.size());
@@ -20,15 +24,20 @@ void Vfs::mount(std::string label, cpk::Archive archive) {
 size_t Vfs::mount_dir(const std::string& dir) {
   namespace fs = std::filesystem;
   std::vector<fs::path> files;
-  for (const auto& de : fs::directory_iterator(dir))
-    if (de.is_regular_file() && de.path().extension() == ".cpk") files.push_back(de.path());
+  std::error_code ec;
+  fs::directory_iterator it(dir, ec);
+  for (; !ec && it != fs::directory_iterator(); it.increment(ec)) {
+    std::error_code sec;
+    if (it->is_regular_file(sec) && !sec && it->path().extension() == ".cpk") files.push_back(it->path());
+  }
+  if (ec) failed_.push_back(dir + ": " + ec.message());
   std::sort(files.begin(), files.end(), [](const fs::path& a, const fs::path& b) { return a.filename() < b.filename(); });
   size_t n = 0;
   for (const auto& f : files) {
     try {
       mount(f.filename().string(), cpk::Archive::open(f.string()));
       ++n;
-    } catch (const cpk::Error& e) {
+    } catch (const std::exception& e) {
       failed_.push_back(f.filename().string() + ": " + e.what());
     }
   }

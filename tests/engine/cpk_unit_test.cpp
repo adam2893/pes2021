@@ -228,6 +228,34 @@ int main() {
     Bytes ob = build_cpk(over, true);
     CHECK(throws([&] { open_bytes(Bytes(ob.begin(), ob.begin() + 0x800 + 100)); }));
   }
+  // d. regression: hostile tables / archives (review findings 1, 2, 5).
+  {
+    // constant string cell shared by many rows: 40 rows x 4 MiB = 160 MiB of copies must be refused
+    Bytes t = build_utf("T", {{"S", 10, 3}}, [] { std::vector<std::vector<Cell>> r(40, std::vector<Cell>{{0, ""}}); r[0][0].s = std::string(4 << 20, 'a'); return r; }());
+    CHECK(throws([&] { parse_utf_table(t.data(), t.size()); }));
+    // row count above the cap (table padded via a long name so the old size-based check passes)
+    Bytes r = build_utf(std::string((1 << 20) + 100, 'n'), {{"C", 4, 3}}, {{{1}}});
+    r[28] = 0; r[29] = 0x10; r[30] = 0; r[31] = 1;  // nrows = (1<<20)+1
+    CHECK(throws([&] { parse_utf_table(r.data(), r.size()); }));
+    // per-row column with row_len 0
+    Bytes z = build_utf("T", {{"A", 4, 5}}, {{{1}}});
+    z[26] = 0; z[27] = 0;
+    CHECK(throws([&] { parse_utf_table(z.data(), z.size()); }));
+    // CRILAYLA declared output above the fixed cap must be refused before allocating
+    Bytes big = {'C','R','I','L','A','Y','L','A'};
+    le(big, 300000000, 4); le(big, 1000000, 4);
+    big.resize(0x10 + 1000000 + 0x100);
+    bool capped = false;
+    try { crilayla_decompress(big.data(), big.size(), uint64_t(1) << 40); }
+    catch (const Error& e) { capped = std::string(e.what()).find("output cap") != std::string::npos; }
+    CHECK(capped);
+    // unsafe entry names are rejected at open
+    const Bytes raw = {1, 2, 3};
+    const std::pair<const char*, const char*> bad[] = {{"d", "../x"}, {"../..", "x"}, {"d\\..\\e", "x"}, {"/abs", "x"}, {"d", "a//b"}, {"d//e", "x"}, {"d", "/x"}};
+    for (const auto& pr : bad)
+      CHECK(throws([&] { open_bytes(build_cpk({{pr.first, pr.second, raw, raw.size()}}, true)); }));
+    CHECK(!throws([&] { open_bytes(build_cpk({{"d\\e", "ok.bin", raw, raw.size()}}, true)); }));
+  }
   std::printf(failures ? "cpk_unit_test: %d FAILED\n" : "cpk_unit_test: ok\n", failures);
   return failures ? 1 : 0;
 }

@@ -26,6 +26,14 @@ int main() {
   bool threw = false;
   try { v.read("d/nope.bin"); } catch (const pes::cpk::Error&) { threw = true; }
   VCHECK(threw);
+  // regression: a missing directory is recorded, not thrown
+  {
+    pes::vfs::Vfs m;
+    size_t n = 99;
+    bool escaped = false;
+    try { n = m.mount_dir("/nonexistent/pes_vfs_test_dir"); } catch (...) { escaped = true; }
+    VCHECK(!escaped && n == 0 && m.failed().size() == 1);
+  }
   if (vfs_failures == 0) std::printf("vfs unit: ok\n");
   return vfs_failures ? 1 : 0;
 }

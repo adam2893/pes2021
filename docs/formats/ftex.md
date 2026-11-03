@@ -38,12 +38,13 @@ Level size = ceil(w/b) * ceil(h/b) * depth * bytes per block, each of w, h, dept
 - chunk count 0, compressed size > 0: one zlib stream of `compressed size` bytes.
 - chunk count N: table of N 8-byte records at the image offset: u16 compressed size, u16 uncompressed
   size, u32 offset (top bit masked off; relative to the image offset). A chunk is a zlib stream
-  when the two sizes differ, else stored. Chunks concatenate. (The writer side uses 16 KiB chunks.)
+  when the two sizes differ, else stored. An uncompressed size of 0 means 65536 (u16 wrap; real data uses
+  64 KiB chunks). A zlib chunk must inflate to exactly that size, except the last, which is clamped to the level size. Chunks concatenate. (The writer side uses 16 KiB chunks.)
 Result is zero padded or truncated to the level size. All 7 test entries use the chunked form.
 
 ## DDS output
-Matches the oracle byte for byte: 128-byte header with mip count and linear size (of level 0) always
-set; BGRA8 uses a plain pixel-format block with masks; BC1/2/3 use DXT1/3/5 fourcc; every other format
+Matches the oracle byte for byte: 128-byte header with mip count; linear size (of level 0) is set for
+every format except BGRA8, which sets PITCH (4 * width) instead; BGRA8 uses a plain pixel-format block with masks; BC1/2/3 use DXT1/3/5 fourcc; every other format
 uses a DX10 extension header (DXGI 61, 80, 83, 95, 98, 10, 2, 24, 26). Cube maps set the six face caps
 bits; volumes set the depth bits and dimension 3D.
 

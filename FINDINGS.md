@@ -187,3 +187,17 @@ Track: C (with A). Written by pes-porter; the visual check was done by the main 
 - Evidence: `a0150g1.ftex` (2048x2048 BC7, from `dt34_g4.cpk`) shows a complete kit UV layout in plausible colours: white body, sponsor, crest, maker logo, sleeve badges. I viewed it from the snapshot (`/tmp`, not in the repo). The first test texture, `u0014p2_name_ex.ftex`, turned out to be an extended-letter glyph sheet (ö, ü), not a kit. **confirmed** for macOS, milestone 4 wording ("VFS mounts my CPKs; a C++ ftex reader shows a kit texture").
 - Limits: the snapshot is a second render into an offscreen texture, not a swapchain readback. sRGB versus linear handling is unchecked. Only mip 0 is uploaded. iPad is not done (see the iOS entry).
 - `ctest` 6/6 pass with `PES_DATA`.
+
+## 2026-11-03: parser hardening after review
+
+Track: C. cavecrew-reviewer reviewed the CPK, ftex and VFS readers (1 red, 10 yellow). I checked the cited lines before acting. Fixed by pes-porter, each with a regression test that failed on the old code (except row_len==0, which the old code already rejected; that test is kept as a guard):
+
+- UTF table: 64 MiB cap on copied strings and blobs, at most 1<<20 rows and 1<<22 cells, per-row columns with row_len 0 rejected.
+- CRILAYLA: 256 MiB output cap checked before allocation.
+- ftex: a zlib chunk must produce exactly its declared size; per-record ftexs byte must be 0. **New format fact:** a declared chunk size of 0 means 65536 (u16 wrap). The real files use 64 KiB chunks, not the 16 KiB the earlier note said. Found because the golden test failed under the stricter check. **confirmed** on the 7 golden entries.
+- VFS: `mount_dir` no longer aborts on filesystem errors and records failures per file; `mount` keeps the archive and label lists in step.
+- CPK names with `..`, empty segments or a leading `/` are rejected at open.
+- Documented as not thread-safe: `Archive::extract`, `Vfs::read`.
+- Left as documented risk: the entry-offset base heuristic (`TocOffset` vs `ContentOffset`).
+
+Gate (re-run by the main session): `ctest` 6/6 with `PES_DATA`; real mount still shows 29 archives, 80,516 files, 0 failed; kit snapshot checksum matches the earlier run.

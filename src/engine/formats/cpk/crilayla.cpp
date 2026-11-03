@@ -7,6 +7,7 @@ namespace {
 
 constexpr size_t kHeader = 0x10;
 constexpr size_t kPrefix = 0x100;
+constexpr uint64_t kMaxOutput = 256ull << 20;
 
 uint32_t le32(const uint8_t* p) {
   return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
@@ -51,6 +52,7 @@ std::vector<uint8_t> crilayla_decompress(const uint8_t* in, size_t in_size, uint
   if (stream_len > in_size - kHeader || in_size - kHeader - stream_len < kPrefix)
     throw Error("crilayla: stream/prefix extends past entry");
   if (body + kPrefix > max_output) throw Error("crilayla: declared size exceeds entry extracted size");
+  if (body + kPrefix > kMaxOutput) throw Error("crilayla: declared size exceeds output cap");
   // Worst case one stream byte expands to about 256 output bytes.
   if (body > stream_len * 300 + 64) throw Error("crilayla: implausible expansion");
 

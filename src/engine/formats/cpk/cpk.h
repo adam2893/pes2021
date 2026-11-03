@@ -27,6 +27,7 @@ class Archive {
   const std::vector<Entry>& entries() const { return entries_; }
   uint64_t file_size() const { return size_; }
   // Reads only this entry's bytes; decompresses CRILAYLA when stored != extracted.
+  // Not thread-safe: all reads share one stream (seek + read). Serialise calls externally.
   std::vector<uint8_t> extract(const Entry& e) const;
 
  private:

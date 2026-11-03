@@ -124,6 +124,23 @@ int main() {
     // huge texture with valid-looking tables: must hit the size cap, not allocate
     x = header(13, 65535, 65535, 1); mip(x, 80, 1, 0, 0, 0); CHECK(throws(x));
   }
+  // regression: chunk must inflate to its declared size; ftexs-number byte must be 0
+  {
+    Buf z = zip(pattern(4, 1));
+    Buf b = header(2, 4, 4, 1);
+    mip(b, 80, 8, 0, 0, 1);
+    Buf img(8, 0);
+    p16(img, 0, uint32_t(z.size())); p16(img, 2, 8); p32(img, 4, 8);  // declares 8 bytes, inflates to 4
+    img.insert(img.end(), z.begin(), z.end());
+    b.insert(b.end(), img.begin(), img.end());
+    CHECK(throws(b));
+    Buf good = header(2, 4, 4, 1);
+    mip(good, 80, 8, 0, 0, 0);
+    Buf d = pattern(8, 1); good.insert(good.end(), d.begin(), d.end());
+    CHECK(!throws(good));
+    good[64 + 13] = 1;
+    CHECK(throws(good));
+  }
   std::printf(failures ? "ftex_unit_test: %d failure(s)\n" : "ftex_unit_test: ok\n", failures);
   return failures ? 1 : 0;
 }

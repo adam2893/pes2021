@@ -48,6 +48,22 @@ std::string cell_s(const UtfTable& t, size_t row, int col) {
   return v.s;
 }
 
+// Entry names must stay inside the archive root: no "..", no empty segments, no leading separator.
+// A single trailing separator on a directory is tolerated (path() strips it); an empty dir is allowed.
+void check_name(std::string s, bool is_dir) {
+  for (auto& ch : s) if (ch == '\\') ch = '/';
+  if (is_dir && !s.empty() && s.back() == '/') s.pop_back();
+  if (s.empty()) return;
+  size_t start = 0;
+  for (;;) {
+    const size_t end = s.find('/', start);
+    const std::string seg = s.substr(start, end == std::string::npos ? end : end - start);
+    if (seg.empty() || seg == "..") throw Error("cpk: unsafe entry name '" + s + "'");
+    if (end == std::string::npos) return;
+    start = end + 1;
+  }
+}
+
 }  // namespace
 
 std::string Entry::path() const {
@@ -97,6 +113,8 @@ Archive Archive::from_stream(std::unique_ptr<std::istream> in) {
     Entry e;
     e.dir = cell_s(toc, r, cd);
     e.name = cell_s(toc, r, cn);
+    check_name(e.dir, true);
+    check_name(e.name, false);
     e.stored_size = cell_u(toc, r, cs);
     e.extracted_size = cell_u(toc, r, ce);
     const uint64_t rel = cell_u(toc, r, co);

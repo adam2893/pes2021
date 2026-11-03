@@ -1,0 +1,2 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x141314fc0	reimplemented	behavioural	src/game/competition/season_select.cpp select_season	selection step only (events due today, include table filtered by live regulations); replay of the 2026-11-03 ML capture passes with file + captured ids (FINDINGS 2026-11-03 season port)

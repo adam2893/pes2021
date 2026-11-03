@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
     std::getline(ss, t, '\t'); std::getline(ss, n, '\t'); std::getline(ss, h, '\t');
     want[t] = {n, h};
   }
-  if (want.size() != 5) { std::printf("tables.txt: expected 5 tables\n"); return 1; }
+  if (want.size() != 6) { std::printf("tables.txt: expected 6 tables\n"); return 1; }
 
   pes::vfs::Vfs vfs;
   vfs.mount_dir(data);
@@ -71,6 +71,12 @@ int main(int argc, char** argv) {
     auto kinds = parse_kinds(b.data(), b.size());
     for (const auto& k : kinds) s += std::to_string(k.id) + '\t' + k.code + '\n';
     report("CompetitionKind", kinds.size(), s);
+    s.clear(); b = file("CompetitionRegulation");
+    auto regs = parse_regulations(b.data(), b.size());
+    for (const auto& g : regs)
+      s += std::to_string(g.id) + '\t' + std::to_string(g.comp_id) + '\t' + std::to_string(g.parent) + '\t' + std::to_string(g.group) + '\t' +
+           std::to_string(g.teams) + '\t' + std::to_string(g.seeded) + '\t' + g.code + '\t' + g.name_en + '\n';
+    report("CompetitionRegulation", regs.size(), s);
   } catch (const std::exception& ex) {
     std::printf("error: %s\n", ex.what());
     return 1;

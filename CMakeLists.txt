@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp)
 target_include_directories(pes_game PUBLIC src/game)
 enable_testing()
 
@@ -50,6 +50,10 @@ set_tests_properties(pesdb_golden PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(foul_severity_test tests/game/foul_severity_test.cpp)
 target_link_libraries(foul_severity_test PRIVATE pes_game)
 add_test(NAME foul_severity COMMAND foul_severity_test ${CMAKE_SOURCE_DIR}/tests/behaviour/referee/p1_thresholds_2026-11-03.tsv)
+add_executable(season_select_test tests/game/season_select_test.cpp)
+target_link_libraries(season_select_test PRIVATE pes_game pes_engine)
+target_compile_definitions(season_select_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME season_select COMMAND season_select_test)
 # Every address cited in FINDINGS.md has a name or a skip reason (skips with 77 when the db is not built).
 add_test(NAME names_cover_findings COMMAND python3 -I ${CMAKE_SOURCE_DIR}/src/tools/check_names.py ${CMAKE_SOURCE_DIR})
 set_tests_properties(names_cover_findings PROPERTIES SKIP_RETURN_CODE 77)

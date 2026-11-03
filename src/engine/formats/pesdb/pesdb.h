@@ -1,4 +1,4 @@
-// pesdb table readers (Player, Team, Competition, CompetitionEntry, CompetitionKind).
+// pesdb table readers (Player, Team, Competition, CompetitionEntry, CompetitionKind, CompetitionRegulation).
 // Format-level records only: unknown bytes are kept raw, not named. Notes: docs/formats/pesdb.md
 // Field layouts come from FootballLife (MIT, Matozanato); see CREDITS.md.
 #pragma once
@@ -23,7 +23,7 @@ std::vector<uint8_t> unwrap(const uint8_t* data, size_t size);
 uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned width);
 
 constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
-                 kEntrySize = 12, kKindSize = 88;
+                 kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352;
 
 struct Player {  // Player.bin record, 312 bytes
   uint32_t id = 0;             // +0x08
@@ -67,6 +67,18 @@ struct CompetitionKind {  // CompetitionKind.bin record, 88 bytes
   std::array<uint8_t, 3> unknown{};  // +1..+3 (byte 1 varies per row; meaning unknown)
 };
 
+struct CompetitionRegulation {  // CompetitionRegulation.bin record, 2352 bytes
+  uint16_t id = 0;       // +0x02; replicas are master + (group+1) * 1024
+  uint8_t parent = 0;    // +0x06, parent regulation (0 = main row)
+  uint8_t comp_id = 0;   // +0x08, Competition.id
+  uint8_t group = 0;     // +0x0a, 0xff = main row
+  uint8_t teams = 0;     // +0x0b bits 0-5
+  bool seeded = false;   // +0x0b bit 6
+  std::string name_en;   // +0x1e0 (one of ~12 language slots)
+  std::string code;      // +0x41f, 32 bytes, e.g. "ENGLAND_D1_LEAGUE"
+  std::vector<uint8_t> raw;
+};
+
 // Each takes the table file as stored (wrapped or already unwrapped). Throws Error when the
 // unwrapped size is not a whole number of records.
 std::vector<Player> parse_players(const uint8_t* data, size_t size);
@@ -74,5 +86,6 @@ std::vector<Team> parse_teams(const uint8_t* data, size_t size);
 std::vector<Competition> parse_competitions(const uint8_t* data, size_t size);
 std::vector<CompetitionEntry> parse_entries(const uint8_t* data, size_t size);
 std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
+std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);
 
 }  // namespace pes::pesdb

@@ -117,4 +117,23 @@ std::vector<CompetitionKind> parse_kinds(const uint8_t* d, size_t n) {
   return out;
 }
 
+std::vector<CompetitionRegulation> parse_regulations(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kRegulationSize, "CompetitionRegulation");
+  std::vector<CompetitionRegulation> out(raw.size() / kRegulationSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kRegulationSize];
+    CompetitionRegulation& g = out[i];
+    g.id = static_cast<uint16_t>(r[2] | (r[3] << 8));
+    g.parent = r[6];
+    g.comp_id = r[8];
+    g.group = r[0xa];
+    g.teams = r[0xb] & 0x3f;
+    g.seeded = (r[0xb] >> 6) & 1;
+    g.name_en = cstr(r + 0x1e0, 0x75);  // shortcut: slot length assumed from the next language's start
+    g.code = cstr(r + 0x41f, 32);
+    g.raw.assign(r, r + kRegulationSize);
+  }
+  return out;
+}
+
 }  // namespace pes::pesdb

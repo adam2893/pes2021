@@ -66,6 +66,13 @@ int main() {
   k[0] = 4; std::memcpy(&k[0x41], "LEAGUE", 6);
   auto kv = parse_kinds(k.data(), k.size());
   CHECK(kv.size() == 1 && kv[0].id == 4 && kv[0].code == "LEAGUE" && kv[0].name.empty());
+  Bytes g(kRegulationSize, 0);
+  g[2] = 0x02; g[3] = 0x04; g[6] = 2; g[8] = 9; g[0xa] = 0xff; g[0xb] = 0x60;
+  std::memcpy(&g[0x1e0], "English League", 14); std::memcpy(&g[0x41f], "ENGLAND_D1_LEAGUE", 17);
+  auto gv = parse_regulations(g.data(), g.size());
+  CHECK(gv.size() == 1 && gv[0].id == 0x402 && gv[0].parent == 2 && gv[0].comp_id == 9 && gv[0].group == 0xff &&
+        gv[0].teams == 32 && gv[0].seeded && gv[0].name_en == "English League" && gv[0].code == "ENGLAND_D1_LEAGUE");
+  CHECK(throws([&] { parse_regulations(g.data(), kRegulationSize - 1); }));
   // malformed
   CHECK(parse_players(nullptr, 0).empty());
   CHECK(throws([&] { parse_players(p.data(), kPlayerSize + 1); }));

@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
   if (want.size() != 6) { std::printf("tables.txt: expected 6 tables\n"); return 1; }
 
   pes::vfs::Vfs vfs;
-  vfs.mount_dir(data);
+  vfs.mount_game(data);
   auto file = [&](const char* t) { return vfs.read(std::string("common/etc/pesdb/") + t + ".bin"); };
   int failures = 0;
   auto report = [&](const char* t, size_t count, const std::string& dump) {

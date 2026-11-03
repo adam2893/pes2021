@@ -144,7 +144,7 @@ int main(int argc, char** argv) {
     if (data_dir) {
         try {
             pes::vfs::Vfs vfs;
-            vfs.mount_dir(data_dir);
+            vfs.mount_game(data_dir);
             std::printf("vfs: %zu archives, %zu files, %zu duplicate paths overridden, %zu failed\n", vfs.archive_count(),
                         vfs.file_count(), vfs.duplicate_count(), vfs.failed().size());
             for (const auto& f : vfs.failed()) std::printf("  failed: %s\n", f.c_str());

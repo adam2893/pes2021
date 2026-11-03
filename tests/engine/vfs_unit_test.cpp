@@ -1,5 +1,7 @@
 // VFS unit test: two tiny synthetic CPKs built with the CPK test builder (no game data).
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <sstream>
 
 #include "vfs/vfs.h"
@@ -33,6 +35,25 @@ int main() {
     bool escaped = false;
     try { n = m.mount_dir("/nonexistent/pes_vfs_test_dir"); } catch (...) { escaped = true; }
     VCHECK(!escaped && n == 0 && m.failed().size() == 1);
+  }
+  // mount_game: Data/ first, then ../download on top (update pack wins). Throwaway files, removed here.
+  {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "pes_vfs_mount_game_test";
+    fs::remove_all(root);
+    fs::create_directories(root / "Data");
+    fs::create_directories(root / "download");
+    auto write = [](const fs::path& p, const Bytes& b) { std::ofstream(p, std::ios::binary).write(reinterpret_cast<const char*>(b.data()), b.size()); };
+    write(root / "Data" / "dt10.cpk", build_cpk({{"d", "one.bin", a1, a1.size()}, {"d", "two.bin", a2, a2.size()}}, true));
+    write(root / "download" / "dt80.cpk", build_cpk({{"d", "one.bin", b1, b1.size()}}, true));
+    pes::vfs::Vfs g;
+    VCHECK(g.mount_game((root / "Data").string()) == 2);
+    VCHECK(g.read("d/one.bin") == b1 && g.source("d/one.bin") == "dt80.cpk");
+    VCHECK(g.read("d/two.bin") == a2);
+    pes::vfs::Vfs only;  // no download folder: Data alone, no failure recorded
+    fs::remove_all(root / "download");
+    VCHECK(only.mount_game((root / "Data").string()) == 1 && only.failed().empty() && only.read("d/one.bin") == a1);
+    fs::remove_all(root);
   }
   if (vfs_failures == 0) std::printf("vfs unit: ok\n");
   return vfs_failures ? 1 : 0;

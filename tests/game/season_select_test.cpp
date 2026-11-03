@@ -86,7 +86,7 @@ static void replay(const char* data) {
   for (size_t i = 0; i < 246; ++i) entries.push_back({uint16_t(u32(tab, i * 20) & 0xffff), int32_t(u32(tab, i * 20 + 16))});
 
   pes::vfs::Vfs vfs;
-  vfs.mount_dir(data);
+  vfs.mount_game(data);
   const auto b = vfs.read("common/etc/pesdb/CompetitionRegulation.bin");
   std::vector<uint16_t> have;
   for (const auto& g : pes::pesdb::parse_regulations(b.data(), b.size())) have.push_back(g.id);
@@ -116,8 +116,17 @@ static void replay(const char* data) {
 
   // Day 181 = season start; year 2020 (any year > 2019 with these events). Events 0 and 3 fire.
   CHECK((select_season(events, entries, have, 181, 2020, false).events == std::vector<int32_t>{0, 3}));
-  // Filtered on the live table, the selection is exactly the captured list, in order. The file has 212 rows; the
-  // live table lacks 99, 157, 158, 149 and 150 (KONAMI League; Denmark and Belgium bottom groups), among others.
+  // The update pack's file (download/dt80, 214 rows) is the boot table. At ML creation exactly 15 rows are gone:
+  // the KONAMI Cup and its 8 replicas, KONAMI League, and the old Denmark/Belgium groups (FINDINGS 2026-11-03).
+  CHECK(have.size() == 214);
+  {
+    std::vector<uint16_t> gone;
+    for (uint16_t id : have) if (std::find(live.begin(), live.end(), id) == live.end()) gone.push_back(id);
+    std::sort(gone.begin(), gone.end());
+    CHECK((gone == std::vector<uint16_t>{47, 48, 99, 149, 150, 157, 158, 1071, 2095, 3119, 4143, 5167, 6191, 7215, 8239}));
+    CHECK(have.size() - gone.size() == live.size());  // nothing live that the file lacks
+  }
+  // Filtered on the live table, the selection is exactly the captured list, in order.
   const auto sel = select_season(events, entries, live, 181, 2020, false).include;
   CHECK(sel == captured);
   for (uint16_t id : {99, 157, 158, 149, 150}) CHECK(std::find(live.begin(), live.end(), id) == live.end());

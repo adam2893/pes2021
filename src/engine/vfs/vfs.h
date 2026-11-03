@@ -19,6 +19,11 @@ class Vfs {
   // Opens every *.cpk directly inside dir (not recursive), sorted by filename; TOCs only.
   // Archives that fail to parse are skipped and listed in failed(). Returns archives mounted.
   size_t mount_dir(const std::string& dir);
+  // Mounts the game's data as the game sees it: data_dir (the Data folder), then the update pack
+  // folder data_dir/../download on top, so update files win (boot regulation count 214, FINDINGS
+  // 2026-11-03). shortcut: mounts every *.cpk in download/ instead of parsing DpFileList.bin (it
+  // lists only dt80_100E_x64.cpk in the pinned install); parse it if a pack ever ships unlisted cpks.
+  size_t mount_game(const std::string& data_dir);
   // Mounts one already-open archive; later mounts override earlier ones on equal paths.
   void mount(std::string label, cpk::Archive archive);
 

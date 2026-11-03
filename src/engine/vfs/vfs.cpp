@@ -44,6 +44,13 @@ size_t Vfs::mount_dir(const std::string& dir) {
   return n;
 }
 
+size_t Vfs::mount_game(const std::string& data_dir) {
+  const size_t n = mount_dir(data_dir);
+  const std::string dl = (std::filesystem::path(data_dir) / ".." / "download").lexically_normal().string();
+  std::error_code ec;
+  return std::filesystem::is_directory(dl, ec) ? n + mount_dir(dl) : n;
+}
+
 std::vector<uint8_t> Vfs::read(const std::string& path) const {
   auto it = index_.find(path);
   if (it == index_.end()) throw cpk::Error("vfs: no such path: " + path);

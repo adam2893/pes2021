@@ -15,8 +15,17 @@ Rules:
 - Library code (CRT, STL, zlib, CRI) is marked `library` and not named further.
 - Do not run builds or long analyses. Short read-only queries only (for example `ghidra_query.py`, `grep`, `xxd`).
 
+Before naming, use what is already known:
+- Existing names: `sqlite3 db/functions.sqlite "select printf('0x%x',pc_addr), name, confidence from functions where name is not null"`. Globals, constants, tables, strings and sites are in the `data` table; struct offsets (for example `EditData`, `RegulationRecord`) are in `fields`.
+- Decompiles from `src/tools/ghidra_batch.py` use the named Ghidra copy, so known callees, globals and site comments already appear by name. A name you see there carries the confidence stored in the db, not more.
+- Reuse existing subsystem and class prefixes. Do not rename a reviewed function; if you disagree, say so in the batch summary with evidence.
+
 Output one JSON object per function, nothing else besides a one-line batch summary:
 
 {"pc_addr": "0x...", "name": "...", "summary": "...", "signature": "...", "subsystem": "...", "inputs_outputs": "...", "side_effects": "...", "confidence": "probable|guess", "evidence": ["string at 0x...", "constant 0x...", "called by ..."], "source": "ai"}
+
+For globals, tables, strings, instruction sites or struct fields you identified, add one JSON object each:
+{"data_addr": "0x...", "kind": "global|const|table|string|site", "name": "...", "confidence": "probable|guess", "evidence": [...]}
+{"struct": "...", "offset": "0x...", "size": "...", "name": "...", "type": "...", "confidence": "probable|guess", "evidence": [...]}
 
 Never output `confirmed`. Only a behaviour check can confirm a name.

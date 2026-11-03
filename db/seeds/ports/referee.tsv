@@ -1,0 +1,3 @@
+# pc_addr	port_status	fidelity	src	evidence   (port_status: named | reimplemented | verified | in host; guide 10.4/10.5)
+0x1405b6800	reimplemented	exact	src/game/referee/foul_severity.cpp score_to_severity	static decode of the .impdata body 0x143F71690; tests/game/foul_severity_test.cpp; not compared with the running game
+0x1405b82e0	reimplemented	exact	src/game/referee/foul_severity.cpp foul_thresholds	static decode of 0x143FA8760; zone value 60/80 from the file word, runtime value unchecked (VM probe P1)

@@ -55,7 +55,7 @@ create table functions (
   name text, summary text, signature text, subsystem text, callers text, callees text,
   confidence text check (confidence in ('confirmed','probable','guess') or confidence is null),
   evidence text, source text, verified_by text,
-  port_status text default 'not started', fidelity text, updated text);
+  port_status text default 'not started', fidelity text, port_src text, updated text);
 create table seeds (
   id integer primary key, build text, addr integer, name text, source text, confidence text,
   evidence text, resolved integer, applied integer, note text);
@@ -140,6 +140,14 @@ for batch, (addr, kind, name, conf, reviewed, ev) in tsv("db/seeds/data/*.tsv"):
     db.execute("insert into data values (?,?,?,?,?,?,?)", (int(addr, 16), kind, name, conf, reviewed, ev, batch))
 for batch, (struct_, off, size, name, typ, conf, ev) in tsv("db/seeds/structs/*.tsv"):
     db.execute("insert into fields values (?,?,?,?,?,?,?,?)", (struct_, int(off, 16), int(size, 0), name, typ, conf, ev, batch))
+
+# Port tracking (guide 10.5): every named function is at least 'named'; db/seeds/ports/*.tsv records later stages.
+db.execute("update functions set port_status='named' where name is not null")
+for batch, (addr, status, fidelity, src, ev) in tsv("db/seeds/ports/*.tsv"):
+    assert status in ("named", "reimplemented", "verified", "in host") and fidelity in ("exact", "behavioural", "free"), batch
+    cur = db.execute("update functions set port_status=?, fidelity=?, port_src=? where pc_addr=? and name is not null",
+                     (status, fidelity, src, int(addr, 16)))
+    assert cur.rowcount == 1, "%s: %s is not a named function" % (batch, addr)
 
 # FootballLife: RE-INVENTORY.md section 1 table rows. Addresses only; never applied.
 inv = open(os.path.join(REPO, "RE-INVENTORY.md"), encoding="utf-8").read().split("\n## 2.")[0]

@@ -19,7 +19,10 @@ Every game address cited in `FINDINGS.md` gets a seed row, or a skip reason, in 
 - globals, constants, tables, strings and instruction sites: `db/seeds/data/*.tsv`;
 - struct fields: `db/seeds/structs/*.tsv`;
 - deliberately unnamed: `db/seeds/skip/*.tsv`.
-Name only what was read; use `guess` when unsure. Then run `seed_db.py`, `classify_relocated.py` and `ghidra_apply_names.py` (it names the Ghidra copy in `private-reference/pc/ghidra-project`, which `ghidra_batch.py` uses). The `names_cover_findings` ctest fails on any gap.
+- port progress: `db/seeds/ports/*.tsv` (`port_status` and `fidelity`, guide 10.4/10.5), added when C++ in `src/game/` reimplements a named function.
+Name only what was read; use `guess` when unsure. Then run `src/tools/rebuild_names.sh`. It rebuilds the db and the byte signatures (`db/sigs.tsv`, used to find names in other builds with `sigs.py find`), names the Ghidra copy that `ghidra_batch.py` uses, and runs the coverage check. The `names_cover_findings` ctest fails on any gap and on any probe in `tests/behaviour/probes.tsv` without a signature.
+
+After upgrading any tool, run `src/tools/toolchain.sh > TOOLCHAIN.md` and note decompile differences in `FINDINGS.md`.
 
 ## Subagent routing (cost order: cheapest first)
 

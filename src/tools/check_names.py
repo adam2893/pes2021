@@ -39,4 +39,17 @@ gaps = [a for a in cited if a not in covered]
 for a in gaps:
     print("unnamed: 0x%x" % a)
 print("check_names: %d cited, %d covered, %d gaps" % (len(cited), len(cited) - len(gaps), len(gaps)))
-sys.exit(1 if gaps else 0)
+
+# Every probe hook in tests/behaviour/probes.tsv must have a signature (db/sigs.tsv) so the DLL can resolve it.
+sigs = set()
+sig_path = os.path.join(REPO, "db/sigs.tsv")
+if os.path.exists(sig_path):
+    sigs = {l.split("\t")[1] for l in open(sig_path, encoding="utf-8") if l.strip() and not l.startswith("#")}
+bad_probes = []
+for line in open(os.path.join(REPO, "tests/behaviour/probes.tsv"), encoding="utf-8"):
+    if line.strip() and not line.startswith("#"):
+        pid, hook = line.split("\t")[:2]
+        if hook not in sigs:
+            bad_probes.append(pid)
+            print("probe %s: hook %s has no signature in db/sigs.tsv" % (pid, hook))
+sys.exit(1 if gaps or bad_probes else 0)

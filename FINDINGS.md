@@ -640,3 +640,15 @@ The team-count difference for ids 82 and 30 is explained. For all 10 leagues che
 So the regulation's team field is a capacity, and the setup's team list holds the teams actually entered. **probable** (10/10 data match; the code that fills the setup's team list was not read).
 
 Correction to earlier entries: regulation **117 is Switzerland** (10 × 4) and **134 is Scotland** (12 × 3). They were mislabelled above; fixed in place.
+
+## 2026-11-03: Premier League schedule confirmed at run time; home slot still open (Track B/C)
+
+One VM run with `tests/behaviour/cdb/schedule/`: a new Master League, the user's club Arsenal. Data: `tests/behaviour/competition/schedule_2026-11-03.txt`.
+
+- **All 380 Premier League matches** that `Competition_Calendar_FileMatchOnDay` filed match the port exactly: creation order (record indices 0–379, so the match table was empty at that point), regulation 17 in the low word, round in bits 16–27, kind 2, both team handles at `+0x14`/`+0x18`, and the day from `match_day` on the big-league calendar. **confirmed**. The replay is in ctest `fixtures`. `league_matches` fidelity is raised to `exact`.
+- `Match_GetTeamBySide` `0x140B00840` (169 callers) returns `+0x14 + side × 4`. So side 0 is `+0x14` and side 1 is `+0x18`.
+- **Home slot: not settled.**
+  - The user reports the first league game as **Arsenal (home) vs Manchester United**. In the capture, round 0's match with handle `0x19000C` pairs `+0x14 = 0x19000C` with `+0x18 = 0x1A0008`.
+  - The two team identifications conflict. Taking `handle >> 14` as the team id, the 20 handles name 19 real 2020/21 clubs plus Bournemouth (4071), and **no Arsenal (101)**. `0x19000C` is then Manchester United (100) and `0x1A0008` is Leeds (104).
+  - So either `handle >> 14` is not the file's team id (my team-name dump may be misread), or Master League swaps the user's club into another slot. **open**.
+  - The two hypotheses give different Arsenal home/away sequences over league games 1–6. If `+0x18` is home (Arsenal = `0x1A0008`): H A H A H A, with game 2 against `0x1A800D`. If `+0x14` is home (Arsenal = `0x19000C`): H A H A A H, with game 2 against `0x330009`. The user's schedule screen settles it.

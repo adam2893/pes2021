@@ -45,4 +45,18 @@ RoundTable league_round_table(uint32_t teams, uint32_t legs, bool first_home) {
   return t;
 }
 
+std::vector<RoundDate> big_league_calendar(std::span<const RoundDate> base, uint32_t teams,
+                                           std::span<const int32_t> drop14, std::span<const int32_t> drop16,
+                                           std::span<const int32_t> drop18) {
+  std::vector<RoundDate> out(base.begin(), base.end());
+  const std::span<const int32_t> drop = teams < 15 ? drop14 : teams < 17 ? drop16 : teams < 19 ? drop18
+                                                                                             : std::span<const int32_t>{};
+  if (drop.empty()) return out;  // the game renumbers anyway; base rounds are already 0..n-1
+  for (int32_t r : drop)
+    for (auto it = out.begin(); it != out.end(); ++it)
+      if (it->round == r) { out.erase(it); break; }
+  for (size_t k = 0; k < out.size(); ++k) out[k].round = int32_t(k);
+  return out;
+}
+
 }  // namespace pes::competition

@@ -536,3 +536,20 @@ First check, of Aoba's "plaintext constants" claim for the referee:
 That agrees with the 2021 run-time value (word 0x00C0, so 60) and with our port. **confirmed** (two builds plus run time).
 
 Nearby PES 2020 counterparts seen in passing, all **probable**: GetTeamData is `sub_140A489F0` (2021 `0x140A48A30`) and GetFoulPosition is `sub_1405B88B0`. `sub_1405BA040` matches the start of 2021's CardEventPackager (same `r9d` team split, `[ctx+0x270]` read).
+
+## 2026-11-03: all league tables and the big-league calendar confirmed at run time (Track B/C)
+
+Probe v2 (`tests/behaviour/cdb/fixtures/`), one new Master League simulated to the first fixture. Data: `tests/behaviour/competition/fixtures_2026-11-03.txt`, which replaces the regulation-17-only capture.
+
+The probe dumped every RoundTable result at its shared return `0x1413F38C0`, plus the first date list per regulation id from `Competition_Calendar_GetRoundDates` `0x14157F810`. That lookup runs once per match entry, so breaking on it makes creation very slow, but the game did not hang.
+
+- **Round tables:** all 20 leagues match `league_round_table`, **12,416 cells, 0 differences**. They cover 4–24 teams and 1, 2, 3 and 4 legs: Scotland 117 has 10 teams × 4 legs, and 134 has 12 × 3. **confirmed**. No league in the shipped data has an odd team count, so the bye path is checked only by the property tests.
+- **Big-league calendar** (date case 5; FootballLife lists ids 17–22, 50, 99, 116, 118). The helper `Competition_Calendar_BigLeague` `0x141582550`:
+  - copies 38 entries `{day, round, flags = 2}` from `0x14298ED80`, days 233 (21 Aug) through 142 (22 May);
+  - when the id exists (`0x14151D190`), drops the rounds listed for the league size via `Competition_Calendar_DropRounds` `0x14157E650`: under 15 teams the 12 at `0x14298EF78`, under 17 the 8 at `0x14298EF58`, under 19 the 4 at `0x14298EF48`;
+  - erases the first entry per listed round, then renumbers.
+
+  The size field is regulation `+0x308` bits 16–22, the same team count the setup reads. The resulting lengths, 38/34/30/26, are exactly 2(n − 1) for 20/18/16/14 teams.
+- **Port:** `big_league_calendar`, which reads the four tables from the exe at test time. All **9** case-5 date lists in the capture match it entry by entry: 17–20 and 50 (20 teams), 21, 22 and 118 (18), and 116 (16). **confirmed**. Moving the 17-team threshold fails 24 checks. The 14-team branch is not exercised by the shipped data.
+- **Other date cases** are captured but not ported: 58 lists in all. Examples: 79 (Championship) has 46 entries, 80 has 42, Scotland 117 has 36 starting on day 226, 30 has 23, and cups such as 23–28 have 5–12. Ids 115, 133 and 141 return none.
+- Next: how fixture records take a day from these lists (`0x141350B40` / `0x141350290`; FootballLife describes the match lookup by competition key), and the remaining date cases.

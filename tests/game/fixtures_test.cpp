@@ -1,6 +1,7 @@
 // league_round_table: structural properties of a round robin, for even and odd team counts and 1-3 legs.
 #include <cstdio>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <set>
@@ -37,25 +38,37 @@ static void check(uint32_t n, uint32_t legs, bool first_home) {
   }
 }
 
-// Replay: the game's table for regulation 17 (20 teams, 2 legs, flag 0) at RoundTable's return, cell by cell.
+// Replay of tests/behaviour/competition/fixtures_2026-11-03.txt: every league's table at RoundTable's return,
+// cell by cell (shape and flag from its RTE line); with PES_DATA also the big-league calendars (case 5 ids).
+struct Shape { uint32_t legs = 0, teams = 0; bool flag = false; };
+static std::map<unsigned, Shape> shapes;
 static void replay(const char* path) {
-  const auto t = league_round_table(20, 2, false);
   std::ifstream f(path);
   int cells = 0;
+  std::map<unsigned, RoundTable> tables;
   for (std::string l; std::getline(f, l);) {
+    if (l.rfind("RTE ", 0) == 0) {
+      unsigned n, id, fl, legs, size, odd;
+      if (std::sscanf(l.c_str(), "RTE n=%u id=%u flag=%u legs=%u size=%u odd=%u", &n, &id, &fl, &legs, &size, &odd) == 6)
+        shapes[id] = {legs, size - odd, fl != 0};
+      continue;
+    }
     if (l.rfind("RTR ", 0) != 0) continue;
     std::istringstream in(l.substr(4));
-    unsigned leg = 0, row = 0; char colon = 0;
-    in >> leg >> row >> colon;
-    for (unsigned j = 0; j < 20; ++j) {
+    unsigned id = 0, leg = 0, row = 0; char colon = 0;
+    in >> id >> leg >> row >> colon;
+    CHECK(shapes.count(id) == 1);
+    auto& t = tables[id];
+    if (t.empty()) t = league_round_table(shapes[id].teams, shapes[id].legs, shapes[id].flag);
+    for (unsigned j = 0;; ++j) {
       unsigned r = 0, h = 0; char comma = 0;
-      in >> r >> comma >> h;
-      CHECK(leg < 2 && row < 20 && t[leg][row][j].round == r && t[leg][row][j].home == h);
+      if (!(in >> r >> comma >> h)) break;
+      CHECK(leg < t.size() && row < t[leg].size() && j < t[leg][row].size() && t[leg][row][j].round == r && t[leg][row][j].home == h);
       ++cells;
     }
   }
-  CHECK(cells == 800);
-  std::printf("replay: %d cells\n", cells);
+  CHECK(shapes.size() == 20 && cells == 12416);
+  std::printf("replay: %zu leagues, %d cells\n", shapes.size(), cells);
 }
 
 static void calendar_unit() {
@@ -71,7 +84,7 @@ static void calendar_unit() {
 }
 
 // The game's own tables (pinned exe, FINDINGS 2026-11-03 fixture dates): 38-entry base and the three drop lists.
-static void calendar_exe(const char* data) {
+static void calendar_exe(const char* data, const char* capture) {
   const std::string exe = std::string(data) + "/../PES2021.exe";
   const std::string b = pe_read(exe, 0x14298ed80, 38 * 12), l14 = pe_read(exe, 0x14298ef78, 48),
                     l16 = pe_read(exe, 0x14298ef58, 32), l18 = pe_read(exe, 0x14298ef48, 16);
@@ -89,13 +102,32 @@ static void calendar_exe(const char* data) {
   CHECK(big_league_calendar(base, 14, d14, d16, d18).size() == 26);
   // A double round robin of n teams needs 2(n-1) rounds: the calendar sizes match 20, 18, 16, 14 teams exactly.
   for (uint32_t n : {20u, 18u, 16u, 14u}) CHECK(big_league_calendar(base, n, d14, d16, d18).size() == league_round_count(n, 2));
-  std::printf("calendar: exe tables read\n");
+  // Game's date lists for the case-5 ids (FootballLife: 17-22, 50, 99, 116, 118), teams from the RTE shapes.
+  std::ifstream f(capture);
+  int lists = 0;
+  for (std::string l; std::getline(f, l);) {
+    unsigned id = 0, n = 0;
+    if (std::sscanf(l.c_str(), "DT id=%u n=%u:", &id, &n) != 2) continue;
+    if (!((id >= 17 && id <= 22) || id == 50 || id == 99 || id == 116 || id == 118) || !shapes.count(id)) continue;
+    const auto want = big_league_calendar(base, shapes[id].teams, d14, d16, d18);
+    std::istringstream in(l.substr(l.find(':') + 1));
+    size_t k = 0;
+    for (int d, r, fl;; ++k) {
+      char c1, c2;
+      if (!(in >> d >> c1 >> r >> c2 >> fl)) break;
+      CHECK(k < want.size() && want[k].day == d && want[k].round == r && want[k].flags == fl);
+    }
+    CHECK(k == n && n == want.size());
+    ++lists;
+  }
+  CHECK(lists == 9);
+  std::printf("calendar: %d big-league date lists replayed\n", lists);
 }
 
 int main(int argc, char** argv) {
   calendar_unit();
-  if (const char* d = std::getenv("PES_DATA"); d && *d) calendar_exe(d);
   if (argc > 1) replay(argv[1]);
+  if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) calendar_exe(d, argv[1]);
   for (uint32_t n : {2u, 4u, 6u, 18u, 20u, 3u, 5u, 9u})
     for (uint32_t legs : {1u, 2u, 3u}) { check(n, legs, false); check(n, legs, true); }
   // Home balance for an even league: over two legs every team has n-1 home matches.

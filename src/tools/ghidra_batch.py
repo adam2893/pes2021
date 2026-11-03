@@ -5,6 +5,8 @@ usage: <pesrecomp>/.venv/bin/python src/tools/ghidra_batch.py <pesrecomp> <out_d
 
 Output is decompiler material derived from the exe: write it under private-reference/ only.
 Heap is 5g (the Mac has 16 GB); one batch at a time.
+Uses the named copy private-reference/pc/ghidra-project (see ghidra_apply_names.py) when it
+exists, else pesrecomp's unnamed project.
 """
 import argparse, json, os, sys
 from pathlib import Path
@@ -19,7 +21,10 @@ GQ.start_ghidra("5g")
 import pyghidra                                                     # noqa: E402
 
 ans = argparse.Namespace(max_insns=600, decompile_timeout=120, no_decompile=False, no_fallback_function=False)
-project = pyghidra.open_project(PESRECOMP / "out" / "ghidra", "PES2021", create=False)
+named = Path(__file__).resolve().parents[2] / "private-reference/pc/ghidra-project"
+proj_dir = named if named.exists() else PESRECOMP / "out" / "ghidra"
+print("project:", proj_dir, flush=True)
+project = pyghidra.open_project(proj_dir, "PES2021", create=False)
 try:
     with pyghidra.program_context(project, GQ.find_program(project)) as prog:
         for va in vas:

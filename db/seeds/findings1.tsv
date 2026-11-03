@@ -1,0 +1,8 @@
+# pc_addr	name	confidence	reviewed	evidence (main session 2026-11-03, from FINDINGS.md entries; reviewed = pes-skeptic check)
+0x1414bc860	Competition_RegulationTable_Find	probable	no	null-returning lookup by u16 id vs record+0; called by the door 0x1413AC170 (FINDINGS 2026-11-03 competition)
+0x1414b7fe0	Competition_RegulationTable_LowerBound	probable	no	lower_bound used by GetOrBlank when edit+0x183789C != 2 (FINDINGS 2026-11-03)
+0x1414c9cc0	Competition_Regulation_SetDivision	probable	no	and [rcx+0x304],0x3fffffff; shl dl,30; or: division in bits 30-31 (RE-INVENTORY FL row; bytes match, FL check 2026-11-02)
+0x141546a40	Competition_Regulation_GetLeagueFixtureFlag	guess	no	door passes its result as an extra flag to BuildLeague for kind 1; body not read
+0x1413ac310	Competition_Season_OnCompetitionEntered	guess	no	door calls it only on success; body not read
+0x141314fc0	Competition_Season_EventDriver	guess	no	walks a runtime vector of 20-byte event entries before register_all (FINDINGS 2026-11-03 include list)
+0x1405ce4e0	Debug_PrintfStub	probable	no	3 insns: spill r8/r9, ret; called with "[Command] Change ControlMode..." string (sec12 row); logging compiled out

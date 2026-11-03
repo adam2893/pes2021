@@ -1,0 +1,8 @@
+# addr	reason   (FINDINGS addresses that deliberately get no name)
+0x141315fd0	decompiled as include-list neighbour; role not determined
+0x141362480	decompiled as include-list neighbour; role not determined
+0x141367290	decompiled as include-list neighbour; role not determined
+0x141348210	decompiled as include-list neighbour; role not determined
+0x141367010	decompiled as include-list neighbour; role not determined
+0x143fa8834	end of the GetFoulThresholds .pdata extent, not an address in use
+0x140a6c54a	Sider custom-events example address, dropped from the FL check

@@ -1,0 +1,29 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1482b3dc4	const	XorKey_1482B3DC4	probable	no	known XOR constant, raw 0xC749DAD1 (guide; FINDINGS 2026-11-02)
+0x1482b3dc8	const	Referee_ZoneThresholds_Xored	probable	no	word ^ 0x50FC = T1|T2<<8 for the zone case; file value 0x00C0 -> 60/80 (FINDINGS 2026-11-02); runtime value unchecked
+0x1434eecc0	table	Competition_SeasonEventTable	guess	no	112 rows {u16 id,u16 0,u32 slot,u32 kind}, read before register_all; role guess
+0x141345f74	table	Competition_ProgressionSwitch_IndexTable	probable	no	174-byte index for ids 2..175 into the jump table (FINDINGS 2026-11-03)
+0x141345f48	table	Competition_ProgressionSwitch_JumpTable	probable	no	11 jump-table entries (FINDINGS 2026-11-03)
+0x142613d20	table	PositionCompatibility_Bytes	guess	no	wiki address for position-compatibility bytes; no reference to compare (sec12 row open)
+0x142bee870	string	str_KickActionDecided	confirmed	no	string bytes read at address (sec12 check)
+0x1425de770	string	str_SetLyaer	confirmed	no	string bytes read at address (sec12 check)
+0x1425deab0	string	str_ragdoll_Ayashii	confirmed	no	string bytes read at address (sec12 check)
+0x14260ccb0	string	str_ChangeControlMode	confirmed	no	"[Command] Change ControlMode by gage use..." read at address (sec12 check)
+0x14210ddc5	site	KickActionDecider@lea_str	probable	no	lea rdx -> str_KickActionDecided; wiki address 0x14210DDD2 is 13 bytes later
+0x14210ddd2	site	KickActionDecider@wiki_KickActionDecided	probable	no	Aoba wiki address (sec12 row)
+0x1406f0bdd	site	sub_1406F0AA0@lea_str_SetLyaer	probable	no	lea rdx -> str_SetLyaer
+0x1406f0be4	site	sub_1406F0AA0@wiki_SetLyaer	probable	no	Aoba wiki address (sec12 row)
+0x1406e6064	site	sub_1406E5FCC@wiki_ragdoll_Ayashii	probable	no	Aoba wiki address (sec12 row)
+0x1406e6067	site	sub_1406E5FCC@lea_str_ragdoll_Ayashii	probable	no	lea rdx -> str_ragdoll_Ayashii
+0x1408a93a9	site	sub_1408A9242@lea_str_ChangeControlMode	probable	no	lea rdx -> str_ChangeControlMode
+0x1408a93b0	site	sub_1408A9242@wiki_ChangeControlMode	probable	no	Aoba wiki address = call Debug_PrintfStub (sec12 row)
+0x141264659	site	sub_141264601@fl26reg64_region_cmp	probable	no	cmp eax,0xe80; fl26reg64 patches 3d800e0000 -> 3d01000000 (FL check 2026-11-02)
+0x141264b51	site	sub_141264880@fl26reg64_region_mov	probable	no	mov r12d,0x26000001; fl26reg64 patches ...26 -> ...06 (FL check 2026-11-02)
+0x14134e910	site	sub_14134E6C0@fixture_bound_2000	probable	no	cmp eax,0x7d0 after call Competition_Regulation_GetRoundIndex (FL check 2026-11-02)
+0x1414b6f72	site	sub_1414B6F50@edit_block_alloc	probable	no	mov edx,0x1877068 = edit-block size, then alloc call (FL check 2026-11-02)
+0x143fa87fc	site	Referee_Foul_GetFoulThresholds@bt_zone_bit11	probable	no	bt eax,0xb on Referee_Pitch_ClassifyFoulZone result (FINDINGS 2026-11-02)
+0x143fa8800	site	Referee_Foul_GetFoulThresholds@jae_zone	probable	no	branch picks 40/80 vs xored zone word
+0x143fa87f8	site	Referee_Foul_GetFoulThresholds@zone_probe	probable	no	VM probe point (guide 9.4); FINDINGS 2026-11-02
+0x143fa8810	site	Referee_Foul_GetFoulThresholds@write_normal_5028	probable	no	VM hit-count probe: normal path
+0x143fa8816	site	Referee_Foul_GetFoulThresholds@write_zone_xored	probable	no	VM hit-count probe: zone path
+0x143fa8833	site	Referee_Foul_GetFoulThresholds@ret	confirmed	no	ret, last insn of the relocated body

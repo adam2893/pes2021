@@ -50,6 +50,9 @@ set_tests_properties(pesdb_golden PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(foul_severity_test tests/game/foul_severity_test.cpp)
 target_link_libraries(foul_severity_test PRIVATE pes_game)
 add_test(NAME foul_severity COMMAND foul_severity_test)
+# Every address cited in FINDINGS.md has a name or a skip reason (skips with 77 when the db is not built).
+add_test(NAME names_cover_findings COMMAND python3 -I ${CMAKE_SOURCE_DIR}/src/tools/check_names.py ${CMAKE_SOURCE_DIR})
+set_tests_properties(names_cover_findings PROPERTIES SKIP_RETURN_CODE 77)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   # No system SDL3 for iOS: build the same release brew ships on macOS, statically.

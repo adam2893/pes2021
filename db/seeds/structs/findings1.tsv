@@ -1,0 +1,12 @@
+# struct	offset	size	name	type	confidence	evidence
+EditData	0x0	0x1877068	(size)	-	probable	alloc size at 0x1414B6F72 (FL check 2026-11-02)
+EditData	0xc12e9c	0x314	regulations	RegulationRecord[]	probable	GetOrBlank array base, stride 0x314 (FINDINGS 2026-11-03)
+EditData	0xd0b77c	0x314	blank_regulation	RegulationRecord	probable	GetOrBlank returns it for id 0xFFFF or a miss
+EditData	0xd0bcf4	4	regulation_count	u32	probable	GetOrBlank count
+EditData	0x183789c	4	regulation_lookup_mode	u32	probable	==2: linear scan capped at 300; else lower_bound
+RegulationRecord	0x0	0x314	(size)	-	probable	stride in GetOrBlank
+RegulationRecord	0x0	2	id	u16	probable	lookup key; layout of competition/group bits not shown
+RegulationRecord	0x80	4	unknown_80	i32	probable	set from a signed byte; distinct from +0
+RegulationRecord	0x84	4	kind	u32	probable	door dispatch: 1 league, 3 knockout, 4 kind4, 2/5/6 no fixtures
+RegulationRecord	0x88	0xe8	round_indices	i32[58]	probable	Get/AddRoundIndex, 0x3a slots
+RegulationRecord	0x304	4	flags	u32	probable	bit 8 = may enter (door); bits 30-31 division (SetDivision)

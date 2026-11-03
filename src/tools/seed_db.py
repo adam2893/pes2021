@@ -60,6 +60,13 @@ create table seeds (
   id integer primary key, build text, addr integer, name text, source text, confidence text,
   evidence text, resolved integer, applied integer, note text);
 create table meta (key text primary key, value text);
+create table data (                 -- globals, constants, tables, strings, and named instruction sites
+  addr integer primary key, kind text check (kind in ('global','const','table','string','site')), name text,
+  confidence text check (confidence in ('confirmed','probable','guess')), reviewed text, evidence text, batch text);
+create table fields (
+  struct text, offset integer, size integer, name text, type text,
+  confidence text check (confidence in ('confirmed','probable','guess')), evidence text, batch text,
+  primary key (struct, offset, name));
 """)
 
 # Functions.
@@ -120,6 +127,20 @@ for path in sorted(glob.glob(os.path.join(REPO, "db/seeds/*.tsv"))):
         db.execute("insert into seeds (build,addr,name,source,confidence,evidence,resolved,applied,note) values (?,?,?,?,?,?,?,?,?)",
                    ("pc", a, name, "ai", conf, ev, 1, 1, os.path.basename(path)))
 
+# Data and struct seeds: db/seeds/data/*.tsv and db/seeds/structs/*.tsv.
+def tsv(pattern):
+    for path in sorted(glob.glob(os.path.join(REPO, pattern))):
+        for line in open(path, encoding="utf-8"):
+            if not line.startswith("#") and line.strip():
+                yield os.path.basename(path), line.rstrip("\n").split("\t")
+
+
+for batch, (addr, kind, name, conf, reviewed, ev) in tsv("db/seeds/data/*.tsv"):
+    assert section(int(addr, 16)), "%s: %s is outside the image" % (batch, addr)
+    db.execute("insert into data values (?,?,?,?,?,?,?)", (int(addr, 16), kind, name, conf, reviewed, ev, batch))
+for batch, (struct_, off, size, name, typ, conf, ev) in tsv("db/seeds/structs/*.tsv"):
+    db.execute("insert into fields values (?,?,?,?,?,?,?,?)", (struct_, int(off, 16), int(size, 0), name, typ, conf, ev, batch))
+
 # FootballLife: RE-INVENTORY.md section 1 table rows. Addresses only; never applied.
 inv = open(os.path.join(REPO, "RE-INVENTORY.md"), encoding="utf-8").read().split("\n## 2.")[0]
 fl = 0
@@ -136,7 +157,9 @@ for line in inv.splitlines():
         fl += 1
 
 meta = {"exe_sha256": PINNED, "catalog": "pesrecomp analysis/catalog_cpy-1.07.json", "built": now,
-        "functions": str(len(rows)), "impdata_stubs": str(stubs), "aoba_named": str(named), "fl2026_seeds": str(fl)}
+        "functions": str(len(rows)), "impdata_stubs": str(stubs), "aoba_named": str(named), "fl2026_seeds": str(fl),
+        "data_named": str(db.execute("select count(*) from data").fetchone()[0]),
+        "fields": str(db.execute("select count(*) from fields").fetchone()[0])}
 db.executemany("insert into meta values (?,?)", meta.items())
 db.commit()
 print(json.dumps(meta, indent=1))

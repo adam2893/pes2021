@@ -9,6 +9,8 @@
 #include <cstdlib>
 #include "competition/fixtures.h"
 #include "pe_read.h"
+#include "formats/pesdb/pesdb.h"
+#include "vfs/vfs.h"
 
 using namespace pes::competition;
 static int fails = 0;
@@ -172,6 +174,13 @@ static const std::map<unsigned, uint32_t> kMode = {
   {130, 0}, {92, 0}, {59, 1}, {83, 1}, {161, 2}};
 
 static void dates_exe(const char* data, const char* capture) {
+  std::map<unsigned, uint32_t> file_mode;  // regulation id -> date_mode, from CompetitionRegulation.bin via the VFS
+  {
+    pes::vfs::Vfs vfs;
+    vfs.mount_game(data);
+    const auto b = vfs.read("common/etc/pesdb/CompetitionRegulation.bin");
+    for (const auto& g : pes::pesdb::parse_regulations(b.data(), b.size())) file_mode[g.id] = g.date_mode;
+  }
   const std::string exe = std::string(data) + "/../PES2021.exe";
   const int f0 = fails;
   const std::string bt = pe_read(exe, 0x1415802e8, 175);
@@ -234,7 +243,8 @@ static void dates_exe(const char* data, const char* capture) {
     DateRegulation reg;
     reg.teams = shapes.count(id) ? shapes[id].teams : id == 120 ? 16 : 0;  // 120: no RTE line; 15 or 16 give the same list
     reg.period = 12;
-    reg.mode = kMode.count(id) ? kMode.at(id) : 2;
+    reg.mode = file_mode.count(id) ? file_mode.at(id) : 2;  // from the update file (bits 137-139)
+    if (kMode.count(id)) CHECK(file_mode.count(id) && file_mode.at(id) == kMode.at(id));
     const auto want = fixture_dates(kase, id, reg, data_for(kase));
     CHECK(want.has_value());
     if (!want) continue;

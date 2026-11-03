@@ -101,7 +101,7 @@ function	Competition_Calendar_FileMatchOnDay	0x141350290	0x141350290	48 89 4C 24
 function	Competition_Season_ScheduleMatches	0x141350b40	0x141350b40	48 8B C4 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 48 C7 40 A8 FE FF FF FF 48 89 58 08
 function	Competition_Season_FillSpecialEntrants	0x14135fef0	0x14135fef0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 48 C7 45 C0 FE FF FF FF
 function	Competition_SeasonEnd_FilterLeaguesByConfederation	0x141365c50	0x141365c50	44 88 4C 24 20 44 89 44 24 18 55 56
-function	Competition_Season_TryEnterCompetition	0x1413ac170	0x1413ac170	48 8B C4 56 57 41 56 48 81 EC A0 00 00 00 48 C7 44 24 20 FE FF FF FF 48 89 58 08 48 89 68 10 0F B7 F2
+function	Competition_Season_BuildFixturesAndEnter	0x1413ac170	0x1413ac170	48 8B C4 56 57 41 56 48 81 EC A0 00 00 00 48 C7 44 24 20 FE FF FF FF 48 89 58 08 48 89 68 10 0F B7 F2
 function	Competition_Season_OnCompetitionEntered	0x1413ac310	0x1413ac310	66 89 54 24 10 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 0F B7 DA
 function	Competition_FixtureBuilder_Setup	0x1413f29e0	0x1413f29e0	40 53 56 57 48 83 EC 20 0F B7 DA 48 8B F9
 function	Competition_FixtureBuilder_InitTable	0x1413f30f0	0x1413f30f0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78 48 C7 45 B0 FE FF FF FF 48 8D 79 08

@@ -608,3 +608,21 @@ Mutations moving a tier, the case-1 rule, the mode-1 rounds or the period value 
 - Cross-check: 14 of our named functions are virtual, and the classes fit their independent names. Aoba's AI functions sit on `match::ai::ActionSelector…` classes (`GP_PullAwaySystem` on `ActionSelectorPullAway`, `DR_ParamSelection` on `ActionSelectorDiagonalRun`). `PES15_EngageDecision` is `match::player::ActionPress` slot 6, and `MatchControlUpdate` is `match::MatchControl` slot 1. **confirmed** that the map works. Each class attribution is **probable**, or a **guess** for shared bodies.
 - New: the Master League regulation rebuild caller `0x141267040` (a skip row until now) is slot 2 of **`process::ModeDataCreationThread`**. It runs on the mode-data creation thread, which fits the worker-thread stacks of the regdrop probe.
 - Use: look up `virtuals.tsv` before naming a function. A class plus slot is a strong naming hint. Not imported into the db, to avoid 30k automatic names; take names from it per batch.
+
+## 2026-11-03: skeptic review of the fixture, calendar and ML-filter work (Track B/C)
+
+pes-skeptic ran static reads and the existing test binaries. Nothing was falsified. Changes made:
+
+- **Date mode found in the file (new).** Of all 18,816 three-bit windows of the 2352-byte regulation record (update file), only one reproduces the mode of all 27 mode-case ids: **file bits 137–139** (byte 0x11, bit 1). I re-checked it, and it matches all 27. It is now `CompetitionRegulation::date_mode` in the reader. The date replay takes the mode from the file, and checks it equals the old per-id table, so the test no longer supplies it. **probable** for the identity with in-memory `+0x300 >> 29` (value match over 27 ids; the parser is not read).
+- **Fidelity wording.** The round table is exact for first_home = 0, even team counts and 1–4 legs. first_home = 1 and odd counts are checked by read and properties only; every shipped league has flag 0 and an even count. For the date cases, the case-1 "day + 1" rule is only seen for id 5, so its 0x400-step generalisation is unverified.
+- **Team count, setup vs file.** The setup's team count (RTE size) differs from the update file for **id 82** (live 20, file 22) and **id 30** (live 24, file 26); the date replay passes with the live values. Either Master League creation edits those counts, or the file mapping is off for them. "Setup teams = `+0x30A & 0x7F`" stays **probable**. Open: dump the live `+0x30A` for those two ids.
+- **ML filter.** Its reduction holds. The probe-backed loop at `0x141264C22` lives in a function with other build loops, and after it a second loop adds every id from a list at `+0x60` unconditionally. That list was empty, or harmless, in the capture. `0x141547070` (6 callers) and `0x1412645B0` (4 callers) are also used outside Master League creation, so "ML_" in their names is shown only for this caller. Fidelity stays `behavioural`.
+- **EmitLeague and ScheduleMatches.** The reading holds:
+  - order is round, leg, row, column j > i;
+  - `+4` packs `((r & 0xFFF) | 0x2000) << 16` over the id;
+  - the row team goes to `+0x14 + 4 × home`;
+  - byes are skipped;
+  - the first date entry matching both round and flags is used.
+
+  Not ported, and a no-op for leagues: EmitLeague reuses a fixture entry for a repeated team pair (up to 3 matches), and ScheduleMatches only walks the regulation's round records (`(+0x300 >> 19) & 0x3F`).
+- **Rename.** `0x1413AC170` is now `Competition_Season_BuildFixturesAndEnter`. Its body is mostly the fixture build by kind (FootballLife: `buildCompetitionFixtures`), then the entry tail. `Competition_MatchTable_AllocFree` also claims the record (it writes the index).

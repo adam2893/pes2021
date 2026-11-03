@@ -56,7 +56,7 @@ target_link_libraries(season_select_test PRIVATE pes_game pes_engine)
 target_compile_definitions(season_select_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME season_select COMMAND season_select_test)
 add_executable(fixtures_test tests/game/fixtures_test.cpp)
-target_link_libraries(fixtures_test PRIVATE pes_game)
+target_link_libraries(fixtures_test PRIVATE pes_game pes_engine)
 add_test(NAME fixtures COMMAND fixtures_test ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/fixtures_2026-11-03.txt)
 # Every address cited in FINDINGS.md has a name or a skip reason (skips with 77 when the db is not built).
 add_test(NAME names_cover_findings COMMAND python3 -I ${CMAKE_SOURCE_DIR}/src/tools/check_names.py ${CMAKE_SOURCE_DIR})

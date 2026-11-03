@@ -1,0 +1,17 @@
+# pc_addr	name	confidence	reviewed	evidence (pes-namer 2026-11-03 from FL seeds; reviewed = pes-skeptic instruction-level check)
+0x1414c9890	Competition_Regulation_GetRoundIndex	probable	no	reg+0x88[i] for i<0x3a else -1; FL fixture index helper
+0x1414c9db0	Competition_Regulation_AddRoundIndex	probable	no	adds to reg+0x88 list (58 slots) if absent; full list drops silently
+0x1414bb000	Competition_RegulationTable_GetOrBlank	probable	yes	array edit+0xc12e9c stride 0x314 keyed u16 +0; count edit+0xd0bcf4; id 0xffff or miss -> blank edit+0xd0b77c; linear mode [edit+0x183789c]==2 cap 300; else lower_bound 0x1414b7fe0
+0x1414f7e80	Competition_RegulationLoader_ParseRecord	probable	no	fills 0x314 runtime record from disk row; format<0x35, calendar<9
+0x1414f1480	Competition_RegulationLoader_BuildTable	probable	no	builds regulation array, count, sort, parser per row
+0x141365c50	Competition_SeasonEnd_FilterLeaguesByConfederation	probable	no	conf = reg+0x300 bits 25-28; types 1/6/11 kept
+0x1413f36c0	Competition_FixtureBuilder_BuildLeague	probable	no	kind 1; switch on regulation id
+0x1413f49f0	Competition_FixtureBuilder_BuildKnockout	probable	no	kind 3
+0x1413f63e0	Competition_FixtureBuilder_BuildKind4	guess	no	kind 4; pairs entry 0 against each later entry
+0x1413ac170	Competition_Season_TryEnterCompetition	probable	yes	u16 regulation id -> 0x1414bc860 (null twin); needs [rec+0x304] bit 8; kind [rec+0x84]: 1 league (extra flag from 0x141546a40), 3 knockout, 4 kind4, 2/5/6 ok no fixtures, else 0; success -> 0x1413ac310
+0x141344920	Competition_Season_BuildEntrantLists3And5	probable	no	literals 3 and 5
+0x14135fef0	Competition_Season_FillSpecialEntrants	probable	no	event 0x13 -> reg 103, 0x14 -> reg 58
+0x141343bf0	Competition_Season_RegisterAll	probable	no	door + 0x141350b40 per id, and for children whose parent +0x76 == id
+0x1413156e0	Competition_Season_BuildSeason	probable	no	builds id list, runs door per id
+0x140fc8e20	Competition_Fixture_CollectMatchSlots	guess	no	uses GetRoundIndex, fixture slots edit+0xd65f64 stride 0x208
+0x141345cc0	Competition_Season_ProgressionSwitch	probable	yes	ids 2..175 via byte table 0x141345f74 (174 B) and jump table 0x141345f48 (11 x int32 rva); 10 handled cases, 118 ids default no-op

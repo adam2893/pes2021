@@ -27,3 +27,4 @@
 0x143fa8810	site	Referee_Foul_GetFoulThresholds@write_normal_5028	probable	no	VM hit-count probe: normal path
 0x143fa8816	site	Referee_Foul_GetFoulThresholds@write_zone_xored	probable	no	VM hit-count probe: zone path
 0x143fa8833	site	Referee_Foul_GetFoulThresholds@ret	confirmed	no	ret, last insn of the relocated body
+0x143fa877b	site	Referee_Foul_GetFoulThresholds@mov_rdi_outptr	confirmed	no	mov rdi,rdx: second argument is the output pointer for T1,T2,T3 (capstone, 2026-11-03)

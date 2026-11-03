@@ -109,6 +109,7 @@ site	sub_14134E6C0@fixture_bound_2000	0x14134e910	0x14134e910	3D D0 07 00 00 0F 
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??
 site	KickActionDecider@lea_str	0x14210ddc5	0x14210ddc5	48 8D 15 ?? ?? ?? ?? 4C 8B C0 4C 8B CB E8 ?? ?? ?? ?? 45 33 FF
 site	KickActionDecider@wiki_KickActionDecided	0x14210ddd2	0x14210ddd2	E8 ?? ?? ?? ?? 45 33 FF 44 38 BF 79 41 00 00
+site	Referee_Foul_GetFoulThresholds@mov_rdi_outptr	0x143fa877b	0x143fa877b	48 89 D7 48 8B 0D ?? ?? ?? ?? 44 89 C2
 site	Referee_Foul_GetFoulThresholds@zone_probe	0x143fa87f8	0x143fa87f8	C6 47 02 6E 0F BA E0 0B 73 ?? 66 44 8B 3D ?? ?? 30 04
 site	Referee_Foul_GetFoulThresholds@bt_zone_bit11	0x143fa87fc	0x143fa87fc	0F BA E0 0B 73 ?? 66 44 8B 3D ?? ?? 30 04
 site	Referee_Foul_GetFoulThresholds@jae_zone	0x143fa8800	0x143fa8800	73 ?? 66 44 8B 3D ?? ?? 30 04 66 41 81 F7 FC 50

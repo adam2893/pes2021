@@ -27,6 +27,12 @@ struct SeasonSelection {
   bool empty() const { return events.empty() && events2.empty(); }
 };
 
+// The event loader (Competition_SeasonEvents_Load) adds 1 to year and year2 of key-13 rows when the
+// date year is 2020 or 2021. Apply to the raw table before select_season.
+// shortcut: the game also skips the bump when the packed date equals a runtime global (0x1437F47F8 in the
+// pinned exe, unread), upgrade when that global is known.
+void apply_loader_year_bump(std::vector<SeasonEvent>& events, uint16_t date_year);
+
 // day: the save's day counter. year: calendar year. any_year: the game's "match any year" mode.
 // existing: regulation ids present in the save; entries naming other ids are skipped.
 // Before 2020 nothing fires (the game checks year > 2019).

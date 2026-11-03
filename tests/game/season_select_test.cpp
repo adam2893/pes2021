@@ -40,6 +40,17 @@ static std::string pe_read(const std::string& pe, uint64_t va, size_t n) {
 }
 
 static void unit() {
+  {  // Loader bump: key 13 stored with year 2019 fires on day 216 of 2020 only after the bump.
+    std::vector<SeasonEvent> ev13 = {{13, 216, 2019, 216, 2019}};
+    const IncludeEntry inc13[] = {{40, 13}};
+    const uint16_t have13[] = {40};
+    CHECK(select_season(ev13, inc13, have13, 216, 2020, false).empty());
+    apply_loader_year_bump(ev13, 2020);
+    CHECK((select_season(ev13, inc13, have13, 216, 2020, false).include == std::vector<uint16_t>{40}));
+    std::vector<SeasonEvent> ev19 = {{13, 216, 2019, 216, 2019}};
+    apply_loader_year_bump(ev19, 2022);
+    CHECK(ev19[0].year == 2019 && ev19[0].year2 == 2019);
+  }
   const SeasonEvent ev[] = {{0, 181, -1, 181, -1}, {3, 181, -1, -1, -1}, {5, 332, -1, 181, -1},
                             {9, 216, -1, 216, -1}, {12, 181, 2019, -1, -1}};
   const IncludeEntry inc[] = {{2, 0}, {17, 3}, {99, 0}, {18, 5}, {19, 9}, {20, 12}};
@@ -66,6 +77,11 @@ static void replay(const char* data) {
   for (size_t i = 0; i < 15; ++i)
     events.push_back({int32_t(u32(evt, i * 20)), int32_t(u32(evt, i * 20 + 4)), int32_t(u32(evt, i * 20 + 8)),
                       int32_t(u32(evt, i * 20 + 12)), int32_t(u32(evt, i * 20 + 16))});
+  apply_loader_year_bump(events, 2020);  // as the game's loader does for a 2020 date
+  {  // The real key-13 row (day 216, stored year 2019) fires in 2020 only because of the bump.
+    const auto e216 = select_season(events, {}, {}, 216, 2020, false).events;
+    CHECK(std::find(e216.begin(), e216.end(), 13) != e216.end());
+  }
   std::vector<IncludeEntry> entries;
   for (size_t i = 0; i < 246; ++i) entries.push_back({uint16_t(u32(tab, i * 20) & 0xffff), int32_t(u32(tab, i * 20 + 16))});
 

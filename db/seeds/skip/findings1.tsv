@@ -21,3 +21,8 @@
 0x14149f4f0	returns table[obj+0xf0] from 0x1434fc9c0; EventDriver treats result 7 as match-any; role not read
 0x141314350	called by EventDriver with the league2 list before BuildSeason; decompiled, role not read
 0x1404febab	call site of Match_Team_SetDirection inside 0x1404fe9c0 (FINDINGS 2026-11-03 team direction)
+0x1404167b3	site: copies team+0x254 inside BallPlayer_StructureCopy
+0x1415d9831	site: copies +0x254 in a struct-array shift (0x1415d94e0)
+0x141a33d96	site: constructor writes +0x254 = 1 (0x141a33a20); class not identified
+0x14215d35e	site: loads +0x254 from a serialised record (0x14215cf10), likely replay stream
+0x143bd2f70	DATA ref to Competition_SeasonIncludeTable_CopyAll in a function list; list not identified

@@ -1,7 +1,7 @@
 # addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
 0x1482b3dc4	const	XorKey_1482B3DC4	probable	no	known XOR constant, raw 0xC749DAD1 (guide; FINDINGS 2026-11-02)
 0x1482b3dc8	const	Referee_ZoneThresholds_Xored	confirmed	no	word ^ 0x50FC = T1|T2<<8 for the zone case; file value 0x00C0 -> 60/80; runtime value 0x00C0 on 6/6 P1 hits and output 60/80 whenever bit 11 set (FINDINGS 2026-11-03 P1)
-0x1434eecc0	table	Competition_SeasonEventTable	guess	no	112 rows {u16 id,u16 0,u32 slot,u32 kind}, read before register_all; role guess
+0x1434eecc0	table	Competition_RegulationSlotTable_Unknown	guess	no	112 rows {u16 id,u16 0,u32 slot,u32 kind}, read before register_all; role guess
 0x141345f74	table	Competition_ProgressionSwitch_IndexTable	probable	no	174-byte index for ids 2..175 into the jump table (FINDINGS 2026-11-03)
 0x141345f48	table	Competition_ProgressionSwitch_JumpTable	probable	no	11 jump-table entries (FINDINGS 2026-11-03)
 0x142613d20	table	PositionCompatibility_Bytes	guess	no	wiki address for position-compatibility bytes; no reference to compare (sec12 row open)
@@ -37,3 +37,4 @@
 0x141300b47	site	Competition_Season_EventDriver@caller_ret	confirmed	no	return address on all 30 P4 hits; follows call 0x141315df0 at 0x141300b42 (FINDINGS 2026-11-03 P4)
 0x14298cb60	table	Competition_SeasonIncludeTable	confirmed	no	246 x 20 bytes; u16 regulation id at +0 (master + (group+1)*1024 for replicas, per FL), u32 event key at +16; the 91 captured include ids are an ordered subsequence (keys 0 and 3) (FINDINGS 2026-11-03 include list source)
 0x14298ca30	table	Competition_SeasonEventTable	probable	no	15 x 20 bytes {key, day, year, day2, year2}; day compared with the day counter edit+0x1642a1c; events 0 and 3 fire on day 181 (FINDINGS 2026-11-03 include list source)
+0x1437f47f8	global	Competition_SeasonEvents_LastBumpDate	guess	no	packed date compared before the key-13 year bump in Competition_SeasonEvents_Load; .data tail, runtime only (FINDINGS 2026-11-03 skeptic)

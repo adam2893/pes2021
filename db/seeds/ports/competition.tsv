@@ -1,2 +1,2 @@
 # pc_addr	port_status	fidelity	src	evidence
-0x141314fc0	reimplemented	exact	src/game/competition/season_select.cpp select_season	selection step only (events due today, include table filtered by live regulations); filtered on the live table dumped at creation, the selection equals the captured 91-id include list exactly, two ML captures (FINDINGS 2026-11-03 second ML capture)
+0x141314fc0	reimplemented	behavioural	src/game/competition/season_select.cpp select_season	selection step plus the loader's key-13 year bump; equals the captured 91-id list on the live table in two ML captures (day 181, 2020). Not exact yet: any_year mode unexercised, null-state early return not ported, bump's runtime-global condition unread (FINDINGS 2026-11-03 skeptic)

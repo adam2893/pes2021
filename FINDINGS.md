@@ -351,3 +351,35 @@ Static read (Ghidra, `private-reference/pc/decomp/teamdir/`) of every byte write
   - If `param_2` is the fouler, `+0x254` points to the team's own goal. If it is the fouled player, `+0x254` is the attacking direction. **guess** for the first reading: `param_3` matches `FUN_140A62690`'s per-team player, which fits a ball holder, but that is not read.
 - Either reading gives the same picture: all 9 P1 calls in the second capture were in the half the fouling team defends.
 - Side note, not checked further: DecideFoul treats bit 11 specially when picking the card. At its line 336, with 0x800 set, severities 3–4 can be lowered to 1, or 4 to 3, depending on `0x1405B7390` (**guess**: a rule such as softer punishment for a penalty foul).
+
+## 2026-11-03: skeptic review of today's names and claims (Track B/C)
+
+pes-skeptic did static reads only, plus the replay test. It ran no new decompiles. Results and the fixes made:
+
+- **Season tables and loaders hold.** The event table is 15 × 20 bytes and the include table 246 × 20 bytes; the loop counts are 0xf and 0xf6. Two wording fixes:
+  - `0x14157E760` has one direct caller, plus a DATA ref at `0x143BD2F70`.
+  - `0x14157E850` has 4 more direct callers.
+- **Naming collision fixed:** the guess row `0x1434EECC0` also carried the name `Competition_SeasonEventTable`. It is renamed `Competition_RegulationSlotTable_Unknown`.
+- **FootballLife readings hold (probable).** The event table's day field holds values like 332 and 360, which cannot be regulation or league ids. All 107 include ids ≥ 1024 have a high part (id >> 10) of 1–12, and their low 10 bits are master ids in the same table.
+- **"exact" was overclaimed; fixed.**
+  - The loader `0x14157E850` adds 1 to year and year2 of key-13 rows when the date year is 2020 or 2021. It does this only if the packed date differs from the runtime global `0x1437F47F8`. I read this in the decompile myself.
+  - Without the bump, key 13 (day 216, stored year 2019) never fires in 2020, so 8 include entries would be lost.
+  - Now ported as `apply_loader_year_bump`. Tests: a unit case, and a replay check that the real key-13 row fires on day 216 of 2020. A mutation that removes the bump fails the unit case.
+  - Fidelity is back to `behavioural`. Gaps: the any-year mode (`0x14149F4F0 == 7`) is not exercised, the null-state early return is not ported, and the global's condition is not read.
+- **Penalty inference holds, more strongly than stated.** The constants in `Match_Restart_GetPosition` give the restart types:
+
+  | Type | Restart |
+  |---|---|
+  | 1, 7 | (0, 0), kickoff |
+  | 2 | throw-in |
+  | 3 | goal kick |
+  | 4 | corner |
+  | 5 | foul spot (free kick) |
+  | 6 | (±geom[8], 0), the penalty spot |
+
+  `PackageFoulEvent` sends only 0x800 to type 6; 0x400 (the other box) gets a free kick. So exactly one box gives penalties: the one the fouling team defends. That does not depend on which player is the fouler. geom[8] is built at run time and not found in static data, so it stays **probable**.
+- **Correction to the previous entry.** "All 9 P1 calls were in the half the fouling team defends" holds only if P1's `player` is the fouler and `+0x254` points to the team's own goal. The 9/9 sign match cannot tell this pairing from the opposite one. Which player is the fouler, and what `+0x254` means, stay open.
+- **Direction byte, weakened wording.**
+  - `Match_Team_ComputeDirection` returns ±1 only for periods 0–9; its default case returns a low byte of 0.
+  - `+0x254` is also written at construction (`0x141A33D96` = 1), copied (`0x1404167B3`, `0x1415D9831`) and loaded from a stream (`0x14215D35E`, likely replay).
+  - The static link is missing: the setter's object (`*(state+0x6D50)`) is not shown to be the `Match_World_GetTeamData` object the referee reads. Only the run-time flip pattern supports that.

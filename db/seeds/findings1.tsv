@@ -6,11 +6,11 @@
 0x1413ac310	Competition_Season_OnCompetitionEntered	guess	no	door calls it only on success; body not read
 0x141314fc0	Competition_Season_EventDriver	probable	no	fires season events whose day field equals the day counter edit+0x1642a1c (181 at ML creation), filters the include table by them and by EditData regulations, then calls BuildSeason once at ML creation (FINDINGS 2026-11-03 include list source)
 0x1405ce4e0	Debug_PrintfStub	probable	no	3 insns: spill r8/r9, ret; called with "[Command] Change ControlMode..." string (sec12 row); logging compiled out
-0x14157e760	Competition_SeasonIncludeTable_CopyAll	probable	no	copies all 246 x 20-byte entries of 0x14298cb60 into a vector; only caller EventDriver (FINDINGS 2026-11-03 include list source)
-0x14157e850	Competition_SeasonEvents_Load	probable	no	appends the 15 x 20-byte entries of 0x14298ca30; bumps fields of event 13 when the date year is 2020 or 2021 (FINDINGS 2026-11-03 include list source)
+0x14157e760	Competition_SeasonIncludeTable_CopyAll	probable	no	copies all 246 x 20-byte entries of 0x14298cb60 into a vector; only direct caller EventDriver (also a DATA ref at 0x143bd2f70) (FINDINGS 2026-11-03 include list source)
+0x14157e850	Competition_SeasonEvents_Load	probable	no	appends the 15 x 20-byte entries of 0x14298ca30; adds 1 to year and year2 of key-13 rows when the date year is 2020 or 2021 and the packed date differs from global 0x1437f47f8; ported as apply_loader_year_bump (FINDINGS 2026-11-03 include list source)
 0x140cc7f20	Vector_U16_PushBack	probable	no	pushes the u16 at the argument into a u16 vector, handling self-aliasing; generic, 4+ callers (FINDINGS 2026-11-03 include list source)
-0x1404f4ae0	Match_Team_ComputeDirection	probable	no	returns +1/-1 per team (u8) from the match period at state+0x1168 and a swap flag at state+0x1574; stored to team+0x254 (FINDINGS 2026-11-03 team direction)
+0x1404f4ae0	Match_Team_ComputeDirection	probable	no	returns +1/-1 per team (u8) for periods 0-9 (default case: low byte 0) from the match period at state+0x1168 and a swap flag at state+0x1574; stored to team+0x254 (FINDINGS 2026-11-03 team direction)
 0x140a42570	Match_Team_SetDirection	probable	no	one-line setter team+0x254 = arg; single caller 0x1404febab (FINDINGS 2026-11-03 team direction)
 0x1404fe9c0	Match_Team_UpdateSideState	guess	no	sets team+0x255 flag, then team+0x254 from Match_Team_ComputeDirection; only caller 0x1404f6c30 (FINDINGS 2026-11-03 team direction)
-0x14050d280	Match_Restart_GetPosition	probable	no	switch on restart type: 6 -> (sign(x) * geom[8], 0), penalty spot; default -> foul position; 2/3/4 goal-line cases (FINDINGS 2026-11-03 team direction)
+0x14050d280	Match_Restart_GetPosition	probable	no	restart types read from constants: 1/7 (0,0) kickoff, 2 throw-in, 3 goal kick, 4 corner, 5/default foul spot (free kick), 6 (sign(x) * geom[8], 0) penalty spot; skeptic-checked (FINDINGS 2026-11-03 team direction)
 0x14050d250	Match_Restart_GetPositionWrap	guess	no	calls Match_Restart_GetPosition and returns its out pointer (FINDINGS 2026-11-03 team direction)

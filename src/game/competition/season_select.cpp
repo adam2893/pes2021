@@ -31,4 +31,10 @@ SeasonSelection select_season(std::span<const SeasonEvent> events, std::span<con
   return out;
 }
 
+void apply_loader_year_bump(std::vector<SeasonEvent>& events, uint16_t date_year) {
+  if (date_year != 2020 && date_year != 2021) return;
+  for (auto& e : events)
+    if (e.key == 13) { ++e.year; ++e.year2; }
+}
+
 }  // namespace pes::competition

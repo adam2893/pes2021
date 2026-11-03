@@ -503,8 +503,8 @@ One VM run with `tests/behaviour/cdb/fixtures/`: a new Master League, simulated 
 - `Competition_FixtureBuilder_RoundTable` was called for 20 leagues at creation, all with the third argument (first-home flag) 0:
   - 17–22 and 50: 18–20 teams, 2 legs;
   - 79–82: English and second-tier leagues, 20–24 teams, 2 legs;
-  - 116–118: Russia 16 × 2, Scotland 10 × **4**, Turkey 18 × 2;
-  - 134: 12 × **3**;
+  - 116–118: Russia 16 × 2, Switzerland 10 × **4**, Turkey 18 × 2;
+  - 134: Scotland 12 × **3**;
   - 147: 12 × 2;
   - 155: 16 × 2;
   - 105, 107: 4 × 1;
@@ -543,7 +543,7 @@ Probe v2 (`tests/behaviour/cdb/fixtures/`), one new Master League simulated to t
 
 The probe dumped every RoundTable result at its shared return `0x1413F38C0`, plus the first date list per regulation id from `Competition_Calendar_GetRoundDates` `0x14157F810`. That lookup runs once per match entry, so breaking on it makes creation very slow, but the game did not hang.
 
-- **Round tables:** all 20 leagues match `league_round_table`, **12,416 cells, 0 differences**. They cover 4–24 teams and 1, 2, 3 and 4 legs: Scotland 117 has 10 teams × 4 legs, and 134 has 12 × 3. **confirmed**. No league in the shipped data has an odd team count, so the bye path is checked only by the property tests.
+- **Round tables:** all 20 leagues match `league_round_table`, **12,416 cells, 0 differences**. They cover 4–24 teams and 1, 2, 3 and 4 legs: Switzerland 117 has 10 teams × 4 legs, and Scotland 134 has 12 × 3. **confirmed**. No league in the shipped data has an odd team count, so the bye path is checked only by the property tests.
 - **Big-league calendar** (date case 5; FootballLife lists ids 17–22, 50, 99, 116, 118). The helper `Competition_Calendar_BigLeague` `0x141582550`:
   - copies 38 entries `{day, round, flags = 2}` from `0x14298ED80`, days 233 (21 Aug) through 142 (22 May);
   - when the id exists (`0x14151D190`), drops the rounds listed for the league size via `Competition_Calendar_DropRounds` `0x14157E650`: under 15 teams the 12 at `0x14298EF78`, under 17 the 8 at `0x14298EF58`, under 19 the 4 at `0x14298EF48`;
@@ -551,7 +551,7 @@ The probe dumped every RoundTable result at its shared return `0x1413F38C0`, plu
 
   The size field is regulation `+0x308` bits 16–22, the same team count the setup reads. The resulting lengths, 38/34/30/26, are exactly 2(n − 1) for 20/18/16/14 teams.
 - **Port:** `big_league_calendar`, which reads the four tables from the exe at test time. All **9** case-5 date lists in the capture match it entry by entry: 17–20 and 50 (20 teams), 21, 22 and 118 (18), and 116 (16). **confirmed**. Moving the 17-team threshold fails 24 checks. The 14-team branch is not exercised by the shipped data.
-- **Other date cases** are captured but not ported: 58 lists in all. Examples: 79 (Championship) has 46 entries, 80 has 42, Scotland 117 has 36 starting on day 226, 30 has 23, and cups such as 23–28 have 5–12. Ids 115, 133 and 141 return none.
+- **Other date cases** are captured but not ported: 58 lists in all. Examples: 79 (Championship) has 46 entries, 80 has 42, Switzerland 117 has 36 starting on day 226, 30 has 23, and cups such as 23–28 have 5–12. Ids 115, 133 and 141 return none.
 - Next: how fixture records take a day from these lists (`0x141350B40` / `0x141350290`; FootballLife describes the match lookup by competition key), and the remaining date cases.
 
 ## 2026-11-03: PES 2015 supplied; RTTI class names in 2021 (Track B)
@@ -626,3 +626,17 @@ pes-skeptic ran static reads and the existing test binaries. Nothing was falsifi
 
   Not ported, and a no-op for leagues: EmitLeague reuses a fixture entry for a repeated team pair (up to 3 matches), and ScheduleMatches only walks the regulation's round records (`(+0x300 >> 19) & 0x3F`).
 - **Rename.** `0x1413AC170` is now `Competition_Season_BuildFixturesAndEnter`. Its body is mostly the fixture build by kind (FootballLife: `buildCompetitionFixtures`), then the entry tail. `Competition_MatchTable_AllocFree` also claims the record (it writes the index).
+
+## 2026-11-03: league team counts come from the entry table (Track A/B)
+
+The team-count difference for ids 82 and 30 is explained. For all 10 leagues checked, the setup's live count (RTE size) equals the number of `CompetitionEntry` rows for the regulation's competition in the update data:
+
+| Regulation | League | File capacity | Entries | Live |
+|---|---|---|---|---|
+| 82 | Italy D2 | 22 | 20 | 20 |
+| 30 | Argentina D1 | 26 | 24 | 24 |
+| 17, 79, 80, 116, 117, 134, 21, 118 | others | capacity = entries | | live = entries |
+
+So the regulation's team field is a capacity, and the setup's team list holds the teams actually entered. **probable** (10/10 data match; the code that fills the setup's team list was not read).
+
+Correction to earlier entries: regulation **117 is Switzerland** (10 × 4) and **134 is Scotland** (12 × 3). They were mislabelled above; fixed in place.

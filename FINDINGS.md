@@ -442,3 +442,40 @@ Two VM runs with `tests/behaviour/cdb/regdrop/`, each a new Master League simula
 - 212 is the pre-update file;
 - 214 is the update file;
 - 199 is what this filter keeps.
+
+## 2026-11-03: league fixtures, round table read and ported (Track B/C, static)
+
+Path from BuildSeason (`0x1413156E0`). For each included id, BuildSeason makes two passes over the competition manager:
+1. `Competition_Season_TryEnterCompetition` `0x1413AC170`. FootballLife's inventory calls this `buildCompetitionFixtures`. It also switches on competition kind into the fixture builders, so our name may be too narrow. Left for the skeptic.
+2. `Competition_Season_AssignRoundEntries` `0x141350B40` (**guess**). It walks each round's 16 slots in the fixture array at `edit+0xD65F64` (stride 0x208).
+
+The kind-1 league builder, `Competition_FixtureBuilder_BuildLeague` `0x1413F36C0`, dispatches on regulation id. Group replicas of some cups go to dedicated builders (`0x1413F3C30`, `0x1413F40F0`, `0x1413F3A60`, `0x1413F42C0`, not read). Everything else goes to `FUN_1413F3E00`. Read at instruction level:
+
+- **Setup** `0x1413F29E0`:
+  - legs = regulation `+0x308 >> 29`;
+  - teams = the regulation's team list (`+0x30A & 0x7F` entries);
+  - odd flag `+0x44` = team count odd;
+  - size `+0x40` = n + odd (a dummy team takes the byes);
+  - total rounds `+0x38` = (n − 1) × legs, or n × legs when odd.
+- **InitTable** `0x1413F30F0`: legs × size × size cells, each `{0x37, 2}`, meaning no match.
+- **RoundTable** `0x1413F3E00`: for each leg (base = (size − 1) × leg) and each pair i < j, excluding the dummy:
+  - round = `base + j − 1` when i = 0;
+  - otherwise `base − 1 + i + j`, wrapped by `1 − size` when it reaches `base − 1 + size`;
+  - in the last column, the previous row's round + 1 (55 → 0).
+
+  Home flag: the leg's starting value h, flipped when i + j is even. The last column uses `i == 0 || i >= size/2`. The mirror cell gets the opposite flag. h starts at the third argument and flips each leg.
+- **Port:** `league_round_table` and `league_round_count` in `src/game/competition/fixtures.{h,cpp}`, ctest `fixtures`. The properties hold for n = 2–20 (even and odd) and 1–3 legs, with both starting flags:
+  - mirrored cells;
+  - every team plays exactly once per round, with one bye when n is odd;
+  - rounds stay inside their leg;
+  - home and away swap between legs;
+  - 19 home games per team in a 20-team double round robin.
+
+  Mutating the round formula fails 1334 checks. Mutating the home-parity rule, or the last column's `>=`, does **not** fail: the properties cannot tell those home patterns apart. So the round numbers are **probable**, from the read plus the properties, and the exact home pattern is **probable** from the read alone.
+- **Next (runtime, one ML creation, no matches):** dump `table` at RoundTable's return for regulation 17 (20 teams, 2 legs) and replay it cell by cell. That turns both into **confirmed**. After that, the round-to-date mapping (`0x1415801EC` static date arrays) and the fixture records built from the table (`0x1413F4430`).
+
+On PES 2020 (user question, 2026-11-03): Aoba's PDF says its referee constants were cross-checked against a PES 2020 exe with plaintext constants. The user owns PES 2020. If a readable PES 2020 exe the user owns is placed locally, it can serve read-only as a cross-version reference, like the pinned PES 2021 CPY exe. Addresses must be carried over per function (guide section 8), with `pes2020_addr` in the db. Its value is limited, though:
+- the only obfuscated referee value (the 60) is already confirmed at run time in our exe;
+- the fixture and season code is ordinary readable code.
+
+Not available yet.

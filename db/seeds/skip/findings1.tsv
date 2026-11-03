@@ -32,3 +32,9 @@
 0x1412670f3	return site in 0x141267040 of the call into the ML regulation build loop
 0x1436fed48	global pointer to the ML regulation rebuild source object; written at ML creation (GW probe)
 0x1414f6cb3	return site in the regulation loader caller 0x1414f6c60 (CW probe stack)
+0x1413f3a60	group-replica league builder branch of BuildLeague; not read yet
+0x1413f3c30	group-replica league builder branch of BuildLeague; not read yet
+0x1413f40f0	group-replica league builder branch of BuildLeague; not read yet
+0x1413f42c0	group-replica league builder branch of BuildLeague; not read yet
+0x1413f4430	fixture record builder after the round table (FL inventory); not read yet
+0x1415801ec	fixture date case code (FL inventory: static {day,key,flags} arrays); Ghidra has no function bounds; not read yet

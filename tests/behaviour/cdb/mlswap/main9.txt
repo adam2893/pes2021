@@ -1,0 +1,7 @@
+sxd -c2 ".echo AV2; r; kb 25; q" av
+ba0 e1 0x14126241c ".printf \"F team=%x kind41c=%x flagSil=%x hasBelow=%x league=%x mode78=%x e17893f4=%x e17893f5=%x e1789400=%x\\n\", dwo(@rbp+0x7f), @r15, @sil, @bl, @cx, dwo(@rdi+0x78), by(@r14+0x17893f4), by(@r14+0x17893f5), wo(@r14+0x1789400); gc"
+ba1 e1 0x1412627fc ".echo P_KINDSET_1412627fc; gc"
+ba2 e1 0x14126297a ".echo P_FLAG17893F4_14126297a; gc"
+ba3 e1 0x14126266d ".echo P_SWAPDOWN_14126266d; gc"
+bl
+g

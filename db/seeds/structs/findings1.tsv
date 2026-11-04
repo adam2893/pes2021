@@ -13,5 +13,6 @@ RegulationRecord	0x304	4	flags	u32	probable	bit 8 = may enter (door); bits 30-31
 TeamData	0x254	0x1	attack_direction	int8	probable	Aoba wiki names it AttackDirection (+1/-1); +1/-1, sign equals foul x for 9/9 P1 calls; written by Match_Team_SetDirection, flips at half time; ClassifyFoulZone sets 0x800 when dir*x > 0 (FINDINGS 2026-11-03 team direction)
 RegulationRecord	0x170	0x4	team_handles	u32[]	confirmed	array of u32 (count +0x30a & 0x7f); Arsenal 0x194000 at rec17+0x170 at boot; SetTeamAt writes +0x170+i*4 (probe6 2026-11-04)
 RegulationRecord	0x7e	0x2	division_below	u16	probable	SwapUserClubDivision moves the user club into this regulation (Find); FootballLife: relegation target
-EditData	0x1789468	0x4	ml_setup_team_key	u32	guess	compared with user team handle >> 14 before the division swap
+EditData	0x1789468	0x4	ml_setup_team_key	u32	guess	compared with DAT_14351ae44 >> 14 (invalid) before the division swap; 0x3ffff in both Original Lineup and regular ML
 ModeDataCreation	0x78	0x4	mode_kind	u32	guess	9 and 10 branch the ML setup (9: user club into the division below)
+EditData	0x17893f4	0x1	ml_lineup_kind	u8	confirmed	0 = Master League Original Lineup (club moved down a division), 1 = Club Team Lineup; branch test at 0x141262660 (probe9 2026-11-04)

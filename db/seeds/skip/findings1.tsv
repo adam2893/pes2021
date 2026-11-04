@@ -43,3 +43,6 @@
 0x141519780	per-team value getter called with kind 6 by the sort; not read
 0x1412615b4	pointer store instruction (probe8 breakpoint) in the ML setup object factory 0x141261540
 0x14126441b	the +0x78 store in MLSetup_InitModeKind (probe8 write)
+0x14126266d	move-down path start in Competition_MLSetup_SwapUserClubDivision (probe9 breakpoint)
+0x14126297a	lineup-flag-set path in Competition_MLSetup_SwapUserClubDivision (probe9 breakpoint)
+0x141262660	cmp byte [edit+0x17893f4] in Competition_MLSetup_SwapUserClubDivision

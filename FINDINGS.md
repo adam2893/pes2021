@@ -719,3 +719,8 @@ A non-invasive cdb read of a running **regular** Master League (user's club Arse
   - Everything else was equal in both: team `0x194000`, club kind `+0x41C & 0x7F` = 7 (so the `0x45–0x4B` branch was not taken), league 17, division below present, mode kind 9, `edit+0x17893F5` = 0.
 
   **confirmed** (one run of each). So the byte is the lineup choice: 0 = Original Lineup (fictional default squad, moved down), 1 = Club Team Lineup.
+
+## 2026-11-04: 2nd Division schedule replayed (Track C)
+
+- The 24-team 2nd Division (regulation 79) from the Original Lineup run (`tests/behaviour/competition/champ_2026-11-04.txt`, 552 records) replays through `league_round_table(24, 2, false)` and `league_matches`. That covers order (consecutive records from 2512), round and kind bits, and one date per round (46 rounds). The capture has no team list, so the test solves the builder order: it runs the builder on indices 0–23, and every match must give one consistent handle per index. It does, with 24 distinct handles and Arsenal at index 0. **confirmed**; ctest `fixtures`. Mutation: building with `first_home = true` gives 1057 failures.
+- With the regular-ML Premier League, `league_matches` now matches three captured leagues: 20 teams twice and 24 teams once.

@@ -194,6 +194,34 @@ static void calendar_exe(const char* data, const char* capture) {
     CHECK(k == 380 && round_date.size() == 38);
     std::printf("schedule: %zu regular-ML Premier League matches replayed\n", k);
   }
+  {  // Replay of the 24-team 2nd Division (regulation 79) of an Original Lineup run
+     // (tests/behaviour/competition/champ_2026-11-04.txt). The capture has no team list, so the builder order is
+     // solved from the matches: run the builder on team indices, then every match must name one consistent handle
+     // per index. Also order, round and kind bits, and one date per round.
+    std::ifstream g(std::string(SOURCE_DIR) + "/tests/behaviour/competition/champ_2026-11-04.txt");
+    std::vector<uint32_t> idx(24);
+    for (uint32_t i = 0; i < 24; ++i) idx[i] = i;
+    const auto ms = league_matches(league_round_table(24, 2, false), idx);
+    std::vector<uint32_t> team(24, 0);
+    std::map<uint32_t, uint32_t> round_date;
+    size_t k = 0;
+    uint32_t first = ~0u;
+    for (std::string l; std::getline(g, l);) {
+      unsigned id, w4, a, b, w8;
+      if (std::sscanf(l.c_str(), "MR %u w4=%x a=%x b=%x w8=%x", &id, &w4, &a, &b, &w8) != 5 || (w4 & 0xffff) != 79) continue;
+      if (first == ~0u) first = id;
+      CHECK(k < ms.size() && id == first + k && ((w4 >> 16) & 0xfff) == ms[k].round && ((w4 >> 28) & 3) == 2);
+      for (auto [i, h] : {std::pair{ms[k].slot14, a}, std::pair{ms[k].slot18, b}}) {
+        if (!team[i]) team[i] = h;
+        CHECK(team[i] == h);
+      }
+      CHECK(round_date.emplace(ms[k].round, w8).first->second == w8);
+      ++k;
+    }
+    CHECK(k == 552 && round_date.size() == 46 && std::set<uint32_t>(team.begin(), team.end()).size() == 24);
+    CHECK(team[0] == 0x194000);  // the user's club (Arsenal) first, as in the regular-ML Premier League
+    std::printf("schedule: %zu 2nd Division matches replayed (team order solved)\n", k);
+  }
   std::printf("calendar: %d big-league date lists replayed\n", lists);
 }
 

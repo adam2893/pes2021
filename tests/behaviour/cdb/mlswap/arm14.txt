@@ -1,0 +1,6 @@
+$$ RunMLSteps entry. Remember the step object, print the outer vector, watch its end pointer, drop this breakpoint.
+r $t5 = @rcx
+.printf "STEPS obj=%p outer=%p..%p ret=%p\n", @$t5, poi(@$t5+0x18), poi(@$t5+0x20), poi(@rsp)
+bc 0
+ba1 w8 @$t5+0x20 "$$>< C:/games/PES2021/probe6/outer14.txt"
+gc

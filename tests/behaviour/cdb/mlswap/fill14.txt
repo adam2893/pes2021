@@ -1,0 +1,5 @@
+$$ FillEntrantLists entry, rcx = step object. Dump every stored entrant of reg 17 and 23 (team dword of each 16-byte entry), then drop this breakpoint.
+.printf "FILL obj=%p outer=%p..%p\n", @rcx, poi(@rcx+0x18), poi(@rcx+0x20)
+.for (r $t6 = poi(@rcx+0x18); @$t6 < poi(@rcx+0x20); r $t6 = @$t6 + 0x30) { .if ((wo(@$t6) == 0n17) | (wo(@$t6) == 0n23)) { .printf "STORED reg=%d entry=%p n=%d\n", wo(@$t6), @$t6, (poi(@$t6+0x18) - poi(@$t6+0x10)) / 0x10; dd poi(@$t6+0x10) L((poi(@$t6+0x18) - poi(@$t6+0x10)) / 4) } }
+bc 3
+gc

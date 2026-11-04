@@ -789,3 +789,21 @@ Four probe runs on the VM, each a new regular Master League with Arsenal, create
   Reg 17 slot 1 and reg 23 slot 0 both got their final values this way. **confirmed** (runtime stacks plus decompile).
 - **So the draw happens in one of the ML season steps** that `0x141367290` dispatches (step codes 0 to 13) before the refill. They fill the stored entrant lists, and the refill copies them in order. Which step, and which random source, is **not read yet**.
 - **Next probe:** watch the stored entrant entries of reg 17 or reg 23 while those steps run.
+
+## 2026-11-04: the user's league order: a xorshift128 shuffle with the derby rival placed mid-list (Track B, VM probes 14 and 15)
+
+Logs: `private-reference/probes/drawprobe_run14a.log` and `drawprobe_run15.log`. Scripts: `tests/behaviour/cdb/mlswap/main14.txt` and `main15.txt` with their sub-scripts. Each run was a new regular Master League with Arsenal.
+
+- **Where.** `Competition_Season_RunMLSteps` step 0/1 → `Competition_SeasonEnd_FilterLeaguesByConfederation` `0x141365C50` → `Competition_Season_StoreLeagueEntrants` `0x141365ED0`. For each league it reads the live list (`0x1415194D0`), calls `Competition_Season_OrderUserLeague` `0x1413665F0`, and stores the result (`Competition_Season_StoreEntrants` `0x14135B8E0`). FillEntrantLists later copies it back in order (previous entry). Run 14 saw reg 17's entry appended already complete, from `0x14135B8E0`. **confirmed**.
+- **Only the user's league changes.** Run 15 bracketed `0x1413665F0` for 18 league calls (10 to 24 teams). 17 come back unchanged. Reg 17 goes in as `0x194000 0x1AC001 0x5E4002 0x5E8003 …` (allocation order) and comes out as `0x194000 0x418800E 0x5E8003 0x1A0008 …`. **confirmed**.
+- **Algorithm** (decompile, **probable**):
+  1. Take the user club as the first team for which `0x14151AD90` is false.
+  2. Split the others by `Team_GetRelation` `0x1414BB220`(user, team). Kinds 2 and 3, likely derby rivals, are kept apart. The rest go through `Random_ShuffleTeams` `0x14152CB20`.
+  3. `Random_ShuffleTeams` copies the list, then repeatedly moves element `rand % remaining` to the output.
+  4. Place the related club at `rand % 5 + ceil(n/2) - 2`, around mid-list, so the derby falls mid-season.
+  5. The user club stays at index 0.
+
+  Run 15 logged 18 draws from the shuffle for 19 other clubs (18 shuffled plus 1 rival) and one more draw from `0x141366B47`, the position draw. **confirmed** counts.
+- **RNG:** `Random_Xorshift128_Below` `0x1415872F0` is Marsaglia xorshift128 (`t = x ^ x << 11`, `w' = w ^ w >> 19 ^ t ^ t >> 8`) on four dwords at `*Random_Xorshift128_StatePtr` (`0x1437066A8`). It returns the value modulo `*param`. **confirmed** (decompile and runtime calls). `Random_ShuffleTeams` uses it unless `edit+0x183789C` is 0 or 1, in which case another source is used (`0x140A923F0` path, not read). The earlier MT19937 runs saw no draws because this generator is not MT.
+- **Cups** are not ordered here. Their lists arrive in other steps; not read.
+- **For a bit-exact port:** capture the four state dwords and `edit+0x183789C` at `0x1413665F0` entry, then replay the shuffle against the run's output order. One more VM run.

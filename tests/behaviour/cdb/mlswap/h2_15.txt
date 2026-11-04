@@ -1,0 +1,4 @@
+$$ 0x14152D840 entry. Inside 0x1413665F0: log (capped at 300). Outside: drop this breakpoint (it is hot), ent15 re-arms it.
+.if (@$t4 == 1) { r $t8 = @$t8 + 1; .printf "H2 rcx=%p rdx=%p r8=%p ret=%p\n", @rcx, @rdx, @r8, poi(@rsp) } .else { bc 3 }
+.if (@$t8 >= 0n300) { bc 3; .echo H2CAP }
+gc

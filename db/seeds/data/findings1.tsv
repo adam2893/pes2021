@@ -49,3 +49,4 @@
 0x1436fed48	global	MLSetup_ObjectPtr	probable	no	pointer to the ML setup object; stored at 0x1412615b4, passed to RebuildFromList from 0x141267173
 0x143705e10	global	EditData_OwnerPtr	confirmed	no	read by EditData_GetOwner; poi(poi(0x143705e10)+0x48) gave the live EditData (regular-ML read 2026-11-04)
 0x1429895b0	table	Knockout_ByeTable44	confirmed	no	44 x int32, 20 non-zero; read by the England Cup replay test (fixtures_test knockout_exe)
+0x1437066a8	global	Random_Xorshift128_StatePtr	probable	no	pointer to the 4-dword xorshift128 state read by 0x1415872F0

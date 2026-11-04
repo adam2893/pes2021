@@ -1,0 +1,7 @@
+$$ Return. Dump the same vector after the call, drop the return and helper breakpoints.
+r $t4 = 0
+r $t6 = (poi(@$t5+8) - poi(@$t5)) / 4
+.printf "RET %d n=%d\n", @$t1, @$t6
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@$t5) L@$t6 }
+bc 1 2 3
+gc

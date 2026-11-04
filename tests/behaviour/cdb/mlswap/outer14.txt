@@ -1,0 +1,7 @@
+$$ Outer end pointer written. If the newest entry is reg 17 or 23, log it with a stack. For reg 17 also watch its inner end pointer. Capped at 400 hits.
+r $t1 = @$t1 + 1
+r $t6 = poi(@$t5+0x20) - 0x30
+.if ((wo(@$t6) == 0n17) | (wo(@$t6) == 0n23)) { .printf "OUT %d reg=%d entry=%p inner=%p..%p rip=%p\n", @$t1, wo(@$t6), @$t6, poi(@$t6+0x10), poi(@$t6+0x18), @rip; k 14 }
+.if ((wo(@$t6) == 0n17) & (@$t3 == 0)) { r $t3 = @$t6; ba2 w8 @$t6+0x18 "$$>< C:/games/PES2021/probe6/inner14.txt" }
+.if (@$t1 >= 0n400) { bc 1; .echo OUTCAP }
+gc

@@ -1,0 +1,12 @@
+$$ Entry. Save the vector, dump it, arm the helper breakpoints, break at the return address. Capped at 60 calls.
+r $t1 = @$t1 + 1
+r $t5 = @rdx
+r $t4 = 1
+r $t6 = (poi(@$t5+8) - poi(@$t5)) / 4
+.printf "ENT %d vec=%p n=%d ret=%p\n", @$t1, @$t5, @$t6, poi(@rsp)
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@$t5) L@$t6 }
+ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/h1_15.txt"
+ba3 e1 0x14152d840 "$$>< C:/games/PES2021/probe6/h2_15.txt"
+ba1 e1 poi(@rsp) "$$>< C:/games/PES2021/probe6/ret15.txt"
+.if (@$t1 >= 0n60) { bc 0; .echo ENTCAP }
+gc

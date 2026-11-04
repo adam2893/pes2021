@@ -60,3 +60,12 @@
 0x141363040	Competition_Season_ResetRegulation	guess	no	called before ClearRegulationTeams for each regulation in FillEntrantLists; runtime writes 0x197FFF then 0xFFFFFFFF into slot 0 via 0x1414C976B/0x1414C9781 (drawprobe run13)
 0x1411d3810	Random_MT_Variant3	guess	no	third MT19937 body (0x9908B0DF), calls the refill 0x140ED4A00; not hit during ML setup (drawprobe run11)
 0x140ed4a00	Random_MT_Refill	probable	no	MT19937 twist of the 2N buffer (0x9908B0DF)
+0x141365ed0	Competition_Season_StoreLeagueEntrants	probable	no	per regulation id: live team list (0x1415194D0), OrderUserLeague, then StoreEntrants; runtime stack drawprobe run14a
+0x14135b8e0	Competition_Season_StoreEntrants	probable	no	writes a regulation's team list into the step object's 0x30-stride entry (entrants at +0x10, 16 bytes each); runtime: reg 17 entry appended complete (drawprobe run14a)
+0x1415194d0	Competition_Regulation_GetTeams	guess	no	fills a u32 vector with a regulation's teams (input of OrderUserLeague equals the live list, drawprobe run15)
+0x1413665f0	Competition_Season_OrderUserLeague	confirmed	no	runtime: the only one of 18 league calls that changes its list is the user's league (drawprobe run15); finds the user club (0x14151AD90), splits others by relation (0x1414BB220 kind 2/3 kept apart), shuffles the rest (Random_ShuffleTeams), places the related club at rand%5 + ceil(n/2) - 2
+0x14152cb20	Random_ShuffleTeams	probable	no	copies the vector, then repeatedly takes element rand % remaining into the output; rand = Random_Xorshift128_Below unless edit+0x183789C is 0 or 1 (then 0x140A923F0 path)
+0x1415872f0	Random_Xorshift128_Below	confirmed	no	Marsaglia xorshift128 on the 4-dword state at *Random_Xorshift128_StatePtr, returns value % *param (0 if *param == 0); falls back to an import call when the pointer is null; runtime: 18 calls from Random_ShuffleTeams for the user's 20-team league (drawprobe run15)
+0x1414bb220	Team_GetRelation	guess	no	(edit, team a, team b, &x, &kind); OrderUserLeague keeps clubs with kind 2 or 3 out of the shuffle (likely derby rivals)
+0x14151ad90	Team_IsCpuControlled	guess	no	OrderUserLeague takes the first team for which this returns false as the user club
+0x14152d840	Competition_Season_OrderUserLeague_Helper	guess	no	thunk called once per OrderUserLeague with the user handle (drawprobe run15 H2)

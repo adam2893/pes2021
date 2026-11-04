@@ -1,0 +1,9 @@
+$$ Entrant-list probe. Competition_Season_RunMLSteps (0x141367290) entry, rcx = step object. Its +0x18..+0x20 vector holds 0x30-byte entries (u16 regulation id at +0, vector of 16-byte entrants at +0x10..+0x18, team at +0). Watch the outer end pointer, then the reg 17 entry's inner end pointer, log each push with a stack. At Competition_Season_FillEntrantLists (0x14135BFF0) entry dump the stored lists of reg 17 and 23.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t2 = 0
+r $t3 = 0
+ba0 e1 0x141367290 "$$>< C:/games/PES2021/probe6/arm14.txt"
+ba3 e1 0x14135bff0 "$$>< C:/games/PES2021/probe6/fill14.txt"
+bl
+g

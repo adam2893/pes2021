@@ -1,0 +1,6 @@
+$$ Reg 17 inner end pointer written. Log entrant count, the newest team and a stack. Capped at 60 hits.
+r $t2 = @$t2 + 1
+.printf "IN %d n=%d team=%x rip=%p\n", @$t2, (poi(@$t3+0x18) - poi(@$t3+0x10)) / 0x10, dwo(poi(@$t3+0x18) - 0x10), @rip
+k 14
+.if (@$t2 >= 0n60) { bc 2; .echo INCAP }
+gc

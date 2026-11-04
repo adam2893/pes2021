@@ -832,3 +832,16 @@ Probe `tests/behaviour/cdb/mlswap/main17.txt` (log `private-reference/probes/dra
 - **Exact replay with nothing fitted.** Fed those answers, `order_user_league` reproduces all 20 output handles and the final xorshift state (`eb293cfc c795fa99 20dff14b cc906672`). The rival slot is pos 12. **confirmed**; ctest `league_order` (pes-porter added the case). This makes the Arsenal case's fitted answer (Tottenham rival, Chelsea related) consistent with how the game behaves, though still not read for Arsenal.
 - **The user club is not always first in the input.** Here it was at index 12 and was moved to the front. Its input position follows file order.
 - **Still open:** the relation table, what `x` means (9 for Liverpool, 1 for City), the eligibility table and the sort comparator. The mode 0 and 1 random path, the seeding, and the cup draws are also open.
+
+## 2026-11-04: derby relations come from Derby.bin; the rival comes from a static pair table (Track B)
+
+Static reading (Ghidra plus disassembly), checked against probe 17 and the Arsenal replay.
+
+- **Relation data is `Derby.bin`.** It is `common/etc/pesdb/Derby.bin` in `dt80_100E_x64.cpk`: WESYS plus zlib, unpacking to 3048 bytes = 254 records of `{u32 team_a, u32 team_b, u32 c}`, with no duplicate pairs.
+  - `Pesdb_LoadTables` `0x1414F2460` collects the records, sorts them (`0x1414ED350`), caps them at 300 and packs each one with `Derby_Pack` `0x1414FD750` into `edit+0x184B5E4`. The packing is `x = c & 0x1FF`, `kind = (c >> 10) & 3`.
+  - `Team_GetRelation` `0x1414BB220` calls `Team_FindDerby` `0x1414BB110`, which matches the unordered id pair and keeps the last match. `Derby_GetField` `0x1414FD700` reads the packed fields.
+
+  **confirmed**: the file's Man United rows are City (`c = 1`) and Liverpool (`c = 9`), both kind 0, which equals probe 17's runtime `x = 1` and `x = 9`. Arsenal's rows are Tottenham (`c = 3`) and Chelsea (`c = 4`), both kind 0, which is the related set the Arsenal replay had to fit. Kinds across the file: 0 ×148, 1 ×51, 2 ×53, 3 ×2. Kinds 2 and 3 do not count as related for the league order.
+- **The rival is chosen by a static table.** `Competition_Season_IsRivalEligible` `0x141590560` is true when (user id, club id) is one of 0x50 pairs at `Competition_RivalPairTable` `0x142991AE0`. Ids go through `Team_IdOfHandle` `0x1415185E0` and `Team_IdFromHandle` `0x1414BDB20`. The table holds (100, 103) Man United–Liverpool and (101, 179) Arsenal–Tottenham, and has no (100, 173) entry, so City is not eligible. **confirmed** against probe 17's ELIG results, and the Arsenal rival is now read, not fitted.
+- **Related-list sort:** `Competition_Season_SortRelatedByValue` `0x14152D840` (body `0x144ADF700`) is an exchange sort, descending, by a u32 per-team value in a run-time table at `edit+0x16705A8`. Its source is unknown, so it stays a hook. Both captures leave one related club after the rival is removed, so the sort does not affect them. **probable**.
+- **Correction:** `0x14152D840` was earlier named `Competition_Season_OrderUserLeague_Helper`; it is the sort.

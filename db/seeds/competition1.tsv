@@ -66,7 +66,13 @@
 0x1413665f0	Competition_Season_OrderUserLeague	confirmed	no	runtime: the only one of 18 league calls that changes its list is the user's league (drawprobe run15); finds the user club (0x14151AD90), splits others by relation (0x1414BB220 kind 2/3 kept apart), shuffles the rest (Random_ShuffleTeams), places the related club at rand%5 + ceil(n/2) - 2
 0x14152cb20	Random_ShuffleTeams	probable	no	copies the vector, then repeatedly takes element rand % remaining into the output; rand = Random_Xorshift128_Below unless edit+0x183789C is 0 or 1 (then 0x140A923F0 path)
 0x1415872f0	Random_Xorshift128_Below	confirmed	no	Marsaglia xorshift128 on the 4-dword state at *Random_Xorshift128_StatePtr, returns value % *param (0 if *param == 0); falls back to an import call when the pointer is null; runtime: 18 calls from Random_ShuffleTeams for the user's 20-team league (drawprobe run15)
-0x1414bb220	Team_GetRelation	guess	no	(edit, team a, team b, &x, &kind); OrderUserLeague keeps clubs with kind 2 or 3 out of the shuffle (likely derby rivals)
+0x1414bb220	Team_GetRelation	probable	no	(edit, team a, team b, &x, &kind) via Team_FindDerby on team ids; OrderUserLeague treats a club as related when found and kind is not 2 or 3; runtime results match Derby.bin (probe 17)
 0x14151ad90	Team_IsCpuControlled	guess	no	OrderUserLeague takes the first team for which this returns false as the user club
-0x14152d840	Competition_Season_OrderUserLeague_Helper	guess	no	thunk called once per OrderUserLeague with the user handle (drawprobe run15 H2)
-0x141590560	Competition_Season_IsRivalEligible	guess	no	OrderUserLeague takes the first related club for which this is true as the rival (else the last related club); compares a team property (0x1415185E0) against a table of 0x50 pairs; not ported (predicate input)
+0x14152d840	Competition_Season_SortRelatedByValue	probable	no	thunk to 0x144ADF700: exchange sort of the related list, descending by a u32 per-team value from edit+0x16705A8 (16-byte entries, count edit+0x1673488; missing team = 0xFFFFFFFF)
+0x141590560	Competition_Season_IsRivalEligible	probable	no	true iff (user id, team id) is one of the 0x50 pairs in Competition_RivalPairTable; ids via Team_IdFromHandle; contains (100,103) and (101,179), matching probe 17 and the Arsenal fit
+0x1414bb110	Team_FindDerby	probable	no	scans edit+0x184B5E4 (8-byte packed entries, count edit+0x184BF44) for the unordered id pair, keeps the last match, returns x (field 0) and kind (field 3)
+0x1414fd700	Derby_GetField	probable	no	packed derby entry: 0 = x (dword0 >> 18 & 0x1FF), 1 = team a (dword0 & 0x3FFFF), 2 = team b (dword1 & 0x3FFFF), 3 = kind (dword0 >> 27 & 0xF)
+0x1414fd750	Derby_Pack	probable	no	packs a Derby.bin record {a, b, c}: x = c & 0x3FF masked to 9 bits, kind = (c >> 10) & 3
+0x1414f2460	Pesdb_LoadTables	guess	no	pesdb load step; collects Derby.bin records, sorts them (0x1414ED350), caps at 300 (0x12C) and packs them into edit+0x184B5E4
+0x1414bdb20	Team_IdFromHandle	probable	no	(id << 14 >> 14) & 0x23FFF, 0x23FFF for out-of-range ids
+0x1415185e0	Team_IdOfHandle	probable	no	thunk: 0x7FFF for the invalid handle, else Team_IdFromHandle(handle >> 14)

@@ -143,27 +143,32 @@ function	GameMode_SetId	0x14149a570	0x14149a570	33 C0 83 FA 3D 0F 42 C2 89 81 F0
 function	GameMode_GetKind	0x14149f4f0	0x14149f4f0	8B 81 F0 00 00 00 33 C9 83 F8 3D 0F 43 C1
 function	Competition_RegulationTable_LowerBound	0x1414b7fe0	0x1414b7fe0	4C 8B CA 48 B8 75 6E AF 25 87 B8 CA 14
 function	Competition_RegulationTable_GetOrBlank	0x1414bb000	0x1414bb000	40 53 48 83 EC 20 B8 FF FF 00 00 44 0F B7 C2
+function	Team_FindDerby	0x1414bb110	0x1414bb110	48 89 5C 24 20 55 56 57 41 54 41 56 48 83 EC 20 4C 8B F1
 function	Team_GetRelation	0x1414bb220	0x1414bb220	48 83 EC 38 48 8B 44 24 60 41 C1 E8 0E
 function	Edit_Tables_RecountSlots	0x1414bc0a0	0x1414bc0a0	48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 15 ?? ?? ?? ??
 function	Competition_MatchTable_AllocFree	0x1414bc710	0x1414bc710	4C 8B C9 33 C0 B9 FF FF 00 00 66 0F 1F 44 00 00
 function	Competition_RegulationTable_Find	0x1414bc860	0x1414bc860	83 B9 9C 78 83 01 02 44 0F B7 D2 4C 8B C9
 function	Competition_RegulationTable_FindByTeam	0x1414bca80	0x1414bca80	48 89 5C 24 08 89 54 24 10 57 48 83 EC 20 4C 8B C1
+function	Team_IdFromHandle	0x1414bdb20	0x1414bdb20	83 CA FF 8B C1 C1 E0 0E 81 F9 FF FF 03 00 0F 47 C2 C1 E8 0E
 function	Competition_Regulation_AppendTeam	0x1414c9a10	0x1414c9a10	44 8B 81 08 03 00 00 4C 8B C9 41 8B C0
 function	Competition_Regulation_SetDivision	0x1414c9cc0	0x1414c9cc0	81 A1 04 03 00 00 FF FF FF 3F 0F B6 C2
 function	Competition_Regulation_AddRoundIndex	0x1414c9db0	0x1414c9db0	33 C0 4C 8D 81 88 00 00 00 44 8B D0
 function	Competition_Regulation_SetTeamAt	0x1414ca040	0x1414ca040	0F B7 81 0A 03 00 00 83 E0 7F 3B D0
 function	Competition_RegulationLoader_BuildTable	0x1414f1480	0x1414f1480	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E8 48 81 EC 18 01 00 00 48 C7 45 F8 FE FF FF FF
+function	Pesdb_LoadTables	0x1414f2460	0x1414f2460	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 08 FF FF FF 48 81 EC D0 01 00 00 48 C7 45 B0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 C0 00 00 00 48 8B D9
 function	Competition_RegulationLoader_ParseRecord	0x1414f7e80	0x1414f7e80	48 89 5C 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 02
+function	Derby_Pack	0x1414fd750	0x1414fd750	4C 8B D1 45 85 C0 75 ?? 0F B7 42 08
 function	Competition_Team_GetLeagueRegulation	0x141510280	0x141510280	48 89 4C 24 08 41 54 41 55 41 56 48 83 EC 40
 function	Competition_Match_TieOutcome	0x141514cd0	0x141514cd0	48 89 5C 24 08 44 88 44 24 18 89 54 24 10
 function	Competition_Match_ResultKind	0x141515300	0x141515300	40 53 56 57 48 83 EC 30 8B F1 E8 ?? ?? ?? ??
+function	Team_IdOfHandle	0x1415185e0	0x144adc120	8B 11 89 D1 8B 05 ?? ?? ?? ?? 31 C1
 function	Competition_Regulation_GetTeams	0x1415194d0	0x1415194d0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 20 57 48 83 EC 20 0F B7 FA
 function	Team_IsCpuControlled	0x14151ad90	0x14151ad90	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 13 48 8B 48 48 E8 ?? ?? ?? ?? 0F B6 80 1D 04 00 00
 function	Competition_RegulationTable_Exists	0x14151d190	0x14151d190	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 33 D2 48 8B 40 48
 function	Competition_Regulation_IsSingleLegRound	0x14151d1e0	0x14151d1e0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 8B EA 0F B7 F1
 function	Competition_Regulation_SetEntrants	0x141522b50	0x141522b50	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 41 0F B6 E8 48 8B FA
 function	Random_ShuffleTeams	0x14152cb20	0x14152cb20	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 90 00 00 00 48 C7 45 07 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 2F 4C 8B F1
-function	Competition_Season_OrderUserLeague_Helper	0x14152d840	0x144adf700	48 89 4C 24 08 53 41 55 48 81 EC 98 00 00 00 48 89 CB
+function	Competition_Season_SortRelatedByValue	0x14152d840	0x144adf700	48 89 4C 24 08 53 41 55 48 81 EC 98 00 00 00 48 89 CB
 function	Competition_TeamList_SortByValueDesc	0x14152de60	0x14152de60	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 48 48 C7 45 D8 FE FF FF FF 4C 8B E1
 function	Competition_TeamList_CopySortedByValue	0x14152e120	0x14152e120	48 89 5C 24 18 48 89 74 24 20 41 56 48 83 EC 20 48 8B 01
 function	Competition_Regulation_GetLeagueFixtureFlag	0x141546a40	0x141546a40	66 89 4C 24 08 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF

@@ -62,6 +62,13 @@ int main() {
   put32(e, 0, 1234); put32(e, 4, 9); put32(e, 8, 77 | (3u << 8));
   auto ev = parse_entries(e.data(), e.size());
   CHECK(ev.size() == 1 && ev[0].team_id == 1234 && ev[0].row_id == 9 && ev[0].comp_id == 77 && ev[0].slot == 3);
+  Bytes dr(kDerbySize * 2, 0);
+  put32(dr, 0, 100); put32(dr, 4, 173); put32(dr, 8, 1);
+  put32(dr, 12, 7); put32(dr, 16, 9); put32(dr, 20, 0x1ff | (3u << 10) | (1u << 9));
+  auto dv = parse_derbies(wrap(dr).data(), wrap(dr).size());
+  CHECK(dv.size() == 2 && dv[0].team_a == 100 && dv[0].team_b == 173 && dv[0].x == 1 && dv[0].kind == 0);
+  CHECK(dv[1].team_a == 7 && dv[1].team_b == 9 && dv[1].x == 0x1ff && dv[1].kind == 3 && dv[1].c == 0xfff);
+  CHECK(throws([&] { parse_derbies(dr.data(), 13); }));
   Bytes k(kKindSize, 0);
   k[0] = 4; std::memcpy(&k[0x41], "LEAGUE", 6);
   auto kv = parse_kinds(k.data(), k.size());

@@ -7,7 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
 add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp)
-target_include_directories(pes_game PUBLIC src/game)
+target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
 # Portable engine: file formats. No SDL, no platform headers.
@@ -89,6 +89,6 @@ else()
   set_target_properties(pes_host PROPERTIES MACOSX_BUNDLE OFF)
 endif()
 add_executable(league_order_test tests/game/league_order_test.cpp)
-target_link_libraries(league_order_test PRIVATE pes_game)
+target_link_libraries(league_order_test PRIVATE pes_game pes_engine)
 target_compile_definitions(league_order_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME league_order COMMAND league_order_test)

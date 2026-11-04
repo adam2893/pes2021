@@ -50,3 +50,4 @@
 0x143705e10	global	EditData_OwnerPtr	confirmed	no	read by EditData_GetOwner; poi(poi(0x143705e10)+0x48) gave the live EditData (regular-ML read 2026-11-04)
 0x1429895b0	table	Knockout_ByeTable44	confirmed	no	44 x int32, 20 non-zero; read by the England Cup replay test (fixtures_test knockout_exe)
 0x1437066a8	global	Random_Xorshift128_StatePtr	probable	no	pointer to the 4-dword xorshift128 state read by 0x1415872F0
+0x142991ae0	table	Competition_RivalPairTable	probable	no	0x50 pairs of i32 {user team id, rival team id} read by Competition_Season_IsRivalEligible

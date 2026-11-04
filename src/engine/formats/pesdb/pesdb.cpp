@@ -104,6 +104,17 @@ std::vector<CompetitionEntry> parse_entries(const uint8_t* d, size_t n) {
   return out;
 }
 
+std::vector<Derby> parse_derbies(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kDerbySize, "Derby");
+  std::vector<Derby> out(raw.size() / kDerbySize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kDerbySize];
+    const uint32_t c = u32(r + 8);
+    out[i] = {u32(r), u32(r + 4), c, c & 0x1ff, (c >> 10) & 3};
+  }
+  return out;
+}
+
 std::vector<CompetitionKind> parse_kinds(const uint8_t* d, size_t n) {
   const auto raw = table(d, n, kKindSize, "CompetitionKind");
   std::vector<CompetitionKind> out(raw.size() / kKindSize);

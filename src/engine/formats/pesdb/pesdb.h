@@ -23,7 +23,7 @@ std::vector<uint8_t> unwrap(const uint8_t* data, size_t size);
 uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned width);
 
 constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
-                 kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352;
+                 kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352, kDerbySize = 12;
 
 struct Player {  // Player.bin record, 312 bytes
   uint32_t id = 0;             // +0x08
@@ -60,6 +60,14 @@ struct CompetitionEntry {  // CompetitionEntry.bin record, 12 bytes
   uint32_t slot = 0;     // dword at +8 >> 8 (1-based)
 };
 
+struct Derby {  // Derby.bin record, 12 bytes: related club pair (ids, not handles)
+  uint32_t team_a = 0;  // +0
+  uint32_t team_b = 0;  // +4
+  uint32_t c = 0;       // +8 raw
+  uint32_t x = 0;       // c & 0x1ff
+  uint32_t kind = 0;    // (c >> 10) & 3; 2 and 3 do not count as related for the league order
+};
+
 struct CompetitionKind {  // CompetitionKind.bin record, 88 bytes
   uint8_t id = 0;        // +0, 1..9
   std::string name;      // +0x04, 61 bytes (Japanese UTF-8)
@@ -87,6 +95,7 @@ std::vector<Player> parse_players(const uint8_t* data, size_t size);
 std::vector<Team> parse_teams(const uint8_t* data, size_t size);
 std::vector<Competition> parse_competitions(const uint8_t* data, size_t size);
 std::vector<CompetitionEntry> parse_entries(const uint8_t* data, size_t size);
+std::vector<Derby> parse_derbies(const uint8_t* data, size_t size);
 std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
 std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);
 

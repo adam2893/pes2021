@@ -16,3 +16,4 @@ RegulationRecord	0x7e	0x2	division_below	u16	probable	SwapUserClubDivision moves
 EditData	0x1789468	0x4	ml_setup_team_key	u32	guess	compared with DAT_14351ae44 >> 14 (invalid) before the division swap; 0x3ffff in both Original Lineup and regular ML
 ModeDataCreation	0x78	0x4	mode_kind	u32	guess	9 and 10 branch the ML setup (9: user club into the division below)
 EditData	0x17893f4	0x1	ml_lineup_kind	u8	confirmed	0 = Master League Original Lineup (club moved down a division), 1 = Club Team Lineup; branch test at 0x141262660 (probe9 2026-11-04)
+EditData	0x1787a48	0x80	ml_setup_team_map	u32[32]?	guess	read by 0x140ADF660 and written by 0x14126B270 (FINDINGS 2026-11-04)

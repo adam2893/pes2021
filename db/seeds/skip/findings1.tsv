@@ -46,3 +46,5 @@
 0x14126266d	move-down path start in Competition_MLSetup_SwapUserClubDivision (probe9 breakpoint)
 0x14126297a	lineup-flag-set path in Competition_MLSetup_SwapUserClubDivision (probe9 breakpoint)
 0x141262660	cmp byte [edit+0x17893f4] in Competition_MLSetup_SwapUserClubDivision
+0x144758530	relocated ordinary function outside the catalogued starts (thunk target); role: collects list-0x4D clubs into setup+0x128, see FINDINGS 2026-11-04
+0x1414bcce0	read only as the index source called by 0x14126B270; body not read

@@ -1,0 +1,10 @@
+$$ RebuildFromList returned. Find live regs 23 and 17, print their first 4 team slots, set the write watches, drop this breakpoint.
+bc 1
+r $t5 = poi(poi(0x143705e10)+0x48)
+r $t3 = 0
+r $t4 = 0
+.for (r $t6 = 0; @$t6 < dwo(@$t5+0xd0bcf4); r $t6 = @$t6 + 1) { r $t0 = @$t5+0xc12e9c+@$t6*0x314; .if (wo(@$t0) == 0n23) { r $t3 = @$t0 }; .if (wo(@$t0) == 0n17) { r $t4 = @$t0 } }
+.printf "LIVE edit=%p count=%d reg23=%p reg17=%p\n", @$t5, dwo(@$t5+0xd0bcf4), @$t3, @$t4
+.if (@$t3 != 0) { .printf "R23 n=%d\n", wo(@$t3+0x30a) & 0x7f; dd @$t3+0x170 L4; ba2 w4 @$t3+0x170 "$$>< C:/games/PES2021/probe6/w23b.txt" }
+.if (@$t4 != 0) { .printf "R17 n=%d\n", wo(@$t4+0x30a) & 0x7f; dd @$t4+0x170 L4; ba3 w4 @$t4+0x174 "$$>< C:/games/PES2021/probe6/w17b.txt" }
+gc

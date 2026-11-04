@@ -1,0 +1,8 @@
+$$ Draw probe. Competition_MLSetup_BuildTeams (0x14126C640) entry arms hw breakpoints on Random_MT_BoundedDraw (0x140ED46C0) and Random_MT_Next (0x141413270), RegulationTable_RebuildFromList (0x14126F7E0) entry disarms them. Scripts: arm10, draw10, next10, disarm10.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t8 = 0
+r $t9 = 0
+ba0 e1 0x14126c640 "$$>< C:/games/PES2021/probe6/arm10.txt"
+ba3 e1 0x14126f7e0 "$$>< C:/games/PES2021/probe6/disarm10.txt"
+bl
+g

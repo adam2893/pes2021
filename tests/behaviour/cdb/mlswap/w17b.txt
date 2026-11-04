@@ -1,0 +1,7 @@
+$$ Write to live reg 17 team slot 1. Log value, rip, registers and stack. Capped at 25 hits.
+r $t2 = @$t2 + 1
+.printf "W17 %d val=%x rip=%p\n", @$t2, dwo(@$t4+0x174), @rip
+r
+k 25
+.if (@$t2 >= 0n25) { bc 3; .echo W17CAP }
+gc

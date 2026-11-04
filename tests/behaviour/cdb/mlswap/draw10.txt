@@ -1,0 +1,7 @@
+$$ Random_MT_BoundedDraw entry, rcx = {state*, ?, bound}. Log return address, bound, MT index, dump the state at the first hit, short stack. Capped at 20000 hits.
+r $t8 = @$t8 + 1
+.printf "D %d ret=%p bound=%x state=%p idx=%x\n", @$t8, poi(@rsp), dwo(@rcx+0x10), poi(@rcx), dwo(poi(@rcx))
+.if (@$t8 == 1) { .writemem C:\games\PES2021\probe6\mt_draw.bin poi(@rcx) L0x1388 }
+kc 6
+.if (@$t8 >= 0n20000) { bc 1; .echo DCAP }
+gc

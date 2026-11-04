@@ -50,3 +50,13 @@
 0x140ed46c0	Random_MT_BoundedDraw	probable	no	MT19937 temper (0x9908B0DF, 0xFF3A58AD, 0xFFFFDF8C) with rejection loop while value > bound (param+0x10): uniform-int draw
 0x141413270	Random_MT_Next	probable	no	MT19937 genrand with default seed 0x1571 (5489) on first use
 0x1414136a0	Random_MT_InitByArray	probable	no	MT19937 init_by_array (19650218 = 0x12BD6AA, 1664525 = 0x19660D)
+0x141367290	Competition_Season_RunMLSteps	probable	no	ML modes 0x12-0x14 (setup kind at 0x14149A470 +0xF0): runs a list of step codes 0-13 (switch), collects the step object's regulation ids, then calls Competition_Season_FillEntrantLists; reached from Competition_Season_BuildSeason (runtime stack, drawprobe run13)
+0x14135bff0	Competition_Season_FillEntrantLists	confirmed	no	per regulation in obj+0x18 (stride 0x30): clears its live team list (0x141363040, 0x141363170) then rebuilds it from the stored entrant list (0x141353CD0) via Competition_Regulation_SetEntrants; runtime: live reg 17 and 23 slots written from here (drawprobe run13)
+0x141353cd0	Competition_Season_GetEntrantTeams	probable	no	copies the team dword of each 16-byte stored entrant (0x141353750) into a u32 vector, in stored order
+0x141353750	Competition_Season_GetStoredEntrants	probable	no	finds the regulation in a 0x30-stride list (id at +0, vector of 16-byte entries at +0x10) and appends those entries in order
+0x141522b50	Competition_Regulation_SetEntrants	confirmed	no	clears the live list (0x1414C9740), appends every valid handle in order (Regulation_AppendTeam), sets a flag (0x1414CA020) and finishes (0x1414C97A0); runtime writes at 0x1414C9A57/0x1414C9A6B (drawprobe run13)
+0x1414c9a10	Competition_Regulation_AppendTeam	confirmed	no	writes the handle at +0x170 + entrants*4 and increments entrants ((+0x308 >> 16) & 0x7F) while below 48
+0x141363170	Competition_Season_ClearRegulationTeams	probable	no	runtime: SetTeamAt(.., 0xFFFFFFFF) on live reg 17 before the refill (drawprobe run13); also called from Competition_SeasonEnd_FilterLeaguesByConfederation
+0x141363040	Competition_Season_ResetRegulation	guess	no	called before ClearRegulationTeams for each regulation in FillEntrantLists; runtime writes 0x197FFF then 0xFFFFFFFF into slot 0 via 0x1414C976B/0x1414C9781 (drawprobe run13)
+0x1411d3810	Random_MT_Variant3	guess	no	third MT19937 body (0x9908B0DF), calls the refill 0x140ED4A00; not hit during ML setup (drawprobe run11)
+0x140ed4a00	Random_MT_Refill	probable	no	MT19937 twist of the 2N buffer (0x9908B0DF)

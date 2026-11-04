@@ -1,0 +1,8 @@
+$$ Draw probe 2. BuildTeams (0x14126C640) entry arms hw breakpoints on Random_MT_BoundedDraw (0x140ED46C0), Random_MT_Next (0x141413270) and the third MT user 0x1411D3810. They stay armed (no disarm), each capped. Probe 1 saw no draws between BuildTeams and RebuildFromList.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t7 = 0
+r $t8 = 0
+r $t9 = 0
+ba0 e1 0x14126c640 "$$>< C:/games/PES2021/probe6/arm11.txt"
+bl
+g

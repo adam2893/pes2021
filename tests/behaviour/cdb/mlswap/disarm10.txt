@@ -1,0 +1,4 @@
+$$ RegulationTable_RebuildFromList entry: report counts and disarm the draw breakpoints.
+.printf "DISARM_Rebuild draws=%d nexts=%d\n", @$t8, @$t9
+bc 1 2
+gc

@@ -1,0 +1,7 @@
+$$ BuildTeams entry: arm the three draw breakpoints once, then drop this one.
+.echo ARM_BuildTeams
+bc 0
+ba1 e1 0x140ed46c0 "$$>< C:/games/PES2021/probe6/draw10.txt"
+ba2 e1 0x141413270 "$$>< C:/games/PES2021/probe6/next10.txt"
+ba3 e1 0x1411d3810 "$$>< C:/games/PES2021/probe6/third11.txt"
+gc

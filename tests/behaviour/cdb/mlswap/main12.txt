@@ -1,0 +1,7 @@
+$$ Reorder watch. Probes 10 and 11 saw no MT draws during ML setup. At the first Competition_MLSetup_MapAllTeams (0x141266AB0) entry, rcx = setup object, find regulations 23 and 17 in the setup vector (setup+0x48..+0x50, stride 0x314, id at +0) and watch writes to reg 23 team slot 0 and reg 17 team slot 1 (+0x170 + i*4).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t2 = 0
+ba0 e1 0x141266ab0 "$$>< C:/games/PES2021/probe6/arm12.txt"
+bl
+g

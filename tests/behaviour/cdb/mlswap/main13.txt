@@ -1,0 +1,7 @@
+$$ Live reorder watch. Probe 12 showed the setup vector is freed and cups are not mapped there. At Competition_RegulationTable_RebuildFromList (0x14126F7E0) entry, put a one-shot hw breakpoint on its return address. There, EditData = poi(poi(0x143705E10)+0x48), find live regulations 23 and 17 (edit+0xC12E9C, stride 0x314, count edit+0xD0BCF4) and watch writes to reg 23 slot 0 and reg 17 slot 1.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t2 = 0
+ba0 e1 0x14126f7e0 "$$>< C:/games/PES2021/probe6/arm13.txt"
+bl
+g

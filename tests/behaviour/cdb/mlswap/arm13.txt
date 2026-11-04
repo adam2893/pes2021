@@ -1,0 +1,5 @@
+$$ RebuildFromList entry. Break once on the return address, then drop this breakpoint.
+.printf "REBUILD_ENTRY ret=%p\n", poi(@rsp)
+bc 0
+ba1 e1 poi(@rsp) "$$>< C:/games/PES2021/probe6/ret13.txt"
+gc

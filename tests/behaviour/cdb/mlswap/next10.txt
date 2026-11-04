@@ -1,0 +1,7 @@
+$$ Random_MT_Next entry, rcx = MT state (index at +0x9C0). Log return address and index, dump the state at the first hit, short stack. Capped at 20000 hits.
+r $t9 = @$t9 + 1
+.printf "N %d ret=%p idx=%x\n", @$t9, poi(@rsp), dwo(@rcx+0x9c0)
+.if (@$t9 == 1) { .writemem C:\games\PES2021\probe6\mt_next.bin @rcx L0x9c4 }
+kc 6
+.if (@$t9 >= 0n20000) { bc 2; .echo NCAP }
+gc

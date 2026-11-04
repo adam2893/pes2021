@@ -773,3 +773,19 @@ A non-invasive read of a running regular Master League: `tests/behaviour/cdb/sch
   So knockouts and groups are drawn, and the user's league gets a random order (it differs between runs, FINDINGS above). **confirmed** for the data; that the order is random is **probable**.
 - **RNG:** the exe has MT19937. `Random_MT_BoundedDraw` `0x140ED46C0` is a tempered draw with a rejection loop, like `std::uniform_int_distribution`. `Random_MT_Next` `0x141413270` (default seed 5489) and `Random_MT_InitByArray` `0x1414136A0` are a second instance. Which draw reorders the lists is **not found**. It sits after the mapping pass inside or after `0x14126C640`, and its callers go through indirect calls. **guess** that it is a `std::shuffle` over the MT.
 - **Consequence for the port:** a bit-exact replay of the draw needs the RNG seed or state captured at setup, which needs a VM probe. Until then, replays take the live team list as input, as they do now.
+
+## 2026-11-04: where the cup and user-league order is written (Track B, VM probes)
+
+Four probe runs on the VM, each a new regular Master League with Arsenal, created by the user. The scripts are `tests/behaviour/cdb/mlswap/main10.txt` to `main13.txt` with their arm, hit and watch files. The logs are `private-reference/probes/drawprobe_run{10_keep,11_keep,12,13}.log`.
+
+- **No MT19937 draw during ML setup.** Run 10 armed hardware breakpoints on `Random_MT_BoundedDraw` `0x140ED46C0` and `Random_MT_Next` `0x141413270` from `Competition_MLSetup_BuildTeams` to `RegulationTable_RebuildFromList`, and got 0 hits. Run 11 added `Random_MT_Variant3` `0x1411D3810` and kept all three armed through to the ML home screen, and again got 0 hits. **confirmed**. Whatever orders the lists, it does not use these generators. Earlier guess withdrawn: it is not a `std::shuffle` over them.
+- **The setup copy is not where the order is made.** Run 12 watched reg 23 slot 0 and reg 17 slot 1 in the setup vector. Reg 17 got its mapped handle from `MapAllTeams` (`0x1AC000` became `0x1AC001`). Reg 23 was never mapped. Afterwards the buffer was freed and reused by another thread. **confirmed**.
+- **Right after RebuildFromList, the user's league is still in allocation order and the England Cup is empty.** Reg 17 `+0x170` = `0x194000 0x1AC001 0x5E4002 0x5E8003`, and reg 23 has n = 0 (run 13). **confirmed**.
+- **The final order is written during season build.** The run 13 stacks go `Competition_Season_EventDriver` `0x141314FC0` → `Competition_Season_BuildSeason` `0x1413156E0` → `Competition_Season_RunMLSteps` `0x141367290` → `Competition_Season_FillEntrantLists` `0x14135BFF0`. For every regulation in its step object, that function:
+  - resets the regulation (`0x141363040`);
+  - clears the teams (`Competition_Season_ClearRegulationTeams` `0x141363170`);
+  - refills them through `Competition_Regulation_SetEntrants` `0x141522B50` and `Competition_Regulation_AppendTeam` `0x1414C9A10`, in the order of a stored entrant list (`0x141353CD0` and `0x141353750`, 16-byte entries).
+
+  Reg 17 slot 1 and reg 23 slot 0 both got their final values this way. **confirmed** (runtime stacks plus decompile).
+- **So the draw happens in one of the ML season steps** that `0x141367290` dispatches (step codes 0 to 13) before the refill. They fill the stored entrant lists, and the refill copies them in order. Which step, and which random source, is **not read yet**.
+- **Next probe:** watch the stored entrant entries of reg 17 or reg 23 while those steps run.

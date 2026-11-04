@@ -1,0 +1,6 @@
+$$ 0x1411D3810 entry (MT19937 code with 0x9908B0DF). Log return address and rcx, short stack. Capped at 20000 hits.
+r $t7 = @$t7 + 1
+.printf "T %d ret=%p rcx=%p\n", @$t7, poi(@rsp), @rcx
+kc 6
+.if (@$t7 >= 0n20000) { bc 3; .echo TCAP }
+gc

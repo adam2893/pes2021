@@ -1,0 +1,9 @@
+$$ MapAllTeams entry. Find reg 23 and reg 17 in the setup vector and set the two write watches, then drop this breakpoint.
+r $t3 = 0
+r $t4 = 0
+.for (r $t6 = poi(@rcx+0x48); @$t6 < poi(@rcx+0x50); r $t6 = @$t6 + 0x314) { .if (wo(@$t6) == 0n23) { r $t3 = @$t6 }; .if (wo(@$t6) == 0n17) { r $t4 = @$t6 } }
+.printf "ARM setup=%p vec=%p..%p reg23=%p reg17=%p\n", @rcx, poi(@rcx+0x48), poi(@rcx+0x50), @$t3, @$t4
+bc 0
+.if (@$t3 != 0) { .printf "R23 slot0=%x\n", dwo(@$t3+0x170); ba1 w4 @$t3+0x170 "$$>< C:/games/PES2021/probe6/w23.txt" }
+.if (@$t4 != 0) { .printf "R17 slot1=%x\n", dwo(@$t4+0x174); ba2 w4 @$t4+0x174 "$$>< C:/games/PES2021/probe6/w17.txt" }
+gc

@@ -46,4 +46,3 @@
 0x14126266d	move-down path start in Competition_MLSetup_SwapUserClubDivision (probe9 breakpoint)
 0x14126297a	lineup-flag-set path in Competition_MLSetup_SwapUserClubDivision (probe9 breakpoint)
 0x141262660	cmp byte [edit+0x17893f4] in Competition_MLSetup_SwapUserClubDivision
-0x14158b7e0	regulation-specific bye override lookup called by Competition_Knockout_HasByeAfter; not read

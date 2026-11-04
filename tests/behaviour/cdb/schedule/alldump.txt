@@ -1,0 +1,8 @@
+$$ Non-invasive read of a running Master League at its home screen. EditData = poi(poi(0x143705E10)+0x48). REG: every live regulation (id, +0x84 type, +0x300, +0x304, +0x308, +0x7E division below, +0x76 parent, team count) and its team handles (+0x170). MR: every used match record (index, +4, +0x14, +0x18, +8).
+r $t2 = qwo(qwo(0x143705e10)+0x48)
+.printf "E edit=%p reg_count=%d lineup=%x\n", @$t2, dwo(@$t2+0xd0bcf4), by(@$t2+0x17893f4)
+.for (r $t6 = 0; @$t6 < dwo(@$t2+0xd0bcf4); r $t6 = @$t6 + 1) { r $t3 = @$t2+0xc12e9c+@$t6*0x314; .printf "REG id=%d t84=%x w300=%08x w304=%08x w308=%08x below=%x parent=%x n=%d\n", wo(@$t3), dwo(@$t3+0x84), dwo(@$t3+0x300), dwo(@$t3+0x304), dwo(@$t3+0x308), wo(@$t3+0x7e), wo(@$t3+0x76), wo(@$t3+0x30a) & 0x7f; .for (r $t7 = 0; @$t7 < (wo(@$t3+0x30a) & 0x7f); r $t7 = @$t7 + 1) { .printf "RTH %d %d %x\n", wo(@$t3), @$t7, dwo(@$t3+0x170+@$t7*4) } }
+r $t5 = @$t2 + 0xe9ff08
+.for (r $t6 = 0; @$t6 < 0n13000; r $t6 = @$t6 + 1) { r $t7 = @$t5 + @$t6 * 0x254; .if ((dwo(@$t7+4) != 0) & (wo(@$t7+4) != 0xffff)) { .printf "MR %d w4=%08x a=%x b=%x w8=%08x\n", @$t6, dwo(@$t7+4), dwo(@$t7+0x14), dwo(@$t7+0x18), dwo(@$t7+8) } }
+.echo ALLDONE
+qd

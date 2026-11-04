@@ -179,6 +179,20 @@ std::vector<KnockoutMatch> knockout_matches(std::span<const uint32_t> teams, std
   return out;
 }
 
+bool knockout_single_leg(uint32_t type, uint32_t date_mode, uint32_t entrants, uint32_t round) {
+  switch (type) {
+    case 1: case 4: return true;
+    case 3:
+      switch (date_mode) {
+        case 0: return true;
+        case 1: return round == 0x35 || round == 0x36;
+        case 3: return round == 0x2e && entrants > 4;
+        default: return false;
+      }
+    default: return false;  // shortcut: types 2 and 5 recurse through a parent regulation, not modelled
+  }
+}
+
 int32_t match_day(std::span<const RoundDate> dates, uint32_t round, uint32_t kind) {
   for (const auto& d : dates)
     if (uint32_t(d.round) == round && uint32_t(d.flags) == kind) return d.day;

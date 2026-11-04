@@ -459,13 +459,83 @@ static void knockout_exe(const char* data) {
   std::printf("knockout: %zu England Cup matches replayed (%zu teams, %zu rounds)\n", k, distinct.size(), round_date.size());
 }
 
+// Branches of the per-round leg rule.
+static void single_leg_unit() {
+  CHECK(knockout_single_leg(1, 7, 0, 0x30) && knockout_single_leg(4, 7, 0, 0x30));
+  CHECK(knockout_single_leg(3, 0, 2, 0x2e));
+  CHECK(knockout_single_leg(3, 1, 2, 0x35) && knockout_single_leg(3, 1, 2, 0x36) && !knockout_single_leg(3, 1, 2, 0x34));
+  CHECK(!knockout_single_leg(3, 2, 2, 0x35));
+  CHECK(knockout_single_leg(3, 3, 8, 0x2e) && !knockout_single_leg(3, 3, 4, 0x2e) && !knockout_single_leg(3, 3, 8, 0x2f));
+  CHECK(!knockout_single_leg(3, 4, 8, 0x2e) && !knockout_single_leg(3, 7, 8, 0x35));
+  CHECK(!knockout_single_leg(2, 0, 8, 0x2e) && !knockout_single_leg(5, 0, 8, 0x2e) && !knockout_single_leg(0, 0, 8, 0x2e) && !knockout_single_leg(6, 0, 8, 0x2e));
+}
+
+// Replay of every knockout regulation (round code >= 0x2e) of tests/behaviour/competition/alldump_2026-11-04.txt.
+// The team list is the capture's, the bye table the game's (pinned exe, per team count).
+static void knockout_all_exe(const char* data) {
+  static const std::map<uint32_t, uint64_t> tab = {
+    {1, 0x142988da8}, {2, 0x142988db0}, {3, 0x142988db8}, {4, 0x142988dc8}, {5, 0x142988dd8}, {6, 0x142988df0},
+    {7, 0x142988e08}, {8, 0x142988e28}, {9, 0x142988e48}, {10, 0x142988e70}, {11, 0x142988e98}, {12, 0x142988ec8},
+    {13, 0x142988ef8}, {14, 0x142988f30}, {15, 0x142988f68}, {16, 0x142988fb0}, {18, 0x142988ff0}, {20, 0x142989040},
+    {24, 0x142989090}, {28, 0x1429890f0}, {30, 0x142989160}, {32, 0x1429891e0}, {39, 0x142989260}, {40, 0x142989300},
+    {41, 0x1429893a0}, {42, 0x142989450}, {43, 0x142989500}, {44, 0x1429895b0}, {45, 0x142989660}, {46, 0x142989720},
+    {47, 0x1429897e0}, {48, 0x1429898a0}};
+  const std::string exe = std::string(data) + "/../PES2021.exe";
+  struct Reg { uint32_t type = 0, mode = 0, entrants = 0, n = 0; std::vector<uint32_t> teams; std::vector<std::array<uint32_t, 5>> mr; };
+  std::map<unsigned, Reg> regs;
+  std::ifstream g(std::string(SOURCE_DIR) + "/tests/behaviour/competition/alldump_2026-11-04.txt");
+  for (std::string l; std::getline(g, l);) {
+    unsigned id, t, w300, w304, w308, below, parent, n, i, h, idx, w4, a, b, w8;
+    if (std::sscanf(l.c_str(), "REG id=%u t84=%x w300=%x w304=%x w308=%x below=%x parent=%x n=%u", &id, &t, &w300, &w304, &w308, &below, &parent, &n) == 8) {
+      regs[id] = {t, w300 >> 29, (w308 >> 16) & 0x7f, n, {}, {}};
+    } else if (std::sscanf(l.c_str(), "RTH %u %u %x", &id, &i, &h) == 3) {
+      CHECK(regs.count(id) && regs[id].teams.size() == i);
+      regs[id].teams.push_back(h);
+    } else if (std::sscanf(l.c_str(), "MR %u w4=%x a=%x b=%x w8=%x", &idx, &w4, &a, &b, &w8) == 5) {
+      if (((w4 >> 16) & 0xfff) >= 0x2e) regs[w4 & 0xffff].mr.push_back({idx, w4, a, b, w8});
+    }
+  }
+  std::map<uint32_t, std::vector<int32_t>> bye;
+  for (auto& [id, r] : regs) {
+    if (r.mr.empty() || bye.count(r.n) || !tab.count(r.n)) continue;
+    const std::string bt = pe_read(exe, tab.at(r.n), r.n * 4);
+    CHECK(bt.size() == r.n * 4);
+    for (size_t i = 0; i + 4 <= bt.size(); i += 4) bye[r.n].push_back(int32_t(pe_u32(bt, i)));
+  }
+  int nreg = 0, nrec = 0;
+  std::map<uint32_t, std::pair<int, int>> per_n;  // team count -> pass, fail
+  for (auto& [id, r] : regs) {
+    if (r.mr.empty()) continue;
+    const int f0 = fails;
+    CHECK(r.teams.size() == r.n);
+    const std::vector<int32_t> none;
+    const auto& by = bye.count(r.n) ? bye[r.n] : none;
+    const auto ms = knockout_matches(r.teams, by, [&](uint32_t rc) { return knockout_single_leg(r.type, r.mode, r.entrants, rc); });
+    bool ok = ms.size() == r.mr.size();
+    std::map<std::pair<uint32_t, uint32_t>, uint32_t> date;
+    for (size_t k = 0; ok && k < ms.size(); ++k) {
+      const auto& m = r.mr[k];
+      if (k) ok = m[0] == r.mr[k - 1][0] + 1;
+      ok = ok && ((m[1] >> 16) & 0xfff) == ms[k].round && ((m[1] >> 28) & 3) == ms[k].kind && m[2] == ms[k].slot14 && m[3] == ms[k].slot18;
+      ok = ok && date.emplace(std::pair{ms[k].round, ms[k].kind}, m[4]).first->second == m[4];
+    }
+    if (!ok) std::printf("  knockout reg %u (n=%u type=%u mode=%u): MISMATCH ours %zu records, game %zu\n", id, r.n, r.type, r.mode, ms.size(), r.mr.size());
+    CHECK(ok);
+    (fails == f0 ? per_n[r.n].first : per_n[r.n].second)++;
+    ++nreg; nrec += int(r.mr.size());
+  }
+  std::printf("knockout all: %d regulations, %d records replayed\n", nreg, nrec);
+  for (auto [n, pf] : per_n) std::printf("  n=%u pass=%d fail=%d\n", n, pf.first, pf.second);
+}
+
 int main(int argc, char** argv) {
   matches_unit();
   calendar_unit();
   dates_unit();
   knockout_unit();
+  single_leg_unit();
   if (argc > 1) replay(argv[1]);
-  if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); knockout_exe(d); }
+  if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); knockout_exe(d); knockout_all_exe(d); }
   for (uint32_t n : {2u, 4u, 6u, 18u, 20u, 3u, 5u, 9u})
     for (uint32_t legs : {1u, 2u, 3u}) { check(n, legs, false); check(n, legs, true); }
   // Home balance for an even league: over two legs every team has n-1 home matches.

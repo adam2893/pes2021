@@ -108,6 +108,12 @@ uint32_t knockout_round_code(uint32_t bracket, uint32_t size);
 std::vector<KnockoutMatch> knockout_matches(std::span<const uint32_t> teams, std::span<const int32_t> bye_after,
                                             const std::function<bool(uint32_t round)>& single_leg);
 
+// Competition_Regulation_IsSingleLegRound: whether a knockout round is one leg. type = record +0x84,
+// date_mode = +0x300 >> 29, entrants = (+0x308 >> 16) & 0x7f, round = the round code.
+// shortcut: types 2 and 5 defer to a parent regulation in the game; not modelled (returns false), revisit when
+// a captured cup needs it. fidelity: exact for types 1, 3, 4 and the rest (read from the decompile).
+bool knockout_single_leg(uint32_t type, uint32_t date_mode, uint32_t entrants, uint32_t round);
+
 // The calendar day of a match: the first date entry with the match's round and kind (league kind 2), or -1
 // when there is none (the game then never files the match under a day).
 int32_t match_day(std::span<const RoundDate> dates, uint32_t round, uint32_t kind = 2);

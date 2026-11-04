@@ -729,10 +729,23 @@ A non-invasive cdb read of a running **regular** Master League (user's club Arse
 
 `Competition_FixtureBuilder_BuildKnockout` `0x1413F49F0` (Ghidra plus the England Cup records in `tests/behaviour/competition/champ_2026-11-04.txt`, regulation 23, 44 clubs, 43 records):
 
-- **Bracket.** `Competition_Knockout_BuildBracket` `0x1415592E0` copies the regulation's team list and inserts a bye (`Team_InvalidHandle`, `0xFFFFFFFF`) after team i when `Competition_Knockout_HasByeAfter` `0x1415595E0` says so. That function switches on the team count into per-count tables; the 44-team table at `0x1429895B0` has 20 byes, so the bracket has 64 slots. A regulation can override the table (`0x14158B7E0`, not read). **probable**.
+- **Bracket.** `Competition_Knockout_BuildBracket` `0x1415592E0` copies the regulation's team list and inserts a bye (`Team_InvalidHandle`, `0xFFFFFFFF`) after team i when `Competition_Knockout_HasByeAfter` `0x1415595E0` says so. That function switches on the team count into per-count tables; the 44-team table at `0x1429895B0` has 20 byes, so the bracket has 64 slots. A regulation could override the table, but both override hooks are stubs in this build: `0x14158B7E0` returns `Find(reg) & ~0xFF` (low byte 0) and `0x14158B7B0` returns 0. **probable** for the bracket; the stubs are **confirmed** (static).
 - **Rounds.** The bracket size halves down to 2. `Competition_Knockout_RoundCode` `0x141557B90` (bracket, size) gives `0x2E, 0x2F, 0x30, 0x33, 0x34, 0x35` for 64 slots, the captured codes. **confirmed**.
 - **Legs.** `Competition_Regulation_IsSingleLegRound` `0x14151D1E0` decides per round. One leg gives kind 2; two legs give kind 0, then kind 1 with sides swapped. **probable**; the England Cup is single-leg in every round.
 - **Ties.** First-round ties containing a bye make no record. Second-round sides fed by a bye pair hold that club; the others, and all later rounds, hold `0xFFFFFFFF`. **confirmed** by replay.
 - **Port:** `knockout_round_code` and `knockout_matches` in `src/game/competition/fixtures.cpp` (pes-porter). The replay solves the team order from the records, like the 2nd Division one: 43 of 43 records in order, with equal round and kind, byes exactly `0xFFFFFFFF`, 44 distinct clubs, and one date per round. **confirmed**; ctest `fixtures` (needs `PES_DATA`). Mutation: emitting bye ties gives 118 failures.
-- **Not covered:** two-leg cups (unit test only), other bracket sizes and tables, regulation overrides, the final's special rules (`0x35` with `+0x308`), and `Competition_Knockout_FillFirstRound` `0x1413F5B70`.
+- **Not covered:** two-leg cups (unit test only), other bracket sizes and tables, regulation overrides, the final's special rules (`0x35` with `+0x308`), and the round linking in `Competition_Knockout_LinkRounds` `0x1413F5B70` (read: fixture entry i of a round links to entry i >> 1 of the next, the rule the port assumes; not ported, because it fills fixture records, not match records).
 - **Correction:** `0x14351AE44` is the invalid-team constant (`0xFFFFFFFF`), now named `Team_InvalidHandle`. It is not a user-team handle. The swap guard in RebuildFromList is therefore "setup team key unset".
+
+## 2026-11-04: every knockout cup at ML setup replayed, including two-leg (Track B/C)
+
+A non-invasive read of a running regular Master League: `tests/behaviour/cdb/schedule/alldump.txt`, data in `tests/behaviour/competition/alldump_2026-11-04.txt`. It holds 199 regulations with team lists, and all 6345 match records the setup created.
+
+- **What exists at setup:** 21 leagues and 34 knockout regulations. The Champions League group stage and main knockout are not there yet (only the 8 two-team playoff ties, 1026–8194); presumably they are built later. The opening friendly cups (105 NA, 107 Asia) are type 1, 4 teams, 6 records each; not replayed.
+- **Leg rule:** `Competition_Regulation_IsSingleLegRound` `0x14151D1E0`, now ported as `knockout_single_leg(type, date_mode, entrants, round)`.
+  - Type 1 or 4: single leg.
+  - Type 3, date mode 0: single leg. Mode 1: single only for rounds `0x35`/`0x36`. Mode 2: never single. Mode 3: single only for round `0x2E` with more than 4 entrants.
+  - Types 2 and 5 recurse through a parent; not ported.
+  - The live data uses type 3 with modes 0 (England, France, Netherlands, Portugal, the Russian, Swiss, Scottish and Danish cups, most super cups), 1 (Italy, Spain, Argentina, Belgium, Turkey: two legs with a single-leg final) and 2 (Spanish Super Cup, the Champions League playoffs: two legs).
+- **Replay (pes-porter):** all 34 knockout regulations, 475 records, replay exactly from their live team lists (no order solving): count, consecutive indices, round, kind, both slots, and one date per round and leg. Team counts 2, 10, 12, 16, 18, 20, 24, 40, 42 and 44, with the bye tables read from the exe. **confirmed**; ctest `fixtures` (needs `PES_DATA`). Mutation: making mode 1 always two-leg breaks 5 cups (one record too many each, the final).
+- So the bracket copies the regulation's team list in order. Any draw happens before, in whatever fills `+0x170`. That writer is not read.

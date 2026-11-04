@@ -113,7 +113,7 @@ function	Competition_FixtureBuilder_RoundTable	0x1413f3e00	0x1413f3e00	48 89 4C 
 function	Competition_FixtureBuilder_EmitLeague	0x1413f4430	0x1413f4430	66 89 54 24 10 57 41 54 48 81 EC 98 00 00 00
 function	Competition_FixtureBuilder_BuildKnockout	0x1413f49f0	0x1413f49f0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 D0 00 00 00 44 0F B7 E2
 function	Competition_Knockout_EmitTie	0x1413f54b0	0x1413f54b0	44 89 4C 24 20 53 57 41 56 41 57 48 83 EC 48
-function	Competition_Knockout_FillFirstRound	0x1413f5b70	0x1413f5b70	48 89 54 24 10 53 41 54 41 55 48 83 EC 60
+function	Competition_Knockout_LinkRounds	0x1413f5b70	0x1413f5b70	48 89 54 24 10 53 41 54 41 55 48 83 EC 60
 function	Competition_FixtureBuilder_BuildKind4	0x1413f63e0	0x1413f63e0	40 56 57 41 56 48 83 EC 30 44 0F B7 F2
 function	GameMode_SetId	0x14149a570	0x14149a570	33 C0 83 FA 3D 0F 42 C2 89 81 F0 00 00 00
 function	GameMode_GetKind	0x14149f4f0	0x14149f4f0	8B 81 F0 00 00 00 33 C9 83 F8 3D 0F 43 C1
@@ -147,6 +147,8 @@ function	Competition_Calendar_FilterMode0	0x14157f720	0x14157f720	48 89 5C 24 08
 function	Competition_Calendar_FilterMode1	0x14157f790	0x14157f790	48 89 5C 24 10 56 48 83 EC 20 48 8B 19 48 8B F1 48 8B 41 08
 function	Competition_Calendar_GetRoundDates	0x14157f810	0x14157f810	40 55 53 57 48 8B EC 48 83 EC 20 48 8B DA
 function	Competition_Calendar_EuropeanCup	0x141581410	0x141581410	48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 20 41 C6 00 00
+function	Competition_Knockout_Override_Stub	0x14158b7b0	0x14158b7b0	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 0F B7 D3
+function	Competition_Knockout_ByeOverride_Stub	0x14158b7e0	0x14158b7e0	40 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 0F B7 D9 49 8B 00
 function	BallPlayer_TierAssignment	0x141fb9fb0	0x141fb9fb0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 E8 FE FF FF FF 48 89 9C 24 C0 00 00 00 48 8B F9
 function	BallPlayer_MatchSituationEval	0x141fbdae0	0x141fbdae0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 48 C7 45 D0 FE FF FF FF
 function	BallPlayer_TierMapping	0x141fc09d0	0x141fc09d0	BA 02 00 00 00 83 F9 05 77 ?? 48 63 C1

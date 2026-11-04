@@ -50,3 +50,5 @@
 0x1414bcce0	read only as the index source called by 0x14126B270; body not read
 0x140a923f0	alternate random source used by Random_ShuffleTeams when edit+0x183789C is 0 or 1; body not read
 0x141366b47	return address inside Competition_Season_OrderUserLeague (the rival-position draw call), not a function
+0x1415185e0	team property read by Competition_Season_IsRivalEligible; body not read
+0x144adf700	sort target of the thunk 0x14152D840 (relocated region, comparator over edit+0x16705A8 not read); sort_related hook in the port

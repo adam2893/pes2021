@@ -798,7 +798,7 @@ Logs: `private-reference/probes/drawprobe_run14a.log` and `drawprobe_run15.log`.
 - **Only the user's league changes.** Run 15 bracketed `0x1413665F0` for 18 league calls (10 to 24 teams). 17 come back unchanged. Reg 17 goes in as `0x194000 0x1AC001 0x5E4002 0x5E8003 …` (allocation order) and comes out as `0x194000 0x418800E 0x5E8003 0x1A0008 …`. **confirmed**.
 - **Algorithm** (decompile, **probable**):
   1. Take the user club as the first team for which `0x14151AD90` is false.
-  2. Split the others by `Team_GetRelation` `0x1414BB220`(user, team). Kinds 2 and 3, likely derby rivals, are kept apart. The rest go through `Random_ShuffleTeams` `0x14152CB20`.
+  2. Split the others by `Team_GetRelation` `0x1414BB220`(user, team). **Correction (pes-skeptic, same day):** a club is "related" when the call succeeds and its kind is *not* 2 or 3; the rest go through `Random_ShuffleTeams` `0x14152CB20`.
   3. `Random_ShuffleTeams` copies the list, then repeatedly moves element `rand % remaining` to the output.
   4. Place the related club at `rand % 5 + ceil(n/2) - 2`, around mid-list, so the derby falls mid-season.
   5. The user club stays at index 0.
@@ -807,3 +807,19 @@ Logs: `private-reference/probes/drawprobe_run14a.log` and `drawprobe_run15.log`.
 - **RNG:** `Random_Xorshift128_Below` `0x1415872F0` is Marsaglia xorshift128 (`t = x ^ x << 11`, `w' = w ^ w >> 19 ^ t ^ t >> 8`) on four dwords at `*Random_Xorshift128_StatePtr` (`0x1437066A8`). It returns the value modulo `*param`. **confirmed** (decompile and runtime calls). `Random_ShuffleTeams` uses it unless `edit+0x183789C` is 0 or 1, in which case another source is used (`0x140A923F0` path, not read). The earlier MT19937 runs saw no draws because this generator is not MT.
 - **Cups** are not ordered here. Their lists arrive in other steps; not read.
 - **For a bit-exact port:** capture the four state dwords and `edit+0x183789C` at `0x1413665F0` entry, then replay the shuffle against the run's output order. One more VM run.
+
+## 2026-11-04: the user's league order replayed exactly (Track C, VM probe 16)
+
+Probe `tests/behaviour/cdb/mlswap/main16.txt` (hardware breakpoints armed at the first IMM32 load, because cdb refuses them at the initial process break; run 16a was lost to that). Data: `tests/behaviour/competition/shuffle_2026-11-04.txt`, from a new regular ML with Arsenal: the input list, the xorshift128 state before the call, each draw (range and state) and the output. Mode `edit+0x183789C` = 2, the xorshift path.
+
+- **The RNG replays exactly.** Each of the 19 draws steps the captured state to the next captured state. The ranges are n = 18 down to 1 for the shuffle, then 5 for the position draw. **confirmed**.
+- **The full order replays exactly.** `order_user_league` in `src/game/competition/league_order.cpp` (pes-porter) reproduces all 20 output handles. Corrected algorithm (decompile, checked by pes-skeptic against the disassembly):
+  1. The user club goes first.
+  2. The related clubs are the others with a relation (kind not 2 or 3), in input order, then sorted by `0x144ADF700`; that comparator is not read.
+  3. The rival is the first related club passing `Competition_Season_IsRivalEligible` `0x141590560`, else the last related club.
+  4. The pool is every club except the user and the rival, in input order, shuffled by swap-with-last.
+  5. `pos = rand(5) + (N+1)/2`, minus 2 when that is at least 2.
+  6. Over N−1 steps: when `placed + 1 == pos`, place the rival. Before that slot, prefer the first pool club that is not related. Otherwise take the first unplaced pool club, removed by swap-with-last.
+  7. The result replaces the list only if all N−1 were placed.
+- **What the replay needed:** rival Tottenham (`0x2CC010`, team 179) and Chelsea (`0x198004`, team 102) related. That is one configuration among 209 distinct candidate outputs. Removing the "prefer non-related" branch gives no match. **probable** for the relation data: it was fitted, not read, though the North London derby is the natural reading.
+- **Not covered:** the relation table, the eligibility table and the sort; the RNG path for mode 0 or 1; where the xorshift state is seeded; the cup draws. **Next check:** a second capture that also logs `0x1414BB220` and `0x141590560` results.

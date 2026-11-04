@@ -69,3 +69,4 @@
 0x1414bb220	Team_GetRelation	guess	no	(edit, team a, team b, &x, &kind); OrderUserLeague keeps clubs with kind 2 or 3 out of the shuffle (likely derby rivals)
 0x14151ad90	Team_IsCpuControlled	guess	no	OrderUserLeague takes the first team for which this returns false as the user club
 0x14152d840	Competition_Season_OrderUserLeague_Helper	guess	no	thunk called once per OrderUserLeague with the user handle (drawprobe run15 H2)
+0x141590560	Competition_Season_IsRivalEligible	guess	no	OrderUserLeague takes the first related club for which this is true as the rival (else the last related club); compares a team property (0x1415185E0) against a table of 0x50 pairs; not ported (predicate input)

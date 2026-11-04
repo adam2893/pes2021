@@ -1,0 +1,88 @@
+#include "competition/league_order.h"
+
+#include <algorithm>
+
+namespace pes::competition {
+
+namespace {
+bool contains(const std::vector<uint32_t>& v, uint32_t h) { return std::find(v.begin(), v.end(), h) != v.end(); }
+}  // namespace
+
+uint32_t Xorshift128::below(uint32_t n) {
+  uint32_t t = s[0] ^ (s[0] << 11);
+  s[0] = s[1];
+  s[1] = s[2];
+  s[2] = s[3];
+  s[3] = s[3] ^ (s[3] >> 19) ^ t ^ (t >> 8);
+  return n == 0 ? 0 : s[3] % n;
+}
+
+void shuffle_teams(std::vector<uint32_t>& teams, Xorshift128& rng) {
+  std::vector<uint32_t> pool = teams, out;
+  while (!pool.empty()) {
+    uint32_t n = static_cast<uint32_t>(pool.size());
+    uint32_t k = rng.below(n) % n;
+    out.push_back(pool[k]);
+    pool[k] = pool.back();
+    pool.pop_back();
+  }
+  teams = out;
+}
+
+void order_user_league(std::vector<uint32_t>& teams, const LeagueOrderQueries& q, Xorshift128& rng) {
+  uint32_t user = kInvalidTeamHandle;
+  for (uint32_t t : teams)
+    if (!q.is_cpu(t)) { user = t; break; }
+  if (user == kInvalidTeamHandle) return;
+
+  std::vector<uint32_t> related;
+  for (uint32_t t : teams)
+    if (t != user && q.related(user, t)) related.push_back(t);
+  if (q.sort_related) q.sort_related(related);
+
+  // Rival: first eligible related club (removed in order), else the last related club.
+  uint32_t rival = kInvalidTeamHandle;
+  for (size_t i = 0; i < related.size(); ++i)
+    if (q.rival_eligible(user, related[i])) {
+      rival = related[i];
+      related.erase(related.begin() + i);
+      break;
+    }
+  if (rival == kInvalidTeamHandle && !related.empty()) {
+    rival = related.back();
+    related.pop_back();
+  }
+
+  std::vector<uint32_t> pool;
+  for (uint32_t t : teams)
+    if (t != user && t != rival) pool.push_back(t);
+  shuffle_teams(pool, rng);
+
+  const uint32_t n = static_cast<uint32_t>(teams.size());
+  uint32_t pos = rng.below(5) + (n + 1) / 2;
+  if (pos >= 2) pos -= 2;
+
+  std::vector<uint32_t> out;
+  for (uint32_t step = 0; n != 1 && step + 1 < n; ++step) {
+    const bool rival_slot = rival != kInvalidTeamHandle && out.size() + 1 == pos;
+    if (rival_slot) { out.push_back(rival); continue; }
+    size_t sel = pool.size();
+    // Before the rival slot, prefer pool clubs that are not in the related list.
+    if (rival != kInvalidTeamHandle && out.size() + 1 < pos)
+      for (size_t i = 0; i < pool.size(); ++i)
+        if (!contains(related, pool[i]) && !contains(out, pool[i])) { sel = i; break; }
+    if (sel == pool.size())
+      for (size_t i = 0; i < pool.size(); ++i)
+        if (!contains(out, pool[i])) { sel = i; break; }
+    if (sel == pool.size()) continue;
+    out.push_back(pool[sel]);
+    pool[sel] = pool.back();
+    pool.pop_back();
+  }
+  if (out.size() + 1 == n) {
+    out.insert(out.begin(), user);
+    teams = out;
+  }
+}
+
+}  // namespace pes::competition

@@ -1,0 +1,14 @@
+$$ Entry. Save the vector, dump it with the RNG state and mode, arm the draw breakpoint and the return breakpoint. Capped at 60 calls.
+r $t1 = @$t1 + 1
+r $t5 = @rdx
+r $t4 = 1
+r $t6 = (poi(@$t5+8) - poi(@$t5)) / 4
+r $t9 = poi(0x1437066a8)
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "ENT %d vec=%p n=%d ret=%p statep=%p mode=%x\n", @$t1, @$t5, @$t6, poi(@rsp), @$t9, dwo(@$t3+0x183789c)
+.if (@$t9 != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@$t5) L@$t6 }
+ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/h16.txt"
+ba1 e1 poi(@rsp) "$$>< C:/games/PES2021/probe6/ret16.txt"
+.if (@$t1 >= 0n60) { bc 0; .echo ENTCAP }
+gc

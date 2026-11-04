@@ -1,0 +1,7 @@
+$$ Shuffle state probe. Hardware breakpoints cannot be set at the initial process break, so set them at the first IMM32 load (setbp16). At Competition_Season_OrderUserLeague (0x1413665F0) entry dump the list, the xorshift128 state (4 dwords at poi(0x1437066A8)) and edit+0x183789C, log each Random_Xorshift128_Below call inside, dump list and state at return.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t4 = 0
+r $t7 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp16.txt" ld:imm32
+g

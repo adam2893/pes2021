@@ -1,0 +1,4 @@
+$$ Random_Xorshift128_Below entry. Inside OrderUserLeague: log the range (dword at rcx), the caller and the state before the step. Outside: drop this breakpoint. Capped at 300.
+.if (@$t4 == 1) { r $t7 = @$t7 + 1; .printf "R %d n=%d ret=%p\n", @$t7, dwo(@rcx), poi(@rsp); .if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) } } .else { bc 2 }
+.if (@$t7 >= 0n300) { bc 2; .echo RCAP }
+gc

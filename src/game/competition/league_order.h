@@ -1,0 +1,39 @@
+// User-league ordering: where the user's club and its rival land in the league list.
+// Port of Competition_Season_OrderUserLeague (+ Random_ShuffleTeams, Random_Xorshift128_Below).
+// fidelity: exact for the xorshift path, checked by replaying one runtime capture
+// (tests/behaviour/competition/shuffle_2026-11-04.txt). Team handles are u32 = team_id << 14 | low14,
+// equality compares the whole value; 0xFFFFFFFF is invalid.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <vector>
+
+namespace pes::competition {
+
+constexpr uint32_t kInvalidTeamHandle = 0xFFFFFFFFu;
+
+// xorshift128 on {x,y,z,w}; below(n) returns w % n, 0 when n == 0.
+struct Xorshift128 {
+  std::array<uint32_t, 4> s{};
+  uint32_t below(uint32_t n);
+};
+
+// shortcut: only the xorshift path. The game uses another RNG when the edit-data mode field is 0 or 1;
+// port that path when a capture in that mode exists.
+void shuffle_teams(std::vector<uint32_t>& teams, Xorshift128& rng);
+
+// Game-side answers the ordering needs. The relation data (Team_GetRelation, the rival pair table
+// behind the eligibility check, the comparator of the sort over the related list) is not ported.
+struct LeagueOrderQueries {
+  std::function<bool(uint32_t)> is_cpu;                          // Team_IsCpuControlled
+  std::function<bool(uint32_t user, uint32_t t)> related;       // relation found and kind not 2 or 3
+  std::function<void(std::vector<uint32_t>&)> sort_related;     // optional; unported comparator
+  std::function<bool(uint32_t user, uint32_t t)> rival_eligible; // rival pair table check
+};
+
+// Reorders `teams` in place: user first, the rival at the drawn slot, others from the shuffled pool.
+// No user club in the list: unchanged. Result is kept only if it has the input length.
+void order_user_league(std::vector<uint32_t>& teams, const LeagueOrderQueries& q, Xorshift128& rng);
+
+}  // namespace pes::competition

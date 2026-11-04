@@ -17,7 +17,7 @@ EditData	0x1789468	0x4	ml_setup_team_key	u32	guess	compared with DAT_14351ae44 >
 ModeDataCreation	0x78	0x4	mode_kind	u32	guess	9 and 10 branch the ML setup (9: user club into the division below)
 EditData	0x17893f4	0x1	ml_lineup_kind	u8	confirmed	0 = Master League Original Lineup (club moved down a division), 1 = Club Team Lineup; branch test at 0x141262660 (probe9 2026-11-04)
 EditData	0x1787a48	0x80	ml_setup_team_map	u32[32]?	guess	read by 0x140ADF660 and written by 0x14126B270 (FINDINGS 2026-11-04)
-EditData	0x183789c	0x4	random_source_mode	u32	guess	Random_ShuffleTeams uses xorshift128 unless 0 or 1 (FINDINGS 2026-11-04)
+EditData	0x183789c	0x4	data_state	u32	guess	85 code references; 0 selects the alternate block at edit+0x17B447C in many readers; 2 during ML season build (probes 16, 17); Random_ShuffleTeams uses xorshift128 unless 0 or 1 (FINDINGS 2026-11-04)
 EditData	0x184b5e4	0x960	derbies	u32[2][300]	probable	packed Derby.bin records (Team_FindDerby, Pesdb_LoadTables)
 EditData	0x184bf44	0x4	derby_count	u32	probable	capped at 300 by Pesdb_LoadTables
 EditData	0x16705a8	0x10	team_value_table	struct[]	guess	per-team u32 at +4 used to sort related clubs (SortRelatedByValue); count edit+0x1673488

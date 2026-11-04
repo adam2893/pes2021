@@ -1,0 +1,5 @@
+$$ Cup draw probe. Hardware breakpoints set at the first IMM32 load (setbp18). Every Random_ShuffleTeams (0x14152CB20) call: list, xorshift128 state and a short stack at entry, list and state at return. At Competition_Season_FillEntrantLists (0x14135BFF0) entry: every stored regulation entrant list (final order before the refill).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp18.txt" ld:imm32
+g

@@ -1,0 +1,5 @@
+$$ IMM32 load event. Set the shuffle and fill breakpoints and continue.
+ba0 e1 0x14152cb20 "$$>< C:/games/PES2021/probe6/sh18.txt"
+ba2 e1 0x14135bff0 "$$>< C:/games/PES2021/probe6/fill18.txt"
+sxd ld
+gc

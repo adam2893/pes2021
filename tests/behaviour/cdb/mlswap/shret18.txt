@@ -1,0 +1,7 @@
+$$ Random_ShuffleTeams return. Dump the list and state, drop this breakpoint.
+r $t6 = (poi(@$t5+8) - poi(@$t5)) / 4
+.printf "SHRET %d n=%d\n", @$t1, @$t6
+.if (@$t9 != 0) { .printf "S1 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@$t5) L@$t6 }
+bc 1
+gc

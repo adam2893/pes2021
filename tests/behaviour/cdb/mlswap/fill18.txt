@@ -1,0 +1,5 @@
+$$ FillEntrantLists entry, rcx = step object. Print every stored regulation entrant list (team dword of each 16-byte entry). Drop this breakpoint.
+.printf "FILL obj=%p outer=%p..%p\n", @rcx, poi(@rcx+0x18), poi(@rcx+0x20)
+.for (r $t6 = poi(@rcx+0x18); @$t6 < poi(@rcx+0x20); r $t6 = @$t6 + 0x30) { r $t7 = (poi(@$t6+0x18) - poi(@$t6+0x10)) / 0x10; .printf "STORED reg=%d n=%d\n", wo(@$t6), @$t7; .if ((@$t7 > 0) & (@$t7 < 0n100)) { .for (r $t8 = 0; @$t8 < @$t7; r $t8 = @$t8 + 1) { .printf "%08x ", dwo(poi(@$t6+0x10) + @$t8*0x10) }; .printf "\n" } }
+bc 2
+gc

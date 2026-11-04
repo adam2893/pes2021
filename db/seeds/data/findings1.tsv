@@ -44,7 +44,8 @@
 0x14298ef48	table	Competition_Calendar_Drop18	confirmed	no	4 round numbers dropped for leagues under 19 teams (FINDINGS 2026-11-03 fixture dates)
 0x1415802e8	table	Competition_Calendar_CaseByte	probable	no	one byte per regulation id 1..175: case index into 0x1415801ec (FootballLife) (FINDINGS 2026-11-03 fixture dates)
 0x1415801ec	table	Competition_Calendar_CaseJump	probable	no	jump table of the date switch (FootballLife) (FINDINGS 2026-11-03 fixture dates)
-0x14351ae44	global	MLSetup_UserTeamHandle	guess	no	compared >> 14 with edit+0x1789468 before Competition_MLSetup_SwapUserClubDivision (RebuildFromList)
+0x14351ae44	global	Team_InvalidHandle	confirmed	no	0xffffffff in .data (read at run time); the "no team" handle: swap guard in RebuildFromList compares >> 14, the knockout bracket uses it as the bye marker (0x1415592e0, 0x1413f54b0)
 0x1434fc9c0	table	GameModeTable	confirmed	no	61 x {u32 kind, u32 pad, u64 name}; names UNKNOWN..MATCHDAY_COOP (UEFA_ML = 0x13 kind 9)
 0x1436fed48	global	MLSetup_ObjectPtr	probable	no	pointer to the ML setup object; stored at 0x1412615b4, passed to RebuildFromList from 0x141267173
 0x143705e10	global	EditData_OwnerPtr	confirmed	no	read by EditData_GetOwner; poi(poi(0x143705e10)+0x48) gave the live EditData (regular-ML read 2026-11-04)
+0x1429895b0	table	Knockout_ByeTable44	confirmed	no	44 x int32, 20 non-zero; read by the England Cup replay test (fixtures_test knockout_exe)

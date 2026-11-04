@@ -5,6 +5,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <vector>
@@ -86,6 +87,26 @@ struct LeagueMatch {
 // shortcut: the game drops a match silently when its round's fixture record already has 16 entries or the
 // 13000-record match table is full; not modelled (no shipped league hits either).
 std::vector<LeagueMatch> league_matches(const RoundTable& table, std::span<const uint32_t> teams);
+
+// One knockout match record (Competition_FixtureBuilder_BuildKnockout). kind: 2 single leg, 0/1 first/second leg
+// (the second leg swaps the sides). A side not known yet is kBye (the winner of an earlier tie).
+constexpr uint32_t kBye = 0xFFFFFFFFu;
+struct KnockoutMatch {
+  uint32_t round = 0, kind = 2, slot14 = 0, slot18 = 0;
+};
+
+// Round code for a round of `size` slots in a bracket of `bracket` slots: 0x2e first round of a large bracket,
+// 0x2f, 0x30, 0x31, 0x32 by bracket/size, 0x33 quarter, 0x34 semi-final, 0x35 final; 0x37 = none.
+uint32_t knockout_round_code(uint32_t bracket, uint32_t size);
+
+// Bracket = teams with a kBye after every team whose bye_after entry is non-zero. Records in creation order:
+// round by round, tie by tie, legs by kind. First round: ties with a bye emit nothing. Second round: a side is the
+// real team of a first-round pair that held a bye, else kBye. Later rounds: both kBye.
+// single_leg(round code) says whether that round is one leg.
+// shortcut: the regulation-specific override lists, two byes in one pair and the final's special rules are not
+// modelled; revisit when a regulation needs them. fidelity: exact for the 44-team England Cup capture.
+std::vector<KnockoutMatch> knockout_matches(std::span<const uint32_t> teams, std::span<const int32_t> bye_after,
+                                            const std::function<bool(uint32_t round)>& single_leg);
 
 // The calendar day of a match: the first date entry with the match's round and kind (league kind 2), or -1
 // when there is none (the game then never files the match under a day).

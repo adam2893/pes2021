@@ -724,3 +724,15 @@ A non-invasive cdb read of a running **regular** Master League (user's club Arse
 
 - The 24-team 2nd Division (regulation 79) from the Original Lineup run (`tests/behaviour/competition/champ_2026-11-04.txt`, 552 records) replays through `league_round_table(24, 2, false)` and `league_matches`. That covers order (consecutive records from 2512), round and kind bits, and one date per round (46 rounds). The capture has no team list, so the test solves the builder order: it runs the builder on indices 0–23, and every match must give one consistent handle per index. It does, with 24 distinct handles and Arsenal at index 0. **confirmed**; ctest `fixtures`. Mutation: building with `first_home = true` gives 1057 failures.
 - With the regular-ML Premier League, `league_matches` now matches three captured leagues: 20 teams twice and 24 teams once.
+
+## 2026-11-04: knockout cup builder read and ported (Track B/C)
+
+`Competition_FixtureBuilder_BuildKnockout` `0x1413F49F0` (Ghidra plus the England Cup records in `tests/behaviour/competition/champ_2026-11-04.txt`, regulation 23, 44 clubs, 43 records):
+
+- **Bracket.** `Competition_Knockout_BuildBracket` `0x1415592E0` copies the regulation's team list and inserts a bye (`Team_InvalidHandle`, `0xFFFFFFFF`) after team i when `Competition_Knockout_HasByeAfter` `0x1415595E0` says so. That function switches on the team count into per-count tables; the 44-team table at `0x1429895B0` has 20 byes, so the bracket has 64 slots. A regulation can override the table (`0x14158B7E0`, not read). **probable**.
+- **Rounds.** The bracket size halves down to 2. `Competition_Knockout_RoundCode` `0x141557B90` (bracket, size) gives `0x2E, 0x2F, 0x30, 0x33, 0x34, 0x35` for 64 slots, the captured codes. **confirmed**.
+- **Legs.** `Competition_Regulation_IsSingleLegRound` `0x14151D1E0` decides per round. One leg gives kind 2; two legs give kind 0, then kind 1 with sides swapped. **probable**; the England Cup is single-leg in every round.
+- **Ties.** First-round ties containing a bye make no record. Second-round sides fed by a bye pair hold that club; the others, and all later rounds, hold `0xFFFFFFFF`. **confirmed** by replay.
+- **Port:** `knockout_round_code` and `knockout_matches` in `src/game/competition/fixtures.cpp` (pes-porter). The replay solves the team order from the records, like the 2nd Division one: 43 of 43 records in order, with equal round and kind, byes exactly `0xFFFFFFFF`, 44 distinct clubs, and one date per round. **confirmed**; ctest `fixtures` (needs `PES_DATA`). Mutation: emitting bye ties gives 118 failures.
+- **Not covered:** two-leg cups (unit test only), other bracket sizes and tables, regulation overrides, the final's special rules (`0x35` with `+0x308`), and `Competition_Knockout_FillFirstRound` `0x1413F5B70`.
+- **Correction:** `0x14351AE44` is the invalid-team constant (`0xFFFFFFFF`), now named `Team_InvalidHandle`. It is not a user-team handle. The swap guard in RebuildFromList is therefore "setup team key unset".

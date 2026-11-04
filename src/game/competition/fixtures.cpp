@@ -133,6 +133,52 @@ std::vector<LeagueMatch> league_matches(const RoundTable& table, std::span<const
   return out;
 }
 
+uint32_t knockout_round_code(uint32_t bracket, uint32_t size) {
+  if (size == 2) return 0x35;
+  if (size == 4) return bracket > 4 ? 0x34 : 0x2e;
+  if (size == 8) return bracket > 8 ? 0x33 : 0x2e;
+  switch (size ? bracket / size : 0) {
+    case 1: return 0x2e;
+    case 2: return 0x2f;
+    case 4: return 0x30;
+    case 8: return 0x31;
+    case 16: return 0x32;
+    default: return 0x37;
+  }
+}
+
+std::vector<KnockoutMatch> knockout_matches(std::span<const uint32_t> teams, std::span<const int32_t> bye_after,
+                                            const std::function<bool(uint32_t round)>& single_leg) {
+  std::vector<uint32_t> br;
+  for (size_t i = 0; i < teams.size(); ++i) {
+    br.push_back(teams[i]);
+    if (i < bye_after.size() && bye_after[i]) br.push_back(kBye);
+  }
+  std::vector<KnockoutMatch> out;
+  const uint32_t n = uint32_t(br.size());
+  for (uint32_t size = n, r = 0; size > 1; size /= 2, ++r) {
+    const uint32_t code = knockout_round_code(n, size);
+    const bool one = single_leg(code);
+    for (uint32_t t = 0; t < size / 2; ++t) {
+      uint32_t home = kBye, away = kBye;
+      if (r == 0) {
+        home = br[2 * t]; away = br[2 * t + 1];
+        if (home == kBye || away == kBye) continue;
+      } else if (r == 1) {
+        // side s is fed by first-round pair 2t+s; a bye in that pair means its real team is already known
+        auto side = [&](uint32_t s) {
+          const uint32_t a = br[2 * (2 * t + s)], b = br[2 * (2 * t + s) + 1];
+          return a == kBye ? b : b == kBye ? a : kBye;
+        };
+        home = side(0); away = side(1);
+      }
+      for (uint32_t k = 0; k < (one ? 1u : 2u); ++k)
+        out.push_back({code, one ? 2u : k, k == 1 ? away : home, k == 1 ? home : away});
+    }
+  }
+  return out;
+}
+
 int32_t match_day(std::span<const RoundDate> dates, uint32_t round, uint32_t kind) {
   for (const auto& d : dates)
     if (uint32_t(d.round) == round && uint32_t(d.flags) == kind) return d.day;

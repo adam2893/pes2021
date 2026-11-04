@@ -407,12 +407,65 @@ static void matches_unit() {
   CHECK(match_day(d, 1) == 240 && match_day(d, 1, 0) == 245 && match_day(d, 0) == 233 && match_day(d, 7) == -1);
 }
 
+// Knockout builder: round codes and a tiny hand-computed bracket (no exe needed).
+static void knockout_unit() {
+  const uint32_t codes[] = {0x2e, 0x2f, 0x30, 0x33, 0x34, 0x35};
+  for (uint32_t i = 0, s = 64; i < 6; ++i, s /= 2) CHECK(knockout_round_code(64, s) == codes[i]);
+  CHECK(knockout_round_code(8, 8) == 0x2e && knockout_round_code(8, 4) == 0x34 && knockout_round_code(4, 4) == 0x2e);
+  CHECK(knockout_round_code(512, 2) == 0x35 && knockout_round_code(512, 16) == 0x37);
+  const uint32_t t[] = {10, 11, 12, 13, 14, 15};
+  const int32_t b[] = {1, 0, 0, 1, 0, 0};  // bracket 10 B 11 12 13 B 14 15
+  const auto m = knockout_matches(t, b, [](uint32_t) { return true; });
+  const KnockoutMatch want[] = {{0x2e, 2, 11, 12}, {0x2e, 2, 14, 15}, {0x34, 2, 10, kBye}, {0x34, 2, 13, kBye}, {0x35, 2, kBye, kBye}};
+  CHECK(m.size() == 5);
+  for (size_t i = 0; i < m.size() && i < 5; ++i)
+    CHECK(m[i].round == want[i].round && m[i].kind == want[i].kind && m[i].slot14 == want[i].slot14 && m[i].slot18 == want[i].slot18);
+  const auto two = knockout_matches(t, b, [](uint32_t) { return false; });  // two legs: kind 0 then 1, sides swapped
+  CHECK(two.size() == 10 && two[0].kind == 0 && two[1].kind == 1 && two[1].slot14 == 12 && two[1].slot18 == 11);
+}
+
+// Replay of the 44-team England Cup (regulation 23) of the 2026-11-04 capture; the bye table is the game's.
+static void knockout_exe(const char* data) {
+  const std::string bt = pe_read(std::string(data) + "/../PES2021.exe", 0x1429895b0, 44 * 4);
+  if (bt.empty()) { std::printf("knockout: exe table unreadable, skipped\n"); return; }
+  std::vector<int32_t> bye(44);
+  for (size_t i = 0; i < 44; ++i) bye[i] = int32_t(pe_u32(bt, i * 4));
+  CHECK(std::count_if(bye.begin(), bye.end(), [](int32_t v) { return v != 0; }) == 20);
+  std::vector<uint32_t> idx(44);
+  for (uint32_t i = 0; i < 44; ++i) idx[i] = i;
+  const auto ms = knockout_matches(idx, bye, [](uint32_t) { return true; });
+  std::ifstream g(std::string(SOURCE_DIR) + "/tests/behaviour/competition/champ_2026-11-04.txt");
+  std::map<uint32_t, uint32_t> handle, round_date;  // index -> handle
+  std::set<uint32_t> distinct;
+  size_t k = 0;
+  uint32_t first = ~0u;
+  for (std::string l; std::getline(g, l);) {
+    unsigned id, w4, a, b, w8;
+    if (std::sscanf(l.c_str(), "MR %u w4=%x a=%x b=%x w8=%x", &id, &w4, &a, &b, &w8) != 5 || (w4 & 0xffff) != 23) continue;
+    if (first == ~0u) first = id;
+    CHECK(k < ms.size() && id == first + k);
+    if (k >= ms.size()) break;
+    CHECK(((w4 >> 16) & 0xfff) == ms[k].round && ((w4 >> 28) & 3) == ms[k].kind);
+    for (auto [i, h] : {std::pair{ms[k].slot14, a}, std::pair{ms[k].slot18, b}}) {
+      CHECK((i == kBye) == (h == kBye));
+      if (i == kBye) continue;
+      CHECK(handle.emplace(i, h).first->second == h);
+      distinct.insert(h);
+    }
+    CHECK(round_date.emplace(ms[k].round, w8).first->second == w8);
+    ++k;
+  }
+  CHECK(k == 43 && ms.size() == 43 && distinct.size() == 44 && round_date.size() == 6);
+  std::printf("knockout: %zu England Cup matches replayed (%zu teams, %zu rounds)\n", k, distinct.size(), round_date.size());
+}
+
 int main(int argc, char** argv) {
   matches_unit();
   calendar_unit();
   dates_unit();
+  knockout_unit();
   if (argc > 1) replay(argv[1]);
-  if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); }
+  if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); knockout_exe(d); }
   for (uint32_t n : {2u, 4u, 6u, 18u, 20u, 3u, 5u, 9u})
     for (uint32_t legs : {1u, 2u, 3u}) { check(n, legs, false); check(n, legs, true); }
   // Home balance for an even league: over two legs every team has n-1 home matches.

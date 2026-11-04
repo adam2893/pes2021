@@ -24,3 +24,5 @@
 0x1412643e0	MLSetup_InitModeKind	probable	no	writes setup obj +0x78 = GameMode_GetKind(mgr) and +0x7c = mgr+0xf0; maps id 0x11 to 9 first (runtime write of 9, probe8 2026-11-04)
 0x1412613d0	MLSetup_Object_Ctor	probable	no	0x1d0-byte object stored to 0x1436fed48 by 0x141261540; zeroes +0x60..+0x80
 0x14149a570	GameMode_SetId	guess	no	called with 9 when mgr+0xf0 == 0x11 before GetKind
+0x1414b6a60	EditData_GetOwner	confirmed	no	mov rax,[0x143705e10]; ret. EditData = owner+0x48 (used by SwapUserClubDivision; regular-ML read 2026-11-04)
+0x141510280	Competition_Team_GetLeagueRegulation	guess	no	called with the user's team in SwapUserClubDivision; -1 falls back to edit+0x1789400 (read 17)

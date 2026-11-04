@@ -1,0 +1,8 @@
+$$ Non-invasive read of a running regular Master League. EditData = poi(poi(0x143705E10)+0x48) (the getter at 0x1414B6A60). Print the setup team key at edit+0x1789468, the regulation-17 team list (+0x170, count +0x30A & 0x7F), and every match record with regulation 17.
+r $t2 = qwo(qwo(0x143705e10)+0x48)
+.printf "E edit=%p key=%x reg_count=%d\n", @$t2, dwo(@$t2+0x1789468), dwo(@$t2+0xd0bcf4)
+.for (r $t6 = 0; @$t6 < dwo(@$t2+0xd0bcf4); r $t6 = @$t6 + 1) { r $t3 = @$t2+0xc12e9c+@$t6*0x314; .if (wo(@$t3) == 0n17) { .printf "RT n=%d\n", wo(@$t3+0x30a) & 0x7f; .for (r $t7 = 0; @$t7 < (wo(@$t3+0x30a) & 0x7f); r $t7 = @$t7 + 1) { .printf "RTH %d %x\n", @$t7, dwo(@$t3+0x170+@$t7*4) } } }
+r $t5 = @$t2 + 0xe9ff08
+.for (r $t6 = 0; @$t6 < 0n13000; r $t6 = @$t6 + 1) { r $t7 = @$t5 + @$t6 * 0x254; .if (wo(@$t7+4) == 0n17) { .printf "MR %d w4=%08x a=%x b=%x w8=%08x\n", @$t6, dwo(@$t7+4), dwo(@$t7+0x14), dwo(@$t7+0x18), dwo(@$t7+8) } }
+.echo REGDONE
+qd

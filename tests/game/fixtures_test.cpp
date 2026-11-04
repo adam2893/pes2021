@@ -168,6 +168,32 @@ static void calendar_exe(const char* data, const char* capture) {
     CHECK(k == 380);
     std::printf("schedule: %zu Premier League matches replayed\n", k);
   }
+  {  // Replay of a regular Master League's Premier League (tests/behaviour/competition/regular_2026-11-04.txt): the
+     // user's club first, the others in the game's shuffled order. Order, round and kind bits, both slots; every
+     // match of a round shares one date.
+    std::vector<uint32_t> teams;
+    std::ifstream g(std::string(SOURCE_DIR) + "/tests/behaviour/competition/regular_2026-11-04.txt");
+    std::vector<std::string> lines;
+    for (std::string l; std::getline(g, l);) lines.push_back(l);
+    for (const auto& l : lines) {
+      unsigned i, h;
+      if (std::sscanf(l.c_str(), "RTH %u %x", &i, &h) == 2) { CHECK(i == teams.size()); teams.push_back(h); }
+    }
+    CHECK(teams.size() == 20 && teams[0] == 0x194000);  // Arsenal (101 << 14) first
+    const auto ms = league_matches(league_round_table(20, 2, false), teams);
+    std::map<uint32_t, uint32_t> round_date;
+    size_t k = 0;
+    for (const auto& l : lines) {
+      unsigned id, w4, a, b, w8;
+      if (std::sscanf(l.c_str(), "MR %u w4=%x a=%x b=%x w8=%x", &id, &w4, &a, &b, &w8) != 5) continue;
+      CHECK(k < ms.size() && id == k && (w4 & 0xffff) == 17 && ((w4 >> 16) & 0xfff) == ms[k].round && ((w4 >> 28) & 3) == 2 &&
+            a == ms[k].slot14 && b == ms[k].slot18);
+      CHECK(round_date.emplace(ms[k].round, w8).first->second == w8);
+      ++k;
+    }
+    CHECK(k == 380 && round_date.size() == 38);
+    std::printf("schedule: %zu regular-ML Premier League matches replayed\n", k);
+  }
   std::printf("calendar: %d big-league date lists replayed\n", lists);
 }
 

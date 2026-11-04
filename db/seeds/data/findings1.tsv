@@ -47,3 +47,4 @@
 0x14351ae44	global	MLSetup_UserTeamHandle	guess	no	compared >> 14 with edit+0x1789468 before Competition_MLSetup_SwapUserClubDivision (RebuildFromList)
 0x1434fc9c0	table	GameModeTable	confirmed	no	61 x {u32 kind, u32 pad, u64 name}; names UNKNOWN..MATCHDAY_COOP (UEFA_ML = 0x13 kind 9)
 0x1436fed48	global	MLSetup_ObjectPtr	probable	no	pointer to the ML setup object; stored at 0x1412615b4, passed to RebuildFromList from 0x141267173
+0x143705e10	global	EditData_OwnerPtr	confirmed	no	read by EditData_GetOwner; poi(poi(0x143705e10)+0x48) gave the live EditData (regular-ML read 2026-11-04)

@@ -662,3 +662,22 @@ Correction and refinement of the previous entry.
   - Slot 1 is Arsenal (101) in the file, but its handle is `0x3F9C0F1`: id 4071 with low bits 0xF1. The user's club is Arsenal, so this is probably Master League's copy of the user's club, a reserved id plus a marker. **probable**. So Arsenal is **not** missing; the previous entry's "no Arsenal" was a misreading. The same handle list appeared in two runs with Arsenal chosen.
 - **Draw.** The captured schedule puts Arsenal's handle against Aston Villa's slot on day 233, and against Manchester United in rounds 11 (day 324) and 30. The user's screen shows Arsenal (home) vs Manchester United as the first league game. So the clubs that play are probably assigned to the slots after the schedule is built, by a draw, and the handles in the match records are placeholders at filing time. **guess**.
 - **Next check (VM, no matches):** `tests/behaviour/cdb/schedule/main2.txt` (task `pesprobe5b`) dumps match records 0–379 (`+4`, `+0x14`, `+0x18`, `+8`) at the first day-step call (`0x1415120D0`, FootballLife) after creation. If the records then hold real clubs, the user's first fixture names the home slot directly.
+
+## 2026-11-04: home slot is +0x14; handles are real clubs, no draw (Track B/C)
+
+Second Master League creation (user's club Arsenal), probe v2 (`tests/behaviour/cdb/schedule/main2.txt`), then a non-invasive cdb read of the running game's match table (`tests/behaviour/cdb/schedule/champ.txt`). Data: `tests/behaviour/competition/champ_2026-11-04.txt`; the regulation-17 dump stayed in `private-reference/probes/`.
+
+- **The Premier League records are identical to the 2026-11-03 run**: the same 380 (`+4`, `+0x14`, `+0x18`) triples. So the schedule is deterministic for a given setup. **confirmed** (two runs).
+- **Handles name real clubs.** `handle >> 14` is the file team id. The Premier League list holds 19 clubs plus Bournemouth (4071, `0x3F9C0F1`), and **no Arsenal**. My 2026-11-03 reading of `0x3F9C0F1` as "Master League's copy of Arsenal" was wrong, and so was the "later draw" guess. Both are withdrawn. The low 14 bits are not the entry slot in general: Premier League clubs carry 1–19, Bournemouth 241, Championship clubs 239–259, and the user's Arsenal 0 (`0x194000`). Their meaning is open.
+- **The user's club was moved to the Championship.** Arsenal plays regulation 79 (ENGLAND_D2_LEAGUE) and Bournemouth takes its Premier League place. Why is open (a Master League setup choice is the likely reason; not read). The 2026-11-03 report "first Premier League game Arsenal vs Manchester United" does not fit any captured record and is set aside.
+- **Home is `+0x14` (side 0).** The user's screen against the records:
+
+  | Match | `+0x14` | `+0x18` | Screen |
+  |---|---|---|---|
+  | Championship round 1 | Arsenal | Millwall (387) | Arsenal home |
+  | Championship round 2 | Preston (4192) | Arsenal | Arsenal away |
+  | Championship round 3 | Arsenal | Birmingham (201) | Arsenal home |
+  | England Cup (regulation 23) | Reading (391) | Arsenal | Reading home |
+
+  4 of 4 agree. **confirmed** (runtime record plus UI). So `Match_GetTeamBySide` side 0 is home, and in `Competition_FixtureBuilder_EmitLeague` a row team whose cell flag is 1 plays away.
+- Not yet replayed: the 24-team Championship through `league_matches` (needs the builder's team order for regulation 79).

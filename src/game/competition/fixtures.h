@@ -74,8 +74,8 @@ std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t
                                                     const DateCaseData& data);
 
 // One league match as the fixture-record builder creates it (Competition_FixtureBuilder_EmitLeague).
-// slot14/slot18: the team handles written at match record +0x14 and +0x18. The row team goes to +0x18 when
-// its cell's home flag is 1, else to +0x14 (which of the two slots is "home" is not established).
+// slot14/slot18: the team handles written at match record +0x14 and +0x18. +0x14 is the home team (confirmed
+// against the game's schedule screen). The row team goes to +0x18 (away) when its cell's home flag is 1, else to +0x14.
 struct LeagueMatch {
   uint32_t round = 0;
   uint32_t slot14 = 0, slot18 = 0;

@@ -1,0 +1,5 @@
+$$ Non-invasive read of the match table in a running game. Print every record whose regulation word is 79 (ENGLAND_D2_LEAGUE) or 23 (ENGLAND_D1_CUP_KNOCKOUT): index, +4 word, handles at +0x14 and +0x18, +8 date word. EditData base from probe v2 arm (PA line).
+r $t5 = 0x7ff4da1f0010 + 0xe9ff08
+.for (r $t6 = 0; @$t6 < 0n13000; r $t6 = @$t6 + 1) { r $t7 = @$t5 + @$t6 * 0x254; .if ((wo(@$t7+4) == 0n79) | (wo(@$t7+4) == 0n23)) { .printf "MR %d w4=%08x a=%x b=%x w8=%08x\n", @$t6, dwo(@$t7+4), dwo(@$t7+0x14), dwo(@$t7+0x18), dwo(@$t7+8) } }
+.echo CHDONE
+qd

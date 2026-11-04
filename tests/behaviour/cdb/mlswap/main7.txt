@@ -1,0 +1,7 @@
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t5 = 0
+ba0 e1 0x1414bb000 "$$>< C:/games/PES2021/probe6/arm7.txt"
+ba1 e1 0x141262300 "$$>< C:/games/PES2021/probe6/swap7.txt"
+bl
+g

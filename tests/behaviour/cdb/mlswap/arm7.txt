@@ -1,0 +1,5 @@
+$$ GetOrBlank entry. Once the setup object pointer at 0x1436FED48 is set, watch its +0x78 (mode kind) for writes and clear this breakpoint. Re-checks on every hit until then.
+r $t5 = @$t5 + 1
+r $t3 = qwo(0x1436fed48)
+.if (@$t3 != 0) { .printf "PA hit=%d obj=%p mode=%x\n", @$t5, @$t3, dwo(@$t3+0x78); bc 0; ba2 w4 @$t3+0x78 "$$>< C:/games/PES2021/probe6/hit7.txt" }
+gc

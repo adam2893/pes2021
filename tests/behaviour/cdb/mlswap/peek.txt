@@ -1,0 +1,6 @@
+$$ Non-invasive read of the swap guard: edit+0x1789468 vs DAT_14351AE44, plus edit+0x17893F4/F5 and edit+0x1789400. EditData base from the probe6 PA line.
+r $t2 = 0x7ff4da790010
+.printf "G e1789468=%x d14351ae44=%x shr14=%x e17893f4=%x e17893f5=%x e1789400=%x\n", dwo(@$t2+0x1789468), dwo(0x14351ae44), dwo(0x14351ae44) >> 0n14, by(@$t2+0x17893f4), by(@$t2+0x17893f5), wo(@$t2+0x1789400)
+dd @$t2+0x1789440 L0x20
+dd 0x14351ae30 L0x10
+qd

@@ -1,0 +1,7 @@
+$$ Write to setup object +0x78. Print the new value, registers and stack. Capped at 12 hits.
+r $t1 = @$t1 + 1
+.printf "W %d mode=%x rip=%p\n", @$t1, dwo(@$t3+0x78), @rip
+r
+k 25
+.if (@$t1 >= 0n12) { bc 1; .echo WCAP }
+gc

@@ -1,0 +1,6 @@
+$$ Store of the new setup object pointer (rax) to 0x1436FED48. Watch its +0x78 (mode kind) for writes from creation.
+r $t3 = @rax
+.printf "PA obj=%p mode=%x\n", @$t3, dwo(@$t3+0x78)
+bc 0
+ba1 w4 @$t3+0x78 "$$>< C:/games/PES2021/probe6/hit8.txt"
+gc

@@ -20,3 +20,7 @@
 0x14152e120	Competition_TeamList_CopySortedByValue	probable	no	copies the handle vector then calls 0x14152de60
 0x14152de60	Competition_TeamList_SortByValueDesc	probable	no	key per team from 0x141519780(team, 6), selection sort descending, swapping handles' low 14 bits with the keys
 0x1414bca80	Competition_RegulationTable_FindByTeam	guess	no	called with a team handle, result used as the regulation holding that team (swap target)
+0x14149f4f0	GameMode_GetKind	confirmed	no	returns kind of table 0x1434fc9c0[mgr+0xf0] (16-byte entries with names; id > 0x3c -> 0); UEFA_ML -> 9, UEFA_BL -> 10, competitions -> 7
+0x1412643e0	MLSetup_InitModeKind	probable	no	writes setup obj +0x78 = GameMode_GetKind(mgr) and +0x7c = mgr+0xf0; maps id 0x11 to 9 first (runtime write of 9, probe8 2026-11-04)
+0x1412613d0	MLSetup_Object_Ctor	probable	no	0x1d0-byte object stored to 0x1436fed48 by 0x141261540; zeroes +0x60..+0x80
+0x14149a570	GameMode_SetId	guess	no	called with 9 when mgr+0xf0 == 0x11 before GetKind

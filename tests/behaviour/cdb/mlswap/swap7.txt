@@ -1,0 +1,3 @@
+$$ Competition_MLSetup_SwapUserClubDivision entry: print the mode kind at rcx+0x78 and whether rcx is the setup object.
+.printf "S rcx=%p obj=%p mode=%x\n", @rcx, qwo(0x1436fed48), dwo(@rcx+0x78)
+gc

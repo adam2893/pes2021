@@ -44,3 +44,4 @@
 0x14298ef48	table	Competition_Calendar_Drop18	confirmed	no	4 round numbers dropped for leagues under 19 teams (FINDINGS 2026-11-03 fixture dates)
 0x1415802e8	table	Competition_Calendar_CaseByte	probable	no	one byte per regulation id 1..175: case index into 0x1415801ec (FootballLife) (FINDINGS 2026-11-03 fixture dates)
 0x1415801ec	table	Competition_Calendar_CaseJump	probable	no	jump table of the date switch (FootballLife) (FINDINGS 2026-11-03 fixture dates)
+0x14351ae44	global	MLSetup_UserTeamHandle	guess	no	compared >> 14 with edit+0x1789468 before Competition_MLSetup_SwapUserClubDivision (RebuildFromList)

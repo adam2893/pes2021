@@ -682,3 +682,18 @@ Second Master League creation (user's club Arsenal), probe v2 (`tests/behaviour/
   4 of 4 agree. **confirmed** (runtime record plus UI). So `Match_GetTeamBySide` side 0 is home, and in `Competition_FixtureBuilder_EmitLeague` a row team whose cell flag is 1 plays away.
 - Not yet replayed: the 24-team Championship through `league_matches` (needs the builder's team order for regulation 79).
 - **Update (same day): the swap is not caused by the probe.** A third Master League, started without cdb (user's club Arsenal, chosen from the English League at setup), again put Arsenal in the 2nd Division. Its first league game was against Luton (4363), not Millwall, so the 2nd Division schedule differs between runs while the Premier League schedule did not. **confirmed** (user UI). The game data does not explain the swap. Our dt80 `CompetitionEntry` has Arsenal (101) in competition 9 and Bournemouth (4071) in competition 66 (slot 4). The VM has no EDIT save file, only `SYSTEM00000000`, and the same single update pack `dt80_100E_x64.cpk`. So the swap comes from Master League setup code, not from data. The code is not found yet. **probable**.
+
+## 2026-11-04: the Master League setup moves the user's club down a division (Track B)
+
+Probe `tests/behaviour/cdb/mlswap/` (VM task `pesprobe6`): at boot it finds the regulation-17 record and the dword holding Arsenal (`0x194000`, at record `+0x170`), then watches that dword with `ba w4`. The user created a new Master League with Arsenal. Log: `private-reference/probes/mlswap_2026-11-04.log`. The user's first league game was in the 2nd Division again, against Watford.
+
+- **The swap write.** Write 15 stores `0x3F9C0F1` (Bournemouth) over Arsenal at `0x1414CA065`, inside `Competition_Regulation_SetTeamAt` `0x1414CA040`. That function writes `reg+0x170 + i×4` when `i < (reg+0x30A & 0x7F)`. Stack: `Competition_MLSetup_SwapUserClubDivision` `0x141262300` (return `0x1412627DF`), then `Competition_RegulationTable_RebuildFromList` `0x14126F7E0`, then `process::ModeDataCreationThread` slot 2 `0x141267040`. Registers at the write: `rdi` = `0x194000` (old) and `rbx` = `r8` = `0x3F9C0F1` (new). **confirmed** (runtime).
+- **What `0x141262300` does** (Ghidra plus disassembly, **probable**):
+  - RebuildFromList calls it only when `edit+0x1789468 == DAT_14351AE44 >> 14`. That is a setup team key compared with a team handle; both names are **guess**.
+  - It gets the user's club and its league regulation. If that regulation has flag bits `+0x304 & 0xC0000000 == 0x40000000` and a division below at `+0x7E` (FootballLife: the relegation target), and the mode at `param+0x78` is **9**, it moves the club down.
+  - It collects the lower division's team handles and sorts them by a per-team value (`0x141519780(team, 6)`, selection sort, descending; `0x14152E120` then `0x14152DE60`). It puts the user's club in place of the **first** (highest-valued) club, and that club in the user's old slot.
+  - The other branches take the **last** (lowest-valued) entry, which fits a move up. Not traced.
+  - `RebuildFromList` also tests `param+0x78 == 10`, with sub-modes at `edit+0x17893F5`.
+- So Bournemouth is chosen as the 2nd Division's top club by that value, not at random. **probable** (one sort read; the value kind 6 is not identified).
+- **Open:** what sets mode 9 and `edit+0x1789468`. Most likely a Master League setup choice, since the user's earlier MLs (elsewhere) kept their club in its own league. Ask the user which options they picked.
+- **Why the 2nd Division opponents change between runs** (Millwall, Luton, Watford) is not explained. The Premier League schedule was identical in two runs.

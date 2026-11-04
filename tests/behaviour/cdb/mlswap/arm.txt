@@ -1,0 +1,10 @@
+$$ Competition_RegulationTable_GetOrBlank entry, rcx = EditData. Find the regulation-17 record in the live table (edit+0xC12E9C, stride 0x314, count at edit+0xD0BCF4) and the dword in it whose value >> 14 is 101 (Arsenal). Then watch that dword for writes and clear this breakpoint. Gives up after 3000 hits.
+r $t5 = @$t5 + 1
+r $t2 = @rcx
+r $t3 = 0
+r $t4 = 0
+.for (r $t6 = 0; @$t6 < dwo(@$t2+0xd0bcf4); r $t6 = @$t6 + 1) { .if (wo(@$t2+0xc12e9c+@$t6*0x314) == 0n17) { r $t3 = @$t2+0xc12e9c+@$t6*0x314 } }
+.if (@$t3 != 0) { .for (r $t6 = 0; @$t6 < 0x314; r $t6 = @$t6 + 4) { .if ((dwo(@$t3+@$t6) >> 0n14) == 0n101) { r $t4 = @$t3+@$t6 } } }
+.if (@$t4 != 0) { .printf "PA hit=%d edit=%p rec17=%p off=%x val=%x count=%d\n", @$t5, @$t2, @$t3, @$t4-@$t3, dwo(@$t4), dwo(@$t2+0xd0bcf4); db @$t3 L0x314; bc 0; ba2 w4 @$t4 "$$>< C:/games/PES2021/probe6/hit.txt" }
+.if ((@$t4 == 0) & (@$t5 >= 0n3000)) { .printf "NOARS rec17=%p\n", @$t3; .if (@$t3 != 0) { db @$t3 L0x314 }; bc 0 }
+gc

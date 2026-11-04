@@ -15,3 +15,8 @@
 0x1413156e0	Competition_Season_BuildSeason	probable	no	builds id list, runs door per id
 0x140fc8e20	Competition_Fixture_CollectMatchSlots	guess	no	uses GetRoundIndex, fixture slots edit+0xd65f64 stride 0x208
 0x141345cc0	Competition_Season_ProgressionSwitch	probable	yes	ids 2..175 via byte table 0x141345f74 (174 B) and jump table 0x141345f48 (11 x int32 rva); 10 handled cases, 118 ids default no-op
+0x141262300	Competition_MLSetup_SwapUserClubDivision	probable	no	runtime write of 0x3F9C0F1 over Arsenal 0x194000 in reg 17 list (probe6 2026-11-04); mode +0x78 == 9: moves user club into the regulation +0x7e (division below), swapping with the top of the sorted candidates; else last; called from RebuildFromList when edit+0x1789468 == DAT_14351ae44 >> 14
+0x1414ca040	Competition_Regulation_SetTeamAt	confirmed	no	writes reg+0x170+i*4 = r8 if i < (reg+0x30a & 0x7f); rip of the runtime swap write (probe6 2026-11-04)
+0x14152e120	Competition_TeamList_CopySortedByValue	probable	no	copies the handle vector then calls 0x14152de60
+0x14152de60	Competition_TeamList_SortByValueDesc	probable	no	key per team from 0x141519780(team, 6), selection sort descending, swapping handles' low 14 bits with the keys
+0x1414bca80	Competition_RegulationTable_FindByTeam	guess	no	called with a team handle, result used as the regulation holding that team (swap target)

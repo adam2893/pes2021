@@ -1,0 +1,7 @@
+$$ Write to the watched Arsenal dword in the regulation-17 record. Print the new value, registers and stack. Capped at 25 hits.
+r $t1 = @$t1 + 1
+.printf "W %d val=%x rip=%p\n", @$t1, dwo(@$t4), @rip
+r
+k 30
+.if (@$t1 >= 0n25) { bc 2; .echo WCAP }
+gc

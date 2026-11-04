@@ -51,3 +51,6 @@
 0x1429895b0	table	Knockout_ByeTable44	confirmed	no	44 x int32, 20 non-zero; read by the England Cup replay test (fixtures_test knockout_exe)
 0x1437066a8	global	Random_Xorshift128_StatePtr	probable	no	pointer to the 4-dword xorshift128 state read by 0x1415872F0
 0x142991ae0	table	Competition_RivalPairTable	probable	no	0x50 pairs of i32 {user team id, rival team id} read by Competition_Season_IsRivalEligible
+0x142990e08	const	Random_Xorshift128_FloatScale	guess	no	float multiplier in Random_Xorshift128_Float
+0x1437f00e8	global	Time_TicksPerUnit	guess	no	divisor in Time_ScaleTicks (likely counter frequency)
+0x1437f00f0	global	Time_CounterSelect	guess	no	chooses which import Time_ReadCounter calls

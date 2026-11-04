@@ -76,3 +76,9 @@
 0x1414f2460	Pesdb_LoadTables	guess	no	pesdb load step; collects Derby.bin records, sorts them (0x1414ED350), caps at 300 (0x12C) and packs them into edit+0x184B5E4
 0x1414bdb20	Team_IdFromHandle	probable	no	(id << 14 >> 14) & 0x23FFF, 0x23FFF for out-of-range ids
 0x1415185e0	Team_IdOfHandle	probable	no	thunk: 0x7FFF for the invalid handle, else Team_IdFromHandle(handle >> 14)
+0x1415870f0	Random_Xorshift128_Init	probable	no	allocates the 16-byte state once: x = Time_ScaleTicks(Time_ReadCounter()), y/z/w = Marsaglia constants 0x159A55E5, 0x1F123BB5, 0x05491333; stores Random_Xorshift128_StatePtr
+0x141587400	Random_Xorshift128_Float	probable	no	one xorshift128 step mapped to a float via a 0x40000001 multiply and the constant at 0x142990E08
+0x141587690	Random_Xorshift128_Discard	probable	no	one xorshift128 step, result discarded; callers include 0x1412723D0 (ML setup area)
+0x1415876e0	Random_Xorshift128_Free	probable	no	frees the state and clears Random_Xorshift128_StatePtr
+0x141b34a30	Time_ReadCounter	guess	no	reads a tick counter through one of two imports (choice by 0x1437F00F0); 101 bytes, many callers
+0x141b34ad0	Time_ScaleTicks	guess	no	unsigned 64-bit ticks as double divided by the global at 0x1437F00E8, back to u64

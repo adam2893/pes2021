@@ -845,3 +845,14 @@ Static reading (Ghidra plus disassembly), checked against probe 17 and the Arsen
 - **The rival is chosen by a static table.** `Competition_Season_IsRivalEligible` `0x141590560` is true when (user id, club id) is one of 0x50 pairs at `Competition_RivalPairTable` `0x142991AE0`. Ids go through `Team_IdOfHandle` `0x1415185E0` and `Team_IdFromHandle` `0x1414BDB20`. The table holds (100, 103) Man United–Liverpool and (101, 179) Arsenal–Tottenham, and has no (100, 173) entry, so City is not eligible. **confirmed** against probe 17's ELIG results, and the Arsenal rival is now read, not fitted.
 - **Related-list sort:** `Competition_Season_SortRelatedByValue` `0x14152D840` (body `0x144ADF700`) is an exchange sort, descending, by a u32 per-team value in a run-time table at `edit+0x16705A8`. Its source is unknown, so it stays a hook. Both captures leave one related club after the rival is removed, so the sort does not affect them. **probable**.
 - **Correction:** `0x14152D840` was earlier named `Competition_Season_OrderUserLeague_Helper`; it is the sort.
+
+## 2026-11-04: xorshift128 seeding: clock-seeded once, shared game-wide (Track B)
+
+- `Random_Xorshift128_Init` `0x1415870F0` allocates the state once. It sets `x = Time_ScaleTicks(Time_ReadCounter())` (`0x141B34AD0` and `0x141B34A30`: a tick counter through an import, divided by the global at `0x1437F00E8`) and `y, z, w = 0x159A55E5, 0x1F123BB5, 0x05491333`, which are Marsaglia's published defaults (362436069, 521288629, 88675123). **probable**: the constants are confirmed; the clock source is a guess from the code's shape.
+- The same state serves the whole game:
+  - `Random_Xorshift128_Below` (draws for the league order);
+  - `Random_Xorshift128_Float` `0x141587400`;
+  - `Random_Xorshift128_Discard` `0x141587690`, with about 5 callers including `0x1412723D0` in the ML setup area;
+  - `Random_Xorshift128_Free` `0x1415876E0`.
+- **Consequence:** the state when the user's league is ordered depends on the boot time and every earlier draw. The order cannot be predicted from game data, only replayed from a captured state. This is a limit of the ML setup, not of the port. For the host, the choice is to seed the same way (behaviourally faithful, not bit-identical to any run) or take a seed as input (reproducible tests). The port already takes the state as input.
+- Probe 16's captured `x` (`0xDC5E4F92`) and probe 17's (`0x016760E3`) do not equal the boot seed. Neither run's `y, z, w` equals the defaults, so the generator had already advanced before the ML setup.

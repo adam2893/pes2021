@@ -565,12 +565,48 @@ static void knockout_all_exe(const char* data) {
   for (auto [n, pf] : per_n) std::printf("  n=%u pass=%d fail=%d\n", n, pf.first, pf.second);
 }
 
+static void regulation_unit() {
+  using R = RegulationLegInfo;
+  const std::vector<R> a = {{1, 0xFFFF, 2}, {2, 1, 1}, {3, 1, 1}};
+  CHECK(regulation_single_leg(a, 1, 0x2e));
+  const std::vector<R> mixed = {{1, 0xFFFF, 2}, {2, 1, 1}, {3, 1, 4}};
+  CHECK(!regulation_single_leg(mixed, 1, 0x2e));
+  const std::vector<R> none = {{1, 0xFFFF, 2}};
+  CHECK(!regulation_single_leg(none, 1, 0x2e) && !regulation_single_leg(none, 9, 0x2e));
+  const std::vector<R> t5 = {{1, 0xFFFF, 5}, {2, 1, 3, 2}};
+  CHECK(!regulation_single_leg(t5, 1, 0x2e));
+  const std::vector<R> zero = {{1, 0xFFFF, 2}, {2, 1, 0}, {3, 1, 3, 0}};
+  CHECK(regulation_single_leg(zero, 1, 0x2e));
+}
+
+// Every REG line of alldump_2026-11-04.txt through regulation_single_leg.
+static void regulation_all() {
+  std::ifstream g(std::string(SOURCE_DIR) + "/tests/behaviour/competition/alldump_2026-11-04.txt");
+  std::vector<RegulationLegInfo> regs;
+  for (std::string l; std::getline(g, l);) {
+    unsigned id, t, w300, w304, w308, below, parent, n;
+    if (std::sscanf(l.c_str(), "REG id=%u t84=%x w300=%x w304=%x w308=%x below=%x parent=%x n=%u", &id, &t, &w300, &w304, &w308, &below, &parent, &n) == 8)
+      regs.push_back({uint16_t(id), uint16_t(parent), t, w300 >> 29, (w308 >> 16) & 0x7f});
+  }
+  CHECK(!regs.empty());
+  for (uint32_t round : {0x2eu, 0x35u, 0x37u}) {
+    CHECK(!regulation_single_leg(regs, 2, round) && !regulation_single_leg(regs, 8, round));
+    for (uint16_t id : {3, 5, 9, 15, 34, 36, 37, 38, 39, 40, 41, 44, 104, 51, 119}) CHECK(regulation_single_leg(regs, id, round));
+    for (const auto& r : regs)
+      if (r.type != 2 && r.type != 5)
+        CHECK(regulation_single_leg(regs, r.id, round) == knockout_single_leg(r.type, r.date_mode, r.entrants, round));
+  }
+  std::printf("regulation all: %zu regulations\n", regs.size());
+}
+
 int main(int argc, char** argv) {
   matches_unit();
   calendar_unit();
   dates_unit();
   knockout_unit();
   single_leg_unit();
+  regulation_unit();
+  regulation_all();
   if (argc > 1) replay(argv[1]);
   leagues_all();
   if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); knockout_exe(d); knockout_all_exe(d); }

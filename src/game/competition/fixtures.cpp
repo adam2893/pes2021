@@ -189,8 +189,24 @@ bool knockout_single_leg(uint32_t type, uint32_t date_mode, uint32_t entrants, u
         case 3: return round == 0x2e && entrants > 4;
         default: return false;
       }
-    default: return false;  // shortcut: types 2 and 5 recurse through a parent regulation, not modelled
+    default: return false;  // types 2 and 5 are handled by regulation_single_leg
   }
+}
+
+bool regulation_single_leg(std::span<const RegulationLegInfo> regs, uint16_t id, uint32_t round) {
+  const RegulationLegInfo* r = nullptr;
+  for (const auto& x : regs)
+    if (x.id == id) { r = &x; break; }
+  if (!r) return false;
+  if (r->type != 2 && r->type != 5) return knockout_single_leg(r->type, r->date_mode, r->entrants, round);
+  uint32_t k = 0;
+  uint16_t child = 0;
+  for (const auto& x : regs) {
+    if (x.parent != id) continue;
+    if (k == 0) { k = x.type; child = x.id; }
+    else if (x.type != k) return false;
+  }
+  return k != 0 && regulation_single_leg(regs, child, round);
 }
 
 int32_t match_day(std::span<const RoundDate> dates, uint32_t round, uint32_t kind) {

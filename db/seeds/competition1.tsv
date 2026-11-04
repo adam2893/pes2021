@@ -29,8 +29,11 @@
 0x1415592e0	Competition_Knockout_BuildBracket	probable	no	copies the team list, pushing Team_InvalidHandle (bye) after team i when 0x1415595e0(n, i, reg) is set; 44 teams + 20 byes = 64 (England Cup replay 2026-11-04)
 0x1415595e0	Competition_Knockout_HasByeAfter	probable	no	switch on team count n (1..16, 18, 20, 24, 28, 30, 32, 39..48) into per-n int tables (n=44 at 0x1429895b0); regulation override list via 0x14158b7e0 first
 0x141557b90	Competition_Knockout_RoundCode	confirmed	no	(bracket, size) -> round code 0x2e..0x37; ported as knockout_round_code, matches the 6 captured England Cup rounds
-0x14151d1e0	Competition_Regulation_IsSingleLegRound	probable	no	by reg +0x84 type and +0x300 >> 29 date mode; recursive through parent regulations (+0x76) for types 2 and 5
+0x14151d1e0	Competition_Regulation_IsSingleLegRound	probable	no	by reg +0x84 type and +0x300 >> 29 date mode; types 2 (stage container) and 5 (split league): recurse into the first child regulation (+0x76 == id) when every child has the same type, else false
 0x1413f54b0	Competition_Knockout_EmitTie	probable	no	allocates a match record (round, kind, slots); first round skips ties with a bye; kind 1 swaps sides
 0x1413f5b70	Competition_Knockout_LinkRounds	probable	no	for each round fixture entry i, finds entry i >> 1 in the next round (by GetRoundIndex) and cross-links them (+0x10 next, +0x18 previous; round code 0x37 kept); fixture records at edit+0xd65f64, not match records
 0x14158b7e0	Competition_Knockout_ByeOverride_Stub	confirmed	no	clears both out vectors and returns Find(reg) & ~0xff, so its bool (al) is always 0: no regulation overrides the bye tables in this build
 0x14158b7b0	Competition_Knockout_Override_Stub	confirmed	no	Find(reg) then return 0; BuildKnockout's special path is never taken in this build
+0x141514cd0	Competition_Match_TieOutcome	guess	no	takes a match record and a team handle; checks both legs (or the single leg via IsSingleLegRound) and the aggregate; returns 0..3; recursive
+0x141515300	Competition_Match_ResultKind	guess	no	returns 1, 3 or 5 from leg rule, record +4 bit 30, extra-time/penalty flags at +0x1d..+0x21; likely normal/extra time/penalties
+0x1413f4f90	Competition_Knockout_ApplyOverrides	probable	no	called from BuildKnockout; walks Knockout_Override_Stub and ByeOverride_Stub lists (both stubs return false), emitting legs via IsSingleLegRound

@@ -110,9 +110,21 @@ std::vector<KnockoutMatch> knockout_matches(std::span<const uint32_t> teams, std
 
 // Competition_Regulation_IsSingleLegRound: whether a knockout round is one leg. type = record +0x84,
 // date_mode = +0x300 >> 29, entrants = (+0x308 >> 16) & 0x7f, round = the round code.
-// shortcut: types 2 and 5 defer to a parent regulation in the game; not modelled (returns false), revisit when
-// a captured cup needs it. fidelity: exact for types 1, 3, 4 and the rest (read from the decompile).
+// Types 2 and 5 are not decided here (returns false): regulation_single_leg handles them through child regulations.
+// fidelity: exact for types 1, 3, 4 and the rest (read from the decompile).
 bool knockout_single_leg(uint32_t type, uint32_t date_mode, uint32_t entrants, uint32_t round);
+
+// One live regulation, reduced to what the leg rule reads: id, parent regulation id (+0x76), type (+0x84),
+// date_mode, entrants as in knockout_single_leg.
+struct RegulationLegInfo { uint16_t id = 0, parent = 0xFFFF; uint32_t type = 0, date_mode = 0, entrants = 0; };
+
+// Competition_Regulation_IsSingleLegRound. Missing id -> false. Types 2 and 5 scan all regs in order for children
+// (parent == id): all children must share one type (a type-0 child leaves the scan state at 0, so a later child
+// overwrites the chosen child; ported literally), none -> false, else the rule for the child. Others use
+// knockout_single_leg. fidelity: exact.
+// shortcut: the game treats table indices >= 300 as a blank record; not modelled (live counts seen are 199).
+// A parent cycle recurses forever, as in the game.
+bool regulation_single_leg(std::span<const RegulationLegInfo> regs, uint16_t id, uint32_t round);
 
 // The calendar day of a match: the first date entry with the match's round and kind (league kind 2), or -1
 // when there is none (the game then never files the match under a day).

@@ -17,6 +17,53 @@ using Vec = std::vector<uint32_t>;
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
 
+// Second case: Man United, captured relation data, nothing fitted. User is IN[12], not the first club.
+static void replay_manutd() {
+  std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/shuffle_manutd_2026-11-04.txt");
+  CHECK(f.good());
+  Vec in, out, rl, rel_ok;
+  std::array<uint32_t, 4> s0{}, s1{};
+  std::vector<std::pair<uint32_t, bool>> elig;
+  std::string line;
+  while (std::getline(f, line)) {
+    std::istringstream is(line);
+    std::string tag;
+    is >> tag;
+    auto hex4 = [&](std::array<uint32_t, 4>& a) { for (auto& v : a) { std::string h; is >> h; v = std::stoul(h, nullptr, 16); } };
+    auto hexv = [&](Vec& v) { std::string h; while (is >> h) v.push_back(std::stoul(h, nullptr, 16)); };
+    auto field = [&](const std::string& k) {  // value of "k=hex" on this line
+      auto p = line.find(k + "="); return std::stoul(line.substr(p + k.size() + 1), nullptr, 16);
+    };
+    if (tag == "IN") hexv(in);
+    else if (tag == "OUT") hexv(out);
+    else if (tag == "RL") hexv(rl);
+    else if (tag == "S0") hex4(s0);
+    else if (tag == "S1") hex4(s1);
+    else if (tag == "REL" && field("ok") == 1) rel_ok.push_back(field("team") );
+    else if (tag == "ELIG") elig.push_back({(uint32_t)field("team"), field("ok") == 1});
+  }
+  CHECK(in.size() == 20 && out.size() == 20 && rl.size() == 2 && rel_ok.size() == 2 && elig.size() == 2);
+  if (in.size() != 20) return;
+  const uint32_t user = 0x0019000C;
+  CHECK(in[12] == user);
+  auto in_list = [&](const Vec& v, uint32_t t) { return std::find(v.begin(), v.end(), t) != v.end(); };
+  LeagueOrderQueries q;
+  q.is_cpu = [&](uint32_t t) { return t != user; };
+  q.related = [&](uint32_t, uint32_t t) { return in_list(rel_ok, t); };
+  q.sort_related = [&](Vec& v) { v = rl; };
+  q.rival_eligible = [&](uint32_t, uint32_t t) {
+    for (auto& e : elig) if (e.first == t) return e.second;
+    return false;
+  };
+  Vec t = in;
+  Xorshift128 rng{s0};
+  order_user_league(t, q, rng);
+  CHECK(t == out);
+  CHECK(rng.s == s1);
+  CHECK(q.rival_eligible(user, 0x0019C00A) && !q.rival_eligible(user, 0x002B400B));
+  std::printf("manutd case: %s\n", t == out && rng.s == s1 ? "ok" : "mismatch");
+}
+
 int main() {
   std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/shuffle_2026-11-04.txt");
   CHECK(f.good());
@@ -76,6 +123,7 @@ int main() {
   }
   std::printf("matches=%d\n", matches);
   CHECK(matches > 0);
+  replay_manutd();
   std::printf(fails ? "FAILED\n" : "league_order ok\n");
   return fails ? 1 : 0;
 }

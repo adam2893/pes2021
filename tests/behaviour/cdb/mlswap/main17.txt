@@ -1,0 +1,7 @@
+$$ Relation probe. Set hardware breakpoints at the first IMM32 load (setbp17). At Competition_Season_OrderUserLeague (0x1413665F0) entry dump the list, the xorshift128 state and edit+0x183789C, and arm two sites: after Team_GetRelation (0x14136670B, al = ok, team = dwo(rbx), kind = dwo(rbp+0x77), x = dwo(rbp+0x7F)) and after Competition_Season_IsRivalEligible (0x14136689C, al = result, team = dwo(rbx), sorted related list at rbp-0x11..rbp-9). At return dump list and state.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t2 = 0
+r $t8 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp17.txt" ld:imm32
+g

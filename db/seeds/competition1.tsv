@@ -38,7 +38,7 @@
 0x141515300	Competition_Match_ResultKind	guess	no	returns 1, 3 or 5 from leg rule, record +4 bit 30, extra-time/penalty flags at +0x1d..+0x21; likely normal/extra time/penalties
 0x1413f4f90	Competition_Knockout_ApplyOverrides	probable	no	called from BuildKnockout; walks Knockout_Override_Stub and ByeOverride_Stub lists (both stubs return false), emitting legs via IsSingleLegRound
 0x141267040	Competition_MLSetup_Run	probable	no	setup driver: by mode kind; ML (9/10) path calls 0x141264880, 0x1412687A0, 0x14126C640, 0x141269380, then RegulationTable_RebuildFromList; kind 7 path 0x14126BE60, 0x141269380, 0x14126F000
-0x14126c640	Competition_MLSetup_BuildTeams	guess	no	9 KB ML step: maps the user's club first via 0x141266490, then calls 0x141264F70, 0x144758530, MapAllTeams, 0x141265080; reorder (draw) location inside it not found
+0x14126c640	Competition_MLSetup_BuildTeams	guess	no	9 KB ML step: maps the user's club early via 0x141266490 (low bits still follow file order: probe 17), then calls 0x141264F70, 0x144758530, MapAllTeams, 0x141265080; reorder (draw) location inside it not found
 0x141266ab0	Competition_MLSetup_MapAllTeams	probable	no	walks setup regulation list (setup+0x48, stride 0x314); kind 7 clears teams; else maps each valid team through MapTeam and writes it with SetTeamAt
 0x141266490	Competition_MLSetup_MapTeam	probable	no	builds the ML copy of a club: low 14 bits from a fresh allocation (0x1414BCCE0 via 0x14126B270), high bits keep the club id; records it in setup+0x18 (600-byte entries)
 0x14126b270	Competition_MLSetup_AllocTeamSlot	guess	no	handle = fresh index (0x1414BCCE0) | club bits; updates the 32-entry map at edit+0x1787A48 where it holds the club

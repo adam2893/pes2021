@@ -1,0 +1,4 @@
+$$ After Competition_Season_IsRivalEligible. On the first hit of a call dump the sorted related list, then log result and team.
+.if (@$t8 == 0) { r $t8 = 1; r $t0 = (poi(@rbp-9) - poi(@rbp-0x11)) / 4; .printf "RELLIST n=%d\n", @$t0; .if ((@$t0 > 0) & (@$t0 < 0n50)) { dd poi(@rbp-0x11) L@$t0 } }
+.printf "ELIG ok=%x team=%x\n", @al, dwo(@rbx)
+gc

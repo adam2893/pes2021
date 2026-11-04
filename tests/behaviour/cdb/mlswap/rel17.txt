@@ -1,0 +1,5 @@
+$$ After Team_GetRelation. Log ok, team, kind, x. Capped at 2000.
+r $t2 = @$t2 + 1
+.printf "REL ok=%x team=%x kind=%x x=%x\n", @al, dwo(@rbx), dwo(@rbp+0x77), dwo(@rbp+0x7f)
+.if (@$t2 >= 0n2000) { bc 2; .echo RELCAP }
+gc

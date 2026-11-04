@@ -1,0 +1,38 @@
+# Probe 17 (tests/behaviour/cdb/mlswap/main17.txt), 2026-11-04, VM, new regular Master League (Club Team Lineup), Manchester United. Competition_Season_OrderUserLeague (0x1413665F0) for the user's league (reg 17): input (IN), xorshift128 state before (S0) and after (S1), each Team_GetRelation result (REL ok team kind x, read after the call), the related list after the sort (RELLIST, RL lines), each IsRivalEligible result (ELIG ok team), output (OUT). mode = edit+0x183789C.
+ENT 1 vec=000000005d8ffa38 n=20 ret=0000000141365f4b statep=000000002cfde090 mode=2
+S0 016760e3 b1af328a afe5d417 303fe8e5
+IN 00194000 001ac001 005e4002 005e8003
+IN 00198004 005f8005 002c4006 002c8007
+IN 001a0008 00330009 0019c00a 002b400b
+IN 0019000c 001a800d 0418800e 0033c00f
+IN 002cc010 0063c011 001a4012 00340013
+REL ok=0 team=194000 kind=0 x=0
+REL ok=0 team=1ac001 kind=0 x=0
+REL ok=0 team=5e4002 kind=0 x=0
+REL ok=0 team=5e8003 kind=0 x=0
+REL ok=0 team=198004 kind=0 x=0
+REL ok=0 team=5f8005 kind=0 x=0
+REL ok=0 team=2c4006 kind=0 x=0
+REL ok=0 team=2c8007 kind=0 x=0
+REL ok=0 team=1a0008 kind=0 x=0
+REL ok=0 team=330009 kind=0 x=0
+REL ok=1 team=19c00a kind=0 x=9
+REL ok=1 team=2b400b kind=0 x=1
+REL ok=0 team=1a800d kind=0 x=0
+REL ok=0 team=418800e kind=0 x=0
+REL ok=0 team=33c00f kind=0 x=0
+REL ok=0 team=2cc010 kind=0 x=0
+REL ok=0 team=63c011 kind=0 x=0
+REL ok=0 team=1a4012 kind=0 x=0
+REL ok=0 team=340013 kind=0 x=0
+RELLIST n=2
+RL 002b400b 0019c00a
+ELIG ok=0 team=2b400b
+ELIG ok=1 team=19c00a
+RET 1 n=20
+S1 eb293cfc c795fa99 20dff14b cc906672
+OUT 0019000c 0033c00f 0063c011 001ac001
+OUT 00194000 002c8007 00330009 00340013
+OUT 001a800d 005e4002 002cc010 005f8005
+OUT 0019c00a 001a4012 0418800e 002c4006
+OUT 002b400b 005e8003 00198004 001a0008

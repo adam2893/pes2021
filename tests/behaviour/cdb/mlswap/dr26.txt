@@ -5,5 +5,6 @@ r $t9 = poi(0x1437066a8)
 .printf "DR %d reg=%d n=%d ret=%p\n", @$t1, @rcx & 0xffff, @$t6, poi(@rsp)
 .if (@$t9 != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
 .if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rdx) L@$t6 }
+ba3 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/xs26.txt"
 .if (@$t1 >= 0n400) { bc 0 }
 gc

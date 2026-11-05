@@ -1,0 +1,6 @@
+$$ Squad-build probe. At Competition_MLSetup_Run (0x141267040) entry print Man United's live squad (team record 0xC, edit+0xADF4BC+0xC*0x690, count u16 at +0x426, entries u64 at +0x14C) and arm a write watch on its count. Each write logs the count and a short stack. At the first Competition_Season_DrawPots (0x14155D5C0) entry print the squad again, write EditData 0..0xD0BCF0 to edit22.bin, drop all breakpoints. Hardware breakpoints set at the first IMM32 load (setbp22).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t4 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp22.txt" ld:imm32
+g

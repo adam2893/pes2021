@@ -1,0 +1,4 @@
+$$ Write to the Man United squad count. Print the new count and the stack.
+.printf "W count=%d team=%08x\n", wo(@$t4+0x426) & 0x7f, dwo(@$t4)
+kc 8
+gc

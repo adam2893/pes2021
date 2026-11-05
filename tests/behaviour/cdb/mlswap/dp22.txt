@@ -1,0 +1,7 @@
+$$ First DrawPots entry. Print the Man United squad if ML setup was seen, write EditData once, clear all breakpoints.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.if (@$t4 != 0) { .printf "DP team=%08x count=%d\n", dwo(@$t4), wo(@$t4+0x426) & 0x7f }
+.if (@$t4 != 0) { .if ((wo(@$t4+0x426) & 0x7f) > 0) { dq @$t4+0x14c L(wo(@$t4+0x426) & 0x7f) } }
+.writemem C:\games\PES2021\probe6\edit22.bin @$t3 L?0xd0bcf0
+bc *
+gc

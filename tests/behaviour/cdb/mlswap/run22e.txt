@@ -1,0 +1,7 @@
+$$ ML setup entry. Print the Man United squad, arm the count write watch once.
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t4 = @$t3 + 0xadf4bc + 0xc*0x690
+.printf "RUN team=%08x count=%d\n", dwo(@$t4), wo(@$t4+0x426) & 0x7f
+.if ((wo(@$t4+0x426) & 0x7f) > 0) { dq @$t4+0x14c L(wo(@$t4+0x426) & 0x7f) }
+.if (@$t1 == 0) { r $t1 = 1; ba1 w2 @$t4+0x426 "$$>< C:/games/PES2021/probe6/w22.txt" }
+gc

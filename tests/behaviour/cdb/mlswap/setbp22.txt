@@ -1,0 +1,5 @@
+$$ IMM32 load event. Set the ML setup entry and DrawPots breakpoints and continue.
+ba0 e1 0x141267040 "$$>< C:/games/PES2021/probe6/run22e.txt"
+ba2 e1 0x14155d5c0 "$$>< C:/games/PES2021/probe6/dp22.txt"
+sxd ld
+gc

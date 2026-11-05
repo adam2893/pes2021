@@ -88,7 +88,7 @@
 0x14152d530	Competition_TeamList_SortByClubRank	probable	no	exchange sort, ascending by the rank at +4 of the club ranking (edit+0x16705A8); clubs without a record sort last; DrawPots when reg+0x230 == 0
 0x14152db50	Competition_TeamList_SortByNationRank	probable	no	same body over the national-team ranking (edit+0x167348C, 400 entries); DrawPots when reg+0x230 == 1
 0x141324d00	Competition_Ranking_Build	probable	no	ML setup: one record per team (club if team+0x420 & 0x1C000000 == 0, national if == 0x4000000), strength from Team_ComputeStrength, then ranks and tiers; skipped when edit+0x1787B58 == 0x56
-0x1413225d0	Team_ComputeStrength	guess	no	sums the 11 largest per-player values over the team's roster (+0x14C, count +0x426 & 0x7F)
+0x1413225d0	Team_ComputeStrength	probable	no	sum of the 11 largest (registered-position rating + min(field 0x30, 7)) over the squad; matches 555 of 555 ranking strengths from file squads (FINDINGS 2026-11-05 night)
 0x141322300	Competition_Ranking_AssignClubRanks	probable	no	copies the club records, sorts them (comparator 0x1413222E0), writes rank i+1 into +4 in sorted order
 0x141322190	Competition_Ranking_SetClubTiers	probable	no	+0xE tier byte from rank bands (11, 31, 61, 101, 161, 221, 281, 341, 401) and a team field at +0x38
 0x1412695b0	Competition_MLSetup_BuildRankings	guess	no	called by Competition_MLSetup_Run; calls Competition_Ranking_Build in game kinds 8 to 10; kind 9 swaps ranks 1 and 2 around the user club

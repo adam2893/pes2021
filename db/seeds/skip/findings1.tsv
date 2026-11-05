@@ -83,3 +83,4 @@
 0x1414cc9c0	reg 3 champion lookup, read only in passing
 0x1415415f0	reg 3 champion lookup, read only in passing
 0x1415988b0	other-half permission check used by 0x141599430, not named
+0x1413222e0	ranking sort comparator (descending u16 at +10), not a catalogued function start

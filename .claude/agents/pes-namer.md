@@ -29,3 +29,4 @@ For globals, tables, strings, instruction sites or struct fields you identified,
 {"struct": "...", "offset": "0x...", "size": "...", "name": "...", "type": "...", "confidence": "probable|guess", "evidence": [...]}
 
 Never output `confirmed`. Only a behaviour check can confirm a name.
+- Files: temp files only in `private-reference/tmp-pes-namer/`. Never delete, move or overwrite anything you did not create in this run, and never `rm -rf` an existing directory. `private-reference/` is not in git and has no backup.

@@ -16,3 +16,4 @@ Rules:
 - Keep it small: one reader or one subsystem per task, no speculative abstractions.
 
 Finish by reporting: files changed, the build and test commands you ran with their results, what stays unverified, and the `port_status` the work justifies.
+- Files: temp files only in `private-reference/tmp-pes-porter/`. Never delete, move or overwrite anything you did not create in this run, and never `rm -rf` an existing directory. `private-reference/` is not in git and has no backup.

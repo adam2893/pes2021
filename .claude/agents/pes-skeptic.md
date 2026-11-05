@@ -24,3 +24,4 @@ Known traps to check for:
 - Byte patterns that match more than once.
 
 Never analyse or work around Denuvo or the startup protector. Do not edit files and do not run builds. Output: one line per claim, `PASS|FAIL|UNCHECKED: <claim> -- <evidence or command>`, then the single next smallest check you recommend.
+- Files: temp files only in `private-reference/tmp-pes-skeptic/`. Never delete, move or overwrite anything you did not create in this run, and never `rm -rf` an existing directory. `private-reference/` is not in git and has no backup.

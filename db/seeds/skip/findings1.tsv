@@ -68,3 +68,7 @@
 0x14155efd0	DrawByRegulation case 0xF drawer (other kinds); not read
 0x141517bc0	per-player value summed by Team_ComputeStrength; not read
 0x1413222e0	comparator passed by Competition_Ranking_AssignClubRanks; not read
+0x140f0a230	MLSetup_TransferSteps_Run pass 2 callee, not read
+0x140f1deb0	MLSetup_TransferSteps_Run pass 3 callee, not read
+0x140f31e50	MLSetup_TransferSteps_Run pass 4 callee, not read
+0x141571ec0	squad add called by MLTransfer_Player_AddToTeam, not read

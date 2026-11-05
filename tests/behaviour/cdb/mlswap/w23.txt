@@ -1,6 +1,7 @@
-$$ Write to reg 23 team slot 0. Log value, rip and stack. Capped at 25 hits.
-r $t1 = @$t1 + 1
-.printf "W23 %d val=%x rip=%p\n", @$t1, dwo(@$t3+0x170), @rip
-k 20
-.if (@$t1 >= 0n25) { bc 1; .echo W23CAP }
+$$ Write to the Inter squad count. Print the new count, the last entry and a raw stack. Stop watching after 80 writes.
+r $t5 = @$t5 + 1
+.printf "W%d count=%d team=%08x\n", @$t5, wo(@$t4+0x426) & 0x7f, dwo(@$t4)
+.if ((wo(@$t4+0x426) & 0x7f) > 0) { dq @$t4+0x14c+8*((wo(@$t4+0x426) & 0x7f)-1) L1 }
+kb 10
+.if (@$t5 >= 0n80) { bc 1 }
 gc

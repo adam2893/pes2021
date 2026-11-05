@@ -101,3 +101,10 @@
 0x1414c6e90	Player_SetField	probable	no	setter twin of Player_GetField (same ids and bit positions)
 0x1414bb2a0	Player_GetRecord	probable	no	data state 2: record = edit + (index & 0xFFFF) * 0x17C for index <= 0x7531; else a search; fallback edit+0x184C3BC
 0x1414e2060	Player_PositionCode	probable	no	maps registered position 0..11 to the rating position code (0 -> 0xC, 1 -> 9, ..., 11 -> 1)
+0x140f68300	MLSetup_TransferSteps_Run	guess	no	called from Competition_MLSetup_Run (ret 0x141267702); runs MLTransfer_LoanReturns_Run then other transfer passes (0x140F0A230, 0x140F1DEB0, 0x140F31E50, unread); probe 23 stack
+0x140f17730	MLTransfer_LoanReturns_Run	probable	no	walks every player record; if loan end date (+0x16C, year u16 / month / day) is before the ML date (edit+0x178946C) calls MLTransfer_Player_Move to the club at +0x160; probe 23 stack and Inter squad writes
+0x140f14420	MLTransfer_Player_Move	probable	no	builds a move record (from current team, to +0x160 team); skips if either handle invalid or 0x140F16B50 finds an existing entry for the player; else remove, add, clears +0x148 bit 16, sets +0x16C; probe 23 stack
+0x140f142b0	MLTransfer_Player_RemoveFromTeam	guess	no	removes the player from the source squad via 0x1415720D0 and resets +0x160; probe 23 count decrements
+0x140f13e90	MLTransfer_Player_AddToTeam	guess	no	adds the player to the target squad via 0x141571EC0 and sets +0x13C, +0x15C; probe 23 count increments
+0x1415720d0	Team_Squad_RemovePlayer	guess	no	called by MLTransfer_Player_RemoveFromTeam with (regulation, team, player); probe 23 count decrements
+0x140f16b50	MLTransfer_FindEntriesForPlayer	guess	no	returns a list for the player; MLTransfer_Player_Move only moves when it is empty

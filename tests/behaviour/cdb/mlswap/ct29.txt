@@ -1,0 +1,5 @@
+$$ Thread creation. Redefine the fixed breakpoints so the new thread gets them, then continue.
+ba1 e1 0x1413665f0 "$$>< C:/games/PES2021/probe6/on29.txt"
+ba2 e1 0x14135bff0 "$$>< C:/games/PES2021/probe6/off29.txt"
+ba3 e1 0x14155a600 "$$>< C:/games/PES2021/probe6/dr29.txt"
+gc

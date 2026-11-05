@@ -1,0 +1,5 @@
+$$ DrawByRegulation entry. Log the regulation and list size only.
+r $t1 = @$t1 + 1
+.printf "DR %d reg=%d n=%d ret=%p\n", @$t1, @rcx & 0xffff, (poi(@rdx+8) - poi(@rdx)) / 4, poi(@rsp)
+.if (@$t1 >= 0n400) { bc 3 }
+gc

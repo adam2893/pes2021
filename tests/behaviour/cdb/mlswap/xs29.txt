@@ -1,0 +1,6 @@
+$$ Random_Xorshift128_Below hit inside the window. rcx points to the bound. Log bound, state and two return addresses. Drop after 6000.
+r $t2 = @$t2 + 1
+r $t9 = poi(0x1437066a8)
+.if (@$t9 != 0) { .printf "X %d b=%d s=%08x %08x %08x %08x r1=%p r2=%p\n", @$t2, dwo(@rcx), dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc), poi(@rsp), poi(@rsp+0x8) }
+.if (@$t2 >= 0n6000) { bc 0 }
+gc

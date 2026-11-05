@@ -41,3 +41,4 @@ PES2020 voices38/
 Pro Evolution Soccer 2015/
 # P.T. for PC (third-party Fox Engine port), read-only reference
 pt-pc-main/
+__pycache__/

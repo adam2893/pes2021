@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/team/rating.cpp src/game/team/ml_squads.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/ml_squads.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -107,3 +107,8 @@ add_test(NAME team_rating COMMAND team_rating_test)
 add_executable(ml_squads_test tests/game/ml_squads_test.cpp)
 target_link_libraries(ml_squads_test PRIVATE pes_game)
 add_test(NAME ml_squads COMMAND ml_squads_test)
+
+add_executable(group_draw_test tests/game/group_draw_test.cpp)
+target_link_libraries(group_draw_test PRIVATE pes_game)
+target_compile_definitions(group_draw_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME group_draw COMMAND group_draw_test)

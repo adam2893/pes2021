@@ -53,8 +53,9 @@ int main() {
   Bytes t(kTeamSize, 0);
   put32(t, 0, 99); put32(t, 8, 1234);
   std::memcpy(&t[0x170], "Club", 4);
+  t[70] = uint8_t(0xEC << 2); t[71] = 0xEC >> 6;  // country 0xEC at bit 562 w9
   auto tv = parse_teams(t.data(), t.size());
-  CHECK(tv.size() == 1 && tv[0].id == 1234 && tv[0].first_dword == 99 && tv[0].name == "Club" && tv[0].raw.size() == kTeamSize);
+  CHECK(tv.size() == 1 && tv[0].id == 1234 && tv[0].first_dword == 99 && tv[0].name == "Club" && tv[0].country == 0xEC && tv[0].raw.size() == kTeamSize);
   Bytes c(kCompetitionSize, 0);
   c[3] = 5 << 3; c[4] = 2; c[5] = 77; c[6] = 0x22;
   std::memcpy(&c[8], "LEAGUE_X", 8);

@@ -76,7 +76,7 @@ else()
   find_package(SDL3 REQUIRED CONFIG)
 endif()
 
-add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)
+add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/group_cli.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)
 target_include_directories(pes_host PRIVATE src/platform)
 target_link_libraries(pes_host PRIVATE SDL3::SDL3 pes_engine pes_game)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -118,3 +118,7 @@ target_include_directories(club_ranking_test PRIVATE src/platform)
 target_link_libraries(club_ranking_test PRIVATE pes_game pes_engine)
 target_compile_definitions(club_ranking_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME club_ranking COMMAND club_ranking_test)
+
+# Headless continental group draw through pes_host (skips without PES_DATA).
+add_test(NAME groups_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --groups ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/contdraw_run27_2026-11-05.txt --records ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/club_ranking_2026-11-05.txt" $<TARGET_FILE:pes_host>)
+set_tests_properties(groups_host PROPERTIES SKIP_RETURN_CODE 77)

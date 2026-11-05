@@ -44,6 +44,7 @@ struct Player {  // Player.bin record, 312 bytes
 struct Team {  // Team.bin record, 1532 bytes
   uint32_t first_dword = 0;  // +0x00 (manager Coach id per inventory, unverified)
   uint32_t id = 0;           // +0x08
+  uint32_t country = 0;      // bit 562 w9 (probable: 80 of 80 continental-draw keys)
   std::string name;          // +0x170, 70 bytes
   std::vector<uint8_t> raw;
 };

@@ -36,6 +36,7 @@ struct Player {  // Player.bin record, 312 bytes
   uint32_t weight_kg = 0;      // bit 256 w7 +30
   uint32_t age = 0;            // bit 408 w6 +15
   uint32_t registered_position = 0;  // bit 434 w4, 0 GK .. 12 CF
+  uint32_t field_0x30 = 0;           // bit 451 w3, 0..7 (club strength adds min(v,7); probable: 555/555 ranking capture)
   std::array<std::string, 4> names;  // +0x44, 4 x 61 bytes UTF-8: full, shirt, screen, printed
   std::array<uint8_t, kPlayerSize> raw{};  // whole record; use bit_field() for the other fields
 };

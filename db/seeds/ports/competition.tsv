@@ -23,3 +23,6 @@
 0x14159af70	reimplemented	exact	src/game/competition/group_draw.cpp draw_groups	placement with TryOtherHalf and DisplaceOccupant; fallbacks 0x141598FC0 / 0x141599F10 return failure; exact on 2 captures
 0x14159a0d0	reimplemented	exact	src/game/competition/group_draw.cpp draw_groups	half split; exact on 2 captures
 0x14159ccd0	reimplemented	exact	src/game/competition/group_draw.cpp draw_groups	writer; exact on 2 captures
+0x141324d00	reimplemented	exact	src/game/competition/club_ranking.cpp rank_clubs	club records in team-record order (fixture), strength + MSVC std::sort emulation; 555 of 555 ranks vs rank27 (tests/game/club_ranking_test.cpp); heap fallback unverified
+0x1413225d0	reimplemented	exact	src/game/competition/club_ranking.cpp club_strength	top-11 sum of rating + min(field 0x30, 7) from PlayerAssignment squads; 555 of 555
+0x141322300	reimplemented	exact	src/game/competition/club_ranking.cpp rank_clubs	MSVC introsort tie order; 555 of 555

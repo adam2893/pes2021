@@ -13,4 +13,7 @@ namespace pes::platform {
 // over_cap, if given, receives the number of teams with more than 40 rows.
 std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const std::string& exe, size_t* over_cap = nullptr, uint32_t ml_date = 0);
 
+// team id -> club strength (Team_ComputeStrength) over the file rosters (PlayerAssignment.bin). Throws on unreadable data.
+std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, const std::string& exe);
+
 }  // namespace pes::platform

@@ -62,6 +62,7 @@ std::vector<Player> parse_players(const uint8_t* d, size_t n) {
     p.weight_kg = bit_field(r, kPlayerSize, 256, 7) + 30;
     p.age = bit_field(r, kPlayerSize, 408, 6) + 15;
     p.registered_position = bit_field(r, kPlayerSize, 434, 4);
+    p.field_0x30 = bit_field(r, kPlayerSize, 451, 3);
     for (size_t k = 0; k < 4; ++k) p.names[k] = cstr(r + 0x44 + k * 0x3d, 0x3d);
   }
   return out;

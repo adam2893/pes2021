@@ -8,6 +8,7 @@
 #include "formats/pesdb/pesdb.h"
 #include "pc/exe_tables.h"
 #include "team/ml_squads.h"
+#include "competition/club_ranking.h"
 
 namespace pes::platform {
 
@@ -65,6 +66,24 @@ std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const st
   }
   if (over_cap) *over_cap = over;
   return keys;
+}
+
+std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, const std::string& exe) {
+  const auto tables = read_rating_tables(exe);
+  if (!tables.complete()) throw std::runtime_error("rating tables unreadable from " + exe);
+  const auto pb = vfs.read("common/etc/pesdb/Player.bin");
+  const auto ab = vfs.read("common/etc/pesdb/PlayerAssignment.bin");
+  std::unordered_map<uint32_t, uint8_t> value;  // same byte rating as compute_team_keys, plus min(field_0x30, 7)
+  for (const auto& p : pesdb::parse_players(pb.data(), pb.size()))
+    value[p.id] = uint8_t(uint8_t(pes::team::player_rating(pesdb::player_getters(p), tables)) + std::min<uint32_t>(p.field_0x30, 7));
+  std::map<uint32_t, std::vector<uint8_t>> roster;
+  for (const auto& r : pesdb::parse_assignments(ab.data(), ab.size())) {
+    const auto it = value.find(r.player_id);
+    roster[r.team_id].push_back(it == value.end() ? 0 : it->second);
+  }
+  std::map<uint32_t, uint32_t> out;
+  for (const auto& [t, v] : roster) out[t] = pes::competition::club_strength(v);
+  return out;
 }
 
 }  // namespace pes::platform

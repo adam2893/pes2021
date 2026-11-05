@@ -1,0 +1,18 @@
+$$ DrawByRegulation entry, cx = regulation id, rdx = vector of u32 handles. Log, arm the return and the generator breakpoints.
+r $t1 = @$t1 + 1
+r $t2 = 0
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t5 = @rdx
+r $t7 = @rcx & 0xffff
+r $t6 = (poi(@$t5+8) - poi(@$t5)) / 4
+r $t9 = poi(0x1437066a8)
+.printf "DR %d reg=%d n=%d ret=%p rngmode=%d\n", @$t1, @$t7, @$t6, poi(@rsp), dwo(@$t3+0x183789c)
+.if (@$t9 != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@$t5) L@$t6 }
+.if ((@$t7 >= 3) & (@$t7 <= 6)) { .writemem C:\games\PES2021\probe6\rank24.bin @$t3+0x16705a8 L0x47e8 }
+kc 5
+ba1 e1 poi(@rsp) "$$>< C:/games/PES2021/probe6/drret24.txt"
+ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/xs24.txt"
+ba3 e1 0x140ed46c0 "$$>< C:/games/PES2021/probe6/mt24.txt"
+.if (@$t1 >= 0n400) { bc 0; .echo DRCAP }
+gc

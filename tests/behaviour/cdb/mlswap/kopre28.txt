@@ -1,0 +1,16 @@
+$$ Knockout drawer, just before the pairing call (0x14155CEE6). rcx = the drawer object with four vectors of 16-byte entries (begin, end, cap at +0x0, +0x18, +0x30, +0x48). Log each vector as handle, group, country and league words.
+r $t10 = @rcx
+.printf "KOPRE reg=%d obj=%p\n", @rbx & 0xffff, @$t10
+r $t11 = (poi(@$t10+8) - poi(@$t10)) / 0x10
+.printf "KOV0 n=%d\n", @$t11
+.if ((@$t11 > 0) & (@$t11 < 0n40)) { dd poi(@$t10) L(@$t11*4) }
+r $t11 = (poi(@$t10+0x20) - poi(@$t10+0x18)) / 0x10
+.printf "KOV1 n=%d\n", @$t11
+.if ((@$t11 > 0) & (@$t11 < 0n40)) { dd poi(@$t10+0x18) L(@$t11*4) }
+r $t11 = (poi(@$t10+0x38) - poi(@$t10+0x30)) / 0x10
+.printf "KOV2 n=%d\n", @$t11
+.if ((@$t11 > 0) & (@$t11 < 0n40)) { dd poi(@$t10+0x30) L(@$t11*4) }
+r $t11 = (poi(@$t10+0x50) - poi(@$t10+0x48)) / 0x10
+.printf "KOV3 n=%d\n", @$t11
+.if ((@$t11 > 0) & (@$t11 < 0n40)) { dd poi(@$t10+0x48) L(@$t11*4) }
+gc

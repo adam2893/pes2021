@@ -1,22 +1,7 @@
-$$ Knockout drawer join point. rdi = the list, bx = regulation, the drawer object is at rsp+0x20 with four vectors of 16-byte entries (begin, end, cap at +0x0, +0x18, +0x30, +0x48). Log the output list, then each vector as handle, group, country and league words.
+$$ Knockout drawer join point. rdi = the list, bx = regulation. Log the output list and state.
 r $t6 = (poi(@rdi+8) - poi(@rdi)) / 4
 r $t9 = poi(0x1437066a8)
-r $t10 = @rsp + 0x20
-.printf "KO reg=%d n=%d obj=%p\n", @rbx & 0xffff, @$t6, @$t10
+.printf "KO reg=%d n=%d\n", @rbx & 0xffff, @$t6
 .if (@$t9 != 0) { .printf "S1 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
 .if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rdi) L@$t6 }
-r $t11 = (poi(@$t10+8) - poi(@$t10)) / 0x10
-.printf "KOV0 n=%d\n", @$t11
-.if ((@$t11 > 0) & (@$t11 < 0n40)) { dd poi(@$t10) L(@$t11*4) }
-r $t11 = (poi(@$t10+0x20) - poi(@$t10+0x18)) / 0x10
-.printf "KOV1 n=%d\n", @$t11
-.if ((@$t11 > 0) & (@$t11 < 0n40)) { dd poi(@$t10+0x18) L(@$t11*4) }
-r $t11 = (poi(@$t10+0x38) - poi(@$t10+0x30)) / 0x10
-.printf "KOV2 n=%d\n", @$t11
-.if ((@$t11 > 0) & (@$t11 < 0n40)) { dd poi(@$t10+0x30) L(@$t11*4) }
-r $t11 = (poi(@$t10+0x50) - poi(@$t10+0x48)) / 0x10
-.printf "KOV3 n=%d\n", @$t11
-.if ((@$t11 > 0) & (@$t11 < 0n40)) { dd poi(@$t10+0x48) L(@$t11*4) }
-r $t12 = 0
-bc 3
 gc

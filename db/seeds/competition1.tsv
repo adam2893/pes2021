@@ -108,3 +108,5 @@
 0x140f13e90	MLTransfer_Player_AddToTeam	guess	no	adds the player to the target squad via 0x141571EC0 and sets +0x13C, +0x15C; probe 23 count increments
 0x1415720d0	Team_Squad_RemovePlayer	guess	no	called by MLTransfer_Player_RemoveFromTeam with (regulation, team, player); probe 23 count decrements
 0x140f16b50	MLTransfer_FindEntriesForPlayer	guess	no	returns a list for the player; MLTransfer_Player_Move only moves when it is empty
+0x14155cd30	Competition_ContinentalGroups_Draw	probable	no	DrawByRegulation case 3 and 5 (UCL/UEL group stage): set-up 0x14159B460, draw 0x14159AF70, write 0x14159CCD0, restores the input on failure
+0x14155ce60	Competition_ContinentalKnockout_Draw	probable	no	DrawByRegulation case 4 and 6 (UCL/UEL knockout): set-up 0x14159DF00, pairing 0x14159D700, write 0x14159E630; probe 24 shows no generator draws

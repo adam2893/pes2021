@@ -72,3 +72,9 @@
 0x140f1deb0	MLSetup_TransferSteps_Run pass 3 callee, not read
 0x140f31e50	MLSetup_TransferSteps_Run pass 4 callee, not read
 0x141571ec0	squad add called by MLTransfer_Player_AddToTeam, not read
+0x14159b460	group draw set-up (sort by club rank in ML, nested league-list draws), not named yet
+0x14159af70	group draw placement loop, not named yet
+0x14159ccd0	group draw writer, not named yet
+0x14159df00	knockout draw set-up, not named yet
+0x14159d700	knockout pairing, not named yet
+0x14159e630	knockout writer, not named yet

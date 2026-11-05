@@ -27,6 +27,8 @@ constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
                  kAssignmentSize = 16;
 
 struct Player {  // Player.bin record, 312 bytes
+  uint32_t loan_owner = 0;     // +0x04, owning club team id, 0 = no loan (probable: probes 22/23)
+  uint32_t loan_end = 0;       // +0x10 low 25 bits, decimal YYYYMMDD (probable)
   uint32_t id = 0;             // +0x08
   uint32_t playing_style = 0;  // bit 155 w5
   uint32_t height_cm = 0;      // bit 216 w7 +100
@@ -46,7 +48,7 @@ struct Team {  // Team.bin record, 1532 bytes
 };
 
 struct Competition {  // Competition.bin record, 36 bytes
-  uint8_t area = 0;    // byte 3 >> 3
+  uint8_t area = 0;    // byte 3 >> 3 (25 = national-team competitions: FIFA_WORLD_CUP, EURO, COPA_AMERICA)
   uint8_t parent = 0;  // byte 4
   uint8_t id = 0;      // byte 5
   uint8_t flags = 0;   // byte 6

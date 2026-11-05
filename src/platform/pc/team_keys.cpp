@@ -1,15 +1,17 @@
 #include "pc/team_keys.h"
 
+#include <set>
 #include <stdexcept>
 #include <unordered_map>
 #include <vector>
 
 #include "formats/pesdb/pesdb.h"
 #include "pc/exe_tables.h"
+#include "team/ml_squads.h"
 
 namespace pes::platform {
 
-std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const std::string& exe, size_t* over_cap) {
+std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const std::string& exe, size_t* over_cap, uint32_t ml_date) {
   const auto tables = read_rating_tables(exe);
   if (!tables.complete()) throw std::runtime_error("rating tables unreadable from " + exe);
   const auto pb = vfs.read("common/etc/pesdb/Player.bin");
@@ -19,11 +21,40 @@ std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const st
   std::unordered_map<uint32_t, uint8_t> rating;
   for (const auto& p : players)
     rating[p.id] = uint8_t(pes::team::player_rating(pesdb::player_getters(p), tables));  // truncated to a byte as the exe does
-  std::map<uint32_t, std::vector<uint8_t>> roster;
-  for (const auto& r : rows) {
-    const auto it = rating.find(r.player_id);
-    roster[r.team_id].push_back(it == rating.end() ? 0 : it->second);  // unknown player: counted, rated 0
+  std::map<uint32_t, std::vector<uint32_t>> ids;
+  for (const auto& r : rows) ids[r.team_id].push_back(r.player_id);
+  if (ml_date) {
+    pes::team::MlInput in;
+    in.rosters = std::move(ids);
+    in.ml_date = ml_date;
+    for (const auto& p : players) in.players.push_back({p.id, p.loan_owner, p.loan_end, rating[p.id]});
+    // shortcut: ML team set from probe 22 dump (659 teams), upgrade when the ML team-map code is read
+    const auto tb = vfs.read("common/etc/pesdb/Team.bin");
+    std::set<uint32_t> ml;
+    for (const auto& t : pesdb::parse_teams(tb.data(), tb.size()))
+      if (t.id < 65536 && t.id != 140 && t.id != 2469 && t.id != 2696 && t.id != 2703 && t.id != 2704) ml.insert(t.id);
+    // national = has CompetitionEntry rows and all of them in area-25 competitions (FIFA_WORLD_CUP, EURO, ...)
+    const auto cb = vfs.read("common/etc/pesdb/Competition.bin");
+    std::set<uint32_t> nat_comp;
+    for (const auto& c : pesdb::parse_competitions(cb.data(), cb.size()))
+      if (c.area == 25) nat_comp.insert(c.id);
+    const auto eb = vfs.read("common/etc/pesdb/CompetitionEntry.bin");
+    std::map<uint32_t, bool> nat;
+    for (const auto& e : pesdb::parse_entries(eb.data(), eb.size())) {
+      const bool n = nat_comp.count(e.comp_id) != 0;
+      const auto it = nat.find(e.team_id);
+      nat[e.team_id] = it == nat.end() ? n : (it->second && n);
+    }
+    in.is_ml_team = [&](uint32_t t) { return ml.count(t) != 0; };
+    in.is_national = [&](uint32_t t) { const auto it = nat.find(t); return it != nat.end() && it->second; };
+    ids = pes::team::build_ml_squads(in).rosters;
   }
+  std::map<uint32_t, std::vector<uint8_t>> roster;
+  for (const auto& [t, v] : ids)
+    for (uint32_t pid : v) {
+      const auto it = rating.find(pid);
+      roster[t].push_back(it == rating.end() ? 0 : it->second);  // unknown player: counted, rated 0
+    }
   std::map<uint32_t, uint8_t> keys;
   size_t over = 0;
   for (auto& [id, v] : roster) {

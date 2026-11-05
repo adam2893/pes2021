@@ -54,6 +54,8 @@ std::vector<Player> parse_players(const uint8_t* d, size_t n) {
     Player& p = out[i];
     std::memcpy(p.raw.data(), r, kPlayerSize);
     p.id = u32(r + 8);
+    p.loan_owner = u32(r + 4);
+    p.loan_end = u32(r + 0x10) & 0x1ffffff;
     p.playing_style = bit_field(r, kPlayerSize, 155, 5);
     p.height_cm = bit_field(r, kPlayerSize, 216, 7) + 100;
     p.nationality = bit_field(r, kPlayerSize, 233, 9);

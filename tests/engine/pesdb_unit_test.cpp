@@ -33,7 +33,7 @@ template <class F> static bool throws(F f) { try { f(); } catch (const Error&) {
 int main() {
   // player
   Bytes p(kPlayerSize * 2, 0);
-  put32(p, 8, 4242);
+  put32(p, 8, 4242); put32(p, 4, 108); put32(p, 0x10, 0xfe000000u | 20200630u);
   set_bits(p, 155, 5, 21); set_bits(p, 216, 7, 85); set_bits(p, 233, 9, 300);
   set_bits(p, 256, 7, 44); set_bits(p, 408, 6, 20); set_bits(p, 434, 4, 12);
   std::memcpy(&p[0x44], "Full Name", 9);
@@ -45,6 +45,7 @@ int main() {
     CHECK(v[0].id == 4242 && v[0].playing_style == 21 && v[0].height_cm == 185 && v[0].nationality == 300);
     CHECK(v[0].weight_kg == 74 && v[0].age == 35 && v[0].registered_position == 12);
     CHECK(v[0].names[0] == "Full Name" && v[0].names[1].empty() && v[0].names[3] == "Printed");
+    CHECK(v[0].loan_owner == 108 && v[0].loan_end == 20200630 && v[1].loan_owner == 0 && v[1].loan_end == 0);
     CHECK(v[1].id == 7 && v[1].age == 15 && v[1].height_cm == 100);
   }
   // team, competition, entry, kind

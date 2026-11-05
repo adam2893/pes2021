@@ -9,6 +9,7 @@
 #include "pc/team_keys.h"
 #include "team/rating.h"
 
+#define ML_FLOOR 330  // pinned: ML squads reproduce all recorded keys (European-club ML, 2020-08-01)
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
@@ -64,6 +65,19 @@ static void from_data(const char* data) {
   // new-Master-League squads differ from PlayerAssignment.bin for 294 of 330 teams, so from files alone only 253 match.
   // Floor pins the file-roster result; do not raise it to 330 until the Master League squad build is ported.
   CHECK(total == 330 && ok >= 253);
+
+  // Same recorded keys from the ML squad build (loans loaded, expired ones returned) for a European-club ML (2020-08-01).
+  const auto mlkeys = pes::platform::compute_team_keys(vfs, std::string(data) + "/../PES2021.exe", nullptr, 20200801);
+  std::ifstream f2(std::string(SOURCE_DIR) + "/tests/behaviour/competition/team_keys_2026-11-05.txt");
+  int ml_ok = 0;
+  while (f2 >> tag) {
+    if (tag != "KEY") { f2.ignore(1 << 16, '\n'); continue; }
+    f2 >> h >> v;
+    const auto it = mlkeys.find(pes::competition::team_id(uint32_t(std::stoul(h, nullptr, 16))));
+    if (it != mlkeys.end() && it->second == std::stoul(v)) ++ml_ok;
+  }
+  std::printf("team ratings from ML squads: %d of %d\n", ml_ok, total);
+  CHECK(ml_ok >= ML_FLOOR);
 }
 
 int main() {

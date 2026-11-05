@@ -78,7 +78,7 @@
 0x1415185e0	Team_IdOfHandle	probable	no	thunk: 0x7FFF for the invalid handle, else Team_IdFromHandle(handle >> 14)
 0x1415870f0	Random_Xorshift128_Init	probable	no	allocates the 16-byte state once: x = Time_ScaleTicks(Time_ReadCounter()), y/z/w = Marsaglia constants 0x159A55E5, 0x1F123BB5, 0x05491333; stores Random_Xorshift128_StatePtr
 0x141587400	Random_Xorshift128_Float	probable	no	one xorshift128 step mapped to a float via a 0x40000001 multiply and the constant at 0x142990E08
-0x141587690	Random_Xorshift128_Discard	probable	no	one xorshift128 step, result discarded; callers include 0x1412723D0 (ML setup area)
+0x141587690	Random_Xorshift128_Next	probable	no	one xorshift128 step, returns the new state word (earlier read as discarded: wrong); used by the MSVC std::shuffle in the Libertadores/AFC drawers (contdraw24.py matches states); callers include 0x1412723D0
 0x1415876e0	Random_Xorshift128_Free	probable	no	frees the state and clears Random_Xorshift128_StatePtr
 0x141b34a30	Time_ReadCounter	guess	no	reads a tick counter through one of two imports (choice by 0x1437F00F0); 101 bytes, many callers
 0x141b34ad0	Time_ScaleTicks	guess	no	unsigned 64-bit ticks as double divided by the global at 0x1437F00E8, back to u64
@@ -124,3 +124,11 @@
 0x1414cebc0	Competition_ChampionCountryOrder	guess	no	fixed country list used for the reg 3 pot-1 champions (0xEC, 0xCC, 0xD2, ...)
 0x1414ccd10	Competition_LeagueRegulationList	guess	no	league-type regulations (+0x308 type filter 0xF9C2) used for association keys
 0x140a9d150	Competition_Regulation_GetTeamAt	probable	no	returns entry i of the regulation team list (+0x170, count +0x30A & 0x7F) or Team_InvalidHandle
+0x14158e610	ContinentalGroups_DealByAssociation	probable	no	reg 8 (and per half for reg 15): std::shuffle, bucket by association in first-seen order (0x14158E220), deal team i to group i % groups; contdraw24.py match
+0x14155c250	ContinentalGroups_DrawAfcHalves	probable	no	reg 15 in ML: splits the list in halves, 0x14158E610 on each with groups = (+0x307 >> 1) & 0x1F; contdraw24.py match
+0x141596ff0	ContinentalGroups_PlaceByAssociation	probable	no	reg 9: vtable sort (0x1415969D0), pots by index, association buckets, first group with room below the association tolerance, then shuffled group order; contdraw24.py match
+0x1415969d0	ContinentalGroups_SortNonPlayoffFirst	probable	no	ML: teams not in reg 8 first, then reg 8 teams, each by club rank; else by value; contdraw24.py match
+0x141596f80	ContinentalGroups_SortByRankOrValue	probable	no	ML game kinds 8-10: SortByClubRank, else SortByValueDesc
+0x141558b00	Competition_Team_AssociationKey	probable	no	first league regulation listing the team gives +0x30C >> 7 & 0x3F, mapped to a country by 0x1414CDBE0; else team +0x418; contdraw24.py match
+0x14155cf60	Competition_LibertadoresGroups_Draw	probable	no	reg 9 / 0x4D: 0x141596FF0 with the reg's group count; contdraw24.py match
+0x140f62140	Random_ShuffleMsvc	probable	no	MSVC std::shuffle over Random_Xorshift128_Next with rejection; contdraw24.py match

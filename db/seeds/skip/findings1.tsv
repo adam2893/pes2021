@@ -84,3 +84,7 @@
 0x1415415f0	reg 3 champion lookup, read only in passing
 0x1415988b0	other-half permission check used by 0x141599430, not named
 0x1413222e0	ranking sort comparator (descending u16 at +10), not a catalogued function start
+0x14158e220	association bucketing helper of 0x14158E610, not named
+0x1414cdbe0	regulation country index to country code table (25 pairs), not named
+0x14475d910	inlined std::shuffle copy (outside the main text), not named
+0x14155d040	reg 10 drawer, not read

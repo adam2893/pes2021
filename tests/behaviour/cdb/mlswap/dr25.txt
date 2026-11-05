@@ -1,0 +1,14 @@
+$$ DrawByRegulation entry, cx = regulation id, rdx = vector of u32 handles. Inside a running continental call only log DRN. Otherwise log the input and state, and for regulations 3 to 16 arm the return and generator breakpoints.
+r $t1 = @$t1 + 1
+r $t13 = @rcx & 0xffff
+r $t14 = 0
+.if (@$t12 != 0) { .printf "DRN %d reg=%d inside=%d\n", @$t1, @$t13, @$t12 } .else { r $t14 = 1 }
+.if (@$t14 == 1) { r $t2 = 0 ; r $t3 = poi(poi(0x143705e10)+0x48) ; r $t5 = @rdx ; r $t7 = @$t13 ; r $t9 = poi(0x1437066a8) }
+.if (@$t14 == 1) { r $t6 = (poi(@$t5+8) - poi(@$t5)) / 4 }
+.if (@$t14 == 1) { .printf "DR %d reg=%d n=%d ret=%p rngmode=%d\n", @$t1, @$t7, @$t6, poi(@rsp), dwo(@$t3+0x183789c) }
+.if ((@$t14 == 1) & (@$t9 != 0)) { .printf "S0 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t14 == 1) & (@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@$t5) L@$t6 }
+.if ((@$t14 == 1) & (@$t7 >= 3) & (@$t7 <= 0n16)) { r $t12 = @$t7 ; .writemem C:\games\PES2021\probe6\rank25.bin @$t3+0x16705a8 L0x47e8 }
+.if ((@$t14 == 1) & (@$t12 != 0)) { ba1 e1 poi(@rsp) "$$>< C:/games/PES2021/probe6/drret25.txt" ; ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/xs25.txt" ; ba3 e1 0x140ed46c0 "$$>< C:/games/PES2021/probe6/mt25.txt" }
+.if (@$t1 >= 0n400) { bc 0 ; .echo DRCAP }
+gc

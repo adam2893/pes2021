@@ -1,0 +1,5 @@
+$$ IMM32 load event. Set the DrawByRegulation entry breakpoint and continue.
+ba0 e1 0x14155a600 "$$>< C:/games/PES2021/probe6/dr25.txt"
+bl
+sxd ld
+gc

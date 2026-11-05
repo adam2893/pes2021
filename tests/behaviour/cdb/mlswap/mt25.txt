@@ -1,0 +1,3 @@
+$$ Random_MT_BoundedDraw hit inside a draw. Log it once per hit with the caller.
+.printf "MT rcx=%p ret=%p\n", @rcx, poi(@rsp)
+gc

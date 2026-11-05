@@ -1,0 +1,6 @@
+$$ Random_Xorshift128_Below hit. Outside a continental draw drop this breakpoint. Inside, log bound, state and caller (at most 5000).
+r $t2 = @$t2 + 1
+r $t9 = poi(0x1437066a8)
+.if (@$t12 == 0) { bc 3 }
+.if ((@$t12 != 0) & (@$t9 != 0) & (@$t2 <= 0n5000)) { .printf "X %d reg=%d b=%d s=%08x %08x %08x %08x ret=%p\n", @$t2, @$t12, dwo(@rcx), dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc), poi(@rsp) }
+gc

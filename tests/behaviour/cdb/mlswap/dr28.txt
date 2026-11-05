@@ -1,0 +1,12 @@
+$$ DrawByRegulation entry, cx = regulation id, rdx = vector of u32 handles. Log the input and state. Continental regulations set the logging flag. Arm the generator breakpoint.
+r $t1 = @$t1 + 1
+r $t13 = @rcx & 0xffff
+r $t6 = (poi(@rdx+8) - poi(@rdx)) / 4
+r $t9 = poi(0x1437066a8)
+.printf "DR %d reg=%d n=%d ret=%p\n", @$t1, @$t13, @$t6, poi(@rsp)
+.if (@$t9 != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rdx) L@$t6 }
+.if ((@$t13 >= 3) & (@$t13 <= 0n16)) { r $t12 = @$t13 }
+ba3 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/xs28.txt"
+.if (@$t1 >= 0n400) { bc 0 }
+gc

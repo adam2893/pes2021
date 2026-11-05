@@ -1,0 +1,11 @@
+$$ Group drawer join point. rdi = the list, bx = regulation. Log the output list and state, write the rankings once.
+r $t6 = (poi(@rdi+8) - poi(@rdi)) / 4
+r $t9 = poi(0x1437066a8)
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "GRP reg=%d n=%d\n", @rbx & 0xffff, @$t6
+.if (@$t9 != 0) { .printf "S1 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rdi) L@$t6 }
+.if (@$t4 == 0) { r $t4 = 1 ; .writemem C:\games\PES2021\probe6\rank28.bin @$t3+0x16705a8 L0x47e8 }
+r $t12 = 0
+bc 3
+gc

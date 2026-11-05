@@ -3,4 +3,5 @@ r $t9 = poi(0x1437066a8)
 .printf "ON reg=%d\n", @rcx & 0xffff
 .if (@$t9 != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
 ba0 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/xs29.txt"
+ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/xn29.txt"
 gc

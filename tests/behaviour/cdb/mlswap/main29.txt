@@ -1,4 +1,4 @@
-$$ Season-build draw attribution probe. From Competition_Season_OrderUserLeague (0x1413665F0) entry to Competition_Season_FillEntrantLists (0x14135BFF0) entry every Random_Xorshift128_Below (0x1415872F0) call is logged with its bound, the state before it and two return addresses, and every Competition_Season_DrawByRegulation (0x14155A600) entry with its regulation. Hardware breakpoints are set at the first IMM32 load and re-applied at every thread creation (ct29). At most 6000 draws are logged.
+$$ Season-build draw attribution probe. From Competition_Season_OrderUserLeague (0x1413665F0) entry to Competition_Season_FillEntrantLists (0x14135BFF0) entry every Random_Xorshift128_Below (0x1415872F0) and Random_Xorshift128_Next (0x141587690) call is logged with its bound (Below only), the state before it and two return addresses. Hardware breakpoints are set at the first IMM32 load and re-applied at every thread creation (ct29). At most 6000 draws are logged.
 sxd -c2 ".echo AV2; r; kb 25; q" av
 r $t1 = 0
 r $t2 = 0

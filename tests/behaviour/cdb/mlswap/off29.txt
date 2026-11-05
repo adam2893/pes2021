@@ -2,5 +2,5 @@ $$ FillEntrantLists entry. Stop logging generator calls and print the state.
 r $t9 = poi(0x1437066a8)
 .printf "OFF draws=%d\n", @$t2
 .if (@$t9 != 0) { .printf "S1 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
-bc 0
+bc 0 3
 gc

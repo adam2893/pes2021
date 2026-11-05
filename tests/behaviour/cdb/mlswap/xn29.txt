@@ -1,0 +1,6 @@
+$$ Random_Xorshift128_Next hit inside the window (one step, no bound). Log the state before it and two return addresses. Shares the 6000 cap.
+r $t2 = @$t2 + 1
+r $t9 = poi(0x1437066a8)
+.if (@$t9 != 0) { .printf "N %d s=%08x %08x %08x %08x r1=%p r2=%p\n", @$t2, dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc), poi(@rsp), poi(@rsp+0x8) }
+.if (@$t2 >= 0n6000) { bc 0 3 }
+gc

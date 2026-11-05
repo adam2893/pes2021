@@ -27,6 +27,9 @@ Counts: Player 17,782, Team 663, Competition 91, CompetitionEntry 1,291, Competi
 | weight | bit 256, w7, +30 kg | probable |
 | age | bit 408, w6, +15 | probable |
 | registered position | bit 434, w4 (0 GK .. 12 CF) | probable |
+| owning club (loans) | u32 at +0x04, team id, 0 if not on loan | probable (probe 21: 877 of 1,249 loanees back at this club in a European-league ML) |
+| contract end date | +0x0C, low 25 bits, YYYYMMDD decimal (e.g. 20230630) | probable (value spread, 0 for 16 players) |
+| loan end date | +0x10, low 25 bits, YYYYMMDD decimal | probable (probe 21: 876 of 877 loan returners end on or before 20200630) |
 | names | 4 x 61 bytes UTF-8 at +0x44: full, shirt, screen, printed | confirmed-oracle (strings read plausibly: Japanese full name, Latin shirt names) |
 | +0x00..+0x07, other bits | kept in `raw`; `bit_field()` reads any | unknown |
 

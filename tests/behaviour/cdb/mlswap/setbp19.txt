@@ -1,0 +1,6 @@
+$$ IMM32 load event. Set the shuffle, fill and DrawPots breakpoints and continue.
+ba0 e1 0x14152cb20 "$$>< C:/games/PES2021/probe6/sh19.txt"
+ba2 e1 0x14135bff0 "$$>< C:/games/PES2021/probe6/fill19.txt"
+ba3 e1 0x14155d5c0 "$$>< C:/games/PES2021/probe6/dp19.txt"
+sxd ld
+gc

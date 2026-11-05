@@ -1,0 +1,7 @@
+$$ DrawPots entry, cx = regulation id, rdx = vector of u32 handles. Dump both ranking tables once, then the unsorted list.
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t6 = (poi(@rdx+8) - poi(@rdx)) / 4
+.printf "DP reg=%d n=%d vec=%p clubs=%d nations=%d\n", @rcx & 0xffff, @$t6, @rdx, dwo(@$t3+0x1673488), dwo(@$t3+0x1674d8c)
+.if (@$t2 == 0) { r $t2 = 1; .writemem C:\games\PES2021\probe6\rank19.bin @$t3+0x16705a8 L0x47e8 }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rdx) L@$t6 }
+gc

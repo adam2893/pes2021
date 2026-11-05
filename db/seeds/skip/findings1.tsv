@@ -60,11 +60,12 @@
 0x141358230	step 0/1 routine for season year 2020, regulations 0x69 and 0x6B; read only at the top; calls Competition_Season_DrawRegulation69Pool
 0x141559910	DrawPots sort path for regulation 0x30; not read
 0x141529620	DrawPots regulation 0x30 copy path; not read
-0x14152d530	DrawPots sort when reg+0x230 == 0; not read
-0x14152db50	DrawPots sort when reg+0x230 == 1; not read
 0x14155cd30	DrawByRegulation case 3/5 drawer; not read
 0x14155ce60	DrawByRegulation case 4/6 drawer; not read
 0x14155cf60	DrawByRegulation case 9/0x4D drawer; not read
 0x14155d040	DrawByRegulation case 10/0x4E drawer; not read
 0x14155c250	DrawByRegulation case 0xF drawer (game kinds 8-10); not read
 0x14155efd0	DrawByRegulation case 0xF drawer (other kinds); not read
+0x141517bc0	per-player value summed by Team_ComputeStrength; not read
+0x1414e2120	bonus term in Team_ComputeStrength (called with 0xD); not read
+0x1413222e0	comparator passed by Competition_Ranking_AssignClubRanks; not read

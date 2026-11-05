@@ -1,0 +1,6 @@
+$$ Pot-sort probe. Probe 18 plus Competition_Season_DrawPots (0x14155D5C0) entry: regulation id and the unsorted list. At the first DrawPots entry the club and national ranking tables (edit+0x16705A8 to edit+0x1674D90, counts included) go to rank19.bin. Hardware breakpoints set at the first IMM32 load (setbp19).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t2 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp19.txt" ld:imm32
+g

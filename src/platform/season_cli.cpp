@@ -10,6 +10,7 @@
 #include "competition/league_order.h"
 #include "formats/pesdb/pesdb.h"
 #include "pc/exe_tables.h"
+#include "pc/team_keys.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
@@ -25,19 +26,15 @@ Vec hexes(std::istream& is) {
 }
 }  // namespace
 
-int run_season(const std::string& data_dir, const std::string& season_path, const std::string& keys_path_arg) try {
-  std::string keys_path = keys_path_arg;
-  if (keys_path.empty()) {
-    const auto sl = season_path.find_last_of('/');
-    keys_path = (sl == std::string::npos ? "" : season_path.substr(0, sl + 1)) + "team_keys_2026-11-05.txt";
-  }
+int run_season(const std::string& data_dir, const std::string& season_path, const std::string& keys_path) try {
+  // Team rating keys by team id: from a capture file when one is given, else computed from the game files below.
   std::map<uint32_t, uint8_t> keys;
-  {
+  if (!keys_path.empty()) {
     std::ifstream f(keys_path);
     if (!f) throw std::runtime_error("cannot read keys " + keys_path);
     std::string tag, h, v;
     while (f >> tag) {
-      if (tag == "KEY") { f >> h >> v; keys[uint32_t(std::stoul(h, nullptr, 16))] = uint8_t(std::stoul(v)); }
+      if (tag == "KEY") { f >> h >> v; keys[team_id(uint32_t(std::stoul(h, nullptr, 16)))] = uint8_t(std::stoul(v)); }
       else f.ignore(1 << 16, '\n');
     }
   }
@@ -45,6 +42,7 @@ int run_season(const std::string& data_dir, const std::string& season_path, cons
   struct Cup { int reg; std::vector<int> src; };
   struct Step { std::string op; int arg; };
   uint32_t user = 0;
+  uint32_t ml_date = 20200801;  // YYYYMMDD; ML started with a European club (probe 23). Season file MLDATE overrides.
   Xorshift128 rng;
   std::map<int, Vec> lists, expect;
   std::vector<Cup> cups;
@@ -58,7 +56,8 @@ int run_season(const std::string& data_dir, const std::string& season_path, cons
       std::istringstream is(line);
       std::string tag;
       is >> tag;
-      if (tag == "USER") { std::string h; is >> h; user = uint32_t(std::stoul(h, nullptr, 16)); }
+      if (tag == "MLDATE") is >> ml_date;
+      else if (tag == "USER") { std::string h; is >> h; user = uint32_t(std::stoul(h, nullptr, 16)); }
       else if (tag == "STATE") for (auto& w : rng.s) { std::string h; is >> h; w = uint32_t(std::stoul(h, nullptr, 16)); }
       else if (tag == "LEAGUE" || tag == "LIST") { int r; is >> r; lists[r] = hexes(is); }
       else if (tag == "EXPECT") { int r; is >> r; expect[r] = hexes(is); }
@@ -70,6 +69,7 @@ int run_season(const std::string& data_dir, const std::string& season_path, cons
   pes::vfs::Vfs vfs;
   vfs.mount_game(data_dir);
   const std::string exe = data_dir + "/../PES2021.exe";
+  if (keys.empty()) keys = compute_team_keys(vfs, exe, nullptr, ml_date);
   auto table = [&](const char* name) {
     const auto b = vfs.read(std::string("common/etc/pesdb/") + name + ".bin");
     return b;
@@ -100,8 +100,8 @@ int run_season(const std::string& data_dir, const std::string& season_path, cons
         for (const auto& c : cups)
           if (c.reg == s.arg) { Vec j; for (int r : c.src) j.insert(j.end(), lists[r].begin(), lists[r].end()); lists[s.arg] = j; }
       Vec& e = lists[s.arg];
-      for (uint32_t t : e) if (!keys.count(t)) throw std::runtime_error("no key for team handle in reg " + std::to_string(s.arg));
-      sort_by_key_desc(e, [&](uint32_t t) { return keys.at(t); });
+      for (uint32_t t : e) if (!keys.count(team_id(t))) throw std::runtime_error("no key for team handle in reg " + std::to_string(s.arg));
+      sort_by_key_desc(e, [&](uint32_t t) { return keys.at(team_id(t)); });
       if (!draw_pots(e, read_slot_table(exe, unsigned(e.size())), rng))
         throw std::runtime_error("draw_pots failed for reg " + std::to_string(s.arg));
     } else throw std::runtime_error("unknown step " + s.op);

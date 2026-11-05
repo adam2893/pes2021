@@ -1,0 +1,6 @@
+$$ IMM32 load event. Set the DrawPots, sort entry and key-site breakpoints and continue.
+ba0 e1 0x14155d5c0 "$$>< C:/games/PES2021/probe6/dp20.txt"
+ba1 e1 0x14152de60 "$$>< C:/games/PES2021/probe6/sv20.txt"
+ba3 e1 0x14152dedc "$$>< C:/games/PES2021/probe6/key20.txt"
+sxd ld
+gc

@@ -1,0 +1,5 @@
+$$ Pot-sort key probe. Competition_Season_DrawPots (0x14155D5C0) entry: regulation, unsorted list, xorshift128 state. Competition_TeamList_SortByValueDesc (0x14152DE60): entry marker, each per-team key byte (al after the 0x141519780 call, site 0x14152DEDC, in list order), sorted list at return. Hardware breakpoints set at the first IMM32 load (setbp20).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp20.txt" ld:imm32
+g

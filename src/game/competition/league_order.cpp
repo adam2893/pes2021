@@ -1,4 +1,5 @@
 #include "competition/league_order.h"
+#include <utility>
 
 #include <algorithm>
 
@@ -27,6 +28,17 @@ void shuffle_teams(std::vector<uint32_t>& teams, Xorshift128& rng) {
     pool.pop_back();
   }
   teams = out;
+}
+
+void sort_by_key_desc(std::vector<uint32_t>& teams, const std::function<uint8_t(uint32_t)>& key) {
+  std::vector<uint8_t> k;
+  for (uint32_t t : teams) k.push_back(key(t));
+  for (size_t i = 0; i < teams.size(); ++i)
+    for (size_t j = i + 1; j < teams.size(); ++j)
+      if (k[i] < k[j]) {
+        std::swap(teams[i], teams[j]);
+        std::swap(k[i], k[j]);
+      }
 }
 
 bool draw_pots(std::vector<uint32_t>& teams, std::span<const int32_t> slot_table, Xorshift128& rng) {

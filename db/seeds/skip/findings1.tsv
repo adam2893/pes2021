@@ -69,3 +69,4 @@
 0x141517bc0	per-player value summed by Team_ComputeStrength; not read
 0x1414e2120	bonus term in Team_ComputeStrength (called with 0xD); not read
 0x1413222e0	comparator passed by Competition_Ranking_AssignClubRanks; not read
+0x1414e2480	per-player value for Team_GetRatingValue type 6 (called with 0xD, 2); not read

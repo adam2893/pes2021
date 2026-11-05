@@ -92,3 +92,5 @@
 0x141322300	Competition_Ranking_AssignClubRanks	probable	no	copies the club records, sorts them (comparator 0x1413222E0), writes rank i+1 into +4 in sorted order
 0x141322190	Competition_Ranking_SetClubTiers	probable	no	+0xE tier byte from rank bands (11, 31, 61, 101, 161, 221, 281, 341, 401) and a team field at +0x38
 0x1412695b0	Competition_MLSetup_BuildRankings	guess	no	called by Competition_MLSetup_Run; calls Competition_Ranking_Build in game kinds 8 to 10; kind 9 swaps ranks 1 and 2 around the user club
+0x141519780	Team_GetRatingValue	guess	no	type 6: per-roster-player 0x1414E2480(player, 0xD, 2), then 0x141E5B380 averages the best 11 (40..99); key of SortByValueDesc, logged values 65..87 (probe 20)
+0x141e5b380	Team_AverageBest11	probable	no	sorts 40 values (qsort, comparator 0x14152CB10), sums the first 11; mode -1: sum / 11 clamped 40..99, else a 10-step scale

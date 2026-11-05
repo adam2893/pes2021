@@ -1,0 +1,6 @@
+$$ SortByValueDesc return. Dump the sorted list, drop this breakpoint.
+r $t6 = (poi(@$t5+8) - poi(@$t5)) / 4
+.printf "SVRET n=%d\n", @$t6
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@$t5) L@$t6 }
+bc 2
+gc

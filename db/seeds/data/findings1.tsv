@@ -60,3 +60,4 @@
 0x14155a87c	site	Competition_Season_DrawByRegulation@ret_from_ShuffleTeams	confirmed	no	probe 18: reg 2 plain shuffle returns here
 0x14135970a	site	Competition_Season_DrawRegulation69Pool@ret_from_PoolShuffle	confirmed	no	probe 18: n = 11 pool shuffle
 0x141359873	site	Competition_Season_DrawRegulation69Pool@ret_from_OutputShuffle	confirmed	no	probe 18: n = 8 output shuffle
+0x14152dedc	site	Competition_TeamList_SortByValueDesc@ret_from_TeamKey	confirmed	no	probe 20: al = per-team key byte, in list order

@@ -36,6 +36,14 @@ void shuffle_teams(std::vector<uint32_t>& teams, Xorshift128& rng);
 // 2026-11-05). Port them when a capture needs the unsorted input.
 bool draw_pots(std::vector<uint32_t>& teams, std::span<const int32_t> slot_table, Xorshift128& rng);
 
+// Competition_TeamList_SortByValueDesc (confidence probable; address in db/seeds). One key byte per team, then an
+// exchange sort: for i, for j > i, if key[i] < key[j] swap both the teams and the keys. Ties never swap, so the
+// order is not stable. Game kind 9 uses it before draw_pots.
+// fidelity: exact, replayed against probe 19/20 captures (14 draws).
+// shortcut: the game's key is a team-rating function that is not ported; the caller supplies the key lookup.
+// Port the rating when a capture needs keys for teams that were not logged.
+void sort_by_key_desc(std::vector<uint32_t>& teams, const std::function<uint8_t(uint32_t)>& key);
+
 // Game-side answers the ordering needs. The relation data (Team_GetRelation, the rival pair table
 // behind the eligibility check, the comparator of the sort over the related list) is not ported.
 struct LeagueOrderQueries {

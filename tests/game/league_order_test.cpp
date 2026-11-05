@@ -177,6 +177,81 @@ static void unit_draw_pots() {
   std::printf("draw_pots unit: %s\n", fails ? "FAIL" : "ok");
 }
 
+// Slot table for n entrants, read from the exe; empty on failure.
+static std::vector<int32_t> read_slot_table(const char* data, unsigned n) {
+  static const uint64_t addr[] = {0x142988338, 0x142988348, 0x142988360, 0x142988380, 0x1429883a8, 0x1429883d8, 0x142988410,
+                           0x142988450, 0x1429884a0, 0x1429884f0, 0x142988550, 0x1429885d0, 0x142988670, 0x142988710,
+                           0x1429887c0, 0x142988870, 0x142988920, 0x1429889d0, 0x142988a90, 0x142988b50, 0x142988c10};
+  static const unsigned tn[] = {4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 32, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48};
+  size_t ti = 0;
+  while (ti < std::size(tn) && tn[ti] != n) ++ti;
+  if (ti == std::size(tn)) return {};
+  const std::string raw = pe_read(std::string(data) + "/../PES2021.exe", addr[ti], n * 4);
+  if (raw.size() != n * 4) return {};
+  std::vector<int32_t> table;
+  for (unsigned i = 0; i < n; ++i) table.push_back(int32_t(pe_u32(raw, i * 4)));
+  return table;
+}
+
+// Sort with ties. keys {5,7,5,9,7} on handles A..E (1..5):
+// i=0: j1 5<7 swap -> B A C D E keys 7 5 5 9 7; j2 7<5 no; j3 7<9 swap -> D A C B E keys 9 5 5 7 7; j4 no.
+// i=1: j2 5<5 no; j3 5<7 swap -> D B C A E keys 9 7 5 5 7; j4 7<7 no.
+// i=2: j3 5<5 no; j4 5<7 swap -> D B E A C keys 9 7 7 5 5. i=3: j4 5<5 no. Result D B E A C = 4 2 5 1 3.
+static void unit_sort() {
+  const uint8_t k[] = {0, 5, 7, 5, 9, 7};
+  Vec t = {1, 2, 3, 4, 5};
+  sort_by_key_desc(t, [&](uint32_t h) { return k[h]; });
+  CHECK(t == Vec({4, 2, 5, 1, 3}));
+  std::printf("sort_by_key_desc unit: %s\n", fails ? "FAIL" : "ok");
+}
+
+// Probes 19/20: 14 whole cup draws, unsorted IN -> sort_by_key_desc -> draw_pots == OUT.
+static void replay_cup_draws(const char* data) {
+  std::map<uint32_t, uint8_t> keys;
+  {
+    std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/team_keys_2026-11-05.txt");
+    CHECK(f.good());
+    std::string tag, h, v;
+    while (f >> tag) {
+      if (tag == "KEY") { f >> h >> v; keys[std::stoul(h, nullptr, 16)] = uint8_t(std::stoul(v)); }
+      else f.ignore(1 << 16, '\n');
+    }
+  }
+  struct Draw { unsigned n = 0; Vec in, out; std::array<uint32_t, 4> s0{}; };
+  std::vector<Draw> draws;
+  {
+    std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/drawpots_run19_2026-11-05.txt");
+    CHECK(f.good());
+    std::string line, h;
+    while (std::getline(f, line)) {
+      std::istringstream is(line);
+      std::string tag;
+      is >> tag;
+      if (tag == "DRAW") { draws.emplace_back(); std::string r; is >> r >> draws.back().n; }
+      else if (draws.empty()) continue;
+      else if (tag == "IN") while (is >> h) draws.back().in.push_back(std::stoul(h, nullptr, 16));
+      else if (tag == "OUT") while (is >> h) draws.back().out.push_back(std::stoul(h, nullptr, 16));
+      else if (tag == "S0") for (auto& v : draws.back().s0) { is >> h; v = std::stoul(h, nullptr, 16); }
+    }
+  }
+  CHECK(draws.size() == 14);
+  int ok = 0;
+  for (auto& d : draws) {
+    Vec teams = d.in;
+    bool all_keys = true;
+    for (uint32_t t : teams) all_keys = all_keys && keys.count(t);
+    CHECK(all_keys);
+    sort_by_key_desc(teams, [&](uint32_t t) { return keys.count(t) ? keys[t] : uint8_t(0); });
+    const auto table = read_slot_table(data, d.n);
+    Xorshift128 rng{d.s0};
+    const bool good = all_keys && teams.size() == d.n && draw_pots(teams, table, rng) && teams == d.out;
+    CHECK(good);
+    ok += good;
+  }
+  std::printf("cup draws end-to-end: %d of 14 ok\n", ok);
+  CHECK(ok == 14);
+}
+
 // Probe 18: 14 pot-draw sequences (return site 14155deea) against the stored lists; tables from the exe.
 static void replay_pot_draws(const char* data) {
   struct Call { Vec in; std::array<uint32_t, 4> s0{}, s1{}; };
@@ -305,10 +380,12 @@ int main() {
   replay_manutd();
   replay_shuffles();
   unit_draw_pots();
+  unit_sort();
   if (const char* d = std::getenv("PES_DATA"); d && *d) {
     replay_real(d, "shuffle_2026-11-04.txt", 0x194000);
     replay_real(d, "shuffle_manutd_2026-11-04.txt", 0x19000C);
     replay_pot_draws(d);
+    replay_cup_draws(d);
     replay_real(d, "shuffle_psg_2026-11-05.txt", 0x1C804A);
   } else {
     std::printf("PES_DATA unset: real-data replays skipped\n");

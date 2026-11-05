@@ -1,0 +1,5 @@
+$$ SortByValueDesc entry, rcx = vector. Mark it, break once at the return to dump the sorted list.
+r $t5 = @rcx
+.printf "SV n=%d\n", (poi(@$t5+8) - poi(@$t5)) / 4
+ba2 e1 poi(@rsp) "$$>< C:/games/PES2021/probe6/svret20.txt"
+gc

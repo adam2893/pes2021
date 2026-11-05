@@ -1,0 +1,3 @@
+$$ After the per-team key call in SortByValueDesc, al = key byte for the next team in list order.
+.printf "K %d\n", @al
+gc

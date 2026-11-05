@@ -111,3 +111,5 @@
 0x14155cd30	Competition_ContinentalGroups_Draw	probable	no	DrawByRegulation case 3 and 5 (UCL/UEL group stage): set-up 0x14159B460, draw 0x14159AF70, write 0x14159CCD0, restores the input on failure
 0x14155ce60	Competition_ContinentalKnockout_Draw	probable	no	DrawByRegulation case 4 and 6 (UCL/UEL knockout): set-up 0x14159DF00, pairing 0x14159D700, write 0x14159E630; probe 24 shows no generator draws
 0x141545630	Random_Percent99	probable	no	returns Random_Xorshift128_Below(99) when edit+0x183789C is not 0 or 1, else a time-seeded generator; probe 27: 59 and 124 draws inside the UCL and UEL group draws
+0x14126a8f0	MLSetup_LoadLoans	probable	no	per player: keeps the file loan (+0x148 bit 16, owner +0x160, end +0x16C) unless club/owner invalid, owner == club or user-club option; then per team cancels lowest-rated loans when own players < 11 or squad + loaned-out > 40; offline 1017 of 1021 (FINDINGS 2026-11-05 night)
+0x140f60170	Sort_InsertionByByteKey12	probable	no	insertion sort of 12-byte entries ascending by the byte at +8; std::sort small-range step used by MLSetup_LoadLoans

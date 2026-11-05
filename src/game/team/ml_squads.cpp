@@ -13,29 +13,37 @@ MlResult build_ml_squads(const MlInput& in) {
   for (const auto& [t, ids] : in.rosters)
     for (uint32_t p : ids) teams_of[p].push_back(t);
 
-  std::vector<const MlPlayer*> cand;
+  // Loader (exe FUN_14126A8F0): a loan is candidate when the owner and the player's club (first non-national ML team)
+  // are both ML teams and differ. Per owner: squad + loaned-out > 40 cancels the lowest-rated loans; per club:
+  // fewer than 11 own players (squad - loaned-in) cancels its lowest-rated loaned-in players. Both from the initial
+  // lists; sorts are ascending and stable, so ties keep player record order.
+  std::unordered_map<uint32_t, std::vector<const MlPlayer*>> out_of, in_at;  // owner -> loans, club -> loans
   for (const auto& p : in.players) {
     if (p.owner == 0 || !in.is_ml_team(p.owner)) continue;
     const auto it = teams_of.find(p.id);
     if (it == teams_of.end()) continue;
-    bool own = false, club = false;
-    for (uint32_t t : it->second) {
-      own |= t == p.owner;
-      club |= !in.is_national(t);
-    }
-    if (!own && club) cand.push_back(&p);
+    uint32_t club = 0;
+    for (uint32_t t : it->second)
+      if (in.is_ml_team(t) && !in.is_national(t)) { club = t; break; }
+    if (club == 0 || club == p.owner) continue;
+    out_of[p.owner].push_back(&p);
+    in_at[club].push_back(&p);
+    out.loaded.insert(p.id);
   }
-  std::stable_sort(cand.begin(), cand.end(), [](const MlPlayer* a, const MlPlayer* b) {
-    return a->value != b->value ? a->value > b->value : a->id < b->id;
-  });
-  std::unordered_map<uint32_t, size_t> count;  // owner -> loans loaded
-  for (const auto* p : cand) {
-    const auto r = in.rosters.find(p->owner);
-    const size_t base = r == in.rosters.end() ? 0 : r->second.size();
-    if (base + count[p->owner] < kMlRosterCap) {
-      ++count[p->owner];
-      out.loaded.insert(p->id);
-    }
+  auto squad = [&](uint32_t t) {
+    const auto r = in.rosters.find(t);
+    return r == in.rosters.end() ? size_t(0) : r->second.size();
+  };
+  auto cancel_lowest = [&](std::vector<const MlPlayer*> v, size_t k) {
+    std::stable_sort(v.begin(), v.end(), [](const MlPlayer* a, const MlPlayer* b) { return a->value < b->value; });
+    for (size_t i = 0; i < k && i < v.size(); ++i) out.loaded.erase(v[i]->id);
+  };
+  for (const auto& [owner, v] : out_of)
+    if (squad(owner) + v.size() > kMlRosterCap) cancel_lowest(v, squad(owner) + v.size() - kMlRosterCap);
+  for (const auto& [club, v] : in_at) {
+    const size_t s = squad(club);
+    const size_t own = s > v.size() ? s - v.size() : 0;
+    if (own < kMlOwnMin) cancel_lowest(v, kMlOwnMin - own);
   }
 
   for (const auto& p : in.players) {  // record order

@@ -1,6 +1,7 @@
-// Master League start-of-game squads: loan loading (cap 40 per owner) and expired-loan returns.
-// Ports the effect of the new-ML squad build seen in probes 22/23 (FINDINGS 2026-11-05) and
-// MLTransfer_LoanReturns_Run. fidelity: approximate: loader order not read; 1010 of 1021 loads reproduced offline.
+// Master League start-of-game squads: loan loading and expired-loan returns.
+// Ports the ML loan loader (read 2026-11-05) and MLTransfer_LoanReturns_Run. fidelity: approximate: the exe sorts
+// in its in-memory player record order (not derivable from files yet); with file order 1010 of 1021 loads match
+// offline, with the dumped memory order 1017 of 1021. The user-club option (owner = user club) is not ported.
 // Pure logic on plain data: no game structs, no addresses.
 #pragma once
 #include <cstdint>
@@ -32,7 +33,8 @@ struct MlResult {
   std::set<uint32_t> returned;                        // loaded loans that expired before ml_date
 };
 
-constexpr size_t kMlRosterCap = 40;
+constexpr size_t kMlRosterCap = 40;  // owner squad + loaned-out players
+constexpr size_t kMlOwnMin = 11;     // a club keeps at least 11 own players
 
 MlResult build_ml_squads(const MlInput& in);
 

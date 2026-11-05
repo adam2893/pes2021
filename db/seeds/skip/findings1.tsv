@@ -81,3 +81,4 @@
 0x14155ce20	group drawer join point (probe 27 breakpoint), instruction site
 0x14155cf18	knockout drawer join point (probe 27 breakpoint), instruction site
 0x14159a0d0	group placement helper, not named yet
+0x140f179e7	second or [reg+0x148],0x10000 site (in 0x140F178D0), not read

@@ -28,11 +28,13 @@ std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const st
     in.rosters = std::move(ids);
     in.ml_date = ml_date;
     for (const auto& p : players) in.players.push_back({p.id, p.loan_owner, p.loan_end, rating[p.id]});
-    // shortcut: ML team set from probe 22 dump (659 teams), upgrade when the ML team-map code is read
+    // shortcut: ML team set = Team.bin minus the 10 teams absent from the probe 22 dump (659 teams); upgrade when the
+    // ML team-map code is read
+    static const std::set<uint32_t> not_ml = {140, 2469, 2696, 2703, 2704, 65831, 65846, 69630, 70709, 70931};
     const auto tb = vfs.read("common/etc/pesdb/Team.bin");
     std::set<uint32_t> ml;
     for (const auto& t : pesdb::parse_teams(tb.data(), tb.size()))
-      if (t.id < 65536 && t.id != 140 && t.id != 2469 && t.id != 2696 && t.id != 2703 && t.id != 2704) ml.insert(t.id);
+      if (!not_ml.count(t.id)) ml.insert(t.id);
     // national = has CompetitionEntry rows and all of them in area-25 competitions (FIFA_WORLD_CUP, EURO, ...)
     const auto cb = vfs.read("common/etc/pesdb/Competition.bin");
     std::set<uint32_t> nat_comp;

@@ -75,6 +75,7 @@ static void from_data(const char* data) {
     f2 >> h >> v;
     const auto it = mlkeys.find(pes::competition::team_id(uint32_t(std::stoul(h, nullptr, 16))));
     if (it != mlkeys.end() && it->second == std::stoul(v)) ++ml_ok;
+    else std::printf("ML differs: team %u want %s got %d\n", pes::competition::team_id(uint32_t(std::stoul(h, nullptr, 16))), v.c_str(), it == mlkeys.end() ? -1 : int(it->second));
   }
   std::printf("team ratings from ML squads: %d of %d\n", ml_ok, total);
   CHECK(ml_ok >= ML_FLOOR);

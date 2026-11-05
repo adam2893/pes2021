@@ -54,3 +54,9 @@
 0x142990e08	const	Random_Xorshift128_FloatScale	guess	no	float multiplier in Random_Xorshift128_Float
 0x1437f00e8	global	Time_TicksPerUnit	guess	no	divisor in Time_ScaleTicks (likely counter frequency)
 0x1437f00f0	global	Time_CounterSelect	guess	no	chooses which import Time_ReadCounter calls
+0x142988338	table	Competition_PotSlotTables	probable	no	21 i32 tables (n = 4..20 even, 24, 32, 39..48), 16-byte aligned, 1-based permutations; first is n = 4; read by Competition_Season_DrawPots
+0x141366b1b	site	Competition_Season_OrderUserLeague@ret_from_ShuffleTeams	confirmed	no	probe 18 return site of the pool shuffle
+0x14155deea	site	Competition_Season_DrawPots@ret_from_ShuffleTeams	confirmed	no	probe 18: 85 pot shuffles return here
+0x14155a87c	site	Competition_Season_DrawByRegulation@ret_from_ShuffleTeams	confirmed	no	probe 18: reg 2 plain shuffle returns here
+0x14135970a	site	Competition_Season_DrawRegulation69Pool@ret_from_PoolShuffle	confirmed	no	probe 18: n = 11 pool shuffle
+0x141359873	site	Competition_Season_DrawRegulation69Pool@ret_from_OutputShuffle	confirmed	no	probe 18: n = 8 output shuffle

@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -121,6 +122,127 @@ static void replay_real(const char* data, const char* name, uint32_t user) {
   std::printf("real-data %s: %s\n", name, t == out ? "ok" : "mismatch");
 }
 
+// Probe 18: every Random_ShuffleTeams call of one season build (89 calls from five sites) replays from its entry state.
+static void replay_shuffles() {
+  std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/shuffles_psg_2026-11-05.txt");
+  CHECK(f.good());
+  Vec in, out;
+  std::array<uint32_t, 4> s0{}, s1{};
+  int calls = 0, ok = 0;
+  auto check = [&] {
+    if (in.empty()) return;
+    Vec t = in;
+    Xorshift128 rng{s0};
+    shuffle_teams(t, rng);
+    ++calls;
+    ok += t == out && rng.s == s1;
+    in.clear();
+    out.clear();
+  };
+  std::string line;
+  while (std::getline(f, line)) {
+    std::istringstream is(line);
+    std::string tag, h;
+    is >> tag;
+    if (tag == "SH") check();
+    else if (tag == "IN") while (is >> h) in.push_back(std::stoul(h, nullptr, 16));
+    else if (tag == "OUT") while (is >> h) out.push_back(std::stoul(h, nullptr, 16));
+    else if (tag == "S0" || tag == "S1") for (auto& v : tag == "S0" ? s0 : s1) { is >> h; v = std::stoul(h, nullptr, 16); }
+  }
+  check();
+  std::printf("shuffles: %d of %d replayed\n", ok, calls);
+  CHECK(calls == 89 && ok == calls);
+}
+
+// Hand case: 6 teams, pots {1,2,3,4} and {5,6}. Shuffle of a pot of k draws below(k) each step (swap-remove);
+// the rng here is scripted by choosing a state, so compare against the same shuffle run by hand through shuffle_teams.
+static void unit_draw_pots() {
+  const int32_t table[6] = {3, 1, 6, 2, 5, 4};
+  Vec t = {1, 2, 3, 4, 5, 6};
+  Xorshift128 a{{1, 2, 3, 4}}, b = a;
+  Vec p1 = {1, 2, 3, 4}, p2 = {5, 6};
+  shuffle_teams(p1, b);
+  shuffle_teams(p2, b);
+  Vec cat = p1;
+  cat.insert(cat.end(), p2.begin(), p2.end());
+  Vec want;
+  for (int32_t v : table) want.push_back(cat[v - 1]);
+  CHECK(draw_pots(t, table, a));
+  CHECK(t == want && a.s == b.s);
+  CHECK(t != Vec({1, 2, 3, 4, 5, 6}));
+  Vec u = {1, 2, 3};
+  CHECK(!draw_pots(u, table, a) && u == Vec({1, 2, 3}));  // table size mismatch: untouched
+  const int32_t bad[3] = {1, 2, 4};
+  CHECK(!draw_pots(u, bad, a));
+  std::printf("draw_pots unit: %s\n", fails ? "FAIL" : "ok");
+}
+
+// Probe 18: 14 pot-draw sequences (return site 14155deea) against the stored lists; tables from the exe.
+static void replay_pot_draws(const char* data) {
+  struct Call { Vec in; std::array<uint32_t, 4> s0{}, s1{}; };
+  std::vector<Call> pots;
+  {
+    std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/shuffles_psg_2026-11-05.txt");
+    CHECK(f.good());
+    std::string line, h;
+    bool keep = false;
+    while (std::getline(f, line)) {
+      std::istringstream is(line);
+      std::string tag;
+      is >> tag;
+      if (tag == "SH") { std::string k, site; is >> k >> site; keep = site == "14155deea"; if (keep) pots.emplace_back(); }
+      else if (!keep) continue;
+      else if (tag == "IN") while (is >> h) pots.back().in.push_back(std::stoul(h, nullptr, 16));
+      else if (tag == "S0" || tag == "S1") for (auto& v : tag == "S0" ? pots.back().s0 : pots.back().s1) { is >> h; v = std::stoul(h, nullptr, 16); }
+    }
+  }
+  std::map<int, Vec> stored;
+  {
+    std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/stored_psg_2026-11-05.txt");
+    CHECK(f.good());
+    std::string line, h;
+    int reg = -1;
+    while (std::getline(f, line)) {
+      std::istringstream is(line);
+      std::string tag;
+      is >> tag;
+      if (tag == "STORED") { std::string r; is >> r; reg = std::stoi(r.substr(4)); if (stored.count(reg)) reg = -2; else stored[reg]; }
+      else if (tag == "TEAMS" && reg >= 0) while (is >> h) stored[reg].push_back(std::stoul(h, nullptr, 16));
+    }
+  }
+  const int regs[14] = {23, 24, 25, 26, 27, 28, 53, 122, 123, 124, 125, 137, 142, 59};
+  const unsigned sizes[14] = {44, 40, 42, 40, 18, 18, 20, 16, 16, 10, 18, 12, 12, 24};
+  const uint64_t addr[] = {0x142988338, 0x142988348, 0x142988360, 0x142988380, 0x1429883a8, 0x1429883d8, 0x142988410,
+                           0x142988450, 0x1429884a0, 0x1429884f0, 0x142988550, 0x1429885d0, 0x142988670, 0x142988710,
+                           0x1429887c0, 0x142988870, 0x142988920, 0x1429889d0, 0x142988a90, 0x142988b50, 0x142988c10};
+  const unsigned tn[] = {4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 32, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48};
+  size_t at = 0;
+  int ok = 0;
+  for (int d = 0; d < 14; ++d) {
+    const unsigned n = sizes[d];
+    Vec sorted;
+    const size_t first = at;
+    while (at < pots.size() && sorted.size() < n) { sorted.insert(sorted.end(), pots[at].in.begin(), pots[at].in.end()); ++at; }
+    CHECK(sorted.size() == n && at - first == (n + 3) / 4);
+    size_t ti = 0;
+    while (ti < std::size(tn) && tn[ti] != n) ++ti;
+    CHECK(ti < std::size(tn));
+    if (sorted.size() != n || ti == std::size(tn)) continue;
+    const std::string raw = pe_read(std::string(data) + "/../PES2021.exe", addr[ti], n * 4);
+    CHECK(raw.size() == n * 4);
+    if (raw.size() != n * 4) continue;
+    std::vector<int32_t> table;
+    for (unsigned i = 0; i < n; ++i) table.push_back(int32_t(pe_u32(raw, i * 4)));
+    Xorshift128 rng{pots[first].s0};
+    const bool done = draw_pots(sorted, table, rng);
+    const bool good = done && stored.count(regs[d]) && sorted == stored[regs[d]] && rng.s == pots[at - 1].s1;
+    CHECK(good);
+    ok += good;
+  }
+  CHECK(at == pots.size());
+  std::printf("pot draws: %d of 14 ok\n", ok);
+}
+
 int main() {
   std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/shuffle_2026-11-04.txt");
   CHECK(f.good());
@@ -181,9 +303,13 @@ int main() {
   std::printf("matches=%d\n", matches);
   CHECK(matches > 0);
   replay_manutd();
+  replay_shuffles();
+  unit_draw_pots();
   if (const char* d = std::getenv("PES_DATA"); d && *d) {
     replay_real(d, "shuffle_2026-11-04.txt", 0x194000);
     replay_real(d, "shuffle_manutd_2026-11-04.txt", 0x19000C);
+    replay_pot_draws(d);
+    replay_real(d, "shuffle_psg_2026-11-05.txt", 0x1C804A);
   } else {
     std::printf("PES_DATA unset: real-data replays skipped\n");
   }

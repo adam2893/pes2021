@@ -82,3 +82,6 @@
 0x1415876e0	Random_Xorshift128_Free	probable	no	frees the state and clears Random_Xorshift128_StatePtr
 0x141b34a30	Time_ReadCounter	guess	no	reads a tick counter through one of two imports (choice by 0x1437F00F0); 101 bytes, many callers
 0x141b34ad0	Time_ScaleTicks	guess	no	unsigned 64-bit ticks as double divided by the global at 0x1437F00E8, back to u64
+0x14155d5c0	Competition_Season_DrawPots	probable	no	sorts the list, shuffles pots of 4, places by a per-size 1-based slot table; offline model reproduces 14 stored lists of probe 18 (FINDINGS 2026-11-05)
+0x14155a600	Competition_Season_DrawByRegulation	probable	no	switch on regulation id 2..0x68 to per-competition drawers; reg 2/0x40/99 plain Random_ShuffleTeams, reg 2 output equals the stored list (probe 18)
+0x141359570	Competition_Season_DrawRegulation69Pool	guess	no	needs regs 0x69 and 0x6B; pool from one regulation's clubs, minus one, shuffled, then fills and shuffles the output (n 11 and 8 in probe 18)

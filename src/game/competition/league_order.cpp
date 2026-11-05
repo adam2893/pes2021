@@ -29,6 +29,21 @@ void shuffle_teams(std::vector<uint32_t>& teams, Xorshift128& rng) {
   teams = out;
 }
 
+bool draw_pots(std::vector<uint32_t>& teams, std::span<const int32_t> slot_table, Xorshift128& rng) {
+  const size_t n = teams.size();
+  if (slot_table.size() != n) return false;
+  for (int32_t v : slot_table)
+    if (v < 1 || size_t(v) > n) return false;
+  std::vector<uint32_t> cat;
+  for (size_t i = 0; i < n; i += 4) {
+    std::vector<uint32_t> pot(teams.begin() + i, teams.begin() + std::min(i + 4, n));
+    shuffle_teams(pot, rng);
+    cat.insert(cat.end(), pot.begin(), pot.end());
+  }
+  for (size_t i = 0; i < n; ++i) teams[i] = cat[size_t(slot_table[i]) - 1];
+  return true;
+}
+
 void order_user_league(std::vector<uint32_t>& teams, const LeagueOrderQueries& q, Xorshift128& rng) {
   uint32_t user = kInvalidTeamHandle;
   for (uint32_t t : teams)

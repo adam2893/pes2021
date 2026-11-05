@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <span>
 #include <vector>
 
 namespace pes::competition {
@@ -22,6 +23,18 @@ struct Xorshift128 {
 // shortcut: only the xorshift path. The game uses another RNG when the edit-data mode field is 0 or 1;
 // port that path when a capture in that mode exists.
 void shuffle_teams(std::vector<uint32_t>& teams, Xorshift128& rng);
+
+// Competition_Season_DrawPots (confidence probable; address in db/seeds). `teams` is the already-sorted
+// entrant list; it is cut into consecutive pots of 4 (the last holds the remainder), each pot is shuffled in
+// order with shuffle_teams, and result[i] = concat[slot_table[i] - 1] (1-based table for this n, passed in by
+// the caller). The game only builds a table for n in {4,6,8,10,12,14,16,18,20,24,32,39..48}; any other n is a
+// no-op there, so the caller passes no table. Returns false (teams untouched) if the table size differs from n
+// or an entry is outside 1..n.
+// fidelity: exact for the xorshift path, replayed against probe 18 captures.
+// shortcut: the pre-sorts are not ported (regulation 0x30 takes another path without a pot shuffle; game mode 9
+// sorts by value descending; else the regulation's pot_sort_kind picks one of two unread sorts, see FINDINGS
+// 2026-11-05). Port them when a capture needs the unsorted input.
+bool draw_pots(std::vector<uint32_t>& teams, std::span<const int32_t> slot_table, Xorshift128& rng);
 
 // Game-side answers the ordering needs. The relation data (Team_GetRelation, the rival pair table
 // behind the eligibility check, the comparator of the sort over the related list) is not ported.

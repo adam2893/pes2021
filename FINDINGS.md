@@ -862,3 +862,31 @@ Static reading (Ghidra plus disassembly), checked against probe 17 and the Arsen
 - 85 code references (immediate scan of the exe). Many readers pick `edit+0x17B447C` when it is 0 and another block otherwise. ML setup code branches on 0 versus 2. Probes 16 and 17 read 2 during ML season build. **guess**: a state of the edit data (for example, a setup copy versus live), and `Random_ShuffleTeams` falls back to its other random source only in states 0 and 1.
 - **Consequence:** the ML season-build path seen in both captures always uses xorshift128. The other path (`0x140A923F0`) stays unported. It matters only if a caller shuffles teams in states 0 or 1, which no capture shows.
 - **Cup draws:** `Random_ShuffleTeams` has 21 callers. They include season steps (`0x1413598C0` from step 2/3, `0x14135F380` from step 9, and `0x141358230` from step 0/1, which only runs in season year 2020 for regulations 0x69 and 0x6B) and a cluster around `0x14155xxxx` near the knockout bracket code. They are not read; probe 18 (`tests/behaviour/cdb/mlswap/main18.txt`, staged on the VM as task `pesprobe18`) logs every shuffle with its stack and the final stored lists, which will map each cup to its draw.
+
+## 2026-11-05: probe 18, every season-build shuffle replays; pot draws read (Track B runtime, Track C)
+
+Probe 18 (`tests/behaviour/cdb/mlswap/main18.txt`, log `private-reference/probes/drawprobe_run18.log`) ran on the VM while the user created a new regular Master League with Paris Saint-Germain (user handle `0x1C804A`, team id 114). It logged every `Random_ShuffleTeams` `0x14152CB20` call during season build (list and xorshift128 state at entry and return) and every stored regulation list at `Competition_Season_FillEntrantLists` `0x14135BFF0` entry (60 lists). Captures: `tests/behaviour/competition/shuffles_psg_2026-11-05.txt`, `stored_psg_2026-11-05.txt`, `shuffle_psg_2026-11-05.txt`.
+
+- **89 shuffles from five return sites.**
+  - `0x141366B1B`: one call (n = 18). This is `Competition_Season_OrderUserLeague`'s pool shuffle.
+  - `0x14155DEEA`: 85 calls (80 of 4 teams, 5 of 2), the pots of `Competition_Season_DrawPots` `0x14155D5C0`.
+  - `0x14155A87C`: one call (n = 16), the plain-shuffle case of `Competition_Season_DrawByRegulation` `0x14155A600`.
+  - `0x14135970A` (n = 11) and `0x141359873` (n = 8), both in `0x141359570`.
+  - `0x1413598C0` and `0x14135F380` (listed as step callers on 2026-11-04) made no call in this build.
+
+  **confirmed**: all 89 replay exactly (list and state after) with the ported `shuffle_teams` from their entry state; the replay is in `league_order_test` and fails (42 of 89) when the swap-with-last step is replaced by an erase.
+- **The shuffles are nearly the only draws.** Between consecutive calls the generator advanced 0 times, except once after the user-league shuffle (the `rand(5)` slot pick) and 7 times between the `0x141359873` call and the next pot draw (not attributed). **confirmed** by stepping the state from each S1 to the next S0.
+- **Third league-order replay (PSG).** The user's league is reg 20 (20 clubs). The rival is team 113 (`0x1C4049`), and (113, 114) is in `Competition_RivalPairTable`. The input list is reconstructed, not dumped: the pool in its entry order (low14 ascending, as probes 16 and 17 dumped it) plus the user and the rival at low14 `0x4A` and `0x49`. `order_user_league` with Derby.bin and the pair table reproduces the stored reg 20 list and the state after. **confirmed** for the output, the reconstruction of the input is **probable**.
+- **`Competition_Season_DrawPots` `0x14155D5C0`** (pseudocode `private-reference/scratch/cup2/`):
+  1. Look up the regulation; take the list size n. Only n in {4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 32, 39..48} has a slot table (`Competition_PotSlotTables`, 21 tables of n i32 each from `0x142988338`, 16-byte aligned, 1-based permutations); other sizes leave the list alone.
+  2. Sort the list. Regulation `0x30` takes its own path (`0x141559910`, then `0x141529620`, no pot shuffle). Game mode kind 9 uses `Competition_TeamList_SortByValueDesc`. Otherwise `reg+0x230` picks `0x14152D530` (0) or `0x14152DB50` (1). Not read.
+  3. Cut the sorted list into pots of 4 (the last holds the remainder), shuffle each pot, concatenate.
+  4. `out[i] = concat[table[i] - 1]`.
+
+  **confirmed** for steps 1, 3 and 4: from the captured sorted inputs and entry states, this reproduces 14 stored lists exactly (regs 23, 24, 25, 26, 27, 28, 53, 122, 123, 124, 125, 137, 142, 59; sizes 10 to 44). The sorted input differs from the order of the same clubs in their league list, so the sort is real and still unported.
+- **`Competition_Season_DrawByRegulation` `0x14155A600`** switches on the regulation id (2 to 0x68). Ids 2, 0x40 and 99 (also 9 and 0x4D outside game kinds 8 to 10 when the third argument is 0, and 0x30 when `edit+0x1787AA0 == 3`; 0x30 with that field at 2 goes to `DrawPots`) shuffle the list plainly; reg 2's stored list (16 clubs) equals that one shuffle's output. **confirmed** for reg 2; other cases are read only (**probable**). Other ids call dedicated drawers (`0x14155CD30`, `0x14155CE60`, `0x14155CF60`, `0x14155D040`, `0x14155C250`, `0x14155EFD0` and others), not read.
+- **`0x141359570`** (from `0x141358230`) needs regulations 0x69 and 0x6B, builds a pool from one regulation's clubs, removes one club, shuffles the pool (n = 11 here), fills the output from the pool up to a count, and shuffles the output (n = 8). **guess** on its purpose; not ported.
+
+- **Port (Track C):** `draw_pots` in `src/game/competition/league_order.cpp` (pes-porter) takes the sorted list and the slot table from the caller. `league_order_test` replays all 14 pot draws (list and state; the tables are read from the exe, PES_DATA gated) and a no-data unit case. With pots of 3 instead of 4 it gets 0 of 14. Nothing runs in the host yet.
+
+Open: the pot-sort functions and their per-team values; reg 0x30's path; the 7 unattributed draws; which competition each regulation id is.

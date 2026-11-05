@@ -1,0 +1,16 @@
+# Probe 18 (tests/behaviour/cdb/mlswap/main18.txt), 2026-11-05, VM, new regular Master League, Paris Saint-Germain (the user's pick; user handle 001c804a, team id 114). Reg 20 (Ligue 1).
+# S0 and the 18-club pool come from the first Random_ShuffleTeams call (called from Competition_Season_OrderUserLeague, return 0x141366B1B).
+# IN is reconstructed, not dumped: the pool in its input order (low14 ascending) plus the user and the rival (001c4049, team 113) at their low14 slots 0x4A and 0x49. Probes 16 and 17 dumped IN in low14 order.
+# S1 is the state at the next shuffle entry (one draw after the pool shuffle, the rand(5) slot pick). OUT is the stored reg 20 list at Competition_Season_FillEntrantLists entry.
+S0 fe44fcae 289baa87 ba9f0fab 143112ba
+IN 0064c03c 001cc03d 014c403e 014c003f
+IN 00354040 00678041 0406c042 001c0043
+IN 0035c044 00360045 00364046 01dd8047
+IN 002d4048 001c4049 001c804a 002d804b
+IN 0036804c 0068804d 014c804e 041d404f
+S1 60b8191a bd8bf0cd 17683973 200c0a0c
+OUT 001c804a 0064c03c 01dd8047 001c0043
+OUT 00678041 0068804d 0036804c 0035c044
+OUT 002d804b 001c4049 014c403e 014c804e
+OUT 00364046 00360045 014c003f 001cc03d
+OUT 00354040 0406c042 041d404f 002d4048

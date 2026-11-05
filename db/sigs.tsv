@@ -117,6 +117,7 @@ function	Competition_Calendar_FileMatchOnDay	0x141350290	0x141350290	48 89 4C 24
 function	Competition_Season_ScheduleMatches	0x141350b40	0x141350b40	48 8B C4 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 48 C7 40 A8 FE FF FF FF 48 89 58 08
 function	Competition_Season_GetStoredEntrants	0x141353750	0x141353750	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 45 0F B7 D0
 function	Competition_Season_GetEntrantTeams	0x141353cd0	0x141353cd0	48 8B C4 41 56 48 83 EC 50 48 C7 40 D0 FE FF FF FF
+function	Competition_Season_DrawRegulation69Pool	0x141359570	0x141359570	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C8 FE FF FF FF 48 89 58 08 48 89 70 10 48 89 78 18 41 8B F0 4C 8B FA
 function	Competition_Season_StoreEntrants	0x14135b8e0	0x14135b8e0	44 88 4C 24 20 4C 89 44 24 18 66 89 54 24 10
 function	Competition_Season_FillEntrantLists	0x14135bff0	0x14135bff0	40 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 58 48 89 74 24 60 48 8B F9 48 8B 59 18
 function	Competition_Season_FillSpecialEntrants	0x14135fef0	0x14135fef0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 48 C7 45 C0 FE FF FF FF
@@ -176,6 +177,8 @@ function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 
 function	Competition_Knockout_RoundCode	0x141557b90	0x141557b90	44 8B C2 41 B9 37 00 00 00 83 FA 02
 function	Competition_Knockout_BuildBracket	0x1415592e0	0x1415592e0	48 89 5C 24 18 48 89 6C 24 20 56 41 56 41 57 48 83 EC 20 49 8B 68 08
 function	Competition_Knockout_HasByeAfter	0x1415595e0	0x1415595e0	40 57 48 83 EC 60 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 78 48 89 B4 24 80 00 00 00 41 0F B7 C0
+function	Competition_Season_DrawByRegulation	0x14155a600	0x14155a600	40 56 57 41 56 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 89 6C 24 58 45 0F B6 F0
+function	Competition_Season_DrawPots	0x14155d5c0	0x14155d5c0	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 17 FE FF FF FF 48 89 9C 24 D0 00 00 00 4C 8B E2
 function	Competition_FixtureRecord_Allocate	0x141579db0	0x141579db0	48 89 5C 24 18 56 41 56 41 57 48 83 EC 20 4C 8B FA
 function	Competition_FixtureRecord_FindForRound	0x141579ee0	0x141579ee0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B EA 48 8B F9 E8 ?? ?? ?? ?? 33 DB
 function	Competition_Calendar_DropRounds	0x14157e650	0x14157e650	48 89 54 24 10 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 89 74 24 50 48 8B F2 48 8B F9
@@ -216,7 +219,12 @@ site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 2
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	sub_14134E6C0@fixture_bound_2000	0x14134e910	0x14134e910	3D D0 07 00 00 0F 83 ?? ?? ?? ?? 8B C0 48 69 C8 08 02 00 00 48 8D B3 64 5F D6 00
+site	Competition_Season_DrawRegulation69Pool@ret_from_PoolShuffle	0x14135970a	0x14135970a	0F 57 C0 F3 0F 7F 45 E8 48 C7 45 F8 00 00 00 00 48 8B 7D D0 49 8B 47 08
+site	Competition_Season_DrawRegulation69Pool@ret_from_OutputShuffle	0x141359873	0x141359873	90 48 8B 55 D0 48 85 D2 74 ?? C7 45 C0 02 00 00 00 48 8D 4D C0 E8 ?? ?? ?? ?? 90 B0 01
+site	Competition_Season_OrderUserLeague@ret_from_ShuffleTeams	0x141366b1b	0x141366b1b	0F 57 C0 F3 0F 7F 45 07 4D 8B FD 4C 89 6D 17
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??
+site	Competition_Season_DrawByRegulation@ret_from_ShuffleTeams	0x14155a87c	0x14155a87c	B0 01 48 8B 5C 24 50 48 8B 6C 24 58 48 83 C4 30 41 5E 5F
+site	Competition_Season_DrawPots@ret_from_ShuffleTeams	0x14155deea	0x14155deea	48 83 C3 18 49 3B DC 75 ?? 49 8B FD
 site	sub_1416853D0@or_this_flags	0x141685425	0x141685425	83 4B 14 01 49 89 58 20 EB ?? 33 C9
 site	sub_141958250@call_with_MainRender	0x1419582ca	0x1419582ca	E8 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 48 8D 4C 24 60
 site	KickActionDecider@lea_str	0x14210ddc5	0x14210ddc5	48 8D 15 ?? ?? ?? ?? 4C 8B C0 4C 8B CB E8 ?? ?? ?? ?? 45 33 FF

@@ -21,3 +21,5 @@ EditData	0x183789c	0x4	data_state	u32	guess	85 code references; 0 selects the al
 EditData	0x184b5e4	0x960	derbies	u32[2][300]	probable	packed Derby.bin records (Team_FindDerby, Pesdb_LoadTables)
 EditData	0x184bf44	0x4	derby_count	u32	probable	capped at 300 by Pesdb_LoadTables
 EditData	0x16705a8	0x10	team_value_table	struct[]	guess	per-team u32 at +4 used to sort related clubs (SortRelatedByValue); count edit+0x1673488
+RegulationRecord	0x230	0x4	pot_sort_kind	u32	probable	DrawPots picks 0x14152D530 (0) or 0x14152DB50 (1)
+EditData	0x1787aa0	0x4	draw_mode_30	u32	guess	DrawByRegulation reg 0x30: 3 plain shuffle, 2 DrawPots, else nothing

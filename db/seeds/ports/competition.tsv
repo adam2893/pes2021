@@ -13,3 +13,4 @@
 0x1413665f0	reimplemented	behavioural	src/game/competition/league_order.cpp order_user_league	two captures (Arsenal, Man United) replay all 20 handles from real data: relations from Derby.bin, rival from the exe pair table (PES_DATA gated); related-list sort is a hook (identity suffices for both); xorshift path only
 0x1414bb220	reimplemented	exact	src/game/competition/derby.h get_relation	Derby.bin lookup on the unordered id pair; matches all 19 probe-17 REL results (ok, x, kind)
 0x141590560	reimplemented	exact	src/game/competition/derby.h rival_eligible	ordered pair lookup in the exe's 0x50-pair table; matches probe-17 ELIG and the Arsenal capture
+0x14155d5c0	reimplemented	exact	src/game/competition/league_order.cpp draw_pots	pot cut, per-pot shuffle and slot-table placement from an already-sorted list replay all 14 probe-18 pot draws (list and state; PES_DATA gated, tables read from the exe); the pre-sorts and the regulation 0x30 path are not ported

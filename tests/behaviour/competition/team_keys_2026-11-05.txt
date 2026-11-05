@@ -1,4 +1,4 @@
-# Probe 20 (tests/behaviour/cdb/mlswap/main20.txt), 2026-11-05, VM, new regular Master League. Competition_TeamList_SortByValueDesc (0x14152DE60) key per team: the byte 0x141519780(team, 6) returns (site 0x14152DEDC), logged for every DrawPots entrant. KEY handle value. The same keys sort probe 19 (another new ML) exactly, so they are data-derived.
+# Probe 20 (tests/behaviour/cdb/mlswap/main20.txt), 2026-11-05, VM, new regular Master League, FC Barcelona (team 108, confirmed by the user). Competition_TeamList_SortByValueDesc (0x14152DE60) key per team: the byte 0x141519780(team, 6) returns (site 0x14152DEDC), logged for every DrawPots entrant. KEY handle value. The same keys sort probe 19 (another new ML) exactly, so they are data-derived.
 KEY 0019000c 84
 KEY 00194000 83
 KEY 00198004 83

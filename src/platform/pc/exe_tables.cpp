@@ -29,4 +29,22 @@ std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe
   return p;
 }
 
+pes::team::RatingTables read_rating_tables(const std::string& exe) {
+  auto ints = [&](uint64_t va, size_t n) {
+    std::vector<int32_t> v;
+    const std::string raw = pe_read(exe, va, n * 4);
+    if (raw.size() == n * 4) for (size_t i = 0; i < n; ++i) v.push_back(int32_t(pe_u32(raw, i * 4)));
+    return v;
+  };
+  pes::team::RatingTables t;
+  t.pairs = ints(0x14297BD10, 0x27 * 2);
+  t.positions = ints(0x142B47AD0, 13);
+  t.slots = ints(0x142B47B10, 23);
+  t.weights = ints(0x142B47B70, 23 * 13);
+  t.bonus_natural = ints(0x142B48020, 13);
+  t.slots22 = ints(0x142B480D0, 22);
+  t.table = ints(0x142B48130, 100);
+  return t;
+}
+
 }  // namespace pes::platform

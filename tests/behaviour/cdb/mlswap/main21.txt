@@ -1,0 +1,4 @@
+$$ Player and team table dump. At the first Competition_Season_DrawPots (0x14155D5C0) entry write EditData from offset 0 to 0xD0BCF0 (player records 0x17C each from offset 0, team records 0x690 each from 0xADF4BC, counts at 0xD0BCE8 and 0xD0BCEC) to edit21.bin, then drop the breakpoint. Hardware breakpoint set at the first IMM32 load (setbp21).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c "$$>< C:/games/PES2021/probe6/setbp21.txt" ld:imm32
+g

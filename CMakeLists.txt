@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/team/rating.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -76,7 +76,7 @@ else()
   find_package(SDL3 REQUIRED CONFIG)
 endif()
 
-add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/pc/exe_tables.cpp)
+add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)
 target_include_directories(pes_host PRIVATE src/platform)
 target_link_libraries(pes_host PRIVATE SDL3::SDL3 pes_engine pes_game)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -97,3 +97,9 @@ add_test(NAME league_order COMMAND league_order_test)
 # Headless season-build draw chain through pes_host (skips without PES_DATA).
 add_test(NAME season_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --season ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/season_run19_2026-11-05.txt" $<TARGET_FILE:pes_host>)
 set_tests_properties(season_host PROPERTIES SKIP_RETURN_CODE 77)
+
+add_executable(team_rating_test tests/game/team_rating_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)
+target_include_directories(team_rating_test PRIVATE src/platform)
+target_link_libraries(team_rating_test PRIVATE pes_game pes_engine)
+target_compile_definitions(team_rating_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME team_rating COMMAND team_rating_test)

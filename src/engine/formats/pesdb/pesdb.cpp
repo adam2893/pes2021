@@ -104,6 +104,31 @@ std::vector<CompetitionEntry> parse_entries(const uint8_t* d, size_t n) {
   return out;
 }
 
+std::vector<PlayerAssignment> parse_assignments(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kAssignmentSize, "PlayerAssignment");
+  std::vector<PlayerAssignment> out(raw.size() / kAssignmentSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kAssignmentSize];
+    const uint32_t c = u32(r + 0xc);
+    out[i] = {u32(r), u32(r + 4), u32(r + 8), c & 0x3ff, (c >> 10) & 0x3f};
+  }
+  return out;
+}
+
+std::array<int32_t, kGetterCount> player_getters(const Player& p) {
+  // {bit, width, add} per getter id, from the Player.bin field map (RE-INVENTORY 2.4).
+  static constexpr struct { uint16_t bit; uint8_t w, add; } kMap[kGetterCount] = {
+      {434, 4, 0}, {470, 2, 0}, {478, 2, 0}, {472, 2, 0}, {476, 2, 0}, {464, 2, 0}, {414, 2, 0}, {456, 2, 0}, {466, 2, 0},
+      {460, 2, 0}, {468, 2, 0}, {318, 2, 0}, {474, 2, 0}, {350, 2, 0}, {370, 6, 40}, {275, 6, 40}, {326, 6, 40}, {352, 6, 40},
+      {281, 6, 40}, {416, 6, 40}, {396, 6, 40}, {263, 6, 40}, {402, 6, 40}, {288, 6, 40}, {312, 6, 40}, {384, 6, 40},
+      {250, 6, 40}, {332, 6, 40}, {364, 6, 40}, {269, 6, 40}, {320, 6, 40}, {300, 6, 40}, {462, 2, 0}, {306, 6, 40},
+      {390, 6, 40}, {376, 6, 40}, {358, 6, 40}, {344, 6, 40}, {294, 6, 40}, {338, 6, 40}, {438, 3, 0}};
+  std::array<int32_t, kGetterCount> a{};
+  for (size_t i = 0; i < kGetterCount; ++i)
+    a[i] = int32_t(bit_field(p.raw.data(), kPlayerSize, kMap[i].bit, kMap[i].w) + kMap[i].add);
+  return a;
+}
+
 std::vector<Derby> parse_derbies(const uint8_t* d, size_t n) {
   const auto raw = table(d, n, kDerbySize, "Derby");
   std::vector<Derby> out(raw.size() / kDerbySize);

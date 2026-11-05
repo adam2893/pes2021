@@ -61,3 +61,12 @@
 0x14135970a	site	Competition_Season_DrawRegulation69Pool@ret_from_PoolShuffle	confirmed	no	probe 18: n = 11 pool shuffle
 0x141359873	site	Competition_Season_DrawRegulation69Pool@ret_from_OutputShuffle	confirmed	no	probe 18: n = 8 output shuffle
 0x14152dedc	site	Competition_TeamList_SortByValueDesc@ret_from_TeamKey	confirmed	no	probe 20: al = per-team key byte, in list order
+0x14297bd10	table	Player_RatingFieldPairs	confirmed	no	0x27 (field id, slot) pairs read by Player_GetPositionRating
+0x142b47ad0	table	Player_RatingPositions	confirmed	no	13 position codes; index selects the weight column
+0x142b47b10	table	Player_RatingTermSlots	confirmed	no	23 slots summed by Player_RatingAtPosition
+0x142b47b70	table	Player_RatingWeights	confirmed	no	23 x 13 i32 weights (term k, position u at u + 13k)
+0x142b48020	table	Player_RatingNaturalBonus	confirmed	no	13 bonuses when rated at the registered position
+0x142b48058	table	Player_RatingNoPositionBonus	probable	no	13 bonuses when the position rating is not 0 or 1 (not exercised by the team key)
+0x142b48090	table	Player_RatingCanPlayBonus	probable	no	13 bonuses when the position rating is 1 (not exercised by the team key)
+0x142b480d0	table	Player_RatingBlendSlots	confirmed	no	22 slots averaged for the registered-position blend
+0x142b48130	table	Player_RatingCurve	confirmed	no	100 i32 indexed by the blend average

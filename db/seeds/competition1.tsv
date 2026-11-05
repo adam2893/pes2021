@@ -94,3 +94,10 @@
 0x1412695b0	Competition_MLSetup_BuildRankings	guess	no	called by Competition_MLSetup_Run; calls Competition_Ranking_Build in game kinds 8 to 10; kind 9 swaps ranks 1 and 2 around the user club
 0x141519780	Team_GetRatingValue	guess	no	type 6: per-roster-player 0x1414E2480(player, 0xD, 2), then 0x141E5B380 averages the best 11 (40..99); key of SortByValueDesc, logged values 65..87 (probe 20)
 0x141e5b380	Team_AverageBest11	probable	no	sorts 40 values (qsort, comparator 0x14152CB10), sums the first 11; mode -1: sum / 11 clamped 40..99, else a 10-step scale
+0x1414e2480	Player_GetRatingByRef	probable	no	resolves a roster entry to the player record (Player_GetRecord) and calls Player_GetPositionRating
+0x1414e2120	Player_GetPositionRating	confirmed	no	collects registered position and 39 fields (Player_GetField via Player_RatingFieldPairs), rates at the requested position (0xD = registered) with Player_RatingAtPosition; with Team_GetRatingValue it reproduces 330 of 330 probe-20 team keys from the probe-21 dump
+0x141e5b540	Player_RatingAtPosition	confirmed	no	23 weighted terms per position (Player_RatingWeights), natural-position bonus, blend with a 22-field average through Player_RatingCurve; clamp 40..109; reproduces 330 of 330 team keys
+0x1414c66c0	Player_GetField	confirmed	no	switch over packed fields of the 0x17C player record; ids 0..0x28 mapped one-to-one onto Player.bin bit fields for 5000 players (probe 21)
+0x1414c6e90	Player_SetField	probable	no	setter twin of Player_GetField (same ids and bit positions)
+0x1414bb2a0	Player_GetRecord	probable	no	data state 2: record = edit + (index & 0xFFFF) * 0x17C for index <= 0x7531; else a search; fallback edit+0x184C3BC
+0x1414e2060	Player_PositionCode	probable	no	maps registered position 0..11 to the rating position code (0 -> 0xC, 1 -> 9, ..., 11 -> 1)

@@ -151,15 +151,21 @@ function	Competition_RegulationTable_LowerBound	0x1414b7fe0	0x1414b7fe0	4C 8B CA
 function	Competition_RegulationTable_GetOrBlank	0x1414bb000	0x1414bb000	40 53 48 83 EC 20 B8 FF FF 00 00 44 0F B7 C2
 function	Team_FindDerby	0x1414bb110	0x1414bb110	48 89 5C 24 20 55 56 57 41 54 41 56 48 83 EC 20 4C 8B F1
 function	Team_GetRelation	0x1414bb220	0x1414bb220	48 83 EC 38 48 8B 44 24 60 41 C1 E8 0E
+function	Player_GetRecord	0x1414bb2a0	0x1414bb2a0	48 89 54 24 10 53 48 83 EC 20 48 8B C2
 function	Edit_Tables_RecountSlots	0x1414bc0a0	0x1414bc0a0	48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 15 ?? ?? ?? ??
 function	Competition_MatchTable_AllocFree	0x1414bc710	0x1414bc710	4C 8B C9 33 C0 B9 FF FF 00 00 66 0F 1F 44 00 00
 function	Competition_RegulationTable_Find	0x1414bc860	0x1414bc860	83 B9 9C 78 83 01 02 44 0F B7 D2 4C 8B C9
 function	Competition_RegulationTable_FindByTeam	0x1414bca80	0x1414bca80	48 89 5C 24 08 89 54 24 10 57 48 83 EC 20 4C 8B C1
 function	Team_IdFromHandle	0x1414bdb20	0x1414bdb20	83 CA FF 8B C1 C1 E0 0E 81 F9 FF FF 03 00 0F 47 C2 C1 E8 0E
+function	Player_GetField	0x1414c66c0	0x1414c66c0	83 FA 6B 0F 87 ?? ?? ?? ?? 8B C2 4C 8D 0D ?? ?? ?? ?? 41 8B 94 81 DC 6C 4C 01
+function	Player_SetField	0x1414c6e90	0x1414c6e90	83 FA 6B 0F 87 ?? ?? ?? ?? 8B C2 4C 8D 0D ?? ?? ?? ?? 41 8B 94 81 30 77 4C 01
 function	Competition_Regulation_AppendTeam	0x1414c9a10	0x1414c9a10	44 8B 81 08 03 00 00 4C 8B C9 41 8B C0
 function	Competition_Regulation_SetDivision	0x1414c9cc0	0x1414c9cc0	81 A1 04 03 00 00 FF FF FF 3F 0F B6 C2
 function	Competition_Regulation_AddRoundIndex	0x1414c9db0	0x1414c9db0	33 C0 4C 8D 81 88 00 00 00 44 8B D0
 function	Competition_Regulation_SetTeamAt	0x1414ca040	0x1414ca040	0F B7 81 0A 03 00 00 83 E0 7F 3B D0
+function	Player_PositionCode	0x1414e2060	0x1414e2060	33 D2 83 F9 0C 77 ?? 48 63 C1 4C 8D 05 ?? ?? ?? ??
+function	Player_GetPositionRating	0x1414e2120	0x1414e2120	40 55 41 54 41 56 48 81 EC 10 01 00 00
+function	Player_GetRatingByRef	0x1414e2480	0x1414e2480	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 41 8B F8 48 8B F2 48 8B D9 E8 ?? ?? ?? ?? 48 8B 13
 function	Competition_RegulationLoader_BuildTable	0x1414f1480	0x1414f1480	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E8 48 81 EC 18 01 00 00 48 C7 45 F8 FE FF FF FF
 function	Pesdb_LoadTables	0x1414f2460	0x1414f2460	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 08 FF FF FF 48 81 EC D0 01 00 00 48 C7 45 B0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 C0 00 00 00 48 8B D9
 function	Competition_RegulationLoader_ParseRecord	0x1414f7e80	0x1414f7e80	48 89 5C 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 02
@@ -206,6 +212,7 @@ function	Competition_Knockout_ByeOverride_Stub	0x14158b7e0	0x14158b7e0	40 53 48 
 function	Competition_Season_IsRivalEligible	0x141590560	0x141590560	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 48 85 C0 74 ?? 48 8B CB
 function	Time_ReadCounter	0x141b34a30	0x141b34a30	48 83 EC 48 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 38 48 83 3D ?? ?? ?? ?? 00
 function	Team_AverageBest11	0x141e5b380	0x141e5b380	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 4C 8D 0D ?? ?? ?? ??
+function	Player_RatingAtPosition	0x141e5b540	0x141e5b540	48 89 5C 24 20 57 48 83 EC 20 33 FF 4C 8D 05 ?? ?? ?? ??
 function	BallPlayer_TierAssignment	0x141fb9fb0	0x141fb9fb0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 E8 FE FF FF FF 48 89 9C 24 C0 00 00 00 48 8B F9
 function	BallPlayer_MatchSituationEval	0x141fbdae0	0x141fbdae0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 48 C7 45 D0 FE FF FF FF
 function	BallPlayer_TierMapping	0x141fc09d0	0x141fc09d0	BA 02 00 00 00 83 F9 05 77 ?? 48 63 C1

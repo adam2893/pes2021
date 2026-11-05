@@ -32,3 +32,7 @@ RankEntry	0x4	0x4	rank	u32	probable	1 = strongest after AssignClubRanks (seeded 
 RankEntry	0x8	0x2	strength	u16	guess	Team_ComputeStrength result
 RankEntry	0xa	0x2	strength_copy	u16	guess	same value at build; MLSetup_BuildRankings kind 9 swaps it with the rank
 RankEntry	0xe	0x1	tier	u8	probable	from rank bands in SetClubTiers
+EditData	0xd0bce8	0x4	player_count	u32	probable	17289 in probe 21; Player_GetRecord search bound
+TeamRecord	0x14c	0x140	roster	u64[40]	confirmed	low 16 bits = player record index, high dword = player id (probe 21: 16783 ids all in Player.bin)
+TeamRecord	0x426	0x2	roster_count	u16	confirmed	& 0x7F; max 40 in probe 21
+PlayerRecord	0x0	0x17c	(size)	-	probable	stride in Player_GetRecord

@@ -23,7 +23,8 @@ std::vector<uint8_t> unwrap(const uint8_t* data, size_t size);
 uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned width);
 
 constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
-                 kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352, kDerbySize = 12;
+                 kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352, kDerbySize = 12,
+                 kAssignmentSize = 16;
 
 struct Player {  // Player.bin record, 312 bytes
   uint32_t id = 0;             // +0x08
@@ -68,6 +69,14 @@ struct Derby {  // Derby.bin record, 12 bytes: related club pair (ids, not handl
   uint32_t kind = 0;    // (c >> 10) & 3; 2 and 3 do not count as related for the league order
 };
 
+struct PlayerAssignment {  // PlayerAssignment.bin record, 16 bytes: one player on one team's roster
+  uint32_t row_id = 0;     // +0
+  uint32_t player_id = 0;  // +4
+  uint32_t team_id = 0;    // +8
+  uint32_t shirt = 0;      // dword at +0xC bits 0-9
+  uint32_t order = 0;      // dword at +0xC bits 10-15 (squad order; first 11 start)
+};
+
 struct CompetitionKind {  // CompetitionKind.bin record, 88 bytes
   uint8_t id = 0;        // +0, 1..9
   std::string name;      // +0x04, 61 bytes (Japanese UTF-8)
@@ -89,12 +98,18 @@ struct CompetitionRegulation {  // CompetitionRegulation.bin record, 2352 bytes
   std::vector<uint8_t> raw;
 };
 
+// Ability values by getter id 0..0x28 (the order the exe's player getter uses; fidelity: probable, verified
+// only through the 330 team ratings): 0 registered position, 1..0xd position ratings, rest abilities (+40).
+constexpr size_t kGetterCount = 0x29;
+std::array<int32_t, kGetterCount> player_getters(const Player& p);
+
 // Each takes the table file as stored (wrapped or already unwrapped). Throws Error when the
 // unwrapped size is not a whole number of records.
 std::vector<Player> parse_players(const uint8_t* data, size_t size);
 std::vector<Team> parse_teams(const uint8_t* data, size_t size);
 std::vector<Competition> parse_competitions(const uint8_t* data, size_t size);
 std::vector<CompetitionEntry> parse_entries(const uint8_t* data, size_t size);
+std::vector<PlayerAssignment> parse_assignments(const uint8_t* data, size_t size);
 std::vector<Derby> parse_derbies(const uint8_t* data, size_t size);
 std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
 std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);

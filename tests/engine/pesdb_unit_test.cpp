@@ -69,6 +69,20 @@ int main() {
   CHECK(dv.size() == 2 && dv[0].team_a == 100 && dv[0].team_b == 173 && dv[0].x == 1 && dv[0].kind == 0);
   CHECK(dv[1].team_a == 7 && dv[1].team_b == 9 && dv[1].x == 0x1ff && dv[1].kind == 3 && dv[1].c == 0xfff);
   CHECK(throws([&] { parse_derbies(dr.data(), 13); }));
+  Bytes as(kAssignmentSize * 2, 0);
+  put32(as, 0, 5); put32(as, 4, 1234); put32(as, 8, 108); put32(as, 12, 23 | (11u << 10) | (1u << 20));
+  put32(as, 16, 6);
+  auto av = parse_assignments(as.data(), as.size());
+  CHECK(av.size() == 2 && av[0].row_id == 5 && av[0].player_id == 1234 && av[0].team_id == 108 && av[0].shirt == 23 && av[0].order == 11);
+  CHECK(av[1].row_id == 6 && av[1].shirt == 0);
+  CHECK(throws([&] { parse_assignments(as.data(), 17); }));
+  {
+    Bytes pr(kPlayerSize, 0);  // getter 0 = registered position (bit 434 w4), 0xe = bit 370 w6 +40, 0x28 = form
+    set_bits(pr, 434, 4, 9); set_bits(pr, 370, 6, 7); set_bits(pr, 438, 3, 5); set_bits(pr, 350, 2, 2);
+    auto pg = parse_players(pr.data(), pr.size());
+    auto ga = player_getters(pg[0]);
+    CHECK(ga[0] == 9 && ga[0xe] == 47 && ga[0x28] == 5 && ga[0xd] == 2 && ga[1] == 0 && ga[0xf] == 40);
+  }
   Bytes k(kKindSize, 0);
   k[0] = 4; std::memcpy(&k[0x41], "LEAGUE", 6);
   auto kv = parse_kinds(k.data(), k.size());

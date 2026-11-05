@@ -1,0 +1,6 @@
+$$ First DrawPots entry. Write the EditData player and team tables once, clear the breakpoint, continue.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "EDIT %p players=%d teams=%d\n", @$t3, dwo(@$t3+0xd0bce8), dwo(@$t3+0xd0bcec)
+.writemem C:\games\PES2021\probe6\edit21.bin @$t3 L?0xd0bcf0
+bc 0
+gc

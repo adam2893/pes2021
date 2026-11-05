@@ -72,13 +72,14 @@
 0x140f1deb0	MLSetup_TransferSteps_Run pass 3 callee, not read
 0x140f31e50	MLSetup_TransferSteps_Run pass 4 callee, not read
 0x141571ec0	squad add called by MLTransfer_Player_AddToTeam, not read
-0x14159b460	group draw set-up (sort by club rank in ML, nested league-list draws), not named yet
-0x14159af70	group draw placement loop, not named yet
-0x14159ccd0	group draw writer, not named yet
 0x14159df00	knockout draw set-up, not named yet
 0x14159d700	knockout pairing, not named yet
 0x14159e630	knockout writer, not named yet
 0x14155ce20	group drawer join point (probe 27 breakpoint), instruction site
 0x14155cf18	knockout drawer join point (probe 27 breakpoint), instruction site
-0x14159a0d0	group placement helper, not named yet
 0x140f179e7	second or [reg+0x148],0x10000 site (in 0x140F178D0), not read
+0x141598fc0	group draw fallback, never reached in probe 27, not read
+0x141599f10	group draw fallback, never reached in probe 27, not read
+0x1414cc9c0	reg 3 champion lookup, read only in passing
+0x1415415f0	reg 3 champion lookup, read only in passing
+0x1415988b0	other-half permission check used by 0x141599430, not named

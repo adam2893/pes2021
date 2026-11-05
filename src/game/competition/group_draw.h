@@ -20,7 +20,17 @@ struct GroupDrawTeam {
   uint32_t rank;     // club ranking; the exchange sort keeps ties in input order
   int32_t country;   // -1 when a league key is used
   int32_t league;    // -1 when none
+  int32_t nation = -1;  // team country code, used only by pot1_priority
 };
+
+// Country order of the reg 3 champion list (game table, read 2026-11-05).
+inline constexpr int32_t kChampionCountryOrder[] = {0xEC, 0xCC, 0xD2, 0xD7, 0xE4, 0xD0, 0xE6,
+                                                    0xEF, 0xE0, 0xC5, 0xEE, 0xBE, 0xD3, 0xCA};
+
+// Reg 3 pot 1 (probable, one capture): the holder (reg 7 list entry 0), then per country in kChampionCountryOrder
+// the entrant of that nation with the best rank (lowest; ties keep input order), skipping chosen clubs, until
+// `groups` clubs are listed. Holder omitted when not an entrant.
+std::vector<uint32_t> pot1_priority(uint32_t holder, std::span<const GroupDrawTeam> entrants, unsigned groups);
 
 // Input: the entrant list (size must be 4 * groups, groups even). `priority` (reg 3: holder then champions) goes
 // in front of the rank order. Returns groups * 4 handles, half 0 groups first, 4 pots per group; nullopt when the

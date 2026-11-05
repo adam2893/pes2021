@@ -23,7 +23,7 @@ static Xorshift128 advanced(Xorshift128 r, unsigned n) {
 static void replay() {
   std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/groupdraw_run27_2026-11-05.txt");
   CHECK(f.good());
-  struct D { unsigned reg = 0, groups = 0, draws = 0; Xorshift128 st; Vec pri, in, expect; std::vector<GroupDrawTeam> team; };
+  struct D { unsigned reg = 0, groups = 0, draws = 0; uint32_t holder = 0; Xorshift128 st; Vec pri, in, expect; std::vector<GroupDrawTeam> team; };
   std::vector<D> ds;
   std::string line;
   while (std::getline(f, line)) {
@@ -39,12 +39,13 @@ static void replay() {
     else if (k == "DRAWS") is >> d.draws;
     else if (k == "STATE") for (auto& s : d.st.s) { is >> t; s = hex(t); }
     else if (k == "PRIORITY") while (is >> t) d.pri.push_back(hex(t));
+    else if (k == "HOLDER") { is >> t; d.holder = hex(t); }
     else if (k == "IN") while (is >> t) d.in.push_back(hex(t));
     else if (k == "EXPECT") while (is >> t) d.expect.push_back(hex(t));
     else if (k == "TEAM") {
-      std::string h; int r, c, l;
-      is >> h >> r >> c >> l;
-      d.team.push_back({hex(h), uint32_t(r), c, l});
+      std::string h; long long r; int c, l, n = -1;
+      is >> h >> r >> c >> l >> n;
+      d.team.push_back({hex(h), uint32_t(r), c, l, n});
     }
   }
   CHECK(ds.size() == 2);
@@ -53,6 +54,10 @@ static void replay() {
     for (auto& t : d.team) by[t.handle] = t;
     std::vector<GroupDrawTeam> in;
     for (uint32_t h : d.in) { CHECK(by.count(h)); in.push_back(by[h]); }
+    if (d.holder) {  // pot 1 rebuilt from holder + best-ranked club per nation equals the captured order
+      CHECK(pot1_priority(d.holder, in, d.groups) == d.pri);
+      std::printf("reg %u: pot 1 rule %s\n", d.reg, pot1_priority(d.holder, in, d.groups) == d.pri ? "match" : "MISMATCH");
+    }
     Xorshift128 rng = d.st;
     auto out = draw_groups(in, d.groups, d.pri, rng);
     CHECK(out.has_value());

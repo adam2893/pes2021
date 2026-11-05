@@ -229,4 +229,19 @@ std::optional<std::vector<uint32_t>> draw_groups(std::vector<GroupDrawTeam> team
   }
 }
 
+std::vector<uint32_t> pot1_priority(uint32_t holder, std::span<const GroupDrawTeam> entrants, unsigned groups) {
+  std::vector<uint32_t> pot;
+  auto chosen = [&](uint32_t h) { return std::find(pot.begin(), pot.end(), h) != pot.end(); };
+  for (const auto& e : entrants)
+    if (e.handle == holder) { pot.push_back(holder); break; }
+  for (int32_t nation : kChampionCountryOrder) {
+    if (pot.size() >= groups) break;
+    const GroupDrawTeam* best = nullptr;
+    for (const auto& e : entrants)
+      if (e.nation == nation && !chosen(e.handle) && (!best || e.rank < best->rank)) best = &e;
+    if (best) pot.push_back(best->handle);
+  }
+  return pot;
+}
+
 }  // namespace pes::competition

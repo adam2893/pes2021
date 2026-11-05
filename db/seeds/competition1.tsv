@@ -123,3 +123,4 @@
 0x141599c10	ContinentalGroups_OddMemberHalf	guess	no	decides which half gets the extra member of an odd-sized association
 0x1414cebc0	Competition_ChampionCountryOrder	guess	no	fixed country list used for the reg 3 pot-1 champions (0xEC, 0xCC, 0xD2, ...)
 0x1414ccd10	Competition_LeagueRegulationList	guess	no	league-type regulations (+0x308 type filter 0xF9C2) used for association keys
+0x140a9d150	Competition_Regulation_GetTeamAt	probable	no	returns entry i of the regulation team list (+0x170, count +0x30A & 0x7F) or Team_InvalidHandle

@@ -89,6 +89,7 @@ function	Referee_Pitch_ClassifyFoulZone	0x140a72e70	0x140a72e70	48 83 EC 28 F3 0
 function	BallPlayer_DefaultTierFactory	0x140a74020	0x140a74020	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? BA 02 00 00 00 48 8D 4C 24 38
 function	BallPlayer_ParameterizedTierSetter	0x140a74070	0x144286b70	89 54 24 10 53 48 83 EC 20 48 89 CB
 function	TierToFloat	0x140a76070	0x140a76070	83 E9 01 74 ?? 83 E9 01 74 ?? 83 E9 01 74 ?? 83 F9 01 75 ?? F3 0F 10 05 ?? ?? ?? ?? C3
+function	Competition_Regulation_GetTeamAt	0x140a9d150	0x140a9d150	0F B7 81 0A 03 00 00 83 E0 7F 44 3B C0
 function	Competition_SetupMap_GetTeam	0x140adf660	0x140adf660	45 8B 19 4C 8B D1 41 83 FB 30 73 ??
 function	Match_GetTeamBySide	0x140b00840	0x140b00840	49 63 C0 8B 4C 81 14 48 8B C2 89 0A
 function	Random_MT_BoundedDraw	0x140ed46c0	0x140ed46c0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 0F 1F 00 48 8B 1F

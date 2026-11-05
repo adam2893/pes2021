@@ -110,3 +110,4 @@
 0x140f16b50	MLTransfer_FindEntriesForPlayer	guess	no	returns a list for the player; MLTransfer_Player_Move only moves when it is empty
 0x14155cd30	Competition_ContinentalGroups_Draw	probable	no	DrawByRegulation case 3 and 5 (UCL/UEL group stage): set-up 0x14159B460, draw 0x14159AF70, write 0x14159CCD0, restores the input on failure
 0x14155ce60	Competition_ContinentalKnockout_Draw	probable	no	DrawByRegulation case 4 and 6 (UCL/UEL knockout): set-up 0x14159DF00, pairing 0x14159D700, write 0x14159E630; probe 24 shows no generator draws
+0x141545630	Random_Percent99	probable	no	returns Random_Xorshift128_Below(99) when edit+0x183789C is not 0 or 1, else a time-seeded generator; probe 27: 59 and 124 draws inside the UCL and UEL group draws

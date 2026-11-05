@@ -192,6 +192,7 @@ function	Competition_Season_SortRelatedByValue	0x14152d840	0x144adf700	48 89 4C 
 function	Competition_TeamList_SortByNationRank	0x14152db50	0x14152db50	48 89 4C 24 08 53 41 55 48 81 EC 98 00 00 00 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 43 08 4C 2B 03 49 C1 F8 02 4C 8B 68 48 49 81 C5 8C 34 67 01
 function	Competition_TeamList_SortByValueDesc	0x14152de60	0x14152de60	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 48 48 C7 45 D8 FE FF FF FF 4C 8B E1
 function	Competition_TeamList_CopySortedByValue	0x14152e120	0x14152e120	48 89 5C 24 18 48 89 74 24 20 41 56 48 83 EC 20 48 8B 01
+function	Random_Percent99	0x141545630	0x141545630	40 53 48 83 EC 60 48 C7 44 24 28 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 50 E8 ?? ?? ?? ?? 48 8B 48 48
 function	Competition_Regulation_GetLeagueFixtureFlag	0x141546a40	0x141546a40	66 89 4C 24 08 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF
 function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 83 78 48 00
 function	Competition_Knockout_RoundCode	0x141557b90	0x141557b90	44 8B C2 41 B9 37 00 00 00 83 FA 02

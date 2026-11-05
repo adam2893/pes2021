@@ -76,8 +76,9 @@ else()
   find_package(SDL3 REQUIRED CONFIG)
 endif()
 
-add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp)
-target_link_libraries(pes_host PRIVATE SDL3::SDL3 pes_engine)
+add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/pc/exe_tables.cpp)
+target_include_directories(pes_host PRIVATE src/platform)
+target_link_libraries(pes_host PRIVATE SDL3::SDL3 pes_engine pes_game)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   set_target_properties(pes_host PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER "local.pes.host"
@@ -92,3 +93,7 @@ add_executable(league_order_test tests/game/league_order_test.cpp)
 target_link_libraries(league_order_test PRIVATE pes_game pes_engine)
 target_compile_definitions(league_order_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME league_order COMMAND league_order_test)
+
+# Headless season-build draw chain through pes_host (skips without PES_DATA).
+add_test(NAME season_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --season ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/season_run19_2026-11-05.txt" $<TARGET_FILE:pes_host>)
+set_tests_properties(season_host PROPERTIES SKIP_RETURN_CODE 77)

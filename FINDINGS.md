@@ -914,3 +914,15 @@ Probe 19 (`tests/behaviour/cdb/mlswap/main19.txt`, log `private-reference/probes
 - **The keys are data-derived.** Probe 20's keys (330 teams, `tests/behaviour/competition/team_keys_2026-11-05.txt`) sort probe 19's inputs into exactly probe 19's pot inputs (14 of 14, every team keyed), although they are different MLs. **confirmed** for these two runs: a fresh ML's cup draws follow from the entrant lists, the key table, the slot tables and the xorshift state.
 - Capture for the end-to-end test: `tests/behaviour/competition/drawpots_run19_2026-11-05.txt` (per draw: unsorted entrants, state, stored result).
 - **Port (Track C):** `sort_by_key_desc` (pes-porter) plus `draw_pots` replays all 14 probe-19 cup draws end to end, from the unsorted entrants to the stored list (`league_order_test`, PES_DATA gated). Making ties swap gives 0 of 14. The team-rating function stays unported, so the keys come from the probe-20 capture. Nothing runs in the host yet.
+
+## 2026-11-05: the Master League season-build draws run in pes_host (Track C)
+
+- `pes_host --data <Data> --season tests/behaviour/competition/season_run19_2026-11-05.txt` runs headless (no SDL init). It mounts the game data through the VFS (Derby.bin, CompetitionRegulation.bin, Team.bin), reads the rival pair and slot tables from the exe (`src/platform/pc/exe_tables.cpp`, the only place with addresses), and runs probe 19's season build from one xorshift128 state:
+  1. order the user league (`order_user_league`);
+  2. draw 13 cups (`sort_by_key_desc` plus `draw_pots`);
+  3. shuffle reg 2;
+  4. discard 26 draws;
+  5. draw reg 59.
+- **confirmed** for this capture: 16 of 16 lists equal the stored lists, with competition and team names from the game data (`season_host` ctest, PES_DATA gated). The state carries through every step, so a wrong draw count anywhere breaks everything after it: `DISCARD 25` fails exactly reg 59, the only draw after it. Probe 19's 89 shuffles also replay 89 of 89 from their own entry states (the same gaps as probe 18: one draw after the league shuffle, 7 before the last pot group).
+- Cup entrants are the stored lists of their leagues joined in order (all 13 cups in probe 19: e.g. England cup = reg 17 then reg 79); the game's rule for that is not read, so the input file states it.
+- Shortcuts, each named in the code: the DISCARD stands in for the unported reg 105/107 pool step (11 + 8 draws) plus 7 unattributed draws; team keys come from the probe-20 capture; reg 2's and reg 59's entrant lists come from the capture; the related-club sort is the identity; the user league input is reconstructed from allocation order.

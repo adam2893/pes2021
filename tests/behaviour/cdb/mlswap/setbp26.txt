@@ -1,0 +1,8 @@
+$$ IMM32 load event. Set the four breakpoints and continue.
+ba0 e1 0x14155a600 "$$>< C:/games/PES2021/probe6/dr26.txt"
+ba1 e1 0x14155ce20 "$$>< C:/games/PES2021/probe6/grp26.txt"
+ba2 e1 0x14155cf18 "$$>< C:/games/PES2021/probe6/ko26.txt"
+ba3 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/xs26.txt"
+bl
+sxd ld
+gc

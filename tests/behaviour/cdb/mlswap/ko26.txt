@@ -1,0 +1,7 @@
+$$ Knockout drawer join point. rdi = the list, bx = regulation. Log the output list and state.
+r $t6 = (poi(@rdi+8) - poi(@rdi)) / 4
+r $t9 = poi(0x1437066a8)
+.printf "KO reg=%d n=%d\n", @rbx & 0xffff, @$t6
+.if (@$t9 != 0) { .printf "S1 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rdi) L@$t6 }
+gc

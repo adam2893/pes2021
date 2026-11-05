@@ -1,0 +1,6 @@
+$$ Random_Xorshift128_Below hit. rcx points to the bound. Log bound, state and two return addresses. Stop after 4000 hits.
+r $t2 = @$t2 + 1
+r $t9 = poi(0x1437066a8)
+.if (@$t9 != 0) { .printf "X %d b=%d s=%08x %08x %08x %08x ret=%p\n", @$t2, dwo(@rcx), dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc), poi(@rsp) }
+.if (@$t2 >= 0n4000) { bc 3 }
+gc

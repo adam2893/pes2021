@@ -1,0 +1,7 @@
+$$ Continental draw probe without return breakpoints. Competition_Season_DrawByRegulation (0x14155A600) entry logs regulation, input list and xorshift state. Fixed breakpoints at the join points of the group drawer (0x14155CE20) and the knockout drawer (0x14155CF18) log the output list (rdi) and the regulation (bx). Every Random_Xorshift128_Below (0x1415872F0) hit is logged with bound, state and caller, up to 4000 hits. The rankings (edit+0x16705A8, 0x47E8 bytes) go to rank26.bin at the first group join. Hardware breakpoints set at the first IMM32 load (setbp26).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t2 = 0
+r $t4 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp26.txt" ld:imm32
+g

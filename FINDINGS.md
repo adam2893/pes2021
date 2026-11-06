@@ -1207,6 +1207,11 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - `src/tools/analysis/devrecord37.py`: **145 of 145** stepped players in probe 37 have exactly these four bytes in the next day's dump. **confirmed**.
 - Still open: the phase change (`0x141539380` with `0x141537340`), where 3 players changed phase in probe 37.
 
+### 2026-11-07: post-match morale, partly modelled (Track B)
+
+- `MatchSim_PostMatchDraw` (`0x141508690`, ML only) draws r = `Below(99)` per roster player. A player in the match squad gains 1 morale (+0x13C bits 18–24, capped at 100) when r < 20. Other players lose 1 when r ≤ 14, or r ≤ 29 when `Player_TeamImportance` (`0x14156FDB0`, not read) × 100 is below 101. `Player_AddAppearance` (`0x1415282A0`) adds 1 to +0x13C bits 6–17 for players who played. **probable** (read).
+- Check on probe 36 day 75 (`src/tools/analysis/morale36.py`): for players outside the squad, r ≤ 14 gives −1 for 48 of 51 (the rest are probably at 0), and 3 of 56 with r in 15–29 drop, matching the importance switch. For squad players, r < 20 gives +1. But 40 of 176 squad players gain another +1 from a source not found yet: it does not follow grade, goals or assists, and `0x141321110` is only the user team's month pass. **probable** for the draw rule; the extra gain is open.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

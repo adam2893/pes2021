@@ -1,0 +1,8 @@
+$$ Season-end capture (probe 39, from save-backup-season-end: cup final, last league day, CL final, rollover, first match day of the next season). MatchSim_RunDay entry (0x141333AD0): each new ML day (word at edit+0x1642A1C) writes EditData to edit39_N.bin (N = 1..6) and logs the state, and after dump 6 all logging stops. MatchSim_SimCpuMatch entry logs state and match record, Random_Xorshift128_Below logs bound and return address, Random_Xorshift128_Next its return address. Cap 1000000 lines. Hardware breakpoints, re-applied at thread creation.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t2 = 0
+r $t4 = 0
+r $t7 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct39.txt" ld:imm32
+g

@@ -2,7 +2,7 @@
 # Full draw-sequence check of the CPU match sim on probe 36: for every logged CPU match (both teams auto-picked)
 # predict each Random_Xorshift128_Below bound in order from the dump of that ML day and the logged state, driving
 # the choices with the values the state produces, and compare with the logged bounds.
-import re, struct, sys
+import glob, re, struct, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 exec(open(__file__.rsplit('/', 1)[0] + '/lineup36.py').read().split('\ndef run():')[0])
 
@@ -196,7 +196,7 @@ def sim(E, home, away, state, log, roff=None):
             elif not pens: out = 0; eh += 1
             gh, ga = gh + eh, ga + ea  # the event phase counts extra-time goals too
         if pens and out == 2:
-            rng.below(1, 0); rng.below(5, 0)  # sites not yet seen in a log
+            rng.below(1, 0x141332D6C); rng.below(5, 0x141332D8A)  # MatchSim_Penalties: winner (always home), goals
     goals_events(*event_keys(Th, xh), gh, rng)
     goals_events(*event_keys(Ta, xa), ga, rng)
     for T in (Th, Ta):
@@ -211,11 +211,11 @@ def sim(E, home, away, state, log, roff=None):
 
 def main():
     L = open(sys.argv[2], errors='replace').read().splitlines()
-    if sys.argv[3].endswith('/'):  # probe 38 style: a directory of edit38_N.bin, one per DAY line in order
+    if sys.argv[3].endswith('/'):  # probe 38 style: a directory of edit38_N.bin or edit39_N.bin, one per DAY line in order
         days = [int(re.search(r'day=(\d+)', l).group(1)) for l in L if l.startswith('DAY ')]
         dumps = {}
         for n, d in enumerate(days, 1):
-            try: dumps[d] = open(sys.argv[3] + 'edit38_%d.bin' % n, 'rb').read()
+            try: dumps[d] = open((glob.glob(sys.argv[3] + 'edit3*_%d.bin' % n) or ['none'])[0], 'rb').read()
             except OSError: pass
     else:
         dumps = {75: open(sys.argv[3], 'rb').read(), 76: open(sys.argv[4], 'rb').read()}

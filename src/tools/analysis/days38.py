@@ -3,7 +3,7 @@
 # checks the daily condition passes (ML_Condition_UpdateTeam): each pass's team list (home and away of the matches
 # dated on one day, record order) must account for its first draws exactly, and the last pass per player must give
 # the condition level in the next dump.
-import re, struct, sys
+import glob, re, struct, sys
 from collections import Counter
 
 L = open(sys.argv[1], errors='replace').read().splitlines()
@@ -31,7 +31,7 @@ for i, l in enumerate(L):
         cur['d'].append((None, int(l.split()[1], 16)))
 dumps = {}
 for n, sp in enumerate(spans, 1):
-    try: dumps[n] = open(D + 'edit38_%d.bin' % n, 'rb').read()
+    try: dumps[n] = open((glob.glob(D + 'edit3*_%d.bin' % n) or [D + 'none'])[0], 'rb').read()
     except OSError: pass
 
 COND = (0x14132F48D, 0x14132F50A, 0x14132F531, 0x14132F55B)

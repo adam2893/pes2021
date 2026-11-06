@@ -92,3 +92,7 @@
 0x141331470	bench sort comparator passed by address to 0x14155FA30 in MatchSim_BuildSquads; not a catalogued function start, not read
 0x1412fd680	caller of MatchSim_UserMatchPost and Team_ClearRoster; not read
 0x14132f50a	draw site inside ML_Condition_UpdateTeam (r2 Below(100)); a call-return address, not an item to name
+0x141332d6c	draw site inside MatchSim_Penalties (winner Below(1)); a call-return address
+0x141332d8a	draw site inside MatchSim_Penalties (goals Below(5)); a call-return address
+0x14153ee75	draw site inside ML_UserClub_ConditionBoost (Below(0x7FFFFFFF)); a call-return address
+0x142984f70	trait table read by ML_UserClub_ConditionBoost (9 dwords per dev phase); layout not read yet

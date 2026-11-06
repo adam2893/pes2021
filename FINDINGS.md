@@ -1239,6 +1239,18 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   - **confirmed** for the 11361 levels and the draw count up to them.
 - **The 2 probe 38 match misses come from the away XI**, not the outcome or score rules. In `0x4411C20F` v `0x4046821E` (day 76), every draw up to the first away scorer pick matches, including the 26 bench keys and the four substitution draws. The logged scorer bound is 65 and the model gives 73. Three things do give 65: dropping player 18 (registered 8, placed at a code-3 slot) for a low scorer, or keeping player 17 instead of player 10. None of the model's four start variants (b = 0, 4, 8, 12) gives 65, and neither does marking any single player unavailable. Cause open (lineup, substitution or scorer list). Match 2 (`0x03FB4141`, the third scorer's assist bound) was not traced.
 
+### 2026-11-07: probe 39, six match days before the season end; penalties; the user club's condition boost (Track B)
+
+- Probe 39 (`main39.txt`, `private-reference/probe39/`) dumped EditData at ML days 128, 132, 135, 138, 139 and 142 and logged every draw in between (101,377). It was meant to reach the season rollover but stopped logging after its sixth dump, long before the season ended, and the thread-creation handler kept re-arming the draw breakpoints, so the rest of the run crawled. The rollover was not captured.
+- **Match sim: 366 of 368 CPU matches exact** (`src/tools/analysis/matchday36.py`, which now reads probe 39's directory too). Penalty shootouts appear for the first time: `MatchSim_Penalties` (`0x141332D40`) draws Below(1) at `0x141332D6C` and Below(5) at `0x141332D8A`, as read. The model had placeholder sites there; with the real ones the 4 shootout matches match. The 2 misses: `0x053C016F` v `0x01C4417D` has one more post-match draw than modelled (a roster or +0x14A flag change during the day, guess), and `0x003200C8` v `0x02A100D7` has a scorer bound of 74 against 75 (an XI difference, like the probe 38 misses). **confirmed** for the 366.
+- **Condition passes: 2413 of 2413, 1446 of 1446 and 12986 of 12986 exact; day 132 is 4220 of 4231.** All 11 misses are Liverpool players, one full XI, each exactly one level above the pass. Day 128's pass is attributed to the wrong date by `days38.py` (open).
+- The +1 comes from `ML_UserClub_ConditionBoost` (`0x14153E490`, called from `0x141330140`), found by scanning `.trace` for the condition clear mask `0xF8FFFFFF`. For the user's club only, it:
+  - collects the XI (formation slot map +0x220 below 11) and the squad;
+  - builds trait lists from the table at `0x142984F70` by dev phase (+0x150) and checks for a derby (`Team_FindDerby`);
+  - draws Below(0x7FFFFFFF) at `0x14153EE75` (the draw seen right after the probe 38 condition pass, so those 3 unmodelled draws are probably this function);
+  - raises condition (+0x147 & 7, if below 4) by one for a computed number of players and sets +0x144 bit 23.
+  **probable** (read, partly). Not modelled yet.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

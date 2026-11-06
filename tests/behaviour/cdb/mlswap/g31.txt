@@ -1,0 +1,6 @@
+$$ Generator call: log function, count, thread and a 6-frame stack. Stop after 8000.
+r $t2 = @$t2 + 1
+.printf "G %d fn=%p tid=%x\n", @$t2, @rip, @$tid
+k 6
+.if (@$t2 >= 0n8000) { bc 0 1 2 3; .echo DONE }
+gc

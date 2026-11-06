@@ -1080,6 +1080,18 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   All 555 match the dump. **confirmed** for the shipped data. The rule is inferred, not read, so **probable** as a rule. National teams (records 555 to 658, by region and name, region table not found) are not built; the ranking excludes them.
 - `club_ranking_test` now ranks from the rebuilt order (555 of 555 strengths and ranks; it also checks the order against the dump). `pes_host --groups` and `--continental` no longer need `--records`: groups 2 of 2, continental 3 of 3 from game files plus the captured entrants and states. **confirmed** (ctest).
 
+### 2026-11-06: probes 30 and 31 find the match sim; outcome and score rules read (Track B)
+
+- **Probe 30** (`tests/behaviour/cdb/mlswap/main30.txt`) armed its generator logging on `process::CmnUpdateSkipMatch` methods. They also run at boot, so the 8000-call cap went on one boot-time Mersenne Twister caller (`Random_MT_Wrapper` `0x14140E0F0`, the only caller of `Random_MT_Next`). **Probe 31** (`main31.txt`, log `private-reference/probe30/run31.log`) dropped the trigger and the MT breakpoint. While the user skipped one ML match and advanced a day, 7986 `Random_Xorshift128_Below` and 17 `_Next` calls were logged. Nearly all come from `0x141331A30` to `0x1413344FF`, under `MatchSim_RunDay` (`0x141333AD0`). **confirmed** (log). Lesson for probes: never `$$><` inside `.if` (it stalled the run), never a `;` inside a `$$` comment, and use `k`, not `kc`, for return addresses.
+- **CPU match** (`MatchSim_SimCpuMatch` `0x141332DD0`): build squads (`0x141332010`); draw outcome; draw score; redraw both while `0x141331810` rejects; extra time and penalties paths; set match +4 bit 30; per-side events (`0x141332F90`, `0x141333730`). Then `MatchSim_RunDay` runs `MatchSim_PostMatch` (`0x1413340E0`). **probable** (read).
+- **Outcome** (`MatchSim_DrawOutcome` `0x141331A30`): CPU sides use `Team_GetRatingValue` type 6, the ported team rating. d = |home − away| as a byte. p = min(100, (d + 7) · 5); u = 35 − 3d clamped to 0..100 − p. r = `Below(100)`: r < p, the stronger side wins (ties count the away side as stronger); p ≤ r < p + u, the weaker side wins; else draw. In game kind 9, user-controlled sides add a coach-ability bonus to p (`0x14153AF60`); a regulation with +0x80 == 1 forces results for teams with +0x420 bits 22-24 == 3. **probable** (read).
+- **Score** (`MatchSim_DrawScore` `0x141332B60`):
+  - Draw: both sides score `Below(3)` (bound constant `0x1428E61C0` = 3).
+  - Win: margin = winner rating − loser rating (negative for an upset); max = (k + 2) · 2 + margin / 13 (C division), at least 2. The winner scores `Below(max + 1)`, and 0 becomes 1. The loser scores `Below(winner − 1)` when the winner has more than 1, else 0; if they are equal and positive, the loser loses one. Goals go to match +0x1C (home) and +0x1F (away).
+  - k (`MatchSim_FormationGoalBonus` `0x141330F00`) is read from the winner's formation (11 starter position codes): base 2 with no code-1 slot, 1 with exactly one, 0 with more; +1 if at most one slot has code 4 to 8; +1 if five or more have code 9 to 12.
+  **probable** (read).
+- Not read: squad building, the redraw rule, extra time and penalties, per-side events and the post-match step. These consume most of the draws: about 2900 and 4100 of the 7986 here. An exact replay of a match day needs them all.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

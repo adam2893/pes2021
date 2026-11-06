@@ -137,3 +137,16 @@
 0x14159e9c0	KnockoutDraw_CountConflictsAndSort	probable	no	for each entry of the first list counts conflicting entries of the second (same group, else same league, else same country) into +0xC, then exchange sort ascending by that count
 0x14159df00	KnockoutDraw_Setup	probable	no	for each input club: league key = first league regulation listing it (GameMode kind 8-10: the league regulation list, +0x7C remap; else a 15-entry competition table with 0x4F->0x11, 0x51->0x14), else team +0x418 country; group regulation via 0x1415412E0 (reg 3 for 4, 5 for 6): 1st place to B, 2nd to A (group = +0x30C >> 13 & 0xF); no group: first 4 to A, rest to B (read 2026-11-06)
 0x1415412e0	Competition_FindGroupRegulationOfTeam	guess	no	(reg id, handle) -> id of the group regulation of that stage holding the team, 0xFFFF when none; KnockoutDraw_Setup calls it with 3 (reg 4) or 5 (reg 6); not read
+0x141333ad0	MatchSim_RunDay	probable	no	for each match id of the current ML day (edit+0x16038A8 table, day edit+0x1642A1C): user match -> 0x141331D60, else MatchSim_SimCpuMatch; then 0x141333E10 and (edit+0x1795D25 == 0) MatchSim_PostMatch (read 2026-11-06, probe 31)
+0x141332dd0	MatchSim_SimCpuMatch	probable	no	build squads, draw outcome, draw score, redraw while not allowed, extra time / penalties, set +4 bit 30, per-side events (read 2026-11-06)
+0x141331a30	MatchSim_DrawOutcome	probable	no	ratings (Team_GetRatingValue 6 for CPU sides), d = |diff|; Below(100) < min(100,(d+7)*5) stronger wins, next clamp(35-3d,0,..) weaker wins, else draw; returns 0 home, 1 away, 2 draw (read)
+0x141332b60	MatchSim_DrawScore	probable	no	draw: both Below(3); win: max=(k+2)*2+margin/13 (>=2), winner Below(max+1) (0->1), loser Below(winner-1), equal -> loser-1; k from MatchSim_FormationGoalBonus (read)
+0x141330f00	MatchSim_FormationGoalBonus	probable	no	formation positions of the 11 starters: count code 1, codes 4-8, codes 9-12 -> k (read from disassembly)
+0x141332010	MatchSim_BuildSquads	guess	no	first step of MatchSim_SimCpuMatch, biggest Below user in probe 31 (about 2900 draws); not read
+0x1413340e0	MatchSim_PostMatch	guess	no	after each simulated match, about 4100 Below draws via 0x141508690 in probe 31; not read
+0x141331810	MatchSim_ResultAllowed	guess	no	MatchSim_SimCpuMatch redraws outcome and score while this returns 0; not read
+0x141331120	MatchSim_UserSideStrength	guess	no	strength of a user-controlled side instead of Team_GetRatingValue; not read
+0x14140e0f0	Random_MT_Wrapper	guess	no	only caller of Random_MT_Next (3 sites); 9 callers in 0x14140D000-0x141411400; boot calls it very often (probe 30)
+0x141332f90	MatchSim_SideEventsA	guess	no	called per side after the score in MatchSim_SimCpuMatch; not read
+0x141333730	MatchSim_SideEventsB	guess	no	called per side with the outcome after MatchSim_SideEventsA; Below calls at 0x141333545 (goal scorers, guess); not read
+0x14153af60	Coach_AbilityOutcomeBonus	guess	no	nonzero bonus per coach ability id, added to the win chance for user sides in game kind 9; not read

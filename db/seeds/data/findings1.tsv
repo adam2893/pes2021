@@ -73,3 +73,4 @@
 0x141359705	site	Competition_Season_DrawRegulation69Pool@call_shuffle_pool	probable	no	first Random_ShuffleTeams call; probe 29: bounds 10..1
 0x14135986e	site	Competition_Season_DrawRegulation69Pool@call_shuffle_out	probable	no	second Random_ShuffleTeams call; probe 29: bounds 8..1
 0x141358414	site	Competition_Season_Year@call_deal_pool	probable	no	ContinentalGroups_DealByAssociation on the reg 105/107 pool, groups = 2; probe 29: 7 Next steps
+0x1428e61c0	const	MatchSim_DrawGoalsBound	confirmed	no	i32 3: bound for the drawn-match goal count (Below(3))

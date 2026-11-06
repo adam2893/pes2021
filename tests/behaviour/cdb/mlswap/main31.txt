@@ -1,0 +1,5 @@
+$$ Match-sim locator, no trigger. Logs every Random_Xorshift128_Below, _Next, _Float and Random_MT_BoundedDraw call with a 6-frame stack, up to 8000 calls. Random_MT_Next is not logged: boot calls it through 0x14140E0F0 so often that a breakpoint stalls loading. Hardware breakpoints, re-applied at thread creation.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t2 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp31.txt" ld:imm32
+g

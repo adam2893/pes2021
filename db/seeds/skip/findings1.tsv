@@ -87,3 +87,4 @@
 0x14475d910	inlined std::shuffle copy (outside the main text), not named
 0x14155d040	reg 10 drawer, not read
 0x141509c00	relocated stub (jmp 0x144ACACE0); returns the key for 0x141519300 from a regulation id; not read, inferred to be the competition id
+0x1413344ff	end of the probe 31 match-sim address range (an instruction inside MatchSim_PostMatch), not a function

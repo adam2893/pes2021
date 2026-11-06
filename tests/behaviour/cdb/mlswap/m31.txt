@@ -1,0 +1,3 @@
+$$ Random_MT_Next: skip the two boot-time callers, else log like g31 (inline, no script call inside .if).
+r $t8 = poi(@rsp)
+.if ((@$t8 == 0x14140e1de) | (@$t8 == 0x14140e16f)) { gc } .else { r $t2 = @$t2 + 1 ; .printf "G %d fn=%p tid=%x\n", @$t2, @rip, @$tid ; k 6 ; .if (@$t2 >= 0n8000) { bc 0 1 2 3 ; .echo DONE } ; gc }

@@ -70,3 +70,6 @@
 0x142b48090	table	Player_RatingCanPlayBonus	probable	no	13 bonuses when the position rating is 1 (not exercised by the team key)
 0x142b480d0	table	Player_RatingBlendSlots	confirmed	no	22 slots averaged for the registered-position blend
 0x142b48130	table	Player_RatingCurve	confirmed	no	100 i32 indexed by the blend average
+0x141359705	site	Competition_Season_DrawRegulation69Pool@call_shuffle_pool	probable	no	first Random_ShuffleTeams call; probe 29: bounds 10..1
+0x14135986e	site	Competition_Season_DrawRegulation69Pool@call_shuffle_out	probable	no	second Random_ShuffleTeams call; probe 29: bounds 8..1
+0x141358414	site	Competition_Season_Year@call_deal_pool	probable	no	ContinentalGroups_DealByAssociation on the reg 105/107 pool, groups = 2; probe 29: 7 Next steps

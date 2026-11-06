@@ -264,7 +264,10 @@ site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 2
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	sub_14134E6C0@fixture_bound_2000	0x14134e910	0x14134e910	3D D0 07 00 00 0F 83 ?? ?? ?? ?? 8B C0 48 69 C8 08 02 00 00 48 8D B3 64 5F D6 00
+site	Competition_Season_Year@call_deal_pool	0x141358414	0x141358414	E8 ?? ?? ?? ?? 33 FF 48 8B 55 BF 48 8B C2
+site	Competition_Season_DrawRegulation69Pool@call_shuffle_pool	0x141359705	0x141359705	E8 ?? ?? ?? ?? 0F 57 C0 F3 0F 7F 45 E8 48 C7 45 F8 00 00 00 00 48 8B 7D D0 49 8B 47 08
 site	Competition_Season_DrawRegulation69Pool@ret_from_PoolShuffle	0x14135970a	0x14135970a	0F 57 C0 F3 0F 7F 45 E8 48 C7 45 F8 00 00 00 00 48 8B 7D D0 49 8B 47 08
+site	Competition_Season_DrawRegulation69Pool@call_shuffle_out	0x14135986e	0x14135986e	E8 ?? ?? ?? ?? 90 48 8B 55 D0 48 85 D2 74 ?? C7 45 C0 02 00 00 00 48 8D 4D C0 E8 ?? ?? ?? ?? 90 B0 01
 site	Competition_Season_DrawRegulation69Pool@ret_from_OutputShuffle	0x141359873	0x141359873	90 48 8B 55 D0 48 85 D2 74 ?? C7 45 C0 02 00 00 00 48 8D 4D C0 E8 ?? ?? ?? ?? 90 B0 01
 site	Competition_Season_OrderUserLeague@ret_from_ShuffleTeams	0x141366b1b	0x141366b1b	0F 57 C0 F3 0F 7F 45 07 4D 8B FD 4C 89 6D 17
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??

@@ -1,0 +1,8 @@
+$$ Whole-day capture. MatchSim_RunDay entry (0x141333AD0): the first call dumps EditData to edit37a.bin and starts logging; the first call on a later ML day dumps edit37b.bin and stops all logging. In between: MatchSim_SimCpuMatch entry (0x141332DD0) logs state and match record, Random_Xorshift128_Below logs bound and return address, Random_Xorshift128_Next logs its return address. Cap 90000 draw lines. Hardware breakpoints, re-applied at thread creation.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t2 = 0
+r $t4 = 0
+r $t7 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct37.txt" ld:imm32
+g

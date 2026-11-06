@@ -122,10 +122,12 @@ function	Competition_MLSetup_CopyToLiveTable	0x14126f000	0x14126f000	48 89 4C 24
 function	Competition_RegulationTable_RebuildFromList	0x14126f7e0	0x14126f7e0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 00 01 00 00 48 C7 45 9F FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 27 4C 8B F1 48 89 4D 97 48 8D B9 C4 01 00 00
 function	Competition_Season_EventDriver	0x141314fc0	0x141314fc0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC C8 00 00 00 48 C7 45 07 FE FF FF FF E8 ?? ?? ?? ??
 function	Competition_Season_BuildSeason	0x1413156e0	0x1413156e0	4C 89 44 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F8 FE FF FF FF
+function	ML_UserTeam_DailyPass	0x141321110	0x141321110	48 8B C4 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC F0 00 00 00 48 C7 45 BF FE FF FF FF
 function	Competition_Ranking_SetClubTiers	0x141322190	0x141322190	40 53 55 56 48 83 EC 20 E8 ?? ?? ?? ?? 33 DB
 function	Competition_Ranking_AssignClubRanks	0x141322300	0x141322300	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 E8 ?? ?? ?? ?? 4C 8B 78 48 49 81 C7 A8 05 67 01
 function	Team_ComputeStrength	0x1413225d0	0x1413225d0	48 8B C4 55 57 41 55 41 56 41 57 48 8B EC 48 83 EC 50
 function	Competition_Ranking_Build	0x141324d00	0x141324d00	48 89 4C 24 08 48 83 EC 78 E8 ?? ?? ?? ??
+function	ML_PlayerDevelopment_DailySample	0x141328230	0x141328230	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC A0 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 E0 00 00 00 E8 ?? ?? ?? ??
 function	ML_Condition_UpdateDay	0x14132ef40	0x14132ef40	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 58 48 C7 45 D0 FE FF FF FF E8 ?? ?? ?? ??
 function	ML_Condition_UpdateTeam	0x14132f320	0x14132f320	41 54 41 57 48 81 EC 88 00 00 00 4C 8B FA
 function	MatchSim_FormationGoalBonus	0x141330f00	0x141330f00	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 81 EC E0 00 00 00 48 8B 05 ?? ?? ?? ??
@@ -241,6 +243,9 @@ function	Competition_TeamList_SortByNationRank	0x14152db50	0x14152db50	48 89 4C 
 function	Competition_TeamList_SortByValueDesc	0x14152de60	0x14152de60	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 48 48 C7 45 D8 FE FF FF FF 4C 8B E1
 function	Competition_TeamList_CopySortedByValue	0x14152e120	0x14152e120	48 89 5C 24 18 48 89 74 24 20 41 56 48 83 EC 20 48 8B 01
 function	Lineup_LinkValue	0x14152efe0	0x14152efe0	48 8B C4 48 89 58 18 48 89 70 20 55 57 41 56 48 8D 68 C1
+function	PlayerDev_NextPhase	0x141539380	0x141539380	40 56 57 41 54 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 48 89 6C 24 78 45 0F B6 F0 44 0F B6 FA
+function	PlayerDev_ComputeRecord	0x1415396d0	0x1415396d0	4C 8B DC 53 55 41 55 41 56 41 57 48 83 EC 60
+function	PlayerDev_PhaseCategory	0x14153af40	0x14153af40	83 F9 17 7D ?? 48 63 C1 48 8D 0C 40 48 03 C9 48 8D 05 ?? ?? ?? ?? 8B 04 C8 C3
 function	Coach_AbilityOutcomeBonus	0x14153af60	0x14153af60	83 E9 08 74 ?? 83 F9 01 74 ?? 33 C0
 function	Competition_FindGroupRegulationOfTeam	0x1415412e0	0x1415412e0	48 8B C4 89 50 10 66 89 48 08 55 56
 function	Random_Percent99	0x141545630	0x141545630	40 53 48 83 EC 60 48 C7 44 24 28 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 50 E8 ?? ?? ?? ?? 48 8B 48 48
@@ -308,10 +313,13 @@ site	sub_1406F0AA0@lea_str_SetLyaer	0x1406f0bdd	0x1406f0bdd	48 8D 15 ?? ?? ?? ??
 site	sub_1406F0AA0@wiki_SetLyaer	0x1406f0be4	0x1406f0be4	E8 ?? ?? ?? ?? 90 48 8D 4C 24 68 E8 ?? ?? ?? ?? 90 4C 8D 9C 24 90 00 00 00
 site	sub_1408A9242@lea_str_ChangeControlMode	0x1408a93a9	0x1408a93a9	48 8D 15 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
 site	sub_1408A9242@wiki_ChangeControlMode	0x1408a93b0	0x1408a93b0	E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
+site	ML_TransferArea@below_10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
 site	sub_141264601@fl26reg64_region_cmp	0x141264659	0x141264659	3D 80 0E 00 00 74 ?? 8B 8F 08 03 00 00
 site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 26 41 81 FF 2C 01 00 00
+site	ML_Daily@below_100_once	0x1412e0063	0x1412e0063	4C 8B 74 24 30 49 2B FE 48 83 FF 08
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
+site	ML_PlayerDevelopment_DailySample@sample_offset	0x141328285	0x141328285	89 45 77 C7 45 6F 03 00 00 00 4C 8D 4D 6F
 site	MatchSim_BuildSquads@call_autoselect	0x141332217	0x141332217	E8 ?? ?? ?? ?? B9 0B 00 00 00 48 8D 85 C0 0A 00 00
 site	MatchSim_BuildSquads@after_autoselect	0x14133221c	0x14133221c	B9 0B 00 00 00 48 8D 85 C0 0A 00 00
 site	MatchSim_SideEventsB@call_below	0x141333545	0x141333545	3B 45 D8 73 ?? 49 8B 1E 48 8B 1B 48 89 5D C8

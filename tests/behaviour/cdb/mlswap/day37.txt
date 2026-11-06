@@ -1,0 +1,8 @@
+$$ MatchSim_RunDay entry: day = word at edit+0x1642A1C. First call: dump A and start logging. First call on another day: dump B, log the state, stop.
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t8 = wo(@$t3+0x1642a1c)
+r $t9 = poi(0x1437066a8)
+.printf "DAY day=%d edit=%p\n", @$t8, @$t3
+.if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if (@$t4 == 0) { r $t4 = 2 ; r $t7 = @$t8 ; .writemem C:\games\PES2021\probe6\edit37a.bin @$t3 L0x1877068 } .elsif ((@$t4 == 2) & (@$t8 != @$t7)) { r $t4 = 3 ; .writemem C:\games\PES2021\probe6\edit37b.bin @$t3 L0x1877068 ; .echo STOP ; bc 1 2 3 }
+gc

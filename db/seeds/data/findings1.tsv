@@ -88,3 +88,7 @@
 0x1428e5e60	const	Condition_Base	confirmed	no	f64 13.0
 0x14289da08	const	Condition_StaminaFactor	confirmed	no	f64 0.1
 0x14258e9b8	const	Condition_Scale	confirmed	no	f64 3.0
+0x1429848e0	table	PlayerDev_Phases	probable	no	23 phases x 0x30 bytes; byte 0 = category (0,1,1,3,5,3,3,5,3,5,5,5,5,6,6,6,6,6,7,7,2,2,4)
+0x140f62852	site	ML_TransferArea@below_10000	probable	no	Below(10000) call, 36-37 per day in probes 36-37; caller not read
+0x1412e0063	site	ML_Daily@below_100_once	probable	no	one Below(100) after the day matches (probes 36-37); caller not read
+0x141328285	site	ML_PlayerDevelopment_DailySample@sample_offset	probable	no	Below(players / 500), the sample offset

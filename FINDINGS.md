@@ -1184,6 +1184,17 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   **probable** (read).
 - `src/tools/analysis/condition36.py` replays the 4720 condition draws at the end of day 75 from the logged state, for the 40 matches of 2021-03-18 (2408 players). **2408 of 2408** predicted levels equal the day-76 dump, and the draw count is exact. **confirmed**. The update runs after the day's matches, for the next day's teams.
 
+### 2026-11-06: probe 37, one ML day between two dumps; daily systems checked offline (Track B)
+
+- Probe 37 (`main37.txt`, log and dumps in `private-reference/probe37/`) dumped EditData at the start of ML day 74 and of day 75, and logged every draw in between: 1771 draws, all from daily systems, because day 74 had only the user's fixture. The probe also handles single-step races: a hardware breakpoint hit during a thread creation once stalled cdb, and `sxe -c ".echo SSE; gh" sse` avoids it.
+- **Condition update** (entry above): 529 of 529 players for day 75's teams (2021-03-17), with exactly the 1035 logged draws, after the generator state chains through every earlier draw of the day. **confirmed** (`src/tools/analysis/day37.py`).
+- **Player development sample** (`ML_PlayerDevelopment_DailySample` `0x141328230`):
+  1. r = `Below(player count / 500)` (34 here). Every player with index mod 34 == r is sampled, except players on the user's team and players with +0x13C & 0xF equal to 3 or 5.
+  2. The phase (+0x150) category comes from `PlayerDev_Phases` (`0x1429848E0`, 0x30 bytes each). Category 3 draws `Below(4)` and continues when it is ≥ 1. Category 5 draws `Below(3)` and continues when it is ≥ 2, only if +0x140 >> 30 < 2. Categories 6 and 7 do nothing.
+  3. Then `Below(100)` ≥ min(100, registered rating) adds 3 to +0x155 (only while it is below 0xFC) and rewrites +0x150 to +0x154 through `0x1415396D0` and `0x141539380`, which are not read yet.
+  The model reproduces all 593 of 593 draws (504 players, every bound in order) and +0x155 for 465 of 465 players. **confirmed**.
+- Not yet modelled: the +0x150 to +0x154 rewrite, the morale and post-match updates, injuries, the user-team pass `0x141321110`, the 37 transfer-area draws (`0x140F62852`), and one draw each at `0x1412E0063` and `0x141328285`.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

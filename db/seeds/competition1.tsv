@@ -139,8 +139,8 @@
 0x1415412e0	Competition_FindGroupRegulationOfTeam	guess	no	(reg id, handle) -> id of the group regulation of that stage holding the team, 0xFFFF when none; KnockoutDraw_Setup calls it with 3 (reg 4) or 5 (reg 6); not read
 0x141333ad0	MatchSim_RunDay	probable	no	for each match id of the current ML day (edit+0x16038A8 table, day edit+0x1642A1C): user match -> 0x141331D60, else MatchSim_SimCpuMatch; then 0x141333E10 and (edit+0x1795D25 == 0) MatchSim_PostMatch (read 2026-11-06, probe 31)
 0x141332dd0	MatchSim_SimCpuMatch	probable	no	build squads, draw outcome, draw score, redraw while not allowed, extra time / penalties, set +4 bit 30, per-side events (read 2026-11-06)
-0x141331a30	MatchSim_DrawOutcome	probable	no	ratings (Team_GetRatingValue 6 for CPU sides), d = |diff|; Below(100) < min(100,(d+7)*5) stronger wins, next clamp(35-3d,0,..) weaker wins, else draw; returns 0 home, 1 away, 2 draw (read)
-0x141332b60	MatchSim_DrawScore	probable	no	draw: both Below(3); win: max=(k+2)*2+margin/13 (>=2), winner Below(max+1) (0->1), loser Below(winner-1), equal -> loser-1; k from MatchSim_FormationGoalBonus (read)
+0x141331a30	MatchSim_DrawOutcome	confirmed	no	ratings (Team_GetRatingValue 6 for CPU sides), d = |diff|; Below(100) < min(100,(d+7)*5) stronger wins, next clamp(35-3d,0,..) weaker wins, else draw; returns 0 home, 1 away, 2 draw (read)
+0x141332b60	MatchSim_DrawScore	confirmed	no	draw: both Below(3); win: max=(k+2)*2+margin/13 (>=2), winner Below(max+1) (0->1), loser Below(winner-1), equal -> loser-1; k from MatchSim_FormationGoalBonus (read)
 0x141330f00	MatchSim_FormationGoalBonus	probable	no	formation positions of the 11 starters: count code 1, codes 4-8, codes 9-12 -> k (read from disassembly)
 0x141332010	MatchSim_BuildSquads	guess	no	first step of MatchSim_SimCpuMatch, biggest Below user in probe 31 (about 2900 draws); not read
 0x1413340e0	MatchSim_PostMatch	guess	no	after each simulated match, about 4100 Below draws via 0x141508690 in probe 31; not read

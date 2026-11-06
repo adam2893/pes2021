@@ -37,3 +37,6 @@
 0x141596ff0	in host	exact	src/game/competition/continental_draw.cpp place_by_association	probe 24 reg 9 list and state from game files (continental_host); pass B, level 2 and fallback never reached
 0x1415969d0	in host	exact	src/platform/group_cli.cpp run_continental (sort_by_club_rank)	non-reg-8 clubs then reg 8 clubs, each by club rank; ranks from files plus the record fixture
 0x141558b00	in host	exact	src/game/competition/continental_draw.cpp continental_association	league area -> country table, else Team.bin country; all 3 probe 24 draws
+0x141331a30	reimplemented	exact	src/game/competition/match_sim.cpp draw_outcome	probe 32: 292 of 292 CPU matches (outcome, state); CPU sides only
+0x141332b60	reimplemented	exact	src/game/competition/match_sim.cpp draw_score	probe 32: 292 of 292 (goals); k was 0 in every match
+0x141330f00	reimplemented	behavioural	src/game/competition/match_sim.cpp formation_goal_bonus	from disassembly; no probe match had k != 0; formation source not ported

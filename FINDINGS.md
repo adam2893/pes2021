@@ -1092,6 +1092,13 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   **probable** (read).
 - Not read: squad building, the redraw rule, extra time and penalties, per-side events and the post-match step. These consume most of the draws: about 2900 and 4100 of the 7986 here. An exact replay of a match day needs them all.
 
+### 2026-11-06: probe 32 confirms the CPU match outcome and score rules (Track B, Track C)
+
+- Probe 32 (`tests/behaviour/cdb/mlswap/main32.txt`, log `private-reference/probe32/run32.log`) logged the state at each `MatchSim_DrawOutcome` entry, both ratings, k and the stored goals while the user skipped a match and advanced (294 calls: 292 CPU matches, 1 user match, 1 without a stored result).
+- `src/tools/analysis/matchsim32.py` reproduces **292 of 292**: outcome, both goal counts and the generator state between the two draws. Mutations fail: (d + 8) · 5 gives 263, floor instead of truncating division 248. **confirmed** for CPU-vs-CPU matches. k was 0 in every match, so the formation bonus is read only.
+- **Port (Track C):** `src/game/competition/match_sim.cpp` (`draw_outcome`, `draw_score`, `formation_goal_bonus`), test `match_sim` on `tests/behaviour/competition/matchsim_run32_2026-11-06.txt` (292 of 292).
+- The logged ratings are in-season values: 299 of 470 teams equal the ML-start ratings from files, so the user's save had moved on (squads and players changed). An exact season needs the live rating inputs, which is part of the remaining work (squads, post-match, daily systems).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

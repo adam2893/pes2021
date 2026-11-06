@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/knockout_draw.cpp src/game/competition/continental_draw.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/knockout_draw.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -135,3 +135,9 @@ set_tests_properties(knockouts_host PROPERTIES SKIP_RETURN_CODE 77)
 # Headless Libertadores and AFC draws through pes_host (skips without PES_DATA).
 add_test(NAME continental_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --continental ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/libafc_run24_2026-11-06.txt " $<TARGET_FILE:pes_host>)
 set_tests_properties(continental_host PROPERTIES SKIP_RETURN_CODE 77)
+
+add_executable(match_sim_test tests/game/match_sim_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)
+target_include_directories(match_sim_test PRIVATE src/platform)
+target_link_libraries(match_sim_test PRIVATE pes_game pes_engine)
+target_compile_definitions(match_sim_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME match_sim COMMAND match_sim_test)

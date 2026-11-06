@@ -1107,6 +1107,13 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - Ported in `match_sim.cpp` (`result_allowed`, `extra_time`, `penalties`) with unit tests of the reading. No capture reaches them yet (probe 32 had league matches only).
 - Probe 33 (`main33.txt`, task `pesprobe33`): one EditData dump at the first `MatchSim_RunDay`, the state at each CPU match, and every `Below` bound and caller plus `Next` caller for the day (20000 cap). This gives the full per-match draw sequence for modelling squad building and the side events.
 
+### 2026-11-06: probe 33, the full draw sequence of a simulated match day; squad builder read (Track B)
+
+- Probe 33 (log `private-reference/probe33/run33.log`, EditData dump `edit33.bin`, 25.6 MB at the first `MatchSim_RunDay`) logged 233 CPU matches and 20000 draws (the cap) with bound and caller. Every match before the cap chains: the logged draws account for every generator step between consecutive match states (185 of 185). **confirmed** (`src/tools/analysis/day33.py`).
+- Per CPU match, in order: per side 22 or 23 × `Below(100)` then `Below(5)`, `Below(4)` × 3 (squads); `Below(100)` (outcome); 1 or 2 score draws; about 12 player-event draws with varying bounds (`0x141333545`); 66 × `Below(99)` (post-match, via `0x141508690`). **confirmed** (log).
+- `MatchSim_BuildSquads` (`0x141332010`, read). For each side, roster players (team +0x14C, count +0x426 & 0x7F) on a starting slot of the formation (slot map at formation +0x220) are the starters. Every other player with +0x148 == 0 that `0x14151DB10` does not exclude gets a `Below(100)` key, and the bench is sorted with `0x141331470`. Three substitutions replace starting slots `Below(5)` (or 1 + `Below(4)` after a nonzero first draw), 4 + `Below(4)` and 7 + `Below(4)`, each taken from the bench by the slot's position code (`0x141331480`). In one coach mode all three become 11 (none). Each player's match rating (`Player_GetRatingByRef` type 13) is collected for the event phase. **probable** (read, and it matches the logged bounds).
+- Next: model the side events and the post-match step from this log, using `edit33.bin` for rosters, formations and player state.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

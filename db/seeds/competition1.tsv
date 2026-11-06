@@ -142,7 +142,7 @@
 0x141331a30	MatchSim_DrawOutcome	confirmed	no	ratings (Team_GetRatingValue 6 for CPU sides), d = |diff|; Below(100) < min(100,(d+7)*5) stronger wins, next clamp(35-3d,0,..) weaker wins, else draw; returns 0 home, 1 away, 2 draw (read)
 0x141332b60	MatchSim_DrawScore	confirmed	no	draw: both Below(3); win: max=(k+2)*2+margin/13 (>=2), winner Below(max+1) (0->1), loser Below(winner-1), equal -> loser-1; k from MatchSim_FormationGoalBonus (read)
 0x141330f00	MatchSim_FormationGoalBonus	probable	no	formation positions of the 11 starters: count code 1, codes 4-8, codes 9-12 -> k (read from disassembly)
-0x141332010	MatchSim_BuildSquads	guess	no	first step of MatchSim_SimCpuMatch, biggest Below user in probe 31 (about 2900 draws); not read
+0x141332010	MatchSim_BuildSquads	probable	no	per side: formation starters fixed; other available roster players get Below(100) bench keys, sorted; 3 substitutions at slots Below(5) or 1+Below(4), 4+Below(4), 7+Below(4); match ratings collected (read 2026-11-06, probe 33 draw pattern)
 0x1413340e0	MatchSim_PostMatch	guess	no	after each simulated match, about 4100 Below draws via 0x141508690 in probe 31; not read
 0x141331810	MatchSim_ResultAllowed	probable	no	leg 2: a draw fails when the tie has ET or penalties; legs 1: aggregate, away goals; league always passes (read 2026-11-06)
 0x141331120	MatchSim_UserSideStrength	guess	no	strength of a user-controlled side instead of Team_GetRatingValue; not read
@@ -156,3 +156,6 @@
 0x14151c130	Competition_Tie_HasExtraTime	probable	no	regulation +0x304 bit 4 for cup legs; fixed true for regs 10/0x4E and 0x2B in some legs (read)
 0x14151bf40	Competition_Tie_AwayGoals	guess	no	used by MatchSim_ResultAllowed as the away-goals tie-break; not read
 0x141509250	Competition_Tie_FirstLegGoals	guess	no	(match id, side) -> first-leg goals; side 1 = this match home side; not read
+0x141331480	MatchSim_PickSubstitute	guess	no	picks the bench player for a substituted slot from the sorted bench by the slot position code; not read
+0x14151db10	MatchSim_PlayerUnavailable	guess	no	(player id, match id) check that removes a player from the bench pool; not read
+0x141508690	MatchSim_PostMatchDraw	guess	no	calls Random_Xorshift128_Below(99) 66 times per CPU match after the events (probe 33, return 0x141508866); not read

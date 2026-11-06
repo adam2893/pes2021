@@ -1,0 +1,6 @@
+$$ Thread creation in phase 1. Redefine the phase 1 breakpoints, then continue.
+ba0 e1 0x141359705 "$$>< C:/games/PES2021/probe6/pool28.txt"
+ba1 e1 0x14135986e "$$>< C:/games/PES2021/probe6/out28.txt"
+ba2 e1 0x141358414 "$$>< C:/games/PES2021/probe6/dealin28.txt"
+ba3 e1 0x141358419 "$$>< C:/games/PES2021/probe6/dealout28.txt"
+gc

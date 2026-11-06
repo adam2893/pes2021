@@ -1,0 +1,5 @@
+$$ DrawRegulation69Pool, second Random_ShuffleTeams call: rcx = output vector before its shuffle (live record handles).
+r $t6 = (poi(@rcx+8) - poi(@rcx)) / 4
+.printf "OUT69 n=%d\n", @$t6
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rcx) L@$t6 }
+gc

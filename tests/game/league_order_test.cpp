@@ -216,6 +216,44 @@ static void unit_reg69_pool() {
   CHECK(other.s != s1);
 }
 
+// Probe 28: the whole reg 105/107 step from game files (Team.bin countries as the association key).
+static void replay_pool69(const char* data) {
+  using namespace pes::competition;
+  pes::vfs::Vfs vfs;
+  vfs.mount_game(data);
+  const auto tb = vfs.read("common/etc/pesdb/Team.bin");
+  std::map<uint32_t, int32_t> country;
+  for (const auto& t : pes::pesdb::parse_teams(tb.data(), tb.size())) country[t.id] = int32_t(t.country);
+  std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/pool69_run28_2026-11-06.txt");
+  CHECK(f.good());
+  std::map<std::string, std::vector<uint32_t>> v;
+  std::string line;
+  while (std::getline(f, line)) {
+    if (line.empty() || line[0] == '#') continue;
+    std::istringstream is(line);
+    std::string tag, h;
+    is >> tag;
+    if (tag == "REG") { is >> h; tag += h; }
+    while (is >> h) v[tag].push_back(uint32_t(std::stoul(h, nullptr, 16)));
+  }
+  Xorshift128 rng;
+  for (size_t i = 0; i < 4; ++i) rng.s[i] = v["S0"][i];
+  std::vector<uint32_t> pool;  // the caller resolves each pool club to its live handle
+  for (uint32_t p : v["POOL"]) {
+    uint32_t h = p;
+    for (uint32_t l : v["LIVE"]) if (l >> 14 == p >> 14) h = l;
+    pool.push_back(h);
+  }
+  const auto out = draw_reg69_pool(pool, v["USER"][0], 8, rng);
+  CHECK(out == v["DEALIN"]);
+  const auto dealt = deal_by_association(out, 2, [&](uint32_t h) { return country.at(h >> 14); }, rng);
+  CHECK(dealt == v["DEALOUT"]);
+  CHECK(std::vector<uint32_t>(rng.s.begin(), rng.s.end()) == v["S1"]);
+  std::vector<uint32_t> r105, r107;
+  store_reg69_groups(dealt, r105, r107);
+  CHECK(r105 == v["REG105"] && r107 == v["REG107"]);
+}
+
 static void unit_sort() {
   const uint8_t k[] = {0, 5, 7, 5, 9, 7};
   Vec t = {1, 2, 3, 4, 5};
@@ -406,6 +444,7 @@ int main() {
     replay_real(d, "shuffle_manutd_2026-11-04.txt", 0x19000C);
     replay_pot_draws(d);
     replay_cup_draws(d);
+    replay_pool69(d);
     replay_real(d, "shuffle_psg_2026-11-05.txt", 0x1C804A);
   } else {
     std::printf("PES_DATA unset: real-data replays skipped\n");

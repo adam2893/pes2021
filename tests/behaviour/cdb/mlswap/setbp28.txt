@@ -1,9 +1,9 @@
-$$ IMM32 load event. Set the fixed breakpoints, re-apply them at every thread creation, continue.
-ba0 e1 0x14155a600 "$$>< C:/games/PES2021/probe6/dr28.txt"
-ba1 e1 0x14155ce20 "$$>< C:/games/PES2021/probe6/grp28.txt"
-ba2 e1 0x14155cee6 "$$>< C:/games/PES2021/probe6/kopre28.txt"
-ba3 e1 0x14155cf18 "$$>< C:/games/PES2021/probe6/ko28.txt"
+$$ IMM32 load event. Phase 1 (season build at ML creation): reg 105/107 pool step and deal. dealout28 switches to phase 2 (continental draws). Breakpoints re-applied at every thread creation.
+ba0 e1 0x141359705 "$$>< C:/games/PES2021/probe6/pool28.txt"
+ba1 e1 0x14135986e "$$>< C:/games/PES2021/probe6/out28.txt"
+ba2 e1 0x141358414 "$$>< C:/games/PES2021/probe6/dealin28.txt"
+ba3 e1 0x141358419 "$$>< C:/games/PES2021/probe6/dealout28.txt"
 bl
-sxe -c "$$>< C:/games/PES2021/probe6/ct28.txt" ct
+sxe -c "$$>< C:/games/PES2021/probe6/ct28a.txt" ct
 sxd ld
 gc

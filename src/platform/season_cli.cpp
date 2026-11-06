@@ -111,9 +111,13 @@ int run_season(const std::string& data_dir, const std::string& season_path, cons
         }
       Vec out = draw_reg69_pool(pool, user, size_t(a->teams) + b->teams, rng);
       if (out.size() < size_t(a->teams) + b->teams) throw std::runtime_error("reg 105/107 pool short: filler not ported");
-      // shortcut: only the deal's shuffle runs (it sets the draw count); the association buckets and the stored
-      // reg 105/107 lists are not built. Port them with a capture of those lists.
-      shuffle_msvc(out, rng);
+      // shortcut: association = Team.bin country; the game keys league clubs by their league's country
+      // (contdraw24.py). Same for all probe 28 clubs; port the league key when a club's country differs.
+      const auto dealt = deal_by_association(out, 2, [&](uint32_t h) {
+        for (const auto& t : teams) if (t.id == team_id(h)) return int32_t(t.country);
+        return int32_t(-1);
+      }, rng);
+      store_reg69_groups(dealt, lists[105], lists[107]);
     } else if (s.op == "DISCARD") {
       // shortcut: draws of unported code (reg 105/107 pool step plus 7 unattributed draws) are skipped by count.
       for (int i = 0; i < s.arg; ++i) rng.below(1);

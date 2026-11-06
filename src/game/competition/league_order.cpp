@@ -56,6 +56,32 @@ std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user,
   return out;
 }
 
+std::vector<uint32_t> deal_by_association(std::vector<uint32_t> teams, unsigned groups,
+                                          const std::function<int32_t(uint32_t)>& association, Xorshift128& rng) {
+  shuffle_msvc(teams, rng);
+  std::vector<int32_t> keys;
+  std::vector<std::vector<uint32_t>> buckets;
+  for (uint32_t t : teams) {
+    const int32_t k = association(t);
+    const auto it = std::find(keys.begin(), keys.end(), k);
+    if (it == keys.end()) { keys.push_back(k); buckets.push_back({t}); }
+    else buckets[size_t(it - keys.begin())].push_back(t);
+  }
+  std::vector<std::vector<uint32_t>> g(groups);
+  size_t i = 0;
+  for (const auto& b : buckets)
+    for (uint32_t t : b) g[i++ % groups].push_back(t);
+  std::vector<uint32_t> out;
+  for (const auto& x : g) out.insert(out.end(), x.begin(), x.end());
+  return out;
+}
+
+void store_reg69_groups(const std::vector<uint32_t>& dealt, std::vector<uint32_t>& reg105, std::vector<uint32_t>& reg107) {
+  const size_t h = dealt.size() / 2;
+  reg107.assign(dealt.rend() - h, dealt.rend());
+  reg105.assign(dealt.rbegin(), dealt.rbegin() + (dealt.size() - h));
+}
+
 void sort_by_key_desc(std::vector<uint32_t>& teams, const std::function<uint8_t(uint32_t)>& key) {
   std::vector<uint8_t> k;
   for (uint32_t t : teams) k.push_back(key(t));

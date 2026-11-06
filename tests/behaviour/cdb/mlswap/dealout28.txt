@@ -1,0 +1,8 @@
+$$ Return from the deal: vector at rbp-0x49. Log it and the state, then switch to phase 2.
+r $t6 = (poi(@rbp-0x41) - poi(@rbp-0x49)) / 4
+r $t9 = poi(0x1437066a8)
+.printf "DEALOUT n=%d\n", @$t6
+.if (@$t9 != 0) { .printf "S1 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rbp-0x49) L@$t6 }
+.echo PHASE2
+$$>< C:/games/PES2021/probe6/ct28b.txt

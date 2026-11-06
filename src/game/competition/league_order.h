@@ -35,6 +35,16 @@ void shuffle_msvc(std::vector<uint32_t>& a, Xorshift128& rng);
 // handles instead. Port the record walk when a capture has a pool club without a record.
 std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user, size_t n, Xorshift128& rng);
 
+// ContinentalGroups_DealByAssociation (confidence probable; address in db/seeds): shuffle_msvc, then group the
+// clubs by association in first-seen order, then deal club i to group i % groups. Returns the groups joined,
+// group 0 first. fidelity: exact on probe 24 (reg 8, Python) and probe 28 (the reg 105/107 deal).
+std::vector<uint32_t> deal_by_association(std::vector<uint32_t> teams, unsigned groups,
+                                          const std::function<int32_t(uint32_t)>& association, Xorshift128& rng);
+
+// The season-year routine stores the 2-group deal as reg 107 = group 0 reversed and reg 105 = group 1 reversed
+// (confidence probable, one capture: probe 28).
+void store_reg69_groups(const std::vector<uint32_t>& dealt, std::vector<uint32_t>& reg105, std::vector<uint32_t>& reg107);
+
 // shortcut: only the xorshift path. The game uses another RNG when the edit-data mode field is 0 or 1;
 // port that path when a capture in that mode exists.
 void shuffle_teams(std::vector<uint32_t>& teams, Xorshift128& rng);

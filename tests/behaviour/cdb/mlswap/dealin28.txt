@@ -1,0 +1,7 @@
+$$ ContinentalGroups_DealByAssociation call in the season-year routine: rdx = pool output vector, r8 = groups.
+r $t6 = (poi(@rdx+8) - poi(@rdx)) / 4
+r $t9 = poi(0x1437066a8)
+.printf "DEALIN n=%d groups=%d\n", @$t6, @r8
+.if (@$t9 != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rdx) L@$t6 }
+gc

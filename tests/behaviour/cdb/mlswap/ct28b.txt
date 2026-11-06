@@ -1,6 +1,7 @@
-$$ Thread creation. Redefine the fixed breakpoints so the new thread gets them, then continue.
+$$ Phase 2 breakpoints (also the thread-creation handler from now on), then continue.
 ba0 e1 0x14155a600 "$$>< C:/games/PES2021/probe6/dr28.txt"
 ba1 e1 0x14155ce20 "$$>< C:/games/PES2021/probe6/grp28.txt"
 ba2 e1 0x14155cee6 "$$>< C:/games/PES2021/probe6/kopre28.txt"
 ba3 e1 0x14155cf18 "$$>< C:/games/PES2021/probe6/ko28.txt"
+sxe -c "$$>< C:/games/PES2021/probe6/ct28b.txt" ct
 gc

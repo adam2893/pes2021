@@ -7,5 +7,7 @@ r $t9 = poi(0x1437066a8)
 .if (@$t9 != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
 .if ((@$t6 > 0) & (@$t6 < 0n100)) { dd poi(@rdx) L@$t6 }
 .if ((@$t13 >= 3) & (@$t13 <= 0n16)) { r $t12 = @$t13 }
+r $t3 = poi(poi(0x143705e10)+0x48)
+.if (@$t1 == 1) { .for (r $t10 = 0; @$t10 < dwo(@$t3+0xd0bcf4); r $t10 = @$t10 + 1) { r $t11 = @$t3+0xc12e9c+@$t10*0x314; .if ((wo(@$t11) == 0x69) | (wo(@$t11) == 0x6b)) { .printf "REG %d cnt=%d\n", wo(@$t11), wo(@$t11+0x30a) & 0x7f; dd @$t11+0x170 L8 } } }
 .if (@$t1 >= 0n400) { bc 0 }
 gc

@@ -1,0 +1,14 @@
+# Probe 28 (2026-11-06, new European-club ML, user club not in the pool): reg 105/107 pool step and deal.
+# S0: state at the pool's first shuffle. POOL: pool handles (CompetitionEntry order of comp 100). LIVE: live record
+# handles of the pool clubs (OUT69 before its shuffle, which also holds them). OUT69: output before its shuffle.
+# DEALIN: deal input. S1: state after the deal. REG: stored lists at the first DrawByRegulation call.
+USER 00000000
+S0 dce1b9bd 3d711d82 e16d6802 65d657cf
+POOL 00194000 00190000 002cc000 001f0000 001dc000 001e0000 001e4000 002fc000 002b0000 001b4000 001fc000
+LIVE 001f0018 0019000c 002cc010 001e001c 001e401f 002fc063 00194000 001b4031
+OUT69 001f0018 0019000c 002cc010 001e001c 001e401f 002fc063 00194000 001b4031
+DEALIN 001b4031 001e401f 0019000c 001f0018 00194000 001e001c 002fc063 002cc010
+S1 c469abb2 507d1628 d3902fea 89bacea5
+DEALOUT 001e001c 001e401f 0019000c 00194000 001f0018 001b4031 002cc010 002fc063
+REG 105 002fc063 002cc010 001b4031 001f0018
+REG 107 00194000 0019000c 001e401f 001e001c

@@ -92,7 +92,29 @@ int run_season(const std::string& data_dir, const std::string& season_path, cons
   for (const auto& s : steps) {
     if (s.op == "ORDER") order_user_league(lists[s.arg], q, rng);
     else if (s.op == "SHUFFLE") shuffle_teams(lists[s.arg], rng);
-    else if (s.op == "DISCARD") {
+    else if (s.op == "POOL") {
+      // Reg 105/107 pool step, then ContinentalGroups_DealByAssociation (groups = 2) on its output.
+      const pesdb::CompetitionRegulation *a = nullptr, *b = nullptr;
+      for (const auto& r : regs) {
+        if (r.id == 105) a = &r;
+        if (r.id == 107) b = &r;
+      }
+      if (!a || !b) throw std::runtime_error("regulations 105/107 missing");
+      const auto eb = table("CompetitionEntry");
+      Vec pool;
+      for (const auto& e : pesdb::parse_entries(eb.data(), eb.size()))
+        if (e.comp_id == a->comp_id) {
+          uint32_t h = e.team_id << 14;  // live handle when any list holds the club
+          for (const auto& [r, l] : lists)
+            for (uint32_t x : l) if (team_id(x) == e.team_id) h = x;
+          pool.push_back(h);
+        }
+      Vec out = draw_reg69_pool(pool, user, size_t(a->teams) + b->teams, rng);
+      if (out.size() < size_t(a->teams) + b->teams) throw std::runtime_error("reg 105/107 pool short: filler not ported");
+      // shortcut: only the deal's shuffle runs (it sets the draw count); the association buckets and the stored
+      // reg 105/107 lists are not built. Port them with a capture of those lists.
+      shuffle_msvc(out, rng);
+    } else if (s.op == "DISCARD") {
       // shortcut: draws of unported code (reg 105/107 pool step plus 7 unattributed draws) are skipped by count.
       for (int i = 0; i < s.arg; ++i) rng.below(1);
     } else if (s.op == "POTS") {

@@ -132,3 +132,4 @@
 0x141558b00	Competition_Team_AssociationKey	probable	no	first league regulation listing the team gives +0x30C >> 7 & 0x3F, mapped to a country by 0x1414CDBE0; else team +0x418; contdraw24.py match
 0x14155cf60	Competition_LibertadoresGroups_Draw	probable	no	reg 9 / 0x4D: 0x141596FF0 with the reg's group count; contdraw24.py match
 0x140f62140	Random_ShuffleMsvc	probable	no	MSVC std::shuffle over Random_Xorshift128_Next with rejection; contdraw24.py match
+0x141519300	Competition_Entries_CollectHandles	probable	no	vector out, key, mode: walks the edit-data entry table at +0xD0BD04 for one key (0x1414D62C0 count, 0x1414D6290 get) and pushes id << 14 in mode 0; DrawRegulation69Pool uses it for the reg 105 pool (read 2026-11-06)

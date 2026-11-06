@@ -3,7 +3,7 @@
 # LEAGUE reg handles: league lists as they enter the season build. Non-user leagues are stored unchanged; the user league (reg 19) is reconstructed: its 18-club pool in entry order (low14 ascending, as probes 16 and 17 dumped it) plus the user and the rival (team 109) at their low14 slots.
 # CUP reg src...: cup entrants = the listed leagues' lists after the season build, joined in that order (observed in probe 19 for all 13 cups; the game's rule is not read).
 # LIST reg handles: entrants taken from the capture (reg 2: the plain shuffle input; reg 59: the DrawPots input, which is not the reg 30 list).
-# STEP lines run in this order: ORDER reg | POTS reg | SHUFFLE reg | DISCARD n (draws of unported code: the reg 105/107 pool step, 11 + 8, plus 7 unattributed draws).
+# STEP lines run in this order: ORDER reg | POTS reg | SHUFFLE reg | POOL 105 (the reg 105/107 pool step and the deal's shuffle, probe 29) | DISCARD n (skip n draws of unported code).
 # EXPECT reg handles: the stored list at Competition_Season_FillEntrantLists entry.
 USER 001b002b
 STATE 905c2ff8 2d98caaf b74c82d9 db0e47ea
@@ -54,7 +54,7 @@ STEP POTS 125
 STEP POTS 137
 STEP POTS 142
 STEP SHUFFLE 2
-STEP DISCARD 26
+STEP POOL 105
 STEP POTS 59
 EXPECT 19 001b002b 0030c03a 040c802a 00408029 042c002e 00308036 00414033 040c4028 001b4031 005a802c 00310039 00424035 001b8037 0042c03b 0040c030 01b9402d 00428038 002b0032 005b802f 0041c034
 EXPECT 23 0019c00a 005fc0f6 003240ef 002c8007 005e4002 0418800e 018d00ee 0062c102 006140fc 0060c0fa 00198004 00330009 0442c0f8 005ec0f4 0063c011 04fa0105 005f8005 03f9c0f1 00638104 028c80f7 002c00f0 0019000c 002b400b 00628101 041800fd 0033c00f 001ac001 001a4012 04184100 041500f2 0061c0ff 01b800f3 00194000 00340013 014bc0fe 001a0008 006100fb 0415c0f5 002c4006 001a800d 005e8003 01dd4103 003340f9 002cc010

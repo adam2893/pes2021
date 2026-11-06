@@ -197,6 +197,25 @@ static std::vector<int32_t> read_slot_table(const char* data, unsigned n) {
 // i=0: j1 5<7 swap -> B A C D E keys 7 5 5 9 7; j2 7<5 no; j3 7<9 swap -> D A C B E keys 9 5 5 7 7; j4 no.
 // i=1: j2 5<5 no; j3 5<7 swap -> D B C A E keys 9 7 5 5 7; j4 7<7 no.
 // i=2: j3 5<5 no; j4 5<7 swap -> D B E A C keys 9 7 7 5 5. i=3: j4 5<5 no. Result D B E A C = 4 2 5 1 3.
+// Probe 29 (2026-11-06): the state before the reg 105/107 pool step's first shuffle and the state after the deal's
+// std::shuffle (next logged state). The user's club was in the 11-club pool: 10 + 8 Below draws, then 7 Next steps.
+static void unit_reg69_pool() {
+  using namespace pes::competition;
+  const std::vector<uint32_t> pool = {101u << 14, 100u << 14, 179u << 14, 124u << 14, 119u << 14, 120u << 14,
+                                      121u << 14, 191u << 14, 172u << 14, 109u << 14, 127u << 14};
+  const std::array<uint32_t, 4> s0 = {0xb5537aad, 0xf57d2555, 0x52bf288b, 0xfbb1b81c};
+  const std::array<uint32_t, 4> s1 = {0x1f7ad5a7, 0x3e3179a9, 0xe35d0cee, 0x231265cc};
+  Xorshift128 rng{s0};
+  auto out = draw_reg69_pool(pool, (124u << 14) | 7, 8, rng);
+  CHECK(out.size() == 8 && std::count(out.begin(), out.end(), (124u << 14) | 7) == 1);
+  shuffle_msvc(out, rng);
+  CHECK(rng.s == s1);
+  Xorshift128 other{s0};  // user outside the pool (as in probe 19): one draw more, so the state differs
+  auto o2 = draw_reg69_pool(pool, 108u << 14, 8, other);
+  shuffle_msvc(o2, other);
+  CHECK(other.s != s1);
+}
+
 static void unit_sort() {
   const uint8_t k[] = {0, 5, 7, 5, 9, 7};
   Vec t = {1, 2, 3, 4, 5};
@@ -381,6 +400,7 @@ int main() {
   replay_shuffles();
   unit_draw_pots();
   unit_sort();
+  unit_reg69_pool();
   if (const char* d = std::getenv("PES_DATA"); d && *d) {
     replay_real(d, "shuffle_2026-11-04.txt", 0x194000);
     replay_real(d, "shuffle_manutd_2026-11-04.txt", 0x19000C);

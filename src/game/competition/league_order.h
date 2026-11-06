@@ -18,7 +18,22 @@ constexpr uint32_t kInvalidTeamHandle = 0xFFFFFFFFu;
 struct Xorshift128 {
   std::array<uint32_t, 4> s{};
   uint32_t below(uint32_t n);
+  uint32_t next() { below(0); return s[3]; }  // Random_Xorshift128_Next: one step, the new state word
 };
+
+// Random_ShuffleMsvc (MSVC std::shuffle over Random_Xorshift128_Next): for k = 1..n-1, i = k + 1, redraw while
+// 0xFFFFFFFF / i <= r / i and 0xFFFFFFFF % i != i - 1, then swap a[k] with a[r % i].
+// fidelity: exact, modelled by src/tools/analysis/contdraw24.py on probe 24 (regs 8, 15, 9).
+void shuffle_msvc(std::vector<uint32_t>& a, Xorshift128& rng);
+
+// Competition_Season_DrawRegulation69Pool (confidence probable, read 2026-11-06; address in db/seeds). `pool` is
+// the club list of reg 105's competition (CompetitionEntry order) as handles. The user's club (same team id),
+// when in the pool, leads the output and is removed by swap-with-last; the pool is shuffled (shuffle_teams); pool
+// clubs not yet in the output are appended until it holds n (reg 105 + reg 107 team counts); the output is
+// shuffled. Returns fewer than n when the pool runs out (the season routine then calls an unported filler).
+// shortcut: the game maps each pool club to its live team record and skips invalid ones; the caller resolves the
+// handles instead. Port the record walk when a capture has a pool club without a record.
+std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user, size_t n, Xorshift128& rng);
 
 // shortcut: only the xorshift path. The game uses another RNG when the edit-data mode field is 0 or 1;
 // port that path when a capture in that mode exists.

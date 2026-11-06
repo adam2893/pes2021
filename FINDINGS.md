@@ -1045,6 +1045,14 @@ Probe 28 now has two phases. Phase 1 logs, at new-ML creation, the pool at its f
 - Stored lists: reg 107 = group 0 reversed, reg 105 = group 1 reversed. **probable** (one capture; store code not read).
 - `pes_host --season` now builds the reg 105/107 lists too (16 of 16 unchanged; those two lists have no EXPECT in run 19). Still open: the record walk for pool clubs without a live record, and the filler for a short pool (neither happens with these files).
 
+### 2026-11-06: probe 28 phase 2, the knockout pairing is modelled and ported (Track B, Track C)
+
+Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pair` (`0x14159D700`) for reg 4 (16 clubs) and reg 6 (32), plus the outputs (log `private-reference/probe28/run28.log`, local only).
+
+- **Drawer object** (16-byte entries: handle, group, country u16, league u16, conflict count). A = group winners in group order (input positions 1, 3, 5, ...), then the first 4 extra clubs (reg 6: the UCL third-placed clubs, group none). B = runners-up, then the last 4 extra clubs. C = copy of A, D = opponent slots. The league word is the league's regulation id (England 0x11, Italy 0x12, Spain 0x13, France 0x14, ...); clubs without a league carry their Team.bin country instead. **confirmed** (log).
+- **Pairing**, read from the code: n rounds. Each round `KnockoutDraw_CountConflictsAndSort` (`0x14159E9C0`) counts conflicts for A against B and B against A, then exchange-sorts each ascending (ties do not swap). Two clubs conflict when they share a group, or else a league (or a country when the first has no league). B's last club takes A's last non-conflicting club (swap-with-last removal). If none fits, an already paired winner that fits is taken and its opponent moves to an unpaired winner that fits. If that fails too, the first free slot is forced. The output lists C[i], D[i]. No generator use (state unchanged). **confirmed** for the main path: `src/tools/analysis/kopair28.py` reproduces 4 of 4 draws (probe 28 regs 4 and 6 from the logged vectors; probe 24 regs 4 and 6 from the plain input lists, with league keys from `edit23.bin` and Team.bin countries for 5 clubs). The two fallbacks are **probable** (read; no capture reaches them).
+- **Port (Track C):** `pair_knockout` (`src/game/competition/knockout_draw.cpp`), test `knockout_draw` on `tests/behaviour/competition/kopair_2026-11-06.txt` (4 of 4; breaking the sort fails 3). Not in the host yet: the set-up `0x14159DF00` (A/B split and keys) is not ported.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
-- Probe 28 (`pesprobe28`): new European-club ML, sim to the first knockout round (February). Logs group results and the knockout drawer's four internal lists before pairing, to model the deterministic knockout pairing (0x14159D700).
+- None. Probes 28 and 29 ran on 2026-11-06 (entries above).

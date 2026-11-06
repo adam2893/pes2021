@@ -31,3 +31,4 @@
 0x140f62140	in host	exact	src/game/competition/league_order.cpp shuffle_msvc	same rule as contdraw24.py (probe 24 regs 8/15/9 exact); probe 29 deal: 7 Next steps replayed
 0x141587690	in host	exact	src/game/competition/league_order.h Xorshift128::next	one xorshift128 step; probe 29 state replay
 0x14158e610	in host	exact	src/game/competition/league_order.cpp deal_by_association	probe 28 reg 105/107 deal: output, stored lists and state replayed from game files (league_order_test, PES_DATA gated); probe 24 reg 8 in contdraw24.py. Association key = Team.bin country (shortcut; game uses the league country for league clubs)
+0x14159d700	reimplemented	exact	src/game/competition/knockout_draw.cpp pair_knockout	4 of 4 captured draws (probes 24, 28; knockout_draw_test); fallback branches read, never reached; set-up 0x14159DF00 (keys, A/B split) not ported, the fixture gives the lists

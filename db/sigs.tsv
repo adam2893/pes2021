@@ -240,6 +240,8 @@ function	ContinentalGroups_SplitHalves	0x14159a0d0	0x14159a0d0	48 89 4C 24 08 55
 function	ContinentalGroups_PlaceAll	0x14159af70	0x14159af70	40 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 38 48 8B 41 50
 function	ContinentalGroups_Setup	0x14159b460	0x14159b460	4C 89 44 24 18 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 78 FF FF FF
 function	ContinentalGroups_Write	0x14159ccd0	0x14159ccd0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 9C 24 A8 00 00 00 48 8B F2
+function	KnockoutDraw_Pair	0x14159d700	0x14159d700	41 55 41 56 41 57 48 83 EC 50 4C 8B 69 08
+function	KnockoutDraw_CountConflictsAndSort	0x14159e9c0	0x14159e9c0	4C 8B DC 57 48 83 EC 40 48 8B 42 08
 function	Time_ReadCounter	0x141b34a30	0x141b34a30	48 83 EC 48 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 38 48 83 3D ?? ?? ?? ?? 00
 function	Team_AverageBest11	0x141e5b380	0x141e5b380	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 4C 8D 0D ?? ?? ?? ??
 function	Player_RatingAtPosition	0x141e5b540	0x141e5b540	48 89 5C 24 20 57 48 83 EC 20 33 FF 4C 8D 05 ?? ?? ?? ??

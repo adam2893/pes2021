@@ -133,3 +133,5 @@
 0x14155cf60	Competition_LibertadoresGroups_Draw	probable	no	reg 9 / 0x4D: 0x141596FF0 with the reg's group count; contdraw24.py match
 0x140f62140	Random_ShuffleMsvc	probable	no	MSVC std::shuffle over Random_Xorshift128_Next with rejection; contdraw24.py match
 0x141519300	Competition_Entries_CollectHandles	probable	no	vector out, key, mode: walks the edit-data entry table at +0xD0BD04 for one key (0x1414D62C0 count, 0x1414D6290 get) and pushes id << 14 in mode 0; DrawRegulation69Pool uses it for the reg 105 pool (read 2026-11-06)
+0x14159d700	KnockoutDraw_Pair	probable	no	drawer object: A winners, B runners-up, C copy of A, D slots (16-byte entries handle, group, country u16, league u16, count); per round counts and sorts both lists, pairs B.last with the last compatible A entry, else re-pairs an earlier tie, else forces the first free slot; kopair28.py reproduces 4 of 4 draws (read 2026-11-06)
+0x14159e9c0	KnockoutDraw_CountConflictsAndSort	probable	no	for each entry of the first list counts conflicting entries of the second (same group, else same league, else same country) into +0xC, then exchange sort ascending by that count

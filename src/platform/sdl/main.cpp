@@ -131,7 +131,7 @@ static bool snapshot(SDL_GPUDevice* gpu, SDL_GPUTexture* src, uint32_t sw, uint3
 
 int main(int argc, char** argv) {
     long max_frames = -1;
-    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr;
+    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -141,6 +141,8 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--keys") == 0) keys = argv[i + 1];
         if (std::strcmp(argv[i], "--groups") == 0) groups = argv[i + 1];
         if (std::strcmp(argv[i], "--records") == 0) records = argv[i + 1];
+        if (std::strcmp(argv[i], "--knockouts") == 0) knockouts = argv[i + 1];
+        if (std::strcmp(argv[i], "--continental") == 0) continental = argv[i + 1];
     }
     if (season) {  // headless: no SDL init
         if (!data_dir) {
@@ -148,6 +150,20 @@ int main(int argc, char** argv) {
             return 2;
         }
         return pes::platform::run_season(data_dir, season, keys ? keys : "");
+    }
+    if (continental) {  // headless: no SDL init
+        if (!data_dir || !records) {
+            std::fprintf(stderr, "--continental needs --data <dir> and --records <club_ranking fixture>\n");
+            return 2;
+        }
+        return pes::platform::run_continental(data_dir, continental, records);
+    }
+    if (knockouts) {  // headless: no SDL init
+        if (!data_dir) {
+            std::fprintf(stderr, "--knockouts needs --data <dir>\n");
+            return 2;
+        }
+        return pes::platform::run_knockouts(data_dir, knockouts);
     }
     if (groups) {  // headless: no SDL init
         if (!data_dir || !records) {

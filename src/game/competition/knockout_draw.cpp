@@ -88,4 +88,21 @@ std::optional<std::vector<uint32_t>> pair_knockout(std::vector<KnockoutTeam> a_i
   return out;
 }
 
+void knockout_lists(const std::vector<KnockoutTeam>& in, unsigned groups, std::vector<KnockoutTeam>& a,
+                    std::vector<KnockoutTeam>& b) {
+  a.clear();
+  b.clear();
+  unsigned extra = 0;
+  for (size_t i = 0; i < in.size(); ++i) {
+    KnockoutTeam t = in[i];
+    if (i < size_t(groups) * 2) {
+      t.group = uint32_t(i / 2);
+      (i % 2 ? a : b).push_back(t);
+    } else {
+      t.group = kNone;
+      (extra++ < 4 ? a : b).push_back(t);
+    }
+  }
+}
+
 }  // namespace pes::competition

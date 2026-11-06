@@ -23,4 +23,12 @@ struct KnockoutTeam {
 // game fails (sizes differ, or a slot is filled twice).
 std::optional<std::vector<uint32_t>> pair_knockout(std::vector<KnockoutTeam> a, std::vector<KnockoutTeam> b);
 
+// KnockoutDraw_Setup list split (confidence probable; address in db/seeds). `in` is the drawer's input list with
+// keys set and group ignored: per group the winner then the runner-up (2 * groups clubs), then the extra clubs.
+// a = runners-up (group = pair index), then the first 4 extra clubs (group none); b = winners, then the rest.
+// shortcut: the game reads 1st/2nd place and the group index from the live group standings; the input order
+// gives them here (true in probes 24 and 28). Port the standings read when the host simulates group matches.
+void knockout_lists(const std::vector<KnockoutTeam>& in, unsigned groups, std::vector<KnockoutTeam>& a,
+                    std::vector<KnockoutTeam>& b);
+
 }  // namespace pes::competition

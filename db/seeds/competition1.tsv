@@ -183,3 +183,5 @@
 0x1414ffe80	Lineup_CandidateLess	probable	no	available first, category, score descending, then per-criterion tie-breaks with tolerances (read)
 0x14152efe0	Lineup_LinkValue	probable	no	F in Lineup_BuildVariant; 99 in ML for players not tied to the user team (read)
 0x141510b30	Competition_Tie_FirstLegMatchId	guess	no	match id -> first-leg match id (the previous record in probe 36); not read
+0x14132f320	ML_Condition_UpdateTeam	probable	no	per roster player: r1 = Below(100); r1 >= (13 - (100 - stamina) * 0.1 + field 0x28) * 3 changes the level (r2 < 65: 3 or 1 by r3 < stamina - 20; else 4 or 0, at most three of each per team) else 2; level = player +0x144 bits 24-26 (read; probe 36 2408 of 2408)
+0x14132ef40	ML_Condition_UpdateDay	probable	no	home and away team of every match record dated on the given day (13000 records at edit+0xE9FF08), in record order, each through ML_Condition_UpdateTeam (read)

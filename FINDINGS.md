@@ -1175,6 +1175,15 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - Mutations: zeroing the lineup variant skips fails 11 of 45. Some changes (c1 weight 9, a float64 slot priority, all 16 variants) change no pick in these matches, so they are not tested by this capture.
 - Not in the host yet: a season needs the state the sim and the rest of the day change (player condition, stamina, the morale fields `MatchSim_PostMatchDraw` writes, injuries), which are not modelled. Matches with the user's club are not ported.
 
+### 2026-11-06: the daily condition update is exact offline (Track B)
+
+- Offline, from probe 36's two dumps (start of ML days 75 and 76): 1898 player records change in one day. The changes are mostly the condition level (+0x147 low 3 bits, 1530 players), plus the morale field (+0x13C bits 18–24), stamina (+0x146, 11 players) and bytes +0x151 to +0x155.
+- `ML_Condition_UpdateDay` (`0x14132EF40`) takes the home and away team of every match record (`edit+0xE9FF08`, 13000 × 0x254, date at +8) dated on the new day, in record order. For each it runs `ML_Condition_UpdateTeam` (`0x14132F320`). Per roster player:
+  - r1 = `Below(100)`. If r1 < (13 − (100 − stamina) · 0.1 + field 0x28) · 3 (constants `0x1428E5E60`, `0x14289DA08`, `0x14258E9B8`), the level becomes 2.
+  - Otherwise r2 and r3: r2 < 65 gives 3 if r3 < stamina − 20, else 1. Otherwise 4 if r3 < that threshold, else 0, with at most three 4s and three 0s per team (the excess becomes 3 or 1).
+  **probable** (read).
+- `src/tools/analysis/condition36.py` replays the 4720 condition draws at the end of day 75 from the logged state, for the 40 matches of 2021-03-18 (2408 players). **2408 of 2408** predicted levels equal the day-76 dump, and the draw count is exact. **confirmed**. The update runs after the day's matches, for the next day's teams.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

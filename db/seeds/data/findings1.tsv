@@ -85,3 +85,6 @@
 0x143508930	table	Lineup_VariantSkips	probable	no	u8 [16][5] skip flags per variant (file-initialised .data)
 0x14297e438	table	Lineup_VariantWeights	confirmed	no	u8 [mode][5]; mode 3 = 3,5,2,3,1
 0x14297be50	table	Player_ConditionRatingFactor	confirmed	no	f32 x4 (-0.10, -0.05, 0, 0.05) for condition levels 0..3; level 4 uses 0x142588200 = 0.10
+0x1428e5e60	const	Condition_Base	confirmed	no	f64 13.0
+0x14289da08	const	Condition_StaminaFactor	confirmed	no	f64 0.1
+0x14258e9b8	const	Condition_Scale	confirmed	no	f64 3.0

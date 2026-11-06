@@ -187,6 +187,8 @@
 0x14132ef40	ML_Condition_UpdateDay	probable	no	home and away team of every match record dated on the given day (13000 records at edit+0xE9FF08), in record order, each through ML_Condition_UpdateTeam (read)
 0x141328230	ML_PlayerDevelopment_DailySample	probable	no	r = Below(players / 500); players with index % k == r, not on the user team, +0x13C & 0xF not 3 or 5: phase category (table 0x1429848E0, 0x30 per phase) 3 -> Below(4) >= 1, 5 -> Below(3) >= 2 when +0x140 >> 30 < 2, 6/7 none; then Below(100) >= min(100, rating) adds 3 to +0x155 and rewrites +0x150..0x154 (read; probe 37 593 of 593 draws, 465 of 465 counters)
 0x14153af40	PlayerDev_PhaseCategory	probable	no	phase (+0x150, < 23) -> category byte of table 0x1429848E0 (stride 0x30) (read)
-0x1415396d0	PlayerDev_ComputeRecord	guess	no	builds the 6-byte record written to player +0x150..0x155 from the player abilities; not read
+0x1415396d0	PlayerDev_ComputeRecord	probable	no	4 signed bytes (+0x151..0x154): per pair (0,1),(2,3),(4,5),(6,7) of 0x1415399D0 scores the larger, negative when the first wins, field 0x30 > 4 breaks ties to the second (read; probe 37 145 of 145)
 0x141539380	PlayerDev_NextPhase	guess	no	new phase for +0x150 after a progress step; not read
 0x141321110	ML_UserTeam_DailyPass	guess	no	walks the user team recent match records and per-player match stats, draws Below(100) per squad player (165 in probe 36); not read further
+0x1415399d0	PlayerDev_CategoryScores	probable	no	8 scores: 29 ability entries (table 0x1429852A0, 0x1C each) scored 0..100 per type range; entries above the mean or >= 75 add round(w * factor) (w 8,7,6,5; factors 0x1429855D0 by position group) to 4 categories; age (field 0x2D, 16..41) adjustment; 41 skill bonuses (0x142985690) (read)
+0x141537340	PlayerDev_PhaseCandidates	guess	no	list of phases the player qualifies for (per-phase check 0x141538040 against the record bytes and +0x155), filtered against the current phase; read in outline only

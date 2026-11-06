@@ -1195,6 +1195,18 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   The model reproduces all 593 of 593 draws (504 players, every bound in order) and +0x155 for 465 of 465 players. **confirmed**.
 - Not yet modelled: the +0x150 to +0x154 rewrite, the morale and post-match updates, injuries, the user-team pass `0x141321110`, the 37 transfer-area draws (`0x140F62852`), and one draw each at `0x1412E0063` and `0x141328285`.
 
+### 2026-11-07: the player development record is exact offline (Track B)
+
+- When `ML_PlayerDevelopment_DailySample` steps a player, `PlayerDev_ComputeRecord` (`0x1415396D0`) rewrites +0x151 to +0x154 from `PlayerDev_CategoryScores` (`0x1415399D0`).
+- How the 8 category scores are built:
+  1. 29 ability entries (`0x1429852A0`) are filtered by position group (goalkeeper, defence, midfield, attack) and scored 100 / (hi − lo) · (value − lo) in float32. The range is 40..99, or 0..2, 0..7 or 0..3 by entry type.
+  2. Entries above the mean, or at least 75, add round-half-away(w · factor) to their 4 categories, with w = 8, 7, 6, 5 and factors from `0x1429855D0` by position group.
+  3. Age (field 0x2D, clamped 16..41) adjusts categories 1, 2, 5, 7 by −(age − 16) + 35 and categories 0, 3, 4, 6 by −(41 − age) + 35.
+  4. 41 skill flags add bonuses (`0x142985690`).
+- Each output byte is the larger score of the pairs (0,1), (2,3), (4,5), (6,7), negated when the first category wins; field 0x30 > 4 breaks ties towards the second.
+- `src/tools/analysis/devrecord37.py`: **145 of 145** stepped players in probe 37 have exactly these four bytes in the next day's dump. **confirmed**.
+- Still open: the phase change (`0x141539380` with `0x141537340`), where 3 players changed phase in probe 37.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

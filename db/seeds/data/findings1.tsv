@@ -92,3 +92,6 @@
 0x140f62852	site	ML_TransferArea@below_10000	probable	no	Below(10000) call, 36-37 per day in probes 36-37; caller not read
 0x1412e0063	site	ML_Daily@below_100_once	probable	no	one Below(100) after the day matches (probes 36-37); caller not read
 0x141328285	site	ML_PlayerDevelopment_DailySample@sample_offset	probable	no	Below(players / 500), the sample offset
+0x1429852a0	table	PlayerDev_AbilityEntries	probable	no	29 x 0x1C: ability index, type, 4 categories, position-group mask
+0x1429855d0	table	PlayerDev_CategoryFactors	probable	no	8 rows: category id, 5 f32 factors by position group
+0x142985690	table	PlayerDev_SkillBonuses	probable	no	41 x 20: skill index, category, add, category, add

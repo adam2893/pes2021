@@ -1,0 +1,10 @@
+$$ DrawOutcome entry. rdx = match record. Print the previous record's goals, the state and this record.
+r $t2 = @$t2 + 1
+.if (@$t5 != 0) { .printf "PREV %p g=%d %d\n", @$t5, by(@$t5+0x1c), by(@$t5+0x1f) }
+r $t5 = @rdx
+r $t9 = poi(0x1437066a8)
+.printf "OUT %d m=%p\n", @$t2, @rdx
+.if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+db @rdx L0x40
+.if (@$t2 >= 0n3000) { bc 0 1 2 3 ; .echo DONE }
+gc

@@ -1,0 +1,6 @@
+$$ Match-sim outcome and score check. MatchSim_DrawOutcome entry (0x141331A30) logs the xorshift state, the match pointer, 0x40 bytes of the match record and the goals of the previous match record. The Team_GetRatingValue return sites in it (0x141331B27 home, 0x141331B83 away) log the rating byte. The MatchSim_FormationGoalBonus return site in MatchSim_DrawScore (0x141332C5E) logs k. Up to 3000 lines of events. Hardware breakpoints, re-applied at thread creation.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t2 = 0
+r $t5 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct32.txt" ld:imm32
+g

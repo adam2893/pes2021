@@ -1,0 +1,5 @@
+$$ MatchSim_FormationGoalBonus returned inside DrawScore: eax = k. Also the state before the goal draws.
+r $t9 = poi(0x1437066a8)
+.printf "K %d\n", @eax
+.if (@$t9 != 0) { .printf "SK %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+gc

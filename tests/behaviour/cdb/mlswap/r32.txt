@@ -1,0 +1,3 @@
+$$ Team_GetRatingValue returned inside DrawOutcome: al = rating.
+.printf "RATING at=%p v=%d\n", @rip, @al
+gc

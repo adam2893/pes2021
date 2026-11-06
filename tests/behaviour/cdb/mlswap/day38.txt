@@ -1,0 +1,14 @@
+$$ MatchSim_RunDay entry: on each new ML day write the next dump and log the state; stop after dump 6.
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t8 = wo(@$t3+0x1642a1c)
+r $t9 = poi(0x1437066a8)
+.printf "DAY day=%d edit=%p n=%d\n", @$t8, @$t3, @$t4
+.if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if ((@$t8 != @$t7) & (@$t4 == 0)) { r $t7 = @$t8 ; r $t4 = 1 ; .printf "DUMP 1\n" ; .writemem C:\games\PES2021\probe6\edit38_1.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 1)) { r $t7 = @$t8 ; r $t4 = 2 ; .printf "DUMP 2\n" ; .writemem C:\games\PES2021\probe6\edit38_2.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 2)) { r $t7 = @$t8 ; r $t4 = 3 ; .printf "DUMP 3\n" ; .writemem C:\games\PES2021\probe6\edit38_3.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 3)) { r $t7 = @$t8 ; r $t4 = 4 ; .printf "DUMP 4\n" ; .writemem C:\games\PES2021\probe6\edit38_4.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 4)) { r $t7 = @$t8 ; r $t4 = 5 ; .printf "DUMP 5\n" ; .writemem C:\games\PES2021\probe6\edit38_5.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 5)) { r $t7 = @$t8 ; r $t4 = 6 ; .printf "DUMP 6\n" ; .writemem C:\games\PES2021\probe6\edit38_6.bin @$t3 L0x1877068 }
+.if (@$t4 == 6) { r $t4 = 7 ; .echo STOP ; bc 1 2 3 }
+gc

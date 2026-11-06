@@ -1144,6 +1144,30 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   **probable** (read).
 - Not read yet: c1, `0x141503DA0`, `0x141509930`, the condition-mode position rating, and the assignment of candidates to slots (`0x141500BB0`, `0x141500EF0`, `0x1414FF560`, `0x141500A60`, `0x141500D30`).
 
+### 2026-11-06: CPU auto-lineup modelled, 94 of 95 lineups exact (Track B)
+
+- `src/tools/analysis/lineup36.py` models `Team_AutoSelectLineup` in mode 3 from EditData alone and reproduces the starting slot map (slots 0 to 10, slot by slot) for **94 of 95** probe 36 lineups (ML days 75 and 76). Mutation: float64 instead of float32 in the slot priority gives 92. **confirmed** for CPU-vs-CPU matches.
+- The model, all read from code:
+  1. Candidates per formation position code are scored 10·c1 + c7 + c5 + c0 + c6 + c4, where c1 is the playable flag. The rating terms are reduced by up to 35 % when stamina (+0x146) is below 80. Lists are sorted with `Lineup_CandidateLess` (`0x1414FFE80`) using the MSVC `std::sort` emulation.
+  2. Variants 0, 4, 8 and 12 (`Lineup_SearchVariants` `0x141500630`) fill slots in `Lineup_NextSlot` order (`0x141502D40`: goalkeeper first, then the scarcest position by a float32 priority, `Lineup_SlotPriority` `0x141503420`). The first five outfield picks take the best or second-best free candidate according to `Lineup_VariantSkips` (`0x143508930`).
+  3. The best variant wins under `Lineup_VariantBetter` (`0x1415041A0`): weights (3, 5, 2, 3, 1) on registered-position count, playable count, Σ condition rating, Σ condition level and Σ F.
+  4. Ratings at other positions use the off-position bonuses of `0x141E5B540`, and the condition level adjusts them by −10 % to +10 % (`0x14297BE50`), clamped to 40..109.
+- The one miss is the user's Champions League opponent (team `0x002001E1`, day 75). Its picked XI leaves out two players the model selects. The 16-variant path for the user's match does not explain it, and no player has a suspension in +0xF0. **guess**: the user's match picks the lineup earlier with other settings. Open.
+- The sim's bench is the non-starters in roster order, so bench ordering (`0x141500EF0`) does not affect the draws.
+
+### 2026-11-06: the whole CPU match sim reproduces probe 36 draw for draw, 47 of 47 (Track B)
+
+- `src/tools/analysis/matchday36.py` predicts, for every probe 36 CPU match with a full draw log (ML days 75 and 76), every `Random_Xorshift128_Below` call in order (bound and call site), from the EditData dump of that day and the logged generator state. **47 of 47 exact**: 44 league matches and 3 Champions League or Europa League second legs that went to extra time. The one match involving the user's club is skipped. Two matches are the last of a day; their own draws match and the log continues with other systems' draws, which are not modelled. **confirmed**.
+- Pipeline per match, in this order:
+  1. For each side: `Team_AutoSelectLineup` (CPU teams); bench keys `Below(100)` for the available non-starters in roster order, sorted descending (MSVC sort); substitution slots `Below(5)`, `Below(5 or 4)`, `Below(4)` × 2; each pick is the first bench player with the slot's playable flag, else the best position rating.
+  2. Outcome and score from `Team_GetRatingValue` type 6 (best 11 registered-position ratings) and k from the formation.
+  3. Knockout rules, read at `MatchSim_ResultAllowed`: leg from match +4 bits 28–29; extra time, penalties and away goals from the in-memory regulation +0x304 bits 4, 3 and 5; the first leg is the previous match record (stride 0x254, the match id minus 1 here).
+  4. Extra time `Below(3)` × 2, whose goals count for the event phase.
+  5. Scorer and assist draws per goal, per side.
+  6. Post-match `Below(99)` for each roster player of both sides without player +0x14A bit 0. The count matches 48 of 48.
+- First-leg goals come from `0x141509250`: the first-leg record's +0x1C + 0x1D for its home side and +0x1F + 0x20 for its away side. **probable** (read); used as above.
+- Still open: the user's match (other path; its opponent's lineup is the one lineup miss), penalty call sites (none in a log), and the other systems that draw at the end of a day.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

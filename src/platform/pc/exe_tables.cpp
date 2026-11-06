@@ -42,6 +42,8 @@ pes::team::RatingTables read_rating_tables(const std::string& exe) {
   t.slots = ints(0x142B47B10, 23);
   t.weights = ints(0x142B47B70, 23 * 13);
   t.bonus_natural = ints(0x142B48020, 13);
+  t.bonus_canplay = ints(0x142B48090, 13);
+  t.bonus_nopos = ints(0x142B48058, 13);
   t.slots22 = ints(0x142B480D0, 22);
   t.table = ints(0x142B48130, 100);
   return t;

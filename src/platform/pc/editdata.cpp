@@ -1,0 +1,90 @@
+#include "pc/editdata.h"
+
+#include <cstring>
+#include <stdexcept>
+
+namespace pes::platform {
+
+namespace {
+constexpr size_t kTeams = 0xADF4BC, kTeamSize = 0x690;        // team records
+constexpr size_t kPlayerSize = 0x17C;                         // player records from offset 0
+constexpr size_t kFormations = 0xC4CA0C, kFormationSize = 600;  // per-team formation/tactics records
+constexpr size_t kRegs = 0xC12E9C, kRegSize = 0x314, kRegCount = 0xD0BCF4;
+constexpr size_t kMatchSize = 0x254;
+
+uint32_t u32(const std::vector<uint8_t>& e, size_t o) {
+  if (o + 4 > e.size()) throw std::runtime_error("EditData read out of range");
+  uint32_t v;
+  std::memcpy(&v, &e[o], 4);
+  return v;
+}
+uint16_t u16(const std::vector<uint8_t>& e, size_t o) { return uint16_t(u32(e, o) & 0xFFFF); }
+uint64_t u64(const std::vector<uint8_t>& e, size_t o) { return u32(e, o) | (uint64_t(u32(e, o + 4)) << 32); }
+
+// Player_GetField (0x1414C66C0) ids 0..0x28 on an in-memory player record.
+std::array<int32_t, pes::team::kGetters> getters(const std::vector<uint8_t>& e, size_t p) {
+  auto d = [&](int i) { return u32(e, p + size_t(4 * i)); };
+  std::array<int32_t, pes::team::kGetters> g{};
+  g[0] = int32_t(d(1) >> 28);
+  for (int k = 1; k <= 3; ++k) g[size_t(k)] = int32_t(d(7) >> (25 + 2 * (k - 1)) & 3);
+  for (int k = 4; k <= 11; ++k) g[size_t(k)] = int32_t(d(8) >> (2 * (k - 4)) & 3);
+  g[0xC] = int32_t(u16(e, p + 0x22) & 3);
+  g[0xD] = int32_t(d(8) >> 18 & 3);
+  g[0xE] = int32_t(e[p + 3] & 0x7F);
+  const int sev[] = {0xF, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
+                     0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27};
+  for (int n = 0; n < 24; ++n) g[size_t(sev[n])] = int32_t(d(1 + n / 4) >> (7 * (n % 4)) & 0x7F);
+  g[0x20] = int32_t(d(8) >> 20 & 3);
+  g[0x28] = int32_t(d(5) >> 28 & 7);
+  return g;
+}
+}  // namespace
+
+pes::match::SimTeam load_sim_team(const std::vector<uint8_t>& e, uint32_t handle) {
+  const size_t t = kTeams + (handle & 0x3FFF) * kTeamSize;
+  if (u32(e, t) != handle) throw std::runtime_error("team record does not hold the handle");
+  pes::match::SimTeam s;
+  const size_t n = u16(e, t + 0x426) & 0x7F;
+  for (size_t k = 0; k < n; ++k) {
+    const size_t p = (u64(e, t + 0x14C + 8 * k) & 0xFFFF) * kPlayerSize;
+    pes::match::SimPlayer pl;
+    pl.g = getters(e, p);
+    pl.cond = e[p + 0x147] & 7;
+    pl.stamina = e[p + 0x146] & 0x7F;
+    pl.available = e[p + 0x148] == 0;
+    pl.post_draw = (e[p + 0x14A] & 1) == 0;
+    s.roster.push_back(pl);
+  }
+  const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
+  for (size_t k = 0; k < 11; ++k) {
+    s.pos[k] = e[f + 0x40 + k];
+    s.slots[k] = e[f + 0x220 + k];
+  }
+  s.cpu = e[t + 0x41D] == 0xFF;
+  s.post_count = u32(e, t + 0x424) >> 16 & 0x7F;
+  return s;
+}
+
+pes::competition::TieRules load_tie_rules(const std::vector<uint8_t>& e, size_t m) {
+  const uint32_t w = u32(e, m + 4);
+  const int16_t reg = int16_t(w & 0xFFFF);
+  pes::competition::TieRules r;
+  r.leg = int(w >> 28 & 3);
+  uint32_t flags = 0;
+  for (size_t i = 0; i < u32(e, kRegCount); ++i)
+    if (int16_t(u16(e, kRegs + i * kRegSize)) == reg) { flags = u32(e, kRegs + i * kRegSize + 0x304); break; }
+  const bool special = (reg == 10 || reg == 0x4E) && (w & 0xFFF0000) == 0x350000;
+  r.penalties = r.leg != 0 && (flags >> 3 & 1);
+  r.extra_time = r.leg != 0 && ((flags >> 4 & 1) || (special && r.leg == 1));
+  r.away_goals = (w >> 28 & 1) && !special && (flags >> 5 & 1);
+  if (r.leg == 1) {
+    // shortcut: the first leg is the previous match record (match id - 1, as in probe 36); upgrade with
+    // Competition_Tie_FirstLegMatchId (0x141510B30) when a capture breaks it.
+    const size_t q = m - kMatchSize;
+    r.first_home = e[q + 0x1F] + e[q + 0x20];  // this match's home side played away in the first leg
+    r.first_away = e[q + 0x1C] + e[q + 0x1D];
+  }
+  return r;
+}
+
+}  // namespace pes::platform

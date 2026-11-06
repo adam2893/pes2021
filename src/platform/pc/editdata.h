@@ -1,0 +1,21 @@
+// Reads match-sim state from a PC EditData dump (the in-memory ML database, probe captures). The only place that
+// knows the PC memory layout of teams, players, formations, regulations and match records.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+#include "competition/match_sim.h"
+#include "match/match_day.h"
+
+namespace pes::platform {
+
+// Team by handle (team record index = handle low 14 bits): roster players (Player_GetField values, condition,
+// stamina, availability, post-match flag), formation positions and slot map, CPU flag, post-match count.
+pes::match::SimTeam load_sim_team(const std::vector<uint8_t>& edit, uint32_t handle);
+
+// Knockout rules of the match record at `match_offset` (leg, extra time, penalties, away goals from the
+// regulation's +0x304; first-leg goals from the previous match record).
+pes::competition::TieRules load_tie_rules(const std::vector<uint8_t>& edit, size_t match_offset);
+
+}  // namespace pes::platform

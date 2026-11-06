@@ -17,6 +17,7 @@ constexpr uint32_t kInvalidTeamHandle = 0xFFFFFFFFu;
 // xorshift128 on {x,y,z,w}; below(n) returns w % n, 0 when n == 0.
 struct Xorshift128 {
   std::array<uint32_t, 4> s{};
+  std::vector<uint32_t>* trace = nullptr;  // when set, below() appends each bound (tests compare with probe logs)
   uint32_t below(uint32_t n);
   uint32_t next() { below(0); return s[3]; }  // Random_Xorshift128_Next: one step, the new state word
 };

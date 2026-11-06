@@ -10,6 +10,7 @@ bool contains(const std::vector<uint32_t>& v, uint32_t h) { return std::find(v.b
 }  // namespace
 
 uint32_t Xorshift128::below(uint32_t n) {
+  if (trace) trace->push_back(n);
   uint32_t t = s[0] ^ (s[0] << 11);
   s[0] = s[1];
   s[1] = s[2];

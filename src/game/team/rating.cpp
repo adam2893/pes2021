@@ -10,11 +10,10 @@ int position_code(int reg) {
   return reg >= 0 && reg < 12 ? m[reg] : 0;
 }
 
-int player_rating(const std::array<int32_t, kGetters>& g, const RatingTables& t) {
-  const int pos = position_code(g[0]);
+int rating_at_code(const std::array<int32_t, kGetters>& g, const RatingTables& t, int code) {
   std::array<int64_t, kGetters> a;
   a.fill(-1);
-  a[0] = pos;
+  a[0] = position_code(g[0]);
   for (size_t i = 0; i < t.pairs.size(); i += 2)
     if (t.pairs[i + 1] >= 0 && t.pairs[i + 1] < int(kGetters) && t.pairs[i] >= 0 && t.pairs[i] < int(kGetters))
       a[t.pairs[i + 1]] = g[t.pairs[i]];
@@ -23,7 +22,7 @@ int player_rating(const std::array<int32_t, kGetters>& g, const RatingTables& t)
     if (slot == 0x22) return (a[0x26] + a[0x28] + a[0x27]) / 3;
     return slot >= 0 && slot < int(kGetters) ? a[slot] : 0xffffffffll;
   };
-  const auto it = std::find(t.positions.begin(), t.positions.end(), pos);
+  const auto it = std::find(t.positions.begin(), t.positions.end(), code);
   if (it == t.positions.end()) return 0x46;
   const size_t u = size_t(it - t.positions.begin());
   int64_t s = 0;
@@ -32,14 +31,38 @@ int player_rating(const std::array<int32_t, kGetters>& g, const RatingTables& t)
     if (t.slots[k] != 0x24) v = v < 25 ? 1 : v - 25;
     s += int64_t(t.weights[u + 13 * k]) * v;
   }
-  int64_t r = (s + 50) / 100 + t.bonus_natural[u];
-  if (pos != 0xc) {
+  int64_t r = (s + 50) / 100;
+  if (a[0] == code) {
+    r += t.bonus_natural[u];
+  } else {
+    const int idx = code + 1;  // 0x141E5B480: flag slot of the code
+    if (idx < 0x29 && a[idx] >= 0 && a[idx] < 2) {
+      if (a[idx] == 1 && !t.bonus_canplay.empty()) r += t.bonus_canplay[u];
+    } else if (!t.bonus_nopos.empty()) {
+      r += t.bonus_nopos[u];
+    }
+  }
+  if (a[0] == code && code != 0xc) {
     int64_t sum = 0;
     for (int32_t k : t.slots22) sum += val(k);
     const int64_t t3 = sum * 100 / 22 + 50;
     r = ((t3 >= 0 && t3 < 10000 ? t.table[size_t(t3 / 100)] : 0x46) * 40 + 50 + r * 60) / 100;
   }
   return int(std::clamp<int64_t>(r, 40, 0x6d));
+}
+
+int player_rating(const std::array<int32_t, kGetters>& g, const RatingTables& t) {
+  return rating_at_code(g, t, position_code(g[0]));
+}
+
+int position_rating(const std::array<int32_t, kGetters>& g, const RatingTables& t, int raw_pos, int cond) {
+  int r = rating_at_code(g, t, position_code(raw_pos == 0xd ? g[0] : raw_pos));
+  if (cond != 2) {
+    static constexpr float kFactor[5] = {-0.10f, -0.05f, 0.0f, 0.05f, 0.10f};  // 0x14297BE50, 0x142588200
+    if (cond >= 0 && cond < 5) r = uint8_t(r + int(float(uint8_t(r)) * kFactor[cond]));
+    r = r < 0x28 ? 0x28 : std::min(r, 0x6d);
+  }
+  return r;
 }
 
 int team_rating(std::span<const uint8_t> ratings) {

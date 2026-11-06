@@ -1168,6 +1168,13 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - First-leg goals come from `0x141509250`: the first-leg record's +0x1C + 0x1D for its home side and +0x1F + 0x20 for its away side. **probable** (read); used as above.
 - Still open: the user's match (other path; its opponent's lineup is the one lineup miss), penalty call sites (none in a log), and the other systems that draw at the end of a day.
 
+### 2026-11-06: the CPU match sim ported to C++, draw-exact on 45 of 45 matches (Track C)
+
+- `src/game/match/match_day.cpp` (`auto_lineup`, `sim_cpu_match` with squads, knockout rules, extra time, goal events and post-match draws) plus `rating_at_code` and `position_rating` in `src/game/team/rating.cpp`. `src/platform/pc/editdata.cpp` reads teams, players, formations, regulation flags and first legs from an EditData dump; it is the only place with the PC layout.
+- `tests/game/match_day_test.cpp` (needs `PES_DATA` and `PES_PRIVATE`, otherwise skipped) replays probe 36 days 75 and 76. For **45 of 45** CPU matches, every draw bound equals the log, and the generator state after the match equals the state logged at the next match. **confirmed**. `Xorshift128` gained an optional bound trace for this.
+- Mutations: zeroing the lineup variant skips fails 11 of 45. Some changes (c1 weight 9, a float64 slot priority, all 16 variants) change no pick in these matches, so they are not tested by this capture.
+- Not in the host yet: a season needs the state the sim and the rest of the day change (player condition, stamina, the morale fields `MatchSim_PostMatchDraw` writes, injuries), which are not modelled. Matches with the user's club are not ported.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

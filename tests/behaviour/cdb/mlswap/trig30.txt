@@ -1,0 +1,5 @@
+$$ A CmnUpdateSkipMatch method ran: log it once and switch to phase B.
+.printf "TRIG rip=%p ret=%p\n", @rip, poi(@rsp)
+kc 8
+bc 0 1 2
+$$>< C:/games/PES2021/probe6/ct30b.txt

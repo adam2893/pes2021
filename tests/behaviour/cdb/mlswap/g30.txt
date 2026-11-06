@@ -1,0 +1,6 @@
+$$ Generator call in phase B: log function, count, thread and a 5-frame stack. Stop after 4000.
+r $t2 = @$t2 + 1
+.printf "G %d fn=%p tid=%x\n", @$t2, @rip, @$tid
+kc 5
+.if (@$t2 >= 0n4000) { bc 0 1 2 3; .echo DONE }
+gc

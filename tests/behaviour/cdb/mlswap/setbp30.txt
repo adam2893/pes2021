@@ -1,0 +1,8 @@
+$$ IMM32 load event. Phase A breakpoints; thread creation re-applies them.
+ba0 e1 0x1412ff950 "$$>< C:/games/PES2021/probe6/trig30.txt"
+ba1 e1 0x141311b50 "$$>< C:/games/PES2021/probe6/trig30.txt"
+ba2 e1 0x141311bd0 "$$>< C:/games/PES2021/probe6/trig30.txt"
+bl
+sxe -c "$$>< C:/games/PES2021/probe6/ct30a.txt" ct
+sxd ld
+gc

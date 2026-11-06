@@ -1,0 +1,7 @@
+$$ Phase B breakpoints (also the thread-creation handler from now on).
+ba0 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/g30.txt"
+ba1 e1 0x141587690 "$$>< C:/games/PES2021/probe6/g30.txt"
+ba2 e1 0x141587400 "$$>< C:/games/PES2021/probe6/g30.txt"
+ba3 e1 0x141413270 "$$>< C:/games/PES2021/probe6/g30.txt"
+sxe -c "$$>< C:/games/PES2021/probe6/ct30b.txt" ct
+gc

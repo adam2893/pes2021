@@ -1,0 +1,6 @@
+$$ Match-sim locator probe. Phase A: breakpoints on three process::CmnUpdateSkipMatch methods (0x1412FF950, 0x141311B50, 0x141311BD0). The first hit switches to phase B: every Random_Xorshift128_Below (0x1415872F0), Random_Xorshift128_Next (0x141587690), Random_Xorshift128_Float (0x141587400) and Random_MT_Next (0x141413270) call is logged with a 5-frame stack, up to 4000 calls, then all breakpoints are cleared. Hardware breakpoints, re-applied at thread creation.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t1 = 0
+r $t2 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/setbp30.txt" ld:imm32
+g

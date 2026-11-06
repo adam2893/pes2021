@@ -49,3 +49,6 @@
 0x141333420	reimplemented	exact	src/game/match/match_day.cpp goal_events	scorer and assist draws; match_day_test
 0x1414e2120	reimplemented	exact	src/game/team/rating.cpp position_rating	condition factor and clamps; via match_day_test
 0x141e5b540	reimplemented	exact	src/game/team/rating.cpp rating_at_code	off-position bonuses; via match_day_test and team_rating 330 of 330
+0x14132f320	reimplemented	exact	src/game/team/condition.cpp update_team_condition	replay of 2408 + 2413 recorded levels and both final xorshift states (tests/game/condition_test.cpp, runs 38/39)
+0x14132f7d0	reimplemented	behavioural	src/game/team/condition.cpp recover_stamina	read plus 4 unit values; no recorded capture
+0x1415282f0	reimplemented	behavioural	src/game/team/condition.cpp post_match_stamina	read plus 3 unit values; no recorded capture

@@ -1,0 +1,5 @@
+$$ MatchSim_SideEventsA entry: edx = side, r9 = squad vector (begin, end).
+r $t6 = (poi(@r9+8) - poi(@r9)) / 0xc
+.printf "SQ side=%d n=%d\n", @edx, @$t6
+.if ((@$t6 > 0) & (@$t6 < 0n40)) { dd poi(@r9) L(@$t6*3) }
+gc

@@ -1,0 +1,5 @@
+$$ Match-sim event lists. MatchSim_SimCpuMatch entry (0x141332DD0) logs state and match record. MatchSim_SideEventsA entry (0x141332F90) logs the side (edx) and the squad list (r9 vector of 12-byte entries). The goal-event picker entry (0x141333420) logs the flag (dl, 1 scorer, 0 assist) and its candidate list (r9 vector). Random_Xorshift128_Below logs bound and caller. Up to 15000 draw lines. Hardware breakpoints, re-applied at thread creation.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t2 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct34.txt" ld:imm32
+g

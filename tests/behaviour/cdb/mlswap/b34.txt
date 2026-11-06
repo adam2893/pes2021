@@ -1,0 +1,5 @@
+$$ Random_Xorshift128_Below: bound and return address, up to 15000.
+r $t2 = @$t2 + 1
+.printf "B %d %p\n", dwo(@rcx), poi(@rsp)
+.if (@$t2 >= 0n15000) { bc 3 ; .echo DONE }
+gc

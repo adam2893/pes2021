@@ -1114,6 +1114,16 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - `MatchSim_BuildSquads` (`0x141332010`, read). For each side, roster players (team +0x14C, count +0x426 & 0x7F) on a starting slot of the formation (slot map at formation +0x220) are the starters. Every other player with +0x148 == 0 that `0x14151DB10` does not exclude gets a `Below(100)` key, and the bench is sorted with `0x141331470`. Three substitutions replace starting slots `Below(5)` (or 1 + `Below(4)` after a nonzero first draw), 4 + `Below(4)` and 7 + `Below(4)`, each taken from the bench by the slot's position code (`0x141331480`). In one coach mode all three become 11 (none). Each player's match rating (`Player_GetRatingByRef` type 13) is collected for the event phase. **probable** (read, and it matches the logged bounds).
 - Next: model the side events and the post-match step from this log, using `edit33.bin` for rosters, formations and player state.
 
+### 2026-11-06: probe 34, the event lists; CPU lineups are re-picked before every match (Track B)
+
+- Probe 34 (`main34.txt`, log `private-reference/probe34/run34.log`) logged, for the same save and day as probe 33, the squad list passed to `MatchSim_SideEventsA` and every scorer and assist candidate list. Loading the save gave a different generator state, so the run does not replay probe 33, but each match chains on its own state.
+- The goal-event draws are read and checked against the disassembly (`0x141333420`). Each goal draws a scorer, then an assist:
+  - Scorer: the list is sorted descending by key, where the key is field 0x14, minus 5 for raw positions 2 and 3, minus 10 for position 1, and 0 for a goalkeeper. With b = top key (minus 20 when above 20), the weights are max(T1[i], key − b) for i < 5, T1 = (20, 10, 5, 2, 1) at `0x1428E61C8`.
+  - Assist: key = fields 0x15 + 0x16 (minus 10 or 20), weights T2 = (20, 15, 10, 5, 50) at `0x1428E61E0`. The scorer's band is skipped, and band 4 means no assist.
+  **probable** (read). The model reproduced only 23 of 185 matches, because the squad lists differ.
+- The cause: CPU teams' squads are not the stored formation. `MatchSim_BuildSquads` calls `Team_AutoSelectLineup` (`0x1414FF0E0`) before each match for teams with +0x41D == 0xFF (658 of 659; the user's club is the exception). Up to 6 starters differ from the dumped slot map (`src/tools/analysis/squadcmp34.py`). The xorshift log shows no draws there. **confirmed** (flag count, list comparison).
+- Next: read `Team_AutoSelectLineup`.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

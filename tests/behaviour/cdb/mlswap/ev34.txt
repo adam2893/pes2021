@@ -1,0 +1,5 @@
+$$ Goal-event picker entry: dl = flag (1 scorer, 0 assist), r9 = candidate vector.
+r $t6 = (poi(@r9+8) - poi(@r9)) / 0xc
+.printf "EV flag=%d n=%d\n", @dl, @$t6
+.if ((@$t6 > 0) & (@$t6 < 0n40)) { dd poi(@r9) L(@$t6*3) }
+gc

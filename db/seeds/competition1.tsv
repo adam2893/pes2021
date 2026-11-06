@@ -159,3 +159,5 @@
 0x141331480	MatchSim_PickSubstitute	guess	no	picks the bench player for a substituted slot from the sorted bench by the slot position code; not read
 0x14151db10	MatchSim_PlayerUnavailable	guess	no	(player id, match id) check that removes a player from the bench pool; not read
 0x141508690	MatchSim_PostMatchDraw	guess	no	calls Random_Xorshift128_Below(99) 66 times per CPU match after the events (probe 33, return 0x141508866); not read
+0x1414ff0e0	Team_AutoSelectLineup	probable	no	called by MatchSim_BuildSquads before every CPU match when team +0x41D == 0xFF (658 of 659 teams in probe 33): rebuilds the formation slot map; no xorshift draws (probe 33); not read
+0x141333420	MatchSim_PickGoalEventPlayer	probable	no	flag 1: scorer from the top 5 of the key-sorted list, weights max(T1[i], key - base); flag 0: assist with T2, scorer band skipped, band 4 = none; one Below each (read 2026-11-06)

@@ -75,3 +75,5 @@
 0x141358414	site	Competition_Season_Year@call_deal_pool	probable	no	ContinentalGroups_DealByAssociation on the reg 105/107 pool, groups = 2; probe 29: 7 Next steps
 0x1428e61c0	const	MatchSim_DrawGoalsBound	confirmed	no	i32 3: bound for the drawn-match goal count (Below(3))
 0x141333545	site	MatchSim_SideEventsB@call_below	probable	no	Random_Xorshift128_Below call of the player-event phase; about 12 per match with varying bounds (probe 33)
+0x1428e61c8	table	MatchSim_ScorerWeights	confirmed	no	i32 x5 (20, 10, 5, 2, 1)
+0x1428e61e0	table	MatchSim_AssistWeights	confirmed	no	i32 x5 (20, 15, 10, 5, 50); band 4 = no assist

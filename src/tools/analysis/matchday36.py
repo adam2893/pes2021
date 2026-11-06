@@ -215,7 +215,7 @@ def main():
         days = [int(re.search(r'day=(\d+)', l).group(1)) for l in L if l.startswith('DAY ')]
         dumps = {}
         for n, d in enumerate(days, 1):
-            try: dumps[d] = open((glob.glob(sys.argv[3] + 'edit3*_%d.bin' % n) or ['none'])[0], 'rb').read()
+            try: dumps[d] = open((glob.glob(sys.argv[3] + 'edit[0-9][0-9]_%d.bin' % n) or ['none'])[0], 'rb').read()
             except OSError: pass
     else:
         dumps = {75: open(sys.argv[3], 'rb').read(), 76: open(sys.argv[4], 'rb').read()}

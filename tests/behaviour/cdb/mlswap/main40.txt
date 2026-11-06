@@ -1,0 +1,9 @@
+$$ Season-end capture (probe 40). Start from a save at the CL final match screen (the user's last match of the season), so the first MatchSim_RunDay is the CL final day and logging runs through the rollover to the next season. MatchSim_RunDay entry (0x141333AD0): each new ML day (word at edit+0x1642A1C) writes EditData to edit40_N.bin (N = 1..40). Logging (MatchSim_SimCpuMatch state and record, Random_Xorshift128_Below bound and return address, Random_Xorshift128_Next return address) runs from dump 1 until 40 dumps or 3000000 lines, then $t5 = 1 clears the draw breakpoints and the thread-creation handler stops re-arming them. Hardware breakpoints.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t2 = 0
+r $t4 = 0
+r $t5 = 0
+r $t7 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct40.txt" ld:imm32
+g

@@ -1237,7 +1237,7 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   - The user club's stamina at the pass = the day-76 value plus `Player_RecoverStamina` for the days since (2 or 3 both fit; the script uses the span to the next dump, a shortcut).
   - Three draws after the pass (two more players) are not modelled.
   - **confirmed** for the 11361 levels and the draw count up to them.
-- **The 2 probe 38 match misses are auto-lineup slot choices**, not sim rules. In `0x4411C20F` v `0x4046821E` (day 76), only one single change to the away XI gives the logged scorer bound 65: player 17 (registered 5) kept in, player 10 (registered 12) out. So the real `Team_AutoSelectLineup` put 17 in a code-12 slot and 10 in a code-5 slot, and the substitutions at slots 7 and 8 removed 10 instead of 17. **probable**. Match 2 (`0x03FB4141`, the third scorer's assist bound) was not traced.
+- **The 2 probe 38 match misses come from the away XI**, not the outcome or score rules. In `0x4411C20F` v `0x4046821E` (day 76), every draw up to the first away scorer pick matches, including the 26 bench keys and the four substitution draws. The logged scorer bound is 65 and the model gives 73. Three things do give 65: dropping player 18 (registered 8, placed at a code-3 slot) for a low scorer, or keeping player 17 instead of player 10. None of the model's four start variants (b = 0, 4, 8, 12) gives 65, and neither does marking any single player unavailable. Cause open (lineup, substitution or scorer list). Match 2 (`0x03FB4141`, the third scorer's assist bound) was not traced.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 

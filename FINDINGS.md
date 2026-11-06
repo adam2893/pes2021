@@ -1067,6 +1067,19 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - The reg 9 club ranks come from the probe 23 team-record fixture and still match probe 24's ML, so the ML team-record order is the same in both new MLs. **probable**.
 - Shortcuts in the code: group counts from list sizes (the game reads regulation +0x307: 4, 8 >> 1 and 8 here).
 
+### 2026-11-06: the ML team-record order is rebuilt from the game files (Track B, Track C)
+
+- The three new-ML dumps (probes 21, 22, 23) hold the same 659-record team map, handles included (record index = handle low 14 bits). **confirmed** (byte compare).
+- Club records 0 to 554, from Team.bin and CompetitionEntry.bin (`src/tools/analysis/record_order.py`, then `ml_club_records` in `src/platform/pc/team_keys.cpp`), skipping teams already placed and the 10 non-ML teams:
+  1. 26 league competitions, each in slot order: 9, 10, 11, 12, 13, 14 (England, Italy, Spain, France, Netherlands, Portugal D1), 21, 22 (Brazil, Argentina), 39, 40, 41 (fake PES leagues), 23 (Chile), 66, 67, 68, 69 (England, Spain, France, Italy D2), 111, 114, 117, 119, 122, 125, 137, 128, 139 (Belgium, Russia, Switzerland, Turkey, Colombia, China, Scotland, Denmark, Thailand), 90 (Brazil D2). This corrects the order of the second tiers in the earlier entry.
+  2. Team.bin category 2 (bit 636, width 3: other European clubs), by name in byte order.
+  3. Libertadores (comp 5) entries in slot order (the three Peruvian clubs).
+  4. Category 6 (other South American clubs, fakes included), by name.
+  5. AFC Champions League (comp 8) entries in file order.
+  6. Category 7 (one club).
+  All 555 match the dump. **confirmed** for the shipped data. The rule is inferred, not read, so **probable** as a rule. National teams (records 555 to 658, by region and name, region table not found) are not built; the ranking excludes them.
+- `club_ranking_test` now ranks from the rebuilt order (555 of 555 strengths and ranks; it also checks the order against the dump). `pes_host --groups` and `--continental` no longer need `--records`: groups 2 of 2, continental 3 of 3 from game files plus the captured entrants and states. **confirmed** (ctest).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

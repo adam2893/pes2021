@@ -58,19 +58,30 @@ static void from_data(const char* data) {
   CHECK(f.good());
   std::string tag;
   std::vector<ClubStrength> clubs;
+  std::vector<uint32_t> dumped;  // club team ids in dumped record order (probe 23)
   std::map<uint32_t, std::pair<uint32_t, uint32_t>> want;  // handle -> rank, strength
   while (f >> tag) {
     if (tag == "RECORD") {
       uint32_t id, idx, flags, b41c;
       f >> id >> idx >> flags >> b41c;
       if (flags != 0 || b41c == 123) continue;
-      const auto it = st.find(id);
-      clubs.push_back({(id << 14) | idx, it == st.end() ? 0 : it->second});
+      CHECK(idx == dumped.size());
+      dumped.push_back(id);
     } else if (tag == "RANK") {
       std::string h; uint32_t r, s;
       f >> h >> r >> s;
       want[uint32_t(std::stoul(h, nullptr, 16))] = {r, s};
     } else f.ignore(1 << 16, '\n');
+  }
+  // Record order rebuilt from game files must equal the dump; the ranking below uses the rebuilt order.
+  const auto recs = pes::platform::ml_club_records(vfs);
+  size_t same = 0;
+  for (size_t i = 0; i < recs.size() && i < dumped.size(); ++i) same += recs[i] == dumped[i];
+  std::printf("club records from files: %zu, equal to the dump: %zu of %zu\n", recs.size(), same, dumped.size());
+  CHECK(recs == dumped);
+  for (size_t i = 0; i < recs.size(); ++i) {
+    const auto it = st.find(recs[i]);
+    clubs.push_back({(recs[i] << 14) | uint32_t(i), it == st.end() ? 0 : it->second});
   }
   int sok = 0, rok = 0;
   for (const auto& c : clubs) {

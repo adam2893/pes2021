@@ -152,11 +152,11 @@ int main(int argc, char** argv) {
         return pes::platform::run_season(data_dir, season, keys ? keys : "");
     }
     if (continental) {  // headless: no SDL init
-        if (!data_dir || !records) {
-            std::fprintf(stderr, "--continental needs --data <dir> and --records <club_ranking fixture>\n");
+        if (!data_dir) {
+            std::fprintf(stderr, "--continental needs --data <dir> (optional --records <club_ranking fixture>)\n");
             return 2;
         }
-        return pes::platform::run_continental(data_dir, continental, records);
+        return pes::platform::run_continental(data_dir, continental, records ? records : "");
     }
     if (knockouts) {  // headless: no SDL init
         if (!data_dir) {
@@ -166,11 +166,11 @@ int main(int argc, char** argv) {
         return pes::platform::run_knockouts(data_dir, knockouts);
     }
     if (groups) {  // headless: no SDL init
-        if (!data_dir || !records) {
-            std::fprintf(stderr, "--groups needs --data <dir> and --records <club_ranking fixture>\n");
+        if (!data_dir) {
+            std::fprintf(stderr, "--groups needs --data <dir> (optional --records <club_ranking fixture>)\n");
             return 2;
         }
-        return pes::platform::run_groups(data_dir, groups, records);
+        return pes::platform::run_groups(data_dir, groups, records ? records : "");
     }
     if (show && !data_dir) {
         std::fprintf(stderr, "--show needs --data <dir>\n");

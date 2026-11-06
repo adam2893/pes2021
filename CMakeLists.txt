@@ -120,7 +120,7 @@ target_compile_definitions(club_ranking_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_
 add_test(NAME club_ranking COMMAND club_ranking_test)
 
 # Headless continental group draw through pes_host (skips without PES_DATA).
-add_test(NAME groups_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --groups ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/contdraw_run27_2026-11-05.txt --records ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/club_ranking_2026-11-05.txt" $<TARGET_FILE:pes_host>)
+add_test(NAME groups_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --groups ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/contdraw_run27_2026-11-05.txt " $<TARGET_FILE:pes_host>)
 set_tests_properties(groups_host PROPERTIES SKIP_RETURN_CODE 77)
 
 add_executable(knockout_draw_test tests/game/knockout_draw_test.cpp)
@@ -133,5 +133,5 @@ add_test(NAME knockouts_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; \"$
 set_tests_properties(knockouts_host PROPERTIES SKIP_RETURN_CODE 77)
 
 # Headless Libertadores and AFC draws through pes_host (skips without PES_DATA).
-add_test(NAME continental_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --continental ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/libafc_run24_2026-11-06.txt --records ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/club_ranking_2026-11-05.txt" $<TARGET_FILE:pes_host>)
+add_test(NAME continental_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --continental ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/libafc_run24_2026-11-06.txt " $<TARGET_FILE:pes_host>)
 set_tests_properties(continental_host PROPERTIES SKIP_RETURN_CODE 77)

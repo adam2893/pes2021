@@ -45,6 +45,7 @@ struct Team {  // Team.bin record, 1532 bytes
   uint32_t first_dword = 0;  // +0x00 (manager Coach id per inventory, unverified)
   uint32_t id = 0;           // +0x08
   uint32_t country = 0;      // bit 562 w9 (probable: 80 of 80 continental-draw keys)
+  uint32_t category = 0;     // bit 636 w3: 2 other European club, 6 other South American, 7 other, 1 classics, 5 ML default, 0 rest (probable: ML record order)
   std::string name;          // +0x170, 70 bytes
   std::vector<uint8_t> raw;
 };

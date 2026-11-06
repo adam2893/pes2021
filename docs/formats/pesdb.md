@@ -39,7 +39,7 @@ stored value, not a birth date (guess, from the +15 offset).
 
 ## Team (1532 bytes)
 
-id u32 +0x08 (probable), name 70 bytes at +0x170 (probable, English slot), first dword +0x00 (guess: Coach id, from RE-INVENTORY). Rest in `raw`.
+id u32 +0x08 (probable), name 70 bytes at +0x170 (probable, English slot), first dword +0x00 (guess: Coach id, from RE-INVENTORY). Country: bit 562, width 9 (probable: 80 of 80 continental-draw keys). Category: bit 636, width 3: 2 other European club, 6 other South American club, 7 other club, 1 classics team, 5 ML default team, 0 league clubs, AFC clubs and national teams (probable: it reproduces the ML team-record order, 555 of 555). Rest in `raw`.
 
 ## Competition (36 bytes)
 

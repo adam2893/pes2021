@@ -98,22 +98,29 @@ std::map<uint32_t, int> league_keys(const std::vector<pesdb::CompetitionRegulati
   return keys;
 }
 
-// Club ranks from the game files and the team-record fixture (see run_groups).
+// Club ranks from the game files: strengths over the ML club records in record order (ml_club_records). A records
+// fixture (RECORD lines) overrides the order when given.
 std::map<uint32_t, uint32_t> club_ranks(const pes::vfs::Vfs& vfs, const std::string& exe, const std::string& records_path) {
-  // shortcut: team-record order from the probe 23 fixture; upgrade when the ML team map order is rebuilt from
-  // files (the first 480 records are known to be 26 league lists in CompetitionEntry slot order).
   const auto strengths = compute_club_strengths(vfs, exe);
   std::vector<ClubStrength> clubs;
-  std::ifstream f(records_path);
-  if (!f) throw std::runtime_error("cannot read " + records_path);
-  std::string tag;
-  while (f >> tag) {
-    if (tag != "RECORD") { f.ignore(1 << 16, '\n'); continue; }
-    uint32_t id, idx, flags, b41c;
-    f >> id >> idx >> flags >> b41c;
-    if (flags != 0 || b41c == 123) continue;
+  auto push = [&](uint32_t id, uint32_t idx) {
     const auto it = strengths.find(id);
     clubs.push_back({(id << 14) | idx, it == strengths.end() ? 0 : it->second});
+  };
+  if (records_path.empty()) {
+    const auto recs = ml_club_records(vfs);
+    for (size_t i = 0; i < recs.size(); ++i) push(recs[i], uint32_t(i));
+  } else {
+    std::ifstream f(records_path);
+    if (!f) throw std::runtime_error("cannot read " + records_path);
+    std::string tag;
+    while (f >> tag) {
+      if (tag != "RECORD") { f.ignore(1 << 16, '\n'); continue; }
+      uint32_t id, idx, flags, b41c;
+      f >> id >> idx >> flags >> b41c;
+      if (flags != 0 || b41c == 123) continue;
+      push(id, idx);
+    }
   }
   const auto order = rank_clubs(clubs);
   std::map<uint32_t, uint32_t> rank_of;

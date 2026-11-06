@@ -76,6 +76,7 @@ std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
     out[i].first_dword = u32(r);
     out[i].id = u32(r + 8);
     out[i].country = bit_field(r, kTeamSize, 562, 9);
+    out[i].category = bit_field(r, kTeamSize, 636, 3);
     out[i].name = cstr(r + 0x170, 70);
     out[i].raw.assign(r, r + kTeamSize);
   }

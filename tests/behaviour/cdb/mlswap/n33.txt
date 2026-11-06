@@ -1,0 +1,3 @@
+$$ Random_Xorshift128_Next after the first match day started: return address.
+.if (@$t4 == 2) { r $t2 = @$t2 + 1 ; .printf "N %p\n", poi(@rsp) }
+gc

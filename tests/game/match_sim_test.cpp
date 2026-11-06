@@ -37,7 +37,26 @@ static std::vector<Row> load() {
   return v;
 }
 
+static void unit_ties() {
+  TieRules single{2, true, true, false, 0, 0};
+  CHECK(!result_allowed({1, 1}, single) && result_allowed({2, 1}, single));
+  CHECK(result_allowed({1, 1}, TieRules{2, false, false, false, 0, 0}));  // no ET, no penalties: a draw stands
+  CHECK(result_allowed({0, 0}, TieRules{}));                              // league
+  TieRules second{1, true, true, true, 2, 1};  // this home side won the first leg 2-1 (away from home)
+  CHECK(result_allowed({0, 0}, second));    // aggregate 2-1
+  CHECK(!result_allowed({0, 1}, TieRules{1, true, true, false, 1, 0}));  // 1-1 on aggregate, no away goals
+  CHECK(result_allowed({1, 2}, TieRules{1, true, true, true, 1, 0}));    // 2-2, away goals 1 v 2: decided
+  // Penalties: Below(1) is always 0, so the home side wins; 4..7 v one less.
+  Xorshift128 rng;
+  rng.s = {1, 2, 3, 4};
+  MatchGoals g;
+  CHECK(penalties(g, rng) == kHomeWin && g.pen_home >= 4 && g.pen_home <= 7 && g.pen_away == g.pen_home - 1);
+  // Extra time without penalties never ends level.
+  for (int i = 0; i < 50; ++i) { MatchGoals e; CHECK(extra_time(e, TieRules{2, true, false}, rng) != kDraw); }
+}
+
 static void unit() {
+  unit_ties();
   CHECK(formation_goal_bonus({0, 1, 1, 2, 2, 4, 4, 6, 6, 9, 9}) == 0);  // two code-1 slots, four mids
   CHECK(formation_goal_bonus({0, 1, 2, 2, 3, 4, 9, 9, 10, 11, 12}) == 3);  // one code 1 (1), one mid (+1), five forwards (+1)
   CHECK(formation_goal_bonus({0, 2, 2, 3, 3, 9, 9, 10, 10, 11, 12}) == 4);  // no code 1, no mids, six forwards

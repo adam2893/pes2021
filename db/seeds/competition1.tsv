@@ -144,9 +144,15 @@
 0x141330f00	MatchSim_FormationGoalBonus	probable	no	formation positions of the 11 starters: count code 1, codes 4-8, codes 9-12 -> k (read from disassembly)
 0x141332010	MatchSim_BuildSquads	guess	no	first step of MatchSim_SimCpuMatch, biggest Below user in probe 31 (about 2900 draws); not read
 0x1413340e0	MatchSim_PostMatch	guess	no	after each simulated match, about 4100 Below draws via 0x141508690 in probe 31; not read
-0x141331810	MatchSim_ResultAllowed	guess	no	MatchSim_SimCpuMatch redraws outcome and score while this returns 0; not read
+0x141331810	MatchSim_ResultAllowed	probable	no	leg 2: a draw fails when the tie has ET or penalties; legs 1: aggregate, away goals; league always passes (read 2026-11-06)
 0x141331120	MatchSim_UserSideStrength	guess	no	strength of a user-controlled side instead of Team_GetRatingValue; not read
 0x14140e0f0	Random_MT_Wrapper	guess	no	only caller of Random_MT_Next (3 sites); 9 callers in 0x14140D000-0x141411400; boot calls it very often (probe 30)
 0x141332f90	MatchSim_SideEventsA	guess	no	called per side after the score in MatchSim_SimCpuMatch; not read
 0x141333730	MatchSim_SideEventsB	guess	no	called per side with the outcome after MatchSim_SideEventsA; Below calls at 0x141333545 (goal scorers, guess); not read
 0x14153af60	Coach_AbilityOutcomeBonus	guess	no	nonzero bonus per coach ability id, added to the win chance for user sides in game kind 9; not read
+0x141332a90	MatchSim_ExtraTime	probable	no	both sides Below(3) into +0x1D/+0x20; more wins; level: penalties if the tie has them, else home +1; leg-1 special via 0x144ADC450 (read 2026-11-06)
+0x141332d40	MatchSim_Penalties	probable	no	winner Below(1) (always home), goals Below(5)+4 clamped 4..7 into +0x1E/+0x21, loser one less (read)
+0x14151d580	Competition_Tie_HasPenalties	probable	no	match id -> regulation +0x304 bit 3 when the match is a cup leg (+4 bits 28-29 != 0) (read)
+0x14151c130	Competition_Tie_HasExtraTime	probable	no	regulation +0x304 bit 4 for cup legs; fixed true for regs 10/0x4E and 0x2B in some legs (read)
+0x14151bf40	Competition_Tie_AwayGoals	guess	no	used by MatchSim_ResultAllowed as the away-goals tie-break; not read
+0x141509250	Competition_Tie_FirstLegGoals	guess	no	(match id, side) -> first-leg goals; side 1 = this match home side; not read

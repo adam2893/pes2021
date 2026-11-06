@@ -40,3 +40,6 @@
 0x141331a30	reimplemented	exact	src/game/competition/match_sim.cpp draw_outcome	probe 32: 292 of 292 CPU matches (outcome, state); CPU sides only
 0x141332b60	reimplemented	exact	src/game/competition/match_sim.cpp draw_score	probe 32: 292 of 292 (goals); k was 0 in every match
 0x141330f00	reimplemented	behavioural	src/game/competition/match_sim.cpp formation_goal_bonus	from disassembly; no probe match had k != 0; formation source not ported
+0x141331810	reimplemented	behavioural	src/game/competition/match_sim.cpp result_allowed	read only; unit tests encode the reading, no capture
+0x141332a90	reimplemented	behavioural	src/game/competition/match_sim.cpp extra_time	read only; leg-1 special case not ported
+0x141332d40	reimplemented	behavioural	src/game/competition/match_sim.cpp penalties	read only

@@ -44,4 +44,39 @@ int formation_goal_bonus(const std::array<uint8_t, 11>& codes) {
   return k;
 }
 
+bool result_allowed(const MatchGoals& g, const TieRules& t) {
+  if (t.leg == 2) return g.home != g.away || (!t.extra_time && !t.penalties);
+  if (t.leg == 0) return true;
+  // Aggregate: first leg (fh, fa from this match's point of view), this leg (home, away).
+  auto winner = [](int a, int b) { return a > b ? 0 : a < b ? 1 : 2; };
+  const int w1 = winner(t.first_home, t.first_away), w2 = winner(g.home, g.away);
+  const int m1 = t.first_home > t.first_away ? t.first_home - t.first_away : t.first_away - t.first_home;
+  const int m2 = g.home > g.away ? g.home - g.away : g.away - g.home;
+  bool ok = false;
+  if (w1 == w2 && w1 != 2) ok = true;
+  else if (m1 == m2 && t.away_goals && t.first_home != g.away) ok = true;  // away goals differ
+  if (g.home + t.first_home != g.away + t.first_away) ok = true;  // aggregate not level
+  return ok;
+}
+
+MatchOutcome extra_time(MatchGoals& g, const TieRules& t, Xorshift128& rng) {
+  g.et_home = int(rng.below(3));
+  g.et_away = int(rng.below(3));
+  if (g.et_home > g.et_away) return kHomeWin;
+  if (g.et_home < g.et_away) return kAwayWin;
+  if (t.penalties) return kDraw;
+  g.et_home += 1;
+  return kHomeWin;
+}
+
+MatchOutcome penalties(MatchGoals& g, Xorshift128& rng) {
+  const int w = int(rng.below(1));  // always 0
+  int p = int(rng.below(5)) + 4;
+  if (p > 7) p = 7;
+  if (w == 0) { g.pen_home = p; g.pen_away = p - 1; return kHomeWin; }
+  g.pen_away = p;
+  g.pen_home = p - 1;
+  return kAwayWin;
+}
+
 }  // namespace pes::competition

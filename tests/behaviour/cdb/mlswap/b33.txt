@@ -1,0 +1,3 @@
+$$ Random_Xorshift128_Below after the first match day started: bound and return address.
+.if (@$t4 == 2) { r $t2 = @$t2 + 1 ; .printf "B %d %p\n", dwo(@rcx), poi(@rsp) ; .if (@$t2 >= 0n20000) { bc 2 3 ; .echo DONE } }
+gc

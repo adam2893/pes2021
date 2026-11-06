@@ -1,0 +1,6 @@
+$$ MatchSim_SimCpuMatch entry: rdx = match record.
+r $t9 = poi(0x1437066a8)
+.printf "M %p\n", @rdx
+.if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+db @rdx L0x30
+gc

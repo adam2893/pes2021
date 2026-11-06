@@ -1,0 +1,8 @@
+$$ MatchSim_RunDay entry: state, one EditData dump, then logging on.
+r $t9 = poi(0x1437066a8)
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "DAY edit=%p\n", @$t3
+.if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if (@$t4 == 0) { r $t4 = 1 ; .writemem C:\games\PES2021\probe6\edit33.bin @$t3 L0x1877068 }
+r $t4 = 2
+gc

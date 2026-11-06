@@ -28,4 +28,32 @@ std::pair<int, int> draw_score(MatchOutcome outcome, uint8_t home_rating, uint8_
 // k from the winner's formation: the position codes of its 11 starters.
 int formation_goal_bonus(const std::array<uint8_t, 11>& position_codes);
 
+// Match state for the knockout rules. leg = match +4 bits 28-29 (0 league, 1 and 2 cup legs; 2 = single tie or
+// final per the redraw rule), first_leg = goals of the first leg (home side of this match first), when leg is 1.
+struct MatchGoals {
+  int home = 0, away = 0;        // +0x1C, +0x1F
+  int et_home = 0, et_away = 0;  // +0x1D, +0x20
+  int pen_home = 0, pen_away = 0;  // +0x1E, +0x21
+};
+struct TieRules {
+  int leg = 0;
+  bool extra_time = false;  // regulation +0x304 bit 4 (plus fixed cases for regs 10, 0x4E and 0x2B)
+  bool penalties = false;   // regulation +0x304 bit 3
+  bool away_goals = false;  // 0x14151BF40, not read
+  int first_home = 0, first_away = 0;  // first-leg goals of this match's home and away side (leg != 0 and != 2)
+};
+
+// MatchSim_ResultAllowed (probable, read): leg 2 rejects a draw when the tie has extra time or penalties;
+// other cup legs check the aggregate; league matches always pass.
+bool result_allowed(const MatchGoals& g, const TieRules& t);
+
+// MatchSim_ExtraTime (probable, read): both sides Below(3) into et_*; more goals wins; level -> penalties when
+// the tie has them, else the home side gets one more. Returns the new outcome (kDraw = go to penalties).
+// shortcut: the leg-1 special case through 0x144ADC450 (relocated, not read) is not ported.
+MatchOutcome extra_time(MatchGoals& g, const TieRules& t, Xorshift128& rng);
+
+// MatchSim_Penalties (probable, read): winner Below(1) (always 0: the home side), goals Below(5) + 4 clamped to
+// 4..7, loser one less.
+MatchOutcome penalties(MatchGoals& g, Xorshift128& rng);
+
 }  // namespace pes::competition

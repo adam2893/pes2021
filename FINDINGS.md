@@ -1099,6 +1099,14 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - **Port (Track C):** `src/game/competition/match_sim.cpp` (`draw_outcome`, `draw_score`, `formation_goal_bonus`), test `match_sim` on `tests/behaviour/competition/matchsim_run32_2026-11-06.txt` (292 of 292).
 - The logged ratings are in-season values: 299 of 470 teams equal the ML-start ratings from files, so the user's save had moved on (squads and players changed). An exact season needs the live rating inputs, which is part of the remaining work (squads, post-match, daily systems).
 
+### 2026-11-06: knockout rules of the CPU match sim read and ported; probe 33 staged (Track B, Track C)
+
+- `MatchSim_ResultAllowed` (`0x141331810`): with match +4 bits 28-29 = 2 (single tie), a draw is rejected when the tie has extra time or penalties (`Competition_Tie_HasExtraTime` `0x14151C130`: regulation +0x304 bit 4, fixed for regs 10, 0x4E, 0x2B; `Competition_Tie_HasPenalties` `0x14151D580`: bit 3). For other cup legs it compares with the first leg (`0x141509250`): accepted if both legs have the same winner, or the margins are equal and away goals (`0x14151BF40`) separate the sides, or the aggregate is not level. League matches always pass. The sim redraws outcome and score while it fails, unless the tie has penalties. **probable** (read).
+- `MatchSim_ExtraTime` (`0x141332A90`): each side scores `Below(3)` (+0x1D, +0x20). If level, penalties follow when the tie has them; otherwise the home side gets one more. A leg-1 special case uses `0x144ADC450`, not read.
+- `MatchSim_Penalties` (`0x141332D40`): the winner is `Below(1)`, always 0, so the home side always wins a simulated shootout. It scores `Below(5) + 4` (4 to 7) and the loser one less. **probable** (read).
+- Ported in `match_sim.cpp` (`result_allowed`, `extra_time`, `penalties`) with unit tests of the reading. No capture reaches them yet (probe 32 had league matches only).
+- Probe 33 (`main33.txt`, task `pesprobe33`): one EditData dump at the first `MatchSim_RunDay`, the state at each CPU match, and every `Below` bound and caller plus `Next` caller for the day (20000 cap). This gives the full per-match draw sequence for modelling squad building and the side events.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

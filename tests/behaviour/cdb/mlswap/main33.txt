@@ -1,0 +1,6 @@
+$$ Match-day draw sequence. MatchSim_RunDay entry (0x141333AD0) logs the xorshift state, writes EditData (0x1877068 bytes) to edit33.bin once, and arms generator logging. MatchSim_SimCpuMatch entry (0x141332DD0) logs the match pointer, its record and the state. Every Random_Xorshift128_Below call logs bound and return address, every Random_Xorshift128_Next call its return address, up to 20000 lines. No stack walks. Hardware breakpoints, re-applied at thread creation.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t2 = 0
+r $t4 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct33.txt" ld:imm32
+g

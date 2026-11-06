@@ -90,3 +90,5 @@
 0x1413344ff	end of the probe 31 match-sim address range (an instruction inside MatchSim_PostMatch), not a function
 0x144adc450	relocated function (outside .text) used by MatchSim_ExtraTime for a leg-1 special case; not read
 0x141331470	bench sort comparator passed by address to 0x14155FA30 in MatchSim_BuildSquads; not a catalogued function start, not read
+0x1412fd680	caller of MatchSim_UserMatchPost and Team_ClearRoster; not read
+0x14132f50a	draw site inside ML_Condition_UpdateTeam (r2 Below(100)); a call-return address, not an item to name

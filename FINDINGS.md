@@ -1226,6 +1226,19 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - `Player_InjuryCountdown` (`0x14132F870`): +0x148 counts the days out (this is the availability byte the lineup and squad code test) and drops by the days passed. `NationalTeam_DutyStamina` (`0x14132E7D0`): national-team players get 60 plus recovery for the days since. Both read in part.
 - The day-79 condition pass still misses: the players with changed stamina are records 0..31 (team `0x00194000`), while the only team with +0x41D ≠ 0xFF is `0x0019C00A`, its day-76 opponent. One player drops 100 → 58 between days 76 and 79, so there is more than one user match or a partial-minutes loss. Open: the user club's match chain (minutes, which team carries the flag).
 
+### 2026-11-07: the user's match path; day-79 condition pass exact (Track B)
+
+- **The user's club is Liverpool** (team index 10, handle `0x0019C00A`), the only team with +0x41D != 0xFF in all five probe 38 dumps. Its 11 starters lose exactly 27 per match and then recover 6 a day: 85 to 91, 91 to 70, 70 to 88, 88 to 85 across the spans. **confirmed** (dumps 1 to 5).
+- `MatchSim_UserMatchPost` (`0x14134AA50`, called from `0x1412FD680`) handles the user's match after the match engine. It loops over both sides and the 40 engine player slots. Minutes = slot +0x18ED − +0x18EC, or 1 when the player came on at the end. It then calls the season stats, `MatchSim_PostMatchDraw`, `Player_AddAppearance` and `Player_PostMatchStaminaLoss`, and records the slot into the match record (`0x141349EE0`). Injury draws come last (Below(100), then Below(6) or Below(13)), for the user's club only. **probable** (read).
+- `Player_PostMatchStaminaLoss` gates on the player being in the roster of a team with +0x41D != 0xFF, so only the user's club loses stamina. The CPU path (`MatchSim_PostMatch`) calls it too, so the gate is the same there. My earlier row said "teams with +0x41D != 0xFF" without saying it is a per-player roster check; the seed row is corrected.
+- Arsenal (`0x00194000`, the opponent on 21 March) goes from 100 to 58..99 and is back to 100 by day 83. That is not `Player_RecoverStamina`. The writer is not among the 17 `0xFF80FFFF` mask sites: the rest are team roster-count fields (`Team_ClearRoster` `0x1412FD200`, `Team_RecountRoster` `0x141317DD0`). Open. It does not affect the condition pass, which runs before the match and reads 100 for Arsenal.
+- **The day-79 condition pass is now exact: 11361 of 11361** (`src/tools/analysis/days38.py`). It needed two fixes:
+  - The probe 38 log lost one draw line, a missed breakpoint hit. Player 6618 of the pass (CPU team `0x05134155`) has r2 at `0x14132F50A` and no r3 line, although `ML_Condition_UpdateTeam` always draws r3. With one draw inserted there, every branch after it fits. `src/tools/analysis/condpass_diag.py` splits a pass by draw site to find such gaps.
+  - The user club's stamina at the pass = the day-76 value plus `Player_RecoverStamina` for the days since (2 or 3 both fit; the script uses the span to the next dump, a shortcut).
+  - Three draws after the pass (two more players) are not modelled.
+  - **confirmed** for the 11361 levels and the draw count up to them.
+- **The 2 probe 38 match misses are auto-lineup slot choices**, not sim rules. In `0x4411C20F` v `0x4046821E` (day 76), only one single change to the away XI gives the logged scorer bound 65: player 17 (registered 5) kept in, player 10 (registered 12) out. So the real `Team_AutoSelectLineup` put 17 in a code-12 slot and 10 in a code-5 slot, and the substitutions at slots 7 and 8 removed 10 instead of 17. **probable**. Match 2 (`0x03FB4141`, the third scorer's assist bound) was not traced.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

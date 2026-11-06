@@ -8,6 +8,10 @@ from collections import Counter
 
 L = open(sys.argv[1], errors='replace').read().splitlines()
 D = sys.argv[2]
+# Draw lines the probe 38 log lost (a missed breakpoint hit): span -> [(index in the span's draw list, site)].
+# Span 3: player 6618 of the day-79 condition pass has r2 at 0x14132F50A but no r3 line, and every branch after it
+# fits only with one more draw there.
+DROPPED = {3: [(22034, 0x14132F531)]}
 
 
 def step(s):
@@ -75,8 +79,22 @@ def update(E, teams, draws, i, final):
 for n, sp in enumerate(spans, 1):
     if n not in dumps or n + 1 not in dumps: continue
     E, F = dumps[n], dumps[n + 1]
+    # The user's club (team +0x41D != 0xFF) is the only one whose stamina moves between matches; its pass reads
+    # stamina after Player_RecoverStamina for the days up to the pass. shortcut: recovers over the whole span to
+    # the next dump (probe 38 span 3 fits 2 or 3 days), upgrade when the pass day is logged.
+    days = struct.unpack_from('<I', F, 0x1642A1C)[0] - struct.unpack_from('<I', E, 0x1642A1C)[0]
+    E = bytearray(E)
+    for t in range(struct.unpack_from('<I', E, 0xD0BCEC)[0]):
+        if E[0xADF4BC + t * 0x690 + 0x41D] == 0xFF: continue
+        for ref in roster(E, struct.unpack_from('<I', E, 0xADF4BC + t * 0x690)[0]):
+            p = (ref & 0xFFFF) * 0x17C
+            st, f27 = E[p + 0x146] & 0x7F, struct.unpack_from('<I', E, p + 24)[0] >> 21 & 0x7F
+            E[p + 0x146] = (E[p + 0x146] & 0x80) | min(100, max(st, 30) + (max(f27, 60) // 15 + 1) * days)
     s, vals = sp['s'], []
-    for b, r in sp['d']:
+    d = list(sp['d'])
+    for at, site in DROPPED.get(n, ()):
+        d.insert(at, (100, site))
+    for b, r in d:
         s = step(s); vals.append((b, r, (s[3] % b) if b else s[3]))
     # condition passes = maximal runs of condition-site draws
     runs, cur_run = [], None
@@ -100,6 +118,19 @@ for n, sp in enumerate(spans, 1):
                 continue
             if k == len(run):
                 final.update(tmp); used = d; break
+        if used is None:  # one day whose pass ends before the run does; the tail is reported, not modelled
+            for d in sorted(dates, key=lambda d: -sum(len(roster(E, t)) for t in teams_on(E, d))):
+                if not teams_on(E, d) or sum(len(roster(E, t)) for t in teams_on(E, d)) > first: continue
+                tmp = {}
+                try:
+                    k = update(E, teams_on(E, d), run, 0, tmp)
+                except IndexError:
+                    continue
+                if all((F[idx * 0x17C + 0x147] & 7) == c for idx, c in tmp.items()):
+                    final.update(tmp); used = d; break
+            if used is not None:
+                report.append('%d players -> %08x, then %d draws not modelled' % (first, used, len(run) - k))
+                continue
         if used is None:  # several days back to back: try runs of consecutive dated days in order
             ds = sorted(d for d in dates if teams_on(E, d))
             for a in range(len(ds)):

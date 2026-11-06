@@ -162,3 +162,15 @@
 0x1414ff0e0	Team_AutoSelectLineup	probable	no	called by MatchSim_BuildSquads before every CPU match when team +0x41D == 0xFF (658 of 659 teams in probe 33): rebuilds the formation slot map; no xorshift draws (probe 33); not read
 0x141333420	MatchSim_PickGoalEventPlayer	probable	no	flag 1: scorer from the top 5 of the key-sorted list, weights max(T1[i], key - base); flag 0: assist with T2, scorer band skipped, band 4 = none; one Below each (read 2026-11-06)
 0x141504580	Team_AutoSelectLineup_Core	guess	no	body of Team_AutoSelectLineup: copies up to 40 player records, filters (0x141503DE0), builds candidates (0x1415002D0), assigns (0x141500BB0, 0x141500EF0), sorts (0x1414FF560), finalises (0x141500A60, 0x141500D30); not read
+0x141503de0	Lineup_CopyRoster	probable	no	copies up to 40 roster player records (0x17C each) into the selector work area, availability flag per player (+0x3B68) from 0x14151D610, counts (read 2026-11-06)
+0x1415002d0	Lineup_BuildCandidates	probable	no	per position code used by the formation (13 codes), a sorted candidate list from 0x141503610 (read)
+0x141503610	Lineup_ScoreCandidates	probable	no	per roster player and position: score = sum of weight[mode][c] * value(c) over the mode criteria list (mode 3: 1,7,5,0,6,4; weights table 0x14297E3E0); mode 3 scales c 2,3,6,7 by condition +0x146 below 80; list sorted (read)
+0x141502eb0	Lineup_CriterionValue	probable	no	c0 familiarity 0/1/2 from registered vs slot position; c1 0x140B51C90; c2/3 position rating; c4/5 +0x147 & 7; c6/7 position rating at condition level (+0x147 & 7) with a wing factor (read)
+0x140b51c90	Lineup_CriterionC1	guess	no	(player, position) value weighted 10 in mode 3 lineup scoring; not read
+0x1414ff560	Lineup_SortPicks	guess	no	sort step in Team_AutoSelectLineup_Core; not read
+0x141500a60	Lineup_FinaliseA	guess	no	final step 1 of Team_AutoSelectLineup_Core; not read
+0x141500bb0	Lineup_AssignA	guess	no	first candidate-to-slot assignment pass; not read
+0x141500d30	Lineup_FinaliseB	guess	no	final step 2 of Team_AutoSelectLineup_Core; not read
+0x141500ef0	Lineup_AssignB	guess	no	main assignment pass (6.4 KB); not read
+0x141503da0	Lineup_PositionCheck	guess	no	used by Lineup_CriterionValue for goalkeeper/other checks; not read
+0x141509930	Position_GroupIndex	guess	no	position code -> group used for the wing factor in Lineup_CriterionValue; not read

@@ -1131,6 +1131,19 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - Probe 36 dumped EditData at the first lineup of ML days 75 and 76 (`edit36.bin`, `edit36b.bin`). For those days, every captured "before" map equals the formation record in its dump (15 of 15, 80 of 80), and the auto-pick changed the starters in 94 of the 95. So the selector has 95 checkable cases: inputs from the dump, output from the log. **confirmed** (`src/tools/analysis/lineup35.py` and the check in this entry).
 - The selector (`0x141504580` and callees, about 10 KB) is not read yet.
 
+### 2026-11-06: CPU auto-lineup scoring read (Track B)
+
+- `Team_AutoSelectLineup_Core` (`0x141504580`), mode 3 (the settings that `MatchSim_BuildSquads` passes). `Lineup_CopyRoster` (`0x141503DE0`) copies up to 40 roster player records and an availability flag each. `Lineup_BuildCandidates` (`0x1415002D0`) builds, for each position code that the formation uses, a candidate list scored by `Lineup_ScoreCandidates` (`0x141503610`) and sorted.
+- Score = Σ weight[mode][c] × value(c) over the mode's criteria (mode 3: c = 1, 7, 5, 0, 6, 4; weights `0x14297E3E0` row 3 = 1, 10, 0, 0, 1, 1, 1, 1). So score = 10·c1 + c7 + c5 + c0 + c6 + c4. **probable** (read).
+- Values (`Lineup_CriterionValue` `0x141502EB0`):
+  - c0: 2 at the registered position, or where the registered-position rating does not beat the slot rating; 1 or 0 for listed neighbouring positions.
+  - c1: `0x140B51C90`(player, position), not read.
+  - c4 and c5: player +0x147 & 7, probably the condition arrow.
+  - c6 and c7: the position rating at that condition level, with a factor (`0x1425AB120`) for some wing cases.
+  - In mode 3, criteria 2, 3, 6 and 7 are scaled by (1 − (1 − c/100) · 0.35) when player +0x146 & 0x7F < 80.
+  **probable** (read).
+- Not read yet: c1, `0x141503DA0`, `0x141509930`, the condition-mode position rating, and the assignment of candidates to slots (`0x141500BB0`, `0x141500EF0`, `0x1414FF560`, `0x141500A60`, `0x141500D30`).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

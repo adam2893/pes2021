@@ -79,3 +79,6 @@
 0x1428e61e0	table	MatchSim_AssistWeights	confirmed	no	i32 x5 (20, 15, 10, 5, 50); band 4 = no assist
 0x141332217	site	MatchSim_BuildSquads@call_autoselect	confirmed	no	call Team_AutoSelectLineup (rcx team record, rdx formation record); probes 35-36
 0x14133221c	site	MatchSim_BuildSquads@after_autoselect	confirmed	no	return site of the Team_AutoSelectLineup call; probes 35-36
+0x14297e3e0	table	Lineup_CriterionWeights	confirmed	no	u8 [mode][12]; mode 3 = 1,10,0,0,1,1,1,1,0,0,0,0
+0x14297e460	table	Lineup_CriteriaMode3	probable	no	i32 criteria list for modes other than 2,4,5,6: 1,7,5,0 then 6,4
+0x1425ab120	const	Lineup_WingFactor	confirmed	no	f32 0.85 applied to c6/c7 in some wing cases

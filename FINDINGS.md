@@ -1219,6 +1219,13 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - **Condition update** (`src/tools/analysis/days38.py`): the passes for days 75, 76 and 83 are exact (529 of 529, 2408 of 2408, 1338 of 1338 players; draw counts exact). The day-79 pass (11,361 players at the end of day 78) diverges at the user's day-76 opponent and is off by 2 draws. Stamina (+0x146) changes only for the two squads of the user's matches (11 to 30 players per span: about −20 after a match, about +6 a day after), so that pass used stamina neither dump holds. **confirmed**: the divergence starts at the first player of the user's opponent.
 - So the remaining inputs for a chained season come from the user's match path (stamina, lineups), which is not modelled.
 
+### 2026-11-07: stamina, injury countdown and national duty located (Track B)
+
+- Found by scanning `.trace` (the code section) for the stamina clear mask `0xFF80FFFF` (stamina = player +0x144 bits 16..22, i.e. byte +0x146 & 0x7F): 17 functions.
+- `Player_RecoverStamina` (`0x14132F7D0`): stamina = min(100, max(stamina, 30) + (int(max(field 0x27, 60) / 15) + 1) · days). `Player_PostMatchStaminaLoss` (`0x1415282F0`, played branch of `MatchSim_PostMatch` when edit+0x1787A4E is set; only teams with +0x41D ≠ 0xFF): stamina −= int(minutes · 0.3), 9/10 of that for goalkeepers, floor 0. Probe 38 day 75 → 76: all 11 changed players match (−27, goalkeeper −24, then one day of recovery). **confirmed**.
+- `Player_InjuryCountdown` (`0x14132F870`): +0x148 counts the days out (this is the availability byte the lineup and squad code test) and drops by the days passed. `NationalTeam_DutyStamina` (`0x14132E7D0`): national-team players get 60 plus recovery for the days since. Both read in part.
+- The day-79 condition pass still misses: the players with changed stamina are records 0..31 (team `0x00194000`), while the only team with +0x41D ≠ 0xFF is `0x0019C00A`, its day-76 opponent. One player drops 100 → 58 between days 76 and 79, so there is more than one user match or a partial-minutes loss. Open: the user club's match chain (minutes, which team carries the flag).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

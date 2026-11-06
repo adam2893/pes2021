@@ -95,3 +95,5 @@
 0x1429852a0	table	PlayerDev_AbilityEntries	probable	no	29 x 0x1C: ability index, type, 4 categories, position-group mask
 0x1429855d0	table	PlayerDev_CategoryFactors	probable	no	8 rows: category id, 5 f32 factors by position group
 0x142985690	table	PlayerDev_SkillBonuses	probable	no	41 x 20: skill index, category, add, category, add
+0x14259be0c	const	Stamina_RecoveryDivisor	confirmed	no	f32 15.0
+0x142590d98	const	Stamina_LossPerMinute	confirmed	no	f32 0.3

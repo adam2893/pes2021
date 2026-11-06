@@ -194,3 +194,7 @@
 0x141537340	PlayerDev_PhaseCandidates	guess	no	list of phases the player qualifies for (per-phase check 0x141538040 against the record bytes and +0x155), filtered against the current phase; read in outline only
 0x1415282a0	Player_AddAppearance	probable	no	+0x13C bits 6..17 + 1 when the player played, cap 2999 (read)
 0x14156fdb0	Player_TeamImportance	guess	no	float used by MatchSim_PostMatchDraw (x100) to choose the morale threshold 29 or 14; 2 KB, not read
+0x14132f7d0	Player_RecoverStamina	probable	no	stamina (+0x144 bits 16..22) = min(100, max(stamina, 30) + (int(max(field 0x27, 60) / 15) + 1) * days) (read; probe 38 11 of 11)
+0x1415282f0	Player_PostMatchStaminaLoss	probable	no	teams with +0x41D != 0xFF only: stamina -= int(minutes * 0.3) (goalkeeper 9/10 of it), floor 0; called from MatchSim_PostMatch when edit+0x1787A4E is set (read; probe 38 11 of 11 with 90 minutes)
+0x14132f870	Player_InjuryCountdown	probable	no	daily: player +0x148 (days out) decreases by the days passed; at 0 it clears and posts an event for the user team players (read in part)
+0x14132e7d0	NationalTeam_DutyStamina	guess	no	players of national teams (+0x420 class 0x4000000) get stamina 60 + recovery for the days since; read in part

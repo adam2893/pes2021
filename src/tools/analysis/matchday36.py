@@ -211,20 +211,30 @@ def sim(E, home, away, state, log, roff=None):
 
 def main():
     L = open(sys.argv[2], errors='replace').read().splitlines()
-    dumps = {75: open(sys.argv[3], 'rb').read(), 76: open(sys.argv[4], 'rb').read()}
-    ms, cur, day = [], None, None
+    if sys.argv[3].endswith('/'):  # probe 38 style: a directory of edit38_N.bin, one per DAY line in order
+        days = [int(re.search(r'day=(\d+)', l).group(1)) for l in L if l.startswith('DAY ')]
+        dumps = {}
+        for n, d in enumerate(days, 1):
+            try: dumps[d] = open(sys.argv[3] + 'edit38_%d.bin' % n, 'rb').read()
+            except OSError: pass
+    else:
+        dumps = {75: open(sys.argv[3], 'rb').read(), 76: open(sys.argv[4], 'rb').read()}
+    ms, cur, day, cur_day = [], None, None, None
     for i, l in enumerate(L):
         if l.startswith('LU ') and cur is not None and cur['day'] is None:
             cur['day'] = int(re.search(r'day=(\d+)', l).group(1))
+        if l.startswith('DAY '):
+            cur_day = int(re.search(r'day=(\d+)', l).group(1))
         if l.startswith('M '):
             rec = bytes.fromhex(''.join(L[k].split('  ')[1] for k in (i + 2, i + 3)).replace('-', ' ').replace(' ', ''))
             cur = {'ptr': l.split()[1], 'h': int.from_bytes(rec[0x14:0x18], 'little'), 'a': int.from_bytes(rec[0x18:0x1C], 'little'),
-                   'B': [], 'day': None, 's': [int(x, 16) for x in L[i + 1].split()[1:5]]}
+                   'B': [], 'day': cur_day if 'LU ' not in ''.join(L[:1]) and cur_day is not None else None,
+                   's': [int(x, 16) for x in L[i + 1].split()[1:5]]}
             ms.append(cur)
         elif l.startswith('B ') and cur is not None:
             b, r = l.split()[1:3]; cur['B'].append((int(b), int(r, 16)))
     global BASE
-    BASE = int(next(l for l in L if l.startswith('DUMP ')).split('edit=')[1], 16)
+    BASE = int(next(l for l in L if l.startswith('DUMP ') or l.startswith('DAY ')).split('edit=')[1].split()[0], 16)
     ok = tot = skipped = 0
     for k, m in enumerate(ms[:-1]):
         if not m['B'] or len(m['B']) < 40: continue

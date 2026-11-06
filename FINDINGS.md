@@ -1212,6 +1212,13 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - `MatchSim_PostMatchDraw` (`0x141508690`, ML only) draws r = `Below(99)` per roster player. A player in the match squad gains 1 morale (+0x13C bits 18–24, capped at 100) when r < 20. Other players lose 1 when r ≤ 14, or r ≤ 29 when `Player_TeamImportance` (`0x14156FDB0`, not read) × 100 is below 101. `Player_AddAppearance` (`0x1415282A0`) adds 1 to +0x13C bits 6–17 for players who played. **probable** (read).
 - Check on probe 36 day 75 (`src/tools/analysis/morale36.py`): for players outside the squad, r ≤ 14 gives −1 for 48 of 51 (the rest are probably at 0), and 3 of 56 with r in 15–29 drop, matching the importance switch. For squad players, r < 20 gives +1. But 40 of 176 squad players gain another +1 from a source not found yet: it does not follow grade, goals or assists, and `0x141321110` is only the user team's month pass. **probable** for the draw rule; the extra gain is open.
 
+### 2026-11-07: probe 38, five matchdays in a row; match sim and condition hold across days (Track B)
+
+- Probe 38 (`main38.txt`, `private-reference/probe38/`) dumped EditData at every `MatchSim_RunDay` (ML days 74, 75, 76, 79, 83) and logged all 83,500 draws in between. `MatchSim_RunDay` runs only on days with matches, but the days in between are still processed: their draws fall into the span before the next dump.
+- **Match sim:** `src/tools/analysis/matchday36.py` (now also taking probe 38's per-day dumps) reproduces the full draw sequence of **261 of 263** CPU matches over days 75, 76, 79 and 83, each from its own day's dump. That includes day 79's 196 matches. The 2 misses are scorer/assist bounds in matches between high-id clubs (`0x4411C20F`, `0x03FB4141`), probably a lineup pick. **confirmed** for the 261.
+- **Condition update** (`src/tools/analysis/days38.py`): the passes for days 75, 76 and 83 are exact (529 of 529, 2408 of 2408, 1338 of 1338 players; draw counts exact). The day-79 pass (11,361 players at the end of day 78) diverges at the user's day-76 opponent and is off by 2 draws. Stamina (+0x146) changes only for the two squads of the user's matches (11 to 30 players per span: about −20 after a match, about +6 a day after), so that pass used stamina neither dump holds. **confirmed**: the divergence starts at the first player of the user's opponent.
+- So the remaining inputs for a chained season come from the user's match path (stamina, lineups), which is not modelled.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

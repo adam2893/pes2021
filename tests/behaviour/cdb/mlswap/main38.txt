@@ -1,4 +1,4 @@
-$$ Multi-day capture. MatchSim_RunDay entry (0x141333AD0): each new ML day (word at edit+0x1642A1C) writes EditData to edit38_N.bin (N = 1..6) and logs the state; after dump 6 all logging stops. MatchSim_SimCpuMatch entry logs state and match record, Random_Xorshift128_Below logs bound and return address, Random_Xorshift128_Next its return address. Cap 300000 lines. Hardware breakpoints, re-applied at thread creation.
+$$ Multi-day capture. MatchSim_RunDay entry (0x141333AD0): each new ML day (word at edit+0x1642A1C) writes EditData to edit38_N.bin (N = 1..6) and logs the state, and after dump 6 all logging stops. MatchSim_SimCpuMatch entry logs state and match record, Random_Xorshift128_Below logs bound and return address, Random_Xorshift128_Next its return address. Cap 300000 lines. Hardware breakpoints, re-applied at thread creation.
 sxd -c2 ".echo AV2; r; kb 25; q" av
 sxe -c ".echo SSE; gh" sse
 r $t2 = 0

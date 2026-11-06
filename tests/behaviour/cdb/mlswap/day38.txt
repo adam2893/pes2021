@@ -1,4 +1,4 @@
-$$ MatchSim_RunDay entry: on each new ML day write the next dump and log the state; stop after dump 6.
+$$ MatchSim_RunDay entry: on each new ML day write the next dump and log the state, then stop after dump 6.
 r $t3 = poi(poi(0x143705e10)+0x48)
 r $t8 = wo(@$t3+0x1642a1c)
 r $t9 = poi(0x1437066a8)

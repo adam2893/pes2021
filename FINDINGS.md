@@ -1124,6 +1124,13 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - The cause: CPU teams' squads are not the stored formation. `MatchSim_BuildSquads` calls `Team_AutoSelectLineup` (`0x1414FF0E0`) before each match for teams with +0x41D == 0xFF (658 of 659; the user's club is the exception). Up to 6 starters differ from the dumped slot map (`src/tools/analysis/squadcmp34.py`). The xorshift log shows no draws there. **confirmed** (flag count, list comparison).
 - Next: read `Team_AutoSelectLineup`.
 
+### 2026-11-06: probes 35 and 36 capture CPU auto-lineups with matching EditData (Track B)
+
+- Probes 35 and 36 log, at the `Team_AutoSelectLineup` call in `MatchSim_BuildSquads` (`0x141332217`, return `0x14133221C`), the team handle and the formation slot map before and after (+0x220, 40 bytes), plus positions (+0x40). Logs: `private-reference/probe35/run35.log`, `private-reference/probe36/run36.log`.
+- The ML save autosaved between runs: probe 35 is a week later in the game than probes 33 and 34 (match 0x12C, 2021-03-14), so its "before" maps do not match `edit33.bin` (1 of 389). The save is now backed up on the VM (`C:\games\PES2021\probe6\save-backup-2026-11-06`, `src/tools/vm_save_backup.ps1`), and autosave is to be turned off.
+- Probe 36 dumped EditData at the first lineup of ML days 75 and 76 (`edit36.bin`, `edit36b.bin`). For those days, every captured "before" map equals the formation record in its dump (15 of 15, 80 of 80), and the auto-pick changed the starters in 94 of the 95. So the selector has 95 checkable cases: inputs from the dump, output from the log. **confirmed** (`src/tools/analysis/lineup35.py` and the check in this entry).
+- The selector (`0x141504580` and callees, about 10 KB) is not read yet.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

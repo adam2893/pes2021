@@ -1,0 +1,8 @@
+$$ Before Team_AutoSelectLineup: rcx = team record, rdx = formation record. Log handle, formation and the old slot map. EditData is dumped at the first call (edit36.bin) and at the first call on a later ML day (edit36b.bin, day = word at edit+0x1642A1C).
+r $t5 = @rdx
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t8 = wo(@$t3+0x1642a1c)
+.if (@$t4 == 0) { r $t4 = 1 ; r $t7 = @$t8 ; .printf "DUMP day=%d edit=%p\n", @$t8, @$t3 ; .writemem C:\games\PES2021\probe6\edit36.bin @$t3 L0x1877068 } .elsif ((@$t4 == 1) & (@$t8 != @$t7)) { r $t4 = 2 ; .printf "DUMP2 day=%d edit=%p\n", @$t8, @$t3 ; .writemem C:\games\PES2021\probe6\edit36b.bin @$t3 L0x1877068 }
+.printf "LU team=%08x form=%p day=%d\n", dwo(@rcx), @rdx, @$t8
+db @rdx+0x220 L0x28
+gc

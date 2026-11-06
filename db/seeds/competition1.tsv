@@ -161,3 +161,4 @@
 0x141508690	MatchSim_PostMatchDraw	guess	no	calls Random_Xorshift128_Below(99) 66 times per CPU match after the events (probe 33, return 0x141508866); not read
 0x1414ff0e0	Team_AutoSelectLineup	probable	no	called by MatchSim_BuildSquads before every CPU match when team +0x41D == 0xFF (658 of 659 teams in probe 33): rebuilds the formation slot map; no xorshift draws (probe 33); not read
 0x141333420	MatchSim_PickGoalEventPlayer	probable	no	flag 1: scorer from the top 5 of the key-sorted list, weights max(T1[i], key - base); flag 0: assist with T2, scorer band skipped, band 4 = none; one Below each (read 2026-11-06)
+0x141504580	Team_AutoSelectLineup_Core	guess	no	body of Team_AutoSelectLineup: copies up to 40 player records, filters (0x141503DE0), builds candidates (0x1415002D0), assigns (0x141500BB0, 0x141500EF0), sorts (0x1414FF560), finalises (0x141500A60, 0x141500D30); not read

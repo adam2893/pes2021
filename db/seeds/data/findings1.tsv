@@ -77,3 +77,5 @@
 0x141333545	site	MatchSim_SideEventsB@call_below	probable	no	Random_Xorshift128_Below call of the player-event phase; about 12 per match with varying bounds (probe 33)
 0x1428e61c8	table	MatchSim_ScorerWeights	confirmed	no	i32 x5 (20, 10, 5, 2, 1)
 0x1428e61e0	table	MatchSim_AssistWeights	confirmed	no	i32 x5 (20, 15, 10, 5, 50); band 4 = no assist
+0x141332217	site	MatchSim_BuildSquads@call_autoselect	confirmed	no	call Team_AutoSelectLineup (rcx team record, rdx formation record); probes 35-36
+0x14133221c	site	MatchSim_BuildSquads@after_autoselect	confirmed	no	return site of the Team_AutoSelectLineup call; probes 35-36

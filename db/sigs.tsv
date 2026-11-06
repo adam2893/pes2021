@@ -289,6 +289,8 @@ site	sub_141264601@fl26reg64_region_cmp	0x141264659	0x141264659	3D 80 0E 00 00 7
 site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 26 41 81 FF 2C 01 00 00
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
+site	MatchSim_BuildSquads@call_autoselect	0x141332217	0x141332217	E8 ?? ?? ?? ?? B9 0B 00 00 00 48 8D 85 C0 0A 00 00
+site	MatchSim_BuildSquads@after_autoselect	0x14133221c	0x14133221c	B9 0B 00 00 00 48 8D 85 C0 0A 00 00
 site	MatchSim_SideEventsB@call_below	0x141333545	0x141333545	3B 45 D8 73 ?? 49 8B 1E 48 8B 1B 48 89 5D C8
 site	sub_14134E6C0@fixture_bound_2000	0x14134e910	0x14134e910	3D D0 07 00 00 0F 83 ?? ?? ?? ?? 8B C0 48 69 C8 08 02 00 00 48 8D B3 64 5F D6 00
 site	Competition_Season_Year@call_deal_pool	0x141358414	0x141358414	E8 ?? ?? ?? ?? 33 FF 48 8B 55 BF 48 8B C2

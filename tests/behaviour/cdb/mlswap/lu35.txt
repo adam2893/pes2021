@@ -1,0 +1,5 @@
+$$ Before Team_AutoSelectLineup: rcx = team record, rdx = formation record. Log handle, formation and the old slot map.
+r $t5 = @rdx
+.printf "LU team=%08x form=%p\n", dwo(@rcx), @rdx
+db @rdx+0x220 L0x28
+gc

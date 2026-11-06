@@ -1,0 +1,5 @@
+$$ After Team_AutoSelectLineup: the new slot map and the formation positions.
+.printf "LR\n"
+db @$t5+0x220 L0x28
+db @$t5+0x40 L0x21
+gc

@@ -1,0 +1,6 @@
+$$ CPU auto-lineup capture. At the Team_AutoSelectLineup call in MatchSim_BuildSquads (0x141332217) log the team handle and the formation record, at its return (0x14133221C) the new slot map (+0x220, 40 bytes) and positions (+0x40). MatchSim_SimCpuMatch entry logs state and match record. Random_Xorshift128_Below logs bound and caller (15000 cap). Hardware breakpoints, re-applied at thread creation.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+r $t2 = 0
+r $t5 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct35.txt" ld:imm32
+g

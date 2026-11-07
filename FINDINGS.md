@@ -1274,7 +1274,18 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   - the day area, memory +0x1642A0C → save +0xACC604.
   **confirmed** for those samples. The full section map is not done.
 - **The save does not hold the player table**, neither in the wiki's edit-file layout (no run of more than 6 plausible heights at stride 0xF0 or 0x138) nor in the in-memory 0x17C layout (no non-empty record matches). It also has no player names. From +0x11403D4 it holds a chain of zlib streams (18, decompressing to 4.68 MB) of unknown content, again with no names and no memory player records. Where player state lives in the save, and whether only changed fields are stored, is open (guess: players are rebuilt from the game database plus a compact ML delta).
-- So the wiki and 4ccEditor player layouts do not apply to ML saves or to memory directly. Field meanings must come through `Player_GetField` ids.
+- So the wiki and 4ccEditor edit-file layouts do not apply to ML saves. The in-memory record does map onto Player.bin bit fields through `Player_GetField` (2026-11-05, and fully below).
+
+### 2026-11-07: the full Player_GetField map; yearly development and retirements at the rollover (Track B)
+
+- `src/tools/analysis/fieldmap.py` parses every case of `Player_GetField` (`0x1414C66C0`) into a dword or byte offset, shift and mask. It then matches each id against every Player.bin bit field in RE-INVENTORY 2.4, over 6,000 players paired through the team rosters (probe 21 dump).
+  - **Matched at 1.000:** ids 0..0x2A, 0x2C..0x2F and 0x3B..0x6B, which cover registered position, the 13 position ratings, the 23 abilities, weak foot, form, injury resistance, stronger foot, age (0x2D, stored as the age itself), height (0x2E), weight (0x2F), playing style (0x3B), the 7 COM styles and all 41 skills. **confirmed**.
+  - **No Player.bin twin:** 0x2B, and 0x30 to 0x3A. Probably ML-only state (guess).
+- **The rollover's player changes**, from the day-180 dump (probe 40 dump 19) to the season 2 preseason snapshot (probe 41, day 213), using `src/tools/analysis/fielddiff.py`:
+  - Days 149 to 180 change abilities for at most 19 players per field. In the window that holds the rollover, 5,000 to 8,700 players change per outfield ability, mostly by ±1. **confirmed** (dumps).
+  - **758 player records are reused in place:** a retiring player, mostly aged 29 to 36, is replaced by a new age-16 player in the same slot. No new slots are filled. **confirmed**.
+  - For the other 15,966 changed players, the mean change in ability sum depends on age (the age before the switch): +12.8 to +13.5 at 18 to 21, +5.0 at 25, +1.5 at 26, −0.8 at 27, −6.3 at 30, and about −9.7 from 33 on. That is a yearly growth and decline curve. **confirmed** for the curve. Whether it runs once at the rollover or across the 33 preseason days is open, because there is no dump at the switch itself.
+  - **The age field does not change** for players who are not replaced. Either age goes up on another date, or the displayed age comes from somewhere else. Open.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 

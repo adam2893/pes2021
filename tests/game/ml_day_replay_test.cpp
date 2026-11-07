@@ -12,6 +12,7 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -417,6 +418,19 @@ int main() {
   std::vector<int> d40;
   for (int d = 149; d <= 180; ++d) d40.push_back(d);
   do_probe("probe 40 (days 149-180)", p40, "run40.log", "40", d40, 0, 0, tab, b);
+  {  // ICC entrants and groups (event 0x32, probe 40 day 175 = span 14), generator resynchronised at the block start
+    const auto spans = parse_log(p40 + "run40.log", 0, 0);
+    const auto A = slurp(p40 + "edit40_14.bin"), B = slurp(p40 + "edit40_15.bin");
+    if (spans.size() >= 14 && spans[13].day == 175 && !A.empty() && !B.empty()) {
+      const Run r = replay(A, spans[13], tab, false, pes::platform::load_ml_date(B));
+      const auto set = [&](int reg) {
+        const auto it = r.world.reg_teams.find(reg);
+        return it == r.world.reg_teams.end() ? std::set<uint32_t>{} : std::set<uint32_t>(it->second.begin(), it->second.end());
+      };
+      CHECK(set(105) == (std::set<uint32_t>{0x1B002B, 0x1C804A, 0x2FC063, 0x1AA8164}));
+      CHECK(set(107) == (std::set<uint32_t>{0x19C00A, 0x1D0051, 0x1DC01B, 0x1FC1E7}));
+    } else { std::printf("ICC span 14 (day 175) missing\n"); ++fails; }
+  }
   auto line = [](const char* l, const Totals& t) {
     std::printf("%s: spans %d, block order equal %d (free run %d); CPU matches exact %d of %d, user-club matches %d of %d, "
                 "logged matches not replayed %d; weekly %d of %d (dump n+1: %d), dev %d of %d, condition %d of %d "

@@ -1659,7 +1659,7 @@ The user chose an approximate model over an exact one: the exact path runs throu
 
 ### 2026-11-07: the season 2 International Champions Cup groups reproduced (Track B)
 
-- **The tie-break depends on the league.** In reg 19 (20 clubs, 38 rounds), clubs 109 and 108 both have 91 points. Club 109 leads on goal difference (+43 v +40), but the game's champion is 108, which won the head-to-head (3–1, 1–1). In reg 79, head-to-head favours 0x1B800F3, but the game ranks 0x638104 ahead on goal difference. The +0x308 regulation word differs in bits 8 to 11 (19: 2, 79: 1, England's reg 17: 1). **guess**: that field selects goal difference or head-to-head first.
+- **The tie-break depends on the league.** In reg 19 (20 clubs, 38 rounds), clubs 109 and 108 both have 91 points. Club 109 leads on goal difference (+43 v +40), but the game's champion is 108, which won the head-to-head (3–1, 1–1). In reg 79, head-to-head favours 0x1B800F3, but the game ranks 0x638104 ahead on goal difference. The regulation word at +0x30C differs in bits 8 to 11 (19: 2, 79: 1, England's reg 17: 1). I first wrote +0x308 here, but the porter caught that the word at +0x308 reads 0x4094FFFF for regs 17 and 19. **guess**: that field selects goal difference or head-to-head first.
 - **`ICC_SelectEntrants`, checked end to end on probe 40 day 175** (`src/tools/analysis/icc40.py`):
   - **Fixed picks:** the reg 4 winner, Liverpool (the user club, so it qualifies). Then the champions of regs 0x11, 0x13, 0x14 and 0x12 in that order (the shorts at the decompile's `uStack_58`), outside the reg 4 winner's association: 108 (reg 19), 114 (reg 20), 119 (reg 18); reg 17's champion is Liverpool again. Then the first club of kind 0x45 in the club-ranking table: 127, at rank 4.
   - **Candidates:** the champions of regs 21, 22, 116, 118, 117, 115, 30, 133, 141 and 50 in list order (116, 191, 1218, 1995, 1706, none, 138, none, none, 199; leagues without played records give the invalid handle, which still counts). `Random_ShuffleTeams` with the logged values [3, 3, 7, 5, 5, 2, 3, 0, 0, 0] shuffles them. The list is then filled to 8 **from the back** of the shuffled list, skipping invalid handles: 191, 1706, 116.
@@ -1683,6 +1683,12 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - several event lists held by a runtime event-manager object (`DAT_1436FCD98`, built on demand by `0x140F62380`), which is **not in EditData**.
   So the daily draw count cannot be reproduced from the dumps. **probable** (read).
 - **This marks where offline replay stops.** The rest of the day's draws, and the scouting (`ScoutComponent_Step`) and transfer (`PlayerSearch_*`) searches, all depend on mode objects outside EditData. Getting further needs either a dump of those objects (a probe: `.writemem` of the event manager and the agents) or a draw log per event type. Everything that depends only on EditData now replays.
+
+### 2026-11-07: port, league standings and the ICC entrant selection (Track C)
+
+- `src/game/competition/standings.{h,cpp}` (`league_table`) plus `reg_table`, `league_champion` and `cup_winner` in `ml_day`. Played records are +4 bit 30 (`Match.recorded`). Points, then head-to-head points among clubs level on points when the +0x30C word's bits 8 to 11 are 2 (guess), then goal difference, then goals for.
+- `run_day`'s event-0x32 block now runs the real `ICC_SelectEntrants` and the deal, and stores reg 105 and 107 in `World.reg_teams`. The association is a shortcut (the club's league regulation as the key). The draw sequence is unchanged.
+- Test `standings_icc` (a synthetic head-to-head case; the reg 19 champion 0x1B002B; positions 3 to 6 of regs 79 and 80) and `ml_day_replay` (probe 40 day 175: reg 105 = {0x1B002B, 0x1C804A, 0x2FC063, 0x1AA8164}, reg 107 = {0x19C00A, 0x1D0051, 0x1DC01B, 0x1FC1E7}) pass; 33 of 33 ctest. **confirmed** for this one capture (sets, not the order within groups). Not ported: the user-club league-champion branch (+0x304 bits 30 and 31), the fixtures of the groups, and the playoffs.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 

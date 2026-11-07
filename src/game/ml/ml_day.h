@@ -20,11 +20,13 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <vector>
 
 #include "competition/derby.h"
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
+#include "competition/standings.h"
 #include "team/condition_boost.h"
 #include "team/dev_sample.h"
 #include "team/rating.h"
@@ -72,7 +74,8 @@ struct Match {
   pes::competition::TieRules rules;
   int home_goals = -1, away_goals = -1;
   pes::competition::MatchGoals goals;  // full result once simulated (extra time and penalties too)
-  bool played = false;
+  bool played = false;      // simulated by run_day
+  bool recorded = false;    // the loaded record already holds a result (+4 bit 30); goals are then loaded too
   std::vector<uint32_t> lineup[2];  // player indices of each side's final XI once simulated (match record +0x24)
 };
 
@@ -85,6 +88,10 @@ struct World {
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
+  struct RegWords { uint32_t w304 = 0, w30c = 0; };  // regulation row words +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  std::map<int, RegWords> reg_words;               // by regulation id
+  std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
+  std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   uint32_t date = 0;                               // today's date word
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
@@ -157,6 +164,14 @@ struct DayReport {
 // 40 (23 spans): once if any passed day d in [day, day + days_passed) has d % 7 == 6 or 0. The EditData day word
 // alone (w % 7 on the start day) fails probe 40 span 5 (159 -> 161); two such days in one span (153 -> 156) roll once.
 bool weekly_due(int day, int days_passed);
+
+// League table of one regulation from its played match records (simulated or loaded; any leg tag). Head-to-head
+// first when the regulation's +0x30C bits 8-11 == 2 (guess, see standings.h).
+std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
+// Champion = first of the table; kInvalidTeamHandle when the regulation has no played record.
+uint32_t league_champion(const World& w, int reg);
+// Cup winner = winner of the regulation's last played record (aggregate with extra time, then penalties).
+uint32_t cup_winner(const World& w, int reg);
 
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.

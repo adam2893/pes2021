@@ -175,6 +175,9 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     m.home = u32(e, o + 0x14);
     m.away = u32(e, o + 0x18);
     m.rules = load_tie_rules(e, o);
+    m.recorded = (u32(e, o + 4) >> 30 & 1) != 0;
+    if (m.recorded)  // +0x1C home, +0x1D home et, +0x1E home pen, +0x1F away, +0x20 away et, +0x21 away pen
+      m.goals = {e[o + 0x1C], e[o + 0x1F], e[o + 0x1D], e[o + 0x20], e[o + 0x1E], e[o + 0x21]};
     w.matches.push_back(m);
   }
   w.date = u32(e, 0x1642A24);
@@ -188,7 +191,10 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     const int id = int16_t(u16(e, kRegs + i * kRegSize));
     if (id == 2) w.reg2_teams = e[kRegs + i * kRegSize + 0x30A];
     w.regs.push_back({id, e[kRegs + i * kRegSize + 0x30A]});
+    w.reg_words[id] = {u32(e, kRegs + i * kRegSize + 0x304), u32(e, kRegs + i * kRegSize + 0x30C)};
   }
+  // Club-ranking table (EditData +0x16705A8, 16-byte entries, handle at +0, count at +0x1673488).
+  for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 4096); k < n; ++k) w.club_ranking.push_back(u32(e, 0x16705A8 + 16 * k));
   w.events.assign(366, {});
   w.day_matches.assign(366, {});
   for (size_t d = 0; d < 366; ++d) {

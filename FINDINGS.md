@@ -1304,6 +1304,12 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   - Salary (+0x15C), market value (+0x174), affection (+0x13E), days unavailable (+0x148), and the transfer- and loan-listed bits (+0x14A) are **guess** (label only; the values look plausible).
 - The table also locates the club budget at a base +0x16ECBF4 (transfer) and +0x16ECC08 (salary) through an injected pointer. That base is not EditData, so it has not been carried over.
 
+### 2026-11-07: probe 40's off-season days through the day model (Track B)
+
+- `days38.py` on probe 40 (19 dumps, days 149 to 180): the condition passes on days 149, 151, 167, 168, 170, 171, 176 and 178 are exact (2413, 1472, 228, 3758, 107, 3907, 62 and 62 players). Day 163 is 217 of 228. Days 174, 175, 177 and 179 have no pass. **confirmed**.
+- **The passes on days 153 to 165 are national teams, not clubs.** Players whose condition changed belong to clubs everywhere (333 clubs), but 63 team records of 23 players (indices 555 to 656) hold more than half of them. 1,472 = 64 × 23. The passes then shrink to 1,283 and then 1,138 players, which fits a tournament with knockouts. **probable**. The match records hold no matches on those dates, so the model has no team list and falls back to a wrong date.
+- Every national-team player sampled has stamina 100, so the pass's first draws are consistent with the rule. But no subset of the team records in index order reproduces the final levels: a greedy fit accepts at most 2 teams. The squads the pass walks are therefore probably not the team records' rosters (call-up squads stored elsewhere, guess). Open: where the tournament's squads and fixtures live.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

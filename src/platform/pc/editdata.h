@@ -7,6 +7,8 @@
 
 #include "competition/match_sim.h"
 #include "match/match_day.h"
+#include "team/dev_sample.h"
+#include "team/weekly_roll.h"
 
 namespace pes::platform {
 
@@ -17,5 +19,11 @@ pes::match::SimTeam load_sim_team(const std::vector<uint8_t>& edit, uint32_t han
 // Knockout rules of the match record at `match_offset` (leg, extra time, penalties, away goals from the
 // regulation's +0x304; first-leg goals from the previous match record).
 pes::competition::TieRules load_tie_rules(const std::vector<uint8_t>& edit, size_t match_offset);
+
+// Teams in record order for the weekly young-player roll (skip flags, user club, roster age / XI / availability).
+std::vector<pes::team::RollTeam> load_roll_teams(const std::vector<uint8_t>& edit);
+
+// All player records as development-sample inputs (the user club's players flagged).
+std::vector<pes::team::DevSamplePlayer> load_dev_players(const std::vector<uint8_t>& edit);
 
 }  // namespace pes::platform

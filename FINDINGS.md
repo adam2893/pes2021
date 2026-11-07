@@ -1478,6 +1478,13 @@ The user chose an approximate model over an exact one: the exact path runs throu
   **confirmed**: `src/tools/analysis/weekly40.py` matches all 7 rolls in probe 40 bound for bound (2,249 to 2,275 draws each). Four fit with the state at the start of the span and three with the state at its end, so the roll comes after that day's matches in those spans. **probable**: the exact weekday rule; the formula was read but not tied to dates.
 - With this, every draw consumer seen in the off-season log is identified. The ones still unmodelled are the rollover player search and the user club's month pass (`ML_UserTeam_MonthPass`).
 
+### 2026-11-07: ports, the weekly roll, the daily development sample and record, and the injury countdown (Track C)
+
+- `src/game/team/weekly_roll.{h,cpp}` (`weekly_young_roll`). Its table is read from the exe by `read_young_roll_table` and the teams from a dump by `load_roll_teams`. Test `weekly_roll`: draw bounds equal the probe 40 log for 7 of 7 weeks. **confirmed**.
+- `src/game/team/dev_sample.{h,cpp}` (`daily_dev_sample`, `dev_record`; the tables come from `read_dev_tables` in the platform layer). Test `dev_sample` replays probe 37: 594 of 594 bounds in order, +0x155 for 465 of 465, record bytes for 145 of 145. **confirmed**. The Python check reported 593 because it does not count the opening `Below(34)`.
+- `src/game/team/injury.h` (`injury_countdown`): days out minus days passed, floor 0. Only one injured player exists in all the dumps (probe 39, record 299: 7 days, then 3 after 4 days), and it matches. **probable**.
+- The tests needing game data skip unless PES_DATA (`eFootball-PES-2021/eFootball PES 2021/data`) and PES_PRIVATE (`private-reference`) are set. With both set, the full ctest is 31 of 31.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/development.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/knockout_draw.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/transfer/transfer_model.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/knockout_draw.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/transfer/transfer_model.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -164,3 +164,15 @@ add_test(NAME condition_boost COMMAND condition_boost_test ${CMAKE_SOURCE_DIR}/t
 add_executable(development_test tests/game/development_test.cpp)
 target_link_libraries(development_test PRIVATE pes_game pes_engine)
 add_test(NAME development COMMAND development_test ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/development_run42_2026-11-07.txt)
+
+foreach(t weekly_roll dev_sample)
+  add_executable(${t}_test tests/game/${t}_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+  target_include_directories(${t}_test PRIVATE src/platform)
+  target_link_libraries(${t}_test PRIVATE pes_game pes_engine)
+  add_test(NAME ${t} COMMAND ${t}_test)
+  set_tests_properties(${t} PROPERTIES SKIP_RETURN_CODE 77)
+endforeach()
+
+add_executable(injury_countdown_test tests/game/injury_countdown_test.cpp)
+target_link_libraries(injury_countdown_test PRIVATE pes_game pes_engine)
+add_test(NAME injury_countdown COMMAND injury_countdown_test)

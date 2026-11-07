@@ -1,5 +1,6 @@
 #include "pc/editdata.h"
 
+#include <algorithm>
 #include <cstring>
 #include <stdexcept>
 
@@ -63,6 +64,67 @@ pes::match::SimTeam load_sim_team(const std::vector<uint8_t>& e, uint32_t handle
   s.cpu = e[t + 0x41D] == 0xFF;
   s.post_count = u32(e, t + 0x424) >> 16 & 0x7F;
   return s;
+}
+
+std::vector<pes::team::RollTeam> load_roll_teams(const std::vector<uint8_t>& e) {
+  std::vector<pes::team::RollTeam> out;
+  const size_t nteams = u32(e, 0xD0BCEC);
+  for (size_t i = 0; i < nteams; ++i) {
+    const size_t t = kTeams + i * kTeamSize;
+    pes::team::RollTeam rt;
+    rt.skipped = (u32(e, t + 0x420) & 0x1C000000) != 0 || (e[t + 0x41C] & 0x7F) == 0x7B;
+    rt.user_club = e[t + 0x41D] != 0xFF;
+    const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
+    const size_t n = u32(e, t + 0x424) >> 16 & 0x7F;
+    for (size_t k = 0; k < n; ++k) {
+      const size_t p = (u64(e, t + 0x14C + 8 * k) & 0xFFFF) * kPlayerSize;
+      pes::team::RollPlayer pl;
+      pl.id = uint32_t(p / kPlayerSize);
+      pl.age = int(u32(e, p + 28) & 63);
+      pl.available = e[p + 0x148] == 0;
+      size_t slot = 40;  // first formation slot holding roster index k
+      for (size_t s = 0; s < 40; ++s) if (e[f + 0x220 + s] == k) { slot = s; break; }
+      pl.in_xi = slot < 11;
+      rt.roster.push_back(pl);
+    }
+    out.push_back(std::move(rt));
+  }
+  return out;
+}
+
+std::vector<pes::team::DevSamplePlayer> load_dev_players(const std::vector<uint8_t>& e) {
+  std::vector<pes::team::DevSamplePlayer> out;
+  const size_t n = u32(e, 0xD0BCE8), nteams = u32(e, 0xD0BCEC);
+  for (size_t i = 0; i < n; ++i) {
+    const size_t p = i * kPlayerSize;
+    pes::team::DevSamplePlayer d;
+    d.present = u32(e, p + 0x30) != 0;
+    d.state = int(u32(e, p + 0x13C) & 0xF);
+    d.phase = e[p + 0x150];
+    d.bucket = int(u32(e, p + 0x140) >> 30);
+    d.progress = e[p + 0x155];
+    const auto g = getters(e, p);
+    std::copy(g.begin(), g.end(), d.f.begin());
+    auto dw = [&](int k) { return u32(e, p + size_t(4 * k)); };
+    d.f[0x29] = int32_t(dw(8) >> 22 & 3);
+    d.f[0x2C] = e[p + 0x23] & 3;
+    d.f[0x2D] = int32_t(dw(7) & 0x3F);
+    d.f[0x30] = int32_t(dw(6) >> 28 & 7);
+    for (int k = 0x40; k < 0x60; ++k) d.f[size_t(k)] = int32_t(dw(9) >> (k - 0x40) & 1);
+    for (int k = 0x60; k < 0x80; ++k) d.f[size_t(k)] = int32_t(dw(10) >> (k - 0x60) & 1);
+    out.push_back(d);
+  }
+  // The first team with a user flag; its roster players are the user's.
+  for (size_t i = 0; i < nteams; ++i) {
+    const size_t t = kTeams + i * kTeamSize;
+    if (e[t + 0x41D] == 0xFF) continue;
+    for (size_t k = 0, c = u16(e, t + 0x426) & 0x7F; k < c; ++k) {
+      const size_t id = u64(e, t + 0x14C + 8 * k) & 0xFFFF;
+      if (id < out.size()) out[id].user_club = true;
+    }
+    break;
+  }
+  return out;
 }
 
 pes::competition::TieRules load_tie_rules(const std::vector<uint8_t>& e, size_t m) {

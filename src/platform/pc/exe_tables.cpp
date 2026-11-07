@@ -1,5 +1,6 @@
 #include "pc/exe_tables.h"
 
+#include <cstring>
 #include <iterator>
 
 #include "pc/pe_read.h"
@@ -46,6 +47,50 @@ pes::team::RatingTables read_rating_tables(const std::string& exe) {
   t.bonus_nopos = ints(0x142B48058, 13);
   t.slots22 = ints(0x142B480D0, 22);
   t.table = ints(0x142B48130, 100);
+  return t;
+}
+
+std::vector<pes::team::YoungRollRow> read_young_roll_table(const std::string& exe) {
+  const std::string raw = pe_read(exe, 0x1428C3A80, 22 * 8);
+  std::vector<pes::team::YoungRollRow> t;
+  if (raw.size() != 22 * 8) return t;
+  for (size_t i = 0; i < 22; ++i) {
+    pes::team::YoungRollRow r;
+    r.age = uint8_t(raw[i * 8]);
+    r.in_xi = raw[i * 8 + 1] != 0;
+    const uint32_t bits = pe_u32(raw, i * 8 + 4);
+    std::memcpy(&r.percent, &bits, 4);
+    t.push_back(r);
+  }
+  return t;
+}
+
+pes::team::DevTables read_dev_tables(const std::string& exe) {
+  auto ints = [&](uint64_t va, size_t n) {
+    std::vector<int32_t> v;
+    const std::string raw = pe_read(exe, va, n * 4);
+    if (raw.size() == n * 4) for (size_t i = 0; i < n; ++i) v.push_back(int32_t(pe_u32(raw, i * 4)));
+    return v;
+  };
+  auto flt = [](const std::string& raw, size_t o) { const uint32_t b = pe_u32(raw, o); float f; std::memcpy(&f, &b, 4); return f; };
+  pes::team::DevTables t;
+  const auto e = ints(0x1429852A0, 29 * 7);
+  for (size_t i = 0; i + 7 <= e.size(); i += 7) t.entries.push_back({e[i], e[i + 1], e[i + 2], e[i + 3], e[i + 4], e[i + 5], e[i + 6]});
+  const std::string rows = pe_read(exe, 0x1429855D0, 8 * 24);
+  if (rows.size() == 8 * 24)
+    for (size_t r = 0; r < 8; ++r) {
+      pes::team::DevTables::Row row;
+      row.cat = int32_t(pe_u32(rows, r * 24));
+      for (size_t k = 0; k < 5; ++k) row.factor[k] = flt(rows, r * 24 + 4 + 4 * k);
+      t.rows.push_back(row);
+    }
+  const auto s = ints(0x142985690, 41 * 5);
+  for (size_t i = 0; i + 5 <= s.size(); i += 5) t.skills.push_back({s[i], s[i + 1], s[i + 2], s[i + 3], s[i + 4]});
+  t.ability_ids = ints(0x142978FD0, 29);
+  t.skill_ids = ints(0x142979100, 41);
+  t.pairs = ints(0x14297B0C0, 8);
+  const std::string ph = pe_read(exe, 0x1429848E0, 23 * 0x30);
+  if (ph.size() == 23 * 0x30) for (size_t i = 0; i < 23; ++i) t.phase_category.push_back(uint8_t(ph[i * 0x30]));
   return t;
 }
 

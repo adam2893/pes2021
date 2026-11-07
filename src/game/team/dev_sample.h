@@ -1,0 +1,61 @@
+// ML_PlayerDevelopment_DailySample (game 0x141328230 sample pass, draws at 0x141328285 / 0x14132890D /
+// 0x14132895B; confidence probable) and PlayerDev_ComputeRecord (0x1415396D0 with 0x1415399D0). fidelity: exact on
+// probe 37 (tests/game/dev_sample_test.cpp): 593 of 593 draw bounds, +0x155 for 465 of 465, record bytes for
+// 145 of 145 (models: src/tools/analysis/day37.py, devrecord37.py). Tables come from the exe via the platform layer.
+// shortcut: the game compares the player's team with the user's team handle; the caller flags user_club instead.
+#pragma once
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+#include "competition/league_order.h"
+#include "team/rating.h"
+
+namespace pes::team {
+
+constexpr size_t kDevFields = 0x80;  // Player_GetField ids 0..0x7F (0x40..0x7F are single-bit skill flags)
+
+struct DevTables {
+  struct Row { int32_t cat = 0; std::array<float, 5> factor{}; };
+  std::vector<std::array<int32_t, 7>> entries;   // 29 x {ability slot, kind, cat x4, position mask}   0x1429852A0
+  std::vector<Row> rows;                         // 8 x {cat, 5 floats}                                0x1429855D0
+  std::vector<std::array<int32_t, 5>> skills;    // 41 x {skill slot, cat a, delta a, cat b, delta b}  0x142985690
+  std::vector<int32_t> ability_ids;              // 29 getter ids   0x142978FD0
+  std::vector<int32_t> skill_ids;                // 41 getter ids   0x142979100
+  std::vector<int32_t> pairs;                    // 4 x 2 category pairs   0x14297B0C0
+  std::vector<int32_t> phase_category;           // 23 phase categories (byte 0 of PlayerDev_Phases rows, 0x1429848E0)
+  bool complete() const {
+    return entries.size() == 29 && rows.size() == 8 && skills.size() == 41 && ability_ids.size() == 29 &&
+           skill_ids.size() == 41 && pairs.size() == 8 && phase_category.size() == 23;
+  }
+};
+
+struct DevSamplePlayer {
+  bool present = true;      // record in use (+0x30 != 0)
+  bool user_club = false;
+  int state = 0;            // +0x13C & 0xF; 3 and 5 are not sampled
+  int phase = 0;            // +0x150
+  int bucket = 0;           // +0x140 >> 30
+  int progress = 0;         // +0x155
+  std::array<int32_t, kDevFields> f{};  // Player_GetField values by id (first kGetters are the rating inputs)
+};
+
+struct DevStep {
+  size_t index = 0;         // player index
+  bool stepped = false;
+  int progress = 0;         // +0x155 after the pass
+  std::array<int, 4> record{};  // +0x151..+0x154 as signed bytes, set when stepped
+};
+
+// Development record bytes (signed, -100..100) from abilities, age, skills and position group.
+std::array<int, 4> dev_record(const DevSamplePlayer& p, const DevTables& t);
+
+// Sample pass: r = Below(n / 500), players with index % (n / 500) == r are visited in index order. A visited
+// player may draw Below(4) (phase category 3, continues on >= 1) or Below(3) (category 5 with bucket < 2,
+// continues on >= 2), then Below(100): >= min(100, registered rating) and progress < 0xFC steps +3 (cap 0xFF)
+// and gets the record. Returns one entry per player that reached the last draw. Fewer than 500 players: no pass.
+std::vector<DevStep> daily_dev_sample(std::span<const DevSamplePlayer> players, const DevTables& t,
+                                      const RatingTables& rt, competition::Xorshift128& rng);
+
+}  // namespace pes::team

@@ -1295,6 +1295,15 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - `src/tools/rtti_map.py` output (`private-reference/rtti/vtables.tsv`) holds these classes with their vtables. It is the map for reading the transfer subsystem.
 - What the results feed (offers to players, AI-to-AI transfers) is not read. Open.
 
+### 2026-11-07: the ML part of the player record, from a community cheat table (Track B)
+
+- The Cheat Engine table "PES 2021 v21.1.0" by xAranaktu (`private-reference/ext/ct/`, read only) labels the Master League tail of the 0x17C in-memory player record. Rows are in `db/seeds/structs/findings1.tsv` (PlayerRecord). Checked against the probe 40 and 41 snapshots:
+  - **Stamina** (+0x146 bits 0-6) and **form arrow** (+0x147 bits 0-2) are the fields already modelled as stamina and condition. **confirmed** (they agree with our earlier findings).
+  - **Contract end** is +0x138 (year), +0x13A (month), +0x13B (day). Years run 2021 to 2028, and months are only 1 or 8. **probable**. Across the rollover, contracts ending in 2022 drop from 2,570 to 758 while 2024 to 2027 rise, which looks like renewals at the season change (guess).
+  - +0x151..+0x154 are four **personality axes** (team player/lone wolf, passion/composure, technique/strength, insight/instinct). These are the 4 signed bytes that `PlayerDev_ComputeRecord` writes (probe 37), so that "development record" is the personality profile. **probable**.
+  - Salary (+0x15C), market value (+0x174), affection (+0x13E), days unavailable (+0x148), and the transfer- and loan-listed bits (+0x14A) are **guess** (label only; the values look plausible).
+- The table also locates the club budget at a base +0x16ECBF4 (transfer) and +0x16ECC08 (salary) through an injected pointer. That base is not EditData, so it has not been carried over.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

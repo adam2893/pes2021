@@ -40,3 +40,15 @@ PlayerRecord	0x30	0x4	id	u32	probable	matches Player.bin id for Alexis Sanchez 3
 PlayerRecord	0x160	0x4	loan_owner	TeamHandle	probable	target team of MLTransfer_LoanReturns_Run moves; reset to invalid by the move
 PlayerRecord	0x16c	0x4	loan_end	Date	probable	compared year u16 / month u8 / day u8 with the ML date; Player.bin +0x10 holds it as YYYYMMDD
 EditData	0x178946c	0x4	ml_date	Date	probable	MLTransfer_LoanReturns_Run compare value; probe 23 argument 0x010807E4 = 2020-08-01
+PlayerRecord	0x138	0x2	contract_end_year	u16	probable	cheat table v21.1.0 (xAranaktu); snapshots: 2021..2028, 0xFFFF for about 150-230 records
+PlayerRecord	0x13a	0x1	contract_end_month	u8	probable	cheat table; snapshots: only 1 or 8 (winter and summer windows)
+PlayerRecord	0x13b	0x1	contract_end_day	u8	probable	cheat table
+PlayerRecord	0x13e	0x1	affection	u8	guess	cheat table only
+PlayerRecord	0x146	0x1	stamina (bits 0-6), blinking form arrow (bit 7)	bits	probable	cheat table; stamina bits agree with Player_RecoverStamina (FINDINGS 2026-11-06)
+PlayerRecord	0x147	0x1	form arrow / condition (bits 0-2)	bits	probable	cheat table; the ML_Condition_UpdateTeam level (FINDINGS 2026-11-07)
+PlayerRecord	0x148	0x1	days unavailable (injury)	u8	guess	cheat table only
+PlayerRecord	0x14a	0x1	transfer listed (bit 1), loan listed (bit 2)	bits	guess	cheat table only
+PlayerRecord	0x151	0x4	personality axes (team player/lone wolf, passion/composure, technique/strength, insight/instinct)	i8[4]	probable	cheat table names; these are the 4 signed bytes PlayerDev_ComputeRecord writes (FINDINGS probe 37)
+PlayerRecord	0x155	0x1	impact	u8	guess	cheat table only
+PlayerRecord	0x15c	0x4	annual salary	u32	guess	cheat table; snapshot median 2065..2204 (units unknown)
+PlayerRecord	0x174	0x4	market value	u32	guess	cheat table; snapshot max 1800000, median 1250..2000 (units unknown)

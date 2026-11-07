@@ -1485,6 +1485,38 @@ The user chose an approximate model over an exact one: the exact path runs throu
 - `src/game/team/injury.h` (`injury_countdown`): days out minus days passed, floor 0. Only one injured player exists in all the dumps (probe 39, record 299: 7 days, then 3 after 4 days), and it matches. **probable**.
 - The tests needing game data skip unless PES_DATA (`eFootball-PES-2021/eFootball PES 2021/data`) and PES_PRIVATE (`private-reference`) are set. With both set, the full ctest is 31 of 31.
 
+### 2026-11-07: the ML day driver runs in the host and replays probes 38 and 40 (Track C, with Track B rules)
+
+- `src/game/ml/ml_day.{h,cpp}` holds the `pes::ml::World` and `run_day`. `run_day` runs one ML day in the game's order:
+  1. CPU matches dated today (match-record order);
+  2. the weekly roll;
+  3. one unmodelled draw (`0x1412E0063`);
+  4. the development sample;
+  5. the user club's month pass (unmodelled);
+  6. injuries;
+  7. the condition pass;
+  8. the user club's boost;
+  9. the transfer area (unmodelled).
+  `run_season_switch` and `run_preseason_day` wrap the approximate development, retirement, regen and transfer models. The platform layer gains `load_ml_world` (EditData dump to World) and `read_ml_tables` (exe). The CLI: `pes_host --data <dir> --ml-days <dump> <n>` runs n days with a fixed seed and prints the systems that ran each day. It runs from `edit40_1.bin`. **confirmed** (run).
+- Test `ml_day_replay` (PES_DATA, PES_PRIVATE) splits each logged span into system blocks by draw site. It checks the driver's block order and, with each system resynchronised to the logged generator state at its block, the modelled systems' draws and results:
+
+  | Check | Probe 38 (days 75, 76, 79) | Probe 40 (days 149 to 180) |
+  |---|---|---|
+  | Block order | 3 of 3 spans | 19 of 19 spans |
+  | CPU matches, exact bounds | 242 of 242 | 419 of 420 (miss: record 6375, span 4) |
+  | Weekly roll | 0 of 1 | 7 of 7 |
+  | Development sample | 3 of 3 | 19 of 19 |
+  | Condition pass | 3 of 3 (15,107 of 15,107 levels) | 10 of 14 |
+  | Boost | 1 of 1 | 1 of 1 |
+
+  The 4 probe 40 condition misses are the national-team spans whose squads lost stamina (−19 to −25) in a match earlier in the span. That stamina loss is not modelled (`days38.py` takes it from the next dump instead). The probe 38 weekly miss gives 8 more players than the log, probably from match injuries (+0x148), which are not modelled. **confirmed** (ctest).
+- Rules the replay corrected or added:
+  - **Weekly roll.** The roll runs once per span if any day in [day, day + days passed) has day-of-year mod 7 equal to 6 or 0. My rule from the decompile (the start day mod 7 is 6 or 0) fails probe 40 span 5. Span 3 holds two such days but rolls once. **probable**.
+  - **User-club matches are simulated in these probes** (they have match-sim lines and draws), because the user simmed them. With user-match simulation on, the draw counts are equal, but one bound around draws 50 to 60 differs, probably the team rating of the user's lineup. 0 of 5 exact. Open.
+  - **Day stepping.** From day 174 the game advances one day at a time (174 to 180) although the next matches are dated later. Each condition pass is for the date the span ends on, and it is skipped when no match falls on that date. The rule for where the game stops is unknown; the driver takes a stop date as an option.
+  - **When blocks are present.** The month pass, the injury draws and the transfer area appear on some days only. The replay takes their presence from the log. Free-run guesses: the month pass is skipped for competition 108 (one sample), and the boost too. Free-running with those guesses, the block order matches only 6 of 19 probe 40 spans.
+- Not modelled: match stamina loss and injuries, the month pass, injury draws, transfer-area draws, trait-10 boost squads, age changes, and the stop-day rule. The World carries no contract or listing data, so the transfer model sees defaults. The season-switch wrapper has a smoke check only (17,167 developed, 719 retired, 734 deals).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

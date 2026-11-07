@@ -94,4 +94,27 @@ pes::team::DevTables read_dev_tables(const std::string& exe) {
   return t;
 }
 
+pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe) {
+  pes::team::BoostPhaseTable t;
+  const std::string raw = pe_read(exe, 0x142984F60, 23 * 0x24);
+  if (raw.size() != 23 * 0x24) return t;
+  for (size_t i = 0; i < 23; ++i) {
+    t.cls.push_back(uint8_t(raw[i * 0x24 + 1]));
+    std::array<int, 5> tr{};
+    for (size_t k = 0; k < 5; ++k) tr[k] = int(pe_u32(raw, i * 0x24 + 0x10 + 4 * k));
+    t.traits.push_back(tr);
+  }
+  return t;
+}
+
+pes::ml::MlTables read_ml_tables(const std::string& exe) {
+  pes::ml::MlTables t;
+  t.rating = read_rating_tables(exe);
+  t.dev = read_dev_tables(exe);
+  t.roll = read_young_roll_table(exe);
+  t.boost = read_boost_phase_table(exe);
+  t.rivals = read_rival_pairs(exe);
+  return t;
+}
+
 }  // namespace pes::platform

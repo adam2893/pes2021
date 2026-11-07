@@ -1,0 +1,151 @@
+// Master League day driver: chains the ported per-day systems in the order the game runs them (probe 38 log order,
+// confirmed by the draw-site blocks of probes 38 and 40; guide track C). Pure logic on plain data: the platform layer
+// builds an MlWorld from an EditData dump (src/platform/pc/editdata.h); nothing here knows the game's layouts.
+//
+// One run_day call = one ML "day step": the CPU matches dated today, then the advance to the next date that has
+// matches (days_passed >= 1). Order inside the step (fidelity per system):
+//   1 CPU matches, match-record order      exact (match_day.h); the user club's matches are skipped unless
+//                                           MlOptions::sim_user_matches (the probe logs show the game simulating them)
+//   2 weekly young-player roll             exact bounds (weekly_roll.h); firing rule probable, see weekly_due
+//   3 unmodelled draw (game 0x1412E0063)   hook only
+//   4 daily development sample             exact (dev_sample.h)
+//   5 user-club month pass                 unmodelled, hook only; presence rule is a guess (see kNoUserPassReg)
+//   6 injury countdown                     days out drop by the days passed (injury.h); the block's own draws unmodelled
+//   7 condition pass for the stop date     exact (condition.h), user-club stamina recovered first; skipped when no match is dated then
+//   8 user-club condition boost            exact on probe 39 (condition_boost.h), when the stop date has a user match
+//                                           (guess: not for competition 108, which has none in probes 38/40)
+//   9 transfer-area draws                  unmodelled, hook only
+// shortcut: the world keeps no injuries from matches, stamina loss, form or results; ages advance only at the season switch.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <vector>
+
+#include "competition/derby.h"
+#include "competition/league_order.h"
+#include "competition/match_sim.h"
+#include "team/condition_boost.h"
+#include "team/dev_sample.h"
+#include "team/rating.h"
+#include "team/weekly_roll.h"
+
+namespace pes::ml {
+
+// Date word: u16 year, u8 month, u8 day << 24 (0xFFFF year = no date).
+constexpr uint32_t make_date(int y, int m, int d) { return uint32_t(y) | uint32_t(m) << 16 | uint32_t(d) << 24; }
+constexpr bool has_date(uint32_t w) { return (w & 0xFFFF) != 0xFFFF; }
+int day_of_year(uint32_t date);      // 0-based
+int64_t day_number(uint32_t date);   // days since a fixed epoch, for differences
+uint32_t date_from_day_number(int64_t n);
+
+struct Player {
+  int age = 0;
+  int cond = 2;       // condition level 0..4
+  int stamina = 100;  // 0..100
+  int days_out = 0;   // injury days left; 0 = available
+  int field27 = 0;    // recovery input of Player_RecoverStamina
+  int field28 = 0;    // 0..7, condition-pass input
+  bool post_draw = true;
+};
+
+struct Team {
+  uint32_t handle = 0;
+  int kind = 0;               // 0 = no club (national or unassigned teams)
+  bool user = false;          // controlled by the user (the CPU lineup and roll skip it)
+  bool roll_skipped = false;  // the weekly roll's per-team skip flags
+  std::vector<uint32_t> roster;     // player indices, team order
+  std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
+  std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
+};
+
+struct Match {
+  uint32_t record = 0;  // index in the match table (the order matches are played in)
+  int reg = 0;          // competition regulation id (match word low 16 bits)
+  uint32_t date = 0;
+  uint32_t home = pes::competition::kInvalidTeamHandle, away = pes::competition::kInvalidTeamHandle;
+  pes::competition::TieRules rules;
+  int home_goals = -1, away_goals = -1;
+  bool played = false;
+};
+
+struct World {
+  std::vector<Team> teams;                         // team record order; handle & 0x3FFF is the index
+  std::vector<Player> players;
+  std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
+  std::vector<Match> matches;                      // dated matches, record order
+  uint32_t date = 0;                               // today's date word
+  int year = 2021;
+  int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
+  const Team* team_of(uint32_t handle) const;
+  Team* team_of(uint32_t handle);
+  const Team* user_team() const;                   // first user-controlled team
+};
+
+struct MlTables {
+  pes::team::RatingTables rating;
+  pes::team::DevTables dev;
+  std::vector<pes::team::YoungRollRow> roll;
+  pes::team::BoostPhaseTable boost;
+  std::vector<pes::competition::RivalPair> rivals;
+  bool complete() const { return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete(); }
+};
+
+enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer };
+const char* block_name(Block b);
+// True for systems whose draws this driver reproduces (the others draw nothing here).
+constexpr bool block_modelled(Block b) {
+  return b == Block::Match || b == Block::Weekly || b == Block::DevSample || b == Block::Condition || b == Block::Boost;
+}
+
+struct MlOptions {
+  bool sim_user_matches = false;
+  // Date word to advance to (must be after today). 0 = the next date that has matches. Probe 40 steps one day at a
+  // time from day 174 although matches are dated later, so the stop date is the caller's (calendar) decision.
+  uint32_t stop_date = 0;
+  // Called before every block starts (Match: item = match record index). Replay tests use it to resynchronise the
+  // generator to a logged state; free runs leave it empty and unmodelled blocks draw nothing.
+  std::function<void(Block, uint32_t item, pes::competition::Xorshift128&)> on_block;
+  // Overrides the default presence rule of MonthPass, Injury and Transfer (replay tests take it from a log).
+  std::function<bool(Block)> present;  // also overrides the boost
+};
+
+struct BlockReport {
+  Block kind = Block::Match;
+  uint32_t item = 0;    // Match: record index
+  uint32_t draws = 0;   // generator calls made in the block (Next counts one)
+  std::vector<uint32_t> bounds;  // the bounds drawn, Next as 0 (what tests compare with a log)
+};
+
+struct DayReport {
+  int day_before = 0, day_after = 0, days_passed = 0;
+  uint32_t date_before = 0, date_after = 0;
+  std::vector<BlockReport> blocks;       // in execution order
+  size_t matches_played = 0;
+  std::vector<uint32_t> user_matches_skipped;  // match records
+  size_t weekly_hits = 0;                // players whose roll draw was below 100
+  size_t dev_stepped = 0;
+  size_t cond_teams = 0, cond_players = 0;
+  int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
+  bool boost_derby = false;
+  bool advanced = false;                 // a next date with matches was found
+};
+
+// Is the weekly roll due when the world moves from `day` to `day + days_passed`? Probable rule fitted to probes 38 and
+// 40 (23 spans): once if any passed day d in [day, day + days_passed) has d % 7 == 6 or 0. The EditData day word
+// alone (w % 7 on the start day) fails probe 40 span 5 (159 -> 161); two such days in one span (153 -> 156) roll once.
+bool weekly_due(int day, int days_passed);
+
+// Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
+// (one day when there is none). Mutates the world; report may be null.
+void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport* report = nullptr,
+             const MlOptions& opt = {});
+
+// Season switch (probe 42 day 180 -> 181): season development for every club player, retirements with regens, ages +1,
+// and the approximate transfer model on the switch day. fidelity: approximate (development.h, transfer_model.h).
+struct SwitchReport { size_t developed = 0, retired = 0, deals = 0; };
+SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+// Preseason transfer day (probe day_index 181..211), approximate.
+size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
+
+}  // namespace pes::ml

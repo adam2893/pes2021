@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "competition/derby.h"
+#include "ml/ml_day.h"
 #include "team/dev_sample.h"
 #include "team/rating.h"
 #include "team/weekly_roll.h"
@@ -25,5 +26,11 @@ std::vector<pes::team::YoungRollRow> read_young_roll_table(const std::string& ex
 
 // Development tables for the daily sample and record; complete() is false on failure.
 pes::team::DevTables read_dev_tables(const std::string& exe);
+
+// Condition-boost phase table (23 rows of 0x24 bytes at 0x142984F60: class byte at +1, five trait ids at +0x10).
+pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe);
+
+// Everything the Master League day driver reads from the exe (rating, development, roll, boost, rival pairs).
+pes::ml::MlTables read_ml_tables(const std::string& exe);
 
 }  // namespace pes::platform

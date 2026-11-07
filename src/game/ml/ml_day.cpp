@@ -1,0 +1,355 @@
+#include "ml/ml_day.h"
+
+#include <algorithm>
+#include <utility>
+
+#include "match/match_day.h"
+#include "team/condition.h"
+#include "team/development.h"
+#include "team/injury.h"
+#include "transfer/transfer_model.h"
+
+namespace pes::ml {
+namespace {
+
+using pes::competition::Xorshift128;
+
+// Competition id of the user's matches that run neither the month pass nor the boost: probe 40 days 177 (id 108) has
+// neither draw block, day 179 (id 103) has both. shortcut: one sample; replace with the game's rule when read.
+constexpr int kNoUserPassReg = 108;
+
+// Days since 1970-01-01 of a proleptic Gregorian date, and back.
+int64_t days_from_civil(int y, int m, int d) {
+  y -= m <= 2;
+  const int64_t era = (y >= 0 ? y : y - 399) / 400;
+  const int64_t yoe = y - era * 400;
+  const int64_t doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  const int64_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097 + doe - 719468;
+}
+uint32_t date_from_day_number_impl(int64_t z) {
+  z += 719468;
+  const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+  const int64_t doe = z - era * 146097;
+  const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  const int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  const int64_t mp = (5 * doy + 2) / 153;
+  const int d = int(doy - (153 * mp + 2) / 5 + 1), m = int(mp < 10 ? mp + 3 : mp - 9);
+  return make_date(int(yoe + era * 400 + (m <= 2)), m, d);
+}
+
+// Captures the bounds a block draws while forwarding them to a trace the caller may have set.
+struct Tap {
+  Xorshift128& r;
+  std::vector<uint32_t>* prev;
+  std::vector<uint32_t> own;
+  explicit Tap(Xorshift128& rng) : r(rng), prev(rng.trace) { r.trace = &own; }
+  ~Tap() {
+    r.trace = prev;
+    if (prev) prev->insert(prev->end(), own.begin(), own.end());
+  }
+};
+
+pes::match::SimTeam sim_team(const World& w, const Team& t) {
+  pes::match::SimTeam s;
+  for (uint32_t idx : t.roster) {
+    pes::match::SimPlayer sp;
+    std::copy_n(w.dev[idx].f.begin(), pes::team::kGetters, sp.g.begin());
+    sp.cond = w.players[idx].cond;
+    sp.stamina = w.players[idx].stamina;
+    sp.available = w.players[idx].days_out == 0;
+    sp.post_draw = w.players[idx].post_draw;
+    s.roster.push_back(sp);
+  }
+  s.pos = t.pos;
+  std::copy_n(t.slots.begin(), 11, s.slots.begin());
+  s.cpu = !t.user;
+  s.post_count = t.roster.size();
+  return s;
+}
+
+size_t slot_of(const Team& t, size_t k) {  // first formation slot holding roster index k (40 = none)
+  for (size_t s = 0; s < t.slots.size(); ++s) if (t.slots[s] == k) return s;
+  return t.slots.size();
+}
+
+std::vector<pes::team::RollTeam> roll_teams(const World& w) {
+  std::vector<pes::team::RollTeam> out;
+  for (const Team& t : w.teams) {
+    pes::team::RollTeam rt;
+    rt.skipped = t.roll_skipped;
+    rt.user_club = t.user;
+    for (size_t k = 0; k < t.roster.size(); ++k) {
+      const Player& p = w.players[t.roster[k]];
+      rt.roster.push_back({t.roster[k], p.age, slot_of(t, k) < 11, p.days_out == 0});
+    }
+    out.push_back(std::move(rt));
+  }
+  return out;
+}
+
+}  // namespace
+
+uint32_t date_from_day_number(int64_t n) { return date_from_day_number_impl(n); }
+int day_of_year(uint32_t d) {
+  const int y = int(d & 0xFFFF);
+  return int(days_from_civil(y, int(d >> 16 & 0xFF), int(d >> 24)) - days_from_civil(y, 1, 1));
+}
+int64_t day_number(uint32_t d) { return days_from_civil(int(d & 0xFFFF), int(d >> 16 & 0xFF), int(d >> 24)); }
+
+const Team* World::team_of(uint32_t h) const {
+  const size_t i = h & 0x3FFF;
+  return h != pes::competition::kInvalidTeamHandle && i < teams.size() && teams[i].handle == h ? &teams[i] : nullptr;
+}
+Team* World::team_of(uint32_t h) { return const_cast<Team*>(std::as_const(*this).team_of(h)); }
+const Team* World::user_team() const {
+  for (const Team& t : teams) if (t.user) return &t;
+  return nullptr;
+}
+
+const char* block_name(Block b) {
+  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer"};
+  return n[int(b)];
+}
+
+bool weekly_due(int day, int days_passed) {
+  for (int d = day; d < day + days_passed; ++d) if (d % 7 == 6 || d % 7 == 0) return true;
+  return false;
+}
+
+void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
+  DayReport local;
+  DayReport& R = report ? *report : local;
+  R = {};
+  R.day_before = w.day;
+  R.date_before = w.date;
+  auto block = [&](Block k, uint32_t item, auto&& body) {
+    if (opt.on_block) opt.on_block(k, item, rng);
+    BlockReport b;
+    b.kind = k;
+    b.item = item;
+    {
+      Tap tap(rng);
+      body();
+      b.bounds = tap.own;
+    }
+    b.draws = uint32_t(b.bounds.size());
+    R.blocks.push_back(std::move(b));
+  };
+  auto present = [&](Block k, bool dflt) { return opt.present ? opt.present(k) : dflt; };
+
+  // 1. CPU matches dated today.
+  bool club_match = false, user_match_today = false;
+  for (Match& m : w.matches) {
+    if (m.played || m.date != w.date) continue;
+    const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
+    if (!h || !a) continue;
+    if ((h->user || a->user) && m.reg != kNoUserPassReg) user_match_today = true;
+    if ((h->user || a->user) && !opt.sim_user_matches) { R.user_matches_skipped.push_back(m.record); continue; }
+    block(Block::Match, m.record, [&] {
+      const auto out = pes::match::sim_cpu_match(sim_team(w, *h), sim_team(w, *a), m.rules, t.rating, rng);
+      m.home_goals = out.goals.home;
+      m.away_goals = out.goals.away;
+    });
+    m.played = true;
+    ++R.matches_played;
+    club_match = club_match || (!h->user && !a->user && h->kind != 0);
+  }
+
+  // The next date that has matches.
+  const int64_t today = day_number(w.date);
+  int64_t next = 0;
+  bool found = false;
+  uint32_t next_date = 0;
+  for (const Match& m : w.matches) {
+    if (!has_date(m.date)) continue;
+    const int64_t n = day_number(m.date);
+    if (n > today && (!found || n < next)) { next = n; next_date = m.date; found = true; }
+  }
+  if (opt.stop_date && day_number(opt.stop_date) > today) { next = day_number(opt.stop_date); next_date = opt.stop_date; found = true; }
+  const int days = found ? int(next - today) : 1;
+  R.days_passed = days;
+  R.advanced = found;
+
+  // 2. Weekly young-player roll.
+  if (weekly_due(w.day, days))
+    block(Block::Weekly, 0, [&] { R.weekly_hits = pes::team::weekly_young_roll(roll_teams(w), t.roll, rng).size(); });
+
+  // 3. Unmodelled draw.
+  block(Block::Unmodelled, 0, [] {});
+
+  // 4. Daily development sample.
+  block(Block::DevSample, 0, [&] {
+    for (const auto& s : pes::team::daily_dev_sample(w.dev, t.dev, t.rating, rng)) {
+      w.dev[s.index].progress = s.progress;
+      R.dev_stepped += s.stepped;
+    }
+  });
+
+  // 5. User-club month pass (unmodelled; presence guessed: a CPU club match was played today).
+  if (present(Block::MonthPass, club_match || user_match_today)) block(Block::MonthPass, 0, [] {});
+
+  // 6. Injury countdown.
+  for (Player& p : w.players) p.days_out = pes::team::injury_countdown(p.days_out, days);
+  if (present(Block::Injury, true)) block(Block::Injury, 0, [] {});
+
+  if (found) {
+    // 7. Condition pass: user-club stamina recovers first, then the teams of the next date, match-record order.
+    for (const Team& tm : w.teams)
+      if (tm.user)
+        for (uint32_t idx : tm.roster)
+          w.players[idx].stamina = pes::team::recover_stamina(w.players[idx].stamina, w.players[idx].field27, days);
+    std::vector<uint32_t> handles;
+    const Match* user_match = nullptr;
+    const Team* ut = w.user_team();
+    for (const Match& m : w.matches) {
+      if (m.date != next_date) continue;
+      handles.push_back(m.home);
+      handles.push_back(m.away);
+      if (!user_match && ut && (m.home == ut->handle || m.away == ut->handle)) user_match = &m;
+    }
+    if (!handles.empty()) block(Block::Condition, 0, [&] {
+      for (uint32_t h : handles) {
+        Team* tm = w.team_of(h);
+        if (!tm) continue;
+        std::vector<pes::team::ConditionInput> in;
+        for (uint32_t idx : tm->roster) in.push_back({w.players[idx].stamina, w.players[idx].field28});
+        const auto levels = pes::team::update_team_condition(in, rng);
+        for (size_t k = 0; k < levels.size(); ++k) w.players[tm->roster[k]].cond = levels[k];
+        ++R.cond_teams;
+        R.cond_players += levels.size();
+      }
+    });
+
+    // 8. Condition boost for the user club on its match day.
+    if (user_match && user_match->reg != kNoUserPassReg && present(Block::Boost, true)) {
+      Team* u = w.team_of(ut->handle);
+      const uint32_t opp = user_match->home == u->handle ? user_match->away : user_match->home;
+      R.boost_derby = pes::competition::rival_eligible(t.rivals, u->handle, opp);
+      std::vector<pes::team::BoostPlayer> squad;
+      for (size_t k = 0; k < u->roster.size(); ++k) {
+        const auto& d = w.dev[u->roster[k]];
+        const bool known = d.phase > 0 && d.phase < 23;
+        pes::team::BoostPlayer b;
+        b.phase_class = known ? t.boost.cls[size_t(d.phase)] : 0;
+        b.devcat6 = d.phase >= 0 && d.phase < 23 && t.dev.phase_category[size_t(d.phase)] == 6;
+        if (known)
+          for (int tr : t.boost.traits[size_t(d.phase)]) { b.trait10 |= tr == 10; b.trait14 |= tr == 14; }
+        b.bucket = d.bucket;
+        b.in_xi = slot_of(*u, k) < 11;
+        b.level = w.players[u->roster[k]].cond;
+        squad.push_back(b);
+      }
+      block(Block::Boost, 0, [&] { R.boost_raises = pes::team::apply_condition_boost(squad, R.boost_derby, rng); });
+      for (size_t k = 0; k < squad.size(); ++k) w.players[u->roster[k]].cond = squad[k].level;
+    }
+  }
+
+  // 9. Transfer-area draws (unmodelled).
+  if (present(Block::Transfer, true)) block(Block::Transfer, 0, [] {});
+
+  w.date = found ? next_date : date_from_day_number_impl(today + 1);
+  w.day = day_of_year(w.date);
+  w.year = int(w.date & 0xFFFF);
+  R.day_after = w.day;
+  R.date_after = w.date;
+}
+
+namespace {
+
+constexpr int kAbilityIds[pes::team::kDevAbilities] = {0xE, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A,
+                                                       0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27};
+
+pes::team::DevPlayer to_dev(const World& w, uint32_t idx) {
+  pes::team::DevPlayer d;
+  d.age = w.players[idx].age;
+  d.regpos = w.dev[idx].f[0];
+  for (size_t i = 0; i < d.ability.size(); ++i) d.ability[i] = w.dev[idx].f[size_t(kAbilityIds[i])];
+  return d;
+}
+void from_dev(World& w, uint32_t idx, const pes::team::DevPlayer& d) {
+  w.dev[idx].f[0] = d.regpos;
+  for (size_t i = 0; i < d.ability.size(); ++i) w.dev[idx].f[size_t(kAbilityIds[i])] = d.ability[i];
+}
+int rating_of(const World& w, uint32_t idx, const MlTables& t) {
+  std::array<int32_t, pes::team::kGetters> g;
+  std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+  return pes::team::player_rating(g, t.rating);
+}
+
+// Club view for the transfer model: teams with a club kind, ratings from the squad's player ratings.
+pes::transfer::World transfer_world(const World& w, const MlTables& t) {
+  pes::transfer::World tw;
+  tw.next_player_id = uint32_t(w.players.size());
+  for (size_t i = 0; i < w.teams.size(); ++i) {
+    const Team& tm = w.teams[i];
+    if (tm.kind == 0 || tm.roster.empty()) continue;
+    pes::transfer::Club c;
+    c.id = uint32_t(i);
+    std::vector<uint8_t> r;
+    for (uint32_t idx : tm.roster) {
+      const int v = rating_of(w, idx, t);
+      r.push_back(uint8_t(v));
+      c.squad.push_back({idx, v, w.players[idx].age, 0, 2022});
+    }
+    c.rating = pes::team::team_rating(r);
+    tw.clubs.push_back(std::move(c));
+  }
+  return tw;
+}
+
+size_t apply_deals(World& w, const std::vector<pes::transfer::Deal>& deals, Xorshift128& rng) {
+  for (const auto& d : deals) {
+    if (d.from >= 0) {
+      auto& src = w.teams[size_t(d.from)].roster;
+      src.erase(std::remove(src.begin(), src.end(), d.player), src.end());
+    }
+    if (d.player >= w.players.size()) {  // a free signing: a new youth record
+      Player p;
+      p.age = 16;
+      w.players.push_back(p);
+      w.dev.emplace_back();
+      from_dev(w, uint32_t(w.players.size() - 1), pes::team::make_regen(rng));
+    }
+    w.teams[d.to].roster.push_back(d.player);
+  }
+  return deals.size();
+}
+
+}  // namespace
+
+SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
+  SwitchReport rep;
+  std::vector<pes::transfer::Player> regens;
+  for (Team& tm : w.teams) {
+    if (tm.kind == 0) continue;
+    std::vector<uint32_t> keep;
+    for (uint32_t idx : tm.roster) {
+      auto d = to_dev(w, idx);
+      pes::team::apply_season_development(d, rng);
+      from_dev(w, idx, d);
+      ++rep.developed;
+      if (pes::team::retires(w.players[idx].age, rng)) {
+        from_dev(w, idx, pes::team::make_regen(rng));
+        w.players[idx].age = 16;
+        regens.push_back({idx, rating_of(w, idx, t), 16, 0, 0});
+        ++rep.retired;
+      } else {
+        ++w.players[idx].age;
+        keep.push_back(idx);
+      }
+    }
+    tm.roster = std::move(keep);
+  }
+  auto tw = transfer_world(w, t);
+  tw.regens = std::move(regens);
+  rep.deals = apply_deals(w, pes::transfer::run_switch_day(tw, rng), rng);
+  return rep;
+}
+
+size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
+  auto tw = transfer_world(w, t);
+  return apply_deals(w, pes::transfer::run_preseason_day(tw, day_index, rng), rng);
+}
+
+}  // namespace pes::ml

@@ -127,6 +127,59 @@ std::vector<pes::team::DevSamplePlayer> load_dev_players(const std::vector<uint8
   return out;
 }
 
+pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
+  pes::ml::World w;
+  constexpr size_t kMatches = 0xE9FF08, kMatchCount = 13000;
+  w.dev = load_dev_players(e);
+  for (size_t i = 0; i < w.dev.size(); ++i) {
+    const size_t p = i * kPlayerSize;
+    pes::ml::Player pl;
+    pl.age = int(u32(e, p + 28) & 63);
+    pl.cond = e[p + 0x147] & 7;
+    pl.stamina = e[p + 0x146] & 0x7F;
+    pl.days_out = e[p + 0x148];
+    pl.field27 = int(u32(e, p + 24) >> 21 & 0x7F);
+    pl.field28 = int(u32(e, p + 20) >> 28 & 7);
+    pl.post_draw = (e[p + 0x14A] & 1) == 0;
+    w.players.push_back(pl);
+  }
+  const size_t nteams = u32(e, 0xD0BCEC);
+  for (size_t i = 0; i < nteams; ++i) {
+    const size_t t = kTeams + i * kTeamSize;
+    pes::ml::Team tm;
+    tm.handle = u32(e, t);
+    tm.kind = e[t + 0x41C] & 0x7F;
+    tm.user = e[t + 0x41D] != 0xFF;
+    tm.roll_skipped = (u32(e, t + 0x420) & 0x1C000000) != 0 || tm.kind == 0x7B;
+    const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
+    for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
+    for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];
+    for (size_t k = 0, n = u32(e, t + 0x424) >> 16 & 0x7F; k < n; ++k) {
+      const size_t id = u64(e, t + 0x14C + 8 * k) & 0xFFFF;
+      if (id < w.players.size()) tm.roster.push_back(uint32_t(id));
+    }
+    w.teams.push_back(std::move(tm));
+  }
+  for (size_t i = 0; i < kMatchCount; ++i) {
+    const size_t o = kMatches + i * kMatchSize;
+    pes::ml::Match m;
+    m.date = u32(e, o + 8);
+    if (!pes::ml::has_date(m.date)) continue;
+    m.record = uint32_t(i);
+    m.reg = int(u32(e, o + 4) & 0xFFFF);
+    m.home = u32(e, o + 0x14);
+    m.away = u32(e, o + 0x18);
+    m.rules = load_tie_rules(e, o);
+    w.matches.push_back(m);
+  }
+  w.date = u32(e, 0x1642A24);
+  w.day = int(u32(e, 0x1642A1C) & 0xFFFF);
+  w.year = int(w.date & 0xFFFF);
+  return w;
+}
+
+uint32_t load_ml_date(const std::vector<uint8_t>& e) { return u32(e, 0x1642A24); }
+
 pes::competition::TieRules load_tie_rules(const std::vector<uint8_t>& e, size_t m) {
   const uint32_t w = u32(e, m + 4);
   const int16_t reg = int16_t(w & 0xFFFF);

@@ -18,6 +18,7 @@
 #include "formats/ftex/ftex.h"
 #include "group_cli.h"
 #include "season_cli.h"
+#include "ml_cli.h"
 #include "vfs/vfs.h"
 
 static const float kClear[4] = {0.05f, 0.30f, 0.12f, 1.0f};  // pitch green
@@ -144,6 +145,14 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--knockouts") == 0) knockouts = argv[i + 1];
         if (std::strcmp(argv[i], "--continental") == 0) continental = argv[i + 1];
     }
+    for (int i = 1; i + 2 < argc; ++i)
+        if (std::strcmp(argv[i], "--ml-days") == 0) {  // headless: --data <dir> --ml-days <dump> <n>
+            if (!data_dir) {
+                std::fprintf(stderr, "--ml-days needs --data <dir>\n");
+                return 2;
+            }
+            return pes::platform::run_ml_days(data_dir, argv[i + 1], int(std::strtol(argv[i + 2], nullptr, 10)));
+        }
     if (season) {  // headless: no SDL init
         if (!data_dir) {
             std::fprintf(stderr, "--season needs --data <dir>\n");

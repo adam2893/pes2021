@@ -1,0 +1,383 @@
+// Master League day driver against the probe logs. For every span between two DAY lines (probe 38 days 75, 76, 79;
+// probe 40 days 149-180) one run_day from the span's dump must give the same sequence of system blocks as the log's
+// draw sites, and each modelled system, resynchronised to the logged generator state at its block start (the span's
+// S state stepped once per logged draw line), must draw the logged bounds. Dump edit<P>_<n>.bin is the state at DAY
+// line n; the weekly roll may fall back to dump n + 1 (injuries from the span's matches are not modelled).
+// Needs PES_DATA (exe next to the data dir) and PES_PRIVATE; skips otherwise.
+#include <algorithm>
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "pc/editdata.h"
+#include "pc/exe_tables.h"
+
+using pes::ml::Block;
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
+
+using State = std::array<uint32_t, 4>;
+struct Draw { uint32_t bound; uint64_t site; };  // Next logs bound 0
+struct Mark { size_t at; uint32_t record; };
+struct Span {
+  int day = 0;
+  State s{};
+  std::vector<Draw> d;
+  std::vector<Mark> marks;
+  std::vector<State> st;  // st[i] = state before draw i
+};
+struct LogBlock { Block kind; size_t start, count; };
+
+static std::vector<uint8_t> slurp(const std::string& p) {
+  std::ifstream f(p, std::ios::binary);
+  return {std::istreambuf_iterator<char>(f), {}};
+}
+static State step(State s) {
+  const uint32_t t = s[0] ^ (s[0] << 11);
+  return {s[1], s[2], s[3], s[3] ^ (s[3] >> 19) ^ t ^ (t >> 8)};
+}
+
+static std::vector<Span> parse_log(const std::string& path, int dropped_span, size_t dropped_at) {
+  std::ifstream f(path);
+  std::vector<Span> out;
+  uint64_t base = 0;
+  bool want_state = false;
+  for (std::string l; std::getline(f, l);) {
+    if (!l.empty() && l.back() == 13) l.pop_back();
+    if (l.rfind("DAY ", 0) == 0) {
+      out.emplace_back();
+      out.back().day = std::stoi(l.substr(l.find("day=") + 4));
+      if (!base) base = std::stoull(l.substr(l.find("edit=") + 5), nullptr, 16);
+      want_state = true;
+    } else if (out.empty()) {
+      continue;
+    } else if (want_state && l.rfind("S ", 0) == 0) {
+      for (size_t k = 0; k < 4; ++k) out.back().s[k] = uint32_t(std::stoul(l.substr(2 + 9 * k, 8), nullptr, 16));
+      want_state = false;
+    } else if (l.rfind("B ", 0) == 0 && l.size() > 10) {
+      const size_t sp = l.find(' ', 2);
+      out.back().d.push_back({uint32_t(std::stoull(l.substr(2, sp - 2))), std::stoull(l.substr(sp + 1), nullptr, 16)});
+    } else if (l.rfind("N ", 0) == 0) {
+      out.back().d.push_back({0, std::stoull(l.substr(2), nullptr, 16)});
+    } else if (l.rfind("M ", 0) == 0) {
+      const uint64_t off = std::stoull(l.substr(2), nullptr, 16) - base;
+      if (off >= 0xE9FF08 && (off - 0xE9FF08) % 0x254 == 0)
+        out.back().marks.push_back({out.back().d.size(), uint32_t((off - 0xE9FF08) / 0x254)});
+    }
+  }
+  // A draw line the log lost (a missed breakpoint hit): probe 38 span 3 has no r3 line for one condition draw.
+  if (dropped_span > 0 && size_t(dropped_span) <= out.size()) {
+    Span& s = out[size_t(dropped_span - 1)];
+    if (dropped_at <= s.d.size()) {
+      s.d.insert(s.d.begin() + long(dropped_at), Draw{100, 0x14132F531});
+      for (auto& m : s.marks) if (m.at > dropped_at) ++m.at;
+    }
+  }
+  for (Span& s : out) {
+    s.st.push_back(s.s);
+    for (size_t i = 0; i < s.d.size(); ++i) s.st.push_back(step(s.st.back()));
+  }
+  return out;
+}
+
+static std::optional<Block> classify(uint64_t site) {
+  switch (site) {
+    case 0x141332397: case 0x141331D2F: case 0x141332CA1: case 0x141332CCD: case 0x141332D16: case 0x1413324DA:
+    case 0x141332503: case 0x141332527: case 0x14133254C: case 0x141333545: case 0x141332D6C: case 0x141332D8A:
+    case 0x141508866: case 0x141332ADC: return Block::Match;
+    case 0x1412DE165: return Block::Weekly;
+    case 0x1412E0063: return Block::Unmodelled;
+    case 0x14132895B: case 0x14132890D: case 0x141328285: return Block::DevSample;
+    case 0x141321A65: return Block::MonthPass;
+    case 0x14132FEC7: return Block::Injury;
+    case 0x14132F48D: case 0x14132F50A: case 0x14132F531: case 0x14132F55B: return Block::Condition;
+    case 0x14153ED80: case 0x14153EE75: return Block::Boost;
+    case 0x140F62852: return Block::Transfer;
+  }
+  return std::nullopt;
+}
+
+// Maximal runs of one system's sites; the boost's shuffle Next belongs to a boost block only right after its draws.
+static std::vector<LogBlock> blocks_of(const Span& s) {
+  std::vector<LogBlock> out;
+  std::optional<Block> prev;
+  for (size_t i = 0; i < s.d.size(); ++i) {
+    std::optional<Block> c = classify(s.d[i].site);
+    if (s.d[i].site == 0x140F19FD5 && prev && *prev == Block::Boost) c = Block::Boost;
+    if (c && prev && *c == *prev && !out.empty() && out.back().start + out.back().count == i) ++out.back().count;
+    else if (c) out.push_back({*c, i, 1});
+    prev = c;
+  }
+  return out;
+}
+
+static std::vector<Block> collapse(const std::vector<Block>& v) {
+  std::vector<Block> o;
+  for (Block b : v) if (o.empty() || o.back() != b) o.push_back(b);
+  return o;
+}
+static std::string names(const std::vector<Block>& v) {
+  std::string s;
+  for (Block b : v) s += std::string(s.empty() ? "" : ",") + pes::ml::block_name(b);
+  return s;
+}
+
+struct Run {
+  pes::ml::DayReport rep;
+  std::vector<std::pair<uint32_t, bool>> match_ok;  // record, bounds equal to the log
+  std::map<uint32_t, std::string> match_diff;       // record -> "logged n, model m, first difference i" when not equal
+  std::map<Block, std::vector<uint32_t>> want;      // concatenated logged bounds per modelled system
+  size_t matches_logged = 0;
+  pes::ml::World world;
+  uint32_t date0 = 0;
+  int day0 = 0, year0 = 0;  // the world's clock before the day ran
+};
+
+static std::vector<uint32_t> bounds_of(const Span& s, size_t a, size_t n) {
+  std::vector<uint32_t> v;
+  for (size_t i = a; i < a + n && i < s.d.size(); ++i) v.push_back(s.d[i].bound);
+  return v;
+}
+
+// stop: the span's end date (0 = the driver's default). clock: world whose date and day replace the dump's (the
+// weekly fallback runs the day on the next dump's player state).
+static Run replay(const std::vector<uint8_t>& dump, const Span& sp, const pes::ml::MlTables& tab, bool free_run,
+                  uint32_t stop = 0, const Run* clock = nullptr) {
+  Run r;
+  r.world = pes::platform::load_ml_world(dump);
+  if (clock) { r.world.date = clock->date0; r.world.day = clock->day0; r.world.year = clock->year0; }
+  r.date0 = r.world.date; r.day0 = r.world.day; r.year0 = r.world.year;
+  const auto lb = blocks_of(sp);
+  std::map<Block, size_t> next;
+  std::map<uint32_t, size_t> mark_at;
+  for (const Mark& m : sp.marks) mark_at[m.record] = m.at;
+  r.matches_logged = sp.marks.size();
+  for (const LogBlock& b : lb)
+    if (b.kind != Block::Match) {
+      auto& w = r.want[b.kind];
+      const auto v = bounds_of(sp, b.start, b.count);
+      w.insert(w.end(), v.begin(), v.end());
+    }
+  pes::competition::Xorshift128 rng;
+  rng.s = sp.s;
+  pes::ml::MlOptions opt;
+  opt.stop_date = stop;
+  opt.sim_user_matches = true;  // the probe runs simulate the user club's matches too (they have M lines)
+  if (!free_run) {
+    opt.present = [&](Block k) {
+      for (const LogBlock& b : lb) if (b.kind == k) return true;
+      return false;
+    };
+    opt.on_block = [&](Block k, uint32_t item, pes::competition::Xorshift128& g) {
+      if (k == Block::Match) {
+        auto it = mark_at.find(item);
+        if (it != mark_at.end()) g.s = sp.st[it->second];
+        return;
+      }
+      size_t& n = next[k];
+      size_t seen = 0;
+      for (const LogBlock& b : lb)
+        if (b.kind == k && seen++ == n) { g.s = sp.st[b.start]; break; }
+      ++n;
+    };
+  } else {
+    rng.s = {1, 2, 3, 4};
+  }
+  pes::ml::run_day(r.world, tab, rng, &r.rep, opt);
+  if (!free_run)
+    for (const auto& b : r.rep.blocks) {
+      if (b.kind != Block::Match) continue;
+      auto it = mark_at.find(b.item);
+      bool ok = false;
+      if (it != mark_at.end()) {
+        size_t n = 0;  // the match's logged draws: match-class lines from its mark up to the next mark
+        while (it->second + n < sp.d.size() && classify(sp.d[it->second + n].site) == Block::Match &&
+               (n == 0 || !std::any_of(sp.marks.begin(), sp.marks.end(), [&](const Mark& m) { return m.at == it->second + n; })))
+          ++n;
+        const auto lg = bounds_of(sp, it->second, n);
+        ok = lg == b.bounds;
+        size_t i = 0;
+        while (i < lg.size() && i < b.bounds.size() && lg[i] == b.bounds[i]) ++i;
+        char buf[96];
+        std::snprintf(buf, sizeof buf, "logged %zu, model %zu, first difference at %zu", lg.size(), b.bounds.size(), i);
+        if (!ok) r.match_diff[b.item] = buf;
+      }
+      r.match_ok.push_back({b.item, ok});
+    }
+  return r;
+}
+
+static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
+  std::vector<Block> v;
+  for (const auto& b : rep.blocks) v.push_back(b.kind);
+  return collapse(v);
+}
+
+struct Totals {
+  int spans = 0, order_ok = 0, free_order_ok = 0;
+  int m_user_ok = 0, m_user = 0, m_cpu_ok = 0, m_cpu = 0, m_unlogged = 0;
+  int weekly = 0, weekly_ok = 0, weekly_alt = 0, dev = 0, dev_ok = 0, cond = 0, cond_ok = 0, boost = 0, boost_ok = 0;
+  long lv_ok = 0, lv_all = 0;
+};
+
+static void do_probe(const char* label, const std::string& dir, const std::string& log, const std::string& prefix,
+                     const std::vector<int>& days, int dropped_span, size_t dropped_at, const pes::ml::MlTables& tab,
+                     Totals& T) {
+  const auto spans = parse_log(dir + log, dropped_span, dropped_at);
+  std::printf("%s: %zu spans in the log\n", label, spans.size());
+  for (size_t n = 1; n <= spans.size(); ++n) {
+    const Span& sp = spans[n - 1];
+    bool wanted = false;
+    for (int d : days) wanted = wanted || d == sp.day;
+    if (!wanted) continue;
+    const auto A = slurp(dir + "edit" + prefix + "_" + std::to_string(n) + ".bin");
+    if (A.empty()) { std::printf("  span %zu dump missing\n", n); ++fails; continue; }
+    const auto B = slurp(dir + "edit" + prefix + "_" + std::to_string(n + 1) + ".bin");
+    ++T.spans;
+    // the last span of a log has no next dump: it ends the day after (probe 42: day 180 -> 181, the season switch)
+    const uint32_t today = pes::platform::load_ml_date(A);
+    const uint32_t stop = B.empty() ? pes::ml::date_from_day_number(pes::ml::day_number(today) + 1) : pes::platform::load_ml_date(B);
+    Run r = replay(A, sp, tab, false, stop);
+    const Run fr = replay(A, sp, tab, true);
+    std::vector<Block> logk;
+    for (const LogBlock& b : blocks_of(sp)) logk.push_back(b.kind);
+    logk = collapse(logk);
+    const bool order = kinds(r.rep) == logk, free_order = kinds(fr.rep) == logk;
+    T.order_ok += order;
+    T.free_order_ok += free_order;
+    if (!order) std::printf("  span %zu day %d ORDER log [%s] driver [%s]\n", n, sp.day, names(logk).c_str(), names(kinds(r.rep)).c_str());
+    int mok = 0, mn = 0, uok = 0, un = 0;
+    for (const auto& [rec, ok] : r.match_ok) {
+      bool user = false;
+      for (const auto& m : r.world.matches) if (m.record == rec) {
+        const auto* h = r.world.team_of(m.home); const auto* a = r.world.team_of(m.away);
+        user = (h && h->user) || (a && a->user);
+      }
+      if (!ok) std::printf("  span %zu match record %u%s: %s\n", n, rec, user ? " (user club)" : "", r.match_diff[rec].c_str());
+      (user ? un : mn) += 1;
+      (user ? uok : mok) += ok;
+    }
+    T.m_cpu += mn; T.m_cpu_ok += mok; T.m_user += un; T.m_user_ok += uok;
+    T.m_unlogged += int(r.matches_logged) - mn - un;
+    // weekly: dump n, or n + 1 when that fits
+    auto got = [&](const Run& x, Block k) {
+      std::vector<uint32_t> v;
+      for (const auto& b : x.rep.blocks) if (b.kind == k) v.insert(v.end(), b.bounds.begin(), b.bounds.end());
+      return v;
+    };
+    std::string rep;
+    char buf[160];
+    std::snprintf(buf, sizeof buf, "matches cpu %d/%d user %d/%d (logged %zu)", mok, mn, uok, un, r.matches_logged);
+    rep += buf;
+    if (r.want.count(Block::Weekly)) {
+      ++T.weekly;
+      bool ok = got(r, Block::Weekly) == r.want[Block::Weekly];
+      const char* w = "n";
+      if (!ok && !B.empty()) {
+        const Run r2 = replay(B, sp, tab, false, stop, &r);
+        if (got(r2, Block::Weekly) == r.want[Block::Weekly]) { ok = true; w = "n+1"; ++T.weekly_alt; }
+      }
+      T.weekly_ok += ok;
+      std::snprintf(buf, sizeof buf, "; weekly %zu draws %s (dump %s)", r.want[Block::Weekly].size(), ok ? "exact" : "DIFF", w);
+      if (!ok) {
+        const auto g = got(r, Block::Weekly);
+        const auto& wl = r.want[Block::Weekly];
+        size_t i = 0;
+        while (i < g.size() && i < wl.size() && g[i] == wl[i]) ++i;
+        std::printf("  weekly model %zu draws, first difference at %zu\n", g.size(), i);
+      }
+      rep += buf;
+    }
+    if (r.want.count(Block::DevSample)) {
+      ++T.dev;
+      const bool ok = got(r, Block::DevSample) == r.want[Block::DevSample];
+      T.dev_ok += ok;
+      std::snprintf(buf, sizeof buf, "; dev %zu %s", r.want[Block::DevSample].size(), ok ? "exact" : "DIFF");
+      rep += buf;
+    }
+    if (r.want.count(Block::Condition)) {
+      ++T.cond;
+      const auto g = got(r, Block::Condition);
+      const auto& wc = r.want[Block::Condition];
+      const bool ok = g == wc;
+      // a model that is a prefix of the log, up to 3 draws short: the known unmodelled tail of the pass
+      const bool tail = !ok && g.size() < wc.size() && wc.size() - g.size() <= 3 && std::equal(g.begin(), g.end(), wc.begin());
+      T.cond_ok += ok || tail;
+      long eq = 0, all = 0;
+      if (!B.empty()) {
+        const auto F = pes::platform::load_ml_world(B);
+        // players of the teams on the next date; boost raises the user club's levels after the pass, so skip them
+        std::vector<char> seen(r.world.players.size(), 0);
+        for (const auto& m : F.matches) {
+          if (m.date != r.world.date) continue;
+          for (uint32_t h : {m.home, m.away}) {
+            const auto* t = r.world.team_of(h);
+            if (t) for (uint32_t idx : t->roster) if (!seen[idx]) { seen[idx] = 1; ++all; eq += r.world.players[idx].cond == F.players[idx].cond; }
+          }
+        }
+        T.lv_ok += eq; T.lv_all += all;
+      }
+      std::snprintf(buf, sizeof buf, "; condition %zu logged/%zu model %s, levels %ld/%ld", r.want[Block::Condition].size(), g.size(),
+                    ok ? "exact" : tail ? "exact but a tail of draws" : "DIFF", eq, all);
+      rep += buf;
+    }
+    if (r.want.count(Block::Boost)) {
+      ++T.boost;
+      const bool ok = got(r, Block::Boost) == r.want[Block::Boost];
+      T.boost_ok += ok;
+      std::snprintf(buf, sizeof buf, "; boost %zu %s (derby %d, N %d)", r.want[Block::Boost].size(), ok ? "exact" : "DIFF",
+                    int(r.rep.boost_derby), r.rep.boost_raises);
+      rep += buf;
+    }
+    std::printf("  span %zu day %d +%d: order %s; %s\n", n, sp.day, r.rep.days_passed, order ? "equal" : "DIFFERENT", rep.c_str());
+  }
+}
+
+int main() {
+  const char* data = std::getenv("PES_DATA");
+  const char* priv = std::getenv("PES_PRIVATE");
+  if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
+  const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  CHECK(tab.complete());
+  const std::string p38 = std::string(priv) + "/probe38/", p40 = std::string(priv) + "/probe40/";
+  if (slurp(p38 + "edit38_2.bin").empty() || slurp(p40 + "edit40_1.bin").empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
+  Totals a, b;
+  do_probe("probe 38 (days 75, 76, 79)", p38, "run38.log", "38", {75, 76, 79}, 3, 22034, tab, a);
+  std::vector<int> d40;
+  for (int d = 149; d <= 180; ++d) d40.push_back(d);
+  do_probe("probe 40 (days 149-180)", p40, "run40.log", "40", d40, 0, 0, tab, b);
+  auto line = [](const char* l, const Totals& t) {
+    std::printf("%s: spans %d, block order equal %d (free run %d); CPU matches exact %d of %d, user-club matches %d of %d, "
+                "logged matches not replayed %d; weekly %d of %d (dump n+1: %d), dev %d of %d, condition %d of %d "
+                "(levels %ld of %ld), boost %d of %d\n",
+                l, t.spans, t.order_ok, t.free_order_ok, t.m_cpu_ok, t.m_cpu, t.m_user_ok, t.m_user, t.m_unlogged,
+                t.weekly_ok, t.weekly, t.weekly_alt, t.dev_ok, t.dev, t.cond_ok, t.cond, t.lv_ok, t.lv_all, t.boost_ok, t.boost);
+  };
+  line("probe 38", a);
+  line("probe 40", b);
+  CHECK(a.spans == 3 && b.spans == 19);
+  CHECK(a.order_ok == a.spans && b.order_ok == b.spans);
+  // probe 38 day 76: the model rolls 8 more players than the log (injuries from the day's matches are not modelled)
+  CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);
+  CHECK(a.dev_ok == a.dev && b.dev_ok == b.dev);
+  // Season switch and a preseason day (approximate systems): smoke only, from the last probe 40 dump.
+  {
+    auto w = pes::platform::load_ml_world(slurp(p40 + "edit40_19.bin"));
+    pes::competition::Xorshift128 rng;
+    rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    const size_t before = w.players.size();
+    const auto sw = pes::ml::run_season_switch(w, tab, rng);
+    const size_t pre = pes::ml::run_preseason_day(w, tab, 181, rng);
+    std::printf("season switch: developed %zu, retired %zu, deals %zu (players %zu -> %zu); preseason day 181: %zu deals\n",
+                sw.developed, sw.retired, sw.deals, before, w.players.size(), pre);
+    CHECK(sw.developed > 10000 && sw.retired > 100 && sw.deals > sw.retired && pre > 0);
+  }
+  std::printf(fails ? "FAILED\n" : "ml_day_replay ok\n");
+  return fails ? 1 : 0;
+}

@@ -7,6 +7,7 @@
 
 #include "competition/match_sim.h"
 #include "match/match_day.h"
+#include "ml/ml_day.h"
 #include "team/dev_sample.h"
 #include "team/weekly_roll.h"
 
@@ -25,5 +26,12 @@ std::vector<pes::team::RollTeam> load_roll_teams(const std::vector<uint8_t>& edi
 
 // All player records as development-sample inputs (the user club's players flagged).
 std::vector<pes::team::DevSamplePlayer> load_dev_players(const std::vector<uint8_t>& edit);
+
+// The whole Master League state the day driver uses: teams (roster, formation, flags), players (dev-sample inputs
+// plus condition, stamina, days out, age), dated match records in record order, today's date and day word.
+pes::ml::World load_ml_world(const std::vector<uint8_t>& edit);
+
+// Today's date word of a dump (the next dump's value is the stop date of a span).
+uint32_t load_ml_date(const std::vector<uint8_t>& edit);
 
 }  // namespace pes::platform

@@ -1,0 +1,7 @@
+$$ Probe 41: non-invasive snapshot of EditData and the generator state at the season 2 first preseason match.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "EDIT %p STATE %p\n", @$t3, poi(0x1437066a8)
+.writemem C:\games\PES2021\probe6\edit41_s2.bin @$t3 L0x1877068
+db poi(0x1437066a8) L20
+dw @$t3+0x1642A1C L1
+qd

@@ -1424,7 +1424,8 @@ The user chose an approximate model over an exact one: the exact path runs throu
   3. Pick sold players mostly from the transfer-listed and loan-listed players.
   4. Loans go to lower-value clubs, with the end dates above.
   5. Contract lengths and salary changes come from the distributions above.
-  This is not modelled or ported yet. Open: market value is 0 for about half the moved players, so +0x174 is a weak strength measure, and a rating-based team strength would be better. Fees and budgets are still unknown.
+  This is not modelled or ported yet.
+- **The listing flags change only in the preseason.** No player's +0x14A bits 1 or 2 change across probe 40's off-season dumps (days 149 to 180). Across the switch, 185 transfer listings and 77 loan listings are cleared. Each preseason day then adds 5 to 84 transfer listings (most in the first week: 61 to 84 a day on days 182 to 185) and 0 to 8 loan listings, and removes about as many as were sold. In all, 4,169 to 4,561 players are transfer-listed and 2,358 to 2,604 loan-listed. **confirmed** (dump diffs). Who sets the flags is not read; it is part of the club AI's daily step, guess. Open: market value is 0 for about half the moved players, so +0x174 is a weak strength measure, and a rating-based team strength would be better. Fees and budgets are still unknown.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 

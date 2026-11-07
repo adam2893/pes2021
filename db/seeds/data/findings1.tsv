@@ -102,3 +102,7 @@
 0x140f98970	site	PlayerSearch_CoinFlipFilter@Below100_0x700	probable	no	Below(100) coin flip when the bit is in 0x700 (instruction-level read; probe 40)
 0x1427ed4f0	table	ComAgentComponent_vtable	confirmed	no	RTTI .?AVComAgentComponent@offline@mode@@ (complete object locator before it)
 0x1427faa40	table	Layer1stProcess1_vtable	confirmed	no	RTTI .?AVLayer1stProcess1@offline@mode@@; 21 more Layer*Process vtables follow at stride 0x40 to 0x1427FAF80
+0x142984f70	table	ConditionBoost_PhaseTraits	probable	no	per dev phase (+0x150) 5 trait ids at 0x142984F70 + phase*0x24 (16 = none); traits 10, 14 and 6 put the player in ML_UserClub_ConditionBoost lists (read 2026-11-07)
+0x142984f61	table	ConditionBoost_PhaseClass	probable	no	byte at 0x142984F61 + phase*0x24: boost class 2, 3 or 4 sets the Below bound and offset; phases 6..22 = 2,3,0,0,3,0,3,3,2,4,2,3,4,4,0,0,3; fits all 39 day-132 bounds in probe 39 (2026-11-07)
+0x14153ed80	site	ML_UserClub_ConditionBoost@PlayerDraw	confirmed	no	Below(bound) per qualifying squad player; probe 39 day 132: 39 draws, bounds 1-3 as modelled by boost39.py (2026-11-07)
+0x140f19fd5	site	Std_ShuffleU64@Next	confirmed	no	Random_Xorshift128_Next per Fisher-Yates step; probe 39 day 132: 48 = 10 + 38 draws for the XI and squad shuffles (2026-11-07)

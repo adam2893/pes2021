@@ -1307,8 +1307,32 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 ### 2026-11-07: probe 40's off-season days through the day model (Track B)
 
 - `days38.py` on probe 40 (19 dumps, days 149 to 180): the condition passes on days 149, 151, 167, 168, 170, 171, 176 and 178 are exact (2413, 1472, 228, 3758, 107, 3907, 62 and 62 players). Day 163 is 217 of 228. Days 174, 175, 177 and 179 have no pass. **confirmed**.
-- **The passes on days 153 to 165 are national teams, not clubs.** Players whose condition changed belong to clubs everywhere (333 clubs), but 63 team records of 23 players (indices 555 to 656) hold more than half of them. 1,472 = 64 × 23. The passes then shrink to 1,283 and then 1,138 players, which fits a tournament with knockouts. **probable**. The match records hold no matches on those dates, so the model has no team list and falls back to a wrong date.
-- Every national-team player sampled has stamina 100, so the pass's first draws are consistent with the rule. But no subset of the team records in index order reproduces the final levels: a greedy fit accepts at most 2 teams. The squads the pass walks are therefore probably not the team records' rosters (call-up squads stored elsewhere, guess). Open: where the tournament's squads and fixtures live.
+- ~~The passes on days 153 to 165 are national teams with call-up squads stored elsewhere.~~ Wrong, corrected in the next entry.
+
+### 2026-11-07: every probe 40 off-season condition pass is exact (Track B)
+
+- **All condition passes on probe 40 days 149 to 178 now fit: 1472, 1472, 1472, 1283, 1138, 228, 2727, 228, 3758, 107, 3907, 62 and 62 players, every level equal to the next dump.** Day 163 is 228 of 228 (was 217). Probes 38 and 39 give the same results as before. **confirmed** (`src/tools/analysis/days38.py`).
+- The summer's national-team matches are in the match records like any other: 32 matches on each of June 3, 6 and 9 (2021), between teams 555 to 656 whose rosters hold 23 players. The pass walks those rosters in match-record order, as for clubs. Two bugs in `days38.py` hid this:
+  - June 3, 6 and 9 and April 2 and 5 all hold 1472 players, and a wrong date can still consume every draw. The tool took the first such date. It now ranks the dates by how many levels match the next dump.
+  - A match played earlier in the span changes its squads' stamina before the pass. Between days 156 and 159 every player of the 64 June squads drops from 100 to 78 to 81 (−19 to −25, 1472 of 1472), and the June 9 pass is exact only with that stamina. The tool now also tries each date with the pass squads' stamina taken from the next dump. **confirmed** for the fit. The drop applies to all 23 players of each squad, not just those who played. **probable**: dump 4 is before the June 6 matches and dump 5 is after them; which match causes it is inferred.
+- June 11, 13 and 17 (1283, 1138 and 2727 players) are club matches with rosters of 18 to 39, not tournament knockouts as I guessed before.
+- The day-163 misses (11 players) came from stale stamina, not a user-club boost. Probe 39 day 132 (4220 of 4231, one Liverpool XI one level above) is not a stamina effect: stamina from the next dump does not fix it, so it stays attributed to `ML_UserClub_ConditionBoost` (above, not modelled). Probe 39 day 128 is still attributed to the wrong date.
+
+### 2026-11-07: the user club's condition boost modelled; probe 39 day 132 exact (Track B)
+
+- **`ML_UserClub_ConditionBoost` (`0x14153E490`) is modelled in `src/tools/analysis/boost39.py`. On top of the condition pass, probe 39 day 132 gives 39 of 39 Liverpool levels equal to the next dump (the pass alone: 28).** The other user-club days with the boost's draws are also exact, with N = 0: probe 38 days 74 and 76, probe 39 day 139 and probe 40 day 178. Mutations fail: without the shuffles, 33 of 39; without the split of N into 5 plus the rest, 32 of 39. **confirmed** for this single case with N > 0. The day-132 claim above ("one full XI") was wrong: the 11 raised players are 7 XI and 4 others.
+- The rule, as read in the decompile and fitted to the logged draws:
+  1. For each squad player in roster order who qualifies, draw `Below(bound)` at `0x14153ED80`. A player qualifies if the match is a derby or rivalry (`Team_FindDerby`, `Team_IsRival` `0x14151D700`), or if their dev phase (+0x150) has category 6 in `PlayerDev_Phases`. The phase's boost class (`ConditionBoost_PhaseClass`, a byte at `0x142984F61` + phase × 0x24) and the bucket +0x140 >> 30 (0 counts as 2) set the bound and an offset:
+     - class 2: bound = bucket, offset 1;
+     - class 3: bucket 1 gives (2, 2), bucket 2 gives (3, 2), bucket 3 gives (2, 3);
+     - class 4: (2, 4);
+     - other classes: (1, 0).
+     Classes 2 to 4 make the player a candidate.
+  2. cap = min(16, candidates + the largest draw + offset). Draw r = `Below(0x7FFFFFFF)` at `0x14153EE75`. N = 0 with no candidates; otherwise N = min(16, trunc((cap − 2) · r · 2^−31 + 2)).
+  3. Shuffle the XI (formation slot map +0x220, slots 0 to 10) and the squad with `Std_ShuffleU64` (`0x140F19F60`): one Next per step at `0x140F19FD5`, 10 + 38 = 48 on day 132. The derby or rivalry flag is inferred from the 39 draws, not read from data.
+  4. Raise the level by one, if it is below 4, in this order: up to min(N, 5) XI candidates, then N − 5 squad candidates, then any XI players, then any squad players. Players with trait 14 (`ConditionBoost_PhaseTraits` `0x142984F70`) get +1 unless they are at 4.
+  **probable** (read). Not modelled, because no logged case reaches them: the trait-10 pick (a `Below(count)` that rescales N by the picked player's level) and the trait-6 list (which only sets +0x144 bit 23).
+- With this and the date fix, every condition pass and boost in probes 38 to 40 is exact. Two exceptions remain: probe 39 day 128 (the pass is still attributed to the wrong date) and the last 3 draws of probe 38 day 76's pass, which the tool still does not model.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 

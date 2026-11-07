@@ -76,8 +76,9 @@ def update(E, teams, draws, i, final):
     return i
 
 
-for n, sp in enumerate(spans, 1):
-    if n not in dumps or n + 1 not in dumps: continue
+def span_passes(n):
+    """Models span n's condition passes: (record index -> level after the last pass, per-pass report)."""
+    sp = spans[n - 1]
     E, F = dumps[n], dumps[n + 1]
     # The user's club (team +0x41D != 0xFF) is the only one whose stamina moves between matches; its pass reads
     # stamina after Player_RecoverStamina for the days up to the pass. shortcut: recovers over the whole span to
@@ -110,14 +111,28 @@ for n, sp in enumerate(spans, 1):
         first = sum(1 for v in run if v[1] == 0x14132F48D)
         cands = [d for d in sorted(dates) if sum(len(roster(E, t)) for t in teams_on(E, d)) == first]
         used = None
+        # Several dates can hold as many players as the pass (the probe 40 summer's national-team days are all
+        # 64 x 23), and a wrong date can still consume every draw, so rank each date by the levels it gives. A
+        # match played earlier in the span changes its squads' stamina before the pass (probe 40 day 156: every
+        # player of the 64 squads drops by 19 to 25), so each date is also tried with those squads' stamina read
+        # from the next dump. shortcut: assumes no later match in the span changes that stamina again.
+        best = None
         for d in cands:
-            tmp = {}
-            try:
-                k = update(E, teams_on(E, d), run, 0, tmp)
-            except IndexError:
-                continue
-            if k == len(run):
-                final.update(tmp); used = d; break
+            G = bytearray(E)
+            for h in teams_on(E, d):
+                for ref in roster(E, h):
+                    p = (ref & 0xFFFF) * 0x17C; G[p + 0x146] = F[p + 0x146]
+            for S in (E, G):
+                tmp = {}
+                try:
+                    k = update(S, teams_on(E, d), run, 0, tmp)
+                except IndexError:
+                    continue
+                ok = sum(1 for idx, c in tmp.items() if (F[idx * 0x17C + 0x147] & 7) == c)
+                if k == len(run) and (best is None or ok > best[0]):
+                    best = (ok, d, tmp)
+        if best:
+            final.update(best[2]); used = best[1]
         if used is None:  # one day whose pass ends before the run does; the tail is reported, not modelled
             for d in sorted(dates, key=lambda d: -sum(len(roster(E, t)) for t in teams_on(E, d))):
                 if not teams_on(E, d) or sum(len(roster(E, t)) for t in teams_on(E, d)) > first: continue
@@ -148,6 +163,13 @@ for n, sp in enumerate(spans, 1):
             report.append('%d players -> %s' % (first, used or 'NO DATE'))
             continue
         report.append('%d players -> %s' % (first, '%08x' % used if used else 'NO DATE'))
-    same = sum(1 for idx, c in final.items() if (F[idx * 0x17C + 0x147] & 7) == c)
-    print('span day %d -> next dump: %d condition passes [%s]; levels equal to next dump %d of %d' % (
-        sp['day'], len(runs), ', '.join(report), same, len(final)))
+    return final, report
+
+
+if __name__ == '__main__':
+    for n, sp in enumerate(spans, 1):
+        if n not in dumps or n + 1 not in dumps: continue
+        final, report = span_passes(n); F = dumps[n + 1]
+        same = sum(1 for idx, c in final.items() if (F[idx * 0x17C + 0x147] & 7) == c)
+        print('span day %d -> next dump: %d condition passes [%s]; levels equal to next dump %d of %d' % (
+            sp['day'], len(report), ', '.join(report), same, len(final)))

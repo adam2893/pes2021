@@ -95,6 +95,5 @@
 0x141332d6c	draw site inside MatchSim_Penalties (winner Below(1)); a call-return address
 0x141332d8a	draw site inside MatchSim_Penalties (goals Below(5)); a call-return address
 0x14153ee75	draw site inside ML_UserClub_ConditionBoost (Below(0x7FFFFFFF)); a call-return address
-0x142984f70	trait table read by ML_UserClub_ConditionBoost (9 dwords per dev phase); layout not read yet
 0x140f28759	rollover draw site seen in probe 40 (1025 draws); function not read
 0x140fd0d4f	day-179 draw site seen in probe 40 (3000 draws); function not read

@@ -110,3 +110,4 @@
 0x1428c3a80	table	YoungPlayer_WeeklyChance	confirmed	no	22 entries of (age u8, in XI u8, percent f32): ages 15-18 XI 0.2 / bench 0.01, 19 0.15/0.01, 20-22 0.15/0, 23-25 0.1/0; used by ML_YoungPlayer_WeeklyRoll; bounds match probe 40 (2026-11-07)
 0x1412de165	site	ML_YoungPlayer_WeeklyRoll@Chance	confirmed	no	Below(int(100 / percent * 100)) per eligible player, 2249 to 2275 per roll in probe 40 (2026-11-07)
 0x14298e6b0	table	Calendar_International_RoundDays	confirmed	no	Competition_Calendar_GetRoundDates case 0x38 (and 0x4A) copies 12 entries {day of year, round, flags}: days 244 247 279 282 314 317 91 94 156 159 197 203; NationalTeam_DutyStamina duty dates; probe 40 national stamina 2346 of 2346 per dump (2026-11-07)
+0x14132fec7	site	Player_InjuryCountdown@FatigueRoll	confirmed	no	Below(100) per club player below 100 stamina; roll counts equal the probe logs in 12 of 14 spans (2026-11-07)

@@ -46,6 +46,8 @@ struct Player {
   int days_out = 0;   // injury days left; 0 = available
   int field27 = 0;    // recovery input of Player_RecoverStamina
   int field28 = 0;    // 0..7, condition-pass input
+  int injury_res = 0; // Player_GetField 0x29 (0..2), the fatigue-injury roll's resistance
+  bool gk = false;    // registered position 0
   bool post_draw = true;
 };
 
@@ -55,6 +57,7 @@ struct Team {
   bool user = false;          // controlled by the user (the CPU lineup and roll skip it)
   bool roll_skipped = false;  // the weekly roll's per-team skip flags
   bool national = false;      // team +0x420 & 0x1C000000 == 0x4000000 (the 102 national teams)
+  bool non_club = false;      // team +0x420 & 0x1C000000 != 0 (national and special sides; no fatigue-injury roll)
   std::vector<uint32_t> roster;     // player indices, team order
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
@@ -135,6 +138,7 @@ struct DayReport {
   std::vector<uint32_t> user_matches_skipped;  // match records
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t dev_stepped = 0;
+  size_t injuries = 0;                   // fatigue-injury roll hits
   size_t cond_teams = 0, cond_players = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
   bool boost_derby = false;

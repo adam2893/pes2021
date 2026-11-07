@@ -1,6 +1,7 @@
 #include "ml/ml_day.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 
 #include "match/match_day.h"
@@ -120,16 +121,25 @@ bool weekly_due(int day, int days_passed) {
 namespace {
 // National players: 60 + recovery for the days since the latest duty day (the international calendar) up to `day`
 // (strictly before it when `strict`, as the pass for that date reads them). No duty day yet: unchanged. Applying it
-// before the day's matches as well breaks 14 exact probe 40 national matches, so the game applies it after them.
+// non-strictly before the day's matches breaks 14 exact probe 40 national matches: today's duty lands after them.
 void set_duty_stamina(World& w, const MlTables& t, int day, bool strict = false) {
   int duty = -1;
   for (int d : t.duty_days) if ((strict ? d < day : d <= day) && d > duty) duty = d;
   if (duty < 0) return;
+  std::vector<uint8_t> user_player(w.players.size(), 0);
+  for (const Team& tm : w.teams)
+    if (tm.user)
+      for (uint32_t idx : tm.roster) user_player[idx] = 1;
   for (const Team& tm : w.teams)
     if (tm.national && !tm.user)
       for (uint32_t idx : tm.roster) {
+        // Only inside the duty window: once 60 + recovery reaches 100 the player keeps his own stamina (probe 40 days
+        // 151 to 180: ten user-club internationals at 85 to 87, rolled by the fatigue roll, untouched by duty day 94).
+        // shortcut: the window from EditData +0x1789474 is not read; "below 100" stands in for it.
         Player& p = w.players[idx];
-        p.stamina = std::min(100, 60 + (std::max(p.field27, 60) / 15 + 1) * (day - duty));
+        const int v = 60 + (std::max(p.field27, 60) / 15 + 1) * (day - duty);
+        if (v < 100) p.stamina = v;
+        else if (!user_player[idx]) p.stamina = 100;  // others only lose stamina on duty, so they are back at 100
       }
 }
 }  // namespace
@@ -168,6 +178,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   };
   auto present = [&](Block k, bool dflt) { return opt.present ? opt.present(k) : dflt; };
 
+  // National duty stamina as at the start of the day: the latest duty day strictly before today (the dumps show this
+  // value at MatchSim_RunDay entry; the duty of today lands after today's matches).
+  set_duty_stamina(w, t, w.day, /*strict=*/true);
+
   // 1. CPU matches dated today.
   bool club_match = false, user_match_today = false;
   for (Match& m : w.matches) {
@@ -181,6 +195,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       m.home_goals = out.goals.home;
       m.away_goals = out.goals.away;
     });
+    // Player_PostMatchStaminaLoss: only the user club loses stamina, before the day's fatigue roll (probe 40 days 149
+    // and 177: the roll counts the XI). shortcut: the stored XI plays 90 minutes and nobody else plays.
+    for (const Team* tm : {h, a})
+      if (tm->user)
+        for (size_t k = 0; k < 11; ++k)
+          if (tm->slots[k] < tm->roster.size()) {
+            Player& p = w.players[tm->roster[tm->slots[k]]];
+            p.stamina = pes::team::post_match_stamina(p.stamina, 90, p.gk);
+          }
 
     m.played = true;
     ++R.matches_played;
@@ -217,7 +240,37 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 6. Injury countdown.
   for (Player& p : w.players) p.days_out = pes::team::injury_countdown(p.days_out, days);
-  if (present(Block::Injury, true)) block(Block::Injury, 0, [] {});
+  // Player_InjuryCountdown's fatigue roll: every club side (team +0x420 & 0x1C000000 clear), every available player
+  // below 100 stamina, Below(100) < int(((100 - st) * ((2 - res) * 0.15 + 0.33) + 0.7 - injured * 0.2) * days * 0.01)
+  // in float32 -> out for Below(13) + 7 days. probe 38/39/40: roll counts equal the log in 25 of 30 spans.
+  {
+    // The injured count runs over all teams in order (the decompile never resets it per team): each team adds its
+    // injured players before its rolls, each hit adds one.
+    std::vector<std::pair<uint32_t, int>> roll;  // player, team-start marker (-1 = not first) and its injured count
+    std::vector<size_t> team_start;
+    for (const Team& tm : w.teams) {
+      if (tm.non_club) continue;
+      int injured = 0;
+      for (uint32_t idx : tm.roster) injured += w.players[idx].days_out != 0;
+      bool first = true;
+      for (uint32_t idx : tm.roster)
+        if (w.players[idx].days_out == 0 && w.players[idx].stamina < 100) { roll.push_back({idx, first ? injured : -1}); first = false; }
+      if (first && injured) roll.push_back({UINT32_MAX, injured});  // a team that only adds to the count
+    }
+    bool any = false;
+    for (auto& r : roll) any = any || r.first != UINT32_MAX;
+    if (present(Block::Injury, any)) block(Block::Injury, 0, [&] {
+      int total = 0;
+      for (auto [idx, add] : roll) {
+        if (add > 0) total += add;
+        if (idx == UINT32_MAX) continue;
+        Player& p = w.players[idx];
+        const float f = ((float(100 - p.stamina) * ((2.0f - float(p.injury_res)) * 0.15f + 0.33f) + 0.7f) -
+                         float(total) * 0.2f) * float(days) * 0.01f;
+        if (int(rng.below(100)) < int(f)) { p.days_out = int(rng.below(13)) + 7; ++R.injuries; ++total; }
+      }
+    });
+  }
 
   if (found) {
     // 7. Condition pass: user-club stamina recovers first, then the teams of the next date, match-record order.

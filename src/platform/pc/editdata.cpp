@@ -140,6 +140,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.days_out = e[p + 0x148];
     pl.field27 = int(u32(e, p + 24) >> 21 & 0x7F);
     pl.field28 = int(u32(e, p + 20) >> 28 & 7);
+    pl.injury_res = int(u32(e, p + 32) >> 22 & 3);  // Player_GetField 0x29: d(8) >> 22 & 3
+    pl.gk = (u32(e, p + 4) >> 28) == 0;             // Player_GetField 0x00
     pl.post_draw = (e[p + 0x14A] & 1) == 0;
     w.players.push_back(pl);
   }
@@ -152,6 +154,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     tm.user = e[t + 0x41D] != 0xFF;
     tm.roll_skipped = (u32(e, t + 0x420) & 0x1C000000) != 0 || tm.kind == 0x7B;
     tm.national = (u32(e, t + 0x420) & 0x1C000000) == 0x4000000;
+    tm.non_club = (u32(e, t + 0x420) & 0x1C000000) != 0;
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
     for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];

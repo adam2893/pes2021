@@ -1538,6 +1538,27 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - Record 10239 (an exhibition against WORLD SELECTION, 0–1): the goals are right, but WORLD SELECTION's scorer list differs. The squad of exhibition side 0x7B is not modelled.
   - National record 6375 (span 4, day 156): the away list differs. Applying duty stamina before the day's matches breaks 14 exact national matches, so the game applies it after them, and 6375's cause is something else.
 
+### 2026-11-07: the daily fatigue-injury roll; stamina timing; every probe 40 condition level (Track B and C)
+
+- **`Player_InjuryCountdown` (`0x14132F870`) does two things** (read in full this time).
+  1. It counts down +0x148 by the days passed.
+  2. It runs a fatigue-injury roll. For each team without +0x420 & 0x1C000000 (clubs), each available player with stamina below 100 draws `Below(100)` at `0x14132FEC7`. The player is injured when r < int(((100 − st) · ((2 − field 0x29) · 0.15 + 0.33) + 0.7 − injured · 0.2) · days · 0.01), in float32, where `injured` counts injured players over all teams processed so far. An injured player is out for `Below(13)` + 7 days and two events are posted (types 4, and 8 for the user club).
+  The threshold is below 1 unless stamina is very low or several days pass at once. That fits there being one injured player across every dump. **probable** (read; constants read from the exe: 2.0, 0.15, 0.33, 0.7, 0.2, 0.01).
+- **Stamina timing**, settled with `ml_day_replay` and `src/tools/analysis/injury40.py`:
+  - The user club's post-match loss lands before the day's roll. Probe 40 days 149 and 177 roll the XI that just played.
+  - National duty stamina at the start of a day uses the latest duty day strictly before that day (the value in the dump at `MatchSim_RunDay`). Today's duty lands after today's matches.
+  - Duty applies only while 60 + recovery is below 100. Ten user-club internationals at 85 to 87 on days 151 to 180 keep their own stamina and roll, while on duty days all 2,346 national players, Liverpool's included, are at 60 + recovery.
+  - Other national players go back to 100 once the duty value reaches it.
+- **In the host** (`ml_day.cpp`): the roll, the user club's 90-minute post-match loss for its stored XI, and the duty rules above. `ml_day_replay` now gives:
+
+  | Check | Probe 38 | Probe 40 |
+  |---|---|---|
+  | Fatigue-roll draws | 2 of 3 spans | 10 of 11 spans |
+  | Condition passes | 3 of 3 | 14 of 14, 20,329 of 20,329 levels (was 20,328) |
+
+  The 2 roll misses are the spans that start just after a user match (probe 38 day 79, probe 40 day 149). There the opponent's players hold low stamina in the dump (the unexplained writer). In probe 38 they do not roll; in probe 40 7 more players roll than the model expects. Free-running block order on probe 40 rises to 16 of 19 spans. The test now asserts these floors. **confirmed** (ctest).
+- Not modelled: user-match minutes (substitutes, red cards), the duty window (EditData +0x1789474), and the writer of opponent stamina after a user match.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

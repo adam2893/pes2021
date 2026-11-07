@@ -1369,7 +1369,7 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - Probe 42 (`tests/behaviour/cdb/mlswap/main42.txt`, `private-reference/probe42/`) restored the pre-exhibitions save (slot `ML00000001`, after checking that the live slot equalled the s2-preseason backup). The user played the two exhibitions and the season switch, up to the first preseason match. It set hardware breakpoints, with no draw breakpoints:
   - `TransferManager_HandleMessage`, logging the message, payload and stack;
   - `MLTransfer_Player_AddToTeam` and `MLTransfer_Player_RemoveFromTeam`, logging the move record;
-  - `MatchSim_RunDay`, dumping each new ML day. Dumps 4 to 39 are days 177 to 212. Dumps 1 to 3 are days 74 to 76, probably from the other ML slot being loaded first (not checked).
+  - `MatchSim_RunDay`, dumping each new ML day. Dumps 4 to 39 are days 177 to 212. Dumps 1 to 3 are days 74 to 76, from the other ML slot (`ML00000000`), which the user opened first by mistake (user, 2026-11-07). They are not part of this run.
   It ran at close to normal speed: 2,639 messages, 1,858 adds, 2,643 removes. **confirmed** (log).
 - **The 2,639 messages, by id and day** (`src/tools/analysis/msg42.py`):
   - 0x10C0007 (CPU deals): 1,452. On the switch day (logged as day 180): 504. On each preseason day 181 to 212: 7 to 70, rising towards the end of the window (948 in all).

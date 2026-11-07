@@ -117,6 +117,23 @@ bool weekly_due(int day, int days_passed) {
   return false;
 }
 
+namespace {
+// National players: 60 + recovery for the days since the latest duty day (the international calendar) up to `day`
+// (strictly before it when `strict`, as the pass for that date reads them). No duty day yet: unchanged. Applying it
+// before the day's matches as well breaks 14 exact probe 40 national matches, so the game applies it after them.
+void set_duty_stamina(World& w, const MlTables& t, int day, bool strict = false) {
+  int duty = -1;
+  for (int d : t.duty_days) if ((strict ? d < day : d <= day) && d > duty) duty = d;
+  if (duty < 0) return;
+  for (const Team& tm : w.teams)
+    if (tm.national && !tm.user)
+      for (uint32_t idx : tm.roster) {
+        Player& p = w.players[idx];
+        p.stamina = std::min(100, 60 + (std::max(p.field27, 60) / 15 + 1) * (day - duty));
+      }
+}
+}  // namespace
+
 int64_t next_stop_day(const World& w, int64_t today) {
   for (int64_t n = today + 1; n <= today + 366; ++n) {
     const uint32_t d = date_from_day_number(n);
@@ -212,18 +229,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // round days) and recover from there; at the pass for date D the duty date is the latest one before D.
     // probe 40: 2346 of 2346 national players in every dump fit. shortcut: ignores the window start
     // (EditData +0x1789474) and the exclusion of the user's match squads; upgrade when a capture needs them.
-    {
-      const int pass_day = day_of_year(next_date);
-      int duty = -1;
-      for (int d : t.duty_days) if (d < pass_day && d > duty) duty = d;
-      if (duty >= 0)
-        for (const Team& tm : w.teams)
-          if (tm.national && !tm.user)
-            for (uint32_t idx : tm.roster) {
-              Player& p = w.players[idx];
-              p.stamina = std::min(100, 60 + (std::max(p.field27, 60) / 15 + 1) * (pass_day - duty));
-            }
-    }
+    set_duty_stamina(w, t, day_of_year(next_date), /*strict=*/true);
     std::vector<uint32_t> handles;
     const Match* user_match = nullptr;
     const Team* ut = w.user_team();

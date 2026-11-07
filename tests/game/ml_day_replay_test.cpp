@@ -204,9 +204,18 @@ static Run replay(const std::vector<uint8_t>& dump, const Span& sp, const pes::m
         ok = lg == b.bounds;
         size_t i = 0;
         while (i < lg.size() && i < b.bounds.size() && lg[i] == b.bounds[i]) ++i;
-        char buf[96];
-        std::snprintf(buf, sizeof buf, "logged %zu, model %zu, first difference at %zu", lg.size(), b.bounds.size(), i);
-        if (!ok) r.match_diff[b.item] = buf;
+        char buf[160];
+        if (i < lg.size() && i < b.bounds.size())
+          std::snprintf(buf, sizeof buf, "logged %zu, model %zu, first difference at %zu (site %llx: logged bound %u, model %u)",
+                        lg.size(), b.bounds.size(), i, (unsigned long long)sp.d[it->second + i].site, lg[i], b.bounds[i]);
+        else
+          std::snprintf(buf, sizeof buf, "logged %zu, model %zu, first difference at %zu", lg.size(), b.bounds.size(), i);
+        if (!ok) {
+          std::string d = buf;
+          for (const auto& m : r.world.matches)
+            if (m.record == b.item) d += " model goals " + std::to_string(m.home_goals) + "-" + std::to_string(m.away_goals);
+          r.match_diff[b.item] = d;
+        }
       }
       r.match_ok.push_back({b.item, ok});
     }

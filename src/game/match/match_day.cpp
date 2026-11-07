@@ -237,7 +237,9 @@ std::vector<int> build_squad(const SimTeam& team, const RatingTables& t, Xorshif
     }
     if (pick >= 0) {
       order.erase(std::find(order.begin(), order.end(), pick));
-      xi[size_t(u)] = pick;
+      // The user club's scorer and assist lists keep its stored XI: the substitution draws happen but do not change
+      // it (probe 38 and 40: the first scorer bound equals the stored XI's for 4 of 4 user-side picks).
+      if (team.cpu) xi[size_t(u)] = pick;
     }
   }
   std::vector<int> out;

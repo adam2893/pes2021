@@ -1530,6 +1530,14 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - Of the year's event types, 50 appear only outside the logged windows, so their stopping behaviour is untested.
 - In the host: `pes::ml::next_stop_day` (`ml_day.cpp`), with the events loaded from the day table by `load_ml_world`. `ml_day_replay` checks it against each next logged stop: probe 38 3 of 3, probe 40 18 of 18. Free-running block order went from 6 to 9 of 19 probe 40 spans. **confirmed** (ctest).
 
+### 2026-11-07: the user club's simmed matches (Track B and C)
+
+- **Scorer and assist lists use the user club's stored XI.** The user club's sim draws the 3 substitution keys like a CPU side (formation slots 0 to 10 as the starters), but its goal-event lists come from the stored XI, without the substitutions. For every user-side first scorer pick checked offline (probe 38 records 6922 and 310, probe 40 records 6949 and 10184), the bound equals the stored XI's (56, 56, 55, 55), and the substituted XI gives other values. `match_day.cpp` now applies substitutions only for CPU sides. `ml_day_replay`: user-club matches go from 0 of 5 to 3 of 5 exact (probe 38 2 of 2, probe 40 1 of 3). The 419 of 420 CPU matches are unchanged. **confirmed** (4 picks, ctest).
+- **Still open:**
+  - Probe 40 record 6949 (the CL final, 1–0 to the user club): the model draws an away win. The outcome reads both team ratings, so the user club's rating differs from the best-11 rule. Rating the user club from its stored XI fixes this match but breaks record 10184. Not resolved with 3 samples.
+  - Record 10239 (an exhibition against WORLD SELECTION, 0–1): the goals are right, but WORLD SELECTION's scorer list differs. The squad of exhibition side 0x7B is not modelled.
+  - National record 6375 (span 4, day 156): the away list differs. Applying duty stamina before the day's matches breaks 14 exact national matches, so the game applies it after them, and 6375's cause is something else.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

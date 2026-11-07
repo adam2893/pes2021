@@ -1666,6 +1666,13 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - **The deal:** `shuffle_msvc` with the 7 logged Next values, then club i to group i % 2 (all eight are in different associations). Reg 107 = group 0 = {103, 116, 119, 127}, and reg 105 = group 1 = {108, 114, 191, 1706}, exactly the next dump's fixtures.
   **confirmed** for this capture (both groups' sets). Not checked: the stored order within each group, and the user-qualification branch for a league champion with flag +0x304 bits 30 and 31.
 
+### 2026-11-07: the "transfer area" draws are a daily player-event roll (Track B)
+
+- The block that ends every logged day (26 to 32 `Below(10000)` at `0x140F62852`, an occasional `Below(10)` at `0x140F628D3` and `Below(10000)` at `0x140F62B15`) is not the transfer agents. It is `PlayerEvent_Roll` (`0x140F62770`), called per player from `PlayerEvent_DailyStep_ML` (`0x140F2F350`, game kind 9) and `PlayerEvent_DailyStep_K10` (`0x140F2EB70`, kind 10). Both are called from `MLMode_DailyComponentsStep`.
+- Per player, it walks 21 event types (objects at `0x1434C6530` to `0x1434C65D8`). Players with +0x13C & 0xF = 3 are skipped unless a type's flag allows them. For each type whose condition holds (vtable slot 2, `+0x10`), it draws `Below(10000)` and stops at the first one below the type's probability (row of table `0x1427F5D00`, 0x24 bytes, float at +4) times a constant. A hit then draws `Below(hi - lo)` for the event's parameter and posts the event.
+- So the daily count depends on which of the 21 conditions hold for each player. Modelling it means reading those conditions; it is bounded, and it is the last block keeping chained days from being exact to the end of the day. **probable** (read).
+- The match-slot draws (`Competition_Calendar_PickMatchSlot` and the third draw at `0x14154F41C`, in `0x14154EE50`, which takes stadium and venue data from the team record +0x294) pick kick-off times and venues from per-regulation configuration (`0x1414FDBC0`). They come after this block on day 175. With it unmodelled they cannot improve the chained replay yet.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

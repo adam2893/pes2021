@@ -116,12 +116,15 @@ function	ScoutComponent_CallerB	0x140f1dc80	0x140f1dc80	40 53 56 48 83 EC 38 48 
 function	ScoutComponent_Step	0x140f1e410	0x140f1e410	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 E0 FC FF FF 48 81 EC 20 04 00 00 48 C7 85 40 01 00 00 FE FF FF FF
 function	ComAgentComponent_Ctor	0x140f267d0	0x140f267d0	48 89 4C 24 08 56 57 41 56 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 48 89 5C 24 70 48 89 6C 24 78 4C 8B F1
 function	ComAgentComponent_RebuildPlayerSearch	0x140f281c0	0x140f281c0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 48 8B 89 30 02 00 00
+function	PlayerEvent_DailyStep_K10	0x140f2eb70	0x140f2eb70	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 48 FF FF FF 48 81 EC 90 01 00 00 48 C7 45 40 FE FF FF FF
+function	PlayerEvent_DailyStep_ML	0x140f2f350	0x140f2f350	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF 48 81 EC A0 01 00 00 48 C7 45 40 FE FF FF FF
 function	Vector_Regulation_PushBack	0x140f3ae90	0x140f3ae90	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 48 8B FA 48 8B 49 08 48 3B D1 73 ?? 48 8B 03 48 3B C2 77 ?? 48 2B F8 48 B8 75 6E AF 25 87 B8 CA 14
 function	ContractStation_Step	0x140f51530	0x140f51530	48 85 D2 0F 84 ?? ?? ?? ?? 44 89 44 24 18 55 56 57 41 54
 function	ContractStation_PostDeal_C	0x140f54df0	0x140f54df0	48 85 D2 0F 84 ?? ?? ?? ?? 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 78 FF FF FF
 function	ContractStation_PostMessage11	0x140f55960	0x140f55960	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 48 8B EC 48 83 EC 50
 function	ContractStation_HandleMessage	0x140f56090	0x140f56090	48 83 EC 28 4C 8B C9 48 85 D2 0F 84 ?? ?? ?? ??
 function	Random_ShuffleMsvc	0x140f62140	0x140f62140	40 56 41 54 48 83 EC 58 4C 8B CA 48 89 94 24 88 00 00 00
+function	PlayerEvent_Roll	0x140f62770	0x140f62770	4C 8B DC 49 89 53 10 53 56 41 54 41 55
 function	MLMode_DailyComponentsStep	0x140f67630	0x140f67630	40 55 48 8B EC 48 83 EC 50 48 C7 45 F0 FE FF FF FF 48 89 5C 24 60 48 8D 4D 20
 function	MLSetup_TransferSteps_Run	0x140f68300	0x140f68300	40 55 53 57 48 8B EC 48 83 EC 50 48 C7 45 F8 FE FF FF FF 48 8D 4D 28
 function	MLSeason_RunSwitchEvents	0x140f80fd0	0x140f80fd0	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 8B D9 48 8D 3D ?? ?? ?? ?? 48 89 7C 24 48 48 8B CF E8 ?? ?? ?? ?? 90 E8 ?? ?? ?? ??
@@ -269,6 +272,7 @@ function	Competition_RegulationLoader_BuildTable	0x1414f1480	0x1414f1480	48 89 4
 function	Pesdb_LoadTables	0x1414f2460	0x1414f2460	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 08 FF FF FF 48 81 EC D0 01 00 00 48 C7 45 B0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 C0 00 00 00 48 8B D9
 function	Competition_RegulationLoader_ParseRecord	0x1414f7e80	0x1414f7e80	48 89 5C 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 02
 function	Derby_Pack	0x1414fd750	0x1414fd750	4C 8B D1 45 85 C0 75 ?? 0F B7 42 08
+function	Competition_KickoffConfig_Get	0x1414fdbc0	0x1414fdbc0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 54 41 56 41 57 4C 8D 25 ?? ?? ?? ??
 function	Lineup_SortPicks	0x1414ff560	0x1414ff560	48 3B CA 0F 84 ?? ?? ?? ?? 48 89 5C 24 20
 function	Lineup_CandidateLess	0x1414ffe80	0x1414ffe80	40 55 57 41 54 4C 8B 05 ?? ?? ?? ??
 function	Lineup_BuildCandidates	0x1415002d0	0x1415002d0	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E9 48 81 EC 98 00 00 00 48 C7 45 EF FE FF FF FF
@@ -328,6 +332,7 @@ function	Random_Percent99	0x141545630	0x141545630	40 53 48 83 EC 60 48 C7 44 24 
 function	Competition_Regulation_GetLeagueFixtureFlag	0x141546a40	0x141546a40	66 89 4C 24 08 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF
 function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 83 78 48 00
 function	Competition_Calendar_PickMatchSlot	0x14154eb40	0x14154eb40	40 55 57 41 56 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 5C 24 68 48 89 74 24 70 49 8B F0
+function	Competition_Match_PickVenue	0x14154ee50	0x14154ee50	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 48 C7 45 C0 FE FF FF FF 48 8B F1
 function	ML_UserMatch_WeatherRoll	0x14154f670	0x14154f670	48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 4D 8B F0
 function	Competition_Knockout_RoundCode	0x141557b90	0x141557b90	44 8B C2 41 B9 37 00 00 00 83 FA 02
 function	Competition_Team_AssociationKey	0x141558b00	0x141558b00	89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC B8 00 00 00 48 C7 45 0F FE FF FF FF E8 ?? ?? ?? ??
@@ -397,7 +402,9 @@ site	Std_ShuffleU64@Next	0x140f19fd5	0x140f19fd5	8B C0 48 3B 43 10 77 ?? 0F B6 4
 site	ScoutComponent@DailyBelow1000	0x140f1ddd9	0x140f1ddd9	3B C5 7D ?? 8B 0D ?? ?? ?? ?? 48 8B 07
 site	ScoutComponent_Step@Below2	0x140f1eaba	0x140f1eaba	F7 D8 45 1B ED 41 83 C5 02 0F 57 C0
 site	Random_ShuffleMsvc@Next	0x140f621e5	0x140f621e5	8B C0 48 3B C6 77 ?? 49 8D 4C 24 FF
-site	ML_TransferArea@below_10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
+site	PlayerEvent_Roll@Below10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
+site	PlayerEvent_Roll@Param	0x140f628d3	0x140f628d3	02 C3 48 8D 4C 24 28 88 46 1D E8 ?? ?? ?? ??
+site	PlayerEvent_Other@Below10000	0x140f62b15	0x140f62b15	3B C3 7D ?? 48 8B D7 48 8B CE E8 ?? ?? ?? ??
 site	PlayerSearch_SampleCandidates@BelowPoolSize	0x140f9877a	0x140f9877a	89 03 48 8D 5B 04 49 FF C7 4D 3B FC
 site	PlayerSearch_CoinFlipFilter@Below100_0x3800	0x140f9893b	0x140f9893b	83 F8 32 7D ?? 8B 43 0C 39 87 98 06 00 00
 site	PlayerSearch_CoinFlipFilter@Below100_0x700	0x140f98970	0x140f98970	83 F8 32 7D ?? 8B 87 94 06 00 00 33 43 08

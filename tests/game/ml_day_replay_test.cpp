@@ -427,8 +427,8 @@ int main() {
   line("probe 38", a);
   line("probe 40", b);
   CHECK(a.spans == 3 && b.spans == 19);
-  // probe 40 spans 13 and 14 (days 174, 175) hold season-end draws of 16 and 10 teams that run_day does not model.
-  CHECK(a.order_ok == a.spans && b.order_ok + 2 >= b.spans);
+  // probe 40 span 14 (day 175) holds the season build's reg 105/107 pool step, which run_day does not model.
+  CHECK(a.order_ok == a.spans && b.order_ok + 1 >= b.spans);
   CHECK(a.stop_ok == a.stop_n && b.stop_ok == b.stop_n);
   // Regression floors (2026-11-07): every condition level, the fatigue-injury rolls except the two spans that start
   // right after a user match, and the user-club sims fixed by the stored-XI scorer lists.
@@ -437,8 +437,8 @@ int main() {
   CHECK(a.inj_ok + b.inj_ok >= 12);
   CHECK(a.mor_ok == a.mor && b.mor_ok == b.mor);
   CHECK(a.weekly_ok == a.weekly && b.weekly_alt == 0);
-  CHECK(a.chain_ok + b.chain_ok >= 12);
-  CHECK(b.free_order_ok + 2 >= b.spans);
+  CHECK(a.chain_ok + b.chain_ok >= 13);
+  CHECK(b.free_order_ok + 1 >= b.spans);
   CHECK(a.m_user_ok + b.m_user_ok >= 3);
   CHECK(a.m_cpu_ok == a.m_cpu && b.m_cpu_ok + 1 >= b.m_cpu);
   CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);

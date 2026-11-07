@@ -323,6 +323,20 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
 
+  // Season-end draw on the day of calendar event 0x38 (probe 40 day 174): one Random_ShuffleTeams over 16 clubs
+  // right after the morale pass, the season chain's reg 2 shuffle. shortcut: the list is not known here, so only
+  // the draws are reproduced (Below(n), ..., Below(1) with n = reg 2's row +0x30A); upgrade with the season chain.
+  {
+    bool ev38 = false;
+    if (size_t(w.day) < w.events.size()) for (uint16_t ty : w.events[size_t(w.day)]) ev38 = ev38 || ty == 0x38;
+    if (ev38 && w.reg2_teams > 0)
+      block(Block::KnockoutDraw, 2, [&] {
+        std::vector<uint32_t> placeholder(size_t(w.reg2_teams));
+        for (size_t i = 0; i < placeholder.size(); ++i) placeholder[i] = uint32_t(i);
+        pes::competition::shuffle_teams(placeholder, rng);
+      });
+  }
+
   // 6. Injury countdown.
   for (Player& p : w.players) p.days_out = pes::team::injury_countdown(p.days_out, days);
   // Player_InjuryCountdown's fatigue roll: every club side (team +0x420 & 0x1C000000 clear), every available player

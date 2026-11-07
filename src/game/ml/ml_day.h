@@ -83,6 +83,7 @@ struct World {
   std::vector<Match> matches;                      // dated matches, record order
   std::vector<std::vector<uint16_t>> events;       // per day of year (366): calendar event types of the current year
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
+  int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   uint32_t date = 0;                               // today's date word
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)

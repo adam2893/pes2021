@@ -117,3 +117,7 @@
 0x14152cd70	site	Random_ShuffleTeams@Below	confirmed	no	Below(remaining) per pick; CL and EL quarter-final draws on probe 38 days 75 and 76 reproduced (cupdraw38.py) (2026-11-07)
 0x14154eceb	site	Competition_Calendar_PickMatchSlot@Below	probable	no	Below(2) or Below(n) when filing a match on a day; probe 40 days 149 and 161 (2026-11-07)
 0x140f1eaba	site	ScoutComponent_Step@Below2	probable	no	occasional Below(2), probe 38 day 76, probe 40 days 149, 163, 177 (2026-11-07)
+0x14154ec4b	site	Competition_Calendar_PickMatchSlot@Below100	probable	no	one per filed match (probe 40 day 175: 12) (2026-11-07)
+0x14154ec8f	site	Competition_Calendar_PickMatchSlot@BelowSlots	probable	no	Below(5) or Below(6) per filed match (2026-11-07)
+0x14154f41c	site	Competition_Calendar_FileMatch@KickOff	guess	no	Below(60..100) per filed match, probably the kick-off time (2026-11-07)
+0x140f621e5	site	Random_ShuffleMsvc@Next	confirmed	no	Next per Fisher-Yates step (probe 40 day 175: 7 for an 8-team deal) (2026-11-07)

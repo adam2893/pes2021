@@ -388,6 +388,7 @@ site	sub_1408A9242@wiki_ChangeControlMode	0x1408a93b0	0x1408a93b0	E8 ?? ?? ?? ??
 site	Std_ShuffleU64@Next	0x140f19fd5	0x140f19fd5	8B C0 48 3B 43 10 77 ?? 0F B6 4B 08 48 0B F8 80 C1 FF 48 D3 E6 48 03 F6 48 0B 73 10 48 3B F5 72 ?? 33 D2 48 8B C6 49 F7 F7 48 8B C8 4C 8B C2 33 D2 48 8B C7 49 F7 F7 48 3B C1 72 ?? 4C 3B C5 75 ?? 49 8B 06
 site	ScoutComponent@DailyBelow1000	0x140f1ddd9	0x140f1ddd9	3B C5 7D ?? 8B 0D ?? ?? ?? ?? 48 8B 07
 site	ScoutComponent_Step@Below2	0x140f1eaba	0x140f1eaba	F7 D8 45 1B ED 41 83 C5 02 0F 57 C0
+site	Random_ShuffleMsvc@Next	0x140f621e5	0x140f621e5	8B C0 48 3B C6 77 ?? 49 8D 4C 24 FF
 site	ML_TransferArea@below_10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
 site	PlayerSearch_SampleCandidates@BelowPoolSize	0x140f9877a	0x140f9877a	89 03 48 8D 5B 04 49 FF C7 4D 3B FC
 site	PlayerSearch_CoinFlipFilter@Below100_0x3800	0x140f9893b	0x140f9893b	83 F8 32 7D ?? 8B 43 0C 39 87 98 06 00 00
@@ -415,7 +416,10 @@ site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D
 site	Random_ShuffleTeams@Below	0x14152cd70	0x14152cd70	8B D8 48 8B CF 49 2B CF 48 C1 F9 02
 site	Competition_TeamList_SortByValueDesc@ret_from_TeamKey	0x14152dedc	0x14152dedc	44 0F B6 F0 44 89 75 48 48 8D 45 48
 site	ML_UserClub_ConditionBoost@PlayerDraw	0x14153ed80	0x14153ed80	66 0F 6E C0 0F 5B C0 F3 0F 58 C6 F3 41 0F 5F C4
+site	Competition_Calendar_PickMatchSlot@Below100	0x14154ec4b	0x14154ec4b	48 8D 55 E8 0F B7 CF 3B C3 73 ?? E8 ?? ?? ?? ??
+site	Competition_Calendar_PickMatchSlot@BelowSlots	0x14154ec8f	0x14154ec8f	8B C8 48 8B 45 F0 4C 8B 4D E8 49 2B C1
 site	Competition_Calendar_PickMatchSlot@Below	0x14154eceb	0x14154eceb	85 C0 75 ?? 66 C7 46 04 0F 00 EB ??
+site	Competition_Calendar_FileMatch@KickOff	0x14154f41c	0x14154f41c	48 63 C8 4C 3B F1 77 ?? 48 8D 0D ?? ?? ?? ??
 site	ML_UserMatch_WeatherRoll@Below100	0x14154f70c	0x14154f70c	48 8D 8E 60 59 03 00 8B D8 E8 ?? ?? ?? ??
 site	Competition_Season_DrawByRegulation@ret_from_ShuffleTeams	0x14155a87c	0x14155a87c	B0 01 48 8B 5C 24 50 48 8B 6C 24 58 48 83 C4 30 41 5E 5F
 site	Competition_Season_DrawPots@ret_from_ShuffleTeams	0x14155deea	0x14155deea	48 83 C3 18 49 3B DC 75 ?? 49 8B FD

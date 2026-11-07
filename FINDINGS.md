@@ -1614,6 +1614,16 @@ The user chose an approximate model over an exact one: the exact path runs throu
 
 - `Injuries_For_All_FL26_v1.1/` (user supplied; a Lua module for Football Life 2026 by "Michele"; no licence, so read and not copied). It describes the Master League player table as 380-byte records with the injury days left in a byte 272 bytes after the name: our +0x148 days out (`Player_InjuryCountdown`). It reports that the game itself only gives 1 to 5 day injuries, and those get lengthened by the mod. That fits the user-match injury draws read earlier (`MatchSim_UserMatchPost`: `Below(100)`, then `Below(6)` or `Below(13)`) rather than the fatigue roll (7 to 19 days). It names no code addresses. FootballLife data, so **probable** at best for this build.
 
+### 2026-11-07: the season-end draws on probe 40 days 174 and 175 (Track B and C)
+
+- **Day 174 (calendar event 0x38):** one `Random_ShuffleTeams` over 16 clubs right after the morale pass, then the transfer area. It matches the season chain's reg 2 shuffle (16) from probe 29. Nothing in the match records changes. In the host, `run_day` draws a shuffle of n on the day of event 0x38, with n = reg 2's regulation row +0x30A. That byte is 16, 4 and 4 for regs 2, 105 and 107 (**guess**: the team count). The list is unknown, so only the draws are reproduced. With this, probe 40 span 13 replays draw-exact, and chained days are **13 of 22**. **confirmed** (ctest).
+- **Day 175 (event 0x32):** a shuffle of 10 (`0x14152CD70`), 7 `Random_ShuffleMsvc` Next draws (`0x140F621E5`, an 8-team deal), the transfer area, then 12 matches filed with three draws each:
+  - `Below(100)` at `0x14154EC4B`;
+  - `Below(5/6)` at `0x14154EC8F`;
+  - `Below(60/70/80/90/100)` at `0x14154F41C`.
+  These are the season 2 International Champions Cup fixtures (regs 105 and 107, records 6011 to 6022, filled in the next dump). It is the reg 105/107 pool step plus the deal, but the read code (`Competition_Season_DrawRegulation69Pool`) shuffles twice, the pool and then the output, while the log has only one shuffle (10) before the 8-team deal. Open; not modelled.
+- **Match filing** (probe 40 days 149 and 161; day 175's 12 fixtures): when promotion, playoff and cup ties are created (regs 151, 159, 83, 84), new match records are appended and `Competition_Calendar_FileMatchOnDay` gives each a date and slot through `Competition_Calendar_PickMatchSlot` and the three draws above. Not modelled: it needs the playoff creation from the standings.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

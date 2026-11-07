@@ -82,7 +82,9 @@ def boost(E, team, derby, draws, cond):
     return n, len(cands), cap, xi
 
 
+FIXTURE = None
 if __name__ == '__main__':
+    if '--fixture' in argv: FIXTURE = argv[argv.index('--fixture') + 1]; argv = argv[:argv.index('--fixture')]
     pick = [int(x) for x in argv[3:]] if len(argv) > 3 else None
     for n, sp in enumerate(spans, 1):
         if n not in dumps or n + 1 not in dumps or (pick and n not in pick): continue
@@ -109,6 +111,24 @@ if __name__ == '__main__':
                 print('span', n, 'derby', derby, 'does not fit:', e); continue
             ok = sum(1 for idx, lv in c.items() if (F[idx * 0x17C + 0x147] & 7) == lv)
             raised = sorted(idx for idx in c if c[idx] != before[idx])
+            if FIXTURE and k > 0:
+                st_ = sp['s']
+                for _ in range(i0): st_ = step(st_)
+                tt = 0xADF4BC + (team & 0x3FFF) * 0x690
+                fm = 0xC4CA0C + struct.unpack_from('<H', E, tt + 0x28C)[0] * 600
+                slot = list(E[fm + 0x220:fm + 0x248])
+                with open(FIXTURE, 'w') as o:
+                    o.write('# ML_UserClub_ConditionBoost replay, probe %s span %d (day %d), from boost39.py. Line 1: generator state (4 words, hex)\n' % (argv[1], n, sp['day']))
+                    o.write('# before the boost\'s first draw, and the derby flag. Then one line per roster player in roster order: class (phase class\n'
+                            '# byte, 0x142984F61 + phase*0x24), devcat6 (1 if the phase\'s PlayerDev_Phases category is 6), trait10, trait14, bucket\n'
+                            '# (+0x140 >> 30), in_xi (formation slot 0..10), level in (after the condition pass), level out (next dump).\n')
+                    o.write('state %08x %08x %08x %08x derby %d\n' % (*st_, 1 if derby else 0))
+                    for kk, ref in enumerate(ros):
+                        pp = (ref & 0xFFFF) * 0x17C; ph = E[pp + 0x150]; tr = TRAITS[ph] if 0 < ph < 0x17 else []
+                        o.write('%d %d %d %d %d %d %d %d\n' % (CLASS[ph] if 0 < ph < 0x17 else 0, 1 if ph <= 0x16 and DEVCAT[ph] == 6 else 0,
+                                1 if 10 in tr else 0, 1 if 14 in tr else 0, struct.unpack_from('<I', E, pp + 0x140)[0] >> 30,
+                                1 if kk in slot and slot.index(kk) < 11 else 0, before[ref & 0xFFFF], F[pp + 0x147] & 7))
+                print('wrote', FIXTURE)
             print('span %d day %d team %x derby %s: N %d cap %.1f; raised %d (XI %d); levels equal to next dump %d of %d (pass alone %d)' % (
                 n, sp['day'], team, derby, k, cap, len(raised), sum(1 for r in xi if (r & 0xFFFF) in raised), ok, len(c),
                 sum(1 for idx, lv in before.items() if (F[idx * 0x17C + 0x147] & 7) == lv)))

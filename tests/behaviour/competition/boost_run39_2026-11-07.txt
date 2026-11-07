@@ -1,0 +1,44 @@
+# ML_UserClub_ConditionBoost replay, probe private-reference/probe39/run39.log span 2 (day 132), from boost39.py. Line 1: generator state (4 words, hex)
+# before the boost's first draw, and the derby flag. Then one line per roster player in roster order: class (phase class
+# byte, 0x142984F61 + phase*0x24), devcat6 (1 if the phase's PlayerDev_Phases category is 6), trait10, trait14, bucket
+# (+0x140 >> 30), in_xi (formation slot 0..10), level in (after the condition pass), level out (next dump).
+state 7681e00b 5b98ac4e fdda7b6c b7b3aa09 derby 1
+3 0 0 0 3 0 3 4
+2 0 0 0 3 1 3 4
+3 0 0 0 3 1 2 3
+3 0 0 0 2 1 3 4
+3 0 0 0 2 1 2 3
+3 0 0 0 2 0 2 3
+3 0 0 0 3 1 1 1
+3 0 0 0 2 1 1 2
+0 0 0 0 2 0 3 3
+3 0 0 0 3 1 1 2
+3 0 0 0 2 1 2 2
+0 0 0 0 2 1 4 4
+2 0 0 0 2 0 2 2
+2 0 0 0 1 0 4 4
+0 0 0 0 3 0 3 3
+0 0 0 0 3 1 2 2
+0 0 0 0 1 0 1 1
+2 0 0 0 2 0 2 3
+0 0 0 0 1 0 2 2
+0 0 0 0 1 0 3 3
+0 0 0 0 0 0 2 2
+0 0 0 0 1 0 3 3
+0 0 0 0 1 0 4 4
+0 0 0 0 0 0 2 2
+0 0 0 0 1 0 3 3
+0 0 0 0 1 0 2 2
+0 0 0 0 2 0 1 1
+0 0 0 0 1 0 0 0
+0 0 0 0 1 0 3 3
+0 0 0 0 1 0 2 2
+0 0 0 0 1 0 3 3
+0 0 0 0 1 0 2 2
+0 0 0 0 1 0 2 2
+0 0 0 0 3 0 3 3
+0 0 0 0 1 0 2 2
+0 0 0 0 1 0 2 2
+2 0 0 0 3 1 3 4
+0 0 0 0 0 0 3 3
+2 0 0 0 1 0 3 4

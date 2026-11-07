@@ -1450,6 +1450,15 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - loans returning.
   The synthetic league's ratings are made up, so a run on a real EditData world is still to do.
 
+### 2026-11-07: ports, the condition boost (exact) and switch development and retirements (approximate) (Track C)
+
+- `src/game/team/condition_boost.{h,cpp}`, `apply_condition_boost`, ports `ML_UserClub_ConditionBoost`. Test `condition_boost` replays probe 39 day 132 from the generator state at the boost's first draw (`tests/behaviour/competition/boost_run39_2026-11-07.txt`): N = 11 and 39 of 39 levels. With state word 0 changed the test gets 31 of 39, so it is sensitive. **confirmed** for this one capture. Not ported: the trait-10 path (returns −1 without drawing). Untested: the non-derby and no-candidate paths. The phase-class, category and trait tables come from the exe, so the game code takes them as per-player inputs.
+- `src/game/team/development.{h,cpp}`: `apply_season_development`, `retires` and `make_regen`, a behavioural model from `development_run42_2026-11-07.txt`.
+  - The delta sum is a rounded Gaussian per age, spread as ±1 over distinct abilities.
+  - Outfield players never change the 5 goalkeeper abilities (index 2 and 14 to 17 in the fixture order; all sit at 40). Goalkeepers use all 25 and grow a little more.
+  - Retirement probability is per age. Regens get a position from the fixture's mix and Gaussian abilities.
+  Test `development` passes for the fixed seed and seeds 1 to 5. The shares of 0, ±1 and ±2+ deltas are 69.5/30.5/0.0 against 69.3/30.7/0.0 in the fixture. Retirement is 3.4/11.6/16.8 % against 3.4/11.3/17.1 % for ages 27 to 30, 31 to 34 and 35 to 38. Regen mean ability is 58.83 against 58.77. **confirmed** (ctest), approximate by design. Clamping near 40 and 99 is not validated, because the fixture has no starting abilities.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

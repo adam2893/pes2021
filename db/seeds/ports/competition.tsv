@@ -52,3 +52,4 @@
 0x14132f320	reimplemented	exact	src/game/team/condition.cpp update_team_condition	replay of 2408 + 2413 recorded levels and both final xorshift states (tests/game/condition_test.cpp, runs 38/39)
 0x14132f7d0	reimplemented	behavioural	src/game/team/condition.cpp recover_stamina	read plus 4 unit values; no recorded capture
 0x1415282f0	reimplemented	behavioural	src/game/team/condition.cpp post_match_stamina	read plus 3 unit values; no recorded capture
+0x14153e490	reimplemented	exact	src/game/team/condition_boost.cpp apply_condition_boost	matches the one N>0 capture (probe 39 day 132, 39 of 39 levels, N 11; tests/game/condition_boost_test.cpp, fixture boost_run39_2026-11-07.txt); trait-10 path not ported (returns -1), non-derby and no-candidate paths untested

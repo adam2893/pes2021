@@ -1332,7 +1332,10 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   3. Shuffle the XI (formation slot map +0x220, slots 0 to 10) and the squad with `Std_ShuffleU64` (`0x140F19F60`): one Next per step at `0x140F19FD5`, 10 + 38 = 48 on day 132. The derby or rivalry flag is inferred from the 39 draws, not read from data.
   4. Raise the level by one, if it is below 4, in this order: up to min(N, 5) XI candidates, then N − 5 squad candidates, then any XI players, then any squad players. Players with trait 14 (`ConditionBoost_PhaseTraits` `0x142984F70`) get +1 unless they are at 4.
   **probable** (read). Not modelled, because no logged case reaches them: the trait-10 pick (a `Below(count)` that rescales N by the picked player's level) and the trait-6 list (which only sets +0x144 bit 23).
-- With this and the date fix, every condition pass and boost in probes 38 to 40 is exact. Two exceptions remain: probe 39 day 128 (the pass is still attributed to the wrong date) and the last 3 draws of probe 38 day 76's pass, which the tool still does not model.
+- With this and the date fix, every condition pass and boost in probes 38 to 40 is exact. Two exceptions remain:
+  - Probe 39 day 128. The pass is May 13's (1378 players, 48 teams). If the value stream is shifted by one draw before the pass, its levels are 1377 of 1377. But the log's site column then disagrees from the first player on, and 2 lines are left over, so the log is inconsistent in that span. The tool does not apply the shift. **probable** for the date and the shift; the log fault is not explained.
+  - The last 3 draws of probe 38 day 76's pass, which the tool still does not model.
+- `days38.py`'s `DROPPED` table was keyed by span number only, so probe 38's correction was also applied to span 3 of probes 39 and 40 (harmless there: it fell after their passes, but it created a spurious second pass). It is now keyed by log name and span.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 

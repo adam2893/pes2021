@@ -3,15 +3,15 @@
 # checks the daily condition passes (ML_Condition_UpdateTeam): each pass's team list (home and away of the matches
 # dated on one day, record order) must account for its first draws exactly, and the last pass per player must give
 # the condition level in the next dump.
-import glob, re, struct, sys
+import glob, os, re, struct, sys
 from collections import Counter
 
 L = open(sys.argv[1], errors='replace').read().splitlines()
 D = sys.argv[2]
-# Draw lines the probe 38 log lost (a missed breakpoint hit): span -> [(index in the span's draw list, site)].
-# Span 3: player 6618 of the day-79 condition pass has r2 at 0x14132F50A but no r3 line, and every branch after it
-# fits only with one more draw there.
-DROPPED = {3: [(22034, 0x14132F531)]}
+# Draw lines a log lost (a missed breakpoint hit): (log file name, span) -> [(index in the span's draw list, site)].
+# Probe 38 span 3: player 6618 of the day-79 condition pass has r2 at 0x14132F50A but no r3 line, and every branch
+# after it fits only with one more draw there.
+DROPPED = {('run38.log', 3): [(22034, 0x14132F531)]}
 
 
 def step(s):
@@ -93,7 +93,7 @@ def span_passes(n):
             E[p + 0x146] = (E[p + 0x146] & 0x80) | min(100, max(st, 30) + (max(f27, 60) // 15 + 1) * days)
     s, vals = sp['s'], []
     d = list(sp['d'])
-    for at, site in DROPPED.get(n, ()):
+    for at, site in DROPPED.get((os.path.basename(sys.argv[1]), n), ()):
         d.insert(at, (100, site))
     for b, r in d:
         s = step(s); vals.append((b, r, (s[3] % b) if b else s[3]))

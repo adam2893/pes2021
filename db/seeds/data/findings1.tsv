@@ -97,3 +97,6 @@
 0x142985690	table	PlayerDev_SkillBonuses	probable	no	41 x 20: skill index, category, add, category, add
 0x14259be0c	const	Stamina_RecoveryDivisor	confirmed	no	f32 15.0
 0x142590d98	const	Stamina_LossPerMinute	confirmed	no	f32 0.3
+0x140f9877a	site	PlayerSearch_SampleCandidates@BelowPoolSize	probable	no	Below(pool size) for each of 100 picks (read; probe 40)
+0x140f9893b	site	PlayerSearch_CoinFlipFilter@Below100_0x3800	probable	no	Below(100) coin flip when the bit is in 0x3800 (instruction-level read; probe 40)
+0x140f98970	site	PlayerSearch_CoinFlipFilter@Below100_0x700	probable	no	Below(100) coin flip when the bit is in 0x700 (instruction-level read; probe 40)

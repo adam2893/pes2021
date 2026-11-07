@@ -1251,6 +1251,19 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   - raises condition (+0x147 & 7, if below 4) by one for a computed number of players and sets +0x144 bit 23.
   **probable** (read, partly). Not modelled yet.
 
+### 2026-11-07: probe 40, the off-season and the start of the season rollover; the rollover's player search (Track B)
+
+- Probe 40 (`main40.txt`, `private-reference/probe40/`) started from a save at the CL final match screen. It dumped EditData at 19 ML days, 149 to 180 (word +0x1642A1C: 0x95 to 0xB4), and logged every draw. Off-season days advance behind a loading screen. The user's two end-of-season exhibition matches came in this window. **confirmed** (dumps).
+- **The rollover starts after day 180 and is dominated by a player search.** Over 1.5 hours under the draw breakpoints, it made 509,000 draws before I killed it. Of those, 256k are at `0x140F98970`, 247k at `0x140F9893B`, and 4,600 at `0x140F9877A` (44 rounds of 100 draws, pool sizes 106 to 5584). Not finished; the rest is not logged. **confirmed** (log counts).
+- The search code, all **probable** or **guess** (read in Ghidra; the coin-flip filter checked at instruction level):
+  - `PlayerSearch_FillPositionQuotas` (`0x140FB5510`) repeats build-and-sample until 13 per-position result lists reach their quotas.
+  - It is called from 12 criteria setters that are reached only through a vtable. Two were read: `0x140FB1970` (rating within 3 of a reference player, 40 to 109) and `0x140FB2610` (tiered ranges from tables).
+  - `PlayerSearch_BuildPool` (`0x140F97C40`) walks rating buckets 40 to 109 and filters each entry with `PlayerSearch_CoinFlipFilter` (`0x140F98900`). For entries whose search bit is in 0x3800 or 0x700, the filter draws Below(100) and rejects at 50 or above. Survivors must match a field of the searching context.
+  - `PlayerSearch_SampleCandidates` (`0x140F98630`) checks every candidate when the pool has under 100 entries. Otherwise it draws 100 indices with Below(pool size), sorts and de-duplicates them, then runs `PlayerSearch_MatchCriteria` (`0x140F98B50`) and `PlayerSearch_AddResult` (`0x140F97A60`) on each.
+  - What the search is for is a **guess**: AI clubs building transfer target or replacement lists at the season change, given rating windows around a reference player and per-position quotas.
+- Probe 41 (`tests/behaviour/cdb/mlswap/snap41.txt`) is a non-invasive attach (`cdb -pv`, `.writemem`, `qd`). After the user replayed from the pre-exhibitions save without the debugger, it dumped EditData at season 2's first preseason match, day 213 (0xD5), with the game left running (`private-reference/probe41/edit41_s2.bin`). That is the end state for checking a rollover model, but not draw by draw. **confirmed**.
+- Two more draw sites were seen and not read: `0x140F28759` (1,025 draws in the rollover) and `0x140FD0D4F` (3,000 draws on day 179).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

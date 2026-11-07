@@ -1401,6 +1401,31 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - Code containing the immediate 0x10C0005 or 0x10C0006 (a scan of `.trace`; class names from the neighbouring RTTI vtable functions, so **guess**): `SdComponent` (4 sites), `UserAgentComponentBase` (3, the user's negotiations), `ComAgentComponentBase` (2, agents answering each other), `UserPlayerAgentComponent` (1) and `UserClubAgentComponent` (1, which also holds 0x10C000C).
 - So a CPU transfer is an offer, counter-offer and accept exchange between agents over the mode message bus, ending in a dated deal that TransferManager executes. Which players get offered comes from the rollover player search (`PlayerSearch_*`, 509,000 draws in probe 40), and the offer amounts come from `ComAgent_EvaluateNegotiation` (not read).
 
+### 2026-11-07: a behaviour model of CPU transfers from probe 42 (Track B; the spec for a Track C port)
+
+The user chose an approximate model over an exact one: the exact path runs through the rollover player search's ~509,000 draws. Numbers are from `src/tools/analysis/xferstats42.py`: the 1,392 deals (0x10C0007) that have dumps before and after, one playthrough. They describe what happened, so **probable** as model parameters and **confirmed** as counts.
+
+- **Switch day (logged as day 180, effective 2021-07-01):** 508 deals.
+  - 474 are regen placements. The source is no club (handle 0x3FFF). The record held a retiring player (median age 33) and holds an age-16 player after (466 of 474), with salary going from a median 3016 to 466 and contracts of 1 to 3 years. (A squad-value comparison means nothing here, since there is no source club.) The retirement message (0x10C0010) removes the old player, then a deal places the regen. **probable**: the pairing is by record, not traced.
+  - 28 are club-to-club moves (median age 21) and 6 are loans.
+- **Preseason (days 181 to 211):** 884 deals. Club-to-club permanent moves go from 5 to 14 a day in the first two weeks to 26 to 40 a day near the end. Loans run at 2 to 17 a day. Free signings appear from day 189 and reach 10 to 19 a day.
+  - 487 club-to-club permanent moves, median age 23 (96 are age 16). Median salary goes from 928 to 1326. The new contract runs 1 to 6 years (3 is the most common, then 2). Only 253 of 487 go to a club with a higher squad value (the sum of the roster's +0x174), so there is no strong upward direction.
+  - 238 loans, median age 22. Salary is unchanged. The loan ends at 2021-12 (122) or 2022-06 (122). 191 of 238 go to a club with a lower squad value: loans go downwards.
+  - 159 free signings of age-16 players (148 of 159), with no source club.
+  - The player's value rank inside the buying squad has a median of 15 to 18, so signings are squad players rather than stars.
+- **Who gets sold:** the +0x14A listing flags decide most of it.
+  - Permanent movers: 372 of 487 (76 %) were transfer-listed (bit 1) beforehand, against 4,169 of 15,909 club players (26 %).
+  - Loans: 190 of 238 (80 %) were loan-listed (bit 2), against 2,604 of 15,909 (16 %).
+  **confirmed** (counts).
+- **Clubs:** 445 clubs buy and 369 sell. At most 11 deals per buying club and 8 per selling club. Each club's net squad change (buys minus sells) is between −2 and +5, mostly +1 to +3.
+- A model with this shape:
+  1. On the switch day, place every retiree's regen at a club and make about 30 listed-player moves.
+  2. Each preseason day, draw that day's counts from the curve above.
+  3. Pick sold players mostly from the transfer-listed and loan-listed players.
+  4. Loans go to lower-value clubs, with the end dates above.
+  5. Contract lengths and salary changes come from the distributions above.
+  This is not modelled or ported yet. Open: market value is 0 for about half the moved players, so +0x174 is a weak strength measure, and a rating-based team strength would be better. Fees and budgets are still unknown.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

@@ -1657,6 +1657,15 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - the host has no standings yet.
   With standings, the ICC entrant selection's champion picks (above) can be checked club by club.
 
+### 2026-11-07: the season 2 International Champions Cup groups reproduced (Track B)
+
+- **The tie-break depends on the league.** In reg 19 (20 clubs, 38 rounds), clubs 109 and 108 both have 91 points. Club 109 leads on goal difference (+43 v +40), but the game's champion is 108, which won the head-to-head (3–1, 1–1). In reg 79, head-to-head favours 0x1B800F3, but the game ranks 0x638104 ahead on goal difference. The +0x308 regulation word differs in bits 8 to 11 (19: 2, 79: 1, England's reg 17: 1). **guess**: that field selects goal difference or head-to-head first.
+- **`ICC_SelectEntrants`, checked end to end on probe 40 day 175** (`src/tools/analysis/icc40.py`):
+  - **Fixed picks:** the reg 4 winner, Liverpool (the user club, so it qualifies). Then the champions of regs 0x11, 0x13, 0x14 and 0x12 in that order (the shorts at the decompile's `uStack_58`), outside the reg 4 winner's association: 108 (reg 19), 114 (reg 20), 119 (reg 18); reg 17's champion is Liverpool again. Then the first club of kind 0x45 in the club-ranking table: 127, at rank 4.
+  - **Candidates:** the champions of regs 21, 22, 116, 118, 117, 115, 30, 133, 141 and 50 in list order (116, 191, 1218, 1995, 1706, none, 138, none, none, 199; leagues without played records give the invalid handle, which still counts). `Random_ShuffleTeams` with the logged values [3, 3, 7, 5, 5, 2, 3, 0, 0, 0] shuffles them. The list is then filled to 8 **from the back** of the shuffled list, skipping invalid handles: 191, 1706, 116.
+  - **The deal:** `shuffle_msvc` with the 7 logged Next values, then club i to group i % 2 (all eight are in different associations). Reg 107 = group 0 = {103, 116, 119, 127}, and reg 105 = group 1 = {108, 114, 191, 1706}, exactly the next dump's fixtures.
+  **confirmed** for this capture (both groups' sets). Not checked: the stored order within each group, and the user-qualification branch for a league champion with flag +0x304 bits 30 and 31.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

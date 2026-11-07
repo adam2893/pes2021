@@ -223,23 +223,33 @@
 0x140f12c40	TransferManager_ExecuteDealList	guess	no	message 0x10C0007/8/9 (mode 0/2/1): walks a deal list; any deal dated on or before today -> 0x140F15770 (mode 0) or 0x140F13A40; otherwise queues it in the list at +0x108 -> +0x30 (read 2026-11-07, partly)
 0x140f17160	TransferManager_RunDueDeals	guess	no	walks the queued deals (+0x108 -> +0x30); drops dead entries; executes (0x140F13A40) and removes each deal whose date (+0xA8/+0xB0/+0xA0 -> +0xC) is on or before today; called from MLMode_DailyComponentsStep (read 2026-11-07)
 0x140f13a40	TransferManager_ExecuteDeal	guess	no	called for due deals by TransferManager_ExecuteDealList and TransferManager_RunDueDeals; not read
-0x140f15770	TransferManager_ExecuteDeal_Mode0	guess	no	calls MLTransfer_Player_RemoveFromTeam and MLTransfer_Player_AddToTeam; mode-0 path of TransferManager_ExecuteDealList; not read
+0x140f15770	TransferManager_ExecuteDeal_Mode0	probable	no	calls MLTransfer_Player_RemoveFromTeam and MLTransfer_Player_AddToTeam; mode-0 path of TransferManager_ExecuteDealList; probe 42: every 0x10C0007 deal (1456 adds, return 0x140F1639B; removes 0x140F1637B) runs here; not read
 0x140f14770	TransferManager_ExecuteDeal_B	guess	no	calls MLTransfer_Player_RemoveFromTeam and MLTransfer_Player_AddToTeam; reached from TransferManager_ExecuteDealList and TransferManager_RunDueDeals; not read
 0x140f13730	TransferManager_OnContractExpired	guess	no	message 0x10C000F (sent from 0x140FCF880, EventContractExpirationListener code); removes the player from his team (MLTransfer_Player_RemoveFromTeam), no add; not read
-0x140f153b0	TransferManager_OnPlayerLeaves	guess	no	message 0x10C0010 (sent from EventRetirementListener and YouthManagerComponent code); remove only; reads Player_GetField; not read
+0x140f153b0	TransferManager_OnPlayerLeaves	probable	no	probe 42: 785 removes (return 0x140F15510), all on the switch day; message 0x10C0010 (sent from EventRetirementListener and YouthManagerComponent code); remove only; reads Player_GetField; not read
 0x140f133d0	TransferManager_OnMessage11	guess	no	message 0x10C0011 (sent from SdComponent and ContractStation code); remove and add; not read
 0x140f67630	MLMode_DailyComponentsStep	guess	no	gets each mode component in turn and runs its step; calls TransferManager_RunDueDeals; called from 0x1413007D0 (read 2026-11-07, partly)
 0x140f92090	ComAgent_ProcessDeal	guess	no	in ComAgentComponentBase code; calls 0x140F91A20 and 0x140F92850, which post messages 0x10C0007/8/9; posts 0x10C0012 itself; called from 0x140F95DB0 and 0x140F95A80 (read 2026-11-07, partly)
 0x140f91a20	ComAgent_PostDeal_A	guess	no	posts TransferManager messages 0x10C0008 (site 0x140F91FC1); in ComAgentComponentBase code by address; not read
-0x140f92850	ComAgent_PostDeal_B	guess	no	posts TransferManager messages 0x10C0007/0x10C0009 (site 0x140F92F1F); in ComAgentComponentBase code by address; not read
+0x140f92850	ComAgent_PostDeal_B	confirmed	no	posts TransferManager messages 0x10C0007/0x10C0009 (site 0x140F92F1F); in ComAgentComponentBase code by address; not read; probe 42 stacks: posts these messages at runtime (2026-11-07)
 0x140ef6fe0	SdComponent_PostDeal_A	guess	no	posts TransferManager message 0x10C0009 (site 0x140EF7353); class from neighbouring RTTI vtable functions (2026-11-07); not read
 0x140ef73d0	SdComponent_PostDeal_B	guess	no	posts TransferManager message 0x10C0007, 0x10C0008, 0x10C0009 (sites 0x140EF84D4, 0x140EF87F7, 0x140EF87FC); class from neighbouring RTTI vtable functions (2026-11-07); not read
 0x140ef8cd0	SdComponent_PostMessage11	guess	no	posts TransferManager message 0x10C0011 (site 0x140EF8DB1); class from neighbouring RTTI vtable functions (2026-11-07); not read
 0x140f52e30	ContractStation_PostDeal_A	guess	no	posts TransferManager message 0x10C0009 (site 0x140F534B7); class from neighbouring RTTI vtable functions (2026-11-07); not read
 0x140f54600	ContractStation_PostDeal_B	guess	no	posts TransferManager message 0x10C0008 (site 0x140F54C87); class from neighbouring RTTI vtable functions (2026-11-07); not read
-0x140f54df0	ContractStation_PostDeal_C	guess	no	posts TransferManager message 0x10C0007, 0x10C0009 (site 0x140F556BB); class from neighbouring RTTI vtable functions (2026-11-07); not read
+0x140f54df0	ContractStation_PostDeal_C	confirmed	no	posts TransferManager message 0x10C0007, 0x10C0009 (site 0x140F556BB); class from neighbouring RTTI vtable functions (2026-11-07); not read; probe 42 stacks: posts these messages at runtime (2026-11-07)
 0x140f55960	ContractStation_PostMessage11	guess	no	posts TransferManager message 0x10C0011 (site 0x140F55A86); class from neighbouring RTTI vtable functions (2026-11-07); not read
 0x140fabf10	YouthManager_PostPlayerLeaves	guess	no	posts TransferManager message 0x10C0010 (sites 0x140FAC1CE, 0x140FAC5BB); class from neighbouring RTTI vtable functions (2026-11-07); not read
 0x140fcf880	ContractExpiry_PostExpired	guess	no	posts TransferManager message 0x10C000F (site 0x140FCFA6A); class from neighbouring RTTI vtable functions (2026-11-07); not read
-0x140fcfaf0	ContractExpiry_PostMove	guess	no	posts TransferManager message 0x10C000D (site 0x140FCFFA3); class from neighbouring RTTI vtable functions (2026-11-07); not read
-0x140fd0f20	Retirement_PostPlayerLeaves	guess	no	posts TransferManager message 0x10C0010 (sites 0x140FD1148, 0x140FD11C3); class from neighbouring RTTI vtable functions (2026-11-07); not read
+0x140fcfaf0	ContractExpiry_PostMove	confirmed	no	posts TransferManager message 0x10C000D (site 0x140FCFFA3); class from neighbouring RTTI vtable functions (2026-11-07); not read; probe 42 stacks: posts these messages at runtime (2026-11-07)
+0x140fd0f20	Retirement_PostPlayerLeaves	confirmed	no	posts TransferManager message 0x10C0010 (sites 0x140FD1148, 0x140FD11C3); class from neighbouring RTTI vtable functions (2026-11-07); not read; probe 42 stacks: posts these messages at runtime (2026-11-07)
+0x140f930c0	ComAgentComponentBase_HandleMessage	confirmed	no	vtable slot 8 of ComAgentComponentBase and ComAgentComponent; probe 42: frame in the stack of all 1452 0x10C0007 messages (-> 0x140F959F0 -> 0x140F95A80 -> ComAgent_ProcessDeal -> ComAgent_PostDeal_B) (2026-11-07)
+0x140f959f0	ComAgent_OnMessage_Deal	guess	no	between ComAgentComponentBase_HandleMessage and 0x140F95A80 in the probe 42 deal stacks; not read (2026-11-07)
+0x140f95a80	ComAgent_RunDealStep	guess	no	calls ComAgent_ProcessDeal (probe 42 deal stacks); not read (2026-11-07)
+0x140f56090	ContractStation_HandleMessage	confirmed	no	vtable slot 8 of ContractStation; probe 42: relays every CPU deal to TransferManager through ContractStation_PostDeal_C (2026-11-07)
+0x140f51530	ContractStation_Step	guess	no	deeper frame in the probe 42 deal stacks (return 0x140F5223F) below the bus; not read (2026-11-07)
+0x140fcf830	ContractExpiry_HandleEvent	confirmed	no	vtable slot 2 of EventContractExpirationListener; probe 42: calls ContractExpiry_PostMove for all 402 0x10C000D moves on the switch day (2026-11-07)
+0x140faf910	MLEvent_Dispatch	guess	no	calls the listeners (contract expiry, retirement) in the probe 42 switch-day stacks; called from 0x140F80FD0; not read (2026-11-07)
+0x140f80fd0	MLSeason_RunSwitchEvents	guess	no	calls MLEvent_Dispatch; reached from ML_DayDriver; probe 42 stacks; not read (2026-11-07)
+0x141304810	ML_DayDriver	guess	no	ML day driver: calls ML_UserClub_DailyUpdate and (probe 42 stacks) MLSeason_RunSwitchEvents; not read (2026-11-07)
+0x140fd1a30	Retirement_YouthPath	guess	no	between MLEvent_Dispatch and YouthManager_PostPlayerLeaves in 10 probe 42 stacks; not read (2026-11-07)

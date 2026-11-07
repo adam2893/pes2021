@@ -1364,6 +1364,33 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - So the rollover search feeds the CPU clubs' deals, which become TransferManager messages. This is **probable** for the chain from agent to message (code read). The link from the search's result lists to a particular deal is not read.
 - Next, a VM probe if wanted: break on `TransferManager_HandleMessage` across the rollover and July, logging the message id, the sender (return address) and the deal list. That is about 1,500 hits, cheap compared with the draw breakpoints, so it would tie each of the 1,489 moves to its sender and its date. A non-invasive snapshot at July 1 would also split rollover moves from July moves.
 
+### 2026-11-07: probe 42, every transfer message across the season switch (Track B)
+
+- Probe 42 (`tests/behaviour/cdb/mlswap/main42.txt`, `private-reference/probe42/`) restored the pre-exhibitions save (slot `ML00000001`, after checking that the live slot equalled the s2-preseason backup). The user played the two exhibitions and the season switch, up to the first preseason match. It set hardware breakpoints, with no draw breakpoints:
+  - `TransferManager_HandleMessage`, logging the message, payload and stack;
+  - `MLTransfer_Player_AddToTeam` and `MLTransfer_Player_RemoveFromTeam`, logging the move record;
+  - `MatchSim_RunDay`, dumping each new ML day. Dumps 4 to 39 are days 177 to 212. Dumps 1 to 3 are days 74 to 76, probably from the other ML slot being loaded first (not checked).
+  It ran at close to normal speed: 2,639 messages, 1,858 adds, 2,643 removes. **confirmed** (log).
+- **The 2,639 messages, by id and day** (`src/tools/analysis/msg42.py`):
+  - 0x10C0007 (CPU deals): 1,452. On the switch day (logged as day 180): 504. On each preseason day 181 to 212: 7 to 70, rising towards the end of the window (948 in all).
+  - 0x10C000D (moves): 402, all on the switch day.
+  - 0x10C0010 (players leaving): 785, all on the switch day.
+  There are no messages 0x10C0008, 0x10C0009, 0x10C000F or 0x10C0011 in this run, and no other transfer messages on days 177 to 179. **confirmed**.
+- **Senders, from the stacks** (bus frames `0x140EDF8C4` and `0x1414A0418` dropped). All **confirmed** (stacks; vtable slots from RTTI):
+  - Every deal comes from one chain. `ComAgentComponentBase_HandleMessage` (`0x140F930C0`, vtable slot 8) calls `0x140F959F0`, then `0x140F95A80`, then `ComAgent_ProcessDeal` (`0x140F92090`), then `ComAgent_PostDeal_B` (`0x140F92850`). That message goes over the bus to `ContractStation_HandleMessage` (`0x140F56090`, slot 8), which calls `ContractStation_PostDeal_C` (`0x140F54DF0`), which sends 0x10C0007 to TransferManager. So the CPU clubs' agents make the deals, and ContractStation relays them.
+  - Moves (0x10C000D): `ContractExpiry_HandleEvent` (`0x140FCF830`, `EventContractExpirationListener` slot 2) calls `ContractExpiry_PostMove`.
+  - Departures (0x10C0010): 775 from `Retirement_PostPlayerLeaves` (`0x140FD0F20`) and 10 from `YouthManager_PostPlayerLeaves` (via `0x140FD1A30`).
+  - The switch-day events come through `MLEvent_Dispatch` (`0x140FAF910`), called from `0x140F80FD0` and `ML_DayDriver` (`0x141304810`).
+- **The executors** (return addresses of the adds and removes):
+  - deals: `TransferManager_ExecuteDeal_Mode0` (`0x140F15770`), one remove and one add each (one deal moved 5);
+  - moves: `MLTransfer_Player_Move`;
+  - departures: `TransferManager_OnPlayerLeaves` (`0x140F153B0`), remove only.
+  **confirmed**.
+- **Move record** (the argument of add and remove): +4 player record index, +8 player id, +0xC destination team handle, +0x10 source team handle, +0x18 date (the day the move takes effect). Each add was checked against the next day's dump, with the player id in the destination roster: 1,788 of 1,794. The 6 misses are switch-day moves (not chased). Effective dates: 2021-07-01 for 508, 2021-06-30 for 402 (the moves), then daily dates through the window. **confirmed**.
+- Of the deals, 1,148 are permanent and 244 are loans (loan end +0x16C set in the next dump). **probable** (classification).
+- This run is a different playthrough from probe 41, so its counts differ from the probe 40 to probe 41 diff above (1,452 deals here against 730 permanent moves and loans there, which only compared end states). Players moved more than once show up once in an end-state diff.
+- Next: read the deal content. Which player and fee does `ComAgent_ProcessDeal` take from the rollover search? With the daily dumps, each deal's before and after state is available.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

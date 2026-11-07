@@ -97,3 +97,5 @@
 0x14153ee75	draw site inside ML_UserClub_ConditionBoost (Below(0x7FFFFFFF)); a call-return address
 0x140f28759	rollover draw site seen in probe 40 (1025 draws); function not read
 0x140fd0d4f	day-179 draw site seen in probe 40 (3000 draws); function not read
+0x140edf8c4	call-return address inside the mode message bus dispatch (probe 42 stacks); the dispatcher itself is not read
+0x1414a0418	call-return address inside the mode message bus post path (probe 42 stacks); not read

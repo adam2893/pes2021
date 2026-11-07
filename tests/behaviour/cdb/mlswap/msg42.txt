@@ -1,0 +1,6 @@
+$$ TransferManager_HandleMessage entry: rcx = manager, rdx = message (id at +8, payload at +0x10).
+.if (@rdx != 0) { r $t1 = dwo(@rdx+8) } .else { r $t1 = 0 }
+.if ((@$t1 >= 0x10c0007) & (@$t1 <= 0x10c0012)) { .printf "MSG %x ret %p payload %p\n", @$t1, poi(@rsp), poi(@rdx+0x10) ; k 12 }
+.if ((@$t1 >= 0x10c0007) & (@$t1 <= 0x10c0009)) { .if (poi(@rdx+0x10) != 0) { dq poi(@rdx+0x10) L3 } }
+.if ((@$t1 >= 0x10c000d) & (@$t1 <= 0x10c0011)) { .if (poi(@rdx+0x10) != 0) { dq poi(@rdx+0x10) L8 } }
+gc

@@ -1,0 +1,4 @@
+$$ MLTransfer_Player_AddToTeam entry: rdx = move record (player ref at +4).
+.printf "ADD ret %p rec %p\n", poi(@rsp), @rdx
+.if (@rdx != 0) { dq @rdx L8 }
+gc

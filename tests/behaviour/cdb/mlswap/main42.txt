@@ -1,0 +1,7 @@
+$$ Transfer capture (probe 42). Start from the pre-exhibitions save (after the CL final) and play through the two exhibitions and the season switch to the first preseason match. Hardware breakpoints, all low-rate: MatchSim_RunDay (0x141333AD0, a dump per new ML day, up to 40), TransferManager_HandleMessage (0x140F132A0, message id and payload for ids 0x10C0007 to 0x10C0012, with the stack), MLTransfer_Player_AddToTeam (0x140F13E90) and MLTransfer_Player_RemoveFromTeam (0x140F142B0), each logging its move record. No draw breakpoints.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t4 = 0
+r $t7 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct42.txt" ld:imm32
+g

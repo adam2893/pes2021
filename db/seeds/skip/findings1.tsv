@@ -102,3 +102,4 @@
 0x141508866	call-return address of the Below(99) draw inside MatchSim_PostMatchDraw (0x1415086BD); site only
 0x14475d985	draw site in relocated (.impdata) code, Next draws after the user-match weather roll and after ScoutComponent_Step; not read
 0x144aeb2f5	draw site in relocated (.impdata) code at the end of the user-match preparation; not read
+0x144b2ddc0	relocated (.impdata) helper used by ML_UserMatch_Prepare for a per-player threshold; not read

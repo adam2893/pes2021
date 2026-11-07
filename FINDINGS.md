@@ -1624,6 +1624,13 @@ The user chose an approximate model over an exact one: the exact path runs throu
   These are the season 2 International Champions Cup fixtures (regs 105 and 107, records 6011 to 6022, filled in the next dump). It is the reg 105/107 pool step plus the deal, but the read code (`Competition_Season_DrawRegulation69Pool`) shuffles twice, the pool and then the output, while the log has only one shuffle (10) before the 8-team deal. Open; not modelled.
 - **Match filing** (probe 40 days 149 and 161; day 175's 12 fixtures): when promotion, playoff and cup ties are created (regs 151, 159, 83, 84), new match records are appended and `Competition_Calendar_FileMatchOnDay` gives each a date and slot through `Competition_Calendar_PickMatchSlot` and the three draws above. Not modelled: it needs the playoff creation from the standings.
 
+### 2026-11-07: the user match's preparation, read in part (Track B)
+
+- `ML_UserMatch_Prepare` (`0x1415251E0`, 56k characters of decompile). Its callers include `ML_DayDriver` and `0x1413007D0`. It runs `Team_AutoSelectLineup`, the tie rules (`Competition_Tie_*`), `ML_UserMatch_WeatherRoll` and several relocated helpers (the Next draws at `0x14475D985` and the draw at `0x144AEB2F5` are inside them).
+  - Its only stamina writes set +0x144 bits 16 to 22 to 100 (mask 0xFFE4FFFF, then OR 0x640000) in three places, one of them for a special player (EditData +0x1819540) whose +0x148 is cleared. So this is where players are put back to 100, and **not** where the user's opponent gets its lowered match-day stamina.
+  - It also draws a per-player `Below(100)` against a threshold built from `0x144B2DDC0`.
+  **probable** (read in part). The lowering writer is still not found statically; the probe 43 follow-up's hardware write breakpoint on one opponent player's +0x146 would find it in one user match.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

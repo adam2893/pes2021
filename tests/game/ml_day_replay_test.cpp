@@ -229,7 +229,7 @@ static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
 }
 
 struct Totals {
-  int spans = 0, order_ok = 0, free_order_ok = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0;
+  int spans = 0, order_ok = 0, free_order_ok = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, mor = 0, mor_ok = 0;
   int m_user_ok = 0, m_user = 0, m_cpu_ok = 0, m_cpu = 0, m_unlogged = 0;
   int weekly = 0, weekly_ok = 0, weekly_alt = 0, dev = 0, dev_ok = 0, cond = 0, cond_ok = 0, boost = 0, boost_ok = 0;
   long lv_ok = 0, lv_all = 0;
@@ -317,6 +317,14 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
       std::snprintf(buf, sizeof buf, "; dev %zu %s", r.want[Block::DevSample].size(), ok ? "exact" : "DIFF");
       rep += buf;
     }
+    if (r.want.count(Block::MonthPass)) {
+      ++T.mor;
+      const auto g = got(r, Block::MonthPass);
+      const bool ok = g == r.want[Block::MonthPass];
+      T.mor_ok += ok;
+      std::snprintf(buf, sizeof buf, "; morale %zu logged/%zu model %s", r.want[Block::MonthPass].size(), g.size(), ok ? "exact" : "DIFF");
+      rep += buf;
+    }
     if (r.want.count(Block::Injury)) {
       ++T.inj;
       const auto g = got(r, Block::Injury);
@@ -379,10 +387,10 @@ int main() {
   auto line = [](const char* l, const Totals& t) {
     std::printf("%s: spans %d, block order equal %d (free run %d); CPU matches exact %d of %d, user-club matches %d of %d, "
                 "logged matches not replayed %d; weekly %d of %d (dump n+1: %d), dev %d of %d, condition %d of %d "
-                "(levels %ld of %ld), boost %d of %d, next stop %d of %d, injury roll %d of %d\n",
+                "(levels %ld of %ld), boost %d of %d, next stop %d of %d, injury roll %d of %d, morale pass %d of %d\n",
                 l, t.spans, t.order_ok, t.free_order_ok, t.m_cpu_ok, t.m_cpu, t.m_user_ok, t.m_user, t.m_unlogged,
                 t.weekly_ok, t.weekly, t.weekly_alt, t.dev_ok, t.dev, t.cond_ok, t.cond, t.lv_ok, t.lv_all, t.boost_ok, t.boost,
-                t.stop_ok, t.stop_n, t.inj_ok, t.inj);
+                t.stop_ok, t.stop_n, t.inj_ok, t.inj, t.mor_ok, t.mor);
   };
   line("probe 38", a);
   line("probe 40", b);
@@ -394,6 +402,8 @@ int main() {
   CHECK(a.lv_ok == a.lv_all && b.lv_ok == b.lv_all);
   CHECK(a.cond_ok == a.cond && b.cond_ok == b.cond);
   CHECK(a.inj_ok + b.inj_ok >= 12);
+  CHECK(a.mor_ok == a.mor && b.mor_ok == b.mor);
+  CHECK(b.free_order_ok == b.spans);
   CHECK(a.m_user_ok + b.m_user_ok >= 3);
   CHECK(a.m_cpu_ok == a.m_cpu && b.m_cpu_ok + 1 >= b.m_cpu);
   // probe 38 day 76: the model rolls 8 more players than the log (injuries from the day's matches are not modelled)

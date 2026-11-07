@@ -194,6 +194,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       const auto out = pes::match::sim_cpu_match(sim_team(w, *h), sim_team(w, *a), m.rules, t.rating, rng);
       m.home_goals = out.goals.home;
       m.away_goals = out.goals.away;
+      for (int k : out.xi_home) m.lineup[0].push_back(h->roster[size_t(k)]);
+      for (int k : out.xi_away) m.lineup[1].push_back(a->roster[size_t(k)]);
     });
     // Player_PostMatchStaminaLoss: only the user club loses stamina, before the day's fatigue roll (probe 40 days 149
     // and 177: the roll counts the XI). shortcut: the stored XI plays 90 minutes and nobody else plays.
@@ -235,8 +237,28 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   });
 
-  // 5. User-club month pass (unmodelled; presence guessed: a CPU club match was played today).
-  if (present(Block::MonthPass, club_match || user_match_today)) block(Block::MonthPass, 0, [] {});
+  // 5. Post-match morale pass (0x141321110, ML_PostMatch_MoralePass; formerly misnamed ML_UserTeam_MonthPass): today's matches in the day table's
+  // order; each side that is a club and not the user club, its final XI in slot order: Below(100) < 20 -> morale +1
+  // (entries flagged as played; every CPU lineup entry is). probe 38/40: draw counts equal the log in 22 of 22 spans.
+  {
+    std::vector<uint32_t> movers;
+    const size_t today_doy = size_t(w.day);
+    std::vector<const Match*> order;
+    if (today_doy < w.day_matches.size())
+      for (int rec : w.day_matches[today_doy])
+        for (const Match& m : w.matches)
+          if (int(m.record) == rec && m.played && m.date == w.date) order.push_back(&m);
+    for (const Match* m : order)
+      for (int side = 0; side < 2; ++side) {
+        const Team* tm = w.team_of(side == 0 ? m->home : m->away);
+        if (!tm || tm->user || tm->non_club) continue;
+        for (uint32_t idx : m->lineup[side]) movers.push_back(idx);
+      }
+    if (present(Block::MonthPass, !movers.empty())) block(Block::MonthPass, 0, [&] {
+      for (uint32_t idx : movers)
+        if (rng.below(100) < 20) { Player& p = w.players[idx]; if (p.morale < 100) ++p.morale; ++R.morale_up; }
+    });
+  }
 
   // 6. Injury countdown.
   for (Player& p : w.players) p.days_out = pes::team::injury_countdown(p.days_out, days);

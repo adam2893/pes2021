@@ -142,6 +142,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.field28 = int(u32(e, p + 20) >> 28 & 7);
     pl.injury_res = int(u32(e, p + 32) >> 22 & 3);  // Player_GetField 0x29: d(8) >> 22 & 3
     pl.gk = (u32(e, p + 4) >> 28) == 0;             // Player_GetField 0x00
+    pl.morale = int(u32(e, p + 0x13C) >> 18 & 0x7F);
     pl.post_draw = (e[p + 0x14A] & 1) == 0;
     w.players.push_back(pl);
   }
@@ -183,6 +184,12 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   // event entries {u16 type, i16 param, u32 date} up to type 0x3F. Events of the current year only.
   constexpr size_t kDayTable = 0x16038A8, kDaySize = 0x2C4;
   w.events.assign(366, {});
+  w.day_matches.assign(366, {});
+  for (size_t d = 0; d < 366; ++d) {
+    const size_t o = kDayTable + d * kDaySize;
+    const uint32_t c = u32(e, o + 0x230);
+    for (size_t k = 0; k < c && k < 280; ++k) w.day_matches[d].push_back(int16_t(u16(e, o + 2 * k)));
+  }
   for (size_t d = 0; d < 366; ++d)
     for (size_t k = 0; k < (kDaySize - 0x234) / 8; ++k) {
       const size_t o = kDayTable + d * kDaySize + 0x234 + 8 * k;

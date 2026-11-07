@@ -39,6 +39,8 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTabl
 struct MatchGoalsOut {
   pes::competition::MatchOutcome outcome = pes::competition::kDraw;
   pes::competition::MatchGoals goals;
+  std::vector<int> xi_home, xi_away;  // final XI (substitutes in their slots), roster indices in slot order: the
+                                      // 11 lineup entries the game writes to the match record (+0x24, 16 bytes each)
 };
 
 // One CPU match. rules.first_* hold the first-leg goals when rules.leg == 1.

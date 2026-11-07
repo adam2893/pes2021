@@ -324,6 +324,8 @@ MatchGoalsOut sim_cpu_match(const SimTeam& home, const SimTeam& away, const pes:
   for (const SimTeam* s : {&home, &away})  // MatchSim_PostMatch: one MatchSim_PostMatchDraw per roster player
     for (size_t k = 0; k < s->post_count && k < s->roster.size(); ++k)
       if (s->roster[k].post_draw) rng.below(99);
+  r.xi_home = xh;
+  r.xi_away = xa;
   return r;
 }
 

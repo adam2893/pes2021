@@ -1559,6 +1559,15 @@ The user chose an approximate model over an exact one: the exact path runs throu
   The 2 roll misses are the spans that start just after a user match (probe 38 day 79, probe 40 day 149). There the opponent's players hold low stamina in the dump (the unexplained writer). In probe 38 they do not roll; in probe 40 7 more players roll than the model expects. Free-running block order on probe 40 rises to 16 of 19 spans. The test now asserts these floors. **confirmed** (ctest).
 - Not modelled: user-match minutes (substitutes, red cards), the duty window (EditData +0x1789474), and the writer of opponent stamina after a user match.
 
+### 2026-11-07: the "user team month pass" is a post-match morale pass for CPU sides (Track B and C)
+
+- `0x141321110`, now named `ML_PostMatch_MoralePass` (it was `ML_UserTeam_MonthPass`). Read in full, it is not a month pass and does not cover the user club. For today's matches, in the day table's order, it takes each side that is a club (team +0x420 & 0x1C000000 clear) and not the user club, and walks the 17 lineup entries of the match record (+0x24 + side × 0x110, 16 bytes each). It skips the user club's matches only for the user's own side.
+  - An entry with flag +0xC bit 22 set draws `Below(100)` at `0x141321A65`; below 20 adds 1 morale (+0x13C bits 18 to 24, capped at 100).
+  - An unflagged entry whose player is available draws too; below 30 takes 1 morale away.
+  - CPU lineups hold the final XI after substitutions (11 entries, all flagged).
+  `src/tools/analysis/morale38.py` gets the draw count right in 22 of 22 spans (probe 38 4 of 4, probe 40 18 of 18) from the next dump's match records. **confirmed**. This is probably the extra +1 morale for squad players found on probe 36 (40 of 176, open until now): those were the CPU sides' players drawing below 20 here. Not checked against morale values.
+- **In the host:** `sim_cpu_match` now returns each side's final XI, the World carries the day table's match lists, and `run_day` runs the pass. `ml_day_replay` gives 3 of 3 (probe 38) and 11 of 11 (probe 40) spans draw for draw. With this pass, free-running block order is 19 of 19 on probe 40 (was 16) and 3 of 3 on probe 38. **confirmed** (ctest).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

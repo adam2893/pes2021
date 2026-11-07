@@ -172,7 +172,7 @@ function	ML_DayDriver	0x141304810	0x141304810	48 8B C4 55 41 54 41 55 41 56 41 5
 function	Competition_Season_EventDriver	0x141314fc0	0x141314fc0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC C8 00 00 00 48 C7 45 07 FE FF FF FF E8 ?? ?? ?? ??
 function	Competition_Season_BuildSeason	0x1413156e0	0x1413156e0	4C 89 44 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F8 FE FF FF FF
 function	Team_RecountRoster	0x141317dd0	0x141317dd0	48 89 5C 24 08 48 8B 05 ?? ?? ?? ?? 48 8D 91 50 01 00 00
-function	ML_UserTeam_MonthPass	0x141321110	0x141321110	48 8B C4 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC F0 00 00 00 48 C7 45 BF FE FF FF FF
+function	ML_PostMatch_MoralePass	0x141321110	0x141321110	48 8B C4 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC F0 00 00 00 48 C7 45 BF FE FF FF FF
 function	Competition_Ranking_SetClubTiers	0x141322190	0x141322190	40 53 55 56 48 83 EC 20 E8 ?? ?? ?? ?? 33 DB
 function	Competition_Ranking_AssignClubRanks	0x141322300	0x141322300	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 E8 ?? ?? ?? ?? 4C 8B 78 48 49 81 C7 A8 05 67 01
 function	Team_ComputeStrength	0x1413225d0	0x1413225d0	48 8B C4 55 57 41 55 41 56 41 57 48 8B EC 48 83 EC 50
@@ -389,6 +389,7 @@ site	ML_YoungPlayer_WeeklyRoll@Chance	0x1412de165	0x1412de165	83 F8 64 0F 8D ?? 
 site	ML_Daily@below_100_once	0x1412e0063	0x1412e0063	4C 8B 74 24 30 49 2B FE 48 83 FF 08
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
+site	ML_PostMatch_MoralePass@Draw	0x141321a65	0x141321a65	83 F8 14 0F 8D ?? ?? ?? ?? 8B 8F 3C 01 00 00
 site	ML_PlayerDevelopment_DailySample@sample_offset	0x141328285	0x141328285	89 45 77 C7 45 6F 03 00 00 00 4C 8D 4D 6F
 site	Player_InjuryCountdown@FatigueRoll	0x14132fec7	0x14132fec7	3B C7 0F 8D ?? ?? ?? ?? C6 85 80 00 00 00 00
 site	MatchSim_BuildSquads@call_autoselect	0x141332217	0x141332217	E8 ?? ?? ?? ?? B9 0B 00 00 00 48 8D 85 C0 0A 00 00

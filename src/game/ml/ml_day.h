@@ -48,6 +48,7 @@ struct Player {
   int field28 = 0;    // 0..7, condition-pass input
   int injury_res = 0; // Player_GetField 0x29 (0..2), the fatigue-injury roll's resistance
   bool gk = false;    // registered position 0
+  int morale = 0;     // +0x13C bits 18..24 (0..100)
   bool post_draw = true;
 };
 
@@ -71,6 +72,7 @@ struct Match {
   pes::competition::TieRules rules;
   int home_goals = -1, away_goals = -1;
   bool played = false;
+  std::vector<uint32_t> lineup[2];  // player indices of each side's final XI once simulated (match record +0x24)
 };
 
 struct World {
@@ -79,6 +81,7 @@ struct World {
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
   std::vector<std::vector<uint16_t>> events;       // per day of year (366): calendar event types of the current year
+  std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   uint32_t date = 0;                               // today's date word
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
@@ -139,6 +142,7 @@ struct DayReport {
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t dev_stepped = 0;
   size_t injuries = 0;                   // fatigue-injury roll hits
+  size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)
   size_t cond_teams = 0, cond_players = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
   bool boost_derby = false;

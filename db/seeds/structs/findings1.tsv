@@ -52,3 +52,5 @@ PlayerRecord	0x151	0x4	personality axes (team player/lone wolf, passion/composur
 PlayerRecord	0x155	0x1	impact	u8	guess	cheat table only
 PlayerRecord	0x15c	0x4	annual salary	u32	guess	cheat table; snapshot median 2065..2204 (units unknown)
 PlayerRecord	0x174	0x4	market value	u32	guess	cheat table; snapshot max 1800000, median 1250..2000 (units unknown)
+EditData	0x16ecbf4	0x4	user_transfer_budget	u32 (units of 100 EUR)	confirmed	cheat table ptrBudget offset; pes21-ml-editor save offset 0xC7DD00; probe 41 snapshot equals the season 2 save (148297)
+EditData	0x16ecc08	0x4	user_salary_budget	u32 (units of 100 EUR)	probable	cheat table; pes21-ml-editor save offset 0xC7DD14

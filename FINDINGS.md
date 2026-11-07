@@ -1302,7 +1302,7 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   - **Contract end** is +0x138 (year), +0x13A (month), +0x13B (day). Years run 2021 to 2028, and months are only 1 or 8. **probable**. Across the rollover, contracts ending in 2022 drop from 2,570 to 758 while 2024 to 2027 rise, which looks like renewals at the season change (guess).
   - +0x151..+0x154 are four **personality axes** (team player/lone wolf, passion/composure, technique/strength, insight/instinct). These are the 4 signed bytes that `PlayerDev_ComputeRecord` writes (probe 37), so that "development record" is the personality profile. **probable**.
   - Salary (+0x15C), market value (+0x174), affection (+0x13E), days unavailable (+0x148), and the transfer- and loan-listed bits (+0x14A) are **guess** (label only; the values look plausible).
-- The table also locates the club budget at a base +0x16ECBF4 (transfer) and +0x16ECC08 (salary) through an injected pointer. That base is not EditData, so it has not been carried over.
+- The table's budget pointer is EditData. The user's transfer budget is at EditData +0x16ECBF4, which is save `data.dat` +0xC7DD00 (pes21-ml-editor's offset). The probe 41 snapshot and the season 2 save both hold 148,297 (EUR 14.8M). Salary is at +0x16ECC08 (save +0xC7DD14). **confirmed** for transfer. Across the rollover, the transfer budget falls from EUR 28.7M to 14.8M while the salary budget stays at about 220M.
 
 ### 2026-11-07: probe 40's off-season days through the day model (Track B)
 

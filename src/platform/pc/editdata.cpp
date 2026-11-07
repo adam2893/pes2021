@@ -176,6 +176,17 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.date = u32(e, 0x1642A24);
   w.day = int(u32(e, 0x1642A1C) & 0xFFFF);
   w.year = int(w.date & 0xFFFF);
+  // Day table (EditData +0x16038A8, 0x2C4 per day of year): 280 match-id shorts, match count at +0x230, then
+  // event entries {u16 type, i16 param, u32 date} up to type 0x3F. Events of the current year only.
+  constexpr size_t kDayTable = 0x16038A8, kDaySize = 0x2C4;
+  w.events.assign(366, {});
+  for (size_t d = 0; d < 366; ++d)
+    for (size_t k = 0; k < (kDaySize - 0x234) / 8; ++k) {
+      const size_t o = kDayTable + d * kDaySize + 0x234 + 8 * k;
+      const uint16_t ty = u16(e, o);
+      if (ty == 0x3F) break;
+      if (int(u32(e, o + 4) & 0xFFFF) == w.year) w.events[d].push_back(ty);
+    }
   return w;
 }
 

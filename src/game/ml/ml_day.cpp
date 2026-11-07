@@ -117,6 +117,19 @@ bool weekly_due(int day, int days_passed) {
   return false;
 }
 
+int64_t next_stop_day(const World& w, int64_t today) {
+  for (int64_t n = today + 1; n <= today + 366; ++n) {
+    const uint32_t d = date_from_day_number(n);
+    for (const Match& m : w.matches)
+      if (m.date == d) return n;
+    const int doy = day_of_year(d);
+    if (doy >= 0 && size_t(doy) < w.events.size())
+      for (uint16_t ty : w.events[size_t(doy)])
+        if (ty != 0x24 && ty != 0x25 && ty != 0x28) return n;
+  }
+  return 0;
+}
+
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
   DayReport local;
   DayReport& R = report ? *report : local;
@@ -157,16 +170,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     club_match = club_match || (!h->user && !a->user && h->kind != 0);
   }
 
-  // The next date that has matches.
+  // The next stop day (matches or calendar events).
   const int64_t today = day_number(w.date);
-  int64_t next = 0;
-  bool found = false;
-  uint32_t next_date = 0;
-  for (const Match& m : w.matches) {
-    if (!has_date(m.date)) continue;
-    const int64_t n = day_number(m.date);
-    if (n > today && (!found || n < next)) { next = n; next_date = m.date; found = true; }
-  }
+  int64_t next = next_stop_day(w, today);
+  bool found = next > 0;
+  uint32_t next_date = found ? date_from_day_number(next) : 0;
   if (opt.stop_date && day_number(opt.stop_date) > today) { next = day_number(opt.stop_date); next_date = opt.stop_date; found = true; }
   const int days = found ? int(next - today) : 1;
   R.days_passed = days;

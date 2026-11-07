@@ -75,6 +75,7 @@ struct World {
   std::vector<Player> players;
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
+  std::vector<std::vector<uint16_t>> events;       // per day of year (366): calendar event types of the current year
   uint32_t date = 0;                               // today's date word
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
@@ -97,6 +98,11 @@ struct MlTables {
 
 enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer };
 const char* block_name(Block b);
+
+// The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
+// event types 0x24, 0x25 and 0x28 (seen not to stop). probe 38, 40, 42: 59 of 59 logged steps. probable: the ignore
+// set comes from three non-stopping days; the game's own rule is not read.
+int64_t next_stop_day(const World& w, int64_t today);
 // True for systems whose draws this driver reproduces (the others draw nothing here).
 constexpr bool block_modelled(Block b) {
   return b == Block::Match || b == Block::Weekly || b == Block::DevSample || b == Block::Condition || b == Block::Boost;
@@ -106,7 +112,7 @@ struct MlOptions {
   bool sim_user_matches = false;
   // Date word to advance to (must be after today). 0 = the next date that has matches. Probe 40 steps one day at a
   // time from day 174 although matches are dated later, so the stop date is the caller's (calendar) decision.
-  uint32_t stop_date = 0;
+  uint32_t stop_date = 0;  // 0 = next_stop_day() (the game's rule as observed)
   // Called before every block starts (Match: item = match record index). Replay tests use it to resynchronise the
   // generator to a logged state; free runs leave it empty and unmodelled blocks draw nothing.
   std::function<void(Block, uint32_t item, pes::competition::Xorshift128&)> on_block;

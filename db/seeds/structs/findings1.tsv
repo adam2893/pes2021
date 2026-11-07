@@ -54,3 +54,4 @@ PlayerRecord	0x15c	0x4	annual salary	u32	guess	cheat table; snapshot median 2065
 PlayerRecord	0x174	0x4	market value	u32	guess	cheat table; snapshot max 1800000, median 1250..2000 (units unknown)
 EditData	0x16ecbf4	0x4	user_transfer_budget	u32 (units of 100 EUR)	confirmed	cheat table ptrBudget offset; pes21-ml-editor save offset 0xC7DD00; probe 41 snapshot equals the season 2 save (148297)
 EditData	0x16ecc08	0x4	user_salary_budget	u32 (units of 100 EUR)	probable	cheat table; pes21-ml-editor save offset 0xC7DD14
+EditData	0x16038a8	0x3f0f8	DayTable	struct[366]	probable	per day of year, 0x2C4 bytes: 280 match-record ids (i16), match count u32 at +0x230, event entries {u16 type, i16 param, u32 date} from +0x234 until type 0x3F; the next stop day is the next day with matches or an event other than 0x24/0x25/0x28 (nextstop.py: 59 of 59 steps, 2026-11-07)

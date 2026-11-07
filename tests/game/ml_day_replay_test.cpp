@@ -220,7 +220,7 @@ static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
 }
 
 struct Totals {
-  int spans = 0, order_ok = 0, free_order_ok = 0;
+  int spans = 0, order_ok = 0, free_order_ok = 0, stop_ok = 0, stop_n = 0;
   int m_user_ok = 0, m_user = 0, m_cpu_ok = 0, m_cpu = 0, m_unlogged = 0;
   int weekly = 0, weekly_ok = 0, weekly_alt = 0, dev = 0, dev_ok = 0, cond = 0, cond_ok = 0, boost = 0, boost_ok = 0;
   long lv_ok = 0, lv_all = 0;
@@ -245,6 +245,13 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
     const uint32_t stop = B.empty() ? pes::ml::date_from_day_number(pes::ml::day_number(today) + 1) : pes::platform::load_ml_date(B);
     Run r = replay(A, sp, tab, false, stop);
     const Run fr = replay(A, sp, tab, true);
+    if (!B.empty()) {  // the driver's own stop rule against the next logged stop
+      const auto w0 = pes::platform::load_ml_world(A);
+      const int64_t pred = pes::ml::next_stop_day(w0, pes::ml::day_number(today));
+      ++T.stop_n;
+      if (pred == pes::ml::day_number(stop)) ++T.stop_ok;
+      else std::printf("  span %zu: next stop predicted %lld, logged %lld\n", n, (long long)pred, (long long)pes::ml::day_number(stop));
+    }
     std::vector<Block> logk;
     for (const LogBlock& b : blocks_of(sp)) logk.push_back(b.kind);
     logk = collapse(logk);
@@ -355,14 +362,16 @@ int main() {
   auto line = [](const char* l, const Totals& t) {
     std::printf("%s: spans %d, block order equal %d (free run %d); CPU matches exact %d of %d, user-club matches %d of %d, "
                 "logged matches not replayed %d; weekly %d of %d (dump n+1: %d), dev %d of %d, condition %d of %d "
-                "(levels %ld of %ld), boost %d of %d\n",
+                "(levels %ld of %ld), boost %d of %d, next stop %d of %d\n",
                 l, t.spans, t.order_ok, t.free_order_ok, t.m_cpu_ok, t.m_cpu, t.m_user_ok, t.m_user, t.m_unlogged,
-                t.weekly_ok, t.weekly, t.weekly_alt, t.dev_ok, t.dev, t.cond_ok, t.cond, t.lv_ok, t.lv_all, t.boost_ok, t.boost);
+                t.weekly_ok, t.weekly, t.weekly_alt, t.dev_ok, t.dev, t.cond_ok, t.cond, t.lv_ok, t.lv_all, t.boost_ok, t.boost,
+                t.stop_ok, t.stop_n);
   };
   line("probe 38", a);
   line("probe 40", b);
   CHECK(a.spans == 3 && b.spans == 19);
   CHECK(a.order_ok == a.spans && b.order_ok == b.spans);
+  CHECK(a.stop_ok == a.stop_n && b.stop_ok == b.stop_n);
   // probe 38 day 76: the model rolls 8 more players than the log (injuries from the day's matches are not modelled)
   CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);
   CHECK(a.dev_ok == a.dev && b.dev_ok == b.dev);

@@ -123,7 +123,10 @@ function	ContractStation_Step	0x140f51530	0x140f51530	48 85 D2 0F 84 ?? ?? ?? ??
 function	ContractStation_PostDeal_C	0x140f54df0	0x140f54df0	48 85 D2 0F 84 ?? ?? ?? ?? 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 78 FF FF FF
 function	ContractStation_PostMessage11	0x140f55960	0x140f55960	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 48 8B EC 48 83 EC 50
 function	ContractStation_HandleMessage	0x140f56090	0x140f56090	48 83 EC 28 4C 8B C9 48 85 D2 0F 84 ?? ?? ?? ??
+function	PlayerEvent_Cond_First	0x140f5ebb0	0x140f5ebb0	48 89 54 24 10 48 83 EC 28 E8 ?? ?? ?? ?? 48 8B 54 24 38 48 8B 48 48 E8 ?? ?? ?? ?? 8B 88 48 01 00 00 C1 E9 11
+function	PlayerEvent_Cond_Last	0x140f5fa90	0x140f5fa90	48 89 54 24 10 48 83 EC 28 48 8D 4C 24 40
 function	Random_ShuffleMsvc	0x140f62140	0x140f62140	40 56 41 54 48 83 EC 58 4C 8B CA 48 89 94 24 88 00 00 00
+function	PlayerEvent_Manager_Create	0x140f62380	0x140f62380	33 C0 BA FF FF 00 00 48 89 01 48 89 41 08
 function	PlayerEvent_Roll	0x140f62770	0x140f62770	4C 8B DC 49 89 53 10 53 56 41 54 41 55
 function	MLMode_DailyComponentsStep	0x140f67630	0x140f67630	40 55 48 8B EC 48 83 EC 50 48 C7 45 F0 FE FF FF FF 48 89 5C 24 60 48 8D 4D 20
 function	MLSetup_TransferSteps_Run	0x140f68300	0x140f68300	40 55 53 57 48 8B EC 48 83 EC 50 48 C7 45 F8 FE FF FF FF 48 8D 4D 28
@@ -346,6 +349,7 @@ function	Competition_LibertadoresGroups_Draw	0x14155cf60	0x14155cf60	40 57 48 83
 function	Competition_Season_DrawPots	0x14155d5c0	0x14155d5c0	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 17 FE FF FF FF 48 89 9C 24 D0 00 00 00 4C 8B E2
 function	Player_TeamImportance	0x14156fdb0	0x14156fdb0	48 8B C4 4C 89 40 18 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A8 00 00 00
 function	Team_Squad_RemovePlayer	0x1415720d0	0x1415720d0	48 89 5C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 F0 F6 FF FF
+function	Date_FromMonthDay	0x141575680	0x141575680	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B DA 48 8B F9 E8 ?? ?? ?? ??
 function	Competition_Team_AtPosition	0x1415799e0	0x1415799e0	48 89 5C 24 18 48 89 74 24 20 66 89 54 24 10
 function	Competition_FixtureRecord_Allocate	0x141579db0	0x141579db0	48 89 5C 24 18 56 41 56 41 57 48 83 EC 20 4C 8B FA
 function	Competition_FixtureRecord_FindForRound	0x141579ee0	0x141579ee0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B EA 48 8B F9 E8 ?? ?? ?? ?? 33 DB

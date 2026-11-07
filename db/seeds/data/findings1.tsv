@@ -126,3 +126,4 @@
 0x1434c6530	global	PlayerEvent_Types	probable	no	array of 21 event-type objects (to 0x1434C65D8) walked by PlayerEvent_Roll (read 2026-11-07)
 0x1434c65d8	global	PlayerEvent_Types_End	probable	no	end of PlayerEvent_Types (2026-11-07)
 0x140f62b15	site	PlayerEvent_Other@Below10000	probable	no	occasional Below(10000) in 0x140F62ADC next to PlayerEvent_Roll (2026-11-07)
+0x1436fcd98	global	PlayerEvent_Manager	probable	no	runtime event-manager object pointer (built by 0x140F62380 on first use); read by most PlayerEvent conditions; not in EditData (2026-11-07)

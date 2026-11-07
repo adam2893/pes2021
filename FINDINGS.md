@@ -1673,6 +1673,17 @@ The user chose an approximate model over an exact one: the exact path runs throu
 - So the daily count depends on which of the 21 conditions hold for each player. Modelling it means reading those conditions; it is bounded, and it is the last block keeping chained days from being exact to the end of the day. **probable** (read).
 - The match-slot draws (`Competition_Calendar_PickMatchSlot` and the third draw at `0x14154F41C`, in `0x14154EE50`, which takes stadium and venue data from the team record +0x294) pick kick-off times and venues from per-regulation configuration (`0x1414FDBC0`). They come after this block on day 175. With it unmodelled they cannot improve the chained replay yet.
 
+### 2026-11-07: the 21 player-event conditions, and where the offline data stops (Track B)
+
+- `PlayerEvent_Roll`'s 21 types are static objects. Each holds a pointer at +8 to an inner object whose vtable has the type id at +8 and the condition at +0x10. The conditions are `0x140F5EBB0` to `0x140F5FA90`. Probabilities (table `0x1427F5D00`, float at +4, applied as `Below(10000)` < p × 10000): 0.3, 0.1, 0.15, 0.2, 0.3, 0.2, 0.2, 0.2, 0.06, 0.04, 0.16, 0.16, 0.1, 0.1, 0.1, 0.1, 0.15, 0.06, 0.007 and 0.5 (type 0 is unused). **confirmed** (static tables).
+- The conditions read:
+  - the player's transfer-listed and loan-listed bits (+0x148 dword bits 17 and 18, which are +0x14A bits 1 and 2);
+  - date windows (`0x141575680` month and day pairs);
+  - the user club;
+  - several event lists held by a runtime event-manager object (`DAT_1436FCD98`, built on demand by `0x140F62380`), which is **not in EditData**.
+  So the daily draw count cannot be reproduced from the dumps. **probable** (read).
+- **This marks where offline replay stops.** The rest of the day's draws, and the scouting (`ScoutComponent_Step`) and transfer (`PlayerSearch_*`) searches, all depend on mode objects outside EditData. Getting further needs either a dump of those objects (a probe: `.writemem` of the event manager and the agents) or a draw log per event type. Everything that depends only on EditData now replays.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

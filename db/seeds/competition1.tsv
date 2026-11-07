@@ -281,3 +281,7 @@
 0x140f2eb70	PlayerEvent_DailyStep_K10	guess	no	game kind 10 variant of PlayerEvent_DailyStep_ML; not read (2026-11-07)
 0x14154ee50	Competition_Match_PickVenue	guess	no	venue/stadium for a filed match from the team record +0x294; draws at 0x14154F41C; callers ML_UserMatch_Prepare, Competition_Calendar_FileMatchOnDay (read in part 2026-11-07)
 0x1414fdbc0	Competition_KickoffConfig_Get	guess	no	reads a 256-byte per-regulation kick-off configuration for Competition_Calendar_PickMatchSlot (via 0x1414CDA50); not read (2026-11-07)
+0x140f5ebb0	PlayerEvent_Cond_First	guess	no	first of the 21 PlayerEvent conditions (0x140F5EBB0..0x140F5FA90): transfer-listed bit and 0x140F65D90 (read 2026-11-07)
+0x140f5fa90	PlayerEvent_Cond_Last	guess	no	last of the 21 PlayerEvent conditions: before year 2021 and a date window, event-manager lists (read 2026-11-07)
+0x140f62380	PlayerEvent_Manager_Create	guess	no	builds the 0xE0-byte PlayerEvent_Manager on first use (read 2026-11-07)
+0x141575680	Date_FromMonthDay	guess	no	builds a date from a month/day pair for the PlayerEvent windows; not read (2026-11-07)

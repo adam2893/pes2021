@@ -1568,6 +1568,19 @@ The user chose an approximate model over an exact one: the exact path runs throu
   `src/tools/analysis/morale38.py` gets the draw count right in 22 of 22 spans (probe 38 4 of 4, probe 40 18 of 18) from the next dump's match records. **confirmed**. This is probably the extra +1 morale for squad players found on probe 36 (40 of 176, open until now): those were the CPU sides' players drawing below 20 here. Not checked against morale values.
 - **In the host:** `sim_cpu_match` now returns each side's final XI, the World carries the day table's match lists, and `run_day` runs the pass. `ml_day_replay` gives 3 of 3 (probe 38) and 11 of 11 (probe 40) spans draw for draw. With this pass, free-running block order is 19 of 19 on probe 40 (was 16) and 3 of 3 on probe 38. **confirmed** (ctest).
 
+### 2026-11-07: whole ML days replay draw for draw in the host (Track C)
+
+- `ml_day_replay` has a chained mode. It starts from the span's logged generator state, runs `run_day` with no resynchronisation, and compares every draw up to the transfer area (the only block left unmodelled; it comes last in the day). **11 of 22 spans now reproduce every draw before it**: probe 38 1 of 3, probe 40 10 of 19 (spans 2, 3, 5, 8 to 12, 18 and 19, thousands of draws each). **confirmed** (ctest asserts at least 11).
+- What it took, beyond the systems above:
+  - **One draw at `0x1412E0063`** (`0x1412DF260`, called from `ML_UserClub_WeeklyStep`): N × `Below(100)` adding up to 40 points to a user-club counter. N was 1 on every logged stop. The effect is not modelled.
+  - **One `Below(1000)` at `0x140F1DDD9`** after the development sample (ScoutComponent code, by address), on every logged stop.
+  - **The CPU auto-lineup's starters are written back to the team's formation slot map.** The weekly roll then reads the right XI flags: probe 38 1 of 1 (was 0), probe 40 7 of 7 without the next dump.
+- The first divergence in the other 11 spans:
+  - `0x14152CD70` (inside `Random_ShuffleTeams`; 8, 10 or 16 teams, 3 spans): cup draws during the day, not wired into the driver although the draw code is ported;
+  - `0x140F1EABA` and `0x14154ECEB` (`Below(2)`, 3 spans): occasional single draws, not read;
+  - `0x14154F70C` (`Below(100)`, 2 spans, after the boost): not read;
+  - the user club's scorer picks (3 spans): the user-match path, open.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

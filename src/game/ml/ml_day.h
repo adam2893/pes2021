@@ -102,7 +102,7 @@ struct MlTables {
   }
 };
 
-enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer };
+enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout };
 const char* block_name(Block b);
 
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except

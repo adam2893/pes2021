@@ -100,3 +100,7 @@
 0x140edf8c4	call-return address inside the mode message bus dispatch (probe 42 stacks); the dispatcher itself is not read
 0x1414a0418	call-return address inside the mode message bus post path (probe 42 stacks); not read
 0x141508866	call-return address of the Below(99) draw inside MatchSim_PostMatchDraw (0x1415086BD); site only
+0x140f1eaba	draw site, Below(2), occasional; in ScoutComponent code by address; not read
+0x14152cd70	draw site inside Random_ShuffleTeams (0x14152CB20), cup draws during the day; covered by the function name
+0x14154eceb	draw site, Below(2), occasional; not read
+0x14154f70c	draw site, Below(100), after the user-club boost on some days; not read

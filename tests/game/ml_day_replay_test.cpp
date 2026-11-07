@@ -95,6 +95,7 @@ static std::optional<Block> classify(uint64_t site) {
     case 0x1412E0063: return Block::Unmodelled;
     case 0x14132895B: case 0x14132890D: case 0x141328285: return Block::DevSample;
     case 0x141321A65: return Block::MonthPass;
+    case 0x140F1DDD9: return Block::Scout;
     case 0x14132FEC7: return Block::Injury;
     case 0x14132F48D: case 0x14132F50A: case 0x14132F531: case 0x14132F55B: return Block::Condition;
     case 0x14153ED80: case 0x14153EE75: return Block::Boost;
@@ -222,6 +223,27 @@ static Run replay(const std::vector<uint8_t>& dump, const Span& sp, const pes::m
   return r;
 }
 
+// Chained: the whole day from the span's logged start state with no resynchronisation. Returns how many leading
+// draws equal the log, and the number of logged draws before the first transfer-area draw (the only unmodelled block).
+static std::pair<size_t, size_t> chained(const std::vector<uint8_t>& dump, const Span& sp, const pes::ml::MlTables& tab,
+                                         uint32_t stop) {
+  auto w = pes::platform::load_ml_world(dump);
+  pes::competition::Xorshift128 rng;
+  rng.s = sp.s;
+  pes::ml::MlOptions opt;
+  opt.stop_date = stop;
+  opt.sim_user_matches = true;
+  pes::ml::DayReport rep;
+  pes::ml::run_day(w, tab, rng, &rep, opt);
+  std::vector<uint32_t> model;
+  for (const auto& b : rep.blocks) model.insert(model.end(), b.bounds.begin(), b.bounds.end());
+  size_t want = 0;
+  while (want < sp.d.size() && classify(sp.d[want].site) != Block::Transfer) ++want;
+  size_t eq = 0;
+  while (eq < want && eq < model.size() && model[eq] == sp.d[eq].bound) ++eq;
+  return {eq, want};
+}
+
 static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
   std::vector<Block> v;
   for (const auto& b : rep.blocks) v.push_back(b.kind);
@@ -229,7 +251,7 @@ static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
 }
 
 struct Totals {
-  int spans = 0, order_ok = 0, free_order_ok = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, mor = 0, mor_ok = 0;
+  int spans = 0, order_ok = 0, free_order_ok = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, mor = 0, mor_ok = 0, chain_n = 0, chain_ok = 0;
   int m_user_ok = 0, m_user = 0, m_cpu_ok = 0, m_cpu = 0, m_unlogged = 0;
   int weekly = 0, weekly_ok = 0, weekly_alt = 0, dev = 0, dev_ok = 0, cond = 0, cond_ok = 0, boost = 0, boost_ok = 0;
   long lv_ok = 0, lv_all = 0;
@@ -254,6 +276,14 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
     const uint32_t stop = B.empty() ? pes::ml::date_from_day_number(pes::ml::day_number(today) + 1) : pes::platform::load_ml_date(B);
     Run r = replay(A, sp, tab, false, stop);
     const Run fr = replay(A, sp, tab, true);
+    {
+      const auto [eq, want] = chained(A, sp, tab, stop);
+      ++T.chain_n;
+      T.chain_ok += eq == want;
+      if (eq != want)
+        std::printf("  span %zu chained: %zu of %zu draws before the transfer area equal (logged site there %llx bound %u)\n", n, eq,
+                    want, (unsigned long long)sp.d[eq].site, sp.d[eq].bound);
+    }
     if (!B.empty()) {  // the driver's own stop rule against the next logged stop
       const auto w0 = pes::platform::load_ml_world(A);
       const int64_t pred = pes::ml::next_stop_day(w0, pes::ml::day_number(today));
@@ -387,10 +417,10 @@ int main() {
   auto line = [](const char* l, const Totals& t) {
     std::printf("%s: spans %d, block order equal %d (free run %d); CPU matches exact %d of %d, user-club matches %d of %d, "
                 "logged matches not replayed %d; weekly %d of %d (dump n+1: %d), dev %d of %d, condition %d of %d "
-                "(levels %ld of %ld), boost %d of %d, next stop %d of %d, injury roll %d of %d, morale pass %d of %d\n",
+                "(levels %ld of %ld), boost %d of %d, next stop %d of %d, injury roll %d of %d, morale pass %d of %d, chained day %d of %d\n",
                 l, t.spans, t.order_ok, t.free_order_ok, t.m_cpu_ok, t.m_cpu, t.m_user_ok, t.m_user, t.m_unlogged,
                 t.weekly_ok, t.weekly, t.weekly_alt, t.dev_ok, t.dev, t.cond_ok, t.cond, t.lv_ok, t.lv_all, t.boost_ok, t.boost,
-                t.stop_ok, t.stop_n, t.inj_ok, t.inj, t.mor_ok, t.mor);
+                t.stop_ok, t.stop_n, t.inj_ok, t.inj, t.mor_ok, t.mor, t.chain_ok, t.chain_n);
   };
   line("probe 38", a);
   line("probe 40", b);
@@ -403,10 +433,11 @@ int main() {
   CHECK(a.cond_ok == a.cond && b.cond_ok == b.cond);
   CHECK(a.inj_ok + b.inj_ok >= 12);
   CHECK(a.mor_ok == a.mor && b.mor_ok == b.mor);
+  CHECK(a.weekly_ok == a.weekly && b.weekly_alt == 0);
+  CHECK(a.chain_ok + b.chain_ok >= 11);
   CHECK(b.free_order_ok == b.spans);
   CHECK(a.m_user_ok + b.m_user_ok >= 3);
   CHECK(a.m_cpu_ok == a.m_cpu && b.m_cpu_ok + 1 >= b.m_cpu);
-  // probe 38 day 76: the model rolls 8 more players than the log (injuries from the day's matches are not modelled)
   CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);
   CHECK(a.dev_ok == a.dev && b.dev_ok == b.dev);
   // Season switch and a preseason day (approximate systems): smoke only, from the last probe 40 dump.

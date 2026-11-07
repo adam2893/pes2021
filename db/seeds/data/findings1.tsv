@@ -90,7 +90,6 @@
 0x14258e9b8	const	Condition_Scale	confirmed	no	f64 3.0
 0x1429848e0	table	PlayerDev_Phases	probable	no	23 phases x 0x30 bytes; byte 0 = category (0,1,1,3,5,3,3,5,3,5,5,5,5,6,6,6,6,6,7,7,2,2,4)
 0x140f62852	site	ML_TransferArea@below_10000	probable	no	Below(10000) call, 36-37 per day in probes 36-37; caller not read
-0x1412e0063	site	ML_Daily@below_100_once	probable	no	one Below(100) after the day matches (probes 36-37); caller not read
 0x141328285	site	ML_PlayerDevelopment_DailySample@sample_offset	probable	no	Below(players / 500), the sample offset
 0x1429852a0	table	PlayerDev_AbilityEntries	probable	no	29 x 0x1C: ability index, type, 4 categories, position-group mask
 0x1429855d0	table	PlayerDev_CategoryFactors	probable	no	8 rows: category id, 5 f32 factors by position group
@@ -112,3 +111,5 @@
 0x14298e6b0	table	Calendar_International_RoundDays	confirmed	no	Competition_Calendar_GetRoundDates case 0x38 (and 0x4A) copies 12 entries {day of year, round, flags}: days 244 247 279 282 314 317 91 94 156 159 197 203; NationalTeam_DutyStamina duty dates; probe 40 national stamina 2346 of 2346 per dump (2026-11-07)
 0x14132fec7	site	Player_InjuryCountdown@FatigueRoll	confirmed	no	Below(100) per club player below 100 stamina; roll counts equal the probe logs in 12 of 14 spans (2026-11-07)
 0x141321a65	site	ML_PostMatch_MoralePass@Draw	confirmed	no	Below(100) per lineup entry of a CPU club side in today's matches; counts equal the logs in 22 of 22 spans (2026-11-07)
+0x140f1ddd9	site	ScoutComponent@DailyBelow1000	probable	no	one Below(1000) per stop after the development sample; in ScoutComponent code by address; probe 38 5 of 5, probe 40 19 of 19 (2026-11-07)
+0x1412e0063	site	ML_UserClub_DailyPointsRoll@Below100	confirmed	no	one draw per logged stop (2026-11-07)

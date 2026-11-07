@@ -209,10 +209,12 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t) {
 }
 
 namespace {
-std::vector<int> build_squad(const SimTeam& team, const RatingTables& t, Xorshift128& rng) {
+std::vector<int> build_squad(const SimTeam& team, const RatingTables& t, Xorshift128& rng,
+                             std::array<int, 11>* starters = nullptr) {
   std::array<int, 11> xi;
   if (team.cpu) xi = auto_lineup(team, t);
   else for (size_t k = 0; k < 11; ++k) xi[k] = team.slots[k] < team.roster.size() ? team.slots[k] : -1;
+  if (starters) *starters = xi;
   struct Key { int i; uint32_t key; };
   std::vector<Key> bench;
   for (size_t i = 0; i < team.roster.size(); ++i)
@@ -295,15 +297,15 @@ void goal_events(const SimTeam& team, const std::vector<int>& xi, int goals, Xor
 MatchGoalsOut sim_cpu_match(const SimTeam& home, const SimTeam& away, const pes::competition::TieRules& rules,
                             const RatingTables& t, Xorshift128& rng) {
   using namespace pes::competition;
-  const auto xh = build_squad(home, t, rng);
-  const auto xa = build_squad(away, t, rng);
+  MatchGoalsOut r;
+  const auto xh = build_squad(home, t, rng, &r.start_home);
+  const auto xa = build_squad(away, t, rng, &r.start_away);
   const uint8_t rh = uint8_t(team_rating(home, t)), ra = uint8_t(team_rating(away, t));
   auto kpos = [](const SimTeam& s) {
     std::array<uint8_t, 11> p;
     std::copy(s.pos.begin(), s.pos.end(), p.begin());
     return formation_goal_bonus(p);
   };
-  MatchGoalsOut r;
   auto outcome_score = [&] {
     r.outcome = draw_outcome(rh, ra, rng);
     const int k = r.outcome == kHomeWin ? kpos(home) : r.outcome == kAwayWin ? kpos(away) : 0;

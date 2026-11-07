@@ -39,6 +39,8 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTabl
 struct MatchGoalsOut {
   pes::competition::MatchOutcome outcome = pes::competition::kDraw;
   pes::competition::MatchGoals goals;
+  std::array<int, 11> start_home{}, start_away{};  // starters per slot before substitutions (-1 = empty): for CPU
+                                                   // sides the auto-lineup, which the game writes to the formation
   std::vector<int> xi_home, xi_away;  // final XI (substitutes in their slots), roster indices in slot order: the
                                       // 11 lineup entries the game writes to the match record (+0x24, 16 bytes each)
 };

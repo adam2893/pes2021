@@ -166,6 +166,7 @@ function	Competition_RegulationTable_RebuildFromList	0x14126f7e0	0x14126f7e0	48 
 function	Player_IsInUserClub	0x1412dc6c0	0x1412dc6c0	40 57 48 81 EC E0 06 00 00 48 C7 44 24 30 FE FF FF FF 48 89 9C 24 F0 06 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 84 24 D0 06 00 00 48 8B FA
 function	ML_YoungPlayer_Event	0x1412dcd90	0x1412dcd90	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC D0 00 00 00 48 C7 45 F7 FE FF FF FF 48 89 58 08
 function	ML_YoungPlayer_WeeklyRoll	0x1412ddc40	0x1412ddc40	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 68 F9 FF FF
+function	ML_UserClub_DailyPointsRoll	0x1412df260	0x1412df260	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 58 F9 FF FF 48 81 EC 80 07 00 00 48 C7 45 E8 FE FF FF FF
 function	ML_UserClub_WeeklyStep	0x1412e3500	0x1412e3500	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 D8 F9 FF FF 48 81 EC 00 07 00 00 48 C7 44 24 50 FE FF FF FF
 function	Team_ClearRoster	0x1412fd200	0x1412fd200	48 8D 91 9A 02 00 00 41 B9 28 00 00 00
 function	ML_DayDriver	0x141304810	0x141304810	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 D8 F8 FF FF 48 81 EC 00 08 00 00 48 C7 85 18 02 00 00 FE FF FF FF
@@ -379,6 +380,7 @@ site	sub_1406F0AA0@wiki_SetLyaer	0x1406f0be4	0x1406f0be4	E8 ?? ?? ?? ?? 90 48 8D
 site	sub_1408A9242@lea_str_ChangeControlMode	0x1408a93a9	0x1408a93a9	48 8D 15 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
 site	sub_1408A9242@wiki_ChangeControlMode	0x1408a93b0	0x1408a93b0	E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
 site	Std_ShuffleU64@Next	0x140f19fd5	0x140f19fd5	8B C0 48 3B 43 10 77 ?? 0F B6 4B 08 48 0B F8 80 C1 FF 48 D3 E6 48 03 F6 48 0B 73 10 48 3B F5 72 ?? 33 D2 48 8B C6 49 F7 F7 48 8B C8 4C 8B C2 33 D2 48 8B C7 49 F7 F7 48 3B C1 72 ?? 4C 3B C5 75 ?? 49 8B 06
+site	ScoutComponent@DailyBelow1000	0x140f1ddd9	0x140f1ddd9	3B C5 7D ?? 8B 0D ?? ?? ?? ?? 48 8B 07
 site	ML_TransferArea@below_10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
 site	PlayerSearch_SampleCandidates@BelowPoolSize	0x140f9877a	0x140f9877a	89 03 48 8D 5B 04 49 FF C7 4D 3B FC
 site	PlayerSearch_CoinFlipFilter@Below100_0x3800	0x140f9893b	0x140f9893b	83 F8 32 7D ?? 8B 43 0C 39 87 98 06 00 00
@@ -386,7 +388,7 @@ site	PlayerSearch_CoinFlipFilter@Below100_0x700	0x140f98970	0x140f98970	83 F8 32
 site	sub_141264601@fl26reg64_region_cmp	0x141264659	0x141264659	3D 80 0E 00 00 74 ?? 8B 8F 08 03 00 00
 site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 26 41 81 FF 2C 01 00 00
 site	ML_YoungPlayer_WeeklyRoll@Chance	0x1412de165	0x1412de165	83 F8 64 0F 8D ?? ?? ?? ?? 45 33 C0
-site	ML_Daily@below_100_once	0x1412e0063	0x1412e0063	4C 8B 74 24 30 49 2B FE 48 83 FF 08
+site	ML_UserClub_DailyPointsRoll@Below100	0x1412e0063	0x1412e0063	4C 8B 74 24 30 49 2B FE 48 83 FF 08
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	ML_PostMatch_MoralePass@Draw	0x141321a65	0x141321a65	83 F8 14 0F 8D ?? ?? ?? ?? 8B 8F 3C 01 00 00

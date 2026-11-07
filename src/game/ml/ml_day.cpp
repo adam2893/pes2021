@@ -109,7 +109,7 @@ const Team* World::user_team() const {
 }
 
 const char* block_name(Block b) {
-  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer"};
+  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer", "scout"};
   return n[int(b)];
 }
 
@@ -196,6 +196,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       m.away_goals = out.goals.away;
       for (int k : out.xi_home) m.lineup[0].push_back(h->roster[size_t(k)]);
       for (int k : out.xi_away) m.lineup[1].push_back(a->roster[size_t(k)]);
+      // Team_AutoSelectLineup writes the CPU side's starters into its formation slot map (slots 0..10), which later
+      // readers of the day (the weekly roll's XI flag) see.
+      for (auto [tm, st] : {std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.home), &out.start_home},
+                            std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.away), &out.start_away}})
+        if (tm && !tm->user)
+          for (size_t k = 0; k < 11; ++k) tm->slots[k] = uint8_t((*st)[k] < 0 ? 0xFF : (*st)[k]);
     });
     // Player_PostMatchStaminaLoss: only the user club loses stamina, before the day's fatigue roll (probe 40 days 149
     // and 177: the roll counts the XI). shortcut: the stored XI plays 90 minutes and nobody else plays.
@@ -227,7 +233,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     block(Block::Weekly, 0, [&] { R.weekly_hits = pes::team::weekly_young_roll(roll_teams(w), t.roll, rng).size(); });
 
   // 3. Unmodelled draw.
-  block(Block::Unmodelled, 0, [] {});
+  // 0x1412DF260 (user club, from ML_UserClub_WeeklyStep): N x Below(100) adding up to 40 points to a user-club
+  // counter; N was 1 on every logged stop (probe 38 5 of 5, probe 39 5 of 5, probe 40 19 of 19). shortcut: one draw,
+  // effect not modelled; upgrade when N or the counter matters.
+  block(Block::Unmodelled, 0, [&] { rng.below(100); });
 
   // 4. Daily development sample.
   block(Block::DevSample, 0, [&] {
@@ -236,6 +245,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       R.dev_stepped += s.stepped;
     }
   });
+
+  // One Below(1000) at 0x140F1DDD9 (ScoutComponent code, by address) after the development sample: one per stop in
+  // every logged stop (probe 38 5 of 5, probe 40 19 of 19). shortcut: draw only, effect not read.
+  block(Block::Scout, 0, [&] { rng.below(1000); });
 
   // 5. Post-match morale pass (0x141321110, ML_PostMatch_MoralePass; formerly misnamed ML_UserTeam_MonthPass): today's matches in the day table's
   // order; each side that is a club and not the user club, its final XI in slot order: Below(100) < 20 -> morale +1

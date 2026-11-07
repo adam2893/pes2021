@@ -261,3 +261,4 @@
 0x1412dc6c0	Player_IsInUserClub	guess	no	gets the user club (kind 3) and compares with the player's team; the weekly roll skips players for which it returns true; fits probe 40 (2026-11-07)
 0x1412e3500	ML_UserClub_WeeklyStep	guess	no	calls ML_YoungPlayer_WeeklyRoll; starts from the user club (kind 3); called from 0x1412FD680; not read (2026-11-07)
 0x141512d70	NationalTeam_GetDutyDate	probable	no	latest day of the international calendar (Competition_Calendar_GetRoundDates 0x38) on or before today, within a window from EditData +0x1789474; returns the count, writes the day (read 2026-11-07)
+0x1412df260	ML_UserClub_DailyPointsRoll	guess	no	from ML_UserClub_WeeklyStep: sums 7 category tables into a value, then N x Below(100) at 0x1412E0063 each under a quarter of it adds a point to a user-club counter capped at 40 (+0x2C of an object); N = 1 on every logged stop (read in part 2026-11-07)

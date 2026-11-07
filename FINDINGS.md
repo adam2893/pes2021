@@ -1425,6 +1425,12 @@ The user chose an approximate model over an exact one: the exact path runs throu
   4. Loans go to lower-value clubs, with the end dates above.
   5. Contract lengths and salary changes come from the distributions above.
   This is not modelled or ported yet.
+- **The same deals measured by rating** (`src/tools/analysis/xferrate42.py`). Player rating is the registered-position rating (`rating_core`). Team rating is `Team_GetRatingValue` type 6 (`matchday36.py`). Both are taken from the dump before the deal; for regens, the after dump.
+  - Signings are depth players. Preseason club-to-club permanent: player rating median 66 (p10 60, p90 75), median 7 below the buying team's rating, and median rank 21 in the buying squad. The deciles of player rating minus buyer team rating are −12, −10, −9, −8, −7, −7, −5, −4, −2. Loans: median −7 (deciles −10 to −1). Age-16 free signings: median −10 (deciles −16 to −7).
+  - Permanent moves go sideways. Buyer minus seller team rating has deciles −4, −2, −1, 0, 1, 1, 2, 3, 4: 254 up, 56 level, 177 down.
+  - Loans go down: deciles −6 to +1, with 179 of 238 to a lower-rated team. This confirms the value-based result with a better measure.
+  - Switch day: the regens (median rating 63) go to teams rated 71.5 at the median, 9 below. The 28 club-to-club moves mostly go down (24 of 28).
+  **confirmed** as counts from one playthrough; **probable** as model parameters.
 - **The listing flags change only in the preseason.** No player's +0x14A bits 1 or 2 change across probe 40's off-season dumps (days 149 to 180). Across the switch, 185 transfer listings and 77 loan listings are cleared. Each preseason day then adds 5 to 84 transfer listings (most in the first week: 61 to 84 a day on days 182 to 185) and 0 to 8 loan listings, and removes about as many as were sold. In all, 4,169 to 4,561 players are transfer-listed and 2,358 to 2,604 loan-listed. **confirmed** (dump diffs). Who sets the flags is not read; it is part of the club AI's daily step, guess. Open: market value is 0 for about half the moved players, so +0x174 is a weak strength measure, and a rating-based team strength would be better. Fees and budgets are still unknown.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)

@@ -1642,6 +1642,21 @@ The user chose an approximate model over an exact one: the exact path runs throu
 
 - `ScoutComponent_Step` (`0x140F1E410`, by address; called from `0x140F1DB90` and `0x140F1DC80`) draws only every 14 days in the logs: probe 40 days 149, 163 and 177, and probe 38 day 76. Each time it draws `Below(2)` at `0x140F1EABA` when a candidate list holds 5 to 9 entries, followed by 298 to 306 Next draws in relocated code (`0x14475D985`, a shuffle of about 300 players), then a `Random_ShuffleMsvc` Next. **confirmed** for the timing and counts (logs). The count depends on the scouts' candidate pool, which is part of the player search like the transfer agents', so it is not modelled. These spans are the 3 chained-replay failures that start at `0x140F1EABA`.
 
+### 2026-11-07: league standings from the match records, and the promotion playoffs (Track B)
+
+- **League matches** carry tag 2 in +4 bits 28 to 29 (not 0), the round in bits 16 to 27, and bit 30 once played. My first standings script assumed tag 0 and found no tables for most leagues. `src/tools/analysis/standings40.py` builds tables from the played records of one league regulation: 3, 1 and 0 points, then goal difference, then goals for.
+- **The playoffs filed on probe 40 days 149 and 161** sit at these positions of their league's table (dump from day 163):
+  - reg 79 (24 clubs), playoff 83: 3rd v 6th and 4th v 5th;
+  - reg 80 (22 clubs), playoff 84: the same;
+  - reg 147 (12 clubs), playoff 151: 7th v 6th;
+  - reg 122 (16 clubs), playoff 159: 9th v 7th.
+  The lower-placed club is at home in the first leg (10316: 6th v 3rd; 10318: 5th v 4th; 10321: 6th v 3rd; 10323: 5th v 4th), and the final's records are filed empty. The points-then-goal-difference order decides two 83-point clubs in reg 79 correctly. **confirmed** for these 4 playoffs (positions), **probable** for the tie-break beyond goal difference (not exercised).
+- Still open:
+  - which leagues have playoffs and for which positions (a regulation field, not read);
+  - the dates and kick-offs that `Competition_Calendar_FileMatchOnDay` and `Competition_Calendar_PickMatchSlot` draw for the new records;
+  - the host has no standings yet.
+  With standings, the ICC entrant selection's champion picks (above) can be checked club by club.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

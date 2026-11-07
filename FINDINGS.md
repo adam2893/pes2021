@@ -1581,6 +1581,18 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - `0x14154F70C` (`Below(100)`, 2 spans, after the boost): not read;
   - the user club's scorer picks (3 spans): the user-match path, open.
 
+### 2026-11-07: in-season knockout draws and the user match's weather roll in the host (Track B and C)
+
+- **Continental quarter-final draws.** On the day a two-legged round's second legs finish (probe 38 day 75: Champions League reg 4; day 76: Europa League reg 6), the round's winners in match-record order go through `Random_ShuffleTeams` (`Below(remaining)` per pick at `0x14152CD70`, swap-with-last removal, as already ported in `shuffle_teams`). They then fill the next round's empty match records in pairs: first leg with the earlier pick at home, return leg reversed. `src/tools/analysis/cupdraw38.py` and the inverse check give 4 of 4 ties for both draws. **confirmed**.
+  - My first attempt, erasing in place, got the first tie only. The script's own aggregate also missed one Europa League tie (away goals); the driver decides ties from the sim's full result.
+  - Not every competition draws like this. Regs 84 and 126 finish two-legged rounds in probe 40 with empty later records and no shuffle, presumably fixed brackets. The driver runs the draw only for regs 4 and 6 (a marked shortcut) until the per-regulation rule is read.
+- **The user match's weather roll.** `ML_UserMatch_WeatherRoll` (`0x14154F670`, from `ML_UserMatch_Prepare` `0x1415251E0`) draws one `Below(100)` whenever the next pass date holds the user club's match, then picks the weather from a month and region table. The draws that follow it (4 to 9 Next draws in relocated code at `0x14475D985`, then one at `0x144AEB2F5`) belong to the user-match preparation and are not modelled.
+- **Not modelled:**
+  - `0x140F1EABA` (`Below(2)` in `ScoutComponent_Step`, when a candidate list holds 5 to 9 entries, followed by about 300 Next draws in relocated code);
+  - `0x14154ECEB` (`Competition_Calendar_PickMatchSlot`, when matches are filed);
+  - the season-end shuffles of 16 and 10 teams on probe 40 days 174 and 175.
+- **`ml_day_replay`:** chained days draw-exact before the transfer area are now 12 of 22 (probe 38 2 of 3, was 1). Block order is 19 of 19 except the 2 season-end draw spans. **confirmed** (ctest).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

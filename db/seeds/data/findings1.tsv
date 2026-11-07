@@ -113,3 +113,7 @@
 0x141321a65	site	ML_PostMatch_MoralePass@Draw	confirmed	no	Below(100) per lineup entry of a CPU club side in today's matches; counts equal the logs in 22 of 22 spans (2026-11-07)
 0x140f1ddd9	site	ScoutComponent@DailyBelow1000	probable	no	one Below(1000) per stop after the development sample; in ScoutComponent code by address; probe 38 5 of 5, probe 40 19 of 19 (2026-11-07)
 0x1412e0063	site	ML_UserClub_DailyPointsRoll@Below100	confirmed	no	one draw per logged stop (2026-11-07)
+0x14154f70c	site	ML_UserMatch_WeatherRoll@Below100	confirmed	no	one per stop whose pass date holds the user match (probe 38 3, probe 40 2) (2026-11-07)
+0x14152cd70	site	Random_ShuffleTeams@Below	confirmed	no	Below(remaining) per pick; CL and EL quarter-final draws on probe 38 days 75 and 76 reproduced (cupdraw38.py) (2026-11-07)
+0x14154eceb	site	Competition_Calendar_PickMatchSlot@Below	probable	no	Below(2) or Below(n) when filing a match on a day; probe 40 days 149 and 161 (2026-11-07)
+0x140f1eaba	site	ScoutComponent_Step@Below2	probable	no	occasional Below(2), probe 38 day 76, probe 40 days 149, 163, 177 (2026-11-07)

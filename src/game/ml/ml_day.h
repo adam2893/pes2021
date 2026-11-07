@@ -71,6 +71,7 @@ struct Match {
   uint32_t home = pes::competition::kInvalidTeamHandle, away = pes::competition::kInvalidTeamHandle;
   pes::competition::TieRules rules;
   int home_goals = -1, away_goals = -1;
+  pes::competition::MatchGoals goals;  // full result once simulated (extra time and penalties too)
   bool played = false;
   std::vector<uint32_t> lineup[2];  // player indices of each side's final XI once simulated (match record +0x24)
 };
@@ -102,7 +103,7 @@ struct MlTables {
   }
 };
 
-enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout };
+enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw };
 const char* block_name(Block b);
 
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
@@ -143,6 +144,7 @@ struct DayReport {
   size_t dev_stepped = 0;
   size_t injuries = 0;                   // fatigue-injury roll hits
   size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)
+  size_t ko_draws = 0;                   // in-season knockout draws (next round filled)
   size_t cond_teams = 0, cond_players = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
   bool boost_derby = false;

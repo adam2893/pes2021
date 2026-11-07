@@ -1,6 +1,7 @@
 #include "ml/ml_day.h"
 
 #include <algorithm>
+#include <map>
 #include <cstdint>
 #include <utility>
 
@@ -109,7 +110,7 @@ const Team* World::user_team() const {
 }
 
 const char* block_name(Block b) {
-  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer", "scout"};
+  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw"};
   return n[int(b)];
 }
 
@@ -194,6 +195,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       const auto out = pes::match::sim_cpu_match(sim_team(w, *h), sim_team(w, *a), m.rules, t.rating, rng);
       m.home_goals = out.goals.home;
       m.away_goals = out.goals.away;
+      m.goals = out.goals;
       for (int k : out.xi_home) m.lineup[0].push_back(h->roster[size_t(k)]);
       for (int k : out.xi_away) m.lineup[1].push_back(a->roster[size_t(k)]);
       // Team_AutoSelectLineup writes the CPU side's starters into its formation slot map (slots 0..10), which later
@@ -215,6 +217,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
     m.played = true;
     ++R.matches_played;
+    // A first leg feeds its return leg (the next match record) with the first-leg goals.
+    if (m.rules.leg != 0 && m.rules.leg != 1)
+      for (Match& n : w.matches)
+        if (n.record == m.record + 1 && n.rules.leg == 1 && n.home == m.away && n.away == m.home) {
+          n.rules.first_home = m.goals.away + m.goals.et_away;
+          n.rules.first_away = m.goals.home + m.goals.et_home;
+        }
     club_match = club_match || (!h->user && !a->user && h->kind != 0);
   }
 
@@ -271,6 +280,47 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       for (uint32_t idx : movers)
         if (rng.below(100) < 20) { Player& p = w.players[idx]; if (p.morale < 100) ++p.morale; ++R.morale_up; }
     });
+  }
+
+  // In-season knockout draw (the continental quarter-finals in probe 38 days 75 and 76): when a competition's
+  // two-legged round finished today (its second legs, rules.leg 1, all played) and the round after it has empty
+  // match records, the winners in match-record order go through Random_ShuffleTeams and fill the empty records in
+  // pairs (first leg: earlier pick at home; return leg reversed). probe 38: 4 of 4 ties for both draws
+  // (cupdraw38.py). shortcut: two-legged rounds only; single-leg rounds and the season-end draws are not read.
+  {
+    std::map<int, std::vector<Match*>> by_reg;
+    for (Match& m : w.matches) by_reg[m.reg].push_back(&m);
+    for (auto& [reg, ms] : by_reg) {
+      // shortcut: only regs 4 and 6 (CL, EL) draw their next round this way in the probes; regs 84 and 126 finish
+      // two-legged rounds with empty later records and do not draw (fixed brackets). Read the per-regulation rule
+      // (Competition_Season_DrawByRegulation and the bracket code) before widening this.
+      if (reg != 4 && reg != 6) continue;
+      std::vector<Match*> today_second;
+      for (Match* m : ms) if (m->played && m->date == w.date && m->rules.leg == 1) today_second.push_back(m);
+      if (today_second.empty()) continue;
+      std::vector<Match*> empty;
+      for (Match* m : ms)
+        if (m->record > today_second.back()->record && m->home == pes::competition::kInvalidTeamHandle &&
+            m->away == pes::competition::kInvalidTeamHandle)
+          empty.push_back(m);
+      if (empty.size() < today_second.size()) continue;
+      std::vector<uint32_t> winners;
+      for (Match* m : today_second) {
+        const auto& g = m->goals;
+        const int ah = g.home + g.et_home + m->rules.first_home, aa = g.away + g.et_away + m->rules.first_away;
+        bool home_wins;
+        if (ah != aa) home_wins = ah > aa;
+        else if (m->rules.away_goals && m->rules.first_home != g.away) home_wins = m->rules.first_home > g.away;
+        else home_wins = g.pen_home > g.pen_away;
+        winners.push_back(home_wins ? m->home : m->away);
+      }
+      block(Block::KnockoutDraw, uint32_t(reg), [&] { pes::competition::shuffle_teams(winners, rng); });
+      for (size_t k = 0; k + 1 < winners.size() && k + 1 < empty.size(); k += 2) {
+        empty[k]->home = winners[k]; empty[k]->away = winners[k + 1];
+        empty[k + 1]->home = winners[k + 1]; empty[k + 1]->away = winners[k];
+      }
+      ++R.ko_draws;
+    }
   }
 
   // 6. Injury countdown.
@@ -362,6 +412,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       block(Block::Boost, 0, [&] { R.boost_raises = pes::team::apply_condition_boost(squad, R.boost_derby, rng); });
       for (size_t k = 0; k < squad.size(); ++k) w.players[u->roster[k]].cond = squad[k].level;
     }
+    // 0x14154F670 (from 0x1415251E0): one unconditional Below(100) when the pass date holds the user club's match,
+    // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178). shortcut: draw only, the rest not read.
+    if (user_match) block(Block::UserMatchRoll, 0, [&] { rng.below(100); });
   }
 
   // 9. Transfer-area draws (unmodelled).

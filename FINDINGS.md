@@ -1391,6 +1391,16 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - This run is a different playthrough from probe 41, so its counts differ from the probe 40 to probe 41 diff above (1,452 deals here against 730 permanent moves and loans there, which only compared end states). Players moved more than once show up once in an end-state diff.
 - Next: read the deal content. Which player and fee does `ComAgent_ProcessDeal` take from the rollover search? With the daily dumps, each deal's before and after state is available.
 
+### 2026-11-07: CPU deals come out of a negotiation passed around as messages (Track B)
+
+- `ComAgentComponentBase_HandleMessage` (`0x140F930C0`) handles ids 0x10C0005, 0x10C0006, 0x10C000C, 0x10C000E, 0x10C0012, 0x10C0014, 0x10C0018 and 0x10C001A. For 0x10C0005 and 0x10C0006, `ComAgent_OnMessage_Deal` (`0x140F959F0`) passes the negotiation to `ComAgent_RunDealStep` (`0x140F95A80`). That stores it in the agent's list (+0x128 → +0x60, entries of 0x38 bytes), evaluates it (`ComAgent_EvaluateNegotiation` `0x140F96630`, which reads player records) and branches on the negotiation stage (state +4):
+  - stage 1 goes to `ComAgent_SendNegotiation` (`0x140F94600`), which posts 0x10C0005 again, or is queued;
+  - stage 2 goes to `ComAgent_OnCounterOffer` (`0x140F95500`);
+  - stages 3 and 4 go to `ComAgent_ProcessDeal`, which ends in the 0x10C0007 deal of the probe 42 entry.
+  **probable** (read; the 3/4 path is confirmed by the probe 42 stacks).
+- Code containing the immediate 0x10C0005 or 0x10C0006 (a scan of `.trace`; class names from the neighbouring RTTI vtable functions, so **guess**): `SdComponent` (4 sites), `UserAgentComponentBase` (3, the user's negotiations), `ComAgentComponentBase` (2, agents answering each other), `UserPlayerAgentComponent` (1) and `UserClubAgentComponent` (1, which also holds 0x10C000C).
+- So a CPU transfer is an offer, counter-offer and accept exchange between agents over the mode message bus, ending in a dated deal that TransferManager executes. Which players get offered comes from the rollover player search (`PlayerSearch_*`, 509,000 draws in probe 40), and the offer amounts come from `ComAgent_EvaluateNegotiation` (not read).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

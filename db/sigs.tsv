@@ -280,6 +280,7 @@ function	Competition_Tie_FirstLegGoals	0x141509250	0x141509250	48 89 5C 24 08 57
 function	Position_GroupIndex	0x141509930	0x141509930	8B 01 BA 03 00 00 00 FF C8 83 F8 0B
 function	Competition_Team_GetLeagueRegulation	0x141510280	0x141510280	48 89 4C 24 08 41 54 41 55 41 56 48 83 EC 40
 function	Competition_Tie_FirstLegMatchId	0x141510b30	0x141510b30	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 8B F9 E8 ?? ?? ?? ?? 8B CF
+function	NationalTeam_GetDutyDate	0x141512d70	0x141512d70	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 78 48
 function	Competition_Match_TieOutcome	0x141514cd0	0x141514cd0	48 89 5C 24 08 44 88 44 24 18 89 54 24 10
 function	Competition_Match_ResultKind	0x141515300	0x141515300	40 53 56 57 48 83 EC 30 8B F1 E8 ?? ?? ?? ??
 function	Team_IdOfHandle	0x1415185e0	0x144adc120	8B 11 89 D1 8B 05 ?? ?? ?? ?? 31 C1

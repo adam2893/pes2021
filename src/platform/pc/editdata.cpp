@@ -151,6 +151,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     tm.kind = e[t + 0x41C] & 0x7F;
     tm.user = e[t + 0x41D] != 0xFF;
     tm.roll_skipped = (u32(e, t + 0x420) & 0x1C000000) != 0 || tm.kind == 0x7B;
+    tm.national = (u32(e, t + 0x420) & 0x1C000000) == 0x4000000;
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
     for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];

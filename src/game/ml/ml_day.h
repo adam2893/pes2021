@@ -11,11 +11,11 @@
 //   4 daily development sample             exact (dev_sample.h)
 //   5 user-club month pass                 unmodelled, hook only; presence rule is a guess (see kNoUserPassReg)
 //   6 injury countdown                     days out drop by the days passed (injury.h); the block's own draws unmodelled
-//   7 condition pass for the stop date     exact (condition.h), user-club stamina recovered first; skipped when no match is dated then
+//   7 condition pass for the stop date     exact (condition.h), user-club stamina recovered and national duty stamina set first; skipped when no match is dated then
 //   8 user-club condition boost            exact on probe 39 (condition_boost.h), when the stop date has a user match
 //                                           (guess: not for competition 108, which has none in probes 38/40)
 //   9 transfer-area draws                  unmodelled, hook only
-// shortcut: the world keeps no injuries from matches, stamina loss, form or results; ages advance only at the season switch.
+// shortcut: the world keeps no injuries from matches, club stamina loss, form or results; ages advance only at the season switch.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -54,6 +54,7 @@ struct Team {
   int kind = 0;               // 0 = no club (national or unassigned teams)
   bool user = false;          // controlled by the user (the CPU lineup and roll skip it)
   bool roll_skipped = false;  // the weekly roll's per-team skip flags
+  bool national = false;      // team +0x420 & 0x1C000000 == 0x4000000 (the 102 national teams)
   std::vector<uint32_t> roster;     // player indices, team order
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
@@ -88,7 +89,10 @@ struct MlTables {
   std::vector<pes::team::YoungRollRow> roll;
   pes::team::BoostPhaseTable boost;
   std::vector<pes::competition::RivalPair> rivals;
-  bool complete() const { return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete(); }
+  std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
+  bool complete() const {
+    return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12;
+  }
 };
 
 enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer };

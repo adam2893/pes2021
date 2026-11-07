@@ -114,6 +114,11 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.roll = read_young_roll_table(exe);
   t.boost = read_boost_phase_table(exe);
   t.rivals = read_rival_pairs(exe);
+  // Competition_Calendar_GetRoundDates case 0x38 copies 12 entries {day of year, round, flags} from 0x14298E6B0;
+  // NationalTeam_DutyStamina takes the latest of these days as the duty date.
+  const std::string cal = pe_read(exe, 0x14298E6B0, 12 * 12);
+  if (cal.size() == 12 * 12)
+    for (size_t i = 0; i < 12; ++i) t.duty_days.push_back(int(int32_t(pe_u32(cal, i * 12))));
   return t;
 }
 

@@ -151,6 +151,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       m.home_goals = out.goals.home;
       m.away_goals = out.goals.away;
     });
+
     m.played = true;
     ++R.matches_played;
     club_match = club_match || (!h->user && !a->user && h->kind != 0);
@@ -199,6 +200,22 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       if (tm.user)
         for (uint32_t idx : tm.roster)
           w.players[idx].stamina = pes::team::recover_stamina(w.players[idx].stamina, w.players[idx].field27, days);
+    // NationalTeam_DutyStamina: national-team players are at 60 on each duty date (the international calendar's
+    // round days) and recover from there; at the pass for date D the duty date is the latest one before D.
+    // probe 40: 2346 of 2346 national players in every dump fit. shortcut: ignores the window start
+    // (EditData +0x1789474) and the exclusion of the user's match squads; upgrade when a capture needs them.
+    {
+      const int pass_day = day_of_year(next_date);
+      int duty = -1;
+      for (int d : t.duty_days) if (d < pass_day && d > duty) duty = d;
+      if (duty >= 0)
+        for (const Team& tm : w.teams)
+          if (tm.national && !tm.user)
+            for (uint32_t idx : tm.roster) {
+              Player& p = w.players[idx];
+              p.stamina = std::min(100, 60 + (std::max(p.field27, 60) / 15 + 1) * (pass_day - duty));
+            }
+    }
     std::vector<uint32_t> handles;
     const Match* user_match = nullptr;
     const Team* ut = w.user_team();

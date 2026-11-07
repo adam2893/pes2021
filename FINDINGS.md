@@ -1610,6 +1610,10 @@ The user chose an approximate model over an exact one: the exact path runs throu
 - **The user's opponents carry lowered stamina only on the match day.** In every user match day dump, the CPU opponent's players are at 54 to 99 stamina, and back at 100 the next day. Neither their last match (90 minutes = −27, then recovery) nor their condition level explains the values. So the user-match preparation writes them, and they are restored after the match. This is the "unexplained writer" of probe 38 day 79 and probe 40 day 149. It matters because the opponent's auto-lineup reduces players below 80 stamina, so it probably explains part of the user-match scorer misses (record 10239's WORLD SELECTION list). **confirmed** for the pattern; the writer is not found.
 - **For a short VM run:** log the return value of `MatchSim_UserSideStrength` and of `0x1408FD6A0` per user match, and set a hardware write breakpoint on one opponent player's +0x146 at the user match. Simming 3 to 5 user matches would do.
 
+### 2026-11-07: the "Injuries for all" Sider mod (FL26), read only
+
+- `Injuries_For_All_FL26_v1.1/` (user supplied; a Lua module for Football Life 2026 by "Michele"; no licence, so read and not copied). It describes the Master League player table as 380-byte records with the injury days left in a byte 272 bytes after the name: our +0x148 days out (`Player_InjuryCountdown`). It reports that the game itself only gives 1 to 5 day injuries, and those get lengthened by the mod. That fits the user-match injury draws read earlier (`MatchSim_UserMatchPost`: `Below(100)`, then `Below(6)` or `Below(13)`) rather than the fatigue roll (7 to 19 days). It names no code addresses. FootballLife data, so **probable** at best for this build.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

@@ -1631,6 +1631,10 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - It also draws a per-player `Below(100)` against a threshold built from `0x144B2DDC0`.
   **probable** (read in part). The lowering writer is still not found statically; the probe 43 follow-up's hardware write breakpoint on one opponent player's +0x146 would find it in one user match.
 
+### 2026-11-07: the scouting draws (Track B)
+
+- `ScoutComponent_Step` (`0x140F1E410`, by address; called from `0x140F1DB90` and `0x140F1DC80`) draws only every 14 days in the logs: probe 40 days 149, 163 and 177, and probe 38 day 76. Each time it draws `Below(2)` at `0x140F1EABA` when a candidate list holds 5 to 9 entries, followed by 298 to 306 Next draws in relocated code (`0x14475D985`, a shuffle of about 300 players), then a `Random_ShuffleMsvc` Next. **confirmed** for the timing and counts (logs). The count depends on the scouts' candidate pool, which is part of the player search like the transfer agents', so it is not modelled. These spans are the 3 chained-replay failures that start at `0x140F1EABA`.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

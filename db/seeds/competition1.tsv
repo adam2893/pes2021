@@ -269,3 +269,5 @@
 0x1408fd6a0	MatchEngine_EvaluateSide	guess	no	called by MatchSim_UserSideStrength after 0x1408E3660 sets up the side: returns the value E in (80 - E) / 3; not read (2026-11-07)
 0x141331d60	MatchSim_UserMatchPlayed	guess	no	MatchSim_RunDay calls it for user matches; never hit in probe 43 while the user simmed 15 matches (simmed user matches go through MatchSim_SimCpuMatch), so probably the played-match path; not read (2026-11-07)
 0x1413007d0	ML_DayStep_Outer	guess	no	calls MLMode_DailyComponentsStep and ML_UserMatch_Prepare; not read (2026-11-07)
+0x140f1db90	ScoutComponent_CallerA	guess	no	calls ScoutComponent_Step; not read (2026-11-07)
+0x140f1dc80	ScoutComponent_CallerB	guess	no	calls ScoutComponent_Step; not read (2026-11-07)

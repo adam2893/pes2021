@@ -1337,6 +1337,33 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   - The last 3 draws of probe 38 day 76's pass, which the tool still does not model.
 - `days38.py`'s `DROPPED` table was keyed by span number only, so probe 38's correction was also applied to span 3 of probes 39 and 40 (harmless there: it fell after their passes, but it created a spurious second pass). It is now keyed by log name and span.
 
+### 2026-11-07: transfers. Every club move falls in the rollover window, executed by TransferManager messages (Track B)
+
+- **No player changes club during the off-season days 149 to 180.** Comparing consecutive probe 40 dumps (rosters by player id, excluding national teams and the exhibition teams 657 THE OLD BOYS and 658 WORLD SELECTION), the only changes are the exhibition squads filling (23 each on days 163 and 180). All 1,489 club changes fall between day 180 and the season 2 snapshot (probe 41, day 213), that is, the rollover and July. **confirmed** (consecutive dumps compared by roster; the classification below is `src/tools/analysis/xfer40.py`).
+- The 1,489, classified from the player record before and after:
+  - 465 permanent moves. Salary +0x15C median 810 before, 1463 after (units not read). The contract year usually moves by 0 to 2.
+  - 265 new loans. The loan end +0x16C is set to 2021-12 (131) or 2022-06 (134).
+  - 362 loan returns: a loan end of 2021-06 that passed, back to the club at +0x160.
+  - 186 player ids, aged 29 to 41, whose record now holds a younger player at another club. These are the in-place retirements of the earlier entry, with the regen placed at a new club. Another 13 aged 27 or 28 show the same pattern; I don't know why.
+  - 79 ids that left all clubs, aged 29 to 39 (59 records reused for an age-16 player, 20 not).
+  - 119 new ids.
+  **probable**: the classification is mine; field meanings are from the earlier ML-field entry.
+- **+0x160 is the previous club after a move, not only the loan parent.** After 670 of 708 permanent moves and new loans (regens excluded), +0x160 holds the old club. The other 38 were on loan at the old club; their +0x160 keeps the loan parent (25 now owned by the new club, 13 loaned again). **confirmed** (counts). The earlier "loan team" reading of +0x160 (probe 23 entry) is the loan-return case.
+- **The executor is `mode::offline::TransferManager`** (RTTI vtable `0x1427EA660`). Slot 8, `TransferManager_HandleMessage` (`0x140F132A0`), switches on message ids. All **probable** (read):
+  - 0x10C0007, 0x10C0008, 0x10C0009 go to `TransferManager_ExecuteDealList` (`0x140F12C40`), modes 0, 2, 1. Deals dated today or earlier run now. The others wait in a queue (+0x108 → +0x30) that `TransferManager_RunDueDeals` (`0x140F17160`) works through each day. It is called from `MLMode_DailyComponentsStep` (`0x140F67630`) and executes a deal (`0x140F13A40`) once its date has come.
+  - 0x10C000D is a move (`MLTransfer_Player_Move`, the probe 23 loan-return path).
+  - 0x10C000F goes to `TransferManager_OnContractExpired` (`0x140F13730`), which only removes the player.
+  - 0x10C0010 goes to `TransferManager_OnPlayerLeaves` (`0x140F153B0`), which only removes the player.
+  - 0x10C0011 goes to `0x140F133D0`, which removes and adds.
+  Every roster add or remove in this area goes through `MLTransfer_Player_AddToTeam` and `MLTransfer_Player_RemoveFromTeam`. The deal executors that call both (`0x140F15770`, `0x140F14770`, `0x140F133D0`) are not read.
+- **Who sends the messages.** Found by scanning code for the immediate ids. The class of each sender is inferred from the RTTI vtable functions next to it in the binary, so **guess** for the class names:
+  - 0x10C0007, 0x10C0008, 0x10C0009: `ComAgentComponentBase` (`0x140F91A20`, `0x140F92850`, under `ComAgent_ProcessDeal` `0x140F92090`, the CPU clubs' agents that also own the rollover player search); `ContractStation` (`0x140F52E30`, `0x140F54600`, `0x140F54DF0`); `SdComponent` (`0x140EF6FE0`, `0x140EF73D0`).
+  - 0x10C0011: `ContractStation` (`0x140F55960`) and `SdComponent` (`0x140EF8CD0`).
+  - 0x10C000D and 0x10C000F: `EventContractExpirationListener` (`0x140FCFAF0`, `0x140FCF880`).
+  - 0x10C0010: `EventRetirementListener` (`0x140FD0F20`) and `YouthManagerComponent` (`0x140FABF10`).
+- So the rollover search feeds the CPU clubs' deals, which become TransferManager messages. This is **probable** for the chain from agent to message (code read). The link from the search's result lists to a particular deal is not read.
+- Next, a VM probe if wanted: break on `TransferManager_HandleMessage` across the rollover and July, logging the message id, the sender (return address) and the deal list. That is about 1,500 hits, cheap compared with the draw breakpoints, so it would tie each of the 1,489 moves to its sender and its date. A non-invasive snapshot at July 1 would also split rollover moves from July moves.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

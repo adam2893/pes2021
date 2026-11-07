@@ -106,3 +106,4 @@
 0x142984f61	table	ConditionBoost_PhaseClass	probable	no	byte at 0x142984F61 + phase*0x24: boost class 2, 3 or 4 sets the Below bound and offset; phases 6..22 = 2,3,0,0,3,0,3,3,2,4,2,3,4,4,0,0,3; fits all 39 day-132 bounds in probe 39 (2026-11-07)
 0x14153ed80	site	ML_UserClub_ConditionBoost@PlayerDraw	confirmed	no	Below(bound) per qualifying squad player; probe 39 day 132: 39 draws, bounds 1-3 as modelled by boost39.py (2026-11-07)
 0x140f19fd5	site	Std_ShuffleU64@Next	confirmed	no	Random_Xorshift128_Next per Fisher-Yates step; probe 39 day 132: 48 = 10 + 38 draws for the XI and squad shuffles (2026-11-07)
+0x1427ea660	table	TransferManager_vtable	confirmed	no	RTTI mode::offline::TransferManager, 10 virtuals; slot 8 = TransferManager_HandleMessage (rtti/vtables.tsv, 2026-11-07)

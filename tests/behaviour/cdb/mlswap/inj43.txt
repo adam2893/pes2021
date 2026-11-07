@@ -1,0 +1,4 @@
+$$ Player_InjuryCountdown fatigue-injury hit: eax = Below(13), r14 = player record.
+.printf "INJ days %d player %p\n", @eax + 7, @r14
+k 8
+gc

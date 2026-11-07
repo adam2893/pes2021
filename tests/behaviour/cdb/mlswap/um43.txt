@@ -1,0 +1,5 @@
+$$ User-match sim entry (from MatchSim_RunDay): registers and generator state.
+r $t9 = poi(0x1437066a8)
+.printf "UM rcx %p rdx %p r8 %p ret %p\n", @rcx, @rdx, @r8, poi(@rsp)
+.if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+gc

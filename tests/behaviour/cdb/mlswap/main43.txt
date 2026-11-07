@@ -1,0 +1,7 @@
+$$ User-club match capture (probe 43). Start from the season 2 preseason save and sim the user club's matches. Hardware breakpoints, all low-rate: MatchSim_RunDay (0x141333AD0, a dump per new ML day, up to 40), MatchSim_DrawOutcome (0x141331A30, generator state and match record per match), the user-match sim entry (0x141331D60, registers and state), and the fatigue-injury hit (0x14132FEEF, only when a player is injured: days out and the player record).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t4 = 0
+r $t7 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct43.txt" ld:imm32
+g

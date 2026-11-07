@@ -1,0 +1,5 @@
+$$ MatchSim_DrawOutcome entry: rdx = match record. Generator state for an offline replay of the outcome draw.
+r $t9 = poi(0x1437066a8)
+.printf "DO rec %p ret %p\n", @rdx, poi(@rsp)
+.if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+gc

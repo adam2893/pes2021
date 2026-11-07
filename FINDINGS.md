@@ -1593,6 +1593,23 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - the season-end shuffles of 16 and 10 teams on probe 40 days 174 and 175.
 - **`ml_day_replay`:** chained days draw-exact before the transfer area are now 12 of 22 (probe 38 2 of 3, was 1). Block order is 19 of 19 except the 2 season-end draw spans. **confirmed** (ctest).
 
+### 2026-11-07: probe 43, the user club's simmed matches (Track B)
+
+- Probe 43 (`tests/behaviour/cdb/mlswap/main43.txt`, `private-reference/probe43/`) started from the season 2 preseason save. The user simmed 15 matches, without taking the offered national-team job, to keep a single user-controlled team. It dumped EditData at 40 ML days (213 onwards) and logged the generator state at every `MatchSim_DrawOutcome` (2,296), at near-normal speed.
+  - The separate user-match entry (`0x141331D60`) never fired: simmed user matches go through `MatchSim_SimCpuMatch`.
+  - No fatigue-injury hit occurred, so injuries are still unobserved.
+  **confirmed** (log).
+- **`MatchSim_DrawOutcome` treats the user side differently** (read). A side whose team flag (+0x41D) is not 0xFF gets `MatchSim_UserSideStrength` instead of `Team_GetRatingValue`:
+
+  max(0, trunc(R − (80 − E) / 3 − (90 − s) / 20 − k))
+
+  where R is the type-6 rating, s the mean stamina of the side's 11 match-record lineup entries, and k `MatchSim_FormationGoalBonus`. E is an engine evaluation (`0x1408FD6A0`; 80 when no engine object exists), and its term applies only in Master League.
+  In Master League, a side with flag 0 also gets `Coach_AbilityOutcomeBonus` on the stronger-wins threshold: +10 for trait 8 and +20 for trait 9 of its formation +0x251 player's phase, negated when that side is the weaker. **probable** (read).
+- **Check against the 10 user matches with dumps** (`src/tools/analysis/useroutcome43.py`: r from the logged state, result from the next dump). With E = 80, 8 of 10 outcomes fit. The other two need the user strength lower by 8 to 13 (E about 40 to 56). Across the 10, E must vary per match (for example, at least 74 on day 233 and at most 39 on day 222). A byte scan of the dumps leaves 8,139 positions consistent with every match, so E is not pinned to any stored value. The coach bonus was 0 in all ten. **confirmed** for the fit counts.
+  - Putting this in the host with E = 80 breaks probe 40 match 10184 (one score bound), so it is not ported. The likely reasons: E is far from 80 there, or the score also reads these strengths.
+- **The user's opponents carry lowered stamina only on the match day.** In every user match day dump, the CPU opponent's players are at 54 to 99 stamina, and back at 100 the next day. Neither their last match (90 minutes = −27, then recovery) nor their condition level explains the values. So the user-match preparation writes them, and they are restored after the match. This is the "unexplained writer" of probe 38 day 79 and probe 40 day 149. It matters because the opponent's auto-lineup reduces players below 80 stamina, so it probably explains part of the user-match scorer misses (record 10239's WORLD SELECTION list). **confirmed** for the pattern; the writer is not found.
+- **For a short VM run:** log the return value of `MatchSim_UserSideStrength` and of `0x1408FD6A0` per user match, and set a hardware write breakpoint on one opponent player's +0x146 at the user match. Simming 3 to 5 user matches would do.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

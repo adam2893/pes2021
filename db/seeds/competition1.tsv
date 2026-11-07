@@ -145,11 +145,11 @@
 0x141332010	MatchSim_BuildSquads	probable	no	per side: formation starters fixed; other available roster players get Below(100) bench keys, sorted; 3 substitutions at slots Below(5) or 1+Below(4), 4+Below(4), 7+Below(4); match ratings collected (read 2026-11-06, probe 33 draw pattern)
 0x1413340e0	MatchSim_PostMatch	guess	no	after each simulated match, about 4100 Below draws via 0x141508690 in probe 31; not read
 0x141331810	MatchSim_ResultAllowed	probable	no	leg 2: a draw fails when the tie has ET or penalties; legs 1: aggregate, away goals; league always passes (read 2026-11-06)
-0x141331120	MatchSim_UserSideStrength	guess	no	strength of a user-controlled side instead of Team_GetRatingValue; not read
+0x141331120	MatchSim_UserSideStrength	probable	no	outcome strength of a user-controlled side: max(0, trunc(R - (80 - E) / 3 - (90 - mean stamina of its 11 match-record lineup entries) / 20 - k)), R = Team_GetRatingValue type 6, k = MatchSim_FormationGoalBonus, E = engine evaluation 0x1408FD6A0 (80 when no engine object), the E term only in game kind 9 (read 2026-11-07); probe 43: with E = 80, 8 of 10 user outcomes fit
 0x14140e0f0	Random_MT_Wrapper	guess	no	only caller of Random_MT_Next (3 sites); 9 callers in 0x14140D000-0x141411400; boot calls it very often (probe 30)
 0x141332f90	MatchSim_SideEventsA	guess	no	called per side after the score in MatchSim_SimCpuMatch; not read
 0x141333730	MatchSim_SideEventsB	guess	no	called per side with the outcome after MatchSim_SideEventsA; Below calls at 0x141333545 (goal scorers, guess); not read
-0x14153af60	Coach_AbilityOutcomeBonus	guess	no	nonzero bonus per coach ability id, added to the win chance for user sides in game kind 9; not read
+0x14153af60	Coach_AbilityOutcomeBonus	probable	no	trait 8 -> 10, trait 9 -> 20, else 0; MatchSim_DrawOutcome adds it to the stronger-wins threshold for a side whose team +0x41D is 0, from the traits (table 0x142984F64 + phase * 0x24, 3 ints) of its formation +0x251 player, negated when that side is the weaker (read 2026-11-07)
 0x141332a90	MatchSim_ExtraTime	probable	no	both sides Below(3) into +0x1D/+0x20; more wins; level: penalties if the tie has them, else home +1; leg-1 special via 0x144ADC450 (read 2026-11-06)
 0x141332d40	MatchSim_Penalties	probable	no	winner Below(1) (always home), goals Below(5)+4 clamped 4..7 into +0x1E/+0x21, loser one less (read)
 0x14151d580	Competition_Tie_HasPenalties	probable	no	match id -> regulation +0x304 bit 3 when the match is a cup leg (+4 bits 28-29 != 0) (read)
@@ -266,3 +266,5 @@
 0x1415251e0	ML_UserMatch_Prepare	guess	no	calls ML_UserMatch_WeatherRoll, then N Next draws in relocated code (0x14475D985; 4 to 9) and a draw at 0x144AEB2F5; not read (2026-11-07)
 0x14154eb40	Competition_Calendar_PickMatchSlot	guess	no	called by Competition_Calendar_FileMatchOnDay: by regulation +0x84 either a kick-off table by case or Below(100) against a share, then Below(n) over a slot list or Below(2) for 0xF/0x13 (read in part 2026-11-07)
 0x140f1e410	ScoutComponent_Step	guess	no	ScoutComponent code by address; draws Below(2) at 0x140F1EABA when a candidate list holds 5 to 9 entries, followed by ~300 Next draws in relocated code; not read (2026-11-07)
+0x1408fd6a0	MatchEngine_EvaluateSide	guess	no	called by MatchSim_UserSideStrength after 0x1408E3660 sets up the side: returns the value E in (80 - E) / 3; not read (2026-11-07)
+0x141331d60	MatchSim_UserMatchPlayed	guess	no	MatchSim_RunDay calls it for user matches; never hit in probe 43 while the user simmed 15 matches (simmed user matches go through MatchSim_SimCpuMatch), so probably the played-match path; not read (2026-11-07)

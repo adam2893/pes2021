@@ -98,6 +98,7 @@ static std::optional<Block> classify(uint64_t site) {
     case 0x140F1DDD9: return Block::Scout;
     case 0x14154F70C: return Block::UserMatchRoll;
     case 0x14152CD70: return Block::KnockoutDraw;
+    case 0x140F621E5: return Block::KnockoutDraw;  // Random_ShuffleMsvc (the reg 105/107 deal)
     case 0x14132FEC7: return Block::Injury;
     case 0x14132F48D: case 0x14132F50A: case 0x14132F531: case 0x14132F55B: return Block::Condition;
     case 0x14153ED80: case 0x14153EE75: return Block::Boost;
@@ -427,8 +428,7 @@ int main() {
   line("probe 38", a);
   line("probe 40", b);
   CHECK(a.spans == 3 && b.spans == 19);
-  // probe 40 span 14 (day 175) holds the season build's reg 105/107 pool step, which run_day does not model.
-  CHECK(a.order_ok == a.spans && b.order_ok + 1 >= b.spans);
+  CHECK(a.order_ok == a.spans && b.order_ok == b.spans);
   CHECK(a.stop_ok == a.stop_n && b.stop_ok == b.stop_n);
   // Regression floors (2026-11-07): every condition level, the fatigue-injury rolls except the two spans that start
   // right after a user match, and the user-club sims fixed by the stored-XI scorer lists.
@@ -437,8 +437,8 @@ int main() {
   CHECK(a.inj_ok + b.inj_ok >= 12);
   CHECK(a.mor_ok == a.mor && b.mor_ok == b.mor);
   CHECK(a.weekly_ok == a.weekly && b.weekly_alt == 0);
-  CHECK(a.chain_ok + b.chain_ok >= 13);
-  CHECK(b.free_order_ok + 1 >= b.spans);
+  CHECK(a.chain_ok + b.chain_ok >= 14);
+  CHECK(b.free_order_ok == b.spans);
   CHECK(a.m_user_ok + b.m_user_ok >= 3);
   CHECK(a.m_cpu_ok == a.m_cpu && b.m_cpu_ok + 1 >= b.m_cpu);
   CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);

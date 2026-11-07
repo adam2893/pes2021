@@ -184,7 +184,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   // event entries {u16 type, i16 param, u32 date} up to type 0x3F. Events of the current year only.
   constexpr size_t kDayTable = 0x16038A8, kDaySize = 0x2C4;
   for (size_t i = 0; i < u32(e, kRegCount); ++i)
-    if (int16_t(u16(e, kRegs + i * kRegSize)) == 2) w.reg2_teams = e[kRegs + i * kRegSize + 0x30A];
+  {
+    const int id = int16_t(u16(e, kRegs + i * kRegSize));
+    if (id == 2) w.reg2_teams = e[kRegs + i * kRegSize + 0x30A];
+    w.regs.push_back({id, e[kRegs + i * kRegSize + 0x30A]});
+  }
   w.events.assign(366, {});
   w.day_matches.assign(366, {});
   for (size_t d = 0; d < 366; ++d) {

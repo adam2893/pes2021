@@ -271,3 +271,8 @@
 0x1413007d0	ML_DayStep_Outer	guess	no	calls MLMode_DailyComponentsStep and ML_UserMatch_Prepare; not read (2026-11-07)
 0x140f1db90	ScoutComponent_CallerA	guess	no	calls ScoutComponent_Step; not read (2026-11-07)
 0x140f1dc80	ScoutComponent_CallerB	guess	no	calls ScoutComponent_Step; not read (2026-11-07)
+0x141358bd0	ICC_SelectEntrants	probable	no	season build: fixed picks (reg 4 and reg 10 winners, the user club when it qualifies, champions of regs 0x11-0x14 outside the reg 4 winner's association, one kind-0x45 club from the ranking table at EditData +0x16705A8), then the champions of 10 listed regs through one Random_ShuffleTeams up to the reg 105 + 107 count (read 2026-11-07); probe 40 day 175 draw counts
+0x1415799e0	Competition_Team_AtPosition	probable	no	(reg, position): cups: 0 winner (0x14151B2E0), 1 runner-up (0x141516A40); leagues: position - 0xD into a standings table from relocated stub 0x14158B6F0 (0x14-byte entries, count +0x3C0); non-ML regulations 0x1415905F0 (read 2026-11-07)
+0x141358230	Competition_Season_YearRoutine	guess	no	calls Competition_Season_DrawRegulation69Pool or ICC_SelectEntrants, then ContinentalGroups_DealByAssociation and Competition_Season_StoreEntrants; called from 0x141366380 and 0x141351740 (read in part 2026-11-07)
+0x1414d62c0	EntryTable_Count	confirmed	no	entry table (EditData +0xD0BD04): u16 count at +0x5A168 + 2 * key, key < 0x7B (read 2026-11-07)
+0x1414d6290	EntryTable_Get	confirmed	no	entry table: u32 at +(key * 0x2EE + i) * 4 when i < count, else 0xFFFFFFFF (read 2026-11-07)

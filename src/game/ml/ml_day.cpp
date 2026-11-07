@@ -337,6 +337,34 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       });
   }
 
+  // Season build's International Champions Cup entrants on the day of calendar event 0x32 (probe 40 day 175,
+  // 0x141358BD0 read 2026-11-07): fixed picks (reg 4 and reg 10 winners, the user club when it qualifies, the
+  // champions of regs 0x11..0x14 outside the reg 4 winner's association, one kind-0x45 club from the ranking
+  // table), then the champions of regs 0x15, 0x16, 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32 (present, not
+  // excluded) go through Random_ShuffleTeams and fill up to the reg 105 + reg 107 team count, which
+  // ContinentalGroups_DealByAssociation splits (shuffle_msvc). shortcut: champions need league standings, which
+  // the host does not compute yet, so only the draws are reproduced (the listed regs present = candidates).
+  {
+    bool ev32 = false;
+    if (size_t(w.day) < w.events.size()) for (uint16_t ty : w.events[size_t(w.day)]) ev32 = ev32 || ty == 0x32;
+    if (ev32) {
+      static const int kCand[] = {0x15, 0x16, 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32};
+      size_t cand = 0;
+      int n105 = 0, n107 = 0;
+      for (int c : kCand)
+        for (auto [id, n] : w.regs) if (id == c) { ++cand; break; }
+      for (auto [id, n] : w.regs) { if (id == 105) n105 = n; if (id == 107) n107 = n; }
+      if (cand > 0 && n105 + n107 > 0)
+        block(Block::KnockoutDraw, 105, [&] {
+          std::vector<uint32_t> c(cand), e(size_t(n105 + n107));
+          for (size_t i = 0; i < c.size(); ++i) c[i] = uint32_t(i);
+          for (size_t i = 0; i < e.size(); ++i) e[i] = uint32_t(i);
+          pes::competition::shuffle_teams(c, rng);
+          pes::competition::shuffle_msvc(e, rng);
+        });
+    }
+  }
+
   // 6. Injury countdown.
   for (Player& p : w.players) p.days_out = pes::team::injury_countdown(p.days_out, days);
   // Player_InjuryCountdown's fatigue roll: every club side (team +0x420 & 0x1C000000 clear), every available player

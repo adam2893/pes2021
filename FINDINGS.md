@@ -1264,6 +1264,18 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 - Probe 41 (`tests/behaviour/cdb/mlswap/snap41.txt`) is a non-invasive attach (`cdb -pv`, `.writemem`, `qd`). After the user replayed from the pre-exhibitions save without the debugger, it dumped EditData at season 2's first preseason match, day 213 (0xD5), with the game left running (`private-reference/probe41/edit41_s2.bin`). That is the end state for checking a rollover model, but not draw by draw. **confirmed**.
 - Two more draw sites were seen and not read: `0x140F28759` (1,025 draws in the rollover) and `0x140FD0D4F` (3,000 draws on day 179).
 
+### 2026-11-07: ML save files decrypted; what they hold (Track B/C)
+
+- `src/tools/save_crypt.py` decrypts and re-encrypts PES 2021 save containers. It is written from pes21-ml-editor's documented design (MT19937 keystream, rolling key, 5 blocks); the master key stays in `private-reference/keys/`. All 3 ML saves (CL final, pre-exhibitions, season 2 preseason; `private-reference/saves/`) re-encrypt byte for byte, and the block sizes add up to the file length, which a wrong key would fail. **confirmed**.
+- The ML `data.dat` (19.5 MB) holds parts of the in-memory EditData verbatim, at shifting offsets. 24-byte samples of the season 2 snapshot (probe 41, same moment as the save) are found at:
+  - the team table, memory +0xADF4BC → save +0x50;
+  - team 10, memory +0xAE365C → save +0x41F0;
+  - the match records, memory +0xE9FF08 → save +0x329B00;
+  - the day area, memory +0x1642A0C → save +0xACC604.
+  **confirmed** for those samples. The full section map is not done.
+- **The save does not hold the player table**, neither in the wiki's edit-file layout (no run of more than 6 plausible heights at stride 0xF0 or 0x138) nor in the in-memory 0x17C layout (no non-empty record matches). It also has no player names. From +0x11403D4 it holds a chain of zlib streams (18, decompressing to 4.68 MB) of unknown content, again with no names and no memory player records. Where player state lives in the save, and whether only changed fields are stored, is open (guess: players are rebuilt from the game database plus a compact ML delta).
+- So the wiki and 4ccEditor player layouts do not apply to ML saves or to memory directly. Field meanings must come through `Player_GetField` ids.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

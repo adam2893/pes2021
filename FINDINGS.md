@@ -1287,6 +1287,14 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   - For the other 15,966 changed players, the mean change in ability sum depends on age (the age before the switch): +12.8 to +13.5 at 18 to 21, +5.0 at 25, +1.5 at 26, −0.8 at 27, −6.3 at 30, and about −9.7 from 33 on. That is a yearly growth and decline curve. **confirmed** for the curve. Whether it runs once at the rollover or across the 33 preseason days is open, because there is no dump at the switch itself.
   - **The age field does not change** for players who are not replaced. Either age goes up on another date, or the displayed age comes from somewhere else. Open.
 
+### 2026-11-07: the rollover player search belongs to the CPU clubs' transfer agent (Track B)
+
+- The 12 criteria setters (`PlayerSearch_Criteria_*`) are slot 4 of 22 vtables. MSVC RTTI names them `offline::mode::Layer1stProcess1` through `Layer4thProcess22`, starting at `0x1427FAA40` with stride 0x40. Ten of the 22 share a default setter, so 12 are distinct. **confirmed** (RTTI).
+- `PlayerSearch_BuildLayers` (`0x140F9BC70`) builds 5 layers of these process objects (`PlayerSearch_CreateLayerProcesses`, `0x140F9B000`) and runs each one. It is called from `ComAgentComponent_Ctor` (`0x140F267D0`) and from `ComAgentComponent_RebuildPlayerSearch` (`0x140F281C0`), which is slot 17 of the vtable of `offline::mode::ComAgentComponent` (`0x1427ED4F0`, RTTI). **probable** (read).
+- So the hours of rollover draws are the CPU clubs' transfer agents rebuilding their layered player search, presumably transfer targets. The "transfer" reading is **probable**: the class names around it include `TransferManager`, `ScoutComponent`, `NegotiationKey`, `ContractStation`, `AcceptComOffer`, `TransferReplySuccessFirst` and 30+ `OfferControlChapter*` classes (for example `EndDayTransList`, `RentalList`, `YouthRentalList`, `DeadLineScenario`, `RenewalHold`).
+- `src/tools/rtti_map.py` output (`private-reference/rtti/vtables.tsv`) holds these classes with their vtables. It is the map for reading the transfer subsystem.
+- What the results feed (offers to players, AI-to-AI transfers) is not read. Open.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

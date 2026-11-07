@@ -100,3 +100,5 @@
 0x140f9877a	site	PlayerSearch_SampleCandidates@BelowPoolSize	probable	no	Below(pool size) for each of 100 picks (read; probe 40)
 0x140f9893b	site	PlayerSearch_CoinFlipFilter@Below100_0x3800	probable	no	Below(100) coin flip when the bit is in 0x3800 (instruction-level read; probe 40)
 0x140f98970	site	PlayerSearch_CoinFlipFilter@Below100_0x700	probable	no	Below(100) coin flip when the bit is in 0x700 (instruction-level read; probe 40)
+0x1427ed4f0	table	ComAgentComponent_vtable	confirmed	no	RTTI .?AVComAgentComponent@offline@mode@@ (complete object locator before it)
+0x1427faa40	table	Layer1stProcess1_vtable	confirmed	no	RTTI .?AVLayer1stProcess1@offline@mode@@; 21 more Layer*Process vtables follow at stride 0x40 to 0x1427FAF80

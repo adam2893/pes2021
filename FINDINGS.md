@@ -1459,6 +1459,25 @@ The user chose an approximate model over an exact one: the exact path runs throu
   - Retirement probability is per age. Regens get a position from the fixture's mix and Gaussian abilities.
   Test `development` passes for the fixed seed and seeds 1 to 5. The shares of 0, ±1 and ±2+ deltas are 69.5/30.5/0.0 against 69.3/30.7/0.0 in the fixture. Retirement is 3.4/11.6/16.8 % against 3.4/11.3/17.1 % for ages 27 to 30, 31 to 34 and 35 to 38. Regen mean ability is 58.83 against 58.77. **confirmed** (ctest), approximate by design. Clamping near 40 and 99 is not validated, because the fixture has no starting abilities.
 
+### 2026-11-07: the last unexplained daily draw consumer, a weekly young-player roll (Track B)
+
+- Counting draw sites per span in probe 40 leaves two unnamed consumers. `0x141508866` is inside `MatchSim_PostMatchDraw` (already in `match_day`). The other, `0x1412DE165` (15,855 draws, bounds 50,000 to 1,000,000), is in `ML_YoungPlayer_WeeklyRoll` (`0x1412DDC40`). It runs once per week boundary crossed:
+  - It visits every team in record order. It skips teams with +0x420 & 0x1C000000 set or +0x41C & 0x7F = 0x7B, and the user's club (`Player_IsInUserClub` `0x1412DC6C0`).
+  - Within a team it visits roster entries up to +0x424 >> 16 & 0x7F that are available (+0x148 = 0).
+  - It looks up a weekly percent by age and starting-XI flag in `YoungPlayer_WeeklyChance` (`0x1428C3A80`):
+
+    | Age | In XI | Not in XI |
+    |---|---|---|
+    | under 15 | 0.2 | 0.2 |
+    | 15 to 18 | 0.2 | 0.01 |
+    | 19 | 0.15 | 0.01 |
+    | 20 to 22 | 0.15 | 0 |
+    | 23 to 25 | 0.1 | 0 |
+
+  - It draws `Below(int(100 / p · 100))`. A result below 100 fires `ML_YoungPlayer_Event` (`0x1412DCD90`, not read) and an ML event of kind 0x33.
+  **confirmed**: `src/tools/analysis/weekly40.py` matches all 7 rolls in probe 40 bound for bound (2,249 to 2,275 draws each). Four fit with the state at the start of the span and three with the state at its end, so the roll comes after that day's matches in those spans. **probable**: the exact weekday rule; the formula was read but not tied to dates.
+- With this, every draw consumer seen in the off-season log is identified. The ones still unmodelled are the rollover player search and the user club's month pass (`ML_UserTeam_MonthPass`).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

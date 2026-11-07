@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/knockout_draw.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/knockout_draw.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/transfer/transfer_model.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -152,3 +152,7 @@ add_executable(condition_test tests/game/condition_test.cpp)
 target_link_libraries(condition_test PRIVATE pes_game pes_engine)
 target_compile_definitions(condition_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME condition COMMAND condition_test)
+
+add_executable(transfer_model_test tests/game/transfer_model_test.cpp)
+target_link_libraries(transfer_model_test PRIVATE pes_game pes_engine)
+add_test(NAME transfer_model COMMAND transfer_model_test ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/transfers_run42_2026-11-07.txt)

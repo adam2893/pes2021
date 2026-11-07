@@ -1,0 +1,119 @@
+// Approximate model vs probe 42 fixture: argv[1] = fixture path, optional argv[2] = seed word (default fixed).
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+#include "transfer/transfer_model.h"
+
+using namespace pes::transfer;
+static int fails = 0;
+#define CHECK(c, ...) do { if (!(c)) { std::printf("FAIL %s:%d %s ", __FILE__, __LINE__, #c); std::printf(__VA_ARGS__); std::printf("\n"); ++fails; } } while (0)
+
+struct Row { std::string kind; int rating, buyer, seller; int listed; };
+
+static double decile(std::vector<int> v, int k) {  // k = 1..9
+  std::sort(v.begin(), v.end());
+  return v.empty() ? 0 : v[size_t(std::lround(k / 10.0 * double(v.size() - 1)))];
+}
+static const char* name(DealKind k) {
+  return k == DealKind::Perm ? "perm" : k == DealKind::Loan ? "loan" : k == DealKind::Free ? "free" : "regen";
+}
+
+int main(int argc, char** argv) {
+  std::ifstream f(argc > 1 ? argv[1] : "");
+  if (!f.good()) { std::printf("FAIL cannot open fixture\n"); return 1; }
+  std::vector<Row> fx;
+  std::string line;
+  while (std::getline(f, line)) {
+    if (line.empty() || line[0] == '#') continue;
+    std::istringstream is(line);
+    std::string seller, kind;
+    int day, age, rank, listed, cy, le, rating, buyer;
+    is >> day >> kind >> rating >> age >> buyer >> seller >> rank >> listed >> cy >> le;
+    fx.push_back({kind, rating, buyer, seller == "-" ? 0 : std::stoi(seller), listed});
+  }
+  // synthetic league
+  pes::competition::Xorshift128 rng;
+  rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  if (argc > 2) rng.s[0] = uint32_t(std::stoul(argv[2]));
+  World w;
+  auto mkplayer = [&](int team_rating) {
+    Player p;
+    p.id = w.next_player_id++;
+    double g = 0;
+    for (int i = 0; i < 6; ++i) g += rng.below(1000) / 1000.0 - 0.5;  // ~N(0, 0.7)
+    p.rating = team_rating - 5 + int(std::lround(g * 8));
+    p.age = 17 + int(rng.below(18));
+    p.listed = (rng.below(100) < 26 ? kTransferListed : 0) | (rng.below(100) < 16 ? kLoanListed : 0);
+    p.contract_end_year = 2022 + int(rng.below(4));
+    return p;
+  };
+  for (uint32_t c = 0; c < 400; ++c) {
+    Club cl;
+    cl.id = c;
+    cl.rating = 60 + int(rng.below(26));
+    for (int i = 0; i < 28; ++i) cl.squad.push_back(mkplayer(cl.rating));
+    w.clubs.push_back(cl);
+  }
+  size_t fx_regen = 0;
+  for (auto& r : fx) fx_regen += r.kind == "regen";
+  for (size_t i = 0; i < fx_regen; ++i) { Player p = mkplayer(68); p.age = 33; w.regens.push_back(p); }
+
+  std::vector<Deal> deals = run_switch_day(w, rng);
+  for (int d = 181; d <= 211; ++d) { auto v = run_preseason_day(w, d, rng); deals.insert(deals.end(), v.begin(), v.end()); }
+
+  std::unordered_map<uint32_t, int> rating_of;
+  for (auto& c : w.clubs) rating_of[c.id] = c.rating;
+  for (auto& c : w.clubs) CHECK(c.squad.size() >= 22 && c.squad.size() <= 40, "squad %zu", c.squad.size());
+
+  // players keep their rating, so look it up in the final world.
+  std::unordered_map<uint32_t, int> prating;
+  for (auto& c : w.clubs) for (auto& p : c.squad) prating[p.id] = p.rating;
+
+  for (DealKind k : {DealKind::Regen, DealKind::Perm, DealKind::Loan, DealKind::Free}) {
+    std::vector<int> md, ms, fd, fs;
+    size_t mc = 0, mlisted = 0, mlower = 0, fc = 0, flisted = 0, flower = 0;
+    int flag = k == DealKind::Perm ? kTransferListed : kLoanListed;
+    for (auto& r : fx) if (r.kind == name(k)) {
+      ++fc; fd.push_back(r.rating - r.buyer);
+      if (r.seller) { fs.push_back(r.buyer - r.seller); flower += r.seller > r.buyer; }
+      flisted += (r.listed & flag) != 0;
+    }
+    for (auto& d : deals) if (d.kind == k) {
+      ++mc; mlisted += (d.listed_before & flag) != 0;
+      auto it = prating.find(d.player);
+      if (it == prating.end()) continue;  // player moved again later; rare
+      md.push_back(it->second - rating_of[d.to]);
+      if (d.from >= 0) { ms.push_back(rating_of[d.to] - rating_of[uint32_t(d.from)]); mlower += rating_of[uint32_t(d.from)] > rating_of[d.to]; }
+    }
+    std::printf("%s count model %zu fixture %zu\n", name(k), mc, fc);
+    CHECK(std::fabs(double(mc) - double(fc)) <= 0.15 * double(fc), "%s count", name(k));
+    for (int q = 1; q <= 9; ++q) {
+      double a = decile(md, q), b = decile(fd, q);
+      std::printf("  d%d diff model %.0f fixture %.0f", q, a, b);
+      if (k == DealKind::Perm) {
+        double sa = decile(ms, q), sb = decile(fs, q);
+        std::printf("  | seller-gap model %.0f fixture %.0f", sa, sb);
+        CHECK(std::fabs(sa - sb) <= 2, "perm seller decile %d", q);
+      }
+      std::printf("\n");
+      if (k != DealKind::Regen) CHECK(std::fabs(a - b) <= 2, "%s decile %d", name(k), q);
+    }
+    if (k == DealKind::Loan) {
+      double m = ms.empty() ? 0 : 100.0 * double(mlower) / double(ms.size()), x = 100.0 * double(flower) / double(fs.size());
+      std::printf("  loan to lower-rated team model %.1f%% fixture %.1f%%\n", m, x);
+      CHECK(std::fabs(m - x) <= 10, "lower share");
+    }
+    if (k == DealKind::Perm || k == DealKind::Loan) {
+      double m = 100.0 * double(mlisted) / double(mc), x = 100.0 * double(flisted) / double(fc);
+      std::printf("  listed share model %.1f%% fixture %.1f%%\n", m, x);
+      CHECK(std::fabs(m - x) <= 8, "%s listed share", name(k));
+    }
+  }
+  std::printf(fails ? "FAILED\n" : "OK\n");
+  return fails ? 1 : 0;
+}

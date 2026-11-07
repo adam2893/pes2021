@@ -1433,6 +1433,22 @@ The user chose an approximate model over an exact one: the exact path runs throu
   **confirmed** as counts from one playthrough; **probable** as model parameters.
 - **The listing flags change only in the preseason.** No player's +0x14A bits 1 or 2 change across probe 40's off-season dumps (days 149 to 180). Across the switch, 185 transfer listings and 77 loan listings are cleared. Each preseason day then adds 5 to 84 transfer listings (most in the first week: 61 to 84 a day on days 182 to 185) and 0 to 8 loan listings, and removes about as many as were sold. In all, 4,169 to 4,561 players are transfer-listed and 2,358 to 2,604 loan-listed. **confirmed** (dump diffs). Who sets the flags is not read; it is part of the club AI's daily step, guess. Open: market value is 0 for about half the moved players, so +0x174 is a weak strength measure, and a rating-based team strength would be better. Fees and budgets are still unknown.
 
+### 2026-11-07: port, the approximate CPU transfer model (Track C)
+
+- `src/game/transfer/transfer_model.{h,cpp}` (namespace `pes::transfer`) has `run_switch_day` and `run_preseason_day`. They apply seeded behavioural deals to a plain-data world of clubs and players, using `competition::Xorshift128` for randomness. All constants come from probe 42 (the two entries above). This is not a reimplementation of game code: fidelity approximate, and no port row, since it ports no named function.
+- Test `transfer_model` (`tests/game/transfer_model_test.cpp`) runs a synthetic league of 400 clubs (ratings 60 to 85, 28-player squads, listing at the base rates) through the switch day and days 181 to 211, then compares with `tests/behaviour/competition/transfers_run42_2026-11-07.txt`. It passes, and also passes for seeds 1 to 8 (optional argv[2]). The fixed-seed run gives:
+  - deal counts: regen 474/474, perm 516/515, loan 242/244, free 162/159;
+  - perm deciles of player minus buyer rating: identical to the fixture;
+  - listed shares: 75.2 % against 75.7 % (perm, transfer-listed) and 80.2 % against 80.3 % (loans, loan-listed);
+  - loans to a lower-rated team: 71.5 % against 75 %.
+  **confirmed** (ctest).
+- Not modelled:
+  - which clubs buy (buyers are uniform; the fixture has 445 buyers, at most 11 deals each);
+  - net squad change per club, ages, salaries and fees;
+  - the switch day's own perm direction (24 of 28 go down);
+  - loans returning.
+  The synthetic league's ratings are made up, so a run on a real EditData world is still to do.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

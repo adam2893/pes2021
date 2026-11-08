@@ -63,6 +63,7 @@ struct Team {
   bool roll_skipped = false;  // the weekly roll's per-team skip flags
   bool national = false;      // team +0x420 & 0x1C000000 == 0x4000000 (the 102 national teams)
   bool non_club = false;      // team +0x420 & 0x1C000000 != 0 (national and special sides; no fatigue-injury roll)
+  int country = 0;            // team +0x418 (u16): the association code the continental group draw reads
   uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
   std::vector<uint32_t> roster;     // player indices, team order
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
@@ -92,10 +93,12 @@ struct World {
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
-  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0; };  // regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; };  // regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
   std::map<int, RegWords> reg_words;               // by regulation id
   std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
+  struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
+  std::vector<LeagueKey> league_keys;              // regulation table order; the group draw's association key (first list holding a club)
   uint32_t date = 0;                               // today's date word
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
@@ -112,9 +115,10 @@ struct MlTables {
   std::vector<pes::competition::RivalPair> rivals;
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
   std::vector<pes::competition::RoundDate> playoff_dates;  // date case 29 (regs 83, 84): {day of year, round, flags}
+  std::vector<pes::competition::RoundDate> group_dates;    // date case 1, ids 3 and 5 (CL and EL groups): 6 rounds
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
-           playoff_dates.size() == 4;
+           playoff_dates.size() == 4 && group_dates.size() == 6;
   }
 };
 
@@ -140,6 +144,8 @@ struct MlOptions {
   std::function<void(Block, uint32_t item, pes::competition::Xorshift128&)> on_block;
   // Overrides the default presence rule of MonthPass, Injury and Transfer (replay tests take it from a log).
   std::function<bool(Block)> present;  // also overrides the boost
+  // Replay tests: the group draw's result per base regulation (3, 5) in the game's order, used instead of drawing.
+  std::map<int, std::vector<uint32_t>> forced_group_order;
 };
 
 struct BlockReport {
@@ -161,6 +167,7 @@ struct DayReport {
   size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)
   size_t ko_draws = 0;                   // in-season knockout draws (next round filled)
   size_t playoffs_created = 0;           // promotion playoffs filed (regs 83, 84)
+  size_t group_stages_created = 0;       // CL / EL group stages filed (regs 3, 5)
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
   size_t cond_teams = 0, cond_players = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N

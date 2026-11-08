@@ -45,6 +45,16 @@ RoundTable league_round_table(uint32_t teams, uint32_t legs, bool first_home) {
   return t;
 }
 
+std::vector<LeagueMatch> group_stage_matches(std::span<const uint32_t> t) {
+  // {round, home index, away index}
+  static const uint8_t kPattern[12][3] = {{0, 3, 0}, {0, 1, 2}, {1, 0, 1}, {1, 2, 3}, {2, 2, 0}, {2, 1, 3},
+                                          {3, 0, 2}, {3, 3, 1}, {4, 0, 3}, {4, 2, 1}, {5, 1, 0}, {5, 3, 2}};
+  std::vector<LeagueMatch> out;
+  if (t.size() != 4) return out;
+  for (const auto& p : kPattern) out.push_back({p[0], t[p[1]], t[p[2]]});
+  return out;
+}
+
 std::vector<RoundDate> trim_calendar(std::span<const RoundDate> base, uint32_t teams, std::span<const TrimTier> tiers) {
   std::vector<RoundDate> out(base.begin(), base.end());
   for (const TrimTier& t : tiers) {

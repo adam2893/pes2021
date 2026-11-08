@@ -124,6 +124,11 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   if (po.size() == 4 * 12)
     for (size_t i = 0; i < 4; ++i)
       t.playoff_dates.push_back({int32_t(pe_u32(po, i * 12)), int32_t(pe_u32(po, i * 12 + 4)), int32_t(pe_u32(po, i * 12 + 8))});
+  // Competition_Calendar_GetRoundDates case 1, ids 3 and 5: 6 entries at 0x14298DFD0 (CL / EL group rounds).
+  const std::string gr = pe_read(exe, 0x14298DFD0, 6 * 12);
+  if (gr.size() == 6 * 12)
+    for (size_t i = 0; i < 6; ++i)
+      t.group_dates.push_back({int32_t(pe_u32(gr, i * 12)), int32_t(pe_u32(gr, i * 12 + 4)), int32_t(pe_u32(gr, i * 12 + 8))});
   return t;
 }
 

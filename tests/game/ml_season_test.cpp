@@ -136,23 +136,27 @@ int main() {
       r2.s = {123456789u, 362436069u, 521288629u, 88675123u};
       const int64_t stop2 = pes::ml::day_number(pes::ml::make_date(v.year + 1, 6, 28));
       int steps2 = 0;
-      size_t played2 = 0, fills = 0, po2 = 0;
+      size_t played2 = 0, fills = 0, po2 = 0, groups2 = 0;
       while (pes::ml::day_number(v.date) < stop2 && steps2 < 500) {
         pes::ml::DayReport r;
         pes::ml::run_day(v, tab, r2, &r, opt);
         played2 += r.matches_played;
         fills += r.bracket_fills;
         po2 += r.playoffs_created;
+        groups2 += r.group_stages_created;
         ++steps2;
       }
-      size_t open = 0;
+      size_t open = 0, group_records = 0, group_played = 0;
       std::map<int, int> open_by_reg;
       for (const auto& m : v.matches)
+        if (m.reg >= 1024 && ((m.reg & 0x3FF) == 3 || (m.reg & 0x3FF) == 5)) { ++group_records; group_played += m.played; }
+      for (const auto& m : v.matches)
         if (!m.played && !m.recorded) { ++open; ++open_by_reg[m.reg]; }
-      std::printf("season 2: %d day steps, %zu matches, %zu bracket fills, %zu playoffs; %zu records unplayed\n", steps2,
-                  played2, fills, po2, open);
+      std::printf("season 2: %d day steps, %zu matches, %zu bracket fills, %zu playoffs; %zu records unplayed; group stages created %zu, "
+                  "group records %zu (%zu played)\n", steps2, played2, fills, po2, open, groups2, group_records, group_played);
       for (const auto& [reg, n] : open_by_reg) std::printf("  reg %d: %d unplayed\n", reg, n);
       CHECK(open == 0 && po2 == 2 && fills > 20);
+      CHECK(groups2 == 2 && group_records == 240 && group_played == 240);
     }
   }
   std::printf(fails ? "FAILED\n" : "ml_season ok\n");

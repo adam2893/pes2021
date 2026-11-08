@@ -88,6 +88,12 @@ struct LeagueMatch {
 // 13000-record match table is full; not modelled (no shipped league hits either).
 std::vector<LeagueMatch> league_matches(const RoundTable& table, std::span<const uint32_t> teams);
 
+// The 12 matches of a CL / EL group of 4 teams (double round robin) in the game's record order. These groups are not
+// built by league_round_table: probe 43 dump 26 holds 20 groups (8 CL, 12 EL) that all follow one pattern, hard-coded
+// here. shortcut: the group builder (not read; FINDINGS lists 0x1413F3C30, 0x1413F40F0 as candidates) is not ported;
+// other group sizes are not covered. fidelity: exact on those 20 groups.
+std::vector<LeagueMatch> group_stage_matches(std::span<const uint32_t> teams4);
+
 // One knockout match record (Competition_FixtureBuilder_BuildKnockout). kind: 2 single leg, 0/1 first/second leg
 // (the second leg swaps the sides). A side not known yet is kBye (the winner of an earlier tie).
 constexpr uint32_t kBye = 0xFFFFFFFFu;

@@ -5,8 +5,10 @@
 #include <map>
 #include <set>
 #include <cstdint>
+#include <tuple>
 #include <utility>
 
+#include "competition/group_draw.h"
 #include "match/match_day.h"
 #include "team/condition.h"
 #include "team/development.h"
@@ -458,6 +460,113 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
     std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
     ++R.playoffs_created;
+  }
+
+  // CL and EL group stages (Competition_Season_BuildEntrantLists3And5, read from probe 43 dumps 25 and 26). On the day the
+  // last reg 2 return legs are played: reg 3's entrants = its live list + the 8 reg 2 winners (tie order), reg 5's = its
+  // list + the 8 reg 2 losers (first-leg order = reg 2 list order); each goes through the group draw and the result is
+  // the regulation's list, group k = entries 4(k-1)..4k-1 = child regulation (k << 10) | reg. The group matches
+  // (12 per group, tag 2, pattern group_stage_matches) take the lowest free records, CL first; rounds 0..5 on date case 1's days (EL a day later, which
+  // fixture_dates applies). probe 43 day 237: 32 + 48 entrants and records 6740..6979 equal the next dump
+  // (ml_continental_test). Draw: pot 1 of reg 3 = pot1_priority(reg 7's first club, ...), the rest of the ported draw.
+  // shortcut: kick-off/venue words of the records (+0xC, +0x10) and the draws the game's filing makes for them come from
+  // runtime configuration and are not modelled; a draw the game would restore (draw_groups nullopt) keeps the input
+  // order; the reg 7 holder is taken from the loaded list (a missing list gives no holder).
+  {
+    constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
+    auto base_of = [](const Match& m) { return m.reg >= 1024 ? m.reg & 0x3FF : -1; };
+    std::vector<const Match*> ties;
+    bool done = true, today_last = false, groups_exist = false;
+    for (const Match& m : w.matches) {
+      if (base_of(m) == 3 || base_of(m) == 5) groups_exist = true;
+      if (base_of(m) != 2) continue;
+      ties.push_back(&m);
+      done = done && (m.played || m.recorded);
+      today_last = today_last || (m.played && m.date == w.date);
+    }
+    if (!ties.empty() && done && today_last && !groups_exist && t.group_dates.size() == 6) {
+      std::vector<uint32_t> winners, out_losers;  // tie order; the losers in first-leg order (= reg 2 list order)
+      for (const Match* m : ties)
+        if (m->rules.leg != 0) winners.push_back(tie_winner(*m));
+      for (const Match* m : ties)
+        if (m->rules.leg == 0)
+          for (uint32_t h : {m->home, m->away})
+            if (std::find(winners.begin(), winners.end(), h) == winners.end()) out_losers.push_back(h);
+      auto rank_of = [&](uint32_t h) {
+        const auto it = std::find(w.club_ranking.begin(), w.club_ranking.end(), h);
+        return it == w.club_ranking.end() ? 0xFFFFFFFFu : uint32_t(it - w.club_ranking.begin()) + 1;
+      };
+      auto draw_team = [&](uint32_t h) {
+        pes::competition::GroupDrawTeam g{h, rank_of(h), -1, -1, -1};
+        const Team* tm = w.team_of(h);
+        g.nation = tm ? tm->country : -1;
+        for (const auto& lk : w.league_keys)
+          if (std::find(lk.teams.begin(), lk.teams.end(), h) != lk.teams.end()) { g.league = lk.key; return g; }
+        g.country = g.nation;
+        return g;
+      };
+      const auto dates_for = [&](int id) {
+        pes::competition::DateCaseData dc;
+        dc.rows[1] = t.group_dates;
+        return pes::competition::fixture_dates(1, uint32_t(id), {}, dc).value_or(std::vector<pes::competition::RoundDate>{});
+      };
+      std::set<uint32_t> used;
+      for (const Match& m : w.matches) used.insert(m.record);
+      uint32_t next_rec = 0;
+      for (auto [base, groups, extra] : {std::tuple<int, int, const std::vector<uint32_t>*>{3, 8, &winners},
+                                         std::tuple<int, int, const std::vector<uint32_t>*>{5, 12, &out_losers}}) {
+        std::vector<uint32_t> entrants = w.reg_teams[base];
+        entrants.insert(entrants.end(), extra->begin(), extra->end());
+        if (entrants.size() != size_t(4 * groups)) continue;
+        std::vector<uint32_t> order;
+        if (const auto f = opt.forced_group_order.find(base); f != opt.forced_group_order.end()) order = f->second;
+        else {
+          std::vector<pes::competition::GroupDrawTeam> in;
+          for (uint32_t h : entrants) in.push_back(draw_team(h));
+          std::vector<uint32_t> pri;
+          if (base == 3) {
+            const auto h7 = w.reg_teams.find(7);
+            pri = pes::competition::pot1_priority(h7 != w.reg_teams.end() && !h7->second.empty() ? h7->second[0] : kInv, in, 8);
+          }
+          block(Block::KnockoutDraw, uint32_t(base), [&] {
+            if (auto d = pes::competition::draw_groups(in, unsigned(groups), pri, rng)) order = *d;
+          });
+          if (order.empty()) order = entrants;
+        }
+        if (order.size() != entrants.size()) continue;
+        w.reg_teams[base] = order;
+        for (int k = 1; k <= groups; ++k) {
+          const int id = (k << 10) | base;
+          const std::vector<uint32_t> grp(order.begin() + 4 * (k - 1), order.begin() + 4 * k);
+          w.reg_teams[id] = grp;
+          const auto rw = w.reg_words.find(id);
+          const uint32_t w304 = rw != w.reg_words.end() ? rw->second.w304 : 0;
+          const auto dates = dates_for(base);  // case 1 knows ids 3 and 5 only (5 = EL, a day later; probe 43: all 12 EL groups)
+          for (const auto& lm : pes::competition::group_stage_matches(grp)) {
+            while (used.count(next_rec)) ++next_rec;
+            Match m;
+            m.record = next_rec;
+            used.insert(next_rec);
+            m.reg = id;
+            m.round = int(lm.round);
+            for (const auto& d : dates) if (d.round == m.round && d.flags == 2) {
+              m.date = date_from_day_number(day_number(make_date(w.year + (w.day >= 180 && d.day < 180), 1, 1)) + d.day);
+              break;
+            }
+            m.home = lm.slot14;
+            m.away = lm.slot18;
+            m.rules.leg = 2;
+            m.rules.penalties = w304 >> 3 & 1;
+            m.rules.extra_time = w304 >> 4 & 1;
+            w.matches.push_back(m);
+            const int doy = day_of_year(m.date);
+            if (m.date && doy >= 0 && size_t(doy) < w.day_matches.size()) w.day_matches[size_t(doy)].push_back(int(m.record));
+          }
+        }
+        ++R.group_stages_created;
+      }
+      std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
+    }
   }
 
   // Playoff finals (regs 83, 84): when both ties are decided, the winners fill the final; the better-placed club

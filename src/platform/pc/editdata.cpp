@@ -157,6 +157,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     tm.national = (u32(e, t + 0x420) & 0x1C000000) == 0x4000000;
     tm.non_club = (u32(e, t + 0x420) & 0x1C000000) != 0;
     tm.parent = u32(e, t + 0x628);
+    tm.country = u16(e, t + 0x418);
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
     for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];
@@ -202,8 +203,19 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     const int id = int16_t(u16(e, kRegs + i * kRegSize));
     if (id == 2) w.reg2_teams = e[kRegs + i * kRegSize + 0x30A];
     w.regs.push_back({id, e[kRegs + i * kRegSize + 0x30A]});
-    w.reg_words[id] = {u32(e, kRegs + i * kRegSize + 0x300), u32(e, kRegs + i * kRegSize + 0x304),
-                       u32(e, kRegs + i * kRegSize + 0x30C)};
+    const size_t ro = kRegs + i * kRegSize;
+    w.reg_words[id] = {u32(e, ro + 0x300), u32(e, ro + 0x304), u32(e, ro + 0x30C), u32(e, ro + 0x308)};
+    // Live team list: u32 handles at +0x170, count = +0x30A & 0x7F (at most 102 fit before +0x308).
+    std::vector<uint32_t> live;
+    for (size_t k = 0, n = std::min<size_t>(e[ro + 0x30A] & 0x7F, 102); k < n; ++k) live.push_back(u32(e, ro + 0x170 + 4 * k));
+    if (!live.empty()) w.reg_teams[id] = live;
+    // League-type regulations (period bits 23-28 of +0x308 passing mask 0xF9C2) key the group draw's associations by
+    // row +0x7C (the regulation id when -1).
+    const uint32_t period = u32(e, ro + 0x308) >> 23 & 0x3F;
+    if (period < 16 && (0xF9C2u >> period & 1)) {
+      const int k7c = int16_t(u16(e, ro + 0x7C));
+      w.league_keys.push_back({k7c != -1 ? k7c : id, live});
+    }
   }
   // Club-ranking table (EditData +0x16705A8, 16-byte entries, handle at +0, count at +0x1673488).
   for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 4096); k < n; ++k) w.club_ranking.push_back(u32(e, 0x16705A8 + 16 * k));

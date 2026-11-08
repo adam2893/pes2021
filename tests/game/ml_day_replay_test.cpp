@@ -14,6 +14,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "pc/editdata.h"
@@ -104,6 +105,7 @@ static std::optional<Block> classify(uint64_t site) {
     case 0x14132F48D: case 0x14132F50A: case 0x14132F531: case 0x14132F55B: return Block::Condition;
     case 0x14153ED80: case 0x14153EE75: return Block::Boost;
     case 0x140F62852: return Block::Transfer;
+    case 0x14154ECEB: return Block::Filing;  // Competition_Calendar_PickMatchSlot Below(2)
   }
   return std::nullopt;
 }
@@ -115,6 +117,8 @@ static std::vector<LogBlock> blocks_of(const Span& s) {
   for (size_t i = 0; i < s.d.size(); ++i) {
     std::optional<Block> c = classify(s.d[i].site);
     if (s.d[i].site == 0x140F19FD5 && prev && *prev == Block::Boost) c = Block::Boost;
+    // the venue draw of a filed single-leg final, right after its slot draw (day 175's ICC filing is not modelled)
+    if (s.d[i].site == 0x14154F41C && prev && *prev == Block::Filing) c = Block::Filing;
     if (c && prev && *c == *prev && !out.empty() && out.back().start + out.back().count == i) ++out.back().count;
     else if (c) out.push_back({*c, i, 1});
     prev = c;
@@ -442,7 +446,27 @@ int main() {
   line("probe 38", a);
   line("probe 40", b);
   CHECK(a.spans == 3 && b.spans == 19);
-  CHECK(a.order_ok == a.spans && b.order_ok == b.spans);
+  // probe 40 span 1 (day 149) files regs 151 and 159 (period-23 European play-offs; trigger and entrants not ported),
+  // so its log has a filing block the driver lacks.
+  CHECK(a.order_ok == a.spans && b.order_ok + 1 == b.spans);
+  {  // Promotion playoffs 83 and 84: created on day 161 (span 6), finals filled on day 168 (span 10).
+    const auto spans = parse_log(p40 + "run40.log", 0, 0);
+    auto playoff = [](const pes::ml::World& w) {
+      std::vector<std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, int>> v;
+      for (const auto& m : w.matches)
+        if (m.reg == 83 || m.reg == 84) v.emplace_back(m.record, m.date, m.home, m.away, m.reg);
+      std::sort(v.begin(), v.end());
+      return v;
+    };
+    for (size_t n : {6u, 10u}) {
+      const auto A = slurp(p40 + "edit40_" + std::to_string(n) + ".bin"), B = slurp(p40 + "edit40_" + std::to_string(n + 1) + ".bin");
+      if (spans.size() < n || A.empty() || B.empty()) { std::printf("playoff span %zu missing\n", n); ++fails; continue; }
+      const Run r = replay(A, spans[n - 1], tab, false, pes::platform::load_ml_date(B));
+      const auto got = playoff(r.world), want = playoff(pes::platform::load_ml_world(B));
+      std::printf("playoffs after span %zu: %zu records, %s\n", n, got.size(), got == want ? "equal to the next dump" : "DIFFERENT");
+      CHECK(got.size() == 11 && got == want);
+    }
+  }
   CHECK(a.stop_ok == a.stop_n && b.stop_ok == b.stop_n);
   // Regression floors (2026-11-07): every condition level, the fatigue-injury rolls except the two spans that start
   // right after a user match, and the user-club sims fixed by the stored-XI scorer lists.
@@ -451,8 +475,8 @@ int main() {
   CHECK(a.inj_ok + b.inj_ok >= 12);
   CHECK(a.mor_ok == a.mor && b.mor_ok == b.mor);
   CHECK(a.weekly_ok == a.weekly && b.weekly_alt == 0);
-  CHECK(a.chain_ok + b.chain_ok >= 14);
-  CHECK(b.free_order_ok == b.spans);
+  CHECK(a.chain_ok + b.chain_ok >= 15);  // 15 since the promotion playoffs (2026-11-08)
+  CHECK(b.free_order_ok + 1 == b.spans);
   CHECK(a.m_user_ok + b.m_user_ok >= 3);
   CHECK(a.m_cpu_ok == a.m_cpu && b.m_cpu_ok + 1 >= b.m_cpu);
   CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);

@@ -156,6 +156,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     tm.roll_skipped = (u32(e, t + 0x420) & 0x1C000000) != 0 || tm.kind == 0x7B;
     tm.national = (u32(e, t + 0x420) & 0x1C000000) == 0x4000000;
     tm.non_club = (u32(e, t + 0x420) & 0x1C000000) != 0;
+    tm.parent = u32(e, t + 0x628);
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
     for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];
@@ -200,7 +201,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     const int id = int16_t(u16(e, kRegs + i * kRegSize));
     if (id == 2) w.reg2_teams = e[kRegs + i * kRegSize + 0x30A];
     w.regs.push_back({id, e[kRegs + i * kRegSize + 0x30A]});
-    w.reg_words[id] = {u32(e, kRegs + i * kRegSize + 0x304), u32(e, kRegs + i * kRegSize + 0x30C)};
+    w.reg_words[id] = {u32(e, kRegs + i * kRegSize + 0x300), u32(e, kRegs + i * kRegSize + 0x304),
+                       u32(e, kRegs + i * kRegSize + 0x30C)};
   }
   // Club-ranking table (EditData +0x16705A8, 16-byte entries, handle at +0, count at +0x1673488).
   for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 4096); k < n; ++k) w.club_ranking.push_back(u32(e, 0x16705A8 + 16 * k));

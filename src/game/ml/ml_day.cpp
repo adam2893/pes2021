@@ -1,7 +1,9 @@
 #include "ml/ml_day.h"
 
 #include <algorithm>
+#include <array>
 #include <map>
+#include <set>
 #include <cstdint>
 #include <utility>
 
@@ -110,7 +112,7 @@ const Team* World::user_team() const {
 }
 
 const char* block_name(Block b) {
-  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw"};
+  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing"};
   return n[int(b)];
 }
 
@@ -266,7 +268,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     m.played = true;
     ++R.matches_played;
     // A first leg feeds its return leg (the next match record) with the first-leg goals.
-    if (m.rules.leg != 0 && m.rules.leg != 1)
+    if (m.rules.leg == 0)
       for (Match& n : w.matches)
         if (n.record == m.record + 1 && n.rules.leg == 1 && n.home == m.away && n.away == m.home) {
           n.rules.first_home = m.goals.away + m.goals.et_away;
@@ -369,6 +371,117 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
       ++R.ko_draws;
     }
+  }
+
+  // Promotion playoffs of the England and Spain second divisions (Competition_Season_ProgressionSwitch cases 0x4F and
+  // 0x50 -> FUN_141347160). On the day the league's last match is played: its final table, clubs with a parent club
+  // (team +0x628) skipped, the first 2 skipped (promoted), the next 4 (regulation +0x30C & 0x7F) enter as
+  // [6th, 3rd, 5th, 4th]; ties (6th v 3rd, 5th v 4th) first legs at the lower-placed club. Records take the lowest
+  // free indices; dates come from date case 29 after the regulation's mode filter (+0x300 >> 29); the final's sides
+  // stay empty. Each filed record draws Competition_Calendar_PickMatchSlot's Below(2) (0x14154ECEB); a single-leg
+  // final then draws its venue (0x14154F41C). probe 40 day 161: records 10316-10326, dates, sides and the 12 draws.
+  // shortcut: the venue draw's bound (100 for reg 83) is the logged one, its stadium list (team +0x294 and the
+  // runtime kick-off configuration) is not read; regs 82 (FUN_141347590) and the period-12 split leagues
+  // (FUN_141343D70, regs 151 and 159 on probe 40 day 149) are not ported.
+  for (auto [league, po] : {std::pair<int, int>{79, 83}, std::pair<int, int>{80, 84}}) {
+    const auto rw = w.reg_words.find(po);
+    if (rw == w.reg_words.end() || t.playoff_dates.size() != 4) continue;
+    bool any = false, all = true, today_last = false, exists = false;
+    for (const Match& m : w.matches) {
+      if (m.reg == po) exists = true;
+      if (m.reg != league) continue;
+      any = true;
+      all = all && (m.played || m.recorded);
+      today_last = today_last || (m.played && m.date == w.date);
+    }
+    if (exists || !any || !all || !today_last) continue;
+    std::vector<uint32_t> e;
+    for (const auto& row : reg_table(w, league)) {
+      const Team* tm = w.team_of(row.team);
+      if (tm && tm->parent != pes::competition::kInvalidTeamHandle) continue;
+      e.push_back(row.team);
+    }
+    const size_t n = rw->second.w30c & 0x7F;
+    if (n != 4 || e.size() < 2 + n) continue;
+    const std::array<uint32_t, 4> s{e[2 + 3], e[2], e[2 + 2], e[2 + 1]};
+    const auto dates = pes::competition::apply_date_mode(t.playoff_dates, rw->second.w300 >> 29);
+    auto date_of = [&](int round, int flags) {
+      for (const auto& d : dates)
+        if (d.round == round && d.flags == flags)  // days below 180 fall in the calendar year after a season start
+          return date_from_day_number(day_number(make_date(w.year + (w.day >= 180 && d.day < 180), 1, 1)) + d.day);
+      return 0u;
+    };
+    std::set<uint32_t> used;
+    for (const Match& m : w.matches) used.insert(m.record);
+    uint32_t next_rec = 0;
+    std::vector<Match> made;
+    auto add = [&](int round, int leg, uint32_t home, uint32_t away) {
+      while (used.count(next_rec)) ++next_rec;
+      Match m;
+      m.record = next_rec;
+      used.insert(next_rec);
+      m.reg = po;
+      m.date = date_of(round, leg);
+      m.home = home;
+      m.away = away;
+      m.rules.leg = leg;
+      m.rules.penalties = leg != 0 && (rw->second.w304 >> 3 & 1);
+      m.rules.extra_time = leg != 0 && (rw->second.w304 >> 4 & 1);
+      m.rules.away_goals = leg == 1 && (rw->second.w304 >> 5 & 1);
+      made.push_back(m);
+    };
+    for (size_t k = 0; k < 4; k += 2) {
+      add(0x2E, 0, s[k], s[k + 1]);
+      add(0x2E, 1, s[k + 1], s[k]);
+    }
+    const bool single_final = date_of(0x35, 2) != 0u;
+    if (single_final) add(0x35, 2, pes::competition::kInvalidTeamHandle, pes::competition::kInvalidTeamHandle);
+    else {
+      add(0x35, 0, pes::competition::kInvalidTeamHandle, pes::competition::kInvalidTeamHandle);
+      add(0x35, 1, pes::competition::kInvalidTeamHandle, pes::competition::kInvalidTeamHandle);
+    }
+    block(Block::Filing, uint32_t(po), [&] {
+      for (const Match& m : made) {
+        rng.below(2);
+        if (m.rules.leg == 2) rng.below(100);
+      }
+    });
+    for (Match& m : made) {
+      w.matches.push_back(m);
+      const int doy = day_of_year(m.date);
+      if (doy >= 0 && size_t(doy) < w.day_matches.size()) w.day_matches[size_t(doy)].push_back(int(m.record));
+    }
+    std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
+    ++R.playoffs_created;
+  }
+
+  // Playoff finals (regs 83, 84): when both ties are decided, the winners fill the final; the better-placed club
+  // (the source league's table) hosts the last leg, so the single-leg final's home side and the two-leg final's second leg.
+  // probe 40: 83 (3rd v 5th, single) and 84 (5th v 3rd first leg). probable (two finals).
+  for (auto [league, po] : {std::pair<int, int>{79, 83}, std::pair<int, int>{80, 84}}) {
+    std::vector<Match*> second, fin;
+    for (Match& m : w.matches)
+      if (m.reg == po) (m.home == pes::competition::kInvalidTeamHandle ? fin : second).push_back(&m);
+    std::vector<Match*> legs1;
+    for (Match* m : second) if (m->rules.leg == 1) legs1.push_back(m);
+    if (fin.empty() || legs1.size() != 2 || !legs1[0]->played || !legs1[1]->played) continue;
+    std::vector<uint32_t> win;
+    for (Match* m : legs1) {
+      const auto& g = m->goals;
+      const int ah = g.home + g.et_home + m->rules.first_home, aa = g.away + g.et_away + m->rules.first_away;
+      bool home_wins;
+      if (ah != aa) home_wins = ah > aa;
+      else if (m->rules.away_goals && m->rules.first_home != g.away) home_wins = m->rules.first_home > g.away;
+      else home_wins = g.pen_home > g.pen_away;
+      win.push_back(home_wins ? m->home : m->away);
+    }
+    std::vector<uint32_t> order;  // the source league's final table, best first
+    for (const auto& row : reg_table(w, league)) order.push_back(row.team);
+    auto rank = [&](uint32_t h) { return std::find(order.begin(), order.end(), h) - order.begin(); };
+    const uint32_t better = rank(win[0]) <= rank(win[1]) ? win[0] : win[1], worse = better == win[0] ? win[1] : win[0];
+    std::sort(fin.begin(), fin.end(), [](const Match* a, const Match* b) { return a->record < b->record; });
+    if (fin.size() == 1) { fin[0]->home = better; fin[0]->away = worse; }
+    else { fin[0]->home = worse; fin[0]->away = better; fin[1]->home = better; fin[1]->away = worse; }
   }
 
   // Season-end draw on the day of calendar event 0x38 (probe 40 day 174): one Random_ShuffleTeams over 16 clubs

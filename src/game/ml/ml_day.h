@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "competition/derby.h"
+#include "competition/fixtures.h"
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
 #include "competition/standings.h"
@@ -62,6 +63,7 @@ struct Team {
   bool roll_skipped = false;  // the weekly roll's per-team skip flags
   bool national = false;      // team +0x420 & 0x1C000000 == 0x4000000 (the 102 national teams)
   bool non_club = false;      // team +0x420 & 0x1C000000 != 0 (national and special sides; no fatigue-injury roll)
+  uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
   std::vector<uint32_t> roster;     // player indices, team order
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
@@ -89,7 +91,7 @@ struct World {
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
-  struct RegWords { uint32_t w304 = 0, w30c = 0; };  // regulation row words +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0; };  // regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
   std::map<int, RegWords> reg_words;               // by regulation id
   std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
@@ -108,12 +110,14 @@ struct MlTables {
   pes::team::BoostPhaseTable boost;
   std::vector<pes::competition::RivalPair> rivals;
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
+  std::vector<pes::competition::RoundDate> playoff_dates;  // date case 29 (regs 83, 84): {day of year, round, flags}
   bool complete() const {
-    return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12;
+    return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
+           playoff_dates.size() == 4;
   }
 };
 
-enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw };
+enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing };
 const char* block_name(Block b);
 
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
@@ -155,6 +159,7 @@ struct DayReport {
   size_t injuries = 0;                   // fatigue-injury roll hits
   size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)
   size_t ko_draws = 0;                   // in-season knockout draws (next round filled)
+  size_t playoffs_created = 0;           // promotion playoffs filed (regs 83, 84)
   size_t cond_teams = 0, cond_players = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
   bool boost_derby = false;

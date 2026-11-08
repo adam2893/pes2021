@@ -128,3 +128,5 @@
 0x140f62b15	site	PlayerEvent_Other@Below10000	probable	no	occasional Below(10000) in 0x140F62ADC next to PlayerEvent_Roll (2026-11-07)
 0x1436fcd98	global	PlayerEvent_Manager	probable	no	runtime event-manager object pointer (built by 0x140F62380 on first use); read by most PlayerEvent conditions; not in EditData (2026-11-07)
 0x14133092e	site	ML_UserClub_DailyUpdate@OpponentStamina	confirmed	no	stamina write (+0x144 bits 16-22) of the CPU opponent players, value clamp(field 0x27 - 10 + 3 * days since last played match); probe 44 write breakpoint and 35 of 35 players (2026-11-08)
+0x14298fda8	table	Competition_Calendar_DatesCase29	confirmed	no	date case 29 (regs 83, 84): {165, 0x2E, 0}, {168, 0x2E, 1}, {171, 0x35, 0}, {174, 0x35, 1}; the probe 40 playoff dates (2026-11-08)
+0x1434fdf00	global	Competition_KickoffConfig_Table	probable	no	runtime per-regulation kick-off configuration, 0x108 bytes per row keyed by regulation id (Competition_KickoffConfig_Get); built at runtime, not in the exe image (2026-11-08)

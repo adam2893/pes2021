@@ -119,6 +119,11 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   const std::string cal = pe_read(exe, 0x14298E6B0, 12 * 12);
   if (cal.size() == 12 * 12)
     for (size_t i = 0; i < 12; ++i) t.duty_days.push_back(int(int32_t(pe_u32(cal, i * 12))));
+  // Competition_Calendar_GetRoundDates case 29 (regs 83 and 84): 4 entries at 0x14298FDA8.
+  const std::string po = pe_read(exe, 0x14298FDA8, 4 * 12);
+  if (po.size() == 4 * 12)
+    for (size_t i = 0; i < 4; ++i)
+      t.playoff_dates.push_back({int32_t(pe_u32(po, i * 12)), int32_t(pe_u32(po, i * 12 + 4)), int32_t(pe_u32(po, i * 12 + 8))});
   return t;
 }
 

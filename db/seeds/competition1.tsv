@@ -317,3 +317,7 @@
 0x141566b50	Finance_ItemSchedule	confirmed	no	schedule of a pending item from the 6 pairs at 0x142989D58: items 2 and 3 = 0 (paid the same day), the others 1 (monthly) (read 2026-11-08)
 0x141567e40	Finance_ClubPopularityRatio	guess	no	(club-ranking entry byte +0xE + 20) * 3 / Team_GetRatingValue(team, 6); default DAT_14256AE1C when the club is not ranked; its use in the prize payout is not confirmed (read 2026-11-08)
 0x1415670e0	Finance_PrizePayoutValue	guess	no	calls Finance_ClubPopularityRatio; its float result goes into pending item 2 in ML_Finance_DailyUpdate (read 2026-11-08)
+0x141346880	Competition_Playoff_BuildEuropean	probable	no	ProgressionSwitch case 4 (the CL final): for each period-23 regulation, clubs from the 0x70-entry slot table at 0x1434EECC0 ({u16 reg, u32 position, u32 key}; key -> target reg via 0x143509750), each the club at position - 13 of its finished source regulation; probe 40 day 149: regs 151 and 159 equal the next dump (read by pes-porter 2026-11-08)
+0x1414ccf70	Competition_Regulation_ListByPeriod23	probable	no	regulations with (+0x308 & 0x1F800000) == 0xB800000 (period 23) (read by pes-porter 2026-11-08)
+0x1415561c0	Competition_QualKey_ToRegulation	probable	no	maps a qualification key to a regulation through the 9-entry table at 0x143509750 (key 9 -> 159, key 10 -> 151) (read by pes-porter 2026-11-08)
+0x141352fc0	Competition_Qual_HasEuropeanPlace	guess	no	slot-based check for clubs that already hold a European place, used by the Italy playoff builder; not ported (pes-porter 2026-11-08)

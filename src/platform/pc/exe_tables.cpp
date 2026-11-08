@@ -135,6 +135,25 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   if (po.size() == 4 * 12)
     for (size_t i = 0; i < 4; ++i)
       t.playoff_dates.push_back({int32_t(pe_u32(po, i * 12)), int32_t(pe_u32(po, i * 12 + 4)), int32_t(pe_u32(po, i * 12 + 8))});
+  // Qualification slots: 0x70 entries {u16 reg, pad, u32 pos, u32 key} at 0x1434EECC0; the key maps to a target regulation
+  // through 9 entries {u16 reg, pad, u32 key} at 0x143509750 (FUN_1415561c0; 0xFFFF when absent).
+  {
+    const std::string sl = pe_read(exe, 0x1434EECC0, 0x70 * 12), kt = pe_read(exe, 0x143509750, 9 * 8);
+    if (sl.size() == 0x70 * 12 && kt.size() == 9 * 8)
+      for (size_t i = 0; i < 0x70; ++i) {
+        pes::ml::MlTables::QualSlot q{int(pe_u32(sl, i * 12) & 0xFFFF), int(pe_u32(sl, i * 12 + 4)), -1};
+        for (size_t k = 0; k < 9; ++k)
+          if (pe_u32(kt, k * 8 + 4) == pe_u32(sl, i * 12 + 8)) { q.target = int(pe_u32(kt, k * 8) & 0xFFFF); break; }
+        t.qual_slots.push_back(q);
+      }
+  }
+  // Date cases 52 (reg 151) and 55 (reg 159): 2 entries each at 0x14298F308 and 0x14298F168.
+  for (auto [id, va] : {std::pair<int, uint64_t>{151, 0x14298F308}, {159, 0x14298F168}}) {
+    const std::string r = pe_read(exe, va, 2 * 12);
+    if (r.size() == 2 * 12)
+      for (size_t i = 0; i < 2; ++i)
+        t.euro_playoff_dates[id].push_back({int32_t(pe_u32(r, i * 12)), int32_t(pe_u32(r, i * 12 + 4)), int32_t(pe_u32(r, i * 12 + 8))});
+  }
   // Competition_Calendar_GetRoundDates case 1, ids 3 and 5: 6 entries at 0x14298DFD0 (CL / EL group rounds).
   const std::string gr = pe_read(exe, 0x14298DFD0, 6 * 12);
   if (gr.size() == 6 * 12)

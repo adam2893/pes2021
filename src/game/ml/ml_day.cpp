@@ -186,6 +186,62 @@ std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg) {
   return pes::competition::league_table(pm, it != w.reg_words.end() && (it->second.w30c >> 8 & 0xF) == 2);
 }
 
+// Table of a second-phase league (periods 13 to 15): the game's standings carry the first phase's results (the
+// period-12 regulation of the same group, +0x30C bits 7-12), so its matches count too. probable: it is the only
+// ordering that gives probe 40's Danish and Belgian play-off entrants (148 row 3, 175 row 0); full carry, not half.
+static std::vector<pes::competition::StandingRow> carried_table(const World& w, int reg) {
+  std::vector<pes::competition::PlayedMatch> pm;
+  std::set<uint32_t> own;  // the second phase's clubs; the first phase's whole season counts for them, the others' rows are dropped
+  auto add = [&](int id, bool carry) {
+    for (const Match& m : w.matches)
+      if (m.reg == id && (m.played || m.recorded) && m.home != pes::competition::kInvalidTeamHandle &&
+          m.away != pes::competition::kInvalidTeamHandle) {
+        pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
+        if (!carry) { own.insert(m.home); own.insert(m.away); }
+      }
+  };
+  add(reg, false);
+  const auto it = w.reg_words.find(reg);
+  if (it == w.reg_words.end()) return pes::competition::league_table(pm, false);
+  const uint32_t period = it->second.w308 >> 23 & 0x3F, group = it->second.w30c >> 7 & 0x3F;
+  if (period >= 13 && period <= 15)
+    for (const auto& [id, rv] : w.reg_words)
+      if (id != reg && (rv.w308 >> 23 & 0x3F) == 12 && (rv.w30c >> 7 & 0x3F) == group) add(id, true);
+  auto table = pes::competition::league_table(pm, (it->second.w30c >> 8 & 0xF) == 2);
+  table.erase(std::remove_if(table.begin(), table.end(), [&](const auto& r) { return !own.count(r.team); }), table.end());
+  return table;
+}
+
+// Competition_Playoff_BuildItaly (0x141347590), see the header.
+std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows) {
+  constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
+  size_t first = rows.size(), skipped = 0;
+  for (size_t i = 0; i < rows.size() && first == rows.size(); ++i) {
+    if (rows[i].team == kInv || rows[i].has_parent) continue;
+    if (skipped > 1) first = i;
+    else ++skipped;
+  }
+  if (first == rows.size()) return {};  // shortcut: the game then reads rows past the first; unreachable with 3+ eligible clubs
+  const int top = rows[first].points;
+  size_t count = 1;
+  for (size_t j = first + 1; j < rows.size() && count <= 5; ++j) {
+    if (j == first + 1 && rows[j].points + 10 <= top) return {};  // a gap of 10 points to the next club: no playoff
+    if (rows[j].points + 14 < top) break;
+    ++count;
+  }
+  std::vector<uint32_t> e{rows[first].team};
+  for (size_t j = first + 1; e.size() < count && j < rows.size(); ++j) e.push_back(rows[j].team);  // no parent filter here
+  if (e.size() != count) return {};
+  switch (count) {
+    case 2: return {e[1], e[0]};
+    case 3: return {e[2], e[1], e[0]};
+    case 4: return {e[2], e[1], e[3], e[0]};
+    case 5: return {e[0], e[3], e[4], e[2], e[1]};
+    case 6: return {e[0], e[3], e[4], e[2], e[5], e[1]};
+  }
+  return {};
+}
+
 uint32_t league_champion(const World& w, int reg) {
   const auto t = reg_table(w, reg);
   return t.empty() ? pes::competition::kInvalidTeamHandle : t.front().team;
@@ -559,6 +615,111 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
     std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
     ++R.playoffs_created;
+  }
+
+  // Italy's second division (case 0x52 -> FUN_141347590 -> reg 85): on the day the league's last match is played the
+  // entrants are chosen from its final table (italy_playoff_entrants). probe 40: reg 82's table has an 11 point gap
+  // between 3rd (70) and 4th (59), so the game files nothing (no reg 85 record in any dump). shortcut: the bracket
+  // (date case 30: 7 entries, rounds 0x2E single leg + two legs, 0x34, 0x35) and its records are not built, because no
+  // capture has a gap under 10 points; the entrants go to World::reg_teams[85] only.
+  {
+    bool any = false, all = true, today_last = false, exists = false;
+    for (const Match& m : w.matches) {
+      if (m.reg == 85) exists = true;
+      if (m.reg != 82) continue;
+      any = true;
+      all = all && (m.played || m.recorded);
+      today_last = today_last || (m.played && m.date == w.date);
+    }
+    if (any && all && today_last && !exists && w.reg_words.count(85)) {
+      std::vector<PlayoffRow> rows;
+      for (const auto& row : reg_table(w, 82)) {
+        const Team* tm = w.team_of(row.team);
+        rows.push_back({row.team, row.points, tm && tm->parent != pes::competition::kInvalidTeamHandle});
+      }
+      auto e = italy_playoff_entrants(rows);
+      if (!e.empty()) { w.reg_teams[85] = std::move(e); ++R.italy_playoff_entrants; }
+    }
+  }
+
+  // European play-offs (period-23 regulations; 151 Denmark, 159 Belgium on probe 40): ProgressionSwitch case 4 (reg 4
+  // finished, i.e. the Champions League final is played today) runs FUN_141346880 for every period-23 regulation
+  // (FUN_1414CCF70). Each takes the clubs of its qualification slots (the table above, entries in order, a club once,
+  // rows of finished leagues only) and files them when two or more. probe 40 day 149 (30 May 2021): 151 = records
+  // 10313/10314 (17 and 24 June, two legs), 159 = record 10315 (21 June, single leg: the date case's mode filter),
+  // home side = the first slot's club; filing draws Below(2) per record then a venue draw for the single leg.
+  // shortcut: a club that already holds a European place (set from FUN_141352fc0) is replaced in the game by the next
+  // club of the period-11 table; not ported (no probe has it). The venue bound is the logged one (159: 1); the stadium list
+  // behind it (FUN_1414BB430) is not read. Only a 2-club bracket.
+  {
+    bool any = false, all = true, today_last = false;
+    for (const Match& m : w.matches)
+      if (m.reg == 4) {
+        any = true;
+        all = all && (m.played || m.recorded);
+        today_last = today_last || (m.played && m.date == w.date);
+      }
+    if (any && all && today_last)
+      for (const auto& [reg, row_n] : w.regs) {
+        const auto rw = w.reg_words.find(reg);
+        const auto dt = t.euro_playoff_dates.find(reg);
+        if (rw == w.reg_words.end() || dt == t.euro_playoff_dates.end() || (rw->second.w308 >> 23 & 0x3F) != 23 ||
+            (rw->second.w304 >> 8 & 1))
+          continue;
+        bool exists = false;
+        for (const Match& m : w.matches) exists = exists || m.reg == reg;
+        if (exists) continue;
+        std::vector<uint32_t> e;
+        for (const auto& q : t.qual_slots) {
+          if (q.target != reg || q.pos < 13) continue;
+          bool src_any = false, src_done = true;
+          for (const Match& m : w.matches)
+            if (m.reg == q.reg) { src_any = true; src_done = src_done && (m.played || m.recorded); }
+          if (!src_any || !src_done) continue;
+          const auto tab = carried_table(w, q.reg);
+          if (size_t(q.pos - 13) >= tab.size()) continue;
+          const uint32_t h = tab[size_t(q.pos - 13)].team;
+          if (std::find(e.begin(), e.end(), h) == e.end()) e.push_back(h);
+        }
+        if (e.size() != 2) continue;
+        const auto dates = pes::competition::apply_date_mode(dt->second, rw->second.w300 >> 29);
+        std::set<uint32_t> used;
+        for (const Match& m : w.matches) used.insert(m.record);
+        uint32_t next_rec = 0;
+        std::vector<Match> made;
+        for (const auto& d : dates) {
+          while (used.count(next_rec)) ++next_rec;
+          used.insert(next_rec);
+          Match m;
+          m.record = next_rec;
+          m.reg = reg;
+          m.round = d.round;
+          m.date = date_from_day_number(day_number(make_date(w.year + (w.day >= 180 && d.day < 180), 1, 1)) + d.day);
+          m.rules.leg = d.flags;
+          m.home = d.flags == 1 ? e[1] : e[0];
+          m.away = d.flags == 1 ? e[0] : e[1];
+          m.rules.penalties = d.flags != 0 && (rw->second.w304 >> 3 & 1);
+          m.rules.extra_time = d.flags != 0 && (rw->second.w304 >> 4 & 1);
+          m.rules.away_goals = d.flags == 1 && (rw->second.w304 >> 5 & 1);
+          made.push_back(m);
+        }
+        block(Block::Filing, uint32_t(reg), [&] {
+          for (const Match& m : made) {
+            rng.below(2);
+            if (m.rules.leg == 2) rng.below(reg == 159 ? 1 : 100);
+          }
+        });
+        for (const Match& m : made) {
+          w.matches.push_back(m);
+          const int doy = day_of_year(m.date);
+          if (doy >= 0 && size_t(doy) < w.day_matches.size()) {
+            auto& day = w.day_matches[size_t(doy)];
+            day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
+          }
+        }
+        std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
+        ++R.euro_playoffs_created;
+      }
   }
 
   // CL and EL group stages (Competition_Season_BuildEntrantLists3And5, read from probe 43 dumps 25 and 26). On the day the

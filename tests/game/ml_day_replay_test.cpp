@@ -410,6 +410,22 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
 }
 
 int main() {
+  {  // Italy's playoff entrants (no game data): rows are {team, points, has_parent}
+    auto rows = [](std::vector<int> pts, std::vector<bool> parent = {}) {
+      std::vector<pes::ml::PlayoffRow> v;
+      for (size_t i = 0; i < pts.size(); ++i) v.push_back({uint32_t(100 + i), pts[i], i < parent.size() && parent[i]});
+      return v;
+    };
+    using V = std::vector<uint32_t>;
+    CHECK(pes::ml::italy_playoff_entrants(rows({80, 75, 70, 59, 58, 50, 40})).empty());           // probe 40: 4th is 11 behind 3rd
+    CHECK(pes::ml::italy_playoff_entrants(rows({80, 75, 70, 62, 50, 40})) == V({103, 102}));      // one club within 14, [e1, e0]
+    CHECK(pes::ml::italy_playoff_entrants(rows({80, 75, 70, 65, 60, 50})) == V({104, 103, 102}));  // 3 entrants: [e2, e1, e0]
+    CHECK(pes::ml::italy_playoff_entrants(rows({80, 75, 70, 65, 60, 58, 40})) == V({104, 103, 105, 102}));  // 4 entrants
+    CHECK(pes::ml::italy_playoff_entrants(rows({90, 80, 70, 69, 68, 67, 66, 65})) == V({102, 105, 106, 104, 107, 103}));  // capped at 6
+    CHECK(pes::ml::italy_playoff_entrants(rows({80, 75, 70, 62, 50}, {true, false, false, false, false})).empty());  // 3rd eligible is 62, 4th 50: gap
+    // a club with a parent club does not count towards the two promoted and is not the top entrant
+    CHECK(pes::ml::italy_playoff_entrants(rows({80, 78, 75, 70, 66, 40}, {true, false, false, false, false, false})) == V({104, 103}));
+  }
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
@@ -446,15 +462,13 @@ int main() {
   line("probe 38", a);
   line("probe 40", b);
   CHECK(a.spans == 3 && b.spans == 19);
-  // probe 40 span 1 (day 149) files regs 151 and 159 (period-23 European play-offs; trigger and entrants not ported),
-  // so its log has a filing block the driver lacks.
-  CHECK(a.order_ok == a.spans && b.order_ok + 1 == b.spans);
+  CHECK(a.order_ok == a.spans && b.order_ok == b.spans);
   {  // Promotion playoffs 83 and 84: created on day 161 (span 6), finals filled on day 168 (span 10).
     const auto spans = parse_log(p40 + "run40.log", 0, 0);
-    auto playoff = [](const pes::ml::World& w) {
+    auto playoff = [](const pes::ml::World& w, int r1 = 83, int r2 = 84) {
       std::vector<std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, int>> v;
       for (const auto& m : w.matches)
-        if (m.reg == 83 || m.reg == 84) v.emplace_back(m.record, m.date, m.home, m.away, m.reg);
+        if (m.reg == r1 || m.reg == r2) v.emplace_back(m.record, m.date, m.home, m.away, m.reg);
       std::sort(v.begin(), v.end());
       return v;
     };
@@ -466,6 +480,22 @@ int main() {
       std::printf("playoffs after span %zu: %zu records, %s\n", n, got.size(), got == want ? "equal to the next dump" : "DIFFERENT");
       CHECK(got.size() == 11 && got == want);
     }
+    {  // European play-offs 151 and 159: created on day 149 (span 1) when the Champions League final is played.
+      const auto A = slurp(p40 + "edit40_1.bin"), B = slurp(p40 + "edit40_2.bin");
+      if (spans.empty() || A.empty() || B.empty()) { std::printf("euro playoff span missing\n"); ++fails; }
+      else {
+        const Run r = replay(A, spans[0], tab, false, pes::platform::load_ml_date(B));
+        const auto got = playoff(r.world, 151, 159), want = playoff(pes::platform::load_ml_world(B), 151, 159);
+        std::printf("european playoffs after span 1: %zu records, %s\n", got.size(), got == want ? "equal to the next dump" : "DIFFERENT");
+        if (got != want) {
+          for (const auto& g : got) std::printf("  model %u %08x %x %x reg %d\n", std::get<0>(g), std::get<1>(g), std::get<2>(g), std::get<3>(g), std::get<4>(g));
+          for (const auto& g : want) std::printf("  game  %u %08x %x %x reg %d\n", std::get<0>(g), std::get<1>(g), std::get<2>(g), std::get<3>(g), std::get<4>(g));
+        }
+        CHECK(got.size() == 3 && got == want && r.rep.euro_playoffs_created == 2);
+        CHECK(r.rep.italy_playoff_entrants == 0);  // reg 82's table has an 11 point gap after 3rd: no playoff, no reg 85
+        CHECK(playoff(r.world, 85, 85).empty());
+      }
+    }
   }
   CHECK(a.stop_ok == a.stop_n && b.stop_ok == b.stop_n);
   // Regression floors (2026-11-07): every condition level, the fatigue-injury rolls except the two spans that start
@@ -476,7 +506,7 @@ int main() {
   CHECK(a.mor_ok == a.mor && b.mor_ok == b.mor);
   CHECK(a.weekly_ok == a.weekly && b.weekly_alt == 0);
   CHECK(a.chain_ok + b.chain_ok >= 15);  // 15 since the promotion playoffs (2026-11-08)
-  CHECK(b.free_order_ok + 1 == b.spans);
+  CHECK(b.free_order_ok == b.spans);
   CHECK(a.m_user_ok + b.m_user_ok >= 3);
   CHECK(a.m_cpu_ok == a.m_cpu && b.m_cpu_ok + 1 >= b.m_cpu);
   CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);

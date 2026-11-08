@@ -121,6 +121,13 @@ struct World {
   const Team* user_team() const;                   // first user-controlled team
 };
 
+// One row of a final table for the Italian playoff selection: points are the standings row's byte at +8 (probable: points).
+struct PlayoffRow { uint32_t team = 0; int points = 0; bool has_parent = false; };
+// Competition_Playoff_BuildItaly (0x141347590): skip two clubs without a parent club, the next one tops the list; clubs
+// within 14 points below it follow (at most 6 in all), none if the club after it is 10 or more points behind. Result in
+// the bracket order of SetEntrantsAndQueue; empty when there is no playoff. probable (read, no positive capture).
+std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows);
+
 struct MlTables {
   pes::team::RatingTables rating;
   pes::team::DevTables dev;
@@ -133,9 +140,16 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> group_dates;    // date case 1, ids 3 and 5 (CL and EL groups): 6 rounds
   std::vector<pes::competition::RoundDate> cl_ko_dates;    // date case 1, id 4 (CL knockouts): 7 entries
   std::vector<pes::competition::RoundDate> el_ko_dates;    // date case 1, id 6 (EL knockouts): 9 entries
+  // Qualification slot table (Competition_RegulationSlotTable_Unknown): the club at table row pos - 13 of regulation
+  // `reg` goes to the regulation `target` (-1 when the slot key maps to none). Entries in table order.
+  struct QualSlot { int reg = 0, pos = 0, target = -1; };
+  std::vector<QualSlot> qual_slots;
+  // Date cases 52 and 55 (regs 151 and 159, the period-23 European play-offs), by regulation id.
+  std::map<int, std::vector<pes::competition::RoundDate>> euro_playoff_dates;
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
-           playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9;
+           playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 &&
+           qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2;
   }
 };
 
@@ -184,6 +198,8 @@ struct DayReport {
   size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)
   size_t ko_draws = 0;                   // in-season knockout draws (next round filled)
   size_t playoffs_created = 0;           // promotion playoffs filed (regs 83, 84)
+  size_t euro_playoffs_created = 0;      // period-23 European play-offs filed (regs 151, 159)
+  size_t italy_playoff_entrants = 0;     // reg 85 entrants chosen (its records are not built)
   size_t group_stages_created = 0;       // CL / EL group stages filed (regs 3, 5)
   size_t knockouts_created = 0;          // CL / EL knockout stages filed after the groups (regs 4, 6)
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round

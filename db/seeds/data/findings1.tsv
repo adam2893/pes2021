@@ -137,3 +137,7 @@
 0x142984f60	table	PlayerDev_PhaseClassRows	probable	no	23 rows of 0x24 bytes per development phase: byte 0 the finance income class (Finance_PlayerMonthlyIncome), byte 1 the condition-boost class, five trait ids at +0x10 (2026-11-08)
 0x142989d58	table	Finance_ItemScheduleTable	confirmed	no	6 pairs {item, schedule}: (0,1) (1,1) (2,0) (3,0) (4,1) (5,1) (2026-11-08)
 0x1401e7130	site	Competition_KickoffConfig_StaticInit	confirmed	no	straight-line static initialiser of Competition_KickoffConfig_Table (7087 stores, ends 0x1401F987D, no .pdata entry); src/tools/analysis/kotable.py replays it (2026-11-08)
+0x143509750	table	Competition_QualKey_Table	probable	no	9 entries mapping qualification keys to regulations (key 9 -> 159, key 10 -> 151) (2026-11-08)
+0x14298f308	table	Competition_Calendar_DatesCase52	confirmed	no	date case 52 (reg 151): the two legs of 17 and 24 June; equal to probe 40 records 10313/10314 (2026-11-08)
+0x14298f168	table	Competition_Calendar_DatesCase55	confirmed	no	date case 55 (reg 159): 2 entries, mode 0 leaves the single leg of 21 June; equal to probe 40 record 10315 (2026-11-08)
+0x14298fde0	table	Competition_Calendar_DatesCase30	probable	no	date case 30 (reg 85, Italy playoff): 7 entries (163,46,2) (165,46,0) (168,46,1) (165,52,0) (168,52,1) (171,53,0) (174,53,1), unfiltered (2026-11-08)

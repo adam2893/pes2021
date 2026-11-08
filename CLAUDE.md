@@ -9,7 +9,7 @@ The full plan is `pes-workflow-guide-v3.md`. Read the section a task needs, not 
 - Every name or claim carries `confirmed | probable | guess` plus its evidence. Community research starts as `probable`. FootballLife addresses are FL_2026.exe addresses, not mine, until section 8 carries them over.
 - State acceptance criteria before changing anything. Reading is not verification.
 - `src/engine/` and `src/game/` contain no platform headers, Windows types or raw game addresses.
-- Third-party code is read, not copied, unless its licence allows it. `sider7-master` and `pes-file-tools-master` have no source licence.
+- Third-party code is read, not copied, unless its licence allows it, no licence can be written in our own interpretation. `sider7-master` and `pes-file-tools-master` have no source licence.
 - One heavy job at a time on this Mac (16 GB). Builds use `-j2`. Never run two agents that build or run long analyses at once.
 
 ## Naming as we go

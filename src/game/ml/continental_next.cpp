@@ -8,7 +8,7 @@ namespace pes::ml {
 namespace {
 
 constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
-constexpr int kLibPoolKey = 73, kAfcPoolKey = 30, kLibertadoresReg = 10;
+constexpr int kLibPoolKey = 73, kLibTierKey1 = 26, kLibTierKey2 = 28, kAfcPoolKey = 30, kLibertadoresReg = 10;
 
 int area_of(const World& w, int reg) {
   const auto it = w.reg_words.find(reg);
@@ -25,8 +25,11 @@ int conf_of(const World& w, int reg) {
 
 // Clubs of a league regulation, best first. Period 6 (the year's aggregate, regs 51 and 119) has no matches of its own:
 // its table is that of its period-7 and 8 regulations of the same area. shortcut: a league with fewer than half its
-// matches played gives its live team list in stored order (Argentina in December 2021: 48 of 276 played, and the game
-// took the first five of the stored list); the game's own condition is not read.
+// matches played gives its live team list in stored order (Argentina in December 2021: 48 of 276 played). The game
+// branches on FUN_141546c70 (competition complete) between the final table (FUN_141356ba0) and the entrant list
+// (Competition_NextList_Helper57470, which sorts by club rank within entry-key tiers). Replacing the half rule by
+// "incomplete" or by club rank each broke probe 45's AFC or reg 9 list, so the fitted rule stays until the entrant
+// path (FUN_141352830 callees FUN_141354510 / FUN_141553890) is read.
 std::vector<uint32_t> league_order(const World& w, int reg) {
   std::vector<int> regs{reg};
   if (period_of(w, reg) == 6)
@@ -112,7 +115,9 @@ struct Lookup {
     for (size_t i = 0; i < w.club_ranking.size(); ++i) rank.emplace(w.club_ranking[i], i + 1);
   }
   size_t rank_of(uint32_t h) const { const auto it = rank.find(h); return it == rank.end() ? SIZE_MAX : it->second; }
-  std::vector<uint32_t> pool(int key) const {  // key list as handles, ordered by club rank (stable)
+  // Key list as handles. The game (FUN_141352830, read) splits the candidates into three tiers, the members of entry key
+  // `first` (26 for the Libertadores), then of `second` (28), then the rest, and sorts each tier by club rank.
+  std::vector<uint32_t> pool(int key, int first = -1, int second = -1) const {
     std::vector<uint32_t> out;
     const auto it = w.entry_keys.find(key);
     if (it == w.entry_keys.end()) return out;
@@ -120,7 +125,13 @@ struct Lookup {
       const auto h = handle_of_id.find(id);
       if (h != handle_of_id.end()) out.push_back(h->second);
     }
+    auto in_key = [&](int k, uint32_t h) {
+      const auto e = w.entry_keys.find(k);
+      return e != w.entry_keys.end() && std::find(e->second.begin(), e->second.end(), h >> 14) != e->second.end();
+    };
+    auto tier = [&](uint32_t h) { return in_key(first, h) ? 0 : in_key(second, h) ? 1 : 2; };
     std::stable_sort(out.begin(), out.end(), [&](uint32_t a, uint32_t b) { return rank_of(a) < rank_of(b); });
+    std::stable_sort(out.begin(), out.end(), [&](uint32_t a, uint32_t b) { return tier(a) < tier(b); });
     return out;
   }
 };
@@ -145,7 +156,7 @@ LibertadoresNext next_libertadores(const World& w, const MlTables& t) {
   // The pool fills reg 9 to 28: best club rank first, at most two clubs per association key, counting the clubs already in.
   std::map<int32_t, int> per_assoc;
   for (uint32_t h : groups) ++per_assoc[association_key(w, h)];
-  for (uint32_t h : lk.pool(kLibPoolKey)) {
+  for (uint32_t h : lk.pool(kLibPoolKey, kLibTierKey1, kLibTierKey2)) {
     if (groups.size() >= 28) break;
     if (taken.count(h) || std::find(out.playoff.begin(), out.playoff.end(), h) != out.playoff.end()) continue;
     const int32_t a = association_key(w, h);

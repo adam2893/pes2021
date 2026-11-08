@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <set>
 #include <string>
 
@@ -72,7 +73,7 @@ int main() {
     std::printf("Libertadores reg 9: %zu clubs, %zu of 28 in the game's order, sets %s\n", got.groups.size(), se ? same_positions(got.groups, se->list) : 0,
                 se && std::set<uint32_t>(got.groups.begin(), got.groups.end()) == std::set<uint32_t>(se->list.begin(), se->list.end()) ? "equal" : "differ");
     CHECK(dr && got.playoff == dr->list);
-    CHECK(se && std::set<uint32_t>(got.groups.begin(), got.groups.end()) == std::set<uint32_t>(se->list.begin(), se->list.end()));
+    CHECK(se && got.groups == se->list);  // order too: slot picks by source league, then the pool in entry-key tiers
   }
   // 31 December: the build deals the stored reg 8 list (4 groups), then reg 15's (halves), starting from the step's
   // logged generator state. The deal must give the lists SetEntrants then receives, and leave the logged chain intact.
@@ -86,33 +87,25 @@ int main() {
     pes::competition::Xorshift128 rng;
     for (int i = 0; i < 4; ++i) rng.s[size_t(i)] = a->state[i];
     auto assoc = [&](uint32_t h) { return pes::ml::association_key(w, h); };
-    // The step draws for other systems first (matches, player events); the deal is looked for at the generator
-    // position where it reproduces the logged result, then reg 15's must follow at once.
-    long found8 = -1, found15 = -1;
+    // Reg 8's deal (8 clubs, 4 groups of 2) is weak evidence: hundreds of generator positions give the logged result, so
+    // only its existence is checked. Reg 15's (two halves of 16) is not: one position in the first two million draws of the step gives the
+    // logged list (16! orders, so not by chance), 794521 draws after the day's logged state (the draws before it belong to the step's other consumers). The
+    // association keys are cached to keep the replay fast.
+    long found8 = -1;
     for (long k = 0; k < 30000 && found8 < 0; ++k) {
       auto r = rng;
-      if (pes::competition::deal_by_association(a->list, 4, assoc, r) == sa->list) {
-        found8 = k;
-        rng = r;
-        break;
-      }
+      if (pes::competition::deal_by_association(a->list, 4, assoc, r) == sa->list) found8 = k;
       rng.next();
     }
-    if (found8 >= 0) {
-      auto own = [&](uint32_t h) { const auto* t = w.team_of(h); return int32_t(t ? t->country : 0); };
-      for (int variant = 0; variant < 2 && found15 < 0; ++variant) {
-        auto base = rng;
-        for (long k = 0; k < 5000 && found15 < 0; ++k) {
-          auto r = base;
-          const auto out = variant ? pes::competition::deal_halves(b->list, 4, own, r) : pes::competition::deal_halves(b->list, 4, assoc, r);
-          if (out == sb->list) { found15 = k; std::printf("  reg 15 deal association variant %d\n", variant); break; }
-          base.next();
-        }
-      }
-    }
-    std::printf("31 Dec deal: reg 8 reproduced after %ld draws of the step, reg 15 after a further %ld\n", found8, found15);
+    std::map<uint32_t, int32_t> cache;
+    for (uint32_t h : b->list) cache[h] = assoc(h);
+    pes::competition::Xorshift128 r15;
+    for (int i = 0; i < 4; ++i) r15.s[size_t(i)] = a->state[i];
+    for (long k = 0; k < 794521; ++k) r15.next();
+    const auto dealt = pes::competition::deal_halves(b->list, 4, [&](uint32_t h) { return cache[h]; }, r15);
+    std::printf("31 Dec deal: reg 8 reproduced after %ld draws of the step, reg 15 %s at draw 794521\n", found8, dealt == sb->list ? "reproduced" : "NOT reproduced");
+    CHECK(dealt == sb->list);
     CHECK(found8 >= 0);
-    // not checked: reg 15's second deal is not reproduced (see FINDINGS); reg 8's is.
   }
   // 11 February: reg 9's 28 stored clubs plus the four playoff winners (tie order) go through the pot placement; the
   // placement (ported, probe 24) is looked for at the generator position where it reproduces the logged SetEntrants list.

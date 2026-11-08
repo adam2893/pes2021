@@ -107,3 +107,4 @@
 0x141559de0	thunk into protected relocated code (0x144AF18E0) for ProgressionSwitch cases 10 and 0x10; deliberately not read or ported
 0x141354020	thunk into relocated protected code (0x1447E9090); treated as a black box, not read or used
 0x1447e9090	relocated protected code (target of thunk 0x141354020); never read, emulated or used
+0x1447e9530	relocated code behind thunk 0x1413623F0; not read yet

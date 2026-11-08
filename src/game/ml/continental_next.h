@@ -10,7 +10,7 @@
 //    target) is replaced by the next place of the same league. A league that has played less than half of its matches
 //    contributes its live team list in stored order instead of a table (Argentina in December).
 //  * Regulation 9 (Libertadores groups, 28 clubs): the Libertadores holder first, then the slot picks (target 9), then
-//    the pool (entry key 73) by club rank with at most two clubs per association key. Regulation 8 (playoff, 8
+//    the pool (entry key 73) with at most two clubs per association key, in three tiers (members of entry key 26, then 28, then the rest, each by club rank; FUN_141352830). Regulation 8 (playoff, 8
 //    clubs): the slot picks of target 8 after target 9 took its clubs. Picks are ordered by their source league's
 //    cluster (lowest regulation id of the same area), which reproduces reg 8's captured order.
 //  * Regulation 15 (AFC groups, 32 clubs): slot picks (target 15), split into a west half (the fictional Asian league,

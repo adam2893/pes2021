@@ -1743,6 +1743,29 @@ What changed: `create_continental_knockout` builds reg 4 (CL) and reg 6 (EL) on 
 - **Test `ml_knockouts`:** take probe 38 dump 1, blank regs 4 and 6 (90 records) and rebuild them from the groups. The pairing lists (16 and 32), the record indices, rounds, dates, leg tags and tie flags, the first-round sides and the day tables all equal the original. In `ml_season`, season 2 now runs 160 day steps and 8,022 matches and plays the CL and EL to their finals, with every record played. The probe 38 and 40 replay floors are unchanged. 36 of 36 ctest.
 - **Shortcuts:** the creation day (no December dumps); the filing draws and kick-off words; single leg is fixed to round 0x35 rather than read from `Competition_Regulation_IsSingleLegRound`.
 
+### 2026-11-08: Master League finances, first layer (Track B)
+
+What changed: the user club's money flow is mapped from the probe dumps (probes 38, 40, 42, 43 and 44: 5 seasons' worth of daily dumps around the season switch and the preseason) and the first finance functions are read. Nothing is ported yet.
+
+- **Block at EditData +0x16ECBF4:**
+  - +0x16ECBF4 is the transfer budget and +0x16ECC08 the wage budget (units of 100 EUR, from the cheat table).
+  - +0x16ECC04 is a copy of the transfer budget taken at each settlement.
+  - +0x16ECC10 is the wage headroom: the wage budget minus the squad's wages (+0x15C), equal on probe 42 day 205.
+  - +0x16ECC20 and +0x16ECC24 are season figures set by `Finance_InitClub` (0x1415698F0): 23,000,000 / (club rank + 10) − 40,000, varied by `Below(21)`; and `Finance_SeasonValue` (0x141567D00). They change at the season switch.
+  - +0x16ECC28 creeps up (+0x1798B80; probably fans, a guess).
+  **probable**.
+- **Prize and match income goes into the wage budget** (`Finance_AddWageBudget`, 0x1415659D0, read). Seen on your match days:
+  - ICC Asia (reg 107) away: +18,000 in both runs, losing 0–2 and 0–3.
+  - UEFA Super Cup (reg 7) at home: +9,000 lost 0–1, +31,142 won 1–0.
+  - English super cup (reg 86) 2–2: +4,449.
+  - A CL group match away, lost 0–1: +750.
+  - The season 1 CL final win: +82,000 (inside 1 June's change).
+  - 27 June, no match: +150,000.
+  The amounts depend on the competition, the stage and the result. **confirmed** that the word moves on those days; the amount tables are not read.
+- **Monthly settlement** (`ML_Finance_DailyUpdate`, 0x14133DA00, from `ML_DayDriver`): six pending items at +0x16EF29C, with destinations at +0x16F072C (0 = transfer budget via `Finance_AddTransferBudget` 0x141565D90; 1 = wage budget). Every dump has destinations (1, 1, 1, 1, 0, 0). On the 1st of the month the items are paid and reset, and item 1 starts accruing again daily. 1 September: the wage budget rose by 6,078 = 1,273 + 4,805 exactly. 1 June: 3,428 in items plus the 82,000 prize. 1 July and 1 August are 435 and 918 more than the items, from income not yet found. **confirmed** for 1 Sep and 1 Jun.
+- **The transfer budget also rises on each 1st:** +12,175, +15,948, +15,964 and +16,236. It is not a fixed share of the headroom or of +0x16ECC20. The other callers of `Finance_AddTransferBudget` (0x140EFD220, 0x140EFDA70) are next to read. It fell by 88,946 on 14 August of season 2 (a purchase, probable).
+- `Finance_WageHeadroom` (0x141567EF0): the wage budget minus the wages of the squad, of players loaned out (+0x160) and of the 34 pending signings at +0x16F0764. This is the "can afford" check that the scouting and transfer code calls.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

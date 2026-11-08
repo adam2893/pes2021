@@ -1930,6 +1930,19 @@ What changed: a new test, `ml_consistency`, replays 70 consecutive dump pairs th
   6. The stop days of 29 November, 16 December and 19 December come from matches filed after dump 1.
   7. User player 294's stamina falls 3 a day (national duty, guessed).
 
+### 2026-11-09: the Italy playoff's records, and the venue branches unit-tested (Track C, pes-porter)
+
+- **Reg 85 bracket (probable, code read; no capture has an Italy playoff):** `Competition_Playoff_BuildItaly` only picks and orders the entrants, then calls `Competition_Season_SetEntrantsAndQueue`. The records come from the knockout builder 0x1413F49F0. Reg 85's +0x300 word gives mode 3 and type 3, so round 0x2E is single-leg only with more than 4 entrants.
+  - n = 2: the 0x35 final over two legs.
+  - n = 3 or 4: 0x2E over two legs, then 0x35.
+  - n = 5 or 6: 0x2E single leg, 0x34 over two legs, then 0x35.
+  - Byes come from `Competition_Knockout_ByeTables` (0x142988DB0 and following; n = 3: (0, 0, 1, 0); n = 5: (1, 0, 0, 1, 1, 0); n = 6: (1, 0, 0, 0, 0, 1)).
+  - No third-place match, since +0x304 bit 9 is clear.
+  - Dates from case 30, now in `fixture_dates`.
+  Ported as `create_italy_playoff`. `ml_italy` tests n = 2 to 6 on synthetic tables; season 1 still creates none.
+- **Venue:** every `Competition_Match_PickVenue` branch was re-read: the 0x79/0x77 team types, the fixed finals, both pick tables and the 0x1D fallback. The port already matched, and each branch now has a synthetic test in `filing_test`. When no venue is needed the game returns the home stadium; whether the caller stores it is not read.
+- `ml_day_replay`'s free run of probe 40 day 151 now simulates its own Italy playoff (the free run's reg 82 table differs from the game's), so the free-run order check allows that one extra filing block. The logged-order check is still 19 of 19. 44 of 44 ctest.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

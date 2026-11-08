@@ -582,6 +582,51 @@ std::vector<uint32_t> make_playoff(World& w, const std::vector<uint32_t>& order,
   return recs;
 }
 
+bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& recs) {
+  constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
+  const auto rw = w.reg_words.find(85);
+  if (rw == w.reg_words.end()) return false;
+  bool any = false, all = true, today_last = false;
+  for (const Match& m : w.matches) {
+    if (m.reg == 85) return false;
+    if (m.reg != 82) continue;
+    any = true;
+    all = all && (m.played || m.recorded);
+    today_last = today_last || (m.played && m.date == w.date);
+  }
+  if (!any || !all || !today_last) return false;
+  std::vector<PlayoffRow> rows;
+  for (const auto& row : reg_table(w, 82)) {
+    const Team* tm = w.team_of(row.team);
+    rows.push_back({row.team, row.points, tm && tm->parent != kInv});
+  }
+  const auto e = italy_playoff_entrants(rows);
+  if (e.empty()) return false;
+  w.reg_teams[85] = e;
+  // The bracket (BuildKnockout over the entrants in the order above): HasByeAfter's table for the count gives the byes
+  // (top seeds), rounds are 0x2E / 0x34 / 0x35 by bracket size, and IsSingleLegRound (type 3, mode 3: round 0x2E single
+  // for more than 4 entrants) the legs. Dates are date case 30 by (round, leg tag). The 0x36 third-place match needs
+  // regulation +0x304 bit 9, which reg 85 does not have, so it is not built. probable: no capture has an Italy playoff.
+  const auto bye = t.bye_tables.find(uint32_t(e.size()));
+  if (t.italy_dates.size() != 7 || bye == t.bye_tables.end()) return true;
+  const uint32_t mode = rw->second.w300 >> 29;
+  const auto km = pes::competition::knockout_matches(e, bye->second, [&](uint32_t round) {
+    return pes::competition::knockout_single_leg(uint32_t(rw->second.type), mode, uint32_t(e.size()), round);
+  });
+  for (const auto& lm : km) {
+    Match m;
+    m.reg = 85;
+    m.round = int(lm.round);
+    for (const auto& d : t.italy_dates)
+      if (uint32_t(d.round) == lm.round && uint32_t(d.flags) == lm.kind) { m.date = table_date(w, d.day); break; }
+    m.home = lm.slot14 == pes::competition::kBye ? kInv : lm.slot14;
+    m.away = lm.slot18 == pes::competition::kBye ? kInv : lm.slot18;
+    set_rules(w, m, int(lm.kind));
+    recs.push_back(add_record(w, m));
+  }
+  return true;
+}
+
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
   DayReport local;
   DayReport& R = report ? *report : local;
@@ -829,7 +874,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // stay empty. Each filed record goes through file_match (the slot draw, Below(2) as the kick-off lists of rounds
   // 0x2E and 0x35 are empty for these regulations, then the single-leg final's venue draw). probe 40 day 161: records
   // 10316-10326, dates, sides and the 12 draws.
-  // shortcut: regs 82 (FUN_141347590) and the period-12 split leagues (FUN_141343D70, regs 151 and 159 on probe 40
+  // shortcut: the period-12 split leagues (FUN_141343D70, regs 151 and 159 on probe 40
   // day 149) are not ported.
   for (auto [league, po] : {std::pair<int, int>{79, 83}, std::pair<int, int>{80, 84}}) {
     const auto rw = w.reg_words.find(po);
@@ -899,28 +944,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     ++R.playoffs_created;
   }
 
-  // Italy's second division (case 0x52 -> FUN_141347590 -> reg 85): on the day the league's last match is played the
-  // entrants are chosen from its final table (italy_playoff_entrants). probe 40: reg 82's table has an 11 point gap
-  // between 3rd (70) and 4th (59), so the game files nothing (no reg 85 record in any dump). shortcut: the bracket
-  // (date case 30: 7 entries, rounds 0x2E single leg + two legs, 0x34, 0x35) and its records are not built, because no
-  // capture has a gap under 10 points; the entrants go to World::reg_teams[85] only.
+  // Italy's second division (case 0x52 -> Competition_Playoff_BuildItaly -> reg 85): see create_italy_playoff. probe 40:
+  // reg 82's table has an 11 point gap between 3rd (70) and 4th (59), so the game files nothing (no reg 85 record in
+  // any dump).
   {
-    bool any = false, all = true, today_last = false, exists = false;
-    for (const Match& m : w.matches) {
-      if (m.reg == 85) exists = true;
-      if (m.reg != 82) continue;
-      any = true;
-      all = all && (m.played || m.recorded);
-      today_last = today_last || (m.played && m.date == w.date);
-    }
-    if (any && all && today_last && !exists && w.reg_words.count(85)) {
-      std::vector<PlayoffRow> rows;
-      for (const auto& row : reg_table(w, 82)) {
-        const Team* tm = w.team_of(row.team);
-        rows.push_back({row.team, row.points, tm && tm->parent != pes::competition::kInvalidTeamHandle});
-      }
-      auto e = italy_playoff_entrants(rows);
-      if (!e.empty()) { w.reg_teams[85] = std::move(e); ++R.italy_playoff_entrants; }
+    std::vector<uint32_t> recs;
+    if (create_italy_playoff(w, t, recs)) {
+      ++R.italy_playoff_entrants;
+      if (!recs.empty()) file_records(85, recs);
     }
   }
 

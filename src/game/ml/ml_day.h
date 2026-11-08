@@ -211,14 +211,22 @@ struct MlTables {
   std::map<int, std::vector<pes::competition::RoundDate>> euro_playoff_dates;
   pes::competition::KickoffTable kickoff;                  // Competition_KickoffConfig_Table (165 rows) and its alias table
   pes::competition::VenueFixed venue_fixed;                // FUN_14154e6c0 stadium pick tables
+  std::vector<pes::competition::RoundDate> italy_dates;    // date case 30 (reg 85, unfiltered): 7 entries at 0x14298FDE0
+  std::map<uint32_t, std::vector<int32_t>> bye_tables;     // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (bye after team i)
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
            playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 && lib_group_dates.size() == 6 && afc_group_dates.size() == 6 && lib_playoff_dates.size() == 2 && cwc_dates.size() == 6 &&
            qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2 && kickoff.rows.size() == 165 && bonus_table.size() == 37 && owner_pairs.size() == 17 && owner_rewards.size() == 12 && kickoff.aliases.size() == 28 &&
-           venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3;
+           venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3 && italy_dates.size() == 7 && bye_tables.size() == 5;
   }
 };
+
+// Italy's promotion playoff (reg 82 -> 85, Competition_Playoff_BuildItaly 0x141347590, then the knockout builder
+// Competition_FixtureBuilder_BuildKnockout 0x1413F49F0): on the day reg 82's last match is played, picks the entrants
+// (italy_playoff_entrants), stores them in w.reg_teams[85] and, when the tables hold date case 30 and the bye tables, adds
+// the bracket's records (new record indices in `recs`; the caller files them). Returns false when there is no playoff.
+bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& recs);
 
 enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing };
 const char* block_name(Block b);
@@ -269,7 +277,7 @@ struct DayReport {
   size_t ko_draws = 0;                   // in-season knockout draws (next round filled)
   size_t playoffs_created = 0;           // promotion playoffs filed (regs 83, 84)
   size_t euro_playoffs_created = 0;      // period-23 European play-offs filed (regs 151, 159)
-  size_t italy_playoff_entrants = 0;     // reg 85 entrants chosen (its records are not built)
+  size_t italy_playoff_entrants = 0;     // reg 85 entrants chosen (its bracket is filed too when the tables are present)
   size_t group_stages_created = 0;       // CL / EL group stages filed (regs 3, 5)
   size_t knockouts_created = 0;          // CL / EL knockout stages filed after the groups (regs 4, 6)
   size_t next_lists_built = 0;           // next season's reg 15 (5 Dec) and reg 8 / 9 (12 Dec) entrant lists built

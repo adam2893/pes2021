@@ -367,6 +367,7 @@ function	Club_FanCount	0x14150e950	0x14150e950	89 4C 24 08 55 53 56 57 41 55 41 
 function	Competition_Team_GetLeagueRegulation	0x141510280	0x141510280	48 89 4C 24 08 41 54 41 55 41 56 48 83 EC 40
 function	Competition_Tie_FirstLegMatchId	0x141510b30	0x141510b30	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 8B F9 E8 ?? ?? ?? ?? 8B CF
 function	Finance_BonusExclusionD	0x141510f00	0x141510f00	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 89 54 24 10 57 41 54 41 55 41 56 41 57 48 83 EC 20
+function	Competition_Regulation_KindOf	0x141512d00	0x141512d00	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B D0
 function	NationalTeam_GetDutyDate	0x141512d70	0x141512d70	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 78 48
 function	Competition_Match_TieOutcome	0x141514cd0	0x141514cd0	48 89 5C 24 08 44 88 44 24 18 89 54 24 10
 function	Competition_Match_ResultKind	0x141515300	0x141515300	40 53 56 57 48 83 EC 30 8B F1 E8 ?? ?? ?? ??

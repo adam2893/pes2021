@@ -404,3 +404,5 @@
 0x1414bb650	EditData_FindTeamByKind	guess	no	team lookup used for the user club (pes-porter, probe 45, 2026-11-09)
 0x140f622a0	PlayerEvent_Manager_ResetStep	probable	no	resets the manager lists at each step start (pes-porter, probe 45, 2026-11-09)
 0x140ba0d30	PlayerEvent_TrackerObject	guess	no	returns the tracker object (40 slots of 0x10 from +0xB0) behind types 10 and 16 (pes-porter, probe 45, 2026-11-09)
+0x1414bccf0	Competition_Venue_Helper_BCCF0	guess	no	venue helper read with PickVenue (pes-porter 2026-11-09)
+0x141512d00	Competition_Regulation_KindOf	guess	no	regulation kind lookup used by the venue rule and ML_UserClub_DailyUpdate (pes-porter 2026-11-09)

@@ -249,11 +249,18 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
                             {0x14298E0B0, 6, &t.lib_group_dates},
                             {0x14298E170, 6, &t.afc_group_dates},
                             {0x14298E0F8, 2, &t.lib_playoff_dates},
-                            {0x14298DEA0, 6, &t.cwc_dates}}) {
+                            {0x14298DEA0, 6, &t.cwc_dates},
+                            // Date case 30 (reg 85, the Italy promotion playoff), unfiltered.
+                            {0x14298FDE0, 7, &t.italy_dates}}) {
     const std::string kr = pe_read(exe, va, n * 12);
     if (kr.size() == n * 12)
       for (size_t i = 0; i < n; ++i)
         dst->push_back({int32_t(pe_u32(kr, i * 12)), int32_t(pe_u32(kr, i * 12 + 4)), int32_t(pe_u32(kr, i * 12 + 8))});
+  }
+  // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (reg 85's bracket): {team count, address, entries}.
+  for (auto [n, va, cnt] : {std::tuple<uint32_t, uint64_t, size_t>{2, 0x142988DB0, 2}, {3, 0x142988DB8, 4}, {4, 0x142988DC8, 4}, {5, 0x142988DD8, 6}, {6, 0x142988DF0, 6}}) {
+    const std::string r = pe_read(exe, va, cnt * 4);
+    if (r.size() == cnt * 4) for (size_t i = 0; i < cnt; ++i) t.bye_tables[n].push_back(int32_t(pe_u32(r, i * 4)));
   }
   // Match filing: the kick-off table, the venue pick tables (FUN_14154e6c0: 4 entries at 0x142986F80, 3 at 0x142986F90)
   // and date case 34 (ICC regs 105 and 107: 3 entries at 0x14298E760).

@@ -167,3 +167,4 @@
 0x142981fa0	table	Player_AgeCurveTable	probable	no	age curve by registered position used by Player_AgeCurveClass (2026-11-09)
 0x14259d634	const	Float_10000	confirmed	no	float 10000.0, the player-event probability scale (2026-11-09)
 0x1436fcd58	global	PlayerEvent_Tracker	guess	no	singleton tracker object (0x400+ bytes) behind event types 10 and 16 (2026-11-09)
+0x142988db0	table	Competition_Knockout_ByeTables	probable	no	HasByeAfter tables for n = 2..6 (0x142988DB0, DB8, DC8, DD8, DF0): n=3 (0,0,1,0), n=5 (1,0,0,1,1,0), n=6 (1,0,0,0,0,1) (2026-11-09)

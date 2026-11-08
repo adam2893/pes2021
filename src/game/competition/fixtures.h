@@ -69,7 +69,7 @@ struct DateCaseData {
 };
 
 // Fixture date list for regulation `id` (1..175) taking the case `date_case` the game's id-to-case byte table gives it.
-// Ported cases: 1, 2, 5, 6, 8, 22, 25, 27, 28, 29, 31, 32, 34, 37, 38, 39, 42, 43, 47, 51, 54, 57, 62 (empty).
+// Ported cases: 1, 2, 5, 6, 8, 22, 25, 27, 28, 29, 30, 31, 32, 34, 37, 38, 39, 42, 43, 47, 51, 54, 57, 62 (empty).
 // nullopt for any other case. fidelity: exact against the 58 captured lists (tests/behaviour/competition).
 std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t id, const DateRegulation& reg,
                                                     const DateCaseData& data);

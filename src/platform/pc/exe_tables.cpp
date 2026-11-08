@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "pc/exe_tables.h"
 
 #include <cstring>
@@ -284,6 +285,27 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   if (icc.size() == 3 * 12)
     for (size_t i = 0; i < 3; ++i)
       t.icc_dates.push_back({int32_t(pe_u32(icc, i * 12)), int32_t(pe_u32(icc, i * 12 + 4)), int32_t(pe_u32(icc, i * 12 + 8))});
+  const std::string wc = pe_read(exe, 0x14298E288, 3 * 12);
+  if (wc.size() == 3 * 12)
+    for (size_t i = 0; i < 3; ++i)
+      t.wc_dates.push_back({int32_t(pe_u32(wc, i * 12)), int32_t(pe_u32(wc, i * 12 + 4)), int32_t(pe_u32(wc, i * 12 + 8))});
+  const std::string xm = pe_read(exe, 0x14298E788, 3 * 12);
+  if (xm.size() == 3 * 12)
+    for (size_t i = 0; i < 3; ++i)
+      t.xmas_dates.push_back({int32_t(pe_u32(xm, i * 12)), int32_t(pe_u32(xm, i * 12 + 4)), int32_t(pe_u32(xm, i * 12 + 8))});
+  // Season events (15 x {key, day, year, day2, year2}, 0x14298CA30) and the include table (246 x {u16 reg, ..., u32 key at +16},
+  // 0x14298CB60): the regulations of the events that fire on day 0 (1 January) are rebuilt then, which frees their records.
+  {
+    const std::string ev = pe_read(exe, 0x14298CA30, 15 * 20), inc = pe_read(exe, 0x14298CB60, 246 * 20);
+    if (ev.size() == 15 * 20 && inc.size() == 246 * 20) {
+      std::vector<int32_t> keys;
+      for (size_t i = 0; i < 15; ++i)
+        if (int32_t(pe_u32(ev, i * 20 + 4)) == 0 || int32_t(pe_u32(ev, i * 20 + 12)) == 0) keys.push_back(int32_t(pe_u32(ev, i * 20)));
+      for (size_t i = 0; i < 246; ++i)
+        if (std::find(keys.begin(), keys.end(), int32_t(pe_u32(inc, i * 20 + 16))) != keys.end())
+          t.year_turn_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
+    }
+  }
   return t;
 }
 

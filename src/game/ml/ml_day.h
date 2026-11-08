@@ -217,6 +217,9 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> italy_dates;    // date case 30 (reg 85, unfiltered): 7 entries at 0x14298FDE0
   std::map<uint32_t, std::vector<int32_t>> bye_tables;     // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (bye after team i)
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
+  std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
+  std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries
+  std::vector<int> year_turn_regs;                         // regulations of the season events due on day 0 (include table keys 1, 2 and 4): their records are freed on 1 January
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
            playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 && lib_group_dates.size() == 6 && afc_group_dates.size() == 6 && lib_playoff_dates.size() == 2 && cwc_dates.size() == 6 &&
@@ -245,6 +248,9 @@ constexpr bool block_modelled(Block b) {
 
 struct MlOptions {
   bool sim_user_matches = false;
+  // A skipped user match (sim_user_matches off) applies MatchSim_PostMatchDraw's morale rolls to the user squad and the final-win
+  // bonus (draws the logged replays do not count, so off by default). Probes 43 to 45, see FINDINGS 2026-11-09.
+  bool user_match_morale = false;
   // Date word to advance to (must be after today). 0 = the next date that has matches. Probe 40 steps one day at a
   // time from day 174 although matches are dated later, so the stop date is the caller's (calendar) decision.
   uint32_t stop_date = 0;  // 0 = next_stop_day() (the game's rule as observed)

@@ -43,6 +43,8 @@ struct Deal {
 
 // Switch day (probe day 180): places every waiting regen, plus about 28 permanent moves and 6 loans.
 std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng);
+// The 1 January step (probe 45 dump 20 -> edit45_se8, one capture): 493 permanent moves and 7 loans at once, no free signings.
+std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng);
 // Preseason day 181..211 (day_index is the probe day number): per-day counts of perm, loan and free deals.
 std::vector<Deal> run_preseason_day(World& w, int day_index, competition::Xorshift128& rng);
 

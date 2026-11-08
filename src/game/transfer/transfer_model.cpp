@@ -144,6 +144,12 @@ std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng) {
   return out;
 }
 
+std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng) {
+  std::vector<Deal> out;
+  day_deals(w, jitter(493, rng), jitter(7, rng), 0, rng, out);
+  return out;
+}
+
 std::vector<Deal> run_preseason_day(World& w, int day_index, competition::Xorshift128& rng) {
   std::vector<Deal> out;
   int i = day_index - 181;

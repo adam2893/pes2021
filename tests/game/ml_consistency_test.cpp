@@ -50,6 +50,7 @@ static void synthetic() {
   CHECK(w.players[0].age == 21 && w.players[0].w13c == 0x0F);
 }
 
+static long g_morale_changed[2];  // user-squad players whose morale moved over the replayed pairs: model, game
 struct Stat { int pairs = 0, equal = 0; long total = 0; std::string first; };
 static std::map<std::string, Stat> g_stat;
 struct Pair { int probe; int a, b; };
@@ -63,6 +64,37 @@ static void note(const std::string& field, long mis, const std::string& ex, cons
 }
 
 static void compare_switch(const World& m, const World& g, const World& a0, const SwitchReport& sw, const Pair& p);
+
+// The 1 January step: the flagged leavers are a rule (set equal), renewals, new flags and moves are draws (counts within 10 %).
+static void compare_winter(const World& m, const World& g, const World& a0, const Pair& p) {
+  auto club = [](const World& w) {
+    std::vector<int> o(w.players.size(), -1);
+    for (size_t k = 0; k < w.teams.size(); ++k)
+      if (w.teams[k].kind != 0 && !w.teams[k].non_club) for (uint32_t i : w.teams[k].roster) if (o[i] < 0) o[i] = int(k);
+    return o;
+  };
+  const auto ca = club(a0), cm = club(m), cg = club(g);
+  std::set<uint32_t> lm, lg;
+  long rm = 0, rg = 0, fm = 0, fg = 0, mm = 0, mg = 0;
+  for (size_t i = 0; i < a0.players.size(); ++i) {
+    if (!g.dev[i].present || ca[i] < 0 || a0.teams[size_t(ca[i])].user) continue;
+    const Player &a = a0.players[i], &x = m.players[i], &y = g.players[i];
+    if (a.w13c >> 26 & 1) { if (cm[i] < 0) lm.insert(uint32_t(i)); if (cg[i] < 0) lg.insert(uint32_t(i)); continue; }
+    rm += x.contract_year > a.contract_year && cm[i] == ca[i];
+    rg += y.contract_year > a.contract_year && cg[i] == ca[i];
+    fm += (x.w13c >> 26 & 1) != 0;
+    fg += (y.w13c >> 26 & 1) != 0;
+    mm += cm[i] >= 0 && cm[i] != ca[i];
+    mg += cg[i] >= 0 && cg[i] != ca[i];
+  }
+  auto near = [](long a, long b) { return std::labs(a - b) * 10 <= b; };
+  note("winter_leave_set", long(lm != lg), "model " + std::to_string(lm.size()) + " game " + std::to_string(lg.size()), p);
+  note("winter_renewals_count", !near(rm, rg), "model " + std::to_string(rm) + " game " + std::to_string(rg), p);
+  note("winter_newflags_count", !near(fm, fg), "model " + std::to_string(fm) + " game " + std::to_string(fg), p);
+  note("winter_moves_count", !near(mm, mg), "model " + std::to_string(mm) + " game " + std::to_string(mg), p);
+  std::printf("  winter %d->%d: leavers model %zu game %zu, renewed model %ld game %ld, new flags model %ld game %ld, moves model %ld game %ld\n",
+              p.a, p.b, lm.size(), lg.size(), rm, rg, fm, fg, mm, mg);
+}
 static void compare(const World& m, const World& g, const Pair& p, const World& a0, const SwitchReport* sw = nullptr) {
   auto team_of_player = [](const World& w) {
     std::vector<uint32_t> o(w.players.size(), 0xFFFFFFFFu);
@@ -103,9 +135,22 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
       diff(mu, i, m.players[i].morale, g.players[i].morale);
     }
     for (F* f : {&su, &fu, &cu, &mu}) note(f->name, f->mis, f->ex, p);
+    // Morale after the user's match: the per-player rolls are draws, so compare what the rule decides: players off by more than 1
+    // (a missing squad bonus after a final win shows here), and the count of changed players over the pairs (rates).
+    long gt1 = 0, chm = 0, chg = 0;
+    for (uint32_t i : a0.user_team()->roster) {
+      if (!in_b.count(i)) continue;
+      gt1 += std::labs(long(m.players[i].morale) - g.players[i].morale) > 1;
+      chm += m.players[i].morale != a0.players[i].morale;
+      chg += g.players[i].morale != a0.players[i].morale;
+    }
+    note("morale_user_gt1", gt1, "model against game by more than 1", p);
+    g_morale_changed[0] += chm;
+    g_morale_changed[1] += chg;
   }
   for (F* f : {&stamina, &cond, &morale, &out, &age, &contract, &club, &f13c, &flags, &wage}) note(f->name, f->mis, f->ex, p);
   if (sw) compare_switch(m, g, a0, *sw, p);
+  if (p.probe == 45 && p.a == 20) compare_winter(m, g, a0, p);
   // Per-team roster (as a set).
   long rmis = 0;
   std::string rex;
@@ -150,12 +195,21 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     const Match& y = *it->second;
     // Sides a bracket fill wrote in this step follow the (random) CPU results: not compared.
     const auto ia = a0m.find(r);
-    const bool filled = ia != a0m.end() && ia->second->home == pes::competition::kInvalidTeamHandle;
+    // The World Cup groups (children of reg 34, filed on 5 August) follow a random draw: only their structure is compared below.
+    // Reg 106's refiled fixtures (27 December): the game picks four new clubs, the model refiles the old four.
+    const bool wc_new = (ia == a0m.end() && x->reg >= 1024 && (x->reg & 0x3FF) == 34) || (x->reg == 106 && ia != a0m.end() && ia->second->date != x->date);
+    const bool filled = wc_new || (ia != a0m.end() && ia->second->home == pes::competition::kInvalidTeamHandle);
     if (x->date != y.date || x->reg != y.reg || x->round != y.round || (!filled && (x->home != y.home || x->away != y.away)))
       if (!wrong++) wex = "record " + std::to_string(r) + " reg " + std::to_string(x->reg);
     if (x->recorded != (y.recorded || y.played)) if (!status++) sex = "record " + std::to_string(r) + " date " + std::to_string(x->date >> 24) + "/" + std::to_string(x->date >> 16 & 0xFF) + " reg " + std::to_string(x->reg);
   }
-  for (auto& [r, y] : mm) if (!gm.count(r) && !extra++) eex = "record " + std::to_string(r) + " reg " + std::to_string(y->reg);
+  for (auto& [r, y] : mm) {
+    if (gm.count(r)) continue;
+    // edit45_se8 is a snapshot in the middle of FillEntrantLists (8th SetEntrants call; se9 and se15 are later ones): the 2022
+    // records of regs 8, 9 and 15 that the step files afterwards do not exist in it yet.
+    if (p.probe == 45 && p.a == 20 && (y->date & 0xFFFF) >= 2022 && ((y->reg & 0x3FF) == 8 || (y->reg & 0x3FF) == 9 || (y->reg & 0x3FF) == 15)) continue;
+    if (!extra++) eex = "record " + std::to_string(r) + " reg " + std::to_string(y->reg);
+  }
   note("match_missing", missing, mex, p);
   note("match_extra", extra, eex, p);
   note("match_fields", wrong, wex, p);
@@ -167,9 +221,43 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     auto it = m.reg_teams.find(id);
     std::set<uint32_t> a(l.begin(), l.end()), b;
     if (it != m.reg_teams.end()) b.insert(it->second.begin(), it->second.end());
+    if (((id >= 1024 && (id & 0x3FF) == 34) || id == 106) && a.size() == 4 && b.size() == 4) continue;  // drawn groups: see wc_pattern
     if (a != b && !lmis++) lex = "reg " + std::to_string(id);
   }
   note("reg_lists", lmis, lex, p);
+  // World Cup groups filed in this step: the model's 4-club groups, and the game's records follow the league pattern of the
+  // game's own group lists (sides and rounds), whatever the draw.
+  {
+    long bad = 0, n = 0;
+    std::string wex;
+    static constexpr int kPattern[3][2][2] = {{{0, 1}, {2, 3}}, {{0, 2}, {3, 1}}, {{3, 0}, {1, 2}}};  // measured on probe 43 dump 4
+    for (auto& [id, l] : g.reg_teams) {
+      if (id < 1024 || (id & 0x3FF) != 34 || l.size() != 4 || a0.reg_teams.count(id)) continue;
+      std::vector<std::pair<uint32_t, uint32_t>> want, have;
+      for (const auto& rd : kPattern) for (const auto& pr : rd) want.push_back({l[size_t(pr[0])], l[size_t(pr[1])]});
+      for (const Match& x : g.matches) if (x.reg == id) have.push_back({x.home, x.away});
+      ++n;
+      if (want != have && !bad++) {
+        wex = "group " + std::to_string(id);
+        if (std::getenv("PES_WC")) {
+          for (auto& q : want) std::printf(" want %u-%u", q.first >> 14 & 0xFF, q.second >> 14 & 0xFF);
+          for (auto& q : have) std::printf(" have %u-%u", q.first >> 14 & 0xFF, q.second >> 14 & 0xFF);
+          std::printf("\n");
+        }
+      }
+      const auto mi = m.reg_teams.find(id);
+      bad += mi == m.reg_teams.end() || mi->second.size() != 4;
+    }
+    // Reg 106 refiled in this step: the league pattern of the game's own new list.
+    if (const auto l = g.reg_teams.find(106); l != g.reg_teams.end() && l->second.size() == 4 && a0.reg_teams.count(106) && a0.reg_teams.at(106) != l->second) {
+      std::vector<std::pair<uint32_t, uint32_t>> want, have;
+      for (const auto& lm : pes::competition::league_matches(pes::competition::league_round_table(4, g.reg_words.at(106).w308 >> 29, false), l->second)) want.push_back({lm.slot14, lm.slot18});
+      for (const Match& x : g.matches) if (x.reg == 106) have.push_back({x.home, x.away});
+      ++n;
+      if (want != have && !bad++) wex = "reg 106";
+    }
+    if (n) note("wc_pattern", bad, wex, p);
+  }
   // Finance block and fan counter.
   if (g.finance.loaded) {
     F fin{"finance"};
@@ -320,6 +408,7 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
   bool forced = false;
   for (int k = 0; k < 40 && day_number(w.date) < day_number(F.date); ++k) {
     MlOptions opt;
+    opt.user_match_morale = !std::getenv("PES_NOMORALE");
     // The game stops on days the model's stop rule skips (probe 45 dump 5 -> 6: 29 November). The model then stops at the dump's date.
     const int64_t nx = next_stop_day(w, day_number(w.date));
     if (nx == 0 || nx > day_number(F.date)) { opt.stop_date = F.date; forced = true; }
@@ -412,7 +501,17 @@ int main() {
     for (int pr : {43, 44}) eq("stamina_user", pr, -1);
     eq("stamina_user", 45, 17);                                  // player 294's falling stamina (national duty?) unexplained
     eq("days_out", 43, -1); eq("days_out", 44, -1);
-    eq("match_status", 43, -1); eq("match_status", 44, -1);
+    eq("match_status", 43, -1); eq("match_status", 44, -1); eq("match_status", 45, -1);
+    // Record sets: the 1 January purge (3,194 records of the calendar-year regulations), the 5 August World Cup groups (48 records)
+    // and reg 106's 27 December refiling in the old slots all leave the model's record set equal to the game's.
+    for (int pr : {43, 44, 45}) { eq("match_extra", pr, -1); eq("match_missing", pr, -1); }
+    eq("wc_pattern", 43, -1); eq("wc_pattern", 44, -1); eq("wc_pattern", 45, -1);
+    // The 1 January contract pass: the leaver set is a rule; renewals, new flags and moves are counted against the game (10 %).
+    for (const char* f : {"winter_leave_set", "winter_renewals_count", "winter_newflags_count", "winter_moves_count"}) eq(f, 45, -1);
+    // User-squad morale: match rolls, final-win bonus and the month-turn pass leave at most a handful of players off by more than 1.
+    eq("morale_user_gt1", 43, 36); eq("morale_user_gt1", 44, -1); eq("morale_user_gt1", 45, 19);
+    std::printf("user-squad players whose morale moved over the pairs: model %ld, game %ld\n", g_morale_changed[0], g_morale_changed[1]);
+    CHECK(std::labs(g_morale_changed[0] - g_morale_changed[1]) * 3 <= g_morale_changed[1]);
     // The 1 July switch (probe 42, 29 June -> 1 July and 30 June -> 1 July). Rules: the retirement set (flags and the state-3 youth rule), loan returns (6 of 402 were sold on after the return), records in
     // use, morale and the bits. Distributions: renewals, regen placement, development by age and by ability.
     auto le = [&](const std::string& f, long max) {

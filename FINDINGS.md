@@ -1956,6 +1956,17 @@ What changed: `run_season_switch` now follows the game on retirements and loan r
 - **Also at the switch:** CPU club players not on loan gain 1 morale (83 mismatches left of 1,153), +0x13C bits 4 and 5 are cleared, and a deal clears the listing bits.
 - **No block is draw-exact:** probe 42 logged no draws, and probe 40's post-switch log shows draws only at four watched sites. 44 of 44 ctest.
 
+### 2026-11-09: year-turn purge, winter switch, World Cup groups, reg 106 refile, user-squad morale (Track C, pes-porter)
+
+What changed: the five drifts of the consistency replay are modelled in `run_day` and checked in `ml_consistency`.
+
+- **The 1 January purge (probable):** season events due on day 0 (events table 0x14298CA30, include keys 1, 2 and 4) re-run their include-table regulations (0x14298CB60). `Competition_Season_FillEntrantLists` calls `ResetRegulation` (0x141363040) on each, and that frees every record. 45 of the 45 regulations with include key 2 or 4 lose all their records (3,194), and none with another key loses any. Nothing new is filed that day. Correction: `edit45_se8` is a snapshot in the middle of `FillEntrantLists` (at the 8th `SetEntrants`), not the end of the step.
+- **Winter switch (`run_winter_switch`, `run_winter_day`):** every CPU player flagged in +0x13C bit 26 for the February window leaves his club (566 of 566, exact). The renewals, the new summer flags and the January moves are fitted: model against game 4,044 / 3,986 renewals, 651 / 670 flags, 458 / 500 moves.
+- **World Cup groups (reg 34, probable):** event key 10 on 5 August runs `Competition_WorldCup_BuildGroups` (0x14135D830). The top N (+0x304 bits 20 to 23) of each qualifying group of regs 36 to 40 enter. Probe 43 and 44: the 32 teams and all 48 records (slots 6692 to 6739, rounds and dates from 0x14298E288) equal the game's. The pot and confederation draw (`Competition_WorldCup_Draw` 0x14155B160) is not ported; the two probes drew different orders, and the model shuffles.
+- **Reg 106 refile (probable):** event key 7 (27 December) frees and refiles reg 106's 6 records in slots 7011 to 7016, dated 2, 5 and 8 January 2022 (0x14298E788). How the game picks the four new clubs is unknown; the model refiles the old four. Regs 108 (key 8, day 114) and 56 (key 9, day 216) follow the same event pattern and are not modelled.
+- **User-squad morale (`MlOptions::user_match_morale`, off by default so the logged replays keep their draw counts):** `MatchSim_PostMatchDraw` (0x141508690, read) gives +1 to a player who played when `Below(99)` < 20, and −1 to every other squad player when it is ≤ 14. Winning a final lifts the whole squad (+3 Club World Cup, +1 UEFA Super Cup; guess from two cases). The ±7 swings are a month-turn pass whose code was not found, fitted from 100 player-steps: no appearance in the month loses min(morale, 6 up to age 25, 7 above), and each match played gains 3. Players off by more than 1 went from 23–27 to 0–3 per step.
+- 44 of 44 ctest. **Remaining:** the World Cup draw, reg 106's club pick, the month-turn morale code, regs 108 and 56, the 1 January list refills of regs 29, 163 and 131, the 1 February expiry (no dump reaches it).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

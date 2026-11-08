@@ -136,7 +136,20 @@ int main() {
       const int64_t stop2 = pes::ml::day_number(pes::ml::make_date(v.year + 1, 6, 28));
       int steps2 = 0;
       size_t played2 = 0, fills = 0, po2 = 0, groups2 = 0, kos2 = 0, draws2 = 0, lists2 = 0, builds2 = 0, cwc2 = 0;
+      // The game frees the Libertadores and AFC knockouts of the ending year on 1 January (the calendar-year regulations' records
+      // go: FINDINGS 2026-11-09), so their completion is read in the last step of 2021.
+      size_t lib_n = 0, lib_done = 0, afc_n = 0, afc_done = 0;
+      uint32_t lib_winner = pes::competition::kInvalidTeamHandle, afc_winner = lib_winner;
       while (pes::ml::day_number(v.date) < stop2 && steps2 < 500) {
+        if ((v.date & 0xFFFF) == 2021) {
+          lib_n = lib_done = afc_n = afc_done = 0;
+          for (const auto& m : v.matches) {
+            if (m.reg == 10) { ++lib_n; lib_done += m.played || m.recorded; }
+            if (m.reg == 16) { ++afc_n; afc_done += m.played || m.recorded; }
+          }
+          lib_winner = pes::ml::cup_winner(v, 10);
+          afc_winner = pes::ml::cup_winner(v, 16);
+        }
         pes::ml::DayReport r;
         pes::ml::run_day(v, tab, r2, &r, opt);
         played2 += r.matches_played;
@@ -154,23 +167,21 @@ int main() {
       for (const auto& m : v.matches)
         if ((m.reg == 4 || m.reg == 6)) { ++ko_records; ko_played += m.played; }
       // Libertadores and AFC knockouts (regs 10, 16) are carried over from season 1 (8 and 16 records already played);
-      // their later rounds are filled by the round draws and the bracket and must all be played by 28 June.
-      size_t lib_n = 0, lib_done = 0, afc_n = 0, afc_done = 0;
-      for (const auto& m : v.matches) {
-        if (m.reg == 10) { ++lib_n; lib_done += m.played || m.recorded; }
-        if (m.reg == 16) { ++afc_n; afc_done += m.played || m.recorded; }
-      }
+      // their later rounds are filled by the round draws and the bracket and must all be played by the end of 2021 (counted above).
       std::printf("season 2: round draws %zu (regs 4, 6, 10, 16)\n", draws2);
       std::printf("season 2: Libertadores knockout %zu of %zu records played (winner %x), AFC knockout %zu of %zu (winner %x)\n",
-                  lib_done, lib_n, pes::ml::cup_winner(v, 10), afc_done, afc_n, pes::ml::cup_winner(v, 16));
+                  lib_done, lib_n, lib_winner, afc_done, afc_n, afc_winner);
       CHECK(lib_n == 29 && lib_done == lib_n && afc_n == 30 && afc_done == afc_n);
-      CHECK(pes::ml::cup_winner(v, 10) != pes::competition::kInvalidTeamHandle && pes::ml::cup_winner(v, 16) != pes::competition::kInvalidTeamHandle);
+      CHECK(lib_winner != pes::competition::kInvalidTeamHandle && afc_winner != pes::competition::kInvalidTeamHandle);
       std::map<int, int> open_by_reg;
       for (const auto& m : v.matches)
         if (m.reg >= 1024 && ((m.reg & 0x3FF) == 3 || (m.reg & 0x3FF) == 5)) { ++group_records; group_played += m.played; }
       size_t icc_open = 0;  // the next International Champions Cup (regs 105 / 107, filed on day 175, dated August) is still ahead
       for (const auto& m : v.matches) {
         if (!m.played && !m.recorded && (m.reg == 105 || m.reg == 107) && pes::ml::day_number(m.date) > stop2) { ++icc_open; continue; }
+        // The 2022 Libertadores and AFC knockouts (regs 10, 16) are created once the 2021 records are freed on 1 January; their later rounds are dated after 28 June.
+        if (!m.played && !m.recorded && (m.reg == 10 || m.reg == 16) && pes::ml::day_number(m.date) > stop2) continue;
+        if (!m.played && !m.recorded && m.reg >= 1024 && (m.reg & 0x3FF) == 34 && pes::ml::day_number(m.date) > stop2) continue;  // the 2022 World Cup groups, filed on 5 August 2021, dated July 2022
         if (!m.played && !m.recorded) { ++open; ++open_by_reg[m.reg]; }
       }
       std::printf("season 2: %d day steps, %zu matches, %zu bracket fills, %zu playoffs; %zu records unplayed; group stages created %zu, "
@@ -197,7 +208,7 @@ int main() {
       CHECK(v.reg_teams[8].size() == 8 && v.reg_teams[9].size() == 32 && v.reg_teams[15].size() == 32);
       CHECK(open == 0 && po2 == 2 && fills > 20 && icc_open == 12);
       CHECK(groups2 == 2 && group_records == 240 && group_played == 240);
-      CHECK(kos2 == 2 && ko_records == 29 + 61 && ko_played == ko_records);
+      CHECK(kos2 == 4 && ko_records == 29 + 61 && ko_played == ko_records);  // CL, EL and the new Libertadores and AFC knockouts
       CHECK(pes::ml::cup_winner(v, 4) != pes::competition::kInvalidTeamHandle && pes::ml::cup_winner(v, 6) != pes::competition::kInvalidTeamHandle);
     }
   }

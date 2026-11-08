@@ -1,0 +1,3 @@
+$$ PlayerEvent_Roll after its Below(10000): eax = value, ebp = event type, player ref at rsp+0xA8, manager pointer.
+.printf "PE p %p t %d r %d m %p\n", poi(@rsp+0xa8), @ebp, @eax, poi(0x1436fcd98)
+gc

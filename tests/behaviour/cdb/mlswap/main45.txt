@@ -1,0 +1,7 @@
+$$ Probe 45, season 2 from the furthest save to the Libertadores (28 Nov 2021) and AFC (21 Nov 2021) finals. MatchSim_RunDay (0x141333AD0): DAY line every day, an EditData dump per new day from day 318 (up to 20). Competition_Regulation_SetEntrants (0x141522B50) and Competition_Season_DrawByRegulation (0x14155A600): regulation id and list contents with the stack (black-box view of the next-season lists). PlayerEvent_Roll draw (0x140F62852) as in probe 44.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t4 = 0
+r $t7 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct45.txt" ld:imm32
+g

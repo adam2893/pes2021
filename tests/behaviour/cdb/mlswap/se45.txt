@@ -1,0 +1,6 @@
+$$ SE: regulation id (cx) and the u32 list of the vector at rdx, then the stack.
+r $t5 = (poi(@rdx+8)-poi(@rdx))/4
+.printf "SE reg %d n %d\n", @cx & 0xffff, @$t5
+.if ((@$t5 > 0) & (@$t5 < 0n300)) { dd poi(@rdx) L@$t5 }
+k 8
+gc

@@ -135,3 +135,5 @@
 0x14298df60	table	Competition_Calendar_DatesCase1_Reg6	confirmed	no	date case 1, id 6: 9 rows (days 48, 55, 69, 76, 97, 104, 118, 125, 139); equal to season 1 reg 6 record dates (2026-11-08)
 0x14298e018	table	Competition_Calendar_DatesCase1_Reg2	probable	no	date case 1, id 2: 2 rows (the CL playoff legs) (2026-11-08)
 0x142984f60	table	PlayerDev_PhaseClassRows	probable	no	23 rows of 0x24 bytes per development phase: byte 0 the finance income class (Finance_PlayerMonthlyIncome), byte 1 the condition-boost class, five trait ids at +0x10 (2026-11-08)
+0x142989d58	table	Finance_ItemScheduleTable	confirmed	no	6 pairs {item, schedule}: (0,1) (1,1) (2,0) (3,0) (4,1) (5,1) (2026-11-08)
+0x1401e7130	site	Competition_KickoffConfig_StaticInit	confirmed	no	straight-line static initialiser of Competition_KickoffConfig_Table (7087 stores, ends 0x1401F987D, no .pdata entry); src/tools/analysis/kotable.py replays it (2026-11-08)

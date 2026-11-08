@@ -292,6 +292,7 @@ function	Pesdb_LoadTables	0x1414f2460	0x1414f2460	48 8B C4 55 41 54 41 55 41 56 
 function	Competition_RegulationLoader_ParseRecord	0x1414f7e80	0x1414f7e80	48 89 5C 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 02
 function	Derby_Pack	0x1414fd750	0x1414fd750	4C 8B D1 45 85 C0 75 ?? 0F B7 42 08
 function	Competition_KickoffConfig_Get	0x1414fdbc0	0x1414fdbc0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 54 41 56 41 57 4C 8D 25 ?? ?? ?? ??
+function	Competition_KickoffConfig_CopyAll	0x1414fdde0	0x1414fdde0	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 88 54 24 10 57 41 54 41 55 41 56 41 57 48 81 EC 30 01 00 00
 function	Lineup_SortPicks	0x1414ff560	0x1414ff560	48 3B CA 0F 84 ?? ?? ?? ?? 48 89 5C 24 20
 function	Lineup_CandidateLess	0x1414ffe80	0x1414ffe80	40 55 57 41 54 4C 8B 05 ?? ?? ?? ??
 function	Lineup_BuildCandidates	0x1415002d0	0x1415002d0	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E9 48 81 EC 98 00 00 00 48 C7 45 EF FE FF FF FF
@@ -368,7 +369,11 @@ function	Competition_LibertadoresGroups_Draw	0x14155cf60	0x14155cf60	40 57 48 83
 function	Competition_Season_DrawPots	0x14155d5c0	0x14155d5c0	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 17 FE FF FF FF 48 89 9C 24 D0 00 00 00 4C 8B E2
 function	Finance_AddWageBudget	0x1415659d0	0x1415659d0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 40 48 8B 03 85 C0 75 ?? 33 C9 EB ?? B9 FF E0 F5 05 3B C1 7D ?? BA 01 1F 0A FA 8B C8 3B C2 0F 4E CA 41 8B 90 08 CC 6E 01
 function	Finance_AddTransferBudget	0x141565d90	0x141565d90	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 40 48 8B 03 85 C0 75 ?? 33 C9 EB ?? B9 FF E0 F5 05 3B C1 7D ?? BA 01 1F 0A FA 8B C8 3B C2 0F 4E CA 41 8B 90 F4 CB 6E 01
+function	Finance_ItemSchedule	0x141566b50	0x141566b50	4C 8D 0D ?? ?? ?? ?? 33 D2 4D 8B C1 0F 1F 40 00 41 39 08 74 ?? FF C2 49 83 C0 08 83 FA 06
+function	Finance_PrizeForStage	0x141566f10	0x141566f10	40 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 89 74 24 58 48 8B FA 0F B7 D9
+function	Finance_PrizePayoutValue	0x1415670e0	0x1415670e0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 40 0F 29 74 24 30 48 8B FA
 function	Finance_SeasonValue	0x141567d00	0x141567d00	89 4C 24 08 57 48 83 EC 20 E8 ?? ?? ?? ?? 48 8B 78 48
+function	Finance_ClubPopularityRatio	0x141567e40	0x141567e40	48 89 5C 24 08 57 48 83 EC 30 48 8B F9 E8 ?? ?? ?? ?? 8B 17
 function	Finance_WageHeadroom	0x141567ef0	0x141567ef0	40 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 38 33 F6
 function	Finance_InitClub	0x1415698f0	0x1415698f0	48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 70 48 C7 40 A8 FE FF FF FF 48 89 58 10 48 89 68 18 48 89 70 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 68 48 89 54 24 38
 function	Player_TeamImportance	0x14156fdb0	0x14156fdb0	48 8B C4 4C 89 40 18 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A8 00 00 00
@@ -420,6 +425,7 @@ function	BallPlayer_DurationCheck	0x142110ac0	0x142110ac0	48 89 6C 24 10 48 89 7
 function	BallPlayer_MainEval	0x142110d30	0x142110d30	48 89 54 24 10 53 55 57 41 55 41 56 41 57 48 81 EC A8 00 00 00
 function	BallPlayer_AnswerProcessor	0x14211f090	0x14211f090	48 8B C4 44 89 40 18 48 89 50 10 48 89 48 08 55
 function	BallPlayer_TeamEval	0x15b5d8340	0x15b5d8340	48 85 C9 74 ?? 53 48 83 EC 20 48 89 CB
+site	Competition_KickoffConfig_StaticInit	0x1401e7130	0x1401e7130	8B 05 ?? ?? ?? ?? 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? 00 00 00 00 C7 05 ?? ?? ?? ?? 00 00 00 00 C7 05 ?? ?? ?? ?? D6 00 66 00
 site	sub_1406E5FCC@wiki_ragdoll_Ayashii	0x1406e6064	0x1406e6064	DD 00 03 48 8D 15 42 8A EF 01 48 8B 88 70 02 00 00
 site	sub_1406E5FCC@lea_str_ragdoll_Ayashii	0x1406e6067	0x1406e6067	48 8D 15 ?? ?? ?? ?? 48 8B 88 70 02 00 00
 site	sub_1406F0AA0@lea_str_SetLyaer	0x1406f0bdd	0x1406f0bdd	48 8D 15 ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 4C 24 68

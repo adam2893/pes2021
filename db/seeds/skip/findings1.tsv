@@ -102,3 +102,4 @@
 0x144b2ddc0	relocated (.impdata) helper used by ML_UserMatch_Prepare for a per-player threshold; not read
 0x140efd220	caller of Finance_AddTransferBudget, candidate for the monthly transfer-budget rise; not read (2026-11-08)
 0x140efda70	caller of Finance_AddTransferBudget, candidate for the monthly transfer-budget rise; not read (2026-11-08)
+0x1401f987d	end (ret) of Competition_KickoffConfig_StaticInit, cited as its extent

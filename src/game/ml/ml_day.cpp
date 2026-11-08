@@ -173,7 +173,8 @@ int64_t next_stop_day(const World& w, int64_t today) {
     const int doy = day_of_year(d);
     if (doy >= 0 && size_t(doy) < w.events.size())
       for (uint16_t ty : w.events[size_t(doy)])
-        if (ty != 0x24 && ty != 0x25 && ty != 0x28) return n;
+        // 0x22 and 0x23 (10 December 2021, a day with no match): the game did not stop there, probe 45 dump 11 -> 12.
+        if (ty != 0x22 && ty != 0x23 && ty != 0x24 && ty != 0x25 && ty != 0x28) return n;
   }
   return 0;
 }
@@ -614,6 +615,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // value at MatchSim_RunDay entry; the duty of today lands after today's matches).
   set_duty_stamina(w, t, w.day, /*strict=*/true);
 
+  // +0x13C >> 6 & 0xFFF rises by one per step for every player who played (flag +0xC bit 22) in a match dated in the step,
+  // capped at 3000: probe 44, 1,737 of 1,738 players on one step, the other at the cap (confirmed, 7 steps). Code not found.
+  // shortcut: players who came on as substitutes are not tracked, so only starters rise.
+  auto bump_f13c = [&](uint32_t idx) {
+    Player& p = w.players[idx];
+    if (p.f13c < 3000) { ++p.f13c; p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6; }
+  };
+
   // 1. CPU matches dated today.
   bool club_match = false, user_match_today = false;
   for (Match& m : w.matches) {
@@ -637,6 +646,22 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           for (size_t k = 0; k < 11; ++k)
             if (tm->slots[k] < tm->roster.size()) w.players[tm->roster[tm->slots[k]]].last_played = m.date;
       user_match_done();
+      // The XI that played: the loaded lineup of a recorded match, else the stored starters.
+      auto xi_of = [&](const Team* tm, size_t side) {
+        std::vector<uint32_t> xi = m.lineup[side];
+        for (size_t k = 0; xi.empty() && k < 11; ++k)
+          if (tm->slots[k] < tm->roster.size()) xi.push_back(tm->roster[tm->slots[k]]);
+        return xi;
+      };
+      // The user's side loses stamina as in the simulated branch below (probe 44 days 1 -> 2: 11 of 11 user starters
+      // dropped 19 to 21 in the step of a user match the model skipped). f13c rises for everybody who played.
+      for (size_t side = 0; side < 2; ++side) {
+        const Team* tm = side == 0 ? h : a;
+        for (uint32_t idx : xi_of(tm, side)) {
+          bump_f13c(idx);
+          if (tm->user) w.players[idx].stamina = pes::team::post_match_stamina(w.players[idx].stamina, 90, w.players[idx].gk);
+        }
+      }
       continue;
     }
     block(Block::Match, m.record, [&] {
@@ -648,7 +673,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       for (int k : out.xi_away) m.lineup[1].push_back(a->roster[size_t(k)]);
       // shortcut: the final XI stands for the entries flagged as played; players substituted off are not tracked.
       for (const auto& side : m.lineup)
-        for (uint32_t idx : side) w.players[idx].last_played = m.date;
+        for (uint32_t idx : side) { w.players[idx].last_played = m.date; bump_f13c(idx); }
       // Team_AutoSelectLineup writes the CPU side's starters into its formation slot map (slots 0..10), which later
       // readers of the day (the weekly roll's XI flag) see.
       for (auto [tm, st] : {std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.home), &out.start_home},
@@ -1503,6 +1528,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     if (user_match) block(Block::UserMatchRoll, 0, [&] { rng.below(100); });
   }
 
+  // 8b. The step into a new calendar year: every player record in use gets age + 1 and +0x13C bits 4 and 5 cleared,
+  // before the player-event roll (probe 45 dump 20 -> edit45_se8, 1 January: 17,289 of 17,289 records in use,
+  // 0 of 7,712 unused; bits cleared on 1,983 of 1,983). Code not found. probable.
+  if (((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF) != (w.date & 0xFFFF))
+    for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
+      if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
+
   // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the
   // block draws nothing (the pending-event list and manager lists it needs are not in EditData).
   if (present(Block::Transfer, true))
@@ -1738,7 +1770,8 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
         regens.push_back({idx, rating_of(w, idx, t), 16, 0, 0});
         ++rep.retired;
       } else {
-        ++w.players[idx].age;
+        // No ageing here: ages change on 1 January (run_day), not on 1 July (probe 42 days 180 -> 181: 24,243 of
+        // 24,243 kept players have the same age; only the regens differ).
         keep.push_back(idx);
       }
     }

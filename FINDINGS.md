@@ -1902,6 +1902,34 @@ What changed: `PlayerEvent_Roll` is ported (`src/game/ml/player_event.{h,cpp}`) 
   The probe: dump the mode object passed to `PlayerEvent_DailyStep_ML` (its event vector at +0xC0..+0xC8, 0x2C-byte records), the tracker and the manager object after the roll, and log the pending-maturity draw (0x140F62B15) and the hit draw (0x140F628D3) with the player, for about 10 consecutive days around 31 January.
 - **Also found:** on the step reaching 1 January, every age goes up by 1 and +0x13C bits 4 and 5 are cleared (dump 20 against `edit45_se8`, the user's players). **probable**. The day driver only aged players at the season switch; fixed in the next item.
 
+### 2026-11-09: consistency replay of probes 43, 44 and 45 (Track C, pes-porter)
+
+What changed: a new test, `ml_consistency`, replays 70 consecutive dump pairs through `run_day` (user results and lineups preset from the next dump) and compares field by field. Four drifts are fixed in `src/game/ml/ml_day.cpp`.
+
+- **1 January ageing (probable):** on the step that crosses into a new calendar year, every record in use ages by 1 and has +0x13C bits 4 and 5 cleared, before the player-event roll. Evidence: probe 45, dump 20 against `edit45_se8`: 17,289 of 17,289 records in use aged, 0 of 7,712 unused records changed, bits cleared on 1,983 of 1,983. The 1 July season switch does not age: probe 42's switch keeps the age of 24,243 of 24,243 kept players, so `run_season_switch` no longer ages anyone. No code found.
+- **The +0x13C factor (confirmed by data):** bits 6 to 17 rise by 1, capped at 3000, for every player who played a match in the step. Probe 44: 1,737 of 1,738 and 86 of 88, and every exception is at 3000. This also makes the user squad's fan counter exact.
+- **User-match stamina:** a skipped user match now applies `post_match_stamina` to the played XI (the loaded lineup, else the stored starters).
+- **Stop rule:** calendar events 0x22 and 0x23 do not make a stop (10 December 2021 had only those, and the game did not stop). **probable**, one case.
+- **After the fixes**, equal pairs (probe 43 / 44 / 45):
+  - age: 37/37, 13/13, 20/20;
+  - user-squad +0x13C factor: 35/37, 13/13, 20/20;
+  - fan counter: 35/37, 13/13, 20/20;
+  - user-squad stamina: 37/37, 13/13, 17/20;
+  - finance block: 32/37, 11/13, 20/20;
+  - days out: 37/37, 13/13, 19/20;
+  - created match records: 36/37, 12/13, 20/20;
+  - regulation lists: 35/37, 12/13, 16/20;
+  - probe 45 stop days: 19 of 20.
+  Condition, morale and CPU players' stamina and factor stay random-dependent. 43 of 43 ctest.
+- **Drifts found and not yet modelled:**
+  1. On 1 January the recorded records of 49 calendar-year regulations disappear (3,194 records; calendar-year leagues and the Libertadores and AFC families), while 2021-22 regulations stay. No rule was found in the regulation words.
+  2. On the step to 1 January, 4,698 contracts, 3,872 wages and 1,073 clubs change: a winter version of the season switch's renewals and moves.
+  3. On 5 August 2021 the game files 48 reg 34 records (8 children × 6, dated 3 to 9 July 2022) and fills reg 34's list.
+  4. Record slots are recycled (7011, reg 106, reused for a 2 January 2022 match).
+  5. User-match morale changes (±1 to ±7).
+  6. The stop days of 29 November, 16 December and 19 December come from matches filed after dump 1.
+  7. User player 294's stamina falls 3 a day (national duty, guessed).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

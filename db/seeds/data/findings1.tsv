@@ -131,3 +131,6 @@
 0x14298fda8	table	Competition_Calendar_DatesCase29	confirmed	no	date case 29 (regs 83, 84): {165, 0x2E, 0}, {168, 0x2E, 1}, {171, 0x35, 0}, {174, 0x35, 1}; the probe 40 playoff dates (2026-11-08)
 0x1434fdf00	global	Competition_KickoffConfig_Table	probable	no	runtime per-regulation kick-off configuration, 0x108 bytes per row keyed by regulation id (Competition_KickoffConfig_Get); built at runtime, not in the exe image (2026-11-08)
 0x14298dfd0	table	Competition_Calendar_DatesCase1_Groups	confirmed	no	date case 1 rows for ids 3 and 5: 6 {day, round, flags} rows, the CL group-stage dates (EL one day later); probe 43 dump 26 records 6740-6979 (2026-11-08)
+0x14298df00	table	Competition_Calendar_DatesCase1_Reg4	confirmed	no	date case 1, id 4: 7 {day, round, flags} rows (days 54, 75, 96, 103, 117, 124, 149); equal to season 1 reg 4 record dates (probe 38) (2026-11-08)
+0x14298df60	table	Competition_Calendar_DatesCase1_Reg6	confirmed	no	date case 1, id 6: 9 rows (days 48, 55, 69, 76, 97, 104, 118, 125, 139); equal to season 1 reg 6 record dates (2026-11-08)
+0x14298e018	table	Competition_Calendar_DatesCase1_Reg2	probable	no	date case 1, id 2: 2 rows (the CL playoff legs) (2026-11-08)

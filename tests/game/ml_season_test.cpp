@@ -125,8 +125,7 @@ int main() {
   CHECK(leagues && rho_sum / leagues >= 0.6);
   CHECK(gg > 0 && std::fabs(mg - gg) / gg <= 0.25);
   // Season 2 in full, from probe 44's first dump (day 213, preseason) to 28 June: every match record the world holds
-  // must be played. shortcut: the continental competitions created during the season (CL/EL groups and knockouts,
-  // child regulations (k << 10) | reg) are not created by the driver, so they are absent rather than unfinished.
+  // must be played. The CL / EL groups (children (k << 10) | reg) and knockouts (regs 4, 6) are created by the driver.
   {
     const auto s2 = slurp(std::string(priv) + "/probe44/edit44_1.bin");
     if (s2.empty()) std::printf("probe 44 dump missing: season 2 part skipped\n");
@@ -136,7 +135,7 @@ int main() {
       r2.s = {123456789u, 362436069u, 521288629u, 88675123u};
       const int64_t stop2 = pes::ml::day_number(pes::ml::make_date(v.year + 1, 6, 28));
       int steps2 = 0;
-      size_t played2 = 0, fills = 0, po2 = 0, groups2 = 0;
+      size_t played2 = 0, fills = 0, po2 = 0, groups2 = 0, kos2 = 0;
       while (pes::ml::day_number(v.date) < stop2 && steps2 < 500) {
         pes::ml::DayReport r;
         pes::ml::run_day(v, tab, r2, &r, opt);
@@ -144,19 +143,26 @@ int main() {
         fills += r.bracket_fills;
         po2 += r.playoffs_created;
         groups2 += r.group_stages_created;
+        kos2 += r.knockouts_created;
         ++steps2;
       }
-      size_t open = 0, group_records = 0, group_played = 0;
+      size_t open = 0, group_records = 0, group_played = 0, ko_records = 0, ko_played = 0;
+      for (const auto& m : v.matches)
+        if ((m.reg == 4 || m.reg == 6)) { ++ko_records; ko_played += m.played; }
       std::map<int, int> open_by_reg;
       for (const auto& m : v.matches)
         if (m.reg >= 1024 && ((m.reg & 0x3FF) == 3 || (m.reg & 0x3FF) == 5)) { ++group_records; group_played += m.played; }
       for (const auto& m : v.matches)
         if (!m.played && !m.recorded) { ++open; ++open_by_reg[m.reg]; }
       std::printf("season 2: %d day steps, %zu matches, %zu bracket fills, %zu playoffs; %zu records unplayed; group stages created %zu, "
-                  "group records %zu (%zu played)\n", steps2, played2, fills, po2, open, groups2, group_records, group_played);
+                  "group records %zu (%zu played); knockout stages created %zu, records %zu (%zu played), CL winner %x, EL winner %x\n",
+                  steps2, played2, fills, po2, open, groups2, group_records, group_played, kos2, ko_records, ko_played,
+                  pes::ml::cup_winner(v, 4), pes::ml::cup_winner(v, 6));
       for (const auto& [reg, n] : open_by_reg) std::printf("  reg %d: %d unplayed\n", reg, n);
       CHECK(open == 0 && po2 == 2 && fills > 20);
       CHECK(groups2 == 2 && group_records == 240 && group_played == 240);
+      CHECK(kos2 == 2 && ko_records == 29 + 61 && ko_played == ko_records);
+      CHECK(pes::ml::cup_winner(v, 4) != pes::competition::kInvalidTeamHandle && pes::ml::cup_winner(v, 6) != pes::competition::kInvalidTeamHandle);
     }
   }
   std::printf(fails ? "FAILED\n" : "ml_season ok\n");

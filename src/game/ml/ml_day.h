@@ -116,9 +116,11 @@ struct MlTables {
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
   std::vector<pes::competition::RoundDate> playoff_dates;  // date case 29 (regs 83, 84): {day of year, round, flags}
   std::vector<pes::competition::RoundDate> group_dates;    // date case 1, ids 3 and 5 (CL and EL groups): 6 rounds
+  std::vector<pes::competition::RoundDate> cl_ko_dates;    // date case 1, id 4 (CL knockouts): 7 entries
+  std::vector<pes::competition::RoundDate> el_ko_dates;    // date case 1, id 6 (EL knockouts): 9 entries
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
-           playoff_dates.size() == 4 && group_dates.size() == 6;
+           playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9;
   }
 };
 
@@ -168,6 +170,7 @@ struct DayReport {
   size_t ko_draws = 0;                   // in-season knockout draws (next round filled)
   size_t playoffs_created = 0;           // promotion playoffs filed (regs 83, 84)
   size_t group_stages_created = 0;       // CL / EL group stages filed (regs 3, 5)
+  size_t knockouts_created = 0;          // CL / EL knockout stages filed after the groups (regs 4, 6)
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
   size_t cond_teams = 0, cond_players = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
@@ -187,6 +190,13 @@ std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
 uint32_t league_champion(const World& w, int reg);
 // Cup winner = winner of the regulation's last played record (aggregate with extra time, then penalties).
 uint32_t cup_winner(const World& w, int reg);
+
+// Files the CL (ko_reg 4) or EL (ko_reg 6) knockout stage from the finished group stage (children (k << 10) | 3 or 5):
+// the group tables (head-to-head first), the pairing of the first round, every round's match records at the lowest
+// free record indices with their dates, reg_teams[ko_reg] = the pairing list. The EL takes the CL group thirds as
+// extras, so the CL groups must be finished too. False (world untouched) when a group is unfinished, the stage
+// exists, or the pairing fails. run_day calls it on the day the last group match is played.
+bool create_continental_knockout(World& w, const MlTables& t, int ko_reg);
 
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.

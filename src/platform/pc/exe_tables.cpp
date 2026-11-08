@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <iterator>
+#include <tuple>
 
 #include "pc/pe_read.h"
 
@@ -129,6 +130,14 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   if (gr.size() == 6 * 12)
     for (size_t i = 0; i < 6; ++i)
       t.group_dates.push_back({int32_t(pe_u32(gr, i * 12)), int32_t(pe_u32(gr, i * 12 + 4)), int32_t(pe_u32(gr, i * 12 + 8))});
+  // The same case's lists for id 4 (7 entries at 0x14298DF00) and id 6 (9 entries at 0x14298DF60): CL / EL knockouts.
+  for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::competition::RoundDate>*>{0x14298DF00, 7, &t.cl_ko_dates},
+                            {0x14298DF60, 9, &t.el_ko_dates}}) {
+    const std::string kr = pe_read(exe, va, n * 12);
+    if (kr.size() == n * 12)
+      for (size_t i = 0; i < n; ++i)
+        dst->push_back({int32_t(pe_u32(kr, i * 12)), int32_t(pe_u32(kr, i * 12 + 4)), int32_t(pe_u32(kr, i * 12 + 8))});
+  }
   return t;
 }
 

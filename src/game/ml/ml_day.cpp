@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "competition/group_draw.h"
+#include "competition/knockout_draw.h"
 #include "match/match_day.h"
 #include "team/condition.h"
 #include "team/development.h"
@@ -201,6 +202,96 @@ uint32_t cup_winner(const World& w, int reg) {
   return (th != ta ? th > ta : g.pen_home > g.pen_away) ? last->home : last->away;
 }
 
+// Group table of one child regulation, best first. UEFA tie-break: head-to-head first (the game's group tables;
+// season 1: 2 of 20 groups need it to match the drawer's input, EL groups 3 and 6).
+static std::vector<uint32_t> group_order(const World& w, int id, bool& complete) {
+  std::vector<pes::competition::PlayedMatch> pm;
+  size_t all = 0;
+  for (const Match& m : w.matches)
+    if (m.reg == id) {
+      ++all;
+      if (m.played || m.recorded) pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
+    }
+  complete = all > 0 && pm.size() == all;
+  std::vector<uint32_t> out;
+  for (const auto& r : pes::competition::league_table(pm, true)) out.push_back(r.team);
+  return out;
+}
+
+bool create_continental_knockout(World& w, const MlTables& t, int ko) {
+  using pes::competition::KnockoutTeam;
+  constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
+  if ((ko != 4 && ko != 6) || t.cl_ko_dates.size() != 7 || t.el_ko_dates.size() != 9) return false;
+  for (const Match& m : w.matches) if (m.reg == ko) return false;
+  // Competition_Season_ProgressionSwitch case 3 / 5 then DrawByRegulation(4 / 6) -> 0x14155CE60 (KnockoutDraw_Setup,
+  // KnockoutDraw_Pair): input = per group the winner then the runner-up, then (EL) the 8 CL third-placed clubs in group order.
+  std::vector<uint32_t> in;
+  for (auto [base, groups, take] : {std::tuple<int, int, int>{ko == 4 ? 3 : 5, ko == 4 ? 8 : 12, 2}, {3, 8, 3}}) {
+    if (take == 3 && ko != 6) break;
+    for (int k = 1; k <= groups; ++k) {
+      bool done = false;
+      const auto tab = group_order(w, (k << 10) | base, done);
+      if (!done || tab.size() != 4) return false;
+      if (take == 2) { in.push_back(tab[0]); in.push_back(tab[1]); }
+      else in.push_back(tab[2]);
+    }
+  }
+  auto key_of = [&](uint32_t h) {
+    const Team* tm = w.team_of(h);
+    KnockoutTeam k{h, 0xFFFFFFFFu, uint16_t(tm ? tm->country : 0xFFFF), 0xFFFF};
+    for (const auto& lk : w.league_keys)
+      if (std::find(lk.teams.begin(), lk.teams.end(), h) != lk.teams.end()) { k.league = uint16_t(lk.key); k.country = 0xFFFF; break; }
+    return k;
+  };
+  std::vector<KnockoutTeam> keyed, a, b;
+  for (uint32_t h : in) keyed.push_back(key_of(h));
+  pes::competition::knockout_lists(keyed, ko == 4 ? 8 : 12, a, b);
+  const auto pairs = pes::competition::pair_knockout(a, b);
+  if (!pairs) return false;
+  const auto rw = w.reg_words.find(ko);
+  const uint32_t w304 = rw != w.reg_words.end() ? rw->second.w304 : 0;
+  pes::competition::DateCaseData dc;
+  dc.rows[2] = t.cl_ko_dates;
+  dc.rows[3] = t.el_ko_dates;
+  const auto dates = pes::competition::fixture_dates(1, uint32_t(ko), {}, dc).value_or(std::vector<pes::competition::RoundDate>{});
+  // shortcut: only the final is one leg (both regulations' date lists carry flag 2 for round 0x35 only); the leg rule
+  // IsSingleLegRound is not evaluated from the regulation row.
+  const auto km = pes::competition::knockout_matches(*pairs, {}, [](uint32_t round) { return round == 0x35; });
+  std::set<uint32_t> used;
+  for (const Match& m : w.matches) used.insert(m.record);
+  uint32_t next_rec = 0;
+  for (const auto& lm : km) {
+    while (used.count(next_rec)) ++next_rec;
+    used.insert(next_rec);
+    Match m;
+    m.record = next_rec;
+    m.reg = ko;
+    m.round = int(lm.round);
+    for (const auto& d : dates)
+      if (uint32_t(d.round) == lm.round && uint32_t(d.flags) == lm.kind) {
+        m.date = date_from_day_number(day_number(make_date(w.year + (w.day >= 180 && d.day < 180), 1, 1)) + d.day);
+        break;
+      }
+    m.home = lm.slot14 == pes::competition::kBye ? kInv : lm.slot14;
+    m.away = lm.slot18 == pes::competition::kBye ? kInv : lm.slot18;
+    m.rules.leg = int(lm.kind);
+    m.rules.penalties = lm.kind != 0 && (w304 >> 3 & 1);
+    m.rules.extra_time = lm.kind != 0 && (w304 >> 4 & 1);
+    m.rules.away_goals = lm.kind == 1 && (w304 >> 5 & 1);
+    w.matches.push_back(m);
+    const int doy = day_of_year(m.date);
+    // The day tables of probe 38 are in ascending record order (133 of 135 days; the two others are a swapped
+    // pair of reg 1 finals and the event rows), so the record goes in at its sorted place, not at the end (the group stages' days happen to be last).
+    if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
+      auto& day = w.day_matches[size_t(doy)];
+      day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
+    }
+  }
+  std::sort(w.matches.begin(), w.matches.end(), [](const Match& x, const Match& y) { return x.record < y.record; });
+  w.reg_teams[ko] = *pairs;
+  return true;
+}
+
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
   DayReport local;
   DayReport& R = report ? *report : local;
@@ -350,7 +441,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // two-legged round finished today (its second legs, rules.leg 1, all played) and the round after it has empty
   // match records, the winners in match-record order go through Random_ShuffleTeams and fill the empty records in
   // pairs (first leg: earlier pick at home; return leg reversed). probe 38: 4 of 4 ties for both draws
-  // (cupdraw38.py). shortcut: two-legged rounds only; single-leg rounds and the season-end draws are not read.
+  // (cupdraw38.py). The semi-final -> final draw (two winners, one single-leg record) uses the same shuffle: probable, no
+  // capture logs it (the final's home side is the earlier pick). shortcut: the season-end draws are not read.
   {
     std::map<int, std::vector<Match*>> by_reg;
     for (Match& m : w.matches) by_reg[m.reg].push_back(&m);
@@ -362,18 +454,24 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       std::vector<Match*> today_second;
       for (Match* m : ms) if (m->played && m->date == w.date && m->rules.leg == 1) today_second.push_back(m);
       if (today_second.empty()) continue;
+      // EL round of 32 -> round of 16 is the fixed bracket below (probe 40: 8 of 8 ties in order).
+      if (reg == 6 && today_second.back()->round == 0x2E) continue;
       std::vector<Match*> empty;
       for (Match* m : ms)
         if (m->record > today_second.back()->record && m->home == pes::competition::kInvalidTeamHandle &&
-            m->away == pes::competition::kInvalidTeamHandle)
+            m->away == pes::competition::kInvalidTeamHandle && (empty.empty() || m->round == empty.front()->round))
           empty.push_back(m);
-      if (empty.size() < today_second.size()) continue;
+      // The next round holds one record per tie (single leg) or two; the final's draw pairs the two semi-final winners.
+      const size_t ties = today_second.size() / 2;
+      if (ties == 0 || (empty.size() != ties && empty.size() != 2 * ties)) continue;
+      const bool two_legs = empty.size() == 2 * ties;
       std::vector<uint32_t> winners;
       for (Match* m : today_second) winners.push_back(tie_winner(*m));
       block(Block::KnockoutDraw, uint32_t(reg), [&] { pes::competition::shuffle_teams(winners, rng); });
-      for (size_t k = 0; k + 1 < winners.size() && k + 1 < empty.size(); k += 2) {
-        empty[k]->home = winners[k]; empty[k]->away = winners[k + 1];
-        empty[k + 1]->home = winners[k + 1]; empty[k + 1]->away = winners[k];
+      for (size_t k = 0; k + 1 < winners.size(); k += 2) {
+        const size_t i = two_legs ? k : k / 2;
+        empty[i]->home = winners[k]; empty[i]->away = winners[k + 1];
+        if (two_legs) { empty[i + 1]->home = winners[k + 1]; empty[i + 1]->away = winners[k]; }
       }
       ++R.ko_draws;
     }
@@ -569,6 +667,23 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
 
+  // CL / EL knockout stages (Competition_Season_ProgressionSwitch cases 3 and 5 -> DrawByRegulation 4 / 6): on the day
+  // the last group match is played, CL first (its groups end a day before the EL's; the EL needs the CL thirds).
+  // probe 38 dump 1: the pairing list, 29 + 61 records, dates and round codes equal the game's (ml_knockouts_test).
+  // shortcut: the creation day (the last group match's) is assumed from the groups' own trigger; the filing draws
+  // are not modelled (runtime configuration).
+  for (int ko : {4, 6}) {
+    const int base = ko == 4 ? 3 : 5;
+    bool any = false, done = true, today_last = false;
+    for (const Match& m : w.matches)
+      if (m.reg >= 1024 && (m.reg & 0x3FF) == base) {
+        any = true;
+        done = done && (m.played || m.recorded);
+        today_last = today_last || (m.played && m.date == w.date);
+      }
+    if (any && done && today_last && create_continental_knockout(w, t, ko)) ++R.knockouts_created;
+  }
+
   // Playoff finals (regs 83, 84): when both ties are decided, the winners fill the final; the better-placed club
   // (the source league's table) hosts the last leg, so the single-leg final's home side and the two-leg final's second leg.
   // probe 40: 83 (3rd v 5th, single) and 84 (5th v 3rd first leg). probable (two finals).
@@ -590,15 +705,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     else { fin[0]->home = worse; fin[0]->away = better; fin[1]->home = better; fin[1]->away = worse; }
   }
 
-  // Fixed knockout brackets (every cup round except the CL/EL draws of regs 4 and 6 and the playoff finals of 83 and
-  // 84): when every tie of a round is decided, its winners in tie order fill the next round's empty sides in slot
+  // Fixed knockout brackets (every cup round except the CL/EL draws of regs 4 and 6 (the EL round of 32 is fixed) and the
+  // playoff finals of 83 and 84): when every tie of a round is decided, its winners in tie order fill the next round's empty sides in slot
   // order (first legs and single legs; a return leg mirrors its first leg). probe 40 end of season 1: 17 cups with a
   // bye round fill in order, and every later round puts the winner of tie j at slot j (Competition_Knockout_LinkRounds
   // links entry i to i >> 1). confirmed for the slots of season 1's finished cups; the game's own fill code is not read.
   {
     std::map<int, std::map<int, std::vector<Match*>>> ko;  // reg -> round code -> records in record order
     for (Match& m : w.matches)
-      if (m.round >= 0x2E && m.reg != 4 && m.reg != 6 && m.reg != 83 && m.reg != 84) ko[m.reg][m.round].push_back(&m);
+      if (m.round >= 0x2E && m.reg != 4 && m.reg != 83 && m.reg != 84) ko[m.reg][m.round].push_back(&m);
     auto ties = [](const std::vector<Match*>& ms) {  // first record of each tie and its deciding record
       std::vector<std::pair<Match*, Match*>> t;
       for (size_t k = 0; k < ms.size(); ++k)
@@ -608,6 +723,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     };
     for (auto& [reg, rounds] : ko)
       for (auto it = rounds.begin(); it != rounds.end() && std::next(it) != rounds.end(); ++it) {
+        if (reg == 6 && it->first != 0x2E) continue;  // the EL's later rounds are drawn above
         const auto cur = ties(it->second), nxt = ties(std::next(it)->second);
         bool decided = !cur.empty();
         for (const auto& [f, l] : cur)

@@ -1733,6 +1733,16 @@ What changed: when every CL playoff tie (reg 2 children 1026 to 8194) is decided
 - **Shortcuts:** the creation trigger is assumed (every reg 2 tie decided, one of them today); kick-off and venue words and their filing draws are not modelled; the reg 7 holder is entry 0 of its loaded list.
 - Not ported: the knockout stages after the groups (regs 4 and 6 from the group tables, and the EL round with the CL third-placed clubs), and the Libertadores, AFC and other continental chains.
 
+### 2026-11-08: Champions League and Europa League knockout stages created in the day model (Track C, pes-porter)
+
+What changed: `create_continental_knockout` builds reg 4 (CL) and reg 6 (EL) on the day the last group match of reg 3 or reg 5 is played, CL first.
+
+- **Entrants and pairing (confirmed on season 1):** each group's table puts head-to-head points first. Without that, EL groups 3 and 6 get the wrong runner-up; the group children's +0x30C bits 8 to 11 are 0, so this rule is not the league rule. The list is winner then runner-up per group, and the EL adds the 8 CL thirds in group order. That order is confirmed for the first 4 and checked as a set for the last 4. The list then goes through the ported knockout pairing (`KnockoutDraw_Setup` and `KnockoutDraw_Pair`, which use no generator here).
+- **Records (confirmed):** the records carry plain reg 4 and reg 6, with no child ids. They take the lowest free indices: probe 38 has reg 4 at 6921 to 6949 and reg 6 at 6950 to 7010. Rounds are 0x2E, 0x33, 0x34 and 0x35 (single leg) for the CL; the EL adds a round of 32 (0x2E) and a round of 16 (0x2F). The dates come from date case 1: `0x14298DF00` for id 4 (7 rows) and `0x14298DF60` for id 6 (9 rows). Every day table is in ascending record order.
+- **Round links:** the EL round of 32 into the round of 16 is a fixed bracket (16 of 16 ties consecutive). Round of 16 into the quarter-finals and quarter-finals into the semi-finals are draws, the existing in-season draw. The draw block now also fills the single-leg final; the semi-final-to-final draw has no capture.
+- **Test `ml_knockouts`:** take probe 38 dump 1, blank regs 4 and 6 (90 records) and rebuild them from the groups. The pairing lists (16 and 32), the record indices, rounds, dates, leg tags and tie flags, the first-round sides and the day tables all equal the original. In `ml_season`, season 2 now runs 160 day steps and 8,022 matches and plays the CL and EL to their finals, with every record played. The probe 38 and 40 replay floors are unchanged. 36 of 36 ctest.
+- **Shortcuts:** the creation day (no December dumps); the filing draws and kick-off words; single leg is fixed to round 0x35 rather than read from `Competition_Regulation_IsSingleLegRound`.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

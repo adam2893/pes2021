@@ -481,6 +481,31 @@ int main() {
   CHECK(a.m_cpu_ok == a.m_cpu && b.m_cpu_ok + 1 >= b.m_cpu);
   CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);
   CHECK(a.dev_ok == a.dev && b.dev_ok == b.dev);
+  // Monthly finance settlement: the transfer budget after the step that reaches the 1st of the month (prize money
+  // goes to the wage budget, so the wage budget is compared only where no match income fell in the span).
+  {
+    // tol: probe 40's span holds the user's CL final, after which the +0x13C income factor of the squad moved (sum
+    // 12173 -> 12175); the driver skips user matches and does not move it.
+    struct P { const char* a; const char* b; bool wage; int tol; };
+    int ok = 0, n = 0;
+    for (const P& pr : {P{"probe40/edit40_1.bin", "probe40/edit40_2.bin", false, 2}, P{"probe42/edit42_32.bin", "probe42/edit42_39.bin", false, 0},
+                        P{"probe43/edit43_30.bin", "probe43/edit43_31.bin", true, 0}}) {
+      const auto A = slurp(std::string(priv) + "/" + pr.a), B = slurp(std::string(priv) + "/" + pr.b);
+      if (A.empty() || B.empty()) continue;
+      auto w = pes::platform::load_ml_world(A);
+      const auto F = pes::platform::load_ml_world(B);
+      pes::competition::Xorshift128 rng;
+      rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+      pes::ml::MlOptions opt;
+      for (int k = 0; k < 20 && pes::ml::day_number(w.date) < pes::ml::day_number(F.date); ++k) pes::ml::run_day(w, tab, rng, nullptr, opt);
+      const bool good = std::abs(w.finance.transfer - F.finance.transfer) <= pr.tol && w.finance.transfer == w.finance.transfer_snapshot &&
+                        (!pr.wage || w.finance.wage == F.finance.wage);
+      std::printf("finance %s -> %s: transfer %d (game %d), wage %d (game %d)%s\n", pr.a, pr.b, w.finance.transfer, F.finance.transfer,
+                  w.finance.wage, F.finance.wage, good ? "" : " DIFFERENT");
+      ++n; ok += good;
+    }
+    CHECK(n == 3 && ok == n);
+  }
   // Probe 44 (season 2, days 213-226, one dump per day): CPU club stamina after each day, the user's opponent's
   // pre-match setting and post-match reset included. Draws are not logged in probe 44, so the generator is arbitrary.
   {

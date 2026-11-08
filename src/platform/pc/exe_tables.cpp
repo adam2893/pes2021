@@ -120,6 +120,16 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   const std::string cal = pe_read(exe, 0x14298E6B0, 12 * 12);
   if (cal.size() == 12 * 12)
     for (size_t i = 0; i < 12; ++i) t.duty_days.push_back(int(int32_t(pe_u32(cal, i * 12))));
+  // Finance_MonthlyIncomeOfPlayer's phase inputs: byte 0 of the 0x142984F60 rows (0x24 each) and byte 0x27 of the
+  // PlayerDev_Phases rows at 0x1429848E0 (0x30 each).
+  {
+    const std::string a = pe_read(exe, 0x142984F60, 23 * 0x24), b = pe_read(exe, 0x1429848E0, 23 * 0x30);
+    if (a.size() == 23 * 0x24 && b.size() == 23 * 0x30)
+      for (size_t i = 0; i < 23; ++i) {
+        t.finance.income_class.push_back(uint8_t(a[i * 0x24]));
+        t.finance.phase_flag.push_back(uint8_t(b[i * 0x30 + 0x27]));
+      }
+  }
   // Competition_Calendar_GetRoundDates case 29 (regs 83 and 84): 4 entries at 0x14298FDA8.
   const std::string po = pe_read(exe, 0x14298FDA8, 4 * 12);
   if (po.size() == 4 * 12)

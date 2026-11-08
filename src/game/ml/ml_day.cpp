@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <climits>
 #include <map>
 #include <set>
 #include <cstdint>
@@ -936,7 +937,31 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 9. Transfer-area draws (unmodelled).
   if (present(Block::Transfer, true)) block(Block::Transfer, 0, [] {});
 
+  const uint32_t old_month = w.date >> 16 & 0xFF;
   w.date = found ? next_date : date_from_day_number_impl(today + 1);
+  // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the
+  // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the
+  // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
+  // replayed month starts. shortcut: item 0's scaling (FUN_14153BFF0), the pending expense (+0x16EF2B4), item 1's
+  // daily accrual, prize money and the wages of loanees and pending signings in the headroom are not modelled.
+  if (w.finance.loaded && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
+    if (const Team* u = w.user_team()) {
+      auto& f = w.finance;
+      int64_t sum = 0, wages = 0;
+      for (uint32_t idx : u->roster) {
+        sum += player_monthly_income(t.finance, w.dev[idx].phase, w.dev[idx].bucket, w.players[idx].f13c, w.players[idx].wage);
+        wages += w.players[idx].wage;
+      }
+      f.items[5] = finance_clamp(int64_t(f.items[5]) + finance_clamp(sum));
+      for (size_t i = 0; i < 6; ++i) {
+        if (!f.items[i]) continue;
+        int32_t& b = f.dest[i] == 0 ? f.transfer : f.wage;
+        b = int32_t(std::clamp<int64_t>(int64_t(b) + finance_clamp(f.items[i]), INT32_MIN, INT32_MAX));
+        f.items[i] = 0;
+      }
+      f.transfer_snapshot = f.transfer;
+      f.headroom = int32_t(std::clamp<int64_t>(int64_t(f.wage) - wages, INT32_MIN, INT32_MAX));
+    }
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);
   R.day_after = w.day;

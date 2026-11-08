@@ -143,6 +143,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.injury_res = int(u32(e, p + 32) >> 22 & 3);  // Player_GetField 0x29: d(8) >> 22 & 3
     pl.gk = (u32(e, p + 4) >> 28) == 0;             // Player_GetField 0x00
     pl.morale = int(u32(e, p + 0x13C) >> 18 & 0x7F);
+    pl.f13c = u32(e, p + 0x13C) >> 6 & 0xFFF;
+    pl.wage = int32_t(u32(e, p + 0x15C));
     pl.post_draw = (e[p + 0x14A] & 1) == 0;
     w.players.push_back(pl);
   }
@@ -191,6 +193,18 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       if (!lp || pes::ml::day_number(m.date) > pes::ml::day_number(lp)) lp = m.date;
     }
     w.matches.push_back(m);
+  }
+  if (e.size() >= 0x16F0744) {  // user-club finance block
+    auto& f = w.finance;
+    f.loaded = true;
+    f.transfer = int32_t(u32(e, 0x16ECBF4));
+    f.transfer_snapshot = int32_t(u32(e, 0x16ECC04));
+    f.wage = int32_t(u32(e, 0x16ECC08));
+    f.headroom = int32_t(u32(e, 0x16ECC10));
+    for (size_t i = 0; i < 6; ++i) {
+      f.items[i] = int32_t(u32(e, 0x16EF29C + 4 * i));
+      f.dest[i] = int32_t(u32(e, 0x16F072C + 4 * i));
+    }
   }
   w.date = u32(e, 0x1642A24);
   w.day = int(u32(e, 0x1642A1C) & 0xFFFF);

@@ -25,6 +25,7 @@
 
 #include "competition/derby.h"
 #include "competition/fixtures.h"
+#include "ml/finance.h"
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
 #include "competition/standings.h"
@@ -54,6 +55,8 @@ struct Player {
   int morale = 0;     // +0x13C bits 18..24 (0..100)
   bool post_draw = true;
   uint32_t last_played = 0;  // date of the latest match whose lineup entry for the player is flagged as played; 0 = none
+  int32_t wage = 0;          // +0x15C (units of 100 EUR, probable)
+  uint32_t f13c = 0;         // +0x13C >> 6 & 0xFFF, the monthly income factor (meaning not read)
 };
 
 struct Team {
@@ -99,6 +102,15 @@ struct World {
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
   std::vector<LeagueKey> league_keys;              // regulation table order; the group draw's association key (first list holding a club)
+  // User-club finances (EditData +0x16ECBF4 block, FINDINGS 2026-11-08). loaded = false when the dump has none.
+  struct Finance {
+    bool loaded = false;
+    int32_t transfer = 0, wage = 0;   // +0x16ECBF4 transfer budget, +0x16ECC08 wage budget
+    int32_t transfer_snapshot = 0;    // +0x16ECC04, taken at each monthly settlement
+    int32_t headroom = 0;             // +0x16ECC10, wage budget minus squad wages at the settlement
+    std::array<int32_t, 6> items{};   // +0x16EF29C pending items
+    std::array<int32_t, 6> dest{};    // +0x16F072C: 0 = transfer budget, 1 = wage budget
+  } finance;
   uint32_t date = 0;                               // today's date word
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
@@ -114,6 +126,7 @@ struct MlTables {
   pes::team::BoostPhaseTable boost;
   std::vector<pes::competition::RivalPair> rivals;
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
+  FinanceTables finance;
   std::vector<pes::competition::RoundDate> playoff_dates;  // date case 29 (regs 83, 84): {day of year, round, flags}
   std::vector<pes::competition::RoundDate> group_dates;    // date case 1, ids 3 and 5 (CL and EL groups): 6 rounds
   std::vector<pes::competition::RoundDate> cl_ko_dates;    // date case 1, id 4 (CL knockouts): 7 entries

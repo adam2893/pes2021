@@ -944,6 +944,22 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
   // replayed month starts. shortcut: item 0's scaling (FUN_14153BFF0), the pending expense (+0x16EF2B4), item 1's
   // daily accrual, prize money and the wages of loanees and pending signings in the headroom are not modelled.
+  // Contract expiry: on 1 September every club player whose contract ends in August of this year leaves his club
+  // (probe 43: 151 of 151 still unrenewed on 30 August are clubless on 1 September, contract 0xFFFF); assumed the
+  // same on 1 February for January contracts (no winter capture).
+  if ((w.date >> 16 & 0xFF) != old_month && ((w.date >> 16 & 0xFF) == 9 || (w.date >> 16 & 0xFF) == 2)) {
+    const int month = (w.date >> 16 & 0xFF) == 9 ? 8 : 1;
+    for (Team& tm : w.teams) {
+      if (tm.kind == 0 || tm.non_club) continue;
+      std::vector<uint32_t> keep;
+      for (uint32_t idx : tm.roster) {
+        Player& p = w.players[idx];
+        if (p.contract_year == w.year && p.contract_month == month) { p.contract_year = 0; p.contract_month = 0; ++R.contracts_released; }
+        else keep.push_back(idx);
+      }
+      tm.roster = std::move(keep);
+    }
+  }
   if (w.finance.loaded && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
     if (const Team* u = w.user_team()) {
       auto& f = w.finance;
@@ -1003,7 +1019,7 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
     for (uint32_t idx : tm.roster) {
       const int v = rating_of(w, idx, t);
       r.push_back(uint8_t(v));
-      c.squad.push_back({idx, v, w.players[idx].age, 0, 2022});
+      c.squad.push_back({idx, v, w.players[idx].age, 0, w.players[idx].contract_year});
     }
     c.rating = pes::team::team_rating(r);
     tw.clubs.push_back(std::move(c));
@@ -1025,6 +1041,10 @@ size_t apply_deals(World& w, const std::vector<pes::transfer::Deal>& deals, Xors
       from_dev(w, uint32_t(w.players.size() - 1), pes::team::make_regen(rng));
     }
     w.teams[d.to].roster.push_back(d.player);
+    if (d.kind != pes::transfer::DealKind::Loan && d.contract_end_year) {
+      w.players[d.player].contract_year = d.contract_end_year;
+      w.players[d.player].contract_month = 8;
+    }
   }
   return deals.size();
 }
@@ -1053,6 +1073,27 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
       }
     }
     tm.roster = std::move(keep);
+  }
+  // Contract renewals (behaviour model, probe 42 switch: contract42.py). CPU clubs only; contracts ending in August of
+  // the season that ends now. P(renew) by age and the player's rank in his squad by rating: 27 and older 0.66 when
+  // ranked above 30th (0.33 below), younger 0.28 when ranked above 30th (0.06 below); extension 2 or 3 years
+  // (0.8 / 0.2) when younger, else 1, 2 or 3 (0.33 / 0.37 / 0.30). probable as parameters (one switch, 649 players).
+  // shortcut: winter (month 1) contracts and the user club's renewals are not modelled.
+  for (Team& tm : w.teams) {
+    if (tm.kind == 0 || tm.user || tm.non_club) continue;
+    std::vector<std::pair<int, uint32_t>> by;
+    for (uint32_t idx : tm.roster) by.push_back({-rating_of(w, idx, t), idx});
+    std::stable_sort(by.begin(), by.end());
+    for (size_t r = 0; r < by.size(); ++r) {
+      Player& p = w.players[by[r].second];
+      if (p.contract_year != w.year || p.contract_month != 8) continue;
+      const bool old = p.age >= 27, deep = r >= 30;
+      const uint32_t pct = old ? (deep ? 33 : 66) : (deep ? 6 : 28);
+      if (rng.below(100) >= pct) continue;
+      const uint32_t x = rng.below(100);
+      p.contract_year += old ? (x < 33 ? 1 : x < 70 ? 2 : 3) : (x < 80 ? 2 : 3);
+      ++rep.renewed;
+    }
   }
   auto tw = transfer_world(w, t);
   tw.regens = std::move(regens);

@@ -145,6 +145,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.morale = int(u32(e, p + 0x13C) >> 18 & 0x7F);
     pl.f13c = u32(e, p + 0x13C) >> 6 & 0xFFF;
     pl.wage = int32_t(u32(e, p + 0x15C));
+    if (u16(e, p + 0x138) != 0xFFFF) { pl.contract_year = u16(e, p + 0x138); pl.contract_month = e[p + 0x13A]; }
     pl.post_draw = (e[p + 0x14A] & 1) == 0;
     w.players.push_back(pl);
   }

@@ -506,6 +506,41 @@ int main() {
     }
     CHECK(n == 3 && ok == n);
   }
+  // Contract expiry on 1 September (probe 43 31 Aug -> 1 Sep): the players the step releases are the ones the game
+  // released (club players whose contract ended in August 2021).
+  {
+    const auto A = slurp(std::string(priv) + "/probe43/edit43_30.bin"), B = slurp(std::string(priv) + "/probe43/edit43_31.bin");
+    if (!A.empty() && !B.empty()) {
+      auto w = pes::platform::load_ml_world(A);
+      const auto F = pes::platform::load_ml_world(B);
+      auto clubbed = [](const pes::ml::World& v) {
+        std::set<uint32_t> s;
+        for (const auto& tm : v.teams) if (tm.kind != 0 && !tm.non_club) for (uint32_t i : tm.roster) s.insert(i);
+        return s;
+      };
+      const auto before = clubbed(w), game_after = clubbed(F);
+      pes::competition::Xorshift128 rng;
+      rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+      pes::ml::DayReport rep;
+      pes::ml::MlOptions opt;
+      while (pes::ml::day_number(w.date) < pes::ml::day_number(F.date)) pes::ml::run_day(w, tab, rng, &rep, opt);
+      const auto model_after = clubbed(w);
+      std::set<uint32_t> gone_model, gone_game;
+      for (uint32_t i : before) { if (!model_after.count(i)) gone_model.insert(i); if (!game_after.count(i)) gone_game.insert(i); }
+      std::printf("contract expiry 1 Sep: model releases %zu, game %zu, %s\n", gone_model.size(), gone_game.size(),
+                  gone_model == gone_game ? "same players" : "DIFFERENT");
+      CHECK(gone_model == gone_game && gone_model.size() >= 100);
+    }
+    const auto S = slurp(std::string(priv) + "/probe42/edit42_6.bin");
+    if (!S.empty()) {
+      auto w = pes::platform::load_ml_world(S);
+      pes::competition::Xorshift128 rng;
+      rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+      const auto sw = pes::ml::run_season_switch(w, tab, rng);
+      std::printf("season switch renewals: %zu (game 305 of 653 expiring contracts)\n", sw.renewed);
+      CHECK(sw.renewed > 200 && sw.renewed < 400);
+    }
+  }
   // Probe 44 (season 2, days 213-226, one dump per day): CPU club stamina after each day, the user's opponent's
   // pre-match setting and post-match reset included. Draws are not logged in probe 44, so the generator is arbitrary.
   {

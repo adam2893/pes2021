@@ -56,6 +56,8 @@ struct Player {
   bool post_draw = true;
   uint32_t last_played = 0;  // date of the latest match whose lineup entry for the player is flagged as played; 0 = none
   int32_t wage = 0;          // +0x15C (units of 100 EUR, probable)
+  int contract_year = 0;     // +0x138 (0 = none, the game's 0xFFFF)
+  int contract_month = 0;    // +0x13A: 8 (summer) or 1 (winter)
   uint32_t f13c = 0;         // +0x13C >> 6 & 0xFFF, the monthly income factor (meaning not read)
 };
 
@@ -185,6 +187,7 @@ struct DayReport {
   size_t group_stages_created = 0;       // CL / EL group stages filed (regs 3, 5)
   size_t knockouts_created = 0;          // CL / EL knockout stages filed after the groups (regs 4, 6)
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
+  size_t contracts_released = 0;         // players whose contract ran out at this step (1 Sep / 1 Feb)
   size_t cond_teams = 0, cond_players = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
   bool boost_derby = false;
@@ -218,7 +221,7 @@ void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, Da
 
 // Season switch (probe 42 day 180 -> 181): season development for every club player, retirements with regens, ages +1,
 // and the approximate transfer model on the switch day. fidelity: approximate (development.h, transfer_model.h).
-struct SwitchReport { size_t developed = 0, retired = 0, deals = 0; };
+struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0; };
 SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
 // Preseason transfer day (probe day_index 181..211), approximate.
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);

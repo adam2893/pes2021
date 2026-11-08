@@ -1783,6 +1783,19 @@ What changed: `src/tools/analysis/kotable.py` rebuilds `Competition_KickoffConfi
 - **Matches with the dumps:** Liverpool's league title paid exactly 150,000 (27 June, season 1). Reg 107 (2nd place, 20,000) and the Super Cup loss (10,000) were recorded in the per-competition entries at +0x16ECC30 (0x18 bytes each; +4 stage code, +8 prize) and paid as 18,000 and 9,000. The Super Cup win (35,000) paid 31,142, and the season 1 CL title (80,000) paid 82,000. So the payout is the list prize times a factor (0.9, 0.890, 1.025) that varies by day and season. `Finance_PrizePayoutValue` (0x1415670E0) feeds pending item 2, which `Finance_ItemSchedule` (0x141566B50, table 0x142989D58) pays the same day. The factor's formula is **unresolved**: `Finance_ClubPopularityRatio` ((ranking byte +0xE + 20) × 3 / team rating) gives non-integer implied ratings, so it is not confirmed as the factor.
 - **Kick-off lists (confirmed against probe 40 day 175):** each row holds {pointer, count} vectors from +0x70 onwards, and slot values are HHMM (`Competition_Calendar_PickMatchSlot` stores value / 100 as the hour and value % 100 as the minute). For a regulation whose type (+0x84) is not 3, the function draws `Below(100)` against the share at +0x100: below the share picks the list at +0x70, otherwise the list at +0x80; `Below(count)` then picks the slot, and an empty list draws `Below(2)` (15:00 or 19:00). ICC regs 105 and 107: share 50, +0x70 = 11:00 to 16:00 (6 slots), +0x80 = 17:00 to 21:00 (5). That is exactly day 175's `Below(100)` then `Below(6)` or `Below(5)` per fixture. Knockout regulations (type 3) use per-round-code lists from +0x90 onwards; the playoff regs 83 and 84 have none, hence their `Below(2)` draws. The filing draws are therefore modellable offline except the venue draw (`Below(60..100)` at 0x14154F41C), whose stadium list comes from team +0x294.
 
+### 2026-11-08: contract expiry and renewals (Tracks B and C)
+
+What changed: contracts (+0x138 year, +0x13A month) now end and renew in the day model.
+
+- **Expiry (confirmed, one season):** in probe 42 and 43, the club players whose contract ends in August of the current year stay at their club through August, unless sold (50 of 201 moved in August, with new contracts of 2022 to 2027). On 1 September every one still unrenewed leaves his club and his contract becomes 0xFFFF: 151 of 151. Winter contracts (month 1) are assumed to end on 1 February the same way; there is no winter capture.
+- **Renewals happen at the season switch (probable as model parameters; one switch, 649 CPU-club players):** `src/tools/analysis/contract42.py` compares the probe 42 dumps of 29 June and 1 July. 305 of 653 expiring contracts were extended, 72 players left (mostly aged 30 and over, the retirements) and 67 moved. The chance of a renewal depends on age and on the player's rank in his squad by rating:
+  - 27 and older, ranked above 30th: 244 of 369.
+  - Under 27: 54 of 191.
+  - Ranked 30th or lower: 7 of 89.
+  Extensions are 2 or 3 years for the young (80 % / 20 %) and 1, 2 or 3 years for the old (a third each).
+- **Port:** `Player.contract_year` and `contract_month` are loaded. `run_season_switch` renews CPU-club August contracts with the table above (not for the user club). `run_day` releases expiring players on the 1st of September and of February. Permanent deals set the new contract year. Tests: `ml_day_replay` steps probe 43 from 31 August to 1 September, and the model releases exactly the game's 151 players. Probe 42's switch renews 284 contracts (game: 305). 36 of 36 ctest.
+- This is a behaviour model, not a port of the game's renewal code. The code path is the contract-expiration listener chain (`ContractExpiry_HandleEvent` and the TransferManager messages 0x10C000D and 0x10C000F), and the decision code is not read.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

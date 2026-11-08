@@ -173,6 +173,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     if (!pes::ml::has_date(m.date)) continue;
     m.record = uint32_t(i);
     m.reg = int(u32(e, o + 4) & 0xFFFF);
+    m.round = int(u32(e, o + 4) >> 16 & 0xFFF);
     m.home = u32(e, o + 0x14);
     m.away = u32(e, o + 0x18);
     m.rules = load_tie_rules(e, o);

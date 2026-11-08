@@ -1,0 +1,160 @@
+// Season free run (guide track C): the day driver from probe 38's last dump (season 1, day 79) to probe 40's day-176
+// dump, with the user club's matches simulated too, compared with the game's own end of season. The generator is
+// fixed, so results are not expected to equal the game's; the check is that every league finishes and that the
+// tables and goal rates look like the game's.
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "competition/standings.h"
+#include "ml/ml_day.h"
+#include "pc/editdata.h"
+#include "pc/exe_tables.h"
+
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
+
+static std::vector<uint8_t> slurp(const std::string& p) {
+  std::ifstream f(p, std::ios::binary);
+  return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {});
+}
+
+// Spearman rank correlation of two equally long score lists (average ranks for ties).
+static double spearman(const std::vector<double>& a, const std::vector<double>& b) {
+  auto ranks = [](const std::vector<double>& v) {
+    std::vector<size_t> o(v.size());
+    for (size_t i = 0; i < o.size(); ++i) o[i] = i;
+    std::sort(o.begin(), o.end(), [&](size_t x, size_t y) { return v[x] < v[y]; });
+    std::vector<double> r(v.size());
+    for (size_t i = 0; i < o.size();) {
+      size_t j = i;
+      while (j + 1 < o.size() && v[o[j + 1]] == v[o[i]]) ++j;
+      for (size_t k = i; k <= j; ++k) r[o[k]] = (double(i) + double(j)) / 2.0;
+      i = j + 1;
+    }
+    return r;
+  };
+  const auto ra = ranks(a), rb = ranks(b);
+  const double n = double(a.size()), mean = (n - 1) / 2.0;
+  double sab = 0, saa = 0, sbb = 0;
+  for (size_t i = 0; i < a.size(); ++i) {
+    sab += (ra[i] - mean) * (rb[i] - mean);
+    saa += (ra[i] - mean) * (ra[i] - mean);
+    sbb += (rb[i] - mean) * (rb[i] - mean);
+  }
+  return saa > 0 && sbb > 0 ? sab / std::sqrt(saa * sbb) : 1.0;
+}
+
+int main() {
+  const char* data = std::getenv("PES_DATA");
+  const char* priv = std::getenv("PES_PRIVATE");
+  if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
+  const auto start = slurp(std::string(priv) + "/probe38/edit38_5.bin");
+  const auto end = slurp(std::string(priv) + "/probe40/edit40_15.bin");
+  if (start.empty() || end.empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
+  const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  CHECK(tab.complete());
+
+  pes::ml::World w = pes::platform::load_ml_world(start);
+  const pes::ml::World G = pes::platform::load_ml_world(end);
+  const int64_t stop = pes::ml::day_number(G.date);
+  std::printf("free run from day %d to day %d\n", w.day, G.day);
+  std::map<uint32_t, bool> unplayed_at_start;  // records the free run has to play
+  for (const auto& m : w.matches) unplayed_at_start[m.record] = !m.recorded;
+
+  pes::competition::Xorshift128 rng;
+  rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  pes::ml::MlOptions opt;
+  opt.sim_user_matches = true;
+  int steps = 0;
+  size_t played = 0, playoffs = 0;
+  while (pes::ml::day_number(w.date) < stop && steps < 400) {
+    pes::ml::DayReport r;
+    pes::ml::run_day(w, tab, rng, &r, opt);
+    played += r.matches_played;
+    playoffs += r.playoffs_created;
+    ++steps;
+  }
+  std::printf("%d day steps, %zu matches played, playoffs created %zu\n", steps, played, playoffs);
+  CHECK(pes::ml::day_number(w.date) == stop);
+  CHECK(playoffs == 2);
+
+  // League regulations: league records (+4 tag 2) finished in the game's dump.
+  std::map<int, std::vector<const pes::ml::Match*>> game_leagues;
+  for (const auto& m : G.matches)
+    if (m.rules.leg == 2 && m.recorded && m.home != pes::competition::kInvalidTeamHandle) game_leagues[m.reg].push_back(&m);
+  int leagues = 0, finished = 0, same_champion = 0;
+  double rho_sum = 0, rho_min = 1;
+  long model_goals = 0, model_n = 0, game_goals = 0, game_n = 0;
+  for (const auto& [reg, gms] : game_leagues) {
+    size_t all = 0, done = 0;
+    for (const auto& m : w.matches)
+      if (m.reg == reg && m.rules.leg == 2 && m.home != pes::competition::kInvalidTeamHandle) {
+        ++all;
+        done += m.played || m.recorded;
+        if (m.played && unplayed_at_start[m.record]) { model_goals += m.goals.home + m.goals.away; ++model_n; }
+      }
+    for (const auto* m : gms)
+      if (unplayed_at_start[m->record]) { game_goals += m->goals.home + m->goals.away; ++game_n; }
+    if (all != gms.size() || all < 30) continue;  // cups and odd regulations with tag-2 legs are not leagues
+    ++leagues;
+    finished += done == all;
+    const auto mt = pes::ml::reg_table(w, reg), gt = pes::ml::reg_table(G, reg);
+    std::map<uint32_t, double> gp;
+    for (const auto& row : gt) gp[row.team] = row.points;
+    std::vector<double> a, b;
+    for (const auto& row : mt) { a.push_back(row.points); b.push_back(gp[row.team]); }
+    const double rho = spearman(a, b);
+    rho_sum += rho;
+    rho_min = std::min(rho_min, rho);
+    same_champion += !mt.empty() && !gt.empty() && mt.front().team == gt.front().team;
+    std::printf("  reg %3d: %zu matches, %s; rank correlation of points with the game %.2f; champion %s\n", reg, all,
+                done == all ? "finished" : "NOT FINISHED", rho, mt.front().team == gt.front().team ? "same" : "different");
+  }
+  const double mg = model_n ? double(model_goals) / double(model_n) : 0, gg = game_n ? double(game_goals) / double(game_n) : 0;
+  std::printf("leagues %d, finished %d, same champion %d; mean rank correlation %.2f (min %.2f); goals per league "
+              "match after day %d: model %.2f (%ld), game %.2f (%ld)\n",
+              leagues, finished, same_champion, leagues ? rho_sum / leagues : 0, rho_min, 79, mg, model_n, gg, game_n);
+  CHECK(leagues >= 20 && finished == leagues);
+  CHECK(leagues && rho_sum / leagues >= 0.6);
+  CHECK(gg > 0 && std::fabs(mg - gg) / gg <= 0.25);
+  // Season 2 in full, from probe 44's first dump (day 213, preseason) to 28 June: every match record the world holds
+  // must be played. shortcut: the continental competitions created during the season (CL/EL groups and knockouts,
+  // child regulations (k << 10) | reg) are not created by the driver, so they are absent rather than unfinished.
+  {
+    const auto s2 = slurp(std::string(priv) + "/probe44/edit44_1.bin");
+    if (s2.empty()) std::printf("probe 44 dump missing: season 2 part skipped\n");
+    else {
+      pes::ml::World v = pes::platform::load_ml_world(s2);
+      pes::competition::Xorshift128 r2;
+      r2.s = {123456789u, 362436069u, 521288629u, 88675123u};
+      const int64_t stop2 = pes::ml::day_number(pes::ml::make_date(v.year + 1, 6, 28));
+      int steps2 = 0;
+      size_t played2 = 0, fills = 0, po2 = 0;
+      while (pes::ml::day_number(v.date) < stop2 && steps2 < 500) {
+        pes::ml::DayReport r;
+        pes::ml::run_day(v, tab, r2, &r, opt);
+        played2 += r.matches_played;
+        fills += r.bracket_fills;
+        po2 += r.playoffs_created;
+        ++steps2;
+      }
+      size_t open = 0;
+      std::map<int, int> open_by_reg;
+      for (const auto& m : v.matches)
+        if (!m.played && !m.recorded) { ++open; ++open_by_reg[m.reg]; }
+      std::printf("season 2: %d day steps, %zu matches, %zu bracket fills, %zu playoffs; %zu records unplayed\n", steps2,
+                  played2, fills, po2, open);
+      for (const auto& [reg, n] : open_by_reg) std::printf("  reg %d: %d unplayed\n", reg, n);
+      CHECK(open == 0 && po2 == 2 && fills > 20);
+    }
+  }
+  std::printf(fails ? "FAILED\n" : "ml_season ok\n");
+  return fails ? 1 : 0;
+}

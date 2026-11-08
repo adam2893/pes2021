@@ -72,6 +72,7 @@ struct Team {
 struct Match {
   uint32_t record = 0;  // index in the match table (the order matches are played in)
   int reg = 0;          // competition regulation id (match word low 16 bits)
+  int round = 0;        // match word bits 16-27: league round, or a knockout round code (0x2E and up)
   uint32_t date = 0;
   uint32_t home = pes::competition::kInvalidTeamHandle, away = pes::competition::kInvalidTeamHandle;
   pes::competition::TieRules rules;
@@ -160,6 +161,7 @@ struct DayReport {
   size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)
   size_t ko_draws = 0;                   // in-season knockout draws (next round filled)
   size_t playoffs_created = 0;           // promotion playoffs filed (regs 83, 84)
+  size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
   size_t cond_teams = 0, cond_players = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
   bool boost_derby = false;

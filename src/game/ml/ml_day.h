@@ -146,6 +146,8 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> group_dates;    // date case 1, ids 3 and 5 (CL and EL groups): 6 rounds
   std::vector<pes::competition::RoundDate> cl_ko_dates;    // date case 1, id 4 (CL knockouts): 7 entries
   std::vector<pes::competition::RoundDate> el_ko_dates;    // date case 1, id 6 (EL knockouts): 9 entries
+  std::vector<pes::competition::RoundDate> lib_ko_dates;   // Libertadores knockouts, reg 10 (0x14298E030): 10 entries before the mode filter
+  std::vector<pes::competition::RoundDate> afc_ko_dates;   // AFC Champions League knockouts, reg 16 (0x14298E110): 8 entries
   // Qualification slot table (Competition_RegulationSlotTable_Unknown): the club at table row pos - 13 of regulation
   // `reg` goes to the regulation `target` (-1 when the slot key maps to none). Entries in table order.
   struct QualSlot { int reg = 0, pos = 0, target = -1; };
@@ -157,7 +159,7 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
-           playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 &&
+           playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 &&
            qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2 && kickoff.rows.size() == 165 && kickoff.aliases.size() == 28 &&
            venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3;
   }
@@ -233,7 +235,7 @@ uint32_t league_champion(const World& w, int reg);
 // Cup winner = winner of the regulation's last played record (aggregate with extra time, then penalties).
 uint32_t cup_winner(const World& w, int reg);
 
-// Files the CL (ko_reg 4) or EL (ko_reg 6) knockout stage from the finished group stage (children (k << 10) | 3 or 5):
+// Files the CL (ko_reg 4), EL (6), Libertadores (10) or AFC (16) knockout stage from the finished group stage (children (k << 10) | 3 or 5):
 // the group tables (head-to-head first), the pairing of the first round, every round's match records at the lowest
 // free record indices with their dates, reg_teams[ko_reg] = the pairing list. The EL takes the CL group thirds as
 // extras, so the CL groups must be finished too. False (world untouched) when a group is unfinished, the stage

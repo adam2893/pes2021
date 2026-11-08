@@ -218,7 +218,10 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       t.group_dates.push_back({int32_t(pe_u32(gr, i * 12)), int32_t(pe_u32(gr, i * 12 + 4)), int32_t(pe_u32(gr, i * 12 + 8))});
   // The same case's lists for id 4 (7 entries at 0x14298DF00) and id 6 (9 entries at 0x14298DF60): CL / EL knockouts.
   for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::competition::RoundDate>*>{0x14298DF00, 7, &t.cl_ko_dates},
-                            {0x14298DF60, 9, &t.el_ko_dates}}) {
+                            {0x14298DF60, 9, &t.el_ko_dates},
+                            // Date cases 3 (reg 10, 10 entries) and 4 (reg 16, 8 entries): FUN_141583980 / FUN_1415805B0.
+                            {0x14298E030, 10, &t.lib_ko_dates},
+                            {0x14298E110, 8, &t.afc_ko_dates}}) {
     const std::string kr = pe_read(exe, va, n * 12);
     if (kr.size() == n * 12)
       for (size_t i = 0; i < n; ++i)

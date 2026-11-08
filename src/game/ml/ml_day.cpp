@@ -9,6 +9,7 @@
 #include <tuple>
 #include <utility>
 
+#include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "competition/knockout_draw.h"
 #include "match/match_day.h"
@@ -260,7 +261,7 @@ uint32_t cup_winner(const World& w, int reg) {
 }
 
 // Group table of one child regulation, best first. UEFA tie-break: head-to-head first (the game's group tables;
-// season 1: 2 of 20 groups need it to match the drawer's input, EL groups 3 and 6).
+// season 1: 2 of 20 groups need it to match the drawer's input, EL groups 3 and 6); the other groups go by goal difference.
 static std::vector<uint32_t> group_order(const World& w, int id, bool& complete) {
   std::vector<pes::competition::PlayedMatch> pm;
   size_t all = 0;
@@ -271,7 +272,10 @@ static std::vector<uint32_t> group_order(const World& w, int id, bool& complete)
     }
   complete = all > 0 && pm.size() == all;
   std::vector<uint32_t> out;
-  for (const auto& r : pes::competition::league_table(pm, true)) out.push_back(r.team);
+  // Head-to-head first only in the UEFA groups (kinds 2 and 3). The Libertadores group 6 of probe 39 (1388080 above
+  // 3f1020c, who won both direct matches, on goal difference) rules it out for base 9; base 15 has no deciding group.
+  const bool h2h = (id & 0x3FF) == 3 || (id & 0x3FF) == 5;
+  for (const auto& r : pes::competition::league_table(pm, h2h)) out.push_back(r.team);
   return out;
 }
 
@@ -298,45 +302,138 @@ void file_match(const World& w, const MlTables& t, Match& m, Xorshift128& rng) {
   m.venue = pick_venue(w.venue, t.venue_fixed, vr, m.reg, m.round, m.home, m.away, stadium_of(m.home), stadium_of(m.away), rng);
 }
 
+// Association key (Competition_Team_AssociationKey 0x141558B00, probable): the first league-type regulation that lists
+// the club gives +0x30C >> 7 & 0x3F, mapped to a country by the 25-pair table; else the club's own country.
+static int32_t association_key(const World& w, uint32_t h) {
+  const Team* tm = w.team_of(h);
+  for (const auto& [id, n] : w.regs) {
+    const auto rw = w.reg_words.find(id);
+    const auto lt = w.reg_teams.find(id);
+    if (rw == w.reg_words.end() || lt == w.reg_teams.end()) continue;
+    const uint32_t period = rw->second.w308 >> 23 & 0x3F;
+    if (period < 16 && (0xF9C2u >> period & 1) && std::find(lt->second.begin(), lt->second.end(), h) != lt->second.end())
+      return pes::competition::continental_association(int32_t(rw->second.w30c >> 7 & 0x3F), tm ? tm->country : 0);
+  }
+  return tm ? tm->country : 0;
+}
+
+// FUN_14158eb80 (Libertadores round draw, read; fidelity probable): shuffle, bucket the clubs by association key in
+// first-seen order, then write the even-sized buckets before the odd-sized ones. Consecutive pairs of the result are
+// the ties, so same-association clubs meet whenever the bucket sizes allow it.
+static void libertadores_pairing(const World& w, std::vector<uint32_t>& teams, pes::competition::Xorshift128& rng) {
+  pes::competition::shuffle_teams(teams, rng);
+  std::vector<std::pair<int32_t, std::vector<uint32_t>>> buckets;
+  for (uint32_t h : teams) {
+    const int32_t k = association_key(w, h);
+    auto it = std::find_if(buckets.begin(), buckets.end(), [&](const auto& b) { return b.first == k; });
+    if (it == buckets.end()) it = buckets.insert(buckets.end(), {k, {}});
+    it->second.push_back(h);
+  }
+  std::vector<uint32_t> out;
+  for (int parity : {0, 1})
+    for (const auto& b : buckets)
+      if (int(b.second.size() & 1) == parity) out.insert(out.end(), b.second.begin(), b.second.end());
+  teams = out;
+}
+
+// FUN_141343110 (read): the next round's ties, in order. True when two ties between different associations share one,
+// which is the only case where the game redraws the round (FUN_14158EB80).
+static bool libertadores_needs_redraw(const World& w, const std::vector<uint32_t>& teams) {
+  std::vector<int32_t> seen;
+  for (size_t i = 0; i + 1 < teams.size() && i / 2 < 16; i += 2) {
+    const int32_t a = association_key(w, teams[i]), b = association_key(w, teams[i + 1]);
+    if (a == b) continue;
+    if (std::find(seen.begin(), seen.end(), a) != seen.end() || std::find(seen.begin(), seen.end(), b) != seen.end()) return true;
+    seen.push_back(a);
+    seen.push_back(b);
+  }
+  return false;
+}
+
 bool create_continental_knockout(World& w, const MlTables& t, int ko, std::vector<uint32_t>* created) {
   using pes::competition::KnockoutTeam;
   constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
-  if ((ko != 4 && ko != 6) || t.cl_ko_dates.size() != 7 || t.el_ko_dates.size() != 9) return false;
+  if ((ko != 4 && ko != 6 && ko != 10 && ko != 16) || t.cl_ko_dates.size() != 7 || t.el_ko_dates.size() != 9 ||
+      t.lib_ko_dates.size() != 10 || t.afc_ko_dates.size() != 8)
+    return false;
   for (const Match& m : w.matches) if (m.reg == ko) return false;
-  // Competition_Season_ProgressionSwitch case 3 / 5 then DrawByRegulation(4 / 6) -> 0x14155CE60 (KnockoutDraw_Setup,
-  // KnockoutDraw_Pair): input = per group the winner then the runner-up, then (EL) the 8 CL third-placed clubs in group order.
-  std::vector<uint32_t> in;
-  for (auto [base, groups, take] : {std::tuple<int, int, int>{ko == 4 ? 3 : 5, ko == 4 ? 8 : 12, 2}, {3, 8, 3}}) {
-    if (take == 3 && ko != 6) break;
-    for (int k = 1; k <= groups; ++k) {
-      bool done = false;
-      const auto tab = group_order(w, (k << 10) | base, done);
-      if (!done || tab.size() != 4) return false;
-      if (take == 2) { in.push_back(tab[0]); in.push_back(tab[1]); }
-      else in.push_back(tab[2]);
-    }
-  }
-  auto key_of = [&](uint32_t h) {
-    const Team* tm = w.team_of(h);
-    KnockoutTeam k{h, 0xFFFFFFFFu, uint16_t(tm ? tm->country : 0xFFFF), 0xFFFF};
-    for (const auto& lk : w.league_keys)
-      if (std::find(lk.teams.begin(), lk.teams.end(), h) != lk.teams.end()) { k.league = uint16_t(lk.key); k.country = 0xFFFF; break; }
-    return k;
-  };
-  std::vector<KnockoutTeam> keyed, a, b;
-  for (uint32_t h : in) keyed.push_back(key_of(h));
-  pes::competition::knockout_lists(keyed, ko == 4 ? 8 : 12, a, b);
-  const auto pairs = pes::competition::pair_knockout(a, b);
-  if (!pairs) return false;
   const auto rw = w.reg_words.find(ko);
   const uint32_t w304 = rw != w.reg_words.end() ? rw->second.w304 : 0;
-  pes::competition::DateCaseData dc;
-  dc.rows[2] = t.cl_ko_dates;
-  dc.rows[3] = t.el_ko_dates;
-  const auto dates = pes::competition::fixture_dates(1, uint32_t(ko), {}, dc).value_or(std::vector<pes::competition::RoundDate>{});
-  // shortcut: only the final is one leg (both regulations' date lists carry flag 2 for round 0x35 only); the leg rule
-  // IsSingleLegRound is not evaluated from the regulation row.
-  const auto km = pes::competition::knockout_matches(*pairs, {}, [](uint32_t round) { return round == 0x35; });
+  std::vector<uint32_t> pairs;
+  if (ko == 10 || ko == 16) {
+    // Competition_Season_ProgressionSwitch cases 9 and 0xF -> FUN_141346180 (the top (+0x304 >> 20 & 0xF) = 2 of every
+    // group child, in table order) -> DrawByRegulation(10 / 0x10) -> FUN_14155D040 / FUN_14155C7F0.
+    const int base = ko == 10 ? 9 : 15;
+    std::vector<std::vector<uint32_t>> grp;
+    for (int k = 1; k <= 8; ++k) {
+      bool done = false;
+      auto tab = group_order(w, (k << 10) | base, done);
+      if (!done || tab.size() != 4) return false;
+      grp.push_back(std::move(tab));
+    }
+    if (ko == 16) {
+      // FUN_14155C7F0: slot s takes the club at (group, place) of this fixed table.
+      static const int kSlots[16][2] = {{1, 2}, {3, 1}, {2, 2}, {4, 1}, {4, 2}, {2, 1}, {3, 2}, {1, 1},
+                                        {6, 2}, {8, 1}, {7, 2}, {5, 1}, {5, 2}, {7, 1}, {8, 2}, {6, 1}};
+      for (const auto& s : kSlots) pairs.push_back(grp[size_t(s[0] - 1)][size_t(s[1] - 1)]);
+    } else {
+      // FUN_14155D040: the 16 qualifiers in the order of reg 9's whole-competition table, split into winners and
+      // runners-up (best first), then the fixed order below.
+      std::vector<pes::competition::PlayedMatch> pm;
+      for (const Match& m : w.matches)
+        if (m.reg >= 1024 && (m.reg & 0x3FF) == 9) pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
+      std::vector<uint32_t> win, run;
+      for (const auto& row : pes::competition::league_table(pm, false))
+        for (const auto& g : grp) {
+          if (g[0] == row.team) win.push_back(row.team);
+          if (g[1] == row.team) run.push_back(row.team);
+        }
+      if (win.size() != 8 || run.size() != 8) return false;
+      for (auto [wi, ri] : {std::pair<int, int>{0, 7}, {7, 0}, {3, 4}, {4, 3}, {1, 6}, {6, 1}, {2, 5}, {5, 2}}) {
+        pairs.push_back(win[size_t(wi)]);
+        pairs.push_back(run[size_t(ri)]);
+      }
+    }
+  } else {
+    // Competition_Season_ProgressionSwitch case 3 / 5 then DrawByRegulation(4 / 6) -> 0x14155CE60 (KnockoutDraw_Setup,
+    // KnockoutDraw_Pair): input = per group the winner then the runner-up, then (EL) the 8 CL third-placed clubs in group order.
+    std::vector<uint32_t> in;
+    for (auto [base, groups, take] : {std::tuple<int, int, int>{ko == 4 ? 3 : 5, ko == 4 ? 8 : 12, 2}, {3, 8, 3}}) {
+      if (take == 3 && ko != 6) break;
+      for (int k = 1; k <= groups; ++k) {
+        bool done = false;
+        const auto tab = group_order(w, (k << 10) | base, done);
+        if (!done || tab.size() != 4) return false;
+        if (take == 2) { in.push_back(tab[0]); in.push_back(tab[1]); }
+        else in.push_back(tab[2]);
+      }
+    }
+    auto key_of = [&](uint32_t h) {
+      const Team* tm = w.team_of(h);
+      KnockoutTeam k{h, 0xFFFFFFFFu, uint16_t(tm ? tm->country : 0xFFFF), 0xFFFF};
+      for (const auto& lk : w.league_keys)
+        if (std::find(lk.teams.begin(), lk.teams.end(), h) != lk.teams.end()) { k.league = uint16_t(lk.key); k.country = 0xFFFF; break; }
+      return k;
+    };
+    std::vector<KnockoutTeam> keyed, a, b;
+    for (uint32_t h : in) keyed.push_back(key_of(h));
+    pes::competition::knockout_lists(keyed, ko == 4 ? 8 : 12, a, b);
+    const auto p = pes::competition::pair_knockout(a, b);
+    if (!p) return false;
+    pairs = *p;
+  }
+  std::vector<pes::competition::RoundDate> dates;
+  if (ko == 10) dates = pes::competition::apply_date_mode(t.lib_ko_dates, rw != w.reg_words.end() ? rw->second.w300 >> 29 : 2);
+  else if (ko == 16) dates = t.afc_ko_dates;  // date case 4, id 0x10: no mode filter (FUN_1415805B0)
+  else {
+    pes::competition::DateCaseData dc;
+    dc.rows[2] = t.cl_ko_dates;
+    dc.rows[3] = t.el_ko_dates;
+    dates = pes::competition::fixture_dates(1, uint32_t(ko), {}, dc).value_or(std::vector<pes::competition::RoundDate>{});
+  }
+  // shortcut: only the final is one leg where the date list says so (CL, EL and Libertadores: round 0x35 only; the AFC
+  // final has two legs); the leg rule IsSingleLegRound is not evaluated from the regulation row.
+  const auto km = pes::competition::knockout_matches(pairs, {}, [&](uint32_t round) { return round == 0x35 && ko != 16; });
   std::set<uint32_t> used;
   for (const Match& m : w.matches) used.insert(m.record);
   uint32_t next_rec = 0;
@@ -369,7 +466,7 @@ bool create_continental_knockout(World& w, const MlTables& t, int ko, std::vecto
     }
   }
   std::sort(w.matches.begin(), w.matches.end(), [](const Match& x, const Match& y) { return x.record < y.record; });
-  w.reg_teams[ko] = *pairs;
+  w.reg_teams[ko] = pairs;
   return true;
 }
 
@@ -539,12 +636,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       // shortcut: only regs 4 and 6 (CL, EL) draw their next round this way in the probes; regs 84 and 126 finish
       // two-legged rounds with empty later records and do not draw (fixed brackets). Read the per-regulation rule
       // (Competition_Season_DrawByRegulation and the bracket code) before widening this.
-      if (reg != 4 && reg != 6) continue;
+      // Regs 10 and 16 (ML_CompetitionFinishCheck 0x141348470, read; no draw capture): see the two cases below.
+      if (reg != 4 && reg != 6 && reg != 10 && reg != 16) continue;
       std::vector<Match*> today_second;
       for (Match* m : ms) if (m->played && m->date == w.date && m->rules.leg == 1) today_second.push_back(m);
       if (today_second.empty()) continue;
       // EL round of 32 -> round of 16 is the fixed bracket below (probe 40: 8 of 8 ties in order).
       if (reg == 6 && today_second.back()->round == 0x2E) continue;
+      // AFC: only the round of 16 -> quarter-final step draws; the later rounds are the fixed bracket.
+      if (reg == 16 && today_second.back()->round != 0x2E) continue;
       std::vector<Match*> empty;
       for (Match* m : ms)
         if (m->record > today_second.back()->record && m->home == pes::competition::kInvalidTeamHandle &&
@@ -556,7 +656,26 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       const bool two_legs = empty.size() == 2 * ties;
       std::vector<uint32_t> winners;
       for (Match* m : today_second) winners.push_back(tie_winner(*m));
-      block(Block::KnockoutDraw, uint32_t(reg), [&] { pes::competition::shuffle_teams(winners, rng); });
+      if (reg == 16) {
+        // FUN_141348470 branch 0x10: the 8 winners in tie order split into halves (ties 0..3, ties 4..7), each shuffled.
+        block(Block::KnockoutDraw, uint32_t(reg), [&] {
+          std::vector<uint32_t> a(winners.begin(), winners.begin() + long(winners.size() / 2)), b(winners.begin() + long(winners.size() / 2), winners.end());
+          pes::competition::shuffle_teams(a, rng);
+          pes::competition::shuffle_teams(b, rng);
+          winners = a;
+          winners.insert(winners.end(), b.begin(), b.end());
+        });
+      } else if (reg == 10) {
+        // Libertadores: rounds 0x2E and 0x33 are redrawn (FUN_14158eb80) only when libertadores_needs_redraw; the
+        // semi-finals -> final step (FUN_1413480C0) puts the club of association 0x7C first when the other is not.
+        if (winners.size() == 2) {
+          if (association_key(w, winners[0]) != 0x7C && association_key(w, winners[1]) == 0x7C) std::swap(winners[0], winners[1]);
+        } else if (libertadores_needs_redraw(w, winners)) {
+          block(Block::KnockoutDraw, uint32_t(reg), [&] { libertadores_pairing(w, winners, rng); });
+        }
+      } else {
+        block(Block::KnockoutDraw, uint32_t(reg), [&] { pes::competition::shuffle_teams(winners, rng); });
+      }
       for (size_t k = 0; k + 1 < winners.size(); k += 2) {
         const size_t i = two_legs ? k : k / 2;
         empty[i]->home = winners[k]; empty[i]->away = winners[k + 1];
@@ -856,8 +975,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // the last group match is played, CL first (its groups end a day before the EL's; the EL needs the CL thirds).
   // probe 38 dump 1: the pairing list, 29 + 61 records, dates and round codes equal the game's (ml_knockouts_test).
   // shortcut: the creation day (the last group match's) is assumed from the groups' own trigger.
-  for (int ko : {4, 6}) {
-    const int base = ko == 4 ? 3 : 5;
+  for (int ko : {4, 6, 10, 16}) {
+    const int base = ko == 4 ? 3 : ko == 6 ? 5 : ko == 10 ? 9 : 15;
     bool any = false, done = true, today_last = false;
     for (const Match& m : w.matches)
       if (m.reg >= 1024 && (m.reg & 0x3FF) == base) {
@@ -912,6 +1031,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     for (auto& [reg, rounds] : ko)
       for (auto it = rounds.begin(); it != rounds.end() && std::next(it) != rounds.end(); ++it) {
         if (reg == 6 && it->first != 0x2E) continue;  // the EL's later rounds are drawn above
+        if (reg == 10 || (reg == 16 && it->first == 0x2E)) continue;  // drawn above
         const auto cur = ties(it->second), nxt = ties(std::next(it)->second);
         bool decided = !cur.empty();
         for (const auto& [f, l] : cur)

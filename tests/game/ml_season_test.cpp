@@ -135,12 +135,13 @@ int main() {
       r2.s = {123456789u, 362436069u, 521288629u, 88675123u};
       const int64_t stop2 = pes::ml::day_number(pes::ml::make_date(v.year + 1, 6, 28));
       int steps2 = 0;
-      size_t played2 = 0, fills = 0, po2 = 0, groups2 = 0, kos2 = 0;
+      size_t played2 = 0, fills = 0, po2 = 0, groups2 = 0, kos2 = 0, draws2 = 0;
       while (pes::ml::day_number(v.date) < stop2 && steps2 < 500) {
         pes::ml::DayReport r;
         pes::ml::run_day(v, tab, r2, &r, opt);
         played2 += r.matches_played;
         fills += r.bracket_fills;
+        draws2 += r.ko_draws;
         po2 += r.playoffs_created;
         groups2 += r.group_stages_created;
         kos2 += r.knockouts_created;
@@ -149,6 +150,18 @@ int main() {
       size_t open = 0, group_records = 0, group_played = 0, ko_records = 0, ko_played = 0;
       for (const auto& m : v.matches)
         if ((m.reg == 4 || m.reg == 6)) { ++ko_records; ko_played += m.played; }
+      // Libertadores and AFC knockouts (regs 10, 16) are carried over from season 1 (8 and 16 records already played);
+      // their later rounds are filled by the round draws and the bracket and must all be played by 28 June.
+      size_t lib_n = 0, lib_done = 0, afc_n = 0, afc_done = 0;
+      for (const auto& m : v.matches) {
+        if (m.reg == 10) { ++lib_n; lib_done += m.played || m.recorded; }
+        if (m.reg == 16) { ++afc_n; afc_done += m.played || m.recorded; }
+      }
+      std::printf("season 2: round draws %zu (regs 4, 6, 10, 16)\n", draws2);
+      std::printf("season 2: Libertadores knockout %zu of %zu records played (winner %x), AFC knockout %zu of %zu (winner %x)\n",
+                  lib_done, lib_n, pes::ml::cup_winner(v, 10), afc_done, afc_n, pes::ml::cup_winner(v, 16));
+      CHECK(lib_n == 29 && lib_done == lib_n && afc_n == 30 && afc_done == afc_n);
+      CHECK(pes::ml::cup_winner(v, 10) != pes::competition::kInvalidTeamHandle && pes::ml::cup_winner(v, 16) != pes::competition::kInvalidTeamHandle);
       std::map<int, int> open_by_reg;
       for (const auto& m : v.matches)
         if (m.reg >= 1024 && ((m.reg & 0x3FF) == 3 || (m.reg & 0x3FF) == 5)) { ++group_records; group_played += m.played; }

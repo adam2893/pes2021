@@ -145,3 +145,5 @@
 0x142986f80	table	Competition_Venue_PickTableA	guess	no	pick table read by the venue code; unverified branches (pes-porter 2026-11-08)
 0x142986f90	table	Competition_Venue_PickTableB	guess	no	pick table read by the venue code; unverified branches (pes-porter 2026-11-08)
 0x14298e760	table	Competition_Calendar_DatesCase34	confirmed	no	date case 34 (ICC regs 105/107): the August fixture dates; probe 40 records 6011-6022 equal (2026-11-08)
+0x14298e030	table	Competition_Calendar_DatesReg10Rows	confirmed	no	10 {day, round, flags} rows of the Libertadores knockout; equal to probe 39 (2026-11-08)
+0x14298e110	table	Competition_Calendar_DatesReg16Rows	confirmed	no	8 rows of the AFC knockout; equal to probe 39 (2026-11-08)

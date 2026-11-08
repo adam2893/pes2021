@@ -1,0 +1,7 @@
+$$ Probe 44, from the season 2 preseason save. MatchSim_RunDay (0x141333AD0): a dump per new ML day (up to 15) plus the player-event manager object (0xE0 bytes at poi(0x1436FCD98)). PlayerEvent_Roll draw (0x140F62852): player ref, event type (ebp) and value (eax). The engine value E in MatchSim_UserSideStrength (0x14133128A, eax). A write breakpoint on the stamina byte of the day-219 opponent 0x1D0051's starter (record 850, EditData base 0x7FF4DA810010 as in probes 42 and 43), with its stack.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t4 = 0
+r $t7 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct44.txt" ld:imm32
+g

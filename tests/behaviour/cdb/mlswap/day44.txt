@@ -1,0 +1,24 @@
+$$ MatchSim_RunDay entry: on each new ML day write the next dump (up to 15) and the player-event manager object.
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t8 = wo(@$t3+0x1642a1c)
+r $t9 = poi(0x1437066a8)
+r $t6 = poi(0x1436fcd98)
+.printf "DAY day=%d edit=%p n=%d pem=%p\n", @$t8, @$t3, @$t4, @$t6
+.if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
+.if (@$t6 != 0) { dq @$t6 L0x1c }
+.if ((@$t8 != @$t7) & (@$t4 == 0n0)) { r $t7 = @$t8 ; r $t4 = 0n1 ; .printf "DUMP 1\n" ; .writemem C:\games\PES2021\probe6\edit44_1.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n1)) { r $t7 = @$t8 ; r $t4 = 0n2 ; .printf "DUMP 2\n" ; .writemem C:\games\PES2021\probe6\edit44_2.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n2)) { r $t7 = @$t8 ; r $t4 = 0n3 ; .printf "DUMP 3\n" ; .writemem C:\games\PES2021\probe6\edit44_3.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n3)) { r $t7 = @$t8 ; r $t4 = 0n4 ; .printf "DUMP 4\n" ; .writemem C:\games\PES2021\probe6\edit44_4.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n4)) { r $t7 = @$t8 ; r $t4 = 0n5 ; .printf "DUMP 5\n" ; .writemem C:\games\PES2021\probe6\edit44_5.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n5)) { r $t7 = @$t8 ; r $t4 = 0n6 ; .printf "DUMP 6\n" ; .writemem C:\games\PES2021\probe6\edit44_6.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n6)) { r $t7 = @$t8 ; r $t4 = 0n7 ; .printf "DUMP 7\n" ; .writemem C:\games\PES2021\probe6\edit44_7.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n7)) { r $t7 = @$t8 ; r $t4 = 0n8 ; .printf "DUMP 8\n" ; .writemem C:\games\PES2021\probe6\edit44_8.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n8)) { r $t7 = @$t8 ; r $t4 = 0n9 ; .printf "DUMP 9\n" ; .writemem C:\games\PES2021\probe6\edit44_9.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n9)) { r $t7 = @$t8 ; r $t4 = 0n10 ; .printf "DUMP 10\n" ; .writemem C:\games\PES2021\probe6\edit44_10.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n10)) { r $t7 = @$t8 ; r $t4 = 0n11 ; .printf "DUMP 11\n" ; .writemem C:\games\PES2021\probe6\edit44_11.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n11)) { r $t7 = @$t8 ; r $t4 = 0n12 ; .printf "DUMP 12\n" ; .writemem C:\games\PES2021\probe6\edit44_12.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n12)) { r $t7 = @$t8 ; r $t4 = 0n13 ; .printf "DUMP 13\n" ; .writemem C:\games\PES2021\probe6\edit44_13.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n13)) { r $t7 = @$t8 ; r $t4 = 0n14 ; .printf "DUMP 14\n" ; .writemem C:\games\PES2021\probe6\edit44_14.bin @$t3 L0x1877068 }
+.if ((@$t8 != @$t7) & (@$t4 == 0n14)) { r $t7 = @$t8 ; r $t4 = 0n15 ; .printf "DUMP 15\n" ; .writemem C:\games\PES2021\probe6\edit44_15.bin @$t3 L0x1877068 }
+gc

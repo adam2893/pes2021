@@ -1,0 +1,4 @@
+$$ MatchSim_UserSideStrength after the engine evaluation call: eax = E.
+.printf "E %d\n", @eax
+k 6
+gc

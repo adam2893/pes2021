@@ -1,4 +1,4 @@
 $$ Write to record 850's stamina byte (+0x146): new value and the writer's stack.
-.printf "STW %d ip %p\n", by(0x7ff4da85ef0e) & 0x7f, @rip
+.printf "STW %d ip %p\n", by(0x7ff4da79ef0e) & 0x7f, @rip
 k 12
 gc

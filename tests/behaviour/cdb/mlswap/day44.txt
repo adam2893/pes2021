@@ -21,4 +21,5 @@ r $t6 = poi(0x1436fcd98)
 .if ((@$t8 != @$t7) & (@$t4 == 0n12)) { r $t7 = @$t8 ; r $t4 = 0n13 ; .printf "DUMP 13\n" ; .writemem C:\games\PES2021\probe6\edit44_13.bin @$t3 L0x1877068 }
 .if ((@$t8 != @$t7) & (@$t4 == 0n13)) { r $t7 = @$t8 ; r $t4 = 0n14 ; .printf "DUMP 14\n" ; .writemem C:\games\PES2021\probe6\edit44_14.bin @$t3 L0x1877068 }
 .if ((@$t8 != @$t7) & (@$t4 == 0n14)) { r $t7 = @$t8 ; r $t4 = 0n15 ; .printf "DUMP 15\n" ; .writemem C:\games\PES2021\probe6\edit44_15.bin @$t3 L0x1877068 }
+ba3 w1 0x7ff4da79ef0e "$$>< C:/games/PES2021/probe6/st44.txt"
 gc

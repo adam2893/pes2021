@@ -1,3 +1,4 @@
-$$ PlayerEvent_Roll after its Below(10000): eax = value, ebp = event type, player ref at rsp+0xA8.
-.printf "PE p %p t %d r %d\n", poi(@rsp+0xa8), @ebp, @eax
+$$ PlayerEvent_Roll after its Below(10000): eax = value, ebp = event type, player ref at rsp+0xA8. Also the event manager pointer, its object dumped once.
+.printf "PE p %p t %d r %d m %p\n", poi(@rsp+0xa8), @ebp, @eax, poi(0x1436fcd98)
+.if ((poi(0x1436fcd98) != 0) & (@$t2 == 0)) { r $t2 = 1 ; dq poi(0x1436fcd98) L0x1c }
 gc

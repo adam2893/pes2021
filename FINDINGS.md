@@ -1878,6 +1878,30 @@ What changed: probe 45 ran season 2 from 24 October 2021 to 21 February 2022. It
 - **Relocated code read (allowed read-only since 2026-11-08):** 0x1447E9090, behind thunk 0x141354020, decompiles as plain code. It is a predicate: param +0x32 set, or `Competition_Regulation_Flag90750` (0x141590750), or regulation +0x304 bit 8. It is unrelated to the deal. 0x1447E9530 (behind 0x1413623F0) is not read.
 - 41 of 41 ctest; `ml_continental_next` asserts reg 9 28 of 28 in order and reg 15 reproduced at draw 794,521.
 
+### 2026-11-09: the daily player-event roll, from probe 45 (Tracks B and C, pes-porter)
+
+What changed: `PlayerEvent_Roll` is ported (`src/game/ml/player_event.{h,cpp}`) with its real draw sequence, behind `MlOptions::player_events`. The pending-event state and three manager lists it needs are runtime-only, so they are hooks.
+
+- **Who rolls (confirmed, probe 45: 1,303 draws over 68 days):** `PlayerEvent_DailyStep_ML` walks every player record in index order. A player rolls only if slot 0 (+0x12C, `Player_GetTeamSlot`) is the user club, or his state (+0x13C & 0xF) is 3. He also needs +0x14A bit 0 clear, +0x13C bits 4, 5 and 26 clear, age below 45, and no pending event. The `PE p` value is the player ref at +0x2C/+0x30.
+- **How:** the 21 type objects roll in array order (21, 5, 1, 2, 6, 3, 4, 9, 10, 11, 12, 6, 14, 15, 16, 17, 18, 13, 19, 20, 8). A hit is `Below(10000) < int(p × 10000.0f)` (0x14259D634). It is followed by `Below(hi − lo)` and ends the player's walk. Row bytes +0x1C and +0x1D are lo and hi, and +0x1F allows state 3 (type 4 only). The roll sees the step's end date (types 19 and 8 start on the steps ending 1 and 31 January).
+- **Conditions of the types seen:**
+  - 19 (777 draws): window from calendar event 6 to event 25, i.e. 1 January to 30 June (`PlayerEvent_DateWindow`).
+  - 18 (201): age-curve class 2 (`Player_AgeCurveClass`, table 0x142981FA0 by registered position, plus the per-player 4-bit adjustment at EditData +0x1676324).
+  - 9 (93): window event 6 to 8, plus a manager list.
+  - 16 (54): window event 3 to 8, wrapping, plus a tracker record.
+  - 10 (51): window from event 8 + 1 day to event 1, plus a tracker record.
+  - 13 (9): same window as 10, plus a manager list.
+  - 8 (2): today has calendar event 5 or 8 (`Date_HasCalendarEvent`), plus a manager list.
+  - The other 14 types never drew.
+  **confirmed** for the windows and type 18.
+- **Test `player_event`:** with the pending list and the manager-list conditions taken from the log, 57 of 57 testable days match in player, type and order (1,187 of 1,187 draws, every type exact). Chained days stay 15 of 22. With empty hooks, a chained comparison through the roll gives 5 of 22, because the pending state is unknown.
+- **Runtime-only, needs a VM probe:**
+  - the mode object's per-player pending-event list (`MLMode_PendingEvents_*`; after a hit the player is out for 1 to 95 days, with shared clear-out dates);
+  - the manager lists of types 8, 9 and 13 (`PlayerEvent_Manager_BuildLists`, built from match history, reset each step by `PlayerEvent_Manager_ResetStep`);
+  - the tracker object (`PlayerEvent_Tracker` 0x1436FCD58, 40 slots of 0x10 from +0xB0) behind types 10 and 16.
+  The probe: dump the mode object passed to `PlayerEvent_DailyStep_ML` (its event vector at +0xC0..+0xC8, 0x2C-byte records), the tracker and the manager object after the roll, and log the pending-maturity draw (0x140F62B15) and the hit draw (0x140F628D3) with the player, for about 10 consecutive days around 31 January.
+- **Also found:** on the step reaching 1 January, every age goes up by 1 and +0x13C bits 4 and 5 are cleared (dump 20 against `edit45_se8`, the user's players). **probable**. The day driver only aged players at the season switch; fixed in the next item.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

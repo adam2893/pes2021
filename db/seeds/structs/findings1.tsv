@@ -62,3 +62,4 @@ EditData	0x16ef29c	0x18	finance_pending_items	i32[6]	probable	paid at the monthl
 EditData	0x16f072c	0x18	finance_pending_item_destination	i32[6]	probable	0 = transfer budget, 1 = wage budget; (1, 1, 1, 1, 0, 0) in every dump (2026-11-08)
 EditData	0x16ef2b4	0x4	finance_pending_expense	i32	guess	subtracted at the settlement (2026-11-08)
 TeamRecord	0x430	0x8	qualified_for	u16[4]	probable	qualifier flags written when a source regulation finishes (low word = target regulation, e.g. 9 Libertadores groups, 8 Libertadores playoff); probe 40: 6 of 6 checkable league rows match the slot table; River 0x90009 (two flags) (2026-11-08)
+EditData	0x1676324	0x4	player_age_adjust	u4 per player	probable	per-player 4-bit age adjustment read by Player_AgeCurveClass (probe 45, 2026-11-09)

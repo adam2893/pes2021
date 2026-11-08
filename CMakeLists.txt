@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/continental_next.cpp src/game/ml/finance.cpp src/game/transfer/transfer_model.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/finance.cpp src/game/transfer/transfer_model.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -226,3 +226,7 @@ target_include_directories(ml_continental_records_test PRIVATE src/platform)
 target_link_libraries(ml_continental_records_test PRIVATE pes_game pes_engine)
 add_test(NAME ml_continental_records COMMAND ml_continental_records_test)
 set_tests_properties(ml_continental_records PROPERTIES SKIP_RETURN_CODE 77)
+add_executable(player_event_test tests/game/player_event_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+target_include_directories(player_event_test PRIVATE src/platform)
+target_link_libraries(player_event_test PRIVATE pes_game pes_engine)
+add_test(NAME player_event COMMAND player_event_test)

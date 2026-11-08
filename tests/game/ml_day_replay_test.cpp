@@ -233,20 +233,26 @@ static Run replay(const std::vector<uint8_t>& dump, const Span& sp, const pes::m
 
 // Chained: the whole day from the span's logged start state with no resynchronisation. Returns how many leading
 // draws equal the log, and the number of logged draws before the first transfer-area draw (the only unmodelled block).
+// With `through_events` the daily player-event roll runs too (no pending list, no manager lists: both unknown for these
+// probes) and the comparison runs to the end of the logged player-event draws (sites 0x140F62852, 0x140F628D3, 0x140F62B15).
 static std::pair<size_t, size_t> chained(const std::vector<uint8_t>& dump, const Span& sp, const pes::ml::MlTables& tab,
-                                         uint32_t stop) {
+                                         uint32_t stop, bool through_events = false) {
   auto w = pes::platform::load_ml_world(dump);
   pes::competition::Xorshift128 rng;
   rng.s = sp.s;
   pes::ml::MlOptions opt;
   opt.stop_date = stop;
   opt.sim_user_matches = true;
+  pes::ml::PlayerEventHooks hooks;
+  if (through_events) opt.player_events = &hooks;
   pes::ml::DayReport rep;
   pes::ml::run_day(w, tab, rng, &rep, opt);
   std::vector<uint32_t> model;
   for (const auto& b : rep.blocks) model.insert(model.end(), b.bounds.begin(), b.bounds.end());
   size_t want = 0;
   while (want < sp.d.size() && classify(sp.d[want].site) != Block::Transfer) ++want;
+  if (through_events)
+    for (size_t i = want; i < sp.d.size() && (sp.d[i].site == 0x140F62852 || sp.d[i].site == 0x140F628D3 || sp.d[i].site == 0x140F62B15); ++i) want = i + 1;
   size_t eq = 0;
   while (eq < want && eq < model.size() && model[eq] == sp.d[eq].bound) ++eq;
   return {eq, want};
@@ -259,7 +265,7 @@ static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
 }
 
 struct Totals {
-  int spans = 0, order_ok = 0, free_order_ok = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, mor = 0, mor_ok = 0, chain_n = 0, chain_ok = 0;
+  int spans = 0, order_ok = 0, free_order_ok = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, mor = 0, mor_ok = 0, chain_n = 0, chain_ok = 0, chain2_ok = 0;
   int m_user_ok = 0, m_user = 0, m_cpu_ok = 0, m_cpu = 0, m_unlogged = 0;
   int weekly = 0, weekly_ok = 0, weekly_alt = 0, dev = 0, dev_ok = 0, cond = 0, cond_ok = 0, boost = 0, boost_ok = 0;
   long lv_ok = 0, lv_all = 0;
@@ -288,6 +294,8 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
       const auto [eq, want] = chained(A, sp, tab, stop);
       ++T.chain_n;
       T.chain_ok += eq == want;
+      const auto [eq2, want2] = chained(A, sp, tab, stop, true);
+      T.chain2_ok += eq2 == want2;
       if (eq != want)
         std::printf("  span %zu chained: %zu of %zu draws before the transfer area equal (logged site there %llx bound %u)\n", n, eq,
                     want, (unsigned long long)sp.d[eq].site, sp.d[eq].bound);
@@ -479,10 +487,10 @@ int main() {
   auto line = [](const char* l, const Totals& t) {
     std::printf("%s: spans %d, block order equal %d (free run %d); CPU matches exact %d of %d, user-club matches %d of %d, "
                 "logged matches not replayed %d; weekly %d of %d (dump n+1: %d), dev %d of %d, condition %d of %d "
-                "(levels %ld of %ld), boost %d of %d, next stop %d of %d, injury roll %d of %d, morale pass %d of %d, chained day %d of %d\n",
+                "(levels %ld of %ld), boost %d of %d, next stop %d of %d, injury roll %d of %d, morale pass %d of %d, chained day %d of %d, through the player-event roll %d of %d\n",
                 l, t.spans, t.order_ok, t.free_order_ok, t.m_cpu_ok, t.m_cpu, t.m_user_ok, t.m_user, t.m_unlogged,
                 t.weekly_ok, t.weekly, t.weekly_alt, t.dev_ok, t.dev, t.cond_ok, t.cond, t.lv_ok, t.lv_all, t.boost_ok, t.boost,
-                t.stop_ok, t.stop_n, t.inj_ok, t.inj, t.mor_ok, t.mor, t.chain_ok, t.chain_n);
+                t.stop_ok, t.stop_n, t.inj_ok, t.inj, t.mor_ok, t.mor, t.chain_ok, t.chain_n, t.chain2_ok, t.chain_n);
   };
   line("probe 38", a);
   line("probe 40", b);

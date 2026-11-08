@@ -66,6 +66,27 @@ std::vector<pes::team::YoungRollRow> read_young_roll_table(const std::string& ex
   return t;
 }
 
+pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe) {
+  pes::ml::PlayerEventTables t;
+  const std::string rows = pe_read(exe, 0x1427F5D00, 22 * 0x24), cur = pe_read(exe, 0x142981FA0, 13 * 0x6C);
+  if (rows.size() != 22 * 0x24 || cur.size() != 13 * 0x6C) return t;
+  for (size_t i = 0; i < 22; ++i) {
+    const std::string r = rows.substr(i * 0x24, 0x24);
+    const uint32_t bits = pe_u32(r, 4);
+    std::memcpy(&t.rows[i].p, &bits, 4);
+    t.rows[i].lo = uint8_t(r[0x1C]);
+    t.rows[i].hi = uint8_t(r[0x1D]);
+    t.rows[i].allow_state3 = r[0x1F] != 0;
+  }
+  for (size_t r = 0; r < 13; ++r) {
+    std::array<int, 26> c{};
+    for (size_t j = 0; j < 26; ++j) c[j] = int(int32_t(pe_u32(cur, r * 0x6C + 4 + 4 * j)));
+    t.curves.push_back(c);
+    t.curve_pos.push_back(uint8_t(cur[r * 0x6C]));
+  }
+  return t;
+}
+
 pes::team::DevTables read_dev_tables(const std::string& exe) {
   auto ints = [&](uint64_t va, size_t n) {
     std::vector<int32_t> v;
@@ -171,6 +192,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.rating = read_rating_tables(exe);
   t.dev = read_dev_tables(exe);
   t.roll = read_young_roll_table(exe);
+  t.pe = read_player_event_tables(exe);
   t.boost = read_boost_phase_table(exe);
   t.rivals = read_rival_pairs(exe);
   // Competition_Calendar_GetRoundDates case 0x38 copies 12 entries {day of year, round, flags} from 0x14298E6B0;

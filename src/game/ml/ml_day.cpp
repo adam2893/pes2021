@@ -122,6 +122,18 @@ const char* block_name(Block b) {
   return n[int(b)];
 }
 
+std::vector<PlayerEventCandidate> player_event_candidates(const World& w) {
+  std::vector<PlayerEventCandidate> cands;
+  const Team* ut = w.user_team();
+  for (size_t i = 0; ut && i < w.players.size() && i < w.dev.size(); ++i) {
+    const Player& p = w.players[i];
+    const auto& d = w.dev[i];
+    if (!(p.team0 == ut->handle || d.state == 3) || !p.post_draw || (p.w13c & 0x30) || (p.w13c >> 26 & 1) || p.age >= 45) continue;
+    cands.push_back({uint32_t(i), d.state, p.age, int(d.f[0]), p.age_adj});
+  }
+  return cands;
+}
+
 bool weekly_due(int day, int days_passed) {
   for (int d = day; d < day + days_passed; ++d) if (d % 7 == 6 || d % 7 == 0) return true;
   return false;
@@ -1491,8 +1503,19 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     if (user_match) block(Block::UserMatchRoll, 0, [&] { rng.below(100); });
   }
 
-  // 9. Transfer-area draws (unmodelled).
-  if (present(Block::Transfer, true)) block(Block::Transfer, 0, [] {});
+  // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the
+  // block draws nothing (the pending-event list and manager lists it needs are not in EditData).
+  if (present(Block::Transfer, true))
+    block(Block::Transfer, 0, [&] {
+      const Team* ut = w.user_team();
+      if (!opt.player_events || !ut) return;
+      PlayerEventDay pd;
+      pd.today = next_date;
+      pd.event_date = w.event_first;
+      if (const int d = day_of_year(next_date); d >= 0 && d < int(w.events.size()))
+        for (uint16_t ty : w.events[size_t(d)]) pd.today_has_event_5_or_8 = pd.today_has_event_5_or_8 || ty == 5 || ty == 8;
+      R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *opt.player_events, [&](uint32_t n) { return rng.below(n); });
+    });
 
   // The ICC groups' fixtures (regs 105 and 107, 4 clubs, one round robin on date case 34), filed right after the
   // transfer area on the day of event 0x32 (probe 40 day 175: records 6011-6022, 3 draws each). Same builder as the

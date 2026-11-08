@@ -147,6 +147,9 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.wage = int32_t(u32(e, p + 0x15C));
     if (u16(e, p + 0x138) != 0xFFFF) { pl.contract_year = u16(e, p + 0x138); pl.contract_month = e[p + 0x13A]; }
     pl.post_draw = (e[p + 0x14A] & 1) == 0;
+    pl.team0 = u32(e, p + 0x12C);
+    pl.w13c = u32(e, p + 0x13C);
+    if (i < 0x61A9) { const int v = int(u32(e, 0x1676324 + 4 * i) >> 24 & 0xF); pl.age_adj = v >= 8 ? v - 16 : v; }
     w.players.push_back(pl);
   }
   const size_t nteams = u32(e, 0xD0BCEC);
@@ -289,6 +292,13 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     const uint32_t c = u32(e, o + 0x230);
     for (size_t k = 0; k < c && k < 280; ++k) w.day_matches[d].push_back(int16_t(u16(e, o + 2 * k)));
   }
+  // Date_FromMonthDay (0x141575680): the first of the first 365 day rows (18 slots each) that holds the type, any year.
+  for (size_t d = 0; d < 365; ++d)
+    for (size_t k = 0; k < 18; ++k) {
+      const size_t o = kDayTable + d * kDaySize + 0x234 + 8 * k;
+      const uint16_t ty = u16(e, o);
+      if (ty != 0x3F && ty != 0 && ty != 0xFFFF) w.event_first.emplace(int(ty), u32(e, o + 4));
+    }
   for (size_t d = 0; d < 366; ++d)
     for (size_t k = 0; k < (kDaySize - 0x234) / 8; ++k) {
       const size_t o = kDayTable + d * kDaySize + 0x234 + 8 * k;

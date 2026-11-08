@@ -164,3 +164,6 @@
 0x14298e0b0	table	Competition_Calendar_DatesReg9Groups	probable	no	Libertadores group dates (2026-11-08)
 0x14298e170	table	Competition_Calendar_DatesReg15Groups	probable	no	AFC group dates (2026-11-08)
 0x14298e0f8	table	Competition_Calendar_DatesReg8Legs	probable	no	Libertadores playoff legs (2026-11-08)
+0x142981fa0	table	Player_AgeCurveTable	probable	no	age curve by registered position used by Player_AgeCurveClass (2026-11-09)
+0x14259d634	const	Float_10000	confirmed	no	float 10000.0, the player-event probability scale (2026-11-09)
+0x1436fcd58	global	PlayerEvent_Tracker	guess	no	singleton tracker object (0x400+ bytes) behind event types 10 and 16 (2026-11-09)

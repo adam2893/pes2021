@@ -24,6 +24,9 @@ pes::team::RatingTables read_rating_tables(const std::string& exe);
 // Young-player weekly roll percent table (22 rows of {age byte, XI byte, pad, float} at 0x1428C3A80); empty on failure.
 std::vector<pes::team::YoungRollRow> read_young_roll_table(const std::string& exe);
 
+// PlayerEvent_Roll type rows (22 x 0x24 at 0x1427F5D00) and age-curve rows (13 x 0x6C at 0x142981FA0); complete() is false on failure.
+pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe);
+
 // Development tables for the daily sample and record; complete() is false on failure.
 pes::team::DevTables read_dev_tables(const std::string& exe);
 

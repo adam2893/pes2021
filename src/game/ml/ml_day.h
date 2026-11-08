@@ -14,7 +14,7 @@
 //   7 condition pass for the stop date     exact (condition.h), user-club stamina recovered and national duty stamina set first; skipped when no match is dated then
 //   8 user-club condition boost            exact on probe 39 (condition_boost.h), when the stop date has a user match
 //                                           (guess: not for competition 108, which has none in probes 38/40)
-//   9 transfer-area draws                  unmodelled, hook only
+//   9 daily player-event roll              player_event.h; real roll when MlOptions::player_events is set, else hook only
 // shortcut: the world keeps no injuries from matches, club stamina loss, form or results; ages advance only at the season switch.
 #pragma once
 #include <array>
@@ -27,6 +27,7 @@
 #include "competition/filing.h"
 #include "competition/fixtures.h"
 #include "ml/finance.h"
+#include "ml/player_event.h"
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
 #include "competition/standings.h"
@@ -60,6 +61,9 @@ struct Player {
   int contract_year = 0;     // +0x138 (0 = none, the game's 0xFFFF)
   int contract_month = 0;    // +0x13A: 8 (summer) or 1 (winter)
   uint32_t f13c = 0;         // +0x13C >> 6 & 0xFFF, the monthly income factor (meaning not read)
+  uint32_t team0 = 0xFFFFFFFFu;  // +0x12C: team handle of slot 0 (player_event gate)
+  uint32_t w13c = 0;             // +0x13C raw (player_event gate: bits 4, 5, 26)
+  int age_adj = 0;               // EditData +0x1676324 + 4 * index, bits 24..27 signed (player_event type 18)
 };
 
 struct Team {
@@ -101,6 +105,7 @@ struct World {
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
   std::vector<std::vector<uint16_t>> events;       // per day of year (366): calendar event types of the current year
+  std::map<int, uint32_t> event_first;             // calendar event type -> date word of its first day-table entry, any year (Date_FromMonthDay)
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
@@ -179,6 +184,7 @@ struct MlTables {
   std::vector<pes::team::YoungRollRow> roll;
   pes::team::BoostPhaseTable boost;
   std::vector<pes::competition::RivalPair> rivals;
+  PlayerEventTables pe;        // PlayerEvent_Roll's type rows and age curves (not part of complete())
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
   FinanceTables finance;
   struct OwnerPair { int key = 0, id1 = 0, id2 = 0; };      // FUN_140FB6C00's 17 rows (0x1427FD7C0): objective ids -> reward key
@@ -238,6 +244,9 @@ struct MlOptions {
   std::function<bool(Block)> present;  // also overrides the boost
   // Replay tests: the group draw's result per base regulation (3, 5) in the game's order, used instead of drawing.
   std::map<int, std::vector<uint32_t>> forced_group_order;
+  // The daily player-event roll (Block::Transfer). Null = the block draws nothing; set = the real roll with these hooks
+  // for the state EditData does not hold (see player_event.h).
+  const PlayerEventHooks* player_events = nullptr;
 };
 
 struct BlockReport {
@@ -269,6 +278,7 @@ struct DayReport {
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
   size_t contracts_released = 0;         // players whose contract ran out at this step (1 Sep / 1 Feb)
   size_t cond_teams = 0, cond_players = 0;
+  std::vector<PlayerEventPost> player_events;  // events posted by the daily roll (Block::Transfer)
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
   bool boost_derby = false;
   bool advanced = false;                 // a next date with matches was found
@@ -278,6 +288,10 @@ struct DayReport {
 // 40 (23 spans): once if any passed day d in [day, day + days_passed) has d % 7 == 6 or 0. The EditData day word
 // alone (w % 7 on the start day) fails probe 40 span 5 (159 -> 161); two such days in one span (153 -> 156) roll once.
 bool weekly_due(int day, int days_passed);
+
+// PlayerEvent_DailyStep_ML's per-player gates on the world: team slot 0 is the user's club or state 3, +0x14A bit 0 clear,
+// +0x13C bits 4, 5, 26 clear, age < 45; ascending record order.
+std::vector<PlayerEventCandidate> player_event_candidates(const World& w);
 
 // League table of one regulation from its played match records (simulated or loaded; any leg tag). Head-to-head
 // first when the regulation's +0x30C bits 8-11 == 2 (guess, see standings.h).

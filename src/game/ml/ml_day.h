@@ -64,6 +64,9 @@ struct Player {
   uint32_t team0 = 0xFFFFFFFFu;  // +0x12C: team handle of slot 0 (player_event gate)
   uint32_t w13c = 0;             // +0x13C raw (player_event gate: bits 4, 5, 26)
   int age_adj = 0;               // EditData +0x1676324 + 4 * index, bits 24..27 signed (player_event type 18)
+  uint32_t f14a = 0;             // +0x14A: bit 0 = no daily event roll, bits 1 / 2 = transfer / loan listed (cheat-table labels, guess)
+  uint32_t loan_end = 0;         // +0x16C date word (year | month << 16 | day << 24); 0 = not on loan (the game stores 0xFFFFFFFF)
+  uint32_t loan_owner = 0xFFFFFFFFu;  // +0x160: parent club handle while on loan, else the previous club
 };
 
 struct Team {
@@ -355,9 +358,11 @@ void post_transfer_money(World& w, int32_t amount);
 void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport* report = nullptr,
              const MlOptions& opt = {});
 
-// Season switch (probe 42 day 180 -> 181): season development for every club player, retirements with regens, ages +1,
-// and the approximate transfer model on the switch day. fidelity: approximate (development.h, transfer_model.h).
-struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0; };
+// Season switch (probe 42 day 180 -> 181; call after run_day has reached 1 July). Exact from the data: loan returns, the
+// retirement set (+0x13C bit 26 flags), small state changes (morale, bits 4/5). Behaviour models: development (each
+// ability draws), regen club and contract, renewals of CPU clubs, the other switch-day deals (transfer_model.h).
+// fidelity: approximate (development.h, transfer_model.h); the draws are not the game's.
+struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0, loans_returned = 0, regens_placed = 0; std::vector<uint32_t> retired_ids; };
 SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
 // Preseason transfer day (probe day_index 181..211), approximate.
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);

@@ -14,11 +14,13 @@ struct DevPlayer {
   std::array<int, kDevAbilities> ability{};
 };
 
-// Adds the season's deltas (each ability changes by -1/0/+1, sum drawn per age) and clamps to 40..99. Age is not advanced.
+// Adds the season's deltas: each ability draws up / down / unchanged (-1/0/+1) from its per-age-band share (probe 42) and
+// clamps to 40..99. Age is not advanced.
 // Outfield players never change abilities 2 and 14..17 (goalkeeper skills sit at 40 in the data).
 void apply_season_development(DevPlayer& p, competition::Xorshift128& rng);
 
-// Retirement decision for a player of this age.
+// Retirement decision for a player of this age. Only a fallback for worlds without the game's retirement flags (the
+// game decides before the switch and stores the decision in +0x13C bit 26, see ml_day.cpp run_season_switch).
 bool retires(int age, competition::Xorshift128& rng);
 
 // New age-16 player that takes over a retiree's record.

@@ -43,8 +43,9 @@ int main(int argc, char** argv) {
   double fxHist[3] = {0, 0, 0}, fxTot = 0;
   for (auto& s : D) {
     int t = 0;
-    for (int x : s.d) { t += x; ++fxTot; ++fxHist[x == 0 ? 0 : std::abs(x) == 1 ? 1 : 2]; }
-    fxSum[s.age].push_back(t);
+    bool recycled = false;  // a record that was replaced by a new player (one row at age 21: sum -79) is not development
+    for (int x : s.d) { t += x; ++fxTot; ++fxHist[x == 0 ? 0 : std::abs(x) == 1 ? 1 : 2]; recycled = recycled || std::abs(x) > 5; }
+    if (!recycled) fxSum[s.age].push_back(t);
   }
   std::map<int, int> fxRetAge, fxAll;
   for (auto& r : R) { ++fxRetAge[r.age]; ++fxAll[r.age]; }

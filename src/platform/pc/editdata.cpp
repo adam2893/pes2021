@@ -147,6 +147,9 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.wage = int32_t(u32(e, p + 0x15C));
     if (u16(e, p + 0x138) != 0xFFFF) { pl.contract_year = u16(e, p + 0x138); pl.contract_month = e[p + 0x13A]; }
     pl.post_draw = (e[p + 0x14A] & 1) == 0;
+    pl.f14a = e[p + 0x14A];
+    if (u16(e, p + 0x16C) != 0xFFFF) pl.loan_end = u32(e, p + 0x16C);  // cleared: 0xFFFF (2 bytes) or 0xFFFFFFFF
+    pl.loan_owner = u32(e, p + 0x160);
     pl.team0 = u32(e, p + 0x12C);
     pl.w13c = u32(e, p + 0x13C);
     if (i < 0x61A9) { const int v = int(u32(e, 0x1676324 + 4 * i) >> 24 & 0xF); pl.age_adj = v >= 8 ? v - 16 : v; }

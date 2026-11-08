@@ -1943,6 +1943,19 @@ What changed: a new test, `ml_consistency`, replays 70 consecutive dump pairs th
 - **Venue:** every `Competition_Match_PickVenue` branch was re-read: the 0x79/0x77 team types, the fixed finals, both pick tables and the 0x1D fallback. The port already matched, and each branch now has a synthetic test in `filing_test`. When no venue is needed the game returns the home stadium; whether the caller stores it is not read.
 - `ml_day_replay`'s free run of probe 40 day 151 now simulates its own Italy playoff (the free run's reg 82 table differs from the game's), so the free-run order check allows that one extra filing block. The logged-order check is still 19 of 19. 44 of 44 ctest.
 
+### 2026-11-09: the 1 July season switch against probe 42 (Tracks B and C, pes-porter)
+
+What changed: `run_season_switch` now follows the game on retirements and loan returns, and its development, renewal and regen models are refitted. `ml_consistency` replays the switch pairs (probe 42 dumps 6 → 8 and 7 → 8).
+
+- **Retirement is decided before the switch (confirmed from the dumps, probable from the code):** `Retirement_PostPlayerLeaves` (0x140FD0F20, ordinary code) posts message 0x10C0010 for every player whose +0x13C bit 26 is set. All 766 players flagged on 29 June leave; 746 are replaced by an age-16 player in the same record, and no unflagged player is replaced. The same function sends a player in the youth pool (state +0x13C & 0xF = 3) away at 20 or older (9 of 9). The model's retirement set now equals the game's: 775 of 775 on dumps 6 → 8. Unexplained: 20 flagged players keep their record in state 4 with no regen.
+- **The flag itself is a random roll:** on 30 June, club players with a month-1 (winter) contract get bit 26 for the February window: 562 players, from 7 % at age 27 to 38 % at 36. The model draws it from that age curve.
+- **Loan returns:** 402 loans end at the switch, and 396 are back at their parent club afterwards; the other 6 are sold on after returning. Now modelled (`Player.loan_end`, `loan_owner`).
+- **Regens:** 423 of 628 club retirees' regens join their own club, 39 another club and 146 no club, on contracts of 1 to 3 years (state 0 when placed). Modelled from those shares: 466 placed against the game's 465.
+- **Development:** not deterministic. Each ability moves by −1, 0 or +1 independently, with shares that depend on age band and ability; no stored field predicts it, and its code was not found (`MLSeason_RunSwitchEvents` 0x140F80FD0 only dispatches an event). Per-ability share tables replace the old sum-and-pick model, so the share error is under 3 points (was 8 to 13). The tables are fitted in-sample on one switch.
+- **Renewals** depend on years left, age, the transfer-listed bit and chance. Contracts ending in 2022 and 2023 renew too, which the old model missed. Now about 3,300 against the game's about 2,900 (best cross-validated accuracy about 84 %).
+- **Also at the switch:** CPU club players not on loan gain 1 morale (83 mismatches left of 1,153), +0x13C bits 4 and 5 are cleared, and a deal clears the listing bits.
+- **No block is draw-exact:** probe 42 logged no draws, and probe 40's post-switch log shows draws only at four watched sites. 44 of 44 ctest.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

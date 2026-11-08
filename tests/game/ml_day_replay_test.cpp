@@ -604,8 +604,8 @@ int main() {
       pes::competition::Xorshift128 rng;
       rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
       const auto sw = pes::ml::run_season_switch(w, tab, rng);
-      std::printf("season switch renewals: %zu (game 305 of 653 expiring contracts)\n", sw.renewed);
-      CHECK(sw.renewed > 200 && sw.renewed < 400);
+      std::printf("season switch renewals: %zu (game: about 2,900 CPU club contracts extended, 129 of them expiring ones)\n", sw.renewed);
+      CHECK(sw.renewed > 2000 && sw.renewed < 4000);
     }
   }
   // Probe 44 (season 2, days 213-226, one dump per day): CPU club stamina after each day, the user's opponent's
@@ -645,7 +645,7 @@ int main() {
     const size_t pre = pes::ml::run_preseason_day(w, tab, 181, rng);
     std::printf("season switch: developed %zu, retired %zu, deals %zu (players %zu -> %zu); preseason day 181: %zu deals\n",
                 sw.developed, sw.retired, sw.deals, before, w.players.size(), pre);
-    CHECK(sw.developed > 10000 && sw.retired > 100 && sw.deals > sw.retired && pre > 0);
+    CHECK(sw.developed > 10000 && sw.retired > 100 && sw.regens_placed > 100 && sw.loans_returned > 100 && sw.deals > 10 && pre > 0);
   }
   std::printf(fails ? "FAILED\n" : "ml_day_replay ok\n");
   return fails ? 1 : 0;

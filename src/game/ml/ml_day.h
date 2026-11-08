@@ -116,6 +116,10 @@ struct World {
     int32_t transfer = 0, wage = 0;   // +0x16ECBF4 transfer budget, +0x16ECC08 wage budget
     int32_t transfer_snapshot = 0;    // +0x16ECC04, taken at each monthly settlement
     int32_t headroom = 0;             // +0x16ECC10, wage budget minus squad wages at the settlement
+    uint32_t fans = 0;                // +0x1798B80: popularity counter that scales the per-step income of item 1
+    bool has_rank = false;            // the user club has an entry in the club-ranking table (EditData +0x16705A8)
+    int rank_byte = 0;                // that entry's byte +0xE (popularity class, guess)
+    int level = 0;                    // byte 0x1789487 (difficulty-like setting; (level + 1) / 3 scales incomes)
     std::array<int32_t, 6> items{};   // +0x16EF29C pending items
     std::array<int32_t, 6> dest{};    // +0x16F072C: 0 = transfer budget, 1 = wage budget
   } finance;
@@ -253,6 +257,13 @@ void file_match(const World& w, const MlTables& t, Match& m, pes::competition::X
 
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.
+// Pays the user club a decided competition result into pending item 2 and pays the same-day items at once
+// (ML_Finance_DailyUpdate 0x14133DA00 for the stage prize, FUN_14133DFC0 for the match bonus; items 2 and 3 are
+// scheduled 0 = paid the same day, Finance_ItemSchedule). `prize` is the list prize of the stage reached
+// (Finance_PrizeForStage), `bonus_amount` the per-match table amount (0 for none). rating < 0 = rate the user squad now;
+// replay tests pass the rating the game saw. The caller decides when a stage is decided (the day driver skips user matches).
+void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonus_amount, int rating = -1);
+
 void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport* report = nullptr,
              const MlOptions& opt = {});
 

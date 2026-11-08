@@ -1298,8 +1298,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the
   // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
-  // replayed month starts. shortcut: item 0's scaling (FUN_14153BFF0), the pending expense (+0x16EF2B4), item 1's
-  // daily accrual, prize money and the wages of loanees and pending signings in the headroom are not modelled.
+  // replayed month starts. shortcut: item 0's scaling (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players
+  // this month), the pending expense (+0x16EF2B4, always 0 in 117 dumps), the user matches' item 0 gate receipts and the
+  // wages of loanees and pending signings in the headroom are not modelled; prize money is credit_user_result.
   // Contract expiry: on 1 September every club player whose contract ends in August of this year leaves his club
   // (probe 43: 151 of 151 still unrenewed on 30 August are clubless on 1 September, contract 0xFFFF); assumed the
   // same on 1 February for January contracts (no winter capture).
@@ -1333,6 +1334,18 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
       f.transfer_snapshot = f.transfer;
       f.headroom = int32_t(std::clamp<int64_t>(int64_t(f.wage) - wages, INT32_MIN, INT32_MAX));
+    }
+  // Item 1 accrues once per step, after the settlement, from the squad and popularity counter as they stand at the end
+  // of the step (probe 42/43/44: 86 of 86 non-month-turn steps exact; 1 Sep shows 152 left after 4805 was paid;
+  // FUN_14133D5A0 from ML_DayStep_Outer). shortcut: the popularity counter
+  // (EditData +0x1798B80) is held at its loaded value (it drifts about +6 a day), and the 2.0 / 0.5 term of the star
+  // player or named side is taken as 1.0.
+  if (w.finance.loaded)
+    if (const Team* u = w.user_team()) {
+      int64_t total = 0;
+      for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
+      const int32_t add = step_income_to_item(int32_t(total));
+      if (add > 0) w.finance.items[1] = int32_t(std::clamp<int64_t>(int64_t(w.finance.items[1]) + add, INT32_MIN, INT32_MAX));
     }
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);
@@ -1460,6 +1473,33 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
   auto tw = transfer_world(w, t);
   return apply_deals(w, pes::transfer::run_preseason_day(tw, day_index, rng), rng);
+}
+
+}  // namespace pes::ml
+
+namespace pes::ml {
+
+void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonus_amount, int rating) {
+  const Team* u = w.user_team();
+  if (!w.finance.loaded || !u) return;
+  auto& f = w.finance;
+  if (rating < 0) {
+    std::vector<uint8_t> r;
+    for (uint32_t idx : u->roster) r.push_back(uint8_t(rating_of(w, idx, t)));
+    rating = pes::team::team_rating(r);
+  }
+  int64_t add = 0;
+  if (prize > 0) add += std::max(0, prize_payout(prize, f.has_rank, f.rank_byte, rating, f.level));
+  if (bonus_amount > 0) add += std::max(0, match_bonus(bonus_amount, f.has_rank, f.rank_byte, rating, f.level));
+  if (add <= 0) return;
+  f.items[2] = int32_t(std::clamp<int64_t>(int64_t(f.items[2]) + add, INT32_MIN, INT32_MAX));
+  // Same-day payment of items scheduled 0 (2 and 3): 0x14133C4F0.
+  for (size_t i : {size_t(2), size_t(3)}) {
+    if (!f.items[i]) continue;
+    int32_t& b = f.dest[i] == 0 ? f.transfer : f.wage;
+    b = int32_t(std::clamp<int64_t>(int64_t(b) + finance_clamp(f.items[i]), INT32_MIN, INT32_MAX));
+    f.items[i] = 0;
+  }
 }
 
 }  // namespace pes::ml

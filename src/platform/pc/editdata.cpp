@@ -207,6 +207,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     f.transfer_snapshot = int32_t(u32(e, 0x16ECC04));
     f.wage = int32_t(u32(e, 0x16ECC08));
     f.headroom = int32_t(u32(e, 0x16ECC10));
+    if (e.size() > 0x1798B84) f.fans = u32(e, 0x1798B80);
+    if (e.size() > 0x1789488) f.level = e[0x1789487];
+    for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 750); k < n; ++k)
+      for (const auto& tm : w.teams)
+        if (tm.user && u32(e, 0x16705A8 + 16 * k) == tm.handle && !f.has_rank) { f.has_rank = true; f.rank_byte = e[0x16705A8 + 16 * k + 0xE]; }
     for (size_t i = 0; i < 6; ++i) {
       f.items[i] = int32_t(u32(e, 0x16EF29C + 4 * i));
       f.dest[i] = int32_t(u32(e, 0x16F072C + 4 * i));

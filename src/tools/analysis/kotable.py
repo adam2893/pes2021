@@ -86,9 +86,9 @@ for r in range(ROWS):
     o = r * ROW
     rid = struct.unpack_from('<H', table, o)[0]
     lists = {}
-    for off in range(0x18, 0x100, 0x10):
+    for off in range(0x08, 0x100, 0x08):  # vectors are {pointer into the image, count}; any 8-aligned slot
         p, n = u64(o + off), u32(o + off + 8)
-        if p and 0 < n < 400: lists['%#x' % off] = arr(p, n)
+        if 0x140000000 <= p < 0x150000000 and 0 < n < 400: lists['%#x' % off] = arr(p, n)
     rows.append({'row': r, 'id': rid, 'w04': u32(o + 4), 'share': struct.unpack_from('<i', table, o + 0x100)[0], 'lists': lists})
 json.dump({'stores': stores, 'ended': ended, 'rows': rows}, open(sys.argv[2], 'w'), indent=0)
 print('stores', stores, 'ended at', ended, 'rows with an id', sum(1 for x in rows if x['id']))

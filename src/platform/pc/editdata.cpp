@@ -268,6 +268,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       w.league_keys.push_back({k7c != -1 ? k7c : id, live});
     }
   }
+  // Competition-entry key lists: 0x7B keys, team ids at +0xD0BD04 + (key * 0x2EE + i) * 4, counts at +0x5A168 + 2 * key.
+  for (size_t k = 0; k < 0x7B; ++k) {
+    const size_t n = std::min<size_t>(u16(e, 0xD0BD04 + 0x5A168 + 2 * k), 0x2EE);
+    for (size_t i = 0; i < n; ++i) w.entry_keys[int(k)].push_back(u32(e, 0xD0BD04 + (k * 0x2EE + i) * 4));
+  }
   // Stadium ids (200-byte records at +0x18378A0, count at +0x183AB68, id u16 at +4) and the stadium / regulation-kind /
   // weight table (8-byte entries at +0x183B0F8, count at +0x183C098: u16 id, byte kind at +4, weight bits 8-14 of +4).
   for (size_t k = 0, n = std::min<size_t>(u32(e, 0x183AB68), 64); k < n; ++k) w.venue.stadiums.push_back(u16(e, 0x18378A0 + 200 * k + 4));

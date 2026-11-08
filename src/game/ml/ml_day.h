@@ -136,6 +136,12 @@ struct World {
     // receipts not modelled. probe 40 / 43 / 38: 53042 gives 318, 1273, 1591 and 3182 exactly (Liverpool).
     int32_t attendance = 0;
   } finance;
+  // Competition-entry key lists (EditData +0xD0BD04: 0x7B keys of up to 0x2EE team ids, counts at +0x5A168 + 2 * key).
+  // The Libertadores and AFC pools are keys 73 and 30 (FINDINGS 2026-11-08). Team ids, not handles (handle >> 14).
+  std::map<int, std::vector<uint32_t>> entry_keys;
+  // Entrant lists stored for the next season (Competition_Season_StoreEntrants), by regulation id: the game keeps them
+  // apart from the live lists and copies them over on the 31 December build (FillEntrantLists).
+  std::map<int, std::vector<uint32_t>> next_entrants;
   std::map<uint32_t, int> club_rank_byte;          // club-ranking table: team handle -> byte +0xE
   uint32_t date = 0;                               // today's date word
   int year = 2021;
@@ -147,6 +153,21 @@ struct World {
 
 // One row of a final table for the Italian playoff selection: points are the standings row's byte at +8 (probable: points).
 struct PlayoffRow { uint32_t team = 0; int points = 0; bool has_parent = false; };
+// Competition_Team_AssociationKey (see ml_day.cpp): the first league-type regulation holding the club maps its area to a
+// country code, else the club's own country.
+int32_t association_key(const World& w, uint32_t h);
+
+// Record builders of the next-season continental competitions (run_day uses them on 31 December and in February).
+// make_group_stage: children (k << 10) | base of a 4(k-1)..4k-1 split of `order` (base 9 or 15), 12 matches each on the
+// rounds of `dates` (flag 2 rows); make_playoff: children (k << 10) | 8 of the pairs of `order`, first leg at the first
+// club, rows with flag 0 and 1 of `dates`. Both drop the old records of those children first, then take the lowest free
+// record indices; reg_teams of each child is set. Returns the new record indices. fidelity: exact on the 2021 records of
+// probe 38 (ml_continental_records); run_day files them with file_match.
+std::vector<uint32_t> make_group_stage(World& w, int base, const std::vector<uint32_t>& order,
+                                       const std::vector<pes::competition::RoundDate>& dates);
+std::vector<uint32_t> make_playoff(World& w, const std::vector<uint32_t>& order,
+                                   const std::vector<pes::competition::RoundDate>& dates);
+
 // Competition_Playoff_BuildItaly (0x141347590): skip two clubs without a parent club, the next one tops the list; clubs
 // within 14 points below it follow (at most 6 in all), none if the club after it is 10 or more points behind. Result in
 // the bracket order of SetEntrantsAndQueue; empty when there is no playoff. probable (read, no positive capture).
@@ -172,6 +193,10 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> el_ko_dates;    // date case 1, id 6 (EL knockouts): 9 entries
   std::vector<pes::competition::RoundDate> lib_ko_dates;   // Libertadores knockouts, reg 10 (0x14298E030): 10 entries before the mode filter
   std::vector<pes::competition::RoundDate> afc_ko_dates;   // AFC Champions League knockouts, reg 16 (0x14298E110): 8 entries
+  std::vector<pes::competition::RoundDate> lib_group_dates;  // Libertadores group rounds (children of reg 9, 0x14298E0B0): 6 entries
+  std::vector<pes::competition::RoundDate> afc_group_dates;  // AFC group rounds (children of reg 15, 0x14298E170): 6 entries
+  std::vector<pes::competition::RoundDate> lib_playoff_dates;  // Libertadores playoff legs (children of reg 8, 0x14298E0F8): 2 entries
+  std::vector<pes::competition::RoundDate> cwc_dates;      // Club World Cup (reg 1, 0x14298DEA0): 6 entries, the flag 1 rows are the dates of the single-leg matches
   // Qualification slot table (Competition_RegulationSlotTable_Unknown): the club at table row pos - 13 of regulation
   // `reg` goes to the regulation `target` (-1 when the slot key maps to none). Entries in table order.
   struct QualSlot { int reg = 0, pos = 0, target = -1; };
@@ -183,7 +208,7 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
-           playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 &&
+           playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 && lib_group_dates.size() == 6 && afc_group_dates.size() == 6 && lib_playoff_dates.size() == 2 && cwc_dates.size() == 6 &&
            qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2 && kickoff.rows.size() == 165 && bonus_table.size() == 37 && owner_pairs.size() == 17 && owner_rewards.size() == 12 && kickoff.aliases.size() == 28 &&
            venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3;
   }
@@ -238,6 +263,9 @@ struct DayReport {
   size_t italy_playoff_entrants = 0;     // reg 85 entrants chosen (its records are not built)
   size_t group_stages_created = 0;       // CL / EL group stages filed (regs 3, 5)
   size_t knockouts_created = 0;          // CL / EL knockout stages filed after the groups (regs 4, 6)
+  size_t next_lists_built = 0;           // next season's reg 15 (5 Dec) and reg 8 / 9 (12 Dec) entrant lists built
+  size_t continental_builds = 0;         // 31 Dec build (regs 8 and 15 records) and 11 Feb completion (reg 9 records) done
+  size_t cwc_created = 0;                // Club World Cup (reg 1) filed
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
   size_t contracts_released = 0;         // players whose contract ran out at this step (1 Sep / 1 Feb)
   size_t cond_teams = 0, cond_players = 0;

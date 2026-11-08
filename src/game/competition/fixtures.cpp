@@ -45,13 +45,21 @@ RoundTable league_round_table(uint32_t teams, uint32_t legs, bool first_home) {
   return t;
 }
 
-std::vector<LeagueMatch> group_stage_matches(std::span<const uint32_t> t) {
+std::vector<LeagueMatch> group_stage_matches(std::span<const uint32_t> t, int kind) {
   // {round, home index, away index}
   static const uint8_t kPattern[12][3] = {{0, 3, 0}, {0, 1, 2}, {1, 0, 1}, {1, 2, 3}, {2, 2, 0}, {2, 1, 3},
                                           {3, 0, 2}, {3, 3, 1}, {4, 0, 3}, {4, 2, 1}, {5, 1, 0}, {5, 3, 2}};
+  // Libertadores groups (children of reg 9), measured on the 96 records of probe 38's dump 1. The round order is a
+  // permutation of the double round robin's (fixtures league_matches rounds 0 1 5 2 4 3 with first_home false).
+  static const uint8_t kLibertadores[12][3] = {{0, 0, 1}, {0, 3, 2}, {1, 2, 0}, {1, 1, 3}, {2, 0, 3}, {2, 2, 1},
+                                               {3, 3, 0}, {3, 1, 2}, {4, 0, 2}, {4, 3, 1}, {5, 1, 0}, {5, 2, 3}};
   std::vector<LeagueMatch> out;
   if (t.size() != 4) return out;
-  for (const auto& p : kPattern) out.push_back({p[0], t[p[1]], t[p[2]]});
+  for (int i = 0; i < 12; ++i) {
+    if (kind == 1) out.push_back({kLibertadores[i][0], t[kLibertadores[i][1]], t[kLibertadores[i][2]]});
+    else if (kind == 2) out.push_back({kPattern[i][0], t[kPattern[i][2]], t[kPattern[i][1]]});  // AFC: the CL pattern, every match with the sides swapped
+    else out.push_back({kPattern[i][0], t[kPattern[i][1]], t[kPattern[i][2]]});
+  }
   return out;
 }
 

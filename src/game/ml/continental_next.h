@@ -1,0 +1,35 @@
+// Next season's Libertadores (regs 8 and 9) and AFC Champions League (reg 15) entrant lists, as the Master League
+// builds them when the calendar events 0x39 (Libertadores) and 0x3A (AFC) fire (FUN_141365FB0 -> FUN_141355C90 types
+// 3 and 4; FUN_141363280 type 7). Written from the ordinary code and checked against probe 45 (tests/game/
+// ml_continental_next_test.cpp). Plain data in, plain data out; the draws and records are in ml_day.cpp.
+//
+// Rule (probable: one capture of each list; the read code is a deep helper tree, only its inputs and outputs were
+// matched):
+//  * Slot rows (MlTables::qual_slots, game table) for the target, in table order. Position 0 = the cup winner of the
+//    source regulation; position 13 + n = place n + 1 of its league. A club already taken (earlier row, or a higher
+//    target) is replaced by the next place of the same league. A league that has played less than half of its matches
+//    contributes its live team list in stored order instead of a table (Argentina in December).
+//  * Regulation 9 (Libertadores groups, 28 clubs): the Libertadores holder first, then the slot picks (target 9), then
+//    the pool (entry key 73) by club rank with at most two clubs per association key. Regulation 8 (playoff, 8
+//    clubs): the slot picks of target 8 after target 9 took its clubs. Picks are ordered by their source league's
+//    cluster (lowest regulation id of the same area), which reproduces reg 8's captured order.
+//  * Regulation 15 (AFC groups, 32 clubs): slot picks (target 15), split into a west half (the fictional Asian league,
+//    area 24) and an east half; each half is the picks by club rank, then the pool (entry key 30) of its side by club
+//    rank up to 16 clubs. West = Iran, Iraq, Qatar, Saudi Arabia, UAE, Uzbekistan (guess for the side of unseen
+//    countries).
+#pragma once
+#include <cstdint>
+#include <vector>
+
+#include "ml/ml_day.h"
+
+namespace pes::ml {
+
+struct LibertadoresNext {
+  std::vector<uint32_t> groups;   // reg 9's stored list (28), before the playoff winners join it
+  std::vector<uint32_t> playoff;  // reg 8's list (8) as DrawByRegulation receives it
+};
+LibertadoresNext next_libertadores(const World& w, const MlTables& t);
+std::vector<uint32_t> next_afc(const World& w, const MlTables& t);
+
+}  // namespace pes::ml

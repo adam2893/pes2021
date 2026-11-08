@@ -160,3 +160,7 @@
 0x1425cb294	const	Finance_GateRate	confirmed	no	float 0.12, the gate amount rate (pes-porter 2026-11-08)
 0x142989d88	table	Finance_ItemScheduleRow4	probable	no	schedule row of item 4 (monthly) inside Finance_ItemScheduleTable's area (pes-porter 2026-11-08)
 0x141300d72	site	ML_DayStep_Outer@FanCounter	confirmed	no	write of EditData +0x1798B80 from Club_FanCount every step (pes-porter 2026-11-08)
+0x14298dea0	table	Competition_Calendar_DatesReg1	probable	no	Club World Cup dates (flag-1 rows); probe 45 records equal (2026-11-08)
+0x14298e0b0	table	Competition_Calendar_DatesReg9Groups	probable	no	Libertadores group dates (2026-11-08)
+0x14298e170	table	Competition_Calendar_DatesReg15Groups	probable	no	AFC group dates (2026-11-08)
+0x14298e0f8	table	Competition_Calendar_DatesReg8Legs	probable	no	Libertadores playoff legs (2026-11-08)

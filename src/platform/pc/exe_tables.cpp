@@ -222,7 +222,12 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
                             {0x14298DF60, 9, &t.el_ko_dates},
                             // Date cases 3 (reg 10, 10 entries) and 4 (reg 16, 8 entries): FUN_141583980 / FUN_1415805B0.
                             {0x14298E030, 10, &t.lib_ko_dates},
-                            {0x14298E110, 8, &t.afc_ko_dates}}) {
+                            {0x14298E110, 8, &t.afc_ko_dates},
+                            // Next-season Libertadores / AFC group rounds, the Libertadores playoff legs and the Club World Cup.
+                            {0x14298E0B0, 6, &t.lib_group_dates},
+                            {0x14298E170, 6, &t.afc_group_dates},
+                            {0x14298E0F8, 2, &t.lib_playoff_dates},
+                            {0x14298DEA0, 6, &t.cwc_dates}}) {
     const std::string kr = pe_read(exe, va, n * 12);
     if (kr.size() == n * 12)
       for (size_t i = 0; i < n; ++i)

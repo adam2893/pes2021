@@ -11,6 +11,7 @@
 
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
+#include "ml/continental_next.h"
 #include "competition/knockout_draw.h"
 #include "match/match_day.h"
 #include "team/condition.h"
@@ -255,6 +256,7 @@ uint32_t cup_winner(const World& w, int reg) {
         m.away != pes::competition::kInvalidTeamHandle && (!last || m.record > last->record))
       last = &m;
   if (!last) return pes::competition::kInvalidTeamHandle;
+  if (last->rules.leg == 1) return tie_winner(*last);  // a two-legged final (Copa do Brasil, AFC): aggregate, away goals, penalties
   const auto& g = last->goals;
   const int th = g.home + g.et_home, ta = g.away + g.et_away;
   return (th != ta ? th > ta : g.pen_home > g.pen_away) ? last->home : last->away;
@@ -304,7 +306,7 @@ void file_match(const World& w, const MlTables& t, Match& m, Xorshift128& rng) {
 
 // Association key (Competition_Team_AssociationKey 0x141558B00, probable): the first league-type regulation that lists
 // the club gives +0x30C >> 7 & 0x3F, mapped to a country by the 25-pair table; else the club's own country.
-static int32_t association_key(const World& w, uint32_t h) {
+int32_t association_key(const World& w, uint32_t h) {
   const Team* tm = w.team_of(h);
   for (const auto& [id, n] : w.regs) {
     const auto rw = w.reg_words.find(id);
@@ -468,6 +470,103 @@ bool create_continental_knockout(World& w, const MlTables& t, int ko, std::vecto
   std::sort(w.matches.begin(), w.matches.end(), [](const Match& x, const Match& y) { return x.record < y.record; });
   w.reg_teams[ko] = pairs;
   return true;
+}
+
+// ---- Next season's continental competitions (regs 1, 8, 9, 15 and their children): record helpers.
+
+// Removes the match records of `regs` (the game reuses the slots of the previous season's records, as it does for the
+// ICC) from the match table and the day table.
+static void drop_regs(World& w, const std::vector<int>& regs) {
+  std::set<int> gone;
+  for (const Match& m : w.matches)
+    if (std::find(regs.begin(), regs.end(), m.reg) != regs.end()) gone.insert(int(m.record));
+  if (gone.empty()) return;
+  for (auto& day : w.day_matches) day.erase(std::remove_if(day.begin(), day.end(), [&](int r) { return gone.count(r) != 0; }), day.end());
+  w.matches.erase(std::remove_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return gone.count(int(m.record)) != 0; }), w.matches.end());
+}
+
+// Date of a table row: days below 180 fall in the calendar year after a season start (as the CL group stage).
+static uint32_t table_date(const World& w, int day) {
+  return date_from_day_number(day_number(make_date(w.year + (w.day >= 180 && day < 180), 1, 1)) + day);
+}
+
+// Adds `m` at the lowest free record index and into the day table; returns the index.
+static uint32_t add_record(World& w, Match m) {
+  std::set<uint32_t> used;
+  for (const Match& x : w.matches) used.insert(x.record);
+  uint32_t rec = 0;
+  while (used.count(rec)) ++rec;
+  m.record = rec;
+  const int doy = day_of_year(m.date);
+  if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
+    auto& day = w.day_matches[size_t(doy)];
+    day.insert(std::upper_bound(day.begin(), day.end(), int(rec)), int(rec));
+  }
+  w.matches.insert(std::upper_bound(w.matches.begin(), w.matches.end(), rec, [](uint32_t r, const Match& x) { return r < x.record; }), m);
+  return rec;
+}
+
+static void set_rules(const World& w, Match& m, int leg) {
+  const auto rw = w.reg_words.find(m.reg);
+  const uint32_t w304 = rw != w.reg_words.end() ? rw->second.w304 : 0;
+  m.rules.leg = leg;
+  m.rules.penalties = leg != 0 && (w304 >> 3 & 1);
+  m.rules.extra_time = leg != 0 && (w304 >> 4 & 1);
+  m.rules.away_goals = leg == 1 && (w304 >> 5 & 1);
+}
+
+// The groups of a continental group stage: child regulation (k << 10) | base holds order[4(k-1) .. 4k-1]; 12 matches
+// each (group_stage_matches) on the rounds of `dates`. Returns the new record indices.
+std::vector<uint32_t> make_group_stage(World& w, int base, const std::vector<uint32_t>& order,
+                                              const std::vector<pes::competition::RoundDate>& dates) {
+  std::vector<int> ids;
+  const int groups = int(order.size() / 4);
+  for (int k = 1; k <= groups; ++k) ids.push_back((k << 10) | base);
+  drop_regs(w, ids);
+  std::vector<uint32_t> recs;
+  for (int k = 1; k <= groups; ++k) {
+    const int id = (k << 10) | base;
+    const std::vector<uint32_t> grp(order.begin() + 4 * (k - 1), order.begin() + 4 * k);
+    w.reg_teams[id] = grp;
+    for (const auto& lm : pes::competition::group_stage_matches(grp, base == 9 ? 1 : base == 15 ? 2 : 0)) {
+      Match m;
+      m.reg = id;
+      m.round = int(lm.round);
+      for (const auto& d : dates)
+        if (d.round == m.round && d.flags == 2) { m.date = table_date(w, d.day); break; }
+      m.home = lm.slot14;
+      m.away = lm.slot18;
+      set_rules(w, m, 2);
+      recs.push_back(add_record(w, m));
+    }
+  }
+  return recs;
+}
+
+// The Libertadores playoff: child regulation (k << 10) | 8 holds the pair order[2(k-1)], order[2k-1]; first leg at the
+// first club, return leg at the second (round 0x35, dates of the two playoff rows).
+std::vector<uint32_t> make_playoff(World& w, const std::vector<uint32_t>& order,
+                                          const std::vector<pes::competition::RoundDate>& dates) {
+  std::vector<int> ids;
+  for (int k = 1; k <= int(order.size() / 2); ++k) ids.push_back((k << 10) | 8);
+  drop_regs(w, ids);
+  std::vector<uint32_t> recs;
+  for (int k = 1; k <= int(order.size() / 2); ++k) {
+    const int id = (k << 10) | 8;
+    const uint32_t a = order[size_t(2 * k - 2)], b = order[size_t(2 * k - 1)];
+    w.reg_teams[id] = {a, b};
+    for (int leg : {0, 1}) {
+      Match m;
+      m.reg = id;
+      m.round = 0x35;
+      for (const auto& d : dates) if (d.flags == leg) m.date = table_date(w, d.day);
+      m.home = leg ? b : a;
+      m.away = leg ? a : b;
+      set_rules(w, m, leg);
+      recs.push_back(add_record(w, m));
+    }
+  }
+  return recs;
 }
 
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
@@ -988,6 +1087,152 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     if (any && done && today_last && create_continental_knockout(w, t, ko, &recs)) {
       file_records(ko, recs);
       ++R.knockouts_created;
+    }
+  }
+
+  // Next season's Libertadores and AFC Champions League, and this season's Club World Cup (probe 45, season 2).
+  //  * Calendar event 0x3A (5 December): reg 15's entrants (next_afc), dealt by halves and stored (DrawByRegulation +
+  //    StoreEntrants; the live list stays this season's).
+  //  * Event 0x39 (12 December): reg 9's 28 clubs stored as built, reg 8's 8 clubs dealt into 4 groups of 2 and stored.
+  //  * 31 December (BuildSeason, FillEntrantLists): the stored reg 8 and reg 15 lists are dealt again, then every stored
+  //    list becomes the live list; the four playoff ties (children of reg 8, round 0x35, two legs) and the eight AFC
+  //    groups are filed with the exe date tables.
+  //  * The day the last reg 8 tie is played (February): the 28 stored clubs and the four tie winners (tie order) go
+  //    through the pot placement and the eight Libertadores groups are filed.
+  //  * 28 November onward until the first match: the Club World Cup (reg 1): the CL winner (the stored reg 1 head),
+  //    the AFC winner, the Libertadores winner and entry key 75's club; two semi-finals, then the final and the third
+  //    place from their winners and losers.
+  // probe 45: lists equal the game's (ml_continental_next); the 31 December deal of reg 8 and the February placement
+  // reproduce the log at a generator position (ml_continental_next); reg 15's second deal does not (fidelity probable).
+  // shortcuts: the creation days are the calendar events / dates seen, not the game's scheduler; the draw positions in
+  // the step are not those of the game (the step's own draws are mostly unmodelled); the Sudamericana holder and other
+  // holder rules are not ported.
+  {
+    auto assoc_of = [&](uint32_t h) { return association_key(w, h); };
+    auto event_today = [&](uint16_t ty) {
+      if (size_t(w.day) < w.events.size()) for (uint16_t e : w.events[size_t(w.day)]) if (e == ty) return true;
+      return false;
+    };
+    const int month = int(w.date >> 16 & 0xFF), dom = int(w.date >> 24);
+    if (event_today(0x3A) && !w.next_entrants.count(15)) {
+      auto list = next_afc(w, t);
+      if (list.size() == 32) {
+        block(Block::KnockoutDraw, 15, [&] { list = pes::competition::deal_halves(list, 4, assoc_of, rng); });
+        w.next_entrants[15] = list;
+        ++R.next_lists_built;
+      }
+    }
+    if (event_today(0x39) && !w.next_entrants.count(8)) {
+      auto nl = next_libertadores(w, t);
+      if (nl.groups.size() == 28 && nl.playoff.size() == 8) {
+        block(Block::KnockoutDraw, 8, [&] { nl.playoff = pes::competition::deal_by_association(nl.playoff, 4, assoc_of, rng); });
+        w.next_entrants[8] = nl.playoff;
+        w.next_entrants[9] = nl.groups;
+        ++R.next_lists_built;
+      }
+    }
+    // 31 December: the build.
+    if (month == 12 && dom == 31 && t.afc_group_dates.size() == 6 && t.lib_playoff_dates.size() == 2) {
+      if (!w.next_entrants.count(15)) { auto l = next_afc(w, t); if (l.size() == 32) w.next_entrants[15] = l; }
+      if (!w.next_entrants.count(8)) {
+        auto nl = next_libertadores(w, t);
+        if (nl.groups.size() == 28 && nl.playoff.size() == 8) { w.next_entrants[8] = nl.playoff; w.next_entrants[9] = nl.groups; }
+      }
+      if (w.next_entrants.count(8) && w.next_entrants.count(15) && w.next_entrants.count(9)) {
+        block(Block::KnockoutDraw, 8, [&] { w.next_entrants[8] = pes::competition::deal_by_association(w.next_entrants[8], 4, assoc_of, rng); });
+        block(Block::KnockoutDraw, 15, [&] { w.next_entrants[15] = pes::competition::deal_halves(w.next_entrants[15], 4, assoc_of, rng); });
+        for (int reg : {8, 9, 15}) w.reg_teams[reg] = w.next_entrants[reg];
+        file_records(8, make_playoff(w, w.next_entrants[8], t.lib_playoff_dates));
+        file_records(15, make_group_stage(w, 15, w.next_entrants[15], t.afc_group_dates));
+        ++R.continental_builds;
+      }
+    }
+    // February: the playoff is over, the Libertadores groups are drawn.
+    if (t.lib_group_dates.size() == 6 && w.reg_teams.count(9) && w.reg_teams[9].size() == 28 && w.reg_teams.count(1032)) {
+      bool all = true, today_last = false, any = false, groups_exist = false;
+      for (const Match& m : w.matches) {
+        if (m.reg >= 1024 && (m.reg & 0x3FF) == 9 && has_date(m.date) && day_number(m.date) >= day_number(w.date)) groups_exist = true;
+        if (m.reg >= 1024 && (m.reg & 0x3FF) == 8 && has_date(m.date) && day_number(m.date) >= day_number(make_date(w.year, 1, 1))) {
+          any = true;
+          all = all && (m.played || m.recorded);
+          today_last = today_last || (m.played && m.date == w.date);
+        }
+      }
+      if (any && all && today_last && !groups_exist) {
+        std::vector<uint32_t> in = w.reg_teams[9], winners;
+        for (int k = 1; k <= 4; ++k) {
+          const Match* last = nullptr;
+          for (const Match& m : w.matches) if (m.reg == ((k << 10) | 8) && (!last || m.record > last->record)) last = &m;
+          if (!last) { winners.clear(); break; }
+          winners.push_back(tie_winner(*last));
+        }
+        if (winners.size() == 4) {
+          auto rank_of = [&](uint32_t h) {
+            const auto it = std::find(w.club_ranking.begin(), w.club_ranking.end(), h);
+            return it == w.club_ranking.end() ? 0xFFFFFFFFu : uint32_t(it - w.club_ranking.begin()) + 1;
+          };
+          // The pot order: clubs not from the playoff by club rank, then the playoff winners by club rank.
+          std::vector<uint32_t> sorted = in;
+          pes::competition::sort_by_club_rank(sorted, rank_of);
+          pes::competition::sort_by_club_rank(winners, rank_of);
+          sorted.insert(sorted.end(), winners.begin(), winners.end());
+          std::vector<uint32_t> order;
+          block(Block::KnockoutDraw, 9, [&] { order = pes::competition::place_by_association(sorted, 8, assoc_of, rng); });
+          if (order.size() == 32) {
+            w.reg_teams[9] = order;
+            file_records(9, make_group_stage(w, 9, order, t.lib_group_dates));
+            ++R.continental_builds;
+          }
+        }
+      }
+    }
+    // Club World Cup: created on the first step from 28 November while the stage does not exist yet.
+    if (t.cwc_dates.size() == 6 && w.reg_words.count(1) && ((month == 11 && dom >= 28) || (month == 12 && dom < 16))) {
+      bool exists = false;
+      for (const Match& m : w.matches) exists = exists || (m.reg == 1 && (m.date & 0xFFFF) == uint32_t(w.year) && (m.date >> 16 & 0xFF) >= 11);
+      const auto head = w.reg_teams.find(1);
+      const auto k75 = w.entry_keys.find(75);
+      if (!exists && head != w.reg_teams.end() && !head->second.empty() && k75 != w.entry_keys.end() && !k75->second.empty()) {
+        uint32_t ofc = pes::competition::kInvalidTeamHandle;
+        for (const Team& tm : w.teams) if ((tm.handle >> 14) == k75->second[0]) ofc = tm.handle;
+        const uint32_t afc = cup_winner(w, 16), lib = cup_winner(w, 10), cl = head->second[0];
+        constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
+        if (afc != kInv && lib != kInv && ofc != kInv) {
+          const std::vector<uint32_t> e{cl, afc, lib, ofc};
+          drop_regs(w, {1});
+          w.reg_teams[1] = e;
+          std::vector<uint32_t> recs;
+          const struct { int round; uint32_t h, a; } rows[4] = {{0x2E, e[0], e[1]}, {0x2E, e[2], e[3]}, {0x35, kInv, kInv}, {0x36, kInv, kInv}};
+          for (const auto& r : rows) {
+            Match m;
+            m.reg = 1;
+            m.round = r.round;
+            for (const auto& d : t.cwc_dates) if (d.round == r.round && d.flags == 1) m.date = table_date(w, d.day);
+            m.home = r.h;
+            m.away = r.a;
+            set_rules(w, m, 2);
+            recs.push_back(add_record(w, m));
+          }
+          file_records(1, recs);
+          ++R.cwc_created;
+        }
+      }
+    }
+    // Club World Cup final and third place: filled from the semi-finals once both are played.
+    {
+      std::vector<Match*> semis, fin;
+      for (Match& m : w.matches) if (m.reg == 1) (m.round == 0x2E ? semis : fin).push_back(&m);
+      if (semis.size() == 2 && fin.size() == 2 && semis[0]->played && semis[1]->played &&
+          fin[0]->home == pes::competition::kInvalidTeamHandle) {
+        uint32_t win[2], lose[2];
+        for (int i = 0; i < 2; ++i) {
+          win[i] = tie_winner(*semis[size_t(i)]);
+          lose[i] = win[i] == semis[size_t(i)]->home ? semis[size_t(i)]->away : semis[size_t(i)]->home;
+        }
+        std::sort(fin.begin(), fin.end(), [](const Match* a, const Match* b) { return a->round < b->round; });
+        fin[0]->home = win[0]; fin[0]->away = win[1];  // round 0x35 the final, 0x36 the third place
+        fin[1]->home = lose[0]; fin[1]->away = lose[1];
+      }
     }
   }
 

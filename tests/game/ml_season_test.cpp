@@ -135,7 +135,7 @@ int main() {
       r2.s = {123456789u, 362436069u, 521288629u, 88675123u};
       const int64_t stop2 = pes::ml::day_number(pes::ml::make_date(v.year + 1, 6, 28));
       int steps2 = 0;
-      size_t played2 = 0, fills = 0, po2 = 0, groups2 = 0, kos2 = 0, draws2 = 0;
+      size_t played2 = 0, fills = 0, po2 = 0, groups2 = 0, kos2 = 0, draws2 = 0, lists2 = 0, builds2 = 0, cwc2 = 0;
       while (pes::ml::day_number(v.date) < stop2 && steps2 < 500) {
         pes::ml::DayReport r;
         pes::ml::run_day(v, tab, r2, &r, opt);
@@ -145,6 +145,9 @@ int main() {
         po2 += r.playoffs_created;
         groups2 += r.group_stages_created;
         kos2 += r.knockouts_created;
+        lists2 += r.next_lists_built;
+        builds2 += r.continental_builds;
+        cwc2 += r.cwc_created;
         ++steps2;
       }
       size_t open = 0, group_records = 0, group_played = 0, ko_records = 0, ko_played = 0;
@@ -175,6 +178,23 @@ int main() {
                   steps2, played2, fills, po2, open, groups2, group_records, group_played, kos2, ko_records, ko_played,
                   pes::ml::cup_winner(v, 4), pes::ml::cup_winner(v, 6));
       for (const auto& [reg, n] : open_by_reg) std::printf("  reg %d: %d unplayed\n", reg, n);
+      // Next season's Libertadores (regs 8, 9) and AFC (reg 15) and this season's Club World Cup (reg 1), created by the driver on
+      // 28 November (reg 1), 5 and 12 December (lists), 31 December (reg 8 ties, reg 15 groups) and in February (reg 9 groups).
+      size_t c1 = 0, c8 = 0, c9 = 0, c15 = 0, played_new = 0;
+      for (const auto& m : v.matches) {
+        const int base = m.reg >= 1024 ? m.reg & 0x3FF : -1;
+        c1 += m.reg == 1;
+        c8 += base == 8;
+        c9 += base == 9;
+        c15 += base == 15;
+        if (m.reg == 1 || base == 8 || base == 9 || base == 15) played_new += m.played;
+      }
+      std::printf("season 2: next-season lists %zu, builds %zu, Club World Cup %zu; records reg 1 %zu, reg 8 ties %zu, reg 9 groups %zu, reg 15 groups %zu "
+                  "(%zu played); live lists reg 8 %zu, reg 9 %zu, reg 15 %zu\n",
+                  lists2, builds2, cwc2, c1, c8, c9, c15, played_new, v.reg_teams[8].size(), v.reg_teams[9].size(), v.reg_teams[15].size());
+      CHECK(lists2 == 2 && builds2 == 2 && cwc2 == 1);
+      CHECK(c1 == 4 && c8 == 8 && c9 == 96 && c15 == 96 && played_new == 204);
+      CHECK(v.reg_teams[8].size() == 8 && v.reg_teams[9].size() == 32 && v.reg_teams[15].size() == 32);
       CHECK(open == 0 && po2 == 2 && fills > 20 && icc_open == 12);
       CHECK(groups2 == 2 && group_records == 240 && group_played == 240);
       CHECK(kos2 == 2 && ko_records == 29 + 61 && ko_played == ko_records);

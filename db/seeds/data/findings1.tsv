@@ -134,3 +134,4 @@
 0x14298df00	table	Competition_Calendar_DatesCase1_Reg4	confirmed	no	date case 1, id 4: 7 {day, round, flags} rows (days 54, 75, 96, 103, 117, 124, 149); equal to season 1 reg 4 record dates (probe 38) (2026-11-08)
 0x14298df60	table	Competition_Calendar_DatesCase1_Reg6	confirmed	no	date case 1, id 6: 9 rows (days 48, 55, 69, 76, 97, 104, 118, 125, 139); equal to season 1 reg 6 record dates (2026-11-08)
 0x14298e018	table	Competition_Calendar_DatesCase1_Reg2	probable	no	date case 1, id 2: 2 rows (the CL playoff legs) (2026-11-08)
+0x142984f60	table	PlayerDev_PhaseClassRows	probable	no	23 rows of 0x24 bytes per development phase: byte 0 the finance income class (Finance_PlayerMonthlyIncome), byte 1 the condition-boost class, five trait ids at +0x10 (2026-11-08)

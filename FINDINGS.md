@@ -1766,6 +1766,14 @@ What changed: the user club's money flow is mapped from the probe dumps (probes 
 - **The transfer budget also rises on each 1st:** +12,175, +15,948, +15,964 and +16,236. It is not a fixed share of the headroom or of +0x16ECC20. The other callers of `Finance_AddTransferBudget` (0x140EFD220, 0x140EFDA70) are next to read. It fell by 88,946 on 14 August of season 2 (a purchase, probable).
 - `Finance_WageHeadroom` (0x141567EF0): the wage budget minus the wages of the squad, of players loaned out (+0x160) and of the 34 pending signings at +0x16F0764. This is the "can afford" check that the scouting and transfer code calls.
 
+### 2026-11-08: the monthly transfer-budget income, read and ported (Tracks B and C)
+
+What changed: the transfer budget's rise on each 1st of the month is explained and ported, and the monthly settlement now runs in `run_day`.
+
+- **The rise is the squad's monthly income (confirmed, 4 of 4 months):** `ML_Finance_PayPendingItemsMonthly` (0x14133C7E0) adds the clamped (`Finance_Clamp`, 0x1415693B0) sum over the user squad of `Finance_PlayerMonthlyIncome` (0x14153A010) to item 5 (+0x16EF2B0, destination 0 = transfer budget), then pays and resets all items. Per player: round((+0x13C >> 6 & 0xFFF) x wage (+0x15C) x (1/30000) x k / 24) in single precision. k is 3, 6 or 10 for the phase's income class 2, 3 or 4 (byte 0 of the 0x142984F60 rows; 0 for other classes, and for phases 0 and 0x17), plus +0x140 >> 30, which is forced to 2 for classes 2 and 3 when byte 0x27 of the phase's PlayerDev_Phases row is clear. The sum, taken on the squad as it stands on the 1st, equals the rise on 1 June, 1 July, 1 August and 1 September: 12,175, 15,948, 15,964 and 16,236. Then `Finance_MonthRollover` (0x14133C3D0) copies the budget into +0x16ECC04, and the headroom goes to +0x16ECC10. The meaning of the 12-bit +0x13C factor is not read; it moves after the user's matches.
+- **Port:** `src/game/ml/finance.{h,cpp}` (`player_monthly_income`). `World.finance` is loaded from the EditData block (budgets, snapshot, headroom, items, destinations), and `MlTables.finance` holds the phase inputs. `run_day` settles when a step reaches a new month. `ml_day_replay` checks three month starts: the transfer budget is exact for probe 42 (25 July to 1 August) and probe 43 (31 August to 1 September), and 2 short for probe 40 (30 May to 1 June), whose span holds the user's CL final, which the driver skips. That is the factor change (12,173 to 12,175). The wage budget is exact on 1 September. 36 of 36 ctest.
+- **Shortcuts:** item 0's scaling (`FUN_14153BFF0`), the pending expense (+0x16EF2B4), item 1's daily accrual, prize money and the wages of loanees and pending signings in the headroom are not modelled.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

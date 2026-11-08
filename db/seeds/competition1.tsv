@@ -308,3 +308,6 @@
 0x14133da00	ML_Finance_DailyUpdate	probable	no	from ML_DayDriver: per-competition prize bookkeeping (+0x16ECC30, 300 x 0x18), then the settlement: 0x14133C4F0 or, on the date FUN_141577530 accepts with +0x1795DBC == 0, 0x14133C7E0 (read 2026-11-08)
 0x14133c4f0	ML_Finance_PayPendingItems	probable	no	pays the 6 pending items (+0x16EF29C) to the transfer budget (destination +0x16F072C[i] == 0) or the wage budget (== 1) and the expense +0x16EF2B4 (read 2026-11-08; probe 43 1 Sep: wage budget +6078 = items 1273 + 4805 exactly)
 0x14133c7e0	ML_Finance_PayPendingItemsMonthly	guess	no	same as 0x14133C4F0 after scaling item 0 by FUN_14153BFF0 and adding squad-based +0x16EF2B0; not read to the end (2026-11-08)
+0x14153a010	Finance_PlayerMonthlyIncome	confirmed	no	round((+0x13C >> 6 & 0xFFF) * wage (+0x15C) * (1/30000) * k / 24), k = 3/6/10 by the phase income class (byte 0 of the 0x142984F60 rows) plus +0x140 >> 30 (forced 2 for classes 2-3 when PlayerDev_Phases byte 0x27 is clear); the user squad sum equals the transfer budget rise on 4 of 4 month starts (2026-11-08)
+0x14133c3d0	Finance_MonthRollover	probable	no	copies the transfer budget into +0x16ECC04 and moves this month's arrays to last month's (read 2026-11-08)
+0x1415693b0	Finance_Clamp	confirmed	no	clamps to +-99999999 (read 2026-11-08)

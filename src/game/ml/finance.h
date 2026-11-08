@@ -43,6 +43,30 @@ int32_t prize_payout(int32_t prize, bool has_rank, int rank_byte, int rating, in
 // FUN_141567540. probe 43 16 Sep: 1500 -> 750 (CL group, away loss). confirmed (1 case plus the final's 10000).
 int32_t match_bonus(int32_t amount, bool has_rank, int rank_byte, int rating, int level);
 
+// Finance_PrizeForStage's walk (0x141566F10) over the stage codes up to `stage`: each code that the regulation has counts
+// one prize-list step; code 2 (third place) counts only with +0x304 bit 9 and otherwise jumps to 4, codes 5, 6 and 0x29
+// count when the team-count field (+0x308 & 0x7F0000) exceeds 0x80000 / 0x100000 / 0x200000, code 9 is skipped, and for
+// regulation types 1, 2, 5 and 6 codes up to 0xC jump straight to 0xC (the league positions 0xD.. then count one each).
+// 0 for stage 0x2A / 0x2B (no stage) or a list that is too short. confirmed on the stages seen (0, 1, league 13 and 14).
+int32_t prize_for_stage(const std::vector<int>& list, int reg_type, uint32_t w304, uint32_t w308, int stage);
+
+// Finance_UserGateReceipts' gate (0x14133DFC0 -> Finance_Helper_68BB0 0x141568BB0 -> FUN_141565E00): trunc(mult x
+// attendance x 0.12); mult 2 for a league-type regulation (guess: FUN_141547350 -> FUN_1414CF750 taken as type 1) or by
+// kind (+0x80): 1, 6, 7, 0x5B -> 2; 2, 4, 8 -> 5; 3, 5, 0x30 -> 4; otherwise 1. probe 43: kind 9 league 2 x 6365; CL kind 2 5 x 6365.
+int32_t gate_base(int attendance_sum, bool league_type, int kind);
+
+// Finance_AddToItem (0x141568950): the share of the gate booked in item 0. outcome: 0 the user won, 1 lost, 2 drew,
+// 3 no result (FUN_1414E19B0 on the match's goal bytes). Share 0.05; a win with both clubs in the ranking table gives
+// 0.2 when the opponent's rank byte is above the user's and 0.1 otherwise; a draw gives 0.1 when the user's rank byte is
+// below the opponent's; x1.5 for a derby. rounded half away from zero. probe 43 (wins, 1273), probe 38 / 42 (CL draw
+// 1591, win 3182), probe 40 (unranked ICC clubs, 318). confirmed on those four; the derby factor is read only.
+int32_t gate_receipt(int32_t gate, int outcome, bool both_ranked, int user_rank, int opp_rank, bool derby);
+
+// The popularity counter (EditData +0x1798B80, ML_DayStep_Outer 0x141300D72 via FUN_14150E950): a base by the club's
+// ranking byte (10000; 15000, 20000, 25000, 35000, 50000, 65000, 80000, 110000, 140000 for 1..9) plus the sum of the
+// 11 best +0x13C factors of the squad (fewer when the squad is smaller) x 32 / 11, integer division. probe 38 to 44: 123 of 123 dumps exact.
+uint32_t fan_counter(bool has_rank, int rank_byte, std::vector<uint32_t> f13c);
+
 // Clamp of the finance adders (+-99999999).
 int32_t finance_clamp(int64_t v);
 

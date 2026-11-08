@@ -104,3 +104,4 @@
 0x140efda70	caller of Finance_AddTransferBudget, candidate for the monthly transfer-budget rise; not read (2026-11-08)
 0x1401f987d	end (ret) of Competition_KickoffConfig_StaticInit, cited as its extent
 0x144af18e0	thunk into relocated .impdata (protected) code for ProgressionSwitch cases 10 and 0x10; deliberately not read
+0x141559de0	thunk into protected relocated code (0x144AF18E0) for ProgressionSwitch cases 10 and 0x10; deliberately not read or ported

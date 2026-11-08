@@ -171,6 +171,9 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     }
     w.teams.push_back(std::move(tm));
   }
+  uint32_t uh = 0xFFFFFFFFu;
+  for (const auto& tm : w.teams) if (tm.user) { uh = tm.handle; break; }
+  auto user_handle_of = [&](uint32_t h, uint32_t a) { return uh != 0xFFFFFFFFu && (h == uh || a == uh); };
   for (size_t i = 0; i < kMatchCount; ++i) {
     const size_t o = kMatches + i * kMatchSize;
     pes::ml::Match m;
@@ -187,6 +190,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     m.away = u32(e, o + 0x18);
     m.rules = load_tie_rules(e, o);
     m.recorded = (u32(e, o + 4) >> 30 & 1) != 0;
+    m.fin_done = m.recorded;
     if (m.recorded)  // +0x1C home, +0x1D home et, +0x1E home pen, +0x1F away, +0x20 away et, +0x21 away pen
       m.goals = {e[o + 0x1C], e[o + 0x1F], e[o + 0x1D], e[o + 0x20], e[o + 0x1E], e[o + 0x21]};
     // Lineup at +0x24: 2 x 17 entries of 16 bytes {u64 player ref, ..., u32 flags at +0xC}; bit 22 = played
@@ -197,10 +201,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       if ((ref >> 32) == 0 || !(u32(e, l + 0xC) >> 22 & 1) || (ref & 0xFFFF) >= w.players.size()) continue;
       uint32_t& lp = w.players[ref & 0xFFFF].last_played;
       if (!lp || pes::ml::day_number(m.date) > pes::ml::day_number(lp)) lp = m.date;
+      if (m.recorded && user_handle_of(m.home, m.away)) m.lineup[s / 17].push_back(uint32_t(ref & 0xFFFF));  // user matches: the played XI (gate scale)
     }
     w.matches.push_back(m);
   }
-  if (e.size() >= 0x16F0744) {  // user-club finance block
+  if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;
     f.transfer = int32_t(u32(e, 0x16ECBF4));
@@ -215,6 +220,26 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     for (size_t i = 0; i < 6; ++i) {
       f.items[i] = int32_t(u32(e, 0x16EF29C + 4 * i));
       f.dest[i] = int32_t(u32(e, 0x16F072C + 4 * i));
+    }
+    f.expense = int32_t(u32(e, 0x16EF2B4));
+    f.expense_dest = int32_t(u32(e, 0x16F0744));
+    for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 750); k < n; ++k)
+      w.club_rank_byte[u32(e, 0x16705A8 + 16 * k)] = e[0x16705A8 + 16 * k + 0xE];
+    // Per-competition records: 300 x 0x18 bytes at +0x16ECC30 (reg i16 at +0, -1 = free).
+    for (size_t k = 0; k < 300; ++k) {
+      const size_t o = 0x16ECC30 + 24 * k;
+      pes::ml::World::Finance::Entry en;
+      en.reg = int(int16_t(u16(e, o)));
+      en.stage = int32_t(u32(e, o + 4));
+      en.prize = int32_t(u32(e, o + 8));
+      en.bonus = int32_t(u32(e, o + 0xC));
+      en.gate = int32_t(u32(e, o + 0x10));
+      en.done = e[o + 0x14] != 0;
+      f.entries.push_back(en);
+    }
+    for (size_t k = 0; k < 100; ++k) {
+      f.obj_state[k] = int32_t(u32(e, 0x1818404 + 0x2C * k));
+      f.obj_flag[k] = e[0x1818404 + 0x2C * k + 0x24];
     }
   }
   w.date = u32(e, 0x1642A24);

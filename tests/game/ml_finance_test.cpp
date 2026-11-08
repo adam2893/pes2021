@@ -7,6 +7,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -32,10 +34,23 @@ static void unit() {
   CHECK(prize_payout(80000, true, 9, 87, 2) + match_bonus(20000, true, 9, 87, 2) == 82000);
   CHECK(match_bonus(1500, true, 9, 87, 2) == 750);
   CHECK(prize_payout(1000, false, 0, 80, 2) == 250);  // no ranking entry: ratio 1, share 0.25
+  // stage prizes: league positions 13 and 14 index the list from 0; a cup final loser is entry 1; third place needs +0x304 bit 9.
+  const std::vector<int> lg{150000, 130000, 100000, 90000}, cup{80000, 40000, 30000, 20000, 10000, 5000};
+  CHECK(prize_for_stage(lg, 1, 0, 0, 13) == 150000 && prize_for_stage(lg, 1, 0, 0, 14) == 130000 && prize_for_stage(lg, 1, 0, 0, 16) == 90000);
+  CHECK(prize_for_stage(cup, 3, 0, 0, 0) == 80000 && prize_for_stage(cup, 3, 0, 0, 1) == 40000 && prize_for_stage(cup, 3, 0, 0, 0x2A) == 0);
+  CHECK(prize_for_stage(cup, 3, 1u << 9, 0, 2) == 30000 && prize_for_stage(cup, 3, 1u << 9, 0, 3) == 20000);
+  // gate: 53041 x 0.12 = 6365 per unit; league (x2) win vs a ranked weaker side 0.1 -> 1273; CL (kind 2, x5) draw 0.05 -> 1591, win 0.1 -> 3182.
+  CHECK(gate_base(53041, true, 9) == 12729 && gate_receipt(12729, 0, true, 9, 8, false) == 1273);
+  CHECK(gate_receipt(gate_base(53041, false, 2), 2, true, 9, 8, false) == 1591 && gate_receipt(gate_base(53041, false, 2), 0, true, 9, 8, false) == 3182);
+  CHECK(gate_receipt(gate_base(53041, false, 97), 1, false, 0, 0, false) == 318 && gate_receipt(12729, 0, true, 5, 9, false) == 2546);
+  CHECK(fan_counter(true, 9, {2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 50}) == 140000 + 22000 * 32 / 11);
+  // pending transfer money: a sale goes to item 4, a purchase to the expense.
+  { pes::ml::World w; w.finance.loaded = true; pes::ml::post_transfer_money(w, 5000); pes::ml::post_transfer_money(w, -3000); pes::ml::post_transfer_money(w, 0);
+    CHECK(w.finance.items[4] == 5000 && w.finance.expense == 3000); }
   CHECK(player_step_income(0, 100, 2) == 0 && step_income_to_item(3055) == 153 && step_income_to_item(3058) == 153);
 }
 
-struct Case { const char* tag; const char* a; const char* b; int prize, bonus; bool wage_exact; int tb_tol; };
+struct Case { const char* tag; const char* a; const char* b; int unused; int want_item0; bool wage_exact; int tb_tol; };
 
 int main() {
   unit();
@@ -80,16 +95,25 @@ int main() {
     CHECK(n >= 80 && ok == n);
   }
 
-  // 2. Replayed spans with the user's results preset (the day driver skips user matches). Rating = the next dump's.
+  // 2. Replayed spans: the user's results are preset from the next dump (the day driver skips user matches), run_day
+  // books the gate receipts, the match bonus, the owner reward and the stage prizes itself, with the host's own team rating.
+  // `want_item0` = -1 skips the item 0 check. Rating of the game's dump F is printed next to the host's.
   const Case cases[] = {
-      {"ICC 2nd place 20000 -> 18000", "probe44/edit44_7.bin", "probe44/edit44_8.bin", 20000, 0, true, 0},
-      {"Super Cup win 35000 -> 31142", "probe44/edit44_10.bin", "probe44/edit44_11.bin", 35000, 0, true, 0},
-      {"Super Cup loss 10000 -> 9000", "probe43/edit43_10.bin", "probe43/edit43_11.bin", 10000, 0, true, 0},
-      {"English super cup 5000 -> 4449", "probe43/edit43_15.bin", "probe43/edit43_16.bin", 5000, 0, true, 0},
-      {"CL group bonus 1500 -> 750", "probe43/edit43_34.bin", "probe43/edit43_35.bin", 0, 1500, true, 0},
-      {"1 Sep settlement", "probe43/edit43_30.bin", "probe43/edit43_31.bin", 0, 0, true, 0},
-      {"1 Aug settlement", "probe42/edit42_32.bin", "probe42/edit42_39.bin", 0, 0, true, 0},
-      {"CL final 80000 + 20000 and 1 Jun", "probe40/edit40_1.bin", "probe40/edit40_2.bin", 80000, 20000, true, 2},
+      {"ICC 2nd place 20000 -> 18000", "probe44/edit44_7.bin", "probe44/edit44_8.bin", 0, -1, true, 0},
+      {"Super Cup win 35000 -> 31142", "probe44/edit44_10.bin", "probe44/edit44_11.bin", 0, -1, true, 0},
+      {"Super Cup loss 10000 -> 9000", "probe43/edit43_10.bin", "probe43/edit43_11.bin", 0, -1, true, 0},
+      {"English super cup 5000 -> 4449", "probe43/edit43_15.bin", "probe43/edit43_16.bin", 0, -1, true, 0},
+      {"CL group bonus 1500 -> 750", "probe43/edit43_34.bin", "probe43/edit43_35.bin", 0, -1, true, 0},
+      {"1 Sep settlement", "probe43/edit43_30.bin", "probe43/edit43_31.bin", 0, -1, true, 0},
+      {"1 Aug settlement", "probe42/edit42_32.bin", "probe42/edit42_39.bin", 0, -1, true, 0},
+      {"CL final 80000 + 20000 and 1 Jun", "probe40/edit40_1.bin", "probe40/edit40_2.bin", 0, -1, true, 2},
+      {"owner reward 150000 on 27 Jun", "probe40/edit40_15.bin", "probe40/edit40_16.bin", 0, -1, true, 0},
+      {"gate: league win home 1273", "probe43/edit43_21.bin", "probe43/edit43_22.bin", 0, 1273, true, 0},
+      {"gate: league win home 1273 (2)", "probe43/edit43_36.bin", "probe43/edit43_37.bin", 0, 1273, true, 0},
+      {"gate: CL draw 1591", "probe38/edit38_2.bin", "probe38/edit38_3.bin", 0, 1591, true, 0},
+      {"gate: CL win 3182", "probe42/edit42_2.bin", "probe42/edit42_3.bin", 0, 3182, true, 0},
+      {"gate: unranked friendly 318", "probe40/edit40_16.bin", "probe40/edit40_17.bin", 0, 318, true, 0},
+      {"gate: unranked friendly 318 (2)", "probe40/edit40_18.bin", "probe40/edit40_19.bin", 0, 318, true, 0},
   };
   int ok = 0, n = 0;
   for (const Case& c : cases) {
@@ -97,17 +121,72 @@ int main() {
     if (A.empty() || B.empty()) continue;
     auto w = pes::platform::load_ml_world(A);
     const auto F = pes::platform::load_ml_world(B);
+    std::map<uint32_t, const pes::ml::Match*> fm;
+    for (const auto& m : F.matches) fm[m.record] = &m;
+    for (auto& m : w.matches)
+      if (!m.recorded && (m.home == w.user_team()->handle || m.away == w.user_team()->handle))
+        if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) { m.recorded = true; m.fin_done = false; m.goals = it->second->goals; }
+    // CPU matches of the regulations the user just played in take the game's result too (the host's RNG is not the game's).
+    std::set<int> user_regs;
+    for (const auto& m : w.matches) if (m.recorded && !m.fin_done) user_regs.insert(m.reg);
+    for (auto& m : w.matches)
+      if (!m.recorded && !m.played && user_regs.count(m.reg))
+        if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) { m.played = true; m.goals = it->second->goals; m.fin_done = true; }
+    if (std::getenv("PES_FIN_DEBUG"))
+      for (const auto& m : w.matches)
+        if (m.recorded && !m.fin_done) {
+          const auto rw = w.reg_words.count(m.reg) ? w.reg_words.at(m.reg) : pes::ml::World::RegWords{};
+          std::printf("  user match rec %u reg %d round %d type %d kind %d parent %d leg %d\n", m.record, m.reg, m.round, rw.type, rw.kind, rw.w76, m.rules.leg);
+        }
+    w.finance.attendance = 53041;
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
     pes::ml::MlOptions opt;
-    if (c.prize || c.bonus) pes::ml::credit_user_result(w, tab, c.prize, c.bonus, rating_of_world(F));
-    for (int k = 0; k < 20 && pes::ml::day_number(w.date) < pes::ml::day_number(F.date); ++k) pes::ml::run_day(w, tab, rng, nullptr, opt);
+    // The development sample's random walk is not the game's (its RNG is replayed in ml_day_replay): take the user squad's
+    // ability getters from the next dump, so the host rates the squad as the game did after the match.
+    for (uint32_t i : w.user_team()->roster) w.dev[i].f = F.dev[i].f;
+    const int host_rating = rating_of_world(w);
+    if (std::getenv("PES_FIN_DEBUG")) {
+      for (uint32_t i : w.user_team()->roster) {
+        std::array<int32_t, pes::team::kGetters> g0, g1;
+        std::copy_n(w.dev[i].f.begin(), g0.size(), g0.begin());
+        std::copy_n(F.dev[i].f.begin(), g1.size(), g1.begin());
+        const int r0 = pes::team::player_rating(g0, tab.rating), r1 = pes::team::player_rating(g1, tab.rating);
+        if (r0 != r1) { std::printf("  player %u rating %d -> %d; getters differ:", i, r0, r1); for (size_t k = 0; k < g0.size(); ++k) if (g0[k] != g1[k]) std::printf(" [%zu] %d->%d", k, g0[k], g1[k]); std::printf("\n"); }
+      }
+    }
+    for (int k = 0; k < 20 && pes::ml::day_number(w.date) < pes::ml::day_number(F.date); ++k) {
+      const auto before = w.finance.wage;
+      pes::ml::run_day(w, tab, rng, nullptr, opt);
+      if (std::getenv("PES_FIN_DEBUG") && w.finance.wage != before) std::printf("  step -> %u: wage %+d\n", w.date, w.finance.wage - before);
+    }
+    if (std::getenv("PES_FIN_DEBUG"))
+      for (const auto& e : w.finance.entries) if (e.reg != -1 && e.done) std::printf("  entry reg %d stage %d prize %d\n", e.reg, e.stage, e.prize);
     const bool good = w.finance.wage == F.finance.wage && std::abs(w.finance.transfer - F.finance.transfer) <= c.tb_tol &&
-                      w.finance.items[1] == F.finance.items[1] && w.finance.items[2] == 0;
-    std::printf("finance %s: wage %d (game %d), transfer %d (game %d), item1 %d (game %d)%s\n", c.tag, w.finance.wage, F.finance.wage,
-                w.finance.transfer, F.finance.transfer, w.finance.items[1], F.finance.items[1], good ? "" : " DIFFERENT");
+                      w.finance.items[1] == F.finance.items[1] && w.finance.items[2] == 0 &&
+                      (c.want_item0 < 0 || w.finance.items[0] == F.finance.items[0]);
+    std::printf("finance %s: wage %d (game %d), transfer %d (game %d), item1 %d (game %d), item0 %d (game %d), rating host %d->%d game %d, fans %u (game %u)%s\n",
+                c.tag, w.finance.wage, F.finance.wage, w.finance.transfer, F.finance.transfer, w.finance.items[1], F.finance.items[1],
+                w.finance.items[0], F.finance.items[0], host_rating, rating_of_world(w), rating_of_world(F), w.finance.fans, F.finance.fans, good ? "" : " DIFFERENT");
     ++n; ok += good;
   }
-  CHECK(n == 8 && ok == n);
+  CHECK(n == int(sizeof cases / sizeof cases[0]) && ok == n);
+
+  // 3. The popularity counter from the squad's +0x13C factors equals the dump's in every dump of probes 38 to 44.
+  {
+    int eq = 0, tot = 0;
+    for (auto [pr, last] : {std::pair{38, 6}, {39, 7}, {40, 20}, {42, 40}, {43, 41}, {44, 16}}) {
+      for (int k = 1; k <= last; ++k) {
+        const auto A = load("probe" + std::to_string(pr) + "/edit" + std::to_string(pr) + "_" + std::to_string(k) + ".bin");
+        if (A.empty()) continue;
+        const auto w = pes::platform::load_ml_world(A);
+        std::vector<uint32_t> fs;
+        for (uint32_t i : w.user_team()->roster) fs.push_back(w.players[i].f13c);
+        ++tot; eq += pes::ml::fan_counter(w.finance.has_rank, w.finance.rank_byte, fs) == w.finance.fans;
+      }
+    }
+    std::printf("fan counter: %d of %d dumps equal\n", eq, tot);
+    CHECK(tot >= 100 && eq == tot);
+  }
   return fails ? 1 : 0;
 }

@@ -155,3 +155,8 @@
 0x142588200	const	Finance_PayoutRankStep	confirmed	no	float 0.1 (2026-11-08)
 0x14258c264	const	Float_3	confirmed	no	float 3.0 (also Finance_PlayerMonthlyIncome's class-2 base) (2026-11-08)
 0x14298a290	table	Finance_MatchBonusTable	probable	no	37 rows {reg, stage, amount}: reg 3 stage 0x37 = 1500, reg 4 stage 0x35 = 20000 (2026-11-08)
+0x1427fd7c0	table	OwnerReward_TableA	probable	no	17 rows of the owner reward (pes-porter 2026-11-08)
+0x1427fd890	table	OwnerReward_TableB	probable	no	12 rows of the owner reward; key 1 = 150000 (pes-porter 2026-11-08)
+0x1425cb294	const	Finance_GateRate	confirmed	no	float 0.12, the gate amount rate (pes-porter 2026-11-08)
+0x142989d88	table	Finance_ItemScheduleRow4	probable	no	schedule row of item 4 (monthly) inside Finance_ItemScheduleTable's area (pes-porter 2026-11-08)
+0x141300d72	site	ML_DayStep_Outer@FanCounter	confirmed	no	write of EditData +0x1798B80 from Club_FanCount every step (pes-porter 2026-11-08)

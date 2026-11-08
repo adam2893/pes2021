@@ -92,6 +92,7 @@ struct Match {
   bool played = false;      // simulated by run_day
   bool recorded = false;    // the loaded record already holds a result (+4 bit 30); goals are then loaded too
   std::vector<uint32_t> lineup[2];  // player indices of each side's final XI once simulated (match record +0x24)
+  bool fin_done = false;    // the user club's per-match income was already booked (loaded results count as booked)
 };
 
 struct World {
@@ -122,7 +123,20 @@ struct World {
     int level = 0;                    // byte 0x1789487 (difficulty-like setting; (level + 1) / 3 scales incomes)
     std::array<int32_t, 6> items{};   // +0x16EF29C pending items
     std::array<int32_t, 6> dest{};    // +0x16F072C: 0 = transfer budget, 1 = wage budget
+    int32_t expense = 0;              // +0x16EF2B4 pending expense (transfer fees paid out), settled monthly
+    int32_t expense_dest = 0;         // +0x16F0744: budget the expense comes from (0 transfer, 1 wage)
+    // Per-competition records (EditData +0x16ECC30, 300 x 0x18 bytes): reg (-1 = free), stage code reached (+4), prize
+    // posted (+8), match bonuses (+0xC), gate receipts (+0x10), processed flag (+0x14).
+    struct Entry { int reg = -1; int32_t stage = 0, prize = 0, bonus = 0, gate = 0; bool done = false; };
+    std::vector<Entry> entries;
+    // Owner objectives (records of 0x2C bytes at EditData +0x1818404, ids 0x37..0x58 matter): state and a flag byte (+0x24).
+    std::array<int32_t, 100> obj_state{};
+    std::array<uint8_t, 100> obj_flag{};
+    // Sum of the two sides' attendances of the user's home matches (the live match object, not in the dump); 0 = gate
+    // receipts not modelled. probe 40 / 43 / 38: 53042 gives 318, 1273, 1591 and 3182 exactly (Liverpool).
+    int32_t attendance = 0;
   } finance;
+  std::map<uint32_t, int> club_rank_byte;          // club-ranking table: team handle -> byte +0xE
   uint32_t date = 0;                               // today's date word
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
@@ -146,6 +160,12 @@ struct MlTables {
   std::vector<pes::competition::RivalPair> rivals;
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
   FinanceTables finance;
+  struct OwnerPair { int key = 0, id1 = 0, id2 = 0; };      // FUN_140FB6C00's 17 rows (0x1427FD7C0): objective ids -> reward key
+  struct OwnerReward { int key = 0, amount = 0; bool f1 = false, f2 = false; };  // FUN_140FB62E0's 12 rows (0x1427FD890)
+  std::vector<OwnerPair> owner_pairs;
+  std::vector<OwnerReward> owner_rewards;
+  struct BonusRow { int reg = 0, stage = 0, amount = 0; };
+  std::vector<BonusRow> bonus_table;                       // Finance_MatchBonusAmount's 37 rows {reg, stage, amount} (0x14298A290)
   std::vector<pes::competition::RoundDate> playoff_dates;  // date case 29 (regs 83, 84): {day of year, round, flags}
   std::vector<pes::competition::RoundDate> group_dates;    // date case 1, ids 3 and 5 (CL and EL groups): 6 rounds
   std::vector<pes::competition::RoundDate> cl_ko_dates;    // date case 1, id 4 (CL knockouts): 7 entries
@@ -164,7 +184,7 @@ struct MlTables {
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
            playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 &&
-           qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2 && kickoff.rows.size() == 165 && kickoff.aliases.size() == 28 &&
+           qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2 && kickoff.rows.size() == 165 && bonus_table.size() == 37 && owner_pairs.size() == 17 && owner_rewards.size() == 12 && kickoff.aliases.size() == 28 &&
            venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3;
   }
 };
@@ -263,6 +283,24 @@ void file_match(const World& w, const MlTables& t, Match& m, pes::competition::X
 // (Finance_PrizeForStage), `bonus_amount` the per-match table amount (0 for none). rating < 0 = rate the user squad now;
 // replay tests pass the rating the game saw. The caller decides when a stage is decided (the day driver skips user matches).
 void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonus_amount, int rating = -1);
+
+// The user club's finance work of one day step (called by run_day; public for tests). Order as in the game: results of
+// the user's matches (gate receipts into item 0, the per-match bonus into item 2; Finance_UserGateReceipts
+// 0x14133DFC0), then ML_Finance_DailyUpdate (0x14133DA00): the owner reward on a calendar event 0x20 day
+// (`event_day` = the day word the step starts from), the prize of every competition the user is in that is decided
+// (stage via Competition_Stage_IsDecided 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
+// rating < 0: rate the user squad as it stands.
+void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
+
+// Stage code of the user's club in a competition (the stage Competition_Stage_IsDecided returns): 0 winner, 1 final
+// loser, 2 / 3 third place playoff winner / loser, 12 + table position for a finished league; -1 = undecided.
+int user_stage(const World& w, const MlTables& t, int reg);
+// Finance_PrizeForStage / MatchBonusAmount inputs are in MlTables (kickoff prize lists, bonus_table).
+
+// Pending transfer money (FUN_140f7ada0 / FUN_140f7a710, message handlers): a positive amount (a sale) goes to item 4
+// (paid monthly to the transfer budget), zero or negative (a purchase) adds to the pending expense, which the monthly
+// settlement takes from the budget named by expense_dest.
+void post_transfer_money(World& w, int32_t amount);
 
 void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport* report = nullptr,
              const MlOptions& opt = {});

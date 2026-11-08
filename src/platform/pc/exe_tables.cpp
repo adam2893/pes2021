@@ -151,6 +151,7 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.id = int(uint8_t(tab[o]) | uint8_t(tab[o + 1]) << 8);
     row.share = pe_u32(tab, o + 0x100);
     for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));
+    row.prizes = ints(u64(o + 0x18), pe_u32(tab, o + 0x20));
     out.rows.push_back(std::move(row));
   }
   // Alias table (Competition_KickoffConfig_Get): 28 entries of 0x18 bytes at 0x14297D800: u32 id, u64 pointer at +8, u32 count at +0x10.
@@ -230,6 +231,17 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   // Match filing: the kick-off table, the venue pick tables (FUN_14154e6c0: 4 entries at 0x142986F80, 3 at 0x142986F90)
   // and date case 34 (ICC regs 105 and 107: 3 entries at 0x14298E760).
   t.kickoff = read_kickoff_table(exe);
+  // Owner objective rewards: FUN_140FB6C00's 17 rows {key, id1, id2} at 0x1427FD7C0 and FUN_140FB62E0's 12 rows
+  // {key, amount, flags} at 0x1427FD890.
+  if (const std::string raw = pe_read(exe, 0x1427FD7C0, 17 * 12); raw.size() == 17 * 12)
+    for (size_t i = 0; i < 17; ++i) t.owner_pairs.push_back({int(pe_u32(raw, i * 12)), int(pe_u32(raw, i * 12 + 4)), int(pe_u32(raw, i * 12 + 8))});
+  if (const std::string raw = pe_read(exe, 0x1427FD890, 12 * 12); raw.size() == 12 * 12)
+    for (size_t i = 0; i < 12; ++i)
+      t.owner_rewards.push_back({int(pe_u32(raw, i * 12)), int(int32_t(pe_u32(raw, i * 12 + 4))), uint8_t(raw[i * 12 + 8]) != 0, uint8_t(raw[i * 12 + 9]) != 0});
+  // Finance_MatchBonusAmount's table (0x14298A290): 37 rows of {reg, stage code, amount}, 12 bytes each.
+  if (const std::string raw = pe_read(exe, 0x14298A290, 37 * 12); raw.size() == 37 * 12)
+    for (size_t i = 0; i < 37; ++i)
+      t.bonus_table.push_back({int(pe_u32(raw, i * 12) & 0xFFFF), int(pe_u32(raw, i * 12 + 4)), int(int32_t(pe_u32(raw, i * 12 + 8)))});
   for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<int>*>{0x142986F80, 4, &t.venue_fixed.pick4}, {0x142986F90, 3, &t.venue_fixed.pick3}}) {
     const std::string r = pe_read(exe, va, n * 4);
     if (r.size() == n * 4) for (size_t i = 0; i < n; ++i) dst->push_back(int(pe_u32(r, i * 4)));

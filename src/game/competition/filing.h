@@ -17,6 +17,7 @@ struct KickoffRow {
   int id = 0;
   uint32_t share = 0xFFFFFFFFu;
   std::map<int, std::vector<int>> lists;
+  std::vector<int> prizes;  // row +0x18 pointer / +0x20 count: the stage prize list (units of 100 EUR), best first
 };
 // Rows in table order plus the alias table (child regulation ids that use their parent's row, 28 entries).
 struct KickoffTable {

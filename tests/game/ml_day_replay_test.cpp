@@ -457,6 +457,33 @@ int main() {
   CHECK(a.m_cpu_ok == a.m_cpu && b.m_cpu_ok + 1 >= b.m_cpu);
   CHECK(b.weekly_ok == b.weekly && b.weekly == 7 && a.weekly == 1);
   CHECK(a.dev_ok == a.dev && b.dev_ok == b.dev);
+  // Probe 44 (season 2, days 213-226, one dump per day): CPU club stamina after each day, the user's opponent's
+  // pre-match setting and post-match reset included. Draws are not logged in probe 44, so the generator is arbitrary.
+  {
+    const std::string p44 = std::string(priv) + "/probe44/";
+    long eq = 0, all = 0;
+    int days = 0;
+    for (int n = 1; n < 14; ++n) {
+      const auto A = slurp(p44 + "edit44_" + std::to_string(n) + ".bin"), B = slurp(p44 + "edit44_" + std::to_string(n + 1) + ".bin");
+      if (A.empty() || B.empty()) continue;
+      auto w = pes::platform::load_ml_world(A);
+      const auto F = pes::platform::load_ml_world(B);
+      pes::competition::Xorshift128 rng;
+      rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+      pes::ml::MlOptions opt;
+      opt.stop_date = pes::platform::load_ml_date(B);
+      pes::ml::run_day(w, tab, rng, nullptr, opt);
+      ++days;
+      long deq = 0, dall = 0;
+      for (const auto& tm : w.teams)
+        if (!tm.user && !tm.non_club && tm.kind != 0)
+          for (uint32_t idx : tm.roster) { ++dall; deq += w.players[idx].stamina == F.players[idx].stamina; }
+      if (deq != dall) std::printf("  probe 44 dump %d: CPU club stamina %ld of %ld\n", n, deq, dall);
+      eq += deq; all += dall;
+    }
+    std::printf("probe 44: %d days, CPU club stamina %ld of %ld\n", days, eq, all);
+    if (days) CHECK(eq == all);
+  }
   // Season switch and a preseason day (approximate systems): smoke only, from the last probe 40 dump.
   {
     auto w = pes::platform::load_ml_world(slurp(p40 + "edit40_19.bin"));

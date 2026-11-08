@@ -217,7 +217,24 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (!h || !a) continue;
     if ((h->user || a->user) && m.reg != kNoUserPassReg) user_match_today = true;
-    if ((h->user || a->user) && !opt.sim_user_matches) { R.user_matches_skipped.push_back(m.record); continue; }
+    // After the user's match (0x1412FD680, sim thread) the CPU opponent's stamina is back at 100: probe 44 days 214,
+    // 216 and 219, every opponent player below 100 the day before is at 100 the day after.
+    // shortcut: the interim post-match write (record 850: 32) is not modelled.
+    auto user_match_done = [&] {
+      for (const Team* tm : {h, a})
+        if (!tm->user)
+          for (uint32_t idx : tm->roster) w.players[idx].stamina = 100;
+    };
+    if ((h->user || a->user) && !opt.sim_user_matches) {
+      R.user_matches_skipped.push_back(m.record);
+      // shortcut: the CPU side's stored starters (slots 0..10) stand for its played entries; subs are not known.
+      for (const Team* tm : {h, a})
+        if (!tm->user)
+          for (size_t k = 0; k < 11; ++k)
+            if (tm->slots[k] < tm->roster.size()) w.players[tm->roster[tm->slots[k]]].last_played = m.date;
+      user_match_done();
+      continue;
+    }
     block(Block::Match, m.record, [&] {
       const auto out = pes::match::sim_cpu_match(sim_team(w, *h), sim_team(w, *a), m.rules, t.rating, rng);
       m.home_goals = out.goals.home;
@@ -225,6 +242,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       m.goals = out.goals;
       for (int k : out.xi_home) m.lineup[0].push_back(h->roster[size_t(k)]);
       for (int k : out.xi_away) m.lineup[1].push_back(a->roster[size_t(k)]);
+      // shortcut: the final XI stands for the entries flagged as played; players substituted off are not tracked.
+      for (const auto& side : m.lineup)
+        for (uint32_t idx : side) w.players[idx].last_played = m.date;
       // Team_AutoSelectLineup writes the CPU side's starters into its formation slot map (slots 0..10), which later
       // readers of the day (the weekly roll's XI flag) see.
       for (auto [tm, st] : {std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.home), &out.start_home},
@@ -232,6 +252,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         if (tm && !tm->user)
           for (size_t k = 0; k < 11; ++k) tm->slots[k] = uint8_t((*st)[k] < 0 ? 0xFF : (*st)[k]);
     });
+    if (h->user || a->user) user_match_done();
     // Player_PostMatchStaminaLoss: only the user club loses stamina, before the day's fatigue roll (probe 40 days 149
     // and 177: the roll counts the XI). shortcut: the stored XI plays 90 minutes and nobody else plays.
     for (const Team* tm : {h, a})
@@ -498,6 +519,21 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         R.cond_players += levels.size();
       }
     });
+
+    // ML_UserClub_DailyUpdate (0x14133092E), after the condition pass: the CPU opponent of the user's match on the
+    // pass date gets stamina = clamp(field 0x27 - 10 + 3 * days since the player's last played match, 0, 100); a
+    // player with no played match keeps his stamina. probe 44 day 218: 35 of 35 opponent players.
+    // shortcut: the gate byte EditData +0x1787A4E (also gating the duty stamina) is taken as set.
+    if (user_match) {
+      const uint32_t opp = user_match->home == ut->handle ? user_match->away : user_match->home;
+      if (const Team* o = w.team_of(opp); o && !o->user)
+        for (uint32_t idx : o->roster) {
+          Player& p = w.players[idx];
+          if (!p.last_played || day_number(p.last_played) >= day_number(next_date)) continue;
+          const int64_t v = p.field27 - 10 + 3 * (day_number(next_date) - day_number(p.last_played));
+          p.stamina = int(v < 0 ? 0 : v > 100 ? 100 : v);
+        }
+    }
 
     // 8. Condition boost for the user club on its match day.
     if (user_match && user_match->reg != kNoUserPassReg && present(Block::Boost, true)) {

@@ -178,6 +178,15 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     m.recorded = (u32(e, o + 4) >> 30 & 1) != 0;
     if (m.recorded)  // +0x1C home, +0x1D home et, +0x1E home pen, +0x1F away, +0x20 away et, +0x21 away pen
       m.goals = {e[o + 0x1C], e[o + 0x1F], e[o + 0x1D], e[o + 0x20], e[o + 0x1E], e[o + 0x21]};
+    // Lineup at +0x24: 2 x 17 entries of 16 bytes {u64 player ref, ..., u32 flags at +0xC}; bit 22 = played
+    // (FUN_14154E940 reads the latest such match before today).
+    for (size_t s = 0; s < 34; ++s) {
+      const size_t l = o + 0x24 + 16 * s;
+      const uint64_t ref = u64(e, l);
+      if ((ref >> 32) == 0 || !(u32(e, l + 0xC) >> 22 & 1) || (ref & 0xFFFF) >= w.players.size()) continue;
+      uint32_t& lp = w.players[ref & 0xFFFF].last_played;
+      if (!lp || pes::ml::day_number(m.date) > pes::ml::day_number(lp)) lp = m.date;
+    }
     w.matches.push_back(m);
   }
   w.date = u32(e, 0x1642A24);

@@ -52,6 +52,7 @@ struct Player {
   bool gk = false;    // registered position 0
   int morale = 0;     // +0x13C bits 18..24 (0..100)
   bool post_draw = true;
+  uint32_t last_played = 0;  // date of the latest match whose lineup entry for the player is flagged as played; 0 = none
 };
 
 struct Team {

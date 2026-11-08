@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "competition/derby.h"
+#include "competition/filing.h"
 #include "competition/fixtures.h"
 #include "ml/finance.h"
 #include "competition/league_order.h"
@@ -70,6 +71,7 @@ struct Team {
   bool non_club = false;      // team +0x420 & 0x1C000000 != 0 (national and special sides; no fatigue-injury roll)
   int country = 0;            // team +0x418 (u16): the association code the continental group draw reads
   uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
+  int stadium = -1;                 // team +0x294 (u16): the home stadium id
   std::vector<uint32_t> roster;     // player indices, team order
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
@@ -84,6 +86,9 @@ struct Match {
   pes::competition::TieRules rules;
   int home_goals = -1, away_goals = -1;
   pes::competition::MatchGoals goals;  // full result once simulated (extra time and penalties too)
+  // Set by file_match (the filing draws of Competition_Calendar_FileMatchOnDay); loaded records leave them unset.
+  int hour = -1, minute = -1, venue = -1;
+  bool night = false;
   bool played = false;      // simulated by run_day
   bool recorded = false;    // the loaded record already holds a result (+4 bit 30); goals are then loaded too
   std::vector<uint32_t> lineup[2];  // player indices of each side's final XI once simulated (match record +0x24)
@@ -98,8 +103,9 @@ struct World {
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
-  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; };  // regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0; };  // w76 = row +0x76 (parent id), kind = +0x80, type = +0x84; regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
   std::map<int, RegWords> reg_words;               // by regulation id
+  pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
   std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
@@ -146,10 +152,14 @@ struct MlTables {
   std::vector<QualSlot> qual_slots;
   // Date cases 52 and 55 (regs 151 and 159, the period-23 European play-offs), by regulation id.
   std::map<int, std::vector<pes::competition::RoundDate>> euro_playoff_dates;
+  pes::competition::KickoffTable kickoff;                  // Competition_KickoffConfig_Table (165 rows) and its alias table
+  pes::competition::VenueFixed venue_fixed;                // FUN_14154e6c0 stadium pick tables
+  std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
            playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 &&
-           qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2;
+           qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2 && kickoff.rows.size() == 165 && kickoff.aliases.size() == 28 &&
+           venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3;
   }
 };
 
@@ -228,7 +238,16 @@ uint32_t cup_winner(const World& w, int reg);
 // free record indices with their dates, reg_teams[ko_reg] = the pairing list. The EL takes the CL group thirds as
 // extras, so the CL groups must be finished too. False (world untouched) when a group is unfinished, the stage
 // exists, or the pairing fails. run_day calls it on the day the last group match is played.
-bool create_continental_knockout(World& w, const MlTables& t, int ko_reg);
+// created: receives the record indices of the new matches (the caller files them with file_match).
+bool create_continental_knockout(World& w, const MlTables& t, int ko_reg, std::vector<uint32_t>* created = nullptr);
+
+// Competition_Calendar_FileMatchOnDay's draws for a newly created match record: PickMatchSlot (kick-off hour and
+// minute; regulation type 3 uses the round code lists), then PickVenue when the regulation asks for one (venue_needed).
+// Writes Match::hour, minute, night and venue. fidelity: exact on the 12 ICC fixtures of probe 40 day 175 (draws,
+// hours, minutes and venues equal the log and the next dump) and on the playoff / European play-off filings of days
+// 149 and 161 (ml_day_replay). Venue cases not seen in a capture: the fixed-stadium finals (FUN_14154e6c0) and the
+// team-type 0x79 / 0x77 special cases (read, probable).
+void file_match(const World& w, const MlTables& t, Match& m, pes::competition::Xorshift128& rng);
 
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.

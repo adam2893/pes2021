@@ -1,0 +1,57 @@
+// Match filing draws: the kick-off slot (Competition_Calendar_PickMatchSlot) and the venue (Competition_Match_PickVenue)
+// that Competition_Calendar_FileMatchOnDay draws for every match record it files (FINDINGS 2026-11-08 "match filing").
+// Pure logic: the platform layer supplies the tables read from the exe and the stadium data from the edit data.
+#pragma once
+#include <cstdint>
+#include <map>
+#include <vector>
+
+#include "competition/league_order.h"
+
+namespace pes::competition {
+
+// One row of Competition_KickoffConfig_Table: `share` (row +0x100) and kick-off lists (HHMM) by row offset: 0x70 and
+// 0x80 for league-type regulations (share hit / miss), 0x90 0xA0 0xB0 0xC0 0xD0 0xF0 0xE0 for knockout rounds
+// 0x2E 0x2F 0x30 0x33 0x34 0x35 0x36.
+struct KickoffRow {
+  int id = 0;
+  uint32_t share = 0xFFFFFFFFu;
+  std::map<int, std::vector<int>> lists;
+};
+// Rows in table order plus the alias table (child regulation ids that use their parent's row, 28 entries).
+struct KickoffTable {
+  struct Alias { int id = 0; std::vector<int> members; };
+  std::vector<KickoffRow> rows;
+  std::vector<Alias> aliases;
+  const KickoffRow* find(int reg) const;  // Competition_KickoffConfig_Get: the first row with the id or an alias listing it
+};
+
+struct Slot { bool night = false; int hour = 0, minute = 0; };
+
+// Competition_Calendar_PickMatchSlot: reg_type = regulation +0x84, round = match round bits. For types other than 3:
+// Below(100) against the row share picks list 0x70 (below) or 0x80; type 3 picks the list of the round code. Then
+// Below(list size) picks an HHMM entry; an empty list draws Below(2) for 15:00 or 19:00. night = hour > 16.
+Slot pick_match_slot(const KickoffTable& t, int reg, int reg_type, int round, Xorshift128& rng);
+
+struct VenuePair { uint16_t stadium = 0; int kind = 0; int weight = 0; };  // stadium table entry {id, regulation kind, weight}
+
+struct VenueData {
+  std::vector<uint16_t> stadiums;    // ids of existing stadiums
+  std::vector<VenuePair> pairs;      // table order
+};
+// FUN_14154e6c0's two pick tables (resolved regulation 0x29: 4 stadiums; 0x2A round 0x33: 3), read from the exe.
+struct VenueFixed { std::vector<int> pick4, pick3; };
+
+// What the venue code reads of a match's regulation: +0x84 type, +0x80 kind, +0x76 parent id (-1 none), and for the
+// resolved (parent else own) regulation its id and kind.
+struct VenueReg { bool found = false; int type = 0, kind = 0, parent = -1, resolved_id = -1, resolved_kind = 0; };
+
+// FUN_14154fc70: does the game pick a venue for this match? leg = match leg tag (2 = single leg).
+bool venue_needed(const VenueReg& r, int round, int leg);
+
+// Competition_Match_PickVenue for a match that needs one. home/away: team handles (kInvalidTeamHandle = side unknown),
+// stadium: team record +0x294 (-1 for an unknown side). Returns a stadium id (0x1D when nothing fits).
+int pick_venue(const VenueData& v, const VenueFixed& f, const VenueReg& r, int reg, int round, uint32_t home, uint32_t away, int home_stadium,
+               int away_stadium, Xorshift128& rng);
+
+}  // namespace pes::competition

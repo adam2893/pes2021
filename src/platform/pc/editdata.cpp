@@ -161,6 +161,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     tm.non_club = (u32(e, t + 0x420) & 0x1C000000) != 0;
     tm.parent = u32(e, t + 0x628);
     tm.country = u16(e, t + 0x418);
+    tm.stadium = u16(e, t + 0x294);
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
     for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];
@@ -178,6 +179,10 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     m.record = uint32_t(i);
     m.reg = int(u32(e, o + 4) & 0xFFFF);
     m.round = int(u32(e, o + 4) >> 16 & 0xFFF);
+    m.night = e[o + 0xC] != 0;  // kick-off words of Competition_Calendar_FileMatchOnDay: +0xC night flag, +0x10 hour, +0x11 minute, +0x12 venue
+    m.hour = e[o + 0x10];
+    m.minute = e[o + 0x11];
+    m.venue = u16(e, o + 0x12);
     m.home = u32(e, o + 0x14);
     m.away = u32(e, o + 0x18);
     m.rules = load_tie_rules(e, o);
@@ -219,7 +224,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     if (id == 2) w.reg2_teams = e[kRegs + i * kRegSize + 0x30A];
     w.regs.push_back({id, e[kRegs + i * kRegSize + 0x30A]});
     const size_t ro = kRegs + i * kRegSize;
-    w.reg_words[id] = {u32(e, ro + 0x300), u32(e, ro + 0x304), u32(e, ro + 0x30C), u32(e, ro + 0x308)};
+    w.reg_words[id] = {u32(e, ro + 0x300), u32(e, ro + 0x304), u32(e, ro + 0x30C), u32(e, ro + 0x308),
+                       int(int16_t(u16(e, ro + 0x76))), int(u32(e, ro + 0x80)), int(u32(e, ro + 0x84))};
     // Live team list: u32 handles at +0x170, count = +0x30A & 0x7F (at most 102 fit before +0x308).
     std::vector<uint32_t> live;
     for (size_t k = 0, n = std::min<size_t>(e[ro + 0x30A] & 0x7F, 102); k < n; ++k) live.push_back(u32(e, ro + 0x170 + 4 * k));
@@ -231,6 +237,13 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       const int k7c = int16_t(u16(e, ro + 0x7C));
       w.league_keys.push_back({k7c != -1 ? k7c : id, live});
     }
+  }
+  // Stadium ids (200-byte records at +0x18378A0, count at +0x183AB68, id u16 at +4) and the stadium / regulation-kind /
+  // weight table (8-byte entries at +0x183B0F8, count at +0x183C098: u16 id, byte kind at +4, weight bits 8-14 of +4).
+  for (size_t k = 0, n = std::min<size_t>(u32(e, 0x183AB68), 64); k < n; ++k) w.venue.stadiums.push_back(u16(e, 0x18378A0 + 200 * k + 4));
+  for (size_t k = 0, n = std::min<size_t>(u32(e, 0x183C098), 500); k < n; ++k) {
+    const size_t o = 0x183B0F8 + 8 * k;
+    w.venue.pairs.push_back({u16(e, o), e[o + 4], int(u32(e, o + 4) >> 8 & 0x7F)});
   }
   // Club-ranking table (EditData +0x16705A8, 16-byte entries, handle at +0, count at +0x1673488).
   for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 4096); k < n; ++k) w.club_ranking.push_back(u32(e, 0x16705A8 + 16 * k));

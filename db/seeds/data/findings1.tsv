@@ -141,3 +141,7 @@
 0x14298f308	table	Competition_Calendar_DatesCase52	confirmed	no	date case 52 (reg 151): the two legs of 17 and 24 June; equal to probe 40 records 10313/10314 (2026-11-08)
 0x14298f168	table	Competition_Calendar_DatesCase55	confirmed	no	date case 55 (reg 159): 2 entries, mode 0 leaves the single leg of 21 June; equal to probe 40 record 10315 (2026-11-08)
 0x14298fde0	table	Competition_Calendar_DatesCase30	probable	no	date case 30 (reg 85, Italy playoff): 7 entries (163,46,2) (165,46,0) (168,46,1) (165,52,0) (168,52,1) (171,53,0) (174,53,1), unfiltered (2026-11-08)
+0x14297d800	table	Competition_KickoffConfig_Aliases	probable	no	28 entries mapping child regulations (for example the CL group 1027) to their kick-off config row (pes-porter 2026-11-08)
+0x142986f80	table	Competition_Venue_PickTableA	guess	no	pick table read by the venue code; unverified branches (pes-porter 2026-11-08)
+0x142986f90	table	Competition_Venue_PickTableB	guess	no	pick table read by the venue code; unverified branches (pes-porter 2026-11-08)
+0x14298e760	table	Competition_Calendar_DatesCase34	confirmed	no	date case 34 (ICC regs 105/107): the August fixture dates; probe 40 records 6011-6022 equal (2026-11-08)

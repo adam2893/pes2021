@@ -30,6 +30,10 @@ pes::team::DevTables read_dev_tables(const std::string& exe);
 // Condition-boost phase table (23 rows of 0x24 bytes at 0x142984F60: class byte at +1, five trait ids at +0x10).
 pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe);
 
+// Competition_KickoffConfig_Table (165 rows at 0x1434FDF00, built by the static initialiser at 0x1401E7130..0x1401F987D,
+// replayed here) and the alias table at 0x14297D800; empty when the initialiser has a form the replayer does not know.
+pes::competition::KickoffTable read_kickoff_table(const std::string& exe);
+
 // Everything the Master League day driver reads from the exe (rating, development, roll, boost, rival pairs).
 pes::ml::MlTables read_ml_tables(const std::string& exe);
 

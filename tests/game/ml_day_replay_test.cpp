@@ -105,7 +105,7 @@ static std::optional<Block> classify(uint64_t site) {
     case 0x14132F48D: case 0x14132F50A: case 0x14132F531: case 0x14132F55B: return Block::Condition;
     case 0x14153ED80: case 0x14153EE75: return Block::Boost;
     case 0x140F62852: return Block::Transfer;
-    case 0x14154ECEB: return Block::Filing;  // Competition_Calendar_PickMatchSlot Below(2)
+    case 0x14154ECEB: case 0x14154EC4B: case 0x14154EC8F: return Block::Filing;  // Competition_Calendar_PickMatchSlot: Below(2) / share / list
   }
   return std::nullopt;
 }
@@ -117,7 +117,7 @@ static std::vector<LogBlock> blocks_of(const Span& s) {
   for (size_t i = 0; i < s.d.size(); ++i) {
     std::optional<Block> c = classify(s.d[i].site);
     if (s.d[i].site == 0x140F19FD5 && prev && *prev == Block::Boost) c = Block::Boost;
-    // the venue draw of a filed single-leg final, right after its slot draw (day 175's ICC filing is not modelled)
+    // the venue draw (Competition_Match_PickVenue), right after its slot draw
     if (s.d[i].site == 0x14154F41C && prev && *prev == Block::Filing) c = Block::Filing;
     if (c && prev && *c == *prev && !out.empty() && out.back().start + out.back().count == i) ++out.back().count;
     else if (c) out.push_back({*c, i, 1});
@@ -449,6 +449,31 @@ int main() {
       };
       CHECK(set(105) == (std::set<uint32_t>{0x1B002B, 0x1C804A, 0x2FC063, 0x1AA8164}));
       CHECK(set(107) == (std::set<uint32_t>{0x19C00A, 0x1D0051, 0x1DC01B, 0x1FC1E7}));
+      // The 12 fixtures (records 6011-6022): sides, dates, kick-off hour / minute and venue equal the next dump, and the
+      // filing draws (Below(100), Below(list), Below(venues) per record) equal the log.
+      auto icc = [](const pes::ml::World& w) {
+        std::vector<std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, int, int, int, int>> v;
+        for (const auto& m : w.matches)
+          if (m.reg == 105 || m.reg == 107) v.emplace_back(m.record, m.date, m.home, m.away, m.hour, m.minute, m.venue, m.round);
+        std::sort(v.begin(), v.end());
+        return v;
+      };
+      const auto got = icc(r.world), want = icc(pes::platform::load_ml_world(B));
+      std::printf("ICC fixtures after span 14: %zu records, %s\n", got.size(), got == want ? "equal to the next dump" : "DIFFERENT");
+      if (got != want)
+        for (size_t i = 0; i < std::max(got.size(), want.size()); ++i) {
+          for (int side = 0; side < 2; ++side) {
+            const auto& g = side ? want : got;
+            if (i < g.size())
+              std::printf("  %s %u %08x %x %x %d:%02d venue %d round %d\n", side ? "game " : "model", std::get<0>(g[i]), std::get<1>(g[i]),
+                          std::get<2>(g[i]), std::get<3>(g[i]), std::get<4>(g[i]), std::get<5>(g[i]), std::get<6>(g[i]), std::get<7>(g[i]));
+          }
+        }
+      CHECK(got.size() == 12 && got == want);
+      std::vector<uint32_t> model_filing;
+      for (const auto& b : r.rep.blocks) if (b.kind == Block::Filing) model_filing.insert(model_filing.end(), b.bounds.begin(), b.bounds.end());
+      CHECK(!model_filing.empty() && r.want.count(Block::Filing) && model_filing == r.want.at(Block::Filing));
+      CHECK(model_filing.size() == 36);
     } else { std::printf("ICC span 14 (day 175) missing\n"); ++fails; }
   }
   auto line = [](const char* l, const Totals& t) {

@@ -321,3 +321,7 @@
 0x1414ccf70	Competition_Regulation_ListByPeriod23	probable	no	regulations with (+0x308 & 0x1F800000) == 0xB800000 (period 23) (read by pes-porter 2026-11-08)
 0x1415561c0	Competition_QualKey_ToRegulation	probable	no	maps a qualification key to a regulation through the 9-entry table at 0x143509750 (key 9 -> 159, key 10 -> 151) (read by pes-porter 2026-11-08)
 0x141352fc0	Competition_Qual_HasEuropeanPlace	guess	no	slot-based check for clubs that already hold a European place, used by the Italy playoff builder; not ported (pes-porter 2026-11-08)
+0x14154fc70	Competition_Match_VenueNeeded	probable	no	venue draw needed: type (+0x84) 2 with kind (+0x80) in {0x1B, 0x21-0x24, 100-0x66}, finals only for kinds 0x36/0x46, the single-leg tag for other type 3 (read by pes-porter 2026-11-08)
+0x1414bb430	Competition_Venue_CandidatePairs	probable	no	{stadium, weight} pairs of a competition kind from the EditData stadium/kind/weight table (+0x183B0F8, count +0x183C098) (read by pes-porter 2026-11-08)
+0x14154e6c0	Competition_Match_FixedFinalVenue	guess	no	fixed final stadiums; ported, no capture (pes-porter 2026-11-08)
+0x1414bb3c0	Stadium_Find	probable	no	stadium lookup by id in the EditData stadium table (+0x18378A0, count +0x183AB68, id u16 at +4) (pes-porter 2026-11-08)

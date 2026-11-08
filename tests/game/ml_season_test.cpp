@@ -152,14 +152,17 @@ int main() {
       std::map<int, int> open_by_reg;
       for (const auto& m : v.matches)
         if (m.reg >= 1024 && ((m.reg & 0x3FF) == 3 || (m.reg & 0x3FF) == 5)) { ++group_records; group_played += m.played; }
-      for (const auto& m : v.matches)
+      size_t icc_open = 0;  // the next International Champions Cup (regs 105 / 107, filed on day 175, dated August) is still ahead
+      for (const auto& m : v.matches) {
+        if (!m.played && !m.recorded && (m.reg == 105 || m.reg == 107) && pes::ml::day_number(m.date) > stop2) { ++icc_open; continue; }
         if (!m.played && !m.recorded) { ++open; ++open_by_reg[m.reg]; }
+      }
       std::printf("season 2: %d day steps, %zu matches, %zu bracket fills, %zu playoffs; %zu records unplayed; group stages created %zu, "
                   "group records %zu (%zu played); knockout stages created %zu, records %zu (%zu played), CL winner %x, EL winner %x\n",
                   steps2, played2, fills, po2, open, groups2, group_records, group_played, kos2, ko_records, ko_played,
                   pes::ml::cup_winner(v, 4), pes::ml::cup_winner(v, 6));
       for (const auto& [reg, n] : open_by_reg) std::printf("  reg %d: %d unplayed\n", reg, n);
-      CHECK(open == 0 && po2 == 2 && fills > 20);
+      CHECK(open == 0 && po2 == 2 && fills > 20 && icc_open == 12);
       CHECK(groups2 == 2 && group_records == 240 && group_played == 240);
       CHECK(kos2 == 2 && ko_records == 29 + 61 && ko_played == ko_records);
       CHECK(pes::ml::cup_winner(v, 4) != pes::competition::kInvalidTeamHandle && pes::ml::cup_winner(v, 6) != pes::competition::kInvalidTeamHandle);

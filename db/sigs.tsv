@@ -270,6 +270,8 @@ function	Competition_RegulationTable_GetOrBlank	0x1414bb000	0x1414bb000	40 53 48
 function	Team_FindDerby	0x1414bb110	0x1414bb110	48 89 5C 24 20 55 56 57 41 54 41 56 48 83 EC 20 4C 8B F1
 function	Team_GetRelation	0x1414bb220	0x1414bb220	48 83 EC 38 48 8B 44 24 60 41 C1 E8 0E
 function	Player_GetRecord	0x1414bb2a0	0x1414bb2a0	48 89 54 24 10 53 48 83 EC 20 48 8B C2
+function	Stadium_Find	0x1414bb3c0	0x1414bb3c0	8B 81 68 AB 83 01 44 0F B7 CA 4C 69 C0 C8 00 00 00
+function	Competition_Venue_CandidatePairs	0x1414bb430	0x1414bb430	44 89 4C 24 20 44 89 44 24 18 55 56 48 83 EC 48
 function	Edit_Tables_RecountSlots	0x1414bc0a0	0x1414bc0a0	48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 15 ?? ?? ?? ??
 function	Competition_MatchTable_AllocFree	0x1414bc710	0x1414bc710	4C 8B C9 33 C0 B9 FF FF 00 00 66 0F 1F 44 00 00
 function	Competition_RegulationTable_Find	0x1414bc860	0x1414bc860	83 B9 9C 78 83 01 02 44 0F B7 D2 4C 8B C9
@@ -355,10 +357,12 @@ function	Competition_FindGroupRegulationOfTeam	0x1415412e0	0x1415412e0	48 8B C4 
 function	Random_Percent99	0x141545630	0x141545630	40 53 48 83 EC 60 48 C7 44 24 28 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 50 E8 ?? ?? ?? ?? 48 8B 48 48
 function	Competition_Regulation_GetLeagueFixtureFlag	0x141546a40	0x141546a40	66 89 4C 24 08 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF
 function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 83 78 48 00
+function	Competition_Match_FixedFinalVenue	0x14154e6c0	0x14154e6c0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 0F B7 13 48 8B 48 48 E8 ?? ?? ?? ?? 48 8B D8
 function	Player_LastPlayedMatch	0x14154e940	0x14154e940	41 57 48 83 EC 50 8B 15 ?? ?? ?? ??
 function	Competition_Calendar_PickMatchSlot	0x14154eb40	0x14154eb40	40 55 57 41 56 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 5C 24 68 48 89 74 24 70 49 8B F0
 function	Competition_Match_PickVenue	0x14154ee50	0x14154ee50	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 48 C7 45 C0 FE FF FF FF 48 8B F1
 function	ML_UserMatch_WeatherRoll	0x14154f670	0x14154f670	48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 4D 8B F0
+function	Competition_Match_VenueNeeded	0x14154fc70	0x14154fc70	40 57 48 83 EC 20 81 39 FF FF 00 00
 function	Competition_QualKey_ToRegulation	0x1415561c0	0x1415561c0	33 C0 48 8D 15 ?? ?? ?? ?? 0F 1F 80 00 00 00 00 39 0A 74 ?? FF C0 48 83 C2 08
 function	Competition_Knockout_RoundCode	0x141557b90	0x141557b90	44 8B C2 41 B9 37 00 00 00 83 FA 02
 function	Competition_Team_AssociationKey	0x141558b00	0x141558b00	89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC B8 00 00 00 48 C7 45 0F FE FF FF FF E8 ?? ?? ?? ??

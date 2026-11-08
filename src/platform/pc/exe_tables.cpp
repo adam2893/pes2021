@@ -108,6 +108,63 @@ pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe) {
   return t;
 }
 
+pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
+  using pes::competition::KickoffRow;
+  constexpr uint64_t kBase = 0x1434FDF00, kEnd = 0x1401F987D, kCode = 0x1401E7130;
+  constexpr size_t kRow = 0x108, kRows = 165;
+  pes::competition::KickoffTable out;
+  // The table is built by a straight-line static initialiser (the game fills it at start-up): replay its stores. The only
+  // forms in the range are mov [rip+X], imm / eax / ax / rax, lea rax,[rip+X], mov eax,[rip+X], mov eax, imm and ret.
+  std::string tab = pe_read(exe, kBase, kRow * kRows);
+  if (tab.size() != kRow * kRows) tab.assign(kRow * kRows, '\0');
+  const std::string code = pe_read(exe, kCode, kEnd + 1 - kCode);
+  if (code.empty()) return out;
+  uint64_t rax = 0;
+  auto at = [&](size_t i) { return uint8_t(code[i]); };
+  auto rel = [&](size_t i, size_t len, size_t disp_at) { return kCode + i + len + uint64_t(int64_t(int32_t(pe_u32(code, i + disp_at)))); };
+  auto store = [&](uint64_t va, uint64_t v, size_t n) {
+    if (va >= kBase && va + n <= kBase + tab.size()) for (size_t k = 0; k < n; ++k) tab[va - kBase + k] = char(v >> (8 * k));
+  };
+  for (size_t i = 0; i < code.size();) {
+    if (at(i) == 0xC3) break;
+    if (at(i) == 0xC7 && at(i + 1) == 0x05) { store(rel(i, 10, 2), pe_u32(code, i + 6), 4); i += 10; }
+    else if (at(i) == 0x48 && at(i + 1) == 0xC7 && at(i + 2) == 0x05) { store(rel(i, 11, 3), uint64_t(int64_t(int32_t(pe_u32(code, i + 7)))), 8); i += 11; }
+    else if (at(i) == 0xC6 && at(i + 1) == 0x05) { store(rel(i, 7, 2), at(i + 6), 1); i += 7; }
+    else if (at(i) == 0x48 && at(i + 1) == 0x8D && at(i + 2) == 0x05) { rax = rel(i, 7, 3); i += 7; }
+    else if (at(i) == 0x48 && at(i + 1) == 0x89 && at(i + 2) == 0x05) { store(rel(i, 7, 3), rax, 8); i += 7; }
+    else if (at(i) == 0x8B && at(i + 1) == 0x05) { const std::string v = pe_read(exe, rel(i, 6, 2), 4); rax = v.size() == 4 ? pe_u32(v, 0) : 0; i += 6; }
+    else if (at(i) == 0x89 && at(i + 1) == 0x05) { store(rel(i, 6, 2), rax, 4); i += 6; }
+    else if (at(i) == 0x66 && at(i + 1) == 0x89 && at(i + 2) == 0x05) { store(rel(i, 7, 3), rax, 2); i += 7; }
+    else if (at(i) == 0xB8) { rax = pe_u32(code, i + 1); i += 5; }
+    else return {};  // an instruction form this replayer does not know: the build differs
+  }
+  auto u64 = [&](size_t o) { return uint64_t(pe_u32(tab, o)) | uint64_t(pe_u32(tab, o + 4)) << 32; };
+  auto ints = [&](uint64_t va, uint32_t n) {
+    std::vector<int> v;
+    const std::string raw = n && n < 400 ? pe_read(exe, va, n * 4) : std::string();
+    for (size_t k = 0; k + 4 <= raw.size(); k += 4) v.push_back(int(int32_t(pe_u32(raw, k))));
+    return v;
+  };
+  for (size_t r = 0; r < kRows; ++r) {
+    const size_t o = r * kRow;
+    KickoffRow row;
+    row.id = int(uint8_t(tab[o]) | uint8_t(tab[o + 1]) << 8);
+    row.share = pe_u32(tab, o + 0x100);
+    for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));
+    out.rows.push_back(std::move(row));
+  }
+  // Alias table (Competition_KickoffConfig_Get): 28 entries of 0x18 bytes at 0x14297D800: u32 id, u64 pointer at +8, u32 count at +0x10.
+  const std::string al = pe_read(exe, 0x14297D800, 28 * 0x18);
+  if (al.size() == 28 * 0x18)
+    for (size_t k = 0; k < 28; ++k) {
+      pes::competition::KickoffTable::Alias a;
+      a.id = int(pe_u32(al, k * 0x18));
+      a.members = ints(uint64_t(pe_u32(al, k * 0x18 + 8)) | uint64_t(pe_u32(al, k * 0x18 + 12)) << 32, pe_u32(al, k * 0x18 + 0x10));
+      out.aliases.push_back(std::move(a));
+    }
+  return out;
+}
+
 pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
   t.rating = read_rating_tables(exe);
@@ -167,6 +224,17 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       for (size_t i = 0; i < n; ++i)
         dst->push_back({int32_t(pe_u32(kr, i * 12)), int32_t(pe_u32(kr, i * 12 + 4)), int32_t(pe_u32(kr, i * 12 + 8))});
   }
+  // Match filing: the kick-off table, the venue pick tables (FUN_14154e6c0: 4 entries at 0x142986F80, 3 at 0x142986F90)
+  // and date case 34 (ICC regs 105 and 107: 3 entries at 0x14298E760).
+  t.kickoff = read_kickoff_table(exe);
+  for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<int>*>{0x142986F80, 4, &t.venue_fixed.pick4}, {0x142986F90, 3, &t.venue_fixed.pick3}}) {
+    const std::string r = pe_read(exe, va, n * 4);
+    if (r.size() == n * 4) for (size_t i = 0; i < n; ++i) dst->push_back(int(pe_u32(r, i * 4)));
+  }
+  const std::string icc = pe_read(exe, 0x14298E760, 3 * 12);
+  if (icc.size() == 3 * 12)
+    for (size_t i = 0; i < 3; ++i)
+      t.icc_dates.push_back({int32_t(pe_u32(icc, i * 12)), int32_t(pe_u32(icc, i * 12 + 4)), int32_t(pe_u32(icc, i * 12 + 8))});
   return t;
 }
 

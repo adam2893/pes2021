@@ -1,0 +1,8 @@
+$$ Probe 46, season 2 from the 21 Feb 2022 autosave, driven over the VM UI helper. Player-event pending state: at PlayerEvent_DailyStep_ML entry (0x140F2F350) the mode object (rcx) with its +0x228/+0x230 objects and their event vector (+0xC0..+0xC8), and the tracker singleton (0x1436FCD58). PlayerEvent_Roll draw (0x140F62852) with the manager object once per day. The pending-maturity draw (0x140F62B15). MatchSim_RunDay (0x141333AD0): DAY line and an EditData dump per new day (first 14 days).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t4 = 0
+r $t7 = 0xffff
+r $t10 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct46.txt" ld:imm32
+g

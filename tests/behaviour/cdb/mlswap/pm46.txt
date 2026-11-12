@@ -1,0 +1,4 @@
+$$ Pending-maturity draw (0x140F62B15): value and registers.
+.printf "PM r %d rcx %p rdx %p rbx %p rsi %p rdi %p\n", @eax, @rcx, @rdx, @rbx, @rsi, @rdi
+k 4
+gc

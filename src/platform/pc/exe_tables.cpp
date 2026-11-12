@@ -75,6 +75,8 @@ pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe) {
     const std::string r = rows.substr(i * 0x24, 0x24);
     const uint32_t bits = pe_u32(r, 4);
     std::memcpy(&t.rows[i].p, &bits, 4);
+    const uint32_t mbits = pe_u32(r, 8);
+    std::memcpy(&t.rows[i].p_mature, &mbits, 4);
     t.rows[i].lo = uint8_t(r[0x1C]);
     t.rows[i].hi = uint8_t(r[0x1D]);
     t.rows[i].allow_state3 = r[0x1F] != 0;

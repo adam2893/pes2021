@@ -418,3 +418,8 @@
 0x141361970	Competition_Reg108_BuildB	probable	no	second half of the reg 108 build (pes-porter 2026-11-12)
 0x14135d620	Competition_Reg56_OnEvent9	guess	no	event key 9 handler (calls 0x14135F380); no dump has a reg 56 record, not ported (pes-porter 2026-11-12)
 0x140f4b1c0	Player_AddMorale	probable	no	morale add helper fed by the player-event table 0x1427EFEF0 (+10, +5, +1 entries) (pes-porter 2026-11-12)
+0x140f66610	PlayerEvent_PickClubs	probable	no	picks up to five interested clubs for a new pending event (extra unlogged Below(n) < 20 draws); a hit with no club is dropped (probe 46, 2026-11-12)
+0x140f30850	MLMode_PendingEvents_Cleanup	probable	no	start of each step: erases empty records and players who left the user club; keeps flagged records while alive (probe 46, 2026-11-12)
+0x140f2d6f0	MLMode_PendingEvents_ClearAll	probable	no	clears the whole pending list the day after calendar event 5 or 8 (probe 46, 2026-11-12)
+0x140eee6a0	UserClub_TrackerSlots	guess	no	returns the tracker slot table (ref, status int at +8, bytes +0xC/+0xD) behind event types 10 and 16; not dumped yet (probe 46, 2026-11-12)
+0x140f649c0	PlayerEvent_Manager_TopRated	guess	no	list ranked by player rating whose first 3 feed event type 8 (probe 46, 2026-11-12)

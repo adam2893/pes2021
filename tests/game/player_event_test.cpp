@@ -14,6 +14,7 @@
 #include <map>
 #include <regex>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -88,6 +89,121 @@ static std::vector<Day> read_log(const std::string& path) {
 static std::vector<uint8_t> slurp(const std::string& p) {
   std::ifstream f(p, std::ios::binary);
   return {std::istreambuf_iterator<char>(f), {}};
+}
+
+// ---- Part 3: probe 46, the pending-event list kept by the port. 8 steps, 21 Feb to 11 Mar 2022. The state starts at the
+// logged vector of step 0 (DSV2: 0x2C-byte records, eleven dwords: ref index, id, 5 team handles, type | days << 8,
+// date, value, flag in the low byte of the last) and runs the real roll, the maturity draw and the cleanup from there.
+// Only the manager lists of types 10 and 13 come from the log (the tracker object was not dumped, see player_event.h).
+struct Draw { bool pm = false; uint32_t player = 0; int type = 0; uint32_t r = 0; };
+struct Step { uint32_t date = 0; std::vector<Draw> draws; std::vector<PendingEvent> list; };
+
+static std::vector<Step> read_log46(const std::string& path) {
+  std::ifstream f(path, std::ios::binary);
+  std::vector<Step> out;
+  std::vector<uint32_t> dw;
+  bool in_v2 = false;
+  auto flush = [&] {
+    if (out.empty()) return;
+    for (size_t k = 0; k + 11 <= dw.size(); k += 11) {
+      if (dw[k + 1] == 0) continue;  // a reset slot (ref 0xFFFF, id 0): the game erases these at the next cleanup
+      out.back().list.push_back({dw[k] & 0xFFFF, int(dw[k + 7] & 0xFF), int(dw[k + 7] >> 8 & 0xFF), dw[k + 8], (dw[k + 10] & 0xFF) != 0});
+    }
+    dw.clear();
+  };
+  const std::regex re_pe(R"(^PE p ([0-9a-f]+) t (\d+) r (\d+) m)"), re_pm(R"(^PM r (\d+) )"), re_day(R"(^DAY day=\d+ date=([0-9a-f]+) )"),
+      re_dump(R"(^[0-9a-f]{8}`[0-9a-f]{8}((?: +[0-9a-f]{8})+)\s*$)");
+  for (std::string l; std::getline(f, l);) {
+    std::smatch m;
+    if (in_v2) {
+      if (std::regex_match(l, m, re_dump)) {
+        std::istringstream is(m[1]);
+        for (std::string w; is >> w;) dw.push_back(uint32_t(std::stoul(w, nullptr, 16)));
+        continue;
+      }
+      in_v2 = false;
+      flush();
+    }
+    if (std::regex_search(l, m, re_day)) { Step s; s.date = uint32_t(std::stoul(m[1], nullptr, 16)); out.push_back(s); }
+    else if (l.rfind("DSV2 ", 0) == 0) in_v2 = true;
+    else if (!out.empty() && std::regex_search(l, m, re_pe)) out.back().draws.push_back({false, uint32_t(std::stoull(m[1], nullptr, 16) & 0xFFFF), std::stoi(m[2]), uint32_t(std::stoul(m[3]))});
+    else if (!out.empty() && std::regex_search(l, m, re_pm)) out.back().draws.push_back({true, 0, 0, uint32_t(std::stoul(m[1]))});
+  }
+  return out;
+}
+
+static void probe46(const std::string& priv, const PlayerEventTables& pe) {
+  const std::string dir = priv + "/probe46/";
+  auto steps = read_log46(dir + "run46.log");
+  CHECK(steps.size() == 8);
+  if (steps.size() != 8) return;
+  PlayerEventState state;
+  state.pending = steps[0].list;
+  int n_records_ok = 0, n_steps_ok = 0, draws = 0, draws_ok = 0, pm_draws = 0, flagged = 0;
+  for (size_t s = 0; s < 8; ++s) {
+    const auto w = pes::platform::load_ml_world(slurp(dir + "edit46_" + std::to_string(s + 1) + ".bin"));
+    const auto cands = player_event_candidates(w);
+    const Step& st = steps[s];
+    // The last step's end date is not in the log: 12 March (the first date that reproduces its draws).
+    PlayerEventDay day;
+    day.today = s + 1 < 8 ? steps[s + 1].date : make_date(2022, 3, 12);
+    day.event_date = w.event_first;
+    auto has_5_or_8 = [&](int dd) { if (dd >= 0 && dd < int(w.events.size())) for (uint16_t ty : w.events[size_t(dd)]) if (ty == 5 || ty == 8) return true; return false; };
+    day.today_has_event_5_or_8 = has_5_or_8(day_of_year(day.today));
+    day.yesterday_has_event_5_or_8 = has_5_or_8(day_of_year(day.today) - 1);
+    std::set<std::pair<uint32_t, int>> logged;
+    for (const auto& d : st.draws) if (!d.pm) logged.insert({d.player, d.type});
+    PlayerEventHooks hk;
+    hk.state = &state;
+    hk.manager = [&](int ty, uint32_t p) { return logged.count({p, ty}) > 0; };
+    // A hit is dropped when FUN_140f66610 finds no club for the record (probe 46: 294, type 19; 10 of 11 hits kept): the
+    // club candidates are not derived, so the test takes the outcome from the log's next list.
+    hk.valid_hit = [&](uint32_t p, int ty) {
+      if (s + 1 >= 8) return true;
+      for (const auto& e : steps[s + 1].list) if (e.player == p && e.type == ty) return true;
+      return false;
+    };
+    std::vector<std::pair<uint32_t, int>> model;
+    hk.on_draw = [&](uint32_t p, int ty) { model.push_back({p, ty}); };
+    size_t k = 0;
+    const auto next_param = [&](uint32_t p, int ty) {  // the hit's Below(hi - lo) is not logged: take it from the next list
+      if (s + 1 < 8) for (const auto& e : steps[s + 1].list) if (e.player == p && e.type == ty) return e.param - pe.rows[size_t(ty)].lo;
+      return 0;
+    };
+    roll_player_events(cands, pe, day, hk, [&](uint32_t n) {
+      if (n == 10000) return k < st.draws.size() ? st.draws[k++].r : 0u;
+      return uint32_t(model.empty() ? 0 : next_param(model.back().first, model.back().second));
+    });
+    std::vector<std::pair<uint32_t, int>> want;
+    for (const auto& d : st.draws) want.push_back({d.player, d.pm ? 0 : d.type});
+    // player is not logged for maturity draws: compare kind only there
+    bool same = model.size() == want.size();
+    for (size_t j = 0; same && j < want.size(); ++j) same = model[j].second == want[j].second && (want[j].second == 0 || model[j].first == want[j].first);
+    draws += int(want.size());
+    for (const auto& d : st.draws) pm_draws += d.pm;
+    if (same) draws_ok += int(want.size());
+    else std::printf("probe 46 step %zu: model %zu draws, log %zu\n", s, model.size(), want.size());
+    if (s + 1 < 8) {
+      auto a = state.pending, b = steps[s + 1].list;
+      auto key = [](const PendingEvent& x, const PendingEvent& y) { return x.player < y.player; };
+      std::sort(a.begin(), a.end(), key);
+      std::sort(b.begin(), b.end(), key);
+      bool eq = a.size() == b.size();
+      for (size_t j = 0; eq && j < a.size(); ++j) eq = a[j].player == b[j].player && a[j].type == b[j].type && a[j].param == b[j].param && a[j].date == b[j].date && a[j].matured == b[j].matured;
+      n_records_ok += eq ? int(b.size()) : 0;
+      n_steps_ok += eq && same;
+      if (!eq) {
+        std::printf("probe 46 step %zu: list has %zu records, the log's next list %zu\n", s, a.size(), b.size());
+        for (const auto& e : a) std::printf("  model %u t%d p%d d%08x m%d\n", e.player, e.type, e.param, e.date, e.matured);
+        for (const auto& e : b) std::printf("  log   %u t%d p%d d%08x m%d\n", e.player, e.type, e.param, e.date, e.matured);
+      }
+    }
+    for (const auto& e : state.pending) flagged += e.matured;
+  }
+  std::printf("probe 46: %d of %d draws equal (%d maturity draws); pending list after steps 0..6 equal to the log in %d of 7 steps (%d records); flagged record-days %d\n",
+              draws_ok, draws, pm_draws, n_steps_ok, n_records_ok, flagged);
+  CHECK(draws == 323 && pm_draws == 11);  // 312 roll draws + 11 maturity draws
+  CHECK(draws_ok == draws && n_steps_ok == 7);
 }
 
 int main() {
@@ -166,5 +282,6 @@ int main() {
               n_days, seq_ok_days, n_days, draws_ok, draws_all, pending_cands);
   for (const auto& [ty, n] : type_draws) std::printf("  type %2d: %d draws, %d equal\n", ty, n, type_ok[ty]);
   CHECK(n_days > 40);
+  probe46(priv, pe);
   return fails ? 1 : 0;
 }

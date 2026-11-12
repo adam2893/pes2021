@@ -1634,6 +1634,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       pd.event_date = w.event_first;
       if (const int d = day_of_year(next_date); d >= 0 && d < int(w.events.size()))
         for (uint16_t ty : w.events[size_t(d)]) pd.today_has_event_5_or_8 = pd.today_has_event_5_or_8 || ty == 5 || ty == 8;
+      if (const int d = day_of_year(next_date) - 1; d >= 0 && d < int(w.events.size()))
+        for (uint16_t ty : w.events[size_t(d)]) pd.yesterday_has_event_5_or_8 = pd.yesterday_has_event_5_or_8 || ty == 5 || ty == 8;
       R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *opt.player_events, [&](uint32_t n) { return rng.below(n); });
     });
 

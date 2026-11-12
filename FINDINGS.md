@@ -1975,6 +1975,20 @@ What changed: the five drifts of the consistency replay are modelled in `run_day
 - **1 January refill of regs 29 and 163 (probable, one year):** the new reg 29 list is its 16 stayers in reverse table order, then the top 4 of reg 163. The new reg 163 list is reg 29's bottom 4, worst first, then its own 16 stayers. Both lists equal the game's on probe 45.
 - **Not done:** reg 56 (`Competition_Reg56_OnEvent9` 0x14135D620; no dump has a reg 56 record); reg 131's refill rule; regs 135 and 136; the month-turn morale pass. For that pass, the only morale writers in ordinary code are `Player_AddMorale` (0x140F4B1C0, fed by the player-event table 0x1427EFEF0), `MatchSim_PostMatchDraw` and the morale pass functions, and none applies the −6/−7, so the fit stays. 45 of 45 ctest.
 
+### 2026-11-12: probe 46, the pending-event list (Tracks B and C)
+
+What changed: probe 46 (season 2, 21 February to 11 March 2022, 8 day steps) dumped the mode object's pending-event vector, the manager header and the user-club object at every `PlayerEvent_DailyStep_ML`, and logged the maturity draw. `player_event` now keeps the pending list itself.
+
+- **Record (0x2C bytes, vector at mode +0x230 → +0xC0..+0xC8; probable, code and data agree):** +0 player ref; +8 five team handles; +0x1C type; +0x1D days (lo + `Below(hi − lo)`, 5 to 14 seen); +0x20 the date of the hit; +0x28 matured flag.
+- **Life cycle:**
+  - **Add:** a hit draws `Below(hi − lo)` and appends a record, unless `PlayerEvent_PickClubs` (0x140F66610) finds no club; then the hit is dropped (1 of 11, a type 19).
+  - **Skip:** a player with a record is not rolled (`MLMode_PendingEvents_Find`).
+  - **Maturity:** once the days since the hit reach the record's days, one `Below(10000)` at 0x140F62B15 is drawn. Below int(row +8 × 10000) (0.5 for every type except 21) sets the matured flag; otherwise the record is reset. 11 of 11 draws: 3 flagged, 8 reset.
+  - **Cleanup:** at each step start, `MLMode_PendingEvents_Cleanup` (0x140F30850) erases empty records and players who left the user club, and `MLMode_PendingEvents_ClearAll` (0x140F2D6F0) empties the list the day after calendar event 5 or 8.
+  **confirmed** on probe 46: the list rebuilt from step 1 equals the logged list in 7 of 7 steps (74 records), and 323 of 323 draws match (312 rolls and 11 maturity draws). Probe 45 still replays 1,187 of 1,187.
+- **Still outside the model (hooks fed from the log in the tests):** the club pick's own draws; the manager lists of types 8, 9 and 13, which `PlayerEvent_Manager_BuildLists` builds from the user team's match records (derivable, not ported; type 8 uses `PlayerEvent_Manager_TopRated` 0x140F649C0); the tracker slots behind types 10 and 16 (`UserClub_TrackerSlots` 0x140EEE6A0; the probe dumped the object at 0x1436FCD58, not its slot table); the effect of a matured event.
+- **A follow-up probe should dump:** the tracker slot table, the manager's list heaps (+0x30, +0x48), the map at mode +0x250 and the club pick's candidate list with its draws, ideally over a day after event 5 or 8.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

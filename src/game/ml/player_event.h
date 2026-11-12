@@ -7,10 +7,17 @@
 //
 // Verified on probe 45 (tests/game/player_event_test.cpp, 1303 logged draws, 68 days): the walk order, the hit stop,
 // the player order, the gates, and the conditions of types 18 and 19 and the date windows of 8, 9, 10, 13 and 16.
-// NOT modelled (shortcut): the game keeps a mode-object list of pending events per player (a player with one is not
-// rolled) and per-type lists of the PlayerEvent_Manager (types 8, 9, 10, 13, 16 read them); they are not in EditData,
-// so the caller supplies them through PlayerEventHooks. Types 1-6, 11, 12, 14, 15, 17, 20, 21 are never eligible here
-// (not one of 1303 logged draws is of those types). The pending events' own daily draws (0x140F62B15) are not drawn.
+// Pending events (probe 46, tests/game/player_event_test.cpp): the mode object keeps a vector of 0x2C-byte records at
+// +0xC0 of the object at mode+0x230. With PlayerEventHooks::state set the port keeps that list itself: a hit adds
+// {type, Below(hi - lo) + lo, date}, a player with a record is not rolled, a record whose param days have passed draws
+// the maturity roll (0x140F62B15: Below(10000) < int(row.p_mature * 10000)), a hit flags it (it stays and blocks rolls)
+// and a miss removes it. Cleared the day after a calendar event 5 or 8 (0x140F2D6F0). Without `state` the old
+// shortcut applies: hooks.pending says who has a record.
+// NOT derivable from EditData (hooks): the PlayerEvent_Manager lists of types 8, 9 and 13 (BuildLists 0x140F64D90 reads
+// the 13000-record match table; not ported), the tracker slots behind types 10 and 16 (the object behind
+// DAT_1436FCD58 + 0xD0 + 0x10, its slot table was NOT in the probe 46 dump), the user lineup test 0x140EE9BB0, the
+// map that keeps a matured record alive (mode+0x250) and the validity test 0x140F65FD0. Types 1-6, 11, 12, 14, 15, 17,
+// 20, 21 are never eligible here (not one of 1303 + 312 logged draws is of those types).
 #pragma once
 #include <array>
 #include <cstdint>
@@ -22,7 +29,8 @@
 namespace pes::ml {
 
 struct PlayerEventTables {
-  struct Row { float p = 0; int lo = 0, hi = 0; bool allow_state3 = false; };  // table 0x1427F5D00 (0x24 bytes): float +4, bytes +0x1C, +0x1D, +0x1F
+  // table 0x1427F5D00 (0x24 bytes): float +4 (roll), float +8 (maturity, 0x140F62B15), bytes +0x1C, +0x1D, +0x1F
+  struct Row { float p = 0; int lo = 0, hi = 0; bool allow_state3 = false; float p_mature = 0; };
   std::array<Row, 22> rows{};                  // by type id 0..21
   std::vector<std::array<int, 26>> curves;     // 13 rows at 0x142981FA0 (position byte + 26 ints): growth by age index
   std::vector<int> curve_pos;                  // their position bytes
@@ -43,12 +51,30 @@ struct PlayerEventDay {
   uint32_t today = 0;                     // date word y | m << 16 | d << 24 the roll sees (the step's end date)
   std::map<int, uint32_t> event_date;     // calendar event type -> date of its first table entry (Date_FromMonthDay)
   bool today_has_event_5_or_8 = false;    // FUN_141577aa0
+  bool yesterday_has_event_5_or_8 = false;  // FUN_140f2d6f0: clears the whole pending list
+  int event_month = 0;                    // EditData +0x1795DBC; read only when today has event 5 or 8 (0x140F62A00), unverified
+};
+
+// One record of the pending-event vector (0x2C bytes in the game: ref +0, 5 team handles +8, type +0x1C, days +0x1D,
+// date +0x20, a value +0x24 that nothing here reads, matured flag +0x28).
+struct PendingEvent { uint32_t player = 0; int type = 0; int param = 0; uint32_t date = 0; bool matured = false; };
+struct PlayerEventState {
+  std::vector<PendingEvent> pending;
+  PendingEvent* find(uint32_t player) { for (auto& e : pending) if (e.player == player) return &e; return nullptr; }
 };
 
 struct PlayerEventHooks {
-  std::function<bool(uint32_t player)> pending;                // the player has a pending event: no roll
+  PlayerEventState* state = nullptr;                           // set: the port keeps the pending list (see above)
+  std::function<bool(uint32_t player)> pending;                // used only without `state`: the player has a pending event
   std::function<bool(int type, uint32_t player)> manager;      // mode-object state for types 8, 9, 10, 13, 16; null = false
-  std::function<void(uint32_t player, int type)> on_draw;      // called before each Below(10000) (tests)
+  // Rest of the state mode, all null = the default in brackets.
+  std::function<bool(uint32_t player)> in_scope;               // still user club or state 3 at cleanup [true]
+  std::function<bool(uint32_t player)> matured_gone;           // matured record dropped at cleanup (mode+0x250 map) [false]
+  std::function<bool(uint32_t player)> in_lineup;              // 0x140EE9BB0: a pending record is cancelled without a draw [false]
+  std::function<bool(uint32_t player, int type)> valid_hit;    // 0x140F65FD0, after a hit and after a maturity draw [true]
+  std::function<int(uint32_t player)> tracker_gate;            // 0x140F2F5A8, code only: 1 = skip the player, 2 = also cancel his unmatured record [0]
+  // Called before each Below(10000): the type for a roll draw, 0 for a maturity draw (tests).
+  std::function<void(uint32_t player, int type)> on_draw;
 };
 
 struct PlayerEventPost { uint32_t player = 0; int type = 0; int param = 0; };  // param = lo + Below(hi - lo)

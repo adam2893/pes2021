@@ -31,13 +31,12 @@ jobs:
 
       - name: Build dashboard data
         run: |
-          cd pes2021
           python3 docs/build_data.py
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: pes2021/docs
+          path: docs
 
   deploy:
     environment:

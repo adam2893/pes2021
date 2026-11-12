@@ -175,6 +175,10 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       const size_t id = u64(e, t + 0x14C + 8 * k) & 0xFFFF;
       if (id < w.players.size()) tm.roster.push_back(uint32_t(id));
     }
+    for (size_t k = 0, n = u32(e, t + 0x424) >> 16 & 0x7F; k < n; ++k) {
+      const uint64_t ref = u64(e, t + 0x14C + 8 * k);  // dword +4 == 0 is a null ref
+      tm.squad.push_back(ref >> 32 ? (ref & 0xFFFF) | (ref >> 32) << 16 : 0);
+    }
     w.teams.push_back(std::move(tm));
   }
   uint32_t uh = 0xFFFFFFFFu;
@@ -182,6 +186,19 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   auto user_handle_of = [&](uint32_t h, uint32_t a) { return uh != 0xFFFFFFFFu && (h == uh || a == uh); };
   for (size_t i = 0; i < kMatchCount; ++i) {
     const size_t o = kMatches + i * kMatchSize;
+    // PlayerEvent_Manager_BuildLists: a record with id != 0xFFFF and +4 bit 30 set that has the user club on either side;
+    // lineup entries {u64 ref, ..., u32 flags at +0xC}: bit 22 played, bits 7..13 the match rating (0 = not counted).
+    if (uh != 0xFFFFFFFFu && u16(e, o) != 0xFFFF && (u32(e, o + 4) >> 30 & 1) && user_handle_of(u32(e, o + 0x14), u32(e, o + 0x18))) {
+      pes::ml::ManagerMatch mm;
+      for (size_t s = 0; s < 34; ++s) {
+        const size_t l = o + 0x24 + 16 * s;
+        const uint64_t ref = u64(e, l);
+        const uint32_t fl = u32(e, l + 0xC);
+        mm.lineup[s].ref = ref >> 32 ? (ref & 0xFFFF) | (ref >> 32) << 16 : 0;
+        mm.lineup[s].rating = (fl >> 22 & 1) && (fl & 0x3F80) ? int(fl >> 7 & 0x7F) : 0;
+      }
+      w.user_history.push_back(mm);
+    }
     pes::ml::Match m;
     m.date = u32(e, o + 8);
     if (!pes::ml::has_date(m.date)) continue;

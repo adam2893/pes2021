@@ -13,8 +13,9 @@
 // the maturity roll (0x140F62B15: Below(10000) < int(row.p_mature * 10000)), a hit flags it (it stays and blocks rolls)
 // and a miss removes it. Cleared the day after a calendar event 5 or 8 (0x140F2D6F0). Without `state` the old
 // shortcut applies: hooks.pending says who has a record.
-// NOT derivable from EditData (hooks): the PlayerEvent_Manager lists of types 8, 9 and 13 (BuildLists 0x140F64D90 reads
-// the 13000-record match table; not ported), the tracker slots behind types 10 and 16 (the object behind
+// Manager lists of types 8, 9 and 13 (build_manager_lists, below): ported from BuildLists 0x140F64D90 and TopRated
+// 0x140F649C0, fed with the user club's recorded match records; hooks.manager may still supply them (tests).
+// NOT derivable from EditData (hooks): the tracker slots behind types 10 and 16 (the object behind
 // DAT_1436FCD58 + 0xD0 + 0x10, its slot table was NOT in the probe 46 dump), the user lineup test 0x140EE9BB0, the
 // map that keeps a matured record alive (mode+0x250) and the validity test 0x140F65FD0. Types 1-6, 11, 12, 14, 15, 17,
 // 20, 21 are never eligible here (not one of 1303 + 312 logged draws is of those types).
@@ -62,6 +63,25 @@ struct PlayerEventState {
   std::vector<PendingEvent> pending;
   PendingEvent* find(uint32_t player) { for (auto& e : pending) if (e.player == player) return &e; return nullptr; }
 };
+
+// ---- PlayerEvent_Manager lists (types 8, 9, 13). Player refs are keys: record index | id dword << 16, 0 = null.
+// One lineup entry of a recorded user match (16 bytes at record +0x24 + 16 * k, 2 x 17): the player, and his match
+// rating (7 bits of the flags at +0xC, bits 7..13) when the flags' bit 22 (played) is set and the rating is not 0, else 0.
+struct ManagerLineupSlot { uint64_t ref = 0; int rating = 0; };
+struct ManagerMatch { std::array<ManagerLineupSlot, 34> lineup{}; };  // a record with +4 bit 30 set that has the user club as a side
+struct ManagerInput {
+  std::vector<ManagerMatch> matches;            // user's recorded matches (order does not matter)
+  std::vector<uint64_t> squad_by_slot;          // squad refs in formation-slot order (slot map +0x220 of the formation record)
+  std::vector<std::pair<uint32_t, int>> roster_rating;  // squad in team order: player index, Player_GetPositionRating(0xD, cond 2) byte
+};
+struct ManagerLists {
+  std::vector<uint32_t> top_rated;  // TopRated: whole squad by rating, descending (the game's std::sort, ties as it leaves them)
+  std::vector<uint32_t> ranked;     // list at manager +0x30: squad slots with count * 2 > matches, by average rating, descending
+  std::vector<uint32_t> low;        // list at manager +0x48: found players with count < 6 (only with 10 or more matches)
+  // The conditions of FUN_140f5ee20 (type 8: first 3 of top_rated), FUN_140f5eee0 (type 9: first 5 of ranked), FUN_140f5f300 (13).
+  bool member(int type, uint32_t player) const;
+};
+ManagerLists build_manager_lists(const ManagerInput& in);
 
 struct PlayerEventHooks {
   PlayerEventState* state = nullptr;                           // set: the port keeps the pending list (see above)

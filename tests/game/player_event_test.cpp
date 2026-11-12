@@ -3,8 +3,10 @@
 // (PE lines: player record index, type, Below(10000) result). Each day's world is the dump taken at its start (days
 // 324..364 have dumps 1..20; the January and February days reuse dump 20 with +0x13C bits 4 and 5 cleared, see below).
 // The model is driven with the logged results as the generator; pending events and the manager-list types come from
-// the log (shortcut documented in player_event.h), so what is checked is: gates, record order, type order, hit stop,
-// the age-curve condition (18), the date windows (8, 9, 10, 13, 16, 19) and the draw counts.
+// the log (shortcut documented in player_event.h); the manager lists of types 8, 9 and 13 are computed from the day's
+// dump (build_manager_lists), those of types 10 and 16 come from the log. What is checked: gates, record order, type
+// order, hit stop, the age-curve condition (18), the date windows (8, 9, 10, 13, 16, 19), the draw counts, and that the
+// players drawn for types 8, 9 and 13 are in the computed lists.
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -132,17 +134,19 @@ static std::vector<Step> read_log46(const std::string& path) {
   return out;
 }
 
-static void probe46(const std::string& priv, const PlayerEventTables& pe) {
+static void probe46(const std::string& priv, const PlayerEventTables& pe, const pes::team::RatingTables& rt) {
   const std::string dir = priv + "/probe46/";
   auto steps = read_log46(dir + "run46.log");
   CHECK(steps.size() == 8);
   if (steps.size() != 8) return;
   PlayerEventState state;
   state.pending = steps[0].list;
-  int n_records_ok = 0, n_steps_ok = 0, draws = 0, draws_ok = 0, pm_draws = 0, flagged = 0;
+  int n_records_ok = 0, n_steps_ok = 0, draws = 0, draws_ok = 0, pm_draws = 0, flagged = 0, l46_drawn = 0, l46_in = 0;
+  std::map<int, int> l46_type;
   for (size_t s = 0; s < 8; ++s) {
     const auto w = pes::platform::load_ml_world(slurp(dir + "edit46_" + std::to_string(s + 1) + ".bin"));
     const auto cands = player_event_candidates(w);
+    const ManagerLists lists = build_manager_lists(manager_input(w, rt));
     const Step& st = steps[s];
     // The last step's end date is not in the log: 12 March (the first date that reproduces its draws).
     PlayerEventDay day;
@@ -155,7 +159,8 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe) {
     for (const auto& d : st.draws) if (!d.pm) logged.insert({d.player, d.type});
     PlayerEventHooks hk;
     hk.state = &state;
-    hk.manager = [&](int ty, uint32_t p) { return logged.count({p, ty}) > 0; };
+    hk.manager = [&](int ty, uint32_t p) { return ty == 8 || ty == 9 || ty == 13 ? lists.member(ty, p) : logged.count({p, ty}) > 0; };
+    for (const auto& d : st.draws) if (!d.pm && (d.type == 8 || d.type == 9 || d.type == 13)) { ++l46_drawn; l46_in += lists.member(d.type, d.player); ++l46_type[d.type]; }
     // A hit is dropped when FUN_140f66610 finds no club for the record (probe 46: 294, type 19; 10 of 11 hits kept): the
     // club candidates are not derived, so the test takes the outcome from the log's next list.
     hk.valid_hit = [&](uint32_t p, int ty) {
@@ -202,6 +207,8 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe) {
   }
   std::printf("probe 46: %d of %d draws equal (%d maturity draws); pending list after steps 0..6 equal to the log in %d of 7 steps (%d records); flagged record-days %d\n",
               draws_ok, draws, pm_draws, n_steps_ok, n_records_ok, flagged);
+  std::printf("probe 46: players drawn for types 8, 9, 13: %d, in the computed lists: %d (type 8: %d, 9: %d, 13: %d)\n", l46_drawn, l46_in, l46_type[8], l46_type[9], l46_type[13]);
+  CHECK(l46_drawn == l46_in);
   CHECK(draws == 323 && pm_draws == 11);  // 312 roll draws + 11 maturity draws
   CHECK(draws_ok == draws && n_steps_ok == 7);
 }
@@ -217,12 +224,15 @@ int main() {
   const auto pe = pes::platform::read_player_event_tables(std::string(data) + "/../PES2021.exe");
   CHECK(pe.complete());
   CHECK(pe.rows[19].lo == 5 && pe.rows[19].hi == 15 && pe.rows[21].p == 1.0f);
+  const auto rt = pes::platform::read_rating_tables(std::string(data) + "/../PES2021.exe");
+  CHECK(rt.complete());
   const std::string dir = std::string(priv) + "/probe45/";
   const auto days = read_log(dir + "run45.log");
   CHECK(days.size() == 68);
   std::map<int, pes::ml::World> worlds;
   bool started = false;
   std::map<int, int> type_draws, type_ok;
+  std::map<int, int> list_drawn, list_in, list_members;  // per manager type: drawn players, of them in the computed list, members that are candidates
   int n_days = 0, seq_ok_days = 0, draws_all = 0, draws_ok = 0, pending_cands = 0;
   PlayerEventHooks hk;
   for (size_t i = 0; i + 1 < days.size(); ++i) {
@@ -247,7 +257,9 @@ int main() {
     if (const int dd = day_of_year(day.today); dd >= 0 && dd < int(w.events.size()))
       for (uint16_t ty : w.events[size_t(dd)]) day.today_has_event_5_or_8 = day.today_has_event_5_or_8 || ty == 5 || ty == 8;
     hk.pending = [&](uint32_t p) { return !logged.count(p); };
-    hk.manager = [&](int ty, uint32_t p) { return logged_pairs.count({p, ty}) > 0; };
+    const ManagerLists lists = build_manager_lists(manager_input(w, rt));
+    hk.manager = [&](int ty, uint32_t p) { return ty == 8 || ty == 9 || ty == 13 ? lists.member(ty, p) : logged_pairs.count({p, ty}) > 0; };
+    for (const auto& r : d.pe) if (r[1] == 8 || r[1] == 9 || r[1] == 13) { ++list_drawn[r[1]]; list_in[r[1]] += lists.member(r[1], uint32_t(r[0])); }
     std::vector<std::pair<uint32_t, int>> model;
     hk.on_draw = [&](uint32_t p, int ty) { model.push_back({p, ty}); };
     size_t k = 0;
@@ -281,7 +293,11 @@ int main() {
   std::printf("probe 45: %d days, %d of %d days equal in player, type and order (%d of %d draws), absent-but-eligible player-days (pending events): %d\n",
               n_days, seq_ok_days, n_days, draws_ok, draws_all, pending_cands);
   for (const auto& [ty, n] : type_draws) std::printf("  type %2d: %d draws, %d equal\n", ty, n, type_ok[ty]);
+  for (int ty : {8, 9, 13}) {
+    std::printf("  type %2d: %d players drawn, %d in the computed list\n", ty, list_drawn[ty], list_in[ty]);
+    CHECK(list_drawn[ty] == list_in[ty]);
+  }
   CHECK(n_days > 40);
-  probe46(priv, pe);
+  probe46(priv, pe, rt);
   return fails ? 1 : 0;
 }

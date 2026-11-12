@@ -1,269 +1,146 @@
 #!/usr/bin/env python3
-"""
-Build script to extract project data and generate JSON for the GitHub Pages dashboard.
-Run from the project root: python3 docs/build_data.py
-"""
+"""Build docs/summary.json, the ONLY data file the public dashboard reads.
 
-import json
-import re
-import os
-import sqlite3
+Run from anywhere: python3 docs/build_data.py
+
+Privacy rule: summary.json holds counts computed from the private sources plus
+the hand-written plain-language text below. Nothing from the game binary
+(addresses, names, offsets, formulas, ids, paths) may reach it. A self-check at
+the end refuses to write a file that looks like it does. data.json is no longer
+produced and must not be published.
+"""
+import json, re, sys
+from datetime import date
 from pathlib import Path
-from datetime import datetime
-from collections import defaultdict
 
-PROJECT_ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "summary.json"
 
-def parse_findings_md():
-    """Parse FINDINGS.md into structured entries."""
-    findings_path = PROJECT_ROOT / "FINDINGS.md"
-    content = findings_path.read_text()
-    
-    entries = []
-    # Split by date headers (## YYYY-MM-DD:)
-    sections = re.split(r'\n## (\d{4}-\d{2}-\d{2}):\s*(.+?)\n', content)
-    
-    for i in range(1, len(sections), 3):
-        date_str = sections[i]
-        title = sections[i+1].strip()
-        body = sections[i+2] if i+2 < len(sections) else ""
-        
-        # Parse track from body
-        track_match = re.search(r'Track:\s*([A-C])', body)
-        track = track_match.group(1) if track_match else "?"
-        
-        # Extract confidence markers
-        confirmed = len(re.findall(r'\*\*confirmed\*\*', body))
-        probable = len(re.findall(r'\*\*probable\*\*', body))
-        guess = len(re.findall(r'\*\*guess\*\*', body))
-        
-        # Extract key findings (lines with **confirmed**/**probable**/**guess**)
-        key_findings = re.findall(r'^\s*[-*]\s+.+?(?:\*\*confirmed\*\*|\*\*probable\*\*|\*\*guess\*\*)', body, re.MULTILINE)
-        
-        entries.append({
-            "date": date_str,
-            "title": title,
-            "track": track,
-            "body": body[:5000],  # Truncate for JSON size
-            "confidence_counts": {"confirmed": confirmed, "probable": probable, "guess": guess},
-            "key_findings": key_findings[:20]
-        })
-    
-    return entries
+# ---- hand-written content (plain language, no game internals) -------------
+HEADLINE = {
+    "sim_percent": [60, 65],
+    "mode_percent": 25,
+    "note": "Both figures are our own estimates, not measurements. The simulation is the rules engine "
+            "behind Master League (matches, injuries, money, calendar). The whole mode also needs menus, "
+            "transfer negotiation, news and saving, which are not started.",
+}
 
-def parse_seeds_tsv(tsv_path):
-    """Parse a seeds TSV file."""
-    if not tsv_path.exists():
-        return []
-    
-    rows = []
-    content = tsv_path.read_text()
-    lines = content.strip().split('\n')
-    
-    for line in lines:
-        if line.startswith('#') or not line.strip():
-            continue
-        parts = line.split('\t')
-        if len(parts) >= 4:
-            rows.append({
-                "pc_addr": parts[0],
-                "name": parts[1],
-                "confidence": parts[2],
-                "reviewed": parts[3] == "yes",
-                "evidence": parts[4] if len(parts) > 4 else ""
-            })
-    return rows
+AREAS = [
+    {"name": "Match results for computer teams", "status": "exact",
+     "text": "Computer-versus-computer matches reproduce the real game's results and dice rolls, including cup extra time and penalties."},
+    {"name": "Daily player condition", "status": "exact",
+     "text": "Stamina, form, injury countdowns and the daily chance of a tiring injury follow the real game day by day. Morale after matches is mostly right but not fully."},
+    {"name": "Competition calendar", "status": "exact",
+     "text": "Leagues, domestic cups, promotion playoffs, Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup and World Cup groups are built and scheduled as the game does. Draws for the next season's continental lists are exact."},
+    {"name": "Finances", "status": "exact",
+     "text": "Monthly income, prize money, match bonuses, gate receipts, the owner's reward and the fan count are modelled. Several of these match the game to the cent on the checked months."},
+    {"name": "Player events", "status": "exact",
+     "text": "The daily roll that decides which players get a special event is exact, provided the model is told the state the game tracks. Rebuilding that state from scratch is still being checked."},
+    {"name": "Contracts and the season switch", "status": "mixed",
+     "text": "Retirements and loan returns match the game. Player development, contract renewals and youth intake are approximate."},
+    {"name": "Computer-club transfers", "status": "approximate",
+     "text": "A rough behaviour model reproduces the shape of what computer clubs do at the season switch. It is not the game's own search."},
+]
 
-def parse_all_seeds():
-    """Parse all seed files."""
-    seeds_dir = PROJECT_ROOT / "db" / "seeds"
-    all_seeds = {}
-    
-    for tsv_file in seeds_dir.rglob("*.tsv"):
-        rel_path = tsv_file.relative_to(seeds_dir)
-        all_seeds[str(rel_path)] = parse_seeds_tsv(tsv_file)
-    
-    return all_seeds
+CHECKS_INTRO = ("We saved snapshots of the real game on a Windows virtual machine, logged every random dice roll "
+                "it made between them, and replayed the same days in our own engine. A result only counts "
+                "when the model lands on the same numbers.")
+CHECKS = [
+    {"value": "661 of 662", "label": "computer-team match results reproduced roll for roll across the logged match days"},
+    {"value": "20,329 of 20,329", "label": "player condition levels correct across the off-season days checked"},
+    {"value": "240 of 240", "label": "Champions League and Europa League group fixtures built correctly"},
+    {"value": "1,187 of 1,187", "label": "player-event dice rolls matched, given the tracked state"},
+    {"value": "8,022", "label": "matches played by the model in one simulated second season (a run of the model alone, not a comparison)"},
+    {"value": "775 of 775", "label": "players retiring at the season switch identified correctly"},
+]
 
-def parse_cmake_tests():
-    """Parse CMakeLists.txt for test definitions."""
-    cmake_path = PROJECT_ROOT / "CMakeLists.txt"
-    content = cmake_path.read_text()
-    
-    tests = []
-    # Find add_test calls
-    test_pattern = r'add_test\(NAME\s+(\w+)\s+COMMAND\s+(.+?)\)'
-    for match in re.finditer(test_pattern, content, re.DOTALL):
-        name = match.group(1)
-        command = match.group(2).strip()
-        tests.append({"name": name, "command": command[:200]})
-    
-    # Find target libraries
-    libs = re.findall(r'add_library\((\w+)\s+STATIC', content)
-    executables = re.findall(r'add_executable\((\w+)', content)
-    
-    return {
-        "tests": tests,
-        "libraries": libs,
-        "executables": executables
-    }
+LEFT = [
+    {"group": "Needs the Windows VM", "items": [
+        "Verifying the Champions League and Europa League group-draw values.",
+        "Verifying how those competitions file their matches.",
+        "Scouting and the computer clubs' real transfer search.",
+        "Further runs to confirm the approximate season-switch parts."]},
+    {"group": "Offline work that remains", "items": [
+        "Tightening the approximate parts: development, renewals, youth intake, morale.",
+        "A few smaller competitions and the January list refills.",
+        "More consistency replays over several seasons."]},
+    {"group": "Not started", "items": [
+        "Menus and screens for Master League.",
+        "The transfer negotiation flow for the user.",
+        "News and messages.",
+        "Saving and loading a career.",
+        "A real search for CPU transfers (replacing the rough model)."]},
+]
 
-def parse_functions_db():
-    """Parse the functions SQLite database."""
-    db_path = PROJECT_ROOT / "db" / "functions.sqlite"
-    if not db_path.exists():
-        return {"count": 0, "by_confidence": {}, "by_subsystem": {}}
-    
-    conn = sqlite3.connect(db_path)
-    cursor = conn.cursor()
-    
-    # Get table info
-    cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
-    tables = [row[0] for row in cursor.fetchall()]
-    
-    result = {"tables": tables}
-    
-    if 'functions' in tables:
-        cursor.execute("SELECT COUNT(*) FROM functions")
-        result["count"] = cursor.fetchone()[0]
-        
-        cursor.execute("SELECT confidence, COUNT(*) FROM functions GROUP BY confidence")
-        result["by_confidence"] = dict(cursor.fetchall())
-        
-        cursor.execute("SELECT subsystem, COUNT(*) FROM functions WHERE subsystem IS NOT NULL GROUP BY subsystem")
-        result["by_subsystem"] = dict(cursor.fetchall())
-    
-    conn.close()
-    return result
+TIMELINE = [
+    ("2026-11-02", "Project set up", "Tools, notes and a first naming database exist; the host program starts on a Mac."),
+    ("2026-11-03", "Game data readers and first competition rules", "Archive and texture readers match reference tools; the first league and cup rules are read from the game."),
+    ("2026-11-04", "League schedules and cups replay", "Fixture lists and every knockout cup built at career start match the game."),
+    ("2026-11-05", "Season set-up draws", "The shuffles and draws used when a career season is built replay exactly."),
+    ("2026-11-06", "Computer match simulation", "The engine plays computer matches the way the game does, roll for roll, and updates daily condition."),
+    ("2026-11-07", "A whole day, and the first season switch", "Day-by-day driver, injuries, stamina and the first look at transfers and the season rollover."),
+    ("2026-11-08", "Calendar, finances and contracts", "Continental competitions, playoffs, a full free-running season, the first finance layers and contract expiry."),
+    ("2026-11-09", "Player events and consistency", "The daily player-event roll, Italy's playoff and the year-turn behaviour are added; replays are re-checked end to end."),
+    ("2026-11-12", "World Cup draw and pending events", "The World Cup draw is exact on two captures, and the list of pending player events is kept by the model."),
+]
 
-def parse_probes_tsv():
-    """Parse tests/behaviour/probes.tsv"""
-    probes_path = PROJECT_ROOT / "tests" / "behaviour" / "probes.tsv"
-    if not probes_path.exists():
-        return []
-    
-    probes = []
-    content = probes_path.read_text()
-    lines = content.strip().split('\n')
-    
-    for line in lines:
-        if line.startswith('#') or not line.strip():
-            continue
-        parts = line.split('\t')
-        if len(parts) >= 4:
-            probes.append({
-                "id": parts[0],
-                "address": parts[1],
-                "type": parts[2],
-                "description": parts[3]
-            })
-    return probes
+# ---- counts computed from the private sources -----------------------------
+def rows(path):
+    for line in path.read_text(errors="replace").splitlines():
+        if line.strip() and not line.startswith("#"):
+            yield line.split("\t")
 
-def parse_golden_tests():
-    """Parse golden test files."""
-    golden_dir = PROJECT_ROOT / "tests" / "golden"
-    golden = {}
-    
-    for txt_file in golden_dir.rglob("*.txt"):
-        rel = txt_file.relative_to(golden_dir)
-        content = txt_file.read_text()
-        lines = [l for l in content.strip().split('\n') if l.strip() and not l.startswith('#')]
-        golden[str(rel)] = {
-            "count": len(lines),
-            "sample": lines[:5]
-        }
-    return golden
+def compute():
+    seeds = ROOT / "db" / "seeds"
+    addrs, names = set(), set()
+    for p in seeds.glob("*.tsv"):
+        for r in rows(p):
+            addrs.add(r[0]);
+            if len(r) > 1: names.add(r[1])
+    for p in (seeds / "data").glob("*.tsv"):
+        for r in rows(p):
+            addrs.add(r[0])
+            if len(r) > 2: names.add(r[2])
+    ports = {"reimplemented": 0, "in host": 0, "verified": 0, "named": 0}
+    fid = {"exact": 0, "behavioural": 0}
+    for p in (seeds / "ports").glob("*.tsv"):
+        for r in rows(p):
+            ports[r[1]] = ports.get(r[1], 0) + 1
+            fid[r[2]] = fid.get(r[2], 0) + 1
+    cm = (ROOT / "CMakeLists.txt").read_text()
+    tests = len(re.findall(r"^\s*add_test\(", cm, re.M))
+    for m in re.finditer(r"foreach\(t ([^)]*)\)(.*?)endforeach", cm, re.S):
+        if "add_test(" in m.group(2): tests += len(m.group(1).split()) - 1
+    fnd = (ROOT / "FINDINGS.md").read_text()
+    entries = len(re.findall(r"^#{2,3} \d{4}-\d{2}-\d{2}:", fnd, re.M))
+    return names, {"named_addresses": len(addrs), "tests": tests,
+                   "port_rows_total": sum(ports.values()), "port_rows_by_status": ports,
+                   "port_rows_by_fidelity": fid, "findings_entries": entries}
 
-def parse_behaviour_tests():
-    """Parse behaviour test files."""
-    behaviour_dir = PROJECT_ROOT / "tests" / "behaviour"
-    tests = {"referee": [], "competition": [], "cdb": []}
-    
-    for subdir in ["referee", "competition", "cdb"]:
-        subdir_path = behaviour_dir / subdir
-        if subdir_path.exists():
-            for f in subdir_path.glob("*"):
-                if f.is_file() and not f.name.startswith('.'):
-                    tests[subdir].append({
-                        "name": f.name,
-                        "size": f.stat().st_size,
-                        "modified": datetime.fromtimestamp(f.stat().st_mtime).isoformat()
-                    })
-    return tests
-
-def parse_milestones():
-    """Extract milestones from the workflow guide."""
-    guide_path = PROJECT_ROOT / "pes-workflow-guide-v3.md"
-    content = guide_path.read_text()
-    
-    milestones = []
-    # Find the milestones table
-    table_match = re.search(r'## 15\. Milestones([\s\S]*?)(?:\n## |\Z)', content)
-    if table_match:
-        table_section = table_match.group(1)
-        # Parse markdown table rows
-        rows = re.findall(r'\|\s*(\d+)\s*\|\s*([A-C])\s*\|\s*([^|]+)\s*\|\s*([^|]+)\s*\|', table_section)
-        for num, track, milestone, done_when in rows:
-            milestones.append({
-                "number": int(num),
-                "track": track,
-                "milestone": milestone.strip(),
-                "done_when": done_when.strip()
-            })
-    return milestones
-
-def parse_open_questions():
-    """Extract open questions from the workflow guide."""
-    guide_path = PROJECT_ROOT / "pes-workflow-guide-v3.md"
-    content = guide_path.read_text()
-    
-    questions = []
-    # Find the open questions section
-    section_match = re.search(r'## 16\. Open questions([\s\S]*?)(?:\n## |\Z)', content)
-    if section_match:
-        section = section_match.group(1)
-        # Match numbered questions, including strikethrough ones
-        q_matches = re.findall(r'(\d+)\.\s+(.+?)(?=\n\d+\.|\n## |\Z)', section, re.DOTALL)
-        for num, q in q_matches:
-            questions.append({"number": int(num), "question": q.strip()})
-    return questions
-
-def parse_toolchain():
-    """Parse TOOLCHAIN.md if it exists."""
-    toolchain_path = PROJECT_ROOT / "TOOLCHAIN.md"
-    if not toolchain_path.exists():
-        return {}
-    
-    content = toolchain_path.read_text()
-    return {"content": content[:3000]}
+def self_check(text, names):
+    bad = []
+    for pat in (r"0x[0-9A-Fa-f]", r"\.tsv", r"\.cpp", r"\.hpp", r"\.sqlite", r"FINDINGS\.md", r"/Users/"):
+        if re.search(pat, text): bad.append(pat)
+    for n in names:
+        if len(n) >= 6 and n in text: bad.append("seed name " + n)
+    if bad:
+        sys.exit("SELF-CHECK FAILED, summary.json not written: " + ", ".join(bad[:10]))
 
 def main():
-    print("Building dashboard data...")
-    
-    data = {
-        "generated_at": datetime.now().isoformat(),
-        "project_root": str(PROJECT_ROOT),
-        "findings": parse_findings_md(),
-        "seeds": parse_all_seeds(),
-        "cmake": parse_cmake_tests(),
-        "functions_db": parse_functions_db(),
-        "probes": parse_probes_tsv(),
-        "golden_tests": parse_golden_tests(),
-        "behaviour_tests": parse_behaviour_tests(),
-        "milestones": parse_milestones(),
-        "open_questions": parse_open_questions(),
-        "toolchain": parse_toolchain()
-    }
-    
-    output_path = PROJECT_ROOT / "docs" / "data.json"
-    output_path.write_text(json.dumps(data, indent=2))
-    print(f"Data written to {output_path}")
-    print(f"Findings entries: {len(data['findings'])}")
-    print(f"Seed files: {len(data['seeds'])}")
-    print(f"Tests: {len(data['cmake']['tests'])}")
-    print(f"Functions in DB: {data['functions_db'].get('count', 0)}")
-    print(f"Probes: {len(data['probes'])}")
-    print(f"Milestones: {len(data['milestones'])}")
+    names, counts = compute()
+    data = {"updated": date.today().isoformat(), "headline": HEADLINE, "areas": AREAS,
+            "checks": {"intro": CHECKS_INTRO, "items": CHECKS}, "left": LEFT,
+            "timeline": [{"date": d, "title": t, "text": x} for d, t, x in TIMELINE],
+            "counts": counts}
+    text = json.dumps(data, indent=2, ensure_ascii=False)
+    self_check(text, names)
+    OUT.write_text(text + "\n")
+    # Embed the same JSON in index.html so the page also works from file:// (fetch is blocked there).
+    html = ROOT / "docs" / "index.html"
+    page = re.sub(r'(<script type="application/json" id="summary-data">).*?(</script>)',
+                  lambda m: m.group(1) + text.replace("</", "<\\/") + m.group(2), html.read_text(), flags=re.S)
+    html.write_text(page)
+    print("wrote", OUT, len(text), "bytes; self-check passed;", counts)
 
 if __name__ == "__main__":
     main()

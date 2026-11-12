@@ -1989,6 +1989,16 @@ What changed: probe 46 (season 2, 21 February to 11 March 2022, 8 day steps) dum
 - **Still outside the model (hooks fed from the log in the tests):** the club pick's own draws; the manager lists of types 8, 9 and 13, which `PlayerEvent_Manager_BuildLists` builds from the user team's match records (derivable, not ported; type 8 uses `PlayerEvent_Manager_TopRated` 0x140F649C0); the tracker slots behind types 10 and 16 (`UserClub_TrackerSlots` 0x140EEE6A0; the probe dumped the object at 0x1436FCD58, not its slot table); the effect of a matured event.
 - **A follow-up probe should dump:** the tracker slot table, the manager's list heaps (+0x30, +0x48), the map at mode +0x250 and the club pick's candidate list with its draws, ideally over a day after event 5 or 8.
 
+### 2026-11-12: the player-event manager lists computed from match history (Track C, pes-porter)
+
+- `PlayerEvent_Manager_BuildLists` (0x140F64D90) is ported as `build_manager_lists` (`src/game/ml/player_event.cpp`). It counts the user club's played match records (played bit set, user club on either side; 24 in probe 45 dump 5). For each formation slot it takes the squad player in that slot and looks him up in each match's 34 lineup entries. An entry with the played bit and a non-zero rating adds 1 to his count and its rating to his sum.
+  - **Type 13 list:** needs 10 or more matches; the found players with a count below 6.
+  - **Type 9 list:** slots whose count is more than half the matches, by average rating, best first; the first 5 are used.
+  - **Type 8:** the whole squad ranked by position rating at condition level 2 (`PlayerEvent_Manager_TopRated` 0x140F649C0); the first 3 are used.
+  - The sort is the exe's `std::sort`, ported as `msvc_sort` (insertion sort up to 32 entries, a partition above), which matters for the 36-player squad.
+- **Evidence:** with the computed lists replacing the log-fed ones, probe 45 still replays 57 of 57 days and 1,187 of 1,187 draws, and probe 46 323 of 323. Drawn players that are list members: type 9 93 of 93, type 13 24 of 24 (9 + 15), type 8 2 of 2. **confirmed** for types 9 and 13, **probable** for type 8 (2 draws).
+- **Still from the log:** the tracker conditions of types 10 and 16, and the club pick. `run_day` does not yet add the matches it plays to the user's history.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

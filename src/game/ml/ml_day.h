@@ -81,6 +81,7 @@ struct Team {
   uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
   int stadium = -1;                 // team +0x294 (u16): the home stadium id
   std::vector<uint32_t> roster;     // player indices, team order
+  std::vector<uint64_t> squad;      // the raw squad refs (index | id dword << 16, 0 = null), team order, every slot (player_event manager lists)
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
 };
@@ -108,6 +109,7 @@ struct World {
   std::vector<Player> players;
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
+  std::vector<ManagerMatch> user_history;          // recorded matches (+4 bit 30) of the first user club, record order; dated or not (player_event manager lists). Matches the model plays are not added.
   std::vector<std::vector<uint16_t>> events;       // per day of year (366): calendar event types of the current year
   std::map<int, uint32_t> event_first;             // calendar event type -> date word of its first day-table entry, any year (Date_FromMonthDay)
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
@@ -315,6 +317,9 @@ bool weekly_due(int day, int days_passed);
 // PlayerEvent_DailyStep_ML's per-player gates on the world: team slot 0 is the user's club or state 3, +0x14A bit 0 clear,
 // +0x13C bits 4, 5, 26 clear, age < 45; ascending record order.
 std::vector<PlayerEventCandidate> player_event_candidates(const World& w);
+// The input of the PlayerEvent_Manager lists (types 8, 9, 13) from the user club's squad, formation slot map, ratings
+// (position 0xD, condition level 2) and recorded matches. Empty squad when there is no user club.
+ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating);
 
 // League table of one regulation from its played match records (simulated or loaded; any leg tag). Head-to-head
 // first when the regulation's +0x30C bits 8-11 == 2 (guess, see standings.h).

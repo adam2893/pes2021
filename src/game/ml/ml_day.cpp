@@ -137,6 +137,29 @@ std::vector<PlayerEventCandidate> player_event_candidates(const World& w) {
   return cands;
 }
 
+ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating) {
+  ManagerInput in;
+  const Team* ut = w.user_team();
+  if (!ut) return in;
+  in.matches = w.user_history;
+  // BuildLists: slot j of the formation's map (40 bytes) names a squad index, beyond the squad it is a null ref.
+  for (size_t j = 0; j < ut->squad.size(); ++j) {
+    const size_t idx = j < ut->slots.size() ? ut->slots[j] : 0xFF;
+    in.squad_by_slot.push_back(idx < ut->squad.size() ? ut->squad[idx] : 0);
+  }
+  for (uint64_t ref : ut->squad) {
+    const size_t i = size_t(ref & 0xFFFF);
+    int r = 0;
+    if (ref && i < w.dev.size()) {
+      std::array<int32_t, pes::team::kGetters> g{};
+      std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
+      r = pes::team::position_rating(g, rating, 0xD, 2) & 0xFF;
+    }
+    in.roster_rating.push_back({uint32_t(i), r});
+  }
+  return in;
+}
+
 bool weekly_due(int day, int days_passed) {
   for (int d = day; d < day + days_passed; ++d) if (d % 7 == 6 || d % 7 == 0) return true;
   return false;

@@ -23,7 +23,108 @@ int day_count(uint32_t d) {  // days since 1970-01-01 of a date word (civil cale
   const int era = (y >= 0 ? y : y - 399) / 400, yoe = y - era * 400, doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + dayn(d) - 1;
   return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy;  // offset to 1970 left out: only differences are used
 }
+
+// MSVC std::sort as the exe has it (0x140F61CE0 for 0x14-byte entries, 0x14457C820 for 0xC-byte ones; the 0xC-byte partition
+// 0x140F60B60 and median 0x140F5FCC0 were read, the 0x14-byte ones are taken to be the same): insertion sort up to 32
+// elements (stable), else median-guess partition. shortcut: the heap-sort fallback (ideal budget spent, unreachable for
+// squads under 127) is a stable_sort here.
+template <class T, class P> void insertion(T* f, T* l, P pred) {
+  if (f == l) return;
+  for (T* next = f + 1; next != l; ++next) {
+    T val = *next;
+    if (pred(val, *f)) { std::move_backward(f, next, next + 1); *f = val; continue; }
+    T* h = next;
+    while (pred(val, *(h - 1))) { *h = *(h - 1); --h; }
+    *h = val;
+  }
+}
+template <class T, class P> void med3(T* a, T* b, T* c, P pred) {
+  if (pred(*b, *a)) std::iter_swap(a, b);
+  if (pred(*c, *b)) { std::iter_swap(b, c); if (pred(*b, *a)) std::iter_swap(a, b); }
+}
+template <class T, class P> std::pair<T*, T*> partition_guess(T* first, T* last, P pred) {
+  T* mid = first + (last - first) / 2;
+  if (const long n = long(last - 1 - first); n > 40) {
+    const long step = (n + 1) / 8;
+    med3(first, first + step, first + 2 * step, pred);
+    med3(mid - step, mid, mid + step, pred);
+    med3(last - 1 - 2 * step, last - 1 - step, last - 1, pred);
+    med3(first + step, mid, last - 1 - step, pred);
+  } else med3(first, mid, last - 1, pred);
+  T *pf = mid, *pl = mid + 1;
+  while (first < pf && !pred(*(pf - 1), *pf) && !pred(*pf, *(pf - 1))) --pf;
+  while (pl < last && !pred(*pl, *pf) && !pred(*pf, *pl)) ++pl;
+  T *gf = pl, *gl = pf;
+  for (;;) {
+    for (; gf < last; ++gf) {
+      if (pred(*pf, *gf)) continue;
+      if (pred(*gf, *pf)) break;
+      std::iter_swap(pl, gf); ++pl;
+    }
+    for (; first < gl; --gl) {
+      if (pred(*(gl - 1), *pf)) continue;
+      if (pred(*pf, *(gl - 1))) break;
+      --pf; std::iter_swap(pf, gl - 1);
+    }
+    if (gl == first && gf == last) return {pf, pl};
+    if (gl == first) { if (pl != gf) std::iter_swap(pf, pl); ++pl; std::iter_swap(pf, gf); ++pf; ++gf; }
+    else if (gf == last) { --gl; --pf; if (gl != pf) std::iter_swap(gl, pf); std::iter_swap(pf, --pl); }
+    else { --gl; std::iter_swap(gf, gl); ++gf; }
+  }
+}
+template <class T, class P> void msvc_sort(T* f, T* l, size_t ideal, P pred) {
+  for (;;) {
+    if (l - f <= 32) { insertion(f, l, pred); return; }
+    if (!ideal) { std::stable_sort(f, l, pred); return; }
+    const auto [a, b] = partition_guess(f, l, pred);
+    ideal = ideal / 2 + ideal / 4;
+    if (a - f < l - b) { msvc_sort(f, a, ideal, pred); f = b; }
+    else { msvc_sort(b, l, ideal, pred); l = a; }
+  }
+}
 }  // namespace
+
+bool ManagerLists::member(int type, uint32_t p) const {
+  auto in = [&](const std::vector<uint32_t>& v, size_t n) { return std::find(v.begin(), v.begin() + std::min(n, v.size()), p) != v.begin() + std::min(n, v.size()); };
+  switch (type) {
+    case 8: return in(top_rated, 3);
+    case 9: return in(ranked, 5);
+    case 13: return in(low, low.size());
+    default: return false;
+  }
+}
+
+// PlayerEvent_Manager_BuildLists (0x140F64D90) and TopRated (0x140F649C0). Per recorded user match and per squad slot,
+// the slot's player is looked up in the 34 lineup entries (first hit); a hit with a counted rating adds 1 to the slot's
+// counter and the rating to its sum. The slot keeps the player once found in any lineup.
+ManagerLists build_manager_lists(const ManagerInput& in) {
+  struct E { uint64_t ref = 0; uint32_t count = 0, sum = 0, avg = 0; };  // the game's 0x14-byte entry
+  std::vector<E> list(in.squad_by_slot.size());
+  for (const ManagerMatch& m : in.matches)
+    for (size_t j = 0; j < list.size(); ++j) {
+      const uint64_t ref = in.squad_by_slot[j];
+      if (!ref) continue;
+      for (const auto& s : m.lineup)
+        if (s.ref == ref) {
+          if (s.rating > 0) { ++list[j].count; list[j].sum += uint32_t(s.rating); }
+          list[j].ref = ref;
+          break;
+        }
+    }
+  const size_t matches = in.matches.size();
+  ManagerLists out;
+  if (matches > 9)  // before the filter; null entries (count 0) are in the game's list too and match nobody
+    for (const E& e : list) if (e.count < 6 && e.ref) out.low.push_back(uint32_t(e.ref & 0xFFFF));
+  std::vector<E> kept;
+  for (const E& e : list) if (matches < size_t(e.count) * 2) kept.push_back(e);
+  for (E& e : kept) e.avg = e.sum / e.count;
+  msvc_sort(kept.data(), kept.data() + kept.size(), kept.size(), [](const E& a, const E& b) { return a.avg > b.avg; });
+  for (const E& e : kept) out.ranked.push_back(uint32_t(e.ref & 0xFFFF));
+  auto rated = in.roster_rating;
+  msvc_sort(rated.data(), rated.data() + rated.size(), rated.size(), [](const auto& a, const auto& b) { return a.second > b.second; });
+  for (const auto& r : rated) out.top_rated.push_back(r.first);
+  return out;
+}
 
 bool in_window(uint32_t s, uint32_t e, uint32_t t) {
   if (month(e) >= month(s)) return key(s) <= key(t) && key(t) <= key(e);

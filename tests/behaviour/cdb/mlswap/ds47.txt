@@ -1,0 +1,15 @@
+$$ PlayerEvent_DailyStep_ML entry: the mode object (rcx), its +0x228 and +0x230 objects with their vector at +0xC0..+0xC8, and the tracker singleton.
+r $t12 = @rcx
+.printf "DS mode %p\n", @$t12
+.if ($vvalid(@$t12, 0x280) == 1) { dq @$t12 L0x50 ; r $t13 = poi(@$t12+0x228) ; r $t14 = poi(@$t12+0x230) } .else { r $t13 = 0 ; r $t14 = 0 }
+.if ($vvalid(@$t13, 0x100) == 1) { .printf "DSO1 %p\n", @$t13 ; dq @$t13 L0x20 ; r $t15 = poi(@$t13+0xc0) ; r $t16 = poi(@$t13+0xc8)-poi(@$t13+0xc0) } .else { r $t15 = 0 ; r $t16 = 0 }
+.if ((@$t16 > 0) & (@$t16 < 0x8000)) { .if ($vvalid(@$t15, @$t16) == 1) { .printf "DSV1 %p %x\n", @$t15, @$t16 ; dd @$t15 L(@$t16/4) } }
+.if ($vvalid(@$t14, 0x100) == 1) { .printf "DSO2 %p\n", @$t14 ; dq @$t14 L0x20 ; r $t15 = poi(@$t14+0xc0) ; r $t16 = poi(@$t14+0xc8)-poi(@$t14+0xc0) } .else { r $t15 = 0 ; r $t16 = 0 }
+.if ((@$t16 > 0) & (@$t16 < 0x8000)) { .if ($vvalid(@$t15, @$t16) == 1) { .printf "DSV2 %p %x\n", @$t15, @$t16 ; dd @$t15 L(@$t16/4) } }
+r $t17 = poi(0x1436fcd58)
+.if ($vvalid(@$t17, 0x400) == 1) { .printf "TRK %p\n", @$t17 ; dd @$t17 L0x100 }
+r $t18 = 0
+.if ($vvalid(@$t17, 0x430) == 1) { r $t18 = poi(@$t17+0xe0) }
+.if ($vvalid(@$t18, 0x430) == 1) { .printf "TRO %p\n", @$t18 ; dq @$t18 L0x86 ; r $t19 = poi(@$t18+0x420) } .else { r $t19 = 0 }
+.if ($vvalid(@$t19, 0x400) == 1) { .printf "TRS %p\n", @$t19 ; dd @$t19 L0x100 }
+gc

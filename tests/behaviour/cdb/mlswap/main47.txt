@@ -1,0 +1,7 @@
+$$ Probe 47, season 2 from March 2022 through the 1 July 2022 season switch. MatchSim_RunDay (0x141333AD0): DAY and S lines every day, an EditData dump per new day from day 170 to day 200 (up to 25). Competition_Regulation_SetEntrants (0x141522B50) and Competition_Season_DrawByRegulation (0x14155A600) with their lists and stacks. PlayerEvent_DailyStep_ML entry (0x140F2F350): the pending-event vector and the user-club tracker object with its slot table.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t4 = 0
+r $t7 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct47.txt" ld:imm32
+g

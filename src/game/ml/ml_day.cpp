@@ -14,6 +14,8 @@
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
 #include "competition/knockout_draw.h"
+#include "competition/reg106_pick.h"
+#include "competition/worldcup_draw.h"
 #include "match/match_day.h"
 #include "team/condition.h"
 #include "team/development.h"
@@ -505,6 +507,8 @@ static uint32_t table_date(const World& w, int day) {
 }
 
 // Adds `m` at the lowest free record index and into the day table; returns the index.
+namespace { int rating_of(const World& w, uint32_t idx, const MlTables& t); }
+
 static uint32_t add_record(World& w, Match m) {
   std::set<uint32_t> used;
   for (const Match& x : w.matches) used.insert(x.record);
@@ -1598,6 +1602,24 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
     // none of the 2021-22 regulations (key 0, 3, 5 ...) lose one, and nothing new is filed. probable (rule from the data;
     // the free itself read in 0x141363040 only as far as its round-slot reset).
+    // The refilled lists of the calendar-year leagues 29 (top flight) and 163 (second flight) come from the final tables before the
+    // free: the bottom 4 of reg 29 go down, the top 4 of reg 163 come up. New reg 29 list = its 16 stayers worst first, then the 4
+    // promoted in table order; new reg 163 list = the 4 relegated worst first, then its 16 stayers in table order. probe 45 dump 20 ->
+    // edit45_se8 (the stored lists of the SE log lines): both lists equal in order. probable (one capture; the pair, the count 4
+    // and the order are read off the data, the season build that computes them, 0x141365ED0 and its callers, is not ported).
+    // Reg 131 (2 clubs: the last stayer 1257 stays, 2285 is replaced by 2650, the champion of reg 161) follows another rule; not ported.
+    {
+      const auto t29 = reg_table(w, 29), t163 = reg_table(w, 163);
+      if (t29.size() == 20 && t163.size() == 20) {
+        std::vector<uint32_t> n29, n163;
+        for (size_t i = 16; i-- > 0;) n29.push_back(t29[i].team);
+        for (size_t i = 0; i < 4; ++i) n29.push_back(t163[i].team);
+        for (size_t i = 20; i-- > 16;) n163.push_back(t29[i].team);
+        for (size_t i = 4; i < 20; ++i) n163.push_back(t163[i].team);
+        w.reg_teams[29] = n29;
+        w.reg_teams[163] = n163;
+      }
+    }
     if (!t.year_turn_regs.empty()) drop_regs(w, t.year_turn_regs, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF));
   }
 
@@ -1663,14 +1685,33 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // read) for it: ResetRegulation frees its records and FillEntrantLists files the next edition's fixtures, so the lowest-free
   // allocation lands in the same slots. Probe 45 dump 16 -> 17: records 7011 to 7016 were the 2 / 5 / 8 January 2021 matches
   // (played) and are now unplayed 2 / 5 / 8 January 2022 matches in the same slots, same regulation words, list rewritten.
-  // The date rows are the three at 0x14298E788. probable (slots, dates, rounds); shortcut: the new club list is NOT modelled.
-  // The probe's four clubs are all different from the old four, and the selection was not found in 0x141357AD0 (it stores
-  // the old list unchanged), so the old list is refiled.
+  // The date rows are the three at 0x14298E788. probable (slots, dates, rounds). The new club list is picked by pick_reg106
+  // (FUN_1413598c0 on the event type 0x34 day, 26 December; 0x141357AD0 only stores it): probe 45 gives the game's four clubs
+  // in order. shortcut: the pick uses the state at the step start, the game's runs on 26 December.
   if (t.xmas_dates.size() == 3 && w.reg_words.count(106) && w.reg_teams.count(106) && w.reg_teams[106].size() == 4) {
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int64_t d27 = day_number(make_date(int(nd & 0xFFFF), 12, 27));
     if (day_number(w.date) < d27 && day_number(nd) >= d27) {
       drop_regs(w, {106});
+      {
+        // The new club list: FUN_1413598c0 at the event type 0x34 day (26 December), see pick_reg106.
+        pes::competition::Reg106Input in;
+        if (const Team* u = w.user_team()) in.user = u->handle;
+        const Match* final10 = nullptr;
+        for (const Match& m : w.matches) if (m.reg == 10 && (!final10 || m.round > final10->round)) final10 = &m;
+        if (final10 && (final10->played || final10->recorded)) in.cup_winner = tie_winner(*final10);
+        for (int lg : {29, 67, 161, 120, 162, 167, 52}) {
+          const auto tb = reg_table(w, lg);
+          in.champions.push_back(tb.empty() ? pes::competition::kInvalidTeamHandle : tb[0].team);
+        }
+        in.association = [&](uint32_t h) { const Team* tm = w.team_of(h); return tm ? int32_t(tm->country) : -1; };
+        in.rank = [&](uint32_t h) {
+          const auto it = std::find_if(w.club_ranking.begin(), w.club_ranking.end(), [&](uint32_t x) { return x >> 14 == h >> 14; });
+          return uint32_t(it - w.club_ranking.begin());
+        };
+        const auto picked = pes::competition::pick_reg106(in);
+        if (picked.size() == 4) w.reg_teams[106] = picked;
+      }
       std::vector<uint32_t> recs;
       const auto table = pes::competition::league_round_table(4, w.reg_words[106].w308 >> 29, false);
       for (const auto& lm : pes::competition::league_matches(table, w.reg_teams[106])) {
@@ -1687,13 +1728,47 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
 
+  // Reg 108 (one match, round 53, 27 June; season event 8, day 114 = 25 April): step 8 of RunMLSteps = FUN_141361880 (0x141361880,
+  // read) runs when calendar event type 0x36 is on the day. In the Master League mode (0x13) it needs the winner X of the Club
+  // World Cup final (reg 1, round 53: FUN_14151B3E0 case "cup") to be the user's club; FUN_141361970 (read) then stores
+  // [X, the club with team id 5129 (0x5024000)] as reg 108's entrants and FillEntrantLists files the match: the old record is
+  // freed, the new one takes the lowest free slot. Probe 42 dump 3 -> 4 (18 March -> 27 June 2021): list [103, 5129], record
+  // 10239 (slots 10209 to 10238 were taken by regs 135 and 136 on 12 April), round 53, 27 June, leg 2. probable.
+  // shortcut: the mode-0x14 branch (any X) and a cup final that is not recorded are not modelled.
+  if (t.reg108_dates.size() == 1 && w.reg_words.count(108)) {
+    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
+    const int ny = int(nd & 0xFFFF);
+    const int64_t d114 = day_number(make_date(ny, 1, 1)) + 114;
+    const int doy = 114;
+    if (day_number(w.date) < d114 && day_number(nd) >= d114 && size_t(doy) < w.events.size() &&
+        std::find(w.events[size_t(doy)].begin(), w.events[size_t(doy)].end(), uint16_t(54)) != w.events[size_t(doy)].end()) {
+      uint32_t x = pes::competition::kInvalidTeamHandle, other = pes::competition::kInvalidTeamHandle;
+      for (const Match& m : w.matches) if (m.reg == 1 && m.round == 53 && (m.played || m.recorded)) x = tie_winner(m);
+      for (const Team& tm : w.teams) if ((tm.handle >> 14) == 5129) other = tm.handle;
+      const Team* xt = x != pes::competition::kInvalidTeamHandle ? w.team_of(x) : nullptr;
+      if (xt && xt->user && other != pes::competition::kInvalidTeamHandle) {
+        drop_regs(w, {108});
+        w.reg_teams[108] = {x, other};
+        Match m;
+        m.reg = 108;
+        m.round = t.reg108_dates[0].round;
+        m.date = date_from_day_number(day_number(make_date(ny, 1, 1)) + t.reg108_dates[0].day);
+        m.home = x;
+        m.away = other;
+        m.rules.leg = 2;
+        const uint32_t rec = add_record(w, m);
+        file_records(108, {rec});
+      }
+    }
+  }
+
   // World Cup group stage (reg 34, children (k << 10) | 34): season event 10 (day 216 = 5 August, year low bits 1: 2021, 2025 ...)
   // runs FUN_14135D830 (0x14135D830, read): the first N of every child group of regs 36 to 40 (N = child +0x304 bits 20-23)
-  // goes to DrawByRegulation(0x22) = FUN_14155B160 (pots by rating and nation rank with confederation limits, unported) and
+  // goes to DrawByRegulation(0x22) = Competition_WorldCup_Draw 0x14155B160 (ported: pes::competition::draw_world_cup) and
   // is stored as reg 34's entrants. Probe 43 dump 3 -> 4 (4 -> 5 August 2021): the 32 entrants equal the top N of the
   // qualifier tables in 32 of 32, the 8 groups hold 4, and 48 records (6 per group, three league rounds on the dates of
-  // 0x14298E288, in 2022) fill the lowest free slots. probable (set and records); the pots and the draw order are a plain
-  // shuffle here (shortcut: the game's order differs, probes 43 and 44 draw different orders from the same pots).
+  // 0x14298E288, in 2022) fill the lowest free slots. probable (set and records); the pots and the one-per-pot group shape equal
+  // probes 43 and 44; the shuffled order is random in both (own generator copy).
   if (t.wc_dates.size() == 3) {
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int ny = int(nd & 0xFFFF);
@@ -1711,8 +1786,20 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       if (in.size() == 32) {
         // Own copy of the generator: the game's draws here are not modelled in the stream, and the free-run tests are sensitive to it.
         Xorshift128 wc_rng = rng;
+        if (opt.world_cup_state) wc_rng.s = *opt.world_cup_state;
         block(Block::KnockoutDraw, 34, [&] {
-          for (size_t i = in.size(); i > 1; --i) std::swap(in[i - 1], in[wc_rng.below(uint32_t(i))]);
+          // Competition_WorldCup_Draw: confederation lists = the child groups of regs 36, 39, 40, 37, 38.
+          std::array<std::vector<uint32_t>, 5> confed;
+          static constexpr int kParents[5] = {36, 39, 40, 37, 38};
+          for (size_t c = 0; c < 5; ++c)
+            for (const auto& [id, rw] : w.reg_words)
+              if (rw.w76 == kParents[c])
+                if (const auto lt = w.reg_teams.find(id); lt != w.reg_teams.end()) confed[c].insert(confed[c].end(), lt->second.begin(), lt->second.end());
+          const auto key = [&](uint32_t h) -> uint32_t {
+            for (const auto& [th, r] : w.nation_ranking) if (th == h) return r;
+            return 0xFFFFFFFFu;
+          };
+          in = pes::competition::draw_world_cup(in, confed, key, wc_rng);
         });
         w.reg_teams[34] = in;
         std::vector<uint32_t> recs;

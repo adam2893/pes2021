@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -50,10 +51,11 @@ static void synthetic() {
   CHECK(w.players[0].age == 21 && w.players[0].w13c == 0x0F);
 }
 
+static bool g_wc_exact = false;  // the pair being replayed has the World Cup draw's generator state set
 static long g_morale_changed[2];  // user-squad players whose morale moved over the replayed pairs: model, game
 struct Stat { int pairs = 0, equal = 0; long total = 0; std::string first; };
 static std::map<std::string, Stat> g_stat;
-struct Pair { int probe; int a, b; };
+struct Pair { int probe; int a, b; bool narrow = false; };  // narrow: only the event outputs named in replay() are checked
 
 static void note(const std::string& field, long mis, const std::string& ex, const Pair& p) {
   Stat& s = g_stat[field + " p" + std::to_string(p.probe)];
@@ -196,8 +198,8 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     // Sides a bracket fill wrote in this step follow the (random) CPU results: not compared.
     const auto ia = a0m.find(r);
     // The World Cup groups (children of reg 34, filed on 5 August) follow a random draw: only their structure is compared below.
-    // Reg 106's refiled fixtures (27 December): the game picks four new clubs, the model refiles the old four.
-    const bool wc_new = (ia == a0m.end() && x->reg >= 1024 && (x->reg & 0x3FF) == 34) || (x->reg == 106 && ia != a0m.end() && ia->second->date != x->date);
+    // Reg 106's refiled fixtures (27 December) are compared in full: pick_reg106 gives the game's four clubs.
+    const bool wc_new = (ia == a0m.end() && x->reg >= 1024 && (x->reg & 0x3FF) == 34);
     const bool filled = wc_new || (ia != a0m.end() && ia->second->home == pes::competition::kInvalidTeamHandle);
     if (x->date != y.date || x->reg != y.reg || x->round != y.round || (!filled && (x->home != y.home || x->away != y.away)))
       if (!wrong++) wex = "record " + std::to_string(r) + " reg " + std::to_string(x->reg);
@@ -221,10 +223,19 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     auto it = m.reg_teams.find(id);
     std::set<uint32_t> a(l.begin(), l.end()), b;
     if (it != m.reg_teams.end()) b.insert(it->second.begin(), it->second.end());
-    if (((id >= 1024 && (id & 0x3FF) == 34) || id == 106) && a.size() == 4 && b.size() == 4) continue;  // drawn groups: see wc_pattern
+    if ((id >= 1024 && (id & 0x3FF) == 34) && a.size() == 4 && b.size() == 4) continue;  // drawn groups: see wc_pattern
     if (a != b && !lmis++) lex = "reg " + std::to_string(id);
   }
   note("reg_lists", lmis, lex, p);
+  if (p.probe == 45 && p.a == 20) {
+    // The 1 January refill of the calendar-year leagues 29 and 163 (stored lists of the game, in order).
+    long bad = 0;
+    for (int id : {29, 163}) {
+      const auto gl = g.reg_teams.find(id), ml = m.reg_teams.find(id);
+      bad += gl == g.reg_teams.end() || ml == m.reg_teams.end() || gl->second != ml->second;
+    }
+    note("reg_lists_29_163", bad, "order differs", p);
+  }
   // World Cup groups filed in this step: the model's 4-club groups, and the game's records follow the league pattern of the
   // game's own group lists (sides and rounds), whatever the draw.
   {
@@ -257,6 +268,27 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
       if (want != have && !bad++) wex = "reg 106";
     }
     if (n) note("wc_pattern", bad, wex, p);
+    // Competition_WorldCup_Draw: slot j of every group comes from pot j, so the set of slot-j clubs over the 8 groups is the
+    // game's (only the order inside a pot is random).
+    long pots = 0, ng = 0;
+    for (int j = 0; j < 4; ++j) {
+      std::set<uint32_t> gs, ms;
+      for (int k = 1; k <= 8; ++k) {
+        const int id = (k << 10) | 34;
+        const auto gi = g.reg_teams.find(id), mi = m.reg_teams.find(id);
+        if (gi == g.reg_teams.end() || a0.reg_teams.count(id) || gi->second.size() != 4) continue;
+        gs.insert(gi->second[size_t(j)]);
+        if (mi != m.reg_teams.end() && mi->second.size() == 4) ms.insert(mi->second[size_t(j)]);
+      }
+      ng += !gs.empty();
+      pots += gs != ms;
+    }
+    if (ng) note("wc_pots", pots, "pot sets differ", p);
+    // With the generator state the game had at the draw (world_cup_state), the whole 32-club order is the game's.
+    if (ng && g_wc_exact) {
+      const auto gi = g.reg_teams.find(34), mi = m.reg_teams.find(34);
+      note("wc_order", gi == g.reg_teams.end() || mi == m.reg_teams.end() || gi->second != mi->second, "reg 34 order differs", p);
+    }
   }
   // Finance block and fan counter.
   if (g.finance.loaded) {
@@ -406,9 +438,35 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
   bool forced = false;
-  for (int k = 0; k < 40 && day_number(w.date) < day_number(F.date); ++k) {
+  g_wc_exact = false;
+  // The World Cup draw (probe 43 and 44, 4 -> 5 August, dump 3 -> 4): the generator state is the one logged at day 215 advanced by the
+  // offset at which the four pot shuffles give the game's order (searched over the 485,000 draws of the day; one hit each).
+  std::optional<std::array<uint32_t, 4>> wc_state;
+  if ((p.probe == 43 || p.probe == 44) && p.a == 3 && !std::getenv("PES_NOWC")) {
+    std::ifstream lg(dir + "/probe" + std::to_string(p.probe) + "/run" + std::to_string(p.probe) + ".log");
+    std::string ln;
+    bool at = false;
+    while (std::getline(lg, ln)) {
+      if (ln.rfind("DAY day=215 ", 0) == 0) at = true;
+      else if (at && ln.rfind("S ", 0) == 0) {
+        std::array<uint32_t, 4> s{};
+        unsigned a, b, c, d;
+        if (std::sscanf(ln.c_str(), "S %x %x %x %x", &a, &b, &c, &d) == 4) {
+          s = {a, b, c, d};
+          pes::competition::Xorshift128 g;
+          g.s = s;
+          for (int i = p.probe == 43 ? 485348 : 484954; i > 0; --i) g.next();
+          wc_state = g.s;
+          g_wc_exact = true;
+        }
+        break;
+      }
+    }
+  }
+  for (int k = 0; k < (p.narrow ? 120 : 40) && day_number(w.date) < day_number(F.date); ++k) {
     MlOptions opt;
     opt.user_match_morale = !std::getenv("PES_NOMORALE");
+    opt.world_cup_state = wc_state;
     // The game stops on days the model's stop rule skips (probe 45 dump 5 -> 6: 29 November). The model then stops at the dump's date.
     const int64_t nx = next_stop_day(w, day_number(w.date));
     if (nx == 0 || nx > day_number(F.date)) { opt.stop_date = F.date; forced = true; }
@@ -418,6 +476,24 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
   }
   if (w.date != F.date) { std::printf("  pair %d %d->%d: model stopped at %08x, game %08x\n", p.probe, p.a, p.b, w.date, F.date); return false; }
   note("stop_rule", forced, "model stop later than the dump", p);
+  if (p.narrow) {
+    // Probe 42 dump 3 -> 4 (18 March -> 27 June 2021) spans season event 8 (25 April): reg 108 gets [Club World Cup winner, team 5129]
+    // and one record, round 53 on 27 June (sides, date and round compared). The game's slot is 10239 because regs 135 and 136 (30 records, filed
+    // 12 April, not modelled) took 10209 to 10238 first; the model takes the lowest free slot, 10209.
+    const auto gl = F.reg_teams.find(108);
+    const auto ml = w.reg_teams.find(108);
+    CHECK(gl != F.reg_teams.end() && ml != w.reg_teams.end() && gl->second == ml->second);
+    long n = 0, same = 0;
+    for (const Match& x : F.matches) if (x.reg == 108) {
+      ++n;
+      for (const Match& y : w.matches) same += y.reg == 108 && y.date == x.date && y.round == x.round && y.home == x.home && y.away == x.away;
+    }
+    std::printf("  reg 108 (probe 42, %d->%d): game records %ld, equal in the model %ld\n", p.a, p.b, n, same);
+    if (std::getenv("PES_ONLY"))
+      for (const Match& y : w.matches) if (y.reg == 108) std::printf("   model record %u date %08x round %d %u-%u\n", y.record, y.date, y.round, y.home >> 14, y.away >> 14);
+    CHECK(n == 1 && same == 1);
+    return true;
+  }
   SwitchReport sw;
   if (p.probe == 42) sw = run_season_switch(w, tab, rng);  // the step into 1 July 2021 holds the season switch
   compare(w, F, p, A0, p.probe == 42 ? &sw : nullptr);
@@ -481,6 +557,7 @@ int main() {
   for (int k = 1; k < 40; ++k) pairs.push_back({43, k, k + 1});
   pairs.push_back({42, 6, 8});  // 29 June -> 1 July 2021: the season switch (and the 30 June step)
   pairs.push_back({42, 7, 8});
+  pairs.push_back({42, 3, 4, true});
   const char* only = std::getenv("PES_ONLY");  // "44:1": replay one pair
   for (const Pair& p : pairs)
     if (!only || (std::to_string(p.probe) + ":" + std::to_string(p.a)) == only) done += replay(tab, dir, p);
@@ -506,6 +583,9 @@ int main() {
     // and reg 106's 27 December refiling in the old slots all leave the model's record set equal to the game's.
     for (int pr : {43, 44, 45}) { eq("match_extra", pr, -1); eq("match_missing", pr, -1); }
     eq("wc_pattern", 43, -1); eq("wc_pattern", 44, -1); eq("wc_pattern", 45, -1);
+    eq("wc_pots", 43, -1); eq("wc_pots", 44, -1);
+    eq("reg_lists_29_163", 45, -1);
+    eq("wc_order", 43, -1); eq("wc_order", 44, -1);
     // The 1 January contract pass: the leaver set is a rule; renewals, new flags and moves are counted against the game (10 %).
     for (const char* f : {"winter_leave_set", "winter_renewals_count", "winter_newflags_count", "winter_moves_count"}) eq(f, 45, -1);
     // User-squad morale: match rolls, final-win bonus and the month-turn pass leave at most a handful of players off by more than 1.

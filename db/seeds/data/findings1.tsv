@@ -170,3 +170,5 @@
 0x142988db0	table	Competition_Knockout_ByeTables	probable	no	HasByeAfter tables for n = 2..6 (0x142988DB0, DB8, DC8, DD8, DF0): n=3 (0,0,1,0), n=5 (1,0,0,1,1,0), n=6 (1,0,0,0,0,1) (2026-11-09)
 0x14298e288	table	Competition_Calendar_DatesReg34	probable	no	World Cup group dates (3 July 2022 onwards); probe 43/44 records 6692-6739 equal (2026-11-09)
 0x14298e788	table	Competition_Calendar_DatesReg106	probable	no	reg 106 dates (2, 5 and 8 January 2022); probe 45 records 7011-7016 equal (2026-11-09)
+0x14298e7b0	table	Competition_Calendar_DatesReg108	probable	no	reg 108 date row {177, 53, 2} = 27 June; probe 42 equal (2026-11-12)
+0x1427efef0	table	PlayerEvent_MoraleTable	guess	no	player-event morale amounts (+10, +5, +1 entries) feeding Player_AddMorale (2026-11-12)

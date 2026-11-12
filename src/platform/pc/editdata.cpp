@@ -286,6 +286,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     const size_t o = 0x183B0F8 + 8 * k;
     w.venue.pairs.push_back({u16(e, o), e[o + 4], int(u32(e, o + 4) >> 8 & 0x7F)});
   }
+  // National ranking (EditData +0x167348C, 16-byte entries: handle, rank; count at +0x1674D8C).
+  for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1674D8C), 400); k < n; ++k) w.nation_ranking.push_back({u32(e, 0x167348C + 16 * k), u32(e, 0x167348C + 16 * k + 4)});
   // Club-ranking table (EditData +0x16705A8, 16-byte entries, handle at +0, count at +0x1673488).
   for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 4096); k < n; ++k) w.club_ranking.push_back(u32(e, 0x16705A8 + 16 * k));
   w.events.assign(366, {});

@@ -20,6 +20,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <map>
 #include <vector>
 
@@ -115,6 +116,7 @@ struct World {
   struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0; };  // w76 = row +0x76 (parent id), kind = +0x80, type = +0x84; regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
   std::map<int, RegWords> reg_words;               // by regulation id
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
+  std::vector<std::pair<uint32_t, uint32_t>> nation_ranking;  // national ranking (edit+0x167348C): team handle, rank (1 = best)
   std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
@@ -218,6 +220,7 @@ struct MlTables {
   std::map<uint32_t, std::vector<int32_t>> bye_tables;     // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (bye after team i)
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
   std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
+  std::vector<pes::competition::RoundDate> reg108_dates;   // reg 108's one match (season event 8, 0x14298E7B0): {day 177, round 53, flags 2}
   std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries
   std::vector<int> year_turn_regs;                         // regulations of the season events due on day 0 (include table keys 1, 2 and 4): their records are freed on 1 January
   bool complete() const {
@@ -254,6 +257,9 @@ struct MlOptions {
   // Date word to advance to (must be after today). 0 = the next date that has matches. Probe 40 steps one day at a
   // time from day 174 although matches are dated later, so the stop date is the caller's (calendar) decision.
   uint32_t stop_date = 0;  // 0 = next_stop_day() (the game's rule as observed)
+  // Generator state for the World Cup draw (reg 34). The draw runs on its own copy of the generator; replay tests set the
+  // state the game had there (probe 43 and 44: found by search, see worldcup_draw.h).
+  std::optional<std::array<uint32_t, 4>> world_cup_state;
   // Called before every block starts (Match: item = match record index). Replay tests use it to resynchronise the
   // generator to a logged state; free runs leave it empty and unmodelled blocks draw nothing.
   std::function<void(Block, uint32_t item, pes::competition::Xorshift128&)> on_block;

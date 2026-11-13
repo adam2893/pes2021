@@ -133,6 +133,21 @@ pes::team::SeasonDevTables read_season_dev_tables(const std::string& exe) {
   return t;
 }
 
+pes::team::RegenTables read_regen_tables(const std::string& exe) {
+  pes::team::RegenTables t;
+  const std::string adj = pe_read(exe, 0x142982828, 11 * 4), rows = pe_read(exe, 0x142982860, 8 * 48), cur = pe_read(exe, 0x142981FA0, 13 * 0x6C);
+  if (adj.size() != 44 || rows.size() != 8 * 48 || cur.size() != 13 * 0x6C) return t;
+  for (size_t j = 0; j < 11; ++j) t.adjust[j] = int32_t(pe_u32(adj, j * 4));
+  for (size_t r = 0; r < 8; ++r) for (size_t j = 0; j < 12; ++j) t.rows[r][j] = int32_t(pe_u32(rows, r * 48 + j * 4));
+  for (size_t r = 0; r < 13; ++r) {
+    std::array<int32_t, 26> c{};
+    for (size_t j = 0; j < 26; ++j) c[j] = int32_t(pe_u32(cur, r * 0x6C + 4 + 4 * j));
+    t.curves.push_back(c);
+    t.curve_pos.push_back(uint8_t(cur[r * 0x6C]));
+  }
+  return t;
+}
+
 pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe) {
   pes::team::BoostPhaseTable t;
   const std::string raw = pe_read(exe, 0x142984F60, 23 * 0x24);
@@ -209,6 +224,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.rating = read_rating_tables(exe);
   t.dev = read_dev_tables(exe);
   t.season_dev = read_season_dev_tables(exe);
+  t.regen = read_regen_tables(exe);
   t.roll = read_young_roll_table(exe);
   t.pe = read_player_event_tables(exe);
   t.boost = read_boost_phase_table(exe);

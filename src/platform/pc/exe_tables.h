@@ -7,6 +7,7 @@
 #include "competition/derby.h"
 #include "ml/ml_day.h"
 #include "team/dev_sample.h"
+#include "team/regen.h"
 #include "team/rating.h"
 #include "team/weekly_roll.h"
 
@@ -32,6 +33,10 @@ pes::team::DevTables read_dev_tables(const std::string& exe);
 
 // Season development tables: 25 ability ids (0x1429829F0) and their coefficient rows (25 x 0x6C at 0x142981510); incomplete on failure.
 pes::team::SeasonDevTables read_season_dev_tables(const std::string& exe);
+
+// Regen reset tables: the 11 age adjustments (0x142982828), the 8 class rows of weights (0x142982860, 12 ints each) and the 13 growth
+// curve rows (0x142981FA0); incomplete on failure.
+pes::team::RegenTables read_regen_tables(const std::string& exe);
 
 // Condition-boost phase table (23 rows of 0x24 bytes at 0x142984F60: class byte at +1, five trait ids at +0x10).
 pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe);

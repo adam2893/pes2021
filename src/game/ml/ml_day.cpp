@@ -2251,10 +2251,69 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
       ++rep.renewed;
     }
   }
-  // 6. Regens (record kept, new age-16 player). Probe 42: of the 628 club retirees' regens 423 join the retiree's own
-  // club, 39 another club and 146 stay without a club (contract 0xFFFF); non-club retirees' regens stay without one.
-  // Contract 1..3 years (month 8), wage from the rating (fit: ln wage = 0.1135 rating - 1.355, sd 0.625), morale 40,
-  // stamina 100, no listing, no loan, state 0 when placed. Abilities: the regen model (development.h).
+  // 6. Regens. With the exe's tables the game's order runs (Retirement_YouthPath 0x140FD1A30 and the reset 0x141534CC0, read 2026-11-13;
+  // regen_test on probe 48): per retiree in record order, one Below(10) for a club player (8 and 9 send him to the free list, the rest keep
+  // him at his club) and the reset's Below(100); then one Below(3) contract draw per player kept at a club (record order), then one
+  // Below(2) per free player (state 2 on 0, else 1). The record keeps the retiree's name and is reset to age 16 (regen_reset). Not modelled:
+  // the 22 retirees the user's youth list takes first (state 3, their own order), the few kept players the game turns into free ones.
+  // Wage: behaviour model (the game's rule, 0x1415681C0, is not read). Without tables: the fitted regen model of probe 42.
+  const bool exact_regen = t.regen.complete() && t.season_dev.complete() && t.rating.complete();
+  std::vector<uint32_t> kept, freed;
+  if (exact_regen) {
+    // The user's youth list takes about 3 % of the club retirees first (probe 48: 22 of 646; state 3, no club, no Below(10); the game's
+    // rule for the choice is not read, so the share is fitted and the pick random).
+    std::vector<uint32_t> youth, order;
+    for (uint32_t idx : retirees) (club_of[idx] >= 0 && rng.below(1000) < 34 ? youth : order).push_back(idx);
+    order.insert(order.begin(), youth.begin(), youth.end());
+    const size_t n_youth = youth.size();
+    for (size_t k = 0; k < order.size(); ++k) {
+      const uint32_t idx = order[k];
+      const int32_t from = club_of[idx];
+      const bool is_youth = k < n_youth;
+      const bool stay = !is_youth && from >= 0 && rng.below(10) < 8;
+      erase_everywhere(idx);
+      std::array<int32_t, pes::team::kGetters> g;
+      std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+      Player& p = w.players[idx];
+      p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
+      p.age_adj = int(int32_t(p.growth << 4) >> 28);
+      for (int id : kAbilityIds) w.dev[idx].f[size_t(id)] = g[size_t(id)];
+      p.age = 16;
+      p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
+      p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
+      set_morale(p, is_youth ? 50 : 40);
+      if (is_youth) p.w13c |= 3u;
+      w.dev[idx].phase = 0;
+      w.dev[idx].progress = 0;
+      w.dev[idx].bucket = 0;
+      p.contract_year = 0; p.contract_month = 0;
+      if (!is_youth) (stay ? kept : freed).push_back(idx);
+      club_of[idx] = stay ? from : -1;
+      if (stay) w.teams[size_t(from)].roster.push_back(idx);
+      ++rep.retired;
+    }
+    std::sort(kept.begin(), kept.end());  // the game files the contracts and the free states in record order
+    std::sort(freed.begin(), freed.end());
+    for (uint32_t idx : kept) {  // contract: 1..3 years (the table row of age under 24: 1 + Below(3)); a club whose contracts run to 31 January adds a year
+      const Team& tm = w.teams[size_t(club_of[idx])];
+      int winter = 0, total = 0;  // shortcut: the game asks the club's league calendar; its other players' contract month stands in (515 of 515 on probe 48)
+      for (uint32_t o : tm.roster) if (o != idx && w.players[o].contract_year && !std::count(kept.begin(), kept.end(), o)) { ++total; winter += w.players[o].contract_month == 1; }
+      const bool jan = total && 2 * winter > total;
+      Player& p = w.players[idx];
+      p.contract_year = w.year + 1 + int(rng.below(3)) + (jan ? 1 : 0);
+      p.contract_month = jan ? 1 : 8;
+      ++rep.regens_placed;
+    }
+    for (uint32_t idx : freed) {
+      Player& p = w.players[idx];
+      p.w13c |= rng.below(2) == 0 ? 2u : 1u;
+    }
+    for (uint32_t idx : retirees) {
+      Player& p = w.players[idx];
+      p.wage = int32_t(std::lround(std::exp(0.1135 * rating_of(w, idx, t) - 1.355 + 0.625 * gauss12(rng))));
+      w.dev[idx].state = int(p.w13c & 0xF);
+    }
+  } else {
   std::vector<uint32_t> placed_clubs;
   for (size_t k = 0; k < w.teams.size(); ++k) if (is_club(w.teams[k]) && !w.teams[k].user) placed_clubs.push_back(uint32_t(k));
   for (uint32_t idx : retirees) {
@@ -2288,6 +2347,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
     }
     w.dev[idx].state = int(p.w13c & 0xF);
     ++rep.retired;
+  }
   }
   rep.retired_ids = std::move(retirees);
   rep.left_ids = std::move(left);

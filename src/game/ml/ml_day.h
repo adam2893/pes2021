@@ -35,6 +35,7 @@
 #include "team/condition_boost.h"
 #include "team/dev_sample.h"
 #include "team/development.h"
+#include "team/regen.h"
 #include "team/rating.h"
 #include "team/weekly_roll.h"
 
@@ -190,6 +191,7 @@ std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows
 struct MlTables {
   pes::team::RatingTables rating;
   pes::team::DevTables dev;
+  pes::team::RegenTables regen;           // the regen reset's tables (regen.h); incomplete: the fitted regen model
   pes::team::SeasonDevTables season_dev;  // the season development's ability ids and coefficients; incomplete: the fitted fallback
   std::vector<pes::team::YoungRollRow> roll;
   pes::team::BoostPhaseTable boost;

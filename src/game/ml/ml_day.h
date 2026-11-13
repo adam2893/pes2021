@@ -34,6 +34,7 @@
 #include "competition/standings.h"
 #include "team/condition_boost.h"
 #include "team/dev_sample.h"
+#include "team/development.h"
 #include "team/rating.h"
 #include "team/weekly_roll.h"
 
@@ -65,6 +66,7 @@ struct Player {
   uint32_t team0 = 0xFFFFFFFFu;  // +0x12C: team handle of slot 0 (player_event gate)
   uint32_t w13c = 0;             // +0x13C raw (player_event gate: bits 4, 5, 26)
   int age_adj = 0;               // EditData +0x1676324 + 4 * index, bits 24..27 signed (player_event type 18)
+  uint32_t growth = 0;           // the same word: bits 0..8 and 9..16 are the season development's growth and decline factors (percent)
   uint32_t f14a = 0;             // +0x14A: bit 0 = no daily event roll, bits 1 / 2 = transfer / loan listed (cheat-table labels, guess)
   uint32_t loan_end = 0;         // +0x16C date word (year | month << 16 | day << 24); 0 = not on loan (the game stores 0xFFFFFFFF)
   uint32_t loan_owner = 0xFFFFFFFFu;  // +0x160: parent club handle while on loan, else the previous club
@@ -188,6 +190,7 @@ std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows
 struct MlTables {
   pes::team::RatingTables rating;
   pes::team::DevTables dev;
+  pes::team::SeasonDevTables season_dev;  // the season development's ability ids and coefficients; incomplete: the fitted fallback
   std::vector<pes::team::YoungRollRow> roll;
   pes::team::BoostPhaseTable boost;
   std::vector<pes::competition::RivalPair> rivals;

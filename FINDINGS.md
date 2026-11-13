@@ -2028,6 +2028,20 @@ What changed: `run_season_build` (`src/game/ml/season_build.cpp`) runs after `ru
 
 Probe 48 replayed the switch from the 26 June 2022 save with `Random_Xorshift128_Below` and `Next` logged while the day word was 180 to 182: 628,024 `Below` lines and 258 `Next` lines (518,982 on the step from day 180, 99,431 on day 181, 9,611 on day 182), with the generator state at each day start and 12 daily dumps (26 June to 7 July). On the switch step, 47 call sites draw. One site makes 354,785 of the draws (about 17,000 players times about 21 abilities, so probably the season development; guess until read), three neighbouring sites make about 146,000, and the kick-off and venue sites about 12,000. Not analysed yet.
 
+### 2026-11-13: the season development, exact from probe 48 (Tracks B and C, pes-porter)
+
+What changed: the season development is ported exactly (`apply_season_development_exact`), replacing the fitted share tables in `run_season_switch`.
+
+- **Block map of the switch step (probable; 518,982 draws in order):** the daily blocks (dev sample, scout, player events) come first. Then about 148,000 draws in a block not read yet (sites 0x140F98970, 0x140F9893B, 0x140F9877A and neighbours; guess: the transfer agents' player search, since 7 of the user's 38 players had left before development ran). Then a `Random_ShuffleTeams` and the fixture filing (about 12,400 kick-off and venue draws). Then **354,785 `Below(1000)` at 0x1412DD6E6: the season development**. Last, about 2,800 draws that look like regen creation.
+- **The rule (`MLSeason_DevelopPlayer` 0x1412DD510, called per player by `MLSeason_DevelopAll` 0x1412E2770):**
+  - Players go in record order. States 5 and 6 are skipped, and so is everyone `Player_IsInUserClub` (0x1412DC6C0) accepts: the user's own players, state-3 records and players loaned out from the user club. Retirees are developed before they are replaced.
+  - Each player's 25 abilities go in the order of `MLSeason_DevAbilityOrder` (0x1429829F0), with one `Below(1000)` each. Five of the ids are drawn only when the player's field 0xD is non-zero.
+  - The age column is clamp(age − age adjustment, 14..41) − 15; the adjustment is the signed 4-bit field at bits 24 to 27 of the per-player word at EditData +0x1676324.
+  - x = factor × coefficient × keep × 0.5 in single precision. The coefficient comes from `MLSeason_DevCoefficients` (0x142981510). The factor is bits 0 to 8 of the per-player word / 100, or bits 9 to 16 when the coefficient is negative. keep is 1 below 90, else (110 − value) × 0.05.
+  - The change is x / 1000 truncated, plus or minus 1 more when the draw is at most |x mod 1000|. The result is clamped to 40..99.
+- **confirmed:** test `season_development` replays the block on probe 48 (dump 5 to dump 6) from the logged generator state. 16,348 of 16,348 non-replaced players equal the game on all 25 abilities, and the draw bounds equal the log.
+- **Not exact:** the youth pool (records 17,195 and up: 5 of 74 match); the model's skip set in a free run (the game checks club membership before the day's transfers, which the model orders differently).
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

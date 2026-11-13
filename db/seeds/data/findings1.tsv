@@ -174,3 +174,6 @@
 0x1427efef0	table	PlayerEvent_MoraleTable	guess	no	player-event morale amounts (+10, +5, +1 entries) feeding Player_AddMorale (2026-11-12)
 0x14298e2b0	table	Competition_Calendar_DatesReg35	probable	no	World Cup knockout dates (10 rows, flag-1 rows used); probe 47 records equal (2026-11-13)
 0x142988e70	table	Competition_Knockout_ByeTablesLarge	probable	no	bye tables for larger brackets (0x142988E70 up to 0x1429895B0) used when the cups are refiled at the season build (2026-11-13)
+0x1429829f0	table	MLSeason_DevAbilityOrder	confirmed	no	25 ability ids in the order the season development draws them (2026-11-13)
+0x142981510	table	MLSeason_DevCoefficients	confirmed	no	25 rows of 0x6C bytes keyed by ability id: coefficient per age column (2026-11-13)
+0x1412dd6e6	site	MLSeason_DevelopPlayer@Below1000	confirmed	no	the season development draw; 354785 draws on probe 48's switch step (2026-11-13)

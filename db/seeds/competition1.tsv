@@ -423,3 +423,6 @@
 0x140f2d6f0	MLMode_PendingEvents_ClearAll	probable	no	clears the whole pending list the day after calendar event 5 or 8 (probe 46, 2026-11-12)
 0x140eee6a0	UserClub_TrackerSlots	guess	no	returns the tracker slot table (ref, status int at +8, bytes +0xC/+0xD) behind event types 10 and 16; not dumped yet (probe 46, 2026-11-12)
 0x140f649c0	PlayerEvent_Manager_TopRated	guess	no	list ranked by player rating whose first 3 feed event type 8 (probe 46, 2026-11-12)
+0x1412dd510	MLSeason_DevelopPlayer	confirmed	no	season development of one player: 25 abilities in the order of 0x1429829F0, one Below(1000) each; probe 48: 16348 of 16348 players equal the next dump on all abilities (2026-11-13)
+0x1412e2770	MLSeason_DevelopAll	probable	no	caller of MLSeason_DevelopPlayer: players in record order, states 5 and 6 skipped (2026-11-13)
+0x1412dc6c0	Player_IsInUserClub	probable	no	true for user-club players, state-3 records and players loaned out from the user club; such players are not developed at the switch (2026-11-13)

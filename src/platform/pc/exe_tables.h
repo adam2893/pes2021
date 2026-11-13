@@ -30,6 +30,9 @@ pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe);
 // Development tables for the daily sample and record; complete() is false on failure.
 pes::team::DevTables read_dev_tables(const std::string& exe);
 
+// Season development tables: 25 ability ids (0x1429829F0) and their coefficient rows (25 x 0x6C at 0x142981510); incomplete on failure.
+pes::team::SeasonDevTables read_season_dev_tables(const std::string& exe);
+
 // Condition-boost phase table (23 rows of 0x24 bytes at 0x142984F60: class byte at +1, five trait ids at +0x10).
 pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe);
 

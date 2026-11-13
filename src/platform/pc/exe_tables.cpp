@@ -119,6 +119,20 @@ pes::team::DevTables read_dev_tables(const std::string& exe) {
   return t;
 }
 
+pes::team::SeasonDevTables read_season_dev_tables(const std::string& exe) {
+  pes::team::SeasonDevTables t;
+  const std::string ids = pe_read(exe, 0x1429829F0, 25 * 4), rows = pe_read(exe, 0x142981510, 25 * 0x6C);
+  if (ids.size() != 25 * 4 || rows.size() != 25 * 0x6C) return t;
+  for (size_t k = 0; k < 25; ++k) {
+    t.ids[k] = int32_t(pe_u32(ids, k * 4));
+    size_t r = 0;  // the game finds the row by ability id; the rows are not in draw order
+    while (r < 25 && int32_t(pe_u32(rows, r * 0x6C)) != t.ids[k]) ++r;
+    if (r == 25) return {};
+    for (size_t c = 0; c < 26; ++c) t.coef[k][c] = int32_t(pe_u32(rows, r * 0x6C + 4 + 4 * c));
+  }
+  return t;
+}
+
 pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe) {
   pes::team::BoostPhaseTable t;
   const std::string raw = pe_read(exe, 0x142984F60, 23 * 0x24);
@@ -194,6 +208,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
   t.rating = read_rating_tables(exe);
   t.dev = read_dev_tables(exe);
+  t.season_dev = read_season_dev_tables(exe);
   t.roll = read_young_roll_table(exe);
   t.pe = read_player_event_tables(exe);
   t.boost = read_boost_phase_table(exe);

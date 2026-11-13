@@ -2182,11 +2182,29 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
   // 3. Development of every other record in use, and the season's small state changes of a kept player: morale + 1 for CPU club players
   // not on loan (+0x14A bit 0; 14,808 of 14,870; the user club's morale follows its results, non-club players keep theirs), +0x13C bits 4 and
   // 5 cleared (632 of 660 changes). probable.
+  // With the exe's tables the game's rule runs (ML_Player_SeasonDevelop, 0x1412DD510, exact per player: season_development_test): every
+  // record in use, in record order, except states 5 and 6 and the user club's players and unplaced state-3 records (which the game
+  // skips unless they retire), retirees included since the game develops them before it replaces them. Without the tables: the fitted model.
+  const bool exact = t.season_dev.complete();
   for (uint32_t idx = 0; idx < n; ++idx) {
-    if (!w.dev[idx].present || regen[idx]) continue;
-    auto d = to_dev(w, idx);
-    pes::team::apply_season_development(d, rng);
-    from_dev(w, idx, d);
+    if (!w.dev[idx].present) continue;
+    const int state = int(w.players[idx].w13c & 0xF);
+    if (exact) {
+      if (state == 5 || state == 6) continue;
+      const bool skip = !regen[idx] && (state == 3 || (club_of[idx] >= 0 && w.teams[size_t(club_of[idx])].user));
+      if (!skip) {
+        auto d = to_dev(w, idx);
+        const Player& pp = w.players[idx];
+        pes::team::apply_season_development_exact(d, t.season_dev, pp.age_adj, pp.growth, w.dev[idx].f[0xD] != 0, rng);
+        from_dev(w, idx, d);
+      }
+    }
+    if (regen[idx]) continue;
+    if (!exact) {
+      auto d = to_dev(w, idx);
+      pes::team::apply_season_development(d, rng);
+      from_dev(w, idx, d);
+    }
     ++rep.developed;
     Player& p = w.players[idx];
     if (!on_loan[idx] && club_of[idx] >= 0 && !w.teams[size_t(club_of[idx])].user) set_morale(p, std::min(100, p.morale + 1));

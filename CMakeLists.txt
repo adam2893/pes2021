@@ -172,7 +172,7 @@ add_executable(development_test tests/game/development_test.cpp)
 target_link_libraries(development_test PRIVATE pes_game pes_engine)
 add_test(NAME development COMMAND development_test ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/development_run42_2026-11-07.txt)
 
-foreach(t weekly_roll dev_sample)
+foreach(t weekly_roll dev_sample season_development)
   add_executable(${t}_test tests/game/${t}_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
   target_include_directories(${t}_test PRIVATE src/platform)
   target_link_libraries(${t}_test PRIVATE pes_game pes_engine)

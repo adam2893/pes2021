@@ -152,7 +152,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.loan_owner = u32(e, p + 0x160);
     pl.team0 = u32(e, p + 0x12C);
     pl.w13c = u32(e, p + 0x13C);
-    if (i < 0x61A9) { const int v = int(u32(e, 0x1676324 + 4 * i) >> 24 & 0xF); pl.age_adj = v >= 8 ? v - 16 : v; }
+    {
+      const uint32_t gw = u32(e, 0x1676324 + (i < 0x61A9 ? 4 * i : 0));  // the game reads entry 0 for an index past the table
+      pl.growth = gw;
+      if (i < 0x61A9) { const int v = int(gw >> 24 & 0xF); pl.age_adj = v >= 8 ? v - 16 : v; }
+    }
     w.players.push_back(pl);
   }
   const size_t nteams = u32(e, 0xD0BCEC);

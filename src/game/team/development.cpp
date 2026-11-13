@@ -1,6 +1,7 @@
 #include "team/development.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace pes::team {
 namespace {
@@ -90,6 +91,34 @@ void apply_season_development(DevPlayer& p, competition::Xorshift128& rng) {
     int& v = p.ability[size_t(i)];
     if (u < up[i]) v = std::min(v + 1, 99);
     else if (u < up[i] + dn[i]) v = std::max(v - 1, 40);
+  }
+}
+
+int dev_ability_index(int id) { return id >= 0xE && id <= 0x1F ? id - 0xE : id >= 0x21 && id <= 0x27 ? id - 0xF : -1; }
+
+void apply_season_development_exact(DevPlayer& p, const SeasonDevTables& t, int age_adj, uint32_t growth_word, bool gk_skills,
+                                    competition::Xorshift128& rng) {
+  const int adj_age = p.age - age_adj;
+  const size_t col = adj_age <= 14 ? 0 : adj_age >= 41 ? 25 : size_t(adj_age - 15);
+  for (size_t k = 0; k < size_t(kDevAbilities); ++k) {
+    const int id = t.ids[k];
+    if (!gk_skills && (id == 0x10 || (id >= 0x1C && id <= 0x1F))) continue;
+    const int idx = dev_ability_index(id);
+    if (idx < 0) continue;
+    int& v = p.ability[size_t(idx)];
+    const int coef = t.coef[k][col];
+    const float factor = float(coef < 0 ? (growth_word >> 9 & 0xFF) : (growth_word & 0x1FF)) / 100.0f;
+    float keep = 1.0f;
+    if (v >= 0x5A) { keep = 110.0f - float(v); keep = keep * 0.05f; }
+    float x = factor * float(coef);  // separate statements: no fused multiply-add, the game rounds each step to float
+    x = x * keep;
+    x = x * 0.5f;
+    const int scaled = int(x);
+    int delta = scaled / 1000;
+    const int rem = scaled % 1000;
+    if (int(rng.below(1000)) <= std::abs(rem)) delta += rem < 0 ? -1 : 1;
+    const uint32_t nv = uint32_t(v + delta);  // the game's unsigned compare: below 0 wraps to 99
+    v = nv < 100 ? std::max(int(nv), 40) : 99;
   }
 }
 

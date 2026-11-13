@@ -97,6 +97,32 @@ static std::map<int, std::vector<uint32_t>> read_se_lists(const std::string& log
   return out;
 }
 
+// The two Below(21) draws of the 1 July finance reset (sites 0x14133D717 and 0x14133D778, inline in Finance_AccrueStepIncome) replayed from the
+// generator state logged at the start of probe 48's day-180 step (the log lists bound and site of every draw; draws consume one step each).
+static std::optional<std::array<int, 2>> logged_finance_draws(const std::string& log) {
+  std::ifstream f(log);
+  if (!f) return std::nullopt;
+  pes::competition::Xorshift128 r;
+  bool in = false, want = false;
+  std::vector<std::pair<uint32_t, uint64_t>> d;
+  for (std::string l; std::getline(f, l);) {
+    if (!l.empty() && l.back() == 13) l.pop_back();
+    if (l.rfind("DAY ", 0) == 0) { in = l.find("day=180 ") != std::string::npos; want = in; continue; }
+    if (!in) continue;
+    if (want && l.rfind("S ", 0) == 0) { for (size_t k = 0; k < 4; ++k) r.s[k] = uint32_t(std::stoul(l.substr(2 + 9 * k, 8), nullptr, 16)); want = false; }
+    else if (l.rfind("B ", 0) == 0 && l.size() > 10) { const size_t sp = l.find(' ', 2); d.push_back({uint32_t(std::stoull(l.substr(2, sp - 2))), std::stoull(l.substr(sp + 1), nullptr, 16)}); }
+    else if (l.rfind("N ", 0) == 0) d.push_back({0, std::stoull(l.substr(2), nullptr, 16)});
+  }
+  std::array<int, 2> out{-1, -1};
+  for (const auto& [bound, site] : d) {
+    const uint32_t v = r.below(bound ? bound : 1);
+    if (site == 0x14133D717) out[0] = int(v);
+    if (site == 0x14133D778) out[1] = int(v);
+  }
+  if (out[0] < 0 || out[1] < 0) return std::nullopt;
+  return out;
+}
+
 // PES_DEVFIT: counts of the switch's ability moves (+1 / -1) by band, per probe, to refit src/game/team/development.cpp.
 struct DevCount { long n[2][17][25] = {}, up[2][17][25] = {}, dn[2][17][25] = {}; };
 static std::map<int, DevCount> g_devfit;
@@ -517,6 +543,25 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     fd("expense", m.finance.expense, g.finance.expense);
     note("finance", fin.mis, fin.ex, p);
     note("fan_counter", m.finance.fans != g.finance.fans, "model " + std::to_string(m.finance.fans) + " game " + std::to_string(g.finance.fans), p);
+    if (sw) {
+      // The 1 July step (FINDINGS 2026-11-13): money after the switch. The user's own money moves after the settlement (probe 47: the budget is 327,957
+      // below its snapshot in the dump), so the transfer budget is compared to the game's snapshot, which is the settled value.
+      F sf{"switch_finance"};
+      auto sd = [&](const char* n, long a, long b) { if (a != b && std::getenv("PES_FINDIFF")) std::printf("   switch_finance %d->%d %s model %ld game %ld\n", p.a, p.b, n, a, b); if (a != b && !sf.mis++) sf.ex = std::string(n) + " model " + std::to_string(a) + " game " + std::to_string(b); };
+      sd("transfer(vs game snapshot)", m.finance.transfer, g.finance.transfer_snapshot);
+      sd("snapshot", m.finance.transfer_snapshot, g.finance.transfer_snapshot);
+      sd("wage", m.finance.wage, g.finance.wage);
+      sd("headroom", m.finance.headroom, g.finance.headroom);
+      sd("season_a +0x16ECC20", m.finance.season_a, g.finance.season_a);
+      sd("season_b +0x16ECC24", m.finance.season_b, g.finance.season_b);
+      sd("season_date +0x16F0724", m.finance.season_date, g.finance.season_date);
+      sd("fans", m.finance.fans, g.finance.fans);
+      sd("item1", m.finance.items[1], g.finance.items[1]);
+      long free_entries = 0;
+      for (const auto& e : m.finance.entries) free_entries += e.reg == -1;
+      sd("entries freed", free_entries, 300);
+      note("switch_finance", sf.mis, sf.ex, p);
+    }
   }
 }
 
@@ -867,8 +912,25 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
     return true;
   }
   SwitchReport sw;
-  const bool is_switch = p.probe == 42 || (p.probe == 47 && p.a == 11);  // the step into 1 July holds the season switch
-  if (is_switch) { sw = run_season_switch(w, tab, rng); g_build = run_season_build(w, tab, rng); g_tab = &tab; }
+  const bool is_switch = p.probe == 42 || (p.probe == 47 && p.a == 11) || p.probe == 48;  // the step into 1 July holds the season switch
+  if (is_switch) {
+    // The popularity factor (+0x13C bits 6..17) of the user's players rises by 295 (2022; 265 in 2021) plus extras of 50 to 850 at the switch: the
+    // rule is not found, so the game's values are copied (as the user's match results are, and the wages the user's contract moves changed), and the money that depends on them is checked.
+    // The user's squad also loses 3 to 7 players to moves the model does not make (they carry new contracts): the game's squad is copied too.
+    if (w.finance.loaded)
+      for (Team& tm : w.teams) if (tm.user) { tm.roster = F.teams[size_t(&tm - w.teams.data())].roster; break; }
+    if (w.finance.loaded)
+      for (uint32_t idx : w.user_team()->roster) { w.players[idx].wage = F.players[idx].wage; w.players[idx].f13c = F.players[idx].f13c; w.players[idx].w13c = (w.players[idx].w13c & ~(0xFFFu << 6)) | F.players[idx].f13c << 6; }
+    // The two Below(21) of the finance reset: probe 48 logs them; probe 42 and 47 do not, so the draws are the ones the game's values imply
+    // (season_a: 2,050,909 -> 1,989,382 and 2,235,490; season_b from the game's fan counter).
+    std::optional<std::array<int, 2>> fd;
+    if (p.probe == 48) fd = logged_finance_draws(dir + "/probe48/run48.log");
+    else if (p.probe == 42) fd = std::array<int, 2>{7, 17};
+    else fd = std::array<int, 2>{19, 4};
+    sw = run_season_switch(w, tab, rng, fd ? &*fd : nullptr);
+    g_build = run_season_build(w, tab, rng);
+    g_tab = &tab;
+  }
   compare(w, F, p, A0, is_switch ? &sw : nullptr);
   return true;
 }
@@ -931,6 +993,7 @@ int main() {
   for (int k = 1; k < 14; ++k) pairs.push_back({44, k, k + 1});
   for (int k = 1; k < 40; ++k) pairs.push_back({43, k, k + 1});
   for (int k = 1; k < 25; ++k) pairs.push_back({47, k, k + 1});  // 20 June -> 14 July 2022; 11 -> 12 is the season switch (30 June -> 1 July)
+  pairs.push_back({48, 5, 6});  // 30 June -> 1 July 2022 again, with the game's draws logged (the finance reset's two Below(21))
   pairs.push_back({42, 6, 8});  // 29 June -> 1 July 2021: the season switch (and the 30 June step)
   pairs.push_back({42, 7, 8});
   pairs.push_back({42, 3, 4, true});
@@ -988,6 +1051,10 @@ int main() {
     for (const char* f : {"stamina", "stamina_user", "days_out", "stop_rule", "morale_user_gt1", "match_missing"}) eq(f, 47, -1);
     eq("age", 47, 23); eq("match_status", 47, 23); eq("match_fields", 47, 21); eq("reg_lists", 47, 21);  // the other pairs: the switch's season-3 records and lists (not modelled), reg 105
     eq("f13c_user", 47, 18); eq("fan_counter", 47, 19); eq("finance", 47, 19);
+    // The 1 July money (switch_finance: wage budget, transfer budget against the settled snapshot, headroom, +0x16ECC20 / +0x16ECC24, fan counter, item 1,
+    // competition records) equals the game's on probe 47 and 48 (logged draws) and on probe 42 dump 7 -> 8 (6 -> 8 also holds a 30 June gate of 318 not booked).
+    eq("switch_finance", 47, -1); eq("switch_finance", 48, -1); eq("switch_finance", 42, 1);
+    eq("fan_counter", 48, -1); eq("fan_counter", 42, -1);
     // The 1 July build (run_season_build) on both switches: the record set of the whole world (indices, regulation, round, date, leg of the 6,333 filed
     // records; the 28 freed regulations) equals the game's. Lists: the leagues, split leagues, twins, super cups and the CL groups equal the game's except
     // the user's league (a shuffle) and ties the table does not break as the game does; the CL qualifiers (a draw) and the EL differ; so do the sides of every

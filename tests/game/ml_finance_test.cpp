@@ -33,6 +33,14 @@ static void unit() {
   CHECK(prize_payout(5000, true, 9, 88, 2) == 4449);
   CHECK(prize_payout(80000, true, 9, 87, 2) + match_bonus(20000, true, 9, 87, 2) == 82000);
   CHECK(match_bonus(1500, true, 9, 87, 2) == 750);
+  // The 1 July season figures (probe 48 draws 0 and 16, probe 42 draws 7 and 17, probe 47 draws 19 and 4).
+  CHECK(season_a(1) == 2050909 && season_vary(season_a(1), 0) == 1845819 && season_vary(season_a(1), 7) == 1989382 && season_vary(season_a(1), 19) == 2235490);
+  CHECK(season_vary(season_b(228736, 1), 16) == 2402384 && season_vary(season_b(209509, 1), 17) == 1910725 && season_vary(season_b(228736, 1), 4) == 2130416);
+  CHECK(season_b(1000, 1) == season_b(150000, 1) && season_b(150000, 500) == 150000 * 25 - 400 * 670 - 3451330);
+  // The wage rule: a free 16-year-old of rating 50, f30 3 (no club): base 650, factor 1 + (f13c - 1000) / 10000 + (3 - 4) / 20.
+  CHECK(signing_f13c(50, 3) == 0 && signing_f13c(91, 7) == 225 && signing_f13c(120, 7) == 370 && signing_f13c(700, 7) == 3000);
+  { WageInput in; in.rating = 50; in.f13c = 0; in.f30 = 3; CHECK(player_value(in) == int32_t((1.0f - 0.1f - 0.05f) * 650.0f)); }
+  { WageInput in; in.rating = 90; in.f13c = 3000; in.f30 = 7; in.team_valid = true; in.rank_byte = 9; in.tier = 1; CHECK(player_value(in) > 0); }
   CHECK(prize_payout(1000, false, 0, 80, 2) == 250);  // no ranking entry: ratio 1, share 0.25
   // stage prizes: league positions 13 and 14 index the list from 0; a cup final loser is entry 1; third place needs +0x304 bit 9.
   const std::vector<int> lg{150000, 130000, 100000, 90000}, cup{80000, 40000, 30000, 20000, 10000, 5000};

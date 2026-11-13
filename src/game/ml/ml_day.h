@@ -68,6 +68,7 @@ struct Player {
   uint32_t w13c = 0;             // +0x13C raw (player_event gate: bits 4, 5, 26)
   int age_adj = 0;               // EditData +0x1676324 + 4 * index, bits 24..27 signed (player_event type 18)
   uint32_t growth = 0;           // the same word: bits 0..8 and 9..16 are the season development's growth and decline factors (percent)
+  int f149 = 0;                  // byte +0x149 (adds f149 / 500 to the wage rule's factor, finance.h player_value; 0 on a reset player)
   uint32_t f14a = 0;             // +0x14A: bit 0 = no daily event roll, bits 1 / 2 = transfer / loan listed (cheat-table labels, guess)
   uint32_t loan_end = 0;         // +0x16C date word (year | month << 16 | day << 24); 0 = not on loan (the game stores 0xFFFFFFFF)
   uint32_t loan_owner = 0xFFFFFFFFu;  // +0x160: parent club handle while on loan, else the previous club
@@ -82,6 +83,7 @@ struct Team {
   bool non_club = false;      // team +0x420 & 0x1C000000 != 0 (national and special sides; no fatigue-injury roll)
   int country = 0;            // team +0x418 (u16): the association code the continental group draw reads
   uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
+  int tier = 0;                     // team +0x63C bits 5..8 (the wage rule reads it: (5 - tier) / 20 when non-zero)
   int stadium = -1;                 // team +0x294 (u16): the home stadium id
   std::vector<uint32_t> roster;     // player indices, team order
   std::vector<uint64_t> squad;      // the raw squad refs (index | id dword << 16, 0 = null), team order, every slot (player_event manager lists)
@@ -150,6 +152,15 @@ struct World {
     // Sum of the two sides' attendances of the user's home matches (the live match object, not in the dump); 0 = gate
     // receipts not modelled. probe 40 / 43 / 38: 53042 gives 318, 1273, 1591 and 3182 exactly (Liverpool).
     int32_t attendance = 0;
+    // Season figures (+0x16ECC20 and +0x16ECC24, reset on the 1 July step by an inline block of Finance_AccrueStepIncome 0x14133D5A0), the
+    // user club's position in the club-ranking table (entry +4; -1 = no entry) and the date word at +0x16F0724.
+    int32_t season_a = 0, season_b = 0, rank_pos = -1;
+    uint32_t season_date = 0;
+    // What the last step booked from the squad as it stood then (run_season_switch redoes these with the squad the switch leaves):
+    // the item-1 accrual, and the monthly settlement's squad income and wages when that step settled a month.
+    int32_t step_add = 0;
+    bool month_settled = false;
+    int64_t month_income = 0, month_wages = 0;
   } finance;
   // Competition-entry key lists (EditData +0xD0BD04: 0x7B keys of up to 0x2EE team ids, counts at +0x5A168 + 2 * key).
   // The Libertadores and AFC pools are keys 73 and 30 (FINDINGS 2026-11-08). Team ids, not handles (handle >> 14).
@@ -403,7 +414,7 @@ void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, Da
 // fidelity: approximate (development.h, transfer_model.h); the draws are not the game's.
 struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0, loans_returned = 0, regens_placed = 0; std::vector<uint32_t> retired_ids;
                     std::vector<uint32_t> left_ids; };  // left_ids: flagged club players that left as free state-4 records instead of being replaced
-SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::array<int, 2>* finance_draws = nullptr);
 // Preseason transfer day (probe day_index 181..211), approximate.
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
 

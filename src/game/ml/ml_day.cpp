@@ -1961,6 +1961,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(p.morale) << 18;
         }
     }
+  w.finance.month_settled = false;
   if (w.finance.loaded && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
     if (const Team* u = w.user_team()) {
       auto& f = w.finance;
@@ -1969,6 +1970,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         sum += player_monthly_income(t.finance, w.dev[idx].phase, w.dev[idx].bucket, w.players[idx].f13c, w.players[idx].wage);
         wages += w.players[idx].wage;
       }
+      f.month_settled = true;
+      f.month_income = sum;
+      f.month_wages = wages;
       f.items[5] = finance_clamp(int64_t(f.items[5]) + finance_clamp(sum));
       // Finance_GateScale (0x14153BFF0, read in part): item 0 x (1 + 0.1 x appearances of the squad's trait-9 players in the
       // user's matches of the month that ends). The dumps' squads hold no trait-9 player, so the factor was always 1.
@@ -2018,6 +2022,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       int64_t total = 0;
       for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
       const int32_t add = step_income_to_item(int32_t(total));
+      w.finance.step_add = add > 0 ? add : 0;
       if (add > 0) w.finance.items[1] = int32_t(std::clamp<int64_t>(int64_t(w.finance.items[1]) + add, INT32_MIN, INT32_MAX));
     }
   w.day = day_of_year(w.date);
@@ -2111,13 +2116,68 @@ constexpr uint8_t kRenewPct[2][3][2][4] = {
 constexpr uint16_t kRenewExt[2][3][2][5] = {
     {{{0, 75, 14, 0, 1}, {43, 33, 1, 0, 0}}, {{895, 381, 37, 31, 0}, {2093, 13, 7, 14, 0}}, {{1783, 471, 415, 0, 0}, {319, 323, 349, 0, 0}}},
     {{{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}, {{0, 142, 99, 0, 1}, {0, 34, 2, 2, 1}}, {{0, 431, 35, 31, 0}, {0, 12, 13, 7, 0}}}};
-// Wage ratio after a renewal: knots at the 10th, 50th and 90th percentile, by age < 27 / 27+.
-constexpr double kWageKnots[2][3] = {{1.0, 1.05, 1.8}, {0.82, 1.0, 1.1}};
+
+// The wage rule (finance.h player_value) for record `idx` at club `team` (-1 = none) with the rating given.
+int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team) {
+  WageInput in;
+  in.rating = rating;
+  in.f13c = w.players[idx].f13c;
+  in.f30 = w.dev[idx].f[0x30];
+  in.f149 = w.players[idx].f149;
+  if (team >= 0) {
+    in.team_valid = true;
+    const auto it = w.club_rank_byte.find(w.teams[size_t(team)].handle);
+    in.rank_byte = it != w.club_rank_byte.end() ? it->second : 0;
+    in.tier = w.teams[size_t(team)].tier;
+  }
+  return player_value(in);
+}
+
+// What the 1 July step does to the user's money after the squad has changed (FINDINGS 2026-11-13): the popularity counter, the item-1
+// accrual and the month's settlement are redone with the squad the switch leaves (the game books them after the switch: probe 42 and
+// 48, the squad income equals the transfer budget's rise exactly), the season figures are reset (Finance_AccrueStepIncome's inline
+// block, two Below(21) draws), the per-competition records and the owner objectives are cleared.
+void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws, Xorshift128 rng) {
+  auto& f = w.finance;
+  const Team* u = w.user_team();
+  if (!f.loaded || !u) return;
+  std::vector<uint32_t> fs;
+  for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
+  // The step's accrual uses the counter of the step before with the new squad's factors (probe 48: 169 = 179 x 216,549 / 228,736).
+  const uint32_t fans_before = f.fans;
+  f.fans = fan_counter(f.has_rank, f.rank_byte, std::move(fs));
+  int64_t total = 0;
+  for (uint32_t idx : u->roster) total += player_step_income(fans_before, w.players[idx].f13c, f.level);
+  const int32_t add = std::max<int32_t>(step_income_to_item(int32_t(total)), 0);
+  f.items[1] = int32_t(std::clamp<int64_t>(int64_t(f.items[1]) - f.step_add + add, INT32_MIN, INT32_MAX));
+  f.step_add = add;
+  if (f.month_settled && t.finance.complete()) {
+    int64_t sum = 0, wages = 0;
+    for (uint32_t idx : u->roster) {
+      sum += player_monthly_income(t.finance, w.dev[idx].phase, w.dev[idx].bucket, w.players[idx].f13c, w.players[idx].wage);
+      wages += w.players[idx].wage;
+    }
+    const int64_t delta = finance_clamp(sum) - finance_clamp(f.month_income);
+    int32_t& b = f.dest[5] == 0 ? f.transfer : f.wage;
+    b = int32_t(std::clamp<int64_t>(int64_t(b) + delta, INT32_MIN, INT32_MAX));
+    f.transfer_snapshot = int32_t(std::clamp<int64_t>(int64_t(f.transfer_snapshot) + delta, INT32_MIN, INT32_MAX));
+    f.headroom = int32_t(std::clamp<int64_t>(int64_t(f.wage) - wages, INT32_MIN, INT32_MAX));
+    f.month_income = sum;
+    f.month_wages = wages;
+  }
+  const int d1 = draws ? (*draws)[0] : int(rng.below(21));
+  const int d2 = draws ? (*draws)[1] : int(rng.below(21));
+  f.season_a = season_vary(season_a(f.rank_pos), d1);
+  f.season_b = season_vary(season_b(f.fans, f.rank_pos), d2);
+  f.season_date = w.date;
+  f.entries.assign(300, {});
+  f.obj_state.fill(0);
+}
 
 double gauss12(Xorshift128& rng) { double s = 0; for (int i = 0; i < 12; ++i) s += rng.below(10000) / 10000.0; return s - 6.0; }
 }  // namespace
 
-SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
+SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, const std::array<int, 2>* finance_draws) {
   SwitchReport rep;
   const size_t n = w.players.size();
   auto is_club = [](const Team& tm) { return tm.kind != 0 && !tm.non_club; };
@@ -2186,6 +2246,10 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
   // record in use, in record order, except states 5 and 6 and the user club's players and unplaced state-3 records (which the game
   // skips unless they retire), retirees included since the game develops them before it replaces them. Without the tables: the fitted model.
   const bool exact = t.season_dev.complete();
+  // The CPU agents re-sign contracts with the rating the abilities had before the season's development (probe 48: 5009 of 5029 wages).
+  std::vector<uint8_t> pre_rating(n, 0);
+  if (t.rating.complete())
+    for (uint32_t idx = 0; idx < n; ++idx) if (w.dev[idx].present && club_of[idx] >= 0) pre_rating[idx] = uint8_t(rating_of(w, idx, t));
   for (uint32_t idx = 0; idx < n; ++idx) {
     if (!w.dev[idx].present) continue;
     const int state = int(w.players[idx].w13c & 0xF);
@@ -2243,11 +2307,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
       int x = tot ? int(rng.below(uint32_t(tot))) : 0, add = 1;
       for (int j = 0; j < 5; ++j) { if (x < wt[j]) { add = j + 1; break; } x -= wt[j]; }
       p.contract_year += add;
-      if (p.wage > 0) {
-        const auto& k = kWageKnots[young];
-        const double u = (rng.below(8001) + 1000) / 10000.0;  // 0.1 .. 0.9
-        p.wage = int32_t(std::lround(double(p.wage) * (u < 0.5 ? k[0] + (k[1] - k[0]) * (u - 0.1) / 0.4 : k[1] + (k[2] - k[1]) * (u - 0.5) / 0.4)));
-      }
+      if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, pre_rating[idx], club_of[idx]);  // the wage rule, probe 48: 5009 of 5029
       ++rep.renewed;
     }
   }
@@ -2256,7 +2316,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
   // him at his club) and the reset's Below(100); then one Below(3) contract draw per player kept at a club (record order), then one
   // Below(2) per free player (state 2 on 0, else 1). The record keeps the retiree's name and is reset to age 16 (regen_reset). Not modelled:
   // the 22 retirees the user's youth list takes first (state 3, their own order), the few kept players the game turns into free ones.
-  // Wage: behaviour model (the game's rule, 0x1415681C0, is not read). Without tables: the fitted regen model of probe 42.
+  // Wage and f13c: the game's rule (finance.h player_value, signing_f13c). Without tables: the fitted regen model of probe 42.
   const bool exact_regen = t.regen.complete() && t.season_dev.complete() && t.rating.complete();
   std::vector<uint32_t> kept, freed;
   if (exact_regen) {
@@ -2308,9 +2368,12 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
       Player& p = w.players[idx];
       p.w13c |= rng.below(2) == 0 ? 2u : 1u;
     }
-    for (uint32_t idx : retirees) {
+    for (uint32_t idx : retirees) {  // FUN_140EEA9C0 and the free-state handlers: f13c and wage from the reset record (probe 48: 803 of 805 wages, 805 of 805 f13c)
       Player& p = w.players[idx];
-      p.wage = int32_t(std::lround(std::exp(0.1135 * rating_of(w, idx, t) - 1.355 + 0.625 * gauss12(rng))));
+      const int rating = rating_of(w, idx, t);
+      p.f13c = signing_f13c(rating, w.dev[idx].f[0x30]);
+      p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6;
+      p.wage = wage_rule(w, idx, rating, club_of[idx]);
       w.dev[idx].state = int(p.w13c & 0xF);
     }
   } else {
@@ -2354,6 +2417,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
   // 7. The other switch-day deals (28 club moves and 6 loans, behaviour model).
   auto tw = transfer_world(w, t);
   rep.deals = apply_deals(w, pes::transfer::run_switch_day(tw, rng), rng);
+  switch_finance(w, t, finance_draws, rng);  // by value: its two draws leave the other draws of the switch where they were
   return rep;
 }
 
@@ -2420,11 +2484,7 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
       int x = int(rng.below(uint32_t(tot))), add = 1;
       for (int j = 0; j < 5; ++j) { if (x < wt[j]) { add = j + 1; break; } x -= wt[j]; }
       p.contract_year += add;
-      if (p.wage > 0) {
-        const auto& kn = kWageKnots[young];
-        const double u = (rng.below(8001) + 1000) / 10000.0;
-        p.wage = int32_t(std::lround(double(p.wage) * (u < 0.5 ? kn[0] + (kn[1] - kn[0]) * (u - 0.1) / 0.4 : kn[1] + (kn[2] - kn[1]) * (u - 0.5) / 0.4)));
-      }
+      if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k));  // same rule as the summer (not checked on a winter capture)
     }
   }
   // 4. Moves: contracts stay as they were.

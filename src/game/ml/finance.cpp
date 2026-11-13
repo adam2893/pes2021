@@ -138,3 +138,46 @@ uint32_t fan_counter(bool has_rank, int rank_byte, std::vector<uint32_t> f13c) {
 }
 
 }  // namespace pes::ml
+
+namespace pes::ml {
+
+int32_t season_a(int rank_pos) {
+  const int32_t v = int32_t(23000000u / uint64_t(uint32_t(int32_t(rank_pos) + 10))) - 40000;
+  return finance_clamp(v < 1 ? 1000 : v);
+}
+
+int32_t season_b(uint32_t fans, int rank_pos) {
+  const int64_t f = std::max<int64_t>(int32_t(fans), 150000);
+  const int64_t r = std::min<int64_t>(uint32_t(int32_t(rank_pos)), 400);
+  const int64_t v = f * 25 - r * 670 - 3451330;
+  return finance_clamp(v < 1 ? 1000 : v);
+}
+
+int32_t season_vary(int32_t v, int draw) {
+  const float t = float(draw - 10) / -100.0f;
+  return finance_clamp(int64_t(v) - int64_t(int32_t(t * float(v))));
+}
+
+int32_t player_value(const WageInput& in) {
+  const int r = in.rating & 0xFF;
+  const int base = r < 0x42 ? r * 13 : r < 0x4C ? r * 0x33C - 0xCEEF : r < 0x56 ? r * 0x87F - 0x25990 : r * 0x40F1 - 0x15176A;
+  float t2 = 0.0f, t3 = 0.0f;
+  if (in.team_valid) {
+    t2 = (float(in.rank_byte) - 5.0f) / 20.0f;
+    t3 = in.tier ? (5.0f - float(in.tier)) / 20.0f : 0.0f;
+  }
+  const float t1 = (float(in.f13c & 0xFFF) - 1000.0f) / 10000.0f;
+  const float t4 = (float(std::min(in.f30, 7)) - 4.0f) / 20.0f;
+  float s = t1;
+  s += 1.0f; s += t2; s += t3; s += t4; s += 0.0f; s += float(in.f149 & 0xFF) / 500.0f;
+  const float factor = s > 100.0f ? 100.0f : std::max(0.1f, s);
+  const int32_t v = int32_t(factor * float(base));
+  return v > 0x5F5E09C ? 0x5F5E09C : v < 0 ? 0 : v;
+}
+
+uint32_t signing_f13c(int rating, int f30) {
+  const int x = ((rating - 60) + std::min(f30, 7) * 2) * 5;
+  return uint32_t(std::min(3000, std::max(0, x)));
+}
+
+}  // namespace pes::ml

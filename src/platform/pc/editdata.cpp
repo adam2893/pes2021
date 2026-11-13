@@ -147,6 +147,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.wage = int32_t(u32(e, p + 0x15C));
     if (u16(e, p + 0x138) != 0xFFFF) { pl.contract_year = u16(e, p + 0x138); pl.contract_month = e[p + 0x13A]; }
     pl.post_draw = (e[p + 0x14A] & 1) == 0;
+    pl.f149 = e[p + 0x149];
     pl.f14a = e[p + 0x14A];
     if (u16(e, p + 0x16C) != 0xFFFF) pl.loan_end = u32(e, p + 0x16C);  // cleared: 0xFFFF (2 bytes) or 0xFFFFFFFF
     pl.loan_owner = u32(e, p + 0x160);
@@ -170,6 +171,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     tm.national = (u32(e, t + 0x420) & 0x1C000000) == 0x4000000;
     tm.non_club = (u32(e, t + 0x420) & 0x1C000000) != 0;
     tm.parent = u32(e, t + 0x628);
+    tm.tier = int(u32(e, t + 0x63C) >> 5 & 0xF);
     tm.country = u16(e, t + 0x418);
     tm.stadium = u16(e, t + 0x294);
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
@@ -243,7 +245,10 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     if (e.size() > 0x1789488) f.level = e[0x1789487];
     for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 750); k < n; ++k)
       for (const auto& tm : w.teams)
-        if (tm.user && u32(e, 0x16705A8 + 16 * k) == tm.handle && !f.has_rank) { f.has_rank = true; f.rank_byte = e[0x16705A8 + 16 * k + 0xE]; }
+        if (tm.user && u32(e, 0x16705A8 + 16 * k) == tm.handle && !f.has_rank) { f.has_rank = true; f.rank_byte = e[0x16705A8 + 16 * k + 0xE]; f.rank_pos = int32_t(u32(e, 0x16705A8 + 16 * k + 4)); }
+    f.season_a = int32_t(u32(e, 0x16ECC20));
+    f.season_b = int32_t(u32(e, 0x16ECC24));
+    f.season_date = u32(e, 0x16F0724);
     for (size_t i = 0; i < 6; ++i) {
       f.items[i] = int32_t(u32(e, 0x16EF29C + 4 * i));
       f.dest[i] = int32_t(u32(e, 0x16F072C + 4 * i));

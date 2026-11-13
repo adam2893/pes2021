@@ -433,3 +433,7 @@
 0x140f2b310	ComAgent_SearchPassClubs	guess	no	per-club player-search pass (probe 48, 2026-11-13)
 0x140f28240	ComAgent_SearchPassLayers	guess	no	second pass over 4 layers of PlayerSearch processes (probe 48, 2026-11-13)
 0x140fb28a0	ComAgent_TopUpPositions	guess	no	position quota top-up with Below(3), Below(5) and Below(4) draws (probe 48, 2026-11-13)
+0x1415681c0	Finance_Player_WageValue	confirmed	no	player value used as the wage: a base by rating (13r below 66; 828r - 52975 to 75; 2175r - 154000 to 85; 16625r - 1382250 from 86) times a factor from the fame field, club rank, tier, a class field and byte +0x149, clamped to [0.1, 100]; probe 48: 800 of 800 reset retirees and 5009 of 5029 renewals (2026-11-14)
+0x141514c40	Player_SigningFame	confirmed	no	fame (+0x13C bits 6-17) of a signed or reset record: max(0, ((rating - 60) + 2 * min(class, 7)) * 5), capped at 3000; 802 of 802 (2026-11-14)
+0x141568570	Finance_Player_WageFactor	probable	no	the factor of Finance_Player_WageValue (2026-11-14)
+0x141567ca0	Finance_SeasonFigureA	confirmed	no	23000000 / (club ranking position + 10) - 40000 (2026-11-14)

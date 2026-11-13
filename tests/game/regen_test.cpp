@@ -10,10 +10,13 @@
 #include <vector>
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/finance.h"
 #include "team/regen.h"
 
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
+
+static uint32_t u32at_raw(const std::vector<uint8_t>& e, size_t o) { return uint32_t(e[o]) | uint32_t(e[o + 1]) << 8 | uint32_t(e[o + 2]) << 16 | uint32_t(e[o + 3]) << 24; }
 
 static std::vector<uint8_t> slurp(const std::string& p) {
   std::ifstream f(p, std::ios::binary);
@@ -98,7 +101,11 @@ int main() {
     reps.push_back(r);
   }
   // The youth pool (records 17195 on) also changes through the user's youth list; its abilities are reported, not asserted.
-  long ok = 0, ok_growth = 0, ok_all = 0, n_main = 0;
+  long ok = 0, ok_growth = 0, ok_all = 0, n_main = 0, f13_ok = 0, wage_ok = 0, wage_n = 0, wage_stored = 0;
+  const auto rawB = slurp(dir + "edit48_6.bin");
+  std::vector<int> club_b(B.players.size(), -1);  // index of the club (kind != 0, not a national side) that holds the record in dump 6
+  for (size_t k = 0; k < B.teams.size(); ++k)
+    if (B.teams[k].kind != 0 && !B.teams[k].non_club) for (uint32_t i : B.teams[k].roster) if (club_b[i] < 0) club_b[i] = int(k);
   for (const auto& r : reps) {
     const auto& pa = A.players[r.idx];
     const auto& pb = B.players[r.idx];
@@ -110,6 +117,23 @@ int main() {
     for (int id = 0xE; id <= 0x27; ++id) if (id != 0x20) eq = eq && f[size_t(id)] == B.dev[r.idx].f[size_t(id)];
     if (r.idx >= 17195) continue;
     ++n_main;
+    {  // The reset record's f13c and wage (FUN_140EEA9C0 -> FUN_1415683B0 -> FUN_1415681C0): rating of the reset abilities, the club it stays at.
+      const int rating = pes::team::player_rating(f, rt) & 0xFF;
+      const int f30 = A.dev[r.idx].f[0x30];
+      f13_ok += pb.f13c == pes::ml::signing_f13c(rating, f30);
+      if (u32at_raw(rawB, r.idx * 0x17C + 0x170) > 0) { ++wage_stored; }  // a stored value (+0x170 > 0) takes the other branch of the rule: not ported
+      else {
+        pes::ml::WageInput in;
+        in.rating = rating; in.f13c = pb.f13c; in.f30 = f30; in.f149 = pb.f149;
+        if (club_b[r.idx] >= 0) {
+          const auto& tm = B.teams[size_t(club_b[r.idx])];
+          const auto it = B.club_rank_byte.find(tm.handle);
+          in.team_valid = true; in.rank_byte = it != B.club_rank_byte.end() ? it->second : 0; in.tier = tm.tier;
+        }
+        ++wage_n;
+        wage_ok += pes::ml::player_value(in) == pb.wage;
+      }
+    }
     ok += eq;
     ok_growth += (nw & 0x1FF) == (pb.growth & 0x1FF);
     ok_all += eq && (nw & 0x1FF) == (pb.growth & 0x1FF) && ((nw ^ pb.growth) & 0xE0FE8C00u) == 0;
@@ -118,6 +142,8 @@ int main() {
               reps.size(), n_main, ok, ok_growth, ok_all);
   CHECK(reps.size() >= 800 && n_main >= 780);
   CHECK(ok == n_main && ok_growth == n_main && ok_all == n_main);
+  std::printf("f13c of the reset record (signing_f13c): %ld of %ld; wage (player_value, kept: own club, free: none): %ld of %ld, %ld with a stored value skipped\n", f13_ok, n_main, wage_ok, wage_n, wage_stored);
+  CHECK(f13_ok == n_main && wage_ok == wage_n && wage_n + wage_stored == n_main && wage_stored <= 3);
 
   // Draw order. The user's youth list takes 22 retirees first (their resets draw before the rest; B state 3, plus records 82 and 97,
   // found by alignment: the only pair that makes the rest line up); the others are handled in record order.

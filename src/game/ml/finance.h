@@ -67,6 +67,34 @@ int32_t gate_receipt(int32_t gate, int outcome, bool both_ranked, int user_rank,
 // 11 best +0x13C factors of the squad (fewer when the squad is smaller) x 32 / 11, integer division. probe 38 to 44: 123 of 123 dumps exact.
 uint32_t fan_counter(bool has_rank, int rank_byte, std::vector<uint32_t> f13c);
 
+// Season figures the 1 July step resets (an inline block of Finance_AccrueStepIncome 0x14133D5A0, read; it runs when today holds a
+// calendar event of kind 3 that is not the stored start date, and draws Below(21) twice, once per figure). rank_pos is the
+// user club's club-ranking entry +4 (-1 = none, the game's 0xFFFFFFFF).
+// season_a (+0x16ECC20, FUN_141567CA0): 23,000,000 / (rank_pos + 10) - 40,000, or 1000 when that is below 1.
+// season_b (+0x16ECC24, Finance_SeasonValue 0x141567D00): max(fans, 150,000) x 25 - min(rank_pos, 400) x 670 - 3,451,330, or 1000
+// when below 1; `fans` is Club_FanCount of the squad the switch leaves.
+// season_vary: v - trunc(float(draw - 10) / -100 x v), draw = Below(21) (DAT 0x14259D674 = -100.0). Both are stored clamped (+-99,999,999).
+// probe 48 (logged draws 0 and 16): 1,845,819 and 2,402,384; probe 42 / 47 (draws implied): 1,989,382 / 1,910,725 and 2,235,490 / 2,130,416.
+// confirmed on 3 of 3 switches.
+int32_t season_a(int rank_pos);
+int32_t season_b(uint32_t fans, int rank_pos);
+int32_t season_vary(int32_t v, int draw);
+
+// The wage rule (FUN_1415681C0 reached through FUN_1415683B0 from FUN_140EEA9C0 and the retirement path; read 2026-11-13): a record's value
+// is a base by its rating at the registered position (r = 0..65: 13 r; 66..75: 828 r - 52,975; 76..85: 2175 r - 154,000; 86 up: 16,625 r
+// - 1,382,250) times a clamped factor, trunc, clamped to [0, 99,999,900]. factor = (f13c - 1000) / 10000 + 1 + (rank_byte - 5) / 20 +
+// (5 - tier) / 20 (tier 0 gives 0) + (min(f30, 7) - 4) / 20 + f149 / 500, clamped to [0.1, 100]; the rank and tier terms exist only when
+// the value is asked for a team (team_valid; rank_byte = the club's club-ranking entry byte +0xE, 0 when it has none). Not ported: the
+// four star-player terms of FUN_141568D00 (zero for ordinary players) and the branch for a record whose +0x170 is above 0 (29 records
+// in the world, a stored value). confirmed: probe 48 dump 6, 803 of 805 reset retirees (509 kept, 294 free; the 2 others have +0x170
+// set) and 5009 of 5029 CPU renewals (rating before the season's development, f13c after it).
+struct WageInput { int rating = 0; uint32_t f13c = 0; int f30 = 0; int f149 = 0; bool team_valid = false; int rank_byte = 0; int tier = 0; };
+int32_t player_value(const WageInput& in);
+
+// The f13c a new or re-signed record gets (FUN_141514C40, FUN_140EEA9C0): max(0, ((rating - 60) + 2 min(f30, 7)) x 5), at most 3000.
+// confirmed: 805 of 805 reset retirees.
+uint32_t signing_f13c(int rating, int f30);
+
 // Clamp of the finance adders (+-99999999).
 int32_t finance_clamp(int64_t v);
 

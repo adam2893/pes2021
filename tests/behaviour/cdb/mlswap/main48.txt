@@ -1,0 +1,10 @@
+$$ Probe 48, the 1 July 2022 season switch with every generator draw logged, from the 26 June 2022 save. MatchSim_RunDay (0x141333AD0): DAY and S lines, an EditData dump per new day (up to 12). While the day word is 180 to 182, Random_Xorshift128_Below (0x1415872F0: bound and return address) and Random_Xorshift128_Next (0x141587690: return address) are logged, up to 3000000 lines, then $t5 = 1 clears the draw breakpoints and the thread-creation handler stops re-arming them.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t2 = 0
+r $t4 = 0
+r $t5 = 0
+r $t6 = 0
+r $t7 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct48.txt" ld:imm32
+g

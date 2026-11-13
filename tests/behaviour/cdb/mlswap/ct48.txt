@@ -1,0 +1,7 @@
+$$ Breakpoints (also the thread-creation handler). After STOP ($t5 = 1) only the RunDay breakpoint is re-armed.
+ba0 e1 0x141333ad0 "$$>< C:/games/PES2021/probe6/day48.txt"
+.if (@$t5 == 0) { ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/b48.txt" ; ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/n48.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct48.txt" ct
+sxd ld
+bl
+gc

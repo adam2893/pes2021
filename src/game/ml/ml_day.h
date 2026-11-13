@@ -115,7 +115,7 @@ struct World {
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
-  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0; };  // w76 = row +0x76 (parent id), kind = +0x80, type = +0x84; regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0, below = -1; };  // w76 = row +0x76 (parent id), kind = +0x80, type = +0x84, below = +0x7E (the division below, the relegation target; -1 none); regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
   std::map<int, RegWords> reg_words;               // by regulation id
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
   std::vector<std::pair<uint32_t, uint32_t>> nation_ranking;  // national ranking (edit+0x167348C): team handle, rank (1 = best)
@@ -225,12 +225,26 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
   std::vector<pes::competition::RoundDate> reg108_dates;   // reg 108's one match (season event 8, 0x14298E7B0): {day 177, round 53, flags 2}
   std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries
+  std::vector<int> switch_regs;                            // regulations of the season events due on day 181 (1 July; include table keys 0 and 3), table order: the 1 July build re-runs them
+  // Fixture-date lists of the date-switch cases (Competition_Calendar_GetRoundDates) and the byte per regulation id (id - 1) that picks the case.
+  struct DateCaseStore {
+    std::vector<std::vector<pes::competition::RoundDate>> rows;
+    std::vector<std::vector<int32_t>> drop;
+    pes::competition::DateCaseData view() const {
+      pes::competition::DateCaseData d;
+      for (size_t i = 0; i < rows.size() && i < d.rows.size(); ++i) d.rows[i] = rows[i];
+      for (size_t i = 0; i < drop.size() && i < d.drop.size(); ++i) d.drop[i] = drop[i];
+      return d;
+    }
+  };
+  std::vector<uint8_t> date_case_of;
+  std::map<uint32_t, DateCaseStore> date_cases;
   std::vector<int> year_turn_regs;                         // regulations of the season events due on day 0 (include table keys 1, 2 and 4): their records are freed on 1 January
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
            playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 && lib_group_dates.size() == 6 && afc_group_dates.size() == 6 && lib_playoff_dates.size() == 2 && cwc_dates.size() == 6 &&
            qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2 && kickoff.rows.size() == 165 && bonus_table.size() == 37 && owner_pairs.size() == 17 && owner_rewards.size() == 12 && kickoff.aliases.size() == 28 &&
-           venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3 && italy_dates.size() == 7 && bye_tables.size() == 5;
+           venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3 && italy_dates.size() == 7 && bye_tables.size() >= 5;
   }
 };
 
@@ -325,6 +339,8 @@ ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating
 // League table of one regulation from its played match records (simulated or loaded; any leg tag). Head-to-head
 // first when the regulation's +0x30C bits 8-11 == 2 (guess, see standings.h).
 std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
+// Table of a second-phase league (periods 13 to 15): its own matches plus the first phase's of the same group (the game's standings carry them).
+std::vector<pes::competition::StandingRow> carried_table(const World& w, int reg);
 // Champion = first of the table; kInvalidTeamHandle when the regulation has no played record.
 uint32_t league_champion(const World& w, int reg);
 // Cup winner = winner of the regulation's last played record (aggregate with extra time, then penalties).

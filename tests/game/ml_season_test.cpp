@@ -16,6 +16,7 @@
 #include "ml/ml_day.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/season_build.h"
 
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
@@ -210,6 +211,63 @@ int main() {
       CHECK(groups2 == 2 && group_records == 240 && group_played == 240);
       CHECK(kos2 == 4 && ko_records == 29 + 61 && ko_played == ko_records);  // CL, EL and the new Libertadores and AFC knockouts
       CHECK(pes::ml::cup_winner(v, 4) != pes::competition::kInvalidTeamHandle && pes::ml::cup_winner(v, 6) != pes::competition::kInvalidTeamHandle);
+
+      // Across 1 July 2022 into season 3: run_day to the switch date, then the season switch (players) and the new-season build
+      // (lists and fixtures of the regulations of the day-181 events), then a free run through the first weeks of the new season.
+      CHECK(v.year == 2022);  // the year turn of 1 January 2022 moved the world's year
+      const int64_t july1 = pes::ml::day_number(pes::ml::make_date(2022, 7, 1));
+      pes::ml::MlOptions to_july = opt;  // the model has no 2022 calendar events (the day table holds the dump's year): the stop date is the caller's
+      to_july.stop_date = pes::ml::make_date(2022, 7, 1);
+      {
+        pes::ml::DayReport r;
+        while (pes::ml::day_number(v.date) < july1 && steps2 < 600) { pes::ml::run_day(v, tab, r2, &r, to_july); ++steps2; }
+      }
+      std::printf("date before the switch: %08x (day %d)\n", v.date, v.day);
+      CHECK(v.date == pes::ml::make_date(2022, 7, 1));
+      const size_t records_before = v.matches.size();
+      if (std::getenv("PES_BUILDDBG")) {
+        pes::competition::Xorshift128 rr = r2;
+        const auto ls = pes::ml::season_lists(v, tab, rr);
+        for (int r : tab.switch_regs) {
+          const auto rw = v.reg_words.find(r);
+          if (rw == v.reg_words.end() || ls.count(r)) continue;
+          size_t n = 0;
+          for (const auto& m : v.matches) n += m.reg == r;
+          if (n) std::printf("  no list for reg %d (type %d kind %d): %zu records\n", r, rw->second.type, rw->second.kind, n);
+        }
+      }
+      const auto sw = pes::ml::run_season_switch(v, tab, r2);
+      const auto br = pes::ml::run_season_build(v, tab, r2);
+      std::printf("switch 1 July 2022: retired %zu, renewed %zu; build: %zu regulations touched, %zu lists, %zu regulations filed, %zu records filed "
+                  "(records %zu -> %zu), %zu undated\n", sw.retired, sw.renewed, br.touched, br.lists_set, br.regs_filed, br.records_filed, records_before,
+                  v.matches.size(), br.undated);
+      CHECK(br.touched >= 90 && br.regs_filed >= 50 && br.records_filed > 6000 && br.undated == 0);
+      std::printf("lists after the build: reg 17 %zu, reg 79 %zu, reg 2 %zu, reg 3 %zu, reg 5 %zu\n", v.reg_teams[17].size(), v.reg_teams[79].size(), v.reg_teams[2].size(), v.reg_teams[3].size(), v.reg_teams[5].size());
+      CHECK(v.reg_teams.at(17).size() == 20 && v.reg_teams.at(79).size() == 24 && v.reg_teams.at(2).size() == 16 &&
+            v.reg_teams.at(3).size() >= 22 && v.reg_teams.at(3).size() <= 24);  // a club that wins the league and the cup takes one slot, not two
+      size_t fresh_dated = 0, first_day = SIZE_MAX;
+      const int64_t sep30 = pes::ml::day_number(pes::ml::make_date(2022, 9, 30));
+      size_t open_before = 0;
+      for (const auto& m : v.matches)
+        if (!m.played && !m.recorded && pes::ml::has_date(m.date) && pes::ml::day_number(m.date) > july1) {
+          ++open_before;
+          if (pes::ml::day_number(m.date) <= sep30) ++fresh_dated;
+          first_day = std::min<size_t>(first_day, size_t(pes::ml::day_number(m.date) - july1));
+        }
+      size_t played3 = 0, steps3 = 0;
+      const int64_t stop3 = pes::ml::day_number(pes::ml::make_date(2022, 9, 30));
+      while (pes::ml::day_number(v.date) < stop3 && steps3 < 200) {
+        pes::ml::DayReport r;
+        pes::ml::run_day(v, tab, r2, &r, opt);
+        played3 += r.matches_played;
+        ++steps3;
+      }
+      size_t late = 0;  // fixtures dated up to 30 September that are still unplayed
+      for (const auto& m : v.matches)
+        if (!m.played && !m.recorded && pes::ml::has_date(m.date) && pes::ml::day_number(m.date) <= stop3 && pes::ml::day_number(m.date) >= july1) ++late;
+      std::printf("season 3: %zu unplayed dated records after the build (%zu due by 30 September, first %zu days after 1 July); %zu day steps to 30 September, %zu matches played, %zu still unplayed\n",
+                  open_before, fresh_dated, first_day, steps3, played3, late);
+      CHECK(open_before > 6000 && fresh_dated > 200 && played3 >= fresh_dated - 20 && late <= 20);
     }
   }
   std::printf(fails ? "FAILED\n" : "ml_season ok\n");

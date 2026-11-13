@@ -2014,6 +2014,20 @@ What changed: probe 47 ran season 2 from 14 March to 25 July 2022: 74 day steps,
 - **Pending events over 74 days:** the probe 46 rules hold on 906 carried records, 12 of 12 maturity flips and 18 resets. 4 matured records vanish on 15 and 16 July unexplained. Event type 15 exists (one record); the port has no condition for it.
 - **Not captured:** the tracker slot table (the guessed location was not valid memory). Finance differs on the switch pair (transfer budget 636,988 against 314,181), and the fan counter too.
 
+### 2026-11-13: the 1 July new-season build ported (Track C, pes-porter)
+
+What changed: `run_season_build` (`src/game/ml/season_build.cpp`) runs after `run_season_switch` when `run_day` reaches 1 July. It frees and refiles every regulation the switch touches, so the day driver now continues into the next season.
+
+- **Records (confirmed on two switches, probe 42 and probe 47):** the world's record set equals the game's (0 missing, 0 extra), and all 6,333 filed records equal the game's in index, regulation, round, date and leg. Every touched regulation is freed first, then refilled at the lowest free indices in the order of the `SetEntrants` log. Reg 103 is freed because its season event has day −1.
+- **Lists (probable):** leagues with promotion and relegation 7 of 8 equal (the user's league holds the same clubs in a different order; its shuffle is not logged); leagues without movement 6 of 6 apart from one tied pair in reg 118; split leagues and their twins equal apart from one tied pair (regs 155 and 115); super cups 10 of 11 (reg 91 wrong, reg 87 needs a swap rule seen once); CL groups equal; CL qualifiers the same clubs apart from one tie; EL 4 clubs off; national cups the same clubs. The promotion and relegation counts (3, 3, 3, 2) are observed, not read.
+- **Sides** differ on about 900 records of probe 47, where an unlogged draw decides the order (cup draws, the user-league shuffle, the qualifier draw) or a tie-break is unknown.
+- **Free run:** `ml_season` now crosses 1 July 2022: 6,428 dated records after the build, 983 matches played to 30 September 2022, 3 fixtures left unplayed. The larger bye tables (0x142988E70 onwards) are read for the cups.
+- **Not done:** reg 91, the reg 87 swap, the tie-breaks of regs 118 and 155, the 4 EL clubs, the draws' exact order (probe 48 logged the switch's draws and can settle them), and the split-league group stage in a free run.
+
+### 2026-11-13: probe 48, every generator draw of the season switch (Track B capture)
+
+Probe 48 replayed the switch from the 26 June 2022 save with `Random_Xorshift128_Below` and `Next` logged while the day word was 180 to 182: 628,024 `Below` lines and 258 `Next` lines (518,982 on the step from day 180, 99,431 on day 181, 9,611 on day 182), with the generator state at each day start and 12 daily dumps (26 June to 7 July). On the switch step, 47 call sites draw. One site makes 354,785 of the draws (about 17,000 players times about 21 abilities, so probably the season development; guess until read), three neighbouring sites make about 146,000, and the kick-off and venue sites about 12,000. Not analysed yet.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

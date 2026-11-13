@@ -65,14 +65,16 @@ bool all_played(const World& w, int reg) {
 // The slot rows of `target`, in table order, resolved against `taken` (updated). A cup that is not finished has no winner
 // yet (Copa Argentina's final is on 3 January): its row is served last by the next unclaimed place of the league of the
 // same area (guess; it reproduces Argentina's five places, with the fifth last).
-std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::set<uint32_t>& taken) {
+std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::set<uint32_t>& taken,
+                            const std::map<int, std::vector<uint32_t>>* orders = nullptr, bool replace_taken = true) {
   std::vector<Pick> out;
   std::vector<int> deferred;
   auto league_pick = [&](int reg, size_t first) {
-    const auto order = league_order(w, reg);
+    const auto given = orders ? orders->find(reg) : std::map<int, std::vector<uint32_t>>::const_iterator{};
+    const auto order = orders && given != orders->end() ? given->second : league_order(w, reg);
     size_t i = first;
-    while (i < order.size() && taken.count(order[i])) ++i;
-    return i < order.size() ? order[i] : kInv;
+    while (replace_taken && i < order.size() && taken.count(order[i])) ++i;
+    return i < order.size() && !taken.count(order[i]) ? order[i] : kInv;
   };
   auto add = [&](uint32_t club, int src) {
     if (club == kInv) return;
@@ -84,7 +86,8 @@ std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::
     if (q.pos == 0) {
       if (!all_played(w, q.reg)) { deferred.push_back(q.reg); continue; }
       const uint32_t club = cup_winner(w, q.reg);
-      add(club != kInv && !taken.count(club) ? club : kInv, q.reg);  // shortcut: a cup winner already placed is not replaced
+      if (club != kInv && taken.count(club) && replace_taken && target == 5) { deferred.push_back(q.reg); continue; }  // the EL: a cup winner already in the CL is served by the league's next place
+      add(club != kInv && !taken.count(club) ? club : kInv, q.reg);  // shortcut: a cup winner already placed is not replaced (Libertadores)
     } else if (q.pos >= 13) {
       add(league_pick(q.reg, size_t(q.pos - 13)), q.reg);
     }
@@ -92,7 +95,7 @@ std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::
   for (int cup : deferred) {
     int league = -1;
     for (const auto& [id, rv] : w.reg_words)
-      if (id != cup && area_of(w, id) == area_of(w, cup) && conf_of(w, id) == conf_of(w, cup) && period_of(w, id) == 1 && (league < 0 || id < league)) league = id;
+      if (id != cup && area_of(w, id) == area_of(w, cup) && conf_of(w, id) == conf_of(w, cup) && (period_of(w, id) == 1 || (orders && period_of(w, id) == 11)) && (league < 0 || id < league)) league = id;
     if (league >= 0) add(league_pick(league, 0), cup);
   }
   return out;
@@ -166,6 +169,19 @@ LibertadoresNext next_libertadores(const World& w, const MlTables& t) {
   }
   out.groups = std::move(groups);
   return out;
+}
+
+std::vector<uint32_t> slot_qualifiers(const World& w, const MlTables& t, int target, const std::map<int, std::vector<uint32_t>>* orders,
+                                      std::set<uint32_t>& taken, bool replace_taken) {
+  auto picks = picks_for(w, t, target, taken, orders, replace_taken);
+  std::stable_sort(picks.begin(), picks.end(), [&](const Pick& a, const Pick& b) { return cluster_of(w, a.src) < cluster_of(w, b.src); });
+  std::vector<uint32_t> r;
+  for (const Pick& k : picks) r.push_back(k.club);
+  return r;
+}
+
+std::vector<uint32_t> entry_pool(const World& w, int key) {
+  return Lookup(w).pool(key);
 }
 
 std::vector<uint32_t> next_afc(const World& w, const MlTables& t) {

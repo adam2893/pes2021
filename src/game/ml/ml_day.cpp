@@ -230,7 +230,7 @@ std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg) {
 // Table of a second-phase league (periods 13 to 15): the game's standings carry the first phase's results (the
 // period-12 regulation of the same group, +0x30C bits 7-12), so its matches count too. probable: it is the only
 // ordering that gives probe 40's Danish and Belgian play-off entrants (148 row 3, 175 row 0); full carry, not half.
-static std::vector<pes::competition::StandingRow> carried_table(const World& w, int reg) {
+std::vector<pes::competition::StandingRow> carried_table(const World& w, int reg) {
   std::vector<pes::competition::PlayedMatch> pm;
   std::set<uint32_t> own;  // the second phase's clubs; the first phase's whole season counts for them, the others' rows are dropped
   auto add = [&](int id, bool carry) {

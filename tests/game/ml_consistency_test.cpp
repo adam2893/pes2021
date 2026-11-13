@@ -20,6 +20,7 @@
 
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/season_build.h"
 
 using namespace pes::ml;
 static int fails = 0;
@@ -69,6 +70,9 @@ static void note(const std::string& field, long mis, const std::string& ex, cons
 }
 
 static void compare_switch(const World& m, const World& g, const World& a0, const SwitchReport& sw, const Pair& p);
+static void check_build(const World& m, const World& g, const World& a0, const SeasonBuildReport& br, const MlTables& tab, const Pair& p);
+static SeasonBuildReport g_build;
+static const MlTables* g_tab = nullptr;
 
 // SetEntrants lists (log lines "SE reg <id> n <count>" followed by the list dwords) of the step that starts on DAY `day`; the last list of a reg wins.
 static std::map<int, std::vector<uint32_t>> read_se_lists(const std::string& log, int day) {
@@ -324,6 +328,7 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     note("mover_bits45", movers - marked, "model movers without bits 4 and 5", p);
   }
   if (sw) compare_switch(m, g, a0, *sw, p);
+  if (sw && g_tab) check_build(m, g, a0, g_build, *g_tab, p);
   if (p.probe == 47 && p.a == 11) check_p47_lists(g, a0, p);
   if (p.probe == 45 && p.a == 20) compare_winter(m, g, a0, p);
   // Per-team roster (as a set).
@@ -713,6 +718,69 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
               p.a, p.b, mr.size(), gr.size(), back, due, mplaced, gplaced, sw.renewed, sw.developed, sw.deals, worst);
 }
 
+// The 1 July build against the game's dump after the switch: lists and records of the regulations the switch events touch (the
+// include-table entries and their children), by family. A list is `exact` (same order), `set` (same clubs, other order: a draw or a
+// tie-break) or `wrong`. A record is compared by index, regulation, round, leg and date; the sides separately (sides follow the list order).
+static void check_build(const World& m, const World& g, const World& a0, const SeasonBuildReport& br, const MlTables& tab, const Pair& p) {
+  auto family = [&](int id) -> std::string {
+    const auto it = a0.reg_words.find(id);
+    if (it == a0.reg_words.end()) return "other";
+    const auto& r = it->second;
+    const int per = int(r.w308 >> 23 & 0x3F);
+    if (id >= 1024 || r.w76 != -1) return "child";
+    if (r.type == 1 && per == 1) return "league";
+    if (r.type == 1 && per == 12) return "split league";
+    if (r.type == 6) return "twin";
+    if (r.type == 3 && per == 2) return "cup";
+    if (r.type == 3 && per == 3) return "supercup";
+    if (r.type == 2) return "continental";
+    return "other";
+  };
+  std::set<int> touched(tab.switch_regs.begin(), tab.switch_regs.end());
+  for (const auto& [id, r] : a0.reg_words) if (r.w76 != -1 && touched.count(r.w76)) touched.insert(id);
+  struct Cnt { int regs = 0, exact = 0, same_set = 0, wrong = 0, absent_ok = 0, absent_bad = 0; long rec_g = 0, rec_idx = 0, rec_fields = 0, rec_sides = 0, extra = 0; };
+  std::map<std::string, Cnt> by;
+  std::map<uint32_t, const Match*> mm, gm;
+  for (const Match& x : m.matches) mm[x.record] = &x;
+  for (const Match& x : g.matches) gm[x.record] = &x;
+  for (int id : touched) {
+    if (!a0.reg_words.count(id)) continue;
+    Cnt& c = by[family(id)];
+    ++c.regs;
+    const auto gl = g.reg_teams.find(id), ml = m.reg_teams.find(id);
+    if (gl == g.reg_teams.end() || gl->second.empty()) { (ml == m.reg_teams.end() || ml->second.empty() ? c.absent_ok : c.absent_bad)++; }
+    else if (ml == m.reg_teams.end()) ++c.wrong;
+    else if (ml->second == gl->second) ++c.exact;
+    else if (std::set<uint32_t>(ml->second.begin(), ml->second.end()) == std::set<uint32_t>(gl->second.begin(), gl->second.end())) { ++c.same_set; if (std::getenv("PES_BUILD") && family(id) != "cup") { std::printf("   set-only list reg %d (%s): game", id, family(id).c_str()); for (uint32_t h : gl->second) std::printf(" %u", h >> 14); std::printf("\n    model"); for (uint32_t h : ml->second) std::printf(" %u", h >> 14); std::printf("\n"); } }
+    else { ++c.wrong; if (std::getenv("PES_BUILD")) { std::printf("   wrong list reg %d (%s): game", id, family(id).c_str()); for (uint32_t h : gl->second) std::printf(" %u", h >> 14); std::printf("\n    model"); if (ml != m.reg_teams.end()) for (uint32_t h : ml->second) std::printf(" %u", h >> 14); std::printf("\n"); } }
+    for (const auto& [rec, x] : gm) {
+      if (x->reg != id) continue;
+      ++c.rec_g;
+      const auto it = mm.find(rec);
+      if (it == mm.end() || it->second->reg != id) continue;
+      ++c.rec_idx;
+      const Match& y = *it->second;
+      c.rec_fields += !(y.round == x->round && y.date == x->date && y.rules.leg == x->rules.leg);
+      c.rec_sides += !(y.home == x->home && y.away == x->away);
+    }
+    for (const auto& [rec, y] : mm) if (y->reg == id && !gm.count(rec)) ++c.extra;
+  }
+  long total_wrong = 0, idx_missing = 0, field_bad = 0, extra = 0;
+  for (auto& [f, c] : by) {
+    std::printf("  build %d->%d %-13s regs %2d lists exact %2d set %2d wrong %2d, no list ok %2d bad %2d | game records %5ld, in model slot %5ld, round/date/leg wrong %5ld, sides wrong %5ld, model extra %ld\n", p.a, p.b, f.c_str(), c.regs,
+                c.exact, c.same_set, c.wrong, c.absent_ok, c.absent_bad, c.rec_g, c.rec_idx, c.rec_fields, c.rec_sides, c.extra);
+    total_wrong += c.wrong + c.absent_bad;
+    idx_missing += c.rec_g - c.rec_idx;
+    field_bad += c.rec_fields;
+    extra += c.extra;
+  }
+  std::printf("  build report: touched %zu, lists %zu, freed regs %zu, filed regs %zu, records filed %zu, freed %zu, undated %zu\n", br.touched, br.lists_set, br.regs_freed, br.regs_filed, br.records_filed, br.records_freed, br.undated);
+  note("build_lists_wrong", total_wrong, "regulations whose model list holds other clubs than the game's", p);
+  note("build_records_missing", idx_missing, "game records of touched regulations absent from the model", p);
+  note("build_records_extra", extra, "model records of touched regulations absent from the game", p);
+  note("build_records_round_date_leg", field_bad, "model record differs from the game's in round, date or leg", p);
+}
+
 // Replays one pair; false when the model overshoots or stalls.
 static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
   // b == 21 on probe 45 is edit45_se8 (1 January 2022, the step after dump 20).
@@ -800,7 +868,7 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
   }
   SwitchReport sw;
   const bool is_switch = p.probe == 42 || (p.probe == 47 && p.a == 11);  // the step into 1 July holds the season switch
-  if (is_switch) sw = run_season_switch(w, tab, rng);
+  if (is_switch) { sw = run_season_switch(w, tab, rng); g_build = run_season_build(w, tab, rng); g_tab = &tab; }
   compare(w, F, p, A0, is_switch ? &sw : nullptr);
   return true;
 }
@@ -918,8 +986,14 @@ int main() {
     le("sw_retire_set", 12, 47, 1); le("sw_loan_return_club", 4, 47, 1); le("sw_loan_fields", 4, 47, 1); le("sw_regen_age16", 12, 47, 1); le("sw_listing_bits", 300, 47, 1);
     for (const char* f : {"se_lists_equal_dump", "list_rule_table_order", "list_rule_17_79", "list_rule_stayers_reversed_18", "list_rule_stayers_reversed_19", "wc_ko_slots", "mover_bits45"}) eq(f, 47, -1);
     for (const char* f : {"stamina", "stamina_user", "days_out", "stop_rule", "morale_user_gt1", "match_missing"}) eq(f, 47, -1);
-    eq("age", 47, 23); eq("match_extra", 47, 23); eq("match_status", 47, 23); eq("match_fields", 47, 21); eq("reg_lists", 47, 21);  // the other pairs: the switch's season-3 records and lists (not modelled), reg 105
+    eq("age", 47, 23); eq("match_status", 47, 23); eq("match_fields", 47, 21); eq("reg_lists", 47, 21);  // the other pairs: the switch's season-3 records and lists (not modelled), reg 105
     eq("f13c_user", 47, 18); eq("fan_counter", 47, 19); eq("finance", 47, 19);
+    // The 1 July build (run_season_build) on both switches: the record set of the whole world (indices, regulation, round, date, leg of the 6,333 filed
+    // records; the 28 freed regulations) equals the game's. Lists: the leagues, split leagues, twins, super cups and the CL groups equal the game's except
+    // the user's league (a shuffle) and ties the table does not break as the game does; the CL qualifiers (a draw) and the EL differ; so do the sides of every
+    // record that follows them (match_fields).
+    for (int pr : {42, 47}) { eq("build_records_missing", pr, -1); eq("build_records_extra", pr, -1); eq("build_records_round_date_leg", pr, -1); eq("match_extra", pr, -1); eq("match_missing", pr, -1); }
+    le("build_lists_wrong", 22, 42, 2); le("build_lists_wrong", 11, 47, 1);
   }
   if (std::getenv("PES_DRIFT"))
     for (auto& [k, s] : g_stat) std::printf("%-22s pairs %2d equal %2d mismatches %ld  %s\n", k.c_str(), s.pairs, s.equal, s.total, s.first.c_str());

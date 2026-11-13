@@ -261,7 +261,10 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
         dst->push_back({int32_t(pe_u32(kr, i * 12)), int32_t(pe_u32(kr, i * 12 + 4)), int32_t(pe_u32(kr, i * 12 + 8))});
   }
   // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (reg 85's bracket): {team count, address, entries}.
-  for (auto [n, va, cnt] : {std::tuple<uint32_t, uint64_t, size_t>{2, 0x142988DB0, 2}, {3, 0x142988DB8, 4}, {4, 0x142988DC8, 4}, {5, 0x142988DD8, 6}, {6, 0x142988DF0, 6}}) {
+  // The same function's tables for the larger cups (the 1 July build files them): 10 to 44 teams.
+  for (auto [n, va, cnt] : {std::tuple<uint32_t, uint64_t, size_t>{2, 0x142988DB0, 2}, {3, 0x142988DB8, 4}, {4, 0x142988DC8, 4}, {5, 0x142988DD8, 6}, {6, 0x142988DF0, 6},
+                            {10, 0x142988E70, 10}, {12, 0x142988EC8, 12}, {16, 0x142988FB0, 16}, {18, 0x142988FF0, 18}, {20, 0x142989040, 20}, {24, 0x142989090, 24},
+                            {40, 0x142989300, 40}, {42, 0x142989450, 42}, {44, 0x1429895B0, 44}}) {
     const std::string r = pe_read(exe, va, cnt * 4);
     if (r.size() == cnt * 4) for (size_t i = 0; i < cnt; ++i) t.bye_tables[n].push_back(int32_t(pe_u32(r, i * 4)));
   }
@@ -312,6 +315,59 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       for (size_t i = 0; i < 246; ++i)
         if (std::find(keys.begin(), keys.end(), int32_t(pe_u32(inc, i * 20 + 16))) != keys.end())
           t.year_turn_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
+    }
+  }
+  // Season events due on day 181 (1 July): the 15 x {key, day, year, day2, year2} rows with day or day2 = 181 select the include
+  // entries (keys 0 and 3) that the build re-runs.
+  {
+    const std::string ev = pe_read(exe, 0x14298CA30, 15 * 20), inc = pe_read(exe, 0x14298CB60, 246 * 20);
+    if (ev.size() == 15 * 20 && inc.size() == 246 * 20) {
+      std::vector<int32_t> keys;
+      for (size_t i = 0; i < 15; ++i)
+        // day -1 (key 14: reg 103) is due on every build (probe 47: reg 103's record is freed on the switch). probable.
+        for (int off : {4, 12})
+          if (const int32_t d = int32_t(pe_u32(ev, i * 20 + size_t(off))); d == 181 || d == -1) { keys.push_back(int32_t(pe_u32(ev, i * 20))); break; }
+      for (size_t i = 0; i < 246; ++i)
+        if (std::find(keys.begin(), keys.end(), int32_t(pe_u32(inc, i * 20 + 16))) != keys.end())
+          t.switch_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
+    }
+  }
+  // Date-switch cases of the fixture dates (Competition_Calendar_GetRoundDates): the byte per regulation id (0x1415802E8) and the
+  // lists / trim lists of each case, {day, round, flags} rows of 12 bytes and int32 trim lists.
+  {
+    const std::string bt = pe_read(exe, 0x1415802E8, 175);
+    struct Spec { uint32_t kase; std::vector<std::pair<uint64_t, int>> rows, drop; };
+    const std::vector<Spec> specs = {
+      {1, {{0x14298E018, 2}, {0x14298DFD0, 6}, {0x14298DF00, 7}, {0x14298DF60, 9}}, {}}, {2, {{0x14298DEE8, 1}}, {}},
+      {5, {{0x14298ED80, 38}}, {{0x14298EF78, 12}, {0x14298EF58, 8}, {0x14298EF48, 4}}}, {6, {{0x14298E950, 14}}, {}},
+      {8, {{0x1429900A0, 25}}, {{0x1429901D0, 2}}}, {22, {{0x1429908C0, 38}}, {{0x142990AB8, 12}, {0x142990A98, 8}, {0x142990A88, 4}}},
+      {25, {{0x14298E6B0, 12}}, {}}, {27, {{0x142990710, 12}}, {}}, {28, {{0x14298FB50, 46}}, {{0x14298FD88, 8}, {0x14298FD78, 4}}},
+      {29, {{0x14298FDA8, 4}}, {}}, {30, {{0x14298FDE0, 7}}, {}}, {31, {{0x14298E7C0, 2}}, {}}, {32, {{0x14298E7F0, 2}}, {}},
+      {34, {{0x14298E760, 3}}, {}}, {37, {{0x14298F830, 36}}, {}}, {38, {{0x14298EA00, 10}}, {}}, {39, {{0x14298EC80, 10}}, {}},
+      {42, {{0x14298F660, 33}, {0x14298F7F0, 5}}, {}}, {43, {{0x14298EC00, 10}}, {}}, {47, {{0x14298EA80, 10}}, {}},
+      {51, {{0x14298F180, 22}, {0x14298F290, 10}}, {}}, {54, {{0x14298EFB0, 30}, {0x14298F120, 6}}, {}}, {57, {{0x142990BE0, 8}}, {}}};
+    bool ok = bt.size() == 175;
+    std::map<uint32_t, pes::ml::MlTables::DateCaseStore> cases;
+    for (const Spec& sp : specs) {
+      auto& st = cases[sp.kase];
+      for (auto [va, n] : sp.rows) {
+        const std::string r = pe_read(exe, va, size_t(n) * 12);
+        ok = ok && r.size() == size_t(n) * 12;
+        std::vector<pes::competition::RoundDate> v;
+        for (size_t i = 0; i + 12 <= r.size(); i += 12) v.push_back({int32_t(pe_u32(r, i)), int32_t(pe_u32(r, i + 4)), int32_t(pe_u32(r, i + 8))});
+        st.rows.push_back(std::move(v));
+      }
+      for (auto [va, n] : sp.drop) {
+        const std::string r = pe_read(exe, va, size_t(n) * 4);
+        ok = ok && r.size() == size_t(n) * 4;
+        std::vector<int32_t> v;
+        for (size_t i = 0; i + 4 <= r.size(); i += 4) v.push_back(int32_t(pe_u32(r, i)));
+        st.drop.push_back(std::move(v));
+      }
+    }
+    if (ok) {
+      for (char c : bt) t.date_case_of.push_back(uint8_t(c));
+      t.date_cases = std::move(cases);
     }
   }
   return t;

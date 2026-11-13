@@ -19,6 +19,8 @@
 //    countries).
 #pragma once
 #include <cstdint>
+#include <map>
+#include <set>
 #include <vector>
 
 #include "ml/ml_day.h"
@@ -31,5 +33,13 @@ struct LibertadoresNext {
 };
 LibertadoresNext next_libertadores(const World& w, const MlTables& t);
 std::vector<uint32_t> next_afc(const World& w, const MlTables& t);
+// The clubs the slot table sends to `target` (picks_for: cup winners and league places), ordered by the cluster of their source
+// regulation like reg 8's playoff list. `taken` is shared between targets (the CL, CL qualifiers and EL of the 1 July build);
+// replace_taken: a taken club's row is served by the next place of the same league (the Libertadores rule) or dropped (the CL rule).
+// `orders`: final orders of leagues that have no records of their own (the aggregate twins), by regulation id.
+std::vector<uint32_t> slot_qualifiers(const World& w, const MlTables& t, int target, const std::map<int, std::vector<uint32_t>>* orders,
+                                      std::set<uint32_t>& taken, bool replace_taken);
+// An entry-key list as handles, best club rank first (key 69 holds the small associations' clubs the CL takes after the slots).
+std::vector<uint32_t> entry_pool(const World& w, int key);
 
 }  // namespace pes::ml

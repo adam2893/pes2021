@@ -3,6 +3,7 @@
 // the model world with B field by field. CPU match results and the generator are random in the model, so those are
 // compared by structure only. PES_DRIFT=1 prints the full drift table. Needs PES_DATA and PES_PRIVATE; skips the dump
 // part otherwise. Dumps are not in the repo.
+#include "pc/pe_read.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,6 +14,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -61,11 +63,42 @@ static void note(const std::string& field, long mis, const std::string& ex, cons
   Stat& s = g_stat[field + " p" + std::to_string(p.probe)];
   ++s.pairs;
   if (mis == 0) { ++s.equal; return; }
+  if (std::getenv("PES_PAIRS") && p.probe == std::atoi(std::getenv("PES_PAIRS"))) std::printf("    pair %d->%d %s: %ld %s\n", p.a, p.b, field.c_str(), mis, ex.c_str());
   s.total += mis;
   if (s.first.empty()) s.first = "dump " + std::to_string(p.a) + "->" + std::to_string(p.b) + " " + ex;
 }
 
 static void compare_switch(const World& m, const World& g, const World& a0, const SwitchReport& sw, const Pair& p);
+
+// SetEntrants lists (log lines "SE reg <id> n <count>" followed by the list dwords) of the step that starts on DAY `day`; the last list of a reg wins.
+static std::map<int, std::vector<uint32_t>> read_se_lists(const std::string& log, int day) {
+  std::ifstream f(log);
+  std::map<int, std::vector<uint32_t>> out;
+  bool in_day = false, in_list = false;
+  int reg = 0;
+  size_t want = 0;
+  for (std::string l; std::getline(f, l);) {
+    int d;
+    if (std::sscanf(l.c_str(), "DAY day=%d ", &d) == 1) { in_day = d == day; in_list = false; continue; }
+    if (!in_day) continue;
+    unsigned n;
+    if (std::sscanf(l.c_str(), "SE reg %d n %u", &reg, &n) == 2) { out[reg].clear(); want = n; in_list = true; continue; }
+    if (in_list && out[reg].size() < want && l.size() > 18 && l[8] == '`') {  // "00000000`5d688360  0019000c 001dc01b ..."
+      std::istringstream is(l.substr(l.find("  ") + 2));
+      for (std::string w; is >> w && out[reg].size() < want;) out[reg].push_back(uint32_t(std::stoul(w, nullptr, 16)));
+      continue;
+    }
+    in_list = false;
+  }
+  return out;
+}
+
+// PES_DEVFIT: counts of the switch's ability moves (+1 / -1) by band, per probe, to refit src/game/team/development.cpp.
+struct DevCount { long n[2][17][25] = {}, up[2][17][25] = {}, dn[2][17][25] = {}; };
+static std::map<int, DevCount> g_devfit;
+static std::string g_exe, g_dir;
+struct RenCount { long n[2][3][2][4] = {}, r[2][3][2][4] = {}, ext[2][3][2][5] = {}; };  // as kRenewPct / kRenewExt in ml_day.cpp
+static std::map<int, RenCount> g_renfit;
 
 // The 1 January step: the flagged leavers are a rule (set equal), renewals, new flags and moves are draws (counts within 10 %).
 static void compare_winter(const World& m, const World& g, const World& a0, const Pair& p) {
@@ -97,13 +130,144 @@ static void compare_winter(const World& m, const World& g, const World& a0, cons
   std::printf("  winter %d->%d: leavers model %zu game %zu, renewed model %ld game %ld, new flags model %ld game %ld, moves model %ld game %ld\n",
               p.a, p.b, lm.size(), lg.size(), rm, rg, fm, fg, mm, mg);
 }
+// Probe 47's 1 July build against the stored lists (SE log lines of the step that holds it) and the final tables of the season before.
+static void check_p47_lists(const World& g, const World& a0, const Pair& p) {
+  const auto se = read_se_lists("" + g_dir + "/probe47/run47.log", 180);
+  long se_equal = 0, se_total = 0;
+  for (const auto& [id, l] : se) {
+    const auto it = g.reg_teams.find(id);
+    if (it == g.reg_teams.end()) continue;
+    ++se_total;
+    se_equal += it->second == l;
+    if (it->second != l && std::getenv("PES_SWDIFF")) std::printf("  se mismatch reg %d: log %zu dump %zu%s\n", id, l.size(), it->second.size(), std::set<uint32_t>(l.begin(), l.end()) == std::set<uint32_t>(it->second.begin(), it->second.end()) ? " same set" : "");
+  }
+  note("se_lists_equal_dump", se_total - se_equal, "SE lists of day 180 against the dump after the switch", p);
+  // Leagues that neither promote nor relegate: the stored list is the final table in order.
+  long bad = 0, n = 0;
+  for (int id : {21, 22, 30, 50, 116, 117}) {
+    const auto it = g.reg_teams.find(id);
+    if (it == g.reg_teams.end()) continue;
+    std::vector<uint32_t> tab;
+    for (const auto& r : reg_table(a0, id)) tab.push_back(r.team);
+    ++n;
+    bad += tab != it->second;
+  }
+  note("list_rule_table_order", bad || !n, "leagues 21 22 30 50 116 117: stored list = final table", p);
+  // Reg 17 (the user's league, shuffled) and reg 79 below it: the 3 clubs that left reg 17 come first, worst first, then the stayers of reg 79 in table order.
+  const auto g17 = g.reg_teams.find(17), g79 = g.reg_teams.find(79);
+  if (g17 != g.reg_teams.end() && g79 != g.reg_teams.end() && a0.reg_teams.count(17)) {
+    const auto t17 = reg_table(a0, 17), t79 = reg_table(a0, 79);
+    std::set<uint32_t> old17(a0.reg_teams.at(17).begin(), a0.reg_teams.at(17).end()), up;
+    for (uint32_t h : g17->second) if (!old17.count(h)) up.insert(h);
+    std::vector<uint32_t> want;
+    for (size_t i = t17.size(); want.size() < up.size() && i-- > 0;) want.push_back(t17[i].team);
+    for (const auto& r : t79) if (!up.count(r.team)) want.push_back(r.team);
+    note("list_rule_17_79", want != g79->second || up.size() != 3, "reg 79 = 3 relegated from 17 worst first + stayers in table order", p);
+  }
+  // Reg 19 (and 18, 20): the stayers worst first, then the clubs that came up.
+  for (int id : {18, 19}) {
+    const auto it = g.reg_teams.find(id);
+    if (it == g.reg_teams.end()) continue;
+    const auto tab = reg_table(a0, id);
+    std::vector<uint32_t> want;
+    for (size_t i = tab.size() - 3; i-- > 0;) want.push_back(tab[i].team);
+    note("list_rule_stayers_reversed_" + std::to_string(id), !std::equal(want.begin(), want.end(), it->second.begin()), "top 17 of the table worst first", p);
+  }
+}
+
 static void compare(const World& m, const World& g, const Pair& p, const World& a0, const SwitchReport* sw = nullptr) {
   auto team_of_player = [](const World& w) {
     std::vector<uint32_t> o(w.players.size(), 0xFFFFFFFFu);
     for (const Team& t : w.teams) for (uint32_t i : t.roster) if (o[i] == 0xFFFFFFFFu) o[i] = t.handle;
     return o;
   };
-  const auto mt = team_of_player(m), gt = team_of_player(g);
+  const auto mt = team_of_player(m), gt = team_of_player(g), at0 = team_of_player(a0);
+  if (std::getenv("PES_FLAGCOUNT")) {
+    long fa = 0, fg = 0, fb = 0;
+    for (size_t i = 0; i < a0.players.size(); ++i) {
+      if (!g.dev[i].present) continue;
+      const bool ca = mt[i] != 0xFFFFFFFFu;
+      fa += ca && a0.players[i].contract_month == 1 && (a0.players[i].w13c >> 26 & 1);
+      fg += ca && g.players[i].contract_month == 1 && (g.players[i].w13c >> 26 & 1);
+      fb += ca && a0.players[i].contract_month == 8 && (a0.players[i].w13c >> 26 & 1);
+    }
+    std::printf("  flagcount %d->%d: month-1 flagged A %ld B %ld; month-8 flagged A %ld\n", p.a, p.b, fa, fg, fb);
+  }
+  if (std::getenv("PES_MOVEBITS")) {
+    const auto at = team_of_player(a0);
+    long mv = 0, set = 0, other = 0, still = 0, nm = 0, nset = 0;
+    for (size_t i = 0; i < a0.players.size(); ++i) {
+      if (!g.dev[i].present) continue;
+      const bool moved = at[i] != 0xFFFFFFFFu && gt[i] != 0xFFFFFFFFu && at[i] != gt[i];
+      if (moved) { ++mv; set += (g.players[i].w13c & 0x30) == 0x30; other += (g.players[i].w13c & 0x30) != 0 && (g.players[i].w13c & 0x30) != 0x30; still += (a0.players[i].w13c & 0x30) != 0; }
+      else { ++nm; nset += (g.players[i].w13c & 0x30) != 0 && (a0.players[i].w13c & 0x30) == 0; }
+    }
+    std::printf("  movebits p%d %d->%d: moved club-to-club %ld, bits45 == 3 after %ld (other %ld, already set before %ld); not moved but newly set %ld of %ld\n", p.probe, p.a, p.b, mv, set, other, still, nset, nm);
+  }
+  if (std::getenv("PES_SWDIFF") && p.probe == 47 && p.a == 11) {
+    std::map<uint32_t, const Match*> am, gm2;
+    for (const Match& x : a0.matches) am[x.record] = &x;
+    for (const Match& x : g.matches) gm2[x.record] = &x;
+    struct Cnt { int freed = 0, created = 0, same = 0, changed = 0, a_rec = 0; };
+    std::map<int, Cnt> by;
+    for (auto& [r, x] : am) { auto& c = by[x->reg]; ++c.a_rec; if (!gm2.count(r)) ++c.freed; else if (gm2[r]->reg == x->reg && gm2[r]->date == x->date && gm2[r]->home == x->home && gm2[r]->away == x->away) ++c.same; else ++c.changed; }
+    for (auto& [r, x] : gm2) if (!am.count(r)) ++by[x->reg].created;
+    std::map<int, Cnt> byg;
+    for (auto& [r, x] : gm2) ++byg[x->reg].a_rec;
+    for (auto& [reg, c] : by) if (c.freed || c.changed) { const auto it = a0.reg_words.find(reg); std::printf("  swclass reg %d %s: type %d kind %d w76 %d teams_in_g_list %zu mode %u period %u\n", reg, c.freed ? "FREED" : "REFILED", it == a0.reg_words.end() ? -1 : it->second.type, it == a0.reg_words.end() ? -1 : it->second.kind, it == a0.reg_words.end() ? -1 : it->second.w76, g.reg_teams.count(reg) ? g.reg_teams.at(reg).size() : size_t(0), it == a0.reg_words.end() ? 0u : it->second.w300 >> 29, it == a0.reg_words.end() ? 0u : it->second.w308 >> 23 & 0x3F); }
+    for (auto& [reg, c] : by) std::printf("  swdiff reg %d (base %d): A %d freed %d same %d changed-in-slot %d created-new-slot %d | G %d\n", reg, reg & 0x3FF, c.a_rec, c.freed, c.same, c.changed, c.created, byg[reg].a_rec);
+    for (auto& [reg, c] : byg) if (!by.count(reg)) std::printf("  swdiff reg %d (base %d): not in A, G %d records\n", reg, reg & 0x3FF, c.a_rec);
+    long lchg = 0, lsame = 0, lnew = 0;
+    for (auto& [id, l] : g.reg_teams) { auto it = a0.reg_teams.find(id); if (it == a0.reg_teams.end()) { ++lnew; std::printf("  swlist reg %d new (%zu)\n", id, l.size()); } else if (it->second != l) { ++lchg; std::printf("  swlist reg %d changed (%zu -> %zu)%s\n", id, it->second.size(), l.size(), std::set<uint32_t>(it->second.begin(), it->second.end()) == std::set<uint32_t>(l.begin(), l.end()) ? " same set, other order" : ""); } else ++lsame; }
+    for (auto& [id, l] : a0.reg_teams) if (!g.reg_teams.count(id)) std::printf("  swlist reg %d dropped (%zu)\n", id, l.size());
+    std::printf("  swlist: changed %ld same %ld new %ld\n", lchg, lsame, lnew);
+    for (auto& [id, l] : g.reg_teams) {
+      const auto ia = a0.reg_teams.find(id);
+      if (ia == a0.reg_teams.end() || id >= 1024) continue;
+      std::vector<uint32_t> tab, rev;
+      for (const auto& r : reg_table(a0, id)) tab.push_back(r.team);
+      rev.assign(tab.rbegin(), tab.rend());
+      const bool sameset = std::set<uint32_t>(ia->second.begin(), ia->second.end()) == std::set<uint32_t>(l.begin(), l.end());
+      // overlap with the table order: longest common prefix with table / reversed table / prefix of the table's stayers
+      size_t pre = 0, prer = 0;
+      while (pre < tab.size() && pre < l.size() && tab[pre] == l[pre]) ++pre;
+      while (prer < rev.size() && prer < l.size() && rev[prer] == l[prer]) ++prer;
+      std::printf("  swrule reg %d n %zu table %zu: same set %d, G==A list %d, G==table %d, G==reversed table %d (prefix %zu / %zu)\n", id, l.size(), tab.size(), int(sameset), int(ia->second == l), int(tab == l), int(rev == l), pre, prer);
+    }
+    {
+      // Regulations touched by the switch (records freed or refiled in their slots, or the list changed) against the season events' include keys.
+      std::set<int> touched, rec_touched;
+      for (auto& [reg, c] : by) if (c.freed || c.changed) { touched.insert(reg); rec_touched.insert(reg); }
+      for (auto& [id, l] : g.reg_teams) { auto it = a0.reg_teams.find(id); if (it == a0.reg_teams.end() || it->second != l) touched.insert(id); }
+      for (auto& [id, l] : a0.reg_teams) if (!g.reg_teams.count(id)) touched.insert(id);
+      const std::string ev = pe_read(g_exe, 0x14298CA30, 15 * 20), inc = pe_read(g_exe, 0x14298CB60, 246 * 20);
+      if (ev.size() == 300 && inc.size() == 246 * 20) {
+        for (size_t i = 0; i < 15; ++i) {
+          const uint32_t key = pe_u32(ev, i * 20);
+          int n = 0, in_touched = 0, in_rec = 0;
+          std::string miss;
+          for (size_t j = 0; j < 246; ++j) if (pe_u32(inc, j * 20 + 16) == key) { const int reg = int(uint16_t(pe_u32(inc, j * 20))); ++n; in_touched += touched.count(reg); in_rec += rec_touched.count(reg); if (!touched.count(reg)) miss += " " + std::to_string(reg); else if (key == 14 || key == 5 || key == 3) miss += " [touched " + std::to_string(reg) + "]"; }
+          std::printf("  swevent key %u league %d year %d league2 %d year2 %d: %d regs, %d touched (%d with records changed); untouched:%s\n", key, int(pe_u32(ev, i * 20 + 4)), int(pe_u32(ev, i * 20 + 8)), int(pe_u32(ev, i * 20 + 12)), int(pe_u32(ev, i * 20 + 16)), n, in_touched, in_rec, miss.c_str());
+        }
+        std::string extra;
+        std::set<int> inc_regs;
+        for (size_t j = 0; j < 246; ++j) inc_regs.insert(int(uint16_t(pe_u32(inc, j * 20))));
+        for (int r : touched) if (r < 1024 && !inc_regs.count(r)) extra += " " + std::to_string(r);
+        std::printf("  swevent touched but in no include entry:%s\n", extra.c_str());
+      }
+    }
+    for (int id : {17, 18, 19, 20, 21, 79, 29, 5}) {
+      const auto ia = a0.reg_teams.find(id), ig = g.reg_teams.find(id);
+      if (ia == a0.reg_teams.end() || ig == g.reg_teams.end()) continue;
+      std::printf("  swlist %d  A list:", id);
+      for (uint32_t h : ia->second) std::printf(" %u", h >> 14);
+      std::printf("\n  swlist %d  A table:", id);
+      for (const auto& r : reg_table(a0, id)) std::printf(" %u", r.team >> 14);
+      std::printf("\n  swlist %d  G list:", id);
+      for (uint32_t h : ig->second) std::printf(" %u", h >> 14);
+      std::printf("\n");
+    }
+  }
   struct F { const char* name; long mis = 0; std::string ex; };
   F stamina{"stamina"}, cond{"condition"}, morale{"morale"}, out{"days_out"}, age{"age"}, contract{"contract"}, club{"club"},
       f13c{"f13c_factor"}, flags{"w13c_bits45"}, wage{"wage"};
@@ -122,7 +286,9 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     diff(contract, i, a.contract_year * 16 + a.contract_month, b.contract_year * 16 + b.contract_month);
     diff(club, i, mt[i] == 0xFFFFFFFFu ? -1 : long(mt[i]), gt[i] == 0xFFFFFFFFu ? -1 : long(gt[i]));
     diff(f13c, i, a.f13c, b.f13c);
-    diff(flags, i, a.w13c & 0x30, b.w13c & 0x30);
+    // Bits 4 and 5 are set on a mover (summer deals); who moves is random, so movers of either world are not compared here: see mover_bits45.
+    const bool moved = (mt[i] != at0[i] && at0[i] != 0xFFFFFFFFu) || (gt[i] != at0[i] && at0[i] != 0xFFFFFFFFu);
+    if (!moved) diff(flags, i, a.w13c & 0x30, b.w13c & 0x30);
     diff(wage, i, a.wage, b.wage);
   }
   // The user squad of the first dump that is still in B's squad: no transfers to explain a difference.
@@ -151,7 +317,14 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     g_morale_changed[1] += chg;
   }
   for (F* f : {&stamina, &cond, &morale, &out, &age, &contract, &club, &f13c, &flags, &wage}) note(f->name, f->mis, f->ex, p);
+  if (!sw && !p.narrow && !(p.probe == 45 && p.a == 20)) {  // summer deals set +0x13C bits 4 and 5 on the mover (the 1 January moves do not)
+    long movers = 0, marked = 0;
+    for (size_t i = 0; i < m.players.size(); ++i)
+      if (g.dev[i].present && at0[i] != 0xFFFFFFFFu && mt[i] != 0xFFFFFFFFu && mt[i] != at0[i]) { ++movers; marked += (m.players[i].w13c & 0x30) == 0x30; }
+    note("mover_bits45", movers - marked, "model movers without bits 4 and 5", p);
+  }
   if (sw) compare_switch(m, g, a0, *sw, p);
+  if (p.probe == 47 && p.a == 11) check_p47_lists(g, a0, p);
   if (p.probe == 45 && p.a == 20) compare_winter(m, g, a0, p);
   // Per-team roster (as a set).
   long rmis = 0;
@@ -184,6 +357,30 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
       std::printf("\n");
     }
   }
+  if (std::getenv("PES_REG35") && p.probe == 47 && p.a == 20) {
+    std::printf("  reg 35 list (game):");
+    if (g.reg_teams.count(35)) for (uint32_t h : g.reg_teams.at(35)) std::printf(" %u", h >> 14);
+    std::printf("\n  reg 35 list (model):");
+    if (m.reg_teams.count(35)) for (uint32_t h : m.reg_teams.at(35)) std::printf(" %u", h >> 14);
+    std::printf("\n  A list:");
+    if (a0.reg_teams.count(35)) for (uint32_t h : a0.reg_teams.at(35)) std::printf(" %u", h >> 14);
+    std::printf("\n");
+    for (int k = 1; k <= 8; ++k) {
+      std::printf("  group %d table (A):", k);
+      for (const auto& r : reg_table(a0, (k << 10) | 34)) std::printf(" %u(%d)", r.team >> 14, r.points);
+      std::printf("\n");
+    }
+    if (g.reg_teams.count(35)) {
+      std::printf("  reg 35 slots as (group, place) from the dump after the groups:");
+      for (uint32_t h : g.reg_teams.at(35))
+        for (int k = 1; k <= 8; ++k) {
+          const auto tb = reg_table(g, (k << 10) | 34);
+          for (size_t pl = 0; pl < tb.size(); ++pl) if (tb[pl].team == h) std::printf(" (%d,%zu)", k, pl + 1);
+        }
+      std::printf("\n");
+    }
+    for (const Match& x : g.matches) if (x.reg == 35 || x.reg == 1059 || (x.reg & 0x3FF) == 35) std::printf("   rec %u reg %d round %d date %08x %u-%u\n", x.record, x.reg, x.round, x.date, x.home >> 14, x.away >> 14);
+  }
   // Match records: same set of records dated, same date / sides / regulation; played-or-recorded status. CPU results are random.
   std::map<uint32_t, const Match*> gm, mm, a0m;
   for (const Match& x : a0.matches) a0m[x.record] = &x;
@@ -200,7 +397,9 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     // The World Cup groups (children of reg 34, filed on 5 August) follow a random draw: only their structure is compared below.
     // Reg 106's refiled fixtures (27 December) are compared in full: pick_reg106 gives the game's four clubs.
     const bool wc_new = (ia == a0m.end() && x->reg >= 1024 && (x->reg & 0x3FF) == 34);
-    const bool filled = wc_new || (ia != a0m.end() && ia->second->home == pes::competition::kInvalidTeamHandle);
+    // Reg 35 (the World Cup knockout): its first-round sides follow the group results the model plays at random.
+    const bool ko35 = ia == a0m.end() && x->reg == 35;
+    const bool filled = wc_new || ko35 || (ia != a0m.end() && ia->second->home == pes::competition::kInvalidTeamHandle);
     if (x->date != y.date || x->reg != y.reg || x->round != y.round || (!filled && (x->home != y.home || x->away != y.away)))
       if (!wrong++) wex = "record " + std::to_string(r) + " reg " + std::to_string(x->reg);
     if (x->recorded != (y.recorded || y.played)) if (!status++) sex = "record " + std::to_string(r) + " date " + std::to_string(x->date >> 24) + "/" + std::to_string(x->date >> 16 & 0xFF) + " reg " + std::to_string(x->reg);
@@ -224,6 +423,7 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     std::set<uint32_t> a(l.begin(), l.end()), b;
     if (it != m.reg_teams.end()) b.insert(it->second.begin(), it->second.end());
     if ((id >= 1024 && (id & 0x3FF) == 34) && a.size() == 4 && b.size() == 4) continue;  // drawn groups: see wc_pattern
+    if (id == 35 && a.size() == 16 && b.size() == 16) continue;  // the qualifiers follow the random group results; the slot rule is checked below
     if (a != b && !lmis++) lex = "reg " + std::to_string(id);
   }
   note("reg_lists", lmis, lex, p);
@@ -235,6 +435,16 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
       bad += gl == g.reg_teams.end() || ml == m.reg_teams.end() || gl->second != ml->second;
     }
     note("reg_lists_29_163", bad, "order differs", p);
+  }
+  // World Cup knockout filed in this step (probe 47, 9 -> 10 July 2022): the game's list is the group places in the fixed slot order.
+  if (g.reg_teams.count(35) && !a0.reg_teams.count(35)) {
+    static constexpr int kSlot[16][2] = {{1, 1}, {2, 2}, {3, 1}, {4, 2}, {5, 1}, {6, 2}, {7, 1}, {8, 2}, {2, 1}, {1, 2}, {4, 1}, {3, 2}, {6, 1}, {5, 2}, {8, 1}, {7, 2}};
+    long bad = g.reg_teams.at(35).size() != 16;
+    for (size_t i = 0; !bad && i < 16; ++i) {
+      const auto tb = reg_table(g, (kSlot[i][0] << 10) | 34);
+      bad += tb.size() < 4 || tb[size_t(kSlot[i][1] - 1)].team != g.reg_teams.at(35)[i];
+    }
+    note("wc_ko_slots", bad, "reg 35 list is not the group places in slot order", p);
   }
   // World Cup groups filed in this step: the model's 4-club groups, and the game's records follow the league pattern of the
   // game's own group lists (sides and rounds), whatever the draw.
@@ -318,12 +528,68 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
   const auto a_club = in_club(a0), g_club = in_club(g);
   // Retirement set: the game's = records that now hold an age-16 player where there was an older one, plus flagged club
   // players that left every club without a new record (20 on probe 42).
-  std::set<uint32_t> gr, mr(sw.retired_ids.begin(), sw.retired_ids.end());
+  // The model's union: replaced records plus the ~3 % flagged club players it leaves as free state-4 records (a draw; the set of
+  // players that retire or leave is the rule).
+  std::set<uint32_t> gr, mr(sw.retired_ids.begin(), sw.retired_ids.end()), ml(sw.left_ids.begin(), sw.left_ids.end());
+  mr.insert(ml.begin(), ml.end());
   for (size_t i = 0; i < a0.players.size(); ++i)
     if (g.dev[i].present && ((a0.players[i].age >= 20 && g.players[i].age == 16) || (a0.players[i].w13c >> 26 & 1 && a_club[i] && !g_club[i] && a0.players[i].contract_month == 8))) gr.insert(uint32_t(i));
   long miss = 0, extra = 0;
   for (uint32_t i : gr) miss += !mr.count(i);
   for (uint32_t i : mr) extra += !gr.count(i);
+  if (std::getenv("PES_RET"))
+    for (uint32_t i = 0; i < a0.players.size(); ++i)
+      if (gr.count(i) != mr.count(i))
+        std::printf("   ret %s player %u a0: age %d flag %d club %d month %d year %d loan %x state %d | g: age %d flag %d club %d month %d | m: age %d\n", gr.count(i) ? "MISSING" : "EXTRA", i, a0.players[i].age,
+                    int(a0.players[i].w13c >> 26 & 1), int(a_club[i]), a0.players[i].contract_month, a0.players[i].contract_year, a0.players[i].loan_end, int(a0.players[i].w13c & 0xF), g.players[i].age,
+                    int(g.players[i].w13c >> 26 & 1), int(g_club[i]), g.players[i].contract_month, m.players[i].age);
+  if (std::getenv("PES_RET2")) {
+    std::map<int, std::pair<int, int>> st4;  // age -> (state-4 non-club players, of them replaced in the game)
+    std::map<std::string, std::pair<int, int>> fl;
+    for (uint32_t i = 0; i < a0.players.size(); ++i) {
+      if (!g.dev[i].present) continue;
+      const bool rep = g.players[i].age == 16 && a0.players[i].age >= 20;
+      if ((a0.players[i].w13c & 0xF) == 4 && !a_club[i]) { auto& e = st4[std::min(a0.players[i].age, 45)]; ++e.first; e.second += rep; }
+      if (a0.players[i].w13c >> 26 & 1 && !a_club[i]) {
+        char b[64];
+        std::snprintf(b, sizeof b, "FREE state %d loan %d age>=34 %d", int(a0.players[i].w13c & 0xF), int(a0.players[i].loan_end != 0), int(a0.players[i].age >= 34));
+        auto& e = fl[b]; ++e.first; e.second += rep;
+      }
+      if ((a0.players[i].w13c >> 26 & 1) && a_club[i] && !rep && a0.players[i].contract_month == 8) { auto& e = fl["m8 unreplaced -> g state " + std::to_string(g.players[i].w13c & 0xF) + " club " + std::to_string(g_club[i])]; ++e.first; }
+      if (a0.players[i].w13c >> 26 & 1 && a_club[i]) {
+        char b[64];
+        std::snprintf(b, sizeof b, "month %d user %d", a0.players[i].contract_month, int(a0.teams[size_t(std::find_if(a0.teams.begin(), a0.teams.end(), [&](const Team& t) { return std::count(t.roster.begin(), t.roster.end(), i) > 0 && t.kind != 0 && !t.non_club; }) - a0.teams.begin())].user));
+        auto& e = fl[b]; ++e.first; e.second += rep;
+      }
+    }
+    for (uint32_t i = 0; i < a0.players.size(); ++i)
+      if (g.dev[i].present && (a0.players[i].w13c >> 26 & 1) && a_club[i] && a0.players[i].contract_month == 8 && !(g.players[i].age == 16 && a0.players[i].age >= 20)) {
+        int tk = -1;
+        for (size_t k = 0; k < a0.teams.size(); ++k) if (a0.teams[k].kind != 0 && !a0.teams[k].non_club && std::count(a0.teams[k].roster.begin(), a0.teams[k].roster.end(), i)) tk = int(k);
+        std::printf("   unreplaced flagged m8: player %u team %d user %d age %d year %d g_club %d g_year %d g_flag %d w13c %08x dev.state %d\n", i, tk, tk >= 0 && a0.teams[size_t(tk)].user, a0.players[i].age, a0.players[i].contract_year, int(g_club[i]), g.players[i].contract_year, int(g.players[i].w13c >> 26 & 1), a0.players[i].w13c, a0.dev[i].state);
+      }
+    {
+      std::map<uint32_t, std::pair<int, int>> bits;  // w13c & ~0x3FFFC0 (low state bits and the factor excluded) of flagged month-1 club players
+      for (uint32_t i = 0; i < a0.players.size(); ++i)
+        if (g.dev[i].present && (a0.players[i].w13c >> 26 & 1) && a_club[i]) {
+          auto& e = bits[(a0.players[i].w13c & ~0x3FFFC0u) | (a0.players[i].contract_month == 1 ? 0x80000000u : 0)]; ++e.first; e.second += g.players[i].age == 16;
+        }
+      for (auto& [b, e] : bits) std::printf("   m1 flagged w13c rest %08x: %d replaced %d\n", b, e.first, e.second);
+    }
+    {
+      long n = 0, changed = 0, wage_cleared = 0, morale_changed = 0, wage_nz = 0;
+      for (uint32_t i = 0; i < a0.players.size(); ++i)
+        if (g.dev[i].present && (a0.players[i].w13c >> 26 & 1) && a_club[i] && a0.players[i].contract_month == 8 && !g_club[i] && g.players[i].age != 16) {
+          ++n;
+          bool ch = false;
+          for (int id : {0xE, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18}) ch = ch || g.dev[i].f[size_t(id)] != a0.dev[i].f[size_t(id)];
+          changed += ch; wage_nz += a0.players[i].wage != 0; wage_cleared += g.players[i].wage == 0; morale_changed += g.players[i].morale != a0.players[i].morale;
+        }
+      std::printf("   state-4 leavers: %ld, abilities changed %ld, wage was nonzero %ld now 0 %ld, morale changed %ld\n", n, changed, wage_nz, wage_cleared, morale_changed);
+    }
+    for (auto& [a, e] : st4) std::printf("   st4 age %d: %d replaced %d\n", a, e.first, e.second);
+    for (auto& [a, e] : fl) std::printf("   flagged club %s: %d replaced %d\n", a.c_str(), e.first, e.second);
+  }
   note("sw_retire_set", miss + extra, "game " + std::to_string(gr.size()) + " model " + std::to_string(mr.size()) + " missing " + std::to_string(miss) + " extra " + std::to_string(extra), p);
   // Regens: age-16 records equal; those of the retiree's own club (model draws the club: counted, not asserted).
   long age16 = 0, same_club = 0, gsame = 0, gplaced = 0, mplaced = 0;
@@ -336,14 +602,18 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
   }
   for (uint32_t i : gr) { gplaced += gteam[i] >= 0; gsame += gteam[i] >= 0 && gteam[i] == ateam[i]; }
   for (uint32_t i : mr) { mplaced += mteam[i] >= 0; same_club += mteam[i] >= 0 && mteam[i] == ateam[i]; }
-  for (uint32_t i : gr) age16 += m.players[i].age == 16 && g.players[i].age == 16;
-  note("sw_regen_age16", long(gr.size()) - age16, "records " + std::to_string(gr.size()) + " age 16 in both " + std::to_string(age16), p);
+  long leavers = 0;  // flagged club players the game left as free state-4 records and the model's own leavers (random picks of the same 3 %)
+  for (uint32_t i : gr) {
+    if (g.players[i].age != 16 || ml.count(i)) { ++leavers; continue; }
+    age16 += m.players[i].age == 16;
+  }
+  note("sw_regen_age16", long(gr.size()) - leavers - age16, "records " + std::to_string(gr.size()) + " leavers " + std::to_string(leavers) + " age 16 in both " + std::to_string(age16), p);
   note("sw_regen_placed_share", std::labs(mplaced - gplaced) * 100 > 5 * long(gr.size()), "placed model " + std::to_string(mplaced) + " game " + std::to_string(gplaced) + "; own club model " + std::to_string(same_club) + " game " + std::to_string(gsame), p);
   // Loan returns: players whose loan ended: same club afterwards, loan fields cleared.
   long due = 0, back = 0, loan_fields = 0;
   for (size_t i = 0; i < a0.players.size(); ++i) {
     const Player& a = a0.players[i];
-    if (!a.loan_end || !a_club[i] || (a.loan_end & 0xFFFF) != 2021 || (a.loan_end >> 16 & 0xFF) != 6) continue;
+    if (!a.loan_end || !a_club[i] || (a.loan_end & 0xFFFF) != (m.date & 0xFFFF) || (a.loan_end >> 16 & 0xFF) != 6) continue;
     ++due;
     back += mteam[i] == gteam[i];
     loan_fields += m.players[i].loan_end == g.players[i].loan_end && m.players[i].loan_owner == g.players[i].loan_owner;
@@ -368,6 +638,19 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
     long dm = 0, dg = 0;
     for (int id : ids) { eq = eq && m.dev[i].f[size_t(id)] == g.dev[i].f[size_t(id)]; dm += m.dev[i].f[size_t(id)] - a0.dev[i].f[size_t(id)]; dg += g.dev[i].f[size_t(id)] - a0.dev[i].f[size_t(id)]; }
     allab += eq;
+    if (std::getenv("PES_DEVFIT")) {
+      static constexpr int ob[] = {0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14, 15, 15, 15}, gb[] = {0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4};
+      const int k = std::clamp(a0.players[i].age, 16, 36) - 16, gk = a0.dev[i].f[0] == 0;
+      const int band = gk ? gb[std::min(k, 19)] : k >= 20 ? 16 : ob[k];
+      DevCount& c = g_devfit[p.probe];
+      for (int j = 0; j < 25; ++j) {
+        const int a = a0.dev[i].f[size_t(ids[j])], b = g.dev[i].f[size_t(ids[j])];
+        if (!gk && (j == 2 || (j >= 14 && j <= 17))) continue;
+        ++c.n[gk][band][j];
+        c.up[gk][band][j] += b > a;
+        c.dn[gk][band][j] += b < a;
+      }
+    }
     if (a0.dev[i].f[0] != 0) {
       const int rb = a0.players[i].age >= 20 && a0.players[i].age <= 22 ? 0 : a0.players[i].age >= 29 && a0.players[i].age <= 31 ? 1 : -1;
       if (rb >= 0) {
@@ -388,6 +671,16 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
     if (!a_club[i] || gr.count(uint32_t(i)) || a0.teams[size_t(ateam[i])].user) continue;
     mren += m.players[i].contract_year > a0.players[i].contract_year && mteam[i] == ateam[i];
     gren += g.players[i].contract_year > a0.players[i].contract_year && gteam[i] == ateam[i];
+    if (std::getenv("PES_DEVFIT") && gteam[i] == ateam[i]) {
+      const Player &a = a0.players[i], &y = g.players[i];
+      const int yl = a.contract_year - int(g.date & 0xFFFF), mi = a.contract_month == 8 ? 0 : a.contract_month == 1 ? 1 : -1;
+      if (a.contract_year && yl >= 0 && yl <= 2 && mi >= 0) {
+        const int band = a.age < 23 ? 0 : a.age < 27 ? 1 : a.age < 31 ? 2 : 3, young = a.age < 27 ? 0 : 1, lst = (a.f14a >> 1) & 1;
+        RenCount& c = g_renfit[p.probe];
+        ++c.n[mi][yl][lst][band];
+        if (y.contract_year > a.contract_year) { ++c.r[mi][yl][lst][band]; const int add = y.contract_year - a.contract_year; if (add >= 1 && add <= 5) ++c.ext[mi][yl][young][add - 1]; }
+      }
+    }
     both += m.players[i].contract_year > a0.players[i].contract_year && g.players[i].contract_year > a0.players[i].contract_year && mteam[i] == ateam[i] && gteam[i] == ateam[i];
   }
   note("sw_renewals_count_gt10pct", std::labs(mren - gren) * 10 > gren, "model " + std::to_string(mren) + " game " + std::to_string(gren) + " both " + std::to_string(both), p);
@@ -405,6 +698,8 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
     const double d = std::fabs(ms[age].first / double(ms[age].second) - v.first / double(v.second));
     if (d > worst) { worst = d; wex = "age " + std::to_string(age) + " model " + std::to_string(ms[age].first / double(ms[age].second)) + " game " + std::to_string(v.first / double(v.second)); }
   }
+  if (std::getenv("PES_DEVAGE"))
+    for (auto& [age, v] : gs) if (v.second >= 30 && age <= 24) std::printf("   devage p%d age %d n %ld: model %.2f game %.2f\n", p.probe, age, v.second, ms[age].first / double(ms[age].second), v.first / double(v.second));
   double rate_err = 0;
   for (const Rate& r : rate) {
     double e = 0;
@@ -422,13 +717,22 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
 static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
   // b == 21 on probe 45 is edit45_se8 (1 January 2022, the step after dump 20).
   auto name = [&](int k) {
-    return dir + "/probe" + std::to_string(p.probe) + "/edit" + std::to_string(p.probe) + (k == 21 ? "_se8" : "_" + std::to_string(k)) + ".bin";
+    return dir + "/probe" + std::to_string(p.probe) + "/edit" + std::to_string(p.probe) + (k == 21 && p.probe == 45 ? "_se8" : "_" + std::to_string(k)) + ".bin";
   };
   const auto A = slurp(name(p.a)), B = slurp(name(p.b));
   if (A.empty() || B.empty()) return false;
   auto w = pes::platform::load_ml_world(A);
   const World A0 = w;
   const auto F = pes::platform::load_ml_world(B);
+  if (std::getenv("PES_PREFLAG") && p.probe == 47 && p.a == 11) {
+    const auto P = pes::platform::load_ml_world(slurp(name(10)));
+    long n = 0, rep = 0, still = 0, flagged_now = 0;
+    for (size_t i = 0; i < P.players.size(); ++i)
+      if (F.dev[i].present && P.players[i].contract_month == 1 && (P.players[i].w13c >> 26 & 1)) {
+        ++n; rep += F.players[i].age == 16 && P.players[i].age >= 20; still += (A0.players[i].w13c >> 26 & 1) != 0; flagged_now += (F.players[i].w13c >> 26 & 1) != 0;
+      }
+    std::printf("  preflag: month-1 flagged in dump 10: %ld, replaced at the switch %ld, still flagged in dump 11 %ld, in dump 12 %ld\n", n, rep, still, flagged_now);
+  }
   std::map<uint32_t, const Match*> fm;
   for (const auto& m : F.matches) fm[m.record] = &m;
   for (auto& m : w.matches)
@@ -495,8 +799,9 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
     return true;
   }
   SwitchReport sw;
-  if (p.probe == 42) sw = run_season_switch(w, tab, rng);  // the step into 1 July 2021 holds the season switch
-  compare(w, F, p, A0, p.probe == 42 ? &sw : nullptr);
+  const bool is_switch = p.probe == 42 || (p.probe == 47 && p.a == 11);  // the step into 1 July holds the season switch
+  if (is_switch) sw = run_season_switch(w, tab, rng);
+  compare(w, F, p, A0, is_switch ? &sw : nullptr);
   return true;
 }
 
@@ -539,7 +844,8 @@ int main() {
     std::printf("PES_DATA / PES_PRIVATE not set: dump checks skipped\n");
     return fails ? 1 : 77;
   }
-  const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  g_exe = std::string(data) + "/../PES2021.exe";
+  const auto tab = pes::platform::read_ml_tables(g_exe);
   if (!tab.complete()) { std::printf("tables incomplete\n"); return 1; }
   int done = 0;
   {
@@ -551,16 +857,18 @@ int main() {
     for (const auto& b : bad) std::printf("  %s\n", b.c_str());
   }
   const std::string dir = priv;
+  g_dir = dir;
   std::vector<Pair> pairs;
   for (int k = 1; k < 21; ++k) pairs.push_back({45, k, k + 1});
   for (int k = 1; k < 14; ++k) pairs.push_back({44, k, k + 1});
   for (int k = 1; k < 40; ++k) pairs.push_back({43, k, k + 1});
+  for (int k = 1; k < 25; ++k) pairs.push_back({47, k, k + 1});  // 20 June -> 14 July 2022; 11 -> 12 is the season switch (30 June -> 1 July)
   pairs.push_back({42, 6, 8});  // 29 June -> 1 July 2021: the season switch (and the 30 June step)
   pairs.push_back({42, 7, 8});
   pairs.push_back({42, 3, 4, true});
-  const char* only = std::getenv("PES_ONLY");  // "44:1": replay one pair
+  const char* only = std::getenv("PES_ONLY");  // "44:1": replay one pair ("42:7,47:11": several)
   for (const Pair& p : pairs)
-    if (!only || (std::to_string(p.probe) + ":" + std::to_string(p.a)) == only) done += replay(tab, dir, p);
+    if (!only || (std::string(",") + only + ",").find("," + std::to_string(p.probe) + ":" + std::to_string(p.a) + ",") != std::string::npos) done += replay(tab, dir, p);
   std::printf("%d of %zu pairs replayed\n", done, pairs.size());
   // Regression floor (the model's current state; the remaining drifts are random draws or unmodelled transfers, see the
   // table PES_DRIFT=1 prints). `all` = every replayed pair equal, else at least `min` pairs.
@@ -571,7 +879,7 @@ int main() {
       if (!ok) std::printf("FAIL %s p%d: %d of %d pairs equal\n", f.c_str(), probe, st.equal, st.pairs);
       CHECK(ok);
     };
-    CHECK(done >= 70);
+    CHECK(done >= 97);                                           // all 99 pairs replay except two probe 43 pairs that overshoot
     for (int pr : {43, 44, 45}) eq("age", pr, -1);               // 1 January ageing (probe 45 20 -> se8) and no ageing at the other steps
     for (int pr : {44, 45}) { eq("f13c_user", pr, -1); eq("fan_counter", pr, -1); }
     eq("f13c_user", 43, 35);                                     // player 294 +10 on 19 -> 20 unexplained
@@ -594,16 +902,24 @@ int main() {
     CHECK(std::labs(g_morale_changed[0] - g_morale_changed[1]) * 3 <= g_morale_changed[1]);
     // The 1 July switch (probe 42, 29 June -> 1 July and 30 June -> 1 July). Rules: the retirement set (flags and the state-3 youth rule), loan returns (6 of 402 were sold on after the return), records in
     // use, morale and the bits. Distributions: renewals, regen placement, development by age and by ability.
-    auto le = [&](const std::string& f, long max) {
-      const Stat& st = g_stat[f + " p42"];
-      const bool ok = st.pairs == 2 && st.total <= max;
-      if (!ok) std::printf("FAIL %s p42: %ld mismatches over %d pairs, limit %ld\n", f.c_str(), st.total, st.pairs, max);
+    auto le = [&](const std::string& f, long max, int probe = 42, int npairs = 2) {
+      const Stat& st = g_stat[f + " p" + std::to_string(probe)];
+      const bool ok = st.pairs == npairs && st.total <= max;
+      if (!ok) std::printf("FAIL %s p%d: %ld mismatches over %d pairs, limit %ld\n", f.c_str(), probe, st.total, st.pairs, max);
       CHECK(ok);
     };
     for (const char* f : {"sw_present", "sw_regen_placed_share", "sw_renewals_count_gt10pct", "sw_dev_mean_err_gt1.5", "sw_dev_ability_rate_err_gt3pts", "days_out"})
       eq(f, 42, -1);
     le("sw_retire_set", 20); le("sw_loan_return_club", 16); le("sw_loan_fields", 16); le("sw_regen_age16", 60);
     le("morale", 250); le("w13c_bits45", 120); le("sw_listing_bits", 300);
+    // Probe 47 (30 June -> 1 July 2022, 24 consecutive pairs from 20 June to 14 July): an out-of-sample season switch for the rules above
+    // (the retirement set was 775 of 775 on probe 42; here 6 pre-roll winter flags and 6 unexplained non-retirements are left: 12 of 826).
+    for (const char* f : {"sw_present", "sw_regen_placed_share", "sw_renewals_count_gt10pct", "sw_dev_mean_err_gt1.5", "sw_dev_ability_rate_err_gt3pts"}) eq(f, 47, -1);
+    le("sw_retire_set", 12, 47, 1); le("sw_loan_return_club", 4, 47, 1); le("sw_loan_fields", 4, 47, 1); le("sw_regen_age16", 12, 47, 1); le("sw_listing_bits", 300, 47, 1);
+    for (const char* f : {"se_lists_equal_dump", "list_rule_table_order", "list_rule_17_79", "list_rule_stayers_reversed_18", "list_rule_stayers_reversed_19", "wc_ko_slots", "mover_bits45"}) eq(f, 47, -1);
+    for (const char* f : {"stamina", "stamina_user", "days_out", "stop_rule", "morale_user_gt1", "match_missing"}) eq(f, 47, -1);
+    eq("age", 47, 23); eq("match_extra", 47, 23); eq("match_status", 47, 23); eq("match_fields", 47, 21); eq("reg_lists", 47, 21);  // the other pairs: the switch's season-3 records and lists (not modelled), reg 105
+    eq("f13c_user", 47, 18); eq("fan_counter", 47, 19); eq("finance", 47, 19);
   }
   if (std::getenv("PES_DRIFT"))
     for (auto& [k, s] : g_stat) std::printf("%-22s pairs %2d equal %2d mismatches %ld  %s\n", k.c_str(), s.pairs, s.equal, s.total, s.first.c_str());

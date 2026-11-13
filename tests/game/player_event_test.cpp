@@ -98,7 +98,7 @@ static std::vector<uint8_t> slurp(const std::string& p) {
 // date, value, flag in the low byte of the last) and runs the real roll, the maturity draw and the cleanup from there.
 // Only the manager lists of types 10 and 13 come from the log (the tracker object was not dumped, see player_event.h).
 struct Draw { bool pm = false; uint32_t player = 0; int type = 0; uint32_t r = 0; };
-struct Step { uint32_t date = 0; std::vector<Draw> draws; std::vector<PendingEvent> list; };
+struct Step { int day = 0; uint32_t date = 0; std::vector<Draw> draws; std::vector<PendingEvent> list; };
 
 static std::vector<Step> read_log46(const std::string& path) {
   std::ifstream f(path, std::ios::binary);
@@ -113,7 +113,7 @@ static std::vector<Step> read_log46(const std::string& path) {
     }
     dw.clear();
   };
-  const std::regex re_pe(R"(^PE p ([0-9a-f]+) t (\d+) r (\d+) m)"), re_pm(R"(^PM r (\d+) )"), re_day(R"(^DAY day=\d+ date=([0-9a-f]+) )"),
+  const std::regex re_pe(R"(^PE p ([0-9a-f]+) t (\d+) r (\d+) m)"), re_pm(R"(^PM r (\d+) )"), re_day(R"(^DAY day=(\d+) date=([0-9a-f]+) )"),
       re_dump(R"(^[0-9a-f]{8}`[0-9a-f]{8}((?: +[0-9a-f]{8})+)\s*$)");
   for (std::string l; std::getline(f, l);) {
     std::smatch m;
@@ -126,7 +126,7 @@ static std::vector<Step> read_log46(const std::string& path) {
       in_v2 = false;
       flush();
     }
-    if (std::regex_search(l, m, re_day)) { Step s; s.date = uint32_t(std::stoul(m[1], nullptr, 16)); out.push_back(s); }
+    if (std::regex_search(l, m, re_day)) { Step s; s.day = std::stoi(m[1]); s.date = uint32_t(std::stoul(m[2], nullptr, 16)); out.push_back(s); }
     else if (l.rfind("DSV2 ", 0) == 0) in_v2 = true;
     else if (!out.empty() && std::regex_search(l, m, re_pe)) out.back().draws.push_back({false, uint32_t(std::stoull(m[1], nullptr, 16) & 0xFFFF), std::stoi(m[2]), uint32_t(std::stoul(m[3]))});
     else if (!out.empty() && std::regex_search(l, m, re_pm)) out.back().draws.push_back({true, 0, 0, uint32_t(std::stoul(m[1]))});
@@ -211,6 +211,88 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
   CHECK(l46_drawn == l46_in);
   CHECK(draws == 323 && pm_draws == 11);  // 312 roll draws + 11 maturity draws
   CHECK(draws_ok == draws && n_steps_ok == 7);
+}
+
+
+// ---- Part 4: probe 47, the pending list over 74 day steps (14 March to 25 July 2022, no PE lines: the roll draws are not logged).
+// Each step starts from the logged vector, runs the real cleanup and maturity code with the maturity outcome and the hits read from the
+// next logged vector, and the surviving records are compared with it. Records the log shows as new are the (unlogged) roll hits.
+// The user roster for the cleanup comes from the dump of the step (days 170 to 194, dumps 1 to 25), the last dump for the later steps; earlier steps assume everyone stays.
+static void probe47(const std::string& priv, const PlayerEventTables& pe, const pes::team::RatingTables& rt) {
+  (void)rt;
+  const std::string dir = priv + "/probe47/";
+  auto steps = read_log46(dir + "run47.log");
+  CHECK(steps.size() == 74);
+  if (steps.size() != 74) return;
+  std::map<int, pes::ml::World> worlds;
+  auto world_of = [&](int day) -> const pes::ml::World* {
+    if (day < 170) return nullptr;
+    day = std::min(day, 194);  // later steps: the roster of the last dump
+    auto& w = worlds[day];
+    if (w.players.empty()) w = pes::platform::load_ml_world(slurp(dir + "edit47_" + std::to_string(day - 169) + ".bin"));
+    return &w;
+  };
+  int kept = 0, kept_ok = 0, flips = 0, flips_ok = 0, resets = 0, resets_ok = 0, gone_scoped = 0, gone_scoped_ok = 0, gone_unscoped = 0, steps_ok = 0, young_lost = 0;
+  for (size_t s = 0; s + 1 < steps.size(); ++s) {
+    const Step& st = steps[s];
+    const std::vector<PendingEvent>& next = steps[s + 1].list;
+    auto in_next = [&](const PendingEvent& e) { for (const auto& n : next) if (n.player == e.player && n.type == e.type && n.date == e.date) return &n; return static_cast<const PendingEvent*>(nullptr); };
+    PlayerEventState state;
+    state.pending = st.list;
+    const pes::ml::World* w = world_of(st.day);
+    std::set<uint32_t> scope;
+    if (w) for (uint32_t i : w->user_team()->roster) scope.insert(i);
+    PlayerEventDay day;
+    day.today = steps[s + 1].date;
+    const pes::ml::World* ev = world_of(170);
+    auto has_5_or_8 = [&](int dd) { if (ev && dd >= 0 && dd < int(ev->events.size())) for (uint16_t ty : ev->events[size_t(dd)]) if (ty == 5 || ty == 8) return true; return false; };
+    day.today_has_event_5_or_8 = has_5_or_8(day_of_year(day.today));
+    day.yesterday_has_event_5_or_8 = has_5_or_8(day_of_year(day.today) - 1);
+    if (ev) day.event_date = ev->event_first;
+    std::vector<PlayerEventCandidate> cands;
+    if (w) cands = player_event_candidates(*w);
+    else for (const auto& e : st.list) { PlayerEventCandidate c; c.index = e.player; cands.push_back(c); }
+    std::sort(cands.begin(), cands.end(), [](auto& a, auto& b) { return a.index < b.index; });
+    uint32_t cur = 0;
+    bool mature_draw = false;
+    PlayerEventHooks hk;
+    hk.state = &state;
+    hk.in_scope = [&](uint32_t p) { return !w || scope.count(p) > 0; };
+    hk.manager = [](int, uint32_t) { return false; };
+    hk.on_draw = [&](uint32_t p, int ty) { cur = p; mature_draw = ty == 0; };
+    roll_player_events(cands, pe, day, hk, [&](uint32_t) -> uint32_t {
+      if (!mature_draw) return 9999;  // no roll hit (the real hits are the next list's new records)
+      for (const auto& n : next) if (n.player == cur) return n.matured ? 0 : 9999;
+      return 9999;  // reset: the record is gone from the next list
+    });
+    bool step_ok = true;
+    for (const auto& e : st.list) {
+      const PendingEvent* n = in_next(e);
+      const PendingEvent* m = nullptr;
+      for (const auto& x : state.pending) if (x.player == e.player && x.type == e.type && x.date == e.date) m = &x;
+      const bool scoped = w != nullptr;
+      if (n && m) { ++kept; const bool ok = n->matured == m->matured && n->param == m->param; kept_ok += ok; step_ok = step_ok && ok; flips += !e.matured && n->matured; flips_ok += !e.matured && n->matured && m->matured; }
+      else if (!n && !m) { if (scoped) { ++gone_scoped; ++gone_scoped_ok; } else ++gone_unscoped; resets += !e.matured; resets_ok += !e.matured; }
+      else { step_ok = false; if (n && !m) { ++young_lost; } if (scoped) ++gone_scoped; else ++gone_unscoped; if (!n && m) std::printf("probe 47 day %d: record of player %u t%d kept by the model, gone in the log (%s)\n", st.day, e.player, e.type, e.matured ? "matured" : "unmatured"); else std::printf("probe 47 day %d: record of player %u t%d dropped by the model, kept in the log\n", st.day, e.player, e.type); }
+    }
+    steps_ok += step_ok;
+  }
+  std::map<int, int> types;
+  for (const auto& st : steps) for (const auto& e : st.list) ++types[e.type];
+  for (const auto& [ty, n] : types) std::printf("  probe 47 pending record-days of type %d: %d\n", ty, n);
+  if (types.count(15)) {  // a type the port never rolls: the one record is player 312's hit of 28 June (step 177 -> 178)
+    const auto& r = pe.rows[15];
+    const pes::ml::World* w177 = world_of(177);
+    const auto& pl = w177->players[312];
+    std::printf("  type 15 row: p %.3f days %d..%d state3 %d mature %.2f; player 312 on 27 June: age %d days_out %d cond %d morale %d w13c %08x f14a %x\n", double(r.p), r.lo, r.hi, int(r.allow_state3), double(r.p_mature), pl.age, pl.days_out, pl.cond, pl.morale, pl.w13c, pl.f14a);
+  }
+  std::printf("probe 47: %d of 73 steps keep every record as the log does; carried records %d (equal %d), maturity flips %d (model %d), records gone with the model agreeing %d, without a roster to test the cleanup %d, model/log disagreements %d\n",
+              steps_ok, kept, kept_ok, flips, flips_ok, gone_scoped_ok, gone_unscoped, gone_scoped - gone_scoped_ok + young_lost);
+  (void)resets; (void)resets_ok;
+  CHECK(kept == kept_ok);
+  CHECK(flips == flips_ok);
+  CHECK(gone_scoped - gone_scoped_ok + young_lost <= 4);  // the 4 matured records that vanish on 15 and 16 July while the last dump's roster still holds the players
+  CHECK(steps_ok >= 71);
 }
 
 int main() {
@@ -299,5 +381,6 @@ int main() {
   }
   CHECK(n_days > 40);
   probe46(priv, pe, rt);
+  probe47(priv, pe, rt);
   return fails ? 1 : 0;
 }

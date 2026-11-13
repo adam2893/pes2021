@@ -1999,6 +1999,21 @@ What changed: probe 46 (season 2, 21 February to 11 March 2022, 8 day steps) dum
 - **Evidence:** with the computed lists replacing the log-fed ones, probe 45 still replays 57 of 57 days and 1,187 of 1,187 draws, and probe 46 323 of 323. Drawn players that are list members: type 9 93 of 93, type 13 24 of 24 (9 + 15), type 8 2 of 2. **confirmed** for types 9 and 13, **probable** for type 8 (2 draws).
 - **Still from the log:** the tracker conditions of types 10 and 16, and the club pick. `run_day` does not yet add the matches it plays to the user's history.
 
+### 2026-11-13: probe 47, a second season switch (Tracks B and C)
+
+What changed: probe 47 ran season 2 from 14 March to 25 July 2022: 74 day steps, 25 daily dumps from 19 June to 19 July, the `SetEntrants`/`DrawByRegulation` lists, and the pending-event vector every day. Its 24 dump pairs are in `ml_consistency` (99 pairs in all). It is the first out-of-sample test of the season-switch model.
+
+- **Held out-of-sample:** the retirement flag rule (every flagged summer-contract player without a loan is replaced, bar the draw below); loan returns (404 of 406); CPU and user stamina, days out, the stop rule and user morale on 24 of 24 pairs.
+- **Did not hold (over-fitted to probe 42):** the development share tables (error 1.57 against the 1.5 limit) and the renewal tables (4,368 against the game's 5,037). Both are now pooled over the two switches (error 1.12; renewals 4,958 against 5,037), so they have no out-of-sample test left. The 16–18 age band is split into 16–17 and 18.
+- **New rules:**
+  1. A free record in state 4 retires at the next switch (6 of 6, probable).
+  2. About 3 % of flagged summer-contract CPU players leave as free state-4 records instead of being replaced: 20 of 628 on probe 42 and 21 of 668 on probe 47. It is a draw, and it explains probe 42's "20 unexplained" players.
+  3. A summer deal sets +0x13C bits 4 and 5 on the mover; the 1 January moves do not (0 mismatches on probes 43 and 47).
+  4. The World Cup knockout (reg 35) is filed on 9 July: slots 1A 2B 1C 2D 1E 2F 1G 2H 1B 2A 1D 2C 1F 2E 1H 2G, single legs, rounds 0x2E, 0x33, 0x34, final and third place, dates from 0x14298E2B0. 16 of 16 list slots and the 16 records' rounds and dates match (one capture, probable). Its group tables use head-to-head.
+- **The season-3 build (data confirmed, not ported):** the lists set on day 180 equal the next dump's lists, 30 of 30. The regulations touched are the include-table entries of the events due on day 181. Regulations with a non-empty new list refile their records in the same slots (every league, and the CL qualifying ties); those with an empty list are freed (regs 1, 4, 6, 83–85, 103, 135, 136, 148, 151, 156, 159, 172, 175 and the CL/EL group children). List rules seen once each (probable): a league without promotion or relegation takes its final table in order; reg 79 takes reg 17's 3 relegated clubs worst first, then its stayers; regs 18 and 19 take their top 17 stayers worst first; the user's league (reg 17) is shuffled. The model does not build these lists or refile the league fixtures yet, so about 6,300 records are stale after the switch.
+- **Pending events over 74 days:** the probe 46 rules hold on 906 carried records, 12 of 12 maturity flips and 18 resets. 4 matured records vanish on 15 and 16 July unexplained. Event type 15 exists (one record); the port has no condition for it.
+- **Not captured:** the tracker slot table (the guessed location was not valid memory). Finance differs on the switch pair (transfer budget 636,988 against 314,181), and the fan counter too.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

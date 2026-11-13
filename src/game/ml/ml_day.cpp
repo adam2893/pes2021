@@ -315,7 +315,7 @@ static std::vector<uint32_t> group_order(const World& w, int id, bool& complete)
   std::vector<uint32_t> out;
   // Head-to-head first only in the UEFA groups (kinds 2 and 3). The Libertadores group 6 of probe 39 (1388080 above
   // 3f1020c, who won both direct matches, on goal difference) rules it out for base 9; base 15 has no deciding group.
-  const bool h2h = (id & 0x3FF) == 3 || (id & 0x3FF) == 5;
+  const bool h2h = (id & 0x3FF) == 3 || (id & 0x3FF) == 5 || (id & 0x3FF) == 34;  // 34: World Cup groups (probe 47, group 4: 15 above 10 on head-to-head)
   for (const auto& r : pes::competition::league_table(pm, h2h)) out.push_back(r.team);
   return out;
 }
@@ -1211,6 +1211,59 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
 
+  // World Cup knockout (reg 35, probe 47 dump 20 -> 21, 9 -> 10 July 2022): on the day the last group match of the eight children of
+  // reg 34 is played, the 16 qualifiers (top 2 of each group) go to DrawByRegulation(35) and are stored as reg 35's entrants in the
+  // order 1A 2B 1C 2D 1E 2F 1G 2H 1B 2A 1D 2C 1F 2E 1H 2G (all 16 slots equal the stored SE list on probe 47). The records are the single-leg
+  // bracket: 8 ties of round 0x2E (12 July), 4 of 0x33 (15 July), 2 of 0x34 (19 July), the final 0x35 and the third place 0x36 (23 July),
+  // dates from the rows at 0x14298E2B0 (the flag 1 row of each round). probable (one capture; the draw reads the slot table of the group
+  // places, no randomness seen: SE list = fixed permutation of the DR input).
+  if (t.wc_ko_dates.size() == 10 && w.reg_words.count(35)) {
+    bool any = false, done = true, today_last = false, exists = false;
+    for (const Match& m : w.matches) {
+      if (m.reg == 35) exists = true;
+      if (m.reg >= 1024 && (m.reg & 0x3FF) == 34) {
+        any = true;
+        done = done && (m.played || m.recorded);
+        today_last = today_last || (m.played && m.date == w.date);
+      }
+    }
+    if (any && done && today_last && !exists) {
+      static constexpr int kSlot[16][2] = {{1, 1}, {2, 2}, {3, 1}, {4, 2}, {5, 1}, {6, 2}, {7, 1}, {8, 2}, {2, 1}, {1, 2}, {4, 1}, {3, 2}, {6, 1}, {5, 2}, {8, 1}, {7, 2}};
+      std::vector<uint32_t> pairs;
+      bool ok = true;
+      for (const auto& sl : kSlot) {
+        bool gdone = false;
+        const auto tab = group_order(w, (sl[0] << 10) | 34, gdone);
+        if (!gdone || tab.size() < 2) { ok = false; break; }
+        pairs.push_back(tab[size_t(sl[1] - 1)]);
+      }
+      if (ok) {
+        const auto dates = pes::competition::apply_date_mode(t.wc_ko_dates, 0);
+        auto km = pes::competition::knockout_matches(pairs, {}, [](uint32_t) { return true; });
+        if (std::none_of(km.begin(), km.end(), [](const auto& x) { return x.round == 0x36; })) {
+          pes::competition::KnockoutMatch third;
+          third.round = 0x36; third.kind = 2; third.slot14 = third.slot18 = pes::competition::kBye;
+          km.push_back(third);
+        }
+        std::vector<uint32_t> recs;
+        for (const auto& lm : km) {
+          Match m;
+          m.reg = 35;
+          m.round = int(lm.round);
+          for (const auto& d : dates)
+            if (uint32_t(d.round) == lm.round && uint32_t(d.flags) == lm.kind) { m.date = table_date(w, d.day); break; }
+          m.home = lm.slot14 == pes::competition::kBye ? pes::competition::kInvalidTeamHandle : lm.slot14;
+          m.away = lm.slot18 == pes::competition::kBye ? pes::competition::kInvalidTeamHandle : lm.slot18;
+          m.rules.leg = 2;
+          recs.push_back(add_record(w, m));
+        }
+        w.reg_teams[35] = pairs;
+        file_records(35, recs);
+        ++R.knockouts_created;
+      }
+    }
+  }
+
   // Next season's Libertadores and AFC Champions League, and this season's Club World Cup (probe 45, season 2).
   //  * Calendar event 0x3A (5 December): reg 15's entrants (next_afc), dealt by halves and stored (DrawByRegulation +
   //    StoreEntrants; the live list stays this season's).
@@ -2016,7 +2069,9 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
   return tw;
 }
 
-size_t apply_deals(World& w, const std::vector<pes::transfer::Deal>& deals, Xorshift128& rng) {
+// mark: summer-window deals set +0x13C bits 4 and 5 on the mover (probe 43: 41 of 41, 34 of 34, 51 of 51 movers; probe 47 preseason: 22 of 22, 28 of 28,
+// 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
+size_t apply_deals(World& w, const std::vector<pes::transfer::Deal>& deals, Xorshift128& rng, bool mark = true) {
   for (const auto& d : deals) {
     if (d.from >= 0) {
       auto& src = w.teams[size_t(d.from)].roster;
@@ -2030,6 +2085,7 @@ size_t apply_deals(World& w, const std::vector<pes::transfer::Deal>& deals, Xors
       from_dev(w, uint32_t(w.players.size() - 1), pes::team::make_regen(rng));
     }
     w.teams[d.to].roster.push_back(d.player);
+    if (mark) w.players[d.player].w13c |= 0x30u;
     w.players[d.player].f14a &= ~6u;  // a deal ends the listing (probe 42: 24 of 24 listed movers)
     if (d.kind != pes::transfer::DealKind::Loan && d.contract_end_year) {
       w.players[d.player].contract_year = d.contract_end_year;
@@ -2048,13 +2104,13 @@ void set_morale(Player& p, int m) { p.morale = m; p.w13c = (p.w13c & ~(0x7Fu << 
 
 // Renewal share (percent) of a CPU club player by contract month (summer, winter), years left (0..2), transfer-listed
 // (+0x14A bit 1) and age band (<23, 23-26, 27-30, 31+), and the extension weights for +1..+5 years by months, years left
-// and age (<27, 27+). Probe 42, 29 June -> 1 July, CPU club players who stayed (src/tools/analysis/contract42.py family).
+// and age (<27, 27+). Probes 42 and 47 pooled (30 June -> 1 July 2021 and 2022), CPU club players who stayed (ml_consistency PES_DEVFIT=1 prints the counts).
 constexpr uint8_t kRenewPct[2][3][2][4] = {
-    {{{80, 80, 80, 100}, {27, 19, 48, 78}}, {{83, 98, 98, 99}, {67, 79, 74, 72}}, {{63, 92, 56, 0}, {30, 46, 29, 0}}},
-    {{{0, 0, 0, 0}, {0, 0, 0, 0}}, {{68, 50, 33, 62}, {39, 33, 60, 16}}, {{52, 52, 2, 0}, {27, 26, 20, 0}}}};
+    {{{45, 17, 80, 100}, {25, 25, 46, 69}}, {{91, 95, 96, 97}, {73, 84, 73, 79}}, {{68, 93, 66, 0}, {47, 67, 51, 0}}},
+    {{{0, 0, 0, 0}, {0, 0, 0, 0}}, {{91, 50, 36, 37}, {44, 38, 22, 19}}, {{46, 46, 2, 0}, {28, 28, 14, 0}}}};
 constexpr uint16_t kRenewExt[2][3][2][5] = {
-    {{{0, 47, 11, 0, 1}, {40, 30, 0, 0, 0}}, {{437, 186, 23, 14, 0}, {682, 3, 6, 8, 0}}, {{512, 169, 135, 0, 0}, {130, 119, 135, 0, 0}}},
-    {{{0, 1, 0, 0, 0}, {0, 1, 0, 0, 0}}, {{0, 58, 15, 0, 1}, {0, 16, 2, 2, 1}}, {{0, 230, 21, 17, 0}, {0, 9, 6, 5, 0}}}};
+    {{{0, 75, 14, 0, 1}, {43, 33, 1, 0, 0}}, {{895, 381, 37, 31, 0}, {2093, 13, 7, 14, 0}}, {{1783, 471, 415, 0, 0}, {319, 323, 349, 0, 0}}},
+    {{{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}, {{0, 142, 99, 0, 1}, {0, 34, 2, 2, 1}}, {{0, 431, 35, 31, 0}, {0, 12, 13, 7, 0}}}};
 // Wage ratio after a renewal: knots at the 10th, 50th and 90th percentile, by age < 27 / 27+.
 constexpr double kWageKnots[2][3] = {{1.0, 1.05, 1.8}, {0.82, 1.0, 1.1}};
 
@@ -2101,7 +2157,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
     winter_flags += w.dev[idx].present && club_of[idx] >= 0 && p.contract_month == 1 && (p.w13c >> 26 & 1);
   }
   const bool after_30_june = winter_flags >= 100;  // probe 42: 1 before the 30 June roll, 562 after it
-  std::vector<uint32_t> retirees;
+  std::vector<uint32_t> retirees, left;
   for (uint32_t idx = 0; idx < n; ++idx) {
     if (!w.dev[idx].present) continue;
     const Player& p = w.players[idx];
@@ -2110,6 +2166,15 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
     // Retirement_PostPlayerLeaves (0x140FD0F20, read) also posts the leave message for a record in state 3 (+0x13C & 0xF) of
     // age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players.
     if (!retire && (p.w13c & 0xF) == 3 && p.age >= 20) retire = true;
+    // A free record in state 4 is what a flagged club player was left as a year ago (below): probe 47, 6 of 6 (age 34 to 38) are replaced.
+    if (!retire && (p.w13c & 0xF) == 4 && club_of[idx] < 0) retire = true;
+    // About 3 % of the flagged CPU club players on a summer contract are not replaced: they leave the club as a free record in state 4
+    // with the contract cleared and the flag dropped, and retire at the next switch (probe 42: 20 of 628, probe 47: 21 of 668).
+    // Not the game's draw; probable.
+    if (flags && retire && club_of[idx] >= 0 && !w.teams[size_t(club_of[idx])].user && (p.w13c >> 26 & 1) && p.contract_month == 8 && int(rng.below(1000)) < 32) {
+      left.push_back(idx);
+      continue;
+    }
     if (retire) retirees.push_back(idx);
   }
   std::vector<uint8_t> regen(n, 0);
@@ -2126,6 +2191,14 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
     Player& p = w.players[idx];
     if (!on_loan[idx] && club_of[idx] >= 0 && !w.teams[size_t(club_of[idx])].user) set_morale(p, std::min(100, p.morale + 1));
     p.w13c &= ~0x30u;
+  }
+  for (uint32_t idx : left) {
+    Player& p = w.players[idx];
+    erase_everywhere(idx);
+    club_of[idx] = -1;
+    p.contract_year = 0; p.contract_month = 0;
+    p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;
+    w.dev[idx].state = 4;
   }
   // 4. Winter retirement flags for the 1 February window, rolled on 30 June (probe 42: 562 of the 6,251 month-1 club
   // players, from 7 % at 27 to 38 % at 36, none under 26). Rolled here when the world does not hold them yet.
@@ -2181,7 +2254,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
     p.contract_year = 0; p.contract_month = 0;
     int32_t to = -1;
     if (from >= 0) {
-      const uint32_t r = rng.below(628);
+      const uint32_t r = rng.below(607);  // 607 replaced club retirees on probe 42 (a further 20 left as free records); probe 47: 492 placed of 649, the same share
       if (r < 423) to = from;
       else if (r < 462 && !placed_clubs.empty()) to = int32_t(placed_clubs[rng.below(uint32_t(placed_clubs.size()))]);
     }
@@ -2199,6 +2272,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng) {
     ++rep.retired;
   }
   rep.retired_ids = std::move(retirees);
+  rep.left_ids = std::move(left);
   // 7. The other switch-day deals (28 club moves and 6 loans, behaviour model).
   auto tw = transfer_world(w, t);
   rep.deals = apply_deals(w, pes::transfer::run_switch_day(tw, rng), rng);
@@ -2281,7 +2355,7 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
   const auto deals = pes::transfer::run_winter_day(tw, rng);
   std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;
   for (const auto& d : deals) if (d.player < n) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
-  apply_deals(w, deals, rng);
+  apply_deals(w, deals, rng, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
 }
 

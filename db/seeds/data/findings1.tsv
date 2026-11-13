@@ -172,3 +172,4 @@
 0x14298e788	table	Competition_Calendar_DatesReg106	probable	no	reg 106 dates (2, 5 and 8 January 2022); probe 45 records 7011-7016 equal (2026-11-09)
 0x14298e7b0	table	Competition_Calendar_DatesReg108	probable	no	reg 108 date row {177, 53, 2} = 27 June; probe 42 equal (2026-11-12)
 0x1427efef0	table	PlayerEvent_MoraleTable	guess	no	player-event morale amounts (+10, +5, +1 entries) feeding Player_AddMorale (2026-11-12)
+0x14298e2b0	table	Competition_Calendar_DatesReg35	probable	no	World Cup knockout dates (10 rows, flag-1 rows used); probe 47 records equal (2026-11-13)

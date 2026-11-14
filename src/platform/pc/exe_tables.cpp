@@ -223,6 +223,14 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
 pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
   t.rating = read_rating_tables(exe);
+  {  // ComAgent_RenewContracts: contract years by tier * 3 + age class (0x1427EC4E0), squad-average fallback (0x1427F5A68)
+    const std::string y = pe_read(exe, 0x1427EC4E0, 24 * 4), f = pe_read(exe, 0x1427F5A68, 32);
+    if (y.size() == 24 * 4 && f.size() == 32) {
+      for (size_t i = 0; i < 24; ++i) t.renew.years[i] = int32_t(pe_u32(y, i * 4));
+      for (size_t i = 0; i < 32; ++i) t.renew.avg_fallback[i] = uint8_t(f[i]);
+      t.renew.loaded = true;
+    }
+  }
   t.dev = read_dev_tables(exe);
   t.season_dev = read_season_dev_tables(exe);
   t.regen = read_regen_tables(exe);

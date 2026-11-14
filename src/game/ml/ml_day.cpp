@@ -13,6 +13,7 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/renewal.h"
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
 #include "competition/worldcup_draw.h"
@@ -2188,6 +2189,14 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   auto erase_everywhere = [&](uint32_t idx) {
     for (Team& tm : w.teams) tm.roster.erase(std::remove(tm.roster.begin(), tm.roster.end(), idx), tm.roster.end());
   };
+  // 0. The CPU agents' renewals come first on the step (ComAgent_RenewContracts, run from ComAgent_DailyWork on the day of event 3):
+  // exact rule and order (renewal.h; the club tiers are the one part a capture cannot check). Without the tables the fitted model of
+  // step 5 runs instead.
+  const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
+  if (exact_renew) {
+    const auto r = renew_contracts(w, t, make_date(int(w.date & 0xFFFF), 7, 1), true, {}, rng);
+    rep.renewed += r.renewed;
+  }
   std::vector<uint8_t> on_loan(n, 0);  // +0x14A bit 0 before the returns: no morale step for a player who was on loan
   for (size_t i = 0; i < n; ++i) on_loan[i] = w.players[i].f14a & 1;
   // 1. Loan returns (ContractExpiry_HandleEvent, message 0x10C000D; probe 42: 396 of 402 loans ending 2021-06-30 are back at
@@ -2293,7 +2302,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
     }
   // 5. Contract renewals of CPU clubs (behaviour model, probe 42: 2,700 of 8,700 summer and 600 of 6,250 winter contracts
   // that were not retiring were extended): see kRenewPct. The user club's contracts are not touched (the user decides).
-  for (Team& tm : w.teams) {
+  if (!exact_renew) for (Team& tm : w.teams) {
     if (!is_club(tm) || tm.user) continue;
     for (uint32_t idx : tm.roster) {
       Player& p = w.players[idx];
@@ -2467,8 +2476,10 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
     const int row = club_of[idx] >= 0 ? 0 : 1;
     if (int(rng.below(1000)) < kWinterFlag[row][std::min(p.age, 40) - 26]) p.w13c |= 1u << 26;
   }
-  // 3. Renewals of CPU clubs.
-  for (size_t k = 0; k < w.teams.size(); ++k) {
+  // 3. Renewals of CPU clubs: the game's rule when the tables are there (renewal.h; the world still holds the ages before the ageing).
+  const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
+  if (exact_renew) renew_contracts(w, t, make_date(new_year, 1, 1), false, {}, rng, nullptr, 1);
+  else for (size_t k = 0; k < w.teams.size(); ++k) {
     Team& tm = w.teams[k];
     if (!is_club(tm) || tm.user) continue;
     for (uint32_t idx : tm.roster) {

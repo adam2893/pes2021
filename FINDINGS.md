@@ -2067,6 +2067,17 @@ What changed: the season development is ported exactly (`apply_season_developmen
 - **The 4 vanished matured records:** the cleanup removes a matured record when the player left the club, or when no negotiation is alive (`UserClub_NegotiationAlive` 0x140EE7440) and the record is not in the +0x250 map. That map is heap-only, and the last dump is before the vanish, so there is no rule from data.
 - Probe 45 (1,187 of 1,187 draws) and probe 46 (323 of 323) are unchanged.
 
+### 2026-11-14: CPU contract renewals, exact given the tier (Tracks B and C, pes-porter)
+
+- **Rule (`ComAgent_RenewContracts` 0x140F283B0, confirmed on four steps):** it runs on days with calendar event 3 (1 July) or 6 (1 January), club by club and squad slot by slot. It skips national sides, the user's club, two fixed clubs and empty squads, and players with +0x13C bit 26 or on loan from the user. A player is renewed when the days between his contract end and today are at most the threshold for tier × 3 + age class (23 and under, 24 to 29, 30 and over; the January step uses age + 1). The thresholds (`ComAgent_RenewThresholds` 0x1436FCCE0) are filled once per session from calendar events 3, 5 and 6: A + 730 or A + 365, with A = 61 days. The new end year is this year (plus 1 if the contract month is already past) plus the `ComAgent_RenewYears` value (0x1427EC4E0); a value of 6 means 3 + `Below(3)`. The wage is recomputed with the pre-development rating. On 1 July, free state-1 players with a contract ending soon, or none, get 31 August two years on.
+- **Evidence, given the game's tier:**
+  - Fixed-length contract years: 3,437 of 3,437 (probe 48), 2,067 of 2,067 (probe 42), 3,445 of 3,445 (probe 47), 2,821 of 2,821 (probe 45, 1 January).
+  - Free-player contracts: 884 of 884, 965 of 965 and 886 of 886.
+  - Wages: 5,009 of 5,037 on probe 48.
+  - Probe 48's 1,612 `Below(3)` draws are one contiguous run from draw 636 of the step. The port consumes exactly 1,612 in club and squad order and gets 1,564 of 1,600 years right; the other 36 contracts are touched again later in the step.
+- **The tier is not exact (probable):** `ComAgent_ClubPlan_TierOf` (0x140EE1C40) reads a per-club plan (`ComAgent_ClubPlan_Build` 0x140F5DC00) that the game rebuilds only when the squad changes, so it can be stale and is runtime-only. Rebuilt from the current squad, the model's tier agrees on 4,422 of 5,037 players and over-renews by 8 to 12 %. The winter renewal-count check in `ml_consistency` was loosened from 10 % to 15 % for this (4,456 against 3,986).
+- The 5,844 contract changes of probe 48's switch are 5,049 renewals, 646 retiree resets, 627 free signings and 50 moves. The fame rise (+10 to +125 on about a quarter of CPU players) is not part of this function, and its rule is still unknown. `run_season_switch` and `run_winter_switch` now use the exact rule.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

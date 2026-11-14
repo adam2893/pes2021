@@ -98,6 +98,7 @@ function	Match_GetTeamBySide	0x140b00840	0x140b00840	49 63 C0 8B 4C 81 14 48 8B 
 function	Lineup_CriterionC1	0x140b51c90	0x140b51c90	40 53 48 83 EC 20 48 8B D9 C7 44 24 40 00 00 00 00 8B CA E8 ?? ?? ?? ?? 8B D0 4C 8D 44 24 40 48 8B CB E8 ?? ?? ?? ?? 8B 44 24 40
 function	Random_MT_BoundedDraw	0x140ed46c0	0x140ed46c0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 0F 1F 00 48 8B 1F
 function	Random_MT_Refill	0x140ed4a00	0x140ed4a00	4C 8B D1 4C 8D 89 C4 09 00 00 41 BB E3 00 00 00
+function	ComAgent_ClubPlan_TierOf	0x140ee1c40	0x140ee1c40	48 83 EC 28 8B 05 ?? ?? ?? ?? 44 8B C0
 function	UserClub_NegotiationAlive	0x140ee7440	0x140ee7440	48 89 54 24 10 55 56 57 41 56 41 57 48 8B EC 48 83 EC 70
 function	UserClub_Tracker_AddSlot	0x140ef4490	0x140ef4490	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 48 85 C0 75 ?? 48 8B 8F 20 04 00 00
 function	SdComponent_PostDeal_A	0x140ef6fe0	0x140ef6fe0	44 89 44 24 18 55 53 56 57 41 54 41 56 41 57 48 8D 6C 24 D9
@@ -126,6 +127,7 @@ function	ComAgent_SearchPassLayers	0x140f28240	0x140f28240	40 55 56 57 41 54 41 
 function	ComAgent_RenewContracts	0x140f283b0	0x140f283b0	40 55 53 56 57 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 8D 55 48
 function	ComAgent_PlanTransfer	0x140f29a50	0x140f29a50	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D0 48 81 EC 30 01 00 00 48 C7 45 08 FE FF FF FF
 function	ComAgent_SearchPassClubs	0x140f2b310	0x140f2b310	40 55 56 41 54 41 55 41 56 41 57 48 83 EC 28
+function	ComAgent_ClubPlan_RebuildOnChange	0x140f2b670	0x140f2b670	89 54 24 10 4C 8B DC 57 48 81 EC 00 02 00 00
 function	MLMode_PendingEvents_Helper	0x140f2b830	0x140f2b830	48 8B C1 48 89 54 24 10 48 8B 89 28 02 00 00
 function	MLMode_PendingEvents_Find	0x140f2c370	0x140f2c370	48 89 54 24 10 53 48 83 EC 20 48 8B DA
 function	MLMode_PendingEvents_ClearAll	0x140f2d6f0	0x140f2d6f0	48 83 EC 28 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 00
@@ -141,6 +143,8 @@ function	ContractStation_Step	0x140f51530	0x140f51530	48 85 D2 0F 84 ?? ?? ?? ??
 function	ContractStation_PostDeal_C	0x140f54df0	0x140f54df0	48 85 D2 0F 84 ?? ?? ?? ?? 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 78 FF FF FF
 function	ContractStation_PostMessage11	0x140f55960	0x140f55960	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 48 8B EC 48 83 EC 50
 function	ContractStation_HandleMessage	0x140f56090	0x140f56090	48 83 EC 28 4C 8B C9 48 85 D2 0F 84 ?? ?? ?? ??
+function	ComAgent_ClubPlan_Invalidate	0x140f5da70	0x140f5da70	40 53 48 83 EC 20 44 8B 01 48 8B D9 8B 05 ?? ?? ?? ?? 41 8B D0 33 D0 F7 C2 FF 3F 00 00 75 ?? 44 33 C0 41 F7 C0 00 C0 FF FF 75 ??
+function	ComAgent_ClubPlan_Build	0x140f5dc00	0x140f5dc00	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 0B 8B D1
 function	PlayerEvent_Cond_First	0x140f5ebb0	0x140f5ebb0	48 89 54 24 10 48 83 EC 28 E8 ?? ?? ?? ?? 48 8B 54 24 38 48 8B 48 48 E8 ?? ?? ?? ?? 8B 88 48 01 00 00 C1 E9 11
 function	PlayerEvent_Cond_Last	0x140f5fa90	0x140f5fa90	48 89 54 24 10 48 83 EC 28 48 8D 4C 24 40
 function	Random_ShuffleMsvc	0x140f62140	0x140f62140	40 56 41 54 48 83 EC 58 4C 8B CA 48 89 94 24 88 00 00 00
@@ -549,6 +553,7 @@ site	sub_1408A9242@wiki_ChangeControlMode	0x1408a93b0	0x1408a93b0	E8 ?? ?? ?? ??
 site	Std_ShuffleU64@Next	0x140f19fd5	0x140f19fd5	8B C0 48 3B 43 10 77 ?? 0F B6 4B 08 48 0B F8 80 C1 FF 48 D3 E6 48 03 F6 48 0B 73 10 48 3B F5 72 ?? 33 D2 48 8B C6 49 F7 F7 48 8B C8 4C 8B C2 33 D2 48 8B C7 49 F7 F7 48 3B C1 72 ?? 4C 3B C5 75 ?? 49 8B 06
 site	ScoutComponent@DailyBelow1000	0x140f1ddd9	0x140f1ddd9	3B C5 7D ?? 8B 0D ?? ?? ?? ?? 48 8B 07
 site	ScoutComponent_Step@Below2	0x140f1eaba	0x140f1eaba	F7 D8 45 1B ED 41 83 C5 02 0F 57 C0
+site	ComAgent_RenewContracts@Below3	0x140f28759	0x140f28759	44 8D 48 03 8B 4D 50 44 8B C3 8B D1
 site	Random_ShuffleMsvc@Next	0x140f621e5	0x140f621e5	8B C0 48 3B C6 77 ?? 49 8D 4C 24 FF
 site	PlayerEvent_Roll@Below10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
 site	PlayerEvent_Roll@Param	0x140f628d3	0x140f628d3	02 C3 48 8D 4C 24 28 88 46 1D E8 ?? ?? ?? ??

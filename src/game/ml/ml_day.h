@@ -170,6 +170,10 @@ struct World {
   // apart from the live lists and copies them over on the 31 December build (FillEntrantLists).
   std::map<int, std::vector<uint32_t>> next_entrants;
   std::map<uint32_t, int> club_rank_byte;          // club-ranking table: team handle -> byte +0xE
+  // The renewal threshold table (0x1436FCCE0) is filled by the first ComAgent_RenewContracts call of a session and never again, from the
+  // calendar as it stood then (renewal.h); a captured world cannot know that call's calendar, so a caller may seed it.
+  std::array<int32_t, 24> renew_thr{};
+  bool renew_thr_set = false;
   uint32_t date = 0;                               // today's date word
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
@@ -200,7 +204,16 @@ std::vector<uint32_t> make_playoff(World& w, const std::vector<uint32_t>& order,
 // the bracket order of SetEntrantsAndQueue; empty when there is no playoff. probable (read, no positive capture).
 std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows);
 
+// ComAgent_RenewContracts' tables (renewal.h): the new contract length by club tier * 3 + age class (0x1427EC4E0) and the squad
+// average a club falls back on (0x1427F5A68, one byte pair per club-ranking byte; the first byte of the pair is the value).
+struct RenewTables {
+  std::array<int32_t, 24> years{};
+  std::array<uint8_t, 32> avg_fallback{};
+  bool loaded = false;
+};
+
 struct MlTables {
+  RenewTables renew;
   pes::team::RatingTables rating;
   pes::team::DevTables dev;
   pes::team::RegenTables regen;           // the regen reset's tables (regen.h); incomplete: the fitted regen model

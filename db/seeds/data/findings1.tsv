@@ -179,3 +179,6 @@
 0x1412dd6e6	site	MLSeason_DevelopPlayer@Below1000	confirmed	no	the season development draw; 354785 draws on probe 48's switch step (2026-11-13)
 0x14133d717	site	Finance_SeasonReset@Below21A	confirmed	no	first Below(21) of the season-figure reset on the switch step (probe 48 log) (2026-11-14)
 0x14133d778	site	Finance_SeasonReset@Below21B	confirmed	no	second Below(21) of the season-figure reset (2026-11-14)
+0x1427ec4e0	table	ComAgent_RenewYears	confirmed	no	new contract length by tier * 3 + age class (0,0,0 / 3,6,2 x3 / 2,2,1 / 2,0,0 x2 / 0,0,0); 6 means 3 + Below(3) (2026-11-14)
+0x1436fcce0	global	ComAgent_RenewThresholds	probable	no	runtime table of day thresholds by tier * 3 + class, filled once per session from calendar events 3, 5 and 6 (2026-11-14)
+0x140f28759	site	ComAgent_RenewContracts@Below3	confirmed	no	the 3 + Below(3) draw of a six-year table value; 1612 contiguous draws on probe 48 (2026-11-14)

@@ -443,3 +443,7 @@
 0x140f66d30	PlayerEvent_PickClubs_Finish	probable	no	dedups, shuffles and writes at most row +0xC clubs (5 for types 10, 15, 16; 1 otherwise) (2026-11-14)
 0x140f635b0	PlayerEvent_PickClubs_Candidates	guess	no	candidate club list of the club pick; not ported (2026-11-14)
 0x140ee7440	UserClub_NegotiationAlive	guess	no	non-zero while a negotiation for the player is alive; keeps a matured record (2026-11-14)
+0x140ee1c40	ComAgent_ClubPlan_TierOf	probable	no	tier (1-7) of a player in his club's cached plan: starters 1 or 2 against the starters' average rating, bench and under-20s 3-7 (2026-11-14)
+0x140f5dc00	ComAgent_ClubPlan_Build	probable	no	builds the per-club plan the tier comes from; rebuilt only when the squad changes, runtime-only (2026-11-14)
+0x140f2b670	ComAgent_ClubPlan_RebuildOnChange	guess	no	rebuilds a club plan after a squad change (2026-11-14)
+0x140f5da70	ComAgent_ClubPlan_Invalidate	guess	no	marks a club plan stale (2026-11-14)

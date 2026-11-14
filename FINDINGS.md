@@ -2096,6 +2096,20 @@ Reading and measurement only; nothing ported, and the model reproduces 0 of the 
 - **Tie-breaks (probable):** regulation flag 13 (reg 118) uses head-to-head points, then head-to-head goal difference; flags 3, 8 and 11 stay on goal difference. A split league's new list uses the group table with first-phase points halved and rounded to even, plus the group's own points; ties go to head-to-head over both phases.
 - **Not resolved:** reg 91's second club (the game takes the cup runner-up, the model the league runner-up; its regulation words equal reg 88's); reg 2's order before the shuffle (the right clubs, not in slot-table order); 4 of the EL (reg 5) clubs; the standings comparator itself, which sits behind a relocated stub and is not read; the split-league group stage in a free run.
 
+### 2026-11-15: the user's youth list at the switch, and the youth pool's development (Tracks B and C, pes-porter)
+
+- **Youth-pool development (confirmed):** the development port was right; the tests' skip rule was wrong. A state-3 record under 20 is skipped (it is in the user's tracked list). From age 20, `Retirement_PostPlayerLeaves` has already made it state 4, so it is developed and then replaced. With that, the non-replaced youth-pool records equal the game on 74 of 74 (was 5 of 74), and the block makes 354,785 draws against 354,785 logged.
+- **Youth-list intake (`YouthManager_PostPlayerLeaves` 0x140FABF10, confirmed on probe 48):** the list holds at most 40.
+  - The youth under 20 are sorted by position rating, best first, and the best max(20, 40 − candidates) stay; the rest are released and replaced like retirees. Probe 48: 20 kept and 11 released, both sets equal.
+  - The candidates are retirees whose former club (+0x160) is the user's, or who have a class below 6 with +0x148 bit 19 clear and either the user club's country or a rating within −5 to +1 of the user's top-eleven average.
+  - Sorted best first, every n-th candidate is taken (n = candidates / free slots) until the list holds 40: 20 of 20 picks equal, in call order.
+  - Each pick is reset, then draws 23 or 28 potential values (`YouthManager_DrawPotential` 0x140FABB60), stored at EditData +0x16BF710 (entries of 0x170 bytes): 490 of 490 values equal.
+  - The earlier "22 retirees first" was not a rule: it was these 20 picks plus the first two ordinary retirees in record order.
+  - With the intake in place: reset order and age adjustment 816 of 816, kept or freed 647 of 647 (was 641 of 646), contract years 515 of 515. Retirees at the user club draw no `Below(10)`.
+  - On probes 42 and 47 (no draws logged) the kept and released sets are equal; the picks are 20 of 20 and 12 of 20, because the retirees' post-development ratings are unknown there.
+- **Fame rise (probable, not ported):** `ML_FameAwards_OnEvent` (0x141320710) runs on calendar events and gives a whole squad +25 or +10 by the class of its first competition slot (31 of 31 clubs expected +10 got it; 21 of 32 expected +25, the other 11 had empty slots in the dump), and winner awards of +20 to +100 (`ML_FameAwards_Winners` 0x14131F430), through `Player_AddFame` (0x141508630). The user's flat +295 includes winner awards.
+- **Unverified:** the star-retiree pick (one `Below(100)`; no such retiree in probe 48); the 3 % of retirees left free, still a fitted draw.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

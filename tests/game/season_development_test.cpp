@@ -4,8 +4,8 @@
 // ability must equal dump 6, and the draws must be the logged ones (all Below(1000) at that site, in a run of the same length).
 // Which records are skipped is the caller's rule (see ml_day.cpp): states 5 and 6, the user club's players who are still its
 // players afterwards (the game checks before the day's transfers; 7 of the user's 38 left and were developed) and
-// unplaced state-3 records unless they retire (flag +0x14A bit 3 and replaced afterwards). Records from 17195 on (the youth pool)
-// are reported, not asserted: they also change through the regen/intake blocks and their bookkeeping is not decoded.
+// state-3 records (the user's youth list) under age 20: from 20 on they have been made retirees (state 4) before the development,
+// so they are developed and replaced. Records from 17195 on (the youth pool) follow the same rule: all of them are asserted.
 // Needs PES_DATA and PES_PRIVATE; skips otherwise.
 #include <cstdio>
 #include <cstdlib>
@@ -84,7 +84,7 @@ int main() {
     const bool repl = B.players[i].age < pa.age;
     bool skip = state == 5 || state == 6;
     if (user[i] && B.players[i].team0 == pa.team0) skip = true;
-    if (state == 3 && !(pa.f14a & 8 && repl)) skip = true;
+    if (state == 3 && pa.age < 20) skip = true;
     auto cmp = [&] {
       for (int id = 0xE; id <= 0x27; ++id) if (id != 0x20 && A.dev[i].f[size_t(id)] != B.dev[i].f[size_t(id)]) return false;
       return true;
@@ -102,19 +102,20 @@ int main() {
     bool eq = true;
     for (int id = 0xE; id <= 0x27; ++id) if (id != 0x20) eq = eq && d.ability[size_t(pes::team::dev_ability_index(id))] == B.dev[i].f[size_t(id)];
     if (i < 17195) { ok += eq; bad += !eq; if (!eq && !first_bad) first_bad = i; }
-    else { tail_ok += eq; tail_bad += !eq; }
+    else { tail_ok += eq; tail_bad += !eq; }  // the youth pool
   }
   rng.trace = nullptr;
   std::printf("players developed exact %ld / %ld (records < 17195, first mismatch %zu); youth pool tail %ld / %ld; replaced %ld;\n"
               "skipped %ld (unchanged %ld); draws made %zu, logged %zu\n",
               ok, ok + bad, first_bad, tail_ok, tail_ok + tail_bad, replaced, skipped, skipped_same, trace.size(), run);
   CHECK(bad == 0 && ok >= 16000);
+  CHECK(tail_bad == 0 && tail_ok >= 70);  // 74 of 74 non-replaced youth-pool records
   // Skipped players never changed (apart from the replaced ones, which are not skipped).
   CHECK(skipped_same >= skipped - 40);
-  // Draw sequence: bounds all 1000 and the same count up to the youth pool's undecoded part.
+  // Draw sequence: bounds all 1000 and the same count (the whole run, youth pool included).
   bool bounds = true;
   for (size_t k = 0; k < trace.size() && k < run; ++k) bounds = bounds && trace[k] == draws[i0 + k].bound;
   CHECK(bounds);
-  CHECK(trace.size() + 200 >= run && trace.size() <= run + 200);
+  CHECK(trace.size() == run);
   return fails ? 1 : 0;
 }

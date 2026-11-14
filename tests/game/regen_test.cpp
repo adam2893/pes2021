@@ -4,6 +4,7 @@
 // only effect is the age adjustment, which must be the one the logged generator value picks. Needs PES_DATA and PES_PRIVATE.
 #include <cstdio>
 #include <cstdlib>
+#include <set>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -12,6 +13,7 @@
 #include "pc/exe_tables.h"
 #include "ml/finance.h"
 #include "team/regen.h"
+#include "team/youth_intake.h"
 
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
@@ -57,13 +59,14 @@ int main() {
   size_t run = 0;
   while (i0 + run < draws.size() && draws[i0 + run].site == 0x1412DD6E6) ++run;
   // Generator values of the regen draws (site 0x1415351CF, bound 100) and the state before the development.
-  std::vector<uint32_t> regen_roll, roll10, roll3, roll2;  // the block's draws by site: reset 0x1415351CF, keep 0x140FD1DD6, contract 0x140F2BC62, free 0x140FD22FB
+  std::vector<uint32_t> regen_roll, roll10, roll3, roll2, pot_vals;  // the block's draws by site: reset 0x1415351CF, keep 0x140FD1DD6, contract 0x140F2BC62, free 0x140FD22FB
   {
     auto r = rng;
     for (size_t i = 0; i < draws.size() && i < i0 + run + 3000; ++i) {
       const uint32_t v = r.below(draws[i].bound ? draws[i].bound : 1);
       if (i < i0 + run) continue;
       if (draws[i].site == 0x1415351CF) regen_roll.push_back(v);
+      if (draws[i].site == 0x141530746) pot_vals.push_back(v);  // the youth-list entry's potential table
       if (draws[i].site == 0x140FD1DD6) roll10.push_back(v);
       if (draws[i].site == 0x140F2BC62) roll3.push_back(v);
       if (draws[i].site == 0x140FD22FB) roll2.push_back(v);
@@ -82,6 +85,7 @@ int main() {
   for (const auto& tm : A.teams) if (tm.user) { for (uint32_t i : tm.roster) user[i] = 1; break; }
 
   struct Rep { size_t idx; std::array<int32_t, pes::team::kGetters> f; };
+  std::vector<std::array<int32_t, pes::team::kGetters>> post(A.players.size());
   std::vector<Rep> reps;
   for (size_t i = 0; i < A.players.size(); ++i) {
     const auto& pa = A.players[i];
@@ -89,18 +93,20 @@ int main() {
     const bool repl = B.players[i].age < pa.age;
     bool skip = state == 5 || state == 6;
     if (user[i] && B.players[i].team0 == pa.team0) skip = true;
-    if (state == 3 && !(pa.f14a & 8 && repl)) skip = true;
+    if (state == 3 && pa.age < 20) skip = true;  // the youth list; from age 20 the players are retirees (state 4) and are developed
     pes::team::DevPlayer d;
     d.age = pa.age;
     for (int id = 0xE; id <= 0x27; ++id) if (id != 0x20) d.ability[size_t(pes::team::dev_ability_index(id))] = A.dev[i].f[size_t(id)];
     if (!skip) pes::team::apply_season_development_exact(d, tab, pa.age_adj, pa.growth, A.dev[i].f[0xD] != 0, rng);
+    std::copy_n(A.dev[i].f.begin(), post[i].size(), post[i].begin());  // the abilities when the youth intake runs
+    for (int id = 0xE; id <= 0x27; ++id) if (id != 0x20) post[i][size_t(id)] = d.ability[size_t(pes::team::dev_ability_index(id))];
     if (!repl) continue;
     Rep r{i, {}};
     std::copy_n(A.dev[i].f.begin(), r.f.size(), r.f.begin());
     for (int id = 0xE; id <= 0x27; ++id) if (id != 0x20) r.f[size_t(id)] = d.ability[size_t(pes::team::dev_ability_index(id))];
     reps.push_back(r);
   }
-  // The youth pool (records 17195 on) also changes through the user's youth list; its abilities are reported, not asserted.
+  long pool_ok = 0, pool_n = 0;
   long ok = 0, ok_growth = 0, ok_all = 0, n_main = 0, f13_ok = 0, wage_ok = 0, wage_n = 0, wage_stored = 0;
   const auto rawB = slurp(dir + "edit48_6.bin");
   std::vector<int> club_b(B.players.size(), -1);  // index of the club (kind != 0, not a national side) that holds the record in dump 6
@@ -115,7 +121,7 @@ int main() {
     const uint32_t nw = pes::team::regen_reset(f, pa.age, pa.growth, tab, rt, rg, A.dev[r.idx].f[0x30], dummy);
     bool eq = true;
     for (int id = 0xE; id <= 0x27; ++id) if (id != 0x20) eq = eq && f[size_t(id)] == B.dev[r.idx].f[size_t(id)];
-    if (r.idx >= 17195) continue;
+    if (r.idx >= 17195) { ++pool_n; pool_ok += eq; if (!eq) { std::printf("pool reset %zu differs:", r.idx); for (int id = 0xE; id <= 0x27; ++id) if (id != 0x20 && f[size_t(id)] != B.dev[r.idx].f[size_t(id)]) std::printf(" %x:%d/%d", id, f[size_t(id)], B.dev[r.idx].f[size_t(id)]); std::printf(" state %d age %d word A %x new %x B %x reg %d\n", int(pa.w13c & 0xF), pa.age, pa.growth, nw, pb.growth, A.dev[r.idx].f[0]); } continue; }  // the youth pool: abilities only
     ++n_main;
     {  // The reset record's f13c and wage (FUN_140EEA9C0 -> FUN_1415683B0 -> FUN_1415681C0): rating of the reset abilities, the club it stays at.
       const int rating = pes::team::player_rating(f, rt) & 0xFF;
@@ -145,8 +151,76 @@ int main() {
   std::printf("f13c of the reset record (signing_f13c): %ld of %ld; wage (player_value, kept: own club, free: none): %ld of %ld, %ld with a stored value skipped\n", f13_ok, n_main, wage_ok, wage_n, wage_stored);
   CHECK(f13_ok == n_main && wage_ok == wage_n && wage_n + wage_stored == n_main && wage_stored <= 3);
 
-  // Draw order. The user's youth list takes 22 retirees first (their resets draw before the rest; B state 3, plus records 82 and 97,
-  // found by alignment: the only pair that makes the rest line up); the others are handled in record order.
+  std::printf("youth-pool resets: abilities exact %ld of %ld\n", pool_ok, pool_n);
+  // The two others (17204, 17218) differ by +1 in one ability (0x26) after a correct reset: probable cause, the next day's youth
+  // roll (ML_YoungPlayer_WeeklyRoll, 3,836 draws on day 181, which dump 6 includes) on a tracked player; 17213, kept, shows the same +1.
+  CHECK(pool_n == 14 && pool_ok >= 12);
+
+  // The user's youth list (youth_intake.h): who stays, who is released, who is signed in, and in which order.
+  const pes::ml::Team* ut = nullptr;
+  for (const auto& tm : A.teams) if (tm.user) { ut = &tm; break; }
+  CHECK(ut != nullptr);
+  auto st = [&](const pes::ml::World& w, size_t i) { return int(w.players[i].w13c & 0xF); };
+  auto intake_player = [&](size_t i) {
+    std::array<int32_t, pes::team::kGetters> g = post[i];
+    pes::team::IntakePlayer q;
+    q.id = uint32_t(i);
+    q.rating = pes::team::position_rating(g, rt, 0xD, 2);
+    q.cls = std::min(7, A.dev[i].f[0x30]);
+    q.user_loan = A.players[i].loan_owner == ut->handle;
+    q.same_region = A.players[i].f144 == uint32_t(ut->country);
+    q.flag19 = A.players[i].f148 >> 19 & 1;
+    return q;
+  };
+  std::vector<pes::team::IntakePlayer> youth, retired;
+  std::set<size_t> repl_set;
+  for (const auto& r : reps) repl_set.insert(r.idx);
+  for (size_t i = 0; i < A.players.size(); ++i)
+    if (st(A, i) == 3 && A.players[i].age < 20) youth.push_back(intake_player(i));
+  for (const auto& r : reps) if (!(st(A, r.idx) == 3 && A.players[r.idx].age < 20)) retired.push_back(intake_player(r.idx));
+  std::vector<uint8_t> user_ratings;
+  for (uint32_t i : ut->roster) user_ratings.push_back(uint8_t(pes::team::player_rating(post[i], rt) & 0xFF));
+  const int user_rating = pes::team::team_rating(user_ratings);
+  pes::competition::Xorshift128 idle;
+  idle.s = {1, 2, 3, 4};
+  std::vector<uint32_t> idle_trace;
+  idle.trace = &idle_trace;
+  const auto intake = pes::team::youth_intake(youth, retired, user_rating, idle);
+  CHECK(idle_trace.empty());  // no class 6 or 7 retiree: the game logged no star-pick draw either
+  std::set<size_t> kept_exp, released_exp, picked_exp;
+  for (size_t i = 0; i < A.players.size(); ++i) {
+    if (st(A, i) == 3 && A.players[i].age < 20) (st(B, i) == 3 ? kept_exp : released_exp).insert(i);
+    if (st(A, i) != 3 && st(B, i) == 3) picked_exp.insert(i);
+  }
+  std::printf("user rating %d; youth list: kept %zu of %zu, released %zu of %zu, picked %zu of %zu\n", user_rating, intake.keep.size(),
+              kept_exp.size(), intake.release.size(), released_exp.size(), intake.pick.size(), picked_exp.size());
+  CHECK(std::set<size_t>(intake.keep.begin(), intake.keep.end()) == kept_exp && kept_exp.size() == 20);
+  CHECK(std::set<size_t>(intake.release.begin(), intake.release.end()) == released_exp && released_exp.size() == 11);
+  CHECK(std::set<size_t>(intake.pick.begin(), intake.pick.end()) == picked_exp && picked_exp.size() == 20);
+  // The order of the picks and their potential tables: each pick draws one Below(10000) per id, and the entry of the youth list
+  // (EditData +0x16BF710, 82 entries of 0x170 bytes, the id at +0, the 16-bit value of field n at +0x16 + 2n) holds the draw.
+  const auto rawB2 = slurp(dir + "edit48_6.bin");
+  size_t pv = 0, pot_ok = 0, pot_n = 0;
+  for (uint32_t idx : intake.pick) {
+    size_t entry = 82;
+    for (size_t e = 0; e < 82; ++e) {
+      const size_t o = 0x16BF710 + e * 0x170;
+      if (u32at_raw(rawB2, o + 4) != 0 && (u32at_raw(rawB2, o) & 0xFFFF) == idx) entry = e;
+    }
+    CHECK(entry < 82);
+    for (int id : pes::team::youth_potential_ids(tab, A.dev[idx].f[0xD] != 0)) {
+      ++pot_n;
+      if (entry < 82 && pv < pot_vals.size()) {
+        const size_t o = 0x16BF710 + entry * 0x170 + 0x16 + 2 * size_t(id);
+        pot_ok += (u32at_raw(rawB2, o) & 0xFFFF) == pot_vals[pv];
+      }
+      ++pv;
+    }
+  }
+  std::printf("potential-table draws equal the stored entries: %zu of %zu (logged %zu)\n", pot_ok, pot_n, pot_vals.size());
+  CHECK(pot_n == pot_vals.size() && pot_ok == pot_n);
+
+  // Draw order. The picks are reset first (with the potential draws), then every other retiree, released youth included, in record order.
   auto pick = [&](uint32_t roll, int cls) {
     int sum = 0;
     for (const auto& row : rg.rows) {
@@ -156,21 +230,23 @@ int main() {
     return 0;
   };
   auto badj = [&](size_t idx) { return int(int32_t(B.players[idx].growth << 4) >> 28); };
-  std::vector<size_t> rest;
-  for (const auto& r : reps) if ((B.players[r.idx].w13c & 0xF) != 3 && r.idx != 82 && r.idx != 97) rest.push_back(r.idx);
-  CHECK(regen_roll.size() == reps.size() && rest.size() + 22 == reps.size());
+  std::vector<size_t> order(intake.pick.begin(), intake.pick.end()), rest;
+  for (const auto& r : reps) if (!picked_exp.count(r.idx)) rest.push_back(r.idx);
+  order.insert(order.end(), rest.begin(), rest.end());
+  CHECK(regen_roll.size() == reps.size() && order.size() == reps.size());
   size_t adj_ok = 0;
-  for (size_t k = 0; k < rest.size() && 22 + k < regen_roll.size(); ++k) adj_ok += pick(regen_roll[22 + k], A.dev[rest[k]].f[0x30]) == badj(rest[k]);
-  std::printf("age adjustment from the logged Below(100), record order after the first 22: %zu of %zu\n", adj_ok, rest.size());
-  CHECK(adj_ok == rest.size());
+  for (size_t k = 0; k < order.size() && k < regen_roll.size(); ++k) adj_ok += pick(regen_roll[k], A.dev[order[k]].f[0x30]) == badj(order[k]);
+  std::printf("age adjustment from the logged Below(100), in the game's order: %zu of %zu\n", adj_ok, order.size());
+  CHECK(adj_ok == order.size());
   // Kept at the club or freed: a Below(10) per retiree with a club (+0x164 of dump 5 is the club handle, all ones for none); below 8 keeps
-  // him (state 0 in dump 6). The first logged draw belongs to a retiree outside this list (82 or 97).
+  // him (state 0 in dump 6). The released youth with a parent club draw too.
   auto u32at = [&](const std::vector<uint8_t>& e, size_t o) { return uint32_t(e[o]) | uint32_t(e[o + 1]) << 8 | uint32_t(e[o + 2]) << 16 | uint32_t(e[o + 3]) << 24; };
   const auto rawA = slurp(dir + "edit48_5.bin");
-  size_t k10 = 1, keep_ok = 0, with_club = 0;
+  size_t k10 = 0, keep_ok = 0, with_club = 0;
   std::vector<size_t> freed;
   for (size_t idx : rest) {
-    if (u32at(rawA, idx * 0x17C + 0x164) == 0xFFFFFFFFu) { freed.push_back(idx); continue; }
+    // A retiree without a club, or at the user's club, draws nothing and is freed (the user's own flagged players: 317, ...).
+    if (u32at(rawA, idx * 0x17C + 0x164) == 0xFFFFFFFFu || u32at(rawA, idx * 0x17C + 0x164) == ut->handle) { freed.push_back(idx); continue; }
     ++with_club;
     const bool keep = k10 < roll10.size() && roll10[k10++] < 8;
     keep_ok += keep == ((B.players[idx].w13c & 0xF) == 0 && B.players[idx].contract_year != 0);

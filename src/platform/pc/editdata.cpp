@@ -151,6 +151,9 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.f14a = e[p + 0x14A];
     if (u16(e, p + 0x16C) != 0xFFFF) pl.loan_end = u32(e, p + 0x16C);  // cleared: 0xFFFF (2 bytes) or 0xFFFFFFFF
     pl.loan_owner = u32(e, p + 0x160);
+    pl.club164 = u32(e, p + 0x164);
+    pl.f144 = u16(e, p + 0x144);
+    pl.f148 = u32(e, p + 0x148);
     pl.team0 = u32(e, p + 0x12C);
     pl.w13c = u32(e, p + 0x13C);
     {

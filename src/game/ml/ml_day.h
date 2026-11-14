@@ -72,6 +72,9 @@ struct Player {
   uint32_t f14a = 0;             // +0x14A: bit 0 = no daily event roll, bits 1 / 2 = transfer / loan listed (cheat-table labels, guess)
   uint32_t loan_end = 0;         // +0x16C date word (year | month << 16 | day << 24); 0 = not on loan (the game stores 0xFFFFFFFF)
   uint32_t loan_owner = 0xFFFFFFFFu;  // +0x160: parent club handle while on loan, else the previous club
+  uint32_t club164 = 0xFFFFFFFFu;     // +0x164: the club the record belongs to (a youth-list player keeps his parent club here)
+  uint32_t f144 = 0;                  // +0x144 (u16): region, compared with the user club's country by the youth intake
+  uint32_t f148 = 0;                  // +0x148 (bit 19: excluded from the youth intake's first list)
 };
 
 struct Team {

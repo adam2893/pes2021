@@ -456,3 +456,8 @@
 0x140f2bce0	ComAgent_PickWindow	probable	no	one Below(100): below 50 picks the first transfer-window date still ahead, else the reverse order (read 2026-11-14, not replayed)
 0x140f2bb30	ComAgent_ContractLength	probable	no	table minimum by age class plus Below(max - min + 1) (read 2026-11-14, not replayed)
 0x140fb5510	PlayerSearch_FillPositionQuotas	guess	no	per search process: loops build and sample until the per-position quotas are met (read 2026-11-14, not replayed)
+0x140fabf10	YouthManager_PostPlayerLeaves	confirmed	no	user youth-list intake at the switch: keeps the best max(20, 40 - candidates) youth under 20, releases the rest, then takes every n-th eligible retiree until the list holds 40; probe 48 kept 20, released 11, picks 20 of 20 (2026-11-15)
+0x140fabb60	YouthManager_DrawPotential	confirmed	no	23 or 28 Below(10000) potential draws for a youth pick, stored at the tracked entry; probe 48 490 of 490 values (2026-11-15)
+0x141508630	Player_AddFame	probable	no	signed add to the fame field (+0x13C bits 6-17), clamped 0..3000 (2026-11-15)
+0x141320710	ML_FameAwards_OnEvent	probable	no	calendar-event driven fame awards: +25 or +10 to a whole squad by the class of its first competition slot, plus winner awards (2026-11-15)
+0x14131f430	ML_FameAwards_Winners	guess	no	winner fame awards (+20, +25, +50, +100); not ported (2026-11-15)

@@ -21,6 +21,8 @@
 #include "team/condition.h"
 #include "team/development.h"
 #include "team/injury.h"
+#include "team/rating.h"
+#include "team/youth_intake.h"
 #include "transfer/transfer_model.h"
 
 namespace pes::ml {
@@ -2321,31 +2323,69 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
       ++rep.renewed;
     }
   }
-  // 6. Regens. With the exe's tables the game's order runs (Retirement_YouthPath 0x140FD1A30 and the reset 0x141534CC0, read 2026-11-13;
-  // regen_test on probe 48): per retiree in record order, one Below(10) for a club player (8 and 9 send him to the free list, the rest keep
-  // him at his club) and the reset's Below(100); then one Below(3) contract draw per player kept at a club (record order), then one
-  // Below(2) per free player (state 2 on 0, else 1). The record keeps the retiree's name and is reset to age 16 (regen_reset). Not modelled:
-  // the 22 retirees the user's youth list takes first (state 3, their own order), the few kept players the game turns into free ones.
+  // 6. Regens. With the exe's tables the game's order runs (YouthManager_PostPlayerLeaves 0x140FABF10, Retirement_YouthPath 0x140FD1A30 and
+  // the reset 0x141534CC0, read 2026-11-13 and 2026-11-15; regen_test and youth_intake_test on probes 42, 47 and 48): the user's youth list
+  // first (youth_intake.h: 20 picks reset with potential draws, 11 young players released and replaced like retirees), then per retiree in
+  // record order one Below(10) for a CPU club's player (8 and 9 send him to the free list, the rest keep him at his club) and the reset's
+  // Below(100); then one Below(3) contract draw per player kept at a club (record order), then one Below(2) per free player (state 2 on 0,
+  // else 1). The record keeps the retiree's name and is reset to age 16 (regen_reset). Not modelled: the star pick of the intake (a class
+  // 6 or 7 retiree), the few kept players the game turns into free ones.
   // Wage and f13c: the game's rule (finance.h player_value, signing_f13c). Without tables: the fitted regen model of probe 42.
   const bool exact_regen = t.regen.complete() && t.season_dev.complete() && t.rating.complete();
   std::vector<uint32_t> kept, freed;
   if (exact_regen) {
-    // The user's youth list takes about 3 % of the club retirees first (probe 48: 22 of 646; state 3, no club, no Below(10); the game's
-    // rule for the choice is not read, so the share is fitted and the pick random).
-    std::vector<uint32_t> youth, order;
-    for (uint32_t idx : retirees) (club_of[idx] >= 0 && rng.below(1000) < 34 ? youth : order).push_back(idx);
-    order.insert(order.begin(), youth.begin(), youth.end());
-    const size_t n_youth = youth.size();
+    // The user's youth list (YouthManager_PostPlayerLeaves, youth_intake.h; probe 48: the 20 picks, their order and the 11 released
+    // equal the game's). The picks are reset first, with a potential-table draw each; the released youth players then retire like
+    // the others (their parent club, +0x164, decides whether the Below(10) draw applies); every other retiree follows in record order.
+    std::vector<uint32_t> picks;
+    {
+      const Team* ut = nullptr;
+      for (const Team& tm : w.teams) if (tm.user) { ut = &tm; break; }
+      if (ut) {
+        auto intake_player = [&](uint32_t idx) {
+          std::array<int32_t, pes::team::kGetters> g;
+          std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+          pes::team::IntakePlayer q;
+          q.id = idx;
+          q.rating = pes::team::position_rating(g, t.rating, 0xD, 2);
+          q.cls = std::min(7, w.dev[idx].f[0x30]);
+          q.user_loan = w.players[idx].loan_owner == ut->handle;
+          q.same_region = w.players[idx].f144 == uint32_t(ut->country);
+          q.flag19 = w.players[idx].f148 >> 19 & 1;
+          return q;
+        };
+        std::vector<pes::team::IntakePlayer> youth, retired;
+        for (uint32_t idx = 0; idx < n; ++idx)
+          if (w.dev[idx].present && (w.players[idx].w13c & 0xF) == 3 && !regen[idx]) youth.push_back(intake_player(idx));
+        for (uint32_t idx : retirees) retired.push_back(intake_player(idx));
+        std::vector<uint8_t> user_ratings;
+        for (uint32_t idx : ut->roster) user_ratings.push_back(uint8_t(rating_of(w, idx, t)));
+        const auto in = pes::team::youth_intake(std::move(youth), std::move(retired), pes::team::team_rating(user_ratings), rng);
+        picks = in.pick;
+        for (uint32_t idx : in.release) {
+          retirees.push_back(idx);
+          const uint32_t h = w.players[idx].club164;
+          if (h != 0xFFFFFFFFu && (h & 0x3FFF) < w.teams.size() && w.teams[h & 0x3FFF].handle == h && is_club(w.teams[h & 0x3FFF])) club_of[idx] = int32_t(h & 0x3FFF);
+        }
+        std::sort(retirees.begin(), retirees.end());
+      }
+    }
+    std::vector<uint32_t> order = picks;
+    for (uint32_t idx : retirees) if (std::find(picks.begin(), picks.end(), idx) == picks.end()) order.push_back(idx);
+    const size_t n_youth = picks.size();
     for (size_t k = 0; k < order.size(); ++k) {
       const uint32_t idx = order[k];
       const int32_t from = club_of[idx];
       const bool is_youth = k < n_youth;
-      const bool stay = !is_youth && from >= 0 && rng.below(10) < 8;
+      // The game frees a retiree of the user's club or without a club at once; only a CPU club's retiree draws (probe 48: 647 draws).
+      const bool stay = !is_youth && from >= 0 && !w.teams[size_t(from)].user && rng.below(10) < 8;
       erase_everywhere(idx);
       std::array<int32_t, pes::team::kGetters> g;
       std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
       Player& p = w.players[idx];
       p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
+      if (is_youth)  // the new youth-list entry's potential table: one Below(10000) per field (the table itself is not kept)
+        for ([[maybe_unused]] int id : pes::team::youth_potential_ids(t.season_dev, w.dev[idx].f[0xD] != 0)) rng.below(10000);
       p.age_adj = int(int32_t(p.growth << 4) >> 28);
       for (int id : kAbilityIds) w.dev[idx].f[size_t(id)] = g[size_t(id)];
       p.age = 16;

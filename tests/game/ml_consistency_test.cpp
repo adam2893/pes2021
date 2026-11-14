@@ -621,7 +621,9 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
   std::set<uint32_t> gr, mr(sw.retired_ids.begin(), sw.retired_ids.end()), ml(sw.left_ids.begin(), sw.left_ids.end());
   mr.insert(ml.begin(), ml.end());
   for (size_t i = 0; i < a0.players.size(); ++i)
-    if (g.dev[i].present && ((a0.players[i].age >= 20 && g.players[i].age == 16) || (a0.players[i].w13c >> 26 & 1 && a_club[i] && !g_club[i] && a0.players[i].contract_month == 8))) gr.insert(uint32_t(i));
+    // The youth players the user's list releases (state 3, under 20, not state 3 afterwards) are replaced too (youth_intake.h).
+    if (g.dev[i].present && ((a0.players[i].age >= 20 && g.players[i].age == 16) || (a0.players[i].age < 20 && (a0.players[i].w13c & 0xF) == 3 && (g.players[i].w13c & 0xF) != 3 && g.players[i].age == 16) ||
+                             (a0.players[i].w13c >> 26 & 1 && a_club[i] && !g_club[i] && a0.players[i].contract_month == 8))) gr.insert(uint32_t(i));
   long miss = 0, extra = 0;
   for (uint32_t i : gr) miss += !mr.count(i);
   for (uint32_t i : mr) extra += !gr.count(i);

@@ -594,6 +594,7 @@ site	Competition_Season_DrawRegulation69Pool@ret_from_PoolShuffle	0x14135970a	0x
 site	Competition_Season_DrawRegulation69Pool@call_shuffle_out	0x14135986e	0x14135986e	E8 ?? ?? ?? ?? 90 48 8B 55 D0 48 85 D2 74 ?? C7 45 C0 02 00 00 00 48 8D 4D C0 E8 ?? ?? ?? ?? 90 B0 01
 site	Competition_Season_DrawRegulation69Pool@ret_from_OutputShuffle	0x141359873	0x141359873	90 48 8B 55 D0 48 85 D2 74 ?? C7 45 C0 02 00 00 00 48 8D 4D C0 E8 ?? ?? ?? ?? 90 B0 01
 site	Competition_Season_OrderUserLeague@ret_from_ShuffleTeams	0x141366b1b	0x141366b1b	0F 57 C0 F3 0F 7F 45 07 4D 8B FD 4C 89 6D 17
+site	Competition_Season_OrderUserLeague@Below5	0x141366b47	0x141366b47	48 8B CB 83 E1 01 48 03 CB 48 D1 E9
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??
 site	Random_ShuffleTeams@Below	0x14152cd70	0x14152cd70	8B D8 48 8B CF 49 2B CF 48 C1 F9 02
 site	Competition_TeamList_SortByValueDesc@ret_from_TeamKey	0x14152dedc	0x14152dedc	44 0F B6 F0 44 89 75 48 48 8D 45 48

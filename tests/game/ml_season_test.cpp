@@ -59,7 +59,8 @@ int main() {
   const auto start = slurp(std::string(priv) + "/probe38/edit38_5.bin");
   const auto end = slurp(std::string(priv) + "/probe40/edit40_15.bin");
   if (start.empty() || end.empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
-  const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  tab.derbies = pes::platform::read_derbies(data);
   CHECK(tab.complete());
 
   pes::ml::World w = pes::platform::load_ml_world(start);
@@ -236,8 +237,9 @@ int main() {
           if (n) std::printf("  no list for reg %d (type %d kind %d): %zu records\n", r, rw->second.type, rw->second.kind, n);
         }
       }
+      const auto keys = pes::ml::season_team_keys(v, tab);  // the cup sort sees the squads before the development
       const auto sw = pes::ml::run_season_switch(v, tab, r2);
-      const auto br = pes::ml::run_season_build(v, tab, r2);
+      const auto br = pes::ml::run_season_build(v, tab, r2, &keys);
       std::printf("switch 1 July 2022: retired %zu, renewed %zu; build: %zu regulations touched, %zu lists, %zu regulations filed, %zu records filed "
                   "(records %zu -> %zu), %zu undated\n", sw.retired, sw.renewed, br.touched, br.lists_set, br.regs_filed, br.records_filed, records_before,
                   v.matches.size(), br.undated);

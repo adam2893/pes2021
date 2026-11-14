@@ -221,6 +221,8 @@ struct MlTables {
   std::vector<pes::team::YoungRollRow> roll;
   pes::team::BoostPhaseTable boost;
   std::vector<pes::competition::RivalPair> rivals;
+  std::vector<pes::pesdb::Derby> derbies;                  // Derby.bin records (from the game's data, not the exe): the user league's related clubs
+  std::map<unsigned, std::vector<int32_t>> pot_tables;     // DrawPots slot tables by entrant count (national cup draws); empty when not loaded
   PlayerEventTables pe;        // PlayerEvent_Roll's type rows and age curves (not part of complete())
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
   FinanceTables finance;

@@ -2,13 +2,16 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <iterator>
+#include <tuple>
 #include <set>
 
 #include "competition/derby.h"
 #include "competition/fixtures.h"
 #include "competition/league_order.h"
 #include "ml/continental_next.h"
+#include "team/rating.h"
 
 namespace pes::ml {
 namespace {
@@ -76,6 +79,46 @@ bool contains(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.b
 // off probe 47 (one switch); the lower league is checked against the upper's +0x7E ("division below") word.
 struct Pair { int upper, lower, moving, playoff; };
 constexpr Pair kPairs[] = {{17, 79, 3, 83}, {18, 82, 3, 85}, {19, 80, 3, 84}, {20, 81, 2, 0}};
+
+// A split league's group table for the next season's list. The second-phase group table carries the first phase's points halved,
+// rounded to even (probe 48: 5191 over 2010 needs 23.5 -> 24 and 24.5 -> 24; every other group of 3 leagues follows), plus the
+// group's own points; goals are not carried. Equal points: head-to-head points over both phases, then head-to-head goal difference
+// (probe 48: 5226 over 1832, 2069 over 1208), then the group's goal difference and goals. probable (one season, 3 groups of ties).
+std::vector<uint32_t> split_group(const World& w, int group_reg, int first_phase_reg) {
+  using pes::competition::PlayedMatch;
+  auto matches_of = [&](int id) {
+    std::vector<PlayedMatch> pm;
+    for (const Match& m : w.matches)
+      if (m.reg == id && (m.played || m.recorded) && m.home != kInv && m.away != kInv) pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
+    return pm;
+  };
+  const auto own_matches = matches_of(group_reg), first_matches = matches_of(first_phase_reg);
+  const auto own = pes::competition::league_table(own_matches, pes::competition::TieBreak::GoalDifference);
+  const auto first = pes::competition::league_table(first_matches, pes::competition::TieBreak::GoalDifference);
+  struct R { uint32_t t; int pts, h2h, h2h_gd, gd, gf; };
+  std::vector<R> v;
+  for (const auto& r : own) {
+    int carried = 0;
+    for (const auto& f : first) if (f.team == r.team) carried = int(std::lrint(f.points * 0.5));
+    v.push_back({r.team, r.points + carried, 0, 0, r.goals_for - r.goals_against, r.goals_for});
+  }
+  for (R& a : v)
+    for (const auto* ms : {&own_matches, &first_matches})
+      for (const PlayedMatch& m : *ms) {
+        const bool home = m.home == a.t, away = m.away == a.t;
+        if (!home && !away) continue;
+        const uint32_t other = home ? m.away : m.home;
+        const auto o = std::find_if(v.begin(), v.end(), [&](const R& x) { return x.t == other; });
+        if (o == v.end() || o->pts != a.pts) continue;
+        const int gf = home ? m.home_goals : m.away_goals, ga = home ? m.away_goals : m.home_goals;
+        a.h2h += gf > ga ? 3 : gf == ga ? 1 : 0;
+        a.h2h_gd += gf - ga;
+      }
+  std::stable_sort(v.begin(), v.end(), [](const R& a, const R& b) { return std::make_tuple(-a.pts, -a.h2h, -a.h2h_gd, -a.gd, -a.gf) < std::make_tuple(-b.pts, -b.h2h, -b.h2h_gd, -b.gd, -b.gf); });
+  std::vector<uint32_t> out;
+  for (const R& r : v) out.push_back(r.t);
+  return out;
+}
 
 }  // namespace
 
@@ -152,7 +195,58 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
   return recs;
 }
 
-std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng) {
+std::vector<int> fill_order(const World& w, const std::vector<int>& regs);
+
+std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t) {
+  std::map<uint32_t, int> keys;
+  for (const Team& tm : w.teams) {
+    std::vector<uint8_t> r;
+    for (uint32_t idx : tm.roster) {
+      if (w.players[idx].w13c >> 26 & 1) continue;  // a player flagged to retire does not count (probe 48: 13 of 13 cup sorts with this, 3 without)
+      std::array<int32_t, pes::team::kGetters> g;
+      std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+      r.push_back(uint8_t(pes::team::player_rating(g, t.rating)));
+    }
+    keys[tm.handle] = pes::team::team_rating(r);
+  }
+  return keys;
+}
+
+// The draws of the build, in the order the game fills the regulations (probe 48, the 364 Random_ShuffleTeams draws: the user league
+// 18 + Below(5), the cups 23..28, 53, 122..142 as sorted pots of 4, the CL qualifiers 16, the cup of reg 59 last). `keys` are the team
+// ratings the cup sort uses (the game's are the pre-development ones); computed from the world when null.
+void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uint32_t>>& out, Xorshift128& rng, const std::map<uint32_t, int>* keys) {
+  std::map<uint32_t, int> own;
+  if (!keys) { own = season_team_keys(w, t); keys = &own; }
+  std::vector<int> ids;
+  for (const auto& [id, l] : out) ids.push_back(id);
+  const Team* u = w.user_team();
+  for (int r : fill_order(w, ids)) {
+    auto& l = out[r];
+    const World::RegWords& rw = *reg_of(w, r);
+    if (rw.type == 1 && u && contains(l, u->handle)) {
+      pes::competition::LeagueOrderQueries q;
+      q.is_cpu = [&](uint32_t h) { const Team* tm = w.team_of(h); return !(tm && tm->user); };
+      q.related = [&](uint32_t a, uint32_t b) { return pes::competition::is_related(t.derbies, a, b); };
+      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pes::competition::rival_eligible(t.rivals, a, b); };
+      pes::competition::order_user_league(l, q, rng);
+    } else if (rw.type == 3 && period_of(rw) == 2) {
+      // The entrants are the feeder lists as they stand now (the user's league is already ordered), joined in id order.
+      std::vector<uint32_t> joined;
+      for (const auto& [id, c] : w.reg_words)
+        if (id != r && c.type == 1 && (period_of(c) == 1 || period_of(c) == 12) && area_of(c) == area_of(rw) && conf_of(c) == conf_of(rw) && out.count(id))
+          joined.insert(joined.end(), out[id].begin(), out[id].end());
+      if (!joined.empty()) l = joined;
+      pes::competition::sort_by_key_desc(l, [&](uint32_t h) { const auto it = keys->find(h); return uint8_t(it == keys->end() ? 0 : it->second); });
+      if (const auto tb = t.pot_tables.find(unsigned(l.size())); tb != t.pot_tables.end()) pes::competition::draw_pots(l, tb->second, rng);
+    } else if (r == 2) {
+      pes::competition::shuffle_teams(l, rng);
+    }
+  }
+}
+
+std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
+                                                  const std::map<int, std::vector<uint32_t>>& given) {
   std::map<int, std::vector<uint32_t>> out;
   std::vector<int> regs;
   for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
@@ -189,7 +283,10 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
       std::vector<uint32_t> l;
       for (int per : {13, 14})
         for (const auto& [id, c] : w.reg_words)
-          if (c.type == 1 && c.kind == rw.kind && period_of(c) == per) { for (const auto& row : carried_table(w, id)) l.push_back(row.team); break; }
+          if (c.type == 1 && c.kind == rw.kind && period_of(c) == per) {
+            for (uint32_t h : split_group(w, id, r)) l.push_back(h);
+            break;
+          }
       // shortcut: the day driver does not file the split's group stage (Competition_Playoff_BuildSplit is not ported), so a free
       // run has no group tables: the league's own table stands for the whole order.
       for (uint32_t h : table_of(w, r)) if (!contains(l, h)) l.push_back(h);
@@ -201,15 +298,17 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
     if (rw.type != 6) continue;
     for (const auto& [id, c] : w.reg_words) if (c.type == 1 && c.kind == rw.kind && period_of(c) == 12 && out.count(id)) out[r] = out[id];
   }
-  // National cups: the same clubs, a new draw.
+  // National cups: the entrants are the new lists of the leagues of the same area, joined in id order (probe 48: the 14 cup draws
+  // of the switch, 330 draws); the draw itself happens in draw_lists, in fill order.
   for (int r : regs) {
     const World::RegWords& rw = *reg_of(w, r);
-    const auto old = w.reg_teams.find(r);
-    if (rw.type == 3 && period_of(rw) == 2 && old != w.reg_teams.end()) {
-      auto l = old->second;
-      pes::competition::shuffle_teams(l, rng);
-      out[r] = l;
-    }
+    if (rw.type != 3 || period_of(rw) != 2) continue;
+    std::vector<uint32_t> l;
+    for (const auto& [id, c] : w.reg_words)
+      if (c.type == 1 && (period_of(c) == 1 || period_of(c) == 12) && area_of(c) == area_of(rw) && conf_of(c) == conf_of(rw) && out.count(id))
+        l.insert(l.end(), out[id].begin(), out[id].end());
+    if (l.empty()) if (const auto old = w.reg_teams.find(r); old != w.reg_teams.end()) l = old->second;
+    if (!l.empty()) out[r] = l;
   }
   // Super cups: league champion and cup winner of the same area.
   for (int r : regs) {
@@ -247,22 +346,14 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
     std::vector<uint32_t> l2 = slot_qualifiers(w, t, 2, &twins, taken, false);
     l2.erase(std::remove(l2.begin(), l2.end(), el), l2.end());
     for (; p < fresh_pool.size() && p < 6; ++p) if (!contains(l2, fresh_pool[p])) l2.push_back(fresh_pool[p]);
-    pes::competition::shuffle_teams(l2, rng);  // the qualifier draw (DrawByRegulation, logged on probe 47 but not replayed)
     std::vector<uint32_t> l5 = slot_qualifiers(w, t, 5, &twins, taken, true);
     out[3] = l3;
     out[2] = l2;
     out[5] = l5;
   }
 
-  // The user's league is shuffled (Competition_Season_OrderUserLeague).
-  if (const Team* u = w.user_team()) {
-    pes::competition::LeagueOrderQueries q;
-    q.is_cpu = [&](uint32_t h) { const Team* tm = w.team_of(h); return !(tm && tm->user); };
-    q.related = [](uint32_t, uint32_t) { return false; };  // shortcut: Derby.bin is not in the World; the rival slot is not placed
-    q.rival_eligible = [&](uint32_t a, uint32_t b) { return pes::competition::rival_eligible(t.rivals, a, b); };
-    for (auto& [id, l] : out)
-      if (reg_of(w, id)->type == 1 && contains(l, u->handle)) pes::competition::order_user_league(l, q, rng);
-  }
+  for (const auto& [id, l] : given) out[id] = l;
+  draw_lists(w, t, out, rng, keys);
   return out;
 }
 
@@ -299,9 +390,10 @@ std::vector<int> fill_order(const World& w, const std::vector<int>& regs) {
   return out;
 }
 
-SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng) {
+SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
+                                   const std::map<int, std::vector<uint32_t>>& given) {
   SeasonBuildReport R;
-  auto lists = season_lists(w, t, rng);
+  auto lists = season_lists(w, t, rng, keys, given);
   std::vector<int> regs;
   for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
   regs = fill_order(w, regs);

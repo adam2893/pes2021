@@ -226,7 +226,7 @@ std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg) {
         m.away != pes::competition::kInvalidTeamHandle)
       pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
   const auto it = w.reg_words.find(reg);
-  return pes::competition::league_table(pm, it != w.reg_words.end() && (it->second.w30c >> 8 & 0xF) == 2);
+  return pes::competition::league_table(pm, it != w.reg_words.end() ? pes::competition::tie_break_of_flag(it->second.w30c >> 8 & 0xF) : pes::competition::TieBreak::GoalDifference);
 }
 
 // Table of a second-phase league (periods 13 to 15): the game's standings carry the first phase's results (the

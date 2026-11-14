@@ -6,6 +6,7 @@
 #include <tuple>
 
 #include "pc/pe_read.h"
+#include "vfs/vfs.h"
 
 namespace pes::platform {
 
@@ -220,6 +221,13 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
   return out;
 }
 
+std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir) {
+  pes::vfs::Vfs vfs;
+  vfs.mount_game(data_dir);
+  const auto b = vfs.read("common/etc/pesdb/Derby.bin");
+  return pes::pesdb::parse_derbies(b.data(), b.size());
+}
+
 pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
   t.rating = read_rating_tables(exe);
@@ -238,6 +246,8 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.pe = read_player_event_tables(exe);
   t.boost = read_boost_phase_table(exe);
   t.rivals = read_rival_pairs(exe);
+  for (unsigned n : {4u, 6u, 8u, 10u, 12u, 14u, 16u, 18u, 20u, 24u, 32u, 39u, 40u, 41u, 42u, 43u, 44u, 45u, 46u, 47u, 48u})
+    if (auto st = read_slot_table(exe, n); !st.empty()) t.pot_tables[n] = std::move(st);
   // Competition_Calendar_GetRoundDates case 0x38 copies 12 entries {day of year, round, flags} from 0x14298E6B0;
   // NationalTeam_DutyStamina takes the latest of these days as the duty date.
   const std::string cal = pe_read(exe, 0x14298E6B0, 12 * 12);

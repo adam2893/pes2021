@@ -123,6 +123,42 @@ static std::optional<std::array<int, 2>> logged_finance_draws(const std::string&
   return out;
 }
 
+// The team ratings the build's cup sort saw: the squads after the step's transfers (the game's, dump after) with the records the end-of-step block
+// replaces still on their old club, the ratings of the dump before the step (the development comes after the build); players flagged to retire
+// do not count (season_team_keys). The model's own transfers differ from the game's, and the sort is sensitive to them.
+static std::map<uint32_t, int> build_time_keys(const World& A0, const World& F, const MlTables& tab) {
+  World X = A0;
+  std::vector<char> replaced(A0.players.size(), 0);
+  for (size_t i = 0; i < A0.players.size() && i < F.players.size(); ++i) replaced[i] = F.players[i].age == 16 && A0.players[i].age >= 20;
+  for (size_t ti = 0; ti < X.teams.size(); ++ti) {
+    std::vector<uint32_t> r;
+    for (uint32_t idx : F.teams[ti].roster) if (idx < replaced.size() && !replaced[idx]) r.push_back(idx);
+    for (uint32_t idx : A0.teams[ti].roster) if (idx < replaced.size() && replaced[idx]) r.push_back(idx);
+    X.teams[ti].roster = r;
+  }
+  return season_team_keys(X, tab);
+}
+
+// The generator state before draw number `index` (0-based) of probe 48's day-180 step: the logged start state advanced one step per logged draw.
+static std::optional<std::array<uint32_t, 4>> logged_state_at(const std::string& log, size_t index) {
+  std::ifstream f(log);
+  if (!f) return std::nullopt;
+  pes::competition::Xorshift128 r;
+  bool in = false, want = false, have = false;
+  size_t n = 0;
+  for (std::string l; std::getline(f, l);) {
+    if (l.rfind("DAY ", 0) == 0) { in = l.find("day=180 ") != std::string::npos; want = in; continue; }
+    if (!in) continue;
+    if (want && l.rfind("S ", 0) == 0) { for (size_t k = 0; k < 4; ++k) r.s[k] = uint32_t(std::stoul(l.substr(2 + 9 * k, 8), nullptr, 16)); want = false; have = true; }
+    else if (have && ((l.rfind("B ", 0) == 0 && l.size() > 10) || l.rfind("N ", 0) == 0)) {
+      if (n == index) return r.s;
+      r.next();
+      ++n;
+    }
+  }
+  return std::nullopt;
+}
+
 // PES_DEVFIT: counts of the switch's ability moves (+1 / -1) by band, per probe, to refit src/game/team/development.cpp.
 struct DevCount { long n[2][17][25] = {}, up[2][17][25] = {}, dn[2][17][25] = {}; };
 static std::map<int, DevCount> g_devfit;
@@ -822,6 +858,10 @@ static void check_build(const World& m, const World& g, const World& a0, const S
     extra += c.extra;
   }
   std::printf("  build report: touched %zu, lists %zu, freed regs %zu, filed regs %zu, records filed %zu, freed %zu, undated %zu\n", br.touched, br.lists_set, br.regs_freed, br.regs_filed, br.records_filed, br.records_freed, br.undated);
+  long inexact = 0, sides = 0;
+  for (auto& [f, c] : by) { inexact += c.same_set + c.wrong + c.absent_bad; sides += c.rec_sides; }
+  note("build_lists_inexact", inexact, "regulations whose model list is not the game's in order", p);
+  note("build_sides_wrong", sides, "records of touched regulations whose sides differ from the game's", p);
   note("build_lists_wrong", total_wrong, "regulations whose model list holds other clubs than the game's", p);
   note("build_records_missing", idx_missing, "game records of touched regulations absent from the model", p);
   note("build_records_extra", extra, "model records of touched regulations absent from the game", p);
@@ -930,7 +970,69 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
     else if (p.probe == 42) fd = std::array<int, 2>{7, 17};
     else fd = std::array<int, 2>{19, 4};
     sw = run_season_switch(w, tab, rng, fd ? &*fd : nullptr);
-    g_build = run_season_build(w, tab, rng);
+    // The build's draws start at draw 148,665 of probe 48's step (after the CPU agents' block and the two Below(21)); they end before the
+    // season development at 161,406 (the first 0x1412DD6E6 draw). The other pairs have no draw log, so their draws are not the game's.
+    const auto keys = build_time_keys(A0, F, tab);
+    std::optional<std::array<uint32_t, 4>> end_state;
+    World wg = w;  // probe 48: the same build with the lists the rules do not reproduce yet given (below)
+    pes::competition::Xorshift128 rg = rng;
+    if (p.probe == 48) {
+      const std::string lg = dir + "/probe48/run48.log";
+      if (const auto st = logged_state_at(lg, 148665)) rng.s = rg.s = *st;
+      end_state = logged_state_at(lg, 161406);
+    }
+    std::vector<uint32_t> trace;
+    if (std::getenv("PES_DRAWDIFF")) rng.trace = &trace;
+    g_build = run_season_build(w, tab, rng, &keys);
+    rng.trace = nullptr;
+    if (p.probe == 48 && end_state) {
+      // Draw order and filing, checked with the game's own lists for regs 91 (super cup), 5 (EL) and 2 (CL qualifiers, given as the game shuffled
+      // them: the shuffle of the logged state is inverted, 16 draws from 148,665 + 19 + 306): the generator ends in the logged state at draw
+      // 161,406 and every record of the touched regulations has the game's sides.
+      const auto s2 = logged_state_at(dir + "/probe48/run48.log", 148665 + 19 + 306);
+      std::vector<uint32_t> in2;
+      if (s2 && F.reg_teams.count(2)) {
+        pes::competition::Xorshift128 r;
+        r.s = *s2;
+        const auto& out = F.reg_teams.at(2);
+        std::vector<uint32_t> ks;
+        for (size_t n = out.size(); n > 0; --n) ks.push_back(r.below(uint32_t(n)) % uint32_t(n));
+        for (size_t i = out.size(); i-- > 0;) {
+          if (in2.size() > ks[i]) { in2.push_back(in2[ks[i]]); in2[ks[i]] = out[i]; } else in2.push_back(out[i]);
+        }
+      }
+      std::map<int, std::vector<uint32_t>> given{{2, in2}, {5, F.reg_teams.at(5)}, {91, F.reg_teams.at(91)}};
+      const auto bg = run_season_build(wg, tab, rg, &keys, given);
+      note("build_given_end_state", rg.s != *end_state, "generator state after the build with the game's regs 2, 5, 91 differs from the log at draw 161,406", p);
+      long bad = 0, n = 0;
+      std::map<uint32_t, const Match*> gm;
+      for (const Match& x : F.matches) gm[x.record] = &x;
+      for (const Match& x : wg.matches) {
+        const auto it = gm.find(x.record);
+        if (it == gm.end() || it->second->reg != x.reg) continue;
+        ++n;
+        bad += !(x.home == it->second->home && x.away == it->second->away && x.round == it->second->round && x.date == it->second->date);
+      }
+      std::printf("  build with the game's regs 2, 5, 91: %zu records filed, %ld of the world's %ld records share an index and regulation with the game's, sides/round/date differ on %ld\n", bg.records_filed, n, long(wg.matches.size()), bad);
+      note("build_given_records_differ", bad, "records of the given-list build that differ from the game's in sides, round or date", p);
+    }
+    if (std::getenv("PES_DRAWDIFF") && p.probe == 48) {
+      // Bounds of the game's draws 148,665 to 161,405 against the model's: the first divergence.
+      std::ifstream f(dir + "/probe48/run48.log");
+      bool in = false;
+      size_t n = 0;
+      std::vector<std::pair<uint32_t, uint64_t>> gd;
+      for (std::string l; std::getline(f, l);) {
+        if (l.rfind("DAY ", 0) == 0) { in = l.find("day=180 ") != std::string::npos; continue; }
+        if (!in) continue;
+        if (l.rfind("B ", 0) == 0 && l.size() > 10) { const size_t sp = l.find(' ', 2); if (n >= 148665 && n < 161406) gd.push_back({uint32_t(std::stoull(l.substr(2, sp - 2))), std::stoull(l.substr(sp + 1), nullptr, 16)}); ++n; }
+        else if (l.rfind("N ", 0) == 0) { if (n >= 148665 && n < 161406) gd.push_back({0, std::stoull(l.substr(2), nullptr, 16)}); ++n; }
+      }
+      std::printf("   draws: model %zu game %zu\n", trace.size(), gd.size());
+      size_t i = 0;
+      while (i < trace.size() && i < gd.size() && trace[i] == gd[i].first) ++i;
+      std::printf("   first bound divergence at %zu (game bound %u site %llx, model bound %u)\n", i, i < gd.size() ? gd[i].first : 0, i < gd.size() ? (unsigned long long)gd[i].second : 0ULL, i < trace.size() ? trace[i] : 0);
+    }
     g_tab = &tab;
   }
   compare(w, F, p, A0, is_switch ? &sw : nullptr);
@@ -977,7 +1079,8 @@ int main() {
     return fails ? 1 : 77;
   }
   g_exe = std::string(data) + "/../PES2021.exe";
-  const auto tab = pes::platform::read_ml_tables(g_exe);
+  auto tab = pes::platform::read_ml_tables(g_exe);
+  tab.derbies = pes::platform::read_derbies(data);
   if (!tab.complete()) { std::printf("tables incomplete\n"); return 1; }
   int done = 0;
   {
@@ -1063,6 +1166,13 @@ int main() {
     // record that follows them (match_fields).
     for (int pr : {42, 47}) { eq("build_records_missing", pr, -1); eq("build_records_extra", pr, -1); eq("build_records_round_date_leg", pr, -1); eq("match_extra", pr, -1); eq("match_missing", pr, -1); }
     le("build_lists_wrong", 22, 42, 2); le("build_lists_wrong", 11, 47, 1);
+    // Probe 48 (the same switch with every draw logged): the draws of the build (user league, cups, qualifiers, kick-offs, venues) run in the
+    // game's order. With the game's lists for regs 2, 5 and 91 (the rules do not reproduce them yet) the generator ends in the logged state at
+    // draw 161,406 and all records of the world equal the game's. With the derived lists only regs 2, 5 and 91 differ in order or clubs, so
+    // 17 of 6,333 records differ in sides (the 16 children of reg 2 and the one of reg 91; the 11 inexact lists are regs 2, 5, 91 and 8 children
+    // of reg 2); the cup sort's team keys use the game's squads of that step.
+    eq("build_given_end_state", 48, -1); eq("build_given_records_differ", 48, -1);
+    le("build_lists_inexact", 11, 48, 1); le("build_sides_wrong", 17, 48, 1);
   }
   if (std::getenv("PES_DRIFT"))
     for (auto& [k, s] : g_stat) std::printf("%-22s pairs %2d equal %2d mismatches %ld  %s\n", k.c_str(), s.pairs, s.equal, s.total, s.first.c_str());

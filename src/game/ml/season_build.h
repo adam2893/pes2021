@@ -37,7 +37,17 @@ struct SeasonBuildReport {
 };
 
 // The new lists by regulation id (see above). Draws (cup shuffles, the user league) come from `rng`.
-std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+// The draws run in the game's fill order (draw_lists): user league, national cups (team-rating sort, then pots of 4), CL qualifiers, reg 59.
+// `keys` (team handle -> rating byte) are the cup sort's keys; the game takes them before the season development, so a caller that has
+// developed the squads already passes the earlier ones. Null: computed from the world.
+// `given`: lists the caller knows better than the rules (a test that replays a logged switch gives the lists the rules do not reproduce yet:
+// regs 2 (as the game shuffles it), 5 and 91); they replace the derived ones before the draws, so each draw still runs on the given list.
+std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, pes::competition::Xorshift128& rng,
+                                                  const std::map<uint32_t, int>* keys = nullptr,
+                                                  const std::map<int, std::vector<uint32_t>>& given = {});
+
+// Team handle -> team rating (best-11 average of the player ratings, 40..99) of every team in the world.
+std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t);
 
 // Files the fixtures of `reg` for `list` (type 1: league, type 3: knockout) at the lowest free record indices; the caller has freed the
 // regulation's old records (run_season_build frees all touched regulations first). Sets w.reg_teams[reg]. Returns the new record indices (file_match
@@ -46,6 +56,7 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
                                         pes::competition::Xorshift128& rng, bool file_draws = true, size_t* undated = nullptr);
 
 // Runs the whole build on the world (call once after run_day has reached 1 July, with run_season_switch).
-SeasonBuildReport run_season_build(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+SeasonBuildReport run_season_build(World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>* keys = nullptr,
+                                   const std::map<int, std::vector<uint32_t>>& given = {});
 
 }  // namespace pes::ml

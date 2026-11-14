@@ -182,3 +182,4 @@
 0x1427ec4e0	table	ComAgent_RenewYears	confirmed	no	new contract length by tier * 3 + age class (0,0,0 / 3,6,2 x3 / 2,2,1 / 2,0,0 x2 / 0,0,0); 6 means 3 + Below(3) (2026-11-14)
 0x1436fcce0	global	ComAgent_RenewThresholds	probable	no	runtime table of day thresholds by tier * 3 + class, filled once per session from calendar events 3, 5 and 6 (2026-11-14)
 0x140f28759	site	ComAgent_RenewContracts@Below3	confirmed	no	the 3 + Below(3) draw of a six-year table value; 1612 contiguous draws on probe 48 (2026-11-14)
+0x141366b47	site	Competition_Season_OrderUserLeague@Below5	confirmed	no	Below(5) of the user-league ordering at the season build; probe 48 log (2026-11-15)

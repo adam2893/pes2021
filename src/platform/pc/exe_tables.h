@@ -45,6 +45,9 @@ pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe);
 // replayed here) and the alias table at 0x14297D800; empty when the initialiser has a form the replayer does not know.
 pes::competition::KickoffTable read_kickoff_table(const std::string& exe);
 
+// Derby.bin records through the game's archives (needed for MlTables::derbies); empty when the data cannot be read.
+std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir);
+
 // Everything the Master League day driver reads from the exe (rating, development, roll, boost, rival pairs).
 pes::ml::MlTables read_ml_tables(const std::string& exe);
 

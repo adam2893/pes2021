@@ -63,3 +63,5 @@ EditData	0x16f072c	0x18	finance_pending_item_destination	i32[6]	probable	0 = tra
 EditData	0x16ef2b4	0x4	finance_pending_expense	i32	guess	subtracted at the settlement (2026-11-08)
 TeamRecord	0x430	0x8	qualified_for	u16[4]	probable	qualifier flags written when a source regulation finishes (low word = target regulation, e.g. 9 Libertadores groups, 8 Libertadores playoff); probe 40: 6 of 6 checkable league rows match the slot table; River 0x90009 (two flags) (2026-11-08)
 EditData	0x1676324	0x4	player_age_adjust	u4 per player	probable	per-player 4-bit age adjustment read by Player_AgeCurveClass (probe 45, 2026-11-09)
+EditData	0x1674d98	0x3c0	user_squad_meter	40 x 0x18	probable	per squad player meter byte at +8, moved by MatchSim_PostMatchDraw; event type 15 needs it above 99 (player 312 at 100 on 27 June 2022) (2026-11-14)
+EditData	0x1819548	0x2bc0	ml_message_list	200 x 0x38	confirmed	a type 0x2E entry (player index +4, club +0x1C, date +0x34) appears when a pending event matures: 8 of 8 flips on probes 46 and 47 (2026-11-14)

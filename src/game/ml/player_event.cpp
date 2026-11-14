@@ -6,6 +6,8 @@ namespace pes::ml {
 namespace {
 // The static type objects 0x1434C6530.. in array (= roll) order; two of them have id 6.
 constexpr std::array<int, 21> kOrder = {21, 5, 1, 2, 6, 3, 4, 9, 10, 11, 12, 6, 14, 15, 16, 17, 18, 13, 19, 20, 8};
+// Condition function of each array slot (vtable +0x10, read with the static array 0x1434C6530): 0x140F5FA90, ECD0, EBB0, EC00, ED20, EC20,
+// EC90, EEE0, F000, F100, F240, ED60, F3F0, F4C0, F5B0, F7D0, F930, F300, F950, F9A0, EE20.
 constexpr int month(uint32_t d) { return int(d >> 16 & 0xFF); }
 constexpr int dayn(uint32_t d) { return int(d >> 24); }
 constexpr int key(uint32_t d) { return month(d) * 32 + dayn(d); }
@@ -174,6 +176,7 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
     if (hit && (!hooks.valid_hit || hooks.valid_hit(e.player, e.type))) e.matured = true;
     else erase(e.player);
   };
+  const bool event_5_8 = day.today_has_event_5_or_8;
   for (const auto& c : cands) {
     const int gate = st && hooks.tracker_gate ? hooks.tracker_gate(c.index) : 0;
     if (gate) {
@@ -185,7 +188,8 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
       if (st) if (PendingEvent* e = st->find(c.index); e && !e->matured) mature(*e);
       continue;
     }
-    for (int type : kOrder) {
+    for (size_t slot = 0; slot < kOrder.size(); ++slot) {
+      const int type = kOrder[slot];
       const auto& row = tb.rows[size_t(type)];
       if (c.state == 3 && !row.allow_state3) continue;
       bool ok = false;
@@ -196,7 +200,18 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
         case 16: ok = in_window(ev(3), ev(8), day.today) && mgr(16, c.index); break;
         case 18: ok = age_curve_class(tb, c.position, c.age, c.age_adj) == 2; break;
         case 19: ok = in_window(ev(6), ev(25), day.today); break;
-        default: break;  // never eligible here, see the header
+        // Read from code, no capture draws any of these (header). The tracker slot flag (+0xC) and the manager lists are hooks.
+        case 1: ok = c.listed && mgr(1, c.index); break;                  // 0x140F5EBB0: listed bit and the slot flag
+        case 2: ok = mgr(2, c.index); break;                              // 0x140F5EC00: the slot flag
+        case 3: ok = c.listed; break;                                     // 0x140F5EC20
+        case 4: ok = c.loan_listed && mgr(4, c.index); break;             // 0x140F5EC90: loan-listed and a date test (FUN_140F65B60)
+        case 5: ok = event_5_8 && c.listed && mgr(5, c.index); break;     // 0x140F5ECD0
+        case 6: ok = slot == 4 ? event_5_8 && c.listed                    // 0x140F5ED20 (first object)
+                               : event_5_8 && mgr(6, c.index); break;     // 0x140F5ED60 (second object, a manager list)
+        case 15: ok = day.user_league_complete && c.meter > 99; break;    // 0x140F5F4C0
+        case 11: case 12: case 14: case 17: ok = mgr(type, c.index); break;  // 0x140F5F100, F240, F3F0, F7D0: manager lists and league state
+        case 20: ok = c.loan_listed && mgr(20, c.index); break;           // 0x140F5F9A0
+        default: break;  // 21 (0x140F5FA90): needs a date year below 2021, never in a Master League
       }
       if (!ok) continue;
       if (hooks.on_draw) hooks.on_draw(c.index, type);

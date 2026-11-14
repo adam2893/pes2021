@@ -1,0 +1,30 @@
+$$ PlayerEvent_DailyStep_ML entry (0x140F2F350): the tracker slot table behind player-event types 10 and 16. NOT RUN YET (written on paper from the code of
+$$ UserClub_TrackerSlots 0x140EEE6A0, FUN_140F026B0 (slot lookup), FUN_140F01FE0 + FUN_140EF1370 (entry lookup), FUN_140B19690, FUN_140BA4BB0).
+$$ Same guard style as ds47.txt: $vvalid before every dereference. Pointers are 0x140EDF3C0 handles: a handle is a pointer to a ref-counted block, the object is at block+8.
+$$   G  = poi(0x1436FCD58)                 the "UserClub" singleton (ds47's TRK dump; it holds the string UserClub at +8)
+$$   B1 = poi(G+0x78)      O1 = poi(B1+8)  (FUN_140B19690 copies the handle at G+0x78; FUN_140EDF9C0 reads block+8)
+$$   P  = poi(O1+0xD0)     B2 = poi(P+0x10)    O2 = poi(B2+8)  (the handle lies AT P+0x10)
+$$   B3 = poi(O2+0xA0)     T  = poi(B3+8)      (FUN_140BA4BB0 copies the handle at O2+0xA0)  T is what UserClub_TrackerSlots returns
+$$   Tb = poi(T+0x420), if 0 poi(T+0x428), if 0 T+0xA0
+$$   slots: 40 x 0x10 bytes at Tb+0xB0: ref (u16 index, u32 id at +4; id 0 = free), status int at +8, byte +0xC, byte +0xD
+$$   entries: handle vector Tb+0x68 .. Tb+0x70 (8 bytes each); entry E = poi(block+8); S = poi(E+0xD8), else poi(E+0xE0), else poi(E+0xD0): ref +0, date +8, +0xC, +0x10
+$$   categories: three vectors of 0x18-byte elements, begin/end/cap at Tb+0x20+0x18*k (k = 0..2)
+r $t12 = @rcx
+.printf "DS mode %p\n", @$t12
+r $t1 = 0 ; r $t2 = 0 ; r $t3 = 0 ; r $t4 = 0 ; r $t5 = 0 ; r $t6 = 0 ; r $t7 = 0 ; r $t8 = 0 ; r $t9 = 0 ; r $t10 = 0
+r $t17 = poi(0x1436fcd58)
+.if ($vvalid(@$t17, 0x80) == 1) { r $t1 = poi(@$t17+0x78) }
+.if ($vvalid(@$t1, 0x10) == 1) { r $t2 = poi(@$t1+8) }
+.if ($vvalid(@$t2, 0xd8) == 1) { r $t3 = poi(@$t2+0xd0) }
+.if ($vvalid(@$t3, 0x18) == 1) { r $t4 = poi(@$t3+0x10) }
+.if ($vvalid(@$t4, 0x10) == 1) { r $t5 = poi(@$t4+8) }
+.if ($vvalid(@$t5, 0xa8) == 1) { r $t6 = poi(@$t5+0xa0) }
+.if ($vvalid(@$t6, 0x10) == 1) { r $t7 = poi(@$t6+8) }
+.printf "TK1 G=%p B1=%p O1=%p P=%p B2=%p O2=%p B3=%p T=%p\n", @$t17, @$t1, @$t2, @$t3, @$t4, @$t5, @$t6, @$t7
+.if ($vvalid(@$t7, 0x430) == 1) { r $t8 = poi(@$t7+0x420) ; .if (@$t8 == 0) { r $t8 = poi(@$t7+0x428) } ; .if (@$t8 == 0) { r $t8 = @$t7+0xa0 } }
+.printf "TK2 Tb=%p\n", @$t8
+.if ($vvalid(@$t8, 0x340) == 1) { .printf "TKS %p\n", @$t8+0xb0 ; dd @$t8+0xb0 L0xa0 ; .printf "TKC %p\n", @$t8+0x20 ; dq @$t8+0x20 L9 }
+r $t9 = 0 ; r $t10 = 0
+.if ($vvalid(@$t8, 0x80) == 1) { r $t9 = poi(@$t8+0x68) ; r $t10 = poi(@$t8+0x70) }
+.if (($vvalid(@$t9, 8) == 1) & (@$t10 > @$t9) & ((@$t10-@$t9) < 0x400)) { .printf "TKL %p %x\n", @$t9, @$t10-@$t9 ; dq @$t9 L((@$t10-@$t9)/8) ; .for (r $t0 = 0; @$t0 < ((@$t10-@$t9)/8); r $t0 = @$t0+1) { r $t11 = poi(@$t9+8*@$t0) ; .if ($vvalid(@$t11, 0x10) == 1) { r $t11 = poi(@$t11+8) } .else { r $t11 = 0 } ; .if ($vvalid(@$t11, 0xf0) == 1) { r $t1 = poi(@$t11+0xd8) ; .if (@$t1 == 0) { r $t1 = poi(@$t11+0xe0) } ; .if (@$t1 == 0) { r $t1 = poi(@$t11+0xd0) } ; .if ($vvalid(@$t1, 0x18) == 1) { .printf "TKE %x %p\n", @$t0, @$t1 ; dd @$t1 L6 } } } }
+gc

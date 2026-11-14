@@ -65,6 +65,29 @@ static void synthetic() {
   CHECK((bounds == std::vector<uint32_t>{10000, 10, 10000}));
 }
 
+// Conditions read from code and never drawn in a capture (header): type 3 = transfer-listed, 15 = league complete and meter > 99,
+// the first type-6 object = listed on a day with event 5 or 8. Rows in array order: 5 (event 5 or 8, listed, slot flag), 1, 2, 6, 3, ..., 15.
+static void synthetic_conditions() {
+  PlayerEventTables t;
+  for (int ty : {3, 15, 6}) t.rows[size_t(ty)] = {0.5f, 5, 15, true, 0.5f};
+  PlayerEventDay day;
+  day.today = make_date(2022, 8, 15);
+  day.event_date = {{6, make_date(2021, 1, 1)}, {25, make_date(2021, 6, 30)}};  // type 19's window is closed
+  PlayerEventCandidate a{1}, b{2}, c{3};
+  a.listed = true;           // listed only: type 3
+  b.meter = 100;             // meter full: type 15 when the league is complete
+  c.meter = 99;
+  std::vector<std::pair<uint32_t, int>> drawn;
+  PlayerEventHooks hk;
+  hk.on_draw = [&](uint32_t p, int ty) { drawn.push_back({p, ty}); };
+  auto run = [&](const PlayerEventDay& d) { drawn.clear(); roll_player_events({a, b, c}, t, d, hk, [](uint32_t) { return 9999u; }); return drawn; };
+  CHECK((run(day) == std::vector<std::pair<uint32_t, int>>{{1, 3}}));
+  day.user_league_complete = true;
+  CHECK((run(day) == std::vector<std::pair<uint32_t, int>>{{1, 3}, {2, 15}}));  // meter 99 is not enough
+  day.today_has_event_5_or_8 = true;  // listed players now meet the first type-6 object too, which is checked before type 3
+  CHECK((run(day) == std::vector<std::pair<uint32_t, int>>{{1, 6}, {1, 3}, {2, 15}}));  // a miss moves on to the next type
+}
+
 struct Day { int day = 0; uint32_t date = 0; int dump = 0; std::vector<std::array<int, 3>> pe; };  // pe: {index, type, r}
 
 static std::vector<Day> read_log(const std::string& path) {
@@ -93,6 +116,17 @@ static std::vector<uint8_t> slurp(const std::string& p) {
   return {std::istreambuf_iterator<char>(f), {}};
 }
 
+// The message a matured event posts (FUN_140F2F350 -> FUN_140F2A2B0 / FUN_140F2C750, read; data: probe 46 and 47 dumps): a type 0x2e entry of the EditData
+// message list (200 x 0x38 bytes at +0x1819548) with the player (u16 index at +4), the record's first club handle (+0x1C) and the flip day's date (+0x34).
+static bool has_interest_message(const std::vector<uint8_t>& e, uint32_t player, uint32_t club0, uint32_t date) {
+  auto u32 = [&](size_t o) { return uint32_t(e[o]) | uint32_t(e[o + 1]) << 8 | uint32_t(e[o + 2]) << 16 | uint32_t(e[o + 3]) << 24; };
+  for (size_t i = 0; i < 200; ++i) {
+    const size_t o = 0x1819548 + 0x38 * i;
+    if (u32(o) == 0x2E && (u32(o + 4) & 0xFFFF) == player && u32(o + 0x1C) == club0 && u32(o + 0x34) == date) return true;
+  }
+  return false;
+}
+
 // ---- Part 3: probe 46, the pending-event list kept by the port. 8 steps, 21 Feb to 11 Mar 2022. The state starts at the
 // logged vector of step 0 (DSV2: 0x2C-byte records, eleven dwords: ref index, id, 5 team handles, type | days << 8,
 // date, value, flag in the low byte of the last) and runs the real roll, the maturity draw and the cleanup from there.
@@ -109,7 +143,7 @@ static std::vector<Step> read_log46(const std::string& path) {
     if (out.empty()) return;
     for (size_t k = 0; k + 11 <= dw.size(); k += 11) {
       if (dw[k + 1] == 0) continue;  // a reset slot (ref 0xFFFF, id 0): the game erases these at the next cleanup
-      out.back().list.push_back({dw[k] & 0xFFFF, int(dw[k + 7] & 0xFF), int(dw[k + 7] >> 8 & 0xFF), dw[k + 8], (dw[k + 10] & 0xFF) != 0});
+      out.back().list.push_back({dw[k] & 0xFFFF, int(dw[k + 7] & 0xFF), int(dw[k + 7] >> 8 & 0xFF), dw[k + 8], (dw[k + 10] & 0xFF) != 0, dw[k + 2]});
     }
     dw.clear();
   };
@@ -143,6 +177,7 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
   state.pending = steps[0].list;
   int n_records_ok = 0, n_steps_ok = 0, draws = 0, draws_ok = 0, pm_draws = 0, flagged = 0, l46_drawn = 0, l46_in = 0;
   std::map<int, int> l46_type;
+  int msg_flips = 0, msg_ok = 0;
   for (size_t s = 0; s < 8; ++s) {
     const auto w = pes::platform::load_ml_world(slurp(dir + "edit46_" + std::to_string(s + 1) + ".bin"));
     const auto cands = player_event_candidates(w);
@@ -204,7 +239,16 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
       }
     }
     for (const auto& e : state.pending) flagged += e.matured;
+    if (s + 1 < 8)  // flips in the next list: the message sits in the next step's dump (file s + 2)
+      for (const auto& n : steps[s + 1].list)
+        for (const auto& o : st.list)
+          if (o.player == n.player && o.type == n.type && o.date == n.date && !o.matured && n.matured) {
+            ++msg_flips;
+            msg_ok += has_interest_message(slurp(dir + "edit46_" + std::to_string(s + 2) + ".bin"), n.player, n.club0, steps[s + 1].date);
+          }
   }
+  std::printf("probe 46: %d of %d matured flips have the type 0x2e message in the next dump\n", msg_ok, msg_flips);
+  CHECK(msg_flips == 3 && msg_ok == 3);
   std::printf("probe 46: %d of %d draws equal (%d maturity draws); pending list after steps 0..6 equal to the log in %d of 7 steps (%d records); flagged record-days %d\n",
               draws_ok, draws, pm_draws, n_steps_ok, n_records_ok, flagged);
   std::printf("probe 46: players drawn for types 8, 9, 13: %d, in the computed lists: %d (type 8: %d, 9: %d, 13: %d)\n", l46_drawn, l46_in, l46_type[8], l46_type[9], l46_type[13]);
@@ -232,6 +276,7 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
     if (w.players.empty()) w = pes::platform::load_ml_world(slurp(dir + "edit47_" + std::to_string(day - 169) + ".bin"));
     return &w;
   };
+  int msg_flips = 0, msg_ok = 0;
   int kept = 0, kept_ok = 0, flips = 0, flips_ok = 0, resets = 0, resets_ok = 0, gone_scoped = 0, gone_scoped_ok = 0, gone_unscoped = 0, steps_ok = 0, young_lost = 0;
   for (size_t s = 0; s + 1 < steps.size(); ++s) {
     const Step& st = steps[s];
@@ -276,14 +321,32 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
       else { step_ok = false; if (n && !m) { ++young_lost; } if (scoped) ++gone_scoped; else ++gone_unscoped; if (!n && m) std::printf("probe 47 day %d: record of player %u t%d kept by the model, gone in the log (%s)\n", st.day, e.player, e.type, e.matured ? "matured" : "unmatured"); else std::printf("probe 47 day %d: record of player %u t%d dropped by the model, kept in the log\n", st.day, e.player, e.type); }
     }
     steps_ok += step_ok;
+    if (st.day + 1 >= 170 && st.day + 1 <= 194)  // dumps exist for days 170 to 194: the message sits in the flip step's own dump
+      for (const auto& o : st.list)
+        if (const PendingEvent* n = in_next(o); n && !o.matured && n->matured) {
+          ++msg_flips;
+          msg_ok += has_interest_message(slurp(dir + "edit47_" + std::to_string(steps[s + 1].day - 169) + ".bin"), n->player, n->club0, steps[s + 1].date);
+        }
   }
+  std::printf("probe 47: %d of %d matured flips (in the dump range) have the type 0x2e message in their step's dump\n", msg_ok, msg_flips);
+  CHECK(msg_flips == 5 && msg_ok == 5);
   std::map<int, int> types;
+  // PlayerEvent_PickClubs (read, not ported) writes at most row.clubs clubs (FUN_140F66D30): types 10 and 16 hold 4 or 5 (never more), the others 1.
+  int club_recs = 0, club_ok = 0;
+  for (const auto& st : steps)
+    for (const auto& e : st.list) { ++club_recs; club_ok += e.club0 != 0xFFFFFFFFu && (e.type == 15 || pe.rows[size_t(e.type)].clubs == ((e.type == 10 || e.type == 16) ? 5 : 1)); }  // type 15 wants 5 and holds 1 (too few candidates)
+  std::printf("probe 47: row clubs by type:");
+  for (int ty : {10, 13, 15, 16, 18, 19}) std::printf(" %d:%d", ty, pe.rows[size_t(ty)].clubs);
+  std::printf("\n");
+  std::printf("probe 47: record-days with a first club and the table's club count for the type (5 for types 10 and 16, else 1; type 15 not compared): %d of %d\n", club_ok, club_recs);
+  CHECK(club_ok == club_recs);
   for (const auto& st : steps) for (const auto& e : st.list) ++types[e.type];
   for (const auto& [ty, n] : types) std::printf("  probe 47 pending record-days of type %d: %d\n", ty, n);
   if (types.count(15)) {  // a type the port never rolls: the one record is player 312's hit of 28 June (step 177 -> 178)
     const auto& r = pe.rows[15];
     const pes::ml::World* w177 = world_of(177);
     const auto& pl = w177->players[312];
+    CHECK(w177->squad_meter.count(312) && w177->squad_meter.at(312) > 99);  // the meter condition of type 15 holds for the hit's player (and for 14 others of the user squad)
     std::printf("  type 15 row: p %.3f days %d..%d state3 %d mature %.2f; player 312 on 27 June: age %d days_out %d cond %d morale %d w13c %08x f14a %x\n", double(r.p), r.lo, r.hi, int(r.allow_state3), double(r.p_mature), pl.age, pl.days_out, pl.cond, pl.morale, pl.w13c, pl.f14a);
   }
   std::printf("probe 47: %d of 73 steps keep every record as the log does; carried records %d (equal %d), maturity flips %d (model %d), records gone with the model agreeing %d, without a roster to test the cleanup %d, model/log disagreements %d\n",
@@ -297,6 +360,7 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
 
 int main() {
   synthetic();
+  synthetic_conditions();
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) {

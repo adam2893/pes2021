@@ -80,6 +80,7 @@ pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe) {
     t.rows[i].lo = uint8_t(r[0x1C]);
     t.rows[i].hi = uint8_t(r[0x1D]);
     t.rows[i].allow_state3 = r[0x1F] != 0;
+    t.rows[i].clubs = uint8_t(r[0xC]);
   }
   for (size_t r = 0; r < 13; ++r) {
     std::array<int, 26> c{};

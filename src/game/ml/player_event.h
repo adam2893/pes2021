@@ -15,10 +15,13 @@
 // shortcut applies: hooks.pending says who has a record.
 // Manager lists of types 8, 9 and 13 (build_manager_lists, below): ported from BuildLists 0x140F64D90 and TopRated
 // 0x140F649C0, fed with the user club's recorded match records; hooks.manager may still supply them (tests).
-// NOT derivable from EditData (hooks): the tracker slots behind types 10 and 16 (the object behind
-// DAT_1436FCD58 + 0xD0 + 0x10, its slot table was NOT in the probe 46 dump), the user lineup test 0x140EE9BB0, the
-// map that keeps a matured record alive (mode+0x250) and the validity test 0x140F65FD0. Types 1-6, 11, 12, 14, 15, 17,
-// 20, 21 are never eligible here (not one of 1303 + 312 logged draws is of those types).
+// NOT derivable from EditData (hooks): the tracker slots behind types 10 and 16 (UserClub_TrackerSlots 0x140EEE6A0: the user
+// club's per-player negotiation state, written by user actions; dump script tests/behaviour/cdb/mlswap/ds49.txt), the user
+// lineup test 0x140EE9BB0, the map that keeps a matured record alive (mode+0x250) and the validity test 0x140F65FD0.
+// Conditions read from code 2026-11-14 (0x140F5EBB0..0x140F5FA90; array index -> function from the vtables, see kOrder): 3 =
+// transfer-listed, 15 = league complete and meter byte > 99, 21 = never in a 2021+ calendar; the rest combine a tracker slot
+// flag or a manager list with listed bits and stay on the `manager` hook. No capture has a listed player, so 1-6, 11, 12, 14, 17, 20 and 21 are
+// never drawn in the 1303 + 312 logged draws and are untested against the game.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -30,8 +33,8 @@
 namespace pes::ml {
 
 struct PlayerEventTables {
-  // table 0x1427F5D00 (0x24 bytes): float +4 (roll), float +8 (maturity, 0x140F62B15), bytes +0x1C, +0x1D, +0x1F
-  struct Row { float p = 0; int lo = 0, hi = 0; bool allow_state3 = false; float p_mature = 0; };
+  // table 0x1427F5D00 (0x24 bytes): float +4 (roll), float +8 (maturity, 0x140F62B15), byte +0xC (clubs), bytes +0x1C, +0x1D, +0x1F
+  struct Row { float p = 0; int lo = 0, hi = 0; bool allow_state3 = false; float p_mature = 0; int clubs = 0; };  // clubs: byte +0xC, how many clubs PlayerEvent_PickClubs (0x140F66610) writes into the record (at most 5)
   std::array<Row, 22> rows{};                  // by type id 0..21
   std::vector<std::array<int, 26>> curves;     // 13 rows at 0x142981FA0 (position byte + 26 ints): growth by age index
   std::vector<int> curve_pos;                  // their position bytes
@@ -46,6 +49,9 @@ struct PlayerEventCandidate {
   int age = 0;        // Player_GetField 0x2D
   int position = 0;   // Player_GetField 0
   int age_adj = 0;    // signed 4 bits, EditData +0x1676324 + 4 * index, bits 24..27
+  bool listed = false;       // +0x14A bit 1 (dword +0x148 bit 17): transfer-listed. Types 1, 3, 5, 6 (first object) read it
+  bool loan_listed = false;  // +0x14A bit 2 (dword +0x148 bit 18): loan-listed. Types 4 and 20 read it
+  int meter = -1;            // EditData +0x1674D98 table byte +8 of the player (-1 = not in the table); type 15 needs more than 99
 };
 
 struct PlayerEventDay {
@@ -53,12 +59,16 @@ struct PlayerEventDay {
   std::map<int, uint32_t> event_date;     // calendar event type -> date of its first table entry (Date_FromMonthDay)
   bool today_has_event_5_or_8 = false;    // FUN_141577aa0
   bool yesterday_has_event_5_or_8 = false;  // FUN_140f2d6f0: clears the whole pending list
+  bool user_league_complete = false;      // Competition_Regulation_IsComplete(FUN_140f65af0): type 15 (and 14, 17) need it; which regulation that is stays a hook (see player_event.cpp)
   int event_month = 0;                    // EditData +0x1795DBC; read only when today has event 5 or 8 (0x140F62A00), unverified
 };
 
 // One record of the pending-event vector (0x2C bytes in the game: ref +0, 5 team handles +8, type +0x1C, days +0x1D,
 // date +0x20, a value +0x24 that nothing here reads, matured flag +0x28).
-struct PendingEvent { uint32_t player = 0; int type = 0; int param = 0; uint32_t date = 0; bool matured = false; };
+// club0 = the first of the record's five team handles (+8), 0xFFFFFFFF = none; PlayerEvent_PickClubs fills them (not ported). A flip to matured
+// posts a type 0x2e message into the EditData message list (200 entries of 0x38 bytes at +0x1819548: type +0, player index u16 +4, club0 +0x1C,
+// date +0x34); see the test (8 of 8 flips). Nothing here writes that list yet.
+struct PendingEvent { uint32_t player = 0; int type = 0; int param = 0; uint32_t date = 0; bool matured = false; uint32_t club0 = 0xFFFFFFFFu; };
 struct PlayerEventState {
   std::vector<PendingEvent> pending;
   PendingEvent* find(uint32_t player) { for (auto& e : pending) if (e.player == player) return &e; return nullptr; }

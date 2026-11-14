@@ -132,7 +132,8 @@ std::vector<PlayerEventCandidate> player_event_candidates(const World& w) {
     const Player& p = w.players[i];
     const auto& d = w.dev[i];
     if (!(p.team0 == ut->handle || d.state == 3) || !p.post_draw || (p.w13c & 0x30) || (p.w13c >> 26 & 1) || p.age >= 45) continue;
-    cands.push_back({uint32_t(i), d.state, p.age, int(d.f[0]), p.age_adj});
+    const auto m = w.squad_meter.find(uint32_t(i));
+    cands.push_back({uint32_t(i), d.state, p.age, int(d.f[0]), p.age_adj, (p.f14a >> 1 & 1) != 0, (p.f14a >> 2 & 1) != 0, m == w.squad_meter.end() ? -1 : m->second});
   }
   return cands;
 }

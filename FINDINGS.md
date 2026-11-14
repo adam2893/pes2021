@@ -2078,6 +2078,16 @@ What changed: the season development is ported exactly (`apply_season_developmen
 - **The tier is not exact (probable):** `ComAgent_ClubPlan_TierOf` (0x140EE1C40) reads a per-club plan (`ComAgent_ClubPlan_Build` 0x140F5DC00) that the game rebuilds only when the squad changes, so it can be stale and is runtime-only. Rebuilt from the current squad, the model's tier agrees on 4,422 of 5,037 players and over-renews by 8 to 12 %. The winter renewal-count check in `ml_consistency` was loosened from 10 % to 15 % for this (4,456 against 3,986).
 - The 5,844 contract changes of probe 48's switch are 5,049 renewals, 646 retiree resets, 627 free signings and 50 moves. The fame rise (+10 to +125 on about a quarter of CPU players) is not part of this function, and its rule is still unknown. `run_season_switch` and `run_winter_switch` now use the exact rule.
 
+### 2026-11-14: the CPU transfer search read, not reproduced (Track B, pes-porter)
+
+Reading and measurement only; nothing ported, and the model reproduces 0 of the roughly 147,000 search draws in order.
+
+- **The search index (probable):** `PlayerSearch_Index_Rebuild` (0x140F98FD0) keeps 70 buckets by best position rating (40 to 109), with one 24-byte entry per player: id, team, league value, a flag word and a 13-bit position mask. The flag word encodes the player's state, a contract ending within 182 days, listing bits, and his club's squad-size bands. `PlayerSearch_Index_Refresh` (0x140F98EE0) only updates it, so the index is cached and can be stale.
+- **A pool** (`PlayerSearch_BuildPool` 0x140F97C40) takes the entries in a rating window whose position mask matches, through `PlayerSearch_CoinFlipFilter` (0x140F98900). That filter draws one `Below(100)` per entry of the process's kind and passes below 50 with a matching league or club. So the logged runs of 11,874, 3,722, 10,743 and so on are entries per pool build, not per club. `PlayerSearch_SampleCandidates` (0x140F98630) then checks a pool under 100 whole, or draws 100 × `Below(pool size)`.
+- **Order:** on 1 July and 1 January the agents renew contracts, then search club by club (each result goes to `ComAgent_PlanTransfer`). Then come 4 layers of 5 search processes each, reshuffled when exhausted. Each process loops build and sample until its position quotas are met (`PlayerSearch_FillPositionQuotas` 0x140FB5510).
+- **Planning:** `ComAgent_SaleProbability` (0x140F2C110) returns 0, 30, 50 or 100; one `Below(100)` decides. `ComAgent_PickWindow` (0x140F2BCE0) draws a window date, and `ComAgent_ContractLength` (0x140F2BB30) the length. Probe 48's block holds only 47 planning draws; the rest is pool building.
+- **Why it is not reproduced:** pool sizes depend on each search process's own criteria (12 setter functions: rating windows from a reference player, position masks, kind, reference club or league), on the exact club and layer order, and on how stale the index is. Next steps: read the setters and the index-inclusion filter, then replay the first block of the log, which has no coin-flip draws (bounds 105, 221, 854, 111, 113, 107, 110, 248, 106), to match pool sizes from dump 5. CPU transfers stay on the behaviour model.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

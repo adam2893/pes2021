@@ -129,6 +129,9 @@ function	ComAgent_PlanTransfer	0x140f29a50	0x140f29a50	40 55 56 57 41 54 41 55 4
 function	ComAgent_SearchPassClubs	0x140f2b310	0x140f2b310	40 55 56 41 54 41 55 41 56 41 57 48 83 EC 28
 function	ComAgent_ClubPlan_RebuildOnChange	0x140f2b670	0x140f2b670	89 54 24 10 4C 8B DC 57 48 81 EC 00 02 00 00
 function	MLMode_PendingEvents_Helper	0x140f2b830	0x140f2b830	48 8B C1 48 89 54 24 10 48 8B 89 28 02 00 00
+function	ComAgent_ContractLength	0x140f2bb30	0x140f2bb30	44 89 44 24 18 48 89 54 24 10 55 53 56 57 41 56
+function	ComAgent_PickWindow	0x140f2bce0	0x140f2bce0	48 89 5C 24 08 48 89 54 24 10 55 56 57 48 8B EC
+function	ComAgent_SaleProbability	0x140f2c110	0x140f2c110	44 89 4C 24 20 44 89 44 24 18 48 89 54 24 10 53 55
 function	MLMode_PendingEvents_Find	0x140f2c370	0x140f2c370	48 89 54 24 10 53 48 83 EC 20 48 8B DA
 function	MLMode_PendingEvents_ClearAll	0x140f2d6f0	0x140f2d6f0	48 83 EC 28 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 00
 function	ComAgent_DailyWork	0x140f2e190	0x140f2e190	40 53 48 83 EC 20 48 8B D9 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 4C 24 38
@@ -179,6 +182,8 @@ function	PlayerSearch_BuildPool	0x140f97c40	0x140f97c40	41 56 41 57 48 83 EC 48 
 function	PlayerSearch_SampleCandidates	0x140f98630	0x140f98630	48 8B C4 48 89 50 10 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 40 90 FE FF FF FF
 function	PlayerSearch_CoinFlipFilter	0x140f98900	0x140f98900	48 89 5C 24 10 57 48 83 EC 20 48 8B F9 B8 01 00 00 00
 function	PlayerSearch_MatchCriteria	0x140f98b50	0x140f98b50	48 89 54 24 10 57 48 81 EC 10 02 00 00
+function	PlayerSearch_Index_Refresh	0x140f98ee0	0x140f98ee0	48 89 5C 24 08 55 56 57 41 56 41 57 48 83 EC 20 48 8B F1
+function	PlayerSearch_Index_Rebuild	0x140f98fd0	0x140f98fd0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78 48 C7 45 F0 FE FF FF FF 48 8B F9
 function	PlayerSearch_CreateLayerProcesses	0x140f9b000	0x140f9b000	40 55 56 57 41 56 41 57 48 8B EC 48 83 EC 30 48 C7 45 F0 FE FF FF FF 48 89 5C 24 70 44 8B FA
 function	PlayerSearch_BuildLayers	0x140f9bc70	0x140f9bc70	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8D A9 98 01 00 00
 function	YouthManager_PostPlayerLeaves	0x140fabf10	0x140fabf10	88 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B8

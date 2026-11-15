@@ -2110,6 +2110,16 @@ Reading and measurement only; nothing ported, and the model reproduces 0 of the 
 - **Fame rise (probable, not ported):** `ML_FameAwards_OnEvent` (0x141320710) runs on calendar events and gives a whole squad +25 or +10 by the class of its first competition slot (31 of 31 clubs expected +10 got it; 21 of 32 expected +25, the other 11 had empty slots in the dump), and winner awards of +20 to +100 (`ML_FameAwards_Winners` 0x14131F430), through `Player_AddFame` (0x141508630). The user's flat +295 includes winner awards.
 - **Unverified:** the star-retiree pick (one `Below(100)`; no such retiree in probe 48); the 3 % of retirees left free, still a fitted draw.
 
+## 2026-11-15: probe 49, the user's player-event tracker (Track B runtime)
+
+Probe 49 ran from 26 July to 21 September 2022 on the user's save. It logged 44 days, 35 daily dumps of the tracker table (from 6 August), 190 player-event draws (138 type 18, 49 type 16, 2 type 8, no type 10) and 12 EditData dumps. The data is in `private-reference/probe49/`. The `ds49` pointer chain returned null; a breakpoint on the slot lookup `UserClub_Tracker_FindSlot` (0x140F026B0) caught the tracker object in `rcx`.
+
+- **Slot layout (40 slots at Tb+0xB0, stride 0x10):** +0 u16 player record index (confirmed: the lookup compares it, and 159 of 159 event players are in the table); +4 u32 player id, 0 when free (confirmed); +8 s32 status, only 0 and 2 seen (probable); bytes +0xC..+0xF mixed, meaning unknown (guess; the earlier "+0xC/+0xD" guess was wrong, those bytes were 0 everywhere).
+- **The table is the squad and is almost static:** it changed once in 49 days (a player left on 31 August, 28 occupied slots fell to 27). Status 2 was held only by that player, from 6 August until he left.
+- **Type 10 (`PlayerEvent_Cond_10` 0x140F5F000, probable):** the window test plus slot status == 2, read from the decompile. Not testable here: no type 10 draws, and the one status-2 player was outside the window.
+- **Type 16 (`PlayerEvent_Cond_16` 0x140F5F5B0, probable) is not a slot condition:** window 3..8, then `UserClub_Tracker_FindEntry` (0x140F01FE0) finds the player in the entry vector (Tb+0x68), and the entry's date (E+8) must be under 366 days old. The slots explain 0 of 49 type 16 draws. The entry dates are runtime-only and were not dumped; from 30 August six or seven more players started drawing type 16 (guess: their entry dates appeared or changed then).
+- **Not ported:** type 10 has no case to test, and type 16 needs the entry dates. The next probe should dump the entry objects daily from the slot lookup's `rcx`.
+
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).

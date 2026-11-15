@@ -1,13 +1,13 @@
 $$ PlayerEvent_DailyStep_ML entry (0x140F2F350): the tracker slot table behind player-event types 10 and 16. NOT RUN YET (written on paper from the code of
 $$ UserClub_TrackerSlots 0x140EEE6A0, FUN_140F026B0 (slot lookup), FUN_140F01FE0 + FUN_140EF1370 (entry lookup), FUN_140B19690, FUN_140BA4BB0).
 $$ Same guard style as ds47.txt: $vvalid before every dereference. Pointers are 0x140EDF3C0 handles: a handle is a pointer to a ref-counted block, the object is at block+8.
-$$   G  = poi(0x1436FCD58)                 the "UserClub" singleton (ds47's TRK dump; it holds the string UserClub at +8)
-$$   B1 = poi(G+0x78)      O1 = poi(B1+8)  (FUN_140B19690 copies the handle at G+0x78; FUN_140EDF9C0 reads block+8)
+$$   G  = poi(0x1436FCD58)                 the "UserClub" singleton (ds47's TRK dump, it holds the string UserClub at +8)
+$$   B1 = poi(G+0x78)      O1 = poi(B1+8)  (FUN_140B19690 copies the handle at G+0x78, FUN_140EDF9C0 reads block+8)
 $$   P  = poi(O1+0xD0)     B2 = poi(P+0x10)    O2 = poi(B2+8)  (the handle lies AT P+0x10)
 $$   B3 = poi(O2+0xA0)     T  = poi(B3+8)      (FUN_140BA4BB0 copies the handle at O2+0xA0)  T is what UserClub_TrackerSlots returns
 $$   Tb = poi(T+0x420), if 0 poi(T+0x428), if 0 T+0xA0
-$$   slots: 40 x 0x10 bytes at Tb+0xB0: ref (u16 index, u32 id at +4; id 0 = free), status int at +8, byte +0xC, byte +0xD
-$$   entries: handle vector Tb+0x68 .. Tb+0x70 (8 bytes each); entry E = poi(block+8); S = poi(E+0xD8), else poi(E+0xE0), else poi(E+0xD0): ref +0, date +8, +0xC, +0x10
+$$   slots: 40 x 0x10 bytes at Tb+0xB0: ref (u16 index, u32 id at +4, id 0 = free), status int at +8, byte +0xC, byte +0xD
+$$   entries: handle vector Tb+0x68 .. Tb+0x70 (8 bytes each), entry E = poi(block+8), S = poi(E+0xD8), else poi(E+0xE0), else poi(E+0xD0): ref +0, date +8, +0xC, +0x10
 $$   categories: three vectors of 0x18-byte elements, begin/end/cap at Tb+0x20+0x18*k (k = 0..2)
 r $t12 = @rcx
 .printf "DS mode %p\n", @$t12

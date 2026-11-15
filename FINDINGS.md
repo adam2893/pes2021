@@ -2129,3 +2129,11 @@ Probe 49 ran from 26 July to 21 September 2022 on the user's save. It logged 44 
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 
 - None. Probes 28 and 29 ran on 2026-11-06 (entries above).
+
+## 2026-11-15: CPU transfer search criteria setters read; not reproduced (Track B)
+
+- **Setters (probable, decompile only):** each of the 23 search processes has a vtable at 0x1427FAA40 (stride 0x40): slot 2 sets the process id, slot 3 the quotas, slot 4 the criteria. There are 13 distinct criteria setters (0x140FB1970 to 0x140FB2610; names in `db/seeds/transfer_search1.tsv`), not 12. Ten processes share 0x140FB27A0, which flags sale-listed players rather than setting a criterion.
+- **Inputs are the runtime club plan, not EditData:** plan +4 tier, +0x188 formation counts, +0x195 weakest starter per position, +0x1A2 starters' average, the tier tables 0x1427F5A68 and 0x1427F5A90, and club record +0x63C. Windows are ±3 or -5 around the average, a tier band, or the weakest starter -5 or -10. The 0x6C2..0x6D4 team and age ranges are guesses.
+- **Draws:** no setter draws. Draws come from the quota step `ComAgent_TopUpPositions` (0x140FB28A0: `Below` 3, 5 or 4 per squad deficit), from coin flips for the layer-4 kinds 8 to 13, and from candidate sampling (100 × `Below(pool)` once the pool reaches 100).
+- **Replay on probe 48 (1 July) fails:** 0 of 15 TopUp draws match. The first logged draw is `Below(3)`, a defender deficit, but no club in dump 5 has one, even with the 672 movers removed. The search runs on squads after the day's releases, and no dump holds that state; the club order comes from lists shuffled earlier.
+- **Next:** a probe that dumps EditData and the club plans just before the search. CPU transfers stay on the behaviour model.

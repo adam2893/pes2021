@@ -1,0 +1,7 @@
+$$ Probe 49, season 3 from late July 2022 to mid September 2022: the user-club tracker slot table behind player-event types 10 and 16 (ds49.txt at PlayerEvent_DailyStep_ML entry 0x140F2F350), every player-event draw (0x140F62852) and maturity draw (0x140F62B15), DAY and S lines at MatchSim_RunDay (0x141333AD0), and an EditData dump on the first 6 new days and on new days from day 244 (up to 14 in all). The day script keeps its state in $t13 to $t16 and $t18 because ds49.txt uses $t0 to $t12 and $t17.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t14 = 0
+r $t15 = 0xffff
+sxe -c "$$>< C:/games/PES2021/probe6/ct49.txt" ld:imm32
+g

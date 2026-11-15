@@ -1,0 +1,3 @@
+$$ PlayerEvent_Roll after its Below(10000): value, type, player ref.
+.printf "PE p %p t %d r %d\n", poi(@rsp+0xa8), @ebp, @eax
+gc

@@ -1,0 +1,3 @@
+$$ Pending-maturity draw (0x140F62B15): value.
+.printf "PM r %d\n", @eax
+gc

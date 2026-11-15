@@ -1,0 +1,7 @@
+$$ Breakpoints (also the thread-creation handler). Outside the draw window, and after STOP ($t5 = 1), only the RunDay breakpoint is re-armed.
+ba0 e1 0x141333ad0 "$$>< C:/games/PES2021/probe6/day50.txt"
+.if ((@$t5 == 0) & (@$t6 == 1)) { ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/b50.txt" ; ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/n50.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct50.txt" ct
+sxd ld
+bl
+gc

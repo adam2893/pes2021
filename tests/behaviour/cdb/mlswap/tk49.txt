@@ -1,4 +1,4 @@
-$$ Slot lookup FUN_140F026B0 entry: rcx is the tracker object T. Once per day (flag $t19, cleared by day49.txt) dump the 40 slots, the three category vectors, the entry vector and the first 0x40 bytes of each entry (TKE).
+$$ Slot lookup FUN_140F026B0 entry: rcx is the tracker object T. Once per day (flag $t19, cleared by day49.txt) dump the 40 slots, the three category vectors, the entry vector and each entry object E = poi(handle+8) (TKE) and its date record poi(E+0xd8, else +0xe0, else +0xd0), date dword at +8 (TKD).
 r $t7 = 0
 .if (@$t19 == 0) { r $t19 = 1 ; r $t7 = @rcx }
 r $t8 = 0
@@ -7,5 +7,5 @@ r $t8 = 0
 r $t9 = 0
 r $t10 = 0
 .if ($vvalid(@$t8, 0x80) == 1) { r $t9 = poi(@$t8+0x68) ; r $t10 = poi(@$t8+0x70) }
-.if (($vvalid(@$t9, 8) == 1) & (@$t10 > @$t9) & ((@$t10-@$t9) < 0x400)) { .printf "TKL %p %x\n", @$t9, @$t10-@$t9 ; dq @$t9 L((@$t10-@$t9)/8) ; .for (r $t11 = 0 ; @$t11 < ((@$t10-@$t9)/8) ; r $t11 = @$t11 + 1) { r $t12 = poi(@$t9+@$t11*8) ; .if ($vvalid(@$t12, 0x40) == 1) { .printf "TKE %x %p\n", @$t11, @$t12 ; dd @$t12 L0x10 } } }
+.if (($vvalid(@$t9, 8) == 1) & (@$t10 > @$t9) & ((@$t10-@$t9) < 0x400)) { .printf "TKL %p %x\n", @$t9, @$t10-@$t9 ; dq @$t9 L((@$t10-@$t9)/8) ; .for (r $t11 = 0 ; @$t11 < ((@$t10-@$t9)/8) ; r $t11 = @$t11 + 1) { r $t12 = poi(@$t9+@$t11*8) ; .if ($vvalid(@$t12, 0x40) == 1) { r $t1 = poi(@$t12+8) ; r $t2 = 0 ; .if ($vvalid(@$t1, 0xe8) == 1) { r $t2 = poi(@$t1+0xd8) ; .if (@$t2 == 0) { r $t2 = poi(@$t1+0xe0) } ; .if (@$t2 == 0) { r $t2 = poi(@$t1+0xd0) } ; .printf "TKE %x %p E=%p\n", @$t11, @$t12, @$t1 ; dd @$t1 L0x10 ; dq @$t1+0xd0 L3 } ; .if ($vvalid(@$t2, 0x10) == 1) { .printf "TKD %x %p %08x\n", @$t11, @$t2, dwo(@$t2+8) ; dd @$t2 L4 } } } }
 gc

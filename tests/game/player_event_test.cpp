@@ -88,6 +88,35 @@ static void synthetic_conditions() {
   CHECK((run(day) == std::vector<std::pair<uint32_t, int>>{{1, 6}, {1, 3}, {2, 15}}));  // a miss moves on to the next type
 }
 
+// Type 16 (FUN_140f5f5b0): window 3..8 and contract end less than 366 days from the roll date, in the game's calendar (no leap days,
+// absolute difference). Edge numbers are from probe 49: a 31 Aug 2023 contract draws from the roll date 31 Aug 2022 (365 days), not 30 Aug (366).
+static void synthetic_type16() {
+  CHECK(date_days_between(make_date(2023, 8, 31), make_date(2022, 8, 31)) == 365);
+  CHECK(date_days_between(make_date(2022, 8, 31), make_date(2023, 8, 31)) == 365);  // sign dropped: an expired date counts
+  CHECK(date_days_between(make_date(2023, 8, 31), make_date(2022, 8, 30)) == 366);
+  CHECK(date_days_between(make_date(2024, 3, 1), make_date(2024, 2, 28)) == 1);     // February has 28 days
+  CHECK(date_days_between(make_date(2022, 8, 31), make_date(2022, 8, 31)) == 0);
+  PlayerEventTables t;
+  t.rows[16] = {0.5f, 5, 15, false};
+  PlayerEventDay day;
+  day.event_date = {{3, make_date(2021, 8, 5)}, {8, make_date(2021, 9, 30)}, {6, make_date(2021, 1, 1)}, {25, make_date(2021, 6, 30)}};  // type 19 closed
+  PlayerEventCandidate a{1}, b{2}, c{3};
+  a.contract_end = make_date(2023, 8, 31);  // 365 days
+  b.contract_end = make_date(2022, 8, 20);  // expired 11 days ago: still counts
+  c.contract_end = 0;                       // no contract
+  auto run = [&](uint32_t today) {
+    day.today = today;
+    std::vector<std::pair<uint32_t, int>> drawn;
+    PlayerEventHooks hk;
+    hk.on_draw = [&](uint32_t p, int ty) { drawn.push_back({p, ty}); };
+    roll_player_events({a, b, c}, t, day, hk, [](uint32_t) { return 9999u; });
+    return drawn;
+  };
+  CHECK((run(make_date(2022, 8, 31)) == std::vector<std::pair<uint32_t, int>>{{1, 16}, {2, 16}}));
+  CHECK((run(make_date(2022, 8, 30)) == std::vector<std::pair<uint32_t, int>>{{2, 16}}));  // 366 days for player 1
+  CHECK(run(make_date(2022, 10, 1)).empty());  // window closed
+}
+
 struct Day { int day = 0; uint32_t date = 0; int dump = 0; std::vector<std::array<int, 3>> pe; };  // pe: {index, type, r}
 
 static std::vector<Day> read_log(const std::string& path) {
@@ -361,6 +390,7 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
 int main() {
   synthetic();
   synthetic_conditions();
+  synthetic_type16();
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) {

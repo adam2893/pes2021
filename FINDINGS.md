@@ -2119,6 +2119,12 @@ Probe 49 ran from 26 July to 21 September 2022 on the user's save. It logged 44 
 - **Type 10 (`PlayerEvent_Cond_10` 0x140F5F000, probable):** the window test plus slot status == 2, read from the decompile. Not testable here: no type 10 draws, and the one status-2 player was outside the window.
 - **Type 16 (`PlayerEvent_Cond_16` 0x140F5F5B0, probable) is not a slot condition:** window 3..8, then `UserClub_Tracker_FindEntry` (0x140F01FE0) finds the player in the entry vector (Tb+0x68), and the entry's date (E+8) must be under 366 days old. The slots explain 0 of 49 type 16 draws. The entry dates are runtime-only and were not dumped; from 30 August six or seven more players started drawing type 16 (guess: their entry dates appeared or changed then).
 - **Not ported:** type 10 has no case to test, and type 16 needs the entry dates. The next probe should dump the entry objects daily from the slot lookup's `rcx`.
+- **Type 16 is "contract ends within a year" (probable, ported, 2026-11-15):** probe 49 was extended to 30 September 2022 with the entry objects dumped (`TKE`/`TKD`). Each entry is a `PlayerContract` object, and its date record holds the contract end. The 27 dates equal the EditData contract end (+0x138 year, +0x13A month) for 27 of 27 players.
+  - All 68 type 16 draws (days 216 to 272) have the contract end under 366 days from the roll date (DAY date + 1). Every present candidate within 366 days drew 16: 68 eligible, 0 missed.
+  - Edge: a 31 August 2023 contract draws from 31 August 2022 (365 days) but not from 30 August (366).
+  - `FUN_140ac53d0` counts days without sign, so an expired contract counts too; February is always 28 days.
+  - Port: `src/game/ml/player_event.cpp` case 16, `date_days_between`; test `synthetic_type16`. The full ctest with game data passes, except `ml_italy`, which fails the same way without this change (pre-existing, not investigated here).
+  - **Unverified:** players with no contract (treated as not drawing); players present but not in the tracker list.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)
 

@@ -1,6 +1,7 @@
 #include "ml/player_event.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace pes::ml {
 namespace {
@@ -128,6 +129,12 @@ ManagerLists build_manager_lists(const ManagerInput& in) {
   return out;
 }
 
+int date_days_between(uint32_t a, uint32_t b) {
+  static constexpr int cum[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+  auto n = [](uint32_t d) { const int m = month(d); return int(d & 0xFFFF) * 365 + (m >= 1 && m <= 12 ? cum[m - 1] : 0) + dayn(d); };
+  return std::abs(n(a) - n(b));
+}
+
 bool in_window(uint32_t s, uint32_t e, uint32_t t) {
   if (month(e) >= month(s)) return key(s) <= key(t) && key(t) <= key(e);
   return key(t) >= key(s) || key(t) <= key(e);
@@ -197,7 +204,7 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
         case 8: ok = day.today_has_event_5_or_8 && mgr(8, c.index); break;
         case 9: ok = in_window(ev(6), ev(8), day.today) && mgr(9, c.index); break;
         case 10: case 13: ok = in_window(add_day(ev(8)), ev(1), day.today) && mgr(type, c.index); break;
-        case 16: ok = in_window(ev(3), ev(8), day.today) && mgr(16, c.index); break;
+        case 16: ok = in_window(ev(3), ev(8), day.today) && c.contract_end && date_days_between(c.contract_end, day.today) < 366; break;  // 0x140F5F5B0
         case 18: ok = age_curve_class(tb, c.position, c.age, c.age_adj) == 2; break;
         case 19: ok = in_window(ev(6), ev(25), day.today); break;
         // Read from code, no capture draws any of these (header). The tracker slot flag (+0xC) and the manager lists are hooks.

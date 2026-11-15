@@ -15,7 +15,9 @@
 // shortcut applies: hooks.pending says who has a record.
 // Manager lists of types 8, 9 and 13 (build_manager_lists, below): ported from BuildLists 0x140F64D90 and TopRated
 // 0x140F649C0, fed with the user club's recorded match records; hooks.manager may still supply them (tests).
-// NOT derivable from EditData (hooks): the tracker slots behind types 10 and 16 (UserClub_TrackerSlots 0x140EEE6A0: the user
+// Type 16 (probe 49, synthetic_type16 in tests/game/player_event_test.cpp; probe 49 days 216..272: 68 of 68 draws match and no eligible roll candidate missed): window 3..8 and |days(contract end, today)| < 366; the user
+// club's tracker entry date is the EditData contract end. Tracker membership is taken to be the candidate list (probable).
+// NOT derivable from EditData (hooks): the tracker slots behind type 10 (UserClub_TrackerSlots 0x140EEE6A0: the user
 // club's per-player negotiation state, written by user actions; dump script tests/behaviour/cdb/mlswap/ds49.txt), the user
 // lineup test 0x140EE9BB0, the map that keeps a matured record alive (mode+0x250) and the validity test 0x140F65FD0.
 // Conditions read from code 2026-11-14 (0x140F5EBB0..0x140F5FA90; array index -> function from the vtables, see kOrder): 3 =
@@ -52,6 +54,7 @@ struct PlayerEventCandidate {
   bool listed = false;       // +0x14A bit 1 (dword +0x148 bit 17): transfer-listed. Types 1, 3, 5, 6 (first object) read it
   bool loan_listed = false;  // +0x14A bit 2 (dword +0x148 bit 18): loan-listed. Types 4 and 20 read it
   int meter = -1;            // EditData +0x1674D98 table byte +8 of the player (-1 = not in the table); type 15 needs more than 99
+  uint32_t contract_end = 0;  // date word of the contract end (year | month << 16 | last day of the month << 24), 0 = none; type 16
 };
 
 struct PlayerEventDay {
@@ -111,6 +114,9 @@ struct PlayerEventPost { uint32_t player = 0; int type = 0; int param = 0; };  /
 
 // Age curve class of PlayerEvent type 18 (FUN_141531ab0 == 2): the player is past the table's first zero.
 int age_curve_class(const PlayerEventTables& t, int position, int age, int age_adj);
+// FUN_140ac53d0 (Date_DaysBetween): absolute number of days between two date words in the game's calendar (February always
+// 28 days, no leap years); the sign is dropped, so an expired date counts too. 0 when equal. The no-date sentinel is not modelled.
+int date_days_between(uint32_t a, uint32_t b);
 // FUN_140f66170: inclusive month/day window, years ignored; wraps when the end month is before the start month.
 bool in_window(uint32_t start, uint32_t end, uint32_t today);
 

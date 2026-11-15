@@ -105,6 +105,8 @@ function	SdComponent_PostDeal_A	0x140ef6fe0	0x140ef6fe0	44 89 44 24 18 55 53 56 
 function	SdComponent_PostDeal_B	0x140ef73d0	0x140ef73d0	48 8B C4 44 89 48 20 89 50 10 48 89 48 08
 function	SdComponent_PostMessage11	0x140ef8cd0	0x140ef8cd0	66 89 54 24 10 55 48 8B EC 48 83 EC 60
 function	Finance_UserClubSetup	0x140ef9580	0x140ef9580	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF 48 81 EC 80 02 00 00 48 C7 85 50 01 00 00 FE FF FF FF
+function	UserClub_Tracker_FindEntry	0x140f01fe0	0x140f01fe0	48 89 5C 24 10 57 48 83 EC 30 48 8B FA C7 44 24 20 00 00 00 00
+function	UserClub_Tracker_FindSlot	0x140f026b0	0x140f026b0	4C 8B 91 20 04 00 00 4C 8B C9 48 89 54 24 10
 function	UserClub_Tracker_CreateSquadEntries	0x140f087b0	0x140f087b0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 00 01 00 00 48 C7 45 1F FE FF FF FF
 function	TransferManager_ExecuteDealList	0x140f12c40	0x140f12c40	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60
 function	TransferManager_HandleMessage	0x140f132a0	0x140f132a0	40 53 48 83 EC 20 48 8B D9 48 85 D2 0F 84 ?? ?? ?? ?? 8B 42 08
@@ -149,6 +151,8 @@ function	ContractStation_HandleMessage	0x140f56090	0x140f56090	48 83 EC 28 4C 8B
 function	ComAgent_ClubPlan_Invalidate	0x140f5da70	0x140f5da70	40 53 48 83 EC 20 44 8B 01 48 8B D9 8B 05 ?? ?? ?? ?? 41 8B D0 33 D0 F7 C2 FF 3F 00 00 75 ?? 44 33 C0 41 F7 C0 00 C0 FF FF 75 ??
 function	ComAgent_ClubPlan_Build	0x140f5dc00	0x140f5dc00	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 0B 8B D1
 function	PlayerEvent_Cond_First	0x140f5ebb0	0x140f5ebb0	48 89 54 24 10 48 83 EC 28 E8 ?? ?? ?? ?? 48 8B 54 24 38 48 8B 48 48 E8 ?? ?? ?? ?? 8B 88 48 01 00 00 C1 E9 11
+function	PlayerEvent_Cond_10	0x140f5f000	0x140f5f000	48 89 54 24 10 53 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 41 B1 01
+function	PlayerEvent_Cond_16	0x140f5f5b0	0x140f5f5b0	48 89 54 24 10 55 48 8B EC 48 83 EC 70
 function	PlayerEvent_Cond_Last	0x140f5fa90	0x140f5fa90	48 89 54 24 10 48 83 EC 28 48 8D 4C 24 40
 function	Random_ShuffleMsvc	0x140f62140	0x140f62140	40 56 41 54 48 83 EC 58 4C 8B CA 48 89 94 24 88 00 00 00
 function	PlayerEvent_Manager_ResetStep	0x140f622a0	0x140f622a0	40 53 48 83 EC 20 48 8B 15 ?? ?? ?? ?? 48 8B D9 48 85 D2 75 ?? 45 33 C0

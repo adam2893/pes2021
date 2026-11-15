@@ -1,0 +1,11 @@
+$$ Slot lookup FUN_140F026B0 entry: rcx is the tracker object T. Once per day (flag $t19, cleared by day49.txt) dump the 40 slots, the three category vectors and the entry vector.
+r $t7 = 0
+.if (@$t19 == 0) { r $t19 = 1 ; r $t7 = @rcx }
+r $t8 = 0
+.if ($vvalid(@$t7, 0x430) == 1) { r $t8 = poi(@$t7+0x420) ; .if (@$t8 == 0) { r $t8 = poi(@$t7+0x428) } ; .if (@$t8 == 0) { r $t8 = @$t7+0xa0 } }
+.if ($vvalid(@$t8, 0x340) == 1) { .printf "TK3 T=%p Tb=%p\n", @$t7, @$t8 ; .printf "TKS %p\n", @$t8+0xb0 ; dd @$t8+0xb0 L0xa0 ; .printf "TKC %p\n", @$t8+0x20 ; dq @$t8+0x20 L9 }
+r $t9 = 0
+r $t10 = 0
+.if ($vvalid(@$t8, 0x80) == 1) { r $t9 = poi(@$t8+0x68) ; r $t10 = poi(@$t8+0x70) }
+.if (($vvalid(@$t9, 8) == 1) & (@$t10 > @$t9) & ((@$t10-@$t9) < 0x400)) { .printf "TKL %p %x\n", @$t9, @$t10-@$t9 ; dq @$t9 L((@$t10-@$t9)/8) }
+gc

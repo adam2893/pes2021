@@ -3,8 +3,8 @@ r $t3 = poi(poi(0x143705e10)+0x48)
 r $t8 = wo(@$t3+0x1642a1c)
 r $t9 = poi(0x1437066a8)
 .if ((@$t8 >= 0n234) & (@$t8 <= 0n240)) { r $t6 = 1 } .else { r $t6 = 0 }
-.if ((@$t6 == 1) & (@$t5 == 0)) { ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/b50.txt" ; ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/n50.txt" }
-.if ((@$t8 > 0n240) & (@$t8 < 0n300) & (@$t5 == 0)) { r $t5 = 1 ; bc 2 3 ; .echo DONE }
+.if ((@$t6 == 1) & (@$t5 == 0)) { ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/b50.txt" ; ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/n50.txt" ; ba1 e1 0x140fb28a0 "$$>< C:/games/PES2021/probe6/tu50.txt" }
+.if ((@$t8 > 0n240) & (@$t8 < 0n300) & (@$t5 == 0)) { r $t5 = 1 ; bc 1 2 3 ; .echo DONE }
 .printf "DAY day=%d date=%08x edit=%p n=%d log=%d\n", @$t8, dwo(@$t3+0x1642a24), @$t3, @$t4, @$t6
 .if (@$t9 != 0) { .printf "S %08x %08x %08x %08x\n", dwo(@$t9), dwo(@$t9+4), dwo(@$t9+8), dwo(@$t9+0xc) }
 .if ((@$t8 != @$t7) & (@$t8 >= 0n232) & (@$t4 == 0n0)) { r $t7 = @$t8 ; r $t4 = 0n1 ; .printf "DUMP 1\n" ; .writemem C:\games\PES2021\probe6\edit50_1.bin @$t3 L0x1877068 }

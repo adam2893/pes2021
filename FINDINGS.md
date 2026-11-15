@@ -2123,7 +2123,7 @@ Probe 49 ran from 26 July to 21 September 2022 on the user's save. It logged 44 
   - All 68 type 16 draws (days 216 to 272) have the contract end under 366 days from the roll date (DAY date + 1). Every present candidate within 366 days drew 16: 68 eligible, 0 missed.
   - Edge: a 31 August 2023 contract draws from 31 August 2022 (365 days) but not from 30 August (366).
   - `FUN_140ac53d0` counts days without sign, so an expired contract counts too; February is always 28 days.
-  - Port: `src/game/ml/player_event.cpp` case 16, `date_days_between`; test `synthetic_type16`. The full ctest with game data passes, except `ml_italy`, which fails the same way without this change (pre-existing, not investigated here).
+  - Port: `src/game/ml/player_event.cpp` case 16, `date_days_between`; test `synthetic_type16`. The full ctest with game data passes, after fixing `ml_italy` (its bye-table check predated the larger cups' tables in the exe reader; it now compares the 2-to-6-team tables only).
   - **Unverified:** players with no contract (treated as not drawing); players present but not in the tracker list.
 
 ### Pending VM runs (staged 2026-11-05 night, need the user)

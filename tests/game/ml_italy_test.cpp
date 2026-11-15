@@ -125,7 +125,9 @@ int main() {
   if (data && *data) {  // the exe's tables have the shapes used above
     const auto real = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
     const auto mine = tables();
-    CHECK(real.italy_dates.size() == 7 && real.bye_tables == mine.bye_tables);
+    CHECK(real.italy_dates.size() == 7);
+    for (const auto& [n, tab] : mine.bye_tables)  // the reader also loads the larger cups' tables; compare the 2-to-6-team ones used here
+      CHECK(real.bye_tables.count(n) && real.bye_tables.at(n) == tab);
     for (size_t i = 0; i < real.italy_dates.size() && i < 7; ++i)  // same rounds and legs, other days
       CHECK(real.italy_dates[i].round == mine.italy_dates[i].round && real.italy_dates[i].flags == mine.italy_dates[i].flags);
   } else {

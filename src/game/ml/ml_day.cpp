@@ -2290,6 +2290,33 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
 }
 
 double gauss12(Xorshift128& rng) { double s = 0; for (int i = 0; i < 12; ++i) s += rng.below(10000) / 10000.0; return s - 6.0; }
+// Loan returns (ContractExpiry_HandleEvent, message 0x10C000D; probe 42: 396 of 402 loans ending 2021-06-30 are back at the parent club on 1 July, the other 6 were
+// sold on; probe 45: 477 of the 478 loans ending 2021-12-31 are back at the owner on 1 January 2022): a loan whose end has come sends the player to the club in
+// +0x160, which then holds the loan club, and the loan end is cleared. A loan whose player no club holds, or whose owner is no club or is the holder (bought
+// out), only loses its loan end and flag. probable (read from the dumps, not from code).
+size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today) {
+  size_t returned = 0;
+  for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
+    Player& p = w.players[idx];
+    if (!p.loan_end || date_key(p.loan_end) > date_key(today)) continue;
+    const size_t owner = p.loan_owner & 0x3FFF;
+    const bool owner_ok = owner < w.teams.size() && w.teams[owner].handle == p.loan_owner && is_club_team(w.teams[owner]);
+    if (club_of[idx] < 0 || !owner_ok || int32_t(owner) == club_of[idx]) {
+      p.loan_end = 0;
+      p.f14a &= ~1u;
+      continue;
+    }
+    for (Team& tm : w.teams) tm.roster.erase(std::remove(tm.roster.begin(), tm.roster.end(), idx), tm.roster.end());
+    w.teams[owner].roster.push_back(idx);
+    p.loan_owner = w.teams[size_t(club_of[idx])].handle;
+    p.loan_end = 0;
+    p.f14a &= ~7u;  // probe 42: 395 of 402 returned players lose bits 0..2 (on loan, listed); deal movers lose their listing
+    club_of[idx] = int32_t(owner);
+    ++returned;
+  }
+  return returned;
+}
+
 }  // namespace
 
 SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, const std::array<int, 2>* finance_draws) {
@@ -2312,22 +2339,8 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   }
   std::vector<uint8_t> on_loan(n, 0);  // +0x14A bit 0 before the returns: no morale step for a player who was on loan
   for (size_t i = 0; i < n; ++i) on_loan[i] = w.players[i].f14a & 1;
-  // 1. Loan returns (ContractExpiry_HandleEvent, message 0x10C000D; probe 42: 396 of 402 loans ending 2021-06-30 are back at
-  // the parent club on 1 July, the other 6 were sold on): the player moves to the club in +0x160, which then holds the
-  // loan club, and the loan end is cleared. probable (read from the dumps, not from code).
-  for (uint32_t idx = 0; idx < n; ++idx) {
-    Player& p = w.players[idx];
-    if (!p.loan_end || date_key(p.loan_end) > date_key(w.date) || club_of[idx] < 0) continue;
-    const size_t owner = p.loan_owner & 0x3FFF;
-    if (owner >= w.teams.size() || w.teams[owner].handle != p.loan_owner || int32_t(owner) == club_of[idx] || !is_club(w.teams[owner])) continue;
-    erase_everywhere(idx);
-    w.teams[owner].roster.push_back(idx);
-    p.loan_owner = w.teams[size_t(club_of[idx])].handle;
-    p.loan_end = 0;
-    p.f14a &= ~7u;  // probe 42: 395 of 402 returned players lose bits 0..2 (on loan, listed); deal movers lose their listing
-    club_of[idx] = int32_t(owner);
-    ++rep.loans_returned;
-  }
+  // 1. Loan returns (return_loans_with: the 30 June loans come back on 1 July).
+  rep.loans_returned += return_loans_with(w, club_of, w.date);
   // 2. Retirement. The game decides before the switch and keeps the decision in +0x13C bit 26 (probe 42: all 766 records
   // flagged on 29 June are replaced, 746 by an age-16 player in the same record, and no unflagged one is). Club players
   // with a winter contract (month 1) get the same flag on 30 June for the 1 February window: they do not retire now.
@@ -2606,6 +2619,8 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
   std::vector<int32_t> club_of(n, -1);
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
+  // 0. The loans that ended on 31 December go back (return_loans_with).
+  return_loans_with(w, club_of, make_date(new_year, 1, 1));  // the step may start before 31 December; the loans that end that day are due
   // 1. Flagged club players leave (the user club keeps its players).
   std::vector<uint8_t> left(n, 0);
   for (uint32_t idx = 0; idx < n; ++idx) {
@@ -2658,6 +2673,13 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
   for (const auto& d : deals) if (d.player < n) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
   apply_deals(w, t, deals, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
+}
+
+size_t return_due_loans(World& w) {
+  std::vector<int32_t> club_of(w.players.size(), -1);
+  for (size_t k = 0; k < w.teams.size(); ++k)
+    if (is_club_team(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
+  return return_loans_with(w, club_of, w.date);
 }
 
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {

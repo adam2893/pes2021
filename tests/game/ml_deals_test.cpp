@@ -4,6 +4,7 @@
 // (national and special sides, the exhibition sides: audit finding 13). Skips (77) without PES_DATA / PES_PRIVATE.
 #include <cstdint>
 #include <cstdio>
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -96,6 +97,30 @@ int main() {
   CHECK(owner_is_seller * 10 >= loans * 9 && same_contract * 10 >= loans * 9, "loans: owner is the seller %zu, contract kept %zu of %zu", owner_is_seller, same_contract, loans);
   CHECK(w.players.size() == n0, "records made up: %zu", w.players.size() - n0);
   CHECK(loans > 100 && perms > 100 && fresh > 50, "too few deals of a kind");
+  // Loan returns (the switch does it on 1 July, the 1 January step on 1 January): every loan that has ended goes back to its owner, none is left overdue.
+  {
+    World v = w0;
+    for (Team& t : v.teams) t.user = false;
+    v.date = make_date(2021, 12, 31);
+    size_t due = 0, kept = 0;
+    std::vector<uint32_t> ids;
+    for (uint32_t i = 0; i < v.players.size(); ++i) {
+      if (!v.players[i].loan_end) continue;
+      if ((v.players[i].loan_end & 0xFFFF) <= 2021) {  // ends in 2021 (the dump's loans end 2021-06 or 2021-12)
+        ++due; ids.push_back(i); } else ++kept;
+    }
+    const size_t back = return_due_loans(v);
+    size_t overdue = 0, at_owner = 0;
+    for (uint32_t i : ids) {
+      overdue += v.players[i].loan_end != 0;
+      const Team* ow = v.team_of(w0.players[i].loan_owner);
+      at_owner += ow && std::count(ow->roster.begin(), ow->roster.end(), i) == 1;
+    }
+    size_t still_loaned = 0;
+    for (const Player& p : v.players) still_loaned += p.loan_end != 0;
+    std::printf("loan returns on 31 December 2021 from the March 2021 dump: %zu due, %zu went back, %zu at their owner, %zu overdue left, %zu loans not due kept\n", due, back, at_owner, overdue, kept);
+    CHECK(due > 100 && overdue == 0 && still_loaned == kept && back + 20 >= due && at_owner + 20 >= due, "loan returns");
+  }
   std::printf(fails ? "FAILED\n" : "OK\n");
   return fails ? 1 : 0;
 }

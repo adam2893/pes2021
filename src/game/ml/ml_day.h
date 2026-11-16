@@ -445,6 +445,9 @@ struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0,
                     std::vector<uint32_t> left_ids; };  // left_ids: flagged club players that left as free state-4 records instead of being replaced
 SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::array<int, 2>* finance_draws = nullptr);
 // Preseason transfer day (probe day_index 181..211), approximate.
+// Sends every player whose loan has ended (loan end on or before w.date) back to the club that owns him; returns how many went. The switch (30 June loans) and the
+// 1 January step (31 December loans) do this themselves; exposed for the test.
+size_t return_due_loans(World& w);
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
 
 }  // namespace pes::ml

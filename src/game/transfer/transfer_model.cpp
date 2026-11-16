@@ -91,7 +91,7 @@ void move(World& w, DealKind kind, int flag, double share, const int (&dq)[11], 
   p.listed = 0;
   p.contract_end_year = d.contract_end_year = w.season_year + pick_len(len, r);
   // probe 42 (summer): a loan ends in December of the season's year or in June of the next (122 / 122 of 244).
-  // Winter (guess: probe 45's loan end counts rise by 4 at 2022-06-30 and by 4 at 2022-12-31 over the 1 January step): June or December of the new year.
+  // Winter: June or December of the new year (probe 45 to 46, 1 January to 21 February 2022: the 192 new loans end 108 in June, 94 in December).
   if (kind == DealKind::Loan) {
     const bool first = below(r, 2) != 0;
     d.loan_end_yyyymm = first ? (winter ? (w.season_year + 1) * 100 + 6 : w.season_year * 100 + 12) : winter ? (w.season_year + 1) * 100 + 12 : (w.season_year + 1) * 100 + 6;
@@ -162,7 +162,7 @@ std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng) {
 
 std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng) {
   std::vector<Deal> out;
-  day_deals(w, jitter(493, rng), jitter(7, rng), 0, rng, out, true);
+  day_deals(w, jitter(16, rng), jitter(7, rng), 0, rng, out, true);  // probe 45, 30 Dec to 1 Jan: 16 permanent moves and 7 loans (the other 500 changes are 477 loan returns and releases, done by ml_day.cpp)
   return out;
 }
 

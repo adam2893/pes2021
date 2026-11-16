@@ -60,15 +60,16 @@ double get(const Rows& rows, const std::string& key, double missing) {
 Rows moves(const World& a, const World& b, const MlTables& t) {
   Rows out;
   const View va = view(a, t), vb = view(b, t);
-  struct Acc { size_t n = 0; std::map<std::string, size_t> age; std::map<int, size_t> tier; std::vector<int> rating_vs_buyer, buyer_vs_seller; std::set<int32_t> buyers, sellers; };
+  struct Acc { size_t n = 0, owner_synced = 0, owner_changed = 0; std::map<std::string, size_t> age; std::map<int, size_t> tier; std::vector<int> rating_vs_buyer, buyer_vs_seller; std::set<int32_t> buyers, sellers; };
   std::map<std::string, Acc> acc;
-  size_t reset = 0, regen_placed = 0;
+  size_t reset = 0, regen_placed = 0, regen_synced = 0;
   const size_t n = std::min(a.players.size(), b.players.size());
   for (size_t i = 0; i < n; ++i) {
     if (!a.dev[i].present || !b.dev[i].present) continue;
     if (b.players[i].age < a.players[i].age) {  // a retiree's record, reset to a young player: kept at a club or free (the switch-day placement)
       ++reset;
       regen_placed += vb.club_of[i] >= 0;
+      regen_synced += vb.club_of[i] >= 0 && b.players[i].club164 == b.teams[size_t(vb.club_of[i])].handle;
       continue;
     }
     const int32_t x = va.club_of[i], y = vb.club_of[i];
@@ -83,6 +84,8 @@ Rows moves(const World& a, const World& b, const MlTables& t) {
     Acc& c = acc[kind];
     ++c.n;
     ++c.age[age_band(pb.age)];
+    c.owner_changed += pa.club164 != pb.club164;
+    if (y >= 0) c.owner_synced += pb.club164 == b.teams[size_t(y)].handle;  // +0x164 names the club he now belongs to
     if (y >= 0) {  // the buyer's tier and the rating gaps are measured on the world before (the buyer's squad as he found it)
       ++c.tier[b.teams[size_t(y)].tier];
       c.buyers.insert(y);
@@ -97,6 +100,8 @@ Rows moves(const World& a, const World& b, const MlTables& t) {
     const Acc& c = acc[k];
     const std::string p = k;
     out.push_back({p, double(c.n)});
+    out.push_back({p + ".club164_is_buyer", double(c.owner_synced)});
+    out.push_back({p + ".club164_changed", double(c.owner_changed)});
     for (const char* ab : {"age_u21", "age_21_24", "age_25_29", "age_30p"}) out.push_back({p + "." + ab, double(c.age.count(ab) ? c.age.at(ab) : 0)});
     for (const auto& [tier, cnt] : c.tier) out.push_back({p + ".buyer_tier_" + std::to_string(tier), double(cnt)});
     out.push_back({p + ".buyers", double(c.buyers.size())});
@@ -107,6 +112,7 @@ Rows moves(const World& a, const World& b, const MlTables& t) {
   }
   out.push_back({"reset", double(reset)});
   out.push_back({"reset_at_club", double(regen_placed)});
+  out.push_back({"reset_at_club.club164_is_club", double(regen_synced)});
   return out;
 }
 
@@ -151,6 +157,8 @@ Rows profile(const World& w, const MlTables& t) {
   out.push_back({"squad_lt23", double(lt23)});
   out.push_back({"squad_gt34", double(gt34)});
   out.push_back({"clubs_gk0", double(gk0)});
+  for (int k = 1; k <= 5; ++k) out.push_back({"clubs_gk_eq" + std::to_string(k), double(std::count(grp[0].begin(), grp[0].end(), k))});
+  out.push_back({"clubs_gk_ge6", double(std::count_if(grp[0].begin(), grp[0].end(), [](int g) { return g >= 6; }))});
   out.push_back({"clubs_gk_lt3", double(gk_lt)});
   out.push_back({"clubs_df_lt4", double(df_lt)});
   out.push_back({"clubs_mf_lt5", double(mf_lt)});

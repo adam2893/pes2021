@@ -2525,7 +2525,10 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
       p.contract_year = 0; p.contract_month = 0;
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;
-      if (stay) w.teams[size_t(from)].roster.push_back(idx);
+      if (stay) {
+        w.teams[size_t(from)].roster.push_back(idx);
+        p.club164 = w.teams[size_t(from)].handle;  // a reset record belongs to the club that keeps it (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave +0x164 alone: 0 of 487, 0 of 396 changed)
+      }
       ++rep.retired;
     }
     std::sort(kept.begin(), kept.end());  // the game files the contracts and the free states in record order
@@ -2576,6 +2579,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
     }
     if (to >= 0) {
       w.teams[size_t(to)].roster.push_back(idx);
+      p.club164 = w.teams[size_t(to)].handle;
       const uint32_t x = rng.below(467);
       p.contract_year = w.year + (x < 139 ? 1 : x < 292 ? 2 : 3);
       p.contract_month = 8;
@@ -2706,6 +2710,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       to = clubs[rng.below(uint32_t(clubs.size()))];
       for (int k = 0; k < 2; ++k) { const uint32_t c = clubs[rng.below(uint32_t(clubs.size()))]; if (w.teams[c].roster.size() < w.teams[to].roster.size()) to = c; }
       w.teams[to].roster.push_back(idx);
+      p.club164 = w.teams[to].handle;  // as the switch's regens (probe 45 to 46: 411 of 474)
       p.contract_year = w.year + 1 + int(rng.below(3));
       p.contract_month = 8;
     } else {

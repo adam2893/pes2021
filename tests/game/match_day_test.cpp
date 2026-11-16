@@ -93,6 +93,25 @@ int main() {
   std::printf("draw bounds equal to the log, draw by draw: %d of %d\n", bound_ok, bound_tried);
   CHECK(tried >= 40 && ok >= tried - 3);  // the last match of a day is followed by other systems' draws
   CHECK(bound_tried >= 40 && bound_ok == bound_tried);
+  // A side with no lineup (an idle user club that ran out of players) must not crash the scorer pick (found by the idle audit, October 2024).
+  {
+    pes::match::SimTeam none, one, full;
+    one.roster.resize(1);
+    one.cpu = false;  // a user club: the lineup is its slot table, which points past a 1-player roster
+    for (size_t k = 0; k < 11; ++k) one.slots[k] = uint8_t(20 + k);
+    none = one;
+    none.roster.clear();
+    full.roster.resize(16);
+    pes::competition::Xorshift128 r;
+    r.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    pes::competition::TieRules rules;
+    int goals = 0;
+    for (int k = 0; k < 300; ++k) {
+      goals += sim_cpu_match(none, full, rules, tables, r).goals.home + sim_cpu_match(full, none, rules, tables, r).goals.away + sim_cpu_match(one, full, rules, tables, r).goals.home;
+      (void)sim_cpu_match(none, none, rules, tables, r);
+    }
+    std::printf("empty-side sims survived, %d goals by the thin sides\n", goals);
+  }
   std::printf(fails ? "FAILED\n" : "match_day ok\n");
   return fails ? 1 : 0;
 }

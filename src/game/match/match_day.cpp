@@ -256,7 +256,7 @@ int team_rating(const SimTeam& team, const RatingTables& t) {
 }
 
 void goal_events(const SimTeam& team, const std::vector<int>& xi, int goals, Xorshift128& rng) {
-  if (goals <= 0) return;
+  if (goals <= 0 || xi.empty()) return;  // a side without a lineup (a user club the model leaves idle until it has no players) scores without scorers; the game never has one
   struct E { int i; int key; };
   std::vector<E> sc, as;
   for (int j : xi) {

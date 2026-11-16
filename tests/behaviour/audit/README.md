@@ -10,3 +10,5 @@ Regenerate and compare:
 Keys: `S<year>.<stage>.<what>` (season starting July `<year>`; stages end, build, oct, feb, switch, preseason, ctr, fam), `C<year>.fam.*` (calendar-year families, checked before the year turn), `run.*`.
 The family check (`*.fam.<name>.status`: ok, not_created, unplayed, no_winner, n/a) only reports. `PES_AUDIT_STRICT_FAMILIES=1` makes failures exit 2.
 A change in draw use moves the generator, so compare aggregates, not records.
+
+`after_cheap_fixes_cpu.tsv` and `after_cheap_fixes_idle.tsv` are the full five-season runs after the five fixes of 2026-11-16 (policies cpu and idle); see docs/ml-audit-2026-11-16.md, section "After cheap fixes".

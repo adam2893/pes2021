@@ -17,6 +17,7 @@ struct Player {
   int age = 0;
   int listed = 0;            // ListFlag bits
   int contract_end_year = 0;
+  int group = 0;             // PosGroup of the registered position (squad_need.h)
 };
 
 struct Club {
@@ -28,13 +29,14 @@ struct Club {
 struct World {
   std::vector<Club> clubs;
   std::vector<Player> regens;   // retirees' regens waiting for a club on the switch day
-  uint32_t next_player_id = 1;  // ids for free signings
+  std::vector<Player> pool;     // free agents (no club, not the youth pool, not retiring): free signings come from here, never from a made-up record
+  uint32_t next_player_id = 1;  // unused since free signings take a pool record; kept for the test's synthetic worlds
   int season_year = 2021;       // calendar year the season started in (July); contract and loan end years count from it
 };
 
 struct Deal {
   uint32_t player = 0;
-  int64_t from = -1;            // club id, -1 for none (regen, free)
+  int64_t from = -1;            // club id, -1 for none (regen, free); a free signing's player is a record of World::pool
   uint32_t to = 0;
   DealKind kind = DealKind::Perm;
   int contract_end_year = 0;

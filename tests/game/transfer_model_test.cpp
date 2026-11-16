@@ -59,6 +59,12 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 28; ++i) cl.squad.push_back(mkplayer(cl.rating));
     w.clubs.push_back(cl);
   }
+  for (int i = 0; i < 1200; ++i) {  // the free pool: 1 in 4 under 25, ratings 50 to 80
+    Player p = mkplayer(60 + int(rng.below(16)));
+    p.age = i % 4 == 0 ? 16 + int(rng.below(9)) : 25 + int(rng.below(12));
+    w.pool.push_back(p);
+  }
+  const size_t pool0 = w.pool.size();
   size_t fx_regen = 0;
   for (auto& r : fx) fx_regen += r.kind == "regen";
   for (size_t i = 0; i < fx_regen; ++i) { Player p = mkplayer(68); p.age = 33; w.regens.push_back(p); }
@@ -66,6 +72,16 @@ int main(int argc, char** argv) {
   std::vector<Deal> deals = run_switch_day(w, rng);
   for (int d = 181; d <= 211; ++d) { auto v = run_preseason_day(w, d, rng); deals.insert(deals.end(), v.begin(), v.end()); }
 
+  // free signings come from the pool: each signed record leaves it, none is made up, and the young are taken first (game: 150 of 159 under 21)
+  {
+    size_t free_deals = 0, young = 0;
+    std::unordered_map<uint32_t, int> pool_age;
+    for (auto& c : w.clubs) for (auto& p : c.squad) pool_age[p.id] = p.age;
+    for (auto& d : deals) if (d.kind == DealKind::Free) { ++free_deals; young += pool_age.count(d.player) && pool_age[d.player] < 25; CHECK(d.from == -1, "free signing with a seller"); }
+    CHECK(w.pool.size() + free_deals == pool0, "pool %zu + free deals %zu != %zu", w.pool.size(), free_deals, pool0);
+    CHECK(young * 10 >= free_deals * 8, "young free signings %zu of %zu", young, free_deals);
+    std::printf("free signings %zu from a pool of %zu, %zu aged under 25\n", free_deals, pool0, young);
+  }
   std::unordered_map<uint32_t, int> rating_of;
   for (auto& c : w.clubs) rating_of[c.id] = c.rating;
   for (auto& c : w.clubs) CHECK(c.squad.size() >= 22 && c.squad.size() <= 40, "squad %zu", c.squad.size());

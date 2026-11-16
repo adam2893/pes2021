@@ -7,7 +7,7 @@ namespace pes::transfer {
 namespace {
 
 constexpr size_t kMinSquad = 26, kMaxSquad = 34;
-constexpr int kCandidates = 150;
+constexpr int kCandidates = 150, kPoolCandidates = 80;
 
 // Quantiles p0,p10,...,p100 of (player rating - buyer team rating) and (buyer - seller team rating).
 constexpr int kRegenDiff[11] = {-22, -14, -12, -11, -10, -9, -8, -7, -6, -4, 1};
@@ -109,13 +109,25 @@ void sign_new(const World& w, DealKind kind, const int (&len)[6], Player p, Club
   out.push_back(d);
 }
 
+// A free agent from the pool. Ours (calibrated): of kPoolCandidates sampled records the one nearest to the wanted rating wins, with a penalty by age,
+// because the game's free signings are the young (probe 42, July 2021: 150 of 159 under 21; 3 aged 25 or more) while the pool is mostly 25 plus
+// (about 1,000 of 1,200). An empty pool or no candidate means no signing: nothing is made up.
 void sign_free(World& w, competition::Xorshift128& r, std::vector<Deal>& out) {
   Club* b = pick_buyer(w, r);
-  if (!b) return;
-  Player p;
-  p.id = w.next_player_id++;
-  p.age = 16;
-  p.rating = b->rating + quantile(kFreeDiff, r);
+  if (!b || w.pool.empty()) return;
+  const int want = b->rating + quantile(kFreeDiff, r);
+  size_t best = w.pool.size();
+  int best_score = 1 << 30;
+  for (int k = 0; k < kPoolCandidates; ++k) {
+    const size_t i = size_t(below(r, int(w.pool.size())));
+    const Player& p = w.pool[i];
+    const int score = std::abs(p.rating - want) + (p.age < 21 ? 0 : p.age < 25 ? 3 : p.age < 30 ? 10 : 20);
+    if (score < best_score) { best_score = score; best = i; }
+  }
+  if (best == w.pool.size()) return;
+  const Player p = w.pool[best];
+  w.pool[best] = w.pool.back();
+  w.pool.pop_back();
   sign_new(w, DealKind::Free, kFreeLen, p, b, r, out);
 }
 

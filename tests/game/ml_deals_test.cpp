@@ -1,6 +1,6 @@
 // Preseason deal records (apply_deals through run_preseason_day) on the start dump of the audit, for a season that is not 2021.
 // Checks what the deals must leave behind: loans carry an end date, an owner and the loan flag; permanent moves clear them; contracts end
-// after the world's season; free signings are new age-16 records with a contract and a wage. No deal touches a side that is not a club
+// after the world's season; free signings sign an existing free agent (no record is made up), with a contract and a wage. No deal touches a side that is not a club
 // (national and special sides, the exhibition sides: audit finding 13). Skips (77) without PES_DATA / PES_PRIVATE.
 #include <cstdint>
 #include <cstdio>
@@ -53,16 +53,19 @@ int main() {
   size_t loans = 0, perms = 0, fresh = 0, owner_is_seller = 0, same_contract = 0;
   for (size_t i = 0; i < w.players.size(); ++i) {
     const Player& p = w.players[i];
-    if (i >= n0) {  // a free signing
+    CHECK(i < n0, "a record was made up: %zu", i);
+    const int c1 = club_of(w, uint32_t(i));
+    if (c1 >= 0 && club0[i] < 0) {  // a free agent signed: an existing record, placed, with a contract and a wage
       ++fresh;
-      CHECK(p.age == 16 && p.contract_year > year && p.contract_year <= year + 6 && p.contract_month == 8, "free signing %zu age %d contract %d/%d", i, p.age, p.contract_year, p.contract_month);
-      CHECK(p.wage > 0, "free signing %zu has wage %d", i, p.wage);  // f13c may be 0 for a low-rated youth (signing_f13c)
+      CHECK(p.contract_year > year && p.contract_year <= year + 6 && p.contract_month == 8, "free signing %zu contract %d/%d", i, p.contract_year, p.contract_month);
+      CHECK(p.wage > 0, "free signing %zu has wage %d", i, p.wage);
+      CHECK((p.w13c & 0xF) == 0 && (p.loan_end || !(p.f14a & 1)), "free signing %zu keeps a free state or a loan flag without a loan (state %u, f14a %u)", i, p.w13c & 0xF, p.f14a);  // loaned out again in the window is fine
+      CHECK(p0[i].age == p.age && (p0[i].w13c >> 26 & 1) == 0 && (p0[i].w13c & 0xF) != 3 && (p0[i].w13c & 0xF) != 4, "free signing %zu was not a free agent (age %d, state %u)", i, p0[i].age, p0[i].w13c & 0xF);
       wage_sum += p.wage;
       continue;
     }
-    const int c1 = club_of(w, uint32_t(i));
     if (c1 < 0 || c1 == club0[i]) continue;
-    if (club0[i] < 0) continue;  // came from outside the clubs (should not happen in a preseason day)
+    if (club0[i] < 0) continue;
     if (p.loan_end && !p0[i].loan_end) {
       ++loans;
       const uint32_t y = p.loan_end & 0xFFFF, m = p.loan_end >> 16 & 0xFF, d = p.loan_end >> 24;
@@ -91,6 +94,7 @@ int main() {
     if (!is_club_team(w.teams[k])) CHECK(w.teams[k].roster == w0.teams[k].roster, "non-club side %zu changed its roster", k);
   std::printf("preseason %d: %zu deals, %zu loans, %zu permanent moves, %zu free signings (mean wage %lld)\n", year, deals, loans, perms, fresh, fresh ? wage_sum / (long long)fresh : 0LL);
   CHECK(owner_is_seller * 10 >= loans * 9 && same_contract * 10 >= loans * 9, "loans: owner is the seller %zu, contract kept %zu of %zu", owner_is_seller, same_contract, loans);
+  CHECK(w.players.size() == n0, "records made up: %zu", w.players.size() - n0);
   CHECK(loans > 100 && perms > 100 && fresh > 50, "too few deals of a kind");
   std::printf(fails ? "FAILED\n" : "OK\n");
   return fails ? 1 : 0;

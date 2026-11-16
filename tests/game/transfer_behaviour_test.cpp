@@ -9,6 +9,7 @@
 //    free signings 150..450           (254 and 390), at least half of them under 25 (game: 94 % under 21 in July; the model's refills of thin squads, ours, also take older free agents)
 //    no record is made up; no non-club side's roster changes
 //    clubs with fewer than 18 players: 0; without a goalkeeper: 0; under 4 defenders, 5 midfielders or 3 forwards: at most 3 in all (game 0 to 1)
+//    clubs under 3 goalkeepers 40..100 (game 66 after July, 60 to 92 in the dumps), at most 5 with a single keeper (game 2 to 7)
 //    squad size: median 28..30, p10 at least 23, p90 at most 36 (game 29 / 24 / 35)
 //    distinct buying clubs at least 250 (game 268 to 313 for permanent moves); rating of a permanent signing minus the buyer's team rating: median -9..-5 (-7)
 //    free pool at least 55 % of its start size (this window has no releases to refill it; the game's pool stays 1,187 to 1,212 all year)
@@ -68,6 +69,7 @@ int main() {
     CHECK(get(p1, "squad_lt18") == 0 && get(p1, "clubs_gk0") == 0, "clubs under 18 %.0f, without a goalkeeper %.0f", get(p1, "squad_lt18"), get(p1, "clubs_gk0"));
     const double short_groups = get(p1, "clubs_df_lt4") + get(p1, "clubs_mf_lt5") + get(p1, "clubs_fw_lt3");
     CHECK(short_groups <= 3, "clubs short of a position group: %.0f", short_groups);
+    CHECK(get(p1, "clubs_gk_lt3") >= 40 && get(p1, "clubs_gk_lt3") <= 100 && get(p1, "clubs_gk_eq1") <= 5, "clubs under 3 keepers %.0f, with one %.0f", get(p1, "clubs_gk_lt3"), get(p1, "clubs_gk_eq1"));
     CHECK(get(p1, "squad_p50") >= 28 && get(p1, "squad_p50") <= 30 && get(p1, "squad_p10") >= 23 && get(p1, "squad_p90") <= 36, "squad p10/p50/p90 %.0f / %.0f / %.0f",
           get(p1, "squad_p10"), get(p1, "squad_p50"), get(p1, "squad_p90"));
     CHECK(get(mv, "perm.buyers") >= 250, "buyers %.0f", get(mv, "perm.buyers"));

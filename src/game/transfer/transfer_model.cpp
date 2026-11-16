@@ -48,10 +48,15 @@ int below(competition::Xorshift128& r, int n) { return n <= 0 ? 0 : int(r.next()
 int tier_of(const Club& c) { return std::clamp(c.tier, 0, kTiers - 1); }
 int target_of(const Club& c) { return kTierTarget[tier_of(c)]; }
 int count_group(const Club& c, int g) { return int(std::count_if(c.squad.begin(), c.squad.end(), [&](const Player& p) { return p.group == g; })); }
-int group_min(int g) { return g == int(PosGroup::GK) ? 2 : g == int(PosGroup::DF) ? kMinDefenders : g == int(PosGroup::MF) ? kMinMidfielders : kMinForwards; }
+// Goalkeepers (ours, calibrated; docs/transfer-model-metrics.md): the game's dumps show clubs with 1 keeper 24 -> 2, with 2 keepers 78 -> 64, with 3 keepers
+// 186 -> 261 over July 2021 (probe 42), and 60 to 100 clubs at 2 all year, so a club with two keepers does not buy a third (no TopUp quota for it: the decompile's
+// GoalkeeperMin3 is a guess the dumps do not bear out) but one with a single keeper does, and a club does not sell its third. A seller keeps at least kMinGoalkeepers.
+int group_min(int g, bool selling) {
+  return g == int(PosGroup::GK) ? (selling ? kMinGoalkeepers : 2) : g == int(PosGroup::DF) ? kMinDefenders : g == int(PosGroup::MF) ? kMinMidfielders : kMinForwards;
+}
 // The first position group under its minimum (the search's TopUpPositions rule; the goalkeeper minimum 2 is ours), -1 when none.
 int need_group(const Club& c) {
-  for (int g = 0; g < 4; ++g) if (count_group(c, g) < group_min(g)) return g;
+  for (int g = 0; g < 4; ++g) if (count_group(c, g) < group_min(g, false)) return g;
   return -1;
 }
 
@@ -91,7 +96,7 @@ Club* pick_buyer(World& w, const int (&tier_w)[kTiers], competition::Xorshift128
 
 bool can_sell(const Club& c, const Player& p) {
   const int n = int(c.squad.size());
-  return n > std::max(kSellFloor, target_of(c) - kSellSlack) && count_group(c, p.group) > group_min(p.group);
+  return n > std::max(kSellFloor, target_of(c) - kSellSlack) && count_group(c, p.group) > group_min(p.group, true);
 }
 
 struct Pick { Club* club = nullptr; size_t idx = 0; };

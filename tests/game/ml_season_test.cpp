@@ -85,7 +85,7 @@ int main() {
   }
   std::printf("%d day steps, %zu matches played, playoffs created %zu\n", steps, played, playoffs);
   CHECK(pes::ml::day_number(w.date) == stop);
-  CHECK(playoffs == 2);
+  CHECK(playoffs == 3);  // the two promotion playoffs (England, Spain) and the Chilean reg 160 (filed after reg 168 ends on 2 May; the game's dump holds its records too)
 
   // League regulations: league records (+4 tag 2) finished in the game's dump.
   std::map<int, std::vector<const pes::ml::Match*>> game_leagues;
@@ -211,7 +211,7 @@ int main() {
       CHECK(lists2 == 2 && builds2 == 2 && cwc2 == 1);
       CHECK(c1 == 4 && c8 == 8 && c9 == 96 && c15 == 96 && played_new == 204);
       CHECK(v.reg_teams[8].size() == 8 && v.reg_teams[9].size() == 32 && v.reg_teams[15].size() == 32);
-      CHECK(open == 0 && po2 == 2 && fills > 20 && icc_open == 12);
+      CHECK(open == 0 && po2 == 4 && fills > 20 && icc_open == 12);  // two promotion playoffs, Chile's reg 161 (November) and reg 160 (May)
       CHECK(groups2 == 2 && group_records == 240 && group_played == 240);
       CHECK(kos2 == 4 && ko_records == 29 + 61 && ko_played == ko_records);  // CL, EL and the new Libertadores and AFC knockouts
       CHECK(pes::ml::cup_winner(v, 4) != pes::competition::kInvalidTeamHandle && pes::ml::cup_winner(v, 6) != pes::competition::kInvalidTeamHandle);

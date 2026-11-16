@@ -35,6 +35,7 @@
 #include "competition/standings.h"
 #include "ml/ml_day.h"
 #include "ml/season_build.h"
+#include "ml/transfer_metrics.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "team/rating.h"
@@ -203,6 +204,14 @@ static Moves moves(const Snap& a, const Snap& b) {
 static void print_moves(const char* label, const Moves& m) {
   std::printf("[%s] club changes %zu (of which new loans %zu), free signings %zu, released to free %zu, regen resets %zu, new records %zu\n", label,
               m.club_change, m.loan_out, m.free_in, m.released, m.regen_reset, m.new_records);
+}
+
+// The same measurements as src/tools/transfer_metrics makes on the game's dumps (docs/transfer-model-metrics.md): moves by kind, ages, buyer tiers, rating gaps.
+static void emit_rows(const std::string& p, const pes::ml::transfer_metrics::Rows& rows) {
+  for (const auto& [k, v] : rows) {
+    if (v == double(static_cast<long long>(v))) mput(p + "." + k, static_cast<long long>(v));
+    else mput(p + "." + k, v);
+  }
 }
 
 static void emit_moves(const std::string& p, const Moves& m) {
@@ -571,6 +580,7 @@ int main() {
   std::set<int> first_regs;
   Snap dec, feb;
   bool have_dec = false;
+  World end_world, dec_world;  // copies at 1 July (before the switch) and 20 December, for the transfer metrics
   size_t family_failures = 0, list_failures = 0;
   std::set<std::string> expected_families, expected_cal_families;
   int cal_checked_year = 0;
@@ -590,6 +600,7 @@ int main() {
     // Called at 1 July `year`, before the switch: the season that ends.
     const int64_t j1 = day_number(make_date(year, 7, 1));
     season_end = take(w, tab, active);
+    end_world = w;
     have_end = true;
     std::printf("\n=== SEASON END %d (1 July %d, step %zu) ===\n", year - 1, year, steps);
     print_snap("season end", season_end);
@@ -783,6 +794,8 @@ int main() {
       const std::string op = "S" + std::to_string(int(w.date & 0xFFFF)) + ".oct";
       emit_snap(op, oct);
       if (have_end) emit_moves(op + ".moves", moves(season_end, oct));
+      if (have_end) emit_rows(op + ".tm", pes::ml::transfer_metrics::moves(end_world, w, tab));
+      emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab));
       mput(op + ".preseason_deals_driver", preseason_deals);
       if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));
       std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 July)\n", preseason_deals);
@@ -794,6 +807,7 @@ int main() {
     });
     cp(2, 12, 20, [&] {
       dec = take(w, tab, active);
+      dec_world = w;
       have_dec = true;
       // The next Libertadores and AFC lists as the 5 and 12 December builds see them (sizes needed: 28 groups, 8 playoff, 32 AFC): diagnostic for the continental builds.
       const auto lib = next_libertadores(w, tab);
@@ -818,6 +832,8 @@ int main() {
       const std::string fp = "S" + std::to_string(int(w.date & 0xFFFF) - 1) + ".feb";
       emit_snap(fp, feb);
       if (have_dec) emit_moves(fp + ".winter_moves", moves(dec, feb));
+      if (have_dec) emit_rows(fp + ".tm", pes::ml::transfer_metrics::moves(dec_world, w, tab));
+      emit_rows(fp + ".tp", pes::ml::transfer_metrics::profile(w, tab));
       if (have_dec) print_moves("winter window (20 December to 5 February)", moves(dec, feb));
       const Inv c = check(w, tab, active);
       emit_inv(fp, c);

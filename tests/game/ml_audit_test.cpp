@@ -792,7 +792,25 @@ int main() {
       note(c);
       prev_oct = oct;
     });
-    cp(2, 12, 20, [&] { dec = take(w, tab, active); have_dec = true; });
+    cp(2, 12, 20, [&] {
+      dec = take(w, tab, active);
+      have_dec = true;
+      // The next Libertadores and AFC lists as the 5 and 12 December builds see them (sizes needed: 28 groups, 8 playoff, 32 AFC): diagnostic for the continental builds.
+      const auto lib = next_libertadores(w, tab);
+      const auto afc = next_afc(w, tab);
+      std::printf("[december %d] next Libertadores groups %zu (28), playoff %zu (8), AFC %zu (32); stored lists reg 8 %d, reg 9 %d, reg 15 %d\n", int(w.date & 0xFFFF), lib.groups.size(), lib.playoff.size(),
+                  afc.size(), int(w.next_entrants.count(8)), int(w.next_entrants.count(9)), int(w.next_entrants.count(15)));
+      if (lib.playoff.size() != 8 || lib.groups.size() != 28) {  // the slot rows of targets 9 and 8 as next_libertadores resolves them (holder first)
+        std::set<uint32_t> taken;
+        if (const uint32_t h = cup_winner(w, 10); h != kInv) taken.insert(h);
+        std::vector<SlotTrace> tr;
+        (void)slot_qualifiers(w, tab, 9, nullptr, taken, true, &tr);
+        (void)slot_qualifiers(w, tab, 8, nullptr, taken, true, &tr);
+        for (const SlotTrace& r : tr) if (r.club == kInv) std::printf("[december %d] Libertadores target %d: source reg %d position %d: %s\n", int(w.date & 0xFFFF), r.target, r.src, r.pos, r.why);
+      }
+      const std::string dp = "S" + std::to_string(int(w.date & 0xFFFF)) + ".dec";
+      mput(dp + ".next_lib_groups", lib.groups.size()); mput(dp + ".next_lib_playoff", lib.playoff.size()); mput(dp + ".next_afc", afc.size());
+    });
     cp(3, 2, 5, [&] {
       feb = take(w, tab, active);
       std::printf("\n--- 5 February %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());

@@ -29,6 +29,7 @@ struct World {
   std::vector<Club> clubs;
   std::vector<Player> regens;   // retirees' regens waiting for a club on the switch day
   uint32_t next_player_id = 1;  // ids for free signings
+  int season_year = 2021;       // calendar year the season started in (July); contract and loan end years count from it
 };
 
 struct Deal {

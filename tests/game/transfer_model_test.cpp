@@ -114,6 +114,30 @@ int main(int argc, char** argv) {
       CHECK(std::fabs(m - x) <= 8, "%s listed share", name(k));
     }
   }
+  // The contract and loan end years count from the world's season (a later season must not get 2021 constants).
+  {
+    World w2;
+    w2.season_year = 2026;
+    for (uint32_t c = 0; c < 60; ++c) {
+      Club cl;
+      cl.id = c;
+      cl.rating = 70;
+      for (int i = 0; i < 30; ++i) { Player p; p.id = w2.next_player_id++; p.rating = 70; p.age = 25; p.listed = kTransferListed | kLoanListed; cl.squad.push_back(p); }
+      w2.clubs.push_back(cl);
+    }
+    for (int i = 0; i < 20; ++i) { Player p; p.id = w2.next_player_id++; p.age = 33; p.rating = 68; w2.regens.push_back(p); }
+    std::vector<Deal> d2 = run_switch_day(w2, rng);
+    for (int d = 181; d <= 211; ++d) { auto v = run_preseason_day(w2, d, rng); d2.insert(d2.end(), v.begin(), v.end()); }
+    size_t loans = 0, new_contracts = 0;
+    for (const Deal& d : d2) {
+      CHECK(d.contract_end_year >= 2027 && d.contract_end_year <= 2032, "contract end %d", d.contract_end_year);
+      new_contracts += d.contract_end_year != 0;
+      if (d.kind == DealKind::Loan) { ++loans; CHECK(d.loan_end_yyyymm == 202612 || d.loan_end_yyyymm == 202706, "loan end %d", d.loan_end_yyyymm); }
+      else CHECK(d.loan_end_yyyymm == 0, "non-loan with loan end");
+    }
+    CHECK(loans > 0 && new_contracts > 0, "no loans or contracts drawn");
+    std::printf("season_year 2026: %zu deals, %zu loans\n", d2.size(), loans);
+  }
   std::printf(fails ? "FAILED\n" : "OK\n");
   return fails ? 1 : 0;
 }

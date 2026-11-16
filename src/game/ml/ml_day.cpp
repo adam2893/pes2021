@@ -2099,6 +2099,8 @@ int rating_of(const World& w, uint32_t idx, const MlTables& t) {
 pes::transfer::World transfer_world(const World& w, const MlTables& t) {
   pes::transfer::World tw;
   tw.next_player_id = uint32_t(w.players.size());
+  // The season starts in July: a date from June on belongs to the year's season (the 1 July switch and the preseason), earlier months to the previous year's.
+  tw.season_year = int(w.date >> 16 & 0xFF) >= 6 ? int(w.date & 0xFFFF) : int(w.date & 0xFFFF) - 1;
   for (size_t i = 0; i < w.teams.size(); ++i) {
     const Team& tm = w.teams[i];
     if (tm.kind == 0 || tm.roster.empty()) continue;

@@ -6,7 +6,6 @@
 namespace pes::transfer {
 namespace {
 
-constexpr int kSeasonYear = 2021;
 constexpr size_t kMinSquad = 26, kMaxSquad = 34;
 constexpr int kCandidates = 150;
 
@@ -17,7 +16,7 @@ constexpr int kLoanDiff[11] = {-20, -10, -9, -8, -7, -7, -5, -4, -3, -2, 9};
 constexpr int kFreeDiff[11] = {-23, -16, -14, -13, -11, -10, -9, -9, -8, -7, 6};
 constexpr int kPermSeller[11] = {-16, -5, -3, -1, 0, 0, 1, 2, 3, 4, 10};
 constexpr int kLoanSeller[11] = {-11, -6, -5, -4, -3, -2, -2, -1, 0, 1, 7};
-// Contract length (years after 2021) weights for lengths 1..6.
+// Contract length (years after the season's start year; 2021 in probe 42) weights for lengths 1..6.
 constexpr int kPermLen[6] = {86, 132, 159, 73, 49, 16};
 constexpr int kLoanLen[6] = {26, 112, 76, 16, 14, 0};
 constexpr int kFreeLen[6] = {26, 57, 55, 20, 1, 0};
@@ -90,15 +89,16 @@ void move(World& w, DealKind kind, int flag, double share, const int (&dq)[11], 
   Deal d{p.id, s.club->id, b->id, kind, p.contract_end_year, 0, p.listed};
   s.club->squad.erase(s.club->squad.begin() + long(s.idx));
   p.listed = 0;
-  p.contract_end_year = d.contract_end_year = kSeasonYear + pick_len(len, r);
-  if (kind == DealKind::Loan) d.loan_end_yyyymm = below(r, 2) ? 202112 : 202206;
+  p.contract_end_year = d.contract_end_year = w.season_year + pick_len(len, r);
+  // probe 42: a loan ends in December of the season's year or in June of the next (122 / 122 of 244).
+  if (kind == DealKind::Loan) d.loan_end_yyyymm = below(r, 2) ? w.season_year * 100 + 12 : (w.season_year + 1) * 100 + 6;
   b->squad.push_back(p);
   out.push_back(d);
 }
 
-void sign_new(DealKind kind, const int (&len)[6], Player p, Club* b, competition::Xorshift128& r,
+void sign_new(const World& w, DealKind kind, const int (&len)[6], Player p, Club* b, competition::Xorshift128& r,
               std::vector<Deal>& out) {
-  p.contract_end_year = kSeasonYear + pick_len(len, r);
+  p.contract_end_year = w.season_year + pick_len(len, r);
   p.listed = 0;
   Deal d{p.id, -1, b->id, kind, p.contract_end_year, 0, 0};
   b->squad.push_back(p);
@@ -112,7 +112,7 @@ void sign_free(World& w, competition::Xorshift128& r, std::vector<Deal>& out) {
   p.id = w.next_player_id++;
   p.age = 16;
   p.rating = b->rating + quantile(kFreeDiff, r);
-  sign_new(DealKind::Free, kFreeLen, p, b, r, out);
+  sign_new(w, DealKind::Free, kFreeLen, p, b, r, out);
 }
 
 void place_regen(World& w, const Player& p, competition::Xorshift128& r, std::vector<Deal>& out) {
@@ -123,7 +123,7 @@ void place_regen(World& w, const Player& p, competition::Xorshift128& r, std::ve
     if (c && (!best || std::abs(c->rating - want) < std::abs(best->rating - want))) best = c;
   }
   if (!best) return;
-  sign_new(DealKind::Regen, kRegenLen, p, best, r, out);
+  sign_new(w, DealKind::Regen, kRegenLen, p, best, r, out);
 }
 
 void day_deals(World& w, int perm, int loan, int freec, competition::Xorshift128& r, std::vector<Deal>& out) {

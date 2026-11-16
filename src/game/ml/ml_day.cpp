@@ -1360,6 +1360,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         for (int reg : {8, 9, 15}) w.reg_teams[reg] = w.next_entrants[reg];
         file_records(8, make_playoff(w, w.next_entrants[8], t.lib_playoff_dates));
         file_records(15, make_group_stage(w, 15, w.next_entrants[15], t.afc_group_dates));
+        // The stored lists are the next season's and have just become the live ones (FillEntrantLists copies them over, probe 45); the game stores
+        // new ones on 5 and 12 December. Keeping them made every later year reuse the 2021 lists (inferred: the clear is how this model renews the
+        // 5 / 12 December stores; whether the game empties its store on the copy is not read).
+        for (int reg : {8, 9, 15}) w.next_entrants.erase(reg);
         ++R.continental_builds;
       }
     }

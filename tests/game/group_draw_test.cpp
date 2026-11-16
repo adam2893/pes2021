@@ -1,4 +1,5 @@
-// Replays tests/behaviour/competition/groupdraw_run27_2026-11-05.txt through draw_groups, plus synthetic checks.
+// Replays tests/behaviour/competition/groupdraw_run27_2026-11-05.txt and groupdraw_run50_2026-11-16.txt (season 3, 190 of
+// 190 Random_Percent99 draws) through draw_groups, plus synthetic checks.
 #include <cstdio>
 #include <fstream>
 #include <map>
@@ -20,8 +21,8 @@ static Xorshift128 advanced(Xorshift128 r, unsigned n) {
   return r;
 }
 
-static void replay() {
-  std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/groupdraw_run27_2026-11-05.txt");
+static void replay(const char* file) {
+  std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/" + file);
   CHECK(f.good());
   struct D { unsigned reg = 0, groups = 0, draws = 0; uint32_t holder = 0; Xorshift128 st; Vec pri, in, expect; std::vector<GroupDrawTeam> team; };
   std::vector<D> ds;
@@ -54,7 +55,8 @@ static void replay() {
     for (auto& t : d.team) by[t.handle] = t;
     std::vector<GroupDrawTeam> in;
     for (uint32_t h : d.in) { CHECK(by.count(h)); in.push_back(by[h]); }
-    if (d.holder) {  // pot 1 rebuilt from holder + best-ranked club per nation equals the captured order
+    if (d.holder) {  // (run 27 only; the run 50 fixture has no HOLDER: pot1_priority picks 2 wrong clubs there)
+      // pot 1 rebuilt from holder + best-ranked club per nation equals the captured order
       CHECK(pot1_priority(d.holder, in, d.groups) == d.pri);
       std::printf("reg %u: pot 1 rule %s\n", d.reg, pot1_priority(d.holder, in, d.groups) == d.pri ? "match" : "MISMATCH");
     }
@@ -96,7 +98,8 @@ static void synthetic() {
 }
 
 int main() {
-  replay();
+  replay("groupdraw_run27_2026-11-05.txt");
+  replay("groupdraw_run50_2026-11-16.txt");
   synthetic();
   if (!fails) std::printf("group_draw ok\n");
   return fails ? 1 : 0;

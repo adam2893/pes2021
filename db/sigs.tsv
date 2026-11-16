@@ -646,6 +646,7 @@ site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D
 site	Random_ShuffleTeams@Below	0x14152cd70	0x14152cd70	8B D8 48 8B CF 49 2B CF 48 C1 F9 02
 site	Competition_TeamList_SortByValueDesc@ret_from_TeamKey	0x14152dedc	0x14152dedc	44 0F B6 F0 44 89 75 48 48 8D 45 48
 site	ML_UserClub_ConditionBoost@PlayerDraw	0x14153ed80	0x14153ed80	66 0F 6E C0 0F 5B C0 F3 0F 58 C6 F3 41 0F 5F C4
+site	Random_Percent99@BelowReturn	0x141545682	0x141545682	EB ?? 48 8D 4C 24 30 E8 ?? ?? ?? ?? 90 E8 ?? ?? ?? ??
 site	Competition_Calendar_PickMatchSlot@Below100	0x14154ec4b	0x14154ec4b	48 8D 55 E8 0F B7 CF 3B C3 73 ?? E8 ?? ?? ?? ??
 site	Competition_Calendar_PickMatchSlot@BelowSlots	0x14154ec8f	0x14154ec8f	8B C8 48 8B 45 F0 4C 8B 4D E8 49 2B C1
 site	Competition_Calendar_PickMatchSlot@Below	0x14154eceb	0x14154eceb	85 C0 75 ?? 66 C7 46 04 0F 00 EB ??

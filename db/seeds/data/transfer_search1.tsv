@@ -11,3 +11,4 @@
 0x140fb29a0	site	ComAgent_TopUpPositions@Below3	probable	no	Below(3) that adds one to a position quota of 1..3 when defenders are under 4; 2 draws on probe 48 day 180 (2026-11-15)
 0x140fb29e2	site	ComAgent_TopUpPositions@Below5	probable	no	Below(5) quota draw for positions 4..8 when under 5; 6 draws on probe 48 day 180 (2026-11-15)
 0x140fb2a22	site	ComAgent_TopUpPositions@Below4	probable	no	Below(4) quota draw for positions 9..12 when under 3; 7 draws on probe 48 day 180 (2026-11-15)
+0x1427faa80	table	ComAgent_QuotaSimilarRating_Vtable	probable	no	vtable of the QuotaSimilarRating search process (slot 3 ComAgent_TopUpPositions 0x140FB28A0, slot 4 0x140FB1A30); rcx at the TopUp call on probe 50 (2026-11-16)

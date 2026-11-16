@@ -27,7 +27,8 @@ struct GroupDrawTeam {
 inline constexpr int32_t kChampionCountryOrder[] = {0xEC, 0xCC, 0xD2, 0xD7, 0xE4, 0xD0, 0xE6,
                                                     0xEF, 0xE0, 0xC5, 0xEE, 0xBE, 0xD3, 0xCA};
 
-// Reg 3 pot 1 (probable, one capture): the holder (reg 7 list entry 0), then per country in kChampionCountryOrder
+// Reg 3 pot 1 (guess: probe 50 contradicts it, 2 of 8 clubs differ from the game's pot 1 on season 3 day 237, where a
+// country's champion is not its best-ranked entrant; the real rule needs the previous season's champions): the holder (reg 7 list entry 0), then per country in kChampionCountryOrder
 // the entrant of that nation with the best rank (lowest; ties keep input order), skipping chosen clubs, until
 // `groups` clubs are listed. Holder omitted when not an entrant.
 std::vector<uint32_t> pot1_priority(uint32_t holder, std::span<const GroupDrawTeam> entrants, unsigned groups);

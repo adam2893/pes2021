@@ -78,7 +78,7 @@ bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
   std::vector<std::pair<int, uint32_t>> gks, others;
   std::set<uint32_t> seen;
   for (const Team& c : w.teams) {
-    if (c.kind == 0 || c.non_club || c.kind == 0x7B) continue;
+    if (!is_club_team(c)) continue;
     for (uint32_t idx : c.roster)
       if (idx < w.players.size() && idx < w.dev.size() && w.dev[idx].present && seen.insert(idx).second)
         (w.players[idx].gk ? gks : others).push_back({-rating_of(w, idx, t), idx});
@@ -2141,7 +2141,8 @@ int rating_of(const World& w, uint32_t idx, const MlTables& t) {
   return pes::team::player_rating(g, t.rating);
 }
 
-// Club view for the transfer model: teams with a club kind, ratings from the squad's player ratings.
+// Club view for the transfer model: the sides that play as clubs (is_club_team: not national or special sides, not the exhibition sides, whose
+// squads are club players on loan to them), ratings from the squad's player ratings.
 pes::transfer::World transfer_world(const World& w, const MlTables& t) {
   pes::transfer::World tw;
   tw.next_player_id = uint32_t(w.players.size());
@@ -2149,7 +2150,7 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
   tw.season_year = int(w.date >> 16 & 0xFF) >= 6 ? int(w.date & 0xFFFF) : int(w.date & 0xFFFF) - 1;
   for (size_t i = 0; i < w.teams.size(); ++i) {
     const Team& tm = w.teams[i];
-    if (tm.kind == 0 || tm.roster.empty()) continue;
+    if (!is_club_team(tm) || tm.roster.empty()) continue;
     pes::transfer::Club c;
     c.id = uint32_t(i);
     std::vector<uint8_t> r;
@@ -2294,7 +2295,7 @@ double gauss12(Xorshift128& rng) { double s = 0; for (int i = 0; i < 12; ++i) s 
 SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, const std::array<int, 2>* finance_draws) {
   SwitchReport rep;
   const size_t n = w.players.size();
-  auto is_club = [](const Team& tm) { return tm.kind != 0 && !tm.non_club; };
+  auto is_club = [](const Team& tm) { return is_club_team(tm); };
   std::vector<int32_t> club_of(n, -1);
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
@@ -2601,7 +2602,7 @@ constexpr uint16_t kWinterFlag[2][15] = {{12, 38, 50, 100, 162, 159, 213, 214, 3
 
 void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year) {
   const size_t n = w.players.size();
-  auto is_club = [](const Team& tm) { return tm.kind != 0 && !tm.non_club; };
+  auto is_club = [](const Team& tm) { return is_club_team(tm); };
   std::vector<int32_t> club_of(n, -1);
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);

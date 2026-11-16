@@ -1,7 +1,7 @@
 // Preseason deal records (apply_deals through run_preseason_day) on the start dump of the audit, for a season that is not 2021.
 // Checks what the deals must leave behind: loans carry an end date, an owner and the loan flag; permanent moves clear them; contracts end
-// after the world's season; free signings are new age-16 records with a contract and a wage. Known and not checked here: the model's
-// transfer world also treats national and exhibition sides as clubs, so a loan owner can be one of them (audit finding 13). Skips (77) without PES_DATA / PES_PRIVATE.
+// after the world's season; free signings are new age-16 records with a contract and a wage. No deal touches a side that is not a club
+// (national and special sides, the exhibition sides: audit finding 13). Skips (77) without PES_DATA / PES_PRIVATE.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -21,7 +21,7 @@ static int fails = 0;
 static int club_of(const World& w, uint32_t idx) {
   for (size_t k = 0; k < w.teams.size(); ++k) {
     const Team& t = w.teams[k];
-    if (t.kind == 0 || t.non_club || t.kind == 0x7B) continue;
+    if (!is_club_team(t)) continue;
     for (uint32_t i : t.roster) if (i == idx) return int(k);
   }
   return -1;
@@ -40,6 +40,7 @@ int main() {
   for (Team& t : w.teams) t.user = false;
   const int year = 2023;  // not the 2021 the model's constants came from
   w.date = make_date(year, 7, 1);
+  const World w0 = w;
   const size_t n0 = w.players.size();
   std::vector<int> club0(n0);
   std::vector<Player> p0 = w.players;
@@ -80,11 +81,14 @@ int main() {
     if (!w.players[i].loan_end) continue;
     const Team* ow = w.team_of(w.players[i].loan_owner);
     const int holder = club_of(w, uint32_t(i));
-    if (!ow || (holder >= 0 && w.teams[size_t(holder)].handle == ow->handle)) {
+    if (!ow || !is_club_team(*ow) || (holder >= 0 && w.teams[size_t(holder)].handle == ow->handle)) {
       if (!bad_owner++) std::printf("first bad owner: player %zu loan_owner 0x%X holder %d was on loan %d old club %d\n", i, w.players[i].loan_owner, holder, p0[i].loan_end != 0, i < n0 ? club0[i] : -2);
     }
   }
-  CHECK(bad_owner == 0, "%zu loaned players without a valid owner", bad_owner);
+  CHECK(bad_owner == 0, "%zu loaned players without a valid owner club", bad_owner);
+  // Nobody moved to or from a side that is not a club: the rosters of those sides are what the dump had.
+  for (size_t k = 0; k < w.teams.size(); ++k)
+    if (!is_club_team(w.teams[k])) CHECK(w.teams[k].roster == w0.teams[k].roster, "non-club side %zu changed its roster", k);
   std::printf("preseason %d: %zu deals, %zu loans, %zu permanent moves, %zu free signings (mean wage %lld)\n", year, deals, loans, perms, fresh, fresh ? wage_sum / (long long)fresh : 0LL);
   CHECK(owner_is_seller * 10 >= loans * 9 && same_contract * 10 >= loans * 9, "loans: owner is the seller %zu, contract kept %zu of %zu", owner_is_seller, same_contract, loans);
   CHECK(loans > 100 && perms > 100 && fresh > 50, "too few deals of a kind");

@@ -242,3 +242,9 @@ add_executable(player_event_test tests/game/player_event_test.cpp src/platform/p
 target_include_directories(player_event_test PRIVATE src/platform)
 target_link_libraries(player_event_test PRIVATE pes_game pes_engine)
 add_test(NAME player_event COMMAND player_event_test)
+# Five-season gap audit of the ML model (audit only; separate from the exact replay tests; skips without PES_DATA / PES_PRIVATE).
+add_executable(ml_audit_test tests/game/ml_audit_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+target_include_directories(ml_audit_test PRIVATE src/platform)
+target_link_libraries(ml_audit_test PRIVATE pes_game pes_engine)
+add_test(NAME audit_five_seasons COMMAND ml_audit_test)
+set_tests_properties(audit_five_seasons PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000)

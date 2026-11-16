@@ -91,9 +91,9 @@ std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::
     if (q.pos == 0) {
       if (!all_played(w, q.reg)) { note(q.reg, 0, kInv, "cup unfinished or without records: served by the league's next place"); deferred.push_back(q.reg); continue; }
       const uint32_t club = cup_winner(w, q.reg);
-      if (club != kInv && taken.count(club) && replace_taken && target == 5) { note(q.reg, 0, club, "cup winner already placed: served by the league's next place"); deferred.push_back(q.reg); continue; }  // the EL: a cup winner already in the CL is served by the league's next place
+      if (club != kInv && taken.count(club) && replace_taken && (target == 5 || target == 8 || target == 9)) { note(q.reg, 0, club, "cup winner already placed: served by the league's next place"); deferred.push_back(q.reg); continue; }  // the EL (a cup winner already in the CL) and the Libertadores (Copa Argentina's winner also placed by the league): served by the league's next place; FINDINGS 2026-11-08 (probable, one capture: a taken club is replaced by the next place of its league)
       note(q.reg, 0, club != kInv && !taken.count(club) ? club : kInv, club == kInv ? "empty: the cup has no winner" : taken.count(club) ? "empty: cup winner already placed and not replaced (shortcut)" : "cup winner");
-      add(club != kInv && !taken.count(club) ? club : kInv, q.reg);  // shortcut: a cup winner already placed is not replaced (Libertadores)
+      add(club != kInv && !taken.count(club) ? club : kInv, q.reg);  // shortcut: the CL qualifiers (targets 2 and 3) do not replace a duplicate (the rule is unknown there)
     } else if (q.pos >= 13) {
       add(league_pick(q.reg, size_t(q.pos - 13), q.pos), q.reg);
     } else {
@@ -103,7 +103,7 @@ std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::
   for (int cup : deferred) {
     int league = -1;
     for (const auto& [id, rv] : w.reg_words)
-      if (id != cup && area_of(w, id) == area_of(w, cup) && conf_of(w, id) == conf_of(w, cup) && (period_of(w, id) == 1 || (orders && period_of(w, id) == 11)) && (league < 0 || id < league)) league = id;
+      if (id != cup && area_of(w, id) == area_of(w, cup) && conf_of(w, id) == conf_of(w, cup) && (period_of(w, id) == 1 || period_of(w, id) == 6 || (orders && period_of(w, id) == 11)) && (league < 0 || id < league)) league = id;
     if (league >= 0) add(league_pick(league, 0, 13), cup);
     else note(cup, 0, kInv, "empty: no league of the cup's area to serve it");
   }

@@ -80,7 +80,7 @@ Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d
 }
 
 void move(World& w, DealKind kind, int flag, double share, const int (&dq)[11], const int (&sq)[11],
-          const int (&len)[6], competition::Xorshift128& r, std::vector<Deal>& out) {
+          const int (&len)[6], competition::Xorshift128& r, std::vector<Deal>& out, bool winter) {
   Club* b = pick_buyer(w, r);
   if (!b) return;
   Pick s = pick_seller(w, *b, flag, share, quantile(dq, r), quantile(sq, r), r);
@@ -90,8 +90,12 @@ void move(World& w, DealKind kind, int flag, double share, const int (&dq)[11], 
   s.club->squad.erase(s.club->squad.begin() + long(s.idx));
   p.listed = 0;
   p.contract_end_year = d.contract_end_year = w.season_year + pick_len(len, r);
-  // probe 42: a loan ends in December of the season's year or in June of the next (122 / 122 of 244).
-  if (kind == DealKind::Loan) d.loan_end_yyyymm = below(r, 2) ? w.season_year * 100 + 12 : (w.season_year + 1) * 100 + 6;
+  // probe 42 (summer): a loan ends in December of the season's year or in June of the next (122 / 122 of 244).
+  // Winter (guess: probe 45's loan end counts rise by 4 at 2022-06-30 and by 4 at 2022-12-31 over the 1 January step): June or December of the new year.
+  if (kind == DealKind::Loan) {
+    const bool first = below(r, 2) != 0;
+    d.loan_end_yyyymm = first ? (winter ? (w.season_year + 1) * 100 + 6 : w.season_year * 100 + 12) : winter ? (w.season_year + 1) * 100 + 12 : (w.season_year + 1) * 100 + 6;
+  }
   b->squad.push_back(p);
   out.push_back(d);
 }
@@ -126,11 +130,11 @@ void place_regen(World& w, const Player& p, competition::Xorshift128& r, std::ve
   sign_new(w, DealKind::Regen, kRegenLen, p, best, r, out);
 }
 
-void day_deals(World& w, int perm, int loan, int freec, competition::Xorshift128& r, std::vector<Deal>& out) {
+void day_deals(World& w, int perm, int loan, int freec, competition::Xorshift128& r, std::vector<Deal>& out, bool winter = false) {
   for (int i = 0; i < perm; ++i)
-    move(w, DealKind::Perm, kTransferListed, kPermListedShare, kPermDiff, kPermSeller, kPermLen, r, out);
+    move(w, DealKind::Perm, kTransferListed, kPermListedShare, kPermDiff, kPermSeller, kPermLen, r, out, winter);
   for (int i = 0; i < loan; ++i)
-    move(w, DealKind::Loan, kLoanListed, kLoanListedShare, kLoanDiff, kLoanSeller, kLoanLen, r, out);
+    move(w, DealKind::Loan, kLoanListed, kLoanListedShare, kLoanDiff, kLoanSeller, kLoanLen, r, out, winter);
   for (int i = 0; i < freec; ++i) sign_free(w, r, out);
 }
 
@@ -146,7 +150,7 @@ std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng) {
 
 std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng) {
   std::vector<Deal> out;
-  day_deals(w, jitter(493, rng), jitter(7, rng), 0, rng, out);
+  day_deals(w, jitter(493, rng), jitter(7, rng), 0, rng, out, true);
   return out;
 }
 

@@ -14,6 +14,7 @@
 //   PES_AUDIT_METRICS write the metrics as `key<TAB>value` lines (sorted) to this file: per season invariant counts, competition family
 //                     status, realism numbers (diff two files with src/tools/audit_diff.py)
 //   PES_AUDIT_STRICT_FAMILIES=1 make the competition family check a hard failure (exit 2); by default it only reports into the metrics
+//   PES_AUDIT_DBG=1 print the first details of some invariant breaks (invalid loan owner)
 //   PES_AUDIT_REGINFO print the regulation table facts of the start dump and stop
 //   PES_AUDIT_REFS    colon-separated dumps (relative to PES_PRIVATE): print their snapshot only, no run ("list" mode)
 #include <algorithm>
@@ -246,7 +247,7 @@ static Inv check(const World& w, const MlTables& t, const std::set<uint32_t>& ac
         if (p.club164 != tm.handle) ++c["owner_field_not_current_club"];
       } else {
         const Team* ow = w.team_of(p.loan_owner);
-        if (!ow || !is_club(*ow)) ++c["loan_owner_invalid"];
+        if (!ow || !is_club(*ow)) { ++c["loan_owner_invalid"]; if (std::getenv("PES_AUDIT_DBG")) std::printf("DBG invalid owner: loan_owner 0x%X (team %s kind %d non_club %d) holder 0x%X end %s age %d\n", p.loan_owner, ow ? "found" : "null", ow ? ow->kind : -1, ow ? int(ow->non_club) : -1, tm.handle, ds(p.loan_end).c_str(), p.age); }
         else if (ow->handle == tm.handle) ++c["loan_owner_is_holder"];
         const uint32_t key = (p.loan_end & 0xFFFF) << 16 | (p.loan_end >> 16 & 0xFF) << 8 | p.loan_end >> 24;
         const uint32_t now = (w.date & 0xFFFF) << 16 | (w.date >> 16 & 0xFF) << 8 | w.date >> 24;

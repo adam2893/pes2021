@@ -2134,11 +2134,24 @@ size_t apply_deals(World& w, const std::vector<pes::transfer::Deal>& deals, Xors
       from_dev(w, uint32_t(w.players.size() - 1), pes::team::make_regen(rng));
     }
     w.teams[d.to].roster.push_back(d.player);
-    if (mark) w.players[d.player].w13c |= 0x30u;
-    w.players[d.player].f14a &= ~6u;  // a deal ends the listing (probe 42: 24 of 24 listed movers)
+    Player& pl = w.players[d.player];
+    if (mark) pl.w13c |= 0x30u;
+    pl.f14a &= ~6u;  // a deal ends the listing (probe 42: 24 of 24 listed movers)
     if (d.kind != pes::transfer::DealKind::Loan && d.contract_end_year) {
-      w.players[d.player].contract_year = d.contract_end_year;
-      w.players[d.player].contract_month = 8;
+      pl.contract_year = d.contract_end_year;
+      pl.contract_month = 8;
+    }
+    // A loan (probe 42 and 43: +0x16C set and +0x14A bit 0 set on 565 of 565 and 428 of 428 loaned players, none on others; the owner in +0x160 is the
+    // club he left, and a player loaned out again keeps his parent (FINDINGS 2026-11-07: 13 of 38); contract and wage stay, FINDINGS 2026-11-07). The end is the last day of
+    // the month the model draws (probe 42 / 43 / 45: every loan end is 30 June or 31 December).
+    if (d.kind == pes::transfer::DealKind::Loan && d.loan_end_yyyymm > 0) {
+      const int ym = d.loan_end_yyyymm % 100;
+      pl.loan_end = make_date(d.loan_end_yyyymm / 100, ym, ym == 12 ? 31 : 30);
+      if (d.from >= 0 && !(pl.f14a & 1)) pl.loan_owner = w.teams[size_t(d.from)].handle;  // already on loan: the parent stays
+      pl.f14a |= 1u;
+    } else if (pl.loan_end) {  // bought or signed while on loan: the new club owns him (inferred; the 25 of 38 permanent moves of loaned players)
+      pl.loan_end = 0;
+      pl.f14a &= ~1u;
     }
   }
   return deals.size();

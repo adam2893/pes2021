@@ -1,0 +1,89 @@
+// Preseason deal records (apply_deals through run_preseason_day) on the start dump of the audit, for a season that is not 2021.
+// Checks what the deals must leave behind: loans carry an end date, an owner and the loan flag; permanent moves clear them; contracts end
+// after the world's season; free signings are new age-16 records with a contract and a wage. Skips (77) without PES_DATA / PES_PRIVATE.
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+#include "ml/ml_day.h"
+#include "pc/editdata.h"
+#include "pc/exe_tables.h"
+
+using namespace pes::ml;
+static int fails = 0;
+#define CHECK(c, ...) do { if (!(c)) { std::printf("FAIL %s:%d %s ", __FILE__, __LINE__, #c); std::printf(__VA_ARGS__); std::printf("\n"); ++fails; } } while (0)
+
+static int club_of(const World& w, uint32_t idx) {
+  for (size_t k = 0; k < w.teams.size(); ++k) {
+    const Team& t = w.teams[k];
+    if (t.kind == 0 || t.non_club) continue;
+    for (uint32_t i : t.roster) if (i == idx) return int(k);
+  }
+  return -1;
+}
+
+int main() {
+  const char* data = std::getenv("PES_DATA");
+  const char* priv = std::getenv("PES_PRIVATE");
+  if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
+  auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  tab.derbies = pes::platform::read_derbies(data);
+  std::ifstream f(std::string(priv) + "/probe38/edit38_1.bin", std::ios::binary);
+  const std::vector<uint8_t> raw((std::istreambuf_iterator<char>(f)), {});
+  if (raw.empty() || !tab.complete()) { std::printf("start dump or tables missing: skipped\n"); return 77; }
+  World w = pes::platform::load_ml_world(raw);
+  for (Team& t : w.teams) t.user = false;
+  const int year = 2023;  // not the 2021 the model's constants came from
+  w.date = make_date(year, 7, 1);
+  const size_t n0 = w.players.size();
+  std::vector<int> club0(n0);
+  std::vector<Player> p0 = w.players;
+  for (size_t i = 0; i < n0; ++i) club0[i] = club_of(w, uint32_t(i));
+  pes::competition::Xorshift128 rng;
+  rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  size_t deals = 0;
+  for (int d = 181; d <= 211; ++d) deals += run_preseason_day(w, tab, d, rng);
+  size_t loans = 0, perms = 0, fresh = 0;
+  for (size_t i = 0; i < w.players.size(); ++i) {
+    const Player& p = w.players[i];
+    if (i >= n0) {  // a free signing
+      ++fresh;
+      CHECK(p.age == 16 && p.contract_year > year && p.contract_year <= year + 6 && p.contract_month == 8, "free signing %zu age %d contract %d/%d", i, p.age, p.contract_year, p.contract_month);
+      CHECK(!p.loan_end, "free signing %zu on loan", i);
+      continue;
+    }
+    const int c1 = club_of(w, uint32_t(i));
+    if (c1 < 0 || c1 == club0[i]) continue;
+    if (club0[i] < 0) continue;  // came from outside the clubs (should not happen in a preseason day)
+    if (p.loan_end && !p0[i].loan_end) {
+      ++loans;
+      const uint32_t y = p.loan_end & 0xFFFF, m = p.loan_end >> 16 & 0xFF, d = p.loan_end >> 24;
+      CHECK((y == uint32_t(year) && m == 12 && d == 31) || (y == uint32_t(year) + 1 && m == 6 && d == 30), "loan end %u-%u-%u", y, m, d);
+      CHECK(p.loan_owner == w.teams[size_t(club0[i])].handle, "loan owner of %zu", i);
+      CHECK(p.f14a & 1, "loan flag of %zu", i);
+      CHECK(p.contract_year == p0[i].contract_year, "a loan keeps the parent's contract (%zu)", i);
+    } else if (!p.loan_end) {
+      ++perms;
+      CHECK(!(p.f14a & 1), "permanent mover %zu keeps the loan flag", i);
+      CHECK(p.contract_year > year, "mover %zu contract %d", i, p.contract_year);
+    }
+  }
+  size_t bad_owner = 0;  // every loaned player has a club owner other than the holder
+  for (size_t i = 0; i < w.players.size(); ++i) {
+    if (!w.players[i].loan_end) continue;
+    const Team* ow = w.team_of(w.players[i].loan_owner);
+    const int holder = club_of(w, uint32_t(i));
+    if (!ow || ow->kind == 0 || ow->non_club || (holder >= 0 && w.teams[size_t(holder)].handle == ow->handle)) {
+      if (!bad_owner++) std::printf("first bad owner: player %zu loan_owner 0x%X holder %d was on loan %d old club %d\n", i, w.players[i].loan_owner, holder, p0[i].loan_end != 0, i < n0 ? club0[i] : -2);
+    }
+  }
+  CHECK(bad_owner == 0, "%zu loaned players without a valid owner", bad_owner);
+  std::printf("preseason %d: %zu deals, %zu loans, %zu permanent moves, %zu free signings\n", year, deals, loans, perms, fresh);
+  CHECK(loans > 100 && perms > 100 && fresh > 50, "too few deals of a kind");
+  std::printf(fails ? "FAILED\n" : "OK\n");
+  return fails ? 1 : 0;
+}

@@ -14,6 +14,7 @@
 //   PES_AUDIT_METRICS write the metrics as `key<TAB>value` lines (sorted) to this file: per season invariant counts, competition family
 //                     status, realism numbers (diff two files with src/tools/audit_diff.py)
 //   PES_AUDIT_STRICT_FAMILIES=1 make the competition family check a hard failure (exit 2); by default it only reports into the metrics
+//   PES_AUDIT_SLOTS=1 print the CL / EL slot rows that stay empty at each build (source regulation, position, reason)
 //   PES_AUDIT_DBG=1 print the first details of some invariant breaks (invalid loan owner)
 //   PES_AUDIT_REGINFO print the regulation table facts of the start dump and stop
 //   PES_AUDIT_REFS    colon-separated dumps (relative to PES_PRIVATE): print their snapshot only, no run ("list" mode)
@@ -654,6 +655,25 @@ int main() {
     mput(bp + ".switch.regens_placed", sw.regens_placed); mput(bp + ".switch.left_as_free", sw.left_ids.size()); mput(bp + ".switch.developed", sw.developed);
     mput(bp + ".switch.deals", sw.deals);
     const size_t records_before = w.matches.size();
+    {
+      // The CL / EL entrant lists of this build and the slot rows that stayed empty (diagnostic: season_lists on a copy of the generator).
+      auto probe_rng = rng;
+      std::vector<SlotTrace> trace;
+      const auto lists = season_lists(w, tab, probe_rng, &keys, {}, &trace);
+      for (int target : {3, 2, 5}) {
+        const auto it = lists.find(target);
+        size_t empty = 0;
+        for (const SlotTrace& r : trace) if (r.target == target && r.club == kInv) ++empty;
+        mput("S" + std::to_string(year) + ".build.slots_empty_t" + std::to_string(target), empty);
+        mput("S" + std::to_string(year) + ".build.list" + std::to_string(target) + "_size", it == lists.end() ? size_t(0) : it->second.size());
+        if (std::getenv("PES_AUDIT_SLOTS"))
+          for (const SlotTrace& r : trace)
+            if (r.target == target && r.club == kInv) std::printf("[slots %d] target %d: source reg %d position %d: %s\n", year, target, r.src, r.pos, r.why);
+      }
+      // The game's lists hold 16, 24 (the group stage creator adds the 8 qualifier winners) and 40 clubs (plus the 8 CL playoff losers).
+      const size_t n2 = lists.count(2) ? lists.at(2).size() : 0, n3 = lists.count(3) ? lists.at(3).size() : 0, n5 = lists.count(5) ? lists.at(5).size() : 0;
+      std::printf("[build %d] entrant lists: reg 2 %zu (game 16), reg 3 %zu (game 24), reg 5 %zu (game 40)\n", year, n2, n3, n5);
+    }
     const SeasonBuildReport br = run_season_build(w, tab, rng, &keys);
     std::string kept;
     for (int r : br.kept) kept += (kept.empty() ? "" : ",") + std::to_string(r);

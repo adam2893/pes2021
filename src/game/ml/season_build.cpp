@@ -269,7 +269,8 @@ std::vector<int> calendar_build_regs(const World& w, const MlTables& t) {
 }
 
 std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t, const std::vector<int>& regs, bool calendar, Xorshift128& rng,
-                                               const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given, bool given_final = false) {
+                                               const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given, bool given_final = false,
+                                               std::vector<SlotTrace>* trace = nullptr) {
   std::map<int, std::vector<uint32_t>> out;
   auto in_set = [&](int r) { return std::find(regs.begin(), regs.end(), r) != regs.end(); };
 
@@ -375,15 +376,34 @@ std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t
   if (in_set(3) && in_set(2) && in_set(5)) {
     std::set<uint32_t> taken;
     const uint32_t el = cup_winner(w, 6);
-    auto fresh_pool = entry_pool(w, 69);  // key 69, best club rank first: the top 3 join the CL groups, the next 3 the qualifiers
-    std::vector<uint32_t> l3 = slot_qualifiers(w, t, 3, &twins, taken, false);
+    auto fresh_pool = entry_pool(w, 69);  // key 69, best club rank first: filled into the CL groups, then the qualifiers, then the EL
+    // The lists are as long as the game's: reg 2 holds its 16 (8 ties), reg 3 the 32 group places (4 per group child) less the 8 qualifier winners, reg 5 the 48 less
+    // the 8 CL playoff losers (24 and 40; every list of the game's dumps and of probes 42, 47 and 48 has that size). A list that the slot rows leave short is filled
+    // from the pool: on those three references the pool takes exactly the clubs the model's fixed 3 and 3 gave (positions 0 to 2 the groups, 3 to 5 the qualifiers) and
+    // the 7th (position 6) is the EL's last club, which the game lists and the old rule lacked (3 of 3). probable for the pool order; inferred: that a hole in a slot
+    // row is filled from the same pool (no capture has more than the structural hole of the EL winner's own row). The regulations' own team fields are not used: reg 3's
+    // and reg 5's hold the live list length (24 and 40 until the playoff winners are appended, then 32 and 48).
+    auto groups_of = [&](int base) { size_t n = 0; for (const auto& [id, c] : w.reg_words) n += id >= 1024 && (id & 0x3FF) == base; return n; };
+    const World::RegWords* r2w = reg_of(w, 2);
+    const size_t ties = r2w ? size_t(r2w->w308 >> 16 & 0x7F) / 2 : 0;
+    const bool counts = ties > 0 && groups_of(3) * 4 > ties && groups_of(5) * 4 > ties;
+    const size_t want3 = counts ? groups_of(3) * 4 - ties : 0, want2 = counts ? 2 * ties : 0, want5 = counts ? groups_of(5) * 4 - ties : 0;
+    std::vector<uint32_t> l3 = slot_qualifiers(w, t, 3, &twins, taken, false, trace);
     if (el != kInv && !contains(l3, el)) { l3.push_back(el); taken.insert(el); }
+    std::vector<uint32_t> l2, l5;
     size_t p = 0;
-    for (; p < fresh_pool.size() && p < 3; ++p) if (!contains(l3, fresh_pool[p])) { l3.push_back(fresh_pool[p]); taken.insert(fresh_pool[p]); }
-    std::vector<uint32_t> l2 = slot_qualifiers(w, t, 2, &twins, taken, false);
+    auto placed = [&](uint32_t h) { return contains(l3, h) || contains(l2, h) || contains(l5, h); };
+    auto top_up = [&](std::vector<uint32_t>& l, size_t want, size_t fixed) {  // `fixed`: the pool places the model took before it knew the counts
+      size_t added = 0;
+      for (; p < fresh_pool.size() && (counts ? l.size() < want : added < fixed); ++p)
+        if (!placed(fresh_pool[p])) { l.push_back(fresh_pool[p]); taken.insert(fresh_pool[p]); ++added; }
+    };
+    top_up(l3, want3, 3);
+    l2 = slot_qualifiers(w, t, 2, &twins, taken, false, trace);
     l2.erase(std::remove(l2.begin(), l2.end(), el), l2.end());
-    for (; p < fresh_pool.size() && p < 6; ++p) if (!contains(l2, fresh_pool[p])) l2.push_back(fresh_pool[p]);
-    std::vector<uint32_t> l5 = slot_qualifiers(w, t, 5, &twins, taken, true);
+    top_up(l2, want2, 3);
+    l5 = slot_qualifiers(w, t, 5, &twins, taken, true, trace);
+    top_up(l5, want5, 0);
     out[3] = l3;
     out[2] = l2;
     out[5] = l5;
@@ -396,10 +416,10 @@ std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t
 }  // namespace
 
 std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
-                                                  const std::map<int, std::vector<uint32_t>>& given) {
+                                                  const std::map<int, std::vector<uint32_t>>& given, std::vector<SlotTrace>* trace) {
   std::vector<int> regs;
   for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
-  return lists_for(w, t, regs, false, rng, keys, given);
+  return lists_for(w, t, regs, false, rng, keys, given, false, trace);
 }
 
 // The order the game fills the regulations in (the order of the SetEntrants calls of probe 47 day 180 and of the record slots of

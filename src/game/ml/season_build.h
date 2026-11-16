@@ -21,6 +21,7 @@
 #include <map>
 #include <vector>
 
+#include "ml/continental_next.h"
 #include "ml/ml_day.h"
 
 namespace pes::ml {
@@ -42,9 +43,10 @@ struct SeasonBuildReport {
 // developed the squads already passes the earlier ones. Null: computed from the world.
 // `given`: lists the caller knows better than the rules (a test that replays a logged switch gives the lists the rules do not reproduce yet:
 // regs 2 (as the game shuffles it), 5 and 91); they replace the derived ones before the draws, so each draw still runs on the given list.
+// `trace` (diagnostic): the slot rows of the CL groups, qualifiers and EL with the club or the reason a slot stayed empty (continental_next.h).
 std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, pes::competition::Xorshift128& rng,
                                                   const std::map<uint32_t, int>* keys = nullptr,
-                                                  const std::map<int, std::vector<uint32_t>>& given = {});
+                                                  const std::map<int, std::vector<uint32_t>>& given = {}, std::vector<SlotTrace>* trace = nullptr);
 
 // Team handle -> team rating (best-11 average of the player ratings, 40..99) of every team in the world.
 std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t);

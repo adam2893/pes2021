@@ -13,6 +13,8 @@ A record that moves is classified from the two dumps: permanent (club to club, n
 
 ## Moves per window (confirmed, counts)
 
+The free-signing column counts from the game's 1 July dump (after the switch); a record reset at the switch and signed later is a regen (the metric tool's `reset_at_club`), not a free signing. From 30 June to 26 September the same pair of dumps gives 64 free signings and 690 regens at a club.
+
 | window (game dumps) | permanent | new loans | loan returns | free signings | released to free | regens (at club / all) |
 |---|---|---|---|---|---|---|
 | 2021 switch, 30 Jun to 1 Jul (42) | 28 | 6 | 396 | 9 | 20 | 465 / 758 |

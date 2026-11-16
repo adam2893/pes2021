@@ -580,7 +580,7 @@ int main() {
   std::set<int> first_regs;
   Snap dec, feb;
   bool have_dec = false;
-  World end_world, dec_world;  // copies at 1 July (before the switch) and 20 December, for the transfer metrics
+  World end_world, dec_world, start_world;  // copies at 1 July (before the switch), 20 December and after the switch step (the game's 1 July dump), for the transfer metrics
   size_t family_failures = 0, list_failures = 0;
   std::set<std::string> expected_families, expected_cal_families;
   int cal_checked_year = 0;
@@ -702,6 +702,7 @@ int main() {
     print_families("after build", w);
     note(c);
     size_t deals = 0;
+    start_world = w;  // the model's counterpart of the game's dump of 1 July (after the switch and its deals): the window metrics below count from it
     deals += run_preseason_day(w, tab, 181, rng);  // 1 July is day index 181
     std::printf("[preseason] 1 July deals %zu\n", deals);
     mput(bp + ".preseason.deals_1_july", deals);
@@ -795,6 +796,7 @@ int main() {
       emit_snap(op, oct);
       if (have_end) emit_moves(op + ".moves", moves(season_end, oct));
       if (have_end) emit_rows(op + ".tm", pes::ml::transfer_metrics::moves(end_world, w, tab));
+      if (have_end) emit_rows(op + ".tw", pes::ml::transfer_metrics::moves(start_world, w, tab));  // 1 July (after the switch) to 1 October
       emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab));
       mput(op + ".preseason_deals_driver", preseason_deals);
       if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));

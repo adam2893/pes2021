@@ -159,15 +159,17 @@ Rows profile(const World& w, const MlTables& t) {
   size_t rostered = 0, pool = 0, on_loan = 0, overdue = 0;
   std::map<std::string, size_t> pool_age;
   std::map<uint32_t, size_t> loan_ends;
+  std::map<int, size_t> pool_state;  // +0x13C & 0xF of the free pool: 0 placed-before, 1 / 2 free regen, 4 left a club (retires at the next switch)
   std::vector<int> pool_rating;
   const auto date_key = [](uint32_t d) { return (d & 0xFFFF) << 16 | (d >> 16 & 0xFF) << 8 | d >> 24; };
   for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
     if (!w.dev[i].present) continue;
     const Player& p = w.players[i];
     if (v.club_of[i] >= 0) ++rostered;
-    else if ((p.w13c & 0xF) != 3) {  // state 3 = the youth pool, not a free agent
+    else if (const int state = int(p.w13c & 0xF); state != 3) {  // state 3 = the youth pool, not a free agent
       ++pool;
       ++pool_age[age_band(p.age)];
+      ++pool_state[state];
       pool_rating.push_back(rating_of(w, uint32_t(i), t));
     }
     if (p.loan_end) {
@@ -179,6 +181,7 @@ Rows profile(const World& w, const MlTables& t) {
   out.push_back({"rostered", double(rostered)});
   out.push_back({"free_pool", double(pool)});
   for (const char* ab : {"age_u21", "age_21_24", "age_25_29", "age_30p"}) out.push_back({std::string("free_pool.") + ab, double(pool_age.count(ab) ? pool_age.at(ab) : 0)});
+  for (const auto& [st, cnt] : pool_state) out.push_back({"free_pool.state_" + std::to_string(st), double(cnt)});
   out.push_back({"free_pool.rating_p50", pct(pool_rating, 0.5)});
   out.push_back({"free_pool.rating_p90", pct(pool_rating, 0.9)});
   out.push_back({"on_loan", double(on_loan)});

@@ -1,13 +1,23 @@
-// Behavioural model; all constants below come from probe 42 (see header). Not game code.
+// Behavioural model; the counts and rating gaps come from probes 42 and 43, the squad rules from the search's thresholds (squad_need.h). Not game code.
 #include "transfer/transfer_model.h"
 #include <algorithm>
 #include <cmath>
+#include "transfer/squad_need.h"
 
 namespace pes::transfer {
 namespace {
 
-constexpr size_t kMinSquad = 26, kMaxSquad = 34;
-constexpr int kCandidates = 150, kPoolCandidates = 80;
+constexpr int kCandidates = 150, kPoolCandidates = 80, kHardCap = 40;
+constexpr int kTiers = 11;
+
+// Median squad size by club tier, 30 June 2021 (docs/transfer-model-metrics.md). Ours (calibrated): a club buys while it is under this, sells only
+// while it stays above it minus kSellSlack.
+constexpr int kTierTarget[kTiers] = {26, 34, 33, 35, 33, 32, 32, 30, 28, 27, 29};
+constexpr int kSellSlack = 5, kSellFloor = 20, kTopUpSlack = 6;
+// Buyer weight by tier = deals per club in July 2021 (x10): permanent, loan, free. Ours (calibrated).
+constexpr int kPermBuyW[kTiers] = {7, 15, 18, 21, 12, 18, 13, 10, 8, 6, 5};
+constexpr int kLoanBuyW[kTiers] = {1, 1, 2, 7, 2, 6, 3, 5, 5, 7, 4};
+constexpr int kFreeBuyW[kTiers] = {3, 1, 1, 1, 1, 4, 3, 3, 4, 2, 4};
 
 // Quantiles p0,p10,...,p100 of (player rating - buyer team rating) and (buyer - seller team rating).
 constexpr int kRegenDiff[11] = {-22, -14, -12, -11, -10, -9, -8, -7, -6, -4, 1};
@@ -24,13 +34,26 @@ constexpr int kRegenLen[6] = {139, 153, 175, 5, 2, 0};
 // Listed share of movers 75.7 % / 80.3 %; base rates 26 % / 16 %. The chance of insisting on a listed player is
 // (share - base) / (1 - base), since an unrestricted pick is listed at the base rate anyway.
 constexpr double kPermListedShare = (0.757 - 0.26) / 0.74, kLoanListedShare = (0.803 - 0.16) / 0.84;
-// Mean deals per day for days 181..211.
-constexpr int kPermPerDay[31] = {6,8,11,13,7,5,9,6,5,9,14,8,9,3,12,26,17,17,15,13,16,20,15,21,18,19,33,26,40,33,33};
-constexpr int kLoanPerDay[31] = {12,9,9,8,3,2,5,2,5,1,4,4,6,5,5,8,4,8,6,9,12,7,9,10,17,9,8,17,15,7,12};
-constexpr int kFreePerDay[31] = {0,0,0,0,0,0,0,0,1,0,0,1,0,1,0,2,6,9,4,7,13,5,10,13,11,8,5,19,15,17,12};
+// Mean deals per day: days 181..211 (July) from probe 42, days 212..242 (August) from probe 43 (daily dumps; the 31st has none, the game's window closes).
+constexpr int kPermPerDay[62] = {6,8,11,13,7,5,9,6,5,9,14,8,9,3,12,26,17,17,15,13,16,20,15,21,18,19,33,26,40,33,33,
+                                 17,17,16,26,18,22,30,18,25,23,32,18,22,23,19,19,25,32,17,11,8,16,12,20,11,17,11,9,11,14,0};
+constexpr int kLoanPerDay[62] = {12,9,9,8,3,2,5,2,5,1,4,4,6,5,5,8,4,8,6,9,12,7,9,10,17,9,8,17,15,7,12,
+                                 12,12,26,12,16,9,15,17,10,16,17,9,21,18,8,13,8,17,8,15,9,12,10,10,7,5,11,4,5,5,0};
+constexpr int kFreePerDay[62] = {0,0,0,0,0,0,0,0,1,0,0,1,0,1,0,2,6,9,4,7,13,5,10,13,11,8,5,19,15,17,12,
+                                 0,24,7,7,2,0,3,2,5,2,4,3,6,5,1,2,2,4,3,0,0,0,0,0,0,0,0,1,1,1,0};
 
 double unit(competition::Xorshift128& r) { return (r.next() >> 8) / 16777216.0; }
 int below(competition::Xorshift128& r, int n) { return n <= 0 ? 0 : int(r.next() % uint32_t(n)); }
+
+int tier_of(const Club& c) { return std::clamp(c.tier, 0, kTiers - 1); }
+int target_of(const Club& c) { return kTierTarget[tier_of(c)]; }
+int count_group(const Club& c, int g) { return int(std::count_if(c.squad.begin(), c.squad.end(), [&](const Player& p) { return p.group == g; })); }
+int group_min(int g) { return g == int(PosGroup::GK) ? 2 : g == int(PosGroup::DF) ? kMinDefenders : g == int(PosGroup::MF) ? kMinMidfielders : kMinForwards; }
+// The first position group under its minimum (the search's TopUpPositions rule; the goalkeeper minimum 2 is ours), -1 when none.
+int need_group(const Club& c) {
+  for (int g = 0; g < 4; ++g) if (count_group(c, g) < group_min(g)) return g;
+  return -1;
+}
 
 int quantile(const int (&q)[11], competition::Xorshift128& r) {
   double x = unit(r) * 10;
@@ -50,27 +73,40 @@ int pick_len(const int (&wt)[6], competition::Xorshift128& r) {
 
 int jitter(int mean, competition::Xorshift128& r) { return int(std::lround(mean * (0.85 + 0.3 * unit(r)))); }
 
-// Random club that can take one more player.
-Club* pick_buyer(World& w, competition::Xorshift128& r) {
-  for (int t = 0; t < 1000; ++t) {
-    Club& c = w.clubs[below(r, int(w.clubs.size()))];
-    if (c.squad.size() < kMaxSquad) return &c;
+// A club that can take one more player, by tier weight and need: under the floor first, under its target next, near it normally, well over it rarely.
+Club* pick_buyer(World& w, const int (&tier_w)[kTiers], competition::Xorshift128& r) {
+  std::vector<double> wt(w.clubs.size());
+  double total = 0;
+  for (size_t i = 0; i < w.clubs.size(); ++i) {
+    const Club& c = w.clubs[i];
+    const int n = int(c.squad.size()), target = target_of(c);
+    const double need = n >= kHardCap ? 0 : n < kSquadFloor ? 10 : n < target - 1 ? 3 : n <= target + 2 ? 1 : 0.2;
+    total += wt[i] = tier_w[tier_of(c)] * need;
   }
-  return nullptr;
+  if (total <= 0) return nullptr;
+  double x = unit(r) * total;
+  for (size_t i = 0; i < wt.size(); ++i) { if (x < wt[i]) return &w.clubs[i]; x -= wt[i]; }
+  return &w.clubs.back();
+}
+
+bool can_sell(const Club& c, const Player& p) {
+  const int n = int(c.squad.size());
+  return n > std::max(kSellFloor, target_of(c) - kSellSlack) && count_group(c, p.group) > group_min(p.group);
 }
 
 struct Pick { Club* club = nullptr; size_t idx = 0; };
 
-// Sample candidates (listed ones with prob `share`), keep the one closest to the target rating gaps.
-Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d, int want_s, competition::Xorshift128& r) {
+// Sample candidates (listed ones with prob `share`; of the group the buyer lacks, if any), keep the one closest to the target rating gaps.
+Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d, int want_s, int group, competition::Xorshift128& r) {
   Pick best;
   int best_score = 1 << 30, found = 0;
   const bool want_listed = unit(r) < share;  // decided once per deal
   for (int tries = 0; tries < 20000 && found < kCandidates; ++tries) {
-    Club& c = w.clubs[below(r, int(w.clubs.size()))];
-    if (&c == &buyer || c.squad.size() <= kMinSquad) continue;
+    Club& c = w.clubs[size_t(below(r, int(w.clubs.size())))];
+    if (&c == &buyer || c.squad.empty()) continue;
     size_t i = size_t(below(r, int(c.squad.size())));
     const Player& p = c.squad[i];
+    if (!can_sell(c, p) || (group >= 0 && p.group != group)) continue;
     if (want_listed && !(p.listed & flag)) continue;
     ++found;
     int score = std::abs(p.rating - buyer.rating - want_d) + 2 * std::abs(buyer.rating - c.rating - want_s);
@@ -79,11 +115,11 @@ Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d
   return best;
 }
 
-void move(World& w, DealKind kind, int flag, double share, const int (&dq)[11], const int (&sq)[11],
+void move(World& w, DealKind kind, int flag, double share, const int (&tier_w)[kTiers], const int (&dq)[11], const int (&sq)[11],
           const int (&len)[6], competition::Xorshift128& r, std::vector<Deal>& out, bool winter) {
-  Club* b = pick_buyer(w, r);
+  Club* b = pick_buyer(w, tier_w, r);
   if (!b) return;
-  Pick s = pick_seller(w, *b, flag, share, quantile(dq, r), quantile(sq, r), r);
+  Pick s = pick_seller(w, *b, flag, share, quantile(dq, r), quantile(sq, r), need_group(*b), r);
   if (!s.club) return;
   Player p = s.club->squad[s.idx];
   Deal d{p.id, s.club->id, b->id, kind, p.contract_end_year, 0, p.listed};
@@ -91,7 +127,7 @@ void move(World& w, DealKind kind, int flag, double share, const int (&dq)[11], 
   p.listed = 0;
   p.contract_end_year = d.contract_end_year = w.season_year + pick_len(len, r);
   // probe 42 (summer): a loan ends in December of the season's year or in June of the next (122 / 122 of 244).
-  // Winter: June or December of the new year (probe 45 to 46, 1 January to 21 February 2022: the 192 new loans end 108 in June, 94 in December).
+  // Winter (guess: probe 45's loan end counts rise by 4 at 2022-06-30 and by 4 at 2022-12-31 over the 1 January step): June or December of the new year.
   if (kind == DealKind::Loan) {
     const bool first = below(r, 2) != 0;
     d.loan_end_yyyymm = first ? (winter ? (w.season_year + 1) * 100 + 6 : w.season_year * 100 + 12) : winter ? (w.season_year + 1) * 100 + 12 : (w.season_year + 1) * 100 + 6;
@@ -109,45 +145,82 @@ void sign_new(const World& w, DealKind kind, const int (&len)[6], Player p, Club
   out.push_back(d);
 }
 
-// A free agent from the pool. Ours (calibrated): of kPoolCandidates sampled records the one nearest to the wanted rating wins, with a penalty by age,
-// because the game's free signings are the young (probe 42, July 2021: 150 of 159 under 21; 3 aged 25 or more) while the pool is mostly 25 plus
-// (about 1,000 of 1,200). An empty pool or no candidate means no signing: nothing is made up.
-void sign_free(World& w, competition::Xorshift128& r, std::vector<Deal>& out) {
-  Club* b = pick_buyer(w, r);
-  if (!b || w.pool.empty()) return;
+// A free agent from the pool for club `b`. Ours (calibrated): of kPoolCandidates sampled records the one nearest to the wanted rating wins, with a
+// penalty by age, because the game's free signings are the young (probe 42, July 2021: 150 of 159 under 21; 3 aged 25 or more) while the pool is
+// mostly 25 plus (about 1,000 of 1,200); a lacking position group (`group`) is a hard filter. An empty pool or no candidate means no signing.
+bool sign_free_to(World& w, Club* b, int group, competition::Xorshift128& r, std::vector<Deal>& out) {
+  if (w.pool.empty()) return false;
   const int want = b->rating + quantile(kFreeDiff, r);
   size_t best = w.pool.size();
   int best_score = 1 << 30;
   for (int k = 0; k < kPoolCandidates; ++k) {
     const size_t i = size_t(below(r, int(w.pool.size())));
     const Player& p = w.pool[i];
+    if (group >= 0 && p.group != group) continue;
     const int score = std::abs(p.rating - want) + (p.age < 21 ? 0 : p.age < 25 ? 3 : p.age < 30 ? 10 : 20);
     if (score < best_score) { best_score = score; best = i; }
   }
-  if (best == w.pool.size()) return;
+  if (best == w.pool.size()) return false;
   const Player p = w.pool[best];
   w.pool[best] = w.pool.back();
   w.pool.pop_back();
   sign_new(w, DealKind::Free, kFreeLen, p, b, r, out);
+  return true;
+}
+
+void sign_free(World& w, competition::Xorshift128& r, std::vector<Deal>& out) {
+  if (Club* b = pick_buyer(w, kFreeBuyW, r)) sign_free_to(w, b, need_group(*b), r, out);
+}
+
+// Squads under what the search works to (squad_need.h) or under their tier's size minus kTopUpSlack sign a free agent, up to `per_club` each: the
+// refill of releases and retirements that the game does with its regens and the search's quotas. Game: FillSquadTo18 and TopUpPositions; the
+// size it refills to is ours.
+void top_up(World& w, int per_club, competition::Xorshift128& r, std::vector<Deal>& out) {
+  for (Club& c : w.clubs)
+    for (int k = 0; k < per_club; ++k) {
+      const int g = need_group(c), n = int(c.squad.size());
+      if (n >= kHardCap || (n >= std::max(kSquadFloor, target_of(c) - kTopUpSlack) && g < 0)) break;
+      if (!sign_free_to(w, &c, g, r, out)) break;
+    }
 }
 
 void place_regen(World& w, const Player& p, competition::Xorshift128& r, std::vector<Deal>& out) {
   int want = p.rating - quantile(kRegenDiff, r);  // wanted buyer team rating
   Club* best = nullptr;
   for (int t = 0; t < 60; ++t) {
-    Club* c = pick_buyer(w, r);
+    Club* c = pick_buyer(w, kPermBuyW, r);
     if (c && (!best || std::abs(c->rating - want) < std::abs(best->rating - want))) best = c;
   }
   if (!best) return;
   sign_new(w, DealKind::Regen, kRegenLen, p, best, r, out);
 }
 
-void day_deals(World& w, int perm, int loan, int freec, competition::Xorshift128& r, std::vector<Deal>& out, bool winter = false) {
+void day_deals(World& w, int perm, int loan, int freec, competition::Xorshift128& r, std::vector<Deal>& out, bool winter = false, bool refill = true) {
+  if (refill) top_up(w, 3, r, out);
   for (int i = 0; i < perm; ++i)
-    move(w, DealKind::Perm, kTransferListed, kPermListedShare, kPermDiff, kPermSeller, kPermLen, r, out, winter);
+    move(w, DealKind::Perm, kTransferListed, kPermListedShare, kPermBuyW, kPermDiff, kPermSeller, kPermLen, r, out, winter);
   for (int i = 0; i < loan; ++i)
-    move(w, DealKind::Loan, kLoanListed, kLoanListedShare, kLoanDiff, kLoanSeller, kLoanLen, r, out, winter);
+    move(w, DealKind::Loan, kLoanListed, kLoanListedShare, kLoanBuyW, kLoanDiff, kLoanSeller, kLoanLen, r, out, winter);
   for (int i = 0; i < freec; ++i) sign_free(w, r, out);
+}
+
+// Listing refresh: the game lists ~5-84 players a day (more early), sold players leave the lists. The stock is kept at the game's 26 % and 16 % of the club
+// players (probe 42: 4,169 to 4,561 transfer-listed, 2,358 to 2,604 loan-listed of 15,909): nothing is added above it.
+void refresh_listings(World& w, int add_t, int add_l, competition::Xorshift128& rng) {
+  size_t players = 0, listed_t = 0, listed_l = 0;
+  for (const Club& c : w.clubs) for (const Player& p : c.squad) { ++players; listed_t += (p.listed & kTransferListed) != 0; listed_l += (p.listed & kLoanListed) != 0; }
+  if (w.clubs.empty() || !players) return;
+  for (int k = 0; k < add_t + add_l; ++k) {
+    const bool transfer = k < add_t;
+    if (transfer ? double(listed_t) >= 0.28 * double(players) : double(listed_l) >= 0.17 * double(players)) { if (transfer) { k = add_t - 1; continue; } break; }
+    Club& c = w.clubs[size_t(below(rng, int(w.clubs.size())))];
+    if (c.squad.empty()) continue;
+    Player& p = c.squad[size_t(below(rng, int(c.squad.size())))];
+    const int flag = transfer ? kTransferListed : kLoanListed;
+    if (p.listed & flag) continue;
+    p.listed |= flag;
+    (transfer ? listed_t : listed_l)++;
+  }
 }
 
 }  // namespace
@@ -156,28 +229,29 @@ std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng) {
   std::vector<Deal> out;
   for (const Player& p : w.regens) place_regen(w, p, rng, out);
   w.regens.clear();
-  day_deals(w, jitter(28, rng), jitter(6, rng), 0, rng, out);
+  day_deals(w, jitter(28, rng), jitter(6, rng), 0, rng, out, false, false);  // no refill on the switch day: the regens just placed are the game's refill (probe 42: 465 of 758 at a club)
   return out;
 }
 
 std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng) {
   std::vector<Deal> out;
-  day_deals(w, jitter(16, rng), jitter(7, rng), 0, rng, out, true);  // probe 45, 30 Dec to 1 Jan: 16 permanent moves and 7 loans (the other 500 changes are 477 loan returns and releases, done by ml_day.cpp)
+  day_deals(w, jitter(16, rng), jitter(7, rng), jitter(7, rng), rng, out, true);  // probe 45, 30 Dec to 1 Jan: 16 permanent, 7 loans, 7 free
+  return out;
+}
+
+std::vector<Deal> run_winter_window(World& w, competition::Xorshift128& rng) {
+  std::vector<Deal> out;
+  refresh_listings(w, 1 << 20, 1 << 20, rng);  // the listings are back at the game's stock by February (ours: nothing in the dumps says when they are set)
+  day_deals(w, jitter(193, rng), jitter(192, rng), 0, rng, out, true);  // probe 45 to 46, 1 Jan to 21 Feb: 193 permanent, 192 loans, no free signings
   return out;
 }
 
 std::vector<Deal> run_preseason_day(World& w, int day_index, competition::Xorshift128& rng) {
   std::vector<Deal> out;
   int i = day_index - 181;
-  if (i < 0 || i > 30) return out;
+  if (i < 0 || i > 61) return out;
   day_deals(w, jitter(kPermPerDay[i], rng), jitter(kLoanPerDay[i], rng), jitter(kFreePerDay[i], rng), rng, out);
-  // Listing refresh: the game lists ~5-84 players a day (more early), sold players leave the lists.
-  int add_t = i < 5 ? 60 : 15, add_l = 3;
-  for (int k = 0; k < add_t + add_l; ++k) {
-    Club& c = w.clubs[below(rng, int(w.clubs.size()))];
-    if (c.squad.empty()) continue;
-    c.squad[size_t(below(rng, int(c.squad.size())))].listed |= k < add_t ? kTransferListed : kLoanListed;
-  }
+  refresh_listings(w, i < 5 ? 60 : 15, 8, rng);  // loan listings 0 to 8 a day in the game; ours 8 so that the stock keeps up with the loans sold (calibrated)
   return out;
 }
 

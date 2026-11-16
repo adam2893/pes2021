@@ -56,12 +56,15 @@ int main(int argc, char** argv) {
     Club cl;
     cl.id = c;
     cl.rating = 60 + int(rng.below(26));
-    for (int i = 0; i < 28; ++i) cl.squad.push_back(mkplayer(cl.rating));
+    cl.tier = 1 + int(c % 10);
+    static const int kSize[11] = {26, 34, 33, 35, 33, 32, 32, 30, 28, 27, 29};  // the game's median squad by tier (docs/transfer-model-metrics.md)
+    for (int i = 0; i < kSize[cl.tier]; ++i) { cl.squad.push_back(mkplayer(cl.rating)); cl.squad.back().group = i < 3 ? 0 : i < 12 ? 1 : i < 21 ? 2 : 3; }
     w.clubs.push_back(cl);
   }
   for (int i = 0; i < 1200; ++i) {  // the free pool: 1 in 4 under 25, ratings 50 to 80
     Player p = mkplayer(60 + int(rng.below(16)));
     p.age = i % 4 == 0 ? 16 + int(rng.below(9)) : 25 + int(rng.below(12));
+    p.group = i % 14 < 2 ? 0 : i % 14 < 6 ? 1 : i % 14 < 10 ? 2 : 3;
     w.pool.push_back(p);
   }
   const size_t pool0 = w.pool.size();
@@ -138,7 +141,7 @@ int main(int argc, char** argv) {
       Club cl;
       cl.id = c;
       cl.rating = 70;
-      for (int i = 0; i < 30; ++i) { Player p; p.id = w2.next_player_id++; p.rating = 70; p.age = 25; p.listed = kTransferListed | kLoanListed; cl.squad.push_back(p); }
+      for (int i = 0; i < 30; ++i) { Player p; p.id = w2.next_player_id++; p.rating = 70; p.age = 25; p.listed = kTransferListed | kLoanListed; p.group = i < 3 ? 0 : i < 12 ? 1 : i < 21 ? 2 : 3; cl.squad.push_back(p); }
       w2.clubs.push_back(cl);
     }
     for (int i = 0; i < 20; ++i) { Player p; p.id = w2.next_player_id++; p.age = 33; p.rating = 68; w2.regens.push_back(p); }

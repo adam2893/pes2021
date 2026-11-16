@@ -1,6 +1,10 @@
-// Approximate behaviour model of Master League CPU transfers (Track C). NOT a port of game code: a seeded generator
-// whose output statistics match probe 42 (tests/behaviour/competition/transfers_run42_2026-11-07.txt, FINDINGS.md
-// "a behaviour model of CPU transfers from probe 42"). fidelity: approximate; confidence: probable as parameters.
+// Behavioural model of Master League CPU transfers (Track C). NOT a port of game code: a seeded generator whose output matches the game's observed
+// distributions (docs/transfer-model-metrics.md; probes 42, 43, 45 to 49; tests/behaviour/competition/transfers_run42_2026-11-07.txt) and whose squads
+// follow the rules the game's player search works to (squad_need.h). fidelity: behavioural; confidence: probable as parameters.
+//
+// The interface is what an exact reconstruction would keep: a plain-data World (clubs with squads and tiers, the free pool, the season's year) goes in,
+// a list of Deals comes out, one call per window day (run_switch_day, run_preseason_day for days 181 to 242, run_winter_day, run_winter_window).
+// ml_day.cpp builds the World from the game state and applies the Deals; the search, the negotiation and the fees can replace this file.
 #pragma once
 #include <cstdint>
 #include <vector>
@@ -23,6 +27,7 @@ struct Player {
 struct Club {
   uint32_t id = 0;
   int rating = 0;            // team rating
+  int tier = 0;              // club tier (team +0x63C bits 5..8): sets the squad size the club works to and how often it buys
   std::vector<Player> squad;
 };
 
@@ -46,10 +51,13 @@ struct Deal {
 
 // Switch day (probe day 180): places every waiting regen, plus about 28 permanent moves and 6 loans.
 std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng);
-// The 1 January step (probe 45 dump 20 -> edit45_se8): 16 permanent moves and 7 loans. (The 500 club changes of that step are 477 loan returns, which
-// ml_day.cpp does, and 23 deals; the earlier "493 permanent moves" counted the returns.)
+// The 1 January step (probe 45 dump 20 -> edit45_se8): 16 permanent moves, 7 loans and 7 free signings (the other 500 changes of that step are loan returns
+// and releases, which ml_day.cpp does).
 std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng);
-// Preseason day 181..211 (day_index is the probe day number): per-day counts of perm, loan and free deals.
+// The winter window, 1 January to 21 February (probe 45 to 46: 193 permanent, 192 loans, no free signings), in one batch (no dump between those dates).
+std::vector<Deal> run_winter_window(World& w, competition::Xorshift128& rng);
+// Window day 181..242 (day_index is the probe day number: 1 July is 181, 31 August 242): per-day counts of perm, loan and free deals, July from probe 42,
+// August from probe 43; clubs under their squad rules sign free agents first.
 std::vector<Deal> run_preseason_day(World& w, int day_index, competition::Xorshift128& rng);
 
 }  // namespace pes::transfer

@@ -772,10 +772,10 @@ int main() {
     if (day_number(w.date) <= today) {
       if (++stalls > 5) { aborted = true; abort_reason = "date does not advance at " + ds(w.date); break; }
     } else stalls = 0;
-    // Preseason deal days: 1 July .. 31 July, one model day each (day index 181 .. 211); 1 July itself ran after the switch.
+    // Transfer window days: 1 July .. 31 August, one model day each (day index 181 .. 242); 1 July itself ran after the switch.
     {
       const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
-      for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= day_number(w.date) && d <= j + 30 && last_switch_year == int(w.date & 0xFFFF); ++d)
+      for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= day_number(w.date) && d <= j + 61 && last_switch_year == int(w.date & 0xFFFF); ++d)
         preseason_deals += run_preseason_day(w, tab, int(181 + (d - j)), rng);
     }
     // Checkpoints (first step at or after the date).
@@ -798,7 +798,7 @@ int main() {
       emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab));
       mput(op + ".preseason_deals_driver", preseason_deals);
       if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));
-      std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 July)\n", preseason_deals);
+      std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 August)\n", preseason_deals);
       const Inv c = check(w, tab, active);
       emit_inv(op, c);
       print_inv("october", c);

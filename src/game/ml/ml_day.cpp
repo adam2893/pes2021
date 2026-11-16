@@ -2024,6 +2024,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
       tm.roster = std::move(keep);
     }
+    if (month == 1) run_winter_window(w, t, rng);  // guess: the window's 385 deals fall on 1 February (no dump between 1 January and 21 February)
   }
   // User squad morale at the month turn (probe 43 1 September, probe 45 1 December and 1 January; the code was not found, so a
   // fit of 100 player-steps): a player with no appearance in the user's matches of the month ends loses min(morale, 6 up to age
@@ -2154,9 +2155,10 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
     const Team& tm = w.teams[i];
     if (!is_club_team(tm)) continue;
     for (uint32_t idx : tm.roster) rostered[idx] = 1;
-    if (tm.roster.empty()) continue;
+    if (tm.roster.empty() || tm.user) continue;  // the user's club buys and sells by the user's decisions
     pes::transfer::Club c;
     c.id = uint32_t(i);
+    c.tier = tm.tier;
     std::vector<uint8_t> r;
     for (uint32_t idx : tm.roster) {
       const int v = rating_of(w, idx, t);
@@ -2601,7 +2603,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
 //  - the summer retirement flag (bit 26) is rolled again for club players on month-8 contracts and for free players
 //    (664 of 9,554 and 145 of about 1,250): permille by age before the ageing, fitted;
 //  - CPU contract renewals (month 8 and month 1) by years left, age band and extension, tables fitted to the same step;
-//  - 493 permanent moves and 7 loans (transfer model), contracts untouched.
+//  - 16 permanent moves, 7 loans and 7 free signings (transfer model; the 477 loan returns are the first step), contracts untouched.
 // shortcut: draws are not the game's; the user club is never touched; the moved players' contracts are left as they were.
 namespace {
 constexpr uint8_t kWinterRenewPct[2][3][4] = {{{73, 50, 62, 63}, {35, 35, 4, 0}, {0, 0, 0, 0}}, {{42, 33, 17, 89}, {84, 86, 87, 94}, {84, 91, 53, 0}}};
@@ -2629,7 +2631,8 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
     auto& r = w.teams[size_t(club_of[idx])].roster;
     r.erase(std::remove(r.begin(), r.end(), idx), r.end());
     p.contract_year = 0; p.contract_month = 0;
-    p.w13c &= ~(1u << 26);
+    p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;  // state 4: left a club, retires (probe 45 dump 20 -> se8: 586 free records in state 4 after 20 before; 6 of them are left on 21 February)
+    w.dev[idx].state = 4;
     left[idx] = 1;
     club_of[idx] = -1;
   }
@@ -2670,9 +2673,66 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
   if (tw.clubs.size() < 2) return;
   const auto deals = pes::transfer::run_winter_day(tw, rng);
   std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;
-  for (const auto& d : deals) if (d.player < n) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
+  for (const auto& d : deals) if (d.player < n && d.kind != pes::transfer::DealKind::Free) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
   apply_deals(w, t, deals, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
+}
+
+// The free records in state 4 retire on 1 February: probe 45 dump se8 (1 January) to probe 46 dump 1 (21 February): 586 free records in state 4 become 6, 581 records are
+// reset to age 16 and 474 of them are at a club. The model resets them like the fitted regen of the switch (no draws of the game's: a behaviour model): 82 % (474 of 581) go to the smaller of three random club squads (ours, a refill by need), the rest stay free
+// (state 1 or 2). Returns how many were reset.
+size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
+  const size_t n = w.players.size();
+  std::vector<uint8_t> rostered(n, 0);
+  std::vector<uint32_t> clubs;
+  for (size_t k = 0; k < w.teams.size(); ++k) {
+    if (!is_club_team(w.teams[k])) continue;
+    for (uint32_t idx : w.teams[k].roster) rostered[idx] = 1;
+    if (!w.teams[k].user) clubs.push_back(uint32_t(k));
+  }
+  size_t reset = 0;
+  for (uint32_t idx = 0; idx < n; ++idx) {
+    Player& p = w.players[idx];
+    if (!w.dev[idx].present || rostered[idx] || (p.w13c & 0xF) != 4) continue;
+    from_dev(w, idx, pes::team::make_regen(rng));
+    p.age = 16;
+    p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
+    p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
+    set_morale(p, 40);
+    w.dev[idx].phase = 0; w.dev[idx].progress = 0; w.dev[idx].bucket = 0;
+    p.contract_year = 0; p.contract_month = 0;
+    uint32_t to = 0xFFFFFFFFu;
+    if (!clubs.empty() && rng.below(1000) < 816) {
+      to = clubs[rng.below(uint32_t(clubs.size()))];
+      for (int k = 0; k < 2; ++k) { const uint32_t c = clubs[rng.below(uint32_t(clubs.size()))]; if (w.teams[c].roster.size() < w.teams[to].roster.size()) to = c; }
+      w.teams[to].roster.push_back(idx);
+      p.contract_year = w.year + 1 + int(rng.below(3));
+      p.contract_month = 8;
+    } else {
+      p.w13c |= rng.below(261) < 147 ? 1u : 2u;  // free regen states 1 and 2 (147 / 114)
+    }
+    w.dev[idx].state = int(p.w13c & 0xF);
+    if (t.rating.complete()) {
+      const int rating = rating_of(w, idx, t);
+      p.f13c = signing_f13c(rating, w.dev[idx].f[0x30]);
+      p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6;
+      p.wage = wage_rule(w, idx, rating, to == 0xFFFFFFFFu ? -1 : int32_t(to));
+    }
+    ++reset;
+  }
+  return reset;
+}
+
+size_t run_winter_window(World& w, const MlTables& t, Xorshift128& rng) {
+  winter_retirements(w, t, rng);
+  auto tw = transfer_world(w, t);
+  if (tw.clubs.size() < 2) return 0;
+  const auto deals = pes::transfer::run_winter_window(tw, rng);
+  std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;  // as the 1 January moves: contracts stay as they were
+  for (const auto& d : deals) if (d.kind != pes::transfer::DealKind::Free) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
+  apply_deals(w, t, deals, false);
+  for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
+  return deals.size();
 }
 
 size_t return_due_loans(World& w) {
@@ -2684,7 +2744,11 @@ size_t return_due_loans(World& w) {
 
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
   auto tw = transfer_world(w, t);
-  return apply_deals(w, t, pes::transfer::run_preseason_day(tw, day_index, rng));
+  const auto deals = pes::transfer::run_preseason_day(tw, day_index, rng);
+  // The day's new listings (+0x14A bits 1 and 2) are state of the game world: without this write-back the listed players only ever got sold (the
+  // dump's 26 % and 16 % ran out within two windows, which is what made the deals die out in the later seasons). A moved player's flags are cleared by apply_deals.
+  for (const auto& c : tw.clubs) for (const auto& p : c.squad) if (p.listed) w.players[p.id].f14a |= uint32_t(p.listed & 6);
+  return apply_deals(w, t, deals);
 }
 
 }  // namespace pes::ml

@@ -52,11 +52,23 @@ std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t);
 // Files the fixtures of `reg` for `list` (type 1: league, type 3: knockout) at the lowest free record indices; the caller has freed the
 // regulation's old records (run_season_build frees all touched regulations first). Sets w.reg_teams[reg]. Returns the new record indices (file_match
 // draws are made in index order when `file_draws`). fidelity: exact for the record shape on probe 47 (sides where the list is the game's).
+// calendar_year != 0: dates count from 1 January of that year (calendar-year regulations).
 std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, const std::vector<uint32_t>& list,
-                                        pes::competition::Xorshift128& rng, bool file_draws = true, size_t* undated = nullptr);
+                                        pes::competition::Xorshift128& rng, bool file_draws = true, size_t* undated = nullptr, int calendar_year = 0);
 
 // Runs the whole build on the world (call once after run_day has reached 1 July, with run_season_switch).
 SeasonBuildReport run_season_build(World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>* keys = nullptr,
                                    const std::map<int, std::vector<uint32_t>>& given = {});
+
+// The 1 January build of the calendar-year regulations (the year-turn events' include entries, MlTables::year_turn_regs, except regs 8, 9, 15 and their
+// children, which the continental builder files): the same steps as run_season_build with their own list rules. `year` is the new calendar year. Lists,
+// from the finished tables (probe 45, the 1 January 2022 step, SE log against the dump of 30 December 2021): the promotion pair 29 / 163 (4 clubs move, as the
+// July pairs); a league without movement: its final table; the aggregate (type 5, regs 51 and 119): the two parts' points added, both parts take that order;
+// a national cup: the new lists of the leagues of its area, sorted by team rating and drawn in pots (as the July cups); a super cup: champion and cup
+// winner. A regulation without a rule is freed without a list: regs 10, 16, 160, 161 (the game frees them too) and reg 131 (a super cup whose list
+// is [the last super cup's winner, a club that also won reg 161]: one capture, no rule written).
+// `given` here holds final lists (the game's order, a test that replays the step): they are not sorted or drawn again, unlike the July build's.
+SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>* keys = nullptr,
+                                 const std::map<int, std::vector<uint32_t>>& given = {});
 
 }  // namespace pes::ml

@@ -53,10 +53,15 @@ std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w
   return pes::competition::fixture_dates(t.date_case_of[size_t(master - 1)], uint32_t(master), dr, it->second.view());
 }
 
-// Days of the season below 180 fall in the next calendar year.
-uint32_t season_date(const World& w, int day) {
+// Days of the season below 180 fall in the next calendar year. calendar_year != 0: a calendar-year regulation, the day counts from 1 January of that year.
+uint32_t season_date(const World& w, int day, int calendar_year = 0) {
+  if (calendar_year) return date_from_day_number(day_number(make_date(calendar_year, 1, 1)) + day);
   return date_from_day_number(day_number(make_date(w.year + (day < 180 ? 1 : 0), 1, 1)) + day);
 }
+
+// A league whose final table feeds the national cup of its area and confederation: a plain or split league, or the aggregate (type 5, period 6)
+// of a two-part league (Apertura and Clausura).
+bool is_feeder(const World::RegWords& c) { return (c.type == 1 && (int(c.w308 >> 23 & 0x3F) == 1 || int(c.w308 >> 23 & 0x3F) == 12)) || (c.type == 5 && int(c.w308 >> 23 & 0x3F) == 6); }
 
 void set_rules(const World& w, Match& m, int leg) {
   const World::RegWords* rw = reg_of(w, m.reg);
@@ -78,7 +83,8 @@ bool contains(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.b
 // Promotion pairs: upper league, lower league, clubs moving, promotion playoff regulation (0 = none). The counts are read
 // off probe 47 (one switch); the lower league is checked against the upper's +0x7E ("division below") word.
 struct Pair { int upper, lower, moving, playoff; };
-constexpr Pair kPairs[] = {{17, 79, 3, 83}, {18, 82, 3, 85}, {19, 80, 3, 84}, {20, 81, 2, 0}};
+// The last pair is a calendar-year league pair (probe 45, 1 January 2022 build: the bottom 4 of reg 29 go down, the top 4 of reg 163 come up).
+constexpr Pair kPairs[] = {{17, 79, 3, 83}, {18, 82, 3, 85}, {19, 80, 3, 84}, {20, 81, 2, 0}, {29, 163, 4, 0}};
 
 // A split league's group table for the next season's list. The second-phase group table carries the first phase's points halved,
 // rounded to even (probe 48: 5191 over 2010 needs 23.5 -> 24 and 24.5 -> 24; every other group of 3 leagues follows), plus the
@@ -123,7 +129,7 @@ std::vector<uint32_t> split_group(const World& w, int group_reg, int first_phase
 }  // namespace
 
 std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, const std::vector<uint32_t>& list, Xorshift128& rng,
-                                        bool file_draws, size_t* undated) {
+                                        bool file_draws, size_t* undated, int calendar_year) {
   const World::RegWords* rw = reg_of(w, reg);
   w.reg_teams[reg] = list;
   std::vector<Match> fresh;
@@ -136,7 +142,8 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
     };
     auto handle = [&](uint32_t h) { return h == pes::competition::kBye ? kInv : h; };
     if (rw->type == 1) {
-      const auto table = pes::competition::league_round_table(uint32_t(list.size()), rw->w308 >> 29, false);
+      // The second part of a two-part league (period 8) has the first part's pairs with home and away swapped (probe 45, regs 166 / 167 and 168 / 169).
+      const auto table = pes::competition::league_round_table(uint32_t(list.size()), rw->w308 >> 29, period_of(*rw) == 8);
       for (const auto& lm : pes::competition::league_matches(table, list)) {
         Match m;
         m.reg = reg;
@@ -144,7 +151,7 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
         m.home = lm.slot14;
         m.away = lm.slot18;
         m.date = 0xFFFFFFFFu;
-        if (const int d = day_of(lm.round, 2); d >= 0) m.date = season_date(w, d);
+        if (const int d = day_of(lm.round, 2); d >= 0) m.date = season_date(w, d, calendar_year);
         else if (undated) ++*undated;
         set_rules(w, m, 2);
         fresh.push_back(m);
@@ -161,7 +168,7 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
         m.home = handle(km.slot14);
         m.away = handle(km.slot18);
         m.date = 0xFFFFFFFFu;
-        if (const int d = day_of(km.round, km.kind); d >= 0) m.date = season_date(w, d);
+        if (const int d = day_of(km.round, km.kind); d >= 0) m.date = season_date(w, d, calendar_year);
         else if (undated) ++*undated;
         set_rules(w, m, int(km.kind));
         fresh.push_back(m);
@@ -195,7 +202,7 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
   return recs;
 }
 
-std::vector<int> fill_order(const World& w, const std::vector<int>& regs);
+std::vector<int> fill_order(const World& w, const std::vector<int>& regs, bool calendar = false);
 
 std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t) {
   std::map<uint32_t, int> keys;
@@ -215,16 +222,19 @@ std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t) {
 // The draws of the build, in the order the game fills the regulations (probe 48, the 364 Random_ShuffleTeams draws: the user league
 // 18 + Below(5), the cups 23..28, 53, 122..142 as sorted pots of 4, the CL qualifiers 16, the cup of reg 59 last). `keys` are the team
 // ratings the cup sort uses (the game's are the pre-development ones); computed from the world when null.
-void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uint32_t>>& out, Xorshift128& rng, const std::map<uint32_t, int>* keys) {
+void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uint32_t>>& out, Xorshift128& rng, const std::map<uint32_t, int>* keys, bool calendar,
+                const std::map<int, std::vector<uint32_t>>* final_lists) {
   std::map<uint32_t, int> own;
   if (!keys) { own = season_team_keys(w, t); keys = &own; }
   std::vector<int> ids;
   for (const auto& [id, l] : out) ids.push_back(id);
   const Team* u = w.user_team();
-  for (int r : fill_order(w, ids)) {
+  for (int r : fill_order(w, ids, calendar)) {
+    if (final_lists && final_lists->count(r)) continue;  // a list the caller gives as the game's final order is not drawn again
     auto& l = out[r];
     const World::RegWords& rw = *reg_of(w, r);
-    if (rw.type == 1 && u && contains(l, u->handle)) {
+    // The 1 January build does not shuffle the user's league: probe 45 (the user's club is in reg 29 or 163) shows the lists in table order, exactly as the rules give them.
+    if (rw.type == 1 && u && contains(l, u->handle) && !calendar) {
       pes::competition::LeagueOrderQueries q;
       q.is_cpu = [&](uint32_t h) { const Team* tm = w.team_of(h); return !(tm && tm->user); };
       q.related = [&](uint32_t a, uint32_t b) { return pes::competition::is_related(t.derbies, a, b); };
@@ -234,7 +244,7 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
       // The entrants are the feeder lists as they stand now (the user's league is already ordered), joined in id order.
       std::vector<uint32_t> joined;
       for (const auto& [id, c] : w.reg_words)
-        if (id != r && c.type == 1 && (period_of(c) == 1 || period_of(c) == 12) && area_of(c) == area_of(rw) && conf_of(c) == conf_of(rw) && out.count(id))
+        if (id != r && is_feeder(c) && area_of(c) == area_of(rw) && conf_of(c) == conf_of(rw) && out.count(id))
           joined.insert(joined.end(), out[id].begin(), out[id].end());
       if (!joined.empty()) l = joined;
       pes::competition::sort_by_key_desc(l, [&](uint32_t h) { const auto it = keys->find(h); return uint8_t(it == keys->end() ? 0 : it->second); });
@@ -245,11 +255,22 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
   }
 }
 
-std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
-                                                  const std::map<int, std::vector<uint32_t>>& given) {
-  std::map<int, std::vector<uint32_t>> out;
+namespace {
+// The regulations of the 1 January build: the year-turn events' include entries that the continental builder does not file (regs 8, 9, 15 and their
+// children come from the 5 / 12 / 31 December lists).
+std::vector<int> calendar_build_regs(const World& w, const MlTables& t) {
   std::vector<int> regs;
-  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  for (int r : t.year_turn_regs) {
+    const int base = r & 0x3FF;
+    if (base == 8 || base == 9 || base == 15 || !reg_of(w, r) || std::find(regs.begin(), regs.end(), r) != regs.end()) continue;
+    regs.push_back(r);
+  }
+  return regs;
+}
+
+std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t, const std::vector<int>& regs, bool calendar, Xorshift128& rng,
+                                               const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given, bool given_final = false) {
+  std::map<int, std::vector<uint32_t>> out;
   auto in_set = [&](int r) { return std::find(regs.begin(), regs.end(), r) != regs.end(); };
 
   // Leagues with a division below.
@@ -272,6 +293,22 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
     out[p.lower] = nl;
     paired.insert(p.upper);
     paired.insert(p.lower);
+  }
+  // The aggregate of a two-part league (type 5, period 6: regs 51 and 119, parts 166 / 167 and 168 / 169): the parts' points added (probe 45, 1 January
+  // 2022: both lists equal the game's, 20 of 20 places), and both parts take the aggregate's order.
+  for (int r : regs) {
+    const World::RegWords& rw = *reg_of(w, r);
+    if (rw.type != 5 || period_of(rw) != 6) continue;
+    std::vector<int> parts;
+    for (const auto& [id, c] : w.reg_words) if (c.w76 == r && c.type == 1 && in_set(id)) parts.push_back(id);
+    std::vector<pes::competition::PlayedMatch> pm;
+    for (const Match& m : w.matches)
+      if (std::find(parts.begin(), parts.end(), m.reg) != parts.end() && (m.played || m.recorded) && m.home != kInv && m.away != kInv) pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
+    std::vector<uint32_t> l;
+    for (const auto& row : pes::competition::league_table(pm, pes::competition::TieBreak::GoalDifference)) l.push_back(row.team);
+    if (l.empty()) continue;
+    out[r] = l;
+    for (int part : parts) out[part] = l;
   }
   // Leagues without movement, split leagues and their aggregate twins.
   for (int r : regs) {
@@ -305,7 +342,7 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
     if (rw.type != 3 || period_of(rw) != 2) continue;
     std::vector<uint32_t> l;
     for (const auto& [id, c] : w.reg_words)
-      if (c.type == 1 && (period_of(c) == 1 || period_of(c) == 12) && area_of(c) == area_of(rw) && conf_of(c) == conf_of(rw) && out.count(id))
+      if (is_feeder(c) && area_of(c) == area_of(rw) && conf_of(c) == conf_of(rw) && out.count(id))
         l.insert(l.end(), out[id].begin(), out[id].end());
     if (l.empty()) if (const auto old = w.reg_teams.find(r); old != w.reg_teams.end()) l = old->second;
     if (!l.empty()) out[r] = l;
@@ -353,8 +390,16 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
   }
 
   for (const auto& [id, l] : given) out[id] = l;
-  draw_lists(w, t, out, rng, keys);
+  draw_lists(w, t, out, rng, keys, calendar, given_final ? &given : nullptr);
   return out;
+}
+}  // namespace
+
+std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
+                                                  const std::map<int, std::vector<uint32_t>>& given) {
+  std::vector<int> regs;
+  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  return lists_for(w, t, regs, false, rng, keys, given);
 }
 
 // The order the game fills the regulations in (the order of the SetEntrants calls of probe 47 day 180 and of the record slots of
@@ -362,10 +407,19 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
 // aggregate twin, the cups, the super cups, reg 7, the CL groups (3), the CL qualifiers (2) with their ties, the EL (5), then the
 // leagues, cups and super cups of the other confederations (30, 59, 92), then the regulations that get no fixtures.
 // probable: fitted to the one SE log; the game's own step order is not read.
-std::vector<int> fill_order(const World& w, const std::vector<int>& regs) {
+std::vector<int> fill_order(const World& w, const std::vector<int>& regs, bool calendar) {
   auto key = [&](int r) -> std::array<int, 3> {
     const World::RegWords& rw = *reg_of(w, r);
     const int per = period_of(rw);
+    if (calendar) {
+      // The SetEntrants calls of the 1 January 2022 step (probe 45): South America before Asia, in each the leagues by id (a promotion pair
+      // together, the parts of a two-part league right after their aggregate), then the cups, then the super cups. probable (one SE log).
+      int id = r, sub = 0;
+      for (const Pair& p : kPairs) if (p.lower == r) { id = p.upper; sub = 1; }
+      if (rw.w76 >= 0 && reg_of(w, rw.w76)) { id = rw.w76; sub = r; }
+      const int cls = rw.type == 1 || rw.type == 5 ? 0 : rw.type == 3 && per == 2 ? 1 : rw.type == 3 && per == 3 ? 2 : 3;
+      return {(conf_of(rw) == 5 ? 0 : 10) + cls, id, sub};
+    }
     int pair = -1;
     for (size_t i = 0; i < std::size(kPairs); ++i) { if (kPairs[i].upper == r) pair = int(2 * i); if (kPairs[i].lower == r) pair = int(2 * i + 1); }
     if (pair >= 0) return {0, pair, 0};
@@ -390,13 +444,12 @@ std::vector<int> fill_order(const World& w, const std::vector<int>& regs) {
   return out;
 }
 
-SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
-                                   const std::map<int, std::vector<uint32_t>>& given) {
+namespace {
+SeasonBuildReport build_regs(World& w, const MlTables& t, std::vector<int> regs, bool calendar, int calendar_year, Xorshift128& rng,
+                             const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given) {
   SeasonBuildReport R;
-  auto lists = season_lists(w, t, rng, keys, given);
-  std::vector<int> regs;
-  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
-  regs = fill_order(w, regs);
+  auto lists = lists_for(w, t, regs, calendar, rng, keys, given, calendar);
+  regs = fill_order(w, regs, calendar);
   std::map<int, std::vector<int>> kids;
   // ResetRegulation on every touched regulation (and its children) first, then the fills.
   for (int r : regs) {
@@ -417,7 +470,7 @@ SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng
     ++R.lists_set;
     const std::vector<uint32_t>& list = it->second;
     if (rw.type == 1 || rw.type == 3) {
-      const auto recs = refile_regulation(w, t, r, list, rng, true, &R.undated);
+      const auto recs = refile_regulation(w, t, r, list, rng, true, &R.undated, calendar_year);
       R.regs_filed += !recs.empty();
       R.records_filed += recs.size();
     } else {
@@ -436,6 +489,19 @@ SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng
     }
   }
   return R;
+}
+}  // namespace
+
+SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
+                                   const std::map<int, std::vector<uint32_t>>& given) {
+  std::vector<int> regs;
+  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  return build_regs(w, t, regs, false, 0, rng, keys, given);
+}
+
+SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, Xorshift128& rng, const std::map<uint32_t, int>* keys,
+                                 const std::map<int, std::vector<uint32_t>>& given) {
+  return build_regs(w, t, calendar_build_regs(w, t), true, year, rng, keys, given);
 }
 
 }  // namespace pes::ml

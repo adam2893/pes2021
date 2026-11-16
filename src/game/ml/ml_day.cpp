@@ -14,6 +14,7 @@
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
 #include "ml/renewal.h"
+#include "ml/season_build.h"
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
 #include "competition/worldcup_draw.h"
@@ -1747,27 +1748,20 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // The season events due on day 0 (include table keys 1, 2 and 4: calendar-year leagues, the Libertadores and AFC
     // families) rebuild their regulations: ResetRegulation (0x141363040, from FillEntrantLists) frees every match record
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
-    // none of the 2021-22 regulations (key 0, 3, 5 ...) lose one, and nothing new is filed. probable (rule from the data;
-    // the free itself read in 0x141363040 only as far as its round-slot reset).
-    // The refilled lists of the calendar-year leagues 29 (top flight) and 163 (second flight) come from the final tables before the
-    // free: the bottom 4 of reg 29 go down, the top 4 of reg 163 come up. New reg 29 list = its 16 stayers worst first, then the 4
-    // promoted in table order; new reg 163 list = the 4 relegated worst first, then its 16 stayers in table order. probe 45 dump 20 ->
-    // edit45_se8 (the stored lists of the SE log lines): both lists equal in order. probable (one capture; the pair, the count 4
-    // and the order are read off the data, the season build that computes them, 0x141365ED0 and its callers, is not ported).
-    // Reg 131 (2 clubs: the last stayer 1257 stays, 2285 is replaced by 2650, the champion of reg 161) follows another rule; not ported.
-    {
-      const auto t29 = reg_table(w, 29), t163 = reg_table(w, 163);
-      if (t29.size() == 20 && t163.size() == 20) {
-        std::vector<uint32_t> n29, n163;
-        for (size_t i = 16; i-- > 0;) n29.push_back(t29[i].team);
-        for (size_t i = 0; i < 4; ++i) n29.push_back(t163[i].team);
-        for (size_t i = 20; i-- > 16;) n163.push_back(t29[i].team);
-        for (size_t i = 4; i < 20; ++i) n163.push_back(t163[i].team);
-        w.reg_teams[29] = n29;
-        w.reg_teams[163] = n163;
-      }
+    // none of the 2021-22 regulations (key 0, 3, 5 ...) lose one. edit45_se8 is a snapshot in the middle of the step; the
+    // SetEntrants log of the same step and the dump of 21 February 2022 hold the new lists and records (the build below).
+    const int new_year = int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF);
+    if (!t.year_turn_regs.empty()) {
+      // The continental families' old-year records go here (the 31 December builds of regs 8 / 15, dated in the new year, stay); the build frees the
+      // other regulations itself, after it has read their final tables.
+      std::vector<int> continental;
+      for (int r : t.year_turn_regs) if ((r & 0x3FF) == 8 || (r & 0x3FF) == 9 || (r & 0x3FF) == 15) continental.push_back(r);
+      drop_regs(w, continental, new_year);
+      block(Block::Filing, 0, [&] {
+        const auto keys = season_team_keys(w, t);
+        run_year_build(w, t, new_year, rng, &keys);
+      });
     }
-    if (!t.year_turn_regs.empty()) drop_regs(w, t.year_turn_regs, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF));
   }
 
   // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the

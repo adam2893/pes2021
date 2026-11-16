@@ -110,19 +110,20 @@ std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t
         for (auto& r : v) r.day += 1;
       return v;
     }
-    case 2: case 25: case 30: case 34: case 37:  // verbatim list (30: id 85 only, the Italy promotion playoff)
+    case 2: case 25: case 30: case 34: case 37: case 60: case 61:  // verbatim list (30: id 85 only, the Italy promotion playoff; 60, 61: ids 168, 169)
       return list(d.rows[0]);
-    case 6: case 29: case 31: case 32: case 38: case 39: case 43: case 47:  // list, then the mode filter
+    case 6: case 29: case 31: case 32: case 33: case 38: case 39: case 41: case 43: case 47:  // list, then the mode filter
       return reg.found ? apply_date_mode(list(d.rows[0]), reg.mode) : list(d.rows[0]);
-    case 27: case 57:  // same, but nothing at all without a regulation record
+    case 9: case 23: case 24: case 27: case 40: case 57:  // same, but nothing at all without a regulation record
       return reg.found ? apply_date_mode(list(d.rows[0]), reg.mode) : std::vector<RoundDate>{};
     case 42: case 51: case 54:  // by period
       if (reg.period == 12) return list(d.rows[0]);
       if (reg.period >= 13 && reg.period <= 15) return list(d.rows[1]);
       return std::vector<RoundDate>{};
-    case 5: case 22: case 8: case 28: {
+    case 5: case 22: case 8: case 28: case 7: case 58: case 59: {
       std::vector<TrimTier> tiers;
       if (date_case == 8) tiers = {{25, d.drop[0]}};
+      else if (date_case == 7) tiers = {{17, d.drop[0]}, {19, d.drop[1]}};
       else if (date_case == 28) tiers = {{21, d.drop[0]}, {23, d.drop[1]}};
       else tiers = {{15, d.drop[0]}, {17, d.drop[1]}, {19, d.drop[2]}};
       if (!reg.found) return list(d.rows[0]);  // the game returns the untrimmed base

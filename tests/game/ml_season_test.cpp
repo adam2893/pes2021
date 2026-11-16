@@ -183,6 +183,9 @@ int main() {
         if (!m.played && !m.recorded && (m.reg == 105 || m.reg == 107) && pes::ml::day_number(m.date) > stop2) { ++icc_open; continue; }
         // The 2022 Libertadores and AFC knockouts (regs 10, 16) are created once the 2021 records are freed on 1 January; their later rounds are dated after 28 June.
         if (!m.played && !m.recorded && (m.reg == 10 || m.reg == 16) && pes::ml::day_number(m.date) > stop2) continue;
+        // The calendar-year cups and super cups filed on 1 January 2022 (ml_year_build) run to the end of the year: their last rounds are dated after 28 June.
+        if (!m.played && !m.recorded && pes::ml::day_number(m.date) > stop2 &&
+            std::find(tab.year_turn_regs.begin(), tab.year_turn_regs.end(), m.reg & 0x3FF) != tab.year_turn_regs.end()) continue;
         if (!m.played && !m.recorded && m.reg >= 1024 && (m.reg & 0x3FF) == 34 && pes::ml::day_number(m.date) > stop2) continue;  // the 2022 World Cup groups, filed on 5 August 2021, dated July 2022
         if (!m.played && !m.recorded) { ++open; ++open_by_reg[m.reg]; }
       }
@@ -253,7 +256,7 @@ int main() {
       for (const auto& m : v.matches)
         if (!m.played && !m.recorded && pes::ml::has_date(m.date) && pes::ml::day_number(m.date) > july1) {
           ++open_before;
-          if (pes::ml::day_number(m.date) <= sep30) ++fresh_dated;
+          if (pes::ml::day_number(m.date) < sep30) ++fresh_dated;
           first_day = std::min<size_t>(first_day, size_t(pes::ml::day_number(m.date) - july1));
         }
       size_t played3 = 0, steps3 = 0;
@@ -264,9 +267,11 @@ int main() {
         played3 += r.matches_played;
         ++steps3;
       }
-      size_t late = 0;  // fixtures dated up to 30 September that are still unplayed
+      size_t late = 0;  // fixtures dated before the stop day (30 September) that are still unplayed
       for (const auto& m : v.matches)
-        if (!m.played && !m.recorded && pes::ml::has_date(m.date) && pes::ml::day_number(m.date) <= stop3 && pes::ml::day_number(m.date) >= july1) ++late;
+        if (!m.played && !m.recorded && pes::ml::has_date(m.date) && pes::ml::day_number(m.date) < stop3 && pes::ml::day_number(m.date) >= july1) {
+          ++late;
+        }
       std::printf("season 3: %zu unplayed dated records after the build (%zu due by 30 September, first %zu days after 1 July); %zu day steps to 30 September, %zu matches played, %zu still unplayed\n",
                   open_before, fresh_dated, first_day, steps3, played3, late);
       CHECK(open_before > 6000 && fresh_dated > 200 && played3 >= fresh_dated - 20 && late <= 20);

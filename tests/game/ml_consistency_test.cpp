@@ -478,6 +478,9 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     // edit45_se8 is a snapshot in the middle of FillEntrantLists (8th SetEntrants call; se9 and se15 are later ones): the 2022
     // records of regs 8, 9 and 15 that the step files afterwards do not exist in it yet.
     if (p.probe == 45 && p.a == 20 && (y->date & 0xFFFF) >= 2022 && ((y->reg & 0x3FF) == 8 || (y->reg & 0x3FF) == 9 || (y->reg & 0x3FF) == 15)) continue;
+    // The year build (run_year_build) files the other calendar-year regulations in the same step, after the 8th SetEntrants call of the snapshot: ml_year_build
+    // checks those records against the dump of 21 February 2022.
+    if (p.probe == 45 && p.a == 20 && g_tab && std::find(g_tab->year_turn_regs.begin(), g_tab->year_turn_regs.end(), y->reg) != g_tab->year_turn_regs.end() && (y->date & 0xFFFF) >= 2022) continue;
     if (!extra++) eex = "record " + std::to_string(r) + " reg " + std::to_string(y->reg);
   }
   note("match_missing", missing, mex, p);
@@ -1035,8 +1038,8 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
       while (i < trace.size() && i < gd.size() && trace[i] == gd[i].first) ++i;
       std::printf("   first bound divergence at %zu (game bound %u site %llx, model bound %u)\n", i, i < gd.size() ? gd[i].first : 0, i < gd.size() ? (unsigned long long)gd[i].second : 0ULL, i < trace.size() ? trace[i] : 0);
     }
-    g_tab = &tab;
   }
+  g_tab = &tab;
   compare(w, F, p, A0, is_switch ? &sw : nullptr);
   return true;
 }

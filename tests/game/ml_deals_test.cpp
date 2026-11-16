@@ -48,12 +48,15 @@ int main() {
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
   size_t deals = 0;
   for (int d = 181; d <= 211; ++d) deals += run_preseason_day(w, tab, d, rng);
+  long long wage_sum = 0;
   size_t loans = 0, perms = 0, fresh = 0, owner_is_seller = 0, same_contract = 0;
   for (size_t i = 0; i < w.players.size(); ++i) {
     const Player& p = w.players[i];
     if (i >= n0) {  // a free signing
       ++fresh;
       CHECK(p.age == 16 && p.contract_year > year && p.contract_year <= year + 6 && p.contract_month == 8, "free signing %zu age %d contract %d/%d", i, p.age, p.contract_year, p.contract_month);
+      CHECK(p.wage > 0, "free signing %zu has wage %d", i, p.wage);  // f13c may be 0 for a low-rated youth (signing_f13c)
+      wage_sum += p.wage;
       continue;
     }
     const int c1 = club_of(w, uint32_t(i));
@@ -82,7 +85,7 @@ int main() {
     }
   }
   CHECK(bad_owner == 0, "%zu loaned players without a valid owner", bad_owner);
-  std::printf("preseason %d: %zu deals, %zu loans, %zu permanent moves, %zu free signings\n", year, deals, loans, perms, fresh);
+  std::printf("preseason %d: %zu deals, %zu loans, %zu permanent moves, %zu free signings (mean wage %lld)\n", year, deals, loans, perms, fresh, fresh ? wage_sum / (long long)fresh : 0LL);
   CHECK(owner_is_seller * 10 >= loans * 9 && same_contract * 10 >= loans * 9, "loans: owner is the seller %zu, contract kept %zu of %zu", owner_is_seller, same_contract, loans);
   CHECK(loans > 100 && perms > 100 && fresh > 50, "too few deals of a kind");
   std::printf(fails ? "FAILED\n" : "OK\n");

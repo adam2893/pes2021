@@ -2124,7 +2124,8 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
 
 // mark: summer-window deals set +0x13C bits 4 and 5 on the mover (probe 43: 41 of 41, 34 of 34, 51 of 51 movers; probe 47 preseason: 22 of 22, 28 of 28,
 // 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
-size_t apply_deals(World& w, const std::vector<pes::transfer::Deal>& deals, Xorshift128& rng, bool mark = true) {
+int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
+size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, Xorshift128& rng, bool mark = true) {
   for (const auto& d : deals) {
     if (d.from >= 0) {
       auto& src = w.teams[size_t(d.from)].roster;
@@ -2136,6 +2137,16 @@ size_t apply_deals(World& w, const std::vector<pes::transfer::Deal>& deals, Xors
       w.players.push_back(p);
       w.dev.emplace_back();
       from_dev(w, uint32_t(w.players.size() - 1), pes::team::make_regen(rng));
+      // The wage and the monthly income factor of a reset record are the game's rule (finance.h; probe 48: 803 of 805 regen wages, 805 of 805 f13c).
+      // inferred: a free signing is the same kind of reset record; not checked against a capture of a free signing.
+      if (t.rating.complete()) {
+        const uint32_t ni = uint32_t(w.players.size() - 1);
+        Player& np = w.players[ni];
+        const int rating = rating_of(w, ni, t);
+        np.f13c = signing_f13c(rating, w.dev[ni].f[0x30]);
+        np.w13c = (np.w13c & ~(0xFFFu << 6)) | np.f13c << 6;
+        np.wage = wage_rule(w, ni, rating, int32_t(d.to));
+      }
     }
     w.teams[d.to].roster.push_back(d.player);
     Player& pl = w.players[d.player];
@@ -2523,7 +2534,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   rep.left_ids = std::move(left);
   // 7. The other switch-day deals (28 club moves and 6 loans, behaviour model).
   auto tw = transfer_world(w, t);
-  rep.deals = apply_deals(w, pes::transfer::run_switch_day(tw, rng), rng);
+  rep.deals = apply_deals(w, t, pes::transfer::run_switch_day(tw, rng), rng);
   switch_finance(w, t, finance_draws, rng);  // by value: its two draws leave the other draws of the switch where they were
   return rep;
 }
@@ -2602,13 +2613,13 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
   const auto deals = pes::transfer::run_winter_day(tw, rng);
   std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;
   for (const auto& d : deals) if (d.player < n) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
-  apply_deals(w, deals, rng, false);
+  apply_deals(w, t, deals, rng, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
 }
 
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
   auto tw = transfer_world(w, t);
-  return apply_deals(w, pes::transfer::run_preseason_day(tw, day_index, rng), rng);
+  return apply_deals(w, t, pes::transfer::run_preseason_day(tw, day_index, rng), rng);
 }
 
 }  // namespace pes::ml

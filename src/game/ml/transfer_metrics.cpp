@@ -158,6 +158,7 @@ Rows profile(const World& w, const MlTables& t) {
   for (size_t k = 0; k < 4; ++k) out.push_back({std::string("median_") + (k == 0 ? "gk" : k == 1 ? "df" : k == 2 ? "mf" : "fw"), pct(grp[k], 0.5)});
   size_t rostered = 0, pool = 0, on_loan = 0, overdue = 0;
   std::map<std::string, size_t> pool_age;
+  std::map<uint32_t, size_t> loan_ends;
   std::vector<int> pool_rating;
   const auto date_key = [](uint32_t d) { return (d & 0xFFFF) << 16 | (d >> 16 & 0xFF) << 8 | d >> 24; };
   for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
@@ -171,6 +172,7 @@ Rows profile(const World& w, const MlTables& t) {
     }
     if (p.loan_end) {
       ++on_loan;
+      ++loan_ends[(p.loan_end & 0xFFFF) * 100 + (p.loan_end >> 16 & 0xFF)];
       overdue += date_key(p.loan_end) < date_key(w.date);
     }
   }
@@ -180,6 +182,7 @@ Rows profile(const World& w, const MlTables& t) {
   out.push_back({"free_pool.rating_p50", pct(pool_rating, 0.5)});
   out.push_back({"free_pool.rating_p90", pct(pool_rating, 0.9)});
   out.push_back({"on_loan", double(on_loan)});
+  for (const auto& [ym, cnt] : loan_ends) out.push_back({"loan_end_" + std::to_string(ym), double(cnt)});
   out.push_back({"loan_overdue", double(overdue)});
   return out;
 }

@@ -1,0 +1,12 @@
+# Five-season audit metrics
+
+`baseline_2026-11-16.tsv` is the output of `ml_audit_test` (ctest `audit_five_seasons`) at commit b20e254 plus the metrics writer: policy `cpu`, start dump probe38/edit38_1.bin, fixed generator seed, 5 season switches. Aggregate counts and statistics only; no game data.
+
+Regenerate and compare:
+
+    PES_DATA=... PES_PRIVATE=... PES_AUDIT_METRICS=/path/current.tsv build/ml_audit_test
+    python3 -I src/tools/audit_diff.py tests/behaviour/audit/baseline_2026-11-16.tsv /path/current.tsv
+
+Keys: `S<year>.<stage>.<what>` (season starting July `<year>`; stages end, build, oct, feb, switch, preseason, ctr, fam), `C<year>.fam.*` (calendar-year families, checked before the year turn), `run.*`.
+The family check (`*.fam.<name>.status`: ok, not_created, unplayed, no_winner, n/a) only reports. `PES_AUDIT_STRICT_FAMILIES=1` makes failures exit 2.
+A change in draw use moves the generator, so compare aggregates, not records.

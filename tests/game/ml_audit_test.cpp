@@ -11,6 +11,10 @@
 //   PES_AUDIT_START   start dump relative to PES_PRIVATE (default probe38/edit38_1.bin)
 //   PES_AUDIT_SEASONS season switches to run (default 5)
 //   PES_AUDIT_USER    cpu (default: the user club is flagged as a CPU club) or idle (kept as the user club, nobody drives it)
+//   PES_AUDIT_METRICS write the metrics as `key<TAB>value` lines (sorted) to this file: per season invariant counts, competition family
+//                     status, realism numbers (diff two files with src/tools/audit_diff.py)
+//   PES_AUDIT_STRICT_FAMILIES=1 make the competition family check a hard failure (exit 2); by default it only reports into the metrics
+//   PES_AUDIT_REGINFO print the regulation table facts of the start dump and stop
 //   PES_AUDIT_REFS    colon-separated dumps (relative to PES_PRIVATE): print their snapshot only, no run ("list" mode)
 #include <algorithm>
 #include <cstdint>
@@ -23,6 +27,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "competition/standings.h"
@@ -42,6 +47,24 @@ static std::vector<uint8_t> slurp(const std::string& p) {
 static std::string g_overdue_note;
 static uint32_t g_user_handle = 0xFFFFFFFFu;  // the dump's user club (the audit may have flagged it as a CPU club)
 static bool is_club(const Team& t) { return t.kind != 0 && !t.non_club; }
+// ---- machine-readable metrics ------------------------------------------------------------------------------------
+// Keys: S<season start year>.<stage>.<what>; stage end (1 July, before the switch), build, oct (1 Oct), feb (5 Feb), switch, fam, ctr, run.
+static std::map<std::string, std::string> g_metrics;
+static void mput(const std::string& k, const std::string& v) { g_metrics[k] = v; }
+static void mput(const std::string& k, const char* v) { g_metrics[k] = v; }
+template <class T, std::enable_if_t<std::is_arithmetic_v<T>, int> = 0>
+static void mput(const std::string& k, T v) {
+  char b[48];
+  if constexpr (std::is_integral_v<T>) std::snprintf(b, sizeof b, "%lld", static_cast<long long>(v));
+  else std::snprintf(b, sizeof b, "%.4f", static_cast<double>(v));
+  g_metrics[k] = b;
+}
+static void write_metrics() {
+  const char* path = std::getenv("PES_AUDIT_METRICS");
+  if (!path || !*path) return;
+  std::ofstream f(path, std::ios::trunc);
+  for (const auto& [k, v] : g_metrics) f << k << '\t' << v << '\n';
+}
 static std::string ds(uint32_t d) {
   char b[32];
   std::snprintf(b, sizeof b, "%04u-%02u-%02u", d & 0xFFFF, d >> 16 & 0xFF, d >> 24);
@@ -152,6 +175,15 @@ static void print_snap(const char* label, const Snap& s) {
               dstr(s.age).c_str(), dstr(s.rating).c_str(), dstr(s.team_rating).c_str(), dstr(s.wage_bill).c_str(), dstr(s.wage).c_str());
 }
 
+static void emit_snap(const std::string& p, const Snap& s) {
+  mput(p + ".clubs", s.clubs); mput(p + ".records_in_use", s.in_use); mput(p + ".rostered", s.rostered); mput(p + ".free_pool", s.free_pool);
+  mput(p + ".squads_under_18", s.under18); mput(p + ".squads_under_11", s.under11);
+  mput(p + ".squad_med", s.squad.med); mput(p + ".squad_min", s.squad.mn); mput(p + ".squad_max", s.squad.mx);
+  mput(p + ".rating_mean", s.rating.mean); mput(p + ".rating_p10", s.rating.p10); mput(p + ".rating_p90", s.rating.p90);
+  mput(p + ".team_rating_mean", s.team_rating.mean); mput(p + ".age_mean", s.age.mean);
+  mput(p + ".wage_bill_med", s.wage_bill.med); mput(p + ".wage_mean", s.wage.mean);
+}
+
 // Movement between two snapshots of the same world lineage (record index = player). A record reset to age 16 is a regen, not a move.
 struct Moves { size_t club_change = 0, loan_out = 0, free_in = 0, released = 0, regen_reset = 0, new_records = 0; };
 static Moves moves(const Snap& a, const Snap& b) {
@@ -169,6 +201,11 @@ static Moves moves(const Snap& a, const Snap& b) {
 static void print_moves(const char* label, const Moves& m) {
   std::printf("[%s] club changes %zu (of which new loans %zu), free signings %zu, released to free %zu, regen resets %zu, new records %zu\n", label,
               m.club_change, m.loan_out, m.free_in, m.released, m.regen_reset, m.new_records);
+}
+
+static void emit_moves(const std::string& p, const Moves& m) {
+  mput(p + ".club_changes", m.club_change); mput(p + ".new_loans", m.loan_out); mput(p + ".free_signings", m.free_in);
+  mput(p + ".released", m.released); mput(p + ".regen_resets", m.regen_reset); mput(p + ".new_records", m.new_records);
 }
 
 // ---- invariants ------------------------------------------------------------------------------------------------
@@ -313,6 +350,12 @@ static MStat match_stats(const World& w, int64_t from, int64_t to) {
   }
   return s;
 }
+static void emit_mstat(const std::string& p, const MStat& s) {
+  mput(p + ".matches", s.n);
+  mput(p + ".goals_per_match", s.n ? double(s.goals) / double(s.n) : 0.0);
+  mput(p + ".home_win_share", s.n ? double(s.home_win) / double(s.n) : 0.0);
+  mput(p + ".draw_share", s.n ? double(s.draw) / double(s.n) : 0.0);
+}
 static void print_mstat(const char* label, const MStat& s) {
   std::printf("[%s] league-like matches %zu (model-played %zu): goals per match %.2f, home win share %.3f, draw share %.3f\n", label, s.n, s.model,
               s.n ? double(s.goals) / double(s.n) : 0.0, s.n ? double(s.home_win) / double(s.n) : 0.0, s.n ? double(s.draw) / double(s.n) : 0.0);
@@ -340,6 +383,94 @@ static void print_families(const char* label, const World& w) {
     s += b;
   }
   std::printf("[%s] competition families played/records:%s\n", label, s.c_str());
+}
+
+
+// ---- competition families ---------------------------------------------------------------------------------------
+// Per season (records dated inside the season window): records created, all played, winner decided. Families are by base regulation id
+// (children (k << 10) | base count with their base). The named continental ids are from the regulation table facts of the start dump
+// (see PES_AUDIT_REGINFO and the report); the domestic split uses the regulation row's type (1 league, 3 knockout), its parent and
+// MlTables::year_turn_regs (calendar-year regulations). A family is EXPECTED in a season when it had records in the first season
+// window (the dump's own season), except the World Cup families, which follow the calendar. (inferred: the audit's own rule)
+struct FamStat { size_t records = 0, played = 0, finals_missing = 0; std::set<int> regs; };
+static std::string family_of(const World& w, const MlTables& t, int base) {
+  switch (base) {
+    case 1: return "cwc";
+    case 2: return "cl_qual";
+    case 3: return "cl_groups";
+    case 4: return "cl_ko";
+    case 5: return "el_groups";
+    case 6: return "el_ko";
+    case 7: return "super_cup_eu";
+    case 8: case 9: case 10: return "libertadores";
+    case 15: case 16: return "afc";
+    case 34: case 35: return "world_cup";
+    case 36: case 37: case 38: case 39: case 40: case 41: return "world_cup_qual";
+    case 103: case 108: return "user_exhibition";
+    case 105: case 106: case 107: return "icc";
+    default: break;
+  }
+  const auto it = w.reg_words.find(base);
+  if (it == w.reg_words.end()) return "other";
+  const auto& r = it->second;
+  const bool cal = std::find(t.year_turn_regs.begin(), t.year_turn_regs.end(), base) != t.year_turn_regs.end();
+  if (r.type == 1) return r.w76 != -1 ? (cal ? "cal_playoff" : "playoff") : cal ? "cal_league" : "league";
+  if (r.type == 3) return (r.w308 >> 23 & 0x3F) == 3 ? "super_cup_natl" : cal ? "cal_cup" : "cup";
+  return "other";
+}
+// Families whose competition runs across 1 July (calendar-year leagues and cups, Libertadores, AFC): checked once a year just before the
+// year turn instead of at the season end (the model frees the old year's records at 1 January).
+static bool straddles(const std::string& f) { return f == "cal_league" || f == "cal_cup" || f == "cal_playoff" || f == "libertadores" || f == "afc"; }
+// treat_today: records dated that day with both clubs present count as played (the step that is about to run plays them).
+static std::map<std::string, FamStat> family_stats(const World& w, const MlTables& t, int64_t from, int64_t to, uint32_t treat_today = 0) {
+  std::map<std::string, FamStat> out;
+  std::map<int, bool> final_done;  // base reg of type 3 -> a played final (round 0x35) exists
+  for (const Match& m : w.matches) {
+    if (!has_date(m.date)) continue;
+    const int64_t d = day_number(m.date);
+    if (d < from || d >= to) continue;
+    const int base = m.reg >= 1024 ? m.reg & 0x3FF : m.reg;
+    FamStat& f = out[family_of(w, t, base)];
+    const bool done = m.played || m.recorded || (treat_today && m.date == treat_today && w.team_of(m.home) && w.team_of(m.away));
+    ++f.records;
+    f.played += done;
+    f.regs.insert(base);
+    const auto it = w.reg_words.find(base);
+    if (it != w.reg_words.end() && it->second.type == 3) final_done[base] = final_done[base] || (m.round == 0x35 && done);
+  }
+  for (const auto& [base, ok] : final_done) if (!ok) ++out[family_of(w, t, base)].finals_missing;
+  return out;
+}
+// Emits <pfx>.fam.<name>.{expected,records,played,finals_missing,status} and <pfx>.fam.failures; returns the failure count.
+static size_t emit_families(const std::string& pfx, int season_end_year, bool calendar, const World& w, const MlTables& t, int64_t from, int64_t to,
+                            std::set<std::string>& expected_ever, uint32_t treat_today = 0) {
+  static const char* const all[] = {"cwc", "cl_qual", "cl_groups", "cl_ko", "el_groups", "el_ko", "super_cup_eu", "libertadores", "afc", "world_cup", "world_cup_qual",
+                                    "user_exhibition", "icc", "league", "cal_league", "cup", "cal_cup", "super_cup_natl", "playoff", "cal_playoff", "other"};
+  const auto st = family_stats(w, t, from, to, treat_today);
+  if (expected_ever.empty()) for (const auto& [k, v] : st) if (v.records) expected_ever.insert(k);  // first window of this kind
+  size_t fail = 0;
+  for (const char* name : all) {
+    const auto it = st.find(name);
+    const FamStat f = it == st.end() ? FamStat{} : it->second;
+    const std::string n = name;
+    if (straddles(n) != calendar) continue;
+    bool expected = expected_ever.count(n) != 0;
+    if (n == "world_cup" && !calendar) expected = season_end_year == 2023 || season_end_year == 2027;  // the tournament is in Nov-Dec 2022 / 2026
+    if (n == "world_cup_qual" && !calendar) expected = season_end_year == 2021;
+    if (n == "user_exhibition") expected = false;  // only with a user club and only if the club won the Club World Cup
+    const char* status = !expected ? "n/a" : !f.records ? "not_created" : f.played < f.records ? "unplayed" : f.finals_missing ? "no_winner" : "ok";
+    if (expected && std::string(status) != "ok") ++fail;
+    const std::string k = pfx + ".fam." + n;
+    mput(k + ".expected", int(expected)); mput(k + ".records", f.records); mput(k + ".played", f.played); mput(k + ".finals_missing", f.finals_missing);
+    mput(k + ".status", status);
+    if (expected && std::string(status) != "ok") std::printf("[families %s] %s: %s (records %zu, played %zu, finals missing %zu)\n", pfx.c_str(), name, status, f.records, f.played, f.finals_missing);
+  }
+  mput(pfx + ".fam.failures", fail);
+  return fail;
+}
+
+static void emit_inv(const std::string& p, const Inv& c) {
+  for (const auto& [k, v] : c) mput(p + ".inv." + k, v);
 }
 
 static void print_inv(const char* label, const Inv& c) {
@@ -407,6 +538,16 @@ int main() {
               user_teams, int(w.finance.loaded));
   std::printf("tables: rating %d, dev %d, season_dev %d, regen %d, renewal %d, finance %d, player-event rows %d (hidden-fallback paths run when a table is missing)\n", int(tab.rating.complete()),
               int(tab.dev.complete()), int(tab.season_dev.complete()), int(tab.regen.complete()), int(tab.renew.loaded), int(tab.finance.complete()), int(tab.pe.complete()));
+  if (std::getenv("PES_AUDIT_REGINFO")) {
+    std::map<int, size_t> n;
+    for (const Match& m : w.matches) ++n[m.reg >= 1024 ? m.reg & 0x3FF : m.reg];
+    for (const auto& [id, rw] : w.reg_words) std::printf("reginfo %d type %d kind %d period %d area %d parent %d records %zu\n", id, rw.type, rw.kind, int(rw.w308 >> 23 & 0x3F), int(rw.w30c >> 7 & 0x3F), rw.w76, n.count(id) ? n[id] : size_t(0));
+    return 0;
+  }
+  mput("run.policy", idle ? "idle" : "cpu");
+  mput("run.start_dump", start_rel);
+  emit_snap("start", take(w, tab, active));
+  emit_inv("start", check(w, tab, active));
   print_snap("start", take(w, tab, active));
   print_inv("start", check(w, tab, active));
   print_families("start", w);
@@ -428,6 +569,9 @@ int main() {
   std::set<int> first_regs;
   Snap dec, feb;
   bool have_dec = false;
+  size_t family_failures = 0;
+  std::set<std::string> expected_families, expected_cal_families;
+  int cal_checked_year = 0;
   std::map<std::string, std::string> first_break;  // invariant -> first date it was non-zero (beyond the start baseline)
   const Inv base = check(w, tab, active);
   auto note = [&](const Inv& c) {
@@ -448,10 +592,17 @@ int main() {
     std::printf("\n=== SEASON END %d (1 July %d, step %zu) ===\n", year - 1, year, steps);
     print_snap("season end", season_end);
     const Inv c = check(w, tab, active, true);
+    const std::string sp = "S" + std::to_string(year - 1) + ".end";
+    emit_snap(sp, season_end);
+    emit_inv(sp, c);
     print_inv("season end", c);
     print_families("season end", w);
     note(c);
     const Comp cp = completion(w, j1 - 366, j1);
+    family_failures += emit_families(sp, year, false, w, tab, j1 - 366, j1, expected_families);
+    mput(sp + ".window.records", cp.records); mput(sp + ".window.played", cp.played); mput(sp + ".window.unplayed", cp.unplayed);
+    mput(sp + ".window.unfilled", cp.unfilled); mput(sp + ".window.undated", cp.undated); mput(sp + ".window.stale_unplayed", cp.stale);
+    mput(sp + ".window.regs", cp.regs.size()); mput(sp + ".window.regs_incomplete", cp.regs_incomplete.size());
     std::printf("[season end] records dated in the season %zu, played %zu, unplayed with both clubs %zu, unfilled (no club) %zu, undated %zu, older unplayed %zu; regulations with records %zu\n",
                 cp.records, cp.played, cp.unplayed, cp.unfilled, cp.undated, cp.stale, cp.regs.size());
     std::printf("[season end] regs: %s\n", regs_str(cp.regs).c_str());
@@ -462,6 +613,10 @@ int main() {
     for (int r : cp.regs) if (!first_regs.count(r)) extra.insert(r);
     std::printf("[season end] vs the first season end: regulations missing %s; new %s\n", regs_str(missing).c_str(), regs_str(extra).c_str());
     print_mstat("season end (model stand-in results; first season mixes dump results)", match_stats(w, j1 - 366, j1));
+    emit_mstat(sp + ".league_like", match_stats(w, j1 - 366, j1));
+    mput(sp + ".ctr.steps", sc.steps); mput(sp + ".ctr.matches_played", sc.played); mput(sp + ".ctr.playoffs", sc.playoffs); mput(sp + ".ctr.group_stages", sc.groups);
+    mput(sp + ".ctr.knockout_stages", sc.kos); mput(sp + ".ctr.ko_draws", sc.ko_draws); mput(sp + ".ctr.bracket_fills", sc.fills); mput(sp + ".ctr.next_lists", sc.lists);
+    mput(sp + ".ctr.continental_builds", sc.builds); mput(sp + ".ctr.cwc", sc.cwc); mput(sp + ".ctr.contracts_released", sc.released);
     std::printf("[season end] counters this season: steps %zu, matches played %zu, playoffs %zu, group stages %zu, knockout stages %zu, ko draws %zu, bracket fills %zu, next lists %zu, continental builds %zu, cwc %zu, contracts released %zu\n",
                 sc.steps, sc.played, sc.playoffs, sc.groups, sc.kos, sc.ko_draws, sc.fills, sc.lists, sc.builds, sc.cwc, sc.released);
     {
@@ -473,12 +628,18 @@ int main() {
         size_t common = 0;
         for (uint32_t h : cur) common += std::count(prev_lists[reg].begin(), prev_lists[reg].end(), h) > 0;
         s += " " + std::to_string(reg) + ":" + std::to_string(cur.size()) + "(" + std::to_string(common) + " same as last season end)";
+        mput(sp + ".list" + std::to_string(reg) + ".size", cur.size());
+        mput(sp + ".list" + std::to_string(reg) + ".same_as_last_season_end", common);
         prev_lists[reg] = cur;
       }
       std::printf("[season end] entrant list sizes and overlap with the previous season end:%s\n", s.c_str());
     }
     if (w.finance.loaded && w.user_team())
+    {
       std::printf("[season end] user finance: transfer budget %d, wage budget %d, pending expense %d\n", w.finance.transfer, w.finance.wage, w.finance.expense);
+      mput(sp + ".finance.transfer", w.finance.transfer); mput(sp + ".finance.wage", w.finance.wage);
+    }
+    write_metrics();
     sc = {};
   };
 
@@ -487,6 +648,10 @@ int main() {
     const SwitchReport sw = run_season_switch(w, tab, rng);
     std::printf("[switch %d] retired %zu, renewed %zu, loans returned %zu, regens placed %zu, left as free %zu, developed %zu, deals %zu\n", year, sw.retired,
                 sw.renewed, sw.loans_returned, sw.regens_placed, sw.left_ids.size(), sw.developed, sw.deals);
+    const std::string bp = "S" + std::to_string(year);
+    mput(bp + ".switch.retired", sw.retired); mput(bp + ".switch.renewed", sw.renewed); mput(bp + ".switch.loans_returned", sw.loans_returned);
+    mput(bp + ".switch.regens_placed", sw.regens_placed); mput(bp + ".switch.left_as_free", sw.left_ids.size()); mput(bp + ".switch.developed", sw.developed);
+    mput(bp + ".switch.deals", sw.deals);
     const size_t records_before = w.matches.size();
     const SeasonBuildReport br = run_season_build(w, tab, rng, &keys);
     std::string kept;
@@ -495,12 +660,17 @@ int main() {
                 year, br.touched, br.lists_set, br.regs_freed, br.regs_filed, br.records_filed, records_before, w.matches.size(), br.records_freed, br.undated,
                 kept.empty() ? "-" : kept.c_str());
     const Inv c = check(w, tab, active);
+    mput(bp + ".build.touched", br.touched); mput(bp + ".build.lists_set", br.lists_set); mput(bp + ".build.freed", br.regs_freed); mput(bp + ".build.filed", br.regs_filed);
+    mput(bp + ".build.records_filed", br.records_filed); mput(bp + ".build.records_freed_unused", br.records_freed); mput(bp + ".build.undated", br.undated);
+    mput(bp + ".build.kept_old_list", br.kept.size());
+    emit_inv(bp + ".build", c);
     print_inv("after build", c);
     print_families("after build", w);
     note(c);
     size_t deals = 0;
     deals += run_preseason_day(w, tab, 181, rng);  // 1 July is day index 181
     std::printf("[preseason] 1 July deals %zu\n", deals);
+    mput(bp + ".preseason.deals_1_july", deals);
   };
 
   uint32_t pre_deal_date = w.date;
@@ -547,6 +717,12 @@ int main() {
             std::printf("   record %u reg %d: sides' rosters %zu / %zu, user flags %d / %d, kinds %d / %d, non_club %d / %d\n", m.record, m.reg, h->roster.size(), a->roster.size(), h->user, a->user, h->kind, a->kind, h->non_club, a->non_club);
         }
     }
+    // Calendar-year families: the last step of the year plays today's records and then turns the year, which frees them.
+    if (const int64_t step_to = nx > 0 && nx < j1 ? nx : j1; int(date_from_day_number(step_to) & 0xFFFF) > year && cal_checked_year != year) {
+      cal_checked_year = year;
+      family_failures += emit_families("C" + std::to_string(year), year, true, w, tab, day_number(make_date(year, 1, 1)), day_number(make_date(year + 1, 1, 1)),
+                                       expected_cal_families, w.date);
+    }
     DayReport r;
     try {
       run_day(w, tab, rng, &r, o);
@@ -581,9 +757,14 @@ int main() {
       const Snap oct = take(w, tab, active);
       std::printf("\n--- 1 October %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());
       print_snap("october", oct);
+      const std::string op = "S" + std::to_string(int(w.date & 0xFFFF)) + ".oct";
+      emit_snap(op, oct);
+      if (have_end) emit_moves(op + ".moves", moves(season_end, oct));
+      mput(op + ".preseason_deals_driver", preseason_deals);
       if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));
       std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 July)\n", preseason_deals);
       const Inv c = check(w, tab, active);
+      emit_inv(op, c);
       print_inv("october", c);
       note(c);
       prev_oct = oct;
@@ -593,8 +774,12 @@ int main() {
       feb = take(w, tab, active);
       std::printf("\n--- 5 February %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());
       print_snap("february", feb);
+      const std::string fp = "S" + std::to_string(int(w.date & 0xFFFF) - 1) + ".feb";
+      emit_snap(fp, feb);
+      if (have_dec) emit_moves(fp + ".winter_moves", moves(dec, feb));
       if (have_dec) print_moves("winter window (20 December to 5 February)", moves(dec, feb));
       const Inv c = check(w, tab, active);
+      emit_inv(fp, c);
       print_inv("february", c);
       note(c);
     });
@@ -604,6 +789,11 @@ int main() {
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());
+  mput("run.switches", switches_done); mput("run.day_steps", steps); mput("run.aborted", int(aborted)); mput("run.abort_reason", abort_reason.empty() ? "-" : abort_reason);
+  mput("run.end_date", ds(w.date)); mput("run.family_failures", family_failures);
+  write_metrics();
+  std::printf("competition family failures (expected family not created, unplayed or without a decided winner): %zu\n", family_failures);
   std::printf("audit done\n");
+  if (family_failures && std::getenv("PES_AUDIT_STRICT_FAMILIES") && std::string(std::getenv("PES_AUDIT_STRICT_FAMILIES")) == "1") return 2;
   return 0;
 }

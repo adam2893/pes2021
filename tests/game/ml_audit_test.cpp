@@ -571,7 +571,7 @@ int main() {
   std::set<int> first_regs;
   Snap dec, feb;
   bool have_dec = false;
-  size_t family_failures = 0;
+  size_t family_failures = 0, list_failures = 0;
   std::set<std::string> expected_families, expected_cal_families;
   int cal_checked_year = 0;
   std::map<std::string, std::string> first_break;  // invariant -> first date it was non-zero (beyond the start baseline)
@@ -670,9 +670,11 @@ int main() {
           for (const SlotTrace& r : trace)
             if (r.target == target && r.club == kInv) std::printf("[slots %d] target %d: source reg %d position %d: %s\n", year, target, r.src, r.pos, r.why);
       }
-      // The game's lists hold 16, 24 (the group stage creator adds the 8 qualifier winners) and 40 clubs (plus the 8 CL playoff losers).
+      // The game fills reg 2 with 16, reg 3 with 24 (the group stage creator adds the 8 qualifier winners) and reg 5 with 40 (plus the 8 CL playoff losers): ml_season used to
+      // check reg 2 == 16 on its free run; the outcome depends on the generator path (a club holding two places), so it is checked here, on the audit's own runs.
       const size_t n2 = lists.count(2) ? lists.at(2).size() : 0, n3 = lists.count(3) ? lists.at(3).size() : 0, n5 = lists.count(5) ? lists.at(5).size() : 0;
       std::printf("[build %d] entrant lists: reg 2 %zu (game 16), reg 3 %zu (game 24), reg 5 %zu (game 40)\n", year, n2, n3, n5);
+      if (n2 != 16 || n3 != 24 || n5 != 40) ++list_failures;
     }
     const SeasonBuildReport br = run_season_build(w, tab, rng, &keys);
     std::string kept;
@@ -811,10 +813,11 @@ int main() {
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());
   mput("run.switches", switches_done); mput("run.day_steps", steps); mput("run.aborted", int(aborted)); mput("run.abort_reason", abort_reason.empty() ? "-" : abort_reason);
-  mput("run.end_date", ds(w.date)); mput("run.family_failures", family_failures);
+  mput("run.end_date", ds(w.date)); mput("run.family_failures", family_failures); mput("run.entrant_list_failures", list_failures);
   write_metrics();
   std::printf("competition family failures (expected family not created, unplayed or without a decided winner): %zu\n", family_failures);
+  std::printf("builds whose CL / EL entrant lists are not 16 / 24 / 40: %zu\n", list_failures);
   std::printf("audit done\n");
-  if (family_failures && std::getenv("PES_AUDIT_STRICT_FAMILIES") && std::string(std::getenv("PES_AUDIT_STRICT_FAMILIES")) == "1") return 2;
+  if ((family_failures || list_failures) && std::getenv("PES_AUDIT_STRICT_FAMILIES") && std::string(std::getenv("PES_AUDIT_STRICT_FAMILIES")) == "1") return 2;
   return 0;
 }

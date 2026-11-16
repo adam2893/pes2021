@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/transfer/transfer_model.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/transfer/transfer_model.cpp src/game/ml/transfer_metrics.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -247,6 +247,11 @@ add_executable(player_event_test tests/game/player_event_test.cpp src/platform/p
 target_include_directories(player_event_test PRIVATE src/platform)
 target_link_libraries(player_event_test PRIVATE pes_game pes_engine)
 add_test(NAME player_event COMMAND player_event_test)
+# Transfer metrics of the game's dumps (aggregates; prints a TSV). Not a test.
+add_executable(transfer_metrics src/tools/transfer_metrics.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+target_include_directories(transfer_metrics PRIVATE src/platform)
+target_link_libraries(transfer_metrics PRIVATE pes_game pes_engine)
+
 # Five-season gap audit of the ML model (audit only; separate from the exact replay tests; skips without PES_DATA / PES_PRIVATE).
 add_executable(ml_audit_test tests/game/ml_audit_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
 target_include_directories(ml_audit_test PRIVATE src/platform)

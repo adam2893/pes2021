@@ -1,0 +1,197 @@
+#include "ml/transfer_metrics.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <map>
+#include <set>
+
+#include "team/rating.h"
+#include "transfer/squad_need.h"
+
+namespace pes::ml::transfer_metrics {
+namespace {
+
+constexpr const char* kKinds[] = {"perm", "new_loan", "loan_return", "free_signing", "release"};
+
+int rating_of(const World& w, uint32_t idx, const MlTables& t) {
+  std::array<int32_t, pes::team::kGetters> g;
+  std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+  return pes::team::player_rating(g, t.rating);
+}
+
+// Club index per record (first club that holds him) and each club's team rating.
+struct View {
+  std::vector<int32_t> club_of;
+  std::vector<int> team_rating;  // per team index, 0 when not a club
+};
+View view(const World& w, const MlTables& t) {
+  View v;
+  v.club_of.assign(w.players.size(), -1);
+  v.team_rating.assign(w.teams.size(), 0);
+  for (size_t k = 0; k < w.teams.size(); ++k) {
+    const Team& tm = w.teams[k];
+    if (!is_club_team(tm)) continue;
+    std::vector<uint8_t> r;
+    for (uint32_t idx : tm.roster) {
+      if (idx >= w.players.size() || idx >= w.dev.size()) continue;
+      if (v.club_of[idx] < 0) v.club_of[idx] = int32_t(k);
+      r.push_back(uint8_t(rating_of(w, idx, t)));
+    }
+    v.team_rating[k] = pes::team::team_rating(r);
+  }
+  return v;
+}
+
+double pct(std::vector<int> v, double q) {
+  if (v.empty()) return 0;
+  std::sort(v.begin(), v.end());
+  return v[size_t(q * double(v.size() - 1))];
+}
+
+const char* age_band(int age) { return age < 21 ? "age_u21" : age < 25 ? "age_21_24" : age < 30 ? "age_25_29" : "age_30p"; }
+
+}  // namespace
+
+double get(const Rows& rows, const std::string& key, double missing) {
+  for (const auto& [k, v] : rows) if (k == key) return v;
+  return missing;
+}
+
+Rows moves(const World& a, const World& b, const MlTables& t) {
+  Rows out;
+  const View va = view(a, t), vb = view(b, t);
+  struct Acc { size_t n = 0; std::map<std::string, size_t> age; std::map<int, size_t> tier; std::vector<int> rating_vs_buyer, buyer_vs_seller; std::set<int32_t> buyers, sellers; };
+  std::map<std::string, Acc> acc;
+  size_t reset = 0, regen_placed = 0;
+  const size_t n = std::min(a.players.size(), b.players.size());
+  for (size_t i = 0; i < n; ++i) {
+    if (!a.dev[i].present || !b.dev[i].present) continue;
+    if (b.players[i].age < a.players[i].age) {  // a retiree's record, reset to a young player: kept at a club or free (the switch-day placement)
+      ++reset;
+      regen_placed += vb.club_of[i] >= 0;
+      continue;
+    }
+    const int32_t x = va.club_of[i], y = vb.club_of[i];
+    const Player &pa = a.players[i], &pb = b.players[i];
+    const char* kind = nullptr;
+    if (x >= 0 && y >= 0 && x != y) {
+      if (pa.loan_end && !pb.loan_end && (pa.loan_owner & 0x3FFF) == uint32_t(y)) kind = "loan_return";
+      else kind = pb.loan_end && (pb.loan_end != pa.loan_end || !pa.loan_end) ? "new_loan" : "perm";
+    } else if (x < 0 && y >= 0) kind = "free_signing";
+    else if (x >= 0 && y < 0) kind = "release";
+    if (!kind) continue;
+    Acc& c = acc[kind];
+    ++c.n;
+    ++c.age[age_band(pb.age)];
+    if (y >= 0) {  // the buyer's tier and the rating gaps are measured on the world before (the buyer's squad as he found it)
+      ++c.tier[b.teams[size_t(y)].tier];
+      c.buyers.insert(y);
+      if (rating_of(b, uint32_t(i), t) > 0) c.rating_vs_buyer.push_back(rating_of(b, uint32_t(i), t) - va.team_rating[size_t(y)]);
+    }
+    if (x >= 0) {
+      c.sellers.insert(x);
+      if (y >= 0) c.buyer_vs_seller.push_back(va.team_rating[size_t(y)] - va.team_rating[size_t(x)]);
+    }
+  }
+  for (const char* k : kKinds) {
+    const Acc& c = acc[k];
+    const std::string p = k;
+    out.push_back({p, double(c.n)});
+    for (const char* ab : {"age_u21", "age_21_24", "age_25_29", "age_30p"}) out.push_back({p + "." + ab, double(c.age.count(ab) ? c.age.at(ab) : 0)});
+    for (const auto& [tier, cnt] : c.tier) out.push_back({p + ".buyer_tier_" + std::to_string(tier), double(cnt)});
+    out.push_back({p + ".buyers", double(c.buyers.size())});
+    out.push_back({p + ".sellers", double(c.sellers.size())});
+    if (!c.rating_vs_buyer.empty())
+      for (double q : {0.1, 0.5, 0.9}) out.push_back({p + ".rating_vs_buyer_p" + std::to_string(int(q * 100)), pct(c.rating_vs_buyer, q)});
+    if (!c.buyer_vs_seller.empty()) out.push_back({p + ".buyer_vs_seller_p50", pct(c.buyer_vs_seller, 0.5)});
+  }
+  out.push_back({"reset", double(reset)});
+  out.push_back({"reset_at_club", double(regen_placed)});
+  return out;
+}
+
+Rows profile(const World& w, const MlTables& t) {
+  Rows out;
+  const View v = view(w, t);
+  std::set<uint32_t> active;
+  for (const Match& m : w.matches)
+    for (uint32_t h : {m.home, m.away})
+      if (const Team* tm = w.team_of(h)) if (is_club_team(*tm)) active.insert(h);
+  std::vector<int> squad;
+  size_t lt18 = 0, lt23 = 0, gt34 = 0, gk_lt = 0, df_lt = 0, mf_lt = 0, fw_lt = 0, gk0 = 0;
+  std::array<std::vector<int>, 4> grp;
+  std::map<int, size_t> tiers;
+  std::map<int, std::vector<int>> tier_squad;
+  for (const Team& tm : w.teams) {
+    if (!is_club_team(tm) || !active.count(tm.handle)) continue;
+    ++tiers[tm.tier];
+    tier_squad[tm.tier].push_back(int(tm.roster.size()));
+    std::array<int, 4> g{};
+    for (uint32_t idx : tm.roster) if (idx < w.dev.size()) ++g[size_t(pes::transfer::pos_group(w.dev[idx].f[0]))];
+    squad.push_back(int(tm.roster.size()));
+    lt18 += tm.roster.size() < size_t(pes::transfer::kSquadFloor);
+    lt23 += tm.roster.size() < 23;
+    gt34 += tm.roster.size() > 34;
+    gk0 += g[0] == 0;
+    gk_lt += g[0] < pes::transfer::kMinGoalkeepers;
+    df_lt += g[1] < pes::transfer::kMinDefenders;
+    mf_lt += g[2] < pes::transfer::kMinMidfielders;
+    fw_lt += g[3] < pes::transfer::kMinForwards;
+    for (size_t k = 0; k < 4; ++k) grp[k].push_back(g[k]);
+  }
+  out.push_back({"clubs", double(squad.size())});
+  for (const auto& [tier, cnt] : tiers) {
+    out.push_back({"clubs_tier_" + std::to_string(tier), double(cnt)});
+    out.push_back({"squad_p50_tier_" + std::to_string(tier), pct(tier_squad[tier], 0.5)});
+    out.push_back({"squad_p10_tier_" + std::to_string(tier), pct(tier_squad[tier], 0.1)});
+    out.push_back({"squad_p90_tier_" + std::to_string(tier), pct(tier_squad[tier], 0.9)});
+  }
+  for (double q : {0.0, 0.1, 0.5, 0.9, 1.0}) out.push_back({"squad_p" + std::to_string(int(q * 100)), pct(squad, q)});
+  out.push_back({"squad_lt18", double(lt18)});
+  out.push_back({"squad_lt23", double(lt23)});
+  out.push_back({"squad_gt34", double(gt34)});
+  out.push_back({"clubs_gk0", double(gk0)});
+  out.push_back({"clubs_gk_lt3", double(gk_lt)});
+  out.push_back({"clubs_df_lt4", double(df_lt)});
+  out.push_back({"clubs_mf_lt5", double(mf_lt)});
+  out.push_back({"clubs_fw_lt3", double(fw_lt)});
+  for (size_t k = 0; k < 4; ++k) out.push_back({std::string("median_") + (k == 0 ? "gk" : k == 1 ? "df" : k == 2 ? "mf" : "fw"), pct(grp[k], 0.5)});
+  size_t rostered = 0, pool = 0, on_loan = 0, overdue = 0;
+  std::map<std::string, size_t> pool_age;
+  std::vector<int> pool_rating;
+  const auto date_key = [](uint32_t d) { return (d & 0xFFFF) << 16 | (d >> 16 & 0xFF) << 8 | d >> 24; };
+  for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
+    if (!w.dev[i].present) continue;
+    const Player& p = w.players[i];
+    if (v.club_of[i] >= 0) ++rostered;
+    else if ((p.w13c & 0xF) != 3) {  // state 3 = the youth pool, not a free agent
+      ++pool;
+      ++pool_age[age_band(p.age)];
+      pool_rating.push_back(rating_of(w, uint32_t(i), t));
+    }
+    if (p.loan_end) {
+      ++on_loan;
+      overdue += date_key(p.loan_end) < date_key(w.date);
+    }
+  }
+  out.push_back({"rostered", double(rostered)});
+  out.push_back({"free_pool", double(pool)});
+  for (const char* ab : {"age_u21", "age_21_24", "age_25_29", "age_30p"}) out.push_back({std::string("free_pool.") + ab, double(pool_age.count(ab) ? pool_age.at(ab) : 0)});
+  out.push_back({"free_pool.rating_p50", pct(pool_rating, 0.5)});
+  out.push_back({"free_pool.rating_p90", pct(pool_rating, 0.9)});
+  out.push_back({"on_loan", double(on_loan)});
+  out.push_back({"loan_overdue", double(overdue)});
+  return out;
+}
+
+void print(const std::string& label, const Rows& rows, bool one_line) {
+  if (one_line) {
+    std::printf("%s\t", label.c_str());
+    for (const char* k : kKinds) std::printf("%s=%g ", k, get(rows, k));
+    std::printf("reset=%g reset_at_club=%g\n", get(rows, "reset"), get(rows, "reset_at_club"));
+    return;
+  }
+  for (const auto& [k, v] : rows) std::printf("%s\t%s\t%g\n", label.c_str(), k.c_str(), v);
+}
+
+}  // namespace pes::ml::transfer_metrics

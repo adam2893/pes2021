@@ -94,6 +94,10 @@ struct Team {
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
 };
 
+// A side that plays as a club: the game's own team type fields (+0x41C kind 0 = none; +0x420 bits 26..28 set = national and special sides;
+// kind 0x7B = the exhibition sides). Not a heuristic on its players: a national side's squad is club players on loan from the clubs' view.
+inline bool is_club_team(const Team& t) { return t.kind != 0 && !t.non_club && t.kind != 0x7B; }
+
 struct Match {
   uint32_t record = 0;  // index in the match table (the order matches are played in)
   int reg = 0;          // competition regulation id (match word low 16 bits)

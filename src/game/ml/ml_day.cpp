@@ -66,6 +66,29 @@ struct Tap {
   }
 };
 
+// An exhibition side (team kind 0x7B: WORLD SELECTION, reg 108's opponent) has no players in a dump taken before its match: its 23-player squad
+// appears between days 149 and 165 of the ML year (probe 40: 0 -> 23 on day 163; probes 42 and 47 hold the same 23 at the match and in 2022, 19 of
+// them the same). Which players the game puts there is not read. guess: the best-rated club players (rating desc, record index asc), two
+// goalkeepers and 21 others; the rest of the game's squad rule (positions, countries, fixed stars) is unknown. The players stay on their clubs.
+// A squad is only built when a match is about to be simulated and the side is empty; the count is reported (DayReport::exhibition_squads_filled).
+int rating_of(const World& w, uint32_t idx, const MlTables& t);
+bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
+  if (tm.kind != 0x7B || !tm.roster.empty() || !t.rating.complete()) return false;
+  std::vector<std::pair<int, uint32_t>> gks, others;
+  std::set<uint32_t> seen;
+  for (const Team& c : w.teams) {
+    if (c.kind == 0 || c.non_club || c.kind == 0x7B) continue;
+    for (uint32_t idx : c.roster)
+      if (idx < w.players.size() && idx < w.dev.size() && w.dev[idx].present && seen.insert(idx).second)
+        (w.players[idx].gk ? gks : others).push_back({-rating_of(w, idx, t), idx});
+  }
+  std::sort(gks.begin(), gks.end());
+  std::sort(others.begin(), others.end());
+  for (size_t k = 0; k < gks.size() && k < 2; ++k) tm.roster.push_back(gks[k].second);
+  for (size_t k = 0; k < others.size() && tm.roster.size() < 23; ++k) tm.roster.push_back(others[k].second);
+  return !tm.roster.empty();
+}
+
 pes::match::SimTeam sim_team(const World& w, const Team& t) {
   pes::match::SimTeam s;
   for (uint32_t idx : t.roster) {
@@ -803,6 +826,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
       continue;
     }
+    for (const Team* side : {h, a})  // an exhibition side without a squad (see fill_exhibition_squad)
+      if (side->kind == 0x7B && side->roster.empty() && fill_exhibition_squad(w, t, *w.team_of(side->handle))) ++R.exhibition_squads_filled;
     block(Block::Match, m.record, [&] {
       const auto out = pes::match::sim_cpu_match(sim_team(w, *h), sim_team(w, *a), m.rules, t.rating, rng);
       m.home_goals = out.goals.home;

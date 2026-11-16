@@ -38,6 +38,7 @@ TeamRecord	0x426	0x2	roster_count	u16	confirmed	& 0x7F; max 40 in probe 21
 PlayerRecord	0x0	0x17c	(size)	-	probable	stride in Player_GetRecord
 PlayerRecord	0x30	0x4	id	u32	probable	matches Player.bin id for Alexis Sanchez 36718 (probe 23 dump); read as the high dword of a u64 at +0x2C by MLTransfer_LoanReturns_Run
 PlayerRecord	0x160	0x4	loan_owner	TeamHandle	probable	target team of MLTransfer_LoanReturns_Run moves; reset to invalid by the move
+PlayerRecord	0x164	0x4	club_at_reset	TeamHandle	probable	probe 42 dumps: unchanged by 487 permanent moves, 238 loans, 159 free signings and 396 loan returns; set to the keeping club for 465 of 465 records reset at the 2021 switch and 411 of 474 in the winter window (FINDINGS 2026-11-17)
 PlayerRecord	0x16c	0x4	loan_end	Date	probable	compared year u16 / month u8 / day u8 with the ML date; Player.bin +0x10 holds it as YYYYMMDD
 EditData	0x178946c	0x4	ml_date	Date	probable	MLTransfer_LoanReturns_Run compare value; probe 23 argument 0x010807E4 = 2020-08-01
 PlayerRecord	0x138	0x2	contract_end_year	u16	probable	cheat table v21.1.0 (xAranaktu); snapshots: 2021..2028, 0xFFFF for about 150-230 records

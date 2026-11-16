@@ -2683,7 +2683,7 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
 }
 
 // The free records in state 4 retire on 1 February: probe 45 dump se8 (1 January) to probe 46 dump 1 (21 February): 586 free records in state 4 become 6, 581 records are
-// reset to age 16 and 474 of them are at a club. The model resets them like the fitted regen of the switch (no draws of the game's: a behaviour model): 82 % (474 of 581) go to the smaller of three random club squads (ours, a refill by need), the rest stay free
+// reset to age 16 and 474 of them are at a club. The model resets them like the fitted regen of the switch (no draws of the game's: a behaviour model): 82 % (474 of 581) go to one of three random clubs (ours, see below), the rest stay free
 // (state 1 or 2). Returns how many were reset.
 size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
   const size_t n = w.players.size();
@@ -2698,7 +2698,19 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
     if (!w.dev[idx].present || rostered[idx] || (p.w13c & 0xF) != 4) continue;
-    from_dev(w, idx, pes::team::make_regen(rng));
+    // The reset keeps the record's registered position (probe 42, 1 July: 758 of 758; probe 45 to 46: 581 of 581), as the switch's regen_reset does; the exact reset when
+    // the tables are there, else the fitted regen with the position put back.
+    const int regpos = w.dev[idx].f[0];
+    if (t.regen.complete() && t.season_dev.complete() && t.rating.complete()) {
+      std::array<int32_t, pes::team::kGetters> g;
+      std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+      p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
+      p.age_adj = int(int32_t(p.growth << 4) >> 28);
+      for (int id : kAbilityIds) w.dev[idx].f[size_t(id)] = g[size_t(id)];
+    } else {
+      from_dev(w, idx, pes::team::make_regen(rng));
+      w.dev[idx].f[0] = regpos;
+    }
     p.age = 16;
     p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
     p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
@@ -2707,8 +2719,14 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
     p.contract_year = 0; p.contract_month = 0;
     uint32_t to = 0xFFFFFFFFu;
     if (!clubs.empty() && rng.below(1000) < 816) {
+      // ours: of three random clubs the one with fewest players of the regen's position group, then the smallest squad (a refill by need)
+      const int grp = int(pes::transfer::pos_group(regpos));
+      auto have = [&](uint32_t c) { size_t k = 0; for (uint32_t o : w.teams[c].roster) k += int(pes::transfer::pos_group(w.dev[o].f[0])) == grp; return k; };
       to = clubs[rng.below(uint32_t(clubs.size()))];
-      for (int k = 0; k < 2; ++k) { const uint32_t c = clubs[rng.below(uint32_t(clubs.size()))]; if (w.teams[c].roster.size() < w.teams[to].roster.size()) to = c; }
+      for (int k = 0; k < 2; ++k) {
+        const uint32_t c = clubs[rng.below(uint32_t(clubs.size()))];
+        if (have(c) < have(to) || (have(c) == have(to) && w.teams[c].roster.size() < w.teams[to].roster.size())) to = c;
+      }
       w.teams[to].roster.push_back(idx);
       p.club164 = w.teams[to].handle;  // as the switch's regens (probe 45 to 46: 411 of 474)
       p.contract_year = w.year + 1 + int(rng.below(3));

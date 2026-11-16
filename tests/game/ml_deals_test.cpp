@@ -123,6 +123,21 @@ int main() {
     std::printf("loan returns on 31 December 2021 from the March 2021 dump: %zu due, %zu went back, %zu at their owner, %zu overdue left, %zu loans not due kept\n", due, back, at_owner, overdue, kept);
     CHECK(due > 100 && overdue == 0 && still_loaned == kept && back + 20 >= due && at_owner + 20 >= due, "loan returns");
   }
+  // The switch (retirements, regens, loan returns, deals) leaves every national and special side's squad as it was: the game's reset keeps a record in its
+  // national squad (probes 38 to 49: the 102 national sides hold the same 2,346 entries in every dump, across the 1 July switch too).
+  {
+    World v = w0;
+    for (Team& t : v.teams) t.user = false;
+    v.date = make_date(2021, 7, 1);
+    pes::competition::Xorshift128 r2;
+    r2.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    run_season_switch(v, tab, r2);
+    size_t changed = 0, national = 0;
+    for (size_t k = 0; k < v.teams.size(); ++k)
+      if (!is_club_team(v.teams[k])) { changed += v.teams[k].roster != w0.teams[k].roster; national += v.teams[k].national && v.teams[k].roster.size() >= 11; }
+    std::printf("after the switch: %zu national sides with 11 or more players, %zu non-club squads changed\n", national, changed);
+    CHECK(changed == 0 && national == 102, "non-club squads changed %zu, national sides with a squad %zu", changed, national);
+  }
   std::printf(fails ? "FAILED\n" : "OK\n");
   return fails ? 1 : 0;
 }

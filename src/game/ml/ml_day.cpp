@@ -2308,7 +2308,7 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
       p.f14a &= ~1u;
       continue;
     }
-    for (Team& tm : w.teams) tm.roster.erase(std::remove(tm.roster.begin(), tm.roster.end(), idx), tm.roster.end());
+    for (Team& tm : w.teams) if (is_club_team(tm)) tm.roster.erase(std::remove(tm.roster.begin(), tm.roster.end(), idx), tm.roster.end());  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
     w.teams[owner].roster.push_back(idx);
     p.loan_owner = w.teams[size_t(club_of[idx])].handle;
     p.loan_end = 0;
@@ -2329,7 +2329,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
   auto erase_everywhere = [&](uint32_t idx) {
-    for (Team& tm : w.teams) tm.roster.erase(std::remove(tm.roster.begin(), tm.roster.end(), idx), tm.roster.end());
+    for (Team& tm : w.teams) if (is_club_team(tm)) tm.roster.erase(std::remove(tm.roster.begin(), tm.roster.end(), idx), tm.roster.end());  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
   };
   // 0. The CPU agents' renewals come first on the step (ComAgent_RenewContracts, run from ComAgent_DailyWork on the day of event 3):
   // exact rule and order (renewal.h; the club tiers are the one part a capture cannot check). Without the tables the fitted model of

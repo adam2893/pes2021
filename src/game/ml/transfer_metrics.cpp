@@ -192,6 +192,11 @@ Rows profile(const World& w, const MlTables& t) {
       overdue += date_key(p.loan_end) < date_key(w.date);
     }
   }
+  size_t nat = 0, nat_ge11 = 0, nat_players = 0;  // national sides (team +0x420 bits 26..28 == 1): the game's squads for them
+  for (const Team& tm : w.teams) if (tm.national) { ++nat; nat_ge11 += tm.roster.size() >= 11; nat_players += tm.roster.size(); }
+  out.push_back({"national_sides", double(nat)});
+  out.push_back({"national_sides_ge11", double(nat_ge11)});
+  out.push_back({"national_roster_total", double(nat_players)});
   out.push_back({"rostered", double(rostered)});
   out.push_back({"free_pool", double(pool)});
   for (const char* ab : {"age_u21", "age_21_24", "age_25_29", "age_30p"}) out.push_back({std::string("free_pool.") + ab, double(pool_age.count(ab) ? pool_age.at(ab) : 0)});

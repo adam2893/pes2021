@@ -49,7 +49,7 @@ static std::vector<uint8_t> slurp(const std::string& p) {
 }
 static std::string g_overdue_note;
 static uint32_t g_user_handle = 0xFFFFFFFFu;  // the dump's user club (the audit may have flagged it as a CPU club)
-static bool is_club(const Team& t) { return t.kind != 0 && !t.non_club; }
+static bool is_club(const Team& t) { return is_club_team(t); }  // the exhibition sides (kind 0x7B) hold 23 club players on loan to them: not a second roster
 // ---- machine-readable metrics ------------------------------------------------------------------------------------
 // Keys: S<season start year>.<stage>.<what>; stage end (1 July, before the switch), build, oct (1 Oct), feb (5 Feb), switch, fam, ctr, run.
 static std::map<std::string, std::string> g_metrics;

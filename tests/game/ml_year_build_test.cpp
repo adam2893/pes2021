@@ -175,6 +175,26 @@ int main() {
     CHECK(!w.reg_teams.count(131) && recs_of(w, 131).empty());
     for (int id : {10, 16, 160, 161}) CHECK(recs_of(w, id).empty() && !w.reg_teams.count(id));
   }
+  // C. The Chilean league playoffs (regs 160 / 161, filed when the part 168 / 169 ends): strip the playoff from the game's own dump, file it again from the part's final
+  // table, and the records equal the game's by slot, round, date and (quarter-final) sides. Three captures: 2021 regs 160 and 161 (probe 45 dump 20), 2022 reg 160 (probe 47 dump 1).
+  // (reg 160 of 2021 was filed in May 2021 when other regulations still held the lower slots, so that one is compared without slots)
+  for (const auto& [file, league, po, by_slot] : {std::tuple<const char*, int, int, bool>{"probe45/edit45_20.bin", 168, 160, false}, {"probe45/edit45_20.bin", 169, 161, true}, {"probe47/edit47_1.bin", 168, 160, true}}) {
+    const auto raw = slurp(std::string(priv) + "/" + file);
+    if (raw.empty()) continue;
+    World w = pes::platform::load_ml_world(raw);
+    const auto game = recs_of(w, po);
+    std::set<uint32_t> gone;
+    for (const auto& [slot, r] : game) gone.insert(slot);
+    for (auto& day : w.day_matches) day.erase(std::remove_if(day.begin(), day.end(), [&](int r) { return gone.count(uint32_t(r)) != 0; }), day.end());
+    w.matches.erase(std::remove_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.reg == po; }), w.matches.end());
+    w.reg_teams.erase(po);
+    pes::competition::Xorshift128 rng;
+    rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    const bool made = create_table_playoff(w, tab, league, po, rng);
+    const size_t diff = differing(recs_of(w, po), game, by_slot);
+    std::printf("playoff %d from %d (%s): filed %d, %zu records, %zu differ from the game's\n", po, league, file, int(made), recs_of(w, po).size(), diff);
+    CHECK(made && game.size() == 14 && diff == 0);
+  }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;
 }

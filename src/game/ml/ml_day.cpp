@@ -1065,6 +1065,23 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     ++R.playoffs_created;
   }
 
+  // The Chilean league playoffs (regs 160 and 161 after the two parts 168 and 169 of reg 119): probe 45 / 47 / 49. When the part's last match is played the playoff is
+  // filed from the top 8 of its table (create_table_playoff); probable, three captures (probe 45 dump 20: regs 160 and 161 of 2021; probe 47 dump 1: reg 160 of 2022),
+  // the creation day is inferred from the dates (reg 168 ends 2 May, reg 160 starts 13 May; reg 169 ends 7 November, reg 161 starts 18 November).
+  for (auto [league, po] : {std::pair<int, int>{168, 160}, std::pair<int, int>{169, 161}}) {
+    bool any = false, all = true, today_last = false;
+    for (const Match& m : w.matches) {
+      if (m.reg != league) continue;
+      any = true;
+      all = all && (m.played || m.recorded);
+      today_last = today_last || (m.played && m.date == w.date);
+    }
+    if (!any || !all || !today_last) continue;
+    bool made = false;
+    block(Block::Filing, uint32_t(po), [&] { made = create_table_playoff(w, t, league, po, rng); });
+    R.playoffs_created += made;
+  }
+
   // Italy's second division (case 0x52 -> Competition_Playoff_BuildItaly -> reg 85): see create_italy_playoff. probe 40:
   // reg 82's table has an 11 point gap between 3rd (70) and 4th (59), so the game files nothing (no reg 85 record in
   // any dump).
@@ -2756,6 +2773,23 @@ size_t run_winter_window(World& w, const MlTables& t, Xorshift128& rng) {
   apply_deals(w, t, deals, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
   return deals.size();
+}
+
+// The playoff of a two-part league's part (regs 160 / 161 after 168 / 169): the top 8 of the part's table in the order [1, 5, 4, 8, 2, 6, 3, 7] (consecutive pairs are the
+// two-legged quarter-finals, the higher seed at home first), filed like the other knockouts (dates by the regulation's date case, the lowest free record indices).
+// probe 45 dump 20 (2021: reg 160 records 10240..10253, reg 161 records 6980..6993) and probe 47 dump 1 (2022: reg 160 records 10303..10316): list order = [1,5,4,8,2,6,3,7]
+// of the part's table in 3 of 3, pairs, rounds and dates equal (ml_deals_test). probable; the cases with fewer or more than 8 entrants are not ported.
+bool create_table_playoff(World& w, const MlTables& t, int league, int po, Xorshift128& rng) {
+  const auto rw = w.reg_words.find(po);
+  if (rw == w.reg_words.end() || rw->second.type != 3) return false;
+  for (const Match& m : w.matches) if (m.reg == po) return false;
+  const auto table = reg_table(w, league);
+  if ((rw->second.w30c & 0x7F) != 8 || table.size() < 8) return false;
+  std::vector<uint32_t> list;
+  for (size_t i : {0, 4, 3, 7, 1, 5, 2, 6}) list.push_back(table[i].team);
+  size_t undated = 0;
+  refile_regulation(w, t, po, list, rng, true, &undated, int(w.date & 0xFFFF));
+  return undated == 0;
 }
 
 size_t return_due_loans(World& w) {

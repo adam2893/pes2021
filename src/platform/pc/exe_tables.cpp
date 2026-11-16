@@ -401,7 +401,9 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       {7, {{0x14298FE40, 46}}, {{0x142990078, 8}, {0x142990068, 4}}}, {9, {{0x142990660, 14}}, {}}, {23, {{0x1429907A0, 12}}, {}}, {24, {{0x142990AF0, 12}}, {}},
       {33, {{0x14298E820, 2}}, {}}, {40, {{0x142990830, 12}}, {}}, {41, {{0x14298E808, 2}}, {}},
       {58, {{0x1429901E0, 19}}, {{0x1429902E0, 6}, {0x1429902D0, 4}, {0x1429902C8, 2}}}, {59, {{0x142990420, 19}}, {{0x142990520, 6}, {0x142990510, 4}, {0x142990508, 2}}},
-      {60, {{0x142990300, 23}}, {}}, {61, {{0x142990540, 23}}, {}}};
+      {60, {{0x142990300, 23}}, {}}, {61, {{0x142990540, 23}}, {}},
+      // Case 56 (reg 160, the Chilean first-part playoff, case 0xA0 of 0x14157F810: 8 rows like reg 161's case 57, then the mode filter); the 14 records of reg 160 in probes 45 and 47 equal.
+      {56, {{0x142990B80, 8}}, {}}};
     bool ok = bt.size() == 175;
     std::map<uint32_t, pes::ml::MlTables::DateCaseStore> cases;
     for (const Spec& sp : specs) {

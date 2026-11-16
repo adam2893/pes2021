@@ -1519,8 +1519,31 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         else t.push_back({ms[k], ms[k]});
       return t;
     };
+    // The third-place match (round 0x36, regulations with +0x304 bit 9: the World Cup, reg 35) takes the two semi-final losers in tie order, not the
+    // final's winner: probe 49, reg 35 records 6752 / 6753 (round 0x34) and 6755 (0x36: the home side of the first semi-final against the home side of the
+    // second, both losers) of the 2022 tournament. confirmed on that one tournament; the Club World Cup fills the same way (above).
+    for (auto& [reg, rounds] : ko) {
+      const auto third = rounds.find(0x36), final_round = rounds.find(0x35);
+      if (third == rounds.end() || final_round == rounds.begin() || final_round == rounds.end() || third->second.empty()) continue;
+      const auto semi = ties(std::prev(final_round)->second);
+      Match* tm = third->second[0];
+      if (semi.size() != 2 || tm->home != pes::competition::kInvalidTeamHandle) continue;
+      bool decided = true;
+      for (const auto& [f, l] : semi)
+        decided = decided && (l->played || l->recorded) && l->home != pes::competition::kInvalidTeamHandle && l->away != pes::competition::kInvalidTeamHandle;
+      if (!decided) continue;
+      uint32_t lose[2];
+      for (int i = 0; i < 2; ++i) {
+        const Match& l = *semi[size_t(i)].second;
+        lose[i] = tie_winner(l) == l.home ? l.away : l.home;
+      }
+      tm->home = lose[0];
+      tm->away = lose[1];
+      ++R.bracket_fills;
+    }
     for (auto& [reg, rounds] : ko)
       for (auto it = rounds.begin(); it != rounds.end() && std::next(it) != rounds.end(); ++it) {
+        if (std::next(it)->first == 0x36) continue;  // the third place is filled above, from the semi-finals
         if (reg == 6 && it->first != 0x2E) continue;  // the EL's later rounds are drawn above
         if (reg == 10 || (reg == 16 && it->first == 0x2E)) continue;  // drawn above
         const auto cur = ties(it->second), nxt = ties(std::next(it)->second);

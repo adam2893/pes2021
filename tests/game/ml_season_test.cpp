@@ -271,7 +271,15 @@ int main() {
       for (const auto& m : v.matches)
         if (!m.played && !m.recorded && pes::ml::has_date(m.date) && pes::ml::day_number(m.date) < stop3 && pes::ml::day_number(m.date) >= july1) {
           ++late;
+          std::printf("  still unplayed: reg %d round 0x%X date %08x sides %x / %x\n", m.reg, m.round, m.date, m.home, m.away);
         }
+      // The World Cup (reg 35): the third-place match takes the two semi-final losers (probe 49) and is played with the final on 23 July 2022.
+      {
+        size_t third = 0, third_played = 0;
+        for (const auto& m : v.matches) if (m.reg == 35 && m.round == 0x36) { ++third; third_played += m.played; }
+        std::printf("World Cup third-place matches %zu, played %zu\n", third, third_played);
+        CHECK(third == 1 && third_played == 1);
+      }
       std::printf("season 3: %zu unplayed dated records after the build (%zu due by 30 September, first %zu days after 1 July); %zu day steps to 30 September, %zu matches played, %zu still unplayed\n",
                   open_before, fresh_dated, first_day, steps3, played3, late);
       CHECK(open_before > 6000 && fresh_dated > 200 && played3 >= fresh_dated - 20 && late <= 20);

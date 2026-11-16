@@ -229,17 +229,37 @@ std::optional<std::vector<uint32_t>> draw_groups(std::vector<GroupDrawTeam> team
   }
 }
 
-std::vector<uint32_t> pot1_priority(uint32_t holder, std::span<const GroupDrawTeam> entrants, unsigned groups) {
+int country_index(int32_t nation) {
+  static constexpr struct { int32_t code; int index; } kTable[] = {
+      {0xCC, 2}, {0xEC, 4}, {0xD7, 5}, {0xE4, 6}, {0xD0, 3}, {0xE0, 7}, {0xC5, 8}, {0xE6, 9}, {0xEE, 10},
+      {0xBE, 0x1B}, {0xE8, 0xF}, {0xE2, 0xE}, {0xCB, 0xC}, {0xE3, 0xB}, {0xED, 0xD}, {0x92, 0x10}, {0x90, 0x11},
+      {0x93, 0x12}, {0x7C, 0x14}, {0x94, 0x13}, {7, 0x15}, {0x24, 0x1C}, {-2, 0x16}, {-3, 0x17}, {-4, 0x18}};
+  for (const auto& e : kTable)
+    if (e.code == nation) return e.index;
+  return -1;
+}
+
+std::vector<uint32_t> pot1_priority(uint32_t holder, std::span<const GroupDrawTeam> entrants, unsigned groups,
+                                    std::span<const uint32_t> cup_champions) {
   std::vector<uint32_t> pot;
-  auto chosen = [&](uint32_t h) { return std::find(pot.begin(), pot.end(), h) != pot.end(); };
-  for (const auto& e : entrants)
-    if (e.handle == holder) { pot.push_back(holder); break; }
+  auto listed = [&](uint32_t h) { return std::find(pot.begin(), pot.end(), h) != pot.end(); };
+  auto entrant = [&](uint32_t h) {
+    return std::any_of(entrants.begin(), entrants.end(), [&](const GroupDrawTeam& e) { return e.handle == h; });
+  };
+  if (entrant(holder)) pot.push_back(holder);
+  size_t i = 0;
   for (int32_t nation : kChampionCountryOrder) {
     if (pot.size() >= groups) break;
+    const uint32_t champ = i < cup_champions.size() ? cup_champions[i] : kInvalidTeamHandle;
+    ++i;
+    if (champ != kInvalidTeamHandle) {
+      if (entrant(champ) && !listed(champ)) pot.push_back(champ);
+      continue;
+    }
     const GroupDrawTeam* best = nullptr;
     for (const auto& e : entrants)
-      if (e.nation == nation && !chosen(e.handle) && (!best || e.rank < best->rank)) best = &e;
-    if (best) pot.push_back(best->handle);
+      if (e.nation == nation && (!best || e.rank < best->rank)) best = &e;
+    if (best && !listed(best->handle)) pot.push_back(best->handle);
   }
   return pot;
 }

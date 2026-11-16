@@ -113,7 +113,7 @@
 0x141545630	Random_Percent99	probable	no	returns Random_Xorshift128_Below(99) when edit+0x183789C is not 0 or 1, else a time-seeded generator; probe 27: 59 and 124 draws inside the UCL and UEL group draws
 0x14126a8f0	MLSetup_LoadLoans	probable	no	per player: keeps the file loan (+0x148 bit 16, owner +0x160, end +0x16C) unless club/owner invalid, owner == club or user-club option; then per team cancels lowest-rated loans when own players < 11 or squad + loaned-out > 40; offline 1017 of 1021 (FINDINGS 2026-11-05 night)
 0x140f60170	Sort_InsertionByByteKey12	probable	no	insertion sort of 12-byte entries ascending by the byte at +8; std::sort small-range step used by MLSetup_LoadLoans
-0x14159b460	ContinentalGroups_Setup	probable	no	sorts by club rank (ML), reg 3 puts the reg 7 holder and league champions first, builds pots (index / groups) and association lists (league reg or country), sorts associations by size with Percent99 %3 tie-breaks; groupdraw27.py match
+0x14159b460	ContinentalGroups_Setup	probable	no	sorts by club rank (ML), reg 3 puts the reg 7 holder first, then per country of 0x1414CEBC0 the national super cup champion (list entry 0, entry 1 for Spain) when it plays in the country's first league, else the best-ranked entrant of that nation (not the next best when listed); builds pots (index / groups) and association lists (league reg or country), sorts associations by size with Percent99 %3 tie-breaks; groupdraw27.py match; pot 1 rule 24 of 24 slots on probes 27, 43 (as a set), 50
 0x14159af70	ContinentalGroups_PlaceAll	probable	no	per association: split members between the two halves (0x14159A0D0), place each in the first legal group of its half, fallbacks 0x141598980 / 0x141599430; groupdraw27.py match
 0x14159a0d0	ContinentalGroups_SplitHalves	probable	no	member free-slot counts per half, sorted ascending with random tie-break, quota n/2 per half; groupdraw27.py match
 0x14159ccd0	ContinentalGroups_Write	probable	no	writes the groups of half 0 then half 1, each half in random order (Percent99 % 100 % remaining, swap-remove); groupdraw27.py match
@@ -121,8 +121,13 @@
 0x141599430	ContinentalGroups_DisplaceOccupant	probable	no	fallback: moves the pot-slot occupant to another legal slot (own half, else other half if 0x1415988B0 allows), then places the club; used once in probe 27 reg 5
 0x141598980	ContinentalGroups_TryOtherHalf	guess	no	fallback: other half's first free pot slot without conflict check; success branch not seen
 0x141599c10	ContinentalGroups_OddMemberHalf	guess	no	decides which half gets the extra member of an odd-sized association
-0x1414cebc0	Competition_ChampionCountryOrder	guess	no	fixed country list used for the reg 3 pot-1 champions (0xEC, 0xCC, 0xD2, ...)
+0x1414cebc0	Competition_ChampionCountryOrder	probable	no	fixed country list used for the reg 3 pot-1 champions (0xEC, 0xCC, 0xD2, ...); order confirmed by the 3 pot-1 lists (probes 27, 50)
 0x1414ccd10	Competition_LeagueRegulationList	guess	no	league-type regulations (+0x308 type filter 0xF9C2) used for association keys
+0x1414cc9c0	Competition_Country_IndexFromCode	probable	no	maps a team country code (0xCC England, 0xEC Spain, ...) to the regulation country index (reg +0x30C >> 7 & 0x3F) by a 25-pair table; unlisted codes fall out of the loop (Germany 0xD2 has no entry); read 2026-11-16, used by 0x14159B460
+0x1415415f0	Competition_Regulation_CountryIndex	probable	no	returns regulation +0x30C >> 7 & 0x3F of a regulation id (0 when absent); read 2026-11-16
+0x1414cd170	Competition_SuperCupRegulationList	probable	no	collects the ids of regulations whose +0x308 type (bits 23-28) is 3 (national super cups); read 2026-11-16
+0x14158b710	Competition_Runtime_StandingsTable	guess	no	finds the runtime competition object of a regulation id (0x14158E000) and returns object +0x318 (0x1414FF0C0): a table of up to 0x30 entries of 20 bytes, count at +0x3C0, null when no object; read 2026-11-16, used by 0x14159B460 for countries whose super cup gives no champion
+0x14158e000	Competition_Runtime_Find	guess	no	runtime competition object lookup by regulation id (0 when absent); read 2026-11-16
 0x140a9d150	Competition_Regulation_GetTeamAt	probable	no	returns entry i of the regulation team list (+0x170, count +0x30A & 0x7F) or Team_InvalidHandle
 0x14158e610	ContinentalGroups_DealByAssociation	probable	no	reg 8 (and per half for reg 15): std::shuffle, bucket by association in first-seen order (0x14158E220), deal team i to group i % groups; contdraw24.py match
 0x14155c250	ContinentalGroups_DrawAfcHalves	probable	no	reg 15 in ML: splits the list in halves, 0x14158E610 on each with groups = (+0x307 >> 1) & 0x1F; contdraw24.py match

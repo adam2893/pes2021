@@ -378,6 +378,11 @@ std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
 std::vector<pes::competition::StandingRow> carried_table(const World& w, int reg);
 // Champion = first of the table; kInvalidTeamHandle when the regulation has no played record.
 uint32_t league_champion(const World& w, int reg);
+// Reg 3 pot 1 champions, one per entry of kChampionCountryOrder (ContinentalGroups_Setup, read 2026-11-16, probable): the
+// entry of the country's national super cup list (type 3 regulation of that country index; entry 1 instead of 0 when
+// regulation +0x300 bits 29-31 are 010 and its first two entries are not both empty, Spain), kept only when the club is
+// listed by the first league regulation of the same country index. kInvalidTeamHandle when no such club exists.
+std::vector<uint32_t> pot1_cup_champions(const World& w);
 // Cup winner = winner of the regulation's last played record (aggregate with extra time, then penalties).
 uint32_t cup_winner(const World& w, int reg);
 

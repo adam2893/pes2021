@@ -408,6 +408,7 @@ function	Competition_Regulation_AppendTeam	0x1414c9a10	0x1414c9a10	44 8B 81 08 0
 function	Competition_Regulation_SetDivision	0x1414c9cc0	0x1414c9cc0	81 A1 04 03 00 00 FF FF FF 3F 0F B6 C2
 function	Competition_Regulation_AddRoundIndex	0x1414c9db0	0x1414c9db0	33 C0 4C 8D 81 88 00 00 00 44 8B D0
 function	Competition_Regulation_SetTeamAt	0x1414ca040	0x1414ca040	0F B7 81 0A 03 00 00 83 E0 7F 3B D0
+function	Competition_Country_IndexFromCode	0x1414cc9c0	0x1414cc9c0	40 55 48 8D 6C 24 A9 48 81 EC E0 00 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 47 44 0F B7 C1
 function	Competition_LeagueRegulationList	0x1414ccd10	0x1414ccd10	48 89 5C 24 20 55 57 41 56 48 83 EC 20 48 8B D9
 function	Competition_ChampionCountryOrder	0x1414cebc0	0x1414cebc0	48 89 5C 24 18 48 89 6C 24 20 57 48 83 EC 50 48 8B 05 ?? ?? ?? ??
 function	Competition_Regulation_ChildrenByPeriod	0x1414cee10	0x1414cee10	40 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 44 24 40 FE FF FF FF

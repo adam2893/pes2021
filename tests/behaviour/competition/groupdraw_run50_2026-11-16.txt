@@ -1,12 +1,14 @@
 # Continental group draw replay fixture (probe 50, season 3 day 237, built from edit50_6/edit50_7 and run50.log).
 # TEAM handle rank country league nation: rank = club ranking position, country = team record +0x418 (-1 if a league key is used),
 # league = association key (-1 if none), nation = team record +0x418. STATE = xorshift state at the first Random_Percent99 draw (run50.log S line advanced over every logged Below/Next call).
-# Reg 3 PRIORITY is the actual pot 1 (holder, then one champion per country in the game's country order), not pot1_priority's output.
+# Reg 3 PRIORITY is the actual pot 1 (holder, then one champion per country in the game's country order); the test rebuilds it from HOLDER (reg 7 list entry 0) and CHAMPS (national super cup champions, pot1_cup_champions on edit50_6.bin).
 DRAW 3
 GROUPS 8
 STATE 09e7d86e a9603c57 aa299af7 9085a647
 DRAWS 69
 PRIORITY 0019c00a 001b002b 001fc1e7 0051c020 002fc063 001c804a 028e8159 013401f0
+HOLDER 0019c00a
+CHAMPS 001b002b 0019c00a ffffffff 0051c020 002fc063 001c804a 028e8159 ffffffff 001d0051 012ac148 ffffffff 00208174 ffffffff ffffffff
 TEAM 0019c00a 1 -1 17 204
 TEAM 002b400b 3 -1 17 204
 TEAM 002cc010 11 -1 17 204

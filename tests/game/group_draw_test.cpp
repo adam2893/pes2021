@@ -24,7 +24,7 @@ static Xorshift128 advanced(Xorshift128 r, unsigned n) {
 static void replay(const char* file) {
   std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/" + file);
   CHECK(f.good());
-  struct D { unsigned reg = 0, groups = 0, draws = 0; uint32_t holder = 0; Xorshift128 st; Vec pri, in, expect; std::vector<GroupDrawTeam> team; };
+  struct D { unsigned reg = 0, groups = 0, draws = 0; uint32_t holder = 0; Xorshift128 st; Vec pri, champs, in, expect; std::vector<GroupDrawTeam> team; };
   std::vector<D> ds;
   std::string line;
   while (std::getline(f, line)) {
@@ -40,6 +40,7 @@ static void replay(const char* file) {
     else if (k == "DRAWS") is >> d.draws;
     else if (k == "STATE") for (auto& s : d.st.s) { is >> t; s = hex(t); }
     else if (k == "PRIORITY") while (is >> t) d.pri.push_back(hex(t));
+    else if (k == "CHAMPS") while (is >> t) d.champs.push_back(hex(t));
     else if (k == "HOLDER") { is >> t; d.holder = hex(t); }
     else if (k == "IN") while (is >> t) d.in.push_back(hex(t));
     else if (k == "EXPECT") while (is >> t) d.expect.push_back(hex(t));
@@ -55,18 +56,35 @@ static void replay(const char* file) {
     for (auto& t : d.team) by[t.handle] = t;
     std::vector<GroupDrawTeam> in;
     for (uint32_t h : d.in) { CHECK(by.count(h)); in.push_back(by[h]); }
-    if (d.holder) {  // (run 27 only; the run 50 fixture has no HOLDER: pot1_priority picks 2 wrong clubs there)
-      // pot 1 rebuilt from holder + best-ranked club per nation equals the captured order
-      CHECK(pot1_priority(d.holder, in, d.groups) == d.pri);
-      std::printf("reg %u: pot 1 rule %s\n", d.reg, pot1_priority(d.holder, in, d.groups) == d.pri ? "match" : "MISMATCH");
+    Vec pri;
+    if (d.reg == 3) {  // pot 1 from the holder and the super cup champions alone (no supplied priority)
+      CHECK(d.holder != 0 && d.champs.size() == 14);
+      pri = pot1_priority(d.holder, in, d.groups, d.champs);
+      CHECK(pri == d.pri);
+      std::printf("reg %u: pot 1 rule %s\n", d.reg, pri == d.pri ? "match" : "MISMATCH");
     }
     Xorshift128 rng = d.st;
-    auto out = draw_groups(in, d.groups, d.pri, rng);
+    auto out = draw_groups(in, d.groups, pri, rng);
     CHECK(out.has_value());
     if (out) CHECK(*out == d.expect);
     CHECK(rng.s == advanced(d.st, d.draws).s);
     std::printf("reg %u: groups %u draws %u %s\n", d.reg, d.groups, d.draws, out && *out == d.expect ? "match" : "MISMATCH");
   }
+}
+
+static void pot1_rules() {
+  // Entrants: nation 1 ranks 1, 2; nation 2 ranks 3, 4; nation 3 ranks 5, 6. Order of nations as kChampionCountryOrder.
+  const int32_t n0 = kChampionCountryOrder[0], n1 = kChampionCountryOrder[1], n2 = kChampionCountryOrder[2];
+  const std::vector<GroupDrawTeam> in = {{10, 1, -1, -1, n0}, {11, 2, -1, -1, n0}, {12, 3, -1, -1, n1},
+                                         {13, 4, -1, -1, n1}, {14, 5, -1, -1, n2}, {15, 6, -1, -1, n2}};
+  const uint32_t none = kInvalidTeamHandle;
+  CHECK((pot1_priority(10, in, 8, {}) == Vec{10, 12, 14}));            // rank rule; the holder already stands for nation 0
+  CHECK((pot1_priority(none, in, 8, {}) == Vec{10, 12, 14}));
+  CHECK((pot1_priority(10, in, 8, std::vector<uint32_t>{11, none, 15}) == Vec{10, 11, 12, 15}));  // champion is not the best rank
+  CHECK((pot1_priority(10, in, 8, std::vector<uint32_t>{10, none, none}) == Vec{10, 12, 14}));    // champion already listed: nothing more for the country
+  CHECK((pot1_priority(10, in, 8, std::vector<uint32_t>{99, none, none}) == Vec{10, 12, 14}));    // champion outside the draw: country settled, none added
+  CHECK((pot1_priority(11, in, 3, {}) == Vec{11, 10, 12}));            // fallback takes the best rank (10) even though 11 holds the nation; stops at `groups`
+  CHECK(country_index(0xCC) == 2 && country_index(0xEC) == 4 && country_index(-4) == 0x18 && country_index(0xD2) == -1);
 }
 
 static void synthetic() {
@@ -100,6 +118,7 @@ static void synthetic() {
 int main() {
   replay("groupdraw_run27_2026-11-05.txt");
   replay("groupdraw_run50_2026-11-16.txt");
+  pot1_rules();
   synthetic();
   if (!fails) std::printf("group_draw ok\n");
   return fails ? 1 : 0;

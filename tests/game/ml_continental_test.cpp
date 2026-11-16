@@ -90,7 +90,7 @@ int main() {
       if (reg == 3) {  // pot 1 first (priority list), then the rank order
         std::vector<pes::competition::GroupDrawTeam> in;
         for (uint32_t h : sorted) in.push_back({h, uint32_t(rank(h)), -1, -1, w.team_of(h)->country});
-        const auto pri = pes::competition::pot1_priority(w.reg_teams.at(7)[0], in, 8);
+        const auto pri = pes::competition::pot1_priority(w.reg_teams.at(7)[0], in, 8, pes::ml::pot1_cup_champions(w));
         std::vector<uint32_t> rest;
         for (uint32_t h : sorted) if (std::find(pri.begin(), pri.end(), h) == pri.end()) rest.push_back(h);
         sorted = pri;

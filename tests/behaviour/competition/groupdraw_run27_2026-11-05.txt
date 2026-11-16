@@ -7,6 +7,8 @@ STATE b4674077 8789734f 62c12db2 3257c736
 DRAWS 59
 PRIORITY 0019c00a 001b002b 002b400b 001fc1e7 001e001c 002fc063 001c804a 01308163
 HOLDER 0019c00a
+# CHAMPS: per kChampionCountryOrder, the national super cup champion (pot1_cup_champions) from the season 1 dump of probe 33 (edit33.bin; the lists were empty in the creation dump, assumed unchanged).
+CHAMPS 001b002b 002b400b ffffffff 001e001c 002fc063 001c804a 01308163 ffffffff 001d0051 012ac148 ffffffff 00208174 ffffffff ffffffff
 TEAM 0019c00a 2 -1 17 204
 TEAM 002b400b 3 -1 17 204
 TEAM 002cc010 10 -1 17 204

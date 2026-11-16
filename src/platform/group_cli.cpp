@@ -145,6 +145,7 @@ int run_groups(const std::string& data_dir, const std::string& capture_path, con
   for (const auto& c : comps) comp_by_id[c.id] = &c;
 
   const auto league_of_team = league_keys(regs, comp_by_id, entries);
+  const auto league_area = league_areas(regs, comp_by_id, entries);
 
   const auto rank_of = club_ranks(vfs, exe, records_path);
 
@@ -179,7 +180,21 @@ int run_groups(const std::string& data_dir, const std::string& capture_path, con
     if (d.reg == 3) {
       uint32_t holder = 0xFFFFFFFF;
       for (uint32_t h : d.in) if (team_id(h) == holder_id) holder = h;
-      priority = pot1_priority(holder, entrants, groups);
+      // Super cup champions from the files: slot 1 of the national super cup (the game's list order puts it first, or
+      // second for Spain, where the code reads entry 1), if the club plays in a league of that country.
+      // shortcut: any league of the area, not only its first.
+      std::vector<uint32_t> champs;
+      for (int32_t nation : kChampionCountryOrder) {
+        uint32_t champ = kInvalidTeamHandle;
+        const int idx = country_index(nation);
+        for (const auto& c : comps)
+          if (idx >= 0 && contains(c.code, "_SUPER_CUP") && c.area == idx)
+            for (const auto& e : entries)
+              if (e.comp_id == c.id && e.slot == 1 && league_area.count(e.team_id) && league_area.at(e.team_id) == idx)
+                for (uint32_t h : d.in) if (team_id(h) == e.team_id) champ = h;
+        champs.push_back(champ);
+      }
+      priority = pot1_priority(holder, entrants, groups, champs);
     }
     Xorshift128 rng;
     rng.s = d.state;

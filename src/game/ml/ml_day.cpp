@@ -294,6 +294,41 @@ uint32_t league_champion(const World& w, int reg) {
   return t.empty() ? pes::competition::kInvalidTeamHandle : t.front().team;
 }
 
+std::vector<uint32_t> pot1_cup_champions(const World& w) {
+  using namespace pes::competition;
+  auto country_of = [&](const World::RegWords& rv) { return int(rv.w30c >> 7 & 0x3F); };
+  std::vector<uint32_t> out;
+  for (int32_t nation : kChampionCountryOrder) {
+    uint32_t champ = kInvalidTeamHandle;
+    const int idx = country_index(nation);
+    for (const auto& [id, count] : w.regs) {
+      const auto rv = w.reg_words.find(id);
+      const auto list = w.reg_teams.find(id);
+      if (idx < 0 || rv == w.reg_words.end() || list == w.reg_teams.end() || (rv->second.w308 >> 23 & 0x3F) != 3 ||
+          country_of(rv->second) != idx)
+        continue;
+      const auto& l = list->second;
+      size_t at = 0;
+      if ((rv->second.w300 & 0xE0000000u) == 0x40000000u && (rv->second.w308 & 0x7F0000u) > 0x1FFFFu && l.size() >= 2 &&
+          ((l[0] & 0x3FFF) != 0 || (l[1] & 0x3FFF) != 0))
+        at = 1;
+      if (l.size() <= at) continue;
+      for (const auto& [lid, lc] : w.regs) {  // the first league regulation of the country decides membership
+        const auto lv = w.reg_words.find(lid);
+        const uint32_t period = lv == w.reg_words.end() ? 99 : lv->second.w308 >> 23 & 0x3F;
+        if (period >= 16 || !(0xF9C2u >> period & 1) || country_of(lv->second) != idx) continue;
+        const auto teams = w.reg_teams.find(lid);
+        if (teams != w.reg_teams.end() && std::find(teams->second.begin(), teams->second.end(), l[at]) != teams->second.end())
+          champ = l[at];
+        break;
+      }
+      if (champ != kInvalidTeamHandle) break;
+    }
+    out.push_back(champ);
+  }
+  return out;
+}
+
 uint32_t cup_winner(const World& w, int reg) {
   const Match* last = nullptr;
   for (const Match& m : w.matches)
@@ -1094,7 +1129,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // the regulation's list, group k = entries 4(k-1)..4k-1 = child regulation (k << 10) | reg. The group matches
   // (12 per group, tag 2, pattern group_stage_matches) take the lowest free records, CL first; rounds 0..5 on date case 1's days (EL a day later, which
   // fixture_dates applies). probe 43 day 237: 32 + 48 entrants and records 6740..6979 equal the next dump
-  // (ml_continental_test). Draw: pot 1 of reg 3 = pot1_priority(reg 7's first club, ...), the rest of the ported draw.
+  // (ml_continental_test). Draw: pot 1 of reg 3 = pot1_priority(reg 7's first club, the super cup champions, ...), the rest of the ported draw.
   // The records are filed with file_match (kick-off slot only: group matches need no venue). shortcut: a draw the game would restore (draw_groups nullopt) keeps the input
   // order; the reg 7 holder is taken from the loaded list (a missing list gives no holder).
   {
@@ -1151,7 +1186,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           std::vector<uint32_t> pri;
           if (base == 3) {
             const auto h7 = w.reg_teams.find(7);
-            pri = pes::competition::pot1_priority(h7 != w.reg_teams.end() && !h7->second.empty() ? h7->second[0] : kInv, in, 8);
+            pri = pes::competition::pot1_priority(h7 != w.reg_teams.end() && !h7->second.empty() ? h7->second[0] : kInv, in, 8,
+                                                  pot1_cup_champions(w));
           }
           block(Block::KnockoutDraw, uint32_t(base), [&] {
             if (auto d = pes::competition::draw_groups(in, unsigned(groups), pri, rng)) order = *d;

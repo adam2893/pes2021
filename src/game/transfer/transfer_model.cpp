@@ -111,7 +111,7 @@ Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d
     if (&c == &buyer || c.squad.empty()) continue;
     size_t i = size_t(below(r, int(c.squad.size())));
     const Player& p = c.squad[i];
-    if (!can_sell(c, p) || (group >= 0 && p.group != group)) continue;
+    if (p.on_loan || !can_sell(c, p) || (group >= 0 && p.group != group)) continue;
     if (want_listed && !(p.listed & flag)) continue;
     ++found;
     int score = std::abs(p.rating - buyer.rating - want_d) + 2 * std::abs(buyer.rating - c.rating - want_s);

@@ -2163,7 +2163,7 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
     for (uint32_t idx : tm.roster) {
       const int v = rating_of(w, idx, t);
       r.push_back(uint8_t(v));
-      c.squad.push_back({idx, v, w.players[idx].age, int(w.players[idx].f14a & 6), w.players[idx].contract_year, int(pes::transfer::pos_group(w.dev[idx].f[0]))});
+      c.squad.push_back({idx, v, w.players[idx].age, int(w.players[idx].f14a & 6), w.players[idx].contract_year, int(pes::transfer::pos_group(w.dev[idx].f[0])), w.players[idx].loan_end != 0});
     }
     c.rating = pes::team::team_rating(r);
     tw.clubs.push_back(std::move(c));

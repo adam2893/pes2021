@@ -22,6 +22,7 @@ struct Player {
   int listed = 0;            // ListFlag bits
   int contract_end_year = 0;
   int group = 0;             // PosGroup of the registered position (squad_need.h)
+  bool on_loan = false;      // loaned in: his club does not own him and the game never moves him (0 of 3,000 moves in probes 42, 43, 47 to 49 were a loaned player)
 };
 
 struct Club {

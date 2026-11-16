@@ -51,11 +51,12 @@ int main() {
   size_t deals = 0;
   for (int d = 181; d <= 211; ++d) deals += run_preseason_day(w, tab, d, rng);
   long long wage_sum = 0;
-  size_t loans = 0, perms = 0, fresh = 0, owner_is_seller = 0, same_contract = 0;
+  size_t loaned_moved = 0, loans = 0, perms = 0, fresh = 0, owner_is_seller = 0, same_contract = 0;
   for (size_t i = 0; i < w.players.size(); ++i) {
     const Player& p = w.players[i];
     CHECK(i < n0, "a record was made up: %zu", i);
     const int c1 = club_of(w, uint32_t(i));
+    if (p0[i].loan_end && c1 != club0[i] && club0[i] >= 0) ++loaned_moved;  // a loaned player is not sold or loaned on (game: 0 of 3,000 moves)
     if (c1 >= 0 && club0[i] < 0) {  // a free agent signed: an existing record, placed, with a contract and a wage
       ++fresh;
       CHECK(p.contract_year > year && p.contract_year <= year + 6 && p.contract_month == 8, "free signing %zu contract %d/%d", i, p.contract_year, p.contract_month);
@@ -95,6 +96,7 @@ int main() {
     if (!is_club_team(w.teams[k])) CHECK(w.teams[k].roster == w0.teams[k].roster, "non-club side %zu changed its roster", k);
   std::printf("preseason %d: %zu deals, %zu loans, %zu permanent moves, %zu free signings (mean wage %lld)\n", year, deals, loans, perms, fresh, fresh ? wage_sum / (long long)fresh : 0LL);
   CHECK(owner_is_seller * 10 >= loans * 9 && same_contract * 10 >= loans * 9, "loans: owner is the seller %zu, contract kept %zu of %zu", owner_is_seller, same_contract, loans);
+  CHECK(loaned_moved == 0, "%zu loaned players moved on", loaned_moved);
   CHECK(w.players.size() == n0, "records made up: %zu", w.players.size() - n0);
   CHECK(loans > 100 && perms > 100 && fresh > 50, "too few deals of a kind");
   // Loan returns (the switch does it on 1 July, the 1 January step on 1 January): every loan that has ended goes back to its owner, none is left overdue.

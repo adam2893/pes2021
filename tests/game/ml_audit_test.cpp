@@ -35,6 +35,7 @@
 #include "competition/standings.h"
 #include "ml/ml_day.h"
 #include "ml/season_build.h"
+#include "ml/rating_metrics.h"
 #include "ml/transfer_metrics.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -634,6 +635,9 @@ int main() {
   std::set<int> first_regs;
   Snap dec, feb;
   bool have_dec = false;
+  World prev_post;                  // the world right after the previous switch (rating drift: the same players a year on)
+  std::vector<uint32_t> prev_regens;  // records that switch reset to age 16
+  bool have_prev_post = false;
   World end_world, dec_world, start_world;  // copies at 1 July (before the switch), 20 December and after the switch step (the game's 1 July dump), for the transfer metrics
   size_t family_failures = 0, list_failures = 0;
   std::set<std::string> expected_families, expected_cal_families;
@@ -662,6 +666,7 @@ int main() {
     const Inv c = check(w, tab, active, true);
     const std::string sp = "S" + std::to_string(year - 1) + ".end";
     emit_snap(sp, season_end);
+    emit_rows(sp + ".rt", pes::ml::rating_metrics::population(w, tab, &active));  // rating drift: population, bands, 22 to 28, starters
     mput(sp + ".cap.min_free_slots", cap_min_free); cap_min_free = SIZE_MAX;
     g_ledger.step(w);
     for (const auto& kv : g_ledger.n) mput(sp + ".led." + kv.first, kv.second);
@@ -724,6 +729,20 @@ int main() {
     mput(bp + ".switch.retired", sw.retired); mput(bp + ".switch.renewed", sw.renewed); mput(bp + ".switch.loans_returned", sw.loans_returned);
     mput(bp + ".switch.regens_placed", sw.regens_placed); mput(bp + ".switch.left_as_free", sw.left_ids.size()); mput(bp + ".switch.developed", sw.developed);
     mput(bp + ".switch.deals", sw.deals);
+    {
+      // Rating drift (rating_metrics.h): the switch's retirees, regens and development by age against the 30 June world, the regens and the
+      // development curve of the previous year, the population just after the switch.
+      emit_rows(bp + ".sw", pes::ml::rating_metrics::switch_flow(end_world, w, tab));
+      emit_rows(bp + ".jul1.rt", pes::ml::rating_metrics::population(w, tab, &active));
+      if (have_prev_post) {
+        emit_rows(bp + ".regen_year_later", pes::ml::rating_metrics::cohort_change(prev_post, end_world, prev_regens, tab, false));
+        emit_rows(bp + ".regen_year_post", pes::ml::rating_metrics::cohort_change(prev_post, w, prev_regens, tab, false));
+        emit_rows(bp + ".curve", pes::ml::rating_metrics::cohort_change(prev_post, w, pes::ml::rating_metrics::club_players(prev_post, &active), tab, true));
+      }
+      prev_regens = pes::ml::rating_metrics::reset_records(end_world, w);
+      prev_post = w;
+      have_prev_post = true;
+    }
     {
       const Snap s1 = take(w, tab, active);  // right after the switch: contract years relative to its year, the free pool, rostered players
       for (const auto& kv : s1.contract) mput(bp + ".jul1.contract." + kv.first, kv.second);
@@ -867,6 +886,7 @@ int main() {
       print_snap("october", oct);
       const std::string op = "S" + std::to_string(int(w.date & 0xFFFF)) + ".oct";
       emit_snap(op, oct);
+      emit_rows(op + ".rt", pes::ml::rating_metrics::population(w, tab, &active));
       if (have_end) emit_moves(op + ".moves", moves(season_end, oct));
       if (have_end) emit_rows(op + ".tm", pes::ml::transfer_metrics::moves(end_world, w, tab));
       if (have_end) emit_rows(op + ".tw", pes::ml::transfer_metrics::moves(start_world, w, tab));  // 1 July (after the switch) to 1 October

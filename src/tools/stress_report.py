@@ -14,6 +14,9 @@ classification and a per-metric range table (overall min/max, plus the mean of s
 import re
 import sys
 
+# stages named S<y>.<stage> that belong to the summer after season y - 1 (the keys of the switch, the 1 July population, the year-on-year cohorts)
+SUMMER = ("oct", "switch", "build", "dec", "jul1", "sw", "regen_year_later", "regen_year_post", "curve")
+
 # (label, stage-and-key after S<year>.) ; "end" = 1 July before the switch, "oct" = 1 October, "feb" = 5 February
 METRICS = [
     ("squad median (1 Jul)", "end.squad_med"), ("squad min (1 Jul)", "end.squad_min"), ("squad max (1 Jul)", "end.squad_max"),
@@ -44,6 +47,22 @@ METRICS = [
     ("club players on month-1 contract (1 Oct)", "oct.tp.club_players_month1"), ("club players on month-1 contract (5 Feb)", "feb.tp.club_players_month1"),
     ("loans overdue (1 Oct)", "oct.tp.loan_overdue"), ("wage mean (1 Jul)", "end.wage_mean"),
     ("national roster total (1 Oct)", "oct.tp.national_roster_total"),
+    # rating drift (rating_metrics.h): population, bands, starters, the switch's retirees and regens, the development curve
+    ("starters rating mean (1 Jul)", "end.rt.xi.rating_mean"), ("starters rating mean (1 Oct)", "oct.rt.xi.rating_mean"),
+    ("age 22-28 count (1 Jul)", "end.rt.age22_28.n"), ("age 22-28 rating mean (1 Jul)", "end.rt.age22_28.rating_mean"),
+    ("age 22-28 rating mean (1 Oct)", "oct.rt.age22_28.rating_mean"),
+    ("rating 16-18 (1 Jul)", "end.rt.band.16_18.rating_mean"), ("rating 19-21 (1 Jul)", "end.rt.band.19_21.rating_mean"),
+    ("rating 22-24 (1 Jul)", "end.rt.band.22_24.rating_mean"), ("rating 25-28 (1 Jul)", "end.rt.band.25_28.rating_mean"),
+    ("rating 29-31 (1 Jul)", "end.rt.band.29_31.rating_mean"), ("rating 32+ (1 Jul)", "end.rt.band.32p.rating_mean"),
+    ("count 16-18 (1 Jul)", "end.rt.band.16_18.n"), ("count 19-21 (1 Jul)", "end.rt.band.19_21.n"), ("count 22-24 (1 Jul)", "end.rt.band.22_24.n"),
+    ("count 25-28 (1 Jul)", "end.rt.band.25_28.n"), ("count 29-31 (1 Jul)", "end.rt.band.29_31.n"), ("count 32+ (1 Jul)", "end.rt.band.32p.n"),
+    ("switch retirees count", "sw.retire.n"), ("switch retirees rating mean", "sw.retire.rating_mean"), ("switch retirees age mean", "sw.retire.age_mean"),
+    ("switch regens rating mean", "sw.regen.rating_mean"), ("switch regens rating p50", "sw.regen.rating_p50"),
+    ("regens one year later: rating change (to 30 Jun)", "regen_year_later.delta_mean"), ("regens one year later: rating change (to 1 Jul)", "regen_year_post.delta_mean"),
+    ("switch development mean change (all)", "sw.dev.all.mean_delta"), ("switch development age 20", "sw.dev.a20.mean_delta"),
+    ("switch development age 25", "sw.dev.a25.mean_delta"), ("switch development age 30", "sw.dev.a30.mean_delta"),
+    ("year curve mean change (club players)", "curve.delta_mean"), ("year curve age 19", "curve.a19.mean_delta"),
+    ("year curve age 24", "curve.a24.mean_delta"), ("year curve age 30", "curve.a30.mean_delta"),
 ]
 # entrant lists and window results that must stay at their game values (list sizes) or at 0
 LISTS = ["2", "3", "5", "8", "9", "15"]
@@ -78,7 +97,7 @@ class Run:
         self.y0 = self.years[0] if self.years else 0
 
     def year_of(self, n, stage):  # oct / switch / build / dec of S<y> are the summer after season y-1, so they follow season n = y - y0
-        return self.y0 + n if stage in ("oct", "switch", "build", "dec") else self.y0 + n - 1
+        return self.y0 + n if stage in SUMMER else self.y0 + n - 1
 
     def get(self, n, suffix):  # n = elapsed season (1-based)
         return fnum(self.d.get(f"S{self.year_of(n, suffix.split('.')[0])}.{suffix}"))
@@ -165,10 +184,10 @@ def main(argv):
         for k, v in r.d.items():
             m = re.match(r"S(\d+)\.(\w+)\.(?:\w+\.)?inv\.(\w+)$", k)
             if m:
-                inv.setdefault(m.group(3), {})[(int(m.group(1)) - r.y0 + (0 if m.group(2) in ("oct", "switch", "build", "dec") else 1), m.group(2))] = fnum(v)
+                inv.setdefault(m.group(3), {})[(int(m.group(1)) - r.y0 + (0 if m.group(2) in SUMMER else 1), m.group(2))] = fnum(v)
             elif any(k.endswith("." + z) for z in ZERO_SUFFIX) and fnum(v):
                 m = re.match(r"S(\d+)\.(\w+)\.(.*)$", k)
-                zero.setdefault(m.group(3) if m else k, []).append((int(m.group(1)) - r.y0 + (0 if m.group(2) in ("oct", "switch", "build", "dec") else 1) if m else 0, fnum(v)))
+                zero.setdefault(m.group(3) if m else k, []).append((int(m.group(1)) - r.y0 + (0 if m.group(2) in SUMMER else 1) if m else 0, fnum(v)))
         for name, lst_ in sorted(zero.items()):
             print(f"  {r.name}: {name} nonzero in {len(lst_)} seasons, first season {min(lst_)[0]}, max {fmt(max(v for _, v in lst_))}"); nfail += 1
         start = {k[len('start.inv.'):]: fnum(v) for k, v in r.d.items() if k.startswith("start.inv.")}

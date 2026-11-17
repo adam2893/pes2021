@@ -54,6 +54,27 @@ CHECKS = [
     {"value": "775 of 775", "label": "players retiring at the season switch identified correctly"},
 ]
 
+MATCH_METRICS = {
+    "unique_signatures": {
+        "matched": 115, "total": 115,
+        "label": "Unique function signatures found once in the pinned executable image",
+        "scope": "Signature location check only; this is not a count of reconstructed functions proven equivalent.",
+        "as_of": "2026-11-03",
+    },
+    "function_start_overlap": {
+        "matched": 98, "total": 140,
+        "label": "Cross-version function-start address overlap",
+        "scope": "Address overlap only; 42 compared addresses are documented interior sites. Not function-body or AOT equivalence.",
+        "as_of": "2026-11-02",
+    },
+    "version_comparator_bytes": {
+        "matched": 42, "total": 42,
+        "label": "Reference-version comparator bytes matched",
+        "scope": "A narrow version check, not total byte coverage or AOT output equivalence.",
+        "as_of": "2026-11-02",
+    },
+}
+
 LEFT = [
     {"group": "Needs the Windows VM", "items": [
         "Verifying the Champions League and Europa League group-draw values.",
@@ -131,7 +152,7 @@ def main():
     data = {"updated": date.today().isoformat(), "headline": HEADLINE, "areas": AREAS,
             "checks": {"intro": CHECKS_INTRO, "items": CHECKS}, "left": LEFT,
             "timeline": [{"date": d, "title": t, "text": x} for d, t, x in TIMELINE],
-            "counts": counts}
+            "counts": counts, "match_metrics": MATCH_METRICS}
     text = json.dumps(data, indent=2, ensure_ascii=False)
     self_check(text, names)
     OUT.write_text(text + "\n")

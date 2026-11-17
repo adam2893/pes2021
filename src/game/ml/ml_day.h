@@ -450,8 +450,8 @@ SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xo
 size_t return_due_loans(World& w);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
-// The winter window's deals (1 February in the model: the game's dates between 1 January and 21 February are in no dump). Returns the number of deals.
-size_t run_winter_window(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+// One day of the winter window, 2 to 31 January (probe 51: the window is daily; 2 January first resets the winter leavers). Returns the number of deals.
+size_t run_winter_window_day(World& w, const MlTables& t, int january_day, pes::competition::Xorshift128& rng);
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
 
 }  // namespace pes::ml

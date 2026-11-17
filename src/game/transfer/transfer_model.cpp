@@ -42,6 +42,11 @@ constexpr int kLoanPerDay[62] = {12,9,9,8,3,2,5,2,5,1,4,4,6,5,5,8,4,8,6,9,12,7,9
 constexpr int kFreePerDay[62] = {0,0,0,0,0,0,0,0,1,0,0,1,0,1,0,2,6,9,4,7,13,5,10,13,11,8,5,19,15,17,12,
                                  0,24,7,7,2,0,3,2,5,2,4,3,6,5,1,2,2,4,3,0,0,0,0,0,0,0,0,1,1,1,0};
 
+// Deals per day of the winter window, 2 to 31 January 2023 (probe 51, src/tools/analysis/winter51.py): 244 permanent, 205 loans, 72 free signings (none on 2 to 6 January and 30, 31 January).
+constexpr int kWinterPermPerDay[30] = {8,9,4,3,7,6,8,7,11,13,11,11,5,12,4,8,10,11,10,6,7,15,10,5,5,10,4,2,9,13};
+constexpr int kWinterLoanPerDay[30] = {9,6,11,7,9,6,6,8,11,6,17,8,9,7,6,6,3,10,9,6,4,2,3,6,5,2,5,3,4,11};
+constexpr int kWinterFreePerDay[30] = {0,0,0,0,0,3,2,3,4,5,4,4,3,2,2,5,2,4,3,3,1,3,2,3,5,4,2,3,0,0};
+
 double unit(competition::Xorshift128& r) { return (r.next() >> 8) / 16777216.0; }
 int below(competition::Xorshift128& r, int n) { return n <= 0 ? 0 : int(r.next() % uint32_t(n)); }
 
@@ -240,14 +245,17 @@ std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng) {
 
 std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng) {
   std::vector<Deal> out;
-  day_deals(w, jitter(16, rng), jitter(7, rng), jitter(7, rng), rng, out, true);  // probe 45, 30 Dec to 1 Jan: 16 permanent, 7 loans, 7 free
+  // 1 January: probe 45 (30 Dec to 1 Jan) 16 permanent, 7 loans, 7 free; probe 51 (31 Dec to 1 Jan 2023) 14, 5 and 24 (its 443 other deals are the regens' placements, ml_day.cpp).
+  day_deals(w, jitter(15, rng), jitter(6, rng), jitter(15, rng), rng, out, true);
   return out;
 }
 
-std::vector<Deal> run_winter_window(World& w, competition::Xorshift128& rng) {
+std::vector<Deal> run_winter_window_day(World& w, int january_day, competition::Xorshift128& rng) {
   std::vector<Deal> out;
-  refresh_listings(w, 1 << 20, 1 << 20, rng);  // the listings are back at the game's stock by February (ours: nothing in the dumps says when they are set)
-  day_deals(w, jitter(193, rng), jitter(192, rng), 0, rng, out, true);  // probe 45 to 46, 1 Jan to 21 Feb: 193 permanent, 192 loans, no free signings
+  const int i = january_day - 2;
+  if (i < 0 || i > 29) return out;
+  refresh_listings(w, 15, 8, rng);
+  day_deals(w, jitter(kWinterPermPerDay[i], rng), jitter(kWinterLoanPerDay[i], rng), jitter(kWinterFreePerDay[i], rng), rng, out, true);
   return out;
 }
 

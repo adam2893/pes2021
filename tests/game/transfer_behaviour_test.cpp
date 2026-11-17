@@ -80,14 +80,46 @@ int main() {
       if (w.players[i].loan_end && w.players[i].loan_end != w0.players[i].loan_end) { ++ends; dec += (w.players[i].loan_end >> 16 & 0xFF) == 12; }
     CHECK(ends > 0 && dec * 100 >= ends * 35 && dec * 100 <= ends * 65, "loans ending in December: %zu of %zu", dec, ends);
   }
-  {  // winter window (1 February 2022 on the same world: the model's squads are the March 2021 ones)
+  {  // winter window: 2 to 31 January 2023, a day at a time, on the same world (the model's squads are the March 2021 ones)
     World w = w0;
-    w.date = make_date(2022, 2, 1);
-    const size_t n = run_winter_window(w, tab, rng);
+    w.date = make_date(2023, 1, 2);
+    size_t n = 0;
+    for (int d = 2; d <= 31; ++d) n += run_winter_window_day(w, tab, d, rng);
     const auto mv = pes::ml::transfer_metrics::moves(w0, w, tab);
-    std::printf("winter window: %zu deals; permanent %.0f, new loans %.0f\n", n, get(mv, "perm"), get(mv, "new_loan"));
-    CHECK(get(mv, "perm") >= 130 && get(mv, "perm") <= 260, "winter permanent %.0f", get(mv, "perm"));
-    CHECK(get(mv, "new_loan") >= 130 && get(mv, "new_loan") <= 260, "winter loans %.0f", get(mv, "new_loan"));
+    std::printf("winter window: %zu deals; permanent %.0f, new loans %.0f, free %.0f\n", n, get(mv, "perm"), get(mv, "new_loan"), get(mv, "free_signing"));
+    CHECK(get(mv, "perm") >= 200 && get(mv, "perm") <= 300, "winter permanent %.0f", get(mv, "perm"));
+    CHECK(get(mv, "new_loan") >= 160 && get(mv, "new_loan") <= 260, "winter loans %.0f", get(mv, "new_loan"));
+  }
+  {  // the winter leavers of probe 51 (dump 1, 19 December 2022): run to 3 January 2023; the flagged club players retire and are reset, as the game's 531 leavers
+    std::ifstream g(std::string(priv) + "/probe51/edit51_1.bin", std::ios::binary);
+    const std::vector<uint8_t> raw51((std::istreambuf_iterator<char>(g)), {});
+    if (!raw51.empty()) {
+      World w = pes::platform::load_ml_world(raw51);
+      for (Team& t : w.teams) t.user = false;
+      std::vector<int> club_before(w.players.size(), -1);
+      std::vector<uint32_t> flagged;
+      for (size_t k = 0; k < w.teams.size(); ++k)
+        if (is_club_team(w.teams[k]))
+          for (uint32_t i : w.teams[k].roster) if (club_before[i] < 0) { club_before[i] = int(k); if (w.players[i].w13c >> 26 & 1) flagged.push_back(i); }
+      pes::competition::Xorshift128 r2;
+      r2.s = {123456789u, 362436069u, 521288629u, 88675123u};
+      MlOptions opt;
+      opt.sim_user_matches = true;
+      while (day_number(w.date) < day_number(make_date(2023, 1, 3))) run_day(w, tab, r2, nullptr, opt);
+      size_t reset = 0, at_club = 0, same_club = 0;
+      for (uint32_t i : flagged) {
+        if (w.players[i].age != 16) continue;
+        ++reset;
+        int c = -1;
+        for (size_t k = 0; k < w.teams.size(); ++k)
+          if (is_club_team(w.teams[k]) && std::find(w.teams[k].roster.begin(), w.teams[k].roster.end(), i) != w.teams[k].roster.end()) { c = int(k); break; }
+        at_club += c >= 0;
+        same_club += c >= 0 && c == club_before[i];
+      }
+      std::printf("probe 51 leavers: %zu flagged, %zu reset to 16, %zu at a club, %zu at the same club (game: 531 leavers, 546 resets; 436 at a club, 384 at the same one)\n", flagged.size(), reset, at_club, same_club);
+      CHECK(flagged.size() >= 400 && reset * 100 >= flagged.size() * 98, "flagged %zu reset %zu", flagged.size(), reset);
+      CHECK(at_club * 100 >= reset * 74 && at_club * 100 <= reset * 86 && same_club * 100 >= reset * 62 && same_club * 100 <= reset * 82, "at a club %zu, the same club %zu of %zu", at_club, same_club, reset);
+    }
   }
   std::printf(fails ? "FAILED\n" : "OK\n");
   return fails ? 1 : 0;

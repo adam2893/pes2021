@@ -3,7 +3,7 @@
 // follow the rules the game's player search works to (squad_need.h). fidelity: behavioural; confidence: probable as parameters.
 //
 // The interface is what an exact reconstruction would keep: a plain-data World (clubs with squads and tiers, the free pool, the season's year) goes in,
-// a list of Deals comes out, one call per window day (run_switch_day, run_preseason_day for days 181 to 242, run_winter_day, run_winter_window).
+// a list of Deals comes out, one call per window day (run_switch_day, run_preseason_day for days 181 to 242, run_winter_day, run_winter_window_day).
 // ml_day.cpp builds the World from the game state and applies the Deals; the search, the negotiation and the fees can replace this file.
 #pragma once
 #include <cstdint>
@@ -52,11 +52,11 @@ struct Deal {
 
 // Switch day (probe day 180): places every waiting regen, plus about 28 permanent moves and 6 loans.
 std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng);
-// The 1 January step (probe 45 dump 20 -> edit45_se8): 16 permanent moves, 7 loans and 7 free signings (the other 500 changes of that step are loan returns
-// and releases, which ml_day.cpp does).
+// The 1 January step: about 15 permanent moves, 6 loans and 15 free signings (probes 45 and 51); the other changes of that step are loan returns, the winter leavers'
+// retirement and the regens' placement, which ml_day.cpp does.
 std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng);
-// The winter window, 1 January to 21 February (probe 45 to 46: 193 permanent, 192 loans, no free signings), in one batch (no dump between those dates).
-std::vector<Deal> run_winter_window(World& w, competition::Xorshift128& rng);
+// The winter window, one call per day 2 to 31 January (probe 51: 8 to 32 deals a day, 244 permanent, 205 loans, 72 free signings in all; nothing after 31 January).
+std::vector<Deal> run_winter_window_day(World& w, int january_day, competition::Xorshift128& rng);
 // Window day 181..242 (day_index is the probe day number: 1 July is 181, 31 August 242): per-day counts of perm, loan and free deals, July from probe 42,
 // August from probe 43; clubs under their squad rules sign free agents first.
 std::vector<Deal> run_preseason_day(World& w, int day_index, competition::Xorshift128& rng);

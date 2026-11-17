@@ -51,7 +51,7 @@ int main() {
   size_t deals = 0;
   for (int d = 181; d <= 211; ++d) deals += run_preseason_day(w, tab, d, rng);
   long long wage_sum = 0;
-  size_t loaned_moved = 0, loans = 0, perms = 0, fresh = 0, owner_is_seller = 0, same_contract = 0;
+  size_t winter_contracts = 0, loaned_moved = 0, loans = 0, perms = 0, fresh = 0, owner_is_seller = 0, same_contract = 0;
   for (size_t i = 0; i < w.players.size(); ++i) {
     const Player& p = w.players[i];
     CHECK(i < n0, "a record was made up: %zu", i);
@@ -59,11 +59,12 @@ int main() {
     if (p0[i].loan_end && c1 != club0[i] && club0[i] >= 0) ++loaned_moved;  // a loaned player is not sold or loaned on (game: 0 of 3,000 moves)
     if (c1 >= 0 && club0[i] < 0) {  // a free agent signed: an existing record, placed, with a contract and a wage
       ++fresh;
-      CHECK(p.contract_year > year && p.contract_year <= year + 6 && p.contract_month == 8, "free signing %zu contract %d/%d", i, p.contract_year, p.contract_month);
+      CHECK(p.contract_year > year && p.contract_year <= year + 6 && (p.contract_month == 8 || p.contract_month == 1), "free signing %zu contract %d/%d", i, p.contract_year, p.contract_month);
       CHECK(p.wage > 0, "free signing %zu has wage %d", i, p.wage);
       CHECK((p.w13c & 0xF) == 0 && (p.loan_end || !(p.f14a & 1)), "free signing %zu keeps a free state or a loan flag without a loan (state %u, f14a %u)", i, p.w13c & 0xF, p.f14a);  // loaned out again in the window is fine
       CHECK(p0[i].age == p.age && (p0[i].w13c >> 26 & 1) == 0 && (p0[i].w13c & 0xF) != 3 && (p0[i].w13c & 0xF) != 4, "free signing %zu was not a free agent (age %d, state %u)", i, p0[i].age, p0[i].w13c & 0xF);
       wage_sum += p.wage;
+      winter_contracts += p.contract_month == 1;
       continue;
     }
     if (c1 < 0 || c1 == club0[i]) continue;
@@ -99,6 +100,7 @@ int main() {
   CHECK(loaned_moved == 0, "%zu loaned players moved on", loaned_moved);
   CHECK(w.players.size() == n0, "records made up: %zu", w.players.size() - n0);
   CHECK(loans > 100 && perms > 100 && fresh > 50, "too few deals of a kind");
+  CHECK(winter_contracts * 100 >= fresh * 20 && winter_contracts * 100 <= fresh * 60, "free signings on a winter contract: %zu of %zu (game 64 of 159)", winter_contracts, fresh);
   // Loan returns (the switch does it on 1 July, the 1 January step on 1 January): every loan that has ended goes back to its owner, none is left overdue.
   {
     World v = w0;

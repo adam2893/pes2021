@@ -60,14 +60,15 @@ double get(const Rows& rows, const std::string& key, double missing) {
 Rows moves(const World& a, const World& b, const MlTables& t) {
   Rows out;
   const View va = view(a, t), vb = view(b, t);
-  struct Acc { size_t n = 0, owner_synced = 0, owner_changed = 0, loaned_to_owner = 0, was_on_loan = 0; std::map<std::string, size_t> age; std::map<int, size_t> tier; std::vector<int> rating_vs_buyer, buyer_vs_seller; std::set<int32_t> buyers, sellers; };
+  struct Acc { size_t n = 0, month1 = 0, owner_synced = 0, owner_changed = 0, loaned_to_owner = 0, was_on_loan = 0; std::map<std::string, size_t> age; std::map<int, size_t> tier; std::vector<int> rating_vs_buyer, buyer_vs_seller; std::set<int32_t> buyers, sellers; };
   std::map<std::string, Acc> acc;
-  size_t reset = 0, regen_placed = 0, regen_synced = 0, regen_same_pos = 0;
+  size_t reset = 0, regen_placed = 0, regen_synced = 0, regen_same_pos = 0, regen_month1 = 0;
   const size_t n = std::min(a.players.size(), b.players.size());
   for (size_t i = 0; i < n; ++i) {
     if (!a.dev[i].present || !b.dev[i].present) continue;
     if (b.players[i].age < a.players[i].age) {  // a retiree's record, reset to a young player: kept at a club or free (the switch-day placement)
       ++reset;
+      regen_month1 += vb.club_of[i] >= 0 && b.players[i].contract_month == 1;
       regen_same_pos += a.dev[i].f[0] == b.dev[i].f[0];  // the reset keeps the record's registered position (probe 42, 45)
       regen_placed += vb.club_of[i] >= 0;
       regen_synced += vb.club_of[i] >= 0 && b.players[i].club164 == b.teams[size_t(vb.club_of[i])].handle;
@@ -86,6 +87,7 @@ Rows moves(const World& a, const World& b, const MlTables& t) {
     ++c.n;
     ++c.age[age_band(pb.age)];
     c.owner_changed += pa.club164 != pb.club164;
+    c.month1 += pb.contract_month == 1;
     if (y >= 0 && pb.loan_end) c.loaned_to_owner += pb.loan_owner == b.teams[size_t(y)].handle;
     c.was_on_loan += pa.loan_end != 0;
     if (y >= 0) c.owner_synced += pb.club164 == b.teams[size_t(y)].handle;  // +0x164 names the club he now belongs to
@@ -105,6 +107,7 @@ Rows moves(const World& a, const World& b, const MlTables& t) {
     out.push_back({p, double(c.n)});
     out.push_back({p + ".club164_is_buyer", double(c.owner_synced)});
     out.push_back({p + ".club164_changed", double(c.owner_changed)});
+    out.push_back({p + ".contract_month1", double(c.month1)});  // winter contracts (end 31 January) among the movers
     out.push_back({p + ".loan_owner_is_buyer", double(c.loaned_to_owner)});  // a loan to the club that owns the player
     out.push_back({p + ".was_on_loan", double(c.was_on_loan)});
     for (const char* ab : {"age_u21", "age_21_24", "age_25_29", "age_30p"}) out.push_back({p + "." + ab, double(c.age.count(ab) ? c.age.at(ab) : 0)});
@@ -119,6 +122,7 @@ Rows moves(const World& a, const World& b, const MlTables& t) {
   out.push_back({"reset_at_club", double(regen_placed)});
   out.push_back({"reset_at_club.club164_is_club", double(regen_synced)});
   out.push_back({"reset.same_regpos", double(regen_same_pos)});
+  out.push_back({"reset_at_club.contract_month1", double(regen_month1)});
   return out;
 }
 
@@ -197,6 +201,11 @@ Rows profile(const World& w, const MlTables& t) {
   out.push_back({"national_sides", double(nat)});
   out.push_back({"national_sides_ge11", double(nat_ge11)});
   out.push_back({"national_roster_total", double(nat_players)});
+  size_t month1 = 0, flagged_club = 0;
+  for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
+    if (w.dev[i].present && v.club_of[i] >= 0) { month1 += w.players[i].contract_month == 1; flagged_club += w.players[i].w13c >> 26 & 1; }
+  out.push_back({"club_players_month1", double(month1)});   // contracts that end 31 January
+  out.push_back({"club_players_flagged", double(flagged_club)});  // +0x13C bit 26: retire at the next step
   out.push_back({"rostered", double(rostered)});
   out.push_back({"free_pool", double(pool)});
   for (const char* ab : {"age_u21", "age_21_24", "age_25_29", "age_30p"}) out.push_back({std::string("free_pool.") + ab, double(pool_age.count(ab) ? pool_age.at(ab) : 0)});

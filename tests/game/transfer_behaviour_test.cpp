@@ -89,6 +89,7 @@ int main() {
     std::printf("winter window: %zu deals; permanent %.0f, new loans %.0f, free %.0f\n", n, get(mv, "perm"), get(mv, "new_loan"), get(mv, "free_signing"));
     CHECK(get(mv, "perm") >= 200 && get(mv, "perm") <= 300, "winter permanent %.0f", get(mv, "perm"));
     CHECK(get(mv, "new_loan") >= 160 && get(mv, "new_loan") <= 260, "winter loans %.0f", get(mv, "new_loan"));
+    CHECK(get(mv, "free_signing") >= 50 && get(mv, "free_signing") <= 160, "winter free signings %.0f (game 72 on 2 to 31 January; on this unswitched world thin squads add refills, the audit run lands at 49 to 73 for 20 December to 5 February)", get(mv, "free_signing"));
   }
   {  // the winter leavers of probe 51 (dump 1, 19 December 2022): run to 3 January 2023; the flagged club players retire and are reset, as the game's 531 leavers
     std::ifstream g(std::string(priv) + "/probe51/edit51_1.bin", std::ios::binary);
@@ -106,7 +107,7 @@ int main() {
       MlOptions opt;
       opt.sim_user_matches = true;
       while (day_number(w.date) < day_number(make_date(2023, 1, 3))) run_day(w, tab, r2, nullptr, opt);
-      size_t reset = 0, at_club = 0, same_club = 0;
+      size_t reset = 0, at_club = 0, same_club = 0, month1 = 0;
       for (uint32_t i : flagged) {
         if (w.players[i].age != 16) continue;
         ++reset;
@@ -114,10 +115,12 @@ int main() {
         for (size_t k = 0; k < w.teams.size(); ++k)
           if (is_club_team(w.teams[k]) && std::find(w.teams[k].roster.begin(), w.teams[k].roster.end(), i) != w.teams[k].roster.end()) { c = int(k); break; }
         at_club += c >= 0;
+        month1 += c >= 0 && w.players[i].contract_month == 1;
         same_club += c >= 0 && c == club_before[i];
       }
       std::printf("probe 51 leavers: %zu flagged, %zu reset to 16, %zu at a club, %zu at the same club (game: 531 leavers, 546 resets; 436 at a club, 384 at the same one)\n", flagged.size(), reset, at_club, same_club);
       CHECK(flagged.size() >= 400 && reset * 100 >= flagged.size() * 98, "flagged %zu reset %zu", flagged.size(), reset);
+      CHECK(month1 * 100 >= at_club * 80, "regens at a club with a winter contract: %zu of %zu (game 406 of 435)", month1, at_club);
       CHECK(at_club * 100 >= reset * 74 && at_club * 100 <= reset * 86 && same_club * 100 >= reset * 62 && same_club * 100 <= reset * 82, "at a club %zu, the same club %zu of %zu", at_club, same_club, reset);
     }
   }

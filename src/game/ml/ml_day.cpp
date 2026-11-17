@@ -2204,6 +2204,19 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
 // mark: summer-window deals set +0x13C bits 4 and 5 on the mover (probe 43: 41 of 41, 34 of 34, 51 of 51 movers; probe 47 preseason: 22 of 22, 28 of 28,
 // 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
 int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
+// The month a contract signed at club `team` ends in: 1 (31 January) when most of its players' contracts do, else 8 (31 August). The game's calendar is the club's league's; this is the
+// proxy the switch's regens already use (515 of 515 on probe 48). Dumps: of the movers of the July and August 2021 windows 147 of 487 permanent (30 percent), 75 of 238 loans and 64 of 159 free
+// signings (40 percent) hold a month-1 contract; the regens placed on 1 January 2023 406 of 435, on 1 July 2022 30 of 496; club players with a month-1 contract 6,356 (June 2021), 6,319 (July 2022), 6,442 (Jan 2023).
+int club_contract_month(const World& w, uint32_t team) {
+  size_t winter = 0, total = 0;
+  for (uint32_t o : w.teams[team].roster) {
+    const Player& q = w.players[o];
+    if (!q.contract_year) continue;
+    ++total;
+    winter += q.contract_month == 1;
+  }
+  return total && 2 * winter > total ? 1 : 8;
+}
 size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark = true) {
   for (const auto& d : deals) {
     if (d.from >= 0) {
@@ -2221,7 +2234,7 @@ size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer:
     pl.f14a &= ~6u;  // a deal ends the listing (probe 42: 24 of 24 listed movers)
     if (d.kind != pes::transfer::DealKind::Loan && d.contract_end_year) {
       pl.contract_year = d.contract_end_year;
-      pl.contract_month = 8;
+      pl.contract_month = club_contract_month(w, d.to);  // ours (proxy): a month-8 contract for everybody let the winter population die out, and with it the winter retirements
     }
     // A loan (probe 42 and 43: +0x16C set and +0x14A bit 0 set on 565 of 565 and 428 of 428 loaned players, none on others; the owner in +0x160 is the
     // club he left, and a player loaned out again keeps his parent (FINDINGS 2026-11-07: 13 of 38); contract and wage stay, FINDINGS 2026-11-07). The end is the last day of
@@ -2762,7 +2775,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       w.teams[to].roster.push_back(idx);
       p.club164 = w.teams[to].handle;  // as the switch's regens (probe 45 to 46: 411 of 474)
       p.contract_year = w.year + 1 + int(rng.below(3));
-      p.contract_month = 8;
+      p.contract_month = club_contract_month(w, to);  // probe 51: 406 of the 435 regens placed on 1 January 2023 have a month-1 contract
     } else {
       p.w13c |= rng.below(261) < 147 ? 1u : 2u;  // free regen states 1 and 2 (147 / 114)
     }

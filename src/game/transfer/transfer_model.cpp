@@ -14,6 +14,9 @@ constexpr int kTiers = 11;
 // while it stays above it minus kSellSlack.
 constexpr int kTierTarget[kTiers] = {26, 34, 33, 35, 33, 32, 32, 30, 28, 27, 29};
 constexpr int kSellSlack = 5, kSellFloor = 20, kTopUpSlack = 6;
+// A club with this many goalkeepers buys no further one by a deal. Ours: the dumps hold 8 to 15 clubs with 6 or more keepers (docs/transfer-model-metrics.md); sellers
+// keep 3, and with nothing stopping buyers the stock of 6-keeper clubs grew from 10 to 40-53 in 20 seasons.
+constexpr int kMaxKeepersToBuy = 5;
 // Buyer weight by tier = deals per club in July 2021 (x10): permanent, loan, free. Ours (calibrated).
 constexpr int kPermBuyW[kTiers] = {7, 15, 18, 21, 12, 18, 13, 10, 8, 6, 5};
 constexpr int kLoanBuyW[kTiers] = {1, 1, 2, 7, 2, 6, 3, 5, 5, 7, 4};
@@ -117,6 +120,7 @@ Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d
     size_t i = size_t(below(r, int(c.squad.size())));
     const Player& p = c.squad[i];
     if (p.on_loan || !can_sell(c, p) || (group >= 0 && p.group != group)) continue;
+    if (p.group == int(PosGroup::GK) && count_group(buyer, int(PosGroup::GK)) >= kMaxKeepersToBuy) continue;  // ours, see below
     if (want_listed && !(p.listed & flag)) continue;
     ++found;
     int score = std::abs(p.rating - buyer.rating - want_d) + 2 * std::abs(buyer.rating - c.rating - want_s);
@@ -178,8 +182,36 @@ bool sign_free_to(World& w, Club* b, int group, competition::Xorshift128& r, std
   return true;
 }
 
+// A free signing fills a need: the game's two free-agent paths are quotas (FillSquadTo18 and TopUpPositions, squad_need.h), so a club well over its size
+// target (more than 2 above: the dumps' July 2021 signings go to clubs at their median size, so the target itself is no cut-off) with every position group
+// at its minimum does not sign one. The per-day counts below are what the game's needs produced in 2021 and 2022;
+// run open-loop on a later state they kept signing into full squads (a 20-season run: squads and the keeper stock grew, the pool ran empty from
+// season 15), so a day's count is now an upper bound: a buyer is picked among the clubs with a need, and nobody signs when no club has one.
+// Ours (closed-loop on the model's own targets); the 2021 and 2022 summer counts are kept when the squads are as short as the dumps' were.
+Club* pick_needy_buyer(World& w, competition::Xorshift128& r) {
+  std::vector<double> wt(w.clubs.size());
+  double total = 0;
+  for (size_t i = 0; i < w.clubs.size(); ++i) {
+    const Club& c = w.clubs[i];
+    const int n = int(c.squad.size());
+    const double need = n >= kHardCap ? 0 : n < kSquadFloor ? 10 : n < target_of(c) - 1 ? 3 : n <= target_of(c) + 2 || need_group(c) >= 0 ? 1 : 0;
+    total += wt[i] = kFreeBuyW[tier_of(c)] * need;
+  }
+  if (total <= 0) return nullptr;
+  double x = unit(r) * total;
+  for (size_t i = 0; i < wt.size(); ++i) { if (x < wt[i]) return &w.clubs[i]; x -= wt[i]; }
+  return &w.clubs.back();
+}
+
+// The pool is the stock the signings come from: below the level the game's dumps hold (kPoolRef, the mean of its five dumps, 1,181 to 1,358 free players
+// not counting the youth pool) a day's signing finds a suitable free agent with probability pool / kPoolRef (the game's searches sample candidate pools of
+// that size, FINDINGS 2026-11-15, probable; the scaling is ours). Without it the open-loop daily counts, calibrated at a pool of 1,200, drained the pool to
+// about 80 in 20 seasons while the releases they depend on fell (docs/ml-audit-2026-11-16.md, 20-season stress test).
+constexpr double kPoolRef = 1230;
+
 void sign_free(World& w, competition::Xorshift128& r, std::vector<Deal>& out) {
-  if (Club* b = pick_buyer(w, kFreeBuyW, r)) sign_free_to(w, b, need_group(*b), r, out);
+  if (double(w.pool.size()) < kPoolRef && unit(r) * kPoolRef >= double(w.pool.size())) return;
+  if (Club* b = pick_needy_buyer(w, r)) sign_free_to(w, b, need_group(*b), r, out);
 }
 
 // Squads under what the search works to (squad_need.h) or under their tier's size minus kTopUpSlack sign a free agent, up to `per_club` each: the

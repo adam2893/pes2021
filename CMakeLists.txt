@@ -180,6 +180,10 @@ foreach(t weekly_roll dev_sample season_development regen renewal youth_intake)
   set_tests_properties(${t} PROPERTIES SKIP_RETURN_CODE 77)
 endforeach()
 
+add_executable(ml_calendar_test tests/game/ml_calendar_test.cpp)
+target_link_libraries(ml_calendar_test PRIVATE pes_game pes_engine)
+add_test(NAME ml_calendar COMMAND ml_calendar_test)
+
 add_executable(injury_countdown_test tests/game/injury_countdown_test.cpp)
 target_link_libraries(injury_countdown_test PRIVATE pes_game pes_engine)
 add_test(NAME injury_countdown COMMAND injury_countdown_test)

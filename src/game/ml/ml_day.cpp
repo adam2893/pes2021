@@ -36,24 +36,18 @@ using pes::competition::Xorshift128;
 // neither draw block, day 179 (id 103) has both. shortcut: one sample; replace with the game's rule when read.
 constexpr int kNoUserPassReg = 108;
 
-// Days since 1970-01-01 of a proleptic Gregorian date, and back.
-int64_t days_from_civil(int y, int m, int d) {
-  y -= m <= 2;
-  const int64_t era = (y >= 0 ? y : y - 399) / 400;
-  const int64_t yoe = y - era * 400;
-  const int64_t doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
-  const int64_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-  return era * 146097 + doe - 719468;
-}
+// The game's calendar has no 29 February: every date add in the ML code uses February = 28 (inline month-length masks, Date_DaysBetween
+// 0x140AC53D0), the month table at 0x142979940 maps a date to a day index 0..364 (FUN_1414c90f0, February 31..58) and the per-day record table
+// at edit+0x16038A8 holds 365 slots (0x16D). So day_number counts 365-day years and 1 March is day 59 in every year, a leap year included.
+// Day numbers are days since 1 January 0 on that calendar (only differences and the inverse matter).
+constexpr int kMonthStart[13] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365};
+int64_t days_from_civil(int y, int m, int d) { return int64_t(y) * 365 + kMonthStart[std::clamp(m, 1, 12) - 1] + d - 1; }
 uint32_t date_from_day_number_impl(int64_t z) {
-  z += 719468;
-  const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
-  const int64_t doe = z - era * 146097;
-  const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-  const int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-  const int64_t mp = (5 * doy + 2) / 153;
-  const int d = int(doy - (153 * mp + 2) / 5 + 1), m = int(mp < 10 ? mp + 3 : mp - 9);
-  return make_date(int(yoe + era * 400 + (m <= 2)), m, d);
+  const int64_t y = (z >= 0 ? z : z - 364) / 365;
+  const int doy = int(z - y * 365);
+  int m = 1;
+  while (m < 12 && doy >= kMonthStart[m]) ++m;
+  return make_date(int(y), m, doy - kMonthStart[m - 1] + 1);
 }
 
 // Captures the bounds a block draws while forwarding them to a trace the caller may have set.

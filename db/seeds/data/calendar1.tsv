@@ -1,0 +1,5 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x142979940	table	Date_MonthTable	probable	no	12 triples of u32 {month, first day index, last day index}: 1/0/30, 2/31/58, 3/59/89, 4/90/119, 5/120/150, 6/151/180, 7/181/211, 8/212/242, 9/243/272, 10/273/303, 11/304/333, 12/334/364: 365 days, February 28 in every year; read by Date_ToDayIndex and Date_FromYearDay (2026-11-17)
+0x140ac54c5	site	Date_DaysBetween@MonthMask0xA50	probable	no	mask of the 30-day months (bits 4, 6, 9, 11) next to a fixed February of 28; 111 such loads in 86 functions use the same inline month length, none has a leap rule (found by byte search, 2026-11-17)
+0x141300de6	site	ML_DayStep_Outer@MonthMask0xA50	probable	no	inline date add (days to the next month end, carry): February 0x1c, 30-day months by the 0xA50 mask, else 31; no leap rule (read 2026-11-17)
+0x1413012af	site	ML_DayStep_Outer@MonthMask0xA50_b	probable	no	second inline date add of the same shape, inside the loop over the 13,000 records at edit+0xE9FF0C (read 2026-11-17)

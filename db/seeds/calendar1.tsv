@@ -1,0 +1,3 @@
+# pc_addr	name	confidence	reviewed	evidence (calendar, main session 2026-11-17)
+0x1414c90f0	Date_ToDayIndex	probable	no	date word -> day index 0..364: scans the 12 triples at 0x142979940 for the month byte and returns first_day + day - 1 (0 when the month is not found); callers Date_HasCalendarEvent, 0x141575760, 0x1415754d0; no 29 February (read 2026-11-17)
+0x1414c9270	Date_FromYearDay	probable	no	(year u16, day index) -> date word: finds the month whose [first, last] holds the index, day = index - first + 1; an index past 364 falls to month 1 day 1 and is clamped by the 28/30/31 month mask; callers BuildRankings (ML creation date), 0x141575e80, 0x141575ea0 (read 2026-11-17)

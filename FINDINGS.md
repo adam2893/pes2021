@@ -2243,3 +2243,32 @@ Commits ae0e488 to 6a9a8a9. Full ctest with game data: 54 of 54.
 - **Winter refills** now skip the days on which the game signs nobody. The audit's free signings from 20 December to 5 February run 49 to 73, against the game's 72 plus 24 on 1 January. The earlier 136 came from the unswitched March 2021 test world, whose squads are thin.
 - **The daily deal step runs once per `MatchSim_RunDay` pass (probable).** Probe 51's 96 deals on 31 August 2022 come from six passes on that date: the DAY line for day 242 repeats five times, with 8 to 25 deals per pass. Probe 43 had one pass per day and no deals on 31 August. This is not a deadline spike, so it is not modelled.
 - **Open:** winter releases are low; month-1 contracts are signed with the same year as month-8 ones, whereas the game's switch regens add a year.
+
+## 2026-11-17: 20-season stress test; the ML calendar has no 29 February (Track B static, Track C)
+
+Commits 77d2e4a to be3095e (stress test) and 40beb0e to 0f9c052 (fixes). The report is in `docs/ml-audit-2026-11-16.md`, sections "20-season stress test" and "After fixes". The runs are `tests/behaviour/audit/stress20_*{,_v2}.tsv`, analysed with `src/tools/stress_report.py`. The audit gained `PES_AUDIT_SEED` and player-record capacity metrics. Full ctest with game data: 55 of 55.
+
+- **Stress test, before fixes.** Four 20-season runs: cpu with the default seed, cpu with seed 20261117, idle, and cpu from probe 51 dump 12. None crashed, none had an invalid reference, and none ran out of record slots (17,289 slots, all used, none created or lost). 12 of the 13 family failures per run came from the leap-year calendar, and the free pool collapsed from about 1,150 to 70–85.
+- **The ML calendar has 365 day indexes every year (probable, code only).**
+  - `Date_MonthTable` 0x142979940 holds 12 triples {month, first index, last index}. February runs 31 to 58 and December ends at 364.
+  - `Date_ToDayIndex` 0x1414C90F0 and `Date_FromYearDay` 0x1414C9270 convert through it. `Competition_MLSetup_BuildRankings` 0x1412695B0 stores the day word (+0x1642A1C), the year (+0x1642A1E) and the date (+0x1642A24) through them.
+  - Every inline date add found uses February = 28 and the 30-day-month mask 0xA50, with no leap rule: 111 loads in 86 functions, including two in `ML_DayStep_Outer` 0x1413007D0.
+  - The routine that advances the day word each ML day was not found in plain code, so this is "probable", not "confirmed". The dumps (2020 to 2023) hold no 29 February.
+  - The engine now uses 365-day years: 28 February 2024 is index 58, 1 March is 59 and 31 December is 364. The `ml_calendar` test checks all 365 days of 2023 to 2025 against the transcribed conversions. The leap-year 31 December build is reached by the normal day sequence, with no catch-up.
+- **Free pool (cause probable, fixes ours).**
+  - In 2021 and 2022 the model's pool flows match the game's dumps: winter leavers 562 against 531, placed regens 447 against 443, and 1 September expiries 136/74 against 151/92.
+  - Free signings ran at about 385 a year whatever the pool size, while the expiry inflow shrank (136, 74, 47, 28, 20) as the near-term contract cohorts emptied. Contract lengths do not drift (mean 2.94 to 2.99, game 2.95).
+  - CPU renewals run 8 to 15% above the game's counts. Correcting that alone did not stop the fall, so it is not in.
+  - **Calibrated (our fixes):**
+    - free signings go only to a club with a need, and never into a squad of 40;
+    - a daily free signing succeeds with probability pool/1,230 while the pool is under 1,230 (the game's five-dump mean);
+    - a club with 5 keepers buys no more keepers.
+
+    This is a labelled approximation of a mechanism not yet read (probably the cached club plan keeping the near-term contract cohorts full).
+  - **Effect:** the pool now stays at 804 to 1,184 in all runs and is flat after season 14. That is still about 300 below the game's 1,181 to 1,358. Clubs with 6 or more keepers number 6 to 13 (game 8 to 15).
+- **World Cup 2026 (class b: entrants not generated).**
+  - It is scheduled: include key 10 of regs 34 and 35 gives 5 August 2025, and the step is reached.
+  - Our `done` guard stays set because the 2022 records are never freed. The entrants would still be the 2022 cycle's, since the build of the qualifier regulations 36 to 40 (include key 11, 5 August 2024) has no model code and has not been read.
+  - Lifting the guard alone would file a wrong tournament, so it is left open.
+- **After fixes:** each run has 1 family failure (World Cup 2026); every other season and calendar family is `ok` in all years. Mean rating (68.8 to 65.2), age and wage still drift, with no game reference after 2023.
+- **Open:** the key-11 qualifier build; what keeps the game's near-term contract cohorts full; the day-advance routine; `club_starter_slot_invalid_or_duplicate` (3 to 94); the `slots_empty_t*` duplicate-place shortcut; idle-user club decay.

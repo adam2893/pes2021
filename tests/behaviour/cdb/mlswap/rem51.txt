@@ -1,0 +1,5 @@
+$$ MLTransfer_Player_RemoveFromTeam entry: rdx = move record (player ref at +4), with the ML date.
+r $t12 = poi(poi(0x143705e10)+0x48)
+.printf "REM date=%08x ret %p rec %p\n", dwo(@$t12+0x1642a24), poi(@rsp), @rdx
+.if (@rdx != 0) { dq @rdx L8 }
+gc

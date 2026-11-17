@@ -1,0 +1,9 @@
+$$ Breakpoints (also the thread-creation handler).
+ba0 e1 0x141333ad0 "$$>< C:/games/PES2021/probe6/day51.txt"
+ba1 e1 0x140f132a0 "$$>< C:/games/PES2021/probe6/msg51.txt"
+ba2 e1 0x140f13e90 "$$>< C:/games/PES2021/probe6/add51.txt"
+ba3 e1 0x140f142b0 "$$>< C:/games/PES2021/probe6/rem51.txt"
+sxe -c "$$>< C:/games/PES2021/probe6/ct51.txt" ct
+sxd ld
+bl
+gc

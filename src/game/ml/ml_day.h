@@ -127,7 +127,7 @@ struct World {
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
-  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0, below = -1; };  // w76 = row +0x76 (parent id), kind = +0x80, type = +0x84, below = +0x7E (the division below, the relegation target; -1 none); regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0, below = -1; uint32_t w230 = 0; };  // w230 = row +0x230 (the pot draw's sort key: 1 = national ranking, 0 = club ranking); w76 = row +0x76 (parent id), kind = +0x80, type = +0x84, below = +0x7E (the division below, the relegation target; -1 none); regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
   std::map<int, RegWords> reg_words;               // by regulation id
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
   std::vector<std::pair<uint32_t, uint32_t>> nation_ranking;  // national ranking (edit+0x167348C): team handle, rank (1 = best)
@@ -278,6 +278,7 @@ struct MlTables {
   };
   std::vector<uint8_t> date_case_of;
   std::map<uint32_t, DateCaseStore> date_cases;
+  std::map<int, std::vector<int>> include_regs;           // the include table (0x14298CB60) by event key: regulation ids in table order (key 10: the World Cup, key 11: its qualifiers)
   std::vector<int> year_turn_regs;                         // regulations of the season events due on day 0 (include table keys 1, 2 and 4): their records are freed on 1 January
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&

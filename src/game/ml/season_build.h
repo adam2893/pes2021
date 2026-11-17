@@ -54,9 +54,9 @@ std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t);
 // Files the fixtures of `reg` for `list` (type 1: league, type 3: knockout) at the lowest free record indices; the caller has freed the
 // regulation's old records (run_season_build frees all touched regulations first). Sets w.reg_teams[reg]. Returns the new record indices (file_match
 // draws are made in index order when `file_draws`). fidelity: exact for the record shape on probe 47 (sides where the list is the game's).
-// calendar_year != 0: dates count from 1 January of that year (calendar-year regulations).
+// calendar_year != 0: dates count from 1 January of that year (calendar-year regulations); roll_day != 0: a day from that number on counts from 1 January of the year before.
 std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, const std::vector<uint32_t>& list,
-                                        pes::competition::Xorshift128& rng, bool file_draws = true, size_t* undated = nullptr, int calendar_year = 0);
+                                        pes::competition::Xorshift128& rng, bool file_draws = true, size_t* undated = nullptr, int calendar_year = 0, int roll_day = 0);
 
 // Runs the whole build on the world (call once after run_day has reached 1 July, with run_season_switch).
 SeasonBuildReport run_season_build(World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>* keys = nullptr,
@@ -72,5 +72,25 @@ SeasonBuildReport run_season_build(World& w, const MlTables& t, pes::competition
 // `given` here holds final lists (the game's order, a test that replays the step): they are not sorted or drawn again, unlike the July build's.
 SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>* keys = nullptr,
                                  const std::map<int, std::vector<uint32_t>>& given = {});
+
+// The World Cup qualifiers (regs 36 to 40 and their group children; include table key 11, event day 216 = 5 August of 2020, 2024, 2028 ...).
+// Read 2026-11-17: Competition_Season_YearTurnStepC 0x141366070 (key 11) -> FUN_14135E760 per reg 0x24..0x28 -> FUN_141556200 (entrant picker) ->
+// DrawByRegulation -> FUN_1415299B0 (pot draw) -> Competition_Season_StoreEntrants (children get equal slices, FUN_141545F00), then FillEntrantLists
+// (ResetRegulation frees every record of the key's regulations) and RegisterAll (records in include-table order).
+//  * entrants: the regulation's entry key (0x14150C930: regs 36..40 -> keys 0, 2, 3, 4, 1), teams with 11 or more squad players, the best
+//    +0x30C & 0x7F by national ranking (user-controlled sides first); matches the 2021 lists of probe 38 (68 of 68 teams, 5 of 5 regulations).
+//  * groups: +0x304 >> 24 & 0x3F groups, one team per pot of the ranking-sorted list, pots shuffled (the order inside a pot is random).
+//  * dates (inferred): the date cases 12 to 15 (0x14298E480, 0x14298E4D0, 0x14298E550, 0x14298E630) are day numbers; a day before 216 falls in year + 1,
+//    the rest in `year` (2020-21 records of probe 38: every one of 90 + 30 + 20 + 12 + ... dates). `given` replaces a master's picked list (a test).
+struct WcBuildReport {
+  size_t records_freed = 0, lists_set = 0, regs_filed = 0, records_filed = 0, undated = 0;
+};
+WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, pes::competition::Xorshift128& rng,
+                                  const std::map<int, std::vector<uint32_t>>& given = {});
+// The entrants of one qualifier regulation (36 to 40) in group order (see above); empty when the entry key or the regulation is missing.
+std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, pes::competition::Xorshift128& rng);
+// ResetRegulation of every regulation of an include-table event key: frees their records and lists. Returns the records freed.
+// (Key 10: the World Cup's regs 34 and 35 and the eight group children, freed on 5 August of the year before the next tournament.)
+size_t free_include_key(World& w, const MlTables& t, int key);
 
 }  // namespace pes::ml

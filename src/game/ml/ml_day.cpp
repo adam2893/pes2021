@@ -1940,6 +1940,17 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
 
+  // World Cup qualifiers (regs 36 to 40, include key 11, event day 216 of 2020, 2024, 2028 ...): the entrants are picked by national ranking from the
+  // entry keys, drawn into groups and filed (build_wc_qualifiers, season_build.h). The step before 2021 is not in any capture; the build is checked
+  // against the 2021 lists and records of probe 38 (ml_wc_qual).
+  if (t.date_cases.count(12) && t.include_regs.count(11)) {
+    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
+    const int ny = int(nd & 0xFFFF);
+    const int64_t d5 = day_number(make_date(ny, 8, 5));
+    if ((ny & 3) == 0 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(36))
+      block(Block::Filing, 36, [&] { build_wc_qualifiers(w, t, ny, rng); });
+  }
+
   // World Cup group stage (reg 34, children (k << 10) | 34): season event 10 (day 216 = 5 August, year low bits 1: 2021, 2025 ...)
   // runs FUN_14135D830 (0x14135D830, read): the first N of every child group of regs 36 to 40 (N = child +0x304 bits 20-23)
   // goes to DrawByRegulation(0x22) = Competition_WorldCup_Draw 0x14155B160 (ported: pes::competition::draw_world_cup) and
@@ -1951,9 +1962,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int ny = int(nd & 0xFFFF);
     const int64_t d5 = day_number(make_date(ny, 8, 5));
+    const bool wc_day = (ny & 3) == 1 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(34);
+    // The previous tournament's records and lists go first: FillEntrantLists runs ResetRegulation on every regulation of include key 10 (regs 34, its
+    // eight children and 35; probable, the same mechanism as the 1 January purge; no capture has an earlier tournament on 5 August, probe 43/44 had none).
+    if (wc_day) free_include_key(w, t, 10);
     bool done = false;
     for (const Match& m : w.matches) done = done || m.reg == 34 || (m.reg >= 1024 && (m.reg & 0x3FF) == 34);
-    if ((ny & 3) == 1 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(34) && !done) {
+    if (wc_day && !done) {
       std::vector<uint32_t> in;
       for (int parent = 36; parent <= 40; ++parent)
         for (const auto& [id, rw] : w.reg_words) {

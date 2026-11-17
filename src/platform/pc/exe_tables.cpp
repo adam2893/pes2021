@@ -365,6 +365,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       for (size_t i = 0; i < 246; ++i)
         if (std::find(keys.begin(), keys.end(), int32_t(pe_u32(inc, i * 20 + 16))) != keys.end())
           t.year_turn_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
+      for (size_t i = 0; i < 246; ++i) t.include_regs[int(pe_u32(inc, i * 20 + 16))].push_back(int(uint16_t(pe_u32(inc, i * 20))));
     }
   }
   // Season events due on day 181 (1 July): the 15 x {key, day, year, day2, year2} rows with day or day2 = 181 select the include
@@ -402,6 +403,9 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       {33, {{0x14298E820, 2}}, {}}, {40, {{0x142990830, 12}}, {}}, {41, {{0x14298E808, 2}}, {}},
       {58, {{0x1429901E0, 19}}, {{0x1429902E0, 6}, {0x1429902D0, 4}, {0x1429902C8, 2}}}, {59, {{0x142990420, 19}}, {{0x142990520, 6}, {0x142990510, 4}, {0x142990508, 2}}},
       {60, {{0x142990300, 23}}, {}}, {61, {{0x142990540, 23}}, {}},
+      // The World Cup qualifiers (regs 36 to 40, include key 11), read from 0x14157F810 (case 0x24 tail-calls 0x141583430, 0x14298E480 = its table; cases 0x25 to 0x28 copy the tables inline):
+      // 12 = Europe (6 rows), 13 (10), 14 (18), 15 (regs 39 and 40, 10); verbatim, no filter.
+      {12, {{0x14298E480, 6}}, {}}, {13, {{0x14298E4D0, 10}}, {}}, {14, {{0x14298E550, 18}}, {}}, {15, {{0x14298E630, 10}}, {}},
       // Case 56 (reg 160, the Chilean first-part playoff, case 0xA0 of 0x14157F810: 8 rows like reg 161's case 57, then the mode filter); the 14 records of reg 160 in probes 45 and 47 equal.
       {56, {{0x142990B80, 8}}, {}}};
     bool ok = bt.size() == 175;

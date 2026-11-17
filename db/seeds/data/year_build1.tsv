@@ -19,3 +19,8 @@
 0x142990300	table	Competition_Calendar_DatesCase60	confirmed	no	date case 60 (reg 168): 23 rows, verbatim; probe 46 records equal (2026-11-16)
 0x142990540	table	Competition_Calendar_DatesCase61	confirmed	no	date case 61 (reg 169): 23 rows, verbatim; probe 46 records equal (2026-11-16)
 0x142990b80	table	Competition_Calendar_DatesCase56_Reg160	confirmed	no	date list of reg 160 (the Chilean first-part playoff), case 0xA0 of 0x14157f810: 8 {day, round, flags} rows {132,46,0} {135,46,1} {142,52,0} {146,52,1} {170,53,0} {174,53,1} {170,54,0} {174,54,1}, then the regulation mode filter; the 14 records of reg 160 in probe 45 (2021) and probe 47 (2022) equal in round and date (ml_year_build, 2026-11-17)
+0x14298e480	table	Competition_Calendar_DatesCase12	confirmed	no	date case 12 (reg 36, Europe's qualifier groups): 6 {day, round, flags} rows, verbatim; the 96 records of the 8 groups equal probe 38 in slot, round, date and sides (ml_wc_qual, 2026-11-17)
+0x14298e4d0	table	Competition_Calendar_DatesCase13	confirmed	no	date case 13 (reg 37): 10 rows, verbatim; the 30 records equal probe 38 (ml_wc_qual, 2026-11-17)
+0x14298e550	table	Competition_Calendar_DatesCase14	confirmed	no	date case 14 (reg 38): 18 rows, verbatim; the 90 records equal probe 38 (ml_wc_qual, 2026-11-17)
+0x14298e630	table	Competition_Calendar_DatesCase15	confirmed	no	date case 15 (regs 39 and 40): 10 rows, verbatim; the 80 records equal probe 38 (ml_wc_qual, 2026-11-17)
+0x1428ef248	table	Competition_WorldCup_QualifierRegIds	probable	no	5 u16 ids 36 to 40 (the qualifier regulations), read by Competition_WorldCup_BuildGroups's second caller 0x14135f0b0; value read from the exe (2026-11-17)

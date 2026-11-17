@@ -110,7 +110,7 @@ std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t
         for (auto& r : v) r.day += 1;
       return v;
     }
-    case 2: case 25: case 30: case 34: case 37: case 60: case 61:  // verbatim list (30: id 85 only, the Italy promotion playoff 60, 61: ids 168, 169)
+    case 2: case 25: case 30: case 34: case 37: case 60: case 61: case 12: case 13: case 14: case 15:  // verbatim list (30: id 85 only, the Italy promotion playoff 60, 61: ids 168, 169, 12 to 15: the World Cup qualifiers, ids 36 to 40)
       return list(d.rows[0]);
     case 6: case 29: case 31: case 32: case 33: case 38: case 39: case 41: case 43: case 47:  // list, then the mode filter
       return reg.found ? apply_date_mode(list(d.rows[0]), reg.mode) : list(d.rows[0]);

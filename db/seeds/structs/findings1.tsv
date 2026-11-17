@@ -69,3 +69,6 @@ EditData	0x1819548	0x2bc0	ml_message_list	200 x 0x38	confirmed	a type 0x2E entry
 UserTrackerSlot	0x0	0x2	player_index	u16	confirmed	compared by UserClub_Tracker_FindSlot; 159 of 159 probe 49 event players (2026-11-15)
 UserTrackerSlot	0x4	0x4	player_id	u32	confirmed	0 on free slots; probe 49 dumps (2026-11-15)
 UserTrackerSlot	0x8	0x4	status	s32	probable	only 0 and 2 seen; type 10 tests == 2 (2026-11-15)
+RegulationRecord	0x307	0x1	pot_group_count	u8	probable	& 0x3F: the number of groups of the pot draw (0x1415299B0); 8, 1, 1, 2, 2 for regs 36 to 40, equal to their child counts and slice sizes in probe 38 (2026-11-17)
+RegulationRecord	0x30c	0x4	entrant_word	u32	probable	& 0x7F: the entrant count 0x14135E760 passes to the picker; 32, 6, 10, 10, 10 for regs 36 to 40 = the list sizes of probe 38 (2026-11-17)
+TeamRecord	0x41d	0x1	controller	u8	probable	0xFF = CPU side, else user controlled (the entrant picker puts those first; editdata.cpp reads it as the user flag) (2026-11-17)

@@ -513,8 +513,9 @@ static size_t emit_families(const std::string& pfx, int season_end_year, bool ca
     const std::string n = name;
     if (straddles(n) != calendar) continue;
     bool expected = expected_ever.count(n) != 0;
-    if (n == "world_cup" && !calendar) expected = season_end_year == 2023 || season_end_year == 2027;  // the tournament is in Nov-Dec 2022 / 2026
-    if (n == "world_cup_qual" && !calendar) expected = season_end_year == 2021;
+    if (n == "world_cup" && !calendar) expected = season_end_year % 4 == 3 && season_end_year >= 2023;  // the tournament is in Nov-Dec 2022 / 2026 / 2030 ...
+    // The qualifiers (include key 11, built on 5 August 2020 / 2024 / 2028 ...) play from September of the build year to July of the next: the seasons ending 2021, 2025, 2029 ...
+    if (n == "world_cup_qual" && !calendar) expected = season_end_year % 4 == 1 && season_end_year >= 2021;
     if (n == "user_exhibition") expected = false;  // only with a user club and only if the club won the Club World Cup
     const char* status = !expected ? "n/a" : !f.records ? "not_created" : f.played < f.records ? "unplayed" : f.finals_missing ? "no_winner" : "ok";
     if (expected && std::string(status) != "ok") ++fail;

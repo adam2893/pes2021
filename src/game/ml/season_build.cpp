@@ -54,8 +54,9 @@ std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w
 }
 
 // Days of the season below 180 fall in the next calendar year. calendar_year != 0: a calendar-year regulation, the day counts from 1 January of that year.
-uint32_t season_date(const World& w, int day, int calendar_year = 0) {
-  if (calendar_year) return date_from_day_number(day_number(make_date(calendar_year, 1, 1)) + day);
+// roll_day != 0 (with calendar_year): a day number from roll_day on belongs to the year before calendar_year (the World Cup qualifiers, see wc_qualifiers_build).
+uint32_t season_date(const World& w, int day, int calendar_year = 0, int roll_day = 0) {
+  if (calendar_year) return date_from_day_number(day_number(make_date(roll_day && day >= roll_day ? calendar_year - 1 : calendar_year, 1, 1)) + day);
   return date_from_day_number(day_number(make_date(w.year + (day < 180 ? 1 : 0), 1, 1)) + day);
 }
 
@@ -129,7 +130,7 @@ std::vector<uint32_t> split_group(const World& w, int group_reg, int first_phase
 }  // namespace
 
 std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, const std::vector<uint32_t>& list, Xorshift128& rng,
-                                        bool file_draws, size_t* undated, int calendar_year) {
+                                        bool file_draws, size_t* undated, int calendar_year, int roll_day) {
   const World::RegWords* rw = reg_of(w, reg);
   w.reg_teams[reg] = list;
   std::vector<Match> fresh;
@@ -151,7 +152,7 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
         m.home = lm.slot14;
         m.away = lm.slot18;
         m.date = 0xFFFFFFFFu;
-        if (const int d = day_of(lm.round, 2); d >= 0) m.date = season_date(w, d, calendar_year);
+        if (const int d = day_of(lm.round, 2); d >= 0) m.date = season_date(w, d, calendar_year, roll_day);
         else if (undated) ++*undated;
         set_rules(w, m, 2);
         fresh.push_back(m);
@@ -168,7 +169,7 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
         m.home = handle(km.slot14);
         m.away = handle(km.slot18);
         m.date = 0xFFFFFFFFu;
-        if (const int d = day_of(km.round, km.kind); d >= 0) m.date = season_date(w, d, calendar_year);
+        if (const int d = day_of(km.round, km.kind); d >= 0) m.date = season_date(w, d, calendar_year, roll_day);
         else if (undated) ++*undated;
         set_rules(w, m, int(km.kind));
         fresh.push_back(m);
@@ -522,6 +523,111 @@ SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng
 SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, Xorshift128& rng, const std::map<uint32_t, int>* keys,
                                  const std::map<int, std::vector<uint32_t>>& given) {
   return build_regs(w, t, calendar_build_regs(w, t), true, year, rng, keys, given);
+}
+
+size_t free_include_key(World& w, const MlTables& t, int key) {
+  size_t n = 0;
+  const auto it = t.include_regs.find(key);
+  if (it == t.include_regs.end()) return 0;
+  for (int r : it->second) {
+    if (!reg_of(w, r)) continue;
+    n += free_records(w, r).size();
+    w.reg_teams.erase(r);
+  }
+  return n;
+}
+
+namespace {
+// Competition_TeamList_SortByNationRank (0x14152DB50): exchange sort on the national ranking, best first; a team without a record ranks last.
+void sort_by_nation_rank(const World& w, std::vector<uint32_t>& l) {
+  const auto rank = [&](uint32_t h) {
+    for (const auto& [th, r] : w.nation_ranking) if (th == h) return r;
+    return 0xFFFFFFFFu;
+  };
+  for (size_t i = 0; i < l.size(); ++i)
+    for (size_t j = i + 1; j < l.size(); ++j)
+      if (rank(l[j]) < rank(l[i])) std::swap(l[i], l[j]);
+}
+// The entry key of each qualifier regulation (FUN_14150C930 0x14150C930: case 0x24 pushes key 0, 0x25 key 2, 0x26 key 3, 0x27 key 4, 0x28 key 1).
+constexpr int kQualEntryKey[5] = {0, 2, 3, 4, 1};
+}  // namespace
+
+// FUN_14135E760 -> FUN_141556200 (the entrant picker) -> FUN_1415299b0 (the pot draw), read 2026-11-17; see season_build.h.
+std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128& rng) {
+  std::vector<uint32_t> out;
+  const World::RegWords* rw = reg_of(w, reg);
+  const auto keys = w.entry_keys.find(reg >= 36 && reg <= 40 ? kQualEntryKey[reg - 36] : -1);
+  if (!rw || keys == w.entry_keys.end()) return out;
+  const size_t want = rw->w30c & 0x7F;
+  // Candidates: the key's team ids as team handles, teams with 11 or more squad players (team +0x424 bits 16-22; the roster length stands in for it).
+  std::vector<uint32_t> cand, user;
+  for (uint32_t id : keys->second)
+    for (const Team& tm : w.teams)
+      if (tm.handle >> 14 == id) {
+        if (tm.roster.size() >= 11) { cand.push_back(tm.handle); if (tm.user) user.push_back(tm.handle); }
+        break;
+      }
+  // User-controlled sides (+0x41D != 0xFF) go first, shuffled; then the rest by national ranking (the Master League game kind, 9 or 10).
+  pes::competition::shuffle_teams(user, rng);
+  sort_by_nation_rank(w, cand);
+  for (const auto* src : {&user, &cand})
+    for (uint32_t h : *src) {
+      if (out.size() >= want) break;
+      if (!contains(out, h)) out.push_back(h);
+    }
+  // The pot draw (DrawByRegulation 0x24 to 0x28 -> FUN_1415299B0): +0x307 & 0x3F groups; the list sorted by ranking (+0x230 = 1), cut into pots of
+  // that many, each pot shuffled; group g takes the g-th team of every pot; the groups follow each other.
+  const size_t groups = rw->w304 >> 24 & 0x3F;
+  if (groups == 0 || out.size() % groups != 0) return out;
+  sort_by_nation_rank(w, out);
+  std::vector<uint32_t> flat;
+  for (size_t i = 0; i < out.size(); i += groups) {
+    std::vector<uint32_t> pot(out.begin() + std::ptrdiff_t(i), out.begin() + std::ptrdiff_t(i + groups));
+    pes::competition::shuffle_teams(pot, rng);
+    flat.insert(flat.end(), pot.begin(), pot.end());
+  }
+  const size_t per = out.size() / groups;
+  std::vector<uint32_t> dealt;
+  for (size_t g = 0; g < groups; ++g)
+    for (size_t r = 0; r < per; ++r) dealt.push_back(flat[r * groups + g]);
+  return dealt;
+}
+
+WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, Xorshift128& rng, const std::map<int, std::vector<uint32_t>>& given) {
+  WcBuildReport R;
+  const auto inc = t.include_regs.find(11);
+  if (inc == t.include_regs.end()) return R;
+  std::vector<int> regs;
+  for (int r : inc->second) if (reg_of(w, r)) regs.push_back(r);
+  // ResetRegulation on every regulation of the key (FillEntrantLists), then the stored lists: the five masters' picks and their children's equal slices.
+  for (int r : regs) { R.records_freed += free_records(w, r).size(); w.reg_teams.erase(r); }
+  std::map<int, std::vector<uint32_t>> lists;
+  for (int m = 36; m <= 40; ++m) {
+    if (std::find(regs.begin(), regs.end(), m) == regs.end()) continue;
+    const auto g = given.find(m);
+    lists[m] = g != given.end() ? g->second : wc_qualifier_entrants(w, m, rng);
+    std::vector<int> kids;
+    for (const auto& [id, c] : w.reg_words) if (id != m && c.w76 == m) kids.push_back(id);  // ascending ids, as the game's child order (probe 38: 1063, 2087)
+    if (kids.empty() || lists[m].size() % kids.size() != 0) continue;
+    const size_t per = lists[m].size() / kids.size();
+    for (size_t k = 0; k < kids.size(); ++k)
+      lists[kids[k]].assign(lists[m].begin() + std::ptrdiff_t(k * per), lists[m].begin() + std::ptrdiff_t((k + 1) * per));
+  }
+  // RegisterAll in include-table order: parents keep their list, group children file their league fixtures in the lowest free slots.
+  // Dates: the date case's day numbers count from 1 January of year + 1, from the event day (5 August, day 216) on from 1 January of `year`.
+  for (int r : regs) {
+    const auto it = lists.find(r);
+    if (it == lists.end()) continue;
+    ++R.lists_set;
+    if (reg_of(w, r)->type == 1) {
+      const auto recs = refile_regulation(w, t, r, it->second, rng, true, &R.undated, year + 1, 216);
+      R.regs_filed += !recs.empty();
+      R.records_filed += recs.size();
+    } else {
+      w.reg_teams[r] = it->second;
+    }
+  }
+  return R;
 }
 
 }  // namespace pes::ml

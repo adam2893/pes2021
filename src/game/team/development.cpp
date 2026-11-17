@@ -122,10 +122,24 @@ void apply_season_development_exact(DevPlayer& p, const SeasonDevTables& t, int 
   }
 }
 
-bool retires(int age, competition::Xorshift128& rng) {
+bool retires(int age, competition::Xorshift128& rng, double scale) {
   if (age < 27) return false;
   const int k = std::min(age - 27, int(std::size(kRetire)) - 1);
-  return int(rng.below(1000)) < kRetire[k];
+  return double(rng.below(1000)) < double(kRetire[k]) * scale;
+}
+
+double RetireScale::weight(int age, int rating) {
+  const double k = 0.5 * std::exp(-0.231 * (std::min(age, 45) - 28));
+  return std::exp(-k * std::max(0.0, rating - 70.5));
+}
+void RetireScale::add(int age, int rating) {
+  const size_t a = size_t(std::clamp(age, 0, 45));
+  sum_[a] += weight(age, rating);
+  ++n_[a];
+}
+double RetireScale::of(int age, int rating) const {
+  const size_t a = size_t(std::clamp(age, 0, 45));
+  return n_[a] ? weight(age, rating) / (sum_[a] / n_[a]) : 1.0;
 }
 
 DevPlayer make_regen(competition::Xorshift128& rng) {

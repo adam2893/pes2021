@@ -112,5 +112,16 @@ int main(int argc, char** argv) {
     if (sd == 0) std::printf("delta share 0/1/2+ fx %.1f/%.1f/%.1f model %.1f/%.1f/%.1f; regen mean fx %.2f model %.2f\n",
         100 * fxHist[0] / fxTot, 100 * fxHist[1] / fxTot, 100 * fxHist[2] / fxTot, 100 * hist[0] / tot, 100 * hist[1] / tot, 100 * hist[2] / tot, fxMean, mean);
   }
+  {  // RetireScale: the scale averages 1 over the candidates of an age (the number retiring stays the age model's) and falls with the rating
+    RetireScale rs;
+    const int ratings[] = {60, 64, 68, 70, 72, 74, 76, 80};
+    for (int r : ratings) rs.add(30, r);
+    double mean = 0;
+    for (int r : ratings) mean += rs.of(30, r) / 8;
+    CHECK(std::fabs(mean - 1.0) < 1e-9, "scale mean %.6f", mean);
+    CHECK(rs.of(30, 60) == rs.of(30, 64) && rs.of(30, 64) > rs.of(30, 72) && rs.of(30, 72) > rs.of(30, 76), "scale not monotone");
+    CHECK(rs.of(41, 70) == 1.0, "no candidates: scale 1");
+    CHECK(RetireScale::weight(28, 75) < RetireScale::weight(34, 75), "the weight falls less with age");
+  }
   return fails ? 1 : 0;
 }

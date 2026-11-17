@@ -717,6 +717,8 @@ bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& re
 
 // The 1 January step's contract, retirement-flag and transfer pass (defined with the season switch below).
 void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year);
+// The season development again on 1 January, after the ageing (defined next to run_winter_switch).
+void winter_development(World& w, const MlTables& t, Xorshift128& rng);
 
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
   DayReport local;
@@ -1780,6 +1782,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     run_winter_switch(w, t, rng, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF));
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
       if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
+    winter_development(w, t, rng);
     // The season events due on day 0 (include table keys 1, 2 and 4: calendar-year leagues, the Libertadores and AFC
     // families) rebuild their regulations: ResetRegulation (0x141363040, from FillEntrantLists) frees every match record
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
@@ -2400,11 +2403,15 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   }
   const bool after_30_june = winter_flags >= 100;  // probe 42: 1 before the 30 June roll, 562 after it
   std::vector<uint32_t> retirees, left;
+  // Without flags the age model decides, weighted by rating (RetireScale: the game's flagged players are the lower-rated of their age; ours, calibrated).
+  pes::team::RetireScale age_scale;
+  if (!flags && t.rating.complete())
+    for (uint32_t idx = 0; idx < n; ++idx) if (w.dev[idx].present && club_of[idx] >= 0 && w.players[idx].age >= 27) age_scale.add(w.players[idx].age, rating_of(w, idx, t));
   for (uint32_t idx = 0; idx < n; ++idx) {
     if (!w.dev[idx].present) continue;
     const Player& p = w.players[idx];
     bool retire = flags ? (p.w13c >> 26 & 1) && (!after_30_june || club_of[idx] < 0 || p.contract_month == 8)
-                        : club_of[idx] >= 0 && pes::team::retires(p.age, rng);
+                        : club_of[idx] >= 0 && pes::team::retires(p.age, rng, p.age >= 27 && t.rating.complete() ? age_scale.of(p.age, rating_of(w, idx, t)) : 1.0);
     // Retirement_PostPlayerLeaves (0x140FD0F20, read) also posts the leave message for a record in state 3 (+0x13C & 0xF) of
     // age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players.
     if (!retire && (p.w13c & 0xF) == 3 && p.age >= 20) retire = true;
@@ -2466,12 +2473,17 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   }
   // 4. Winter retirement flags for the 1 February window, rolled on 30 June (probe 42: 562 of the 6,251 month-1 club
   // players, from 7 % at 27 to 38 % at 36, none under 26). Rolled here when the world does not hold them yet.
-  if (!after_30_june)
+  if (!after_30_june) {
+    pes::team::RetireScale winter_scale;  // by rating as the summer flag (see RetireScale)
+    auto candidate = [&](uint32_t idx) { return w.dev[idx].present && !regen[idx] && club_of[idx] >= 0 && w.players[idx].contract_month == 1 && w.players[idx].age >= 26; };
+    if (t.rating.complete()) for (uint32_t idx = 0; idx < n; ++idx) if (candidate(idx)) winter_scale.add(w.players[idx].age, rating_of(w, idx, t));
     for (uint32_t idx = 0; idx < n; ++idx) {
       Player& p = w.players[idx];
-      if (!w.dev[idx].present || regen[idx] || club_of[idx] < 0 || p.contract_month != 1 || p.age < 26) continue;
-      if (int(rng.below(1000)) < std::min(450, 35 * (p.age - 25))) p.w13c |= 1u << 26;
+      if (!candidate(idx)) continue;
+      const double sc = t.rating.complete() ? winter_scale.of(p.age, rating_of(w, idx, t)) : 1.0;
+      if (double(rng.below(1000)) < std::min(450, 35 * (p.age - 25)) * sc) p.w13c |= 1u << 26;
     }
+  }
   // 5. Contract renewals of CPU clubs (behaviour model, probe 42: 2,700 of 8,700 summer and 600 of 6,250 winter contracts
   // that were not retiring were extended): see kRenewPct. The user club's contracts are not touched (the user decides).
   if (!exact_renew) for (Team& tm : w.teams) {
@@ -2685,14 +2697,22 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
     left[idx] = 1;
     club_of[idx] = -1;
   }
-  // 2. The summer flag (ages are those before the 1 January ageing; this runs before it).
+  // 2. The summer flag (ages are those before the 1 January ageing; this runs before it). By rating as the others (RetireScale, per row).
+  pes::team::RetireScale flag_scale[2];
+  auto flag_row = [&](uint32_t idx) {  // -1 = not a candidate
+    const Player& p = w.players[idx];
+    if (!w.dev[idx].present || left[idx] || (p.w13c >> 26 & 1) || p.age < 26) return -1;
+    if (club_of[idx] >= 0 && (w.teams[size_t(club_of[idx])].user || p.contract_month != 8)) return -1;
+    if (club_of[idx] < 0 && p.loan_end) return -1;
+    return club_of[idx] >= 0 ? 0 : 1;
+  };
+  if (t.rating.complete()) for (uint32_t idx = 0; idx < n; ++idx) if (const int row = flag_row(idx); row >= 0) flag_scale[row].add(w.players[idx].age, rating_of(w, idx, t));
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
-    if (!w.dev[idx].present || left[idx] || (p.w13c >> 26 & 1) || p.age < 26) continue;
-    if (club_of[idx] >= 0 && (w.teams[size_t(club_of[idx])].user || p.contract_month != 8)) continue;
-    if (club_of[idx] < 0 && w.players[idx].loan_end) continue;
-    const int row = club_of[idx] >= 0 ? 0 : 1;
-    if (int(rng.below(1000)) < kWinterFlag[row][std::min(p.age, 40) - 26]) p.w13c |= 1u << 26;
+    const int row = flag_row(idx);
+    if (row < 0) continue;
+    const double sc = t.rating.complete() ? flag_scale[row].of(p.age, rating_of(w, idx, t)) : 1.0;
+    if (double(rng.below(1000)) < kWinterFlag[row][std::min(p.age, 40) - 26] * sc) p.w13c |= 1u << 26;
   }
   // 3. Renewals of CPU clubs: the game's rule when the tables are there (renewal.h; the world still holds the ages before the ageing).
   const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
@@ -2725,6 +2745,29 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
   for (const auto& d : deals) if (d.player < n && d.kind != pes::transfer::DealKind::Free) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
   apply_deals(w, t, deals, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
+}
+
+// The 1 January step develops every player a second time with the season development's rule (ML_Player_SeasonDevelop 0x1412DD510), with the
+// age after the ageing. Probe 51 dump 1 (19 December 2022) to dump 2 (1 January 2023): in 16,654 of 17,222 present records outside the user club and the
+// youth pool every one of the 25 abilities lies in the rule's two outcomes (x / 1000, plus 1 on a draw) with the age column of the age + 1 (14,683 with the
+// age before the ageing); 523 of the 568 others are the players flagged for retirement (bit 26) at 19 December, whose abilities fall by about 5 on
+// average by a rule not found (the model keeps them: they leave in the same step, state 4 here). The step's draws are not logged, so the order of
+// the draws against the step's other blocks is ours (test winter_development; the mean rating change by age equals the summer step's, see
+// docs/ml-audit-2026-11-16.md). Skipped as in the summer: states 3 (youth pool), 4, 5 and 6 and the user club's players.
+void winter_development(World& w, const MlTables& t, Xorshift128& rng) {
+  if (!t.season_dev.complete()) return;  // the fitted model is a per-year share: not applied twice
+  const size_t n = w.players.size();
+  std::vector<uint8_t> user(n, 0);
+  for (const Team& tm : w.teams) if (tm.user && is_club_team(tm)) for (uint32_t idx : tm.roster) if (idx < n) user[idx] = 1;
+  for (uint32_t idx = 0; idx < n && idx < w.dev.size(); ++idx) {
+    if (!w.dev[idx].present || user[idx]) continue;
+    const int state = int(w.players[idx].w13c & 0xF);
+    if (state >= 3 && state <= 6) continue;
+    auto d = to_dev(w, idx);
+    const Player& pp = w.players[idx];
+    pes::team::apply_season_development_exact(d, t.season_dev, pp.age_adj, pp.growth, w.dev[idx].f[0xD] != 0, rng);
+    from_dev(w, idx, d);
+  }
 }
 
 // The winter leavers retire and are reset: probe 51 (the 531 messages 0x10C0010 of 31 December 2022 are the flagged players; the dumps of 19 December and 1 January show 546 records

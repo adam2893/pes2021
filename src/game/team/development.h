@@ -44,7 +44,24 @@ void apply_season_development(DevPlayer& p, competition::Xorshift128& rng);
 
 // Retirement decision for a player of this age. Only a fallback for worlds without the game's retirement flags (the
 // game decides before the switch and stores the decision in +0x13C bit 26, see ml_day.cpp run_season_switch).
-bool retires(int age, competition::Xorshift128& rng);
+// `scale` multiplies the age's probability (RetireScale::of, 1 = by age only).
+bool retires(int age, competition::Xorshift128& rng, double scale = 1.0);
+
+// Who gets the retirement flag depends on the rating, not on age alone: on probes 42 (30 June 2021) and 47 (30 June 2022) the flagged club
+// players of 27 to 32 have ratings 2 to 4 below the others of their age, and the share flagged falls from 0.07 to 0.00 (age 27 to 29), 0.20 to
+// 0.05 (30 to 32), 0.29 to 0.14 (33 to 35) between ratings of 64 and 75 or more (rating_drift flag:, docs/ml-audit-2026-11-16.md). The rule behind
+// is not read. Ours (calibrated, level 3): weight w = exp(-k(age) * max(0, rating - 70.5)), k(age) = 0.5 * exp(-0.231 * (age - 28)), and the
+// probability is the age's probability times w / mean(w of the candidates of that age), so the number retiring by age stays the age model's.
+class RetireScale {
+ public:
+  void add(int age, int rating);
+  double of(int age, int rating) const;  // 1 when no candidate of that age was added
+  static double weight(int age, int rating);
+
+ private:
+  std::array<double, 46> sum_{};
+  std::array<int, 46> n_{};
+};
 
 // New age-16 player that takes over a retiree's record.
 DevPlayer make_regen(competition::Xorshift128& rng);

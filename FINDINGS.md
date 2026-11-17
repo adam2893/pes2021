@@ -2292,3 +2292,18 @@ Commit a292e55. New ctest `ml_wc_qual`. Seeds: 697 cited, 0 gaps. Full ctest wit
   - The +0x424 squad count is read as the roster size.
 - **Audit:** the 20-season cpu run has 0 family failures. The World Cup is ok in 2022, 2026, 2030, 2034 and 2038, and its qualifiers in 2020, 2024 and so on. The other three 20-season runs were not repeated. Beyond 2023 this only checks that the competitions exist and are played.
 - **Open:** keys 12 and 13 (regs 0x29, 0x2C, 0x2E, 0x68: the Euro and other tournaments); the early BuildGroups caller 0x14135F0B0, not read to the end; the club-rank and value-sort branches of the pot draw.
+
+### Follow-up: rating drift (Track C model, Track B dump reads)
+
+Commits 46d34ac (metrics and the `rating_drift` dump tool), 55d009d (1 January development, rating-weighted retirement flag), 3d97c3b (docs/ml-audit-2026-11-16.md "Rating drift: cause and fix", `stress20_cpu_seed0_v4.tsv`). New ctest `winter_development`. Full ctest with game data: 57 of 57. Seeds: 708 cited, 0 gaps; no new game address is cited.
+
+- **Cause, matches observed behaviour:** the game develops players twice a year, at the season switch and again on 1 January. The model ran only the switch step.
+  - The same-player year change in the dumps (age 16 +1.70, 20 +2.09, 24 +0.83, 30 -1.28) is about twice the switch step alone.
+  - Probe 51 dump 1 (19 Dec 2022) to dump 2 shows +0.85 up to age 21 and -0.8 at 31 and over. The other dump pairs inside a season (Jul to Sep 2021, Sep 2021 to Jan 2022, Mar to Jun 2022) show 0.00.
+  - With the age after the 1 January ageing, 16,646 of 16,668 eligible records have all 25 abilities inside the two outcomes of the existing development rule; with the age before it, 14,675.
+  - Not found: the caller of the 1 January step and its draw order (ours), and the rule for the 531 players already flagged for retirement (their abilities fall about 5; the model leaves them untouched).
+- **Retirement flag by rating, only our fit (level 3):** flagged club players of age 27 to 32 are 2 to 4 points below others of their age in two 30 June dumps. `RetireScale` weights the flag probability by rating and keeps the counts by age. Effect about 0.05 a year on the mean. The game's real flag rule is not read.
+- **Not causes:** the regen reset and the switch development are the ported game algorithms (2026-11-13) and match the dumps by age (age 20 / 25 / 30 / 35: game 1.18 / 0.32 / -0.40 / -0.66, model 1.23 / 0.33 / -0.42 / -0.66 in 2021). Retiree counts match (757 to 816 a year). Growth and potential words do not change between dumps for records that are not reset.
+- **Game against model, 2022 (matches observed behaviour):** club players on 30 June 15,005 / 68.74 against 15,185 / 68.56; starters 71.70 against 71.60; ages 22 to 28 after the switch 69.61 against 69.51; same-player year change of club players +0.18 against +0.16.
+- **20 seasons, cpu seed 0 (level 3, no reference after 2023):** mean club rating at 1 July for seasons 1 / 5 / 10 / 15 / 20 was 68.96 / 67.17 / 65.57 / 65.43 / 65.17 and is now 68.96 / 67.72 / 67.95 / 69.90 / 69.85. Mean age is unchanged. The dip near season 6 comes from the dump's small 16 to 18 cohort (113 players) moving up the bands. The later rise to about 70 comes from regens inheriting their retirees' potential (72.5 in the dumps, against 70.5 for the dump's 22 to 28 players); this uses the game's own reset rule, but no dump can confirm the long-run outcome. Wages rise to 6,053 by season 20 (2,472 before). Strict run: 0 family failures. `club_roster_above_40` appears in 5 snapshots.
+- **Open:** the flag rule; the 1 January decline of flagged players; the exe caller of the 1 January step; the other three 20-season runs; wage growth under the fees model.

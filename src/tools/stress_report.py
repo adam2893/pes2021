@@ -239,17 +239,17 @@ def main(argv):
         fl = {r.name: flags(data[r.name]) for r in runs}
         drift = {n: f[0] for n, f in fl.items() if f[0]}
         band = [n for n, f in fl.items() if f[1]]
-        ndr = len(drift)
-        if ndr == len(runs) and len(set(drift.values())) == 1:
-            cls["b"].append((label, suf, "drift " + ("up" if next(iter(drift.values())) > 0 else "down") + " in all runs"
-                             + (f", band exit in {','.join(band)}" if band else "")))
-        elif ndr or band:
-            detail = []
-            if drift:
-                detail.append("drift " + ", ".join(f"{n} {'up' if s > 0 else 'down'}" for n, s in drift.items()))
-            if band:
-                detail.append("outside seasons 1-5 band in " + ",".join(band))
-            cls["c"].append((label, suf, "; ".join(detail)))
+        def dirn(v):
+            v = [x for x in v if x is not None]
+            return (mean(v[-10:]) > mean(v[:5])) - (mean(v[-10:]) < mean(v[:5])) if len(v) >= 14 else 0
+        dirs = {n: dirn(data[n]) for n in data}
+        flagged = {n for n in data if fl[n][0] or fl[n][1]}
+        if len(flagged) == len(runs) and len(set(dirs.values())) == 1 and 0 not in dirs.values():
+            how = ", ".join(f"{n}: " + "+".join(x for x, f in (("trend", fl[n][0]), ("band exit", fl[n][1])) if f) for n in data)
+            cls["b"].append((label, suf, ("up" if next(iter(dirs.values())) > 0 else "down") + " in all runs (" + how + ")"))
+        elif flagged:
+            detail = [f"{n} {'up' if dirs[n] > 0 else 'down'} (" + "+".join(x for x, f in (("trend", fl[n][0]), ("band exit", fl[n][1])) if f) + ")" for n in data if n in flagged]
+            cls["c"].append((label, suf, "; ".join(detail) + "; not flagged: " + ",".join(n for n in data if n not in flagged)))
         allv = [x for v in data.values() for x in v if x is not None]
         head = [x for v in data.values() for x in v[:5] if x is not None]
         tail = [x for v in data.values() for x in v[-10:] if x is not None]

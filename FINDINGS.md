@@ -2233,3 +2233,13 @@ Probe 51 ran on the season 2 lineage, from late August 2022 to early March 2023.
   - Resets per winter fall each year (616 to 414), and the 1 October free pool drifts to 931 by 2025.
   - The model has no 31 August deadline deals.
   - Contract expiry happens on the month turn in the model, one day after the game's 31 January and 31 August.
+
+### Follow-up: contract months, winter refills, the 31 August passes
+
+Commits ae0e488 to 6a9a8a9. Full ctest with game data: 54 of 54.
+
+- **Contract expiry day (probable, dumps).** Each message carries the date being processed, and the next dump shows the state after it. The 41 players expiring on 31 January 2023 hold month-1 contracts in the 29 January dump. In the 1 February dump they are clubless with the contract cleared, so the model's month-turn step already removes them at the same step. Releases between 20 December and 5 February are still low in the model: 26 to 6, against the game's 41 (2023) and 62 (2021/22).
+- **Contract month follows the buying club (ours, from counts).** About 40% of club players hold month-1 contracts, and that share is stable: 6,356 on 30 June 2021, 6,319 in July 2022 and 6,442 on 1 January 2023. 406 of the 435 regens placed on 1 January 2023 hold month 1, against 30 of 496 placed on 1 July 2022. Among the July and August 2021 movers, month 1 is 147 of 487 permanent moves, 75 of 238 loans and 64 of 159 free signings. The model gave every signing month 8, which shrank the month-1 population and with it the winter retirement flags. A signing now takes the contract month most common at the buying club. With this, winter resets run 616, 588, 571 and 523, against 546 in the game; flagged club players run 598 to 501, against 562 and 531 in the game; and the 1 October free pool runs 1,037 to 1,186.
+- **Winter refills** now skip the days on which the game signs nobody. The audit's free signings from 20 December to 5 February run 49 to 73, against the game's 72 plus 24 on 1 January. The earlier 136 came from the unswitched March 2021 test world, whose squads are thin.
+- **The daily deal step runs once per `MatchSim_RunDay` pass (probable).** Probe 51's 96 deals on 31 August 2022 come from six passes on that date: the DAY line for day 242 repeats five times, with 8 to 25 deals per pass. Probe 43 had one pass per day and no deals on 31 August. This is not a deadline spike, so it is not modelled.
+- **Open:** winter releases are low; month-1 contracts are signed with the same year as month-8 ones, whereas the game's switch regens add a year.

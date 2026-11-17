@@ -102,6 +102,7 @@ static std::string dstr(const Dist& d) {
 struct Snap {
   uint32_t date = 0;
   uint32_t smallest = 0xFFFFFFFFu;
+  size_t slots = 0;
   size_t clubs = 0, in_use = 0, rostered = 0, free_pool = 0, under18 = 0, under11 = 0;
   Dist squad, age, rating, team_rating, wage_bill, wage;
   std::vector<int32_t> club_of;   // per player index: club team index or -1
@@ -127,6 +128,7 @@ static std::set<uint32_t> competing_clubs(const World& w) {
 static Snap take(const World& w, const MlTables& t, const std::set<uint32_t>& active) {
   Snap s;
   s.date = w.date;
+  s.slots = w.players.size();
   s.club_of.assign(w.players.size(), -1);
   s.on_loan.assign(w.players.size(), 0);
   s.age_of.assign(w.players.size(), 0);
@@ -180,6 +182,7 @@ static void print_snap(const char* label, const Snap& s) {
 
 static void emit_snap(const std::string& p, const Snap& s) {
   mput(p + ".clubs", s.clubs); mput(p + ".records_in_use", s.in_use); mput(p + ".rostered", s.rostered); mput(p + ".free_pool", s.free_pool);
+  mput(p + ".cap.slots", s.slots); mput(p + ".cap.free_slots", s.slots - s.in_use);
   mput(p + ".squads_under_18", s.under18); mput(p + ".squads_under_11", s.under11);
   mput(p + ".squad_med", s.squad.med); mput(p + ".squad_min", s.squad.mn); mput(p + ".squad_max", s.squad.mx);
   mput(p + ".rating_mean", s.rating.mean); mput(p + ".rating_p10", s.rating.p10); mput(p + ".rating_p90", s.rating.p90);
@@ -597,6 +600,7 @@ int main() {
   bool aborted = false;
   std::string abort_reason;
 
+  size_t cap_min_free = SIZE_MAX;  // fewest unused player record slots on any day step since the last season end
   auto season_close = [&](int year) {
     // Called at 1 July `year`, before the switch: the season that ends.
     const int64_t j1 = day_number(make_date(year, 7, 1));
@@ -608,6 +612,7 @@ int main() {
     const Inv c = check(w, tab, active, true);
     const std::string sp = "S" + std::to_string(year - 1) + ".end";
     emit_snap(sp, season_end);
+    mput(sp + ".cap.min_free_slots", cap_min_free); cap_min_free = SIZE_MAX;
     emit_inv(sp, c);
     print_inv("season end", c);
     print_families("season end", w);
@@ -768,6 +773,11 @@ int main() {
     }
     ++steps;
     ++sc.steps;
+    {
+      size_t used = 0;
+      for (size_t i = 0; i < w.dev.size(); ++i) used += w.dev[i].present;
+      cap_min_free = std::min(cap_min_free, w.players.size() - used);
+    }
     sc.played += r.matches_played; sc.playoffs += r.playoffs_created; sc.groups += r.group_stages_created; sc.kos += r.knockouts_created;
     sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released; sc.exhibition += r.exhibition_squads_filled;
     sc.ko_draws += r.ko_draws;

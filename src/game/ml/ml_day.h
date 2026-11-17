@@ -120,6 +120,7 @@ struct Match {
 struct World {
   std::vector<Team> teams;                         // team record order; handle & 0x3FFF is the index
   std::vector<Player> players;
+  bool cpu_club_budgets = false;                   // our own option, not game behaviour: CPU clubs pay fees from budgets (transfer/club_money.h). The game's CPU clubs have no money (FINDINGS 2026-11-18)
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
   std::vector<ManagerMatch> user_history;          // recorded matches (+4 bit 30) of the first user club, record order; dated or not (player_event manager lists). Matches the model plays are not added.

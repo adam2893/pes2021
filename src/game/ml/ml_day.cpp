@@ -2181,7 +2181,7 @@ int rating_of(const World& w, uint32_t idx, const MlTables& t) {
 // squads are club players on loan to them), ratings from the squad's player ratings.
 pes::transfer::World transfer_world(const World& w, const MlTables& t) {
   pes::transfer::World tw;
-  tw.use_budgets = true;
+  tw.use_budgets = w.cpu_club_budgets;
   tw.next_player_id = uint32_t(w.players.size());
   // The season starts in July: a date from June on belongs to the year's season (the 1 July switch and the preseason), earlier months to the previous year's.
   tw.season_year = int(w.date >> 16 & 0xFF) >= 6 ? int(w.date & 0xFFFF) : int(w.date & 0xFFFF) - 1;

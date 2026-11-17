@@ -2207,3 +2207,29 @@ Commits d08ace2 to 9a6b664. Full ctest with game data: 54 of 54, run after the l
 - **Idle-user policy over five seasons** (`PES_AUDIT_USER=idle`, about 3.5 minutes; metrics `after_libertadores_replace_idle.tsv`). It crashed in summer 2024: nobody runs the user's club, so it had one player and no lineup, and `goal_events` read an empty vector. A side with no lineup now scores without scorers (`match_day_test`). The run then completes 925 steps with 0 family and 0 list failures. Transfers, loans, squads, the free pool and retirements agree with the CPU policy within generator noise. The only real difference is the idle club itself, which falls under 18 and then under 11 players from 2023; this is expected, as nobody renews or signs for it.
 - `ml_season`'s free-run `playoffs_created` count now includes the Chilean playoffs: 2 to 3 in season 1 and 2 to 4 in season 2. Its record-equality checks are unchanged.
 - **Open:** reg 131 has no list rule; the CL qualifiers' duplicate rule is unknown; the 1 February winter-window date is a guess; fees, the search and negotiation are not modelled.
+
+## 2026-11-17: probe 51, the winter window is daily through January (Track B runtime, Track C model)
+
+Probe 51 ran on the season 2 lineage, from late August 2022 to early March 2023. It used four low-rate hardware breakpoints: MatchSim_RunDay (dumps), TransferManager_HandleMessage 0x140F132A0 (deal messages with the ML date), MLTransfer_Player_AddToTeam 0x140F13E90 and RemoveFromTeam 0x140F142B0. The data is in `private-reference/probe51/` (`run51.log` and 12 dumps taken on 19 December 2022, then 1, 2, 8, 15, 22 and 29 January, and 1, 4, 11, 16 and 24 February 2023). The scripts are `tests/behaviour/cdb/mlswap/*51.txt`, and the analysis is `src/tools/analysis/winter51.py`. Model commits cdb8ecb and cd6f6c3.
+
+- **Timing (confirmed, runtime log; this replaces the 1 February guess):**
+  - 31 December: 324 loan returns (message 0x10C000D) and 531 messages 0x10C0010 from `Retirement_PostPlayerLeaves`, one for each winter-flagged club player.
+  - 1 January: 462 deals (0x10C0007). 443 of them have no source club, which are the leavers' placements; the rest are 14 permanent moves and 5 loans.
+  - 2 to 31 January: 8 to 32 deals a day, 244 permanent, 205 loans and 72 free signings. There are no free signings on 2 to 6, 30 or 31 January.
+  - 31 January: 41 messages 0x10C000F (`TransferManager_OnContractExpired`, now probable).
+  - Nothing after 31 January except one message on 21 February.
+  - Every signed record is at its destination club in the next dump (1,100 of 1,100).
+- **Summer deadline:** 31 August 2022 has 96 deals (71 permanent, 20 loans, 5 free) and 70 contract expiries. Probe 43 (2021) showed no deals on 31 August, so the deadline-day volume varies by season or by lineage.
+- **Winter leavers (probable, dumps):** state-4 free records are reset the same step, not by late February. The 1 January dump holds 8 against 22 on 19 December. 546 records were reset to age 16 between the dumps of 19 December and 1 January (531 leavers plus about 15 state-4 records). Of the 531 leavers, 384 stay at their club (72%), 35 go to another club, 104 stay free and 8 are not reset. Probe 45's 586 state-4 records were this step caught mid-way. This corrects the 1 February retirement step of the earlier entries.
+- **Model (behavioural):**
+  - January runs as a daily window, using probe 51's per-day arrays.
+  - The 1 January step has about 15 permanent moves, 6 loans and 15 free signings.
+  - Leavers are reset on 2 January with the exact `regen_reset`, keeping their position. 72% stay at their club, 7% go to another club (our placement), and the rest stay free.
+  - The reset is a day late so that `ml_consistency`'s comparison with probe 45's mid-step dump still holds.
+  - Over 2 to 31 January the model makes 241 permanent moves (game 244), 204 loans (game 205) and 136 free signings (game 72).
+  - Full ctest with game data: 54 of 54.
+- **Open:**
+  - January free signings are too high in the model, coming from our squad-need refills.
+  - Resets per winter fall each year (616 to 414), and the 1 October free pool drifts to 931 by 2025.
+  - The model has no 31 August deadline deals.
+  - Contract expiry happens on the month turn in the model, one day after the game's 31 January and 31 August.

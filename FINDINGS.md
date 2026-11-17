@@ -2272,3 +2272,23 @@ Commits 77d2e4a to be3095e (stress test) and 40beb0e to 0f9c052 (fixes). The rep
   - Lifting the guard alone would file a wrong tournament, so it is left open.
 - **After fixes:** each run has 1 family failure (World Cup 2026); every other season and calendar family is `ok` in all years. Mean rating (68.8 to 65.2), age and wage still drift, with no game reference after 2023.
 - **Open:** the key-11 qualifier build; what keeps the game's near-term contract cohorts full; the day-advance routine; `club_starter_slot_invalid_or_duplicate` (3 to 94); the `slots_empty_t*` duplicate-place shortcut; idle-user club decay.
+
+### Follow-up: World Cup qualifiers (include key 11) ported
+
+Commit a292e55. New ctest `ml_wc_qual`. Seeds: 697 cited, 0 gaps. Full ctest with game data: 56 of 56. This replaces the open "World Cup 2026" item above.
+
+- **Verified game algorithm (read, ported, equal to the probe 38 dump of the 2020 step):**
+  - `ML_StepC` 0x141366070 runs 0x14135E760 for each of regs 36 to 40 on include key 11.
+  - The event table 0x14298CA30 puts key 11 on day 216 of years 2020, 2024, 2028 and so on, which is 5 August. The include table is 0x14298CB60.
+  - The entrant picker 0x141556200 takes each regulation's entry key (0x14150C930: keys 0, 2, 3, 4, 1) and drops sides with fewer than 11 squad players. It puts user sides first, then the rest by national ranking, up to N = +0x30C & 0x7F (32, 6, 10, 10, 10).
+  - The pot draw 0x1415299B0 uses G = +0x307 & 0x3F groups. It sorts by ranking into pots of G, shuffles each pot and deals one side from each pot to each group. 0x141545F00 slices the list equally into the child groups.
+  - FillEntrantLists frees every record of the key's regulations, and RegisterAll files them into the lowest free slots.
+  - Date cases 12 to 15 are at 0x14298E480, 0x14298E4D0, 0x14298E550 and 0x14298E630.
+  - **Comparison with the dump:** entrant sets 5 of 5, pots 30 of 30, group lists 14 of 14 (given the game's master lists), records 296 of 296 equal in slot, round, date and sides.
+- **Freeing the previous tournament on the key-10 step (probable):** the same mechanism as the 1 January purge. No capture has an earlier tournament present on 5 August. This removes our `done` guard defect.
+- **Matches observed behaviour only:** the order inside a pot comes from our generator's draw, because no capture holds the game's 2020 draw. The national ranking is the dump's and is never updated.
+- **Inferred:**
+  - A date day before 216 falls in the year after the build; the dump fits any threshold from 204 to 243.
+  - The +0x424 squad count is read as the roster size.
+- **Audit:** the 20-season cpu run has 0 family failures. The World Cup is ok in 2022, 2026, 2030, 2034 and 2038, and its qualifiers in 2020, 2024 and so on. The other three 20-season runs were not repeated. Beyond 2023 this only checks that the competitions exist and are played.
+- **Open:** keys 12 and 13 (regs 0x29, 0x2C, 0x2E, 0x68: the Euro and other tournaments); the early BuildGroups caller 0x14135F0B0, not read to the end; the club-rank and value-sort branches of the pot draw.

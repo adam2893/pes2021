@@ -105,7 +105,8 @@ struct Snap {
   uint32_t smallest = 0xFFFFFFFFu;
   size_t slots = 0;
   size_t clubs = 0, in_use = 0, rostered = 0, free_pool = 0, under18 = 0, under11 = 0;
-  Dist squad, age, rating, team_rating, wage_bill, wage;
+  Dist squad, age, rating, team_rating, wage_bill, wage, budget;
+  double rich_rating = 0, poor_rating = 0;  // mean team rating of the richest and the poorest fifth of the clubs by transfer budget (transfer/club_money.h)
   std::vector<int32_t> club_of;   // per player index: club team index or -1
   std::vector<uint8_t> on_loan;   // loan_end set
   std::vector<int> age_of;
@@ -134,7 +135,8 @@ static Snap take(const World& w, const MlTables& t, const std::set<uint32_t>& ac
   s.club_of.assign(w.players.size(), -1);
   s.on_loan.assign(w.players.size(), 0);
   s.age_of.assign(w.players.size(), 0);
-  std::vector<int> squad, ages, ratings, trs, bills, wages;
+  std::vector<int> squad, ages, ratings, trs, bills, wages, budgets;
+  std::vector<std::pair<int64_t, int>> money;  // (budget, team rating) of the clubs that have a budget
   for (size_t k = 0; k < w.teams.size(); ++k) {
     const Team& tm = w.teams[k];
     if (!is_club(tm)) continue;
@@ -162,6 +164,7 @@ static Snap take(const World& w, const MlTables& t, const std::set<uint32_t>& ac
       }
     }
     if (!r.empty()) trs.push_back(pes::team::team_rating(r));
+    if (!r.empty() && tm.cpu_budget >= 0) { budgets.push_back(int(std::min<int64_t>(tm.cpu_budget, INT32_MAX))); money.push_back({tm.cpu_budget, trs.back()}); }
     bills.push_back(int(std::min<int64_t>(bill, INT32_MAX)));
   }
   for (size_t i = 0; i < w.players.size(); ++i) {
@@ -174,7 +177,13 @@ static Snap take(const World& w, const MlTables& t, const std::set<uint32_t>& ac
     }
   }
   s.squad = dist(squad); s.age = dist(ages); s.rating = dist(ratings); s.team_rating = dist(trs);
-  s.wage_bill = dist(bills); s.wage = dist(wages);
+  s.wage_bill = dist(bills); s.wage = dist(wages); s.budget = dist(budgets);
+  if (money.size() >= 10) {
+    std::sort(money.begin(), money.end());
+    const size_t k = money.size() / 5;
+    for (size_t i = 0; i < k; ++i) { s.poor_rating += money[i].second; s.rich_rating += money[money.size() - 1 - i].second; }
+    s.poor_rating /= double(k); s.rich_rating /= double(k);
+  }
   return s;
 }
 
@@ -195,6 +204,10 @@ static void emit_snap(const std::string& p, const Snap& s) {
   mput(p + ".team_rating_mean", s.team_rating.mean); mput(p + ".age_mean", s.age.mean);
   for (const auto& kv : s.contract) mput(p + ".contract." + kv.first, kv.second);
   mput(p + ".wage_bill_med", s.wage_bill.med); mput(p + ".wage_mean", s.wage.mean);
+  if (s.budget.n) {  // transfer budgets of the CPU clubs (ours; the game's CPU clubs have none)
+    mput(p + ".money.n", s.budget.n); mput(p + ".money.mean", s.budget.mean); mput(p + ".money.p10", s.budget.p10); mput(p + ".money.med", s.budget.med);
+    mput(p + ".money.p90", s.budget.p90); mput(p + ".money.max", s.budget.mx); mput(p + ".money.rich_rating", s.rich_rating); mput(p + ".money.poor_rating", s.poor_rating);
+  }
 }
 
 // Movement between two snapshots of the same world lineage (record index = player). A record reset to age 16 is a regen, not a move.

@@ -2333,3 +2333,7 @@ Commits 9e6e2ef (`src/game/transfer/club_money.{h,cpp}`, wage at deal, tests `cl
 - **20 seasons, cpu seed 0, v5 against v4 (level 3):**
   - Ratings, squads and deal counts are within about 1% of v4. Wage mean at the end is 6,164 against 6,053.
   - The rich-to-poor club rating gap falls from 9.4 to 6.3.
+
+### Follow-up: 20-season stress test v6, CPU budgets off
+
+Commit 169ac70 makes CPU club budgets an option, off by default (`ml::World::cpu_club_budgets`), on the user's decision to keep the model accurate. The four 20-season runs (docs/ml-audit-2026-11-16.md, "20-season stress test v6") have no abort and every competition family `ok`. Transfers are stable (summer permanent 965 to 1,048, squad median 28 to 29), so no transfer imbalance calls for the club-plan probe. Open: an idle user club falls below 11 players from season 3; the population ages younger (mean 26.8 to 24.7, retirements 770 to 560), probably because the start dump is not a stationary population (level 3, no reference after 2023).

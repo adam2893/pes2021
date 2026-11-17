@@ -88,6 +88,7 @@ struct Team {
   uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
   int tier = 0;                     // team +0x63C bits 5..8 (the wage rule reads it: (5 - tier) / 20 when non-zero)
   int stadium = -1;                 // team +0x294 (u16): the home stadium id
+  int64_t cpu_budget = -1;          // transfer model's budget of a CPU club (transfer/club_money.h, ours; the game's CPU clubs have none); -1 = not set yet
   std::vector<uint32_t> roster;     // player indices, team order
   std::vector<uint64_t> squad;      // the raw squad refs (index | id dword << 16, 0 = null), team order, every slot (player_event manager lists)
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot

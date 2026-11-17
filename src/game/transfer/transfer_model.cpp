@@ -2,6 +2,7 @@
 #include "transfer/transfer_model.h"
 #include <algorithm>
 #include <cmath>
+#include "transfer/club_money.h"
 #include "transfer/squad_need.h"
 
 namespace pes::transfer {
@@ -110,7 +111,8 @@ bool can_sell(const Club& c, const Player& p) {
 struct Pick { Club* club = nullptr; size_t idx = 0; };
 
 // Sample candidates (listed ones with prob `share`; of the group the buyer lacks, if any), keep the one closest to the target rating gaps.
-Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d, int want_s, int group, competition::Xorshift128& r) {
+// `priced`: the deal has a fee (club_money.h) and the buyer can only take a player he can afford.
+Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d, int want_s, int group, bool priced, competition::Xorshift128& r) {
   Pick best;
   int best_score = 1 << 30, found = 0;
   const bool want_listed = unit(r) < share;  // decided once per deal
@@ -119,6 +121,7 @@ Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d
     if (&c == &buyer || c.squad.empty()) continue;
     size_t i = size_t(below(r, int(c.squad.size())));
     const Player& p = c.squad[i];
+    if (priced && !can_afford(buyer, deal_fee(p, DealKind::Perm))) continue;
     if (p.on_loan || !can_sell(c, p) || (group >= 0 && p.group != group)) continue;
     if (p.group == int(PosGroup::GK) && count_group(buyer, int(PosGroup::GK)) >= kMaxKeepersToBuy) continue;  // ours, see below
     if (want_listed && !(p.listed & flag)) continue;
@@ -133,10 +136,12 @@ void move(World& w, DealKind kind, int flag, double share, const int (&tier_w)[k
           const int (&len)[6], competition::Xorshift128& r, std::vector<Deal>& out, bool winter) {
   Club* b = pick_buyer(w, tier_w, r);
   if (!b) return;
-  Pick s = pick_seller(w, *b, flag, share, quantile(dq, r), quantile(sq, r), need_group(*b), r);
+  const bool priced = w.use_budgets && kind == DealKind::Perm;
+  Pick s = pick_seller(w, *b, flag, share, quantile(dq, r), quantile(sq, r), need_group(*b), priced, r);
   if (!s.club) return;
   Player p = s.club->squad[s.idx];
   Deal d{p.id, s.club->id, b->id, kind, p.contract_end_year, 0, p.listed};
+  if (priced) { d.fee = deal_fee(p, kind); apply_fee(*s.club, *b, d.fee); }
   s.club->squad.erase(s.club->squad.begin() + long(s.idx));
   p.listed = 0;
   p.contract_end_year = d.contract_end_year = w.season_year + pick_len(len, r);
@@ -269,6 +274,7 @@ void refresh_listings(World& w, int add_t, int add_l, competition::Xorshift128& 
 
 std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng) {
   std::vector<Deal> out;
+  season_refresh(w);
   for (const Player& p : w.regens) place_regen(w, p, rng, out);
   w.regens.clear();
   day_deals(w, jitter(28, rng), jitter(6, rng), 0, rng, out, false, false);  // no refill on the switch day: the regens just placed are the game's refill (probe 42: 465 of 758 at a club)
@@ -277,6 +283,7 @@ std::vector<Deal> run_switch_day(World& w, competition::Xorshift128& rng) {
 
 std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng) {
   std::vector<Deal> out;
+  ensure_budgets(w);
   // 1 January: probe 45 (30 Dec to 1 Jan) 16 permanent, 7 loans, 7 free; probe 51 (31 Dec to 1 Jan 2023) 14, 5 and 24 (its 443 other deals are the regens' placements, ml_day.cpp).
   day_deals(w, jitter(15, rng), jitter(6, rng), jitter(15, rng), rng, out, true);
   return out;
@@ -284,6 +291,7 @@ std::vector<Deal> run_winter_day(World& w, competition::Xorshift128& rng) {
 
 std::vector<Deal> run_winter_window_day(World& w, int january_day, competition::Xorshift128& rng) {
   std::vector<Deal> out;
+  ensure_budgets(w);
   const int i = january_day - 2;
   if (i < 0 || i > 29) return out;
   refresh_listings(w, 15, 8, rng);
@@ -294,6 +302,7 @@ std::vector<Deal> run_winter_window_day(World& w, int january_day, competition::
 
 std::vector<Deal> run_preseason_day(World& w, int day_index, competition::Xorshift128& rng) {
   std::vector<Deal> out;
+  ensure_budgets(w);
   int i = day_index - 181;
   if (i < 0 || i > 61) return out;
   day_deals(w, jitter(kPermPerDay[i], rng), jitter(kLoanPerDay[i], rng), jitter(kFreePerDay[i], rng), rng, out);

@@ -23,6 +23,7 @@ struct Player {
   int contract_end_year = 0;
   int group = 0;             // PosGroup of the registered position (squad_need.h)
   bool on_loan = false;      // loaned in: his club does not own him and the game never moves him (0 of 3,000 moves in probes 42, 43, 47 to 49 were a loaned player)
+  int wage = 0;              // annual wage, units of 100 EUR; only read by club_money.h (the wage bill that sets a club's income)
 };
 
 struct Club {
@@ -30,6 +31,7 @@ struct Club {
   int rating = 0;            // team rating
   int tier = 0;              // club tier (team +0x63C bits 5..8): sets the squad size the club works to and how often it buys
   std::vector<Player> squad;
+  int64_t budget = -1;       // transfer budget, units of 100 EUR (club_money.h; -1 = not set yet, ensure_budgets fills it). Used only when World::use_budgets
 };
 
 struct World {
@@ -37,6 +39,7 @@ struct World {
   std::vector<Player> regens;   // retirees' regens waiting for a club on the switch day
   std::vector<Player> pool;     // free agents (no club, not the youth pool, not retiring): free signings come from here, never from a made-up record
   uint32_t next_player_id = 1;  // unused since free signings take a pool record; kept for the test's synthetic worlds
+  bool use_budgets = false;     // club_money.h rules: buyers must afford a permanent deal's fee. Off for the synthetic worlds of the unit tests
   int season_year = 2021;       // calendar year the season started in (July); contract and loan end years count from it
 };
 
@@ -48,6 +51,7 @@ struct Deal {
   int contract_end_year = 0;
   int loan_end_yyyymm = 0;      // 0 unless a loan
   int listed_before = 0;        // the player's ListFlag bits before the deal
+  int64_t fee = 0;              // units of 100 EUR paid by `to` to `from` (club_money.h; 0 unless a permanent deal with World::use_budgets). The game's CPU deals move no money
 };
 
 // Switch day (probe day 180): places every waiting regen, plus about 28 permanent moves and 6 loans.

@@ -565,6 +565,7 @@ int main() {
 
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  if (const char* sd = std::getenv("PES_AUDIT_SEED")) { rng.s[0] ^= uint32_t(std::strtoul(sd, nullptr, 0)); mput("run.seed", std::string(sd)); }  // unset: the fixed default seed
   MlOptions opt;
   opt.sim_user_matches = true;
 

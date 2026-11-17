@@ -255,7 +255,8 @@ std::vector<Deal> run_winter_window_day(World& w, int january_day, competition::
   const int i = january_day - 2;
   if (i < 0 || i > 29) return out;
   refresh_listings(w, 15, 8, rng);
-  day_deals(w, jitter(kWinterPermPerDay[i], rng), jitter(kWinterLoanPerDay[i], rng), jitter(kWinterFreePerDay[i], rng), rng, out, true);
+  // No refill on the days the game signs nobody (2 to 6, 30 and 31 January: probe 51); the other days its free signings are the curve plus our refill of thin squads.
+  day_deals(w, jitter(kWinterPermPerDay[i], rng), jitter(kWinterLoanPerDay[i], rng), jitter(kWinterFreePerDay[i], rng), rng, out, true, kWinterFreePerDay[i] > 0);
   return out;
 }
 

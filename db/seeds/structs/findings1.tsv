@@ -72,3 +72,4 @@ UserTrackerSlot	0x8	0x4	status	s32	probable	only 0 and 2 seen; type 10 tests == 
 RegulationRecord	0x307	0x1	pot_group_count	u8	probable	& 0x3F: the number of groups of the pot draw (0x1415299B0); 8, 1, 1, 2, 2 for regs 36 to 40, equal to their child counts and slice sizes in probe 38 (2026-11-17)
 RegulationRecord	0x30c	0x4	entrant_word	u32	probable	& 0x7F: the entrant count 0x14135E760 passes to the picker; 32, 6, 10, 10, 10 for regs 36 to 40 = the list sizes of probe 38 (2026-11-17)
 TeamRecord	0x41d	0x1	controller	u8	probable	0xFF = CPU side, else user controlled (the entrant picker puts those first; editdata.cpp reads it as the user flag) (2026-11-17)
+EditData	0x16ee85c	0x34	user_squad_accrual	struct[] stride 0x34	guess	per-player money accrual array of the user squad; moves between probe 42 dumps 8 to 39 while no CPU club money word does (fees agent, 2026-11-18)

@@ -2307,3 +2307,29 @@ Commits 46d34ac (metrics and the `rating_drift` dump tool), 55d009d (1 January d
 - **Game against model, 2022 (matches observed behaviour):** club players on 30 June 15,005 / 68.74 against 15,185 / 68.56; starters 71.70 against 71.60; ages 22 to 28 after the switch 69.61 against 69.51; same-player year change of club players +0.18 against +0.16.
 - **20 seasons, cpu seed 0 (level 3, no reference after 2023):** mean club rating at 1 July for seasons 1 / 5 / 10 / 15 / 20 was 68.96 / 67.17 / 65.57 / 65.43 / 65.17 and is now 68.96 / 67.72 / 67.95 / 69.90 / 69.85. Mean age is unchanged. The dip near season 6 comes from the dump's small 16 to 18 cohort (113 players) moving up the bands. The later rise to about 70 comes from regens inheriting their retirees' potential (72.5 in the dumps, against 70.5 for the dump's 22 to 28 players); this uses the game's own reset rule, but no dump can confirm the long-run outcome. Wages rise to 6,053 by season 20 (2,472 before). Strict run: 0 family failures. `club_roster_above_40` appears in 5 snapshots.
 - **Open:** the flag rule; the 1 January decline of flagged players; the exe caller of the 1 January step; the other three 20-season runs; wage growth under the fees model.
+
+## 2026-11-18: CPU clubs have no money; fees and budgets are ours; movers take the wage rule (Track B dumps, Track C model)
+
+Commits 9e6e2ef (`src/game/transfer/club_money.{h,cpp}`, wage at deal, tests `club_money` and `mover_wage`) and d93a056 (audit money metrics, `tests/behaviour/audit/stress20_cpu_seed0_v5.tsv`). Full ctest with game data: 59 of 59.
+
+- **No CPU club money (probable):**
+  - Over probe 42 dumps 8 to 39 (8 July to 8 August 2021), 581 teams changed roster. No team-record word tracks the deals; only the roster, its derived arrays and the ratings at team +0x400 to +0x41C follow them.
+  - Outside the team records, the only money words that move are the user's block (+0x16ECBF4, +0x16ECC08, +0x16ECC10) and the user squad array at +0x16EE85C (stride 0x34, guess).
+  - The deal executors 0x140F15770, 0x140F13A40 and 0x140F14770 call no finance code. `Finance_OnTransferMoneyA`/`B` (0x140F7A710, 0x140F7ADA0) change only the owner's own finance block.
+  - Not checked: heap objects outside EditData, and every caller path.
+- **Wage at a deal (matches observed behaviour):**
+  - A permanent mover or free signing takes the confirmed wage rule (`player_value`, src/game/ml/finance.cpp) at the new club. Loanees keep their wage.
+  - July 2021 (probe 42): movers 473 of 487, free signings 158 of 159, loanees 238 of 238 unchanged.
+  - January 2023 (probe 51): movers 186 of 214 (28 unexplained), free signings 71 of 72, loanees 181 of 181.
+  - Wages change at no other time inside a window.
+- **PlayerRecord +0x174 market value (still guess):**
+  - It never changes with a move (0 of 812 movers, 0 of 76 free signings) and is 0 for 40% of club players.
+  - Median non-zero value by rating: 64 is 1,500; 70 is 6,500; 76 is 40,000; 82 is 240,000; 88 is 640,000. Units are not proven.
+- **Fees and budgets (only ours, level 3):**
+  - A permanent deal pays a log-linear value by rating, less 12% a year over age 30.
+  - Club budgets come from 1.5 to 2 years of income, scaled from the user's 0.92% monthly share. A buyer only considers sellers it can afford.
+  - Fees and budgets sit behind `World::use_budgets`, which only `ml_day` turns on. The game has no counterpart, so this constraint is not game behaviour.
+  - Summer permanent deals fall from 1,006 to 965 (the game had 1,057 and 1,134).
+- **20 seasons, cpu seed 0, v5 against v4 (level 3):**
+  - Ratings, squads and deal counts are within about 1% of v4. Wage mean at the end is 6,164 against 6,053.
+  - The rich-to-poor club rating gap falls from 9.4 to 6.3.

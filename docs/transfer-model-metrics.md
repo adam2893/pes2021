@@ -70,3 +70,20 @@ Game-evidenced (probable: read from decompiles, FINDINGS 2026-11-14 and 2026-11-
 Ours (calibrated to the dumps above, not read from the game): the target squad size by tier; which clubs buy (tier weights, deficit first); who may sell (size above the tier's target minus 5 and above 20, group minimums kept); free signings choose from the pool by rating and age; the per-day counts; loan end months; the winter window on 1 February.
 
 Fees are not visible in any dump (only the user's budget moves), so the model has no fees.
+
+## Winter window, probe 51 (season 2 lineage, 29 August 2022 to 24 February 2023; `src/tools/analysis/winter51.py`)
+
+Ground truth: `MLTransfer_Player_AddToTeam` / `RemoveFromTeam` records with the ML date, the `TransferManager_HandleMessage` ids, and 12 dumps (19 December 2022; 1, 2, 8, 15, 22, 29 January; 1, 4, 11, 16, 24 February 2023). Kinds from the move record (source and destination club) and the dump after the move (loan end set and the parent is the seller = loan; no source club and the record's age fell to 16 = regen). A signed record is at its destination club in the next dump: 1,100 of 1,100 (confirmed). Counts (confirmed):
+
+| ML day | messages | adds by kind |
+|---|---|---|
+| 31 Dec 2022 | 324 x 0x10C000D (moves) + 531 x 0x10C0010 (leaves) | 324 loan returns |
+| 1 Jan 2023 | 462 x 0x10C0007 | 443 with no source club, 14 permanent, 5 loans |
+| 2 to 31 Jan | 8 to 32 x 0x10C0007 a day | 244 permanent, 205 loans, 72 free signings (from 7 January; none on 30 and 31 January) |
+| 31 Jan | 41 x 0x10C000F (contract expired) | |
+| after 31 Jan | nothing (one message on 21 February) | |
+| 31 Aug 2022 | 96 x 0x10C0007 + 70 x 0x10C000F | 71 permanent, 20 loans, 5 free |
+
+What the messages are (probable, from where they fall): 0x10C000D is a loan return (31 December: 324 loans ending that day), 0x10C0010 is `Retirement_PostPlayerLeaves` for the flagged players (531 on 31 December, the same set of 546 records the dumps show reset to age 16 between 19 December and 1 January), 0x10C000F is `TransferManager_OnContractExpired`, the contract expiry on the last day of the window (31 January for month-1 contracts, 31 August for month-8). The winter window is daily from 1 to 31 January; there is no 1 February batch.
+
+The 531 leavers are reset in place the same day: 384 stay at their club (72 percent), 35 go to another club, 104 are free (states 1 and 2), 8 are not reset; the placements are the 443 deals of 1 January with no source club (the dump of 1 January has 8 free records in state 4, 22 on 19 December; the 586 state-4 records of probe 45's mid-step dump `se8` are this same step caught half way). Per-day counts of January 2 to 31 are printed by the script as the arrays the model uses.

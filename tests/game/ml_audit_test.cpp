@@ -108,6 +108,7 @@ struct Snap {
   std::vector<int32_t> club_of;   // per player index: club team index or -1
   std::vector<uint8_t> on_loan;   // loan_end set
   std::vector<int> age_of;
+  std::map<std::string, size_t> contract;  // club players of the active clubs by contract end: m<month>.y<year - date's year> (y9 = beyond), none
 };
 
 static int rating_of(const World& w, const MlTables& t, uint32_t idx) {
@@ -154,6 +155,10 @@ static Snap take(const World& w, const MlTables& t, const std::set<uint32_t>& ac
       ages.push_back(w.players[idx].age);
       wages.push_back(w.players[idx].wage);
       bill += w.players[idx].wage;
+      {
+        const Player& cp = w.players[idx];
+        ++s.contract[cp.contract_year == 0 ? std::string("none") : "m" + std::to_string(cp.contract_month) + ".y" + std::to_string(std::clamp(cp.contract_year - int(w.date & 0xFFFF), -1, 9))];
+      }
     }
     if (!r.empty()) trs.push_back(pes::team::team_rating(r));
     bills.push_back(int(std::min<int64_t>(bill, INT32_MAX)));
@@ -187,6 +192,7 @@ static void emit_snap(const std::string& p, const Snap& s) {
   mput(p + ".squad_med", s.squad.med); mput(p + ".squad_min", s.squad.mn); mput(p + ".squad_max", s.squad.mx);
   mput(p + ".rating_mean", s.rating.mean); mput(p + ".rating_p10", s.rating.p10); mput(p + ".rating_p90", s.rating.p90);
   mput(p + ".team_rating_mean", s.team_rating.mean); mput(p + ".age_mean", s.age.mean);
+  for (const auto& kv : s.contract) mput(p + ".contract." + kv.first, kv.second);
   mput(p + ".wage_bill_med", s.wage_bill.med); mput(p + ".wage_mean", s.wage.mean);
 }
 
@@ -204,6 +210,44 @@ static Moves moves(const Snap& a, const Snap& b) {
   }
   return m;
 }
+// Free-pool ledger (diagnostic): after every state change of the driver, each record that changed between "free pool" (in use, no club, not the youth
+// state) and "at a club" is counted by direction, calendar month of the step and whether the record was reset (age fell: a regen) on the way.
+// Keys: pool_in.<kind>.m<month> (club -> pool), pool_out.<kind>.m<month> (pool -> club), kind = move | reset; reset_stay.pool / reset_stay.club (reset, side unchanged),
+// to_youth (pool -> youth state), from_youth. Totals are emitted per season at the season end (S<y>.end.led.*).
+struct Ledger {
+  std::vector<uint8_t> pool, club, youth;
+  std::vector<int16_t> age;
+  std::map<std::string, size_t> n;
+  bool ready = false;
+  void step(const World& w) {
+    const size_t N = w.players.size();
+    std::vector<uint8_t> npool(N, 0), nclub(N, 0), nyouth(N, 0);
+    std::vector<int16_t> nage(N, 0);
+    for (const Team& tm : w.teams)
+      if (is_club(tm)) for (uint32_t idx : tm.roster) if (idx < N) nclub[idx] = 1;
+    for (size_t i = 0; i < N; ++i) {
+      nage[i] = int16_t(w.players[i].age);
+      if (i < w.dev.size() && w.dev[i].present && !nclub[i]) { if ((w.players[i].w13c & 0xF) == 3) nyouth[i] = 1; else npool[i] = 1; }
+    }
+    if (ready && pool.size() == N) {
+      const std::string m = "m" + std::to_string(w.date >> 16 & 0xFF);
+      for (size_t i = 0; i < N; ++i) {
+        const bool reset = nage[i] < age[i];
+        if (npool[i] && club[i]) ++n[std::string("pool_in.") + (reset ? "reset." : "move.") + m];
+        else if (nclub[i] && pool[i]) ++n[std::string("pool_out.") + (reset ? "reset." : "move.") + m];
+        else if (npool[i] && pool[i] && reset) ++n["reset_stay.pool"];
+        else if (nclub[i] && club[i] && reset) ++n["reset_stay.club"];
+        else if (nyouth[i] && pool[i]) ++n["to_youth"];
+        else if (npool[i] && youth[i]) ++n["from_youth"];
+        else if (nyouth[i] && club[i]) ++n["club_to_youth"];
+      }
+    }
+    pool = std::move(npool); club = std::move(nclub); youth = std::move(nyouth); age = std::move(nage);
+    ready = true;
+  }
+};
+static Ledger g_ledger;
+
 static void print_moves(const char* label, const Moves& m) {
   std::printf("[%s] club changes %zu (of which new loans %zu), free signings %zu, released to free %zu, regen resets %zu, new records %zu\n", label,
               m.club_change, m.loan_out, m.free_in, m.released, m.regen_reset, m.new_records);
@@ -523,7 +567,11 @@ int main() {
       g_user_handle = g.user_team() ? g.user_team()->handle : kInv;
       std::printf("== %s date %s day %d year %d, match records %zu\n", r.c_str(), ds(g.date).c_str(), g.day, g.year, g.matches.size());
       const Snap gs = take(g, tab, act);
+      if (std::getenv("PES_AUDIT_SIZES"))  // per-club squad sizes of the dump: `SIZES <dump> <handle> <size> <tier>` (aggregate, no names)
+        for (const Team& tm : g.teams) if (is_club(tm) && act.count(tm.handle)) std::printf("SIZES %s %u %zu %d\n", r.c_str(), tm.handle, tm.roster.size(), tm.tier);
       print_snap("game", gs);
+      emit_snap("ref." + r, gs);  // PES_AUDIT_METRICS in list mode: the game's own dumps in the same keys (dump path as the stage)
+      mput("ref." + r + ".date", ds(g.date));
       if (have_prev) print_moves("game, change from the previous dump in the list", moves(prev_snap, gs));
       prev_snap = gs;
       have_prev = true;
@@ -535,6 +583,7 @@ int main() {
                   cp.unplayed, cp.unfilled, cp.regs.size());
       std::printf("[game] regs: %s\n", regs_str(cp.regs).c_str());
     }
+    write_metrics();
     return 0;
   }
 
@@ -613,6 +662,9 @@ int main() {
     const std::string sp = "S" + std::to_string(year - 1) + ".end";
     emit_snap(sp, season_end);
     mput(sp + ".cap.min_free_slots", cap_min_free); cap_min_free = SIZE_MAX;
+    g_ledger.step(w);
+    for (const auto& kv : g_ledger.n) mput(sp + ".led." + kv.first, kv.second);
+    g_ledger.n.clear();
     emit_inv(sp, c);
     print_inv("season end", c);
     print_families("season end", w);
@@ -671,6 +723,11 @@ int main() {
     mput(bp + ".switch.retired", sw.retired); mput(bp + ".switch.renewed", sw.renewed); mput(bp + ".switch.loans_returned", sw.loans_returned);
     mput(bp + ".switch.regens_placed", sw.regens_placed); mput(bp + ".switch.left_as_free", sw.left_ids.size()); mput(bp + ".switch.developed", sw.developed);
     mput(bp + ".switch.deals", sw.deals);
+    {
+      const Snap s1 = take(w, tab, active);  // right after the switch: contract years relative to its year, the free pool, rostered players
+      for (const auto& kv : s1.contract) mput(bp + ".jul1.contract." + kv.first, kv.second);
+      mput(bp + ".jul1.free_pool", s1.free_pool); mput(bp + ".jul1.rostered", s1.rostered);
+    }
     const size_t records_before = w.matches.size();
     {
       // The CL / EL entrant lists of this build and the slot rows that stayed empty (diagnostic: season_lists on a copy of the generator).
@@ -722,7 +779,9 @@ int main() {
     if ((w.date >> 16 & 0xFF) == 7 && (w.date >> 24) == 1 && last_switch_year != year) {
       if (switches_done >= seasons) break;
       season_close(year);
+      g_ledger.step(w);
       switch_and_build(year);
+      g_ledger.step(w);
       last_switch_year = year;
       ++switches_done;
       pre_deal_date = w.date;
@@ -773,6 +832,7 @@ int main() {
     }
     ++steps;
     ++sc.steps;
+    g_ledger.step(w);
     {
       size_t used = 0;
       for (size_t i = 0; i < w.dev.size(); ++i) used += w.dev[i].present;
@@ -789,6 +849,7 @@ int main() {
       const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
       for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= day_number(w.date) && d <= j + 61 && last_switch_year == int(w.date & 0xFFFF); ++d)
         preseason_deals += run_preseason_day(w, tab, int(181 + (d - j)), rng);
+      g_ledger.step(w);
     }
     // Checkpoints (first step at or after the date).
     auto cp = [&](int id, int month, int day, auto&& fn) {

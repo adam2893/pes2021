@@ -38,6 +38,7 @@ jobs:
           cp docs/index.html /tmp/pes-public/
           cp docs/dashboard.css /tmp/pes-public/
           cp docs/dashboard.js /tmp/pes-public/
+          cp docs/research.js /tmp/pes-public/
           cp docs/summary.json /tmp/pes-public/
           cp docs/data.json /tmp/pes-public/
           touch /tmp/pes-public/.nojekyll

@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -299,6 +299,12 @@ target_include_directories(mover_wage_test PRIVATE src/platform)
 target_link_libraries(mover_wage_test PRIVATE pes_game pes_engine)
 add_test(NAME mover_wage COMMAND mover_wage_test)
 set_tests_properties(mover_wage PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+# The production season driver (run_until) against the audit's own season sequence, three seasons, every stage (skips without PES_DATA / PES_PRIVATE).
+add_executable(season_run_test tests/game/season_run_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+target_include_directories(season_run_test PRIVATE src/platform tests/game)
+target_link_libraries(season_run_test PRIVATE pes_game pes_engine)
+add_test(NAME season_run COMMAND season_run_test)
+set_tests_properties(season_run PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 3000)
 
 # Labels (ctest -L): unit = runs in full without the game install (some compare with game-derived logs committed under tests/);
 # game = needs PES_DATA / PES_PRIVATE and reports Skipped (77) without them; audit = long report runs; naming = FINDINGS name coverage.
@@ -306,7 +312,7 @@ set_tests_properties(season_select league_order team_rating club_ranking injury_
 set_tests_properties(cpk_golden ftex_golden pesdb_golden season_host groups_host knockouts_host continental_host match_day weekly_roll dev_sample
                      season_development winter_development regen renewal youth_intake ml_day_replay ml_season ml_knockouts ml_libafc ml_continental
                      standings_icc ml_consistency ml_year_build ml_wc_qual ml_finance ml_continental_next ml_continental_records ml_deals
-                     transfer_behaviour mover_wage season_select league_order team_rating club_ranking injury_countdown ml_italy player_event
+                     transfer_behaviour mover_wage season_run season_select league_order team_rating club_ranking injury_countdown ml_italy player_event
                      PROPERTIES LABELS game)
 set_tests_properties(cpk_unit ftex_unit vfs_unit pesdb_unit foul_severity foul_severity_ml2 fixtures ml_squads group_draw knockout_draw worldcup_draw
                      match_sim filing condition transfer_model condition_boost development ml_calendar club_money squad PROPERTIES LABELS unit)

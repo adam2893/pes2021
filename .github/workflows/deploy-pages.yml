@@ -1,50 +1,103 @@
-name: Deploy PES 2021 RE Dashboard to GitHub Pages
+
+name: Publish public dashboard
 
 on:
   push:
-    branches: [main, master]
-    paths:
-      - 'docs/**'
-      - '.github/workflows/deploy-pages.yml'
+    branches: [master]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
+  group: publish-dashboard
   cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout private project
         uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          persist-credentials: false
 
-      - name: Build dashboard data
+      - name: Generate public summary
+        run: python3 docs/build_data.py
+
+      - name: Generate public research data
+        run: python3 docs/build_research.py
+
+      - name: Prepare public site
         run: |
-          python3 docs/build_data.py
+          set -euo pipefail
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+          mkdir -p /tmp/pes-public
+
+          cp docs/index.html /tmp/pes-public/
+          cp docs/dashboard.css /tmp/pes-public/
+          cp docs/dashboard.js /tmp/pes-public/
+          cp docs/research.js /tmp/pes-public/
+          cp docs/summary.json /tmp/pes-public/
+          cp docs/data.json /tmp/pes-public/
+          touch /tmp/pes-public/.nojekyll
+
+          test -s /tmp/pes-public/index.html
+          test -s /tmp/pes-public/summary.json
+
+          python3 -m json.tool \
+            /tmp/pes-public/summary.json >/dev/null
+          python3 -m json.tool \
+            /tmp/pes-public/data.json >/dev/null
+
+          # Keep the research database public; block likely credentials only.
+          # -q avoids printing matching secrets into Actions logs.
+          if grep -REiqE \
+            'github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY-----' \
+            /tmp/pes-public; then
+            echo "Potential credential detected in public output"
+            exit 1
+          fi
+
+      - name: Checkout public dashboard
+        uses: actions/checkout@v4
         with:
-          path: docs
+          repository: adam2893/pes2021-dashboard
+          ref: master
+          token: ${{ secrets.DASHBOARD_PUBLISH_TOKEN }}
+          persist-credentials: false
+          path: public-repo
 
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Update public site
+        env:
+          PUBLISH_TOKEN: ${{ secrets.DASHBOARD_PUBLISH_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          cd public-repo
+
+          # Remove obsolete public files and old dashboard.
+          find . -mindepth 1 -maxdepth 1 \
+            ! -name .git \
+            ! -name .github \
+            -exec rm -rf -- {} +
+
+          cp -a /tmp/pes-public/. .
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "Dashboard already current"
+            exit 0
+          fi
+
+          git commit -m "Update public progress dashboard"
+
+          auth="$(printf 'x-access-token:%s' "$PUBLISH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
+            push origin HEAD:master

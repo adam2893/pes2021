@@ -296,7 +296,10 @@ struct MlTables {
 // the bracket's records (new record indices in `recs`; the caller files them). Returns false when there is no playoff.
 bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& recs);
 
-enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing };
+// UserMatchMorale, WinterSwitch, WinterDevelopment and WinterWindow (engineering audit 2026-11-18, section 3.2) only report draws that ran
+// outside any block before; their order and counts are unchanged.
+enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing,
+                   UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow };
 const char* block_name(Block b);
 
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except

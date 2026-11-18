@@ -144,7 +144,7 @@ const Team* World::user_team() const {
 }
 
 const char* block_name(Block b) {
-  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing"};
+  static const char* n[] = {"match", "weekly", "unmodelled", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing", "usermorale", "winterswitch", "winterdev", "winterwindow"};
   return n[int(b)];
 }
 
@@ -819,12 +819,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         // game's are per engine slot, both sides); the opponent's squad is not touched; only the user's players are rolled.
         if (opt.user_match_morale && tm->user) {
           auto set_m = [](Player& p, int v) { p.morale = v; p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(v) << 18; };
-          for (uint32_t idx : tm->roster) {
-            Player& p = w.players[idx];
-            const uint32_t r = rng.below(99);
-            if (std::find(xi.begin(), xi.end(), idx) != xi.end()) { if (r < 20) set_m(p, std::min(100, p.morale + 1)); }
-            else if (r <= 14) set_m(p, std::max(0, p.morale - 1));
-          }
+          block(Block::UserMatchMorale, m.record, [&] {
+            for (uint32_t idx : tm->roster) {
+              Player& p = w.players[idx];
+              const uint32_t r = rng.below(99);
+              if (std::find(xi.begin(), xi.end(), idx) != xi.end()) { if (r < 20) set_m(p, std::min(100, p.morale + 1)); }
+              else if (r <= 14) set_m(p, std::max(0, p.morale - 1));
+            }
+          });
           // Winning a final lifts the whole squad (cap 100): the Club World Cup final +3 (probe 45 day 14), the UEFA Super Cup
           // final +1 (probe 44 day 10); a lost Super Cup final and a drawn reg 86 final changed nothing. guess: two observations;
           // other finals are not covered.
@@ -1790,10 +1792,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 0 of 7,712 unused; bits cleared on 1,983 of 1,983). Code not found. probable.
   if (((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF) != (w.date & 0xFFFF)) {
     // Contracts, the retirement flag and the winter moves see the ages before the ageing.
-    run_winter_switch(w, t, rng, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF));
+    block(Block::WinterSwitch, 0, [&] { run_winter_switch(w, t, rng, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF)); });
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
       if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
-    winter_development(w, t, rng);
+    block(Block::WinterDevelopment, 0, [&] { winter_development(w, t, rng); });
     // The season events due on day 0 (include table keys 1, 2 and 4: calendar-year leagues, the Libertadores and AFC
     // families) rebuild their regulations: ResetRegulation (0x141363040, from FillEntrantLists) frees every match record
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
@@ -2047,7 +2049,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // run_winter_switch). The step that ends in January never skips a day of the window.
   for (int64_t d = day_number(old_date) + 1; d <= day_number(w.date); ++d) {
     const uint32_t dd = date_from_day_number(d);
-    if ((dd >> 16 & 0xFF) == 1 && (dd >> 24) >= 2) run_winter_window_day(w, t, int(dd >> 24), rng);
+    if ((dd >> 16 & 0xFF) == 1 && (dd >> 24) >= 2) block(Block::WinterWindow, dd >> 24, [&] { run_winter_window_day(w, t, int(dd >> 24), rng); });
   }
   // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the

@@ -292,7 +292,9 @@ using Inv = std::map<std::string, size_t>;
 // baseline (engineering audit 2026-11-18), and none depends on a calibrated model. The others are reported only.
 static const char* const kHardInvariants[] = {"player_twice_in_one_roster", "roster_ref_invalid_or_unused_record", "player_owned_by_more_than_one_club",
                                               "club_starter_slot_invalid_or_duplicate", "club_roster_above_40", "match_record_index_twice",
-                                              "played_record_without_two_valid_teams", "played_record_negative_goals", "record_home_equals_away"};
+                                              "played_record_without_two_valid_teams", "played_record_negative_goals", "record_home_equals_away",
+                                              // the club slot (+0x12C): recovered rule, 0 in six dumps (FINDINGS 2026-11-18, team membership fields)
+                                              "dup_player_12c_differs_from_roster_club", "dup_player_12c_set_without_club"};
 static std::map<std::string, std::string> g_hard_breaks;  // invariant -> first date it was broken (run mode only)
 // pre_switch: the state at 1 July before the switch, where loans ending 30 June are due to return in the switch itself.
 static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32_t>& active, bool pre_switch);
@@ -358,14 +360,20 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
       for (uint64_t r : tm.squad) if (r) refs.insert(uint32_t(r & 0xFFFF));
       if (refs != roster) ++c["dup_club_squad_refs_differ_from_roster"];
     }
-    if (is_club(tm))
+    if (is_club(tm))  // loanees too: the game's slot 0 is the holding club (MLTransfer_Player_AddToTeam; six dumps, 0 exceptions)
       for (uint32_t idx : tm.roster)
-        if (idx < w.players.size() && !w.players[idx].loan_end && w.players[idx].team0 != tm.handle) ++c["dup_player_12c_differs_from_roster_club"];
+        if (idx < w.players.size() && w.players[idx].team0 != tm.handle) ++c["dup_player_12c_differs_from_roster_club"];
     if (tm.kind == 0x7B && !tm.roster.empty()) {
       std::set<int> s;
       for (size_t k = 0; k < 11; ++k) if (tm.slots[k] < tm.roster.size()) s.insert(tm.slots[k]);
       if (s.size() < 11) ++c["dup_exhibition_side_slot_map_invalid"];
     }
+  }
+  {
+    std::vector<uint8_t> at_club(w.players.size(), 0);
+    for (const Team& tm : w.teams) if (is_club(tm)) for (uint32_t idx : tm.roster) if (idx < at_club.size()) at_club[idx] = 1;
+    for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)  // a clubless record holds the invalid handle in slot 0 (six dumps, 0 exceptions)
+      if (w.dev[i].present && !at_club[i] && w.players[i].team0 != 0xFFFFFFFFu) ++c["dup_player_12c_set_without_club"];
   }
   for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
     if (!w.dev[i].present) continue;

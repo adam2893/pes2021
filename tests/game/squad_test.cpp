@@ -7,6 +7,9 @@
 //  4. An add appends at index = old count and puts the player in the first free slot after the bench; adding to a club with a hole refills it.
 //  5. A player not in the roster changes nothing.
 //  6. set_starters writes the XI and keeps the map a permutation of the roster: no player twice, none dropped, bench order kept minus the new starters.
+//  7. The World overloads keep the club slot (+0x12C): set to the club on joining (a loan: the holder), invalid on leaving; national and
+//     exhibition sides never touch it (recovered rule and six dumps, FINDINGS 2026-11-18).
+#include <algorithm>
 #include <cstdio>
 #include "ml/squad.h"
 
@@ -91,6 +94,35 @@ int main() {
     std::array<int, 11> bad = {3, 3, -1, 99, 0, 1, 2, 4, 5, 6, 7};  // a repeat, a gap and an out-of-range entry
     set_starters(t, bad);
     CHECK(valid(t), "valid after a bad XI");
+  }
+  {  // 7: the club slot (Player::team0, +0x12C) through the World overloads: a move, a loan out and back, a release; national and
+     // exhibition sides leave it alone (MLTransfer_Player_AddToTeam / RemoveFromTeam, read; six dumps).
+    World w;
+    w.players.resize(4000);
+    auto club = [](uint32_t h) { Team t = make(15); t.handle = h; t.kind = 7; return t; };
+    w.teams = {club(0x4000), club(0x8000), club(0xC000)};
+    Team nat = make(15); nat.handle = 0x10000; nat.kind = 1; nat.non_club = true; nat.national = true;
+    Team exh = make(0); exh.handle = 0x14000; exh.kind = 0x7B;
+    w.teams.push_back(nat); w.teams.push_back(exh);
+    const uint32_t p = 1003;  // in all three club rosters of make(); use club 0's
+    for (Team& t : w.teams) t.roster.erase(std::remove(t.roster.begin(), t.roster.end(), p), t.roster.end());
+    w.teams[0].roster.push_back(p);
+    w.players[p].team0 = 0x4000;
+    CHECK(roster_remove(w, w.teams[0], p) && w.players[p].team0 == kNoTeamSlot, "leaving a club clears slot 0: %x", w.players[p].team0);
+    roster_add(w, w.teams[1], p);
+    CHECK(w.players[p].team0 == 0x8000, "a move sets the new club: %x", w.players[p].team0);
+    roster_remove(w, w.teams[1], p); roster_add(w, w.teams[2], p);
+    CHECK(w.players[p].team0 == 0xC000, "a loan: the holding club: %x", w.players[p].team0);
+    roster_remove(w, w.teams[2], p); roster_add(w, w.teams[1], p);
+    CHECK(w.players[p].team0 == 0x8000, "loan return: the owner: %x", w.players[p].team0);
+    roster_add(w, w.teams[3], p);
+    CHECK(w.players[p].team0 == 0x8000, "a national squad leaves slot 0: %x", w.players[p].team0);
+    roster_remove(w, w.teams[3], p);
+    CHECK(w.players[p].team0 == 0x8000, "leaving a national squad leaves slot 0: %x", w.players[p].team0);
+    roster_add(w, w.teams[4], p);
+    CHECK(w.players[p].team0 == 0x8000, "an exhibition side leaves slot 0: %x", w.players[p].team0);
+    CHECK(roster_remove(w, w.teams[1], p) && w.players[p].team0 == kNoTeamSlot, "a release clears slot 0: %x", w.players[p].team0);
+    CHECK(!roster_remove(w, w.teams[1], p) && w.players[p].team0 == kNoTeamSlot, "not in the roster: nothing changes");
   }
   std::puts(fails ? "FAILED" : "squad ok");
   return fails ? 1 : 0;

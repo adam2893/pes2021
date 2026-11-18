@@ -1,5 +1,6 @@
 // Squad changes that keep a club's formation slot map (Team::slots, formation record +0x220: roster index per slot, first 11 start) in step with
-// its roster. Every roster mutation of the ML driver goes through these two.
+// its roster. Every roster mutation of the ML driver goes through these two, by way of the World overloads at the end (which also keep
+// the player's club slot).
 //
 // Removal, verified game algorithm (read, Ghidra 2026-11-18): Team_Squad_RemovePlayer 0x1415720D0 first calls 0x141268AE0, which finds the player's
 // squad index k, shifts every later squad entry down one and decrements the count; then, called with the transfer flag set (as
@@ -94,6 +95,21 @@ inline void roster_add(Team& t, uint32_t player) {
     if (free_slot != t.slots.end()) *free_slot = idx;
   }
   squad_detail::refill_starters(t);
+}
+
+// The ML driver's entry points: the list edit above plus the player's team slot 0 (PlayerRecord +0x12C, Player::team0), as
+// MLTransfer_Player_AddToTeam (0x140F13E90) and MLTransfer_Player_RemoveFromTeam (0x140F142B0) do (read 2026-11-18; Player_SetTeamSlot 0x1414C04D0):
+// joining a club sets slot 0 to it (a loan: the holding club), leaving one sets it invalid. Only club teams own slot 0: the national squads use
+// slot 1 and the exhibition sides keep their players' clubs (dumps: 0 exceptions in six). Every roster change of src/game/ml goes through these.
+inline constexpr uint32_t kNoTeamSlot = 0xFFFFFFFFu;  // Team_InvalidHandle as the dumps hold it
+inline bool roster_remove(World& w, Team& t, uint32_t player) {
+  if (!roster_remove(t, player)) return false;
+  if (is_club_team(t) && player < w.players.size()) w.players[player].team0 = kNoTeamSlot;
+  return true;
+}
+inline void roster_add(World& w, Team& t, uint32_t player) {
+  roster_add(t, player);
+  if (is_club_team(t) && player < w.players.size()) w.players[player].team0 = t.handle;
 }
 
 }  // namespace pes::ml

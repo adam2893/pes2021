@@ -1,0 +1,132 @@
+// Canonical serialisation of a pes::ml::World for regression protection (engineering audit 2026-11-18): every field of the world, written in a
+// fixed order, hashed per component (FNV-1a 64). Two runs whose snapshots hash equal hold identical state; a differing component says where to
+// look. Test-side only: nothing in src/ depends on it.
+//
+// Completeness guard: the static_asserts below pin the sizes of the serialised structs on this toolchain (Apple clang, arm64). A field added
+// to one of them changes its size and stops the build here until the field is serialised too.
+#pragma once
+#include <cstdint>
+#include <cstring>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "competition/league_order.h"
+#include "ml/ml_day.h"
+
+namespace world_state {
+
+#if defined(__APPLE__) && defined(__aarch64__)
+static_assert(sizeof(pes::ml::Player) == 104, "Player changed: serialise the new field in put(Player) and update this size");
+static_assert(sizeof(pes::ml::Team) == 144, "Team changed: serialise the new field in put(Team) and update this size");
+static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
+static_assert(sizeof(pes::ml::World) == 1272, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World::Finance) == 664, "Finance changed: serialise the new field in put(Finance) and update this size");
+static_assert(sizeof(pes::team::DevSamplePlayer) == 532, "DevSamplePlayer changed: serialise the new field and update this size");
+static_assert(sizeof(pes::ml::World::RegWords) == 36, "RegWords changed: serialise the new field and update this size");
+#endif
+
+struct Writer {
+  std::string b;
+  template <class T> void pod(const T& v) { b.append(reinterpret_cast<const char*>(&v), sizeof v); }
+  void i(int64_t v) { pod(v); }
+  template <class T> void vec_i(const std::vector<T>& v) { i(int64_t(v.size())); for (const T& x : v) i(int64_t(x)); }
+  template <class T, size_t N> void arr_i(const std::array<T, N>& a) { for (const T& x : a) i(int64_t(x)); }
+};
+
+inline uint64_t fnv(const std::string& s) {
+  uint64_t h = 1469598103934665603ull;
+  for (unsigned char c : s) { h ^= c; h *= 1099511628211ull; }
+  return h;
+}
+
+inline void put(Writer& w, const pes::ml::Player& p) {
+  w.i(p.age); w.i(p.cond); w.i(p.stamina); w.i(p.days_out); w.i(p.field27); w.i(p.field28); w.i(p.injury_res); w.i(p.gk); w.i(p.morale);
+  w.i(p.post_draw); w.i(p.last_played); w.i(p.wage); w.i(p.contract_year); w.i(p.contract_month); w.i(p.f13c); w.i(p.team0); w.i(p.w13c);
+  w.i(p.age_adj); w.i(p.growth); w.i(p.f149); w.i(p.f14a); w.i(p.loan_end); w.i(p.loan_owner); w.i(p.club164); w.i(p.f144); w.i(p.f148);
+}
+inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
+  w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
+}
+inline void put(Writer& w, const pes::ml::Team& t) {
+  w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
+  w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.vec_i(t.squad); w.arr_i(t.pos); w.arr_i(t.slots);
+}
+inline void put(Writer& w, const pes::ml::Match& m) {
+  w.i(m.record); w.i(m.reg); w.i(m.round); w.i(m.date); w.i(m.home); w.i(m.away);
+  w.i(m.rules.leg); w.i(m.rules.extra_time); w.i(m.rules.penalties); w.i(m.rules.away_goals); w.i(m.rules.first_home); w.i(m.rules.first_away);
+  w.i(m.home_goals); w.i(m.away_goals);
+  w.i(m.goals.home); w.i(m.goals.away); w.i(m.goals.et_home); w.i(m.goals.et_away); w.i(m.goals.pen_home); w.i(m.goals.pen_away);
+  w.i(m.hour); w.i(m.minute); w.i(m.venue); w.i(m.night); w.i(m.played); w.i(m.recorded); w.vec_i(m.lineup[0]); w.vec_i(m.lineup[1]); w.i(m.fin_done);
+}
+inline void put(Writer& w, const pes::ml::World::Finance& f) {
+  w.i(f.loaded); w.i(f.transfer); w.i(f.wage); w.i(f.transfer_snapshot); w.i(f.headroom); w.i(f.fans); w.i(f.has_rank); w.i(f.rank_byte); w.i(f.level);
+  w.arr_i(f.items); w.arr_i(f.dest); w.i(f.expense); w.i(f.expense_dest);
+  w.i(int64_t(f.entries.size()));
+  for (const auto& e : f.entries) { w.i(e.reg); w.i(e.stage); w.i(e.prize); w.i(e.bonus); w.i(e.gate); w.i(e.done); }
+  w.arr_i(f.obj_state); w.arr_i(f.obj_flag); w.i(f.attendance); w.i(f.season_a); w.i(f.season_b); w.i(f.rank_pos); w.i(f.season_date);
+  w.i(f.step_add); w.i(f.month_settled); w.i(f.month_income); w.i(f.month_wages);
+}
+template <class K, class V> void put_map_vec(Writer& w, const std::map<K, std::vector<V>>& m) {
+  w.i(int64_t(m.size()));
+  for (const auto& [k, v] : m) { w.i(int64_t(k)); w.vec_i(v); }
+}
+
+// Component name -> hash, plus "all" (the hash of the components' hashes in order) and "rng" (the generator state as hex).
+inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::World& W, const pes::competition::Xorshift128& rng) {
+  std::vector<std::pair<std::string, Writer>> c;
+  auto comp = [&](const char* n) -> Writer& { c.push_back({n, Writer{}}); return c.back().second; };
+  { Writer& w = comp("players"); w.i(int64_t(W.players.size())); for (const auto& p : W.players) put(w, p); }
+  { Writer& w = comp("dev"); w.i(int64_t(W.dev.size())); for (const auto& d : W.dev) put(w, d); }
+  { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }
+  { Writer& w = comp("matches"); w.i(int64_t(W.matches.size())); for (const auto& m : W.matches) put(w, m); }
+  { Writer& w = comp("finance"); put(w, W.finance); }
+  {
+    Writer& w = comp("competitions");
+    w.i(W.reg2_teams);
+    w.i(int64_t(W.regs.size())); for (const auto& [a, b] : W.regs) { w.i(a); w.i(b); }
+    w.i(int64_t(W.reg_words.size()));
+    for (const auto& [id, r] : W.reg_words) { w.i(id); w.i(r.w300); w.i(r.w304); w.i(r.w30c); w.i(r.w308); w.i(r.w76); w.i(r.kind); w.i(r.type); w.i(r.below); w.i(r.w230); }
+    put_map_vec(w, W.reg_teams);
+    w.i(int64_t(W.league_keys.size())); for (const auto& k : W.league_keys) { w.i(k.key); w.vec_i(k.teams); }
+    put_map_vec(w, W.entry_keys);
+    put_map_vec(w, W.next_entrants);
+  }
+  {
+    Writer& w = comp("calendar");
+    w.i(W.date); w.i(W.year); w.i(W.day);
+    w.i(int64_t(W.events.size())); for (const auto& e : W.events) w.vec_i(e);
+    w.i(int64_t(W.event_first.size())); for (const auto& [k, v] : W.event_first) { w.i(k); w.i(v); }
+    w.i(int64_t(W.day_matches.size())); for (const auto& d : W.day_matches) w.vec_i(d);
+  }
+  {
+    Writer& w = comp("misc");
+    w.i(W.cpu_club_budgets);
+    w.i(int64_t(W.user_history.size()));
+    for (const auto& m : W.user_history) for (const auto& s : m.lineup) { w.i(int64_t(s.ref)); w.i(s.rating); }
+    w.vec_i(W.venue.stadiums);
+    w.i(int64_t(W.venue.pairs.size())); for (const auto& p : W.venue.pairs) { w.i(p.stadium); w.i(p.kind); w.i(p.weight); }
+    w.i(int64_t(W.nation_ranking.size())); for (const auto& [a, b] : W.nation_ranking) { w.i(a); w.i(b); }
+    w.vec_i(W.club_ranking);
+    w.i(int64_t(W.squad_meter.size())); for (const auto& [a, b] : W.squad_meter) { w.i(a); w.i(b); }
+    w.i(int64_t(W.club_rank_byte.size())); for (const auto& [a, b] : W.club_rank_byte) { w.i(a); w.i(b); }
+    w.arr_i(W.renew_thr); w.i(W.renew_thr_set);
+  }
+  std::vector<std::pair<std::string, std::string>> out;
+  std::string all;
+  char buf[40];
+  for (const auto& [n, w] : c) {
+    const uint64_t h = fnv(w.b);
+    std::snprintf(buf, sizeof buf, "%016llx", (unsigned long long)h);
+    out.push_back({n, buf});
+    all += buf;
+  }
+  std::snprintf(buf, sizeof buf, "%016llx", (unsigned long long)fnv(all));
+  out.push_back({"all", buf});
+  std::snprintf(buf, sizeof buf, "%08x%08x%08x%08x", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+  out.push_back({"rng", buf});
+  return out;
+}
+
+}  // namespace world_state

@@ -9,6 +9,7 @@
 // It prints invariant counts, realism numbers and the first day each invariant broke. It fails (exit 3) when the run stops (an exception or a
 // date that does not advance) and (exit 4) when a structural invariant breaks (kHardInvariants: 0 in the game's dumps); every other finding is
 // reported only. It is a separate ctest target (audit_five_seasons), not an exact replay. Skips (77) without PES_DATA / PES_PRIVATE.
+//   PES_AUDIT_STATE   write per-stage world and generator hashes to this file (regression protection; see state_out)
 //   PES_AUDIT_FORCE_ABORT=1 throw before the first day step (checks that an aborted run fails)
 //   PES_AUDIT_START   start dump relative to PES_PRIVATE (default probe38/edit38_1.bin)
 //   PES_AUDIT_SEASONS season switches to run (default 5)
@@ -38,6 +39,7 @@
 
 #include "competition/standings.h"
 #include "ml/ml_day.h"
+#include "world_state.h"
 #include "ml/season_build.h"
 #include "ml/rating_metrics.h"
 #include "ml/transfer_metrics.h"
@@ -585,6 +587,15 @@ static size_t emit_families(const std::string& pfx, int season_end_year, bool ca
   return fail;
 }
 
+// PES_AUDIT_STATE=<file>: per stage, the hash of every world component and the generator state (tests/game/world_state.h), one
+// `stage<TAB>component<TAB>hash` line each. Two runs with equal files had identical worlds and generators at every stage.
+static void state_out(const std::string& stage, const World& w, const pes::competition::Xorshift128& rng) {
+  const char* path = std::getenv("PES_AUDIT_STATE");
+  if (!path) return;
+  static std::ofstream f(path);
+  for (const auto& [k, v] : world_state::snapshot(w, rng)) f << stage << '\t' << k << '\t' << v << '\n';
+  f.flush();
+}
 static void emit_inv(const std::string& p, const Inv& c) {
   for (const auto& [k, v] : c) mput(p + ".inv." + k, v);
 }
@@ -677,6 +688,7 @@ int main() {
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
   if (const char* sd = std::getenv("PES_AUDIT_SEED")) { rng.s[0] ^= uint32_t(std::strtoul(sd, nullptr, 0)); mput("run.seed", std::string(sd)); }  // unset: the fixed default seed
+  state_out("start", w, rng);
   MlOptions opt;
   opt.sim_user_matches = true;
 
@@ -729,6 +741,7 @@ int main() {
     for (const auto& kv : g_ledger.n) mput(sp + ".led." + kv.first, kv.second);
     g_ledger.n.clear();
     emit_inv(sp, c);
+    state_out(sp, w, rng);
     print_inv("season end", c);
     print_families("season end", w);
     note(c);
@@ -838,6 +851,7 @@ int main() {
     mput(bp + ".build.records_filed", br.records_filed); mput(bp + ".build.records_freed_unused", br.records_freed); mput(bp + ".build.undated", br.undated);
     mput(bp + ".build.kept_old_list", br.kept.size());
     emit_inv(bp + ".build", c);
+    state_out(bp + ".build", w, rng);
     print_inv("after build", c);
     print_families("after build", w);
     note(c);
@@ -954,6 +968,7 @@ int main() {
       std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 August)\n", preseason_deals);
       const Inv c = check(w, tab, active);
       emit_inv(op, c);
+      state_out(op, w, rng);
       print_inv("october", c);
       note(c);
       prev_oct = oct;
@@ -990,6 +1005,7 @@ int main() {
       if (have_dec) print_moves("winter window (20 December to 5 February)", moves(dec, feb));
       const Inv c = check(w, tab, active);
       emit_inv(fp, c);
+      state_out(fp, w, rng);
       print_inv("february", c);
       note(c);
     });

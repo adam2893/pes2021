@@ -330,6 +330,30 @@ static Inv check(const World& w, const MlTables& t, const std::set<uint32_t>& ac
     }
   }
   for (size_t i = 0; i < owners.size(); ++i) if (owners[i] > 1) ++c["player_owned_by_more_than_one_club"];
+  // Duplicated representations (engineering audit 2026-11-18, sections 5.1 to 5.3). Report only: the game's semantics of +0x12C and of the raw squad refs
+  // are not verified, so these counts say where copies differ, not that either copy is wrong.
+  for (const Team& tm : w.teams) {
+    if (is_club(tm) && !tm.squad.empty()) {
+      std::multiset<uint32_t> refs, roster(tm.roster.begin(), tm.roster.end());
+      for (uint64_t r : tm.squad) if (r) refs.insert(uint32_t(r & 0xFFFF));
+      if (refs != roster) ++c["dup_club_squad_refs_differ_from_roster"];
+    }
+    if (is_club(tm))
+      for (uint32_t idx : tm.roster)
+        if (idx < w.players.size() && !w.players[idx].loan_end && w.players[idx].team0 != tm.handle) ++c["dup_player_12c_differs_from_roster_club"];
+    if (tm.kind == 0x7B && !tm.roster.empty()) {
+      std::set<int> s;
+      for (size_t k = 0; k < 11; ++k) if (tm.slots[k] < tm.roster.size()) s.insert(tm.slots[k]);
+      if (s.size() < 11) ++c["dup_exhibition_side_slot_map_invalid"];
+    }
+  }
+  for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
+    if (!w.dev[i].present) continue;
+    const Player& p = w.players[i];
+    if (uint32_t(p.morale) != (p.w13c >> 18 & 0x7F)) ++c["dup_morale_differs_from_13c_bits18"];
+    if (p.f13c != (p.w13c >> 6 & 0xFFF)) ++c["dup_f13c_differs_from_13c_bits6"];
+    if (uint32_t(w.dev[i].state) != (p.w13c & 0xF)) ++c["dup_dev_state_differs_from_13c_bits0"];
+  }
   // Match records.
   std::map<uint32_t, int> rec_seen;
   const int64_t today = day_number(w.date);

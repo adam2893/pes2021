@@ -18,11 +18,13 @@ OUT = ROOT / "docs" / "summary.json"
 
 # ---- hand-written content (plain language, no game internals) -------------
 HEADLINE = {
-    "sim_percent": [60, 65],
-    "mode_percent": 25,
+    "sim_percent": [70, 75],
+    "mode_percent": 30,
     "note": "Both figures are our own estimates, not measurements. The simulation is the rules engine "
-            "behind Master League (matches, injuries, money, calendar). The whole mode also needs menus, "
-            "transfer negotiation, news and saving, which are not started.",
+            "behind Master League (matches, condition, money, calendar, contracts, transfers). It now runs "
+            "20 seasons on its own; what keeps it below 100 is the computer clubs' real transfer search, "
+            "scouting, the user's transfer rules, a few international tournaments and some approximate "
+            "parts. The whole mode also needs menus, transfer negotiation, news and saving, which are not started.",
 }
 
 AREAS = [

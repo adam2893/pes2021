@@ -1,0 +1,80 @@
+// roster_remove / roster_add (src/game/ml/squad.h). Acceptance criteria, written first:
+//  1. Removal renumbers the slot map as Team_Squad_RemovePlayer does (read): the removed index's slot is emptied, every entry above it drops by one,
+//     the roster closes up (verified game algorithm).
+//  2. The bench (slots 11..39) is closed up (matches the game's dumps; the code was not read).
+//  3. A vacated starting slot is refilled from the bench while the club has more than 10 players (the choice is ours); the map stays valid:
+//     11 distinct starters, every entry below the roster size.
+//  4. An add appends at index = old count and puts the player in the first free slot after the bench; adding to a club with a hole refills it.
+//  5. A player not in the roster changes nothing.
+#include <cstdio>
+#include "ml/squad.h"
+
+using namespace pes::ml;
+static int fails = 0;
+#define CHECK(c, ...) do { if (!(c)) { std::printf("FAIL %s:%d %s ", __FILE__, __LINE__, #c); std::printf(__VA_ARGS__); std::printf("\n"); ++fails; } } while (0)
+
+static Team make(size_t n) {
+  Team t;
+  for (size_t k = 0; k < n; ++k) t.roster.push_back(uint32_t(1000 + k));
+  t.slots.fill(0xFF);
+  for (size_t k = 0; k < n && k < 40; ++k) t.slots[k] = uint8_t(k);
+  return t;
+}
+static bool valid(const Team& t) {
+  std::array<bool, 256> seen{};
+  for (size_t k = 0; k < 11; ++k) {
+    if (t.slots[k] >= t.roster.size() || seen[t.slots[k]]) return false;
+    seen[t.slots[k]] = true;
+  }
+  return true;
+}
+
+int main() {
+  {  // 1 + 2: a bench player leaves
+    Team t = make(20);
+    CHECK(roster_remove(t, 1013), "present");
+    CHECK(t.roster.size() == 19 && t.roster[13] == 1014, "closed up");
+    for (size_t k = 0; k < 13; ++k) CHECK(t.slots[k] == k, "slot %zu = %d", k, t.slots[k]);
+    for (size_t k = 13; k < 19; ++k) CHECK(t.slots[k] == k, "slot %zu = %d", k, t.slots[k]);  // old 14..19 drop to 13..18
+    CHECK(t.slots[19] == 0xFF, "last slot empty");
+  }
+  {  // 2: gap in the bench closes
+    Team t = make(20);
+    t.slots[13] = 0xFF;  // bench slot 13 empty, entries after it stay
+    CHECK(roster_remove(t, 1019), "present");
+    CHECK(t.slots[13] == 14 && t.slots[14] == 15, "closed: %d %d", t.slots[13], t.slots[14]);
+  }
+  {  // 3: a starter leaves; the first bench entry takes his slot
+    Team t = make(20);
+    CHECK(roster_remove(t, 1004), "present");
+    CHECK(valid(t), "valid");
+    CHECK(t.slots[4] == 10, "bench head (old 11, now 10) starts: %d", t.slots[4]);
+    CHECK(t.slots[11] == 11, "bench closed: %d", t.slots[11]);
+  }
+  {  // 3: no bench entry, an unslotted roster member fills it
+    Team t = make(11);
+    t.roster.push_back(2000);  // index 11, not in any slot
+    CHECK(roster_remove(t, 1002), "present");
+    CHECK(valid(t) && t.slots[2] == 10, "fills with the unslotted one: %d", t.slots[2]);
+  }
+  {  // 3: 10 players left, no refill
+    Team t = make(11);
+    CHECK(roster_remove(t, 1000), "present");
+    CHECK(t.slots[0] == 0xFF, "a club of 10 keeps the hole");
+  }
+  {  // 4: add, and add refills a hole
+    Team t = make(12);
+    roster_add(t, 3000);
+    CHECK(t.roster.size() == 13 && t.slots[12] == 12 && valid(t), "appended");
+    Team u = make(10);
+    roster_add(u, 3001);
+    CHECK(u.roster.size() == 11 && u.slots[10] == 10 && valid(u), "11th player starts");
+  }
+  {  // 5
+    Team t = make(15);
+    const Team before = t;
+    CHECK(!roster_remove(t, 9999) && t.roster == before.roster && t.slots == before.slots, "no change");
+  }
+  std::puts(fails ? "FAILED" : "squad ok");
+  return fails ? 1 : 0;
+}

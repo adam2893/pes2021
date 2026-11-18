@@ -290,6 +290,10 @@ set_tests_properties(transfer_behaviour PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 6
 add_executable(club_money_test tests/game/club_money_test.cpp)
 target_link_libraries(club_money_test PRIVATE pes_game pes_engine)
 add_test(NAME club_money COMMAND club_money_test)
+
+add_executable(squad_test tests/game/squad_test.cpp)
+target_link_libraries(squad_test PRIVATE pes_game pes_engine)
+add_test(NAME squad COMMAND squad_test)
 add_executable(mover_wage_test tests/game/mover_wage_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
 target_include_directories(mover_wage_test PRIVATE src/platform)
 target_link_libraries(mover_wage_test PRIVATE pes_game pes_engine)

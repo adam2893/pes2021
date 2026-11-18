@@ -26,6 +26,9 @@ jobs:
       - name: Generate public summary
         run: python3 docs/build_data.py
 
+      - name: Generate public research data
+        run: python3 docs/build_research.py
+
       - name: Prepare public site
         run: |
           set -euo pipefail
@@ -36,6 +39,7 @@ jobs:
           cp docs/dashboard.css /tmp/pes-public/
           cp docs/dashboard.js /tmp/pes-public/
           cp docs/summary.json /tmp/pes-public/
+          cp docs/data.json /tmp/pes-public/
           touch /tmp/pes-public/.nojekyll
 
           test -s /tmp/pes-public/index.html
@@ -43,6 +47,8 @@ jobs:
 
           python3 -m json.tool \
             /tmp/pes-public/summary.json >/dev/null
+          python3 -m json.tool \
+            /tmp/pes-public/data.json >/dev/null
 
           if grep -RE \
             'data\.json|private-reference|FINDINGS\.md' \

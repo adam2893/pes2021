@@ -2,8 +2,10 @@
 // fixed order, hashed per component (FNV-1a 64). Two runs whose snapshots hash equal hold identical state; a differing component says where to
 // look. Test-side only: nothing in src/ depends on it.
 //
-// Completeness guard: the static_asserts below pin the sizes of the serialised structs on this toolchain (Apple clang, arm64). A field added
-// to one of them changes its size and stops the build here until the field is serialised too.
+// Completeness guards, both partial: the static_asserts below pin the sizes of the serialised structs on this toolchain (Apple clang, arm64),
+// so a field added to one of them stops the build here until it is serialised; and each put function states the field count it covers. Neither
+// is a complete guarantee: a field replaced by another of the same size, padding that absorbs a new small field, a field written twice or in
+// the wrong component, or a changed meaning all pass both checks. Review this file whenever a serialised struct changes.
 #pragma once
 #include <cstdint>
 #include <cstring>
@@ -41,18 +43,24 @@ inline uint64_t fnv(const std::string& s) {
   return h;
 }
 
+// Player fields, 26 in all (keep this count in step with ml::Player): 24 here, w13c in put_13c, team0 in put_team0. The packed word and the
+// club slot are separate components so a fix of one shows up alone.
 inline void put(Writer& w, const pes::ml::Player& p) {
   w.i(p.age); w.i(p.cond); w.i(p.stamina); w.i(p.days_out); w.i(p.field27); w.i(p.field28); w.i(p.injury_res); w.i(p.gk); w.i(p.morale);
-  w.i(p.post_draw); w.i(p.last_played); w.i(p.wage); w.i(p.contract_year); w.i(p.contract_month); w.i(p.f13c); w.i(p.team0); w.i(p.w13c);
+  w.i(p.post_draw); w.i(p.last_played); w.i(p.wage); w.i(p.contract_year); w.i(p.contract_month); w.i(p.f13c);
   w.i(p.age_adj); w.i(p.growth); w.i(p.f149); w.i(p.f14a); w.i(p.loan_end); w.i(p.loan_owner); w.i(p.club164); w.i(p.f144); w.i(p.f148);
 }
+inline void put_13c(Writer& w, const pes::ml::Player& p) { w.i(p.w13c); }
+inline void put_team0(Writer& w, const pes::ml::Player& p) { w.i(p.team0); }
 inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
+// Team fields, 15 in all: 14 here, squad in put_squad.
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
-  w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.vec_i(t.squad); w.arr_i(t.pos); w.arr_i(t.slots);
+  w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.pos); w.arr_i(t.slots);
 }
+inline void put_squad(Writer& w, const pes::ml::Team& t) { w.vec_i(t.squad); }
 inline void put(Writer& w, const pes::ml::Match& m) {
   w.i(m.record); w.i(m.reg); w.i(m.round); w.i(m.date); w.i(m.home); w.i(m.away);
   w.i(m.rules.leg); w.i(m.rules.extra_time); w.i(m.rules.penalties); w.i(m.rules.away_goals); w.i(m.rules.first_home); w.i(m.rules.first_away);
@@ -78,8 +86,11 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   std::vector<std::pair<std::string, Writer>> c;
   auto comp = [&](const char* n) -> Writer& { c.push_back({n, Writer{}}); return c.back().second; };
   { Writer& w = comp("players"); w.i(int64_t(W.players.size())); for (const auto& p : W.players) put(w, p); }
+  { Writer& w = comp("player_13c"); for (const auto& p : W.players) put_13c(w, p); }
+  { Writer& w = comp("player_team0"); for (const auto& p : W.players) put_team0(w, p); }
   { Writer& w = comp("dev"); w.i(int64_t(W.dev.size())); for (const auto& d : W.dev) put(w, d); }
   { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }
+  { Writer& w = comp("team_squad"); for (const auto& t : W.teams) put_squad(w, t); }
   { Writer& w = comp("matches"); w.i(int64_t(W.matches.size())); for (const auto& m : W.matches) put(w, m); }
   { Writer& w = comp("finance"); put(w, W.finance); }
   {

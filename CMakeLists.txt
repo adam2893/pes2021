@@ -119,6 +119,10 @@ target_link_libraries(club_ranking_test PRIVATE pes_game pes_engine)
 target_compile_definitions(club_ranking_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME club_ranking COMMAND club_ranking_test)
 
+# Headless ML days through pes_host and the season driver: 80 day steps from probe 38 dump 1 (16 March 2021) cross 1 July with one switch
+# and build and keep going (skips without PES_DATA / PES_PRIVATE or the dump).
+add_test(NAME ml_days_host COMMAND sh -c "[ -n \"$PES_DATA\" ] && [ -n \"$PES_PRIVATE\" ] && [ -f \"$PES_PRIVATE/probe38/edit38_1.bin\" ] || exit 77; \"$0\" --data \"$PES_DATA\" --ml-days \"$PES_PRIVATE/probe38/edit38_1.bin\" 80 > ml_days_host.txt || exit 1; grep -q 'season switch 2021-07-01' ml_days_host.txt && grep -q '1 July window day: deals' ml_days_host.txt && grep -q 'ml-days: 80 day steps, 1 season switches' ml_days_host.txt" $<TARGET_FILE:pes_host>)
+set_tests_properties(ml_days_host PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
 # Headless continental group draw through pes_host (skips without PES_DATA).
 add_test(NAME groups_host COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec \"$0\" --data \"$PES_DATA\" --groups ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/contdraw_run27_2026-11-05.txt " $<TARGET_FILE:pes_host>)
 set_tests_properties(groups_host PROPERTIES SKIP_RETURN_CODE 77)
@@ -312,7 +316,7 @@ set_tests_properties(season_select league_order team_rating club_ranking injury_
 set_tests_properties(cpk_golden ftex_golden pesdb_golden season_host groups_host knockouts_host continental_host match_day weekly_roll dev_sample
                      season_development winter_development regen renewal youth_intake ml_day_replay ml_season ml_knockouts ml_libafc ml_continental
                      standings_icc ml_consistency ml_year_build ml_wc_qual ml_finance ml_continental_next ml_continental_records ml_deals
-                     transfer_behaviour mover_wage season_run season_select league_order team_rating club_ranking injury_countdown ml_italy player_event
+                     transfer_behaviour mover_wage season_run ml_days_host season_select league_order team_rating club_ranking injury_countdown ml_italy player_event
                      PROPERTIES LABELS game)
 set_tests_properties(cpk_unit ftex_unit vfs_unit pesdb_unit foul_severity foul_severity_ml2 fixtures ml_squads group_draw knockout_draw worldcup_draw
                      match_sim filing condition transfer_model condition_boost development ml_calendar club_money squad PROPERTIES LABELS unit)

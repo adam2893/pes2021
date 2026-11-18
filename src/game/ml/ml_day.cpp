@@ -33,6 +33,9 @@ namespace {
 
 using pes::competition::Xorshift128;
 
+// Morale lives in PlayerRecord +0x13C bits 18..24; Player::morale is its decoded copy. Every write goes through here so the two agree.
+void set_morale(Player& p, int m) { p.morale = m; p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(m) << 18; }
+
 // Competition id of the user's matches that run neither the month pass nor the boost: probe 40 days 177 (id 108) has
 // neither draw block, day 179 (id 103) has both. shortcut: one sample; replace with the game's rule when read.
 constexpr int kNoUserPassReg = 108;
@@ -930,7 +933,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
     if (present(Block::MonthPass, !movers.empty())) block(Block::MonthPass, 0, [&] {
       for (uint32_t idx : movers)
-        if (rng.below(100) < 20) { Player& p = w.players[idx]; if (p.morale < 100) ++p.morale; ++R.morale_up; }
+        if (rng.below(100) < 20) { Player& p = w.players[idx]; if (p.morale < 100) set_morale(p, p.morale + 1); ++R.morale_up; }
     });
   }
 
@@ -2289,7 +2292,6 @@ size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer:
 namespace {
 // Date words sort as (year, month, day).
 uint32_t date_key(uint32_t d) { return (d & 0xFFFF) << 16 | (d >> 16 & 0xFF) << 8 | d >> 24; }
-void set_morale(Player& p, int m) { p.morale = m; p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(m) << 18; }
 
 // Renewal share (percent) of a CPU club player by contract month (summer, winter), years left (0..2), transfer-listed
 // (+0x14A bit 1) and age band (<23, 23-26, 27-30, 31+), and the extension weights for +1..+5 years by months, years left

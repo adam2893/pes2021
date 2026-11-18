@@ -37,6 +37,9 @@ def findings():
     # research notebook is exported; no other private files are traversed.
     path = ROOT / "FINDINGS.md"
     content = path.read_text(encoding="utf-8", errors="replace")
+    # Avoid leaking absolute local home-directory paths in public notes.
+    content = re.sub(r"/Users/[^/\\s`]+/", "/Users/[redacted]/", content)
+    content = re.sub(r"/home/[^/\\s`]+/", "/home/[redacted]/", content)
     sections = re.split(r"(?=^## \d{4}-\d{2}-\d{2}:)", content, flags=re.M)
     result = []
     for section in sections:

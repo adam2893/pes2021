@@ -6,7 +6,7 @@ Updated 2026-11-18. It replaces docs/todo-2026-11-08.md and docs/todo-2026-11-13
 
 1. Done 2026-11-18: lineup slots (FINDINGS "lineup slot map kept in step with the squad").
 2. Done 2026-11-18: competition slot shortcut (FINDINGS "continental slot picks, the taken-club rule read"). Left: reg 115's tie-break and the 1208 / 2067 miss in probe 47's EL list.
-3. Resource assessment, report only. Cover the dt18 PDFs (Aoba, MarcoZ), `pes-gameplay-editor-master`, the Edit file PDF, the Aoba engine research PDF (compare it with `private-reference/aoba/aoba.txt`), FoxDen `patterns.h`, the Sider 7 Lua guide, `Leg.dat info`, `Aoba:1000 games test` and `PES2019_research_index/`.
+3. Done 2026-11-18: resource assessment (report in private-reference/scratch_resources/assessment.md, local only). Small leads: PlayerRecord +0x147 bits 4 and 6 and the form arrow order; dt18 `injury.o` values against the injury draws; field28 as the in-game Form stat. None helps ageing, retirement, development, tie-breaks or +0x174.
 
 ## Later (needs a decision or the VM)
 

@@ -19,6 +19,7 @@
 // slot after the bench; neither reproduces the game's choice, they keep the map valid until the club's next CPU match rewrites it.
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cstdint>
 
 #include "ml_day.h"
@@ -34,7 +35,7 @@ inline void refill_starters(Team& t) {  // ours (see above); only with more than
   if (t.roster.size() <= 10) return;
   for (size_t h = 0; h < 11; ++h) {
     if (t.slots[h] != kEmpty) continue;
-    if (t.slots[11] != kEmpty) {
+    if (t.slots[11] != kEmpty && std::find(t.slots.begin(), t.slots.begin() + 11, t.slots[11]) == t.slots.begin() + 11) {
       t.slots[h] = t.slots[11];
       t.slots[11] = kEmpty;
       close_bench(t);
@@ -60,6 +61,27 @@ inline bool roster_remove(Team& t, uint32_t player) {
   squad_detail::close_bench(t);
   squad_detail::refill_starters(t);
   return true;
+}
+
+// Writes a CPU match's starters (roster index per slot, -1 = none) into slots 0..10 the way the game's map stays: the dumps hold a map that is a
+// permutation of the roster in every club (1,110 of 1,110, probes 42 and 51), so the old bench order is kept minus the new starters, then the
+// players the map did not hold. ours: the game's finaliser decides the bench order (unread); the XI itself is the ported auto lineup.
+inline void set_starters(Team& t, const std::array<int, 11>& xi) {
+  std::array<uint8_t, 40> next;
+  next.fill(squad_detail::kEmpty);
+  std::array<bool, 256> used{};
+  size_t n = 0;
+  for (size_t k = 0; k < 11; ++k) {
+    next[k] = xi[k] >= 0 && size_t(xi[k]) < t.roster.size() && !used[size_t(xi[k])] ? uint8_t(xi[k]) : squad_detail::kEmpty;
+    if (next[k] != squad_detail::kEmpty) used[next[k]] = true;
+  }
+  n = 11;
+  for (uint8_t s : t.slots)
+    if (s < t.roster.size() && s < 255 && !used[s] && n < 40) { used[s] = true; next[n++] = s; }
+  for (size_t k = 0; k < t.roster.size() && k < 255 && n < 40; ++k)
+    if (!used[k]) { used[k] = true; next[n++] = uint8_t(k); }
+  t.slots = next;
+  squad_detail::refill_starters(t);
 }
 
 // Appends `player` to the roster (index = old count, as the game's add does) and gives him a slot.

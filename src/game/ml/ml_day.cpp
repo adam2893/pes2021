@@ -841,8 +841,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       // readers of the day (the weekly roll's XI flag) see.
       for (auto [tm, st] : {std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.home), &out.start_home},
                             std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.away), &out.start_away}})
-        if (tm && !tm->user)
-          for (size_t k = 0; k < 11; ++k) tm->slots[k] = uint8_t((*st)[k] < 0 ? 0xFF : (*st)[k]);
+        if (tm && !tm->user) set_starters(*tm, *st);
     });
     if (h->user || a->user) user_match_done();
     // Player_PostMatchStaminaLoss: only the user club loses stamina, before the day's fatigue roll (probe 40 days 149

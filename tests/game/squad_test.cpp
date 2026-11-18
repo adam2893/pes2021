@@ -6,6 +6,7 @@
 //     11 distinct starters, every entry below the roster size.
 //  4. An add appends at index = old count and puts the player in the first free slot after the bench; adding to a club with a hole refills it.
 //  5. A player not in the roster changes nothing.
+//  6. set_starters writes the XI and keeps the map a permutation of the roster: no player twice, none dropped, bench order kept minus the new starters.
 #include <cstdio>
 #include "ml/squad.h"
 
@@ -74,6 +75,22 @@ int main() {
     Team t = make(15);
     const Team before = t;
     CHECK(!roster_remove(t, 9999) && t.roster == before.roster && t.slots == before.slots, "no change");
+  }
+  {  // 6
+    Team t = make(14);
+    std::array<int, 11> xi = {13, 12, 0, 1, 2, 3, 4, 5, 6, 7, 11};
+    set_starters(t, xi);
+    std::array<int, 14> count{};
+    for (uint8_t s : t.slots) if (s != 0xFF) ++count[s];
+    bool perm = true;
+    for (int c : count) perm = perm && c == 1;
+    CHECK(perm && valid(t), "permutation");
+    CHECK(t.slots[0] == 13 && t.slots[10] == 11, "xi written");
+    CHECK(t.slots[11] == 8 && t.slots[12] == 9 && t.slots[13] == 10, "bench keeps its order: %d %d %d", t.slots[11], t.slots[12], t.slots[13]);
+    CHECK(t.slots[14] == 0xFF, "rest empty");
+    std::array<int, 11> bad = {3, 3, -1, 99, 0, 1, 2, 4, 5, 6, 7};  // a repeat, a gap and an out-of-range entry
+    set_starters(t, bad);
+    CHECK(valid(t), "valid after a bad XI");
   }
   std::puts(fails ? "FAILED" : "squad ok");
   return fails ? 1 : 0;

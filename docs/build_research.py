@@ -51,11 +51,7 @@ def main():
     functions = records(SEEDS, ("address", "name", "confidence", "reviewed", "evidence"))
     # Some name seeds use a different schema. Publish them as separate data
     # records without assuming that column 2 is a function name.
-    data_seeds = []
-    for path in sorted((SEEDS / "data").glob("*.tsv")):
-        for row in records(path.parent, ("address", "field1", "field2", "field3", "evidence")):
-            data_seeds.append(row)
-        break
+    data_seeds = records(SEEDS / "data", ("address", "field1", "field2", "field3", "evidence"))
     ports = records(SEEDS / "ports", ("address", "status", "fidelity", "implementation", "evidence"))
     document = {
         "updated": date.today().isoformat(),

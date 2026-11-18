@@ -272,7 +272,7 @@ target_include_directories(ml_audit_test PRIVATE src/platform)
 target_link_libraries(ml_audit_test PRIVATE pes_game pes_engine)
 add_test(NAME audit_five_seasons COMMAND ml_audit_test)
 set_tests_properties(audit_five_seasons PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000)
-# The same audit with the dump's user club kept as the user club (nobody drives it), through the first season switch: a crash fails it.
+# The same audit with the dump's user club kept as the user club (nobody drives it), through the first season switch: an aborted or stalled run (exit 3) or a broken structural invariant (exit 4) fails it.
 add_test(NAME audit_idle_one_season COMMAND ml_audit_test)
 set_tests_properties(audit_idle_one_season PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000 ENVIRONMENT "PES_AUDIT_USER=idle;PES_AUDIT_SEASONS=1")
 # Preseason deal records on a non-2021 season (loans, contracts, free signings; skips without PES_DATA / PES_PRIVATE).

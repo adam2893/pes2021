@@ -6,8 +6,10 @@
 // The driver below does what a host would do and no more: stop at 1 July, run run_season_switch and run_season_build,
 // then run_preseason_day for 1..31 July. Match results are the model's stand-in generator (approximate).
 //
-// The test never fails on a finding: it prints invariant counts, realism numbers and the first day each invariant broke.
-// It is a separate ctest target (audit_five_seasons), not an exact replay. Skips (77) without PES_DATA / PES_PRIVATE.
+// It prints invariant counts, realism numbers and the first day each invariant broke. It fails (exit 3) when the run stops (an exception or a
+// date that does not advance) and (exit 4) when a structural invariant breaks (kHardInvariants: 0 in the game's dumps); every other finding is
+// reported only. It is a separate ctest target (audit_five_seasons), not an exact replay. Skips (77) without PES_DATA / PES_PRIVATE.
+//   PES_AUDIT_FORCE_ABORT=1 throw before the first day step (checks that an aborted run fails)
 //   PES_AUDIT_START   start dump relative to PES_PRIVATE (default probe38/edit38_1.bin)
 //   PES_AUDIT_SEASONS season switches to run (default 5)
 //   PES_AUDIT_USER    cpu (default: the user club is flagged as a CPU club) or idle (kept as the user club, nobody drives it)
@@ -28,6 +30,7 @@
 #include <iterator>
 #include <map>
 #include <set>
+#include <stdexcept>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -283,8 +286,23 @@ static void emit_moves(const std::string& p, const Moves& m) {
 
 // ---- invariants ------------------------------------------------------------------------------------------------
 using Inv = std::map<std::string, size_t>;
+// Structural invariants the run must keep (exit 4 otherwise): 0 in all six game dumps checked (probes 38, 42, 45, 47, 49, 51) and in the five-season
+// baseline (engineering audit 2026-11-18), and none depends on a calibrated model. The others are reported only.
+static const char* const kHardInvariants[] = {"player_twice_in_one_roster", "roster_ref_invalid_or_unused_record", "player_owned_by_more_than_one_club",
+                                              "club_starter_slot_invalid_or_duplicate", "club_roster_above_40", "match_record_index_twice",
+                                              "played_record_without_two_valid_teams", "played_record_negative_goals", "record_home_equals_away"};
+static std::map<std::string, std::string> g_hard_breaks;  // invariant -> first date it was broken (run mode only)
 // pre_switch: the state at 1 July before the switch, where loans ending 30 June are due to return in the switch itself.
+static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32_t>& active, bool pre_switch);
+static bool g_run_mode = false;  // set once the run starts: list mode (the game's own dumps) does not record hard breaks
 static Inv check(const World& w, const MlTables& t, const std::set<uint32_t>& active, bool pre_switch = false) {
+  Inv c = check_counts(w, t, active, pre_switch);
+  if (g_run_mode)
+    for (const char* k : kHardInvariants)
+      if (c.count(k) && c.at(k) && !g_hard_breaks.count(k)) g_hard_breaks[k] = ds(w.date) + " (" + std::to_string(c.at(k)) + ")";
+  return c;
+}
+static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32_t>& active, bool pre_switch) {
   (void)t;
   Inv c;
   std::vector<int> owners(w.players.size(), 0);
@@ -650,6 +668,7 @@ int main() {
   mput("run.policy", idle ? "idle" : "cpu");
   mput("run.start_dump", start_rel);
   emit_snap("start", take(w, tab, active));
+  g_run_mode = true;
   emit_inv("start", check(w, tab, active));
   print_snap("start", take(w, tab, active));
   print_inv("start", check(w, tab, active));
@@ -883,6 +902,7 @@ int main() {
     }
     DayReport r;
     try {
+      if (std::getenv("PES_AUDIT_FORCE_ABORT")) throw std::runtime_error("forced by PES_AUDIT_FORCE_ABORT");  // checks that an aborted run fails
       run_day(w, tab, rng, &r, o);
     } catch (const std::exception& e) {
       aborted = true; abort_reason = std::string("exception ") + e.what() + " at " + ds(w.date);
@@ -985,6 +1005,11 @@ int main() {
   std::printf("competition family failures (expected family not created, unplayed or without a decided winner): %zu\n", family_failures);
   std::printf("builds whose CL / EL entrant lists are not 16 / 24 / 40: %zu\n", list_failures);
   std::printf("audit done\n");
+  for (const auto& [k, d] : g_hard_breaks) std::printf("STRUCTURAL INVARIANT BROKEN: %s first at %s\n", k.c_str(), d.c_str());
+  mput("run.hard_invariant_breaks", g_hard_breaks.size());
+  // Exit codes: 3 the run stopped (exception or stalled date), 4 a structural invariant broke, 2 (with PES_AUDIT_STRICT_FAMILIES=1) a competition family failed.
+  if (aborted) return 3;
+  if (!g_hard_breaks.empty()) return 4;
   if ((family_failures || list_failures) && std::getenv("PES_AUDIT_STRICT_FAMILIES") && std::string(std::getenv("PES_AUDIT_STRICT_FAMILIES")) == "1") return 2;
   return 0;
 }

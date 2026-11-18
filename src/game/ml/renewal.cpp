@@ -44,18 +44,12 @@ int32_t wage_of(const World& w, const MlTables& t, uint32_t idx, int rating, con
   return player_value(in);
 }
 
-// The club's squad slots as player indices (kNoPlayer = empty slot): the raw squad refs while they describe the roster, else the roster itself
-// (a free run moves players between rosters without touching the refs).
+// The club's squad slots as player indices: the roster, which is the game's squad ref list in order (no null ref inside the count in seven
+// dumps, FINDINGS 2026-11-18). kNoPlayer is kept for an out-of-range index.
 constexpr uint32_t kNoPlayer = 0xFFFFFFFFu;
 std::vector<uint32_t> squad_slots(const World& w, const Team& tm) {
-  size_t live = 0;
-  for (uint64_t r : tm.squad) live += r && (r & 0xFFFF) < w.players.size();
   std::vector<uint32_t> out;
-  if (live == tm.roster.size() && live) {
-    for (uint64_t r : tm.squad) out.push_back(r && (r & 0xFFFF) < w.players.size() ? uint32_t(r & 0xFFFF) : kNoPlayer);
-  } else {
-    out = tm.roster;
-  }
+  for (uint32_t idx : tm.roster) out.push_back(idx < w.players.size() ? idx : kNoPlayer);
   return out;
 }
 

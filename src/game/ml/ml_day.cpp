@@ -130,6 +130,8 @@ std::vector<pes::team::RollTeam> roll_teams(const World& w) {
 }  // namespace
 
 uint32_t date_from_day_number(int64_t n) { return date_from_day_number_impl(n); }
+
+uint64_t squad_ref(const World& w, uint32_t idx) { return idx < w.players.size() ? uint64_t(idx) | uint64_t(w.players[idx].id30) << 16 : 0; }
 int day_of_year(uint32_t d) {
   const int y = int(d & 0xFFFF);
   return int(days_from_civil(y, int(d >> 16 & 0xFF), int(d >> 24)) - days_from_civil(y, 1, 1));
@@ -172,11 +174,12 @@ ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating
   if (!ut) return in;
   in.matches = w.user_history;
   // BuildLists: slot j of the formation's map (40 bytes) names a squad index, beyond the squad it is a null ref.
-  for (size_t j = 0; j < ut->squad.size(); ++j) {
+  for (size_t j = 0; j < ut->roster.size(); ++j) {
     const size_t idx = j < ut->slots.size() ? ut->slots[j] : 0xFF;
-    in.squad_by_slot.push_back(idx < ut->squad.size() ? ut->squad[idx] : 0);
+    in.squad_by_slot.push_back(idx < ut->roster.size() ? squad_ref(w, ut->roster[idx]) : 0);
   }
-  for (uint64_t ref : ut->squad) {
+  for (uint32_t member : ut->roster) {
+    const uint64_t ref = squad_ref(w, member);
     const size_t i = size_t(ref & 0xFFFF);
     int r = 0;
     if (ref && i < w.dev.size()) {

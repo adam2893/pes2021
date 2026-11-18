@@ -20,8 +20,8 @@
 namespace world_state {
 
 #if defined(__APPLE__) && defined(__aarch64__)
-static_assert(sizeof(pes::ml::Player) == 104, "Player changed: serialise the new field in put(Player) and update this size");
-static_assert(sizeof(pes::ml::Team) == 144, "Team changed: serialise the new field in put(Team) and update this size");
+static_assert(sizeof(pes::ml::Player) == 108, "Player changed: serialise the new field in put(Player) and update this size");
+static_assert(sizeof(pes::ml::Team) == 120, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
 static_assert(sizeof(pes::ml::World) == 1272, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 664, "Finance changed: serialise the new field in put(Finance) and update this size");
@@ -43,7 +43,7 @@ inline uint64_t fnv(const std::string& s) {
   return h;
 }
 
-// Player fields, 26 in all (keep this count in step with ml::Player): 24 here, w13c in put_13c, team0 in put_team0. The packed word and the
+// Player fields, 27 in all (keep this count in step with ml::Player): 24 here, w13c in put_13c, team0 in put_team0, id30 in put_id30. The packed word and the
 // club slot are separate components so a fix of one shows up alone.
 inline void put(Writer& w, const pes::ml::Player& p) {
   w.i(p.age); w.i(p.cond); w.i(p.stamina); w.i(p.days_out); w.i(p.field27); w.i(p.field28); w.i(p.injury_res); w.i(p.gk); w.i(p.morale);
@@ -51,16 +51,17 @@ inline void put(Writer& w, const pes::ml::Player& p) {
   w.i(p.age_adj); w.i(p.growth); w.i(p.f149); w.i(p.f14a); w.i(p.loan_end); w.i(p.loan_owner); w.i(p.club164); w.i(p.f144); w.i(p.f148);
 }
 inline void put_13c(Writer& w, const pes::ml::Player& p) { w.i(p.w13c); }
+inline void put_id30(Writer& w, const pes::ml::Player& p) { w.i(p.id30); }
 inline void put_team0(Writer& w, const pes::ml::Player& p) { w.i(p.team0); }
 inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
-// Team fields, 15 in all: 14 here, squad in put_squad.
+// Team fields, 14 in all, here. team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
   w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.pos); w.arr_i(t.slots);
 }
-inline void put_squad(Writer& w, const pes::ml::Team& t) { w.vec_i(t.squad); }
+inline void put_squad(Writer& w, const pes::ml::World& W, const pes::ml::Team& t) { w.i(int64_t(t.roster.size())); for (uint32_t i : t.roster) w.i(int64_t(pes::ml::squad_ref(W, i))); }
 inline void put(Writer& w, const pes::ml::Match& m) {
   w.i(m.record); w.i(m.reg); w.i(m.round); w.i(m.date); w.i(m.home); w.i(m.away);
   w.i(m.rules.leg); w.i(m.rules.extra_time); w.i(m.rules.penalties); w.i(m.rules.away_goals); w.i(m.rules.first_home); w.i(m.rules.first_away);
@@ -88,9 +89,10 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("players"); w.i(int64_t(W.players.size())); for (const auto& p : W.players) put(w, p); }
   { Writer& w = comp("player_13c"); for (const auto& p : W.players) put_13c(w, p); }
   { Writer& w = comp("player_team0"); for (const auto& p : W.players) put_team0(w, p); }
+  { Writer& w = comp("player_id30"); for (const auto& p : W.players) put_id30(w, p); }
   { Writer& w = comp("dev"); w.i(int64_t(W.dev.size())); for (const auto& d : W.dev) put(w, d); }
   { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }
-  { Writer& w = comp("team_squad"); for (const auto& t : W.teams) put_squad(w, t); }
+  { Writer& w = comp("team_squad"); for (const auto& t : W.teams) put_squad(w, W, t); }
   { Writer& w = comp("matches"); w.i(int64_t(W.matches.size())); for (const auto& m : W.matches) put(w, m); }
   { Writer& w = comp("finance"); put(w, W.finance); }
   {

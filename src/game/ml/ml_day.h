@@ -75,6 +75,7 @@ struct Player {
   uint32_t club164 = 0xFFFFFFFFu;     // +0x164: the club the record belongs to (a youth-list player keeps his parent club here)
   uint32_t f144 = 0;                  // +0x144 (u16): region, compared with the user club's country by the youth intake
   uint32_t f148 = 0;                  // +0x148 (bit 19: excluded from the youth intake's first list)
+  uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 
 struct Team {
@@ -89,8 +90,8 @@ struct Team {
   int tier = 0;                     // team +0x63C bits 5..8 (the wage rule reads it: (5 - tier) / 20 when non-zero)
   int stadium = -1;                 // team +0x294 (u16): the home stadium id
   int64_t cpu_budget = -1;          // transfer model's budget of a CPU club (transfer/club_money.h, ours; the game's CPU clubs have none); -1 = not set yet
-  std::vector<uint32_t> roster;     // player indices, team order
-  std::vector<uint64_t> squad;      // the raw squad refs (index | id dword << 16, 0 = null), team order, every slot (player_event manager lists)
+  std::vector<uint32_t> roster;     // player indices, team order: the game's squad refs (team +0x14C, count +0x424 bits 16..22), whose order and
+                                    // positions they keep (no null ref inside the count in seven dumps); squad_ref() forms the compact ref
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
 };
@@ -98,6 +99,10 @@ struct Team {
 // A side that plays as a club: the game's own team type fields (+0x41C kind 0 = none; +0x420 bits 26..28 set = national and special sides;
 // kind 0x7B = the exhibition sides). Not a heuristic on its players: a national side's squad is club players on loan from the clubs' view.
 inline bool is_club_team(const Team& t) { return t.kind != 0 && !t.non_club && t.kind != 0x7B; }
+
+// A squad ref as the game stores it at team +0x14C (index | PlayerRecord +0x30 id << 32), compacted to index | id << 16 (FINDINGS 2026-11-18).
+struct World;
+uint64_t squad_ref(const World& w, uint32_t idx);
 
 struct Match {
   uint32_t record = 0;  // index in the match table (the order matches are played in)

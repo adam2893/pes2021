@@ -355,11 +355,8 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
   // Duplicated representations (engineering audit 2026-11-18, sections 5.1 to 5.3). Report only: the game's semantics of +0x12C and of the raw squad refs
   // are not verified, so these counts say where copies differ, not that either copy is wrong.
   for (const Team& tm : w.teams) {
-    if (is_club(tm) && !tm.squad.empty()) {
-      std::multiset<uint32_t> refs, roster(tm.roster.begin(), tm.roster.end());
-      for (uint64_t r : tm.squad) if (r) refs.insert(uint32_t(r & 0xFFFF));
-      if (refs != roster) ++c["dup_club_squad_refs_differ_from_roster"];
-    }
+    // The raw squad refs are no longer a separate copy (squad_ref forms them from the roster; FINDINGS 2026-11-18), so
+    // dup_club_squad_refs_differ_from_roster is gone.
     if (is_club(tm))  // loanees too: the game's slot 0 is the holding club (MLTransfer_Player_AddToTeam; six dumps, 0 exceptions)
       for (uint32_t idx : tm.roster)
         if (idx < w.players.size() && w.players[idx].team0 != tm.handle) ++c["dup_player_12c_differs_from_roster_club"];

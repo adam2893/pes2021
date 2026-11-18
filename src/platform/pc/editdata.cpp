@@ -155,6 +155,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.f144 = u16(e, p + 0x144);
     pl.f148 = u32(e, p + 0x148);
     pl.team0 = u32(e, p + 0x12C);
+    pl.id30 = u32(e, p + 0x30);
     pl.w13c = u32(e, p + 0x13C);
     {
       const uint32_t gw = u32(e, 0x1676324 + (i < 0x61A9 ? 4 * i : 0));  // the game reads entry 0 for an index past the table
@@ -183,10 +184,6 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     for (size_t k = 0, n = u32(e, t + 0x424) >> 16 & 0x7F; k < n; ++k) {
       const size_t id = u64(e, t + 0x14C + 8 * k) & 0xFFFF;
       if (id < w.players.size()) tm.roster.push_back(uint32_t(id));
-    }
-    for (size_t k = 0, n = u32(e, t + 0x424) >> 16 & 0x7F; k < n; ++k) {
-      const uint64_t ref = u64(e, t + 0x14C + 8 * k);  // dword +4 == 0 is a null ref
-      tm.squad.push_back(ref >> 32 ? (ref & 0xFFFF) | (ref >> 32) << 16 : 0);
     }
     w.teams.push_back(std::move(tm));
   }

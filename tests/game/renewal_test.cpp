@@ -20,6 +20,7 @@
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "ml/renewal.h"
+#include "ml/squad.h"
 
 using namespace pes::ml;
 
@@ -91,7 +92,7 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
   auto base_of = [&](const Player& p) { return int(today & 0xFFFF) + ((p.contract_month < int(today >> 16 & 0xFF)) ? 1 : 0); };
   auto days_of = [&](const Player& p) { return renew_days_between(make_date(p.contract_year, p.contract_month, 31), today); };
   auto eligible_club = [&](const Team& tm) {
-    return tm.handle != 0xFFFFFFFFu && !tm.non_club && !tm.user && (tm.handle >> 14) != 0x136B && (tm.handle >> 14) != 0x1409 && !tm.squad.empty();
+    return tm.handle != 0xFFFFFFFFu && !tm.non_club && !tm.user && (tm.handle >> 14) != 0x136B && (tm.handle >> 14) != 0x1409 && !tm.roster.empty();
   };
   // Class-1 candidates in the game's order, for the alignment with the draws.
   std::vector<Cand> cands;
@@ -100,9 +101,8 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
     for (size_t k = 0; k < A0.teams.size(); ++k) {
       const Team& tm = A0.teams[k];
       if (!eligible_club(tm)) continue;
-      for (size_t s = 0; s < tm.squad.size(); ++s) {
-        if (!tm.squad[s]) continue;
-        const uint32_t i = uint32_t(tm.squad[s] & 0xFFFF);
+      for (size_t s = 0; s < tm.roster.size(); ++s) {  // the roster is the squad ref list in order (no null refs inside the count)
+        const uint32_t i = tm.roster[s];
         const Player& p = A0.players[i];
         if (cls_of(p) != 1 || days_of(p) > thr[4] || (p.w13c >> 26 & 1)) continue;
         Cand c;
@@ -259,6 +259,42 @@ int main() {
     CHECK(s.fixed_eq * 100 >= s.fixed * 99);
     CHECK(s.six_range * 100 >= s.six * 99);
     CHECK(s.wage_eq * 100 >= s.wage_n * 99);
+  }
+  // A club that loses one player and signs another before the renewal (state-duplication fix 3, 2026-11-18): the renewal must walk the squad
+  // as it now stands. Before the fix it read the loaded squad refs whenever their count equalled the roster's, so it renewed the player who had
+  // left. Probe 48 dump 5 (30 June 2022): club K loses player A, whom the unchanged renewal renews, and signs player B from another club.
+  {
+    const World A0 = load(root + "probe48/edit48_5.bin");
+    if (!A0.players.empty()) {
+      const uint32_t today = make_date(2022, 7, 1);
+      World base = A0;
+      pes::competition::Xorshift128 r0{};
+      const auto rep0 = renew_contracts(base, tab, today, true, {}, r0);
+      std::map<uint32_t, size_t> club_of;
+      for (size_t k = 0; k < A0.teams.size(); ++k) if (is_club_team(A0.teams[k])) for (uint32_t i : A0.teams[k].roster) club_of[i] = k;
+      uint32_t a = 0xFFFFFFFFu, b = 0xFFFFFFFFu;
+      size_t K = 0;
+      for (uint32_t i : rep0.order) {  // A: renewed at a CPU club of at least 20 players
+        const auto it = club_of.find(i);
+        if (it == club_of.end() || A0.teams[it->second].user || A0.teams[it->second].roster.size() < 20) continue;
+        a = i; K = it->second; break;
+      }
+      for (const auto& [i, k] : club_of) if (k != K && !A0.teams[k].user && A0.teams[k].roster.size() > 20) { b = i; break; }
+      CHECK(a != 0xFFFFFFFFu && b != 0xFFFFFFFFu);
+      if (a != 0xFFFFFFFFu && b != 0xFFFFFFFFu) {
+        World w = A0;
+        roster_remove(w, w.teams[club_of[b]], b);
+        roster_remove(w, w.teams[K], a);
+        roster_add(w, w.teams[K], b);
+        CHECK(w.teams[K].roster.size() == A0.teams[K].roster.size());  // the case the old count test could not tell apart
+        CHECK(club_plan_tiers(w, tab, K).size() == w.teams[K].roster.size());
+        pes::competition::Xorshift128 r1{};
+        const auto rep1 = renew_contracts(w, tab, today, true, {}, r1);
+        CHECK(std::find(rep1.order.begin(), rep1.order.end(), a) == rep1.order.end());
+        std::printf("lose-one-sign-one at club %zu: player %u renewed before %d, after %d\n", K, a, 1,
+                    int(std::find(rep1.order.begin(), rep1.order.end(), a) != rep1.order.end()));
+      }
+    }
   }
   return fails ? 1 : 0;
 }

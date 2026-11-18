@@ -2366,4 +2366,7 @@ The model left a CL or CL-qualifier slot row empty when its club was already pla
   - An unfinished cup's row is still served from the league's next free place (fitted 2026-11-08; the game's incomplete branch `Helper57470` is not read).
   - The Libertadores and AFC lists use the same pick code and now follow the same rule; `ml_continental_next` (reg 9 28 of 28 in order, AFC 32 of 32) still passes.
 - **Metric change:** the audit's `slots_empty_t*` now counts only rows that stay empty (it also counted rows served later).
-- **Open:** reg 115's tie-break (and the known 120 and 162 swaps); whether 1208 is reg 141's place 3 in the game (the game's final table for 141 was not computed).
+- **Unresolved (not reconstructed; the port is behavioural, not exact):**
+  - Probe 47 EL / CL-qualifier lists still differ from the game in 2 clubs: 5191 and 1195 swapped between reg 2 and reg 5 (probably reg 115's tie-break, unproven), and 2067 in place of 1208 (cause unknown; whether 1208 is reg 141's place 3 in the game was not checked).
+  - The game's incomplete-league branch (`Helper57470`) and the country-fill league choice (last flagged league) are not ported; the model's substitutes are fitted.
+  - The Libertadores and AFC lists were not re-checked against a game reference beyond the existing `ml_continental_next` assertions.

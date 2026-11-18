@@ -51,10 +51,12 @@ jobs:
           python3 -m json.tool \
             /tmp/pes-public/data.json >/dev/null
 
-          if grep -RE \
-            'data\.json|private-reference|FINDINGS\.md' \
+          # Keep the research database public; block likely credentials only.
+          # -q avoids printing matching secrets into Actions logs.
+          if grep -REiqE \
+            'github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY-----' \
             /tmp/pes-public; then
-            echo "Unsafe or obsolete references detected"
+            echo "Potential credential detected in public output"
             exit 1
           fi
 

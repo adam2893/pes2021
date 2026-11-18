@@ -2370,3 +2370,20 @@ The model left a CL or CL-qualifier slot row empty when its club was already pla
   - Probe 47 EL / CL-qualifier lists still differ from the game in 2 clubs: 5191 and 1195 swapped between reg 2 and reg 5 (probably reg 115's tie-break, unproven), and 2067 in place of 1208 (cause unknown; whether 1208 is reg 141's place 3 in the game was not checked).
   - The game's incomplete-league branch (`Helper57470`) and the country-fill league choice (last flagged league) are not ported; the model's substitutes are fitted.
   - The Libertadores and AFC lists were not re-checked against a game reference beyond the existing `ml_continental_next` assertions.
+
+## 2026-11-18: team membership fields of the player record (Track B read, dumps)
+
+Full analysis: `docs/state-duplication-findings-2026-11-18.md`. Seeds updated (`db/seeds/slots1.tsv`, `db/seeds/competition1.tsv`). No model change yet.
+
+- **Recovered algorithm (read):**
+  - `Player_SetTeamSlot` 0x1414C04D0 writes a team handle into PlayerRecord +0x12C + 4k, for slot k < 3.
+  - `MLTransfer_Player_RemoveFromTeam` 0x140F142B0 removes the player from the squad of the team in slot 0, writes +0x160 = that team, clears +0x148 bits 17-18 and sets slot 0 invalid.
+  - `MLTransfer_Player_AddToTeam` 0x140F13E90, with no destination: state 2 and slot 0 invalid. Otherwise: `Team_Squad_AddPlayer`, state 0, wage and contract from the deal, then slot 0 = the destination (for a loan, the holding club).
+- **Matches observed behaviour (six dumps, probes 42, 45, 47, 51):**
+  - +0x12C is the club whose squad holds the player for every rostered club player, including loanees (about 16,000 per dump), and invalid for every clubless record (states 1 to 4).
+  - +0x130 is the national side when the player is in a national squad.
+  - The squad ref's high dword is the record's +0x30 id (18,437 of 18,437 refs).
+  - A record reset at the season switch keeps its +0x30 id (758 of 758 in 2021, 816 of 816 in 2022).
+- **Model state (only ours):**
+  - `Player::team0` and `Team::squad` are written by the loader only. In the five-season run they differ from the roster for up to 6,647 players and 555 clubs.
+  - `Player::morale`'s packed copy is skipped by the CPU post-match morale pass (`ml_day.cpp:933`); nothing reads that copy.

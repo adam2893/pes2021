@@ -8,3 +8,4 @@
 0x141351bc0	Competition_NextList_PlacedTeams	probable	no	kind 3/4 or conference 1: entrants of regs 9 and 8; conference 0: regs 3, 2 and 5; conference 2: reg 15 (the already-placed list of the slot picks)
 0x141863350	ReturnFalse_141863350	probable	no	returns 0; vtable 0x1428EF1F8 +0x20 (no-op stage of the slot pick)
 0x141353660	Competition_NextList_IndexOfRegulation	probable	no	index of the 0x30-byte entry whose u16 equals the regulation id in the list at object +0x18 (0xFFFFFFFF if none)
+0x1414c04d0	Player_SetTeamSlot	probable	no	writes the 14-bit team handle into PlayerRecord +0x12C + 4k for slot k < 3 (k 0 club, 1 national side per dumps); 25+ callers incl. MLTransfer_Player_AddToTeam / RemoveFromTeam (read 2026-11-18)

@@ -393,6 +393,7 @@ uint32_t league_champion(const World& w, int reg);
 std::vector<uint32_t> pot1_cup_champions(const World& w);
 // Cup winner = winner of the regulation's last played record (aggregate with extra time, then penalties).
 uint32_t cup_winner(const World& w, int reg);
+uint32_t cup_runner_up(const World& w, int reg);  // the other side of the cup's last played match
 
 // Files the CL (ko_reg 4), EL (6), Libertadores (10) or AFC (16) knockout stage from the finished group stage (children (k << 10) | 3 or 5):
 // the group tables (head-to-head first), the pairing of the first round, every round's match records at the lowest

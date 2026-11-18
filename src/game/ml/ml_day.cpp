@@ -349,12 +349,23 @@ std::vector<uint32_t> pot1_cup_champions(const World& w) {
   return out;
 }
 
-uint32_t cup_winner(const World& w, int reg) {
+static const Match* cup_final(const World& w, int reg) {
   const Match* last = nullptr;
   for (const Match& m : w.matches)
     if (m.reg == reg && (m.played || m.recorded) && m.home != pes::competition::kInvalidTeamHandle &&
         m.away != pes::competition::kInvalidTeamHandle && (!last || m.record > last->record))
       last = &m;
+  return last;
+}
+
+uint32_t cup_runner_up(const World& w, int reg) {
+  const Match* last = cup_final(w, reg);
+  if (!last) return pes::competition::kInvalidTeamHandle;
+  return cup_winner(w, reg) == last->home ? last->away : last->home;
+}
+
+uint32_t cup_winner(const World& w, int reg) {
+  const Match* last = cup_final(w, reg);
   if (!last) return pes::competition::kInvalidTeamHandle;
   if (last->rules.leg == 1) return tie_winner(*last);  // a two-legged final (Copa do Brasil, AFC): aggregate, away goals, penalties
   const auto& g = last->goals;

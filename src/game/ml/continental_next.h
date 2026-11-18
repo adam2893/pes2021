@@ -34,8 +34,10 @@ struct LibertadoresNext {
 LibertadoresNext next_libertadores(const World& w, const MlTables& t);
 std::vector<uint32_t> next_afc(const World& w, const MlTables& t);
 // The clubs the slot table sends to `target` (picks_for: cup winners and league places), ordered by the cluster of their source
-// regulation like reg 8's playoff list. `taken` is shared between targets (the CL, CL qualifiers and EL of the 1 July build);
-// replace_taken: a taken club's row is served by the next place of the same league (the Libertadores rule) or dropped (the CL rule).
+// regulation like reg 8's playoff list. `taken` is shared between targets (the CL, CL qualifiers and EL of the 1 July build).
+// A taken club's row is resolved as the game does (FINDINGS 2026-11-18, read): a cup winner's row takes the cup's runner-up when
+// that club is free, otherwise the row adds one to its country's count, which the next free places of the country's league
+// fill after the country's rows. Rows of a regulation whose area has no league (the CL and EL holders) are not slot rows.
 // `orders`: final orders of leagues that have no records of their own (the aggregate twins), by regulation id.
 // `trace` (diagnostic, optional): one row per slot row of the target as the resolution met it, empty slots with the reason.
 struct SlotTrace {
@@ -44,7 +46,7 @@ struct SlotTrace {
   const char* why = "";
 };
 std::vector<uint32_t> slot_qualifiers(const World& w, const MlTables& t, int target, const std::map<int, std::vector<uint32_t>>* orders,
-                                      std::set<uint32_t>& taken, bool replace_taken, std::vector<SlotTrace>* trace = nullptr);
+                                      std::set<uint32_t>& taken, std::vector<SlotTrace>* trace = nullptr);
 // An entry-key list as handles, best club rank first (key 69 holds the small associations' clubs the CL takes after the slots).
 std::vector<uint32_t> entry_pool(const World& w, int key);
 

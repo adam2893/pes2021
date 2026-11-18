@@ -4,8 +4,8 @@ Updated 2026-11-18. It replaces docs/todo-2026-11-08.md and docs/todo-2026-11-13
 
 ## Now
 
-1. Lineup slots. In the model, `club_starter_slot_invalid_or_duplicate` fires for 3 to 102 clubs per snapshot. In the game's dumps it fires for 0 of 555 clubs (probes 38, 42 and 51). The cause is that roster changes never update `Team::slots`. Fix by reading and porting what the game does to the formation slot map on a squad remove or add.
-2. Competition slot shortcut. `slots_empty_t2/t3/t5` leave 1 to 3 CL and EL places empty in most seasons. Read the game's place-filling rule and replace our duplicate-place shortcut.
+1. Done 2026-11-18: lineup slots (FINDINGS "lineup slot map kept in step with the squad").
+2. Done 2026-11-18: competition slot shortcut (FINDINGS "continental slot picks, the taken-club rule read"). Left: reg 115's tie-break and the 1208 / 2067 miss in probe 47's EL list.
 3. Resource assessment, report only. Cover the dt18 PDFs (Aoba, MarcoZ), `pes-gameplay-editor-master`, the Edit file PDF, the Aoba engine research PDF (compare it with `private-reference/aoba/aoba.txt`), FoxDen `patterns.h`, the Sider 7 Lua guide, `Leg.dat info`, `Aoba:1000 games test` and `PES2019_research_index/`.
 
 ## Later (needs a decision or the VM)

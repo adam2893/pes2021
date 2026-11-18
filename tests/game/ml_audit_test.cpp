@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <fstream>
 #include <iterator>
@@ -770,12 +771,12 @@ int main() {
       for (int target : {3, 2, 5}) {
         const auto it = lists.find(target);
         size_t empty = 0;
-        for (const SlotTrace& r : trace) if (r.target == target && r.club == kInv) ++empty;
+        for (const SlotTrace& r : trace) if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) ++empty;
         mput("S" + std::to_string(year) + ".build.slots_empty_t" + std::to_string(target), empty);
         mput("S" + std::to_string(year) + ".build.list" + std::to_string(target) + "_size", it == lists.end() ? size_t(0) : it->second.size());
         if (std::getenv("PES_AUDIT_SLOTS"))
           for (const SlotTrace& r : trace)
-            if (r.target == target && r.club == kInv) std::printf("[slots %d] target %d: source reg %d position %d: %s\n", year, target, r.src, r.pos, r.why);
+            if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) std::printf("[slots %d] target %d: source reg %d position %d: %s\n", year, target, r.src, r.pos, r.why);
       }
       // The game fills reg 2 with 16, reg 3 with 24 (the group stage creator adds the 8 qualifier winners) and reg 5 with 40 (plus the 8 CL playoff losers): ml_season used to
       // check reg 2 == 16 on its free run; the outcome depends on the generator path (a club holding two places), so it is checked here, on the audit's own runs.
@@ -926,8 +927,8 @@ int main() {
         std::set<uint32_t> taken;
         if (const uint32_t h = cup_winner(w, 10); h != kInv) taken.insert(h);
         std::vector<SlotTrace> tr;
-        (void)slot_qualifiers(w, tab, 9, nullptr, taken, true, &tr);
-        (void)slot_qualifiers(w, tab, 8, nullptr, taken, true, &tr);
+        (void)slot_qualifiers(w, tab, 9, nullptr, taken, &tr);
+        (void)slot_qualifiers(w, tab, 8, nullptr, taken, &tr);
         for (const SlotTrace& r : tr) if (r.club == kInv) std::printf("[december %d] Libertadores target %d: source reg %d position %d: %s\n", int(w.date & 0xFFFF), r.target, r.src, r.pos, r.why);
       }
       const std::string dp = "S" + std::to_string(int(w.date & 0xFFFF)) + ".dec";

@@ -986,6 +986,13 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
       if (const auto st = logged_state_at(lg, 148665)) rng.s = rg.s = *st;
       end_state = logged_state_at(lg, 161406);
     }
+    if (std::getenv("PES_SLOTS")) {  // diagnostic: how each CL / EL slot row resolved
+      pes::competition::Xorshift128 r = rng;
+      std::vector<SlotTrace> tr;
+      (void)season_lists(w, tab, r, &keys, {}, &tr);
+      for (const SlotTrace& s : tr)
+        if (s.target == 2 || s.target == 3 || s.target == 5) std::printf("   [slots] target %d src %d pos %d club %u: %s\n", s.target, s.src, s.pos, s.club >> 14, s.why);
+    }
     std::vector<uint32_t> trace;
     if (std::getenv("PES_DRAWDIFF")) rng.trace = &trace;
     g_build = run_season_build(w, tab, rng, &keys);

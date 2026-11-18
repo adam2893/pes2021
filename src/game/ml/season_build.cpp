@@ -389,8 +389,15 @@ std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t
     const size_t ties = r2w ? size_t(r2w->w308 >> 16 & 0x7F) / 2 : 0;
     const bool counts = ties > 0 && groups_of(3) * 4 > ties && groups_of(5) * 4 > ties;
     const size_t want3 = counts ? groups_of(3) * 4 - ties : 0, want2 = counts ? 2 * ties : 0, want5 = counts ? groups_of(5) * 4 - ties : 0;
-    std::vector<uint32_t> l3 = slot_qualifiers(w, t, 3, &twins, taken, false, trace);
-    if (el != kInv && !contains(l3, el)) { l3.push_back(el); taken.insert(el); }
+    // The holders (Competition_NextList_Helper571C0, read 2026-11-18): after reg 3's slot picks, the CL winner when it is not in the
+    // list, otherwise the EL winner when it is not; after reg 2's, the EL winner when no list holds it yet. Both come from reg 7's pair.
+    const uint32_t cl = cup_winner(w, 4);
+    const bool holders = cl != kInv && el != kInv;
+    std::vector<uint32_t> l3 = slot_qualifiers(w, t, 3, &twins, taken, trace);
+    if (holders) {
+      const uint32_t h = !contains(l3, cl) ? cl : !contains(l3, el) ? el : kInv;
+      if (h != kInv) { l3.push_back(h); taken.insert(h); }
+    }
     std::vector<uint32_t> l2, l5;
     size_t p = 0;
     auto placed = [&](uint32_t h) { return contains(l3, h) || contains(l2, h) || contains(l5, h); };
@@ -400,10 +407,10 @@ std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t
         if (!placed(fresh_pool[p])) { l.push_back(fresh_pool[p]); taken.insert(fresh_pool[p]); ++added; }
     };
     top_up(l3, want3, 3);
-    l2 = slot_qualifiers(w, t, 2, &twins, taken, false, trace);
-    l2.erase(std::remove(l2.begin(), l2.end(), el), l2.end());
+    l2 = slot_qualifiers(w, t, 2, &twins, taken, trace);
+    if (holders && !taken.count(el)) { l2.push_back(el); taken.insert(el); }
     top_up(l2, want2, 3);
-    l5 = slot_qualifiers(w, t, 5, &twins, taken, true, trace);
+    l5 = slot_qualifiers(w, t, 5, &twins, taken, trace);
     top_up(l5, want5, 0);
     out[3] = l3;
     out[2] = l2;

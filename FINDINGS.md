@@ -2348,3 +2348,22 @@ Commits 5c86e28, 91ac471, 279e6f7, ff7a66b. New `src/game/ml/squad.h` (`roster_r
 - **Only ours:** the refill takes the first bench entry not in the XI; an added player takes the first free slot after the bench; `set_starters` keeps the bench order. The real source of the duplicates was the CPU-match write of the XI into slots 0 to 10 without fixing the bench.
 - **Effect on the audit:** deal counts stay in their band; February contract releases rise (22, 14, 17, 11 to 39, 34, 18, 19), probably because renewal reads the XI through the slots. Not checked.
 - **Open:** port the mode-3 rebuild on add (already ported for matches in `match_day.h`); the 1 January switch roster order (172 clubs in probe 51 dumps 1 to 2); `Team::squad` raw refs are not updated by the helpers.
+
+## 2026-11-18: continental slot picks, the taken-club rule read (Track B read, Track C port)
+
+The model left a CL or CL-qualifier slot row empty when its club was already placed and let pool key 69 fill the hole (the "duplicate-place shortcut", docs/todo.md item 2). The game's rule is now read and ported. Code: `src/game/ml/continental_next.cpp` `picks_for`, `src/game/ml/season_build.cpp` (holders). Seeds `db/seeds/slots1.tsv`, two data rows, three port rows.
+
+- **Verified game algorithm (read):** `Competition_NextList_SlotPicks` 0x1413561F0 walks the leagues of the confederation (period 1, 6 or 11, +0x304 top bits 01) and calls `Competition_NextList_FinalTablePicks` 0x141356BA0 per league country. That builds the placed list (`Competition_NextList_PlacedTeams` 0x141351BC0: the new reg 3, 2 and 5 lists for Europe; 9 and 8 for South America; 15 for Asia) and runs the pick object (vtable 0x1428EF1F8) through `Competition_Table_VirtualPick` 0x1413B83A0:
+  - `+0x18` 0x1413B7B50: the country's slot rows (table 0x1434F1FA0, a byte-identical copy of 0x1434EECC0) in table order. A free club is added. A taken club: a cup-winner row (period 2, 16 or 17, `FUN_1414CF180`) takes the cup's runner-up when free; otherwise the row adds 1 to the country's count. A row with no club (league too short) adds nothing.
+  - `+0x28` 0x1413B80A0 (disassembly 0x1413B80DF to 0x1413B8208; Ghidra drops these blocks as unreachable): walks the country's league standings (`FUN_1413B7910`) and appends the first clubs not yet picked or placed, one per count.
+  - `Competition_NextList_Helper571C0` 0x1413571C0, Europe only, at the end of a list: qual type 0 (reg 3) adds the CL winner when absent, else the EL winner when absent; qual type 1 (reg 2) adds the EL winner when no list holds it. The holder rows (reg 4 and 6, position 0) are never slot rows, since no league has their country.
+  - `Competition_NextList_BuildByKind` 0x141355C90 then fills from pool key 0x45 (69) and trims to 24 / 16 / 40 (qual types 0 / 1 / 2), which is the model's existing top-up. `Competition_QualType_ToRegulation` 0x1413535E0 maps 0, 1 and 2 to regs 3, 2 and 5.
+- **Matches observed behaviour (game references, ml_consistency with `PES_BUILD=1`):**
+  - Probes 42 and 48 (2021 switch): reg 5 had 3 wrong clubs; it now equals the game's list, 40 of 40 in order. Reg 2 and reg 3 unchanged (reg 2 equal as a set; the order is the draw's).
+  - Probe 47 (2022 switch, two pairs): reg 5 had 6 wrong clubs; now 2. The 8 cup runner-up picks (100, 366, 112, 234, 273, 1957, 1985, 2070) are all in the game's list. Misses: 5191 and 1195 change places between reg 2 and reg 5 (reg 115's places 2 and 3 in the model's table; also before this change, probable tie-break); and the model has 2067 (reg 141's place 3 in the model's table) where the game has 1208, which the old model held only through the pool. Cause of the second not established.
+- **Only ours or unverified:**
+  - The country fill uses the lowest-id period 1/6 league of the area (11 too at the July build); the game takes the last flagged league in its country list. They agree on every case seen.
+  - An unfinished cup's row is still served from the league's next free place (fitted 2026-11-08; the game's incomplete branch `Helper57470` is not read).
+  - The Libertadores and AFC lists use the same pick code and now follow the same rule; `ml_continental_next` (reg 9 28 of 28 in order, AFC 32 of 32) still passes.
+- **Metric change:** the audit's `slots_empty_t*` now counts only rows that stay empty (it also counted rows served later).
+- **Open:** reg 115's tie-break (and the known 120 and 162 swaps); whether 1208 is reg 141's place 3 in the game (the game's final table for 141 was not computed).

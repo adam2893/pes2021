@@ -183,3 +183,7 @@
 0x1436fcce0	global	ComAgent_RenewThresholds	probable	no	runtime table of day thresholds by tier * 3 + class, filled once per session from calendar events 3, 5 and 6 (2026-11-14)
 0x140f28759	site	ComAgent_RenewContracts@Below3	confirmed	no	the 3 + Below(3) draw of a six-year table value; 1612 contiguous draws on probe 48 (2026-11-14)
 0x141366b47	site	Competition_Season_OrderUserLeague@Below5	confirmed	no	Below(5) of the user-league ordering at the season build; probe 48 log (2026-11-15)
+0x1428ef1f8	table	Competition_SlotPick_Vtable	probable	no	vtable of the slot-pick object used by Competition_NextList_FinalTablePicks: +0 0x1413516A0, +8 0x1413B83A0, +0x10 0x140CA1A50, +0x18 0x1413B7B50 rows, +0x20 0x141863350 no-op, +0x28 0x1413B80A0 country fill (read 2026-11-18)
+0x1434f1fa0	table	Competition_RegulationSlotTable_Copy	probable	no	byte-identical copy of the 0x70-row slot table at 0x1434EECC0, read by FUN_1413B7760 (2026-11-18)
+0x1413b80df	site	Competition_SlotPick_FillCountry@loop_start	probable	no	start of the country-fill loop Ghidra drops as unreachable (after the standings call)
+0x1413b8208	site	Competition_SlotPick_FillCountry@loop_next	probable	no	next-club step of the country-fill loop (disassembly read 2026-11-18)

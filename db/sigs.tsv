@@ -326,9 +326,11 @@ function	MatchSim_UserMatchPost	0x14134aa50	0x14134aa50	48 89 4C 24 08 55 53 56 
 function	Competition_Calendar_FileMatchOnDay	0x141350290	0x141350290	48 89 4C 24 08 53 41 54 41 55 41 56 48 83 EC 38 45 0F B7 E0
 function	Competition_Season_ScheduleMatches	0x141350b40	0x141350b40	48 8B C4 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 48 C7 40 A8 FE FF FF FF 48 89 58 08
 function	Competition_Reg106_OnEvent34	0x141351740	0x141351740	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8D 4C 24 48
+function	Competition_NextList_PlacedTeams	0x141351bc0	0x141351bc0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 B0 FE FF FF FF 48 89 58 08 48 89 70 10 48 89 78 18 45 8B F1
 function	Competition_NextList_TieredByRank	0x141352830	0x141352830	48 8B C4 4C 89 48 20 89 50 10 48 89 48 08
 function	Competition_Qual_HasEuropeanPlace	0x141352fc0	0x141352fc0	48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 B0 FE FF FF FF 48 89 9C 24 B8 00 00 00 4C 8B F2
 function	Competition_QualType_ToRegulation	0x1413535e0	0x1413535e0	40 53 48 83 EC 20 8B DA E8 ?? ?? ?? ?? 85 DB
+function	Competition_NextList_IndexOfRegulation	0x141353660	0x141353660	48 89 5C 24 08 4C 8B 41 20 44 0F B7 DA
 function	Competition_Season_GetStoredEntrants	0x141353750	0x141353750	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 45 0F B7 D0
 function	Competition_Season_GetEntrantTeams	0x141353cd0	0x141353cd0	48 8B C4 41 56 48 83 EC 50 48 C7 40 D0 FE FF FF FF
 function	Competition_NextList_IsAlreadyPlaced	0x1413541f0	0x1413541f0	44 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70
@@ -374,6 +376,10 @@ function	ML_DailyCompetitionStep	0x141367010	0x141367010	40 55 57 41 56 48 8B EC
 function	Competition_Season_RunMLSteps	0x141367290	0x141367290	40 55 57 41 56 48 83 EC 20 49 8B F8
 function	Competition_Season_BuildFixturesAndEnter	0x1413ac170	0x1413ac170	48 8B C4 56 57 41 56 48 81 EC A0 00 00 00 48 C7 44 24 20 FE FF FF FF 48 89 58 08 48 89 68 10 0F B7 F2
 function	Competition_Season_OnCompetitionEntered	0x1413ac310	0x1413ac310	66 89 54 24 10 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 0F B7 DA
+function	Competition_SlotPick_RowsForCountry	0x1413b7760	0x1413b7760	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 54 41 56 41 57 48 83 EC 20 49 8B D9
+function	Competition_SlotPick_CountryLeagueStandings	0x1413b7910	0x1413b7910	48 8B C4 57 41 56 41 57 48 83 EC 50 48 C7 40 C0 FE FF FF FF 48 89 58 08 48 89 68 10 48 89 70 18
+function	Competition_SlotPick_PickRows	0x1413b7b50	0x1413b7b50	48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 40 A0 FE FF FF FF 48 89 58 08 48 89 68 10 48 89 70 18 4D 8B F9
+function	Competition_SlotPick_FillCountry	0x1413b80a0	0x1413b80a0	48 8B C4 56 57 41 54 41 56 41 57 48 83 EC 50 48 C7 40 B8 FE FF FF FF 48 89 58 08 48 89 68 10 4D 8B F1
 function	Competition_Table_VirtualPick	0x1413b83a0	0x1413b83a0	4C 8B DC 57 41 56 41 57 48 83 EC 60 49 C7 43 C8 FE FF FF FF
 function	Competition_FixtureBuilder_Setup	0x1413f29e0	0x1413f29e0	40 53 56 57 48 83 EC 20 0F B7 DA 48 8B F9
 function	Competition_FixtureBuilder_InitTable	0x1413f30f0	0x1413f30f0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78 48 C7 45 B0 FE FF FF FF 48 8D 79 08
@@ -659,6 +665,8 @@ site	Competition_Season_DrawRegulation69Pool@call_shuffle_out	0x14135986e	0x1413
 site	Competition_Season_DrawRegulation69Pool@ret_from_OutputShuffle	0x141359873	0x141359873	90 48 8B 55 D0 48 85 D2 74 ?? C7 45 C0 02 00 00 00 48 8D 4D C0 E8 ?? ?? ?? ?? 90 B0 01
 site	Competition_Season_OrderUserLeague@ret_from_ShuffleTeams	0x141366b1b	0x141366b1b	0F 57 C0 F3 0F 7F 45 07 4D 8B FD 4C 89 6D 17
 site	Competition_Season_OrderUserLeague@Below5	0x141366b47	0x141366b47	48 8B CB 83 E1 01 48 03 CB 48 D1 E9
+site	Competition_SlotPick_FillCountry@loop_start	0x1413b80df	0x1413b80df	4C 8B 64 24 38 49 8B DC 48 8B BC 24 A0 00 00 00
+site	Competition_SlotPick_FillCountry@loop_next	0x1413b8208	0x1413b8208	48 83 C3 04 48 3B DD 0F 85 ?? ?? ?? ??
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??
 site	Random_ShuffleTeams@Below	0x14152cd70	0x14152cd70	8B D8 48 8B CF 49 2B CF 48 C1 F9 02
 site	Competition_TeamList_SortByValueDesc@ret_from_TeamKey	0x14152dedc	0x14152dedc	44 0F B6 F0 44 89 75 48 48 8D 45 48

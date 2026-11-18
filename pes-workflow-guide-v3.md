@@ -398,6 +398,35 @@ As in v2, plus:
 
 Order of work: 1 and 2 together, then 3 and 4, then the rest roughly in order. Track C never waits for Track B to finish.
 
+### 15.1 Status on 2026-11-18
+
+Evidence is in the FINDINGS.md entries named in each row.
+
+| # | Status |
+|---|---|
+| 1 | Mostly met. Section 12 has 7 of 8 rows passing and none failed (FINDINGS 2026-11-02). The PES 2020 exe is used as a read-only cross-reference (2026-11-03). |
+| 2 | macOS half met: SDL3 window with a GPU clear. iPad half blocked at the iOS simulator build (2026-11-02). |
+| 3 | Partial. FL_2026.exe is not available; the carry-over check ran without it (2026-11-02). |
+| 4 | Met on macOS: a kit texture through our VFS and ftex reader (2026-11-03). iPad not done. |
+| 5 | Met for the seeds. 708 cited addresses, 0 gaps (`names_cover_findings`). |
+| 6 | Not met. The referee severity and thresholds are ported to C++ with a sweep test (2026-11-02), but nothing is hooked into the PC game. |
+| 7 | Not met. |
+| 8 | Format level only: pesdb tables load through the VFS (2026-11-03). The Master League model loads its world from EditData dumps instead. |
+| 9 | Met and extended by the Master League phase (15.2). |
+| 10 to 14 | Not started. |
+
+### 15.2 The Master League phase (from 2026-11-04)
+
+Since 4 November the work has been a headless Master League model in `src/game/ml/` and `src/game/transfer/` (Track C), checked against runtime probes on the Windows VM (Track B, cdb hardware breakpoints and EditData dumps; scripts in `tests/behaviour/cdb/`, data in `private-reference/probeNN/`). It covers the season build, fixtures, every competition the ML plays, development, retirement and regens, renewals, finances, player events and CPU transfers.
+
+Decisions that change this guide:
+- **Fidelity (2026-11-16).** Exact where the algorithm was read and ported, behaviourally faithful where exact reconstruction costs too much (CPU transfers first), and labelled approximations elsewhere. Draw-for-draw synchronisation of a whole season is no longer required; the exact replay tests stay. The `fidelity` column of `db/seeds/ports/` records the level.
+- **Report levels (2026-11-17).** Every result states one of: verified game algorithm (read and ported), matches observed game behaviour (dumps or logs), or only passes our tests. A passing ctest is never evidence of game fidelity.
+- **Accuracy first (2026-11-18).** The model does not add behaviour the game lacks. The game's CPU clubs have no money, so CPU fees and budgets are our own option, off by default (`ml::World::cpu_club_budgets`).
+- **Remote (2026-11-03).** This repo is pushed to its private backup remote only (CLAUDE.md).
+
+Audit and stress tools: `ml_audit_test` (`PES_AUDIT_*` variables), `src/tools/stress_report.py`, and `docs/ml-audit-2026-11-16.md`. The current work list is `docs/todo.md`.
+
 ## 16. Open questions
 
 1. ~~How does Sider inject and find its hook points?~~ Answered (section 9.1).

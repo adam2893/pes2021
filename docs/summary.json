@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-12",
+  "updated": "2026-11-18",
   "headline": {
     "sim_percent": [
       60,
@@ -151,19 +151,43 @@
     }
   ],
   "counts": {
-    "named_addresses": 652,
-    "tests": 45,
-    "port_rows_total": 76,
+    "named_addresses": 802,
+    "tests": 60,
+    "port_rows_total": 97,
     "port_rows_by_status": {
-      "reimplemented": 65,
+      "reimplemented": 86,
       "in host": 11,
       "verified": 0,
       "named": 0
     },
     "port_rows_by_fidelity": {
-      "exact": 57,
-      "behavioural": 19
+      "exact": 65,
+      "behavioural": 31,
+      "free": 1
     },
-    "findings_entries": 148
+    "findings_entries": 170
+  },
+  "match_metrics": {
+    "unique_signatures": {
+      "matched": 115,
+      "total": 115,
+      "label": "Unique function signatures found once in the pinned executable image",
+      "scope": "Signature location check only; this is not a count of reconstructed functions proven equivalent.",
+      "as_of": "2026-11-03"
+    },
+    "function_start_overlap": {
+      "matched": 98,
+      "total": 140,
+      "label": "Cross-version function-start address overlap",
+      "scope": "Address overlap only; 42 compared addresses are documented interior sites. Not function-body or AOT equivalence.",
+      "as_of": "2026-11-02"
+    },
+    "version_comparator_bytes": {
+      "matched": 42,
+      "total": 42,
+      "label": "Reference-version comparator bytes matched",
+      "scope": "A narrow version check, not total byte coverage or AOT output equivalence.",
+      "as_of": "2026-11-02"
+    }
   }
 }

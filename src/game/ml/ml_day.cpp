@@ -1,4 +1,5 @@
 #include "ml/ml_day.h"
+#include "ml/squad.h"
 #include "transfer/squad_need.h"
 
 #include <algorithm>
@@ -2051,13 +2052,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     const int month = (w.date >> 16 & 0xFF) == 9 ? 8 : 1;
     for (Team& tm : w.teams) {
       if (tm.kind == 0 || tm.non_club) continue;
-      std::vector<uint32_t> keep;
-      for (uint32_t idx : tm.roster) {
+      const std::vector<uint32_t> before = tm.roster;
+      for (uint32_t idx : before) {
         Player& p = w.players[idx];
-        if (p.contract_year == w.year && p.contract_month == month) { p.contract_year = 0; p.contract_month = 0; ++R.contracts_released; }
-        else keep.push_back(idx);
+        if (p.contract_year == w.year && p.contract_month == month) { p.contract_year = 0; p.contract_month = 0; ++R.contracts_released; roster_remove(tm, idx); }
       }
-      tm.roster = std::move(keep);
     }
   }
   // User squad morale at the month turn (probe 43 1 September, probe 45 1 December and 1 January; the code was not found, so a
@@ -2238,10 +2237,9 @@ void store_budgets(World& w, const pes::transfer::World& tw) {
 size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark = true) {
   for (const auto& d : deals) {
     if (d.from >= 0) {
-      auto& src = w.teams[size_t(d.from)].roster;
-      src.erase(std::remove(src.begin(), src.end(), d.player), src.end());
+      roster_remove(w.teams[size_t(d.from)], d.player);
     }
-    w.teams[d.to].roster.push_back(d.player);
+    roster_add(w.teams[d.to], d.player);
     Player& pl = w.players[d.player];
     if (d.kind == pes::transfer::DealKind::Free) {  // a free agent signs: placed (state 0)
       pl.w13c &= ~0xFu;
@@ -2365,8 +2363,8 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
       p.f14a &= ~1u;
       continue;
     }
-    for (Team& tm : w.teams) if (is_club_team(tm)) tm.roster.erase(std::remove(tm.roster.begin(), tm.roster.end(), idx), tm.roster.end());  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
-    w.teams[owner].roster.push_back(idx);
+    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(tm, idx);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
+    roster_add(w.teams[owner], idx);
     p.loan_owner = w.teams[size_t(club_of[idx])].handle;
     p.loan_end = 0;
     p.f14a &= ~7u;  // probe 42: 395 of 402 returned players lose bits 0..2 (on loan, listed); deal movers lose their listing
@@ -2386,7 +2384,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
   auto erase_everywhere = [&](uint32_t idx) {
-    for (Team& tm : w.teams) if (is_club_team(tm)) tm.roster.erase(std::remove(tm.roster.begin(), tm.roster.end(), idx), tm.roster.end());  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
+    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(tm, idx);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
   };
   // 0. The CPU agents' renewals come first on the step (ComAgent_RenewContracts, run from ComAgent_DailyWork on the day of event 3):
   // exact rule and order (renewal.h; the club tiers are the one part a capture cannot check). Without the tables the fitted model of
@@ -2592,7 +2590,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;
       if (stay) {
-        w.teams[size_t(from)].roster.push_back(idx);
+        roster_add(w.teams[size_t(from)], idx);
         p.club164 = w.teams[size_t(from)].handle;  // a reset record belongs to the club that keeps it (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave +0x164 alone: 0 of 487, 0 of 396 changed)
       }
       ++rep.retired;
@@ -2644,7 +2642,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
       else if (r < 462 && !placed_clubs.empty()) to = int32_t(placed_clubs[rng.below(uint32_t(placed_clubs.size()))]);
     }
     if (to >= 0) {
-      w.teams[size_t(to)].roster.push_back(idx);
+      roster_add(w.teams[size_t(to)], idx);
       p.club164 = w.teams[size_t(to)].handle;
       const uint32_t x = rng.below(467);
       p.contract_year = w.year + (x < 139 ? 1 : x < 292 ? 2 : 3);
@@ -2700,8 +2698,7 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
     if (!w.dev[idx].present || club_of[idx] < 0 || w.teams[size_t(club_of[idx])].user || !(p.w13c >> 26 & 1)) continue;
-    auto& r = w.teams[size_t(club_of[idx])].roster;
-    r.erase(std::remove(r.begin(), r.end(), idx), r.end());
+    roster_remove(w.teams[size_t(club_of[idx])], idx);
     p.contract_year = 0; p.contract_month = 0;
     p.loan_owner = w.teams[size_t(club_of[idx])].handle;  // +0x160 is the previous club after a move (FINDINGS 2026-11-07): where 72 percent of the retirees' regens stay
     p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;  // state 4: left a club (Retirement_PostPlayerLeaves, 0x10C0010); probe 45 dump se8, taken half way through the 1 January step, shows 586 of them
@@ -2837,7 +2834,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       }
     }
     if (to != 0xFFFFFFFFu) {
-      w.teams[to].roster.push_back(idx);
+      roster_add(w.teams[to], idx);
       p.club164 = w.teams[to].handle;  // as the switch's regens (probe 45 to 46: 411 of 474)
       p.contract_year = w.year + 1 + int(rng.below(3));
       p.contract_month = club_contract_month(w, to);  // probe 51: 406 of the 435 regens placed on 1 January 2023 have a month-1 contract

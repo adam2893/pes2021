@@ -48,5 +48,5 @@ int main() {
     std::printf("PES_PRIVATE unset: probe 39 check skipped\n");
   }
   std::printf(fails ? "FAILED\n" : "injury_countdown ok\n");
-  return fails ? 1 : 0;
+  return fails ? 1 : (priv && *priv) ? 0 : 77;  // 77: the probe 39 check did not run (reported as skipped)
 }

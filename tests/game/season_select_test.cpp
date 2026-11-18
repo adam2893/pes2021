@@ -126,8 +126,9 @@ static void replay(const char* data) {
 
 int main() {
   unit();
-  if (const char* d = std::getenv("PES_DATA"); d && *d) replay(d);
+  const char* d = std::getenv("PES_DATA");
+  if (d && *d) replay(d);
   else std::printf("replay skipped (PES_DATA not set)\n");
   std::printf(fails ? "%d failure(s)\n" : "all passed\n", fails);
-  return fails != 0;
+  return fails ? 1 : (d && *d) ? 0 : 77;  // 77: the game replay did not run (reported as skipped)
 }

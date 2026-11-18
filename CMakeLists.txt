@@ -299,3 +299,15 @@ target_include_directories(mover_wage_test PRIVATE src/platform)
 target_link_libraries(mover_wage_test PRIVATE pes_game pes_engine)
 add_test(NAME mover_wage COMMAND mover_wage_test)
 set_tests_properties(mover_wage PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+
+# Labels (ctest -L): unit = runs in full without the game install (some compare with game-derived logs committed under tests/);
+# game = needs PES_DATA / PES_PRIVATE and reports Skipped (77) without them; audit = long report runs; naming = FINDINGS name coverage.
+set_tests_properties(season_select league_order team_rating club_ranking injury_countdown ml_italy player_event PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(cpk_golden ftex_golden pesdb_golden season_host groups_host knockouts_host continental_host match_day weekly_roll dev_sample
+                     season_development winter_development regen renewal youth_intake ml_day_replay ml_season ml_knockouts ml_libafc ml_continental
+                     standings_icc ml_consistency ml_year_build ml_wc_qual ml_finance ml_continental_next ml_continental_records ml_deals
+                     transfer_behaviour mover_wage season_select league_order team_rating club_ranking injury_countdown ml_italy player_event
+                     PROPERTIES LABELS game)
+set_tests_properties(cpk_unit ftex_unit vfs_unit pesdb_unit foul_severity foul_severity_ml2 fixtures ml_squads group_draw knockout_draw worldcup_draw
+                     match_sim filing condition transfer_model condition_boost development ml_calendar club_money squad PROPERTIES LABELS unit)
+set_tests_properties(names_cover_findings PROPERTIES LABELS naming)

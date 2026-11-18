@@ -102,5 +102,6 @@ int main() {
   if (const char* d = std::getenv("PES_DATA"); d && *d) from_data(d);
   else std::printf("PES_DATA unset: data check skipped\n");
   std::printf(fails ? "FAILED\n" : "club_ranking ok\n");
-  return fails ? 1 : 0;
+  const char* d = std::getenv("PES_DATA");
+  return fails ? 1 : (d && *d) ? 0 : 77;  // 77: the data check did not run (reported as skipped)
 }

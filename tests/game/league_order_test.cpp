@@ -450,5 +450,6 @@ int main() {
     std::printf("PES_DATA unset: real-data replays skipped\n");
   }
   std::printf(fails ? "FAILED\n" : "league_order ok\n");
-  return fails ? 1 : 0;
+  const char* d = std::getenv("PES_DATA");
+  return fails ? 1 : (d && *d) ? 0 : 77;  // 77: the real-data replays did not run (reported as skipped)
 }

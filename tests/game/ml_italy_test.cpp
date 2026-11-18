@@ -134,5 +134,5 @@ int main() {
     std::printf("PES_DATA unset: exe table shapes not checked\n");
   }
   std::printf(fails ? "FAILED\n" : "ml_italy ok\n");
-  return fails ? 1 : 0;
+  return fails ? 1 : (data && *data) ? 0 : 77;  // 77: the exe table check did not run (reported as skipped)
 }

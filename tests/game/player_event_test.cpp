@@ -395,7 +395,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) {
     std::printf("PES_DATA or PES_PRIVATE unset: probe 45 part skipped\n");
-    return fails ? 1 : 0;
+    return fails ? 1 : 77;  // reported as skipped: the game part did not run
   }
   const auto pe = pes::platform::read_player_event_tables(std::string(data) + "/../PES2021.exe");
   CHECK(pe.complete());

@@ -31,15 +31,15 @@ AREAS = [
     {"name": "Daily player condition", "status": "exact",
      "text": "Stamina, form, injury countdowns and the daily chance of a tiring injury follow the real game day by day. Morale after matches is mostly right but not fully."},
     {"name": "Competition calendar", "status": "exact",
-     "text": "Leagues, domestic cups, promotion playoffs, Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup and World Cup groups are built and scheduled as the game does. Draws for the next season's continental lists are exact."},
+     "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model."},
     {"name": "Finances", "status": "exact",
      "text": "Monthly income, prize money, match bonuses, gate receipts, the owner's reward and the fan count are modelled. Several of these match the game to the cent on the checked months."},
     {"name": "Player events", "status": "exact",
      "text": "The daily roll that decides which players get a special event is exact, provided the model is told the state the game tracks. Rebuilding that state from scratch is still being checked."},
-    {"name": "Contracts and the season switch", "status": "mixed",
-     "text": "Retirements and loan returns match the game. Player development, contract renewals and youth intake are approximate."},
+    {"name": "Contracts, development and the season switch", "status": "mixed",
+     "text": "Loan returns, contract renewals, youth intake, the season-switch development and the replacement of retired players by new young players follow the game. Players also develop a second time on 1 January; the model matches the game's observed results there. Which players choose to retire is our own approximation."},
     {"name": "Computer-club transfers", "status": "approximate",
-     "text": "A rough behaviour model reproduces the shape of what computer clubs do at the season switch. It is not the game's own search."},
+     "text": "A behaviour model reproduces what computer clubs do in the summer and January windows: the numbers of transfers, loans and free signings and the squad shapes match the game's first two seasons. A moved player's new wage follows the game's rule. It is not the game's own search. The game's computer clubs pay no transfer fees and have no budgets, so by default the model has none either."},
 ]
 
 CHECKS_INTRO = ("We saved snapshots of the real game on a Windows virtual machine, logged every random dice roll "
@@ -52,18 +52,44 @@ CHECKS = [
     {"value": "1,187 of 1,187", "label": "player-event dice rolls matched, given the tracked state"},
     {"value": "8,022", "label": "matches played by the model in one simulated second season (a run of the model alone, not a comparison)"},
     {"value": "775 of 775", "label": "players retiring at the season switch identified correctly"},
+    {"value": "296 of 296", "label": "World Cup qualifier matches built as the game builds them"},
+    {"value": "16,646 of 16,668", "label": "players whose abilities after the 1 January development fit the game's rule"},
+    {"value": "473 of 487", "label": "permanent transfers in the July 2021 window given the game's new wage"},
+    {"value": "4 x 20", "label": "seasons simulated in four long runs without a crash (a run of the model alone, not a comparison)"},
 ]
+
+MATCH_METRICS = {
+    "unique_signatures": {
+        "matched": 115, "total": 115,
+        "label": "Unique function signatures found once in the pinned executable image",
+        "scope": "Signature location check only; this is not a count of reconstructed functions proven equivalent.",
+        "as_of": "2026-11-03",
+    },
+    "function_start_overlap": {
+        "matched": 98, "total": 140,
+        "label": "Cross-version function-start address overlap",
+        "scope": "Address overlap only; 42 compared addresses are documented interior sites. Not function-body or AOT equivalence.",
+        "as_of": "2026-11-02",
+    },
+    "version_comparator_bytes": {
+        "matched": 42, "total": 42,
+        "label": "Reference-version comparator bytes matched",
+        "scope": "A narrow version check, not total byte coverage or AOT output equivalence.",
+        "as_of": "2026-11-02",
+    },
+}
 
 LEFT = [
     {"group": "Needs the Windows VM", "items": [
         "Verifying the Champions League and Europa League group-draw values.",
-        "Verifying how those competitions file their matches.",
-        "Scouting and the computer clubs' real transfer search.",
-        "Further runs to confirm the approximate season-switch parts."]},
+        "What the game does when the user never renews a contract.",
+        "A long run of the real game, to compare the ages of players many seasons ahead.",
+        "Scouting and the computer clubs' real transfer search."]},
     {"group": "Offline work that remains", "items": [
-        "Tightening the approximate parts: development, renewals, youth intake, morale.",
-        "A few smaller competitions and the January list refills.",
-        "More consistency replays over several seasons."]},
+        "Keeping each club's starting line-up in step with squad changes.",
+        "Filling every continental competition place the way the game does.",
+        "The European Championship and the other international tournaments.",
+        "The game's own rule for which players retire, and morale."]},
     {"group": "Not started", "items": [
         "Menus and screens for Master League.",
         "The transfer negotiation flow for the user.",
@@ -82,6 +108,11 @@ TIMELINE = [
     ("2026-11-08", "Calendar, finances and contracts", "Continental competitions, playoffs, a full free-running season, the first finance layers and contract expiry."),
     ("2026-11-09", "Player events and consistency", "The daily player-event roll, Italy's playoff and the year-turn behaviour are added; replays are re-checked end to end."),
     ("2026-11-12", "World Cup draw and pending events", "The World Cup draw is exact on two captures, and the list of pending player events is kept by the model."),
+    ("2026-11-13", "Season-switch money, renewals and youth", "Finances at the season switch, computer contract renewals and the youth intake follow the game."),
+    ("2026-11-15", "Player-event tracking", "The state behind the player-event roll is read from the game."),
+    ("2026-11-16", "Accuracy plan and first audit", "Exact where the rules are read, faithful behaviour elsewhere, approximations labelled. A first audit of five free-running seasons lists what is missing."),
+    ("2026-11-17", "Computer transfers and long runs", "Computer clubs now transfer, loan and sign free agents through both windows. Four 20-season runs found a leap-year bug, now fixed, and the World Cup qualifiers were added."),
+    ("2026-11-18", "Player ratings and money", "The second yearly development step stops ratings drifting down. Computer clubs turn out to have no money in the game, so the model's fees are switched off by default."),
 ]
 
 # ---- counts computed from the private sources -----------------------------
@@ -131,7 +162,7 @@ def main():
     data = {"updated": date.today().isoformat(), "headline": HEADLINE, "areas": AREAS,
             "checks": {"intro": CHECKS_INTRO, "items": CHECKS}, "left": LEFT,
             "timeline": [{"date": d, "title": t, "text": x} for d, t, x in TIMELINE],
-            "counts": counts}
+            "counts": counts, "match_metrics": MATCH_METRICS}
     text = json.dumps(data, indent=2, ensure_ascii=False)
     self_check(text, names)
     OUT.write_text(text + "\n")

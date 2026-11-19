@@ -2203,6 +2203,19 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
   // The season starts in July: a date from June on belongs to the year's season (the 1 July switch and the preseason), earlier months to the previous year's.
   tw.season_year = int(w.date >> 16 & 0xFF) >= 6 ? int(w.date & 0xFFFF) : int(w.date & 0xFFFF) - 1;
   std::vector<uint8_t> rostered(w.players.size(), 0);
+  // Players on loan, counted once each at the club that owns them (Club::loaned_out): held by a club, with a loan end, owned by another club.
+  std::vector<int> loaned_out(w.teams.size(), 0);
+  for (size_t i = 0; i < w.teams.size(); ++i) {
+    if (!is_club_team(w.teams[i])) continue;
+    for (uint32_t idx : w.teams[i].roster) {
+      if (rostered[idx]) continue;
+      rostered[idx] = 1;
+      const Player& p = w.players[idx];
+      const size_t owner = p.loan_owner & 0x3FFF;
+      if (p.loan_end && owner < w.teams.size() && owner != i && w.teams[owner].handle == p.loan_owner && is_club_team(w.teams[owner])) ++loaned_out[owner];
+    }
+  }
+  std::fill(rostered.begin(), rostered.end(), 0);
   for (size_t i = 0; i < w.teams.size(); ++i) {
     const Team& tm = w.teams[i];
     if (!is_club_team(tm)) continue;
@@ -2212,6 +2225,7 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
     c.id = uint32_t(i);
     c.tier = tm.tier;
     c.budget = tm.cpu_budget;
+    c.loaned_out = loaned_out[i];
     std::vector<uint8_t> r;
     for (uint32_t idx : tm.roster) {
       const int v = rating_of(w, idx, t);

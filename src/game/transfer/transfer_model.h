@@ -31,6 +31,8 @@ struct Club {
   int rating = 0;            // team rating
   int tier = 0;              // club tier (team +0x63C bits 5..8): sets the squad size the club works to and how often it buys
   std::vector<Player> squad;
+  int loaned_out = 0;        // players the club owns who are on loan at another club: they count against the 40-player limit with the squad
+                             // (game dumps, 123 day pairs: roster plus loaned out never exceeds 40, and no club at that total signs a player)
   int64_t budget = -1;       // transfer budget, units of 100 EUR (club_money.h; -1 = not set yet, ensure_budgets fills it). Used only when World::use_budgets
 };
 

@@ -82,6 +82,34 @@ int main() {
       CHECK(p.contract_year > year, "mover %zu contract %d", i, p.contract_year);
     }
   }
+  // The 40-player limit counts the club's players on loan elsewhere (transfer_model.h Club::loaned_out): after the window no club holds more than
+  // 40 with them, and when every loan has ended and come back (a returning loanee is the case the limit is for) no squad is over 40.
+  {
+    auto over_40 = [](const World& x) {
+      std::vector<int> out(x.teams.size(), 0);
+      std::vector<uint8_t> seen(x.players.size(), 0);
+      for (size_t k = 0; k < x.teams.size(); ++k) {
+        if (!is_club_team(x.teams[k])) continue;
+        for (uint32_t i : x.teams[k].roster) {
+          if (seen[i]++) continue;
+          const Team* ow = x.team_of(x.players[i].loan_owner);
+          if (x.players[i].loan_end && ow && is_club_team(*ow) && ow != &x.teams[k]) ++out[size_t(ow - x.teams.data())];
+        }
+      }
+      size_t n = 0;
+      for (size_t k = 0; k < x.teams.size(); ++k) n += is_club_team(x.teams[k]) && x.teams[k].roster.size() + size_t(out[k]) > 40;
+      return n;
+    };
+    CHECK(over_40(w0) == 0, "the start dump has %zu clubs over 40 with their loanees", over_40(w0));
+    CHECK(over_40(w) == 0, "%zu clubs over 40 with their loanees after the window", over_40(w));
+    World v = w;
+    v.date = make_date(year + 5, 7, 1);
+    const size_t back = return_due_loans(v);
+    size_t big = 0;
+    for (const Team& t : v.teams) big += is_club_team(t) && t.roster.size() > 40;
+    std::printf("loan returns after the window: %zu back, clubs over 40: %zu\n", back, big);
+    CHECK(back > 100 && big == 0, "%zu loans back, %zu clubs over 40", back, big);
+  }
   size_t bad_owner = 0;  // every loaned player has an owner team other than the holder
   for (size_t i = 0; i < w.players.size(); ++i) {
     if (!w.players[i].loan_end) continue;

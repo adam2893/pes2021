@@ -55,6 +55,10 @@ double unit(competition::Xorshift128& r) { return (r.next() >> 8) / 16777216.0; 
 int below(competition::Xorshift128& r, int n) { return n <= 0 ? 0 : int(r.next() % uint32_t(n)); }
 
 int tier_of(const Club& c) { return std::clamp(c.tier, 0, kTiers - 1); }
+// The players that count against kHardCap: the squad and the club's players on loan elsewhere, who come back when their loan ends (the team record holds
+// 40 squad references, +0x14C to +0x28C; game dumps of probes 42, 43, 47, 49 and 51: 435 club-days at a roster of 36 to 39 with roster plus loaned out
+// at 40 signed nobody, against 65 of 4,023 below it). observed, the counting code itself is not read.
+int cap_count(const Club& c) { return int(c.squad.size()) + c.loaned_out; }
 int target_of(const Club& c) { return kTierTarget[tier_of(c)]; }
 int count_group(const Club& c, int g) { return int(std::count_if(c.squad.begin(), c.squad.end(), [&](const Player& p) { return p.group == g; })); }
 // Goalkeepers (ours, calibrated; docs/transfer-model-metrics.md): the game's dumps show clubs with 1 keeper 24 -> 2, with 2 keepers 78 -> 64, with 3 keepers
@@ -94,7 +98,7 @@ Club* pick_buyer(World& w, const int (&tier_w)[kTiers], competition::Xorshift128
   for (size_t i = 0; i < w.clubs.size(); ++i) {
     const Club& c = w.clubs[i];
     const int n = int(c.squad.size()), target = target_of(c);
-    const double need = n >= kHardCap ? 0 : n < kSquadFloor ? 10 : n < target - 1 ? 3 : n <= target + 2 ? 1 : 0.2;
+    const double need = cap_count(c) >= kHardCap ? 0 : n < kSquadFloor ? 10 : n < target - 1 ? 3 : n <= target + 2 ? 1 : 0.2;
     total += wt[i] = tier_w[tier_of(c)] * need;
   }
   if (total <= 0) return nullptr;
@@ -143,6 +147,7 @@ void move(World& w, DealKind kind, int flag, double share, const int (&tier_w)[k
   Deal d{p.id, s.club->id, b->id, kind, p.contract_end_year, 0, p.listed};
   if (priced) { d.fee = deal_fee(p, kind); apply_fee(*s.club, *b, d.fee); }
   s.club->squad.erase(s.club->squad.begin() + long(s.idx));
+  if (kind == DealKind::Loan) ++s.club->loaned_out;  // the seller still owns him
   p.listed = 0;
   p.contract_end_year = d.contract_end_year = w.season_year + pick_len(len, r);
   // probe 42 (summer): a loan ends in December of the season's year or in June of the next (122 / 122 of 244).
@@ -199,7 +204,7 @@ Club* pick_needy_buyer(World& w, competition::Xorshift128& r) {
   for (size_t i = 0; i < w.clubs.size(); ++i) {
     const Club& c = w.clubs[i];
     const int n = int(c.squad.size());
-    const double need = n >= kHardCap ? 0 : n < kSquadFloor ? 10 : n < target_of(c) - 1 ? 3 : n <= target_of(c) + 2 || need_group(c) >= 0 ? 1 : 0;
+    const double need = cap_count(c) >= kHardCap ? 0 : n < kSquadFloor ? 10 : n < target_of(c) - 1 ? 3 : n <= target_of(c) + 2 || need_group(c) >= 0 ? 1 : 0;
     total += wt[i] = kFreeBuyW[tier_of(c)] * need;
   }
   if (total <= 0) return nullptr;
@@ -226,7 +231,7 @@ void top_up(World& w, int per_club, competition::Xorshift128& r, std::vector<Dea
   for (Club& c : w.clubs)
     for (int k = 0; k < per_club; ++k) {
       const int g = need_group(c), n = int(c.squad.size());
-      if (n >= kHardCap || (n >= std::max(kSquadFloor, target_of(c) - kTopUpSlack) && g < 0)) break;
+      if (cap_count(c) >= kHardCap || (n >= std::max(kSquadFloor, target_of(c) - kTopUpSlack) && g < 0)) break;
       if (!sign_free_to(w, &c, g, r, out)) break;
     }
 }

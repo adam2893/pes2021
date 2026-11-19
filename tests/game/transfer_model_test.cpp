@@ -157,6 +157,45 @@ int main(int argc, char** argv) {
     CHECK(loans > 0 && new_contracts > 0, "no loans or contracts drawn");
     std::printf("season_year 2026: %zu deals, %zu loans\n", d2.size(), loans);
   }
+  // The 40-player limit counts the players a club has on loan elsewhere (Club::loaned_out; game dumps: roster plus loaned out never above 40, 2026-11-19).
+  // Clubs A (39 + 1 on loan), B (40, none out) and C (39, none out) each lack a second goalkeeper, so the window's top-up wants to sign one for each:
+  // C signs, A and B sign nobody. Over all deals the clubs' squads plus loaned out grow by exactly the loans, free signings and regens (a loanee counts
+  // once at the club holding him and once as loaned out at his owner, never twice at one club).
+  {
+    World w3;
+    w3.season_year = 2026;
+    auto mk = [&](int group) { Player p; p.id = w3.next_player_id++; p.rating = 70; p.age = 25; p.listed = kTransferListed | kLoanListed; p.group = group; return p; };
+    for (uint32_t c = 0; c < 40; ++c) {
+      Club cl;
+      cl.id = c;
+      cl.rating = 70;
+      cl.tier = 3;
+      const int n = c == 0 ? 39 : c == 1 ? 40 : c == 2 ? 39 : 34;
+      const int keepers = c < 3 ? 1 : 3;
+      for (int i = 0; i < n; ++i) cl.squad.push_back(mk(i < keepers ? 0 : i < 14 ? 1 : i < 26 ? 2 : 3));
+      if (c == 0) cl.loaned_out = 1;
+      w3.clubs.push_back(cl);
+    }
+    for (int i = 0; i < 300; ++i) { Player p = mk(0); p.age = 18; p.listed = 0; w3.pool.push_back(p); }
+    auto total = [&] { long t = 0; for (const Club& c : w3.clubs) t += long(c.squad.size()) + c.loaned_out; return t; };
+    const long t0 = total();
+    std::vector<long> live(w3.clubs.size());
+    for (const Club& c : w3.clubs) live[c.id] = long(c.squad.size()) + c.loaned_out;
+    size_t at_limit = 0, to_a = 0, to_b = 0, to_c = 0, adds = 0;
+    for (int d = 181; d <= 242; ++d)
+      for (const Deal& x : run_preseason_day(w3, d, rng)) {  // in the order the day made them: a deal never lands on a club at the limit
+        if (d == 181) { to_a += x.to == 0; to_b += x.to == 1; to_c += x.to == 2; }
+        at_limit += live[x.to] >= 40;
+        ++live[x.to];
+        if (x.from >= 0 && x.kind == DealKind::Perm) --live[size_t(x.from)];  // a loan leaves the seller's count as it was
+        adds += x.kind != DealKind::Perm;
+      }
+    std::printf("cap with loanees, 1 July: deals to A (39 + 1 out) %zu, to B (40) %zu, to C (39) %zu; deals onto a club at 40 over the window %zu\n", to_a, to_b, to_c, at_limit);
+    CHECK(to_c >= 1, "the control club at 39 with nobody out signed nobody on 1 July");
+    CHECK(at_limit == 0 && to_a == 0 && to_b == 0, "deals onto a club at the limit: %zu (A %zu, B %zu on 1 July)", at_limit, to_a, to_b);
+    for (const Club& c : w3.clubs) CHECK(long(c.squad.size()) + c.loaned_out == live[c.id] && live[c.id] <= 40, "club %u at %zu + %d", c.id, c.squad.size(), c.loaned_out);
+    CHECK(total() == t0 + long(adds), "squads plus loaned out %ld, expected %ld + %zu", total(), t0, adds);
+  }
   std::printf(fails ? "FAILED\n" : "OK\n");
   return fails ? 1 : 0;
 }

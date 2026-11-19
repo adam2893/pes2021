@@ -34,6 +34,42 @@
 namespace pes::ml {
 using pes::competition::Xorshift128;
 
+namespace {
+
+// FUN_14158eb80 (Libertadores round draw, read; fidelity probable): shuffle, bucket the clubs by association key in
+// first-seen order, then write the even-sized buckets before the odd-sized ones. Consecutive pairs of the result are
+// the ties, so same-association clubs meet whenever the bucket sizes allow it.
+static void libertadores_pairing(const World& w, std::vector<uint32_t>& teams, pes::competition::Xorshift128& rng) {
+  pes::competition::shuffle_teams(teams, rng);
+  std::vector<std::pair<int32_t, std::vector<uint32_t>>> buckets;
+  for (uint32_t h : teams) {
+    const int32_t k = association_key(w, h);
+    auto it = std::find_if(buckets.begin(), buckets.end(), [&](const auto& b) { return b.first == k; });
+    if (it == buckets.end()) it = buckets.insert(buckets.end(), {k, {}});
+    it->second.push_back(h);
+  }
+  std::vector<uint32_t> out;
+  for (int parity : {0, 1})
+    for (const auto& b : buckets)
+      if (int(b.second.size() & 1) == parity) out.insert(out.end(), b.second.begin(), b.second.end());
+  teams = out;
+}
+
+// FUN_141343110 (read): the next round's ties, in order. True when two ties between different associations share one,
+// which is the only case where the game redraws the round (FUN_14158EB80).
+static bool libertadores_needs_redraw(const World& w, const std::vector<uint32_t>& teams) {
+  std::vector<int32_t> seen;
+  for (size_t i = 0; i + 1 < teams.size() && i / 2 < 16; i += 2) {
+    const int32_t a = association_key(w, teams[i]), b = association_key(w, teams[i + 1]);
+    if (a == b) continue;
+    if (std::find(seen.begin(), seen.end(), a) != seen.end() || std::find(seen.begin(), seen.end(), b) != seen.end()) return true;
+    seen.push_back(a);
+    seen.push_back(b);
+  }
+  return false;
+}
+}  // namespace
+
 namespace detail {
 
 // The bodies keep run_day's names: w, t, rng and R are the context's, block and file_records forward to it.
@@ -223,6 +259,75 @@ void day_playoffs(DayCtx& c) {
         std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
         ++R.euro_playoffs_created;
       }
+  }
+}
+
+void day_knockout_draws(DayCtx& c) {
+  World& w = c.w;
+  Xorshift128& rng = c.rng;
+  DayReport& R = c.R;
+  auto block = [&](Block k, uint32_t item, auto&& body) { c.block(k, item, body); };
+
+  // In-season knockout draw (the continental quarter-finals in probe 38 days 75 and 76): when a competition's
+  // two-legged round finished today (its second legs, rules.leg 1, all played) and the round after it has empty
+  // match records, the winners in match-record order go through Random_ShuffleTeams and fill the empty records in
+  // pairs (first leg: earlier pick at home; return leg reversed). probe 38: 4 of 4 ties for both draws
+  // (cupdraw38.py). The semi-final -> final draw (two winners, one single-leg record) uses the same shuffle: probable, no
+  // capture logs it (the final's home side is the earlier pick). shortcut: the season-end draws are not read.
+  {
+    std::map<int, std::vector<Match*>> by_reg;
+    for (Match& m : w.matches) by_reg[m.reg].push_back(&m);
+    for (auto& [reg, ms] : by_reg) {
+      // shortcut: only regs 4 and 6 (CL, EL) draw their next round this way in the probes; regs 84 and 126 finish
+      // two-legged rounds with empty later records and do not draw (fixed brackets). Read the per-regulation rule
+      // (Competition_Season_DrawByRegulation and the bracket code) before widening this.
+      // Regs 10 and 16 (ML_CompetitionFinishCheck 0x141348470, read; no draw capture): see the two cases below.
+      if (reg != 4 && reg != 6 && reg != 10 && reg != 16) continue;
+      std::vector<Match*> today_second;
+      for (Match* m : ms) if (m->played && m->date == w.date && m->rules.leg == 1) today_second.push_back(m);
+      if (today_second.empty()) continue;
+      // EL round of 32 -> round of 16 is the fixed bracket below (probe 40: 8 of 8 ties in order).
+      if (reg == 6 && today_second.back()->round == 0x2E) continue;
+      // AFC: only the round of 16 -> quarter-final step draws; the later rounds are the fixed bracket.
+      if (reg == 16 && today_second.back()->round != 0x2E) continue;
+      std::vector<Match*> empty;
+      for (Match* m : ms)
+        if (m->record > today_second.back()->record && m->home == pes::competition::kInvalidTeamHandle &&
+            m->away == pes::competition::kInvalidTeamHandle && (empty.empty() || m->round == empty.front()->round))
+          empty.push_back(m);
+      // The next round holds one record per tie (single leg) or two; the final's draw pairs the two semi-final winners.
+      const size_t ties = today_second.size() / 2;
+      if (ties == 0 || (empty.size() != ties && empty.size() != 2 * ties)) continue;
+      const bool two_legs = empty.size() == 2 * ties;
+      std::vector<uint32_t> winners;
+      for (Match* m : today_second) winners.push_back(tie_winner(*m));
+      if (reg == 16) {
+        // FUN_141348470 branch 0x10: the 8 winners in tie order split into halves (ties 0..3, ties 4..7), each shuffled.
+        block(Block::KnockoutDraw, uint32_t(reg), [&] {
+          std::vector<uint32_t> a(winners.begin(), winners.begin() + long(winners.size() / 2)), b(winners.begin() + long(winners.size() / 2), winners.end());
+          pes::competition::shuffle_teams(a, rng);
+          pes::competition::shuffle_teams(b, rng);
+          winners = a;
+          winners.insert(winners.end(), b.begin(), b.end());
+        });
+      } else if (reg == 10) {
+        // Libertadores: rounds 0x2E and 0x33 are redrawn (FUN_14158eb80) only when libertadores_needs_redraw; the
+        // semi-finals -> final step (FUN_1413480C0) puts the club of association 0x7C first when the other is not.
+        if (winners.size() == 2) {
+          if (association_key(w, winners[0]) != 0x7C && association_key(w, winners[1]) == 0x7C) std::swap(winners[0], winners[1]);
+        } else if (libertadores_needs_redraw(w, winners)) {
+          block(Block::KnockoutDraw, uint32_t(reg), [&] { libertadores_pairing(w, winners, rng); });
+        }
+      } else {
+        block(Block::KnockoutDraw, uint32_t(reg), [&] { pes::competition::shuffle_teams(winners, rng); });
+      }
+      for (size_t k = 0; k + 1 < winners.size(); k += 2) {
+        const size_t i = two_legs ? k : k / 2;
+        empty[i]->home = winners[k]; empty[i]->away = winners[k + 1];
+        if (two_legs) { empty[i + 1]->home = winners[k + 1]; empty[i + 1]->away = winners[k]; }
+      }
+      ++R.ko_draws;
+    }
   }
 }
 

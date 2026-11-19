@@ -95,5 +95,7 @@ struct DayCtx {
 // The day's competition passes (day_competitions.cpp), called by run_day in its order.
 // Season-end playoffs: England and Spain promotion, Chile, Italy, the European play-offs.
 void day_playoffs(DayCtx& c);
+// In-season knockout draws (CL, EL, Libertadores, AFC): the next round from the winners of a two-legged round finished today.
+void day_knockout_draws(DayCtx& c);
 
 }  // namespace pes::ml::detail

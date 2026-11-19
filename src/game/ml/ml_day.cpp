@@ -2407,18 +2407,18 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
 
 }  // namespace
 
-SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, const std::array<int, 2>* finance_draws) {
+// The part of the switch before the build (correction C2, 2026-11-19): the probe 48 draw log has the renewals at draw 636, the CPU agents'
+// transfers up to 148,662 and the build from 148,665; the development (161,406) and the retiree reset come after it. The build's cup sort
+// reproduces 14 of 14 game lists only with the squads after the step's moves (13 of 14 with the loan returns alone, 10 of 14 with the squads
+// before the switch) and the ratings before the development (2 of 14 after it). confirmed (draw log and cup lists).
+SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng) {
   SwitchReport rep;
   const size_t n = w.players.size();
-  auto is_club = [](const Team& tm) { return is_club_team(tm); };
   std::vector<int32_t> club_of(n, -1);
   for (size_t k = 0; k < w.teams.size(); ++k)
-    if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
-  auto erase_everywhere = [&](uint32_t idx) {
-    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
-  };
-  std::vector<uint8_t> on_loan(n, 0);  // +0x14A bit 0 before the returns: no morale step for a player who was on loan
-  for (size_t i = 0; i < n; ++i) on_loan[i] = w.players[i].f14a & 1;
+    if (is_club_team(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
+  rep.on_loan_before.assign(n, 0);  // +0x14A bit 0 before the returns: no morale step for a player who was on loan
+  for (size_t i = 0; i < n; ++i) rep.on_loan_before[i] = w.players[i].f14a & 1;
   // 1. Loan returns (return_loans_with: the 30 June loans come back on 1 July). They come before the renewals (correction C1,
   // 2026-11-19): the renewal prices a returnee at his owner's club. Probe 48 replay: 124 of 124 renewed returnees get the game's wage and
   // the 1,607 logged Below(3) draws all fall on the right players; with the renewals first, 0 of 8 and 1,564 of 1,600. confirmed.
@@ -2431,6 +2431,29 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
     const auto r = renew_contracts(w, t, make_date(int(w.date & 0xFFFF), 7, 1), true, {}, rng);
     rep.renewed += r.renewed;
   }
+  // 7. The other switch-day deals (28 club moves and 6 loans, behaviour model), in the place of the game's CPU transfers: after the
+  // renewals, before the build.
+  auto tw = transfer_world(w, t);
+  const auto switch_deals = pes::transfer::run_switch_day(tw, rng);
+  store_budgets(w, tw);
+  rep.deals = apply_deals(w, t, switch_deals);
+  return rep;
+}
+
+// The part of the switch after the build. Club membership is read again: the development's user-club skip and the retirees' clubs see the
+// squads after the step's moves (season_development_test: the user's players who left before the development are developed).
+void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, SwitchReport& rep, const std::array<int, 2>* finance_draws) {
+  const size_t n = w.players.size();
+  auto is_club = [](const Team& tm) { return is_club_team(tm); };
+  std::vector<int32_t> club_of(n, -1);
+  for (size_t k = 0; k < w.teams.size(); ++k)
+    if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
+  auto erase_everywhere = [&](uint32_t idx) {
+    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
+  };
+  std::vector<uint8_t> on_loan = rep.on_loan_before;
+  on_loan.resize(n, 0);
+  const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
   // 2. Retirement. The game decides before the switch and keeps the decision in +0x13C bit 26 (probe 42: all 766 records
   // flagged on 29 June are replaced, 746 by an age-16 player in the same record, and no unflagged one is). Club players
   // with a winter contract (month 1) get the same flag on 30 June for the 1 February window: they do not retire now.
@@ -2691,12 +2714,13 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   }
   rep.retired_ids = std::move(retirees);
   rep.left_ids = std::move(left);
-  // 7. The other switch-day deals (28 club moves and 6 loans, behaviour model).
-  auto tw = transfer_world(w, t);
-  const auto switch_deals = pes::transfer::run_switch_day(tw, rng);
-  store_budgets(w, tw);
-  rep.deals = apply_deals(w, t, switch_deals);
+  // The money of the squad the switch leaves (probes 42 and 48: the squad income equals the transfer budget's rise).
   switch_finance(w, t, finance_draws, rng);  // by value: its two draws leave the other draws of the switch where they were
+}
+
+SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, const std::array<int, 2>* finance_draws) {
+  SwitchReport rep = run_season_switch_pre(w, t, rng);
+  run_season_switch_post(w, t, rng, rep, finance_draws);
   return rep;
 }
 

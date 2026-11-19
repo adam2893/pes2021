@@ -73,7 +73,10 @@ switch; then the day-181 window deals.
 
 Not affected: renewals first among the switch's drawing parts (model step 0, game draw 636), and finance before the build (both).
 
-## 4. Proposed corrections (smallest supported by the evidence; none applied)
+## 4. Proposed corrections (smallest supported by the evidence)
+
+Status (2026-11-19, later): C1 and C2 are applied, with D4 confirmed by the probe 48 cup lists before the build keys moved; between them the
+transfer model's 40-player limit was corrected to count players on loan elsewhere. See the three FINDINGS entries of 2026-11-19 after this one.
 
 1. **C1 (D1):** in `run_season_switch`, run the loan returns before the renewals. A move of an existing block. Renewals then see
    returnees at their owners; the renewal draws keep their count rule but follow the new roster order.

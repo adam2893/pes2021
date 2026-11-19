@@ -43,7 +43,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
       }
       if (nm) std::printf(" match x%zu:%zu", nm, dm);
       std::printf("\n");
-    } else if (e.stage == RunStage::AfterBuild) {
+    } else if (e.stage == RunStage::SwitchDone) {
       const auto d = ymd(e.step_from);
       std::printf("season switch %04u-%02u-%02u: developed %zu, retired %zu, renewed %zu, loans returned %zu, regens placed %zu, deals %zu; "
                   "build: %zu regulations touched, %zu filed, %zu records filed, %zu undated\n",

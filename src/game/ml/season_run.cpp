@@ -12,8 +12,9 @@ const char* run_stage_name(RunStage s) {
     case RunStage::AfterDay: return "after_day";
     case RunStage::AfterStep: return "after_step";
     case RunStage::SeasonEnd: return "season_end";
-    case RunStage::AfterSwitch: return "after_switch";
+    case RunStage::BeforeBuild: return "before_build";
     case RunStage::AfterBuild: return "after_build";
+    case RunStage::SwitchDone: return "switch_done";
     case RunStage::SeasonStart: return "season_start";
   }
   return "?";
@@ -58,10 +59,10 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     }
     if ((w.date >> 16 & 0xFF) == 7 && (w.date >> 24) == 1) {
       emit({RunStage::SeasonEnd, w.date, w.date});
-      const auto keys = season_team_keys(w, t);  // the cup sort sees the squads before the development
-      const SwitchReport sw = run_season_switch(w, t, rng);
+      SwitchReport sw = run_season_switch_pre(w, t, rng);
+      const auto keys = season_team_keys(w, t);  // the cup sort sees the squads after the step's moves, before the development
       {
-        RunEvent e{RunStage::AfterSwitch, w.date, w.date};
+        RunEvent e{RunStage::BeforeBuild, w.date, w.date};
         e.keys = &keys;
         e.sw = &sw;
         emit(e);
@@ -69,6 +70,13 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       const SeasonBuildReport br = run_season_build(w, t, rng, &keys);
       {
         RunEvent e{RunStage::AfterBuild, w.date, w.date};
+        e.sw = &sw;
+        e.build = &br;
+        emit(e);
+      }
+      run_season_switch_post(w, t, rng, sw);
+      {
+        RunEvent e{RunStage::SwitchDone, w.date, w.date};
         e.sw = &sw;
         e.build = &br;
         emit(e);

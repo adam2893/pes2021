@@ -976,7 +976,7 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
     if (p.probe == 48) fd = logged_finance_draws(dir + "/probe48/run48.log");
     else if (p.probe == 42) fd = std::array<int, 2>{7, 17};
     else fd = std::array<int, 2>{19, 4};
-    sw = run_season_switch(w, tab, rng, fd ? &*fd : nullptr);
+    sw = run_season_switch_pre(w, tab, rng);  // the game's order (C2): loan returns, renewals, deals; the build; then the rest of the switch
     // The build's draws start at draw 148,665 of probe 48's step (after the CPU agents' block and the two Below(21)); they end before the
     // season development at 161,406 (the first 0x1412DD6E6 draw). The other pairs have no draw log, so their draws are not the game's.
     const auto keys = build_time_keys(A0, F, tab);
@@ -1047,6 +1047,7 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
       while (i < trace.size() && i < gd.size() && trace[i] == gd[i].first) ++i;
       std::printf("   first bound divergence at %zu (game bound %u site %llx, model bound %u)\n", i, i < gd.size() ? gd[i].first : 0, i < gd.size() ? (unsigned long long)gd[i].second : 0ULL, i < trace.size() ? trace[i] : 0);
     }
+    run_season_switch_post(w, tab, rng, sw, fd ? &*fd : nullptr);
   }
   g_tab = &tab;
   compare(w, F, p, A0, is_switch ? &sw : nullptr);

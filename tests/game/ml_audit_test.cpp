@@ -812,11 +812,38 @@ int main() {
         g_ledger.step(w);
         break;
       }
-      case RunStage::AfterSwitch: {
+      case RunStage::BeforeBuild: {  // the pre-build part of the switch is done (C2): the build's lists and keys
         const int year = int(w.date & 0xFFFF);
         switch_year = year;
-        const SwitchReport& sw = *e.sw;
         const auto& keys = *e.keys;
+        records_before = w.matches.size();
+        {
+          // The CL / EL entrant lists of this build and the slot rows that stayed empty (diagnostic: season_lists on a copy of the generator).
+          auto probe_rng = rng;
+          std::vector<SlotTrace> trace;
+          const auto lists = season_lists(w, tab, probe_rng, &keys, {}, &trace);
+          for (int target : {3, 2, 5}) {
+            const auto it = lists.find(target);
+            size_t empty = 0;
+            for (const SlotTrace& r : trace) if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) ++empty;
+            mput("S" + std::to_string(year) + ".build.slots_empty_t" + std::to_string(target), empty);
+            mput("S" + std::to_string(year) + ".build.list" + std::to_string(target) + "_size", it == lists.end() ? size_t(0) : it->second.size());
+            if (std::getenv("PES_AUDIT_SLOTS"))
+              for (const SlotTrace& r : trace)
+                if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) std::printf("[slots %d] target %d: source reg %d position %d: %s\n", year, target, r.src, r.pos, r.why);
+          }
+          // The game fills reg 2 with 16, reg 3 with 24 (the group stage creator adds the 8 qualifier winners) and reg 5 with 40 (plus the 8 CL playoff losers): ml_season used to
+          // check reg 2 == 16 on its free run; the outcome depends on the generator path (a club holding two places), so it is checked here, on the audit's own runs.
+          const size_t n2 = lists.count(2) ? lists.at(2).size() : 0, n3 = lists.count(3) ? lists.at(3).size() : 0, n5 = lists.count(5) ? lists.at(5).size() : 0;
+          std::printf("[build %d] entrant lists: reg 2 %zu (game 16), reg 3 %zu (game 24), reg 5 %zu (game 40)\n", year, n2, n3, n5);
+          if (n2 != 16 || n3 != 24 || n5 != 40) ++list_failures;
+        }
+        break;
+      }
+      case RunStage::AfterBuild: break;  // the switch is completed after the build: its metrics are taken at SwitchDone
+      case RunStage::SwitchDone: {  // the switch is complete: retirement, development, regens (after the build since C2)
+        const int year = switch_year;
+        const SwitchReport& sw = *e.sw;
         std::printf("[switch %d] retired %zu, renewed %zu, loans returned %zu, regens placed %zu, left as free %zu, developed %zu, deals %zu\n", year, sw.retired,
                     sw.renewed, sw.loans_returned, sw.regens_placed, sw.left_ids.size(), sw.developed, sw.deals);
         const std::string bp = "S" + std::to_string(year);
@@ -842,33 +869,6 @@ int main() {
           for (const auto& kv : s1.contract) mput(bp + ".jul1.contract." + kv.first, kv.second);
           mput(bp + ".jul1.free_pool", s1.free_pool); mput(bp + ".jul1.rostered", s1.rostered);
         }
-        records_before = w.matches.size();
-        {
-          // The CL / EL entrant lists of this build and the slot rows that stayed empty (diagnostic: season_lists on a copy of the generator).
-          auto probe_rng = rng;
-          std::vector<SlotTrace> trace;
-          const auto lists = season_lists(w, tab, probe_rng, &keys, {}, &trace);
-          for (int target : {3, 2, 5}) {
-            const auto it = lists.find(target);
-            size_t empty = 0;
-            for (const SlotTrace& r : trace) if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) ++empty;
-            mput("S" + std::to_string(year) + ".build.slots_empty_t" + std::to_string(target), empty);
-            mput("S" + std::to_string(year) + ".build.list" + std::to_string(target) + "_size", it == lists.end() ? size_t(0) : it->second.size());
-            if (std::getenv("PES_AUDIT_SLOTS"))
-              for (const SlotTrace& r : trace)
-                if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) std::printf("[slots %d] target %d: source reg %d position %d: %s\n", year, target, r.src, r.pos, r.why);
-          }
-          // The game fills reg 2 with 16, reg 3 with 24 (the group stage creator adds the 8 qualifier winners) and reg 5 with 40 (plus the 8 CL playoff losers): ml_season used to
-          // check reg 2 == 16 on its free run; the outcome depends on the generator path (a club holding two places), so it is checked here, on the audit's own runs.
-          const size_t n2 = lists.count(2) ? lists.at(2).size() : 0, n3 = lists.count(3) ? lists.at(3).size() : 0, n5 = lists.count(5) ? lists.at(5).size() : 0;
-          std::printf("[build %d] entrant lists: reg 2 %zu (game 16), reg 3 %zu (game 24), reg 5 %zu (game 40)\n", year, n2, n3, n5);
-          if (n2 != 16 || n3 != 24 || n5 != 40) ++list_failures;
-        }
-        break;
-      }
-      case RunStage::AfterBuild: {
-        const int year = switch_year;
-        const std::string bp = "S" + std::to_string(year);
         const SeasonBuildReport& br = *e.build;
         std::string kept;
         for (int r : br.kept) kept += (kept.empty() ? "" : ",") + std::to_string(r);

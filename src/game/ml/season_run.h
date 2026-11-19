@@ -1,7 +1,7 @@
 // Production season driver (engineering audit 2026-11-18, step 7; design docs/ml-orchestration-phase1-2026-11-19.md). It owns the parts of
 // the Master League year that run_day leaves to its caller: stopping at 1 July, the season switch and build there, and the summer transfer
-// window (1 July to 31 August, day index 181 to 242). The sequence is the one ml_audit_test ran before it moved here; nothing in it is a
-// new algorithm.
+// window (1 July to 31 August, day index 181 to 242). The sequence was the one ml_audit_test ran before it moved here; since correction C2
+// (2026-11-19) the switch is split around the build in the game's order. Nothing in it is a new algorithm.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -18,8 +18,9 @@ enum class RunStage {
   AfterDay,     // right after run_day, before the summer window days the step passed
   AfterStep,    // after those window days
   SeasonEnd,    // a step has reached 1 July; before the switch
-  AfterSwitch,  // after run_season_switch, before the build
-  AfterBuild,   // after run_season_build, before the 1 July window day
+  BeforeBuild,  // after run_season_switch_pre (loan returns, renewals, switch-day deals), before the build
+  AfterBuild,   // after run_season_build, before run_season_switch_post
+  SwitchDone,   // after run_season_switch_post (retirement, development, regens, finance), before the 1 July window day
   SeasonStart,  // after the 1 July window day (day index 181): the new season's first state
 };
 const char* run_stage_name(RunStage s);
@@ -30,9 +31,9 @@ struct RunEvent {
   uint32_t step_to = 0;                       // BeforeStep: the stop date the driver passes to run_day (0 = run_day's own next stop);
                                               // AfterDay, AfterStep: the date reached
   const DayReport* day = nullptr;             // AfterDay, AfterStep
-  const std::map<uint32_t, int>* keys = nullptr;  // AfterSwitch: the team keys taken before the switch (the build's cup sort keys)
-  const SwitchReport* sw = nullptr;           // AfterSwitch, AfterBuild
-  const SeasonBuildReport* build = nullptr;   // AfterBuild
+  const std::map<uint32_t, int>* keys = nullptr;  // BeforeBuild: the build's cup sort keys (taken after the pre-build part)
+  const SwitchReport* sw = nullptr;           // BeforeBuild, AfterBuild (pre-build part only), SwitchDone (complete)
+  const SeasonBuildReport* build = nullptr;   // AfterBuild, SwitchDone
   size_t preseason_deals = 0;                 // AfterStep: deals of the window days after the step; SeasonStart: deals of 1 July
 };
 
@@ -50,8 +51,8 @@ struct RunReport {
 // Advances the world until its date reaches `until` (a date word) or `max_steps` run_day calls have run, whichever comes first.
 //  - Every step's stop is run_day's own next stop (next_stop_day), cut to the next 1 July and to `until`; opt.stop_date is ignored and
 //    the other options pass through to run_day unchanged.
-//  - A step that reaches 1 July is followed, before anything else, by season_team_keys, run_season_switch, run_season_build and the
-//    1 July window day, also when that step is the last one allowed or 1 July is `until`. A world dated 1 July is therefore always past its
+//  - A step that reaches 1 July is followed, before anything else, by run_season_switch_pre, season_team_keys, run_season_build,
+//    run_season_switch_post and the 1 July window day (the game's order, FINDINGS 2026-11-19), also when that step is the last one allowed or 1 July is `until`. A world dated 1 July is therefore always past its
 //    switch, as a game dump of that date is (probable, probe 42), and a run that starts on 1 July does not switch again.
 //  - After each step, run_preseason_day for each window day 182..242 the step passed, whether or not this run made that season's switch.
 //  - Throws std::runtime_error when a step does not advance the date.

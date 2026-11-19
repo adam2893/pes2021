@@ -54,7 +54,8 @@ static Rec record(const RunEvent& e, const World& w, const Xorshift128& r) {
   return {e.stage, w.date, e.step_from, e.step_to, rng_hex(r), hash ? all_hash(w, r) : std::string()};
 }
 
-// The audit's own loop (ml_audit_test.cpp before the move), metrics and diagnostics removed, the stall guard kept.
+// The audit's own loop (ml_audit_test.cpp before the move), metrics and diagnostics removed, the stall guard kept; since C2 its switch is
+// split around the build as the driver's is.
 static void reference_run(World& w, const MlTables& tab, Xorshift128& rng, int seasons, const MlOptions& opt, const RunObserver& obs) {
   auto emit = [&](const RunEvent& e) { obs(e, w, rng); };
   const int start_year = int(w.date & 0xFFFF);
@@ -66,12 +67,14 @@ static void reference_run(World& w, const MlTables& tab, Xorshift128& rng, int s
     if ((w.date >> 16 & 0xFF) == 7 && (w.date >> 24) == 1 && last_switch_year != year) {
       if (switches_done >= seasons) break;
       emit({RunStage::SeasonEnd, w.date, w.date});
+      SwitchReport sw = run_season_switch_pre(w, tab, rng);  // the switch split around the build (correction C2, 2026-11-19)
       const auto keys = season_team_keys(w, tab);
-      const SwitchReport sw = run_season_switch(w, tab, rng);
-      emit({RunStage::AfterSwitch, w.date, w.date});
+      emit({RunStage::BeforeBuild, w.date, w.date});
       const SeasonBuildReport br = run_season_build(w, tab, rng, &keys);
       (void)br;
       emit({RunStage::AfterBuild, w.date, w.date});
+      run_season_switch_post(w, tab, rng, sw);
+      emit({RunStage::SwitchDone, w.date, w.date});
       (void)run_preseason_day(w, tab, 181, rng);
       emit({RunStage::SeasonStart, w.date, w.date});
       last_switch_year = year;

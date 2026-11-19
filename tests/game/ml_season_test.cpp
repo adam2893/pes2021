@@ -240,9 +240,10 @@ int main() {
           if (n) std::printf("  no list for reg %d (type %d kind %d): %zu records\n", r, rw->second.type, rw->second.kind, n);
         }
       }
-      const auto keys = pes::ml::season_team_keys(v, tab);  // the cup sort sees the squads before the development
-      const auto sw = pes::ml::run_season_switch(v, tab, r2);
+      auto sw = pes::ml::run_season_switch_pre(v, tab, r2);  // the game's order (C2): the build between the two parts of the switch
+      const auto keys = pes::ml::season_team_keys(v, tab);   // the cup sort sees the squads after the step's moves, before the development
       const auto br = pes::ml::run_season_build(v, tab, r2, &keys);
+      pes::ml::run_season_switch_post(v, tab, r2, sw);
       std::printf("switch 1 July 2022: retired %zu, renewed %zu; build: %zu regulations touched, %zu lists, %zu regulations filed, %zu records filed "
                   "(records %zu -> %zu), %zu undated\n", sw.retired, sw.renewed, br.touched, br.lists_set, br.regs_filed, br.records_filed, records_before,
                   v.matches.size(), br.undated);

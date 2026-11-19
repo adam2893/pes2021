@@ -33,6 +33,7 @@ namespace pes::ml {
 using detail::add_record;
 using detail::day_playoffs;
 using detail::DayCtx;
+using detail::day_brackets;
 using detail::day_next_continental;
 using detail::day_knockouts;
 using detail::day_group_stages;
@@ -348,87 +349,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // Next season's Libertadores and AFC lists, groups and playoff, and this season's Club World Cup (day_competitions.cpp).
   day_next_continental(ctx);
 
-  // Playoff finals (regs 83, 84): when both ties are decided, the winners fill the final; the better-placed club
-  // (the source league's table) hosts the last leg, so the single-leg final's home side and the two-leg final's second leg.
-  // probe 40: 83 (3rd v 5th, single) and 84 (5th v 3rd first leg). probable (two finals).
-  for (auto [league, po] : {std::pair<int, int>{79, 83}, std::pair<int, int>{80, 84}}) {
-    std::vector<Match*> second, fin;
-    for (Match& m : w.matches)
-      if (m.reg == po) (m.home == pes::competition::kInvalidTeamHandle ? fin : second).push_back(&m);
-    std::vector<Match*> legs1;
-    for (Match* m : second) if (m->rules.leg == 1) legs1.push_back(m);
-    if (fin.empty() || legs1.size() != 2 || !legs1[0]->played || !legs1[1]->played) continue;
-    std::vector<uint32_t> win;
-    for (Match* m : legs1) win.push_back(tie_winner(*m));
-    std::vector<uint32_t> order;  // the source league's final table, best first
-    for (const auto& row : reg_table(w, league)) order.push_back(row.team);
-    auto rank = [&](uint32_t h) { return std::find(order.begin(), order.end(), h) - order.begin(); };
-    const uint32_t better = rank(win[0]) <= rank(win[1]) ? win[0] : win[1], worse = better == win[0] ? win[1] : win[0];
-    std::sort(fin.begin(), fin.end(), [](const Match* a, const Match* b) { return a->record < b->record; });
-    if (fin.size() == 1) { fin[0]->home = better; fin[0]->away = worse; }
-    else { fin[0]->home = worse; fin[0]->away = better; fin[1]->home = better; fin[1]->away = worse; }
-  }
-
-  // Fixed knockout brackets (every cup round except the CL/EL draws of regs 4 and 6 (the EL round of 32 is fixed) and the
-  // playoff finals of 83 and 84): when every tie of a round is decided, its winners in tie order fill the next round's empty sides in slot
-  // order (first legs and single legs; a return leg mirrors its first leg). probe 40 end of season 1: 17 cups with a
-  // bye round fill in order, and every later round puts the winner of tie j at slot j (Competition_Knockout_LinkRounds
-  // links entry i to i >> 1). confirmed for the slots of season 1's finished cups; the game's own fill code is not read.
-  {
-    std::map<int, std::map<int, std::vector<Match*>>> ko;  // reg -> round code -> records in record order
-    for (Match& m : w.matches)
-      if (m.round >= 0x2E && m.reg != 4 && m.reg != 83 && m.reg != 84) ko[m.reg][m.round].push_back(&m);
-    auto ties = [](const std::vector<Match*>& ms) {  // first record of each tie and its deciding record
-      std::vector<std::pair<Match*, Match*>> t;
-      for (size_t k = 0; k < ms.size(); ++k)
-        if (ms[k]->rules.leg == 0 && k + 1 < ms.size() && ms[k + 1]->rules.leg == 1) { t.push_back({ms[k], ms[k + 1]}); ++k; }
-        else t.push_back({ms[k], ms[k]});
-      return t;
-    };
-    // The third-place match (round 0x36, regulations with +0x304 bit 9: the World Cup, reg 35) takes the two semi-final losers in tie order, not the
-    // final's winner: probe 49, reg 35 records 6752 / 6753 (round 0x34) and 6755 (0x36: the home side of the first semi-final against the home side of the
-    // second, both losers) of the 2022 tournament. confirmed on that one tournament; the Club World Cup fills the same way (above).
-    for (auto& [reg, rounds] : ko) {
-      const auto third = rounds.find(0x36), final_round = rounds.find(0x35);
-      if (third == rounds.end() || final_round == rounds.begin() || final_round == rounds.end() || third->second.empty()) continue;
-      const auto semi = ties(std::prev(final_round)->second);
-      Match* tm = third->second[0];
-      if (semi.size() != 2 || tm->home != pes::competition::kInvalidTeamHandle) continue;
-      bool decided = true;
-      for (const auto& [f, l] : semi)
-        decided = decided && (l->played || l->recorded) && l->home != pes::competition::kInvalidTeamHandle && l->away != pes::competition::kInvalidTeamHandle;
-      if (!decided) continue;
-      uint32_t lose[2];
-      for (int i = 0; i < 2; ++i) {
-        const Match& l = *semi[size_t(i)].second;
-        lose[i] = tie_winner(l) == l.home ? l.away : l.home;
-      }
-      tm->home = lose[0];
-      tm->away = lose[1];
-      ++R.bracket_fills;
-    }
-    for (auto& [reg, rounds] : ko)
-      for (auto it = rounds.begin(); it != rounds.end() && std::next(it) != rounds.end(); ++it) {
-        if (std::next(it)->first == 0x36) continue;  // the third place is filled above, from the semi-finals
-        if (reg == 6 && it->first != 0x2E) continue;  // the EL's later rounds are drawn above
-        if (reg == 10 || (reg == 16 && it->first == 0x2E)) continue;  // drawn above
-        const auto cur = ties(it->second), nxt = ties(std::next(it)->second);
-        bool decided = !cur.empty();
-        for (const auto& [f, l] : cur)
-          decided = decided && (l->played || l->recorded) && l->home != pes::competition::kInvalidTeamHandle &&
-                    l->away != pes::competition::kInvalidTeamHandle;
-        if (!decided) continue;
-        std::vector<uint32_t*> empty;
-        for (const auto& [f, l] : nxt)
-          for (uint32_t* side : {&f->home, &f->away})
-            if (*side == pes::competition::kInvalidTeamHandle) empty.push_back(side);
-        if (empty.empty()) continue;
-        for (size_t k = 0; k < cur.size() && k < empty.size(); ++k) *empty[k] = tie_winner(*cur[k].second);
-        for (const auto& [f, l] : nxt)
-          if (l != f) { l->home = f->away; l->away = f->home; }
-        ++R.bracket_fills;
-      }
-  }
+  // Knockout brackets: the playoff finals of regs 83 and 84, then every fixed bracket's next round (day_competitions.cpp).
+  day_brackets(ctx);
 
   // Season-end draw on the day of calendar event 0x38 (probe 40 day 174): one Random_ShuffleTeams over 16 clubs
   // right after the morale pass, the season chain's reg 2 shuffle. shortcut: the list is not known here, so only

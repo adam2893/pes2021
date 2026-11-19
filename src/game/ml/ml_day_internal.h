@@ -103,5 +103,7 @@ void day_group_stages(DayCtx& c);
 void day_knockouts(DayCtx& c);
 // Next season's Libertadores and AFC Champions League (lists, deals, playoff, groups) and this season's Club World Cup.
 void day_next_continental(DayCtx& c);
+// Knockout brackets: the playoff finals (regs 83, 84), then the fixed brackets' next rounds.
+void day_brackets(DayCtx& c);
 
 }  // namespace pes::ml::detail

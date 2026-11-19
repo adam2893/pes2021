@@ -33,6 +33,7 @@ namespace pes::ml {
 using detail::add_record;
 using detail::day_playoffs;
 using detail::DayCtx;
+using detail::day_knockouts;
 using detail::day_group_stages;
 using detail::day_knockout_draws;
 using detail::drop_regs;
@@ -340,78 +341,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // CL and EL group stages, built the day the last reg 2 return legs are played (day_competitions.cpp).
   day_group_stages(ctx);
 
-  // CL / EL knockout stages (Competition_Season_ProgressionSwitch cases 3 and 5 -> DrawByRegulation 4 / 6): on the day
-  // the last group match is played, CL first (its groups end a day before the EL's; the EL needs the CL thirds).
-  // probe 38 dump 1: the pairing list, 29 + 61 records, dates and round codes equal the game's (ml_knockouts_test).
-  // shortcut: the creation day (the last group match's) is assumed from the groups' own trigger.
-  for (int ko : {4, 6, 10, 16}) {
-    const int base = ko == 4 ? 3 : ko == 6 ? 5 : ko == 10 ? 9 : 15;
-    bool any = false, done = true, today_last = false;
-    for (const Match& m : w.matches)
-      if (m.reg >= 1024 && (m.reg & 0x3FF) == base) {
-        any = true;
-        done = done && (m.played || m.recorded);
-        today_last = today_last || (m.played && m.date == w.date);
-      }
-    std::vector<uint32_t> recs;
-    if (any && done && today_last && create_continental_knockout(w, t, ko, &recs)) {
-      file_records(ko, recs);
-      ++R.knockouts_created;
-    }
-  }
-
-  // World Cup knockout (reg 35, probe 47 dump 20 -> 21, 9 -> 10 July 2022): on the day the last group match of the eight children of
-  // reg 34 is played, the 16 qualifiers (top 2 of each group) go to DrawByRegulation(35) and are stored as reg 35's entrants in the
-  // order 1A 2B 1C 2D 1E 2F 1G 2H 1B 2A 1D 2C 1F 2E 1H 2G (all 16 slots equal the stored SE list on probe 47). The records are the single-leg
-  // bracket: 8 ties of round 0x2E (12 July), 4 of 0x33 (15 July), 2 of 0x34 (19 July), the final 0x35 and the third place 0x36 (23 July),
-  // dates from the rows at 0x14298E2B0 (the flag 1 row of each round). probable (one capture; the draw reads the slot table of the group
-  // places, no randomness seen: SE list = fixed permutation of the DR input).
-  if (t.wc_ko_dates.size() == 10 && w.reg_words.count(35)) {
-    bool any = false, done = true, today_last = false, exists = false;
-    for (const Match& m : w.matches) {
-      if (m.reg == 35) exists = true;
-      if (m.reg >= 1024 && (m.reg & 0x3FF) == 34) {
-        any = true;
-        done = done && (m.played || m.recorded);
-        today_last = today_last || (m.played && m.date == w.date);
-      }
-    }
-    if (any && done && today_last && !exists) {
-      static constexpr int kSlot[16][2] = {{1, 1}, {2, 2}, {3, 1}, {4, 2}, {5, 1}, {6, 2}, {7, 1}, {8, 2}, {2, 1}, {1, 2}, {4, 1}, {3, 2}, {6, 1}, {5, 2}, {8, 1}, {7, 2}};
-      std::vector<uint32_t> pairs;
-      bool ok = true;
-      for (const auto& sl : kSlot) {
-        bool gdone = false;
-        const auto tab = group_order(w, (sl[0] << 10) | 34, gdone);
-        if (!gdone || tab.size() < 2) { ok = false; break; }
-        pairs.push_back(tab[size_t(sl[1] - 1)]);
-      }
-      if (ok) {
-        const auto dates = pes::competition::apply_date_mode(t.wc_ko_dates, 0);
-        auto km = pes::competition::knockout_matches(pairs, {}, [](uint32_t) { return true; });
-        if (std::none_of(km.begin(), km.end(), [](const auto& x) { return x.round == 0x36; })) {
-          pes::competition::KnockoutMatch third;
-          third.round = 0x36; third.kind = 2; third.slot14 = third.slot18 = pes::competition::kBye;
-          km.push_back(third);
-        }
-        std::vector<uint32_t> recs;
-        for (const auto& lm : km) {
-          Match m;
-          m.reg = 35;
-          m.round = int(lm.round);
-          for (const auto& d : dates)
-            if (uint32_t(d.round) == lm.round && uint32_t(d.flags) == lm.kind) { m.date = table_date(w, d.day); break; }
-          m.home = lm.slot14 == pes::competition::kBye ? pes::competition::kInvalidTeamHandle : lm.slot14;
-          m.away = lm.slot18 == pes::competition::kBye ? pes::competition::kInvalidTeamHandle : lm.slot18;
-          m.rules.leg = 2;
-          recs.push_back(add_record(w, m));
-        }
-        w.reg_teams[35] = pairs;
-        file_records(35, recs);
-        ++R.knockouts_created;
-      }
-    }
-  }
+  // CL, EL, Libertadores and AFC knockout stages from the group tables, then the World Cup knockout (day_competitions.cpp).
+  day_knockouts(ctx);
 
   // Next season's Libertadores and AFC Champions League, and this season's Club World Cup (probe 45, season 2).
   //  * Calendar event 0x3A (5 December): reg 15's entrants (next_afc), dealt by halves and stored (DrawByRegulation +

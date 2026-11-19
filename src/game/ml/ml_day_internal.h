@@ -99,5 +99,7 @@ void day_playoffs(DayCtx& c);
 void day_knockout_draws(DayCtx& c);
 // CL and EL group stages: entrants, group draw and records on the day the last reg 2 return legs are played.
 void day_group_stages(DayCtx& c);
+// Knockout stages: CL / EL / Libertadores / AFC from their groups, then the World Cup knockout (reg 35).
+void day_knockouts(DayCtx& c);
 
 }  // namespace pes::ml::detail

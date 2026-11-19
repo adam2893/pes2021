@@ -101,5 +101,7 @@ void day_knockout_draws(DayCtx& c);
 void day_group_stages(DayCtx& c);
 // Knockout stages: CL / EL / Libertadores / AFC from their groups, then the World Cup knockout (reg 35).
 void day_knockouts(DayCtx& c);
+// Next season's Libertadores and AFC Champions League (lists, deals, playoff, groups) and this season's Club World Cup.
+void day_next_continental(DayCtx& c);
 
 }  // namespace pes::ml::detail

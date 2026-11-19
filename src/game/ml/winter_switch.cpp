@@ -1,0 +1,248 @@
+// The 1 January step (moved from ml_day.cpp, 2026-11-19, engineering audit step 8 stage 3; no change): the winter switch
+// (run_winter_switch: loan returns, winter leavers, retirement flags, renewals, 1 January moves), the second season development
+// (winter_development), the winter leavers' reset (winter_retirements) and the 2 to 31 January window (run_winter_window_day, public in ml_day.h).
+#include "ml/ml_day.h"
+#include "ml/ml_day_internal.h"
+#include "ml/squad.h"
+#include "transfer/squad_need.h"
+
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <map>
+#include <set>
+#include <cstdint>
+#include <tuple>
+#include <utility>
+
+#include "competition/continental_draw.h"
+#include "competition/group_draw.h"
+#include "ml/continental_next.h"
+#include "ml/renewal.h"
+#include "ml/season_build.h"
+#include "competition/knockout_draw.h"
+#include "competition/reg106_pick.h"
+#include "competition/worldcup_draw.h"
+#include "match/match_day.h"
+#include "team/condition.h"
+#include "team/development.h"
+#include "team/injury.h"
+#include "team/rating.h"
+#include "team/youth_intake.h"
+#include "transfer/transfer_model.h"
+
+namespace pes::ml {
+using detail::apply_deals;
+using detail::club_contract_month;
+using detail::from_dev;
+using detail::kAbilityIds;
+using detail::rating_of;
+using detail::return_loans_with;
+using detail::set_morale;
+using detail::store_budgets;
+using detail::to_dev;
+using detail::transfer_world;
+using detail::wage_rule;
+using pes::competition::Xorshift128;
+
+// The step into 1 January (probe 45 dump 20 -> edit45_se8, 17,289 players in use; behaviour model, one capture):
+//  - rule (confirmed on 566 of 566): every CPU club player flagged in +0x13C bit 26 (the winter flag rolled on 30 June, month-1
+//    contracts) leaves his club with the contract cleared and the flag dropped; no regen, he stays a free record;
+//  - the summer retirement flag (bit 26) is rolled again for club players on month-8 contracts and for free players
+//    (664 of 9,554 and 145 of about 1,250): permille by age before the ageing, fitted;
+//  - CPU contract renewals (month 8 and month 1) by years left, age band and extension, tables fitted to the same step;
+//  - 16 permanent moves, 7 loans and 7 free signings (transfer model; the 477 loan returns are the first step), contracts untouched.
+// shortcut: draws are not the game's; the user club is never touched; the moved players' contracts are left as they were.
+namespace {
+constexpr uint8_t kWinterRenewPct[2][3][4] = {{{73, 50, 62, 63}, {35, 35, 4, 0}, {0, 0, 0, 0}}, {{42, 33, 17, 89}, {84, 86, 87, 94}, {84, 91, 53, 0}}};
+constexpr uint16_t kWinterRenewExt[2][3][2][5] = {
+    {{{0, 200, 126, 5, 2}, {47, 53, 0, 0, 0}}, {{0, 351, 34, 28, 0}, {0, 7, 10, 4, 0}}, {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}},
+    {{{0, 22, 8, 0, 1}, {13, 4, 0, 0, 0}}, {{263, 201, 23, 16, 0}, {752, 0, 3, 3, 0}}, {{992, 242, 254, 0, 0}, {102, 115, 105, 0, 0}}}};
+// Permille that a player not yet flagged gets the retirement flag, by age 26..40 before the ageing (club month-8, free).
+constexpr uint16_t kWinterFlag[2][15] = {{12, 38, 50, 100, 162, 159, 213, 214, 308, 294, 359, 435, 424, 350, 500},
+                                         {25, 50, 80, 165, 150, 208, 300, 312, 260, 278, 390, 400, 500, 400, 500}};
+}  // namespace
+
+void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year) {
+  const size_t n = w.players.size();
+  auto is_club = [](const Team& tm) { return is_club_team(tm); };
+  std::vector<int32_t> club_of(n, -1);
+  for (size_t k = 0; k < w.teams.size(); ++k)
+    if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
+  // 0. The loans that ended on 31 December go back (return_loans_with).
+  return_loans_with(w, club_of, make_date(new_year, 1, 1));  // the step may start before 31 December; the loans that end that day are due
+  // 1. Flagged club players leave (the user club keeps its players).
+  std::vector<uint8_t> left(n, 0);
+  for (uint32_t idx = 0; idx < n; ++idx) {
+    Player& p = w.players[idx];
+    if (!w.dev[idx].present || club_of[idx] < 0 || w.teams[size_t(club_of[idx])].user || !(p.w13c >> 26 & 1)) continue;
+    roster_remove(w, w.teams[size_t(club_of[idx])], idx);
+    p.contract_year = 0; p.contract_month = 0;
+    p.loan_owner = w.teams[size_t(club_of[idx])].handle;  // +0x160 is the previous club after a move (FINDINGS 2026-11-07): where 72 percent of the retirees' regens stay
+    p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;  // state 4: left a club (Retirement_PostPlayerLeaves, 0x10C0010); probe 45 dump se8, taken half way through the 1 January step, shows 586 of them
+    w.dev[idx].state = 4;
+    left[idx] = 1;
+    club_of[idx] = -1;
+  }
+  // 2. The summer flag (ages are those before the 1 January ageing; this runs before it). By rating as the others (RetireScale, per row).
+  pes::team::RetireScale flag_scale[2];
+  auto flag_row = [&](uint32_t idx) {  // -1 = not a candidate
+    const Player& p = w.players[idx];
+    if (!w.dev[idx].present || left[idx] || (p.w13c >> 26 & 1) || p.age < 26) return -1;
+    if (club_of[idx] >= 0 && (w.teams[size_t(club_of[idx])].user || p.contract_month != 8)) return -1;
+    if (club_of[idx] < 0 && p.loan_end) return -1;
+    return club_of[idx] >= 0 ? 0 : 1;
+  };
+  if (t.rating.complete()) for (uint32_t idx = 0; idx < n; ++idx) if (const int row = flag_row(idx); row >= 0) flag_scale[row].add(w.players[idx].age, rating_of(w, idx, t));
+  for (uint32_t idx = 0; idx < n; ++idx) {
+    Player& p = w.players[idx];
+    const int row = flag_row(idx);
+    if (row < 0) continue;
+    const double sc = t.rating.complete() ? flag_scale[row].of(p.age, rating_of(w, idx, t)) : 1.0;
+    if (double(rng.below(1000)) < kWinterFlag[row][std::min(p.age, 40) - 26] * sc) p.w13c |= 1u << 26;
+  }
+  // 3. Renewals of CPU clubs: the game's rule when the tables are there (renewal.h; the world still holds the ages before the ageing).
+  const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
+  if (exact_renew) renew_contracts(w, t, make_date(new_year, 1, 1), false, {}, rng, nullptr, 1);
+  else for (size_t k = 0; k < w.teams.size(); ++k) {
+    Team& tm = w.teams[k];
+    if (!is_club(tm) || tm.user) continue;
+    for (uint32_t idx : tm.roster) {
+      Player& p = w.players[idx];
+      if (club_of[idx] != int32_t(k) || p.contract_year == 0) continue;
+      const int yl = p.contract_year - new_year, mi = p.contract_month == 8 ? 0 : p.contract_month == 1 ? 1 : -1;
+      if (yl < 0 || yl > 2 || mi < 0) continue;
+      const int band = p.age < 23 ? 0 : p.age < 27 ? 1 : p.age < 31 ? 2 : 3, young = p.age < 27 ? 0 : 1;
+      if (int(rng.below(100)) >= kWinterRenewPct[mi][yl][band]) continue;
+      const auto& wt = kWinterRenewExt[mi][yl][young];
+      int tot = 0;
+      for (int v : wt) tot += v;
+      if (!tot) continue;
+      int x = int(rng.below(uint32_t(tot))), add = 1;
+      for (int j = 0; j < 5; ++j) { if (x < wt[j]) { add = j + 1; break; } x -= wt[j]; }
+      p.contract_year += add;
+      if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k));  // same rule as the summer (not checked on a winter capture)
+    }
+  }
+  // 4. Moves: contracts stay as they were.
+  auto tw = transfer_world(w, t);
+  if (tw.clubs.size() < 2) return;
+  const auto deals = pes::transfer::run_winter_day(tw, rng);
+  store_budgets(w, tw);
+  std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;
+  for (const auto& d : deals) if (d.player < n && d.kind != pes::transfer::DealKind::Free) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
+  apply_deals(w, t, deals, false);
+  for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
+}
+
+// The 1 January step develops every player a second time with the season development's rule (ML_Player_SeasonDevelop 0x1412DD510), with the
+// age after the ageing. Probe 51 dump 1 (19 December 2022) to dump 2 (1 January 2023): in 16,654 of 17,222 present records outside the user club and the
+// youth pool every one of the 25 abilities lies in the rule's two outcomes (x / 1000, plus 1 on a draw) with the age column of the age + 1 (14,683 with the
+// age before the ageing); 523 of the 568 others are the players flagged for retirement (bit 26) at 19 December, whose abilities fall by about 5 on
+// average by a rule not found (the model keeps them: they leave in the same step, state 4 here). The step's draws are not logged, so the order of
+// the draws against the step's other blocks is ours (test winter_development; the mean rating change by age equals the summer step's, see
+// docs/ml-audit-2026-11-16.md). Skipped as in the summer: states 3 (youth pool), 4, 5 and 6 and the user club's players.
+void winter_development(World& w, const MlTables& t, Xorshift128& rng) {
+  if (!t.season_dev.complete()) return;  // the fitted model is a per-year share: not applied twice
+  const size_t n = w.players.size();
+  std::vector<uint8_t> user(n, 0);
+  for (const Team& tm : w.teams) if (tm.user && is_club_team(tm)) for (uint32_t idx : tm.roster) if (idx < n) user[idx] = 1;
+  for (uint32_t idx = 0; idx < n && idx < w.dev.size(); ++idx) {
+    if (!w.dev[idx].present || user[idx]) continue;
+    const int state = int(w.players[idx].w13c & 0xF);
+    if (state >= 3 && state <= 6) continue;
+    auto d = to_dev(w, idx);
+    const Player& pp = w.players[idx];
+    pes::team::apply_season_development_exact(d, t.season_dev, pp.age_adj, pp.growth, w.dev[idx].f[0xD] != 0, rng);
+    from_dev(w, idx, d);
+  }
+}
+
+// The winter leavers retire and are reset: probe 51 (the 531 messages 0x10C0010 of 31 December 2022 are the flagged players; the dumps of 19 December and 1 January show 546 records
+// reset to age 16, 8 free records in state 4 left on 1 January): 384 stay at their club (72 percent), 35 go to another club, 104 stay free (states 1 and 2); probe 45 to 46: 581 reset,
+// 474 at a club (82 percent). The model does it on the next day's step (the dump of probe 45 taken half way through the 1 January step still holds the leavers in state 4, and
+// ml_consistency compares the model's step with it): the previous club (+0x160, set when he left) keeps him with 72 percent, another club takes him with 7 percent (ours: of three
+// random clubs the one with fewest players of his position group, then the smallest squad), the rest stay free. A summer leaver (state 4 from the 1 July switch) is always free.
+// The reset keeps the registered position (probe 42, 1 July: 758 of 758; probe 45 to 46: 581 of 581; probe 51: 546 of 546 by age). Returns how many were reset.
+size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
+  const size_t n = w.players.size();
+  std::vector<uint8_t> rostered(n, 0);
+  std::vector<uint32_t> clubs;
+  for (size_t k = 0; k < w.teams.size(); ++k) {
+    if (!is_club_team(w.teams[k])) continue;
+    for (uint32_t idx : w.teams[k].roster) rostered[idx] = 1;
+    if (!w.teams[k].user) clubs.push_back(uint32_t(k));
+  }
+  size_t reset = 0;
+  for (uint32_t idx = 0; idx < n; ++idx) {
+    Player& p = w.players[idx];
+    if (!w.dev[idx].present || rostered[idx] || (p.w13c & 0xF) != 4) continue;
+    // The reset keeps the record's registered position (probe 42, 1 July: 758 of 758; probe 45 to 46: 581 of 581), as the switch's regen_reset does; the exact reset when
+    // the tables are there, else the fitted regen with the position put back.
+    const int regpos = w.dev[idx].f[0];
+    uint32_t prev_club = 0xFFFFFFFFu;  // his club when he left (+0x160), if it is a club that plays
+    if (const Team* pc = w.team_of(p.loan_owner); pc && is_club_team(*pc) && !pc->user && p.loan_end == 0) prev_club = uint32_t(pc - w.teams.data());
+    if (t.regen.complete() && t.season_dev.complete() && t.rating.complete()) {
+      std::array<int32_t, pes::team::kGetters> g;
+      std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+      p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
+      p.age_adj = int(int32_t(p.growth << 4) >> 28);
+      for (int id : kAbilityIds) w.dev[idx].f[size_t(id)] = g[size_t(id)];
+    } else {
+      from_dev(w, idx, pes::team::make_regen(rng));
+      w.dev[idx].f[0] = regpos;
+    }
+    p.age = 16;
+    p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
+    p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
+    set_morale(p, 40);
+    w.dev[idx].phase = 0; w.dev[idx].progress = 0; w.dev[idx].bucket = 0;
+    p.contract_year = 0; p.contract_month = 0;
+    uint32_t to = 0xFFFFFFFFu;
+    const uint32_t draw = rng.below(1000);
+    if (prev_club != 0xFFFFFFFFu && draw < 723) {
+      to = prev_club;
+    } else if (!clubs.empty() && prev_club != 0xFFFFFFFFu && draw < 723 + 66) {
+      const int grp = int(pes::transfer::pos_group(regpos));
+      auto have = [&](uint32_t c) { size_t k = 0; for (uint32_t o : w.teams[c].roster) k += int(pes::transfer::pos_group(w.dev[o].f[0])) == grp; return k; };
+      to = clubs[rng.below(uint32_t(clubs.size()))];
+      for (int k = 0; k < 2; ++k) {
+        const uint32_t c = clubs[rng.below(uint32_t(clubs.size()))];
+        if (have(c) < have(to) || (have(c) == have(to) && w.teams[c].roster.size() < w.teams[to].roster.size())) to = c;
+      }
+    }
+    if (to != 0xFFFFFFFFu) {
+      roster_add(w, w.teams[to], idx);
+      p.club164 = w.teams[to].handle;  // as the switch's regens (probe 45 to 46: 411 of 474)
+      p.contract_year = w.year + 1 + int(rng.below(3));
+      p.contract_month = club_contract_month(w, to);  // probe 51: 406 of the 435 regens placed on 1 January 2023 have a month-1 contract
+    } else {
+      p.w13c |= rng.below(261) < 147 ? 1u : 2u;  // free regen states 1 and 2 (147 / 114)
+    }
+    w.dev[idx].state = int(p.w13c & 0xF);
+    if (t.rating.complete()) {
+      const int rating = rating_of(w, idx, t);
+      p.f13c = signing_f13c(rating, w.dev[idx].f[0x30]);
+      p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6;
+      p.wage = wage_rule(w, idx, rating, to == 0xFFFFFFFFu ? -1 : int32_t(to));
+    }
+    ++reset;
+  }
+  return reset;
+}
+
+size_t run_winter_window_day(World& w, const MlTables& t, int january_day, Xorshift128& rng) {
+  if (january_day == 2) winter_retirements(w, t, rng);
+  auto tw = transfer_world(w, t);
+  if (tw.clubs.size() < 2) return 0;
+  const auto deals = pes::transfer::run_winter_window_day(tw, january_day, rng);
+  store_budgets(w, tw);
+  std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;  // as the 1 January moves: contracts stay as they were
+  for (const auto& d : deals) if (d.kind != pes::transfer::DealKind::Free) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
+  apply_deals(w, t, deals, false);
+  for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
+  return deals.size();
+}
+
+}  // namespace pes::ml

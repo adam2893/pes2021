@@ -3,6 +3,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "ml/ml_day.h"
@@ -45,5 +46,54 @@ void drop_regs(World& w, const std::vector<int>& regs, int before_year = 0);
 uint32_t table_date(const World& w, int day);
 uint32_t add_record(World& w, Match m);
 void set_rules(const World& w, Match& m, int leg);
+
+// Captures the bounds a block draws while forwarding them to a trace the caller may have set.
+struct Tap {
+  pes::competition::Xorshift128& r;
+  std::vector<uint32_t>* prev;
+  std::vector<uint32_t> own;
+  explicit Tap(pes::competition::Xorshift128& rng) : r(rng), prev(rng.trace) { r.trace = &own; }
+  ~Tap() {
+    r.trace = prev;
+    if (prev) prev->insert(prev->end(), own.begin(), own.end());
+  }
+};
+
+// One day step's shared handles (run_day): the world, the tables, the generator, the options and the day's report, by reference (no copies of
+// world state). block, present and file_records are run_day's former lambdas, unchanged: a block reports its kind and item to opt.on_block, then
+// records the bounds its body draws (Tap) in a BlockReport; file_records files new records in one Filing block (Competition_Calendar_FileMatchOnDay).
+struct DayCtx {
+  World& w;
+  const MlTables& t;
+  pes::competition::Xorshift128& rng;
+  const MlOptions& opt;
+  DayReport& R;
+  template <class F>
+  void block(Block k, uint32_t item, F&& body) {
+    if (opt.on_block) opt.on_block(k, item, rng);
+    BlockReport b;
+    b.kind = k;
+    b.item = item;
+    {
+      Tap tap(rng);
+      body();
+      b.bounds = tap.own;
+    }
+    b.draws = uint32_t(b.bounds.size());
+    R.blocks.push_back(std::move(b));
+  }
+  bool present(Block k, bool dflt) const { return opt.present ? opt.present(k) : dflt; }
+  void file_records(int item, const std::vector<uint32_t>& recs) {
+    block(Block::Filing, uint32_t(item), [&] {
+      for (uint32_t r : recs)
+        for (auto it = w.matches.rbegin(); it != w.matches.rend(); ++it)
+          if (it->record == r) { file_match(w, t, *it, rng); break; }
+    });
+  }
+};
+
+// The day's competition passes (day_competitions.cpp), called by run_day in its order.
+// Season-end playoffs: England and Spain promotion, Chile, Italy, the European play-offs.
+void day_playoffs(DayCtx& c);
 
 }  // namespace pes::ml::detail

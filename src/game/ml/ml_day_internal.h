@@ -23,7 +23,7 @@ inline constexpr int kAbilityIds[pes::team::kDevAbilities] = {0xE, 0xF, 0x10, 0x
 pes::team::DevPlayer to_dev(const World& w, uint32_t idx);
 void from_dev(World& w, uint32_t idx, const pes::team::DevPlayer& d);
 
-// The transfer model's view of the clubs, the budgets written back, and the deals applied to the world (ml_day.cpp).
+// The transfer model's view of the clubs, the budgets written back, and the deals applied to the world (player_moves.cpp).
 pes::transfer::World transfer_world(const World& w, const MlTables& t);
 void store_budgets(World& w, const pes::transfer::World& tw);
 // mark: summer-window deals set +0x13C bits 4 and 5 on the mover.
@@ -33,7 +33,7 @@ int club_contract_month(const World& w, uint32_t team);
 // The wage rule (finance.h player_value) for record `idx` at club `team` (-1 = none) with the rating given (season_switch.cpp).
 int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
 
-// Sends the loans that have ended by `today` back to their owners; club_of is kept up to date (ml_day.cpp).
+// Sends the loans that have ended by `today` back to their owners; club_of is kept up to date (player_moves.cpp).
 size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today);
 
 }  // namespace pes::ml::detail

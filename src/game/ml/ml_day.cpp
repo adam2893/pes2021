@@ -30,17 +30,8 @@
 #include "transfer/transfer_model.h"
 
 namespace pes::ml {
-using detail::apply_deals;
-using detail::club_contract_month;
-using detail::from_dev;
-using detail::kAbilityIds;
 using detail::rating_of;
-using detail::return_loans_with;
 using detail::set_morale;
-using detail::store_budgets;
-using detail::to_dev;
-using detail::transfer_world;
-using detail::wage_rule;
 namespace {
 
 using pes::competition::Xorshift128;
@@ -2105,153 +2096,6 @@ int detail::rating_of(const World& w, uint32_t idx, const MlTables& t) {
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
   return pes::team::player_rating(g, t.rating);
 }
-namespace detail {
-
-// Club view for the transfer model: the sides that play as clubs (is_club_team: not national or special sides, not the exhibition sides, whose
-// squads are club players on loan to them), ratings from the squad's player ratings.
-pes::transfer::World transfer_world(const World& w, const MlTables& t) {
-  pes::transfer::World tw;
-  tw.use_budgets = w.cpu_club_budgets;
-  tw.next_player_id = uint32_t(w.players.size());
-  // The season starts in July: a date from June on belongs to the year's season (the 1 July switch and the preseason), earlier months to the previous year's.
-  tw.season_year = int(w.date >> 16 & 0xFF) >= 6 ? int(w.date & 0xFFFF) : int(w.date & 0xFFFF) - 1;
-  std::vector<uint8_t> rostered(w.players.size(), 0);
-  // Players on loan, counted once each at the club that owns them (Club::loaned_out): held by a club, with a loan end, owned by another club.
-  std::vector<int> loaned_out(w.teams.size(), 0);
-  for (size_t i = 0; i < w.teams.size(); ++i) {
-    if (!is_club_team(w.teams[i])) continue;
-    for (uint32_t idx : w.teams[i].roster) {
-      if (rostered[idx]) continue;
-      rostered[idx] = 1;
-      const Player& p = w.players[idx];
-      const size_t owner = p.loan_owner & 0x3FFF;
-      if (p.loan_end && owner < w.teams.size() && owner != i && w.teams[owner].handle == p.loan_owner && is_club_team(w.teams[owner])) ++loaned_out[owner];
-    }
-  }
-  std::fill(rostered.begin(), rostered.end(), 0);
-  for (size_t i = 0; i < w.teams.size(); ++i) {
-    const Team& tm = w.teams[i];
-    if (!is_club_team(tm)) continue;
-    for (uint32_t idx : tm.roster) rostered[idx] = 1;
-    if (tm.roster.empty() || tm.user) continue;  // the user's club buys and sells by the user's decisions
-    pes::transfer::Club c;
-    c.id = uint32_t(i);
-    c.tier = tm.tier;
-    c.budget = tm.cpu_budget;
-    c.loaned_out = loaned_out[i];
-    std::vector<uint8_t> r;
-    for (uint32_t idx : tm.roster) {
-      const int v = rating_of(w, idx, t);
-      r.push_back(uint8_t(v));
-      c.squad.push_back({idx, v, w.players[idx].age, int(w.players[idx].f14a & 6), w.players[idx].contract_year, int(pes::transfer::pos_group(w.dev[idx].f[0])), w.players[idx].loan_end != 0, w.players[idx].wage});
-    }
-    c.rating = pes::team::team_rating(r);
-    tw.clubs.push_back(std::move(c));
-  }
-  // The free pool: records in use that no club holds, other than the youth pool (state 3), the players the game retires at the next switch
-  // (flag bit 26; state 4 is what a flagged player was left as) and a loaned player's record.
-  for (size_t idx = 0; idx < w.players.size(); ++idx) {
-    const Player& p = w.players[idx];
-    const int state = int(p.w13c & 0xF);
-    if (rostered[idx] || !w.dev[idx].present || state == 3 || state == 4 || (p.w13c >> 26 & 1) || p.loan_end) continue;
-    tw.pool.push_back({uint32_t(idx), rating_of(w, uint32_t(idx), t), p.age, 0, 0, int(pes::transfer::pos_group(w.dev[idx].f[0]))});
-  }
-  return tw;
-}
-
-// mark: summer-window deals set +0x13C bits 4 and 5 on the mover (probe 43: 41 of 41, 34 of 34, 51 of 51 movers; probe 47 preseason: 22 of 22, 28 of 28,
-// 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
-// The month a contract signed at club `team` ends in: 1 (31 January) when most of its players' contracts do, else 8 (31 August). The game's calendar is the club's league's; this is the
-// proxy the switch's regens already use (515 of 515 on probe 48). Dumps: of the movers of the July and August 2021 windows 147 of 487 permanent (30 percent), 75 of 238 loans and 64 of 159 free
-// signings (40 percent) hold a month-1 contract; the regens placed on 1 January 2023 406 of 435, on 1 July 2022 30 of 496; club players with a month-1 contract 6,356 (June 2021), 6,319 (July 2022), 6,442 (Jan 2023).
-int club_contract_month(const World& w, uint32_t team) {
-  size_t winter = 0, total = 0;
-  for (uint32_t o : w.teams[team].roster) {
-    const Player& q = w.players[o];
-    if (!q.contract_year) continue;
-    ++total;
-    winter += q.contract_month == 1;
-  }
-  return total && 2 * winter > total ? 1 : 8;
-}
-// The model's budgets live in the world between calls (transfer_world rebuilds the model's view each time).
-void store_budgets(World& w, const pes::transfer::World& tw) {
-  for (const auto& c : tw.clubs) w.teams[c.id].cpu_budget = c.budget;
-}
-size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark) {
-  for (const auto& d : deals) {
-    if (d.from >= 0) {
-      roster_remove(w, w.teams[size_t(d.from)], d.player);
-    }
-    roster_add(w, w.teams[d.to], d.player);
-    Player& pl = w.players[d.player];
-    if (d.kind == pes::transfer::DealKind::Free) {  // a free agent signs: placed (state 0)
-      pl.w13c &= ~0xFu;
-      w.dev[d.player].state = 0;
-    }
-    // A permanent move or a free signing sets the wage by the wage rule at the new club; a loan keeps it (probe 42, 8 July to 8 August 2021: 457 of 487
-    // permanent movers hold the rule's value at the new club and the other 30 held it already, 0 of 238 loanees changed; free signings 148 of 159 changed to it
-    // and the rest held it; probe 51, 2 to 29 January 2023: 186 of 214 and 71 of 72 equal it, 0 of 181 loanees changed).
-    if ((d.kind == pes::transfer::DealKind::Free || d.kind == pes::transfer::DealKind::Perm) && t.rating.complete())
-      pl.wage = wage_rule(w, d.player, rating_of(w, d.player, t), int32_t(d.to));
-    if (mark) pl.w13c |= 0x30u;
-    pl.f14a &= ~6u;  // a deal ends the listing (probe 42: 24 of 24 listed movers)
-    if (d.kind != pes::transfer::DealKind::Loan && d.contract_end_year) {
-      pl.contract_year = d.contract_end_year;
-      pl.contract_month = club_contract_month(w, d.to);  // ours (proxy): a month-8 contract for everybody let the winter population die out, and with it the winter retirements
-    }
-    // A loan (probe 42 and 43: +0x16C set and +0x14A bit 0 set on 565 of 565 and 428 of 428 loaned players, none on others; the owner in +0x160 is the
-    // club he left, and a player loaned out again keeps his parent (FINDINGS 2026-11-07: 13 of 38); contract and wage stay, FINDINGS 2026-11-07). The end is the last day of
-    // the month the model draws (probe 42 / 43 / 45: every loan end is 30 June or 31 December).
-    if (d.kind == pes::transfer::DealKind::Loan && d.loan_end_yyyymm > 0) {
-      const int ym = d.loan_end_yyyymm % 100;
-      pl.loan_end = make_date(d.loan_end_yyyymm / 100, ym, ym == 12 ? 31 : 30);
-      if (d.from >= 0 && !(pl.f14a & 1)) pl.loan_owner = w.teams[size_t(d.from)].handle;  // already on loan: the parent stays
-      pl.f14a |= 1u;
-    } else if (pl.loan_end) {  // bought or signed while on loan: the new club owns him (inferred; the 25 of 38 permanent moves of loaned players)
-      pl.loan_end = 0;
-      pl.f14a &= ~1u;
-    }
-  }
-  return deals.size();
-}
-
-}  // namespace detail
-
-namespace {
-// Date words sort as (year, month, day).
-uint32_t date_key(uint32_t d) { return (d & 0xFFFF) << 16 | (d >> 16 & 0xFF) << 8 | d >> 24; }
-
-}  // namespace
-namespace detail {
-// Loan returns (ContractExpiry_HandleEvent, message 0x10C000D; probe 42: 396 of 402 loans ending 2021-06-30 are back at the parent club on 1 July, the other 6 were
-// sold on; probe 45: 477 of the 478 loans ending 2021-12-31 are back at the owner on 1 January 2022): a loan whose end has come sends the player to the club in
-// +0x160, which then holds the loan club, and the loan end is cleared. A loan whose player no club holds, or whose owner is no club or is the holder (bought
-// out), only loses its loan end and flag. probable (read from the dumps, not from code).
-size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today) {
-  size_t returned = 0;
-  for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
-    Player& p = w.players[idx];
-    if (!p.loan_end || date_key(p.loan_end) > date_key(today)) continue;
-    const size_t owner = p.loan_owner & 0x3FFF;
-    const bool owner_ok = owner < w.teams.size() && w.teams[owner].handle == p.loan_owner && is_club_team(w.teams[owner]);
-    if (club_of[idx] < 0 || !owner_ok || int32_t(owner) == club_of[idx]) {
-      p.loan_end = 0;
-      p.f14a &= ~1u;
-      continue;
-    }
-    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
-    roster_add(w, w.teams[owner], idx);
-    p.loan_owner = w.teams[size_t(club_of[idx])].handle;
-    p.loan_end = 0;
-    p.f14a &= ~7u;  // probe 42: 395 of 402 returned players lose bits 0..2 (on loan, listed); deal movers lose their listing
-    club_of[idx] = int32_t(owner);
-    ++returned;
-  }
-  return returned;
-}
-
-}  // namespace detail
 
 // The playoff of a two-part league's part (regs 160 / 161 after 168 / 169): the top 8 of the part's table in the order [1, 5, 4, 8, 2, 6, 3, 7] (consecutive pairs are the
 // two-legged quarter-finals, the higher seed at home first), filed like the other knockouts (dates by the regulation's date case, the lowest free record indices).
@@ -2268,23 +2112,6 @@ bool create_table_playoff(World& w, const MlTables& t, int league, int po, Xorsh
   size_t undated = 0;
   refile_regulation(w, t, po, list, rng, true, &undated, int(w.date & 0xFFFF));
   return undated == 0;
-}
-
-size_t return_due_loans(World& w) {
-  std::vector<int32_t> club_of(w.players.size(), -1);
-  for (size_t k = 0; k < w.teams.size(); ++k)
-    if (is_club_team(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
-  return return_loans_with(w, club_of, w.date);
-}
-
-size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
-  auto tw = transfer_world(w, t);
-  const auto deals = pes::transfer::run_preseason_day(tw, day_index, rng);
-  store_budgets(w, tw);
-  // The day's new listings (+0x14A bits 1 and 2) are state of the game world: without this write-back the listed players only ever got sold (the
-  // dump's 26 % and 16 % ran out within two windows, which is what made the deals die out in the later seasons). A moved player's flags are cleared by apply_deals.
-  for (const auto& c : tw.clubs) for (const auto& p : c.squad) if (p.listed) w.players[p.id].f14a |= uint32_t(p.listed & 6);
-  return apply_deals(w, t, deals);
 }
 
 }  // namespace pes::ml

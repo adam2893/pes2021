@@ -97,5 +97,7 @@ struct DayCtx {
 void day_playoffs(DayCtx& c);
 // In-season knockout draws (CL, EL, Libertadores, AFC): the next round from the winners of a two-legged round finished today.
 void day_knockout_draws(DayCtx& c);
+// CL and EL group stages: entrants, group draw and records on the day the last reg 2 return legs are played.
+void day_group_stages(DayCtx& c);
 
 }  // namespace pes::ml::detail

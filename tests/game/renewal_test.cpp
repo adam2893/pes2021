@@ -7,6 +7,8 @@
 // agrees with the game for only part of the players). So the rule is checked given the tier: every renewal outcome must be explained by
 // one tier's row (eligibility by days, class, years, base year), wages must equal the wage rule, years of the fixed-length rows must equal
 // the game's, and on probe 48 the Below(3) draws are replayed from the logged generator state in the game's club and squad order.
+// The loans ending on the step go back first (return_due_loans), as in the game (2026-11-19, correction C1): a renewed returnee is priced
+// at his owner's club. Without the returns, probe 48's returnees got the game's wage 0 times of 8 renewed; with them 124 of 124.
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -39,6 +41,18 @@ static World load(const std::string& p) {
 namespace {
 struct Cand { int ext = -1; bool moved = false; };
 
+// The loans that end on the step (before the returns), and the returns themselves: the world is set to the day before `today` so the
+// loans ending that day are due.
+std::vector<char> due_loans(const World& w, uint32_t today) {
+  std::vector<char> due;
+  for (const Player& q : w.players) due.push_back((q.f14a & 1) && q.loan_end && day_number(q.loan_end) < day_number(today));
+  return due;
+}
+size_t return_loans_first(World& w, uint32_t today) {
+  w.date = date_from_day_number(day_number(today) - 1);
+  return return_due_loans(w);
+}
+
 // Alignment of the class-1 candidates (in the game's visiting order) with the logged draws: each candidate either took the next draw
 // (its new year then is base + 3 + draw) or took none. The step touches some contracts again afterwards (transfers, listed and loaned
 // players), so a few consumers disagree with their draw; the alignment minimises those.
@@ -70,11 +84,12 @@ std::vector<uint8_t> align(const std::vector<Cand>& c, const std::vector<int>& d
 struct Stats {
   size_t renewed = 0, no_tier = 0, fixed = 0, fixed_eq = 0, wage_n = 0, wage_eq = 0, six = 0, six_range = 0, plan_eq = 0, plan_n = 0;
   size_t own_total = 0, rng_draws = 0, free_n = 0, free_eq = 0, loan_bumped = 0, draws = 0, draw_eq = 0, set_n = 0, set_eq = 0;
+  size_t ret_n = 0, ret_eq = 0;  // renewed returnees, and those whose wage equals the game's
 };
 
 // `draw_values`: the logged Below(3) results in order (empty = no log: the six-year rows are only range-checked).
 Stats check_pair(const char* name, const World& Araw, const World& B, const MlTables& tab, uint32_t today, bool summer, const std::vector<int>& draw_values,
-                 pes::competition::Xorshift128 rng) {
+                 pes::competition::Xorshift128 rng, const std::vector<char>& due) {
   const int age_step = summer ? 0 : 1;  // the 1 January step ages the players before the agents run
   Stats st;
   World A = Araw;
@@ -180,10 +195,12 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
       st.plan_eq += mine.count(i) && (cls == 1 && ea >= 3 && ea <= 5 ? eb >= 3 && eb <= 5 : ea == eb);
     }
   }
+  for (uint32_t i : rep.order)
+    if (i < due.size() && due[i]) { ++st.ret_n; st.ret_eq += A.players[i].wage == B.players[i].wage; }
   std::printf("%s: renewed %zu (no tier explains %zu); fixed-length years equal %zu of %zu; six-year rows in range %zu of %zu", name, st.renewed, st.no_tier,
               st.fixed_eq, st.fixed, st.six_range, st.six);
   if (st.draws) std::printf(", draw years equal %zu of %zu", st.draw_eq, st.draws);
-  std::printf("; wages equal %zu of %zu", st.wage_eq, st.wage_n);
+  std::printf("; wages equal %zu of %zu; returnees renewed %zu, wage equal %zu", st.wage_eq, st.wage_n, st.ret_n, st.ret_eq);
   if (summer) std::printf("; free players equal %zu of %zu", st.free_eq, st.free_n);
   std::printf("; with the plan's own tiers: renews %zu (game %zu), of the game's %zu of them, same outcome %zu of %zu\n", st.own_total, st.renewed, st.set_eq, st.set_n, st.plan_eq, st.plan_n);
   return st;
@@ -234,16 +251,20 @@ int main() {
 
   // Probe 48, 30 June -> 1 July 2022, with the logged draws.
   {
-    const World A = load(root + "probe48/edit48_5.bin");
+    World A = load(root + "probe48/edit48_5.bin");
     if (A.players.empty()) { std::printf("dump 5 missing: skipped\n"); return 77; }
+    const uint32_t today = make_date(2022, 7, 1);
+    const auto due = due_loans(A, today);
+    CHECK(return_loans_first(A, today) == 406);
     const World B = load(root + "probe48/edit48_6.bin");
-    const Stats s = check_pair("probe 48 (1 July 2022)", A, B, tab, make_date(2022, 7, 1), true, values, rng);
+    const Stats s = check_pair("probe 48 (1 July 2022)", A, B, tab, today, true, values, rng, due);
     CHECK(s.no_tier == 0 && s.renewed >= 5000);
     CHECK(s.fixed_eq == s.fixed && s.six_range * 100 >= s.six * 99);
     CHECK(s.rng_draws == 1612);
     CHECK(s.wage_eq * 100 >= s.wage_n * 99);
     CHECK(s.free_eq * 100 >= s.free_n * 99);
-    CHECK(s.draws >= 1500 && s.draw_eq * 100 >= s.draws * 97);
+    CHECK(s.draws >= 1500 && s.draw_eq == s.draws);  // 1,607 of 1,607 with the returns first (1,564 of 1,600 without)
+    CHECK(s.ret_n >= 100 && s.ret_eq == s.ret_n);
   }
   // Probes 42 and 47 (summer 2021 and 2022) and the winter step of probe 45: no draws logged, so the six-year rows are range-checked.
   struct Pair { const char* name; const char* a; const char* b; uint32_t today; bool summer; };
@@ -251,14 +272,17 @@ int main() {
                         {"probe 47 (1 July 2022)", "probe47/edit47_11.bin", "probe47/edit47_12.bin", make_date(2022, 7, 1), true},
                         {"probe 45 (1 January 2022)", "probe45/edit45_20.bin", "probe45/edit45_se8.bin", make_date(2022, 1, 1), false}};
   for (const Pair& p : pairs) {
-    const World A = load(root + p.a);
+    World A = load(root + p.a);
     if (A.players.empty()) { std::printf("%s: dump missing, skipped\n", p.name); continue; }
+    const auto due = due_loans(A, p.today);
+    CHECK(return_loans_first(A, p.today) >= 400);
     const World B = load(root + p.b);
-    const Stats s = check_pair(p.name, A, B, tab, p.today, p.summer, {}, pes::competition::Xorshift128{});
+    const Stats s = check_pair(p.name, A, B, tab, p.today, p.summer, {}, pes::competition::Xorshift128{}, due);
     CHECK(s.no_tier == 0);
     CHECK(s.fixed_eq * 100 >= s.fixed * 99);
     CHECK(s.six_range * 100 >= s.six * 99);
     CHECK(s.wage_eq * 100 >= s.wage_n * 99);
+    CHECK(s.ret_n >= 100 && s.ret_eq + 1 >= s.ret_n);  // probe 42: 104 of 105
   }
   // A club that loses one player and signs another before the renewal (state-duplication fix 3, 2026-11-18): the renewal must walk the squad
   // as it now stands. Before the fix it read the loaded squad refs whenever their count equalled the roster's, so it renewed the player who had

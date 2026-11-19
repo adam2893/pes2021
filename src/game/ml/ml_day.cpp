@@ -2403,18 +2403,20 @@ SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, co
   auto erase_everywhere = [&](uint32_t idx) {
     for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
   };
-  // 0. The CPU agents' renewals come first on the step (ComAgent_RenewContracts, run from ComAgent_DailyWork on the day of event 3):
-  // exact rule and order (renewal.h; the club tiers are the one part a capture cannot check). Without the tables the fitted model of
-  // step 5 runs instead.
+  std::vector<uint8_t> on_loan(n, 0);  // +0x14A bit 0 before the returns: no morale step for a player who was on loan
+  for (size_t i = 0; i < n; ++i) on_loan[i] = w.players[i].f14a & 1;
+  // 1. Loan returns (return_loans_with: the 30 June loans come back on 1 July). They come before the renewals (correction C1,
+  // 2026-11-19): the renewal prices a returnee at his owner's club. Probe 48 replay: 124 of 124 renewed returnees get the game's wage and
+  // the 1,607 logged Below(3) draws all fall on the right players; with the renewals first, 0 of 8 and 1,564 of 1,600. confirmed.
+  rep.loans_returned += return_loans_with(w, club_of, w.date);
+  // 0. The CPU agents' renewals (ComAgent_RenewContracts, run from ComAgent_DailyWork on the day of event 3), the first draws of the
+  // switch: exact rule and order (renewal.h; the club tiers are the one part a capture cannot check). Without the tables the fitted
+  // model of step 5 runs instead.
   const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
   if (exact_renew) {
     const auto r = renew_contracts(w, t, make_date(int(w.date & 0xFFFF), 7, 1), true, {}, rng);
     rep.renewed += r.renewed;
   }
-  std::vector<uint8_t> on_loan(n, 0);  // +0x14A bit 0 before the returns: no morale step for a player who was on loan
-  for (size_t i = 0; i < n; ++i) on_loan[i] = w.players[i].f14a & 1;
-  // 1. Loan returns (return_loans_with: the 30 June loans come back on 1 July).
-  rep.loans_returned += return_loans_with(w, club_of, w.date);
   // 2. Retirement. The game decides before the switch and keeps the decision in +0x13C bit 26 (probe 42: all 766 records
   // flagged on 29 June are replaced, 746 by an age-16 player in the same record, and no unflagged one is). Club players
   // with a winter contract (month 1) get the same flag on 30 June for the 1 February window: they do not retire now.

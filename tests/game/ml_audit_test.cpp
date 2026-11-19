@@ -668,9 +668,10 @@ int main() {
   const bool idle = std::getenv("PES_AUDIT_USER") && std::string(std::getenv("PES_AUDIT_USER")) == "idle";
   const auto raw = slurp(std::string(priv) + "/" + start_rel);
   if (raw.empty()) { std::printf("start dump %s missing: skipped\n", start_rel.c_str()); return 77; }
-  World w = pes::platform::load_ml_world(raw);
+  World world = pes::platform::load_ml_world(raw);  // written by the setup below and by run_until only
   size_t user_teams = 0;
-  for (Team& tm : w.teams) if (tm.user) { ++user_teams; g_user_handle = tm.handle; if (!idle) tm.user = false; }
+  for (Team& tm : world.teams) if (tm.user) { ++user_teams; g_user_handle = tm.handle; if (!idle) tm.user = false; }
+  const World& w = world;  // everything else in this file reads the world through this
   const std::set<uint32_t> active = competing_clubs(w);
   std::printf("AUDIT start %s: date %s, day %d, %zu teams, %zu club teams competing, %zu players, %zu match records, user club policy: %s (%zu user team(s) in the dump), finance loaded %d\n",
               start_rel.c_str(), ds(w.date).c_str(), w.day, w.teams.size(), active.size(), w.players.size(), w.matches.size(), idle ? "idle (still the user club)" : "CPU (flag cleared)",
@@ -692,9 +693,10 @@ int main() {
   print_inv("start", check(w, tab, active));
   print_families("start", w);
 
-  pes::competition::Xorshift128 rng;
-  rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
-  if (const char* sd = std::getenv("PES_AUDIT_SEED")) { rng.s[0] ^= uint32_t(std::strtoul(sd, nullptr, 0)); mput("run.seed", std::string(sd)); }  // unset: the fixed default seed
+  pes::competition::Xorshift128 gen;  // drawn from by run_until only
+  gen.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  if (const char* sd = std::getenv("PES_AUDIT_SEED")) { gen.s[0] ^= uint32_t(std::strtoul(sd, nullptr, 0)); mput("run.seed", std::string(sd)); }  // unset: the fixed default seed
+  const pes::competition::Xorshift128& rng = gen;
   state_out("start", w, rng);
   MlOptions opt;
   opt.sim_user_matches = true;
@@ -802,7 +804,7 @@ int main() {
   size_t records_before = 0;
   uint32_t pre_deal_date = w.date;
   size_t preseason_deals = 0;
-  const RunObserver observe = [&](const RunEvent& e, const World&, const pes::competition::Xorshift128&) {
+  const RunObserver observe = [&](const RunEvent& e, const World& w, const pes::competition::Xorshift128& rng) {  // the callback's read-only state
     switch (e.stage) {
       case RunStage::SeasonEnd: {
         const int year = int(w.date & 0xFFFF);
@@ -1022,7 +1024,7 @@ int main() {
   // The first switch is this year's 1 July when the run starts before it, else next year's.
   const int first_switch_year = start_year + (day_number(w.date) >= day_number(make_date(start_year, 7, 1)) ? 1 : 0);
   try {
-    run_until(w, tab, rng, make_date(first_switch_year + seasons - 1, 10, 1), opt, observe);
+    run_until(world, tab, gen, make_date(first_switch_year + seasons - 1, 10, 1), opt, observe);
   } catch (const std::exception& e) {
     aborted = true; abort_reason = std::string("exception ") + e.what() + " at " + ds(w.date);
   }

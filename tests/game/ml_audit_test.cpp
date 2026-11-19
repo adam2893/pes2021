@@ -3,8 +3,9 @@
 // the season build and the preseason deal model run for several seasons with nothing from later dumps, logs or RNG
 // states. The only inputs are the start dump, the exe's tables and a fixed generator seed.
 //
-// The driver below does what a host would do and no more: stop at 1 July, run run_season_switch and run_season_build,
-// then run_preseason_day for 1..31 July. Match results are the model's stand-in generator (approximate).
+// The seasons run through the production driver (ml/season_run.h run_until: stop at 1 July, run_season_switch and run_season_build, then
+// run_preseason_day for the window days 1 July to 31 August); this file only observes its stages. Match results are the model's stand-in
+// generator (approximate).
 //
 // It prints invariant counts, realism numbers and the first day each invariant broke. It fails (exit 3) when the run stops (an exception or a
 // date that does not advance) and (exit 4) when a structural invariant breaks (kHardInvariants: 0 in the game's dumps); every other finding is
@@ -41,6 +42,7 @@
 #include "ml/ml_day.h"
 #include "world_state.h"
 #include "ml/season_build.h"
+#include "ml/season_run.h"
 #include "ml/rating_metrics.h"
 #include "ml/transfer_metrics.h"
 #include "pc/editdata.h"
@@ -700,7 +702,7 @@ int main() {
   const int start_year = int(w.date & 0xFFFF);
   int switches_done = 0;
   int last_switch_year = 0;
-  size_t steps = 0, stalls = 0;
+  size_t steps = 0;
   Snap season_end;  // state at the step that reaches 1 July, before the switch
   Snap prev_oct;    // 1 October snapshot of the previous season
   bool have_end = false;
@@ -724,7 +726,6 @@ int main() {
       if (v > (b == base.end() ? 0 : b->second) && !first_break.count(k)) first_break[k] = ds(w.date) + " (" + std::to_string(v) + ")";
     }
   };
-  const int64_t end_guard = day_number(make_date(start_year + seasons + 2, 1, 1));
   bool aborted = false;
   std::string abort_reason;
 
@@ -795,227 +796,237 @@ int main() {
     sc = {};
   };
 
-  auto switch_and_build = [&](int year) {
-    const auto keys = season_team_keys(w, tab);
-    const SwitchReport sw = run_season_switch(w, tab, rng);
-    std::printf("[switch %d] retired %zu, renewed %zu, loans returned %zu, regens placed %zu, left as free %zu, developed %zu, deals %zu\n", year, sw.retired,
-                sw.renewed, sw.loans_returned, sw.regens_placed, sw.left_ids.size(), sw.developed, sw.deals);
-    const std::string bp = "S" + std::to_string(year);
-    mput(bp + ".switch.retired", sw.retired); mput(bp + ".switch.renewed", sw.renewed); mput(bp + ".switch.loans_returned", sw.loans_returned);
-    mput(bp + ".switch.regens_placed", sw.regens_placed); mput(bp + ".switch.left_as_free", sw.left_ids.size()); mput(bp + ".switch.developed", sw.developed);
-    mput(bp + ".switch.deals", sw.deals);
-    {
-      // Rating drift (rating_metrics.h): the switch's retirees, regens and development by age against the 30 June world, the regens and the
-      // development curve of the previous year, the population just after the switch.
-      emit_rows(bp + ".sw", pes::ml::rating_metrics::switch_flow(end_world, w, tab));
-      emit_rows(bp + ".jul1.rt", pes::ml::rating_metrics::population(w, tab, &active));
-      if (have_prev_post) {
-        emit_rows(bp + ".regen_year_later", pes::ml::rating_metrics::cohort_change(prev_post, end_world, prev_regens, tab, false));
-        emit_rows(bp + ".regen_year_post", pes::ml::rating_metrics::cohort_change(prev_post, w, prev_regens, tab, false));
-        emit_rows(bp + ".curve", pes::ml::rating_metrics::cohort_change(prev_post, w, pes::ml::rating_metrics::club_players(prev_post, &active), tab, true));
-      }
-      prev_regens = pes::ml::rating_metrics::reset_records(end_world, w);
-      prev_post = w;
-      have_prev_post = true;
-    }
-    {
-      const Snap s1 = take(w, tab, active);  // right after the switch: contract years relative to its year, the free pool, rostered players
-      for (const auto& kv : s1.contract) mput(bp + ".jul1.contract." + kv.first, kv.second);
-      mput(bp + ".jul1.free_pool", s1.free_pool); mput(bp + ".jul1.rostered", s1.rostered);
-    }
-    const size_t records_before = w.matches.size();
-    {
-      // The CL / EL entrant lists of this build and the slot rows that stayed empty (diagnostic: season_lists on a copy of the generator).
-      auto probe_rng = rng;
-      std::vector<SlotTrace> trace;
-      const auto lists = season_lists(w, tab, probe_rng, &keys, {}, &trace);
-      for (int target : {3, 2, 5}) {
-        const auto it = lists.find(target);
-        size_t empty = 0;
-        for (const SlotTrace& r : trace) if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) ++empty;
-        mput("S" + std::to_string(year) + ".build.slots_empty_t" + std::to_string(target), empty);
-        mput("S" + std::to_string(year) + ".build.list" + std::to_string(target) + "_size", it == lists.end() ? size_t(0) : it->second.size());
-        if (std::getenv("PES_AUDIT_SLOTS"))
-          for (const SlotTrace& r : trace)
-            if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) std::printf("[slots %d] target %d: source reg %d position %d: %s\n", year, target, r.src, r.pos, r.why);
-      }
-      // The game fills reg 2 with 16, reg 3 with 24 (the group stage creator adds the 8 qualifier winners) and reg 5 with 40 (plus the 8 CL playoff losers): ml_season used to
-      // check reg 2 == 16 on its free run; the outcome depends on the generator path (a club holding two places), so it is checked here, on the audit's own runs.
-      const size_t n2 = lists.count(2) ? lists.at(2).size() : 0, n3 = lists.count(3) ? lists.at(3).size() : 0, n5 = lists.count(5) ? lists.at(5).size() : 0;
-      std::printf("[build %d] entrant lists: reg 2 %zu (game 16), reg 3 %zu (game 24), reg 5 %zu (game 40)\n", year, n2, n3, n5);
-      if (n2 != 16 || n3 != 24 || n5 != 40) ++list_failures;
-    }
-    const SeasonBuildReport br = run_season_build(w, tab, rng, &keys);
-    std::string kept;
-    for (int r : br.kept) kept += (kept.empty() ? "" : ",") + std::to_string(r);
-    std::printf("[build %d] regulations touched %zu, lists set %zu, freed %zu, filed %zu, records filed %zu (records %zu -> %zu), records freed unused %zu, undated %zu, kept old list (could not build): %s\n",
-                year, br.touched, br.lists_set, br.regs_freed, br.regs_filed, br.records_filed, records_before, w.matches.size(), br.records_freed, br.undated,
-                kept.empty() ? "-" : kept.c_str());
-    const Inv c = check(w, tab, active);
-    mput(bp + ".build.touched", br.touched); mput(bp + ".build.lists_set", br.lists_set); mput(bp + ".build.freed", br.regs_freed); mput(bp + ".build.filed", br.regs_filed);
-    mput(bp + ".build.records_filed", br.records_filed); mput(bp + ".build.records_freed_unused", br.records_freed); mput(bp + ".build.undated", br.undated);
-    mput(bp + ".build.kept_old_list", br.kept.size());
-    emit_inv(bp + ".build", c);
-    state_out(bp + ".build", w, rng);
-    print_inv("after build", c);
-    print_families("after build", w);
-    note(c);
-    size_t deals = 0;
-    start_world = w;  // the model's counterpart of the game's dump of 1 July (after the switch and its deals): the window metrics below count from it
-    deals += run_preseason_day(w, tab, 181, rng);  // 1 July is day index 181
-    std::printf("[preseason] 1 July deals %zu\n", deals);
-    mput(bp + ".preseason.deals_1_july", deals);
-  };
-
+  // The season sequence is the production driver's (ml/season_run.h run_until); everything below observes it at the driver's stages and
+  // does not change the world or draw from the generator. The run ends on 1 October after the `seasons`-th switch.
+  int switch_year = 0;
+  size_t records_before = 0;
   uint32_t pre_deal_date = w.date;
   size_t preseason_deals = 0;
-  while (day_number(w.date) < end_guard) {
-    const int year = int(w.date & 0xFFFF);
-    // 1 July: the switch (once per year), then nothing else is special.
-    if ((w.date >> 16 & 0xFF) == 7 && (w.date >> 24) == 1 && last_switch_year != year) {
-      if (switches_done >= seasons) break;
-      season_close(year);
-      g_ledger.step(w);
-      switch_and_build(year);
-      g_ledger.step(w);
-      last_switch_year = year;
-      ++switches_done;
-      pre_deal_date = w.date;
-      preseason_deals = 0;
-    }
-    const int64_t today = day_number(w.date);
-    int64_t j1 = day_number(make_date(year + (today >= day_number(make_date(year, 7, 1)) ? 1 : 0), 7, 1));
-    MlOptions o = opt;
-    const int64_t nx = next_stop_day(w, today);
-    if (nx <= 0 || nx > j1) o.stop_date = date_from_day_number(j1);
-    if (switches_done >= seasons) {  // after the last switch: stop at 1 October
-      const int64_t oct1 = day_number(make_date(year, 10, 1));
-      if (today >= oct1) break;
-      if (nx <= 0 || nx > oct1) o.stop_date = date_from_day_number(oct1);
-    }
-    if (std::getenv("PES_AUDIT_TRACE")) {
-      std::printf("step %zu from %s", steps, ds(w.date).c_str());
-      if (const Team* u = w.user_team()) {
-        size_t valid = 0;
-        for (size_t k = 0; k < 11; ++k) valid += u->slots[k] < u->roster.size();
-        std::printf("; user roster %zu, valid starter slots %zu", u->roster.size(), valid);
+  const RunObserver observe = [&](const RunEvent& e, const World&, const pes::competition::Xorshift128&) {
+    switch (e.stage) {
+      case RunStage::SeasonEnd: {
+        const int year = int(w.date & 0xFFFF);
+        season_close(year);
+        g_ledger.step(w);
+        break;
       }
-      std::printf("\n");
-      if (const char* rec = std::getenv("PES_AUDIT_REC"))
-        for (const Match& m : w.matches)
-          if (m.record == uint32_t(std::atoi(rec)))
-            std::printf("   record %u: date %s played %d recorded %d goals %d-%d reg %d sides %zu / %zu\n", m.record, ds(m.date).c_str(), m.played, m.recorded, m.goals.home, m.goals.away, m.reg,
-                        w.team_of(m.home) ? w.team_of(m.home)->roster.size() : 0, w.team_of(m.away) ? w.team_of(m.away)->roster.size() : 0);
-      for (const Match& m : w.matches)
-        if (!m.played && m.date == w.date) {
-          const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-          if (h && a && (h->roster.size() < 11 || a->roster.size() < 11))
-            std::printf("   record %u reg %d: sides' rosters %zu / %zu, user flags %d / %d, kinds %d / %d, non_club %d / %d\n", m.record, m.reg, h->roster.size(), a->roster.size(), h->user, a->user, h->kind, a->kind, h->non_club, a->non_club);
+      case RunStage::AfterSwitch: {
+        const int year = int(w.date & 0xFFFF);
+        switch_year = year;
+        const SwitchReport& sw = *e.sw;
+        const auto& keys = *e.keys;
+        std::printf("[switch %d] retired %zu, renewed %zu, loans returned %zu, regens placed %zu, left as free %zu, developed %zu, deals %zu\n", year, sw.retired,
+                    sw.renewed, sw.loans_returned, sw.regens_placed, sw.left_ids.size(), sw.developed, sw.deals);
+        const std::string bp = "S" + std::to_string(year);
+        mput(bp + ".switch.retired", sw.retired); mput(bp + ".switch.renewed", sw.renewed); mput(bp + ".switch.loans_returned", sw.loans_returned);
+        mput(bp + ".switch.regens_placed", sw.regens_placed); mput(bp + ".switch.left_as_free", sw.left_ids.size()); mput(bp + ".switch.developed", sw.developed);
+        mput(bp + ".switch.deals", sw.deals);
+        {
+          // Rating drift (rating_metrics.h): the switch's retirees, regens and development by age against the 30 June world, the regens and the
+          // development curve of the previous year, the population just after the switch.
+          emit_rows(bp + ".sw", pes::ml::rating_metrics::switch_flow(end_world, w, tab));
+          emit_rows(bp + ".jul1.rt", pes::ml::rating_metrics::population(w, tab, &active));
+          if (have_prev_post) {
+            emit_rows(bp + ".regen_year_later", pes::ml::rating_metrics::cohort_change(prev_post, end_world, prev_regens, tab, false));
+            emit_rows(bp + ".regen_year_post", pes::ml::rating_metrics::cohort_change(prev_post, w, prev_regens, tab, false));
+            emit_rows(bp + ".curve", pes::ml::rating_metrics::cohort_change(prev_post, w, pes::ml::rating_metrics::club_players(prev_post, &active), tab, true));
+          }
+          prev_regens = pes::ml::rating_metrics::reset_records(end_world, w);
+          prev_post = w;
+          have_prev_post = true;
         }
-    }
-    // Calendar-year families: the last step of the year plays today's records and then turns the year, which frees them.
-    if (const int64_t step_to = nx > 0 && nx < j1 ? nx : j1; int(date_from_day_number(step_to) & 0xFFFF) > year && cal_checked_year != year) {
-      cal_checked_year = year;
-      family_failures += emit_families("C" + std::to_string(year), year, true, w, tab, day_number(make_date(year, 1, 1)), day_number(make_date(year + 1, 1, 1)),
-                                       expected_cal_families, w.date);
-    }
-    DayReport r;
-    try {
-      if (std::getenv("PES_AUDIT_FORCE_ABORT")) throw std::runtime_error("forced by PES_AUDIT_FORCE_ABORT");  // checks that an aborted run fails
-      run_day(w, tab, rng, &r, o);
-    } catch (const std::exception& e) {
-      aborted = true; abort_reason = std::string("exception ") + e.what() + " at " + ds(w.date);
-      break;
-    }
-    ++steps;
-    ++sc.steps;
-    g_ledger.step(w);
-    {
-      size_t used = 0;
-      for (size_t i = 0; i < w.dev.size(); ++i) used += w.dev[i].present;
-      cap_min_free = std::min(cap_min_free, w.players.size() - used);
-    }
-    sc.played += r.matches_played; sc.playoffs += r.playoffs_created; sc.groups += r.group_stages_created; sc.kos += r.knockouts_created;
-    sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released; sc.exhibition += r.exhibition_squads_filled;
-    sc.ko_draws += r.ko_draws;
-    if (day_number(w.date) <= today) {
-      if (++stalls > 5) { aborted = true; abort_reason = "date does not advance at " + ds(w.date); break; }
-    } else stalls = 0;
-    // Transfer window days: 1 July .. 31 August, one model day each (day index 181 .. 242); 1 July itself ran after the switch.
-    {
-      const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
-      for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= day_number(w.date) && d <= j + 61 && last_switch_year == int(w.date & 0xFFFF); ++d)
-        preseason_deals += run_preseason_day(w, tab, int(181 + (d - j)), rng);
-      g_ledger.step(w);
-    }
-    // Checkpoints (first step at or after the date).
-    auto cp = [&](int id, int month, int day, auto&& fn) {
-      const int key = int(w.date & 0xFFFF) * 100 + id;
-      if (cp_done[key]) return;
-      const int64_t d = day_number(make_date(int(w.date & 0xFFFF), month, day));
-      if (day_number(w.date) < d || today >= d) return;  // fires on the step that crosses the date
-      cp_done[key] = true;
-      fn();
-    };
-    cp(1, 10, 1, [&] {
-      const Snap oct = take(w, tab, active);
-      std::printf("\n--- 1 October %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());
-      print_snap("october", oct);
-      const std::string op = "S" + std::to_string(int(w.date & 0xFFFF)) + ".oct";
-      emit_snap(op, oct);
-      emit_rows(op + ".rt", pes::ml::rating_metrics::population(w, tab, &active));
-      if (have_end) emit_moves(op + ".moves", moves(season_end, oct));
-      if (have_end) emit_rows(op + ".tm", pes::ml::transfer_metrics::moves(end_world, w, tab));
-      if (have_end) emit_rows(op + ".tw", pes::ml::transfer_metrics::moves(start_world, w, tab));  // 1 July (after the switch) to 1 October
-      emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab));
-      mput(op + ".preseason_deals_driver", preseason_deals);
-      if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));
-      std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 August)\n", preseason_deals);
-      const Inv c = check(w, tab, active);
-      emit_inv(op, c);
-      state_out(op, w, rng);
-      print_inv("october", c);
-      note(c);
-      prev_oct = oct;
-    });
-    cp(2, 12, 20, [&] {
-      dec = take(w, tab, active);
-      dec_world = w;
-      have_dec = true;
-      // The next Libertadores and AFC lists as the 5 and 12 December builds see them (sizes needed: 28 groups, 8 playoff, 32 AFC): diagnostic for the continental builds.
-      const auto lib = next_libertadores(w, tab);
-      const auto afc = next_afc(w, tab);
-      std::printf("[december %d] next Libertadores groups %zu (28), playoff %zu (8), AFC %zu (32); stored lists reg 8 %d, reg 9 %d, reg 15 %d\n", int(w.date & 0xFFFF), lib.groups.size(), lib.playoff.size(),
-                  afc.size(), int(w.next_entrants.count(8)), int(w.next_entrants.count(9)), int(w.next_entrants.count(15)));
-      if (lib.playoff.size() != 8 || lib.groups.size() != 28) {  // the slot rows of targets 9 and 8 as next_libertadores resolves them (holder first)
-        std::set<uint32_t> taken;
-        if (const uint32_t h = cup_winner(w, 10); h != kInv) taken.insert(h);
-        std::vector<SlotTrace> tr;
-        (void)slot_qualifiers(w, tab, 9, nullptr, taken, &tr);
-        (void)slot_qualifiers(w, tab, 8, nullptr, taken, &tr);
-        for (const SlotTrace& r : tr) if (r.club == kInv) std::printf("[december %d] Libertadores target %d: source reg %d position %d: %s\n", int(w.date & 0xFFFF), r.target, r.src, r.pos, r.why);
+        {
+          const Snap s1 = take(w, tab, active);  // right after the switch: contract years relative to its year, the free pool, rostered players
+          for (const auto& kv : s1.contract) mput(bp + ".jul1.contract." + kv.first, kv.second);
+          mput(bp + ".jul1.free_pool", s1.free_pool); mput(bp + ".jul1.rostered", s1.rostered);
+        }
+        records_before = w.matches.size();
+        {
+          // The CL / EL entrant lists of this build and the slot rows that stayed empty (diagnostic: season_lists on a copy of the generator).
+          auto probe_rng = rng;
+          std::vector<SlotTrace> trace;
+          const auto lists = season_lists(w, tab, probe_rng, &keys, {}, &trace);
+          for (int target : {3, 2, 5}) {
+            const auto it = lists.find(target);
+            size_t empty = 0;
+            for (const SlotTrace& r : trace) if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) ++empty;
+            mput("S" + std::to_string(year) + ".build.slots_empty_t" + std::to_string(target), empty);
+            mput("S" + std::to_string(year) + ".build.list" + std::to_string(target) + "_size", it == lists.end() ? size_t(0) : it->second.size());
+            if (std::getenv("PES_AUDIT_SLOTS"))
+              for (const SlotTrace& r : trace)
+                if (r.target == target && std::strncmp(r.why, "empty", 5) == 0) std::printf("[slots %d] target %d: source reg %d position %d: %s\n", year, target, r.src, r.pos, r.why);
+          }
+          // The game fills reg 2 with 16, reg 3 with 24 (the group stage creator adds the 8 qualifier winners) and reg 5 with 40 (plus the 8 CL playoff losers): ml_season used to
+          // check reg 2 == 16 on its free run; the outcome depends on the generator path (a club holding two places), so it is checked here, on the audit's own runs.
+          const size_t n2 = lists.count(2) ? lists.at(2).size() : 0, n3 = lists.count(3) ? lists.at(3).size() : 0, n5 = lists.count(5) ? lists.at(5).size() : 0;
+          std::printf("[build %d] entrant lists: reg 2 %zu (game 16), reg 3 %zu (game 24), reg 5 %zu (game 40)\n", year, n2, n3, n5);
+          if (n2 != 16 || n3 != 24 || n5 != 40) ++list_failures;
+        }
+        break;
       }
-      const std::string dp = "S" + std::to_string(int(w.date & 0xFFFF)) + ".dec";
-      mput(dp + ".next_lib_groups", lib.groups.size()); mput(dp + ".next_lib_playoff", lib.playoff.size()); mput(dp + ".next_afc", afc.size());
-    });
-    cp(3, 2, 5, [&] {
-      feb = take(w, tab, active);
-      std::printf("\n--- 5 February %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());
-      print_snap("february", feb);
-      const std::string fp = "S" + std::to_string(int(w.date & 0xFFFF) - 1) + ".feb";
-      emit_snap(fp, feb);
-      if (have_dec) emit_moves(fp + ".winter_moves", moves(dec, feb));
-      if (have_dec) emit_rows(fp + ".tm", pes::ml::transfer_metrics::moves(dec_world, w, tab));
-      emit_rows(fp + ".tp", pes::ml::transfer_metrics::profile(w, tab));
-      if (have_dec) print_moves("winter window (20 December to 5 February)", moves(dec, feb));
-      const Inv c = check(w, tab, active);
-      emit_inv(fp, c);
-      state_out(fp, w, rng);
-      print_inv("february", c);
-      note(c);
-    });
-    (void)pre_deal_date;
+      case RunStage::AfterBuild: {
+        const int year = switch_year;
+        const std::string bp = "S" + std::to_string(year);
+        const SeasonBuildReport& br = *e.build;
+        std::string kept;
+        for (int r : br.kept) kept += (kept.empty() ? "" : ",") + std::to_string(r);
+        std::printf("[build %d] regulations touched %zu, lists set %zu, freed %zu, filed %zu, records filed %zu (records %zu -> %zu), records freed unused %zu, undated %zu, kept old list (could not build): %s\n",
+                    year, br.touched, br.lists_set, br.regs_freed, br.regs_filed, br.records_filed, records_before, w.matches.size(), br.records_freed, br.undated,
+                    kept.empty() ? "-" : kept.c_str());
+        const Inv c = check(w, tab, active);
+        mput(bp + ".build.touched", br.touched); mput(bp + ".build.lists_set", br.lists_set); mput(bp + ".build.freed", br.regs_freed); mput(bp + ".build.filed", br.regs_filed);
+        mput(bp + ".build.records_filed", br.records_filed); mput(bp + ".build.records_freed_unused", br.records_freed); mput(bp + ".build.undated", br.undated);
+        mput(bp + ".build.kept_old_list", br.kept.size());
+        emit_inv(bp + ".build", c);
+        state_out(bp + ".build", w, rng);
+        print_inv("after build", c);
+        print_families("after build", w);
+        note(c);
+        start_world = w;  // the model's counterpart of the game's dump of 1 July (after the switch and its deals): the window metrics below count from it
+        break;
+      }
+      case RunStage::SeasonStart: {
+        const std::string bp = "S" + std::to_string(switch_year);
+        const size_t deals = e.preseason_deals;
+        std::printf("[preseason] 1 July deals %zu\n", deals);
+        mput(bp + ".preseason.deals_1_july", deals);        g_ledger.step(w);
+        last_switch_year = switch_year;
+        ++switches_done;
+        pre_deal_date = w.date;
+        preseason_deals = 0;
+        break;
+      }
+      case RunStage::BeforeStep: {
+        const int year = int(w.date & 0xFFFF);
+        const int64_t today = day_number(w.date);
+        const int64_t j1 = day_number(make_date(year + (today >= day_number(make_date(year, 7, 1)) ? 1 : 0), 7, 1));
+        const int64_t nx = next_stop_day(w, today);
+        if (std::getenv("PES_AUDIT_TRACE")) {
+          std::printf("step %zu from %s", steps, ds(w.date).c_str());
+          if (const Team* u = w.user_team()) {
+            size_t valid = 0;
+            for (size_t k = 0; k < 11; ++k) valid += u->slots[k] < u->roster.size();
+            std::printf("; user roster %zu, valid starter slots %zu", u->roster.size(), valid);
+          }
+          std::printf("\n");
+          if (const char* rec = std::getenv("PES_AUDIT_REC"))
+            for (const Match& m : w.matches)
+              if (m.record == uint32_t(std::atoi(rec)))
+                std::printf("   record %u: date %s played %d recorded %d goals %d-%d reg %d sides %zu / %zu\n", m.record, ds(m.date).c_str(), m.played, m.recorded, m.goals.home, m.goals.away, m.reg,
+                            w.team_of(m.home) ? w.team_of(m.home)->roster.size() : 0, w.team_of(m.away) ? w.team_of(m.away)->roster.size() : 0);
+          for (const Match& m : w.matches)
+            if (!m.played && m.date == w.date) {
+              const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
+              if (h && a && (h->roster.size() < 11 || a->roster.size() < 11))
+                std::printf("   record %u reg %d: sides' rosters %zu / %zu, user flags %d / %d, kinds %d / %d, non_club %d / %d\n", m.record, m.reg, h->roster.size(), a->roster.size(), h->user, a->user, h->kind, a->kind, h->non_club, a->non_club);
+            }
+        }
+        // Calendar-year families: the last step of the year plays today's records and then turns the year, which frees them.
+        if (const int64_t step_to = nx > 0 && nx < j1 ? nx : j1; int(date_from_day_number(step_to) & 0xFFFF) > year && cal_checked_year != year) {
+          cal_checked_year = year;
+          family_failures += emit_families("C" + std::to_string(year), year, true, w, tab, day_number(make_date(year, 1, 1)), day_number(make_date(year + 1, 1, 1)),
+                                           expected_cal_families, w.date);
+        }
+        if (std::getenv("PES_AUDIT_FORCE_ABORT")) throw std::runtime_error("forced by PES_AUDIT_FORCE_ABORT");  // checks that an aborted run fails
+        break;
+      }
+      case RunStage::AfterDay: {
+        const DayReport& r = *e.day;
+        ++steps;
+        ++sc.steps;
+        g_ledger.step(w);
+        {
+          size_t used = 0;
+          for (size_t i = 0; i < w.dev.size(); ++i) used += w.dev[i].present;
+          cap_min_free = std::min(cap_min_free, w.players.size() - used);
+        }
+        sc.played += r.matches_played; sc.playoffs += r.playoffs_created; sc.groups += r.group_stages_created; sc.kos += r.knockouts_created;
+        sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released; sc.exhibition += r.exhibition_squads_filled;
+        sc.ko_draws += r.ko_draws;
+        break;
+      }
+      case RunStage::AfterStep: {
+        preseason_deals += e.preseason_deals;
+        g_ledger.step(w);
+        const int64_t today = day_number(e.step_from);
+        // Checkpoints (first step at or after the date).
+        auto cp = [&](int id, int month, int day, auto&& fn) {
+          const int key = int(w.date & 0xFFFF) * 100 + id;
+          if (cp_done[key]) return;
+          const int64_t d = day_number(make_date(int(w.date & 0xFFFF), month, day));
+          if (day_number(w.date) < d || today >= d) return;  // fires on the step that crosses the date
+          cp_done[key] = true;
+          fn();
+        };
+        cp(1, 10, 1, [&] {
+          const Snap oct = take(w, tab, active);
+          std::printf("\n--- 1 October %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());
+          print_snap("october", oct);
+          const std::string op = "S" + std::to_string(int(w.date & 0xFFFF)) + ".oct";
+          emit_snap(op, oct);
+          emit_rows(op + ".rt", pes::ml::rating_metrics::population(w, tab, &active));
+          if (have_end) emit_moves(op + ".moves", moves(season_end, oct));
+          if (have_end) emit_rows(op + ".tm", pes::ml::transfer_metrics::moves(end_world, w, tab));
+          if (have_end) emit_rows(op + ".tw", pes::ml::transfer_metrics::moves(start_world, w, tab));  // 1 July (after the switch) to 1 October
+          emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab));
+          mput(op + ".preseason_deals_driver", preseason_deals);
+          if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));
+          std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 August)\n", preseason_deals);
+          const Inv c = check(w, tab, active);
+          emit_inv(op, c);
+          state_out(op, w, rng);
+          print_inv("october", c);
+          note(c);
+          prev_oct = oct;
+        });
+        cp(2, 12, 20, [&] {
+          dec = take(w, tab, active);
+          dec_world = w;
+          have_dec = true;
+          // The next Libertadores and AFC lists as the 5 and 12 December builds see them (sizes needed: 28 groups, 8 playoff, 32 AFC): diagnostic for the continental builds.
+          const auto lib = next_libertadores(w, tab);
+          const auto afc = next_afc(w, tab);
+          std::printf("[december %d] next Libertadores groups %zu (28), playoff %zu (8), AFC %zu (32); stored lists reg 8 %d, reg 9 %d, reg 15 %d\n", int(w.date & 0xFFFF), lib.groups.size(), lib.playoff.size(),
+                      afc.size(), int(w.next_entrants.count(8)), int(w.next_entrants.count(9)), int(w.next_entrants.count(15)));
+          if (lib.playoff.size() != 8 || lib.groups.size() != 28) {  // the slot rows of targets 9 and 8 as next_libertadores resolves them (holder first)
+            std::set<uint32_t> taken;
+            if (const uint32_t h = cup_winner(w, 10); h != kInv) taken.insert(h);
+            std::vector<SlotTrace> tr;
+            (void)slot_qualifiers(w, tab, 9, nullptr, taken, &tr);
+            (void)slot_qualifiers(w, tab, 8, nullptr, taken, &tr);
+            for (const SlotTrace& r : tr) if (r.club == kInv) std::printf("[december %d] Libertadores target %d: source reg %d position %d: %s\n", int(w.date & 0xFFFF), r.target, r.src, r.pos, r.why);
+          }
+          const std::string dp = "S" + std::to_string(int(w.date & 0xFFFF)) + ".dec";
+          mput(dp + ".next_lib_groups", lib.groups.size()); mput(dp + ".next_lib_playoff", lib.playoff.size()); mput(dp + ".next_afc", afc.size());
+        });
+        cp(3, 2, 5, [&] {
+          feb = take(w, tab, active);
+          std::printf("\n--- 5 February %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());
+          print_snap("february", feb);
+          const std::string fp = "S" + std::to_string(int(w.date & 0xFFFF) - 1) + ".feb";
+          emit_snap(fp, feb);
+          if (have_dec) emit_moves(fp + ".winter_moves", moves(dec, feb));
+          if (have_dec) emit_rows(fp + ".tm", pes::ml::transfer_metrics::moves(dec_world, w, tab));
+          emit_rows(fp + ".tp", pes::ml::transfer_metrics::profile(w, tab));
+          if (have_dec) print_moves("winter window (20 December to 5 February)", moves(dec, feb));
+          const Inv c = check(w, tab, active);
+          emit_inv(fp, c);
+          state_out(fp, w, rng);
+          print_inv("february", c);
+          note(c);
+        });
+        break;
+      }
+    }
+  };
+  // The first switch is this year's 1 July when the run starts before it, else next year's.
+  const int first_switch_year = start_year + (day_number(w.date) >= day_number(make_date(start_year, 7, 1)) ? 1 : 0);
+  try {
+    run_until(w, tab, rng, make_date(first_switch_year + seasons - 1, 10, 1), opt, observe);
+  } catch (const std::exception& e) {
+    aborted = true; abort_reason = std::string("exception ") + e.what() + " at " + ds(w.date);
   }
+  (void)pre_deal_date;
   if (aborted) std::printf("\nRUN STOPPED: %s\n", abort_reason.c_str());
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");

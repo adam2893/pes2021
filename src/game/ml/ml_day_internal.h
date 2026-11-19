@@ -36,4 +36,14 @@ int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
 // Sends the loans that have ended by `today` back to their owners; club_of is kept up to date (player_moves.cpp).
 size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today);
 
+// Competition record helpers shared by the competition rules and run_day (competition_rules.cpp): the winner of a decided tie from its last
+// leg, one group child's table (complete when every record is played), dropping regulations' records (before_year: only records dated
+// earlier), a season-table day's date, adding a record at the lowest free index, and a record's leg rules from its regulation.
+uint32_t tie_winner(const Match& m);
+std::vector<uint32_t> group_order(const World& w, int id, bool& complete);
+void drop_regs(World& w, const std::vector<int>& regs, int before_year = 0);
+uint32_t table_date(const World& w, int day);
+uint32_t add_record(World& w, Match m);
+void set_rules(const World& w, Match& m, int leg);
+
 }  // namespace pes::ml::detail

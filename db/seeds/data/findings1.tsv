@@ -190,3 +190,6 @@
 0x14298a270	table	Finance_BudgetLevelFactor	probable	no	5 floats {0.5, 0.7, 1.0, 5.0, 20.0} indexed by EditData +0x1789487; scales both starting budgets in Finance_InitBudgets (file values, 2026-11-20)
 0x143509800	global	Finance_BudgetTopCount	probable	no	float 16.0 in .data (writable) divides the top-16 wage sum in Finance_InitBudgets; the same 16.0 in memory in all three probe 52 careers (2026-11-20)
 0x14156686b	site	Finance_InitBudgets@after_sorts	probable	no	instruction after the two sorts; rax = team record, r13..rdi = sorted squad values, r12..rsi = sorted wages (probe 52 breakpoint, 2026-11-20)
+0x14256ae1c	const	Float_One_14256AE1C	confirmed	no	float 1.0 (file); Finance_InitBudgets tier term 1.0 - tier/10 (2026-11-20)
+0x142588210	const	Float_Ten_142588210	confirmed	no	float 10.0 (file); Finance_InitBudgets divides the tier by it (2026-11-20)
+0x142565600	const	Float_Half_142565600	confirmed	no	float 0.5 (file); Finance_InitBudgets adds it to the tier term (2026-11-20)

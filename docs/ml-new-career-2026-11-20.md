@@ -130,6 +130,10 @@ Run 3 against run 1 differs far more: about 13,000 players differ in the ability
 
 The contract-length draw and the 696 non-matching kept contracts, `+0x144`, `+0x104`/`+0x108`, the growth word, the 32-byte tables after `+0xD0BD04` and the blocks near `+0x16BF742` and `+0x16E8E51`, the lineup block, the writer of `+0x644`, the wage formula, morale, team kind, why a January start changes player abilities, and the 40 undumped table addresses.
 
+### Open investigation J1: the January-start discrepancy
+
+Blocks calling the new-career constructor faithful across league calendars. In the Vasco da Gama career (start 1 January 2020), about 13,000 players differ from the Arsenal careers (start 1 July 2020) in the ability words `+0x0` to `+0x18` (and in `+0xFC`, `+0x100`, `+0x168`), and 505 clubs differ in the lineup block `+0x14C` to `+0x2EC`. The Arsenal runs agree with each other on all of these. Questions: does a January start load other player data, or apply a development step, or rebuild lineups from changed abilities? Evidence to start from: `private-reference/probe52/edit_r1dd_r3menu.txt`. Not investigated yet.
+
 ### Smallest next implementation step
 
-Port the starting budgets: `ml::initial_budgets(squad values, squad wages, +0x644, tier, level)` in `src/game/ml/`, with a test that reproduces the three probe 52 pairs exactly. Its inputs are logged for the user club, and it needs no draw. Everything else in the constructor waits for the reads listed above.
+Done 2026-11-20: `ml::initial_budgets` in `src/game/ml/initial_budgets.{h,cpp}` reproduces the three probe 52 budget pairs exactly (FINDINGS "starting budgets ported"). It takes the squad values and wages as inputs; the player value function and the wage formula are the next reads it depends on. Everything else in the constructor waits for the reads listed above.

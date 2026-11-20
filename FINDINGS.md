@@ -2473,3 +2473,22 @@ Three new Master League careers on the Windows VM, exe SHA-256 `58964c5a…45ad9
 - **Arsenal run 1 against run 2 at the boundary (same club, same settings):** players differ only in `+0x138` (contract end, 5,983 players), `+0x144` (3,747), `+0x104` (205), `+0x108` (76) and `+0xF8`/`+0xFC` (3); teams only in `+0x2EC`, `+0x314`, `+0x328`, `+0x33C` (at most 9 clubs). Elsewhere: scattered regulation records, two 32-byte-stride tables after `+0xD0BD04` (380 and 156 records), the match table (`+0xE9FF08`, 596-byte records), the growth array at `+0x1676324` (20-byte stride, 2,362 ranges), two blocks near `+0x16BF742` and `+0x16E8E51`, and 2 bytes of the season figure at `+0x16ECC20`. Everything else is identical, including wages, budgets and the date. **confirmed** (data); which draw writes each is unread.
 - **Vasco against Arsenal:** besides the date, most player ability words (`+0x0` to `+0x18`, about 13,000 players) and `+0xFC`/`+0x100`/`+0x168` differ, and 505 clubs differ in the lineup block `+0x14C` to `+0x2EC`. **confirmed** (data); the cause is unknown (guess: a January start uses other player data or applies half a season of growth).
 - **Exe tables in memory.** The `.rdata` window dumped (110 of the 152 table addresses in `exe_tables.cpp`) equals the file byte for byte in all five dumps. The `.data` window differs from the file in about 500 small ranges (5-byte pointer-like fields), none at a table address; the budget divisor `0x143509800` is 16.0 in memory in all three runs. The `.data` window holds 2 table addresses, both unchanged. 40 table addresses lie outside the dumped windows (34 in `.rdata`, 1 in `.data`, 5 in code) and are **not checked**; `.rdata` is read-only, so a change there is unlikely (guess).
+
+## 2026-11-20: starting budgets ported, `ml::initial_budgets` (Track C, Gate D)
+
+`src/game/ml/initial_budgets.{h,cpp}` reimplements `Finance_InitBudgets` (`0x141566150`), ported from its disassembly rather than from the probe numbers:
+- the wage sum is a 32-bit wrap-around sum of all squad wages taken before sorting; both arrays are then sorted largest first;
+- transfer: the preset `+0x644` when at least 1, otherwise `2 × (sum of the 16 largest values / 16)` with signed integer division (`CDQ`, `AND 0xF`, `ADD`, `SAR 4`); then `CVTDQ2PS`, `MULSS` by the level factor, `CVTTSS2SI` truncation, 10,000 when the result is not positive, clamped to ±99,999,999;
+- wage: the sum of the 16 largest wages converted to float and divided by 16.0; tier 0 multiplies by the factor; any other tier multiplies by `((1.0 − tier / 10.0) + 0.5) × factor` in that operation order (constants `0x14256AE1C` = 1.0, `0x142588210` = 10.0, `0x142565600` = 0.5, all single precision); the wage sum, as float, is added; the result is truncated, raised to the wage sum when below it, and clamped.
+
+Fused multiply-add is disabled in the file (`FP_CONTRACT OFF`) so each step rounds as the game's separate SSE instructions do; float-to-int conversion out of range gives INT_MIN as `CVTTSS2SI` does.
+
+**Exact (confirmed)**: `tests/game/initial_budgets_test.cpp` reproduces the three probe 52 careers from the logged squad arrays (Arsenal twice, 1,118,233 and 876,989, the preset branch; Vasco da Gama, 25,164 and 120,664, the computed branch), also when the input is not sorted. Branches no probe reached are tested against the code: the other level factors, the clamp, the 10,000 floor, the integer mean, tier 0 and tier 15.
+
+The function draws nothing and holds no state. It is not called by the day simulation.
+
+**Not covered**:
+- The inputs: the squad values (`Finance_Player_Value` `0x141569090`) and wages are not ported, and the writer of `+0x644` is unread. So the function cannot yet give a budget for any club from the game files.
+- A squad of fewer than 16 players: the game reads past the end of its arrays, and the port counts the missing entries as 0 (never observed).
+
+**Open investigation (blocks calling the new-career constructor faithful across league calendars):** in the Vasco da Gama career (start 1 January 2020), about 13,000 players differ from the Arsenal career (start 1 July 2020) in the ability words `+0x0` to `+0x18`, and 505 clubs differ in the lineup block `+0x14C` to `+0x2EC`. Not investigated yet (docs/ml-new-career-2026-11-20.md, item J1).

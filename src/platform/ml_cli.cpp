@@ -16,7 +16,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   const std::vector<uint8_t> edit((std::istreambuf_iterator<char>(f)), {});
   const auto tables = read_ml_tables(data_dir + "/../PES2021.exe");
   if (edit.empty() || !tables.complete()) {
-    std::fprintf(stderr, "--ml-days: cannot read %s or the exe tables under %s/..\n", dump_path.c_str(), data_dir.c_str());
+    std::fprintf(stderr, "--ml-days: cannot read %s, or %s/../PES2021.exe is missing or not the pinned exe (FINDINGS section 1)\n", dump_path.c_str(), data_dir.c_str());
     return 2;
   }
   pes::ml::World w = load_ml_world(edit);

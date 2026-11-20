@@ -48,7 +48,12 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe);
 // Derby.bin records through the game's archives (needed for MlTables::derbies); empty when the data cannot be read.
 std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir);
 
-// Everything the Master League day driver reads from the exe (rating, development, roll, boost, rival pairs).
+// True when exe is the pinned PES2021.exe (FINDINGS section 1: 458,739,200 bytes), checked by size and a 64-bit FNV-1a hash of the
+// whole file. Every address in this file belongs to that build.
+bool exe_is_pinned(const std::string& exe);
+
+// Everything the Master League day driver reads from the exe (rating, development, roll, boost, rival pairs). Returns empty tables
+// (complete() false) for any exe other than the pinned one.
 pes::ml::MlTables read_ml_tables(const std::string& exe);
 
 }  // namespace pes::platform

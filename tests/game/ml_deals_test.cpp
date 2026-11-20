@@ -37,6 +37,7 @@ int main() {
   std::ifstream f(std::string(priv) + "/probe38/edit38_1.bin", std::ios::binary);
   const std::vector<uint8_t> raw((std::istreambuf_iterator<char>(f)), {});
   if (raw.empty() || !tab.complete()) { std::printf("start dump or tables missing: skipped\n"); return 77; }
+  CHECK(!pes::platform::read_ml_tables(std::string(priv) + "/probe38/edit38_1.bin").complete(), "a file other than the pinned exe is refused");
   World w = pes::platform::load_ml_world(raw);
   for (Team& t : w.teams) t.user = false;
   const int year = 2023;  // not the 2021 the model's constants came from

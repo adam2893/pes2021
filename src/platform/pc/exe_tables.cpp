@@ -2,6 +2,7 @@
 #include "pc/exe_tables.h"
 
 #include <cstring>
+#include <fstream>
 #include <iterator>
 #include <tuple>
 
@@ -228,8 +229,26 @@ std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir) {
   return pes::pesdb::parse_derbies(b.data(), b.size());
 }
 
+bool exe_is_pinned(const std::string& exe) {
+  // FNV-1a 64 identifies the build; it is not a security check. SHA-256 of the same file is in FINDINGS section 1.
+  constexpr uint64_t kSize = 458739200, kFnv = 0x6b5bc306086d9c65ull;
+  std::ifstream f(exe, std::ios::binary);
+  if (!f) return false;
+  f.seekg(0, std::ios::end);
+  if (uint64_t(f.tellg()) != kSize) return false;
+  f.seekg(0);
+  uint64_t h = 0xcbf29ce484222325ull;
+  std::vector<char> buf(1 << 20);
+  while (f.read(buf.data(), std::streamsize(buf.size())) || f.gcount() > 0) {
+    for (std::streamsize i = 0; i < f.gcount(); ++i) h = (h ^ uint8_t(buf[size_t(i)])) * 0x100000001b3ull;
+    if (!f) break;
+  }
+  return h == kFnv;
+}
+
 pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
+  if (!exe_is_pinned(exe)) return t;
   t.rating = read_rating_tables(exe);
   {  // ComAgent_RenewContracts: contract years by tier * 3 + age class (0x1427EC4E0), squad-average fallback (0x1427F5A68)
     const std::string y = pe_read(exe, 0x1427EC4E0, 24 * 4), f = pe_read(exe, 0x1427F5A68, 32);

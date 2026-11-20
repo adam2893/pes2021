@@ -1,6 +1,6 @@
 # PES 2021 RE, modding and portable engine
 
-The full plan is `pes-workflow-guide-v3.md`. Read the section a task needs, not the whole file. Community addresses are in `RE-INVENTORY.md`; grep it instead of reading it whole.
+The full plan is `pes-workflow-guide-v4.md` (v3 is kept as history). Section 18 holds the current status, the gates and the Mac-first rules. Read the section a task needs, not the whole file. Community addresses are in `RE-INVENTORY.md`; grep it instead of reading it whole.
 
 ## Hard rules (from guide section 2)
 

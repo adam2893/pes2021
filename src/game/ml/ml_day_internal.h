@@ -109,5 +109,13 @@ void day_brackets(DayCtx& c);
 bool day_icc_entrants(DayCtx& c);
 // Season-end draw on the day of event 0x38: the reg 2 shuffle's draws only.
 void day_season_end_draw(DayCtx& c);
+// World Cup qualifiers and group stage; found, next_date and today are the step's next stop (as in run_day).
+void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today);
+// Reg 108 (the exhibition match): entrants and record on the day of calendar event 0x36.
+void day_reg108(DayCtx& c, bool found, uint32_t next_date, int64_t today);
+// Reg 106 (4 clubs, round robin): the next edition's list and fixtures on season event 7.
+void day_reg106(DayCtx& c, bool found, uint32_t next_date, int64_t today);
+// The ICC groups' fixtures (regs 105 and 107), filed when day_icc_entrants stored new lists this step.
+void day_icc_fixtures(DayCtx& c, bool icc_new);
 
 }  // namespace pes::ml::detail

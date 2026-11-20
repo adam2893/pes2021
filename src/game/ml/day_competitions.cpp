@@ -36,6 +36,9 @@ using pes::competition::Xorshift128;
 
 namespace {
 
+// The calendar (365-day years) is in world_calendar.cpp; as in ml_day.cpp, the passes read it through the public date_from_day_number.
+uint32_t date_from_day_number_impl(int64_t z) { return date_from_day_number(z); }
+
 // FUN_14158eb80 (Libertadores round draw, read; fidelity probable): shuffle, bucket the clubs by association key in
 // first-seen order, then write the even-sized buckets before the odd-sized ones. Consecutive pairs of the result are
 // the ties, so same-association clubs meet whenever the bucket sizes allow it.
@@ -876,6 +879,240 @@ void day_season_end_draw(DayCtx& c) {
         for (size_t i = 0; i < placeholder.size(); ++i) placeholder[i] = uint32_t(i);
         pes::competition::shuffle_teams(placeholder, rng);
       });
+  }
+}
+
+void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
+  World& w = c.w;
+  const MlTables& t = c.t;
+  Xorshift128& rng = c.rng;
+  const MlOptions& opt = c.opt;
+  auto block = [&](Block k, uint32_t item, auto&& body) { c.block(k, item, body); };
+
+  // World Cup qualifiers (regs 36 to 40, include key 11, event day 216 of 2020, 2024, 2028 ...): the entrants are picked by national ranking from the
+  // entry keys, drawn into groups and filed (build_wc_qualifiers, season_build.h). The step before 2021 is not in any capture; the build is checked
+  // against the 2021 lists and records of probe 38 (ml_wc_qual).
+  if (t.date_cases.count(12) && t.include_regs.count(11)) {
+    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
+    const int ny = int(nd & 0xFFFF);
+    const int64_t d5 = day_number(make_date(ny, 8, 5));
+    if ((ny & 3) == 0 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(36))
+      block(Block::Filing, 36, [&] { build_wc_qualifiers(w, t, ny, rng); });
+  }
+
+  // World Cup group stage (reg 34, children (k << 10) | 34): season event 10 (day 216 = 5 August, year low bits 1: 2021, 2025 ...)
+  // runs FUN_14135D830 (0x14135D830, read): the first N of every child group of regs 36 to 40 (N = child +0x304 bits 20-23)
+  // goes to DrawByRegulation(0x22) = Competition_WorldCup_Draw 0x14155B160 (ported: pes::competition::draw_world_cup) and
+  // is stored as reg 34's entrants. Probe 43 dump 3 -> 4 (4 -> 5 August 2021): the 32 entrants equal the top N of the
+  // qualifier tables in 32 of 32, the 8 groups hold 4, and 48 records (6 per group, three league rounds on the dates of
+  // 0x14298E288, in 2022) fill the lowest free slots. probable (set and records); the pots and the one-per-pot group shape equal
+  // probes 43 and 44; the shuffled order is random in both (own generator copy).
+  if (t.wc_dates.size() == 3) {
+    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
+    const int ny = int(nd & 0xFFFF);
+    const int64_t d5 = day_number(make_date(ny, 8, 5));
+    const bool wc_day = (ny & 3) == 1 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(34);
+    // The previous tournament's records and lists go first: FillEntrantLists runs ResetRegulation on every regulation of include key 10 (regs 34, its
+    // eight children and 35; probable, the same mechanism as the 1 January purge; no capture has an earlier tournament on 5 August, probe 43/44 had none).
+    if (wc_day) free_include_key(w, t, 10);
+    bool done = false;
+    for (const Match& m : w.matches) done = done || m.reg == 34 || (m.reg >= 1024 && (m.reg & 0x3FF) == 34);
+    if (wc_day && !done) {
+      std::vector<uint32_t> in;
+      for (int parent = 36; parent <= 40; ++parent)
+        for (const auto& [id, rw] : w.reg_words) {
+          if (rw.w76 != parent) continue;
+          const auto table = reg_table(w, id);
+          for (size_t k = 0; k < table.size() && k < (rw.w304 >> 20 & 0xF); ++k) in.push_back(table[k].team);
+        }
+      if (in.size() == 32) {
+        // Own copy of the generator: the game's draws here are not modelled in the stream, and the free-run tests are sensitive to it.
+        Xorshift128 wc_rng = rng;
+        if (opt.world_cup_state) wc_rng.s = *opt.world_cup_state;
+        block(Block::KnockoutDraw, 34, [&] {
+          // Competition_WorldCup_Draw: confederation lists = the child groups of regs 36, 39, 40, 37, 38.
+          std::array<std::vector<uint32_t>, 5> confed;
+          static constexpr int kParents[5] = {36, 39, 40, 37, 38};
+          for (size_t c = 0; c < 5; ++c)
+            for (const auto& [id, rw] : w.reg_words)
+              if (rw.w76 == kParents[c])
+                if (const auto lt = w.reg_teams.find(id); lt != w.reg_teams.end()) confed[c].insert(confed[c].end(), lt->second.begin(), lt->second.end());
+          const auto key = [&](uint32_t h) -> uint32_t {
+            for (const auto& [th, r] : w.nation_ranking) if (th == h) return r;
+            return 0xFFFFFFFFu;
+          };
+          in = pes::competition::draw_world_cup(in, confed, key, wc_rng);
+        });
+        w.reg_teams[34] = in;
+        std::vector<uint32_t> recs;
+        // Group pattern (slots of the group list), measured on the 8 groups of probe 43 dump 4; not the league builder's.
+        static constexpr int kPattern[3][2][2] = {{{0, 1}, {2, 3}}, {{0, 2}, {3, 1}}, {{3, 0}, {1, 2}}};
+        for (int k = 1; k <= 8; ++k) {
+          const int id = (k << 10) | 34;
+          const std::vector<uint32_t> grp(in.begin() + 4 * (k - 1), in.begin() + 4 * k);
+          w.reg_teams[id] = grp;
+          for (int round = 0; round < 3; ++round)
+            for (const auto& pr : kPattern[round]) {
+              Match m;
+              m.reg = id;
+              m.round = round;
+              for (const auto& d : t.wc_dates) if (d.round == round) m.date = date_from_day_number(day_number(make_date(ny + 1, 1, 1)) + d.day);
+              m.home = grp[size_t(pr[0])];
+              m.away = grp[size_t(pr[1])];
+              m.rules.leg = 2;
+              recs.push_back(add_record(w, m));
+            }
+        }
+        block(Block::Filing, 34, [&] {
+          for (uint32_t r : recs)
+            for (auto it = w.matches.rbegin(); it != w.matches.rend(); ++it)
+              if (it->record == r) { file_match(w, t, *it, wc_rng); break; }
+        });
+      }
+    }
+  }
+}
+
+void day_reg108(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
+  World& w = c.w;
+  const MlTables& t = c.t;
+  auto file_records = [&](int item, const std::vector<uint32_t>& recs) { c.file_records(item, recs); };
+
+  // Reg 108 (one match, round 53, 27 June; season event 8, day 114 = 25 April): step 8 of RunMLSteps = FUN_141361880 (0x141361880,
+  // read) runs when calendar event type 0x36 is on the day. In the Master League mode (0x13) it needs the winner X of the Club
+  // World Cup final (reg 1, round 53: FUN_14151B3E0 case "cup") to be the user's club; FUN_141361970 (read) then stores
+  // [X, the club with team id 5129 (0x5024000)] as reg 108's entrants and FillEntrantLists files the match: the old record is
+  // freed, the new one takes the lowest free slot. Probe 42 dump 3 -> 4 (18 March -> 27 June 2021): list [103, 5129], record
+  // 10239 (slots 10209 to 10238 were taken by regs 135 and 136 on 12 April), round 53, 27 June, leg 2. probable.
+  // shortcut: the mode-0x14 branch (any X) and a cup final that is not recorded are not modelled.
+  if (t.reg108_dates.size() == 1 && w.reg_words.count(108)) {
+    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
+    const int ny = int(nd & 0xFFFF);
+    const int64_t d114 = day_number(make_date(ny, 1, 1)) + 114;
+    const int doy = 114;
+    if (day_number(w.date) < d114 && day_number(nd) >= d114 && size_t(doy) < w.events.size() &&
+        std::find(w.events[size_t(doy)].begin(), w.events[size_t(doy)].end(), uint16_t(54)) != w.events[size_t(doy)].end()) {
+      uint32_t x = pes::competition::kInvalidTeamHandle, other = pes::competition::kInvalidTeamHandle;
+      for (const Match& m : w.matches) if (m.reg == 1 && m.round == 53 && (m.played || m.recorded)) x = tie_winner(m);
+      for (const Team& tm : w.teams) if ((tm.handle >> 14) == 5129) other = tm.handle;
+      const Team* xt = x != pes::competition::kInvalidTeamHandle ? w.team_of(x) : nullptr;
+      if (xt && xt->user && other != pes::competition::kInvalidTeamHandle) {
+        drop_regs(w, {108});
+        w.reg_teams[108] = {x, other};
+        Match m;
+        m.reg = 108;
+        m.round = t.reg108_dates[0].round;
+        m.date = date_from_day_number(day_number(make_date(ny, 1, 1)) + t.reg108_dates[0].day);
+        m.home = x;
+        m.away = other;
+        m.rules.leg = 2;
+        const uint32_t rec = add_record(w, m);
+        file_records(108, {rec});
+      }
+    }
+  }
+}
+
+void day_reg106(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
+  World& w = c.w;
+  const MlTables& t = c.t;
+  auto file_records = [&](int item, const std::vector<uint32_t>& recs) { c.file_records(item, recs); };
+
+  // Reg 106 (4 clubs, one round robin; 6 records): season event 7 (day 360 = 27 December) runs FUN_141357AD0 (0x141357AD0,
+  // read) for it: ResetRegulation frees its records and FillEntrantLists files the next edition's fixtures, so the lowest-free
+  // allocation lands in the same slots. Probe 45 dump 16 -> 17: records 7011 to 7016 were the 2 / 5 / 8 January 2021 matches
+  // (played) and are now unplayed 2 / 5 / 8 January 2022 matches in the same slots, same regulation words, list rewritten.
+  // The date rows are the three at 0x14298E788. probable (slots, dates, rounds). The new club list is picked by pick_reg106
+  // (FUN_1413598c0 on the event type 0x34 day, 26 December; 0x141357AD0 only stores it): probe 45 gives the game's four clubs
+  // in order. shortcut: the pick uses the state at the step start, the game's runs on 26 December.
+  if (t.xmas_dates.size() == 3 && w.reg_words.count(106) && w.reg_teams.count(106) && w.reg_teams[106].size() == 4) {
+    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
+    const int64_t d27 = day_number(make_date(int(nd & 0xFFFF), 12, 27));
+    if (day_number(w.date) < d27 && day_number(nd) >= d27) {
+      drop_regs(w, {106});
+      {
+        // The new club list: FUN_1413598c0 at the event type 0x34 day (26 December), see pick_reg106.
+        pes::competition::Reg106Input in;
+        if (const Team* u = w.user_team()) in.user = u->handle;
+        const Match* final10 = nullptr;
+        for (const Match& m : w.matches) if (m.reg == 10 && (!final10 || m.round > final10->round)) final10 = &m;
+        if (final10 && (final10->played || final10->recorded)) in.cup_winner = tie_winner(*final10);
+        for (int lg : {29, 67, 161, 120, 162, 167, 52}) {
+          const auto tb = reg_table(w, lg);
+          in.champions.push_back(tb.empty() ? pes::competition::kInvalidTeamHandle : tb[0].team);
+        }
+        in.association = [&](uint32_t h) { const Team* tm = w.team_of(h); return tm ? int32_t(tm->country) : -1; };
+        in.rank = [&](uint32_t h) {
+          const auto it = std::find_if(w.club_ranking.begin(), w.club_ranking.end(), [&](uint32_t x) { return x >> 14 == h >> 14; });
+          return uint32_t(it - w.club_ranking.begin());
+        };
+        const auto picked = pes::competition::pick_reg106(in);
+        if (picked.size() == 4) w.reg_teams[106] = picked;
+      }
+      std::vector<uint32_t> recs;
+      const auto table = pes::competition::league_round_table(4, w.reg_words[106].w308 >> 29, false);
+      for (const auto& lm : pes::competition::league_matches(table, w.reg_teams[106])) {
+        Match m;
+        m.reg = 106;
+        m.round = int(lm.round);
+        for (const auto& d : t.xmas_dates) if (d.round == m.round) m.date = date_from_day_number(day_number(make_date(int(nd & 0xFFFF) + 1, 1, 1)) + d.day);
+        m.home = lm.slot14;
+        m.away = lm.slot18;
+        m.rules.leg = 2;
+        recs.push_back(add_record(w, m));
+      }
+      file_records(106, recs);
+    }
+  }
+}
+
+void day_icc_fixtures(DayCtx& c, bool icc_new) {
+  World& w = c.w;
+  const MlTables& t = c.t;
+  auto file_records = [&](int item, const std::vector<uint32_t>& recs) { c.file_records(item, recs); };
+
+  // The ICC groups' fixtures (regs 105 and 107, 4 clubs, one round robin on date case 34), filed right after the
+  // transfer area on the day of event 0x32 (probe 40 day 175: records 6011-6022, 3 draws each). Same builder as the
+  // setup-time leagues (league_round_table / league_matches), lowest free record indices.
+  if (icc_new && t.icc_dates.size() == 3) {
+    // The previous season's fixtures of both regulations are replaced: their record slots are free again (probe 40:
+    // the dump before holds 2020 records 6011-6022, the dump after the new ones in the same slots).
+    for (const Match& m : w.matches)
+      if (m.reg == 105 || m.reg == 107)
+        for (auto& day : w.day_matches) day.erase(std::remove(day.begin(), day.end(), int(m.record)), day.end());
+    w.matches.erase(std::remove_if(w.matches.begin(), w.matches.end(), [](const Match& m) { return m.reg == 105 || m.reg == 107; }), w.matches.end());
+    std::set<uint32_t> used;
+    for (const Match& m : w.matches) used.insert(m.record);
+    uint32_t next_rec = 0;
+    std::vector<uint32_t> recs;
+    for (int id : {105, 107}) {
+      const auto rw = w.reg_words.find(id);
+      const auto tl = w.reg_teams.find(id);
+      if (rw == w.reg_words.end() || tl == w.reg_teams.end() || tl->second.size() < 2) continue;
+      const auto table = pes::competition::league_round_table(uint32_t(tl->second.size()), rw->second.w308 >> 29, false);
+      for (const auto& lm : pes::competition::league_matches(table, tl->second)) {
+        while (used.count(next_rec)) ++next_rec;
+        used.insert(next_rec);
+        Match m;
+        m.record = next_rec;
+        m.reg = id;
+        m.round = int(lm.round);
+        if (const int day = pes::competition::match_day(t.icc_dates, lm.round); day >= 0)
+          m.date = date_from_day_number(day_number(make_date(w.year + (w.day >= 180 && day < 180), 1, 1)) + day);
+        m.home = lm.slot14;
+        m.away = lm.slot18;
+        m.rules.leg = 2;
+        w.matches.push_back(m);
+        recs.push_back(m.record);
+        const int doy = day_of_year(m.date);
+        if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
+          auto& day = w.day_matches[size_t(doy)];
+          day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
+        }
+      }
+    }
+    std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
+    if (!recs.empty()) file_records(105, recs);
   }
 }
 

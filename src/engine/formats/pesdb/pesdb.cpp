@@ -46,6 +46,11 @@ uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned wid
   return static_cast<uint32_t>((v >> (bit % 8)) & ((uint64_t(1) << width) - 1));
 }
 
+// Player.bin bit of skill flag k (Player_GetField 0x40 + k), k = 0..43; flags 44..63 are never set. Each matches the in-memory flag for
+// 17,289 of 17,289 players of the probe 52 creation dump (FINDINGS 2026-11-20, K1).
+static const unsigned kSkillBits[44] = {529, 447, 520, 519, 485, 497, 482, 528, 525, 495, 527, 513, 524, 505, 511, 507, 484, 483, 493, 515, 488, 490,
+                                        521, 522, 491, 504, 517, 530, 492, 516, 486, 512, 501, 502, 506, 500, 494, 499, 496, 503, 523, 287, 518, 487};
+
 std::vector<Player> parse_players(const uint8_t* d, size_t n) {
   const auto raw = table(d, n, kPlayerSize, "Player");
   std::vector<Player> out(raw.size() / kPlayerSize);
@@ -67,6 +72,11 @@ std::vector<Player> parse_players(const uint8_t* d, size_t n) {
     p.stored_value = bit_field(r, kPlayerSize, 160, 24);
     p.value_bonus = bit_field(r, kPlayerSize, 184, 8);
     p.stored_wage = bit_field(r, kPlayerSize, 192, 24);
+    p.field_0x28 = bit_field(r, kPlayerSize, 438, 3);
+    p.injury_res = bit_field(r, kPlayerSize, 458, 2);
+    p.field_0x2c = bit_field(r, kPlayerSize, 454, 2);
+    for (size_t k = 0; k < sizeof kSkillBits / sizeof kSkillBits[0]; ++k)
+      if (bit_field(r, kPlayerSize, kSkillBits[k], 1)) p.skills |= uint64_t(1) << k;
     for (size_t k = 0; k < 4; ++k) p.names[k] = cstr(r + 0x44 + k * 0x3d, 0x3d);
   }
   return out;

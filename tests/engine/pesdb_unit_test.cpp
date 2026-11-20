@@ -37,6 +37,7 @@ int main() {
   set_bits(p, 155, 5, 21); set_bits(p, 216, 7, 85); set_bits(p, 233, 9, 300);
   set_bits(p, 256, 7, 44); set_bits(p, 408, 6, 20); set_bits(p, 434, 4, 12); set_bits(p, 451, 3, 5);
   set_bits(p, 160, 24, 560000); set_bits(p, 184, 8, 175); set_bits(p, 192, 24, 45000);
+  set_bits(p, 438, 3, 6); set_bits(p, 458, 2, 2); set_bits(p, 454, 2, 3); set_bits(p, 529, 1, 1); set_bits(p, 287, 1, 1);
   std::memcpy(&p[0x44], "Full Name", 9);
   std::memcpy(&p[0x44 + 3 * 0x3d], "Printed", 7);
   put32(p, kPlayerSize + 8, 7);
@@ -50,6 +51,7 @@ int main() {
     CHECK(v[0].loan_owner == 108 && v[0].loan_end == 20200630 && v[1].loan_owner == 0 && v[1].loan_end == 0);
     CHECK(v[0].field_0x30 == 5 && v[1].field_0x30 == 0);
     CHECK(v[0].stored_value == 560000 && v[0].value_bonus == 175 && v[0].stored_wage == 45000 && v[1].stored_value == 0);
+    CHECK(v[0].field_0x28 == 6 && v[0].injury_res == 2 && v[0].field_0x2c == 3 && v[0].skills == ((1ull << 0) | (1ull << 41)) && v[1].skills == 0);
     CHECK(v[1].id == 7 && v[1].age == 15 && v[1].height_cm == 100);
   }
   // team, competition, entry, kind

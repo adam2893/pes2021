@@ -42,6 +42,11 @@ struct Player {  // Player.bin record, 312 bytes
   uint32_t stored_value = 0;   // bits 160..183 -> record +0x174, the value Finance_Player_Value returns while the rating is unchanged
   uint32_t value_bonus = 0;    // bits 184..191 (byte 0x17) -> record +0x149, adds value_bonus / 500 to the wage and value factors
   uint32_t stored_wage = 0;    // bits 192..215 -> record +0x170, a wage used as is instead of the wage rule (29 players non-zero)
+  // Further fields the new-career player record holds (probe 52 creation dump, 17,289 of 17,289 players each; FINDINGS 2026-11-20, K1):
+  uint32_t field_0x28 = 0;     // bit 438 w3: Player_GetField 0x28's companion, memory dword 5 bits 28-30 (ml::Player::field28)
+  uint32_t injury_res = 0;     // bit 458 w2: Player_GetField 0x29 (ml::Player::injury_res)
+  uint32_t field_0x2c = 0;     // bit 454 w2: Player_GetField 0x2C
+  uint64_t skills = 0;         // the 64 skill flags of Player_GetField 0x40..0x7F, bit k = flag 0x40 + k (44 used; see kSkillBits in pesdb.cpp)
   std::array<std::string, 4> names;  // +0x44, 4 x 61 bytes UTF-8: full, shirt, screen, printed
   std::array<uint8_t, kPlayerSize> raw{};  // whole record; use bit_field() for the other fields
 };

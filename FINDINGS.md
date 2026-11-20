@@ -2550,3 +2550,32 @@ Unresolved or provisional:
   - The World's `f144` (u16 at `+0x144`) is equal between the runs; the differing bits of that dword are the high bits of bytes `+0x146` and `+0x147`, which the World does not load.
   - The squad meter is the same in both runs: deterministic, not drawn.
 - Details: `docs/ml-constructor-plan-2026-11-20.md` section 9.
+
+## 2026-11-20: constructor stage K1, players from installed data (Track C, Gate D)
+
+`platform::career_player_files` (`src/platform/pc/career_files.cpp`) reads the player records and `ml::build_players` (`src/game/ml/career_players.cpp`) builds the World's players and development records. Checked by `tests/game/career_players_test.cpp` against probe 52 Arsenal run 1 at the 1 July 2020 creation boundary, through `compare_worlds`.
+
+**New Player.bin mappings** (17,289 of 17,289 players each; **confirmed**, correlation):
+- field 0x28's companion (`Player::field28`) = bit 438, width 3;
+- the injury resistance (field 0x29) = bit 458, width 2;
+- field 0x2C = bit 454, width 2;
+- the 44 used skill flags (fields 0x40-0x6B) = single Player.bin bits, table `kSkillBits` in `pesdb.cpp`; flags 0x6C-0x7F are never set;
+- `f144` (the u16 at record `+0x144`) = the nationality, bit 233, width 9;
+- `field27` = Player_GetField 0x27;
+- all 41 getters 0x00-0x28 and the age equal the file's.
+
+`f148` is the dword at `+0x148`: days out, `f149`, `f14a` and an unknown fourth byte.
+
+**Player set** (**confirmed**, data):
+- Player.bin holds 18,452 records and the creation keeps 17,289.
+- 555 of the dropped ones are on PlayerDeleteList.bin. The other 608 are players without a club (299 only in national teams, 184 only in teams outside the ML, 125 in no team); 1,326 such players are kept.
+- Every player with a club is kept. No Player.bin bit separates kept from dropped clubless players; the rule is unknown.
+
+**Record order:** the first 17,104 records are the teams in record order, each roster in PlayerAssignment squad order (exact when the reference's membership and team order are used). The last 185 (players in no ML team) follow another order. **confirmed** (data).
+
+**Result:**
+- 17,897 players built; all 17,289 reference players are present, plus the 608 extra clubless players.
+- Exact on every deterministic field for every common player: age, condition, stamina, days out, field27, field28, injury resistance, gk, last played, `f149`, `f144`, present, and all development fields (getters, 0x29, 0x2C, 0x2D, 0x30, skills).
+- Exact on fame, wage and the state nibble except for 180 players, all of them clubless with reference state 2, 3 or 4. The constructor's placeholder is 1; their state source is unknown.
+- Provisional, by name: morale, contract year and month, growth and age adjustment, dev phase, bucket and progress (creation rules unknown or drawn, K7); `team0`, `f14a`, loan end and owner, `club164`, the post-match flag, `f148` and `dev.user_club` (squad and loan steps, K3; user club, K8).
+- The record order agrees at 15,963 of 17,289 positions.

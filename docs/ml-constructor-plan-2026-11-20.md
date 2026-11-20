@@ -189,3 +189,19 @@ Stages are named K0 to K8 so that they are not confused with the C2 audit baseli
 - The World's `f144` (the u16 at `+0x144`) is equal in both runs. The run-to-run difference noted earlier in the dword at `+0x144` lies in bits the World does not hold (the high bits of bytes `+0x146` and `+0x147`).
 - The squad meter is equal in both runs, so it is deterministic, not drawn.
 - The player dev state (phase, bucket, progress) and `f148` are equal in both runs (deterministic, sources unread).
+
+## 10. K1 delivered (2026-11-20)
+
+Players and development records from the files (`platform::career_player_files`, `ml::build_players`), compared with the creation boundary by `tests/game/career_players_test.cpp`.
+
+- **Built:** 17,897 players, a superset of the reference's 17,289.
+- **Exact on every deterministic field** except fame, wage and the state nibble of the 180 clubless players whose reference state (2-4) has no known source. The test confines those differences to exactly those players.
+- **Provisional, named in `BuiltPlayers::provisional`:**
+  - K7: morale, contracts, growth and age adjustment, dev phase, bucket and progress;
+  - K3 / K8: the squad and loan fields (`team0`, `f14a`, loan end and owner, `club164`, post-match flag, `f148`) and `dev.user_club`.
+- **Open, for later stages:**
+  - the selection of clubless players (608 extra);
+  - the state source of clubless players (180 players);
+  - the order of the last 185 records;
+  - the club order of national teams (K2).
+- `career_budgets_from_files` now reads its clubs through the shared `platform::career_clubs` (no duplicated ranking code); its three budget pairs are unchanged.

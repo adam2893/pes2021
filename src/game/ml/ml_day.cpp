@@ -33,6 +33,8 @@ namespace pes::ml {
 using detail::add_record;
 using detail::day_playoffs;
 using detail::DayCtx;
+using detail::day_season_end_draw;
+using detail::day_icc_entrants;
 using detail::day_brackets;
 using detail::day_next_continental;
 using detail::day_knockouts;
@@ -352,92 +354,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // Knockout brackets: the playoff finals of regs 83 and 84, then every fixed bracket's next round (day_competitions.cpp).
   day_brackets(ctx);
 
-  // Season-end draw on the day of calendar event 0x38 (probe 40 day 174): one Random_ShuffleTeams over 16 clubs
-  // right after the morale pass, the season chain's reg 2 shuffle. shortcut: the list is not known here, so only
-  // the draws are reproduced (Below(n), ..., Below(1) with n = reg 2's row +0x30A); upgrade with the season chain.
-  {
-    bool ev38 = false;
-    if (size_t(w.day) < w.events.size()) for (uint16_t ty : w.events[size_t(w.day)]) ev38 = ev38 || ty == 0x38;
-    if (ev38 && w.reg2_teams > 0)
-      block(Block::KnockoutDraw, 2, [&] {
-        std::vector<uint32_t> placeholder(size_t(w.reg2_teams));
-        for (size_t i = 0; i < placeholder.size(); ++i) placeholder[i] = uint32_t(i);
-        pes::competition::shuffle_teams(placeholder, rng);
-      });
-  }
+  // The season-end draw on the day of event 0x38 (draws only; day_competitions.cpp).
+  day_season_end_draw(ctx);
 
-  // Season build's International Champions Cup entrants on the day of calendar event 0x32 (probe 40 day 175,
-  // ICC_SelectEntrants 0x141358BD0 read 2026-11-07; checked end to end by icc40.py): fixed picks (reg 4 winner, the
-  // user club when it is the reg 4 or reg 10 winner, champions of regs 0x11, 0x13, 0x14, 0x12 outside the reg 4
-  // winner's association, the first kind-0x45 club of the ranking table), then the champions of regs 0x15, 0x16,
-  // 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32 (invalid when the league has no played record, still counted)
-  // go through Random_ShuffleTeams and fill, from the back, up to the reg 105 + reg 107 team count; the list is then
-  // dealt (ContinentalGroups_DealByAssociation, 2 groups): reg 107 = group 0, reg 105 = group 1.
-  // shortcut: association = the league regulation the club has match records in (the game keys it differently);
-  // the user-qualification branch for a league champion with regulation +0x304 bits 30-31 == 01 is not ported (its
-  // exact meaning is not read). The lists go to World::reg_teams; the groups' fixtures are filed after the transfer
-  // area (see below).
-  bool icc_new = false;
-  {
-    bool ev32 = false;
-    if (size_t(w.day) < w.events.size()) for (uint16_t ty : w.events[size_t(w.day)]) ev32 = ev32 || ty == 0x32;
-    if (ev32) {
-      constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
-      static const int kFixedLeagues[] = {0x11, 0x13, 0x14, 0x12};
-      static const int kCand[] = {0x15, 0x16, 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32};
-      auto has_reg = [&](int id) { for (auto [rid, n] : w.regs) if (rid == id) return true; return false; };
-      int n105 = 0, n107 = 0;
-      for (auto [id, n] : w.regs) { if (id == 105) n105 = n; if (id == 107) n107 = n; }
-      std::vector<int> league_regs(std::begin(kFixedLeagues), std::end(kFixedLeagues));
-      for (int c : kCand) league_regs.push_back(c);
-      std::map<uint32_t, int> league_of;  // club -> first league regulation it has a record in
-      for (int r : league_regs)
-        for (const Match& m : w.matches)
-          if (m.reg == r) for (uint32_t h : {m.home, m.away}) if (h != kInv) league_of.emplace(h, r);
-      auto assoc = [&](uint32_t h) -> int32_t {
-        auto it = league_of.find(h);
-        return it != league_of.end() ? it->second : int32_t(0x10000 + (h & 0x3FFF));
-      };
-      const uint32_t cl_winner = cup_winner(w, 4);
-      const bool cl_known = cl_winner != kInv;
-      std::vector<uint32_t> out;
-      auto taken = [&](uint32_t h) { return std::find(out.begin(), out.end(), h) != out.end(); };
-      auto add_fixed = [&](uint32_t h) {
-        if (h == kInv || taken(h) || (cl_known && h != cl_winner && assoc(h) == assoc(cl_winner))) return;
-        out.push_back(h);
-      };
-      if (cl_known) out.push_back(cl_winner);
-      if (const Team* u = w.user_team()) if ((u->handle == cl_winner || u->handle == cup_winner(w, 10)) && !taken(u->handle)) out.push_back(u->handle);
-      for (int r : kFixedLeagues) add_fixed(league_champion(w, r));
-      for (uint32_t h : w.club_ranking) {
-        const Team* t = w.team_of(h);
-        if (t && t->kind == 0x45 && !taken(h) && !(cl_known && assoc(h) == assoc(cl_winner))) { out.push_back(h); break; }
-      }
-      std::vector<uint32_t> cands;
-      for (int r : kCand) {
-        if (!has_reg(r)) continue;
-        const uint32_t h = league_champion(w, r);
-        if (h != kInv && (taken(h) || std::find(cands.begin(), cands.end(), h) != cands.end() ||
-                          (cl_known && assoc(h) == assoc(cl_winner))))
-          continue;
-        cands.push_back(h);
-      }
-      const size_t target = size_t(n105 + n107);
-      if (!cands.empty() && target > 0)
-        block(Block::KnockoutDraw, 105, [&] {
-          pes::competition::shuffle_teams(cands, rng);
-          for (size_t i = cands.size(); i-- > 0 && out.size() < target;)
-            if (cands[i] != kInv) out.push_back(cands[i]);
-          const auto dealt = pes::competition::deal_by_association(out, 2, assoc, rng);
-          const size_t half = (dealt.size() + 1) / 2;
-          // stored reversed (FINDINGS 2026-11-06: reg 107 = group 0 reversed, reg 105 = group 1 reversed; the fixtures of
-          // probe 40 day 175 confirm the order)
-          w.reg_teams[107].assign(dealt.rbegin() + long(dealt.size() - half), dealt.rend());
-          w.reg_teams[105].assign(dealt.rbegin(), dealt.rbegin() + long(dealt.size() - half));
-        });
-      icc_new = !cands.empty() && target > 0;
-    }
-  }
+  // International Champions Cup entrants on the day of event 0x32; their fixtures are filed after the transfer area (day_competitions.cpp).
+  const bool icc_new = day_icc_entrants(ctx);
 
   // 6. Injury countdown.
   for (Player& p : w.players) p.days_out = pes::team::injury_countdown(p.days_out, days);

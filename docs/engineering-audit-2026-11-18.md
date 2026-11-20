@@ -1,6 +1,6 @@
 # Engineering audit of the C++ reconstruction (2026-11-18)
 
-Audit only. No implementation code was changed for it. Scope: `src/game`, `src/engine`, `src/platform`, `tests/`, `CMakeLists.txt`. Line numbers refer to commit 554063f.
+Audit only. No implementation code was changed for it. Scope: `src/game`, `src/engine`, `src/platform`, `tests/`, `CMakeLists.txt`. Line numbers refer to commit 554063f. (`ml_day.cpp` has since been split: see "Where the code is now" at the end.)
 
 Fidelity levels used below, as in the request:
 1. Recovered algorithm (read from the executable).
@@ -273,3 +273,20 @@ Each step is one commit. Each is checked by: full ctest with data; the five-seas
 - One ordered function per game step: once the sections are named, the long, flat sequence is the most direct encoding of the game's event order. Do not replace it with an event bus or a scheduler; the order is data the game fixes.
 - Block-level draw attribution instead of a mocked generator: tests compare against the game's own logs, not against expectations written by us.
 - Recording known mismatches as ceilings in `ml_consistency` rather than failing: it lets partly reconstructed systems be tested at all. The fix is to lower the ceilings after improvements, not to remove them.
+
+## Where the code is now (step 8, 2026-11-20)
+
+Step 8 split `src/game/ml/ml_day.cpp` without changing behaviour (each stage's five-season audit metrics, state and log byte-identical to the C2
+baseline; commits 23ee231 to f673b5b plus the cleanup commit). The `ml_day.cpp` line numbers in this and the other dated documents refer to the
+file before the split; this is where that code lives now. The public API is still `ml_day.h`; shared internals are in `ml_day_internal.h`.
+
+| File | What it holds |
+|---|---|
+| `ml_day.cpp` | `run_day` (the step's orchestration: CPU matches, morale, injuries, the step to the next stop, the year turn, player events, finance and the month turn), exhibition squads, duty stamina, `to_dev` / `from_dev` / `rating_of` |
+| `day_competitions.cpp` | the day's competition passes, called by `run_day` in its order: `day_knockout_draws`, `day_playoffs`, `day_group_stages`, `day_knockouts`, `day_next_continental`, `day_brackets`, `day_season_end_draw`, `day_icc_entrants`, and after the transfer area `day_icc_fixtures`, `day_reg106`, `day_reg108`, `day_world_cup`; `DayCtx` is in `ml_day_internal.h` |
+| `competition_rules.cpp` | tables (`reg_table`, `carried_table`), champions and cup winners, `file_match`, `association_key`, the continental knockouts and group stages, the Libertadores, Italy and two-part league playoffs, and the record helpers (`tie_winner`, `group_order`, `drop_regs`, `table_date`, `add_record`, `set_rules`) |
+| `season_switch.cpp` | the 1 July switch (`run_season_switch_pre` / `_post`), the renewal tables, `wage_rule` |
+| `winter_switch.cpp` | the 1 January step (`run_winter_switch`, `winter_development`, `winter_retirements`) and the January window (`run_winter_window_day`) |
+| `player_moves.cpp` | the transfer model's view (`transfer_world`, `store_budgets`), `apply_deals`, `club_contract_month`, the loan returns, `run_preseason_day` |
+| `user_finance.cpp` | the user club's finance (`credit_user_result`, `settle_user_finance` and helpers) |
+| `world_calendar.cpp` | the calendar (`day_number`, `date_from_day_number`, `day_of_year`, `next_stop_day`) and the World queries |

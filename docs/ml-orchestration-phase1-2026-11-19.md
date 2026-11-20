@@ -2,6 +2,9 @@
 
 > Note (2026-11-19, correction C2): the switch is now split around the build, and the stages are SeasonEnd, BeforeBuild, AfterBuild, SwitchDone,
 > SeasonStart (`src/game/ml/season_run.h`). The stage names below are the Phase 1 design as written.
+>
+> Note (2026-11-20, engineering audit step 8): `ml_day.cpp` line numbers below refer to the file at commit 9ea0559, before it was split;
+> see "Where the code is now" in `docs/engineering-audit-2026-11-18.md`.
 
 Step 7 of the engineering audit (`docs/engineering-audit-2026-11-18.md`). Phase 1 only: investigation and design. No code has changed.
 Track C. Regression baselines: `private-reference/remediation/audit5_fix3b.tsv` (metrics) and `state5_fix3b.tsv` (world and generator

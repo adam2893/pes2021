@@ -1,5 +1,8 @@
 # Duplicated state: findings before steps 5 and 6 (2026-11-18)
 
+> Note (2026-11-20, engineering audit step 8): `ml_day.cpp` line numbers below refer to the file at commit 4ea06e7 or earlier, before the
+> file was split. The code is unchanged but now spread over several files; see "Where the code is now" in `docs/engineering-audit-2026-11-18.md`.
+
 This follows the engineering audit (`docs/engineering-audit-2026-11-18.md`) and remediation steps 1 to 4. It investigates the three duplicated fields whose model copies drift (audit metrics `dup_*`). No simulation code was changed.
 
 Evidence levels:

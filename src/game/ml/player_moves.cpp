@@ -95,8 +95,6 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
   return tw;
 }
 
-// mark: summer-window deals set +0x13C bits 4 and 5 on the mover (probe 43: 41 of 41, 34 of 34, 51 of 51 movers; probe 47 preseason: 22 of 22, 28 of 28,
-// 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
 // The month a contract signed at club `team` ends in: 1 (31 January) when most of its players' contracts do, else 8 (31 August). The game's calendar is the club's league's; this is the
 // proxy the switch's regens already use (515 of 515 on probe 48). Dumps: of the movers of the July and August 2021 windows 147 of 487 permanent (30 percent), 75 of 238 loans and 64 of 159 free
 // signings (40 percent) hold a month-1 contract; the regens placed on 1 January 2023 406 of 435, on 1 July 2022 30 of 496; club players with a month-1 contract 6,356 (June 2021), 6,319 (July 2022), 6,442 (Jan 2023).
@@ -114,6 +112,8 @@ int club_contract_month(const World& w, uint32_t team) {
 void store_budgets(World& w, const pes::transfer::World& tw) {
   for (const auto& c : tw.clubs) w.teams[c.id].cpu_budget = c.budget;
 }
+// mark: summer-window deals set +0x13C bits 4 and 5 on the mover (probe 43: 41 of 41, 34 of 34, 51 of 51 movers; probe 47 preseason: 22 of 22, 28 of 28,
+// 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
 size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark) {
   for (const auto& d : deals) {
     if (d.from >= 0) {

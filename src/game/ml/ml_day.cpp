@@ -30,7 +30,6 @@
 #include "transfer/transfer_model.h"
 
 namespace pes::ml {
-using detail::add_record;
 using detail::day_playoffs;
 using detail::DayCtx;
 using detail::day_icc_fixtures;
@@ -45,11 +44,8 @@ using detail::day_knockouts;
 using detail::day_group_stages;
 using detail::day_knockout_draws;
 using detail::drop_regs;
-using detail::group_order;
 using detail::rating_of;
 using detail::set_morale;
-using detail::set_rules;
-using detail::table_date;
 using detail::tie_winner;
 namespace {
 

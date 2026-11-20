@@ -202,7 +202,7 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
   if (st.draws) std::printf(", draw years equal %zu of %zu", st.draw_eq, st.draws);
   std::printf("; wages equal %zu of %zu; returnees renewed %zu, wage equal %zu", st.wage_eq, st.wage_n, st.ret_n, st.ret_eq);
   if (summer) std::printf("; free players equal %zu of %zu", st.free_eq, st.free_n);
-  std::printf("; with the plan's own tiers: renews %zu (game %zu), of the game's %zu of them, same outcome %zu of %zu\n", st.own_total, st.renewed, st.set_eq, st.set_n, st.plan_eq, st.plan_n);
+  std::printf("; with the plan's own tiers: renews %zu (game %zu), of the game's renewals %zu of %zu, same outcome %zu of %zu\n", st.own_total, st.renewed, st.set_eq, st.set_n, st.plan_eq, st.plan_n);
   return st;
 }
 }  // namespace

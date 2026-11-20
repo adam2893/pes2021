@@ -44,8 +44,6 @@ void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonu
 namespace pes::ml {
 namespace {
 
-constexpr uint32_t kInvTeam = pes::competition::kInvalidTeamHandle;
-
 World::Finance::Entry& entry_for(World::Finance& f, int reg) {
   if (f.entries.empty()) f.entries.assign(300, {});
   for (auto& e : f.entries) if (e.reg == reg) return e;

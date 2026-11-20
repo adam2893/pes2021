@@ -105,3 +105,8 @@
 0x141354020	thunk into relocated protected code (0x1447E9090); treated as a black box, not read or used
 0x1447e9090	relocated protected code (target of thunk 0x141354020); never read, emulated or used
 0x1447e9530	relocated code behind thunk 0x1413623F0; not read yet
+0x141269400	Competition_MLSetup_Run step after MLSetup_LoadLoans; call list only (0x1414CAFF0, 0x1414C98..), role not determined (2026-11-20)
+0x141269ef0	Competition_MLSetup_Run step before MLSetup_LoadLoans; reads +0x17893F4 (start type); role not determined (2026-11-20)
+0x14126e970	Competition_MLSetup_Run late step: MapAllTeams, MapTeam, Player_SetTeamSlot; role not determined (2026-11-20)
+0x14126ff30	Competition_MLSetup_Run late step on +0x1787A9C; role not determined (2026-11-20)
+0x1412f2fe0	only caller of 0x14133DF70 (Finance_InitClub with budget reset); not read (2026-11-20)

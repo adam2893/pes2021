@@ -1,0 +1,8 @@
+$$ Probe 52 non-invasive snapshot at the ML menu (no day advanced): EditData, generator state, the exe table ranges.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "SNAP edit=%p date=%08x day=%d statep=%p\n", @$t3, dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c), poi(0x1437066a8)
+.writemem C:\games\PES2021\probe6\edit52_menu.bin @$t3 L0x1877068
+.writemem C:\games\PES2021\probe6\rdata52_menu.bin 0x1427e0000 L0x1b0000
+.writemem C:\games\PES2021\probe6\data52_menu.bin 0x1434f0000 L0x20000
+dd poi(0x1437066a8) L4
+qd

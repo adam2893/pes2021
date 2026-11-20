@@ -1,0 +1,9 @@
+$$ Breakpoints, also run on thread creation. dd52 clears ba3 again after its one dump.
+ba0 e1 0x141267040 "$$>< C:/games/PES2021/probe6/ml52.txt"
+ba1 e1 0x14156686b "$$>< C:/games/PES2021/probe6/bud52.txt"
+ba2 e1 0x1413156e0 "$$>< C:/games/PES2021/probe6/bs52.txt"
+ba3 e1 0x141304810 "$$>< C:/games/PES2021/probe6/dd52.txt"
+sxe -c "$$>< C:/games/PES2021/probe6/ct52.txt" ct
+sxd ld
+bl
+gc

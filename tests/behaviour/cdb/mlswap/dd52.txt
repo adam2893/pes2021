@@ -1,0 +1,6 @@
+$$ ML_DayDriver entry. First hit: EditData dump, generator state, .rdata 0x1427E0000 and .data 0x1434F0000 ranges, then ba3 cleared. Later hits (new threads re-arm it) only clear it.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "DAYDRIVER date=%08x day=%d n=%d\n", dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c), @$t5
+.if ((@$t5 == 0) & (@$t3 != 0)) { r $t5 = 1 ; .writemem C:\games\PES2021\probe6\edit52_dd.bin @$t3 L0x1877068 ; .writemem C:\games\PES2021\probe6\rdata52_dd.bin 0x1427e0000 L0x1b0000 ; .writemem C:\games\PES2021\probe6\data52_dd.bin 0x1434f0000 L0x20000 ; .echo DUMPED ; dd poi(0x1437066a8) L4 }
+bc 3
+gc

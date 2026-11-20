@@ -1,0 +1,7 @@
+$$ Probe 52, fresh-career capture (Gate D part 2, docs/ml-new-career-2026-11-20.md). The user creates one Club Team Lineup Master League and stops at the ML menu without advancing a day. Hardware breakpoints, all low-rate: Competition_MLSetup_Run entry (generator state), Finance_InitBudgets after its two sorts (sorted squad values and wages, team preset, tier, level byte), Competition_Season_BuildSeason entry (order only), ML_DayDriver first entry (one EditData dump, generator state, exe table ranges from memory, then cleared). No generator breakpoint.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t5 = 0
+r $t6 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct52.txt" ld:imm32
+g

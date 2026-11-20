@@ -1,0 +1,10 @@
+$$ Finance_InitBudgets at 0x14156686B, after both sorts: values r13 to rdi, wages r12 to rsi, team record in rax. Budgets before the additions follow.
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t10 = @r13
+r $t11 = @rdi
+r $t12 = @r12
+r $t13 = @rsi
+.printf "BUD team=%p handle=%08x c644=%d tier=%d level=%d tb=%d wb=%d vals=%p..%p wages=%p..%p\n", @rax, dwo(@rax), dwo(@rax+0x644), (dwo(@rax+0x63c) >> 5) & 0xf, by(@$t3+0x1789487), dwo(@$t3+0x16ecbf4), dwo(@$t3+0x16ecc08), @$t10, @$t11, @$t12, @$t13
+.if ((@$t11 > @$t10) & (@$t11 - @$t10 <= 0x400)) { .echo VALUES ; dd @$t10 L?((@$t11 - @$t10) / 4) }
+.if ((@$t13 > @$t12) & (@$t13 - @$t12 <= 0x400)) { .echo WAGES ; dd @$t12 L?((@$t13 - @$t12) / 4) }
+gc

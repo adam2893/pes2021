@@ -1,0 +1,5 @@
+$$ Competition_MLSetup_Run entry: generator state (four dwords at the state pointer), EditData base, ML date and day word.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "MLSETUP edit=%p date=%08x day=%d statep=%p\n", @$t3, dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c), poi(0x1437066a8)
+.if (poi(0x1437066a8) != 0) { dd poi(0x1437066a8) L4 }
+gc

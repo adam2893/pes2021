@@ -188,4 +188,5 @@
 0x1413b80df	site	Competition_SlotPick_FillCountry@loop_start	probable	no	start of the country-fill loop Ghidra drops as unreachable (after the standings call)
 0x1413b8208	site	Competition_SlotPick_FillCountry@loop_next	probable	no	next-club step of the country-fill loop (disassembly read 2026-11-18)
 0x14298a270	table	Finance_BudgetLevelFactor	probable	no	5 floats {0.5, 0.7, 1.0, 5.0, 20.0} indexed by EditData +0x1789487; scales both starting budgets in Finance_InitBudgets (file values, 2026-11-20)
-0x143509800	global	Finance_BudgetTopCount	guess	no	float 16.0 in .data (writable) divides the top-16 wage sum in Finance_InitBudgets; file value only, the run-time value is not checked (2026-11-20)
+0x143509800	global	Finance_BudgetTopCount	probable	no	float 16.0 in .data (writable) divides the top-16 wage sum in Finance_InitBudgets; the same 16.0 in memory in all three probe 52 careers (2026-11-20)
+0x14156686b	site	Finance_InitBudgets@after_sorts	probable	no	instruction after the two sorts; rax = team record, r13..rdi = sorted squad values, r12..rsi = sorted wages (probe 52 breakpoint, 2026-11-20)

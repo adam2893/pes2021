@@ -1,0 +1,4 @@
+$$ Competition_Season_BuildSeason entry: order only.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "BUILDSEASON date=%08x day=%d\n", dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c)
+gc

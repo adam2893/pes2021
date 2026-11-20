@@ -243,7 +243,9 @@ function	ContractExpiry_PostMove	0x140fcfaf0	0x140fcfaf0	40 55 56 57 41 54 41 55
 function	Retirement_PostPlayerLeaves	0x140fd0f20	0x140fd0f20	48 8B C4 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 F0 FE FF FF FF
 function	Retirement_YouthPath	0x140fd1a30	0x140fd1a30	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00 48 C7 45 07 FE FF FF FF 4C 8B F9
 function	Random_MT_Variant3	0x1411d3810	0x1411d3810	40 53 48 83 EC 20 8B 01 41 B9 70 02 00 00
+function	Competition_ClubSlot_FindLeagueSlot	0x14125fe50	0x14125fe50	40 55 56 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 48 8B F2 48 8B F9
 function	Competition_MLSetup_SwapUserClubDivision	0x141262300	0x141262300	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 D0 00 00 00 48 8B F9
+function	Competition_MLSetup_ClubSlot	0x141263b40	0x141263b40	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B0 00 00 00 4C 8B F2
 function	MLSetup_InitModeKind	0x1412643e0	0x1412643e0	48 89 5C 24 18 48 89 6C 24 20 56 57 41 57 48 83 EC 20 48 8B E9 E8 ?? ?? ?? ?? 48 8B D8
 function	Competition_ML_SkipRegulation	0x1412645b0	0x1412645b0	48 89 5C 24 10 56 48 83 EC 20 0F B7 DA E8 ?? ?? ?? ?? 33 C9
 function	Competition_MLSetup_SelectRegulations	0x141264880	0x141264880	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C8 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 F0 4C 8B F1 48 8D 99 B4 01 00 00
@@ -427,6 +429,7 @@ function	Competition_Regulation_AddRoundIndex	0x1414c9db0	0x1414c9db0	33 C0 4C 8
 function	Competition_Regulation_SetTeamAt	0x1414ca040	0x1414ca040	0F B7 81 0A 03 00 00 83 E0 7F 3B D0
 function	Competition_Country_IndexFromCode	0x1414cc9c0	0x1414cc9c0	40 55 48 8D 6C 24 A9 48 81 EC E0 00 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 47 44 0F B7 C1
 function	Competition_LeagueRegulationList	0x1414ccd10	0x1414ccd10	48 89 5C 24 20 55 57 41 56 48 83 EC 20 48 8B D9
+function	Competition_Slot_ListRegulations	0x1414ce170	0x1414ce170	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 56 48 81 EC 30 01 00 00
 function	Competition_ChampionCountryOrder	0x1414cebc0	0x1414cebc0	48 89 5C 24 18 48 89 6C 24 20 57 48 83 EC 50 48 8B 05 ?? ?? ?? ??
 function	Competition_Regulation_ChildrenByPeriod	0x1414cee10	0x1414cee10	40 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 44 24 40 FE FF FF FF
 function	EntryTable_Get	0x1414d6290	0x1414d6290	83 FA 7B 73 ?? 8B D2 0F B7 84 51 68 A1 05 00
@@ -439,6 +442,7 @@ function	Pesdb_LoadTables	0x1414f2460	0x1414f2460	48 8B C4 55 41 54 41 55 41 56 
 function	Competition_RegulationLoader_ParseRecord	0x1414f7e80	0x1414f7e80	48 89 5C 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 02
 function	Derby_Pack	0x1414fd750	0x1414fd750	4C 8B D1 45 85 C0 75 ?? 0F B7 42 08
 function	Competition_KickoffConfig_Get	0x1414fdbc0	0x1414fdbc0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 54 41 56 41 57 4C 8D 25 ?? ?? ?? ??
+function	Competition_KickoffConfig_CopyRow	0x1414fdd60	0x1414fdd60	81 F9 A5 00 00 00 73 ?? 8B C1 48 69 C8 08 01 00 00
 function	Competition_KickoffConfig_CopyAll	0x1414fdde0	0x1414fdde0	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 88 54 24 10 57 41 54 41 55 41 56 41 57 48 81 EC 30 01 00 00
 function	Lineup_SortPicks	0x1414ff560	0x1414ff560	48 3B CA 0F 84 ?? ?? ?? ?? 48 89 5C 24 20
 function	Lineup_CandidateLess	0x1414ffe80	0x1414ffe80	40 55 57 41 54 4C 8B 05 ?? ?? ?? ??

@@ -94,6 +94,7 @@ function	Competition_Regulation_GetTeamAt	0x140a9d150	0x140a9d150	0F B7 81 0A 03
 function	Team_GetParentClub	0x140a9d420	0x140a9d420	8B 81 28 06 00 00 89 02 48 8B C2 C3
 function	Date_DaysBetween	0x140ac53d0	0x140ac53d0	48 83 EC 18 44 0F B7 12 4C 8B C9 0F B7 09
 function	Competition_SetupMap_GetTeam	0x140adf660	0x140adf660	45 8B 19 4C 8B D1 41 83 FB 30 73 ??
+function	Player_LoadDerivedFields	0x140af2da0	0x140af2da0	40 55 53 56 57 41 54 41 56 41 57 48 8B EC 48 83 EC 30 49 8B F1
 function	Match_GetTeamBySide	0x140b00840	0x140b00840	49 63 C0 8B 4C 81 14 48 8B C2 89 0A
 function	Lineup_CriterionC1	0x140b51c90	0x140b51c90	40 53 48 83 EC 20 48 8B D9 C7 44 24 40 00 00 00 00 8B CA E8 ?? ?? ?? ?? 8B D0 4C 8D 44 24 40 48 8B CB E8 ?? ?? ?? ?? 8B 44 24 40
 function	Random_MT_BoundedDraw	0x140ed46c0	0x140ed46c0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 0F 1F 00 48 8B 1F
@@ -275,6 +276,7 @@ function	Competition_Season_EventDriver	0x141314fc0	0x141314fc0	48 89 4C 24 08 5
 function	Competition_Season_BuildSeason	0x1413156e0	0x1413156e0	4C 89 44 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F8 FE FF FF FF
 function	Team_RecountRoster	0x141317dd0	0x141317dd0	48 89 5C 24 08 48 8B 05 ?? ?? ?? ?? 48 8D 91 50 01 00 00
 function	ML_FameAwards_Winners	0x14131f430	0x14131f430	41 54 41 55 41 56 41 57 48 83 EC 48 4C 8B E2
+function	Competition_MLSetup_SetFame	0x1413209f0	0x1413209f0	40 53 55 56 48 83 EC 20 E8 ?? ?? ?? ?? 33 ED
 function	ML_PostMatch_MoralePass	0x141321110	0x141321110	48 8B C4 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC F0 00 00 00 48 C7 45 BF FE FF FF FF
 function	Competition_Ranking_SetClubTiers	0x141322190	0x141322190	40 53 55 56 48 83 EC 20 E8 ?? ?? ?? ?? 33 DB
 function	Competition_Ranking_AssignClubRanks	0x141322300	0x141322300	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 E8 ?? ?? ?? ?? 4C 8B 78 48 49 81 C7 A8 05 67 01
@@ -464,6 +466,7 @@ function	Competition_Regulation_GetLeagueValue	0x14150b7d0	0x14150b7d0	48 89 5C 
 function	Competition_Regulation_GetEntryKeys	0x14150c930	0x14150c930	48 89 5C 24 20 66 89 4C 24 08 55 57
 function	Team_ClassOfKind	0x14150d4c0	0x14150d4c0	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 13
 function	Club_FanCount	0x14150e950	0x14150e950	89 4C 24 08 55 53 56 57 41 55 41 56 41 57 48 8B EC 48 83 EC 50
+function	Player_CreationFame	0x14150ec40	0x14150ec40	40 53 48 83 EC 40 48 8B D9 8B 0D ?? ?? ?? ??
 function	Competition_Team_GetLeagueRegulation	0x141510280	0x141510280	48 89 4C 24 08 41 54 41 55 41 56 48 83 EC 40
 function	Competition_Tie_FirstLegMatchId	0x141510b30	0x141510b30	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 8B F9 E8 ?? ?? ?? ?? 8B CF
 function	Finance_BonusExclusionD	0x141510f00	0x141510f00	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 89 54 24 10 57 41 54 41 55 41 56 41 57 48 83 EC 20
@@ -471,6 +474,7 @@ function	Competition_Regulation_KindOf	0x141512d00	0x141512d00	40 53 48 83 EC 20
 function	NationalTeam_GetDutyDate	0x141512d70	0x141512d70	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 78 48
 function	Competition_Match_TieOutcome	0x141514cd0	0x141514cd0	48 89 5C 24 08 44 88 44 24 18 89 54 24 10
 function	Competition_Match_ResultKind	0x141515300	0x141515300	40 53 56 57 48 83 EC 30 8B F1 E8 ?? ?? ?? ??
+function	Player_ClassCapped	0x141517bc0	0x141517bc0	48 83 EC 28 8B 15 ?? ?? ?? ?? 48 8B 41 2C
 function	Competition_Entries_FindTeamByHandleId	0x1415184e0	0x1415184e0	48 89 5C 24 08 48 89 6C 24 10 56 57 41 54 41 56 41 57 48 83 EC 30 4D 8B E0
 function	Team_IdOfHandle	0x1415185e0	0x144adc120	8B 11 89 D1 8B 05 ?? ?? ?? ?? 31 C1
 function	Competition_Entries_CollectHandles	0x141519300	0x141519300	40 55 57 41 54 41 55 41 57 48 83 EC 20
@@ -545,12 +549,14 @@ function	Finance_AddWageBudget	0x1415659d0	0x1415659d0	40 53 48 83 EC 20 48 8B D
 function	Finance_AddTransferBudget	0x141565d90	0x141565d90	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 40 48 8B 03 85 C0 75 ?? 33 C9 EB ?? B9 FF E0 F5 05 3B C1 7D ?? BA 01 1F 0A FA 8B C8 3B C2 0F 4E CA 41 8B 90 F4 CB 6E 01
 function	Finance_GateAmount	0x141565e00	0x141565e00	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 8B EA 48 8B D9 E8 ?? ?? ?? ??
 function	Finance_InitBudgets	0x141566150	0x141566150	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00 48 C7 45 0F FE FF FF FF 48 8B F1
+function	Finance_Player_BaseValue	0x141566ad0	0x141566ad0	48 89 4C 24 08 48 83 EC 28 41 B8 02 00 00 00
 function	Finance_ItemSchedule	0x141566b50	0x141566b50	4C 8D 0D ?? ?? ?? ?? 33 D2 4D 8B C1 0F 1F 40 00 41 39 08 74 ?? FF C2 49 83 C0 08 83 FA 06
 function	Finance_Helper_66B80	0x141566b80	0x141566b80	48 83 EC 28 E8 ?? ?? ?? ?? 48 8B 48 48 0F B6 81 87 94 78 01
 function	Finance_PrizeForStage	0x141566f10	0x141566f10	40 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 89 74 24 58 48 8B FA 0F B7 D9
 function	Finance_PrizePayoutValue	0x1415670e0	0x1415670e0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 40 0F 29 74 24 30 48 8B FA
 function	Finance_MatchBonus	0x1415671e0	0x1415671e0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B DA 8B F9 E8 ?? ?? ?? ?? 48 8B CB
 function	Finance_Helper_672B0	0x1415672b0	0x1415672b0	66 0F 6E C9 0F 57 C0 0F 5B C9 F3 0F 59 0D ?? ?? ?? ??
+function	Finance_Player_ValueFactor	0x141567300	0x141567300	89 54 24 10 48 89 4C 24 08 48 83 EC 78 8B 05 ?? ?? ?? ??
 function	Finance_MatchBonusAmount	0x141567540	0x141567540	40 53 55 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? 0F B7 17
 function	Finance_SeasonFigureA	0x141567ca0	0x141567ca0	89 4C 24 08 48 83 EC 28 E8 ?? ?? ?? ?? 48 8B 48 48
 function	Finance_SeasonValue	0x141567d00	0x141567d00	89 4C 24 08 57 48 83 EC 20 E8 ?? ?? ?? ?? 48 8B 78 48
@@ -560,6 +566,7 @@ function	Finance_Player_WageValue	0x1415681c0	0x1415681c0	40 56 41 57 48 83 EC 3
 function	Finance_Player_WageFactor	0x141568570	0x141568570	89 54 24 10 57 48 83 EC 70 48 8B 41 2C
 function	Finance_AddToItem	0x141568950	0x141568950	48 8B C4 56 57 41 55 41 56 41 57 48 83 EC 60 48 C7 40 B8 FE FF FF FF
 function	Finance_Helper_68BB0	0x141568bb0	0x141568bb0	40 53 56 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? 48 8B 58 48
+function	Finance_Player_StarTerms	0x141568d00	0x141568d00	48 89 4C 24 08 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 9C 24 88 00 00 00
 function	Finance_Player_Value	0x141569090	0x141569090	48 89 4C 24 08 53 56 57 41 57 48 83 EC 38
 function	Finance_MirrorFans	0x1415698a0	0x1415698a0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 0B 48 8B 50 48 85 C9 75 ?? 89 8A 28 CC 6E 01
 function	Finance_InitClub	0x1415698f0	0x1415698f0	48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 70 48 C7 40 A8 FE FF FF FF 48 89 58 10 48 89 68 18 48 89 70 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 68 48 89 54 24 38

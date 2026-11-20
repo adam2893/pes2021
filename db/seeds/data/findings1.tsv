@@ -193,3 +193,5 @@
 0x14256ae1c	const	Float_One_14256AE1C	confirmed	no	float 1.0 (file); Finance_InitBudgets tier term 1.0 - tier/10 (2026-11-20)
 0x142588210	const	Float_Ten_142588210	confirmed	no	float 10.0 (file); Finance_InitBudgets divides the tier by it (2026-11-20)
 0x142565600	const	Float_Half_142565600	confirmed	no	float 0.5 (file); Finance_InitBudgets adds it to the tier term (2026-11-20)
+0x14298a450	table	Finance_PositionValueAdj	confirmed	no	13 floats by registered position (GK -0.6, CB/SB 0, DMF..AMF 0.1, wings and forwards 0.15) added to the player value factor (file values, 2026-11-20)
+0x1425c50fc	const	Float_27_1425C50FC	confirmed	no	float 27.0; the player value scales by (27 / age)^2 (2026-11-20)

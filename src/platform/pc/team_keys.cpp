@@ -88,6 +88,8 @@ std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, co
   return out;
 }
 
+bool is_ml_team(uint32_t team_id) { return !kNotMl.count(team_id); }
+
 std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs) {
   const auto tb = vfs.read("common/etc/pesdb/Team.bin");
   const auto teams = pesdb::parse_teams(tb.data(), tb.size());
@@ -111,6 +113,7 @@ std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs) {
     std::stable_sort(v.begin(), v.end(), [](const auto* a, const auto* b) { return a->name < b->name; });
     for (const auto* t : v) add(t->id);
   };
+  // shortcut: vanilla club order (26 league ids, then categories) inferred from dumps, not read; replace with the team-map code (docs/ml-constructor-plan-2026-11-20.md section 12)
   // Competition ids: England, Italy, Spain, France, Netherlands, Portugal, Brazil, Argentina D1; the three fake PES
   // leagues; Chile; England, Spain, France, Italy D2; Belgium, Russia, Switzerland, Turkey, Colombia, China,
   // Scotland, Denmark, Thailand; Brazil D2.

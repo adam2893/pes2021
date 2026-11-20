@@ -29,6 +29,7 @@ struct CareerPlayer {      // one Player.bin record, with what the setup derives
 
 struct CareerClub {
   int rank_byte = 0;               // club_rank_byte of its rank in the club ranking built from the files (0 = not ranked)
+  uint32_t rank = 0;               // its rank in that ranking (1 = best; 0 = not ranked)
   int tier = 0;                    // Team.bin tier
   uint32_t preset = 0;             // Team.bin preset transfer budget (team record +0x644)
   std::vector<uint32_t> roster;    // PlayerAssignment roster, player ids

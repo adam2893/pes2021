@@ -2579,3 +2579,68 @@ Unresolved or provisional:
 - Exact on fame, wage and the state nibble except for 180 players, all of them clubless with reference state 2, 3 or 4. The constructor's placeholder is 1; their state source is unknown.
 - Provisional, by name: morale, contract year and month, growth and age adjustment, dev phase, bucket and progress (creation rules unknown or drawn, K7); `team0`, `f14a`, loan end and owner, `club164`, the post-match flag, `f148` and `dev.user_club` (squad and loan steps, K3; user club, K8).
 - The record order agrees at 15,963 of 17,289 positions.
+
+## 2026-11-21: constructor stage K2, team records from installed data; the club slot rule (Track B/C, Gate D)
+
+`platform::career_team_files` (`src/platform/pc/career_files.cpp`) reads the team inputs and `ml::build_teams` (`src/game/ml/career_teams.cpp`) builds the 659 team records, the club ranking table and the rank bytes. Checked by `tests/game/career_teams_test.cpp` against probe 52 Arsenal run 1 at the 1 July 2020 creation boundary, through `compare_worlds`.
+
+**Team record layout at creation** (**confirmed**, data; identical on probe 52 runs 1 and 2, the run 3 Vasco menu dump and probe 38):
+- records 0-554 are the 555 clubs in `ml_club_records` order;
+- records 555-656 are the 102 nations, grouped by their club slot (0 UEFA, 1 CAF, 2 CONCACAF, 3 CONMEBOL, 4 AFC and OFC) and ordered by English name in byte order within a group (Côte d'Ivoire after Cameroon);
+- records 657-658 are THE OLD BOYS (4971) and WORLD SELECTION (5129), slot 0x7B, in Team.bin order;
+- the order does not depend on the user's club (Arsenal and Vasco give the same 659 handles).
+
+**The club slot (team `+0x41C & 0x7F`, the World's `kind`).** `Competition_MLSetup_MapTeam` `0x141266490` stores the result of `Competition_MLSetup_ClubSlot` `0x141263B40` (**probable**, Ghidra decompile):
+1. Collect every key from 0 to 0x7A of the EditData entry table (`+0xD0BD04`) whose list holds the team id, in key order.
+2. Remap them: 16 becomes 0x45 and 17 becomes 0x49 unless EditData `+0x1789466` is set (it is 1 in every dump read); 26, 27, 28, 67 and 74 become 0x49; 30 becomes 0x46; 71 becomes 0x45; 76 to 80 are dropped; the others stay.
+3. `Competition_ClubSlot_FindLeagueSlot` `0x14125FE50` returns the first value that is a league slot. A slot is a league slot when one of its regulations passes `Competition_Regulation_IsLeagueType` `0x1414CF750`. The slot's regulations are the `Competition_KickoffConfig_Table` rows whose `+4` key equals the slot (`Competition_Slot_ListRegulations` `0x1414CE170`, through `Competition_KickoffConfig_CopyRow` `0x1414FDD60` and `Competition_KickoffConfig_RowCount` `0x1414FE1E0`, 165 rows). The test passes when the regulation is live and its type (`+0x308 >> 23 & 0x3F`) is below 16 with its bit set in 0xF9C2.
+4. Otherwise the first of 0x45, 0x46 and 0x49 (the European, Asian and Latin American pools); otherwise the first value; with no value, 0x7B.
+
+On the dump's own entry table and regulation types the rule gives 659 of 659 slots. **confirmed** (data).
+
+**The rule's inputs from files** (**probable**: 659 of 659 slots on all four dumps):
+- Entry keys of a club: each kick-off table row gives its regulation a key (row `+4`). The regulation's competition (CompetitionRegulation.bin `+0x08`) lists its clubs in CompetitionEntry.bin.
+- Team.bin category 2, 6 and 7 add keys 69, 73 and 75. In the dump, keys 69, 73 and 75 are not CompetitionEntry lists.
+- A nation adds its confederation key from Country.bin. Country.bin has 214 records of 1,420 bytes; the country id is bits 10-18 and the confederation is byte 5. The key map is 2 to 0, 5 to 1, 6 to 2, 4 to 3, and both 3 and 7 to 4. **probable**, 102 of 102; only New Zealand has 7.
+- **League keys:** a key is a league key when one of its regulations has CompetitionRegulation.bin bits 143-144 non-zero.
+  - These bits are non-zero for exactly the 39 regulations whose in-memory type passes the league test, among the 199 live regulations. **probable** as a test; the field's own meaning is a guess.
+  - The 26 league keys are 7-18, 50-53, 88, 91, 94, 96, 99, 102, 105, 114, 119 and 122.
+
+**Other Team.bin mappings:**
+- Bit 671 is set on exactly the 102 nations, which are the teams with `+0x420` bits 26-28 = 1. **probable**: 659 of 659, but several other bits separate the same set, and this one sits among the team flags.
+- WORLD SELECTION holds class 2 (`0x8000000`) in memory. No Team.bin field gives it; the source is not known.
+- Stadium: the u16 at byte `0x3C` is copied for 656 teams. The 3 AFC clubs that hold 0 (71200, 71205, 71212) have 29 in memory. **guess** that an id outside the stadium table becomes 29.
+- Parent `+0x628`: invalid for all 659 teams at creation. **confirmed** (data).
+
+**Result** (`career_teams_test`):
+
+| Field | Equal | Of |
+|---|---|---|
+| order and handles | 659 | 659 |
+| kind | 659 | 659 |
+| national | 659 | 659 |
+| roll_skipped | 659 | 659 |
+| country | 659 | 659 |
+| tier | 659 | 659 |
+| stadium | 659 | 659 |
+| parent | 659 | 659 |
+| user | 659 | 659 |
+| non_club | 658 | 659 |
+| club ranking table | 1 | 1 |
+| rank bytes | 555 | 555 |
+
+- The one `non_club` difference is World Selection, and the test confines the difference to it.
+- Rosters, formation positions and slots are provisional (K3, K4).
+
+**Player record order** with the K2 team order (all 659 teams, each roster in PlayerAssignment squad order, then the rest in Player.bin order):
+- 16,081 of 17,289 positions agree. With the K1 clubs-only order it was 15,963.
+- With the reference's player membership, the team part (17,104 records) agrees exactly.
+- The remaining differences come from the clubless-player selection: the nations' rosters add 1,440 players who are in no club roster, from 98 nations, and the game keeps only some of them. The 185-record tail also differs.
+- The 1,934 clubless players are now listed in `BuiltPlayers::selection_unresolved`. No career operation may use them as confirmed members until the selection rule is read.
+
+**Code changes:**
+- `KickoffRow::key` (row `+4`) is read by the existing replayer.
+- `pesdb::Team` gains `national` and `stadium`; `CompetitionRegulation` gains `league_bits`; `pesdb::Country` and `parse_countries` are new.
+- `platform::is_ml_team` is added.
+- `CareerClub::rank` is added.
+- `career_player_files` takes the full team record order.

@@ -41,6 +41,10 @@ struct BuiltPlayers {
   std::vector<pes::team::DevSamplePlayer> dev;   // parallel to players
   std::set<std::string> provisional;             // compare_worlds field names holding placeholders (pass to compare_worlds)
   size_t state_unknown = 0;                      // players without a club: their state nibble (1 to 4 in the game) is a placeholder 1
+  // Ids of the players without a club. The creation keeps only some of them (1,326 of 1,934 in probe 52) by a rule not known, so no file
+  // field separates the kept ones: these players are not confirmed members of the career. Squads, transfers, the youth intake and
+  // competition selection must not use them until the rule is read (the K3 decision).
+  std::set<uint32_t> selection_unresolved;
 };
 
 // `clubs`: every ranked club (rank byte and tier for the fame and wage at the file club).

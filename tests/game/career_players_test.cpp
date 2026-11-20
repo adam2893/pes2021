@@ -5,7 +5,8 @@
 // Asserted: every player and dev field outside BuiltPlayers::provisional equals the reference for every player both hold, except fame, wage
 // and the state nibble of players whose reference state is 2, 3 or 4 (players without a club whose state source is not known; the
 // constructor's placeholder is 1): their differences are counted and must be confined to them. The players only one side holds and the
-// record order are reported, not asserted (the creation's selection of players without a club, and their order, are not known yet).
+// record order are reported, not asserted (the creation's selection of players without a club, and their order, are not known yet). The
+// record order follows the K2 team record order (all 659 teams).
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -19,7 +20,6 @@
 #include "ml/world_diff.h"
 #include "pc/career_files.h"
 #include "pc/editdata.h"
-#include "pc/team_keys.h"
 #include "vfs/vfs.h"
 
 using namespace pes;
@@ -39,12 +39,14 @@ int main() {
   v.mount_game(data);
   const std::string exe = std::string(data) + "/../PES2021.exe";
   const auto clubs = platform::career_clubs(v, exe);
-  const auto files = platform::career_player_files(v, exe, clubs, platform::ml_club_records(v));
+  const auto files = platform::career_player_files(v, exe, clubs, platform::career_team_files(v, exe, clubs).record_order);
   const ml::BuiltPlayers b = ml::build_players(files, clubs);
   ml::World got;
   got.players = b.players;
   got.dev = b.dev;
-  std::printf("players built %zu (reference %zu); without a club (state placeholder) %zu\n", got.players.size(), ref.players.size(), b.state_unknown);
+  std::printf("players built %zu (reference %zu); without a club (state placeholder, selection unresolved) %zu\n", got.players.size(), ref.players.size(),
+              b.state_unknown);
+  CHECK(b.selection_unresolved.size() == b.state_unknown);
 
   size_t order_same = 0;
   for (size_t i = 0; i < ref.players.size() && i < got.players.size(); ++i) order_same += ref.players[i].id30 == got.players[i].id30;

@@ -15,6 +15,7 @@ namespace pes::competition {
 // 0x2E 0x2F 0x30 0x33 0x34 0x35 0x36.
 struct KickoffRow {
   int id = 0;
+  int key = 0;              // row +4: the regulation's entry-table key (club slot), read by 0x1414CE170 through 0x1414FDD60
   uint32_t share = 0xFFFFFFFFu;
   std::map<int, std::vector<int>> lists;
   std::vector<int> prizes;  // row +0x18 pointer / +0x20 count: the stage prize list (units of 100 EUR), best first

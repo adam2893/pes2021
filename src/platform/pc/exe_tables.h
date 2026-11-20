@@ -50,6 +50,7 @@ std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir);
 
 // True when exe is the pinned PES2021.exe (FINDINGS section 1: 458,739,200 bytes), checked by size and a 64-bit FNV-1a hash of the
 // whole file. Every address in this file belongs to that build.
+// shortcut: tables are read at the pinned build's addresses; other builds (Football Life's patched exe) need signature lookup (docs/ml-constructor-plan-2026-11-20.md section 12).
 bool exe_is_pinned(const std::string& exe);
 
 // Everything the Master League day driver reads from the exe (rating, development, roll, boost, rival pairs). Returns empty tables

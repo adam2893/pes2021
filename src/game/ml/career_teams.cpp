@@ -1,0 +1,64 @@
+#include "ml/career_teams.h"
+
+#include <algorithm>
+
+namespace pes::ml {
+
+int club_slot(const std::vector<int>& keys, const std::set<int>& league_keys, bool own_fake_slots) {
+  std::vector<int> v;
+  for (int k : keys) {
+    if (k == 16) v.push_back(own_fake_slots ? k : 69);
+    else if (k == 17) v.push_back(own_fake_slots ? k : 73);
+    else if (k == 26 || k == 27 || k == 28 || k == 67 || k == 74) v.push_back(73);
+    else if (k == 30) v.push_back(70);
+    else if (k == 71) v.push_back(69);
+    else if (k >= 76 && k <= 80) continue;
+    else v.push_back(k);
+  }
+  if (v.empty()) return kNoSlot;
+  for (int x : v) if (league_keys.count(x)) return x;
+  for (int x : v) if (x == 69 || x == 70 || x == 73) return x;
+  return v[0];
+}
+
+BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<TeamFile>& others, const std::set<int>& league_keys,
+                       uint32_t user_team, bool own_fake_slots) {
+  BuiltTeams b;
+  // squads and loans (K3), formations (K4)
+  b.provisional = {"team.roster", "team.pos", "team.slots"};
+  struct Row { const TeamFile* f; int slot; };
+  std::vector<Row> order;
+  for (const TeamFile& f : clubs) order.push_back({&f, club_slot(f.keys, league_keys, own_fake_slots)});
+  std::vector<Row> nations, rest;
+  for (const TeamFile& f : others) (f.national ? nations : rest).push_back({&f, club_slot(f.keys, league_keys, own_fake_slots)});
+  std::stable_sort(nations.begin(), nations.end(), [](const Row& a, const Row& c) { return a.slot != c.slot ? a.slot < c.slot : a.f->name < c.f->name; });
+  order.insert(order.end(), nations.begin(), nations.end());
+  order.insert(order.end(), rest.begin(), rest.end());
+
+  for (const Row& r : order) {
+    const TeamFile& f = *r.f;
+    Team t;
+    t.handle = f.id << 14 | uint32_t(b.teams.size());
+    t.kind = r.slot;
+    t.user = user_team != 0 && f.id == user_team;
+    // +0x420 bits 26-28: 1 for the nations (Team.bin bit 671). World Selection holds 2 in the game; no file source for that is known,
+    // so the special sides stay 0 here (one listed difference).
+    t.national = f.national;
+    t.non_club = f.national;
+    t.roll_skipped = t.non_club || t.kind == kNoSlot;
+    t.country = f.country;
+    t.tier = f.tier;
+    // shortcut: guess (3 cases, all AFC clubs): a stadium id of 0 is not in the stadium table and the game holds 29 instead.
+    t.stadium = f.stadium == 0 ? 29 : f.stadium;
+    t.parent = 0xFFFFFFFFu;  // no team has a parent at creation (659 of 659)
+    if (f.rank) b.club_rank_byte[t.handle] = f.rank_byte;
+    b.teams.push_back(std::move(t));
+  }
+  std::vector<std::pair<uint32_t, uint32_t>> ranked;  // rank, handle
+  for (size_t i = 0; i < order.size(); ++i) if (order[i].f->rank) ranked.push_back({order[i].f->rank, b.teams[i].handle});
+  std::sort(ranked.begin(), ranked.end());
+  for (const auto& [r, h] : ranked) b.club_ranking.push_back(h);
+  return b;
+}
+
+}  // namespace pes::ml

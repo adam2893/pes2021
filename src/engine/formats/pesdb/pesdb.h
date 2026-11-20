@@ -1,4 +1,4 @@
-// pesdb table readers (Player, Team, Competition, CompetitionEntry, CompetitionKind, CompetitionRegulation).
+// pesdb table readers (Player, Team, Competition, CompetitionEntry, CompetitionKind, CompetitionRegulation, Country).
 // Format-level records only: unknown bytes are kept raw, not named. Notes: docs/formats/pesdb.md
 // Field layouts come from FootballLife (MIT, Matozanato); see CREDITS.md.
 #pragma once
@@ -24,7 +24,7 @@ uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned wid
 
 constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
                  kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352, kDerbySize = 12,
-                 kAssignmentSize = 16;
+                 kAssignmentSize = 16, kCountrySize = 1420;
 
 struct Player {  // Player.bin record, 312 bytes
   uint32_t loan_owner = 0;     // +0x04, owning club team id, 0 = no loan (probable: probes 22/23)
@@ -61,6 +61,12 @@ struct Team {  // Team.bin record, 1532 bytes
   // 659 of 659 clubs (probe 52). Widths 22 to 24 all fit (bits 22 and 23 are 0 in every record); the top byte of that u32 is
   // another field whose meaning is not known.
   uint32_t preset_transfer = 0;
+  // Bit 671: set on exactly the 102 national teams, clear on the 557 other ML teams (probable: probe 52, 659 of 659 against
+  // team record +0x420 bits 26-28 == 1). Several other bits also separate them; this one sits among the team flags.
+  // shortcut: chosen among several bits that fit vanilla data; read where team +0x420 bits 26-28 are set (docs/ml-constructor-plan-2026-11-20.md section 12)
+  bool national = false;
+  // u16 at byte 0x3C -> team record +0x294, the home stadium (confirmed for 656 of 659; the 3 records holding 0 are 29 in memory).
+  uint16_t stadium = 0;
   std::string name;          // +0x170, 70 bytes
   std::vector<uint8_t> raw;
 };
@@ -97,6 +103,12 @@ struct PlayerAssignment {  // PlayerAssignment.bin record, 16 bytes: one player 
   uint32_t order = 0;      // dword at +0xC bits 10-15 (squad order; first 11 start)
 };
 
+struct Country {  // Country.bin record, 1420 bytes (214 records)
+  uint16_t id = 0;            // bits 10..18: the country id Team.bin bit 562 and Player.bin bit 233 use (probable: 102 of 102 nations)
+  uint8_t region = 0;         // byte 4: 1 Asia, 2 Europe, 3 Africa, 4 North America, 5 South America, 6 Oceania (guess, from names)
+  uint8_t confederation = 0;  // byte 5: 2 UEFA, 3 AFC, 4 CONMEBOL, 5 CAF, 6 CONCACAF, 7 OFC (probable: the nations' ML kinds, 102 of 102)
+};
+
 struct CompetitionKind {  // CompetitionKind.bin record, 88 bytes
   uint8_t id = 0;        // +0, 1..9
   std::string name;      // +0x04, 61 bytes (Japanese UTF-8)
@@ -113,6 +125,9 @@ struct CompetitionRegulation {  // CompetitionRegulation.bin record, 2352 bytes
   bool seeded = false;   // +0x0b bit 6
   uint8_t ml_class = 0;  // 6 bits at bit 108 (+0x0d bit 4); meaning unknown, 49-53 on the KONAMI rows
   uint8_t date_mode = 0; // 3 bits at bit 137 (+0x11 bit 1); the fixture-date filter mode (in-memory +0x300 >> 29)
+  // 2 bits at bit 143: non-zero exactly for the regulations whose in-memory type (+0x308 >> 23 & 0x3F) passes the league test of
+  // 0x1414CF750 (mask 0xF9C2), over the 199 live regulations of probe 52 (probable as a test; the field's own meaning is a guess).
+  uint8_t league_bits = 0;
   std::string name_en;   // +0x1e0 (one of ~12 language slots)
   std::string code;      // +0x41f, 32 bytes, e.g. "ENGLAND_D1_LEAGUE"
   std::vector<uint8_t> raw;
@@ -133,5 +148,6 @@ std::vector<PlayerAssignment> parse_assignments(const uint8_t* data, size_t size
 std::vector<Derby> parse_derbies(const uint8_t* data, size_t size);
 std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
 std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);
+std::vector<Country> parse_countries(const uint8_t* data, size_t size);
 
 }  // namespace pes::pesdb

@@ -39,7 +39,11 @@ stored value, not a birth date (guess, from the +15 offset).
 
 ## Team (1532 bytes)
 
-id u32 +0x08 (probable), name 70 bytes at +0x170 (probable, English slot), first dword +0x00 (guess: Coach id, from RE-INVENTORY). Country: bit 562, width 9 (probable: 80 of 80 continental-draw keys). Category: bit 636, width 3: 2 other European club, 6 other South American club, 7 other club, 1 classics team, 5 ML default team, 0 league clubs, AFC clubs and national teams (probable: it reproduces the ML team-record order, 555 of 555). Rest in `raw`.
+id u32 +0x08 (probable), name 70 bytes at +0x170 (probable, English slot), first dword +0x00 (guess: Coach id, from RE-INVENTORY). Country: bit 562, width 9 (probable: 80 of 80 continental-draw keys). Category: bit 636, width 3: 2 other European club, 6 other South American club, 7 other club, 1 classics team, 5 ML default team, 0 league clubs, AFC clubs and national teams (probable: it reproduces the ML team-record order, 555 of 555). National team: bit 671 (probable: exactly the 102 nations of the ML team records, 659 of 659). Stadium: u16 at byte 0x3C (confirmed, 656 of 659; the 3 records holding 0 are 29 in memory). Rest in `raw`.
+
+## Country (1420 bytes, 214 records)
+
+Country id: bits 10-18 (probable: the id Team.bin bit 562 and Player.bin bit 233 use; 102 of 102 nations). Byte 4: region (guess from names: 1 Asia, 2 Europe, 3 Africa, 4 North America, 5 South America, 6 Oceania). Byte 5: confederation (probable: 2 UEFA, 3 AFC, 4 CONMEBOL, 5 CAF, 6 CONCACAF, 7 OFC; matches the nations' ML club slots, 102 of 102).
 
 ## Competition (36 bytes)
 

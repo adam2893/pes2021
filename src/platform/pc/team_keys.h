@@ -23,4 +23,8 @@ std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, co
 // fidelity: equals the 555 club records of three new-ML dumps (probes 21 to 23); rule inferred, not read.
 std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs);
 
+// True for a Team.bin id the Master League builds a record for (659 of the 669 Team.bin records; the 10 others are absent from every
+// ML dump read).
+bool is_ml_team(uint32_t team_id);
+
 }  // namespace pes::platform

@@ -23,6 +23,7 @@ class Vfs {
   // folder data_dir/../download on top, so update files win (boot regulation count 214, FINDINGS
   // 2026-11-03). shortcut: mounts every *.cpk in download/ instead of parsing DpFileList.bin (it
   // lists only dt80_100E_x64.cpk in the pinned install); parse it if a pack ever ships unlisted cpks.
+  // shortcut: mounts only the Data folder's archives; LiveCPK / sider folder overrides need another mount source (docs/ml-constructor-plan-2026-11-20.md section 12).
   size_t mount_game(const std::string& data_dir);
   // Mounts one already-open archive; later mounts override earlier ones on equal paths.
   void mount(std::string label, cpk::Archive archive);

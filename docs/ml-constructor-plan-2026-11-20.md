@@ -203,5 +203,43 @@ Players and development records from the files (`platform::career_player_files`,
   - the selection of clubless players (608 extra);
   - the state source of clubless players (180 players);
   - the order of the last 185 records;
-  - the club order of national teams (K2).
+  - the club order of national teams (K2; resolved in section 11).
 - `career_budgets_from_files` now reads its clubs through the shared `platform::career_clubs` (no duplicated ranking code); its three budget pairs are unchanged.
+
+## 11. K2 delivered (2026-11-21)
+
+Team records from the files (`platform::career_team_files`, `ml::build_teams`), compared with the creation boundary by `tests/game/career_teams_test.cpp`. Details and evidence: FINDINGS 2026-11-21.
+
+- **Built:** 659 records in the game's order with the game's handles (659 of 659): 555 clubs, then 102 nations by confederation slot and name, then the two special sides.
+- **Exact:** kind (the club slot, from the read rule with keys built from files), national flag, roll skip, country, tier, stadium, parent, user flag, the club ranking table and the 555 rank bytes.
+- **One listed difference:** `non_club` of World Selection (in-memory class 2, no file source known).
+- **Provisional:** rosters (K3), formation positions and slots (K4).
+- **Player order:** with the K2 team order, 16,081 of 17,289 positions agree, up from 15,963. With the reference's membership, the team-ordered part is exact (17,104). So record order needs no separate investigation. The rest depends on the clubless selection (national rosters add 1,440 clubless players; the game keeps fewer) and the 185-record tail.
+- **Clubless players:** all 1,934 are listed in `BuiltPlayers::selection_unresolved`. No K3+ operation may use them as confirmed members until the selection rule is known. No K2 code touches squads, transfers, youth intake or competition selection.
+- **Open:**
+  - the source of World Selection's class 2;
+  - the 0 to 29 stadium rule (3 clubs, guess);
+  - the source of EditData `+0x1789466` (1 in every dump);
+  - which national-roster clubless players the game keeps (608 dropped in total);
+  - the order of the 185 tail records.
+
+## 12. Compatibility limitations (vanilla-specific assumptions)
+
+Compatibility with existing PES 2021 mods and SP Football Life is a core project goal. The constructor is built against the vanilla database first. Every assumption that holds only for vanilla data or the pinned exe is listed here, tagged `shortcut:` in the code, and kept in `src/platform/pc` (none in `src/game`). New assumptions from K3 to K8 are added here when they are introduced.
+
+| Assumption | Where | Holds because | General replacement | Disposition |
+|---|---|---|---|---|
+| `kNotMl`: 10 Team.bin ids without an ML record | `src/platform/pc/team_keys.cpp` | absent from every vanilla ML dump | read the ML team-map code (which teams get a record) | open |
+| Club record order: 26 league competition ids in a fixed order, then categories 2, Libertadores, 6, AFC, 7 | `ml_club_records`, `team_keys.cpp` | inferred from vanilla dumps (555 of 555), not read | read `Competition_MLSetup_MapAllTeams` `0x141266AB0` and the setup regulation list it walks; assess at K3 or K5 | open |
+| Pool keys 69 / 73 / 75 from Team.bin category 2 / 6 / 7 | `career_team_files`, `career_files.cpp` | set equality on vanilla dumps | read the entry-table builder (`Competition_MLSetup_BuildEntryTables` `0x1412687A0`) | open |
+| Nation key from Country.bin confederation byte (UEFA 0, CAF 1, CONCACAF 2, CONMEBOL 3, AFC and OFC 4) | `career_team_files` | 102 of 102 vanilla nations; OFC has one sample | the same entry-table builder | open |
+| League key test through CompetitionRegulation.bin bits 143-144 | `career_team_files` | equals the in-memory type test on 199 live vanilla regulations | the live regulation table's `+0x308` type once K5 builds it | open |
+| National flag = Team.bin bit 671 | `pesdb.cpp` | 659 of 659 vanilla teams; other bits fit too | read where team `+0x420` bits 26-28 are set | open |
+| Stadium 0 becomes 29 | `ml::build_teams` (`career_teams.cpp`) | 3 vanilla AFC clubs | read the stadium load (guess: ids outside the stadium table) | open |
+| EditData `+0x1789466` (`own_fake_slots`) = 1 | `ml::build_teams` default | 1 in every vanilla dump | read its writer | open |
+| Exe tables at pinned addresses (ratings, level factors, kick-off table, ML tables) | `exe_tables.cpp`, `career_budgets.cpp` | only the pinned PES2021.exe (`exe_is_pinned`) | locate tables by signature (`db/sigs.tsv`) in other builds, including Football Life's patched exe | open |
+| Files read only from the Data folder's archives | `vfs::Vfs::mount_game` | vanilla install layout | add a mount source for LiveCPK / sider folders (the VFS interface stays) | open |
+
+**Exit criterion for the native PES 2021 port:** every `shortcut:` in the repository (a repo-wide grep, not only this table) has a disposition. It is either replaced by the game's reconstructed rule, proven harmless within its scope, or documented as an unresolved limitation with its effect on compatibility. Passing vanilla tests is not evidence that a data-dependent shortcut is safe on modded installs: that needs modded data or a read of the game's code. Low-priority rows (stadium, national-flag bit, `+0x1789466`) stay tracked.
+
+The rules ported from code (club slot, fame, wage, budgets, values) carry no vanilla data. They apply to modded tables as they are.

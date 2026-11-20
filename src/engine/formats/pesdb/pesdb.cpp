@@ -93,6 +93,8 @@ std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
     out[i].category = bit_field(r, kTeamSize, 636, 3);
     out[i].tier = bit_field(r, kTeamSize, 571, 4);
     out[i].preset_transfer = bit_field(r, kTeamSize, 416, 24);
+    out[i].national = bit_field(r, kTeamSize, 671, 1) != 0;
+    out[i].stadium = uint16_t(r[0x3c] | r[0x3d] << 8);
     out[i].name = cstr(r + 0x170, 70);
     out[i].raw.assign(r, r + kTeamSize);
   }
@@ -188,9 +190,22 @@ std::vector<CompetitionRegulation> parse_regulations(const uint8_t* d, size_t n)
     g.seeded = (r[0xb] >> 6) & 1;
     g.ml_class = (r[0xd] >> 4 | r[0xe] << 4) & 0x3f;
     g.date_mode = (r[0x11] >> 1) & 7;
+    g.league_bits = uint8_t(bit_field(r, kRegulationSize, 143, 2));
     g.name_en = cstr(r + 0x1e0, 0x75);  // shortcut: slot length assumed from the next language's start
     g.code = cstr(r + 0x41f, 32);
     g.raw.assign(r, r + kRegulationSize);
+  }
+  return out;
+}
+
+std::vector<Country> parse_countries(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kCountrySize, "Country");
+  std::vector<Country> out(raw.size() / kCountrySize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kCountrySize];
+    out[i].id = uint16_t(bit_field(r, kCountrySize, 10, 9));
+    out[i].region = r[4];
+    out[i].confederation = r[5];
   }
   return out;
 }

@@ -37,6 +37,10 @@ struct Player {  // Player.bin record, 312 bytes
   uint32_t age = 0;            // bit 408 w6 +15
   uint32_t registered_position = 0;  // bit 434 w4, 0 GK .. 12 CF
   uint32_t field_0x30 = 0;           // bit 451 w3, 0..7 (club strength adds min(v,7); probable: 555/555 ranking capture)
+  // Copied into the new-career player record (probe 52 creation dump, 17,289 of 17,289 players each; FINDINGS 2026-11-20):
+  uint32_t stored_value = 0;   // bits 160..183 -> record +0x174, the value Finance_Player_Value returns while the rating is unchanged
+  uint32_t value_bonus = 0;    // bits 184..191 (byte 0x17) -> record +0x149, adds value_bonus / 500 to the wage and value factors
+  uint32_t stored_wage = 0;    // bits 192..215 -> record +0x170, a wage used as is instead of the wage rule (29 players non-zero)
   std::array<std::string, 4> names;  // +0x44, 4 x 61 bytes UTF-8: full, shirt, screen, printed
   std::array<uint8_t, kPlayerSize> raw{};  // whole record; use bit_field() for the other fields
 };
@@ -46,6 +50,11 @@ struct Team {  // Team.bin record, 1532 bytes
   uint32_t id = 0;           // +0x08
   uint32_t country = 0;      // bit 562 w9 (probable: 80 of 80 continental-draw keys)
   uint32_t category = 0;     // bit 636 w3: 2 other European club, 6 other South American, 7 other, 1 classics, 5 ML default, 0 rest (probable: ML record order)
+  uint32_t tier = 0;         // bit 571 w4 -> team record +0x63C bits 5..8 (confirmed: 659 of 659 clubs, probe 23)
+  // Bits 416..439 (the u32 at byte 0x34, low 24 bits) -> team record +0x644, the preset transfer budget (0 = computed from the squad):
+  // 659 of 659 clubs (probe 52). Widths 22 to 24 all fit (bits 22 and 23 are 0 in every record); the top byte of that u32 is
+  // another field whose meaning is not known.
+  uint32_t preset_transfer = 0;
   std::string name;          // +0x170, 70 bytes
   std::vector<uint8_t> raw;
 };

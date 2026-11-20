@@ -63,6 +63,9 @@ std::vector<Player> parse_players(const uint8_t* d, size_t n) {
     p.age = bit_field(r, kPlayerSize, 408, 6) + 15;
     p.registered_position = bit_field(r, kPlayerSize, 434, 4);
     p.field_0x30 = bit_field(r, kPlayerSize, 451, 3);
+    p.stored_value = bit_field(r, kPlayerSize, 160, 24);
+    p.value_bonus = bit_field(r, kPlayerSize, 184, 8);
+    p.stored_wage = bit_field(r, kPlayerSize, 192, 24);
     for (size_t k = 0; k < 4; ++k) p.names[k] = cstr(r + 0x44 + k * 0x3d, 0x3d);
   }
   return out;
@@ -77,6 +80,8 @@ std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
     out[i].id = u32(r + 8);
     out[i].country = bit_field(r, kTeamSize, 562, 9);
     out[i].category = bit_field(r, kTeamSize, 636, 3);
+    out[i].tier = bit_field(r, kTeamSize, 571, 4);
+    out[i].preset_transfer = bit_field(r, kTeamSize, 416, 24);
     out[i].name = cstr(r + 0x170, 70);
     out[i].raw.assign(r, r + kTeamSize);
   }

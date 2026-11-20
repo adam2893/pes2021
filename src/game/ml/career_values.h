@@ -1,0 +1,32 @@
+// Player money values a new Master League career starts from: the club-ranking byte, the creation fame, and (stage 4) the
+// player value. Pure functions on plain inputs; nothing here draws or touches world state. FINDINGS 2026-11-20 ("inputs of the
+// starting budgets traced to installed data").
+#pragma once
+#include <cstdint>
+
+#include "ml/finance.h"
+
+namespace pes::ml {
+
+// Byte +0xE of a club-ranking record by the club's rank (1 = best; 0 = not ranked): 1-10 -> 9, 11-30 -> 8, 31-60 -> 7,
+// 61-100 -> 6, then one less per 60 ranks down to 341-400 -> 1, and 0 beyond. fidelity: exact on the 555 clubs of the probe 52
+// creation dump (the writer is not read; the buckets are the data's).
+int club_rank_byte(uint32_t rank);
+
+// The k term of Player_CreationFame (0x14150EC40) from the player-state nibble (+0x13C bits 0-3): state 0 with a team -> the
+// team's rank byte capped at 9 (0 when the team has no ranking record); state 1 -> 5; states 2 and 6 -> 2; anything else -> 0.
+int fame_rank_term(uint32_t state, bool has_team, int rank_byte);
+
+// Player_CreationFame: max(0, 50 * (k + 2 * (min(cls, 7) - 12)) + 20 * rating), rating at the registered position.
+// Competition_MLSetup_SetFame (0x1413209F0) stores it into +0x13C bits 6-17 only when it is at most 3000.
+// fidelity: exact (17,289 of 17,289 creation players, tests/game/career_values_test.cpp).
+int creation_fame(int rating, int cls, int k);
+constexpr int kFameMax = 3000;
+
+// The wage a player record starts a new career with (+0x15C): the stored wage (Player.bin bits 192..215, record +0x170) when it is
+// above 0, else the wage rule (finance.h player_value, Finance_Player_WageValue) with the creation fame and the rank byte and tier
+// of the club the player is assigned to in the files (the club before the setup's loan and transfer steps); no club: no team terms.
+// fidelity: exact (17,289 of 17,289 creation players from files, tests/game/career_values_test.cpp).
+int32_t creation_wage(uint32_t stored_wage, const WageInput& in);
+
+}  // namespace pes::ml

@@ -36,6 +36,7 @@ int main() {
   put32(p, 8, 4242); put32(p, 4, 108); put32(p, 0x10, 0xfe000000u | 20200630u);
   set_bits(p, 155, 5, 21); set_bits(p, 216, 7, 85); set_bits(p, 233, 9, 300);
   set_bits(p, 256, 7, 44); set_bits(p, 408, 6, 20); set_bits(p, 434, 4, 12); set_bits(p, 451, 3, 5);
+  set_bits(p, 160, 24, 560000); set_bits(p, 184, 8, 175); set_bits(p, 192, 24, 45000);
   std::memcpy(&p[0x44], "Full Name", 9);
   std::memcpy(&p[0x44 + 3 * 0x3d], "Printed", 7);
   put32(p, kPlayerSize + 8, 7);
@@ -47,6 +48,7 @@ int main() {
     CHECK(v[0].names[0] == "Full Name" && v[0].names[1].empty() && v[0].names[3] == "Printed");
     CHECK(v[0].loan_owner == 108 && v[0].loan_end == 20200630 && v[1].loan_owner == 0 && v[1].loan_end == 0);
     CHECK(v[0].field_0x30 == 5 && v[1].field_0x30 == 0);
+    CHECK(v[0].stored_value == 560000 && v[0].value_bonus == 175 && v[0].stored_wage == 45000 && v[1].stored_value == 0);
     CHECK(v[1].id == 7 && v[1].age == 15 && v[1].height_cm == 100);
   }
   // team, competition, entry, kind
@@ -54,8 +56,11 @@ int main() {
   put32(t, 0, 99); put32(t, 8, 1234);
   std::memcpy(&t[0x170], "Club", 4);
   t[70] = uint8_t(0xEC << 2); t[71] = 0xEC >> 6;  // country 0xEC at bit 562 w9
+  t[71] |= uint8_t(9 << 3);                         // tier 9 at bit 571 w4
+  put32(t, 0x34, 0x7A000000u | 1118233u);           // preset 1,118,233 under an unrelated top byte
   auto tv = parse_teams(t.data(), t.size());
   CHECK(tv.size() == 1 && tv[0].id == 1234 && tv[0].first_dword == 99 && tv[0].name == "Club" && tv[0].country == 0xEC && tv[0].raw.size() == kTeamSize);
+  CHECK(tv[0].tier == 9 && tv[0].preset_transfer == 1118233);
   Bytes c(kCompetitionSize, 0);
   c[3] = 5 << 3; c[4] = 2; c[5] = 77; c[6] = 0x22;
   std::memcpy(&c[8], "LEAGUE_X", 8);

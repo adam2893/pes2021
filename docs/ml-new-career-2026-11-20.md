@@ -17,7 +17,7 @@ Labels: **confirmed** = shown by original-game data (dumps, probes); **probable*
 | Player abilities, age, position, gk, class | Player.bin bit fields | **confirmed** | 5,000 players (FINDINGS 2026-11-05) |
 | Player loan owner and loan end | Player.bin +0x04, +0x10, ML loan loader | partial | `build_ml_squads`: 1,010 of 1,021 loads in file order |
 | Contract end (+0x138 year, +0x13A month) | Player.bin +0x0C, remapped or drawn | **confirmed** data, **probable** rule | File end in 2021 or later: kept, month ≤ 6 → 31 Aug, else 31 Jan next year (6,401 of 7,097; 696 unexplained). Expired or 0: a new length drawn per run (5,911 of 10,068 differ between runs; 5,983 in probe 52). Drawing code unread |
-| Wage (+0x15C) | computed from the player | **confirmed** deterministic, formula **unknown** | Identical in two runs for all 17,289 players; `Finance_Player_WageValue` 0x1415681C0 is a candidate |
+| Wage (+0x15C) | the wage rule with the creation fame at the player's file club | **confirmed** | 17,289 of 17,289 from files (`ml::creation_wage`) |
 | Stamina, condition, days out | constants | **confirmed** | 100, 2, 0 for every player |
 | Morale (+0x13C bits 18-24) | per player, four values | **confirmed** data, rule **unknown** | 55, 60, 40, 80 |
 | +0x144 | drawn | **confirmed** data, meaning **unknown** | Differs between runs for 3,730 players (3,747 in probe 52) |
@@ -28,7 +28,7 @@ Labels: **confirmed** = shown by original-game data (dumps, probes); **probable*
 | Team tier (+0x63C bits 5-8) | Team.bin bit 571, width 4 | **confirmed** | 659 of 659 (edit23) |
 | Team stadium (+0x294) | Team.bin u16 at byte 0x3C | **confirmed** (3 exceptions) | 656 of 659 |
 | Team kind (+0x41C) | computed | **unknown** | 36 values, no Team.bin field matches |
-| Team preset transfer figure (+0x644) | computed | **unknown** | Set for 392 of 659 clubs, not in Team.bin; writer unread |
+| Team preset transfer figure (+0x644) | Team.bin u32 at byte 0x34, low 22-24 bits | **confirmed** | 659 of 659 |
 | Parent club (+0x628) | set later in setup | **probable** | Unset at the `DrawPots` dump; `Competition_MLSetup_Run` fills it from `Team_GetParentClub` |
 | Team rosters | PlayerAssignment.bin + loan step | partial | Team keys 330 of 330 from files |
 | Formations (`pos`, `slots`) | unknown; `Team_AutoSelectLineup` in the Original Lineup branch | **unknown** | Index = record index. Probe 52: identical in two Arsenal runs except team +0x2EC to +0x33C for at most 9 clubs; 505 clubs differ in +0x14C to +0x2EC with Vasco |
@@ -36,7 +36,7 @@ Labels: **confirmed** = shown by original-game data (dumps, probes); **probable*
 | Regulation table, words, team lists | CompetitionRegulation.bin, creation filter, draws | partial | 214 → 199 **confirmed**; draws exact on probes 24 to 28; user-league shuffle drawn |
 | Fixtures, day table, events | round tables, date cases, event table | partial | 380 of 380 Premier League records **confirmed**. Probe 52: the match table and two 32-byte-stride tables after +0xD0BD04 differ between two Arsenal runs (drawn) |
 | Date | depends on the user club's league | **confirmed** | Probe 52: Arsenal 1 July 2020 (day 181), then July runs by itself and the menu opens on 1 August; Vasco da Gama 1 January 2020 (day 0) |
-| Starting transfer and wage budgets | `Finance_InitBudgets` 0x141566150 | **confirmed** for level 2, tiers 2 and 8 | Formula below; exact for three careers, both branches (probe 52) |
+| Starting transfer and wage budgets | `Finance_InitBudgets` 0x141566150 | **confirmed** for level 2, tiers 2 and 8 | Formula below; exact for three careers, both branches (probe 52); computed from installed data end to end by `platform::career_budgets_from_files` (FINDINGS "starting budgets from installed data") |
 | Fans, season figures | `Finance_UserClubSetup`, `Finance_InitClub` | **probable** (read) | `Club_FanCount`; 23,000,000 / (rank + 10) − 40,000 ± 10 %. Probe 52: the season figure at +0x16ECC20 differs between two Arsenal runs (drawn part) |
 | National ranking, venue tables, entry keys | unknown | **unknown** | |
 | RNG | one xorshift128, clock-seeded at boot | **confirmed** | At creation start the state is one clock word plus Marsaglia's defaults (three runs); one 32-bit word fixes all creation draws |

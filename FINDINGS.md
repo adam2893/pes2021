@@ -2508,3 +2508,21 @@ Static reads (Ghidra, `private-reference/gateD/dec`, `dec2`) and offline checks 
   - Formula branch: `Finance_Player_BaseValue` (`0x141566AD0`: 50r below 66; 9,675r − 625,625 to 75; 26,000r − 1,850,000 to 85; 81,850r − 6,597,250) × `Finance_Player_ValueFactor` (`0x141567300`) × (27 / age)² (`0x1425C50FC` = 27.0), truncated and clamped to [1, 99,999,900]. The factor is `Finance_PositionValueAdj[registered position]` (`0x14298A450`: GK −0.6, defenders 0, midfielders 0.1, wingers and forwards 0.15) + 1 + (fame − 1000)/10000 + (rank byte − 5)/20 + (5 − tier)/20 when the tier is not 0 + (min(class, 7) − 3)/15 + `Finance_Player_StarTerms` (`0x141568D00`, 0 at creation: its six award lists hold nobody) + `+0x149`/500, in single precision in that order, clamped to [0.1, 100].
   - Probe 52: the 61 logged squad values (Arsenal 31, Vasco da Gama 30) equal this exactly; 56 come from the stored branch and 5 from the formula. **confirmed** for the stored branch at creation, **probable** for the formula branch (5 cases).
 - **Budget squad**: the club's roster members without `+0x14A` bit 0, then every record with that bit whose `+0x160` is the club (its players loaned out). Needed for Vasco's 30 of 30. **confirmed** (read and data).
+
+## 2026-11-20: starting budgets from installed data, end to end (Track C, Gate D)
+
+`platform::career_budgets_from_files` (`src/platform/pc/career_budgets.cpp`) reads Player.bin, Team.bin, PlayerAssignment.bin, CompetitionEntry.bin and the pinned exe (rating tables, `Finance_BudgetLevelFactor` `0x14298A270`) and calls `ml::career_starting_budgets` (`src/game/ml/career_budgets.cpp`). That function builds the budget squad, then per member the creation fame and wage (at the club the files assign the player to, as the setup computes them before its loan and transfer steps) and the value (at the user club), then `ml::initial_budgets`.
+
+Every stage was verified against probe 52, using the captures only as expected values:
+- Readers: Player.bin stored value, value bonus, stored wage and contract end; Team.bin tier and preset (pesdb unit test).
+- Rank bytes 555 of 555, from the ranking built from the files.
+- Creation fame 17,289 of 17,289 and creation wages 17,289 of 17,289, every input from the files except the state nibble. The nibble is non-zero only for players without a team, and no budget squad has one.
+- Squad values 61 of 61 (`tests/game/career_values_test.cpp`).
+- **End to end** (`tests/game/career_budgets_test.cpp`, no capture as input): Arsenal at 1 July 2020 gives 1,118,233 and 876,989, matching runs 1 and 2. Vasco da Gama at 1 January 2020 gives 25,164 and 120,664, matching run 3. **confirmed** for these three careers at budget level 2. J1 did not interfere: the Vasco squad's file ratings and ages equal the creation dump's (30 of 30).
+
+Unresolved or provisional:
+- **Budget squad rule.** The squad is the roster members not on loan from elsewhere, plus the owned players loaned out, minus an owned player whose loan ended before the start without a contract (he is a free agent). This is inferred from the user clubs only: Arsenal's five loaned-out players, four of them back and one free.
+  - Across all clubs the setup's loan and transfer steps (unported) move about 790 players. The rule matches 239 of 659 clubs' budget squads in run 1 without the expired-loan clause, so it must not be used for CPU clubs.
+- **Start date.** It is a parameter: 1 July for Arsenal, 1 January for Vasco. It is not yet derived from the user club's league.
+- **Value formula branch.** Provisional: 5 cases.
+- **Budget levels.** Levels other than 2 are untested in the game.

@@ -30,6 +30,7 @@ struct Player {  // Player.bin record, 312 bytes
   uint32_t loan_owner = 0;     // +0x04, owning club team id, 0 = no loan (probable: probes 22/23)
   uint32_t loan_end = 0;       // +0x10 low 25 bits, decimal YYYYMMDD (probable)
   uint32_t id = 0;             // +0x08
+  uint32_t contract_end = 0;   // +0x0C low 25 bits, decimal YYYYMMDD, 0 = none (probable: creation contracts, FINDINGS 2026-11-20)
   uint32_t playing_style = 0;  // bit 155 w5
   uint32_t height_cm = 0;      // bit 216 w7 +100
   uint32_t nationality = 0;    // bit 233 w9

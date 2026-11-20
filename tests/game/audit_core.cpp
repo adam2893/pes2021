@@ -40,7 +40,8 @@
 
 #include "competition/standings.h"
 #include "ml/ml_day.h"
-#include "world_state.h"
+#include "ml/world_state.h"
+#include "audit_core.h"
 #include "ml/season_build.h"
 #include "ml/season_run.h"
 #include "ml/rating_metrics.h"
@@ -594,7 +595,7 @@ static size_t emit_families(const std::string& pfx, int season_end_year, bool ca
   return fail;
 }
 
-// PES_AUDIT_STATE=<file>: per stage, the hash of every world component and the generator state (tests/game/world_state.h), one
+// PES_AUDIT_STATE=<file>: per stage, the hash of every world component and the generator state (src/game/ml/world_state.h), one
 // `stage<TAB>component<TAB>hash` line each. Two runs with equal files had identical worlds and generators at every stage.
 static void state_out(const std::string& stage, const World& w, const pes::competition::Xorshift128& rng) {
   const char* path = std::getenv("PES_AUDIT_STATE");
@@ -622,7 +623,7 @@ static std::vector<std::string> split(const std::string& s, char sep) {
   return v;
 }
 
-int main() {
+int audit_main() {
   std::setvbuf(stdout, nullptr, _IOLBF, 0);
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
@@ -668,7 +669,13 @@ int main() {
   const bool idle = std::getenv("PES_AUDIT_USER") && std::string(std::getenv("PES_AUDIT_USER")) == "idle";
   const auto raw = slurp(std::string(priv) + "/" + start_rel);
   if (raw.empty()) { std::printf("start dump %s missing: skipped\n", start_rel.c_str()); return 77; }
-  World world = pes::platform::load_ml_world(raw);  // written by the setup below and by run_until only
+  return run_audit(pes::platform::load_ml_world(raw), tab, AuditRun{start_rel, seasons, idle});
+}
+
+int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `world` is written by the setup below and by run_until only
+  const std::string& start_rel = run.label;
+  const int seasons = run.seasons;
+  const bool idle = run.idle;
   size_t user_teams = 0;
   for (Team& tm : world.teams) if (tm.user) { ++user_teams; g_user_handle = tm.handle; if (!idle) tm.user = false; }
   const World& w = world;  // everything else in this file reads the world through this

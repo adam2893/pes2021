@@ -3,7 +3,7 @@
 //  1. Equivalence: from probe 38 dump 1 (16 March 2021, user flags cleared, sim_user_matches on, the audit's fixed seed) to 1 October 2023,
 //     three season switches. The reference loop below is the audit's loop with its metrics removed. Both emit the same stages in the same
 //     order; at every stage the date, the step's planned stop and the generator state are equal, and the full world snapshot
-//     (tests/game/world_state.h, every component) is equal at every stage except BeforeStep and AfterDay (equal to the previous
+//     (src/game/ml/world_state.h, every component) is equal at every stage except BeforeStep and AfterDay (equal to the previous
 //     stage's state and to AfterStep's minus the window days; hashed there in run 1 only when PES_SEASON_RUN_FULL=1, see the timing note).
 //  2. Stop and resume at 1 July (until = 1 July, then 1 October) ends in the same world and generator state as one run to 1 October, with
 //     exactly one switch (in the first part); the second part starts on 1 July and does not switch again.
@@ -24,7 +24,7 @@
 #include "ml/season_run.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
-#include "world_state.h"
+#include "ml/world_state.h"
 
 using namespace pes::ml;
 using pes::competition::Xorshift128;

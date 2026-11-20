@@ -2541,3 +2541,12 @@ Unresolved or provisional:
 
   **confirmed** (data).
 - Plan, dependency map and stages: `docs/ml-constructor-plan-2026-11-20.md`.
+
+## 2026-11-20: constructor stage K0, world comparison and the creation boundary (Track C, Gate D)
+
+- **Boundary.** A constructed career is compared with EditData at the first `ML_DayDriver` entry, 1 July 2020 (day 181), before the game's automatic July. The ML menu is 1 August 2020, after it, and is never compared with a constructed creation state. **confirmed** (probe 52 logs).
+- **What differs between two careers of the same club and settings** (probe 52 Arsenal runs 1 and 2 through `load_ml_world`, `compare_worlds`), as World fields: the contract year (5,983 players), the growth word and its age adjustment (5,535), the sides, hour, venue and night flag of match records (dates and rounds equal), 26 of 73 live regulation lists, the league keys and the season figure a. Nothing else differs in the 101 compared fields. **confirmed** (`tests/game/world_diff_test.cpp`).
+- **Corrections:**
+  - The World's `f144` (u16 at `+0x144`) is equal between the runs; the differing bits of that dword are the high bits of bytes `+0x146` and `+0x147`, which the World does not load.
+  - The squad meter is the same in both runs: deterministic, not drawn.
+- Details: `docs/ml-constructor-plan-2026-11-20.md` section 9.

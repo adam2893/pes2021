@@ -1,6 +1,7 @@
 // Canonical serialisation of a pes::ml::World for regression protection (engineering audit 2026-11-18): every field of the world, written in a
 // fixed order, hashed per component (FNV-1a 64). Two runs whose snapshots hash equal hold identical state; a differing component says where to
-// look. Test-side only: nothing in src/ depends on it.
+// look. Also the state fingerprint of a constructed career (fingerprint below). Portable: no platform types; the hashes depend on this
+// toolchain's integer widths only through the fixed int64 writes.
 //
 // Completeness guards, both partial: the static_asserts below pin the sizes of the serialised structs on this toolchain (Apple clang, arm64),
 // so a field added to one of them stops the build here until it is serialised; and each put function states the field count it covers. Neither
@@ -8,6 +9,7 @@
 // the wrong component, or a changed meaning all pass both checks. Review this file whenever a serialised struct changes.
 #pragma once
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <map>
 #include <string>
@@ -140,6 +142,17 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   std::snprintf(buf, sizeof buf, "%08x%08x%08x%08x", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
   out.push_back({"rng", buf});
   return out;
+}
+
+// One line for a whole world and generator: the "all" hash and the generator state, "<all>:<rng>". Two careers built from the same files
+// and seed must give the same fingerprint.
+inline std::string fingerprint(const pes::ml::World& W, const pes::competition::Xorshift128& rng) {
+  std::string all, r;
+  for (const auto& [k, v] : snapshot(W, rng)) {
+    if (k == "all") all = v;
+    else if (k == "rng") r = v;
+  }
+  return all + ":" + r;
 }
 
 }  // namespace world_state

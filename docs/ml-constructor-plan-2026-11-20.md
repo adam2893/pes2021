@@ -163,3 +163,29 @@ Stages are named K0 to K8 so that they are not confused with the C2 audit baseli
   - national ranking 102 entries; 52 stadiums and 470 venue pairs; 89 non-empty entry keys;
   - squad meter 31 entries of 20 to 60;
   - dev phase, bucket and progress varied but equal in both Arsenal runs.
+
+## 9. K0 delivered (2026-11-20)
+
+**Reference boundary.** The reference world is EditData at the first `ML_DayDriver` entry on 1 July 2020 (day 181), before the game's automatic July: `private-reference/probe52/run1_edit52_dd.bin` (Arsenal; `run2_edit52_dd.bin` is the second seed). The ML-menu snapshots (`*_menu.bin`) are 1 August 2020, after the automatic July, and are never compared with a constructed world at creation. They serve only for a later check of "constructed world, then our July, against the game's July". **confirmed** (probe 52 logs: `DAYDRIVER date=010707e4 day=181`, menu `date=010807e4 day=212`).
+
+**Comparison schema** (`src/game/ml/world_diff.h`, `compare_worlds`): 101 named fields, explicit and never raw memory.
+- Players and their development records are matched by record id (`id30`); teams by handle; match records by record index; the remaining tables by key.
+- Player references inside rosters, lineups and the squad meter are compared as record ids.
+- Every field is classed deterministic, drawn or provisional. A differing deterministic field is reported as unexplained.
+- The drawn set (`drawn_fields`) is the measured difference between the two Arsenal careers:
+  - `player.contract_year` (5,983 players);
+  - `player.growth` and `player.age_adj` (5,535);
+  - `match.home`, `match.away`, `match.hour`, `match.venue`, `match.night` (the dates, rounds and minutes are equal);
+  - `competition.reg_teams` (26 of 73 lists) and `competition.league_keys`;
+  - `finance.season_a`.
+- `tests/game/world_diff_test.cpp` asserts that run 1 against run 2 differs in exactly these 11 fields and in no deterministic one, and that a world against itself is 101 of 101 exact.
+- The provisional class stays empty until stage K7.
+
+**Fingerprint.** `world_state::fingerprint(world, rng)` is the `"all"` hash of the canonical serialisation the audit already wrote (`src/game/ml/world_state.h`, moved from `tests/game/` unchanged) plus the generator state. Equal for a world and its copy, different for the two seeds and for a changed generator.
+
+**In-memory audit entry** (`tests/game/audit_core.h`): `run_audit(World, MlTables, AuditRun{label, seasons, idle})`. The `ml_audit_test` executable is now `audit_main()`, which loads the start dump and calls `run_audit`; its metrics, state and log stay byte-identical to the C2 baseline. `tests/game/audit_entry_test.cpp` runs one season from a world held in memory.
+
+**Corrections from the comparison** (the field map in section 3 is updated by these):
+- The World's `f144` (the u16 at `+0x144`) is equal in both runs. The run-to-run difference noted earlier in the dword at `+0x144` lies in bits the World does not hold (the high bits of bytes `+0x146` and `+0x147`).
+- The squad meter is equal in both runs, so it is deterministic, not drawn.
+- The player dev state (phase, bucket, progress) and `f148` are equal in both runs (deterministic, sources unread).

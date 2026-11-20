@@ -1,0 +1,19 @@
+// The five-season gap audit (audit_core.cpp; formerly all of ml_audit_test.cpp). Two entry points:
+//  - audit_main: the environment-driven audit of the ml_audit_test executable (PES_DATA, PES_PRIVATE and the PES_AUDIT_* variables, see
+//    audit_core.cpp); it loads the start dump and calls run_audit. Its output is unchanged by the split (C2 baseline byte-identical).
+//  - run_audit: the same run from a world already in memory, e.g. one a career constructor built (constructor stage K0). It needs no dump;
+//    PES_AUDIT_STATE / PES_AUDIT_METRICS and the other output variables still apply. The audit keeps process-wide state: call it once per process.
+// Exit codes as the audit's: 0 ran, 3 the run stopped, 4 a structural invariant broke, 2 a competition family failed (strict mode only).
+#pragma once
+#include <string>
+
+#include "ml/ml_day.h"
+
+struct AuditRun {
+  std::string label;  // printed as the start ("AUDIT start <label>") and written as run.start_dump
+  int seasons = 5;    // season switches to run; the run ends on 1 October after the last
+  bool idle = false;  // true: the user club stays the user's (nobody drives it); false: it is flagged as a CPU club
+};
+
+int audit_main();
+int run_audit(pes::ml::World world, const pes::ml::MlTables& tab, const AuditRun& run);

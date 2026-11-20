@@ -2526,3 +2526,18 @@ Unresolved or provisional:
 - **Start date.** It is a parameter: 1 July for Arsenal, 1 January for Vasco. It is not yet derived from the user club's league.
 - **Value formula branch.** Provisional: 5 cases.
 - **Budget levels.** Levels other than 2 are untested in the game.
+
+## 2026-11-20: constructor planning facts (Track C, Gate D)
+
+- **The fresh-career state is enough for the existing simulation.** The five-season audit started from probe 52's day-181 Arsenal dump (`PES_AUDIT_START=probe52/run1_edit52_dd.bin`, 2 seasons) runs 408 day steps and 2 season switches with exit 0, and every dated record of both seasons is played. So a constructor only has to produce what `load_ml_world` reads. **confirmed** (run, `private-reference/gateD/audit_p52.log`).
+- **Formations and tactics are in the install.** `Tactics.bin` is 669 records of 24 bytes; `TacticsFormation.bin` is 669 records of 792 bytes with the team id at +16, +28, +40 and +52. Neither is mapped yet. No in-memory formation's 11 position codes appear as plain bytes in them, and Team.bin does not hold them either. **confirmed** (search).
+- **Creation-time state in that dump:**
+  - no recorded results among 6,345 match records;
+  - finance items, expense, per-competition records and objectives all zero;
+  - fans 154,392;
+  - 36 team kinds;
+  - dev phase, bucket and progress varied but equal in both Arsenal runs (deterministic, source unread);
+  - squad meter 31 user entries of 20 to 60.
+
+  **confirmed** (data).
+- Plan, dependency map and stages: `docs/ml-constructor-plan-2026-11-20.md`.

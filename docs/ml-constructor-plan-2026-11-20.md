@@ -1,0 +1,165 @@
+# Native Master League career constructor: dependency map and plan (Gate D, 2026-11-20)
+
+Track C, planning only: no code, simulation, C2 baseline or J1 work. Target: a fresh July-start Club Team Lineup career for Arsenal, built from the installed PES 2021 files and a creation seed, with no captured EditData as input. Reference (expected values only): `private-reference/probe52/run1_edit52_dd.bin`, EditData at the first `ML_DayDriver` entry, 1 July 2020 (day 181), before any day has run.
+
+Labels: **have** = ported and checked from files; **partial** = ported but approximate, or only part of the data; **gap** = not ported. Confidence labels as in FINDINGS.
+
+## 1. The key result: the target state is sufficient
+
+The five-season audit harness (`tests/game/ml_audit_test.cpp`) can start from any dump. Started from the fresh Arsenal dump (`PES_AUDIT_START=probe52/run1_edit52_dd.bin`, 2 seasons, log `private-reference/gateD/audit_p52.log`), the existing simulation ran 408 day steps and 2 season switches to 1 October 2022. It exited 0, and every dated record of both seasons was played (6,911 and 6,760). **confirmed** (run).
+
+So the constructor's job is exactly the `ml::World` that `platform::load_ml_world` reads from that dump. Nothing outside that World is needed to run a career with the existing driver (`ml::run_until`). The fields the loader does not read are not needed for function.
+
+Two consequences:
+- **Acceptance harness.** `load_ml_world(run1 dump)` and `construct(files, seed)` produce the same type, so the check is a World-to-World comparison by player id and team handle, with no new dump parsing.
+- **Functional acceptance.** The audit, given a constructed World instead of a dump, is the functional test (hard invariants, exit codes, record completion).
+
+## 2. The original creation order (what runs before day 181, what after)
+
+From `Competition_MLSetup_Run` (`0x141267040`, call list read), probes P2-P4, 19-28 and 52:
+
+1. Load the database: player records from Player.bin. `Player_LoadDerivedFields` (`0x140AF2DA0`) sets class from rating buckets, `+0x178` = age, `+0x179` = rating and the fame. Team records come from Team.bin; formations and tactics from `Tactics.bin` and `TacticsFormation.bin`.
+2. Regulation selection (`0x141264880`, 214 → 199 regulations), entry tables (`0x1412687A0`), team handles and parents (`Team_GetParentClub`), `0x141269EF0`.
+3. `Competition_MLSetup_BuildRankings`. The club ranking is built over the **file** squads (before loans): strength, rank and rank byte. `Competition_MLSetup_SetFame` then sets every player's fame at that club. The wages follow the same pre-move clubs (17,289 of 17,289).
+4. `MLSetup_LoadLoans` and the loan returns (`build_ml_squads`), the Original Lineup / mode-10 branch (not taken for Club Team Lineup), then the transfer steps (`0x14126E970`, `0x14126FF30`). Together they move about 790 players away from their file club. The contracts are remapped or drawn, and morale, `+0x144`, the growth word and the squad meter are set (points not placed).
+5. `Competition_MLSetup_BuildTeams`, then `Competition_RegulationTable_RebuildFromList`.
+6. `Finance_UserClubSetup` (virtual): fans, the season figures (a `Below(21)` variation), user-club tables, the training entries (`Below(10000)` per user player), then `Finance_InitBudgets`. It runs after the squads are final: the budget squad includes the loaned-out players.
+7. `BuildSeason` (`0x1413156E0`) at day 181 (1 July 2020) on a worker thread: entrant lists, draws, fixtures and the calendar for 2020/21 (6,345 match records, none with a result).
+8. **Boundary:** the first `ML_DayDriver` entry at day 181. Everything after this is the existing simulation's: the game runs the July days by itself and the menu opens on 1 August 2020 (probe 52). Our `run_until` runs those same days from a 1 July world: no second switch, then the window days.
+
+The order matters in two places. Fame and wages use the file club (step 3, before step 4). Budgets use the final squad (step 6, after step 4).
+
+## 3. Field map of the World
+
+| World part | Source at creation | Status | Notes |
+|---|---|---|---|
+| Player abilities, age, position, class, gk, fields 0x27/0x28/0x29 (`dev.f`, `Player`) | Player.bin getters | **have** | `pesdb::player_getters`; ratings and classes equal the dump for every tested player |
+| Stamina 100, condition 2, days out 0, post-draw, last played none | constants | **have** (data) | 17,289 of 17,289 |
+| Fame `f13c` | `creation_fame` at the file club | **have** | 17,289 of 17,289; state nibble needed for 1,326 teamless players |
+| Wage | `creation_wage` at the file club | **have** | 17,289 of 17,289 |
+| `f149`, stored value, stored wage | Player.bin | **have** | |
+| State nibble (`+0x13C` bits 0-3) | teamless players only, values 1-4 | partial | 0 or 1 from "has a team"; states 2-4 (180 players) unknown |
+| Contract end | file end remapped (31 Aug / 31 Jan), expired: drawn | partial | rule probable (6,401 of 7,097 kept ones); the length draw unread |
+| Morale | 55, 60, 40 or 80 | gap | rule unknown, deterministic (same in two runs) |
+| `+0x144` (`f144`, read by the youth intake) | drawn | gap | differs between runs for 3,747 players |
+| Growth word (`+0x1676324`: development factors, `age_adj`) | drawn | gap | read by the season development every year |
+| Dev state: phase `+0x150`, bucket `+0x140 >> 30`, progress `+0x155` | deterministic, varied | gap | same in two runs; source unread |
+| `f148` (bit 19 = youth-intake exclusion, 2,106 players) | unknown | gap | |
+| Loan fields (`f14a`, `+0x160`, `+0x164`, `team0`, `loan_end`) | loan loading + transfer steps | partial | `build_ml_squads` 1,010 of 1,021 loans; transfer steps unported |
+| Team order and handles | `ml_club_records` | partial | 555 of 555 clubs exact; the 104 non-club records' order not built |
+| Team kind `+0x41C` (36 values) | unknown | gap | `is_club_team` and the reg-0x45 pick read it; probably from the club's competition (guess) |
+| National / special flags (`+0x420` bits 26-28: 556 / 102 / 1) | unknown | partial | national = area-25 entries (used by `build_ml_squads`) |
+| Parent club `+0x628` | `Team_GetParentClub` | gap | reserve sides only |
+| Tier, country, stadium | Team.bin | **have** | stadium 656 of 659 |
+| User flag | the user's choice | **have** | |
+| Rosters | file squads, loans, transfer steps | partial | user club exact (budget test); about 790 movers elsewhere |
+| Formation `pos`, `slots` | `TacticsFormation.bin` (669 records of 792 bytes, team id inside) and `Tactics.bin` (24 bytes) | gap | the tables exist in the install; the layout is not mapped (the dump's position codes are not stored as plain bytes) |
+| Club ranking, rank bytes | files | **have** | 555 of 555 |
+| National ranking (102 entries) | unknown | gap | read by the World Cup qualifier picks and pot sorts |
+| Regulation table (199 rows), `reg_words`, `regs` | CompetitionRegulation.bin + filter | partial | ids exact; the in-memory `+0x308` type and `+0x7C` link only partly match file fields (116 and 111 of 199) |
+| Live lists `reg_teams`, `league_keys`, `reg2_teams` | lists + creation draws | partial | season_select and the draw ports; exact on probes 24-28 for the draws covered |
+| Entry keys (89 non-empty of 0x7B) | unknown | gap | WC qualifier entrants, Libertadores and AFC pools |
+| Match records (6,345) | fixtures of every live regulation | partial | league and knockout builders exist (`league_matches`, `knockout_matches`, `refile_regulation`); 380 of 380 Premier League records |
+| Day table `day_matches`, events, `event_first` | calendar from records + event table | partial | event and include tables ported (season_select); the day table is the records' filing order |
+| Venue tables (52 stadiums, 470 pairs) | unknown (`Stadium.bin` exists) | gap | filing draws pick venues from them |
+| Squad meter (31 user players, 20 to 60) | drawn | gap | |
+| Finance: budgets | `career_budgets_from_files` | **have** | 3 of 3 careers |
+| Finance: fans (154,392), season figures (940,800 / 399,760), dates | `Finance_UserClubSetup`, `Finance_InitClub` | partial | formulas read; the season figure has a draw |
+| Finance: items, expense, per-competition records, objectives | all zero / empty at creation | **have** (data) | |
+| Date, day, year | 1 July 2020, 181, 2020 | **have** | |
+| Renewal thresholds | first renewal call | **have** | not set at creation |
+| `MlTables` | the pinned exe | **have** | `read_ml_tables`, complete |
+
+## 4. Seed and draw order
+
+**confirmed (probe 52):** at creation start the generator is one clock-derived word followed by the three default constants, so the seed is one 32-bit word.
+
+**Exact replay** needs every creation draw ported, in the original order:
+- the contract-length draws;
+- `+0x144`;
+- the growth word;
+- the squad meter;
+- the user training entries (`Below(10000)`);
+- the season-figure variation;
+- the user-league shuffle and the other list draws;
+- the filing draws of every fixture (`Competition_Calendar_FileMatchOnDay`).
+
+Only the list draws covered by probes 24-28 and the filing draws are ported, and their place in the creation sequence is not known.
+
+Proposal:
+- **Tier A (first career):** the constructor takes a seed and draws in a fixed order of its own. The result is deterministic per seed and valid, but not the game's draws.
+- **Tier B (exact replay):** a later probe logs every `Random_Xorshift128_Below` / `Next` call between `Competition_MLSetup_Run` and the first `ML_DayDriver` entry, with return addresses. The probe 29 method covers this. The constructor then follows that order with the captured seed word.
+
+## 5. Gap classification
+
+**Required for a functioning first July-start career** (the audit must run from the constructed World):
+1. **Team records.**
+   - The full 659-record order: clubs from files, the 104 non-club records by a rule still to read, or kept in a test fixture at first.
+   - Kind and the national flags: needed by `is_club_team`.
+2. **Squads.** File squads with the loan loader. The user club must be exact; that part is done.
+3. **Formations.** Map `TacticsFormation.bin`, or use a default formation per team as a stated stopgap. CPU lineups are re-picked before every match by the ported `Team_AutoSelectLineup` mode 3.
+4. **Regulations, live lists, entry keys, the national ranking and the venue tables.** These are what the competition code reads.
+5. **The 2020/21 fixtures and calendar.** This is the creation `BuildSeason`, the largest item. The builders exist; the creation path that feeds them lists from files does not.
+6. **Plausible values for drawn or unknown player state.**
+   - Contract lengths, morale, growth words, dev state and `+0x144` are all read by the yearly systems.
+   - Stopgap: their distributions in the reference dump, drawn from the seed.
+7. **The finance block.** Budgets and fans; the rest is zero.
+
+**Required for exact original-game fidelity, not for function:**
+- The creation transfer steps (about 790 movers) and the in-memory player record order (loan-loader tie order).
+- The morale rule, dev state and `f148` sources.
+- The exact contract-length, `+0x144`, growth and squad-meter draws, and the full creation draw order (tier B).
+- The `+0x308` / `+0x7C` regulation words where they differ from the file.
+- The 696 kept contracts that break the month rule, and the 3 stadium exceptions.
+- The value formula branch beyond 5 cases; the stored-value C runtime function.
+
+**Required only for other clubs, leagues or Original Lineup:**
+- January-start careers (J1: ability and lineup differences), and the start date derived from the user club's league.
+- The budget squad rule for clubs whose players move in the transfer steps.
+- Budget levels other than 2.
+- The Original Lineup branch (`Team_AutoSelectLineup` at creation, generated players).
+
+## 6. Proposed stages
+
+Stages are named K0 to K8 so that they are not confused with the C2 audit baseline. Each stage ends with a test that runs on its own. Every comparison takes the reference dump through `load_ml_world` as expected values only.
+
+| Stage | Builds | Checkpoint |
+|---|---|---|
+| K0 | Comparison tool: World against World, by player id and team handle, field by field, with a per-field match count; the audit gains a start-from-constructor mode | the dump compared with itself gives all fields equal; the audit from the dump is unchanged (C2 state and log byte-identical) |
+| K1 | Players: file fields, constants, fame, wage, stored values | every field marked **have** in section 3 equals the dump for 17,289 players |
+| K2 | Teams: 659 records (order, handles, kind, flags, tier, country, stadium, parent), club ranking | clubs 555 of 555 in order; the other fields count-matched, differences listed |
+| K3 | Squads and loans: file squads, `build_ml_squads`, loan fields | user club exact; all-club roster agreement reported (no target beyond the current 1,010 of 1,021 loans) |
+| K4 | Formations: `TacticsFormation.bin` reader, or a stated default | if read: `pos` / `slots` against the dump; if default: none, flagged as a stopgap |
+| K5 | Regulations, live lists, entry keys, national ranking, venue tables | regulation ids 199 of 199; lists against the dump; each table's agreement reported |
+| K6 | Creation season build: 2020/21 fixtures, day table, events, filing | records per regulation against the dump (Premier League 380 of 380 already); calendar events equal |
+| K7 | Drawn and unknown player state (contracts, morale, growth, dev state, `+0x144`, squad meter) from the seed (tier A) | deterministic per seed; distributions within the dump's (tests state the measure) |
+| K8 | Finance block and the user club; assembly `construct(files, club, seed)` | budgets 1,118,233 / 876,989; fans equal |
+
+**Acceptance for the first constructed career** (after K8):
+1. The constructed Arsenal World equals the reference World on every field marked **have**. Every other field difference is listed by field and count; none is a hidden mismatch.
+2. The audit started from the constructed World runs at least two seasons, ideally five, with exit 0, no hard-invariant break, and every dated record played.
+3. The same seed gives a byte-identical World and audit state twice; a different seed gives a different but valid one.
+4. The existing C2 audit from `probe38/edit38_1.bin` stays byte-identical (no change to the simulation).
+
+## 7. Blockers, in order of size
+
+1. **The creation season build (K6).** The builders exist for the 1 July switch of a finished season. At creation the lists come from the files and the draws instead of last season's tables, and the order of those draws is unread.
+2. **Formations (K4).** `TacticsFormation.bin` has to be mapped. A default formation keeps the career running but changes the matches.
+3. **Entry keys, national ranking and venue tables (K5).** Their sources are unread. `Stadium.bin` and CompetitionEntry are likely sources (guess).
+4. **Team kind and flags, and the order of the 104 non-club records (K2).** Small reads, but the sim depends on them.
+5. **Drawn player state (K7).** Tier A stopgaps are easy; exact rules need reading.
+
+## 8. Evidence of this pass
+
+- The audit from the fresh dump: `private-reference/gateD/audit_p52.log` (exit 0, 2 seasons).
+- The tables in the install: `Tactics.bin` (16,056 bytes unwrapped, 669 × 24), `TacticsFormation.bin` (529,848 bytes, 669 × 792, team id at +16, +28, +40 and +52), `Coach.bin`, `Stadium.bin` (20,384 bytes). Extracted to `private-reference/gateD/tables/` by `private-reference/gateD/vfs_dump.cpp`. No dump formation's position codes appear as plain bytes in `TacticsFormation.bin`.
+- Creation-time facts from the reference dump:
+  - no recorded results among 6,345 records;
+  - 36 team kinds;
+  - `+0x420` classes 556 / 102 / 1;
+  - fans 154,392;
+  - season figures 940,800 and 399,760;
+  - items, expense, per-competition records and objectives all zero;
+  - national ranking 102 entries; 52 stadiums and 470 venue pairs; 89 non-empty entry keys;
+  - squad meter 31 entries of 20 to 60;
+  - dev phase, bucket and progress varied but equal in both Arsenal runs.

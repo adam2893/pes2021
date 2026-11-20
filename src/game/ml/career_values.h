@@ -29,4 +29,30 @@ constexpr int kFameMax = 3000;
 // fidelity: exact (17,289 of 17,289 creation players from files, tests/game/career_values_test.cpp).
 int32_t creation_wage(uint32_t stored_wage, const WageInput& in);
 
+// Finance_Player_Value (0x141569090), the value Finance_InitBudgets sorts. Inputs are the record's fields:
+struct ValueInput {
+  int rating = 0;              // rating at the registered position (byte)
+  int age = 0;                 // Player_GetField 0x2D
+  int position = 0;            // registered position 0..12 (Finance_PositionValueAdj index)
+  uint32_t fame = 0;           // +0x13C bits 6-17
+  int cls = 0;                 // field 0x30 (capped at 7 here)
+  int value_bonus = 0;         // +0x149
+  bool team_valid = false;     // the player's club: rank byte and tier terms only for a valid team
+  int rank_byte = 0;
+  int tier = 0;
+  int32_t stored_value = 0;    // +0x174
+  int stored_age = 0;          // +0x178 (age when the value was stored)
+  int stored_rating = 0;       // +0x179 (rating when the value was stored)
+  float star_terms = 0.0f;     // Finance_Player_StarTerms (0 while the award lists are empty, as at creation)
+};
+// Stored branch: stored_value > 0 and both stored bytes set: trunc(f(rating / stored_rating, |age - stored_age|) x stored_value),
+// f called through a run-time pointer (guess powf); a result of 100 or less falls through to the formula. With either stored byte
+// 0 the stored value is returned as is.
+// Formula: trunc(factor x ((27 / age)^2 x base)), base = Finance_Player_BaseValue, factor = Finance_Player_ValueFactor; age 0
+// returns the base. Results are clamped to [1, 99,999,900].
+// fidelity: the stored branch is exact while the exponent is 0 or the ratio 1 (always at creation: 56 of 56 probe 52 squad
+// values); the formula branch is provisional (read from the disassembly, 5 of 5 probe 52 values).
+// shortcut: f is std::pow when the exponent is not 0 and the ratio not 1; the game's function is not identified. Upgrade when it is.
+int32_t finance_player_value(const ValueInput& in);
+
 }  // namespace pes::ml

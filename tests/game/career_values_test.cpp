@@ -1,7 +1,9 @@
 // New-career money inputs (src/game/ml/career_values.h). Unit checks always; with PES_DATA and PES_PRIVATE, checks against the
 // probe 52 run 1 creation dump (Arsenal, 1 July 2020; private-reference/probe52/run1_edit52_dd.bin), which serves only as the
 // expected values: the inputs come from the game files except where a check says otherwise.
+#include <algorithm>
 #include <cstdio>
+#include <functional>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -38,6 +40,20 @@ static void unit() {
   CHECK(ml::creation_fame(86, 6, 8) == 1520);  // Arsenal, the first player record of probe 52
   CHECK(ml::creation_fame(40, 0, 0) == 0);      // negative clamps to 0
   CHECK(ml::creation_fame(99, 9, 9) == 50 * (9 + 2 * (7 - 12)) + 1980);  // class capped at 7
+  // Player value: stored branch at creation (current = stored age and rating), its zero-byte early return, the formula branch.
+  ml::ValueInput v;
+  v.rating = 80; v.age = 25; v.stored_value = 560000; v.stored_age = 25; v.stored_rating = 80;
+  CHECK(ml::finance_player_value(v) == 560000);
+  v.stored_age = 0; v.stored_value = 50;  // a stored byte unset: returned as is, not clamped or replaced
+  CHECK(ml::finance_player_value(v) == 50);
+  v.stored_age = 25;  // stored 50 <= 100 falls through to the formula
+  ml::ValueInput f = v; f.stored_value = 0;
+  CHECK(ml::finance_player_value(v) == ml::finance_player_value(f));
+  // formula: rating 64, age 20, CB, fame 580, class 1, a rank-8 tier-2 club -> 6559 (an Arsenal player of probe 52)
+  ml::ValueInput a; a.rating = 64; a.age = 20; a.position = 1; a.fame = 580; a.cls = 1; a.team_valid = true; a.rank_byte = 8; a.tier = 2;
+  CHECK(ml::finance_player_value(a) == 6559);
+  a.age = 0;  // age 0 returns the base, 64 x 50
+  CHECK(ml::finance_player_value(a) == 3200);
 }
 
 static void from_data(const std::string& data, const std::string& priv) {
@@ -114,6 +130,58 @@ static void from_data(const std::string& data, const std::string& priv) {
   CHECK(wage_ok == checked);
   std::printf("fame from files: %d of %d players (%d above %d, not stored)\n", ok, checked, over, ml::kFameMax);
   CHECK(checked == 17289 && ok + over == checked);
+
+  // Player value (stage 4): the squads Finance_InitBudgets valued in probe 52 (membership from the dump: the roster without
+  // +0x14A bit 0, plus the club's players loaned out, +0x160 = the club), every input from the files; expected = the logged
+  // sorted values. At creation the stored age and rating bytes are the current age and rating.
+  auto squad_values = [&](const char* dump, uint32_t team_id, std::vector<int32_t> logged) {
+    std::ifstream g(priv + "/probe52/" + dump, std::ios::binary);
+    std::vector<uint8_t> d((std::istreambuf_iterator<char>(g)), {});
+    const uint32_t nt = rd32(d, 0xD0BCEC);
+    size_t rec = 0;
+    while (rec < nt && rd32(d, 0xADF4BC + rec * 0x690) >> 14 != team_id) ++rec;
+    const size_t tb0 = 0xADF4BC + rec * 0x690;
+    const uint32_t handle = rd32(d, tb0), count = rd32(d, tb0 + 0x424) >> 16 & 0x7F;
+    std::vector<uint32_t> squad;  // record indices
+    for (uint32_t k = 0; k < count; ++k) {
+      const uint32_t i = rd32(d, tb0 + 0x14C + 8 * k) & 0xFFFF;
+      if (!(d[size_t(i) * kRec + 0x14A] & 1)) squad.push_back(i);
+    }
+    for (uint32_t i = 0; i < rd32(d, kPlayerCount); ++i)
+      if ((d[size_t(i) * kRec + 0x14A] & 1) && rd32(d, size_t(i) * kRec + 0x160) == handle) squad.push_back(i);
+    std::vector<int32_t> got;
+    int formula = 0;
+    for (uint32_t i : squad) {
+      const auto& p = *P.at(rd32(d, size_t(i) * kRec + 0x30));
+      const int rating = uint8_t(team::player_rating(pesdb::player_getters(p), rt));
+      const auto c = club_of.find(p.id);
+      ml::ValueInput in;
+      in.rating = rating;
+      in.age = int(p.age);
+      in.position = int(p.registered_position);
+      in.cls = int(p.field_0x30);
+      in.fame = uint32_t(ml::creation_fame(rating, in.cls, ml::fame_rank_term(0, c != club_of.end(), c != club_of.end() ? byte_of_team.at(c->second) : 0)));
+      in.value_bonus = int(p.value_bonus);
+      in.team_valid = true;
+      in.rank_byte = byte_of_team.at(team_id);
+      in.tier = tier_of[team_id];
+      in.stored_value = int32_t(p.stored_value);
+      in.stored_age = in.age;
+      in.stored_rating = rating;
+      formula += in.stored_value <= 0;
+      got.push_back(ml::finance_player_value(in));
+    }
+    std::sort(got.begin(), got.end(), std::greater<>());
+    std::printf("values of team %u: %zu computed, %d by the formula branch; equal to the logged values: %s\n", team_id, got.size(), formula,
+                got == logged ? "all" : "NO");
+    CHECK(got == logged);
+  };
+  squad_values("run1_edit52_dd.bin", 101,
+               {560000, 520000, 480000, 405000, 360000, 320000, 280000, 250000, 240000, 225000, 200000, 200000, 200000, 175000, 160000, 160000,
+                145000, 145000, 145000, 125000, 120000, 120000, 110000, 95000, 50000, 28000, 27000, 8881, 6559, 5742, 2500});
+  squad_values("run3_edit52_menu.bin", 136,
+               {45000, 26000, 18000, 17000, 13000, 13000, 10000, 8000, 7500, 7250, 6750, 6750, 6500, 6500, 5250,
+                4819, 4750, 4750, 4750, 4749, 4000, 3500, 3250, 2500, 2500, 2500, 1000, 1000, 500, 500});
 }
 
 int main() {

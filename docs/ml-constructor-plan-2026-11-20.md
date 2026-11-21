@@ -579,3 +579,11 @@ Module split: before K6 adds callers, move the list rules and `refile_regulation
 - Against probe 57's first-day dump: everything draw-free is exact. With probe 58's generator state, the full fixture table and day table are exact.
 - Probe 52 is used only as a second career (sets and structure).
 - The C2 and audit ctests are unchanged.
+
+## 21. Probe 58 result (2026-11-22)
+
+Probe 58 confirms the section 20 scope without material change (FINDINGS 2026-11-22, probe 58):
+- **BuildSeason's return is the K6 boundary.** It equals the first DayDriver except one date word, +0x1789478. That word is set after the return, so it belongs to K8 (date and calendar).
+- **The draw sequence is replayable.** All 12,804 draws can be replayed from S0 (`806e1199 bfa39692 791e7938 75ffed30`). They are kick-off and venue picks (12,414), team shuffles (382), the user-league order (1) and 7 `Next` calls. K6d can be exact.
+- **Probe 58 is K6's reference.** Its BuildSeason-entry dump is K6's exact input, and its return dump the exact output with the matching S0. Probe 57 becomes a second career for structural checks: the deterministic part (regulations, rounds, dates, day table) equals probe 58's.
+- **Setup draws between Run and BuildSeason** (player contract year, age adjustment and growth) differ between runs. They are K3/K7 and do not affect K6's input regulation state.

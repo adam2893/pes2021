@@ -1,0 +1,11 @@
+$$ BuildSeason return (one shot): stop logging, state after the build, one EditData dump, then arm the first DayDriver entry.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "BSRETURN tid=%x draws=%d rax=%x date=%08x day=%d\n", @$tid, @$t2, @rax, dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c)
+.if (poi(0x1437066a8) != 0) { .printf "S1 %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) }
+r $t6 = 0
+r $t7 = 1
+bc 0 1 2 3
+.if ((@$t8 == 0) & (@$t3 != 0)) { .writemem C:\games\PES2021\probe6\edit58_ret.bin @$t3 L0x1877068 ; .echo DUMPED_RET }
+ba2 e1 0x141304810 "$$>< C:/games/PES2021/probe6/d58.txt"
+bl
+gc

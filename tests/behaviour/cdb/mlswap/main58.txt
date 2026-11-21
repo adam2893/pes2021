@@ -1,0 +1,11 @@
+$$ Probe 58, the first Competition_Season_BuildSeason of a new career (constructor K6). The user creates one Club Team Lineup Master League (Arsenal, default settings, as probe 57) and may stop as soon as the ML menu appears. BuildSeason entry (0x1413156E0) writes one EditData dump, the generator state and the event-key and include vectors, then arms the draw breakpoints and a one-shot breakpoint at its return address. While logging, every Random_Xorshift128_Below (0x1415872F0), _Next (0x141587690) and _Float (0x141587400) call prints thread id, bound, return address and the four state dwords before the step (capped at 2000000 lines). At the return the state is printed, one EditData dump written, the draw breakpoints cleared and the first ML_DayDriver entry (0x141304810) armed for one more dump. Flags: t5 entry seen, t6 logging, t7 returned, t8 day dump written, t9 return address, t2 draw count.
+sxd -c2 ".echo AV2, r, kb 25, q" av
+sxe -c ".echo SSE, gh" sse
+r $t2 = 0
+r $t5 = 0
+r $t6 = 0
+r $t7 = 0
+r $t8 = 0
+r $t9 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct58.txt" ld:imm32
+g

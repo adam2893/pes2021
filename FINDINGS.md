@@ -2933,3 +2933,35 @@ Probe 57 (Arsenal, Club Team Lineup, default settings) wrote one EditData dump e
 **Host:** `construct_world` now takes the regulation fields from K5b: 49 of 101 fields are reconstructed (48.5%), and 79 of 101 equal probe 52 (78.2%).
 - The equal share fell because the regulation fields now hold the BuildSeason-entry state.
 - They differ from the creation boundary only by K6's changes. The test asserts exact equality with probe 57 instead.
+
+## 2026-11-22: probe 58, the first BuildSeason's draws and return state (Track C, runtime)
+
+Probe 58 used the same career settings as probe 57: Arsenal, Club Team Lineup, default settings, created 1 July 2020 (day 181). It captured four things:
+- at the first `Competition_Season_BuildSeason` entry: the generator state, the event keys, the include ids and one EditData dump;
+- every `Random_Xorshift128_Below`, `_Next` and `_Float` call until BuildSeason returned (thread, bound, return address, state before the step);
+- one EditData dump at the return;
+- one at the first `ML_DayDriver` entry.
+
+The logging run took about 4 minutes.
+
+**Draw log (confirmed):**
+- **Entry context:** event keys 0 and 3 (2 keys); 91 include ids; S0 = `806e1199 bfa39692 791e7938 75ffed30`.
+- **Volume:** 12,804 calls (12,797 `Below`, 7 `Next`, 0 `Float`), all on BuildSeason's thread.
+- **Replay:** stepping xorshift128 from S0 reproduces every logged state (0 mismatches). The state after the last step equals the state at the return (S1) and at the first DayDriver (S2). The log is therefore complete, no other thread draws from this generator in that window, and the build is replayable from S0.
+- **Call sites:**
+  - kick-off share and slot (`Competition_Calendar_PickMatchSlot`, 0x14154EC4B 5,870 and 0x14154EC8F 6,334);
+  - empty-list kick-off (0x14154ECEB, 11);
+  - venue (0x14154F41C, 199);
+  - `Random_ShuffleTeams` (0x14152CD70, 382);
+  - `Next` from 0x140F621E5 (7);
+  - one draw in `Competition_Season_OrderUserLeague` (0x141366B47).
+
+**Boundaries (confirmed):**
+- **Return versus first DayDriver (same run):** one dword differs, EditData +0x1789478, a date word (0x010807E4, 1 August 2020, at the return; 0x010707E4 at the DayDriver). Everything else K6 writes is in place when BuildSeason returns.
+- **Probe 58 versus probe 57 at BuildSeason entry:** the Worlds differ only in player contract year, age adjustment, growth and `finance.season_a`, which are setup draws. The regulation state (K5b) is identical.
+- **Probe 58's return versus probe 57's first day:** regulation, round, date, rules and the day table of all 6,345 fixtures are identical. Pairings (shuffles), kick-off hour and night, venues and 26 regulation lists differ.
+- So BuildSeason splits into:
+  - a deterministic structure: which regulations, rounds, dates and day placement;
+  - draws: list orders, kick-offs, venues.
+
+**Instrumentation:** hardware breakpoints do not consume generator values, and the replay shows no interleaving. The fixture structure equals probe 57's, which ran without draw breakpoints. Not established: that thread timing could never change which thread runs the build; on this run it was a single thread.

@@ -1,0 +1,3 @@
+$$ Random_Xorshift128_Below while logging: thread, bound, return address, state before the step.
+.if (@$t6 == 1) { r $t2 = @$t2 + 1 ; .printf "B %x %d %p %08x %08x %08x %08x\n", @$tid, dwo(@rcx), poi(@rsp), dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) ; .if (@$t2 >= 0n2000000) { r $t6 = 0 ; bc 0 2 3 ; .echo DRAWCAP } }
+gc

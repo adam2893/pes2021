@@ -1,0 +1,7 @@
+$$ First ML_DayDriver entry after the build: state, one EditData dump, then clear.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "DAYDRIVER58 tid=%x date=%08x day=%d\n", @$tid, dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c)
+.if (poi(0x1437066a8) != 0) { .printf "S2 %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) }
+.if ((@$t8 == 0) & (@$t3 != 0)) { r $t8 = 1 ; .writemem C:\games\PES2021\probe6\edit58_dd.bin @$t3 L0x1877068 ; .echo DUMPED_DD }
+bc 2
+gc

@@ -1,0 +1,8 @@
+$$ Breakpoints, also run on thread creation. Slot 0 is BuildSeason entry until it fires, then Float while logging. Slots 1 to 3 are return, Below and Next while logging. After the return slot 2 is the DayDriver entry until its dump.
+.if (@$t5 == 0) { ba0 e1 0x1413156e0 "$$>< C:/games/PES2021/probe6/e58.txt" }
+.if (@$t6 == 1) { ba0 e1 0x141587400 "$$>< C:/games/PES2021/probe6/f58.txt" ; ba1 e1 @$t9 "$$>< C:/games/PES2021/probe6/r58.txt" ; ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/b58.txt" ; ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/n58.txt" }
+.if ((@$t7 == 1) & (@$t8 == 0)) { ba2 e1 0x141304810 "$$>< C:/games/PES2021/probe6/d58.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct58.txt" ct
+sxd ld
+bl
+gc

@@ -63,6 +63,35 @@ CreationTables read_creation_tables(const std::string& exe) {
   return t;
 }
 
+pes::ml::EntryRules read_entry_rules(const std::string& exe) {
+  pes::ml::EntryRules r;
+  const std::string cat = pe_read(exe, 0x14297D090, 10 * 4);
+  if (cat.size() != 40) return r;
+  for (size_t i = 0; i < 10; ++i) r.category_key[i] = int(int32_t(pe_u32(cat, i * 4)));
+  const struct { uint64_t va; size_t n; int dst; } agg[] = {{0x14297D0B8, 2, 76}, {0x14297D0C0, 2, 77}, {0x14297D0C8, 5, 78}, {0x14297D0E0, 0x57, 79},
+                                                             {0x14297D240, 3, 80}};
+  for (const auto& a : agg) {
+    const std::string raw = pe_read(exe, a.va, a.n * 4);
+    if (raw.size() != a.n * 4) return {};
+    std::vector<int> src;
+    for (size_t i = 0; i < a.n; ++i) src.push_back(int(int32_t(pe_u32(raw, i * 4))));
+    r.aggregates.emplace_back(a.dst, src);
+  }
+  return r;
+}
+
+pes::ml::RegulationRules read_regulation_rules(const std::string& exe) {
+  pes::ml::RegulationRules r;
+  const std::string pot = pe_read(exe, 0x14297D290, 16), reg = pe_read(exe, 0x14297D270, 32), mid = pe_read(exe, 0x14297D268, 8),
+                    ct = pe_read(exe, 0x142979AC0, 11 * 8);
+  if (pot.size() != 16 || reg.size() != 32 || mid.size() != 8 || ct.size() != 88) return {};
+  for (size_t i = 0; i < 4; ++i) r.pot_key[i] = pe_u32(pot, i * 4);
+  for (size_t i = 0; i < 8; ++i) r.region[i] = pe_u32(reg, i * 4);
+  for (size_t i = 0; i < 2; ++i) r.w300_mid[i] = pe_u32(mid, i * 4);
+  for (size_t i = 0; i < 11; ++i) r.child_type.emplace_back(pe_u32(ct, i * 8), pe_u32(ct, i * 8 + 4));
+  return r;
+}
+
 std::vector<int> read_lineup_rebuild_kinds(const std::string& exe) {
   const std::string mask = pe_read(exe, 0x14133392C, 10), test = pe_read(exe, 0x14133396E, 6);
   std::vector<int> kinds;

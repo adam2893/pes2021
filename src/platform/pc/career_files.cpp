@@ -136,38 +136,46 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   const auto regs = pesdb::parse_regulations(rb.data(), rb.size());
   for (const auto& r : regs) reg.emplace(r.id, &r);
   const auto eb = vfs.read("common/etc/pesdb/CompetitionEntry.bin");
-  std::map<uint32_t, std::vector<uint32_t>> entrants;  // competition id -> team ids
-  for (const auto& e : pesdb::parse_entries(eb.data(), eb.size())) entrants[e.comp_id].push_back(e.team_id);
   const auto cb = vfs.read("common/etc/pesdb/Country.bin");
-  std::map<uint32_t, int> conf_key;  // country id -> nation key
-  for (const auto& c : pesdb::parse_countries(cb.data(), cb.size())) {
-    static const std::map<int, int> kKey = {{2, 0}, {5, 1}, {6, 2}, {4, 3}, {3, 4}, {7, 4}};
-    if (const auto k = kKey.find(c.confederation); k != kKey.end()) conf_key[c.id] = k->second;
+  const auto entries = pesdb::parse_entries(eb.data(), eb.size());
+  // The live regulation table (ml::build_regulation_table; probe 54: 214 of 214 records). Competition_Regulation_IsLeagueType
+  // (0x1414CF750): type (+0x308 >> 23 & 0x3F) below 16 with its bit set in 0xF9C2.
+  const auto compb = vfs.read("common/etc/pesdb/Competition.bin"), kindb = vfs.read("common/etc/pesdb/CompetitionKind.bin");
+  std::set<int> league_regs;
+  for (const auto& g : pes::ml::build_regulation_table(regs, pesdb::parse_competitions(compb.data(), compb.size()),
+                                                       pesdb::parse_kinds(kindb.data(), kindb.size()), entries, read_regulation_rules(exe))) {
+    const uint32_t type = g.w308 >> 23 & 0x3F;
+    if (type < 16 && (0xF9C2u >> type & 1)) league_regs.insert(g.id);
   }
 
-  std::map<uint32_t, std::set<int>> keys;
-  auto list = [&](int key, uint32_t team) {  // CareerTeamFiles::key_teams, first-listed order
-    keys[team].insert(key);
-    auto& v = out.key_teams[key];
-    if (std::find(v.begin(), v.end(), team) == v.end()) v.push_back(team);
-  };
+  // The entry table as the loader builds it (ml::build_entry_table, Pesdb_BuildEntryTable 0x1414F6E20; probe 54: 123 of 123 keys).
+  std::map<int, int> comp_key;  // competition -> entry key: the first kick-off table row whose regulation belongs to it
   for (const auto& row : kickoff.rows) {
     const auto r = reg.find(row.id);
     if (r == reg.end()) continue;
-    // shortcut: league test through file bits 143-144 (fits 199 vanilla regulations); replace with the live table's +0x308 type (K5, docs/ml-constructor-plan-2026-11-20.md section 12)
-    if (r->second->league_bits) out.league_keys.insert(row.key);
-    if (const auto e = entrants.find(r->second->comp_id); e != entrants.end())
-      for (uint32_t t : e->second) list(row.key, t);
+    if (league_regs.count(row.id)) out.league_keys.insert(row.key);
+    // shortcut: the loader maps a competition to its key with 0x1414CB030 (not read); this kick-off table mapping gives the same 123
+    // lists on vanilla (probe 54) (docs/ml-constructor-plan-2026-11-20.md section 12)
+    comp_key.emplace(int(r->second->comp_id), row.key);
   }
-  // shortcut: pool keys from category and nation keys from the confederation are vanilla data fits; replace with the entry-table
-  // builder 0x1412687A0 (docs/ml-constructor-plan-2026-11-20.md section 12)
+  std::vector<pes::ml::EntryTeam> eteams;
+  std::map<uint32_t, int> conf;  // country id -> Country.bin byte 5
+  int first_conf = -1;
+  for (const auto& c : pesdb::parse_countries(cb.data(), cb.size())) {
+    conf.emplace(c.id, c.confederation);
+    if (first_conf < 0) first_conf = c.confederation;
+  }
   for (const auto& t : teams) {
-    if (t.category == 2) list(69, t.id);
-    if (t.category == 6) list(73, t.id);
-    if (t.category == 7) list(75, t.id);
-    if (t.national) if (const auto k = conf_key.find(t.country); k != conf_key.end()) list(k->second, t.id);
+    const auto c = conf.find(t.country);
+    eteams.push_back({t.id, t.name, int(t.category), t.national, c == conf.end() ? first_conf : c->second});
     out.team_class[t.id] = t.national ? 1 : t.selection ? 2 : 0;
   }
+  std::vector<pes::ml::EntryRow> erows;
+  for (const auto& e : entries) erows.push_back({e.team_id, int(e.comp_id), int(e.slot & 0xFF)});
+  out.key_teams = pes::ml::build_entry_table(eteams, erows, comp_key, read_entry_rules(exe));
+  std::map<uint32_t, std::set<int>> keys;  // team -> the keys 0..0x7A whose list holds it
+  for (const auto& [k, v] : out.key_teams)
+    for (uint32_t t : v) keys[t].insert(k);
   auto file = [&](const pesdb::Team& t) {
     pes::ml::TeamFile f;
     f.id = t.id;

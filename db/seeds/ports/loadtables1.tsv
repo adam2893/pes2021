@@ -1,0 +1,6 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x1414f6e20	reimplemented	exact	src/game/ml/entry_table.cpp build_entry_table	probe 54: 123 of 123 key lists equal in order (ctest entry_table); competition-to-key mapping 0x1414CB030 not read (kick-off table stands in, shortcut)
+0x1414f1480	reimplemented	exact	src/game/ml/regulation_table.cpp build_regulation_table	probe 54: 214 of 214 records, ids in order, every built field equal (ctest regulation_table); name, +0x2FE and +0x310..+0x313 not built
+0x1414f7e80	reimplemented	exact	src/game/ml/regulation_table.cpp build_regulation_table (parse)	same test; four mutations each caught
+0x1414f0200	reimplemented	behavioural	src/game/ml/venue_table.cpp build_venue_table	probe 54: 52 of 52 stadium ids in order (ctest venue_table); the available-stadium set (0x1414FEB50) is not read, every row passes (shortcut)
+0x1414f5080	reimplemented	exact	src/game/ml/venue_table.cpp build_venue_table	probe 54: 470 of 470 pairs equal (stadium, kind, weight, 10-bit field)

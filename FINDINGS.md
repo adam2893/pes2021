@@ -2847,3 +2847,39 @@ Bounded, read-only. No implementation change.
 - A shipped `.o` section of `common/match/constant/*.bin` is the runtime struct minus its first 8 bytes, padded to 16: 515 of 515 typed fields of 18 name-assigned sections pass. **confirmed** for those 18.
 - 28 of 227 sections are assigned with independent evidence (size, types, names); the rest need array and sub-structure handling in the walker (deferred).
 - Correction to the discovery note of the same day: `ball.o` and the other sections said to be missing are shipped (an early parse clipped their names).
+
+## 2026-11-21: K5a load-time tables: entry keys, regulation table, venue tables (Track C, with Track B reads)
+
+Static reads (Ghidra), setter mapping by emulation (`src/tools/oracles/tab_setters.py`, leaf functions only), and checks against probe 54 (`Competition_MLSetup_Run` entry, the load state). Plan section 16.
+
+**Entry table** (`Pesdb_BuildEntryTable` `0x1414F6E20`):
+- Teams are taken in name order, and each gets a category key through `Pesdb_EntryCategoryKeyTable` `0x14297D090`. A national team without a category key falls back to its confederation key, and a non-national club of a confederation-5 country gets key 75.
+- CompetitionEntry rows are sorted by (slot − 1) | comp << 8, and the first competition to claim an empty key wins.
+- The aggregate keys 76 to 80 come from `0x14297D0B8`, `0x14297D0C0`, `0x14297D0C8`, `0x14297D0E0` and `0x14297D240` (sorted unions).
+- Result: `ml::build_entry_table` equals probe 54 on 123 of 123 lists, in order. **confirmed** on vanilla.
+- The competition-to-key mapping (`0x1414CB030`) is not read. The kick-off table stands in for it and gives the same 123 lists (shortcut).
+
+**Regulation table** (`Competition_RegulationLoader_BuildTable` `0x1414F1480`, `Competition_RegulationLoader_ParseRecord` `0x1414F7E80`):
+- Inputs are pesdb tables 5 Competition, 6 CompetitionEntry, 7 CompetitionKind and 8 CompetitionRegulation. The file-name table base is `0x1434D6630`; the earlier `0x1434D66F0` is its entry 0x18 (seed corrected).
+- Every file row becomes a record: 214 on vanilla.
+- Main rows are sorted by stage << 16 | comp << 20 | id and chained to their sorted neighbours with non-zero stage bits (+0x78 next, +0x7A prev).
+- A main's teams are the previous main's list when it belongs to the same competition. Otherwise they are the competition's entries as handles id << 14, at most 48.
+- Child rows take parent, chain and +0x230 from their main. Their type is remapped through `Competition_Regulation_ChildTypeTable` `0x142979AC0`.
+- +0x84 comes from `CompetitionKind_GetType` `0x1414EFB90`. +0x7C and +0x7E are set only when it is 1.
+- The table is then sorted by id.
+- The 45 setters were mapped by emulating each one (offset, mask, plain bitfield or not). Seeds are in `db/seeds/regtable1.tsv`.
+- Result: `ml::build_regulation_table` equals probe 54 on 214 of 214 records. The check covers the ids in order, the competition, the parent/next/prev/link/below links, kind, +0x230, +0x2F4, +0x2F8, the four packed words (bit by bit) and the team list. **confirmed** on vanilla. Four mutations (child remap, kind map, w30C mode, prev chain) each fail on 10 to 205 records.
+- Not built: the name (+2, language dependent), +0x2FE and +0x310 to +0x313.
+- This explains the earlier partial match of the `+0x308` type and the `+0x7C` link with file fields (116 and 111 of 199): children remap their type, and `+0x7C` exists only for kind 1.
+- +0x300 bits 0–15 copy the owner `+0x50` object's u16 at `+0x3FCCE`. That value is 0x16 in all 27 dumps (probes 38, 40, 52, 54, 56). It is constant in practice; **probable**, because the writer is not read (shortcut).
+- Every post-setup dump holds 199 records. The setup removes 15 records; that is the K5b dependency.
+
+**Venue tables:**
+- Stadiums: `Pesdb_LoadStadiums` `0x1414F4A80` takes its list from `Pesdb_CollectStadiums` `0x1414F0200`.
+  - That list is the Stadium.bin rows (0x188 bytes, id at +4) that pass `Stadium_IsAvailable` `0x1414FE9A0`, sorted by id (`Stadium_InsertionSortById` `0x1414E6E50` compares u16 +4).
+  - The available set comes from `Stadium_BuildAvailableSet` `0x1414FEB50`, whose list resource is not read. Every row passes in the port (shortcut).
+  - The function then writes count +0x183AB68 and the order table +0x183ABF4 (StadiumOrder.bin, StadiumOrderInConfederation.bin; not built, because the filing code does not read it).
+- Pairs: `Pesdb_LoadStadiumWeights` `0x1414F5080` copies the first 500 StadiumWeight.bin rows through `StadiumWeight_CopyRow` `0x1414FD9C0`.
+- Result: `ml::build_venue_table` equals probe 54 on 52 of 52 stadium ids and 470 of 470 pairs, in order (stadium, kind, weight and the 10-bit field). **confirmed** on vanilla. Three mutations are caught.
+
+**Host:** `career_team_files` now takes its league keys from the built regulation table, replacing the bits 143–144 shortcut. The three tables are not yet loaded into the host World.

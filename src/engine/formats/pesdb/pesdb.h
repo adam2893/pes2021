@@ -56,7 +56,7 @@ struct Team {  // Team.bin record, 1532 bytes
   uint32_t first_dword = 0;  // +0x00 (manager Coach id per inventory, unverified)
   uint32_t id = 0;           // +0x08
   uint32_t country = 0;      // bit 562 w9 (probable: 80 of 80 continental-draw keys)
-  uint32_t category = 0;     // bit 636 w3: 2 other European club, 6 other South American, 7 other, 1 classics, 5 ML default, 0 rest (probable: ML record order)
+  uint32_t category = 0;     // bits 636-639 (dword +0x4C >> 28; vanilla uses 0-7): 2 other European club, 6 other South American, 7 other, 1 classics, 5 ML default, 0 rest (probable: ML record order)
   uint32_t tier = 0;         // bit 571 w4 -> team record +0x63C bits 5..8 (confirmed: 659 of 659 clubs, probe 23)
   // Bits 416..439 (the u32 at byte 0x34, low 24 bits) -> team record +0x644, the preset transfer budget (0 = computed from the squad):
   // 659 of 659 clubs (probe 52). Widths 22 to 24 all fit (bits 22 and 23 are 0 in every record); the top byte of that u32 is

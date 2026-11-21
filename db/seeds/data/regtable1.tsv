@@ -1,0 +1,12 @@
+# pc_addr	kind	name	confidence	reviewed	evidence (K5a load-time tables, 2026-11-21)
+0x14297d290	table	Competition_Regulation_PotKeyTable	probable	no	4 u32: regulation +0x230 of a main by Competition.bin dword +4 >> 19 & 3
+0x14297d270	table	Competition_Regulation_RegionTable	probable	no	8 u32: +0x300 bits 25-28 by Competition.bin byte 6 & 7
+0x14297d268	table	Competition_Regulation_W300MidTable	probable	no	2 u32: +0x300 bits 16-18 by regulation dword +0x10 >> 30 & 1
+0x142979ac0	table	Competition_Regulation_ChildTypeTable	probable	no	11 {u32 from, u32 to} pairs read by Competition_Regulation_ChildTypeRemap
+0x14297d090	table	Pesdb_EntryCategoryKeyTable	probable	no	10 u32: entry key by Team.bin category (123 = none)
+0x14297d0b8	table	Pesdb_EntryAggregate76	probable	no	2 u32 source keys of aggregate key 76
+0x14297d0c0	table	Pesdb_EntryAggregate77	probable	no	2 u32 source keys of aggregate key 77
+0x14297d0c8	table	Pesdb_EntryAggregate78	probable	no	5 u32 source keys of aggregate key 78
+0x14297d0e0	table	Pesdb_EntryAggregate79	probable	no	0x57 u32 source keys of aggregate key 79
+0x14297d240	table	Pesdb_EntryAggregate80	probable	no	3 u32 source keys of aggregate key 80
+0x1434d6630	table	Pesdb_FileNameTable	probable	no	pesdb file name pointers, 8 bytes per table index (0 Ball.bin .. 5 Competition.bin, 6 CompetitionEntry.bin, 7 CompetitionKind.bin, 8 CompetitionRegulation.bin, 9 Country.bin, 0xA Derby.bin, 0x13 Stadium.bin, 0x14 StadiumOrder.bin, 0x15 StadiumOrderInConfederation.bin, 0x16 StadiumWeight.bin, 0x17 Tactics.bin .. 0x1B TeamWeekly.bin), read from the exe 2026-11-21; FINDINGS 2026-11-21 cited 0x1434D66F0, which is entry 0x18

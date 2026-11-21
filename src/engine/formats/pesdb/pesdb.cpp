@@ -90,7 +90,7 @@ std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
     out[i].first_dword = u32(r);
     out[i].id = u32(r + 8);
     out[i].country = bit_field(r, kTeamSize, 562, 9);
-    out[i].category = bit_field(r, kTeamSize, 636, 3);
+    out[i].category = bit_field(r, kTeamSize, 636, 4);  // dword +0x4C >> 28, as Pesdb_BuildEntryTable reads it
     out[i].tier = bit_field(r, kTeamSize, 571, 4);
     out[i].preset_transfer = bit_field(r, kTeamSize, 416, 24);
     out[i].national = bit_field(r, kTeamSize, 671, 1) != 0;

@@ -1,5 +1,7 @@
 // Tables read straight from the installed PES2021.exe on disk (host side only; exe addresses live here).
 #pragma once
+#include "ml/entry_table.h"
+#include "ml/regulation_table.h"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -32,6 +34,13 @@ CreationTables read_creation_tables(const std::string& exe);
 // `add eax, imm8` at 0x14133396E (base = -imm8), `cmp eax, imm8` at 0x141333971 (limit = imm8 + 1), `mov r12, imm64` at 0x14133392C.
 // Empty when the instruction bytes are not the expected ones.
 std::vector<int> read_lineup_rebuild_kinds(const std::string& exe);
+
+// The entry-table builder's tables (Pesdb_BuildEntryTable 0x1414F6E20): category -> key (0x14297D090, 10 ints) and the aggregate keys
+// 76-80 with their source keys (0x14297D0B8 2, 0x14297D0C0 2, 0x14297D0C8 5, 0x14297D0E0 0x57, 0x14297D240 3; the counts and destination
+// keys are immediates of the builder's loops). category_key all zero and no aggregates on failure.
+pes::ml::EntryRules read_entry_rules(const std::string& exe);
+// The regulation loader's tables (0x14297D290, 0x14297D270, 0x14297D268, 0x142979AC0); owner_word keeps its default. Empty on a read failure.
+pes::ml::RegulationRules read_regulation_rules(const std::string& exe);
 
 // Team rating tables (player value weights etc.); complete() is false on failure.
 pes::team::RatingTables read_rating_tables(const std::string& exe);

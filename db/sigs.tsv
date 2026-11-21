@@ -451,10 +451,41 @@ function	Player_GetField	0x1414c66c0	0x1414c66c0	83 FA 6B 0F 87 ?? ?? ?? ?? 8B C
 function	Player_SetField	0x1414c6e90	0x1414c6e90	83 FA 6B 0F 87 ?? ?? ?? ?? 8B C2 4C 8D 0D ?? ?? ?? ?? 41 8B 94 81 30 77 4C 01
 function	Date_ToDayIndex	0x1414c90f0	0x1414c90f0	44 0F B6 49 02 4C 8D 15 ?? ?? ?? ??
 function	Date_FromYearDay	0x1414c9270	0x1414c9270	48 89 5C 24 08 48 89 7C 24 10 BF 01 00 00 00
+function	Competition_Regulation_ClearTeams	0x1414c9740	0x1414c9740	4C 8B C9 48 8D 91 70 01 00 00 41 B8 30 00 00 00
+function	Competition_Regulation_ChildTypeRemap	0x1414c98c0	0x1414c98c0	4C 8D 05 ?? ?? ?? ?? 33 C0 49 8B D0 0F 1F 40 00 39 0A 74 ?? FF C0 48 83 C2 08
 function	Competition_Regulation_AppendTeam	0x1414c9a10	0x1414c9a10	44 8B 81 08 03 00 00 4C 8B C9 41 8B C0
+function	Competition_Regulation_Set304b9	0x1414c9b30	0x1414c9b30	81 A1 04 03 00 00 FF FD FF FF 0F B6 C2
+function	Competition_Regulation_Set304b5	0x1414c9b50	0x1414c9b50	83 A1 04 03 00 00 DF 0F B6 C2 83 E0 01
+function	Competition_Regulation_Set30Cb17	0x1414c9b70	0x1414c9b70	81 A1 0C 03 00 00 FF FF E1 FF 83 E2 0F
+function	Competition_Regulation_Set310b0	0x1414c9b90	0x1414c9b90	83 A1 10 03 00 00 C0 83 E2 3F 09 91 10 03 00 00
+function	Competition_Regulation_Set304b10	0x1414c9bc0	0x1414c9bc0	81 A1 04 03 00 00 FF 83 FF FF 0F B6 C2
+function	Competition_Regulation_Set304b1	0x1414c9bf0	0x1414c9bf0	83 A1 04 03 00 00 FD 0F B6 C2 83 E0 01
+function	Competition_Regulation_Set30Cb7	0x1414c9c10	0x1414c9c10	81 A1 0C 03 00 00 7F E0 FF FF 83 E2 3F
+function	Competition_Regulation_Set304b15	0x1414c9c30	0x1414c9c30	81 A1 04 03 00 00 FF 7F F0 FF 0F B6 C2
+function	Competition_Regulation_SetRegion	0x1414c9c50	0x1414c9c50	81 A1 00 03 00 00 FF FF FF E1 83 E2 0F
+function	Competition_Regulation_Set312b1	0x1414c9c80	0x1414c9c80	81 A1 10 03 00 00 FF FF 01 FC 81 E2 FF 01 00 00
+function	Competition_Regulation_SetFileTeamCount	0x1414c9ca0	0x1414c9ca0	83 A1 0C 03 00 00 80 83 E2 7F 09 91 0C 03 00 00
 function	Competition_Regulation_SetDivision	0x1414c9cc0	0x1414c9cc0	81 A1 04 03 00 00 FF FF FF 3F 0F B6 C2
+function	Competition_Regulation_Set304b4	0x1414c9cf0	0x1414c9cf0	83 A1 04 03 00 00 EF 0F B6 C2 83 E0 01
+function	Competition_Regulation_Set304b6	0x1414c9d10	0x1414c9d10	83 A1 04 03 00 00 BF 0F B6 C2 83 E0 01
+function	Competition_Regulation_Set310b6	0x1414c9d30	0x1414c9d30	83 A1 10 03 00 00 BF 0F B6 C2 83 E0 01
+function	Competition_Regulation_Set304b7	0x1414c9d50	0x1414c9d50	0F B6 02 C1 E0 07 33 81 04 03 00 00
+function	Competition_Regulation_Set30Cb21	0x1414c9d70	0x1414c9d70	81 A1 0C 03 00 00 FF FF DF FF 33 C0
+function	Competition_Regulation_SetType	0x1414c9d90	0x1414c9d90	81 A1 08 03 00 00 FF FF 7F E0 83 E2 3F
 function	Competition_Regulation_AddRoundIndex	0x1414c9db0	0x1414c9db0	33 C0 4C 8D 81 88 00 00 00 44 8B D0
+function	Competition_Regulation_Set300b16	0x1414c9e30	0x1414c9e30	81 A1 00 03 00 00 FF FF F8 FF 83 E2 07
+function	Competition_Regulation_SetGroup	0x1414c9e50	0x1414c9e50	81 A1 0C 03 00 00 FF 1F FE FF 0F B6 C2
+function	Competition_Regulation_Set304b24	0x1414c9e70	0x1414c9e70	81 A1 04 03 00 00 FF FF FF C0 0F B6 C2
+function	Competition_Regulation_Set311	0x1414c9eb0	0x1414c9eb0	81 A1 10 03 00 00 FF 00 FE FF 81 E2 FF 01 00 00
+function	Competition_Regulation_SetDateMode	0x1414c9ed0	0x1414c9ed0	81 A1 00 03 00 00 FF FF FF 1F C1 E2 1D
+function	Competition_Regulation_SetName	0x1414c9ef0	0x1414c9ef0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 48 8B DA 48 8B CA E8 ?? ?? ?? ?? 83 F8 26
+function	Competition_Regulation_Set304b3	0x1414c9f50	0x1414c9f50	83 A1 04 03 00 00 F7 0F B6 C2 83 E0 01
+function	Competition_Regulation_Set304b20	0x1414c9f90	0x1414c9f90	81 A1 04 03 00 00 FF FF 0F FF 83 E2 0F
+function	Competition_Regulation_Set304b0	0x1414c9fc0	0x1414c9fc0	83 A1 04 03 00 00 FE 0F B6 C2 83 E0 01
+function	Competition_Regulation_SetLegs	0x1414c9fe0	0x1414c9fe0	81 A1 08 03 00 00 FF FF FF 1F 0F B6 C2
+function	Competition_Regulation_Set304b2	0x1414ca000	0x1414ca000	83 A1 04 03 00 00 FB 0F B6 C2 83 E0 01
 function	Competition_Regulation_SetTeamAt	0x1414ca040	0x1414ca040	0F B7 81 0A 03 00 00 83 E0 7F 3B D0
+function	Competition_Regulation_Set310b7	0x1414ca0b0	0x1414ca0b0	81 A1 10 03 00 00 7F FF FF FF F6 DA
 function	Competition_Country_IndexFromCode	0x1414cc9c0	0x1414cc9c0	40 55 48 8D 6C 24 A9 48 81 EC E0 00 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 47 44 0F B7 C1
 function	Competition_LeagueRegulationList	0x1414ccd10	0x1414ccd10	48 89 5C 24 20 55 57 41 56 48 83 EC 20 48 8B D9
 function	Competition_Slot_ListRegulations	0x1414ce170	0x1414ce170	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 56 48 81 EC 30 01 00 00
@@ -471,19 +502,28 @@ function	Player_PositionCode	0x1414e2060	0x1414e2060	33 D2 83 F9 0C 77 ?? 48 63 
 function	Player_GetPositionRating	0x1414e2120	0x1414e2120	40 55 41 54 41 56 48 81 EC 10 01 00 00
 function	Player_GetRatingByRef	0x1414e2480	0x1414e2480	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 41 8B F8 48 8B F2 48 8B D9 E8 ?? ?? ?? ?? 48 8B 13
 function	Team_FormationGroupFixup	0x1414ef510	0x1414ef510	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 48 89 54 24 10 57 41 54 41 55 41 56 41 57 48 83 EC 20 33 ED
+function	Competition_Regulation_GetFileName	0x1414ef970	0x1414ef970	8B 05 ?? ?? ?? ?? FF C8 83 F8 12 0F 87 ?? ?? ?? ?? 4C 8D 05 ?? ?? ?? ?? 48 98 41 8B 94 80 38 FB 4E 01
+function	CompetitionKind_GetType	0x1414efb90	0x1414efb90	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 45 0F B6 F0
 function	Team_GetTacticBlock	0x1414efce0	0x1414efce0	83 FA 02 73 ?? 48 63 C2 48 83 C0 07
+function	Pesdb_CollectStadiums	0x1414f0200	0x1414f0200	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 9C 24 98 00 00 00 48 8B FA
 function	PlayerAssignment_GetRoleFlag	0x1414f06a0	0x1414f06a0	41 83 F8 05 77 ?? 49 63 C0 4C 8D 05 ?? ?? ?? ?? 41 8B 8C 80 EC 06 4F 01
 function	Competition_RegulationLoader_BuildTable	0x1414f1480	0x1414f1480	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E8 48 81 EC 18 01 00 00 48 C7 45 F8 FE FF FF FF
 function	Pesdb_LoadTables	0x1414f2460	0x1414f2460	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 08 FF FF FF 48 81 EC D0 01 00 00 48 C7 45 B0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 C0 00 00 00 48 8B D9
 function	Pesdb_LoadDerbies	0x1414f2ce0	0x1414f2ce0	48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 40 48 C7 40 B8 FE FF FF FF 48 89 58 10 48 89 68 18 48 89 70 20 4C 8B E9 0F 57 C0
 function	Pesdb_LoadPlayers	0x1414f4500	0x1414f4500	48 8B C4 41 56 48 83 EC 40 48 C7 40 D8 FE FF FF FF 48 89 58 08 48 89 68 10 48 89 70 18 48 89 78 20 48 8B E9
+function	Pesdb_LoadStadiums	0x1414f4a80	0x1414f4a80	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 48 C7 45 C0 FE FF FF FF 4C 8B F9
+function	Pesdb_LoadStadiumWeights	0x1414f5080	0x1414f5080	48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B E9 BA 16 00 00 00
 function	Pesdb_LoadTeams	0x1414f5120	0x1414f5120	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 48 FE FF FF 48 81 EC 90 02 00 00 48 C7 45 78 FE FF FF FF
+function	Pesdb_BuildEntryTable	0x1414f6e20	0x1414f6e20	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC A8 00 00 00 48 C7 45 0F FE FF FF FF 4C 8B E1
 function	Competition_RegulationLoader_ParseRecord	0x1414f7e80	0x1414f7e80	48 89 5C 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 02
 function	Pesdb_LoadPlayerRecord	0x1414f8420	0x1414f8420	48 89 5C 24 20 55 56 57 41 56 41 57 48 81 EC 40 01 00 00
 function	Derby_Pack	0x1414fd750	0x1414fd750	4C 8B D1 45 85 C0 75 ?? 0F B7 42 08
+function	StadiumWeight_CopyRow	0x1414fd9c0	0x1414fd9c0	41 BA FF 03 00 00 45 85 C0 75 ?? 0F B7 42 02
 function	Competition_KickoffConfig_Get	0x1414fdbc0	0x1414fdbc0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 54 41 56 41 57 4C 8D 25 ?? ?? ?? ??
 function	Competition_KickoffConfig_CopyRow	0x1414fdd60	0x1414fdd60	81 F9 A5 00 00 00 73 ?? 8B C1 48 69 C8 08 01 00 00
 function	Competition_KickoffConfig_CopyAll	0x1414fdde0	0x1414fdde0	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 88 54 24 10 57 41 54 41 55 41 56 41 57 48 81 EC 30 01 00 00
+function	Stadium_IsAvailable	0x1414fe9a0	0x1414fe9a0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 83 79 10 00 8B DA
+function	Stadium_BuildAvailableSet	0x1414feb50	0x1414feb50	40 53 48 81 EC 80 00 00 00 48 8B D9 48 8B 09
 function	Lineup_SortPicks	0x1414ff560	0x1414ff560	48 3B CA 0F 84 ?? ?? ?? ?? 48 89 5C 24 20
 function	Lineup_CandidateLess	0x1414ffe80	0x1414ffe80	40 55 57 41 54 4C 8B 05 ?? ?? ?? ??
 function	Lineup_BuildCandidates	0x1415002d0	0x1415002d0	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E9 48 81 EC 98 00 00 00 48 C7 45 EF FE FF FF FF

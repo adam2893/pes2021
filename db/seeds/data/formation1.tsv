@@ -1,4 +1,4 @@
-0x1434d66f0	table	Pesdb_FileNameTable	probable	no	pesdb file name pointers indexed by table: 0 Ball.bin .. 3 Coach.bin, 0x17 Tactics.bin, 0x18 TacticsFormation.bin, 0x19 Team.bin, 0x1A PlayerWeekly.bin, 0x1B TeamWeekly.bin (the index Pesdb_GetTableData takes) (2026-11-21)
+0x1434d66f0	table	Pesdb_FileNameTable_Entry18	probable	no	entry 0x18 of the pesdb file name pointer table (base 0x1434D6630, read 2026-11-21: 0x13 Stadium.bin, 0x14 StadiumOrder.bin, 0x15 StadiumOrderInConfederation.bin, 0x16 StadiumWeight.bin); indices: 0 Ball.bin .. 3 Coach.bin, 0x17 Tactics.bin, 0x18 TacticsFormation.bin, 0x19 Team.bin, 0x1A PlayerWeekly.bin, 0x1B TeamWeekly.bin (the index Pesdb_GetTableData takes) (2026-11-21)
 0x14133392c	site	MLSetup_RebuildLineupsByKind@KindMask	probable	no	mov r12, 0x1200000000000037: the club-slot bit mask (bit k - 13) read by exe_tables read_lineup_rebuild_kinds (2026-11-21)
 0x14133396e	site	MLSetup_RebuildLineupsByKind@KindBase	probable	no	add eax, -0xD: club slot minus 13 before the range test (2026-11-21)
 0x141333971	site	MLSetup_RebuildLineupsByKind@KindLimit	probable	no	cmp eax, 0x3C then ja: slots beyond 13 + 0x3C skipped (2026-11-21)

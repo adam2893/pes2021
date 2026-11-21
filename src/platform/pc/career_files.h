@@ -32,7 +32,8 @@ struct CareerTeamFiles {
 // each kick-off table row (Competition_KickoffConfig_Table, exe) gives a regulation its key; the regulation's competition
 // (CompetitionRegulation.bin) lists its clubs (CompetitionEntry.bin). Team.bin category 2, 6 and 7 add keys 69, 73 and 75; a nation adds
 // its confederation key (Country.bin byte 5: UEFA 0, CAF 1, CONCACAF 2, CONMEBOL 3, AFC and OFC 4). A key is a league key when one of
-// its regulations has CompetitionRegulation.bin bits 143-144 set. fidelity: probable (659 of 659 slots on four dumps). Empty clubs on
+// its regulations is of a league type in the live regulation table (ml::build_regulation_table). fidelity: probable (659 of 659 slots
+// on four dumps). Empty clubs on
 // unreadable data.
 CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs);
 

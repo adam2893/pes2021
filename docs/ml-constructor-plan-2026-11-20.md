@@ -56,12 +56,12 @@ The order matters in two places. Fame and wages use the file club (step 3, befor
 | Formation `pos`, `slots` | `TacticsFormation.bin` (669 records of 792 bytes, team id inside) and `Tactics.bin` (24 bytes) | gap | the tables exist in the install; the layout is not mapped (the dump's position codes are not stored as plain bytes) |
 | Club ranking, rank bytes | files | **have** | 555 of 555 |
 | National ranking (102 entries) | unknown | gap | read by the World Cup qualifier picks and pot sorts |
-| Regulation table (199 rows), `reg_words`, `regs` | CompetitionRegulation.bin + filter | partial | ids exact; the in-memory `+0x308` type and `+0x7C` link only partly match file fields (116 and 111 of 199) |
+| Regulation table (199 rows), `reg_words`, `regs` | CompetitionRegulation.bin + filter | partial | ids exact; the in-memory `+0x308` type and `+0x7C` link only partly match file fields (116 and 111 of 199). K5a: the load-time table (214 records) is built exactly (section 16: children remap their type, `+0x7C` is set only for kind 1); the setup's reduction to 199 is K5b |
 | Live lists `reg_teams`, `league_keys`, `reg2_teams` | lists + creation draws | partial | season_select and the draw ports; exact on probes 24-28 for the draws covered |
-| Entry keys (89 non-empty of 0x7B) | unknown | gap | WC qualifier entrants, Libertadores and AFC pools |
+| Entry keys (89 non-empty of 0x7B) | Team.bin, Country.bin, CompetitionEntry.bin + exe tables (K5a, section 16) | built at load (123 of 123) | WC qualifier entrants, Libertadores and AFC pools |
 | Match records (6,345) | fixtures of every live regulation | partial | league and knockout builders exist (`league_matches`, `knockout_matches`, `refile_regulation`); 380 of 380 Premier League records |
 | Day table `day_matches`, events, `event_first` | calendar from records + event table | partial | event and include tables ported (season_select); the day table is the records' filing order |
-| Venue tables (52 stadiums, 470 pairs) | unknown (`Stadium.bin` exists) | gap | filing draws pick venues from them |
+| Venue tables (52 stadiums, 470 pairs) | Stadium.bin, StadiumWeight.bin (K5a, section 16) | built at load (exact on probe 54) | filing draws pick venues from them |
 | Squad meter (31 user players, 20 to 60) | drawn | gap | |
 | Finance: budgets | `career_budgets_from_files` | **have** | 3 of 3 careers |
 | Finance: fans (154,392), season figures (940,800 / 399,760), dates | `Finance_UserClubSetup`, `Finance_InitClub` | partial | formulas read; the season figure has a draw |
@@ -231,9 +231,9 @@ Compatibility with existing PES 2021 mods and SP Football Life is a core project
 |---|---|---|---|---|
 | `kNotMl`: 10 Team.bin ids without an ML record | `src/platform/pc/team_keys.cpp` | absent from every vanilla ML dump | read the ML team-map code (which teams get a record). K3: the 10 are the special clubs 140, 2469, 2696, 2703, 2704 and the AFC extra teams 65831, 65846, 69630, 70709, 70931, which the setup maps and `Competition_RegulationTable_RebuildFromList` then drops (669 records at the Run entry, 659 at 1 July) | open |
 | Club record order: 26 league competition ids in a fixed order, then categories 2, Libertadores, 6, AFC, 7 | `ml_club_records`, `team_keys.cpp` | inferred from vanilla dumps (555 of 555), not read | read `Competition_MLSetup_MapAllTeams` `0x141266AB0` and the setup regulation list it walks; assess at K3 or K5 | open |
-| Pool keys 69 / 73 / 75 from Team.bin category 2 / 6 / 7 | `career_team_files`, `career_files.cpp` | set equality on vanilla dumps | read the entry-table builder (`Competition_MLSetup_BuildEntryTables` `0x1412687A0`) | open |
-| Nation key from Country.bin confederation byte (UEFA 0, CAF 1, CONCACAF 2, CONMEBOL 3, AFC and OFC 4) | `career_team_files` | 102 of 102 vanilla nations; OFC has one sample | the same entry-table builder | open |
-| League key test through CompetitionRegulation.bin bits 143-144 | `career_team_files` | equals the in-memory type test on 199 live vanilla regulations | the live regulation table's `+0x308` type once K5 builds it | open |
+| Pool keys 69 / 73 / 75 from Team.bin category 2 / 6 / 7 | `career_team_files`, `career_files.cpp` | set equality on vanilla dumps | read the entry-table builder (`Competition_MLSetup_BuildEntryTables` `0x1412687A0`) | **replaced 2026-11-21 (K5a)** by `ml::build_entry_table` (`Pesdb_BuildEntryTable` `0x1414F6E20`), 123 of 123 lists of probe 54 in order |
+| Nation key from Country.bin confederation byte (UEFA 0, CAF 1, CONCACAF 2, CONMEBOL 3, AFC and OFC 4) | `career_team_files` | 102 of 102 vanilla nations; OFC has one sample | the same entry-table builder | **replaced 2026-11-21 (K5a)**, as above |
+| League key test through CompetitionRegulation.bin bits 143-144 | `career_team_files` | equals the in-memory type test on 199 live vanilla regulations | the live regulation table's `+0x308` type once K5 builds it | **replaced 2026-11-21 (K5a)**: the type test on `ml::build_regulation_table` (214 of 214 records of probe 54) |
 | National flag = Team.bin bit 671 | `pesdb.cpp` | 659 of 659 vanilla teams; other bits fit too | read where team `+0x420` bits 26-28 are set | open |
 | Stadium 0 becomes 29 | `ml::build_teams` (`career_teams.cpp`) | 3 vanilla AFC clubs | read the stadium load (guess: ids outside the stadium table) | open |
 | EditData `+0x1789466` (`own_fake_slots`) = 1 | `ml::build_teams` default | 1 in every vanilla dump | read its writer | open |
@@ -247,6 +247,9 @@ Compatibility with existing PES 2021 mods and SP Football Life is a core project
 | K4: the lineup-rebuild flag (EditData `+0x1795D25`) is a fixed input, true (`FormationInput::user_league_august_start`) | `ml::build_creation_formations` default (`career_formations.h`) | the probe 52 Arsenal career (an August-May league); the game sets it from the user league's calendar type (`Regulation_GetCalendarType` `0x1415762A0`, `Calendar_IsAugustStart` `0x141577A60`, not read) | read the two calendar functions and take the user league from the K8 user setup | open |
 | K4: the rebuild pass's regulation test is taken as true for every team in the mask slots | `ml::build_creation_formations` | 154 of 154 vanilla teams in those slots were rebuilt (probe 55) | test the team's regulation once K5 builds the regulation tables | open |
 | K4: bench order (slots 11-39) after a mode 3 rebuild | `match::auto_lineup_slots` (`match_day.cpp`) | **replaced 2026-11-21** by the reconstructed `Lineup_AssignB` bench (rounds, limits, alternative-position swap with the bench criteria order, sort); checked against the emulation oracle (probe 56) | none (the in-season path still uses `set_starters`, unchanged for the C2 audit) | replaced |
+| K5a: competition to entry key through the kick-off table (first kick-off row of a regulation of the competition) | `career_team_files` (`career_files.cpp`) | gives the game's 123 lists on vanilla (probe 54) | read `0x1414CB030`, the loader's own mapping | open |
+| K5a: regulation `+0x300` bits 0-15 = 0x16 (`RegulationRules::owner_word`) | `ml::RegulationRules` default | 0x16 in all 27 dumps of probes 38, 40, 52, 54, 56 (2020 and 2021, several careers); copied from EditData owner `+0x50` object `+0x3FCCE` | read that field's writer (save or edit-data load) | open |
+| K5a: every Stadium.bin row is available | `ml::build_venue_table` (`available` nullopt) | 52 of 52 vanilla stadiums are listed | read the list resource behind `Stadium_BuildAvailableSet` `0x1414FEB50` (an added stadium without that entry would be listed by the port but not by the game) | open |
 | K4: the loss repair (Team_AutoSelectLineup context mode 1) as "kept starters locked, open slots by the mode 3 search" | `career_formations.cpp` (`auto_lineup` with `keep`) | 132 of 137 vanilla repairs give the game's XI; mode 1's criteria are not read | read the mode 1 criteria and weights of `Team_AutoSelectLineup_Core` | open |
 
 **Exit criterion for the native PES 2021 port:** every `shortcut:` in the repository (a repo-wide grep, not only this table) has a disposition. It is either replaced by the game's reconstructed rule, proven harmless within its scope, or documented as an unresolved limitation with its effect on compatibility. Passing vanilla tests is not evidence that a data-dependent shortcut is safe on modded installs: that needs modded data or a read of the game's code. Low-priority rows (stadium, national-flag bit, `+0x1789466`) stay tracked.
@@ -308,10 +311,27 @@ Static read (Ghidra) of the load-time entry-table builder and the creation-path 
 | `Competition_RegulationTable_RebuildFromList` `0x14126F7E0` | 1.9 KB | the live table from the list; also national-roster emptying, the user club division swap and one loan clear (part read in K3) | live list, players | probe 52 |
 | `Competition_MLSetup_RefreshTable` `0x141269380` | 0.1 KB | `0x1414BBE60` and `0x1414BC680(edit, 2)`, keeping +0xD0BCF8/+0xD0BCFC | | |
 
-Not yet located: the national ranking writer (EditData +0x167348C) and the venue table builders (the pesdb loaders `0x1414F4A80` StadiumOrder, `0x1414F5080` StadiumWeight are candidates).
+Not yet located: the national ranking writer (EditData +0x167348C). The venue table builders are `Pesdb_LoadStadiums` `0x1414F4A80` and `Pesdb_LoadStadiumWeights` `0x1414F5080` (section 16).
 
 First `Competition_Season_BuildSeason`: probe 52's log orders Run entry, `BUILDSEASON date 2020-07-01 day 181`, then the first `ML_DayDriver`; its only static caller is `Competition_Season_EventDriver` (no static callers: a task). So the first season build runs after the setup, at 1 July, before the creation boundary: K6.
 
 **Scope:** about 12 KB of code plus the record parser; no new World field groups; no VM probe needed (probe 54 holds the load state, probe 52 the creation state). That is above one stage's comfortable size, so the proposal is a split:
 - **K5a, load-time tables** (entry table, regulation table, venue tables), checked against probe 54. It retires the K2 shortcuts for pool keys, nation keys and the league-key test.
 - **K5b, creation-path changes** (selection, entry tables, live copy, team competition, rebuild, refresh, national ranking), checked against probe 52.
+
+## 16. K5a delivered (2026-11-21)
+
+Load-time tables from the files and the exe, each checked against probe 54 (`Competition_MLSetup_Run` entry, the load state). Details and evidence: FINDINGS 2026-11-21 (K5a). Each is a separate module under `src/game/ml/`; `day_competitions.cpp` and `season_build.cpp` are unchanged.
+
+| Table | Module | Probe 54 | Tests |
+|---|---|---|---|
+| Entry keys (123 lists) | `entry_table.{h,cpp}` | 123 of 123 lists, in order | `entry_table`, `entry_table_unit` |
+| Regulation table (214 records) | `regulation_table.{h,cpp}` | 214 of 214 records, ids in order, every built field equal (packed words bit by bit); 4 mutations caught | `regulation_table`, `regulation_table_unit` |
+| Venue (52 stadiums, 470 pairs) | `venue_table.{h,cpp}` | 52 of 52 ids and 470 of 470 pairs, in order; 3 mutations caught | `venue_table`, `venue_table_unit` |
+
+- **Regulation fields built and verified:** id, competition (+0x80), parent / next / prev (+0x76 / +0x78 / +0x7A), link and below (+0x7C / +0x7E), kind (+0x84), +0x230, +0x2F4, +0x2F8, the words +0x300 / +0x304 / +0x308 / +0x30C, and the team list (+0x170, count in +0x308).
+- **Not built (the port does not read them):** the name (+2, language dependent), +0x2FE, and +0x310 to +0x313.
+- **Replaced shortcuts:** pool keys, nation keys and the league-key test (section 12).
+- **New shortcuts:** the competition-to-key mapping (`0x1414CB030` not read), the owner word 0x16, and stadium availability (section 12).
+- **Not yet wired into the host World:** the three tables feed `career_team_files` (entry keys, league keys) only. Filling `regs`, `reg_words`, `reg_teams`, `league_keys` and `venue` from them is a later step.
+- **Dependency for K5b:** every post-setup dump holds 199 regulation records against the 214 loaded, so the setup removes 15 (`Competition_RegulationTable_RebuildFromList` `0x14126F7E0`, section 15). K5b builds that from this table.

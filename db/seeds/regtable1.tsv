@@ -1,0 +1,56 @@
+# pc_addr	name	confidence	reviewed	evidence (K5a load-time tables, 2026-11-21)
+0x1414f6e20	Pesdb_BuildEntryTable	probable	no	builds the 123 entry-key lists at EditData +0xD0BD04 (counts +0x5A168 + 2k) from Team.bin, Country.bin and CompetitionEntry.bin; ml::build_entry_table equals probe 54 on 123 of 123 lists in order (K5a 2026-11-21)
+0x1414efb90	CompetitionKind_GetType	probable	no	CompetitionKind.bin (pesdb table 7, 0x58 rows) row of the given id: dword >> 11 & 7 (main) or >> 8 & 7 (child), mapped 1->2, 2->3, 3->1, 4..6 kept, else 0; regulation +0x84 (probe 54: 214 of 214)
+0x1414ef970	Competition_Regulation_GetFileName	probable	no	pointer to the language slot of a CompetitionRegulation.bin row (+0x1E0 default, by language DAT_1434FCE64); the name ParseRecord copies to +2
+0x1414c98c0	Competition_Regulation_ChildTypeRemap	probable	no	looks a type up in the 11 pairs at 0x142979AC0, returns the mapped type or 0; ParseRecord applies it to child rows (probe 54: 91 children change type)
+0x1414c9740	Competition_Regulation_ClearTeams	probable	no	emulation: fills +0x170..+0x22F (48 handles) with 0xFF
+0x1414c9e90	Competition_Regulation_SetId	probable	no	emulation: u16 +0
+0x1414c9ef0	Competition_Regulation_SetName	probable	no	copies a name string (at most 0x73) to +2 when FUN_1414ABC50 of it is below 0x27
+0x1419221f0	Competition_Regulation_SetComp	probable	no	emulation: u32 +0x80 (competition id)
+0x1414c9f70	Competition_Regulation_SetParent	probable	no	emulation: u16 +0x76 (parent id, 0xFFFF on a main)
+0x1414c9f40	Competition_Regulation_SetNext	probable	no	emulation: u16 +0x78 (next main in the stage chain)
+0x1414c9f80	Competition_Regulation_SetPrev	probable	no	emulation: u16 +0x7A (previous main in the stage chain)
+0x1414ca0a0	Competition_Regulation_SetLink	probable	no	emulation: u16 +0x7C (file u16 +4 when kind is 1)
+0x1414c9ea0	Competition_Regulation_SetBelow	probable	no	emulation: u16 +0x7E (file u16 +0 when kind is 1; the division below)
+0x1414c9c70	Competition_Regulation_SetKind	probable	no	emulation: u32 +0x84
+0x1414c9d90	Competition_Regulation_SetType	probable	no	emulation: +0x308 bits 23-28 (the type Competition_Regulation_IsLeagueType tests)
+0x1414ca070	Competition_Regulation_SetPotKey	probable	no	emulation: u32 +0x230
+0x1414c9fe0	Competition_Regulation_SetLegs	probable	no	emulation: +0x308 bits 29-31 (legs, FINDINGS league fixtures)
+0x1414c9ed0	Competition_Regulation_SetDateMode	probable	no	emulation: +0x300 bits 29-31
+0x1414c9c50	Competition_Regulation_SetRegion	probable	no	emulation: +0x300 bits 25-28
+0x1414c9bb0	Competition_Regulation_SetOwnerWord	probable	no	emulation: u16 +0x300 (0x16 on all 27 dumps)
+0x1414c9e30	Competition_Regulation_Set300b16	probable	no	emulation: +0x300 bits 16-18
+0x1414c9e50	Competition_Regulation_SetGroup	probable	no	emulation: +0x30C bits 13-16 (file byte +0xA, the group)
+0x1414c9ca0	Competition_Regulation_SetFileTeamCount	probable	no	emulation: +0x30C bits 0-6 (file byte +0xB & 0x3F)
+0x1414c9c10	Competition_Regulation_Set30Cb7	probable	no	emulation: +0x30C bits 7-12 (Competition.bin dword 0 >> 27)
+0x1414c9b70	Competition_Regulation_Set30Cb17	probable	no	emulation: +0x30C bits 17-20
+0x1414c9d70	Competition_Regulation_Set30Cb21	probable	no	emulation: +0x30C bit 21
+0x1414c9fc0	Competition_Regulation_Set304b0	probable	no	emulation: +0x304 bit 0
+0x1414c9bf0	Competition_Regulation_Set304b1	probable	no	emulation: +0x304 bit 1
+0x1414ca000	Competition_Regulation_Set304b2	probable	no	emulation: +0x304 bit 2
+0x1414c9f50	Competition_Regulation_Set304b3	probable	no	emulation: +0x304 bit 3
+0x1414c9cf0	Competition_Regulation_Set304b4	probable	no	emulation: +0x304 bit 4
+0x1414c9b50	Competition_Regulation_Set304b5	probable	no	emulation: +0x304 bit 5
+0x1414c9d10	Competition_Regulation_Set304b6	probable	no	emulation: +0x304 bit 6
+0x1414c9d50	Competition_Regulation_Set304b7	probable	no	decompile: +0x304 bit 7 from a byte pointer
+0x1414c9b30	Competition_Regulation_Set304b9	probable	no	emulation: +0x304 bit 9
+0x1414c9bc0	Competition_Regulation_Set304b10	probable	no	emulation: +0x304 bits 10-14
+0x1414c9c30	Competition_Regulation_Set304b15	probable	no	emulation: +0x304 bits 15-19
+0x1414c9f90	Competition_Regulation_Set304b20	probable	no	emulation: +0x304 bits 20-23
+0x1414c9e70	Competition_Regulation_Set304b24	probable	no	emulation: +0x304 bits 24-29
+0x1414c9be0	Competition_Regulation_Set2F4	probable	no	emulation: u32 +0x2F4
+0x1414c9fb0	Competition_Regulation_Set2F8	probable	no	emulation: u32 +0x2F8
+0x1414c9f30	Competition_Regulation_Set2FE	probable	no	emulation: u16 +0x2FE
+0x1414c9b90	Competition_Regulation_Set310b0	probable	no	emulation: +0x310 bits 0-5
+0x1414c9d30	Competition_Regulation_Set310b6	probable	no	emulation: +0x310 bit 6
+0x1414ca0b0	Competition_Regulation_Set310b7	probable	no	emulation: +0x310 bit 7
+0x1414c9eb0	Competition_Regulation_Set311	probable	no	emulation: +0x311 bits 0-8
+0x1414c9c80	Competition_Regulation_Set312b1	probable	no	emulation: +0x312 bits 1-9
+0x1414f4a80	Pesdb_LoadStadiums	probable	no	writes the stadium records (EditData +0x18378A0, 200 bytes) and count +0x183AB68 from Pesdb_CollectStadiums, then the order table +0x183ABF4 from StadiumOrder.bin and StadiumOrderInConfederation.bin; stadium ids equal probe 54 52 of 52
+0x1414f0200	Pesdb_CollectStadiums	probable	no	Stadium.bin (table 0x13, 0x188 rows) rows whose id (u16 +4) is in the available set, sorted by id
+0x1414fe9a0	Stadium_IsAvailable	probable	no	membership test on the id set at loader +0x28 (built lazily by 0x1414FEB50)
+0x1414feb50	Stadium_BuildAvailableSet	probable	no	builds the id set from a list resource of u32 entries (id low 16 bits, four flag nibbles); source not read
+0x1414eda10	Stadium_SortRowsById	probable	no	introsort of stadium row pointers; insertion stage 0x1414E6E50 compares u16 +4
+0x1414e6e50	Stadium_InsertionSortById	probable	no	insertion sort of row pointers by u16 +4 ascending
+0x1414f5080	Pesdb_LoadStadiumWeights	probable	no	StadiumWeight.bin (table 0x16) rows, at most 500, copied to EditData +0x183B0F8, count +0x183C098; probe 54 470 of 470
+0x1414fd9c0	StadiumWeight_CopyRow	probable	no	mode 0: u16 stadium, bits 16-25 = row u16 +2 & 0x3FF, byte +4 kind, bits 8-14 of +4 weight; modes 1, 2 write blanks

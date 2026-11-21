@@ -111,3 +111,4 @@
 0x1415a17ce	thunk (not a catalogued function start) that jumps through a pointer filled at run time; Finance_Player_Value calls it on rating / stored rating (guess powf); not resolved
 0x141e50000	range bound only: start of the code range json_schema.py scans for the match-constant readers, not a function
 0x141ea0000	range bound only: end of the code range json_schema.py scans for the match-constant readers, not a function
+0x1414cb030	the entry loader's competition-to-key call, not read (K5a shortcut: the kick-off table stands in)

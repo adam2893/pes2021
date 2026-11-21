@@ -1,21 +1,25 @@
-// K5w: the hybrid World of platform::construct_world (constructor K1-K5a plus declared dump-sourced groups) against the probe 52 creation
+// K5w/K5b: the hybrid World of platform::construct_world (constructor K1-K5b plus declared dump-sourced groups) against the probe 52 creation
 // boundary (Arsenal run 1, 1 July 2020), through ml::compare_worlds. The dump is the expected result and the base of the dump-sourced groups.
 // Needs PES_DATA and PES_PRIVATE (77 otherwise).
 //
 // Asserted:
 //   - the World validates, every compare_worlds field has a provenance, and every dump-sourced field equals the reference (a plain copy);
-//   - constructed fields that differ are only the documented ones (kKnownDiff: K3, K4 and the stand-ins), so a new mismatch fails;
+//   - constructed fields that differ are only the documented ones (kKnownDiff: K3, K4, K6 and the stand-ins), so a new mismatch fails;
+//   - K5b: the regulation fields equal probe 57's dump at the first BuildSeason entry, and the national ranking rule reproduces that dump's
+//     ranking from its own strengths (skipped when probe 57 is absent);
 //   - provenance holds under perturbation: a constructed field changed in the base does not reach the constructed World (nothing constructed
 //     is overwritten from the dump), a dump-sourced field changed in the base does, and a change to either side shows up in the diff of
 //     that field with its source unchanged.
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <algorithm>
 #include <iterator>
 #include <set>
 #include <string>
 #include <vector>
 
+#include "ml/regulation_setup.h"
 #include "pc/construct_world.h"
 #include "pc/editdata.h"
 #include "vfs/vfs.h"
@@ -54,13 +58,44 @@ int main() {
     if (p != c.provenance.end() && p->second == platform::Source::Dump) CHECK(s.same());
   }
   // The documented differences (K3: players 61470 and 117642; K4: loss repairs, national rosters and maps not picked, the user club's
-  // mode 1 rebuild; the stand-ins). Measured 2026-11-21; a constructed field outside this set that differs is new and fails.
-  const std::set<std::string> kKnownDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots"};
+  // mode 1 rebuild; the stand-ins; K6: the regulation fields hold the setup's state at the first BuildSeason entry, and BuildSeason (not
+  // ported) fills 43 more lists and changes w300, w304 and the counts before the creation boundary; probe 57 attributes every change).
+  // Measured 2026-11-22; a constructed field outside this set that differs is new and fails.
+  const std::set<std::string> kKnownDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots",
+                                            "competition.regs", "competition.reg_words", "competition.reg_teams", "competition.reg2_teams",
+                                            "competition.league_keys"};
   for (const auto& s : d.fields) {
     const auto src = c.provenance.at(s.field);
     if (s.same() || src == platform::Source::Dump || src == platform::Source::StandIn) continue;
     if (!kKnownDiff.count(s.field)) std::printf("FAIL undocumented difference in constructed field %s\n", s.field.c_str());
     CHECK(kKnownDiff.count(s.field));
+  }
+
+  // K5b: the regulation fields equal probe 57's dump at the first BuildSeason entry (Arsenal, same settings: the setup has finished, the
+  // season build has not started). The national ranking's rule (ml::build_nation_ranking) reproduces that dump's ranking from the strengths
+  // stored in its own entries (+8), taken in team record order; the strengths themselves need the national squads (K4, not ported).
+  {
+    std::ifstream fb(std::string(priv) + "/probe57/edit57_bs.bin", std::ios::binary);
+    std::vector<uint8_t> eb((std::istreambuf_iterator<char>(fb)), {});
+    if (eb.empty()) {
+      std::printf("probe 57 BuildSeason-entry dump missing: K5b check skipped\n");
+    } else {
+      const ml::World bs = platform::load_ml_world(eb);
+      const auto db = ml::compare_worlds(bs, c.world, c.stand_ins());
+      for (const char* f : {"competition.regs", "competition.reg_words", "competition.reg_teams", "competition.reg2_teams", "competition.league_keys"}) {
+        const auto* s = field(db, f);
+        if (s) std::printf("K5b vs probe 57 BuildSeason entry: %-26s %6zu of %6zu equal\n", f, s->equal, s->compared);
+        CHECK(s && s->same());
+      }
+      CHECK(c.setup_regulations.size() == 199);
+      auto u32 = [&](size_t o) { return uint32_t(eb[o]) | uint32_t(eb[o + 1]) << 8 | uint32_t(eb[o + 2]) << 16 | uint32_t(eb[o + 3]) << 24; };
+      std::vector<std::pair<uint32_t, uint32_t>> in;  // national ranking entries (+0x167348C, 16 bytes, count +0x1674D8C): handle, strength (+8)
+      for (size_t k = 0, n = u32(0x1674D8C); k < n && k < 400; ++k) in.push_back({u32(0x167348C + 16 * k), u32(0x167348C + 16 * k + 8) & 0xFFFF});
+      std::sort(in.begin(), in.end(), [](const auto& a, const auto& b) { return (a.first & 0x3FFF) < (b.first & 0x3FFF); });
+      const bool rule = !in.empty() && ml::build_nation_ranking(in) == bs.nation_ranking;
+      std::printf("K5b national ranking rule on probe 57's strengths: %zu nations, %s\n", in.size(), rule ? "equal" : "DIFFERENT");
+      CHECK(rule);
+    }
   }
 
   // Perturbation 1: a constructed field (player.age) changed in the base must not reach the constructed World.

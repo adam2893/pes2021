@@ -4,3 +4,7 @@
 0x1414f7e80	reimplemented	exact	src/game/ml/regulation_table.cpp build_regulation_table (parse)	same test; four mutations each caught
 0x1414f0200	reimplemented	behavioural	src/game/ml/venue_table.cpp build_venue_table	probe 54: 52 of 52 stadium ids in order (ctest venue_table); the available-stadium set (0x1414FEB50) is not read, every row passes (shortcut)
 0x1414f5080	reimplemented	exact	src/game/ml/venue_table.cpp build_venue_table	probe 54: 470 of 470 pairs equal (stadium, kind, weight, 10-bit field)
+0x14126f7e0	reimplemented	exact	src/game/ml/regulation_setup.cpp build_creation_regulations	probe 57 BuildSeason entry: 199 of 199 records, reg_words, team lists, counts and league keys equal (ctest construct_world); user division swap (K8) and player steps not in scope
+0x1412687a0	reimplemented	exact	src/game/ml/regulation_setup.cpp build_creation_regulations	probe 57: every league list equal (entry-table mode 0 branch of 0x141518610 only)
+0x141266ab0	reimplemented	exact	src/game/ml/regulation_setup.cpp build_creation_regulations	probe 57: lists kept for types 1, 6, 11 with career handles, cleared otherwise; the user-club special mapping is K8
+0x141322aa0	reimplemented	exact	src/game/ml/regulation_setup.cpp build_nation_ranking	probe 57: 102 of 102 ranks from the dump's stored strengths; strengths need the national squads (K4), so the World's ranking stays dump-sourced

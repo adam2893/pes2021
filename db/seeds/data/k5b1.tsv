@@ -1,0 +1,1 @@
+0x142979eb8	table	Competition_Regulation_NoLinkTypes	confirmed	no	8 u32 regulation types (5, 4, 9, 10, 18, 24, 42, 44) that never take a linked regulation's teams in RebuildFromList (0x1414CFBC0), read from the exe 2026-11-22

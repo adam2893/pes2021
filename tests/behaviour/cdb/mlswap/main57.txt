@@ -1,0 +1,9 @@
+$$ Probe 57, the regulation state between the creation setup and the first season build (constructor K5b). The user creates one Club Team Lineup Master League (Arsenal) and may stop as soon as the ML menu appears. Four one-shot execute breakpoints, each writes one EditData dump and is never armed again: Competition_MLSetup_Run entry, Competition_ML_RebuildFromList entry 0x14126F7E0 (only after Run), Competition_Season_BuildSeason entry, first ML_DayDriver entry. No data watches.
+sxd -c2 ".echo AV2, r, kb 25, q" av
+sxe -c ".echo SSE, gh" sse
+r $t5 = 0
+r $t6 = 0
+r $t7 = 0
+r $t8 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct57.txt" ld:imm32
+g

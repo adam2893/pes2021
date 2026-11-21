@@ -1,0 +1,5 @@
+$$ Competition_ML_RebuildFromList entry, only after Run entry: one EditData dump, then clear. Return address printed.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "REBUILD57 edit=%p regs=%d run=%d ret=%p\n", @$t3, dwo(@$t3+0xd0bcf4), @$t5, poi(@rsp)
+.if ((@$t6 == 0) & (@$t5 == 1) & (@$t3 != 0)) { r $t6 = 1 ; .writemem C:\games\PES2021\probe6\edit57_rebuild.bin @$t3 L0x1877068 ; .echo DUMPED_REBUILD ; bc 1 }
+gc

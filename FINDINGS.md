@@ -2893,3 +2893,43 @@ Static reads (Ghidra), setter mapping by emulation (`src/tools/oracles/tab_sette
 - The World validates: handles, roster and slot indices, match teams.
 - `pes_host --construct` prints the same report, marked as a hybrid World.
 - No new game addresses. **confirmed** as a reporting result. This is not a claim of a native constructor.
+
+## 2026-11-22: K5b, the setup's regulation table and the national ranking (Track C, runtime plus static)
+
+Probe 57 (Arsenal, Club Team Lineup, default settings) wrote one EditData dump each at `Competition_MLSetup_Run` entry, `Competition_RegulationTable_RebuildFromList` entry, `Competition_Season_BuildSeason` entry and the first `ML_DayDriver` entry. These dumps separate the setup (K5b) from the season build (K6) exactly.
+
+**Phase split (confirmed, probe 57):**
+- **Load table:** at Run entry it equals probe 54 byte for byte.
+- **Setup changes (Run → BuildSeason entry):** only team lists (93 records), the +0x308 count bits (76) and w304 bit 8 (39).
+- **Season build changes (BuildSeason → creation boundary):** all of w300 bits 19–24 (54 records), +0x2FC (76) and the +0x88 lists (54). It also fills 43 more lists and sets 43 more w304 bits. These belong to K6.
+- **RebuildFromList entry:** the live table is blank (ids −1, count 214). RebuildFromList fills it in order, so a linked lookup sees only records already copied.
+- **Run-to-run variance:** the creation boundaries of probe 57 and probe 52 run 1 differ in 26 regulation team lists. The setup states do not. Those 26 differences come from the season build's draws.
+
+**The setup rule (confirmed: read, and equal to probe 57 on 199 of 199 records):**
+1. Selection: `competition::ml_keeps_regulation` on the load table, by id and live type.
+2. `Competition_MLSetup_BuildEntryTables` `0x1412687A0` fills league records.
+   - It applies to records of kind 1, 5 or 6 with a league type and an entry key below 0x7B (`Competition_Regulation_EntryKey` `0x1414CB2E0`, the kick-off row +4).
+   - Each takes `Competition_EntryList_ForKey` `0x141518610`, mode 0: ids << 14. Key 0x1A adds keys 0xE, 0xD, 0x49 and 0x4A; key 0x1F adds keys 7 and 0x32.
+3. `Competition_MLSetup_MapAllTeams` `0x141266AB0` keeps and maps the lists of types 1, 6 and 11 (`0x1414CF7E0`, mask 0x842). It clears every other list.
+   - This is why later stages of a competition (types 7, 8, 12–14) end up empty, even though BuildEntryTables filled them.
+4. `RebuildFromList` sets w304 bit 8 on lead records (kind 1 without parent, kind 5 or 6) unless they are of type 32 (`0x1414CF0F0`).
+   - Records of types 7, 9 or 16 (`0x1414CF460`) and 8, 10 or 17 (`0x1414CF6C0`) append the teams of their linked type-6 regulation (`0x1414CA4C0`, the kick-off row's link list at +8/+0x10).
+   - Types in `Competition_Regulation_NoLinkTypes` `0x142979EB8` (5, 4, 9, 10, 18, 24, 42, 44; `0x1414CFBC0`) do not append.
+5. The count bits (`0x1414CA080`) equal the list size.
+
+`ml::build_creation_regulations` ports this. On probe 57's BuildSeason entry it matches regs, reg_words (199 of 199), reg_teams (30 of 30), reg2_teams and league_keys (39 of 39).
+
+**Read and ruled out:**
+- RebuildFromList's callees `0x141269090` (copies player, team and 600-byte records into EditData) and `0x14126B340` (caps state-3 players at 40) write no regulation field.
+- `Competition_MLSetup_CopyToLiveTable` and `Competition_Setup_BuildTeamsCompetition` belong to the kind-7 path, not the ML path.
+
+**National ranking:**
+- Writer: `Competition_Ranking_Build` `0x141324D00`, second loop, writing one entry per national team in record order (handle, strength).
+- Ranks: `Competition_Ranking_AssignNationRanks` `0x141322AA0` sorts with `0x140B103F0` and the club comparator `0x1413222E0`.
+- The table appears between the RebuildFromList entry and the BuildSeason entry (102 entries), and it is equal across runs.
+- `ml::build_nation_ranking` reproduces probe 57's 102 ranks from the dump's stored strengths. **confirmed**
+- The strengths need the national squads the setup picks: 0 of 102 constructed national rosters match, and file-roster strengths match for 33 of 102. The World's ranking therefore stays dump-sourced, pending the K4 national squad pick. **probable** (the pick's order relative to Ranking_Build is not read).
+
+**Host:** `construct_world` now takes the regulation fields from K5b: 49 of 101 fields are reconstructed (48.5%), and 79 of 101 equal probe 52 (78.2%).
+- The equal share fell because the regulation fields now hold the BuildSeason-entry state.
+- They differ from the creation boundary only by K6's changes. The test asserts exact equality with probe 57 instead.

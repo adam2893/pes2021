@@ -6,6 +6,7 @@
 #include "ml/career_formations.h"
 #include "ml/career_squads.h"
 #include "ml/career_teams.h"
+#include "ml/regulation_setup.h"
 #include "ml/venue_table.h"
 #include "pc/career_budgets.h"
 #include "pc/career_files.h"
@@ -35,13 +36,12 @@ namespace {
 // The stage that replaces each dump-sourced field (plan section 17). A field not listed here and not constructed is reported as "unowned".
 const std::map<std::string, std::string>& replaced_by() {
   static const std::map<std::string, std::string> m = {
-      {"competition.regs", "K5b"}, {"competition.reg_words", "K5b"}, {"competition.reg_teams", "K5b"}, {"competition.reg2_teams", "K5b"},
-      {"competition.league_keys", "K5b"}, {"ranking.nation", "K5b"},
       {"competition.next_entrants", "K6"}, {"calendar.date", "K8"}, {"calendar.year", "K8"}, {"calendar.day", "K8"},
       {"calendar.events", "K6"}, {"calendar.event_first", "K6"}, {"calendar.day_matches", "K6"},
       {"match.reg", "K6"}, {"match.round", "K6"}, {"match.date", "K6"}, {"match.home", "K6"}, {"match.away", "K6"}, {"match.rules", "K6"},
       {"match.result", "K6"}, {"match.hour", "K6"}, {"match.minute", "K6"}, {"match.night", "K6"}, {"match.venue", "K6"}, {"match.lineup", "K6"},
       {"renewal.set", "K6"}, {"renewal.thresholds", "K6"}, {"user_history.size", "K8"}, {"squad_meter", "K7"},
+      {"ranking.nation", "K4 national squads"},
   };
   return m;
 }
@@ -49,7 +49,7 @@ const std::map<std::string, std::string>& replaced_by() {
 }  // namespace
 
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base) {
-  (void)seed;  // nothing in K1-K5a draws; K7 seeds the drawn player state
+  (void)seed;  // nothing in K1-K5b draws; K7 seeds the drawn player state
   ConstructedWorld c;
   pes::ml::World& w = c.world;
 
@@ -91,6 +91,19 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   fin.rating = read_rating_tables(exe);
   pes::ml::build_creation_formations(w, fin);
 
+  // 3. K5b: the regulation table the setup leaves for the first season build. The national ranking's rule is ported
+  //    (ml::build_nation_ranking) but its strengths come from the national squads the setup picks (K4, not ported), so it stays dump-sourced.
+  {
+    std::map<uint32_t, uint32_t> handle;
+    for (const auto& t : w.teams) handle.emplace(t.handle >> 14, t.handle);
+    c.setup_regulations = pes::ml::build_creation_regulations(c.load_regulations, read_kickoff_table(exe), tf.key_teams, handle,
+                                                              read_regulation_rules(exe));
+    pes::ml::set_regulation_state(w, c.setup_regulations);
+    c.notes.push_back("regulation fields are the setup's state at the first BuildSeason entry (" + std::to_string(c.setup_regulations.size()) +
+                      " records); BuildSeason (K6) then fills and changes lists, w300, w304 and the counts, so a creation-boundary reference "
+                      "differs from them by K6's changes");
+  }
+
   // provenance of the constructed groups. The stages' stand-in sets, minus what a later stage has built (K3 squads and loans, K4 formations).
   std::set<std::string> stand = bp.provisional;
   for (const char* f : {"player.team0", "player.loan_end", "player.loan_owner", "player.club164", "player.post_draw"}) stand.erase(f);
@@ -101,14 +114,16 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     const std::string& f = s.field;
     Source src = Source::Dump;
     if (f.rfind("player.", 0) == 0 || f.rfind("dev.", 0) == 0 || f.rfind("team.", 0) == 0 || f.rfind("venue.", 0) == 0 ||
-        f == "ranking.club" || f == "ranking.club_rank_byte" || f == "competition.entry_keys")
+        f == "ranking.club" || f == "ranking.club_rank_byte" || f == "competition.entry_keys" ||
+        f == "competition.regs" || f == "competition.reg_words" || f == "competition.reg_teams" || f == "competition.reg2_teams" ||
+        f == "competition.league_keys")
       src = stand.count(f) ? Source::StandIn : Source::Files;
     // team.user from the club argument; team.cpu_budget and cpu_club_budgets are our transfer model's options (unset at creation)
     if (f == "team.user" || f == "team.cpu_budget" || f == "cpu_club_budgets") src = Source::Derived;
     c.provenance[f] = src;
   }
 
-  // 3. dump-sourced groups. References into the player and team tables are copied only when both worlds share the record order (player
+  // 4. dump-sourced groups. References into the player and team tables are copied only when both worlds share the record order (player
   //    id30 per index, team handle per index); otherwise the group is left empty and declared.
   bool same_refs = base.players.size() == w.players.size() && base.teams.size() == w.teams.size();
   for (size_t i = 0; same_refs && i < w.players.size(); ++i) same_refs = base.players[i].id30 == w.players[i].id30;
@@ -118,9 +133,6 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.day = base.day;
   w.events = base.events;
   w.event_first = base.event_first;
-  w.regs = base.regs;  // the creation-time table (199 on vanilla); the load-time one stays in load_regulations
-  w.reg_words = base.reg_words;
-  w.reg2_teams = base.reg2_teams;
   w.renew_thr = base.renew_thr;
   w.renew_thr_set = base.renew_thr_set;
   w.finance = base.finance;
@@ -128,20 +140,18 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     w.matches = base.matches;
     w.day_matches = base.day_matches;
     w.user_history = base.user_history;
-    w.reg_teams = base.reg_teams;
-    w.league_keys = base.league_keys;
     w.next_entrants = base.next_entrants;
     w.nation_ranking = base.nation_ranking;
     w.squad_meter = base.squad_meter;
     c.notes.push_back("dump-sourced references copied as they are: player record order and team handles equal the base World");
   } else {
-    c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history, live team lists, "
-                      "league keys, next entrants, national ranking, squad meter");
+    c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history, next entrants, "
+                      "national ranking, squad meter");
   }
   c.notes.push_back("the load-time regulation table (" + std::to_string(c.load_regulations.size()) +
-                    " records) is kept apart; World::regs holds the base's creation-time table (" + std::to_string(w.regs.size()) + ")");
+                    " records) is kept apart; World::regs holds the setup's table (" + std::to_string(w.regs.size()) + ")");
 
-  // 4. derived: the user club's starting budgets from the constructed inputs (files); the budget level is a user setting taken from the base
+  // 5. derived: the user club's starting budgets from the constructed inputs (files); the budget level is a user setting taken from the base
   if (const auto b = career_budgets_from_files(vfs, exe, club, 20200701, base.finance.level)) {
     w.finance.loaded = true;
     w.finance.transfer = b->transfer;
@@ -200,7 +210,7 @@ std::string provenance_report(const ConstructedWorld& c, const pes::ml::WorldDif
     equal += s.same();
   }
   const size_t n = d.fields.size();
-  r += "hybrid World (constructor K1-K5a plus dump-sourced groups), " + std::to_string(n) + " fields:\n";
+  r += "hybrid World (constructor K1-K5b plus dump-sourced groups), " + std::to_string(n) + " fields:\n";
   for (const auto& [src, v] : by) {
     std::snprintf(b, sizeof b, "  %-8s %3zu fields, %3zu equal to the reference\n", source_name(src), v.first, v.second);
     r += b;

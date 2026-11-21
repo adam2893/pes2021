@@ -1,0 +1,6 @@
+$$ Competition_Season_BuildSeason entry: one EditData dump, then clear.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "BUILDSEASON57 edit=%p regs=%d date=%08x day=%d\n", @$t3, dwo(@$t3+0xd0bcf4), dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c)
+.if ((@$t7 == 0) & (@$t3 != 0)) { r $t7 = 1 ; .writemem C:\games\PES2021\probe6\edit57_bs.bin @$t3 L0x1877068 ; .echo DUMPED_BS }
+bc 2
+gc

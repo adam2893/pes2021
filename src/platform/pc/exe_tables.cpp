@@ -83,8 +83,9 @@ pes::ml::EntryRules read_entry_rules(const std::string& exe) {
 pes::ml::RegulationRules read_regulation_rules(const std::string& exe) {
   pes::ml::RegulationRules r;
   const std::string pot = pe_read(exe, 0x14297D290, 16), reg = pe_read(exe, 0x14297D270, 32), mid = pe_read(exe, 0x14297D268, 8),
-                    ct = pe_read(exe, 0x142979AC0, 11 * 8);
-  if (pot.size() != 16 || reg.size() != 32 || mid.size() != 8 || ct.size() != 88) return {};
+                    ct = pe_read(exe, 0x142979AC0, 11 * 8), nl = pe_read(exe, 0x142979EB8, 8 * 4);
+  if (pot.size() != 16 || reg.size() != 32 || mid.size() != 8 || ct.size() != 88 || nl.size() != 32) return {};
+  for (size_t i = 0; i < 8; ++i) r.no_link_types[i] = pe_u32(nl, i * 4);
   for (size_t i = 0; i < 4; ++i) r.pot_key[i] = pe_u32(pot, i * 4);
   for (size_t i = 0; i < 8; ++i) r.region[i] = pe_u32(reg, i * 4);
   for (size_t i = 0; i < 2; ++i) r.w300_mid[i] = pe_u32(mid, i * 4);
@@ -261,6 +262,10 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.key = int(pe_u32(tab, o + 4));
     for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));
     row.prizes = ints(u64(o + 0x18), pe_u32(tab, o + 0x20));
+    if (const uint32_t n = pe_u32(tab, o + 0x10); n && n < 400) {
+      const std::string raw = pe_read(exe, u64(o + 8), n * 2);
+      for (size_t k = 0; k + 2 <= raw.size(); k += 2) row.links.push_back(int(uint8_t(raw[k]) | uint8_t(raw[k + 1]) << 8));
+    }
     out.rows.push_back(std::move(row));
   }
   // Alias table (Competition_KickoffConfig_Get): 28 entries of 0x18 bytes at 0x14297D800: u32 id, u64 pointer at +8, u32 count at +0x10.

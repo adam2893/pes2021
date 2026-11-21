@@ -32,6 +32,7 @@ struct RegulationRules {  // the exe's tables
   // EditData owner +0x50 object +0x3FCCE, w300 bits 0-15 of every record. 0x16 on probe 54; shortcut: meaning not read, taken from
   // that dump; read the owner object's field when the save loader is ported.
   uint16_t owner_word = 0x16;
+  std::array<uint32_t, 8> no_link_types{};  // 0x142979EB8 (FUN_1414CFBC0): types that never take a linked regulation's teams (K5b)
 };
 
 struct Regulation {

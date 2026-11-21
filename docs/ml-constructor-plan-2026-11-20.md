@@ -386,3 +386,77 @@ Load-time tables from the files and the exe, each checked against probe 54 (`Com
   - the national and special squads and their slot maps (K3/K4 dependency, `NationalSquad_Pick` `0x1413162E0`);
   - the mode 1 loss repair;
   - the two K3 players.
+
+## 18. K5b read pass and scope (2026-11-22)
+
+Load state (probe 54, 214 records) against the creation boundary (probe 52 run 1, 199 records). Probe 52 is after both the setup (K5b) and the first season build (K6), so each change has to be attributed to its stage by the code that makes it.
+
+**What changes:**
+- **Selection, 214 → 199 (K5b, known):** `Competition_MLSetup_SelectRegulations` `0x141264880` runs the mode 0x13/0x14 branch: `Competition_ML_SkipRegulation` plus `Competition_ML_IsExcludedRegulationId`. It drops the 11 KONAMI records (47, 48, 99 and the eight children of 47) and the hard-coded 149, 150, 157 and 158. Ported in November as `ml_keeps_regulation`; here it runs on the built table's own fields.
+- **Team lists, 111 of 199 records change:**
+  - 55 keep their ids but take full handles (id << 14 | team record index, from the setup's team mapping);
+  - 43 get a different team set;
+  - 13 are filled from empty.
+  - Sources, from the decompile:
+    - `Competition_MLSetup_BuildEntryTables` `0x1412687A0` gives each selected league regulation of kind 1, 5 or 6 its entry-key list (key from `0x1414CB2E0`, list from `0x141518610`), and sets the count with `0x1414CA080` (+0x30A bits 0–6, emulation).
+    - `Competition_RegulationTable_RebuildFromList` `0x14126F7E0` copies the list into the table (`0x141261CA0`). Leagues get w304 bit 8 (`0x1414CA020`, emulation; the 70-record change). Records of two other kinds (`0x1414CF460`, `0x1414CF6C0`) take the team list of a linked regulation (`0x1414CA4C0`).
+- **Not yet attributed (K5b or K6):**
+  - w300 bits 19–24 (54 records);
+  - +0x2FC bits 0–4 and 11–15 (76);
+  - the +0x88 round-index lists (54).
+  - The +0x88 lists are fixture indices, so they most likely belong to K6 (guess).
+  - Still unread: `0x141269090` and `0x14126B340` (both called by RebuildFromList), `Competition_MLSetup_CopyToLiveTable` `0x14126F000` and `Competition_Setup_BuildTeamsCompetition` `0x14126BE60`.
+- **National ranking (EditData +0x167348C):** the writer is still not located.
+
+**Proposed K5b scope:**
+1. Selection on the load-time table.
+2. BuildEntryTables (entry-key lists into league regulations).
+3. The team handles from the setup's team mapping (K2 already builds the record order).
+4. RebuildFromList's copy, w304 bit 8 and the linked-list copy.
+5. Read `0x141269090`, `0x14126B340`, `CopyToLiveTable` and `BuildTeamsCompetition` to attribute w300 bits 19–24 and +0x2FC.
+6. Locate the national ranking writer.
+- Check: `construct_world` takes `regs`, `reg_words`, `reg_teams`, `reg2_teams`, `league_keys` and `ranking.nation` from the K5b table, compared with probe 52.
+- Any field that only K6 writes stays dump-sourced and declared.
+
+**Measurement gap:** no dump exists between the end of the setup and the first `BuildSeason`. A one-shot probe would separate K5b from K6 exactly: one breakpoint at the `Competition_Season_BuildSeason` entry on a new career, dumping EditData once, then continue (about 20 minutes at the VM). Without it, the attribution in step 5 rests on the decompile alone.
+
+The user club's division swap (`Competition_MLSetup_SwapUserClubDivision`) and the user-squad steps in RebuildFromList belong to K8.
+
+## 19. K5b result (2026-11-22)
+
+The probe proposed in section 18 ran as probe 57 (dumps at the Run, RebuildFromList, BuildSeason and first DayDriver entries). It replaced the decompile-only attribution with measurements. FINDINGS 2026-11-22 has the rule and the evidence.
+
+**Done:**
+- `src/game/ml/regulation_setup.{h,cpp}`:
+  - `build_creation_regulations` (selection, BuildEntryTables, MapAllTeams, RebuildFromList, counts);
+  - `set_regulation_state` (the World's regulation fields from a table);
+  - `build_nation_ranking`.
+- Exe inputs:
+  - the kick-off row's link list (`KickoffRow::links`, row +8/+0x10);
+  - `RegulationRules::no_link_types` (0x142979EB8).
+- `construct_world` takes regs, reg_words, reg_teams, reg2_teams and league_keys from K5b, all marked Files. `ConstructedWorld::setup_regulations` keeps the table.
+- Tests:
+  - `regulation_setup_unit`: synthetic rules.
+  - `construct_world`: the K5b fields exactly equal probe 57's BuildSeason entry. The national rule reproduces probe 57's ranking from its stored strengths. Against probe 52 the regulation fields are documented K6 differences.
+
+**Result on probe 52:**
+
+| | before K5b | after K5b |
+|---|---|---|
+| reconstructed (files + derived) | 44 of 101 (43.6%) | 49 of 101 (48.5%) |
+| equal to the reference | 84 of 101 (83.2%) | 79 of 101 (78.2%) |
+| dump-sourced | 46 | 41 |
+
+The equal share dropped by five fields. Those five hold the setup's state now, not a copy of the boundary. Against probe 57's BuildSeason entry all five are equal.
+
+**Remaining or moved:**
+- **ranking.nation:** stays dump-sourced, pending the K4 national squad pick. The rule is ported and verified; only its strength input is missing.
+- **K6 starts from `setup_regulations`.** The BuildSeason changes it must reproduce are measured in probe 57 (BuildSeason entry to the first DayDriver):
+  - w300 bits 19–24;
+  - +0x2FC;
+  - the +0x88 round lists;
+  - 43 filled lists, 43 w304 bits and the counts.
+  - Probe 57's BuildSeason-entry dump is K6's exact input and its DayDriver dump its exact output. The 26 run-to-run differences against probe 52 are BuildSeason draws.
+- **Not ported, by design:**
+  - the user-club special mapping in MapAllTeams and the division swap (K8);
+  - the entry-list modes other than 0 (not used at ML creation: mode 0 at BuildEntryTables, set to 2 before RebuildFromList).

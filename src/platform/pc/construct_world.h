@@ -1,14 +1,15 @@
 // Constructor integration K5w (docs/ml-constructor-plan-2026-11-20.md section 17): assembles a Master League World from the constructor
-// stages K1-K5a and, for what they do not build yet, from a base World loaded from a dump. The result is a hybrid World: every
+// stages K1-K5b and, for what they do not build yet, from a base World loaded from a dump. The result is a hybrid World: every
 // compare_worlds field carries its provenance, and nothing constructed is ever replaced by a dump value.
 //
 // Order (the game's initialization order): the pesdb load (players and teams from the files, the entry table, the load-time regulation table,
-// the venue tables), then the setup steps the stages port (team records and club ranking, squads and loans, formations), then the dump-sourced
-// groups K5b-K8 have not replaced (live regulation state, the season build's fixtures and calendar, the national ranking, drawn player state
-// the stages leave as stand-ins, finance beyond the budgets).
+// the venue tables), then the setup steps the stages port (team records and club ranking, squads and loans, formations, the setup's
+// regulation table and the national ranking), then the dump-sourced groups K6-K8 have not replaced (the season build's fixtures and
+// calendar, drawn player state the stages leave as stand-ins, finance beyond the budgets).
 //
 // Phases are kept apart: the 214-record load-time regulation table is returned in ConstructedWorld::load_regulations and never written to
-// World::regs / reg_words, which hold the 199-record creation-time table (dump-sourced until K5b ports the transition).
+// World::regs / reg_words, which hold the setup's 199-record table (K5b) as it stands at the first BuildSeason entry. BuildSeason (K6, not
+// ported) changes it further, so against a creation-boundary dump these fields differ by exactly K6's changes (probe 57 separates them).
 #pragma once
 #include <cstdint>
 #include <map>
@@ -36,6 +37,7 @@ struct ConstructedWorld {
   std::map<std::string, Source> provenance;  // every compare_worlds field name -> its source
   std::map<std::string, std::string> pending;  // dump-sourced field -> the stage that replaces it ("K5b", "K6", ...)
   std::vector<pes::ml::Regulation> load_regulations;  // the load-time table (214 records on vanilla), not part of the World
+  std::vector<pes::ml::Regulation> setup_regulations;  // K5b: the table at the first BuildSeason entry (199 on vanilla); World::regs etc.
   std::vector<std::string> notes;            // declared fallbacks and anything not copied
   std::vector<std::string> issues;           // validation failures (empty = the World is consistent)
   bool ok() const { return issues.empty(); }
@@ -43,7 +45,7 @@ struct ConstructedWorld {
   std::set<std::string> stand_ins() const;
 };
 
-// club: Team.bin id of the user club. seed: kept for K7 (nothing in K1-K5a draws). base: the World the dump-sourced groups come from (the
+// club: Team.bin id of the user club. seed: kept for K7 (nothing in K1-K5b draws). base: the World the dump-sourced groups come from (the
 // creation boundary of the same club and settings). The budget level is a user setting the stages do not read yet; it is taken from base.
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base);
 

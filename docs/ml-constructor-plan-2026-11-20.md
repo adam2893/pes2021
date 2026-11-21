@@ -460,3 +460,122 @@ The equal share dropped by five fields. Those five hold the setup's state now, n
 - **Not ported, by design:**
   - the user-club special mapping in MapAllTeams and the division swap (K8);
   - the entry-list modes other than 0 (not used at ML creation: mode 0 at BuildEntryTables, set to 2 before RebuildFromList).
+
+## 20. K6 read pass and scope (2026-11-22)
+
+Input: probe 57's dump at the `Competition_Season_BuildSeason` entry. Reference output: its dump at the first `ML_DayDriver` entry. Probe 52's log puts `Finance_InitBudgets` before BuildSeason, so the budget setup is not in this diff. Nothing else is known to run between BuildSeason's return and the first DayDriver; that is not verified (see the probe proposal).
+
+### 20.1 Observed changes (probe 57, BuildSeason entry → first day)
+
+**World fields (`compare_worlds`):** only five groups change.
+- **Fixtures:** match records go from 0 to 6,345.
+- **Day table:** the match lists of 69 days change (`calendar.day_matches`).
+- **Regulations:**
+  - `reg_words` change for 64 of 199 records;
+  - `reg_teams`: 43 lists filled and 1 changed;
+  - the counts (`regs`, `reg2_teams`);
+  - `league_keys` (4 lists).
+
+**Already final at BuildSeason entry (so not K6):** players, teams, finance, `calendar.events`, `event_first`, `date`/`day`/`year`, `renewal.*`, `squad_meter`, `next_entrants`, `ranking.*` and `entry_keys`. The K5w provenance map wrongly lists `calendar.events`, `event_first`, `renewal.*` and `next_entrants` as pending K6. They belong to earlier setup steps; K6 work should correct their owners.
+
+**Raw EditData (100,084 changed dwords):**
+
+| region | changed | modelled by the World |
+|---|---|---|
+| match records +0xE9FF08 (0x254) | 43,993 dwords | yes (`matches`) |
+| player records, +0xF0 to +0x10C only | 9,720 players | no |
+| round-slot array +0xD65F64 (0x208 per record, 16 entries of 3 match ids per round) | 725 records | no (fixtures carry the round instead) |
+| day table +0x16038A8 | 3,298 dwords | yes (`day_matches`) |
+| regulation records: +0x88 round lists, w300 bits 19–24 (round count, 2 × (n − 1) for leagues), w304, +0x2FC, team lists | 78 records | partly (+0x88 and +0x2FC are not in `RegWords`) |
+| team records, +0x2EC / +0x300 / +0x314 / +0x328 / +0x33C (stride 0x14) | 333 teams | no |
+| +0x178951C, records of 0x640 bytes (about 30), next to the user-club word +0x1789468 | 1,857 dwords | no; meaning unknown |
+
+**Regulations touched (78):**
+- 15 leagues: round count, +0x2FC and round lists; the team list is kept, except reg 17.
+- 19 national cups (type 2): list filled from empty.
+- 11 super cups (type 3, 2 teams).
+- Continental: regs 1, 2, 3, 5 and 7, and the CL group children 1026 … 8194.
+- ICC: regs 105 and 107.
+- The split-league stages 134, 147 and 155.
+- Regs 4, 115, 133, 135, 136, 141, 148, 151, 156, 159, 172 and 175: +0x2FC or w304 only.
+
+### 20.2 BuildSeason call structure (read 2026-11-22)
+
+`Competition_Season_EventDriver` `0x141314FC0` fires the day-181 events (keys 0 and 3, and key 14 with day −1; `read_creation_tables` already selects them) and calls `BuildSeason` once. The ML path then runs:
+1. `Competition_Season_RunMLSteps` `0x141367290`. Each event key is a step:
+   - 0/1 `YearTurnStepA` `0x141366380`; 2/3 `Dec31StepA` `0x1413664D0`; 4 `Dec31StepB`; 5 `0x141366200`; 6/7 Reg106; 8 Reg108; 9 Reg56; 10–13 `YearTurnStepB`.
+   - It collects the step object's regulation ids, then calls `Competition_Season_FillEntrantLists` `0x14135BFF0`. That function resets each list and rebuilds it from the stored entrants.
+   - At creation only steps 0 and 3 run. They are the July switch's steps: `FilterLeaguesByConfederation`, then `StoreLeagueEntrants`, then the next-list redraw and the cups.
+   - Two creation-specific branches:
+     - the step object's byte +0x32, passed to the confederation filter as a flag (a first-season flag: guess);
+     - the 2020-only call of `Competition_Season_YearRoutine` for the ICC (regs 0x69 / 0x6B without w304 bit 8).
+2. `Competition_Season_BuildFixturesAndEnter` `0x1413AC170` for each id. It builds by kind: league rounds, knockout pairings, groups.
+3. `Competition_Season_ScheduleMatches` `0x141350B40` for each id: round-slot array to day table, with the kick-off and venue draws.
+4. `Player_UpdateDerivedState` `0x1415234E0` on every player, when an event key in 10–13 fired or an id's +0x230 is 1. A likely source of the player +0xF0..+0x10C changes (guess; not read).
+5. Event key 0: `thunk_FUN_144AF18E0(4)`, unread.
+
+### 20.3 Reuse
+
+The host already runs this path for the 1 July season switch and the 1 January build, and the C2 audit covers it:
+- `run_season_build`, `season_lists` and `refile_regulation` (season_build.cpp);
+- `competition_rules`, `fixtures`, `group_draw`, `knockout_draw`, `continental_next`, `filing`;
+- `pick_match_slot` and the venue pick.
+
+Fixture generation, filing, dates and the continental slot picks exist. What does not exist is the list source at creation. The host's July rules derive lists from the finished season's tables and results. At creation there is no finished season:
+- league lists stay in setup order (14 of 15 unchanged);
+- cup and super-cup lists come from what the step functions read at creation (entry lists and file order: guess, to be read);
+- CL, EL and qualifiers come from the slot tables with the club ranking.
+
+So K6 is mostly a creation list source plus a driver. The fixture, filing and draw machinery is reused, and no second season generator is needed.
+
+### 20.4 Dependencies
+
+- **Random seed:**
+  - BuildSeason draws: cup shuffles and pots, the user league order, CL/EL pots, the kick-off and venue draws.
+  - The 26 lists that differ between probe 57 and probe 52 run 1 are such draws.
+  - The generator state at BuildSeason entry was not captured (probe 52 has it only at Run entry, and setup steps draw in between).
+- **User club:** `Competition_Season_OrderUserLeague` (the user's league is shuffled), and the user division swap (K8, runs before).
+- **Selected league and calendar:** creation date 2020-07-01 (the August-start case). A January-start career (Vasco) takes another path (J1, open).
+- **National teams:** the ICC and the regulations with +0x230 == 1 sort by the national ranking. That ranking is still dump-sourced (K4 national squads).
+- **Career date:** the 2020-only ICC routine.
+
+### 20.5 Verification
+
+**Exact against probe 57 without new data** (none of these draws):
+- which regulations are touched;
+- list sets for leagues and seeded lists;
+- round counts (w300 19–24);
+- +0x88 round lists and the round-slot array structure;
+- record counts per regulation;
+- match pairings for leagues whose order is fixed.
+
+**Exact only with the generator state** (draw-dependent):
+- cup and pot orders, the user league order;
+- kick-off times, venues, and dates where a draw picks them.
+
+**Behavioural otherwise:** set equality, structure, counts, date ranges, the 26 run-variant lists checked as sets.
+
+**Proposed probe 58 (one new career, about 20 minutes):**
+- the generator state at BuildSeason entry (dd of the state pointer);
+- one EditData dump at BuildSeason's return;
+- a draw-site log inside BuildSeason only (armed at entry, cleared at return; the drawprobe run13 pattern).
+
+This makes K6 exactly checkable, including draws, and separates BuildSeason from anything that runs before the first DayDriver.
+
+### 20.6 Proposed sequence
+
+| step | content | size |
+|---|---|---|
+| K6a | Reassign the provenance of events, event_first, renewal and next_entrants to their real (earlier) owners. Driver skeleton `season_creation.{h,cpp}`: event keys, then the touched regulation ids, with an exact check of the touched set and round counts against probe 57. | small |
+| K6b | Creation list source: read YearTurnStepA, Dec31StepA, StoreLeagueEntrants and the cup and super-cup builders on their creation branch (+0x32), then port. Check list sets against probe 57, and orders where no draw is involved. | medium-large |
+| K6c | Fixtures and filing through the existing `refile_regulation`, `knockout_draw`, `group_draw` and `filing`. Check record counts, pairings, rounds and the round-slot array against probe 57. Dates and kick-offs exact after probe 58. | medium |
+| K6d | Draw-exact replay with probe 58's generator state. Lists, kick-offs and venues equal the first-day dump. | medium |
+| K6e | Decide on the unmodelled regions (player +0xF0..+0x10C, team +0x2EC block, +0x178951C records, regulation +0x2FC/+0x88): model them only if the day loop reads them. The C2 audit passes without them today. | read first |
+
+Module split: before K6 adds callers, move the list rules and `refile_regulation` out of season_build.cpp (640 lines) into `season_lists.cpp` and `season_refile.cpp`. Nothing new goes into season_build.cpp or day_competitions.cpp (1,120 lines). C2 baselines: the July and January builds keep their code paths. The creation branch is a separate entry point. If a shared rule must change for fidelity, it changes behind a flag with its own test, and the C2 tests must stay green.
+
+**Acceptance (K6 complete):**
+- `construct_world` takes `matches`, `day_matches` and the post-build regulation fields from K6, with provenance Files.
+- Against probe 57's first-day dump: everything draw-free is exact. With probe 58's generator state, the full fixture table and day table are exact.
+- Probe 52 is used only as a second career (sets and structure).
+- The C2 and audit ctests are unchanged.

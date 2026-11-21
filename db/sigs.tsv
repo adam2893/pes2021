@@ -494,7 +494,9 @@ function	Lineup_CopyRoster	0x141503de0	0x141503de0	4C 89 4C 24 20 44 89 44 24 18
 function	Lineup_Context_Init	0x141504050	0x141504050	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 33 D2 41 B8 D0 09 00 00
 function	Lineup_VariantBetter	0x1415041a0	0x1415041a0	48 89 5C 24 10 48 89 6C 24 20 56 57 41 54 41 55 41 56
 function	Lineup_BuildVariant	0x141504e10	0x141504e10	80 F9 10 0F 83 ?? ?? ?? ?? 4C 89 4C 24 20
-function	Lineup_ResortCandidates	0x1415051c0	0x1415051c0	40 53 55 57 41 54 41 55 41 57 48 81 EC C8 00 00 00
+function	Lineup_RetagCandidates	0x1415051c0	0x1415051c0	40 53 55 57 41 54 41 55 41 57 48 81 EC C8 00 00 00
+function	Lineup_SetEntryCriteria	0x141505410	0x141505410	4C 8B DC 55 57 41 57 48 8B EC 48 83 EC 50
+function	Lineup_GetPositionList	0x141505be0	0x141505be0	48 83 EC 28 4C 8B 11 4C 8B CA 4C 8B 41 08 48 B8 AB AA AA AA AA AA AA 2A 4D 2B C2 49 F7 E8 48 C1 FA 02
 function	Player_AddFame	0x141508630	0x141508630	48 85 C9 74 ?? 8B 81 3C 01 00 00 44 8B C0
 function	MatchSim_PostMatchDraw	0x141508690	0x141508690	40 55 57 41 56 41 57 48 8B EC 48 83 EC 48
 function	Competition_Tie_FirstLegGoals	0x141509250	0x141509250	48 89 5C 24 08 57 48 83 EC 20 48 63 FA E8 ?? ?? ?? ??
@@ -734,6 +736,7 @@ site	Derby_Array@ReadB	0x1414bb165	0x1414bb165	E4 B5 84 01 4C 8D 44 24 60 C7 44 
 site	Derby_Array@ReadC	0x1414bbcbc	0x1414bbcbc	E4 B5 84 01 33 D2 41 B8 60 09 00 00
 site	Team_AutoSelectLineup@CopySlots	0x1414ff263	0x1414ff263	88 84 19 20 02 00 00 FE C2 80 FA 28
 site	Lineup_AltPosition	0x141502df0	0x141502df0	83 C1 FE 83 F9 08 77 ?? 48 63 C1 48 8D 15 ?? ?? ?? ?? 8B 8C 82 38 2E 50 01
+site	Lineup_HasAltPosition	0x141504150	0x141504150	83 C1 FE 83 F9 08 77 ?? 48 63 C1 48 8D 15 ?? ?? ?? ?? 8B 8C 82 74 41 50 01
 site	Lineup_BenchEntryLess	0x141505c30	0x141505c30	44 8B 19 41 81 FB FF 00 00 00 75 ??
 site	Random_ShuffleTeams@Below	0x14152cd70	0x14152cd70	8B D8 48 8B CF 49 2B CF 48 C1 F9 02
 site	Competition_TeamList_SortByValueDesc@ret_from_TeamKey	0x14152dedc	0x14152dedc	44 0F B6 F0 44 89 75 48 48 8D 45 48

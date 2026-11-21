@@ -89,15 +89,23 @@ int main() {
     xi["clubs, all"].first += x; ++xi["clubs, all"].second;
     full["clubs, all"].first += all; ++full["clubs, all"].second;
     full[grp].first += all; ++full[grp].second;
+    if (!all && rep.last_step[i] != ml::FormationReport::kRepair) {
+      std::vector<int64_t> ra, rg;
+      for (uint32_t k : a.roster) ra.push_back(ref.players[k].id30);
+      for (uint32_t k : g.roster) rg.push_back(got.players[k].id30);
+      std::printf("  differs (%s): team %u, roster %s, XI %s\n", kStep[rep.last_step[i]], a.handle >> 14, ra == rg ? "equal" : "differs",
+                  x ? "equal" : "differs");
+    }
   }
   std::printf("positions %zu of %zu\n", pos_eq, n);
   for (const auto& [k, c] : xi) std::printf("starting XI, %-28s %4zu of %4zu\n", k.c_str(), c.first, c.second);
   for (const auto& [k, c] : full) std::printf("all 40 slots, %-26s %4zu of %4zu\n", k.c_str(), c.first, c.second);
   CHECK(pos_eq == ref.teams.size());
   // Floors measured on 2026-11-21 (probe 52 run 1). The 7 XIs that differ: 5 loss repairs (mode 1, whose criteria are not read: ours locks the
-  // kept starters and fills the open slot by the mode 3 search) and 2 clubs holding the K3 residual players 61470 and 117642. Full maps:
-  // the bench of rebuilt clubs is the unread finaliser's (shortcut in ml/career_formations.cpp).
-  constexpr size_t kXiFloor = 548, kFullFloor = 181;
+  // kept starters and fills the open slot by the mode 3 search) and 2 clubs holding the K3 residual players 61470 and 117642. Full maps,
+  // 34 differ: 31 loss repairs (mode 1, unread), the two K3 residual clubs (rosters differ) and the user club 101 (Team_Squad_AddPlayer
+  // rebuilds the user's team in mode 1).
+  constexpr size_t kXiFloor = 548, kFullFloor = 521;
   CHECK(xi["clubs, all"].first >= kXiFloor);
   CHECK(full["clubs, all"].first >= kFullFloor);
   std::printf(fails ? "FAILED\n" : "career_formations ok\n");

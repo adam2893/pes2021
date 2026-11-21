@@ -13,9 +13,10 @@
 //      mode 3 for every team whose club slot is in the exe's mask (exe_tables read_lineup_rebuild_kinds) and that has a regulation;
 //   4. MLSetup_TransferSteps_Run's loan returns (record order): Team_Squad_RemovePlayer at the loan club (renumber, then the mode 1
 //      repair) and Team_Squad_AddPlayer at the owner (append, then the mode 3 rebuild).
-// The rebuilds use match::auto_lineup (Team_AutoSelectLineup mode 3, ported for the match sim) for the XI; the bench order (slots 11-39)
-// they leave and the mode 1 repair's choice are the unread lineup finaliser: squad.h's set_starters / roster_remove keep the map valid
-// (provisional).
+// The mode 3 rebuilds write all 40 slots with match::auto_lineup_slots: the XI search and Lineup_AssignB's bench (reconstructed from the
+// exe; checked against the emulation oracle, probe 56), with the context cap of each caller (7 in step 3, 0x17 in step 4). The mode 1
+// repair (Team_AutoSelectLineup context mode 1 after a removal) is not read: ours locks the kept starters, fills the open slots by the
+// mode 3 search and keeps the old bench order (squad.h set_starters) (provisional).
 #pragma once
 #include <array>
 #include <cstdint>

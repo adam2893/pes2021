@@ -2793,3 +2793,29 @@ Read-only tooling on the pinned exe (`src/tools/analysis/README.md`, section "Ex
 - **Oracle result** (`emu_autoselect.py --snapshot`): every captured range mapped at its own address, no synthetic owner or manager. For the 154 clubs of the slot-mask kinds, run from the load-order slot map: all 40 slots equal the snapshot for **114 of 114** clubs whose roster is still the file roster, i.e. whose last lineup write was `MLSetup_RebuildLineupsByKind`. **confirmed** (the game's own code on captured state; deterministic; no unmapped access, no unmodelled import, no EditData write outside the team and formation records). The other 40 were rewritten later by the loan returns (XI equal for 34 even so); the load-order start does not apply to them.
 - **The bench rule, located:** a write trace shows the 40 slots are copied in `Team_AutoSelectLineup` (`0x1414FF263`) from a result array that `Lineup_SearchVariants` fills for the XI (11 writes) and `Lineup_AssignB` `0x141500EF0` for the bench (29 writes). `Lineup_AssignB` (decompile read, not ported): rounds over the 11 formation slots, each taking the next candidate of the slot's position list with per-position and per-group quotas and an alternative-position swap test (`0x141502DF0`, `Lineup_CandidateLess`), a list re-sort at the bench count (`0x1415051C0`), a qsort of the bench entries (comparator `0x141505C30`), then the unused players in roster order. Porting it is a separate step (about 6 KB of code and five helpers); the K4 bench shortcut stays open, now with its source located and an oracle to test a port against.
 - **Loanee repair (mode 1):** not run yet. Its starting state (the club's map just before the removal) is not in the snapshot, which is taken after all the setup steps; it needs the removal replayed under emulation from an earlier state, or a pre-return capture.
+
+## 2026-11-21: Lineup_AssignB ported, the K4 bench reconstructed (Track B/C, Gate D)
+
+`Lineup_AssignB` `0x141500EF0` and its helpers were read (Ghidra decompile, disassembly, and the two jump-table leaves tabulated by running them under Unicorn for every input) and ported as `match::auto_lineup_slots` (`src/game/match/match_day.cpp`), used by the K4 creation replay (`ml::build_creation_formations`) for every mode 3 rebuild. The in-season path (`set_starters` after CPU matches) is unchanged, so the C2 audit is not affected.
+
+**The rule** (**confirmed** by the oracle, below):
+- The Core calls `Lineup_AssignB` with both flag arguments clear on these paths (oracle: `param_6 = param_7 = 0`). The quota adjustment, the re-scoring and the position-group split behind those flags are skipped. The context byte +8 (the "cap") is 7 in `MLSetup_RebuildLineupsByKind` and 0x17 from `Lineup_Context_Init` (`Team_Squad_AddPlayer`).
+- `Lineup_RetagCandidates` `0x1415051C0` (renamed from the guess `Lineup_ResortCandidates`) only sets each entry's category byte; it does not reorder. `Lineup_SetEntryCriteria` `0x141505410` replaces every entry's criteria list: in mode 3 with 7, 6, 5, 1 (table `0x14297E470`), then 0 and 4. `Lineup_CandidateLess` compares by that list, so comparisons made after it (the swap test) use the bench order, not the XI search's 1, 7, 5, 0, 6, 4. This was the one rule the first port missed; a pick trace in the oracle found it.
+- Rounds over formation slots 0 to 10: each slot takes the first unused entry of its position list (`Lineup_PickNthCandidate` with skip 0; 0xFF when none), at most once per position per round, until as many slots are filled as the roster holds.
+- While fewer than `cap` slots are filled:
+  - only one bench goalkeeper;
+  - defender, midfielder and forward picks stop at quotas from the formation's group counts: `(cap - 12) * count / 10`, rounded half away from zero, with forwards taking the rest;
+  - positions 2/3, 6/7 and 9/10 take the alternative position's first unused candidate instead when `Lineup_CandidateLess` prefers it and the alternative has not been picked more. `Lineup_HasAltPosition` `0x141504150` and `Lineup_AltPosition` `0x141502DF0` were tabulated by emulation; `Position_GroupIndex` matches the port's `group()`.
+- With 11 < cap, entries 11 to cap-1 and cap to 39 are each sorted (qsort with `0x141505C30`: player 0xFF last, then registered position ascending, then player ascending; a total order).
+- Last, the unavailable players not placed, in roster order.
+
+**Checks:**
+- **Port against the game on identical state** (`private-reference/gateD/k4/port_vs_oracle.py`): the oracle runs the game's own `Team_AutoSelectLineup` on every club of the probe 56 snapshot. All 40 slots are equal for **555 of 555 clubs with cap 0x17** and **555 of 555 with cap 7**. The oracle now carries out the qsort call when its comparator is `0x141505C30`; any other comparator stops the run.
+  - Correction to the addendum above: an earlier single 0x17 run of team 2546 that "matched" had stopped at the qsort import before writing anything, so it showed the dump's own slots. The pick trace taken from it was valid (the picks come before the sort).
+- **Creation replay against probe 52** (`career_formations_test`, all 555 clubs):
+  - starting XI 548 of 555 (unchanged);
+  - all 40 slots **521 of 555** (was 181): slot-mask rebuild 117 of 117, return rebuild 200 of 202, load order 98 of 99, loss repair 106 of 137.
+  - The 34 that differ: 31 loss repairs (mode 1, not read); the clubs of the two K3 residual players, 2285 and 5046, whose rosters differ; and the user club 101, which `Team_Squad_AddPlayer` rebuilds in mode 1.
+- **Unit test** (`career_formations_unit_test`): a synthetic squad of twin specialists checks the round structure for both caps.
+
+**Still open:** the mode 1 repair (the `param_4 + 4 == 1` path of `Lineup_AssignB` and mode 1's criteria). It needs the club's map before the removal, which no capture holds. The shortcut row stays open.

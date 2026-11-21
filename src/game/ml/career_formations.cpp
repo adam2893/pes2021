@@ -40,14 +40,17 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
     for (size_t k = 0; k < t.roster.size() && k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);  // step 1: squad order
     rep.last_step[size_t(&t - work.data())] = FormationReport::kLoad;
   }
-  // Team_AutoSelectLineup mode 3: the ported search gives the XI; the bench order it leaves is the unread finaliser (Lineup_FinaliseA/B).
-  // shortcut: squad.h set_starters keeps the previous bench order minus the new starters, so the bench (slots 11-39) of a rebuilt club
-  // differs from the game's (0 of 319 rebuilt clubs equal on all 40 slots, probe 52); read the finaliser to replace it (plan section 12).
-  auto rebuild = [&](Team& t) {
-    if (!t.roster.empty()) set_starters(t, pes::match::auto_lineup(sim_team(w, t), in.rating));
+  // Team_AutoSelectLineup mode 3, all 40 slots: the XI search and Lineup_AssignB's bench (match::auto_lineup_slots). `cap` is the
+  // lineup context's byte +8: 7 in MLSetup_RebuildLineupsByKind, 0x17 (Lineup_Context_Init) in Team_Squad_AddPlayer.
+  auto rebuild = [&](Team& t, int cap) {
+    if (t.roster.empty()) return;
+    const auto s = pes::match::auto_lineup_slots(sim_team(w, t), in.rating, cap);
+    for (size_t k = 0; k < 40; ++k) t.slots[k] = s[k] < 0 ? squad_detail::kEmpty : uint8_t(s[k]);
   };
   // Team_Squad_RemovePlayer with the transfer flag: renumber the map (squad.h), then with more than 10 players left Team_AutoSelectLineup
   // context mode 1, here the kept starters locked and the open slots picked by the mode 3 search.
+  // shortcut: mode 1's criteria and its Lineup_AssignB path (the param_4 + 4 == 1 branch) are not read; 132 of 137 repaired XIs and 106
+  // of 137 full maps equal probe 52; read the mode 1 path (needs a pre-return state for the oracle) (plan section 12).
   auto repair_remove = [&](Team& t, uint32_t idx) {
     const auto it = std::find(t.roster.begin(), t.roster.end(), idx);
     if (it == t.roster.end()) return false;
@@ -69,7 +72,7 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
   if (in.user_league_august_start)  // step 3
     for (Team& t : work)
       if (is_club_team(t) && in.rebuild_kinds.count(t.kind)) {
-        rebuild(t);
+        rebuild(t, 7);
         ++rep.kind_rebuilds;
         rep.last_step[size_t(&t - work.data())] = FormationReport::kKindRebuild;
       }
@@ -82,7 +85,7 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
       if (repair_remove(t, x->second)) { rep.last_step[size_t(&t - work.data())] = FormationReport::kRepair; break; }
     }
     roster_add(work[o->second], x->second);
-    rebuild(work[o->second]);
+    rebuild(work[o->second], 0x17);
     rep.last_step[o->second] = FormationReport::kAddRebuild;
     ++rep.returns;
   }

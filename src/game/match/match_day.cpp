@@ -77,6 +77,28 @@ struct Cand {
   std::map<int, int> vals;
 };
 
+// Lineup_CandidateLess (0x1414FFE80): available first, score descending, then the entry's criteria list with its tolerances. The
+// list is kCrits as Lineup_BuildCandidates writes it; 0x141505410 replaces it before the bench (kBenchCrits, mode 3).
+constexpr int kBenchCrits[6] = {7, 6, 5, 1, 0, 4};  // 0x14297E470 (7, 6, 5, 1), then 0 and 4 (0x141505410, mode 3)
+bool cand_less(const Cand& a, const Cand& b, const int* crits) {
+  if (a.avail != b.avail) return a.avail;
+  if (a.score != b.score) return a.score > b.score;
+  int tol = 0;
+  for (int k = 0; k < 6; ++k) {
+    const int c = crits[k];
+    const int x = a.vals.at(c), y = b.vals.at(c);
+    if (x == y) continue;
+    if (c == 3 || c == 7 || c == 9) {
+      if (std::abs(x - y) < 6) { tol = (x - y) >= 0 ? (x - y) / 2 : -((y - x) / 2); continue; }
+    } else if (c == 5 && std::abs(x - y) < 2) {
+      continue;
+    }
+    if (y <= x) return true;
+    if (x + tol < y) return false;
+  }
+  return false;
+}
+
 // Lineup_ScoreCandidates (0x141503610) and its sort (Lineup_CandidateLess 0x1414FFE80, MSVC std::sort).
 std::vector<Cand> candidates(const SimTeam& team, int pos, const RatingTables& t) {
   std::vector<Cand> v;
@@ -94,23 +116,7 @@ std::vector<Cand> candidates(const SimTeam& team, int pos, const RatingTables& t
     e.score = 10 * e.vals[1] + e.vals[7] + e.vals[5] + e.vals[0] + e.vals[6] + e.vals[4];
     v.push_back(e);
   }
-  pes::competition::msvc_sort(v, [](const Cand& a, const Cand& b) {
-    if (a.avail != b.avail) return a.avail;
-    if (a.score != b.score) return a.score > b.score;
-    int tol = 0;
-    for (int c : kCrits) {
-      const int x = a.vals.at(c), y = b.vals.at(c);
-      if (x == y) continue;
-      if (c == 3 || c == 7 || c == 9) {
-        if (std::abs(x - y) < 6) { tol = (x - y) >= 0 ? (x - y) / 2 : -((y - x) / 2); continue; }
-      } else if (c == 5 && std::abs(x - y) < 2) {
-        continue;
-      }
-      if (y <= x) return true;
-      if (x + tol < y) return false;
-    }
-    return false;
-  });
+  pes::competition::msvc_sort(v, [](const Cand& a, const Cand& b) { return cand_less(a, b, kCrits); });
   return v;
 }
 
@@ -219,6 +225,97 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
     if (!have || variant_better(bt, tot)) { best = s; bt = tot; have = true; }
   }
   return best;
+}
+
+// Team_AutoSelectLineup mode 3 in full: the XI above, then the bench of Lineup_AssignB (0x141500EF0), read on the path with both of its
+// flag arguments clear (oracle runs, probe 56). `cap` is the lineup context's byte +8 (7 in MLSetup_RebuildLineupsByKind, 0x17 from
+// Lineup_Context_Init otherwise). Lineup_RetagCandidates (0x1415051C0) and Lineup_SetEntryCriteria (0x141505410) re-tag the entries without
+// reordering, so the lists keep the
+// Lineup_BuildCandidates order. In rounds over formation slots 0-10, each slot takes the first unused entry of its position list
+// (Lineup_PickNthCandidate, skip 0; 0xFF when none), at most once per position per round. While fewer than `cap` slots are filled:
+// one bench goalkeeper only; defender/midfielder/forward picks stop at quotas from the formation's group counts ((cap - 12) * count / 10,
+// rounded half away, forwards the rest); positions 2/3, 6/7, 9/10 take the alternative position's candidate instead when
+// Lineup_CandidateLess prefers it under the bench criteria order (kBenchCrits) and the alternative has not been picked more (0x141504150, 0x141502DF0, tabulated by emulation).
+// With 11 < cap the entries 11..cap-1 and cap..39 are each sorted by registered position, then roster index, empty last (qsort with
+// 0x141505C30). Last, the unavailable players not placed, in roster order.
+std::array<int, 40> auto_lineup_slots(const SimTeam& team, const RatingTables& t, int cap) {
+  struct Entry { int player = -1, reg = 13; };
+  std::array<Entry, 40> e{};
+  const size_t n = std::min<size_t>(team.roster.size(), 40);
+  const auto xi = auto_lineup(team, t);
+  std::array<bool, 40> used{};
+  for (size_t k = 0; k < 11; ++k) {
+    e[k].player = xi[k];
+    if (xi[k] >= 0 && size_t(xi[k]) < n) used[size_t(xi[k])] = true;
+  }
+  std::map<int, std::vector<Cand>> C;
+  for (uint8_t p : team.pos) if (!C.count(p)) C[p] = candidates(team, p, t);
+  auto first_unused = [&](int p) -> int {  // index into C[p], -1 when none
+    const auto it = C.find(p);
+    if (it == C.end()) return -1;
+    for (size_t k = 0; k < it->second.size(); ++k)
+      if (it->second[k].i < 40 && !used[size_t(it->second[k].i)]) return int(k);
+    return -1;
+  };
+  static constexpr int kAltOk[13] = {0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0};
+  static constexpr int kAlt[13] = {13, 13, 3, 2, 13, 13, 7, 6, 13, 10, 9, 13, 13};
+  int quota[3] = {0, 0, 0};
+  {
+    int gc[3] = {0, 0, 0};
+    for (uint8_t p : team.pos) if (group(p) < 3) ++gc[group(p)];
+    const float f = float(cap - 12);
+    auto rnd = [](float x) { return x >= 0.0f ? x + 0.5f : x - 0.5f; };
+    const float q0 = rnd(f * (float(gc[0]) / 10.0f)), q1 = rnd(f * (float(gc[1]) / 10.0f));
+    quota[0] = int(uint32_t(int64_t(float(int(q0)))));
+    quota[1] = int(uint32_t(int64_t(float(int(q1)))));
+    quota[2] = int(uint32_t(int64_t((f - float(uint32_t(quota[0]))) - float(uint32_t(quota[1])))));
+  }
+  std::array<int, 13> picks{};
+  int grp[3] = {0, 0, 0};
+  size_t count = 11;
+  for (int round = 0; count < n; ++round) {
+    for (size_t k = 0; k < 11 && count < n; ++k) {
+      int p = team.pos[k];
+      if (p < 0 || p >= 13) continue;
+      if (!(size_t(cap) <= count || p != 0 || picks[0] != 1)) continue;
+      int ci = first_unused(p);
+      int cand = ci < 0 ? -1 : C[p][size_t(ci)].i;
+      if (count < size_t(cap) && kAltOk[p]) {
+        const int alt = kAlt[p];
+        if (alt < 13 && C.count(alt) && !C[alt].empty() && picks[size_t(p)] <= picks[size_t(alt)]) {
+          const int ai = first_unused(alt);
+          const int acand = ai < 0 ? -1 : C[alt][size_t(ai)].i;
+          if (acand != cand && ai >= 0 && ci >= 0 && cand_less(C[alt][size_t(ai)], C[p][size_t(ci)], kBenchCrits)) { p = alt; cand = acand; }
+        }
+      }
+      int g = group(p);
+      if (p == 0 || g > 2) g = 3;
+      else if (count < size_t(cap) && quota[g] <= grp[g]) continue;
+      if (picks[size_t(p)] > round) continue;
+      ++picks[size_t(p)];
+      e[count].player = cand;
+      e[count].reg = cand >= 0 ? reg_pos(team.roster[size_t(cand)]) : 13;
+      ++count;
+      if (g < 3) ++grp[g];
+      if (cand >= 0) used[size_t(cand)] = true;
+    }
+  }
+  if (11 < cap) {
+    auto less = [](const Entry& a, const Entry& b) {
+      if (a.player < 0) return false;
+      if (b.player < 0) return true;
+      if (a.reg != b.reg) return a.reg < b.reg;
+      return a.player < b.player;
+    };
+    const size_t c = std::min<size_t>(size_t(cap), 40);
+    std::sort(e.begin() + 11, e.begin() + long(c), less);
+    std::sort(e.begin() + long(c), e.end(), less);
+  }
+  for (size_t i = 0; i < n && count < 40; ++i)
+    if (!used[i] && !team.roster[i].available) { e[count++].player = int(i); used[i] = true; }
+  std::array<int, 40> slots;
+  for (size_t k = 0; k < 40; ++k) slots[k] = e[k].player;
+  return slots;
 }
 
 namespace {

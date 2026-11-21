@@ -176,6 +176,15 @@ def on_unmapped(uc, acc, addr, size, val, ud):
 def on_stub(uc, addr, size, ud):
     nm = slot_name.get(addr, '?')
     rcx, rdx, r8 = (uc.reg_read(r) for r in (UC_X86_REG_RCX, UC_X86_REG_RDX, UC_X86_REG_R8))
+    if nm == 'qsort' and uc.reg_read(UC_X86_REG_R9) == 0x141505C30 and r8 == 12:
+        # qsort with Lineup_BenchEntryLess (0x141505C30), read from its disassembly: entries {player, registered position, value};
+        # player 0xFF last, then registered position ascending, then player ascending. A total order on distinct players, so the
+        # result does not depend on qsort's algorithm. Any other comparator stops the run below.
+        es = [bytes(uc.mem_read(rcx + 12 * i, 12)) for i in range(rdx)]
+        key = lambda b: (1, 0, 0) if struct.unpack_from('<I', b, 0)[0] == 0xFF else (0, struct.unpack_from('<I', b, 4)[0], struct.unpack_from('<I', b, 0)[0])
+        uc.mem_write(rcx, b''.join(sorted(es, key=key)))
+        log['crt']['qsort(BenchEntryLess)'] = log['crt'].get('qsort(BenchEntryLess)', 0) + 1
+        return
     if nm not in CRT:
         ret = struct.unpack('<Q', bytes(uc.mem_read(uc.reg_read(UC_X86_REG_RSP), 8)))[0]
         log['import'].append((nm, 'called from %#x' % ret))
@@ -229,6 +238,40 @@ def on_copy(uc, addr, size, ud):  # the slot copy loop of Team_AutoSelectLineup:
 mu.hook_add(UC_HOOK_CODE, on_copy, begin=0x1414FF25E, end=0x1414FF25E)
 
 
+def on_assignb(uc, addr, size, ud):  # Lineup_AssignB entry: its arguments (for the port)
+    from unicorn.x86_const import UC_X86_REG_RSP as SP
+    sp = uc.reg_read(SP)
+    a5, a6, a7 = struct.unpack('<QQQ', bytes(uc.mem_read(sp + 0x28, 24)))
+    r9 = uc.reg_read(UC_X86_REG_R9)
+    ctx = bytes(uc.mem_read(r9, 16))
+    ros = bytes(uc.mem_read(a5, 4))
+    res = bytes(uc.mem_read(uc.reg_read(UC_X86_REG_RDX) + 0x1C, 11))
+    log['assignb'] = {'p6': a6 & 0xFF, 'p7': a7 & 0xFF, 'ctx': ctx.hex(), 'roster_hdr': ros.hex(), 'pos_at_p2+0x1c': list(res)}
+
+
+mu.hook_add(UC_HOOK_CODE, on_assignb, begin=0x141500EF0, end=0x141500EF0)
+
+
+def on_picknth(uc, addr, size, ud):  # Lineup_PickNthCandidate (0x141503CC0): (skip*, used struct, list); result derived from the inputs
+    if '--trace-picks' not in sys.argv: return
+    lst = uc.reg_read(UC_X86_REG_R8)
+    b, e_ = struct.unpack('<QQ', bytes(uc.mem_read(lst, 16)))
+    ids = [struct.unpack('<I', bytes(uc.mem_read(b + 0x60 * k, 4)))[0] for k in range((e_ - b) // 0x60)]
+    skip = bytes(uc.mem_read(uc.reg_read(UC_X86_REG_RCX), 1))[0]
+    used = bytes(uc.mem_read(uc.reg_read(UC_X86_REG_RDX) + 0x34, 40))
+    res = 0xFF
+    if ids:
+        if len(ids) <= skip: res = ids[0]
+        else:
+            k = skip
+            while k < len(ids) and ids[k] < 40 and used[ids[k]]: k += 1
+            res = ids[k] if k < len(ids) else 0xFF
+    log.setdefault('picks', []).append((ids[0] if ids else None, skip, res))
+
+
+mu.hook_add(UC_HOOK_CODE, on_picknth, begin=0x141503CC0, end=0x141503CC0)
+
+
 def on_watch(uc, acc, addr, size, val, ud):
     if WATCH is not None and WATCH <= addr < WATCH + 0xA0:
         log.setdefault('watch', []).append((hex(uc.reg_read(UC_X86_REG_RIP)), (addr - WATCH) // 4, val & ((1 << (8 * size)) - 1)))
@@ -262,7 +305,7 @@ CTX = STK + 0x100000
 mu.mem_write(CTX, b'\0' * 0x9D0)
 err = call(0x141504050, rcx=CTX, max_ins=10_000_000)  # Lineup_Context_Init
 mu.mem_write(CTX + 4, struct.pack('<I', 3))
-mu.mem_write(CTX + 8, b'\x07')
+mu.mem_write(CTX + 8, bytes([int(opt('--cap') or '7', 0)]))  # 7: MLSetup_RebuildLineupsByKind; 0x17: Team_Squad_AddPlayer (Lineup_Context_Init)
 if err is None and not log['import']:
     err = call(0x1414FF0E0, rcx=team_lo, rdx=form_lo, r8=CTX, r9=0xFFFF, max_ins=int(opt('--max') or 200_000_000))
 stopped = mu.reg_read(UC_X86_REG_RIP)
@@ -277,6 +320,9 @@ if '--trace-slots' in sys.argv:
     w = log.get('slot_writes', [])
     print('slot writes', len(w), 'by site', Counter(x[0] for x in w).most_common())
     for x in w[-60:]: print('  ', x)
+if '--trace-picks' in sys.argv:
+    for i, x in enumerate(log.get('picks', [])): print('  pick', i, 'list head', x[0], 'skip', x[1], '->', x[2])
+print('Lineup_AssignB entry', log.get('assignb'))
 print('slot result array', log.get('copy_src'))
 if WATCH is not None:
     from collections import Counter

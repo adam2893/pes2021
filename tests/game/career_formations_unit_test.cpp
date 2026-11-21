@@ -37,6 +37,31 @@ int main() {
   for (int k = 0; k < 10; ++k) kept = kept && xi[size_t(k)] == k;
   CHECK(kept);
   CHECK(xi[10] == 10 || xi[10] == 11);
+
+  // auto_lineup_slots: formation positions 0..10, two identical specialists per position (players i and i + 11, flag 2 at position i
+  // only, registered there). Whichever twin the XI takes at slot k, the bench rounds put the other at slot 11 + k (one pick per position
+  // per round, slots in order); with cap 0x17 the quotas (3, 6, 2) never bind, no swap fires (the twins tie) and the sort by registered
+  // position keeps that order.
+  match::SimTeam tw;
+  for (int k = 0; k < 22; ++k) {
+    match::SimPlayer p;
+    p.g.fill(0);
+    p.g[0] = k % 11;
+    tw.roster.push_back(p);
+  }
+  static constexpr int kField[13] = {13, 10, 11, 12, 6, 7, 8, 9, 5, 3, 4, 2, 1};  // position code -> getter id of its flag
+  for (int k = 0; k < 22; ++k) tw.roster[size_t(k)].g[size_t(kField[k % 11])] = 2;
+  for (int k = 0; k < 11; ++k) tw.pos[size_t(k)] = uint8_t(k);
+  for (int cap : {7, 0x17}) {
+    const auto s = match::auto_lineup_slots(tw, rt, cap);
+    bool twins = true;
+    for (int k = 0; k < 11; ++k)
+      twins = twins && s[size_t(k)] >= 0 && s[size_t(k)] % 11 == k && s[size_t(11 + k)] >= 0 && s[size_t(11 + k)] % 11 == k &&
+              s[size_t(k)] != s[size_t(11 + k)];
+    bool empty_tail = true;
+    for (int k = 22; k < 40; ++k) empty_tail = empty_tail && s[size_t(k)] == -1;
+    CHECK(twins && empty_tail);
+  }
   std::printf(fails ? "FAILED\n" : "career_formations_unit ok\n");
   return fails ? 1 : 0;
 }

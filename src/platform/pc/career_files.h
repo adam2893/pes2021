@@ -18,18 +18,13 @@ namespace pes::platform {
 // Every ranked club (ml_club_records order, club ranking built from the files), keyed by Team.bin id. Empty on unreadable data.
 std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe);
 
-// The player records a new career starts from, in the record order the game uses for the team players: the teams of `team_order` (Team.bin
-// ids in team record order: CareerTeamFiles::record_order), each PlayerAssignment roster in squad order, then every other record in
-// Player.bin order. Records on PlayerDeleteList.bin are left out. A player's file club is the first club of `clubs` (career_clubs) in
-// that order whose roster lists him. Empty when the rating tables are unreadable.
-std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
-                                                     const std::vector<uint32_t>& team_order);
-
 struct CareerTeamFiles {
   std::vector<pes::ml::TeamFile> clubs;   // ml_club_records order, with rank and rank byte from `clubs`
   std::vector<pes::ml::TeamFile> others;  // the other ML teams (nations, special sides), Team.bin order
   std::set<int> league_keys;              // entry-table keys holding a league-type regulation (club_slot)
   std::vector<uint32_t> record_order;     // Team.bin ids in the team record order ml::build_teams gives
+  std::map<int, std::vector<uint32_t>> key_teams;  // entry-table key -> Team.bin ids, every Team.bin team, first-listed order
+  std::map<uint32_t, int> team_class;              // Team.bin id -> class (TeamFile::cls), every Team.bin team
 };
 
 // The team inputs of a new career. Entry-table keys per team (the creation's table at EditData +0xD0BD04, built here from files):
@@ -39,5 +34,20 @@ struct CareerTeamFiles {
 // its regulations has CompetitionRegulation.bin bits 143-144 set. fidelity: probable (659 of 659 slots on four dumps). Empty clubs on
 // unreadable data.
 CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs);
+
+// The user-club inputs of the player collection (ml::PopulationInput::special_state and newface_region).
+// shortcut: the defaults are the probe 53 Arsenal values (live regulation +0x300 region 1, newface list 0 = Europe); their file sources are
+// not read, so another user club gets the special-club and newface states of an English one (docs/ml-constructor-plan-2026-11-20.md section 12).
+struct CareerUser {
+  int league_region = 1;
+  int newface_region = 0;
+};
+
+// The player records a new career holds, in record order, each with the state nibble the setup gives it (ml::creation_population over
+// the files: PlayerAssignment rosters, `teams.record_order` and classes, the extra-team keys and newface lists of read_creation_tables,
+// SpecialPlayerAssignment.bin, PlayerDeleteList.bin). A player's file club is the first club of `clubs` (career_clubs) in record order
+// whose roster lists him. Empty when the rating tables or the creation tables are unreadable.
+std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
+                                                     const CareerTeamFiles& teams, const CareerUser& user = {});
 
 }  // namespace pes::platform

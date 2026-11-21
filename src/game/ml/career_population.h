@@ -1,0 +1,62 @@
+// Constructor stage K3 (docs/ml-constructor-plan-2026-11-20.md): which players a new Master League career holds, in which record order,
+// and the state nibble the setup gives each (player record +0x13C bits 0-3). Ports the player collection of Competition_MLSetup_BuildTeams
+// (0x14126C640) with its helpers 0x1412646D0 (duplicate test), 0x141267790 (special clubs), 0x141265080 (new faces) and the free-agent
+// filter (SpecialPlayerAssignment kinds, PlayerDeleteList). Pure logic on plain data; src/platform/pc/career_files.h reads the inputs.
+//
+// fidelity: exact for membership and order on probe 53/54 (Arsenal, 17,289 of 17,289 players in record order, from the files alone);
+// the state nibble exact for all 17,289 players there. The inputs that depend on the user club (special_state, newface_region) are
+// given by the caller.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <map>
+#include <set>
+#include <vector>
+
+namespace pes::ml {
+
+struct PopulationTeam {
+  uint32_t id = 0;
+  int cls = 0;                    // team record +0x420 bits 26-28: 0 club, 1 nation, 2 World Selection
+  std::vector<uint32_t> roster;   // file roster (PlayerAssignment) in squad order
+};
+
+struct PopulationInput {
+  std::vector<PopulationTeam> teams;                  // the career's teams in record order (ml::build_teams)
+  std::map<uint32_t, std::vector<uint32_t>> rosters;  // every team's file roster, also teams outside the career
+  std::vector<uint32_t> extra_teams;                  // the setup's team list +0x80 (0x1412659C0), in order
+  std::array<uint32_t, 3> special_clubs{};            // setup +0xC8, +0xE0, +0xF8 (Competition_MLSetup_CollectSpecialClubs)
+  std::array<int, 3> special_state{};                 // state of each special club's players (special_club_states)
+  std::array<std::vector<uint32_t>, 4> newface;       // SpecialPlayerAssignment kinds 1-4 (ML_NEWFACE_*), ascending ids
+  int newface_region = 0;                             // the newface list (0-3) of the user's region: its players get state 3, the rest 2
+  std::set<uint32_t> excluded;                        // never free agents: SpecialPlayerAssignment kinds 5, 6, 8, 9 and PlayerDeleteList
+  std::vector<uint32_t> players;                      // every Player.bin record id, in file order
+  std::map<uint32_t, int> nationality;                // Player.bin nationality (record +0x144), for the duplicate test
+};
+
+enum class Source { Club, Nation, Extra, Special, Newface, Free };
+
+struct Member {
+  uint32_t id = 0;
+  int state = 0;  // +0x13C bits 0-3: 0 club, 1 nation-only or extra, 2 free agent or other newface, 3 newface of the user's region, special
+  Source source = Source::Club;
+};
+
+// Records in the order the setup appends them:
+// 1. every player of each club-class team (cls 0) of `teams`, in order, without a duplicate test (state 0);
+// 2. each nation's roster (cls 1), skipping players already held (state 1); the game then empties the national rosters;
+// 3. the rosters of `extra_teams`, skipping held players (state 1);
+// 4. every player of the three special clubs, skipping held players (special_state);
+// 5. the four newface lists in kind order (state 3 for list newface_region, else 2);
+// 6. every other record in file order that is on no roster in `rosters`, not excluded, with an id outside 0x80000000..0x800000BA and
+//    bits 0x0FF00000 clear, skipping held players (state 2).
+// "Held" is the game's duplicate test: the same id & 0x8FFBFFFF (variant bits 28-30 and 18 ignored) and the same nationality.
+// Roster ids with no Player.bin record are skipped (the game looks each one up in the player table).
+std::vector<Member> creation_population(const PopulationInput& in);
+
+// The special clubs' states from the user league regulation's region (live regulation +0x300 bits 25-28, 0x141267790): region 0 or 2
+// gives {4, 4, 2}, 3 or 5 gives {4, 2, 4}, others {2, 4, 4}. The game writes 10 where these hold 2; the 1 July record holds 2 (bit 3 is
+// cleared by a later step not read: probable, 28 of 28 players of club 140 in probe 53).
+std::array<int, 3> special_club_states(int region);
+
+}  // namespace pes::ml

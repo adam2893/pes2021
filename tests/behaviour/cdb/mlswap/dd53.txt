@@ -1,0 +1,6 @@
+$$ ML_DayDriver entry. First hit: player count and one EditData dump, then ba3 cleared. Later hits only clear it.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "DAYDRIVER date=%08x day=%d players=%d n=%d\n", dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c), dwo(@$t3+0xd0bce8), @$t5
+.if ((@$t5 == 0) & (@$t3 != 0)) { r $t5 = 1 ; .writemem C:\games\PES2021\probe6\edit53_dd.bin @$t3 L0x1877068 ; .echo DUMPED }
+bc 3
+gc

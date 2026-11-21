@@ -19,6 +19,14 @@ std::vector<int32_t> read_slot_table(const std::string& exe, unsigned n);
 // Rival pair table: 0x50 pairs of i32; empty on failure.
 std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe);
 
+// The career setup's player-collection tables (Competition_MLSetup_BuildTeams 0x14126C640 and its helpers).
+struct CreationTables {
+  std::vector<int> extra_keys;    // 0x1428BFAB0, 11 entry-table keys whose teams 0x1412659C0 lists (setup +0x7C == 0x12 branch)
+  std::vector<int> newface_lists; // 0x1428BFB20, the 4 special-assignment lists 0x141265080 adds (0-based: file kind - 1)
+  bool complete() const { return extra_keys.size() == 11 && newface_lists.size() == 4; }
+};
+CreationTables read_creation_tables(const std::string& exe);
+
 // Team rating tables (player value weights etc.); complete() is false on failure.
 pes::team::RatingTables read_rating_tables(const std::string& exe);
 

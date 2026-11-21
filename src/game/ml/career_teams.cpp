@@ -41,10 +41,9 @@ BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<Tea
     t.handle = f.id << 14 | uint32_t(b.teams.size());
     t.kind = r.slot;
     t.user = user_team != 0 && f.id == user_team;
-    // +0x420 bits 26-28: 1 for the nations (Team.bin bit 671). World Selection holds 2 in the game; no file source for that is known,
-    // so the special sides stay 0 here (one listed difference).
+    // +0x420 bits 26-28 (TeamFile::cls): 1 for the nations, 2 for World Selection, 0 for the clubs and the other special side.
     t.national = f.national;
-    t.non_club = f.national;
+    t.non_club = f.cls != 0;
     t.roll_skipped = t.non_club || t.kind == kNoSlot;
     t.country = f.country;
     t.tier = f.tier;

@@ -1,0 +1,6 @@
+$$ Step 0x14126E970 entry (the setup player collection): one EditData dump, then clear.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "E970 edit=%p players=%d teams=%d\n", @$t3, dwo(@$t3+0xd0bce8), dwo(@$t3+0xd0bcec)
+.if ((@$t6 == 0) & (@$t3 != 0)) { r $t6 = 1 ; .writemem C:\games\PES2021\probe6\edit54_e970.bin @$t3 L0x1877068 ; .echo DUMPED_E970 }
+bc 1
+gc

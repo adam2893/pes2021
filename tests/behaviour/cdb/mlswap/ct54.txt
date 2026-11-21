@@ -1,0 +1,6 @@
+$$ Breakpoints, also run on thread creation, each only until its dump is written.
+.if (@$t5 == 0) { ba0 e1 0x141267040 "$$>< C:/games/PES2021/probe6/a54.txt" }
+.if (@$t6 == 0) { ba1 e1 0x14126e970 "$$>< C:/games/PES2021/probe6/b54.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct54.txt" ct
+sxd ld
+gc

@@ -1,0 +1,6 @@
+$$ Write to team record 620 roster slot 0: the qword after the write and the stack, first 4 hits only.
+r $t8 = @$t8 + 1
+.printf "SQUAD620 hit=%d slot0=%016I64x handle=%08x count=%d rip=%p\n", @$t8, qwo(@$t3+0xadf4bc+0x26c*0x690+0x14c), dwo(@$t3+0xadf4bc+0x26c*0x690), (dwo(@$t3+0xadf4bc+0x26c*0x690+0x424) >> 16) & 0x7f, @rip
+kb 14
+.if (@$t8 >= 4) { bc 2 }
+gc

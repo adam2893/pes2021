@@ -1,0 +1,6 @@
+$$ Competition_MLSetup_Run entry: EditData base, player count, team count, the watched roster slot, and arms the two data watches once.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "MLSETUP edit=%p players=%d teams=%d date=%08x slot620=%016I64x\n", @$t3, dwo(@$t3+0xd0bce8), dwo(@$t3+0xd0bcec), dwo(@$t3+0x1642a24), qwo(@$t3+0xadf4bc+0x26c*0x690+0x14c)
+.if ((@$t3 != 0) & (@$t7 < 3)) { ba1 w4 @$t3+0xd0bce8 "$$>< C:/games/PES2021/probe6/pc53.txt" }
+.if ((@$t3 != 0) & (@$t8 < 4)) { ba2 w8 @$t3+0xadf4bc+0x26c*0x690+0x14c "$$>< C:/games/PES2021/probe6/sq53.txt" }
+gc

@@ -3,7 +3,7 @@
 //
 // Checked against the probe 52 creation boundary (Arsenal, 1 July 2020; tests/game/career_teams_test.cpp): record order and handles
 // (team id << 14 | record index), the club slot (+0x41C, `kind`), the national flag, country, tier, stadium and parent. Rosters
-// (K3) and formations (K4) are left empty and named in BuiltTeams::provisional.
+// (K3) and formations (K4) are left empty and named in BuiltTeams::provisional. non_club follows the team class (TeamFile::cls, K3).
 #pragma once
 #include <cstdint>
 #include <map>
@@ -29,6 +29,7 @@ struct TeamFile {  // one Team.bin record as the creation reads it
   uint32_t id = 0;
   std::string name;        // English name (+0x170); orders the nations
   bool national = false;   // Team.bin bit 671
+  int cls = 0;             // team record +0x420 bits 26-28: 1 nation (bit 671), 2 World Selection (Team.bin bit 669), 0 otherwise
   int country = 0;
   int tier = 0;
   int stadium = 0;         // Team.bin u16 at 0x3C

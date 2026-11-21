@@ -39,11 +39,15 @@ stored value, not a birth date (guess, from the +15 offset).
 
 ## Team (1532 bytes)
 
-id u32 +0x08 (probable), name 70 bytes at +0x170 (probable, English slot), first dword +0x00 (guess: Coach id, from RE-INVENTORY). Country: bit 562, width 9 (probable: 80 of 80 continental-draw keys). Category: bit 636, width 3: 2 other European club, 6 other South American club, 7 other club, 1 classics team, 5 ML default team, 0 league clubs, AFC clubs and national teams (probable: it reproduces the ML team-record order, 555 of 555). National team: bit 671 (probable: exactly the 102 nations of the ML team records, 659 of 659). Stadium: u16 at byte 0x3C (confirmed, 656 of 659; the 3 records holding 0 are 29 in memory). Rest in `raw`.
+id u32 +0x08 (probable), name 70 bytes at +0x170 (probable, English slot), first dword +0x00 (guess: Coach id, from RE-INVENTORY). Country: bit 562, width 9 (probable: 80 of 80 continental-draw keys). Category: bit 636, width 3: 2 other European club, 6 other South American club, 7 other club, 1 classics team, 5 ML default team, 0 league clubs, AFC clubs and national teams (probable: it reproduces the ML team-record order, 555 of 555). National team: bit 671 (probable: exactly the 102 nations of the ML team records, 659 of 659; bit 17 separates the same set). Bit 669: set only on WORLD SELECTION (5129), the team whose record `+0x420` class is 2 (probable, one example; class 1 for bit 671, 2 for bit 669, 0 otherwise on 669 of 669 teams at the setup entry, probe 54). Stadium: u16 at byte 0x3C (confirmed, 656 of 659; the 3 records holding 0 are 29 in memory). Rest in `raw`.
 
 ## Country (1420 bytes, 214 records)
 
-Country id: bits 10-18 (probable: the id Team.bin bit 562 and Player.bin bit 233 use; 102 of 102 nations). Byte 4: region (guess from names: 1 Asia, 2 Europe, 3 Africa, 4 North America, 5 South America, 6 Oceania). Byte 5: confederation (probable: 2 UEFA, 3 AFC, 4 CONMEBOL, 5 CAF, 6 CONCACAF, 7 OFC; matches the nations' ML club slots, 102 of 102).
+Country id: bits 10-18 (confirmed after the K2 skeptic check: the id Team.bin bit 562 and Player.bin bit 233 use; 102 of 102 nations). Byte 4: region (guess from names: 1 Asia, 2 Europe, 3 Africa, 4 North America, 5 South America, 6 Oceania). Byte 5: confederation (confirmed after the K2 skeptic check: 2 UEFA, 3 AFC, 4 CONMEBOL, 5 CAF, 6 CONCACAF, 7 OFC; matches the nations' ML club slots, 102 of 102).
+
+## SpecialPlayerAssignment (16 bytes) and SpecialPlayerAssignmentKind (136 bytes)
+
+SpecialPlayerAssignment: u32 player id, u32 field (0 except on 86 EXTRA rows), u32 order, u32 kind. SpecialPlayerAssignmentKind: byte 1 the kind, code at +4 (32 bytes), a Japanese name after it. Kinds: 1 ML_NEWFACE_EURO, 2 ML_NEWFACE_SAMERICA, 3 ML_NEWFACE_ASIA, 4 ML_NEWFACE_J_LEAGUE, 5 EXTRA, 6 MONTAGE_PRESET, 7 JAPAN_RESERVE, 8 ML_COACH, 9 ML_COACH_LEGEND. The game holds kind k as the sorted id list k - 1 at EditData `+0x184DB1C` (confirmed: probe 54, all nine lists). The vanilla update file (dt80) has 221 rows.
 
 ## Competition (36 bytes)
 
@@ -62,4 +66,4 @@ of the hex (FL gives only the record size); the oracle for this table uses the s
 
 ## Not supported
 
-Coach, Stadium, CompetitionRegulation (2352 B), PlayerAssignment, Country and the other tables; Player ability fields as named members; writing/packing.
+Coach, Stadium, SpecialPlayerAssignmentKind and the other tables; Player ability fields as named members; writing/packing.

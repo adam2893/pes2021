@@ -1,4 +1,5 @@
-// pesdb table readers (Player, Team, Competition, CompetitionEntry, CompetitionKind, CompetitionRegulation, Country).
+// pesdb table readers (Player, Team, Competition, CompetitionEntry, CompetitionKind, CompetitionRegulation, Country,
+// SpecialPlayerAssignment).
 // Format-level records only: unknown bytes are kept raw, not named. Notes: docs/formats/pesdb.md
 // Field layouts come from FootballLife (MIT, Matozanato); see CREDITS.md.
 #pragma once
@@ -24,7 +25,7 @@ uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned wid
 
 constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
                  kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352, kDerbySize = 12,
-                 kAssignmentSize = 16, kCountrySize = 1420;
+                 kAssignmentSize = 16, kCountrySize = 1420, kSpecialAssignmentSize = 16;
 
 struct Player {  // Player.bin record, 312 bytes
   uint32_t loan_owner = 0;     // +0x04, owning club team id, 0 = no loan (probable: probes 22/23)
@@ -65,6 +66,9 @@ struct Team {  // Team.bin record, 1532 bytes
   // team record +0x420 bits 26-28 == 1). Several other bits also separate them; this one sits among the team flags.
   // shortcut: chosen among several bits that fit vanilla data; read where team +0x420 bits 26-28 are set (docs/ml-constructor-plan-2026-11-20.md section 12)
   bool national = false;
+  // Bit 669: set on World Selection only (id 5129), the one team whose record +0x420 bits 26-28 hold 2 at the career setup entry (probable:
+  // probe 54, 669 of 669 teams: class 1 when bit 671 is set, 2 when bit 669 is set, 0 otherwise; a single class-2 example).
+  bool selection = false;
   // u16 at byte 0x3C -> team record +0x294, the home stadium (confirmed for 656 of 659; the 3 records holding 0 are 29 in memory).
   uint16_t stadium = 0;
   std::string name;          // +0x170, 70 bytes
@@ -101,6 +105,17 @@ struct PlayerAssignment {  // PlayerAssignment.bin record, 16 bytes: one player 
   uint32_t team_id = 0;    // +8
   uint32_t shirt = 0;      // dword at +0xC bits 0-9
   uint32_t order = 0;      // dword at +0xC bits 10-15 (squad order; first 11 start)
+};
+
+// SpecialPlayerAssignment.bin record, 16 bytes: one player on one special list. The kinds are named in SpecialPlayerAssignmentKind.bin
+// (136-byte records, kind byte at +1, code at +4): 1 ML_NEWFACE_EURO, 2 ML_NEWFACE_SAMERICA, 3 ML_NEWFACE_ASIA, 4 ML_NEWFACE_J_LEAGUE,
+// 5 EXTRA, 6 MONTAGE_PRESET, 7 JAPAN_RESERVE, 8 ML_COACH, 9 ML_COACH_LEGEND. The game holds kind k as the sorted id list k - 1 at EditData
+// +0x184DB1C (confirmed: probe 54, the nine lists equal the file's rows).
+struct SpecialPlayerAssignment {
+  uint32_t player_id = 0;  // +0
+  uint32_t field4 = 0;     // +4: 0 except on 86 EXTRA rows (meaning not known)
+  uint32_t order = 0;      // +8
+  uint32_t kind = 0;       // +0xC
 };
 
 struct Country {  // Country.bin record, 1420 bytes (214 records)
@@ -149,5 +164,6 @@ std::vector<Derby> parse_derbies(const uint8_t* data, size_t size);
 std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
 std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);
 std::vector<Country> parse_countries(const uint8_t* data, size_t size);
+std::vector<SpecialPlayerAssignment> parse_special_assignments(const uint8_t* data, size_t size);
 
 }  // namespace pes::pesdb

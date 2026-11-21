@@ -1,0 +1,7 @@
+$$ Probe 54, EditData before the creation player collection (constructor K3). The user creates one Club Team Lineup Master League (Arsenal) and may stop as soon as the ML menu appears. Two one-shot execute breakpoints: Competition_MLSetup_Run entry and step 0x14126E970 entry, each writes one EditData dump and clears itself. No data watches.
+sxd -c2 ".echo AV2, r, kb 25, q" av
+sxe -c ".echo SSE, gh" sse
+r $t5 = 0
+r $t6 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct54.txt" ld:imm32
+g

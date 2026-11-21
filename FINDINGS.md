@@ -2644,3 +2644,91 @@ On the dump's own entry table and regulation types the rule gives 659 of 659 slo
 - `platform::is_ml_team` is added.
 - `CareerClub::rank` is added.
 - `career_player_files` takes the full team record order.
+
+## 2026-11-21: constructor stage K3, the player population, club squads and loans from installed data (Track B/C, Gate D)
+
+`ml::creation_population` (`src/game/ml/career_population.cpp`) gives the career's player records, their order and their state nibble. `ml::build_creation_squads` (`src/game/ml/career_squads.cpp`) gives the club squads and the loan fields. `platform::career_player_files` reads the inputs. Checked against probe 52 Arsenal run 1 at the 1 July 2020 boundary by `career_players_test` and the new `career_squads_test`. The rule is read from the exe; no list derived from a reference dump is used.
+
+**Probes 53 and 54** (Arsenal, Club Team Lineup, created by the user on the VM).
+- Probe 53's day-181 dump equals probe 52 run 1: the same 17,289 players in the same order, the same 659 handles, all 659 rosters equal. So the creation is deterministic for membership, order and squads.
+- Probe 54 dumped EditData at `Competition_MLSetup_Run` `0x141267040` entry (`private-reference/probe54/edit54_run.bin`). There, EditData equals the files exactly (**confirmed**, data): 18,452 players in Player.bin order, and all 555 club and 102 national rosters equal PlayerAssignment.bin. Everything below happens inside the setup.
+- Its second breakpoint, at `0x14126E970`, never fired. That function is the player collection of setup mode kind 8 only: `Competition_MLSetup_Run` calls it at `0x1412671A5` when setup `+0x78` is 8 (**probable**, decompile). The Master League path (kinds 9 and 10) calls `Competition_MLSetup_BuildTeams` `0x14126C640`, then `Competition_MLSetup_RefreshTable`, then `Competition_RegulationTable_RebuildFromList`.
+
+**The collection** (`Competition_MLSetup_BuildTeams`, **probable** as a reading; the model built from it gives 17,289 of 17,289 players in record order from the files alone, **confirmed** as data on probes 52, 53 and 54). The setup appends player records to its vector (setup `+0x30`) in this order:
+1. Every roster player of each club-class team (`+0x420` bits 26-28 = 0), in setup team order, with no duplicate test. State nibble (`+0x13C` bits 0-3) 0. 15,963 players.
+2. Each nation's roster (class 1), skipping a player already held, with state 1. The national rosters are then emptied (`Team_Squad_RemoveRef`). 1,141 players.
+3. The rosters of the extra-team list (setup `+0x80`, `Competition_MLSetup_BuildExtraTeamList` `0x1412659C0`), skipping held players, with state 1. The list holds the teams of the entry keys at `MLSetup_ExtraTeamKeys` `0x1428BFAB0` (69, 71, 27, 67, 26, 28, 73, 74, 30, 70, 75). 5 players, from AFC clubs 65831, 65846 and 69630.
+4. `Competition_MLSetup_AddSpecialClubPlayers` `0x141267790`: every player of the setup lists `+0xC8`, `+0xE0` and `+0xF8`. These are clubs 140, 2469 and 2696, filed by `Competition_MLSetup_CollectSpecialClubs` `0x141264F70`. Their state is 4 or 10, chosen by the user league regulation's `+0x300` bits 25-28 (disassembly read). For Arsenal (region 1) club 140 gets 10, and the 1 July record holds 2: a later step clears bit 3 (**probable**, 28 of 28). 84 players.
+5. `Competition_MLSetup_AddNewfacePlayers` `0x141265080`: the four lists of `MLSetup_NewfaceLists` `0x1428BFB20` (0, 1, 2, 3, the ML_NEWFACE kinds), each player found in EditData. State 3 for the list of the user's region, else 2. 96 players: Europe has state 3 for Arsenal.
+6. Free agents. Every player is a candidate when he is on no team roster. He is skipped when:
+   - he is on the special lists 4, 5, 7 or 8 (`SpecialPlayerList_Contains` `0x1414D68C0`);
+   - he is in the set of `Competition_MLSetup_BuildDeletedSet` `0x1414D9A60`;
+   - his id is in 0x80000000..0x800000BA, or has bits 0x0FF00000 set;
+   - he is already held.
+
+   State 2. None is left in vanilla: the 776 candidates are the 96 newfaces (already held) plus 680 excluded ones.
+
+"Held" is `Competition_MLSetup_IsPlayerHeld` `0x1412646D0`: a record in the vector with the same `id & 0x8FFFFFFF` (`Player_IdBaseMask` `0x1414BDAC0`) with bit 18 cleared (`Player_IdClearBit18` `0x141E53280`), and the same `+0x144` nationality (**probable**, decompile). So the 0x4xxxx/0x5xxxx national variants of club players are dropped: 1,205 of the national roster entries.
+
+**The special-player lists** at EditData `+0x184DB1C`: 30,000 u32 ids, list k starts at `+0x1D4C0 + 4k` and its count is at `+0x1D4E8 + 4k`. They are SpecialPlayerAssignment.bin (**confirmed**, data: the nine file kinds equal lists 0-8 in probe 54).
+- The file has 16-byte rows {player id, field, order, kind}. SpecialPlayerAssignmentKind.bin names the kinds:
+  - 1 ML_NEWFACE_EURO, 2 ML_NEWFACE_SAMERICA, 3 ML_NEWFACE_ASIA, 4 ML_NEWFACE_J_LEAGUE;
+  - 5 EXTRA, 6 MONTAGE_PRESET, 7 JAPAN_RESERVE, 8 ML_COACH, 9 ML_COACH_LEGEND.
+- List 9 is PlayerDeleteList.bin (555 ids).
+- The 680 dropped free agents are exactly the 86 EXTRA, 18 MONTAGE_PRESET, 10 ML_COACH, 11 ML_COACH_LEGEND and 555 deleted players (**confirmed**, data).
+- `Competition_MLSetup_BuildDeletedSet` also adds a list held in the EditData owner's `+0x50` object. It is not read, and it has no effect in vanilla.
+- The 1,163 players the creation drops (18,452 at the Run entry, 17,289 kept) are exactly these 680 plus 483 duplicate variants. This replaces K1's "1,934 clubless players kept by an unknown rule": `BuiltPlayers::selection_unresolved` and `state_unknown` are removed.
+
+**Team class from Team.bin** (**probable**, three dumps, 669 of 669 teams):
+- class 1 when bit 671 is set;
+- class 2 when bit 669 is set (only WORLD SELECTION, a single example);
+- class 0 otherwise.
+
+So K2's one `non_club` difference is gone, and `career_teams_test` now checks it exactly.
+
+**Squads and loans** (`build_creation_squads`, `team::build_ml_squads` run in the creation record order):
+
+| Field | Equal | Of |
+|---|---|---|
+| population and record order | 17,289 | 17,289 |
+| state nibble, fame, wage (K1 fields) | 17,289 | 17,289 |
+| club rosters, in order | 554 | 556 |
+| team0 | 17,288 | 17,289 |
+| loan_owner | 17,288 | 17,289 |
+| club164 | 17,289 | 17,289 |
+| loan_end | 17,287 | 17,289 |
+| post_draw (loan flag) | 17,288 | 17,289 |
+| national and special rosters | 1 | 103 |
+
+The loader keeps 1,021 loans and returns 875; the reference holds 145 on loan and 876 returned.
+
+Per player at 1 July (**confirmed** as data on probe 52; the rule is a fit of the dump):
+- On loan: team0 is the club holding him, club164 = team0, loan_owner is the owner, and the loan flag is set.
+- Returned: team0 is the owner, and loan_owner = club164 = the club he came back from.
+- Other club players: club164 = team0, and loan_owner is invalid.
+
+The loan end is moved to the close of its half-year (July to December becomes 31 December, January to June becomes 30 June). The Run-entry record still holds the file date, so a later setup step does this; the step is not read. This is a fit of 144 of 145 loans (**probable**), tagged `shortcut:`.
+
+Not explained:
+- Player 61470: his loan ends 2020-12-31 in the file, but the game has already returned him to 2285 by 1 July. This causes the two club-roster differences.
+- Player 117642: the end 2021-12-31 is held as 2020-12-31.
+
+**Still provisional:**
+- National squads: the setup empties them, and a later step (the season-build chain toward `0x1412FD22E`) picks them again. That step is not read, and only 1 of 103 non-club rosters matches. This is the K3 blocker.
+- The transfer and loan list flags (`f14a`, and `f148`'s third byte).
+- `dev.user_club` (K8).
+- Morale, contracts, growth and the dev phase (K7).
+
+**Skeptic results on K2 claims** (pes-skeptic, 2026-11-21):
+- The club-slot rule holds under ablation: every part is needed. Its `+0x1789466 == 0` branch is not exercised by any dump.
+- Country.bin's id and confederation fields are promoted to **confirmed**.
+- Team.bin bit 671 stays **probable**: bit 17 separates the same 102 nations.
+
+**Code changes:**
+- `pesdb::SpecialPlayerAssignment` and `parse_special_assignments` are new, and `pesdb::Team::selection` is bit 669.
+- `TeamFile::cls` is added.
+- `platform::read_creation_tables` reads `0x1428BFAB0` and `0x1428BFB20`.
+- `CareerTeamFiles` gains `key_teams` and `team_class`.
+- `career_player_files` takes the `CareerTeamFiles` and a `CareerUser`. The user-region defaults are the Arsenal values, tagged `shortcut:`.
+- `PlayerFile` gains `state`, `loan_owner` and `loan_end`.
+- New tests: `career_population_test` (unit) and `career_squads_test` (data).

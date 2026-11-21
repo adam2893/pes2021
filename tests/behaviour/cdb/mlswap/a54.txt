@@ -1,0 +1,6 @@
+$$ Competition_MLSetup_Run entry: one EditData dump, then clear.
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "RUN54 edit=%p players=%d teams=%d\n", @$t3, dwo(@$t3+0xd0bce8), dwo(@$t3+0xd0bcec)
+.if ((@$t5 == 0) & (@$t3 != 0)) { r $t5 = 1 ; .writemem C:\games\PES2021\probe6\edit54_run.bin @$t3 L0x1877068 ; .echo DUMPED_RUN }
+bc 0
+gc

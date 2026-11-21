@@ -75,3 +75,12 @@ TeamRecord	0x41d	0x1	controller	u8	probable	0xFF = CPU side, else user controlle
 EditData	0x16ee85c	0x34	user_squad_accrual	struct[] stride 0x34	guess	per-player money accrual array of the user squad; moves between probe 42 dumps 8 to 39 while no CPU club money word does (fees agent, 2026-11-18)
 EditData	0x1789466	0x1	ml_own_fake_slots	u8	probable	when set, Competition_MLSetup_ClubSlot keeps entry keys 16 and 17 (the fake PES leagues) as their own slots instead of folding them into 0x45 and 0x49; 1 in every dump read (probe 38, probe 52 runs 1 to 3); writer not read (2026-11-21)
 TeamRecord	0x41c	0x1	club_slot	u8	probable	& 0x7F: the club slot from Competition_MLSetup_ClubSlot (league slots 7-18, 50-53, 88-122; pools 0x45/0x46/0x49; 0x4B other; nations 0-4 by confederation; 0x7B none); 659 of 659 from files (2026-11-21)
+EditData	0x184db1c	0x1d510	special_player_lists	u32[30000]+start[10]+count[10]	confirmed	SpecialPlayerAssignment.bin kind k as sorted id list k-1, start index at +0x1D4C0+4k, count at +0x1D4E8+4k; list 9 = PlayerDeleteList.bin (probe 54: the nine file kinds and the delete list equal the lists, 2026-11-21)
+PlayerRecord	0x13c	0x4	state_fame_morale	bits	probable	bits 0-3 state nibble written by the setup collection: 0 club, 1 nation-only or extra team, 2 free agent or other newface, 3 newface of the user region, 4 or 10 (held as 2) special clubs (17,289 of 17,289 in probe 53, 2026-11-21); fame bits 6-17, morale bits 18-24
+MLSetup	0x30	0x18	players	vector<PlayerRecord>	probable	the setup's player records (param_1[6..8]); FUN_141269090 copies them into EditData (2026-11-21)
+MLSetup	0x80	0x18	extra_teams	vector<u32>	probable	team list of Competition_MLSetup_BuildExtraTeamList (2026-11-21)
+MLSetup	0xc8	0x18	special_club_a	vector<u64>	probable	player refs of the first special club (140 in vanilla), filed by Competition_MLSetup_CollectSpecialClubs (2026-11-21)
+MLSetup	0xe0	0x18	special_club_b	vector<u64>	probable	player refs of special club 2469 (2026-11-21)
+MLSetup	0xf8	0x18	special_club_c	vector<u64>	probable	player refs of special club 2696 (2026-11-21)
+MLSetup	0x140	0x18	extra_player_refs	vector<u64>	probable	roster refs of the extra teams already mapped (param_1[0x28]) (2026-11-21)
+MLSetup	0x170	0x18	free_agent_refs	vector<u64>	probable	free-agent candidates (param_1[0x2e]) (2026-11-21)

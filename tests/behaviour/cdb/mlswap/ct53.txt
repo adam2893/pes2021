@@ -1,0 +1,8 @@
+$$ Breakpoints, also run on thread creation. The data watches are re-armed only while their hit counters are below the limit and the EditData base is known.
+ba0 e1 0x141267040 "$$>< C:/games/PES2021/probe6/ml53.txt"
+.if (@$t5 == 0) { ba3 e1 0x141304810 "$$>< C:/games/PES2021/probe6/dd53.txt" }
+.if ((@$t3 != 0) & (@$t7 < 3)) { ba1 w4 @$t3+0xd0bce8 "$$>< C:/games/PES2021/probe6/pc53.txt" }
+.if ((@$t3 != 0) & (@$t8 < 4)) { ba2 w8 @$t3+0xadf4bc+0x26c*0x690+0x14c "$$>< C:/games/PES2021/probe6/sq53.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct53.txt" ct
+sxd ld
+gc

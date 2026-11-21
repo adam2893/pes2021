@@ -94,6 +94,7 @@ std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
     out[i].tier = bit_field(r, kTeamSize, 571, 4);
     out[i].preset_transfer = bit_field(r, kTeamSize, 416, 24);
     out[i].national = bit_field(r, kTeamSize, 671, 1) != 0;
+    out[i].selection = bit_field(r, kTeamSize, 669, 1) != 0;
     out[i].stadium = uint16_t(r[0x3c] | r[0x3d] << 8);
     out[i].name = cstr(r + 0x170, 70);
     out[i].raw.assign(r, r + kTeamSize);
@@ -134,6 +135,16 @@ std::vector<PlayerAssignment> parse_assignments(const uint8_t* d, size_t n) {
     const uint8_t* r = &raw[i * kAssignmentSize];
     const uint32_t c = u32(r + 0xc);
     out[i] = {u32(r), u32(r + 4), u32(r + 8), c & 0x3ff, (c >> 10) & 0x3f};
+  }
+  return out;
+}
+
+std::vector<SpecialPlayerAssignment> parse_special_assignments(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kSpecialAssignmentSize, "SpecialPlayerAssignment");
+  std::vector<SpecialPlayerAssignment> out(raw.size() / kSpecialAssignmentSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kSpecialAssignmentSize];
+    out[i] = {u32(r), u32(r + 4), u32(r + 8), u32(r + 0xc)};
   }
   return out;
 }

@@ -1,0 +1,6 @@
+$$ Write to the player count: value after the write and the stack, first 3 hits only.
+r $t7 = @$t7 + 1
+.printf "PCOUNT hit=%d players=%d rip=%p\n", @$t7, dwo(@$t3+0xd0bce8), @rip
+kb 14
+.if (@$t7 >= 3) { bc 1 }
+gc

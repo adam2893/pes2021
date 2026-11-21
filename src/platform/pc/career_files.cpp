@@ -4,6 +4,7 @@
 #include <set>
 
 #include "competition/club_ranking.h"
+#include "ml/career_population.h"
 #include "formats/pesdb/pesdb.h"
 #include "ml/career_values.h"
 #include "pc/exe_tables.h"
@@ -36,32 +37,62 @@ std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, c
 }
 
 std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
-                                                     const std::vector<uint32_t>& team_order) {
+                                                     const CareerTeamFiles& teams, const CareerUser& user) {
   const auto rt = read_rating_tables(exe);
-  if (!rt.complete()) return {};
+  const auto ct = read_creation_tables(exe);
+  if (!rt.complete() || !ct.complete()) return {};
   const auto pb = vfs.read("common/etc/pesdb/Player.bin");
   const auto players = pesdb::parse_players(pb.data(), pb.size());
-  std::set<uint32_t> deleted;
-  if (vfs.exists("common/etc/pesdb/PlayerDeleteList.bin")) {
-    const auto db = vfs.read("common/etc/pesdb/PlayerDeleteList.bin");
-    const auto d = pesdb::unwrap(db.data(), db.size());
-    for (size_t o = 0; o + 4 <= d.size(); o += 4) deleted.insert(uint32_t(d[o]) | uint32_t(d[o + 1]) << 8 | uint32_t(d[o + 2]) << 16 | uint32_t(d[o + 3]) << 24);
-  }
   std::map<uint32_t, const pesdb::Player*> by_id;
-  for (const auto& p : players) by_id[p.id] = &p;
+  for (const auto& p : players) by_id.emplace(p.id, &p);
   const auto ab = vfs.read("common/etc/pesdb/PlayerAssignment.bin");
   auto rows = pesdb::parse_assignments(ab.data(), ab.size());
   std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.order < b.order; });  // squad order within a team
-  std::map<uint32_t, std::vector<uint32_t>> roster;
-  for (const auto& r : rows) roster[r.team_id].push_back(r.player_id);
+
+  pes::ml::PopulationInput in;
+  for (const auto& r : rows) in.rosters[r.team_id].push_back(r.player_id);
+  for (uint32_t t : teams.record_order) {
+    const auto c = teams.team_class.find(t);
+    const auto r = in.rosters.find(t);
+    in.teams.push_back({t, c == teams.team_class.end() ? 0 : c->second, r == in.rosters.end() ? std::vector<uint32_t>{} : r->second});
+  }
+  // shortcut: the setup +0x7C == 0x12 branch of 0x1412659C0 (keys of 0x1428BFAB0), teams in first-listed file order within a key, no
+  // team-variant ranking (0x1428BFB30) (docs/ml-constructor-plan-2026-11-20.md section 12)
+  for (int k : ct.extra_keys)
+    if (const auto it = teams.key_teams.find(k); it != teams.key_teams.end())
+      for (uint32_t t : it->second)
+        if (std::find(in.extra_teams.begin(), in.extra_teams.end(), t) == in.extra_teams.end()) in.extra_teams.push_back(t);
+  // shortcut: the special clubs are immediates in Competition_MLSetup_CollectSpecialClubs (0x141264F70), filed from entry key 72; the
+  // three that 0x141267790 reads are written here (docs/ml-constructor-plan-2026-11-20.md section 12)
+  in.special_clubs = {0x8C, 0x9A5, 0xA88};
+  in.special_state = pes::ml::special_club_states(user.league_region);
+  in.newface_region = user.newface_region;
+  if (vfs.exists("common/etc/pesdb/SpecialPlayerAssignment.bin")) {
+    const auto sb = vfs.read("common/etc/pesdb/SpecialPlayerAssignment.bin");
+    for (const auto& r : pesdb::parse_special_assignments(sb.data(), sb.size())) {
+      for (size_t k = 0; k < ct.newface_lists.size(); ++k)
+        if (int(r.kind) == ct.newface_lists[k] + 1) in.newface[k].push_back(r.player_id);
+      // 0x14126C640: kinds 5 EXTRA, 6 MONTAGE_PRESET, 8 ML_COACH and 9 ML_COACH_LEGEND are never free agents
+      if (r.kind == 5 || r.kind == 6 || r.kind == 8 || r.kind == 9) in.excluded.insert(r.player_id);
+    }
+    for (auto& l : in.newface) std::sort(l.begin(), l.end());  // the game's lists are sorted by id
+  }
+  // shortcut: the deleted set of 0x1414D9A60 is PlayerDeleteList.bin only; its second list (EditData owner +0x50) is not read
+  // (docs/ml-constructor-plan-2026-11-20.md section 12)
+  if (vfs.exists("common/etc/pesdb/PlayerDeleteList.bin")) {
+    const auto db = vfs.read("common/etc/pesdb/PlayerDeleteList.bin");
+    const auto d = pesdb::unwrap(db.data(), db.size());
+    for (size_t o = 0; o + 4 <= d.size(); o += 4) in.excluded.insert(uint32_t(d[o]) | uint32_t(d[o + 1]) << 8 | uint32_t(d[o + 2]) << 16 | uint32_t(d[o + 3]) << 24);
+  }
+  for (const auto& p : players) { in.players.push_back(p.id); in.nationality.emplace(p.id, int(p.nationality)); }
+
   std::map<uint32_t, uint32_t> file_club;  // first ranked club in record order whose roster lists the player
-  for (uint32_t c : team_order)
+  for (uint32_t c : teams.record_order)
     if (const auto it = clubs.find(c); it != clubs.end())
       for (uint32_t id : it->second.roster) file_club.emplace(id, c);
   std::vector<pes::ml::PlayerFile> out;
-  std::set<uint32_t> seen;
-  auto add = [&](const pesdb::Player& p) {
-    if (deleted.count(p.id) || !seen.insert(p.id).second) return;
+  for (const auto& m : pes::ml::creation_population(in)) {
+    const pesdb::Player& p = *by_id.at(m.id);
     pes::ml::PlayerFile f;
     f.id = p.id;
     f.getters = pesdb::player_getters(p);
@@ -75,15 +106,13 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     f.nationality = int(p.nationality);
     f.value_bonus = int(p.value_bonus);
     f.stored_wage = p.stored_wage;
+    f.state = m.state;
+    f.loan_owner = p.loan_owner;
+    f.loan_end = p.loan_end;
     const auto c = file_club.find(p.id);
     f.file_club = c == file_club.end() ? 0 : c->second;
     out.push_back(f);
-  };
-  for (uint32_t t : team_order)
-    if (const auto it = roster.find(t); it != roster.end())
-      for (uint32_t id : it->second)
-        if (const auto p = by_id.find(id); p != by_id.end()) add(*p->second);
-  for (const auto& p : players) add(p);
+  }
   return out;
 }
 
@@ -108,27 +137,34 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   }
 
   std::map<uint32_t, std::set<int>> keys;
+  auto list = [&](int key, uint32_t team) {  // CareerTeamFiles::key_teams, first-listed order
+    keys[team].insert(key);
+    auto& v = out.key_teams[key];
+    if (std::find(v.begin(), v.end(), team) == v.end()) v.push_back(team);
+  };
   for (const auto& row : kickoff.rows) {
     const auto r = reg.find(row.id);
     if (r == reg.end()) continue;
     // shortcut: league test through file bits 143-144 (fits 199 vanilla regulations); replace with the live table's +0x308 type (K5, docs/ml-constructor-plan-2026-11-20.md section 12)
     if (r->second->league_bits) out.league_keys.insert(row.key);
     if (const auto e = entrants.find(r->second->comp_id); e != entrants.end())
-      for (uint32_t t : e->second) keys[t].insert(row.key);
+      for (uint32_t t : e->second) list(row.key, t);
   }
   // shortcut: pool keys from category and nation keys from the confederation are vanilla data fits; replace with the entry-table
   // builder 0x1412687A0 (docs/ml-constructor-plan-2026-11-20.md section 12)
   for (const auto& t : teams) {
-    if (t.category == 2) keys[t.id].insert(69);
-    if (t.category == 6) keys[t.id].insert(73);
-    if (t.category == 7) keys[t.id].insert(75);
-    if (t.national) if (const auto k = conf_key.find(t.country); k != conf_key.end()) keys[t.id].insert(k->second);
+    if (t.category == 2) list(69, t.id);
+    if (t.category == 6) list(73, t.id);
+    if (t.category == 7) list(75, t.id);
+    if (t.national) if (const auto k = conf_key.find(t.country); k != conf_key.end()) list(k->second, t.id);
+    out.team_class[t.id] = t.national ? 1 : t.selection ? 2 : 0;
   }
   auto file = [&](const pesdb::Team& t) {
     pes::ml::TeamFile f;
     f.id = t.id;
     f.name = t.name;
     f.national = t.national;
+    f.cls = t.national ? 1 : t.selection ? 2 : 0;
     f.country = int(t.country);
     f.tier = int(t.tier);
     f.stadium = t.stadium;

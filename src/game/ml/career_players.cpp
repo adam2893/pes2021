@@ -21,10 +21,7 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
   for (const PlayerFile& f : in_record_order) {
     const auto fc = clubs.find(f.file_club);
     const bool has_club = f.file_club != 0 && fc != clubs.end();
-    // The state nibble: 0 for a player with a club; a player without one is 1 to 4 in the game (source not known): placeholder 1.
-    const uint32_t state = has_club ? 0 : 1;
-    b.state_unknown += !has_club;
-    if (!has_club) b.selection_unresolved.insert(f.id);
+    const uint32_t state = uint32_t(f.state);  // the setup's state nibble (ml::creation_population)
     // Fame and wage at the file club, before the setup's loan and transfer steps (Competition_MLSetup_SetFame, the wage rule).
     const int fame_raw = creation_fame(f.rating, f.cls, fame_rank_term(state, has_club, has_club ? fc->second.rank_byte : 0));
     const uint32_t fame = fame_raw <= kFameMax ? uint32_t(fame_raw) : 0;  // the game stores it only up to 3000 (never above in probe 52)

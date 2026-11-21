@@ -229,7 +229,7 @@ Compatibility with existing PES 2021 mods and SP Football Life is a core project
 
 | Assumption | Where | Holds because | General replacement | Disposition |
 |---|---|---|---|---|
-| `kNotMl`: 10 Team.bin ids without an ML record | `src/platform/pc/team_keys.cpp` | absent from every vanilla ML dump | read the ML team-map code (which teams get a record) | open |
+| `kNotMl`: 10 Team.bin ids without an ML record | `src/platform/pc/team_keys.cpp` | absent from every vanilla ML dump | read the ML team-map code (which teams get a record). K3: the 10 are the special clubs 140, 2469, 2696, 2703, 2704 and the AFC extra teams 65831, 65846, 69630, 70709, 70931, which the setup maps and `Competition_RegulationTable_RebuildFromList` then drops (669 records at the Run entry, 659 at 1 July) | open |
 | Club record order: 26 league competition ids in a fixed order, then categories 2, Libertadores, 6, AFC, 7 | `ml_club_records`, `team_keys.cpp` | inferred from vanilla dumps (555 of 555), not read | read `Competition_MLSetup_MapAllTeams` `0x141266AB0` and the setup regulation list it walks; assess at K3 or K5 | open |
 | Pool keys 69 / 73 / 75 from Team.bin category 2 / 6 / 7 | `career_team_files`, `career_files.cpp` | set equality on vanilla dumps | read the entry-table builder (`Competition_MLSetup_BuildEntryTables` `0x1412687A0`) | open |
 | Nation key from Country.bin confederation byte (UEFA 0, CAF 1, CONCACAF 2, CONMEBOL 3, AFC and OFC 4) | `career_team_files` | 102 of 102 vanilla nations; OFC has one sample | the same entry-table builder | open |
@@ -239,7 +239,32 @@ Compatibility with existing PES 2021 mods and SP Football Life is a core project
 | EditData `+0x1789466` (`own_fake_slots`) = 1 | `ml::build_teams` default | 1 in every vanilla dump | read its writer | open |
 | Exe tables at pinned addresses (ratings, level factors, kick-off table, ML tables) | `exe_tables.cpp`, `career_budgets.cpp` | only the pinned PES2021.exe (`exe_is_pinned`) | locate tables by signature (`db/sigs.tsv`) in other builds, including Football Life's patched exe | open |
 | Files read only from the Data folder's archives | `vfs::Vfs::mount_game` | vanilla install layout | add a mount source for LiveCPK / sider folders (the VFS interface stays) | open |
+| Special clubs 140, 2469, 2696 (setup lists `+0xC8`, `+0xE0`, `+0xF8`) | `career_player_files` (`career_files.cpp`) | immediates in `Competition_MLSetup_CollectSpecialClubs` `0x141264F70`, filed from entry key 72 | read the immediates through the function's signature, and build entry key 72 | open |
+| Extra-team list from the `+0x7C == 0x12` branch (keys of `0x1428BFAB0`), teams in first-listed file order within a key | `career_player_files` | the probe 53/54 setup (5 players, order exact); the `0x13`/`0x14` branch and the team-variant ranking (`0x1428BFB30`) not ported | read setup `+0x7C`'s writer and the entry-table builder's order | open |
+| User-region inputs: league region 1 and newface list 0 (`CareerUser` defaults) | `career_files.h` | Arsenal (probe 53); they set the state of 180 special-club and newface players | read the regulation `+0x300` bits 25-28 source and `0x141511070` (K8, the user club) | open |
+| Loan end moved to the close of its half-year | `ml::build_creation_squads` (`career_squads.cpp`) | a fit of 144 of 145 vanilla loans; the step is not read | read the setup step after `MLSetup_LoadLoans` that rewrites `+0x16C` | open |
+| Deleted-player set: only PlayerDeleteList.bin (the owner `+0x50` list of `0x1414D9A60` not read) | `career_player_files` | the owner list removes nobody in vanilla | read the `+0x50` object's list (edit-mode deletions are a likely source) | open |
 
 **Exit criterion for the native PES 2021 port:** every `shortcut:` in the repository (a repo-wide grep, not only this table) has a disposition. It is either replaced by the game's reconstructed rule, proven harmless within its scope, or documented as an unresolved limitation with its effect on compatibility. Passing vanilla tests is not evidence that a data-dependent shortcut is safe on modded installs: that needs modded data or a read of the game's code. Low-priority rows (stadium, national-flag bit, `+0x1789466`) stay tracked.
 
 The rules ported from code (club slot, fame, wage, budgets, values) carry no vanilla data. They apply to modded tables as they are.
+
+## 13. K3 delivered (2026-11-21)
+
+Player population, club squads and loans from the files (`ml::creation_population`, `ml::build_creation_squads`, `platform::career_player_files`), compared with the creation boundary by `tests/game/career_players_test.cpp` and `tests/game/career_squads_test.cpp`. Details and evidence: FINDINGS 2026-11-21 (K3).
+
+- **Clubless rule read, not fitted:** the setup collection of `Competition_MLSetup_BuildTeams` `0x14126C640`, with its duplicate test, special clubs, newfaces and free-agent filter (SpecialPlayerAssignment.bin kinds 5, 6, 8, 9 and PlayerDeleteList.bin). `BuiltPlayers::selection_unresolved` is removed.
+- **Exact:** the population and record order (17,289 of 17,289), the state nibble, and with it fame and wage for every player. The team class comes from Team.bin bit 669 (World Selection) as well as 671, so `non_club` is 659 of 659.
+- **Squads and loans:**
+  - club rosters 554 of 556 in order;
+  - team0 and loan_owner 17,288 of 17,289;
+  - club164 17,289;
+  - loan end 17,287;
+  - loan flag 17,288.
+  The two players that differ are named in the test and in FINDINGS.
+- **Provisional:**
+  - national and special rosters: the setup empties them, and a later step not read picks them again (1 of 103 match). This is the narrowly scoped K3 blocker. The provisional alternative is an empty national squad, never presented as the game's.
+  - the transfer and loan list flags (`f14a`, `f148`);
+  - `dev.user_club` (K8).
+- **New `shortcut:` rows** in section 12: special clubs, the extra-team branch, the user-region inputs, the loan-end fit and the deleted-player set.
+

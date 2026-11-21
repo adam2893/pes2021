@@ -54,6 +54,15 @@ pes::team::RatingTables read_rating_tables(const std::string& exe) {
   return t;
 }
 
+CreationTables read_creation_tables(const std::string& exe) {
+  CreationTables t;
+  const std::string keys = pe_read(exe, 0x1428BFAB0, 11 * 4), lists = pe_read(exe, 0x1428BFB20, 4 * 4);
+  if (keys.size() != 11 * 4 || lists.size() != 4 * 4) return t;
+  for (size_t i = 0; i < 11; ++i) t.extra_keys.push_back(int(int32_t(pe_u32(keys, i * 4))));
+  for (size_t i = 0; i < 4; ++i) t.newface_lists.push_back(int(int32_t(pe_u32(lists, i * 4))));
+  return t;
+}
+
 std::vector<pes::team::YoungRollRow> read_young_roll_table(const std::string& exe) {
   const std::string raw = pe_read(exe, 0x1428C3A80, 22 * 8);
   std::vector<pes::team::YoungRollRow> t;

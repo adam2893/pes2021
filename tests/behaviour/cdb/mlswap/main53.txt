@@ -1,0 +1,9 @@
+$$ Probe 53, creation player-table and national-squad writers (constructor K3, docs/ml-constructor-plan-2026-11-20.md). The user creates one Club Team Lineup Master League (Arsenal, as in probe 52) and stops at the ML menu without advancing a day. Hardware breakpoints, all low-rate: Competition_MLSetup_Run entry (player count, arms two one-shot data watches), the player-count dword EditData+0xD0BCE8 (first 3 writes: value and stack), the roster slot 0 of team record 620 (Senegal in probe 52, +0x14C, first 4 writes: value and stack), ML_DayDriver first entry (player count, one EditData dump, then cleared).
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t5 = 0
+r $t3 = 0
+r $t7 = 0
+r $t8 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct53.txt" ld:imm32
+g

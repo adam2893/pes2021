@@ -2819,3 +2819,24 @@ Read-only tooling on the pinned exe (`src/tools/analysis/README.md`, section "Ex
 - **Unit test** (`career_formations_unit_test`): a synthetic squad of twin specialists checks the round structure for both caps.
 
 **Still open:** the mode 1 repair (the `param_4 + 4 == 1` path of `Lineup_AssignB` and mode 1's criteria). It needs the club's map before the removal, which no capture holds. The shortcut row stays open.
+
+## 2026-11-21: K3 cleanup investigation: loan ends and the national squad pick (Track B, static plus captured dumps)
+
+Bounded, read-only. No implementation change.
+
+**Loan end, where it is written:**
+- `Pesdb_LoadPlayerRecord` `0x1414F8420` (called by `0x1414F4500` in the pesdb load sequence) converts a Player.bin record into the in-memory player. File +0x0C becomes the contract end (+0x138), file +0x10 the loan end (+0x16C), file +4 the loan owner (+0x160). Dates are decimal YYYYMMDD turned into the date word (year | month << 16 | day << 24) with only the day clamped to the month length (28, 30 for April, June, September, November, else 31). **probable** (disassembly). No half-year snap at load.
+- `Player_LoadDerivedFields` and `MLSetup_LoadLoans` write only the sentinel `Competition_SeasonEvents_LastBumpDate` (`0x1437F47F8`, 0xFFFF in the dumps): the loader cancels loans that way and does not compute dates. `0x141263AC0` clears one player's loan (the ref at EditData `+0x1819540`) for `Competition_RegulationTable_RebuildFromList`.
+- `MLTransfer_LoanReturns_Run` returns loans whose end is before the ML date `+0x178946C`, which `Competition_MLSetup_BuildRankings` sets to 2020-08-01 in its August-start branch.
+
+**The snap, measured** (probe 54 at `Competition_MLSetup_Run` entry against probe 52 at creation, every loanee): every loan the game keeps ends at the close of its half-year in the same year (11-30, 12-10, 12-19 to 12-31; 05-31 to 06-30; 12-31 and 06-30 unchanged). The K3 shortcut describes this outcome; its writer is not found (the setup's transfer passes `0x140F0A230`, `0x140F1DEB0`, `0x140F31E50` run through indirect calls the static graph does not follow).
+
+**The two exceptions are not the snap:**
+- 117642 is the only kept loan whose year changes (2021-12-31 to 2020-12-31); two other 2021-12-31 loans keep theirs, and the owner is unchanged. It fits a loan re-made in the setup with the next window close as its end. **guess**
+- 61470 (end 2020-12-31, not before 2020-08-01) is returned, with the club he left as his loan owner: a recall-type move, not the date rule. **guess**
+- Both point at the setup's transfer passes. Closing them needs either a creation probe with write breakpoints on +0x16C / +0x160 of three players (an 11-30 loan, 117642, 61470), or the K6 transfer work.
+
+**National squads:**
+- `MLSetup_PickNationalSquads` `0x141318D20` calls `NationalSquad_Pick` `0x1413162E0` (3.7 KB, 27 callees, 91 reachable functions) once per team of class 0x4000000, then `0x1415234E0` on every player. The pick clears the roster with `Team_ClearRoster` `0x1412FD200`, appends with `Team_Squad_Append`, sets each player's slot and runs `Team_AutoSelectLineup`; it uses `Date_Today`, `Date_DaysBetween`, the game-mode manager and eight indirect calls. The K3 site `0x1412FD22E` is inside `Team_ClearRoster`: the same builder, not a later step.
+- `0x141318100` (seeded `NationalSquad_Build`) is a different routine: the user's national squad (EditData +0x1798AC8, 23 refs; players with state 4 replaced). The seed is corrected.
+- The probe 56 snapshot is probably enough for an oracle (the pick recomputes from player data and writes the rosters); the pick's first argument is an object made by `0x141318C30`, so its constructor has to run under emulation too. Not tried. Scope: a milestone of about the bench's size or larger.

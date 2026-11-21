@@ -1,0 +1,8 @@
+0x1434d66f0	table	Pesdb_FileNameTable	probable	no	pesdb file name pointers indexed by table: 0 Ball.bin .. 3 Coach.bin, 0x17 Tactics.bin, 0x18 TacticsFormation.bin, 0x19 Team.bin, 0x1A PlayerWeekly.bin, 0x1B TeamWeekly.bin (the index Pesdb_GetTableData takes) (2026-11-21)
+0x14133392c	site	MLSetup_RebuildLineupsByKind@KindMask	probable	no	mov r12, 0x1200000000000037: the club-slot bit mask (bit k - 13) read by exe_tables read_lineup_rebuild_kinds (2026-11-21)
+0x14133396e	site	MLSetup_RebuildLineupsByKind@KindBase	probable	no	add eax, -0xD: club slot minus 13 before the range test (2026-11-21)
+0x141333971	site	MLSetup_RebuildLineupsByKind@KindLimit	probable	no	cmp eax, 0x3C then ja: slots beyond 13 + 0x3C skipped (2026-11-21)
+0x141269744	site	Competition_MLSetup_BuildRankings@SetLineupFlag	probable	no	mov byte [EditData + 0x1795D25], 1 in the August-start branch (Calendar_IsAugustStart true); 0 at Competition_MLSetup_Run entry, 1 at creation (probes 54, 52) (2026-11-21)
+0x1414b8c26	site	Derby_Array@ReadA	probable	no	a read of the packed Derby array edit+0x184B5E4 (immediate scan 2026-11-21; the function is not identified, likely a Team_FindDerby user)
+0x1414bb165	site	Derby_Array@ReadB	probable	no	a read of the packed Derby array edit+0x184B5E4 near Team_GetRelation 0x1414BB220 (immediate scan 2026-11-21)
+0x1414bbcbc	site	Derby_Array@ReadC	probable	no	a read of the packed Derby array edit+0x184B5E4 (immediate scan 2026-11-21; function not identified)

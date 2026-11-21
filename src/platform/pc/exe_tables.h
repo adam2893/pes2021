@@ -27,6 +27,12 @@ struct CreationTables {
 };
 CreationTables read_creation_tables(const std::string& exe);
 
+// The club slots (team +0x41C & 0x7F, ml::Team::kind) whose lineups the setup rebuilds when the user's league plays an August-May season
+// (FUN_1413338C0, end of Competition_MLSetup_BuildRankings): kind - base < limit and bit (kind - base) of mask. Read from the code itself:
+// `add eax, imm8` at 0x14133396E (base = -imm8), `cmp eax, imm8` at 0x141333971 (limit = imm8 + 1), `mov r12, imm64` at 0x14133392C.
+// Empty when the instruction bytes are not the expected ones.
+std::vector<int> read_lineup_rebuild_kinds(const std::string& exe);
+
 // Team rating tables (player value weights etc.); complete() is false on failure.
 pes::team::RatingTables read_rating_tables(const std::string& exe);
 

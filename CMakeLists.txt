@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp)
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp src/game/ml/career_formations.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
 
@@ -202,6 +202,14 @@ target_include_directories(career_squads_test PRIVATE src/platform)
 target_link_libraries(career_squads_test PRIVATE pes_game pes_engine)
 add_test(NAME career_squads COMMAND career_squads_test)
 set_tests_properties(career_squads PROPERTIES SKIP_RETURN_CODE 77)
+add_executable(career_formations_test tests/game/career_formations_test.cpp src/platform/pc/career_files.cpp src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)
+target_include_directories(career_formations_test PRIVATE src/platform)
+target_link_libraries(career_formations_test PRIVATE pes_game pes_engine)
+add_test(NAME career_formations COMMAND career_formations_test)
+set_tests_properties(career_formations PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+add_executable(career_formations_unit_test tests/game/career_formations_unit_test.cpp)
+target_link_libraries(career_formations_unit_test PRIVATE pes_game pes_engine)
+add_test(NAME career_formations_unit COMMAND career_formations_unit_test)
 set_tests_properties(career_teams PROPERTIES SKIP_RETURN_CODE 77)
 
 add_executable(audit_entry_test tests/game/audit_entry_test.cpp tests/game/audit_core.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)

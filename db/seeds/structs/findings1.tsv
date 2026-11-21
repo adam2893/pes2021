@@ -18,8 +18,8 @@ ModeDataCreation	0x78	0x4	mode_kind	u32	guess	9 and 10 branch the ML setup (9: u
 EditData	0x17893f4	0x1	ml_lineup_kind	u8	confirmed	0 = Master League Original Lineup (club moved down a division), 1 = Club Team Lineup; branch test at 0x141262660 (probe9 2026-11-04)
 EditData	0x1787a48	0x80	ml_setup_team_map	u32[32]?	guess	read by 0x140ADF660 and written by 0x14126B270 (FINDINGS 2026-11-04)
 EditData	0x183789c	0x4	data_state	u32	guess	85 code references; 0 selects the alternate block at edit+0x17B447C in many readers; 2 during ML season build (probes 16, 17); Random_ShuffleTeams uses xorshift128 unless 0 or 1 (FINDINGS 2026-11-04)
-EditData	0x184b5e4	0x960	derbies	u32[2][300]	probable	packed Derby.bin records (Team_FindDerby, Pesdb_LoadTables)
-EditData	0x184bf44	0x4	derby_count	u32	probable	capped at 300 by Pesdb_LoadTables
+EditData	0x184b5e4	0x960	derbies	u32[2][300]	probable	packed Derby.bin records (Team_FindDerby, Pesdb_LoadDerbies)
+EditData	0x184bf44	0x4	derby_count	u32	probable	capped at 300 by Pesdb_LoadDerbies
 EditData	0x16705a8	0x2ee0	club_ranking	RankEntry[750]	probable	built by Competition_Ranking_Build; +4 rank used by SortRelatedByValue and SortByClubRank; count edit+0x1673488
 RegulationRecord	0x230	0x4	pot_sort_kind	u32	probable	DrawPots picks 0x14152D530 (0) or 0x14152DB50 (1)
 EditData	0x1787aa0	0x4	draw_mode_30	u32	guess	DrawByRegulation reg 0x30: 3 plain shuffle, 2 DrawPots, else nothing

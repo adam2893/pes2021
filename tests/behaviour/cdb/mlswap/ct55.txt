@@ -1,0 +1,8 @@
+$$ Breakpoints, also run on thread creation. t5 1 after Run entry. t7 1 while logging, 2 after the stop (nothing is armed again).
+.if (@$t5 == 0) { ba0 e1 0x141267040 "$$>< C:/games/PES2021/probe6/a55.txt" }
+.if (@$t7 == 1) { ba1 e1 0x1414ff0e0 "$$>< C:/games/PES2021/probe6/b55.txt" }
+.if (@$t7 == 1) { ba2 e1 0x141304810 "$$>< C:/games/PES2021/probe6/c55.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct55.txt" ct
+sxd ld
+bl
+gc

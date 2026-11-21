@@ -1,0 +1,7 @@
+$$ First ML_DayDriver entry (the creation boundary): stop logging for good.
+.printf "DAY55 stop after %d lineup calls\n", @$t8
+r $t7 = 2
+bc 1
+bc 2
+bl
+gc

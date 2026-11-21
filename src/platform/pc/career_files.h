@@ -2,6 +2,7 @@
 // build, the K2 team build): the ranked clubs (record order, ranking from the files, rank byte, tier, preset transfer budget, PlayerAssignment
 // roster), the team inputs and the player records with their file club. Only reads; the logic is in src/game/ml.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -34,6 +35,9 @@ struct CareerTeamFiles {
 // its regulations has CompetitionRegulation.bin bits 143-144 set. fidelity: probable (659 of 659 slots on four dumps). Empty clubs on
 // unreadable data.
 CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs);
+
+// Team.bin id -> formation positions (ml::formation_positions over Tactics.bin and TacticsFormation.bin). Empty when a table is absent.
+std::map<uint32_t, std::array<uint8_t, 11>> career_formation_positions(const pes::vfs::Vfs& vfs);
 
 // The user-club inputs of the player collection (ml::PopulationInput::special_state and newface_region).
 // shortcut: the defaults are the probe 53 Arsenal values (live regulation +0x300 region 1, newface list 0 = Europe); their file sources are

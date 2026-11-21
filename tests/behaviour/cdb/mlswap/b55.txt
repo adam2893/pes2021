@@ -1,0 +1,7 @@
+$$ Team_AutoSelectLineup entry (rcx team record, rdx formation record, r8 lineup context, r9 0xFFFF): handle, mode, slots 0-10 before, stack.
+r $t8 = @$t8 + 1
+.printf "AUTO55 n=%d team=%08x ctx=%p r9=%x\n", @$t8, dwo(@rcx), @r8, @r9
+.if (@r8 != 0) { .printf "AUTO55 mode=%d\n", dwo(@r8+4) }
+.if (@rdx != 0) { db @rdx+0x220 L0xb }
+k 6
+gc

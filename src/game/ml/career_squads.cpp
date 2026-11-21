@@ -69,7 +69,10 @@ SquadReport build_creation_squads(std::vector<Player>& players, const std::vecto
       p.post_draw = false;
     }
   }
-  return {r.loaded.size(), r.returned.size()};
+  SquadReport rep{r.loaded.size(), r.returned.size(), {}};
+  for (size_t i = 0; i < players.size(); ++i)
+    if (r.returned.count(players[i].id30)) rep.returns.emplace_back(players[i].id30, files[i].loan_owner);
+  return rep;
 }
 
 }  // namespace pes::ml

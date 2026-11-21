@@ -8,6 +8,7 @@
 #pragma once
 #include <cstdint>
 #include <map>
+#include <utility>
 #include <vector>
 
 #include "ml/career_players.h"
@@ -17,6 +18,7 @@ namespace pes::ml {
 
 struct SquadReport {
   size_t loaded = 0, returned = 0;  // loans the loader keeps, and those already expired at the career date
+  std::vector<std::pair<uint32_t, uint32_t>> returns;  // (player id, owner Team.bin id) of the expired loans, in the order they run (record order)
 };
 
 // `players` and `files` are parallel, in record order (files: Player.bin loan owner and end, rating as the loader's sort key); `teams` in record order with handles (team id << 14 | index) and classes (national,

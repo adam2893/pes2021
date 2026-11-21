@@ -80,6 +80,8 @@ bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
   return !tm.roster.empty();
 }
 
+}  // namespace
+
 pes::match::SimTeam sim_team(const World& w, const Team& t) {
   pes::match::SimTeam s;
   for (uint32_t idx : t.roster) {
@@ -97,6 +99,8 @@ pes::match::SimTeam sim_team(const World& w, const Team& t) {
   s.post_count = t.roster.size();
   return s;
 }
+
+namespace {
 
 size_t slot_of(const Team& t, size_t k) {  // first formation slot holding roster index k (40 = none)
   for (size_t s = 0; s < t.slots.size(); ++s) if (t.slots[s] == k) return s;

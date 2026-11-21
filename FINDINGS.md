@@ -2732,3 +2732,40 @@ Not explained:
 - `career_player_files` takes the `CareerTeamFiles` and a `CareerUser`. The user-region defaults are the Arsenal values, tagged `shortcut:`.
 - `PlayerFile` gains `state`, `loan_owner` and `loan_end`.
 - New tests: `career_population_test` (unit) and `career_squads_test` (data).
+
+## 2026-11-21: constructor stage K4, formation positions and starting slots from installed data (Track B/C, Gate D)
+
+Static reading (Ghidra), the probe 52 creation dump (Arsenal run 1) and one new probe (55). Moves the native career constructor one stage closer to running in the host. Nothing runs in the host yet.
+
+**Formation records** (**probable** layout, decompile of the team loader; field values **confirmed** against data):
+- The team loader is `Pesdb_LoadTeams` `0x1414F5120`. It builds the team records and one 600-byte formation record per team at EditData `+0xC4CA0C` (count `+0xD0BCF0`, 661 at creation; team `+0x28C` holds the index).
+  - Record header: `+0` the index, `+4` the coach id (0xFFFFFFF5 on the user club's new record), `+8` the coach name from Coach.bin.
+  - Three tactic blocks of 0xA0 bytes at `+0x40`, `+0xE0` and `+0x180`; block 2 is a copy of block 0. Then the slot map `+0x220` (40 bytes), the role slots `+0x248` (6 bytes, from PlayerAssignment role flags) and `+0x251`.
+- Each block holds three kinds (`+0x21 * kind`): 11 position codes, then 11 (x, y) byte pairs from `+0xB`. Five sliders sit at `+0x8C`. The writers are `TacticBlock_SetSlotPosition` `0x1414C6650`, `TacticBlock_SetSlotXY` `0x1414C65E0` and `TacticBlock_SetSlider` `0x1414C6690`.
+- Table indices come from the pesdb file name table `0x1434D66F0`: 3 Coach, 0x17 Tactics, 0x18 TacticsFormation, 0x19 Team. They are read through `Pesdb_GetTableData` `0x14125F290` and `Pesdb_GetTableCount` `0x14125F2C0`.
+- Tactics.bin has 12-byte rows (tactic id, team id, bits; bit 24 = block). TacticsFormation.bin has 12-byte rows (tactic id, position code, x, y, slot bits 16-19, kind bits 20-21).
+- **confirmed** (`private-reference/gateD/k4/formation_check.py`): for 659 of 659 teams, both blocks' position codes, (x, y) of all three kinds and sliders equal the dump, and block 2 equals block 0. The World's `team.pos` is kind 0 of block 0: 659 of 659 from the files alone. The earlier note that the dump's position codes "do not appear as plain bytes" stands: they are spread over 12-byte rows.
+
+**Slot maps** (**probable**, read plus probe 55 plus data):
+- At `Competition_MLSetup_Run` entry every team's starting slots are 0-10 in PlayerAssignment squad order (669 of 669, probe 54 dump).
+- **Probe 55** logged every `Team_AutoSelectLineup` call (stack, team, mode, slots before) from Run entry to the first `ML_DayDriver` entry: 2008 calls, in this order.
+  1. 102 calls, mode 3, through `NationalSquad_Build` `0x141318100` from `MLSetup_PickNationalSquads` `0x141318D20`, inside `Competition_MLSetup_BuildRankings`: the national squad pick (not read).
+  2. 154 calls, mode 3, from `MLSetup_RebuildLineupsByKind` `0x1413338C0` at the end of BuildRankings.
+  3. 876 pairs from the transfer steps' loan returns: `Team_Squad_RemovePlayer` then mode 1 at the loan club, `Team_Squad_AddPlayer` then mode 3 at the owner. K3 replays 875 returns; the extra one is player 61470, the known K3 residual.
+- `MLSetup_RebuildLineupsByKind` (read) runs only when EditData `+0x1795D25` is set. It rebuilds every team whose club slot k passes k - 13 <= 0x3C with bit k - 13 of the immediate 0x1200000000000037 (slots 13, 14, 15, 17, 18, 70, 73) and that has a regulation. Probe 55: all 154 teams of those slots.
+- The flag is written at `0x141269744` in BuildRankings' August-start branch. That branch also moves the season start to 2020-08-01 and is taken when `Calendar_IsAugustStart` `0x141577A60` accepts the user league's calendar type (`Regulation_GetCalendarType` `0x1415762A0`); neither function is read. The flag is 0 at Run entry and 1 at creation.
+
+**Port** (`src/game/ml/career_formations.{h,cpp}`, `tests/game/career_formations_test.cpp`, `tests/game/career_formations_unit_test.cpp`):
+- `formation_positions` gives positions 659 of 659. `build_creation_formations` replays load order, the slot-mask rebuild (mask read from the exe by `read_lineup_rebuild_kinds`) and the K3 returns in record order. The replayed rosters equal K3's for every club.
+- Club starting XIs: 548 of 555 (**probable** as a model; exact per step):
+  - last write the load: 98 of 99;
+  - the slot-mask rebuild: 117 of 117;
+  - a return rebuild: 201 of 202. The two misses hold the K3 residual players 61470 and 117642.
+  - a loss repair: 132 of 137. The repair is modelled as kept starters locked plus the mode 3 search for the open slots (`match::auto_lineup` with `keep`, new). Mode 1's own criteria are not read; the simpler first-bench-entry refill gave 43 of 137.
+- Full 40-slot maps: 181 of 555. After a rebuild the bench is the previous bench minus the new starters, which is not the game's order (0 of 319 rebuilt clubs). The game's benches come in blocks that follow the formation's slot positions; two quick fits (repeated searches over the remaining players, with and without a playable filter) did not reproduce them. The finaliser `Lineup_FinaliseA/B` is not read.
+- National and other non-club teams: rosters and slot maps stay empty (0 of 104). That is the K3 national-squad dependency, now located (`0x141318D20`), not resolved and not presented as the game's.
+- `sim_team` (ml_day.cpp) is now public for the rebuilds. `build_creation_squads` reports the ordered returns. The pesdb readers are `parse_tactics` and `parse_tactic_slots`; `platform::career_formation_positions` reads the tables.
+
+**Correction (address):** the Derby packing filed under `Pesdb_LoadTables` `0x1414F2460` (entry 2026-11-03 and its seeds) is in the next function, `Pesdb_LoadDerbies` `0x1414F2CE0`. `0x1414F2460` reads pesdb tables 3 (Coach.bin) and 4 (CoachDeleteList.bin) and appends coach formation records, as RE-INVENTORY line 60 says. `0x1414F2CE0` (disassembly) sets `edx` with `xor ebp, ebp` / `lea edx, [rbp+0xA]` (table 10, Derby.bin, in the file name table `0x1434D66F0`), sorts with `0x1414ED350`, caps the count at `+0x184BF44` at 300 and packs with `Derby_Pack` into `+0x184B5E4`; it is the only writer of that array (the three other references, `0x1414B8C26`, `0x1414BB165`, `0x1414BBCBC`, read it). **probable**. The behaviour described in 2026-11-03 and the Derby lookups (probe 17) are unchanged; only the address was wrong. The struct and skip rows now name `Pesdb_LoadDerbies`.
+
+**Unverified:** the mode 1 criteria, the bench finaliser, the national pick, the calendar-type functions, and the regulation test of the rebuild pass (true for all 154 vanilla teams). Shortcut rows for these are in the plan, section 12.

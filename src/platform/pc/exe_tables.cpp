@@ -63,6 +63,20 @@ CreationTables read_creation_tables(const std::string& exe) {
   return t;
 }
 
+std::vector<int> read_lineup_rebuild_kinds(const std::string& exe) {
+  const std::string mask = pe_read(exe, 0x14133392C, 10), test = pe_read(exe, 0x14133396E, 6);
+  std::vector<int> kinds;
+  // 49 BC imm64 (mov r12, imm64); 83 C0 imm8 (add eax, imm8); 83 F8 imm8 (cmp eax, imm8)
+  if (mask.size() != 10 || test.size() != 6 || uint8_t(mask[0]) != 0x49 || uint8_t(mask[1]) != 0xBC || uint8_t(test[0]) != 0x83 ||
+      uint8_t(test[1]) != 0xC0 || uint8_t(test[3]) != 0x83 || uint8_t(test[4]) != 0xF8)
+    return kinds;
+  const uint64_t bits = uint64_t(pe_u32(mask, 2)) | uint64_t(pe_u32(mask, 6)) << 32;
+  const int base = -int(int8_t(test[2])), limit = int(uint8_t(test[5])) + 1;  // `ja` after the cmp (0x141333974): kind - base <= imm8
+  for (int k = 0; k < limit && k < 64; ++k)
+    if (bits >> k & 1) kinds.push_back(base + k);
+  return kinds;
+}
+
 std::vector<pes::team::YoungRollRow> read_young_roll_table(const std::string& exe) {
   const std::string raw = pe_read(exe, 0x1428C3A80, 22 * 8);
   std::vector<pes::team::YoungRollRow> t;

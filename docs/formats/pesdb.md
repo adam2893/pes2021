@@ -49,6 +49,10 @@ Country id: bits 10-18 (confirmed after the K2 skeptic check: the id Team.bin bi
 
 SpecialPlayerAssignment: u32 player id, u32 field (0 except on 86 EXTRA rows), u32 order, u32 kind. SpecialPlayerAssignmentKind: byte 1 the kind, code at +4 (32 bytes), a Japanese name after it. Kinds: 1 ML_NEWFACE_EURO, 2 ML_NEWFACE_SAMERICA, 3 ML_NEWFACE_ASIA, 4 ML_NEWFACE_J_LEAGUE, 5 EXTRA, 6 MONTAGE_PRESET, 7 JAPAN_RESERVE, 8 ML_COACH, 9 ML_COACH_LEGEND. The game holds kind k as the sorted id list k - 1 at EditData `+0x184DB1C` (confirmed: probe 54, all nine lists). The vanilla update file (dt80) has 221 rows.
 
+## Tactics (12 bytes) and TacticsFormation (12 bytes)
+
+Tactics: u32 tactic id, u32 team id, u32 bits. Vanilla holds two rows per team (1,338). Bit 24 is the tactic block (0 or 1) of the team's formation record. The five sliders, each stored minus one, are bits 4-7, 19-20, 8-11, 0-3 and 21-22. TacticsFormation: u32 tactic id, u32 position code, then x (byte 8), y (byte 9), slot (dword +8 bits 16-19) and kind (bits 20-21). Vanilla holds 66 rows per team (44,154): 2 blocks × 3 kinds × 11 slots. The team loader (`Pesdb_LoadTeams` `0x1414F5120`) writes the position code and (x, y) of each row into its tactic's block, kind and slot; the World's formation positions are kind 0 of block 0. **confirmed**: positions, (x, y) and sliders of both blocks equal the probe 52 creation dump for 659 of 659 teams. Reader: `parse_tactics`, `parse_tactic_slots`.
+
 ## Competition (36 bytes)
 
 byte 3 >> 3 area, byte 4 parent, byte 5 id, byte 6 flags, 28-byte code at +0x08 (all probable; bytes 0, 1 = 100, 200, byte 2 and 7 unread).

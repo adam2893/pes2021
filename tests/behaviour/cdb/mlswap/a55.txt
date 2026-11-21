@@ -1,0 +1,6 @@
+$$ Competition_MLSetup_Run entry: start logging (once), arm the lineup and day-driver breakpoints.
+.printf "RUN55 entry t5=%d\n", @$t5
+.if (@$t5 == 0) { r $t5 = 1 ; r $t7 = 1 ; ba1 e1 0x1414ff0e0 "$$>< C:/games/PES2021/probe6/b55.txt" ; ba2 e1 0x141304810 "$$>< C:/games/PES2021/probe6/c55.txt" }
+bc 0
+bl
+gc

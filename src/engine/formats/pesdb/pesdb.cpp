@@ -149,6 +149,27 @@ std::vector<SpecialPlayerAssignment> parse_special_assignments(const uint8_t* d,
   return out;
 }
 
+std::vector<Tactic> parse_tactics(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kTacticSize, "Tactics");
+  std::vector<Tactic> out(raw.size() / kTacticSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kTacticSize];
+    out[i] = {u32(r), u32(r + 4), u32(r + 8)};
+  }
+  return out;
+}
+
+std::vector<TacticSlot> parse_tactic_slots(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kTacticSlotSize, "TacticsFormation");
+  std::vector<TacticSlot> out(raw.size() / kTacticSlotSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kTacticSlotSize];
+    const uint32_t c = u32(r + 8);
+    out[i] = {u32(r), u32(r + 4), r[8], r[9], uint8_t(c >> 16 & 0xF), uint8_t(c >> 20 & 3)};
+  }
+  return out;
+}
+
 std::array<int32_t, kGetterCount> player_getters(const Player& p) {
   // {bit, width, add} per getter id, from the Player.bin field map (RE-INVENTORY 2.4).
   static constexpr struct { uint16_t bit; uint8_t w, add; } kMap[kGetterCount] = {

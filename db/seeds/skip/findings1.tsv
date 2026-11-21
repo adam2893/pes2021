@@ -51,7 +51,7 @@
 0x14136670b	instruction after the Team_GetRelation call inside Competition_Season_OrderUserLeague (probe 17 breakpoint site), not a function
 0x14136689c	instruction after the IsRivalEligible call inside Competition_Season_OrderUserLeague (probe 17 breakpoint site), not a function
 0x144adf700	body of Competition_Season_SortRelatedByValue (thunk 0x14152D840), relocated region outside the catalogued starts
-0x1414ed350	std::sort-style introsort over the Derby record pointers in Pesdb_LoadTables; comparator not read (no duplicate pairs, so order does not affect lookups)
+0x1414ed350	std::sort-style introsort over the Derby record pointers in Pesdb_LoadDerbies; comparator not read (no duplicate pairs, so order does not affect lookups)
 0x1412723d0	caller of Random_Xorshift128_Discard in the ML setup area; body not read
 0x1413598c0	cup-step shuffle caller (step 2/3); not read, made no call in probe 18
 0x14135f380	step-9 shuffle caller; not read, made no call in probe 18

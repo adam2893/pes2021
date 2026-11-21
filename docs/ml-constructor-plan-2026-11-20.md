@@ -244,6 +244,10 @@ Compatibility with existing PES 2021 mods and SP Football Life is a core project
 | User-region inputs: league region 1 and newface list 0 (`CareerUser` defaults) | `career_files.h` | Arsenal (probe 53); they set the state of 180 special-club and newface players | read the regulation `+0x300` bits 25-28 source and `0x141511070` (K8, the user club) | open |
 | Loan end moved to the close of its half-year | `ml::build_creation_squads` (`career_squads.cpp`) | a fit of 144 of 145 vanilla loans; the step is not read | read the setup step after `MLSetup_LoadLoans` that rewrites `+0x16C` | open |
 | Deleted-player set: only PlayerDeleteList.bin (the owner `+0x50` list of `0x1414D9A60` not read) | `career_player_files` | the owner list removes nobody in vanilla | read the `+0x50` object's list (edit-mode deletions are a likely source) | open |
+| K4: the lineup-rebuild flag (EditData `+0x1795D25`) is a fixed input, true (`FormationInput::user_league_august_start`) | `ml::build_creation_formations` default (`career_formations.h`) | the probe 52 Arsenal career (an August-May league); the game sets it from the user league's calendar type (`Regulation_GetCalendarType` `0x1415762A0`, `Calendar_IsAugustStart` `0x141577A60`, not read) | read the two calendar functions and take the user league from the K8 user setup | open |
+| K4: the rebuild pass's regulation test is taken as true for every team in the mask slots | `ml::build_creation_formations` | 154 of 154 vanilla teams in those slots were rebuilt (probe 55) | test the team's regulation once K5 builds the regulation tables | open |
+| K4: bench order (slots 11-39) after a mode 3 rebuild: the previous bench minus the new starters (`squad.h` `set_starters`) | `career_formations.cpp` | not the game's (0 of 319 rebuilt clubs equal on all 40 slots); the XI is exact | read the lineup finaliser (`Lineup_FinaliseA/B` `0x141500A60`, `0x141500D30`); probe 52 shows bench blocks that follow the formation's slot positions | open |
+| K4: the loss repair (Team_AutoSelectLineup context mode 1) as "kept starters locked, open slots by the mode 3 search" | `career_formations.cpp` (`auto_lineup` with `keep`) | 132 of 137 vanilla repairs give the game's XI; mode 1's criteria are not read | read the mode 1 criteria and weights of `Team_AutoSelectLineup_Core` | open |
 
 **Exit criterion for the native PES 2021 port:** every `shortcut:` in the repository (a repo-wide grep, not only this table) has a disposition. It is either replaced by the game's reconstructed rule, proven harmless within its scope, or documented as an unresolved limitation with its effect on compatibility. Passing vanilla tests is not evidence that a data-dependent shortcut is safe on modded installs: that needs modded data or a read of the game's code. Low-priority rows (stadium, national-flag bit, `+0x1789466`) stay tracked.
 
@@ -268,3 +272,23 @@ Player population, club squads and loans from the files (`ml::creation_populatio
   - `dev.user_club` (K8).
 - **New `shortcut:` rows** in section 12: special clubs, the extra-team branch, the user-region inputs, the loan-end fit and the deleted-player set.
 
+
+## 14. K4 delivered (2026-11-21)
+
+Formation positions and starting slots from the files and the exe (`ml::formation_positions`, `ml::build_creation_formations`, `platform::career_formation_positions`, `read_lineup_rebuild_kinds`), compared with the creation boundary by `tests/game/career_formations_test.cpp`. Details and evidence: FINDINGS 2026-11-21 (K4).
+
+- **Read from the files, exact:** `team.pos` for 659 of 659 teams, from Tactics.bin and TacticsFormation.bin as the team loader `Pesdb_LoadTeams` `0x1414F5120` writes them. The rest of both tactic blocks also matches 659 of 659 (private check `formation_check.py`), but the World does not hold it.
+- **Reconstructed from the exe, with probe 55:** the order of the setup's lineup writes:
+  1. load order;
+  2. the national pick;
+  3. the slot-mask rebuild `MLSetup_RebuildLineupsByKind` `0x1413338C0` (mask read from the exe);
+  4. the loan returns (mode 1 repair at the loan club, mode 3 rebuild at the owner).
+- **Club starting XIs:** 548 of 555.
+  - Exact for every club whose last write was the load (98 of 99), the slot-mask rebuild (117 of 117) or a return rebuild (201 of 202). The two misses hold the K3 residual players.
+  - Loss repairs: 132 of 137 (provisional repair rule).
+- **Provisional:**
+  - the bench order of rebuilt clubs (full maps 181 of 555);
+  - the August-start flag as a fixed input;
+  - the regulation test of the rebuild pass.
+- **Unresolved, not presented as the game's:** national and other non-club teams keep empty rosters and empty slot maps (0 of 104). Probe 55 located their pick: `MLSetup_PickNationalSquads` `0x141318D20` inside `Competition_MLSetup_BuildRankings`, one `NationalSquad_Build` `0x141318100` call per nation, ending in a mode 3 rebuild. It is not read; this is the K3 national-squad dependency, now with an address.
+- **New `shortcut:` rows** in section 12: the August-start flag, the regulation test, the bench order and the loss repair.

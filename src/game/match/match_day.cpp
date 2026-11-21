@@ -134,6 +134,12 @@ int SimPlayer::flag(int raw_pos) const {
 }
 
 std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t) {
+  std::array<int, 11> none;
+  none.fill(-1);
+  return auto_lineup(team, t, none);
+}
+
+std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, const std::array<int, 11>& keep) {
   const size_t n = team.roster.size();
   std::map<int, std::vector<Cand>> C;
   for (uint8_t p : team.pos) if (!C.count(p)) C[p] = candidates(team, p, t);
@@ -164,8 +170,15 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t) {
     std::array<int, 11> slots;
     slots.fill(-1);
     std::vector<bool> used(n, false);
-    int gk = 0;
-    for (int i = 0; i < 11; ++i) {
+    int gk = 0, locked = 0;
+    for (size_t k = 0; k < 11; ++k)  // kept starters (Lineup_AssignA's prefilled slots)
+      if (keep[k] >= 0 && size_t(keep[k]) < n && !used[size_t(keep[k])]) {
+        slots[k] = keep[k];
+        used[size_t(keep[k])] = true;
+        ++locked;
+        if (team.pos[k] == 0) gk = 1;
+      }
+    for (int i = 0; i < 11 - locked; ++i) {
       const int k = next_slot(slots, used);
       if (k < 0) continue;
       const int p = team.pos[size_t(k)];

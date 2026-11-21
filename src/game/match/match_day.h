@@ -35,6 +35,8 @@ struct SimTeam {
 
 // Team_AutoSelectLineup, mode 3: roster index per starting slot (-1 = empty).
 std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t);
+// The same with the starters `keep` holds (roster index per slot, -1 = open) locked in their slots; only the open slots are picked.
+std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t, const std::array<int, 11>& keep);
 
 struct MatchGoalsOut {
   pes::competition::MatchOutcome outcome = pes::competition::kDraw;

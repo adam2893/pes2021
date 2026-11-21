@@ -4,6 +4,7 @@
 #include <set>
 
 #include "competition/club_ranking.h"
+#include "ml/career_formations.h"
 #include "ml/career_population.h"
 #include "formats/pesdb/pesdb.h"
 #include "ml/career_values.h"
@@ -34,6 +35,14 @@ std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, c
   for (const auto& r : rows)
     if (const auto c = clubs.find(r.team_id); c != clubs.end()) c->second.roster.push_back(r.player_id);
   return clubs;
+}
+
+std::map<uint32_t, std::array<uint8_t, 11>> career_formation_positions(const pes::vfs::Vfs& vfs) {
+  const char* kTactics = "common/etc/pesdb/Tactics.bin";
+  const char* kSlots = "common/etc/pesdb/TacticsFormation.bin";
+  if (!vfs.exists(kTactics) || !vfs.exists(kSlots)) return {};
+  const auto tb = vfs.read(kTactics), sb = vfs.read(kSlots);
+  return pes::ml::formation_positions(pesdb::parse_tactics(tb.data(), tb.size()), pesdb::parse_tactic_slots(sb.data(), sb.size()));
 }
 
 std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,

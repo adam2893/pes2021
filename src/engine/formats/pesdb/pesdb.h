@@ -25,7 +25,7 @@ uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned wid
 
 constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
                  kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352, kDerbySize = 12,
-                 kAssignmentSize = 16, kCountrySize = 1420, kSpecialAssignmentSize = 16;
+                 kAssignmentSize = 16, kCountrySize = 1420, kSpecialAssignmentSize = 16, kTacticSize = 12, kTacticSlotSize = 12;
 
 struct Player {  // Player.bin record, 312 bytes
   uint32_t loan_owner = 0;     // +0x04, owning club team id, 0 = no loan (probable: probes 22/23)
@@ -118,6 +118,27 @@ struct SpecialPlayerAssignment {
   uint32_t kind = 0;       // +0xC
 };
 
+// Tactics.bin record, 12 bytes (two per team in vanilla: 1338 of them). The team loader FUN_1414F5120 keys them by team id and writes
+// each into one of the two tactic blocks of the team's formation record (+0x40 + 0xA0 * block). confirmed: both blocks' sliders equal
+// the creation dump for 659 of 659 teams (probe 52).
+struct Tactic {
+  uint32_t id = 0;       // +0, the key of its TacticsFormation rows
+  uint32_t team_id = 0;  // +4
+  uint32_t bits = 0;     // +8: bit 24 the block; sliders (each stored + 1): bits 4-7, 19-20, 8-11, 0-3, 21-22 (more flags, not used here)
+  int block() const { return int(bits >> 24 & 1); }
+};
+
+// TacticsFormation.bin record, 12 bytes: one formation slot of one tactic (66 per team in vanilla: 3 kinds x 11 slots x 2 blocks).
+// The loader writes the position code and the (x, y) pair of slot `slot` in sub-block `kind` (0, 1, 2) of the tactic's block.
+// confirmed: kind 0 of block 0 is the dump's formation positions (+0x40, 11 bytes) for 659 of 659 teams (probe 52).
+struct TacticSlot {
+  uint32_t tactic_id = 0;  // +0
+  uint32_t position = 0;   // +4: raw position code
+  uint8_t x = 0, y = 0;    // +8, +9
+  uint8_t slot = 0;        // dword +8 bits 16-19
+  uint8_t kind = 0;        // dword +8 bits 20-21
+};
+
 struct Country {  // Country.bin record, 1420 bytes (214 records)
   uint16_t id = 0;            // bits 10..18: the country id Team.bin bit 562 and Player.bin bit 233 use (probable: 102 of 102 nations)
   uint8_t region = 0;         // byte 4: 1 Asia, 2 Europe, 3 Africa, 4 North America, 5 South America, 6 Oceania (guess, from names)
@@ -165,5 +186,7 @@ std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
 std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);
 std::vector<Country> parse_countries(const uint8_t* data, size_t size);
 std::vector<SpecialPlayerAssignment> parse_special_assignments(const uint8_t* data, size_t size);
+std::vector<Tactic> parse_tactics(const uint8_t* data, size_t size);
+std::vector<TacticSlot> parse_tactic_slots(const uint8_t* data, size_t size);
 
 }  // namespace pes::pesdb

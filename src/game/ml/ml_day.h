@@ -32,6 +32,7 @@
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
 #include "competition/standings.h"
+#include "match/match_day.h"
 #include "team/condition_boost.h"
 #include "team/dev_sample.h"
 #include "team/development.h"
@@ -103,6 +104,10 @@ inline bool is_club_team(const Team& t) { return t.kind != 0 && !t.non_club && t
 // A squad ref as the game stores it at team +0x14C (index | PlayerRecord +0x30 id << 32), compacted to index | id << 16 (FINDINGS 2026-11-18).
 struct World;
 uint64_t squad_ref(const World& w, uint32_t idx);
+
+// The match sim's view of a team (roster values, formation positions and starting slots), as run_day hands it to sim_cpu_match and the
+// creation's lineup rebuilds (ml::build_creation_formations) to match::auto_lineup.
+pes::match::SimTeam sim_team(const World& w, const Team& t);
 
 struct Match {
   uint32_t record = 0;  // index in the match table (the order matches are played in)

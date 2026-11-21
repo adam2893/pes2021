@@ -7,3 +7,7 @@
 0x1414bb165	site	Derby_Array@ReadB	probable	no	a read of the packed Derby array edit+0x184B5E4 near Team_GetRelation 0x1414BB220 (immediate scan 2026-11-21)
 0x1414bbcbc	site	Derby_Array@ReadC	probable	no	a read of the packed Derby array edit+0x184B5E4 (immediate scan 2026-11-21; function not identified)
 0x143704e38	global	GameMode_ManagerPtr	probable	no	the game-mode manager object GameMode_GetCurrentManager returns; +0xF0 = mode id (0x13 UEFA_ML at run time, probe 8) (2026-11-21)
+0x1414ff263	site	Team_AutoSelectLineup@CopySlots	probable	no	the loop that copies the 40 result slots ([rbp + i*4 + 0x1C]) into formation +0x220; the only writer of the slot map in a mode 3 rebuild (probe 56 oracle trace, 2026-11-21)
+0x141505c30	site	Lineup_BenchEntryLess	guess	no	qsort comparator (no .pdata entry) Lineup_AssignB passes for its 12-byte bench entries {player, registered position, criterion 6 value} (2026-11-21); not read
+0x1414b60b8	site	EditDataOwner_Create@AllocSize	probable	no	mov edx, 0xE0: the owner object size, then Memory_AllocFrom, ctor 0x1414B57A0, pointer stored at 0x143705E10 (2026-11-21)
+0x141502df0	site	Lineup_AltPosition	guess	no	position code -> alternative position (result < 0xD used) in the Lineup_AssignB swap test; leaf without .pdata (2026-11-21); not read

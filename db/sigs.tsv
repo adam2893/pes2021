@@ -418,6 +418,7 @@ function	Random_MT_Wrapper	0x14140e0f0	0x14140e0f0	40 53 57 41 54 41 55 41 57 48
 function	Random_MT_Next	0x141413270	0x141413270	8B 81 C0 09 00 00 3D 70 02 00 00 0F 8C ?? ?? ?? ??
 function	GameMode_SetId	0x14149a570	0x14149a570	33 C0 83 FA 3D 0F 42 C2 89 81 F0 00 00 00
 function	GameMode_GetKind	0x14149f4f0	0x14149f4f0	8B 81 F0 00 00 00 33 C9 83 F8 3D 0F 43 C1
+function	EditDataOwner_InitObjects	0x1414b6f50	0x1414b6f50	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 8B F9 C7 44 24 40 14 00 00 00
 function	Competition_RegulationTable_LowerBound	0x1414b7fe0	0x1414b7fe0	4C 8B CA 48 B8 75 6E AF 25 87 B8 CA 14
 function	Competition_RegulationTable_GetOrBlank	0x1414bb000	0x1414bb000	40 53 48 83 EC 20 B8 FF FF 00 00 44 0F B7 C2
 function	Team_FindDerby	0x1414bb110	0x1414bb110	48 89 5C 24 20 55 56 57 41 54 41 56 48 83 EC 20 4C 8B F1
@@ -493,6 +494,7 @@ function	Lineup_CopyRoster	0x141503de0	0x141503de0	4C 89 4C 24 20 44 89 44 24 18
 function	Lineup_Context_Init	0x141504050	0x141504050	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 33 D2 41 B8 D0 09 00 00
 function	Lineup_VariantBetter	0x1415041a0	0x1415041a0	48 89 5C 24 10 48 89 6C 24 20 56 57 41 54 41 55 41 56
 function	Lineup_BuildVariant	0x141504e10	0x141504e10	80 F9 10 0F 83 ?? ?? ?? ?? 4C 89 4C 24 20
+function	Lineup_ResortCandidates	0x1415051c0	0x1415051c0	40 53 55 57 41 54 41 55 41 57 48 81 EC C8 00 00 00
 function	Player_AddFame	0x141508630	0x141508630	48 85 C9 74 ?? 8B 81 3C 01 00 00 44 8B C0
 function	MatchSim_PostMatchDraw	0x141508690	0x141508690	40 55 57 41 56 41 57 48 8B EC 48 83 EC 48
 function	Competition_Tie_FirstLegGoals	0x141509250	0x141509250	48 89 5C 24 08 57 48 83 EC 20 48 63 FA E8 ?? ?? ?? ??
@@ -725,10 +727,14 @@ site	Competition_Season_OrderUserLeague@ret_from_ShuffleTeams	0x141366b1b	0x1413
 site	Competition_Season_OrderUserLeague@Below5	0x141366b47	0x141366b47	48 8B CB 83 E1 01 48 03 CB 48 D1 E9
 site	Competition_SlotPick_FillCountry@loop_start	0x1413b80df	0x1413b80df	4C 8B 64 24 38 49 8B DC 48 8B BC 24 A0 00 00 00
 site	Competition_SlotPick_FillCountry@loop_next	0x1413b8208	0x1413b8208	48 83 C3 04 48 3B DD 0F 85 ?? ?? ?? ??
+site	EditDataOwner_Create@AllocSize	0x1414b60b8	0x1414b60b8	BA E0 00 00 00 48 8D 4C 24 40 E8 ?? ?? ?? ?? 48 89 44 24 48 48 85 C0 74 ?? 48 8B C8 E8 ?? ?? ?? ?? 90 48 89 05 ?? ?? ?? ?? EB ??
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??
 site	Derby_Array@ReadA	0x1414b8c26	0x1414b8c26	E4 B5 84 01 66 0F 1F 44 00 00 33 C9
 site	Derby_Array@ReadB	0x1414bb165	0x1414bb165	E4 B5 84 01 4C 8D 44 24 60 C7 44 24 60 FF FF FF FF
 site	Derby_Array@ReadC	0x1414bbcbc	0x1414bbcbc	E4 B5 84 01 33 D2 41 B8 60 09 00 00
+site	Team_AutoSelectLineup@CopySlots	0x1414ff263	0x1414ff263	88 84 19 20 02 00 00 FE C2 80 FA 28
+site	Lineup_AltPosition	0x141502df0	0x141502df0	83 C1 FE 83 F9 08 77 ?? 48 63 C1 48 8D 15 ?? ?? ?? ?? 8B 8C 82 38 2E 50 01
+site	Lineup_BenchEntryLess	0x141505c30	0x141505c30	44 8B 19 41 81 FB FF 00 00 00 75 ??
 site	Random_ShuffleTeams@Below	0x14152cd70	0x14152cd70	8B D8 48 8B CF 49 2B CF 48 C1 F9 02
 site	Competition_TeamList_SortByValueDesc@ret_from_TeamKey	0x14152dedc	0x14152dedc	44 0F B6 F0 44 89 75 48 48 8D 45 48
 site	ML_UserClub_ConditionBoost@PlayerDraw	0x14153ed80	0x14153ed80	66 0F 6E C0 0F 5B C0 F3 0F 58 C6 F3 41 0F 5F C4

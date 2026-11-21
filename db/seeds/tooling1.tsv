@@ -4,3 +4,5 @@
 0x1403fb2e0	Memory_Free	probable	no	(ptr): Memory_FreeTo with kind 0 (disassembly 2026-11-21)
 0x14152f320	Lineup_ScoreOwnerData	guess	no	called in Lineup_ScoreCandidates scoring; leads (through 0x1414BB2A0) to the EditData owner sub-objects +0x30, +0x50, +0x58 (emulation trace 2026-11-21); not read
 0x1414c1330	MLData_EntryTest	guess	no	(object, &index): index >= 2 returns false, else reads the object; faults in the emulation on the EditData owner +0x50 object (2026-11-21); not read
+0x1414b6f50	EditDataOwner_InitObjects	probable	no	allocates the EditData owner objects through Memory_AllocFrom: +0x48 EditData (0x1877068), +0x50 (0x40258, ctor 0x1414C5040), +0x60 (0x260554, ctor 0x1414BCE10), +0x68 (0x40, ctor 0x1414EEC30), then sets +0x30 = 1 (disassembly 2026-11-21)
+0x1415051c0	Lineup_ResortCandidates	guess	no	re-sorts one position candidate list (mode argument 2 when the bench count is reached in Lineup_AssignB) (2026-11-21); not read

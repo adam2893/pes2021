@@ -176,7 +176,7 @@
 0x141500a60	Lineup_FinaliseA	guess	no	final step 1 of Team_AutoSelectLineup_Core; not read
 0x141500bb0	Lineup_AssignA	probable	no	prefills locked slots from the settings (none for CPU teams), then Lineup_SearchVariants (read)
 0x141500d30	Lineup_FinaliseB	guess	no	final step 2 of Team_AutoSelectLineup_Core; not read
-0x141500ef0	Lineup_AssignB	guess	no	main assignment pass (6.4 KB); not read
+0x141500ef0	Lineup_AssignB	probable	no	the bench builder of Team_AutoSelectLineup_Core (probe 56 oracle: writes the 29 bench slots of the result array; the XI comes from Lineup_SearchVariants): rounds over the 11 formation slots picking the Nth candidate of each slot position with per-position and per-group quotas and an alternative-position swap test (0x141502DF0, Lineup_CandidateLess), list re-sort at the bench count (0x1415051C0 mode 2), qsort of the bench entries with comparator 0x141505C30, then the unused players in roster order (decompile read 2026-11-21, not ported)
 0x141503da0	Lineup_PositionCheck	guess	no	used by Lineup_CriterionValue for goalkeeper/other checks; not read
 0x141509930	Position_GroupIndex	guess	no	position code -> group used for the wing factor in Lineup_CriterionValue; not read
 0x141503420	Lineup_SlotPriority	probable	no	float32: 100 minus, per available unused player who can play the slot position, 1/(open slots that player can fill); used to pick the next slot (goalkeeper first, ties to the later slot) (read)

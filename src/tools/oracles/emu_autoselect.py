@@ -24,9 +24,21 @@ from unicorn.x86_const import (UC_X86_REG_RSP, UC_X86_REG_RCX, UC_X86_REG_RDX, U
 
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = lambda k: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None
-exe, dump, ebase, team_id = args[0], args[1], int(args[2], 16), int(args[3])
+exe = args[0]
+SNAP = opt('--snapshot')  # probe 56 directory (snap56.ps1): every captured range is mapped at its address, no synthetic owner/manager
 X = open(exe, 'rb').read()
-E = bytearray(open(dump, 'rb').read())
+ranges = []  # (name, va, size, file)
+if SNAP:
+    team_id = int(args[1])
+    for line in open(SNAP + '/manifest.txt', encoding='utf-8', errors='replace'):
+        c = line.rstrip('\r\n').split('\t')
+        if len(c) >= 5 and c[3].endswith('.bin'):
+            ranges.append((c[0], int(c[1], 16), int(c[2], 16), SNAP + '/' + c[3]))
+    ed = next(r for r in ranges if r[0] == 'editdata')
+    ebase, E = ed[1], bytearray(open(ed[3], 'rb').read())
+else:
+    dump, ebase, team_id = args[1], int(args[2], 16), int(args[3])
+    E = bytearray(open(dump, 'rb').read())
 pe = struct.unpack_from('<I', X, 0x3C)[0]
 ns, oh = struct.unpack_from('<H', X, pe + 6)[0], struct.unpack_from('<H', X, pe + 20)[0]
 IB = struct.unpack_from('<Q', X, pe + 24 + 24)[0]
@@ -43,11 +55,33 @@ for s in secs:
     mu.mem_map(va, size)
     mu.mem_write(va, X[rp:rp + min(rs, size)])
     if vs > rs: bss.append((va + rs, va + vs, s[0].rstrip(b'\0').decode()))
+mapped = set()
+for s_ in secs:
+    for pg in range((IB + s_[2]) // PAGE, (IB + s_[2] + al(max(s_[1], s_[3]))) // PAGE): mapped.add(pg)
+mapped.add(IB // PAGE)
+
+
+def ensure(lo, hi):  # map the missing pages of [lo, hi)
+    pg = lo // PAGE
+    while pg * PAGE < hi:
+        if pg in mapped:
+            pg += 1
+            continue
+        start = pg
+        while pg * PAGE < hi and pg not in mapped:
+            mapped.add(pg)
+            pg += 1
+        mu.mem_map(start * PAGE, (pg - start) * PAGE)
+
+
+for name, va, size, f in ranges:
+    if name == 'editdata': continue
+    ensure(va, va + size)
+    mu.mem_write(va, open(f, 'rb').read()[:size])
 for k, base in (('--data', 0x1434F0000), ('--rdata', 0x1427E0000)):
     if opt(k): mu.mem_write(base, open(opt(k), 'rb').read())
 # EditData
-EB = ebase & ~(PAGE - 1)
-mu.mem_map(EB, al(len(E) + (ebase - EB)))
+ensure(ebase, ebase + len(E))
 TEAMS, TSZ, FORM, FSZ = 0xADF4BC, 0x690, 0xC4CA0C, 600
 u32 = lambda o: struct.unpack_from('<I', E, o)[0]
 nteams = u32(0xD0BCEC)
@@ -60,24 +94,26 @@ if '--reset' in sys.argv:
     for k in range(40): E[f_off + 0x220 + k] = k if k < n else 0xFF
 mu.mem_write(ebase, bytes(E))
 # owner object and its global pointer
-OWNER = 0x10000000
-mu.mem_map(OWNER, PAGE)
-mu.mem_write(OWNER + 0x48, struct.pack('<Q', ebase))
-mu.mem_write(0x143705E10, struct.pack('<Q', OWNER))
+OWNER = 0x6F0010000000
+if not SNAP:
+    mu.mem_map(OWNER, PAGE)
+    mu.mem_write(OWNER + 0x48, struct.pack('<Q', ebase))
+    mu.mem_write(0x143705E10, struct.pack('<Q', OWNER))
 # game-mode manager (GameMode_GetCurrentManager 0x14149A470 returns the pointer at 0x143704E38): only +0xF0, the mode id, is given:
 # 0x13 (UEFA_ML, kind 9), the value probe 8 read at run time (FINDINGS 2026-11-04 "Mode kind", confirmed). Other reads are logged.
-MGR = 0x11000000
-mu.mem_map(MGR, PAGE)
-mu.mem_write(MGR + 0xF0, struct.pack('<I', 0x13))
-mu.mem_write(0x143704E38, struct.pack('<Q', MGR))
+MGR = 0x6F0011000000
+if not SNAP:
+    mu.mem_map(MGR, PAGE)
+    mu.mem_write(MGR + 0xF0, struct.pack('<I', 0x13))
+    mu.mem_write(0x143704E38, struct.pack('<Q', MGR))
 # stack, context, return guard
-STK = 0x20000000
+STK = 0x6F0020000000
 mu.mem_map(STK, 0x200000)
-RET = 0x30000000
+RET = 0x6F0030000000
 mu.mem_map(RET, PAGE)
 mu.mem_write(RET, b'\xf4')  # hlt
 # Thread block for the stack probe (__chkstk reads gs:[0x10], the stack limit): StackBase +8, StackLimit +0x10, the emulated stack.
-TEB = 0x50000000
+TEB = 0x6F0050000000
 mu.mem_map(TEB, PAGE)
 mu.mem_write(TEB + 8, struct.pack('<QQ', STK + 0x200000, STK))
 mu.mem_write(TEB + 0x30, struct.pack('<Q', TEB))  # NT_TIB.Self
@@ -86,7 +122,7 @@ TEB_LO, TEB_HI = TEB, TEB + PAGE
 log = {'bss': {}, 'owner': set(), 'unmapped': [], 'import': [], 'writes_outside': set(), 'crt': {}}
 # Import slots: the file holds name RVAs (hint/name entries); the loader fills them at run time. Each slot gets a stub address; calls of
 # the C runtime functions below, whose behaviour the C standard fixes, are carried out on the registers; any other import stops the run.
-STUB = 0x40000000
+STUB = 0x6F0040000000
 mu.mem_map(STUB, 0x10000)
 mu.mem_write(STUB, b'\xc3' * 0x10000)  # ret
 iat_lo, iat_hi = 0x14252F000, 0x142531000
@@ -126,6 +162,8 @@ def on_read(uc, acc, addr, size, val, ud):
 
 
 def on_write(uc, acc, addr, size, val, ud):
+    if '--trace-slots' in sys.argv and form_lo + 0x220 <= addr < form_lo + 0x258:
+        log.setdefault('slot_writes', []).append((hex(uc.reg_read(UC_X86_REG_RIP)), hex(addr - form_lo), size, val & ((1 << (8 * size)) - 1)))
     if ebase <= addr < ebase + len(E) and not (team_lo <= addr < team_hi or form_lo <= addr < form_hi):
         log['writes_outside'].add(addr - ebase)
 
@@ -157,7 +195,7 @@ def on_stub(uc, addr, size, ud):
 
 # The game's allocator (heap objects behind a TLS-guarded one-time init) is replaced by a deterministic aligned bump allocator; frees
 # are ignored. Allocation does not feed the algorithm (only addresses change), so this is a stated substitution, not a value.
-HEAP = 0x60000000
+HEAP = 0x6F0060000000
 mu.mem_map(HEAP, 0x4000000)
 heap_top = [HEAP]
 ALLOC = {0x1403FB240: ('alloc', UC_X86_REG_RCX, UC_X86_REG_RDX),  # wrapper: (size, align)
@@ -180,10 +218,28 @@ def on_alloc(uc, addr, size, ud):
     uc.reg_write(UC_X86_REG_RSP, sp + 8)
 
 
+WATCH = int(opt('--watch'), 16) if opt('--watch') else None  # log writes to [WATCH, WATCH + 0xA0) by code address
+from unicorn.x86_const import UC_X86_REG_RBP
+
+
+def on_copy(uc, addr, size, ud):  # the slot copy loop of Team_AutoSelectLineup: where its source array is
+    log['copy_src'] = hex(uc.reg_read(UC_X86_REG_RBP) + 0x1C)
+
+
+mu.hook_add(UC_HOOK_CODE, on_copy, begin=0x1414FF25E, end=0x1414FF25E)
+
+
+def on_watch(uc, acc, addr, size, val, ud):
+    if WATCH is not None and WATCH <= addr < WATCH + 0xA0:
+        log.setdefault('watch', []).append((hex(uc.reg_read(UC_X86_REG_RIP)), (addr - WATCH) // 4, val & ((1 << (8 * size)) - 1)))
+
+
+mu.hook_add(UC_HOOK_MEM_WRITE, on_watch)
 for a in ALLOC:
     mu.hook_add(UC_HOOK_CODE, on_alloc, begin=a, end=a)
 BLANK = int(opt('--blank') or '0', 16)  # .bss 0x1437F47F8 (blank roster-slot fields), not captured: run with 0 and with ffffffff
-mu.mem_write(0x1437F47F8, struct.pack('<I', BLANK))
+if not SNAP or opt('--blank'):
+    mu.mem_write(0x1437F47F8, struct.pack('<I', BLANK))
 mu.hook_add(UC_HOOK_MEM_READ, on_read)
 mu.hook_add(UC_HOOK_MEM_WRITE, on_write)
 mu.hook_add(UC_HOOK_MEM_UNMAPPED, on_unmapped)
@@ -216,6 +272,17 @@ print('ended at', hex(stopped), 'error', err)
 print('emulated slots', list(got))
 print('dump slots    ', list(dump_slots))
 print('XI equal', got[:11] == dump_slots[:11], ' all 40 equal', got == dump_slots)
+if '--trace-slots' in sys.argv:
+    from collections import Counter
+    w = log.get('slot_writes', [])
+    print('slot writes', len(w), 'by site', Counter(x[0] for x in w).most_common())
+    for x in w[-60:]: print('  ', x)
+print('slot result array', log.get('copy_src'))
+if WATCH is not None:
+    from collections import Counter
+    w = log.get('watch', [])
+    print('watched writes', len(w), Counter(x[0] for x in w).most_common())
+    for x in w[:120]: print('  ', x)
 print('bss reads', {hex(k): v for k, v in sorted(log['bss'].items())})
 print('owner reads (offsets)', sorted(hex(x) for x in log['owner']))
 print('unmapped', log['unmapped'][:5])

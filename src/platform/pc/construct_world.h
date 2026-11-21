@@ -1,0 +1,57 @@
+// Constructor integration K5w (docs/ml-constructor-plan-2026-11-20.md section 17): assembles a Master League World from the constructor
+// stages K1-K5a and, for what they do not build yet, from a base World loaded from a dump. The result is a hybrid World: every
+// compare_worlds field carries its provenance, and nothing constructed is ever replaced by a dump value.
+//
+// Order (the game's initialization order): the pesdb load (players and teams from the files, the entry table, the load-time regulation table,
+// the venue tables), then the setup steps the stages port (team records and club ranking, squads and loans, formations), then the dump-sourced
+// groups K5b-K8 have not replaced (live regulation state, the season build's fixtures and calendar, the national ranking, drawn player state
+// the stages leave as stand-ins, finance beyond the budgets).
+//
+// Phases are kept apart: the 214-record load-time regulation table is returned in ConstructedWorld::load_regulations and never written to
+// World::regs / reg_words, which hold the 199-record creation-time table (dump-sourced until K5b ports the transition).
+#pragma once
+#include <cstdint>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "ml/ml_day.h"
+#include "ml/regulation_table.h"
+#include "ml/world_diff.h"
+#include "vfs/vfs.h"
+
+namespace pes::platform {
+
+enum class Source {
+  Files,    // constructed from the game files and the exe by a ported rule
+  Derived,  // computed from constructed state (the user flag from the club argument, the budgets from constructed players)
+  StandIn,  // set by a constructor stage as a declared placeholder (the stage's `provisional` set); kept, never replaced by the dump
+  Dump,     // taken from the base World, pending a later stage
+};
+const char* source_name(Source s);
+
+struct ConstructedWorld {
+  pes::ml::World world;
+  std::map<std::string, Source> provenance;  // every compare_worlds field name -> its source
+  std::map<std::string, std::string> pending;  // dump-sourced field -> the stage that replaces it ("K5b", "K6", ...)
+  std::vector<pes::ml::Regulation> load_regulations;  // the load-time table (214 records on vanilla), not part of the World
+  std::vector<std::string> notes;            // declared fallbacks and anything not copied
+  std::vector<std::string> issues;           // validation failures (empty = the World is consistent)
+  bool ok() const { return issues.empty(); }
+  // compare_worlds' provisional set: the stand-in fields (so a placeholder difference is not reported as unexplained)
+  std::set<std::string> stand_ins() const;
+};
+
+// club: Team.bin id of the user club. seed: kept for K7 (nothing in K1-K5a draws). base: the World the dump-sourced groups come from (the
+// creation boundary of the same club and settings). The budget level is a user setting the stages do not read yet; it is taken from base.
+ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base);
+
+// Structural checks on a World: handles index their teams, rosters and slots point at existing players, matches at existing teams.
+std::vector<std::string> validate_world(const pes::ml::World& w);
+
+// Per field: source, and its comparison with a reference (compare_worlds); then the summary: fields by source, the share genuinely
+// reconstructed (Files + Derived) and, separately, the share equal to the reference.
+std::string provenance_report(const ConstructedWorld& c, const pes::ml::WorldDiff& d);
+
+}  // namespace pes::platform

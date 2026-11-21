@@ -335,3 +335,54 @@ Load-time tables from the files and the exe, each checked against probe 54 (`Com
 - **New shortcuts:** the competition-to-key mapping (`0x1414CB030` not read), the owner word 0x16, and stadium availability (section 12).
 - **Not yet wired into the host World:** the three tables feed `career_team_files` (entry keys, league keys) only. Filling `regs`, `reg_words`, `reg_teams`, `league_keys` and `venue` from them is a later step.
 - **Dependency for K5b:** every post-setup dump holds 199 regulation records against the 214 loaded, so the setup removes 15 (`Competition_RegulationTable_RebuildFromList` `0x14126F7E0`, section 15). K5b builds that from this table.
+
+## 17. K5w delivered: the integration foundation (2026-11-21)
+
+`platform::construct_world(vfs, exe, club, seed, base)` (`src/platform/pc/construct_world.{h,cpp}`) assembles a World from the constructor stages K1–K5a, in the game's initialization order: the pesdb load (files, entry table, load-time regulation table, venue tables), then the ported setup steps (team records and club ranking, players, squads and loans, formations), then the declared dump-sourced groups. Every later stage replaces dump-sourced groups here. No stage adds a parallel assembly path.
+
+**Rules:**
+- Every `compare_worlds` field has a provenance: `files`, `derived`, `stand-in` (a stage's declared placeholder, kept as built) or `dump` (copied from the base World, with the stage that replaces it).
+- A constructed value is never replaced by a dump value.
+- References in dump-sourced groups (player indices, team handles) are copied only when the record orders agree; otherwise the group stays empty and is declared.
+- Phases stay apart: the 214-record load-time regulation table is in `ConstructedWorld::load_regulations`, and `World::regs` / `reg_words` keep the base's 199-record creation table until K5b.
+
+**Host:** `pes_host --data <dir> --construct <base dump> <club id>` builds, validates and prints the provenance report. Its output starts with `HYBRID WORLD ... not a native career`, and it runs no season. The dump-based host paths are unchanged.
+
+**Result on probe 52 (Arsenal run 1), `tests/game/construct_world_test.cpp` and ctest `construct_host`:**
+
+| Source | Fields | Equal to probe 52 |
+|---|---|---|
+| files | 41 | 35 |
+| derived | 3 | 3 |
+| stand-in | 11 | 0 |
+| dump | 46 | 46 (copies) |
+
+- **Reconstructed** (files + derived): 44 of 101 fields (43.6%).
+- **Equal to the reference:** 84 of 101 fields (83.2%).
+- The two shares are separate: the 46 dump fields match because they are copies, not because they are reconstructed.
+- **Constructed fields that differ** are only the documented ones. The test fails on any other.
+  - K3: players 61470 and 117642 (`player.team0`, `loan_owner`, `loan_end`, `post_draw`).
+  - K4: `team.roster` 555 of 659 and `team.slots` 426 of 659. These are the 104 non-club teams whose pick is not ported, plus the loss repairs, the user club's mode 1 rebuild and the two K3 clubs.
+- **Perturbation checks:**
+  - a constructed field changed in the base does not reach the constructed World;
+  - a dump-sourced field changed in the base is taken over and stays declared as dump;
+  - a change on either side is reported against that field.
+
+**Remaining dump dependencies, by the stage that removes them:**
+- **K5b:**
+  - fields `competition.regs`, `reg_words`, `reg_teams`, `reg2_teams`, `league_keys` and `ranking.nation`;
+  - the work: the 214 → 199 transition (`Competition_MLSetup_SelectRegulations`, `BuildEntryTables`, `CopyToLiveTable`, `Competition_Setup_BuildTeamsCompetition`, `Competition_RegulationTable_RebuildFromList`, `RefreshTable`; section 15) and the national ranking writer (not located).
+- **K6:**
+  - the 6,345 match records (`match.*`), `calendar.events`, `calendar.day_matches`, `calendar.event_first` and `competition.next_entrants`;
+  - the work: the first `Competition_Season_BuildSeason` at 1 July;
+  - also the renewal thresholds (`renewal.*`), which are filled by the session's first renewal call.
+- **K7:**
+  - the 11 stand-ins: `player.morale`, `contract_year`, `contract_month`, `growth`, `age_adj`, `f14a`, `f148`, `dev.phase`, `dev.bucket`, `dev.progress`, `dev.user_club`;
+  - and `squad_meter`;
+  - all drawn from the seed or read.
+- **K8:**
+  - the user setup: `calendar.date`, `year`, `day` (the user league's start; the creation date is also a `shortcut:` inside `construct_world`), `finance.*` except the two budgets (fans, objectives, entries, the level setting), and `user_history.size`.
+- **Open in the constructed groups** (not dump-sourced):
+  - the national and special squads and their slot maps (K3/K4 dependency, `NationalSquad_Pick` `0x1413162E0`);
+  - the mode 1 loss repair;
+  - the two K3 players.

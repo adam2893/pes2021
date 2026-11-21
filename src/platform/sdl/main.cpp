@@ -18,6 +18,7 @@
 #include "formats/ftex/ftex.h"
 #include "group_cli.h"
 #include "season_cli.h"
+#include "construct_cli.h"
 #include "ml_cli.h"
 #include "vfs/vfs.h"
 
@@ -145,6 +146,14 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--knockouts") == 0) knockouts = argv[i + 1];
         if (std::strcmp(argv[i], "--continental") == 0) continental = argv[i + 1];
     }
+    for (int i = 1; i + 2 < argc; ++i)
+        if (std::strcmp(argv[i], "--construct") == 0) {  // headless: --data <dir> --construct <base dump> <club id> (hybrid World, K5w)
+            if (!data_dir) {
+                std::fprintf(stderr, "--construct needs --data <dir>\n");
+                return 2;
+            }
+            return pes::platform::run_construct(data_dir, argv[i + 1], uint32_t(std::strtoul(argv[i + 2], nullptr, 10)), 1);
+        }
     for (int i = 1; i + 2 < argc; ++i)
         if (std::strcmp(argv[i], "--ml-days") == 0) {  // headless: --data <dir> --ml-days <dump> <n>
             if (!data_dir) {

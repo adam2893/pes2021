@@ -2883,3 +2883,13 @@ Static reads (Ghidra), setter mapping by emulation (`src/tools/oracles/tab_sette
 - Result: `ml::build_venue_table` equals probe 54 on 52 of 52 stadium ids and 470 of 470 pairs, in order (stadium, kind, weight and the 10-bit field). **confirmed** on vanilla. Three mutations are caught.
 
 **Host:** `career_team_files` now takes its league keys from the built regulation table, replacing the bits 143–144 shortcut. The three tables are not yet loaded into the host World.
+
+## 2026-11-21: K5w constructor integration: the hybrid World (Track C)
+
+`platform::construct_world` assembles the World from K1–K5a and declares every other field group as dump-sourced, with the stage that replaces it. Plan section 17 has the field-by-field split.
+- On probe 52 (Arsenal run 1), 44 of 101 `compare_worlds` fields are reconstructed (43.6%) and 84 of 101 equal the reference (83.2%).
+- The 46 dump-sourced fields are copies. The 11 stand-ins are the stages' declared placeholders.
+- The only constructed differences are the documented K3/K4 ones.
+- The World validates: handles, roster and slot indices, match teams.
+- `pes_host --construct` prints the same report, marked as a hybrid World.
+- No new game addresses. **confirmed** as a reporting result. This is not a claim of a native constructor.

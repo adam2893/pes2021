@@ -29,4 +29,9 @@ build (use `nice -n 19`). Output derived from the exe goes under `private-refere
   (mov, xor, lea, register copies, add/sub), named from the file name table `0x1434D66F0`.
 - `direct_callers.py <exe> <va> ...` (no capstone): direct E8 callers and their .pdata function.
 - `func_displacements.py <exe> <va> ...`: the large memory displacements (EditData field offsets) a function uses.
+- `function_report.py <exe> <va>`: one report per function joining the graph, seeds (names, ports, struct fields matched by offset;
+  an offset match is a candidate, any struct with that field offset is listed), RIP-relative data and strings, immediates, FINDINGS
+  lines and saved decompiles. About 1 s per function.
+- `reach.py <exe> <va>`: the functions reachable by direct calls (leaves without .pdata walked to their ret) with their globals, import
+  calls and indirect calls; used to plan emulation runs.
 - `strxref.py <exe> <text> ...` (no capstone): string addresses (ASCII and UTF-16) and the RIP-relative lea/mov that reference them.

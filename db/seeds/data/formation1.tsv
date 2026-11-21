@@ -6,3 +6,4 @@
 0x1414b8c26	site	Derby_Array@ReadA	probable	no	a read of the packed Derby array edit+0x184B5E4 (immediate scan 2026-11-21; the function is not identified, likely a Team_FindDerby user)
 0x1414bb165	site	Derby_Array@ReadB	probable	no	a read of the packed Derby array edit+0x184B5E4 near Team_GetRelation 0x1414BB220 (immediate scan 2026-11-21)
 0x1414bbcbc	site	Derby_Array@ReadC	probable	no	a read of the packed Derby array edit+0x184B5E4 (immediate scan 2026-11-21; function not identified)
+0x143704e38	global	GameMode_ManagerPtr	probable	no	the game-mode manager object GameMode_GetCurrentManager returns; +0xF0 = mode id (0x13 UEFA_ML at run time, probe 8) (2026-11-21)

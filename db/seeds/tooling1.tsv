@@ -1,0 +1,6 @@
+0x1403fb240	Memory_Alloc	probable	no	(size, align): thread-safe one-time init of the global allocator (TLS epoch check), then Memory_AllocFrom(&9, size, align); reached through a thunk, no direct callers (disassembly 2026-11-21)
+0x1403fb410	Memory_AllocFrom	probable	no	(&heap kind, size, align): heap object table [kind * 64] (kind 0 -> 1), alignment raised to a size-class minimum, calls the heap vtable +0x10; retries after 0x1403FB860 on failure (disassembly 2026-11-21)
+0x1403fb5b0	Memory_FreeTo	probable	no	(&heap kind, ptr): kind 0 frees nothing found; else heap table [kind * 64] then 0x1403FB4F0 (disassembly 2026-11-21)
+0x1403fb2e0	Memory_Free	probable	no	(ptr): Memory_FreeTo with kind 0 (disassembly 2026-11-21)
+0x14152f320	Lineup_ScoreOwnerData	guess	no	called in Lineup_ScoreCandidates scoring; leads (through 0x1414BB2A0) to the EditData owner sub-objects +0x30, +0x50, +0x58 (emulation trace 2026-11-21); not read
+0x1414c1330	MLData_EntryTest	guess	no	(object, &index): index >= 2 returns false, else reads the object; faults in the emulation on the EditData owner +0x50 object (2026-11-21); not read

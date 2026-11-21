@@ -1,4 +1,8 @@
 # kind	name	addr	sig_addr	sig   (sigs.py make; PES2021.exe 58964c5a...; sig matches once at sig_addr)
+function	Memory_Alloc	0x1403fb240	0x1403fb240	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 8B DA 48 8B F9 44 8B 05 ?? ?? ?? ??
+function	Memory_Free	0x1403fb2e0	0x1403fb2e0	48 83 EC 28 48 8B D1 C7 44 24 38 00 00 00 00
+function	Memory_AllocFrom	0x1403fb410	0x1403fb410	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 56 48 83 EC 20 8B 19
+function	Memory_FreeTo	0x1403fb5b0	0x1403fb5b0	44 8B 01 33 C0 45 85 C0 74 ?? 48 8B 05 ?? ?? ?? ??
 function	BallPlayer_StructureCopy	0x1404161e0	0x1404161e0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 0F 10 02 48 8B F9
 function	MatchControlUpdate	0x140423000	0x140423000	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 48 8B DA 48 8B 49 28
 function	AngleBetweenPositions	0x140439ef0	0x140439ef0	48 83 EC 28 F3 0F 10 4A 08 F3 0F 10 59 08
@@ -431,6 +435,7 @@ function	Team_IdFromHandle	0x1414bdb20	0x1414bdb20	83 CA FF 8B C1 C1 E0 0E 81 F9
 function	PlayerSearch_PositionIdxToField	0x1414c0220	0x1414c0220	33 C0 83 F9 0D 0F 4C C1 48 8D 0D ?? ?? ?? ??
 function	Player_GetTeamSlot	0x1414c0430	0x1414c0430	49 63 00 83 F8 03 7C ?? 8B 05 ?? ?? ?? ??
 function	Player_SetTeamSlot	0x1414c04d0	0x1414c04d0	48 63 02 83 F8 03 7D ?? 48 8D 0C 81
+function	MLData_EntryTest	0x1414c1330	0x1414c1330	48 63 02 4C 8B C1 83 F8 02 7C ?? 32 C0
 function	TacticBlock_GetSlotPosition	0x1414c61d0	0x1414c61d0	45 0F B6 C8 45 84 C0 74 ?? 41 83 E9 01 74 ?? 41 83 F9 01 75 ?? 80 FA 0B 73 ?? 0F B6 C2 0F B6 44 08 42
 function	TacticBlock_SetSlotXY	0x1414c65e0	0x1414c65e0	45 0F B6 D1 45 84 C9 74 ?? 41 83 EA 01 74 ?? 41 83 FA 01 75 ?? 80 FA 0B 73 ?? 0F B6 C2 48 8D 14 41
 function	TacticBlock_SetSlotPosition	0x1414c6650	0x1414c6650	45 0F B6 D1 45 84 C9 74 ?? 41 83 EA 01 74 ?? 41 83 FA 01 75 ?? 80 FA 0B 73 ?? 0F B6 C2 44 88 44 08 42

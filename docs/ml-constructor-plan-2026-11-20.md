@@ -292,3 +292,26 @@ Formation positions and starting slots from the files and the exe (`ml::formatio
   - the regulation test of the rebuild pass.
 - **Unresolved, not presented as the game's:** national and other non-club teams keep empty rosters and empty slot maps (0 of 104). Probe 55 located their pick: `MLSetup_PickNationalSquads` `0x141318D20` inside `Competition_MLSetup_BuildRankings`, one `NationalSquad_Build` `0x141318100` call per nation, ending in a mode 3 rebuild. It is not read; this is the K3 national-squad dependency, now with an address.
 - **New `shortcut:` rows** in section 12: the August-start flag, the regulation test, the bench order and the loss repair.
+
+## 15. K5 read pass and scope (2026-11-21)
+
+Static read (Ghidra) of the load-time entry-table builder and the creation-path functions; no code yet. K5's World targets already exist: `regs`, `reg_words`, `reg2_teams`, `league_keys`, `nation_ranking`, `venue` (`club_ranking` was built in K2).
+
+| Function | Size | What it does (probable, decompile) | Inputs | Verify against |
+|---|---|---|---|---|
+| `Pesdb_BuildEntryTable` `0x1414F6E20` (load) | 2.7 KB | the 123 key lists at EditData +0xD0BD04: teams by category through table `0x14297D090` (0→none, 1→5, 2→69, 3→70, 4→71, 5→72, 6→73, 7→75, 8→none, 9→74); a national team without a category key gets its confederation key (2→0, 5→1, 6→2, 4→3, 3/7→4), a non-national club of a confederation-5 country key 75; CompetitionEntry rows by competition key (`0x1414CB030`), first competition to claim a key wins; side table +0x184C538 (count +0x184DB18) for rows with byte +10; aggregates 76 = 2+3, 77 = 5+6, 78 = 0..4, 79 = 87 keys (`0x14297D0E0`), 80 = 78+77+79 | Team.bin, Country.bin, CompetitionEntry.bin, exe tables | probe 54 (Run entry, load state) |
+| `Competition_RegulationLoader_BuildTable` `0x1414F1480` (load) | 3.0 KB | the 300-slot regulation table (0x314 bytes per row) from Competition.bin, CompetitionEntry.bin and CompetitionRegulation.bin through `Competition_RegulationLoader_ParseRecord` | the three files | probe 54 |
+| `Competition_MLSetup_SelectRegulations` `0x141264880` | 0.35 KB | mode 0x13 (UEFA ML): every loaded regulation passing `Competition_ML_SkipRegulation` and `Competition_ML_IsExcludedRegulationId` (both ported in November) into the setup list | regulation table | probe 52 |
+| `Competition_MLSetup_BuildEntryTables` `0x1412687A0` | 0.66 KB | for each selected league regulation of kind 1, 5 or 6 with a key below 0x7B: its teams from the entry table key (count, `SetTeamAt`) | entry table | probe 52 |
+| `Competition_MLSetup_CopyToLiveTable` `0x14126F000` | 2.0 KB | copies the setup list into the live table (19 callees, mostly regulation accessors) | setup list | probe 52 |
+| `Competition_Setup_BuildTeamsCompetition` `0x14126BE60` | 2.0 KB | team mapping (`MapAllTeams`, `MapTeam`) and value-sorted team lists (`Competition_TeamList_CopySortedByValue`) | teams, entry table | probe 52 |
+| `Competition_RegulationTable_RebuildFromList` `0x14126F7E0` | 1.9 KB | the live table from the list; also national-roster emptying, the user club division swap and one loan clear (part read in K3) | live list, players | probe 52 |
+| `Competition_MLSetup_RefreshTable` `0x141269380` | 0.1 KB | `0x1414BBE60` and `0x1414BC680(edit, 2)`, keeping +0xD0BCF8/+0xD0BCFC | | |
+
+Not yet located: the national ranking writer (EditData +0x167348C) and the venue table builders (the pesdb loaders `0x1414F4A80` StadiumOrder, `0x1414F5080` StadiumWeight are candidates).
+
+First `Competition_Season_BuildSeason`: probe 52's log orders Run entry, `BUILDSEASON date 2020-07-01 day 181`, then the first `ML_DayDriver`; its only static caller is `Competition_Season_EventDriver` (no static callers: a task). So the first season build runs after the setup, at 1 July, before the creation boundary: K6.
+
+**Scope:** about 12 KB of code plus the record parser; no new World field groups; no VM probe needed (probe 54 holds the load state, probe 52 the creation state). That is above one stage's comfortable size, so the proposal is a split:
+- **K5a, load-time tables** (entry table, regulation table, venue tables), checked against probe 54. It retires the K2 shortcuts for pool keys, nation keys and the league-key test.
+- **K5b, creation-path changes** (selection, entry tables, live copy, team competition, rebuild, refresh, national ranking), checked against probe 52.

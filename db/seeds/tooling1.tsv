@@ -12,3 +12,8 @@
 0x141318c30	NationalSquadPicker_Create	guess	no	makes the object Competition_MLSetup_BuildRankings passes to MLSetup_PickNationalSquads (2026-11-21); not read
 0x1414f4500	Pesdb_LoadPlayers	guess	no	step of the pesdb load sequence that calls Pesdb_LoadPlayerRecord per Player.bin record (2026-11-21); not read
 0x1415234e0	Player_UpdateDerivedState	guess	no	run on every player by MLSetup_PickNationalSquads and also from Player_LoadDerivedFields and Competition_Season_BuildSeason (2026-11-21); not read
+0x1403842a0	Json_GetMember	probable	no	(json value, const char* key) -> member value; the match-constant readers call it 3,285 times; type byte at value +8 (disassembly 2026-11-21)
+0x1403841e0	Json_GetIndex	probable	no	(json value, index in edx) -> element value; thunk to 0x1403841F0 (disassembly 2026-11-21)
+0x140384750	Json_ToDouble	probable	no	json value -> double in xmm0 by its type byte; the readers store the result with cvtsd2ss as a 4-byte float (2026-11-21)
+0x140384810	Json_ToInt	guess	no	json value -> integer; the readers store the result as a 4-byte integer (294 fields) (2026-11-21)
+0x1403846d0	Json_ToBool	guess	no	json value -> bool through a jump table on the type byte; the readers store one byte (265 fields) (2026-11-21)

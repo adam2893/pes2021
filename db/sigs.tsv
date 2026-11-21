@@ -1,4 +1,7 @@
 # kind	name	addr	sig_addr	sig   (sigs.py make; PES2021.exe 58964c5a...; sig matches once at sig_addr)
+function	Json_GetMember	0x1403842a0	0x1403842a0	40 53 80 79 08 00 48 8B DA 0F 84 ?? ?? ?? ??
+function	Json_ToBool	0x1403846d0	0x1403846d0	48 0F BE 41 08 83 F8 07 77 ?? 4C 8D 05 ?? ?? ?? ??
+function	Json_ToDouble	0x140384750	0x140384750	0F BE 51 08 85 D2 74 ?? 83 EA 01 74 ?? 83 EA 01 74 ?? 83 EA 01 74 ?? 83 FA 02 75 ?? 80 39 00 74 ?? F2 0F 10 05 ?? ?? ?? ??
 function	Memory_Alloc	0x1403fb240	0x1403fb240	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 8B DA 48 8B F9 44 8B 05 ?? ?? ?? ??
 function	Memory_Free	0x1403fb2e0	0x1403fb2e0	48 83 EC 28 48 8B D1 C7 44 24 38 00 00 00 00
 function	Memory_AllocFrom	0x1403fb410	0x1403fb410	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 56 48 83 EC 20 8B 19

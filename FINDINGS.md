@@ -2840,3 +2840,10 @@ Bounded, read-only. No implementation change.
 - `MLSetup_PickNationalSquads` `0x141318D20` calls `NationalSquad_Pick` `0x1413162E0` (3.7 KB, 27 callees, 91 reachable functions) once per team of class 0x4000000, then `0x1415234E0` on every player. The pick clears the roster with `Team_ClearRoster` `0x1412FD200`, appends with `Team_Squad_Append`, sets each player's slot and runs `Team_AutoSelectLineup`; it uses `Date_Today`, `Date_DaysBetween`, the game-mode manager and eight indirect calls. The K3 site `0x1412FD22E` is inside `Team_ClearRoster`: the same builder, not a later step.
 - `0x141318100` (seeded `NationalSquad_Build`) is a different routine: the user's national squad (EditData +0x1798AC8, 23 refs; players with state 4 replaced). The seed is corrected.
 - The probe 56 snapshot is probably enough for an oracle (the pick recomputes from player data and writes the rosters); the pick's first argument is an object made by `0x141318C30`, so its constructor has to run under emulation too. Not tried. Scope: a milestone of about the bench's size or larger.
+
+## 2026-11-21: match constant schemas, first pass (Track B, tooling; details in docs/gameplay-discovery-2026-11-21.md)
+
+- The match-constant readers (`0x141E50000`-`0x141EA0000`) parse each module's development JSON with `Json_GetMember` `0x1403842A0`, `Json_GetIndex` `0x1403841E0` and three conversions (`Json_ToDouble` `0x140384750` stored as a float, `Json_ToInt` `0x140384810`, `Json_ToBool` `0x1403846D0`). The catalogue (`src/tools/analysis/json_schema.py`) lists 1,927 field stores in 84 readers with path, type, width and offset. **confirmed** mechanics (disassembly).
+- A shipped `.o` section of `common/match/constant/*.bin` is the runtime struct minus its first 8 bytes, padded to 16: 515 of 515 typed fields of 18 name-assigned sections pass. **confirmed** for those 18.
+- 28 of 227 sections are assigned with independent evidence (size, types, names); the rest need array and sub-structure handling in the walker (deferred).
+- Correction to the discovery note of the same day: `ball.o` and the other sections said to be missing are shipped (an early parse clipped their names).

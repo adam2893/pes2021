@@ -109,3 +109,5 @@
 0x14126ff30	Competition_MLSetup_Run late step on +0x1787A9C; role not determined (2026-11-20)
 0x1412f2fe0	only caller of 0x14133DF70 (Finance_InitClub with budget reset); not read (2026-11-20)
 0x1415a17ce	thunk (not a catalogued function start) that jumps through a pointer filled at run time; Finance_Player_Value calls it on rating / stored rating (guess powf); not resolved
+0x141e50000	range bound only: start of the code range json_schema.py scans for the match-constant readers, not a function
+0x141ea0000	range bound only: end of the code range json_schema.py scans for the match-constant readers, not a function

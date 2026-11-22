@@ -517,7 +517,8 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
      - K6d is done: the step order and the venue default are read from code. The creation build is exact on a second club's career (probe 60, Argentine league) and on the constructed World of both careers (plan section 25).
      - K1 correction is done: the user-region inputs of the player population are read (plan section 26).
      - K6e is done: the build's fixture records, round lists and competition lists are derived from the World and exact on probes 58-60; the player discipline block is documented for S1 (plan section 27).
-     - Next: the S1 shortcut inventory (for review), then K7.
+     - The S1 shortcut inventory is written (plan section 28: 119 items, 6 P0, 63 P1, 50 P2) and awaits review.
+     - Next: S1 in the approved order, then K7.
 
 **Gate E — Milestone 9a, Mac management UI:** Native macOS club/league selection for **all actually supported** data; career creation, squad, fixtures/results/tables, transfers/contracts, advancing days/seasons, save/load and reproducible state. Until milestone 11, simulated results are clearly identified as headless, not playable matches. Save/load uses the host's own versioned save format of `ml::World` plus the RNG state, not the game's EditData; loading a save must reproduce the same following days as never having saved.
 

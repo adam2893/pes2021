@@ -807,3 +807,188 @@ All except F come from fixture filing and `Competition_Season_OnCompetitionEnter
 **F** stays K8 (calendar state).
 
 **Result.** Every EditData region the creation build writes is now exact against three careers, read and checked (A, B, C, E); assigned to K8 (F); or documented and assigned (D). The derived lists are computed, not stored, so they must be recomputed if a later stage needs them natively.
+
+## 28. S1 shortcut inventory (2026-11-22, for review)
+
+**What this is.** Every unresolved shortcut, fitted rule, placeholder and dump dependency, grouped by the game mechanism behind it, so one root cause is investigated once. Sources:
+- the 104 `shortcut:` markers in `src/` and `tests/`;
+- the port rows that are not exact (39 behavioural, 1 free) or that list unported branches (31);
+- the constructor's stand-in and dump-sourced fields;
+- the open items of sections 23 to 27.
+
+Nothing was changed while building this inventory.
+
+**Priorities:**
+- P0: known incorrect behaviour, a state mismatch, or a critical dump dependency.
+- P1: a behaviour-affecting approximation or an unverified original mechanism.
+- P2: a harmless difference, unreachable on vanilla data, or optional compatibility.
+
+**Status words:**
+- *open*: work is needed;
+- *assign*: the item belongs to K7 or K8, and only its dependency is recorded here;
+- *keep*: it already matches the game or is unreachable;
+- *resolved*: only the marker remains;
+- *separate track*: compatibility work, kept apart from fidelity.
+
+**Counts by group and priority:**
+
+| Group | P0 | P1 | P2 |
+|---|---|---|---|
+| G1 constructor setup | 5 | 14 | 8 |
+| G2 creation regulations | 0 | 2 | 4 |
+| G3 creation build | 0 | 11 | 6 |
+| G4 day loop | 0 | 33 | 8 |
+| G5 season switch | 1 | 3 | 1 |
+| G6 loader | 0 | 0 | 2 |
+| G7 tools | 0 | 0 | 18 |
+| G8 compatibility | 0 | 0 | 3 |
+
+**Checklist:**
+
+| Group | Pri | Where | Item | Owner | Offline | Status / resolution |
+|---|---|---|---|---|---|---|
+| G1 constructor setup | P0 | `calendar.events, event_first, renewal.*, next_entrants` | dump-sourced; writers not traced | setup (owner not assigned) | yes | open: trace the writers, then assign |
+| G1 constructor setup | P0 | `calendar.year/date/day, finance.*, user_history` | dump-sourced in the constructed World | K8 | yes | assign K8 |
+| G1 constructor setup | P0 | `finance.wage (probe 60)` | starting wage budget 421,375 vs 438,838 (transfer budget equal) | finance/budget constructor | yes | open: read the budget squad (career_starting_budgets) (plan section 26) |
+| G1 constructor setup | P0 | `generator state S0` | the BuildSeason generator state comes from the probe log | K7 (setup draws before BuildSeason) | yes | assign K7 |
+| G1 constructor setup | P0 | `stand-ins (construct_world)` | player morale, contract year/month, growth, age_adj, f14a, f148, club164, dev phase/bucket/progress/user_club | K7 (setup draws) | yes (read) / generator needs S0 | assign K7 |
+| G1 constructor setup | P1 | `ranking.nation` | dump-sourced (rule ported, strengths need national squads) | K4 national squads | yes | open |
+| G1 constructor setup | P1 | `squad_meter` | dump-sourced | K7 | yes | assign K7 |
+| G1 constructor setup | P1 | `src/game/ml/career_budgets.h:41` | budget squad from user clubs of probe 52 only | K2 budgets | yes | open: port the setup loan and transfer steps |
+| G1 constructor setup | P1 | `src/game/ml/career_formations.cpp:52` | mode-1 rebuild not read (132 of 137 XIs) | K4 formations | yes (needs a pre-return state for the oracle) | open: read mode 1 / Lineup_AssignB |
+| G1 constructor setup | P1 | `src/game/ml/career_formations.h:43` | +0x1795D25 calendar flag taken as true | K8 calendar | yes | assign K8 (calendar-type read) |
+| G1 constructor setup | P1 | `src/game/ml/career_squads.cpp:65` | loan end moved to the half-year close (fit 144 of 145) | K3 squads | yes | open: read the half-year loan-end step |
+| G1 constructor setup | P1 | `src/game/ml/career_teams.cpp:51` | stadium id 0 becomes 29 | K2 teams | yes | open: fitted (3 AFC clubs), read the stadium fallback |
+| G1 constructor setup | P1 | `src/game/ml/venue_table.cpp:13` | available-stadium set not read | K5a venue | yes | open: read 0x1414FEB50 resource (affects modded stadiums) |
+| G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:68` | extra-team branch, order within a key, no team-variant ranking | K3 population | yes | open: read 0x1412659C0 setup +0x7C branch |
+| G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:89` | deleted set = PlayerDeleteList.bin only | K3 population | yes | open: read the second deleted list (owner +0x50) |
+| G1 constructor setup | P1 | `src/platform/pc/construct_world.cpp:94` | creation date fixed to 2020-07-01 (August start) | K8 calendar | yes | assign K8: the user league calendar type |
+| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:116` | vanilla club order inferred from dumps | K2 teams | yes | open: same root cause as the line above |
+| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:16` | ML team set = Team.bin minus 10 teams (from a dump) | K2 teams | yes | open: read the ML team-map code |
+| G1 constructor setup | P1 | `team.roster / team.slots / player loans` | K3/K4 gaps: 104 rosters, 233 slot maps, 2 loans differ from the dump | K3/K4 | yes | open (no effect on the creation build on two careers) |
+| G1 constructor setup | P2 | `src/engine/formats/pesdb/pesdb.h:67` | team class bits chosen among candidates | K2 teams | yes | resolved 2026-11-22 (Pesdb_LoadTeams read, e6aac57): remove the stale marker |
+| G1 constructor setup | P2 | `src/game/competition/club_ranking.h:130` | heap fallback not verified | K2 ranking | yes | open |
+| G1 constructor setup | P2 | `src/game/ml/career_population.h:71` | reserve-pair newface flag | K1 population | yes (needs +0x62C in team data) | open (vanilla unreachable; matters for modded reserve sides) |
+| G1 constructor setup | P2 | `src/game/ml/career_teams.h:53` | own_fake_slots = 1 as in every dump | K2 teams | yes | open: read the +0x1789466 writer |
+| G1 constructor setup | P2 | `src/game/ml/career_values.h:55` | std::pow for the value exponent (unreached at creation) | K2 values | yes | open: identify the run-time function |
+| G1 constructor setup | P2 | `src/game/ml/initial_budgets.h:22` | squads under 16 | K2 budgets | yes | keep (reads heap past the array; never seen) |
+| G1 constructor setup | P2 | `src/platform/pc/career_files.cpp:157` | competition-to-key map via the kick-off table (equal on vanilla) | K5a entry keys | yes | open: read 0x1414CB030 |
+| G1 constructor setup | P2 | `src/platform/pc/career_files.cpp:74` | special clubs are exe immediates written as constants | K3 population | yes | open: read 0x141264F70 |
+| G2 creation regulations | P1 | `src/game/competition/season_select.h:32` | year bump skips on LastBumpDate | K6a include vector | yes | open: the global is named (Competition_SeasonEvents_LastBumpDate), its value is not read |
+| G2 creation regulations | P1 | `src/game/ml/regulation_table.h:32` | w300 bits 0-15 = 0x16 taken from a dump | K5a regulation table | yes | open: read the owner +0x50 field (value equal in every dump) |
+| G2 creation regulations | P2 | `src/game/competition/fixtures.h:136` | table index >= 300 blank, parent cycle | competition library | yes | keep (matches the game) |
+| G2 creation regulations | P2 | `src/game/competition/season_select.h:38` | two runtime-only conditions | K6a include vector | yes | open (no shipped row needs it) |
+| G2 creation regulations | P2 | `src/game/ml/regulation_setup.cpp:39` | SetTeamAt not read | K5b | yes | open: read SetTeamAt (no vanilla list exceeds 48) |
+| G2 creation regulations | P2 | `src/game/ml/regulation_table.cpp:126` | child of a missing main skipped | K5a regulation table | yes | keep (the game crashes on that input) |
+| G3 creation build | P1 | `calendar day row 365` | overlaps calendar state changed in BuildSeason | K8 | yes | assign K8 |
+| G3 creation build | P1 | `src/game/competition/fixtures.h:117` | knockout override lists, double byes, final rules | competition library | yes | open |
+| G3 creation build | P1 | `src/game/competition/league_order.h:63` | pre-sorts not ported | competition library | yes | open |
+| G3 creation build | P1 | `src/game/competition/league_order.h:72` | team-rating key supplied by the caller | competition library | yes | open |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:123` | Helper54510 user-club skip flag | K6b entrants | yes (read); verification needs an edited capture | open: model EditData +0x17893F4 |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:139` | association limit and league-association drop | K6b entrants | yes (read); verification needs an edited capture | open: port Helper53890, FUN_1413540D0 |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:213` | super-cup source check and fix-ups | K6b entrants | yes (read); verification needs an edited capture | open: port 0x141544680 check and fix-ups |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:224` | reg 7 filters and fill | K6b entrants | yes (read); verification needs an edited capture | open: port UEFA filter, user skip, rank fill |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:248` | ICC eligibility zone 3 not read | K6b entrants | yes | open: read zone-3 eligibility of FUN_1415773E0 |
+| G3 creation build | P1 | `src/game/ml/season_creation.cpp:67` | Match::venue defaults to -1 outside creation (game: 0) | day loop records | yes | open: needs approval of a C2 baseline change |
+| G3 creation build | P1 | `user_region groups 2, 4, 5, 6` | read and unit-tested, no career reference | K1 population | needs a career dump of another confederation | open (verification only) |
+| G3 creation build | P2 | `"a builder with no record fails"` | OnCompetitionEntered for types 1/3 only when records were filed | K6e | yes | open: read BuildLeague / BuildKnockout return |
+| G3 creation build | P2 | `LinkRounds round-1 bye branch, 0x14134A540 split byte` | not ported, no effect at creation | K6e | yes | open |
+| G3 creation build | P2 | `player +0xF0 discipline block` | read in part, not ported (host has no per-competition discipline) | discipline subsystem | yes | open (unscheduled) |
+| G3 creation build | P2 | `src/game/competition/fixtures.h:89` | 16-entry / 13000-record overflow | competition library | yes | open (no shipped league hits it) |
+| G3 creation build | P2 | `src/game/competition/league_order.h:35` | record walk for pool clubs | competition library | yes | open |
+| G3 creation build | P2 | `src/game/competition/league_order.h:52` | xorshift path only (other RNG in modes 0/1) | competition library | yes | open |
+| G4 day loop | P1 | `Player_UpdateDerivedState (July path)` | runs for keys 10-13; check its port on the July path | season switch | yes | open: verify |
+| G4 day loop | P1 | `behavioural ports (39) and roster_add (free)` | see db/seeds/ports fidelity column; transfers are approximate by decision | per row | mostly | open: rank per row inside G4/G5 |
+| G4 day loop | P1 | `src/game/competition/fixtures.h:95` | group builder not read | competition library | yes | open: read 0x1413F3C30 / 0x1413F40F0 |
+| G4 day loop | P1 | `src/game/competition/knockout_draw.h:29` | places from the input order | competition library | yes | open: needs the group standings (simulated groups) |
+| G4 day loop | P1 | `src/game/competition/reg106_pick.h:8` | eligibility taken as true; user league kind 5 branch | competition library | read only (relocated) | open: read FUN_1415774C0 |
+| G4 day loop | P1 | `src/game/ml/competition_rules.cpp:324` | final leg rule from the date list | competition rules | yes | open: evaluate IsSingleLegRound from the row |
+| G4 day loop | P1 | `src/game/ml/day_competitions.cpp:199` | European-place replacement in the playoff not ported | day competitions | yes | open |
+| G4 day loop | P1 | `src/game/ml/day_competitions.cpp:279` | season-end draws not read | day competitions | yes | open: read the season-end draws |
+| G4 day loop | P1 | `src/game/ml/day_competitions.cpp:284` | next-round draws only for regs 4 and 6 | day competitions | yes | open: read DrawByRegulation |
+| G4 day loop | P1 | `src/game/ml/day_competitions.cpp:353` | restored draw keeps the input order; reg 7 holder from the loaded list | day competitions | yes | open |
+| G4 day loop | P1 | `src/game/ml/day_competitions.cpp:797` | association key and user-qualification branch | day competitions | yes | open: read the association key and the user-qualification branch |
+| G4 day loop | P1 | `src/game/ml/day_competitions.cpp:871` | reg 2 draws without the list | day competitions | yes | open: needs the season chain |
+| G4 day loop | P1 | `src/game/ml/day_competitions.cpp:95` | period-12 split leagues on the day loop | day competitions | yes | open: port FUN_141343D70 |
+| G4 day loop | P1 | `src/game/ml/day_competitions.cpp:987` | mode-0x14 branch and unrecorded cup final | day competitions | yes | open |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:144` | window +0x1789474 not read | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:176` | substitutes not tracked | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:199` | CPU stored starters stand for played entries | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:224` | draw order per roster, opponent squad untouched | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:256` | final XI stands for played entries | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:267` | stored XI plays 90 minutes | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:304` | one draw, effect not modelled | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:317` | draw only, effect not read | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:409` | window start and user match squads ignored | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:437` | gate byte +0x1787A4E taken as set | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:472` | draw only | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:547` | settlement: item 0 scaling, pending expense, loanee wages | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:55` | one-sample rule | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:604` | appearance count rule unverified | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.cpp:637` | star/named side term taken as 1.0 | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P1 | `src/game/ml/ml_day.h:18` | no injuries from matches, stamina loss, form or results kept | match engine | partly | assign: match engine (milestone 11) |
+| G4 day loop | P1 | `src/game/ml/user_finance.cpp:192` | key 5 rows and the tier id list | finance | yes | open: read FUN_140EC2F00 |
+| G4 day loop | P1 | `src/game/ml/user_finance.cpp:221` | prize window not modelled | finance | yes | open: model the window and +0x230 filter |
+| G4 day loop | P1 | `src/game/team/condition_boost.h:32` | trait-10 branch unmodelled | day loop | yes | open: read the trait-10 branch |
+| G4 day loop | P2 | `src/game/competition/group_draw.h:40` | super cup without a champion | competition library | yes | open |
+| G4 day loop | P2 | `src/game/competition/match_sim.h:52` | leg-1 special case | match sim | read only (relocated, never run) | open: read 0x144ADC450 |
+| G4 day loop | P2 | `src/game/ml/competition_rules.cpp:101` | rows past the first not read | competition rules | yes | open (unreachable with 3+ clubs) |
+| G4 day loop | P2 | `src/game/ml/day_competitions.cpp:1027` | pick uses the step-start state | day competitions | yes | open |
+| G4 day loop | P2 | `src/game/ml/day_competitions.cpp:466` | creation day of the CL groups assumed | day competitions | yes | open |
+| G4 day loop | P2 | `src/game/ml/ml_day.cpp:191` | interim post-match write | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
+| G4 day loop | P2 | `src/game/ml/player_event.cpp:32` | heap-sort fallback as stable_sort | player events | yes | keep (unreachable under 127) |
+| G4 day loop | P2 | `src/game/team/dev_sample.h:5` | user flag passed instead of a handle compare | day loop | yes | open |
+| G5 season switch | P0 | `src/game/ml/winter_switch.cpp:56` | winter switch draws, user club untouched, contracts unchanged | winter switch | yes | open: the winter switch draws are not the game's |
+| G5 season switch | P1 | `src/game/ml/continental_next.cpp:27` | incomplete league gives its stored list | continental lists | yes | open: port FUN_141546C70 branch |
+| G5 season switch | P1 | `src/game/ml/season_lists.cpp:192` | split group stage not filed by the day driver | season lists | yes | open: port Competition_Playoff_BuildSplit |
+| G5 season switch | P1 | `src/game/ml/season_switch.cpp:375` | contract month from other players of the club | K8 calendar | yes | assign K8 (league calendar) |
+| G5 season switch | P2 | `src/game/competition/worldcup_draw.h:9` | rating sort for non-ML kinds | competition library | yes | keep (other game kinds only) |
+| G6 loader | P2 | `src/engine/formats/pesdb/pesdb.cpp:227` | string slot length from the next language | pesdb | yes | open |
+| G6 loader | P2 | `src/platform/pc/editdata.cpp:364` | first leg = previous match record | loader | yes | open: read 0x141510B30 |
+| G7 tools | P2 | `src/platform/group_cli.cpp:185` | any league of the area, not only its first. | CLI harness | yes | open (probe replay CLIs; the ml path supersedes them) |
+| G7 tools | P2 | `src/platform/group_cli.cpp:325` | group counts from the list size (reg 8: ties of 2, reg 15: 4 groups per half, reg 9: group | CLI harness | yes | open (probe replay CLIs; the ml path supersedes them) |
+| G7 tools | P2 | `src/platform/season_cli.cpp:114` | association = Team.bin country; the game keys league clubs by their league's country (cont | CLI harness | yes | open (probe replay CLIs; the ml path supersedes them) |
+| G7 tools | P2 | `src/platform/season_cli.cpp:122` | draws of unported code (reg 105/107 pool step plus 7 unattributed draws) are skipped by co | CLI harness | yes | open (probe replay CLIs; the ml path supersedes them) |
+| G7 tools | P2 | `src/tools/analysis/contdraw24.py:11` | Team_InvalidHandle compared by value, real compare is id+index fields FUN_1414cdbe0: leagu | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/contdraw24.py:48` | edit dump ends before the reg count at +0xD0BCF4; stop at id 0 | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/day37.py:102` | the game compares the player's team with the user's team handle | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/days38.py:118` | assumes no later match in the span changes that stamina again. | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/days38.py:84` | recovers over the whole span to the next dump (probe 38 span 3 fits 2 or 3 days), upgrade  | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/events33.py:9` | the rating fallback (no flagged bench player) is approximated by the first bench player. | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/groupdraw27.py:10` | Team_InvalidHandle compared by value, real compare is id+index fields | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/groupdraw27.py:33` | edit dump ends before the reg count at +0xD0BCF4; stop at id 0 | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/matchday36.py:141` | first leg = the previous match record (id - 1), as in probe 36 | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/analysis/msvcsort.py:63` | heap path not emulated exactly (only reached on pathological inputs); fall back to stable  | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/ghidra_apply_names.py:13` | names removed from the db stay in the project; recreate the clone to drop them. | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/ghidra_apply_names.py:14` | struct fields (fields table) are not applied as Ghidra types; do it when a struct is neede | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/save_crypt.py:29` | random.seed() drops leading zero words, which changes init_by_array; never seen | tools | yes | open (analysis scripts only; no game behaviour) |
+| G7 tools | P2 | `src/tools/sigs.py:24` | functions with a duplicate body get no signature; anchor them through a unique caller when | tools | yes | open (analysis scripts only; no game behaviour) |
+| G8 compatibility | P2 | `src/engine/vfs/vfs.h:24` | DpFileList.bin not parsed | compatibility | yes | separate track |
+| G8 compatibility | P2 | `src/engine/vfs/vfs.h:26` | Data folder archives only | compatibility | yes | separate track (LiveCPK / sider) |
+| G8 compatibility | P2 | `src/platform/pc/exe_tables.h:76` | tables at the pinned build only | compatibility | yes | separate track (other exe builds) |
+
+**Proposed implementation order (for approval; no shortcut code changes until approved):**
+1. **P0, constructor and offline, no C2 effect.**
+   - The probe 60 wage budget (finance/budget constructor).
+   - Trace the writers of `calendar.events`, `event_first`, `renewal.*` and `next_entrants`, and assign their owners.
+   - The winter switch draws (`winter_switch.cpp`; this moves C2, so it comes with a baseline proposal).
+2. **P0 dependencies, recorded only.** The stand-ins and S0 (K7), and calendar, finance and user history (K8). They are implemented in K7 and K8, not S1.
+3. **P1, constructor rules read but not ported, or fitted:**
+   - team map and club order (`team_keys.cpp`);
+   - the loan-end step;
+   - the formations' mode 1;
+   - the stadium 0 -> 29 fallback;
+   - the regulation owner word;
+   - the available-stadium set;
+   - the extra-team branch.
+
+   All offline, checked against probes 52-60.
+4. **P1, creation-build branches** (`creation_entrants.cpp`: user-club skip, association limit, super-cup checks, reg 7 filters, ICC zone 3). Read offline. Verification needs one edited-entry capture (one VM probe covering all five).
+5. **P1, day loop and season switch** (`ml_day.cpp`, `day_competitions.cpp`, `user_finance.cpp`, `continental_next.cpp`, `season_lists.cpp`, the host-wide venue default). Each one moves C2, so each comes with its evidence, the before/after diffs and a baseline proposal for your approval. Grouped by mechanism:
+   - the duty window +0x1789474 and the user-match squads (5 markers);
+   - played entries and substitutes (4);
+   - the settlement items (2);
+   - competition progressions (10).
+6. **P2:** the rest, plus the stale marker at `pesdb.h:67` (resolved in e6aac57).
+
+Compatibility (other exe builds, DpFileList, LiveCPK and sider overrides) stays a separate track.

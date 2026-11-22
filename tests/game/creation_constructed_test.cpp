@@ -1,12 +1,12 @@
-// K6d: the creation BuildSeason (ml::run_creation_build) on the constructed World (platform::construct_world, base = probe 58's BuildSeason
-// entry dump) against probe 58's BuildSeason return dump, with a dependency report: the constructed inputs that differ from the entry dump,
+// K6d: the creation BuildSeason (ml::run_creation_build) on the constructed World (platform::construct_world, base = the probe's BuildSeason
+// entry dump) against the probe's BuildSeason return dump, for probe 58 (Arsenal) and probe 60 (club 139, Argentine league), with a dependency report: the constructed inputs that differ from the entry dump,
 // the fields still taken from the dump, and every output difference with the inputs it depends on. Needs PES_DATA and PES_PRIVATE (77
 // otherwise).
 //
 // The build reads two dump-sourced inputs: calendar.year (season_date; K8) and the generator state S0 (from the probe log; the setup draws
 // before BuildSeason are K7). The match and day tables are dump-sourced too but empty at BuildSeason entry. Measured 2026-11-22: the
-// constructed inputs differ from the dump in player.team0, loans, post_draw, team.roster and team.slots (K3, K4) and in the stand-ins, and
-// none of these changes the build's output on probe 58 (observed, not shown to hold for other careers).
+// constructed inputs differ from the dump in player.team0, loans, post_draw, team.roster and team.slots (K3, K4) and in the stand-ins, on
+// probe 60 also in the user-region states (K1), and none of these changes the build's output on either career (observed, not proven).
 //
 // Asserted:
 //   - control: the same build on the dump World ends at S1;
@@ -35,16 +35,15 @@ using namespace pes;
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
-int main() {
-  const char* data = std::getenv("PES_DATA");
-  const char* priv = std::getenv("PES_PRIVATE");
-  if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
-  const std::string dir = std::string(priv) + "/probe58/";
+// One career: probe number and its user club's Team.bin id. Returns false when the probe's files are missing.
+static bool check(const char* data, const char* priv, int probe, uint32_t club) {
+  const std::string P = std::to_string(probe), dir = std::string(priv) + "/probe" + P + "/";
   auto slurp = [](const std::string& p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {}); };
-  const auto bsd = slurp(dir + "edit58_bs.bin"), rtd = slurp(dir + "edit58_ret.bin");
-  if (bsd.empty() || rtd.empty()) { std::printf("probe 58 missing: skipped\n"); return 77; }
+  const auto bsd = slurp(dir + "edit" + P + "_bs.bin"), rtd = slurp(dir + "edit" + P + "_ret.bin");
+  if (bsd.empty() || rtd.empty()) { std::printf("probe %d missing: skipped\n", probe); return false; }
+  std::printf("== probe %d (club %u)\n", probe, club);
   std::array<uint32_t, 4> s0{}, s1{};
-  std::ifstream lg(dir + "run58.log");
+  std::ifstream lg(dir + "run" + P + ".log");
   for (std::string l; std::getline(lg, l);)
     for (auto [tag, dst] : {std::pair{"S0 ", &s0}, std::pair{"S1 ", &s1}})
       if (l.rfind(tag, 0) == 0) { std::istringstream in(l.substr(3)); for (auto& v : *dst) { std::string x; in >> x; v = uint32_t(std::stoul(x, nullptr, 16)); } }
@@ -54,7 +53,7 @@ int main() {
   t.derbies = platform::read_derbies(data);
   vfs::Vfs v;
   v.mount_game(data);
-  const auto c = platform::construct_world(v, exe, 101, 1, base);  // probe 58: Arsenal (Team.bin id 101)
+  const auto c = platform::construct_world(v, exe, club, 1, base);
   CHECK(c.ok());
 
   // Inputs: the constructed World against the entry dump.
@@ -73,7 +72,11 @@ int main() {
     if (src == platform::Source::Dump) std::printf(" %s (%s)", field.c_str(), c.pending.count(field) ? c.pending.at(field).c_str() : "?");
   std::printf("\n");
   // The documented constructor gaps (construct_world_test kKnownDiff and the stand-ins), measured 2026-11-22.
-  const std::set<std::string> kInputDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots"};
+  std::set<std::string> kInputDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots"};
+  // Probe 60 (an Argentine user club): the population's user-region inputs (platform::CareerUser) default to Arsenal's, so 32 newface
+  // players swap states 2 and 3 and 28 special-club players swap states 2 and 4; their fame, wage and the user's wage budget follow (K1
+  // shortcut, plan section 12; measured 2026-11-22).
+  if (probe == 60) kInputDiff.insert({"dev.state", "player.wage", "player.f13c", "player.w13c_other", "finance.wage"});
   for (const auto& f : in_diff) if (!kInputDiff.count(f)) std::printf("FAIL new input difference %s\n", f.c_str());
   CHECK(in_diff == kInputDiff);
 
@@ -116,6 +119,15 @@ int main() {
       for (const auto& f : d.fields) if (f.field == "competition.reg_teams") return &f; return nullptr; }();
     CHECK(rt && !rt->same());
   }
+  return true;
+}
+
+int main() {
+  const char* data = std::getenv("PES_DATA");
+  const char* priv = std::getenv("PES_PRIVATE");
+  if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
+  if (!check(data, priv, 58, 101)) return 77;  // probe 58: Arsenal (Team.bin id 101)
+  check(data, priv, 60, 139);                  // probe 60: club 139 of the Argentine league (reg 30)
   std::printf(fails ? "FAILED\n" : "creation_constructed ok\n");
   return fails ? 1 : 0;
 }

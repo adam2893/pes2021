@@ -1,4 +1,5 @@
-// K6b: the creation BuildSeason's stored entrant lists (ml/creation_entrants.h) against probes 58 and 59 (Arsenal, 1 July 2020), replayed
+// K6b: the creation BuildSeason's stored entrant lists (ml/creation_entrants.h) against probes 58 and 59 (Arsenal, 1 July 2020) and 60 (an
+// Argentine club, K6d), replayed
 // from each run's generator state at BuildSeason entry (S0). Probe 58: the lists at BuildSeason return (FillEntrantLists has copied the stored
 // lists). Probe 59: the StoreEntrants log (every stored list as written). Both: the generator state after the entrant phase equals the logged
 // state of the first fixture draw (PickMatchSlot 0x14154EC4B), so every entrant draw is accounted for. Then rule checks on edited entry data.
@@ -94,12 +95,12 @@ int main() {
   auto t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   t.derbies = platform::read_derbies(data);
 
-  for (int probe : {58, 59}) {
+  for (int probe : {58, 59, 60}) {  // 60: another user club (K6d)
     const std::string dir = std::string(priv) + "/probe" + std::to_string(probe) + "/";
     const auto bs = slurp(dir + "edit" + std::to_string(probe) + "_bs.bin");
     const auto ret = slurp(dir + "edit" + std::to_string(probe) + "_ret.bin");
     const Log L = read_log(dir + "run" + std::to_string(probe) + ".log");
-    if (bs.empty() || ret.empty()) { std::printf("probe %d missing: skipped\n", probe); return 77; }
+    if (bs.empty() || ret.empty()) { std::printf("probe %d missing: skipped\n", probe); if (probe == 60) continue; return 77; }
     const ml::World w = platform::load_ml_world(bs);
     competition::Xorshift128 rng;
     rng.s = L.s0;
@@ -114,6 +115,7 @@ int main() {
       std::printf("  draws: built %zu, logged %zu, first difference at %zu (built %u, logged %u)\n", bounds.size(), L.bounds.size(), i,
                   i < bounds.size() ? bounds[i] : 0u, i < L.bounds.size() ? L.bounds[i] : 0u);
     }
+    if (const ml::Team* u = w.user_team()) std::printf("probe %d user club: id %u, country %d\n", probe, u->handle >> 14, int(u->country));
     std::printf("probe %d: %zu lists, generator at the first fixture draw: %s\n", probe, got.lists.size(), rng.s == L.first_fixture ? "equal" : "DIFFERENT");
     size_t equal = 0, total = 0;
     auto cmp = [&](int reg, const std::vector<uint32_t>& want) {
@@ -123,7 +125,7 @@ int main() {
       equal += ok;
       if (!ok) std::printf("  reg %d differs (%zu built, %zu reference)\n", reg, it == got.lists.end() ? 0 : it->second.size(), want.size());
     };
-    if (probe == 59) {
+    if (probe != 58) {
       // every StoreEntrants call, in order (the step's own order: leagues, cups, super cups, 7, 3, 2 and its ties, 5, 105, 107, then CONMEBOL)
       std::vector<int> order;
       for (const auto& [reg, l] : L.stores) { cmp(reg, l); order.push_back(reg); }

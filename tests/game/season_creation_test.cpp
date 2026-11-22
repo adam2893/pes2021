@@ -1,5 +1,6 @@
 // K6: the creation BuildSeason against probe 58 (Arsenal, 1 July 2020): the include vector BuildSeason received (IDS lines of run58.log)
-// from the BuildSeason-entry World; then K6c: the whole build (run_creation_build) from S0 on probes 58 and 59 against their return dumps.
+// from the BuildSeason-entry World; then K6c: the whole build (run_creation_build) from S0 on probes 58, 59 (Arsenal) and 60 (an
+// Argentine club, K6d) against their return dumps.
 // Needs PES_DATA and PES_PRIVATE (77 otherwise).
 #include <cstdio>
 #include <cstdlib>
@@ -49,11 +50,11 @@ int main() {
   // K6c: the whole build on probes 58 and 59 from S0, against the BuildSeason return dumps.
   auto t2 = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   t2.derbies = platform::read_derbies(data);
-  for (int probe : {58, 59}) {
+  for (int probe : {58, 59, 60}) {  // 60: another user club (K6d)
     const std::string dir = std::string(priv) + "/probe" + std::to_string(probe) + "/";
     auto slurp = [](const std::string& p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {}); };
     const auto bsd = slurp(dir + "edit" + std::to_string(probe) + "_bs.bin"), rtd = slurp(dir + "edit" + std::to_string(probe) + "_ret.bin");
-    if (bsd.empty() || rtd.empty()) { std::printf("probe %d missing: skipped\n", probe); return 77; }
+    if (bsd.empty() || rtd.empty()) { std::printf("probe %d missing: skipped\n", probe); if (probe == 60) continue; return 77; }
     std::array<uint32_t, 4> s0{}, s1{};
     std::ifstream lg2(dir + "run" + std::to_string(probe) + ".log");
     for (std::string l; std::getline(lg2, l);)

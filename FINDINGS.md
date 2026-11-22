@@ -3057,3 +3057,10 @@ Track C. Two rules K6c had fitted on probes 58 and 59 are now read from code. Th
 - The build still reads two dump-sourced inputs: `calendar.year` (K8) and the generator state S0 from the probe log (K7). The match and day tables are dump-sourced but empty at entry.
 
 **Open:** a career with another user club (probe 60, proposed in plan section 25), to test the entrant rules that are exact only on Arsenal's careers.
+
+**Addendum (same day): probe 60, another user club.** A fresh career with club 139 of the Argentine league (reg 30), default settings, captured with probe 59's scripts (S0, S1, 12,809 draws, the StoreEntrants log, dumps at BuildSeason entry and return; `private-reference/probe60/`).
+- **confirmed:** K6b gives 60 of 60 stored lists in membership and order, with the store order equal and the generator equal at the first fixture draw. This includes the user-first Copa Argentina list (reg 59) and the ICC draw with a non-UEFA user.
+- **confirmed:** K6c gives 6,345 of 6,345 records equal in every field, day rows 0 to 364 equal, 199 of 199 regulation words and 73 of 73 lists equal, and the generator ends at S1.
+- **confirmed:** the build on the constructed World (club 139) gives the same result.
+- The constructor's user-region inputs (`platform::CareerUser`, a known shortcut) default to Arsenal's. On this career 32 newface players and 28 special-club players get the wrong state nibble, and their fame, wage and the wage budget follow. The build does not read them; owner K1.
+- The entrant rules are now exact on three careers of two clubs in two zones. They remain probable where section 23 marked them so: exact replay is not proof of the mechanism.

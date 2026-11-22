@@ -1,0 +1,23 @@
+$$ BuildSeason entry, first call only: context, generator state, the event-key and include vectors, the EditData dump and the runtime competition block dump, then arm logging and the return breakpoint.
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t1 = poi(poi(0x143705e10)+0x78)
+.printf "BSENTRY tid=%x edit=%p rt=%p date=%08x day=%d regs=%d ret=%p statep=%p\n", @$tid, @$t3, @$t1, dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c), dwo(@$t3+0xd0bcf4), poi(@rsp), poi(0x1437066a8)
+.if (poi(0x1437066a8) != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) }
+r $t4 = (poi(@rdx+8) - poi(@rdx)) / 4
+.printf "KEYS n=%d\n", @$t4
+.if ((@$t4 > 0) & (@$t4 < 0n64)) { dd poi(@rdx) L@$t4 }
+r $t4 = (poi(@r8+8) - poi(@r8)) / 2
+.printf "IDS n=%d\n", @$t4
+.if ((@$t4 > 0) & (@$t4 < 0n400)) { dw poi(@r8) L@$t4 }
+.if ((@$t5 == 0) & (@$t3 != 0)) { .catch { .writemem C:\games\PES2021\probe6\edit60_bs.bin @$t3 L0x1877068 } ; .echo DUMPED_BS }
+.if ((@$t5 == 0) & (@$t1 != 0)) { .catch { .writemem C:\games\PES2021\probe6\rt60_bs.bin @$t1 L0x39a8f0 } ; .echo DUMPED_RT_BS }
+r $t5 = 1
+r $t9 = poi(@rsp)
+r $t6 = 1
+bc 0
+ba0 e1 0x14135b8e0 "$$>< C:/games/PES2021/probe6/s60.txt"
+ba1 e1 @$t9 "$$>< C:/games/PES2021/probe6/r60.txt"
+ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/b60.txt"
+ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/n60.txt"
+bl
+gc

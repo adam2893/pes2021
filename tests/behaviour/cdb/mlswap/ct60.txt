@@ -1,0 +1,7 @@
+$$ Breakpoints, also run on thread creation. Slot 0 is the BuildSeason entry until it fires, then StoreEntrants while logging. Slots 1 to 3 are return, Below and Next while logging.
+.if (@$t5 == 0) { ba0 e1 0x1413156e0 "$$>< C:/games/PES2021/probe6/e60.txt" }
+.if (@$t6 == 1) { ba0 e1 0x14135b8e0 "$$>< C:/games/PES2021/probe6/s60.txt" ; ba1 e1 @$t9 "$$>< C:/games/PES2021/probe6/r60.txt" ; ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/b60.txt" ; ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/n60.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct60.txt" ct
+sxd ld
+bl
+gc

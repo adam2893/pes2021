@@ -720,9 +720,24 @@ K6d was re-scoped after K6c (review 2026-11-22). Exact replay was already reache
 - Read from code: the step order, the reset and clear of the other-period leagues, the venue default, and reg 1's writer.
 - Exact only on the two probes (one club, Arsenal): every entrant rule of section 23 marked probable there, and the insensitivity of the build to the K3/K4 input gaps.
 
-**3. Another user club: needs a probe (not run).** Probe 60 would be a fresh career with a club outside England, ideally in Argentina (area 17, zone 3; the user-first branch of Copa Argentina has never run on real data). If Argentina is not playable in Master League, a non-English European league would be used. It would reuse probe 59's scripts: dumps at BuildSeason entry and return, the StoreEntrants log, S0 and S1. It would establish:
-- a different user league through OrderUserLeague;
-- another country's cup pairing;
-- the user-first ICC draw with another user;
-- the step order on another career;
-- the full record, day, word, list and generator comparison.
+**3. Another user club: probe 60, exact.**
+- **Setup:** a fresh career with club 139 of the Argentine league (reg 30, zone 3), default settings, captured with probe 59's scripts. Logged: S0, S1, 12,809 draws (the Arsenal careers: 12,804), and the StoreEntrants log.
+- **Branches exercised for the first time on real data:**
+  - OrderUserLeague on a non-European league;
+  - the user-first Copa Argentina list (reg 59);
+  - the ICC draw with a non-UEFA user club;
+  - the step order on another career.
+- **K6b** (ctest `creation_entrants`): 60 of 60 stored lists equal in membership and order, the store order equal, and the generator equal at the first fixture draw.
+- **K6c** (ctest `season_creation`): 6,345 of 6,345 records equal in every field, day rows 0 to 364 equal, 199 of 199 regulation words, 73 of 73 lists, `regs`, `reg2_teams`, `league_keys` and `entry_keys` equal, and the generator ends at S1.
+- **Constructed World** (ctest `creation_constructed`, club 139): the output is the same exact result.
+- **New input gap (not a build dependency).** The population's user-region inputs (`platform::CareerUser`) default to Arsenal's (the section 12 shortcut). So on this career 32 newface players swap states 2 and 3, and 28 special-club players swap states 2 and 4. Their fame, wage and the user's wage budget follow (`dev.state`, `player.wage`, `player.f13c`, `player.w13c_other`, `finance.wage`). The build does not read them. Owner: K1. The fix is to read the region inputs' file sources; no reference values are substituted.
+
+**K6d status.** Done.
+- **Read from code:** the step order, the other-period league clear, the venue default, and reg 1's writer.
+- **Exact on three careers (two clubs, two zones), not proven in general:** the K6b entrant rules, and the build's insensitivity to the K1/K3/K4 input gaps.
+- **Still open (owners):**
+  - `calendar.year` and S0 as dump or probe inputs (K8, K7);
+  - day row 365 (K8);
+  - the round slot array and player and team regions (K6e);
+  - the user-region inputs (K1);
+  - the host-wide venue default (a C2 rebaseline decision).

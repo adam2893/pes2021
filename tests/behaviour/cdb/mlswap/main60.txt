@@ -1,0 +1,10 @@
+$$ Probe 60, K6d: the first Competition_Season_BuildSeason of a new career with another user club (not Arsenal; Argentina preferred), default settings, otherwise as probe 59. At the BuildSeason entry (0x1413156E0) one EditData dump and one dump of the runtime competition block (owner +0x78: 100 index rows of 0xB4 then 600 objects of 0x187C at +18000) are written, the generator state printed, then logging starts. While logging, every Competition_Season_StoreEntrants (0x14135B8E0) prints regulation, mode, return address and the stored team list, and every Random_Xorshift128_Below (0x1415872F0) and _Next (0x141587690) prints thread, bound, return address and state. At the BuildSeason return both dumps are written again and all breakpoints cleared. Flags: t5 entry seen, t6 logging, t7 returned, t9 return address, t2 draw count.
+sxd -c2 ".echo AV2, r, kb 25, q" av
+sxe -c ".echo SSE, gh" sse
+r $t2 = 0
+r $t5 = 0
+r $t6 = 0
+r $t7 = 0
+r $t9 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct60.txt" ld:imm32
+g

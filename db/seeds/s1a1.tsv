@@ -1,0 +1,6 @@
+0x1412e8480	Calendar_FillEventSlots	probable	no	from today's day row to day 364, then days 0 to today - 1, the date advancing one day per row: prunes old entries (0x1412E6E00), then adds each event 0x141575A90 lists for that date ({type, param, date}) to the row's 18 slots at +0x234 unless present; callers Competition_MLSetup_BuildRankings, ML_DayDriver, ML_DayStep_Outer (read 2026-11-22, S1a)
+0x1412e8110	Calendar_ClearEventSlot	guess	no	writes an empty event slot (type 0x3F, param 0xFFFF, date LastBumpDate) (read in part 2026-11-22, S1a)
+0x141575a90	Calendar_EventsForDate	guess	no	(&out list of 20-byte entries, &date) the events of one date: param at +0, type at +8 (callee of Calendar_FillEventSlots; not read, owner K8)
+0x1412e6e00	Calendar_PruneDaySlots	guess	no	(day row, today) prunes a day row's event slots before the fill (not read; S1a)
+0x141306bf0	ML_DayStep_RefreshTodayEvents	guess	no	re-reads today's event slots (0x141306930), passes them through relocated code (0x1447909F0, 0x144AD5C40; read only), and writes them back with the same first-free-slot rule (read 2026-11-22, S1a)
+0x141306930	Calendar_CollectDaySlots	probable	no	(day row, out) copies the row's used event slots (type not 0 and not 0x3F) into a vector (read 2026-11-22, S1a)

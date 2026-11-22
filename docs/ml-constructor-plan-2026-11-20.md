@@ -847,14 +847,14 @@ Nothing was changed while building this inventory.
 
 | Group | Pri | Where | Item | Owner | Offline | Status / resolution |
 |---|---|---|---|---|---|---|
-| G1 constructor setup | P0 | `calendar.events, event_first, renewal.*, next_entrants` | dump-sourced; writers not traced | setup (owner not assigned) | yes | open: trace the writers, then assign |
+| G1 constructor setup | P0 | `calendar.events, event_first, renewal.*, next_entrants` | dump-sourced; writers not traced | setup (owner not assigned) | yes | **traced 2026-11-22**: renewal.* and next_entrants are runtime initial values (code-derived, resolved); events and event_first come from Calendar_FillEventSlots 0x1412E8480 -> 0x141575A90 (assign K8) |
 | G1 constructor setup | P0 | `calendar.year/date/day, finance.*, user_history` | dump-sourced in the constructed World | K8 | yes | assign K8 |
-| G1 constructor setup | P0 | `finance.wage (probe 60)` | starting wage budget 421,375 vs 438,838 (transfer budget equal) | finance/budget constructor | yes | open: read the budget squad (career_starting_budgets) (plan section 26) |
+| G1 constructor setup | P0 | `finance.wage (probe 60)` | starting wage budget 421,375 vs 438,838 (transfer budget equal) | finance/budget constructor | yes | **resolved 2026-11-22** (code-derived): Finance_InitBudgets' squad read; ml::budget_squad on the constructed World; exact on probes 52 (3 careers), 58, 60 |
 | G1 constructor setup | P0 | `generator state S0` | the BuildSeason generator state comes from the probe log | K7 (setup draws before BuildSeason) | yes | assign K7 |
 | G1 constructor setup | P0 | `stand-ins (construct_world)` | player morale, contract year/month, growth, age_adj, f14a, f148, club164, dev phase/bucket/progress/user_club | K7 (setup draws) | yes (read) / generator needs S0 | assign K7 |
 | G1 constructor setup | P1 | `ranking.nation` | dump-sourced (rule ported, strengths need national squads) | K4 national squads | yes | open |
 | G1 constructor setup | P1 | `squad_meter` | dump-sourced | K7 | yes | assign K7 |
-| G1 constructor setup | P1 | `src/game/ml/career_budgets.h:41` | budget squad from user clubs of probe 52 only | K2 budgets | yes | open: port the setup loan and transfer steps |
+| G1 constructor setup | P1 | `src/game/ml/career_budgets.h:41` | budget squad from user clubs of probe 52 only | K2 budgets | yes | **resolved 2026-11-22**: replaced by the read rule (ml::budget_squad over the setup World); marker removed |
 | G1 constructor setup | P1 | `src/game/ml/career_formations.cpp:52` | mode-1 rebuild not read (132 of 137 XIs) | K4 formations | yes (needs a pre-return state for the oracle) | open: read mode 1 / Lineup_AssignB |
 | G1 constructor setup | P1 | `src/game/ml/career_formations.h:43` | +0x1795D25 calendar flag taken as true | K8 calendar | yes | assign K8 (calendar-type read) |
 | G1 constructor setup | P1 | `src/game/ml/career_squads.cpp:65` | loan end moved to the half-year close (fit 144 of 145) | K3 squads | yes | open: read the half-year loan-end step |

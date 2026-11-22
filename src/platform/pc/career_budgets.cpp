@@ -14,7 +14,7 @@
 namespace pes::platform {
 
 std::optional<pes::ml::InitialBudgets> career_budgets_from_files(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t team_id,
-                                                                 uint32_t start_date, int level) {
+                                                                 const std::vector<uint32_t>& squad, int level) {
   if (!exe_is_pinned(exe) || level < 0 || level > 4) return std::nullopt;
   const std::string lf = pe_read(exe, 0x14298A270, 5 * 4);  // Finance_BudgetLevelFactor
   const auto rt = read_rating_tables(exe);
@@ -47,7 +47,7 @@ std::optional<pes::ml::InitialBudgets> career_budgets_from_files(const pes::vfs:
     if (const auto it = clubs.find(c); it != clubs.end())
       for (uint32_t id : it->second.roster)
         if (const auto p = players.find(id); p != players.end() && p->second.file_club == 0) p->second.file_club = c;
-  return pes::ml::career_starting_budgets(players, clubs, team_id, start_date, factor);
+  return pes::ml::career_starting_budgets(players, clubs, team_id, squad, factor);
 }
 
 }  // namespace pes::platform

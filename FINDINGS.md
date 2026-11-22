@@ -3082,3 +3082,25 @@ Track C. The EditData state the creation build writes beyond the World is now de
 - **Read, confirmed on three careers:** `OnCompetitionEntered` (0x1413AC310) adds each entered regulation to its teams' lists at +0x2EC (`0x14134A920`, condition `0x141548510`) and to 32 lists at EditData +0x178951C (`0x1413AC0B0`). Result: 659 of 659 teams and 32 of 32 lists equal.
 - **Read in part, not ported:** player +0xF0 per-competition entries (`0x141342050`, `0x141342410`; guess: discipline state). The host does not read them; owner: the discipline subsystem (S1).
 - **Read:** `Player_UpdateDerivedState` is not called in the creation build (keys 0 and 3, no include with +0x230 == 1).
+
+## 2026-11-22: S1a, the starting wage budget and the untraced setup writers (Track C, static)
+
+Track C, S1a (plan section 28).
+- **Wage budget (P0), root cause found, confirmed.** `Finance_InitBudgets` (0x141566150, read) values:
+  - the user club's roster entries (team +0x14C, count +0x426) whose player is not on loan (+0x14A bit 0 clear);
+  - then every player on loan (+0x14A bit 0) whose +0x160 owner is the club.
+
+  The port had built that squad from the file rosters (the `budget_squad` shortcut, inferred from probe 52's user clubs). For club 139 (probe 60) that counted 115030 and 135372 and missed 46635. With the setup's roster those 38 players sum to 421,626 (equal to the dump), and the read formula gives 421,626 + 0.9 x 19,124.6 = 438,838, the dump's budget.
+
+  `ml::budget_squad` now reads the constructed World. The budgets are exact for Arsenal (probe 52 runs 1 and 2, probe 58), Vasco da Gama (probe 52 run 3, transfer budget from values) and club 139 (probe 60).
+
+  Where `Finance_UserClubSetup` (virtual) falls in the setup order is still not read. The evidence that it runs after the loan steps is that the squad at BuildSeason entry reproduces the budget.
+- **`renewal.*` and `competition.next_entrants`: not dump dependencies.**
+  - The renewal thresholds are a runtime global (0x1436FCCE0), filled by the first `ComAgent_RenewContracts` call, so unset at creation.
+  - The next-season lists live in the season step object, which `Competition_SeasonStep_Init` (0x1413514B0) builds empty.
+
+  The constructor now sets both to these initial values (provenance "derived"); both equal the dump-loaded World.
+- **`calendar.events` and `event_first`: writer found, owner K8.**
+  - `Calendar_FillEventSlots` (0x1412E8480), called from `Competition_MLSetup_BuildRankings` and daily, walks every day row from today and asks `Calendar_EventsForDate` (0x141575A90, not read) for each date's events.
+  - The 172 events on 129 days at BuildSeason entry are identical on probes 58 (Arsenal) and 60 (Argentine club).
+  - `ML_DayStep_RefreshTodayEvents` (0x141306BF0) also rewrites today's slots through relocated code (read only).

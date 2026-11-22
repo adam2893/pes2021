@@ -6,6 +6,7 @@
 #include "ml/career_formations.h"
 #include "ml/career_squads.h"
 #include "ml/career_teams.h"
+#include "ml/career_budgets.h"
 #include "ml/career_population.h"
 #include "ml/regulation_setup.h"
 #include "ml/venue_table.h"
@@ -37,10 +38,9 @@ namespace {
 // The stage that replaces each dump-sourced field (plan section 17). A field not listed here and not constructed is reported as "unowned".
 const std::map<std::string, std::string>& replaced_by() {
   static const std::map<std::string, std::string> m = {
-      // Already final at the first BuildSeason entry (probes 57 and 58), so not K6; their setup writers are not traced yet.
-      {"competition.next_entrants", "setup (writer not traced)"}, {"calendar.events", "setup (writer not traced)"},
-      {"calendar.event_first", "setup (writer not traced)"}, {"renewal.set", "setup (writer not traced)"},
-      {"renewal.thresholds", "setup (writer not traced)"},
+      // The calendar's event slots: filled by 0x1412E8480 (from Competition_MLSetup_BuildRankings, then daily) with each date's events from
+      // 0x141575A90, read 2026-11-22; the per-date rule is calendar construction (K8).
+      {"calendar.events", "K8 (calendar fill 0x1412E8480)"}, {"calendar.event_first", "K8 (calendar fill 0x1412E8480)"},
       {"calendar.date", "K8"}, {"calendar.year", "K8"}, {"calendar.day", "K8"}, {"calendar.day_matches", "K6"},
       {"match.reg", "K6"}, {"match.round", "K6"}, {"match.date", "K6"}, {"match.home", "K6"}, {"match.away", "K6"}, {"match.rules", "K6"},
       {"match.result", "K6"}, {"match.hour", "K6"}, {"match.minute", "K6"}, {"match.night", "K6"}, {"match.venue", "K6"}, {"match.lineup", "K6"},
@@ -132,6 +132,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       src = stand.count(f) ? Source::StandIn : Source::Files;
     // team.user from the club argument; team.cpu_budget and cpu_club_budgets are our transfer model's options (unset at creation)
     if (f == "team.user" || f == "team.cpu_budget" || f == "cpu_club_budgets") src = Source::Derived;
+    // Runtime state outside EditData, known at creation (read 2026-11-22): the renewal thresholds (0x1436FCCE0) are filled by the first
+    // ComAgent_RenewContracts call, so unset; the next-season lists live in the season step object, empty until StoreEntrants
+    // (Competition_SeasonStep_Init 0x1413514B0).
+    if (f == "renewal.set" || f == "renewal.thresholds" || f == "competition.next_entrants") src = Source::Derived;
     c.provenance[f] = src;
   }
 
@@ -145,26 +149,28 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.day = base.day;
   w.events = base.events;
   w.event_first = base.event_first;
-  w.renew_thr = base.renew_thr;
-  w.renew_thr_set = base.renew_thr_set;
+  w.renew_thr = {};
+  w.renew_thr_set = false;
   w.finance = base.finance;
   if (same_refs) {
     w.matches = base.matches;
     w.day_matches = base.day_matches;
     w.user_history = base.user_history;
-    w.next_entrants = base.next_entrants;
     w.nation_ranking = base.nation_ranking;
     w.squad_meter = base.squad_meter;
     c.notes.push_back("dump-sourced references copied as they are: player record order and team handles equal the base World");
   } else {
-    c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history, next entrants, "
+    c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history, "
                       "national ranking, squad meter");
   }
   c.notes.push_back("the load-time regulation table (" + std::to_string(c.load_regulations.size()) +
                     " records) is kept apart; World::regs holds the setup's table (" + std::to_string(w.regs.size()) + ")");
 
   // 5. derived: the user club's starting budgets from the constructed inputs (files); the budget level is a user setting taken from the base
-  if (const auto b = career_budgets_from_files(vfs, exe, club, 20200701, base.finance.level)) {
+  const pes::ml::Team* ut = nullptr;
+  for (const auto& t : w.teams) if (t.user) ut = &t;
+  const auto squad = ut ? pes::ml::budget_squad(w, ut->handle) : std::vector<uint32_t>{};
+  if (const auto b = career_budgets_from_files(vfs, exe, club, squad, base.finance.level)) {
     w.finance.loaded = true;
     w.finance.transfer = b->transfer;
     w.finance.wage = b->wage;

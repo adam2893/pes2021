@@ -4,27 +4,25 @@
 
 namespace pes::ml {
 
-std::vector<const CareerPlayer*> budget_squad(const std::map<uint32_t, CareerPlayer>& players, uint32_t team_id, const CareerClub& club,
-                                              uint32_t start_date) {
-  std::vector<const CareerPlayer*> out;
-  for (uint32_t id : club.roster) {
-    const auto it = players.find(id);
-    if (it != players.end() && (it->second.loan_owner == 0 || it->second.loan_owner == team_id)) out.push_back(&it->second);
-  }
-  for (const auto& [id, p] : players)
-    if (p.loan_owner == team_id && (p.loan_end >= start_date || p.contract_end != 0)) {
-      bool listed = false;
-      for (const auto* q : out) listed |= q == &p;
-      if (!listed) out.push_back(&p);
-    }
+std::vector<uint32_t> budget_squad(const World& w, uint32_t team_handle) {
+  std::vector<uint32_t> out;
+  const Team* t = w.team_of(team_handle);
+  if (t)
+    for (uint32_t pi : t->roster)
+      if (pi < w.players.size() && w.players[pi].post_draw) out.push_back(w.players[pi].id30);
+  for (const Player& p : w.players)
+    if (!p.post_draw && p.loan_owner == team_handle) out.push_back(p.id30);
   return out;
 }
 
 InitialBudgets career_starting_budgets(const std::map<uint32_t, CareerPlayer>& players, const std::map<uint32_t, CareerClub>& clubs,
-                                       uint32_t team_id, uint32_t start_date, float level_factor) {
+                                       uint32_t team_id, const std::vector<uint32_t>& squad, float level_factor) {
   const CareerClub& club = clubs.at(team_id);
   std::vector<uint32_t> values, wages;
-  for (const CareerPlayer* p : budget_squad(players, team_id, club, start_date)) {
+  for (uint32_t id : squad) {
+    const auto pit = players.find(id);
+    if (pit == players.end()) continue;
+    const CareerPlayer* p = &pit->second;
     const auto fc = clubs.find(p->file_club);
     const bool has_club = p->file_club != 0 && fc != clubs.end();
     // Fame and wage are set before the setup's loan and transfer steps, at the club the files assign the player to.

@@ -5,16 +5,16 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "ml/initial_budgets.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
 
-// team_id: Team.bin id of the user club; start_date: YYYYMMDD of the career's first day (1 July or 1 January, by the club's
-// league); level: the budget option byte (EditData +0x1789487, 0..4). Empty when the exe is not the pinned one or a file is
-// missing.
+// team_id: Team.bin id of the user club; squad: ml::budget_squad of the setup's World (player ids); level: the budget option byte
+// (EditData +0x1789487, 0..4). Empty when the exe is not the pinned one or a file is missing.
 std::optional<pes::ml::InitialBudgets> career_budgets_from_files(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t team_id,
-                                                                 uint32_t start_date, int level);
+                                                                 const std::vector<uint32_t>& squad, int level);
 
 }  // namespace pes::platform

@@ -6,7 +6,7 @@
 // The build reads two dump-sourced inputs: calendar.year (season_date; K8) and the generator state S0 (from the probe log; the setup draws
 // before BuildSeason are K7). The match and day tables are dump-sourced too but empty at BuildSeason entry. Measured 2026-11-22: the
 // constructed inputs differ from the dump in player.team0, loans, post_draw, team.roster and team.slots (K3, K4) and in the stand-ins, on
-// probe 60 also in the user's wage budget, and none of these changes the build's output on either career (observed, not proven).
+// both careers, and none of these changes the build's output on either career (observed, not proven).
 //
 // Asserted:
 //   - control: the same build on the dump World ends at S1;
@@ -81,9 +81,6 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club) 
   std::printf("\n");
   // The documented constructor gaps (construct_world_test kKnownDiff and the stand-ins), measured 2026-11-22.
   std::set<std::string> kInputDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots"};
-  // Probe 60 (an Argentine user club): the wage budget is 438,838 in the dump and 421,375 constructed (the transfer budget is equal);
-  // the cause is in the starting-budget rule's wage sum, not traced (measured 2026-11-22; S1 inventory).
-  if (probe == 60) kInputDiff.insert("finance.wage");
   for (const auto& f : in_diff) if (!kInputDiff.count(f)) std::printf("FAIL new input difference %s\n", f.c_str());
   CHECK(in_diff == kInputDiff);
 

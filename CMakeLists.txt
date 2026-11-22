@@ -277,7 +277,7 @@ target_link_libraries(world_diff_test PRIVATE pes_game pes_engine)
 add_test(NAME world_diff COMMAND world_diff_test)
 set_tests_properties(world_diff PROPERTIES SKIP_RETURN_CODE 77)
 
-add_executable(career_budgets_test tests/game/career_budgets_test.cpp src/platform/pc/career_budgets.cpp src/platform/pc/career_files.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)
+add_executable(career_budgets_test tests/game/career_budgets_test.cpp src/platform/pc/career_budgets.cpp src/platform/pc/career_files.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp src/platform/pc/construct_world.cpp src/platform/pc/editdata.cpp)
 target_include_directories(career_budgets_test PRIVATE src/platform)
 target_link_libraries(career_budgets_test PRIVATE pes_game pes_engine)
 add_test(NAME career_budgets COMMAND career_budgets_test)

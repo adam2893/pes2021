@@ -855,13 +855,13 @@ Nothing was changed while building this inventory.
 | G1 constructor setup | P1 | `ranking.nation` | dump-sourced (rule ported, strengths need national squads) | K4 national squads | yes | open |
 | G1 constructor setup | P1 | `squad_meter` | dump-sourced | K7 | yes | assign K7 |
 | G1 constructor setup | P1 | `src/game/ml/career_budgets.h:41` | budget squad from user clubs of probe 52 only | K2 budgets | yes | **resolved 2026-11-22**: replaced by the read rule (ml::budget_squad over the setup World); marker removed |
-| G1 constructor setup | P1 | `src/game/ml/career_formations.cpp:52` | mode-1 rebuild not read (132 of 137 XIs) | K4 formations | yes (needs a pre-return state for the oracle) | open: read mode 1 / Lineup_AssignB |
+| G1 constructor setup | P1 | `src/game/ml/career_formations.cpp:52` | mode-1 rebuild not read (132 of 137 XIs) | K4 formations | yes (needs a pre-return state for the oracle) | open: mode-1 path needs the pre-call state -> combined probe (break on the user club rebuild, dump squad before/after) |
 | G1 constructor setup | P1 | `src/game/ml/career_formations.h:43` | +0x1795D25 calendar flag taken as true | K8 calendar | yes | assign K8 (calendar-type read) |
-| G1 constructor setup | P1 | `src/game/ml/career_squads.cpp:65` | loan end moved to the half-year close (fit 144 of 145) | K3 squads | yes | open: read the half-year loan-end step |
-| G1 constructor setup | P1 | `src/game/ml/career_teams.cpp:51` | stadium id 0 becomes 29 | K2 teams | yes | open: fitted (3 AFC clubs), read the stadium fallback |
-| G1 constructor setup | P1 | `src/game/ml/venue_table.cpp:13` | available-stadium set not read | K5a venue | yes | open: read 0x1414FEB50 resource (affects modded stadiums) |
-| G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:68` | extra-team branch, order within a key, no team-variant ranking | K3 population | yes | open: read 0x1412659C0 setup +0x7C branch |
-| G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:89` | deleted set = PlayerDeleteList.bin only | K3 population | yes | open: read the second deleted list (owner +0x50) |
+| G1 constructor setup | P1 | `src/game/ml/career_squads.cpp:65` | loan end moved to the half-year close (fit 144 of 145) | K3 squads | yes | open (2026-11-22): load converts only; 144 of 145 half-year closes on probes 58/60, one unexplained (117642); writer not found statically -> combined probe (watchpoint on a loan end) |
+| G1 constructor setup | P1 | `src/game/ml/career_teams.cpp:51` | stadium id 0 becomes 29 | K2 teams | yes | **partly resolved 2026-11-22**: rule read (0 -> 0x1D, unavailable -> 0x1D); availability set source unidentified -> combined probe |
+| G1 constructor setup | P1 | `src/game/ml/venue_table.cpp:13` | available-stadium set not read | K5a venue | yes | open: same root as career_teams.cpp:51 (Stadium_BuildAvailableSet resource) -> combined probe |
+| G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:68` | extra-team branch, order within a key, no team-variant ranking | K3 population | yes | **partly resolved 2026-11-22**: the 0x12 branch read (port is code-derived); 0x13/0x14 and default branches open (no captured career uses them) |
+| G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:89` | deleted set = PlayerDeleteList.bin only | K3 population | yes | open: the list lives in the owner +0x50 object; no capture; no effect on any captured career -> combined probe (dump the +0x50 object) |
 | G1 constructor setup | P1 | `src/platform/pc/construct_world.cpp:94` | creation date fixed to 2020-07-01 (August start) | K8 calendar | yes | assign K8: the user league calendar type |
 | G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:116` | vanilla club order inferred from dumps | K2 teams | yes | open (partial 2026-11-22): the pesdb load is in team-id order (Pesdb_TeamLoadList 0x1414F0560); a later ML setup step reorders and drops 10; that step is not found yet |
 | G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:16` | ML team set = Team.bin minus 10 teams (from a dump) | K2 teams | yes | open (partial 2026-11-22): the pesdb load is in team-id order (Pesdb_TeamLoadList 0x1414F0560); a later ML setup step reorders and drops 10; that step is not found yet |
@@ -875,7 +875,7 @@ Nothing was changed while building this inventory.
 | G1 constructor setup | P2 | `src/platform/pc/career_files.cpp:157` | competition-to-key map via the kick-off table (equal on vanilla) | K5a entry keys | yes | open: read 0x1414CB030 |
 | G1 constructor setup | P2 | `src/platform/pc/career_files.cpp:74` | special clubs are exe immediates written as constants | K3 population | yes | open: read 0x141264F70 |
 | G2 creation regulations | P1 | `src/game/competition/season_select.h:32` | year bump skips on LastBumpDate | K6a include vector | yes | open: the global is named (Competition_SeasonEvents_LastBumpDate), its value is not read |
-| G2 creation regulations | P1 | `src/game/ml/regulation_table.h:32` | w300 bits 0-15 = 0x16 taken from a dump | K5a regulation table | yes | open: read the owner +0x50 field (value equal in every dump) |
+| G2 creation regulations | P1 | `src/game/ml/regulation_table.h:32` | w300 bits 0-15 = 0x16 taken from a dump | K5a regulation table | yes | open: owner +0x50 field +0x3FCCE -> combined probe (dump the +0x50 object) |
 | G2 creation regulations | P2 | `src/game/competition/fixtures.h:136` | table index >= 300 blank, parent cycle | competition library | yes | keep (matches the game) |
 | G2 creation regulations | P2 | `src/game/competition/season_select.h:38` | two runtime-only conditions | K6a include vector | yes | open (no shipped row needs it) |
 | G2 creation regulations | P2 | `src/game/ml/regulation_setup.cpp:39` | SetTeamAt not read | K5b | yes | open: read SetTeamAt (no vanilla list exceeds 48) |
@@ -992,3 +992,32 @@ Nothing was changed while building this inventory.
 6. **P2:** the rest, plus the stale marker at `pesdb.h:67` (resolved in e6aac57).
 
 Compatibility (other exe builds, DpFileList, LiveCPK and sider overrides) stays a separate track.
+
+## 29. Combined VM probe plan (draft for review, 2026-11-22)
+
+The offline part of S1a groups 3A-3D leaves seven questions only a capture can settle. They share one VM session with the edited-entry probe of the creation-entrant branches (S1a group 4). Nothing has been run.
+
+**Questions (each: what to capture, how the result is checked):**
+1. **3A, team table writer.** The pesdb load fills 669 records in team-id order. At BuildSeason entry there are 659 in club order, with slots 659-668 empty.
+   - Capture: a hardware write watchpoint on slot 0's handle (EditData + 0xADF4BC, EditData found at run time as `poi(poi(0x143705e10)+0x48)`), armed once EditData exists. Log every write with the caller, `kb 8` and the value, capped at 64 hits, without re-arming. Dump the 750-slot table (0x690 each) at the first write after the pesdb load, and at BuildSeason entry.
+   - Expected phase: between Pesdb_LoadTeams and `Competition_MLSetup_Run`'s team steps.
+   - Check: the writer's decompile (offline) must give a rule that reproduces the 659 ids, their order and the empty slots on probes 58-60. The 10 missing teams (140, 2469, 2696 special clubs; 2703, 2704, 65831, 65846, 69630, 70709, 70931) must be accounted for: moved, kept elsewhere or dropped, from the dumps between hits.
+2. **3B, loan end.**
+   - Capture: a write watchpoint on player record 3363's +0x16C (player 117642; EditData + 0x138160, the same record index in probes 58 and 60), logging writers and values.
+   - Check: the writer's rule must give 145 of 145 loan ends on probes 58 and 60.
+3. **3B, formations mode 1.**
+   - Capture: an execute breakpoint on `Team_AutoSelectLineup` (0x1414FF0E0) filtered to the user club's handle. Dump the team record (0x690) and the 40 slot bytes before and after.
+   - Check: an oracle replay of the mode-1 path from the captured input reproduces the output. Then 137 of 137 repaired XIs on probe 52.
+4. **3C and 3D, the owner +0x50 object.**
+   - Capture: at BuildSeason entry, dump `poi(poi(0x143705e10)+0x50)` for 0x40000 bytes.
+   - Check: the deleted-list count (+0x33CF4) and ids (+0x153E4) against the population (no change expected on vanilla). The word at +0x3FCCE should equal the 0x16 the regulation table assumes.
+5. **3D, available stadiums.**
+   - Capture: an execute breakpoint on `Stadium_BuildAvailableSet` (0x1414FEB50). Dump the resource object (`poi(rcx)`, 0x100 bytes) and its buffer (size at +0x48, data at +0x50).
+   - Check: the resource's name or path is identified offline. The port reads it, and the team stadiums (659 of 659) and venue table (52 of 52) stay exact.
+6. **Group 4, creation-entrant branches** (separate run if the edit changes the team table): the edited CompetitionEntry capture as planned in section 28.
+7. **Group 5, the fixture-build return** (BuildLeague/BuildKnockout with no record to emit): settled offline first, by reading the builders' return paths.
+
+**Constraints:**
+- x64 has four debug registers: two data watchpoints (1, 2) and two execute breakpoints (3, 5) fit one run.
+- The +0x50 dump (4) reuses the BuildSeason-entry hook of probes 58-60.
+- The probe-design rules apply (cdb pitfalls): no files rewritten while running, and no `;` in `$$` comments.

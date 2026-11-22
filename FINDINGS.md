@@ -3106,3 +3106,14 @@ Track C, S1a (plan section 28).
   - `ML_DayStep_RefreshTodayEvents` (0x141306BF0) also rewrites today's slots through relocated code (read only).
 
 **S1a group 3A (same day), the ML team set and record order: partial.** `Pesdb_LoadTeams` (0x1414F5120) fills the team records in the order of `Pesdb_TeamLoadList` (0x1414F0560): every Team.bin row (669), keyed and sorted by the team id at +8, with handle = id << 14. At BuildSeason entry (probes 58, 60) the table instead holds 659 records in club order (Arsenal 101 first, the inferred league-then-category order of `team_keys.cpp`), contiguous, with slots 659-668 empty. So a later ML setup step reorders the table and drops 10 teams. Not that step: `Edit_Tables_RecountSlots` (0x1414BC0A0, only recounts) and four other setup callees read. The order rule in `team_keys.cpp` stays inferred (exact on every capture so far); the writer is open.
+
+**S1a groups 3B, 3C and 3D (same day), offline: what is read and what needs the combined probe.**
+- **3B, loan end (`career_squads.cpp:65`):**
+  - `Pesdb_LoadPlayerRecord` (0x1414F8420, read) only converts the file date: the day is clamped to the month, and day 0 becomes 1.
+  - `MLSetup_LoadLoans` only clears ends.
+  - On probes 58 and 60 (identical), 144 of 145 loans end at the half-year close of their file year. One exception: player 117642 has file end 2021-12-31, contract 2021-08-31, and setup end 2020-12-31; his club and loan owner share team id 78.
+  - No function in the exe holds both half-year-close constants. The writer is not found statically.
+- **3B, formations mode 1 (`career_formations.cpp:52`):** the `Team_AutoSelectLineup_Core` mode-1 path needs the input state at the call (a capture or an oracle run on a captured state).
+- **3C, extra teams (`career_files.cpp:68`):** `0x1412659C0`'s +0x7C == 0x12 branch is read. Each of the 11 keys of 0x1428BFAB0 contributes its entry-table teams in entry order, minus held ids, which is what the port does. The 0x13/0x14 branch and the default branch are not ported, and no captured career uses them.
+- **3C, deleted set (`career_files.cpp:89`):** `Competition_MLSetup_BuildDeletedSet`'s second list is in the EditData owner's +0x50 object (+0x153E4, count +0x33CF4). No dump of that object exists (`data52_dd.bin` is the exe's .data). The population is exact on every career, so the list has no effect there.
+- **3D, team stadium (`career_teams.cpp:51`): read.** `Pesdb_LoadTeams`: Team.bin stadium, 0 becomes 0x1D, and an id failing `Stadium_IsAvailable` (0x1414FE9A0) also becomes 0x1D. The port's "0 -> 29" is the first case. The availability set (`Stadium_BuildAvailableSet` 0x1414FEB50: u32 entries, id in bits 0-15, four flag nibbles) comes from an unidentified resource. `StadiumEditParam.bin` and `constant_stadium.bin` are not it. The venue table's available-stadium shortcut has the same root.

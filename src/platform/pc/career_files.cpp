@@ -65,8 +65,10 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     const auto r = in.rosters.find(t);
     in.teams.push_back({t, c == teams.team_class.end() ? 0 : c->second, r == in.rosters.end() ? std::vector<uint32_t>{} : r->second});
   }
-  // shortcut: the setup +0x7C == 0x12 branch of 0x1412659C0 (keys of 0x1428BFAB0), teams in first-listed file order within a key, no
-  // team-variant ranking (0x1428BFB30) (docs/ml-constructor-plan-2026-11-20.md section 12)
+  // 0x1412659C0, setup +0x7C == 0x12 (read 2026-11-22): for each of the 11 keys of 0x1428BFAB0, the entry table's teams in entry order,
+  // skipping ids already held (key_teams is that order: K5a entry table, 123 of 123 lists).
+  // shortcut: only the 0x12 branch; the 0x13/0x14 branch (keys of 0x1428BFAE0) and the default branch's team-variant ranking
+  // (0x1428BFB30) are not ported; every captured career is 0x12 (docs/ml-constructor-plan-2026-11-20.md section 28)
   for (int k : ct.extra_keys)
     if (const auto it = teams.key_teams.find(k); it != teams.key_teams.end())
       for (uint32_t t : it->second)

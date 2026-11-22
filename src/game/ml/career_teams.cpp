@@ -48,7 +48,9 @@ BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<Tea
     t.roll_skipped = t.non_club || t.kind == kNoSlot;
     t.country = f.country;
     t.tier = f.tier;
-    // shortcut: guess (3 cases, all AFC clubs): a stadium id of 0 is not in the stadium table and the game holds 29 instead.
+    // Pesdb_LoadTeams (0x1414F5120, read 2026-11-22): the Team.bin stadium, 0 -> 0x1D, and 0x1D when Stadium_IsAvailable fails.
+    // shortcut: the availability check is not ported (its set comes from an unidentified resource, Stadium_BuildAvailableSet
+    // 0x1414FEB50); every non-zero stadium of vanilla Team.bin passes (656 of 659 equal, the 3 others are the 0 case).
     t.stadium = f.stadium == 0 ? 29 : f.stadium;
     t.parent = 0xFFFFFFFFu;  // no team has a parent at creation (659 of 659)
     if (f.rank) b.club_rank_byte[t.handle] = f.rank_byte;

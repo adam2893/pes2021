@@ -241,7 +241,7 @@ Compatibility with existing PES 2021 mods and SP Football Life is a core project
 | Files read only from the Data folder's archives | `vfs::Vfs::mount_game` | vanilla install layout | add a mount source for LiveCPK / sider folders (the VFS interface stays) | open |
 | Special clubs 140, 2469, 2696 (setup lists `+0xC8`, `+0xE0`, `+0xF8`) | `career_player_files` (`career_files.cpp`) | immediates in `Competition_MLSetup_CollectSpecialClubs` `0x141264F70`, filed from entry key 72 | read the immediates through the function's signature, and build entry key 72 | open |
 | Extra-team list from the `+0x7C == 0x12` branch (keys of `0x1428BFAB0`), teams in first-listed file order within a key | `career_player_files` | the probe 53/54 setup (5 players, order exact); the `0x13`/`0x14` branch and the team-variant ranking (`0x1428BFB30`) not ported | read setup `+0x7C`'s writer and the entry-table builder's order | open |
-| User-region inputs: league region 1 and newface list 0 (`CareerUser` defaults) | `career_files.h` | Arsenal (probe 53); they set the state of 180 special-club and newface players | read the regulation `+0x300` bits 25-28 source and `0x141511070` (K8, the user club) | open |
+| User-region inputs: league region 1 and newface list 0 (`CareerUser` defaults) | `career_files.h` | Arsenal (probe 53); they set the state of 180 special-club and newface players | read: `ml::user_region` (section 26) | resolved 2026-11-22, except the reserve-pair flag (no vanilla team has the link) |
 | Loan end moved to the close of its half-year | `ml::build_creation_squads` (`career_squads.cpp`) | a fit of 144 of 145 vanilla loans; the step is not read | read the setup step after `MLSetup_LoadLoans` that rewrites `+0x16C` | open |
 | Deleted-player set: only PlayerDeleteList.bin (the owner `+0x50` list of `0x1414D9A60` not read) | `career_player_files` | the owner list removes nobody in vanilla | read the `+0x50` object's list (edit-mode deletions are a likely source) | open |
 | K4: the lineup-rebuild flag (EditData `+0x1795D25`) is a fixed input, true (`FormationInput::user_league_august_start`) | `ml::build_creation_formations` default (`career_formations.h`) | the probe 52 Arsenal career (an August-May league); the game sets it from the user league's calendar type (`Regulation_GetCalendarType` `0x1415762A0`, `Calendar_IsAugustStart` `0x141577A60`, not read) | read the two calendar functions and take the user league from the K8 user setup | open |
@@ -741,3 +741,28 @@ K6d was re-scoped after K6c (review 2026-11-22). Exact replay was already reache
   - the round slot array and player and team regions (K6e);
   - the user-region inputs (K1);
   - the host-wide venue default (a C2 rebaseline decision).
+
+## 26. K1 correction: the user-region inputs (2026-11-22)
+
+**Defect.** The player collection's user-region inputs (`platform::CareerUser`) were Arsenal's defaults, a section 12 shortcut. On probe 60 (Argentine club 139) this gave 32 newface players and 28 special-club players the wrong state nibble, and their fame and wage followed.
+
+**Mechanism (read).**
+- The user club's setter (`ML_UserClub_Set`, 0x140ADFAC0) stores the user league regulation at EditData +0x1789400. It uses `Competition_Team_GetLeagueRegulation` (0x141510280) in mode 0, which is `Competition_Team_FirstLeagueRegulation` (0x141510160): the first regulation in table order whose period is 1, 6, 11 or 49 and whose live list holds the club.
+- The special clubs (0x141267790) take that regulation's +0x300 bits 25-28 (9 when there is none).
+- The newface collection (0x141265080) takes its confederation group (`Competition_Regulation_ConfederationGroup`, 0x141511070, through the +0x76 parent when set: 0 or 2 -> 2, 1 -> 0, 3 -> 5, 5 -> 1, 6 -> 4, else 6). Groups 0-3 give that list state 3; any other group gives list 0.
+
+**Port.** `ml::user_region` (`career_population.cpp`), called by `construct_world` on the load-time table before the player files are built.
+
+**Evidence.**
+- The rule's user league equals EditData +0x1789400 on probe 58 (17) and probe 60 (30).
+- The state nibble, fame, wage and `w13c` are equal for all 17,289 players on both careers (ctest `creation_constructed`). The Arsenal careers (probes 52, 53/54, 57, 58, 59) are unchanged (`construct_world`, `career_players`).
+- Groups 2, 4, 5 and 6, the parent step and the no-league case are unit-tested only (`career_population`).
+
+**Coverage.**
+- Tested on real data: confederation groups 0 (Europe) and 1 (South America).
+- Read from code but untested on any career: groups 2, 4, 5, 6 (the other confederations) and the +0x76 parent step.
+
+**Not covered.**
+- The reserve-pair flag (0x141571BA0, 0x1415719D0): when the user club and its reserve side (team +0x62C) are both in regulation 19 or 80, no newface list gets state 3. No vanilla team has +0x628 or +0x62C, so it is unreachable on vanilla data. A modded database that adds reserve sides (team +0x62C) in regulation 19 or 80 would get wrong newface states. It is recorded as a `shortcut:` for S1.
+- `finance.wage` on probe 60 is 438,838 in the dump and 421,375 constructed, while the transfer budget is equal. That is the starting-budget rule's wage sum, not the population. It is not traced. S1 priority P0; owner: the finance and budget constructor (`ml::career_starting_budgets`), not K1.
+

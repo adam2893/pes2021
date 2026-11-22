@@ -6,6 +6,7 @@
 #include "ml/career_formations.h"
 #include "ml/career_squads.h"
 #include "ml/career_teams.h"
+#include "ml/career_population.h"
 #include "ml/regulation_setup.h"
 #include "ml/venue_table.h"
 #include "pc/career_budgets.h"
@@ -60,7 +61,6 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   //    table and the venue tables
   const auto clubs = career_clubs(vfs, exe);
   const auto tf = career_team_files(vfs, exe, clubs);
-  const auto files = career_player_files(vfs, exe, clubs, tf);
   w.entry_keys = tf.key_teams;
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
   {
@@ -71,6 +71,15 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     const auto sb = rd("Stadium.bin"), wb = rd("StadiumWeight.bin");
     w.venue = pes::ml::build_venue_table(pesdb::unwrap(sb.data(), sb.size()), pesdb::unwrap(wb.data(), wb.size()));
   }
+  // The user club's league regulation and region (ml::user_region, on the load-time table the user club is set against), then the
+  // career's players with the region-dependent states.
+  const auto ur = pes::ml::user_region(c.load_regulations, club);
+  CareerUser user;
+  user.league_region = ur.league_region;
+  user.newface_region = ur.newface_region;
+  const auto files = career_player_files(vfs, exe, clubs, tf, user);
+  c.notes.push_back("user league regulation " + std::to_string(ur.user_league) + ", league region " + std::to_string(ur.league_region) +
+                    ", newface list " + std::to_string(ur.newface_region));
 
   // 2. setup steps ported in K2-K4: team records and club ranking, players, squads and loans, formations
   const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club);

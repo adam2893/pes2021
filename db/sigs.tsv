@@ -102,6 +102,8 @@ function	Competition_Regulation_GetTeamAt	0x140a9d150	0x140a9d150	0F B7 81 0A 03
 function	Team_GetParentClub	0x140a9d420	0x140a9d420	8B 81 28 06 00 00 89 02 48 8B C2 C3
 function	Date_DaysBetween	0x140ac53d0	0x140ac53d0	48 83 EC 18 44 0F B7 12 4C 8B C9 0F B7 09
 function	Competition_SetupMap_GetTeam	0x140adf660	0x140adf660	45 8B 19 4C 8B D1 41 83 FB 30 73 ??
+function	Team_GetReserveLink	0x140adf770	0x140adf770	8B 81 2C 06 00 00 89 02 48 8B C2 C3
+function	ML_UserClub_Set	0x140adfac0	0x140adfac0	40 53 48 83 EC 20 8B 01 89 44 24 30
 function	Competition_MatchRecord_Clear	0x140af1ed0	0x140af1ed0	40 53 48 83 EC 20 33 D2 41 B8 54 02 00 00
 function	Player_LoadDerivedFields	0x140af2da0	0x140af2da0	40 55 53 56 57 41 54 41 56 41 57 48 8B EC 48 83 EC 30 49 8B F1
 function	Match_GetTeamBySide	0x140b00840	0x140b00840	49 63 C0 8B 4C 81 14 48 8B C2 89 0A
@@ -584,9 +586,11 @@ function	Competition_Regulation_GetEntryKeys	0x14150c930	0x14150c930	48 89 5C 24
 function	Team_ClassOfKind	0x14150d4c0	0x14150d4c0	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 13
 function	Club_FanCount	0x14150e950	0x14150e950	89 4C 24 08 55 53 56 57 41 55 41 56 41 57 48 8B EC 48 83 EC 50
 function	Player_CreationFame	0x14150ec40	0x14150ec40	40 53 48 83 EC 40 48 8B D9 8B 0D ?? ?? ?? ??
+function	Competition_Team_FirstLeagueRegulation	0x141510160	0x141510160	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 20 4C 8B E1 E8 ?? ?? ?? ??
 function	Competition_Team_GetLeagueRegulation	0x141510280	0x141510280	48 89 4C 24 08 41 54 41 55 41 56 48 83 EC 40
 function	Competition_Tie_FirstLegMatchId	0x141510b30	0x141510b30	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 8B F9 E8 ?? ?? ?? ?? 8B CF
 function	Finance_BonusExclusionD	0x141510f00	0x141510f00	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 89 54 24 10 57 41 54 41 55 41 56 41 57 48 83 EC 20
+function	Competition_Regulation_ConfederationGroup	0x141511070	0x141511070	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 78 48 E8 ?? ?? ?? ?? 33 D2
 function	Competition_Team_Confederation	0x1415111c0	0x1415111c0	40 56 57 41 56 48 83 EC 20 48 8B F1
 function	Competition_Regulation_KindOf	0x141512d00	0x141512d00	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B D0
 function	NationalTeam_GetDutyDate	0x141512d70	0x141512d70	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 78 48

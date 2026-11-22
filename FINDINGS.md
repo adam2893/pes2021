@@ -3064,3 +3064,13 @@ Track C. Two rules K6c had fitted on probes 58 and 59 are now read from code. Th
 - **confirmed:** the build on the constructed World (club 139) gives the same result.
 - The constructor's user-region inputs (`platform::CareerUser`, a known shortcut) default to Arsenal's. On this career 32 newface players and 28 special-club players get the wrong state nibble, and their fame, wage and the wage budget follow. The build does not read them; owner K1.
 - The entrant rules are now exact on three careers of two clubs in two zones. They remain probable where section 23 marked them so: exact replay is not proof of the mechanism.
+
+## 2026-11-22: K1 correction, the user-region inputs of the player collection (Track C, static)
+
+Track C. The constructor's player population now takes the user club's region from the game's own rule instead of Arsenal's defaults.
+- **Read:** `ML_UserClub_Set` (0x140ADFAC0) stores the user league regulation at EditData +0x1789400 through `Competition_Team_GetLeagueRegulation` (0x141510280) mode 0, which is `Competition_Team_FirstLeagueRegulation` (0x141510160): the first regulation in table order with period 1, 6, 11 or 49 that lists the club.
+- **Read:** the special clubs (0x141267790) use that regulation's +0x300 bits 25-28. The newface lists (0x141265080) use `Competition_Regulation_ConfederationGroup` (0x141511070) of it: 0 or 2 -> 2, 1 -> 0, 3 -> 5, 5 -> 1, 6 -> 4, else 6, with groups above 3 falling back to list 0.
+- **confirmed:** the rule's league equals EditData +0x1789400 on probes 58 (17) and 60 (30). With it, the state nibble, fame, wage and `w13c` are exact for all 17,289 players on both careers. Previously 60 players differed on probe 60.
+- **Untested regions:** groups 2, 4, 5 and 6 and the +0x76 parent step are read and unit-tested, with no career reference.
+- **Not covered:** the reserve-pair flag (0x141571BA0 and 0x1415719D0, through team +0x62C and +0x628, guess). No vanilla team has either link, so it is unreachable on vanilla data (`shortcut:`).
+- **Separate gap, misattributed in the K6d entry above:** probe 60's wage budget (438,838 in the dump, 421,375 constructed; the transfer budget is equal) comes from the starting-budget rule, not the population. It is not traced.

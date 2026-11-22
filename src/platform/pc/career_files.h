@@ -40,9 +40,8 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
 // Team.bin id -> formation positions (ml::formation_positions over Tactics.bin and TacticsFormation.bin). Empty when a table is absent.
 std::map<uint32_t, std::array<uint8_t, 11>> career_formation_positions(const pes::vfs::Vfs& vfs);
 
-// The user-club inputs of the player collection (ml::PopulationInput::special_state and newface_region).
-// shortcut: the defaults are the probe 53 Arsenal values (live regulation +0x300 region 1, newface list 0 = Europe); their file sources are
-// not read, so another user club gets the special-club and newface states of an English one (docs/ml-constructor-plan-2026-11-20.md section 12).
+// The user-club inputs of the player collection (ml::PopulationInput::special_state and newface_region), from ml::user_region
+// (construct_world). The defaults are an English user club's (region 1, newface list 0), for callers that construct an Arsenal career.
 struct CareerUser {
   int league_region = 1;
   int newface_region = 0;

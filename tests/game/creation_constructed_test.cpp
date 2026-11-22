@@ -6,7 +6,7 @@
 // The build reads two dump-sourced inputs: calendar.year (season_date; K8) and the generator state S0 (from the probe log; the setup draws
 // before BuildSeason are K7). The match and day tables are dump-sourced too but empty at BuildSeason entry. Measured 2026-11-22: the
 // constructed inputs differ from the dump in player.team0, loans, post_draw, team.roster and team.slots (K3, K4) and in the stand-ins, on
-// probe 60 also in the user-region states (K1), and none of these changes the build's output on either career (observed, not proven).
+// probe 60 also in the user's wage budget, and none of these changes the build's output on either career (observed, not proven).
 //
 // Asserted:
 //   - control: the same build on the dump World ends at S1;
@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/career_population.h"
 #include "ml/season_creation.h"
 #include "pc/construct_world.h"
 #include "pc/editdata.h"
@@ -55,6 +56,13 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club) 
   v.mount_game(data);
   const auto c = platform::construct_world(v, exe, club, 1, base);
   CHECK(c.ok());
+  // The user league regulation (ml::user_region, the rule of 0x141510160 on the load-time table) against EditData +0x1789400.
+  {
+    const auto ur = ml::user_region(c.load_regulations, club);
+    const int want = int16_t(bsd[0x1789400] | bsd[0x1789401] << 8);
+    std::printf("user league regulation: rule %d, dump %d; league region %d, newface list %d\n", ur.user_league, want, ur.league_region, ur.newface_region);
+    CHECK(ur.user_league == want);
+  }
 
   // Inputs: the constructed World against the entry dump.
   const auto din = ml::compare_worlds(base, c.world, c.stand_ins());
@@ -73,10 +81,9 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club) 
   std::printf("\n");
   // The documented constructor gaps (construct_world_test kKnownDiff and the stand-ins), measured 2026-11-22.
   std::set<std::string> kInputDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots"};
-  // Probe 60 (an Argentine user club): the population's user-region inputs (platform::CareerUser) default to Arsenal's, so 32 newface
-  // players swap states 2 and 3 and 28 special-club players swap states 2 and 4; their fame, wage and the user's wage budget follow (K1
-  // shortcut, plan section 12; measured 2026-11-22).
-  if (probe == 60) kInputDiff.insert({"dev.state", "player.wage", "player.f13c", "player.w13c_other", "finance.wage"});
+  // Probe 60 (an Argentine user club): the wage budget is 438,838 in the dump and 421,375 constructed (the transfer budget is equal);
+  // the cause is in the starting-budget rule's wage sum, not traced (measured 2026-11-22; S1 inventory).
+  if (probe == 60) kInputDiff.insert("finance.wage");
   for (const auto& f : in_diff) if (!kInputDiff.count(f)) std::printf("FAIL new input difference %s\n", f.c_str());
   CHECK(in_diff == kInputDiff);
 

@@ -13,6 +13,8 @@
 #include <set>
 #include <vector>
 
+#include "ml/regulation_table.h"
+
 namespace pes::ml {
 
 struct PopulationTeam {
@@ -58,5 +60,22 @@ std::vector<Member> creation_population(const PopulationInput& in);
 // gives {4, 4, 2}, 3 or 5 gives {4, 2, 4}, others {2, 4, 4}. The game writes 10 where these hold 2; the 1 July record holds 2 (bit 3 is
 // cleared by a later step not read: probable, 28 of 28 players of club 140 in probe 53).
 std::array<int, 3> special_club_states(int region);
+
+// The user-club inputs of the collection (read 2026-11-22). The user club's setter (0x140ADFAC0) stores the user league regulation at
+// EditData +0x1789400: Competition_Team_GetLeagueRegulation in mode 0 (0x141510160), the first regulation in table order whose period
+// is 1, 6, 11 or 49 (mask 0x2000000000842) and whose live list holds the club (none: -1).
+//  * league_region (0x141267790): that regulation's +0x300 bits 25-28, 9 when there is none;
+//  * newface_region (0x141265080): the confederation group of that regulation (0x141511070: its +0x76 parent if set; +0x300 bits 25-28
+//    0 or 2 -> 2, 1 -> 0, 3 -> 5, 5 -> 1, 6 -> 4, else 6). Groups 0-3 pick that newface list, any other group list 0.
+// `regs`: the regulation table when the user club is set (the load-time table; its lists hold team id << 14). `user`: Team.bin id.
+// shortcut: 0x141265080 gives state 2 to every newface list when the user club and its reserve side (team +0x62C, its +0x628 parent)
+// are both in regulation 19 or 80 (0x141571BA0, 0x1415719D0). No vanilla team has either link, so the flag is false; a modded database
+// with reserve sides in those regulations would get wrong newface states. Carry +0x62C in the team data when such data is supported (S1).
+struct UserRegion {
+  int user_league = -1;
+  int league_region = 9;
+  int newface_region = 0;
+};
+UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user);
 
 }  // namespace pes::ml

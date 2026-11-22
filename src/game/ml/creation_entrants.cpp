@@ -245,19 +245,33 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
         }
     }
     // Regs 105 and 107 (YearRoutine, 2020 only, neither +0x304 bit 8): DrawRegulation69Pool, then the two-group deal.
-    // shortcut: eligibility (FUN_1415773E0) = in a UEFA league; the game also admits the countries of zone 3 (not read). The ICC_SelectEntrants
-    // branch (0x144B39840: the regulations have runtime objects) does not apply at creation (probe 59: no runtime objects).
+    // Eligibility, Competition_Team_IccEligible (0x1415773E0, read 2026-11-22): the club's league regulation (the first in table order with
+    // period 1, 6, 11 or 49 whose live list holds it, Competition_Team_FirstLeagueRegulation) has a country index other than 0 and 0x1D, in
+    // zone 0 or 3. shortcut: the game also passes every club when EditData +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
+    // The ICC_SelectEntrants branch (0x144B39840: the regulations have runtime objects) does not apply at creation (probe 59: none).
     const auto* r105 = reg_of(w, 105);
     const auto* r107 = reg_of(w, 107);
     if (year == 2020 && r105 && r107 && !(r105->w304 >> 8 & 1) && !(r107->w304 >> 8 & 1)) {
-      std::set<uint32_t> uefa;
-      for (int r : leagues) for (uint32_t h : c.stored(r)) uefa.insert(h);
+      auto eligible = [&](uint32_t h) {
+        for (const auto& [id, n] : w.regs) {
+          const auto* r = reg_of(w, id);
+          const int p = r ? period_of(*r) : -1;
+          if (p < 0 || p >= 50 || !(0x2000000000842ull >> p & 1)) continue;
+          const auto lt = w.reg_teams.find(id);
+          if (lt == w.reg_teams.end() || !contains(lt->second, h)) continue;
+          const int a = area_of(*r);
+          if (a == 0 || a == 0x1D) return false;
+          const int z = Ctx::zone_of(t.area_zone, a);
+          return z == 0 || z == 3;
+        }
+        return false;
+      };
       int key = c.entry_key(105);
       if (key >= 0x7B) key = 7;
       const std::vector<uint32_t> pool = c.key_handles(key);
       const size_t n = size_t(r105->w30c & 0x7F) + size_t(r107->w30c & 0x7F);
-      const uint32_t u = user && uefa.count(user->handle) ? user->handle : kInv;
-      auto drawn = pc::draw_reg69_pool(pool, u, n, rng, [&](uint32_t h) { return uefa.count(h) > 0; });
+      const uint32_t u = user && eligible(user->handle) ? user->handle : kInv;
+      auto drawn = pc::draw_reg69_pool(pool, u, n, rng, eligible);
       const auto dealt = pc::deal_by_association(drawn, 2, [&](uint32_t h) { const Team* tm = w.team_of(h); return int32_t(tm ? tm->country : -1); }, rng);
       std::vector<uint32_t> a, b;
       pc::store_reg69_groups(dealt, a, b);

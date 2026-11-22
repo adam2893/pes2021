@@ -6,3 +6,6 @@
 0x141306930	Calendar_CollectDaySlots	probable	no	(day row, out) copies the row's used event slots (type not 0 and not 0x3F) into a vector (read 2026-11-22, S1a)
 0x1414f0560	Pesdb_TeamLoadList	probable	no	(loader, out) one entry per row of pesdb table 0x19 (Team.bin, stride 0x5FC) holding {row, row +8 = team id}, then sorted (0x1414ED8F0); Pesdb_LoadTeams fills the team records in this order, count = all rows (read 2026-11-22, S1a)
 0x1414ed8f0	Pesdb_SortByKey	guess	no	sorts 16-byte {pointer, key} entries; used on the team, coach, tactics lists in Pesdb_LoadTeams (comparator not read; the team list comes out in team-id order)
+0x140b88380	ML_Settings_ApplyOption	probable	no	(menu option object) choice == 1 gives b; option 10/16: EditData +0x17893F5 = b; option 9 (ML): +0x17893F4 = !b (the user-club flag Helper54510 and StoreHoldersFromKey test) (read 2026-11-23, S1a; virtual, menu label unknown)
+0x1413540d0	Competition_NextList_AssociationHasLeague	probable	no	(step, association) true when a league-type regulation with +0x304 top bits 01 has a country index mapping (0x1414CDBE0) to the association (read 2026-11-23, S1a)
+0x1413f3010	Competition_FixtureBuilder_SpecialGroupStepB	guess	no	second step of BuildLeague's special group path (after 0x1413F3A60) for some regulation ids; its failure makes BuildLeague fail (not read; S1a 2026-11-23)

@@ -884,14 +884,14 @@ Nothing was changed while building this inventory.
 | G3 creation build | P1 | `src/game/competition/fixtures.h:117` | knockout override lists, double byes, final rules | competition library | yes | open |
 | G3 creation build | P1 | `src/game/competition/league_order.h:63` | pre-sorts not ported | competition library | yes | open |
 | G3 creation build | P1 | `src/game/competition/league_order.h:72` | team-rating key supplied by the caller | competition library | yes | open |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:123` | Helper54510 user-club skip flag | K6b entrants | yes (read); verification needs an edited capture | open: model EditData +0x17893F4 |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:139` | association limit and league-association drop | K6b entrants | yes (read); verification needs an edited capture | open: port Helper53890, FUN_1413540D0 |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:213` | super-cup source check and fix-ups | K6b entrants | yes (read); verification needs an edited capture | open: port 0x141544680 check and fix-ups |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:224` | reg 7 filters and fill | K6b entrants | yes (read); verification needs an edited capture | open: port UEFA filter, user skip, rank fill |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:248` | ICC eligibility zone 3 not read | K6b entrants | yes | open: read zone-3 eligibility of FUN_1415773E0 |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:123` | Helper54510 user-club skip flag | K6b entrants | yes (read); verification needs an edited capture | open: reachable in vanilla via ML option 9 (ML_Settings_ApplyOption 0x140B88380) -> probe 61 |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:139` | association limit and league-association drop | K6b entrants | yes (read); verification needs an edited capture | reclassified P2 (modded data): data-fixed, not triggered on three careers |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:213` | super-cup source check and fix-ups | K6b entrants | yes (read); verification needs an edited capture | reclassified P2 (modded data): data-fixed, every key club present |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:224` | reg 7 filters and fill | K6b entrants | yes (read); verification needs an edited capture | open: UEFA filter data-fixed (P2); user skip and rank fill reachable via option 9 -> probe 61 |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:248` | ICC eligibility zone 3 not read | K6b entrants | yes | **resolved 2026-11-23** (code-derived): IccEligible ported; zone-3 path unexercised |
 | G3 creation build | P1 | `src/game/ml/season_creation.cpp:67` | Match::venue defaults to -1 outside creation (game: 0) | day loop records | yes | open: needs approval of a C2 baseline change |
 | G3 creation build | P1 | `user_region groups 2, 4, 5, 6` | read and unit-tested, no career reference | K1 population | needs a career dump of another confederation | open (verification only) |
-| G3 creation build | P2 | `"a builder with no record fails"` | OnCompetitionEntered for types 1/3 only when records were filed | K6e | yes | open: read BuildLeague / BuildKnockout return |
+| G3 creation build | P2 | `"a builder with no record fails"` | OnCompetitionEntered for types 1/3 only when records were filed | K6e | yes | **resolved 2026-11-23** (code-derived): builders succeed when the regulation exists; special group builders and the override path not read |
 | G3 creation build | P2 | `LinkRounds round-1 bye branch, 0x14134A540 split byte` | not ported, no effect at creation | K6e | yes | open |
 | G3 creation build | P2 | `player +0xF0 discipline block` | read in part, not ported (host has no per-competition discipline) | discipline subsystem | yes | open (unscheduled) |
 | G3 creation build | P2 | `src/game/competition/fixtures.h:89` | 16-entry / 13000-record overflow | competition library | yes | open (no shipped league hits it) |
@@ -993,31 +993,57 @@ Nothing was changed while building this inventory.
 
 Compatibility (other exe builds, DpFileList, LiveCPK and sider overrides) stays a separate track.
 
-## 29. Combined VM probe plan (draft for review, 2026-11-22)
+## 29. Combined VM probe plan (final for review, 2026-11-22; not run)
 
-The offline part of S1a groups 3A-3D leaves seven questions only a capture can settle. They share one VM session with the edited-entry probe of the creation-entrant branches (S1a group 4). Nothing has been run.
+One VM session, one fresh career (probe 61). It settles the S1a questions that offline analysis could not close.
+- **Career setup:** a user club that is a key-25 holder (102 or 103, the CL/EL holders of every vanilla career), with the ML setting behind option 9 set to its non-default choice (see risk R1). Vanilla data, no edits.
+- **What this covers:** group 4's two vanilla-reachable branches, (a) the user-club skip in the UEFA lists and (d) reg 7's user skip and rank fill, in the same career as the 3A-3D captures.
+- **Deferred:** the branches only modified data can reach ((b) the association limit and league-association drop, (c) the super-cup checks and fix-ups) need an edited CompetitionEntry. They are reclassified P2 (modded data) and left for a later run.
 
-**Questions (each: what to capture, how the result is checked):**
-1. **3A, team table writer.** The pesdb load fills 669 records in team-id order. At BuildSeason entry there are 659 in club order, with slots 659-668 empty.
-   - Capture: a hardware write watchpoint on slot 0's handle (EditData + 0xADF4BC, EditData found at run time as `poi(poi(0x143705e10)+0x48)`), armed once EditData exists. Log every write with the caller, `kb 8` and the value, capped at 64 hits, without re-arming. Dump the 750-slot table (0x690 each) at the first write after the pesdb load, and at BuildSeason entry.
-   - Expected phase: between Pesdb_LoadTeams and `Competition_MLSetup_Run`'s team steps.
-   - Check: the writer's decompile (offline) must give a rule that reproduces the 659 ids, their order and the empty slots on probes 58-60. The 10 missing teams (140, 2469, 2696 special clubs; 2703, 2704, 65831, 65846, 69630, 70709, 70931) must be accounted for: moved, kept elsewhere or dropped, from the dumps between hits.
-2. **3B, loan end.**
-   - Capture: a write watchpoint on player record 3363's +0x16C (player 117642; EditData + 0x138160, the same record index in probes 58 and 60), logging writers and values.
-   - Check: the writer's rule must give 145 of 145 loan ends on probes 58 and 60.
-3. **3B, formations mode 1.**
-   - Capture: an execute breakpoint on `Team_AutoSelectLineup` (0x1414FF0E0) filtered to the user club's handle. Dump the team record (0x690) and the 40 slot bytes before and after.
-   - Check: an oracle replay of the mode-1 path from the captured input reproduces the output. Then 137 of 137 repaired XIs on probe 52.
-4. **3C and 3D, the owner +0x50 object.**
-   - Capture: at BuildSeason entry, dump `poi(poi(0x143705e10)+0x50)` for 0x40000 bytes.
-   - Check: the deleted-list count (+0x33CF4) and ids (+0x153E4) against the population (no change expected on vanilla). The word at +0x3FCCE should equal the 0x16 the regulation table assumes.
-5. **3D, available stadiums.**
-   - Capture: an execute breakpoint on `Stadium_BuildAvailableSet` (0x1414FEB50). Dump the resource object (`poi(rcx)`, 0x100 bytes) and its buffer (size at +0x48, data at +0x50).
-   - Check: the resource's name or path is identified offline. The port reads it, and the team stadiums (659 of 659) and venue table (52 of 52) stay exact.
-6. **Group 4, creation-entrant branches** (separate run if the edit changes the team table): the edited CompetitionEntry capture as planned in section 28.
-7. **Group 5, the fixture-build return** (BuildLeague/BuildKnockout with no record to emit): settled offline first, by reading the builders' return paths.
+**Staged hardware breakpoints** (four debug registers, armed from the ld:imm32 hook and re-armed on thread creation, as probes 58-60):
 
-**Constraints:**
-- x64 has four debug registers: two data watchpoints (1, 2) and two execute breakpoints (3, 5) fit one run.
-- The +0x50 dump (4) reuses the BuildSeason-entry hook of probes 58-60.
-- The probe-design rules apply (cdb pitfalls): no files rewritten while running, and no `;` in `$$` comments.
+| Phase | DR0 | DR1 | DR2 | DR3 |
+|---|---|---|---|---|
+| 0: boot | exec Pesdb_LoadTeams 0x1414F5120 | exec Stadium_BuildAvailableSet 0x1414FEB50 | exec Competition_MLSetup_Run 0x141267040 | exec BuildSeason 0x1413156E0 |
+| 1: from Pesdb_LoadTeams entry | write, team slot 0 handle (EditData + 0xADF4BC) | (one-shot, then free) | unchanged | unchanged |
+| 2: from MLSetup_Run entry | unchanged | write, player record 3363 +0x16C (117642; EditData + 0x138160) | exec Team_AutoSelectLineup 0x1414FF0E0, user handle only | unchanged |
+| 3: BuildSeason entry | cleared | cleared | cleared | final dumps, then cleared |
+
+**Captures and checks:**
+
+1. **Team table (3A).**
+   - Capture:
+     - at every stage hook, the owner's +0x48 pointer (the EditData identity), the count +0xD0BCEC and slot 0's handle;
+     - full table dumps (750 x 0x690) at Pesdb_LoadTeams return (a one-shot bp on the return address), at MLSetup_Run entry and at BuildSeason entry;
+     - every DR0 hit: caller, `kb 8`, value before and after (capped at 64, never re-armed).
+   - Check, offline:
+     - the writer's decompile gives a rule reproducing, on probes 58-60, the 659 retained ids, their order and slots 659-668 empty;
+     - the 10 dropped ids are traced through the stage dumps (moved, parked or cleared);
+     - the result is compared with `team_keys.cpp`'s inferred order.
+2. **Loan end (3B).**
+   - Capture: every DR1 hit, with caller, `kb 8`, the old and new value and the player record's +0x138, +0x148, +0x14C and +0x160.
+   - Check: the writer's rule reproduces all 145 loan ends of probes 58 and 60 (no special case), before it replaces `career_squads.cpp`'s half-year fit.
+3. **Lineup rebuild (3B).**
+   - Capture: at each DR2 hit for the user handle, the team record (0x690, including roster +0x14C and slots +0x220), the 40 slot bytes, the mode argument and the roster's player records' rating fields. Then a one-shot bp on the return address dumps the same after.
+   - Check: an offline oracle replay of the mode-1 path from the captured input reproduces the output; then 137 of 137 probe 52 XIs.
+4. **System data (3C, 3D).**
+   - Capture, at BuildSeason entry:
+     - `!heap -x` on the owner's +0x50 pointer (its allocation size);
+     - a dump of that full size;
+     - its first 0x40 bytes (vtable, identity).
+   - Check: the allocation covers +0x3FCCE, +0x153E4 and +0x33CF4. The owner word equals the 0x16 the regulation table assumes. The deleted-list ids, applied to the population, keep 17,289 of 17,289 (no change expected on vanilla).
+5. **Stadium availability (3D).**
+   - Capture, at the DR1 hit in phase 0: the loader object (`rcx`, 0x100 bytes), the resource object (`poi(rcx)`, 0x100 bytes, including any name or path field), and its buffer (size at +0x48, data at +0x50).
+   - Check: the resource identified offline (file name, format). The rule ported, with 659 of 659 team stadiums and 52 of 52 venue ids still exact. The venue-table item is closed by the same evidence.
+6. **Group 4 (a)/(d).**
+   - Capture: probe 59's StoreEntrants log and the BuildSeason entry and return dumps, S0 and S1.
+   - Check: K6b and K6c exact on this career (60 lists, records, words, generator), and EditData +0x17893F4 logged at MLSetup_Run entry (expected clear).
+
+**Risks:**
+- **R1. Option 9's menu label is unknown.** The handler (0x140B88380, option id 9 in ML mode) is a virtual call with no string. Mitigation: before the run, the user lists the ML creation settings shown, and the most likely candidate is changed. The flag is logged at MLSetup_Run entry, so a wrong guess shows at once and costs one restart.
+- **R2. A table swap or bulk copy (memcpy or rep movs) is caught by the data watchpoint only if it writes slot 0.** The stage dumps and owner-pointer logs catch any swap that misses it. If the owner pointer changes, the script re-arms DR0/DR1 on the new EditData and logs it.
+- **R3. Pesdb_LoadTeams may run before the ld:imm32 hook can arm DR0.** Mitigation: the stage dumps still give the before and after; the writer is then located by a second run with DR0 armed from MLSetup_Run entry only.
+- **R4. Team_AutoSelectLineup runs often**, about 659 times in setup and before each match. The user-handle filter keeps the log small, and the dump is limited to the first two hits.
+- **R5. Probe-design rules:** no files rewritten while running, no `;` in `$$` comments, `.catch` around dumps, `tasklist` checked before the start.
+
+Approval needed before any VM time.

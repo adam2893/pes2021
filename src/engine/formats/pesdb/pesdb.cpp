@@ -95,6 +95,7 @@ std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
     out[i].preset_transfer = bit_field(r, kTeamSize, 416, 24);
     out[i].national = bit_field(r, kTeamSize, 671, 1) != 0;
     out[i].selection = bit_field(r, kTeamSize, 669, 1) != 0;
+    out[i].pool_first = bit_field(r, kTeamSize, 675, 1) != 0;
     out[i].stadium = uint16_t(r[0x3c] | r[0x3d] << 8);
     out[i].name = cstr(r + 0x170, 70);
     out[i].raw.assign(r, r + kTeamSize);

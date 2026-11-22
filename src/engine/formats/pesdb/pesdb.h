@@ -69,6 +69,7 @@ struct Team {  // Team.bin record, 1532 bytes
   // Bit 669: set on World Selection only (id 5129), the one team whose record +0x420 bits 26-28 hold 2 at the career setup entry (probable:
   // probe 54, 669 of 669 teams: class 1 when bit 671 is set, 2 when bit 669 is set, 0 otherwise; a single class-2 example).
   bool selection = false;
+  bool pool_first = false;  // bit 675 (dword 0x15 bit 3): Pesdb_LoadTeams copies it to team record +0x420 bit 25
   // u16 at byte 0x3C -> team record +0x294, the home stadium (confirmed for 656 of 659; the 3 records holding 0 are 29 in memory).
   uint16_t stadium = 0;
   std::string name;          // +0x170, 70 bytes

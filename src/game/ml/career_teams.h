@@ -31,6 +31,7 @@ struct TeamFile {  // one Team.bin record as the creation reads it
   bool national = false;   // Team.bin bit 671
   int cls = 0;             // team record +0x420 bits 26-28: 1 nation (bit 671), 2 World Selection (Team.bin bit 669), 0 otherwise
   int country = 0;
+  bool pool_first = false; // Team.bin bit 675 -> team record +0x420 bit 25 (Pesdb_LoadTeams, read 2026-11-22)
   int tier = 0;
   int stadium = 0;         // Team.bin u16 at 0x3C
   std::vector<int> keys;   // entry-table keys listing the team, ascending (club_slot)

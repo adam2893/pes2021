@@ -234,7 +234,7 @@ Compatibility with existing PES 2021 mods and SP Football Life is a core project
 | Pool keys 69 / 73 / 75 from Team.bin category 2 / 6 / 7 | `career_team_files`, `career_files.cpp` | set equality on vanilla dumps | read the entry-table builder (`Competition_MLSetup_BuildEntryTables` `0x1412687A0`) | **replaced 2026-11-21 (K5a)** by `ml::build_entry_table` (`Pesdb_BuildEntryTable` `0x1414F6E20`), 123 of 123 lists of probe 54 in order |
 | Nation key from Country.bin confederation byte (UEFA 0, CAF 1, CONCACAF 2, CONMEBOL 3, AFC and OFC 4) | `career_team_files` | 102 of 102 vanilla nations; OFC has one sample | the same entry-table builder | **replaced 2026-11-21 (K5a)**, as above |
 | League key test through CompetitionRegulation.bin bits 143-144 | `career_team_files` | equals the in-memory type test on 199 live vanilla regulations | the live regulation table's `+0x308` type once K5 builds it | **replaced 2026-11-21 (K5a)**: the type test on `ml::build_regulation_table` (214 of 214 records of probe 54) |
-| National flag = Team.bin bit 671 | `pesdb.cpp` | 659 of 659 vanilla teams; other bits fit too | read where team `+0x420` bits 26-28 are set | open |
+| National flag = Team.bin bit 671 | `pesdb.cpp` | 659 of 659 vanilla teams; other bits fit too | read where team `+0x420` bits 26-28 are set | **closed 2026-11-22**: Pesdb_LoadTeams sets bit 26 from bit 671 and bit 27 from bit 669 (confirmed) |
 | Stadium 0 becomes 29 | `ml::build_teams` (`career_teams.cpp`) | 3 vanilla AFC clubs | read the stadium load (guess: ids outside the stadium table) | open |
 | EditData `+0x1789466` (`own_fake_slots`) = 1 | `ml::build_teams` default | 1 in every vanilla dump | read its writer | open |
 | Exe tables at pinned addresses (ratings, level factors, kick-off table, ML tables) | `exe_tables.cpp`, `career_budgets.cpp` | only the pinned PES2021.exe (`exe_is_pinned`) | locate tables by signature (`db/sigs.tsv`) in other builds, including Football Life's patched exe | open |
@@ -634,7 +634,7 @@ Probe 58 confirms the section 20 scope without material change (FINDINGS 2026-11
 
 **Not stored here.** Reg 1 (Club World Cup, [103] at return) is not written by RunMLSteps (probe 59). It is K6c's to trace.
 
-**Shortcuts** (none changes probes 58/59; each is marked in the code):
+**Shortcuts: unverified mechanisms, not proven rules.** None changes probes 58/59; each is marked `shortcut:` in the code. The port's behaviour on these branches is a stand-in. It is exact only because vanilla data never reaches them. The "exact" in `db/seeds/ports` means exact output on probes 58/59, not a complete port.
 - The association limit (Helper53890) and the drop of clubs whose association has a league (FUN_1413540D0) in the pool fill.
 - The user-club skip with EditData +0x17893F4 clear (set in both probes).
 - Reg 7's UEFA filter and club-rank fill.
@@ -644,9 +644,15 @@ Probe 58 confirms the section 20 scope without material change (FINDINGS 2026-11
 Edited-entry tests pin four rules: key 25 order, the mode-2 reversal, the key tiers, and league plus division below. A probe with an edited CompetitionEntry would exercise the unported branches.
 
 **World and provenance.**
-- `Team::pool_first` (+0x420 bit 25) is loaded from EditData. `construct_world` marks it dump-sourced, pending a Team.bin source.
+- `Team::pool_first` (+0x420 bit 25) comes from Team.bin bit 675. This is confirmed: `Pesdb_LoadTeams` copies dword 0x15 bit 3 into +0x420 bit 25, and it holds on 659 of 659 teams on probes 52, 58 and 59. `build_teams` sets it, so it has Files provenance with no dump copy.
 - It stays out of `world_state` (no change to the C2 baselines).
 - `MlTables` gains `key_zone` and `area_zone` from the exe.
 - `competition::draw_reg69_pool` takes an optional eligibility predicate; its existing callers are unchanged.
 
 **Next: K6c.** File these lists through the existing refile and fixture code and match the 6,345 records and 69 days. Also trace reg 1's writer.
+
+**K6b checks before K6c (2026-11-22).**
+- Full ctest: 84 of 84 passed; naming 869 of 869 with 0 gaps.
+- The five-season seed-0 audit metrics, state TSV and log are byte-identical to the C2 baseline (`private-reference/remediation/audit5_c2.tsv`, `state5_c2.tsv`, `audit5_c2.log`). The July and January paths are unchanged.
+- RNG parity covers the entrant phase only: probe 58's first 390 of 12,804 draws, up to the first fixture draw. The fixture, venue and scheduling draws are K6c/K6d.
+- After the K6b push, local HEAD and GitHub `master` both resolved to `3a4dcc9`.

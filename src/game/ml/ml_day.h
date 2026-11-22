@@ -86,7 +86,7 @@ struct Team {
   bool roll_skipped = false;  // the weekly roll's per-team skip flags
   bool national = false;      // team +0x420 & 0x1C000000 == 0x4000000 (the 102 national teams)
   bool non_club = false;      // team +0x420 & 0x1C000000 != 0 (national and special sides; no fatigue-injury roll)
-  bool pool_first = false;    // team +0x420 bit 25: the continental pool's first pass takes these kind-0x45 clubs (Helper55750); file source not found
+  bool pool_first = false;    // team +0x420 bit 25 = Team.bin bit 675 (Pesdb_LoadTeams): the continental pool's first pass takes these kind-0x45 clubs (Helper55750)
   int country = 0;            // team +0x418 (u16): the association code the continental group draw reads
   uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
   int tier = 0;                     // team +0x63C bits 5..8 (the wage rule reads it: (5 - tier) / 20 when non-zero)

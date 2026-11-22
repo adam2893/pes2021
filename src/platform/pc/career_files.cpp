@@ -182,6 +182,7 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
     f.name = t.name;
     f.national = t.national;
     f.cls = t.national ? 1 : t.selection ? 2 : 0;
+    f.pool_first = t.pool_first;
     f.country = int(t.country);
     f.tier = int(t.tier);
     f.stadium = t.stadium;

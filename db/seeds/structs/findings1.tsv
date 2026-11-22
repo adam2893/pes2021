@@ -84,3 +84,4 @@ MLSetup	0xe0	0x18	special_club_b	vector<u64>	probable	player refs of special clu
 MLSetup	0xf8	0x18	special_club_c	vector<u64>	probable	player refs of special club 2696 (2026-11-21)
 MLSetup	0x140	0x18	extra_player_refs	vector<u64>	probable	roster refs of the extra teams already mapped (param_1[0x28]) (2026-11-21)
 MLSetup	0x170	0x18	free_agent_refs	vector<u64>	probable	free-agent candidates (param_1[0x2e]) (2026-11-21)
+TeamRecord	0x420	0x4	class_flags	u32	confirmed	Pesdb_LoadTeams (read 2026-11-22): bit 25 = Team.bin bit 675 (the continental pool's first pass); bits 26-28 = 1 for Team.bin bit 671 (nations), 2 for bit 669 (World Selection), else 0; 659 of 659 on probes 52, 58, 59

@@ -3005,3 +3005,11 @@ Results:
 - **confirmed:** probe 59's store order is equal.
 
 Shortcuts are listed in plan section 23. None of them changes either probe.
+
+**Addendum (same day): team +0x420 bit 25.** Bit 25 of the team record's +0x420 is Team.bin bit 675 (byte 0x54, bit 3). **confirmed**:
+- `Pesdb_LoadTeams` (0x1414F5120) writes `rec[0x108] = rec[0x108] ^ ((tb[0x15] >> 3) << 25 ^ rec[0x108]) & 0x2000000`;
+- a scan of every Team.bin bit finds this one alone equal on 659 of 659 teams, in each of probes 52, 58 and 59.
+
+The same lines set +0x420 bits 26-28: 0x4000000 from Team.bin bit 671 (dword 0x14 bit 31) and 0x8000000 from bit 669 (dword 0x14 bit 29). This promotes the national flag rule (bit 671) from probable to **confirmed**.
+
+`pesdb::Team::pool_first`, `TeamFile::pool_first` and `build_teams` now carry the bit. The hybrid World takes it from the files (no dump copy).

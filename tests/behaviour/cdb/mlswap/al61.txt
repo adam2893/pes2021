@@ -1,0 +1,5 @@
+$$ Team_AutoSelectLineup entry after MLSetup_Run: team record (rdx), handle, mode word (r8 +4), return address for every call. The first two calls for team id 102 dump EditData and the team record and move DR2 to the return address (t4 keeps the record).
+r $t19 = @$t19 + 1
+.catch { .printf "AL n=%d tid=%x team=%p handle=%08x mode=%d ret=%p\n", @$t19, @$tid, @rdx, dwo(@rdx), dwo(@r8+4), poi(@rsp) }
+.if (((dwo(@rdx) >> 0n14) == 0n102) & (@$t15 < 2)) { r $t4 = @rdx ; .catch { db @r8 L0x20 } ; kb 8 ; .if (@$t15 == 0) { .catch { .writemem C:\games\PES2021\probe6\al61_pre_1.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .catch { .writemem C:\games\PES2021\probe6\alteam61_pre_1.bin @rdx L0x690 } } .else { .catch { .writemem C:\games\PES2021\probe6\al61_pre_2.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .catch { .writemem C:\games\PES2021\probe6\alteam61_pre_2.bin @rdx L0x690 } } ; .echo DUMPED_AL_PRE ; r $t16 = poi(@rsp) ; bc 2 ; ba2 e1 @$t16 "$$>< C:/games/PES2021/probe6/alr61.txt" }
+gc

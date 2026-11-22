@@ -100,6 +100,7 @@ function	BallPlayer_ParameterizedTierSetter	0x140a74070	0x144286b70	89 54 24 10 
 function	TierToFloat	0x140a76070	0x140a76070	83 E9 01 74 ?? 83 E9 01 74 ?? 83 E9 01 74 ?? 83 F9 01 75 ?? F3 0F 10 05 ?? ?? ?? ?? C3
 function	Competition_Regulation_GetTeamAt	0x140a9d150	0x140a9d150	0F B7 81 0A 03 00 00 83 E0 7F 44 3B C0
 function	Team_GetParentClub	0x140a9d420	0x140a9d420	8B 81 28 06 00 00 89 02 48 8B C2 C3
+function	PlayerRecord_Init	0x140aa1700	0x140aa1700	40 53 48 83 EC 20 33 D2 41 B8 7C 01 00 00
 function	Date_DaysBetween	0x140ac53d0	0x140ac53d0	48 83 EC 18 44 0F B7 12 4C 8B C9 0F B7 09
 function	Competition_SetupMap_GetTeam	0x140adf660	0x140adf660	45 8B 19 4C 8B D1 41 83 FB 30 73 ??
 function	Team_GetReserveLink	0x140adf770	0x140adf770	8B 81 2C 06 00 00 89 02 48 8B C2 C3
@@ -108,6 +109,7 @@ function	Competition_FixtureRecord_Clear	0x140af1db0	0x140af1db0	48 89 5C 24 08 
 function	Competition_MatchRecord_Clear	0x140af1ed0	0x140af1ed0	40 53 48 83 EC 20 33 D2 41 B8 54 02 00 00
 function	Player_LoadDerivedFields	0x140af2da0	0x140af2da0	40 55 53 56 57 41 54 41 56 41 57 48 8B EC 48 83 EC 30 49 8B F1
 function	Match_GetTeamBySide	0x140b00840	0x140b00840	49 63 C0 8B 4C 81 14 48 8B C2 89 0A
+function	TeamRecord_Copy	0x140b158d0	0x140b158d0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 48 8B FA 48 8B D9 48 3B CA
 function	Lineup_CriterionC1	0x140b51c90	0x140b51c90	40 53 48 83 EC 20 48 8B D9 C7 44 24 40 00 00 00 00 8B CA E8 ?? ?? ?? ?? 8B D0 4C 8D 44 24 40 48 8B CB E8 ?? ?? ?? ?? 8B 44 24 40
 function	MenuModeStartType_Construct	0x140b879c0	0x140b879c0	48 89 4C 24 08 57 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 48 89 5C 24 58 48 89 74 24 60 41 0F B6 F8 48 8B F2 48 8B D9 E8 ?? ?? ?? ?? B9 01 00 00 00
 function	MenuModeStartType_SetupPage	0x140b87ca0	0x140b87ca0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 6C 24 80 48 81 EC 80 01 00 00 48 C7 44 24 78 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 70 4C 8B E9
@@ -480,6 +482,7 @@ function	Stadium_Find	0x1414bb3c0	0x1414bb3c0	8B 81 68 AB 83 01 44 0F B7 CA 4C 6
 function	Competition_Venue_CandidatePairs	0x1414bb430	0x1414bb430	44 89 4C 24 20 44 89 44 24 18 55 56 48 83 EC 48
 function	EditData_GetTeamRecord	0x1414bb580	0x1414bb580	89 54 24 10 53 48 83 EC 20 48 8B D9 44 8B C2
 function	EditData_FindTeamByKind	0x1414bb650	0x1414bb650	40 53 56 57 41 55 41 56 48 83 EC 70
+function	EditData_ClearRecords	0x1414bbe60	0x1414bbe60	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B EA 48 8B D9 45 84 C0
 function	Edit_Tables_RecountSlots	0x1414bc0a0	0x1414bc0a0	48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8B 15 ?? ?? ?? ??
 function	Competition_MatchTable_AllocFree	0x1414bc710	0x1414bc710	4C 8B C9 33 C0 B9 FF FF 00 00 66 0F 1F 44 00 00
 function	Competition_RegulationTable_Find	0x1414bc860	0x1414bc860	83 B9 9C 78 83 01 02 44 0F B7 D2 4C 8B C9
@@ -489,6 +492,7 @@ function	PlayerSearch_PositionIdxToField	0x1414c0220	0x1414c0220	33 C0 83 F9 0D 
 function	Player_GetTeamSlot	0x1414c0430	0x1414c0430	49 63 00 83 F8 03 7C ?? 8B 05 ?? ?? ?? ??
 function	Player_SetTeamSlot	0x1414c04d0	0x1414c04d0	48 63 02 83 F8 03 7D ?? 48 8D 0C 81
 function	MLData_EntryTest	0x1414c1330	0x1414c1330	48 63 02 4C 8B C1 83 F8 02 7C ?? 32 C0
+function	TeamRecord_Init	0x1414c59f0	0x1414c59f0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 33 D2 41 B8 90 06 00 00
 function	TacticBlock_GetSlotPosition	0x1414c61d0	0x1414c61d0	45 0F B6 C8 45 84 C0 74 ?? 41 83 E9 01 74 ?? 41 83 F9 01 75 ?? 80 FA 0B 73 ?? 0F B6 C2 0F B6 44 08 42
 function	TacticBlock_SetSlotXY	0x1414c65e0	0x1414c65e0	45 0F B6 D1 45 84 C9 74 ?? 41 83 EA 01 74 ?? 41 83 FA 01 75 ?? 80 FA 0B 73 ?? 0F B6 C2 48 8D 14 41
 function	TacticBlock_SetSlotPosition	0x1414c6650	0x1414c6650	45 0F B6 D1 45 84 C9 74 ?? 41 83 EA 01 74 ?? 41 83 FA 01 75 ?? 80 FA 0B 73 ?? 0F B6 C2 44 88 44 08 42
@@ -727,6 +731,7 @@ function	MLDay_Players_ClearStatusBits45	0x14156be90	0x14156be90	48 83 EC 28 E8 
 function	Player_TeamImportance	0x14156fdb0	0x14156fdb0	48 8B C4 4C 89 40 18 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A8 00 00 00
 function	Team_Squad_AddPlayer	0x141571ec0	0x141571ec0	48 89 5C 24 18 48 89 74 24 20 55 57 41 56 48 8D AC 24 F0 F6 FF FF
 function	Team_Squad_RemovePlayer	0x1415720d0	0x1415720d0	48 89 5C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 F0 F6 FF FF
+function	MLSetup_NormalizeLoanEnds	0x141574a20	0x141574a20	88 4C 24 08 53 55 56 57 41 55 41 56
 function	Date_FromMonthDay	0x141575680	0x141575680	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B DA 48 8B F9 E8 ?? ?? ?? ??
 function	Calendar_EventsForDate	0x141575a90	0x141575a90	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 D8 FE FF FF FF
 function	Competition_Country_Zone	0x141576140	0x141576140	4C 8B DC 48 81 EC E8 00 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 84 24 D0 00 00 00
@@ -797,6 +802,7 @@ site	sub_1406F0AA0@wiki_SetLyaer	0x1406f0be4	0x1406f0be4	E8 ?? ?? ?? ?? 90 48 8D
 site	sub_1408A9242@lea_str_ChangeControlMode	0x1408a93a9	0x1408a93a9	48 8D 15 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
 site	sub_1408A9242@wiki_ChangeControlMode	0x1408a93b0	0x1408a93b0	E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
 site	Date_DaysBetween@MonthMask0xA50	0x140ac54c5	0x140ac54c5	50 0A 00 00 4D 0F 45 C1 33 DB 41 8B 08
+site	TeamRecord_Copy@HandleWrite	0x140b15900	0x140b15900	8B 01 33 02 25 FF 3F 00 00 33 02 89 01 48 83 C1 04 48 8B F7
 site	Std_ShuffleU64@Next	0x140f19fd5	0x140f19fd5	8B C0 48 3B 43 10 77 ?? 0F B6 4B 08 48 0B F8 80 C1 FF 48 D3 E6 48 03 F6 48 0B 73 10 48 3B F5 72 ?? 33 D2 48 8B C6 49 F7 F7 48 8B C8 4C 8B C2 33 D2 48 8B C7 49 F7 F7 48 3B C1 72 ?? 4C 3B C5 75 ?? 49 8B 06
 site	ScoutComponent@DailyBelow1000	0x140f1ddd9	0x140f1ddd9	3B C5 7D ?? 8B 0D ?? ?? ?? ?? 48 8B 07
 site	ScoutComponent_Step@Below2	0x140f1eaba	0x140f1eaba	F7 D8 45 1B ED 41 83 C5 02 0F 57 C0
@@ -824,6 +830,7 @@ site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 
 site	ML_DayStep_Outer@FanCounter	0x141300d72	0x141300d72	41 89 87 80 8B 79 01 0F B7 05 ?? ?? ?? ??
 site	ML_DayStep_Outer@MonthMask0xA50_b	0x1413012af	0x1413012af	50 0A 00 00 41 BA FF 00 00 00 0F 1F 80 00 00 00 00
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
+site	Team_AutoSelectLineup_Caller@SetupReturnC	0x141316fe7	0x141316fe7	48 8B 45 A8 80 38 00 0F 84 ?? ?? ?? ??
 site	ML_PostMatch_MoralePass@Draw	0x141321a65	0x141321a65	83 F8 14 0F 8D ?? ?? ?? ?? 8B 8F 3C 01 00 00
 site	ML_PlayerDevelopment_DailySample@sample_offset	0x141328285	0x141328285	89 45 77 C7 45 6F 03 00 00 00 4C 8D 4D 6F
 site	Player_InjuryCountdown@FatigueRoll	0x14132fec7	0x14132fec7	3B C7 0F 8D ?? ?? ?? ?? C6 85 80 00 00 00 00
@@ -834,6 +841,7 @@ site	MatchSim_SideEventsB@call_below	0x141333545	0x141333545	3B 45 D8 73 ?? 49 8
 site	MLSetup_RebuildLineupsByKind@KindMask	0x14133392c	0x14133392c	49 BC 37 00 00 00 00 00 00 12 4C 89 B4 24 48 0A 00 00
 site	MLSetup_RebuildLineupsByKind@KindBase	0x14133396e	0x14133396e	83 C0 F3 83 F8 3C 0F 87 ?? ?? ?? ??
 site	MLSetup_RebuildLineupsByKind@KindLimit	0x141333971	0x141333971	83 F8 3C 0F 87 ?? ?? ?? ?? 49 0F A3 C4
+site	Team_AutoSelectLineup_Caller@SetupReturnB	0x141333a74	0x141333a74	FF C3 3B 9F EC BC D0 00 0F 82 ?? ?? ?? ?? 4C 8B B4 24 48 0A 00 00
 site	Finance_PendingExpense@WriteA	0x14133c414	0x14133c414	C0 26 00 00 45 8D 48 02 89 81 DC 26 00
 site	Finance_PendingExpense@WriteB	0x14133c43e	0x14133c43e	C0 26 00 00 48 81 C1 24 3F 00 00 0F
 site	Finance_PendingExpense@WriteC	0x14133c665	0x14133c665	C0 26 00 00 45 85 E4 0F 84 80 00 00 00 85
@@ -870,6 +878,9 @@ site	ML_UserMatch_WeatherRoll@Below100	0x14154f70c	0x14154f70c	48 8D 8E 60 59 03
 site	Competition_Season_DrawByRegulation@ret_from_ShuffleTeams	0x14155a87c	0x14155a87c	B0 01 48 8B 5C 24 50 48 8B 6C 24 58 48 83 C4 30 41 5E 5F
 site	Competition_Season_DrawPots@ret_from_ShuffleTeams	0x14155deea	0x14155deea	48 83 C3 18 49 3B DC 75 ?? 49 8B FD
 site	Finance_InitBudgets@after_sorts	0x14156686b	0x14156686b	8B 80 44 06 00 00 85 C0 7F ?? 0F 57 C9
+site	Team_AutoSelectLineup_Caller@Mode3Return	0x14157209c	0x14157209c	48 8B 8D 00 09 00 00 48 33 CC E8 ?? ?? ?? ?? 4C 8D 9C 24 10 0A 00 00
+site	Team_AutoSelectLineup_Caller@Mode1Return	0x141572364	0x141572364	48 8B 8D 08 09 00 00 48 33 CC E8 ?? ?? ?? ??
+site	MLSetup_NormalizeLoanEnds@LoopNext	0x141574d9e	0x141574d9e	4C 8B 74 24 28 41 FF C5 B9 00 00 00 00
 site	sub_1416853D0@or_this_flags	0x141685425	0x141685425	83 4B 14 01 49 89 58 20 EB ?? 33 C9
 site	sub_141958250@call_with_MainRender	0x1419582ca	0x1419582ca	E8 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 48 8D 4C 24 60
 site	KickActionDecider@lea_str	0x14210ddc5	0x14210ddc5	48 8D 15 ?? ?? ?? ?? 4C 8B C0 4C 8B CB E8 ?? ?? ?? ?? 45 33 FF

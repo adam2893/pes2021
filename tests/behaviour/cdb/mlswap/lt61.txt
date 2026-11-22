@@ -1,0 +1,11 @@
+$$ Pesdb_LoadTeams entry, first call: loader, EditData (owner +0x48, else loader +8), team count and slot 0, stack, then DR0 on the return address. t18 holds the slot 0 address from here.
+r $t18 = 0
+.catch { .if (poi(0x143705e10) != 0) { r $t18 = poi(poi(0x143705e10)+0x48) } }
+.catch { .printf "LTENTRY tid=%x loader=%p loader8=%p owner=%p edit=%p ret=%p\n", @$tid, @rcx, poi(@rcx+8), poi(0x143705e10), @$t18, poi(@rsp) }
+.if (@$t18 == 0) { .catch { r $t18 = poi(@rcx+8) } ; .echo LT_EDIT_FROM_LOADER }
+.if (@$t18 != 0) { r $t18 = @$t18 + 0xadf4bc ; .catch { .printf "LTSTATE count=%d slot0=%08x\n", dwo(@$t18-0xadf4bc+0xd0bcec), dwo(@$t18) } }
+kb 6
+r $t11 = poi(@rsp)
+bc 0
+ba0 e1 @$t11 "$$>< C:/games/PES2021/probe6/ltr61.txt"
+gc

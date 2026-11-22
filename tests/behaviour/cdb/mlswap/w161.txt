@@ -1,0 +1,7 @@
+$$ Write to player 117642's loan end: thread, rip after the write, old and new value, the record's contract end, flags, club and owner, stack. Cap 64.
+r $t14 = @$t14 + 1
+.catch { .printf "W1 n=%d tid=%x rip=%p old=%08x new=%08x c138=%08x f148=%08x club=%08x owner=%08x\n", @$t14, @$tid, @rip, @$t0, dwo(@$t17), dwo(@$t17-0x16c+0x138), dwo(@$t17-0x16c+0x148), dwo(@$t17-0x16c+0x14c), dwo(@$t17-0x16c+0x160) }
+kb 8
+r $t0 = dwo(@$t17)
+.if (@$t14 >= 0n64) { bc 1 ; .echo W1CAP }
+gc

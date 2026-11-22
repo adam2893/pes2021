@@ -1,0 +1,6 @@
+$$ Pesdb_LoadTeams return (one shot): owner, count, slot 0 and the team table dump, then DR0 becomes the write watch on slot 0's handle.
+r $t11 = 0
+bc 0
+.catch { .printf "LTRETURN tid=%x owner=%p owner_edit=%p slot0addr=%p count=%d slot0=%08x\n", @$tid, poi(0x143705e10), poi(poi(0x143705e10)+0x48), @$t18, dwo(@$t18-0xadf4bc+0xd0bcec), dwo(@$t18) }
+.if (@$t18 != 0) { .catch { .writemem C:\games\PES2021\probe6\teams61_lt.bin @$t18 L0x16d550 } ; .echo DUMPED_LT ; .catch { r $t8 = dwo(@$t18) } ; ba0 w4 @$t18 "$$>< C:/games/PES2021/probe6/w061.txt" ; .echo W0_ARMED }
+gc

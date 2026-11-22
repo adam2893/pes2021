@@ -1,0 +1,9 @@
+$$ Team_AutoSelectLineup return for a dumped user-club call: EditData and team record after, then DR2 back on the entry.
+r $t15 = @$t15 + 1
+.printf "ALRET n=%d tid=%x team=%p rax=%x\n", @$t15, @$tid, @$t4, @rax
+.if (@$t15 == 1) { .catch { .writemem C:\games\PES2021\probe6\al61_post_1.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .catch { .writemem C:\games\PES2021\probe6\alteam61_post_1.bin @$t4 L0x690 } } .else { .catch { .writemem C:\games\PES2021\probe6\al61_post_2.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .catch { .writemem C:\games\PES2021\probe6\alteam61_post_2.bin @$t4 L0x690 } }
+.echo DUMPED_AL_POST
+r $t16 = 0
+bc 2
+ba2 e1 0x1414ff0e0 "$$>< C:/games/PES2021/probe6/al61.txt"
+gc

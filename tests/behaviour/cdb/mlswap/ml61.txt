@@ -1,0 +1,15 @@
+$$ Competition_MLSetup_Run entry, first call: start-type flags, owner pointers, team count and slot 0, generator state, full EditData dump. Then player 117642 (index 3363 first, else a scan) gets the DR1 loan-end watch, DR2 moves to Team_AutoSelectLineup, and the slot 0 watch is armed here if LoadTeams was missed.
+r $t10 = 2
+r $t3 = poi(poi(0x143705e10)+0x48)
+.catch { .printf "MLRUN tid=%x owner=%p edit=%p sys=%p rt=%p f3f4=%02x f3f5=%02x count=%d slot0=%08x players=%d date=%08x ret=%p statep=%p\n", @$tid, poi(0x143705e10), @$t3, poi(poi(0x143705e10)+0x50), poi(poi(0x143705e10)+0x78), by(@$t3+0x17893f4), by(@$t3+0x17893f5), dwo(@$t3+0xd0bcec), dwo(@$t3+0xadf4bc), dwo(@$t3+0xd0bce8), dwo(@$t3+0x1642a24), poi(@rsp), poi(0x1437066a8) }
+.catch { .if (poi(0x1437066a8) != 0) { .printf "SML %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) } }
+kb 6
+.catch { .writemem C:\games\PES2021\probe6\edit61_ml.bin @$t3 L0x1877068 } ; .echo DUMPED_ML
+r $t17 = 0
+.catch { .if (dwo(@$t3+0x137ff4+0x30) == 0x1cb8a) { r $t17 = @$t3+0x138160 } .else { .for (r $t4 = 0; @$t4 < dwo(@$t3+0xd0bce8); r $t4 = @$t4 + 1) { .if (dwo(@$t3+@$t4*0x17c+0x30) == 0x1cb8a) { r $t17 = @$t3+@$t4*0x17c+0x16c ; .break } } } }
+.if (@$t17 != 0) { r $t0 = dwo(@$t17) ; .printf "LOANWATCH addr=%p idx=%d end=%08x c138=%08x f148=%08x club=%08x owner=%08x\n", @$t17, (@$t17-@$t3-0x16c)/0x17c, @$t0, dwo(@$t17-0x16c+0x138), dwo(@$t17-0x16c+0x148), dwo(@$t17-0x16c+0x14c), dwo(@$t17-0x16c+0x160) ; .catch { bc 1 } ; ba1 w4 @$t17 "$$>< C:/games/PES2021/probe6/w161.txt" } .else { .catch { bc 1 } ; .echo LOANWATCH_NONE }
+.if (@$t18 == 0) { r $t18 = @$t3+0xadf4bc ; r $t8 = dwo(@$t18) ; .catch { bc 0 } ; ba0 w4 @$t18 "$$>< C:/games/PES2021/probe6/w061.txt" ; .echo W0_ARMED_LATE }
+.catch { bc 2 }
+ba2 e1 0x1414ff0e0 "$$>< C:/games/PES2021/probe6/al61.txt"
+bl
+gc

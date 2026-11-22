@@ -1,0 +1,7 @@
+$$ Write to team slot 0's handle: thread, rip after the write, old and new value, team count, owner EditData, stack. Cap 64.
+r $t12 = @$t12 + 1
+.catch { .printf "W0 n=%d tid=%x rip=%p old=%08x new=%08x count=%d owner_edit=%p\n", @$t12, @$tid, @rip, @$t8, dwo(@$t18), dwo(@$t18-0xadf4bc+0xd0bcec), poi(poi(0x143705e10)+0x48) }
+kb 8
+.catch { r $t8 = dwo(@$t18) }
+.if (@$t12 >= 0n64) { bc 0 ; .echo W0CAP }
+gc

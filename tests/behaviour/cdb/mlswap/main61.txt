@@ -1,0 +1,22 @@
+$$ Probe 61, S1a combined capture (plan section 29): a new Master League career, Club Team Lineup, user club 102, vanilla data, default settings. Staged hardware breakpoints. Boot: DR0 Pesdb_LoadTeams, DR1 Stadium_BuildAvailableSet, DR2 Competition_MLSetup_Run, DR3 Competition_Season_BuildSeason. From the LoadTeams return DR0 watches writes to team slot 0's handle. From MLSetup_Run DR1 watches player 117642's loan end and DR2 logs Team_AutoSelectLineup (user-club calls dumped before and after). From BuildSeason entry probe 60's logging and dumps. Registers: t0 loan shadow, t2 draws, t5 BuildSeason entered, t6 logging, t7 returned, t8 slot 0 shadow, t9 BuildSeason return, t10 phase (2 after MLSetup_Run), t11 LoadTeams return, t12 slot 0 hits, t13 stadium hits, t14 loan hits, t15 lineup dumps, t16 lineup return, t17 loan address, t18 slot 0 address, t19 lineup calls.
+sxd -c2 ".echo AV2, r, kb 25, q" av
+sxe -c ".echo SSE, gh" sse
+r $t0 = 0
+r $t2 = 0
+r $t5 = 0
+r $t6 = 0
+r $t7 = 0
+r $t8 = 0
+r $t9 = 0
+r $t10 = 0
+r $t11 = 0
+r $t12 = 0
+r $t13 = 0
+r $t14 = 0
+r $t15 = 0
+r $t16 = 0
+r $t17 = 0
+r $t18 = 0
+r $t19 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct61.txt" ld:imm32
+g

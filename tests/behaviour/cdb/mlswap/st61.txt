@@ -1,0 +1,9 @@
+$$ Stadium_BuildAvailableSet entry before MLSetup_Run: the set object, its resource (poi rcx) and the resource buffer (size +0x48, data +0x50). Dumps for the first two calls with a resource.
+r $t13 = @$t13 + 1
+.catch { .printf "ST n=%d tid=%x rcx=%p res=%p ret=%p\n", @$t13, @$tid, @rcx, poi(@rcx), poi(@rsp) }
+kb 6
+.catch { dps @rcx L8 }
+.catch { .if (poi(@rcx) != 0) { dps poi(@rcx) L0x20 ; .printf "STBUF size=%p data=%p\n", poi(poi(@rcx)+0x48), poi(poi(@rcx)+0x50) } }
+.catch { .if ((poi(@rcx) != 0) & (@$t13 == 1)) { .writemem C:\games\PES2021\probe6\stres61_1.bin poi(@rcx) L0x100 ; .if ((poi(poi(@rcx)+0x48) > 0) & (poi(poi(@rcx)+0x48) < 0x400000)) { .writemem C:\games\PES2021\probe6\stbuf61_1.bin poi(poi(@rcx)+0x50) L?poi(poi(@rcx)+0x48) } ; .echo DUMPED_ST1 } }
+.catch { .if ((poi(@rcx) != 0) & (@$t13 == 2)) { .writemem C:\games\PES2021\probe6\stres61_2.bin poi(@rcx) L0x100 ; .if ((poi(poi(@rcx)+0x48) > 0) & (poi(poi(@rcx)+0x48) < 0x400000)) { .writemem C:\games\PES2021\probe6\stbuf61_2.bin poi(poi(@rcx)+0x50) L?poi(poi(@rcx)+0x48) } ; .echo DUMPED_ST2 } }
+gc

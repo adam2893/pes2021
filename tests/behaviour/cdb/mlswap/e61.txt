@@ -1,0 +1,30 @@
+$$ BuildSeason entry, first call: as probe 60 (context, generator state, event-key and include vectors, EditData and runtime block dumps) plus the start-type flag, team count and slot 0, and the owner +0x50 system-data object (pointer words, heap block, dumps of 0x3FD00 and 0x40000 bytes). Then all setup breakpoints are cleared and probe 60's logging is armed.
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t1 = poi(poi(0x143705e10)+0x78)
+.printf "BSENTRY tid=%x edit=%p rt=%p date=%08x day=%d regs=%d ret=%p statep=%p\n", @$tid, @$t3, @$t1, dwo(@$t3+0x1642a24), wo(@$t3+0x1642a1c), dwo(@$t3+0xd0bcf4), poi(@rsp), poi(0x1437066a8)
+.catch { .printf "BSSTATE f3f4=%02x f3f5=%02x count=%d slot0=%08x w0hits=%d w1hits=%d st=%d al=%d aldumps=%d\n", by(@$t3+0x17893f4), by(@$t3+0x17893f5), dwo(@$t3+0xd0bcec), dwo(@$t3+0xadf4bc), @$t12, @$t14, @$t13, @$t19, @$t15 }
+.if (poi(0x1437066a8) != 0) { .printf "S0 %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) }
+r $t4 = (poi(@rdx+8) - poi(@rdx)) / 4
+.printf "KEYS n=%d\n", @$t4
+.if ((@$t4 > 0) & (@$t4 < 0n64)) { dd poi(@rdx) L@$t4 }
+r $t4 = (poi(@r8+8) - poi(@r8)) / 2
+.printf "IDS n=%d\n", @$t4
+.if ((@$t4 > 0) & (@$t4 < 0n400)) { dw poi(@r8) L@$t4 }
+.if ((@$t5 == 0) & (@$t3 != 0)) { .catch { .writemem C:\games\PES2021\probe6\edit61_bs.bin @$t3 L0x1877068 } ; .echo DUMPED_BS }
+.if ((@$t5 == 0) & (@$t1 != 0)) { .catch { .writemem C:\games\PES2021\probe6\rt61_bs.bin @$t1 L0x39a8f0 } ; .echo DUMPED_RT_BS }
+r $t4 = poi(poi(0x143705e10)+0x50)
+.printf "SYS obj=%p\n", @$t4
+.catch { dps @$t4 L8 }
+.catch { !heap -x @$t4 }
+.catch { .writemem C:\games\PES2021\probe6\sys61a_bs.bin @$t4 L0x3fd00 } ; .echo DUMPED_SYSA
+.catch { .writemem C:\games\PES2021\probe6\sys61b_bs.bin @$t4 L0x40000 } ; .echo DUMPED_SYSB
+r $t5 = 1
+r $t9 = poi(@rsp)
+r $t6 = 1
+bc *
+ba0 e1 0x14135b8e0 "$$>< C:/games/PES2021/probe6/s61.txt"
+ba1 e1 @$t9 "$$>< C:/games/PES2021/probe6/r61.txt"
+ba2 e1 0x1415872f0 "$$>< C:/games/PES2021/probe6/b61.txt"
+ba3 e1 0x141587690 "$$>< C:/games/PES2021/probe6/n61.txt"
+bl
+gc

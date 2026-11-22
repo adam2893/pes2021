@@ -195,3 +195,5 @@
 0x142565600	const	Float_Half_142565600	confirmed	no	float 0.5 (file); Finance_InitBudgets adds it to the tier term (2026-11-20)
 0x14298a450	table	Finance_PositionValueAdj	confirmed	no	13 floats by registered position (GK -0.6, CB/SB 0, DMF..AMF 0.1, wings and forwards 0.15) added to the player value factor (file values, 2026-11-20)
 0x1425c50fc	const	Float_27_1425C50FC	confirmed	no	float 27.0; the player value scales by (27 / age)^2 (2026-11-20)
+0x1426af048	table	Vtable_MenuModeStartType	confirmed	no	RTTI vtable of menu::ModeMemberTypeSelect (private-reference/rtti/vtables.tsv); slot 49 = MenuModeStartType_ApplyChoice (2026-11-23)
+0x1434b0db8	table	MenuModeStartType_ItemTable	probable	no	6 entries of 0x30 bytes {mode at -8, item name std::string, label text id +0x20, description text id +0x24}, filled once by MenuModeStartType_SetupPage: two items each for modes 9, 10 and 16 (2026-11-23)

@@ -109,7 +109,10 @@ function	Competition_MatchRecord_Clear	0x140af1ed0	0x140af1ed0	40 53 48 83 EC 20
 function	Player_LoadDerivedFields	0x140af2da0	0x140af2da0	40 55 53 56 57 41 54 41 56 41 57 48 8B EC 48 83 EC 30 49 8B F1
 function	Match_GetTeamBySide	0x140b00840	0x140b00840	49 63 C0 8B 4C 81 14 48 8B C2 89 0A
 function	Lineup_CriterionC1	0x140b51c90	0x140b51c90	40 53 48 83 EC 20 48 8B D9 C7 44 24 40 00 00 00 00 8B CA E8 ?? ?? ?? ?? 8B D0 4C 8D 44 24 40 48 8B CB E8 ?? ?? ?? ?? 8B 44 24 40
-function	ML_Settings_ApplyOption	0x140b88380	0x140b88380	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F1 E8 ?? ?? ?? ?? 48 8B CE
+function	MenuModeStartType_Construct	0x140b879c0	0x140b879c0	48 89 4C 24 08 57 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 48 89 5C 24 58 48 89 74 24 60 41 0F B6 F8 48 8B F2 48 8B D9 E8 ?? ?? ?? ?? B9 01 00 00 00
+function	MenuModeStartType_SetupPage	0x140b87ca0	0x140b87ca0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 6C 24 80 48 81 EC 80 01 00 00 48 C7 44 24 78 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 70 4C 8B E9
+function	MenuModeStartType_ApplyChoice	0x140b88380	0x140b88380	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F1 E8 ?? ?? ?? ?? 48 8B CE
+function	Menu_SelectedChoiceIndex	0x140e3d140	0x140e3d140	48 83 EC 28 4C 8B 81 88 00 00 00 49 8B 80 B0 00 00 00
 function	Random_MT_BoundedDraw	0x140ed46c0	0x140ed46c0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 0F 1F 00 48 8B 1F
 function	Random_MT_Refill	0x140ed4a00	0x140ed4a00	4C 8B D1 4C 8D 89 C4 09 00 00 41 BB E3 00 00 00
 function	ComAgent_ClubPlan_TierOf	0x140ee1c40	0x140ee1c40	48 83 EC 28 8B 05 ?? ?? ?? ?? 44 8B C0
@@ -464,6 +467,7 @@ function	Competition_Knockout_LinkRounds	0x1413f5b70	0x1413f5b70	48 89 54 24 10 
 function	Competition_FixtureBuilder_BuildKind4	0x1413f63e0	0x1413f63e0	40 56 57 41 56 48 83 EC 30 44 0F B7 F2
 function	Random_MT_Wrapper	0x14140e0f0	0x14140e0f0	40 53 57 41 54 41 55 41 57 48 81 EC 50 0A 00 00
 function	Random_MT_Next	0x141413270	0x141413270	8B 81 C0 09 00 00 3D 70 02 00 00 0F 8C ?? ?? ?? ??
+function	Text_FormatById	0x141497e20	0x141497e20	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 48 8B 1D ?? ?? ?? ??
 function	GameMode_SetId	0x14149a570	0x14149a570	33 C0 83 FA 3D 0F 42 C2 89 81 F0 00 00 00
 function	GameMode_GetKind	0x14149f4f0	0x14149f4f0	8B 81 F0 00 00 00 33 C9 83 F8 3D 0F 43 C1
 function	EditDataOwner_InitObjects	0x1414b6f50	0x1414b6f50	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 8B F9 C7 44 24 40 14 00 00 00

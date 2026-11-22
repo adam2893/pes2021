@@ -884,10 +884,10 @@ Nothing was changed while building this inventory.
 | G3 creation build | P1 | `src/game/competition/fixtures.h:117` | knockout override lists, double byes, final rules | competition library | yes | open |
 | G3 creation build | P1 | `src/game/competition/league_order.h:63` | pre-sorts not ported | competition library | yes | open |
 | G3 creation build | P1 | `src/game/competition/league_order.h:72` | team-rating key supplied by the caller | competition library | yes | open |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:123` | Helper54510 user-club skip flag | K6b entrants | yes (read); verification needs an edited capture | open: reachable in vanilla via ML option 9 (ML_Settings_ApplyOption 0x140B88380) -> probe 61 |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:123` | Helper54510 user-club skip flag | K6b entrants | yes (read); verification needs an edited capture | open: Original Lineup branch only (flag written by MenuModeStartType_ApplyChoice 0x140B88380; FINDINGS 2026-11-23); with the Original Lineup work |
 | G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:139` | association limit and league-association drop | K6b entrants | yes (read); verification needs an edited capture | reclassified P2 (modded data): data-fixed, not triggered on three careers |
 | G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:213` | super-cup source check and fix-ups | K6b entrants | yes (read); verification needs an edited capture | reclassified P2 (modded data): data-fixed, every key club present |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:224` | reg 7 filters and fill | K6b entrants | yes (read); verification needs an edited capture | open: UEFA filter data-fixed (P2); user skip and rank fill reachable via option 9 -> probe 61 |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:224` | reg 7 filters and fill | K6b entrants | yes (read); verification needs an edited capture | open: UEFA filter data-fixed (P2); user skip and rank fill: Original Lineup branch only; with the Original Lineup work |
 | G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:248` | ICC eligibility zone 3 not read | K6b entrants | yes | **resolved 2026-11-23** (code-derived): IccEligible ported; zone-3 path unexercised |
 | G3 creation build | P1 | `src/game/ml/season_creation.cpp:67` | Match::venue defaults to -1 outside creation (game: 0) | day loop records | yes | open: needs approval of a C2 baseline change |
 | G3 creation build | P1 | `user_region groups 2, 4, 5, 6` | read and unit-tested, no career reference | K1 population | needs a career dump of another confederation | open (verification only) |
@@ -1040,7 +1040,7 @@ One VM session, one fresh career (probe 61). It settles the S1a questions that o
    - Check: K6b and K6c exact on this career (60 lists, records, words, generator), and EditData +0x17893F4 logged at MLSetup_Run entry (expected clear).
 
 **Risks:**
-- **R1. Option 9's menu label is unknown.** The handler (0x140B88380, option id 9 in ML mode) is a virtual call with no string. Mitigation: before the run, the user lists the ML creation settings shown, and the most likely candidate is changed. The flag is logged at MLSetup_Run entry, so a wrong guess shows at once and costs one restart.
+- **R1. Resolved offline (2026-11-23).** The "option 9" setting is the start type: Club Team Lineup (flag 1) or Master League Original Lineup (flag 0); see FINDINGS 2026-11-23. Original Lineup brings unported branches (division move-down, loan drop, generated squad), so the career-setup choice above is open for review.
 - **R2. A table swap or bulk copy (memcpy or rep movs) is caught by the data watchpoint only if it writes slot 0.** The stage dumps and owner-pointer logs catch any swap that misses it. If the owner pointer changes, the script re-arms DR0/DR1 on the new EditData and logs it.
 - **R3. Pesdb_LoadTeams may run before the ld:imm32 hook can arm DR0.** Mitigation: the stage dumps still give the before and after; the writer is then located by a second run with DR0 armed from MLSetup_Run entry only.
 - **R4. Team_AutoSelectLineup runs often**, about 659 times in setup and before each match. The user-handle filter keeps the log small, and the dump is limited to the first two hits.

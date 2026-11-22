@@ -863,8 +863,8 @@ Nothing was changed while building this inventory.
 | G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:68` | extra-team branch, order within a key, no team-variant ranking | K3 population | yes | open: read 0x1412659C0 setup +0x7C branch |
 | G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:89` | deleted set = PlayerDeleteList.bin only | K3 population | yes | open: read the second deleted list (owner +0x50) |
 | G1 constructor setup | P1 | `src/platform/pc/construct_world.cpp:94` | creation date fixed to 2020-07-01 (August start) | K8 calendar | yes | assign K8: the user league calendar type |
-| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:116` | vanilla club order inferred from dumps | K2 teams | yes | open: same root cause as the line above |
-| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:16` | ML team set = Team.bin minus 10 teams (from a dump) | K2 teams | yes | open: read the ML team-map code |
+| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:116` | vanilla club order inferred from dumps | K2 teams | yes | open (partial 2026-11-22): the pesdb load is in team-id order (Pesdb_TeamLoadList 0x1414F0560); a later ML setup step reorders and drops 10; that step is not found yet |
+| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:16` | ML team set = Team.bin minus 10 teams (from a dump) | K2 teams | yes | open (partial 2026-11-22): the pesdb load is in team-id order (Pesdb_TeamLoadList 0x1414F0560); a later ML setup step reorders and drops 10; that step is not found yet |
 | G1 constructor setup | P1 | `team.roster / team.slots / player loans` | K3/K4 gaps: 104 rosters, 233 slot maps, 2 loans differ from the dump | K3/K4 | yes | open (no effect on the creation build on two careers) |
 | G1 constructor setup | P2 | `src/engine/formats/pesdb/pesdb.h:67` | team class bits chosen among candidates | K2 teams | yes | resolved 2026-11-22 (Pesdb_LoadTeams read, e6aac57): remove the stale marker |
 | G1 constructor setup | P2 | `src/game/competition/club_ranking.h:130` | heap fallback not verified | K2 ranking | yes | open |

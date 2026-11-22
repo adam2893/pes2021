@@ -4,3 +4,5 @@
 0x1412e6e00	Calendar_PruneDaySlots	guess	no	(day row, today) prunes a day row's event slots before the fill (not read; S1a)
 0x141306bf0	ML_DayStep_RefreshTodayEvents	guess	no	re-reads today's event slots (0x141306930), passes them through relocated code (0x1447909F0, 0x144AD5C40; read only), and writes them back with the same first-free-slot rule (read 2026-11-22, S1a)
 0x141306930	Calendar_CollectDaySlots	probable	no	(day row, out) copies the row's used event slots (type not 0 and not 0x3F) into a vector (read 2026-11-22, S1a)
+0x1414f0560	Pesdb_TeamLoadList	probable	no	(loader, out) one entry per row of pesdb table 0x19 (Team.bin, stride 0x5FC) holding {row, row +8 = team id}, then sorted (0x1414ED8F0); Pesdb_LoadTeams fills the team records in this order, count = all rows (read 2026-11-22, S1a)
+0x1414ed8f0	Pesdb_SortByKey	guess	no	sorts 16-byte {pointer, key} entries; used on the team, coach, tactics lists in Pesdb_LoadTeams (comparator not read; the team list comes out in team-id order)

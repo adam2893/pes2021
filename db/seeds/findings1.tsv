@@ -3,7 +3,7 @@
 0x1414b7fe0	Competition_RegulationTable_LowerBound	probable	no	lower_bound used by GetOrBlank when edit+0x183789C != 2 (FINDINGS 2026-11-03)
 0x1414c9cc0	Competition_Regulation_SetDivision	probable	no	and [rcx+0x304],0x3fffffff; shl dl,30; or: division in bits 30-31 (RE-INVENTORY FL row; bytes match, FL check 2026-11-02)
 0x141546a40	Competition_Regulation_GetLeagueFixtureFlag	guess	no	door passes its result as an extra flag to BuildLeague for kind 1; body not read
-0x1413ac310	Competition_Season_OnCompetitionEntered	guess	no	door calls it only on success; body not read
+0x1413ac310	Competition_Season_OnCompetitionEntered	probable	no	(step, regulation) after a successful build: team competition lists (0x14134A920), round dates (0x14158F420), switch event 0x15, player registration (0x141342050), 0x14134EB80, the 32 entered lists (0x1413AC0B0) (read 2026-11-22, K6e)
 0x141314fc0	Competition_Season_EventDriver	probable	no	fires season events whose day field equals the day counter edit+0x1642a1c (181 at ML creation), filters the include table by them and by EditData regulations, then calls BuildSeason once at ML creation (FINDINGS 2026-11-03 include list source)
 0x1405ce4e0	Debug_PrintfStub	probable	no	3 insns: spill r8/r9, ret; called with "[Command] Change ControlMode..." string (sec12 row); logging compiled out
 0x14157e760	Competition_SeasonIncludeTable_CopyAll	probable	no	copies all 246 x 20-byte entries of 0x14298cb60 into a vector; only direct caller EventDriver (also a DATA ref at 0x143bd2f70) (FINDINGS 2026-11-03 include list source)

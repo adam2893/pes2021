@@ -103,6 +103,7 @@ std::vector<LeagueMatch> group_stage_matches(std::span<const uint32_t> teams4, i
 constexpr uint32_t kBye = 0xFFFFFFFFu;
 struct KnockoutMatch {
   uint32_t round = 0, kind = 2, slot14 = 0, slot18 = 0;
+  uint32_t tie = 0;  // the tie's position in its round's bracket (the fixture record entry index, Competition_Knockout_EmitTie)
 };
 
 // Round code for a round of `size` slots in a bracket of `bracket` slots: 0x2e first round of a large bracket,

@@ -3074,3 +3074,11 @@ Track C. The constructor's player population now takes the user club's region fr
 - **Untested regions:** groups 2, 4, 5 and 6 and the +0x76 parent step are read and unit-tested, with no career reference.
 - **Not covered:** the reserve-pair flag (0x141571BA0 and 0x1415719D0, through team +0x62C and +0x628, guess). No vanilla team has either link, so it is unreachable on vanilla data (`shortcut:`).
 - **Separate gap, misattributed in the K6d entry above:** probe 60's wage budget (438,838 in the dump, 421,375 constructed; the transfer budget is equal) comes from the starting-budget rule, not the population. It is not traced.
+
+## 2026-11-22: K6e, the creation build's fixture records and competition lists (Track C, static)
+
+Track C. The EditData state the creation build writes beyond the World is now derived from the World and checked byte for byte against probes 58, 59 and 60.
+- **Read, confirmed on three careers:** the round fixture records (+0xD65F64) and the regulations' +0x88 round lists. They come from `Competition_FixtureRecord_Allocate` (0x141579DB0), EmitLeague (0x1413F4430), EmitTie (0x1413F54B0) and `Competition_Knockout_LinkRounds` (0x1413F5B70), with entry helpers 0x1414E32C0, 0x1414E3430, 0x1414D6420, 0x1413438C0, 0x1413F4910 and 0x1413F4960, and the clear 0x140AF1DB0. Result: 2,000 of 2,000 records and 199 of 199 lists equal (`ml::fixture_records`).
+- **Read, confirmed on three careers:** `OnCompetitionEntered` (0x1413AC310) adds each entered regulation to its teams' lists at +0x2EC (`0x14134A920`, condition `0x141548510`) and to 32 lists at EditData +0x178951C (`0x1413AC0B0`). Result: 659 of 659 teams and 32 of 32 lists equal.
+- **Read in part, not ported:** player +0xF0 per-competition entries (`0x141342050`, `0x141342410`; guess: discipline state). The host does not read them; owner: the discipline subsystem (S1).
+- **Read:** `Player_UpdateDerivedState` is not called in the creation build (keys 0 and 3, no include with +0x230 == 1).

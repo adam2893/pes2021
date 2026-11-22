@@ -44,9 +44,14 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
   }
   // BuildFixturesAndEnter for each entry, then ScheduleMatches (refile_regulation does both per regulation; the draws come out in the same
   // order: probes 58 and 59 end at the logged generator state).
+  // BuildFixturesAndEnter (0x1413AC170) calls OnCompetitionEntered for types 2, 5 and 6 without fixtures and for types 1 and 3 when their
+  // builder succeeds; kind 4 is not reached at creation.
   for (int r : R.entries) {
     const auto it = w.reg_words.find(r);
-    if (it == w.reg_words.end() || !(it->second.w304 >> 8 & 1) || (it->second.type != 1 && it->second.type != 3)) continue;
+    if (it == w.reg_words.end() || !(it->second.w304 >> 8 & 1)) continue;
+    const int type = it->second.type;
+    if (type == 2 || type == 5 || type == 6) { R.entered.push_back(r); continue; }
+    if (type != 1 && type != 3) continue;
     const auto lt = w.reg_teams.find(r);
     if (lt == w.reg_teams.end()) continue;
     const auto recs = refile_regulation(w, t, r, lt->second, rng, true, &R.undated);
@@ -55,6 +60,7 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
     it->second.w300 = (it->second.w300 & ~(0x3Fu << 19)) | uint32_t(rounds.size() & 0x3F) << 19;
     R.regs_filed += !recs.empty();
     R.records_filed += recs.size();
+    if (!recs.empty()) R.entered.push_back(r);  // probable: a builder with no record to emit fails
   }
   // A record's venue is 0 where no venue draw wrote it: the record clear (0x140AF1ED0) zeroes the whole record, AllocFree and the emit
   // functions write only +0, +4 and the sides, and FileMatchOnDay writes +0x12 only when VenueNeeded (read 2026-11-22).

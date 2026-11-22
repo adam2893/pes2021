@@ -766,3 +766,44 @@ K6d was re-scoped after K6c (review 2026-11-22). Exact replay was already reache
 - The reserve-pair flag (0x141571BA0, 0x1415719D0): when the user club and its reserve side (team +0x62C) are both in regulation 19 or 80, no newface list gets state 3. No vanilla team has +0x628 or +0x62C, so it is unreachable on vanilla data. A modded database that adds reserve sides (team +0x62C) in regulation 19 or 80 would get wrong newface states. It is recorded as a `shortcut:` for S1.
 - `finance.wage` on probe 60 is 438,838 in the dump and 421,375 constructed, while the transfer budget is equal. That is the starting-budget rule's wage sum, not the population. It is not traced. S1 priority P0; owner: the finance and budget constructor (`ml::career_starting_budgets`), not K1.
 
+
+## 27. K6e, the creation build's derived EditData state (2026-11-22)
+
+**Scope (read first, agreed 2026-11-22).** The build writes these regions, which the World does not model:
+- A: the regulations' round index lists (+0x88);
+- B: the round fixture records (+0xD65F64);
+- C: each team's competition list (+0x2EC);
+- D: the player block +0xF0..+0x10C;
+- E: 32 entered-competition lists (+0x178951C);
+- F: calendar words from +0x1642A50 (K8).
+
+All except F come from fixture filing and `Competition_Season_OnCompetitionEntered` (0x1413AC310). `Player_UpdateDerivedState` does not run at creation: it needs event keys 10-13, or an include regulation with +0x230 == 1. That pass belongs to the July path.
+
+**Approach.** Derive each region from the World and compare it with the return dumps. If the derivation is exact, the World already holds the information and no new state is stored. C2 is unaffected, because `world_state` is unchanged.
+
+**A and B: exact, read from code** (`ml::fixture_records`, ctest `fixture_records`).
+- Mechanism:
+  - `Competition_FixtureRecord_Allocate` takes the first free record and appends to +0x88.
+  - Leagues (EmitLeague) take one entry per pair, with the match id at +8.
+  - Knockouts (EmitTie) take the entry at the tie's bracket position (a `tie` field added to `competition::KnockoutMatch`), with the id by leg.
+  - `Competition_Knockout_LinkRounds` links entry i to entry i >> 1 of the next round that has it, and back at +0x18 or +0x1C by i's parity.
+- Result: on probes 58, 59 and 60, all 2,000 records are equal byte for byte (725 used: 636 league, 89 knockout) and all 199 +0x88 lists are equal.
+- Not ported: LinkRounds' round-1 branch, which writes bye clubs from the team list. It has no effect on the three probes.
+
+**C and E: exact, read from code** (`ml::team_competitions`, `ml::entered_competitions`, checked in ctest `season_creation`).
+- Mechanism:
+  - `run_creation_build` now reports the `OnCompetitionEntered` calls in order (`CreationBuildReport::entered`): bit-8 regulations of types 2, 5 and 6 always, and types 1 and 3 when filed. "A builder with no record fails" is probable.
+  - C adds the regulation to each listed team, under the condition `0x141548510`.
+  - E adds it to 32 identical lists.
+- Result: on probes 58, 59 and 60, 659 of 659 teams' lists are equal (including the unchanged bytes of each 0x14 entry) and 32 of 32 entered lists. Making the condition always true breaks 16 teams, so the test catches it.
+- Not ported: `0x14134A540` (copies the +0x2EE byte between split-league stages), which is zero at creation.
+
+**D: read, documented, not ported.**
+- Mechanism: `Competition_Players_RegisterForCompetition` (0x141342050) gives each player of the entrant clubs' rosters (or every player when +0x230 == 1) an entry in 15 per-competition u32 slots at +0xF0. The slot holds the regulation id, bits 22-24 (a limit from +0x2F4: 5, 3, 4 or 2) and bits 25-26. Guess: the yellow-card suspension state.
+- Why not ported: the host models no per-competition discipline, and nothing in its day loop reads +0xF0.
+- Helpers not read: `0x141341080`, `0x141341490`, `0x141341600`, `0x1415483E0`.
+- Owner: the discipline subsystem, recorded in the S1 inventory.
+
+**F** stays K8 (calendar state).
+
+**Result.** Every EditData region the creation build writes is now exact against three careers, read and checked (A, B, C, E); assigned to K8 (F); or documented and assigned (D). The derived lists are computed, not stored, so they must be recomputed if a later stage needs them natively.

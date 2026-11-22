@@ -21,11 +21,12 @@ inline const std::vector<int> kCreationEventKeys = {0, 3};
 std::vector<int> creation_build_regs(const World& w, const MlTables& t, const std::vector<int>& keys = kCreationEventKeys);
 
 struct CreationBuildReport {
-  std::vector<int> entries;   // the step's regulation entries: the stored regulations in store order, then the unstored include-vector ids
+  std::vector<int> entries;   // the step's regulation entries, in StoreEntrants' first-store order
   size_t lists_set = 0;       // entries whose list is non-empty after FillEntrantLists
   size_t regs_filed = 0;      // regulations whose fixtures were filed
   size_t records_filed = 0;
   size_t undated = 0;         // filed records without a date (date case not ported)
+  std::vector<int> entered;   // Competition_Season_OnCompetitionEntered calls in order (BuildFixturesAndEnter's successes)
 };
 
 // K6c: the whole creation BuildSeason on the setup's World (K5b), in the game's order (read 2026-11-22):

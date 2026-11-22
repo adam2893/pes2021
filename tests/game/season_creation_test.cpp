@@ -2,6 +2,7 @@
 // from the BuildSeason-entry World; then K6c: the whole build (run_creation_build) from S0 on probes 58, 59 (Arsenal) and 60 (an
 // Argentine club, K6d) against their return dumps.
 // Needs PES_DATA and PES_PRIVATE (77 otherwise).
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -10,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/fixture_records.h"
 #include "ml/season_creation.h"
 #include "ml/world_diff.h"
 #include <array>
@@ -88,6 +90,37 @@ int main() {
     }
     std::printf("  reg_words: %zu of %zu regulations equal in all four words\n", same, ref.reg_words.size());
     CHECK(other == 0);
+    // K6e: OnCompetitionEntered's lists (ml::team_competitions, ml::entered_competitions) against the return dump: every team's 15 entries
+    // at +0x2EC (id at +0, the rest of the 0x14 bytes unchanged from the entry dump) and the 32 lists at +0x178951C.
+    {
+      auto u16 = [](const std::vector<uint8_t>& e, size_t o) { return int(int16_t(e[o] | e[o + 1] << 8)); };
+      auto u32 = [](const std::vector<uint8_t>& e, size_t o) { return uint32_t(e[o]) | uint32_t(e[o + 1]) << 8 | uint32_t(e[o + 2]) << 16 | uint32_t(e[o + 3]) << 24; };
+      const auto tc = ml::team_competitions(bw, rep.entered);
+      size_t teams_same = 0, nt = u32(rtd, 0xD0BCEC);
+      for (size_t i = 0; i < nt; ++i) {
+        const size_t o = 0xADF4BC + 0x690 * i;
+        const auto it = tc.find(u32(rtd, o));
+        bool eq = true;
+        for (size_t k = 0; k < 15; ++k) {
+          const int want = it != tc.end() && k < it->second.size() ? it->second[k] : -1;
+          eq &= u16(rtd, o + 0x2EC + 0x14 * k) == want;
+          eq &= std::equal(rtd.begin() + long(o + 0x2EE + 0x14 * k), rtd.begin() + long(o + 0x300 + 0x14 * k), bsd.begin() + long(o + 0x2EE + 0x14 * k));
+        }
+        teams_same += eq;
+      }
+      const auto ec = ml::entered_competitions(rep.entered);
+      size_t lists_same = 0;
+      for (size_t g = 0; g < 32; ++g) {
+        bool eq = true;
+        for (size_t k = 0; k < 200; ++k) {
+          const size_t o = 0x1787A48 + 0x1AD0 + 0x640 * g + 8 * k;
+          eq &= u32(rtd, o) == (k < ec.size() ? 0u : u32(bsd, o)) && u16(rtd, o + 4) == (k < ec.size() ? ec[k] : -1);
+        }
+        lists_same += eq;
+      }
+      std::printf("  entered %zu regulations; team competition lists equal %zu of %zu; the 32 entered lists equal %zu of 32\n", ec.size(), teams_same, nt, lists_same);
+      CHECK(teams_same == nt && lists_same == 32);
+    }
   }
   std::printf(fails ? "FAILED\n" : "season_creation ok\n");
   return fails ? 1 : 0;

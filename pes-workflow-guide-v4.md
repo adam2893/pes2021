@@ -475,7 +475,7 @@ Audit and stress tools: `ml_audit_test` (`PES_AUDIT_*` variables), `src/tools/st
 | 5 — Naming | Substantial | 869/869 *cited* addresses covered, zero gaps (2026-11-22); not full executable coverage |
 | 6 — First live referee hook | **Not met** | Original PC game runs portable C++ replacement with matching decisions; gates milestones 11–12 |
 | 7 — Portable referee replay | **Partial** | Same C++ reproduces recorded original-game decisions on Mac, including edge cases; gates milestones 11–12 |
-| 8 — Database in host | **Partial**: constructor K1–K6d done (2026-11-22) | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: K6e (derived state), K7, K8 |
+| 8 — Database in host | **Partial**: constructor K1–K6e done (2026-11-22) | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: S1 shortcut inventory, K7, K8 |
 | 9 — Competition engine | **Substantially implemented** | Continue targeted original-game comparison; record unresolved discrepancies |
 | 9a — Mac ML management UI | **Not started** | Playable career management loop on Mac |
 | 10 — Models/animation | Not started | Render animated player on Mac |
@@ -516,7 +516,8 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
      - K6c is done: the whole creation BuildSeason (6,345 records, every regulation word, generator ending at the logged S1) is exact on probes 58 and 59 (plan section 24).
      - K6d is done: the step order and the venue default are read from code. The creation build is exact on a second club's career (probe 60, Argentine league) and on the constructed World of both careers (plan section 25).
      - K1 correction is done: the user-region inputs of the player population are read (plan section 26).
-     - Next: K6e (derived state).
+     - K6e is done: the build's fixture records, round lists and competition lists are derived from the World and exact on probes 58-60; the player discipline block is documented for S1 (plan section 27).
+     - Next: the S1 shortcut inventory (for review), then K7.
 
 **Gate E — Milestone 9a, Mac management UI:** Native macOS club/league selection for **all actually supported** data; career creation, squad, fixtures/results/tables, transfers/contracts, advancing days/seasons, save/load and reproducible state. Until milestone 11, simulated results are clearly identified as headless, not playable matches. Save/load uses the host's own versioned save format of `ml::World` plus the RNG state, not the game's EditData; loading a save must reproduce the same following days as never having saved.
 

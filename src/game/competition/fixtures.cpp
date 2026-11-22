@@ -192,7 +192,7 @@ std::vector<KnockoutMatch> knockout_matches(std::span<const uint32_t> teams, std
         home = side(0); away = side(1);
       }
       for (uint32_t k = 0; k < (one ? 1u : 2u); ++k)
-        out.push_back({code, one ? 2u : k, k == 1 ? away : home, k == 1 ? home : away});
+        out.push_back({code, one ? 2u : k, k == 1 ? away : home, k == 1 ? home : away, t});
     }
   }
   return out;

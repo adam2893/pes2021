@@ -1,0 +1,160 @@
+// Season builds, part 1 (split from season_build.cpp 2026-11-22, no behaviour change): the shared helpers and refile_regulation.
+#include "ml/season_build.h"
+#include "ml/season_detail.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <iterator>
+#include <tuple>
+#include <set>
+
+#include "competition/derby.h"
+#include "competition/fixtures.h"
+#include "competition/league_order.h"
+#include "ml/continental_next.h"
+#include "team/rating.h"
+
+namespace pes::ml {
+namespace season_detail {
+
+const World::RegWords* reg_of(const World& w, int id) {
+  const auto it = w.reg_words.find(id);
+  return it == w.reg_words.end() ? nullptr : &it->second;
+}
+int period_of(const World::RegWords& r) { return int(r.w308 >> 23 & 0x3F); }
+int area_of(const World::RegWords& r) { return int(r.w30c >> 7 & 0x3F); }
+int conf_of(const World::RegWords& r) { return int(r.w300 >> 25 & 0xF); }
+
+// Removes every record of `reg` from the match table and the day table; returns their indices, ascending.
+std::vector<uint32_t> free_records(World& w, int reg) {
+  std::vector<uint32_t> old;
+  for (const Match& m : w.matches) if (m.reg == reg) old.push_back(m.record);
+  if (old.empty()) return old;
+  const std::set<uint32_t> gone(old.begin(), old.end());
+  for (auto& day : w.day_matches) day.erase(std::remove_if(day.begin(), day.end(), [&](int r) { return gone.count(uint32_t(r)) != 0; }), day.end());
+  w.matches.erase(std::remove_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.reg == reg; }), w.matches.end());
+  std::sort(old.begin(), old.end());
+  return old;
+}
+
+// Date list of a regulation (its master id picks the case, its own words the filters), nullopt when the case is not ported.
+std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w, const MlTables& t, int reg) {
+  const World::RegWords* rw = reg_of(w, reg);
+  const int master = reg & 0x3FF;
+  if (!rw || master < 1 || size_t(master) > t.date_case_of.size()) return std::nullopt;
+  const auto it = t.date_cases.find(t.date_case_of[size_t(master - 1)]);
+  if (it == t.date_cases.end()) return std::nullopt;
+  pes::competition::DateRegulation dr;
+  dr.mode = rw->w300 >> 29;
+  dr.teams = rw->w308 >> 16 & 0x7F;
+  dr.period = uint32_t(period_of(*rw));
+  return pes::competition::fixture_dates(t.date_case_of[size_t(master - 1)], uint32_t(master), dr, it->second.view());
+}
+
+// Days of the season below 180 fall in the next calendar year. calendar_year != 0: a calendar-year regulation, the day counts from 1 January of that year.
+// roll_day != 0 (with calendar_year): a day number from roll_day on belongs to the year before calendar_year (the World Cup qualifiers, see wc_qualifiers_build).
+uint32_t season_date(const World& w, int day, int calendar_year, int roll_day) {
+  if (calendar_year) return date_from_day_number(day_number(make_date(roll_day && day >= roll_day ? calendar_year - 1 : calendar_year, 1, 1)) + day);
+  return date_from_day_number(day_number(make_date(w.year + (day < 180 ? 1 : 0), 1, 1)) + day);
+}
+
+// A league whose final table feeds the national cup of its area and confederation: a plain or split league, or the aggregate (type 5, period 6)
+// of a two-part league (Apertura and Clausura).
+bool is_feeder(const World::RegWords& c) { return (c.type == 1 && (int(c.w308 >> 23 & 0x3F) == 1 || int(c.w308 >> 23 & 0x3F) == 12)) || (c.type == 5 && int(c.w308 >> 23 & 0x3F) == 6); }
+
+void set_rules(const World& w, Match& m, int leg) {
+  const World::RegWords* rw = reg_of(w, m.reg);
+  const uint32_t w304 = rw ? rw->w304 : 0;
+  m.rules.leg = leg;
+  m.rules.penalties = leg != 0 && (w304 >> 3 & 1);
+  m.rules.extra_time = leg != 0 && (w304 >> 4 & 1);
+  m.rules.away_goals = leg == 1 && (w304 >> 5 & 1);
+}
+
+std::vector<uint32_t> table_of(const World& w, int reg) {
+  std::vector<uint32_t> v;
+  for (const auto& r : reg_table(w, reg)) v.push_back(r.team);
+  return v;
+}
+
+bool contains(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
+}  // namespace season_detail
+
+using namespace season_detail;
+
+std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, const std::vector<uint32_t>& list, Xorshift128& rng,
+                                        bool file_draws, size_t* undated, int calendar_year, int roll_day) {
+  const World::RegWords* rw = reg_of(w, reg);
+  w.reg_teams[reg] = list;
+  std::vector<Match> fresh;
+  if (rw && list.size() >= 2) {
+    const auto dates = date_list(w, t, reg);
+    auto day_of = [&](uint32_t round, uint32_t kind) {
+      if (dates)
+        for (const auto& d : *dates) if (uint32_t(d.round) == round && uint32_t(d.flags) == kind) return int(d.day);
+      return -1;
+    };
+    auto handle = [&](uint32_t h) { return h == pes::competition::kBye ? kInv : h; };
+    if (rw->type == 1) {
+      // The second part of a two-part league (period 8) has the first part's pairs with home and away swapped (probe 45, regs 166 / 167 and 168 / 169).
+      const auto table = pes::competition::league_round_table(uint32_t(list.size()), rw->w308 >> 29, period_of(*rw) == 8);
+      for (const auto& lm : pes::competition::league_matches(table, list)) {
+        Match m;
+        m.reg = reg;
+        m.round = int(lm.round);
+        m.home = lm.slot14;
+        m.away = lm.slot18;
+        m.date = 0xFFFFFFFFu;
+        if (const int d = day_of(lm.round, 2); d >= 0) m.date = season_date(w, d, calendar_year, roll_day);
+        else if (undated) ++*undated;
+        set_rules(w, m, 2);
+        fresh.push_back(m);
+      }
+    } else if (rw->type == 3) {
+      std::vector<int32_t> none;
+      const auto by = t.bye_tables.find(uint32_t(list.size()));
+      const auto& bye = by != t.bye_tables.end() ? by->second : none;
+      const uint32_t type = uint32_t(rw->type), mode = rw->w300 >> 29, entrants = rw->w308 >> 16 & 0x7F;
+      for (const auto& km : pes::competition::knockout_matches(list, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); })) {
+        Match m;
+        m.reg = reg;
+        m.round = int(km.round);
+        m.home = handle(km.slot14);
+        m.away = handle(km.slot18);
+        m.date = 0xFFFFFFFFu;
+        if (const int d = day_of(km.round, km.kind); d >= 0) m.date = season_date(w, d, calendar_year, roll_day);
+        else if (undated) ++*undated;
+        set_rules(w, m, int(km.kind));
+        fresh.push_back(m);
+      }
+    }
+  }
+  // Slots: the lowest free record indices (the build frees every touched regulation first, then fills them in include-table order;
+  // probe 42 shows the new order, probe 47 the old slots because they were already in that order).
+  std::set<uint32_t> used;
+  for (const Match& m : w.matches) used.insert(m.record);
+  uint32_t next = 0;
+  std::vector<uint32_t> recs;
+  for (Match& m : fresh) {
+    while (used.count(next)) ++next;
+    m.record = next;
+    used.insert(next);
+    recs.push_back(next);
+  }
+  std::sort(recs.begin(), recs.end());
+  for (const Match& m : fresh) {
+    const int doy = day_of_year(m.date);
+    if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
+      auto& day = w.day_matches[size_t(doy)];
+      day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
+    }
+    w.matches.insert(std::upper_bound(w.matches.begin(), w.matches.end(), m.record, [](uint32_t r, const Match& x) { return r < x.record; }), m);
+  }
+  if (file_draws)
+    for (uint32_t r : recs)
+      for (Match& m : w.matches) if (m.record == r) { file_match(w, t, m, rng); break; }
+  return recs;
+}
+
+}  // namespace pes::ml

@@ -587,3 +587,18 @@ Probe 58 confirms the section 20 scope without material change (FINDINGS 2026-11
 - **The draw sequence is replayable.** All 12,804 draws can be replayed from S0 (`806e1199 bfa39692 791e7938 75ffed30`). They are kick-off and venue picks (12,414), team shuffles (382), the user-league order (1) and 7 `Next` calls. K6d can be exact.
 - **Probe 58 is K6's reference.** Its BuildSeason-entry dump is K6's exact input, and its return dump the exact output with the matching S0. Probe 57 becomes a second career for structural checks: the deterministic part (regulations, rounds, dates, day table) equals probe 58's.
 - **Setup draws between Run and BuildSeason** (player contract year, age adjustment and growth) differ between runs. They are K3/K7 and do not affect K6's input regulation state.
+
+## 22. K6a (2026-11-22)
+
+- **Split, no behaviour change.** `season_build.cpp` (640 lines) is now three files plus an internal header:
+  - `season_refile.cpp`: the shared helpers and `refile_regulation`;
+  - `season_lists.cpp`: the list rules, `fill_order` and `draw_lists`;
+  - `season_build.cpp`: the July and January drivers, `free_include_key` and the World Cup qualifiers;
+  - `season_detail.h`: the shared helpers, internal only.
+  - `season_build.h` and its callers are unchanged. `day_competitions.cpp` is untouched.
+- **Creation driver, first piece.** `season_creation.{h,cpp}` holds `creation_build_regs`: the include-table entries of the fired event keys, in table order. `MlTables::include_table` keeps that order.
+  - At creation the fired keys are 0 and 3 (probe 58's logged key vector); the July switch adds key 14 (regs 1, 58, 103).
+  - Against probe 58's logged include vector: 91 of 91 ids in order (ctest `season_creation`).
+- **Provenance.** `calendar.events`, `calendar.event_first`, `renewal.*` and `competition.next_entrants` are now owned by "setup (writer not traced)", no longer by K6. They are already final at BuildSeason entry.
+- **Ownership pass (after K6a, read-only).** Trace the writers of those fields, plus `squad_meter` and +0x1789478 (the date word set after BuildSeason returns), and assign each a stage.
+- **Next, K6b.** The creation list source: what FillEntrantLists stores for each of the 91 regulations, read from YearTurnStepA and Dec31StepA on their creation branch. It is checked against probe 58's return dump before any fixtures. The July rules' `draw_lists` already covers the draw kinds probe 58 logged (user-league order, cup pots, reg 2 shuffle), so its reuse is the first hypothesis to test.

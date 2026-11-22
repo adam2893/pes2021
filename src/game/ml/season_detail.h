@@ -1,0 +1,40 @@
+// Internal to the season builds (season_refile.cpp, season_lists.cpp, season_build.cpp): the helpers they share. Not a public interface.
+#pragma once
+#include <map>
+#include <optional>
+#include <vector>
+
+#include "competition/fixtures.h"
+#include "ml/continental_next.h"
+#include "ml/ml_day.h"
+
+namespace pes::ml::season_detail {
+
+constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
+using pes::competition::Xorshift128;
+
+const World::RegWords* reg_of(const World& w, int id);
+int period_of(const World::RegWords& r);
+int area_of(const World::RegWords& r);
+int conf_of(const World::RegWords& r);
+// Removes every record of `reg` from the match table and the day table; returns their indices, ascending.
+std::vector<uint32_t> free_records(World& w, int reg);
+// Date list of a regulation (its master id picks the case, its own words the filters), nullopt when the case is not ported.
+std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w, const MlTables& t, int reg);
+// Days of the season below 180 fall in the next calendar year (see season_refile.cpp).
+uint32_t season_date(const World& w, int day, int calendar_year = 0, int roll_day = 0);
+bool is_feeder(const World::RegWords& c);
+void set_rules(const World& w, Match& m, int leg);
+std::vector<uint32_t> table_of(const World& w, int reg);
+bool contains(const std::vector<uint32_t>& v, uint32_t x);
+
+// season_lists.cpp
+std::vector<int> fill_order(const World& w, const std::vector<int>& regs, bool calendar = false);
+void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uint32_t>>& out, Xorshift128& rng, const std::map<uint32_t, int>* keys, bool calendar,
+                const std::map<int, std::vector<uint32_t>>* final_lists);
+std::vector<int> calendar_build_regs(const World& w, const MlTables& t);
+std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t, const std::vector<int>& regs, bool calendar, Xorshift128& rng,
+                                               const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given, bool given_final = false,
+                                               std::vector<SlotTrace>* trace = nullptr);
+
+}  // namespace pes::ml::season_detail

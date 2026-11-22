@@ -442,7 +442,10 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       for (size_t i = 0; i < 246; ++i)
         if (std::find(keys.begin(), keys.end(), int32_t(pe_u32(inc, i * 20 + 16))) != keys.end())
           t.year_turn_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
-      for (size_t i = 0; i < 246; ++i) t.include_regs[int(pe_u32(inc, i * 20 + 16))].push_back(int(uint16_t(pe_u32(inc, i * 20))));
+      for (size_t i = 0; i < 246; ++i) {
+        t.include_regs[int(pe_u32(inc, i * 20 + 16))].push_back(int(uint16_t(pe_u32(inc, i * 20))));
+        t.include_table.push_back({int(uint16_t(pe_u32(inc, i * 20))), int(pe_u32(inc, i * 20 + 16))});
+      }
     }
   }
   // Season events due on day 181 (1 July): the 15 x {key, day, year, day2, year2} rows with day or day2 = 181 select the include

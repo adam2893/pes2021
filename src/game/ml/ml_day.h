@@ -291,6 +291,7 @@ struct MlTables {
   std::vector<uint8_t> date_case_of;
   std::map<uint32_t, DateCaseStore> date_cases;
   std::map<int, std::vector<int>> include_regs;           // the include table (0x14298CB60) by event key: regulation ids in table order (key 10: the World Cup, key 11: its qualifiers)
+  std::vector<std::pair<int, int>> include_table;          // the same table in its own order: (regulation id, event key), 246 entries
   std::vector<int> year_turn_regs;                         // regulations of the season events due on day 0 (include table keys 1, 2 and 4): their records are freed on 1 January
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&

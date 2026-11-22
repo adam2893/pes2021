@@ -36,11 +36,14 @@ namespace {
 // The stage that replaces each dump-sourced field (plan section 17). A field not listed here and not constructed is reported as "unowned".
 const std::map<std::string, std::string>& replaced_by() {
   static const std::map<std::string, std::string> m = {
-      {"competition.next_entrants", "K6"}, {"calendar.date", "K8"}, {"calendar.year", "K8"}, {"calendar.day", "K8"},
-      {"calendar.events", "K6"}, {"calendar.event_first", "K6"}, {"calendar.day_matches", "K6"},
+      // Already final at the first BuildSeason entry (probes 57 and 58), so not K6; their setup writers are not traced yet.
+      {"competition.next_entrants", "setup (writer not traced)"}, {"calendar.events", "setup (writer not traced)"},
+      {"calendar.event_first", "setup (writer not traced)"}, {"renewal.set", "setup (writer not traced)"},
+      {"renewal.thresholds", "setup (writer not traced)"},
+      {"calendar.date", "K8"}, {"calendar.year", "K8"}, {"calendar.day", "K8"}, {"calendar.day_matches", "K6"},
       {"match.reg", "K6"}, {"match.round", "K6"}, {"match.date", "K6"}, {"match.home", "K6"}, {"match.away", "K6"}, {"match.rules", "K6"},
       {"match.result", "K6"}, {"match.hour", "K6"}, {"match.minute", "K6"}, {"match.night", "K6"}, {"match.venue", "K6"}, {"match.lineup", "K6"},
-      {"renewal.set", "K6"}, {"renewal.thresholds", "K6"}, {"user_history.size", "K8"}, {"squad_meter", "K7"},
+{"user_history.size", "K8"}, {"squad_meter", "K7"},
       {"ranking.nation", "K4 national squads"},
   };
   return m;

@@ -7,6 +7,7 @@
 #pragma once
 #include <vector>
 
+#include "competition/league_order.h"
 #include "ml/ml_day.h"
 
 namespace pes::ml {
@@ -18,5 +19,26 @@ inline const std::vector<int> kCreationEventKeys = {0, 3};
 // The regulations BuildSeason is given (its include vector): the include-table entries of `keys` whose regulation exists in the World, first
 // occurrence, include-table order. Probe 58: 91 of 91 ids in order.
 std::vector<int> creation_build_regs(const World& w, const MlTables& t, const std::vector<int>& keys = kCreationEventKeys);
+
+struct CreationBuildReport {
+  std::vector<int> entries;   // the step's regulation entries: the stored regulations in store order, then the unstored include-vector ids
+  size_t lists_set = 0;       // entries whose list is non-empty after FillEntrantLists
+  size_t regs_filed = 0;      // regulations whose fixtures were filed
+  size_t records_filed = 0;
+  size_t undated = 0;         // filed records without a date (date case not ported)
+};
+
+// K6c: the whole creation BuildSeason on the setup's World (K5b), in the game's order (read 2026-11-22):
+//  1. RunMLSteps keys 0 and 3: the stored entrant lists and their draws (creation_entrants, K6b);
+//  2. FillEntrantLists (0x14135BFF0) over the step's entries: ResetRegulation (0x141363040: the round count, +0x300 bits 19-24, to 0) and
+//     SetEntrants (0x141522B50: the live list and its count, +0x308 bits 16-22; +0x304 bit 8 = the store's mode, clear for an entry nothing
+//     stored);
+//  3. BuildFixturesAndEnter (0x1413AC170) for each entry with +0x304 bit 8, kinds 1 (league) and 3 (knockout), through the July build's
+//     refile_regulation, which also takes ScheduleMatches' filing draws; the round count becomes the number of filed rounds;
+//  4. when key 0 fired, the relocated 0x144AF18E0 (thunk argument 4) appends reg 7's first club to reg 1 (the Club World Cup's holder).
+// Kind 2, 5 and 6 entries file nothing; kind 4 (BuildKind4) has no entry with bit 8 at creation (regs 3 and 5 are stored in mode 0).
+// The derived World fields (regs, reg2_teams, league_keys) follow the new lists.
+CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competition::Xorshift128& rng, int year,
+                                       const std::vector<int>& keys = kCreationEventKeys);
 
 }  // namespace pes::ml

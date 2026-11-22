@@ -3013,3 +3013,20 @@ Shortcuts are listed in plan section 23. None of them changes either probe.
 The same lines set +0x420 bits 26-28: 0x4000000 from Team.bin bit 671 (dword 0x14 bit 31) and 0x8000000 from bit 669 (dword 0x14 bit 29). This promotes the national flag rule (bit 671) from probable to **confirmed**.
 
 `pesdb::Team::pool_first`, `TeamFile::pool_first` and `build_teams` now carry the bit. The hybrid World takes it from the files (no dump copy).
+
+## 2026-11-22: K6c, the creation BuildSeason's fixtures and reg 1 (Track C, static plus runtime)
+
+Track C. The host now reproduces the game's first season build of a new career from its BuildSeason-entry state.
+
+**Read.**
+- `Competition_Regulation_SetEntrants` (0x141522B50) is **confirmed**. It clears the list (`Competition_Regulation_ClearTeams` 0x1414C9740, also the count at +0x308 bits 16-22). Then it appends the valid handles (`Competition_Regulation_AppendTeam` 0x1414C9A10) and sets +0x304 bit 8 to the store mode (`Competition_Regulation_SetEntrantsMode` 0x1414CA020). Finally it clears the next list (`Competition_Regulation_ClearNextList` 0x1414C97A0).
+- `Competition_Season_ResetRegulation` (0x141363040, probable) frees each round's slot (`Competition_Regulation_SetRoundIndex` 0x1414C9DF0) and zeroes the round count (`Competition_Regulation_SetRoundCount` 0x1414C9E10, +0x300 bits 19-24).
+- `Competition_Season_BuildFixturesAndEnter` (0x1413AC170) files only regulations with +0x304 bit 8. That is why the CL and EL groups (regs 3 and 5, stored in mode 0) have no fixtures at creation.
+- **Reg 1** is written by BuildSeason's last call into relocated code (0x144AF18E0, argument 4, run when key 0 fired; decompiled and read, never emulated or run). It appends reg 7's first club, the CL holder (103 on probes 58 and 59).
+
+**Port.** `run_creation_build` (`src/game/ml/season_creation.cpp`) chains the K6b lists, FillEntrantLists' reset and set, the July build's `refile_regulation`, the round count and reg 1.
+- **confirmed** against the BuildSeason return dumps of probes 58 and 59: 6,345 of 6,345 match records equal in every field, the day table equal on all 365 day rows, all four regulation words equal on 199 of 199 regulations, 73 of 73 live lists equal.
+- **confirmed:** on both probes the generator ends at the logged S1, so all 12,804 draws of the build are reproduced.
+- **probable (fitted on two probes, not read):** the step entry order (stored regulations in store order, then the unstored include ids).
+- **probable:** a zero venue word on records no venue draw wrote.
+- Day row 365 overlaps calendar state (K8).

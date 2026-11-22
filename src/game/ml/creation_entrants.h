@@ -31,6 +31,7 @@ namespace pes::ml {
 struct CreationEntrants {
   std::map<int, std::vector<uint32_t>> lists;  // regulation id -> stored list (after the creation draws)
   std::vector<int> order;                      // StoreEntrants order (probe 59)
+  std::map<int, bool> mode;                    // StoreEntrants' 4th argument (SetEntrants sets +0x304 bit 8 from it): false for regs 3 and 5 (probe 59)
 };
 
 // The creation-time stored lists of keys 0 and 3, with the creation draws taken from `rng` in the game's order (user league, cup pots,

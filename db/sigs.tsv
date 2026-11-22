@@ -474,8 +474,10 @@ function	Player_SetField	0x1414c6e90	0x1414c6e90	83 FA 6B 0F 87 ?? ?? ?? ?? 8B C
 function	Date_ToDayIndex	0x1414c90f0	0x1414c90f0	44 0F B6 49 02 4C 8D 15 ?? ?? ?? ??
 function	Date_FromYearDay	0x1414c9270	0x1414c9270	48 89 5C 24 08 48 89 7C 24 10 BF 01 00 00 00
 function	Competition_Regulation_ClearTeams	0x1414c9740	0x1414c9740	4C 8B C9 48 8D 91 70 01 00 00 41 B8 30 00 00 00
+function	Competition_Regulation_ClearNextList	0x1414c97a0	0x1414c97a0	4C 8B C9 48 8D 91 34 02 00 00 41 B8 30 00 00 00
 function	Competition_Regulation_ChildTypeRemap	0x1414c98c0	0x1414c98c0	4C 8D 05 ?? ?? ?? ?? 33 C0 49 8B D0 0F 1F 40 00 39 0A 74 ?? FF C0 48 83 C2 08
 function	Competition_Regulation_AppendTeam	0x1414c9a10	0x1414c9a10	44 8B 81 08 03 00 00 4C 8B C9 41 8B C0
+function	Competition_Regulation_AppendNextList	0x1414c9aa0	0x1414c9aa0	44 8B 81 0C 03 00 00 4C 8B C9 41 8B C0
 function	Competition_Regulation_Set304b9	0x1414c9b30	0x1414c9b30	81 A1 04 03 00 00 FF FD FF FF 0F B6 C2
 function	Competition_Regulation_Set304b5	0x1414c9b50	0x1414c9b50	83 A1 04 03 00 00 DF 0F B6 C2 83 E0 01
 function	Competition_Regulation_Set30Cb17	0x1414c9b70	0x1414c9b70	81 A1 0C 03 00 00 FF FF E1 FF 83 E2 0F
@@ -495,6 +497,8 @@ function	Competition_Regulation_Set304b7	0x1414c9d50	0x1414c9d50	0F B6 02 C1 E0 
 function	Competition_Regulation_Set30Cb21	0x1414c9d70	0x1414c9d70	81 A1 0C 03 00 00 FF FF DF FF 33 C0
 function	Competition_Regulation_SetType	0x1414c9d90	0x1414c9d90	81 A1 08 03 00 00 FF FF 7F E0 83 E2 3F
 function	Competition_Regulation_AddRoundIndex	0x1414c9db0	0x1414c9db0	33 C0 4C 8D 81 88 00 00 00 44 8B D0
+function	Competition_Regulation_SetRoundIndex	0x1414c9df0	0x1414c9df0	83 FA 3A 73 ?? 8B C2 44 89 84 81 88 00 00 00
+function	Competition_Regulation_SetRoundCount	0x1414c9e10	0x1414c9e10	81 A1 00 03 00 00 FF FF 07 FE 83 E2 3F
 function	Competition_Regulation_Set300b16	0x1414c9e30	0x1414c9e30	81 A1 00 03 00 00 FF FF F8 FF 83 E2 07
 function	Competition_Regulation_SetGroup	0x1414c9e50	0x1414c9e50	81 A1 0C 03 00 00 FF 1F FE FF 0F B6 C2
 function	Competition_Regulation_Set304b24	0x1414c9e70	0x1414c9e70	81 A1 04 03 00 00 FF FF FF C0 0F B6 C2
@@ -506,6 +510,7 @@ function	Competition_Regulation_Set304b20	0x1414c9f90	0x1414c9f90	81 A1 04 03 00
 function	Competition_Regulation_Set304b0	0x1414c9fc0	0x1414c9fc0	83 A1 04 03 00 00 FE 0F B6 C2 83 E0 01
 function	Competition_Regulation_SetLegs	0x1414c9fe0	0x1414c9fe0	81 A1 08 03 00 00 FF FF FF 1F 0F B6 C2
 function	Competition_Regulation_Set304b2	0x1414ca000	0x1414ca000	83 A1 04 03 00 00 FB 0F B6 C2 83 E0 01
+function	Competition_Regulation_SetEntrantsMode	0x1414ca020	0x1414ca020	81 A1 04 03 00 00 FF FE FF FF 0F B6 C2
 function	Competition_Regulation_SetTeamAt	0x1414ca040	0x1414ca040	0F B7 81 0A 03 00 00 83 E0 7F 3B D0
 function	Competition_Regulation_SetTeamCount	0x1414ca080	0x1414ca080	81 A1 08 03 00 00 FF FF 80 FF 83 E2 7F
 function	Competition_Regulation_Set310b7	0x1414ca0b0	0x1414ca0b0	81 A1 10 03 00 00 7F FF FF FF F6 DA

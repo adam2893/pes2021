@@ -1,5 +1,6 @@
 // K6: the creation BuildSeason against probe 58 (Arsenal, 1 July 2020): the include vector BuildSeason received (IDS lines of run58.log)
-// from the BuildSeason-entry World. Needs PES_DATA and PES_PRIVATE (77 otherwise).
+// from the BuildSeason-entry World; then K6c: the whole build (run_creation_build) from S0 on probes 58 and 59 against their return dumps.
+// Needs PES_DATA and PES_PRIVATE (77 otherwise).
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -9,6 +10,8 @@
 #include <vector>
 
 #include "ml/season_creation.h"
+#include "ml/world_diff.h"
+#include <array>
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -42,6 +45,49 @@ int main() {
   if (got != want)
     for (size_t i = 0; i < std::max(got.size(), want.size()); ++i)
       if (i >= got.size() || i >= want.size() || got[i] != want[i]) { std::printf("first difference at %zu\n", i); break; }
+
+  // K6c: the whole build on probes 58 and 59 from S0, against the BuildSeason return dumps.
+  auto t2 = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  t2.derbies = platform::read_derbies(data);
+  for (int probe : {58, 59}) {
+    const std::string dir = std::string(priv) + "/probe" + std::to_string(probe) + "/";
+    auto slurp = [](const std::string& p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {}); };
+    const auto bsd = slurp(dir + "edit" + std::to_string(probe) + "_bs.bin"), rtd = slurp(dir + "edit" + std::to_string(probe) + "_ret.bin");
+    if (bsd.empty() || rtd.empty()) { std::printf("probe %d missing: skipped\n", probe); return 77; }
+    std::array<uint32_t, 4> s0{}, s1{};
+    std::ifstream lg2(dir + "run" + std::to_string(probe) + ".log");
+    for (std::string l; std::getline(lg2, l);)
+      for (auto [tag, dst] : {std::pair{"S0 ", &s0}, std::pair{"S1 ", &s1}})
+        if (l.rfind(tag, 0) == 0) { std::istringstream in(l.substr(3)); for (auto& v : *dst) { std::string x; in >> x; v = uint32_t(std::stoul(x, nullptr, 16)); } }
+    ml::World bw = platform::load_ml_world(bsd);
+    const ml::World ref = platform::load_ml_world(rtd);
+    competition::Xorshift128 rng;
+    rng.s = s0;
+    const auto rep = ml::run_creation_build(bw, t2, rng, 2020);
+    std::printf("probe %d: %zu entries, %zu lists, %zu regulations filed, %zu records (%zu undated); generator at return %s\n", probe,
+                rep.entries.size(), rep.lists_set, rep.regs_filed, rep.records_filed, rep.undated, rng.s == s1 ? "= S1" : "DIFFERS from S1");
+    CHECK(rng.s == s1 && rep.records_filed == 6345 && rep.undated == 0);
+    const auto d = ml::compare_worlds(ref, bw);
+    for (const auto& f : d.fields) {
+      const bool match = f.field.rfind("match.", 0) == 0, comp = f.field.rfind("competition.", 0) == 0 && f.field != "competition.next_entrants";
+      // calendar.day_matches: row 365 is not a day (it overlaps calendar state that BuildSeason leaves to K8), so 365 of 366 rows
+      const bool day = f.field == "calendar.day_matches";
+      if (!match && !comp && !day) continue;
+      const bool ok = f.only_ref == 0 && f.only_got == 0 && (day ? f.equal + 1 >= f.compared : f.equal == f.compared);
+      std::printf("  %-26s %5zu of %5zu equal%s\n", f.field.c_str(), f.equal, f.compared, ok ? "" : "  <-");
+      CHECK(ok);
+    }
+    // reg_words: every word of every regulation
+    size_t same = 0, other = 0;
+    for (const auto& [r, a] : ref.reg_words) {
+      const auto& b = bw.reg_words.at(r);
+      const bool eq = a.w300 == b.w300 && a.w308 == b.w308 && a.w30c == b.w30c && a.w304 == b.w304;
+      if (eq) ++same;
+      else { ++other; std::printf("  reg_words %d differ: w300 %08x/%08x w304 %08x/%08x w308 %08x/%08x\n", r, a.w300, b.w300, a.w304, b.w304, a.w308, b.w308); }
+    }
+    std::printf("  reg_words: %zu of %zu regulations equal in all four words\n", same, ref.reg_words.size());
+    CHECK(other == 0);
+  }
   std::printf(fails ? "FAILED\n" : "season_creation ok\n");
   return fails ? 1 : 0;
 }

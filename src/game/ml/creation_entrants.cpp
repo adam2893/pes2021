@@ -52,9 +52,10 @@ struct Ctx {
     return v;
   }
   const std::vector<uint32_t>& stored(int reg) const { static const std::vector<uint32_t> none; const auto it = out.lists.find(reg); return it == out.lists.end() ? none : it->second; }
-  void store(int reg, std::vector<uint32_t> l) {
+  void store(int reg, std::vector<uint32_t> l, bool mode = true) {
     if (!out.lists.count(reg)) out.order.push_back(reg);
     out.lists[reg] = std::move(l);
+    out.mode[reg] = mode;
   }
 };
 
@@ -232,7 +233,7 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
       auto l = creation_detail::uefa_list(w, t, type, placed, c.stored(7));
       placed.insert(placed.end(), l.begin(), l.end());
       if (r == 2) pc::shuffle_teams(l, rng);
-      c.store(r, l);
+      c.store(r, l, r == 2);  // BuildByKind: mode 1 for the drawn qual types (1, 4, 7) and type 8, else 0
       if (r == 2)
         for (const auto& [id, rw] : w.reg_words) {
           const size_t slot = size_t(id >> 10);

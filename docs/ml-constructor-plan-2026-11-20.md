@@ -656,3 +656,33 @@ Edited-entry tests pin four rules: key 25 order, the mode-2 reversal, the key ti
 - The five-season seed-0 audit metrics, state TSV and log are byte-identical to the C2 baseline (`private-reference/remediation/audit5_c2.tsv`, `state5_c2.tsv`, `audit5_c2.log`). The July and January paths are unchanged.
 - RNG parity covers the entrant phase only: probe 58's first 390 of 12,804 draws, up to the first fixture draw. The fixture, venue and scheduling draws are K6c/K6d.
 - After the K6b push, local HEAD and GitHub `master` both resolved to `3a4dcc9`.
+
+## 24. K6c, the creation BuildSeason's fixtures (2026-11-22)
+
+**Result.** `run_creation_build` (`src/game/ml/season_creation.{h,cpp}`) runs the whole creation BuildSeason on the BuildSeason-entry World. Against the return dumps of probes 58 and 59 (ctest `season_creation`):
+- **Records:** all 6,345 equal, field by field: record index, regulation, round, date, home, away, rules, hour, minute, night and venue.
+- **Days:** the day table is equal on all 365 day rows (69 days with matches).
+- **Regulation words:** all four words equal on 199 of 199 regulations. These include the round count (+0x300 bits 19-24), the entrant count (+0x308 bits 16-22) and the mode bit (+0x304 bit 8).
+- **Lists:** 73 of 73 live team lists equal; `regs`, `reg2_teams` and `league_keys` equal.
+- **Generator:** it ends at the logged S1 on both probes. Every one of the 12,804 draws is reproduced in order, so K6d's exact-replay goal is met for these two careers.
+
+**No new fixture generator.** The fixtures, dates and filing draws are the July build's `refile_regulation`, unchanged. The creation path adds only:
+- the step's entry list;
+- FillEntrantLists' reset and set (`ResetRegulation` zeroes the round count; `SetEntrants` sets the list, its count and +0x304 bit 8 from the store's mode);
+- the round count after filing;
+- reg 1's holder.
+
+**Reg 1 (Club World Cup).** Its writer is the relocated 0x144AF18E0, BuildSeason's last call (thunk argument 4, run when key 0 fired). It appends reg 7's first club. It was read by decompile only and never emulated or run.
+
+**Rules fitted, not read (probable):**
+- **Entry order.** The step's entry order is the stored regulations in store order, then the include ids nothing stored. Only this order gives the game's record indices on both probes; the include order does not. The step object's constructor (0x1413514B0) and how the include vector reaches it are not read.
+- **Venue.** A record's venue word is 0 where no venue draw wrote it, because creation starts from empty record memory. The July build's records keep −1 for unset, and that is unchanged.
+
+**Not K6c.**
+- Day row 365 is not a day. It overlaps calendar state that changes in BuildSeason (year, day), so it is K8.
+- The round slot array (+0xD65F64), the regulations' round indices (+0x88) and the player and team regions are not in the World; they stay K6e.
+
+**Next.**
+- K6d: re-scope. Exact replay is reached on two careers; what remains is the entry-order rule (read the step constructor) and a career with another user club.
+- K6e: the derived state.
+- An end-to-end run on the constructed (hybrid) World: probe 58's return from files plus K5b, instead of the entry dump.

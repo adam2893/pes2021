@@ -57,7 +57,7 @@
 0x141522b50	Competition_Regulation_SetEntrants	confirmed	no	clears the live list (0x1414C9740), appends every valid handle in order (Regulation_AppendTeam), sets a flag (0x1414CA020) and finishes (0x1414C97A0); runtime writes at 0x1414C9A57/0x1414C9A6B (drawprobe run13)
 0x1414c9a10	Competition_Regulation_AppendTeam	confirmed	no	writes the handle at +0x170 + entrants*4 and increments entrants ((+0x308 >> 16) & 0x7F) while below 48
 0x141363170	Competition_Season_ClearRegulationTeams	probable	no	runtime: SetTeamAt(.., 0xFFFFFFFF) on live reg 17 before the refill (drawprobe run13); also called from Competition_SeasonEnd_FilterLeaguesByConfederation
-0x141363040	Competition_Season_ResetRegulation	guess	no	called before ClearRegulationTeams for each regulation in FillEntrantLists; runtime writes 0x197FFF then 0xFFFFFFFF into slot 0 via 0x1414C976B/0x1414C9781 (drawprobe run13)
+0x141363040	Competition_Season_ResetRegulation	probable	no	frees each round's slot (+0x88 index, 0xD65F64 array) and sets the round count (+0x300 bits 19-24) to 0 (read 2026-11-22); called before ClearRegulationTeams for each regulation in FillEntrantLists; runtime writes 0x197FFF then 0xFFFFFFFF into slot 0 via 0x1414C976B/0x1414C9781 (drawprobe run13)
 0x1411d3810	Random_MT_Variant3	guess	no	third MT19937 body (0x9908B0DF), calls the refill 0x140ED4A00; not hit during ML setup (drawprobe run11)
 0x140ed4a00	Random_MT_Refill	probable	no	MT19937 twist of the 2N buffer (0x9908B0DF)
 0x141365ed0	Competition_Season_StoreLeagueEntrants	probable	no	per regulation id: live team list (0x1415194D0), OrderUserLeague, then StoreEntrants; runtime stack drawprobe run14a

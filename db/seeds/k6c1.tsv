@@ -1,0 +1,5 @@
+0x1414ca020	Competition_Regulation_SetEntrantsMode	confirmed	no	(regulation record, mode) +0x304 bit 8 = mode & 1; SetEntrants writes the store's mode, BuildFixturesAndEnter files only regulations with the bit (read 2026-11-22; probes 58/59 199 of 199 regulations)
+0x1414c9e10	Competition_Regulation_SetRoundCount	confirmed	no	(regulation record, n) +0x300 bits 19-24 = n & 0x3F: the number of round slots; ResetRegulation writes 0, the fixture builders the filed rounds (read 2026-11-22; probes 58/59)
+0x1414c9df0	Competition_Regulation_SetRoundIndex	probable	no	(regulation record, round, index) +0x88 + 4 * round = index for round < 0x3A: the round's slot in the +0xD65F64 array (0xFFFFFFFF when freed) (read 2026-11-22)
+0x1414c97a0	Competition_Regulation_ClearNextList	probable	no	(regulation record) fills the 48 next-list handles at +0x234 with the invalid handle and clears their count (+0x30C bits 22-28) (read 2026-11-22)
+0x1414c9aa0	Competition_Regulation_AppendNextList	probable	no	(regulation record, handle) writes +0x234 + count * 4 and increments the count (+0x30C bits 22-28) while below 48 (read 2026-11-22)

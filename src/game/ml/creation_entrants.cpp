@@ -161,6 +161,10 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
   auto reserve = [&](uint32_t h) { const Team* tm = w.team_of(h); return tm && tm->parent != kInv; };
 
   for (const auto [conf, key] : {std::pair{1, 0}, std::pair{5, 3}}) {  // key 0: YearTurnStepA (UEFA), key 3: Dec31StepA (CONMEBOL)
+    // FilterLeaguesByConfederation (0x141365C50) first resets and clears (ResetRegulation, ClearRegulationTeams: list, count, +0x304 bit 8)
+    // every league-type regulation of the zone (LeagueRegulationList, periods in 0xF9C2) whose period is not 1, 6 or 11 (mask 0x842).
+    for (int r : c.regs(conf, key, [](const World::RegWords& rw) { const int p = period_of(rw); return p < 16 && (0xF9C2u >> p & 1) && !is_league(rw); }))
+      c.out.cleared.push_back(r);
     // Leagues (FilterLeaguesByConfederation -> StoreLeagueEntrants): the live list; the user's league through OrderUserLeague.
     const auto leagues = c.regs(conf, key, is_league);
     for (int r : leagues) {

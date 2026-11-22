@@ -4,7 +4,7 @@
 0x1414bb000	Competition_RegulationTable_GetOrBlank	probable	yes	array edit+0xc12e9c stride 0x314 keyed u16 +0; count edit+0xd0bcf4; id 0xffff or miss -> blank edit+0xd0b77c; linear mode [edit+0x183789c]==2 cap 300; else lower_bound 0x1414b7fe0
 0x1414f7e80	Competition_RegulationLoader_ParseRecord	probable	no	fills 0x314 runtime record from disk row; format<0x35, calendar<9
 0x1414f1480	Competition_RegulationLoader_BuildTable	probable	no	builds regulation array, count, sort, parser per row
-0x141365c50	Competition_SeasonEnd_FilterLeaguesByConfederation	probable	no	conf = reg+0x300 bits 25-28; types 1/6/11 kept
+0x141365c50	Competition_SeasonEnd_FilterLeaguesByConfederation	probable	no	(step, confederation, event key, flag) LeagueRegulationList cut to the confederation (+0x300 bits 25-28) and the key's zone (regulation 99 counts as zone 0); every remaining league whose period is not 1, 6 or 11 (mask 0x842) is reset (ResetRegulation) and cleared (ClearRegulationTeams) and dropped; the rest go to StoreLeagueEntrants or 0x141365110 (read 2026-11-22, K6d)
 0x1413f36c0	Competition_FixtureBuilder_BuildLeague	probable	no	kind 1; switch on regulation id
 0x1413f49f0	Competition_FixtureBuilder_BuildKnockout	probable	no	kind 3
 0x1413f63e0	Competition_FixtureBuilder_BuildKind4	guess	no	kind 4; pairs entry 0 against each later entry
@@ -56,12 +56,12 @@
 0x141353750	Competition_Season_GetStoredEntrants	probable	no	finds the regulation in a 0x30-stride list (id at +0, vector of 16-byte entries at +0x10) and appends those entries in order
 0x141522b50	Competition_Regulation_SetEntrants	confirmed	no	clears the live list (0x1414C9740), appends every valid handle in order (Regulation_AppendTeam), sets a flag (0x1414CA020) and finishes (0x1414C97A0); runtime writes at 0x1414C9A57/0x1414C9A6B (drawprobe run13)
 0x1414c9a10	Competition_Regulation_AppendTeam	confirmed	no	writes the handle at +0x170 + entrants*4 and increments entrants ((+0x308 >> 16) & 0x7F) while below 48
-0x141363170	Competition_Season_ClearRegulationTeams	probable	no	runtime: SetTeamAt(.., 0xFFFFFFFF) on live reg 17 before the refill (drawprobe run13); also called from Competition_SeasonEnd_FilterLeaguesByConfederation
+0x141363170	Competition_Season_ClearRegulationTeams	probable	no	(step, regulation) sets every live handle to invalid, the count to 0 and the entrants mode (+0x304 bit 8) to 0 (read 2026-11-22); called from FillEntrantLists and FilterLeaguesByConfederation
 0x141363040	Competition_Season_ResetRegulation	probable	no	frees each round's slot (+0x88 index, 0xD65F64 array) and sets the round count (+0x300 bits 19-24) to 0 (read 2026-11-22); called before ClearRegulationTeams for each regulation in FillEntrantLists; runtime writes 0x197FFF then 0xFFFFFFFF into slot 0 via 0x1414C976B/0x1414C9781 (drawprobe run13)
 0x1411d3810	Random_MT_Variant3	guess	no	third MT19937 body (0x9908B0DF), calls the refill 0x140ED4A00; not hit during ML setup (drawprobe run11)
 0x140ed4a00	Random_MT_Refill	probable	no	MT19937 twist of the 2N buffer (0x9908B0DF)
 0x141365ed0	Competition_Season_StoreLeagueEntrants	probable	no	per regulation id: live team list (0x1415194D0), OrderUserLeague, then StoreEntrants; runtime stack drawprobe run14a
-0x14135b8e0	Competition_Season_StoreEntrants	probable	no	writes a regulation's team list into the step object's 0x30-stride entry (entrants at +0x10, 16 bytes each); runtime: reg 17 entry appended complete (drawprobe run14a)
+0x14135b8e0	Competition_Season_StoreEntrants	probable	no	(step, regulation, list, mode) the first store of a regulation appends a 0x30 entry to the step vector at +0x18 {id, +0x84 type, +0x2FC, mode at +0xA, 16-byte entrants at +0x10}; a later store of the same regulation overwrites the list and mode; with mode set it recurses into type 2 split children, type 5 children and type 6 period-12 siblings (read 2026-11-22, K6d)
 0x1415194d0	Competition_Regulation_GetTeams	guess	no	fills a u32 vector with a regulation's teams (input of OrderUserLeague equals the live list, drawprobe run15)
 0x1413665f0	Competition_Season_OrderUserLeague	confirmed	no	runtime: the only one of 18 league calls that changes its list is the user's league (drawprobe run15); finds the user club (0x14151AD90), splits others by relation (0x1414BB220 kind 2/3 kept apart), shuffles the rest (Random_ShuffleTeams), places the related club at rand%5 + ceil(n/2) - 2
 0x14152cb20	Random_ShuffleTeams	probable	no	copies the vector, then repeatedly takes element rand % remaining into the output; rand = Random_Xorshift128_Below unless edit+0x183789C is 0 or 1 (then 0x140A923F0 path)

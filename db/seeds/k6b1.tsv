@@ -30,4 +30,4 @@
 0x1415111c0	Competition_Team_Confederation	probable	no	(team handle) club: its league regulation's confederation group (0x141511070), else a nation-table lookup; 6 when unknown; 0 = UEFA (read 2026-11-22)
 0x1415773e0	Competition_Team_IccEligible	probable	no	(team handle) its league regulation's country index is not 0 or 0x1D and lies in zone 0 or 3 (always true when EditData +0x1787B58 == 0x56) (read 2026-11-22)
 0x1413b7880	Thunk_SlotPick_RowsForCountry	probable	no	thunk to Competition_SlotPick_RowsForCountry (0x1413B7760) (read 2026-11-22)
-0x1413514b0	Competition_SeasonStep_Init	guess	no	constructor of the 0x38-byte season step object built by 0x141362480 in BuildSeason (not read)
+0x1413514b0	Competition_SeasonStep_Init	probable	no	constructor of the 0x38-byte season step object (0x141362480): two empty vectors at +0 and +0x18 (the +0x18 one holds the 0x30-byte regulation entries StoreEntrants appends), +0x30 = 0, +0x32 = 0 (read 2026-11-22, K6d)

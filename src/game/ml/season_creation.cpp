@@ -20,12 +20,15 @@ std::vector<int> creation_build_regs(const World& w, const MlTables& t, const st
 CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competition::Xorshift128& rng, int year, const std::vector<int>& keys) {
   CreationBuildReport R;
   const CreationEntrants ce = creation_entrants(w, t, rng, year);
-  // The step's entries: the stored regulations in store order, then the include vector's regulations nothing stored (probes 58 and 59: this
-  // order gives the game's record indices; the include order does not).
+  // The step's entries are its +0x18 vector in first-store order: StoreEntrants (0x14135B8E0) appends an entry the first time it stores a
+  // regulation and overwrites the list after that; RunMLSteps (0x141367290) copies the vector to BuildSeason's id list, and
+  // FillEntrantLists, BuildFixturesAndEnter and ScheduleMatches walk it in that order (read 2026-11-22).
   R.entries = ce.order;
-  for (int r : creation_build_regs(w, t, keys)) if (std::find(R.entries.begin(), R.entries.end(), r) == R.entries.end()) R.entries.push_back(r);
-  // FillEntrantLists: every entry is reset, then set from its stored list (an entry nothing stored gets an empty list in mode 0).
-  for (int r : R.entries) {
+  // FillEntrantLists: every entry is reset, then set from its stored list. The leagues FilterLeaguesByConfederation cleared go through the
+  // same reset and clear without entering the step.
+  std::vector<int> touched = ce.cleared;
+  touched.insert(touched.end(), R.entries.begin(), R.entries.end());
+  for (int r : touched) {
     auto it = w.reg_words.find(r);
     if (it == w.reg_words.end()) continue;
     World::RegWords& rw = it->second;
@@ -53,7 +56,9 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
     R.regs_filed += !recs.empty();
     R.records_filed += recs.size();
   }
-  // A new record's kick-off words are zero where no filing draw wrote them (the record memory is fresh at creation).
+  // A record's venue is 0 where no venue draw wrote it: the record clear (0x140AF1ED0) zeroes the whole record, AllocFree and the emit
+  // functions write only +0, +4 and the sides, and FileMatchOnDay writes +0x12 only when VenueNeeded (read 2026-11-22).
+  // shortcut: Match::venue defaults to -1 host-wide; changing that default moves the C2 baselines, so only creation sets 0 for now.
   for (Match& m : w.matches) if (m.venue < 0) m.venue = 0;
   // 0x144AF18E0 (key 0): reg 1 takes reg 7's first club.
   if (std::find(keys.begin(), keys.end(), 0) != keys.end() && w.reg_words.count(1) && w.reg_teams.count(7) && !w.reg_teams.at(7).empty()) {

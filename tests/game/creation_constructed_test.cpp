@@ -1,0 +1,121 @@
+// K6d: the creation BuildSeason (ml::run_creation_build) on the constructed World (platform::construct_world, base = probe 58's BuildSeason
+// entry dump) against probe 58's BuildSeason return dump, with a dependency report: the constructed inputs that differ from the entry dump,
+// the fields still taken from the dump, and every output difference with the inputs it depends on. Needs PES_DATA and PES_PRIVATE (77
+// otherwise).
+//
+// The build reads two dump-sourced inputs: calendar.year (season_date; K8) and the generator state S0 (from the probe log; the setup draws
+// before BuildSeason are K7). The match and day tables are dump-sourced too but empty at BuildSeason entry. Measured 2026-11-22: the
+// constructed inputs differ from the dump in player.team0, loans, post_draw, team.roster and team.slots (K3, K4) and in the stand-ins, and
+// none of these changes the build's output on probe 58 (observed, not shown to hold for other careers).
+//
+// Asserted:
+//   - control: the same build on the dump World ends at S1;
+//   - inputs: the non-stand-in constructed fields that differ from the entry dump are exactly kInputDiff (a new input difference fails);
+//   - outputs: the build's output fields that differ from the return dump are exactly those in kDependsOn (none on probe 58), and the
+//     generator ends at S1.
+#include <algorithm>
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "ml/season_creation.h"
+#include "pc/construct_world.h"
+#include "pc/editdata.h"
+#include "pc/exe_tables.h"
+#include "vfs/vfs.h"
+
+using namespace pes;
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+
+int main() {
+  const char* data = std::getenv("PES_DATA");
+  const char* priv = std::getenv("PES_PRIVATE");
+  if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
+  const std::string dir = std::string(priv) + "/probe58/";
+  auto slurp = [](const std::string& p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {}); };
+  const auto bsd = slurp(dir + "edit58_bs.bin"), rtd = slurp(dir + "edit58_ret.bin");
+  if (bsd.empty() || rtd.empty()) { std::printf("probe 58 missing: skipped\n"); return 77; }
+  std::array<uint32_t, 4> s0{}, s1{};
+  std::ifstream lg(dir + "run58.log");
+  for (std::string l; std::getline(lg, l);)
+    for (auto [tag, dst] : {std::pair{"S0 ", &s0}, std::pair{"S1 ", &s1}})
+      if (l.rfind(tag, 0) == 0) { std::istringstream in(l.substr(3)); for (auto& v : *dst) { std::string x; in >> x; v = uint32_t(std::stoul(x, nullptr, 16)); } }
+  const ml::World base = platform::load_ml_world(bsd), ref = platform::load_ml_world(rtd);
+  const std::string exe = std::string(data) + "/../PES2021.exe";
+  auto t = platform::read_ml_tables(exe);
+  t.derbies = platform::read_derbies(data);
+  vfs::Vfs v;
+  v.mount_game(data);
+  const auto c = platform::construct_world(v, exe, 101, 1, base);  // probe 58: Arsenal (Team.bin id 101)
+  CHECK(c.ok());
+
+  // Inputs: the constructed World against the entry dump.
+  const auto din = ml::compare_worlds(base, c.world, c.stand_ins());
+  std::set<std::string> in_diff;
+  std::printf("inputs (constructed vs BuildSeason entry), differing fields:\n");
+  for (const auto& f : din.fields)
+    if (!f.same()) {
+      const auto src = c.provenance.at(f.field);
+      if (src != platform::Source::StandIn) in_diff.insert(f.field);  // stand-ins are declared placeholders; listed, not asserted
+      std::printf("  %-26s %6zu of %6zu equal  source %s\n", f.field.c_str(), f.equal, f.compared, platform::source_name(src));
+    }
+  // What the constructed World still takes from the dump (equal to the entry dump by construction): the build's remaining dump inputs.
+  std::printf("dump-sourced fields of the constructed World:");
+  for (const auto& [field, src] : c.provenance)
+    if (src == platform::Source::Dump) std::printf(" %s (%s)", field.c_str(), c.pending.count(field) ? c.pending.at(field).c_str() : "?");
+  std::printf("\n");
+  // The documented constructor gaps (construct_world_test kKnownDiff and the stand-ins), measured 2026-11-22.
+  const std::set<std::string> kInputDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots"};
+  for (const auto& f : in_diff) if (!kInputDiff.count(f)) std::printf("FAIL new input difference %s\n", f.c_str());
+  CHECK(in_diff == kInputDiff);
+
+  auto run = [&](ml::World w, const char* label) {
+    competition::Xorshift128 rng;
+    rng.s = s0;
+    const auto rep = ml::run_creation_build(w, t, rng, 2020);
+    std::printf("%s: %zu entries, %zu records (%zu undated); generator %s\n", label, rep.entries.size(), rep.records_filed, rep.undated,
+                rng.s == s1 ? "= S1" : "differs from S1");
+    return std::pair{w, rng.s == s1};
+  };
+  const auto [ctl, ctl_s1] = run(base, "control (entry dump)");
+  CHECK(ctl_s1);
+  const auto [got, got_s1] = run(c.world, "constructed");
+
+  // Outputs: the build's fields (match, competition, calendar) against the return dump. The inputs above are excluded: they are not
+  // written by the build and their differences are already reported.
+  const auto dout = ml::compare_worlds(ref, got, c.stand_ins());
+  std::set<std::string> out_diff;
+  std::printf("outputs (build on constructed vs BuildSeason return):\n");
+  for (const auto& f : dout.fields) {
+    const bool build = f.field.rfind("match.", 0) == 0 || f.field.rfind("competition.", 0) == 0 || f.field == "calendar.day_matches";
+    if (!build || f.field == "competition.next_entrants") continue;
+    const bool ok = f.field == "calendar.day_matches" ? f.only_ref == 0 && f.only_got == 0 && f.equal + 1 >= f.compared : f.same();
+    std::printf("  %-26s %6zu of %6zu equal%s\n", f.field.c_str(), f.equal, f.compared, ok ? "" : "  <-");
+    if (!ok) out_diff.insert(f.field);
+  }
+  // Each output difference and the constructed inputs it depends on (see docs/ml-constructor-plan-2026-11-20.md section 25).
+  const std::map<std::string, std::set<std::string>> kDependsOn = {};
+  for (const auto& f : out_diff) if (!kDependsOn.count(f)) std::printf("FAIL output difference %s has no documented dependency\n", f.c_str());
+  for (const auto& [f, deps] : kDependsOn) CHECK(out_diff.count(f));
+  CHECK(out_diff.size() == kDependsOn.size());
+  CHECK(got_s1);
+  // Sensitivity: the build reads the constructed state, not a copy of the dump. Reversing the constructed club ranking must change it.
+  {
+    ml::World w = c.world;
+    std::reverse(w.club_ranking.begin(), w.club_ranking.end());
+    const auto [pw, ps1] = run(w, "constructed, club ranking reversed");
+    const auto* rt = [&]() -> const ml::FieldStat* { static ml::WorldDiff d; d = ml::compare_worlds(ref, pw, c.stand_ins());
+      for (const auto& f : d.fields) if (f.field == "competition.reg_teams") return &f; return nullptr; }();
+    CHECK(rt && !rt->same());
+  }
+  std::printf(fails ? "FAILED\n" : "creation_constructed ok\n");
+  return fails ? 1 : 0;
+}

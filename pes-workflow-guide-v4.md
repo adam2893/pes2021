@@ -475,7 +475,7 @@ Audit and stress tools: `ml_audit_test` (`PES_AUDIT_*` variables), `src/tools/st
 | 5 — Naming | Substantial | 869/869 *cited* addresses covered, zero gaps (2026-11-22); not full executable coverage |
 | 6 — First live referee hook | **Not met** | Original PC game runs portable C++ replacement with matching decisions; gates milestones 11–12 |
 | 7 — Portable referee replay | **Partial** | Same C++ reproduces recorded original-game decisions on Mac, including edge cases; gates milestones 11–12 |
-| 8 — Database in host | **Partial**: constructor K1–K6c done (2026-11-22) | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: K6d re-scope, K6e (derived state), K7, K8 |
+| 8 — Database in host | **Partial**: constructor K1–K6c done, K6d offline part done (2026-11-22) | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: K6d probe 60 (another user club), K6e (derived state), K7, K8 |
 | 9 — Competition engine | **Substantially implemented** | Continue targeted original-game comparison; record unresolved discrepancies |
 | 9a — Mac ML management UI | **Not started** | Playable career management loop on Mac |
 | 10 — Models/animation | Not started | Render animated player on Mac |
@@ -514,7 +514,8 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
      - K6a is done: the season-build split and the creation include vector.
      - K6b is done: the first BuildSeason's 60 stored entrant lists. They are exact in membership and order on probes 58 and 59, with the entrant draws replayed from S0 (plan section 23).
      - K6c is done: the whole creation BuildSeason (6,345 records, every regulation word, generator ending at the logged S1) is exact on probes 58 and 59 (plan section 24).
-     - Next: K6d re-scope and K6e (derived state).
+     - K6d (offline part) is done: the step order and the venue default are read from code, and the creation build on the constructed World is exact on probe 58 (plan section 25). A second-club career (probe 60) is pending.
+     - Next: probe 60, then K6e (derived state).
 
 **Gate E — Milestone 9a, Mac management UI:** Native macOS club/league selection for **all actually supported** data; career creation, squad, fixtures/results/tables, transfers/contracts, advancing days/seasons, save/load and reproducible state. Until milestone 11, simulated results are clearly identified as headless, not playable matches. Save/load uses the host's own versioned save format of `ml::World` plus the RNG state, not the game's EditData; loading a save must reproduce the same following days as never having saved.
 

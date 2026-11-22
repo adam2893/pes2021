@@ -674,7 +674,7 @@ Edited-entry tests pin four rules: key 25 order, the mode-2 reversal, the key ti
 
 **Reg 1 (Club World Cup).** Its writer is the relocated 0x144AF18E0, BuildSeason's last call (thunk argument 4, run when key 0 fired). It appends reg 7's first club. It was read by decompile only and never emulated or run.
 
-**Rules fitted, not read (probable):**
+**Rules fitted, not read (probable; both read in K6d, section 25):**
 - **Entry order.** The step's entry order is the stored regulations in store order, then the include ids nothing stored. Only this order gives the game's record indices on both probes; the include order does not. The step object's constructor (0x1413514B0) and how the include vector reaches it are not read.
 - **Venue.** A record's venue word is 0 where no venue draw wrote it, because creation starts from empty record memory. The July build's records keep −1 for unset, and that is unchanged.
 
@@ -686,3 +686,43 @@ Edited-entry tests pin four rules: key 25 order, the mode-2 reversal, the key ti
 - K6d: re-scope. Exact replay is reached on two careers; what remains is the entry-order rule (read the step constructor) and a career with another user club.
 - K6e: the derived state.
 - An end-to-end run on the constructed (hybrid) World: probe 58's return from files plus K5b, instead of the entry dump.
+
+## 25. K6d, mechanisms and the constructed World (2026-11-22)
+
+K6d was re-scoped after K6c (review 2026-11-22). Exact replay was already reached on probes 58 and 59, so K6d's job became: read the two fitted rules, run the build on the constructed World, and test a career with another user club. Items 1, 2 and 4 are done offline. Item 3 needs a new probe (see the end of this section).
+
+**1. Processing order: read, now confirmed by code.** The fitted rule of section 24 ("stored regulations in store order, then the include ids nothing stored") was half right:
+- `Competition_SeasonStep_Init` (0x1413514B0) builds the step with an empty entry vector at +0x18.
+- `Competition_Season_StoreEntrants` (0x14135B8E0) appends a 0x30-byte entry the first time it stores a regulation, and only overwrites the list and mode after that.
+- `Competition_Season_RunMLSteps` (0x141367290) copies that vector, in order, to BuildSeason's id list. FillEntrantLists, BuildFixturesAndEnter and ScheduleMatches all walk it in that order.
+- So the step's order is StoreEntrants' first-store order. Nothing appends the unstored include ids.
+- The six regulations the fitted tail used to reach (135, 136, 148, 156, 172, 175: the period 13 and 14 stages of the split leagues 134, 147 and 155) are reset and cleared by `FilterLeaguesByConfederation` (0x141365C50). It resets and clears every league-type regulation of the zone whose period is not 1, 6 or 11 (mask 0x842), outside the step.
+- Port: `CreationEntrants::cleared` lists them; `run_creation_build` resets and clears them, and its entries are exactly the store order. Probes 58 and 59 stay exact in every field. Without the clear, those six keep +0x304 bit 8, which the dumps show cleared.
+
+**2. Venue: read, confirmed.**
+- `Competition_Calendar_FileMatchOnDay` (0x141350290) writes the venue word (+0x12) only when `Competition_Match_VenueNeeded` is true.
+- `Competition_MatchTable_AllocFree` writes only the index. The emit functions (EmitLeague, EmitTie) write only +4 and the sides.
+- The record clear (0x140AF1ED0, named `Competition_MatchRecord_Clear`) zeroes all 0x254 bytes before setting its template, so +0x12 is 0.
+- All 13,000 free records of probes 58 and 59 at BuildSeason entry hold that template, with venue 0.
+- So 0 is the original value for a record without a venue draw. The host's `Match::venue` defaults to −1 everywhere. Changing that default would move the C2 baselines, so only the creation build sets 0 (recorded as a shortcut in the code).
+
+**4. The constructed World: exact on probe 58** (ctest `creation_constructed`).
+- Setup: `construct_world` (club 101, base = probe 58's BuildSeason-entry dump), then `run_creation_build` from S0, compared with probe 58's return dump.
+- Result: all 6,345 records equal in every field, day rows 0 to 364 equal, 199 of 199 regulation words, 73 of 73 lists, and the generator ends at S1.
+- Constructed inputs that differ from the entry dump: player.team0, loans and post_draw (K3), team.roster (104 teams) and team.slots (233 teams) (K4), and the declared stand-ins. None changes the build's output on this career. That is observed only; it is not shown for other careers.
+- Sensitivity: reversing the constructed club ranking changes the lists, so the build reads constructed state.
+- Dump-sourced inputs the build still reads:
+  - `calendar.year` (`season_date`; owner K8);
+  - the generator state S0, from the probe log (the setup draws before BuildSeason; owner K7).
+- The match and day tables are dump-sourced but empty at BuildSeason entry. No reference value is substituted anywhere.
+
+**Proven versus observed.**
+- Read from code: the step order, the reset and clear of the other-period leagues, the venue default, and reg 1's writer.
+- Exact only on the two probes (one club, Arsenal): every entrant rule of section 23 marked probable there, and the insensitivity of the build to the K3/K4 input gaps.
+
+**3. Another user club: needs a probe (not run).** Probe 60 would be a fresh career with a club outside England, ideally in Argentina (area 17, zone 3; the user-first branch of Copa Argentina has never run on real data). If Argentina is not playable in Master League, a non-English European league would be used. It would reuse probe 59's scripts: dumps at BuildSeason entry and return, the StoreEntrants log, S0 and S1. It would establish:
+- a different user league through OrderUserLeague;
+- another country's cup pairing;
+- the user-first ICC draw with another user;
+- the step order on another career;
+- the full record, day, word, list and generator comparison.

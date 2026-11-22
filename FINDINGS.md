@@ -2965,3 +2965,43 @@ The logging run took about 4 minutes.
   - draws: list orders, kick-offs, venues.
 
 **Instrumentation:** hardware breakpoints do not consume generator values, and the replay shows no interleaving. The fixture structure equals probe 57's, which ran without draw breakpoints. Not established: that thread timing could never change which thread runs the build; on this run it was a single thread.
+
+## 2026-11-22: K6b, the creation BuildSeason's entrant lists, and probe 59 (Track C, static plus runtime)
+
+Track C. This moves the constructor one stage closer to building the first season in the host.
+
+**Probe 59** (`tests/behaviour/cdb/mlswap/*59*`): a new Arsenal career, as probe 58, with:
+- EditData and the runtime competition block (owner +0x78) dumped at BuildSeason entry and return;
+- every `Competition_Season_StoreEntrants` (0x14135B8E0) call logged with its regulation, mode, caller and list;
+- every draw logged.
+
+Results:
+- 12,804 draws, the same count as probe 58.
+- **confirmed:** the runtime block holds no competition objects at entry. `Competition_Regulation_Flag90750` (0x141590750) is therefore false for every regulation, and `Competition_Season_ResultWinner` (0x141353E50) returns no winners.
+- **confirmed:** each list's writer, from the logged callers:
+  - leagues: `Competition_Season_StoreLeagueEntrants` (0x141365ED0);
+  - national cups: `Competition_Season_StoreNationalCups` (0x141364370);
+  - super cups: `Competition_Season_StoreSuperCupsFromKeys` (0x14135C980);
+  - reg 7: `Competition_Season_StoreHoldersFromKey` (0x141360B20), reached through `Competition_Season_BuildEuropeanNext` (0x141364240);
+  - regs 3, 2, 5: `Competition_NextList_BuildByKind` (0x141355C90);
+  - regs 105, 107: `Competition_Season_YearRoutine` (0x141358230);
+  - Copa Argentina: `Competition_Season_StoreCopaArgentina` (0x141363B00).
+- Reg 1 is not stored in RunMLSteps.
+
+**Read (probable unless stated).**
+- **Creation branch.** `Competition_Season_YearTurnStepA` (0x141366380, key 0) and `Competition_Season_Dec31StepA` (0x1413664D0, key 3) take the creation branch because the step's +0x32 flag is clear and no regulation has a runtime object.
+- **Leagues.** `Competition_SeasonEnd_FilterLeaguesByConfederation` (0x141365C50) stores the live lists.
+- **National cups.** `Competition_Season_BuildNationalCups` (0x141364AB0) and its confederation-5 twin (0x141364DE0) pair each league with the first unused cup of its country (`Competition_Season_LeagueCupPairs` 0x141362980, `Competition_CupRegulationList` 0x1414CCC00: types 2, 16, 17). The cup takes the league's list and then the division below's, without reserve sides.
+- **Copa Argentina.** Without reg 30 results, the user's clubs come first, then the rest by club rank, at most 24.
+- **Super cups.** Each takes its own entry key in key order, two places. The pair is reversed when +0x300 & 0xE0000000 == 0x40000000. This resolves reg 87's order.
+- **Reg 7** is entry key 25 (0x19) in key order.
+- **Regs 3, 2, 5.** `Competition_NextList_SlotPicks` (0x1413561F0) sends every league through `Competition_NextList_Helper57470` (0x141357470), because no league is complete. A league takes its country's slot-row count for the qual type (table 0x1434F1FA0), with entry-key tiers 23/24 (24/23 for the EL) and club rank, via `Competition_NextList_TieredByRank` (0x141352830). The holders follow (`Competition_NextList_Helper571C0` 0x1413571C0), then the kind-0x45 pool (`Competition_NextList_Helper55750` 0x141355750).
+- **ICC.** `Competition_Season_DrawRegulation69Pool` (0x141359570) draws from entry key 116 with the user's club first. Clubs pass `Competition_Team_IccEligible` (0x1415773E0) only in the fill, not in the shuffle.
+- **confirmed: zones.** A step builds only regulations whose country zone (`Competition_Country_Zone` 0x141576140, table 0x14298B9B0) equals its event key's zone (`Competition_EventKey_Zone` 0x14157F6F0, table 0x14298CA00). This was confirmed by the store sets of both probes.
+
+**Port.** `src/game/ml/creation_entrants.{h,cpp}`, ctest `creation_entrants`. The pre-draw lists are built by these rules. The game's draws run in its own order and reuse `order_user_league`, `sort_by_key_desc` + `draw_pots`, `shuffle_teams`, `draw_reg69_pool` and `deal_by_association`.
+- **confirmed:** probes 58 and 59 each give 60 of 60 lists equal in membership and order.
+- **confirmed:** the generator state after the entrant phase equals the logged state of the first fixture draw on both probes.
+- **confirmed:** probe 59's store order is equal.
+
+Shortcuts are listed in plan section 23. None of them changes either probe.

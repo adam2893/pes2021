@@ -174,6 +174,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     tm.roll_skipped = (u32(e, t + 0x420) & 0x1C000000) != 0 || tm.kind == 0x7B;
     tm.national = (u32(e, t + 0x420) & 0x1C000000) == 0x4000000;
     tm.non_club = (u32(e, t + 0x420) & 0x1C000000) != 0;
+    tm.pool_first = (u32(e, t + 0x420) >> 25 & 1) != 0;
     tm.parent = u32(e, t + 0x628);
     tm.tier = int(u32(e, t + 0x63C) >> 5 & 0xF);
     tm.country = u16(e, t + 0x418);

@@ -25,7 +25,7 @@ BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<Tea
                        uint32_t user_team, bool own_fake_slots) {
   BuiltTeams b;
   // squads and loans (K3), formations (K4)
-  b.provisional = {"team.roster", "team.pos", "team.slots"};
+  b.provisional = {"team.roster", "team.pos", "team.slots", "team.pool_first"};  // pool_first: +0x420 bit 25, no Team.bin source found (K6b)
   struct Row { const TeamFile* f; int slot; };
   std::vector<Row> order;
   for (const TeamFile& f : clubs) order.push_back({&f, club_slot(f.keys, league_keys, own_fake_slots)});

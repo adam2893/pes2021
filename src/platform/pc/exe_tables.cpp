@@ -448,6 +448,16 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       }
     }
   }
+  // Season zones (K6b): FUN_14157F6F0's 5 x {event key, zone} at 0x14298CA00, and FUN_141576140's country-index (regulation area) zones:
+  // 24 x {area, zone} at 0x14298B9B0 plus {0x18, 1} built in code.
+  {
+    const std::string kz = pe_read(exe, 0x14298CA00, 5 * 8), az = pe_read(exe, 0x14298B9B0, 24 * 8);
+    if (kz.size() == 5 * 8 && az.size() == 24 * 8) {
+      for (size_t i = 0; i < 5; ++i) t.key_zone[int32_t(pe_u32(kz, i * 8))] = int32_t(pe_u32(kz, i * 8 + 4));
+      for (size_t i = 0; i < 24; ++i) t.area_zone[int32_t(pe_u32(az, i * 8))] = int32_t(pe_u32(az, i * 8 + 4));
+      t.area_zone[0x18] = 1;
+    }
+  }
   // Season events due on day 181 (1 July): the 15 x {key, day, year, day2, year2} rows with day or day2 = 181 select the include
   // entries (keys 0 and 3) that the build re-runs.
   {

@@ -173,6 +173,7 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("team.roll_skipped", k, a.roll_skipped, g.roll_skipped);
     b.cmp("team.national", k, a.national, g.national);
     b.cmp("team.non_club", k, a.non_club, g.non_club);
+    b.cmp("team.pool_first", k, a.pool_first, g.pool_first);
     b.cmp("team.country", k, a.country, g.country);
     b.cmp("team.parent", k, a.parent, g.parent);
     b.cmp("team.tier", k, a.tier, g.tier);

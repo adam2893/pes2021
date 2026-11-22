@@ -44,6 +44,7 @@ const std::map<std::string, std::string>& replaced_by() {
       {"match.reg", "K6"}, {"match.round", "K6"}, {"match.date", "K6"}, {"match.home", "K6"}, {"match.away", "K6"}, {"match.rules", "K6"},
       {"match.result", "K6"}, {"match.hour", "K6"}, {"match.minute", "K6"}, {"match.night", "K6"}, {"match.venue", "K6"}, {"match.lineup", "K6"},
 {"user_history.size", "K8"}, {"squad_meter", "K7"},
+      {"team.pool_first", "team file source (bit 25 of +0x420 not found in Team.bin)"},
       {"ranking.nation", "K4 national squads"},
   };
   return m;
@@ -123,6 +124,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       src = stand.count(f) ? Source::StandIn : Source::Files;
     // team.user from the club argument; team.cpu_budget and cpu_club_budgets are our transfer model's options (unset at creation)
     if (f == "team.user" || f == "team.cpu_budget" || f == "cpu_club_budgets") src = Source::Derived;
+    if (f == "team.pool_first") src = Source::Dump;  // team +0x420 bit 25: no Team.bin source found yet (K6b)
     c.provenance[f] = src;
   }
 
@@ -146,10 +148,11 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     w.next_entrants = base.next_entrants;
     w.nation_ranking = base.nation_ranking;
     w.squad_meter = base.squad_meter;
+    for (size_t i = 0; i < w.teams.size(); ++i) w.teams[i].pool_first = base.teams[i].pool_first;
     c.notes.push_back("dump-sourced references copied as they are: player record order and team handles equal the base World");
   } else {
     c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history, next entrants, "
-                      "national ranking, squad meter");
+                      "national ranking, squad meter, team pool_first");
   }
   c.notes.push_back("the load-time regulation table (" + std::to_string(c.load_regulations.size()) +
                     " records) is kept apart; World::regs holds the setup's table (" + std::to_string(w.regs.size()) + ")");

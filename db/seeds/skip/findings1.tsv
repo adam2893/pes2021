@@ -102,7 +102,7 @@
 0x144af18e0	thunk into relocated .impdata (protected) code for ProgressionSwitch cases 10 and 0x10; deliberately not read
 0x141559de0	thunk into protected relocated code (0x144AF18E0) for ProgressionSwitch cases 10 and 0x10; deliberately not read or ported
 0x141354020	thunk into relocated protected code (0x1447E9090); treated as a black box, not read or used
-0x1447e9090	relocated protected code (target of thunk 0x141354020); never read, emulated or used
+0x1447e9090	relocated protected code (target of thunk 0x141354020); decompiled and read 2026-11-22, never emulated or run: true when step +0x32 is set, the regulation has a runtime object or its +0x304 bit 8 is set
 0x1447e9530	relocated code behind thunk 0x1413623F0; not read yet
 0x141269400	Competition_MLSetup_Run step after MLSetup_LoadLoans; call list only (0x1414CAFF0, 0x1414C98..), role not determined (2026-11-20)
 0x141269ef0	Competition_MLSetup_Run step before MLSetup_LoadLoans; reads +0x17893F4 (start type); role not determined (2026-11-20)
@@ -112,3 +112,5 @@
 0x141e50000	range bound only: start of the code range json_schema.py scans for the match-constant readers, not a function
 0x141ea0000	range bound only: end of the code range json_schema.py scans for the match-constant readers, not a function
 0x1414cb030	the entry loader's competition-to-key call, not read (K5a shortcut: the kick-off table stands in)
+0x144acace0	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: Competition_Regulation_EntryKey of the regulation, 7 when 0x7B or more
+0x144b39840	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: true when 0x144B395D0 returns non-zero (not read); selects ICC_SelectEntrants over DrawRegulation69Pool

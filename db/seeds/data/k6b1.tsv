@@ -1,0 +1,6 @@
+0x142988d00	table	Competition_NextList_AssocLimitCl	probable	no	6 x {association code, limit} for CL pool fills (Helper53890 qual type 0; default 2, minus 1 outside game kind 7), read from the exe 2026-11-22
+0x142988d30	table	Competition_NextList_AssocLimitEl	probable	no	10 x {association code, limit} for EL pool fills (Helper53890 qual type 2; default 3), read from the exe 2026-11-22
+0x142988d80	table	Competition_NextList_AssocLimitType3	guess	no	2 x {association code, limit} (Helper53890 qual type 3), read 2026-11-22
+0x142988d90	table	Competition_NextList_AssocLimitType7	guess	no	3 x {association code, limit} (Helper53890 qual type 7), read 2026-11-22
+0x14298ca00	table	Competition_EventKey_ZoneTable	confirmed	no	5 x {event key, zone} for Competition_EventKey_Zone (0x14157F6F0), read 2026-11-22
+0x14298b9b0	table	Competition_Country_ZoneTable	probable	no	24 x {country index, zone} copied to the stack by Competition_Country_Zone (0x141576140), read 2026-11-22

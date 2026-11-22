@@ -472,10 +472,10 @@ Audit and stress tools: `ml_audit_test` (`PES_AUDIT_*` variables), `src/tools/st
 | 2 — Host skeleton | Mac demonstrated | Confirm clean Mac build and input; iPad no longer required |
 | 3 — Football Life matching | Partial/blocked | Obtain FL_2026 executable if useful; do not block Mac UI on this alone |
 | 4 — Texture on screen | Mac demonstrated | Keep golden tests; iPad no longer required |
-| 5 — Naming | Substantial | 722/722 *cited* addresses covered, zero gaps; not full executable coverage |
+| 5 — Naming | Substantial | 869/869 *cited* addresses covered, zero gaps (2026-11-22); not full executable coverage |
 | 6 — First live referee hook | **Not met** | Original PC game runs portable C++ replacement with matching decisions; gates milestones 11–12 |
 | 7 — Portable referee replay | **Partial** | Same C++ reproduces recorded original-game decisions on Mac, including edge cases; gates milestones 11–12 |
-| 8 — Database in host | **Partial** | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D) |
+| 8 — Database in host | **Partial**: constructor K1–K6b done (2026-11-22) | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: K6c–K6e (first season's fixtures, draws, derived state), K7, K8 |
 | 9 — Competition engine | **Substantially implemented** | Continue targeted original-game comparison; record unresolved discrepancies |
 | 9a — Mac ML management UI | **Not started** | Playable career management loop on Mac |
 | 10 — Models/animation | Not started | Render animated player on Mac |
@@ -509,6 +509,11 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
 
 1. **Exe tables (decided 2026-11-20).** Some Master League rules are not in any data file: rating and development tables, renewal years, the draw-pot slot tables, the kick-off table, calendar and duty dates and others (`MlTables`). `src/platform/pc/exe_tables.cpp` reads them from the user's installed `PES2021.exe` as a file on the Mac; the game is never run. `read_ml_tables` first checks that the file is the pinned exe (size and a 64-bit FNV-1a hash of the whole file; SHA-256 in FINDINGS section 1) and returns incomplete tables for any other exe, because every address belongs to that build. The values are never copied into `src/`. Later, when another platform or build needs them, a one-time extraction step may write them to a cache file in the user's own data folder, and the host would read that file instead.
 2. **New-career construction.** How the game sets up a new Master League (starting budgets, contract lengths, youth pool, the first season's regulations and events) has never been read or captured. Read the career-start code statically, then check it against one fresh new-career EditData capture on the VM.
+   - **Progress (2026-11-22).** The constructor plan is `docs/ml-constructor-plan-2026-11-20.md`.
+     - K1–K5b are done: players, teams, squads, formations, entry table, the setup regulation table. `construct_world` assembles a hybrid World and declares every dump-sourced field.
+     - K6a is done: the season-build split and the creation include vector.
+     - K6b is done: the first BuildSeason's 60 stored entrant lists. They are exact in membership and order on probes 58 and 59, with the entrant draws replayed from S0 (plan section 23).
+     - Next is K6c: filing the first season's fixtures.
 
 **Gate E — Milestone 9a, Mac management UI:** Native macOS club/league selection for **all actually supported** data; career creation, squad, fixtures/results/tables, transfers/contracts, advancing days/seasons, save/load and reproducible state. Until milestone 11, simulated results are clearly identified as headless, not playable matches. Save/load uses the host's own versioned save format of `ml::World` plus the RNG state, not the game's EditData; loading a save must reproduce the same following days as never having saved.
 

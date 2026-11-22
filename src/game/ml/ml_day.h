@@ -86,6 +86,7 @@ struct Team {
   bool roll_skipped = false;  // the weekly roll's per-team skip flags
   bool national = false;      // team +0x420 & 0x1C000000 == 0x4000000 (the 102 national teams)
   bool non_club = false;      // team +0x420 & 0x1C000000 != 0 (national and special sides; no fatigue-injury roll)
+  bool pool_first = false;    // team +0x420 bit 25: the continental pool's first pass takes these kind-0x45 clubs (Helper55750); file source not found
   int country = 0;            // team +0x418 (u16): the association code the continental group draw reads
   uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
   int tier = 0;                     // team +0x63C bits 5..8 (the wage rule reads it: (5 - tier) / 20 when non-zero)
@@ -292,6 +293,9 @@ struct MlTables {
   std::map<uint32_t, DateCaseStore> date_cases;
   std::map<int, std::vector<int>> include_regs;           // the include table (0x14298CB60) by event key: regulation ids in table order (key 10: the World Cup, key 11: its qualifiers)
   std::vector<std::pair<int, int>> include_table;          // the same table in its own order: (regulation id, event key), 246 entries
+  // Season zones (FUN_14157F6F0, FUN_141576140): a season step's event key and a regulation's country (+0x30C area) map to a zone; a step
+  // builds only the leagues, cups and super cups of its zone (0 Europe, 3 Argentina's, 1 the calendar-year countries; 5 when absent).
+  std::map<int, int> key_zone, area_zone;
   std::vector<int> year_turn_regs;                         // regulations of the season events due on day 0 (include table keys 1, 2 and 4): their records are freed on 1 January
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&

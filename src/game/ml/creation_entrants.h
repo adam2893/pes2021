@@ -1,0 +1,49 @@
+// Constructor stage K6b (docs/ml-constructor-plan-2026-11-20.md section 23): the entrant lists the first Competition_Season_BuildSeason of a
+// career stores before FillEntrantLists. RunMLSteps runs key 0 (Competition_Season_YearTurnStepA 0x141366380, confederation 1) and key 3
+// (Competition_Season_Dec31StepA 0x1413664D0, confederation 5) on a fresh step object (+0x32 clear: no finished season, no runtime
+// competition objects; probe 59's dump of the runtime block at BuildSeason entry holds none). Every list comes from the setup's state
+// (K5b regulation lists and the CompetitionEntry key lists), not from tables or results. Read 2026-11-22; the writer of each list is
+// confirmed by probe 59's StoreEntrants log (caller per regulation).
+//
+//  * Leagues (Competition_Season_StoreLeagueEntrants 0x141365ED0, from FilterLeaguesByConfederation 0x141365C50): the live list; the
+//    user's league is reordered by OrderUserLeague (draw). A split league's stage regulations get the same list (StoreEntrants).
+//  * National cups (0x141364AB0 / 0x141364DE0 -> 0x141364370): each league of the confederation is paired with the first unused cup of
+//    its country (0x141362980); the cup's entrants are the league's stored list then the list of the division below (+0x7E), without
+//    reserve sides; then DrawPots.
+//  * National super cups (0x14135C200 -> 0x14135C980): the regulation's own entry key in key order, first two; reversed when
+//    +0x300 & 0xE0000000 == 0x40000000 (reg 87).
+//  * Reg 7 (0x141364240 -> 0x141360B20): entry key 25 in key order, first two (the CL and EL holders).
+//  * Regs 3, 2, 5 (Competition_NextList_BuildByKind 0x141355C90, qual types 0, 1, 2): per league the country's slot-row count from
+//    the league's entrants by entry-key tier and club rank (Helper57470, TieredByRank), the holders (Helper571C0), the kind-0x45 pool
+//    (Helper55750), cut to 24 / 16 / 40; reg 2 is drawn and its tie children take consecutive pairs.
+//  * Regs 105, 107 (2020 only, Competition_Season_YearRoutine 0x141358230 -> DrawRegulation69Pool 0x141359570): draw_reg69_pool, then
+//    the two-group deal by association.
+// Reg 1 is not stored by these steps (probe 59); its list comes later in BuildSeason (K6c).
+#pragma once
+#include <map>
+#include <vector>
+
+#include "competition/league_order.h"
+#include "ml/ml_day.h"
+
+namespace pes::ml {
+
+struct CreationEntrants {
+  std::map<int, std::vector<uint32_t>> lists;  // regulation id -> stored list (after the creation draws)
+  std::vector<int> order;                      // StoreEntrants order (probe 59)
+};
+
+// The creation-time stored lists of keys 0 and 3, with the creation draws taken from `rng` in the game's order (user league, cup pots,
+// reg 2, the ICC pool and deal, then the confederation-5 cups). `keys`: team ratings for the cup pot sort (season_team_keys when null).
+// `year`: the calendar year of the build (the ICC routine runs in 2020 only).
+CreationEntrants creation_entrants(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, int year,
+                                   const std::map<uint32_t, int>* keys = nullptr);
+
+namespace creation_detail {
+// The pre-draw list of one UEFA qualification type (0 -> reg 3, 1 -> reg 2, 2 -> reg 5). `placed`: the lists of the types built before;
+// `holders`: reg 7's pair (CL holder, EL holder). Exposed for the unit test.
+std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, const std::vector<uint32_t>& placed,
+                                const std::vector<uint32_t>& holders);
+}  // namespace creation_detail
+
+}  // namespace pes::ml

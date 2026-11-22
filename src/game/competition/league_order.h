@@ -34,7 +34,10 @@ void shuffle_msvc(std::vector<uint32_t>& a, Xorshift128& rng);
 // shuffled. Returns fewer than n when the pool runs out (the season routine then calls an unported filler).
 // shortcut: the game maps each pool club to its live team record and skips invalid ones; the caller resolves the
 // handles instead. Port the record walk when a capture has a pool club without a record.
-std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user, size_t n, Xorshift128& rng);
+// `eligible` (FUN_1415773E0, optional): a shuffled pool club is appended only when it passes; the shuffle still covers the whole pool
+// (probe 58: 10 clubs shuffled, club 127 without a league skipped in the fill).
+std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user, size_t n, Xorshift128& rng,
+                                      const std::function<bool(uint32_t)>& eligible = {});
 
 // ContinentalGroups_DealByAssociation (confidence probable; address in db/seeds): shuffle_msvc, then group the
 // clubs by association in first-seen order, then deal club i to group i % groups. Returns the groups joined,

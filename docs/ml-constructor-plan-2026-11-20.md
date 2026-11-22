@@ -602,3 +602,51 @@ Probe 58 confirms the section 20 scope without material change (FINDINGS 2026-11
 - **Provenance.** `calendar.events`, `calendar.event_first`, `renewal.*` and `competition.next_entrants` are now owned by "setup (writer not traced)", no longer by K6. They are already final at BuildSeason entry.
 - **Ownership pass (after K6a, read-only).** Trace the writers of those fields, plus `squad_meter` and +0x1789478 (the date word set after BuildSeason returns), and assign each a stage.
 - **Next, K6b.** The creation list source: what FillEntrantLists stores for each of the 91 regulations, read from YearTurnStepA and Dec31StepA on their creation branch. It is checked against probe 58's return dump before any fixtures. The July rules' `draw_lists` already covers the draw kinds probe 58 logged (user-league order, cup pots, reg 2 shuffle), so its reuse is the first hypothesis to test.
+
+## 23. K6b, creation entrant lists (2026-11-22)
+
+**Result.** `src/game/ml/creation_entrants.{h,cpp}` builds every list the creation BuildSeason stores before FillEntrantLists. It replays the entrant phase's draws from S0. Against probes 58 and 59 (two Arsenal careers with different generator states), ctest `creation_entrants` shows:
+- 60 of 60 lists equal in membership and order on each probe.
+- Probe 59: the 60 StoreEntrants calls in the same order.
+- On both probes, the generator state after the entrant phase equals the logged state of the first fixture draw. Every entrant draw is accounted for: 390 draws on probe 58.
+
+**Source, by family** (read 2026-11-22; probe 59's StoreEntrants log names each list's writer). The mechanism is the July builder's own code on its creation branch, not a different system. No list comes from results.
+
+| family | writer | rule | membership | order |
+|---|---|---|---|---|
+| leagues (21 incl. split stages) | StoreLeagueEntrants | the setup (K5b) list; the user's league through OrderUserLeague; a split league's period-12 stage takes its list | exact | exact (draw replayed) |
+| national cups (13) | 0x141364370 via the league/cup pairs | the league's list, then the division below (+0x7E); reserve sides out | exact | exact (key sort + DrawPots replayed) |
+| Copa Argentina (59) | 0x141363B00 | no reg 30 results: the user's clubs, then the rest by club rank, at most 24 | exact | exact |
+| super cups (11) | 0x14135C980 | the regulation's own entry key, two places, reversed in +0x300 mode 2 (reg 87) | exact | exact |
+| reg 7 | 0x141360B20 | entry key 25 in key order (the holders at creation) | exact | exact |
+| regs 3, 2, 5 and the 8 ties of reg 2 | BuildByKind (types 0, 1, 2) | see below | exact | exact (reg 2 shuffle replayed) |
+| ICC 105, 107 | YearRoutine → DrawRegulation69Pool | entry key 116 pool, user first, shuffled; eligible clubs fill 8; shuffle; deal by association | exact | exact |
+
+**Regs 3, 2 and 5 rule.**
+1. Each UEFA league (+0x304 top bits 01, periods 1/6/11, table order) is incomplete, so Helper57470 applies. The league takes its country's slot-row count for the type (table 0x1434F1FA0). It takes clubs from its own entrants, in tiers: entry key 23, then 24, then the rest (24 first for the EL), each tier by club rank. Placed clubs are skipped. A holder in the league can add one place.
+2. The holders from reg 7 come next (Helper571C0).
+3. Then the kind-0x45 pool by club rank (Helper55750): first the clubs with +0x420 bit 25, then all.
+4. The list is cut to 24, 16 or 40.
+
+**Two rules found along the way.**
+- **Zones.** A step builds only the leagues, cups and super cups whose country zone equals its event key's zone. Key 0 is Europe. Key 3 covers Argentina (area 17) and area 20. This is why the calendar-year CONMEBOL leagues (29, 51, 67, 119) are not built in July.
+- **No runtime objects.** BuildSeason creates a fresh step object. Probe 59 dumped the runtime competition block (owner +0x78) at BuildSeason entry, and it holds no objects. So every "results" path is inactive: Flag90750 is false, and there are no winners from regs 4 and 6.
+
+**Not stored here.** Reg 1 (Club World Cup, [103] at return) is not written by RunMLSteps (probe 59). It is K6c's to trace.
+
+**Shortcuts** (none changes probes 58/59; each is marked in the code):
+- The association limit (Helper53890) and the drop of clubs whose association has a league (FUN_1413540D0) in the pool fill.
+- The user-club skip with EditData +0x17893F4 clear (set in both probes).
+- Reg 7's UEFA filter and club-rank fill.
+- The super cups' source check and fix-ups.
+- ICC eligibility: zone 3 countries not read; in a UEFA league stands in.
+
+Edited-entry tests pin four rules: key 25 order, the mode-2 reversal, the key tiers, and league plus division below. A probe with an edited CompetitionEntry would exercise the unported branches.
+
+**World and provenance.**
+- `Team::pool_first` (+0x420 bit 25) is loaded from EditData. `construct_world` marks it dump-sourced, pending a Team.bin source.
+- It stays out of `world_state` (no change to the C2 baselines).
+- `MlTables` gains `key_zone` and `area_zone` from the exe.
+- `competition::draw_reg69_pool` takes an optional eligibility predicate; its existing callers are unchanged.
+
+**Next: K6c.** File these lists through the existing refile and fixture code and match the 6,345 records and 69 days. Also trace reg 1's writer.

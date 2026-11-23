@@ -79,7 +79,7 @@
 0x1428e61e0	table	MatchSim_AssistWeights	confirmed	no	i32 x5 (20, 15, 10, 5, 50); band 4 = no assist
 0x141332217	site	MatchSim_BuildSquads@call_autoselect	confirmed	no	call Team_AutoSelectLineup (rcx team record, rdx formation record); probes 35-36
 0x14133221c	site	MatchSim_BuildSquads@after_autoselect	confirmed	no	return site of the Team_AutoSelectLineup call; probes 35-36
-0x14297e3e0	table	Lineup_CriterionWeights	confirmed	no	u8 [mode][12]; mode 3 = 1,10,0,0,1,1,1,1,0,0,0,0
+0x14297e3e0	table	Lineup_CriterionWeights	confirmed	no	u8 [mode][12] by criterion id, the candidate score weights (read at 0x141503B5F); mode 1 = 1,5,0,0,1,1,1,1,0,0,0,0 (2026-11-23); mode 3 = 1,10,0,0,1,1,1,1,0,0,0,0
 0x14297e460	table	Lineup_CriteriaMode3	probable	no	i32 criteria list for modes other than 2,4,5,6: 1,7,5,0 then 6,4
 0x1425ab120	const	Lineup_WingFactor	confirmed	no	f32 0.85 applied to c6/c7 in some wing cases
 0x143508930	table	Lineup_VariantSkips	probable	no	u8 [16][5] skip flags per variant (file-initialised .data)
@@ -214,3 +214,5 @@
 0x141503a71	site	Lineup_ScoreCandidates@Mode3StaminaScale	confirmed	no	cmp [ctx+4],3: the stamina scaling of criteria 2, 3, 6, 7 (player +0x146 & 0x7F below 0x50) runs only in mode 3 (disassembly 2026-11-23)
 0x14150503f	site	Lineup_Entry@Mode2Criterion	probable	no	criterion id 2 in mode 2, else 6, passed to Lineup_CriterionValue 0x141502EB0 (disassembly 2026-11-23)
 0x1414ff107	site	Team_AutoSelectLineup@ModeGate	confirmed	no	mode 0 or 7 and above returns without a rebuild (disassembly 2026-11-23)
+0x14150287f	site	Lineup_AssignB@SortStart	confirmed	no	reads the cap: the two qsorts (comparator 0x141505C30) run only when the entries placed before the rounds (11 in mode 3; 11 plus the kept bench in mode 1) are below the cap, from that count (decompile 2026-11-23)
+0x141503b5f	site	Lineup_ScoreCandidates@ScoreSum	confirmed	no	for mode below 7: score = sum over the candidate's criteria of weight[mode][criterion] (table Lineup_CriterionWeights 0x14297E3E0, 12 bytes per mode) times the value (disassembly 2026-11-23)

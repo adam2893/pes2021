@@ -3229,3 +3229,21 @@ Track C, S1a (plan section 28).
   3. The port keeps every non-empty XI entry; the game clears unavailable players and also refills them, and skips the search when nothing needs a fill.
   These are the likely sources of the 5 of 137 repaired XIs that differ on probe 52 (**guess**, not checked: no pre-repair state for them).
 - **No behaviour change.** The shortcut at `career_formations.cpp:52` stays until the port is approved.
+
+## 2026-11-23: S1a 3B, the mode-1 repair ported (Track C)
+
+- **Change:** `match::repair_lineup_slots` (`src/game/match/match_day.cpp`) is Team_AutoSelectLineup in context mode 1, used by the creation replay through the new `ml::remove_and_repair` (`career_formations.cpp`), which is Team_Squad_RemovePlayer with the transfer flag: renumber, then mode 1 with cap 0x17 when more than 10 players remain. The mode is now a parameter of the shared search (`auto_lineup`, `candidates`, the variant comparison); mode 3 callers are unchanged. Exe evidence for each rule:
+  - candidate score: criterion 1 weighs 5 in mode 1 and 10 in mode 3 (table 0x14297E3E0, u8 [mode][12] by criterion id, read at 0x141503B5F). **This is a fourth difference** that the earlier entry missed;
+  - stamina scaling of criteria 2, 3, 6, 7: mode 3 only (0x141503A71);
+  - variant comparison: weights by mode (0x14297E438), flag rule, reg ascending, final S tie-break in mode 3 only (0x1415041A0);
+  - core: kept map, unavailable XI entries cleared, no search when no slot below the roster count needs a fill (0x141504699); `Lineup_FinaliseA`/`B` (decompiled) only pick the captain and the set-piece roles, so the no-fill path leaves the slots as they are;
+  - AssignB: the old bench entries first, in order, if available and unused; their positions count against the per-round pick limit; the qsorts start after them (0x14150287F), so a kept bench that reaches the cap is not sorted; unavailable players not placed go last.
+- **Bug found and fixed in the shared search (`Lineup_BuildVariant` 0x141504E10, decompile):** the game sets its goalkeeper flag only when `Lineup_NextSlot` hands it the goalkeeper slot. The port also set it for a kept goalkeeper, which shifted the skip index of the first pick to -1 (an out-of-bounds read of the skip table). Only the keep path was affected; mode 3 without kept starters is unchanged.
+- **Availability (decompile of 0x14151D610):** valid record and +0x148 == 0, which the port has (`days_out == 0`), plus `MatchSim_PlayerUnavailable` (unread) when `FUN_14149F5E0(mode manager)` is true; the competition check is skipped for r9 = 0xFFFF. The unread clause is shared with mode 3 and stays open.
+- **Checks:**
+  - native, probe 63: 40 of 40 slots for 4 of 4 captures (`private-reference/s1/l63/repair63.cpp`);
+  - probe 52 creation replay (`career_formations_test`): loss repairs 137 of 137 XIs and 137 of 137 full maps (were 132 and 106). All clubs: 553 of 555 XIs, 552 of 555 maps (were 548 and 521); the rest are the two K3 residual-roster clubs and the user club 101's full map (XI equal; the AddPlayer mode-1 path is not ported). Floors raised. So the 5 of 137 probe 52 XIs that differed are now explained by evidence: the replay matches all of them;
+  - unit tests (`career_formations_unit`, synthetic): candidate order by mode (score weight), the variant rule by mode (cond weight, ties, reg, flag rule), stamina scaling by mode end to end, no-fill, an empty starter slot with bench order and stale entries, an unavailable starter and an unavailable bench player, a bench hole, and the 10-player threshold;
+  - gates: ctest 86 of 86, check_names 933 of 933 with 0 gaps, C2 metrics, state and log byte-identical.
+- **Not done (Step B, needs approval):** the in-season `squad.h` `roster_remove` (transfers, releases, the season and winter switches) still refills with the first bench entry. The game runs mode 1 there too; switching it will change C2.
+- **Creation input recorded:** the user chose Pep Guardiola as the manager in every probe (9 to 63). The coach choice is not modelled by the constructor; it is a fixed input of every capture so far.

@@ -101,11 +101,11 @@ int main() {
   for (const auto& [k, c] : xi) std::printf("starting XI, %-28s %4zu of %4zu\n", k.c_str(), c.first, c.second);
   for (const auto& [k, c] : full) std::printf("all 40 slots, %-26s %4zu of %4zu\n", k.c_str(), c.first, c.second);
   CHECK(pos_eq == ref.teams.size());
-  // Floors measured on 2026-11-21 (probe 52 run 1). The 7 XIs that differ: 5 loss repairs (mode 1, whose criteria are not read: ours locks the
-  // kept starters and fills the open slot by the mode 3 search) and 2 clubs holding the K3 residual players 61470 and 117642. Full maps,
-  // 34 differ: 31 loss repairs (mode 1, unread), the two K3 residual clubs (rosters differ) and the user club 101 (Team_Squad_AddPlayer
-  // rebuilds the user's team in mode 1).
-  constexpr size_t kXiFloor = 548, kFullFloor = 521;
+  // Floors measured on 2026-11-23 (probe 52 run 1), after the mode 1 repair port (match::repair_lineup_slots): loss repairs 137 of 137 XIs and
+  // full maps (were 132 and 106 with the mode 3 stand-in). The 2 XIs that differ are the clubs holding the K3 residual players 61470 and
+  // 117642 (rosters differ). Full maps, 3 differ: those two and the user club 101 (XI equal; Team_Squad_AddPlayer rebuilds the user's team
+  // in mode 1 from the add path, not ported).
+  constexpr size_t kXiFloor = 553, kFullFloor = 552;
   CHECK(xi["clubs, all"].first >= kXiFloor);
   CHECK(full["clubs, all"].first >= kFullFloor);
   std::printf(fails ? "FAILED\n" : "career_formations ok\n");

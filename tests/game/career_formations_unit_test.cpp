@@ -1,5 +1,8 @@
 // Constructor stage K4: unit checks of ml::formation_positions (block 0, kind 0 only) and match::auto_lineup with locked starters.
+#include <algorithm>
 #include <cstdio>
+#include <memory>
+#include <vector>
 
 #include "match/match_day.h"
 #include "ml/career_formations.h"
@@ -62,6 +65,121 @@ int main() {
     for (int k = 22; k < 40; ++k) empty_tail = empty_tail && s[size_t(k)] == -1;
     CHECK(twins && empty_tail);
   }
+  // Mode 1 against mode 3 (synthetic; empty rating tables, so every position rating with condition != 2 clamps to 40 and the variant
+  // totals S, cond, reg, F are equal unless a test sets them). Formation codes 1..11 (no goalkeeper slot), players 0-9 locked in slots
+  // 0-9 and scored below the two candidates (no flag at code 11, condition 0); slot 10 (code 11, flag getter 2) is open. Candidates A
+  // (index 10) and B (index 11), registered position 5 like the rest.
+  auto pair_team = [&](int flag_a, int flag_b, int cond_a, int cond_b, int stamina_a) {
+    match::SimTeam s;
+    for (int k = 0; k < 12; ++k) {
+      match::SimPlayer p;
+      p.g.fill(0);
+      p.g[0] = 5;
+      p.cond = 0;
+      s.roster.push_back(p);
+    }
+    s.roster[10].g[2] = flag_a; s.roster[10].cond = cond_a; s.roster[10].stamina = stamina_a;
+    s.roster[11].g[2] = flag_b; s.roster[11].cond = cond_b;
+    for (int k = 0; k < 11; ++k) s.pos[size_t(k)] = uint8_t(k + 1);
+    return s;
+  };
+  std::array<int, 11> keep10;
+  for (int k = 0; k < 11; ++k) keep10[size_t(k)] = k < 10 ? k : -1;
+  // With empty tables a position rating is 67, moved by the condition factor (conditions 0, 1, 3, 4: 61, 64, 70, 73; condition 2: 67).
+  {  // score weight of criterion 1 (0x14297E3E0): mode 3 = 10, mode 1 = 5. A: flag 2, cond 1; B: flag 1, cond 2. Mode 3: A 20 + 2 + 1 + 1
+     // + 64 + 64 = 152, B 10 + 2 + 2 + 2 + 67 + 67 = 150: A first. Mode 1: A 142, B 145: B first.
+    const auto s = pair_team(2, 1, 1, 2, 100);
+    const auto o3 = match::detail::candidate_order(s, 11, rt, match::kLineupRebuild);
+    const auto o1 = match::detail::candidate_order(s, 11, rt, match::kLineupRepair);
+    CHECK(o3.size() == 12 && o3[0] == 10 && o3[1] == 11);
+    CHECK(o1.size() == 12 && o1[0] == 11 && o1[1] == 10);
+  }
+  {  // Lineup_VariantBetter (0x1415041A0, weights 0x14297E438): the mode's weighted sum, the flag rule and the ties
+    using T = match::detail::VariantTotals;
+    const T a{100, 11, 0, 11, 10, 1089}, cond_up{100, 11, 0, 11, 12, 1089}, s_up{101, 11, 0, 11, 10, 1089};
+    CHECK(match::detail::variant_better(a, cond_up, match::kLineupRebuild));   // mode 3 weighs cond (3)
+    CHECK(!match::detail::variant_better(a, cond_up, match::kLineupRepair));   // mode 1 weighs S only: a tie keeps the first variant
+    CHECK(match::detail::variant_better(a, s_up, match::kLineupRepair) && match::detail::variant_better(a, s_up, match::kLineupRebuild));
+    CHECK(!match::detail::variant_better(a, a, match::kLineupRepair) && !match::detail::variant_better(a, a, match::kLineupRebuild));
+    const T reg_up{100, 11, 1, 11, 10, 1089};
+    CHECK(match::detail::variant_better(a, reg_up, match::kLineupRepair));  // equal sums: reg ascending decides in every mode
+    const T more_flags{100, 11, 0, 12, 10, 1089}, fewer_flags_better_s{150, 11, 0, 10, 10, 1089};
+    CHECK(!match::detail::variant_better(more_flags, fewer_flags_better_s, match::kLineupRepair));  // a.flag > b.flag: never replaced
+    CHECK(!match::detail::variant_better(more_flags, fewer_flags_better_s, match::kLineupRebuild));
+  }
+  {  // stamina scaling (0x141503A71, mode 3 only): A: flag 2, stamina 10 (criteria 6 and 7 scaled 40 -> 27); B: flag 1. Equal variants.
+    const auto s = pair_team(2, 1, 1, 1, 10);
+    CHECK(match::auto_lineup(s, rt, keep10, match::kLineupRebuild)[10] == 11);  // scaled: A 78, B 94
+    CHECK(match::auto_lineup(s, rt, keep10, match::kLineupRepair)[10] == 10);   // unscaled: A 94, B 89
+    const auto full = pair_team(2, 1, 1, 1, 100);
+    CHECK(match::auto_lineup(full, rt, keep10, match::kLineupRebuild)[10] == 10);  // the same squad at full stamina: A
+  }
+
+  // repair_lineup_slots (Team_AutoSelectLineup mode 1) on the twin squad tw (22 players, XI 0-10, bench 11-21).
+  auto map_of = [](std::initializer_list<int> v) {
+    std::array<int, 40> m;
+    m.fill(-1);
+    size_t k = 0;
+    for (int x : v) m[k++] = x;
+    return m;
+  };
+  {  // no fill needed: a full, valid map comes back unchanged, whatever the bench order
+    auto m = map_of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11});
+    CHECK(match::repair_lineup_slots(tw, rt, m, 0x17) == m);
+  }
+  {  // an empty starter slot: filled (by position 5's other twin, 16), the bench keeps its order without the filler and closes up; entries
+     // past the roster count are cleared
+    auto m = map_of({0, 1, 2, 3, 4, -1, 6, 7, 8, 9, 10, 21, 16, 20, 19, 18, 17, 15, 14, 13, 12, 11, 5});
+    m[30] = 35;  // stale entry above the roster count
+    const auto r = match::repair_lineup_slots(tw, rt, m, 0x17);
+    CHECK(r[5] == 5 || r[5] == 16);
+    std::vector<int> bench(r.begin() + 11, r.begin() + 22), want;
+    for (int x : {21, 16, 20, 19, 18, 17, 15, 14, 13, 12, 11, 5}) if (x != r[5]) want.push_back(x);
+    CHECK(bench == want);
+    bool tail = true;
+    for (size_t k = 22; k < 40; ++k) tail = tail && r[k] == -1;
+    CHECK(tail);
+  }
+  {  // an unavailable starter: cleared and refilled from the bench; an unavailable player is not taken from the bench and ends up last
+    match::SimTeam u = tw;
+    u.roster[3].available = false;
+    u.roster[15].available = false;
+    const auto m = map_of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21});
+    const auto r = match::repair_lineup_slots(u, rt, m, 0x17);
+    CHECK(r[3] == 14);  // position 3's available twin
+    CHECK(std::find(r.begin(), r.begin() + 11, 3) == r.begin() + 11);
+    CHECK(r[20] == 3 || r[21] == 3);
+    CHECK(r[20] == 15 || r[21] == 15);
+    std::vector<int> bench(r.begin() + 11, r.begin() + 20);
+    CHECK(bench == (std::vector<int>{11, 12, 13, 16, 17, 18, 19, 20, 21}));  // old order, without 14 (filler) and 15 (unavailable)
+  }
+  {  // a bench entry past the roster count marks the map for a fill even when the XI is intact; the result is the closed-up bench
+    auto m = map_of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, -1, 13, 14, 15, 16, 17, 18, 19, 20, 21});
+    const auto r = match::repair_lineup_slots(tw, rt, m, 0x17);
+    CHECK(r == map_of({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}));
+  }
+
+  // ml::remove_and_repair: the threshold of Team_Squad_RemovePlayer (repair only with more than 10 players left)
+  for (const int size : {11, 12}) {
+    ml::World w;
+    w.players.resize(size_t(size));
+    w.dev.resize(size_t(size));
+    for (auto& d : w.dev) { d.f.fill(0); d.f[0] = 5; }
+    for (int k = 0; k < size; ++k) w.dev[size_t(k)].f[size_t(kField[k % 11])] = 2;
+    ml::Team t;
+    for (int k = 0; k < size; ++k) t.roster.push_back(uint32_t(k));
+    for (int k = 0; k < 11; ++k) t.pos[size_t(k)] = uint8_t(k);
+    t.slots.fill(0xFF);
+    for (int k = 0; k < size; ++k) t.slots[size_t(k)] = uint8_t(k);
+    CHECK(ml::remove_and_repair(w, t, 4, rt));
+    if (size == 11) {  // 10 left: renumbered, the hole stays in slot 4
+      CHECK(t.slots[4] == 0xFF && t.slots[5] == 4 && t.slots[10] == 9 && t.slots[11] == 0xFF);
+    } else {  // 11 left: player 11 (now index 10) fills slot 4
+      CHECK(t.slots[4] == 10 && t.slots[5] == 4 && t.slots[11] == 0xFF);
+    }
+  }
+  CHECK(!ml::remove_and_repair(ml::World{}, *std::make_unique<ml::Team>(), 1, rt));
+
   std::printf(fails ? "FAILED\n" : "career_formations_unit ok\n");
   return fails ? 1 : 0;
 }

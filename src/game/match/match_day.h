@@ -33,12 +33,34 @@ struct SimTeam {
   size_t post_count = 0;           // team +0x424 bits 16..22 (roster count the post-match loop walks)
 };
 
+// Team_AutoSelectLineup's context mode (+4): 3, the full rebuild (CPU matches, the setup's rebuilds, Team_Squad_AddPlayer); 1, the repair
+// Team_Squad_RemovePlayer asks for. The mode selects the candidate score weight (0x14297E3E0), the stamina scaling (mode 3 only) and the
+// variant weights and tie rule (0x14297E438, Lineup_VariantBetter).
+inline constexpr int kLineupRepair = 1;
+inline constexpr int kLineupRebuild = 3;
+
 // Team_AutoSelectLineup, mode 3: roster index per starting slot (-1 = empty).
 std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t);
 // All 40 slots of a mode 3 rebuild (roster index per slot, -1 = empty): the XI, then the bench Lineup_AssignB builds (see the .cpp).
 std::array<int, 40> auto_lineup_slots(const SimTeam& team, const pes::team::RatingTables& t, int cap);  // cap: lineup context +8
-// The same with the starters `keep` holds (roster index per slot, -1 = open) locked in their slots; only the open slots are picked.
-std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t, const std::array<int, 11>& keep);
+// The XI with the starters `keep` holds (roster index per slot, -1 = open) locked in their slots; only the open slots are picked.
+std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t, const std::array<int, 11>& keep,
+                                int mode = kLineupRebuild);
+// Team_AutoSelectLineup mode 1 on the current map (roster index per slot, -1 = empty), all 40 slots (read 2026-11-23, probe 63 oracle):
+// an XI entry that is not an available roster player is cleared; when no slot below the roster count holds a bad entry the map is returned
+// with only those XI clears. Otherwise the cleared XI slots are picked by the mode 1 search with the others locked, then Lineup_AssignB
+// takes the old bench entries (slots 11-39, available unused players) in order, fills up to the roster count in its rounds, sorts only the
+// entries added after the old bench (when they start below `cap`), and appends the unavailable players not placed. Team_Squad_RemovePlayer
+// calls it only with more than 10 players left; cap 0x17 (Lineup_Context_Init).
+std::array<int, 40> repair_lineup_slots(const SimTeam& team, const pes::team::RatingTables& t, const std::array<int, 40>& map, int cap);
+
+// The two mode-dependent steps of the lineup search, for unit tests: the candidate list order of one position (Lineup_ScoreCandidates
+// and its sort) and Lineup_VariantBetter (true when `b` replaces the best so far, `a`).
+namespace detail {
+struct VariantTotals { int S = 0, avail = 0, reg = 0, flag = 0, cond = 0, F = 0; };
+bool variant_better(const VariantTotals& a, const VariantTotals& b, int mode);
+std::vector<int> candidate_order(const SimTeam& team, int pos, const pes::team::RatingTables& t, int mode);
+}  // namespace detail
 
 struct MatchGoalsOut {
   pes::competition::MatchOutcome outcome = pes::competition::kDraw;

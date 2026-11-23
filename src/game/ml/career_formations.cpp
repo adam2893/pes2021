@@ -19,6 +19,25 @@ std::map<uint32_t, std::array<uint8_t, 11>> formation_positions(const std::vecto
   return out;
 }
 
+bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {
+  const auto it = std::find(t.roster.begin(), t.roster.end(), player);
+  if (it == t.roster.end()) return false;
+  const size_t k = size_t(it - t.roster.begin());
+  t.roster.erase(it);
+  for (uint8_t& s : t.slots) {
+    if (s == squad_detail::kEmpty) continue;
+    if (s == k) s = squad_detail::kEmpty;
+    else if (s > k) --s;
+  }
+  if (t.roster.size() > 10) {
+    std::array<int, 40> map;
+    for (size_t h = 0; h < 40; ++h) map[h] = t.slots[h] == squad_detail::kEmpty ? -1 : int(t.slots[h]);
+    const auto s = pes::match::repair_lineup_slots(sim_team(w, t), rating, map, 0x17);
+    for (size_t h = 0; h < 40; ++h) t.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
+  }
+  return true;
+}
+
 FormationReport build_creation_formations(World& w, const FormationInput& in) {
   FormationReport rep;
   std::map<uint32_t, uint32_t> index;  // player id -> record index
@@ -47,28 +66,7 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
     const auto s = pes::match::auto_lineup_slots(sim_team(w, t), in.rating, cap);
     for (size_t k = 0; k < 40; ++k) t.slots[k] = s[k] < 0 ? squad_detail::kEmpty : uint8_t(s[k]);
   };
-  // Team_Squad_RemovePlayer with the transfer flag: renumber the map (squad.h), then with more than 10 players left Team_AutoSelectLineup
-  // context mode 1, here the kept starters locked and the open slots picked by the mode 3 search.
-  // shortcut: mode 1's criteria and its Lineup_AssignB path (the param_4 + 4 == 1 branch) are not read; 132 of 137 repaired XIs and 106
-  // of 137 full maps equal probe 52; read the mode 1 path (needs a pre-return state for the oracle) (plan section 12).
-  auto repair_remove = [&](Team& t, uint32_t idx) {
-    const auto it = std::find(t.roster.begin(), t.roster.end(), idx);
-    if (it == t.roster.end()) return false;
-    const size_t k = size_t(it - t.roster.begin());
-    t.roster.erase(it);
-    for (uint8_t& s : t.slots) {
-      if (s == squad_detail::kEmpty) continue;
-      if (s == k) s = squad_detail::kEmpty;
-      else if (s > k) --s;
-    }
-    squad_detail::close_bench(t);
-    if (t.roster.size() > 10) {
-      std::array<int, 11> keep;
-      for (size_t h = 0; h < 11; ++h) keep[h] = t.slots[h] == squad_detail::kEmpty ? -1 : int(t.slots[h]);
-      set_starters(t, pes::match::auto_lineup(sim_team(w, t), in.rating, keep));
-    }
-    return true;
-  };
+  auto repair_remove = [&](Team& t, uint32_t idx) { return remove_and_repair(w, t, idx, in.rating); };
   if (in.user_league_august_start)  // step 3
     for (Team& t : work)
       if (is_club_team(t) && in.rebuild_kinds.count(t.kind)) {

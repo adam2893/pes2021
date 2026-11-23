@@ -5,8 +5,9 @@
 // Removal, verified game algorithm (read, Ghidra 2026-11-18): Team_Squad_RemovePlayer 0x1415720D0 first calls 0x141268AE0, which finds the player's
 // squad index k, shifts every later squad entry down one and decrements the count; then, called with the transfer flag set (as
 // MLTransfer_Player_RemoveFromTeam 0x140F142B0 does), it walks the 40 slot bytes: the slot holding k becomes 0xFF, every entry above k loses one.
-// With more than 10 players left it then calls Team_AutoSelectLineup (0x1414FF0E0) in its repair mode (context mode 1: keep the valid
-// entries, refill the empty ones; the candidate scoring is not read).
+// With more than 10 players left it then calls Team_AutoSelectLineup (0x1414FF0E0) in its repair mode (context mode 1, read 2026-11-23 and
+// ported as match::repair_lineup_slots, used by the creation replay through ml::remove_and_repair). shortcut: the in-season roster_remove
+// below still refills with the first bench entry; switching it to the mode 1 repair changes the C2 baseline and waits for approval (Step B).
 // Addition, read: Team_Squad_AddPlayer 0x141571EC0 appends the ref at index count and increments it, touches no slot byte, then calls
 // Team_AutoSelectLineup (mode 1 for the user's team, mode 3, the full rebuild match_day.h ports, otherwise; the mode source is read, the rebuild's
 // non-XI output is not).

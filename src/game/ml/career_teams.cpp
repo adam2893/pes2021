@@ -21,8 +21,15 @@ int club_slot(const std::vector<int>& keys, const std::set<int>& league_keys, bo
   return v[0];
 }
 
+int team_stadium(int file_stadium, const std::set<uint16_t>* available) {
+  constexpr int kFallback = 0x1D;
+  if (file_stadium == 0) return kFallback;
+  if (available && !available->count(uint16_t(file_stadium))) return kFallback;
+  return file_stadium;
+}
+
 BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<TeamFile>& others, const std::set<int>& league_keys,
-                       uint32_t user_team, bool own_fake_slots) {
+                       uint32_t user_team, bool own_fake_slots, const std::set<uint16_t>* available_stadiums) {
   BuiltTeams b;
   // squads and loans (K3), formations (K4)
   b.provisional = {"team.roster", "team.pos", "team.slots"};
@@ -48,10 +55,7 @@ BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<Tea
     t.roll_skipped = t.non_club || t.kind == kNoSlot;
     t.country = f.country;
     t.tier = f.tier;
-    // Pesdb_LoadTeams (0x1414F5120, read 2026-11-22): the Team.bin stadium, 0 -> 0x1D, and 0x1D when Stadium_IsAvailable fails.
-    // shortcut: the availability check is not ported (its set comes from an unidentified resource, Stadium_BuildAvailableSet
-    // 0x1414FEB50); every non-zero stadium of vanilla Team.bin passes (656 of 659 equal, the 3 others are the 0 case).
-    t.stadium = f.stadium == 0 ? 29 : f.stadium;
+    t.stadium = team_stadium(f.stadium, available_stadiums);
     t.parent = 0xFFFFFFFFu;  // no team has a parent at creation (659 of 659)
     if (f.rank) b.club_rank_byte[t.handle] = f.rank_byte;
     b.teams.push_back(std::move(t));

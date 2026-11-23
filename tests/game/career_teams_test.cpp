@@ -3,7 +3,8 @@
 // result only. Unit checks of ml::club_slot always; the data checks need PES_DATA and PES_PRIVATE (skips with 77 otherwise).
 //
 // Asserted: the record order and every handle (659 of 659); every team field outside BuiltTeams::provisional equals the reference (World
-// Selection's class 2 comes from Team.bin bit 669, K3); the club ranking table and rank bytes.
+// Selection's class 2 comes from Team.bin bit 669, K3), the stadium through the data_st_list.bin availability set; the club ranking table and rank bytes.
+// Unit checks of ml::team_stadium are synthetic cases (not from game data).
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -48,6 +49,18 @@ static void unit() {
   CHECK(b.teams[3].kind == ml::kNoSlot && b.teams[3].roll_skipped && !b.teams[3].non_club);
   CHECK(b.teams[1].non_club && b.teams[2].non_club && !b.teams[0].non_club);
   CHECK(b.club_ranking == std::vector<uint32_t>{101u << 14} && b.club_rank_byte.at(101u << 14) == 9);
+  // team_stadium (Pesdb_LoadTeams rule; synthetic cases): 0 and ids missing from the available set become 0x1D, no set skips the test
+  const std::set<uint16_t> avail{2, 5, 300};
+  CHECK(ml::team_stadium(0, &avail) == 0x1D && ml::team_stadium(0, nullptr) == 0x1D);
+  CHECK(ml::team_stadium(5, &avail) == 5 && ml::team_stadium(300, &avail) == 300);
+  CHECK(ml::team_stadium(7, &avail) == 0x1D && ml::team_stadium(7, nullptr) == 7);
+  const auto bs = ml::build_teams(clubs, others, league, 101, true, &avail);
+  CHECK(bs.teams[0].stadium == 0x1D);
+  std::vector<ml::TeamFile> c2 = clubs;
+  c2[0].stadium = 9;  // not in the set
+  CHECK(ml::build_teams(c2, others, league, 101, true, &avail).teams[0].stadium == 0x1D);
+  c2[0].stadium = 300;
+  CHECK(ml::build_teams(c2, others, league, 101, true, &avail).teams[0].stadium == 300);
 }
 
 int main() {
@@ -66,7 +79,14 @@ int main() {
   const auto clubs = platform::career_clubs(v, exe);
   const auto tf = platform::career_team_files(v, exe, clubs);
   const uint32_t user = 101;  // the career's chosen club: Arsenal (Team.bin id 101), as in probe 52 run 1
-  const ml::BuiltTeams b = ml::build_teams(tf.clubs, tf.others, tf.league_keys, user);
+  // The available-stadium set from the identified source file (probe 61: the resource Stadium_BuildAvailableSet reads, 212 bytes).
+  const auto stadiums = platform::stadium_list(v);
+  CHECK(stadiums && stadiums->size() == 53);
+  size_t missing = 0;
+  for (const auto& t : tf.clubs) missing += t.stadium != 0 && stadiums && !stadiums->count(uint16_t(t.stadium));
+  for (const auto& t : tf.others) missing += t.stadium != 0 && stadiums && !stadiums->count(uint16_t(t.stadium));
+  std::printf("available stadiums %zu; non-zero team stadiums missing from the set: %zu\n", stadiums ? stadiums->size() : 0, missing);
+  const ml::BuiltTeams b = ml::build_teams(tf.clubs, tf.others, tf.league_keys, user, true, stadiums ? &*stadiums : nullptr);
   ml::World got;
   got.teams = b.teams;
   got.club_ranking = b.club_ranking;

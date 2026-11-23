@@ -1,0 +1,7 @@
+$$ Competition_MLSetup_Run entry: start-type flag and owner pointers, then DR1 on Team_AutoSelectLineup.
+r $t6 = 1
+.catch { .printf "MLRUN tid=%x edit=%p f3f4=%02x players=%d teams=%d forms=%d\n", @$tid, poi(poi(0x143705e10)+0x48), by(poi(poi(0x143705e10)+0x48)+0x17893f4), dwo(poi(poi(0x143705e10)+0x48)+0xd0bce8), dwo(poi(poi(0x143705e10)+0x48)+0xd0bcec), dwo(poi(poi(0x143705e10)+0x48)+0xd0bcf0) }
+.catch { bc 0 }
+ba1 e1 0x1414ff0e0 "$$>< C:/games/PES2021/probe6/al63.txt"
+bl
+gc

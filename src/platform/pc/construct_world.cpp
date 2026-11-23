@@ -62,6 +62,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto clubs = career_clubs(vfs, exe);
   const auto tf = career_team_files(vfs, exe, clubs);
   w.entry_keys = tf.key_teams;
+  const auto stadiums = stadium_list(vfs);
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
   {
     const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
@@ -69,7 +70,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                                                          pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()),
                                                          read_regulation_rules(exe));
     const auto sb = rd("Stadium.bin"), wb = rd("StadiumWeight.bin");
-    w.venue = pes::ml::build_venue_table(pesdb::unwrap(sb.data(), sb.size()), pesdb::unwrap(wb.data(), wb.size()));
+    w.venue = pes::ml::build_venue_table(pesdb::unwrap(sb.data(), sb.size()), pesdb::unwrap(wb.data(), wb.size()), stadiums);
   }
   // The user club's league regulation and region (ml::user_region, on the load-time table the user club is set against), then the
   // career's players with the region-dependent states.
@@ -82,7 +83,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                     ", newface list " + std::to_string(ur.newface_region));
 
   // 2. setup steps ported in K2-K4: team records and club ranking, players, squads and loans, formations
-  const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club);
+  const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club, true, stadiums ? &*stadiums : nullptr);
   w.teams = bt.teams;
   w.club_ranking = bt.club_ranking;
   w.club_rank_byte = bt.club_rank_byte;

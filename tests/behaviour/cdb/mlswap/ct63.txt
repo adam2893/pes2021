@@ -1,0 +1,6 @@
+$$ Breakpoints by state, also run on thread creation. Nothing after the BuildSeason entry. DR0 MLSetup_Run until it fires, DR1 Team_AutoSelectLineup after it, DR2 the pending return, DR3 BuildSeason entry.
+.if (@$t5 == 0) { .if (@$t6 == 0) { ba0 e1 0x141267040 "$$>< C:/games/PES2021/probe6/ml63.txt" } .else { ba1 e1 0x1414ff0e0 "$$>< C:/games/PES2021/probe6/al63.txt" ; .if (@$t16 != 0) { ba2 e1 @$t16 "$$>< C:/games/PES2021/probe6/alr63.txt" } } ; ba3 e1 0x1413156e0 "$$>< C:/games/PES2021/probe6/bs63.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct63.txt" ct
+sxd ld
+bl
+gc

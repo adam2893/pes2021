@@ -67,8 +67,10 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
   }
   // 0x1412659C0, setup +0x7C == 0x12 (read 2026-11-22): for each of the 11 keys of 0x1428BFAB0, the entry table's teams in entry order,
   // skipping ids already held (key_teams is that order: K5a entry table, 123 of 123 lists).
-  // shortcut: only the 0x12 branch; the 0x13/0x14 branch (keys of 0x1428BFAE0) and the default branch's team-variant ranking
-  // (0x1428BFB30) are not ported; every captured career is 0x12 (docs/ml-constructor-plan-2026-11-20.md section 28)
+  // shortcut: only the 0x12 branch's 11 keys. Master League careers take the +0x7C = 0x13 branch (FINDINGS 2026-11-04 and 2026-11-23):
+  // the 16 keys of 0x1428BFAE0 (these 11, then the nation keys 0-4), user team skipped, base-id dedupe, and the variant ranking of
+  // 0x1428BFB30; the nation teams add no players to the population on any captured career (17,289 of 17,289), why is not read
+  // (docs/ml-constructor-plan-2026-11-20.md section 28)
   for (int k : ct.extra_keys)
     if (const auto it = teams.key_teams.find(k); it != teams.key_teams.end())
       for (uint32_t t : it->second)
@@ -201,6 +203,15 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
     if (is_ml_team(t.id) && !club_ids.count(t.id)) out.others.push_back(file(t));
   for (const auto& t : pes::ml::build_teams(out.clubs, out.others, out.league_keys, 0).teams) out.record_order.push_back(t.handle >> 14);
   return out;
+}
+
+std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs) {
+  constexpr const char* kPath = "common/etc/data_st_list.bin";
+  if (!vfs.exists(kPath)) return std::nullopt;
+  const auto b = vfs.read(kPath);
+  std::set<uint16_t> ids;
+  for (size_t o = 0; o + 4 <= b.size(); o += 4) ids.insert(uint16_t(b[o] | b[o + 1] << 8));
+  return ids;
 }
 
 }  // namespace pes::platform

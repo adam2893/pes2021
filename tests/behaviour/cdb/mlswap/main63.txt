@@ -1,0 +1,15 @@
+$$ Probe 63, the lineup rebuild capture (corrected probe 61 filter): a new Master League career, Club Team Lineup, user club 102, vanilla data, default settings. From Competition_MLSetup_Run entry every Team_AutoSelectLineup call is logged (call count, formation record rdx, its team id at +0, mode at r8 +4, return). Mode-1 calls (first 60) and user-club calls (team id 0x66, first 3) log the 600-byte formation record and the 0x40-byte context before and after. Full EditData dumps before and after for the user-club calls and the first 3 other mode-1 calls. Everything stops at the BuildSeason entry. Registers: t5 done, t6 armed, t11 dump index of the pending call, t12 dumps used, t13 other mode-1 dumps, t14 mode-1 calls followed, t15 user calls followed, t16 pending return, t19 calls, t4 pending record.
+sxd -c2 ".echo AV2, r, kb 25, q" av
+sxe -c ".echo SSE, gh" sse
+r $t4 = 0
+r $t5 = 0
+r $t6 = 0
+r $t11 = 0
+r $t12 = 0
+r $t13 = 0
+r $t14 = 0
+r $t15 = 0
+r $t16 = 0
+r $t19 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct63.txt" ld:imm32
+g

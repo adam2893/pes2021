@@ -203,3 +203,7 @@
 0x14157209c	site	Team_AutoSelectLineup_Caller@Mode3Return	probable	no	return address of 866 mode-3 and 10 mode-1 Team_AutoSelectLineup calls during probe 61's setup (caller not read) (2026-11-23)
 0x141333a74	site	Team_AutoSelectLineup_Caller@SetupReturnB	probable	no	return address of 154 mode-3 Team_AutoSelectLineup calls during probe 61's setup (caller not read) (2026-11-23)
 0x141316fe7	site	Team_AutoSelectLineup_Caller@SetupReturnC	probable	no	return address of 102 mode-3 Team_AutoSelectLineup calls during probe 61's setup (caller not read) (2026-11-23)
+0x14126c8e3	site	Competition_MLSetup_BuildTeams@MapUserClub	probable	no	MapTeam call for the user club when no mapped team has its id (read 2026-11-23)
+0x14126ce00	site	Competition_MLSetup_BuildTeams@MapExtraTeams	probable	no	MapTeam call per extra-team list entry whose base id is not yet mapped (read 2026-11-23)
+0x14126e60f	site	Competition_MLSetup_BuildTeams@MapTeam4971	probable	no	MapTeam call for team 0x136B (read 2026-11-23)
+0x14126e64e	site	Competition_MLSetup_BuildTeams@MapTeam5129	probable	no	MapTeam call for team 0x1409 (read 2026-11-23)

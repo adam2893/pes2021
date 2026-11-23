@@ -1,0 +1,8 @@
+$$ Team_AutoSelectLineup return of a followed call: formation record after, the full dump when one was taken before, then DR2 freed.
+.printf "ALPOST n=%d rax=%x dump=%d\n", @$t19, @rax, @$t11
+.catch { db @$t4 L0x258 }
+.if (@$t11 == 1) { .catch { .writemem C:\games\PES2021\probe6\al63_post_1.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .echo DUMPED_POST_1 } ; .if (@$t11 == 2) { .catch { .writemem C:\games\PES2021\probe6\al63_post_2.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .echo DUMPED_POST_2 } ; .if (@$t11 == 3) { .catch { .writemem C:\games\PES2021\probe6\al63_post_3.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .echo DUMPED_POST_3 } ; .if (@$t11 == 4) { .catch { .writemem C:\games\PES2021\probe6\al63_post_4.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .echo DUMPED_POST_4 } ; .if (@$t11 == 5) { .catch { .writemem C:\games\PES2021\probe6\al63_post_5.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .echo DUMPED_POST_5 } ; .if (@$t11 == 6) { .catch { .writemem C:\games\PES2021\probe6\al63_post_6.bin poi(poi(0x143705e10)+0x48) L0x1877068 } ; .echo DUMPED_POST_6 }
+r $t16 = 0
+r $t11 = 0
+.catch { bc 2 }
+gc

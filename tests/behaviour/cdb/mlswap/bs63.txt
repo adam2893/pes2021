@@ -1,0 +1,6 @@
+$$ BuildSeason entry: totals, then every breakpoint cleared.
+.printf "BSENTRY calls=%d mode1_followed=%d user_followed=%d dumps=%d\n", @$t19, @$t14, @$t15, @$t12
+r $t5 = 1
+bc *
+.echo PROBE63_DONE
+gc

@@ -10,7 +10,7 @@ pes::competition::VenueData build_venue_table(const std::vector<uint8_t>& stadiu
   pes::competition::VenueData v;
   for (size_t o = 0; o + kStadium <= stadium.size(); o += kStadium) {
     const uint16_t id = uint16_t(stadium[o + 4] | stadium[o + 5] << 8);
-    // shortcut: the available-stadium set (0x1414FEB50) comes from an unread resource; nullopt keeps every row (52 of 52 on vanilla)
+    // `available`: the Stadium_BuildAvailableSet (0x1414FEB50) set from common/etc/data_st_list.bin (platform::stadium_list); nullopt keeps every row
     if (!available || available->count(id)) v.stadiums.push_back(id);
   }
   pes::competition::msvc_sort(v.stadiums, [](uint16_t a, uint16_t b) { return a < b; });

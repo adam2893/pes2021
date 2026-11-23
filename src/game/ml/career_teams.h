@@ -52,6 +52,12 @@ struct BuiltTeams {
 // Handles are team id << 14 | record index. `user_team` sets Team::user (0 = none).
 // shortcut: own_fake_slots defaults to EditData +0x1789466 = 1 as in every vanilla dump; its writer is not read (docs/ml-constructor-plan-2026-11-20.md section 12).
 BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<TeamFile>& others, const std::set<int>& league_keys,
-                       uint32_t user_team, bool own_fake_slots = true);
+                       uint32_t user_team, bool own_fake_slots = true, const std::set<uint16_t>* available_stadiums = nullptr);
+
+// Pesdb_LoadTeams (0x1414F5120, read 2026-11-22): a team's stadium is the Team.bin stadium, with 0 and any id that fails
+// Stadium_IsAvailable (0x1414FE9A0) becoming 0x1D. The available set is built by Stadium_BuildAvailableSet (0x1414FEB50) from
+// common/etc/data_st_list.bin (probe 61, 2026-11-23): bits 0-15 of each u32 entry. nullptr skips the availability test (callers
+// without the file).
+int team_stadium(int file_stadium, const std::set<uint16_t>* available);
 
 }  // namespace pes::ml

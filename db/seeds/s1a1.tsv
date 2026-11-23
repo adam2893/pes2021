@@ -19,3 +19,4 @@
 0x1414c59f0	TeamRecord_Init	guess	no	writes the empty team record (handle low 14 bits 0x3FFF, then invalid) (probe 61 watchpoint, not read)
 0x140aa1700	PlayerRecord_Init	guess	no	writes the empty player record (memset, then dates 0xFFFF and invalid club and owner) (probe 61 watchpoint, not read)
 0x140af06d0	PlayerRecord_Copy	guess	no	(dst, src) copies one 0x17C player record; MLSetup_CopyRecordsToEditData's per-player call (not read)
+0x1414bda30	Team_VariantOfId	probable	no	(team id) bits 14-16 of the id (id << 14 >> 28 & 7) (read 2026-11-23)

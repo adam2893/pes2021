@@ -83,7 +83,7 @@
 0x14297e460	table	Lineup_CriteriaMode3	probable	no	i32 criteria list for modes other than 2,4,5,6: 1,7,5,0 then 6,4
 0x1425ab120	const	Lineup_WingFactor	confirmed	no	f32 0.85 applied to c6/c7 in some wing cases
 0x143508930	table	Lineup_VariantSkips	probable	no	u8 [16][5] skip flags per variant (file-initialised .data)
-0x14297e438	table	Lineup_VariantWeights	confirmed	no	u8 [mode][5]; mode 3 = 3,5,2,3,1
+0x14297e438	table	Lineup_VariantWeights	confirmed	no	u8 [mode][5] (reg, flag, S, cond, F), indexed by the context mode in Lineup_VariantBetter (lea at 0x1415041B9, row = mode * 5): mode 1 = 0,0,1,0,0; mode 2 = 1,3,3,1,1; mode 3 = 3,5,2,3,1; mode 4 = 5,7,1,10,1 (read from the exe 2026-11-23)
 0x14297be50	table	Player_ConditionRatingFactor	confirmed	no	f32 x4 (-0.10, -0.05, 0, 0.05) for condition levels 0..3; level 4 uses 0x142588200 = 0.10
 0x1428e5e60	const	Condition_Base	confirmed	no	f64 13.0
 0x14289da08	const	Condition_StaminaFactor	confirmed	no	f64 0.1
@@ -199,11 +199,18 @@
 0x1434b0db8	table	MenuModeStartType_ItemTable	probable	no	6 entries of 0x30 bytes {mode at -8, item name std::string, label text id +0x20, description text id +0x24}, filled once by MenuModeStartType_SetupPage: two items each for modes 9, 10 and 16 (2026-11-23)
 0x140b15900	site	TeamRecord_Copy@HandleWrite	probable	no	the write of the team handle in the copied record; probe 61's slot 0 watch hit here (0xFFFFC000, then 0x194000 at +0xD) (2026-11-23)
 0x141574d9e	site	MLSetup_NormalizeLoanEnds@LoopNext	probable	no	loop step after the loan-end store; probe 61's loan-end watch hit here (2026-11-23)
-0x141572364	site	Team_AutoSelectLineup_Caller@Mode1Return	probable	no	return address of 876 mode-1 Team_AutoSelectLineup calls during probe 61's setup (caller not read) (2026-11-23)
-0x14157209c	site	Team_AutoSelectLineup_Caller@Mode3Return	probable	no	return address of 866 mode-3 and 10 mode-1 Team_AutoSelectLineup calls during probe 61's setup (caller not read) (2026-11-23)
+0x141572364	site	Team_Squad_RemovePlayer@AutoSelectLineupReturn	confirmed	no	return address of the mode-1 Team_AutoSelectLineup call in Team_Squad_RemovePlayer 0x1415720D0 (call made when the team count +0x424 bits 16-22 is above 10; context = Lineup_Context_Init, mode 1); probe 61 876 calls, probe 63 2,110 logged
+0x14157209c	site	Team_Squad_AddPlayer@AutoSelectLineupReturn	confirmed	no	return address of the Team_AutoSelectLineup call in Team_Squad_AddPlayer 0x141571EC0 (lies inside it); mode 3, or mode 1 for the kind-3 team record (probe 63: record 659 only, map unchanged); probe 61 866 mode-3 and 10 mode-1 calls
 0x141333a74	site	Team_AutoSelectLineup_Caller@SetupReturnB	probable	no	return address of 154 mode-3 Team_AutoSelectLineup calls during probe 61's setup (caller not read) (2026-11-23)
 0x141316fe7	site	Team_AutoSelectLineup_Caller@SetupReturnC	probable	no	return address of 102 mode-3 Team_AutoSelectLineup calls during probe 61's setup (caller not read) (2026-11-23)
 0x14126c8e3	site	Competition_MLSetup_BuildTeams@MapUserClub	probable	no	MapTeam call for the user club when no mapped team has its id (read 2026-11-23)
 0x14126ce00	site	Competition_MLSetup_BuildTeams@MapExtraTeams	probable	no	MapTeam call per extra-team list entry whose base id is not yet mapped (read 2026-11-23)
 0x14126e60f	site	Competition_MLSetup_BuildTeams@MapTeam4971	probable	no	MapTeam call for team 0x136B (read 2026-11-23)
 0x14126e64e	site	Competition_MLSetup_BuildTeams@MapTeam5129	probable	no	MapTeam call for team 0x1409 (read 2026-11-23)
+0x141504699	site	Team_AutoSelectLineup_Core@Mode1Branch	confirmed	no	cmp [ctx+4],1: mode 1 keeps the result array (current slot map), clears XI entries of unavailable players and flags them, skips the search when no slot below the roster count needs a fill; other modes reset the array to 0xFF (decompile and disassembly 2026-11-23)
+0x141501143	site	Lineup_AssignB@Mode1Bench	confirmed	no	cmp [ctx+4],1: mode 1 first takes the 29 existing bench entries in order as placed (available, unused players), so the bench keeps its order (decompile 2026-11-23)
+0x141505490	site	Lineup_SetEntryCriteria@ModeSwitch	confirmed	no	switch on the context mode: modes 2, 4, 5, 6 have their own criteria lists, every other mode (1 and 3 included) takes the default list (disassembly 2026-11-23)
+0x141503854	site	Lineup_ScoreCandidates@ModeSwitch	confirmed	no	same mode switch as 0x141505490 for the scoring criteria list: modes 1 and 3 share the default (disassembly 2026-11-23)
+0x141503a71	site	Lineup_ScoreCandidates@Mode3StaminaScale	confirmed	no	cmp [ctx+4],3: the stamina scaling of criteria 2, 3, 6, 7 (player +0x146 & 0x7F below 0x50) runs only in mode 3 (disassembly 2026-11-23)
+0x14150503f	site	Lineup_Entry@Mode2Criterion	probable	no	criterion id 2 in mode 2, else 6, passed to Lineup_CriterionValue 0x141502EB0 (disassembly 2026-11-23)
+0x1414ff107	site	Team_AutoSelectLineup@ModeGate	confirmed	no	mode 0 or 7 and above returns without a rebuild (disassembly 2026-11-23)

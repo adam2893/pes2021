@@ -20,3 +20,4 @@
 0x140aa1700	PlayerRecord_Init	guess	no	writes the empty player record (memset, then dates 0xFFFF and invalid club and owner) (probe 61 watchpoint, not read)
 0x140af06d0	PlayerRecord_Copy	guess	no	(dst, src) copies one 0x17C player record; MLSetup_CopyRecordsToEditData's per-player call (not read)
 0x1414bda30	Team_VariantOfId	probable	no	(team id) bits 14-16 of the id (id << 14 >> 28 & 7) (read 2026-11-23)
+0x141854f00	Object_GetU16At8	probable	no	returns the u16 at rcx+8 (5-byte leaf, 100+ callers); Team_Squad_RemovePlayer passes the value at owner +0x50 object +0x35960 as Team_AutoSelectLineup's 4th argument (0xFFFF in probes 56 and 61)

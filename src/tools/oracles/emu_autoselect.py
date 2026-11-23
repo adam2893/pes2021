@@ -36,6 +36,10 @@ if SNAP:
             ranges.append((c[0], int(c[1], 16), int(c[2], 16), SNAP + '/' + c[3]))
     ed = next(r for r in ranges if r[0] == 'editdata')
     ebase, E = ed[1], bytearray(open(ed[3], 'rb').read())
+    if opt('--edit'):  # another capture's EditData (e.g. probe 63 at a Team_AutoSelectLineup entry) at its own base; the snapshot's is not mapped
+        i = sys.argv.index('--edit')
+        ranges = [r for r in ranges if r[0] != 'editdata']
+        ebase, E = int(sys.argv[i + 2], 16), bytearray(open(sys.argv[i + 1], 'rb').read())
 else:
     dump, ebase, team_id = args[1], int(args[2], 16), int(args[3])
     E = bytearray(open(dump, 'rb').read())
@@ -78,6 +82,9 @@ for name, va, size, f in ranges:
     if name == 'editdata': continue
     ensure(va, va + size)
     mu.mem_write(va, open(f, 'rb').read()[:size])
+if SNAP and opt('--edit'):  # the owner's EditData pointer follows the substituted EditData
+    owner = next(r for r in ranges if r[0] == 'owner')
+    mu.mem_write(owner[1] + 0x48, struct.pack('<Q', ebase))
 for k, base in (('--data', 0x1434F0000), ('--rdata', 0x1427E0000)):
     if opt(k): mu.mem_write(base, open(opt(k), 'rb').read())
 # EditData
@@ -85,11 +92,20 @@ ensure(ebase, ebase + len(E))
 TEAMS, TSZ, FORM, FSZ = 0xADF4BC, 0x690, 0xC4CA0C, 600
 u32 = lambda o: struct.unpack_from('<I', E, o)[0]
 nteams = u32(0xD0BCEC)
-ti = next(i for i in range(nteams) if u32(TEAMS + i * TSZ) >> 14 == team_id)
+if opt('--rec'):  # select by formation record index (team +0x28C low 16 bits) instead of team id
+    ti = next(i for i in range(nteams) if u32(TEAMS + i * TSZ + 0x28C) & 0xFFFF == int(opt('--rec'), 0))
+    team_id = u32(TEAMS + ti * TSZ) >> 14
+else:
+    ti = next(i for i in range(nteams) if u32(TEAMS + i * TSZ) >> 14 == team_id)
 t_off = TEAMS + ti * TSZ
 f_off = FORM + (u32(t_off + 0x28C) & 0xFFFF) * FSZ
+form_before = bytes(E[f_off:f_off + FSZ])
 n = u32(t_off + 0x424) >> 16 & 0x7F
 dump_slots = bytes(E[f_off + 0x220:f_off + 0x248])
+for sw in (opt('--swap') or '').split(';'):  # experiment: swap two slot bytes of the input map ("a,b"), to test what the call keeps
+    if sw:
+        a_, b_ = (int(x) for x in sw.split(','))
+        E[f_off + 0x220 + a_], E[f_off + 0x220 + b_] = E[f_off + 0x220 + b_], E[f_off + 0x220 + a_]
 if '--reset' in sys.argv:
     for k in range(40): E[f_off + 0x220 + k] = k if k < n else 0xFF
 mu.mem_write(ebase, bytes(E))
@@ -159,6 +175,9 @@ def on_read(uc, acc, addr, size, val, ud):
         log.setdefault('mgr', set()).add(addr - MGR)
     if TEB_LO <= addr < TEB_HI and not (TEB_LO + 8 <= addr < TEB_LO + 0x18):
         log.setdefault('teb', set()).add(addr - TEB_LO)
+    if '--trace-ctx' in sys.argv and CTX + 4 <= addr < CTX + 9:  # who reads the context's mode (+4) and cap (+8)
+        k = (hex(uc.reg_read(UC_X86_REG_RIP)), addr - CTX)
+        log.setdefault('ctx_reads', {})[k] = log.setdefault('ctx_reads', {}).get(k, 0) + 1
 
 
 def on_write(uc, acc, addr, size, val, ud):
@@ -304,7 +323,7 @@ def call(fn, rcx=0, rdx=0, r8=0, r9=0, max_ins=None):
 CTX = STK + 0x100000
 mu.mem_write(CTX, b'\0' * 0x9D0)
 err = call(0x141504050, rcx=CTX, max_ins=10_000_000)  # Lineup_Context_Init
-mu.mem_write(CTX + 4, struct.pack('<I', 3))
+mu.mem_write(CTX + 4, struct.pack('<I', int(opt('--mode') or '3', 0)))  # 1: Team_Squad_RemovePlayer (flag 1) sets mode 1 after Lineup_Context_Init
 mu.mem_write(CTX + 8, bytes([int(opt('--cap') or '7', 0)]))  # 7: MLSetup_RebuildLineupsByKind; 0x17: Team_Squad_AddPlayer (Lineup_Context_Init)
 if err is None and not log['import']:
     err = call(0x1414FF0E0, rcx=team_lo, rdx=form_lo, r8=CTX, r9=0xFFFF, max_ins=int(opt('--max') or 200_000_000))
@@ -315,6 +334,11 @@ print('ended at', hex(stopped), 'error', err)
 print('emulated slots', list(got))
 print('dump slots    ', list(dump_slots))
 print('XI equal', got[:11] == dump_slots[:11], ' all 40 equal', got == dump_slots)
+if opt('--post'):  # the captured record after the call (a dump at its return): every one of the 600 bytes
+    P_ = open(opt('--post'), 'rb').read()[f_off:f_off + FSZ]
+    G_ = bytes(mu.mem_read(form_lo, FSZ))
+    print('record vs post: changed by emulation', [hex(i) for i in range(FSZ) if G_[i] != form_before[i]][:60])
+    print('record vs post: differing bytes', [hex(i) for i in range(FSZ) if G_[i] != P_[i]], ' all 600 equal', G_ == P_)
 if '--trace-slots' in sys.argv:
     from collections import Counter
     w = log.get('slot_writes', [])
@@ -322,6 +346,8 @@ if '--trace-slots' in sys.argv:
     for x in w[-60:]: print('  ', x)
 if '--trace-picks' in sys.argv:
     for i, x in enumerate(log.get('picks', [])): print('  pick', i, 'list head', x[0], 'skip', x[1], '->', x[2])
+if '--trace-ctx' in sys.argv:
+    print('context reads (rip, offset): count', sorted(log.get('ctx_reads', {}).items()))
 print('Lineup_AssignB entry', log.get('assignb'))
 print('slot result array', log.get('copy_src'))
 if WATCH is not None:

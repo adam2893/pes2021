@@ -13,6 +13,7 @@
 #include "ml/career_budgets.h"
 #include "ml/career_players.h"
 #include "ml/career_teams.h"
+#include "ml/regulation_table.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
@@ -37,6 +38,13 @@ struct CareerTeamFiles {
 // on four dumps). Empty clubs on
 // unreadable data.
 CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs);
+
+// The entry-table part of career_team_files (key_teams, league_keys, team_class); the other fields stay empty. Empty on unreadable data.
+CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& exe);
+
+// The load-time regulation table (ml::build_regulation_table over CompetitionRegulation, Competition, CompetitionKind and
+// CompetitionEntry.bin with the exe's regulation rules).
+std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe);
 
 // The stadium ids Stadium_BuildAvailableSet (0x1414FEB50) reads from common/etc/data_st_list.bin: bits 0-15 of each u32 entry (the
 // four flag nibbles are not used by the availability test). nullopt when the file is absent.

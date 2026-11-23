@@ -15,7 +15,7 @@
 namespace pes::platform {
 
 std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe) {
-  const auto recs = ml_club_records(vfs);
+  const auto recs = ml_club_records(vfs, exe);
   const auto strength = compute_club_strengths(vfs, exe);
   std::vector<pes::competition::ClubStrength> cs;
   for (size_t i = 0; i < recs.size(); ++i) cs.push_back({(recs[i] << 14) | uint32_t(i), strength.count(recs[i]) ? strength.at(recs[i]) : 0});
@@ -129,7 +129,15 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
   return out;
 }
 
-CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs) {
+std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe) {
+  auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
+  const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
+  return pes::ml::build_regulation_table(pesdb::parse_regulations(rb.data(), rb.size()), pesdb::parse_competitions(cb.data(), cb.size()),
+                                         pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()),
+                                         read_regulation_rules(exe));
+}
+
+CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& exe) {
   CareerTeamFiles out;
   const auto kickoff = read_kickoff_table(exe);
   if (kickoff.rows.empty()) return out;
@@ -144,10 +152,8 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   const auto entries = pesdb::parse_entries(eb.data(), eb.size());
   // The live regulation table (ml::build_regulation_table; probe 54: 214 of 214 records). Competition_Regulation_IsLeagueType
   // (0x1414CF750): type (+0x308 >> 23 & 0x3F) below 16 with its bit set in 0xF9C2.
-  const auto compb = vfs.read("common/etc/pesdb/Competition.bin"), kindb = vfs.read("common/etc/pesdb/CompetitionKind.bin");
   std::set<int> league_regs;
-  for (const auto& g : pes::ml::build_regulation_table(regs, pesdb::parse_competitions(compb.data(), compb.size()),
-                                                       pesdb::parse_kinds(kindb.data(), kindb.size()), entries, read_regulation_rules(exe))) {
+  for (const auto& g : career_load_regulations(vfs, exe)) {
     const uint32_t type = g.w308 >> 23 & 0x3F;
     if (type < 16 && (0xF9C2u >> type & 1)) league_regs.insert(g.id);
   }
@@ -177,6 +183,14 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   std::vector<pes::ml::EntryRow> erows;
   for (const auto& e : entries) erows.push_back({e.team_id, int(e.comp_id), int(e.slot & 0xFF)});
   out.key_teams = pes::ml::build_entry_table(eteams, erows, comp_key, read_entry_rules(exe));
+  return out;
+}
+
+CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs) {
+  CareerTeamFiles out = career_entry_table(vfs, exe);
+  if (out.key_teams.empty()) return out;
+  const auto tb = vfs.read("common/etc/pesdb/Team.bin");
+  const auto teams = pesdb::parse_teams(tb.data(), tb.size());
   std::map<uint32_t, std::set<int>> keys;  // team -> the keys 0..0x7A whose list holds it
   for (const auto& [k, v] : out.key_teams)
     for (uint32_t t : v) keys[t].insert(k);
@@ -196,7 +210,7 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   };
   std::map<uint32_t, const pesdb::Team*> by_id;
   for (const auto& t : teams) by_id[t.id] = &t;
-  const auto recs = ml_club_records(vfs);
+  const auto recs = ml_club_records(vfs, exe);
   const std::set<uint32_t> club_ids(recs.begin(), recs.end());
   for (uint32_t id : recs) out.clubs.push_back(file(*by_id.at(id)));
   for (const auto& t : teams)

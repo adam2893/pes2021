@@ -1,6 +1,6 @@
 // K5b rules of ml::build_creation_regulations on a synthetic load-time table (no game data): selection, the entry-key fill with the 0x1A /
 // 0x1F additions, the mapping (types 1, 6, 11 kept and mapped, others cleared), w304 bit 8, the linked-list copy (earlier records only, no-link types) and the count bits;
-// and ml::build_nation_ranking's order.
+// and ml::build_nation_ranking's order. ml::club_record_order on a synthetic setup table.
 #include <cstdio>
 
 #include "ml/regulation_setup.h"
@@ -78,6 +78,16 @@ int main() {
 
   const auto nr = ml::build_nation_ranking({{1u << 14 | 0, 10}, {2u << 14 | 1, 30}, {3u << 14 | 2, 20}});
   CHECK(nr.size() == 3 && nr[0] == std::make_pair(2u << 14 | 1, 1u) && nr[1].first == (3u << 14 | 2) && nr[2] == std::make_pair(1u << 14 | 0, 3u));
+
+  // club_record_order (synthetic): type 1/6/11 lists in table order (type 7 and cleared lists ignored, -1 skipped), then the extra keys in
+  // order; a base id (id & 0x23FFF) already held is skipped (0x10065 is a variant of 101), and `keep` filters.
+  {
+    std::vector<ml::Regulation> s = {reg(1, 1, 7, -1, {50u << 14}), reg(2, 1, 1, -1, {101u << 14, 0xFFFFFFFFu, 100u << 14}),
+                                     reg(3, 5, 6, -1, {100u << 14, 102u << 14}), reg(4, 1, 11, -1, {103u << 14})};
+    const std::map<int, std::vector<uint32_t>> ek = {{69, {0x10065, 104, 999}}, {71, {102, 105}}, {0, {200}}};
+    const auto o = ml::club_record_order(s, ek, {69, 71}, [](uint32_t id) { return id != 999; });
+    CHECK(o == (std::vector<uint32_t>{101, 100, 102, 103, 104, 105}));
+  }
 
   std::printf(fails ? "FAILED\n" : "regulation_setup_unit ok\n");
   return fails ? 1 : 0;

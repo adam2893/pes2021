@@ -7,6 +7,8 @@
 #include <vector>
 
 #include "formats/pesdb/pesdb.h"
+#include "ml/regulation_setup.h"
+#include "pc/career_files.h"
 #include "pc/exe_tables.h"
 #include "team/ml_squads.h"
 #include "competition/club_ranking.h"
@@ -90,42 +92,17 @@ std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, co
 
 bool is_ml_team(uint32_t team_id) { return !kNotMl.count(team_id); }
 
-std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs) {
+std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs, const std::string& exe) {
+  const auto ct = read_creation_tables(exe);
+  const auto et = career_entry_table(vfs, exe);
+  if (!ct.complete() || et.key_teams.empty()) return {};
   const auto tb = vfs.read("common/etc/pesdb/Team.bin");
-  const auto teams = pesdb::parse_teams(tb.data(), tb.size());
-  const auto eb = vfs.read("common/etc/pesdb/CompetitionEntry.bin");
-  const auto entries = pesdb::parse_entries(eb.data(), eb.size());
-  std::set<uint32_t> known, seen;
-  for (const auto& t : teams) known.insert(t.id);
-  std::vector<uint32_t> order;
-  auto add = [&](uint32_t id) {
-    if (known.count(id) && !kNotMl.count(id) && seen.insert(id).second) order.push_back(id);
-  };
-  auto comp = [&](uint32_t c, bool by_slot) {
-    std::vector<pesdb::CompetitionEntry> es;
-    for (const auto& e : entries) if (e.comp_id == c) es.push_back(e);
-    if (by_slot) std::stable_sort(es.begin(), es.end(), [](const auto& a, const auto& b) { return a.slot < b.slot; });
-    for (const auto& e : es) add(e.team_id);
-  };
-  auto category = [&](uint32_t cat) {  // by name, byte order
-    std::vector<const pesdb::Team*> v;
-    for (const auto& t : teams) if (t.category == cat) v.push_back(&t);
-    std::stable_sort(v.begin(), v.end(), [](const auto* a, const auto* b) { return a->name < b->name; });
-    for (const auto* t : v) add(t->id);
-  };
-  // shortcut: vanilla club order (26 league ids, then categories) inferred from dumps, not read; replace with the team-map code (docs/ml-constructor-plan-2026-11-20.md section 12)
-  // Competition ids: England, Italy, Spain, France, Netherlands, Portugal, Brazil, Argentina D1; the three fake PES
-  // leagues; Chile; England, Spain, France, Italy D2; Belgium, Russia, Switzerland, Turkey, Colombia, China,
-  // Scotland, Denmark, Thailand; Brazil D2.
-  for (uint32_t c : {9, 10, 11, 12, 13, 14, 21, 22, 39, 40, 41, 23, 66, 67, 68, 69, 111, 114, 117, 119, 122, 125, 137,
-                     128, 139, 90})
-    comp(c, true);
-  category(2);
-  comp(5, true);  // COPA_LIBERTADORES
-  category(6);
-  comp(8, false);  // AFC_CHAMPIONS_LEAGUE, file order
-  category(7);
-  return order;
+  std::set<uint32_t> known;
+  for (const auto& t : pesdb::parse_teams(tb.data(), tb.size())) known.insert(t.id);
+  const auto setup = pes::ml::build_creation_regulations(career_load_regulations(vfs, exe), read_kickoff_table(exe), et.key_teams, {},
+                                                         read_regulation_rules(exe));
+  return pes::ml::club_record_order(setup, et.key_teams, ct.extra_keys,
+                                    [&](uint32_t id) { return known.count(id) && !kNotMl.count(id); });
 }
 
 }  // namespace pes::platform

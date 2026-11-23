@@ -43,7 +43,7 @@ std::optional<pes::ml::InitialBudgets> career_budgets_from_files(const pes::vfs:
     c.stored_wage = p.stored_wage;
   }
   // File club: the first ranked club, in record order, whose PlayerAssignment roster lists the player (career_files.h).
-  for (uint32_t c : ml_club_records(vfs))
+  for (uint32_t c : ml_club_records(vfs, exe))
     if (const auto it = clubs.find(c); it != clubs.end())
       for (uint32_t id : it->second.roster)
         if (const auto p = players.find(id); p != players.end() && p->second.file_club == 0) p->second.file_club = c;

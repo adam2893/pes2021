@@ -65,7 +65,7 @@ static void from_data(const std::string& data, const std::string& priv) {
   const std::string exe = data + "/../PES2021.exe";
 
   // Club ranking from the files (club_ranking_test: exact), then the rank byte against all 555 dumped records.
-  const auto recs = platform::ml_club_records(v);
+  const auto recs = platform::ml_club_records(v, exe);
   const auto st = platform::compute_club_strengths(v, exe);
   std::vector<competition::ClubStrength> clubs;
   for (size_t i = 0; i < recs.size(); ++i) clubs.push_back({(recs[i] << 14) | uint32_t(i), st.count(recs[i]) ? st.at(recs[i]) : 0});

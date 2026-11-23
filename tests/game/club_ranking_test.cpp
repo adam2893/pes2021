@@ -74,7 +74,7 @@ static void from_data(const char* data) {
     } else f.ignore(1 << 16, '\n');
   }
   // Record order rebuilt from game files must equal the dump; the ranking below uses the rebuilt order.
-  const auto recs = pes::platform::ml_club_records(vfs);
+  const auto recs = pes::platform::ml_club_records(vfs, std::string(data) + "/../PES2021.exe");
   size_t same = 0;
   for (size_t i = 0; i < recs.size() && i < dumped.size(); ++i) same += recs[i] == dumped[i];
   std::printf("club records from files: %zu, equal to the dump: %zu of %zu\n", recs.size(), same, dumped.size());

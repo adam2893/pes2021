@@ -108,7 +108,7 @@ std::map<uint32_t, uint32_t> club_ranks(const pes::vfs::Vfs& vfs, const std::str
     clubs.push_back({(id << 14) | idx, it == strengths.end() ? 0 : it->second});
   };
   if (records_path.empty()) {
-    const auto recs = ml_club_records(vfs);
+    const auto recs = ml_club_records(vfs, exe);
     for (size_t i = 0; i < recs.size(); ++i) push(recs[i], uint32_t(i));
   } else {
     std::ifstream f(records_path);

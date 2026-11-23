@@ -1,6 +1,7 @@
 #include "ml/regulation_setup.h"
 
 #include <algorithm>
+#include <set>
 
 #include "competition/club_ranking.h"
 #include "competition/season_select.h"
@@ -76,6 +77,25 @@ std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>
 
   for (auto& r : out) r.w308 = (r.w308 & ~(0x7Fu << 16)) | uint32_t(r.teams.size() & 0x7F) << 16;
   return out;
+}
+
+std::vector<uint32_t> club_record_order(const std::vector<Regulation>& setup, const std::map<int, std::vector<uint32_t>>& entry_keys,
+                                        const std::vector<int>& extra_keys, const std::function<bool(uint32_t)>& keep) {
+  std::vector<uint32_t> order;
+  std::set<uint32_t> held;  // base ids
+  auto map = [&](uint32_t id) {
+    if (keep(id) && held.insert(id & 0x23FFF).second) order.push_back(id);
+  };
+  for (const auto& r : setup) {
+    const uint32_t t = type_of(r);
+    if (!(t < 12 && (0x842u >> t & 1))) continue;
+    for (uint32_t h : r.teams)
+      if (h != 0xFFFFFFFFu) map(h >> 14);
+  }
+  for (int k : extra_keys)
+    if (const auto it = entry_keys.find(k); it != entry_keys.end())
+      for (uint32_t id : it->second) map(id);
+  return order;
 }
 
 void set_regulation_state(World& w, const std::vector<Regulation>& table) {

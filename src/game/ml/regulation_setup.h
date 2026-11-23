@@ -23,6 +23,7 @@
 // ordered by strength with the club ranking's comparator and sort (competition::rank_clubs), rank = position + 1.
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <utility>
 #include <vector>
@@ -38,6 +39,20 @@ namespace pes::ml {
 std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>& load, const competition::KickoffTable& kickoff,
                                                    const std::map<int, std::vector<uint32_t>>& entry_keys,
                                                    const std::map<uint32_t, uint32_t>& handle, const RegulationRules& rules);
+
+// The club records of the team table, in record order. The record index is the handle's low 14 bits, which
+// Competition_MLSetup_AllocTeamSlot (0x14126B270) hands out in Competition_MLSetup_MapTeam call order (FINDINGS 2026-11-23):
+//   1. Competition_MLSetup_MapAllTeams: the teams of every `setup` record of type 1, 6 or 11, in table and list order (`setup` is
+//      build_creation_regulations with no handles, so its lists hold id << 14 and -1).
+//   2. Competition_MLSetup_BuildTeams at 0x14126CE00: the extra-team list (Competition_MLSetup_BuildExtraTeamList 0x1412659C0, setup
+//      +0x7C = 0x13), the teams of the club keys `extra_keys` (the first 11 of the 16 keys of 0x1428BFAE0) in key and list order. The
+//      nation keys 0-4 that follow give the national-team records, which build_teams places after the clubs.
+// A team whose base id (id & 0x23FFF, Team_IdFromHandle) is already mapped is skipped; `keep` filters the ids the table can hold.
+// shortcut: the user club's own MapTeam call (0x14126C8E3, made when no league list holds it), the extra list's skip of the EditData
+// +0x1789468 team and its variant ranking (0x1428BFB30) are not ported; none applies to a career whose club plays in a league
+// (659 of 659 records on probes 58, 60 and 61). Port them with the Original Lineup work (probe 62).
+std::vector<uint32_t> club_record_order(const std::vector<Regulation>& setup, const std::map<int, std::vector<uint32_t>>& entry_keys,
+                                        const std::vector<int>& extra_keys, const std::function<bool(uint32_t)>& keep);
 
 // The World's regulation fields from a table, as platform::load_ml_world reads them from EditData: regs, reg_words, reg_teams, reg2_teams
 // and league_keys.

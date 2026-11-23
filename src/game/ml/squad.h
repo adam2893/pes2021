@@ -6,8 +6,8 @@
 // squad index k, shifts every later squad entry down one and decrements the count; then, called with the transfer flag set (as
 // MLTransfer_Player_RemoveFromTeam 0x140F142B0 does), it walks the 40 slot bytes: the slot holding k becomes 0xFF, every entry above k loses one.
 // With more than 10 players left it then calls Team_AutoSelectLineup (0x1414FF0E0) in its repair mode (context mode 1, read 2026-11-23 and
-// ported as match::repair_lineup_slots, used by the creation replay through ml::remove_and_repair). shortcut: the in-season roster_remove
-// below still refills with the first bench entry; switching it to the mode 1 repair changes the C2 baseline and waits for approval (Step B).
+// ported as match::repair_lineup_slots): the World overload below (remove_and_repair) does exactly that. The Team-only overload is the old
+// renumber, close and first-bench refill, kept for its unit test; no game path uses it.
 // Addition, read: Team_Squad_AddPlayer 0x141571EC0 appends the ref at index count and increments it, touches no slot byte, then calls
 // Team_AutoSelectLineup (mode 1 for the user's team, mode 3, the full rebuild match_day.h ports, otherwise; the mode source is read, the rebuild's
 // non-XI output is not).
@@ -102,9 +102,24 @@ inline void roster_add(Team& t, uint32_t player) {
 // MLTransfer_Player_AddToTeam (0x140F13E90) and MLTransfer_Player_RemoveFromTeam (0x140F142B0) do (read 2026-11-18; Player_SetTeamSlot 0x1414C04D0):
 // joining a club sets slot 0 to it (a loan: the holding club), leaving one sets it invalid. Only club teams own slot 0: the national squads use
 // slot 1 and the exhibition sides keep their players' clubs (dumps: 0 exceptions in six). Every roster change of src/game/ml goes through these.
+// Team_Squad_RemovePlayer (0x1415720D0) with the transfer flag: removes `player` (a record index) from the roster,
+// renumbers the slot map (slot k becomes empty, entries above k lose one), then, with more than 10 players left (team +0x424 bits 16-22
+// above 10), Team_AutoSelectLineup in context mode 1 with cap 0x17 (match::repair_lineup_slots). With 10 or fewer the map keeps its hole
+// and its order. False when the player is not in the roster.
+bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating);
+
 inline constexpr uint32_t kNoTeamSlot = 0xFFFFFFFFu;  // Team_InvalidHandle as the dumps hold it
-inline bool roster_remove(World& w, Team& t, uint32_t player) {
-  if (!roster_remove(t, player)) return false;
+// MLTransfer_Player_RemoveFromTeam (0x140F142B0): Team_Squad_RemovePlayer with the transfer flag (remove_and_repair, the mode 1 repair), then
+// slot 0 cleared. Its callers are the transfer manager's events, which are every in-season removal of src/game/ml: the deals
+// (TransferManager_ExecuteDeal_Mode0 / _B), contract expiry (TransferManager_OnContractExpired), departures and retirements
+// (TransferManager_OnPlayerLeaves) and loan returns (MLTransfer_Player_Move) (xrefs and disassembly 2026-11-23: all pass flag 1).
+// Diagnostic hook, null unless a harness sets it (the audit's PES_AUDIT_REMOVALS): called by the World overload below with the team as it
+// was and as it is after the removal. No game logic reads it.
+inline void (*g_remove_observer)(const World& w, const Team& before, const Team& after, uint32_t player) = nullptr;
+inline bool roster_remove(World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {
+  const Team before = g_remove_observer ? t : Team{};
+  if (!remove_and_repair(w, t, player, rating)) return false;
+  if (g_remove_observer) g_remove_observer(w, before, t, player);
   if (is_club_team(t) && player < w.players.size()) w.players[player].team0 = kNoTeamSlot;
   return true;
 }

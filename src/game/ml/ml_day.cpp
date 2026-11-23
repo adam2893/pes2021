@@ -100,6 +100,25 @@ pes::match::SimTeam sim_team(const World& w, const Team& t) {
   return s;
 }
 
+bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {
+  const auto it = std::find(t.roster.begin(), t.roster.end(), player);
+  if (it == t.roster.end()) return false;
+  const size_t k = size_t(it - t.roster.begin());
+  t.roster.erase(it);
+  for (uint8_t& s : t.slots) {
+    if (s == squad_detail::kEmpty) continue;
+    if (s == k) s = squad_detail::kEmpty;
+    else if (s > k) --s;
+  }
+  if (t.roster.size() > 10) {
+    std::array<int, 40> map;
+    for (size_t h = 0; h < 40; ++h) map[h] = t.slots[h] == squad_detail::kEmpty ? -1 : int(t.slots[h]);
+    const auto s = pes::match::repair_lineup_slots(sim_team(w, t), rating, map, 0x17);
+    for (size_t h = 0; h < 40; ++h) t.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
+  }
+  return true;
+}
+
 namespace {
 
 size_t slot_of(const Team& t, size_t k) {  // first formation slot holding roster index k (40 = none)
@@ -557,7 +576,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       const std::vector<uint32_t> before = tm.roster;
       for (uint32_t idx : before) {
         Player& p = w.players[idx];
-        if (p.contract_year == w.year && p.contract_month == month) { p.contract_year = 0; p.contract_month = 0; ++R.contracts_released; roster_remove(w, tm, idx); }
+        if (p.contract_year == w.year && p.contract_month == month) { p.contract_year = 0; p.contract_month = 0; ++R.contracts_released; roster_remove(w, tm, idx, t.rating); }
       }
     }
   }

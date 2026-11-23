@@ -465,7 +465,9 @@ void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, Da
 // fidelity: approximate (development.h, transfer_model.h); the draws are not the game's.
 struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0, loans_returned = 0, regens_placed = 0; std::vector<uint32_t> retired_ids;
                     std::vector<uint32_t> left_ids;     // flagged club players that left as free state-4 records instead of being replaced
-                    std::vector<uint8_t> on_loan_before; };  // +0x14A bit 0 before the loan returns (the post-build part's morale rule)
+                    std::vector<uint8_t> on_loan_before;  // +0x14A bit 0 before the loan returns (the post-build part's morale rule)
+                    std::vector<std::pair<uint32_t, int32_t>> departed; };  // switch-day departures: record, club (team index) before it
+
 // The game's order (correction C2, FINDINGS 2026-11-19; probe 48 draw log): run_season_switch_pre (loan returns, renewals, switch-day
 // deals), then the build (run_season_build with season_team_keys taken from the world at that point: the squads after the step's moves,
 // the ratings before the development), then run_season_switch_post (retirement, development, regens, finance). run_season_switch runs
@@ -477,7 +479,7 @@ SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xo
 // Preseason transfer day (probe day_index 181..211), approximate.
 // Sends every player whose loan has ended (loan end on or before w.date) back to the club that owns him; returns how many went. The switch (30 June loans) and the
 // 1 January step (31 December loans) do this themselves; exposed for the test.
-size_t return_due_loans(World& w);
+size_t return_due_loans(World& w, const pes::team::RatingTables& rating);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
 // One day of the winter window, 2 to 31 January (probe 51: the window is daily; 2 January first resets the winter leavers). Returns the number of deals.

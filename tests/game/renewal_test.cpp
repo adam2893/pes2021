@@ -48,9 +48,9 @@ std::vector<char> due_loans(const World& w, uint32_t today) {
   for (const Player& q : w.players) due.push_back((q.f14a & 1) && q.loan_end && day_number(q.loan_end) < day_number(today));
   return due;
 }
-size_t return_loans_first(World& w, uint32_t today) {
+size_t return_loans_first(World& w, uint32_t today, const pes::team::RatingTables& rating) {
   w.date = date_from_day_number(day_number(today) - 1);
-  return return_due_loans(w);
+  return return_due_loans(w, rating);
 }
 
 // Alignment of the class-1 candidates (in the game's visiting order) with the logged draws: each candidate either took the next draw
@@ -255,7 +255,7 @@ int main() {
     if (A.players.empty()) { std::printf("dump 5 missing: skipped\n"); return 77; }
     const uint32_t today = make_date(2022, 7, 1);
     const auto due = due_loans(A, today);
-    CHECK(return_loans_first(A, today) == 406);
+    CHECK(return_loans_first(A, today, tab.rating) == 406);
     const World B = load(root + "probe48/edit48_6.bin");
     const Stats s = check_pair("probe 48 (1 July 2022)", A, B, tab, today, true, values, rng, due);
     CHECK(s.no_tier == 0 && s.renewed >= 5000);
@@ -275,7 +275,7 @@ int main() {
     World A = load(root + p.a);
     if (A.players.empty()) { std::printf("%s: dump missing, skipped\n", p.name); continue; }
     const auto due = due_loans(A, p.today);
-    CHECK(return_loans_first(A, p.today) >= 400);
+    CHECK(return_loans_first(A, p.today, tab.rating) >= 400);
     const World B = load(root + p.b);
     const Stats s = check_pair(p.name, A, B, tab, p.today, p.summer, {}, pes::competition::Xorshift128{}, due);
     CHECK(s.no_tier == 0);
@@ -307,8 +307,8 @@ int main() {
       CHECK(a != 0xFFFFFFFFu && b != 0xFFFFFFFFu);
       if (a != 0xFFFFFFFFu && b != 0xFFFFFFFFu) {
         World w = A0;
-        roster_remove(w, w.teams[club_of[b]], b);
-        roster_remove(w, w.teams[K], a);
+        roster_remove(w, w.teams[club_of[b]], b, tab.rating);
+        roster_remove(w, w.teams[K], a, tab.rating);
         roster_add(w, w.teams[K], b);
         CHECK(w.teams[K].roster.size() == A0.teams[K].roster.size());  // the case the old count test could not tell apart
         CHECK(club_plan_tiers(w, tab, K).size() == w.teams[K].roster.size());

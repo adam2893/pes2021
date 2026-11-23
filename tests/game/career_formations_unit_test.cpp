@@ -6,6 +6,7 @@
 
 #include "match/match_day.h"
 #include "ml/career_formations.h"
+#include "ml/squad.h"
 
 using namespace pes;
 static int fails = 0;
@@ -179,6 +180,36 @@ int main() {
     }
   }
   CHECK(!ml::remove_and_repair(ml::World{}, *std::make_unique<ml::Team>(), 1, rt));
+
+  // The in-season entry (ml::roster_remove on the World, MLTransfer_Player_RemoveFromTeam): the twin squad as World records, XI 0-10,
+  // bench 11-21. Starter 3 leaves; his twin 14 is injured (days_out, player +0x148), so the slot takes another player, 14 is not taken
+  // from the bench and goes last, the rest of the bench keeps its order and closes up, and slot 0 of the leaver is cleared.
+  {
+    ml::World w;
+    w.players.resize(22);
+    w.dev.resize(22);
+    for (int k = 0; k < 22; ++k) { w.dev[size_t(k)].f.fill(0); w.dev[size_t(k)].f[0] = k % 11; w.dev[size_t(k)].f[size_t(kField[k % 11])] = 2; }
+    w.players[14].days_out = 5;
+    ml::Team t;
+    t.kind = 7;
+    t.handle = 0x4000;
+    for (int k = 0; k < 22; ++k) t.roster.push_back(uint32_t(k));
+    for (int k = 0; k < 11; ++k) t.pos[size_t(k)] = uint8_t(k);
+    t.slots.fill(0xFF);
+    for (int k = 0; k < 22; ++k) t.slots[size_t(k)] = uint8_t(k);
+    w.teams.push_back(t);
+    w.players[3].team0 = 0x4000;
+    CHECK(ml::roster_remove(w, w.teams[0], 3, rt) && w.players[3].team0 == ml::kNoTeamSlot);
+    const auto& s = w.teams[0].slots;  // roster indices after the removal: old k > 3 is k - 1 (14 -> 13)
+    CHECK(s[3] != 0xFF && s[3] != 13);
+    std::vector<int> bench;
+    for (size_t k = 11; k < 40 && s[k] != 0xFF; ++k) bench.push_back(s[k]);
+    CHECK(bench.size() == 10 && bench.back() == 13);
+    std::vector<int> want;
+    for (int x = 10; x <= 20; ++x) if (x != 13 && x != s[3]) want.push_back(x);
+    want.push_back(13);
+    CHECK(bench == want);
+  }
 
   std::printf(fails ? "FAILED\n" : "career_formations_unit ok\n");
   return fails ? 1 : 0;

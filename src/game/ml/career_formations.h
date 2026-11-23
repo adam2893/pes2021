@@ -59,10 +59,5 @@ struct FormationReport {
 // handles, kinds and final rosters). National and other non-club teams keep empty rosters and all-0xFF slots (their pick is not ported).
 FormationReport build_creation_formations(World& w, const FormationInput& in);
 
-// Team_Squad_RemovePlayer (0x1415720D0) with the transfer flag, on the replay's records: removes `player` (a record index) from the roster,
-// renumbers the slot map (slot k becomes empty, entries above k lose one), then, with more than 10 players left (team +0x424 bits 16-22
-// above 10), Team_AutoSelectLineup in context mode 1 with cap 0x17 (match::repair_lineup_slots). With 10 or fewer the map keeps its hole
-// and its order. False when the player is not in the roster.
-bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating);
 
 }  // namespace pes::ml

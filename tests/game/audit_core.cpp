@@ -40,6 +40,7 @@
 
 #include "competition/standings.h"
 #include "ml/ml_day.h"
+#include "ml/squad.h"
 #include "ml/world_state.h"
 #include "audit_core.h"
 #include "ml/season_build.h"
@@ -597,12 +598,35 @@ static size_t emit_families(const std::string& pfx, int season_end_year, bool ca
 
 // PES_AUDIT_STATE=<file>: per stage, the hash of every world component and the generator state (src/game/ml/world_state.h), one
 // `stage<TAB>component<TAB>hash` line each. Two runs with equal files had identical worlds and generators at every stage.
+static void players_out(const std::string& stage, const World& w);
 static void state_out(const std::string& stage, const World& w, const pes::competition::Xorshift128& rng) {
+  players_out(stage, w);
   const char* path = std::getenv("PES_AUDIT_STATE");
   if (!path) return;
   static std::ofstream f(path);
   for (const auto& [k, v] : world_state::snapshot(w, rng)) f << stage << '\t' << k << '\t' << v << '\n';
   f.flush();
+}
+// PES_AUDIT_PLAYERS=<dir>: per stage, one line per record in use (<dir>/<stage>.tsv): record, club handle (or -1), starter (in the
+// club's first 11 slots), state (+0x13C & 0xF), contract year and month, age, retirement flag, loan owner, wage. For comparing two runs'
+// player identities offline (free pool, renewals); no effect on the run.
+static void players_out(const std::string& stage, const World& w) {
+  const char* dir = std::getenv("PES_AUDIT_PLAYERS");
+  if (!dir) return;
+  std::vector<int64_t> club(w.players.size(), -1);
+  std::vector<uint8_t> starter(w.players.size(), 0);
+  for (const Team& tm : w.teams) {
+    if (!is_club(tm)) continue;
+    for (uint32_t idx : tm.roster) if (idx < club.size() && club[idx] < 0) club[idx] = tm.handle;
+    for (size_t k = 0; k < 11; ++k) if (tm.slots[k] < tm.roster.size() && tm.roster[tm.slots[k]] < starter.size()) starter[tm.roster[tm.slots[k]]] = 1;
+  }
+  std::ofstream f(std::string(dir) + "/" + stage + ".tsv");
+  for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
+    if (!w.dev[idx].present) continue;
+    const Player& p = w.players[idx];
+    f << idx << '\t' << club[idx] << '\t' << int(starter[idx]) << '\t' << (p.w13c & 0xF) << '\t' << int(p.contract_year) << '\t' << int(p.contract_month) << '\t'
+      << int(p.age) << '\t' << (p.w13c >> 26 & 1) << '\t' << p.loan_owner << '\t' << p.wage << '\n';
+  }
 }
 static void emit_inv(const std::string& p, const Inv& c) {
   for (const auto& [k, v] : c) mput(p + ".inv." + k, v);
@@ -623,8 +647,47 @@ static std::vector<std::string> split(const std::string& s, char sep) {
   return v;
 }
 
+// PES_AUDIT_REMOVALS: every in-season removal is checked against the old shortcut (roster_remove on the team alone: renumber, close the
+// bench, first bench entry into the hole). Prints the first PES_AUDIT_REMOVALS removals whose map differs and a final count.
+namespace removal_diag {
+size_t total = 0, differ = 0, limit = 0;
+void observe(const pes::ml::World& w, const pes::ml::Team& before, const pes::ml::Team& after, uint32_t player) {
+  ++total;
+  pes::ml::Team old = before;
+  pes::ml::roster_remove(old, player);
+  if (old.slots == after.slots) return;
+  if (++differ > limit) return;
+  auto map = [&](const pes::ml::Team& t) {
+    std::string s;
+    for (size_t k = 0; k < 40; ++k) {
+      if (k == 11) s += "|";
+      s += t.slots[k] == 0xFF ? " -" : " " + std::to_string(t.slots[k]);
+    }
+    return s;
+  };
+  auto pid = [&](uint8_t k, const pes::ml::Team& t) { return k < t.roster.size() ? w.players[t.roster[k]].id30 : 0u; };
+  std::printf("REMOVAL-DIFF %zu (removal %zu) date %s club 0x%X%s roster %zu->%zu player record %u id %u reg %d days_out %d\n", differ, total,
+              ds(w.date).c_str(), after.handle, after.user ? " (user)" : "", before.roster.size(), after.roster.size(), player,
+              player < w.players.size() ? w.players[player].id30 : 0u, player < w.dev.size() ? int(w.dev[player].f[0]) : -1,
+              player < w.players.size() ? int(w.players[player].days_out) : -1);
+  std::printf("  before %s\n  old    %s\n  new    %s\n", map(before).c_str(), map(old).c_str(), map(after).c_str());
+  std::printf("  XI ids old:");
+  for (size_t k = 0; k < 11; ++k) std::printf(" %u", pid(old.slots[k], old));
+  std::printf("\n  XI ids new:");
+  for (size_t k = 0; k < 11; ++k) std::printf(" %u", pid(after.slots[k], after));
+  std::printf("\n  bench availability (new order):");
+  for (size_t k = 11; k < 40 && after.slots[k] != 0xFF; ++k)
+    if (after.slots[k] < after.roster.size()) std::printf(" %u%s", w.players[after.roster[after.slots[k]]].id30, w.players[after.roster[after.slots[k]]].days_out ? "(out)" : "");
+  std::printf("\n");
+}
+}  // namespace removal_diag
+
 int audit_main() {
   std::setvbuf(stdout, nullptr, _IOLBF, 0);
+  if (const char* r = std::getenv("PES_AUDIT_REMOVALS")) {
+    removal_diag::limit = size_t(std::atoi(r));
+    pes::ml::g_remove_observer = removal_diag::observe;
+  }
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
@@ -883,6 +946,25 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
                     year, br.touched, br.lists_set, br.regs_freed, br.regs_filed, br.records_filed, records_before, w.matches.size(), br.records_freed, br.undated,
                     kept.empty() ? "-" : kept.c_str());
         const Inv c = check(w, tab, active);
+        if (std::getenv("PES_AUDIT_SMALL"))  // every active club under 18 after the switch: what it lost and gained against 30 June, and why
+          for (size_t k = 0; k < w.teams.size(); ++k) {
+            const Team& tm = w.teams[k];
+            if (!is_club(tm) || !active.count(tm.handle) || tm.roster.size() >= 18) continue;
+            const Team& old = end_world.teams[k];
+            std::printf("[small %d] club 0x%X: %zu on 30 June, %zu after the switch\n", year, tm.handle, old.roster.size(), tm.roster.size());
+            auto has = [](const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.begin(), v.end(), x) != v.end(); };
+            for (uint32_t idx : old.roster) {
+              if (has(tm.roster, idx)) continue;
+              const char* why = has(sw.retired_ids, idx) ? "retired, regen not kept" : has(sw.left_ids, idx) ? "left as free" : "moved";
+              std::string to = "-";
+              for (const Team& o : w.teams) if (is_club(o) && has(o.roster, idx)) to = std::to_string(o.handle);
+              const auto& p0 = end_world.players[idx];
+              std::printf("  lost rec %u age %d contract %d/%d flag %d loan_owner 0x%X: %s (now at %s)\n", idx, int(p0.age), int(p0.contract_year), int(p0.contract_month),
+                          int(p0.w13c >> 26 & 1), p0.loan_owner, why, to.c_str());
+            }
+            for (uint32_t idx : tm.roster)
+              if (!has(old.roster, idx)) std::printf("  gained rec %u age %d%s\n", idx, int(w.players[idx].age), has(sw.retired_ids, idx) ? " (regen)" : "");
+          }
         mput(bp + ".build.touched", br.touched); mput(bp + ".build.lists_set", br.lists_set); mput(bp + ".build.freed", br.regs_freed); mput(bp + ".build.filed", br.regs_filed);
         mput(bp + ".build.records_filed", br.records_filed); mput(bp + ".build.records_freed_unused", br.records_freed); mput(bp + ".build.undated", br.undated);
         mput(bp + ".build.kept_old_list", br.kept.size());
@@ -1040,6 +1122,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());
+  if (pes::ml::g_remove_observer) std::printf("REMOVALS total %zu, map differs from the old shortcut %zu\n", removal_diag::total, removal_diag::differ);
   mput("run.switches", switches_done); mput("run.day_steps", steps); mput("run.aborted", int(aborted)); mput("run.abort_reason", abort_reason.empty() ? "-" : abort_reason);
   mput("run.end_date", ds(w.date)); mput("run.family_failures", family_failures); mput("run.entrant_list_failures", list_failures);
   write_metrics();

@@ -120,6 +120,21 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
   f.obj_state.fill(0);
 }
 
+// The flagged-retirement mode of a switch: whether the world holds retirement flags at all (synthetic worlds do not) and whether the
+// 30 June winter roll has run (its month-1 club players keep their flag for February). Shared by the departures and the decision.
+struct FlagMode { bool flags = false, after_30_june = false; };
+FlagMode flag_mode(const World& w, const std::vector<int32_t>& club_of) {
+  FlagMode m;
+  size_t winter_flags = 0;
+  for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
+    const Player& p = w.players[idx];
+    m.flags = m.flags || (w.dev[idx].present && (p.w13c >> 26 & 1));
+    winter_flags += w.dev[idx].present && club_of[idx] >= 0 && p.contract_month == 1 && (p.w13c >> 26 & 1);
+  }
+  m.after_30_june = winter_flags >= 100;  // probe 42: 1 before the 30 June roll, 562 after it
+  return m;
+}
+
 double gauss12(Xorshift128& rng) { double s = 0; for (int i = 0; i < 12; ++i) s += rng.below(10000) / 10000.0; return s - 6.0; }
 
 }  // namespace
@@ -139,7 +154,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   // 1. Loan returns (return_loans_with: the 30 June loans come back on 1 July). They come before the renewals (correction C1,
   // 2026-11-19): the renewal prices a returnee at his owner's club. Probe 48 replay: 124 of 124 renewed returnees get the game's wage and
   // the 1,607 logged Below(3) draws all fall on the right players; with the renewals first, 0 of 8 and 1,564 of 1,600. confirmed.
-  rep.loans_returned += return_loans_with(w, club_of, w.date);
+  rep.loans_returned += return_loans_with(w, club_of, w.date, t.rating);
   // 0. The CPU agents' renewals (ComAgent_RenewContracts, run from ComAgent_DailyWork on the day of event 3), the first draws of the
   // switch: exact rule and order (renewal.h; the club tiers are the one part a capture cannot check). Without the tables the fitted
   // model of step 5 runs instead.
@@ -148,8 +163,23 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
     const auto r = renew_contracts(w, t, make_date(int(w.date & 0xFFFF), 7, 1), true, {}, rng);
     rep.renewed += r.renewed;
   }
+  // 6. Departures, before the CPU deals: Retirement_PostPlayerLeaves (0x140FD0F20, read) posts 0x10C0010 for every record with +0x13C
+  // bit 26, and TransferManager_OnPlayerLeaves (0x140F153B0, read) removes the player from his club (MLTransfer_Player_RemoveFromTeam, so
+  // the mode 1 lineup repair runs). Probe 42's switch day: the 775 departures run before the first deal removal (then 43 deal removals,
+  // 10 youth departures, 1,413 deal removals). Only the removal moves here; who is replaced and who is left as a free record is decided
+  // after the build (run_season_switch_post), which sees the departed players at the clubs they left (rep.departed). No draws.
+  // shortcut: the set is the decision's flag rule (flag, and month 8 once the 30 June winter roll has run); the game posts for every
+  // flagged record, and how its month-1 winter flags stay out of the summer departures is not read.
+  if (const FlagMode fm = flag_mode(w, club_of); fm.flags)
+    for (uint32_t idx = 0; idx < n; ++idx) {
+      const Player& p = w.players[idx];
+      if (!w.dev[idx].present || club_of[idx] < 0 || !(p.w13c >> 26 & 1) || (fm.after_30_june && p.contract_month != 8)) continue;
+      rep.departed.push_back({idx, club_of[idx]});
+      roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
+      club_of[idx] = -1;
+    }
   // 7. The other switch-day deals (28 club moves and 6 loans, behaviour model), in the place of the game's CPU transfers: after the
-  // renewals, before the build.
+  // renewals and the departures, before the build.
   auto tw = transfer_world(w, t);
   const auto switch_deals = pes::transfer::run_switch_day(tw, rng);
   store_budgets(w, tw);
@@ -165,8 +195,10 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   std::vector<int32_t> club_of(n, -1);
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
+  for (const auto& [idx, club] : rep.departed)  // the departed players count at the clubs they left (the decision below, the regens' clubs)
+    if (idx < n && club_of[idx] < 0) club_of[idx] = club;
   auto erase_everywhere = [&](uint32_t idx) {
-    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
+    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, t.rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
   };
   std::vector<uint8_t> on_loan = rep.on_loan_before;
   on_loan.resize(n, 0);
@@ -175,14 +207,8 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   // flagged on 29 June are replaced, 746 by an age-16 player in the same record, and no unflagged one is). Club players
   // with a winter contract (month 1) get the same flag on 30 June for the 1 February window: they do not retire now.
   // Without any flag in the world (synthetic data) the age model decides. confirmed for the set (766 of 766).
-  bool flags = false;
-  size_t winter_flags = 0;
-  for (uint32_t idx = 0; idx < n; ++idx) {
-    const Player& p = w.players[idx];
-    flags = flags || (w.dev[idx].present && (p.w13c >> 26 & 1));
-    winter_flags += w.dev[idx].present && club_of[idx] >= 0 && p.contract_month == 1 && (p.w13c >> 26 & 1);
-  }
-  const bool after_30_june = winter_flags >= 100;  // probe 42: 1 before the 30 June roll, 562 after it
+  const FlagMode fm = flag_mode(w, club_of);
+  const bool flags = fm.flags, after_30_june = fm.after_30_june;
   std::vector<uint32_t> retirees, left;
   // Without flags the age model decides, weighted by rating (RetireScale: the game's flagged players are the lower-rated of their age; ours, calibrated).
   pes::team::RetireScale age_scale;

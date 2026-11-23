@@ -117,7 +117,7 @@ void store_budgets(World& w, const pes::transfer::World& tw) {
 size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark) {
   for (const auto& d : deals) {
     if (d.from >= 0) {
-      roster_remove(w, w.teams[size_t(d.from)], d.player);
+      roster_remove(w, w.teams[size_t(d.from)], d.player, t.rating);
     }
     roster_add(w, w.teams[d.to], d.player);
     Player& pl = w.players[d.player];
@@ -164,7 +164,7 @@ namespace detail {
 // sold on; probe 45: 477 of the 478 loans ending 2021-12-31 are back at the owner on 1 January 2022): a loan whose end has come sends the player to the club in
 // +0x160, which then holds the loan club, and the loan end is cleared. A loan whose player no club holds, or whose owner is no club or is the holder (bought
 // out), only loses its loan end and flag. probable (read from the dumps, not from code).
-size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today) {
+size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today, const pes::team::RatingTables& rating) {
   size_t returned = 0;
   for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
     Player& p = w.players[idx];
@@ -176,7 +176,7 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
       p.f14a &= ~1u;
       continue;
     }
-    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
+    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
     roster_add(w, w.teams[owner], idx);
     p.loan_owner = w.teams[size_t(club_of[idx])].handle;
     p.loan_end = 0;
@@ -189,11 +189,11 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
 
 }  // namespace detail
 
-size_t return_due_loans(World& w) {
+size_t return_due_loans(World& w, const pes::team::RatingTables& rating) {
   std::vector<int32_t> club_of(w.players.size(), -1);
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club_team(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
-  return return_loans_with(w, club_of, w.date);
+  return return_loans_with(w, club_of, w.date, rating);
 }
 
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {

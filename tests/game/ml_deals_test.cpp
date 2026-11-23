@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/squad.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -105,7 +106,7 @@ int main() {
     CHECK(over_40(w) == 0, "%zu clubs over 40 with their loanees after the window", over_40(w));
     World v = w;
     v.date = make_date(year + 5, 7, 1);
-    const size_t back = return_due_loans(v);
+    const size_t back = return_due_loans(v, tab.rating);
     size_t big = 0;
     for (const Team& t : v.teams) big += is_club_team(t) && t.roster.size() > 40;
     std::printf("loan returns after the window: %zu back, clubs over 40: %zu\n", back, big);
@@ -142,7 +143,7 @@ int main() {
       if ((v.players[i].loan_end & 0xFFFF) <= 2021) {  // ends in 2021 (the dump's loans end 2021-06 or 2021-12)
         ++due; ids.push_back(i); } else ++kept;
     }
-    const size_t back = return_due_loans(v);
+    const size_t back = return_due_loans(v, tab.rating);
     size_t overdue = 0, at_owner = 0;
     for (uint32_t i : ids) {
       overdue += v.players[i].loan_end != 0;
@@ -168,6 +169,62 @@ int main() {
       if (!is_club_team(v.teams[k])) { changed += v.teams[k].roster != w0.teams[k].roster; national += v.teams[k].national && v.teams[k].roster.size() >= 11; }
     std::printf("after the switch: %zu national sides with 11 or more players, %zu non-club squads changed\n", national, changed);
     CHECK(changed == 0 && national == 102, "non-club squads changed %zu, national sides with a squad %zu", changed, national);
+  }
+  // Departures before the switch-day deals (Retirement_PostPlayerLeaves / TransferManager_OnPlayerLeaves; probe 42's switch day: the 775
+  // departures run before the first deal removal). From the game's own 30 June 2022 dump (probe 47 dump 11, after the winter roll): every
+  // flagged club player on a summer contract leaves his club in the pre-build part, all those removals come after the loan returns and
+  // before the first deal removal, no deal takes a departed player, and the post-build part retires or frees every one of them.
+  {
+    std::ifstream f47(std::string(priv) + "/probe47/edit47_11.bin", std::ios::binary);
+    const std::vector<uint8_t> raw47((std::istreambuf_iterator<char>(f47)), {});
+    if (raw47.empty()) {
+      std::printf("probe 47 dump 11 missing: departure check skipped\n");
+    } else {
+      World v = pes::platform::load_ml_world(raw47);
+      const World v0 = v;
+      std::vector<int> c0(v.players.size());
+      for (size_t i = 0; i < v.players.size(); ++i) c0[i] = club_of(v, uint32_t(i));
+      size_t want = 0;
+      std::vector<uint8_t> flagged(v.players.size(), 0);
+      for (size_t i = 0; i < v.players.size(); ++i)
+        if (v.dev[i].present && c0[i] >= 0 && (v.players[i].w13c >> 26 & 1) && v.players[i].contract_month == 8) { flagged[i] = 1; ++want; }
+      static std::vector<uint32_t> order;  // removals in order (the removal observer)
+      order.clear();
+      g_remove_observer = [](const World&, const Team&, const Team&, uint32_t p) { order.push_back(p); };
+      pes::competition::Xorshift128 r3;
+      r3.s = {123456789u, 362436069u, 521288629u, 88675123u};
+      SwitchReport rep = run_season_switch_pre(v, tab, r3);
+      g_remove_observer = nullptr;
+      std::vector<uint8_t> departed(v.players.size(), 0);
+      for (const auto& [idx, club] : rep.departed) { departed[idx] = 1; CHECK(club == c0[idx], "departure %u recorded at club %d, was at %d", idx, club, c0[idx]); }
+      size_t missing = 0, still_rostered = 0;
+      for (size_t i = 0; i < v.players.size(); ++i) {
+        missing += flagged[i] && !departed[i];
+        still_rostered += departed[i] && club_of(v, uint32_t(i)) >= 0;
+      }
+      // the order: loan returns (loans due on 30 June), then the departures, then the deals
+      auto is_return = [&](uint32_t i) { return v0.players[i].loan_end && (v0.players[i].loan_end & 0xFFFF) <= 2022 && !departed[i]; };
+      long last_departure = -1, first_deal = -1, first_departure = -1, last_return = -1;
+      for (size_t k = 0; k < order.size(); ++k) {
+        const uint32_t i = order[k];
+        if (departed[i]) { last_departure = long(k); if (first_departure < 0) first_departure = long(k); }
+        else if (is_return(i)) last_return = long(k);
+        else if (first_deal < 0) first_deal = long(k);
+      }
+      std::printf("switch 2022 (probe 47 dump 11): %zu flagged summer-contract club players, %zu departed, removals %zu (returns up to %ld, departures %ld to %ld, first deal %ld)\n",
+                  want, rep.departed.size(), order.size(), last_return, first_departure, last_departure, first_deal);
+      CHECK(want > 500 && missing == 0 && rep.departed.size() == want, "departures: %zu of %zu flagged, %zu missing", rep.departed.size(), want, missing);
+      CHECK(still_rostered == 0, "%zu departed players are in a club squad after the deals", still_rostered);
+      CHECK(last_return < first_departure && (first_deal < 0 || last_departure < first_deal), "removal order: returns, departures, deals");
+      run_season_switch_post(v, tab, r3, rep);
+      std::vector<uint8_t> out(v.players.size(), 0);
+      for (uint32_t i : rep.retired_ids) out[i] = 1;
+      for (uint32_t i : rep.left_ids) out[i] = 1;
+      size_t not_out = 0, signed_on = 0;
+      for (const auto& [idx, club] : rep.departed) { not_out += !out[idx]; signed_on += club_of(v, idx) >= 0 && v.players[idx].age > 16; }
+      std::printf("  after the post-build part: %zu departed players neither retired nor left free, %zu signed by a club\n", not_out, signed_on);
+      CHECK(not_out == 0 && signed_on == 0, "departed players: %zu not retired or freed, %zu at a club", not_out, signed_on);
+    }
   }
   std::printf(fails ? "FAILED\n" : "OK\n");
   return fails ? 1 : 0;

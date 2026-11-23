@@ -71,13 +71,13 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
   // 0. The loans that ended on 31 December go back (return_loans_with).
-  return_loans_with(w, club_of, make_date(new_year, 1, 1));  // the step may start before 31 December; the loans that end that day are due
+  return_loans_with(w, club_of, make_date(new_year, 1, 1), t.rating);  // the step may start before 31 December; the loans that end that day are due
   // 1. Flagged club players leave (the user club keeps its players).
   std::vector<uint8_t> left(n, 0);
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
     if (!w.dev[idx].present || club_of[idx] < 0 || w.teams[size_t(club_of[idx])].user || !(p.w13c >> 26 & 1)) continue;
-    roster_remove(w, w.teams[size_t(club_of[idx])], idx);
+    roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
     p.contract_year = 0; p.contract_month = 0;
     p.loan_owner = w.teams[size_t(club_of[idx])].handle;  // +0x160 is the previous club after a move (FINDINGS 2026-11-07): where 72 percent of the retirees' regens stay
     p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;  // state 4: left a club (Retirement_PostPlayerLeaves, 0x10C0010); probe 45 dump se8, taken half way through the 1 January step, shows 586 of them

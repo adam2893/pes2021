@@ -15,6 +15,7 @@
 
 using namespace pes::ml;
 static int fails = 0;
+static const pes::team::RatingTables kRt;  // empty tables: the World overload runs the mode 1 repair, whose choice these checks do not test
 #define CHECK(c, ...) do { if (!(c)) { std::printf("FAIL %s:%d %s ", __FILE__, __LINE__, #c); std::printf(__VA_ARGS__); std::printf("\n"); ++fails; } } while (0)
 
 static Team make(size_t n) {
@@ -99,6 +100,7 @@ int main() {
      // exhibition sides leave it alone (MLTransfer_Player_AddToTeam / RemoveFromTeam, read; six dumps).
     World w;
     w.players.resize(4000);
+    w.dev.resize(4000);  // the mode 1 repair reads the players' getters (sim_team)
     auto club = [](uint32_t h) { Team t = make(15); t.handle = h; t.kind = 7; return t; };
     w.teams = {club(0x4000), club(0x8000), club(0xC000)};
     Team nat = make(15); nat.handle = 0x10000; nat.kind = 1; nat.non_club = true; nat.national = true;
@@ -108,21 +110,21 @@ int main() {
     for (Team& t : w.teams) t.roster.erase(std::remove(t.roster.begin(), t.roster.end(), p), t.roster.end());
     w.teams[0].roster.push_back(p);
     w.players[p].team0 = 0x4000;
-    CHECK(roster_remove(w, w.teams[0], p) && w.players[p].team0 == kNoTeamSlot, "leaving a club clears slot 0: %x", w.players[p].team0);
+    CHECK(roster_remove(w, w.teams[0], p, kRt) && w.players[p].team0 == kNoTeamSlot, "leaving a club clears slot 0: %x", w.players[p].team0);
     roster_add(w, w.teams[1], p);
     CHECK(w.players[p].team0 == 0x8000, "a move sets the new club: %x", w.players[p].team0);
-    roster_remove(w, w.teams[1], p); roster_add(w, w.teams[2], p);
+    roster_remove(w, w.teams[1], p, kRt); roster_add(w, w.teams[2], p);
     CHECK(w.players[p].team0 == 0xC000, "a loan: the holding club: %x", w.players[p].team0);
-    roster_remove(w, w.teams[2], p); roster_add(w, w.teams[1], p);
+    roster_remove(w, w.teams[2], p, kRt); roster_add(w, w.teams[1], p);
     CHECK(w.players[p].team0 == 0x8000, "loan return: the owner: %x", w.players[p].team0);
     roster_add(w, w.teams[3], p);
     CHECK(w.players[p].team0 == 0x8000, "a national squad leaves slot 0: %x", w.players[p].team0);
-    roster_remove(w, w.teams[3], p);
+    roster_remove(w, w.teams[3], p, kRt);
     CHECK(w.players[p].team0 == 0x8000, "leaving a national squad leaves slot 0: %x", w.players[p].team0);
     roster_add(w, w.teams[4], p);
     CHECK(w.players[p].team0 == 0x8000, "an exhibition side leaves slot 0: %x", w.players[p].team0);
-    CHECK(roster_remove(w, w.teams[1], p) && w.players[p].team0 == kNoTeamSlot, "a release clears slot 0: %x", w.players[p].team0);
-    CHECK(!roster_remove(w, w.teams[1], p) && w.players[p].team0 == kNoTeamSlot, "not in the roster: nothing changes");
+    CHECK(roster_remove(w, w.teams[1], p, kRt) && w.players[p].team0 == kNoTeamSlot, "a release clears slot 0: %x", w.players[p].team0);
+    CHECK(!roster_remove(w, w.teams[1], p, kRt) && w.players[p].team0 == kNoTeamSlot, "not in the roster: nothing changes");
   }
   std::puts(fails ? "FAILED" : "squad ok");
   return fails ? 1 : 0;

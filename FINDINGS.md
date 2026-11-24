@@ -3282,3 +3282,21 @@ Track C, S1a (plan section 28).
 - **Port.** `ml::regulation_ball` (`regulation_table.cpp`) implements the rule. `platform::read_regulation_rules` now takes the mounted data and sets `owner_word` from it, so the dump-taken constant is gone (plan section 28, G2 row resolved). The no-0x1A fallback takes the file's first record instead of the sorted table's; vanilla never reaches it (shortcut marked, P2 modded data).
 - **Tests.** `regulation_table_unit` checks the rule (last 0x1A row wins, the condition masked to 6 bits, the fallback, empty input). `regulation_table` checks that vanilla data gives 0x16 and still compares w300 for 214 of 214 records with probe 54. C2 cannot move: the value is unchanged.
 - **Not done:** the ball tables themselves are not built (nothing in the host uses them yet), and what condition 0x1A means is not read.
+
+## 2026-11-24: S1a 3C, the writer of the deleted set's second list (Track C, static plus data)
+
+- **Writer (probable, read).** The owner `+0x50` object's list at `+0x153E4` (u32 ids, u16 count at list +0x1E910, cap 30,000) has three users in the code sections:
+  - `SystemData_SeenLists_Clear` (0x1414E2900), called by `OwnerData50_Reset`, zeroes it;
+  - `SystemData_SeenPlayers_Append` (0x1414E2DD0), called by `SystemData_RefreshSeenLists` (0x14130D960, virtual) and by state 10 of `Boot_SystemDataStep` (0x1413AB230), appends to it.
+- **The append.** It builds an id map:
+  - every EditData player record's id is marked "add";
+  - every PlayerDeleteList id (special list 9) is marked "skip";
+  - every team roster member is marked "add" again, even a deleted one;
+  - every id already in the list is marked "skip".
+
+  The "add" ids (not 0, not the invalid id) are appended in ascending order. When the count changes, the system-data dirty byte `+0x3FCC6` is set. A sibling, `SystemData_SeenTeams_Append` (0x1414E2930), does the same for teams in the list at +0x1D4C0 (cap 1,300).
+- **Meaning.** The `+0x50` object is system data (the dirty byte; both callers belong to system-data handling), and the list only grows. It is a "players already seen" list kept over the install's life. `Competition_MLSetup_BuildDeletedSet` keeps a PlayerDeleteList id only when it is not in that list. So a delete list from a later update cannot remove a player the install has already seen.
+- **Effect on the port.** From a cleared list, one append gives (players not deleted) plus roster members. The deleted set is then PlayerDeleteList minus roster members. On vanilla data no deleted id is on a roster (0 of 555 ids in 18,582 PlayerAssignment rows), so the port's "PlayerDeleteList.bin only" is the same set. It also agrees with probe 61's list (Player.bin minus the 555 deleted ids). No code change; the shortcut comment in `career_files.cpp` now states the mechanism.
+- **Open (P2):**
+  - an install whose system save saw players that a later delete list removes, or edited data with a deleted player on a roster, needs the system save itself;
+  - whether a new career clears the list first (the `OwnerData50_Reset` caller) is not read.

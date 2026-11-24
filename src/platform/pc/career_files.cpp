@@ -90,8 +90,10 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     }
     for (auto& l : in.newface) std::sort(l.begin(), l.end());  // the game's lists are sorted by id
   }
-  // shortcut: the deleted set of 0x1414D9A60 is PlayerDeleteList.bin only; its second list (EditData owner +0x50) is not read
-  // (docs/ml-constructor-plan-2026-11-20.md section 12)
+  // shortcut: the deleted set of 0x1414D9A60 is PlayerDeleteList.bin minus the system data's seen-player list (owner +0x50 +0x153E4,
+  // appended by 0x1414E2DD0 over the install's life). On a fresh system save that list is every player not deleted plus every roster
+  // member, and no vanilla deleted id is on a roster, so PlayerDeleteList.bin alone is the same set. Read the system save when edited
+  // data or an older save matters (FINDINGS 2026-11-24).
   if (vfs.exists("common/etc/pesdb/PlayerDeleteList.bin")) {
     const auto db = vfs.read("common/etc/pesdb/PlayerDeleteList.bin");
     const auto d = pesdb::unwrap(db.data(), db.size());

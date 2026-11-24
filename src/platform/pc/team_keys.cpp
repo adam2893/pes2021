@@ -100,7 +100,7 @@ std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs, const std::strin
   std::set<uint32_t> known;
   for (const auto& t : pesdb::parse_teams(tb.data(), tb.size())) known.insert(t.id);
   const auto setup = pes::ml::build_creation_regulations(career_load_regulations(vfs, exe), read_kickoff_table(exe), et.key_teams, {},
-                                                         read_regulation_rules(exe));
+                                                         read_regulation_rules(exe, vfs));
   return pes::ml::club_record_order(setup, et.key_teams, ct.extra_keys,
                                     [&](uint32_t id) { return known.count(id) && !kNotMl.count(id); });
 }

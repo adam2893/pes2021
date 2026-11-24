@@ -875,7 +875,7 @@ Nothing was changed while building this inventory.
 | G1 constructor setup | P2 | `src/platform/pc/career_files.cpp:157` | competition-to-key map via the kick-off table (equal on vanilla) | K5a entry keys | yes | open: read 0x1414CB030 |
 | G1 constructor setup | P2 | `src/platform/pc/career_files.cpp:74` | special clubs are exe immediates written as constants | K3 population | yes | open: read 0x141264F70 |
 | G2 creation regulations | P1 | `src/game/competition/season_select.h:32` | year bump skips on LastBumpDate | K6a include vector | yes | open: the global is named (Competition_SeasonEvents_LastBumpDate), its value is not read |
-| G2 creation regulations | P1 | `src/game/ml/regulation_table.h:32` | w300 bits 0-15 = 0x16 taken from a dump | K5a regulation table | yes | open: owner +0x50 field +0x3FCCE -> combined probe (dump the +0x50 object) |
+| G2 creation regulations | P1 | `src/game/ml/regulation_table.h:32` | w300 bits 0-15 = 0x16 taken from a dump | K5a regulation table | yes | **resolved 2026-11-24** (code-derived): the word is the ball id set by Pesdb_LoadBalls 0x1414F0710 (last BallCondition.bin row of condition 0x1A, ball 22 on vanilla); ported as ml::regulation_ball; no-0x1A fallback approximate (P2, modded data) |
 | G2 creation regulations | P2 | `src/game/competition/fixtures.h:136` | table index >= 300 blank, parent cycle | competition library | yes | keep (matches the game) |
 | G2 creation regulations | P2 | `src/game/competition/season_select.h:38` | two runtime-only conditions | K6a include vector | yes | open (no shipped row needs it) |
 | G2 creation regulations | P2 | `src/game/ml/regulation_setup.cpp:39` | SetTeamAt not read | K5b | yes | open: read SetTeamAt (no vanilla list exceeds 48) |

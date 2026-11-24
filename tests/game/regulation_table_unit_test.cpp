@@ -71,6 +71,16 @@ int main() {
   CHECK(at(6).prev == 5 && at(6).next == -1);
   CHECK(at(8).prev == 7);
   CHECK(at(1030).next == 6 && at(1030).prev == -1);  // a child takes its parent's links
+  // regulation_ball: the last condition-0x1A row (kind byte masked to 6 bits) wins; with none, the first ball record's id
+  std::vector<uint8_t> cond = {7, 0, 1, 0, 0x1A, 0, 0, 0,  9, 0, 2, 0, 0x01, 0, 0, 0,  0x34, 0x12, 3, 0, 0x5A, 0, 0, 0};
+  std::vector<uint8_t> ball(0x8C * 2, 0);
+  ball[0] = 5; ball[0x8C] = 6;
+  CHECK(ml::regulation_ball(cond, ball) == 0x1234);
+  cond.resize(16);
+  CHECK(ml::regulation_ball(cond, ball) == 7);
+  cond[4] = 0x1B;
+  CHECK(ml::regulation_ball(cond, ball) == 5);
+  CHECK(ml::regulation_ball({}, {}) == 0);
   std::printf(fails ? "FAILED\n" : "regulation_table_unit ok\n");
   return fails ? 1 : 0;
 }

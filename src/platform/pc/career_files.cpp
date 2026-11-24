@@ -134,7 +134,7 @@ std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vf
   const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
   return pes::ml::build_regulation_table(pesdb::parse_regulations(rb.data(), rb.size()), pesdb::parse_competitions(cb.data(), cb.size()),
                                          pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()),
-                                         read_regulation_rules(exe));
+                                         read_regulation_rules(exe, vfs));
 }
 
 CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& exe) {

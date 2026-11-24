@@ -29,8 +29,8 @@ struct RegulationRules {  // the exe's tables
   std::array<uint32_t, 8> region{};    // 0x14297D270: w300 bits 25-28 by Competition.bin byte 6 & 7
   std::array<uint32_t, 2> w300_mid{};  // 0x14297D268: w300 bits 16-18 by regulation dword +0x10 >> 30 & 1
   std::vector<std::pair<uint32_t, uint32_t>> child_type;  // 0x142979AC0, 11 pairs: a child's file type -> its live type (no match: kept)
-  // EditData owner +0x50 object +0x3FCCE, w300 bits 0-15 of every record. 0x16 on probe 54; shortcut: meaning not read, taken from
-  // that dump; read the owner object's field when the save loader is ported.
+  // EditData owner +0x50 object +0x3FCCE, w300 bits 0-15 of every record: the ball id, set from the data by regulation_ball (0x16 on
+  // vanilla data and in every dump; the default is that value for callers without data).
   uint16_t owner_word = 0x16;
   std::array<uint32_t, 8> no_link_types{};  // 0x142979EB8 (FUN_1414CFBC0): types that never take a linked regulation's teams (K5b)
 };
@@ -57,5 +57,10 @@ std::vector<Regulation> build_regulation_table(const std::vector<pesdb::Competit
                                                const std::vector<pesdb::Competition>& comps,
                                                const std::vector<pesdb::CompetitionKind>& kinds,
                                                const std::vector<pesdb::CompetitionEntry>& entries, const RegulationRules& rules);
+
+// RegulationRules::owner_word as the Ball/BallCondition loader (0x1414F0710, the first step of the pesdb load) sets it: the ball id (u16 +0)
+// of the last BallCondition.bin row (8 bytes) whose condition (byte +4 & 0x3F) is 0x1A; with no such row, the id (u16 +0) of the first
+// ball record (0x8C bytes). Inputs are the unwrapped files.
+uint16_t regulation_ball(const std::vector<uint8_t>& ball_condition, const std::vector<uint8_t>& ball);
 
 }  // namespace pes::ml

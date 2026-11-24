@@ -68,7 +68,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
     c.load_regulations = pes::ml::build_regulation_table(pesdb::parse_regulations(rb.data(), rb.size()), pesdb::parse_competitions(cb.data(), cb.size()),
                                                          pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()),
-                                                         read_regulation_rules(exe));
+                                                         read_regulation_rules(exe, vfs));
     const auto sb = rd("Stadium.bin"), wb = rd("StadiumWeight.bin");
     w.venue = pes::ml::build_venue_table(pesdb::unwrap(sb.data(), sb.size()), pesdb::unwrap(wb.data(), wb.size()), stadiums);
   }
@@ -110,7 +110,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     std::map<uint32_t, uint32_t> handle;
     for (const auto& t : w.teams) handle.emplace(t.handle >> 14, t.handle);
     c.setup_regulations = pes::ml::build_creation_regulations(c.load_regulations, read_kickoff_table(exe), tf.key_teams, handle,
-                                                              read_regulation_rules(exe));
+                                                              read_regulation_rules(exe, vfs));
     pes::ml::set_regulation_state(w, c.setup_regulations);
     c.notes.push_back("regulation fields are the setup's state at the first BuildSeason entry (" + std::to_string(c.setup_regulations.size()) +
                       " records); BuildSeason (K6) then fills and changes lists, w300, w304 and the counts, so a creation-boundary reference "

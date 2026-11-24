@@ -13,6 +13,8 @@
 #include "team/rating.h"
 #include "team/weekly_roll.h"
 
+namespace pes::vfs { class Vfs; }
+
 namespace pes::platform {
 
 // DrawPots slot table for n entrants (n*4 bytes of i32); empty if n has no table or the read fails.
@@ -39,8 +41,9 @@ std::vector<int> read_lineup_rebuild_kinds(const std::string& exe);
 // 76-80 with their source keys (0x14297D0B8 2, 0x14297D0C0 2, 0x14297D0C8 5, 0x14297D0E0 0x57, 0x14297D240 3; the counts and destination
 // keys are immediates of the builder's loops). category_key all zero and no aggregates on failure.
 pes::ml::EntryRules read_entry_rules(const std::string& exe);
-// The regulation loader's tables (0x14297D290, 0x14297D270, 0x14297D268, 0x142979AC0); owner_word keeps its default. Empty on a read failure.
-pes::ml::RegulationRules read_regulation_rules(const std::string& exe);
+// The regulation loader's tables (0x14297D290, 0x14297D270, 0x14297D268, 0x142979AC0), and owner_word from the mounted BallCondition.bin and
+// Ball.bin (ml::regulation_ball). Empty on a read failure.
+pes::ml::RegulationRules read_regulation_rules(const std::string& exe, const pes::vfs::Vfs& vfs);
 
 // Team rating tables (player value weights etc.); complete() is false on failure.
 pes::team::RatingTables read_rating_tables(const std::string& exe);

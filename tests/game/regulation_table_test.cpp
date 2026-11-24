@@ -32,8 +32,9 @@ int main() {
   const std::string exe = std::string(data) + "/../PES2021.exe";
   auto rd = [&](const char* n) { return v.read(std::string("common/etc/pesdb/") + n); };
   const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
-  const auto rules = platform::read_regulation_rules(exe);
+  const auto rules = platform::read_regulation_rules(exe, v);
   CHECK(rules.child_type.size() == 11);
+  CHECK(rules.owner_word == 0x16);  // BallCondition.bin row 25 (ball 22, condition 0x1A); the +0x50 word in every dump, probe 61 included
   const auto t = ml::build_regulation_table(pesdb::parse_regulations(rb.data(), rb.size()), pesdb::parse_competitions(cb.data(), cb.size()),
                                             pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()), rules);
   const size_t n = u32(0xD0BCF4);

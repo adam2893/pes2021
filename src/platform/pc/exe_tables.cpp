@@ -80,8 +80,10 @@ pes::ml::EntryRules read_entry_rules(const std::string& exe) {
   return r;
 }
 
-pes::ml::RegulationRules read_regulation_rules(const std::string& exe) {
+pes::ml::RegulationRules read_regulation_rules(const std::string& exe, const pes::vfs::Vfs& vfs) {
   pes::ml::RegulationRules r;
+  const auto bc = vfs.read("common/etc/pesdb/BallCondition.bin"), ba = vfs.read("common/etc/pesdb/Ball.bin");
+  r.owner_word = pes::ml::regulation_ball(pesdb::unwrap(bc.data(), bc.size()), pesdb::unwrap(ba.data(), ba.size()));
   const std::string pot = pe_read(exe, 0x14297D290, 16), reg = pe_read(exe, 0x14297D270, 32), mid = pe_read(exe, 0x14297D268, 8),
                     ct = pe_read(exe, 0x142979AC0, 11 * 8), nl = pe_read(exe, 0x142979EB8, 8 * 4);
   if (pot.size() != 16 || reg.size() != 32 || mid.size() != 8 || ct.size() != 88 || nl.size() != 32) return {};

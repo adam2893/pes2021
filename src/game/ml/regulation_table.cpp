@@ -129,4 +129,14 @@ std::vector<Regulation> build_regulation_table(const std::vector<pesdb::Competit
   return out;
 }
 
+uint16_t regulation_ball(const std::vector<uint8_t>& ball_condition, const std::vector<uint8_t>& ball) {
+  int id = -1;
+  for (size_t i = 0; i + 8 <= ball_condition.size(); i += 8)
+    if ((ball_condition[i + 4] & 0x3F) == 0x1A) id = ball_condition[i] | ball_condition[i + 1] << 8;
+  if (id >= 0) return uint16_t(id);
+  // shortcut: the game takes the loaded ball table's record 0, filled after a sort that is not read; we take the file's first record
+  // (vanilla never gets here: BallCondition.bin has a 0x1A row). Read the sort if modded data without a 0x1A row matters.
+  return ball.size() >= 2 ? uint16_t(ball[0] | ball[1] << 8) : 0;
+}
+
 }  // namespace pes::ml

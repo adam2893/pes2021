@@ -117,3 +117,4 @@
 0x14156b980	called by Competition_MLSetup_BuildRankings just before MLSetup_NormalizeLoanEnds; not read (probe 61 note, 2026-11-23)
 0x140222210	instruction site in a static initializer: or dword [Date_Invalid], 0xFFFF (with mov word [+2], 0 at 0x14022221A)
 0x1414c0300	position-kind call of Player_StatRating (stat 8 scaling), not read
+0x1415139b0	match-to-competition-key call used by Lineup_PlayerAvailable and MatchSim_PlayerUnavailable, not read

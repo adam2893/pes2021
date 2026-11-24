@@ -474,6 +474,7 @@ function	Random_MT_Next	0x141413270	0x141413270	8B 81 C0 09 00 00 3D 70 02 00 00
 function	Text_FormatById	0x141497e20	0x141497e20	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 48 8B 1D ?? ?? ?? ??
 function	GameMode_SetId	0x14149a570	0x14149a570	33 C0 83 FA 3D 0F 42 C2 89 81 F0 00 00 00
 function	GameMode_GetKind	0x14149f4f0	0x14149f4f0	8B 81 F0 00 00 00 33 C9 83 F8 3D 0F 43 C1
+function	GameMode_ChecksSuspensionFirst	0x14149f5e0	0x14149f5e0	8B 91 F0 00 00 00 4C 8D 05 ?? ?? ?? ??
 function	EditDataOwner_InitObjects	0x1414b6f50	0x1414b6f50	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 8B F9 C7 44 24 40 14 00 00 00
 function	Competition_RegulationTable_LowerBound	0x1414b7fe0	0x1414b7fe0	4C 8B CA 48 B8 75 6E AF 25 87 B8 CA 14
 function	Competition_RegulationTable_GetOrBlank	0x1414bb000	0x1414bb000	40 53 48 83 EC 20 B8 FF FF 00 00 44 0F B7 C2

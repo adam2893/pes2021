@@ -3321,3 +3321,13 @@ Track C, S1a (plan section 28).
   - The stats come from `Player_StatRating` (0x1415092B0): weighted rows of the table at 0x14297FB80 (59 rows: stat, field, kind, int weight). Kind 0 terms are averaged, kind 1 terms added, then 0.5 is added. Stat 8 is scaled by position kind and stat 0x12 by a ramp. The result is clamped to 40..99.
 - **Why not ported now.** The ratings need `Player_GetField` ids up to 0x6B (the 41 skills and the abilities), which the World's player model does not carry, plus the ML class 0x30. Nothing in the host reads the roles yet (no match engine), so they cannot move C2.
 - **What the port needs, when the match engine wants roles:** the role bytes in the World's team state (loaded from PlayerAssignment's role flags), the five float constants of `Player_StatRating`, `0x1414C0300` (not read), and the probe 52/58/60/61 formation dumps to check against (`+0x248..+0x251` for 659 teams). Plan section 28 keeps the item open, deferred to the match engine (milestone 11).
+
+## 2026-11-24: S1a, the lineup availability clause is the suspension check (Track C, static)
+
+- **`Lineup_PlayerAvailable` (0x14151D610, read again with its callees).** A player is available when:
+  - his record is valid and byte `+0x148` is 0;
+  - when `GameMode_ChecksSuspensionFirst` (0x14149F5E0) is true, `MatchSim_PlayerUnavailable` is false;
+  - when the match id is not 0xFFFF and one of his 15 discipline entries (`+0xF0`, 4 bytes each, u16 key first) has the match's competition key (0x1415139B0), `MatchSim_PlayerUnavailable` is false.
+- **`GameMode_ChecksSuspensionFirst` (0x14149F5E0, read).** True for game-mode kinds 13 to 19, 21, 22, 28 and 29 (the first int of the 16-byte `GameModeTable` row of the mode manager's +0xF0), and for kind 20 except mode 0x2F. Master League (mode 0x13) has kind 9, so it is false.
+- **`MatchSim_PlayerUnavailable` (0x14151DB10, read).** In game modes 30 to 34, 36, 38 and 39 (mask 0xD7C0000000) a suspension count (bits 27-29) in the player's key-0 entry makes him unavailable. Otherwise, for a real match, the player is looked up on both sides' rosters, and the bits 27-29 of his entry for the match's competition decide.
+- **Meaning for the port (probable).** In Master League the clause drops a player who is suspended in the competition of the match being lined up. Calls with match id 0xFFFF skip it: the creation rebuild, and the `Team_Squad_RemovePlayer` repairs that pass 0xFFFF (FINDINGS 2026-11-23). So the creation replay and the C2 repairs are unaffected. The host keeps no cards or suspensions (plan section 28, G3 P2 "player +0xF0 discipline block"), so the clause waits for that subsystem. The `match_day.h` availability comment now states it as a shortcut.

@@ -162,7 +162,7 @@
 0x14151bf40	Competition_Tie_AwayGoals	guess	no	used by MatchSim_ResultAllowed as the away-goals tie-break; not read
 0x141509250	Competition_Tie_FirstLegGoals	guess	no	(match id, side) -> first-leg goals; side 1 = this match home side; not read
 0x141331480	MatchSim_PickSubstitute	guess	no	picks the bench player for a substituted slot from the sorted bench by the slot position code; not read
-0x14151db10	MatchSim_PlayerUnavailable	guess	no	(player id, match id) check that removes a player from the bench pool; not read
+0x14151db10	MatchSim_PlayerUnavailable	probable	no	(suspension check) read 2026-11-24: in game modes 30-34, 36, 38, 39 (mask 0xD7C0000000 on the mode manager +0xF0) a suspension count (bits 27-29) in the player's key-0 discipline entry (+0xF0, 15 x 4 bytes) makes him unavailable; otherwise, for a real match (id not 0xFFFF), the entry for the match competition (0x1415139B0) of a player on either side's roster decides; not modes 0x13 (ML)
 0x141508690	MatchSim_PostMatchDraw	probable	no	ML only: r = Below(99); squad player (minutes 90 passed): r < 20 -> morale +1 (+0x13C bits 18-24, cap 100); others: morale -1 when r <= 29 (importance 0x14156FDB0 below 101) or r <= 14 (read; probe 36 fits)
 0x1414ff0e0	Team_AutoSelectLineup	probable	no	called by MatchSim_BuildSquads before every CPU match when team +0x41D == 0xFF (658 of 659 teams in probe 33): rebuilds the formation slot map; no xorshift draws (probe 33); not read
 0x141333420	MatchSim_PickGoalEventPlayer	probable	no	flag 1: scorer from the top 5 of the key-sorted list, weights max(T1[i], key - base); flag 0: assist with T2, scorer band skipped, band 4 = none; one Below each (read 2026-11-06)

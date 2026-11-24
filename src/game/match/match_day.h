@@ -20,7 +20,9 @@ struct SimPlayer {
   std::array<int32_t, pes::team::kGetters> g{};  // Player_GetField ids 0..0x28
   int cond = 2;           // +0x147 & 7, condition level
   int stamina = 100;      // +0x146 & 0x7F
-  bool available = true;  // +0x148 byte == 0
+  // +0x148 byte == 0 (Lineup_PlayerAvailable). shortcut: in Master League the game also drops a player suspended (+0xF0 discipline
+  // entry of the match's competition, bits 27-29) for a real match; the host has no discipline state, add it with the discipline subsystem.
+  bool available = true;
   bool post_draw = true;  // +0x14A bit 0 clear: MatchSim_PostMatch draws for this player
   int flag(int raw_pos) const;  // playable flag for a raw position code (table 0x142978F90)
 };

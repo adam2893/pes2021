@@ -3300,3 +3300,8 @@ Track C, S1a (plan section 28).
 - **Open (P2):**
   - an install whose system save saw players that a later delete list removes, or edited data with a deleted player on a roster, needs the system save itself;
   - whether a new career clears the list first (the `OwnerData50_Reset` caller) is not read.
+
+## 2026-11-24: S1a, the season-event "last bump date" is the invalid date (Track C, static)
+
+- **Read (probable).** The global 0x1437F47F8, named `Competition_SeasonEvents_LastBumpDate` on 2026-11-03, is written only by a static initializer (0x140222210: `or dword, 0xFFFF`, then `mov word [+2], 0`). A scan of every rip-relative operand in the code sections finds about 1,450 sites; all the others read it. So it is the invalid date (u16 year 0xFFFF, month 0, day 0), renamed `Date_Invalid`. This fits its other uses: loan drops, the cleared match record and the empty calendar slot store it as "no date", and every dump holds 0xFFFF.
+- **Effect.** `Competition_SeasonEvents_Load` (0x14157E850) bumps key-13 rows when today differs from `Date_Invalid` and the year is 2020 or 2021. The year test already implies the first condition, so `apply_loader_year_bump` was exact; the shortcut marker in `season_select.h` is removed (plan section 28, G2 row resolved). No behaviour change.

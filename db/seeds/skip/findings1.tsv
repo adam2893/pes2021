@@ -115,3 +115,4 @@
 0x144acace0	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: Competition_Regulation_EntryKey of the regulation, 7 when 0x7B or more
 0x144b39840	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: true when 0x144B395D0 returns non-zero (not read); selects ICC_SelectEntrants over DrawRegulation69Pool
 0x14156b980	called by Competition_MLSetup_BuildRankings just before MLSetup_NormalizeLoanEnds; not read (probe 61 note, 2026-11-23)
+0x140222210	instruction site in a static initializer: or dword [Date_Invalid], 0xFFFF (with mov word [+2], 0 at 0x14022221A)

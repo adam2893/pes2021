@@ -37,7 +37,7 @@
 0x141300b47	site	Competition_Season_EventDriver@caller_ret	confirmed	no	return address on all 30 P4 hits; follows call 0x141315df0 at 0x141300b42 (FINDINGS 2026-11-03 P4)
 0x14298cb60	table	Competition_SeasonIncludeTable	confirmed	no	246 x 20 bytes; u16 regulation id at +0 (master + (group+1)*1024 for replicas, per FL), u32 event key at +16; the 91 captured include ids are an ordered subsequence (keys 0 and 3) (FINDINGS 2026-11-03 include list source)
 0x14298ca30	table	Competition_SeasonEventTable	probable	no	15 x 20 bytes {key, day, year, day2, year2}; day compared with the day counter edit+0x1642a1c; events 0 and 3 fire on day 181 (FINDINGS 2026-11-03 include list source)
-0x1437f47f8	global	Competition_SeasonEvents_LastBumpDate	guess	no	packed date compared before the key-13 year bump in Competition_SeasonEvents_Load; .data tail, runtime only (FINDINGS 2026-11-03 skeptic)
+0x1437f47f8	global	Date_Invalid	probable	no	the invalid date word (u16 year 0xFFFF, month 0, day 0): written only by the static initializer 0x140222210 (or low dword 0xFFFF, high word 0), read at about 1,450 code sites; formerly Competition_SeasonEvents_LastBumpDate (read 2026-11-24)
 0x14298ed80	table	Competition_Calendar_BigLeagueBase	confirmed	no	38 x 12 bytes {day, round, flags=2}, days 233..142; read by test and matched at run time (FINDINGS 2026-11-03 fixture dates)
 0x14298ef78	table	Competition_Calendar_Drop14	confirmed	no	12 round numbers dropped for leagues under 15 teams (FINDINGS 2026-11-03 fixture dates)
 0x14298ef58	table	Competition_Calendar_Drop16	confirmed	no	8 round numbers dropped for leagues under 17 teams (FINDINGS 2026-11-03 fixture dates)

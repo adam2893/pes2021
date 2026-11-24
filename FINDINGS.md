@@ -3338,3 +3338,15 @@ Track C, S1a (plan section 28).
 - **Change.** `build_creation_formations` step 4 (the setup's loan returns) now runs `match::repair_lineup_slots` (mode 1, cap 0x17) on the user club's kept map. Other clubs keep the mode 3 rebuild. Both now apply the more-than-10 threshold. `+0x257` is taken as 0, which means mode 1 (shortcut: the byte is not modelled).
 - **Check (probe 52 run 1, `career_formations_test`).** Full maps 553 of 555 (were 552): the user club 101 now matches in all 40 slots. The two that differ are the K3 residual-roster clubs. The floor is raised to 553. XIs are unchanged at 553 of 555.
 - **Not changed.** The in-season `squad.h` `roster_add` still places the new player in the first free slot and runs no rebuild (fidelity "free"). Porting the add rebuild there moves C2 and needs a baseline proposal.
+
+## 2026-11-24: S1a, the two K3 residual-roster players are the loan-end normalisation (Track C, dumps)
+
+- **Players 61470 and 117642**, the only creation roster differences left (they cost the two remaining XIs and full maps on probe 52):
+  - in Player.bin both have their loan end equal to their contract end: 61470 2020-12-31 (owner 2285), 117642 2021-12-31;
+  - at BuildSeason entry (probe 58, `edit58_bs.bin`) the contracts are 2020-08-31 and 2021-08-31. The setup's contract remap turned each December contract into August of the same year.
+- **`MLSetup_NormalizeLoanEnds` (0x141574A20, read 2026-11-23) gives both outcomes:**
+  - 117642: 2021-12-31 is after 2021-08-31, so the end steps back to 2020-12-31, as in the dump;
+  - 61470: 2020-12-31 is after 2020-08-31, so the end steps back to 2019-12-31. That is before the season start 2020-08-01, so with the setup flag the loan is dropped: the dump has his loan flag clear and the end `Date_Invalid`, and he returns to his owner.
+
+  **probable** (the rule is confirmed on 145 of 145 kept loans; the drop branch is read, and this is its first observed case).
+- **Consequence.** The residuals are not a separate mechanism. They close with the loan-end port, which waits for the setup's contract remap (K7). Plan section 28's K3/K4 row is reassigned to K7. A test of the drop branch is possible once constructor contracts are real.

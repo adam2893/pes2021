@@ -3305,3 +3305,19 @@ Track C, S1a (plan section 28).
 
 - **Read (probable).** The global 0x1437F47F8, named `Competition_SeasonEvents_LastBumpDate` on 2026-11-03, is written only by a static initializer (0x140222210: `or dword, 0xFFFF`, then `mov word [+2], 0`). A scan of every rip-relative operand in the code sections finds about 1,450 sites; all the others read it. So it is the invalid date (u16 year 0xFFFF, month 0, day 0), renamed `Date_Invalid`. This fits its other uses: loan drops, the cleared match record and the empty calendar slot store it as "no date", and every dump holds 0xFFFF.
 - **Effect.** `Competition_SeasonEvents_Load` (0x14157E850) bumps key-13 rows when today differs from `Date_Invalid` and the year is 2020 or 2021. The year test already implies the first condition, so `apply_loader_year_bump` was exact; the shortcut marker in `season_select.h` is removed (plan section 28, G2 row resolved). No behaviour change.
+
+## 2026-11-24: S1a, the lineup captain and set-piece roles read; port deferred (Track C, static)
+
+- **Where they live (read, `Team_AutoSelectLineup` 0x1414FF0E0).** The wrapper copies the formation record into the lineup context and back:
+  - captain: record `+0x251`, context `+0`;
+  - six roles: record `+0x248..+0x24D`, context `+4..+0x18` (one int each);
+  - tactic block 0: context `+0x1C` (its first 11 bytes are the kind-0 position codes);
+  - slot map: context `+0xBC`.
+- **`Lineup_FinaliseA` (0x141500A60), the captain.** The captain is kept when he is in the XI and available (the availability byte at +0x3B68 of the player context). Otherwise the available XI player with the highest `Lineup_CaptainScore` (0x1415099A0) takes it: the first maximum wins, and the first XI entry is the default. The score is clamp(40, 99) of a byte: int(15·f(0x5C) + 5·f(0x5E) − int((f(0x27) + 1)·−0.05) + 4·min(f(0x30), 7) + (age − 25)·1.5) + 30, where f is `Player_GetField`.
+- **`Lineup_FinaliseB` (0x141500D30), roles 0 to 5.**
+  - A holder in the XI is kept, but role 2 is re-picked when it equals role 1.
+  - Otherwise the role goes to the available XI player with the highest `Lineup_RoleScore` (0x14150FD00). For roles 1 to 5 a goalkeeper slot (position code 0) scores 1.
+  - `Lineup_RoleScore` maps role 0 to stat 0xD, roles 1 and 2 to 0x14, roles 3 and 4 to 0x15, and role 5 to 0x16; each score is at least 40.
+  - The stats come from `Player_StatRating` (0x1415092B0): weighted rows of the table at 0x14297FB80 (59 rows: stat, field, kind, int weight). Kind 0 terms are averaged, kind 1 terms added, then 0.5 is added. Stat 8 is scaled by position kind and stat 0x12 by a ramp. The result is clamped to 40..99.
+- **Why not ported now.** The ratings need `Player_GetField` ids up to 0x6B (the 41 skills and the abilities), which the World's player model does not carry, plus the ML class 0x30. Nothing in the host reads the roles yet (no match engine), so they cannot move C2.
+- **What the port needs, when the match engine wants roles:** the role bytes in the World's team state (loaded from PlayerAssignment's role flags), the five float constants of `Player_StatRating`, `0x1414C0300` (not read), and the probe 52/58/60/61 formation dumps to check against (`+0x248..+0x251` for 659 teams). Plan section 28 keeps the item open, deferred to the match engine (milestone 11).

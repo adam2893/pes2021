@@ -617,13 +617,16 @@ function	Lineup_GetPositionList	0x141505be0	0x141505be0	48 83 EC 28 4C 8B 11 4C 
 function	Player_AddFame	0x141508630	0x141508630	48 85 C9 74 ?? 8B 81 3C 01 00 00 44 8B C0
 function	MatchSim_PostMatchDraw	0x141508690	0x141508690	40 55 57 41 56 41 57 48 8B EC 48 83 EC 48
 function	Competition_Tie_FirstLegGoals	0x141509250	0x141509250	48 89 5C 24 08 57 48 83 EC 20 48 63 FA E8 ?? ?? ?? ??
+function	Player_StatRating	0x1415092b0	0x1415092b0	40 55 41 56 48 83 EC 58 44 8B 05 ?? ?? ?? ??
 function	Position_GroupIndex	0x141509930	0x141509930	8B 01 BA 03 00 00 00 FF C8 83 F8 0B
+function	Lineup_CaptainScore	0x1415099a0	0x1415099a0	40 53 56 57 48 83 EC 30 48 8B 41 2C
 function	Competition_Regulation_GetLeagueValue	0x14150b7d0	0x14150b7d0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00
 function	Competition_Regulation_GetEntryKeys	0x14150c930	0x14150c930	48 89 5C 24 20 66 89 4C 24 08 55 57
 function	Competition_Regulation_GetType	0x14150d2b0	0x14150d2b0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B C8 48 69 D1 14 03 00 00 66 46 39 94 0A 9C 2E C1 00 74 ?? FF C0 41 3B C0 72 ?? B8 07 00 00 00
 function	Team_ClassOfKind	0x14150d4c0	0x14150d4c0	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 13
 function	Club_FanCount	0x14150e950	0x14150e950	89 4C 24 08 55 53 56 57 41 55 41 56 41 57 48 8B EC 48 83 EC 50
 function	Player_CreationFame	0x14150ec40	0x14150ec40	40 53 48 83 EC 40 48 8B D9 8B 0D ?? ?? ?? ??
+function	Lineup_RoleScore	0x14150fd00	0x14150fd00	48 83 EC 28 48 63 02 83 F8 06 0F 87 ?? ?? ?? ??
 function	Competition_Team_FirstLeagueRegulation	0x141510160	0x141510160	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 20 4C 8B E1 E8 ?? ?? ?? ??
 function	Competition_Team_GetLeagueRegulation	0x141510280	0x141510280	48 89 4C 24 08 41 54 41 55 41 56 48 83 EC 40
 function	Competition_Tie_FirstLegMatchId	0x141510b30	0x141510b30	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 8B F9 E8 ?? ?? ?? ?? 8B CF

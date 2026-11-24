@@ -1,0 +1,39 @@
+# Emulation oracle (research tooling)
+
+Runs single functions of the pinned PES2021.exe under Unicorn on captured game state, and compares them with our C++ on the same state.
+Nothing here is linked by `src/engine`, `src/game` or the host. Outputs and captures stay in `private-reference/` (never committed).
+Results and measurements: `docs/oracle-poc-2026-11-24.md`.
+
+Build the driver with `cmake -S . -B build -DPES_RESEARCH_TOOLS=ON && cmake --build build -j2 --target oracle_prod`. It is off by
+default, so ordinary builds and ctest never compile `research/`. Run a spec with `python3 -I src/tools/oracle/<spec>.py <exe> build/oracle_prod`.
+
+Use it for functions whose inputs are EditData, owner objects and the generator: pure or nearly pure logic. It is not a replacement
+for VM captures. Chain-level questions (what state a function actually saw in the game) need a capture at that point.
+
+| File | Role |
+|---|---|
+| `pesemu.py` | The runner: exe image, captures, defined values with their evidence, import models, allocator replacement, ABI calls, footprint |
+| `state.py` | Captured states (EditData at its captured base, owner objects) and values known from reading static initialisers |
+| `prod_driver.cpp` (`oracle_prod`) | Production and research C++ on a dump-loaded state, through the production EditData adapter |
+| `spec_club_strength.py` | `Team_ComputeStrength` vs `club_strength` (+ adapter check through the game's `Player_GetField`), mutations |
+| `spec_autoselect.py` | `Team_AutoSelectLineup` on the probe 56 snapshot; `--old` compares with `src/tools/oracles/emu_autoselect.py` |
+| `spec_contract_remap.py` | K7 function level: remap loop 1 and `MLSetup_NormalizeLoanEnds` vs `research/k7`, mutations |
+| `spec_contract_chain.py` | K7 chain level: the port on the setup's own inputs vs the probe 61 BuildSeason-entry capture |
+
+## Rules the runner enforces
+
+- Memory comes from the exe file, from captures, or from `define(..., evidence)`. Reading anything else stops the run. This covers
+  uncaptured `.bss`, undefined bytes of a synthetic object, and unmapped memory. No default is invented.
+- Imports are stubs. `memset`, `memcpy`, `memmove` and `memcmp` are carried out. `powf` is carried out only where C17 F.10.4.4 fixes the
+  result (an exponent of ±0, or a base of 1); other arguments are refused and counted. Any other import stops the run unless a spec
+  supplies a justified handler (for example `qsort` with one comparator whose order is total).
+- Relocated `.impdata` code is never executed (CLAUDE.md hard rule).
+- MXCSR is Unicorn's 0x1F80. That is the Windows x64 ABI default, not a captured value, and every result states it.
+- `.data` read from the file image (initial values, no runtime capture over them) is counted in the footprint as an assumption.
+- `footprint=False` (fast mode) keeps the same stop rules. It does this with hooks on the unknown ranges only.
+
+## Adding a function
+
+Write a spec. It should map the capture (`state.py`), define each value the run stops on together with its evidence, call the function,
+and compare it with the production or research C++ through `oracle_prod`. Validate the adapter separately: either through the game's
+own accessors under emulation, or with a decode/encode round trip.

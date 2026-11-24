@@ -430,3 +430,13 @@ set_tests_properties(cpk_golden ftex_golden pesdb_golden season_host groups_host
 set_tests_properties(cpk_unit ftex_unit vfs_unit pesdb_unit foul_severity foul_severity_ml2 fixtures ml_squads group_draw knockout_draw worldcup_draw
                      match_sim filing condition transfer_model condition_boost development ml_calendar club_money squad PROPERTIES LABELS unit)
 set_tests_properties(names_cover_findings PROPERTIES LABELS naming)
+
+# Research oracle driver (src/tools/oracle): production functions on dump-loaded state, for the emulation oracle's comparisons.
+# A tool only; no production target links it. Off by default: configure with -DPES_RESEARCH_TOOLS=ON to build it.
+option(PES_RESEARCH_TOOLS "Build research-only tools (oracle_prod, research/)" OFF)
+if(PES_RESEARCH_TOOLS)
+  add_executable(oracle_prod src/tools/oracle/prod_driver.cpp research/k7/contract_remap.cpp research/k7/record_io.cpp
+                 src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+  target_include_directories(oracle_prod PRIVATE src/platform research/k7)
+  target_link_libraries(oracle_prod PRIVATE pes_game pes_engine)
+endif()

@@ -56,8 +56,9 @@ pes::team::RatingTables read_rating_tables(const std::string& exe) {
 
 CreationTables read_creation_tables(const std::string& exe) {
   CreationTables t;
-  const std::string keys = pe_read(exe, 0x1428BFAB0, 11 * 4), lists = pe_read(exe, 0x1428BFB20, 4 * 4);
-  if (keys.size() != 11 * 4 || lists.size() != 4 * 4) return t;
+  const std::string keys = pe_read(exe, 0x1428BFAB0, 11 * 4), lists = pe_read(exe, 0x1428BFB20, 4 * 4), keys13 = pe_read(exe, 0x1428BFAE0, 16 * 4);
+  if (keys.size() != 11 * 4 || lists.size() != 4 * 4 || keys13.size() != 16 * 4) return t;
+  for (size_t i = 0; i < 16; ++i) t.team_keys.push_back(int(int32_t(pe_u32(keys13, i * 4))));
   for (size_t i = 0; i < 11; ++i) t.extra_keys.push_back(int(int32_t(pe_u32(keys, i * 4))));
   for (size_t i = 0; i < 4; ++i) t.newface_lists.push_back(int(int32_t(pe_u32(lists, i * 4))));
   return t;

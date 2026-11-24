@@ -23,8 +23,9 @@ std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, co
 // (club_ranking_test). Empty on unreadable data.
 std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs, const std::string& exe);
 
-// True for a Team.bin id the Master League builds a record for (659 of the 669 Team.bin records; the 10 others are absent from every
-// ML dump read).
-bool is_ml_team(uint32_t team_id);
+// Every ML team record in MapTeam call order (Competition_MLSetup_BuildTeams, FINDINGS 2026-11-23 3A): ml::club_record_order over the 16
+// keys of the +0x7C == 0x13 branch (the clubs, then the nation keys 0-4), then teams 4971 and 5129 (0x14126E60F / 0x14126E64E). The ids
+// it holds are the teams the Master League builds (659 of the 669 Team.bin records on vanilla). Empty on unreadable data.
+std::vector<uint32_t> ml_team_records(const pes::vfs::Vfs& vfs, const std::string& exe);
 
 }  // namespace pes::platform

@@ -15,9 +15,6 @@
 
 namespace pes::platform {
 
-// shortcut: ML team set = Team.bin minus the 10 teams absent from the probe 22 dump (659 teams); upgrade when the
-// ML team-map code is read
-static const std::set<uint32_t> kNotMl = {140, 2469, 2696, 2703, 2704, 65831, 65846, 69630, 70709, 70931};
 
 std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const std::string& exe, size_t* over_cap, uint32_t ml_date) {
   const auto tables = read_rating_tables(exe);
@@ -36,10 +33,8 @@ std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const st
     in.rosters = std::move(ids);
     in.ml_date = ml_date;
     for (const auto& p : players) in.players.push_back({p.id, p.loan_owner, p.loan_end, rating[p.id]});
-    const auto tb = vfs.read("common/etc/pesdb/Team.bin");
-    std::set<uint32_t> ml;
-    for (const auto& t : pesdb::parse_teams(tb.data(), tb.size()))
-      if (!kNotMl.count(t.id)) ml.insert(t.id);
+    const auto recs = ml_team_records(vfs, exe);
+    const std::set<uint32_t> ml(recs.begin(), recs.end());
     // national = has CompetitionEntry rows and all of them in area-25 competitions (FIFA_WORLD_CUP, EURO, ...)
     const auto cb = vfs.read("common/etc/pesdb/Competition.bin");
     std::set<uint32_t> nat_comp;
@@ -90,9 +85,8 @@ std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, co
   return out;
 }
 
-bool is_ml_team(uint32_t team_id) { return !kNotMl.count(team_id); }
-
-std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs, const std::string& exe) {
+namespace {
+std::vector<uint32_t> mapped_teams(const pes::vfs::Vfs& vfs, const std::string& exe, bool nations) {
   const auto ct = read_creation_tables(exe);
   const auto et = career_entry_table(vfs, exe);
   if (!ct.complete() || et.key_teams.empty()) return {};
@@ -101,8 +95,16 @@ std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs, const std::strin
   for (const auto& t : pesdb::parse_teams(tb.data(), tb.size())) known.insert(t.id);
   const auto setup = pes::ml::build_creation_regulations(career_load_regulations(vfs, exe), read_kickoff_table(exe), et.key_teams, {},
                                                          read_regulation_rules(exe, vfs));
-  return pes::ml::club_record_order(setup, et.key_teams, ct.extra_keys,
-                                    [&](uint32_t id) { return known.count(id) && !kNotMl.count(id); });
+  auto out = pes::ml::club_record_order(setup, et.key_teams, nations ? ct.team_keys : ct.extra_keys,
+                                        [&](uint32_t id) { return known.count(id) != 0; });
+  if (nations)  // BuildTeams' last two MapTeam calls; the setup finds them through the entry lists, so a missing team is not mapped
+    for (uint32_t id : {4971u, 5129u})
+      if (known.count(id) && std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id);
+  return out;
 }
+}  // namespace
+
+std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs, const std::string& exe) { return mapped_teams(vfs, exe, false); }
+std::vector<uint32_t> ml_team_records(const pes::vfs::Vfs& vfs, const std::string& exe) { return mapped_teams(vfs, exe, true); }
 
 }  // namespace pes::platform

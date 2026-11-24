@@ -79,6 +79,13 @@ static void from_data(const char* data) {
   for (size_t i = 0; i < recs.size() && i < dumped.size(); ++i) same += recs[i] == dumped[i];
   std::printf("club records from files: %zu, equal to the dump: %zu of %zu\n", recs.size(), same, dumped.size());
   CHECK(recs == dumped);
+  // The whole ML team set from the MapTeam order: 659 teams, the clubs first, and the 10 Team.bin teams no ML dump holds left out
+  // (they were the dump-taken exclusion list until 2026-11-24).
+  const auto all = pes::platform::ml_team_records(vfs, std::string(data) + "/../PES2021.exe");
+  std::printf("ML team records from files: %zu\n", all.size());
+  CHECK(all.size() == 659 && std::equal(recs.begin(), recs.end(), all.begin()));
+  for (uint32_t id : {140u, 2469u, 2696u, 2703u, 2704u, 65831u, 65846u, 69630u, 70709u, 70931u})
+    CHECK(std::find(all.begin(), all.end(), id) == all.end());
   for (size_t i = 0; i < recs.size(); ++i) {
     const auto it = st.find(recs[i]);
     clubs.push_back({(recs[i] << 14) | uint32_t(i), it == st.end() ? 0 : it->second});

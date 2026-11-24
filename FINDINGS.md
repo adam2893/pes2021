@@ -3350,3 +3350,9 @@ Track C, S1a (plan section 28).
 
   **probable** (the rule is confirmed on 145 of 145 kept loans; the drop branch is read, and this is its first observed case).
 - **Consequence.** The residuals are not a separate mechanism. They close with the loan-end port, which waits for the setup's contract remap (K7). Plan section 28's K3/K4 row is reassigned to K7. A test of the drop branch is possible once constructor contracts are real.
+
+## 2026-11-24: S1a, the ML team set derived from the MapTeam order (Track C)
+
+- **Change.** `team_keys.cpp`'s exclusion list (the 10 Team.bin teams absent from the probe 22 dump: 140, 2469, 2696, 2703, 2704, 65831, 65846, 69630, 70709, 70931) is removed. The set is now `platform::ml_team_records`: the read MapTeam order (FINDINGS 2026-11-23, 3A), which is `ml::club_record_order` over the 16 keys of 0x1428BFAE0 (the +0x7C = 0x13 branch: 11 club keys, then the nation keys 0-4), followed by teams 4971 and 5129. `read_creation_tables` reads the 16 keys. `compute_team_keys` and `career_team_files` use the set, and `ml_club_records` no longer filters by the list.
+- **Check (`club_ranking_test`).** 659 records, the first 555 equal to the clubs (555 of 555 against the probe 23 dump), and none of the 10 old exclusions. So the 10 teams fall out of the mechanism itself.
+- **Still a shortcut** (unchanged, `regulation_setup.h`): the user club's own MapTeam call when no league holds it, the +0x1789468 skip and the variant ranking. They belong to the Original Lineup work (probe 62).

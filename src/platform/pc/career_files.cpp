@@ -215,8 +215,10 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   const auto recs = ml_club_records(vfs, exe);
   const std::set<uint32_t> club_ids(recs.begin(), recs.end());
   for (uint32_t id : recs) out.clubs.push_back(file(*by_id.at(id)));
+  const auto all = ml_team_records(vfs, exe);
+  const std::set<uint32_t> ml(all.begin(), all.end());
   for (const auto& t : teams)
-    if (is_ml_team(t.id) && !club_ids.count(t.id)) out.others.push_back(file(t));
+    if (ml.count(t.id) && !club_ids.count(t.id)) out.others.push_back(file(t));
   for (const auto& t : pes::ml::build_teams(out.clubs, out.others, out.league_keys, 0).teams) out.record_order.push_back(t.handle >> 14);
   return out;
 }

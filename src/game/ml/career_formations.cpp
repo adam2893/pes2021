@@ -63,8 +63,22 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
       if (!is_club_team(t) || (t.handle >> 14) == owner) continue;
       if (repair_remove(t, x->second)) { rep.last_step[size_t(&t - work.data())] = FormationReport::kRepair; break; }
     }
-    roster_add(work[o->second], x->second);
-    rebuild(work[o->second], 0x17);
+    // Team_Squad_AddPlayer: append (no slot byte written), then with more than 10 players Team_AutoSelectLineup, mode 1 on the kept map
+    // for the user's team (formation +0x257, taken as 0: shortcut, the byte is not modelled; 0 means mode 1), mode 3 for the others.
+    Team& add = work[o->second];
+    const auto kept = add.slots;
+    roster_add(add, x->second);
+    if (add.user) {
+      add.slots = kept;
+      if (add.roster.size() > 10) {
+        std::array<int, 40> map;
+        for (size_t h = 0; h < 40; ++h) map[h] = kept[h] == squad_detail::kEmpty ? -1 : int(kept[h]);
+        const auto s = pes::match::repair_lineup_slots(sim_team(w, add), in.rating, map, 0x17);
+        for (size_t h = 0; h < 40; ++h) add.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
+      }
+    } else if (add.roster.size() > 10) {
+      rebuild(add, 0x17);
+    }
     rep.last_step[o->second] = FormationReport::kAddRebuild;
     ++rep.returns;
   }

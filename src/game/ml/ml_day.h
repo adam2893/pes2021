@@ -120,7 +120,10 @@ struct Match {
   int home_goals = -1, away_goals = -1;
   pes::competition::MatchGoals goals;  // full result once simulated (extra time and penalties too)
   // Set by file_match (the filing draws of Competition_Calendar_FileMatchOnDay); loaded records leave them unset.
-  int hour = -1, minute = -1, venue = -1;
+  int hour = -1, minute = -1;
+  // Record +0x12. 0 where no venue draw wrote it: Competition_MatchRecord_Clear (0x140AF1ED0) zeroes the record and FileMatchOnDay writes
+  // +0x12 only when VenueNeeded (read 2026-11-22; all 13,000 free records of probes 58 and 59 hold 0).
+  int venue = 0;
   bool night = false;
   bool played = false;      // simulated by run_day
   bool recorded = false;    // the loaded record already holds a result (+4 bit 30); goals are then loaded too

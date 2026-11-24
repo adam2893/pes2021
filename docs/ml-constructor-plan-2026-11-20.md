@@ -855,7 +855,7 @@ Nothing was changed while building this inventory.
 | G1 constructor setup | P1 | `ranking.nation` | dump-sourced (rule ported, strengths need national squads) | K4 national squads | yes | open |
 | G1 constructor setup | P1 | `squad_meter` | dump-sourced | K7 | yes | assign K7 |
 | G1 constructor setup | P1 | `src/game/ml/career_budgets.h:41` | budget squad from user clubs of probe 52 only | K2 budgets | yes | **resolved 2026-11-22**: replaced by the read rule (ml::budget_squad over the setup World); marker removed |
-| G1 constructor setup | P1 | `src/game/ml/career_formations.cpp` `remove_and_repair` | mode-1 rebuild not read (132 of 137 XIs) | K4 formations | yes | **ported 2026-11-23** (`match::repair_lineup_slots`, mode-aware scoring and variant rule): probe 63 4 of 4 natively (40 of 40), probe 52 loss repairs 137 of 137 XIs and full maps, C2 identical. Open: the in-season `squad.h` refill (Step B, changes C2), the availability clause `MatchSim_PlayerUnavailable` (read 2026-11-24: the suspension check of the discipline block for a real match; no effect at creation or repairs, match id 0xFFFF; waits for the discipline subsystem), the role bytes (+0x248..+0x251) set by Lineup_FinaliseA/B (read 2026-11-24, port deferred to the match engine: needs skill fields in the World), the AddPlayer mode-1 path (kind-3 record; **creation step ported 2026-11-24**, user club 101 full map exact, probe 52 553 of 555; in-season roster_add rebuild still open, moves C2) |
+| G1 constructor setup | P1 | `src/game/ml/career_formations.cpp` `remove_and_repair` | mode-1 rebuild not read (132 of 137 XIs) | K4 formations | yes | **ported 2026-11-23** (`match::repair_lineup_slots`, mode-aware scoring and variant rule): probe 63 4 of 4 natively (40 of 40), probe 52 loss repairs 137 of 137 XIs and full maps, C2 identical. Open: the in-season `squad.h` refill (Step B, changes C2), the availability clause `MatchSim_PlayerUnavailable` (read 2026-11-24: the suspension check of the discipline block for a real match; no effect at creation or repairs, match id 0xFFFF; waits for the discipline subsystem), the role bytes (+0x248..+0x251) set by Lineup_FinaliseA/B (read 2026-11-24, port deferred to the match engine: needs skill fields in the World), the AddPlayer mode-1 path (kind-3 record; **creation step ported 2026-11-24**, user club 101 full map exact, probe 52 553 of 555; in-season roster_add rebuild assigned to S1b by decision 2026-11-24, with its own exe-derived port and divergence audit, moves C2). Roles: assign match engine; not implemented |
 | G1 constructor setup | P1 | `src/game/ml/career_formations.h:43` | +0x1795D25 calendar flag taken as true | K8 calendar | yes | assign K8 (calendar-type read) |
 | G1 constructor setup | P1 | `src/game/ml/career_squads.cpp:65` | loan end moved to the half-year close (fit 144 of 145) | K3 squads | yes | **writer identified 2026-11-23 (probe 61)**: MLSetup_NormalizeLoanEnds 0x141574A20, rule 145 of 145 with the dump contracts; port blocked on the setup's contract remap (file contracts: 118 of 145; constructor contracts are a K7 placeholder) |
 | G1 constructor setup | P1 | `src/game/ml/career_teams.cpp:51` | stadium id 0 becomes 29 | K2 teams | yes | **resolved 2026-11-23**: ported (platform::stadium_list, ml::team_stadium); team.stadium 659 of 659; code-derived |
@@ -863,8 +863,8 @@ Nothing was changed while building this inventory.
 | G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:68` | extra-team branch, order within a key, no team-variant ranking | K3 population | yes | **partly resolved 2026-11-22**: the 0x12 branch read (port is code-derived); 0x13/0x14 and default branches open (no captured career uses them) |
 | G1 constructor setup | P1 | `src/platform/pc/career_files.cpp:89` | deleted set = PlayerDeleteList.bin only | K3 population | yes | partly resolved 2026-11-23: layout read (u32 ids +0x153E4, u16 count +0x33CF4; the list un-deletes ids); probe 61 contents = Player.bin minus PlayerDeleteList.bin (no effect on vanilla); **writer read 2026-11-24**: SystemData_SeenPlayers_Append 0x1414E2DD0 appends (players not deleted) plus roster members to a system-save list kept over the install's life; no vanilla deleted id is on a roster, so the port equals a fresh save; reading the system save stays open (P2: edited data, older saves) |
 | G1 constructor setup | P1 | `src/platform/pc/construct_world.cpp:94` | creation date fixed to 2020-07-01 (August start) | K8 calendar | yes | assign K8: the user league calendar type |
-| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp` `ml_club_records` | vanilla club order inferred from dumps | K2 teams | yes | **replaced 2026-11-23** by `ml::club_record_order` (`regulation_setup.cpp`): MapAllTeams lists then the club extra keys, base-id skip; 555 of 555 on probe 23 (club_ranking), C2 identical. Still a shortcut: the user club's own MapTeam call when no league holds it, the +0x1789468 skip and the variant ranking (Original Lineup, probe 62) |
-| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:16` | ML team set = Team.bin minus 10 teams (from a dump) | K2 teams | yes | **ported 2026-11-24**: platform::ml_team_records (club_record_order over the 16 keys, then 4971 and 5129) gives the 659 teams and drops the 10 exclusions by itself; the dump list is removed; user-absent step not exercised (Original Lineup) |
+| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp` `ml_club_records` | vanilla club order inferred from dumps | K2 teams | yes | **replaced 2026-11-23** by `ml::club_record_order` (`regulation_setup.cpp`): MapAllTeams lists then the club extra keys, base-id skip; 555 of 555 on probe 23 (club_ranking), C2 identical. Still a shortcut: the user club's own MapTeam call when no league holds it, the +0x1789468 skip and the variant ranking; assign K9 (section 31, probe 62) |
+| G1 constructor setup | P1 | `src/platform/pc/team_keys.cpp:16` | ML team set = Team.bin minus 10 teams (from a dump) | K2 teams | yes | **ported 2026-11-24**: platform::ml_team_records (club_record_order over the 16 keys, then 4971 and 5129) gives the 659 teams and drops the 10 exclusions by itself; the dump list is removed; user-absent step not exercised: assign K9 (section 31) |
 | G1 constructor setup | P1 | `team.roster / team.slots / player loans` | K3/K4 gaps: 104 rosters, 233 slot maps, 2 loans differ from the dump | K3/K4 | yes | **explained 2026-11-24**: the 2 residual players (61470 dropped, 117642 end moved) are MLSetup_NormalizeLoanEnds on the remapped contracts; assign K7 with the loan-end port ; the 104 non-club rosters wait for the national squad pick (K4, not ported); club maps are 553 of 555 on probe 52 |
 | G1 constructor setup | P2 | `src/engine/formats/pesdb/pesdb.h:67` | team class bits chosen among candidates | K2 teams | yes | resolved 2026-11-22 (Pesdb_LoadTeams read, e6aac57): remove the stale marker |
 | G1 constructor setup | P2 | `src/game/competition/club_ranking.h:130` | heap fallback not verified | K2 ranking | yes | open |
@@ -884,12 +884,12 @@ Nothing was changed while building this inventory.
 | G3 creation build | P1 | `src/game/competition/fixtures.h:117` | knockout override lists, double byes, final rules | competition library | yes | **reclassified P2 2026-11-24**: no Master League creation regulation reaches them (58 entered regulations exact on probes 58-60); open for other modes and edited data |
 | G3 creation build | P1 | `src/game/competition/league_order.h:63` | pre-sorts not ported | competition library | yes | **reclassified P2 2026-11-24**: the Master League path (game kind 9) is the value-descending sort, which creation_entrants and season_lists run before draw_pots; regulation 0x30 and the pot_sort_kind sorts are other modes |
 | G3 creation build | P1 | `src/game/competition/league_order.h:72` | team-rating key supplied by the caller | competition library | yes | **resolved for ML 2026-11-24**: the ML callers supply season_team_keys (best-11 rating); the library keeps the key as a parameter |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:123` | Helper54510 user-club skip flag | K6b entrants | yes (read); verification needs an edited capture | open: Original Lineup branch only (flag written by MenuModeStartType_ApplyChoice 0x140B88380; FINDINGS 2026-11-23); with the Original Lineup work |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:123` | Helper54510 user-club skip flag | K6b entrants | yes (read); verification needs an edited capture | assign K9 (section 31): Original Lineup branch only (flag written by MenuModeStartType_ApplyChoice 0x140B88380; FINDINGS 2026-11-23) |
 | G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:139` | association limit and league-association drop | K6b entrants | yes (read); verification needs an edited capture | reclassified P2 (modded data): data-fixed, not triggered on three careers |
 | G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:213` | super-cup source check and fix-ups | K6b entrants | yes (read); verification needs an edited capture | reclassified P2 (modded data): data-fixed, every key club present |
-| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:224` | reg 7 filters and fill | K6b entrants | yes (read); verification needs an edited capture | open: UEFA filter data-fixed (P2); user skip and rank fill: Original Lineup branch only; with the Original Lineup work |
+| G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:224` | reg 7 filters and fill | K6b entrants | yes (read); verification needs an edited capture | UEFA filter data-fixed (P2); user skip and rank fill: assign K9 (section 31), Original Lineup branch only |
 | G3 creation build | P1 | `src/game/ml/creation_entrants.cpp:248` | ICC eligibility zone 3 not read | K6b entrants | yes | **resolved 2026-11-23** (code-derived): IccEligible ported; zone-3 path unexercised |
-| G3 creation build | P1 | `src/game/ml/season_creation.cpp:67` | Match::venue defaults to -1 outside creation (game: 0) | day loop records | yes | open: needs approval of a C2 baseline change |
+| G3 creation build | P1 | `src/game/ml/season_creation.cpp:67` | Match::venue defaults to -1 outside creation (game: 0) | day loop records | yes | **resolved 2026-11-24** (approved C2 change; section 30): default 0 host-wide, creation loop removed |
 | G3 creation build | P1 | `user_region groups 2, 4, 5, 6` | read and unit-tested, no career reference | K1 population | needs a career dump of another confederation | open (verification only) |
 | G3 creation build | P2 | `"a builder with no record fails"` | OnCompetitionEntered for types 1/3 only when records were filed | K6e | yes | **resolved 2026-11-23** (code-derived): builders succeed when the regulation exists; special group builders and the override path not read |
 | G3 creation build | P2 | `LinkRounds round-1 bye branch, 0x14134A540 split byte` | not ported, no effect at creation | K6e | yes | open |
@@ -938,7 +938,7 @@ Nothing was changed while building this inventory.
 | G4 day loop | P2 | `src/game/ml/ml_day.cpp:191` | interim post-match write | day loop (ml_day) | yes | open (moves C2; needs approval per change) |
 | G4 day loop | P2 | `src/game/ml/player_event.cpp:32` | heap-sort fallback as stable_sort | player events | yes | keep (unreachable under 127) |
 | G4 day loop | P2 | `src/game/team/dev_sample.h:5` | user flag passed instead of a handle compare | day loop | yes | open |
-| G5 season switch | P0 | `src/game/ml/winter_switch.cpp:56` | winter switch draws, user club untouched, contracts unchanged | winter switch | yes | open: the winter switch draws are not the game's |
+| G5 season switch | P0 | `src/game/ml/winter_switch.cpp:56` | winter switch draws, user club untouched, contracts unchanged | winter switch | yes | assign S1b (decision 2026-11-24): the winter switch draws are not the game's; not implemented |
 | G5 season switch | P1 | `src/game/ml/continental_next.cpp:27` | incomplete league gives its stored list | continental lists | yes | open: port FUN_141546C70 branch |
 | G5 season switch | P1 | `src/game/ml/season_lists.cpp:192` | split group stage not filed by the day driver | season lists | yes | open: port Competition_Playoff_BuildSplit |
 | G5 season switch | P1 | `src/game/ml/season_switch.cpp:375` | contract month from other players of the club | K8 calendar | yes | assign K8 (league calendar) |
@@ -1050,3 +1050,67 @@ Approval needed before any VM time.
 
 **Result (probe 61, run 2026-11-23; FINDINGS 2026-11-23):** Club Team Lineup, club 102. Creation build exact on the constructed World. 3A writer identified (rebuild from the setup vector; positions 0-479 confirmed, 480-658 not read). 3B loan-end writer identified, rule 145 of 145 on three careers. 3D stadium source identified, rule 659 of 659. 3C owner word 0x16 confirmed, deleted-list layout open. 3B lineup mode 1 not captured (filter bug). No constructor change until reviewed.
 
+
+## 30. S1a completion criteria and closure (2026-11-24)
+
+**Scope of S1a.** S1a is the standard constructor: a Club Team Lineup career (EditData +0x17893F4 = 1) on vanilla data, built natively from the game files and the pinned exe up to BuildSeason. Its work list is the P0 and P1 rows of section 28 in groups G1 to G3, plus the venue default (G3) and the winter switch draws (G5) that section 28 step 1 and 5 named.
+
+**Completion criteria.** S1a closes when every one of those rows is in one of these states, and the gates hold:
+1. *resolved*: ported from the read code (code-derived), with its check named in the row; or
+2. *keep / reclassified P2*: the row records why the standard constructor does not reach it on vanilla data; or
+3. *assigned*: the row names the milestone that owns it (K7, K8, K9, S1b, the match engine, the discipline subsystem) and the dependency that blocks it. An assigned row is **not implemented**. Its shortcut marker stays in the code until that milestone ports it.
+
+Gates, all required at closure:
+- full ctest with PES_DATA and PES_PRIVATE set: every test passes;
+- `check_names`: 0 gaps;
+- the C2 five-season audit: byte-identical to the recorded baseline, or changed only by an approved change whose before/after diff is recorded (as the venue default below);
+- the creation build on the constructed World: exact on probes 58, 59 and 60 (ctest `creation_constructed` and the probe 60 test).
+
+**Status at closure (2026-11-24): S1a closed.** All criteria hold. Resolved in S1a: the team set and club order, the regulation owner word, the year-bump date, the stadium fallback and available set, the budget squad and probe 60 wage, the formations' mode 1 and the user-club add path at creation, the deleted-list writer, ICC eligibility, the competition-library rows (P2 or resolved for ML), and the venue default (below).
+
+**Venue default (approved 2026-11-24, conditional on the exe).** `Match::venue` now defaults to 0 host-wide; the creation-only loop is removed. Evidence (FINDINGS 2026-11-22, confirmed): `Competition_MatchRecord_Clear` 0x140AF1ED0 zeroes the record, `Competition_Calendar_FileMatchOnDay` writes +0x12 only when `Competition_Match_VenueNeeded` holds, and all 13,000 free records of probes 58 and 59 hold 0. Semantics: no host code reads `venue` except the state writer and the world diff, so the change can move only the serialized state. Regression check (C2 five seasons): metrics byte-identical; state differs only in the `matches` hashes (19 checkpoints, and the `all` hash that includes them). Divergence check: the old code with an unset venue (−1) saved as 0 gives a state file byte-identical to the new run, so the default is the only change. The C2 state baseline is updated to the new run; the previous files are kept as `*_c2_pre_venue0.tsv` (private-reference/remediation).
+
+**Deferred, explicitly not implemented** (each row in section 28 names the owner):
+
+| Item | Owner | Blocking dependency |
+|---|---|---|
+| Captain and set-piece roles (record +0x248..+0x251, Lineup_FinaliseA/B) | match engine | skill fields in the World; no host consumer yet |
+| Two probe 52 slot maps (players 61470, 117642) | K7 | MLSetup_NormalizeLoanEnds on the remapped contracts (contract remap is a K7 placeholder) |
+| Loan-end rule (career_squads.cpp half-year fit) | K7 | same contract remap |
+| Stand-ins, generator state S0, squad meter | K7 | the setup draws before BuildSeason |
+| Calendar, finance, user history, events, creation date, +0x1795D25 flag | K8 | the user league calendar type |
+| Suspension clause of MatchSim_PlayerUnavailable | discipline subsystem | the +0xF0 discipline block |
+| Non-club rosters (104) and ranking.nation | K4 national squads | the national squad pick |
+| Winter switch draws | S1b | decision 2026-11-24; moves C2 |
+| In-season roster_add rebuild (Team_Squad_AddPlayer modes 3 and 1) | S1b | decision 2026-11-24: its own exe-derived port and divergence audit; moves C2 |
+| Original Lineup branch (user-club skips, division move-down, loan drop, generated squad, variant ranking, user-absent MapTeam) | K9 (section 31) | probes 62 and 62b |
+| Day-loop and season-switch P1 rows (G4, G5) | S1b | each moves C2; approval per change |
+
+## 31. K9: the Original Lineup constructor (milestone, established 2026-11-24)
+
+**What it is.** The alternative Master League constructor for a career started as Master League Original Lineup (EditData +0x17893F4 = 0, written by `MenuModeStartType_ApplyChoice` 0x140B88380; confirmed by probe 9 and the string read of 2026-11-23). S1a covers only Club Team Lineup; K9 adds the branches only flag 0 reaches. Nothing of K9 is implemented.
+
+**Known branches (read in part):**
+- `Competition_MLSetup_SwapUserClubDivision` 0x141262300: moves the user club down a division (the path at 0x14126266D runs only with flag 0; the swap write is `Competition_Regulation_SetTeamAt` 0x1414CA040). The choice of the promoted club is not read.
+- The user-club skips: Helper54510 in the UEFA lists (`creation_entrants.cpp:123`) and reg 7's user skip and rank fill (`creation_entrants.cpp:224`).
+- The loan drop for loans owned by the user club (not read).
+- The generated squad: the fictional default players replacing the user's squad, with `Team_AutoSelectLineup` at creation (not read; the "small budget" claim is a guess from an outside description).
+- The club-order shortcuts of `regulation_setup.h`: the user club's own MapTeam call (0x14126C8E3) when no league list holds the club, the extra list's skip of the +0x1789468 team, and the 0x1428BFB30 variant ranking; plus the user-absent step of `ml_team_records`.
+
+**Offline investigation (first step, no VM):**
+1. Read SwapUserClubDivision whole: the promoted-club pick, its inputs and any draw.
+2. Read the flag-0 branches of `Competition_MLSetup_Run` 0x141267040: the loan drop and the generated-squad builder (player source, ids, attributes, contracts, any draws).
+3. Read the budget writer for flag 0 (Finance_InitBudgets inputs).
+4. Read the 0x1428BFB30 ranking and the user-absent MapTeam call.
+5. List every generator draw the branch adds before BuildSeason, so probe 62 can log S0 and the draw count.
+Output: a scope report (read, report scope, then port), with each rule labelled confirmed, probable or guess.
+
+**Probes (VM, after the read):**
+- **Probe 62:** a fresh Original Lineup career with a club whose league has a second division (Arsenal, as the earlier captures). Capture as probe 61: S0, S1, the StoreEntrants log, dumps at MLSetup_Run entry, at BuildSeason entry and return, and breakpoints in SwapUserClubDivision and the generated-squad builder.
+- **Probe 62b:** an Original Lineup career with a club in a single-division league or one no league list holds, to reach the user-absent MapTeam call and the variant ranking.
+
+**Implementation requirements:**
+- A `start_type` input to `construct_world` (Club Team Lineup default); flag 1 output must stay byte-identical (C2 and probes 58-61 unchanged).
+- Each branch ported from the read code, with a port row and fidelity.
+- Acceptance: on probe 62 (and 62b), the constructed World equals the BuildSeason-entry dump in the fields S1a checks, and the creation build is exact (records, day rows, regulation words, lists, generator S1).
+- The rows of section 28 marked "assign K9" close only on that evidence.

@@ -1,0 +1,11 @@
+$$ MLSetup_RemapContracts loop 1 exit (one shot): generator, MXCSR, EditData and runtime block (the input of loop 2).
+r $t11 = 1
+.catch { bc 1 }
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t1 = poi(poi(0x143705e10)+0x78)
+.printf "B tid=%x\n", @$tid
+.catch { .printf "B_FP mxcsr=%x fpcw=%x\n", @mxcsr, @fpcw }
+.catch { .if (poi(0x1437066a8) != 0) { .printf "B_RNG %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) } }
+.catch { .if (@$t3 != 0) { .writemem C:\games\PES2021\probe6\edit64_b.bin @$t3 L0x1877068 } } ; .echo DUMPED_B_EDIT
+.catch { .if (@$t1 != 0) { .writemem C:\games\PES2021\probe6\rt64_b.bin @$t1 L0x39a8f0 } } ; .echo DUMPED_B_RT
+gc

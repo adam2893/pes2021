@@ -40,10 +40,11 @@ def u32(b, o): return struct.unpack_from('<I', b, o)[0]
 
 
 class Oracle:
-    def __init__(self, exe: str, footprint: bool) -> None:
+    def __init__(self, exe: str, footprint: bool, cap=PROBE61_BS) -> None:
         self.e = Emu(exe, footprint=footprint)
         self.e.replace_allocator()
-        self.base = map_editdata(self.e, PROBE61_BS)
+        self.base = map_editdata(self.e, cap)
+        self.halt_at_loop1 = True
         define_mode_manager(self.e)
         define_static_globals(self.e)
         self.rng = self.e.synthetic('rng state', 16)
@@ -55,7 +56,7 @@ class Oracle:
 
     def _loop1_exit(self, e: Emu) -> None:
         self.exit_state = (e.read(self.base, EDITDATA_SIZE), struct.unpack('<4I', e.read(self.rng, 16)))
-        e._halt('loop 1 exit')
+        if self.halt_at_loop1: e._halt('loop 1 exit')
 
     def set_state(self, edit: bytes, rng: tuple) -> None:
         self.e.write(self.base, edit)

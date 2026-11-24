@@ -1,0 +1,23 @@
+$$ MLSetup_RemapContracts entry, first call: arguments, caller, MXCSR and x87 control word, generator, the owner and mode manager objects, then dumps of EditData, the runtime block (owner +0x78), the system data (owner +0x50), .data and .bss. Arms the loop 1 exit and the return.
+r $t10 = 1
+.catch { bc 0 }
+r $t9 = poi(@rsp)
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t1 = poi(poi(0x143705e10)+0x78)
+r $t4 = poi(poi(0x143705e10)+0x50)
+.printf "A tid=%x ret=%p rcx=%p rdx=%p r8=%p r9=%p owner=%p edit=%p rt=%p sys=%p mode=%p\n", @$tid, @$t9, @rcx, @rdx, @r8, @r9, poi(0x143705e10), @$t3, @$t1, @$t4, poi(0x143704e38)
+.catch { .printf "A_FP mxcsr=%x fpcw=%x\n", @mxcsr, @fpcw }
+.catch { .if (poi(0x1437066a8) != 0) { .printf "A_RNG %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) } }
+.catch { .printf "A_STATE date=%08x season=%08x setting=%08x user=%08x %08x players=%d\n", dwo(@$t3+0x1642a24), dwo(@$t3+0x178946c), dwo(@$t3+0x1795d20), dwo(@$t3+0x1819540), dwo(@$t3+0x1819544), dwo(@$t3+0xd0bce8) }
+k 8
+.catch { db poi(0x143705e10) L0xe0 }
+.catch { db poi(0x143704e38) L0x100 }
+.catch { .if (@$t3 != 0) { .writemem C:\games\PES2021\probe6\edit64_a.bin @$t3 L0x1877068 } } ; .echo DUMPED_A_EDIT
+.catch { .if (@$t1 != 0) { .writemem C:\games\PES2021\probe6\rt64_a.bin @$t1 L0x39a8f0 } } ; .echo DUMPED_A_RT
+.catch { .if (@$t4 != 0) { .writemem C:\games\PES2021\probe6\sys64_a.bin @$t4 L0x40000 } } ; .echo DUMPED_A_SYS
+.catch { .writemem C:\games\PES2021\probe6\data64_a.bin 0x14339b000 L0x72a000 } ; .echo DUMPED_A_DATA
+.catch { .writemem C:\games\PES2021\probe6\bss64_a.bin 0x143c98000 L0x9000 } ; .echo DUMPED_A_BSS
+ba1 e1 0x14156bcea "$$>< C:/games/PES2021/probe6/b64.txt"
+ba2 e1 @$t9 "$$>< C:/games/PES2021/probe6/c64.txt"
+bl
+gc

@@ -1,0 +1,12 @@
+$$ MLSetup_NormalizeLoanEnds entry, first call after the remap: drop flag, caller, generator, EditData. Arms its return.
+r $t10 = 3
+.catch { bc 0 }
+r $t8 = poi(@rsp)
+r $t3 = poi(poi(0x143705e10)+0x48)
+.printf "D tid=%x ret=%p rcx=%p rdx=%p\n", @$tid, @$t8, @rcx, @rdx
+.catch { .if (poi(0x1437066a8) != 0) { .printf "D_RNG %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) } }
+k 6
+.catch { .if (@$t3 != 0) { .writemem C:\games\PES2021\probe6\edit64_d.bin @$t3 L0x1877068 } } ; .echo DUMPED_D_EDIT
+ba1 e1 @$t8 "$$>< C:/games/PES2021/probe6/e64.txt"
+bl
+gc

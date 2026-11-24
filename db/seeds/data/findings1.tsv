@@ -219,3 +219,5 @@
 0x14297fb80	table	Player_StatRatingTable	probable	no	59 rows of 16 bytes {stat id, Player_GetField id, kind byte (0 averaged, 1 added), int weight} read by Player_StatRating (2026-11-24)
 0x14351ae30	global	SquadRef_Invalid	probable	no	the invalid squad ref: file value u16 0xFFFF at +0, u32 id 0 at +4 (so a ref is invalid iff its id is 0); compared by MLSetup_RemapContracts (file value read 2026-11-24; not runtime-captured)
 0x14156bcea	site	MLSetup_RemapContracts@loop1_exit	probable	no	the first instruction after loop 1; the oracle PoC halts here (2026-11-24)
+0x14350b340	global	SecurityCookie	probable	no	MSVC /GS stack cookie: file value 0x00002B992DDFA232 (the MSVC default), complement at +8; randomised at run time (probe 64 runtime .data); XORed into frames and checked in epilogues (e.g. MLSetup_RemapContracts)
+0x141269b4d	site	Competition_MLSetup_BuildRankings@call_NormalizeLoanEnds	confirmed	no	call MLSetup_NormalizeLoanEnds with ecx = byte [r13+0x1B0] (0 in probe 64); the only direct call

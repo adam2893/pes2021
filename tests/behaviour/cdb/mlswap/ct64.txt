@@ -1,0 +1,6 @@
+$$ Breakpoints by phase, also run on thread creation. Nothing after phase 4.
+.if (@$t10 == 0) { ba0 e1 0x14156b980 "$$>< C:/games/PES2021/probe6/a64.txt" } .elsif (@$t10 == 1) { .if (@$t11 == 0) { ba1 e1 0x14156bcea "$$>< C:/games/PES2021/probe6/b64.txt" } ; ba2 e1 @$t9 "$$>< C:/games/PES2021/probe6/c64.txt" } .elsif (@$t10 == 2) { ba0 e1 0x141574a20 "$$>< C:/games/PES2021/probe6/d64.txt" } .elsif (@$t10 == 3) { ba1 e1 @$t8 "$$>< C:/games/PES2021/probe6/e64.txt" }
+sxe -c "$$>< C:/games/PES2021/probe6/ct64.txt" ct
+sxd ld
+bl
+gc

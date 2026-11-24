@@ -1,0 +1,12 @@
+$$ MLSetup_RemapContracts return (one shot): result, generator, EditData and runtime block. Arms MLSetup_NormalizeLoanEnds entry.
+r $t10 = 2
+.catch { bc 1 2 }
+r $t3 = poi(poi(0x143705e10)+0x48)
+r $t1 = poi(poi(0x143705e10)+0x78)
+.printf "C tid=%x rax=%p loop1exit=%d\n", @$tid, @rax, @$t11
+.catch { .if (poi(0x1437066a8) != 0) { .printf "C_RNG %08x %08x %08x %08x\n", dwo(poi(0x1437066a8)), dwo(poi(0x1437066a8)+4), dwo(poi(0x1437066a8)+8), dwo(poi(0x1437066a8)+0xc) } }
+.catch { .if (@$t3 != 0) { .writemem C:\games\PES2021\probe6\edit64_c.bin @$t3 L0x1877068 } } ; .echo DUMPED_C_EDIT
+.catch { .if (@$t1 != 0) { .writemem C:\games\PES2021\probe6\rt64_c.bin @$t1 L0x39a8f0 } } ; .echo DUMPED_C_RT
+ba0 e1 0x141574a20 "$$>< C:/games/PES2021/probe6/d64.txt"
+bl
+gc

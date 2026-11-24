@@ -83,9 +83,34 @@ by inspecting the dump and fixed: only the contract (+0x138) is now restored.
 | Player 117642 | contract, loan end and flag equal | The loan end moved by normalisation, as in S1a commit dae0680 |
 | Player 61470 | contract differs (port 2021-01-31, game 2020-08-31) | The same file-loan pattern as the 56 |
 
-Chain-level equivalence is therefore not established. Every difference is explained only as probable, and it is not confirmed.
-Settling it needs a capture at the remap entry (0x14156B980): the EditData records plus the generator state. That is a VM probe, which
-needs approval.
+Chain-level equivalence was therefore not established from probe 61. Every difference was explained only as probable. Settling it
+needed a capture at the remap entry; probe 64 (below) did that.
+
+### K7, chain level on independent captures (probe 64, 2026-11-25)
+
+Probe 64 dumped the game at five points of one new career (Chelsea, Club Team Lineup, vanilla data, default settings), on one thread:
+remap entry (A), loop 1 exit (B), remap return (C), `MLSetup_NormalizeLoanEnds` entry (D) and return (E). Each point has the full
+EditData and the generator. A also has the runtime block, the system data, the whole `.data` and `.bss`, MXCSR and the x87 control
+word. Spec: `spec_contract_capture.py`; output `private-reference/oracle/k7_probe64.txt`.
+
+| Check | Result |
+|---|---|
+| Port loop 1 on A vs the game's B | **Byte-identical over all of EditData; generator equal** |
+| Emulated game loop 1 on A vs B | Byte-identical; generator equal. The dependency answers the port was given (wage, confederation, regulation, calendar, window dates) therefore led to the game's own output |
+| Loop 2 (B vs C) | The game writes 84 24-byte entries at EditData +0x1674E88 (the container at +0x1674D90). The emulated full remap differs from C in 60 bytes, all at entry +0xA and +0xB: uninitialised padding of a stack-built entry (+8 value and +9, +0xC..+0x17 are written). Every ref and value byte, including the float `Player_TeamImportance` branch, equals the game. Loop 2 draws nothing (B and C generators equal) |
+| C vs D | Identical |
+| Port and emulated normalisation on D (drop flag `byte [r13+0x1B0]` = 0 at the call 0x141269B4D) vs E | Both identical. 98 loan ends move |
+| `.data` read from the file image (26 bytes) vs runtime `.data` at A | 20 equal. 6 differ, all in the MSVC security cookie at 0x14350B340 (file value 0x00002B992DDFA232, the MSVC default, and its complement at +8). The remap only XORs the cookie into its frame and checks it in its epilogue, so the value does not reach any result |
+| MXCSR and x87 control word at A and B | MXCSR 0x1FA0: control bits equal the assumed 0x1F80; bit 5 is the sticky precision-exception status flag. x87 control word 0x27F (default) |
+
+The probe 61 residuals, rechecked against probe 64's real remap output by player id (kept years are generator-independent): all 7,569
+kept-year contracts and every +0x168 equal probe 61's BuildSeason values. The 56 and 76 differences came from the reconstructed input
+(loan state), not from the port. At remap entry 1,021 players are on loan (flag set, team0 the borrowing club, +0x160 the owner).
+The drop-0 normalisation keeps them; by BuildSeason entry (probe 61) the loans that ended on 2020-06-30 are returned. The setup date
+at the remap is 2020-07-01, so a later loan-return step probably does this. It is not read, and it lies outside the remap.
+
+Status: remap loop 1 and the normalisation are **confirmed equal at chain level on one independent session**. Loop 2 is equal under
+emulation; it is not ported.
 
 ### Team_AutoSelectLineup (generic runner vs the old tool)
 
@@ -104,8 +129,10 @@ needs approval.
   (0x1415111C0), league regulation (0x141510280), calendar type (0x1415762A0), wage (0x1415683B0), event date (0x141575680).
   Complete contract-remapping equivalence needs those ported too, or validated against the production equivalents where they exist.
 - Loop 2 of the remap (user-squad importance list, float `Player_TeamImportance`) is not in scope.
-- MXCSR is assumed. `powf` is modelled only for C17 F.10.4.4 fixed cases; any other argument stops the run.
-- `.data` file-initial values (the invalid ref, 3 to 26 bytes) are not runtime-captured for probe 61.
+- MXCSR is assumed. Probe 64 confirmed the control bits during the ML setup (0x1FA0 = 0x1F80 plus a sticky status flag).
+  `powf` is modelled only for C17 F.10.4.4 fixed cases; any other argument stops the run.
+- `.data` file-initial values are not runtime-captured for probe 61. Probe 64 checked the remap's 26 bytes: all equal except the
+  security cookie, which cannot reach a result.
 - Speed: 77 s per full-table K7 state. Wide mutation campaigns take hours. A C harness or a smaller footprint would be needed for the
   match engine.
 - ARM64: this Mac is arm64, so `oracle_prod` and the ports were already built and run natively on ARM64 against the x86-64 oracle.

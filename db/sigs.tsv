@@ -839,6 +839,7 @@ site	sub_141264601@fl26reg64_region_cmp	0x141264659	0x141264659	3D 80 0E 00 00 7
 site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 26 41 81 FF 2C 01 00 00
 site	Competition_MLSetup_Run@CallCollectKind8	0x1412671a5	0x1412671a5	E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? EB ??
 site	Competition_MLSetup_BuildRankings@SetLineupFlag	0x141269744	0x141269744	C6 86 25 5D 79 01 01 C7 45 50 E4 07 07 01
+site	Competition_MLSetup_BuildRankings@call_NormalizeLoanEnds	0x141269b4d	0x141269b4d	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 03 66 66 26 3F
 site	Competition_MLSetup_BuildTeams@MapUserClub	0x14126c8e3	0x14126c8e3	E8 ?? ?? ?? ?? 8B 54 24 60 48 8B CE
 site	Competition_MLSetup_BuildTeams@MapExtraTeams	0x14126ce00	0x14126ce00	E8 ?? ?? ?? ?? 4D 8D A7 A0 01 00 00 49 8B CC
 site	Competition_MLSetup_BuildTeams@MapTeam4971	0x14126e60f	0x14126e60f	E8 ?? ?? ?? ?? C6 44 24 34 01 C6 44 24 40 00

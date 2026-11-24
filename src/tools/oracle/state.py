@@ -31,6 +31,17 @@ PROBE61_BS = Capture('probe61 BuildSeason entry', P61 + 'edit61_bs.bin', 0x7FF4D
     0x50: (P61 + 'sys61b_bs.bin', 0x7FF4FC840010, 'owner+0x50 system data, 0x40000 bytes (run61.log MLRUN sys=00007ff4fc840010)')})
 PROBE61_ML = Capture('probe61 MLSetup_Run entry', P61 + 'edit61_ml.bin', 0x7FF4DA750010, 'run61.log MLRUN edit=00007ff4da750010')
 
+# Probe 64 (2026-11-25): MLSetup_RemapContracts entry (A), loop 1 exit (B), return (C), MLSetup_NormalizeLoanEnds entry (D) and
+# return (E), one session and one thread. Owner +0x48/+0x50/+0x78 in the logged owner bytes equal the A line's pointers.
+P64 = 'private-reference/probe64/'
+PROBE64_A = Capture('probe64 remap entry', P64 + 'edit64_a.bin', 0x7FF4DA4B0010, 'run64.log A edit=00007ff4da4b0010', {
+    0x78: (P64 + 'rt64_a.bin', 0x7FF4DD970010, 'owner+0x78 runtime block, 0x39A8F0 bytes (run64.log A rt=00007ff4dd970010)'),
+    0x50: (P64 + 'sys64_a.bin', 0x7FF4DE100010, 'owner+0x50 system data, 0x40000 bytes (run64.log A sys=00007ff4de100010)')})
+PROBE64_RNG = {  # generator words logged at each point (run64.log A_RNG .. E_RNG)
+    'A': (0x13A31A65, 0x159A55E5, 0x1F123BB5, 0x05491333),
+    'B': (0xDF5E03F3, 0x67C5B65F, 0x516CAB60, 0xA9C8D971)}
+PROBE64_DATA = (P64 + 'data64_a.bin', 0x14339B000)  # the whole .data section at A (0x72A000 bytes)
+
 
 def map_editdata(e: Emu, cap: Capture, edit: bytes | None = None) -> int:
     """Map EditData at its captured base and give the code its only route to it: the owner global and owner +0x48.

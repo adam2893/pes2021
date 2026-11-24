@@ -1,0 +1,12 @@
+$$ Probe 64, K7 remap capture (docs/oracle-poc-2026-11-24.md, user approval 2026-11-25): a new Master League career set up as probe 61 (Club Team Lineup, user club 102, vanilla data, default settings). One-shot hardware breakpoints at MLSetup_RemapContracts 0x14156B980 entry, its loop 1 exit 0x14156BCEA and its return, then MLSetup_NormalizeLoanEnds 0x141574A20 entry and return. Registers: t10 phase (0 before the remap, 1 in it, 2 after it, 3 in the normalisation, 4 done), t9 remap return, t8 normalisation return, t11 loop 1 exit hit, t1 t3 t4 scratch.
+sxd -c2 ".echo AV2, r, kb 25, q" av
+sxe -c ".echo SSE, gh" sse
+r $t1 = 0
+r $t3 = 0
+r $t4 = 0
+r $t8 = 0
+r $t9 = 0
+r $t10 = 0
+r $t11 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct64.txt" ld:imm32
+g

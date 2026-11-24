@@ -18,6 +18,7 @@ for VM captures. Chain-level questions (what state a function actually saw in th
 | `spec_club_strength.py` | `Team_ComputeStrength` vs `club_strength` (+ adapter check through the game's `Player_GetField`), mutations |
 | `spec_autoselect.py` | `Team_AutoSelectLineup` on the probe 56 snapshot; `--old` compares with `src/tools/oracles/emu_autoselect.py` |
 | `spec_contract_remap.py` | K7 function level: remap loop 1 and `MLSetup_NormalizeLoanEnds` vs `research/k7`, mutations |
+| `spec_contract_capture.py` | K7 chain level on probe 64's own captures (remap entry, loop 1 exit, return, normalisation entry and return) |
 | `spec_contract_chain.py` | K7 chain level: the port on the setup's own inputs vs the probe 61 BuildSeason-entry capture |
 
 ## Rules the runner enforces

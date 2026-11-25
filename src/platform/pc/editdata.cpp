@@ -156,6 +156,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.f148 = u32(e, p + 0x148);
     pl.team0 = u32(e, p + 0x12C);
     pl.id30 = u32(e, p + 0x30);
+    pl.home_club = u32(e, p + 0x14C);
     pl.w13c = u32(e, p + 0x13C);
     {
       const uint32_t gw = u32(e, 0x1676324 + (i < 0x61A9 ? 4 * i : 0));  // the game reads entry 0 for an index past the table

@@ -129,3 +129,7 @@
 0x14156ce00	reimplemented	exact	src/game/ml/career_contracts.cpp contract_years	kept and drawn years; 9,596 drawn years of probes 52, 58 and 60 reproduced from one seed word each; probe 64 all contracts
 0x141574a20	reimplemented	exact	src/game/ml/career_contracts.cpp normalize_loan_ends	without the drop option (0 at creation, probe 64); probe 64 D->E 98 ends moved, all equal; research port also equal with drop 1
 0x1415762a0	reimplemented	exact	src/game/ml/regulation_queries.cpp calendar_type	probe 64 A 27 of 27 regulations under emulation
+0x14156fdb0	reimplemented	exact	src/game/ml/squad_meter.cpp team_importance	third argument 0; spec_team_importance.py: bit-exact on all 15,963 squad players of 555 clubs, probe 64 A (2026-11-25)
+0x14156d0e0	reimplemented	exact	src/game/ml/squad_meter.cpp meter_value	the squad meter value (also inlined in remap loop 2); probes 64 C 30/30, 52 31/31, 58 and 60 every entry (2026-11-25)
+0x14151c000	reimplemented	exact	src/game/ml/squad_meter.cpp is_club_icon	the 99 pairs read from the exe; phase 0x12 on probe 64 A 50 of 50 (2026-11-25)
+0x141531ab0	reimplemented	exact	src/game/ml/player_event.cpp age_curve_class	spec_team_importance.py: equal on all 15,963 squad players, probe 64 A (2026-11-25)

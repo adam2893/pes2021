@@ -13,7 +13,6 @@ using pes::competition::Xorshift128;
 using pes::team::RatingTables;
 
 namespace {
-constexpr int kPosField[13] = {13, 10, 11, 12, 6, 7, 8, 9, 5, 3, 4, 2, 1};  // 0x142978F90
 constexpr int kCrits[6] = {1, 7, 5, 0, 6, 4};                              // mode 3 criteria (0x14297E460)
 constexpr uint8_t kVariantSkips[16][5] = {  // 0x143508930 (file-initialised .data)
     {0, 0, 0, 0, 0}, {0, 0, 0, 0, 1}, {0, 0, 0, 1, 0}, {0, 0, 0, 1, 1}, {0, 0, 1, 0, 0}, {0, 0, 1, 0, 1},
@@ -153,7 +152,7 @@ std::vector<int> candidate_order(const SimTeam& team, int pos, const RatingTable
 }  // namespace detail
 
 int SimPlayer::flag(int raw_pos) const {
-  return raw_pos >= 0 && raw_pos < 13 ? g[size_t(kPosField[raw_pos])] : 0;
+  return pes::team::position_flag(g, raw_pos);
 }
 
 std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t) {

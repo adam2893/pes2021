@@ -11,6 +11,7 @@
 #include "ml/career_contracts.h"
 #include "ml/career_population.h"
 #include "ml/regulation_setup.h"
+#include "ml/squad_meter.h"
 #include "ml/venue_table.h"
 #include "pc/career_budgets.h"
 #include "pc/career_files.h"
@@ -46,7 +47,7 @@ const std::map<std::string, std::string>& replaced_by() {
       {"calendar.date", "K8"}, {"calendar.year", "K8"}, {"calendar.day", "K8"}, {"calendar.day_matches", "K6"},
       {"match.reg", "K6"}, {"match.round", "K6"}, {"match.date", "K6"}, {"match.home", "K6"}, {"match.away", "K6"}, {"match.rules", "K6"},
       {"match.result", "K6"}, {"match.hour", "K6"}, {"match.minute", "K6"}, {"match.night", "K6"}, {"match.venue", "K6"}, {"match.lineup", "K6"},
-{"user_history.size", "K8"}, {"squad_meter", "K7"},
+{"user_history.size", "K8"},
       {"ranking.nation", "K4 national squads"},
   };
   return m;
@@ -128,12 +129,23 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.event_first = base.event_first;
   const pes::ml::ContractSetup cs = creation_contract_setup(w, &c.issues);
   auto rng = pes::ml::creation_generator(uint32_t(seed));
-  pes::ml::remap_contracts(w, files, read_ml_tables(exe), cs, rng);
+  const auto tables = read_ml_tables(exe);
+  const auto positions = career_formation_positions(vfs);
+  pes::ml::remap_contracts(w, files, tables, cs, rng);
+  // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
+  const auto icon_phase = pes::ml::creation_icon_phases(w, tables, files);
+  const auto up = positions.find(club);
+  if (up != positions.end()) w.squad_meter = pes::ml::creation_squad_meter(w, tables, icon_phase, up->second);
+  else c.issues.push_back("no formation positions for the user club: squad meter not built");
   pes::ml::normalize_loan_ends(w, cs);
+  std::vector<uint32_t> user_before;
+  if (const pes::ml::Team* u = w.user_team()) user_before = u->roster;
   c.squads = pes::ml::return_expired_loans(w.players, w.teams, rosters, cs.season_start);
+  // the user club's join and leave handlers for the moves of the returns (MLTransfer_Player_Move posts them, FUN_140F16FA0)
+  if (up != positions.end()) pes::ml::update_meter_after_returns(w, tables, icon_phase, user_before, up->second);
 
   pes::ml::FormationInput fin;
-  fin.positions = career_formation_positions(vfs);
+  fin.positions = positions;
   fin.file_rosters = rosters;
   fin.returns = c.squads.returns;
   const auto kinds = read_lineup_rebuild_kinds(exe);
@@ -155,7 +167,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     const std::string& f = s.field;
     Source src = Source::Dump;
     if (f.rfind("player.", 0) == 0 || f.rfind("dev.", 0) == 0 || f.rfind("team.", 0) == 0 || f.rfind("venue.", 0) == 0 ||
-        f == "ranking.club" || f == "ranking.club_rank_byte" || f == "competition.entry_keys" ||
+        f == "ranking.club" || f == "ranking.club_rank_byte" || f == "competition.entry_keys" || f == "squad_meter" ||
         f == "competition.regs" || f == "competition.reg_words" || f == "competition.reg_teams" || f == "competition.reg2_teams" ||
         f == "competition.league_keys")
       src = stand.count(f) ? Source::StandIn : Source::Files;
@@ -185,11 +197,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     w.day_matches = base.day_matches;
     w.user_history = base.user_history;
     w.nation_ranking = base.nation_ranking;
-    w.squad_meter = base.squad_meter;
     c.notes.push_back("dump-sourced references copied as they are: player record order and team handles equal the base World");
   } else {
     c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history, "
-                      "national ranking, squad meter");
+                      "national ranking");
   }
   c.notes.push_back("the load-time regulation table (" + std::to_string(c.load_regulations.size()) +
                     " records) is kept apart; World::regs holds the setup's table (" + std::to_string(w.regs.size()) + ")");

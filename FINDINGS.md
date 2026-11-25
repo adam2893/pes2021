@@ -3434,3 +3434,49 @@ Production; plan `docs/k7-stage3-2026-11-25.md` section 10. Moves the constructo
   - +0x150 is the development phase (`dev.phase`, a stand-in). It is no single Player.bin field (widths 1-16), and 17,274 of 17,289 are equal across probes 52 and 64. Its creation rule is not read.
   - `age_adj` is 0 for every player at A. `Player_TeamImportance` (0x14156FDB0) is read: the slots 0-10 the player can play, rank against squad mates, sort, merge duplicate positions, minimum, tie rule and cap. Not yet read: its sort (FUN_141678F00), the team's tactic-block lookup and its float constants.
 - ctest 87 of 87 (new `career_contracts`); C2 metrics, state and log byte-identical after stages 1-2 and after 1-4.
+
+## 2026-11-25: K7b squad meter; the setup's development-phase pass read (Track C)
+
+Production (uncommitted, awaiting review): `ml/squad_meter`, `team::position_flag` (moved from `match_day`), pesdb `Player::home_club` (+0x00) and `phase_19`, `MlTables::club_icons`. `squad_meter` is now a constructed field.
+
+- **Where the meter comes from:**
+  - The remap's second loop: for each user-squad player in order, `MLSquadMeter_Insert` (0x140F068E0) with the value of `FUN_14156D0E0` (`MLSquadMeter_Value`, inlined in the loop).
+  - The value is 20 when the player's development phase is 0x12 or his +0x14C club is the user club. Otherwise it follows the age-curve class (`Player_AgeCurveClass` 0x141531AB0) and team importance x 100: class 0 gives 60, or 40 above 100; class 1 gives 50, or 30 above 100; class 2 gives 30. At most 100.
+  - The loan returns then change it. `MLTransfer_Player_Move` posts message 0x10C0015 (`FUN_140F16FA0`, through `FUN_1414A03E0`) for moves touching the user club.
+    - The leave handler `FUN_140F069E0` (any message type but 1; the move's is 2) clears the player's entry.
+    - The join handler `FUN_140EF3DC0` inserts one, with the same value function.
+  - The post's immediate-delivery flag is 0, so delivery is deferred: joiners are valued on the squad after all returns. **probable**. Valuing each joiner on the squad right after its own move gives the same values on probes 52, 58, 60 and 64.
+- **`Player_TeamImportance` (0x14156FDB0, third argument 0) read and ported:**
+  - Entries come from the formation slots the player can play: `TacticBlock_GetSlotPosition` (0x1414C61D0) kind 0, i.e. the tactic record at EditData +0xC4CA0C + (team +0x28C) x 600, bytes +0x40..+0x4A. These are the same bytes as `Team::pos`. The playable flag is `PlayerSearch_PositionIdxToField`.
+  - Each entry's value is 100 x (1 + the squad mates who can play the position with a higher rating at condition 2).
+  - The sort `FUN_141678F00` is MSVC `std::sort`; at most 11 entries means the stable insertion sort `FUN_141569E80`, keyed by position code.
+  - Repeated positions are merged in place (an entry marked 0xD is what the next one compares with). Then the minimum, the tie divide, the above-100 adjustment, and the cap: 3.0 when x 10 is above 29.
+  - Constants: 5.0 (0x14259222C) for an invalid ref or team, 3.0 (`Float_3`), 100, 1.0 (0x14256AE1C), 10.0 (0x142588210).
+  - Team record lookup: `EditData_GetTeamRecordByHandle` (0x1414BCA80, formerly `Competition_RegulationTable_FindByTeam`); tactic: `Team_GetTacticRef` (0x1408E1460, team +0x28C) and `EditData_GetTacticRecord` (0x1414BC780).
+- **Executable oracle** (`spec_team_importance.py`, probe 64 A): every squad player of all 555 clubs, 15,963 calls. Importance bit-exact 15,963/15,963, age-curve class 15,963/15,963, none stopped. The values cover ties (3,649 non-integer results), the above-100 adjustment and the 3.0 fallback (5,540). **confirmed**.
+- **Independent captures, every entry exact:**
+  - probe 64 C: 30 of 30 remap entries (10 joiners are not captured there).
+  - probe 52 (Arsenal, creation boundary): 31 of 31, including 4 joiners and the removal of 3 loanees who returned to their owners.
+  - probes 58 and 60 (BuildSeason entry): no difference (31 and 38 entries; club 139 has 8 joiners).
+  - No test expectation changed: `squad_meter` moved from dump-sourced to constructed and equals every reference.
+- **+0x14C (`home_club`):** `Pesdb_LoadPlayerRecord` (0x1414F8420) writes Player.bin u32 +0x00 << 14 (0 gives the invalid handle; above 0x3FFFF gives -1). 17,289 of 17,289 on probe 64 A. **confirmed** (read plus data). The loader also clamps a contract or loan end day to the month's length; this explains 2024-02-29 becoming 02-28. **confirmed**.
+- **The development phase at the remap (+0x150): the setup's phase pass `FUN_141329EF0` (`MLSetup_DevPhasePass`), called from `Competition_MLSetup_BuildRankings` before the remap (Master League only).**
+  - For every club team in record order and each squad player, `PlayerDev_ComputeRecord` (the phase byte kept), then `FUN_141327EC0` (`PlayerDev_AssignTeamPhase`) for that team:
+    - phase 0x13 (Player.bin dword +0x3C bit 18, set by the loader) is kept;
+    - otherwise 0x12 when `FUN_14151C000` (`Player_IsClubIcon`) holds the (team id, player id) pair. The static table `Player_ClubIconPairs` (0x1429809E0) has 99 pairs;
+    - otherwise `PlayerDev_NextPhase` (0x141539380) with its third argument 1. It cannot return 0x12: phase 0x12's `PlayerDev_Phases` flag +0x26 is 1;
+    - then phase 1 when the player's +0x14C club is the team.
+  - For the user club it also marks up to three special players, phases 0x14, 0x15 and 0x16. The 0x16 pick is `Random_Xorshift128_Below` on the generator before the remap's reseed, a state that is not captured.
+  - It also writes the progress byte +0x155, the +0x140 bucket and two tables (EditData +0x181C1B0 and +0x1798AB0), and runs a second loop for players without a club.
+  - Data: phase 0x12 holds exactly for the 50 (team0, player) pairs in the table on probe 64 A. The squad meter uses the derived rule (`ml::creation_icon_phases`).
+- **Not ported: the rest of the phase pass.** It covers the remaining `dev.phase`, `dev.bucket` and `dev.progress` stand-ins. It needs `PlayerDev_ComputeRecord`, `PlayerDev_NextPhase` with `PlayerDev_PhaseCandidates` (0x141537340) and its per-phase check (0x141538040), the specials (`FUN_14153E150`) and the side tables. The user-club 0x16 pick also needs the generator state at the pass, which would take a VM capture.
+- **`Player::home_club` (+0x14C) is a World field.** It is lasting player state with readers beyond creation: the phase pass's phase-1 rule, and the user club's join handler, which runs in-season too.
+  - Built from Player.bin by `build_players` and loaded from dumps by `load_ml_world`. One representation: the handle word.
+  - Equal for every player: 17,289 of 17,289 on probe 52 through the files and through the dump loader; probes 58 and 60 no difference; probe 64 A by the field scan.
+  - `ml::meter_value` reads it.
+- **C2 state baseline replaced, state only (user approval 2026-11-25):**
+  - Why: the new field is serialised as its own component, `player_home_club`.
+  - C2 metrics and log byte-identical.
+  - `src/tools/analysis/state_without_component.py` (the new state TSV, `player_home_club`, the old TSV) removes that component and recomputes each stage's `all` hash. Result: 280 of 280 rows identical to the previous baseline. The component's hash is the same at all 20 stages, because nothing in-season writes the field.
+  - The previous file is kept as `private-reference/remediation/state5_c2_pre_home_club.tsv`.
+- ctest 87 of 87; C2 metrics, state and log byte-identical; check_names 976/976.

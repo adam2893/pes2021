@@ -49,6 +49,8 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.f144 = uint32_t(f.nationality);
     p.f148 = uint32_t(p.days_out) | uint32_t(p.f149) << 8;  // + f14a << 16 and a fourth byte not known (K3)
     p.id30 = f.id;
+    // Pesdb_LoadPlayerRecord (0x1414F8420): id << 14; the invalid handle when 0, and -1 above 0x3FFFF (the same word)
+    p.home_club = f.home_club == 0 || f.home_club > 0x3FFFF ? 0xFFFFFFFFu : f.home_club << 14;
     b.players.push_back(p);
 
     pes::team::DevSamplePlayer d;

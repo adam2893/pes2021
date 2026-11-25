@@ -28,6 +28,7 @@ constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
                  kAssignmentSize = 16, kCountrySize = 1420, kSpecialAssignmentSize = 16, kTacticSize = 12, kTacticSlotSize = 12;
 
 struct Player {  // Player.bin record, 312 bytes
+  uint32_t home_club = 0;      // +0x00, a club team id, 0 = none -> record +0x14C as id << 14 (Pesdb_LoadPlayerRecord 0x1414F8420; 17,289 of 17,289, probe 64)
   uint32_t loan_owner = 0;     // +0x04, owning club team id, 0 = no loan (probable: probes 22/23)
   uint32_t loan_end = 0;       // +0x10 low 25 bits, decimal YYYYMMDD (probable)
   uint32_t id = 0;             // +0x08
@@ -38,6 +39,7 @@ struct Player {  // Player.bin record, 312 bytes
   uint32_t weight_kg = 0;      // bit 256 w7 +30
   uint32_t age = 0;            // bit 408 w6 +15
   uint32_t registered_position = 0;  // bit 434 w4, 0 GK .. 12 CF
+  bool phase_19 = false;             // dword +0x3C bit 18: the loader sets the development phase (+0x150) to 0x13 (Pesdb_LoadPlayerRecord)
   uint32_t field_0x30 = 0;           // bit 451 w3, 0..7 (club strength adds min(v,7); probable: 555/555 ranking capture)
   // Copied into the new-career player record (probe 52 creation dump, 17,289 of 17,289 players each; FINDINGS 2026-11-20):
   uint32_t stored_value = 0;   // bits 160..183 -> record +0x174, the value Finance_Player_Value returns while the rating is unchanged

@@ -71,6 +71,7 @@ struct Player {
   uint32_t club164 = 0xFFFFFFFFu;     // +0x164: the club the record belongs to (a youth-list player keeps his parent club here)
   uint32_t f144 = 0;                  // +0x144 (u16): region, compared with the user club's country by the youth intake
   uint32_t f148 = 0;                  // +0x148 (bit 19: excluded from the youth intake's first list)
+  uint32_t home_club = 0xFFFFFFFFu;   // +0x14C: a club handle (Player.bin +0x00 as id << 14, written by the loader); read by the setup's phase pass and the squad meter
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 
@@ -255,6 +256,8 @@ struct MlTables {
   std::vector<OwnerPair> owner_pairs;
   std::vector<OwnerReward> owner_rewards;
   struct BonusRow { int reg = 0, stage = 0, amount = 0; };
+  struct ClubIcon { int team = 0, player = 0; };
+  std::vector<ClubIcon> club_icons;                        // the 99 {team id, player id} pairs of FUN_14151C000 (0x1429809E0): development phase 0x12
   std::vector<BonusRow> bonus_table;                       // Finance_MatchBonusAmount's 37 rows {reg, stage, amount} (0x14298A290)
   std::vector<pes::competition::RoundDate> playoff_dates;  // date case 29 (regs 83, 84): {day of year, round, flags}
   std::vector<pes::competition::RoundDate> group_dates;    // date case 1, ids 3 and 5 (CL and EL groups): 6 rounds

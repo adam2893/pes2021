@@ -122,6 +122,8 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     f.value_bonus = int(p.value_bonus);
     f.stored_wage = p.stored_wage;
     f.contract_end = p.contract_end;
+    f.home_club = p.home_club;
+    f.phase_19 = p.phase_19;
     f.state = m.state;
     f.loan_owner = p.loan_owner;
     f.loan_end = p.loan_end;

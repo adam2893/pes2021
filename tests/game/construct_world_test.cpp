@@ -11,6 +11,7 @@
 //     is overwritten from the dump), a dump-sourced field changed in the base does, and a change to either side shows up in the diff of
 //     that field with its source unchanged.
 #include <cstdio>
+#include <map>
 #include <cstdlib>
 #include <fstream>
 #include <algorithm>
@@ -75,6 +76,14 @@ int main() {
     CHECK(kKnownDiff.count(s.field));
   }
 
+  {  // K7b: the squad meter, entry by entry (player id -> value)
+    std::map<uint32_t, int> mr, mg;
+    for (const auto& [i, v] : ref.squad_meter) mr[ref.players[i].id30] = v;
+    for (const auto& [i, v] : c.world.squad_meter) mg[c.world.players[i].id30] = v;
+    std::printf("squad meter: reference %zu entries, built %zu\n", mr.size(), mg.size());
+    for (const auto& [id, v] : mg) if (!mr.count(id)) std::printf("  built only: player %u value %d\n", id, v);
+    for (const auto& [id, v] : mr) if (!mg.count(id)) std::printf("  reference only: player %u value %d\n", id, v);
+  }
   // K5b: the regulation fields equal probe 57's dump at the first BuildSeason entry (Arsenal, same settings: the setup has finished, the
   // season build has not started). The national ranking's rule (ml::build_nation_ranking) reproduces that dump's ranking from the strengths
   // stored in its own entries (+8), taken in team record order; the strengths themselves need the national squads (K4, not ported).

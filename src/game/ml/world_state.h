@@ -22,7 +22,7 @@
 namespace world_state {
 
 #if defined(__APPLE__) && defined(__aarch64__)
-static_assert(sizeof(pes::ml::Player) == 108, "Player changed: serialise the new field in put(Player) and update this size");
+static_assert(sizeof(pes::ml::Player) == 112, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 120, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
 static_assert(sizeof(pes::ml::World) == 1272, "World changed: serialise the new field in snapshot() and update this size");
@@ -45,8 +45,8 @@ inline uint64_t fnv(const std::string& s) {
   return h;
 }
 
-// Player fields, 27 in all (keep this count in step with ml::Player): 24 here, w13c in put_13c, team0 in put_team0, id30 in put_id30. The packed word and the
-// club slot are separate components so a fix of one shows up alone.
+// Player fields, 28 in all (keep this count in step with ml::Player): 24 here, w13c in put_13c, team0 in put_team0, id30 in put_id30, home_club in
+// put_home_club. The packed word, the club slot and the home club are separate components so a fix of one shows up alone.
 inline void put(Writer& w, const pes::ml::Player& p) {
   w.i(p.age); w.i(p.cond); w.i(p.stamina); w.i(p.days_out); w.i(p.field27); w.i(p.field28); w.i(p.injury_res); w.i(p.gk); w.i(p.morale);
   w.i(p.post_draw); w.i(p.last_played); w.i(p.wage); w.i(p.contract_year); w.i(p.contract_month); w.i(p.f13c);
@@ -55,6 +55,7 @@ inline void put(Writer& w, const pes::ml::Player& p) {
 inline void put_13c(Writer& w, const pes::ml::Player& p) { w.i(p.w13c); }
 inline void put_id30(Writer& w, const pes::ml::Player& p) { w.i(p.id30); }
 inline void put_team0(Writer& w, const pes::ml::Player& p) { w.i(p.team0); }
+inline void put_home_club(Writer& w, const pes::ml::Player& p) { w.i(p.home_club); }
 inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
@@ -92,6 +93,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("player_13c"); for (const auto& p : W.players) put_13c(w, p); }
   { Writer& w = comp("player_team0"); for (const auto& p : W.players) put_team0(w, p); }
   { Writer& w = comp("player_id30"); for (const auto& p : W.players) put_id30(w, p); }
+  { Writer& w = comp("player_home_club"); for (const auto& p : W.players) put_home_club(w, p); }
   { Writer& w = comp("dev"); w.i(int64_t(W.dev.size())); for (const auto& d : W.dev) put(w, d); }
   { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }
   { Writer& w = comp("team_squad"); for (const auto& t : W.teams) put_squad(w, W, t); }

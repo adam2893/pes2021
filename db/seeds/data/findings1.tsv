@@ -224,3 +224,5 @@
 0x142980220	table	Confederation_ByCountryGroup	probable	no	6 {country group, confederation} pairs {1,2},{2,0},{3,4},{4,5},{5,1},{6,2}: Competition_Team_Confederation fallback for a club with no league regulation (read 2026-11-25; 556 of 556 teams under emulation on probe 64)
 0x142980250	table	Confederation_ByNationKind	probable	no	5 {team kind, confederation} pairs {0,0},{1,4},{2,5},{3,1},{4,2}: Competition_Team_Confederation for a national team (read 2026-11-25; not exercised)
 0x14253ee30	const	Float_100	confirmed	no	single 100.0 (file bytes); remap loop 2 scales Player_TeamImportance by it, Player_TeamImportance divides by it (2026-11-25)
+0x1429809e0	table	Player_ClubIconPairs	confirmed	no	99 x {team id, player id} (8 bytes) read by Player_IsClubIcon; read from the exe into MlTables::club_icons (2026-11-25)
+0x14259222c	const	Float_5	confirmed	no	float 5.0, Player_TeamImportance's result for an invalid ref or team (2026-11-25)

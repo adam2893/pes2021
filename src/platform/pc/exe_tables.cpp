@@ -326,6 +326,11 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.pe = read_player_event_tables(exe);
   t.boost = read_boost_phase_table(exe);
   t.rivals = read_rival_pairs(exe);
+  {  // FUN_14151C000: 99 {team id, player id} pairs (0x1429809E0, 8 bytes each)
+    const std::string c = pe_read(exe, 0x1429809E0, 99 * 8);
+    if (c.size() == 99 * 8)
+      for (size_t i = 0; i < 99; ++i) t.club_icons.push_back({int(int32_t(pe_u32(c, i * 8))), int(int32_t(pe_u32(c, i * 8 + 4)))});
+  }
   for (unsigned n : {4u, 6u, 8u, 10u, 12u, 14u, 16u, 18u, 20u, 24u, 32u, 39u, 40u, 41u, 42u, 43u, 44u, 45u, 46u, 47u, 48u})
     if (auto st = read_slot_table(exe, n); !st.empty()) t.pot_tables[n] = std::move(st);
   // Competition_Calendar_GetRoundDates case 0x38 copies 12 entries {day of year, round, flags} from 0x14298E6B0;

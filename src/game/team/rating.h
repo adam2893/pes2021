@@ -41,6 +41,9 @@ int rating_at_code(const std::array<int32_t, kGetters>& getters, const RatingTab
 // Player_GetPositionRating (0x1414E2120): raw position (0..12, 0xD = registered) and condition level; level 2 leaves
 // the rating, levels 0..4 add -10 %, -5 %, 0, +5 %, +10 % of it (truncated, byte arithmetic) and clamp to 40..109.
 int position_rating(const std::array<int32_t, kGetters>& getters, const RatingTables& t, int raw_pos, int cond);
+// The playable flag of a raw position (0..12): the getter PlayerSearch_PositionIdxToField (0x1414C0220) names through its table
+// 0x142978F90; 0 for any other code.
+int position_flag(const std::array<int32_t, kGetters>& getters, int raw_pos);
 
 // Sum of the 11 highest (list padded with zeros to 40) / 11, clamped to 40..99.
 int team_rating(std::span<const uint8_t> player_ratings);

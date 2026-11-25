@@ -30,6 +30,7 @@
 #include "ml/regulation_queries.h"
 #include "ml/squad_meter.h"
 #include "ml/dev_phase.h"
+#include "ml/dev_pass.h"
 #include "ml/player_event.h"
 #include "remap_queries.h"
 #include "vfs/vfs.h"
@@ -517,7 +518,33 @@ int devphase(const char* exe, const char* cases) {
   return 0;
 }
 
+// oracle_prod progress <cases.txt>: per line "fame all_max all_min team_max team_min f30 skill age" (decimal) -> the progress byte of
+// production ml::compute_progress.
+int progress(const char* cases) {
+  std::ifstream in(cases);
+  uint32_t fame, amax, amin, tmax, tmin;
+  int f30, skill, age;
+  while (in >> fame >> amax >> amin >> tmax >> tmin >> f30 >> skill >> age)
+    std::printf("%d\n", pes::ml::compute_progress(fame, amax, amin, tmax, tmin, f30, skill != 0, age));
+  return 0;
+}
+
+// oracle_prod devpass <exe> <edit.bin>: production ml::creation_dev_pass on the World loaded from the dump (its dev bytes as the dump
+// holds them; the caller resets them to the load's values) -> per record "phase bucket progress pair0 pair1 pair2 pair3 mark".
+int devpass(const char* exe, const char* edit) {
+  std::ifstream f(edit, std::ios::binary);
+  const std::vector<uint8_t> e((std::istreambuf_iterator<char>(f)), {});
+  pes::ml::World w = pes::platform::load_ml_world(e);
+  const auto t = pes::platform::read_ml_tables(exe);
+  pes::ml::creation_dev_pass(w, t, t.dev, t.rating);
+  for (const auto& d : w.dev)
+    std::printf("%d %d %d %d %d %d %d %d\n", d.phase, d.bucket, d.progress, d.pairs[0], d.pairs[1], d.pairs[2], d.pairs[3], d.phase_mark);
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  if (argc >= 4 && std::string(argv[1]) == "devpass") return devpass(argv[2], argv[3]);
+  if (argc >= 3 && std::string(argv[1]) == "progress") return progress(argv[2]);
   if (argc >= 4 && std::string(argv[1]) == "devphase") return devphase(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "importance") return importance(argv[2], argv[3], argv[4]);
   if (argc >= 4 && std::string(argv[1]) == "fieldscan") return fieldscan(argv[2], argv[3]);

@@ -1,10 +1,9 @@
 // Constructor stage K3: the career's player population, club squads and loan fields built from the installed files
-// (platform::career_team_files / career_player_files, ml::build_teams, ml::build_players, ml::build_creation_squads), compared with the
+// (platform::construct_world: the loan loader, then the K7 remap and normalisation, then ml::return_expired_loans), compared with the
 // probe 52 creation boundary (Arsenal run 1, 1 July 2020). The dump is the expected result only. Needs PES_DATA and PES_PRIVATE (77 otherwise).
 //
-// Asserted: the population and record order (17,289 of 17,289); the 659 team handles; each squad and loan field is counted (equal and
-// different) and must not fall below the count measured when the step was written (two players differ, named below), so a regression
-// fails. The national rosters are reported only: the setup empties them and a later step not read picks them again.
+// Asserted: the population and record order (17,289 of 17,289); the 659 team handles; every squad and loan field equal for every player and
+// every club roster equal in order (exact since K7, 2026-11-25). The national rosters are reported only: the setup empties them and a later step not read picks them again.
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -14,14 +13,15 @@
 #include <string>
 #include <vector>
 
-#include "ml/career_squads.h"
-#include "ml/career_teams.h"
 #include "ml/world_diff.h"
-#include "pc/career_files.h"
+#include "pc/construct_world.h"
 #include "pc/editdata.h"
 #include "vfs/vfs.h"
 
 using namespace pes;
+// The generator's seed word at probe 52's contract remap, recovered from the dump's 9,596 drawn contract years (oracle_prod seed: the only
+// word of 2^32 that gives all of them).
+constexpr uint64_t kSeed52 = 0x0005820F;
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
@@ -37,19 +37,11 @@ int main() {
   vfs::Vfs v;
   v.mount_game(data);
   const std::string exe = std::string(data) + "/../PES2021.exe";
-  const auto clubs = platform::career_clubs(v, exe);
-  const auto tf = platform::career_team_files(v, exe, clubs);
-  const auto files = platform::career_player_files(v, exe, clubs, tf);
-  ml::World got;
-  const auto bt = ml::build_teams(tf.clubs, tf.others, tf.league_keys, 101);  // Arsenal, as in probe 52 run 1
-  got.teams = bt.teams;
-  const auto bp = ml::build_players(files, clubs);
-  got.players = bp.players;
-  got.dev = bp.dev;
-  std::map<uint32_t, std::vector<uint32_t>> rosters;
-  for (const auto& [id, c] : clubs) rosters[id] = c.roster;  // the ranked clubs' file rosters
-  const auto rep = ml::build_creation_squads(got.players, files, got.teams, rosters, 20200701);
-  std::printf("population %zu (reference %zu); loans loaded %zu, returned %zu\n", got.players.size(), ref.players.size(), rep.loaded, rep.returned);
+  // the constructor's own order: the loan loader, the setup regulations, K7 (remap, normalisation), then the loan returns
+  const auto c = platform::construct_world(v, exe, 101, kSeed52, ref);  // Arsenal, as in probe 52 run 1
+  const ml::World& got = c.world;
+  const auto& rep = c.squads;
+  std::printf("population %zu (reference %zu); loans held %zu, returned %zu\n", got.players.size(), ref.players.size(), rep.loaded, rep.returned);
   CHECK(got.players.size() == ref.players.size());
   size_t order = 0, handles = 0;
   for (size_t i = 0; i < ref.players.size() && i < got.players.size(); ++i) order += ref.players[i].id30 == got.players[i].id30;
@@ -58,10 +50,10 @@ int main() {
   CHECK(order == ref.players.size() && handles == ref.teams.size());
 
   const auto d = ml::compare_worlds(ref, got, {});
-  // Floors measured on 2026-11-21 (probe 52 run 1). The two players that differ: 61470, whose loan (end 2020-12-31) the game ends at the
-  // setup (team0 the owner, loan_owner his loan club) by a step not read, and 117642, whose end 2021-12-31 the game holds as 2020-12-31.
-  const std::map<std::string, size_t> floor = {{"player.team0", 17288}, {"player.club164", 17289}, {"player.loan_owner", 17288},
-                                               {"player.loan_end", 17287}, {"player.post_draw", 17288}};
+  // Exact since 2026-11-25 (K7: the returns run on the normalised loan ends, after the contract remap). The two players that differed
+  // before (61470 and 117642, floors 17,287 / 17,288) now equal the dump.
+  const std::map<std::string, size_t> floor = {{"player.team0", 17289}, {"player.club164", 17289}, {"player.loan_owner", 17289},
+                                               {"player.loan_end", 17289}, {"player.post_draw", 17289}};
   std::printf("squad and loan fields (equal / compared, different):\n");
   for (const auto& s : d.fields) {
     const auto fl = floor.find(s.field);
@@ -92,7 +84,7 @@ int main() {
   }
   std::printf("club rosters: %zu of %zu equal in order, %zu as sets; national and special rosters (provisional, re-picked later): %zu of %zu\n",
               club_eq, club_n, club_set, nat_eq, nat_n);
-  CHECK(club_eq >= 554);  // the two others hold or miss player 61470
+  CHECK(club_eq == club_n);  // every club roster in order (554 of 556 before K7)
   std::printf(fails ? "FAILED\n" : "career_squads ok\n");
   return fails ? 1 : 0;
 }

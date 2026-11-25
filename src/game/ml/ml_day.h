@@ -35,6 +35,7 @@
 #include "match/match_day.h"
 #include "team/condition_boost.h"
 #include "team/dev_sample.h"
+#include "ml/date.h"
 #include "team/development.h"
 #include "team/regen.h"
 #include "team/rating.h"
@@ -42,12 +43,6 @@
 
 namespace pes::ml {
 
-// Date word: u16 year, u8 month, u8 day << 24 (0xFFFF year = no date).
-constexpr uint32_t make_date(int y, int m, int d) { return uint32_t(y) | uint32_t(m) << 16 | uint32_t(d) << 24; }
-constexpr bool has_date(uint32_t w) { return (w & 0xFFFF) != 0xFFFF; }
-int day_of_year(uint32_t date);      // 0-based
-int64_t day_number(uint32_t date);   // days since a fixed epoch, for differences
-uint32_t date_from_day_number(int64_t n);
 
 struct Player {
   int age = 0;
@@ -78,6 +73,12 @@ struct Player {
   uint32_t f148 = 0;                  // +0x148 (bit 19: excluded from the youth intake's first list)
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
+
+// A player's contract end as a date word: the World keeps year and month; the end day is the month's last (the remap's ends are 31 August
+// and 31 January: probe 64, 17,165 of 17,165). Date_Invalid when there is no contract.
+inline uint32_t contract_date(const Player& p) {
+  return p.contract_year == 0 ? kDateInvalid : make_date(p.contract_year, p.contract_month, month_length(p.contract_month));
+}
 
 struct Team {
   uint32_t handle = 0;

@@ -8,21 +8,7 @@
 namespace pes::ml {
 namespace {
 
-constexpr int kCumDays[13] = {0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
-
 uint64_t key(uint32_t d) { return uint64_t(d & 0xFFFF) << 16 | (d >> 16 & 0xFF) << 8 | d >> 24; }
-bool none(uint32_t d) { return (d & 0xFFFF) == 0xFFFF; }
-int month_len(int m) { return m == 2 ? 28 : (m == 4 || m == 6 || m == 9 || m == 11) ? 30 : 31; }
-int64_t ordinal(uint32_t d) {
-  const int m = std::clamp(int(d >> 16 & 0xFF), 1, 12);
-  return int64_t(d & 0xFFFF) * 365 + kCumDays[m] + int(d >> 24) - 1;
-}
-
-// The contract end of a record: the world keeps year and month; the game's end days are the last of the month (31 August, 31 January).
-uint32_t contract_date(const Player& p) {
-  if (p.contract_year == 0) return 0xFFFF;
-  return make_date(p.contract_year, p.contract_month, month_len(p.contract_month));
-}
 
 int rating_at(const World& w, const MlTables& t, uint32_t idx, int raw_pos) {
   std::array<int32_t, pes::team::kGetters> g;
@@ -55,15 +41,9 @@ std::vector<uint32_t> squad_slots(const World& w, const Team& tm) {
 
 }  // namespace
 
-int renew_days_between(uint32_t a, uint32_t b) {
-  if (none(a) || none(b) || a == b) return 0;
-  const int64_t d = ordinal(a) - ordinal(b);
-  return int(d < 0 ? -d : d);
-}
-
 std::array<int32_t, 24> renew_thresholds(uint32_t e3, uint32_t e5, uint32_t e6) {
-  const int32_t a = renew_days_between(e5, e3);
-  const int32_t b = std::max(renew_days_between(e6, e5), renew_days_between(e3, e6));
+  const int32_t a = days_between(e5, e3);
+  const int32_t b = std::max(days_between(e6, e5), days_between(e3, e6));
   std::array<int32_t, 24> t{};
   for (int i : {3, 4, 6, 7, 9, 10}) t[size_t(i)] = a + 730;
   for (int i : {5, 8, 11, 12, 13, 15, 18}) t[size_t(i)] = a + 365;
@@ -140,7 +120,7 @@ RenewReport renew_contracts(World& w, const MlTables& t, uint32_t today, bool su
       Player& p = w.players[idx];
       if (p.w13c >> 26 & 1) continue;  // already flagged to retire
       const uint32_t end = contract_date(p);
-      const int days = renew_days_between(end, today);
+      const int days = days_between(end, today);
       if (p.f14a & 1) {  // on loan
         if (user && p.loan_owner == user->handle) continue;
         // A loan that runs past the contract lengthens the contract by a year (the world keeps "no loan end" as 0; the game's no-date is year 0xFFFF).
@@ -166,7 +146,7 @@ RenewReport renew_contracts(World& w, const MlTables& t, uint32_t today, bool su
     for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
       Player& p = w.players[idx];
       if ((p.w13c & 0xF) != 1 || (idx < w.dev.size() && !w.dev[idx].present)) continue;
-      if (p.contract_year != 0 && renew_days_between(contract_date(p), today) > thr[5] ) continue;
+      if (p.contract_year != 0 && days_between(contract_date(p), today) > thr[5] ) continue;
       p.contract_year = int(today & 0xFFFF) + 2;
       p.contract_month = month;
       ++rep.free_signed;

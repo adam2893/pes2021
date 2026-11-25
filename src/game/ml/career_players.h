@@ -33,6 +33,7 @@ struct PlayerFile {  // one Player.bin record as the creation reads it, plus the
   int nationality = 0;   // record +0x144 (f144)
   int value_bonus = 0;   // record +0x149
   uint32_t stored_wage = 0;
+  uint32_t contract_end = 0;  // Player.bin contract end (decimal YYYYMMDD, 0 = none), the contract remap's input (K7)
   uint32_t file_club = 0;  // Team.bin id of the first ranked club whose roster lists the player, 0 = none
   uint32_t loan_owner = 0; // Player.bin loan owner (club Team.bin id, 0 = none) and end (decimal YYYYMMDD), read by the loan loader (K3)
   uint32_t loan_end = 0;

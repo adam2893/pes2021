@@ -3,9 +3,10 @@
 // the fields still taken from the dump, and every output difference with the inputs it depends on. Needs PES_DATA and PES_PRIVATE (77
 // otherwise).
 //
-// The build reads two dump-sourced inputs: calendar.year (season_date; K8) and the generator state S0 (from the probe log; the setup draws
-// before BuildSeason are K7). The match and day tables are dump-sourced too but empty at BuildSeason entry. Measured 2026-11-22: the
-// constructed inputs differ from the dump in player.team0, loans, post_draw, team.roster and team.slots (K3, K4) and in the stand-ins, on
+// The build reads two dump-sourced inputs: calendar.year (season_date; K8) and the generator state S0 (from the probe log; the setup's draws
+// after the contract remap are not ported). Since K7 (2026-11-25) the squad, loan, wage and contract fields equal the entry dump.
+// The match and day tables are dump-sourced too but empty at BuildSeason entry. Measured 2026-11-22: the
+// constructed inputs differ from the dump in team.roster and team.slots (K4: national squads not picked) and in the stand-ins, on
 // both careers, and none of these changes the build's output on either career (observed, not proven).
 //
 // Asserted:
@@ -37,7 +38,7 @@ static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
 // One career: probe number and its user club's Team.bin id. Returns false when the probe's files are missing.
-static bool check(const char* data, const char* priv, int probe, uint32_t club) {
+static bool check(const char* data, const char* priv, int probe, uint32_t club, uint32_t seed) {
   const std::string P = std::to_string(probe), dir = std::string(priv) + "/probe" + P + "/";
   auto slurp = [](const std::string& p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {}); };
   const auto bsd = slurp(dir + "edit" + P + "_bs.bin"), rtd = slurp(dir + "edit" + P + "_ret.bin");
@@ -54,7 +55,7 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club) 
   t.derbies = platform::read_derbies(data);
   vfs::Vfs v;
   v.mount_game(data);
-  const auto c = platform::construct_world(v, exe, club, 1, base);
+  const auto c = platform::construct_world(v, exe, club, seed, base);
   CHECK(c.ok());
   // The user league regulation (ml::user_region, the rule of 0x141510160 on the load-time table) against EditData +0x1789400.
   {
@@ -80,7 +81,7 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club) 
     if (src == platform::Source::Dump) std::printf(" %s (%s)", field.c_str(), c.pending.count(field) ? c.pending.at(field).c_str() : "?");
   std::printf("\n");
   // The documented constructor gaps (construct_world_test kKnownDiff and the stand-ins), measured 2026-11-22.
-  std::set<std::string> kInputDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots"};
+  std::set<std::string> kInputDiff = {"team.roster", "team.slots"};
   for (const auto& f : in_diff) if (!kInputDiff.count(f)) std::printf("FAIL new input difference %s\n", f.c_str());
   CHECK(in_diff == kInputDiff);
 
@@ -130,8 +131,10 @@ int main() {
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
-  if (!check(data, priv, 58, 101)) return 77;  // probe 58: Arsenal (Team.bin id 101)
-  check(data, priv, 60, 139);                  // probe 60: club 139 of the Argentine league (reg 30)
+  // seed words at the contract remap, recovered from each entry dump's 9,596 drawn contract years (oracle_prod seed; the only word of 2^32);
+  // the remap's final generator reaches the logged S0 after 19,398 (probe 58) and 19,546 (probe 60) further steps
+  if (!check(data, priv, 58, 101, 0x049DA7B3)) return 77;  // probe 58: Arsenal (Team.bin id 101)
+  check(data, priv, 60, 139, 0x0693FE32);      // probe 60: club 139 of the Argentine league (reg 30)
   std::printf(fails ? "FAILED\n" : "creation_constructed ok\n");
   return fails ? 1 : 0;
 }

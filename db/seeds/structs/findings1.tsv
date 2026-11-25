@@ -89,4 +89,5 @@ EditData	0x1675158	0xbdc	user_squad_stats	69 x 0x2C	probable	ref at +0; appearan
 EditData	0x1843f20	0x4c	countries	CountryRecord[]	probable	EditData_GetCountryRecord table, count at +0x184B5E0 (214 on probe 64) (2026-11-25)
 EditData	0x184b5e0	0x4	country_count	u32	probable	count of the country table +0x1843F20 (214 on probe 64) (2026-11-25)
 CountryRecord	0x48	0x4	id_group	u32	probable	bits 0-8 country id (Country_FindById key), bits 22-24 group = Country.bin byte 4 (214 of 214 on probe 64) (2026-11-25)
-PlayerRecord	0x14c	0x4	home_club	TeamHandle	guess	remap loop 2 gives meter value 20 when its id bits equal the user club: all 12 such Chelsea players on probe 64 hold Chelsea; meaning (academy club) not read (2026-11-25)
+PlayerRecord	0x14c	0x4	home_club	TeamHandle	probable	Player.bin +0x00 (u32 club id) << 14, 0 -> 0xFFFFFFFF: 17,289 of 17,289 at probe 64 A and equal in probe 52 (oracle_prod fieldscan); remap loop 2 gives meter 20 when it holds the user club; the name (academy club) is a guess (2026-11-25)
+PlayerRecord	0x150	0x1	dev_phase	u8	probable	development phase (PlayerDev_Phases row); remap loop 2 gives meter 20 for phase 0x12; creation rule not read; no single Player.bin field (2026-11-25)

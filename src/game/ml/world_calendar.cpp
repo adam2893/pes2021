@@ -1,5 +1,4 @@
-// Calendar and World queries of the Master League (moved from ml_day.cpp, 2026-11-19, engineering audit step 8 stage 2; no change): the game's
-// 365-day calendar (day_number, date_from_day_number, day_of_year), the next stop of a day step (next_stop_day), team and user-club lookups,
+// Calendar and World queries of the Master League (moved from ml_day.cpp, 2026-11-19, engineering audit step 8 stage 2; no change): the next stop of a day step (next_stop_day), team and user-club lookups,
 // block names, the player-event candidates and the manager input. Public API in ml_day.h.
 #include <algorithm>
 #include <array>
@@ -10,32 +9,8 @@
 #include "ml/ml_day.h"
 
 namespace pes::ml {
-namespace {
-
-// The game's calendar has no 29 February: every date add in the ML code uses February = 28 (inline month-length masks, Date_DaysBetween
-// 0x140AC53D0), the month table at 0x142979940 maps a date to a day index 0..364 (FUN_1414c90f0, February 31..58) and the per-day record table
-// at edit+0x16038A8 holds 365 slots (0x16D). So day_number counts 365-day years and 1 March is day 59 in every year, a leap year included.
-// Day numbers are days since 1 January 0 on that calendar (only differences and the inverse matter).
-constexpr int kMonthStart[13] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365};
-int64_t days_from_civil(int y, int m, int d) { return int64_t(y) * 365 + kMonthStart[std::clamp(m, 1, 12) - 1] + d - 1; }
-uint32_t date_from_day_number_impl(int64_t z) {
-  const int64_t y = (z >= 0 ? z : z - 364) / 365;
-  const int doy = int(z - y * 365);
-  int m = 1;
-  while (m < 12 && doy >= kMonthStart[m]) ++m;
-  return make_date(int(y), m, doy - kMonthStart[m - 1] + 1);
-}
-
-}  // namespace
-
-uint32_t date_from_day_number(int64_t n) { return date_from_day_number_impl(n); }
 
 uint64_t squad_ref(const World& w, uint32_t idx) { return idx < w.players.size() ? uint64_t(idx) | uint64_t(w.players[idx].id30) << 16 : 0; }
-int day_of_year(uint32_t d) {
-  const int y = int(d & 0xFFFF);
-  return int(days_from_civil(y, int(d >> 16 & 0xFF), int(d >> 24)) - days_from_civil(y, 1, 1));
-}
-int64_t day_number(uint32_t d) { return days_from_civil(int(d & 0xFFFF), int(d >> 16 & 0xFF), int(d >> 24)); }
 
 const Team* World::team_of(uint32_t h) const {
   const size_t i = h & 0x3FFF;

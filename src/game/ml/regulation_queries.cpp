@@ -1,0 +1,58 @@
+#include "ml/regulation_queries.h"
+
+#include <algorithm>
+
+namespace pes::ml {
+
+const World::RegWords* reg_of(const World& w, int reg) {
+  const auto it = w.reg_words.find(reg);
+  return it == w.reg_words.end() ? nullptr : &it->second;
+}
+
+int period_of(const World::RegWords& r) { return int(r.w308 >> 23 & 0x3F); }
+int area_of(const World::RegWords& r) { return int(r.w30c >> 7 & 0x3F); }
+int conf_of(const World::RegWords& r) { return int(r.w300 >> 25 & 0xF); }
+
+bool is_league_type(int period) { return period >= 0 && period < 16 && (0xF9C2u >> period & 1); }
+bool is_first_league_period(int period) { return period >= 0 && period < 50 && (0x2000000000842ull >> period & 1); }
+
+int first_league_regulation(const World& w, uint32_t team) {
+  for (const auto& [id, n] : w.regs) {
+    const auto* r = reg_of(w, id);
+    if (id == -1 || !r || !is_first_league_period(period_of(*r))) continue;
+    const auto lt = w.reg_teams.find(id);
+    if (lt != w.reg_teams.end() && std::find(lt->second.begin(), lt->second.end(), team) != lt->second.end()) return id;
+  }
+  return -1;
+}
+
+int confederation_group_of(int conf) {
+  switch (conf) {
+    case 0: case 2: return 2;
+    case 1: return 0;
+    case 3: return 5;
+    case 5: return 1;
+    case 6: return 4;
+    default: return 6;
+  }
+}
+
+int confederation_group(const World& w, int reg) {
+  const auto* r = reg_of(w, reg);
+  if (r && r->w76 != -1) r = reg_of(w, r->w76);
+  return r ? confederation_group_of(conf_of(*r)) : 6;
+}
+
+int regulation_zone(const World& w, const MlTables& t, int reg) {
+  if (reg == 99) return 0;
+  const auto* r = reg_of(w, reg);
+  const auto z = r ? t.area_zone.find(area_of(*r)) : t.area_zone.end();
+  return z == t.area_zone.end() ? 5 : z->second;
+}
+
+int calendar_type(const World& w, const MlTables& t, int reg) {
+  const auto* r = reg_of(w, reg);
+  return reg == 99 || (r && is_league_type(period_of(*r))) ? regulation_zone(w, t, reg) : 5;
+}
+
+}  // namespace pes::ml

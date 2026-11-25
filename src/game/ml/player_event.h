@@ -114,9 +114,6 @@ struct PlayerEventPost { uint32_t player = 0; int type = 0; int param = 0; };  /
 
 // Age curve class of PlayerEvent type 18 (FUN_141531ab0 == 2): the player is past the table's first zero.
 int age_curve_class(const PlayerEventTables& t, int position, int age, int age_adj);
-// FUN_140ac53d0 (Date_DaysBetween): absolute number of days between two date words in the game's calendar (February always
-// 28 days, no leap years); the sign is dropped, so an expired date counts too. 0 when equal. The no-date sentinel is not modelled.
-int date_days_between(uint32_t a, uint32_t b);
 // FUN_140f66170: inclusive month/day window, years ignored; wraps when the end month is before the start month.
 bool in_window(uint32_t start, uint32_t end, uint32_t today);
 

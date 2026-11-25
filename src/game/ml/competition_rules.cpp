@@ -19,6 +19,7 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
 #include "competition/knockout_draw.h"
@@ -145,8 +146,7 @@ std::vector<uint32_t> pot1_cup_champions(const World& w) {
       if (l.size() <= at) continue;
       for (const auto& [lid, lc] : w.regs) {  // the first league regulation of the country decides membership
         const auto lv = w.reg_words.find(lid);
-        const uint32_t period = lv == w.reg_words.end() ? 99 : lv->second.w308 >> 23 & 0x3F;
-        if (period >= 16 || !(0xF9C2u >> period & 1) || country_of(lv->second) != idx) continue;
+        if (lv == w.reg_words.end() || !is_league_type(period_of(lv->second)) || country_of(lv->second) != idx) continue;
         const auto teams = w.reg_teams.find(lid);
         if (teams != w.reg_teams.end() && std::find(teams->second.begin(), teams->second.end(), l[at]) != teams->second.end())
           champ = l[at];
@@ -233,8 +233,7 @@ int32_t association_key(const World& w, uint32_t h) {
     const auto rw = w.reg_words.find(id);
     const auto lt = w.reg_teams.find(id);
     if (rw == w.reg_words.end() || lt == w.reg_teams.end()) continue;
-    const uint32_t period = rw->second.w308 >> 23 & 0x3F;
-    if (period < 16 && (0xF9C2u >> period & 1) && std::find(lt->second.begin(), lt->second.end(), h) != lt->second.end())
+    if (is_league_type(period_of(rw->second)) && std::find(lt->second.begin(), lt->second.end(), h) != lt->second.end())
       return pes::competition::continental_association(int32_t(rw->second.w30c >> 7 & 0x3F), tm ? tm->country : 0);
   }
   return tm ? tm->country : 0;

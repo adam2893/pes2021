@@ -18,14 +18,6 @@
 namespace pes::ml {
 namespace season_detail {
 
-const World::RegWords* reg_of(const World& w, int id) {
-  const auto it = w.reg_words.find(id);
-  return it == w.reg_words.end() ? nullptr : &it->second;
-}
-int period_of(const World::RegWords& r) { return int(r.w308 >> 23 & 0x3F); }
-int area_of(const World::RegWords& r) { return int(r.w30c >> 7 & 0x3F); }
-int conf_of(const World::RegWords& r) { return int(r.w300 >> 25 & 0xF); }
-
 // Removes every record of `reg` from the match table and the day table; returns their indices, ascending.
 std::vector<uint32_t> free_records(World& w, int reg) {
   std::vector<uint32_t> old;

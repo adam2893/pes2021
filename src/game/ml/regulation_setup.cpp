@@ -5,13 +5,13 @@
 
 #include "competition/club_ranking.h"
 #include "competition/season_select.h"
+#include "ml/regulation_queries.h"
 
 namespace pes::ml {
 
 namespace {
 
 uint32_t type_of(const Regulation& r) { return r.w308 >> 23 & 0x3F; }
-bool league_type(uint32_t t) { return t < 16 && (0xF9C2u >> t & 1); }
 constexpr size_t kMaxTeams = 48;  // +0x170 to +0x230
 
 }  // namespace
@@ -29,7 +29,7 @@ std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>
       for (uint32_t id : it->second) v.push_back(id >= 0x40000 ? 0xFFFFFFFFu : id << 14);
   };
   for (auto& r : out) {
-    if (!(r.kind == 1 || r.kind == 5 || r.kind == 6) || !league_type(type_of(r))) continue;
+    if (!(r.kind == 1 || r.kind == 5 || r.kind == 6) || !is_league_type(int(type_of(r)))) continue;
     const auto* row = kickoff.find(r.id);
     const int key = row ? row->key : 0x7B;
     if (key >= 0x7B) continue;
@@ -110,7 +110,7 @@ void set_regulation_state(World& w, const std::vector<Regulation>& table) {
     w.regs.push_back({r.id, b30a});
     w.reg_words[r.id] = {r.w300, r.w304, r.w30c, r.w308, r.parent, r.comp, r.kind, r.below, r.w230};
     if (!r.teams.empty()) w.reg_teams[r.id] = r.teams;
-    if (league_type(type_of(r))) w.league_keys.push_back({r.link != -1 ? r.link : r.id, r.teams});
+    if (is_league_type(int(type_of(r)))) w.league_keys.push_back({r.link != -1 ? r.link : r.id, r.teams});
   }
 }
 

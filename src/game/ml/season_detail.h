@@ -7,16 +7,13 @@
 #include "competition/fixtures.h"
 #include "ml/continental_next.h"
 #include "ml/ml_day.h"
+#include "ml/regulation_queries.h"
 
 namespace pes::ml::season_detail {
 
 constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
 using pes::competition::Xorshift128;
 
-const World::RegWords* reg_of(const World& w, int id);
-int period_of(const World::RegWords& r);
-int area_of(const World::RegWords& r);
-int conf_of(const World::RegWords& r);
 // Removes every record of `reg` from the match table and the day table; returns their indices, ascending.
 std::vector<uint32_t> free_records(World& w, int reg);
 // Date list of a regulation (its master id picks the case, its own words the filters), nullopt when the case is not ported.

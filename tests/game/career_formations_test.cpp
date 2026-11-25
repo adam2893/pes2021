@@ -1,5 +1,5 @@
 // Constructor stage K4: formation positions and starting slots built from the installed files and the exe (platform::career_formation_positions,
-// read_lineup_rebuild_kinds, ml::build_creation_formations) after the K1-K3 builds, compared with the probe 52 creation boundary (Arsenal run 1,
+// read_lineup_rebuild_kinds, ml::build_creation_formations) after the K1-K3 and K7 builds (platform::construct_world), compared with the probe 52 creation boundary (Arsenal run 1,
 // 1 July 2020). The dump is the expected result only. Needs PES_DATA and PES_PRIVATE (77 otherwise).
 //
 // Asserted: positions for 659 of 659 teams; the K3 rosters reproduced by the replay; the club starting XIs (slots 0-10) and full slot maps not
@@ -14,14 +14,14 @@
 #include <vector>
 
 #include "ml/career_formations.h"
-#include "ml/career_squads.h"
-#include "ml/career_teams.h"
-#include "pc/career_files.h"
+#include "pc/construct_world.h"
 #include "pc/editdata.h"
-#include "pc/exe_tables.h"
 #include "vfs/vfs.h"
 
 using namespace pes;
+// The generator's seed word at probe 52's contract remap, recovered from the dump's 9,596 drawn contract years (oracle_prod seed: the only
+// word of 2^32 that gives all of them).
+constexpr uint64_t kSeed52 = 0x0005820F;
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
@@ -37,31 +37,11 @@ int main() {
   vfs::Vfs v;
   v.mount_game(data);
   const std::string exe = std::string(data) + "/../PES2021.exe";
-  const auto clubs = platform::career_clubs(v, exe);
-  const auto tf = platform::career_team_files(v, exe, clubs);
-  const auto files = platform::career_player_files(v, exe, clubs, tf);
-  ml::World got;
-  got.teams = ml::build_teams(tf.clubs, tf.others, tf.league_keys, 101).teams;  // Arsenal, as in probe 52 run 1
-  const auto bp = ml::build_players(files, clubs);
-  got.players = bp.players;
-  got.dev = bp.dev;
-  std::map<uint32_t, std::vector<uint32_t>> rosters;
-  for (const auto& [id, c] : clubs) rosters[id] = c.roster;  // PlayerAssignment squad order
-  const auto sq = ml::build_creation_squads(got.players, files, got.teams, rosters, 20200701);
-  for (ml::Team& t : got.teams) t.user = (t.handle >> 14) == 101;
-
-  ml::FormationInput in;
-  in.positions = platform::career_formation_positions(v);
-  in.file_rosters = rosters;
-  in.returns = sq.returns;
-  const auto kinds = platform::read_lineup_rebuild_kinds(exe);
-  in.rebuild_kinds.insert(kinds.begin(), kinds.end());
-  in.rating = platform::read_rating_tables(exe);
-  CHECK(!kinds.empty() && in.rating.complete());
-  std::printf("rebuild kinds from the exe:");
-  for (int k : kinds) std::printf(" %d", k);
-  const auto rep = ml::build_creation_formations(got, in);
-  std::printf("\npositioned %zu, kind rebuilds %zu, returns replayed %zu, roster mismatches %zu\n", rep.positioned, rep.kind_rebuilds, rep.returns,
+  // the constructor's own order: K1-K3, the setup regulations, K7 (remap, normalisation, loan returns), then K4 (FormationReport)
+  const auto c = platform::construct_world(v, exe, 101, kSeed52, ref);  // Arsenal, as in probe 52 run 1
+  const ml::World& got = c.world;
+  const auto& rep = c.formations;
+  std::printf("positioned %zu, kind rebuilds %zu, returns replayed %zu, roster mismatches %zu\n", rep.positioned, rep.kind_rebuilds, rep.returns,
               rep.roster_mismatch);
   CHECK(rep.roster_mismatch == 0);
 
@@ -101,11 +81,8 @@ int main() {
   for (const auto& [k, c] : xi) std::printf("starting XI, %-28s %4zu of %4zu\n", k.c_str(), c.first, c.second);
   for (const auto& [k, c] : full) std::printf("all 40 slots, %-26s %4zu of %4zu\n", k.c_str(), c.first, c.second);
   CHECK(pos_eq == ref.teams.size());
-  // Floors measured on 2026-11-23 (probe 52 run 1), after the mode 1 repair port (match::repair_lineup_slots): loss repairs 137 of 137 XIs and
-  // full maps (were 132 and 106 with the mode 3 stand-in). The 2 XIs that differ are the clubs holding the K3 residual players 61470 and
-  // 117642 (rosters differ). Full maps: 553 of 555 since 2026-11-24, when the user club 101's add path became the mode 1 repair of
-  // Team_Squad_AddPlayer (was 552); the 2 that differ are the same two clubs.
-  constexpr size_t kXiFloor = 553, kFullFloor = 553;
+  // Floors: 555 of 555 since 2026-11-25 (K7). Before, the 2 clubs holding the K3 residual players 61470 and 117642 differed (553).
+  constexpr size_t kXiFloor = 555, kFullFloor = 555;
   CHECK(xi["clubs, all"].first >= kXiFloor);
   CHECK(full["clubs, all"].first >= kFullFloor);
   std::printf(fails ? "FAILED\n" : "career_formations ok\n");

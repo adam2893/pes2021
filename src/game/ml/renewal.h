@@ -14,10 +14,6 @@
 
 namespace pes::ml {
 
-// Date_DaysBetween (0x140AC53D0): days between two date words on a calendar without leap days (February has 28); 0 when
-// either is "no date" (year 0xFFFF) or both are equal. Symmetric: the game does not tell past from future.
-int renew_days_between(uint32_t a, uint32_t b);
-
 // The runtime threshold table at 0x1436FCCE0 (filled once, from the calendar events 3, 5 and 6): the most days between
 // today and a contract's end for which a club renews, by club tier * 3 + age class. Entries the game never writes are 0.
 std::array<int32_t, 24> renew_thresholds(uint32_t event3, uint32_t event5, uint32_t event6);

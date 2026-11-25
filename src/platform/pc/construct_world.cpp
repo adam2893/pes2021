@@ -1,12 +1,14 @@
 #include "pc/construct_world.h"
 
 #include <cstdio>
+#include <utility>
 
 #include "formats/pesdb/pesdb.h"
 #include "ml/career_formations.h"
 #include "ml/career_squads.h"
 #include "ml/career_teams.h"
 #include "ml/career_budgets.h"
+#include "ml/career_contracts.h"
 #include "ml/career_population.h"
 #include "ml/regulation_setup.h"
 #include "ml/venue_table.h"
@@ -52,8 +54,20 @@ const std::map<std::string, std::string>& replaced_by() {
 
 }  // namespace
 
+pes::ml::ContractSetup creation_contract_setup(const pes::ml::World& w, std::vector<std::string>* issues) {
+  pes::ml::ContractSetup cs;
+  // shortcut: the season start 2020-08-01 is the August-start case (probe 64); the user league's calendar type (K8) is not read
+  cs.season_start = pes::ml::make_date(2020, 8, 1);
+  cs.setting = 0;  // shortcut: EditData +0x1795D20, a setup option; 0 is the default (probe 64), the setting is not read (K8)
+  for (auto [type, field] : {std::pair{5, &cs.event5}, {8, &cs.event8}, {0xF, &cs.event15}, {0x11, &cs.event17}}) {
+    const auto it = w.event_first.find(type);
+    if (it != w.event_first.end()) *field = it->second;
+    else if (issues) issues->push_back("calendar event " + std::to_string(type) + " missing (K8): contracts and loan ends not valid");
+  }
+  return cs;
+}
+
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base) {
-  (void)seed;  // nothing in K1-K5b draws; K7 seeds the drawn player state
   ConstructedWorld c;
   pes::ml::World& w = c.world;
 
@@ -92,20 +106,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.dev = bp.dev;
   std::map<uint32_t, std::vector<uint32_t>> rosters;
   for (const auto& [id, cc] : clubs) rosters[id] = cc.roster;
-  // shortcut: the creation date 2020-07-01 is the August-start case; the user league's calendar type (K8) is not read
-  const auto sq = pes::ml::build_creation_squads(w.players, files, w.teams, rosters, 20200701);
+  pes::ml::build_creation_squads(w.players, files, w.teams, rosters);  // the loan loader
   for (pes::ml::Team& t : w.teams) t.user = (t.handle >> 14) == club;
-  pes::ml::FormationInput fin;
-  fin.positions = career_formation_positions(vfs);
-  fin.file_rosters = rosters;
-  fin.returns = sq.returns;
-  const auto kinds = read_lineup_rebuild_kinds(exe);
-  fin.rebuild_kinds.insert(kinds.begin(), kinds.end());
-  fin.rating = read_rating_tables(exe);
-  pes::ml::build_creation_formations(w, fin);
 
-  // 3. K5b: the regulation table the setup leaves for the first season build. The national ranking's rule is ported
-  //    (ml::build_nation_ranking) but its strengths come from the national squads the setup picks (K4, not ported), so it stays dump-sourced.
+  // 3. K5b: the regulation table the setup leaves for the first season build (the contract remap reads it). The national ranking's rule is
+  //    ported (ml::build_nation_ranking) but its strengths come from the national squads the setup picks (K4, not ported), so it stays
+  //    dump-sourced.
   {
     std::map<uint32_t, uint32_t> handle;
     for (const auto& t : w.teams) handle.emplace(t.handle >> 14, t.handle);
@@ -117,9 +123,31 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                       "differs from them by K6's changes");
   }
 
+  // 4. K7: Competition_MLSetup_BuildRankings' contract remap and loan-end normalisation, then the loan returns (the first pass of
+  //    MLSetup_TransferSteps_Run). The calendar's events are dump-sourced (K8): the remap reads four of them.
+  w.event_first = base.event_first;
+  const pes::ml::ContractSetup cs = creation_contract_setup(w, &c.issues);
+  auto rng = pes::ml::creation_generator(uint32_t(seed));
+  pes::ml::remap_contracts(w, files, read_ml_tables(exe), cs, rng);
+  pes::ml::normalize_loan_ends(w, cs);
+  c.squads = pes::ml::return_expired_loans(w.players, w.teams, rosters, cs.season_start);
+
+  pes::ml::FormationInput fin;
+  fin.positions = career_formation_positions(vfs);
+  fin.file_rosters = rosters;
+  fin.returns = c.squads.returns;
+  const auto kinds = read_lineup_rebuild_kinds(exe);
+  fin.rebuild_kinds.insert(kinds.begin(), kinds.end());
+  fin.rating = read_rating_tables(exe);
+  c.formations = pes::ml::build_creation_formations(w, fin);
+  if (c.formations.roster_mismatch)
+    c.issues.push_back(std::to_string(c.formations.roster_mismatch) + " club rosters differ from the formation replay's");
+
   // provenance of the constructed groups. The stages' stand-in sets, minus what a later stage has built (K3 squads and loans, K4 formations).
   std::set<std::string> stand = bp.provisional;
-  for (const char* f : {"player.team0", "player.loan_end", "player.loan_owner", "player.club164", "player.post_draw"}) stand.erase(f);
+  for (const char* f : {"player.team0", "player.loan_end", "player.loan_owner", "player.club164", "player.post_draw", "player.wage",
+                        "player.contract_year", "player.contract_month"})
+    stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
   for (const char* f : {"team.roster", "team.pos", "team.slots"}) stand.erase(f);
   const auto names = pes::ml::compare_worlds(base, base);  // the field list
@@ -140,7 +168,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     c.provenance[f] = src;
   }
 
-  // 4. dump-sourced groups. References into the player and team tables are copied only when both worlds share the record order (player
+  // 5. dump-sourced groups. References into the player and team tables are copied only when both worlds share the record order (player
   //    id30 per index, team handle per index); otherwise the group is left empty and declared.
   bool same_refs = base.players.size() == w.players.size() && base.teams.size() == w.teams.size();
   for (size_t i = 0; same_refs && i < w.players.size(); ++i) same_refs = base.players[i].id30 == w.players[i].id30;
@@ -149,7 +177,6 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.year = base.year;
   w.day = base.day;
   w.events = base.events;
-  w.event_first = base.event_first;
   w.renew_thr = {};
   w.renew_thr_set = false;
   w.finance = base.finance;
@@ -167,7 +194,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   c.notes.push_back("the load-time regulation table (" + std::to_string(c.load_regulations.size()) +
                     " records) is kept apart; World::regs holds the setup's table (" + std::to_string(w.regs.size()) + ")");
 
-  // 5. derived: the user club's starting budgets from the constructed inputs (files); the budget level is a user setting taken from the base
+  // 6. derived: the user club's starting budgets from the constructed inputs (files); the budget level is a user setting taken from the base
   const pes::ml::Team* ut = nullptr;
   for (const auto& t : w.teams) if (t.user) ut = &t;
   const auto squad = ut ? pes::ml::budget_squad(w, ut->handle) : std::vector<uint32_t>{};
@@ -186,7 +213,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       c.pending[f] = it != replaced_by().end() ? it->second : f.rfind("finance.", 0) == 0 ? "K8" : "unowned";
     }
 
-  c.issues = validate_world(w);
+  for (auto& s : validate_world(w)) c.issues.push_back(std::move(s));
   return c;
 }
 

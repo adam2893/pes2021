@@ -80,8 +80,7 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
     const World::RegWords& rw = w.reg_words.at(id);
     n = int(rw.w308 >> 16 & 0xFF);
     if (id == 2) w.reg2_teams = n;
-    const uint32_t period = rw.w308 >> 23 & 0x3F;
-    if (period < 16 && (0xF9C2u >> period & 1) && lk < w.league_keys.size()) {
+    if (is_league_type(period_of(rw)) && lk < w.league_keys.size()) {
       const auto l = w.reg_teams.find(id);
       w.league_keys[lk++].teams = l == w.reg_teams.end() ? std::vector<uint32_t>{} : l->second;
     }

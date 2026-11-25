@@ -91,11 +91,11 @@ static void synthetic_conditions() {
 // Type 16 (FUN_140f5f5b0): window 3..8 and contract end less than 366 days from the roll date, in the game's calendar (no leap days,
 // absolute difference). Edge numbers are from probe 49: a 31 Aug 2023 contract draws from the roll date 31 Aug 2022 (365 days), not 30 Aug (366).
 static void synthetic_type16() {
-  CHECK(date_days_between(make_date(2023, 8, 31), make_date(2022, 8, 31)) == 365);
-  CHECK(date_days_between(make_date(2022, 8, 31), make_date(2023, 8, 31)) == 365);  // sign dropped: an expired date counts
-  CHECK(date_days_between(make_date(2023, 8, 31), make_date(2022, 8, 30)) == 366);
-  CHECK(date_days_between(make_date(2024, 3, 1), make_date(2024, 2, 28)) == 1);     // February has 28 days
-  CHECK(date_days_between(make_date(2022, 8, 31), make_date(2022, 8, 31)) == 0);
+  CHECK(days_between(make_date(2023, 8, 31), make_date(2022, 8, 31)) == 365);
+  CHECK(days_between(make_date(2022, 8, 31), make_date(2023, 8, 31)) == 365);  // sign dropped: an expired date counts
+  CHECK(days_between(make_date(2023, 8, 31), make_date(2022, 8, 30)) == 366);
+  CHECK(days_between(make_date(2024, 3, 1), make_date(2024, 2, 28)) == 1);     // February has 28 days
+  CHECK(days_between(make_date(2022, 8, 31), make_date(2022, 8, 31)) == 0);
   PlayerEventTables t;
   t.rows[16] = {0.5f, 5, 15, false};
   PlayerEventDay day;

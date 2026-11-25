@@ -105,7 +105,7 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
   const auto thr = A0.renew_thr;
   auto cls_of = [&](const Player& p) { return p.age + age_step > 23 ? 1 + (p.age + age_step > 29) : 0; };
   auto base_of = [&](const Player& p) { return int(today & 0xFFFF) + ((p.contract_month < int(today >> 16 & 0xFF)) ? 1 : 0); };
-  auto days_of = [&](const Player& p) { return renew_days_between(make_date(p.contract_year, p.contract_month, 31), today); };
+  auto days_of = [&](const Player& p) { return days_between(make_date(p.contract_year, p.contract_month, 31), today); };
   auto eligible_club = [&](const Team& tm) {
     return tm.handle != 0xFFFFFFFFu && !tm.non_club && !tm.user && (tm.handle >> 14) != 0x136B && (tm.handle >> 14) != 0x1409 && !tm.roster.empty();
   };
@@ -215,8 +215,8 @@ int main() {
   const MlTables tab = pes::platform::read_ml_tables(exe);
   CHECK(tab.renew.loaded && tab.rating.complete());
   CHECK(renew_thresholds(make_date(2022, 7, 1), make_date(2022, 8, 31), make_date(2023, 1, 1))[3] == 61 + 730);
-  CHECK(renew_days_between(make_date(2022, 8, 31), make_date(2022, 7, 1)) == 61);
-  CHECK(renew_days_between(make_date(2024, 8, 31), make_date(2022, 7, 1)) == 791);  // no leap day
+  CHECK(days_between(make_date(2022, 8, 31), make_date(2022, 7, 1)) == 61);
+  CHECK(days_between(make_date(2024, 8, 31), make_date(2022, 7, 1)) == 791);  // no leap day
   std::ifstream log(root + "probe48/run48.log");
   if (!log) { std::printf("probe 48 files missing: skipped\n"); return 77; }
   struct Draw { uint32_t bound; uint64_t site; };

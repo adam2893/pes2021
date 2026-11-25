@@ -5,7 +5,7 @@
 
 namespace pes::team {
 
-MlResult build_ml_squads(const MlInput& in) {
+MlResult load_ml_loans(const MlInput& in) {
   MlResult out;
   out.rosters = in.rosters;
 
@@ -45,7 +45,11 @@ MlResult build_ml_squads(const MlInput& in) {
     const size_t own = s > v.size() ? s - v.size() : 0;
     if (own < kMlOwnMin) cancel_lowest(v, kMlOwnMin - own);
   }
+  return out;
+}
 
+MlResult build_ml_squads(const MlInput& in) {
+  MlResult out = load_ml_loans(in);
   for (const auto& p : in.players) {  // record order
     if (!out.loaded.count(p.id) || !(p.loan_end < in.ml_date)) continue;
     out.returned.insert(p.id);

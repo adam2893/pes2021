@@ -14,7 +14,9 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
   BuiltPlayers b;
   b.provisional = {
       // creation rules not known or drawn (K7)
-      "player.morale", "player.contract_year", "player.contract_month", "player.growth", "player.age_adj", "dev.phase", "dev.bucket", "dev.progress",
+      "player.morale", "player.growth", "player.age_adj", "dev.phase", "dev.bucket", "dev.progress",
+      // set by the contract remap (ml::remap_contracts, K7): the wage at the club in squad slot 0 and the contract
+      "player.wage", "player.contract_year", "player.contract_month",
       // squad and loan state, set by the setup's loan and transfer steps (K3) and the user club (K8)
       "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.post_draw", "player.f148", "dev.user_club",
   };
@@ -22,15 +24,9 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     const auto fc = clubs.find(f.file_club);
     const bool has_club = f.file_club != 0 && fc != clubs.end();
     const uint32_t state = uint32_t(f.state);  // the setup's state nibble (ml::creation_population)
-    // Fame and wage at the file club, before the setup's loan and transfer steps (Competition_MLSetup_SetFame, the wage rule).
+    // Fame at the file club, before the setup's loan and transfer steps (Competition_MLSetup_SetFame).
     const int fame_raw = creation_fame(f.rating, f.cls, fame_rank_term(state, has_club, has_club ? fc->second.rank_byte : 0));
     const uint32_t fame = fame_raw <= kFameMax ? uint32_t(fame_raw) : 0;  // the game stores it only up to 3000 (never above in probe 52)
-    WageInput w;
-    w.rating = f.rating;
-    w.f13c = fame;
-    w.f30 = f.cls;
-    w.f149 = f.value_bonus;
-    if (has_club) { w.team_valid = true; w.rank_byte = fc->second.rank_byte; w.tier = fc->second.tier; }
 
     Player p;
     p.age = f.age;
@@ -44,8 +40,8 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.morale = kMoralePlaceholder;
     p.post_draw = true;  // no loan flag yet (K3)
     p.last_played = 0;
-    p.wage = creation_wage(f.stored_wage, w);
-    p.contract_year = 0;  // placeholder (K7): the creation remaps or draws it
+    p.wage = 0;            // set by the contract remap (K7)
+    p.contract_year = 0;
     p.contract_month = 0;
     p.f13c = fame;
     p.w13c = state | fame << 6 | uint32_t(p.morale) << 18;

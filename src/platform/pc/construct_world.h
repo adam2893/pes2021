@@ -17,6 +17,9 @@
 #include <string>
 #include <vector>
 
+#include "ml/career_contracts.h"
+#include "ml/career_formations.h"
+#include "ml/career_squads.h"
 #include "ml/ml_day.h"
 #include "ml/regulation_table.h"
 #include "ml/world_diff.h"
@@ -38,6 +41,8 @@ struct ConstructedWorld {
   std::map<std::string, std::string> pending;  // dump-sourced field -> the stage that replaces it ("K5b", "K6", ...)
   std::vector<pes::ml::Regulation> load_regulations;  // the load-time table (214 records on vanilla), not part of the World
   std::vector<pes::ml::Regulation> setup_regulations;  // K5b: the table at the first BuildSeason entry (199 on vanilla); World::regs etc.
+  pes::ml::SquadReport squads;               // K3/K7: the loan returns
+  pes::ml::FormationReport formations;       // K4
   std::vector<std::string> notes;            // declared fallbacks and anything not copied
   std::vector<std::string> issues;           // validation failures (empty = the World is consistent)
   bool ok() const { return issues.empty(); }
@@ -45,7 +50,11 @@ struct ConstructedWorld {
   std::set<std::string> stand_ins() const;
 };
 
-// club: Team.bin id of the user club. seed: kept for K7 (nothing in K1-K5b draws). base: the World the dump-sourced groups come from (the
+// The K7 setup values: the four calendar event dates from `w.event_first` (dump-sourced, K8; each missing one is added to `issues`), and
+// the season start and setup option the constructor does not read yet (declared shortcuts).
+pes::ml::ContractSetup creation_contract_setup(const pes::ml::World& w, std::vector<std::string>* issues);
+
+// club: Team.bin id of the user club. seed: the generator's seed word at the contract remap (K7; ml::creation_generator). base: the World the dump-sourced groups come from (the
 // creation boundary of the same club and settings). The budget level is a user setting the stages do not read yet; it is taken from base.
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base);
 

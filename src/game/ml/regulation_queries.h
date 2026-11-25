@@ -1,0 +1,35 @@
+// Regulation rules shared by the Master League builds: the fields of the regulation words, the league and first-league period sets,
+// and the queries the game answers from them (first league of a club, confederation group, calendar zone).
+// One implementation each; the season builds, the creation entrants, the career population and the contract remap use these.
+#pragma once
+#include <cstdint>
+
+#include "ml/ml_day.h"
+
+namespace pes::ml {
+
+const World::RegWords* reg_of(const World& w, int reg);  // nullptr when the regulation has no words
+
+int period_of(const World::RegWords& r);  // +0x308 bits 23-28
+int area_of(const World::RegWords& r);    // +0x30C bits 7-12
+int conf_of(const World::RegWords& r);    // +0x300 bits 25-28
+
+// League-type periods (Competition_Regulation_IsLeagueType 0x1414CF750: period below 16 in mask 0xF9C2).
+bool is_league_type(int period);
+// Periods of a club's own league (1, 6, 11 and 49: mask 0x2000000000842), as Competition_Team_FirstLeagueRegulation (0x141510160) tests.
+bool is_first_league_period(int period);
+
+// The first regulation in table order whose period is a first-league period and whose live list holds the team handle; -1 if none.
+int first_league_regulation(const World& w, uint32_t team);
+
+// Confederation group of a regulation's +0x300 confederation field (0, 2: 2; 1: 0; 3: 5; 5: 1; 6: 4; any other: 6).
+int confederation_group_of(int conf);
+// Confederation group of a regulation (0x141511070): through its parent (+0x76) when it has one; 6 when either has no words.
+int confederation_group(const World& w, int reg);
+
+// Calendar zone of a regulation: 0 for regulation 99, else the area's zone (MlTables::area_zone, 5 when absent).
+int regulation_zone(const World& w, const MlTables& t, int reg);
+// Calendar type of a regulation (0x1415762A0): its zone for league-type regulations and regulation 99, else 5.
+int calendar_type(const World& w, const MlTables& t, int reg);
+
+}  // namespace pes::ml

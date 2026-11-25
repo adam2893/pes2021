@@ -3397,3 +3397,40 @@ Report: `docs/k7-stage3-2026-11-25.md`. No production code or baseline changed. 
   - Differ on year-0xFFFF words other than 0x0000FFFF (4 of 4: production returns 0; the game counts days, and on 0xFFFFFFFF it does not return within 2M instructions), day 0 (11 of 20, off by one), month 0 (20 of 20) and month 13 (14 of 20).
   - None of the differing classes occur in probes 64 A to E. **confirmed** (emulation, synthetic pairs).
   - Tool fix: `Emu.call` ignored its block limit, so the first runs never ended. It now takes `max_insns`, passed to Unicorn as an instruction count.
+
+## 2026-11-25: K7 integration stages 1-4: regulation queries, dates, contract remap, loan returns in the setup's order (Track C)
+
+Production; plan `docs/k7-stage3-2026-11-25.md` section 10. Moves the constructor closer to running a new career in the host without dumps.
+
+- **Stage 1 (no behaviour change):** `ml/regulation_queries` holds the regulation-word fields, the league-type set (0xF9C2, `Competition_Regulation_IsLeagueType` 0x1414CF750), the first-league periods (0x2000000000842), `first_league_regulation` (0x141510160), `confederation_group` (0x141511070) and `calendar_type` (0x1415762A0). The copies in `continental_next`, `season_refile`, `career_population`, `creation_entrants`, `competition_rules`, `season_creation` and `regulation_setup` now call it.
+- **Stage 2 (no behaviour change on the supported domain):** `ml/date.h` is the one date implementation: `kDateInvalid` (exact four-byte compare), the game's date order, the 365-day day number, and `days_between` (`Date_DaysBetween` 0x140AC53D0).
+  - Supported domain: valid dates and Date_Invalid. Outside it `days_between` returns 0, where the game's stepping loop can fail to end.
+  - Callers: the renewal thresholds and checks (calendar events and contract ends, which are always the month's last day), the remap's contract years (window dates against the season start), and player event type 16 (`Candidate::contract_end` is never filled in production). None passes a word outside the domain, so a 0 cannot stand for a real interval at any current call site.
+  - The two former copies (`renew_days_between`, `date_days_between`) and the third 365-day count (`world_calendar`) are removed. `day_count` (`player_event.cpp`, civil calendar, signed, the maturity step `FUN_140f62a00`) is left: a different function, not read.
+- **Stages 3-4:** `ml/career_contracts` (`remap_contracts`, `normalize_loan_ends`, `creation_generator`). The constructor now follows the game's order: loan loader (`team::load_ml_loans`), setup regulations, remap, normalisation, `ml::return_expired_loans`, then the formations.
+  - The wage moved from `build_players` (wage at the file club) to the remap (wage at the club in squad slot 0, `MLSetup_PlayerWage` 0x1415683B0).
+  - The half-year loan-end fit is deleted; `team0`, loans, wage and contract are constructed fields.
+  - Not stored, as nothing reads them: +0x140 bits 27-29, +0x144 bit 30 (its draw is made) and +0x168. The remap's user-player branch never runs at ML creation: the user ref equals the invalid ref (probe 64 A, `.data` 0x14351AE30), and those records are skipped first.
+- **Verification against independent captures, every player exact:**
+  - probe 64 (Chelsea; seed word captured at A, 0x13A31A65; new `career_contracts_test`), against E: wage 17,289/17,289, contract 17,289/17,289; loans kept 145/145, returned 876/876, none 16,268/16,268.
+  - probe 52 (Arsenal, creation boundary): wage, contract, team0, loan end, loan owner, club164 and post_draw 17,289/17,289 each; club rosters 556/556 in order; formations 555/555 (XI and all 40 slots; were 553). Players 61470 and 117642 now equal the capture. **confirmed**.
+  - probes 58 (Arsenal) and 60 (club 139, Argentine league) BuildSeason entry: no squad, loan, wage or contract difference; the build still ends at S1.
+  - `career_budgets` unchanged: Arsenal and Vasco equal probe 52.
+- **Recovered seed words (not captured):** probe 52 0x0005820F, probe 58 0x049DA7B3, probe 60 0x0693FE32.
+  - Procedure: `oracle_prod seed <data> <dump> <club>` (research only) builds the remap's draw schedule from the constructed World and tries every seed word of 2^32 against the dump's 9,596 drawn contract years. For each probe exactly one word gives all 9,596.
+  - Assumption: generator words 1-3 are Random_Xorshift128's initial words, observed directly only at probe 64 A. Consistent with probes 58 and 60: the remap's final generator reaches the logged BuildSeason-entry S0 after 19,398 and 19,546 further steps.
+  - Production does not search: `construct_world` takes the seed word as a parameter (where the game takes it from is not read).
+- **Test expectations tightened (user approval 2026-11-25):**
+  - `career_squads`: all five fields exact, rosters 556/556.
+  - `career_formations`: floors 555/555.
+  - `construct_world` and `creation_constructed`: team0, loan owner, loan end and post_draw leave the known-difference sets.
+  - `career_players`: wage and contract become provisional, as the remap sets them; `construct_world_test` (probe 52) and `career_contracts_test` (probe 64) assert them exactly.
+  - Constructor tests use the recovered seeds.
+- **Obligations (tracked, not resolved):**
+  - K8: the season start (2020-08-01, the August-start case), the setup option `EditData +0x1795D20` (0) and the calendar events 5, 8, 0xF and 0x11 (dump-sourced) feed `creation_contract_setup`. With no base calendar, the constructor reports the missing events as issues.
+  - shortcut: `team::build_ml_squads` still returns loans on the raw file ends. Its caller is `platform/pc/team_keys.cpp` `compute_team_keys` (ml_date set), used by `season_cli.cpp` (season host); the constructor no longer uses it.
+- **Stage 5 prerequisites read (not ported):**
+  - +0x14C is Player.bin's u32 at +0x00 as a team id (`id << 14`; 0 -> 0xFFFFFFFF): 17,289 of 17,289 on probe 64 A (`oracle_prod fieldscan`). Equal in probes 52 and 64 for every player. **confirmed**.
+  - +0x150 is the development phase (`dev.phase`, a stand-in). It is no single Player.bin field (widths 1-16), and 17,274 of 17,289 are equal across probes 52 and 64. Its creation rule is not read.
+  - `age_adj` is 0 for every player at A. `Player_TeamImportance` (0x14156FDB0) is read: the slots 0-10 the player can play, rank against squad mates, sort, merge duplicate positions, minimum, tie rule and cap. Not yet read: its sort (FUN_141678F00), the team's tactic-block lookup and its float constants.
+- ctest 87 of 87 (new `career_contracts`); C2 metrics, state and log byte-identical after stages 1-2 and after 1-4.

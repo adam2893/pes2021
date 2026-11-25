@@ -4,6 +4,8 @@
 //
 // Asserted: the player population and record order (every reference player built, no other, each at the reference position); every
 // deterministic player and dev field outside BuiltPlayers::provisional equal for every player, the state nibble included.
+// The wage and the contract are set by the contract remap (K7), after this stage: construct_world_test (probe 52) and
+// career_contracts_test (probe 64) assert them exactly for every player.
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>

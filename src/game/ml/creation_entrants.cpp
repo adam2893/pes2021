@@ -47,7 +47,7 @@ struct Ctx {
     std::vector<int> v;
     for (const auto& [id, n] : w.regs)
       if (const auto* r = reg_of(w, id); r && conf_of(*r) == conf && f(*r) &&
-          (key < 0 || (id == 99 ? 0 : zone_of(t.area_zone, area_of(*r))) == zone_of(t.key_zone, key)))
+          (key < 0 || regulation_zone(w, t, id) == zone_of(t.key_zone, key)))
         v.push_back(id);
     return v;
   }
@@ -163,7 +163,7 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
   for (const auto [conf, key] : {std::pair{1, 0}, std::pair{5, 3}}) {  // key 0: YearTurnStepA (UEFA), key 3: Dec31StepA (CONMEBOL)
     // FilterLeaguesByConfederation (0x141365C50) first resets and clears (ResetRegulation, ClearRegulationTeams: list, count, +0x304 bit 8)
     // every league-type regulation of the zone (LeagueRegulationList, periods in 0xF9C2) whose period is not 1, 6 or 11 (mask 0x842).
-    for (int r : c.regs(conf, key, [](const World::RegWords& rw) { const int p = period_of(rw); return p < 16 && (0xF9C2u >> p & 1) && !is_league(rw); }))
+    for (int r : c.regs(conf, key, [](const World::RegWords& rw) { return is_league_type(period_of(rw)) && !is_league(rw); }))
       c.out.cleared.push_back(r);
     // Leagues (FilterLeaguesByConfederation -> StoreLeagueEntrants): the live list; the user's league through OrderUserLeague.
     const auto leagues = c.regs(conf, key, is_league);
@@ -253,18 +253,12 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
     const auto* r107 = reg_of(w, 107);
     if (year == 2020 && r105 && r107 && !(r105->w304 >> 8 & 1) && !(r107->w304 >> 8 & 1)) {
       auto eligible = [&](uint32_t h) {
-        for (const auto& [id, n] : w.regs) {
-          const auto* r = reg_of(w, id);
-          const int p = r ? period_of(*r) : -1;
-          if (p < 0 || p >= 50 || !(0x2000000000842ull >> p & 1)) continue;
-          const auto lt = w.reg_teams.find(id);
-          if (lt == w.reg_teams.end() || !contains(lt->second, h)) continue;
-          const int a = area_of(*r);
-          if (a == 0 || a == 0x1D) return false;
-          const int z = Ctx::zone_of(t.area_zone, a);
-          return z == 0 || z == 3;
-        }
-        return false;
+        const int id = first_league_regulation(w, h);
+        if (id < 0) return false;
+        const int a = area_of(*reg_of(w, id));
+        if (a == 0 || a == 0x1D) return false;
+        const int z = Ctx::zone_of(t.area_zone, a);
+        return z == 0 || z == 3;
       };
       int key = c.entry_key(105);
       if (key >= 0x7B) key = 7;

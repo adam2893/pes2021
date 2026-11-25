@@ -36,6 +36,12 @@ struct MlResult {
 constexpr size_t kMlRosterCap = 40;  // owner squad + loaned-out players
 constexpr size_t kMlOwnMin = 11;     // a club keeps at least 11 own players
 
+// The loader alone: `rosters` are the file rosters unchanged and `returned` is empty (ml_date is not read). The Master League
+// constructor runs it, then the returns on the normalised loan ends (ml/career_squads.h return_expired_loans).
+MlResult load_ml_loans(const MlInput& in);
+// The loader, then the returns of loaded loans whose file end (YYYYMMDD) is before ml_date. shortcut: the game returns on the loan
+// ends after MLSetup_NormalizeLoanEnds, which needs the contracts (docs/k7-stage3-2026-11-25.md); the team-key computation
+// (platform/pc/team_keys.cpp) still uses the file ends.
 MlResult build_ml_squads(const MlInput& in);
 
 }  // namespace pes::team

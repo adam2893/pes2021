@@ -25,6 +25,9 @@
 #include "vfs/vfs.h"
 
 using namespace pes;
+// The generator's seed word at probe 52's contract remap, recovered from the dump's 9,596 drawn contract years (oracle_prod seed: the only
+// word of 2^32 that gives all of them).
+constexpr uint64_t kSeed52 = 0x0005820F;
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
@@ -46,7 +49,7 @@ int main() {
   v.mount_game(data);
   const std::string exe = std::string(data) + "/../PES2021.exe";
 
-  const auto c = platform::construct_world(v, exe, 101, 1, ref);
+  const auto c = platform::construct_world(v, exe, 101, kSeed52, ref);
   const auto d = ml::compare_worlds(ref, c.world, c.stand_ins());
   std::printf("%s", platform::provenance_report(c, d).c_str());
   CHECK(c.ok());
@@ -57,11 +60,12 @@ int main() {
     if (p != c.provenance.end() && p->second == platform::Source::Dump && !s.same()) std::printf("FAIL dump-sourced %s differs\n", s.field.c_str());
     if (p != c.provenance.end() && p->second == platform::Source::Dump) CHECK(s.same());
   }
-  // The documented differences (K3: players 61470 and 117642; K4: loss repairs, national rosters and maps not picked, the user club's
+  // The documented differences (K4: national rosters and maps not picked, the user club's
   // mode 1 rebuild; the stand-ins; K6: the regulation fields hold the setup's state at the first BuildSeason entry, and BuildSeason (not
   // ported) fills 43 more lists and changes w300, w304 and the counts before the creation boundary; probe 57 attributes every change).
-  // Measured 2026-11-22; a constructed field outside this set that differs is new and fails.
-  const std::set<std::string> kKnownDiff = {"player.team0", "player.loan_owner", "player.loan_end", "player.post_draw", "team.roster", "team.slots",
+  // Measured 2026-11-22; since K7 (2026-11-25) the player squad, loan, wage and contract fields equal the dump for every player, so they are
+  // not in the set: a constructed field outside it that differs is new and fails.
+  const std::set<std::string> kKnownDiff = {"team.roster", "team.slots",
                                             "competition.regs", "competition.reg_words", "competition.reg_teams", "competition.reg2_teams",
                                             "competition.league_keys"};
   for (const auto& s : d.fields) {
@@ -102,7 +106,7 @@ int main() {
   {
     ml::World base = ref;
     base.players[0].age += 7;
-    const auto c2 = platform::construct_world(v, exe, 101, 1, base);
+    const auto c2 = platform::construct_world(v, exe, 101, kSeed52, base);
     CHECK(c2.world.players[0].age == c.world.players[0].age);
     CHECK(c2.provenance.at("player.age") == platform::Source::Files);
     const auto* s = field(ml::compare_worlds(base, c2.world, c2.stand_ins()), "player.age");
@@ -113,7 +117,7 @@ int main() {
     ml::World base = ref;
     CHECK(!base.matches.empty());
     if (!base.matches.empty()) base.matches[0].date += 1u << 24;
-    const auto c3 = platform::construct_world(v, exe, 101, 1, base);
+    const auto c3 = platform::construct_world(v, exe, 101, kSeed52, base);
     CHECK(!c3.world.matches.empty() && c3.world.matches[0].date == base.matches[0].date);
     CHECK(c3.provenance.at("match.date") == platform::Source::Dump && c3.pending.at("match.date") == "K6");
     const auto* s = field(ml::compare_worlds(ref, c3.world, c3.stand_ins()), "match.date");

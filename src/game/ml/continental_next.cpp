@@ -4,24 +4,18 @@
 #include <map>
 #include <set>
 
+#include "ml/regulation_queries.h"
+
 namespace pes::ml {
 namespace {
 
 constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
 constexpr int kLibPoolKey = 73, kLibTierKey1 = 26, kLibTierKey2 = 28, kAfcPoolKey = 30, kLibertadoresReg = 10;
 
-int area_of(const World& w, int reg) {
-  const auto it = w.reg_words.find(reg);
-  return it == w.reg_words.end() ? -1 : int(it->second.w30c >> 7 & 0x3F);
-}
-int period_of(const World& w, int reg) {
-  const auto it = w.reg_words.find(reg);
-  return it == w.reg_words.end() ? -1 : int(it->second.w308 >> 23 & 0x3F);
-}
-int conf_of(const World& w, int reg) {
-  const auto it = w.reg_words.find(reg);
-  return it == w.reg_words.end() ? -1 : int(it->second.w300 >> 25 & 0xF);
-}
+// The regulation's field, -1 when it has no words.
+int area_of(const World& w, int reg) { const auto* r = reg_of(w, reg); return r ? pes::ml::area_of(*r) : -1; }
+int period_of(const World& w, int reg) { const auto* r = reg_of(w, reg); return r ? pes::ml::period_of(*r) : -1; }
+int conf_of(const World& w, int reg) { const auto* r = reg_of(w, reg); return r ? pes::ml::conf_of(*r) : -1; }
 
 // Clubs of a league regulation, best first. Period 6 (the year's aggregate, regs 51 and 119) has no matches of its own:
 // its table is that of its period-7 and 8 regulations of the same area. shortcut: a league with fewer than half its

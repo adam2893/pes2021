@@ -4,6 +4,8 @@
 
 #include <utility>
 
+#include "ml/regulation_queries.h"
+
 namespace pes::ml {
 
 std::vector<Member> creation_population(const PopulationInput& in) {
@@ -58,23 +60,14 @@ UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user) {
     return nullptr;
   };
   for (const Regulation& r : regs) {
-    const uint32_t period = r.w308 >> 23 & 0x3F;
-    if (r.id == -1 || period >= 50 || !(0x2000000000842ull >> period & 1)) continue;
+    if (r.id == -1 || !is_first_league_period(int(r.w308 >> 23 & 0x3F))) continue;
     if (std::any_of(r.teams.begin(), r.teams.end(), [&](uint32_t h) { return (h >> 14) == user; })) { u.user_league = r.id; break; }
   }
   const Regulation* l = find(u.user_league);
   if (!l) return u;  // newface_region stays 0: 0x141511070 of -1 finds no regulation (group 6 -> list 0)
   u.league_region = int(l->w300 >> 25 & 0xF);
   const Regulation* g = l->parent != -1 ? find(l->parent) : l;
-  int group = 6;
-  if (g) switch (g->w300 >> 25 & 0xF) {
-      case 0: case 2: group = 2; break;
-      case 1: group = 0; break;
-      case 3: group = 5; break;
-      case 5: group = 1; break;
-      case 6: group = 4; break;
-      default: break;
-    }
+  const int group = g ? confederation_group_of(int(g->w300 >> 25 & 0xF)) : 6;
   u.newface_region = group <= 3 ? group : 0;
   return u;
 }

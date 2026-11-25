@@ -42,6 +42,13 @@ struct DevSamplePlayer {
   int bucket = 0;           // +0x140 >> 30
   int progress = 0;         // +0x155
   std::array<int32_t, kDevFields> f{};  // Player_GetField values by id (first kGetters are the rating inputs)
+  // +0x151..+0x154: the four category-pair scores (signed, -100..100). Written by PlayerDev_ComputeRecord (dev_record) in the setup's
+  // phase pass and on a daily-sample step, and by PlayerDev_SetSpecialPhase; read by the phase rules (ml/dev_phase).
+  std::array<int8_t, 4> pairs{};
+  // +0x140 bits 0-6: the phase PlayerDev_AssignTeamPhase marks (0x13 kept, 0x12 club icon, 1 for a home-club player left at phase 0;
+  // 0 otherwise). Persistent: kept by the save format (FUN_1412E4C60) and read by ML_PlayerDevelopment_DailySample (mark 0x12, age 30
+  // and over) and by PlayerDev_NextPhase's in-season helpers (FUN_14153D0A0, FUN_14153D440).
+  int phase_mark = 0;
 };
 
 struct DevStep {

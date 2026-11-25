@@ -336,6 +336,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   block(Block::DevSample, 0, [&] {
     for (const auto& s : pes::team::daily_dev_sample(w.dev, t.dev, t.rating, rng)) {
       w.dev[s.index].progress = s.progress;
+      if (s.stepped)  // a step also writes the record bytes (+0x151..+0x154)
+        for (size_t k = 0; k < 4; ++k) w.dev[s.index].pairs[k] = int8_t(s.record[k]);
       R.dev_stepped += s.stepped;
     }
   });

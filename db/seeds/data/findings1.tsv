@@ -240,3 +240,7 @@
 0x141572200	site	Team_Squad_RemovePlayer@slot_walk	confirmed	no	transfer-flag walk of the 40 slot bytes: k -> 0xFF; v > k -> v - 1 with the captain +0x251 equal to v lowered once; a captain equal to k is left (disassembly 2026-11-26)
 0x1425a2678	const	Float_Neg0_05	confirmed	no	-0.05f, Lineup_CaptainScore field 0x27 factor (emulation read 2026-11-26)
 0x14259bddc	const	Float_1_5	confirmed	no	1.5f, Lineup_CaptainScore age factor (emulation read 2026-11-26)
+0x140f17b0d	site	MLTransfer_PhaseAfterMove@phase_0d	confirmed	no	mov byte [rax+0x150], 0xD for phase 0x12 (disassembly 2026-11-26)
+0x140f17b16	site	MLTransfer_PhaseAfterMove@phase_0	confirmed	no	mov byte [rax+0x150], 0 for phases 1 and 2 (disassembly 2026-11-26)
+0x140f1397a	site	TransferManager_OnContractExpired@phase_0d	confirmed	no	inlined copy of the phase-after-move rule (disassembly 2026-11-26)
+0x140f1560e	site	TransferManager_OnPlayerLeaves@phase_0d	confirmed	no	inlined copy of the phase-after-move rule (disassembly 2026-11-26)

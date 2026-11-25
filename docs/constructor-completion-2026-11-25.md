@@ -58,7 +58,7 @@ World is decided.
 
 | Field | Today | Writer (known or likely) | Draws |
 |---|---|---|---|
-| `dev.phase`, `dev.bucket`, `dev.progress` | 0 | `MLSetup_DevPhasePass` (read), `PlayerDev_ComputeRecord`, `PlayerDev_NextPhase` | none in Club Team Lineup: the 0x16 pick (0x14132A8E4) and the specials are gated on +0x17893F4 = 0 (Original Lineup, K9) |
+| `dev.phase`, `dev.bucket`, `dev.progress` (+ new `dev.pairs`, `dev.phase_mark`) | **built 2026-11-26** (`ml/dev_pass`): exact on probes 52, 58, 60; whole-pass oracle exact on probe 64 A | `MLSetup_DevPhasePass` | none in Club Team Lineup (the 0x16 pick and the specials are Original Lineup, K9) |
 | `player.morale` | 55 (placeholder: the commonest value) | not traced | unknown |
 | `player.growth`, `player.age_adj` | 0 | not traced; they differ between runs, so drawn (FINDINGS 2026-11-22) | yes |
 | `player.f14a`, `player.f148` (the transfer and loan list flags, +0x148 byte 2) | 0 | likely the TransferSteps passes | unknown |
@@ -113,9 +113,11 @@ World is decided.
 - Club captains (2026-11-26): built. The team load's PlayerAssignment captain (bit 21), kept by `Lineup_FinaliseA`; `Team::captain`
   in the World, maintained by every lineup select and removal (setup and season). Exact for 555 of 555 clubs (probes 52 and 64).
   `ML_UserMatch_Prepare` is not the setup's captain step (its captain writers are game kind 10 only).
-- Not integrated: the constructor does not run the phase pass yet. Still needed: `PlayerDev_ComputeRecord`'s progress byte,
-  `PlayerDev_AssignTeamPhase`, the user club's own-phase setter, loop 2, and the pass's place in the replay (between the load and
-  the kind rebuild).
+- Integrated (2026-11-26): the constructor runs the pass after SetFame and before the remap, with the load's captains. The loan
+  returns apply the move rule (`ml::phase_after_move`). Exact: probe 52 all 17,289 records; probes 58 and 60; the game's whole pass
+  under emulation on probe 64 A (one stated thunk substitution).
+- S1b obligations: the in-season phase reset at the six move and departure sites; the daily sample's mark-0x12 branch; regen
+  handling of the pair bytes and the mark; the remaining readers and writers of the new fields (FINDINGS 2026-11-26).
 - Moved to K9 (Original Lineup): the 0x14/0x15 specials and the random 0x16 pick (gates 0x14132A71E, 0x14132A8B4).
 - National team captains depend on K4; club captains do not, and the phase pass reads only club captains.
 

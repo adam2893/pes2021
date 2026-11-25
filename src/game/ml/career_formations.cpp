@@ -19,6 +19,14 @@ std::map<uint32_t, std::array<uint8_t, 11>> formation_positions(const std::vecto
   return out;
 }
 
+uint8_t load_captain(const Team& t, const std::vector<Player>& players, const std::map<uint32_t, uint32_t>& file_captains) {
+  const auto c = file_captains.find(t.handle >> 14);
+  if (c == file_captains.end()) return squad_detail::kEmpty;
+  for (size_t k = 0; k < t.roster.size() && k < squad_detail::kEmpty; ++k)
+    if (t.roster[k] < players.size() && players[t.roster[k]].id30 == c->second) return uint8_t(k);
+  return squad_detail::kEmpty;
+}
+
 FormationReport build_creation_formations(World& w, const FormationInput& in) {
   FormationReport rep;
   std::map<uint32_t, uint32_t> index;  // player id -> record index
@@ -35,14 +43,10 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
     t.slots.fill(squad_detail::kEmpty);
     t.captain = squad_detail::kEmpty;
     if (!is_club_team(t)) continue;
-    const auto cap = in.file_captains.find(id);
     if (const auto r = in.file_rosters.find(id); r != in.file_rosters.end())
       for (uint32_t pid : r->second)
-        if (const auto x = index.find(pid); x != index.end()) {
-          if (cap != in.file_captains.end() && cap->second == pid && t.captain == squad_detail::kEmpty && t.roster.size() < squad_detail::kEmpty)
-            t.captain = uint8_t(t.roster.size());
-          t.roster.push_back(x->second);
-        }
+        if (const auto x = index.find(pid); x != index.end()) t.roster.push_back(x->second);
+    t.captain = load_captain(t, w.players, in.file_captains);
     for (size_t k = 0; k < t.roster.size() && k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);  // step 1: squad order
     rep.last_step[size_t(&t - work.data())] = FormationReport::kLoad;
   }

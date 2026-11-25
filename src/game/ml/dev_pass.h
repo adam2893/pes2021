@@ -1,0 +1,51 @@
+// The setup's development-phase pass, MLSetup_DevPhasePass (0x141329EF0), for a Club Team Lineup career (EditData +0x17893F4 set; the
+// Original Lineup branch with the 0x14/0x15 specials and the random 0x16 pick is K9 and not here). Competition_MLSetup_BuildRankings
+// runs it after Competition_MLSetup_SetFame and before the contract remap. Read from the decompiles and disassembly of the pass,
+// PlayerDev_ComputeRecord (0x1415396D0) with its third argument 1, PlayerDev_AssignTeamPhase (0x141327EC0), PlayerDev_SetSpecialPhase
+// (0x14153E150), FUN_141538370 (a phase's progress mark), FUN_1414DB7D0 (add to a category's score) and Player_GetRatingByRef
+// (0x141513110, the registered position's rating at condition 2).
+//
+//   1. The fame range of all player records (+0x13C >> 6 & 0xFFF, Player::f13c).
+//   2. Every team with a valid handle, kind other than 0x7B and +0x420 & 0x1C000000 clear, in record order:
+//      a. over its squad, the players with the highest rating (ties all kept), those with the highest fame (ties kept) and the squad's
+//         fame range; the captain (formation +0x251, a roster index below the squad count, else none);
+//      b. each squad player: the record bytes of PlayerDev_ComputeRecord with both fame ranges, his phase kept; +10 progress for each of
+//         the rating list, the fame list and the captaincy (byte arithmetic); then PlayerDev_AssignTeamPhase with the team;
+//      c. the user's team (+0x41D == 0): among its players whose phase is not 0 and of category 3, 5 or 6, those of the highest such
+//         category; the first with the lowest progress gets PlayerDev_SetSpecialPhase(record, his phase, 1, 1, 1) (call site
+//         0x14132AB82). Its side tables (+0x16ECBCC, +0x1798AB0, +0x181C1B0) have no World reader and are not built.
+//   3. Every record with a valid ref whose state (+0x13C & 0xF) is not 0, 3, 5 or 6: the record bytes of PlayerDev_ComputeRecord with the
+//      global fame range only, phase 0, then PlayerDev_AssignTeamPhase with no team.
+#pragma once
+#include <array>
+#include <cstdint>
+
+#include "ml/dev_phase.h"
+#include "ml/ml_day.h"
+#include "team/dev_sample.h"
+#include "team/rating.h"
+
+namespace pes::ml {
+
+// PlayerDev_ComputeRecord's progress byte (+0x155) with its third argument 1: 192 / (fame range) * (fame - minimum) over all players,
+// averaged with the same over the team's range when one is given (team_max != 0 and team_min != 0xFFFFFFFF), rounded half away from
+// zero; times field 0x30 / 6, rounded; times 0.9, rounded; +10 when the skill flag skill_ids[0x26] is 1; + age - 15. Single-precision
+// floats, uint32 differences and x86 conversions (a NaN or out-of-range float converts to INT_MIN, as cvttss2si), byte arithmetic.
+uint8_t compute_progress(uint32_t fame, uint32_t all_max, uint32_t all_min, uint32_t team_max, uint32_t team_min, int f30, bool skill,
+                         int age);
+
+// FUN_141538370: the progress a phase starts at for a level (1..3), from the phase's category.
+uint8_t phase_progress_mark(const pes::team::DevTables& t, int phase, int level);
+
+// PlayerDev_SetSpecialPhase with the own-phase call's arguments (level 1, copy 1, minus 1): the phase row's pair scores written over the
+// record's, progress = the mark of level 1 minus 1, then the phase becomes the first candidate of the highest category (PhaseCandidates
+// on the record with phase 0) with bucket 3, or 0 with bucket 0 when there is none (bucket 0 also when the row's bucket flag is clear).
+void set_own_phase_special(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t);
+
+// PlayerDev_AssignTeamPhase on player `idx` with `team` (kInvalidTeamHandle for none).
+void assign_team_phase(World& w, const MlTables& t, const pes::team::DevTables& dev, uint32_t idx, uint32_t team);
+
+// The whole pass on the World at the setup's point (squads after the loan loader, the load's captains, fame set).
+void creation_dev_pass(World& w, const MlTables& t, const pes::team::DevTables& dev, const pes::team::RatingTables& rating);
+
+}  // namespace pes::ml

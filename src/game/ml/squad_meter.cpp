@@ -68,18 +68,6 @@ float team_importance(const World& w, const MlTables& t, uint32_t player, const 
   return f;
 }
 
-std::vector<bool> creation_icon_phases(const World& w, const MlTables& t, const std::vector<PlayerFile>& files) {
-  std::vector<uint32_t> last(w.players.size(), pes::competition::kInvalidTeamHandle);
-  for (const Team& tm : w.teams)  // the pass's teams: valid handle, not an exhibition side (kind 0x7B), +0x420 bits 26-28 clear
-    if (tm.handle != pes::competition::kInvalidTeamHandle && tm.kind != 0x7B && !tm.non_club)
-      for (uint32_t i : tm.roster)
-        if (i < last.size()) last[i] = tm.handle;
-  std::vector<bool> out(w.players.size());
-  for (size_t i = 0; i < out.size(); ++i)
-    out[i] = !files[i].phase_19 && last[i] != pes::competition::kInvalidTeamHandle && is_club_icon(t, last[i], w.players[i].id30);
-  return out;
-}
-
 int meter_value(const World& w, const MlTables& t, const std::vector<bool>& icon_phase, uint32_t i,
                 const Team& user, const std::array<uint8_t, 11>& user_positions) {
   const Player& p = w.players[i];

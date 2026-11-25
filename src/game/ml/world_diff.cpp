@@ -152,6 +152,8 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
       b.cmp("dev.phase", k, da.phase, dg.phase);
       b.cmp("dev.bucket", k, da.bucket, dg.bucket);
       b.cmp("dev.progress", k, da.progress, dg.progress);
+      b.cmp("dev.pairs", k, std::vector<int>(da.pairs.begin(), da.pairs.end()), std::vector<int>(dg.pairs.begin(), dg.pairs.end()));
+      b.cmp("dev.phase_mark", k, da.phase_mark, dg.phase_mark);
       size_t diff = 0;
       for (size_t q = 0; q < da.f.size(); ++q) diff += da.f[q] != dg.f[q];
       b.cmp("dev.fields", k, size_t(0), diff);  // the number of Player_GetField values that differ

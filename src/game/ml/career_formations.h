@@ -58,6 +58,10 @@ struct FormationReport {
   std::vector<Step> last_step;  // per team of `w` (same order): the last step that wrote its slots
 };
 
+// Pesdb_LoadTeams' captain (store 0x1414F62C9): the roster index of the team's flagged PlayerAssignment player (`file_captains`, by
+// Team.bin id); 0xFF when the team has none or he is not in the roster.
+uint8_t load_captain(const Team& t, const std::vector<Player>& players, const std::map<uint32_t, uint32_t>& file_captains);
+
 // Sets every team's pos and, for club teams, slots by the steps above, on `w` after the K1-K3 builds (players with their values, teams with
 // handles, kinds and final rosters). National and other non-club teams keep empty rosters and all-0xFF slots (their pick is not ported).
 FormationReport build_creation_formations(World& w, const FormationInput& in);

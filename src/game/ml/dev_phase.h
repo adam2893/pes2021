@@ -18,6 +18,14 @@ struct DevBytes {
   uint8_t progress = 0;           // +0x155
 };
 
+// PlayerDev_Phases row fields: the category (+0; 0 for a phase outside 0..22), pair j's category and flag (+4 + 8j, +8 + 8j), the two
+// thresholds (+0x24 for which 0, +0x25 for which 1; signed) and the bucket flag (+0x27).
+int phase_category(const pes::team::DevTables& t, int phase);
+int phase_pair_category(const pes::team::DevTables& t, int phase, int j);
+bool phase_pair_flag(const pes::team::DevTables& t, int phase, int j);
+int phase_threshold(const pes::team::DevTables& t, int phase, int which);
+bool phase_bucket_flag(const pes::team::DevTables& t, int phase);
+
 // FUN_1414DB8C0: a category's score: minus the pair byte when the category is the pair's first, the byte when it is the second, 0 for
 // a category in no pair (8 included).
 int category_score(const DevBytes& d, const pes::team::DevTables& t, int category);
@@ -37,5 +45,14 @@ int next_phase(const DevBytes& d, const pes::team::DevTables& t);
 // FUN_141537D80: the bucket (+0x140 >> 30) of a phase with the bucket flag (+0x27) and category 1, 3 or 5: 1 below the category's first
 // progress mark, 2 below its second, else 3; 0 otherwise.
 int dev_bucket(const DevBytes& d, const pes::team::DevTables& t);
+
+// FUN_140F17A60, called by MLTransfer_Player_Move (the loan returns), TransferManager_ExecuteDeal_B / _Mode0 and
+// TransferManager_OnMessage11, and the same code inlined in TransferManager_OnContractExpired and TransferManager_OnPlayerLeaves
+// (byte stores 0x140F17B0D / 0x140F17B16, 0x140F1397A / 0x140F13983, 0x140F1560E / 0x140F15617): a player who moves or leaves loses
+// phase 1 or 2 (to 0) and phase 0x12 (to 0xD), each with bucket 0; any other phase stays, with its bucket.
+inline void phase_after_move(pes::team::DevSamplePlayer& d) {
+  if (d.phase == 1 || d.phase == 2) { d.phase = 0; d.bucket = 0; }
+  else if (d.phase == 0x12) { d.phase = 0xD; d.bucket = 0; }
+}
 
 }  // namespace pes::ml

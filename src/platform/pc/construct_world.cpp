@@ -11,6 +11,7 @@
 #include "ml/career_budgets.h"
 #include "ml/career_contracts.h"
 #include "ml/career_population.h"
+#include "ml/dev_pass.h"
 #include "ml/regulation_setup.h"
 #include "ml/squad_meter.h"
 #include "ml/venue_table.h"
@@ -126,11 +127,21 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   else
     c.issues.push_back("the user league's calendar type has no established season start: calendar not built");
   const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables, user_handle, &c.issues);
+  // Competition_MLSetup_BuildRankings' development-phase pass (after SetFame, before the remap), on the squads after the loan loader
+  // with the team load's captains. Club Team Lineup only: the constructor builds no Original Lineup career (K9).
+  std::map<uint32_t, uint32_t> file_captains;
+  for (const auto& [id, cc] : clubs) if (cc.captain) file_captains[id] = cc.captain;
+  for (pes::ml::Team& t : w.teams) if (pes::ml::is_club_team(t)) t.captain = pes::ml::load_captain(t, w.players, file_captains);
+  const auto rating = read_rating_tables(exe);
+  const auto dev_tables = read_dev_tables(exe);
+  if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables, dev_tables, rating);
+  else c.issues.push_back("development tables incomplete: phase pass not run");
   auto rng = pes::ml::creation_generator(uint32_t(seed));
   const auto positions = career_formation_positions(vfs);
   pes::ml::remap_contracts(w, files, tables, cs, rng);
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
-  const auto icon_phase = pes::ml::creation_icon_phases(w, tables, files);
+  std::vector<bool> icon_phase(w.dev.size());  // the phase the pass left: 0x12 is the club-icon phase the meter reads
+  for (size_t i = 0; i < w.dev.size(); ++i) icon_phase[i] = w.dev[i].phase == 0x12;
   const auto up = positions.find(club);
   if (up != positions.end()) w.squad_meter = pes::ml::creation_squad_meter(w, tables, icon_phase, up->second);
   else c.issues.push_back("no formation positions for the user club: squad meter not built");
@@ -138,18 +149,26 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   std::vector<uint32_t> user_before;
   if (const pes::ml::Team* u = w.user_team()) user_before = u->roster;
   c.squads = pes::ml::return_expired_loans(w.players, w.teams, rosters, cs.season_start);
-  // the user club's join and leave handlers for the moves of the returns (MLTransfer_Player_Move posts them, FUN_140F16FA0)
+  {  // each move's FUN_140F17A60: the moved player's phase after the move
+    std::map<uint32_t, uint32_t> index;
+    for (uint32_t i = 0; i < w.players.size(); ++i) index.emplace(w.players[i].id30, i);
+    for (const auto& [pid, owner] : c.squads.returns)
+      if (const auto x = index.find(pid); x != index.end()) pes::ml::phase_after_move(w.dev[x->second]);
+  }
+  // the user club's join and leave handlers for the moves of the returns (MLTransfer_Player_Move posts them, FUN_140F16FA0); delivered
+  // after the moves, so a joiner's phase is the one after his move
+  for (size_t i = 0; i < w.dev.size(); ++i) icon_phase[i] = w.dev[i].phase == 0x12;
   if (up != positions.end()) pes::ml::update_meter_after_returns(w, tables, icon_phase, user_before, up->second);
 
   pes::ml::FormationInput fin;
   fin.positions = positions;
   fin.file_rosters = rosters;
-  for (const auto& [id, cc] : clubs) if (cc.captain) fin.file_captains[id] = cc.captain;
+  fin.file_captains = file_captains;
   fin.user_league_august_start = august.value_or(false);  // +0x1795D25; with no established start the issue above is already reported
   fin.returns = c.squads.returns;
   const auto kinds = read_lineup_rebuild_kinds(exe);
   fin.rebuild_kinds.insert(kinds.begin(), kinds.end());
-  fin.rating = read_rating_tables(exe);
+  fin.rating = rating;
   c.formations = pes::ml::build_creation_formations(w, fin);
   if (c.formations.roster_mismatch)
     c.issues.push_back(std::to_string(c.formations.roster_mismatch) + " club rosters differ from the formation replay's");
@@ -161,6 +180,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
   for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
+  if (dev_tables.complete())  // the development-phase pass (K8)
+    for (const char* f : {"dev.phase", "dev.bucket", "dev.progress", "dev.pairs", "dev.phase_mark"}) stand.erase(f);
   const auto names = pes::ml::compare_worlds(base, base);  // the field list
   for (const auto& s : names.fields) {
     const std::string& f = s.field;

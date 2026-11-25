@@ -14,7 +14,9 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
   BuiltPlayers b;
   b.provisional = {
       // creation rules not known or drawn (K7)
-      "player.morale", "player.growth", "player.age_adj", "dev.phase", "dev.bucket", "dev.progress",
+      "player.morale", "player.growth", "player.age_adj",
+      // the setup's development-phase pass (ml/dev_pass, K8), run by the constructor after this stage
+      "dev.phase", "dev.bucket", "dev.progress", "dev.pairs", "dev.phase_mark",
       // set by the contract remap (ml::remap_contracts, K7): the wage at the club in squad slot 0 and the contract
       "player.wage", "player.contract_year", "player.contract_month",
       // squad and loan state, set by the setup's loan and transfer steps (K3) and the user club (K8)
@@ -62,6 +64,7 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     d.f[0x2D] = f.age;
     d.f[0x30] = f.cls;
     for (int k = 0; k < 64; ++k) d.f[size_t(0x40 + k)] = int32_t(f.skills >> k & 1);
+    d.phase = f.phase_19 ? 0x13 : 0;  // the loader's phase (Pesdb_LoadPlayerRecord); the setup's phase pass (ml/dev_pass) sets the rest
     b.dev.push_back(d);
   }
   return b;

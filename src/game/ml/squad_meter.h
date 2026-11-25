@@ -25,12 +25,7 @@ bool is_club_icon(const MlTables& t, uint32_t team_handle, uint32_t player_id);
 // player can play no slot or the result x 10 is above 29; 5.0 for an invalid player or team. Single-precision float, as the game.
 float team_importance(const World& w, const MlTables& t, uint32_t player, const Team& team, const std::array<uint8_t, 11>& positions);
 
-// The development phase each player holds at the remap is 0x12 exactly when the setup's phase pass (FUN_141329EF0, before the remap,
-// on the squads after the loan loader) leaves it so: the player is a club icon of the last club team in record order whose squad holds
-// him, and the loader did not set phase 0x13 (Player.bin, PlayerFile::phase_19). The pass's other phase rules (PlayerDev_NextPhase,
-// whose phase 0x12 row is flagged out; the user club's special phases 0x14 to 0x16) never give 0x12. `files` parallel to w.players.
-std::vector<bool> creation_icon_phases(const World& w, const MlTables& t, const std::vector<PlayerFile>& files);
-
+// `icon_phase` below: per player, whether the setup's phase pass (ml/dev_pass) left him at phase 0x12, the club-icon phase.
 // A player's meter value at the user club (FUN_14156D0E0, inlined in the remap's second loop): 20 when his phase is 0x12 or his home
 // club (Player::home_club, +0x14C) is the user club, else by his age-curve class (Player_AgeCurveClass) and team importance x 100
 // (above 100: 40 / 30 for classes 0 / 1, else 60 / 50; class 2: 30); at most 100.

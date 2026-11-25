@@ -103,6 +103,8 @@ std::vector<pes::team::DevSamplePlayer> load_dev_players(const std::vector<uint8
     d.phase = e[p + 0x150];
     d.bucket = int(u32(e, p + 0x140) >> 30);
     d.progress = e[p + 0x155];
+    for (size_t k = 0; k < 4; ++k) d.pairs[k] = int8_t(e[p + 0x151 + k]);
+    d.phase_mark = int(u32(e, p + 0x140) & 0x7F);
     const auto g = getters(e, p);
     std::copy(g.begin(), g.end(), d.f.begin());
     auto dw = [&](int k) { return u32(e, p + size_t(4 * k)); };

@@ -27,7 +27,7 @@ static_assert(sizeof(pes::ml::Team) == 120, "Team changed: serialise the new fie
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
 static_assert(sizeof(pes::ml::World) == 1272, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 664, "Finance changed: serialise the new field in put(Finance) and update this size");
-static_assert(sizeof(pes::team::DevSamplePlayer) == 532, "DevSamplePlayer changed: serialise the new field and update this size");
+static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
 static_assert(sizeof(pes::ml::World::RegWords) == 36, "RegWords changed: serialise the new field and update this size");
 #endif
 
@@ -56,9 +56,11 @@ inline void put_13c(Writer& w, const pes::ml::Player& p) { w.i(p.w13c); }
 inline void put_id30(Writer& w, const pes::ml::Player& p) { w.i(p.id30); }
 inline void put_team0(Writer& w, const pes::ml::Player& p) { w.i(p.team0); }
 inline void put_home_club(Writer& w, const pes::ml::Player& p) { w.i(p.home_club); }
+// DevSamplePlayer fields, 9 in all: 7 here, pairs and phase_mark in put_dev_bytes (their own component, dev_bytes).
 inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
+inline void put_dev_bytes(Writer& w, const pes::team::DevSamplePlayer& d) { w.arr_i(d.pairs); w.i(d.phase_mark); }
 // Team fields, 15 in all: 14 here, captain in put_captain (its own component, team_captain). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
@@ -96,6 +98,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("player_id30"); for (const auto& p : W.players) put_id30(w, p); }
   { Writer& w = comp("player_home_club"); for (const auto& p : W.players) put_home_club(w, p); }
   { Writer& w = comp("dev"); w.i(int64_t(W.dev.size())); for (const auto& d : W.dev) put(w, d); }
+  { Writer& w = comp("dev_bytes"); for (const auto& d : W.dev) put_dev_bytes(w, d); }
   { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }
   { Writer& w = comp("team_squad"); for (const auto& t : W.teams) put_squad(w, W, t); }
   { Writer& w = comp("team_captain"); for (const auto& t : W.teams) put_captain(w, t); }

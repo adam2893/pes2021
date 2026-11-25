@@ -13,13 +13,19 @@ int row_i32(const pes::team::DevTables& t, int phase, size_t off) {
   return v;
 }
 uint8_t row_u8(const pes::team::DevTables& t, int phase, size_t off) { return t.phase_rows[size_t(phase)][off]; }
-int category(const pes::team::DevTables& t, int phase) { return phase < kPhases ? row_i32(t, phase, 0) : 0; }
-int pair_cat(const pes::team::DevTables& t, int phase, int j) { return row_i32(t, phase, 4 + 8 * size_t(j)); }
-bool pair_flag(const pes::team::DevTables& t, int phase, int j) { return row_u8(t, phase, 8 + 8 * size_t(j)) != 0; }
-int threshold1(const pes::team::DevTables& t, int phase) { return int8_t(row_u8(t, phase, 0x24)); }
-int threshold2(const pes::team::DevTables& t, int phase) { return int8_t(row_u8(t, phase, 0x25)); }
+int category(const pes::team::DevTables& t, int phase) { return phase_category(t, phase); }
+int pair_cat(const pes::team::DevTables& t, int phase, int j) { return phase_pair_category(t, phase, j); }
+bool pair_flag(const pes::team::DevTables& t, int phase, int j) { return phase_pair_flag(t, phase, j); }
+int threshold1(const pes::team::DevTables& t, int phase) { return phase_threshold(t, phase, 0); }
+int threshold2(const pes::team::DevTables& t, int phase) { return phase_threshold(t, phase, 1); }
 
 }  // namespace
+
+int phase_category(const pes::team::DevTables& t, int phase) { return phase >= 0 && phase < kPhases ? row_i32(t, phase, 0) : 0; }
+int phase_pair_category(const pes::team::DevTables& t, int phase, int j) { return row_i32(t, phase, 4 + 8 * size_t(j)); }
+bool phase_pair_flag(const pes::team::DevTables& t, int phase, int j) { return row_u8(t, phase, 8 + 8 * size_t(j)) != 0; }
+int phase_threshold(const pes::team::DevTables& t, int phase, int which) { return int8_t(row_u8(t, phase, which == 0 ? 0x24 : 0x25)); }
+bool phase_bucket_flag(const pes::team::DevTables& t, int phase) { return phase >= 0 && phase < kPhases && row_u8(t, phase, 0x27) != 0; }
 
 int category_score(const DevBytes& d, const pes::team::DevTables& t, int c) {
   for (int j = 0; j < 4; ++j) {

@@ -50,10 +50,6 @@ struct ConstructedWorld {
   std::set<std::string> stand_ins() const;
 };
 
-// The K7 setup values: the four calendar event dates from `w.event_first` (dump-sourced, K8; each missing one is added to `issues`), and
-// the season start and setup option the constructor does not read yet (declared shortcuts).
-pes::ml::ContractSetup creation_contract_setup(const pes::ml::World& w, std::vector<std::string>* issues);
-
 // club: Team.bin id of the user club. seed: the generator's seed word at the contract remap (K7; ml::creation_generator). base: the World the dump-sourced groups come from (the
 // creation boundary of the same club and settings). The budget level is a user setting the stages do not read yet; it is taken from base.
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base);

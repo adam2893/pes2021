@@ -3480,3 +3480,48 @@ Production (uncommitted, awaiting review): `ml/squad_meter`, `team::position_fla
   - `src/tools/analysis/state_without_component.py` (the new state TSV, `player_home_club`, the old TSV) removes that component and recomputes each stage's `all` hash. Result: 280 of 280 rows identical to the previous baseline. The component's hash is the same at all 20 stages, because nothing in-season writes the field.
   - The previous file is kept as `private-reference/remediation/state5_c2_pre_home_club.tsv`.
 - ctest 87 of 87; C2 metrics, state and log byte-identical; check_names 976/976.
+
+## 2026-11-25: K8 calendar: the creation date and the event table built from the exe; the setup's "option" is the user league's calendar type (Track C)
+
+Production (uncommitted, awaiting the programme review): `ml/calendar_fill`; `ml::user_calendar_type` and `august_start` in `ml/career_contracts` (`creation_contract_setup` moved there from the platform); `MlTables::calendar_events`. The calendar fields are now constructed fields.
+
+- **`EditData +0x1795D20` is not a user setup option.** `Competition_MLSetup_BuildRankings` (0x1412695B0) writes it as `Regulation_GetCalendarType` of the user club's league regulation, and as 1 when that type is 5 or the game kind is not 8 to 10. **confirmed** (read). The remap's "late dates" test (types 0 and 3) is therefore a rule of the user's league. The K7 `cs.setting = 0` shortcut is replaced.
+- **The same function sets the season and the creation date:**
+  - +0x1789470 (the season's first month) is 7 for types 0 and 3, else 1;
+  - `Calendar_IsAugustStart`(type) decides between two branches:
+    - August start: the season start +0x178946C is 2020-08-01, +0x1795D25 is set to 1, and the calendar day +0x1642A1C is the day index of 1 July (181), with the date at +0x1642A24;
+    - otherwise: 2020-01-01, and the day the setup finds (0).
+  - The year +0x1642A1E is 2020.
+- **`Calendar_IsAugustStart` (0x141577A60) is not read.** Its body jumps to 0x144B22560 in `.impdata`. The classifier calls it ordinary, but the code is mutated (mixed constants, a return through `xchg [rsp]`). Untangling it would be devirtualising protector-transformed code, which the hard rules exclude.
+  - Its answers come from the captures for the types they cover: types 0 and 3 August (many careers; probe 60, club 139), type 1 January (probe 52 run 3, Vasco). **probable**.
+  - Types 2 and 4 are unreachable on vanilla data (P2). The vanilla league regulations have types 0 (26), 1 (11), 3 (1) and 5 (1, stored as 1); no league-type regulation lies in a zone-2 area, and the zone table (0x14298B9B0) has no zone 4. For those types the constructor reports an issue rather than guessing.
+- **`Calendar_FillEventSlots` (0x1412E8480), read:** the 365 day rows from today's to the last, then from the first to today's, the date one day later per row. Each row's first 9 events of `Calendar_EventsForDate` go into free slots, unless the (type, date) is already there.
+  - At creation the table holds no events, so `Calendar_PruneDaySlots` (0x1412E6E00: clears a slot more than 365 days from today) and the season-window fix of the 0xFFE1 entries (FUN_141576670, the season test from +0x1789470) have nothing to act on.
+- **`Calendar_EventsForDate` (0x141575A90), read:**
+  - Its rows come from the static table at 0x14298A9E0 (FUN_141575D40: 200 rows of 20 bytes): month, day, type, flags +8 and +9, value (the slot parameter and sort key), region class (4 = all).
+  - It keeps a date's rows of class 4 or the user's class. That class is the zone (`Competition_Country_Zone`) of the area of the first league-type regulation holding the user club (FUN_141543350, area 0x1D when none), with 1 by default and, for zone 5, 1 unless the user league is regulation 99.
+  - It drops type 0x1E without own fake slots (+0x1789466), and types 0x15 and 0x16 in May and June of years with low byte & 3 == 1.
+  - It sorts by value (FUN_1415752C0, MSVC `std::sort`).
+  - The +0x1787B58 = 0x56 branch is not taken on vanilla data (the recorded ICC P2 row).
+- **Verified, every field exact:** probe 52 run 1 (Arsenal, August): date, day, year, events 366 of 366, `event_first` 57 of 57. Probe 52 run 3 (Vasco, January; new check in `construct_world_test`): the same, all equal. Probes 58 and 60: no calendar input difference. Probe 64: contracts and loans still exact on the built window dates. `career_budgets` (empty base World) now has a real calendar and still equals probe 52 for both careers. **confirmed**.
+- Remaining calendar inputs: `calendar.day_matches` (K6, BuildSeason); +0x1789466 (own fake slots, 1 in every capture, writer not read; the existing shortcut, now one constant for the team slots and the calendar).
+
+## 2026-11-25: K8 development-phase rules ported; the phase pass in a Club Team Lineup career draws nothing; captains are assigned before the pass (Track C)
+
+- **`ml/dev_phase`** (production, uncommitted) is a typed port of three functions, over the full `PlayerDev_Phases` rows (`DevTables::phase_rows`):
+  - `PlayerDev_NextPhase` (third argument 1) with `PlayerDev_PhaseCandidates` (its order rules, and std::vector inserts by `FUN_141540480`);
+  - the per-phase check `PlayerDev_PhaseCheck` (0x141538040), with category scores `FUN_1414DB8C0`;
+  - the bucket rule `FUN_141537D80`.
+- **Executable oracle** (`spec_dev_phase.py`, probe 64 A): next phase and bucket equal on all 17,289 records as captured, and on 3,000 random records (phase 0..22, pair scores -100..100, progress 0..255). **confirmed**.
+- **Status: verified functions, not an integrated pass.** The constructor does not call `ml/dev_phase` yet. `dev.phase`, `dev.bucket` and `dev.progress` stay stand-ins until `MLSetup_DevPhasePass` itself is ported (it also needs `PlayerDev_ComputeRecord`'s progress byte, `PlayerDev_AssignTeamPhase`, the captains and loop 2).
+- **The user club's special phases (0x14, 0x15) and the random 0x16 pick in `MLSetup_DevPhasePass` run only when EditData +0x17893F4 is 0, i.e. in Original Lineup (K9).**
+  - Executable evidence (disassembly of the pinned exe): `cmp byte [rdx+0x17893F4], 0` at 0x14132A71E skips the 0x14/0x15 `PlayerDev_SetSpecialPhase` call (0x14132A77D) when set; `cmp byte [r13+0x17893F4], 0` at 0x14132A8B4 skips the whole 0x16 loop, whose `Random_Xorshift128_Below` call is 0x14132A8E4 and setter call 0x14132A935. These are the pass's only generator calls. **confirmed** (read).
+  - Every Club Team Lineup capture has +0x17893F4 = 1: probes 52 runs 1 and 3, 58, 60, 64. **confirmed**.
+  - So in the standard constructor the pass draws nothing, and its generator needs no VM capture. The 0x16 pick moves to K9 (probe 62).
+  - What runs for the user club in a Club Team Lineup career: among the squad's players with a phase of the highest category from {3, 5, 6} (phase not 0), the one with the lowest progress gets `PlayerDev_SetSpecialPhase(record, his phase, 1, 1, 1)` (arguments read from the call site 0x14132AB82), plus side tables (+0x16ECBCC, +0x1798AB0, +0x181C1B0) that have no World reader.
+- **`PlayerDev_ComputeRecord` with its third argument 1** (the pass's call) adds the progress byte +0x155 to the existing `team::dev_record` bytes. The inputs are the fame range of all players and of the team, field 0x30, the skill flag of `FUN_1414C0260`(0x26), and the age. Single-precision floats; constants 192.0 (0x1429863B0), 0.5, 6.0 (0x14259BDEC), 0.9 (0x14258C260). Read, not yet ported.
+- **New dependency: the pass adds 10 to the progress of each team's captain** (the tactic record +0x251 roster index; `Lineup_FinaliseA`).
+  - The captains at the pass are not the load-time ones: probes 54 (load) and 61 (`MLSetup_Run` entry) equal probe 64 A in only 79 of 659 captain bytes.
+  - Byte stores to +0x251 (operand scan): `Pesdb_LoadTeams`, `Team_Squad_RemovePlayer`, and FUN_1415745E0 / FUN_141574690. The last two are called by `ML_UserMatch_Prepare` (0x1415251E0), which `Competition_MLSetup_BuildRankings` runs before `SetFame` and the pass.
+  - That step (captains and set-piece roles for every team) is the next read, before the pass can be ported.
+- Gates with the calendar and phase-rule work: ctest 87 of 87, C2 metrics, state and log byte-identical, check_names 979/979.

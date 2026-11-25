@@ -174,7 +174,13 @@ pes::team::DevTables read_dev_tables(const std::string& exe) {
   t.skill_ids = ints(0x142979100, 41);
   t.pairs = ints(0x14297B0C0, 8);
   const std::string ph = pe_read(exe, 0x1429848E0, 23 * 0x30);
-  if (ph.size() == 23 * 0x30) for (size_t i = 0; i < 23; ++i) t.phase_category.push_back(uint8_t(ph[i * 0x30]));
+  if (ph.size() == 23 * 0x30)
+    for (size_t i = 0; i < 23; ++i) {
+      t.phase_category.push_back(uint8_t(ph[i * 0x30]));
+      std::array<uint8_t, 0x30> row{};
+      std::copy_n(ph.begin() + std::ptrdiff_t(i * 0x30), 0x30, row.begin());
+      t.phase_rows.push_back(row);
+    }
   return t;
 }
 
@@ -326,6 +332,22 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.pe = read_player_event_tables(exe);
   t.boost = read_boost_phase_table(exe);
   t.rivals = read_rival_pairs(exe);
+  {  // Calendar_EventsForDate's table: 200 rows of 20 bytes (FUN_141575D40 copies them in order)
+    const std::string c = pe_read(exe, 0x14298A9E0, 200 * 20);
+    if (c.size() == 200 * 20)
+      for (size_t i = 0; i < 200; ++i) {
+        const size_t o = i * 20;
+        pes::ml::MlTables::CalendarEvent e;
+        e.month = uint8_t(c[o]);
+        e.day = int(uint8_t(c[o + 2]) | uint8_t(c[o + 3]) << 8);
+        e.type = int(int32_t(pe_u32(c, o + 4)));
+        e.flag8 = uint8_t(c[o + 8]);
+        e.flag9 = uint8_t(c[o + 9]);
+        e.value = pe_u32(c, o + 12);
+        e.cls = int(int32_t(pe_u32(c, o + 16)));
+        t.calendar_events.push_back(e);
+      }
+  }
   {  // FUN_14151C000: 99 {team id, player id} pairs (0x1429809E0, 8 bytes each)
     const std::string c = pe_read(exe, 0x1429809E0, 99 * 8);
     if (c.size() == 99 * 8)

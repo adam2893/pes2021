@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "formats/pesdb/pesdb.h"
+#include "ml/calendar_fill.h"
 #include "ml/career_formations.h"
 #include "ml/career_squads.h"
 #include "ml/career_teams.h"
@@ -43,8 +44,7 @@ const std::map<std::string, std::string>& replaced_by() {
   static const std::map<std::string, std::string> m = {
       // The calendar's event slots: filled by 0x1412E8480 (from Competition_MLSetup_BuildRankings, then daily) with each date's events from
       // 0x141575A90, read 2026-11-22; the per-date rule is calendar construction (K8).
-      {"calendar.events", "K8 (calendar fill 0x1412E8480)"}, {"calendar.event_first", "K8 (calendar fill 0x1412E8480)"},
-      {"calendar.date", "K8"}, {"calendar.year", "K8"}, {"calendar.day", "K8"}, {"calendar.day_matches", "K6"},
+            {"calendar.day_matches", "K6"},
       {"match.reg", "K6"}, {"match.round", "K6"}, {"match.date", "K6"}, {"match.home", "K6"}, {"match.away", "K6"}, {"match.rules", "K6"},
       {"match.result", "K6"}, {"match.hour", "K6"}, {"match.minute", "K6"}, {"match.night", "K6"}, {"match.venue", "K6"}, {"match.lineup", "K6"},
 {"user_history.size", "K8"},
@@ -54,19 +54,6 @@ const std::map<std::string, std::string>& replaced_by() {
 }
 
 }  // namespace
-
-pes::ml::ContractSetup creation_contract_setup(const pes::ml::World& w, std::vector<std::string>* issues) {
-  pes::ml::ContractSetup cs;
-  // shortcut: the season start 2020-08-01 is the August-start case (probe 64); the user league's calendar type (K8) is not read
-  cs.season_start = pes::ml::make_date(2020, 8, 1);
-  cs.setting = 0;  // shortcut: EditData +0x1795D20, a setup option; 0 is the default (probe 64), the setting is not read (K8)
-  for (auto [type, field] : {std::pair{5, &cs.event5}, {8, &cs.event8}, {0xF, &cs.event15}, {0x11, &cs.event17}}) {
-    const auto it = w.event_first.find(type);
-    if (it != w.event_first.end()) *field = it->second;
-    else if (issues) issues->push_back("calendar event " + std::to_string(type) + " missing (K8): contracts and loan ends not valid");
-  }
-  return cs;
-}
 
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base) {
   ConstructedWorld c;
@@ -98,7 +85,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                     ", newface list " + std::to_string(ur.newface_region));
 
   // 2. setup steps ported in K2-K4: team records and club ranking, players, squads and loans, formations
-  const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club, true, stadiums ? &*stadiums : nullptr);
+  // shortcut: EditData +0x1789466 (own fake slots) is 1 in every vanilla capture; its writer is not read (career_teams.h). The team slots and
+  // the calendar fill read it.
+  constexpr bool kOwnFakeSlots = true;
+  const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club, kOwnFakeSlots, stadiums ? &*stadiums : nullptr);
   w.teams = bt.teams;
   w.club_ranking = bt.club_ranking;
   w.club_rank_byte = bt.club_rank_byte;
@@ -124,12 +114,18 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                       "differs from them by K6's changes");
   }
 
-  // 4. K7: Competition_MLSetup_BuildRankings' contract remap and loan-end normalisation, then the loan returns (the first pass of
-  //    MLSetup_TransferSteps_Run). The calendar's events are dump-sourced (K8): the remap reads four of them.
-  w.event_first = base.event_first;
-  const pes::ml::ContractSetup cs = creation_contract_setup(w, &c.issues);
-  auto rng = pes::ml::creation_generator(uint32_t(seed));
+  // 4. Competition_MLSetup_BuildRankings: the creation date and the calendar's events (K8; the user league's calendar type decides the
+  //    August or January start), then (K7) the contract remap and loan-end normalisation, then the loan returns (the first pass of
+  //    MLSetup_TransferSteps_Run).
   const auto tables = read_ml_tables(exe);
+  uint32_t user_handle = pes::competition::kInvalidTeamHandle;
+  for (const auto& t : w.teams) if (t.user) user_handle = t.handle;
+  if (const auto aug = pes::ml::august_start(pes::ml::user_calendar_type(w, tables, user_handle)))
+    pes::ml::fill_creation_calendar(w, tables, *aug, pes::ml::user_calendar_class(w, tables, user_handle), kOwnFakeSlots);
+  else
+    c.issues.push_back("the user league's calendar type has no established season start: calendar not built");
+  const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables, user_handle, &c.issues);
+  auto rng = pes::ml::creation_generator(uint32_t(seed));
   const auto positions = career_formation_positions(vfs);
   pes::ml::remap_contracts(w, files, tables, cs, rng);
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
@@ -167,7 +163,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     const std::string& f = s.field;
     Source src = Source::Dump;
     if (f.rfind("player.", 0) == 0 || f.rfind("dev.", 0) == 0 || f.rfind("team.", 0) == 0 || f.rfind("venue.", 0) == 0 ||
-        f == "ranking.club" || f == "ranking.club_rank_byte" || f == "competition.entry_keys" || f == "squad_meter" ||
+        f == "ranking.club" || f == "ranking.club_rank_byte" || f == "competition.entry_keys" || f == "squad_meter" || f == "calendar.date" || f == "calendar.day" ||
+        f == "calendar.year" || f == "calendar.events" || f == "calendar.event_first" ||
         f == "competition.regs" || f == "competition.reg_words" || f == "competition.reg_teams" || f == "competition.reg2_teams" ||
         f == "competition.league_keys")
       src = stand.count(f) ? Source::StandIn : Source::Files;
@@ -185,10 +182,6 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   bool same_refs = base.players.size() == w.players.size() && base.teams.size() == w.teams.size();
   for (size_t i = 0; same_refs && i < w.players.size(); ++i) same_refs = base.players[i].id30 == w.players[i].id30;
   for (size_t i = 0; same_refs && i < w.teams.size(); ++i) same_refs = base.teams[i].handle == w.teams[i].handle;
-  w.date = base.date;
-  w.year = base.year;
-  w.day = base.day;
-  w.events = base.events;
   w.renew_thr = {};
   w.renew_thr_set = false;
   w.finance = base.finance;

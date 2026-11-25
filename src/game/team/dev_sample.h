@@ -25,9 +25,12 @@ struct DevTables {
   std::vector<int32_t> skill_ids;                // 41 getter ids   0x142979100
   std::vector<int32_t> pairs;                    // 4 x 2 category pairs   0x14297B0C0
   std::vector<int32_t> phase_category;           // 23 phase categories (byte 0 of PlayerDev_Phases rows, 0x1429848E0)
+  // the 23 PlayerDev_Phases rows whole (0x30 bytes): +0 category, +4 four {category i32, flag u8} pairs of 8 bytes, +0x24 / +0x25
+  // thresholds, +0x26 next-phase exclusion flag, +0x27 bucket flag, +0x28 candidate order, +0x2C rank
+  std::vector<std::array<uint8_t, 0x30>> phase_rows;
   bool complete() const {
     return entries.size() == 29 && rows.size() == 8 && skills.size() == 41 && ability_ids.size() == 29 &&
-           skill_ids.size() == 41 && pairs.size() == 8 && phase_category.size() == 23;
+           skill_ids.size() == 41 && pairs.size() == 8 && phase_category.size() == 23 && phase_rows.size() == 23;
   }
 };
 

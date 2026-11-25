@@ -133,3 +133,7 @@
 0x14156d0e0	reimplemented	exact	src/game/ml/squad_meter.cpp meter_value	the squad meter value (also inlined in remap loop 2); probes 64 C 30/30, 52 31/31, 58 and 60 every entry (2026-11-25)
 0x14151c000	reimplemented	exact	src/game/ml/squad_meter.cpp is_club_icon	the 99 pairs read from the exe; phase 0x12 on probe 64 A 50 of 50 (2026-11-25)
 0x141531ab0	reimplemented	exact	src/game/ml/player_event.cpp age_curve_class	spec_team_importance.py: equal on all 15,963 squad players, probe 64 A (2026-11-25)
+0x1412e8480	reimplemented	exact	src/game/ml/calendar_fill.cpp fill_creation_calendar	the creation fill on an empty day table; probe 52 runs 1 (August) and 3 (January): events 366/366 and event_first 57/57 (2026-11-25)
+0x141575a90	reimplemented	exact	src/game/ml/calendar_fill.cpp events_for_date	game kind 9; +0x1787B58 = 0x56 branch not taken on vanilla (P2); same evidence as the fill (2026-11-25)
+0x141539380	reimplemented	exact	src/game/ml/dev_phase.cpp next_phase	third argument 1; spec_dev_phase.py: 17,289 captured and 3,000 random records equal (2026-11-25)
+0x141537d80	reimplemented	exact	src/game/ml/dev_phase.cpp dev_bucket	same oracle run (2026-11-25)

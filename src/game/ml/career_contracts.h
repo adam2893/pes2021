@@ -14,6 +14,8 @@
 // branch never runs.
 #pragma once
 #include <cstdint>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "competition/league_order.h"
@@ -29,6 +31,21 @@ struct ContractSetup {
   uint32_t event5 = kDateInvalid, event8 = kDateInvalid;     // the contract windows
   uint32_t event15 = kDateInvalid, event17 = kDateInvalid;   // the loan-end windows (event types 0xF and 0x11)
 };
+
+// The setup's values Competition_MLSetup_BuildRankings (0x1412695B0) derives before the remap:
+// - `setting` (EditData +0x1795D20) is the user league's calendar type: Regulation_GetCalendarType of the user club's league regulation
+//   (Competition_Team_GetLeagueRegulation mode 0 = first_league_regulation), 1 when that is 5;
+// - the season start (+0x178946C) is 2020-08-01 when Calendar_IsAugustStart(type) holds, else 2020-01-01. Calendar_IsAugustStart's body is
+//   protector-transformed code and is not read; its answer is taken from the captures for the types they cover (probable): 0 and 3
+//   August (probes 52, 58, 64; probe 60), 1 January (probe 52 run 3). Types 2 and 4 are unreachable on vanilla data (no league-type
+//   regulation has them); for them the start is left invalid and an issue is reported;
+// - the four calendar event dates the remap and the normalisation read, from w.event_first (dump-sourced, K8: Calendar_EventsForDate).
+// Every missing input is added to `issues`.
+ContractSetup creation_contract_setup(const World& w, const MlTables& t, uint32_t user_team, std::vector<std::string>* issues);
+// The user league's calendar type as the setup stores it (EditData +0x1795D20; 1 for type 5), and whether Calendar_IsAugustStart holds for
+// it (types 0 and 3; false for 1; nullopt for the types no capture covers, 2 and 4).
+int user_calendar_type(const World& w, const MlTables& t, uint32_t user_team);
+std::optional<bool> august_start(int calendar_type);
 
 // The generator as the remap finds it (probe 64 A): the seed word, then Random_Xorshift128's initial words (Marsaglia's 362436069,
 // 521288629 and 88675123). Where the setup takes the seed word from is not read.

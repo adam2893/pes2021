@@ -111,6 +111,24 @@ int main() {
     }
   }
 
+  // K8: the January-start calendar (probe 52 run 3, Vasco da Gama, team 136; the creation-boundary menu dump): the creation date and every
+  // calendar event the constructor builds from the exe table equal the dump.
+  {
+    std::ifstream fv(std::string(priv) + "/probe52/run3_edit52_menu.bin", std::ios::binary);
+    std::vector<uint8_t> ev((std::istreambuf_iterator<char>(fv)), {});
+    if (ev.empty()) {
+      std::printf("probe 52 run 3 dump missing: January calendar check skipped\n");
+    } else {
+      const ml::World vb = platform::load_ml_world(ev);
+      const auto cv = platform::construct_world(v, exe, 136, kSeed52, vb);
+      const auto dv = ml::compare_worlds(vb, cv.world, cv.stand_ins());
+      for (const char* f : {"calendar.date", "calendar.day", "calendar.year", "calendar.events", "calendar.event_first"}) {
+        const auto* s = field(dv, f);
+        if (s) std::printf("January calendar (probe 52 run 3): %-22s %6zu of %6zu equal\n", f, s->equal, s->compared);
+        CHECK(s && s->same());
+      }
+    }
+  }
   // Perturbation 1: a constructed field (player.age) changed in the base must not reach the constructed World.
   {
     ml::World base = ref;

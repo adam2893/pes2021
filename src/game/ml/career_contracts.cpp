@@ -1,6 +1,7 @@
 #include "ml/career_contracts.h"
 
 #include <algorithm>
+#include <string>
 #include <utility>
 
 #include "competition/league_order.h"
@@ -28,6 +29,30 @@ void clear_loan(Player& p) {
 }
 
 }  // namespace
+
+ContractSetup creation_contract_setup(const World& w, const MlTables& t, uint32_t user_team, std::vector<std::string>* issues) {
+  ContractSetup cs;
+  cs.setting = user_calendar_type(w, t, user_team);
+  if (const auto aug = august_start(cs.setting)) cs.season_start = *aug ? make_date(2020, 8, 1) : make_date(2020, 1, 1);
+  else if (issues) issues->push_back("user league calendar type " + std::to_string(cs.setting) + ": its season start is not established (no capture)");
+  for (auto [type_id, field] : {std::pair{5, &cs.event5}, {8, &cs.event8}, {0xF, &cs.event15}, {0x11, &cs.event17}}) {
+    const auto it = w.event_first.find(type_id);
+    if (it != w.event_first.end()) *field = it->second;
+    else if (issues) issues->push_back("calendar event " + std::to_string(type_id) + " missing (K8): contracts and loan ends not valid");
+  }
+  return cs;
+}
+
+int user_calendar_type(const World& w, const MlTables& t, uint32_t user_team) {
+  const int type = calendar_type(w, t, first_league_regulation(w, user_team));
+  return type == 5 ? 1 : type;
+}
+
+std::optional<bool> august_start(int calendar_type) {
+  if (calendar_type == 0 || calendar_type == 3) return true;
+  if (calendar_type == 1) return false;
+  return std::nullopt;
+}
 
 pes::competition::Xorshift128 creation_generator(uint32_t seed) {
   pes::competition::Xorshift128 rng;

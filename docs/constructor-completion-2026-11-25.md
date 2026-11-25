@@ -39,8 +39,8 @@ Source of the field list: `construct_world_test` on probe 52 (2026-11-25, after 
 | Field group | Count | Writer | Owner | State |
 |---|---|---|---|---|
 | `match.*` (12 fields), `calendar.day_matches` | 13 | BuildSeason | K6 | ported; the constructor does not run it yet, because its input S0 is the setup's generator after the steps in section 4 |
-| `calendar.events`, `calendar.event_first` | 2 | `Calendar_FillEventSlots` -> `Calendar_EventsForDate` 0x141575A90 | K8 | not read |
-| `calendar.date`, `day`, `year` | 3 | the setup's creation date (the user league's calendar type) | K8 | not read; today a dump value |
+| `calendar.events`, `calendar.event_first` | 2 | `Calendar_FillEventSlots` -> `Calendar_EventsForDate` 0x141575A90 | K8 | **built 2026-11-25** (`ml/calendar_fill`), exact on probe 52 runs 1 and 3 |
+| `calendar.date`, `day`, `year` | 3 | `Competition_MLSetup_BuildRankings` from the user league's calendar type | K8 | **built 2026-11-25**, exact (same probes) |
 | `finance.*` (18; the two budgets are built) | 18 | `Finance_UserClubSetup` 0x140EF9580 and others | K8 | not read |
 | `user_history.size` | 1 | not traced | K8 | not read |
 | `ranking.nation` | 1 | `Competition_Ranking_Build` over the national squads | K4 | rule ported; inputs need `MLSetup_PickNationalSquads` |
@@ -51,9 +51,14 @@ Not dump-sourced, but known to differ from the creation boundary:
 
 ## 3. Stand-ins (9) and placeholders
 
+Every row of this section and the `kOwnFakeSlots` row of section 5 is an explicit unresolved obligation (user decision 2026-11-26). None
+may survive the programme silently: each ends either reconstructed from the game's writer, or as a recorded P2/S1a row with evidence. For
+a field whose meaning is not established, its semantics and consumers are read first, and only then its permanent representation in the
+World is decided.
+
 | Field | Today | Writer (known or likely) | Draws |
 |---|---|---|---|
-| `dev.phase`, `dev.bucket`, `dev.progress` | 0 | `MLSetup_DevPhasePass` (read in outline), `PlayerDev_ComputeRecord`, `PlayerDev_NextPhase` | the user club's 0x16 pick (one `Random_Xorshift128_Below` loop) |
+| `dev.phase`, `dev.bucket`, `dev.progress` | 0 | `MLSetup_DevPhasePass` (read), `PlayerDev_ComputeRecord`, `PlayerDev_NextPhase` | none in Club Team Lineup: the 0x16 pick (0x14132A8E4) and the specials are gated on +0x17893F4 = 0 (Original Lineup, K9) |
 | `player.morale` | 55 (placeholder: the commonest value) | not traced | unknown |
 | `player.growth`, `player.age_adj` | 0 | not traced; they differ between runs, so drawn (FINDINGS 2026-11-22) | yes |
 | `player.f14a`, `player.f148` (the transfer and loan list flags, +0x148 byte 2) | 0 | likely the TransferSteps passes | unknown |
@@ -74,13 +79,13 @@ Not dump-sourced, but known to differ from the creation boundary:
 
 | Item | Where | Owner |
 |---|---|---|
-| Season start 2020-08-01 (the August-start case) | `creation_contract_setup` | K8: user league calendar type |
-| Setup option `EditData +0x1795D20` = 0 | `creation_contract_setup` | K8: a user setting |
-| Calendar events 5, 8, 0xF, 0x11 from the base World | `creation_contract_setup` | K8: `Calendar_EventsForDate` |
+| Season start | `ml::creation_contract_setup` | **resolved 2026-11-25**: from the calendar type; `Calendar_IsAugustStart` is protector-transformed, so types 0 and 3 (August) and 1 (January) are taken from captures; types 2 and 4 raise an issue (capture needed) |
+| `EditData +0x1795D20` | `ml::user_calendar_type` | **resolved 2026-11-25**: the user league's calendar type, not a setting |
+| Calendar events 5, 8, 0xF, 0x11 | `ml::creation_contract_setup` | **resolved 2026-11-25**: from the built calendar |
 | Seed word | `construct_world` parameter | correct as an input (section 4); the second instance's seed is also an input |
 | +0x1795D25 calendar flag (the formation step's mode) | `career_formations.h` | K8 |
 | The user club's formation byte +0x257 taken as 0 | `career_formations.cpp` | K8 / K4 |
-| `own_fake_slots` (+0x1789466) = 1 | `career_teams.h` | K8: its writer is not read |
+| `own_fake_slots` (+0x1789466) = 1 (`kOwnFakeSlots` in `construct_world.cpp`, used by the team slots and the calendar) | `career_teams.h` | K8 obligation: its writer is not read; 1 in every vanilla capture |
 | `EditData +0x17893F4` (start type) clear in Helper54510 and the reg-7 fill | `creation_entrants.cpp` | K9 (Original Lineup) |
 | `EditData +0x1787B58` = 0x56 ICC branch | `creation_entrants.cpp` | P2 (0xFFFFFFFF in every vanilla probe); keep |
 | The 0x12 branch's 11 keys, the special-club immediates, the deleted set | `career_files.cpp` | recorded P2 / S1a rows |
@@ -88,6 +93,27 @@ Not dump-sourced, but known to differ from the creation boundary:
 | The value rule's `pow` | `career_values.h` | the game function is not identified |
 | The newface list's state rule | `career_population.h` | recorded |
 | `team::build_ml_squads` returns on raw file ends | `compute_team_keys` (season CLI) | tracked shortcut |
+
+### Calendar types supported (2026-11-25)
+
+| League calendar type | Stored at +0x1795D20 | Start | Evidence |
+|---|---|---|---|
+| 0 | 0 | August (2020-08-01, day 181) | captures (probe 52 run 1, Arsenal; many careers) |
+| 1 | 1 | January (2020-01-01, day 0) | capture (probe 52 run 3, Vasco) |
+| 3 | 3 | August | capture (probe 60, club 139) |
+| 5 | 1 (converted by `Competition_MLSetup_BuildRankings`) | January, as type 1 | read: the conversion, and `Calendar_IsAugustStart` is called with the stored value; type 1's answer from the capture |
+| 2, 4 | as is | not established | unreachable on vanilla data (P2); the constructor reports an issue |
+
+`Calendar_IsAugustStart` is protector-transformed and is not read; its answers for 0, 1 and 3 come from the captures (**probable**).
+
+### Development phase: status (2026-11-26)
+
+- Verified functions (oracle, 17,289 captured and 3,000 random records): `ml::next_phase`, `phase_candidates`, `phase_check`,
+  `category_score`, `dev_bucket`.
+- Not integrated: the constructor does not run the phase pass yet. Still needed: club captains (`ML_UserMatch_Prepare`),
+  `PlayerDev_ComputeRecord`'s progress byte, `PlayerDev_AssignTeamPhase`, the user club's own-phase setter, loop 2.
+- Moved to K9 (Original Lineup): the 0x14/0x15 specials and the random 0x16 pick (gates 0x14132A71E, 0x14132A8B4).
+- National team captains depend on K4; club captains do not, and the phase pass reads only club captains.
 
 ## 6. Offline reads, in dependency order
 
@@ -111,7 +137,9 @@ Not dump-sourced, but known to differ from the creation boundary:
 One VM session with three careers, each logged the way probe 61 and probe 64 were:
 1. An August-start club, default settings (Arsenal, comparable with probes 52, 58 and 64).
 2. A January-start club (Vasco da Gama, team 136, or club 139), default settings. It tests the season start and the calendar type.
-3. An August-start club with a non-default setup option (+0x1795D20 not 0).
+3. Not needed (2026-11-25): +0x1795D20 is the calendar type, not a setting. The vanilla league regulations have calendar types 0 (26), 1
+   (11), 3 (1: reg 30) and 5 (1: reg 52, stored as 1), all covered by captures. Types 2 and 4 are unreachable on vanilla data (P2): no
+   league-type regulation lies in a zone-2 area, and the zone table has no zone 4. The constructor still reports an issue for them.
 
 Per career:
 - Breakpoints on `Random_Xorshift128_Init` and `Random_Xorshift128_Free`: the caller and the state.

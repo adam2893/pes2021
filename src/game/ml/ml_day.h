@@ -256,6 +256,10 @@ struct MlTables {
   std::vector<OwnerPair> owner_pairs;
   std::vector<OwnerReward> owner_rewards;
   struct BonusRow { int reg = 0, stage = 0, amount = 0; };
+  // Calendar_EventsForDate's static table (FUN_141575D40: 200 rows of 20 bytes at 0x14298A9E0): month, day, event type, flags +8 and +9,
+  // the slot parameter / sort key +0xC, the region class +0x10 (4 = every region).
+  struct CalendarEvent { int month = 0, day = 0, type = 0, flag8 = 0, flag9 = 0; uint32_t value = 0; int cls = 0; };
+  std::vector<CalendarEvent> calendar_events;
   struct ClubIcon { int team = 0, player = 0; };
   std::vector<ClubIcon> club_icons;                        // the 99 {team id, player id} pairs of FUN_14151C000 (0x1429809E0): development phase 0x12
   std::vector<BonusRow> bonus_table;                       // Finance_MatchBonusAmount's 37 rows {reg, stage, amount} (0x14298A290)

@@ -2,7 +2,7 @@
 
 #include <utility>
 
-#include "ml/renewal.h"  // renew_days_between: the production port of Date_DaysBetween (0x140AC53D0)
+#include "ml/date.h"  // days_between: the production port of Date_DaysBetween (0x140AC53D0)
 
 namespace pes::research::k7 {
 
@@ -67,7 +67,7 @@ int contract_years(const ContractRecord& p, const RemapEnv& env, pes::competitio
   const auto [early, late] = window_pair(env, 5, 8);
   const int month = date_month(p.contract), year = date_year(p.contract);
   const DateWord end = month < 5 ? on_window(year, early) : month < 11 ? on_window(year, late) : on_window(year + 1, early);
-  return int(uint32_t(pes::ml::renew_days_between(end, env.season_start)) / 365u);
+  return int(uint32_t(pes::ml::days_between(end, env.season_start)) / 365u);
 }
 
 void remap_contracts(std::span<ContractRecord> players, const RemapEnv& env, pes::competition::Xorshift128& rng) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spec: Date_DaysBetween (0x140AC53D0) under emulation vs the production port ml::renew_days_between (renewal.h), on date-word pairs.
+"""Spec: Date_DaysBetween (0x140AC53D0) under emulation vs the production port ml::days_between (ml/date.h), on date-word pairs.
 
 Classes of inputs: valid dates (month 1-12, day 1 to the month's length, February 28), the exact Date_Invalid word 0x0000FFFF, other
 words with year 0xFFFF (for example 0xFFFFFFFF, the cleared loan end some dumps hold), day 0, day past the month's end, month 0 and
@@ -67,15 +67,17 @@ def main() -> None:
         p = tmp + '/pairs.txt'
         open(p, 'w').write(''.join('%x %x\n' % (x, y) for _, x, y in pairs))
         prod = [int(s) & 0xFFFFFFFF for s in subprocess.run([driver, 'days', p], capture_output=True, text=True, check=True).stdout.split()]
+    # A run stopped by the instruction limit is not a mismatch: the game gave no result to compare.
     tally: dict[str, list] = {}
     for (cls, x, y), g, q in zip(pairs, game, prod):
-        t = tally.setdefault(cls, [0, 0, []])
-        if g == q: t[0] += 1
+        t = tally.setdefault(cls, [0, 0, 0, []])
+        if isinstance(g, str): t[2] += 1
+        elif g == q: t[0] += 1
         else:
             t[1] += 1
-            if len(t[2]) < 5: t[2].append('%08x %08x: game %s, production %d' % (x, y, g, q))
-    for cls, (ok, bad, ex) in tally.items():
-        print('%-32s %5d equal, %4d differ %s' % (cls, ok, bad, ex))
+            if len(t[3]) < 5: t[3].append('%08x %08x: game %s, production %d' % (x, y, g, q))
+    for cls, (ok, bad, stopped, ex) in tally.items():
+        print('%-32s %5d equal, %4d differ, %4d stopped (instruction limit) %s' % (cls, ok, bad, stopped, ex))
 
 
 if __name__ == '__main__':

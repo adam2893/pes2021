@@ -25,10 +25,15 @@
 #include "contract_remap.h"
 #include "formats/pesdb/pesdb.h"
 #include "ml/career_values.h"
-#include "ml/renewal.h"
+#include "ml/date.h"
+#include "ml/regulation_queries.h"
 #include "remap_queries.h"
 #include "vfs/vfs.h"
 #include "record_io.h"
+#include "ml/career_contracts.h"
+#include "ml/career_population.h"
+#include "pc/career_files.h"
+#include "pc/construct_world.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "team/rating.h"
@@ -194,7 +199,7 @@ int deps(const char* edit, const char* envp, const char* exe, const char* data) 
   // teams
   size_t reg_ok = 0, conf_ok = 0;
   for (const auto& [h, cr] : env->team) {
-    const int reg = h == 0xFFFFFFFFu ? -1 : pes::research::k7::first_league_regulation(w, h);
+    const int reg = h == 0xFFFFFFFFu ? -1 : pes::ml::first_league_regulation(w, h);
     const int conf = h == 0xFFFFFFFFu ? 6 : pes::research::k7::team_confederation(w, country_group, h);
     const bool rok = int16_t(reg) == int16_t(cr.second), cok = uint32_t(conf) == cr.first;
     reg_ok += rok;
@@ -204,7 +209,7 @@ int deps(const char* edit, const char* envp, const char* exe, const char* data) 
   std::printf("league regulation: %zu of %zu equal; confederation: %zu of %zu equal\n", reg_ok, env->team.size(), conf_ok, env->team.size());
   size_t cal_ok = 0;
   for (const auto& [r, c] : env->calendar) {
-    const int got = pes::research::k7::calendar_type(w, tables, r);
+    const int got = pes::ml::calendar_type(w, tables, r);
     cal_ok += got == c;
     if (got != c) std::printf("calendar %d: game %d, research %d\n", r, c, got);
   }
@@ -299,8 +304,8 @@ std::unique_ptr<TypedEnv> typed_env(const std::vector<uint8_t>& e, const char* e
   env.confederation = [p](uint32_t team) {
     return team == 0xFFFFFFFFu ? 6u : uint32_t(pes::research::k7::team_confederation(p->w, p->country_group, team));
   };
-  env.league_regulation = [p](uint32_t team) { return team == 0xFFFFFFFFu ? -1 : pes::research::k7::first_league_regulation(p->w, team); };
-  env.calendar_type = [p](int reg) { return pes::research::k7::calendar_type(p->w, p->tables, reg); };
+  env.league_regulation = [p](uint32_t team) { return team == 0xFFFFFFFFu ? -1 : pes::ml::first_league_regulation(p->w, team); };
+  env.calendar_type = [p](int reg) { return pes::ml::calendar_type(p->w, p->tables, reg); };
   env.event_date = [p](int type) { return p->w.event_first.at(type); };
   return t;
 }
@@ -323,12 +328,12 @@ int typed(const std::string& what, const char* edit, const char* exe, char** arg
   return 0;
 }
 
-// Date_DaysBetween check: one "a b" pair of hex date words per line in, one decimal renew_days_between per line out.
+// Date_DaysBetween check: one "a b" pair of hex date words per line in, one decimal ml::days_between per line out.
 int days(const char* path) {
   std::ifstream in(path);
   std::string a, b;
   while (in >> a >> b)
-    std::printf("%d\n", pes::ml::renew_days_between(uint32_t(std::stoul(a, nullptr, 16)), uint32_t(std::stoul(b, nullptr, 16))));
+    std::printf("%d\n", pes::ml::days_between(uint32_t(std::stoul(a, nullptr, 16)), uint32_t(std::stoul(b, nullptr, 16))));
   return 0;
 }
 
@@ -355,7 +360,129 @@ int normalize(const char* edit, const char* envp, bool drop, const char* outp) {
 
 }  // namespace
 
+// oracle_prod seed <data_dir> <edit.bin> <club> [last seed, hex]: the generator's seed word at the contract remap, recovered from a dump taken after the
+// setup (its drawn contract years). The draw schedule comes from the constructed World (ml::remap_contracts' order: MLSetup_ContractYears'
+// bound by age where the file contract is missing or not after the season start, then MLSetup_FlagPlayer's 100 where the player has a
+// contract state and a club); each drawn year the dump holds fixes one draw. Every seed word is tried (the other three words are fixed).
+int seed(const char* data, const char* edit, const char* club_s, uint64_t last) {
+  pes::vfs::Vfs v;
+  v.mount_game(data);
+  const std::string exe = std::string(data) + "/../PES2021.exe";
+  const auto ref = pes::platform::load_ml_world(read_file(edit));
+  const uint32_t club = uint32_t(std::stoul(club_s));
+  const auto c = pes::platform::construct_world(v, exe, club, 0, ref);
+  const auto clubs = pes::platform::career_clubs(v, exe);
+  const auto tf = pes::platform::career_team_files(v, exe, clubs);
+  const auto ur = pes::ml::user_region(pes::platform::career_load_regulations(v, exe), club);
+  const auto files = pes::platform::career_player_files(v, exe, clubs, tf, {ur.league_region, ur.newface_region});
+  const auto& w = c.world;
+  if (files.size() != w.players.size() || ref.players.size() != w.players.size()) { std::printf("player tables differ in size\n"); return 1; }
+  const auto cs = pes::platform::creation_contract_setup(w, nullptr);
+  struct Draw { uint32_t n; int want; };  // want: the value the dump fixes, -1 unknown
+  std::vector<Draw> sched;
+  auto r0 = pes::ml::creation_generator(0);
+  size_t known = 0;
+  for (size_t i = 0; i < w.players.size(); ++i) {
+    const auto& p = w.players[i];
+    const uint32_t f = files[i].contract_end;
+    const uint32_t word = pes::ml::date_from_yyyymmdd(f);
+    const bool no_contract = (p.w13c & 0xF) - 2u < 2u;
+    if (pes::ml::is_invalid_date(word) || !pes::ml::date_before(cs.season_start, word)) {
+      const uint32_t n = p.age < 24 ? 2 : p.age < 30 ? 3 : p.age < 35 ? 5 : 2;
+      const int base = p.contract_year - int(r0.below(n)) - 1;  // the year the drawn count adds to (seed 0 run)
+      const int got = ref.players[i].contract_year;
+      const int want = !no_contract && got != 0 && got - base - 1 >= 0 && got - base - 1 < int(n) ? got - base - 1 : -1;
+      known += want >= 0;
+      sched.push_back({n, want});
+    }
+    if (!no_contract && p.team0 != 0xFFFFFFFFu) { r0.below(100); sched.push_back({100, -1}); }
+  }
+  std::printf("schedule: %zu draws, %zu fixed by the dump\n", sched.size(), known);
+  for (uint64_t s = 0; s <= last; ++s) {
+    auto r = pes::ml::creation_generator(uint32_t(s));
+    size_t hit = 0;
+    bool ok = true;
+    for (const Draw& d : sched) {
+      const int x = int(r.below(d.n));
+      if (d.want < 0) continue;
+      if (x != d.want) { ok = false; break; }
+      if (++hit == 40) break;
+    }
+    if (!ok) continue;
+    auto r2 = pes::ml::creation_generator(uint32_t(s));
+    size_t eq = 0, n = 0;
+    for (const Draw& d : sched) {
+      const int x = int(r2.below(d.n));
+      if (d.want >= 0) { ++n; eq += x == d.want; }
+    }
+    std::printf("seed %08x: %zu of %zu fixed draws equal; generator after the remap %08x %08x %08x %08x\n", uint32_t(s), eq, n, r2.s[0], r2.s[1],
+                r2.s[2], r2.s[3]);
+  }
+  return 0;
+}
+
+// oracle_prod fieldscan <data_dir> <edit.bin>: Player.bin bit fields (any offset, widths 1-16) equal, for every player, to the dump's record
+// +0x14C team id (u32 >> 14; 0 when the word is 0xFFFFFFFF) and to the byte +0x150. Prints the fields that fit all players.
+int fieldscan(const char* data, const char* edit) {
+  pes::vfs::Vfs v;
+  v.mount_game(data);
+  const auto pb = v.read("common/etc/pesdb/Player.bin");
+  const auto players = pes::pesdb::parse_players(pb.data(), pb.size());
+  std::map<uint32_t, const pes::pesdb::Player*> by_id;
+  for (const auto& p : players) by_id.emplace(p.id, &p);
+  const auto e = read_file(edit);
+  auto u32 = [&](size_t o) { return uint32_t(e[o]) | uint32_t(e[o + 1]) << 8 | uint32_t(e[o + 2]) << 16 | uint32_t(e[o + 3]) << 24; };
+  struct T { const pes::pesdb::Player* f; uint32_t club, b150; };
+  std::vector<T> ts;
+  for (size_t i = 0, n = u32(0xD0BCE8); i < n; ++i) {
+    const size_t p = i * 0x17C;
+    const auto it = by_id.find(u32(p + 0x30));
+    if (it == by_id.end()) continue;
+    const uint32_t w = u32(p + 0x14C);
+    ts.push_back({it->second, w == 0xFFFFFFFFu ? 0u : w >> 14, e[p + 0x150]});
+  }
+  std::printf("%zu players with a Player.bin record\n", ts.size());
+  for (int which = 0; which < 2; ++which)
+    for (unsigned wd = 1; wd <= 16; ++wd)
+      for (size_t bit = 0; bit + wd <= pes::pesdb::kPlayerSize * 8; ++bit) {
+        size_t ok = 0;
+        for (const T& t : ts) {
+          const uint32_t x = pes::pesdb::bit_field(t.f->raw.data(), t.f->raw.size(), bit, wd);
+          if (x != (which ? t.b150 : t.club)) break;
+          ++ok;
+        }
+        if (ok == ts.size()) std::printf("%s = bit %zu width %u\n", which ? "+0x150" : "+0x14C id", bit, wd);
+      }
+  {  // the low 13 bits of Player.bin +0x00 against the +0x14C id: sample pairs
+    std::map<uint32_t, std::map<uint32_t, size_t>> m;
+    for (const T& t : ts) ++m[pes::pesdb::bit_field(t.f->raw.data(), t.f->raw.size(), 0, 32)][t.club];
+    size_t k = 0;
+    for (const auto& [x, ys] : m) {
+      if (k++ % 25 != 0) continue;
+      std::printf("  +0x00 %08x:", x);
+      for (const auto& [y, n] : ys) std::printf(" id %u x%zu", y, n);
+      std::printf("\n");
+    }
+  }
+  // Functions of a field: every player with the same field value holds the same target (widths 1-16; distinct values reported).
+  for (int which = 0; which < 2; ++which)
+    for (unsigned wd = 1; wd <= 16; ++wd)
+      for (size_t bit = 0; bit + wd <= pes::pesdb::kPlayerSize * 8; ++bit) {
+        std::map<uint32_t, uint32_t> f;
+        bool ok = true;
+        for (const T& t : ts) {
+          const uint32_t x = pes::pesdb::bit_field(t.f->raw.data(), t.f->raw.size(), bit, wd), y = which ? t.b150 : t.club;
+          const auto [it, fresh] = f.emplace(x, y);
+          if (!fresh && it->second != y) { ok = false; break; }
+        }
+        if (ok && f.size() > 1) std::printf("%s is a function of bit %zu width %u (%zu values)\n", which ? "+0x150" : "+0x14C id", bit, wd, f.size());
+      }
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  if (argc >= 4 && std::string(argv[1]) == "fieldscan") return fieldscan(argv[2], argv[3]);
+  if (argc >= 5 && std::string(argv[1]) == "seed") return seed(argv[2], argv[3], argv[4], argc >= 6 ? std::stoull(argv[5], nullptr, 16) : 0xFFFFFFFFull);
   if (argc >= 3 && std::string(argv[1]) == "roundtrip") return roundtrip(argv[2]);
   if (argc >= 3 && std::string(argv[1]) == "days") return days(argv[2]);
   if (argc >= 10 && std::string(argv[1]) == "typed" && std::string(argv[2]) == "remap") return typed("remap", argv[3], argv[4], argv + 5, argv[9]);

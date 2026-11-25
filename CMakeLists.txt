@@ -441,7 +441,8 @@ set_tests_properties(names_cover_findings PROPERTIES LABELS naming)
 option(PES_RESEARCH_TOOLS "Build research-only tools (oracle_prod, research/)" OFF)
 if(PES_RESEARCH_TOOLS)
   add_executable(oracle_prod src/tools/oracle/prod_driver.cpp research/k7/contract_remap.cpp research/k7/record_io.cpp research/k7/remap_queries.cpp
-                 src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+                 src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp
+                 src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
   target_include_directories(oracle_prod PRIVATE src/platform research/k7)
   target_link_libraries(oracle_prod PRIVATE pes_game pes_engine)
 endif()

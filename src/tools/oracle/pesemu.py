@@ -342,8 +342,9 @@ class Emu:
                       for i in range(es // 12))
 
     # ---- calls ---------------------------------------------------------------------------------------------------------------------------
-    def call(self, fn: int, *args: int, max_blocks: int = 50_000_000) -> Result:
-        """Call fn with the x64 Windows ABI (integer arguments; the fifth and later on the stack above the 0x20 home area)."""
+    def call(self, fn: int, *args: int, max_insns: int = 0) -> Result:
+        """Call fn with the x64 Windows ABI (integer arguments; the fifth and later on the stack above the 0x20 home area).
+        max_insns > 0 stops the run after that many instructions (Unicorn's own count, so it holds in fast mode too); 0 means no limit."""
         self.fp = Footprint()
         self._stop = None
         self._count = 0
@@ -354,10 +355,11 @@ class Emu:
         for r, v in zip(ARG_REGS, args[:4]): self.mu.reg_write(r, v & (2**64 - 1))
         self.mu.reg_write(UC_X86_REG_RSP, sp)
         try:
-            self.mu.emu_start(fn, RET_GUARD, count=0)
+            self.mu.emu_start(fn, RET_GUARD, count=max_insns)
         except UcError as e:
             if self._stop is None: self._stop = 'cpu error: %s at rip %#x' % (e, self.mu.reg_read(UC_X86_REG_RIP))
         ok = self._stop is None and self.mu.reg_read(UC_X86_REG_RIP) == RET_GUARD
+        if not ok and self._stop is None and max_insns: self._stop = 'instruction limit %d reached' % max_insns
         return Result(ok, 'returned' if ok else (self._stop or 'stopped at %#x' % self.mu.reg_read(UC_X86_REG_RIP)),
                       self.mu.reg_read(UC_X86_REG_RAX), self.mu.reg_read(UC_X86_REG_XMM0), self._count, self.fp)
 

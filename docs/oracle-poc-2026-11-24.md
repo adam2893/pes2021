@@ -97,7 +97,7 @@ word. Spec: `spec_contract_capture.py`; output `private-reference/oracle/k7_prob
 |---|---|
 | Port loop 1 on A vs the game's B | **Byte-identical over all of EditData; generator equal** |
 | Emulated game loop 1 on A vs B | Byte-identical; generator equal. The dependency answers the port was given (wage, confederation, regulation, calendar, window dates) therefore led to the game's own output |
-| Loop 2 (B vs C) | The game writes 84 24-byte entries at EditData +0x1674E88 (the container at +0x1674D90). The emulated full remap differs from C in 60 bytes, all at entry +0xA and +0xB: uninitialised padding of a stack-built entry (+8 value and +9, +0xC..+0x17 are written). Every ref and value byte, including the float `Player_TeamImportance` branch, equals the game. Loop 2 draws nothing (B and C generators equal) |
+| Loop 2 (B vs C) | The game writes one entry per user-squad player (30 here) into each of two tables of the container at +0x1674D90: the squad meter (+0x1674D98, 40 entries of 0x18, filled from the last free slot down: slots 10 to 39) and the user-squad stats table (+0x1675158, 69 entries of 0x2C, first free slot up). The 2,003-byte range is these 60 entries; the earlier "84 entries" was a miscount (corrected 2026-11-25). The emulated full remap differs from C in 60 bytes, all at meter entry +0xA and +0xB: uninitialised padding of a stack-built entry (+8 value and +9, +0xC..+0x17 are written). Every ref and value byte, including the float `Player_TeamImportance` branch, equals the game. Loop 2 draws nothing (B and C generators equal) |
 | C vs D | Identical |
 | Port and emulated normalisation on D (drop flag `byte [r13+0x1B0]` = 0 at the call 0x141269B4D) vs E | Both identical. 98 loan ends move |
 | `.data` read from the file image (26 bytes) vs runtime `.data` at A | 20 equal. 6 differ, all in the MSVC security cookie at 0x14350B340 (file value 0x00002B992DDFA232, the MSVC default, and its complement at +8). The remap only XORs the cookie into its frame and checks it in its epilogue, so the value does not reach any result |
@@ -106,8 +106,9 @@ word. Spec: `spec_contract_capture.py`; output `private-reference/oracle/k7_prob
 The probe 61 residuals, rechecked against probe 64's real remap output by player id (kept years are generator-independent): all 7,569
 kept-year contracts and every +0x168 equal probe 61's BuildSeason values. The 56 and 76 differences came from the reconstructed input
 (loan state), not from the port. At remap entry 1,021 players are on loan (flag set, team0 the borrowing club, +0x160 the owner).
-The drop-0 normalisation keeps them; by BuildSeason entry (probe 61) the loans that ended on 2020-06-30 are returned. The setup date
-at the remap is 2020-07-01, so a later loan-return step probably does this. It is not read, and it lies outside the remap.
+The drop-0 normalisation keeps them; by BuildSeason entry (probe 61) the loans that ended on 2020-06-30 are returned. The step is
+`MLTransfer_LoanReturns_Run` (0x140F17730), the first pass of `MLSetup_TransferSteps_Run`, after BuildRankings; it returns every
+record whose normalised +0x16C is before the season start +0x178946C (Stage 3, `docs/k7-stage3-2026-11-25.md`).
 
 Status: remap loop 1 and the normalisation are **confirmed equal at chain level on one independent session**. Loop 2 is equal under
 emulation; it is not ported.

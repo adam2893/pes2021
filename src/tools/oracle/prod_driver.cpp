@@ -23,6 +23,11 @@
 
 #include "competition/club_ranking.h"
 #include "contract_remap.h"
+#include "formats/pesdb/pesdb.h"
+#include "ml/career_values.h"
+#include "ml/renewal.h"
+#include "remap_queries.h"
+#include "vfs/vfs.h"
 #include "record_io.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -131,6 +136,202 @@ int roundtrip(const char* edit) {
   return diff != 0;
 }
 
+// K7 dependency check: each answer the game's dependency functions gave under emulation (env file) against the typed candidates in
+// research/k7/remap_queries.h and the production functions on the production World loaded from the same dump (load_ml_world).
+// The country groups come from the dump's country table (+0x1843F20, 0x4C each, count +0x184B5E0: id = +0x48 & 0x1FF, group = +0x48
+// bits 22-24) and are checked against Country.bin byte 4 (region).
+int deps(const char* edit, const char* envp, const char* exe, const char* data) {
+  const auto e = read_file(edit);
+  const auto env = read_env(envp);
+  const auto w = pes::platform::load_ml_world(e);
+  const auto tables = pes::platform::read_ml_tables(exe);
+  const auto rating = pes::platform::read_rating_tables(exe);
+  auto u32 = [&](size_t o) { return uint32_t(e[o]) | uint32_t(e[o + 1]) << 8 | uint32_t(e[o + 2]) << 16 | uint32_t(e[o + 3]) << 24; };
+  std::map<int, int> country_group;
+  for (size_t k = 0, n = u32(0x184B5E0); k < n; ++k) {
+    const uint32_t v = u32(0x1843F20 + 0x4C * k + 0x48);
+    country_group.emplace(int(v & 0x1FF), int(v >> 22 & 7));
+  }
+  {  // the same values from the installed Country.bin
+    pes::vfs::Vfs vfs;
+    vfs.mount_game(data);
+    const auto cb = vfs.read("common/etc/pesdb/Country.bin");
+    size_t same = 0, n = 0;
+    for (const auto& c : pes::pesdb::parse_countries(cb.data(), cb.size())) {
+      const auto it = country_group.find(c.id);
+      ++n;
+      if (it != country_group.end() && it->second == c.region) ++same;
+      else std::printf("country %u: dump group %d, Country.bin region %u\n", c.id, it == country_group.end() ? -1 : it->second, c.region);
+    }
+    std::printf("country group vs Country.bin byte 4: %zu of %zu equal (dump table %zu records)\n", same, n, country_group.size());
+    // The remap's input contract (+0x138 at its entry) against Player.bin's contract end (decimal YYYYMMDD, 0 = none -> Date_Invalid).
+    const auto pb = vfs.read("common/etc/pesdb/Player.bin");
+    std::map<uint32_t, uint32_t> file_contract;
+    for (const auto& p : pes::pesdb::parse_players(pb.data(), pb.size())) {
+      const uint32_t c = p.contract_end;
+      file_contract[p.id] = c == 0 ? 0x0000FFFFu : (c / 10000) | (c / 100 % 100) << 16 | (c % 100) << 24;
+    }
+    size_t c_ok = 0, c_n = 0, c_shown = 0;
+    for (size_t i = 0; i < w.players.size(); ++i) {
+      const auto it = file_contract.find(w.players[i].id30);
+      if (it == file_contract.end()) continue;
+      ++c_n;
+      const uint32_t got = u32(i * 0x17C + 0x138);
+      if (got == it->second) ++c_ok;
+      else if (++c_shown <= 5) std::printf("contract %zu id %u: remap input %#x, Player.bin %#x\n", i, w.players[i].id30, got, it->second);
+    }
+    std::printf("remap input contract vs Player.bin: %zu of %zu equal\n", c_ok, c_n);
+  }
+  // events
+  size_t ev_ok = 0;
+  for (const auto& [t, d] : env->event) {
+    const auto it = w.event_first.find(t);
+    const bool ok = it != w.event_first.end() && it->second == d;
+    ev_ok += ok;
+    if (!ok) std::printf("event %#x: game %#x, World::event_first %#x\n", t, d, it == w.event_first.end() ? 0u : it->second);
+  }
+  std::printf("event dates: %zu of %zu equal\n", ev_ok, env->event.size());
+  // teams
+  size_t reg_ok = 0, conf_ok = 0;
+  for (const auto& [h, cr] : env->team) {
+    const int reg = h == 0xFFFFFFFFu ? -1 : pes::research::k7::first_league_regulation(w, h);
+    const int conf = h == 0xFFFFFFFFu ? 6 : pes::research::k7::team_confederation(w, country_group, h);
+    const bool rok = int16_t(reg) == int16_t(cr.second), cok = uint32_t(conf) == cr.first;
+    reg_ok += rok;
+    conf_ok += cok;
+    if (!rok || !cok) std::printf("team %#x: game conf %u reg %d, research conf %d reg %d\n", h, cr.first, cr.second, conf, reg);
+  }
+  std::printf("league regulation: %zu of %zu equal; confederation: %zu of %zu equal\n", reg_ok, env->team.size(), conf_ok, env->team.size());
+  size_t cal_ok = 0;
+  for (const auto& [r, c] : env->calendar) {
+    const int got = pes::research::k7::calendar_type(w, tables, r);
+    cal_ok += got == c;
+    if (got != c) std::printf("calendar %d: game %d, research %d\n", r, c, got);
+  }
+  std::printf("calendar type: %zu of %zu equal\n", cal_ok, env->calendar.size());
+  // wages: the production wage rule (career_values.h creation_wage over finance.h player_value) on the record's own inputs
+  size_t wage_ok = 0, stored = 0, shown = 0;
+  for (const auto& [key, v] : env->wage) {
+    const auto [ref, team] = key;
+    const size_t i = size_t(ref & 0xFFFF);
+    const auto& p = w.players[i];
+    std::array<int32_t, pes::team::kGetters> g{};
+    std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
+    pes::ml::WageInput in;
+    in.rating = pes::team::player_rating(g, rating);
+    in.f13c = p.f13c;
+    in.f30 = w.dev[i].f[0x30];
+    in.f149 = p.f149;
+    if (const auto* t = w.team_of(team); t && t->handle == team) {
+      in.team_valid = true;
+      const auto rb = w.club_rank_byte.find(team);
+      in.rank_byte = rb == w.club_rank_byte.end() ? 0 : rb->second;
+      in.tier = t->tier;
+    }
+    const uint32_t stored_wage = u32(i * 0x17C + 0x170) & 0xFFFFFF;
+    stored += int32_t(stored_wage) > 0;
+    const int32_t got = pes::ml::creation_wage(stored_wage, in);
+    wage_ok += got == v;
+    if (got != v && ++shown <= 20) std::printf("wage %zu team %#x: game %d, production %d (stored %u)\n", i, team, v, got, stored_wage);
+  }
+  std::printf("wage: %zu of %zu equal (%zu with a stored wage)\n", wage_ok, env->wage.size(), stored);
+  // Loaned players: does the wage at the owning club (+0x160) differ from the wage at the club the remap asks for (slot 0)?
+  size_t loaned = 0, differs = 0;
+  for (size_t i = 0; i < w.players.size(); ++i) {
+    if (!(u32(i * 0x17C + 0x148) & 0x10000)) continue;
+    ++loaned;
+    auto rb = [&](uint32_t h) { const auto it = w.club_rank_byte.find(h); return it == w.club_rank_byte.end() ? -1 : it->second; };
+    const auto* a = w.team_of(w.players[i].team0);
+    const auto* b = w.team_of(w.players[i].loan_owner);
+    differs += !a || !b || rb(a->handle) != rb(b->handle) || a->tier != b->tier;
+  }
+  std::printf("loaned players %zu: owner and slot-0 club differ in rank byte or tier for %zu\n", loaned, differs);
+  return 0;
+}
+
+// The remap's queries answered by the typed candidates on the production World loaded from `edit` (no emulator answers): the proposed
+// production data flow. Globals from the dump (season start +0x178946C, setting +0x1795D20, user ref +0x1819540); generator from argv.
+struct TypedEnv {
+  pes::ml::World w;
+  pes::ml::MlTables tables;
+  pes::team::RatingTables rating;
+  std::map<int, int> country_group;
+  std::vector<uint32_t> stored_wage;
+  pes::research::k7::RemapEnv env;
+};
+
+std::unique_ptr<TypedEnv> typed_env(const std::vector<uint8_t>& e, const char* exe) {
+  auto t = std::make_unique<TypedEnv>();
+  auto u32 = [&](size_t o) { return uint32_t(e[o]) | uint32_t(e[o + 1]) << 8 | uint32_t(e[o + 2]) << 16 | uint32_t(e[o + 3]) << 24; };
+  t->w = pes::platform::load_ml_world(e);
+  t->tables = pes::platform::read_ml_tables(exe);
+  t->rating = pes::platform::read_rating_tables(exe);
+  for (size_t k = 0, n = u32(0x184B5E0); k < n; ++k) {
+    const uint32_t v = u32(0x1843F20 + 0x4C * k + 0x48);
+    t->country_group.emplace(int(v & 0x1FF), int(v >> 22 & 7));
+  }
+  for (size_t i = 0; i < t->w.players.size(); ++i) t->stored_wage.push_back(u32(i * 0x17C + 0x170) & 0xFFFFFF);
+  TypedEnv* p = t.get();
+  auto& env = t->env;
+  env.invalid_ref = 0xFFFF;
+  env.invalid_team = 0xFFFFFFFFu;
+  env.season_start = u32(0x178946C);
+  env.setup_setting = int(u32(0x1795D20));
+  env.user_ref = uint64_t(u32(0x1819540)) | uint64_t(u32(0x1819544)) << 32;
+  env.game_kind = 9;
+  env.wage = [p](uint64_t ref, uint32_t team) {
+    const size_t i = size_t(ref & 0xFFFF);
+    std::array<int32_t, pes::team::kGetters> g{};
+    std::copy_n(p->w.dev[i].f.begin(), g.size(), g.begin());
+    pes::ml::WageInput in;
+    in.rating = pes::team::player_rating(g, p->rating);
+    in.f13c = p->w.players[i].f13c;
+    in.f30 = p->w.dev[i].f[0x30];
+    in.f149 = p->w.players[i].f149;
+    if (const auto* tm = p->w.team_of(team); tm && tm->handle == team) {
+      in.team_valid = true;
+      const auto rb = p->w.club_rank_byte.find(team);
+      in.rank_byte = rb == p->w.club_rank_byte.end() ? 0 : rb->second;
+      in.tier = tm->tier;
+    }
+    return pes::ml::creation_wage(p->stored_wage[i], in);
+  };
+  env.confederation = [p](uint32_t team) {
+    return team == 0xFFFFFFFFu ? 6u : uint32_t(pes::research::k7::team_confederation(p->w, p->country_group, team));
+  };
+  env.league_regulation = [p](uint32_t team) { return team == 0xFFFFFFFFu ? -1 : pes::research::k7::first_league_regulation(p->w, team); };
+  env.calendar_type = [p](int reg) { return pes::research::k7::calendar_type(p->w, p->tables, reg); };
+  env.event_date = [p](int type) { return p->w.event_first.at(type); };
+  return t;
+}
+
+// oracle_prod typed <remap|normalize> <edit.bin> <exe> <s0 s1 s2 s3 | drop> <out.bin>
+int typed(const std::string& what, const char* edit, const char* exe, char** args, const char* outp) {
+  auto e = read_file(edit);
+  const auto t = typed_env(e, exe);
+  auto recs = pes::research::k7::decode_records(e);
+  if (what == "remap") {
+    pes::competition::Xorshift128 rng;
+    for (int k = 0; k < 4; ++k) rng.s[size_t(k)] = uint32_t(std::stoul(args[k], nullptr, 16));
+    pes::research::k7::remap_contracts(recs, t->env, rng);
+    std::printf("rng %08x %08x %08x %08x\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+  } else {
+    pes::research::k7::normalize_loan_ends(recs, t->env, std::string(args[0]) != "0");
+  }
+  pes::research::k7::encode_records(recs, e);
+  write_file(outp, e);
+  return 0;
+}
+
+// Date_DaysBetween check: one "a b" pair of hex date words per line in, one decimal renew_days_between per line out.
+int days(const char* path) {
+  std::ifstream in(path);
+  std::string a, b;
+  while (in >> a >> b)
+    std::printf("%d\n", pes::ml::renew_days_between(uint32_t(std::stoul(a, nullptr, 16)), uint32_t(std::stoul(b, nullptr, 16))));
+  return 0;
+}
+
 int remap(const char* edit, const char* envp, const char* outp) {
   auto e = read_file(edit);
   auto env = read_env(envp);
@@ -156,6 +357,10 @@ int normalize(const char* edit, const char* envp, bool drop, const char* outp) {
 
 int main(int argc, char** argv) {
   if (argc >= 3 && std::string(argv[1]) == "roundtrip") return roundtrip(argv[2]);
+  if (argc >= 3 && std::string(argv[1]) == "days") return days(argv[2]);
+  if (argc >= 10 && std::string(argv[1]) == "typed" && std::string(argv[2]) == "remap") return typed("remap", argv[3], argv[4], argv + 5, argv[9]);
+  if (argc >= 7 && std::string(argv[1]) == "typed" && std::string(argv[2]) == "normalize") return typed("normalize", argv[3], argv[4], argv + 5, argv[6]);
+  if (argc >= 6 && std::string(argv[1]) == "deps") return deps(argv[2], argv[3], argv[4], argv[5]);
   if (argc >= 5 && std::string(argv[1]) == "remap") return remap(argv[2], argv[3], argv[4]);
   if (argc >= 6 && std::string(argv[1]) == "normalize") return normalize(argv[2], argv[3], std::string(argv[4]) != "0", argv[5]);
   if (argc >= 3 && std::string(argv[1]) == "kinds") {

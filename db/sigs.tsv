@@ -126,6 +126,8 @@ function	SdComponent_PostMessage11	0x140ef8cd0	0x140ef8cd0	66 89 54 24 10 55 48 
 function	Finance_UserClubSetup	0x140ef9580	0x140ef9580	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF 48 81 EC 80 02 00 00 48 C7 85 50 01 00 00 FE FF FF FF
 function	UserClub_Tracker_FindEntry	0x140f01fe0	0x140f01fe0	48 89 5C 24 10 57 48 83 EC 30 48 8B FA C7 44 24 20 00 00 00 00
 function	UserClub_Tracker_FindSlot	0x140f026b0	0x140f026b0	4C 8B 91 20 04 00 00 4C 8B C9 48 89 54 24 10
+function	MLSquadStats_Insert	0x140f06670	0x140f06670	4C 8D 81 C8 03 00 00 48 89 54 24 10
+function	MLSquadMeter_Insert	0x140f068e0	0x140f068e0	48 89 74 24 10 57 44 8B 1D ?? ?? ?? ??
 function	UserClub_Tracker_CreateSquadEntries	0x140f087b0	0x140f087b0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 00 01 00 00 48 C7 45 1F FE FF FF FF
 function	TransferManager_ExecuteDealList	0x140f12c40	0x140f12c40	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60
 function	TransferManager_HandleMessage	0x140f132a0	0x140f132a0	40 53 48 83 EC 20 48 8B D9 48 85 D2 0F 84 ?? ?? ?? ?? 8B 42 08
@@ -477,7 +479,9 @@ function	GameMode_GetKind	0x14149f4f0	0x14149f4f0	8B 81 F0 00 00 00 33 C9 83 F8 
 function	GameMode_ChecksSuspensionFirst	0x14149f5e0	0x14149f5e0	8B 91 F0 00 00 00 4C 8D 05 ?? ?? ?? ??
 function	EditDataOwner_InitObjects	0x1414b6f50	0x1414b6f50	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 8B F9 C7 44 24 40 14 00 00 00
 function	Competition_RegulationTable_LowerBound	0x1414b7fe0	0x1414b7fe0	4C 8B CA 48 B8 75 6E AF 25 87 B8 CA 14
+function	Country_FindById	0x1414b8060	0x1414b8060	4C 8B CA 48 B8 1B CA 6B 28 AF A1 BC 06 4C 2B C9 4C 8B DA
 function	Competition_RegulationTable_GetOrBlank	0x1414bb000	0x1414bb000	40 53 48 83 EC 20 B8 FF FF 00 00 44 0F B7 C2
+function	EditData_GetCountryRecord	0x1414bb0b0	0x1414bb0b0	40 53 48 83 EC 20 8B 81 E0 B5 84 01
 function	Team_FindDerby	0x1414bb110	0x1414bb110	48 89 5C 24 20 55 56 57 41 54 41 56 48 83 EC 20 4C 8B F1
 function	Team_GetRelation	0x1414bb220	0x1414bb220	48 83 EC 38 48 8B 44 24 60 41 C1 E8 0E
 function	Player_GetRecord	0x1414bb2a0	0x1414bb2a0	48 89 54 24 10 53 48 83 EC 20 48 8B C2

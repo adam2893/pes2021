@@ -435,7 +435,7 @@ set_tests_properties(names_cover_findings PROPERTIES LABELS naming)
 # A tool only; no production target links it. Off by default: configure with -DPES_RESEARCH_TOOLS=ON to build it.
 option(PES_RESEARCH_TOOLS "Build research-only tools (oracle_prod, research/)" OFF)
 if(PES_RESEARCH_TOOLS)
-  add_executable(oracle_prod src/tools/oracle/prod_driver.cpp research/k7/contract_remap.cpp research/k7/record_io.cpp
+  add_executable(oracle_prod src/tools/oracle/prod_driver.cpp research/k7/contract_remap.cpp research/k7/record_io.cpp research/k7/remap_queries.cpp
                  src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
   target_include_directories(oracle_prod PRIVATE src/platform research/k7)
   target_link_libraries(oracle_prod PRIVATE pes_game pes_engine)

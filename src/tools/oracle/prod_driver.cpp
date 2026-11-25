@@ -29,6 +29,7 @@
 #include "ml/date.h"
 #include "ml/regulation_queries.h"
 #include "ml/squad_meter.h"
+#include "ml/dev_phase.h"
 #include "ml/player_event.h"
 #include "remap_queries.h"
 #include "vfs/vfs.h"
@@ -380,7 +381,7 @@ int seed(const char* data, const char* edit, const char* club_s, uint64_t last) 
   const auto files = pes::platform::career_player_files(v, exe, clubs, tf, {ur.league_region, ur.newface_region});
   const auto& w = c.world;
   if (files.size() != w.players.size() || ref.players.size() != w.players.size()) { std::printf("player tables differ in size\n"); return 1; }
-  const auto cs = pes::platform::creation_contract_setup(w, nullptr);
+  const auto cs = pes::ml::creation_contract_setup(w, pes::platform::read_ml_tables(exe), w.user_team() ? w.user_team()->handle : 0xFFFFFFFFu, nullptr);
   struct Draw { uint32_t n; int want; };  // want: the value the dump fixes, -1 unknown
   std::vector<Draw> sched;
   auto r0 = pes::ml::creation_generator(0);
@@ -500,7 +501,24 @@ int importance(const char* edit, const char* exe, const char* pairs) {
   return 0;
 }
 
+// oracle_prod devphase <exe> <cases.txt>: per line the six development bytes +0x150..+0x155 as hex -> "next_phase bucket" (production
+// ml::next_phase and ml::dev_bucket).
+int devphase(const char* exe, const char* cases) {
+  const auto t = pes::platform::read_ml_tables(exe);
+  std::ifstream in(cases);
+  for (std::string h; in >> h;) {
+    auto byte = [&](size_t k) { return uint8_t(std::stoul(h.substr(2 * k, 2), nullptr, 16)); };
+    pes::ml::DevBytes d;
+    d.phase = byte(0);
+    for (size_t k = 0; k < 4; ++k) d.pair[k] = int8_t(byte(1 + k));
+    d.progress = byte(5);
+    std::printf("%d %d\n", pes::ml::next_phase(d, t.dev), pes::ml::dev_bucket(d, t.dev));
+  }
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  if (argc >= 4 && std::string(argv[1]) == "devphase") return devphase(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "importance") return importance(argv[2], argv[3], argv[4]);
   if (argc >= 4 && std::string(argv[1]) == "fieldscan") return fieldscan(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "seed") return seed(argv[2], argv[3], argv[4], argc >= 6 ? std::stoull(argv[5], nullptr, 16) : 0xFFFFFFFFull);

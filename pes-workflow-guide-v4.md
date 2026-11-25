@@ -475,7 +475,7 @@ Audit and stress tools: `ml_audit_test` (`PES_AUDIT_*` variables), `src/tools/st
 | 5 — Naming | Substantial | 869/869 *cited* addresses covered, zero gaps (2026-11-22); not full executable coverage |
 | 6 — First live referee hook | **Not met** | Original PC game runs portable C++ replacement with matching decisions; gates milestones 11–12 |
 | 7 — Portable referee replay | **Partial** | Same C++ reproduces recorded original-game decisions on Mac, including edge cases; gates milestones 11–12 |
-| 8 — Database in host | **Partial**: constructor K1–K6e done (2026-11-22) | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: S1 shortcut inventory, K7, K8 |
+| 8 — Database in host | **Partial**: constructor K1–K7 done (K7 closed 2026-11-25) | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: the constructor-completion programme (K4 national squads, K6 match tables in the constructor, K8 calendar, finance, user history, setup draws and the development-phase pass) |
 | 9 — Competition engine | **Substantially implemented** | Continue targeted original-game comparison; record unresolved discrepancies |
 | 9a — Mac ML management UI | **Not started** | Playable career management loop on Mac |
 | 10 — Models/animation | Not started | Render animated player on Mac |

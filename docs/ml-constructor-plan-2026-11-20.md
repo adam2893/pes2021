@@ -1075,9 +1075,9 @@ Gates, all required at closure:
 | Item | Owner | Blocking dependency |
 |---|---|---|
 | Captain and set-piece roles (record +0x248..+0x251, Lineup_FinaliseA/B) | match engine | skill fields in the World; no host consumer yet |
-| Two probe 52 slot maps (players 61470, 117642) | K7 | MLSetup_NormalizeLoanEnds on the remapped contracts (contract remap is a K7 placeholder) |
-| Loan-end rule (career_squads.cpp half-year fit) | K7 | same contract remap |
-| Stand-ins, generator state S0, squad meter | K7 | the setup draws before BuildSeason |
+| Two probe 52 slot maps (players 61470, 117642) | K7 | **resolved 2026-11-25** (section 32): equal to the dump |
+| Loan-end rule (career_squads.cpp half-year fit) | K7 | **resolved 2026-11-25**: the fit is deleted; MLSetup_NormalizeLoanEnds ported |
+| Stand-ins, generator state S0, squad meter | K7 | squad meter **resolved 2026-11-25**; the stand-ins and S0 are reassigned to the constructor-completion programme (section 32) |
 | Calendar, finance, user history, events, creation date, +0x1795D25 flag | K8 | the user league calendar type |
 | Suspension clause of MatchSim_PlayerUnavailable | discipline subsystem | the +0xF0 discipline block |
 | Non-club rosters (104) and ranking.nation | K4 national squads | the national squad pick |
@@ -1114,3 +1114,24 @@ Output: a scope report (read, report scope, then port), with each rule labelled 
 - Each branch ported from the read code, with a port row and fidelity.
 - Acceptance: on probe 62 (and 62b), the constructed World equals the BuildSeason-entry dump in the fields S1a checks, and the creation build is exact (records, day rows, regulation words, lists, generator S1).
 - The rows of section 28 marked "assign K9" close only on that evidence.
+
+## 32. K7 closed (2026-11-25)
+
+**Delivered** (FINDINGS 2026-11-25: K7 stage 3, integration stages 1-4, K7b; `docs/k7-stage3-2026-11-25.md`):
+- the contract remap (wage, contract), the loan-end normalisation and the loan returns, in the setup's order;
+- the squad meter;
+- `Player::home_club`;
+- one implementation each of the regulation queries and the dates.
+
+Every constructed field is exact against independent captures. Probe 64 uses its captured seed; probes 52, 58 and 60 use recovered seed words. The executable oracle is exact on every function it ran.
+
+**Gates at closure:**
+- ctest 87 of 87 and check_names 0 gaps;
+- C2 metrics and log byte-identical; the state baseline was replaced once, for the `player_home_club` component only (approved, structural check recorded);
+- creation builds on probes 58 and 60 exact; probe 59 is not in the test set.
+
+**Reassigned to the constructor-completion programme (K4 + K6 + K8; user decision 2026-11-25).** These are the rest of the section 17 K7 row; they are not implemented:
+- `dev.phase`, `dev.bucket` and `dev.progress`: the setup's phase pass `MLSetup_DevPhasePass` (0x141329EF0). This includes `PlayerDev_ComputeRecord`, `PlayerDev_NextPhase` and its candidates, the user club's special phases 0x14-0x16 with the 0x16 random pick, the progress byte and the side tables. A VM capture of the generator at the pass is required (option A; the 0x16 pick is not to be omitted).
+- `player.morale` (placeholder 55), `growth`, `age_adj`, `f14a`, `f148`, `dev.user_club`: the setup's other steps, not read.
+- The generator between the remap and BuildSeason: 19,398 (probe 58) and 19,546 (probe 60) draws after the remap's final state. S0 is still taken from the probe log.
+- The seed word's origin: a `construct_world` parameter.

@@ -12,6 +12,7 @@
 #include <array>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -27,6 +28,8 @@
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/regulation_queries.h"
+#include "ml/squad_meter.h"
+#include "ml/player_event.h"
 #include "remap_queries.h"
 #include "vfs/vfs.h"
 #include "record_io.h"
@@ -480,7 +483,25 @@ int fieldscan(const char* data, const char* edit) {
   return 0;
 }
 
+// oracle_prod importance <edit.bin> <exe> <pairs.txt>: per line "player_index team_handle_hex" -> "importance_float_bits age_curve_class"
+// (production ml::team_importance with the team's formation positions and ml::age_curve_class).
+int importance(const char* edit, const char* exe, const char* pairs) {
+  const auto w = pes::platform::load_ml_world(read_file(edit));
+  const auto t = pes::platform::read_ml_tables(exe);
+  std::ifstream in(pairs);
+  for (std::string a, b; in >> a >> b;) {
+    const uint32_t i = uint32_t(std::stoul(a)), h = uint32_t(std::stoul(b, nullptr, 16));
+    const pes::ml::Team* tm = w.team_of(h);
+    const float f = tm ? pes::ml::team_importance(w, t, i, *tm, tm->pos) : 5.0f;
+    uint32_t bits;
+    std::memcpy(&bits, &f, 4);
+    std::printf("%08x %x\n", bits, unsigned(pes::ml::age_curve_class(t.pe, w.dev[i].f[0], w.players[i].age, w.players[i].age_adj)));
+  }
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  if (argc >= 5 && std::string(argv[1]) == "importance") return importance(argv[2], argv[3], argv[4]);
   if (argc >= 4 && std::string(argv[1]) == "fieldscan") return fieldscan(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "seed") return seed(argv[2], argv[3], argv[4], argc >= 6 ? std::stoull(argv[5], nullptr, 16) : 0xFFFFFFFFull);
   if (argc >= 3 && std::string(argv[1]) == "roundtrip") return roundtrip(argv[2]);

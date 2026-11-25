@@ -21,6 +21,9 @@ for VM captures. Chain-level questions (what state a function actually saw in th
 | `spec_contract_capture.py` | K7 chain level on probe 64's own captures (remap entry, loop 1 exit, return, normalisation entry and return) |
 | `spec_date_days.py` | `Date_DaysBetween` vs production `ml::days_between` on synthetic date pairs (valid, Date_Invalid, other year-0xFFFF words, out-of-range months and days) |
 | `oracle_prod deps` / `typed` | K7 stage 3: the remap's dependency answers vs typed World queries (`research/k7/remap_queries`), and the port run on those queries alone |
+| `spec_team_importance.py` | K7b: `Player_TeamImportance` and `Player_AgeCurveClass` vs production `ml::team_importance` / `age_curve_class` (`oracle_prod importance`), every squad player of every club on probe 64 A |
+| `oracle_prod seed` | Recovers the generator's seed word at the contract remap from a dump taken after the setup (all 2^32 words against the drawn contract years); research only, production takes the seed as a parameter |
+| `oracle_prod fieldscan` | Player.bin bit fields equal to, or determining, a player-record field (used for +0x14C and +0x150) |
 | `spec_contract_chain.py` | K7 chain level: the port on the setup's own inputs vs the probe 61 BuildSeason-entry capture |
 
 ## Rules the runner enforces

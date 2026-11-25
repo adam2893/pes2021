@@ -137,3 +137,5 @@
 0x141575a90	reimplemented	exact	src/game/ml/calendar_fill.cpp events_for_date	game kind 9; +0x1787B58 = 0x56 branch not taken on vanilla (P2); same evidence as the fill (2026-11-25)
 0x141539380	reimplemented	exact	src/game/ml/dev_phase.cpp next_phase	third argument 1; spec_dev_phase.py: 17,289 captured and 3,000 random records equal (2026-11-25)
 0x141537d80	reimplemented	exact	src/game/ml/dev_phase.cpp dev_bucket	same oracle run (2026-11-25)
+0x1415099a0	reimplemented	exact	src/game/match/match_day.cpp captain_score	single-precision formula; emulation oracle equal on all 17,289 records of probe 64 A (private-reference/oracle/scratch/cap_score.py, 2026-11-26)
+0x141500a60	reimplemented	exact	src/game/match/match_day.cpp lineup_captain	keep rule and first-maximum pick; with the load captain and the setup's lineup steps every club captain equals probes 52 (555 of 555) and 64 A/E (555 of 555); in-season after every CPU lineup and removal repair (2026-11-26)

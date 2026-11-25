@@ -98,6 +98,9 @@ struct Team {
                                     // positions they keep (no null ref inside the count in seven dumps); squad_ref() forms the compact ref
   std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
+  uint8_t captain = 0xFF;           // formation +0x251: the captain's roster index (0xFF = none). Set by the team loader from PlayerAssignment
+                                    // (career_squads.h file_captain), renumbered by a removal like the slots, re-picked by every lineup select
+                                    // (match::lineup_captain, Lineup_FinaliseA)
 };
 
 // A side that plays as a club: the game's own team type fields (+0x41C kind 0 = none; +0x420 bits 26..28 set = national and special sides;

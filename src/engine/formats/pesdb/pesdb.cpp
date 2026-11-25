@@ -137,7 +137,7 @@ std::vector<PlayerAssignment> parse_assignments(const uint8_t* d, size_t n) {
   for (size_t i = 0; i < out.size(); ++i) {
     const uint8_t* r = &raw[i * kAssignmentSize];
     const uint32_t c = u32(r + 0xc);
-    out[i] = {u32(r), u32(r + 4), u32(r + 8), c & 0x3ff, (c >> 10) & 0x3f};
+    out[i] = {u32(r), u32(r + 4), u32(r + 8), c & 0x3ff, (c >> 10) & 0x3f, (c >> 21 & 1) != 0};
   }
   return out;
 }

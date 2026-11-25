@@ -33,7 +33,10 @@ std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, c
   auto rows = pesdb::parse_assignments(ab.data(), ab.size());
   std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.order < b.order; });  // squad order within a team
   for (const auto& r : rows)
-    if (const auto c = clubs.find(r.team_id); c != clubs.end()) c->second.roster.push_back(r.player_id);
+    if (const auto c = clubs.find(r.team_id); c != clubs.end()) {
+      c->second.roster.push_back(r.player_id);
+      if (r.captain && c->second.captain == 0) c->second.captain = r.player_id;
+    }
   return clubs;
 }
 

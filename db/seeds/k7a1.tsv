@@ -24,6 +24,7 @@
 0x141576670	Date_InCurrentSeason	probable	no	true when a date lies in the season that starts in month EditData +0x1789470 of the reference date's season (Date_Invalid -> today) (read 2026-11-25)
 0x1415752c0	Sort_CalendarEvents	probable	no	MSVC std::sort over 20-byte event entries by the u32 at +0 (comparator 0x1415754C0), insertion below 33 (read 2026-11-25)
 0x141538040	PlayerDev_PhaseCheck	confirmed	no	{qualifies, progress reached} of a phase by its category's rule over the pair scores, the row thresholds +0x24/+0x25 and progress; ml::phase_check, oracle-equal through next_phase (2026-11-25)
-0x1415745e0	MLSetup_TeamRoleAssign	guess	no	writes the tactic record +0x251 (captain); called by ML_UserMatch_Prepare (not read)
-0x141574690	MLSetup_TeamCaptainPick	guess	no	(team, tactic record, ref): walks the slots +0x220 and writes +0x251; called by ML_UserMatch_Prepare (read in part 2026-11-25)
+0x1415745e0	Lineup_SetCaptainPlayer	probable	no	(team, tactic record, ref): +0x251 = the last of the slots +0x220 whose squad ref equals ref, else 0xFF (read 2026-11-26); callers ML_UserMatch_Prepare (game kind 10 branch only) and 0x1412F42D0
+0x141574690	Lineup_PickCaptainExcept	probable	no	(team, tactic record, ref): the starters (order positions 0-10) other than ref, scored by Lineup_CaptainScoreByRef, sorted by score descending (MSVC std::sort); +0x251 = the slot of the first (read 2026-11-26); callers ML_UserMatch_Prepare (game kind 10 branch only) and 0x1412F42D0
 0x141537d80	PlayerDev_Bucket	confirmed	no	the bucket (+0x140 >> 30) of a phase with flag +0x27 and category 1, 3 or 5 from progress +0x155 (marks 0x20/0x30, 0x60/0x80, 0xC0/0xE0); else 0; ml::dev_bucket oracle-equal (2026-11-25)
+0x141509af0	Lineup_CaptainScoreByRef	probable	no	(ref, flag): 70 for an invalid ref; flag 0: Lineup_CaptainScore of the ref's player record; else the first of the owner +0x58 object's 2 x 24 entries holding the ref (read 2026-11-26)

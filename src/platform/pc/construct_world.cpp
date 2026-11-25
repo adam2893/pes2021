@@ -120,8 +120,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto tables = read_ml_tables(exe);
   uint32_t user_handle = pes::competition::kInvalidTeamHandle;
   for (const auto& t : w.teams) if (t.user) user_handle = t.handle;
-  if (const auto aug = pes::ml::august_start(pes::ml::user_calendar_type(w, tables, user_handle)))
-    pes::ml::fill_creation_calendar(w, tables, *aug, pes::ml::user_calendar_class(w, tables, user_handle), kOwnFakeSlots);
+  const auto august = pes::ml::august_start(pes::ml::user_calendar_type(w, tables, user_handle));
+  if (august)
+    pes::ml::fill_creation_calendar(w, tables, *august, pes::ml::user_calendar_class(w, tables, user_handle), kOwnFakeSlots);
   else
     c.issues.push_back("the user league's calendar type has no established season start: calendar not built");
   const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables, user_handle, &c.issues);
@@ -143,6 +144,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   pes::ml::FormationInput fin;
   fin.positions = positions;
   fin.file_rosters = rosters;
+  for (const auto& [id, cc] : clubs) if (cc.captain) fin.file_captains[id] = cc.captain;
+  fin.user_league_august_start = august.value_or(false);  // +0x1795D25; with no established start the issue above is already reported
   fin.returns = c.squads.returns;
   const auto kinds = read_lineup_rebuild_kinds(exe);
   fin.rebuild_kinds.insert(kinds.begin(), kinds.end());
@@ -157,7 +160,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                         "player.contract_year", "player.contract_month"})
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
-  for (const char* f : {"team.roster", "team.pos", "team.slots"}) stand.erase(f);
+  for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
   const auto names = pes::ml::compare_worlds(base, base);  // the field list
   for (const auto& s : names.fields) {
     const std::string& f = s.field;

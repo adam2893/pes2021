@@ -183,6 +183,10 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("team.roster", k, ids(ref, a.roster), ids(got, g.roster));
     b.cmp("team.pos", k, std::vector<int>(a.pos.begin(), a.pos.end()), std::vector<int>(g.pos.begin(), g.pos.end()));
     b.cmp("team.slots", k, std::vector<int>(a.slots.begin(), a.slots.end()), std::vector<int>(g.slots.begin(), g.slots.end()));
+    auto captain_id = [](const World& w, const Team& t) -> int64_t {  // the captain as a player id (the roster indices may differ)
+      return t.captain < t.roster.size() && t.roster[t.captain] < w.players.size() ? int64_t(w.players[t.roster[t.captain]].id30) : -1;
+    };
+    b.cmp("team.captain", k, captain_id(ref, a), captain_id(got, g));
   }
   b.only("team.kind", tr, gt.size() - tm);
   {

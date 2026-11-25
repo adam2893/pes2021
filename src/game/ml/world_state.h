@@ -59,11 +59,12 @@ inline void put_home_club(Writer& w, const pes::ml::Player& p) { w.i(p.home_club
 inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
-// Team fields, 14 in all, here. team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
+// Team fields, 15 in all: 14 here, captain in put_captain (its own component, team_captain). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
   w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.pos); w.arr_i(t.slots);
 }
+inline void put_captain(Writer& w, const pes::ml::Team& t) { w.i(t.captain); }
 inline void put_squad(Writer& w, const pes::ml::World& W, const pes::ml::Team& t) { w.i(int64_t(t.roster.size())); for (uint32_t i : t.roster) w.i(int64_t(pes::ml::squad_ref(W, i))); }
 inline void put(Writer& w, const pes::ml::Match& m) {
   w.i(m.record); w.i(m.reg); w.i(m.round); w.i(m.date); w.i(m.home); w.i(m.away);
@@ -97,6 +98,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("dev"); w.i(int64_t(W.dev.size())); for (const auto& d : W.dev) put(w, d); }
   { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }
   { Writer& w = comp("team_squad"); for (const auto& t : W.teams) put_squad(w, W, t); }
+  { Writer& w = comp("team_captain"); for (const auto& t : W.teams) put_captain(w, t); }
   { Writer& w = comp("matches"); w.i(int64_t(W.matches.size())); for (const auto& m : W.matches) put(w, m); }
   { Writer& w = comp("finance"); put(w, W.finance); }
   {

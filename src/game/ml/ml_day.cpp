@@ -91,6 +91,9 @@ pes::match::SimTeam sim_team(const World& w, const Team& t) {
     sp.stamina = w.players[idx].stamina;
     sp.available = w.players[idx].days_out == 0;
     sp.post_draw = w.players[idx].post_draw;
+    // age from Player::age (the record bits field 0x2D reads; the regen resets keep it, not dev.f[0x2D])
+    const auto& f = w.dev[idx].f;
+    sp.captain_score = pes::match::captain_score(w.players[idx].age, f[0x27], f[0x30], f[0x5C], f[0x5E]);
     s.roster.push_back(sp);
   }
   s.pos = t.pos;
@@ -105,16 +108,15 @@ bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team
   if (it == t.roster.end()) return false;
   const size_t k = size_t(it - t.roster.begin());
   t.roster.erase(it);
-  for (uint8_t& s : t.slots) {
-    if (s == squad_detail::kEmpty) continue;
-    if (s == k) s = squad_detail::kEmpty;
-    else if (s > k) --s;
-  }
+  squad_detail::renumber_after_removal(t, k);
   if (t.roster.size() > 10) {
     std::array<int, 40> map;
     for (size_t h = 0; h < 40; ++h) map[h] = t.slots[h] == squad_detail::kEmpty ? -1 : int(t.slots[h]);
-    const auto s = pes::match::repair_lineup_slots(sim_team(w, t), rating, map, 0x17);
+    const auto sim = sim_team(w, t);
+    const auto s = pes::match::repair_lineup_slots(sim, rating, map, 0x17);
     for (size_t h = 0; h < 40; ++h) t.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
+    const int c = pes::match::lineup_captain(sim, s, t.captain == squad_detail::kEmpty ? -1 : int(t.captain));
+    t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
   }
   return true;
 }
@@ -279,7 +281,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       // readers of the day (the weekly roll's XI flag) see.
       for (auto [tm, st] : {std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.home), &out.start_home},
                             std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.away), &out.start_away}})
-        if (tm && !tm->user) set_starters(*tm, *st);
+        if (tm && !tm->user) {
+          set_starters(*tm, *st);
+          std::array<int, 40> map;  // then its Lineup_FinaliseA on that XI
+          for (size_t s = 0; s < 40; ++s) map[s] = tm->slots[s] == squad_detail::kEmpty ? -1 : int(tm->slots[s]);
+          const int c = pes::match::lineup_captain(sim_team(w, *tm), map, tm->captain == squad_detail::kEmpty ? -1 : int(tm->captain));
+          tm->captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
+        }
     });
     if (h->user || a->user) user_match_done();
     // Player_PostMatchStaminaLoss: only the user club loses stamina, before the day's fatigue roll (probe 40 days 149

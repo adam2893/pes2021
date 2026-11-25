@@ -110,8 +110,12 @@ World is decided.
 
 - Verified functions (oracle, 17,289 captured and 3,000 random records): `ml::next_phase`, `phase_candidates`, `phase_check`,
   `category_score`, `dev_bucket`.
-- Not integrated: the constructor does not run the phase pass yet. Still needed: club captains (`ML_UserMatch_Prepare`),
-  `PlayerDev_ComputeRecord`'s progress byte, `PlayerDev_AssignTeamPhase`, the user club's own-phase setter, loop 2.
+- Club captains (2026-11-26): built. The team load's PlayerAssignment captain (bit 21), kept by `Lineup_FinaliseA`; `Team::captain`
+  in the World, maintained by every lineup select and removal (setup and season). Exact for 555 of 555 clubs (probes 52 and 64).
+  `ML_UserMatch_Prepare` is not the setup's captain step (its captain writers are game kind 10 only).
+- Not integrated: the constructor does not run the phase pass yet. Still needed: `PlayerDev_ComputeRecord`'s progress byte,
+  `PlayerDev_AssignTeamPhase`, the user club's own-phase setter, loop 2, and the pass's place in the replay (between the load and
+  the kind rebuild).
 - Moved to K9 (Original Lineup): the 0x14/0x15 specials and the random 0x16 pick (gates 0x14132A71E, 0x14132A8B4).
 - National team captains depend on K4; club captains do not, and the phase pass reads only club captains.
 

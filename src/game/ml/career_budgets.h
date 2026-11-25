@@ -34,6 +34,7 @@ struct CareerClub {
   int tier = 0;                    // Team.bin tier
   uint32_t preset = 0;             // Team.bin preset transfer budget (team record +0x644)
   std::vector<uint32_t> roster;    // PlayerAssignment roster, player ids
+  uint32_t captain = 0;            // player id of the first roster row with the PlayerAssignment captain flag (0 = none)
 };
 
 // The squad Finance_InitBudgets (0x141566150, read 2026-11-22) values: the club's roster entries (team +0x14C, count +0x426) whose

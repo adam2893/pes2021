@@ -236,3 +236,7 @@
 0x14132a8b4	site	MLSetup_DevPhasePass@pick16_gate	confirmed	no	cmp byte [r13+0x17893F4], 0: skips the random 0x16 pick loop unless Original Lineup (disassembly 2026-11-26)
 0x14132a8e4	site	MLSetup_DevPhasePass@pick16_draw	confirmed	no	call of Random_Xorshift128_Below in the 0x16 pick loop, the pass's only draw (disassembly 2026-11-26)
 0x14132a935	site	MLSetup_DevPhasePass@pick16_set	confirmed	no	call of PlayerDev_SetSpecialPhase(record, 0x16, 0, 1) for the drawn player (disassembly 2026-11-26)
+0x1414f62c9	site	Pesdb_LoadTeams@captain_store	confirmed	no	+0x251 (and team +0x5D1) = roster index of the first PlayerAssignment row of the team with +0xC bit 21; the six roles likewise from PlayerAssignment_GetRoleFlag, first row each (disassembly 2026-11-26)
+0x141572200	site	Team_Squad_RemovePlayer@slot_walk	confirmed	no	transfer-flag walk of the 40 slot bytes: k -> 0xFF; v > k -> v - 1 with the captain +0x251 equal to v lowered once; a captain equal to k is left (disassembly 2026-11-26)
+0x1425a2678	const	Float_Neg0_05	confirmed	no	-0.05f, Lineup_CaptainScore field 0x27 factor (emulation read 2026-11-26)
+0x14259bddc	const	Float_1_5	confirmed	no	1.5f, Lineup_CaptainScore age factor (emulation read 2026-11-26)

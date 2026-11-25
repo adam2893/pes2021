@@ -7,13 +7,15 @@
 //
 // Slots (formation record +0x220, roster index per slot, first 11 start), the order probe 55 logged at creation (2008 Team_AutoSelectLineup
 // calls between Competition_MLSetup_Run and the first ML_DayDriver):
-//   1. load: every squad in PlayerAssignment squad order, so slot s holds roster index s (all 669 teams at Run entry, probe 54);
+//   1. load: every squad in PlayerAssignment squad order, so slot s holds roster index s (all 669 teams at Run entry, probe 54); the
+//      captain (+0x251) is the roster index of the first row with the PlayerAssignment captain flag (Pesdb_LoadTeams 0x1414F62C9);
 //   2. Competition_MLSetup_BuildRankings: the national squad pick (FUN_141318D20, 102 calls; not ported, national squads stay empty);
 //   3. its last step FUN_1413338C0: with EditData +0x1795D25 set (the user league plays an August-May season), Team_AutoSelectLineup
 //      mode 3 for every team whose club slot is in the exe's mask (exe_tables read_lineup_rebuild_kinds) and that has a regulation;
 //   4. MLSetup_TransferSteps_Run's loan returns (record order): Team_Squad_RemovePlayer at the loan club (renumber, then the mode 1
 //      repair) and Team_Squad_AddPlayer at the owner (append, then the mode 3 rebuild).
-// The mode 3 rebuilds write all 40 slots with match::auto_lineup_slots: the XI search and Lineup_AssignB's bench (reconstructed from the
+// Every Team_AutoSelectLineup of these steps ends with Lineup_FinaliseA (match::lineup_captain), and a removal renumbers the captain
+// (squad_detail::renumber_after_removal). The mode 3 rebuilds write all 40 slots with match::auto_lineup_slots: the XI search and Lineup_AssignB's bench (reconstructed from the
 // exe; checked against the emulation oracle, probe 56), with the context cap of each caller (7 in step 3, 0x17 in step 4). The mode 1
 // repair (Team_AutoSelectLineup context mode 1 after a removal) is not read: ours locks the kept starters, fills the open slots by the
 // mode 3 search and keeps the old bench order (squad.h set_starters) (provisional).
@@ -38,10 +40,11 @@ std::map<uint32_t, std::array<uint8_t, 11>> formation_positions(const std::vecto
 struct FormationInput {
   std::map<uint32_t, std::array<uint8_t, 11>> positions;   // formation_positions
   std::map<uint32_t, std::vector<uint32_t>> file_rosters;  // Team.bin id -> player ids in PlayerAssignment squad order (the load's squads)
+  std::map<uint32_t, uint32_t> file_captains;              // Team.bin id -> player id of the load's captain (CareerClub::captain)
   std::vector<std::pair<uint32_t, uint32_t>> returns;      // (player id, owner Team.bin id): the loan returns in the order the game runs them
   std::set<int> rebuild_kinds;                             // read_lineup_rebuild_kinds
-  // shortcut: EditData +0x1795D25 (set by Competition_MLSetup_BuildRankings when the user league's calendar type passes FUN_141577A60);
-  // true for the August-May leagues of the probe 52 Arsenal career; the calendar-type read is not ported (plan section 12).
+  // EditData +0x1795D25: set by Competition_MLSetup_BuildRankings on the August-start branch (ml::august_start of the user league's
+  // calendar type, career_contracts.h).
   bool user_league_august_start = true;
   pes::team::RatingTables rating;
 };

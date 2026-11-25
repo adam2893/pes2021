@@ -108,6 +108,7 @@ struct PlayerAssignment {  // PlayerAssignment.bin record, 16 bytes: one player 
   uint32_t team_id = 0;    // +8
   uint32_t shirt = 0;      // dword at +0xC bits 0-9
   uint32_t order = 0;      // dword at +0xC bits 10-15 (squad order; first 11 start)
+  bool captain = false;    // dword at +0xC bit 21: the team's captain (the team loader makes the first such row of a team the captain)
 };
 
 // SpecialPlayerAssignment.bin record, 16 bytes: one player on one special list. The kinds are named in SpecialPlayerAssignmentKind.bin

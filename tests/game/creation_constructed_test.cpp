@@ -81,7 +81,18 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
     if (src == platform::Source::Dump) std::printf(" %s (%s)", field.c_str(), c.pending.count(field) ? c.pending.at(field).c_str() : "?");
   std::printf("\n");
   // The documented constructor gaps (construct_world_test kKnownDiff and the stand-ins), measured 2026-11-22.
-  std::set<std::string> kInputDiff = {"team.roster", "team.slots"};
+  // team.captain: the national teams' (K4 squad pick); every club's must equal (checked below).
+  std::set<std::string> kInputDiff = {"team.roster", "team.slots", "team.captain"};
+  {
+    size_t clubs = 0, equal = 0;
+    auto cap = [](const ml::World& w, const ml::Team& t) -> int64_t {
+      return t.captain < t.roster.size() ? int64_t(w.players[t.roster[t.captain]].id30) : -1;
+    };
+    for (const auto& a : base.teams)
+      if (const auto* g = c.world.team_of(a.handle); g && ml::is_club_team(a)) { ++clubs; equal += cap(base, a) == cap(c.world, *g); }
+    std::printf("club captains (constructed vs BuildSeason entry): %zu of %zu equal\n", equal, clubs);
+    CHECK(clubs > 500 && equal == clubs);
+  }
   for (const auto& f : in_diff) if (!kInputDiff.count(f)) std::printf("FAIL new input difference %s\n", f.c_str());
   CHECK(in_diff == kInputDiff);
 

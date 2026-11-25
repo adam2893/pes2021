@@ -353,6 +353,21 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
 }
 }  // namespace
 
+int captain_score(int age, int f27, int f30, int f5c, int f5e) {
+  const int fixed = f5e * 5 + f5c * 15 - int(float(f27 + 1) * -0.05f) + std::min(f30, 7) * 4;
+  const uint8_t b = uint8_t(uint8_t(int(float(fixed) + float(age - 25) * 1.5f)) + 30);
+  return b < 40 ? 40 : std::min<int>(b, 99);
+}
+
+int lineup_captain(const SimTeam& team, const std::array<int, 40>& slots, int captain) {
+  auto ok = [&](int x) { return x >= 0 && size_t(x) < team.roster.size() && team.roster[size_t(x)].available; };
+  if (ok(captain) && std::find(slots.begin(), slots.begin() + 11, captain) != slots.begin() + 11) return captain;
+  int best = slots[0], top = 0;
+  for (size_t k = 0; k < 11; ++k)
+    if (ok(slots[k]) && team.roster[size_t(slots[k])].captain_score > top) { best = slots[k]; top = team.roster[size_t(slots[k])].captain_score; }
+  return best < 0 || size_t(best) >= team.roster.size() ? -1 : best;
+}
+
 std::array<int, 40> auto_lineup_slots(const SimTeam& team, const RatingTables& t, int cap) {
   return assign_bench(team, t, cap, kLineupRebuild, auto_lineup(team, t), nullptr);
 }

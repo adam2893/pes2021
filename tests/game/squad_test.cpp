@@ -11,6 +11,7 @@
 //     exhibition sides never touch it (recovered rule and six dumps, FINDINGS 2026-11-18).
 #include <algorithm>
 #include <cstdio>
+#include "match/match_day.h"
 #include "ml/squad.h"
 
 using namespace pes::ml;
@@ -125,6 +126,37 @@ int main() {
     CHECK(w.players[p].team0 == 0x8000, "an exhibition side leaves slot 0: %x", w.players[p].team0);
     CHECK(roster_remove(w, w.teams[1], p, kRt) && w.players[p].team0 == kNoTeamSlot, "a release clears slot 0: %x", w.players[p].team0);
     CHECK(!roster_remove(w, w.teams[1], p, kRt) && w.players[p].team0 == kNoTeamSlot, "not in the roster: nothing changes");
+  }
+  {  // 8: the captain byte (+0x251) through a removal (Team_Squad_RemovePlayer's slot walk, disassembly 0x141572200)
+    Team t = make(20);
+    t.captain = 15;
+    squad_detail::renumber_after_removal(t, 3);
+    CHECK(t.captain == 14, "a captain above the removed index drops with his slot: %d", t.captain);
+    t.captain = 5;
+    squad_detail::renumber_after_removal(t, 5);
+    CHECK(t.captain == 5, "a removed captain's byte is left as it is: %d", t.captain);
+    t.captain = 2;
+    squad_detail::renumber_after_removal(t, 9);
+    CHECK(t.captain == 2, "a captain below the removed index stays: %d", t.captain);
+    // A retained byte past the roster (the last player was captain, no repair with 10 or fewer left) is no captain to every reader.
+    Team s = make(10);
+    s.captain = 9;
+    s.roster.pop_back();
+    squad_detail::renumber_after_removal(s, 9);
+    CHECK(s.captain == 9 && s.captain >= s.roster.size(), "retained out of range: %d", s.captain);
+    pes::match::SimTeam sim;
+    sim.roster.resize(s.roster.size());
+    for (size_t k = 0; k < sim.roster.size(); ++k) sim.roster[k].captain_score = 50 + int(k);
+    std::array<int, 40> map;
+    map.fill(-1);
+    for (size_t k = 0; k < 9; ++k) map[k] = int(k);
+    CHECK(pes::match::lineup_captain(sim, map, s.captain) == 8, "FinaliseA re-picks over an out-of-range captain (first maximum)");
+    sim.roster[4].captain_score = 99;
+    CHECK(pes::match::lineup_captain(sim, map, 2) == 2, "an available XI captain is kept even when not the best");
+    sim.roster[2].available = false;
+    CHECK(pes::match::lineup_captain(sim, map, 2) == 4, "an unavailable captain is replaced by the best available");
+    CHECK(pes::match::captain_score(25, 0, 0, 0, 0) == 40 && pes::match::captain_score(33, 50, 7, 1, 1) == 92,
+          "captain_score: %d %d", pes::match::captain_score(25, 0, 0, 0, 0), pes::match::captain_score(33, 50, 7, 1, 1));
   }
   std::puts(fails ? "FAILED" : "squad ok");
   return fails ? 1 : 0;

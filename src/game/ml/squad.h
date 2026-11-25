@@ -30,6 +30,20 @@ namespace pes::ml {
 
 namespace squad_detail {
 inline constexpr uint8_t kEmpty = 0xFF;
+// Team_Squad_RemovePlayer's slot walk with the transfer flag (disassembly 0x141572200-0x1415722E9, 2026-11-26): over the 40 slot bytes,
+// the slot holding the removed index k becomes 0xFF; an entry v above k becomes v - 1, and the captain byte (+0x251) equal to v is lowered
+// with it, once. A captain equal to k is left as it is (it then names the next player; the repair's Lineup_FinaliseA decides). The six role
+// bytes are renumbered the same way (not modelled: the World does not hold the roles).
+inline void renumber_after_removal(Team& t, size_t k) {
+  bool captain_done = false;
+  for (uint8_t& s : t.slots) {
+    if (s == kEmpty) continue;
+    if (s == k) { s = kEmpty; continue; }
+    if (s < k) continue;
+    if (!captain_done && t.captain == s) { t.captain = uint8_t(s - 1); captain_done = true; }
+    --s;
+  }
+}
 inline void close_bench(Team& t) {  // slots 11..39: entries in order, empty ones last
   std::stable_partition(t.slots.begin() + 11, t.slots.end(), [](uint8_t s) { return s != kEmpty; });
 }
@@ -55,11 +69,7 @@ inline bool roster_remove(Team& t, uint32_t player) {
   if (it == t.roster.end()) return false;
   const size_t k = size_t(it - t.roster.begin());
   t.roster.erase(it);
-  for (uint8_t& s : t.slots) {
-    if (s == squad_detail::kEmpty) continue;
-    if (s == k) s = squad_detail::kEmpty;
-    else if (s > k) --s;
-  }
+  squad_detail::renumber_after_removal(t, k);
   squad_detail::close_bench(t);
   squad_detail::refill_starters(t);
   return true;

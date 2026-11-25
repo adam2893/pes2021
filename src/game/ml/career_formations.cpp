@@ -33,19 +33,32 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
     if (const auto p = in.positions.find(id); p != in.positions.end()) { t.pos = p->second; ++rep.positioned; }
     t.roster.clear();
     t.slots.fill(squad_detail::kEmpty);
+    t.captain = squad_detail::kEmpty;
     if (!is_club_team(t)) continue;
+    const auto cap = in.file_captains.find(id);
     if (const auto r = in.file_rosters.find(id); r != in.file_rosters.end())
       for (uint32_t pid : r->second)
-        if (const auto x = index.find(pid); x != index.end()) t.roster.push_back(x->second);
+        if (const auto x = index.find(pid); x != index.end()) {
+          if (cap != in.file_captains.end() && cap->second == pid && t.captain == squad_detail::kEmpty && t.roster.size() < squad_detail::kEmpty)
+            t.captain = uint8_t(t.roster.size());
+          t.roster.push_back(x->second);
+        }
     for (size_t k = 0; k < t.roster.size() && k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);  // step 1: squad order
     rep.last_step[size_t(&t - work.data())] = FormationReport::kLoad;
   }
+  // Lineup_FinaliseA after a lineup select: the captain on the new map.
+  auto finalise_captain = [&](Team& t, const pes::match::SimTeam& sim, const std::array<int, 40>& s) {
+    const int c = pes::match::lineup_captain(sim, s, t.captain == squad_detail::kEmpty ? -1 : int(t.captain));
+    t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
+  };
   // Team_AutoSelectLineup mode 3, all 40 slots: the XI search and Lineup_AssignB's bench (match::auto_lineup_slots). `cap` is the
   // lineup context's byte +8: 7 in MLSetup_RebuildLineupsByKind, 0x17 (Lineup_Context_Init) in Team_Squad_AddPlayer.
   auto rebuild = [&](Team& t, int cap) {
     if (t.roster.empty()) return;
-    const auto s = pes::match::auto_lineup_slots(sim_team(w, t), in.rating, cap);
+    const auto sim = sim_team(w, t);
+    const auto s = pes::match::auto_lineup_slots(sim, in.rating, cap);
     for (size_t k = 0; k < 40; ++k) t.slots[k] = s[k] < 0 ? squad_detail::kEmpty : uint8_t(s[k]);
+    finalise_captain(t, sim, s);
   };
   auto repair_remove = [&](Team& t, uint32_t idx) { return remove_and_repair(w, t, idx, in.rating); };
   if (in.user_league_august_start)  // step 3
@@ -73,8 +86,10 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
       if (add.roster.size() > 10) {
         std::array<int, 40> map;
         for (size_t h = 0; h < 40; ++h) map[h] = kept[h] == squad_detail::kEmpty ? -1 : int(kept[h]);
-        const auto s = pes::match::repair_lineup_slots(sim_team(w, add), in.rating, map, 0x17);
+        const auto sim = sim_team(w, add);
+        const auto s = pes::match::repair_lineup_slots(sim, in.rating, map, 0x17);
         for (size_t h = 0; h < 40; ++h) add.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
+        finalise_captain(add, sim, s);
       }
     } else if (add.roster.size() > 10) {
       rebuild(add, 0x17);
@@ -86,9 +101,10 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
   for (size_t i = 0; i < w.teams.size(); ++i) {
     Team& t = w.teams[i];
     t.pos = work[i].pos;
+    t.captain = squad_detail::kEmpty;
     if (!is_club_team(t)) { t.slots.fill(squad_detail::kEmpty); continue; }
-    if (work[i].roster == t.roster) { t.slots = work[i].slots; continue; }
-    ++rep.roster_mismatch;  // keep the map valid: roster order
+    if (work[i].roster == t.roster) { t.slots = work[i].slots; t.captain = work[i].captain; continue; }
+    ++rep.roster_mismatch;  // keep the map valid: roster order, no captain
     t.slots.fill(squad_detail::kEmpty);
     for (size_t k = 0; k < t.roster.size() && k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);
   }

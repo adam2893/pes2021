@@ -24,8 +24,15 @@ struct SimPlayer {
   // entry of the match's competition, bits 27-29) for a real match; the host has no discipline state, add it with the discipline subsystem.
   bool available = true;
   bool post_draw = true;  // +0x14A bit 0 clear: MatchSim_PostMatch draws for this player
+  int captain_score = 40;  // Lineup_CaptainScore (captain_score below)
   int flag(int raw_pos) const;  // playable flag for a raw position code (table 0x142978F90)
 };
+
+// Lineup_CaptainScore (0x1415099A0) of a valid record: the low byte of int(float(15 * f(0x5C) + 5 * f(0x5E) - int(float(f(0x27) + 1) *
+// -0.05f) + 4 * min(f(0x30), 7)) + float(age - 25) * 1.5f) plus 30, then 40 when that byte is below 40, else at most 99. f is
+// Player_GetField; age is field 0x2D. Single precision, as the game (constants 0x1425A2678 and 0x14259BDDC). Emulation oracle: equal on
+// all 17,289 records of probe 64 A (private-reference/oracle/scratch/cap_score.py).
+int captain_score(int age, int f27, int f30, int f5c, int f5e);
 
 struct SimTeam {
   std::vector<SimPlayer> roster;   // team +0x14C order
@@ -55,6 +62,12 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTabl
 // entries added after the old bench (when they start below `cap`), and appends the unavailable players not placed. Team_Squad_RemovePlayer
 // calls it only with more than 10 players left; cap 0x17 (Lineup_Context_Init).
 std::array<int, 40> repair_lineup_slots(const SimTeam& team, const pes::team::RatingTables& t, const std::array<int, 40>& map, int cap);
+
+// Lineup_FinaliseA (0x141500A60), the captain step every Team_AutoSelectLineup ends with (both modes, also when the repair fills nothing):
+// the current captain (roster index, formation +0x251) stays when he is available and in the XI (`slots` 0-10); otherwise the available XI
+// player with the highest captain_score takes it (the first maximum in slot order), and with no available XI player the first XI entry.
+// Returns the roster index, or -1 when that first entry is empty.
+int lineup_captain(const SimTeam& team, const std::array<int, 40>& slots, int captain);
 
 // The two mode-dependent steps of the lineup search, for unit tests: the candidate list order of one position (Lineup_ScoreCandidates
 // and its sort) and Lineup_VariantBetter (true when `b` replaces the best so far, `a`).

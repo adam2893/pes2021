@@ -183,6 +183,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
     for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];
+    tm.captain = e[f + 0x251];
     for (size_t k = 0, n = u32(e, t + 0x424) >> 16 & 0x7F; k < n; ++k) {
       const size_t id = u64(e, t + 0x14C + 8 * k) & 0xFFFF;
       if (id < w.players.size()) tm.roster.push_back(uint32_t(id));

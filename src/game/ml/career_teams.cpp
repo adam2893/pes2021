@@ -31,8 +31,8 @@ int team_stadium(int file_stadium, const std::set<uint16_t>* available) {
 BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<TeamFile>& others, const std::set<int>& league_keys,
                        uint32_t user_team, bool own_fake_slots, const std::set<uint16_t>* available_stadiums) {
   BuiltTeams b;
-  // squads and loans (K3), formations (K4)
-  b.provisional = {"team.roster", "team.pos", "team.slots"};
+  // squads and loans (K3), formations (K4), captains (K8: the formation replay)
+  b.provisional = {"team.roster", "team.pos", "team.slots", "team.captain"};
   struct Row { const TeamFile* f; int slot; };
   std::vector<Row> order;
   for (const TeamFile& f : clubs) order.push_back({&f, club_slot(f.keys, league_keys, own_fake_slots)});

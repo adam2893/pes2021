@@ -66,7 +66,8 @@ int main() {
   // ported) fills 43 more lists and changes w300, w304 and the counts before the creation boundary; probe 57 attributes every change).
   // Measured 2026-11-22; since K7 (2026-11-25) the player squad, loan, wage and contract fields equal the dump for every player, so they are
   // not in the set: a constructed field outside it that differs is new and fails.
-  const std::set<std::string> kKnownDiff = {"team.roster", "team.slots",
+  // team.captain: the national teams' captains come from their squad pick (K4, not ported); every club's must equal (checked below).
+  const std::set<std::string> kKnownDiff = {"team.roster", "team.slots", "team.captain",
                                             "competition.regs", "competition.reg_words", "competition.reg_teams", "competition.reg2_teams",
                                             "competition.league_keys"};
   for (const auto& s : d.fields) {
@@ -76,6 +77,21 @@ int main() {
     CHECK(kKnownDiff.count(s.field));
   }
 
+  {  // K8: the captain (formation +0x251) of every club, as a player id: the PlayerAssignment captain, kept through the setup's lineup steps
+    size_t clubs = 0, equal = 0, national_diff = 0, other_diff = 0;
+    auto cap = [](const ml::World& w, const ml::Team& t) -> int64_t {
+      return t.captain < t.roster.size() ? int64_t(w.players[t.roster[t.captain]].id30) : -1;
+    };
+    for (const auto& a : ref.teams) {
+      const auto* g = c.world.team_of(a.handle);
+      if (!g) continue;
+      const bool same = cap(ref, a) == cap(c.world, *g);
+      if (ml::is_club_team(a)) { ++clubs; equal += same; if (!same) std::printf("FAIL club %u captain differs\n", a.handle >> 14); }
+      else if (!same) (a.national ? national_diff : other_diff) += 1;
+    }
+    std::printf("captains: clubs %zu of %zu equal; national teams differing %zu (K4); other teams differing %zu\n", equal, clubs, national_diff, other_diff);
+    CHECK(clubs > 500 && equal == clubs && other_diff == 0);
+  }
   {  // K7b: the squad meter, entry by entry (player id -> value)
     std::map<uint32_t, int> mr, mg;
     for (const auto& [i, v] : ref.squad_meter) mr[ref.players[i].id30] = v;

@@ -1,9 +1,9 @@
 """Read-only Windows minidump reader for the research oracle (generic; never linked by src/). Parses the stream directory and the
-memory lists (Memory64ListStream 9, MemoryListStream 5), the module list (4) and the thread list (3), and reads captured memory on
+memory lists (Memory64ListStream 9, MemoryListStream 5), the module list (4), the thread list (3) and the handle data (12, when present), and reads captured memory on
 demand by seeking in the file: a multi-GB full-memory dump is never loaded whole. A read of any byte the dump does not hold raises
 MissingMemory; nothing is zero-filled.
 
-usage: md = Minidump(path); md.read(va, n); md.covers(va, n); md.ranges_in(lo, hi) -> [(va, size)]; md.modules; md.threads
+usage: md = Minidump(path); md.read(va, n); md.covers(va, n); md.ranges_in(lo, hi) -> [(va, size)]; md.modules; md.threads; md.handles
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import bisect
 import struct
 from dataclasses import dataclass
 
-MEMORY64_LIST, MEMORY_LIST, MODULE_LIST, THREAD_LIST = 9, 5, 4, 3
+MEMORY64_LIST, MEMORY_LIST, MODULE_LIST, THREAD_LIST, HANDLE_DATA = 9, 5, 4, 3, 12
 
 
 class MissingMemory(Exception):
@@ -33,6 +33,13 @@ class Thread:
     stack_size: int
     context_rva: int
     context_size: int
+
+
+@dataclass
+class Handle:
+    value: int
+    type_name: str   # 'Event', 'Mutant', 'Semaphore', 'Thread', ... ('' when the dump omits it)
+    object_name: str
 
 
 class Minidump:
@@ -57,6 +64,7 @@ class Minidump:
         self._starts = [r[0] for r in self._ranges]
         self.modules = self._modules() if MODULE_LIST in self.streams else []
         self.threads = self._threads() if THREAD_LIST in self.streams else []
+        self.handles = self._handles() if HANDLE_DATA in self.streams else {}
 
     def _blob(self, rva: int, size: int) -> bytes:
         self.f.seek(rva)
@@ -105,6 +113,15 @@ class Minidump:
             t = self._blob(rva + 4 + 48 * i, 48)
             tid, _susp, _pc, _prio, teb, st_start, st_size, _st_rva, ctx_size, ctx_rva = struct.unpack_from('<IIIIQQIIII', t, 0)
             out.append(Thread(tid, teb, st_start, st_size, ctx_rva, ctx_size))
+        return out
+
+    def _handles(self) -> dict[int, Handle]:
+        rva, _ = self.streams[HANDLE_DATA]
+        hsize, dsize, n, _res = struct.unpack('<IIII', self._blob(rva, 16))
+        out = {}
+        for i in range(n):
+            value, type_rva, name_rva = struct.unpack_from('<QII', self._blob(rva + hsize + dsize * i, 16))
+            out[value] = Handle(value, self._string(type_rva) if type_rva else '', self._string(name_rva) if name_rva else '')
         return out
 
     def _range_at(self, va: int):

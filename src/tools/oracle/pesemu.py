@@ -141,6 +141,8 @@ class Emu:
         self._map(HEAP, HEAP_SIZE)
         self.regions.add(HEAP, HEAP + HEAP_SIZE, 'heap')
         self.heap_top = HEAP
+        self._sizes: dict[int, int] = {}
+        self._free: dict[int, list[int]] = {}
         self._synth_top = SYNTH
         self.import_handlers: dict[str, callable] = {'memset': _memset, 'memcpy': _memcpy, 'memmove': _memcpy, 'memcmp': _memcmp,
                                                       'powf': _powf_standard_cases}
@@ -210,15 +212,34 @@ class Emu:
         return va
 
     def alloc(self, size: int, align: int = 16) -> int:
-        p = (self.heap_top + align - 1) // align * align
-        self.heap_top = p + max(size, 1)
-        self.mu.mem_write(p, b'\0' * max(size, 1))
+        """Bump allocation with exact-size reuse of freed blocks (deterministic: last freed, first reused). Blocks are zeroed."""
+        n = (max(size, 1) + 15) // 16 * 16
+        free = self._free.get(n)
+        p = next((q for q in reversed(free) if q % align == 0), None) if free else None
+        if p is not None:
+            free.remove(p)
+        else:
+            p = (self.heap_top + align - 1) // align * align
+            if p + n > HEAP + HEAP_SIZE:  # stop the run explicitly (an exception inside a Unicorn hook would be lost)
+                if self._stop is None: self._stop = 'pesemu heap exhausted (%#x bytes live or never freed)' % HEAP_SIZE
+                self.mu.emu_stop()
+                return 0
+            self.heap_top = p + n
+        self._sizes[p] = n
+        self.mu.mem_write(p, b'\0' * n)
         return p
 
+    def free(self, p: int) -> None:
+        """Return a block alloc gave; any other pointer (a dump heap object, null) is ignored."""
+        n = self._sizes.pop(p, None)
+        if n is not None: self._free.setdefault(n, []).append(p)
+
     def read(self, va: int, n: int) -> bytes:
+        self._ensure(va, n)
         return bytes(self.mu.mem_read(va, n))
 
     def write(self, va: int, data: bytes) -> None:
+        self._ensure(va, len(data))
         self.mu.mem_write(va, data)
 
     # ---- code replacement -----------------------------------------------------------------------------------------------------------
@@ -236,12 +257,12 @@ class Emu:
         0x1403FB2E0) as a deterministic bump allocator. Addresses change; values do not (a stated substitution)."""
         def a_wrap(e): e.reg('rax', e.alloc(e.reg('rcx'), max(16, e.reg('rdx') or 16)))
         def a_core(e): e.reg('rax', e.alloc(e.reg('rdx'), max(16, e.reg('r8') or 16)))
-        def free(e): pass
         self.replace(0x1403FB240, a_wrap)
         self.replace(0x1403FB410, a_core)
-        self.replace(0x1403FB5B0, free)
-        self.replace(0x1403FB2E0, free)
-        self.provenance['allocator'] = 'game allocator replaced by a bump allocator (addresses only; pointer order is allocation order)'
+        self.replace(0x1403FB5B0, lambda e: e.free(e.reg('rdx')))  # (&kind, ptr)
+        self.replace(0x1403FB2E0, lambda e: e.free(e.reg('rcx')))  # (ptr)
+        self.provenance['allocator'] = ('game allocator replaced by a bump allocator with exact-size reuse of freed blocks (addresses only; '
+                                        'the game\'s own addresses and reuse order differ)')
 
     def reg(self, name: str, value: int | None = None) -> int:
         r = {'rax': UC_X86_REG_RAX, 'rcx': UC_X86_REG_RCX, 'rdx': UC_X86_REG_RDX, 'r8': UC_X86_REG_R8, 'r9': UC_X86_REG_R9,
@@ -324,23 +345,35 @@ class Emu:
     def _on_unmapped(self, uc, acc, addr, size, val, ud) -> bool:
         md = getattr(self, 'minidump', None)
         if md is not None:
-            pg = addr // PAGE * PAGE
-            pieces = md.ranges_in(pg, pg + PAGE)
-            if pieces:  # map the page from the dump; bytes of it the dump lacks stay unknown (a read of one stops the run)
-                self._map(pg, PAGE)
-                covered = pg
-                for va, n in pieces:
-                    if va > covered: self.unknown.add(covered, va, 'minidump: not captured')
-                    self.mu.mem_write(va, md.read(va, n))
-                    covered = va + n
-                if covered < pg + PAGE: self.unknown.add(covered, pg + PAGE, 'minidump: not captured')
-                if not self.regions.find(pg): self.regions.add(pg, pg + PAGE, 'minidump')
-                if not self.track: self._install_range_hooks()
-                return True
+            if self._page_from_minidump(addr // PAGE * PAGE): return True
             self._halt('unmapped access at %#x (rip %#x): not captured in the minidump' % (addr, uc.reg_read(UC_X86_REG_RIP)))
             return False
         self._halt('unmapped access at %#x (rip %#x)' % (addr, uc.reg_read(UC_X86_REG_RIP)))
         return False
+
+    def _page_from_minidump(self, pg: int) -> bool:
+        """Map one page from the attached minidump; bytes of it the dump lacks become unknown (a read of one stops the run). False when
+        the dump holds nothing of the page."""
+        md = self.minidump
+        pieces = md.ranges_in(pg, pg + PAGE)
+        if not pieces: return False
+        self._map(pg, PAGE)
+        covered = pg
+        for va, n in pieces:
+            if va > covered: self.unknown.add(covered, va, 'minidump: not captured')
+            self.mu.mem_write(va, md.read(va, n))
+            covered = va + n
+        if covered < pg + PAGE: self.unknown.add(covered, pg + PAGE, 'minidump: not captured')
+        if not self.regions.find(pg): self.regions.add(pg, pg + PAGE, 'minidump')
+        if not self.track: self._install_range_hooks()
+        return True
+
+    def _ensure(self, va: int, n: int) -> None:
+        """For host-side reads and writes: map the dump's pages under [va, va + n) not mapped yet (MissingMemory-style error if absent)."""
+        if getattr(self, 'minidump', None) is None: return
+        for pg in range(va // PAGE, (va + max(n, 1) + PAGE - 1) // PAGE):
+            if pg not in self.mapped and not self._page_from_minidump(pg * PAGE):
+                raise RuntimeError('%#x: not mapped and not captured in the minidump' % (pg * PAGE))
 
     def attach_minidump(self, md) -> None:
         """Back every address the emulator has not mapped with a minidump (minidump.Minidump), page by page on first access. The exe's
@@ -348,6 +381,19 @@ class Emu:
         not hold stops the run with that reason."""
         self.minidump = md
         self.provenance['minidump'] = 'unmapped memory from %s on demand' % md.path
+
+    def route_import_to_minidump(self, name: str) -> int:
+        """Run import `name` as the real function the dump's import slot points to (a DLL's code, captured in the dump), instead of a
+        Python model. For deterministic library functions only (e.g. the CRT qsort, which calls back into game code). Returns the
+        target address; recorded in the provenance."""
+        slots = [slot for slot, stub in self.iat if self.stub_name.get(stub) == name]
+        if not slots: raise KeyError('import %s not in the import table' % name)
+        target = struct.unpack('<Q', self.minidump.read(slots[0], 8))[0]
+        def jump(e, target=target):
+            e.mu.reg_write(UC_X86_REG_RIP, target)
+        self.import_handlers[name] = jump
+        self.provenance['import ' + name] = 'real %s at %#x from the minidump import slot %#x' % (name, target, slots[0])
+        return target
 
     def load_from_minidump(self, va: int, n: int, name: str) -> None:
         """Overlay [va, va + n) from the attached minidump as a capture (for example .data and .bss at the dump's moment). Raises

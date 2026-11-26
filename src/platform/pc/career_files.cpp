@@ -137,6 +137,29 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
   return out;
 }
 
+pes::ml::CoachPool career_coach_pool(const pes::vfs::Vfs& vfs) {
+  pes::ml::CoachPool pool;
+  if (!vfs.exists("common/etc/pesdb/SpecialPlayerAssignment.bin")) return pool;
+  const auto sb = vfs.read("common/etc/pesdb/SpecialPlayerAssignment.bin");
+  std::vector<uint32_t> coaches, legends;  // kinds 8 (ML_COACH, SpecialPlayerList 7) and 9 (ML_COACH_LEGEND, list 8)
+  for (const auto& r : pesdb::parse_special_assignments(sb.data(), sb.size())) {
+    if (r.kind == 8) coaches.push_back(r.player_id);
+    if (r.kind == 9) legends.push_back(r.player_id);
+  }
+  std::sort(coaches.begin(), coaches.end());  // the special lists are id-sorted
+  std::sort(legends.begin(), legends.end());
+  const auto pb = vfs.read("common/etc/pesdb/Player.bin");
+  std::map<uint32_t, int> age;
+  for (const auto& p : pesdb::parse_players(pb.data(), pb.size())) age.emplace(p.id, int(p.age));
+  // shortcut: the component's order (list 8 then list 7) is observed in probe 65b's minidump, its writer is not read; the pick's sort
+  // depends on it only between coaches of equal age.
+  for (const auto* l : {&legends, &coaches})
+    for (uint32_t id : *l)
+      if (const auto it = age.find(id); it != age.end()) pool.records.push_back({id, it->second});
+  pool.legends.insert(legends.begin(), legends.end());
+  return pool;
+}
+
 std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe) {
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
   const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");

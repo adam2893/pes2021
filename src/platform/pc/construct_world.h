@@ -11,6 +11,8 @@
 // World::regs / reg_words, which hold the setup's 199-record table (K5b) as it stands at the first BuildSeason entry. BuildSeason (K6, not
 // ported) changes it further, so against a creation-boundary dump these fields differ by exactly K6's changes (probe 57 separates them).
 #pragma once
+#include "ml/creation_job.h"
+#include "ml/season_creation.h"
 #include "scout/search_layers.h"
 #include "competition/league_order.h"
 #include <cstdint>
@@ -47,11 +49,14 @@ struct ConstructedWorld {
   pes::ml::FormationReport formations;       // K4
   // the setup's generator after FUN_1412E2F50 (the contract remap, the growth words, the training draws)
   pes::competition::Xorshift128 rng_growth;
-  // the setup's generator after the constructor's last draw: MLSetup_TransferSteps_Run's scouting pass (FUN_140F31E50, the player
-  // search's four layer shuffles). shortcut: the 6 advances between MLSetup_Run's return and BuildSeason entry are not ported, so this
-  // is not yet BuildSeason's S0
+  // the generator after the constructor's last draw: with the coach given, after the creation BuildSeason (S1); without it, after
+  // MLSetup_TransferSteps_Run's scouting pass
   pes::competition::Xorshift128 rng;
   std::array<pes::scout::SearchLayer, 4> search_layers;  // the agent's layer lists (runtime state, not EditData)
+  pes::ml::CreationJob creation_job;          // the job after MLSetup_Run (FUN_1412F2EA0): season figures and coach picks (not in the World)
+  bool s0 = false;                            // rng_s0 is BuildSeason's S0 (every setup draw reproduced: needs the coach)
+  pes::competition::Xorshift128 rng_s0;       // the generator at BuildSeason entry (after the creation job when the coach is given)
+  pes::ml::CreationBuildReport build;         // K6: the creation BuildSeason, run when s0 holds
   std::vector<std::string> notes;            // declared fallbacks and anything not copied
   std::vector<std::string> issues;           // validation failures (empty = the World is consistent)
   bool ok() const { return issues.empty(); }
@@ -61,7 +66,10 @@ struct ConstructedWorld {
 
 // club: Team.bin id of the user club. seed: the generator's seed word at the contract remap (K7; ml::creation_generator). base: the World the dump-sourced groups come from (the
 // creation boundary of the same club and settings). The budget level is a user setting the stages do not read yet; it is taken from base.
-ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base);
+// coach: the career's coach (EditData +0x17B54D4's player id, a creation setting like the club); 0 = not given, and then the creation job's
+// coach pick is not run and `s0` stays false (its draw count depends on the coach).
+ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base,
+                                 uint32_t coach = 0);
 
 // Structural checks on a World: handles index their teams, rosters and slots point at existing players, matches at existing teams.
 std::vector<std::string> validate_world(const pes::ml::World& w);

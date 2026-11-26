@@ -39,7 +39,7 @@ Source of the field list: `construct_world_test` on probe 52 (2026-11-25, after 
 
 | Field group | Count | Writer | Owner | State |
 |---|---|---|---|---|
-| `match.*` (12 fields), `calendar.day_matches` | 13 | BuildSeason | K6 | ported; the constructor does not run it yet, because its input S0 is the setup's generator after the steps in section 4 |
+| `match.*` (12 fields), `calendar.day_matches` | 13 | BuildSeason | K6 | **built 2026-11-26** when the career's coach is given: `construct_world` reproduces S0 (probes 52, 58, 60, 65b) and runs `run_creation_build`; exact on probes 52, 58 and 60 (day row 365 overlaps calendar state, K8) |
 | `calendar.events`, `calendar.event_first` | 2 | `Calendar_FillEventSlots` -> `Calendar_EventsForDate` 0x141575A90 | K8 | **built 2026-11-25** (`ml/calendar_fill`), exact on probe 52 runs 1 and 3 |
 | `calendar.date`, `day`, `year` | 3 | `Competition_MLSetup_BuildRankings` from the user league's calendar type | K8 | **built 2026-11-25**, exact (same probes) |
 | `finance.*` (18; the two budgets are built) | 18 | `Finance_UserClubSetup` 0x140EF9580 and others | K8 | not read |
@@ -123,6 +123,14 @@ World is decided.
   handling of the pair bytes and the mark; the remaining readers and writers of the new fields (FINDINGS 2026-11-26).
 - Moved to K9 (Original Lineup): the 0x14/0x15 specials and the random 0x16 pick (gates 0x14132A71E, 0x14132A8B4).
 - National team captains depend on K4; club captains do not, and the phase pass reads only club captains.
+
+### The creation job after MLSetup_Run (2026-11-26)
+
+- Built: `ml/creation_job` (FUN_1412F2EA0's two drawing steps: Finance_InitClub's season figures, the coach pick). The coach (EditData
+  +0x17B54D4) is a constructor input. S0 equal to the log on three careers; season_a and season_b equal probe 65b.
+- Tracked, not established: the coach component's list order (observed, writer not read); the pick tables' meaning and their values
+  (runtime block, not captured after the step); the rest of Finance_InitClub (budget reset, items, the player entries at +0x16EE854) and
+  of the job (UI and mode steps); the job's scheduling (observed only).
 
 ### Scouting pass: status and open items (2026-11-26)
 

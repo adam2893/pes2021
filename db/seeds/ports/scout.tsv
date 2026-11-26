@@ -3,3 +3,5 @@
 0x140f5dc00	reimplemented	exact	src/game/scout/club_plan.cpp build_club_plan	through the listing bits of every CPU club (scout_test); the kind-9 special team's lineup path is not ported
 0x140f31ef0	reimplemented	exact	src/game/scout/squad_mix.cpp build_squad_mixes	555 of 555 teams (scout_test, construct_world_test)
 0x140f9ab20	reimplemented	exact	src/game/scout/search_layers.cpp build_search_layers	the four lists before and after the shuffle and the generator after them equal probe 65b (scout_test, construct_world_test)
+0x140fa9350	reimplemented	exact	src/game/ml/creation_job.cpp run_creation_job	the draws: the constructor's S0 equals the logged S0 on probes 58, 60 and 65b; the picks are not compared with a capture
+0x1415698f0	reimplemented	exact	src/game/ml/creation_job.cpp run_creation_job (finance.h season_a, season_b, season_vary)	season_a and season_b equal probe 65b's BuildSeason-entry dump; the rest of Finance_InitClub (budgets, items, the player entries) is not ported here

@@ -1,0 +1,13 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-26: decompiler reads; probe 65c's generator-write watch between MLSetup_Run's return and BuildSeason entry; construct_world_test / creation_constructed_test exact)
+0x1412f2ea0	MLCreation_PostSetupJob	probable	no	the job after Competition_MLSetup_Run returns, on its own job thread (probe 65c tid 0x2D70): in game kind 9 MLCreation_ResetUserClub, then MLCreation_PickCoaches, then UI and mode steps; its draws are the only ones between MLSetup_Run's return and BuildSeason entry (6 in probe 65c)
+0x1412f2fe0	MLCreation_ResetUserClub	probable	no	the user team's formation entries of the team kind EditData_FindTeamByKind finds, then in game kind 9 Finance_ResetClubWithBudgets (Finance_InitClub with the budget reset: one Below(21))
+0x140fa9350	MLCreation_PickCoaches	probable	no	the coach component's records (0x1436FB9F8 +0x2E8, 0x17C each) without the user's coach (EditData +0x17B54D4) and SpecialPlayerList 8; when at least 3 (4 without a user coach) remain: oldest first (MLCreation_SortCoachesByAge), the front for slots 2 and 5 of two runtime tables (each second-table pick needs a remaining count, one less after each), MLCreation_ShuffleCoaches, the front for slot 6; probe 65c: 5 Next for 6 coaches
+0x140fa91a0	MLCreation_SortCoachesByAge	probable	no	MSVC std::sort (insertion at 32 or fewer, ideal = count) of 0x17C records by Player_GetField 0x2D, larger first
+0x140fa8350	MLCreation_SortCoaches_Insertion	probable	no	MSVC _Insertion_sort of the coach records, older (field 0x2D) moved forward
+0x140fa8ea0	MLCreation_ShuffleCoaches	probable	no	std::shuffle of 0x17C records with Random_Xorshift128_Next as a 32-bit engine: one Next per element after the first, Random_ShuffleMsvc's rejection rule
+0x14158b390	MLRuntime_CoachTableA_Set	probable	no	(kind, record): the first entry of the 4-entry table at runtime block +0x39A8F8 holding kind (or the first free, kind 7) takes {kind, ref +0x2C, fields 0x2E and 0x2F}, when FUN_1414E1BF0(kind) holds; meaning not established
+0x14158b460	MLRuntime_CoachTableB_Set	probable	no	the same on the table at runtime block +0x39A978
+0x140eabad0	MLCoachComponent_Get	probable	no	the component singleton at 0x1436FB9F8 (800 bytes, constructor FUN_140EAA7A0), created on first use
+0x140b49540	MLCoachComponent_CopyRecord	probable	no	copy of record i (0x17C bytes) of the component's list +0x2E8
+0x140b8abd0	ClubRanking_RankOf	probable	no	(table, &handle): the entry's +4 rank, -1 when the club has none (disassembly)
+0x141b376d0	Job_ThreadEntry	guess	no	job-thread trampoline: runs a job object's virtual call and releases it; MLSetup_Run returns to 0x141B3779C inside it (probe 65b, 65c)

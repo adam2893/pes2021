@@ -1,0 +1,48 @@
+// The Master League creation job that runs after Competition_MLSetup_Run returns and before BuildSeason (FUN_1412F2EA0, on its own job
+// thread; probe 65c: its draws are the only ones between the two, 6 in an Arsenal career). Game kind 9:
+//   1. FUN_1412F2FE0 -> Finance_ResetClubWithBudgets -> Finance_InitClub(user club, reset budgets): one Below(21) that varies the season
+//      figure season_a; season_b is stored without a draw (finance.h season_a, season_b, season_vary).
+//   2. FUN_140FA9350: the coach picks. The pool is the ML coach component's records (SpecialPlayerList 8 = ML_COACH_LEGEND, then list 7 =
+//      ML_COACH, each in id order); the pick leaves out the user's coach and every list-8 coach, sorts the rest oldest first (MSVC std::sort,
+//      competition::msvc_sort), takes the front for slots 2 and 5 of two runtime tables, shuffles what is left (Random_ShuffleMsvc's rule,
+//      one Next per element after the first) and takes the front for slot 6.
+// fidelity: exact for the draws (probe 65b's seed: the constructor's generator after this step equals the S0 probe 65b logged). The picks
+// themselves are not compared with a capture (the runtime tables are not captured after the step); their meaning is not established.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <set>
+#include <vector>
+
+#include "competition/league_order.h"
+#include "ml/ml_day.h"
+
+namespace pes::ml {
+
+struct Coach {
+  uint32_t id = 0;
+  int age = 0;  // Player_GetField 0x2D (Player.bin bits 408..413 + 15)
+};
+
+struct CoachPool {
+  std::vector<Coach> records;    // the component's records in order: list 8 (legends) then list 7, each by id
+  std::set<uint32_t> legends;    // SpecialPlayerList 8 (SpecialPlayerAssignment kind 9, ML_COACH_LEGEND)
+};
+
+struct CoachPicks {
+  // runtime block +0x39A8F8 (table a) and +0x39A978 (table b): coach id per slot kind (0 = not written). The game writes a slot only when
+  // FUN_1414E1BF0(kind) holds (not read); the picks are recorded as the selection makes them.
+  std::array<uint32_t, 8> a{}, b{};
+};
+
+struct CreationJob {
+  int32_t season_a = 0, season_b = 0;  // Finance_InitClub's values for the user club
+  CoachPicks picks;
+  size_t shuffled = 0;                 // coaches left for the shuffle
+};
+
+// user_coach: the career's coach (EditData +0x17B54D4, a creation setting; 0 = none). rank_pos: the user club's club-ranking entry +4
+// (-1 none); fans: EditData +0x1798B80.
+CreationJob run_creation_job(const CoachPool& pool, uint32_t user_coach, int rank_pos, uint32_t fans, pes::competition::Xorshift128& rng);
+
+}  // namespace pes::ml

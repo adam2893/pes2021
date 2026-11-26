@@ -7,3 +7,4 @@ ClubPlan	0x188	0xd	starters_at	u8[13]	probable	starters per formation position
 ClubPlan	0x195	0xd	low	u8[13]	probable	the lowest starter rating per formation position (0x6D none)
 ClubPlan	0x1a2	0x1	average	u8	probable	the starters' average rating (tier fallback 0x1427F5A68)
 ClubPlanEntry	0x1c	0x4	flags	u32	probable	2 above average, 4 starter, 8 cover, 0x10 5-10 under, 0x20 young over 0x40, 0x40 young, 0x80 surplus
+EditData	0x17b54d4	0x8	user_coach	SquadRef	probable	the career's coach (index, id); MLCreation_PickCoaches leaves it out (probes 52, 58, 60, 65b: player 136021)

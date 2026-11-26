@@ -111,12 +111,15 @@ function	Competition_MatchRecord_Clear	0x140af1ed0	0x140af1ed0	40 53 48 83 EC 20
 function	Player_LoadDerivedFields	0x140af2da0	0x140af2da0	40 55 53 56 57 41 54 41 56 41 57 48 8B EC 48 83 EC 30 49 8B F1
 function	Match_GetTeamBySide	0x140b00840	0x140b00840	49 63 C0 8B 4C 81 14 48 8B C2 89 0A
 function	TeamRecord_Copy	0x140b158d0	0x140b158d0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 48 8B FA 48 8B D9 48 3B CA
+function	MLCoachComponent_CopyRecord	0x140b49540	0x140b49540	40 53 48 83 EC 30 48 8B DA C7 44 24 20 00 00 00 00 4C 8B C9
 function	Lineup_CriterionC1	0x140b51c90	0x140b51c90	40 53 48 83 EC 20 48 8B D9 C7 44 24 40 00 00 00 00 8B CA E8 ?? ?? ?? ?? 8B D0 4C 8D 44 24 40 48 8B CB E8 ?? ?? ?? ?? 8B 44 24 40
 function	MenuModeStartType_Construct	0x140b879c0	0x140b879c0	48 89 4C 24 08 57 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 48 89 5C 24 58 48 89 74 24 60 41 0F B6 F8 48 8B F2 48 8B D9 E8 ?? ?? ?? ?? B9 01 00 00 00
 function	MenuModeStartType_SetupPage	0x140b87ca0	0x140b87ca0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 6C 24 80 48 81 EC 80 01 00 00 48 C7 44 24 78 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 70 4C 8B E9
 function	MenuModeStartType_ApplyChoice	0x140b88380	0x140b88380	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F1 E8 ?? ?? ?? ?? 48 8B CE
+function	ClubRanking_RankOf	0x140b8abd0	0x140b8abd0	48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83 EC 20 8B B9 E0 2E 00 00
 function	ClubRanking_Find	0x140de2310	0x140de2310	48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 56 41 57 48 83 EC 20 8B A9 E0 2E 00 00
 function	Menu_SelectedChoiceIndex	0x140e3d140	0x140e3d140	48 83 EC 28 4C 8B 81 88 00 00 00 49 8B 80 B0 00 00 00
+function	MLCoachComponent_Get	0x140eabad0	0x140eabad0	48 83 EC 38 48 C7 44 24 20 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 85 C0 75 ?? C7 44 24 40 20 00 00 00
 function	Random_MT_BoundedDraw	0x140ed46c0	0x140ed46c0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 0F 1F 00 48 8B 1F
 function	Random_MT_Refill	0x140ed4a00	0x140ed4a00	4C 8B D1 4C 8D 89 C4 09 00 00 41 BB E3 00 00 00
 function	ComAgent_ClubPlan_TierOf	0x140ee1c40	0x140ee1c40	48 83 EC 28 8B 05 ?? ?? ?? ?? 44 8B C0
@@ -239,6 +242,9 @@ function	PlayerSearch_Layer_NextClubBatch	0x140f9add0	0x140f9add0	48 89 5C 24 10
 function	PlayerSearch_CreateLayerProcesses	0x140f9b000	0x140f9b000	40 55 56 57 41 56 41 57 48 8B EC 48 83 EC 30 48 C7 45 F0 FE FF FF FF 48 89 5C 24 70 44 8B FA
 function	PlayerSearch_BuildLayers	0x140f9bc70	0x140f9bc70	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8D A9 98 01 00 00
 function	PlayerSearch_Index_RefreshIfDue	0x140f9c0f0	0x140f9c0f0	40 53 48 83 EC 20 48 8B D9 48 8D 4C 24 38 E8 ?? ?? ?? ?? 48 8B C8
+function	MLCreation_SortCoaches_Insertion	0x140fa8350	0x140fa8350	48 3B CA 0F 84 ?? ?? ?? ?? 48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 18 FF FF FF
+function	MLCreation_ShuffleCoaches	0x140fa8ea0	0x140fa8ea0	40 53 41 54 41 55 48 83 EC 30 48 8B C2 49 8B D8 48 2B C1 4C 8B E2 4C 8B E9 48 3D F8 02 00 00
+function	MLCreation_PickCoaches	0x140fa9350	0x140fa9350	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 C8 FE FF FF 48 81 EC 10 02 00 00 48 C7 44 24 70 FE FF FF FF
 function	YouthManager_DrawPotential	0x140fabb60	0x140fabb60	40 53 48 83 EC 50 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 48 48 8B 42 2C
 function	YouthManager_PostPlayerLeaves	0x140fabf10	0x140fabf10	88 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B8
 function	MLEvent_Dispatch	0x140faf910	0x140faf910	48 85 D2 0F 84 ?? ?? ?? ?? 41 54 41 56
@@ -321,6 +327,7 @@ function	PlayerRecord_Unpack	0x1412e4c60	0x1412e4c60	40 55 56 57 41 54 41 55 41 
 function	Calendar_PruneDaySlots	0x1412e6e00	0x1412e6e00	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 44 0F B6 35 ?? ?? ?? ??
 function	Calendar_ClearEventSlot	0x1412e8110	0x1412e8110	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B0 00 00 00 E8 ?? ?? ?? ??
 function	Calendar_FillEventSlots	0x1412e8480	0x1412e8480	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 50 48 C7 45 E0 FE FF FF FF 48 89 9C 24 90 00 00 00 E8 ?? ?? ?? ?? 48 8B 78 48
+function	MLCreation_PostSetupJob	0x1412f2ea0	0x1412f2ea0	40 53 48 83 EC 60 48 C7 44 24 28 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 50 48 8B D9 48 8B 0D ?? ?? ?? ?? 48 85 C9 74 ?? E8 ?? ?? ?? ?? 84 C0 74 ?? 48 83 3D ?? ?? ?? ?? 00
 function	Team_ClearRoster	0x1412fd200	0x1412fd200	48 8D 91 9A 02 00 00 41 B9 28 00 00 00
 function	ML_UserMatch_PostFlow	0x1412fd680	0x1412fd680	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 C8 F9 FF FF
 function	ML_DayStep_Outer	0x1413007d0	0x1413007d0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC B8 00 00 00 48 C7 45 0F FE FF FF FF 4C 8B F1
@@ -844,6 +851,7 @@ function	KnockoutDraw_Setup	0x14159df00	0x14159df00	4C 89 44 24 18 48 89 4C 24 0
 function	KnockoutDraw_CountConflictsAndSort	0x14159e9c0	0x14159e9c0	4C 8B DC 57 48 83 EC 40 48 8B 42 08
 function	Competition_Runtime_IndexRow	0x14159ecd0	0x14159ecd0	89 4C 24 08 56 48 83 EC 30 E8 ?? ?? ?? ??
 function	Time_ReadCounter	0x141b34a30	0x141b34a30	48 83 EC 48 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 38 48 83 3D ?? ?? ?? ?? 00
+function	Job_ThreadEntry	0x141b376d0	0x141b376d0	40 53 56 57 41 56 48 83 EC 38 48 C7 44 24 20 FE FF FF FF 48 8B D9
 function	Team_AverageBest11	0x141e5b380	0x141e5b380	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 4C 8D 0D ?? ?? ?? ??
 function	Player_RatingAtPosition	0x141e5b540	0x141e5b540	48 89 5C 24 20 57 48 83 EC 20 33 FF 4C 8D 05 ?? ?? ?? ??
 function	BallPlayer_TierAssignment	0x141fb9fb0	0x141fb9fb0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 E8 FE FF FF FF 48 89 9C 24 C0 00 00 00 48 8B F9

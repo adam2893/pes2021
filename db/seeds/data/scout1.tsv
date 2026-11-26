@@ -3,3 +3,4 @@
 0x140f325a4	site	MLSetup_Scouting_MarkListedPlayers@set_bit17	confirmed	no	Player +0x148 |= 0x20000 (emulated EditData-write trace, probe 65b: 4,368 writes)
 0x140f321a9	site	MLSetup_Scouting_BuildSquadMix@region	confirmed	no	team +0x64C/+0x64E/+0x650 region writes (emulated trace, 555 each)
 0x140f323af	site	MLSetup_Scouting_BuildSquadMix@age_share	confirmed	no	team +0x657 write, the last of the mix (emulated trace)
+0x1436fb9f8	global	MLCoachComponent_Instance	probable	no	the coach component singleton (MLCoachComponent_Get); probe 65b: its +0x2E8 list holds SpecialPlayerList 8 then 7 (21 records)

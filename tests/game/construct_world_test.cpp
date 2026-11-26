@@ -200,7 +200,42 @@ int main() {
         }
       std::printf("squad mixes vs the emulated game: %zu of %zu equal\n", teq, tn);
       CHECK(tn == 555 && teq == tn);
+      // The creation job after MLSetup_Run (FUN_1412F2EA0), with the career's coach (probe 65b: EditData +0x17B54D4 = player 136021):
+      // the generator against the S0 probe 65b logged at BuildSeason entry (probe 65c attributes the 6 draws: Below(21) in Finance_InitClub,
+      // 5 Next in the coach shuffle), and the season figures against the BuildSeason-entry dump.
+      const auto cs = platform::construct_world(v, exe, 101, k.seed, ref, 136021);
+      const bool s0 = cs.rng_s0.s == std::array<uint32_t, 4>{0x2FCD83ADu, 0x6E4686F0u, 0x7A77A25Fu, 0xBD26F325u};
+      std::printf("generator after the creation job, seed %08x: %08x %08x %08x %08x %s (coaches shuffled %zu)\n", k.seed, cs.rng_s0.s[0],
+                  cs.rng_s0.s[1], cs.rng_s0.s[2], cs.rng_s0.s[3], s0 ? "equal to S0" : "DIFFERENT from S0", cs.creation_job.shuffled);
+      CHECK(s0 && cs.s0);
+      std::ifstream fb(std::string(priv) + "/probe65/out/edit65b_bs.bin", std::ios::binary);
+      const std::vector<uint8_t> eb((std::istreambuf_iterator<char>(fb)), {});
+      if (!eb.empty()) {
+        const ml::World bw = platform::load_ml_world(eb);
+        std::printf("season figures vs probe 65b BuildSeason entry: a %d / %d, b %d / %d\n", cs.creation_job.season_a, bw.finance.season_a,
+                    cs.creation_job.season_b, bw.finance.season_b);
+        CHECK(cs.creation_job.season_a == bw.finance.season_a);
+        CHECK(cs.creation_job.season_b == bw.finance.season_b);
+      }
     }
+  }
+  // K6 in the constructor: with the career's coach (a creation setting, EditData +0x17B54D4's id) construct_world reproduces S0 and runs
+  // BuildSeason; probe 52's creation boundary is after BuildSeason's return, so the built fields must equal the dump.
+  {
+    const uint32_t coach = uint32_t(e[0x17B54D8] | e[0x17B54D9] << 8 | e[0x17B54DA] << 16 | uint32_t(e[0x17B54DB]) << 24);
+    const auto cb = platform::construct_world(v, exe, 101, kSeed52, ref, coach);
+    CHECK(cb.ok() && cb.s0);
+    size_t built = 0;
+    for (const auto& s : ml::compare_worlds(ref, cb.world, cb.stand_ins()).fields) {
+      const bool out = s.field.rfind("match.", 0) == 0 || s.field == "calendar.day_matches" || s.field.rfind("competition.", 0) == 0;
+      if (!out || s.field == "competition.next_entrants") continue;
+      ++built;
+      std::printf("probe 52 built by the constructor (coach %u): %-24s %6zu of %6zu equal\n", coach, s.field.c_str(), s.equal, s.compared);
+      // day rows 0 to 364: row 365 is not a day, it overlaps calendar state BuildSeason leaves to K8 (season_creation_test, FINDINGS)
+      if (s.field == "calendar.day_matches") CHECK(s.only_ref == 0 && s.only_got == 0 && s.equal + 1 >= s.compared);
+      else CHECK(s.same());
+    }
+    CHECK(built > 10);
   }
   // Perturbation 1: a constructed field (player.age) changed in the base must not reach the constructed World.
   {

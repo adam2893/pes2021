@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "ml/career_budgets.h"
+#include "ml/creation_job.h"
 #include "ml/career_players.h"
 #include "ml/career_teams.h"
 #include "ml/regulation_table.h"
@@ -44,6 +45,10 @@ CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& 
 
 // The load-time regulation table (ml::build_regulation_table over CompetitionRegulation, Competition, CompetitionKind and
 // CompetitionEntry.bin with the exe's regulation rules).
+// The Master League coach pool FUN_140FA9350 picks from (ml/creation_job.h): SpecialPlayerAssignment kinds 9 then 8, each in id order,
+// with their Player.bin ages.
+pes::ml::CoachPool career_coach_pool(const pes::vfs::Vfs& vfs);
+
 std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe);
 
 // The stadium ids Stadium_BuildAvailableSet (0x1414FEB50) reads from common/etc/data_st_list.bin: bits 0-15 of each u32 entry (the

@@ -15,7 +15,9 @@
 #include "ml/career_population.h"
 #include "ml/career_growth.h"
 #include "ml/dev_pass.h"
+#include "ml/finance.h"
 #include "ml/regulation_setup.h"
+#include "ml/season_creation.h"
 #include "ml/squad_meter.h"
 #include "ml/venue_table.h"
 #include "pc/career_budgets.h"
@@ -59,7 +61,8 @@ const std::map<std::string, std::string>& replaced_by() {
 
 }  // namespace
 
-ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base) {
+ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base,
+                                 uint32_t coach) {
   ConstructedWorld c;
   pes::ml::World& w = c.world;
 
@@ -192,6 +195,24 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   } else {
     c.issues.push_back("player-search tables incomplete: the scouting pass not run");
   }
+  // The creation job after Competition_MLSetup_Run returns (FUN_1412F2EA0, game kind 9): Finance_InitClub's Below(21), then the coach
+  // picks (ml/creation_job.h). The season figures and picks are kept beside the World: the finance group stays dump-sourced (K8).
+  if (coach != 0) {
+    int rank_pos = -1;  // the user club's club-ranking entry +4: its rank, the table being in rank order
+    for (size_t i = 0; i < w.club_ranking.size(); ++i) if (w.club_ranking[i] == user_handle) rank_pos = int(i) + 1;
+    // +0x1798B80, the club's fan count, as Club_FanCount (ml::fan_counter) gives it for the constructed user squad (no draw: season_b only)
+    uint32_t fans = 0;
+    if (const pes::ml::Team* u = w.user_team()) {
+      std::vector<uint32_t> f13c;
+      for (uint32_t i : u->roster) f13c.push_back(w.players[i].f13c);
+      const auto rb = w.club_rank_byte.find(u->handle);
+      fans = pes::ml::fan_counter(rb != w.club_rank_byte.end(), rb != w.club_rank_byte.end() ? rb->second : 0, std::move(f13c));
+    }
+    c.creation_job = pes::ml::run_creation_job(career_coach_pool(vfs), coach, rank_pos, fans, rng);
+    c.s0 = c.ok();
+  } else {
+    c.notes.push_back("no coach given: the creation job (FUN_1412F2EA0) is not run, so the generator is not BuildSeason's S0");
+  }
   c.rng = rng;
 
   // provenance of the constructed groups. The stages' stand-in sets, minus what a later stage has built (K3 squads and loans, K4 formations).
@@ -256,6 +277,21 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     c.notes.push_back("finance.level " + std::to_string(base.finance.level) + " is a user setting taken from the base World (K8)");
   } else {
     c.notes.push_back("budgets not computed (exe not pinned or a file missing): finance.transfer and finance.wage stay dump-sourced");
+  }
+  // 7. K6: Competition_Season_BuildSeason at creation (ml::run_creation_build) from the constructor's own S0, on empty match and day
+  //    tables (they are empty at the game's BuildSeason entry). Only when S0 holds: without the coach the generator is not S0.
+  c.rng_s0 = rng;
+  if (c.s0) {
+    pes::ml::MlTables bt_tables = tables;
+    const auto db = vfs.read("common/etc/pesdb/Derby.bin");
+    bt_tables.derbies = pes::pesdb::parse_derbies(db.data(), db.size());
+    w.matches.clear();
+    w.day_matches.assign(366, {});  // the day table's 366 rows, every count 0
+    c.build = pes::ml::run_creation_build(w, bt_tables, rng, int(w.year));
+    c.rng = rng;
+    for (auto& [f, src] : c.provenance)
+      if (f.rfind("match.", 0) == 0 || f == "calendar.day_matches") src = Source::Derived;
+    c.notes.push_back("BuildSeason run from the constructor's S0: match and day tables built (K6)");
   }
   for (const auto& [f, src] : c.provenance)
     if (src == Source::Dump) {

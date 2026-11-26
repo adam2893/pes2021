@@ -158,6 +158,35 @@ int main() {
     CHECK(pes::match::captain_score(25, 0, 0, 0, 0) == 40 && pes::match::captain_score(33, 50, 7, 1, 1) == 92,
           "captain_score: %d %d", pes::match::captain_score(25, 0, 0, 0, 0), pes::match::captain_score(33, 50, 7, 1, 1));
   }
+  {  // 9: MLTransfer_PhaseAfterMove (0x140F17A60) on every phase, and through the World removal
+    for (int ph = 0; ph < 23; ++ph)
+      for (int bucket = 0; bucket < 4; ++bucket) {
+        pes::team::DevSamplePlayer d;
+        d.phase = ph;
+        d.bucket = bucket;
+        d.progress = 77;
+        d.phase_mark = 1;
+        phase_after_move(d);
+        const bool reset = ph == 1 || ph == 2 || ph == 0x12;
+        CHECK(d.phase == (ph == 1 || ph == 2 ? 0 : ph == 0x12 ? 0xD : ph) && d.bucket == (reset ? 0 : bucket), "phase %d bucket %d -> %d %d", ph, bucket, d.phase, d.bucket);
+        CHECK(d.progress == 77 && d.phase_mark == 1, "phase %d: progress and mark untouched", ph);
+      }
+    World w;
+    w.players.resize(3);
+    w.dev.resize(3);
+    Team club;
+    club.handle = 0x4000;
+    club.kind = 1;
+    club.roster = {0, 1};
+    club.slots.fill(0xFF);
+    club.slots[0] = 0; club.slots[1] = 1;
+    w.dev[0].phase = 0x12; w.dev[0].bucket = 2;
+    w.dev[1].phase = 6;    w.dev[1].bucket = 3;
+    w.dev[2].phase = 1;    w.dev[2].bucket = 1;
+    CHECK(roster_remove(w, club, 0, kRt) && w.dev[0].phase == 0xD && w.dev[0].bucket == 0, "a removed 0x12 player becomes 0xD: %d", w.dev[0].phase);
+    CHECK(w.dev[1].phase == 6 && w.dev[1].bucket == 3, "a player who stays is untouched");
+    CHECK(!roster_remove(w, club, 2, kRt) && w.dev[2].phase == 1 && w.dev[2].bucket == 1, "a failed removal resets nothing");
+  }
   std::puts(fails ? "FAILED" : "squad ok");
   return fails ? 1 : 0;
 }

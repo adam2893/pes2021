@@ -24,6 +24,7 @@
 #include <array>
 #include <cstdint>
 
+#include "ml/dev_phase.h"
 #include "ml_day.h"
 
 namespace pes::ml {
@@ -131,6 +132,7 @@ inline bool roster_remove(World& w, Team& t, uint32_t player, const pes::team::R
   if (!remove_and_repair(w, t, player, rating)) return false;
   if (g_remove_observer) g_remove_observer(w, before, t, player);
   if (is_club_team(t) && player < w.players.size()) w.players[player].team0 = kNoTeamSlot;
+  if (player < w.dev.size()) phase_after_move(w.dev[player]);  // every caller is a transfer-manager move or departure (ml/dev_phase.h)
   return true;
 }
 inline void roster_add(World& w, Team& t, uint32_t player) {

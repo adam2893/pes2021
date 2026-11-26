@@ -23,7 +23,7 @@ namespace world_state {
 
 #if defined(__APPLE__) && defined(__aarch64__)
 static_assert(sizeof(pes::ml::Player) == 112, "Player changed: serialise the new field in put(Player) and update this size");
-static_assert(sizeof(pes::ml::Team) == 120, "Team changed: serialise the new field in put(Team) and update this size");
+static_assert(sizeof(pes::ml::Team) == 128, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
 static_assert(sizeof(pes::ml::World) == 1272, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 664, "Finance changed: serialise the new field in put(Finance) and update this size");
@@ -61,12 +61,13 @@ inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
 inline void put_dev_bytes(Writer& w, const pes::team::DevSamplePlayer& d) { w.arr_i(d.pairs); w.i(d.phase_mark); }
-// Team fields, 15 in all: 14 here, captain in put_captain (its own component, team_captain). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
+// Team fields, 18 in all: 14 here, captain in put_captain (its own component, team_captain), the squad mix's three in put_mix (team_mix). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
   w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.pos); w.arr_i(t.slots);
 }
 inline void put_captain(Writer& w, const pes::ml::Team& t) { w.i(t.captain); }
+inline void put_mix(Writer& w, const pes::ml::Team& t) { w.arr_i(t.mix_region); w.arr_i(t.mix_region_share); w.arr_i(t.mix_age_share); }
 inline void put_squad(Writer& w, const pes::ml::World& W, const pes::ml::Team& t) { w.i(int64_t(t.roster.size())); for (uint32_t i : t.roster) w.i(int64_t(pes::ml::squad_ref(W, i))); }
 inline void put(Writer& w, const pes::ml::Match& m) {
   w.i(m.record); w.i(m.reg); w.i(m.round); w.i(m.date); w.i(m.home); w.i(m.away);
@@ -102,6 +103,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }
   { Writer& w = comp("team_squad"); for (const auto& t : W.teams) put_squad(w, W, t); }
   { Writer& w = comp("team_captain"); for (const auto& t : W.teams) put_captain(w, t); }
+  { Writer& w = comp("team_mix"); for (const auto& t : W.teams) put_mix(w, t); }
   { Writer& w = comp("matches"); w.i(int64_t(W.matches.size())); for (const auto& m : W.matches) put(w, m); }
   { Writer& w = comp("finance"); put(w, W.finance); }
   {

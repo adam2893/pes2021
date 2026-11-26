@@ -101,6 +101,11 @@ struct Team {
   uint8_t captain = 0xFF;           // formation +0x251: the captain's roster index (0xFF = none). Set by the team loader from PlayerAssignment
                                     // (career_squads.h file_captain), renumbered by a removal like the slots, re-picked by every lineup select
                                     // (match::lineup_captain, Lineup_FinaliseA)
+  // The squad mix (team +0x64C..+0x657, scout/squad_mix.h): the three most common player regions (+0x144; 0xFFFF = none) with their
+  // shares in percent, and the shares of players under 24, 24 to 29 and 30 or over.
+  std::array<uint16_t, 3> mix_region{0xFFFF, 0xFFFF, 0xFFFF};
+  std::array<uint8_t, 3> mix_region_share{};
+  std::array<uint8_t, 3> mix_age_share{};
 };
 
 // A side that plays as a club: the game's own team type fields (+0x41C kind 0 = none; +0x420 bits 26..28 set = national and special sides;
@@ -250,7 +255,15 @@ struct GrowthTables {
   bool loaded = false;
 };
 
+// The CPU player search's layers (scout/search_layers.h): one 7-byte row per layer, {club-ranking byte low, high, five batch sizes by
+// difficulty}, layers 0..3 (the exe's PlayerSearch_LayerRows).
+struct SearchLayerTables {
+  std::array<std::array<uint8_t, 7>, 4> rows{};
+  bool loaded = false;
+};
+
 struct MlTables {
+  SearchLayerTables search;
   RenewTables renew;
   GrowthTables growth;
   pes::team::RatingTables rating;

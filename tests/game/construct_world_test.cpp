@@ -24,6 +24,7 @@
 #include "ml/regulation_setup.h"
 #include "pc/construct_world.h"
 #include "pc/editdata.h"
+#include "scout/club_plan.h"
 #include "vfs/vfs.h"
 
 using namespace pes;
@@ -154,9 +155,9 @@ int main() {
     for (const Case& k : {Case{0x00144609u, {0x15E1BB7Cu, 0xFAC51471u, 0x9E42F015u, 0x37C4C764u}},
                           Case{0x0003CE68u, {0x3F982801u, 0xBE7DCA10u, 0x891376E2u, 0x12B10FF2u}}}) {
       const auto cg = platform::construct_world(v, exe, 101, k.seed, ref);
-      const bool same = cg.rng.s == k.want;
-      std::printf("generator after FUN_1412E2F50, seed %08x: %08x %08x %08x %08x %s\n", k.seed, cg.rng.s[0], cg.rng.s[1], cg.rng.s[2],
-                  cg.rng.s[3], same ? "equal" : "DIFFERENT");
+      const bool same = cg.rng_growth.s == k.want;
+      std::printf("generator after FUN_1412E2F50, seed %08x: %08x %08x %08x %08x %s\n", k.seed, cg.rng_growth.s[0], cg.rng_growth.s[1],
+                  cg.rng_growth.s[2], cg.rng_growth.s[3], same ? "equal" : "DIFFERENT");
       CHECK(same);
       if (k.seed != 0x0003CE68u) continue;
       // probe 65b's EditData at MLSetup_TransferSteps_Run entry (after FUN_1412E2F50): every record's growth word, by player id
@@ -171,6 +172,34 @@ int main() {
         if (const auto it = want.find(p.id30); p.id30 && it != want.end()) { ++n; eq += it->second == p.growth; }
       std::printf("growth words vs probe 65b (TransferSteps entry): %zu of %zu equal\n", eq, n);
       CHECK(n == tw.players.size() && eq == n);
+      // MLSetup_TransferSteps_Run's scouting pass: the generator against probe 65b's log after FUN_140F31E50 (run65b.log boundary 34), and
+      // the listing bits and squad mixes against the emulated game's EditData at TransferSteps' end (spec_transfersteps.py, scout_test).
+      const bool after = cg.rng.s == std::array<uint32_t, 4>{0x9767AA4Cu, 0x52074700u, 0x5A877F54u, 0x8C19BA6Eu};
+      std::printf("generator after FUN_140F31E50, seed %08x: %08x %08x %08x %08x %s\n", k.seed, cg.rng.s[0], cg.rng.s[1], cg.rng.s[2],
+                  cg.rng.s[3], after ? "equal" : "DIFFERENT");
+      CHECK(after);
+      std::ifstream fo(std::string(priv) + "/probe65/out/emu65b_ts_out.bin", std::ios::binary);
+      const std::vector<uint8_t> eo((std::istreambuf_iterator<char>(fo)), {});
+      if (eo.empty()) { std::printf("probe 65b emulated TransferSteps end missing: listing check skipped\n"); continue; }
+      const ml::World ow = platform::load_ml_world(eo);
+      std::map<uint32_t, uint32_t> listed;
+      for (const auto& p : ow.players) if (p.id30) listed[p.id30] = p.f148 & 0x60000;
+      size_t ln = 0, leq = 0;
+      for (const auto& p : cg.world.players)
+        if (const auto it = listed.find(p.id30); p.id30 && it != listed.end()) { ++ln; leq += it->second == (p.f148 & 0x60000); }
+      std::printf("listing bits (+0x148 bits 17, 18) vs the emulated game: %zu of %zu equal\n", leq, ln);
+      CHECK(ln == listed.size() && leq == ln);
+      std::map<uint32_t, const ml::Team*> oteam;
+      for (const auto& t : ow.teams) oteam[t.handle] = &t;
+      size_t tn = 0, teq = 0;
+      for (const auto& t : cg.world.teams)
+        if (const auto it = oteam.find(t.handle); it != oteam.end() && scout::agent_club(t)) {
+          ++tn;
+          teq += t.mix_region == it->second->mix_region && t.mix_region_share == it->second->mix_region_share &&
+                 t.mix_age_share == it->second->mix_age_share;
+        }
+      std::printf("squad mixes vs the emulated game: %zu of %zu equal\n", teq, tn);
+      CHECK(tn == 555 && teq == tn);
     }
   }
   // Perturbation 1: a constructed field (player.age) changed in the base must not reach the constructed World.

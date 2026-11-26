@@ -1,0 +1,124 @@
+#include "scout/club_plan.h"
+
+#include <algorithm>
+
+#include "team/rating.h"
+
+namespace pes::scout {
+namespace {
+
+std::array<int32_t, pes::team::kGetters> getters_of(const ml::World& w, uint32_t idx) {
+  std::array<int32_t, pes::team::kGetters> g;
+  std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+  return g;
+}
+
+// Under the weakest starter `low` of a position: 0x80 more than 10 under, 0x10 5 to 10 under, 8 within 5 (FUN_140F5D030's ladder).
+uint32_t under(int rating, int low) {
+  if (rating < low && rating < low - 5) return low - 10 <= rating ? kBelowCover : kSurplus;
+  return kCover;
+}
+
+}  // namespace
+
+int ranking_byte(const ml::World& w, uint32_t handle) {
+  const auto it = w.club_rank_byte.find(handle);
+  if (it != w.club_rank_byte.end()) return it->second;
+  if (w.club_ranking.empty()) return 0;
+  const auto first = w.club_rank_byte.find(w.club_ranking.front());
+  return first != w.club_rank_byte.end() ? first->second : 0;
+}
+
+bool agent_club(const ml::Team& tm) {
+  const uint32_t id = tm.handle >> 14;
+  return tm.handle != 0xFFFFFFFFu && !tm.non_club && id != 0x136B && id != 0x1409;
+}
+
+ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team) {
+  const ml::Team& tm = w.teams[team];
+  ClubPlan p;
+  p.team = tm.handle;
+  p.low.fill(0x6D);
+  // ComAgent_ClubPlan_BuildSquad: every squad ref inside the count (the roster), its first formation slot, ratings and fields.
+  for (size_t k = 0; k < tm.roster.size(); ++k) {
+    const uint32_t idx = tm.roster[k];
+    if (idx >= w.players.size()) continue;
+    PlanEntry e;
+    e.player = idx;
+    if (k < 40)
+      for (size_t s = 0; s < 40; ++s) if (tm.slots[s] == k) { e.slot = uint8_t(s); break; }
+    const auto g = getters_of(w, idx);
+    e.rating = uint8_t(pes::team::position_rating(g, t.rating, 0xD, 2));
+    e.reg_pos = g[0];
+    if (e.slot < 11) e.slot_pos = tm.pos[e.slot];
+    e.age = w.dev[idx].f[0x2D] & 0xFF;
+    p.squad.push_back(e);
+  }
+  if (p.squad.empty()) return p;
+  p.tier = uint8_t(ranking_byte(w, tm.handle));
+  // ComAgent_ClubPlan_CountFormationPositions: the formation's 11 positions.
+  for (uint8_t pos : tm.pos) if (pos < 13) ++p.starters_at[pos];
+  // FUN_140F5E120 (outside the kind-9 special team, which the setup's callers never plan): the starters are the entries with a slot < 11.
+  // ComAgent_ClubPlan_BuildRatings: the lowest starter rating per slot position and the starters' average.
+  uint32_t sum = 0, count = 0;
+  for (const PlanEntry& e : p.squad) {
+    if (e.slot >= 11) continue;
+    const int r = pes::team::position_rating(getters_of(w, e.player), t.rating, e.slot_pos, 2) & 0xFF;
+    if (e.slot_pos < 13) p.low[size_t(e.slot_pos)] = uint8_t(std::min<int>(p.low[size_t(e.slot_pos)], r));
+    sum += uint32_t(r);
+    ++count;
+  }
+  const size_t fb = size_t(p.tier) * 2;
+  p.average = count == 0 || sum < 0x28 ? (fb < t.renew.avg_fallback.size() ? t.renew.avg_fallback[fb] : 0) : uint8_t(sum / count);
+  // FUN_140F5DF70 with FUN_140F5D030.
+  for (PlanEntry& e : p.squad) {
+    if (p.average + 5 <= e.rating) e.flags |= kAboveAverage;
+    if (e.slot < 11) {
+      e.flags |= kStarter;
+    } else if (e.reg_pos >= 0 && e.reg_pos < 13 && p.starters_at[size_t(e.reg_pos)] != 0) {
+      e.flags |= under(e.rating, p.low[size_t(e.reg_pos)]);
+    } else {
+      // No starter at his registered position: the best place among the positions he can play that have a starter (the last of equals).
+      const auto g = getters_of(w, e.player);
+      uint32_t best = kSurplus;
+      for (int pos = 0; pos < 13; ++pos) {
+        if (p.low[size_t(pos)] >= 0x6D || pes::team::position_flag(g, pos) == 0) continue;
+        const int r = pes::team::position_rating(g, t.rating, pos, 2) & 0xFF;
+        const uint32_t c = r < p.low[size_t(pos)] ? under(r, p.low[size_t(pos)]) : kStarter;
+        if (c <= best) best = c;
+      }
+      e.flags |= best == kStarter ? kCover : best;
+    }
+    if (e.age < 20) e.flags |= e.rating > 0x40 ? kYoungAbove : kYoung;
+    if (e.flags > kSurplus) e.flags &= ~uint32_t(kSurplus);
+  }
+  return p;
+}
+
+uint32_t listing_bits(uint32_t flags) {
+  uint32_t b = 0;
+  if (flags & 0xD0) b |= 0x20000;
+  if ((flags & 0x50) || ((flags & 0x20) && (flags & 0x08))) b |= 0x40000;
+  return b;
+}
+
+size_t mark_listed_players(ml::World& w, const ml::MlTables& t) {
+  size_t changed = 0;
+  for (size_t k = 0; k < w.teams.size(); ++k) {
+    const ml::Team& tm = w.teams[k];
+    // shortcut: +0x41D != 0 is read as "not the user's" (the World keeps user = +0x41D != 0xFF; a single-player career's user club holds 0),
+    // revisit for a multi-user career.
+    if (!agent_club(tm) || tm.roster.empty() || tm.user) continue;
+    for (const PlanEntry& e : build_club_plan(w, t, k).squad) {
+      ml::Player& pl = w.players[e.player];
+      const uint32_t before = pl.f148;
+      const uint32_t bits = listing_bits(e.flags);
+      pl.f148 |= bits;
+      pl.f14a |= bits >> 16;  // the same bytes: +0x14A is +0x148's third byte
+      if (pl.f148 != before) ++changed;
+    }
+  }
+  return changed;
+}
+
+}  // namespace pes::scout

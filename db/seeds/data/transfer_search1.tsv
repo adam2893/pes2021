@@ -6,7 +6,7 @@
 0x1427fd470	table	PlayerSearch_Tries_Coin	probable	no	try kinds 8, 9, 10, 11, 12, 13: the kinds whose pool entries each draw a coin flip in PlayerSearch_CoinFlipFilter; used by the layer-4 criteria with 6 tries (2026-11-15)
 0x1427f5a68	table	PlayerSearch_TierRatingBand	probable	no	by the plan's tier byte (plan+4) a (minimum, maximum) rating byte pair: (40,80) x3, (60,86) x3, (65,89) x2, (70,109) x2 (2026-11-15)
 0x1427f5a90	table	PlayerSearch_TierFieldMax	probable	no	by tier byte: 4,4,4,5,5,5,6,6,7,7; sets the upper bounds ctx+0x6C6/0x6C7 in two criteria setters (2026-11-15)
-0x1427fa4ba	table	PlayerSearch_LayerBatchSize	probable	no	clubs handed out per layer call: row of 7 bytes per layer indexed by edit byte +0x1789485: 2,2,3,4,4,6,7 | 2,4,6,7,8,3,5 | 3,5,3,6,9,10,12 ... (partly read) (2026-11-15)
+0x1427fa4ba	table	PlayerSearch_LayerBatchSize	probable	no	clubs handed out per layer call: bytes 2..6 of each 7-byte row of PlayerSearch_LayerRows (0x1427FA4B8), by edit byte +0x1789485: layer 0 2,2,3,4,4; layer 1 2,4,6,7,8; layer 2 3,6,9,10,12; layer 3 6,10,12,14,16 (corrected 2026-11-26: the earlier reading ran across rows)
 0x142978f90	table	PlayerSearch_PositionIdxToFieldTable	confirmed	no	13 u32: 13, 10, 11, 12, 6, 7, 8, 9, 5, 3, 4, 2, 1 read from the exe (2026-11-15)
 0x140fb29a0	site	ComAgent_TopUpPositions@Below3	probable	no	Below(3) that adds one to a position quota of 1..3 when defenders are under 4; 2 draws on probe 48 day 180 (2026-11-15)
 0x140fb29e2	site	ComAgent_TopUpPositions@Below5	probable	no	Below(5) quota draw for positions 4..8 when under 5; 6 draws on probe 48 day 180 (2026-11-15)

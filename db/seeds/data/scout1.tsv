@@ -1,0 +1,5 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1427fa4b8	table	PlayerSearch_LayerRows	probable	no	4 rows of 7 bytes: club-ranking byte band (low, high) then five batch sizes by difficulty (edit +0x1789485): [8,9] 2,2,3,4,4 | [6,7] 2,4,6,7,8 | [3,5] 3,6,9,10,12 | [0,2] 6,10,12,14,16; read by PlayerSearch_Layer_BuildClubList and PlayerSearch_Layer_NextClubBatch (row + 2) (2026-11-26)
+0x140f325a4	site	MLSetup_Scouting_MarkListedPlayers@set_bit17	confirmed	no	Player +0x148 |= 0x20000 (emulated EditData-write trace, probe 65b: 4,368 writes)
+0x140f321a9	site	MLSetup_Scouting_BuildSquadMix@region	confirmed	no	team +0x64C/+0x64E/+0x650 region writes (emulated trace, 555 each)
+0x140f323af	site	MLSetup_Scouting_BuildSquadMix@age_share	confirmed	no	team +0x657 write, the last of the mix (emulated trace)

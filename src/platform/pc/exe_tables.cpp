@@ -339,6 +339,13 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       t.growth.loaded = true;
     }
   }
+  {  // PlayerSearch_LayerRows (0x1427FA4B8): 4 rows of 7 bytes (scout/search_layers.h)
+    const std::string r = pe_read(exe, 0x1427FA4B8, 4 * 7);
+    if (r.size() == 4 * 7) {
+      for (size_t l = 0; l < 4; ++l) for (size_t j = 0; j < 7; ++j) t.search.rows[l][j] = uint8_t(r[7 * l + j]);
+      t.search.loaded = true;
+    }
+  }
   t.roll = read_young_roll_table(exe);
   t.pe = read_player_event_tables(exe);
   t.boost = read_boost_phase_table(exe);

@@ -182,6 +182,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     tm.tier = int(u32(e, t + 0x63C) >> 5 & 0xF);
     tm.country = u16(e, t + 0x418);
     tm.stadium = u16(e, t + 0x294);
+    for (size_t k = 0; k < 3; ++k) {  // the squad mix (scout/squad_mix.h)
+      tm.mix_region[k] = u16(e, t + 0x64C + 2 * k);
+      tm.mix_region_share[k] = e[t + 0x652 + k];
+      tm.mix_age_share[k] = e[t + 0x655 + k];
+    }
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
     for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];

@@ -29,8 +29,9 @@ Source of the field list: `construct_world_test` on probe 52 (2026-11-25, after 
        FUN_1413269F0 (kind 10), `Club_FanCount_Reader`, FUN_14132E0D0 (kind 9), `ML_Condition_UpdateDay`, FUN_1415869D0 (kind 9) and
        `MLSetup_RebuildLineupsByKind` (not read, except the lineup rebuild, K4).
 5. Message plumbing (FUN_140EEEBB0, FUN_140EEECC0, FUN_140EEAC50, FUN_140F16A50).
-6. `MLSetup_TransferSteps_Run` 0x140F68300: `MLTransfer_LoanReturns_Run` (K7, ported), then 0x140F0A230, 0x140F1DEB0 and 0x140F31E50
-   (not read).
+6. `MLSetup_TransferSteps_Run` 0x140F68300: `MLTransfer_LoanReturns_Run` (K7, ported), then 0x140F0A230 and 0x140F1DEB0 (not read; no
+   draw and run before the scouting pass in probe 65b's emulation), then `MLSetup_TransferSteps_Scouting` 0x140F31E50 (**built 2026-11-26**,
+   `src/game/scout`: listing bits, squad mixes, the player search's four layer shuffles; exact on probe 65b, emulated and constructed).
 7. `Competition_MLSetup_CollectPlayersKind8`, FUN_14126FF30, `Competition_MLSetup_BuildTeams`, `Competition_RegulationTable_RebuildFromList`.
 8. Then BuildSeason (K6, ported as `ml::run_creation_build`; exact on probes 58 and 60 from the probe log's S0).
 
@@ -62,7 +63,8 @@ World is decided.
 | `player.morale` | 55 (placeholder: the commonest value) | not traced | unknown |
 | `player.growth`, `player.age_adj` | **built 2026-11-26** (`ml/career_growth`): exact on probes 52 and 65b | `Player_CreationGrowthWord` (FUN_1412DBE20) | one Below(100) per record |
 | user-club training table (+0x1676324 + 0x493EC), its eviction rule, the +0x186A4 words | not in the World; the training draws are consumed exactly | `MLUser_Player_InitTraining`, `MLUser_TrainingTable_Allocate`, `Player_InitWord186A4` | 1,553 (training) |
-| `player.f14a`, `player.f148` (the transfer and loan list flags, +0x148 byte 2) | 0 | likely the TransferSteps passes | unknown |
+| `player.f14a`, `player.f148` (the transfer and loan list flags, +0x148 byte 2) | bits 17 and 18 (= f14a bits 1 and 2) **built 2026-11-26** (`scout/club_plan`): 17,289 of 17,289 against probe 65b's emulated setup; the other bits of both words stay stand-ins (their writers are not traced) | `MLSetup_Scouting_MarkListedPlayers` (bits 17, 18) | none |
+| the player search's layer lists (agent heap state: four shuffled lists and cursors) | `ConstructedWorld::search_layers`, not in the World | `PlayerSearch_Layer_BuildClubList`; the cursors after the four batches (FUN_140F9C0A0) and whether a save keeps the lists are not established | 550 (the shuffles) |
 | `dev.user_club` | not set | not traced (31 players differ: the user squad) | unknown |
 
 ## 4. Generator
@@ -121,6 +123,18 @@ World is decided.
   handling of the pair bytes and the mark; the remaining readers and writers of the new fields (FINDINGS 2026-11-26).
 - Moved to K9 (Original Lineup): the 0x14/0x15 specials and the random 0x16 pick (gates 0x14132A71E, 0x14132A8B4).
 - National team captains depend on K4; club captains do not, and the phase pass reads only club captains.
+
+### Scouting pass: status and open items (2026-11-26)
+
+- Built: `MLSetup_TransferSteps_Scouting` (FUN_140F31E50) in `src/game/scout`: listing bits, squad mixes (`team_mix` state component,
+  C2 baseline updated with approval; previous kept as `state5_c2_pre_team_mix.tsv`), the four layer shuffles. Exact on probe 65b,
+  emulated and constructed.
+- Tracked, not established: the layer lists' cursors after the four batches (FUN_140F9C0A0) and whether a save keeps the lists (agent
+  heap state; `ConstructedWorld::search_layers` only); the other bits of `player.f148` and `player.f14a` (stand-ins); the passes
+  0x140F0A230 and 0x140F1DEB0 (no draw, not read; their EditData writes not yet diffed).
+- S1b behavioural correction (separate, needs independent verification and baseline approval): align the renewal's
+  `ml::club_plan_tiers` with `scout::build_club_plan` (the bench grade against the lowest starter at the registered position, or the best
+  playable position, not the squad average; an unranked club's tier from the ranking table's first entry, not 0).
 
 ## 6. Offline reads, in dependency order
 

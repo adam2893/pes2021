@@ -1,0 +1,9 @@
+# struct	offset	size	name	type	confidence	evidence
+TeamRecord	0x64c	0x6	mix_region	u16[3]	probable	MLSetup_Scouting_BuildSquadMix: the three most common player regions (+0x144), 0xFFFF none (scout_test exact, 2026-11-26)
+TeamRecord	0x652	0x3	mix_region_share	u8[3]	probable	their shares in percent of the squad count (truncated)
+TeamRecord	0x655	0x3	mix_age_share	u8[3]	probable	shares of players under 24, 24 to 29, 30 or over
+ClubPlan	0x4	0x1	tier	u8	probable	the club-ranking byte +0xE (ComAgent_ClubPlan_Build)
+ClubPlan	0x188	0xd	starters_at	u8[13]	probable	starters per formation position
+ClubPlan	0x195	0xd	low	u8[13]	probable	the lowest starter rating per formation position (0x6D none)
+ClubPlan	0x1a2	0x1	average	u8	probable	the starters' average rating (tier fallback 0x1427F5A68)
+ClubPlanEntry	0x1c	0x4	flags	u32	probable	2 above average, 4 starter, 8 cover, 0x10 5-10 under, 0x20 young over 0x40, 0x40 young, 0x80 surplus

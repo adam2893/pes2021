@@ -4,6 +4,8 @@
 #include <utility>
 
 #include "formats/pesdb/pesdb.h"
+#include "scout/club_plan.h"
+#include "scout/squad_mix.h"
 #include "ml/calendar_fill.h"
 #include "ml/career_formations.h"
 #include "ml/career_squads.h"
@@ -152,7 +154,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   else c.issues.push_back("growth tables incomplete: growth words not built");
   if (!pes::ml::creation_training_draws(w, rng))
     c.issues.push_back("more than 82 players for the user club's training table: the game's eviction is not ported");
-  c.rng = rng;
+  c.rng_growth = rng;
   std::vector<uint32_t> user_before;
   if (const pes::ml::Team* u = w.user_team()) user_before = u->roster;
   c.squads = pes::ml::return_expired_loans(w.players, w.teams, rosters, cs.season_start);
@@ -179,6 +181,18 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   c.formations = pes::ml::build_creation_formations(w, fin);
   if (c.formations.roster_mismatch)
     c.issues.push_back(std::to_string(c.formations.roster_mismatch) + " club rosters differ from the formation replay's");
+
+  // MLSetup_TransferSteps_Run's last pass, FUN_140F31E50 (its first three passes draw nothing): the club plans' listing bits
+  // (FUN_140F32470), the squad mixes (FUN_140F31EF0), then the player search's layer lists, each shuffled (FUN_140F31E80); its four
+  // batches draw nothing and write no EditData.
+  if (tables.search.loaded && tables.renew.loaded) {
+    pes::scout::mark_listed_players(w, tables);
+    pes::scout::build_squad_mixes(w);
+    c.search_layers = pes::scout::build_search_layers(w, tables.search, rng);
+  } else {
+    c.issues.push_back("player-search tables incomplete: the scouting pass not run");
+  }
+  c.rng = rng;
 
   // provenance of the constructed groups. The stages' stand-in sets, minus what a later stage has built (K3 squads and loans, K4 formations).
   std::set<std::string> stand = bp.provisional;

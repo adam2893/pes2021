@@ -322,8 +322,37 @@ class Emu:
         if self.file_data.find(addr): self.file_data.remove_range(addr, addr + size)
 
     def _on_unmapped(self, uc, acc, addr, size, val, ud) -> bool:
+        md = getattr(self, 'minidump', None)
+        if md is not None:
+            pg = addr // PAGE * PAGE
+            pieces = md.ranges_in(pg, pg + PAGE)
+            if pieces:  # map the page from the dump; bytes of it the dump lacks stay unknown (a read of one stops the run)
+                self._map(pg, PAGE)
+                covered = pg
+                for va, n in pieces:
+                    if va > covered: self.unknown.add(covered, va, 'minidump: not captured')
+                    self.mu.mem_write(va, md.read(va, n))
+                    covered = va + n
+                if covered < pg + PAGE: self.unknown.add(covered, pg + PAGE, 'minidump: not captured')
+                if not self.regions.find(pg): self.regions.add(pg, pg + PAGE, 'minidump')
+                if not self.track: self._install_range_hooks()
+                return True
+            self._halt('unmapped access at %#x (rip %#x): not captured in the minidump' % (addr, uc.reg_read(UC_X86_REG_RIP)))
+            return False
         self._halt('unmapped access at %#x (rip %#x)' % (addr, uc.reg_read(UC_X86_REG_RIP)))
         return False
+
+    def attach_minidump(self, md) -> None:
+        """Back every address the emulator has not mapped with a minidump (minidump.Minidump), page by page on first access. The exe's
+        own sections stay mapped from the file; overlay a runtime range from the dump with load_from_minidump. An address the dump does
+        not hold stops the run with that reason."""
+        self.minidump = md
+        self.provenance['minidump'] = 'unmapped memory from %s on demand' % md.path
+
+    def load_from_minidump(self, va: int, n: int, name: str) -> None:
+        """Overlay [va, va + n) from the attached minidump as a capture (for example .data and .bss at the dump's moment). Raises
+        minidump.MissingMemory when any byte is not captured."""
+        self.load(name, va, self.minidump.read(va, n))
 
     def _on_block(self, uc, addr, size, ud) -> None:
         self._count += 1

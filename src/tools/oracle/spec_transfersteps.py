@@ -215,6 +215,31 @@ def main() -> None:
             after = e.read(first, 4 * n) if n else b''
             f.write('%#x %#x %d %d %s %s\n' % (ret, first, n, before, data.hex(), after.hex()))
             print('  from %#x: %d elements at %#x, generator calls before %d' % (ret, n, first, before))
+    if '--daystep' in sys.argv and r.ok:
+        # Diagnostic continuation (2026-11-26): ML_DayStep_Outer's MLMode_DailyComponentsStep (0x140F67630, called at 0x141300A2D before
+        # the EventDriver call that reaches BuildSeason), on the memory MLSetup_TransferSteps_Run leaves. Its component comes through a weak
+        # handle: FUN_140F16A50(&h) (global 0x1436FCDA8), FUN_140EDF7C0 (alive: [h]+0x10 == 0 and [h]+8 != 0), FUN_140EDF9C0 ([h]+8).
+        # Limit: ML_DayStep_Outer's earlier steps on the creation day (team clears, the calendar fill, ...) are not run first.
+        S0 = (0x2FCD83AD, 0x6E4686F0, 0x7A77A25F, 0xBD26F325)  # run65b.log, BuildSeason entry (thread 0x21C0)
+        n0 = len(calls)
+        h = e.alloc(16)
+        r1 = e.call(0x140F16A50, h)
+        hobj = struct.unpack('<Q', e.read(h, 8))[0]
+        comp = struct.unpack('<Q', e.read(hobj + 8, 8))[0] if hobj else 0
+        alive = bool(hobj) and e.read(hobj + 0x10, 1) == b'\0' and comp != 0
+        print('daystep: handle %s, object %#x, component %#x, alive %s' % (r1.stop, hobj, comp, alive))
+        if alive:
+            r2 = e.call(0x140F67630, comp, max_insns=opt('--max', 3_000_000_000))
+            words = struct.unpack('<4I', e.read(gen, 16))
+            print('MLMode_DailyComponentsStep: %s; generator %08x %08x %08x %08x %s; calls %d' % (
+                r2.stop, *words, 'EQUAL to S0' if words == S0 else 'different from S0', len(calls) - n0))
+            for (k, ret), n in collections.Counter((k, ret) for k, ret, _ in calls[n0:]).most_common():
+                print('  %-5s return %#x: %d calls, bounds %s' % (k, ret, n, sorted({b for kk, rr, b in calls[n0:] if kk == k and rr == ret})[:8]))
+            if not r2.ok:
+                rsp = e.reg('rsp')
+                top = pesemu.STACK + pesemu.STACK_SIZE - 0x10000
+                st = struct.unpack('<%dQ' % ((top - rsp) // 8), e.read(rsp, top - rsp))
+                print('  rip %#x, stack text addresses: %s' % (e.reg('rip'), ' '.join('%#x' % q for q in st if 0x140001000 <= q < 0x142530000)))
     open('private-reference/oracle/scratch/ts65b_calls.txt', 'w').write(''.join('%s %#x %d\n' % c for c in calls))
 
 

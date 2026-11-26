@@ -104,6 +104,10 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
     std::printf("club captains (constructed vs BuildSeason entry): %zu of %zu equal\n", equal, clubs);
     CHECK(clubs > 500 && equal == clubs);
   }
+  std::printf("finance: fans %u / %u, rank %d %d %d / %d %d %d, season a %d / %d, b %d / %d\n", cin.world.finance.fans, base.finance.fans,
+              cin.world.finance.has_rank, cin.world.finance.rank_byte, cin.world.finance.rank_pos, base.finance.has_rank, base.finance.rank_byte,
+              base.finance.rank_pos, c.world.finance.season_a, base.finance.season_a, c.world.finance.season_b, base.finance.season_b);
+  CHECK(c.world.finance.season_a == base.finance.season_a && c.world.finance.season_b == base.finance.season_b);
   for (const auto& f : in_diff) if (!kInputDiff.count(f)) std::printf("FAIL new input difference %s\n", f.c_str());
   CHECK(in_diff == kInputDiff);
 

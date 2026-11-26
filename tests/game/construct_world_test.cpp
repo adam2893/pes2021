@@ -216,6 +216,13 @@ int main() {
                     cs.creation_job.season_b, bw.finance.season_b);
         CHECK(cs.creation_job.season_a == bw.finance.season_a);
         CHECK(cs.creation_job.season_b == bw.finance.season_b);
+        // the job's finance writes in the World: fan count, ranking entry, season figures
+        const auto& f = cs.world.finance;
+        const auto& g = bw.finance;
+        std::printf("finance vs probe 65b BuildSeason entry: fans %u / %u, rank %d %d %d / %d %d %d\n", f.fans, g.fans, f.has_rank, f.rank_byte,
+                    f.rank_pos, g.has_rank, g.rank_byte, g.rank_pos);
+        CHECK(f.fans == g.fans && f.has_rank == g.has_rank && f.rank_byte == g.rank_byte && f.rank_pos == g.rank_pos);
+        CHECK(f.season_a == g.season_a && f.season_b == g.season_b);
       }
     }
   }
@@ -227,7 +234,8 @@ int main() {
     CHECK(cb.ok() && cb.s0);
     size_t built = 0;
     for (const auto& s : ml::compare_worlds(ref, cb.world, cb.stand_ins()).fields) {
-      const bool out = s.field.rfind("match.", 0) == 0 || s.field == "calendar.day_matches" || s.field.rfind("competition.", 0) == 0;
+      const bool out = s.field.rfind("match.", 0) == 0 || s.field == "calendar.day_matches" || s.field.rfind("competition.", 0) == 0 ||
+                       s.field == "finance.fans" || s.field == "finance.rank" || s.field == "finance.season_a" || s.field == "finance.season_b";
       if (!out || s.field == "competition.next_entrants") continue;
       ++built;
       std::printf("probe 52 built by the constructor (coach %u): %-24s %6zu of %6zu equal\n", coach, s.field.c_str(), s.equal, s.compared);

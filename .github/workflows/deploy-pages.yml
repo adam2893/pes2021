@@ -29,22 +29,17 @@ jobs:
       - name: Generate public research data
         run: python3 docs/build_research.py
 
-      - name: Prepare public site
+      - name: Prepare public data
         run: |
           set -euo pipefail
 
           mkdir -p /tmp/pes-public
 
-          cp docs/index.html /tmp/pes-public/
-          cp docs/dashboard.css /tmp/pes-public/
-          cp docs/dashboard.js /tmp/pes-public/
-          cp docs/research.js /tmp/pes-public/
           cp docs/summary.json /tmp/pes-public/
           cp docs/data.json /tmp/pes-public/
-          touch /tmp/pes-public/.nojekyll
 
-          test -s /tmp/pes-public/index.html
           test -s /tmp/pes-public/summary.json
+          test -s /tmp/pes-public/data.json
 
           python3 -m json.tool \
             /tmp/pes-public/summary.json >/dev/null
@@ -77,19 +72,35 @@ jobs:
 
           cd public-repo
 
-          # Remove obsolete public files and old dashboard.
-          find . -mindepth 1 -maxdepth 1 \
-            ! -name .git \
-            ! -name .github \
-            -exec rm -rf -- {} +
+          # Public repository owns the presentation and deployment files.
+          cp /tmp/pes-public/summary.json /tmp/pes-public/data.json .
 
-          cp -a /tmp/pes-public/. .
+          # Keep the legacy embedded summary synchronized without replacing HTML.
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          page = Path("index.html")
+          html = page.read_text(encoding="utf-8")
+          summary = json.loads(Path("summary.json").read_text(encoding="utf-8"))
+          payload = json.dumps(summary, ensure_ascii=True, indent=2).replace("<", "\\u003c")
+          pattern = r'(<script type="application/json" id="summary-data">).*?(</script>)'
+          updated, count = re.subn(pattern, lambda m: m[1] + payload + m[2], html, flags=re.S)
+          if count != 1:
+              raise SystemExit("Expected exactly one embedded summary block")
+          page.write_text(updated, encoding="utf-8")
+          PY
+
+          if test -f scripts/validate.mjs; then
+            node scripts/validate.mjs
+          fi
 
           git config user.name "github-actions[bot]"
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -A
+          git add -- summary.json data.json index.html
 
           if git diff --cached --quiet; then
             echo "Dashboard already current"

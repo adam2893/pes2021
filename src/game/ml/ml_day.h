@@ -240,8 +240,19 @@ struct RenewTables {
   bool loaded = false;
 };
 
+// FUN_1412DBE20's tables (ml/career_growth.h): the age adjustments 0x1428C3530, the per-class weight rows 0x1428C3560 (key, then 11
+// percent weights of `adjust`; the code reads the weights at +4), the per-class potential bounds 0x1428C34D0 {minimum, cap from age 27,
+// cap below 27}.
+struct GrowthTables {
+  std::array<int32_t, 11> adjust{};
+  std::array<std::array<int32_t, 11>, 8> weights{};
+  std::array<std::array<uint32_t, 3>, 8> caps{};
+  bool loaded = false;
+};
+
 struct MlTables {
   RenewTables renew;
+  GrowthTables growth;
   pes::team::RatingTables rating;
   pes::team::DevTables dev;
   pes::team::RegenTables regen;           // the regen reset's tables (regen.h); incomplete: the fitted regen model

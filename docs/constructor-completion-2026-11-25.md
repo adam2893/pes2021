@@ -60,7 +60,8 @@ World is decided.
 |---|---|---|---|
 | `dev.phase`, `dev.bucket`, `dev.progress` (+ new `dev.pairs`, `dev.phase_mark`) | **built 2026-11-26** (`ml/dev_pass`): exact on probes 52, 58, 60; whole-pass oracle exact on probe 64 A | `MLSetup_DevPhasePass` | none in Club Team Lineup (the 0x16 pick and the specials are Original Lineup, K9) |
 | `player.morale` | 55 (placeholder: the commonest value) | not traced | unknown |
-| `player.growth`, `player.age_adj` | 0 | not traced; they differ between runs, so drawn (FINDINGS 2026-11-22) | yes |
+| `player.growth`, `player.age_adj` | **built 2026-11-26** (`ml/career_growth`): exact on probes 52 and 65b | `Player_CreationGrowthWord` (FUN_1412DBE20) | one Below(100) per record |
+| user-club training table (+0x1676324 + 0x493EC), its eviction rule, the +0x186A4 words | not in the World; the training draws are consumed exactly | `MLUser_Player_InitTraining`, `MLUser_TrainingTable_Allocate`, `Player_InitWord186A4` | 1,553 (training) |
 | `player.f14a`, `player.f148` (the transfer and loan list flags, +0x148 byte 2) | 0 | likely the TransferSteps passes | unknown |
 | `dev.user_club` | not set | not traced (31 players differ: the user squad) | unknown |
 

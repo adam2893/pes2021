@@ -11,6 +11,7 @@
 // World::regs / reg_words, which hold the setup's 199-record table (K5b) as it stands at the first BuildSeason entry. BuildSeason (K6, not
 // ported) changes it further, so against a creation-boundary dump these fields differ by exactly K6's changes (probe 57 separates them).
 #pragma once
+#include "competition/league_order.h"
 #include <cstdint>
 #include <map>
 #include <set>
@@ -43,6 +44,10 @@ struct ConstructedWorld {
   std::vector<pes::ml::Regulation> setup_regulations;  // K5b: the table at the first BuildSeason entry (199 on vanilla); World::regs etc.
   pes::ml::SquadReport squads;               // K3/K7: the loan returns
   pes::ml::FormationReport formations;       // K4
+  // the setup's generator after the constructor's last draw. shortcut: the reconstruction stops after FUN_1412E2F50 (the training
+  // draws); MLSetup_TransferSteps_Run's FUN_140F31E50 (550 advances in probe 65b) and the 6 before BuildSeason are not ported, so this is
+  // not yet BuildSeason's S0
+  pes::competition::Xorshift128 rng;
   std::vector<std::string> notes;            // declared fallbacks and anything not copied
   std::vector<std::string> issues;           // validation failures (empty = the World is consistent)
   bool ok() const { return issues.empty(); }

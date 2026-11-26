@@ -328,6 +328,17 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.dev = read_dev_tables(exe);
   t.season_dev = read_season_dev_tables(exe);
   t.regen = read_regen_tables(exe);
+  {  // FUN_1412DBE20's tables (ml/career_growth.h)
+    const std::string adj = pe_read(exe, 0x1428C3530, 11 * 4), rows = pe_read(exe, 0x1428C3560, 8 * 0x30), caps = pe_read(exe, 0x1428C34D0, 8 * 12);
+    if (adj.size() == 11 * 4 && rows.size() == 8 * 0x30 && caps.size() == 8 * 12) {
+      for (size_t j = 0; j < 11; ++j) std::memcpy(&t.growth.adjust[j], adj.data() + 4 * j, 4);
+      for (size_t c = 0; c < 8; ++c) {
+        for (size_t j = 0; j < 11; ++j) std::memcpy(&t.growth.weights[c][j], rows.data() + 0x30 * c + 4 + 4 * j, 4);
+        for (size_t j = 0; j < 3; ++j) std::memcpy(&t.growth.caps[c][j], caps.data() + 12 * c + 4 * j, 4);
+      }
+      t.growth.loaded = true;
+    }
+  }
   t.roll = read_young_roll_table(exe);
   t.pe = read_player_event_tables(exe);
   t.boost = read_boost_phase_table(exe);

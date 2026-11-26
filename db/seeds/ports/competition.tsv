@@ -144,3 +144,5 @@
 0x14153e150	reimplemented	exact	src/game/ml/dev_pass.cpp set_own_phase_special	the own-phase call (level 1, copy 1, minus 1) only; inside the pass oracle (2026-11-26)
 0x141538370	reimplemented	exact	src/game/ml/dev_pass.cpp phase_progress_mark	read; inside the pass oracle (2026-11-26)
 0x140f17a60	reimplemented	exact	src/game/ml/dev_phase.h phase_after_move	creation loan returns (the 13 probe 52 differences); in-season move sites pending (S1b) (2026-11-26)
+0x1412dbe20	reimplemented	exact	src/game/ml/career_growth.cpp creation_growth_word	every record's word equal on probe 52 (17,289) and probe 65b (17,289) (2026-11-26)
+0x1412e2f50	reimplemented	behavioural	src/game/ml/career_growth.cpp creation_growth, creation_training_draws	the draws exact (generator equal to probes 65 and 65b at the step's return); the training table's values are not kept and its eviction is not ported (2026-11-26)

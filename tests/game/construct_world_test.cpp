@@ -10,6 +10,7 @@
 //   - provenance holds under perturbation: a constructed field changed in the base does not reach the constructed World (nothing constructed
 //     is overwritten from the dump), a dump-sourced field changed in the base does, and a change to either side shows up in the diff of
 //     that field with its source unchanged.
+#include <array>
 #include <cstdio>
 #include <map>
 #include <cstdlib>
@@ -143,6 +144,33 @@ int main() {
         if (s) std::printf("January calendar (probe 52 run 3): %-22s %6zu of %6zu equal\n", f, s->equal, s->compared);
         CHECK(s && s->same());
       }
+    }
+  }
+  // K8: the setup's generator after FUN_1412E2F50 (the contract remap, every record's growth word, the user club's training draws),
+  // for the seeds of probes 65 and 65b (Arsenal; the generator words at MLSetup_Run entry), against the state those probes logged at
+  // FUN_1412E2F50's return (run65.log boundary 23, run65b.log boundary 4).
+  {
+    struct Case { uint32_t seed; std::array<uint32_t, 4> want; };
+    for (const Case& k : {Case{0x00144609u, {0x15E1BB7Cu, 0xFAC51471u, 0x9E42F015u, 0x37C4C764u}},
+                          Case{0x0003CE68u, {0x3F982801u, 0xBE7DCA10u, 0x891376E2u, 0x12B10FF2u}}}) {
+      const auto cg = platform::construct_world(v, exe, 101, k.seed, ref);
+      const bool same = cg.rng.s == k.want;
+      std::printf("generator after FUN_1412E2F50, seed %08x: %08x %08x %08x %08x %s\n", k.seed, cg.rng.s[0], cg.rng.s[1], cg.rng.s[2],
+                  cg.rng.s[3], same ? "equal" : "DIFFERENT");
+      CHECK(same);
+      if (k.seed != 0x0003CE68u) continue;
+      // probe 65b's EditData at MLSetup_TransferSteps_Run entry (after FUN_1412E2F50): every record's growth word, by player id
+      std::ifstream ft(std::string(priv) + "/probe65/out/edit65b_ts.bin", std::ios::binary);
+      const std::vector<uint8_t> et((std::istreambuf_iterator<char>(ft)), {});
+      if (et.empty()) { std::printf("probe 65b dump missing: growth check skipped\n"); continue; }
+      const ml::World tw = platform::load_ml_world(et);
+      std::map<uint32_t, uint32_t> want;
+      for (const auto& p : tw.players) want[p.id30] = p.growth;
+      size_t n = 0, eq = 0;
+      for (const auto& p : cg.world.players)
+        if (const auto it = want.find(p.id30); p.id30 && it != want.end()) { ++n; eq += it->second == p.growth; }
+      std::printf("growth words vs probe 65b (TransferSteps entry): %zu of %zu equal\n", eq, n);
+      CHECK(n == tw.players.size() && eq == n);
     }
   }
   // Perturbation 1: a constructed field (player.age) changed in the base must not reach the constructed World.

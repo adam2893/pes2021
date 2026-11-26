@@ -11,6 +11,7 @@
 #include "ml/career_budgets.h"
 #include "ml/career_contracts.h"
 #include "ml/career_population.h"
+#include "ml/career_growth.h"
 #include "ml/dev_pass.h"
 #include "ml/regulation_setup.h"
 #include "ml/squad_meter.h"
@@ -146,6 +147,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (up != positions.end()) w.squad_meter = pes::ml::creation_squad_meter(w, tables, icon_phase, up->second);
   else c.issues.push_back("no formation positions for the user club: squad meter not built");
   pes::ml::normalize_loan_ends(w, cs);
+  // FUN_1412E2F50 (the next step of Competition_MLSetup_BuildRankings): the growth word of every record, one draw each
+  if (tables.growth.loaded && tables.regen.complete()) pes::ml::creation_growth(w, tables, rng);
+  else c.issues.push_back("growth tables incomplete: growth words not built");
+  if (!pes::ml::creation_training_draws(w, rng))
+    c.issues.push_back("more than 82 players for the user club's training table: the game's eviction is not ported");
+  c.rng = rng;
   std::vector<uint32_t> user_before;
   if (const pes::ml::Team* u = w.user_team()) user_before = u->roster;
   c.squads = pes::ml::return_expired_loans(w.players, w.teams, rosters, cs.season_start);
@@ -180,6 +187,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
   for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
+  if (tables.growth.loaded && tables.regen.complete()) for (const char* f : {"player.growth", "player.age_adj"}) stand.erase(f);
   if (dev_tables.complete())  // the development-phase pass (K8)
     for (const char* f : {"dev.phase", "dev.bucket", "dev.progress", "dev.pairs", "dev.phase_mark"}) stand.erase(f);
   const auto names = pes::ml::compare_worlds(base, base);  // the field list

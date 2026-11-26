@@ -108,6 +108,12 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
               cin.world.finance.has_rank, cin.world.finance.rank_byte, cin.world.finance.rank_pos, base.finance.has_rank, base.finance.rank_byte,
               base.finance.rank_pos, c.world.finance.season_a, base.finance.season_a, c.world.finance.season_b, base.finance.season_b);
   CHECK(c.world.finance.season_a == base.finance.season_a && c.world.finance.season_b == base.finance.season_b);
+  // the creation job's finance block (ml::reset_club_finance) and the fields outside it, with the coach, against the BuildSeason-entry dump
+  for (const auto& f : ml::compare_worlds(base, c.world, c.stand_ins()).fields)
+    if (f.field.rfind("finance.", 0) == 0) {
+      if (!f.same()) std::printf("FAIL %s %zu of %zu equal (source %s)\n", f.field.c_str(), f.equal, f.compared, platform::source_name(c.provenance.at(f.field)));
+      CHECK(f.same());
+    }
   for (const auto& f : in_diff) if (!kInputDiff.count(f)) std::printf("FAIL new input difference %s\n", f.c_str());
   CHECK(in_diff == kInputDiff);
 

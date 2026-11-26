@@ -199,22 +199,26 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // picks (ml/creation_job.h). The picks are kept beside the World; the season figures, rank and fan count go into the finance group (step 6).
   int rank_pos = -1;  // the user club's club-ranking entry +4: its rank, the table being in rank order
   for (size_t i = 0; i < w.club_ranking.size(); ++i) if (w.club_ranking[i] == user_handle) rank_pos = int(i) + 1;
-  // +0x1798B80, the club's fan count, as Club_FanCount (ml::fan_counter) gives it for the user squad before the loan returns: probe 60's
-  // value (116,218) is that squad's, not the squad at BuildSeason entry's (116,392); its writer in the setup is not read (probable, K8).
-  // Finance_InitClub's season_b takes it. The first day step recomputes it from the squad of the day (ML_DayStep_Outer).
-  uint32_t fans = 0;
+  // +0x1798B80, the club's fan count: Competition_MLSetup_BuildRankings writes Club_FanCount (ml::fan_counter) of the user club right after
+  // FUN_1412E2F50, so over the squad before the loan returns (user_before). Finance_InitClub's season_b (Finance_SeasonValue) calls
+  // Club_FanCount again, on the squad at the job (after the returns). The first day step recomputes the stored count (ML_DayStep_Outer).
+  uint32_t fans = 0, fans_job = 0;
   bool has_rank = false;
   int rank_byte = 0;
   if (const pes::ml::Team* u = w.user_team()) {
-    std::vector<uint32_t> f13c;
-    for (uint32_t i : user_before) f13c.push_back(w.players[i].f13c);
     const auto rb = w.club_rank_byte.find(u->handle);
     has_rank = rb != w.club_rank_byte.end();
     rank_byte = has_rank ? rb->second : 0;
-    fans = pes::ml::fan_counter(has_rank, rank_byte, std::move(f13c));
+    auto count = [&](const std::vector<uint32_t>& squad) {
+      std::vector<uint32_t> f13c;
+      for (uint32_t i : squad) f13c.push_back(w.players[i].f13c);
+      return pes::ml::fan_counter(has_rank, rank_byte, std::move(f13c));
+    };
+    fans = count(user_before);
+    fans_job = count(u->roster);
   }
   if (coach != 0) {
-    c.creation_job = pes::ml::run_creation_job(career_coach_pool(vfs), coach, rank_pos, fans, rng);
+    c.creation_job = pes::ml::run_creation_job(career_coach_pool(vfs), coach, rank_pos, fans_job, rng);
     c.s0 = c.ok();
   } else {
     c.notes.push_back("no coach given: the creation job (FUN_1412F2EA0) is not run, so the generator is not BuildSeason's S0");
@@ -271,7 +275,14 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   c.notes.push_back("the load-time regulation table (" + std::to_string(c.load_regulations.size()) +
                     " records) is kept apart; World::regs holds the setup's table (" + std::to_string(w.regs.size()) + ")");
 
-  // 6. derived: the user club's starting budgets from the constructed inputs (files); the budget level is a user setting taken from the base
+  // 6. derived: the creation job's finance block (Finance_ResetClubWithBudgets, ml::reset_club_finance) when the job ran, then the user
+  //    club's starting budgets from the constructed inputs (files); the budget level is a user setting taken from the base
+  if (c.s0) {
+    pes::ml::reset_club_finance(w.finance, c.creation_job, w.date);
+    for (const char* f : {"finance.loaded", "finance.transfer_snapshot", "finance.headroom", "finance.items", "finance.dest", "finance.expense",
+                          "finance.entries", "finance.season_a", "finance.season_b", "finance.season_date", "finance.step", "finance.attendance"})
+      c.provenance[f] = Source::Derived;
+  }
   const pes::ml::Team* ut = nullptr;
   for (const auto& t : w.teams) if (t.user) ut = &t;
   const auto squad = ut ? pes::ml::budget_squad(w, ut->handle) : std::vector<uint32_t>{};
@@ -282,19 +293,18 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     c.provenance["finance.transfer"] = c.provenance["finance.wage"] = Source::Files;
     c.notes.push_back("finance.level " + std::to_string(base.finance.level) + " is a user setting taken from the base World (K8)");
   } else {
+    if (c.s0) {
+      w.finance.transfer = base.finance.transfer;
+      w.finance.wage = base.finance.wage;
+    }
     c.notes.push_back("budgets not computed (exe not pinned or a file missing): finance.transfer and finance.wage stay dump-sourced");
   }
-  // the creation job's finance writes (Finance_InitClub): fan count, club-ranking entry, season figures (season_a varied by the job's draw)
+  // outside the block: the fan count Competition_MLSetup_BuildRankings stored, and the user club's club-ranking entry
   w.finance.fans = fans;
   w.finance.has_rank = has_rank;
   w.finance.rank_byte = rank_byte;
   w.finance.rank_pos = rank_pos;
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
-  if (c.s0) {
-    w.finance.season_a = c.creation_job.season_a;
-    w.finance.season_b = c.creation_job.season_b;
-    c.provenance["finance.season_a"] = c.provenance["finance.season_b"] = Source::Derived;
-  }
   // 7. K6: Competition_Season_BuildSeason at creation (ml::run_creation_build) from the constructor's own S0, on empty match and day
   //    tables (they are empty at the game's BuildSeason entry). Only when S0 holds: without the coach the generator is not S0.
   c.rng_s0 = rng;

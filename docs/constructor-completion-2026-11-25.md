@@ -42,7 +42,7 @@ Source of the field list: `construct_world_test` on probe 52 (2026-11-25, after 
 | `match.*` (12 fields), `calendar.day_matches` | 13 | BuildSeason | K6 | **built 2026-11-26** when the career's coach is given: `construct_world` reproduces S0 (probes 52, 58, 60, 65b) and runs `run_creation_build`; exact on probes 52, 58 and 60 (day row 365 overlaps calendar state, K8) |
 | `calendar.events`, `calendar.event_first` | 2 | `Calendar_FillEventSlots` -> `Calendar_EventsForDate` 0x141575A90 | K8 | **built 2026-11-25** (`ml/calendar_fill`), exact on probe 52 runs 1 and 3 |
 | `calendar.date`, `day`, `year` | 3 | `Competition_MLSetup_BuildRankings` from the user league's calendar type | K8 | **built 2026-11-25**, exact (same probes) |
-| `finance.*` (18; built: the two budgets, fans, rank, season_a, season_b) | 18 | `Finance_UserClubSetup` 0x140EF9580 and others | K8 | not read |
+| `finance.*` (19; 16 built with the coach; left: level (setting), objectives, objective_flags) | 3 | the objectives' setup writer (before TransferSteps) | K8 | not read |
 | `user_history.size` | 1 | not traced | K8 | not read |
 | `ranking.nation` | 1 | `Competition_Ranking_Build` over the national squads | K4 | rule ported; inputs need `MLSetup_PickNationalSquads` |
 
@@ -130,10 +130,15 @@ World is decided.
   +0x17B54D4) is a constructor input. S0 equal to the log on three careers; season_a and season_b equal probe 65b.
 - Finance fields built (2026-11-27): `finance.fans`, `finance.rank`, and (with the coach) `finance.season_a` and `finance.season_b`. Equal
   on probes 65b, 52, 58 and 60. The fan count is `Club_FanCount` over the user squad before the loan returns: on probe 60 the squad at
-  BuildSeason entry gives 116,392 and the dump holds 116,218, that earlier squad's value. Its setup writer is not read (probable).
-- Tracked, not established: the coach component's list order (observed, writer not read); the pick tables' meaning and their values
-  (runtime block, not captured after the step); the rest of Finance_InitClub (budget reset, items, the player entries at +0x16EE854) and
-  of the job (UI and mode steps); the job's scheduling (observed only).
+  BuildSeason entry gives 116,392 and the dump holds 116,218, that earlier squad's value. Writer read (later the same day):
+  `Competition_MLSetup_BuildRankings` writes it right after FUN_1412E2F50 (confirmed).
+- The job's finance block (2026-11-27): `ml::reset_club_finance` (Finance_ResetClubWithBudgets: clear, InitClub, default destinations).
+  With the coach, 16 of the 19 finance fields are built and all 19 equal probes 52, 58 and 60. From the base: `level` (a creation
+  setting, to be declared as an input like the coach), `objectives` and `objective_flags` (setup writer before TransferSteps, not read).
+- Outstanding verification obligations (tracked, not established): the coach component's list order (observed, writer not read); the
+  pick tables' contents and meaning (runtime block, not captured after the step); the job's ordering on its own thread (observed on three
+  careers, scheduling not read); the rest of the job (UI and mode steps); the 40 player entries at +0x16EE854 and the mirror +0x16ECC28
+  (no World field); 0x1447E3190 at the end of Finance_ClearClubBlock (not read).
 
 ### Scouting pass: status and open items (2026-11-26)
 

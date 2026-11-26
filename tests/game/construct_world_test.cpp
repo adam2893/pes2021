@@ -235,7 +235,7 @@ int main() {
     size_t built = 0;
     for (const auto& s : ml::compare_worlds(ref, cb.world, cb.stand_ins()).fields) {
       const bool out = s.field.rfind("match.", 0) == 0 || s.field == "calendar.day_matches" || s.field.rfind("competition.", 0) == 0 ||
-                       s.field == "finance.fans" || s.field == "finance.rank" || s.field == "finance.season_a" || s.field == "finance.season_b";
+                       s.field.rfind("finance.", 0) == 0;
       if (!out || s.field == "competition.next_entrants") continue;
       ++built;
       std::printf("probe 52 built by the constructor (coach %u): %-24s %6zu of %6zu equal\n", coach, s.field.c_str(), s.equal, s.compared);

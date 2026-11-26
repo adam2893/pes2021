@@ -42,7 +42,14 @@ struct CreationJob {
 };
 
 // user_coach: the career's coach (EditData +0x17B54D4, a creation setting; 0 = none). rank_pos: the user club's club-ranking entry +4
-// (-1 none); fans: EditData +0x1798B80.
+// (-1 none); fans: Club_FanCount of the user club as the job sees it (Finance_SeasonValue calls it on the squad of the moment).
 CreationJob run_creation_job(const CoachPool& pool, uint32_t user_coach, int rank_pos, uint32_t fans, pes::competition::Xorshift128& rng);
+
+// Finance_ResetClubWithBudgets' writes to the user-club finance block (EditData +0x16ECBF4), in the game's order: FUN_14133CCE0 clears it
+// (budgets, snapshot, headroom, season figures, items, expense, destinations, the 300 competition records free), Finance_InitClub stores
+// the job's season figures and today's date (Date_Today), and FUN_141569810 sets the destinations (1, 1, 1, 1, 0, 0) and the expense's (1).
+// The budgets are Finance_InitBudgets' (finance.h user_budgets), set by the caller. Fields outside the block are not touched (fans, rank,
+// level, objectives); the host-model fields (step, attendance) are left at their creation value, nothing booked.
+void reset_club_finance(World::Finance& f, const CreationJob& job, uint32_t today);
 
 }  // namespace pes::ml

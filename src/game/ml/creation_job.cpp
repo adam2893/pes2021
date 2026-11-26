@@ -39,4 +39,21 @@ CreationJob run_creation_job(const CoachPool& pool, uint32_t user_coach, int ran
   return out;
 }
 
+void reset_club_finance(World::Finance& f, const CreationJob& job, uint32_t today) {
+  f.loaded = true;
+  f.transfer = f.wage = f.transfer_snapshot = f.headroom = 0;
+  f.items = {};
+  f.expense = 0;
+  f.entries.assign(300, World::Finance::Entry{});  // reg 0xFFFF (free), the sums and the processed byte 0
+  f.season_a = job.season_a;
+  f.season_b = job.season_b;
+  f.season_date = today;
+  f.dest = {1, 1, 1, 1, 0, 0};
+  f.expense_dest = 1;
+  f.attendance = 0;
+  f.step_add = 0;
+  f.month_settled = false;
+  f.month_income = f.month_wages = 0;
+}
+
 }  // namespace pes::ml

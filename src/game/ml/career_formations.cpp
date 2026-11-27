@@ -105,6 +105,7 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
   for (size_t i = 0; i < w.teams.size(); ++i) {
     Team& t = w.teams[i];
     t.pos = work[i].pos;
+    if (t.national && !t.roster.empty()) continue;  // the national squad pick's lineup (ml/national_squads.h), before these steps
     t.captain = squad_detail::kEmpty;
     if (!is_club_team(t)) { t.slots.fill(squad_detail::kEmpty); continue; }
     if (work[i].roster == t.roster) { t.slots = work[i].slots; t.captain = work[i].captain; continue; }

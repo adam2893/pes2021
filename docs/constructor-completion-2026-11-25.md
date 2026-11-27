@@ -44,7 +44,7 @@ Source of the field list: `construct_world_test` on probe 52 (2026-11-25, after 
 | `calendar.date`, `day`, `year` | 3 | `Competition_MLSetup_BuildRankings` from the user league's calendar type | K8 | **built 2026-11-25**, exact (same probes) |
 | `finance.*` (19) | 3 | `MLSetup_ResetOwnerObjectives` 0x14132E0D0 (objectives, flags); `level` is a creation setting | K8 | **built 2026-11-27**: all 19 with the coach and `budget_level` given (objectives from `ml::reset_owner_objectives`, without the coach too); equal on probes 52, 58 and 60 |
 | `user_history.size` | 1 | the match table's recorded records (bit 30) | K6 | **built 2026-11-27** with BuildSeason: empty (no recorded record at creation in probes 52, 58, 60) |
-| `ranking.nation` | 1 | `Competition_Ranking_Build` over the national squads | K4 | rule ported; inputs need `MLSetup_PickNationalSquads` |
+| `ranking.nation` | 1 | `Competition_Ranking_Build` over the national squads | K4 | **built 2026-11-27**: `ml::pick_national_squads` then `national_strengths`; all 102 squads (order, numbers, slots, captains) and the ranking equal probe 57; squads equal probes 58, 60 |
 
 Not dump-sourced, but known to differ from the creation boundary:
 - `team.roster` and `team.slots` of the 102 national and special teams (K4 pick);
@@ -138,6 +138,9 @@ World is decided.
   Later the same day: the objectives' writer read and ported (`MLSetup_ResetOwnerObjectives`, its definition table's static initializer
   simulated: flags 1 for ids 1..40, 2 for 41..54); `budget_level` is a constructor input; `user_history` is derived empty with the build.
   With coach and level given, the only dump-sourced field left is `ranking.nation` (K4 national squads).
+- K4 national squads (2026-11-27): `MLSetup_PickNationalSquads` ported; `ranking.nation` built. With coach and level given, no field of the
+  standard constructor is dump-sourced. Open: the national captain index 5 at MLSetup_Run entry (the pick reads the file index after
+  RebuildFromList; source not read); +0xF0 discipline entries and team slot 1 not modelled.
 - Outstanding verification obligations (tracked, not established): the coach component's list order (observed, writer not read); the
   pick tables' contents and meaning (runtime block, not captured after the step); the job's ordering on its own thread (observed on three
   careers, scheduling not read); the rest of the job (UI and mode steps); the 40 player entries at +0x16EE854 and the mirror +0x16ECC28

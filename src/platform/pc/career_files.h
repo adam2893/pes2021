@@ -58,6 +58,10 @@ std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs);
 // Team.bin id -> formation positions (ml::formation_positions over Tactics.bin and TacticsFormation.bin). Empty when a table is absent.
 std::map<uint32_t, std::array<uint8_t, 11>> career_formation_positions(const pes::vfs::Vfs& vfs);
 
+// Team.bin id -> (PlayerAssignment roster in squad order, the first captain-flagged player id or 0), for every team of the file (career_clubs
+// keeps only the ranked clubs). The national squad pick starts from the load's captain index (ml/national_squads.h).
+std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> career_assignments(const pes::vfs::Vfs& vfs);
+
 // The user-club inputs of the player collection (ml::PopulationInput::special_state and newface_region), from ml::user_region
 // (construct_world). The defaults are an English user club's (region 1, newface list 0), for callers that construct an Arsenal career.
 struct CareerUser {

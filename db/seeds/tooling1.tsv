@@ -9,9 +9,9 @@
 0x141505410	Lineup_SetEntryCriteria	probable	no	writes each candidate entry's criteria list (+0x14, up to 12 ints, ends at 0xB) for the context mode: mode 3 (default branch) 7, 6, 5, 1 (table 0x14297E470), then 0, 4; modes 2, 4, 5, 6 use 0x1425C5640, 0x14297E4D0, 0x14297E4E0, 0x14297E4A0. Lineup_CandidateLess compares by this list, so the bench swap test uses it (decompile read 2026-11-21; port: kBenchCrits in match_day.cpp)
 0x141505be0	Lineup_GetPositionList	probable	no	(candidate lists, position code) -> the position's candidate vector (0x18-byte vector of 0x60-byte entries) (decompile 2026-11-21)
 0x141263ac0	Player_ClearLoanOfSetupPlayer	guess	no	clears the loan of the player whose ref is at EditData +0x1819540 (loan owner invalid, loan end = the sentinel 0x1437F47F8, +0x148 bit 16 cleared); called by Competition_RegulationTable_RebuildFromList (disassembly 2026-11-21)
-0x141318c30	NationalSquadPicker_Create	guess	no	makes the object Competition_MLSetup_BuildRankings passes to MLSetup_PickNationalSquads (2026-11-21); not read
+0x141318c30	NationalSquadPicker_Create	confirmed	no	allocates the 4-byte picker, int 0 (the selection bonus for the user player)
 0x1414f4500	Pesdb_LoadPlayers	guess	no	step of the pesdb load sequence that calls Pesdb_LoadPlayerRecord per Player.bin record (2026-11-21); not read
-0x1415234e0	Player_UpdateDerivedState	guess	no	run on every player by MLSetup_PickNationalSquads and also from Player_LoadDerivedFields and Competition_Season_BuildSeason (2026-11-21); not read
+0x1415234e0	Player_UpdateDerivedState	probable	no	the 15 competition discipline entries (+0xF0, 4 bytes): by the confederation of the nationality national team (Team_FindNationalByCountry, Competition_Team_Confederation) frees some competition ids (entry = 0x0000FFFF) and adds others (Player_Discipline_AddCompetitions); writes nothing else (read 2026-11-27)
 0x1403842a0	Json_GetMember	probable	no	(json value, const char* key) -> member value; the match-constant readers call it 3,285 times; type byte at value +8 (disassembly 2026-11-21)
 0x1403841e0	Json_GetIndex	probable	no	(json value, index in edx) -> element value; thunk to 0x1403841F0 (disassembly 2026-11-21)
 0x140384750	Json_ToDouble	probable	no	json value -> double in xmm0 by its type byte; the readers store the result with cvtsd2ss as a 4-byte float (2026-11-21)

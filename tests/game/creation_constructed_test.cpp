@@ -94,8 +94,9 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
     if (src == platform::Source::Dump) std::printf(" %s (%s)", field.c_str(), c.pending.count(field) ? c.pending.at(field).c_str() : "?");
   std::printf("\n");
   // The documented constructor gaps (construct_world_test kKnownDiff and the stand-ins), measured 2026-11-22.
-  // team.captain: the national teams' (K4 squad pick); every club's must equal (checked below).
-  std::set<std::string> kInputDiff = {"team.roster", "team.slots", "team.captain"};
+  // team.slots: club lineups only (458 of 555 clubs equal, the K4 club-lineup gap); the national squads are built since 2026-11-27 (rosters,
+  // slots and captains of all 102 equal, checked below), so team.roster and team.captain no longer differ.
+  std::set<std::string> kInputDiff = {"team.slots"};
   {
     size_t clubs = 0, equal = 0;
     auto cap = [](const ml::World& w, const ml::Team& t) -> int64_t {
@@ -105,6 +106,19 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
       if (const auto* g = cin.world.team_of(a.handle); g && ml::is_club_team(a)) { ++clubs; equal += cap(base, a) == cap(cin.world, *g); }
     std::printf("club captains (constructed vs BuildSeason entry): %zu of %zu equal\n", equal, clubs);
     CHECK(clubs > 500 && equal == clubs);
+    // K4: the national squads (ml/national_squads.h) against the entry dump: roster ids in order, the 40 slots, the captain
+    size_t nat = 0, nat_eq = 0, club_slots = 0, club_slots_eq = 0;
+    for (const auto& a : base.teams) {
+      const auto* g = cin.world.team_of(a.handle);
+      if (!g) continue;
+      std::vector<uint32_t> ra, rg;
+      for (uint32_t i : a.roster) ra.push_back(base.players[i].id30);
+      for (uint32_t i : g->roster) rg.push_back(cin.world.players[i].id30);
+      if (a.national) { ++nat; nat_eq += ra == rg && a.slots == g->slots && cap(base, a) == cap(cin.world, *g); }
+      else if (ml::is_club_team(a)) { ++club_slots; club_slots_eq += a.slots == g->slots; }
+    }
+    std::printf("national squads (roster order, slots, captain): %zu of %zu equal; club slots %zu of %zu equal\n", nat_eq, nat, club_slots_eq, club_slots);
+    CHECK(nat == 102 && nat_eq == nat);
   }
   std::printf("finance: fans %u / %u, rank %d %d %d / %d %d %d, season a %d / %d, b %d / %d\n", cin.world.finance.fans, base.finance.fans,
               cin.world.finance.has_rank, cin.world.finance.rank_byte, cin.world.finance.rank_pos, base.finance.has_rank, base.finance.rank_byte,

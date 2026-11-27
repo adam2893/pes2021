@@ -40,6 +40,19 @@ std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, c
   return clubs;
 }
 
+std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> career_assignments(const pes::vfs::Vfs& vfs) {
+  const auto ab = vfs.read("common/etc/pesdb/PlayerAssignment.bin");
+  auto rows = pesdb::parse_assignments(ab.data(), ab.size());
+  std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.order < b.order; });  // squad order within a team
+  std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> out;
+  for (const auto& r : rows) {
+    auto& t = out[r.team_id];
+    t.first.push_back(r.player_id);
+    if (r.captain && t.second == 0) t.second = r.player_id;
+  }
+  return out;
+}
+
 std::map<uint32_t, std::array<uint8_t, 11>> career_formation_positions(const pes::vfs::Vfs& vfs) {
   const char* kTactics = "common/etc/pesdb/Tactics.bin";
   const char* kSlots = "common/etc/pesdb/TacticsFormation.bin";

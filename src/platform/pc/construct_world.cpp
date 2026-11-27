@@ -108,9 +108,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   pes::ml::build_creation_squads(w.players, files, w.teams, rosters);  // the loan loader
   for (pes::ml::Team& t : w.teams) t.user = (t.handle >> 14) == club;
 
-  // 3. K5b: the regulation table the setup leaves for the first season build (the contract remap reads it). The national ranking's rule is
-  //    ported (ml::build_nation_ranking) but its strengths come from the national squads the setup picks (K4, not ported), so it stays
-  //    dump-sourced.
+  // 3. K5b: the regulation table the setup leaves for the first season build (the contract remap reads it).
   {
     std::map<uint32_t, uint32_t> handle;
     for (const auto& t : w.teams) handle.emplace(t.handle >> 14, t.handle);
@@ -120,6 +118,31 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     c.notes.push_back("regulation fields are the setup's state at the first BuildSeason entry (" + std::to_string(c.setup_regulations.size()) +
                       " records); BuildSeason (K6) then fills and changes lists, w300, w304 and the counts, so a creation-boundary reference "
                       "differs from them by K6's changes");
+  }
+
+  // 3b. K4: Competition_MLSetup_BuildRankings' first step, MLSetup_PickNationalSquads (ml/national_squads.h), on the players as loaded
+  //     (before the calendar, SetFame, the phase pass and the remap), then Competition_Ranking_Build's national loop over the picked squads.
+  const auto rating = read_rating_tables(exe);
+  const auto positions = career_formation_positions(vfs);
+  if (rating.complete()) {
+    const auto assign = career_assignments(vfs);
+    // the load's captain (formation +0x251, Pesdb_LoadTeams): the flagged row's position in the team's PlayerAssignment rows in squad order,
+    // counting every row (also rows whose player has no record in the career; probe 57: 102 of 102 captains with it, 86 when those are skipped)
+    std::map<uint32_t, uint8_t> load_captains;
+    for (pes::ml::Team& t : w.teams) {
+      if (!t.national) continue;
+      if (const auto p = positions.find(t.handle >> 14); p != positions.end()) t.pos = p->second;
+      else c.issues.push_back("national team " + std::to_string(t.handle >> 14) + " has no formation positions");
+      uint8_t cap = 0xFF;
+      if (const auto a = assign.find(t.handle >> 14); a != assign.end() && a->second.second)
+        for (size_t k = 0; k < a->second.first.size(); ++k)
+          if (a->second.first[k] == a->second.second) { cap = uint8_t(k); break; }
+      load_captains[t.handle] = cap;
+    }
+    c.national = pes::ml::pick_national_squads(w, rating, load_captains);
+    w.nation_ranking = pes::ml::build_nation_ranking(pes::ml::national_strengths(w, rating));
+  } else {
+    c.issues.push_back("rating tables incomplete: national squads not picked");
   }
 
   // 4. Competition_MLSetup_BuildRankings: the creation date and the calendar's events (K8; the user league's calendar type decides the
@@ -139,12 +162,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   std::map<uint32_t, uint32_t> file_captains;
   for (const auto& [id, cc] : clubs) if (cc.captain) file_captains[id] = cc.captain;
   for (pes::ml::Team& t : w.teams) if (pes::ml::is_club_team(t)) t.captain = pes::ml::load_captain(t, w.players, file_captains);
-  const auto rating = read_rating_tables(exe);
   const auto dev_tables = read_dev_tables(exe);
   if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables, dev_tables, rating);
   else c.issues.push_back("development tables incomplete: phase pass not run");
   auto rng = pes::ml::creation_generator(uint32_t(seed));
-  const auto positions = career_formation_positions(vfs);
   pes::ml::remap_contracts(w, files, tables, cs, rng);
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
   std::vector<bool> icon_phase(w.dev.size());  // the phase the pass left: 0x12 is the club-icon phase the meter reads
@@ -267,12 +288,13 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     w.matches = base.matches;
     w.day_matches = base.day_matches;
     w.user_history = base.user_history;
-    w.nation_ranking = base.nation_ranking;
+    if (!rating.complete()) w.nation_ranking = base.nation_ranking;
     c.notes.push_back("dump-sourced references copied as they are: player record order and team handles equal the base World");
   } else {
-    c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history, "
-                      "national ranking");
+    c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history"
+                      + std::string(rating.complete() ? "" : ", national ranking"));
   }
+  if (rating.complete()) c.provenance["ranking.nation"] = Source::Files;
   c.notes.push_back("the load-time regulation table (" + std::to_string(c.load_regulations.size()) +
                     " records) is kept apart; World::regs holds the setup's table (" + std::to_string(w.regs.size()) + ")");
 

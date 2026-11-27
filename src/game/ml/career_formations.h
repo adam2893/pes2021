@@ -9,7 +9,8 @@
 // calls between Competition_MLSetup_Run and the first ML_DayDriver):
 //   1. load: every squad in PlayerAssignment squad order, so slot s holds roster index s (all 669 teams at Run entry, probe 54); the
 //      captain (+0x251) is the roster index of the first row with the PlayerAssignment captain flag (Pesdb_LoadTeams 0x1414F62C9);
-//   2. Competition_MLSetup_BuildRankings: the national squad pick (FUN_141318D20, 102 calls; not ported, national squads stay empty);
+//   2. Competition_MLSetup_BuildRankings: the national squad pick (FUN_141318D20, 102 calls; ml/national_squads.h, run before this; a
+//      national team with a roster keeps the pick's slots and captain here);
 //   3. its last step FUN_1413338C0: with EditData +0x1795D25 set (the user league plays an August-May season), Team_AutoSelectLineup
 //      mode 3 for every team whose club slot is in the exe's mask (exe_tables read_lineup_rebuild_kinds) and that has a regulation;
 //   4. MLSetup_TransferSteps_Run's loan returns (record order): Team_Squad_RemovePlayer at the loan club (renumber, then the mode 1
@@ -63,7 +64,8 @@ struct FormationReport {
 uint8_t load_captain(const Team& t, const std::vector<Player>& players, const std::map<uint32_t, uint32_t>& file_captains);
 
 // Sets every team's pos and, for club teams, slots by the steps above, on `w` after the K1-K3 builds (players with their values, teams with
-// handles, kinds and final rosters). National and other non-club teams keep empty rosters and all-0xFF slots (their pick is not ported).
+// handles, kinds and final rosters). National teams with a roster (the pick's) keep their slots and captain; other non-club teams get
+// all-0xFF slots and no captain.
 FormationReport build_creation_formations(World& w, const FormationInput& in);
 
 

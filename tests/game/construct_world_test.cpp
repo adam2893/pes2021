@@ -68,8 +68,9 @@ int main() {
   // ported) fills 43 more lists and changes w300, w304 and the counts before the creation boundary; probe 57 attributes every change).
   // Measured 2026-11-22; since K7 (2026-11-25) the player squad, loan, wage and contract fields equal the dump for every player, so they are
   // not in the set: a constructed field outside it that differs is new and fails.
-  // team.captain: the national teams' captains come from their squad pick (K4, not ported); every club's must equal (checked below).
-  const std::set<std::string> kKnownDiff = {"team.roster", "team.slots", "team.captain",
+  // Since the national squad pick (2026-11-27, ml/national_squads.h) team.roster and team.captain equal the dump on all 659 teams; team.slots
+  // differs on club lineups only (the K4 club-lineup gap).
+  const std::set<std::string> kKnownDiff = {"team.slots",
                                             "competition.regs", "competition.reg_words", "competition.reg_teams", "competition.reg2_teams",
                                             "competition.league_keys"};
   for (const auto& s : d.fields) {
@@ -126,6 +127,43 @@ int main() {
       const bool rule = !in.empty() && ml::build_nation_ranking(in) == bs.nation_ranking;
       std::printf("K5b national ranking rule on probe 57's strengths: %zu nations, %s\n", in.size(), rule ? "equal" : "DIFFERENT");
       CHECK(rule);
+      // K4: the national squad pick (ml/national_squads.h) against the same dump: roster order, squad numbers (team +0x29A), the 40 slots
+      // and the captain of all 102 national teams, and the national ranking built from the picked squads.
+      size_t nat = 0, roster_eq = 0, num_eq = 0, slots_eq = 0, cap_eq = 0;
+      std::map<uint32_t, const ml::Team*> ref_team;
+      for (const auto& t : bs.teams) ref_team[t.handle] = &t;
+      for (size_t ti = 0; ti < c.world.teams.size(); ++ti) {
+        const auto& t = c.world.teams[ti];
+        if (!t.national) continue;
+        ++nat;
+        const auto it = ref_team.find(t.handle);
+        if (it == ref_team.end()) continue;
+        const ml::Team& r = *it->second;
+        std::vector<uint32_t> ids, rids;
+        for (uint32_t i : t.roster) ids.push_back(c.world.players[i].id30);
+        for (uint32_t i : r.roster) rids.push_back(bs.players[i].id30);
+        const bool req = ids == rids;
+        roster_eq += req;
+        const size_t o = 0xADF4BC + size_t(r.handle & 0x3FFF) * 0x690;
+        std::vector<uint16_t> rn;
+        for (size_t k = 0; k < r.roster.size(); ++k) rn.push_back(uint16_t(eb[o + 0x29A + 2 * k] | eb[o + 0x29B + 2 * k] << 8));
+        const auto cn = c.national.numbers.find(t.handle);
+        num_eq += cn != c.national.numbers.end() && cn->second == rn;
+        slots_eq += req && t.slots == r.slots;
+        cap_eq += req && t.captain == r.captain;
+        if (!req && nat - roster_eq <= 3) {
+          std::printf("  national %u: built", t.handle >> 14);
+          for (uint32_t id : ids) std::printf(" %u", id);
+          std::printf("\n          reference");
+          for (uint32_t id : rids) std::printf(" %u", id);
+          std::printf("\n");
+        }
+      }
+      const bool nr = c.world.nation_ranking == bs.nation_ranking;
+      std::printf("K4 national squads vs probe 57 BuildSeason entry: %zu teams, rosters %zu, numbers %zu, slots %zu, captains %zu equal; "
+                  "mode 3 %zu, short %zu; national ranking %s\n", nat, roster_eq, num_eq, slots_eq, cap_eq, c.national.mode3,
+                  c.national.short_squads, nr ? "equal" : "DIFFERENT");
+      CHECK(nat == 102 && roster_eq == nat && num_eq == nat && slots_eq == nat && cap_eq == nat && nr);
     }
   }
 

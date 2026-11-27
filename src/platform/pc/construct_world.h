@@ -12,6 +12,7 @@
 // ported) changes it further, so against a creation-boundary dump these fields differ by exactly K6's changes (probe 57 separates them).
 #pragma once
 #include "ml/creation_job.h"
+#include "ml/national_squads.h"
 #include "ml/season_creation.h"
 #include "scout/search_layers.h"
 #include "competition/league_order.h"
@@ -53,6 +54,7 @@ struct ConstructedWorld {
   // MLSetup_TransferSteps_Run's scouting pass
   pes::competition::Xorshift128 rng;
   std::array<pes::scout::SearchLayer, 4> search_layers;  // the agent's layer lists (runtime state, not EditData)
+  pes::ml::NationalSquads national;           // K4: the national squad pick (squad numbers are kept here, not in the World)
   pes::ml::CreationJob creation_job;          // the job after MLSetup_Run (FUN_1412F2EA0): season figures and coach picks (not in the World)
   bool s0 = false;                            // rng_s0 is BuildSeason's S0 (every setup draw reproduced: needs the coach)
   pes::competition::Xorshift128 rng_s0;       // the generator at BuildSeason entry (after the creation job when the coach is given)

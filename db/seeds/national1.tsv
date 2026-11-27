@@ -1,0 +1,8 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-27: decompiler reads for the K4 national squad pick)
+0x1413179a0	NationalSquad_SelectSlots	confirmed	no	(picker, slots, candidates, &mode): per slot in order the best unused candidate by Player_GetPositionRatingByRef(slot position, 2), strict, first on a tie; mode <= 2 needs state nibble != 4, +0x13C bit 26 clear, +0x148 0, Player_ClassCapped != 0; mode < 3 the playable flag; mode < 2 the registered position; the slot word low 7 bits = the rating at 0xD
+0x14158a740	Player_Discipline_AddCompetitions	probable	no	for each id of the list not in the player 15 entries at +0xF0: the first free entry (id 0xFFFF) takes it, then FUN_14158A810 (not read)
+0x1415183f0	Team_FindNationalByCountry	confirmed	no	the first team of class 0x4000000 with +0x418 = the given country, else Team_InvalidHandle
+0x14151c710	NationalSquad_UserPlayerUnavailable	guess	no	one of NationalSquad_Pick checks applied only to the user player (EditData +0x1819540): Competition_Team_IccEligible, the game kind and the player team slot; not read
+0x141527dc0	Team_SquadNumberFor	guess	no	the squad number NationalSquad_Pick gives when its numbering flag is 0 (FUN_141527490 on the team record); not reached in Master League (flag 1)
+0x140f1aaf0	LineupContext_Construct	probable	no	clears the 0x7A0-byte lineup context arrays and calls Lineup_Context_Init
+0x1414bc9a0	Player_RecordForRef	guess	no	ref -> player record (FUN_1414B80F0 over the record table); NationalSquad_Pick uses it for the team-slot writes

@@ -10,7 +10,8 @@ the end refuses to write a file that looks like it does. data.json is no longer
 produced and must not be published.
 """
 import json, re, sys
-from datetime import date
+from datetime import date, datetime, timezone
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -159,12 +160,35 @@ def self_check(text, names):
     if bad:
         sys.exit("SELF-CHECK FAILED, summary.json not written: " + ", ".join(bad[:10]))
 
+def current_progress():
+    # Publish only allowlisted descriptions, never raw private notes or commit subjects.
+    plan = (ROOT / "docs" / "ml-constructor-plan-2026-11-20.md").read_text()
+    standard = bool(re.search(r"^## 33\. S1a closed: the standard constructor", plan, re.M))
+    original = bool(re.search(r"^## 34\. K9: Master League Original Lineup", plan, re.M)
+                    and "**Delivered:**" in plan.split("## 34. K9:")[-1])
+    milestones = [
+        {"name": "Standard career creation", "status": "exact" if standard else "mixed",
+         "text": "Constructed from original files without captured-state dependencies; verification is scoped to tested careers." if standard else "Constructor verification in progress."},
+        {"name": "Original Lineup career creation", "status": "mixed",
+         "text": "Implemented and matched on the first reference career; independent regional verification remains." if original else "Implementation and verification pending."},
+    ]
+    history = list(TIMELINE)
+    if standard:
+        history.append(("2026-11-27", "Standard constructor completed", "Career creation no longer depends on captured state."))
+    if original:
+        history.append(("2026-11-28", "Original Lineup implemented", "Shared constructor matches the first reference career; independent verification remains."))
+    return milestones, history
+
 def main():
     names, counts = compute()
-    data = {"updated": date.today().isoformat(), "headline": HEADLINE, "areas": AREAS,
+    milestones, history = current_progress()
+    headline = dict(HEADLINE)
+    headline["note"] = "Historical estimates, not automatically measured completion. Current constructor milestones and research counts are shown below."
+    data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "headline": headline, "areas": milestones + AREAS,
             "checks": {"intro": CHECKS_INTRO, "items": CHECKS}, "left": LEFT,
-            "timeline": [{"date": d, "title": t, "text": x} for d, t, x in TIMELINE],
+            "timeline": [{"date": d, "title": t, "text": x} for d, t, x in history],
             "counts": counts, "match_metrics": MATCH_METRICS}
+    data["source_commit"] = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
     text = json.dumps(data, indent=2, ensure_ascii=False)
     self_check(text, names)
     OUT.write_text(text + "\n")

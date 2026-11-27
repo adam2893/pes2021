@@ -56,4 +56,11 @@ void reset_club_finance(World::Finance& f, const CreationJob& job, uint32_t toda
   f.month_income = f.month_wages = 0;
 }
 
+void reset_owner_objectives(World::Finance& f) {
+  for (size_t id = 0; id < 89; ++id) {
+    f.obj_state[id] = 0;
+    f.obj_flag[id] = id == 0 ? 0 : id <= 40 ? 1 : id <= 54 ? 2 : 0;
+  }
+}
+
 }  // namespace pes::ml

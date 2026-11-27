@@ -57,8 +57,10 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
   v.mount_game(data);
   // the career's coach, a creation setting (EditData +0x17B54D4: index | id << 32; the constructor takes the id)
   const uint32_t coach = uint32_t(bsd[0x17B54D8] | bsd[0x17B54D9] << 8 | bsd[0x17B54DA] << 16 | uint32_t(bsd[0x17B54DB]) << 24);
-  const auto c = platform::construct_world(v, exe, club, seed, base, coach);
+  // the budget level, a creation setting (EditData byte +0x1789487)
+  const auto c = platform::construct_world(v, exe, club, seed, base, coach, bsd[0x1789487]);
   CHECK(c.ok());
+  CHECK(c.provenance.at("finance.level") == platform::Source::Derived);
   // S0 from the constructor: the setup's draws from the contract remap to BuildSeason entry, the creation job's included (coach picks).
   {
     const bool same = c.s0 && c.rng_s0.s == s0;

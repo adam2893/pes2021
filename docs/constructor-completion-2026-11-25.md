@@ -42,8 +42,8 @@ Source of the field list: `construct_world_test` on probe 52 (2026-11-25, after 
 | `match.*` (12 fields), `calendar.day_matches` | 13 | BuildSeason | K6 | **built 2026-11-26** when the career's coach is given: `construct_world` reproduces S0 (probes 52, 58, 60, 65b) and runs `run_creation_build`; exact on probes 52, 58 and 60 (day row 365 overlaps calendar state, K8) |
 | `calendar.events`, `calendar.event_first` | 2 | `Calendar_FillEventSlots` -> `Calendar_EventsForDate` 0x141575A90 | K8 | **built 2026-11-25** (`ml/calendar_fill`), exact on probe 52 runs 1 and 3 |
 | `calendar.date`, `day`, `year` | 3 | `Competition_MLSetup_BuildRankings` from the user league's calendar type | K8 | **built 2026-11-25**, exact (same probes) |
-| `finance.*` (19; 16 built with the coach; left: level (setting), objectives, objective_flags) | 3 | the objectives' setup writer (before TransferSteps) | K8 | not read |
-| `user_history.size` | 1 | not traced | K8 | not read |
+| `finance.*` (19) | 3 | `MLSetup_ResetOwnerObjectives` 0x14132E0D0 (objectives, flags); `level` is a creation setting | K8 | **built 2026-11-27**: all 19 with the coach and `budget_level` given (objectives from `ml::reset_owner_objectives`, without the coach too); equal on probes 52, 58 and 60 |
+| `user_history.size` | 1 | the match table's recorded records (bit 30) | K6 | **built 2026-11-27** with BuildSeason: empty (no recorded record at creation in probes 52, 58, 60) |
 | `ranking.nation` | 1 | `Competition_Ranking_Build` over the national squads | K4 | rule ported; inputs need `MLSetup_PickNationalSquads` |
 
 Not dump-sourced, but known to differ from the creation boundary:
@@ -135,6 +135,9 @@ World is decided.
 - The job's finance block (2026-11-27): `ml::reset_club_finance` (Finance_ResetClubWithBudgets: clear, InitClub, default destinations).
   With the coach, 16 of the 19 finance fields are built and all 19 equal probes 52, 58 and 60. From the base: `level` (a creation
   setting, to be declared as an input like the coach), `objectives` and `objective_flags` (setup writer before TransferSteps, not read).
+  Later the same day: the objectives' writer read and ported (`MLSetup_ResetOwnerObjectives`, its definition table's static initializer
+  simulated: flags 1 for ids 1..40, 2 for 41..54); `budget_level` is a constructor input; `user_history` is derived empty with the build.
+  With coach and level given, the only dump-sourced field left is `ranking.nation` (K4 national squads).
 - Outstanding verification obligations (tracked, not established): the coach component's list order (observed, writer not read); the
   pick tables' contents and meaning (runtime block, not captured after the step); the job's ordering on its own thread (observed on three
   careers, scheduling not read); the rest of the job (UI and mode steps); the 40 player entries at +0x16EE854 and the mirror +0x16ECC28

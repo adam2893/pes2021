@@ -230,7 +230,7 @@ int main() {
   // BuildSeason; probe 52's creation boundary is after BuildSeason's return, so the built fields must equal the dump.
   {
     const uint32_t coach = uint32_t(e[0x17B54D8] | e[0x17B54D9] << 8 | e[0x17B54DA] << 16 | uint32_t(e[0x17B54DB]) << 24);
-    const auto cb = platform::construct_world(v, exe, 101, kSeed52, ref, coach);
+    const auto cb = platform::construct_world(v, exe, 101, kSeed52, ref, coach, e[0x1789487]);  // the budget level setting
     CHECK(cb.ok() && cb.s0);
     size_t built = 0;
     for (const auto& s : ml::compare_worlds(ref, cb.world, cb.stand_ins()).fields) {

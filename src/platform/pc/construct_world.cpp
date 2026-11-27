@@ -1,5 +1,6 @@
 #include "pc/construct_world.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <utility>
 
@@ -53,7 +54,7 @@ const std::map<std::string, std::string>& replaced_by() {
             {"calendar.day_matches", "K6"},
       {"match.reg", "K6"}, {"match.round", "K6"}, {"match.date", "K6"}, {"match.home", "K6"}, {"match.away", "K6"}, {"match.rules", "K6"},
       {"match.result", "K6"}, {"match.hour", "K6"}, {"match.minute", "K6"}, {"match.night", "K6"}, {"match.venue", "K6"}, {"match.lineup", "K6"},
-{"user_history.size", "K8"},
+      {"user_history.size", "K6"},  // derived from the built match table (empty at creation) when BuildSeason runs
       {"ranking.nation", "K4 national squads"},
   };
   return m;
@@ -62,7 +63,7 @@ const std::map<std::string, std::string>& replaced_by() {
 }  // namespace
 
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base,
-                                 uint32_t coach) {
+                                 uint32_t coach, int budget_level) {
   ConstructedWorld c;
   pes::ml::World& w = c.world;
 
@@ -276,7 +277,11 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                     " records) is kept apart; World::regs holds the setup's table (" + std::to_string(w.regs.size()) + ")");
 
   // 6. derived: the creation job's finance block (Finance_ResetClubWithBudgets, ml::reset_club_finance) when the job ran, then the user
-  //    club's starting budgets from the constructed inputs (files); the budget level is a user setting taken from the base
+  //    club's starting budgets from the constructed inputs (files); the budget level is a creation setting (an input, else the base's)
+  if (budget_level >= 0) {
+    w.finance.level = budget_level;
+    c.provenance["finance.level"] = Source::Derived;
+  }
   if (c.s0) {
     pes::ml::reset_club_finance(w.finance, c.creation_job, w.date);
     for (const char* f : {"finance.loaded", "finance.transfer_snapshot", "finance.headroom", "finance.items", "finance.dest", "finance.expense",
@@ -286,12 +291,13 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const pes::ml::Team* ut = nullptr;
   for (const auto& t : w.teams) if (t.user) ut = &t;
   const auto squad = ut ? pes::ml::budget_squad(w, ut->handle) : std::vector<uint32_t>{};
-  if (const auto b = career_budgets_from_files(vfs, exe, club, squad, base.finance.level)) {
+  if (const auto b = career_budgets_from_files(vfs, exe, club, squad, w.finance.level)) {
     w.finance.loaded = true;
     w.finance.transfer = b->transfer;
     w.finance.wage = b->wage;
     c.provenance["finance.transfer"] = c.provenance["finance.wage"] = Source::Files;
-    c.notes.push_back("finance.level " + std::to_string(base.finance.level) + " is a user setting taken from the base World (K8)");
+    if (budget_level < 0)
+      c.notes.push_back("finance.level " + std::to_string(base.finance.level) + " is a user setting taken from the base World (not given)");
   } else {
     if (c.s0) {
       w.finance.transfer = base.finance.transfer;
@@ -299,6 +305,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     }
     c.notes.push_back("budgets not computed (exe not pinned or a file missing): finance.transfer and finance.wage stay dump-sourced");
   }
+  // the setup's owner-objective reset (FUN_14132E0D0, in BuildRankings; independent of the coach). Records 89..99 are not written by
+  // it and keep the base's values (zero in the probe 52, 58 and 60 dumps; no consumer reads them).
+  pes::ml::reset_owner_objectives(w.finance);
+  c.provenance["finance.objectives"] = c.provenance["finance.objective_flags"] = Source::Derived;
   // outside the block: the fan count Competition_MLSetup_BuildRankings stored, and the user club's club-ranking entry
   w.finance.fans = fans;
   w.finance.has_rank = has_rank;
@@ -318,6 +328,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     c.rng = rng;
     for (auto& [f, src] : c.provenance)
       if (f.rfind("match.", 0) == 0 || f == "calendar.day_matches") src = Source::Derived;
+    // user_history is the match table's recorded records (+4 bit 30) with the user club on a side (PlayerEvent_Manager_BuildLists). The
+    // build's records hold no result, so it is empty (as in the probe 52, 58 and 60 dumps: no recorded record at creation).
+    w.user_history.clear();
+    if (std::any_of(w.matches.begin(), w.matches.end(), [](const pes::ml::Match& m) { return m.recorded; }))
+      c.issues.push_back("a built match is recorded: its lineup is not modelled, user_history incomplete");
+    c.provenance["user_history.size"] = Source::Derived;
     c.notes.push_back("BuildSeason run from the constructor's S0: match and day tables built (K6)");
   }
   for (const auto& [f, src] : c.provenance)

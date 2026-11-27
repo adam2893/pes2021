@@ -52,4 +52,11 @@ CreationJob run_creation_job(const CoachPool& pool, uint32_t user_coach, int ran
 // level, objectives); the host-model fields (step, attendance) are left at their creation value, nothing booked.
 void reset_club_finance(World::Finance& f, const CreationJob& job, uint32_t today);
 
+// Not the job: the setup's owner-objective reset (FUN_14132E0D0, from Competition_MLSetup_BuildRankings in game kind 9, before the loan
+// returns). Records 0..88 (EditData +0x1818404, 0x2C each) are cleared by FUN_14132DA50 (state 0); records 1..88 then take their flag
+// byte (+0x24) from the objective definition table (0x1434C4650, 0x38 per id, entry +0x10), which the static initializer FUN_1401D9720
+// fills: 1 for ids 0..40, 2 for ids 41..54, 0 for ids 55..88. Record 0 keeps the cleared flag (0). Records 89..99 are not written.
+// The record's other words (dates, team, ids, the definition's bit fields) have no World field.
+void reset_owner_objectives(World::Finance& f);
+
 }  // namespace pes::ml

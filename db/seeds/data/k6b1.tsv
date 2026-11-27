@@ -4,3 +4,4 @@
 0x142988d90	table	Competition_NextList_AssocLimitType7	guess	no	3 x {association code, limit} (Helper53890 qual type 7), read 2026-11-22
 0x14298ca00	table	Competition_EventKey_ZoneTable	confirmed	no	5 x {event key, zone} for Competition_EventKey_Zone (0x14157F6F0), read 2026-11-22
 0x14298b9b0	table	Competition_Country_ZoneTable	probable	no	24 x {country index, zone} copied to the stack by Competition_Country_Zone (0x141576140), read 2026-11-22
+0x1434c4650	table	OwnerObjective_Definitions	confirmed	no	89 x 0x38 objective definitions, filled at startup by OwnerObjective_DefinitionTable_Init (0x1401D9720), zero on disk; +0x0..+0xC the bit-field values, +0x10 the record flag byte (1 ids 0..40, 2 ids 41..54, 0 after)

@@ -68,6 +68,26 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
                 c.creation_job.shuffled, c.rng_s0.s[0], c.rng_s0.s[1], c.rng_s0.s[2], c.rng_s0.s[3], s0[0], s0[1], s0[2], s0[3], same ? "equal" : "DIFFERENT");
     CHECK(same);
   }
+  // The standard constructor without a captured career: an empty base World and only the career's settings (club, clock seed, coach,
+  // budget level). No field may be dump-sourced, and the World must equal the one built over the dump base in every field (so nothing
+  // is inherited from the base), with the same S0 and the same generator after the build.
+  {
+    const auto c0 = platform::construct_world(v, exe, club, seed, ml::World{}, coach, bsd[0x1789487]);
+    CHECK(c0.ok());
+    size_t dump = 0;
+    for (const auto& [f, src] : c0.provenance)
+      if (src == platform::Source::Dump) { ++dump; std::printf("FAIL dump-sourced without a base: %s\n", f.c_str()); }
+    size_t diff = 0, fields = 0;
+    for (const auto& f : ml::compare_worlds(c.world, c0.world).fields) {
+      ++fields;
+      if (!f.same()) { ++diff; std::printf("FAIL base-dependent field %s: %zu of %zu equal\n", f.field.c_str(), f.equal, f.compared); }
+    }
+    std::printf("constructed without a career dump: %zu dump-sourced fields, %zu of %zu fields differ from the base-built World, S0 %s, "
+                "generator after the build %s\n", dump, diff, fields, c0.rng_s0.s == c.rng_s0.s ? "equal" : "DIFFERENT",
+                c0.rng.s == c.rng.s ? "equal" : "DIFFERENT");
+    for (const auto& n : c0.notes) std::printf("  note (no base): %s\n", n.c_str());
+    CHECK(dump == 0 && diff == 0 && c0.rng_s0.s == c.rng_s0.s && c0.rng.s == c.rng.s);
+  }
   // The user league regulation (ml::user_region, the rule of 0x141510160 on the load-time table) against EditData +0x1789400.
   {
     const auto ur = ml::user_region(c.load_regulations, club);

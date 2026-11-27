@@ -141,6 +141,9 @@ World is decided.
 - K4 national squads (2026-11-27): `MLSetup_PickNationalSquads` ported; `ranking.nation` built. With coach and level given, no field of the
   standard constructor is dump-sourced. Open: the national captain index 5 at MLSetup_Run entry (the pick reads the file index after
   RebuildFromList; source not read); +0xF0 discipline entries and team slot 1 not modelled.
+- Without a captured career (2026-11-27): `construct_world` over an empty base with club, seed word, coach and budget level equals the
+  base-built World in all 106 fields on probes 58 and 60 (S0 and the post-build generator equal). Remaining: the stand-ins (morale, f14a,
+  f148, dev.user_club), club `team.slots` (458 of 555), the declared shortcuts and the state with no World field (FINDINGS 2026-11-27).
 - Outstanding verification obligations (tracked, not established): the coach component's list order (observed, writer not read); the
   pick tables' contents and meaning (runtime block, not captured after the step); the job's ordering on its own thread (observed on three
   careers, scheduling not read); the rest of the job (UI and mode steps); the 40 player entries at +0x16EE854 and the mirror +0x16ECC28

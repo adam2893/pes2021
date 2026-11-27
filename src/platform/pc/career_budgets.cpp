@@ -14,7 +14,9 @@
 namespace pes::platform {
 
 std::optional<pes::ml::InitialBudgets> career_budgets_from_files(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t team_id,
-                                                                 const std::vector<uint32_t>& squad, int level) {
+                                                                 const std::vector<uint32_t>& squad, int level,
+                                                                 const std::map<uint32_t, pes::ml::CareerClub>* setup_clubs,
+                                                                 const std::map<uint32_t, uint32_t>* file_clubs) {
   if (!exe_is_pinned(exe) || level < 0 || level > 4) return std::nullopt;
   const std::string lf = pe_read(exe, 0x14298A270, 5 * 4);  // Finance_BudgetLevelFactor
   const auto rt = read_rating_tables(exe);
@@ -23,7 +25,7 @@ std::optional<pes::ml::InitialBudgets> career_budgets_from_files(const pes::vfs:
   std::memcpy(&factor, lf.data() + 4 * level, 4);
 
   // Clubs: record order and ranking from the files (club_ranking_test: exact), rank byte, tier, preset, roster.
-  const std::map<uint32_t, pes::ml::CareerClub> clubs = career_clubs(vfs, exe);
+  const std::map<uint32_t, pes::ml::CareerClub> clubs = setup_clubs ? *setup_clubs : career_clubs(vfs, exe);
   if (!clubs.count(team_id)) return std::nullopt;
 
   std::map<uint32_t, pes::ml::CareerPlayer> players;
@@ -43,10 +45,15 @@ std::optional<pes::ml::InitialBudgets> career_budgets_from_files(const pes::vfs:
     c.stored_wage = p.stored_wage;
   }
   // File club: the first ranked club, in record order, whose PlayerAssignment roster lists the player (career_files.h).
-  for (uint32_t c : ml_club_records(vfs, exe))
-    if (const auto it = clubs.find(c); it != clubs.end())
-      for (uint32_t id : it->second.roster)
-        if (const auto p = players.find(id); p != players.end() && p->second.file_club == 0) p->second.file_club = c;
+  if (file_clubs) {
+    for (auto& [id, p] : players)
+      if (const auto f = file_clubs->find(id); f != file_clubs->end()) p.file_club = f->second;
+  } else {
+    for (uint32_t c : ml_club_records(vfs, exe))
+      if (const auto it = clubs.find(c); it != clubs.end())
+        for (uint32_t id : it->second.roster)
+          if (const auto p = players.find(id); p != players.end() && p->second.file_club == 0) p->second.file_club = c;
+  }
   return pes::ml::career_starting_budgets(players, clubs, team_id, squad, factor);
 }
 

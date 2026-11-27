@@ -17,6 +17,7 @@
 
 #include "ml/career_players.h"
 #include "ml/world_diff.h"
+#include "ml/start_type.h"
 #include "pc/career_files.h"
 #include "pc/editdata.h"
 #include "vfs/vfs.h"
@@ -38,7 +39,13 @@ int main() {
   v.mount_game(data);
   const std::string exe = std::string(data) + "/../PES2021.exe";
   const auto clubs = platform::career_clubs(v, exe);
-  const auto files = platform::career_player_files(v, exe, clubs, platform::career_team_files(v, exe, clubs));
+  auto files = platform::career_player_files(v, exe, clubs, platform::career_team_files(v, exe, clubs));
+  // RebuildFromList's start-type step (Club Team Lineup, as probe 52): the special club's state-10 records become state 2 with no team
+  {
+    std::map<uint32_t, std::vector<uint32_t>> rosters;
+    for (const auto& [id, cc] : clubs) rosters[id] = cc.roster;
+    ml::rebuild_user_squad(files, rosters, 0, false);
+  }
   const ml::BuiltPlayers b = ml::build_players(files, clubs);
   ml::World got;
   got.players = b.players;

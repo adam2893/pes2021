@@ -244,6 +244,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     }
     w.matches.push_back(m);
   }
+  if (e.size() > 0x17893F4) w.club_team_lineup = e[0x17893F4] != 0;  // the start type (World::club_team_lineup)
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;

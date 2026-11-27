@@ -19,7 +19,7 @@ MlResult load_ml_loans(const MlInput& in) {
   // lists; sorts are ascending and stable, so ties keep player record order.
   std::unordered_map<uint32_t, std::vector<const MlPlayer*>> out_of, in_at;  // owner -> loans, club -> loans
   for (const auto& p : in.players) {
-    if (p.owner == 0 || !in.is_ml_team(p.owner)) continue;
+    if (p.owner == 0 || !in.is_ml_team(p.owner) || p.owner == in.drop_owner) continue;
     const auto it = teams_of.find(p.id);
     if (it == teams_of.end()) continue;
     uint32_t club = 0;

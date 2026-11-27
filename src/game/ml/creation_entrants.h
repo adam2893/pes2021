@@ -41,6 +41,12 @@ struct CreationEntrants {
 CreationEntrants creation_entrants(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, int year,
                                    const std::map<uint32_t, int>* keys = nullptr);
 
+// Original Lineup (World::club_team_lineup clear): the regulations where the user club would take one of the first two places of the
+// entry key, which the game then refuses it (Helper54510 in StoreHoldersFromKey; the super cups' user check) and refills by an unread
+// rule (the club ranking fill, Competition_SuperCup_FillFromRanked). Reg 7 (key 25) and the national super cups (period 3). Empty in
+// Club Team Lineup; the caller treats a non-empty result as an unported branch.
+std::vector<int> original_lineup_unported(const World& w, const MlTables& t);
+
 namespace creation_detail {
 // The pre-draw list of one UEFA qualification type (0 -> reg 3, 1 -> reg 2, 2 -> reg 5). `placed`: the lists of the types built before;
 // `holders`: reg 7's pair (CL holder, EL holder). Exposed for the unit test.

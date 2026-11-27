@@ -21,6 +21,11 @@ namespace pes::platform {
 
 // Every ranked club (ml_club_records order, club ranking built from the files), keyed by Team.bin id. Empty on unreadable data.
 std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe);
+// The club ranking (rank, rank byte) of `clubs` rebuilt over the setup's rosters (Team.bin id -> player ids). The game ranks the squads
+// after RebuildFromList's start-type step: probe 62 (Original Lineup) has the user club at rank 510 with its new squad, the clubs it
+// passed one rank higher. Over the file rosters it is career_clubs' ranking.
+void rank_career_clubs(std::map<uint32_t, pes::ml::CareerClub>& clubs, const pes::vfs::Vfs& vfs, const std::string& exe,
+                       const std::map<uint32_t, std::vector<uint32_t>>& rosters);
 
 struct CareerTeamFiles {
   std::vector<pes::ml::TeamFile> clubs;   // ml_club_records order, with rank and rank byte from `clubs`

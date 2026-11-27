@@ -152,6 +152,9 @@ struct Match {
 struct World {
   std::vector<Team> teams;                         // team record order; handle & 0x3FFF is the index
   std::vector<Player> players;
+  // EditData +0x17893F4, the Master League start type (MenuModeStartType_ApplyChoice): true Club Team Lineup, false Original Lineup
+  // (the season build's user-club skips read it: Helper54510). Not in the state baseline (world_state.h).
+  bool club_team_lineup = true;
   bool cpu_club_budgets = false;                   // our own option, not game behaviour: CPU clubs pay fees from budgets (transfer/club_money.h). The game's CPU clubs have no money (FINDINGS 2026-11-18)
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order

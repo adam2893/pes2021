@@ -16,6 +16,9 @@ std::map<uint32_t, uint8_t> compute_team_keys(const pes::vfs::Vfs& vfs, const st
 
 // team id -> club strength (Team_ComputeStrength) over the file rosters (PlayerAssignment.bin). Throws on unreadable data.
 std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, const std::string& exe);
+// The same over given rosters (team id -> player ids, squad order; an id with no Player.bin record counts 0, as above).
+std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, const std::string& exe,
+                                                    const std::map<uint32_t, std::vector<uint32_t>>& rosters);
 
 // ML team-record order of the clubs (record index = position; national teams follow and are not built): ml::club_record_order over
 // the setup's regulation lists (ml::build_creation_regulations on the load-time table and the entry table) and the extra-team keys

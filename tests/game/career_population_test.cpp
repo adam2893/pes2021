@@ -2,6 +2,8 @@
 #include <cstdio>
 
 #include "ml/career_population.h"
+#include "ml/dev_pass.h"
+#include "ml/start_type.h"
 
 using namespace pes;
 static int fails = 0;
@@ -27,8 +29,8 @@ int main() {
   // club 1, 2; nation: variant of 2 skipped, variant of 3 kept (other nationality), 4; extra 5; special 6; newfaces 7, 8; free 3, 9, 11, 12
   const std::vector<uint32_t> want = {1, 2, 3 | 0x40000u, 4, 5, 6, 7, 8, 3, 9, 11, 12};
   CHECK(ids == want);
-  CHECK(m[0].state == 0 && m[2].state == 1 && m[4].state == 1 && m[5].state == 2 && m[6].state == 2 && m[7].state == 3 && m[8].state == 2);
-  CHECK(ml::special_club_states(0) == (std::array<int, 3>{4, 4, 2}) && ml::special_club_states(5) == (std::array<int, 3>{4, 2, 4}));
+  CHECK(m[0].state == 0 && m[2].state == 1 && m[4].state == 1 && m[5].state == 10 && m[6].state == 2 && m[7].state == 3 && m[8].state == 2);
+  CHECK(ml::special_club_states(0) == (std::array<int, 3>{4, 4, 10}) && ml::special_club_states(5) == (std::array<int, 3>{4, 10, 4}));
   // ml::user_region: the first league-period regulation (1, 6, 11, 49) listing the club; its region; the newface group via +0x76.
   {
     auto reg = [](int id, uint32_t period, uint32_t region, int parent, std::vector<uint32_t> teams) {
@@ -63,6 +65,94 @@ int main() {
     // from one key with the same id twice keeps it (y == x is no rival) and a skipped id is not listed
     std::map<int, std::vector<uint32_t>> k2 = {{1, {c, c, a}}};
     CHECK(ml::extra_team_list(k2, {1}, a, true, rank) == (std::vector<uint32_t>{c}));
+  }
+  {  // ml::rebuild_user_squad: RebuildFromList's start-type step on four records (ids 1-4), user club 100 with file roster {1, 2}
+    auto files = [] {
+      std::vector<ml::PlayerFile> f(4);
+      for (size_t i = 0; i < 4; ++i) f[i].id = uint32_t(i + 1);
+      f[0].file_club = f[1].file_club = 100;
+      f[2].state = f[3].state = 10;  // the region's special club
+      return f;
+    };
+    auto ctl = files();
+    std::map<uint32_t, std::vector<uint32_t>> r1 = {{100, {1, 2}}};
+    CHECK(ml::rebuild_user_squad(ctl, r1, 100, false) == 2);
+    CHECK(ctl[2].state == 2 && ctl[3].state == 2 && ctl[0].state == 0 && r1[100] == (std::vector<uint32_t>{1, 2}));
+    auto ol = files();
+    std::map<uint32_t, std::vector<uint32_t>> r2 = {{100, {1, 2}}};
+    CHECK(ml::rebuild_user_squad(ol, r2, 100, true) == 2);
+    CHECK(ol[0].state == 1 && ol[0].file_club == 0 && ol[1].state == 1 && ol[2].state == 0 && ol[2].file_club == 100 && ol[3].state == 0);
+    CHECK(r2[100] == (std::vector<uint32_t>{3, 4}));  // record order
+  }
+  {  // ml::swap_user_division: user 1 in league 17 (division below: 18); lower clubs 2, 3, 4 with keys 3, 5, 5 (a tie for the top)
+    const uint32_t u = 1u << 14, a = 2u << 14, b = 3u << 14, cc = 4u << 14;
+    auto setup = [&](uint32_t w304, int below) {
+      std::vector<ml::Regulation> regs(2);
+      regs[0].id = 17; regs[0].w304 = w304; regs[0].below = below; regs[0].teams = {7u << 14, u};
+      regs[1].id = 18; regs[1].teams = {a, b, cc};
+      std::vector<ml::Team> teams(4);
+      const uint32_t h[4] = {u, a, b, cc};
+      for (size_t i = 0; i < 4; ++i) { teams[i].handle = h[i]; teams[i].kind = uint8_t(0x80 + i); }
+      return std::make_pair(regs, teams);
+    };
+    auto key = [&](uint32_t t) -> uint8_t { return t == a ? 3 : 5; };
+    {  // Original Lineup: the exchange sort keeps the first of the tied top (club 3); slots and kinds swap
+      auto [regs, teams] = setup(0x40000000u, 18);
+      const auto r = ml::swap_user_division(regs, teams, u, 17, true, key);
+      CHECK(r.swapped == b && !r.unported);
+      CHECK(regs[0].teams == (std::vector<uint32_t>{7u << 14, b}) && regs[1].teams == (std::vector<uint32_t>{a, u, cc}));
+      CHECK(teams[0].kind == 0x82 && teams[2].kind == 0x80);
+    }
+    {  // no division below (+0x304 top bits not 0x40000000, or no +0x7E link): nothing moves
+      auto [regs, teams] = setup(0x80000000u, 18);
+      CHECK(ml::swap_user_division(regs, teams, u, 17, true, key).swapped == 0xFFFFFFFFu && regs[0].teams[1] == u);
+      auto [r2, t2] = setup(0x40000000u, -1);
+      CHECK(ml::swap_user_division(r2, t2, u, 17, true, key).swapped == 0xFFFFFFFFu && r2[0].teams[1] == u);
+    }
+    {  // Club Team Lineup: nothing moves; a special user kind is reported unported in both start types
+      auto [regs, teams] = setup(0x40000000u, 18);
+      CHECK(ml::swap_user_division(regs, teams, u, 17, false, key).swapped == 0xFFFFFFFFu && regs[0].teams[1] == u);
+      teams[0].kind = 0x49;
+      CHECK(ml::swap_user_division(regs, teams, u, 17, false, key).unported);
+    }
+  }
+  {  // the Original Lineup phase rules (ml/dev_pass.h)
+    // candidates: the first strict maximum among the eligible; a later tie keeps the first; an ineligible higher value is skipped; 0 never
+    CHECK(ml::first_strict_max({5, 9, 9, 3}, {true, true, true, true}) == 1);
+    CHECK(ml::first_strict_max({5, 12, 9, 9}, {true, false, true, true}) == 2);
+    CHECK(ml::first_strict_max({0, 0}, {true, true}) == -1 && ml::first_strict_max({7}, {false}) == -1);
+    // the 0x16 pick: replay the draws on a copy of the generator; the bound stays n, a drawn young player costs a draw and is retried
+    competition::Xorshift128 g;
+    g.s = {0x071E6851u, 0x159A55E5u, 0x1F123BB5u, 0x05491333u};
+    const std::vector<int> ages = {20, 21, 30, 19, 25};
+    auto replay = [&](competition::Xorshift128 r, const std::vector<int>& a, int& draws) {
+      draws = 0;
+      for (size_t k = 0; k < a.size(); ++k) { ++draws; const uint32_t i = r.below(uint32_t(a.size())); if (a[i] > 0x15) return int(i); }
+      return -1;
+    };
+    int draws = 0;
+    auto r1 = g;
+    const int want = replay(g, ages, draws);
+    CHECK(ml::phase16_pick(ages, r1) == want && want >= 0 && (ages[size_t(want)] == 30 || ages[size_t(want)] == 25));
+    auto r1b = g;
+    for (int k = 0; k < draws; ++k) r1b.below(uint32_t(ages.size()));
+    CHECK(r1.s == r1b.s);  // exactly the draws up to the hit
+    // nobody older than 21: n draws, none picked
+    const std::vector<int> young = {18, 19, 20, 21};
+    auto r2 = g, r2b = g;
+    CHECK(ml::phase16_pick(young, r2) == -1);
+    for (int k = 0; k < 4; ++k) r2b.below(4);
+    CHECK(r2.s == r2b.s);
+    // several attempts: find a seed whose first draw hits a young player, so the pick needs more than one draw
+    bool multi = false;
+    for (uint32_t s0 = 1; s0 < 200 && !multi; ++s0) {
+      competition::Xorshift128 h = g;
+      h.s[0] = s0;
+      int d = 0;
+      const int k = replay(h, ages, d);
+      if (d > 1 && k >= 0) { auto hh = h; multi = ml::phase16_pick(ages, hh) == k; }
+    }
+    CHECK(multi);
   }
   std::printf(fails ? "FAILED\n" : "career_population ok\n");
   return fails ? 1 : 0;

@@ -10,6 +10,7 @@
 //   1. load: every squad in PlayerAssignment squad order, so slot s holds roster index s for all 40 slots, also past the roster count (all
 //      669 teams at Run entry, probe 54; probes 58 and 60: the 97 clubs no later step rewrites); the
 //      captain (+0x251) is the roster index of the first row with the PlayerAssignment captain flag (Pesdb_LoadTeams 0x1414F62C9);
+//   1b. Original Lineup only: MLSetup_Run's Team_AutoSelectLineup on the user team (mode 3, cap 0x17), before BuildRankings;
 //   2. Competition_MLSetup_BuildRankings: the national squad pick (FUN_141318D20, 102 calls; ml/national_squads.h, run before this; a
 //      national team with a roster keeps the pick's slots and captain here);
 //   3. its last step FUN_1413338C0: with EditData +0x1795D25 set (the user league plays an August-May season), Team_AutoSelectLineup
@@ -43,11 +44,17 @@ struct FormationInput {
   std::map<uint32_t, std::array<uint8_t, 11>> positions;   // formation_positions
   std::map<uint32_t, std::vector<uint32_t>> file_rosters;  // Team.bin id -> player ids in PlayerAssignment squad order (the load's squads)
   std::map<uint32_t, uint32_t> file_captains;              // Team.bin id -> player id of the load's captain (CareerClub::captain)
+  // Team.bin id -> the load's captain byte where the squad was replaced after the load (the Original Lineup user club: the byte is the
+  // file squad's index, kept when RebuildFromList replaces the squad); used instead of load_captain for those teams
+  std::map<uint32_t, uint8_t> captain_bytes;
   std::vector<std::pair<uint32_t, uint32_t>> returns;      // (player id, owner Team.bin id): the loan returns in the order the game runs them
   std::set<int> rebuild_kinds;                             // read_lineup_rebuild_kinds
   // EditData +0x1795D25: set by Competition_MLSetup_BuildRankings on the August-start branch (ml::august_start of the user league's
   // calendar type, career_contracts.h).
   bool user_league_august_start = true;
+  // Master League Original Lineup: MLSetup_Run runs Team_AutoSelectLineup on the user team (mode 3, Lineup_Context_Init's cap 0x17) after
+  // the loan loader and before BuildRankings, with its tactic's six role bytes cleared (not modelled)
+  bool user_rebuild_at_load = false;
   pes::team::RatingTables rating;
 };
 
@@ -68,6 +75,10 @@ uint8_t load_captain(const Team& t, const std::vector<Player>& players, const st
 // handles, kinds and final rosters). National teams with a roster (the pick's) keep their slots and captain; other non-club teams get
 // all-0xFF slots and no captain.
 FormationReport build_creation_formations(World& w, const FormationInput& in);
+
+// Team_AutoSelectLineup mode 3 on `t` (all 40 slots, match::auto_lineup_slots with context cap `cap`), then Lineup_FinaliseA from its
+// current captain (match::lineup_captain). An empty roster is left as it is.
+void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap);
 
 
 }  // namespace pes::ml

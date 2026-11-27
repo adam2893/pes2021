@@ -61,6 +61,10 @@ struct Ctx {
 
 // TieredByRank (0x141352830): the candidates in three tiers (members of entry key `first`, of `second`, the rest), each by club rank.
 std::vector<uint32_t> tiered(const Ctx& c, std::vector<uint32_t> cands, int first, int second) {
+  // Competition_NextList_Helper54510 (0x141354510, read): a user club (+0x41D != 0xFF) is skipped while EditData +0x17893F4 is clear
+  if (!c.w.club_team_lineup)
+    cands.erase(std::remove_if(cands.begin(), cands.end(), [&](uint32_t h) { const Team* tm = c.w.team_of(h); return tm && tm->user; }),
+                cands.end());
   std::stable_sort(cands.begin(), cands.end(), [&](uint32_t a, uint32_t b) { return c.rank_of(a) < c.rank_of(b); });
   auto tier = [&](uint32_t h) { return c.in_key(first, h) ? 0 : c.in_key(second, h) ? 1 : 2; };
   std::stable_sort(cands.begin(), cands.end(), [&](uint32_t a, uint32_t b) { return tier(a) < tier(b); });
@@ -120,7 +124,6 @@ std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, con
     for (uint32_t h : tiered(c, ent, first, second)) {
       if (took >= n) break;
       if (taken(out, h)) continue;
-      // shortcut: Helper54510 skips the user's club when EditData +0x17893F4 is clear; it was set in probes 58 and 59 (no World field yet).
       out.push_back(h);
       ++took;
     }
@@ -152,6 +155,22 @@ std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, con
 }
 
 }  // namespace creation_detail
+
+std::vector<int> original_lineup_unported(const World& w, const MlTables& t) {
+  std::vector<int> out;
+  const Team* user = w.user_team();
+  if (w.club_team_lineup || !user) return out;
+  const Ctx c(w, t);
+  auto first_two = [&](int key) {
+    auto l = c.key_handles(key);
+    if (l.size() > 2) l.resize(2);
+    return contains(l, user->handle);
+  };
+  for (const auto& [id, rw] : w.reg_words)
+    if (period_of(rw) == 3 && first_two(c.entry_key(id))) out.push_back(id);  // the national super cups (StoreSuperCupsFromKeys)
+  if (reg_of(w, 7) && first_two(25)) out.push_back(7);                     // reg 7 (StoreHoldersFromKey key 25)
+  return out;
+}
 
 CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshift128& rng, int year, const std::map<uint32_t, int>* keys) {
   Ctx c(w, t);
@@ -221,9 +240,9 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
     }
     if (conf != 1) continue;
     // Reg 7 (0x141360B20): entry key 25 in key order, first two.
-    // shortcut: the game keeps only UEFA clubs (0x1415111C0 == 0), drops the user's club while EditData +0x17893F4 is clear and fills from
-    // the club ranking when fewer than two remain; none of these applies to probes 58 and 59 (key 25 = two English clubs). Port them with an
-    // edited CompetitionEntry capture.
+    // shortcut: the game keeps only UEFA clubs (0x1415111C0 == 0), drops the user's club while EditData +0x17893F4 is clear (Helper54510)
+    // and fills from the club ranking when fewer than two remain; none of these applies to probes 58, 59 and 62 (key 25 = two English
+    // clubs, not the user's). The fill is not read: original_lineup_unported reports an Original Lineup user club in these places.
     if (reg_of(w, 7)) {
       std::vector<uint32_t> l;
       for (uint32_t h : c.key_handles(25)) if (l.size() < 2) l.push_back(h);

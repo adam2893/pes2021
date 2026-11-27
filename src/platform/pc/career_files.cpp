@@ -14,18 +14,27 @@
 
 namespace pes::platform {
 
-std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe) {
-  const auto recs = ml_club_records(vfs, exe);
-  const auto strength = compute_club_strengths(vfs, exe);
+namespace {
+void set_ranks(std::map<uint32_t, pes::ml::CareerClub>& clubs, const std::vector<uint32_t>& recs, const std::map<uint32_t, uint32_t>& strength) {
   std::vector<pes::competition::ClubStrength> cs;
   for (size_t i = 0; i < recs.size(); ++i) cs.push_back({(recs[i] << 14) | uint32_t(i), strength.count(recs[i]) ? strength.at(recs[i]) : 0});
   const auto order = pes::competition::rank_clubs(cs);
-  std::map<uint32_t, pes::ml::CareerClub> clubs;
   for (size_t i = 0; i < order.size(); ++i) {
     auto& c = clubs[order[i] >> 14];
     c.rank = uint32_t(i + 1);
     c.rank_byte = pes::ml::club_rank_byte(c.rank);
   }
+}
+}  // namespace
+
+void rank_career_clubs(std::map<uint32_t, pes::ml::CareerClub>& clubs, const pes::vfs::Vfs& vfs, const std::string& exe,
+                       const std::map<uint32_t, std::vector<uint32_t>>& rosters) {
+  set_ranks(clubs, ml_club_records(vfs, exe), compute_club_strengths(vfs, exe, rosters));
+}
+
+std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe) {
+  std::map<uint32_t, pes::ml::CareerClub> clubs;
+  set_ranks(clubs, ml_club_records(vfs, exe), compute_club_strengths(vfs, exe));
   const auto tb = vfs.read("common/etc/pesdb/Team.bin");
   for (const auto& t : pesdb::parse_teams(tb.data(), tb.size()))
     if (const auto it = clubs.find(t.id); it != clubs.end()) { it->second.tier = int(t.tier); it->second.preset = t.preset_transfer; }

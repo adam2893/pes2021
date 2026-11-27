@@ -12,7 +12,7 @@ constexpr uint32_t kInvalidTeam = pes::competition::kInvalidTeamHandle;
 
 
 void build_creation_squads(std::vector<Player>& players, const std::vector<PlayerFile>& files, std::vector<Team>& teams,
-                           const std::map<uint32_t, std::vector<uint32_t>>& file_rosters) {
+                           const std::map<uint32_t, std::vector<uint32_t>>& file_rosters, uint32_t drop_owner) {
   std::map<uint32_t, uint32_t> handle;  // Team.bin id -> handle
   std::set<uint32_t> non_club;
   for (const Team& t : teams) {
@@ -25,6 +25,7 @@ void build_creation_squads(std::vector<Player>& players, const std::vector<Playe
   for (size_t i = 0; i < players.size(); ++i) in.players.push_back({players[i].id30, files[i].loan_owner, files[i].loan_end, uint8_t(files[i].rating)});
   in.is_ml_team = [&](uint32_t t) { return handle.count(t) != 0; };
   in.is_national = [&](uint32_t t) { return non_club.count(t) != 0; };
+  in.drop_owner = drop_owner;
   const auto r = pes::team::load_ml_loans(in);
 
   std::map<uint32_t, size_t> index;  // player id -> record index

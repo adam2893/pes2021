@@ -8,6 +8,8 @@
 #include "scout/club_plan.h"
 #include "scout/squad_mix.h"
 #include "ml/calendar_fill.h"
+#include "ml/start_type.h"
+#include "team/rating.h"
 #include "ml/career_formations.h"
 #include "ml/career_squads.h"
 #include "ml/career_teams.h"
@@ -22,6 +24,8 @@
 #include "ml/squad_meter.h"
 #include "ml/venue_table.h"
 #include "pc/career_budgets.h"
+#include "ml/squad.h"
+#include "ml/creation_entrants.h"
 #include "pc/career_files.h"
 #include "pc/exe_tables.h"
 
@@ -71,8 +75,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
 
   // 1. pesdb load: the club ranking, the team and player files, the entry table (inside career_team_files), the load-time regulation
   //    table and the venue tables
-  const auto clubs = career_clubs(vfs, exe);
-  const auto tf = career_team_files(vfs, exe, clubs);
+  auto clubs = career_clubs(vfs, exe);
+  auto tf = career_team_files(vfs, exe, clubs);
   w.entry_keys = tf.key_teams;
   const auto stadiums = stadium_list(vfs);
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
@@ -91,13 +95,33 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   user.league_region = ur.league_region;
   user.newface_region = ur.newface_region;
   user.own_fake_slots = settings.own_fake_slots;
-  const auto files = career_player_files(vfs, exe, clubs, tf, user);
+  auto files = career_player_files(vfs, exe, clubs, tf, user);
+  const bool original_lineup = !settings.club_team_lineup;
+  w.club_team_lineup = settings.club_team_lineup;
   c.notes.push_back("user league regulation " + std::to_string(ur.user_league) + ", league region " + std::to_string(ur.league_region) +
                     ", newface list " + std::to_string(ur.newface_region));
 
   // 2. setup steps ported in K2-K4: team records and club ranking, players, squads and loans, formations
   // EditData +0x1789466 (own fake slots), a creation setting (CareerSettings); the team slots and the calendar fill read it
   const bool own_fake_slots = settings.own_fake_slots;
+  // Competition_RegulationTable_RebuildFromList's start-type step (ml::rebuild_user_squad): the state-10 records (the region's special
+  // club) become the user's squad (Original Lineup) or free agents (Club Team Lineup), before the player records are built (SetFame and
+  // the wage read the state and the club then).
+  std::map<uint32_t, std::vector<uint32_t>> rosters;
+  for (const auto& [id, cc] : clubs) rosters[id] = cc.roster;
+  if (pes::ml::rebuild_user_squad(files, rosters, club, original_lineup) == 0 && original_lineup)
+    c.issues.push_back("Original Lineup: no state-10 record (the region's special club is empty): the user squad is empty");
+  {
+    size_t n3 = 0;
+    for (const auto& f : files) n3 += f.state == 3;
+    // MLSetup_CapState3Players (0x14126B340) frees the state-3 players past the 40th by rating; its sort is not read
+    if (n3 > 40) c.issues.push_back(std::to_string(n3) + " state-3 players: MLSetup_CapState3Players' cap is not ported");
+  }
+  // the club ranking over the squads as RebuildFromList leaves them (rank_career_clubs: the Original Lineup user club ranks by its new
+  // squad), then the team records with it
+  rank_career_clubs(clubs, vfs, exe, rosters);
+  for (pes::ml::TeamFile& f : tf.clubs)
+    if (const auto it = clubs.find(f.id); it != clubs.end()) { f.rank = it->second.rank; f.rank_byte = it->second.rank_byte; }
   const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club, own_fake_slots, stadiums ? &*stadiums : nullptr);
   w.teams = bt.teams;
   w.club_ranking = bt.club_ranking;
@@ -105,10 +129,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto bp = pes::ml::build_players(files, clubs);
   w.players = bp.players;
   w.dev = bp.dev;
-  std::map<uint32_t, std::vector<uint32_t>> rosters;
-  for (const auto& [id, cc] : clubs) rosters[id] = cc.roster;
-  pes::ml::build_creation_squads(w.players, files, w.teams, rosters);  // the loan loader
   for (pes::ml::Team& t : w.teams) t.user = (t.handle >> 14) == club;
+  // FUN_141269EF0's Original Lineup branch on the user club's record (ml::reset_user_team_record), then MLSetup_LoadLoans: in Original
+  // Lineup every loan the user club owns is dropped
+  if (original_lineup)
+    for (pes::ml::Team& t : w.teams) if (t.user) pes::ml::reset_user_team_record(t);
+  pes::ml::build_creation_squads(w.players, files, w.teams, rosters, original_lineup ? club : 0);  // the loan loader
 
   // 3. K5b: the regulation table the setup leaves for the first season build (the contract remap reads it).
   {
@@ -116,6 +142,24 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     for (const auto& t : w.teams) handle.emplace(t.handle >> 14, t.handle);
     c.setup_regulations = pes::ml::build_creation_regulations(c.load_regulations, read_kickoff_table(exe), tf.key_teams, handle,
                                                               read_regulation_rules(exe, vfs));
+    // the end of RebuildFromList: Competition_MLSetup_SwapUserClubDivision (ml::swap_user_division; EditData +0x1789468 is 0x3FFFF in
+    // Club Team Lineup), keyed by the team rating of the file squads at that point (Team_GetRatingValue type 6)
+    {
+      std::map<uint32_t, uint8_t> rating_of;
+      for (const auto& f : files) rating_of[f.id] = uint8_t(f.rating);
+      auto key = [&](uint32_t h) {
+        std::vector<uint8_t> v;
+        if (const auto r = rosters.find(h >> 14); r != rosters.end())
+          for (uint32_t pid : r->second) if (const auto x = rating_of.find(pid); x != rating_of.end()) v.push_back(x->second);
+        return uint8_t(pes::team::team_rating(v));
+      };
+      uint32_t uh = pes::competition::kInvalidTeamHandle;
+      for (const auto& t : w.teams) if (t.user) uh = t.handle;
+      const auto sw = pes::ml::swap_user_division(c.setup_regulations, w.teams, uh, ur.user_league, original_lineup, key);
+      if (sw.unported) c.issues.push_back("user club of kind 0x45/0x46/0x49/0x4B: SwapUserClubDivision's branch for it is not ported");
+      if (sw.swapped != pes::competition::kInvalidTeamHandle)
+        c.notes.push_back("Original Lineup: the user club moves down, club " + std::to_string(sw.swapped >> 14) + " up (SwapUserClubDivision)");
+    }
     pes::ml::set_regulation_state(w, c.setup_regulations);
     c.notes.push_back("regulation fields are the setup's state at the first BuildSeason entry (" + std::to_string(c.setup_regulations.size()) +
                       " records); BuildSeason (K6) then fills and changes lists, w300, w304 and the counts, so a creation-boundary reference "
@@ -160,16 +204,34 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     c.issues.push_back("the user league's calendar type has no established season start: calendar not built");
   const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables, user_handle, &c.issues);
   // Competition_MLSetup_BuildRankings' development-phase pass (after SetFame, before the remap), on the squads after the loan loader
-  // with the team load's captains. Club Team Lineup only: the constructor builds no Original Lineup career (K9).
+  // with the team load's captains (both start types; the Original Lineup branches in ml::creation_dev_pass).
   std::map<uint32_t, uint32_t> file_captains;
   for (const auto& [id, cc] : clubs) if (cc.captain) file_captains[id] = cc.captain;
   for (pes::ml::Team& t : w.teams) if (pes::ml::is_club_team(t)) t.captain = pes::ml::load_captain(t, w.players, file_captains);
+  // Original Lineup: the user club's load captain byte is the file squad's (Pesdb_LoadTeams, before RebuildFromList replaces the squad;
+  // the strip and the refill leave +0x251 as it is), so it indexes the new squad (probe 62: index 10, the dump's captain)
+  uint8_t user_captain_byte = pes::ml::squad_detail::kEmpty;
+  if (const auto cl = clubs.find(club); original_lineup && cl != clubs.end() && cl->second.captain)
+    for (size_t k = 0; k < cl->second.roster.size() && k < pes::ml::squad_detail::kEmpty; ++k)
+      if (cl->second.roster[k] == cl->second.captain) { user_captain_byte = uint8_t(k); break; }
+  // Original Lineup: MLSetup_Run's Team_AutoSelectLineup on the user team ran before BuildRankings, so the pass sees its captain and map
+  if (original_lineup)
+    for (pes::ml::Team& t : w.teams)
+      if (t.user) {
+        t.captain = user_captain_byte;
+        // the load's formation positions and map (without positions the lineup rebuild has no slot to fill)
+        if (const auto p = positions.find(t.handle >> 14); p != positions.end()) t.pos = p->second;
+        else { c.issues.push_back("no formation positions for the user club: Original Lineup lineup not built"); break; }
+        for (size_t k = 0; k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);
+        pes::ml::rebuild_team_lineup(w, t, rating, 0x17);
+      }
   const auto dev_tables = read_dev_tables(exe);
-  if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables, dev_tables, rating);
+  // the generator from the clock seed word (nothing draws before the phase pass; in Original Lineup the pass's 0x16 pick draws first)
+  auto rng = pes::ml::creation_generator(uint32_t(seed));
+  if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables, dev_tables, rating, original_lineup, &rng);
   else c.issues.push_back("development tables incomplete: phase pass not run");
   // FUN_141321E30, the next step: every record's morale from its phase, team slot 0 and +0x14A bit 0 (ml::creation_morale)
   if (dev_tables.complete()) pes::ml::creation_morale(w);
-  auto rng = pes::ml::creation_generator(uint32_t(seed));
   pes::ml::remap_contracts(w, files, tables, cs, rng);
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
   std::vector<bool> icon_phase(w.dev.size());  // the phase the pass left: 0x12 is the club-icon phase the meter reads
@@ -202,7 +264,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   fin.positions = positions;
   fin.file_rosters = rosters;
   fin.file_captains = file_captains;
+  if (original_lineup) fin.captain_bytes[club] = user_captain_byte;
   fin.user_league_august_start = august.value_or(false);  // +0x1795D25; with no established start the issue above is already reported
+  fin.user_rebuild_at_load = original_lineup;  // MLSetup_Run's user lineup (Original Lineup)
   fin.returns = c.squads.returns;
   const auto kinds = read_lineup_rebuild_kinds(exe);
   fin.rebuild_kinds.insert(kinds.begin(), kinds.end());
@@ -318,7 +382,14 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const pes::ml::Team* ut = nullptr;
   for (const auto& t : w.teams) if (t.user) ut = &t;
   const auto squad = ut ? pes::ml::budget_squad(w, ut->handle) : std::vector<uint32_t>{};
-  if (const auto b = career_budgets_from_files(vfs, exe, club, squad, w.finance.level)) {
+  // the budget inputs as the setup leaves them: the clubs ranked over the rebuilt squads, the players' file clubs after the start-type
+  // step, and in Original Lineup the user record's reset (FUN_141269EF0: tier 0, and the qword at +0x644, the preset transfer figure, 0)
+  auto budget_clubs = clubs;
+  if (original_lineup)
+    if (const auto u = budget_clubs.find(club); u != budget_clubs.end()) { u->second.tier = 0; u->second.preset = 0; }
+  std::map<uint32_t, uint32_t> file_clubs;
+  for (const auto& f : files) file_clubs[f.id] = f.file_club;
+  if (const auto b = career_budgets_from_files(vfs, exe, club, squad, w.finance.level, &budget_clubs, &file_clubs)) {
     w.finance.loaded = true;
     w.finance.transfer = b->transfer;
     w.finance.wage = b->wage;
@@ -351,6 +422,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     bt_tables.derbies = pes::pesdb::parse_derbies(db.data(), db.size());
     w.matches.clear();
     w.day_matches.assign(366, {});  // the day table's 366 rows, every count 0
+    for (int r : pes::ml::original_lineup_unported(w, bt_tables))
+      c.issues.push_back("Original Lineup: the user club holds an entry place of regulation " + std::to_string(r) +
+                         ", which the game refuses it and refills by an unread rule (not ported)");
     c.build = pes::ml::run_creation_build(w, bt_tables, rng, int(w.year));
     c.rng = rng;
     for (auto& [f, src] : c.provenance)

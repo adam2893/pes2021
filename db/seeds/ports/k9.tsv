@@ -1,0 +1,4 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x141268ee0	reimplemented	exact	src/game/ml/start_type.cpp rebuild_user_squad	probe 62 (Original Lineup, Arsenal): the 28 state-10 records as the user squad in record order, state 0; Club Team Lineup branch (state 2) on probes 52, 58, 60 (ctest original_lineup, creation_constructed, career_players)
+0x141262300	reimplemented	exact	src/game/ml/start_type.cpp swap_user_division	Original Lineup branch A only: probe 62 club 4071 up, Arsenal to reg 18, kinds exchanged (ctest original_lineup); the special-kind branches (0x45/0x46/0x49/0x4B) are refused, not ported; the no-division-below path unit-tested only
+0x141354510	reimplemented	exact	src/game/ml/creation_entrants.cpp tiered	read 2026-11-28 (user club skipped while +0x17893F4 is clear); not exercised by a capture (probe 62: the user club has no UEFA candidacy)

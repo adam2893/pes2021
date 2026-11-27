@@ -78,9 +78,13 @@ struct CareerSettings {
   // byte +0x1789466 (every site in the exe only reads it, 12 sites: the team slots, the regulation skip, the extra-team list, the
   // calendar's events); 1 in every capture, its menu meaning not established
   bool own_fake_slots = true;
+  // the start type (byte +0x17893F4, MenuModeStartType_ApplyChoice): 1 Club Team Lineup, 0 Master League Original Lineup (K9: the
+  // user's squad from the region's special club, the division move-down, the loan drop, the user lineup, the 0x14/0x15/0x16 phases)
+  bool club_team_lineup = true;
 };
 
-// club: Team.bin id of the user club. seed: the generator's seed word at the contract remap (K7; ml::creation_generator). base: the World
+// club: Team.bin id of the user club. seed: the clock seed word the generator starts from at MLSetup_Run (ml::creation_generator; the
+// first draw is the Original Lineup 0x16 pick, else the contract remap). base: the World
 // the dump-sourced groups come from (the creation boundary of the same club and settings); with every setting given nothing is taken from
 // it (creation_constructed_test builds over an empty World).
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base,

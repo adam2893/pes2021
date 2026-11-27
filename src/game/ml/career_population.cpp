@@ -48,9 +48,9 @@ std::vector<Member> creation_population(const PopulationInput& in) {
 }
 
 std::array<int, 3> special_club_states(int region) {
-  if (region == 0 || region == 2) return {4, 4, 2};
-  if (region == 3 || region == 5) return {4, 2, 4};
-  return {2, 4, 4};
+  if (region == 0 || region == 2) return {4, 4, 10};
+  if (region == 3 || region == 5) return {4, 10, 4};
+  return {10, 4, 4};
 }
 
 UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user) {

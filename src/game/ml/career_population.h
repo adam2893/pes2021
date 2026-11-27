@@ -48,7 +48,7 @@ struct Member {
 // 1. every player of each club-class team (cls 0) of `teams`, in order, without a duplicate test (state 0);
 // 2. each nation's roster (cls 1), skipping players already held (state 1); the game then empties the national rosters;
 // 3. the rosters of `extra_teams`, skipping held players (state 1);
-// 4. every player of the three special clubs, skipping held players (special_state);
+// 4. every player of the three special clubs, skipping held players (special_state; 10 is resolved later, ml::rebuild_user_squad);
 // 5. the four newface lists in kind order (state 3 for list newface_region, else 2);
 // 6. every other record in file order that is on no roster in `rosters`, not excluded, with an id outside 0x80000000..0x800000BA and
 //    bits 0x0FF00000 clear, skipping held players (state 2).
@@ -67,8 +67,9 @@ std::vector<uint32_t> extra_team_list(const std::map<int, std::vector<uint32_t>>
                                       bool own_fake_slots, const std::vector<std::pair<uint32_t, uint32_t>>& variant_rank);
 
 // The special clubs' states from the user league regulation's region (live regulation +0x300 bits 25-28, 0x141267790): region 0 or 2
-// gives {4, 4, 2}, 3 or 5 gives {4, 2, 4}, others {2, 4, 4}. The game writes 10 where these hold 2; the 1 July record holds 2 (bit 3 is
-// cleared by a later step not read: probable, 28 of 28 players of club 140 in probe 53).
+// gives {4, 4, 10}, 3 or 5 gives {4, 10, 4}, others {10, 4, 4} (the game's values, read 2026-11-27). State 10 is resolved by
+// RebuildFromList's start-type step (ml::rebuild_user_squad): state 2 with no team in Club Team Lineup (probe 53: 28 of 28 players of club
+// 140 in state 2), the user's squad in Original Lineup (probe 62).
 std::array<int, 3> special_club_states(int region);
 
 // The user-club inputs of the collection (read 2026-11-22). The user club's setter (0x140ADFAC0) stores the user league regulation at

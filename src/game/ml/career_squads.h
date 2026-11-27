@@ -32,7 +32,8 @@ struct SquadReport {
 // - other club players: team0 = club164 = their club, loan_owner invalid;
 // - no club: team0, club164 and loan_owner invalid.
 void build_creation_squads(std::vector<Player>& players, const std::vector<PlayerFile>& files, std::vector<Team>& teams,
-                           const std::map<uint32_t, std::vector<uint32_t>>& file_rosters);
+                           const std::map<uint32_t, std::vector<uint32_t>>& file_rosters, uint32_t drop_owner = 0);
+// drop_owner: Original Lineup, the user club's Team.bin id (team::MlInput::drop_owner); 0 for Club Team Lineup.
 
 // MLTransfer_LoanReturns_Run: every loan whose end is before `season_start` (the game's date order) returns, in record order. The
 // player leaves every club roster but his owner's and is appended to the owner's; team0 = the owner, loan_owner = club164 = the club

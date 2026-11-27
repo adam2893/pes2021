@@ -25,6 +25,9 @@ struct MlInput {
   std::function<bool(uint32_t)> is_ml_team;
   std::function<bool(uint32_t)> is_national;
   uint32_t ml_date = 0;                               // YYYYMMDD
+  // Master League Original Lineup (EditData +0x17893F4 = 0): MLSetup_LoadLoans drops every loan this team owns before the squad-size
+  // fixes (the player stays at his club without a loan); 0 = none (Club Team Lineup)
+  uint32_t drop_owner = 0;
 };
 
 struct MlResult {

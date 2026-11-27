@@ -1135,3 +1135,11 @@ Every constructed field is exact against independent captures. Probe 64 uses its
 - `player.morale` (placeholder 55), `growth`, `age_adj`, `f14a`, `f148`, `dev.user_club`: the setup's other steps, not read.
 - The generator between the remap and BuildSeason: 19,398 (probe 58) and 19,546 (probe 60) draws after the remap's final state. S0 is still taken from the probe log.
 - The seed word's origin: a `construct_world` parameter.
+
+## 33. S1a closed: the standard constructor (2026-11-27)
+
+**Delivered:** a Club Team Lineup career (EditData +0x17893F4 = 1) on vanilla data, built from the game files, the pinned exe and the career settings (`platform::CareerSettings`: club, seed word, coach, budget level, +0x1789466). No field is dump-sourced and no stand-in remains; over an empty base it equals the base-built World in all 106 `compare_worlds` fields on probes 58 and 60 (`creation_constructed_test`, a permanent regression test). Stages: K1-K8 plus the national squads (K4), the creation job, the finance block, the owner-objective reset, morale and the +0x14A byte (FINDINGS 2026-11-26 and 2026-11-27).
+
+**Retained in the inventory** (`docs/constructor-completion-2026-11-25.md`): the K8 verification obligations (coach list order, the pick tables' contents and meaning, the creation job's thread ordering, the job's UI and mode steps, 0x1447E3190, the national captain index 5 at Run entry), the unmodelled persistent state with its downstream verdicts, and the declared inputs.
+
+**Outstanding subsystem, S1b (required, not optional): the owner objectives' day loop.** `MLObjectives_DayStep` (0x14132DC10, from ML_DayStep_Outer): activation of state-0 objectives (condition objects, date gate, the tier's id list), evaluation of active ones to achieved or failed with their news, the 30-day clearing; calendar event 0x19's re-evaluation (0x14132DFB0); and the reward lifecycle the host already pays from the states (`user_finance`, probe 40). Without it a constructed career's objectives stay in state 0 and its owner reward never pays. Needs the 89 x 2 condition classes enumerated and a capture spanning an activation and a result (FINDINGS 2026-11-27).

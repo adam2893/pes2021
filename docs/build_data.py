@@ -10,7 +10,8 @@ the end refuses to write a file that looks like it does. data.json is no longer
 produced and must not be published.
 """
 import json, re, sys
-from datetime import date
+from datetime import date, datetime, timezone
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -159,12 +160,55 @@ def self_check(text, names):
     if bad:
         sys.exit("SELF-CHECK FAILED, summary.json not written: " + ", ".join(bad[:10]))
 
+def current_progress():
+    # Publish only allowlisted descriptions, never raw private notes or commit subjects.
+    plan = (ROOT / "docs" / "ml-constructor-plan-2026-11-20.md").read_text()
+    standard = bool(re.search(r"^## 33\. S1a closed: the standard constructor", plan, re.M))
+    original = bool(re.search(r"^## 34\. K9: Master League Original Lineup", plan, re.M)
+                    and "**Delivered:**" in plan.split("## 34. K9:")[-1])
+    milestones = [
+        {"name": "Standard career creation", "status": "exact" if standard else "mixed",
+         "text": "Constructed from original files without captured-state dependencies; verification is scoped to tested careers." if standard else "Constructor verification in progress."},
+        {"name": "Original Lineup career creation", "status": "mixed",
+         "text": "Implemented and matched on the first reference career; independent regional verification remains." if original else "Implementation and verification pending."},
+    ]
+    history = list(TIMELINE)
+    if standard:
+        history.append(("2026-11-27", "Standard constructor completed", "Career creation no longer depends on captured state."))
+    if original:
+        history.append(("2026-11-28", "Original Lineup implemented", "Shared constructor matches the first reference career; independent verification remains."))
+    history.extend([
+        ("2026-11-25", "Contracts and squad construction", "Contract remapping, loan normalisation and squad meter verified against reference careers."),
+        ("2026-11-26", "Development and scouting setup", "Initial development fields, growth and scouting setup reconstructed with reference comparisons."),
+        ("2026-11-27", "National squads and initial finances", "National squads, captains, finances and season generation integrated into career creation."),
+        ("2026-11-28", "Original menu research", "Resource inventory completed; runtime decoding and rendering remain outstanding."),
+    ])
+    history.sort(key=lambda item: item[0])
+    return milestones, history
+
 def main():
     names, counts = compute()
-    data = {"updated": date.today().isoformat(), "headline": HEADLINE, "areas": AREAS,
-            "checks": {"intro": CHECKS_INTRO, "items": CHECKS}, "left": LEFT,
-            "timeline": [{"date": d, "title": t, "text": x} for d, t, x in TIMELINE],
+    milestones, history = current_progress()
+    headline = dict(HEADLINE)
+    headline["sim_percent"] = [80, 85]
+    headline["mode_percent"] = 35
+    headline["note"] = "Editorial estimates as of 28 November 2026, not measured coverage. Standard career creation is complete for the tested scope; Original Lineup has passed its first reference comparison. Daily simulation corrections, transfer search, objectives, news, persistence and original menus remain."
+    data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "headline": headline, "areas": milestones + [
+                {"name": "Initial development and scouting", "status": "mixed", "text": "Initial growth, development phases, listing decisions and scouting setup match reference checks. In-season development and recruitment remain incomplete."},
+                {"name": "National squads and captains", "status": "exact", "text": "Initial national squad selection and captain selection match tested reference careers."},
+                {"name": "Original menu runtime", "status": "mixed", "text": "Resource inventory and preliminary format research completed; decoding, rendering and navigation are not implemented."},
+            ] + [a for a in AREAS if a["name"] not in ("Finances", "Player events")] + [
+                {"name": "Finances", "status": "mixed", "text": "Initial finance fields match tested careers. Daily owner-objective activation and evaluation remain unimplemented."},
+                {"name": "Player events", "status": "mixed", "text": "Initial development state is reconstructed; daily event rolls match reference checks given the required state. Further lifecycle work remains."},
+            ],
+            "checks": {"intro": CHECKS_INTRO, "items": CHECKS}, "left": [
+                {"group": "Independent verification", "items": ["Original Lineup second reference career covering another region and league structure.", "Remaining constructor verification obligations and unmodelled persistent fields."]},
+                {"group": "Daily simulation and compatibility", "items": ["Owner-objective activation, evaluation and rewards.", "In-season development, recruitment, transfers and discipline.", "Remaining compatibility shortcuts and architecture audit."]},
+                {"group": "Playable mode and beyond", "items": ["Original menu resource decoding, rendering and navigation.", "User transfer negotiation, news and messages.", "Career persistence and mod compatibility.", "Match engine reconstruction."]},
+            ],
+            "timeline": [{"date": d, "title": t, "text": x} for d, t, x in history],
             "counts": counts, "match_metrics": MATCH_METRICS}
+    data["source_commit"] = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
     text = json.dumps(data, indent=2, ensure_ascii=False)
     self_check(text, names)
     OUT.write_text(text + "\n")

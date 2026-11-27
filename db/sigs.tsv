@@ -1020,6 +1020,7 @@ site	sub_1416853D0@or_this_flags	0x141685425	0x141685425	83 4B 14 01 49 89 58 20
 site	sub_141958250@call_with_MainRender	0x1419582ca	0x1419582ca	E8 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 48 8D 4C 24 60
 site	KickActionDecider@lea_str	0x14210ddc5	0x14210ddc5	48 8D 15 ?? ?? ?? ?? 4C 8B C0 4C 8B CB E8 ?? ?? ?? ?? 45 33 FF
 site	KickActionDecider@wiki_KickActionDecided	0x14210ddd2	0x14210ddd2	E8 ?? ?? ?? ?? 45 33 FF 44 38 BF 79 41 00 00
+site	OwnerObjective_Records_AtExitDestroy	0x14251c7d0	0x14251c7d0	BA 38 00 00 00 4C 8D 0D ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? 44 8D 42 21
 site	Referee_Foul_ScoreToSeverity@ret_from_GetFoulThresholds	0x143f716af	0x143f716af	0F B6 4C 24 38 38 D9 76 ?? 31 C0 48 83 C4 20
 site	Referee_Foul_GetFoulThresholds@mov_rdi_outptr	0x143fa877b	0x143fa877b	48 89 D7 48 8B 0D ?? ?? ?? ?? 44 89 C2
 site	Referee_Foul_GetFoulThresholds@zone_probe	0x143fa87f8	0x143fa87f8	C6 47 02 6E 0F BA E0 0B 73 ?? 66 44 8B 3D ?? ?? 30 04

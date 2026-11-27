@@ -129,3 +129,4 @@
 0x1413e3f50	caller of PlayerDev_RecomputeNoTeam (0x141328070); not read (2026-11-26)
 0x1447e3190	called at the end of Finance_ClearClubBlock; in the relocated region, not read (2026-11-27)
 0x14158a810	called by Player_Discipline_AddCompetitions after adding an entry; not read (the +0xF0 discipline state has no World field)
+0x140ec2510	per-record destructor called by OwnerObjective_Records_AtExitDestroy (0x14251C7D0); not a catalogued start, not read (S1b, 2026-11-28)

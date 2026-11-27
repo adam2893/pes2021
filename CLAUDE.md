@@ -41,3 +41,32 @@ Typical loop for one subsystem: investigator gathers seeds, then pes-namer names
 ## Reporting (guide section 17)
 
 Lead with what changed, then evidence, then what is unverified. Separate confirmed, probable and guess. Name the track (A, B or C) and say whether the work moved anything closer to running in the host.
+
+## UI and Modding Architecture Requirements
+
+The project must faithfully reconstruct the original PES 2021 user interface using resources supplied by the user's own copy of the game.
+
+The original interface is the default presentation, not a limitation on community modifications.
+
+### Requirements
+
+- Reuse original textures, fonts, layouts, animations, localisation and audio wherever technically possible.
+- Reverse engineer original UI resource formats before introducing replacement formats.
+- Keep rendering, presentation, gameplay logic and platform-specific code strictly separated.
+- Make UI layouts, themes, animations and navigation data-driven wherever practical.
+- Route all resource access through the virtual filesystem and a centralised resource resolution system.
+- Support layered resource overrides without modifying the user's original installation.
+- Investigate compatibility with existing CPK patches and Sider livecpk resource conventions.
+- Provide deterministic mod load ordering, dependency management, conflict reporting and version compatibility.
+- Expose stable, documented gameplay and UI extension APIs.
+- Investigate Lua scripting for custom screens, events and gameplay extensions.
+- Allow community modifications without requiring recompilation of the game.
+- Do not embed original proprietary assets into the distributed reconstruction.
+- Do not hardcode assumptions that unnecessarily restrict custom teams, leagues, competitions, players or UI layouts.
+- Maintain original vanilla behaviour when no modifications are enabled.
+
+Existing modding ecosystems, including SmokePatch and Sider-based modifications, should be considered when designing resource compatibility.
+
+Do not claim compatibility with existing mods until independently tested. Distinguish resource compatibility from executable-hook and scripting compatibility.
+
+The long-term objective is an accurate, portable reconstruction of PES 2021 that is substantially more extensible and maintainable than the original executable.

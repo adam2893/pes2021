@@ -66,14 +66,25 @@ struct ConstructedWorld {
   std::set<std::string> stand_ins() const;
 };
 
-// club: Team.bin id of the user club. seed: the generator's seed word at the contract remap (K7; ml::creation_generator). base: the World the dump-sourced groups come from (the
-// creation boundary of the same club and settings).
-// coach: the career's coach (EditData +0x17B54D4's player id, a creation setting like the club); 0 = not given, and then the creation job's
-// coach pick is not run and `s0` stays false (its draw count depends on the coach).
-// budget_level: the career's budget setting (EditData byte +0x1789487, a creation setting like the club; Finance_InitBudgets reads it);
-// -1 = not given, and then it is taken from base (dump-sourced).
+// The career's creation settings beside the club and the seed word: values of the EditData settings block the creation menu fills
+// (+0x1789400.., +0x17B54D4). No code the constructor ports writes them; every vanilla capture (probes 52, 57, 58, 60, 65b) has
+// own_fake_slots 1 and the default budget level.
+struct CareerSettings {
+  // the career's coach (EditData +0x17B54D4's player id); 0 = not given: the creation job's coach pick is not run and `s0` stays false
+  // (its draw count depends on the coach)
+  uint32_t coach = 0;
+  // the budget setting (byte +0x1789487; Finance_InitBudgets reads it); -1 = not given: taken from base (dump-sourced)
+  int budget_level = -1;
+  // byte +0x1789466 (every site in the exe only reads it, 12 sites: the team slots, the regulation skip, the extra-team list, the
+  // calendar's events); 1 in every capture, its menu meaning not established
+  bool own_fake_slots = true;
+};
+
+// club: Team.bin id of the user club. seed: the generator's seed word at the contract remap (K7; ml::creation_generator). base: the World
+// the dump-sourced groups come from (the creation boundary of the same club and settings); with every setting given nothing is taken from
+// it (creation_constructed_test builds over an empty World).
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base,
-                                 uint32_t coach = 0, int budget_level = -1);
+                                 const CareerSettings& settings = {});
 
 // Structural checks on a World: handles index their teams, rosters and slots point at existing players, matches at existing teams.
 std::vector<std::string> validate_world(const pes::ml::World& w);

@@ -78,24 +78,36 @@ void creation_growth(World& w, const MlTables& t, pes::competition::Xorshift128&
   }
 }
 
-bool creation_training_draws(const World& w, pes::competition::Xorshift128& rng) {
+size_t creation_training_draws(const World& w, pes::competition::Xorshift128& rng) {
   const Team* user = w.user_team();
-  if (!user) return true;
+  if (!user) return 0;
   std::vector<uint32_t> order(user->roster);
   for (uint32_t i = 0; i < w.players.size(); ++i)
     if (w.players[i].id30 != 0 && !w.players[i].post_draw && w.players[i].loan_owner == user->handle) order.push_back(i);
   for (uint32_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
     if (w.players[i].id30 != 0 && w.dev[i].state == 3) order.push_back(i);
   constexpr size_t kEntries = 0x52, kAbilities = 28, kGoalkeeperAbilities = 5;
-  std::vector<uint32_t> table;
+  std::vector<uint32_t> table;  // the occupied entries in slot order (an evicted entry's slot takes the new player)
+  size_t evicted = 0;
+  auto loaned = [&](uint32_t j) { return !w.players[j].post_draw; };  // +0x14A bit 0
+  auto at_user = [&](uint32_t j) { return w.players[j].team0 == user->handle; };
   for (uint32_t i : order) {
     if (std::find(table.begin(), table.end(), i) != table.end()) continue;
-    if (table.size() == kEntries) return false;
-    table.push_back(i);
+    if (table.size() < kEntries) {
+      table.push_back(i);
+    } else {  // MLUser_TrainingTable_Allocate's eviction passes, each the first entry in slot order
+      auto pick = [&](auto pred) { return std::find_if(table.begin(), table.end(), pred); };
+      auto it = pick([&](uint32_t j) { return !at_user(j) && w.dev[j].state != 3 && !loaned(j); });
+      if (it == table.end()) it = pick([&](uint32_t j) { return loaned(j) && w.players[j].loan_owner == user->handle; });
+      if (it == table.end()) it = pick([&](uint32_t j) { return loaned(j) && at_user(j); });
+      if (it == table.end()) continue;  // no entry: no draws
+      *it = i;
+      ++evicted;
+    }
     const size_t n = kAbilities - (w.dev[i].f[0xD] != 0 ? 0 : kGoalkeeperAbilities);
     for (size_t k = 0; k < n; ++k) rng.below(10000);
   }
-  return true;
+  return evicted;
 }
 
 }  // namespace pes::ml

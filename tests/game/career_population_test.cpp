@@ -50,6 +50,20 @@ int main() {
     const auto d = ml::user_region(regs, 99);  // in no league
     CHECK(d.user_league == -1 && d.league_region == 9 && d.newface_region == 0);
   }
+  {  // ml::extra_team_list (0x1412659C0, branch 0x13): base-id dedupe while listing, keys 0x10/0x11 only without own fake slots, then the
+     // variant ranking (the exe's pairs: variant 2 ranks 0, 3 ranks 1, 1 ranks 3) with ties dropping both
+    const std::vector<std::pair<uint32_t, uint32_t>> rank = {{2, 0}, {3, 1}, {6, 2}, {1, 3}, {5, 4}, {4, 5}, {0, 6}};
+    const uint32_t a = 100, a3 = 100 | 3u << 14, b1 = 200 | 1u << 14, b2 = 200 | 2u << 14, c = 300;
+    std::map<int, std::vector<uint32_t>> keys = {{69, {a, c}}, {0, {a3, b1}}, {0x10, {b2, 400}}};
+    // listing: a, c (key 69); a3 dropped (base 100 held), b1 (key 0); then the ranking: nothing else shares a base
+    CHECK(ml::extra_team_list(keys, {69, 0}, 0x3FFFF, true, rank) == (std::vector<uint32_t>{a, c, b1}));
+    // without own fake slots key 0x10 adds b2 (a different variant of base 200 is held: skipped) and 400
+    CHECK(ml::extra_team_list(keys, {69, 0}, 0x3FFFF, false, rank) == (std::vector<uint32_t>{a, c, b1, 400}));
+    // the ranking pass: two variants of one base listed under different bases? Not possible after the listing's base dedupe, so a list built
+    // from one key with the same id twice keeps it (y == x is no rival) and a skipped id is not listed
+    std::map<int, std::vector<uint32_t>> k2 = {{1, {c, c, a}}};
+    CHECK(ml::extra_team_list(k2, {1}, a, true, rank) == (std::vector<uint32_t>{c}));
+  }
   std::printf(fails ? "FAILED\n" : "career_population ok\n");
   return fails ? 1 : 0;
 }

@@ -82,7 +82,8 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
       if (repair_remove(t, x->second)) { rep.last_step[size_t(&t - work.data())] = FormationReport::kRepair; break; }
     }
     // Team_Squad_AddPlayer: append (no slot byte written), then with more than 10 players Team_AutoSelectLineup, mode 1 on the kept map
-    // for the user's team (formation +0x257, taken as 0: shortcut, the byte is not modelled; 0 means mode 1), mode 3 for the others.
+    // for the user's team (formation +0x257: 0 on every team at Run entry and through creation in probes 52, 57, 58 and 60, the team
+    // loader does not write it, so the zeroed record's 0; 0 means mode 1), mode 3 for the others.
     Team& add = work[o->second];
     const auto kept = add.slots;
     roster_add(add, x->second);

@@ -63,7 +63,9 @@ const std::map<std::string, std::string>& replaced_by() {
 }  // namespace
 
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base,
-                                 uint32_t coach, int budget_level) {
+                                 const CareerSettings& settings) {
+  const uint32_t coach = settings.coach;
+  const int budget_level = settings.budget_level;
   ConstructedWorld c;
   pes::ml::World& w = c.world;
 
@@ -88,15 +90,15 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   CareerUser user;
   user.league_region = ur.league_region;
   user.newface_region = ur.newface_region;
+  user.own_fake_slots = settings.own_fake_slots;
   const auto files = career_player_files(vfs, exe, clubs, tf, user);
   c.notes.push_back("user league regulation " + std::to_string(ur.user_league) + ", league region " + std::to_string(ur.league_region) +
                     ", newface list " + std::to_string(ur.newface_region));
 
   // 2. setup steps ported in K2-K4: team records and club ranking, players, squads and loans, formations
-  // shortcut: EditData +0x1789466 (own fake slots) is 1 in every vanilla capture; its writer is not read (career_teams.h). The team slots and
-  // the calendar fill read it.
-  constexpr bool kOwnFakeSlots = true;
-  const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club, kOwnFakeSlots, stadiums ? &*stadiums : nullptr);
+  // EditData +0x1789466 (own fake slots), a creation setting (CareerSettings); the team slots and the calendar fill read it
+  const bool own_fake_slots = settings.own_fake_slots;
+  const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club, own_fake_slots, stadiums ? &*stadiums : nullptr);
   w.teams = bt.teams;
   w.club_ranking = bt.club_ranking;
   w.club_rank_byte = bt.club_rank_byte;
@@ -153,7 +155,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   for (const auto& t : w.teams) if (t.user) user_handle = t.handle;
   const auto august = pes::ml::august_start(pes::ml::user_calendar_type(w, tables, user_handle));
   if (august)
-    pes::ml::fill_creation_calendar(w, tables, *august, pes::ml::user_calendar_class(w, tables, user_handle), kOwnFakeSlots);
+    pes::ml::fill_creation_calendar(w, tables, *august, pes::ml::user_calendar_class(w, tables, user_handle), own_fake_slots);
   else
     c.issues.push_back("the user league's calendar type has no established season start: calendar not built");
   const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables, user_handle, &c.issues);
@@ -179,8 +181,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // FUN_1412E2F50 (the next step of Competition_MLSetup_BuildRankings): the growth word of every record, one draw each
   if (tables.growth.loaded && tables.regen.complete()) pes::ml::creation_growth(w, tables, rng);
   else c.issues.push_back("growth tables incomplete: growth words not built");
-  if (!pes::ml::creation_training_draws(w, rng))
-    c.issues.push_back("more than 82 players for the user club's training table: the game's eviction is not ported");
+  if (const size_t ev = pes::ml::creation_training_draws(w, rng))
+    c.notes.push_back(std::to_string(ev) + " training-table evictions (more than 82 players; the eviction is read, not checked by a capture)");
   c.rng_growth = rng;
   std::vector<uint32_t> user_before;
   if (const pes::ml::Team* u = w.user_team()) user_before = u->roster;

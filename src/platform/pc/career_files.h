@@ -67,6 +67,8 @@ std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> career_assignment
 struct CareerUser {
   int league_region = 1;
   int newface_region = 0;
+  bool own_fake_slots = true;    // EditData +0x1789466 (CareerSettings)
+  uint32_t skip_team = 0x3FFFF;  // EditData +0x1789468: 0x3FFFF (none) in every Club Team Lineup capture (Original Lineup, K9)
 };
 
 // The player records a new career holds, in record order, each with the state nibble the setup gives it (ml::creation_population over

@@ -25,8 +25,11 @@ void creation_growth(World& w, const MlTables& t, pes::competition::Xorshift128&
 // FUN_140EEA000(10), record order). A player gets an entry in the 82-entry training table (+0x1676324 + 0x493EC, FUN_141530880) once;
 // each new entry takes one Below(10000) per ability of the 28-id list (MLSeason_DevAbilityOrder's 25 and 0x1429829E0's 3), the five
 // goalkeeper abilities (0x10, 0x1C-0x1F) only with the goalkeeper flag (field 0xD). Probe 65b: 66 entries, 1,553 advances.
-// The table's values are not modelled (the World holds no training table; nothing in the host reads it): the draws are consumed. With
-// more than 82 players the game evicts entries (not ported): returns false and draws for the first 82 only.
-bool creation_training_draws(const World& w, pes::competition::Xorshift128& rng);
+// The table's values are not modelled (the World holds no training table; nothing in the host reads it): the draws are consumed. When the
+// 82 entries are taken, MLUser_TrainingTable_Allocate (0x141530880) frees the first entry, in slot order, of a player outside the user
+// team (team slot 0) who is neither in state 3 nor loaned; else of a loaned player whose loan owner (+0x160) is the user team; else of a
+// loaned player at the user team; the new player takes that slot and draws. With none it gets no entry and no draw. Returns the number of
+// evictions. fidelity: the eviction is read, not exercised by a capture (probes 52-65b hold 66 entries or fewer).
+size_t creation_training_draws(const World& w, pes::competition::Xorshift128& rng);
 
 }  // namespace pes::ml

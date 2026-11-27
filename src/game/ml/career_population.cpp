@@ -72,4 +72,40 @@ UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user) {
   return u;
 }
 
+std::vector<uint32_t> extra_team_list(const std::map<int, std::vector<uint32_t>>& key_teams, const std::vector<int>& keys, uint32_t skip_id,
+                                      bool own_fake_slots, const std::vector<std::pair<uint32_t, uint32_t>>& variant_rank) {
+  auto base = [](uint32_t id) { return id & 0x23FFFu; };  // Team_IdFromHandle on an id below 0x40000
+  std::vector<uint32_t> list;
+  auto add = [&](int key, bool skip) {
+    const auto it = key_teams.find(key);
+    if (it == key_teams.end()) return;
+    for (uint32_t id : it->second) {
+      if (skip && id == skip_id && id != 0x3FFFFu) continue;
+      if (std::none_of(list.begin(), list.end(), [&](uint32_t x) { return base(x) == base(id); })) list.push_back(id);
+    }
+  };
+  for (int k : keys) add(k, true);
+  if (!own_fake_slots) { add(0x10, false); add(0x11, false); }
+  auto rank = [&](uint32_t id) {
+    uint32_t r = 0xFFFFFFFFu;
+    for (const auto& [v, rk] : variant_rank) if (v == (id >> 14 & 7)) r = rk;
+    return r;
+  };
+  const std::vector<uint32_t> snap = list;
+  for (size_t i = 0; i < list.size();) {
+    const uint32_t x = list[i];
+    int64_t best = -1;
+    for (uint32_t y : snap) {
+      if (y == x || base(y) != base(x)) continue;
+      const uint32_t cand = rank(x) < rank(y) ? x : y;
+      if (best == -1) best = cand;
+      else if (base(cand) == base(uint32_t(best))) best = rank(cand) < rank(uint32_t(best)) ? cand : uint32_t(best);
+      else best = -1;
+    }
+    if (best == -1 || uint32_t(best) == x) ++i;
+    else list.erase(list.begin() + std::ptrdiff_t(i));
+  }
+  return list;
+}
+
 }  // namespace pes::ml

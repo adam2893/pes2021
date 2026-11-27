@@ -45,7 +45,7 @@
 0x14126f000	Competition_MLSetup_CopyToLiveTable	probable	no	copies each setup regulation record into the live table (edit+0xC12E9C + i*0x314) and its team list verbatim via SetTeamAt
 0x14126be60	Competition_Setup_BuildTeamsCompetition	guess	no	mode kind 7 path; reads team per (regulation, slot) from edit+0x1787A48 via 0x140ADF660, maps with MapTeam
 0x140adf660	Competition_SetupMap_GetTeam	guess	no	85-byte lookup (map, &out, &reg, &slot); used by 0x14126BE60 and the 0x140B3xxxx edit code
-0x141264f70	Competition_MLSetup_CollectSpecialClubs	guess	no	walks the edit+0xD0BD04 list 0x48 and files clubs 0x8C, 0x588, 0x9A5, 0xA88 into setup+0xC8/0x110/0xE0/0xF8
+0x141264f70	Competition_MLSetup_CollectSpecialClubs	confirmed	no	the clubs of entry list 0x48 that are 0x8C, 0x588, 0x9A5 or 0xA88 fill setup +0xC8, +0x110, +0xE0, +0xF8 (FUN_14151F4D0 with the team record); others are skipped (read 2026-11-27)
 0x141269380	Competition_MLSetup_RefreshTable	guess	no	calls 0x1414BBE60 and 0x1414BC680(edit, 2), preserving edit+0xD0BCF8/0xD0BCFC
 0x140ed46c0	Random_MT_BoundedDraw	probable	no	MT19937 temper (0x9908B0DF, 0xFF3A58AD, 0xFFFFDF8C) with rejection loop while value > bound (param+0x10): uniform-int draw
 0x141413270	Random_MT_Next	probable	no	MT19937 genrand with default seed 0x1571 (5489) on first use
@@ -506,7 +506,7 @@
 0x141e532b0	Player_IdHasBit18	confirmed	no	returns id >> 18 & 1 (decompile read 2026-11-21)
 0x141e53280	Player_IdClearBit18	confirmed	no	returns id & 0xFFFBFFFF (decompile read 2026-11-21)
 0x141267790	Competition_MLSetup_AddSpecialClubPlayers	probable	no	appends the players of the setup lists +0xC8, +0xE0, +0xF8 (clubs 140, 2469, 2696 in vanilla) to the setup player vector with no team, state nibble 4 or 10 chosen by the user league regulation's +0x300 bits 25-28 (decompile and disassembly read 2026-11-21; 84 of 84 players in order, probe 53)
-0x1412659c0	Competition_MLSetup_BuildExtraTeamList	probable	no	fills setup +0x80 with the teams of the entry-table keys at 0x1428BFAB0 (setup +0x7C == 0x12) or 0x1428BFAE0 (+0x7C 0x13/0x14, user team skipped), plus keys 0x10/0x11 when EditData +0x1789466 is 0; duplicate team ids resolved through 0x1414BDA30 and the pair table 0x1428BFB30 (decompile read 2026-11-21)
+0x1412659c0	Competition_MLSetup_BuildExtraTeamList	confirmed	no	setup +0x80: +0x7C 0x12: the 11 keys of 0x1428BFAB0; 0x13/0x14 (Master League): the 16 keys of 0x1428BFAE0 skipping the EditData +0x1789468 id (0x3FFFF in Club Team Lineup); base-id dedupe (Team_IdFromHandle); +0x1789466 0 adds keys 0x10, 0x11; then the variant-rank dedupe (0x1428BFB30); ported ml::extra_team_list (read 2026-11-27)
 0x1414d68c0	SpecialPlayerList_Contains	probable	no	binary search of player id in list k of the EditData +0x184DB1C table (count +0x1D4E8+4k, start +0x1D4C0+4k) (decompile read 2026-11-21)
 0x1414d68a0	SpecialPlayerList_Count	probable	no	count of list k of the +0x184DB1C table; callers walk lists with it and 0x1414D6870 (2026-11-21)
 0x1414d6870	SpecialPlayerList_Get	probable	no	entry i of list k of the +0x184DB1C table (2026-11-21)

@@ -61,6 +61,8 @@ CreationTables read_creation_tables(const std::string& exe) {
   for (size_t i = 0; i < 16; ++i) t.team_keys.push_back(int(int32_t(pe_u32(keys13, i * 4))));
   for (size_t i = 0; i < 11; ++i) t.extra_keys.push_back(int(int32_t(pe_u32(keys, i * 4))));
   for (size_t i = 0; i < 4; ++i) t.newface_lists.push_back(int(int32_t(pe_u32(lists, i * 4))));
+  const std::string ranks = pe_read(exe, 0x1428BFB30, 7 * 8);
+  for (size_t i = 0; i < 7; ++i) t.variant_rank.push_back({pe_u32(ranks, i * 8), pe_u32(ranks, i * 8 + 4)});
   return t;
 }
 

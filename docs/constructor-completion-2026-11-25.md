@@ -201,3 +201,21 @@ Per career:
 - Against each capture career: every constructed field equals the BuildSeason-entry dump, and the creation build is exact (records, day
   rows, regulation words, lists, generator S1).
 - The existing tests stay exact (probes 52, 58, 60, 64) and C2 stays byte-identical, or changes only by approved, recorded changes.
+
+### Unmodelled persistent state: downstream significance (2026-11-27)
+
+Each item judged by its readers in the exe (immediate scans and decompiles), not by the absence of a World field.
+
+| State | Readers found | Verdict |
+|---|---|---|
+| Owner objective states (+0x1818404, state word) | host `user_finance` reads them; no host code moves them out of 0 | **affects simulation**: on a constructed career the owner reward never pays. States are 0 at BuildSeason entry and at the creation boundary, so a day-loop step sets them (candidate FUN in ML_DayDriver at 0x14132E057). Open, next item. |
+| Team slot 1 (+0x130, national team) | national duty stamina | **covered**: the host takes national membership from the national rosters (probe 40 exact); constructed rosters are exact since K4 |
+| Finance player entries (+0x16EE854, 40 x 0x34) and total +0x16EF074 | `FUN_1415657D0` (under Finance_AccrueStepIncome) adds the step income per player; MLUser_OnPlayerJoins creates, `FUN_1415660B0` (on leave) clears; two large UI-side functions read | **reports only** (probable): no budget write found from the ledger |
+| Finance mirror +0x16ECC28 | Finance_InitClub, one UI-side function | **reports only** (probable) |
+| Discipline entries (+0xF0) | lineup availability (suspensions) | **affects real-match lineups** once discipline is modelled; the host has none (match_day.h shortcut). Creation state: the competition ids per confederation |
+| Squad numbers (+0x29A) | lineups, display | cosmetic for the quick sim (probable); national numbers are kept beside the World |
+| Tactic bytes +0x248..+0x24D | match engine (set pieces, guess) | no quick-sim reader found |
+| +0x17B578C table, +0x181953C | only the writer references the absolute offsets | inconclusive (relative readers off +0x17B54D4 not searched) |
+| Objective records' other words, records 89..99 | owner-objective evaluators (not read) | inconclusive, tied to the first row |
+| Coach pick tables (runtime +0x39A8F8, +0x39A978) | not read | inconclusive (K8 obligation) |
+| Search layers (runtime) | the CPU player search | needed if the host's transfer model is replaced by the game's search |

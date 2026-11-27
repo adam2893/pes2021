@@ -50,7 +50,8 @@ struct BuiltTeams {
 // sides) in Team.bin order. Record order: the clubs, then the nations by slot (their confederation, 0 to 4) and English name in
 // byte order, then the remaining teams in the order given (probable: 659 of 659 handles on four dumps, two user clubs).
 // Handles are team id << 14 | record index. `user_team` sets Team::user (0 = none).
-// shortcut: own_fake_slots defaults to EditData +0x1789466 = 1 as in every vanilla dump; its writer is not read (docs/ml-constructor-plan-2026-11-20.md section 12).
+// own_fake_slots: EditData +0x1789466, a creation setting the caller passes (platform::CareerSettings; every exe site only reads it, 1 in
+// every vanilla dump).
 BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<TeamFile>& others, const std::set<int>& league_keys,
                        uint32_t user_team, bool own_fake_slots = true, const std::set<uint16_t>* available_stadiums = nullptr);
 

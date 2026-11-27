@@ -81,19 +81,19 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     const auto r = in.rosters.find(t);
     in.teams.push_back({t, c == teams.team_class.end() ? 0 : c->second, r == in.rosters.end() ? std::vector<uint32_t>{} : r->second});
   }
-  // 0x1412659C0, setup +0x7C == 0x12 (read 2026-11-22): for each of the 11 keys of 0x1428BFAB0, the entry table's teams in entry order,
-  // skipping ids already held (key_teams is that order: K5a entry table, 123 of 123 lists).
-  // shortcut: only the 0x12 branch's 11 keys. Master League careers take the +0x7C = 0x13 branch (FINDINGS 2026-11-04 and 2026-11-23):
-  // the 16 keys of 0x1428BFAE0 (these 11, then the nation keys 0-4), user team skipped, base-id dedupe, and the variant ranking of
-  // 0x1428BFB30; the nation teams add no players to the population on any captured career (17,289 of 17,289), why is not read
-  // (docs/ml-constructor-plan-2026-11-20.md section 28)
-  for (int k : ct.extra_keys)
-    if (const auto it = teams.key_teams.find(k); it != teams.key_teams.end())
-      for (uint32_t t : it->second)
-        if (std::find(in.extra_teams.begin(), in.extra_teams.end(), t) == in.extra_teams.end()) in.extra_teams.push_back(t);
-  // shortcut: the special clubs are immediates in Competition_MLSetup_CollectSpecialClubs (0x141264F70), filed from entry key 72; the
-  // three that 0x141267790 reads are written here (docs/ml-constructor-plan-2026-11-20.md section 12)
-  in.special_clubs = {0x8C, 0x9A5, 0xA88};
+  // 0x1412659C0 on the Master League branch (setup +0x7C 0x13; ml::extra_team_list): the 16 keys of 0x1428BFAE0 over the entry table
+  // (key_teams is its order: K5a entry table, 123 of 123 lists)
+  in.extra_teams = pes::ml::extra_team_list(teams.key_teams, ct.team_keys, user.skip_team, user.own_fake_slots, ct.variant_rank);
+  // Competition_MLSetup_CollectSpecialClubs (0x141264F70): the clubs of entry list 0x48 (key 72) that are 0x8C, 0x9A5 or 0xA88 fill setup
+  // +0xC8, +0xE0, +0xF8, the three slots 0x141267790 reads (0x588 fills +0x110, not read by it); a slot whose club is not listed stays
+  // empty (id 0: no roster)
+  {
+    const auto k72 = teams.key_teams.find(72);
+    auto listed = [&](uint32_t id) {
+      return k72 != teams.key_teams.end() && std::find(k72->second.begin(), k72->second.end(), id) != k72->second.end() ? id : 0u;
+    };
+    in.special_clubs = {listed(0x8C), listed(0x9A5), listed(0xA88)};
+  }
   in.special_state = pes::ml::special_club_states(user.league_region);
   in.newface_region = user.newface_region;
   if (vfs.exists("common/etc/pesdb/SpecialPlayerAssignment.bin")) {

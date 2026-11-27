@@ -58,7 +58,7 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
   // the career's coach, a creation setting (EditData +0x17B54D4: index | id << 32; the constructor takes the id)
   const uint32_t coach = uint32_t(bsd[0x17B54D8] | bsd[0x17B54D9] << 8 | bsd[0x17B54DA] << 16 | uint32_t(bsd[0x17B54DB]) << 24);
   // the budget level, a creation setting (EditData byte +0x1789487)
-  const auto c = platform::construct_world(v, exe, club, seed, base, coach, bsd[0x1789487]);
+  const auto c = platform::construct_world(v, exe, club, seed, base, {coach, bsd[0x1789487], bsd[0x1789466] != 0});
   CHECK(c.ok());
   CHECK(c.provenance.at("finance.level") == platform::Source::Derived);
   // S0 from the constructor: the setup's draws from the contract remap to BuildSeason entry, the creation job's included (coach picks).
@@ -72,7 +72,7 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
   // budget level). No field may be dump-sourced, and the World must equal the one built over the dump base in every field (so nothing
   // is inherited from the base), with the same S0 and the same generator after the build.
   {
-    const auto c0 = platform::construct_world(v, exe, club, seed, ml::World{}, coach, bsd[0x1789487]);
+    const auto c0 = platform::construct_world(v, exe, club, seed, ml::World{}, {coach, bsd[0x1789487], bsd[0x1789466] != 0});
     CHECK(c0.ok());
     size_t dump = 0;
     for (const auto& [f, src] : c0.provenance)

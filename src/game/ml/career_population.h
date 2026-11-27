@@ -56,6 +56,16 @@ struct Member {
 // Roster ids with no Player.bin record are skipped (the game looks each one up in the player table).
 std::vector<Member> creation_population(const PopulationInput& in);
 
+// Competition_MLSetup_BuildExtraTeamList (0x1412659C0) on the branch of setup +0x7C 0x13 and 0x14 (every captured Master League career):
+// for each key of `keys` (0x1428BFAE0: 16 entry-table keys, 11 club keys then the nation keys 0-4) the entry table's team ids in order,
+// skipping `skip_id` (EditData +0x1789468; 0x3FFFF, none, in Club Team Lineup) and ids whose base id (Team_IdFromHandle, id & 0x23FFF) is
+// already listed; then with own_fake_slots 0 the same for keys 0x10 and 0x11. Last, against a copy of that list, an entry is dropped when
+// another entry of the same base id ranks better: the rank of a variant ((id >> 14) & 7, Team_VariantOfId) from the 7 {variant, rank}
+// pairs at 0x1428BFB30, lower first, an unlisted variant 0xFFFFFFFF; on a tie the other entry wins, so tied entries all go.
+// The listing already keeps one id per base id, so on this branch the ranking pass finds no rival (kept as the game has it).
+std::vector<uint32_t> extra_team_list(const std::map<int, std::vector<uint32_t>>& key_teams, const std::vector<int>& keys, uint32_t skip_id,
+                                      bool own_fake_slots, const std::vector<std::pair<uint32_t, uint32_t>>& variant_rank);
+
 // The special clubs' states from the user league regulation's region (live regulation +0x300 bits 25-28, 0x141267790): region 0 or 2
 // gives {4, 4, 2}, 3 or 5 gives {4, 2, 4}, others {2, 4, 4}. The game writes 10 where these hold 2; the 1 July record holds 2 (bit 3 is
 // cleared by a later step not read: probable, 28 of 28 players of club 140 in probe 53).

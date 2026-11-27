@@ -241,7 +241,7 @@ int main() {
       // The creation job after MLSetup_Run (FUN_1412F2EA0), with the career's coach (probe 65b: EditData +0x17B54D4 = player 136021):
       // the generator against the S0 probe 65b logged at BuildSeason entry (probe 65c attributes the 6 draws: Below(21) in Finance_InitClub,
       // 5 Next in the coach shuffle), and the season figures against the BuildSeason-entry dump.
-      const auto cs = platform::construct_world(v, exe, 101, k.seed, ref, 136021);
+      const auto cs = platform::construct_world(v, exe, 101, k.seed, ref, {136021});
       const bool s0 = cs.rng_s0.s == std::array<uint32_t, 4>{0x2FCD83ADu, 0x6E4686F0u, 0x7A77A25Fu, 0xBD26F325u};
       std::printf("generator after the creation job, seed %08x: %08x %08x %08x %08x %s (coaches shuffled %zu)\n", k.seed, cs.rng_s0.s[0],
                   cs.rng_s0.s[1], cs.rng_s0.s[2], cs.rng_s0.s[3], s0 ? "equal to S0" : "DIFFERENT from S0", cs.creation_job.shuffled);
@@ -268,7 +268,7 @@ int main() {
   // BuildSeason; probe 52's creation boundary is after BuildSeason's return, so the built fields must equal the dump.
   {
     const uint32_t coach = uint32_t(e[0x17B54D8] | e[0x17B54D9] << 8 | e[0x17B54DA] << 16 | uint32_t(e[0x17B54DB]) << 24);
-    const auto cb = platform::construct_world(v, exe, 101, kSeed52, ref, coach, e[0x1789487]);  // the budget level setting
+    const auto cb = platform::construct_world(v, exe, 101, kSeed52, ref, {coach, e[0x1789487], e[0x1789466] != 0});  // the budget level setting
     CHECK(cb.ok() && cb.s0);
     size_t built = 0;
     for (const auto& s : ml::compare_worlds(ref, cb.world, cb.stand_ins()).fields) {

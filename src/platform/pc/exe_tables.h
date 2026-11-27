@@ -28,7 +28,8 @@ struct CreationTables {
   std::vector<int> extra_keys;    // 0x1428BFAB0, 11 entry-table keys whose teams 0x1412659C0 lists (setup +0x7C == 0x12 branch)
   std::vector<int> newface_lists; // 0x1428BFB20, the 4 special-assignment lists 0x141265080 adds (0-based: file kind - 1)
   std::vector<int> team_keys;     // 0x1428BFAE0, the 16 keys of the setup +0x7C == 0x13 branch (every captured career): 11 club keys, nation keys 0-4
-  bool complete() const { return extra_keys.size() == 11 && newface_lists.size() == 4 && team_keys.size() == 16; }
+  std::vector<std::pair<uint32_t, uint32_t>> variant_rank;  // 0x1428BFB30, 7 {team variant, rank} pairs (0x1412659C0's dedupe, lower first)
+  bool complete() const { return extra_keys.size() == 11 && newface_lists.size() == 4 && team_keys.size() == 16 && variant_rank.size() == 7; }
 };
 CreationTables read_creation_tables(const std::string& exe);
 

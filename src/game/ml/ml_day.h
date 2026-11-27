@@ -110,6 +110,14 @@ struct Team {
 
 // A side that plays as a club: the game's own team type fields (+0x41C kind 0 = none; +0x420 bits 26..28 set = national and special sides;
 // kind 0x7B = the exhibition sides). Not a heuristic on its players: a national side's squad is club players on loan from the clubs' view.
+// The loan flag, one bit of the record: +0x148 bit 16 = +0x14A bit 0 (f148, f14a), and post_draw its complement (MatchSim_PostMatch and
+// the daily event roll skip a loaned player). The creation steps set it through this so the three views agree.
+inline void set_loan_flag(Player& p, bool on) {
+  p.post_draw = !on;
+  p.f14a = on ? p.f14a | 1u : p.f14a & ~1u;
+  p.f148 = on ? p.f148 | 0x10000u : p.f148 & ~0x10000u;
+}
+
 inline bool is_club_team(const Team& t) { return t.kind != 0 && !t.non_club && t.kind != 0x7B; }
 
 // A squad ref as the game stores it at team +0x14C (index | PlayerRecord +0x30 id << 32), compacted to index | id << 16 (FINDINGS 2026-11-18).

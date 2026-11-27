@@ -24,7 +24,7 @@ uint32_t on_window(int year, uint32_t window) {
 std::pair<uint32_t, uint32_t> by_month(uint32_t a, uint32_t b) { return date_month(a) < date_month(b) ? std::pair{a, b} : std::pair{b, a}; }
 
 void clear_loan(Player& p) {
-  p.post_draw = true;  // +0x148 bit 16 cleared
+  set_loan_flag(p, false);  // +0x148 bit 16 cleared
   p.loan_owner = kInvalidTeam;
 }
 

@@ -36,6 +36,7 @@ struct PlayerFile {  // one Player.bin record as the creation reads it, plus the
   uint32_t contract_end = 0;  // Player.bin contract end (decimal YYYYMMDD, 0 = none), the contract remap's input (K7)
   uint32_t home_club = 0;  // Player.bin +0x00, a club team id (0 = none): the record's home club (build_players)
   bool phase_19 = false;   // Player.bin: the loader's development phase 0x13
+  bool youth_excluded = false;  // Player.bin dword +0x3C bit 28: the loader sets record +0x148 bit 19 (+0x14A bit 3; the youth intake's first list skips it)
   uint32_t file_club = 0;  // Team.bin id of the first ranked club whose roster lists the player, 0 = none
   uint32_t loan_owner = 0; // Player.bin loan owner (club Team.bin id, 0 = none) and end (decimal YYYYMMDD), read by the loan loader (K3)
   uint32_t loan_end = 0;

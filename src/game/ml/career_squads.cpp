@@ -48,13 +48,13 @@ void build_creation_squads(std::vector<Player>& players, const std::vector<Playe
     p.club164 = p.team0;
     p.loan_owner = kInvalidTeam;
     p.loan_end = 0;
-    p.post_draw = true;
+    set_loan_flag(p, false);
     if (!r.loaded.count(p.id30)) continue;
     const auto owner = handle.find(files[i].loan_owner);
     if (owner == handle.end()) continue;
     p.loan_owner = owner->second;
     p.loan_end = files[i].loan_end == 0 ? 0 : date_from_yyyymmdd(files[i].loan_end);  // the World's 0 = no loan end
-    p.post_draw = false;
+    set_loan_flag(p, true);
   }
 }
 
@@ -83,7 +83,7 @@ SquadReport return_expired_loans(std::vector<Player>& players, std::vector<Team>
     p.loan_owner = from;
     p.club164 = from != kInvalidTeam ? from : owner->handle;
     p.loan_end = 0;       // +0x16C = Date_Invalid
-    p.post_draw = true;   // +0x148 bit 16 cleared
+    set_loan_flag(p, false);  // +0x148 bit 16 cleared
     ++rep.returned;
     rep.returns.emplace_back(p.id30, owner->handle >> 14);
   }

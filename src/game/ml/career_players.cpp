@@ -49,7 +49,10 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.w13c = state | fame << 6 | uint32_t(p.morale) << 18;
     p.f149 = f.value_bonus;
     p.f144 = uint32_t(f.nationality);
-    p.f148 = uint32_t(p.days_out) | uint32_t(p.f149) << 8;  // + f14a << 16 and a fourth byte not known (K3)
+    // +0x148: days out, f149, then the +0x14A byte (f14a): bit 3 from the file (Pesdb_LoadPlayerRecord), bit 0 the loan flag (K3,
+    // set_loan_flag), bits 1 and 2 the listing bits (scout::mark_listed_players); the fourth byte is 0 at creation (17,289 of 17,289)
+    p.f14a = f.youth_excluded ? 8u : 0u;
+    p.f148 = uint32_t(p.days_out) | uint32_t(p.f149) << 8 | p.f14a << 16;
     p.id30 = f.id;
     // Pesdb_LoadPlayerRecord (0x1414F8420): id << 14; the invalid handle when 0, and -1 above 0x3FFFF (the same word)
     p.home_club = f.home_club == 0 || f.home_club > 0x3FFFF ? 0xFFFFFFFFu : f.home_club << 14;

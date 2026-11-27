@@ -165,6 +165,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto dev_tables = read_dev_tables(exe);
   if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables, dev_tables, rating);
   else c.issues.push_back("development tables incomplete: phase pass not run");
+  // FUN_141321E30, the next step: every record's morale from its phase, team slot 0 and +0x14A bit 0 (ml::creation_morale)
+  if (dev_tables.complete()) pes::ml::creation_morale(w);
   auto rng = pes::ml::creation_generator(uint32_t(seed));
   pes::ml::remap_contracts(w, files, tables, cs, rng);
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
@@ -255,8 +257,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   for (const auto& f : bt.provisional) stand.insert(f);
   for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
   if (tables.growth.loaded && tables.regen.complete()) for (const char* f : {"player.growth", "player.age_adj"}) stand.erase(f);
+  if (tables.search.loaded && tables.renew.loaded) for (const char* f : {"player.f14a", "player.f148"}) stand.erase(f);  // load bit 3, loan flag, listing bits
   if (dev_tables.complete())  // the development-phase pass (K8)
-    for (const char* f : {"dev.phase", "dev.bucket", "dev.progress", "dev.pairs", "dev.phase_mark"}) stand.erase(f);
+    for (const char* f : {"dev.phase", "dev.bucket", "dev.progress", "dev.pairs", "dev.phase_mark", "player.morale"}) stand.erase(f);
   const auto names = pes::ml::compare_worlds(base, base);  // the field list
   for (const auto& s : names.fields) {
     const std::string& f = s.field;
@@ -364,6 +367,11 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       c.pending[f] = it != replaced_by().end() ? it->second : f.rfind("finance.", 0) == 0 ? "K8" : "unowned";
     }
 
+  // dev.user_club: the players of the first user team's roster as the World ends (the loader's rule, platform::load_dev_players)
+  for (auto& d : w.dev) d.user_club = false;
+  if (const pes::ml::Team* u = w.user_team())
+    for (uint32_t i : u->roster) if (i < w.dev.size()) w.dev[i].user_club = true;
+  c.provenance["dev.user_club"] = Source::Derived;
   for (auto& s : validate_world(w)) c.issues.push_back(std::move(s));
   return c;
 }

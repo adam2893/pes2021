@@ -6,3 +6,5 @@
 0x141527dc0	Team_SquadNumberFor	guess	no	the squad number NationalSquad_Pick gives when its numbering flag is 0 (FUN_141527490 on the team record); not reached in Master League (flag 1)
 0x140f1aaf0	LineupContext_Construct	probable	no	clears the 0x7A0-byte lineup context arrays and calls Lineup_Context_Init
 0x1414bc9a0	Player_RecordForRef	guess	no	ref -> player record (FUN_1414B80F0 over the record table); NationalSquad_Pick uses it for the team-slot writes
+0x141321e30	MLSetup_InitMorale	confirmed	no	from Competition_MLSetup_BuildRankings after SetFame and the phase pass: every valid record +0x13C bits 18..24 = 80 (phase +0x150 0x12), else 60 (team slot 0 club = home club +0x14C by id), else 55 (+0x14A bit 0 clear), else 40; ported ml::creation_morale, 17,289 of 17,289 on probes 52, 58, 60
+0x141320f70	ML_Morale_AddToTeamPlayers	probable	no	from ML_PostMatch_MoralePass: every record with state nibble 0, +0x14A bit 0 clear and a valid team slot 0 gets morale + delta, clamped to 0..100

@@ -140,6 +140,7 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     f.contract_end = p.contract_end;
     f.home_club = p.home_club;
     f.phase_19 = p.phase_19;
+    f.youth_excluded = (uint32_t(p.raw[0x3F]) >> 4 & 1) != 0;  // dword +0x3C bit 28 (Pesdb_LoadPlayerRecord: +0x148 bit 19)
     f.state = m.state;
     f.loan_owner = p.loan_owner;
     f.loan_end = p.loan_end;

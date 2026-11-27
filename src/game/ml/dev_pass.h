@@ -48,4 +48,9 @@ void assign_team_phase(World& w, const MlTables& t, const pes::team::DevTables& 
 // The whole pass on the World at the setup's point (squads after the loan loader, the load's captains, fame set).
 void creation_dev_pass(World& w, const MlTables& t, const pes::team::DevTables& dev, const pes::team::RatingTables& rating);
 
+// FUN_141321E30, the step of Competition_MLSetup_BuildRankings after the phase pass (before the contract remap): every record's morale
+// (+0x13C bits 18..24) from its state then: 80 in development phase 0x12, else 60 when its team slot 0 club is its home club (+0x14C, by
+// id), else 55 when +0x14A bit 0 is clear (post_draw), else 40. No draw.
+void creation_morale(World& w);
+
 }  // namespace pes::ml

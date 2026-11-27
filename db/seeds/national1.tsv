@@ -8,3 +8,11 @@
 0x1414bc9a0	Player_RecordForRef	guess	no	ref -> player record (FUN_1414B80F0 over the record table); NationalSquad_Pick uses it for the team-slot writes
 0x141321e30	MLSetup_InitMorale	confirmed	no	from Competition_MLSetup_BuildRankings after SetFame and the phase pass: every valid record +0x13C bits 18..24 = 80 (phase +0x150 0x12), else 60 (team slot 0 club = home club +0x14C by id), else 55 (+0x14A bit 0 clear), else 40; ported ml::creation_morale, 17,289 of 17,289 on probes 52, 58, 60
 0x141320f70	ML_Morale_AddToTeamPlayers	probable	no	from ML_PostMatch_MoralePass: every record with state nibble 0, +0x14A bit 0 clear and a valid team slot 0 gets morale + delta, clamped to 0..100
+0x14132dc10	MLObjectives_DayStep	probable	no	from ML_DayStep_Outer: MLObjectives_EvaluateActive, then each state-0 record with flag 0 activated to state 1 when FUN_140EC35A0 holds (date gate FUN_141576950 kind 1, EditData +0x178947C, the id list FUN_140EC2F00), news 0x54; finished records older than 30 days cleared
+0x14132d180	MLObjectives_EvaluateActive	probable	no	every state-1 objective record: FUN_140EC34B0 -> state 2 (news 0x56) or 3 (news 0x57), date, +0x28 bit 0
+0x14132d4f0	MLObjectives_EvaluateFlagged	probable	no	from FUN_14132DFB0 (calendar event 0x19): re-evaluates the flagged state-1 records (excluding ids in mask 0x7FFFF8044 below 0x23)
+0x14132dfb0	MLObjectives_Event19	probable	no	from ML_DayDriver on calendar event 0x19: clears finished records (states 2, 3, 5) and those without an evaluator, then MLObjectives_EvaluateFlagged
+0x140fb5c80	OwnerObjective_ResetRecord	probable	no	a record not in state 4: state 0, dates invalid, team invalid, bit fields cleared
+0x140ec34b0	OwnerObjective_Evaluate	probable	no	(this, id, &result, &value): the definition +0x18 condition object virtual calls +0x18, +0x10, +0x8; result bytes from the object +8..+0xB
+0x140ec35a0	OwnerObjective_CanActivate	probable	no	(this, id, &out): FUN_140EC27A0 on the definition +0x0, then the +0x10 condition object; out from the object +8..+0x20
+0x140ec2860	OwnerObjective_HasEvaluator	confirmed	no	the definition +0x18 pointer is not null

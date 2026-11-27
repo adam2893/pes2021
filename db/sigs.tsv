@@ -123,6 +123,9 @@ function	Menu_SelectedChoiceIndex	0x140e3d140	0x140e3d140	48 83 EC 28 4C 8B 81 8
 function	MLCoachComponent_Get	0x140eabad0	0x140eabad0	48 83 EC 38 48 C7 44 24 20 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 85 C0 75 ?? C7 44 24 40 20 00 00 00
 function	OwnerObjective_Definition	0x140ec2640	0x140ec2640	48 63 C2 48 8D 0D ?? ?? ?? ?? 48 6B C0 38
 function	OwnerObjective_State	0x140ec2660	0x140ec2660	48 89 5C 24 08 57 48 83 EC 20 8B FA E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 83 FF 64 72 ?? 48 8D 83 08 95 81 01
+function	OwnerObjective_HasEvaluator	0x140ec2860	0x140ec2860	48 63 C2 48 6B C8 38 48 8D 05 ?? ?? ?? ??
+function	OwnerObjective_Evaluate	0x140ec34b0	0x140ec34b0	48 89 5C 24 18 56 48 83 EC 20 49 8B F1
+function	OwnerObjective_CanActivate	0x140ec35a0	0x140ec35a0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 63 C2 49 8B D8
 function	Random_MT_BoundedDraw	0x140ed46c0	0x140ed46c0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 0F 1F 00 48 8B 1F
 function	Random_MT_Refill	0x140ed4a00	0x140ed4a00	4C 8B D1 4C 8D 89 C4 09 00 00 41 BB E3 00 00 00
 function	ComAgent_ClubPlan_TierOf	0x140ee1c40	0x140ee1c40	48 83 EC 28 8B 05 ?? ?? ?? ?? 44 8B C0
@@ -276,6 +279,7 @@ function	PlayerSearch_Process_Run	0x140fb4c00	0x140fb4c00	40 57 48 83 EC 20 48 8
 function	PlayerSearch_Process_Reset	0x140fb4ce0	0x140fb4ce0	40 53 48 83 EC 20 48 8B D9 48 C7 41 08 00 00 00 00
 function	PlayerSearch_FillPositionQuotas	0x140fb5510	0x140fb5510	45 85 C0 0F 84 ?? ?? ?? ?? 48 89 6C 24 10 48 89 74 24 18 57 41 56
 function	PlayerSearch_Process_Attach	0x140fb5620	0x140fb5620	48 89 5C 24 08 57 48 83 EC 20 48 8B 01 48 8B FA 48 8B D9 FF 50 08
+function	OwnerObjective_ResetRecord	0x140fb5c80	0x140fb5c80	83 39 04 48 8B D1 74 ?? C7 01 00 00 00 00
 function	OwnerReward_Objectives	0x140fb5d10	0x140fb5d10	40 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 89 6C 24 70 48 89 74 24 78 48 8B F9
 function	OwnerReward_Pay	0x140fb62e0	0x140fb62e0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B0 00 00 00 E8 ?? ?? ?? ??
 function	OwnerReward_Evaluate	0x140fb64b0	0x140fb64b0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B F9
@@ -361,8 +365,12 @@ function	PlayerDev_AssignTeamPhase	0x141327ec0	0x141327ec0	44 89 44 24 18 56 57 
 function	PlayerDev_RecomputeNoTeam	0x141328070	0x141328070	48 89 5C 24 08 57 48 83 EC 50 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 48 48 8B F9
 function	ML_PlayerDevelopment_DailySample	0x141328230	0x141328230	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC A0 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 E0 00 00 00 E8 ?? ?? ?? ??
 function	MLSetup_DevPhasePass	0x141329ef0	0x141329ef0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 6C 24 90 48 81 EC 70 01 00 00 48 C7 45 40 FE FF FF FF
+function	MLObjectives_EvaluateActive	0x14132d180	0x14132d180	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC A0 00 00 00 48 C7 45 EF FE FF FF FF 48 89 9C 24 E0 00 00 00 48 8B F9
+function	MLObjectives_EvaluateFlagged	0x14132d4f0	0x14132d4f0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC A0 00 00 00 48 C7 45 EF FE FF FF FF 48 89 9C 24 E0 00 00 00 E8 ?? ?? ?? ??
 function	OwnerObjective_ClearRecord	0x14132da50	0x14132da50	C7 01 00 00 00 00 4C 8D 41 10 8B 05 ?? ?? ?? ?? 48 8B D1
 function	MLSetup_OwnerObjectivesObject_New	0x14132dbb0	0x14132dbb0	40 53 48 83 EC 30 48 C7 44 24 20 FE FF FF FF C7 44 24 40 20 00 00 00 45 33 C0 41 8D 50 10
+function	MLObjectives_DayStep	0x14132dc10	0x14132dc10	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 00 01 00 00 48 8B F1
+function	MLObjectives_Event19	0x14132dfb0	0x14132dfb0	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 48 48
 function	MLSetup_ResetOwnerObjectives	0x14132e0d0	0x14132e0d0	40 56 57 41 56 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 89 6C 24 78 E8 ?? ?? ?? ??
 function	NationalTeam_DutyStamina	0x14132e7d0	0x14132e7d0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 E0 FE FF FF FF 48 89 9C 24 C0 00 00 00
 function	ML_Condition_UpdateDay	0x14132ef40	0x14132ef40	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 58 48 C7 45 D0 FE FF FF FF E8 ?? ?? ?? ??

@@ -208,7 +208,7 @@ Each item judged by its readers in the exe (immediate scans and decompiles), not
 
 | State | Readers found | Verdict |
 |---|---|---|
-| Owner objective states (+0x1818404, state word) | host `user_finance` reads them; no host code moves them out of 0 | **affects simulation**: on a constructed career the owner reward never pays. States are 0 at BuildSeason entry and at the creation boundary, so a day-loop step sets them (candidate FUN in ML_DayDriver at 0x14132E057). Open, next item. |
+| Owner objective states (+0x1818404, state word) | host `user_finance` reads them; no host code moves them out of 0 | **affects simulation**: on a constructed career the owner reward never pays. States are 0 at BuildSeason entry and at the creation boundary; `MLObjectives_DayStep` (0x14132DC10) activates and evaluates them through 89 x 2 runtime condition objects (FINDINGS 2026-11-27). Not ported: a new day-loop subsystem, needs a decision and a capture. |
 | Team slot 1 (+0x130, national team) | national duty stamina | **covered**: the host takes national membership from the national rosters (probe 40 exact); constructed rosters are exact since K4 |
 | Finance player entries (+0x16EE854, 40 x 0x34) and total +0x16EF074 | `FUN_1415657D0` (under Finance_AccrueStepIncome) adds the step income per player; MLUser_OnPlayerJoins creates, `FUN_1415660B0` (on leave) clears; two large UI-side functions read | **reports only** (probable): no budget write found from the ledger |
 | Finance mirror +0x16ECC28 | Finance_InitClub, one UI-side function | **reports only** (probable) |

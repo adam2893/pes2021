@@ -274,7 +274,7 @@ FootballLife shows why data alone cannot add competitions: the list of competiti
 
 ```
 host            the executable for each platform
-  ui            my own menus (PES menu layouts are a later, optional reader)
+  ui            the original PES 2021 menu runtime, reconstructed (AFP resources, flow interpreter, menu behaviour); mandatory, see 10.6
   modes         league, cup, Master League, exhibition
   match         the 60 Hz match simulation, deterministic and headless-capable
   game/*        referee, competition, stats, AI ... (shared with Track B)
@@ -315,7 +315,9 @@ Decide per subsystem before writing it, and record it in the database:
 |---|---|---|---|
 | **exact** | Same outputs as the original for the same inputs | referee thresholds and card decisions, competition rules, fixtures, promotion and relegation, stat modifiers | recorded PC cases replay with identical results |
 | **behavioural** | Same distributions and feel, not identical frame by frame | player AI, positioning, match flow, physics feel | statistical comparison over many recorded matches |
-| **free** | My own design, matching only the data | rendering, UI, audio mixing, camera, platform services | none against the original |
+| **free** | My own design, matching only the data | the render backend, audio mixing, camera, platform services | none against the original |
+
+The original menus are not in the free tier: their resources, layouts, flow and navigation are reproduced from the user's game files (10.6). Only the rasterisation backend underneath them is free.
 
 Without this, the project tries to clone the renderer exactly and never ships.
 
@@ -327,6 +329,22 @@ named (Track B)  ->  portable C++ in src/game  ->  hooked into the PC game, veri
 ```
 
 `port_status` in the database tracks this. "Percentage of the game in the host" is the number to watch.
+
+
+### 10.6 The original UI runtime (mandatory deliverable; owner decision 2026-11-28)
+
+Rendering the original PES 2021 menus is a required deliverable. It is not an optional reader, and the project does not replace the original menus with its own. Architecture:
+
+- Reconstruct the original AFP UI runtime and its resource formats (`common/menu/**/*.bin` packages, `*_fnt.bin` fonts, `.usm` movies; inventory in `private-reference/ui/inventory-2026-11-27.md`).
+- Load the original menu layouts, textures, fonts, animations and localisation from the user's own game files through the VFS. Nothing original is embedded in the repo or a distribution.
+- Reconstruct the original JSON flow interpreter (`common/script/flow/`) and the C++ menu behaviour where the screens need it.
+- Preserve the original resource paths, and investigate CPK patch priority and Sider LiveCPK compatibility. Resource compatibility is reported separately from executable-hook and scripting compatibility, and no compatibility is claimed until tested.
+- Support custom AFP resources and flow definitions without recompilation, with documented extension APIs for modders, including teams such as SmokePatch.
+- Keep the UI runtime portable (`src/engine` / `src/game` rules, no platform headers) and independent of the simulation core: the UI reads and drives game state through an interface, and the simulation runs headless without it.
+- Vanilla fidelity by default: with no mods enabled, the screens, flow and navigation are the original's.
+- **No assumed semantics.** AFP and flow-JSON meanings are recorded only once verified (`confirmed | probable | guess`, as everywhere else). Resemblance to Flash/SWF or another format is a lead, not a specification.
+
+Milestones: 9b renders one complete original menu screen from the supplied resources; 9c adds its navigation and input (section 15). UI research may run in parallel with Master League work or later; it does not displace the constructor's priority.
 
 ## 11. Track A: data mods and formats
 
@@ -403,14 +421,16 @@ As in v2, plus:
 | 7 | C | First logic in host | The same referee code replays recorded PC cases on the Mac, headless, with identical decisions |
 | 8 | A/C | Database in host | Players, teams and competitions load from my `pesdb` files into my own types |
 | 9 | B/C | Competition engine | Season builder and fixture generator reimplemented, verified on PC, generating a full season headless on the Mac |
-| 9a | C | Mac Master League UI (new in v4) | Start a new career from installed data, choose any supported club/league, manage squad, transfers and contracts, view fixtures and tables, advance seasons and save/load without a captured save or Windows VM |
+| 9a | C | Mac Master League UI (new in v4) | Through the original menus (10.6): start a new career from installed data, choose any supported club/league, manage squad, transfers and contracts, view fixtures and tables, advance seasons and save/load without a captured save or Windows VM |
+| 9b | C | First original menu screen (2026-11-28) | One complete original menu screen rendered on Mac from the user's game resources (layout, textures, fonts, text) by the reconstructed AFP runtime |
+| 9c | C | Original menu navigation (2026-11-28) | That screen's navigation and input working through the reconstructed flow, reaching the next screen |
 | 10 | C | Models and animation | fmdl reader and gani playback: a player model running a clip on Mac |
 | 11 | C | First kick-about | Pitch, ball and 22 players in the host with the 60 Hz simulation, my own simple AI (`free`/`behavioural` tier) |
 | 12 | B/C | Match logic | Referee, stats and fatigue from verified subsystems running inside the host's matches |
 | 13 | C | More platforms | **Deferred:** Windows, Linux, iOS/iPadOS and Android builds pass equivalent headless tests after Mac gameplay |
 | 14 | all | Expand | Further subsystems move to "in host"; percentage tracked |
 
-**v4 execution order:** Step 8 refactor (done 2026-11-20) → complete milestone 8 → milestone 9a (Mac management UI) → milestone 10 → milestones 6 and 7 → milestones 11–12 (Mac on-pitch gameplay) → milestone 13 (ports). Milestones 6 and 7 may start earlier when convenient, but they gate milestones 11 and 12, not the UI. Finish other reference/discovery tasks as needed, without turning them into open-ended blockers.
+**v4 execution order:** Step 8 refactor (done 2026-11-20) → complete milestone 8 → milestones 9b and 9c (first original menu screen, then its navigation) → milestone 9a (Master League through the original menus) → milestone 10 → milestones 6 and 7 → milestones 11–12 (Mac on-pitch gameplay) → milestone 13 (ports). Milestones 6 and 7 may start earlier when convenient, but they gate milestones 11 and 12, not the UI. Finish other reference/discovery tasks as needed, without turning them into open-ended blockers.
 
 ### 15.1 Historical status on 2026-11-18 (see current v4 status in section 18)
 
@@ -477,7 +497,9 @@ Audit and stress tools: `ml_audit_test` (`PES_AUDIT_*` variables), `src/tools/st
 | 7 — Portable referee replay | **Partial** | Same C++ reproduces recorded original-game decisions on Mac, including edge cases; gates milestones 11–12 |
 | 8 — Database in host | **Partial**: constructor K1–K7 done (K7 closed 2026-11-25) | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: the constructor-completion programme (K4 national squads, K6 match tables in the constructor, K8 calendar, finance, user history, setup draws and the development-phase pass) |
 | 9 — Competition engine | **Substantially implemented** | Continue targeted original-game comparison; record unresolved discrepancies |
-| 9a — Mac ML management UI | **Not started** | Playable career management loop on Mac |
+| 9a — Mac ML management UI | **Not started** | Playable career management loop on Mac through the original menus (10.6) |
+| 9b — First original menu screen | **Not started** (UI inventory 2026-11-27) | One complete original screen rendered from supplied resources |
+| 9c — Original menu navigation | Not started | Navigation and input on that screen |
 | 10 — Models/animation | Not started | Render animated player on Mac |
 | 11 — First kick-about | Not started | Pitch, ball, 22 players, deterministic 60 Hz Mac simulation |
 | 12 — Integrated match logic | Not started | Referee, stats, fatigue and related systems in host matches |
@@ -520,7 +542,7 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
      - The S1 shortcut inventory is written (plan section 28: 119 items, 6 P0, 63 P1, 50 P2) and awaits review.
      - Next: S1 in the approved order, then K7.
 
-**Gate E — Milestone 9a, Mac management UI:** Native macOS club/league selection for **all actually supported** data; career creation, squad, fixtures/results/tables, transfers/contracts, advancing days/seasons, save/load and reproducible state. Until milestone 11, simulated results are clearly identified as headless, not playable matches. Save/load uses the host's own versioned save format of `ml::World` plus the RNG state, not the game's EditData; loading a save must reproduce the same following days as never having saved.
+**Gate E — Milestone 9a, Mac management UI:** The original menus (10.6; milestones 9b and 9c first) running on macOS: club/league selection for **all actually supported** data; career creation, squad, fixtures/results/tables, transfers/contracts, advancing days/seasons, save/load and reproducible state. Until milestone 11, simulated results are clearly identified as headless, not playable matches. Save/load uses the host's own versioned save format of `ml::World` plus the RNG state, not the game's EditData; loading a save must reproduce the same following days as never having saved.
 
 ### 18.3 Mac-first portability contract
 

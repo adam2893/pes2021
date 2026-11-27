@@ -68,9 +68,9 @@ int main() {
   // ported) fills 43 more lists and changes w300, w304 and the counts before the creation boundary; probe 57 attributes every change).
   // Measured 2026-11-22; since K7 (2026-11-25) the player squad, loan, wage and contract fields equal the dump for every player, so they are
   // not in the set: a constructed field outside it that differs is new and fails.
-  // Since the national squad pick (2026-11-27, ml/national_squads.h) team.roster and team.captain equal the dump on all 659 teams; team.slots
-  // differs on club lineups only (the K4 club-lineup gap).
-  const std::set<std::string> kKnownDiff = {"team.slots",
+  // Since 2026-11-27 (the national squad pick, ml/national_squads.h, and the load's 40-slot fill) team.roster, team.slots and team.captain
+  // equal the dump on all 659 teams.
+  const std::set<std::string> kKnownDiff = {
                                             "competition.regs", "competition.reg_words", "competition.reg_teams", "competition.reg2_teams",
                                             "competition.league_keys"};
   for (const auto& s : d.fields) {

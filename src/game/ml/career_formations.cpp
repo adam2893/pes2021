@@ -47,7 +47,8 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
       for (uint32_t pid : r->second)
         if (const auto x = index.find(pid); x != index.end()) t.roster.push_back(x->second);
     t.captain = load_captain(t, w.players, in.file_captains);
-    for (size_t k = 0; k < t.roster.size() && k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);  // step 1: squad order
+    // step 1: squad order, all 40 slots (slot s = s also past the roster count, as at Run entry; probes 58 and 60: 97 load-only clubs)
+    for (size_t k = 0; k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);
     rep.last_step[size_t(&t - work.data())] = FormationReport::kLoad;
   }
   // Lineup_FinaliseA after a lineup select: the captain on the new map.

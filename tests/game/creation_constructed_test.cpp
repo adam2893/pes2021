@@ -114,9 +114,9 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
     if (src == platform::Source::Dump) std::printf(" %s (%s)", field.c_str(), c.pending.count(field) ? c.pending.at(field).c_str() : "?");
   std::printf("\n");
   // The documented constructor gaps (construct_world_test kKnownDiff and the stand-ins), measured 2026-11-22.
-  // team.slots: club lineups only (458 of 555 clubs equal, the K4 club-lineup gap); the national squads are built since 2026-11-27 (rosters,
-  // slots and captains of all 102 equal, checked below), so team.roster and team.captain no longer differ.
-  std::set<std::string> kInputDiff = {"team.slots"};
+  // Empty since 2026-11-27: the national squads (rosters, slots, captains of all 102) and the load's 40-slot fill of the clubs no setup
+  // step rebuilds (555 of 555 club slot tables) are built, so no constructed input field differs from the entry dump.
+  std::set<std::string> kInputDiff = {};
   {
     size_t clubs = 0, equal = 0;
     auto cap = [](const ml::World& w, const ml::Team& t) -> int64_t {
@@ -138,7 +138,7 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
       else if (ml::is_club_team(a)) { ++club_slots; club_slots_eq += a.slots == g->slots; }
     }
     std::printf("national squads (roster order, slots, captain): %zu of %zu equal; club slots %zu of %zu equal\n", nat_eq, nat, club_slots_eq, club_slots);
-    CHECK(nat == 102 && nat_eq == nat);
+    CHECK(nat == 102 && nat_eq == nat && club_slots > 500 && club_slots_eq == club_slots);
   }
   std::printf("finance: fans %u / %u, rank %d %d %d / %d %d %d, season a %d / %d, b %d / %d\n", cin.world.finance.fans, base.finance.fans,
               cin.world.finance.has_rank, cin.world.finance.rank_byte, cin.world.finance.rank_pos, base.finance.has_rank, base.finance.rank_byte,

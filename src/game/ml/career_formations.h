@@ -7,7 +7,8 @@
 //
 // Slots (formation record +0x220, roster index per slot, first 11 start), the order probe 55 logged at creation (2008 Team_AutoSelectLineup
 // calls between Competition_MLSetup_Run and the first ML_DayDriver):
-//   1. load: every squad in PlayerAssignment squad order, so slot s holds roster index s (all 669 teams at Run entry, probe 54); the
+//   1. load: every squad in PlayerAssignment squad order, so slot s holds roster index s for all 40 slots, also past the roster count (all
+//      669 teams at Run entry, probe 54; probes 58 and 60: the 97 clubs no later step rewrites); the
 //      captain (+0x251) is the roster index of the first row with the PlayerAssignment captain flag (Pesdb_LoadTeams 0x1414F62C9);
 //   2. Competition_MLSetup_BuildRankings: the national squad pick (FUN_141318D20, 102 calls; ml/national_squads.h, run before this; a
 //      national team with a roster keeps the pick's slots and captain here);
@@ -18,8 +19,8 @@
 // Every Team_AutoSelectLineup of these steps ends with Lineup_FinaliseA (match::lineup_captain), and a removal renumbers the captain
 // (squad_detail::renumber_after_removal). The mode 3 rebuilds write all 40 slots with match::auto_lineup_slots: the XI search and Lineup_AssignB's bench (reconstructed from the
 // exe; checked against the emulation oracle, probe 56), with the context cap of each caller (7 in step 3, 0x17 in step 4). The mode 1
-// repair (Team_AutoSelectLineup context mode 1 after a removal) is not read: ours locks the kept starters, fills the open slots by the
-// mode 3 search and keeps the old bench order (squad.h set_starters) (provisional).
+// repair after a removal is match::repair_lineup_slots (read 2026-11-23, probe 63 oracle) through ml::remove_and_repair. fidelity: exact,
+// 555 of 555 club slot tables and captains at BuildSeason entry on probes 58 and 60, 659 of 659 teams on probe 52.
 #pragma once
 #include <array>
 #include <cstdint>

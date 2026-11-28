@@ -101,6 +101,8 @@ struct DayCtx {
 // Season-end playoffs: England and Spain promotion, Chile, Italy, the European play-offs.
 void day_playoffs(DayCtx& c);
 // In-season knockout draws (CL, EL, Libertadores, AFC): the next round from the winners of a two-legged round finished today.
+// ML_CompetitionFinishCheck (0x141348470): true when the finished second-leg round `round` of `reg` draws the next round.
+bool knockout_round_drawn(int reg, int round);
 void day_knockout_draws(DayCtx& c);
 // CL and EL group stages: entrants, group draw and records on the day the last reg 2 return legs are played.
 void day_group_stages(DayCtx& c);

@@ -1153,3 +1153,40 @@ Every constructed field is exact against independent captures. Probe 64 uses its
 **Refused, not guessed** (constructor issues): a user club of kind 0x45/0x46/0x49/0x4B (SwapUserClubDivision's other branches), more than 40 state-3 records (MLSetup_CapState3Players), an Original Lineup user club holding a reg 7 or national super-cup place (the refill rule is unread), an empty special club, a user club without formation positions.
 
 **Verification limits:** one Original Lineup capture (region 1, a league with a division below). The other regions' special clubs and the no-division-below path are unit-tested only. Probe 62b (prepared, `private-reference/probe62b/`, not run) covers both in one career: three breakpoints (MLSetup_Run entry, BuildSeason entry and return) and the same test with `OL_PROBE=62b OL_CLUB=<id>`.
+
+## 35. K9 closed (2026-11-28)
+
+**Delivered:** one constructor builds Master League careers of both start types from the files and the creation settings. Eleven captured careers are exact end to end, with no constructor issue raised: probes 62, 62b, 62e-62i (Original Lineup) and 62j-62l (Club Team Lineup). Each is checked at BuildSeason entry (every field), on the finance block, on S0, on BuildSeason's built fields and on S1. The careers cover:
+- July and January starts;
+- a league with and without a division below;
+- special-kind clubs placed by the creation menu (Alianza Lima, Melbourne Victory);
+- super-cup holders;
+- the creation-day club pass.
+
+Full ctest 96/96; gates identical to C2 (metrics, log, state). FINDINGS 2026-11-28.
+
+**Residual obligations:** K9-R1 to K9-R9 in `docs/s1b-inventory-2026-11-28.md`. Five are unported club-pass branches; the others are:
+- the AFC cup-row fit;
+- the state-3 cap;
+- three unreachable setup branches;
+- super cup 88.
+
+Each still raises a constructor issue when reached, so no career silently takes an unported path.
+
+## 36. S1b commenced (2026-11-28): the daily and seasonal loop
+
+Scope: every daily and seasonal discrepancy of the running career, prioritised in `docs/s1b-inventory-2026-11-28.md` (about 100 rows, tiers P0-a to P2).
+
+Method:
+- Rules are read from the executable. Ordinary relocated bodies are read and run in the Unicorn oracle under the classifier's allowlist; unlisted bodies fail closed.
+- Each fix is checked at function level in the oracle, then on the connected chain against probe dumps and logs.
+- The earliest divergence of the daily generator chain is fixed first, never compensated downstream.
+
+First items (P0-a):
+- the MSVC shuffle 0x14475D910;
+- the rest of the user-match pass after its Below(100) (0x144AEB2C0, 0x144B2DDC0);
+- the scout step's 14-day draw.
+
+`ml_day_replay` gets a continuity check: the first unmatched draw per span without per-block resynchronisation.
+
+Baseline rule: changes that move the C2 gates (D4, T10 and most P0-c/d items) are proposed with their evidence and wait for approval.

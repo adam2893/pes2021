@@ -166,17 +166,22 @@ def current_progress():
     standard = bool(re.search(r"^## 33\. S1a closed: the standard constructor", plan, re.M))
     original = bool(re.search(r"^## 34\. K9: Master League Original Lineup", plan, re.M)
                     and "**Delivered:**" in plan.split("## 34. K9:")[-1])
+    k9_closed = bool(re.search(r"^## 35\. K9 closed", plan, re.M))
     milestones = [
         {"name": "Standard career creation", "status": "exact" if standard else "mixed",
          "text": "Constructed from original files without captured-state dependencies; verification is scoped to tested careers." if standard else "Constructor verification in progress."},
-        {"name": "Original Lineup career creation", "status": "mixed",
-         "text": "Implemented and matched on the first reference career; independent regional verification remains." if original else "Implementation and verification pending."},
+        {"name": "Original Lineup career creation", "status": "exact" if k9_closed else "mixed",
+         "text": "Both start types are constructed from original files and creation settings and match eleven reference careers across regions, start months and league structures; a few rare branches are tracked as open obligations." if k9_closed else ("Implemented and matched on the first reference career; independent regional verification remains." if original else "Implementation and verification pending.")},
+        {"name": "Daily and seasonal simulation (S1b)", "status": "mixed",
+         "text": "Started: a prioritised inventory of known daily and seasonal differences is in place; work begins with the random-number chain on user-match and scouting days."},
     ]
     history = list(TIMELINE)
     if standard:
         history.append(("2026-11-27", "Standard constructor completed", "Career creation no longer depends on captured state."))
     if original:
         history.append(("2026-11-28", "Original Lineup implemented", "Shared constructor matches the first reference career; independent verification remains."))
+    if k9_closed:
+        history.append(("2026-11-28", "Career creation complete for tested scope", "Eleven reference careers of both start types reproduced exactly; daily and seasonal simulation work begins."))
     history.extend([
         ("2026-11-25", "Contracts and squad construction", "Contract remapping, loan normalisation and squad meter verified against reference careers."),
         ("2026-11-26", "Development and scouting setup", "Initial development fields, growth and scouting setup reconstructed with reference comparisons."),
@@ -192,7 +197,7 @@ def main():
     headline = dict(HEADLINE)
     headline["sim_percent"] = [80, 85]
     headline["mode_percent"] = 35
-    headline["note"] = "Editorial estimates as of 28 November 2026, not measured coverage. Standard career creation is complete for the tested scope; Original Lineup has passed its first reference comparison. Daily simulation corrections, transfer search, objectives, news, persistence and original menus remain."
+    headline["note"] = "Editorial estimates as of 28 November 2026, not measured coverage. Career creation (both start types) is complete for the tested scope. Daily and seasonal simulation corrections have started; transfer search, objectives, news, persistence and original menus remain."
     data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "headline": headline, "areas": milestones + [
                 {"name": "Initial development and scouting", "status": "mixed", "text": "Initial growth, development phases, listing decisions and scouting setup match reference checks. In-season development and recruitment remain incomplete."},
                 {"name": "National squads and captains", "status": "exact", "text": "Initial national squad selection and captain selection match tested reference careers."},
@@ -202,7 +207,7 @@ def main():
                 {"name": "Player events", "status": "mixed", "text": "Initial development state is reconstructed; daily event rolls match reference checks given the required state. Further lifecycle work remains."},
             ],
             "checks": {"intro": CHECKS_INTRO, "items": CHECKS}, "left": [
-                {"group": "Independent verification", "items": ["Original Lineup second reference career covering another region and league structure.", "Remaining constructor verification obligations and unmodelled persistent fields."]},
+                {"group": "Career creation follow-ups", "items": ["Rare creation-day transfer branches involving the user club, tracked as open obligations.", "One fitted continental qualification rule to be replaced by the original rule."]},
                 {"group": "Daily simulation and compatibility", "items": ["Owner-objective activation, evaluation and rewards.", "In-season development, recruitment, transfers and discipline.", "Remaining compatibility shortcuts and architecture audit."]},
                 {"group": "Playable mode and beyond", "items": ["Original menu resource decoding, rendering and navigation.", "User transfer negotiation, news and messages.", "Career persistence and mod compatibility.", "Match engine reconstruction."]},
             ],

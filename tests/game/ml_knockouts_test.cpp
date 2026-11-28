@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/ml_day_internal.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -96,6 +97,28 @@ int main() {
   size_t cl_thirds_in_el = 0;
   for (uint32_t h : el) cl_thirds_in_el += w.reg_teams.at(3).end() != std::find(w.reg_teams.at(3).begin(), w.reg_teams.at(3).end(), h);
   CHECK(cl_thirds_in_el == 8);
+
+  // ML_CompetitionFinishCheck's draw table (0x141348470, read): which finished rounds draw the next one. The CL/EL semi-final
+  // -> final step does not draw: probe 40 dump 1 holds both finals (CL 6949, EL 7010) with a side of semi-final tie 0 at
+  // home and a side of tie 1 away, as the fixed bracket puts them.
+  using pes::ml::detail::knockout_round_drawn;
+  CHECK(knockout_round_drawn(4, 0x2E) && knockout_round_drawn(4, 0x33) && !knockout_round_drawn(4, 0x34));
+  CHECK(!knockout_round_drawn(6, 0x2E) && knockout_round_drawn(6, 0x2F) && knockout_round_drawn(6, 0x33) && !knockout_round_drawn(6, 0x34));
+  CHECK(knockout_round_drawn(10, 0x34) && knockout_round_drawn(0x4E, 0x2E) && knockout_round_drawn(0x10, 0x2E) && !knockout_round_drawn(0x10, 0x33));
+  CHECK(!knockout_round_drawn(84, 0x2E) && !knockout_round_drawn(126, 0x33));
+  if (const auto d40 = slurp(std::string(priv) + "/probe40/edit40_1.bin"); !d40.empty()) {
+    const World P = pes::platform::load_ml_world(d40);
+    for (int reg : {4, 6}) {
+      std::vector<const Match*> semi, fin;
+      for (const Match& m : P.matches)
+        if (m.reg == reg && m.round == 0x34 && m.rules.leg == 0) semi.push_back(&m);
+        else if (m.reg == reg && m.round == 0x35) fin.push_back(&m);
+      CHECK(semi.size() == 2 && fin.size() == 1);
+      if (semi.size() != 2 || fin.size() != 1) continue;
+      auto in = [](const Match* t, uint32_t h) { return t->home == h || t->away == h; };
+      CHECK(in(semi[0], fin[0]->home) && in(semi[1], fin[0]->away));
+    }
+  }
   std::printf(fails ? "FAILED\n" : "ml_knockouts ok\n");
   return fails ? 1 : 0;
 }

@@ -4051,3 +4051,26 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
 - **Draw chain:** chained-day totals are unchanged (probe 38: 2 of 3; probe 40: 15 of 19), because each span starts from its own dump. Over several days the new phases change the sample's Below(4)/Below(3) draws, which the gates measure.
 
 - **Status (2026-11-29): pending approval.** Branch `s1b-pending-d2a` (36b5ce0), stacked on `s1b-pending-d13`. The gates move from S2020.end on: draw share 0.234 -> 0.230; at the 2021 switch, renewals 3497 -> 3515 and regens 485 -> 495 (private-reference/s1b/d2a/gate_diff.md). Not merged.
+
+## 2026-11-29: S1b match sim: a user player on call-up gets a low link value in his national team's lineup (Track C, oracle plus static read)
+
+- **Earliest divergence (probe 40 span 4, CPU match record 6375):** the first differing draw is the scorer pick at 0x141333545 (bound logged 70, model 76). The cause is the away side's lineup, not the scorer rule:
+  - MatchSim_BuildSquads (0x141332010) emulated on dump 4 from the logged generator state gives a squad whose top five scorer keys (82, 81, 75, 74, 68) make the logged 70;
+  - Team_AutoSelectLineup gives [0,4,1,3,15,17,5,7,6,9,10]; the model gave [0,2,1,3,4,5,6,7,8,9,10]. The result does not depend on r9 (match id or 0xFFFF), the context byte +8 or the starting slot map (all tried).
+- **Rule (read, Lineup_LinkValue 0x14152EFE0, kind 9 with owner+0x48 set and owner+0x30 == 4):**
+  - F is 99 unless the player is tied to the user club. A tied player is held in the user club's squad (UserClub_SquadHoldsPlayer 0x14151EDD0, side 0, no loans) and his team slot 0 (Player_GetTeamSlot 0x1414C0430) is the user club (EditData_FindTeamByKind 0x1414BB650, index 0).
+  - A tied player's F comes from Lineup_LinkValue_Computed (0x14152F430), clamped to 1..99.
+  - The second-user-team branch (FindTeamByKind index 1) does not apply to a one-user career.
+  - Teams 0x2824F and 0xB4278 are national teams (kind 3). The tied players are user-club players on call-up (in the user club's roster, slot 0 the user club, slot 1 the national team). The emulated F is 1 for all five (36288, 44840, 114105; 63474, 105029).
+  - **confirmed** for the condition (read, and emulated per player); **probable** for the value 1 in general (five players).
+- **Port:** SimPlayer::user_tied, set in ml::sim_team; Lineup_BuildVariant's F adds 1 for a tied player, 99 otherwise.
+  - Shortcut (in code): the computed value is taken as its clamp minimum 1. Port Lineup_LinkValue_Computed and FUN_14152E430 (Lineup_LinkValue_ContextAdjust) when a capture shows a larger value.
+- **Evidence:**
+  - Game AutoSelect (emulated) and the model are equal on every CPU team of probe 40 dumps 4 and 16: 657 of 657 and 658 of 658 (2 of 657 differed before).
+  - ml_day_replay: CPU matches 420 of 420 (419 before); chained days 16 of 19 (15 before); the span-4 break is gone.
+  - Unit case: squad_test case 10.
+  - Tools: `oracle_prod autolineup` (model XI per CPU team of a dump); scratch specs in private-reference/s1b/ms/ (spec_match_squads.py, spec_as_all.py, spec_link.py).
+- **Still open (blocked on a capture):** probe 40 spans 1 and 16 (user-club matches 6949 and 10239) break at the same draw on the CPU opponent's side.
+  - The plain BuildSquads oracle on the dumps reproduces the model's bound (70), not the logged 55.
+  - During a user match the live match object (owner+0x58) is set, so Lineup_CopyRoster (0x141503DE0) copies the players from the presentation block (owner+0x50 +0x35960, PresentationBlock_PlayerCopy 0x1414C21B0) instead of EditData. ML_UserMatch_Prepare also runs Team_AutoSelectLineup for the CPU side (mode 3, context +8 = FUN_1414C9800, the six tactic bytes +0x248 cleared). No dump holds the presentation block.
+  - Probe 67 is staged (private-reference/probe67/): BuildSquads entry with owner+0x58 set, dumps of the owner, system data, live object and EditData, the draws, two user matches.

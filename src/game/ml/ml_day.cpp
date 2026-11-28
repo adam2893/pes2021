@@ -16,6 +16,7 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
 #include "competition/knockout_draw.h"
@@ -30,6 +31,58 @@
 #include "transfer/transfer_model.h"
 
 namespace pes::ml {
+
+namespace detail {
+// FUN_141551080's groups (read 2026-11-28, private-reference/s1b/dec2/0x141551080.c). The match record's regulation (+4 u16; 0xFFFF: every
+// group) gives its +0x80 code k, mapped by FUN_141544f50: the first non-zero area (+0x30C bits 7-12) among the regulations of code k (table
+// order) selects the first league-type regulation (Competition_LeagueRegulationList, table order) of that area, whose code is used. With no
+// such league, codes 0x2E/0x2F take the home side's league regulation's code (Competition_Team_GetLeagueRegulation mode 0) and 0x2D the home
+// side's confederation group (0 -> 0x1C, 1 -> 0x1D, 2 and 3 -> 0x1F, 4 -> 0x20, else 1). fidelity: exact against the oracle on every match
+// record of probes 38 and 40 (spec_user_match_draws.py). shortcut: Competition_Team_Confederation's nation-table branch (a national side at
+// home in a 0x2D competition) is taken as the club rule.
+int user_match_pass_ids(const World& w, const Match& m) {
+  constexpr int kAll = 0x7F;
+  if ((m.reg & 0xFFFF) == 0xFFFF) return 35;
+  const auto code = [&](int reg) { const World::RegWords* r = reg_of(w, reg); return r ? r->kind : 0; };
+  int k = code(m.reg);
+  int area = 0;
+  for (const auto& [id, b] : w.regs)
+    if (const World::RegWords* r = reg_of(w, id); r && r->kind == k && area == 0) area = area_of(*r);
+  bool mapped = false;
+  for (const auto& [id, b] : w.regs)
+    if (const World::RegWords* r = reg_of(w, id); r && is_league_type(period_of(*r)) && area_of(*r) == area) { k = r->kind; mapped = true; break; }
+  if (!mapped) {
+    if (k == 0x2E || k == 0x2F) k = code(first_league_regulation(w, m.home));
+    else if (k == 0x2D) {
+      const int c = confederation_group(w, first_league_regulation(w, m.home));
+      k = c == 0 ? 0x1C : c == 1 ? 0x1D : c == 2 || c == 3 ? 0x1F : c == 4 ? 0x20 : 1;
+    }
+  }
+  int g;  // bit i = group Gi
+  switch (k) {
+    case 1: case 0x1B: case 0x25: g = kAll; break;
+    case 0x1F: case 0x23: case 0x29: case 0x2C: g = 0x70; break;
+    case 2: case 3: case 4: case 9: case 10: case 0xC: case 0xD: case 0xE: case 0xF: case 0x10: case 0x12: case 0x13: case 0x14: case 0x16:
+    case 0x17: case 0x1C: case 0x21: case 0x27: case 0x2A: case 0x31: case 0x38: case 0x39: case 0x3A: case 0x72: case 0x73: case 0x74:
+    case 0x80: case 0x81: case 0x89: case 0x8A: g = 0x03; break;
+    case 100: g = 0x02; break;
+    case 5: case 6: case 7: case 0xB: case 0x11: case 0x1E: case 0x30: case 0x5B: case 0x6F: case 0x70: case 0x71: case 0x75: case 0x76: g = 0x13; break;
+    case 0x15: case 0x18: case 0x28: case 0x2B: case 0x65: g = 0x12; break;
+    case 0x77: case 0x78: case 0x79: g = 0x10; break;
+    case 8: g = 0x61; break;
+    case 0x20: case 0x24: g = 0x08; break;
+    case 0x22: g = 0x17; break;
+    case 0x1D: g = 0x16; break;
+    case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x40: case 0x41: g = 0x20; break;
+    case 0x66: case 0x7D: case 0x7E: case 0x7F: case 0x8B: case 0x8C: case 0x8D: g = 0x60; break;
+    case 0x7A: case 0x7B: case 0x7C: g = 0x19; break;
+    default: g = 0x01;
+  }
+  int n = 0;
+  for (int i = 0; i < 7; ++i) n += g >> i & 1;
+  return 5 * n;
+}
+}  // namespace detail
 using detail::day_playoffs;
 using detail::DayCtx;
 using detail::day_icc_fixtures;
@@ -499,7 +552,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
     // 0x14154F670 (from 0x1415251E0): one unconditional Below(100) when the pass date holds the user club's match,
     // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178). shortcut: draw only, the rest not read.
-    if (user_match) block(Block::UserMatchRoll, 0, [&] { rng.below(100); });
+    // Then ML_UserMatch_Prepare's FUN_141551080 shuffles its id list (detail::user_match_pass_ids: length - 1 Next, 0x14475D985) and
+    // 0x144AEB2C0 draws Below(3) (game kinds 9-10; 0x144AEB2F5); both only fill the match's presentation settings (read 2026-11-28).
+    if (user_match) block(Block::UserMatchRoll, 0, [&] {
+      rng.below(100);
+      std::vector<uint32_t> ids(size_t(detail::user_match_pass_ids(w, *user_match)));
+      pes::competition::shuffle_msvc(ids, rng);
+      rng.below(3);
+    });
   }
 
   // 8b. The step into a new calendar year: every player record in use gets age + 1 and +0x13C bits 4 and 5 cleared,

@@ -12,6 +12,11 @@
 
 namespace pes::ml::detail {
 
+// The length of the id list FUN_141551080 (from ML_UserMatch_Prepare 0x1415251E0, game kind 9) shuffles for the user's match `m`: 5 ids per
+// group G0..G6 (ids 1-5 .. 31-35) chosen by the competition code (ml_day.cpp). Its shuffle (0x14475A050 -> 0x14475D910, MSVC std::shuffle
+// over Random_Xorshift128_Next) draws length - 1 Next plus the rejection retries; the ids go to a presentation block, not EditData.
+int user_match_pass_ids(const World& w, const Match& m);
+
 // The player's rating from his abilities (team/rating.h player_rating over the world's dev fields).
 int rating_of(const World& w, uint32_t idx, const MlTables& t);
 

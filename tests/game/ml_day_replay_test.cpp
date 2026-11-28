@@ -19,6 +19,7 @@
 
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/ml_day_internal.h"
 
 using pes::ml::Block;
 static int fails = 0;
@@ -99,6 +100,7 @@ static std::optional<Block> classify(uint64_t site) {
     case 0x141321A65: return Block::MonthPass;
     case 0x140F1DDD9: return Block::Scout;
     case 0x14154F70C: return Block::UserMatchRoll;
+    case 0x144AEB2F5: return Block::UserMatchRoll;  // 0x144AEB2C0 Below(3), after the pass shuffle
     case 0x14152CD70: return Block::KnockoutDraw;
     case 0x140F621E5: return Block::KnockoutDraw;  // Random_ShuffleMsvc (the reg 105/107 deal)
     case 0x14132FEC7: return Block::Injury;
@@ -117,6 +119,8 @@ static std::vector<LogBlock> blocks_of(const Span& s) {
   for (size_t i = 0; i < s.d.size(); ++i) {
     std::optional<Block> c = classify(s.d[i].site);
     if (s.d[i].site == 0x140F19FD5 && prev && *prev == Block::Boost) c = Block::Boost;
+    // the user-match pass shuffle (0x14475D910, FUN_141551080), right after the weather roll; the scout step's shuffle uses the same site
+    if (s.d[i].site == 0x14475D985 && prev && *prev == Block::UserMatchRoll) c = Block::UserMatchRoll;
     // the venue draw (Competition_Match_PickVenue), right after its slot draw
     if (s.d[i].site == 0x14154F41C && prev && *prev == Block::Filing) c = Block::Filing;
     if (c && prev && *c == *prev && !out.empty() && out.back().start + out.back().count == i) ++out.back().count;
@@ -265,7 +269,7 @@ static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
 }
 
 struct Totals {
-  int spans = 0, order_ok = 0, free_order_ok = 0, free_italy = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, mor = 0, mor_ok = 0, chain_n = 0, chain_ok = 0, chain2_ok = 0;
+  int spans = 0, order_ok = 0, free_order_ok = 0, free_italy = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, um = 0, um_ok = 0, mor = 0, mor_ok = 0, chain_n = 0, chain_ok = 0, chain2_ok = 0;
   int m_user_ok = 0, m_user = 0, m_cpu_ok = 0, m_cpu = 0, m_unlogged = 0;
   int weekly = 0, weekly_ok = 0, weekly_alt = 0, dev = 0, dev_ok = 0, cond = 0, cond_ok = 0, boost = 0, boost_ok = 0;
   long lv_ok = 0, lv_all = 0;
@@ -375,6 +379,14 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
       std::snprintf(buf, sizeof buf, "; morale %zu logged/%zu model %s", r.want[Block::MonthPass].size(), g.size(), ok ? "exact" : "DIFF");
       rep += buf;
     }
+    if (r.want.count(Block::UserMatchRoll)) {  // the user-match pass: weather Below(100), the list shuffle's Next, Below(3)
+      ++T.um;
+      const auto g = got(r, Block::UserMatchRoll);
+      const bool ok = g == r.want[Block::UserMatchRoll];
+      T.um_ok += ok;
+      std::snprintf(buf, sizeof buf, "; user-match pass %zu logged/%zu model %s", r.want[Block::UserMatchRoll].size(), g.size(), ok ? "exact" : "DIFF");
+      rep += buf;
+    }
     if (r.want.count(Block::Injury)) {
       ++T.inj;
       const auto g = got(r, Block::Injury);
@@ -445,6 +457,30 @@ int main() {
   CHECK(tab.complete());
   const std::string p38 = std::string(priv) + "/probe38/", p40 = std::string(priv) + "/probe40/";
   if (slurp(p38 + "edit38_2.bin").empty() || slurp(p40 + "edit40_1.bin").empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
+  // The user-match pass list length (ml_day_internal.h user_match_pass_ids) against FUN_141551080 under emulation on every match record
+  // (spec_user_match_draws.py output: record, regulation, home, Next count = length - 1); skipped when the oracle output is absent.
+  for (const auto& [dump, tsv] : {std::pair{p38 + "edit38_1.bin", std::string(priv) + "/s1b/um/um38_1.tsv"},
+                                  std::pair{p40 + "edit40_1.bin", std::string(priv) + "/s1b/um/um40_1.tsv"}}) {
+    std::ifstream in(tsv);
+    if (!in) { std::printf("%s absent: pass-list check skipped\n", tsv.c_str()); continue; }
+    const auto w = pes::platform::load_ml_world(slurp(dump));
+    std::map<uint32_t, const pes::ml::Match*> by_record;
+    for (const auto& m : w.matches) by_record[m.record] = &m;
+    size_t eq = 0, n = 0, missing = 0;
+    uint32_t rec, home;
+    int reg;
+    std::string cnt;
+    while (in >> rec >> reg >> std::hex >> home >> std::dec >> cnt) {
+      const auto it = by_record.find(rec);
+      if (it == by_record.end()) { ++missing; continue; }
+      ++n;
+      const int got = pes::ml::detail::user_match_pass_ids(w, *it->second) - 1;
+      if (cnt == std::to_string(got)) ++eq;
+      else if (n - eq <= 5) std::printf("  record %u reg %d home %x: oracle %s, port %d\n", rec, reg, home, cnt.c_str(), got);
+    }
+    std::printf("pass list (%s): %zu of %zu records equal (%zu without a dated match)\n", tsv.c_str(), eq, n, missing);
+    CHECK(n > 0 && eq == n);
+  }
   Totals a, b;
   do_probe("probe 38 (days 75, 76, 79)", p38, "run38.log", "38", {75, 76, 79}, 3, 22034, tab, a);
   std::vector<int> d40;
@@ -498,6 +534,8 @@ int main() {
   };
   line("probe 38", a);
   line("probe 40", b);
+  std::printf("user-match pass: probe 38 %d of %d, probe 40 %d of %d spans exact\n", a.um_ok, a.um, b.um_ok, b.um);
+  CHECK(a.um_ok == a.um && b.um_ok == b.um && a.um + b.um > 0);
   CHECK(a.spans == 3 && b.spans == 19);
   CHECK(a.order_ok == a.spans && b.order_ok == b.spans);
   {  // Promotion playoffs 83 and 84: created on day 161 (span 6), finals filled on day 168 (span 10).

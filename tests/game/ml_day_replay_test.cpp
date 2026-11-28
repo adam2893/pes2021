@@ -703,6 +703,47 @@ int main() {
     std::printf("probe 44: %d days, CPU club stamina %ld of %ld\n", days, eq, all);
     if (days) CHECK(eq == all);
   }
+  // Stamina of every player after each probe 38 / 40 step against the next dump (ML_UserClub_DailyUpdate: the duty window
+  // from EditData +0x1789474, then the recovery of every player below 100), by group: players of national teams, of the
+  // user club, of CPU clubs. The generator is arbitrary (the fatigue roll injures, it does not move stamina).
+  {
+    long n_eq = 0, n_all = 0, u_eq = 0, u_all = 0, c_eq = 0, c_all = 0, from_eq = 0, from_all = 0;
+    for (const auto& [dir, pfx, last] : {std::tuple{std::string(priv) + "/probe38/", std::string("edit38_"), 5},
+                                         std::tuple{p40, std::string("edit40_"), 19}})
+      for (int n = 1; n < last; ++n) {
+        const auto A = slurp(dir + pfx + std::to_string(n) + ".bin"), B = slurp(dir + pfx + std::to_string(n + 1) + ".bin");
+        if (A.empty() || B.empty()) continue;
+        auto w = pes::platform::load_ml_world(A);
+        const auto F = pes::platform::load_ml_world(B);
+        pes::competition::Xorshift128 rng;
+        rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+        pes::ml::MlOptions opt;
+        opt.stop_date = pes::platform::load_ml_date(B);
+        pes::ml::run_day(w, tab, rng, nullptr, opt);
+        ++from_all; from_eq += w.duty_from == F.duty_from;
+        long d_eq = 0, d_all = 0;
+        for (const auto& tm : w.teams) {
+          long& e = tm.national ? n_eq : tm.user ? u_eq : c_eq;
+          long& a = tm.national ? n_all : tm.user ? u_all : c_all;
+          if (!tm.national && !tm.user && (tm.non_club || tm.kind == 0)) continue;
+          for (uint32_t idx : tm.roster) {
+            ++a; ++d_all; const bool ok = w.players[idx].stamina == F.players[idx].stamina; e += ok; d_eq += ok;
+            if (!ok && std::getenv("STAMINA_DUMP"))
+              std::printf("    %s%d team %x%s%s player %u: model %d game %d (start %d, f27 %d)\n", pfx.c_str(), n, tm.handle,
+                          tm.national ? " national" : "", tm.user ? " user" : "", idx, w.players[idx].stamina,
+                          F.players[idx].stamina, pes::platform::load_ml_world(A).players[idx].stamina, w.players[idx].field27);
+          }
+        }
+        if (d_eq != d_all) std::printf("  %s%d: stamina %ld of %ld\n", pfx.c_str(), n, d_eq, d_all);
+      }
+    std::printf("stamina after each probe 38/40 step: national %ld of %ld, user club %ld of %ld, CPU clubs %ld of %ld; +0x1789474 %ld of %ld\n",
+                n_eq, n_all, u_eq, u_all, c_eq, c_all, from_eq, from_all);
+    // 2026-11-29: every miss is a user-club player on a user-match span (this block does not sim the user match: no
+    // post-match loss), the same players in their national rosters, or the user-match opponent of edit38_3 (the
+    // opponent-stamina rule). Floors, and the stored date predicted on every step.
+    CHECK(from_all == 22 && from_eq == from_all);
+    CHECK(n_eq >= 51558 && c_eq >= 353026 && u_eq >= 808);
+  }
   // Season switch and a preseason day (approximate systems): smoke only, from the last probe 40 dump.
   {
     auto w = pes::platform::load_ml_world(slurp(p40 + "edit40_19.bin"));

@@ -203,30 +203,79 @@ std::vector<pes::team::RollTeam> roll_teams(const World& w) {
 }  // namespace
 
 namespace {
-// National players: 60 + recovery for the days since the latest duty day (the international calendar) up to `day`
-// (strictly before it when `strict`, as the pass for that date reads them). No duty day yet: unchanged. Applying it
-// non-strictly before the day's matches breaks 14 exact probe 40 national matches: today's duty lands after them.
-void set_duty_stamina(World& w, const MlTables& t, int day, bool strict = false) {
-  int duty = -1;
-  for (int d : t.duty_days) if ((strict ? d < day : d <= day) && d > duty) duty = d;
-  if (duty < 0) return;
-  std::vector<uint8_t> user_player(w.players.size(), 0);
+// NationalTeam_DutyStamina (0x14132E7D0) for the daily update on `date` (day of year `day`), with its window helper
+// 0x141512D70: the latest international duty day (MlTables::duty_days, the calendar's table order) in [w.duty_from, date)
+// sets every player of a national team to min(100, 60 + (max(field 0x27, 60) / 15 + 1) x the days since it). Returns
+// the players it set: FUN_14132F690's recovery leaves them out. Before 2026-11-29 the port re-applied the latest duty
+// day on every pass and stopped at 100 ("below 100"); the window explains the user-club internationals left at 85..87.
+// The squads of the duty day's match of the user's national team (FUN_14151E980) are not left out: no captured career
+// has that job (EditData +0x1798AB0 +4 invalid in every dump). shortcut: FUN_1414C0430's per-player test is not read,
+// every roster player is set (2,346 of 2,346 national players fit on probe 40).
+std::vector<uint8_t> duty_stamina(World& w, const MlTables& t, uint32_t date, int day) {
+  std::vector<uint8_t> set(w.players.size(), 0);
+  if (date_month(date) == 7 && (date_year(date) & 3) != 3) return set;  // 0x141512D70: no duty pass in such Julys
+  // Date_DaysBetween(today, stored); an unknown stored date (0) opens the window at the year's first day
+  const int d = w.duty_from ? days_between(date, w.duty_from) : day;
+  if (d < 1) return set;
+  int end = day, start = day - d, wrap = 0;
+  if (start < 0) { end = 0x16C; start += 0x16C; wrap = start; }  // as read: 364, and the second scan stops at the wrapped start
+  int duty = 0x16D;
+  for (int e : t.duty_days) if (start <= e && e < end) duty = e;
+  if (wrap) for (int e : t.duty_days) if (e >= 0 && e < wrap) duty = e;
+  if (duty == 0x16D) return set;
+  int days = day - duty;
+  if (days < 0) days += 0x16C;
   for (const Team& tm : w.teams)
-    if (tm.user)
-      for (uint32_t idx : tm.roster) user_player[idx] = 1;
-  for (const Team& tm : w.teams)
-    if (tm.national && !tm.user)
+    if (tm.national)
       for (uint32_t idx : tm.roster) {
-        // Only inside the duty window: once 60 + recovery reaches 100 the player keeps his own stamina (probe 40 days
-        // 151 to 180: ten user-club internationals at 85 to 87, rolled by the fatigue roll, untouched by duty day 94).
-        // shortcut: the window from EditData +0x1789474 is not read; "below 100" stands in for it.
         Player& p = w.players[idx];
-        const int v = 60 + (std::max(p.field27, 60) / 15 + 1) * (day - duty);
-        if (v < 100) p.stamina = v;
-        else if (!user_player[idx]) p.stamina = 100;  // others only lose stamina on duty, so they are back at 100
+        p.stamina = std::min(100, 60 + (std::max(p.field27, 60) / 15 + 1) * days);
+        set[idx] = 1;
       }
+  return set;
 }
 }  // namespace
+
+int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bool august_start, std::vector<std::string>* issues) {
+  auto issue = [&](const std::string& s) { if (issues) issues->push_back(s); };
+  if (day < 0 || size_t(day) >= w.events.size()) return 0;
+  const int year = date_year(date), month = date_month(date);
+  const bool may_june_of_odd = (year & 3) == 1 && month >= 5 && month <= 6;  // the date's low year byte & 3 == 1
+  int status = 0;
+  for (uint16_t ev : w.events[size_t(day)]) {
+    if (status == 2) break;
+    switch (ev) {
+      case 1: case 0x20: case 3: case 5: case 6: case 8: case 0x12: case 0xD: case 0x1A:
+      case 0x17: case 0x1C: case 0x1D: case 0x1E: case 0x2F:
+        status = 2;
+        break;
+      case 0x16: if (!(year == 2020 && month <= 7) && !may_june_of_odd) status = 2; break;
+      case 0xC: status = year > 2020 ? 2 : 1; break;
+      case 0x19: if (!august_start || year != 2020) status = 2; break;
+      case 0x1B: if (year != 2020 || month != 1) status = 2; break;
+      case 0x15: if (!may_june_of_odd) status = 1; break;  // with no national-team job
+      case 0x31: status = 2; break;                         // +0x1789480 == 0 and no national-team job
+      case 2: case 9:
+        // +0x1789480 is 0 in every dump; today equal to +0x1789474 gives 2 (the +0x1674D94 test also needs today on that date)
+        status = 1;
+        if (date == stored) status = 2;
+        else issue("window status: event " + std::to_string(ev) + " on a day other than +0x1789474 needs +0x1674D94 (not read)");
+        break;
+      case 0xE: case 0xF: case 0x10: case 0x11: case 0x13: case 0x1F: case 0x29: case 0x2A: case 0x2B: case 0x2C: case 0x2D: case 0x2E:
+      case 0x32: case 0x33: case 0x34: case 0x35: case 0x38: case 0x39: case 0x3A:
+        status = 1;
+        break;
+      case 0x28: case 0x36: case 0x37:
+        issue("window status: event " + std::to_string(ev) + " needs unread calls");
+        break;
+      default:
+        break;
+    }
+  }
+  // Competition_SeasonEvents_Load's dates can only turn a status other than 2 into 1; then the August-start flag
+  if (status == 2 && august_start) status = 1;
+  return status;
+}
 
 // The 1 January step's contract, retirement-flag and transfer pass (defined in winter_switch.cpp).
 void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year);
@@ -245,9 +294,17 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   auto present = [&](Block k, bool dflt) { return ctx.present(k, dflt); };
   auto file_records = [&](int item, const std::vector<uint32_t>& recs) { ctx.file_records(item, recs); };
 
-  // National duty stamina as at the start of the day: the latest duty day strictly before today (the dumps show this
-  // value at MatchSim_RunDay entry; the duty of today lands after today's matches).
-  set_duty_stamina(w, t, w.day, /*strict=*/true);
+  // The stop's day status (FUN_14150D990, kind 9), read by FUN_1412F42D0 before the sim: 2 when the user club plays today
+  // (FUN_14151CC70: a match dated today, not yet recorded, both sides valid, a user side) or an event gives 2. With 2,
+  // EditData +0x178950D is set and FUN_1412F8E60 stores today in +0x1789474 after MatchSim_RunDay, before ML_DayDriver's
+  // daily update (which clears the flag). probes 38 and 40: the predicted flag equals the dump's on 24 of 24 stops.
+  bool user_plays_today = false;
+  for (const Match& m : w.matches) {
+    if (m.date != w.date || m.recorded || m.played) continue;
+    const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
+    if (h && a && (h->user || a->user)) { user_plays_today = true; break; }
+  }
+  const bool stop_status_2 = user_plays_today || event_day_status(w, w.day, w.date, w.duty_from, w.august_start) == 2;
 
   // +0x13C >> 6 & 0xFFF rises by one per step for every player who played (flag +0xC bit 22) in a match dated in the step,
   // capped at 3000: probe 44, 1,737 of 1,738 players on one step, the other at the cap (confirmed, 7 steps). Code not found.
@@ -490,17 +547,17 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     });
   }
 
+  if (stop_status_2) w.duty_from = w.date;
+
   if (found) {
-    // 7. Condition pass: user-club stamina recovers first, then the teams of the next date, match-record order.
-    for (const Team& tm : w.teams)
-      if (tm.user)
-        for (uint32_t idx : tm.roster)
-          w.players[idx].stamina = pes::team::recover_stamina(w.players[idx].stamina, w.players[idx].field27, days);
-    // NationalTeam_DutyStamina: national-team players are at 60 on each duty date (the international calendar's
-    // round days) and recover from there; at the pass for date D the duty date is the latest one before D.
-    // probe 40: 2346 of 2346 national players in every dump fit. shortcut: ignores the window start
-    // (EditData +0x1789474) and the exclusion of the user's match squads; upgrade when a capture needs them.
-    set_duty_stamina(w, t, day_of_year(next_date), /*strict=*/true);
+    // 7. ML_UserClub_DailyUpdate (0x141330140) after the fatigue roll: in kind 9 NationalTeam_DutyStamina, then
+    // FUN_14132F690: every player record below 100 stamina that the duty did not set recovers for the step's days
+    // (EditData +0x1789508; Player_RecoverStamina). Then the condition pass for the teams of the next date, match-record
+    // order. shortcut: the gate byte EditData +0x1787A4E (set in every dump) is taken as set.
+    const auto duty_set = duty_stamina(w, t, next_date, day_of_year(next_date));
+    for (size_t i = 0; i < w.players.size(); ++i)
+      if (!duty_set[i] && w.players[i].stamina < 100)
+        w.players[i].stamina = pes::team::recover_stamina(w.players[i].stamina, w.players[i].field27, days);
     std::vector<uint32_t> handles;
     const Match* user_match = nullptr;
     const Team* ut = w.user_team();

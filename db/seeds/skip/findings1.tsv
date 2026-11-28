@@ -81,7 +81,6 @@
 0x14155d040	reg 10 drawer, not read
 0x141509c00	relocated stub (jmp 0x144ACACE0); returns the key for 0x141519300 from a regulation id; not read, inferred to be the competition id
 0x1413344ff	end of the probe 31 match-sim address range (an instruction inside MatchSim_PostMatch), not a function
-0x144adc450	relocated function (outside .text) used by MatchSim_ExtraTime for a leg-1 special case; not read
 0x141331470	bench sort comparator passed by address to 0x14155FA30 in MatchSim_BuildSquads; not a catalogued function start, not read
 0x14132f50a	draw site inside ML_Condition_UpdateTeam (r2 Below(100)); a call-return address, not an item to name
 0x141332d6c	draw site inside MatchSim_Penalties (winner Below(1)); a call-return address
@@ -96,8 +95,6 @@
 0x140efd220	caller of Finance_AddTransferBudget, candidate for the monthly transfer-budget rise; not read (2026-11-08)
 0x140efda70	caller of Finance_AddTransferBudget, candidate for the monthly transfer-budget rise; not read (2026-11-08)
 0x1401f987d	end (ret) of Competition_KickoffConfig_StaticInit, cited as its extent
-0x144af18e0	relocated .impdata (protected) code, thunk target (ProgressionSwitch cases 10 and 0x10; BuildSeason's last call with 4); decompiled and read 2026-11-22, never emulated or run: argument 4 appends reg 7's first club to reg 1, arguments 10, 0x10, 0x4E another regulation's winner
-0x141559de0	thunk into protected relocated code (0x144AF18E0) for ProgressionSwitch cases 10 and 0x10; deliberately not read or ported
 0x141354020	thunk into relocated protected code (0x1447E9090); treated as a black box, not read or used
 0x1447e9090	relocated protected code (target of thunk 0x141354020); decompiled and read 2026-11-22, never emulated or run: true when step +0x32 is set, the regulation has a runtime object or its +0x304 bit 8 is set
 0x1447e9530	relocated code behind thunk 0x1413623F0; not read yet
@@ -152,3 +149,5 @@
 0x140f344c0	push onto the agent's deal list +0x250 (2026-11-28); unread
 0x1413624c0	reg 106's fill when fewer eligible clubs than places (FUN_1413598C0); not reached on probes 62e to 62l; unread (2026-11-28)
 0x1415905f0	Competition_Team_AtPosition's incomplete-cup branch (needs the runtime result record, absent at creation); read in part by the porter (2026-11-28)
+0x144adc450	relocated ordinary body (not a catalogued start); named at its stub 0x14151C240 (MatchTie_ExtraTimeAwayGoals), read and emulated 2026-11-29
+0x144af18e0	relocated ordinary body (not a catalogued start); named at its thunk 0x141559DE0 (Competition_ClubWorldCup_AppendEntrant), read 2026-11-29

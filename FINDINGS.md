@@ -4074,3 +4074,32 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - The plain BuildSquads oracle on the dumps reproduces the model's bound (70), not the logged 55.
   - During a user match the live match object (owner+0x58) is set, so Lineup_CopyRoster (0x141503DE0) copies the players from the presentation block (owner+0x50 +0x35960, PresentationBlock_PlayerCopy 0x1414C21B0) instead of EditData. ML_UserMatch_Prepare also runs Team_AutoSelectLineup for the CPU side (mode 3, context +8 = FUN_1414C9800, the six tactic bytes +0x248 cleared). No dump holds the presentation block.
   - Probe 67 is staged (private-reference/probe67/): BuildSquads entry with owner+0x58 set, dumps of the owner, system data, live object and EditData, the draws, two user matches.
+
+## 2026-11-29: S1b C31, extra time's away-goals case (0x144ADC450) ported (Track C, static read plus oracle)
+
+- **Rule (read, `MatchSim_ExtraTime` 0x141332A90):** both sides draw Below(3). When the two extra-time draws are level, the away side wins if all of these hold:
+  - match +4 & 0x30000000 == 0x10000000 (leg 1);
+  - the extra-time away goals are not 0;
+  - 0x144ADC450 (relocated ordinary body, stub 0x14151C240) returns 1.
+  Otherwise the existing rule applies: penalties when the tie has them, else the home side gets one more.
+- **0x144ADC450 (read and emulated):**
+  - It requires match +4 bit 28 and a regulation found for match +4 bits 0-15.
+  - It returns 0 for regs 10 and 0x4E in round 0x35 (match +4 bits 16-27); otherwise it returns the regulation's +0x304 bit 6.
+- **Oracle (`src/tools/oracle/spec_et_away_goals.py`):** the game function against the port's rule on every match record:
+  - probe 40 dump 1: 10,313 of 10,313 equal;
+  - probe 40 dump 18: 10,327 of 10,327 equal;
+  - probe 38 dump 1: 10,209 of 10,209 equal.
+  52 records return 1 in each dump. **confirmed** (function level).
+- **Port:** `competition::extra_time(..., bool et_away_goals)` and `match::sim_cpu_match(..., et_away_goals)`. `run_day` derives the flag from the match and its regulation, so `TieRules` and the World state are unchanged. Unit case in `match_sim_test`.
+- **Not checked:** no logged extra time in a leg-1 tie with level extra-time goals, so the chain effect is unobserved.
+- **Status (2026-11-29): pending approval.** It moves the C2 gates from S2022.end on: league-like draw share 0.234 -> 0.241 (a leg-1 tie won on extra-time away goals has level total goals); 130 of 360 state rows and 1,575 of 5,193 metric rows differ (private-reference/s1b/c31/gate_diff.md). Branch `s1b-pending-c31`, not merged.
+
+## 2026-11-29: S1b C25, 0x144AF18E0 is the Club World Cup entrant append, not next year's regs 8, 9 and 15 (Track C, static read)
+
+- **Rule (read, relocated ordinary body 0x144AF18E0, argument = the ProgressionSwitch case):** the function does nothing unless reg 1 exists in the table. Then:
+  - Argument 4: if reg 7's list count (+0x308 bits 16-22) is not 0, reg 7's first club is appended to reg 1. This is the existing creation port in `season_creation.cpp`.
+  - Arguments 10, 0x10 and 0x4E: `Competition_Regulation_GetLeaderOrWinnerTeam` of that regulation is appended to reg 1, if it is a valid team.
+  The function returns 1 when it appends. So the Libertadores (10, or 0x4E) and AFC (0x10) winners join reg 1 in the order their finals complete.
+- **Correction:** the 2026-11-08 note ("ProgressionSwitch cases 10 and 0x10 jump into protected relocated code ... next year's regs 8, 9 and 15") was a guess. Cases 10 and 0x10 only append to the Club World Cup.
+- **Port status: not changed.** `day_competitions.cpp` builds reg 1 on 28 November as {CL winner (the stored head), AFC winner, Libertadores winner, key 75's club}. That equals the game on probe 45 (one season), where the AFC final completes first. The exact rule is "append at each final, in completion order", which differs only when the Libertadores final completes before the AFC final. No capture shows that order. **probable**.
+- **Observation:** the body also writes to 0x15B043C13, outside the image's data (`DAT_15b043c13 += -0x44` on the no-append path); the shuffle body 0x14475D910 does the same at 0x15B8C6059. These look like protector-inserted stores. The code being run never reads them back, and pesemu ran the shuffle without stopping. Not interpreted.

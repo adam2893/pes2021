@@ -298,9 +298,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // (FUN_14151CC70: a match dated today, not yet recorded, both sides valid, a user side) or an event gives 2. With 2,
   // EditData +0x178950D is set and FUN_1412F8E60 stores today in +0x1789474 after MatchSim_RunDay, before ML_DayDriver's
   // daily update (which clears the flag). probes 38 and 40: the predicted flag equals the dump's on 24 of 24 stops.
+  // The +4 bit 30 test is not repeated: at the stop no match dated today holds a result yet (the sim sets the bit), and a
+  // World record that does is the stop's own result filled in by the caller (ml_consistency copies the user's results).
   bool user_plays_today = false;
   for (const Match& m : w.matches) {
-    if (m.date != w.date || m.recorded || m.played) continue;
+    if (m.date != w.date || m.played) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (h && a && (h->user || a->user)) { user_plays_today = true; break; }
   }

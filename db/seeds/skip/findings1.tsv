@@ -148,3 +148,9 @@
 0x14150d990	transfer-window status over today's date and game kind (2026-11-28, read in part); name when its return values are understood
 0x140edf8c4	return site in the message-bus dispatch frames (FINDINGS line on senders; probe 62d stacks); unread
 0x1414a0418	return site in the message-bus dispatch frames (FINDINGS line on senders; probe 62d stacks); unread
+0x141516930	FUN_14150D990's day-event list builder (2026-11-28); unread
+0x14151cc70	FUN_14150D990's early window test, called twice (2026-11-28); unread
+0x140f2a2b0	ComAgent_PlanTransfer's transfer offer builder (2026-11-28); unread
+0x140f2a020	ComAgent_PlanTransfer's second offer (contract length via ComAgent_ContractLength) (2026-11-28); unread
+0x140f2c750	ComAgent_PlanTransfer's offer check (2026-11-28); unread
+0x140f344c0	push onto the agent's deal list +0x250 (2026-11-28); unread

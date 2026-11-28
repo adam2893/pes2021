@@ -3805,3 +3805,11 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - `ComAgent_PlanTransfer` (sale probability, window pick, buyer search, contract length);
   - FUN_140F30BF0 and the deal execution.
   The test bed is exact: the constructor rebuilds the world at MLSetup_Run's return, which is the state the 2026-11-15 replay lacked. Probe 62b stays the open K9 criterion.
+- **Why Arsenal's creation day has no club pass (2026-11-28, read plus dumps)**: FUN_14150D990 walks today's day events (FUN_141516930). In game kind 9, event 3 (present on both creation days) yields 2. At the end a result of 2 becomes 1 when EditData +0x1795D25 is set. That byte is the August-start flag `Competition_MLSetup_BuildRankings` sets (`lineup_rebuild_flag`, built by the constructor as `ml::august_start`): 1 on Arsenal (1 July), 0 on Wuhan (1 January) in every dump. So the creation day's club pass runs exactly when the user league does not start in August. **probable**: the rule is read and matches both careers. Its early exit (FUN_14151CC70 twice true returns 2 before the flag test) is not read, and neither are the other event cases.
+- **Draw bounds corrected**: cdb printed the bounds in hex. The club pass's draws are Below(4) in `ComAgent_TopUpPositions`, Below(100) in `ComAgent_PlanTransfer` (the sale-probability roll) and Below(3) in `ComAgent_ContractLength`.
+- **Port map** (read so far):
+  - `ComAgent_PlanTransfer`: `ComAgent_SaleProbability` against Below(100). On success `ComAgent_PickWindow` gives a date, else the date stays invalid.
+  - A player whose state nibble (+0x13C & 0xF) is not 2 or 5 gets the transfer offer FUN_140F2A2B0. With an invalid date it also gets the second offer FUN_140F2A020, whose contract length comes from `ComAgent_ContractLength`.
+  - FUN_140F2C750 checks each offer. Accepted offers are wrapped and queued on the agent's deal list (+0x250, via FUN_140F344C0), which FUN_140F30BF0 executes (`TransferManager_ExecuteDealList` -> `ExecuteDeal_Mode0` -> `MLTransfer_Player_RemoveFromTeam`).
+  - The candidates come from search layer 1's processes (`PlayerSearch_Process_Run`: quota slot 3, criteria slot 4, slots 5 and 6 unread) over the club plan (`ComAgent_ClubPlan_Build`).
+

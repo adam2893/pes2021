@@ -3954,8 +3954,7 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
 - **Oracle (`spec_user_match_draws.py`):** FUN_141551080 was run on every match record of probe 38 (`edit38_1`) and probe 40 (`edit40_1`), and its Next draws were counted. The port gives the same count on 10,209 of 10,209 and 10,313 of 10,313 records (`ml_day_replay_test`, pass-list check).
 - **Chain:** `run_day`'s `Block::UserMatchRoll` now draws Below(100), then the shuffle, then Below(3). The replay classifies sites 0x14475D985 (right after a user-match draw) and 0x144AEB2F5 into that block. The user-match pass is exact on probe 38 span 3 (11 draws) and probe 40 spans 15 and 17 (6 draws each). Chained-day totals are unchanged (probe 38: 2 of 3; probe 40: 15 of 19). Their first breaks are the scout step's 14-day draw (0x140F1EABA) and user-club match simulation, not this pass.
 - **Not changed:** the EditData +0x1789498 branch (fixed weather: no WeatherRoll, or one under the +0x17894A0 conditions) is not modelled. The existing unconditional Below(100) fits every logged user match.
-- **Gates:** not run cleanly. Another change (creation_continental.cpp) was in the working tree. The extra draws on user-match days are expected to move the five-season audit; that baseline change needs approval.
-- **Status:** the port is kept off master until the gate change is approved. Its patch is `private-reference/s1b/um/um_final.patch`, and branch `s1b-pending-um` holds it as one commit.
+- **Status (2026-11-29):** gates measured with the port: full ctest 98/98; metrics, log and state are identical to C2. The five-season audit does not exercise the user-match pass, so no baseline changes and the port is on master.
 
 ## 2026-11-29: S1b T1, the scout step's draws (Track C, static read; not ported)
 

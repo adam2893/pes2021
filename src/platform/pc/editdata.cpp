@@ -362,14 +362,28 @@ std::vector<pes::scout::TeamSearchFields> load_team_search_fields(const std::vec
     const size_t t = kTeams + i * kTeamSize;
     auto& f = out[i];
     f.w63c = u32(e, t + 0x63C);
+    f.w598 = int32_t(u32(e, t + 0x598));
+    f.w648 = int32_t(u32(e, t + 0x648));
     for (size_t k = 0; k < 3; ++k) {
       f.region3[k] = u16(e, t + 0x664 + 2 * k);
       f.league_slot[k] = u32(e, t + 0x678 + 4 * k);
       f.link_a[k] = u32(e, t + 0x658 + 4 * k);
       f.link_b[k] = u32(e, t + 0x630 + 4 * k);
+      f.related[k] = u32(e, t + 0x684 + 4 * k);
     }
   }
   return out;
+}
+
+pes::scout::ClubPassInput load_club_pass_input(const std::vector<uint8_t>& e) {
+  pes::scout::ClubPassInput in;
+  in.teams = load_team_search_fields(e);
+  in.players.resize(u32(e, 0xD0BCE8));
+  for (size_t i = 0; i < in.players.size(); ++i) in.players[i] = {u32(e, i * kPlayerSize + 0x170), u32(e, i * kPlayerSize + 0x174)};
+  in.season_month = e[0x1789470];
+  in.season_start = u32(e, 0x1789474);
+  in.august_start = e[0x1795D25] != 0;
+  return in;
 }
 
 uint32_t load_ml_date(const std::vector<uint8_t>& e) { return u32(e, 0x1642A24); }

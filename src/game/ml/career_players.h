@@ -33,6 +33,7 @@ struct PlayerFile {  // one Player.bin record as the creation reads it, plus the
   int nationality = 0;   // record +0x144 (f144)
   int value_bonus = 0;   // record +0x149
   uint32_t stored_wage = 0;
+  uint32_t stored_value = 0;  // record +0x174 (Finance_Player_Value's stored branch)
   uint32_t contract_end = 0;  // Player.bin contract end (decimal YYYYMMDD, 0 = none), the contract remap's input (K7)
   uint32_t home_club = 0;  // Player.bin +0x00, a club team id (0 = none): the record's home club (build_players)
   bool phase_19 = false;   // Player.bin: the loader's development phase 0x13

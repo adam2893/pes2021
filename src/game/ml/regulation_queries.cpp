@@ -55,4 +55,14 @@ int calendar_type(const World& w, const MlTables& t, int reg) {
   return reg == 99 || (r && is_league_type(period_of(*r))) ? regulation_zone(w, t, reg) : 5;
 }
 
+bool icc_eligible(const World& w, const MlTables& t, uint32_t team) {
+  const int id = first_league_regulation(w, team);
+  if (id < 0) return false;
+  const int a = area_of(*reg_of(w, id));
+  if (a == 0 || a == 0x1D) return false;
+  const auto z = t.area_zone.find(a);
+  const int zone = z == t.area_zone.end() ? 5 : z->second;
+  return zone == 0 || zone == 3;
+}
+
 }  // namespace pes::ml

@@ -264,21 +264,12 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
         }
     }
     // Regs 105 and 107 (YearRoutine, 2020 only, neither +0x304 bit 8): DrawRegulation69Pool, then the two-group deal.
-    // Eligibility, Competition_Team_IccEligible (0x1415773E0, read 2026-11-22): the club's league regulation (the first in table order with
-    // period 1, 6, 11 or 49 whose live list holds it, Competition_Team_FirstLeagueRegulation) has a country index other than 0 and 0x1D, in
-    // zone 0 or 3. shortcut: the game also passes every club when EditData +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
+    // Eligibility: Competition_Team_IccEligible (ml::icc_eligible).
     // The ICC_SelectEntrants branch (0x144B39840: the regulations have runtime objects) does not apply at creation (probe 59: none).
     const auto* r105 = reg_of(w, 105);
     const auto* r107 = reg_of(w, 107);
     if (year == 2020 && r105 && r107 && !(r105->w304 >> 8 & 1) && !(r107->w304 >> 8 & 1)) {
-      auto eligible = [&](uint32_t h) {
-        const int id = first_league_regulation(w, h);
-        if (id < 0) return false;
-        const int a = area_of(*reg_of(w, id));
-        if (a == 0 || a == 0x1D) return false;
-        const int z = Ctx::zone_of(t.area_zone, a);
-        return z == 0 || z == 3;
-      };
+      auto eligible = [&](uint32_t h) { return icc_eligible(w, t, h); };
       int key = c.entry_key(105);
       if (key >= 0x7B) key = 7;
       const std::vector<uint32_t> pool = c.key_handles(key);

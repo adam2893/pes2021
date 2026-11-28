@@ -413,9 +413,38 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.finance.rank_byte = rank_byte;
   w.finance.rank_pos = rank_pos;
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
+  // 6b. K9: the creation day's ML_DayStep_Outer before BuildSeason. It runs when the creation date is the season start (a January
+  //     start: probes 62b and 62c show its club pass and item 1; probe 62, created 1 July for a 1 August start, shows neither, and its S0
+  //     holds without the Below(21) pair Finance_AccrueStepIncome would draw on a day-3 event away from the season start) (probable: two
+  //     careers; the scheduling of that first step is not read). Its parts with an effect at creation:
+  //       - MLMode_DailyComponentsStep -> FUN_140F2EAF0: the CPU agents' club pass when the window status is 2 (scout/club_pass.h);
+  //       - Finance_AccrueStepIncome (0x14133D5A0) and the popularity recompute: ml::step_end_finance (its event-1 date and its draws on a
+  //         day-3 event other than the season start do not apply: the date is the creation job's, the day is the season start).
+  //     The pass draws, so the step runs only from the creation job's generator (s0).
+  if (w.date == cs.season_start) {
+    pes::scout::ClubPassInput pin;
+    pin.teams = career_team_pass_fields(vfs, w, original_lineup);
+    pin.players.resize(w.players.size());
+    for (size_t i = 0; i < pin.players.size() && i < files.size(); ++i) pin.players[i] = {files[i].stored_wage, files[i].stored_value};
+    // +0x1789470: the creation date's month (1 on 1 January, 7 on 1 July in probes 62, 62b and 62c; its writer is not read)
+    pin.season_month = pes::ml::date_month(w.date);
+    pin.season_start = cs.season_start;  // +0x1789474 equals +0x178946C at creation (probes 62 and 62c)
+    pin.august_start = august.value_or(false);
+    if (c.s0) {
+      c.club_pass = pes::scout::run_creation_club_pass(w, pin, tables, rng);
+      for (const auto& s : c.club_pass.issues) c.issues.push_back("club pass: " + s);
+      if (c.club_pass.ran)
+        c.notes.push_back("club pass: " + std::to_string(c.club_pass.planned) + " planned, " + std::to_string(c.club_pass.deals.size()) + " deals");
+      pes::ml::step_end_finance(w);
+    } else {
+      c.issues.push_back("the creation day's first day step (club pass, item 1) runs before BuildSeason, but without the coach its draws "
+                         "cannot be reproduced");
+    }
+  }
   // 7. K6: Competition_Season_BuildSeason at creation (ml::run_creation_build) from the constructor's own S0, on empty match and day
   //    tables (they are empty at the game's BuildSeason entry). Only when S0 holds: without the coach the generator is not S0.
   c.rng_s0 = rng;
+  if (c.s0) c.world_s0 = w;
   if (c.s0) {
     pes::ml::MlTables bt_tables = tables;
     const auto db = vfs.read("common/etc/pesdb/Derby.bin");
@@ -444,9 +473,13 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     }
 
   // dev.user_club: the players of the first user team's roster as the World ends (the loader's rule, platform::load_dev_players)
-  for (auto& d : w.dev) d.user_club = false;
-  if (const pes::ml::Team* u = w.user_team())
-    for (uint32_t i : u->roster) if (i < w.dev.size()) w.dev[i].user_club = true;
+  auto mark_user = [](pes::ml::World& x) {
+    for (auto& d : x.dev) d.user_club = false;
+    if (const pes::ml::Team* u = x.user_team())
+      for (uint32_t i : u->roster) if (i < x.dev.size()) x.dev[i].user_club = true;
+  };
+  mark_user(w);
+  if (c.world_s0) mark_user(*c.world_s0);
   c.provenance["dev.user_club"] = Source::Derived;
   for (auto& s : validate_world(w)) c.issues.push_back(std::move(s));
   return c;

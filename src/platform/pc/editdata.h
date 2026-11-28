@@ -8,6 +8,7 @@
 #include "competition/match_sim.h"
 #include "match/match_day.h"
 #include "ml/ml_day.h"
+#include "scout/club_pass.h"
 #include "scout/player_search.h"
 #include "team/dev_sample.h"
 #include "team/weekly_roll.h"
@@ -34,6 +35,9 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& edit);
 // The team-record fields the CPU player search reads (scout/player_search.h), one per team record. Static career data, kept out of ml::Team
 // so the state snapshot (world_state.h) and its approved baselines are unchanged.
 std::vector<pes::scout::TeamSearchFields> load_team_search_fields(const std::vector<uint8_t>& edit);
+// The club pass's other inputs from a dump (scout/club_pass.h): per player record the stored wage (+0x170) and value (+0x174); the ML
+// year's month (+0x1789470), the season start (+0x1789474) and the August-start flag (+0x1795D25).
+pes::scout::ClubPassInput load_club_pass_input(const std::vector<uint8_t>& edit);
 
 // Today's date word of a dump (the next dump's value is the stop date of a span).
 uint32_t load_ml_date(const std::vector<uint8_t>& edit);

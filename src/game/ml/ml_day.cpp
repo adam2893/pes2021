@@ -661,28 +661,29 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       f.transfer_snapshot = f.transfer;
       f.headroom = int32_t(std::clamp<int64_t>(int64_t(f.wage) - wages, INT32_MIN, INT32_MAX));
     }
-  // Item 1 accrues once per step, after the settlement, from the squad and popularity counter as they stand at the end
-  // of the step (probe 42/43/44: 86 of 86 non-month-turn steps exact; 1 Sep shows 152 left after 4805 was paid;
-  // FUN_14133D5A0 from ML_DayStep_Outer). shortcut: the 2.0 / 0.5 term of the star player or named side is taken as 1.0.
-  // The popularity counter is recomputed from the squad's +0x13C factors every step (ML_DayStep_Outer 0x141300D72).
-  if (w.finance.loaded)
-    if (const Team* u = w.user_team()) {
-      std::vector<uint32_t> fs;
-      for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
-      w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
-    }
-  if (w.finance.loaded)
-    if (const Team* u = w.user_team()) {
-      int64_t total = 0;
-      for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
-      const int32_t add = step_income_to_item(int32_t(total));
-      w.finance.step_add = add > 0 ? add : 0;
-      if (add > 0) w.finance.items[1] = int32_t(std::clamp<int64_t>(int64_t(w.finance.items[1]) + add, INT32_MIN, INT32_MAX));
-    }
+  step_end_finance(w);
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);
   R.day_after = w.day;
   R.date_after = w.date;
+}
+
+// Item 1 accrues once per step, after the settlement, from the squad and popularity counter as they stand at the end
+// of the step (probe 42/43/44: 86 of 86 non-month-turn steps exact; 1 Sep shows 152 left after 4805 was paid;
+// FUN_14133D5A0 from ML_DayStep_Outer). shortcut: the 2.0 / 0.5 term of the star player or named side is taken as 1.0.
+// The popularity counter is recomputed from the squad's +0x13C factors every step (ML_DayStep_Outer 0x141300D72).
+void step_end_finance(World& w) {
+  if (!w.finance.loaded) return;
+  const Team* u = w.user_team();
+  if (!u) return;
+  std::vector<uint32_t> fs;
+  for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
+  w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
+  int64_t total = 0;
+  for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
+  const int32_t add = step_income_to_item(int32_t(total));
+  w.finance.step_add = add > 0 ? add : 0;
+  if (add > 0) w.finance.items[1] = int32_t(std::clamp<int64_t>(int64_t(w.finance.items[1]) + add, INT32_MIN, INT32_MAX));
 }
 
 namespace detail {

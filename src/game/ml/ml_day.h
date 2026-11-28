@@ -484,6 +484,10 @@ bool create_continental_knockout(World& w, const MlTables& t, int ko_reg, std::v
 // team-type 0x79 / 0x77 special cases (read, probable).
 void file_match(const World& w, const MlTables& t, Match& m, pes::competition::Xorshift128& rng);
 
+// The end of ML_DayStep_Outer for the user club (FUN_14133D5A0 and 0x141300D72): the popularity counter recomputed over the squad, then
+// pending item 1 accrues the step income (finance.h). No effect while the finance block is not loaded or there is no user club.
+void step_end_finance(World& w);
+
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.
 // Pays the user club a decided competition result into pending item 2 and pays the same-day items at once

@@ -14,7 +14,9 @@
 #include "ml/creation_job.h"
 #include "ml/national_squads.h"
 #include "ml/season_creation.h"
+#include "scout/club_pass.h"
 #include "scout/search_layers.h"
+#include <optional>
 #include "competition/league_order.h"
 #include <cstdint>
 #include <map>
@@ -59,6 +61,10 @@ struct ConstructedWorld {
   bool s0 = false;                            // rng_s0 is BuildSeason's S0 (every setup draw reproduced: needs the coach)
   pes::competition::Xorshift128 rng_s0;       // the generator at BuildSeason entry (after the creation job when the coach is given)
   pes::ml::CreationBuildReport build;         // K6: the creation BuildSeason, run when s0 holds
+  // K9: the CPU agents' creation-day club pass (scout/club_pass.h) between the creation job and BuildSeason, run when s0 holds; the
+  // World at BuildSeason entry (after it) is kept in world_s0
+  pes::scout::ClubPassReport club_pass;
+  std::optional<pes::ml::World> world_s0;
   std::vector<std::string> notes;            // declared fallbacks and anything not copied
   std::vector<std::string> issues;           // validation failures (empty = the World is consistent)
   bool ok() const { return issues.empty(); }

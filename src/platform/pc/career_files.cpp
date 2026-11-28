@@ -146,6 +146,7 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     f.nationality = int(p.nationality);
     f.value_bonus = int(p.value_bonus);
     f.stored_wage = p.stored_wage;
+    f.stored_value = p.stored_value;
     f.contract_end = p.contract_end;
     f.home_club = p.home_club;
     f.phase_19 = p.phase_19;
@@ -282,6 +283,44 @@ std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs) {
   std::set<uint16_t> ids;
   for (size_t o = 0; o + 4 <= b.size(); o += 4) ids.insert(uint16_t(b[o] | b[o + 1] << 8));
   return ids;
+}
+
+std::vector<pes::scout::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup) {
+  std::vector<pes::scout::TeamSearchFields> out(w.teams.size());
+  const auto tb = vfs.read("common/etc/pesdb/Team.bin");
+  std::map<uint32_t, std::vector<uint8_t>> raw;
+  for (auto& t : pesdb::parse_teams(tb.data(), tb.size())) raw.emplace(t.id, std::move(t.raw));
+  std::map<uint32_t, uint32_t> handle;  // Team.bin id -> the career's handle
+  for (const auto& t : w.teams) handle.emplace(t.handle >> 14, t.handle);
+  constexpr uint32_t kNone = 0xFFFFFFFFu;
+  for (size_t i = 0; i < w.teams.size(); ++i) {
+    auto& f = out[i];
+    const auto r = raw.find(w.teams[i].handle >> 14);
+    if (r == raw.end()) continue;
+    const auto& b = r->second;
+    auto bit = [&](size_t n) { return uint32_t(b[n / 8] >> (n % 8) & 1); };
+    auto bits = [&](size_t n, size_t width) { uint32_t v = 0; for (size_t k = 0; k < width; ++k) v |= bit(n + k) << k; return v; };
+    auto dword = [&](size_t o) { return uint32_t(b[o]) | uint32_t(b[o + 1]) << 8 | uint32_t(b[o + 2]) << 16 | uint32_t(b[o + 3]) << 24; };
+    auto resolve = [&](uint32_t id) { const auto h = handle.find(id); return id == 0 || h == handle.end() ? kNone : h->second; };
+    f.w63c = bits(571, 4) << 5 | bits(640, 5) << 9 | bits(646, 5) << 15 | bits(659, 2) << 25 | bits(667, 2) << 27 | bits(661, 2) << 29;
+    f.w648 = int32_t(dword(0x38) & 0x7FFFFF);
+    f.w598 = -1;
+    for (size_t k = 0; k < 3; ++k) {
+      const uint32_t reg = bits(std::array<size_t, 3>{544, 530, 553}[k], 9);
+      f.region3[k] = reg == 0 ? 0xFFFF : uint16_t(reg);
+    }
+    f.link_a = {resolve(dword(0x2C)), resolve(dword(0x24)), kNone};
+    f.league_slot = f.link_a;
+    f.link_b = {kNone, kNone, kNone};
+    f.related = {resolve(dword(0x1C)), resolve(dword(0x30)), resolve(dword(0x28))};
+    if (original_lineup && w.teams[i].user) {
+      f.w63c = (f.w63c & 0xA8000000u) | 0x28000000u;
+      f.w648 = 0;
+      f.region3 = {0xFFFF, 0xFFFF, 0xFFFF};
+      f.link_a = f.league_slot = f.related = {kNone, kNone, kNone};
+    }
+  }
+  return out;
 }
 
 }  // namespace pes::platform

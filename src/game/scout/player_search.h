@@ -32,6 +32,11 @@ struct TeamSearchFields {
   std::array<uint32_t, 3> league_slot{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
   std::array<uint32_t, 3> link_a{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
   std::array<uint32_t, 3> link_b{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+  // read by the club pass's offers (scout/club_pass.h), not by the search: +0x598 (a fee figure; -1 in every vanilla record), +0x648 (the
+  // fee limit FUN_140F2D1D0 scales; 0 = the tier table's) and the three related-club handles +0x684 (FUN_140F1C740)
+  int32_t w598 = -1;
+  int32_t w648 = 0;
+  std::array<uint32_t, 3> related{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
 };
 
 struct ClubSearch {

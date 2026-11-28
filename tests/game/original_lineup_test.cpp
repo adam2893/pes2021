@@ -1,8 +1,9 @@
 // K9: a Master League Original Lineup career (EditData +0x17893F4 = 0) from the files and the career settings, against probe 62 (Arsenal,
 // default settings; private-reference/probe62/out). The constructor runs over an empty base World:
-//   - without the coach (stopping at BuildSeason entry): every constructed field against the BuildSeason-entry dump;
+//   - at BuildSeason entry (the constructor's world_s0: after the creation job and the first day's club pass, K9): every constructed field
+//     against the BuildSeason-entry dump (the finance block separately, 2a);
 //   - with the coach (the creation job and BuildSeason): S0 against the probe log's BuildSeason-entry generator, the built match, day and
-//     finance groups against the BuildSeason-return dump, and the generator at the return (S1).
+//     competition groups against the BuildSeason-return dump, and the generator at the return (S1).
 // The seed word is the clock word the probe logged at MLSetup_Run entry. Needs PES_DATA and PES_PRIVATE (77 otherwise).
 #include <array>
 #include <cctype>
@@ -70,10 +71,14 @@ int main() {
   CHECK(!st.club_team_lineup);
   const uint32_t club = std::getenv("OL_CLUB") ? uint32_t(std::stoul(std::getenv("OL_CLUB"))) : 101u;
 
-  // 1. BuildSeason entry: the constructor without the coach stops there
+  // 1. BuildSeason entry: the World the constructor keeps there (world_s0, after the creation job and the first day's club pass). With
+  //    the coach it is the full run's; the constructor without the coach also stops there, but cannot run the club pass (K9), so it is
+  //    used only when the dump has no coach.
+  const auto cb = platform::construct_world(v, exe, club, run[0], ml::World{}, st);
   platform::CareerSettings nc = st;
   nc.coach = 0;
-  const auto c = platform::construct_world(v, exe, club, run[0], ml::World{}, nc);
+  const auto c = st.coach && cb.world_s0 ? cb : platform::construct_world(v, exe, club, run[0], ml::World{}, nc);
+  const ml::World& at_s0 = c.world_s0 ? *c.world_s0 : c.world;
   for (const auto& s : c.issues) std::printf("issue: %s\n", s.c_str());
   for (const auto& s : c.notes) std::printf("note: %s\n", s.c_str());
   // EditData's 366th day row: Calendar_FillEventSlots writes 365 rows, the last keeps memory from before (creation_constructed_test's rule)
@@ -81,7 +86,7 @@ int main() {
     return f.field == "calendar.day_matches" ? f.only_ref == 0 && f.only_got == 0 && f.equal + 1 >= f.compared : f.same();
   };
   size_t differ = 0;
-  for (const auto& f : ml::compare_worlds(bs, c.world, c.stand_ins()).fields) {
+  for (const auto& f : ml::compare_worlds(bs, at_s0, c.stand_ins()).fields) {
     // the finance block is the creation job's (ml::reset_club_finance), so it is checked with the coach (2a)
     if (same(f) || f.field.rfind("finance.", 0) == 0) continue;
     ++differ;
@@ -94,14 +99,15 @@ int main() {
   CHECK(c.ok() && differ == 0);
 
   // 2. with the coach: S0, the build, S1
-  const auto cb = platform::construct_world(v, exe, club, run[0], ml::World{}, st);
   const bool s0_eq = cb.s0 && cb.rng_s0.s == s0, s1_eq = cb.rng.s == s1;
   std::printf("S0 %s, S1 %s (coach %u)\n", s0_eq ? "equal" : "DIFFERENT", s1_eq ? "equal" : "DIFFERENT", st.coach);
   CHECK(s0_eq && s1_eq);
   // 2a. the finance block (the creation job's, then Finance_InitBudgets) against the BuildSeason-entry dump
   size_t fdiff = 0;
-  for (const auto& f : ml::compare_worlds(bs, cb.world, cb.stand_ins()).fields) {
-    if (f.field.rfind("finance.", 0) != 0 || f.same()) continue;
+  for (const auto& f : ml::compare_worlds(bs, cb.world_s0 ? *cb.world_s0 : cb.world, cb.stand_ins()).fields) {
+    // finance.step is the constructor's record of the last step's bookings (World::Finance::step_add, month_*), not EditData: a dump
+    // never holds it
+    if (f.field.rfind("finance.", 0) != 0 || f.same() || f.field == "finance.step") continue;
     ++fdiff;
     std::printf("  finance at BuildSeason entry: %-28s %6zu of %6zu equal\n", f.field.c_str(), f.equal, f.compared);
     for (const auto& x : f.examples) std::printf("      %s\n", x.c_str());

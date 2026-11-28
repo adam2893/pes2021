@@ -17,6 +17,9 @@ add_library(pes_engine STATIC
   src/engine/formats/cpk/crilayla.cpp
   src/engine/formats/cpk/utf_table.cpp
   src/engine/formats/afp/afp.cpp
+  src/engine/formats/afp/movie.cpp
+  src/engine/ui/text.cpp
+  src/engine/ui/compositor.cpp
   src/engine/formats/wfnt/wfnt.cpp
   src/engine/formats/ftex/ftex.cpp
   src/engine/formats/pesdb/pesdb.cpp
@@ -45,6 +48,19 @@ add_executable(afp_golden_test tests/engine/afp_golden_test.cpp)
 target_link_libraries(afp_golden_test PRIVATE pes_engine)
 add_test(NAME afp_golden COMMAND afp_golden_test)
 set_tests_properties(afp_golden PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+add_executable(afp_movie_golden_test tests/engine/afp_movie_golden_test.cpp)
+target_link_libraries(afp_movie_golden_test PRIVATE pes_engine)
+add_test(NAME afp_movie_golden COMMAND afp_movie_golden_test)
+set_tests_properties(afp_movie_golden PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+add_executable(ui_unit_test tests/engine/ui_unit_test.cpp)
+target_link_libraries(ui_unit_test PRIVATE pes_engine)
+add_test(NAME ui_unit COMMAND ui_unit_test)
+add_executable(ui_render_golden_test tests/engine/ui_render_golden_test.cpp)
+target_link_libraries(ui_render_golden_test PRIVATE pes_engine)
+add_test(NAME ui_render_golden COMMAND ui_render_golden_test)
+set_tests_properties(ui_render_golden PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+add_executable(afp_render src/tools/afp_render.cpp)
+target_link_libraries(afp_render PRIVATE pes_engine)
 add_executable(wfnt_unit_test tests/engine/wfnt_unit_test.cpp)
 target_link_libraries(wfnt_unit_test PRIVATE pes_engine)
 add_test(NAME wfnt_unit COMMAND wfnt_unit_test)

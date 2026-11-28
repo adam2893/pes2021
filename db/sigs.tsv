@@ -104,6 +104,7 @@ function	Competition_Regulation_GetTeamAt	0x140a9d150	0x140a9d150	0F B7 81 0A 03
 function	Team_GetParentClub	0x140a9d420	0x140a9d420	8B 81 28 06 00 00 89 02 48 8B C2 C3
 function	PlayerRecord_Init	0x140aa1700	0x140aa1700	40 53 48 83 EC 20 33 D2 41 B8 7C 01 00 00
 function	Date_DaysBetween	0x140ac53d0	0x140ac53d0	48 83 EC 18 44 0F B7 12 4C 8B C9 0F B7 09
+function	UserPlayerTable_Find	0x140ac6840	0x140ac6840	4C 8B C1 48 89 54 24 10 8B 0D ?? ?? ?? ??
 function	MLMenu_BuildStartPage	0x140adf1d0	0x140adf1d0	48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 30 4C 8B F2
 function	Competition_SetupMap_GetTeam	0x140adf660	0x140adf660	45 8B 19 4C 8B D1 41 83 FB 30 73 ??
 function	Offer_Buyer	0x140adf6c0	0x140adf6c0	48 8B 81 A8 00 00 00 48 85 C0 75 ?? 48 8B 81 B0 00 00 00 48 85 C0 75 ?? 48 8B 81 A0 00 00 00 8B 40 08
@@ -115,6 +116,7 @@ function	Player_LoadDerivedFields	0x140af2da0	0x140af2da0	40 55 53 56 57 41 54 4
 function	Match_GetTeamBySide	0x140b00840	0x140b00840	49 63 C0 8B 4C 81 14 48 8B C2 89 0A
 function	TeamRecord_Copy	0x140b158d0	0x140b158d0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 48 8B FA 48 8B D9 48 3B CA
 function	Team_GetLastUsedEntry	0x140b361d0	0x140b361d0	40 56 48 83 EC 30 48 63 02 48 8B F1
+function	UserPlayerTable_Contains	0x140b388c0	0x140b388c0	4C 8B C9 48 89 54 24 10 8B 0D ?? ?? ?? ??
 function	MLCoachComponent_CopyRecord	0x140b49540	0x140b49540	40 53 48 83 EC 30 48 8B DA C7 44 24 20 00 00 00 00 4C 8B C9
 function	Offer_Seller	0x140b510b0	0x140b510b0	48 8B 81 D8 00 00 00 48 85 C0 75 ?? 48 8B 81 E0 00 00 00 48 85 C0 75 ?? 48 8B 81 D0 00 00 00 8B 00 89 02
 function	Lineup_CriterionC1	0x140b51c90	0x140b51c90	40 53 48 83 EC 20 48 8B D9 C7 44 24 40 00 00 00 00 8B CA E8 ?? ?? ?? ?? 8B D0 4C 8D 44 24 40 48 8B CB E8 ?? ?? ?? ?? 8B 44 24 40
@@ -810,8 +812,11 @@ function	MLUser_TrainingTable_Allocate	0x141530880	0x141530880	48 89 4C 24 08 56
 function	Player_AgeCurveClass	0x141531ab0	0x141531ab0	40 53 48 81 EC E0 01 00 00 48 C7 44 24 40 FE FF FF FF
 function	MLUser_TrainingAbilityList	0x141531c50	0x141531c50	40 56 57 41 54 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 48 89 AC 24 80 00 00 00 44 0F B6 F2
 function	Player_AgeCurveHelper	0x141532120	0x141532120	48 89 4C 24 08 55 56 57 41 56 41 57 48 81 EC C0 01 00 00
+function	PlayerDev_TrainingAmount	0x141534290	0x141534290	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 50
 function	Player_InitWord186A4	0x1415347d0	0x1415347d0	48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 40 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 38 0F B6 F2
 function	Player_ResetToYouth	0x141534cc0	0x141534cc0	48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC C8 00 00 00
+function	PlayerDev_AddProgress	0x141537040	0x141537040	48 85 C9 0F 84 ?? ?? ?? ?? 57 48 83 EC 60 48 8B F9
+function	PlayerDev_AddCategoryScore	0x141537290	0x141537290	48 85 C9 0F 84 ?? ?? ?? ?? 53 56 57 48 83 EC 30
 function	PlayerDev_PhaseCandidates	0x141537340	0x141537340	48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00
 function	PlayerDev_Bucket	0x141537d80	0x141537d80	0F B6 81 50 01 00 00 48 8B D1 83 F8 17
 function	PlayerDev_PhaseCheck	0x141538040	0x141538040	83 FA 17 0F 8D ?? ?? ?? ?? 4C 8B DC
@@ -827,6 +832,8 @@ function	PlayerDev_PhaseBucketFlag	0x14153cc90	0x14153cc90	83 F9 17 7D ?? 48 63 
 function	PlayerDev_SpecialPhaseGate	0x14153d290	0x14153d290	40 53 48 83 EC 20 48 8B D9 85 D2 0F 84 ?? ?? ?? ?? 83 FA 17
 function	PlayerDev_SetSpecialPhase	0x14153e150	0x14153e150	48 85 C9 0F 84 ?? ?? ?? ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 10 FF FF FF
 function	ML_UserClub_ConditionBoost	0x14153e490	0x14153e490	48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 C8 FE FF FF 48 81 EC F8 01 00 00 48 C7 45 60 FE FF FF FF
+function	PlayerDev_TrainingCapPairs	0x14153f950	0x14153f950	48 85 C9 0F 84 ?? ?? ?? ?? 41 56 48 83 EC 40
+function	PlayerDev_TrainingApply	0x14153fa50	0x14153fa50	48 85 C9 0F 84 ?? ?? ?? ?? 55 48 81 EC B0 00 00 00
 function	Competition_FindGroupRegulationOfTeam	0x1415412e0	0x1415412e0	48 8B C4 89 50 10 66 89 48 08 55 56
 function	Competition_Regulation_GetChildIds	0x141541480	0x141541480	40 53 55 41 56 48 83 EC 20 48 8B DA
 function	Competition_RegulationTable_IdsWithCode	0x1415428a0	0x1415428a0	89 4C 24 08 53 55 57 48 83 EC 20 48 8B 02
@@ -930,6 +937,7 @@ function	Calendar_EventStartedThisSeason	0x141576fa0	0x141576fa0	48 89 5C 24 20 
 function	Competition_Team_IccEligible	0x1415773e0	0x1415773e0	40 53 48 83 EC 20 E8 ?? ?? ?? ?? 0F B7 D8
 function	Competition_Regulation_Reg106ZoneEligible	0x141577450	0x144b20f40	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 8B 50 48 83 BA 58 7B 78 01 56 75 ?? 30 C0
 function	Competition_Team_Reg106Eligible	0x1415774c0	0x1415774c0	48 83 EC 28 E8 ?? ?? ?? ?? 0F B7 C8 E8 ?? ?? ?? ??
+function	Calendar_IsWindowMonthTurn	0x141577530	0x141577530	40 57 48 83 EC 40 4C 8D 44 24 58 C6 44 24 58 00
 function	Competition_Stage_IsDecided	0x1415794c0	0x1415794c0	89 54 24 10 66 89 4C 24 08 55 53 56 57 48 8B EC
 function	Competition_Team_AtPosition	0x1415799e0	0x1415799e0	48 89 5C 24 18 48 89 74 24 20 66 89 54 24 10
 function	Competition_FixtureRecord_Allocate	0x141579db0	0x141579db0	48 89 5C 24 18 56 41 56 41 57 48 83 EC 20 4C 8B FA

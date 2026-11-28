@@ -112,7 +112,7 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | C23 | WC qualifiers | `wc_qualifier_entrants` regs 36-40 only; club-rank and value branches not ported | no | - | PT | - | PT |
 | C24 | Italy playoff | bracket and records not built | no | - | PT; AU | - | PT |
 | C25 | comps | `ProgressionSwitch` cases 10 / 0x10: next year's regs 8, 9, 15 and CWC holder to reg 1 | unknown | relocated 0x144AF18E0 LISTED | FD:3918 | oracle on 0x144AF18E0 vs probe 51 / season 2 | FD:3918 |
-| C26 | leap year | 31 December build never runs in a leap year: `w.events` is start-year day-of-year table | yes (missing builds => missing draws) | audit hard failure 1 | AU stress, leap year | `ml_audit_test` 20-season | AU 211 |
+| C26 | leap year | **resolved 2026-11-17** (365-day ML calendar, `ml_calendar` test; row was stale): 31 December build never ran in a leap year | yes (missing builds => missing draws) | audit hard failure 1 | AU stress, leap year | `ml_audit_test` 20-season | AU 211 |
 | C27 | World Cup 2026 | no creator for the tournament itself (only the 2022 one comes from dump) | unknown | probable | AU hard failure 2 | audit family check | AU |
 | C28 | continental | `picks_for`: 2 clubs unresolved on probe 47 (one tie-break); incomplete-league branch (`Helper`/FUN_141546C70) not ported; country fill uses lowest-id league | no | - | PT; P28 G5 | `ml_continental_next` | PT; SH continental_next.cpp:21 |
 | C29 | CL qualifier | duplicate rule unknown (targets 2, 3); reg 131 no list rule; reg 132 opponent differs | unknown | no reference | AU 125-127 | needs capture | AU |

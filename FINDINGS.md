@@ -4103,3 +4103,26 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
 - **Correction:** the 2026-11-08 note ("ProgressionSwitch cases 10 and 0x10 jump into protected relocated code ... next year's regs 8, 9 and 15") was a guess. Cases 10 and 0x10 only append to the Club World Cup.
 - **Port status: not changed.** `day_competitions.cpp` builds reg 1 on 28 November as {CL winner (the stored head), AFC winner, Libertadores winner, key 75's club}. That equals the game on probe 45 (one season), where the AFC final completes first. The exact rule is "append at each final, in completion order", which differs only when the Libertadores final completes before the AFC final. No capture shows that order. **probable**.
 - **Observation:** the body also writes to 0x15B043C13, outside the image's data (`DAT_15b043c13 += -0x44` on the no-append path); the shuffle body 0x14475D910 does the same at 0x15B8C6059. These look like protector-inserted stores. The code being run never reads them back, and pesemu ran the shuffle without stopping. Not interpreted.
+
+## 2026-11-29: S1b C26 resolved earlier; D2b (user-team development pass) read, port blocked on World state (Track C, static read)
+
+- **C26 (leap-year 31 December build): already resolved on 2026-11-17.** The inventory row came from the 2026-11-16 audit report. The ML calendar has 365 day indexes every year (`Date_MonthTable` 0x142979940; February = 28 in every inline date add). The engine uses 365-day years, and the `ml_calendar` test passes (rerun 2026-11-29). The routine that advances the day word is still not found in plain code, so the calendar rule stays **probable**.
+- **D2b, `FUN_141328ED0`, read exactly** (decompile `private-reference/s1b/dev/dec/0x141328ed0.c`). It runs daily before DailySample, on the user club (kind 3) only, with no generator calls.
+  1. Gate A, two conditions:
+     - `Calendar_IsWindowMonthTurn` (0x141577530) is true on today;
+     - EditData +0x16ECBCC holds the invalid squad ref.
+  2. With gate A, the squad is listed twice: by fame (+0x13C >> 6 & 0xFFF) and by the condition-2 rating (code 0xD), each sorted descending (`FUN_1413279C0`). The top 3 of either list, and the captain (tactic +0x251), get `PlayerDev_AddProgress(rec, 1)` (0x141537040).
+  3. For every squad player:
+     - with gate A, `PlayerDev_TrainingCapPairs` (0x14153F950) and `PlayerDev_TrainingApply` (0x14153FA50) run first;
+     - then `n = PlayerDev_NextPhase(rec, 1, 0)`, so the team-flag gates are evaluated.
+  4. Unless the player is locked, a valid n (1..0x16) sets the phase and the bucket = flag(n) (0 or 1). Locked means a phase other than 0, the player in the user player table, and its entry +0x110 <= 14. The pass also stamps today into the 40-entry table at +0x181C1B0 and posts a notification (`FUN_141328AA0`).
+  5. Otherwise, when the old phase is in 1..0x16, the bucket is raised to `PlayerDev_Bucket` if that is higher.
+  **confirmed** structure; helper meanings **guess** as seeded.
+- **Port blocked (scope, not a capture):**
+  - The World does not hold the user player table (EditData +0x1676324: entries with +0xF8 training kind, +0xFC seven bytes, +0x10C, +0x110). The constructor does not build it either.
+  - `PlayerDev_TrainingAmount` (0x141534290) decompiles without its return value, so it needs a disassembly read.
+  - `PlayerDev_NextPhase`'s team-flag gates (FUN_14153D290 and the phase 1/2/13-17/20/21 team conditions) are not ported.
+  The pass affects only the user club's players and makes no draws, so CPU state and the draw chain do not depend on it. Next steps:
+  1. Read the user player table's layout and writer.
+  2. Add it to the World and the constructor.
+  3. Port the pass with the team-flag NextPhase, checked against probe 40/44 user-club records.

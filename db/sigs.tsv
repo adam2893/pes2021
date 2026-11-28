@@ -396,6 +396,8 @@ function	Calendar_ClearEventSlot	0x1412e8110	0x1412e8110	40 55 56 57 41 54 41 55
 function	Calendar_FillEventSlots	0x1412e8480	0x1412e8480	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 50 48 C7 45 E0 FE FF FF FF 48 89 9C 24 90 00 00 00 E8 ?? ?? ?? ?? 48 8B 78 48
 function	MLMenu_ValidateSetupTeam	0x1412ecab0	0x1412ecab0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC C0 00 00 00 48 C7 45 FF FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 27
 function	MLCreation_PostSetupJob	0x1412f2ea0	0x1412f2ea0	40 53 48 83 EC 60 48 C7 44 24 28 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 50 48 8B D9 48 8B 0D ?? ?? ?? ?? 48 85 C9 74 ?? E8 ?? ?? ?? ?? 84 C0 74 ?? 48 83 3D ?? ?? ?? ?? 00
+function	MLScene_ProceedStatus	0x1412f42d0	0x1412f42d0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 48 F6 FF FF 48 81 EC 90 0A 00 00 48 C7 45 90 FE FF FF FF
+function	MLScene_MatchDayPrep_StoreStatusDate	0x1412f8e60	0x1412f8e60	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00 48 C7 45 BF FE FF FF FF
 function	Team_ClearRoster	0x1412fd200	0x1412fd200	48 8D 91 9A 02 00 00 41 B9 28 00 00 00
 function	ML_UserMatch_PostFlow	0x1412fd680	0x1412fd680	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 C8 F9 FF FF
 function	ML_DayStep_Outer	0x1413007d0	0x1413007d0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC B8 00 00 00 48 C7 45 0F FE FF FF FF 4C 8B F1
@@ -435,6 +437,7 @@ function	MLSetup_ResetOwnerObjectives	0x14132e0d0	0x14132e0d0	40 56 57 41 56 48 
 function	NationalTeam_DutyStamina	0x14132e7d0	0x14132e7d0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 E0 FE FF FF FF 48 89 9C 24 C0 00 00 00
 function	ML_Condition_UpdateDay	0x14132ef40	0x14132ef40	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 58 48 C7 45 D0 FE FF FF FF E8 ?? ?? ?? ??
 function	ML_Condition_UpdateTeam	0x14132f320	0x14132f320	41 54 41 57 48 81 EC 88 00 00 00 4C 8B FA
+function	Stamina_RecoverAllExceptList	0x14132f690	0x14132f690	40 55 56 48 83 EC 28 83 3A 00 48 8B EA
 function	Player_RecoverStamina	0x14132f7d0	0x14132f7d0	48 89 5C 24 08 48 89 74 24 18 57 48 83 EC 20 41 8B 19
 function	Player_InjuryCountdown	0x14132f870	0x14132f870	48 8B C4 48 89 50 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 98
 function	ML_UserClub_DailyUpdate	0x141330140	0x141330140	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00 4C 8B F1
@@ -786,6 +789,7 @@ function	Lineup_PlayerAvailable	0x14151d610	0x14151d610	48 89 5C 24 18 57 48 83 
 function	Team_IsRival	0x14151d700	0x14151d700	40 53 56 57 41 56 48 83 EC 38 48 8B DA
 function	EditData_ClubRecord_ContainsU16At234	0x14151d840	0x14151d840	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 4C 8B 48 48
 function	MatchSim_PlayerUnavailable	0x14151db10	0x14151db10	40 53 56 57 41 54 41 55 48 83 EC 20 48 8B DA
+function	NationalTeam_DutyMatchOfDay	0x14151e980	0x14151e980	40 53 55 56 57 41 54 41 56 41 57 48 83 EC 40 45 33 F6
 function	Competition_Round_IsTeamInFixtures	0x14151ebb0	0x14151ebb0	44 89 44 24 18 89 54 24 10 53 56 57
 function	UserClub_SquadHoldsPlayer	0x14151edd0	0x14151edd0	48 89 5C 24 08 48 89 6C 24 18 56 57 41 56 48 83 EC 20 45 0F B6 F0
 function	Player_BelongsToUserClub	0x14151f330	0x14151f330	40 53 48 83 EC 30 48 8B D9 8B 0D ?? ?? ?? ?? 85 C9 0F 85 ?? ?? ?? ??
@@ -1047,6 +1051,7 @@ site	ML_DayStep_Outer@AccrueStepIncome	0x141300ab8	0x141300ab8	E8 ?? ?? ?? ?? 48
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	ML_DayStep_Outer@FanCounter	0x141300d72	0x141300d72	41 89 87 80 8B 79 01 0F B7 05 ?? ?? ?? ??
 site	ML_DayStep_Outer@MonthMask0xA50_b	0x1413012af	0x1413012af	50 0A 00 00 41 BA FF 00 00 00 0F 1F 80 00 00 00 00
+site	ML_DayDriver_ClearStatusFlag	0x14130688c	0x14130688c	41 C6 87 0D 95 78 01 00 49 8B CC E8 ?? ?? ?? ??
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	Team_AutoSelectLineup_Caller@SetupReturnC	0x141316fe7	0x141316fe7	48 8B 45 A8 80 38 00 0F 84 ?? ?? ?? ??
 site	ML_PostMatch_MoralePass@Draw	0x141321a65	0x141321a65	83 F8 14 0F 8D ?? ?? ?? ?? 8B 8F 3C 01 00 00

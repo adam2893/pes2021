@@ -3902,3 +3902,23 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - the extra list's EditData +0x1789468 skip and its variant ranking (0x1428BFB30);
   - BuildTeams' game-mode gate.
   None applies to the captured careers.
+
+## 2026-11-28: audit of findings and shortcuts that depend on relocated code; what is now reconstructable (Track C, offline)
+
+- **Method:**
+  - Every `.impdata` address cited in `src/game`, `src/platform` or this file next to "not read", "shortcut", "protected", "not ported", "fit" or "approx" was looked up against the classifier (`relocated_body` in db/functions.sqlite, `db/relocated_ordinary.tsv`; ranges lo..hi).
+  - The user-match and scout draws found earlier were added to the list.
+  - **confirmed** for the lookup. The priorities are judgement.
+- **Out of scope (fail closed, unchanged):**
+  - 0x144B22560 (`Calendar_IsAugustStart`'s body: `jump_out_of_window`, mutated code);
+  - 0x1447E9530 (behind 0x1413623F0: `odd:int3`).
+- **Reconstructable now (ordinary bodies), in priority order:**
+  1. **The Next-draw shuffle around 0x14475D985.** It makes 4 to 9 draws in `ML_UserMatch_Prepare` and about 300 in `ScoutComponent_Step`. It blocks the S1b day loop's draw chain on user-match days and on scout days. Read it, then replay it in pesemu against probes 38 and 40.
+  2. **The user-match draw at 0x144AEB2F5 and the threshold helper 0x144B2DDC0** (the per-player `Below(100)` in `ML_UserMatch_Prepare`). Same S1b path.
+  3. **0x144AF18E0** (ProgressionSwitch cases 10 and 0x10). It creates the next year's regs 8, 9 and 15, and appends the Club World Cup holder to reg 1. Needed for season 2 and later.
+  4. **0x144ADC450** (`MatchSim_ExtraTime`'s leg-1 special case, marked a shortcut in match_sim.h). Small; it affects knockout results.
+  5. **0x1447E3190** (the tail call of `Finance_ClearClubBlock`). The finance block is exact on eleven careers, so it is low.
+  6. **0x144ACACE0** (the user club-slot bits in `SwapUserClubDivision`, **probable**). Exact on eleven careers; confirm only.
+  7. **0x144B39840** (the runtime-object test at creation). Read; confirm the creation case.
+- **Already resolved:** 0x144ADF700 (`SortRelatedByValue`) reads the club ranking (2026-11-04 correction). So the porter's club-rank sort in creation_continental agrees with the read rule. 0x1447E9090 was read 2026-11-08.
+- **Fidelity:** no fidelity level changed. Each item above moves only after its own capture or oracle check.

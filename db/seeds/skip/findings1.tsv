@@ -141,3 +141,11 @@
 0x1414ccbd0	Competition_KickoffConfig_Get row +0x34 getter (the relegation count, see Competition_Standings_IsTeamInRelegationZone); trivial, unnamed (S1b 2026-11-28)
 0x14126bd40	MLCreation_PostSetupJob callee on the coach component's +0x2E8 records: a per-record destructor call over 0x17C strides, then the vector emptied (read 2026-11-28); no player moves
 0x141311980	MLCreation_PostSetupJob callee: builds a string and posts message 0x1030006 (read 2026-11-28); UI-side, not named
+0x141571900	ComAgent_DailyWork gate (read 2026-11-28): +0x178947C, +0x1789488, the date from +0x178946C, FUN_14151E340; name after its fields are understood
+0x141576950	calendar test (read 2026-11-28): does the day row of a date hold an event id with that date; name pending the event-id meanings
+0x140f143ca	instruction site: the loan-owner write of the creation day's agent pass (probe 62d stack), inside an unread function
+0x140edf8c4	return site in the nested task-dispatch frames of probe 62d's stacks; unread
+0x1414a0418	return site in the nested task-dispatch frames of probe 62d's stacks; unread
+0x140f2bc62	return site of the Below(3) calls in probe 62d's club pass; unread
+0x14151e340	ComAgent_DailyWork gate callee FUN_14151E340(today); unread (2026-11-28)
+0x140f32960	ComAgent_DailyWork callee between the renewals and the index rebuild; unread (2026-11-28)

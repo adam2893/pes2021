@@ -4126,3 +4126,21 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   1. Read the user player table's layout and writer.
   2. Add it to the World and the constructor.
   3. Port the pass with the team-flag NextPhase, checked against probe 40/44 user-club records.
+
+## 2026-11-29: S1b C4, the in-season knockout draw table; C3, the season-end draw (Track C, static read plus dumps)
+
+- **C4 rule (read, `ML_CompetitionFinishCheck` 0x141348470):** after a finished second-leg round, only these regulations draw their next round:
+  - reg 4 (CL) after rounds 0x2E and 0x33, with `Random_ShuffleTeams`;
+  - reg 6 (EL) after rounds 0x2F and 0x33;
+  - regs 10 and 0x4E (Libertadores) after rounds 0x2E and 0x33 (FUN_14158EB80, when FUN_141343110 asks for it) and after 0x34 (FUN_1413480C0);
+  - reg 0x10 (AFC) after round 0x2E, with its two halves shuffled.
+  Every other round fills from the fixed bracket: the CL and EL semi-final to final step, the EL round of 32, regs 84 and 126, and the AFC after its round of 16. **probable** (read).
+- **Correction:** the port drew the CL/EL finals with a shuffle (one Below(2) each). The game does not draw them.
+  - Probe 40 dump 1 holds both finals, CL 6949 and EL 7010, with a side of semi-final tie 0 at home and a side of tie 1 away, as the bracket puts them. **confirmed** on those two finals.
+  - The quarter-final to semi-final pairings are not in tie order, which fits a drawn round.
+  - The old shortcut on regs 84 and 126 now matches the read rule.
+- **Port:** `detail::knockout_round_drawn` is used by both `day_knockout_draws` and `day_brackets`. Reg 4 is now in the bracket fill.
+  - Checks in `ml_knockouts_test`: the table, plus both probe 40 finals. The knockout-related ctests pass 9 of 9, and the full ctest 98 of 98.
+  - The gates move: the season 2020 end has ko draws 7 -> 5 and bracket fills 21 -> 23, then the generator shifts; 228 of 360 state rows differ (`private-reference/s1b/c4/gate_diff.md`).
+  - **Pending approval:** branch `s1b-pending-c4` (29e3e0f).
+- **C3, the season-end draw (event 0x38, probe 40 day 174):** reg 2's list is the same in dumps 13 (day 174) and 14 (day 175), and next_entrants holds no reg 2 list. So the 16-club shuffle leaves no EditData trace that the probes show. The draws-only model reproduces every observed state. **probable**. The list's consumer (a runtime season object) is not read; no port change.

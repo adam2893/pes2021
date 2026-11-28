@@ -89,8 +89,8 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 |---|---|---|---|---|---|---|---|
 | C1 | day comps | period-12 split leagues (`FUN_141343D70`, regs 151/159 probe 40) not on day loop; `Competition_Playoff_BuildSplit` not ported | unknown (draws in playoff list builds) | port FUN_141343D70 | FD:1713 (probe 40 block order 18 of 19) | `ml_day_replay` | SH day_competitions.cpp:95; season_lists.cpp:192 |
 | C2 | day comps | European-place replacement in playoff not ported | no | `FUN_141352fc0` | AU 125: Libertadores replacement probable, no capture | capture needed | SH :199 |
-| C3 | day comps | season-end draws not read | yes | read | P28 | probe replay | SH :279 |
-| C4 | day comps | next-round draws only for regs 4 and 6; regs 84, 126 finish otherwise | yes | read `DrawByRegulation` | P28 | probe replay | SH :284 |
+| C3 | day comps | season-end draws not read (**2026-11-29: draws exact; no EditData effect on probe 40 days 174-175**) | yes | read | P28 | probe replay | SH :279 |
+| C4 | day comps | next-round draws only for regs 4 and 6; regs 84, 126 finish otherwise (**2026-11-29: FinishCheck table read; CL/EL final is bracket; branch s1b-pending-c4**) | yes | read `DrawByRegulation` | P28 | probe replay | SH :284 |
 | C5 | day comps | restored draw keeps input order; reg 7 holder from loaded list | unknown | - | - | - | SH :353 |
 | C6 | day comps | creation day of CL groups assumed from groups' trigger | no | - | - | - | SH :466 |
 | C7 | day comps | association key and user-qualification branch (association = league reg with records) | no | read key | - | - | SH :797 |

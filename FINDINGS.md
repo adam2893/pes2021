@@ -3984,3 +3984,54 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - pixels are 4-bit, high nibble first, and alpha = index x 17.
   - Port: `src/engine/formats/wfnt` reads 23 fonts and 82,596 glyphs in bounds (`wfnt_golden`). The 32-bit ext font's byte order is not decoded.
 - Reports: `private-reference/ui/night_2026-11-28/report.md` and `night2_2026-11-28/report.md`. **Open:** the stage's vertical overflow on the start-type screen (a C++ scroll or viewport; a screenshot would settle it).
+
+## 2026-11-29: S1b T1, the scout-day draws: schedule read, inputs are runtime state; probe 66 staged (Track C, static read plus logs; not ported)
+
+- **Schedule (read, `ScoutComponent_CallerB` 0x140F1DC80, entry `push rbx; mov rsi, rcx`):**
+  - The check runs when FUN_141571900(today) holds, EditData +0x17B5788 >= 0, and today differs from +0x178946C.
+  - It walks the three scout records at component +0xA48, 0x1E4 bytes each.
+  - For each record with +0x1C set it draws Below(1000) (0x140F1DDD9).
+  - Draw < 30 / active count and no player ref at +0x0: `ScoutComponent_Step` runs in mode 1.
+  - Otherwise, when the last-search date at +0x1E0 is valid and more than 13 days old, Step runs in mode 0.
+  - **probable** (read).
+  - It fits the logs: one Below(1000) per stop (one active scout), and steps 14 days apart (probe 40: days 149, 163, 177).
+- **Step's inputs (read, 0x140F1E410):**
+  - The candidate list n is the valid report-slot refs of the three records, 16 slots each (FUN_140B460B0).
+  - The criteria are the record's +0xC (position class), +0x10, +0x14 and +0x18.
+  - k is 1, 2 or 3: n >= 10 gives 1; 5 <= n < 10 draws Below(2) at 0x140F1EABA, so 2 or 1; n < 5 gives 3.
+  - Then one k-element shuffle per eligible player record: k - 1 Next at 0x14475D985.
+  - Then `Std_ShuffleU64` (Next at 0x140F19FD5) over a short list.
+- **Logged scout days** (draws after the Below(1000)):
+  - probe 38 day 76: Below(2), 298 Next at 0x14475D985, 1 at 0x140F19FD5;
+  - probe 40 day 149: Below(2), 306, then 5;
+  - probe 40 day 163: Below(2), 304, then 3;
+  - probe 40 day 177: Below(2), 0, then 1 (k = 1).
+- **Blocker:** the scout records are runtime state, not EditData. No EditData word changes at the step except +0x1789474, which is the previous stop's date on every stop of probes 38 and 40. So neither the oracle nor the port can reproduce the step from the existing dumps (FINDINGS 2026-11-07 already noted the dependency). Probe 66 is staged (`private-reference/probe66/`): at the daily check it logs the three records, and at each Step it dumps the component, the records and EditData and logs the step's draws, three steps in all.
+- **Replay** (`ml_day_replay`, chained, no resynchronisation): probe 38 2 of 3, probe 40 15 of 19. The first breaks:
+  - the scout step (probe 38 span 3 at draw 7,375; probe 40 span 7 at 2,683);
+  - the user-club match simulation (probe 40 spans 1 and 16 at 0x141333545, and span 4, a CPU match record: model bound differs at draw 34).
+  `CHAIN_DUMP=1` now prints the logged and model draws around each break.
+
+## 2026-11-29: S1b D1 and D3: the daily sample's mark branch and the youth reset's development bytes (Track C, static read plus dumps)
+
+- **D1 (read, `ML_PlayerDevelopment_DailySample` 0x141328230; disassembly checked):**
+  - The scan over every record runs after `r = Below(count / 500)`. A record qualifies when it:
+    - is in use;
+    - is not on the user team (`Player_GetTeamSlot` 0x1414C0430 slot 0 against the kind-3 team);
+    - has a state that is not 3 or 5;
+    - has a phase other than 0x12 or 0x13.
+  - The record then takes its mark (+0x140 & 0x7F) as its phase when:
+    - the mark is 0x12, the age (`Player_GetField` 0x2D, from EDX = 0x12 + 0x1B) is 30 or more, and the slot-0 team equals +0x164; or
+    - the mark is 0x13 and the age is 30 or more.
+  - The phase is written to +0x150, with +0x155 = `PlayerDev_PhaseProgressMark`(phase, 0) = 0xFF and the bucket cleared (+0x140 &= 0x3FFFFFFF). The record leaves the sample. The mark itself is kept.
+  - The branch makes no draws. Phases 0x12 and 0x13 are category 6/7, which the sample skips without drawing, so the port applies the marks just before the sample (`ml::apply_sample_marks`, called from run_day's DevSample block) and keeps the game's draws.
+  - **confirmed** for the rule (read). Probes 40, 44 and 48 (45 dumps): 1,891 of 1,891 qualifying records already carry the marked phase, progress 0xFF and bucket 0 (`dev_marks_probe`).
+- **D3 (read, `Player_ResetToYouth` 0x141534CC0):** the reset writes u32 +0x150 = 0 and u16 +0x154 = 0, and clears the bucket.
+  - The port now also zeroes the four pair scores at both regen sites in season_switch.cpp, and the bucket at the second site.
+  - Over the same dumps, 15,221 of 15,235 records with age 16, phase 0 and progress 0 hold zero pairs. The other 14 are not identified (probably youth-list entries, not resets). **probable**.
+- **Not in this change:**
+  - D2a: the sample's NextPhase/Bucket update after a step (0x141328230 lines after the progress write), which writes phase and bucket on a hit.
+  - D2b: the user-team pass FUN_141328ED0.
+- Tests: `dev_marks_unit` (synthetic: both marks, team test, age, state, user team, mark bits, existing phase) and `dev_marks_probe` (the dump counts above).
+
+- **Status (2026-11-29): pending approval.** The port moves the C2 gates: the first difference is the S2021 season build's dev_bytes, then 203 of 361 state rows and 4,394 of 5,194 metric rows; February 2022 rostered 16040 -> 16025, free pool 1219 -> 1234; winter new loans 202 -> 192 (private-reference/s1b/d13/gate_diff.md). The dumps show that the game marks these veterans and C2 does not. Branch `s1b-pending-d13` holds the change; it is not merged.

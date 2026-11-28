@@ -259,6 +259,16 @@ static std::pair<size_t, size_t> chained(const std::vector<uint8_t>& dump, const
     for (size_t i = want; i < sp.d.size() && (sp.d[i].site == 0x140F62852 || sp.d[i].site == 0x140F628D3 || sp.d[i].site == 0x140F62B15); ++i) want = i + 1;
   size_t eq = 0;
   while (eq < want && eq < model.size() && model[eq] == sp.d[eq].bound) ++eq;
+  if (std::getenv("CHAIN_DUMP") && eq < want) {  // debug: the logged and model bounds around the first difference
+    for (size_t i = eq >= 4 ? eq - 4 : 0; i < eq + 8 && i < want; ++i)
+      std::printf("    %zu: log %llx %u model %s\n", i, (unsigned long long)sp.d[i].site, sp.d[i].bound,
+                  i < model.size() ? std::to_string(model[i]).c_str() : "-");
+    size_t at = 0;
+    for (const auto& b : rep.blocks) {
+      if (at + b.bounds.size() > eq) { std::printf("    model block %d item %u at %zu (%zu draws)\n", int(b.kind), b.item, at, b.bounds.size()); break; }
+      at += b.bounds.size();
+    }
+  }
   return {eq, want};
 }
 

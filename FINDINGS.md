@@ -4035,3 +4035,19 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
 - Tests: `dev_marks_unit` (synthetic: both marks, team test, age, state, user team, mark bits, existing phase) and `dev_marks_probe` (the dump counts above).
 
 - **Status (2026-11-29): pending approval.** The port moves the C2 gates: the first difference is the S2021 season build's dev_bytes, then 203 of 361 state rows and 4,394 of 5,194 metric rows; February 2022 rostered 16040 -> 16025, free pool 1219 -> 1234; winter new loans 202 -> 192 (private-reference/s1b/d13/gate_diff.md). The dumps show that the game marks these veterans and C2 does not. Branch `s1b-pending-d13` holds the change; it is not merged.
+
+## 2026-11-29: S1b D2a, the phase and bucket update after a daily development step (Track C, static read plus oracle)
+
+- **Rule (read, disassembly 0x14132899B-0x141328A40 of `ML_PlayerDevelopment_DailySample` 0x141328230):**
+  - On a step the game stores the new pairs and progress + 3. It then calls `PlayerDev_NextPhase(record, 0, 0)` (0x141539380, EDX = R8D = 0). The call makes no draws.
+  - A result in 1..0x16 becomes the phase, with bucket `FUN_141537D80`.
+  - Otherwise, a current phase in 1..0x16 whose bucket flag (`PlayerDev_PhaseBucketFlag` 0x14153CC90, row +0x27) is set takes `FUN_141537D80` when it differs.
+- **Gates (read, `PlayerDev_SpecialPhaseGate` 0x14153D290):** with team flag 0 the special phases 1, 2, 13-17, 20 and 21 fail. Phases 0x12 and 0x13 are category 7, whose check needs progress 0xFF. A step needs progress < 0xFC and adds 3, so it cannot reach 0xFF. So NextPhase(p, 0, 0) on a stepped record equals `ml::next_phase` (its third-argument-1 port).
+- **Port:** `ml::phase_after_step` (dev_pass), called by `run_day`'s Block::DevSample on each step. The port previously wrote only the pairs and progress.
+- **Evidence:**
+  - Oracle (`spec_dev_step.py`, NextPhase and FUN_141537D80 emulated, the branch applied as disassembled): 17,289 of 17,289 probe 64 records (progress capped at 0xFE) and 3,000 of 3,000 random records equal `oracle_prod devstep`. 450 of the random records change phase. **confirmed** (function level).
+  - Chain (`ml_day_replay`): records whose phase or bucket moves over a span, compared with dump n+1. Probe 38: 19 of 19. Probe 40: 105 of 105 CPU records. Without the port: 0 of 19 and 0 of 106. **confirmed** (two probes).
+  - The one user-club record that moves (probe 40 span 1, bucket 2 to 3) is the user team's pass `FUN_141328ED0` (D2b, not ported), so it is not compared.
+- **Draw chain:** chained-day totals are unchanged (probe 38: 2 of 3; probe 40: 15 of 19), because each span starts from its own dump. Over several days the new phases change the sample's Below(4)/Below(3) draws, which the gates measure.
+
+- **Status (2026-11-29): pending approval.** Branch `s1b-pending-d2a` (36b5ce0), stacked on `s1b-pending-d13`. The gates move from S2020.end on: draw share 0.234 -> 0.230; at the 2021 switch, renewals 3497 -> 3515 and regens 485 -> 495 (private-reference/s1b/d2a/gate_diff.md). Not merged.

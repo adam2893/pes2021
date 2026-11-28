@@ -819,6 +819,8 @@ function	Finance_PlayerMonthlyIncome	0x14153a010	0x14153a010	44 8B 81 40 01 00 0
 function	PlayerDev_PhaseCategory	0x14153af40	0x14153af40	83 F9 17 7D ?? 48 63 C1 48 8D 0C 40 48 03 C9 48 8D 05 ?? ?? ?? ?? 8B 04 C8 C3
 function	Coach_AbilityOutcomeBonus	0x14153af60	0x14153af60	83 E9 08 74 ?? 83 F9 01 74 ?? 33 C0
 function	Finance_GateScale	0x14153bff0	0x14153bff0	48 8B C4 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A8 00 00 00
+function	PlayerDev_PhaseBucketFlag	0x14153cc90	0x14153cc90	83 F9 17 7D ?? 48 63 C1 48 8D 0C 40 48 03 C9 48 8D 05 ?? ?? ?? ?? 0F B6 04 C8
+function	PlayerDev_SpecialPhaseGate	0x14153d290	0x14153d290	40 53 48 83 EC 20 48 8B D9 85 D2 0F 84 ?? ?? ?? ?? 83 FA 17
 function	PlayerDev_SetSpecialPhase	0x14153e150	0x14153e150	48 85 C9 0F 84 ?? ?? ?? ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 10 FF FF FF
 function	ML_UserClub_ConditionBoost	0x14153e490	0x14153e490	48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 C8 FE FF FF 48 81 EC F8 01 00 00 48 C7 45 60 FE FF FF FF
 function	Competition_FindGroupRegulationOfTeam	0x1415412e0	0x1415412e0	48 8B C4 89 50 10 66 89 48 08 55 56
@@ -1036,6 +1038,8 @@ site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df
 site	Team_AutoSelectLineup_Caller@SetupReturnC	0x141316fe7	0x141316fe7	48 8B 45 A8 80 38 00 0F 84 ?? ?? ?? ??
 site	ML_PostMatch_MoralePass@Draw	0x141321a65	0x141321a65	83 F8 14 0F 8D ?? ?? ?? ?? 8B 8F 3C 01 00 00
 site	ML_PlayerDevelopment_DailySample@sample_offset	0x141328285	0x141328285	89 45 77 C7 45 6F 03 00 00 00 4C 8D 4D 6F
+site	ML_PlayerDevelopment_DailySample@StepStoreRecord	0x14132899b	0x14132899b	89 86 50 01 00 00 0F B7 45 E3 66 89 86 54 01 00 00
+site	ML_PlayerDevelopment_DailySample@StepPhaseEnd	0x141328a40	0x141328a40	41 FF C4 45 8B FC 4C 3B FF 0F 82 ?? ?? ?? ??
 site	MLSetup_DevPhasePass@special_gate	0x14132a71e	0x14132a71e	80 BA F4 93 78 01 00 75 ?? 48 8B 4D 94
 site	MLSetup_DevPhasePass@special_1415	0x14132a77d	0x14132a77d	E8 ?? ?? ?? ?? 48 8B 54 24 68 44 8B 44 24 50
 site	MLSetup_DevPhasePass@pick16_gate	0x14132a8b4	0x14132a8b4	41 80 BD F4 93 78 01 00 4C 8B 6D D0

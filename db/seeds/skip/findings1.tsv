@@ -139,3 +139,5 @@
 0x140ebe370	owner-condition helper called 107 times by the condition functions; not read (S1b 2026-11-28)
 0x140ed63d0	library introsort (std::sort shape) used by OwnerObjective_Cond_GetOwnerRatingRank; the order is its caller's comparator (unread) (S1b 2026-11-28)
 0x1414ccbd0	Competition_KickoffConfig_Get row +0x34 getter (the relegation count, see Competition_Standings_IsTeamInRelegationZone); trivial, unnamed (S1b 2026-11-28)
+0x14126bd40	MLCreation_PostSetupJob callee on the coach component's +0x2E8 records: a per-record destructor call over 0x17C strides, then the vector emptied (read 2026-11-28); no player moves
+0x141311980	MLCreation_PostSetupJob callee: builds a string and posts message 0x1030006 (read 2026-11-28); UI-side, not named

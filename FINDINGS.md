@@ -3734,7 +3734,7 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
 - **Capture**: probe 62b (Original Lineup, Wuhan Zall) logged, at BuildSeason entry, the 89 records of 0x1434C4630 (`obj62b_table.bin`) and every condition object with its vtable (`B62B_OBJ`, 165 objects). Memory reads only. **confirmed** (capture).
 - **Population**: 82 records hold both objects; record 40 only an activation object; records 0, 2, 3, 35, 36 and 37 none (so they never activate or are evaluated through these objects). **confirmed** (one capture; the objects are built at startup, so the set is expected per executable, not per career: **probable**).
 - **Classes** (MSVC RTTI: vtable[-1] -> complete object locator -> type descriptor, read from the exe file, all below the protected range): 121 vtables, each a distinct class in namespace `menuutility`, in six families: `OwnerEventListTaskJudge` 35, `OwnerEventListTaskRequest` 17, `OwnerMiddleTaskJudge` 14, `OwnerMiddleTaskRequest` 14, `OwnerSeasonTaskJudge` 26, `OwnerSeasonTaskRequest` 15. The Judge classes are the +0x10 (activation) objects, the Request classes the +0x18 (evaluation) objects, without exception. **confirmed**.
-- **Shared classes** (one class, several records): 18, e.g. `NextLgWin` (vtable 0x1427DBED8) evaluates records 21-34; `ClOrReveOrAclEntry` (0x1427DBBD8) evaluates 56-59, 66-69, 75, 78 and 88; `LeagueWin` 55, 65, 73, 82; `ElEntryTicket` 60, 70, 77, 79; `DummyJudge` (slot 2 returns false) activates 82, 86, 87, 88. The per-record variation sits in the object's data (its first 0x40 bytes differ between records of one class: the parameters). **confirmed** (vtables), **probable** (parameters).
+- **Shared classes** (one class, several records): 17 (corrected 2026-11-28 from 18, a miscount; `classification.tsv`), e.g. `NextLgWin` (vtable 0x1427DBED8) evaluates records 21-34; `ClOrReveOrAclEntry` (0x1427DBBD8) evaluates 56-59, 66-69, 75, 78 and 88; `LeagueWin` 55, 65, 73, 82; `ElEntryTicket` 60, 70, 77, 79; `DummyJudge` (slot 2 returns false) activates 82, 86, 87, 88. **confirmed** (vtables). The earlier reading that the per-record variation sits in the object's data is **wrong** (see the classification entry below: the objects of a shared class are byte-identical).
 - **Virtual slots**: slot 0 (destructor) and slot 3 (+0x18, the step before the test in OwnerObjective_Evaluate) are common to each family (Judge: 0x140EBF830, 0x140EBFBE0; Request: 0x140EBF500, 0x140EBF490); slot 1 (+0x8) is a small per-class function; slot 2 (+0x10) is the class's condition. The 121 condition functions total 27 KB (69 to 516 bytes) over a shared helper set in 0x140ED6540-0x140ED7CA0 and `FUN_140EBE370` (107 calls), plus the ported competition queries (`Competition_Team_GetLeagueRegulation` 84 calls, `Competition_Regulation_IsComplete`, `Competition_Standings_Get`). All decompiled (`private-reference/oracle/s1b/cond/`, class table `classes.txt`); not yet read. **confirmed** (decompiles exist).
 - **S1b port plan**: the helper set first, then the classes family by family, each condition with its record parameters from the capture; acceptance against a capture spanning an activation and a result (none yet: probe 40 holds results only).
 
@@ -3748,3 +3748,42 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - A user club holding a reg 7 or national super-cup entry place (Original Lineup only): 31 of 555 clubs (Boca 138, Racing 1237, Guangzhou Evergrande 310, ...). **Reachable**; the refill (`StoreSuperCupsFromKeys`, `StoreHoldersFromKey`, `Competition_SuperCup_FillFromRanked`) is static code still to read.
   - Special kinds 0x45/0x46/0x49/0x4B (the `0x53` mask of `SwapUserClubDivision`): 75 of 555 clubs, in no league. Their branches, now read, run in both start types: the user league is +0x1789400 (the menu's league) when the club has none; with a division below, the user club takes the slot of the lowest-valued club of the division below (`CopySortedByValue`, last entry), else of its league (its own slot if already listed); it takes that club's kind, its +0x418 association code (above 0x1FF becomes 1) and +0x41C bit 7 from the regulation's +0x304 bit 7; the replaced club takes the user's old kind and leaves the list. **probable** (read). Still refused: every other setup step also needs the user league for a club in no league, and their fallbacks are not read; whether the menu offers these clubs is not verified.
 - **Super-cup refill, read (2026-11-28; still refused in the constructor)**: `Competition_Season_StoreSuperCupsFromKeys` (0x14135C980), for each super cup and each of its two places: the entry key's i-th club fills place i only if it is among the stored entrants of the place's source regulation (`Competition_SuperCup_SourceRegulations` 0x141544680: record +0x8 for place 0, +0x18 for place 1), a user club (+0x41D != 0xFF) being skipped while +0x17893F4 is clear; an unmatched place is invalid; padded to two, reversed in +0x300 mode 2; then `Competition_SuperCup_FixUpA` (0x14135D1A0: with both sources valid, `Competition_SuperCup_FillFromRanked` 0x14135D3C0 over them), else `FixUpB` (0x14135C4F0: one source from FUN_141543150 through the season next-list). `FillFromRanked`: each invalid place takes the first club of its source's entrants sorted by club rank that is not placed already and not a user club in Original Lineup. The source table (17 records of 0x34 built on the stack, simulated: `private-reference/oracle/k9b/supercup_sources.txt`) holds 15 super cups (e.g. 86: places from reg 17 and reg 23) and two empty records; super cup 88 is not in it, so FixUpA reads its caller's uninitialised stack for it (not portable as is). The constructor's existing shortcut (no source check, no fix-ups) is exact where every key club is present (probes 58-60, 62). **confirmed** (read; the table simulated, not yet compared against a capture). Port and check need an Original Lineup capture of a club holding such a place (e.g. Racing 1237, Guangzhou Evergrande 310).
+
+## 2026-11-28: K9 probe 62c: the January-start moves happen after MLSetup_Run, before BuildSeason (Track C, VM plus offline)
+
+- **Probe 62c** (`private-reference/probe62c/`, user-run 2026-11-28): probe 62b's career (Wuhan Zall 4095, Original Lineup) with probe 62's 21 boundaries, the generator at each and nine EditData dumps. Ran to `PROBE62C_DONE`. **confirmed** (capture).
+- **Where the moves are** (`moves62c.py`, `rosters62c.py`: roster membership and the changed words of each moved record, between consecutive dumps; record indices stable from RebuildFromList on):
+  - Inside `Competition_MLSetup_Run`, TransferSteps moves 8 records (loan returns: team slot +0x12C back to the owner, +0x160 and +0x16C cleared). These are already modelled.
+  - From MLSetup_Run's return to BuildSeason entry, 5 roster changes on a thread other than the setup's:
+    - 3 free agents sign (records 12180, 16071, 16744). Each gets team slot +0x12C, a contract year +0x138, +0x13C low bits 0x30, +0x144 bit 30 and a new wage +0x15C.
+    - Record 14542 (player 61231) is loaned. +0x160 becomes the owner 0x229C1F8 and the player joins 0x3F30201.
+    - Record 15453 (id 0x40001213) moves on from its returned loan.
+  - The generator advances 24 times in that window, against 6 on Arsenal's 1 July career (probe 65c, all in `MLCreation_PostSetupJob`). **confirmed** (dumps, generator states).
+- **Not yet the writer**: the read parts of `MLCreation_PostSetupJob` (0x1412F2EA0) move no players:
+  - `MLCreation_ResetUserClub` (0x1412F2FE0);
+  - `MLCreation_PickCoaches` (0x140FA9350);
+  - FUN_14126BD40 (a destructor loop over 0x17C records);
+  - FUN_141311980 (posts message 0x1030006 with a string).
+  EventDriver's pre-BuildSeason calls FUN_141315FD0 and FUN_141314350 are regulation work (callee lists). So the 18 extra draws and the moves come from code not yet identified. They are probably the January transfer window's agent pass. That is a **guess**.
+- **Probe 62d** (staged, `private-reference/probe62d/`, derived from probe 65c): every advance in the window with thread, rip and stack, every `Random_Xorshift128_Below` call, and a write watch on record 14542 +0x160 with its stack.
+- The constructor is unchanged; `OL_PROBE=62b` still differs and stays the open K9 criterion.
+
+## 2026-11-28: S1b condition classification: shared classes carry no parameters; nine code templates (Track C, offline from probe 62b and the exe)
+
+- **Objects are parameterless**: every condition object is 0x18 bytes:
+  - vtable;
+  - u16 0 at +8, u16 0xFFFF at +0xA;
+  - u32 0 at +0xC, qword 0 at +0x10.
+  The 0x40-byte window logged by probe 62b runs into the next object. The 17 shared classes' objects are byte-identical, so a shared class applies one rule to all its records. **confirmed** (165 objects, `B62B_OBJ`).
+- **Classification** (`private-reference/oracle/s1b/classification.tsv`): per class, its family, whether it activates (Judge) or evaluates (Request), its condition function (vtable slot 2), size, records and callees under their seed names.
+  - The most common callees are `OwnerObjective_Cond_GetMatchContext` (107 of 121) and `Competition_Team_GetLeagueRegulation` (84).
+- **Templates** (`templates.txt`): with immediates and jump targets normalised, the 121 condition functions have 105 distinct bodies. Nine templates cover 25 functions. In each, only immediates differ, so the parameters are code constants:
+  - `Lg4Wins` … `Lg44Wins` (records 26-34): win count 4, 9, 14 … 44;
+  - `LgCpSemiFinal`/`LgCpFinal` and the event-list `SsQFinalToSemiFinal`/`SsSemiFinalToFinal`: round codes 0x33/0x34/0x35;
+  - `SsSemiFinal`/`SsFinal` (event list): the EditData record they read (+0x1818564 / +0x1818590);
+  - `Lg3LoseTop`/`Lg6LoseUpper`, `Lg3LoseUpper`/`Lg3LoseMid`: loss count and rank band;
+  - the middle-task `SsFinal`/`SsSemiFinal`: 1 or 2;
+  - `League6Rank`/`League9Rank`: rank 6 or 9;
+  - `Low4Rank`/`Low3Rank`: 4 or 3 from the bottom.
+  **confirmed** (disassembly comparison). What each template tests is not yet read beyond the named helpers. It is ported per template next. Acceptance still needs a capture spanning an activation and a result.
+

@@ -347,6 +347,13 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       for (size_t l = 0; l < 4; ++l) for (size_t j = 0; j < 7; ++j) t.search.rows[l][j] = uint8_t(r[7 * l + j]);
       t.search.loaded = true;
     }
+    const std::string band = pe_read(exe, 0x1427F5A68, 20), cap = pe_read(exe, 0x1427F5A90, 10), tries = pe_read(exe, 0x1427FD430, 16);
+    if (band.size() == 20 && cap.size() == 10 && tries.size() == 16) {
+      for (size_t i = 0; i < 20; ++i) t.search.tier_band[i] = uint8_t(band[i]);
+      for (size_t i = 0; i < 10; ++i) t.search.tier_field_max[i] = uint8_t(cap[i]);
+      for (size_t i = 0; i < 4; ++i) t.search.tries_l1[i] = int32_t(pe_u32(tries, i * 4));
+      t.search.player_loaded = true;
+    }
   }
   t.roll = read_young_roll_table(exe);
   t.pe = read_player_event_tables(exe);

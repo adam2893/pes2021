@@ -271,6 +271,12 @@ struct GrowthTables {
 struct SearchLayerTables {
   std::array<std::array<uint8_t, 7>, 4> rows{};
   bool loaded = false;
+  // The creation-day club pass (scout/player_search.h): by plan tier byte the (minimum, maximum) rating pair (PlayerSearch_TierRatingBand
+  // 0x1427F5A68) and the class cap (PlayerSearch_TierFieldMax 0x1427F5A90); the layer-1 try kinds (PlayerSearch_Tries_L1 0x1427FD430).
+  std::array<uint8_t, 20> tier_band{};
+  std::array<uint8_t, 10> tier_field_max{};
+  std::array<int32_t, 4> tries_l1{};
+  bool player_loaded = false;
 };
 
 struct MlTables {

@@ -356,6 +356,22 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   return w;
 }
 
+std::vector<pes::scout::TeamSearchFields> load_team_search_fields(const std::vector<uint8_t>& e) {
+  std::vector<pes::scout::TeamSearchFields> out(u32(e, 0xD0BCEC));
+  for (size_t i = 0; i < out.size(); ++i) {
+    const size_t t = kTeams + i * kTeamSize;
+    auto& f = out[i];
+    f.w63c = u32(e, t + 0x63C);
+    for (size_t k = 0; k < 3; ++k) {
+      f.region3[k] = u16(e, t + 0x664 + 2 * k);
+      f.league_slot[k] = u32(e, t + 0x678 + 4 * k);
+      f.link_a[k] = u32(e, t + 0x658 + 4 * k);
+      f.link_b[k] = u32(e, t + 0x630 + 4 * k);
+    }
+  }
+  return out;
+}
+
 uint32_t load_ml_date(const std::vector<uint8_t>& e) { return u32(e, 0x1642A24); }
 
 pes::competition::TieRules load_tie_rules(const std::vector<uint8_t>& e, size_t m) {

@@ -137,8 +137,11 @@ bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
 
 pes::match::SimTeam sim_team(const World& w, const Team& t) {
   pes::match::SimTeam s;
+  const Team* user = w.user_team();
   for (uint32_t idx : t.roster) {
     pes::match::SimPlayer sp;
+    sp.user_tied = user && w.players[idx].team0 == user->handle &&
+                   std::find(user->roster.begin(), user->roster.end(), idx) != user->roster.end();
     std::copy_n(w.dev[idx].f.begin(), pes::team::kGetters, sp.g.begin());
     sp.cond = w.players[idx].cond;
     sp.stamina = w.players[idx].stamina;

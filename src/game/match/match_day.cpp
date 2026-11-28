@@ -223,7 +223,7 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
       const SimPlayer& pl = team.roster[size_t(j)];
       tot.S += criterion(6, pl, p, t);
       tot.cond += pl.cond;
-      tot.F += 99;  // Lineup_LinkValue: 99 in ML for players not tied to the user's team
+      tot.F += pl.user_tied ? 1 : 99;  // Lineup_LinkValue: 99 in ML for players not tied to the user's team (SimPlayer::user_tied)
       tot.reg += reg_pos(pl) == p;
       tot.flag += pl.flag(p) != 0;
       tot.avail += pl.available;

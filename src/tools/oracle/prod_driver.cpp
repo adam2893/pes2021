@@ -25,6 +25,8 @@
 #include "competition/club_ranking.h"
 #include "contract_remap.h"
 #include "formats/pesdb/pesdb.h"
+#include "match/match_day.h"
+#include "ml/ml_day.h"
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/regulation_queries.h"
@@ -80,6 +82,21 @@ int strength(const char* edit, const char* exe, int n, char** handles) {
       values.push_back(uint8_t(uint8_t(pes::team::player_rating(g, tables)) + std::min<int32_t>(w.dev[idx].f[0x30], 7)));
     }
     std::printf("%#x %u\n", h, pes::competition::club_strength(values));
+  }
+  return 0;
+}
+
+// Model Team_AutoSelectLineup (mode 3) per CPU team of a dump, through ml::sim_team as run_day builds it: <handle hex> <11 roster indices>.
+int autolineup(const char* edit, const char* exe) {
+  const auto e = read_file(edit);
+  const auto tables = pes::platform::read_rating_tables(exe);
+  if (!tables.complete()) { std::fprintf(stderr, "rating tables unreadable\n"); return 2; }
+  const auto w = pes::platform::load_ml_world(e);
+  for (const auto& t : w.teams) {
+    if (t.user || t.roster.size() < 11) continue;
+    std::printf("%x", t.handle);
+    for (int k : pes::match::auto_lineup(pes::ml::sim_team(w, t), tables)) std::printf(" %d", k);
+    std::printf("\n");
   }
   return 0;
 }
@@ -551,6 +568,7 @@ int main(int argc, char** argv) {
   if (argc >= 5 && std::string(argv[1]) == "seed") return seed(argv[2], argv[3], argv[4], argc >= 6 ? std::stoull(argv[5], nullptr, 16) : 0xFFFFFFFFull);
   if (argc >= 3 && std::string(argv[1]) == "roundtrip") return roundtrip(argv[2]);
   if (argc >= 3 && std::string(argv[1]) == "days") return days(argv[2]);
+  if (argc >= 4 && std::string(argv[1]) == "autolineup") return autolineup(argv[2], argv[3]);
   if (argc >= 10 && std::string(argv[1]) == "typed" && std::string(argv[2]) == "remap") return typed("remap", argv[3], argv[4], argv + 5, argv[9]);
   if (argc >= 7 && std::string(argv[1]) == "typed" && std::string(argv[2]) == "normalize") return typed("normalize", argv[3], argv[4], argv + 5, argv[6]);
   if (argc >= 6 && std::string(argv[1]) == "deps") return deps(argv[2], argv[3], argv[4], argv[5]);

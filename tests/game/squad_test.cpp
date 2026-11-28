@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstdio>
 #include "match/match_day.h"
+#include "ml/ml_day.h"
 #include "ml/squad.h"
 
 using namespace pes::ml;
@@ -186,6 +187,22 @@ int main() {
     CHECK(roster_remove(w, club, 0, kRt) && w.dev[0].phase == 0xD && w.dev[0].bucket == 0, "a removed 0x12 player becomes 0xD: %d", w.dev[0].phase);
     CHECK(w.dev[1].phase == 6 && w.dev[1].bucket == 3, "a player who stays is untouched");
     CHECK(!roster_remove(w, club, 2, kRt) && w.dev[2].phase == 1 && w.dev[2].bucket == 1, "a failed removal resets nothing");
+  }
+  {  // 10: Lineup_LinkValue's tie (ML): a player of the user club's squad whose slot 0 is the user club (a user player on call-up)
+    World w;
+    w.players.resize(4);
+    w.dev.resize(4);
+    Team user;
+    user.handle = 0x4000; user.user = true; user.roster = {0, 1};
+    Team nat;
+    nat.handle = 0x10000; nat.national = true; nat.roster = {0, 1, 2};
+    w.teams = {user, nat};
+    w.players[0].team0 = 0x4000;   // tied
+    w.players[1].team0 = 0x8000;   // in the user roster, slot 0 elsewhere: not tied
+    w.players[2].team0 = 0x4000;   // slot 0 the user club, not in its roster: not tied
+    const auto s = pes::ml::sim_team(w, w.teams[1]);
+    CHECK(s.roster[0].user_tied && !s.roster[1].user_tied && !s.roster[2].user_tied, "tie: %d %d %d", s.roster[0].user_tied,
+          s.roster[1].user_tied, s.roster[2].user_tied);
   }
   std::puts(fails ? "FAILED" : "squad ok");
   return fails ? 1 : 0;

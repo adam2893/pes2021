@@ -93,6 +93,6 @@ struct MatchGoalsOut {
 
 // One CPU match. rules.first_* hold the first-leg goals when rules.leg == 1.
 MatchGoalsOut sim_cpu_match(const SimTeam& home, const SimTeam& away, const pes::competition::TieRules& rules,
-                            const pes::team::RatingTables& t, pes::competition::Xorshift128& rng);
+                            const pes::team::RatingTables& t, pes::competition::Xorshift128& rng, bool et_away_goals = false);
 
 }  // namespace pes::match

@@ -325,7 +325,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     for (const Team* side : {h, a})  // an exhibition side without a squad (see fill_exhibition_squad)
       if (side->kind == 0x7B && side->roster.empty() && fill_exhibition_squad(w, t, *w.team_of(side->handle))) ++R.exhibition_squads_filled;
     block(Block::Match, m.record, [&] {
-      const auto out = pes::match::sim_cpu_match(sim_team(w, *h), sim_team(w, *a), m.rules, t.rating, rng);
+      const auto rw = w.reg_words.find(m.reg);  // 0x144ADC450
+      const bool et_away = m.rules.leg == 1 && rw != w.reg_words.end() && (rw->second.w304 >> 6 & 1) &&
+                           !((m.reg == 10 || m.reg == 0x4E) && m.round == 0x35);
+      const auto out = pes::match::sim_cpu_match(sim_team(w, *h), sim_team(w, *a), m.rules, t.rating, rng, et_away);
       m.home_goals = out.goals.home;
       m.away_goals = out.goals.away;
       m.goals = out.goals;

@@ -28,9 +28,15 @@ struct Ctx {
     for (size_t i = 0; i < w.club_ranking.size(); ++i) rank.emplace(w.club_ranking[i], i + 1);
   }
   uint32_t rank_of(uint32_t h) const { const auto it = rank.find(h); return it == rank.end() ? 0xFFFFFFFFu : uint32_t(it->second); }
+  // TieredByRank's tier lists come from Competition_Entries_CollectHandles mode 2 (0x141519300): each entry's id and its base id
+  // (Team_IdFromHandle, id & 0x23FFF), so a club whose variant (id | 0x10000) is in the key is in the tier (key 30 holds the AFC
+  // variants of J1 and K League clubs; probes 62e/62g/62i-62l, under pesemu: private-reference/k9/afc_cuprow).
   bool in_key(int key, uint32_t h) const {
     const auto it = w.entry_keys.find(key);
-    return it != w.entry_keys.end() && std::find(it->second.begin(), it->second.end(), h >> 14) != it->second.end();
+    if (it == w.entry_keys.end()) return false;
+    for (uint32_t id : it->second)
+      if (id == h >> 14 || (id & 0x23FFFu) == h >> 14) return true;
+    return false;
   }
   List key_handles(int key) const {
     List v;
@@ -318,32 +324,10 @@ ContinentalList creation_afc(const World& w, const MlTables& t, pc::Xorshift128&
     List ent;
     if (stored) if (const auto s = stored->find(id); s != stored->end()) ent = s->second;
     if (ent.empty()) if (const auto lt = w.reg_teams.find(id); lt != w.reg_teams.end()) ent = lt->second;
-    // Slot rows of this league's country for reg 15: league places (pos 13+) and cup rows (pos 0).
-    int cups = 0;
-    std::vector<int> cup_regs;
-    for (const auto& q : t.qual_slots)
-      if (const auto* sr = reg_of(w, q.reg); sr && q.target == 15 && area_of(*sr) == area_of(*r) && q.pos == 0) { ++cups; cup_regs.push_back(q.reg); }
+    // Helper57470: the league's slot-row count for qual type 7 (cup rows included), then TieredByRank with tier key 30. The cup rows
+    // need no rule of their own at creation: the cup clubs are in key 30's tier (read 0x141357470, 0x141352830).
     const size_t rows = size_t(rows_for(c, id, 15));
     List got = tiered(c, 2, 7, ent, rows, 30, -1, list, false, {}, step);
-    List winners;
-    // shortcut (fitted, one rule seen on six probes, NOT confirmed by the code read): the game's pos-0 row path gives no club at creation
-    // (Competition_Team_AtPosition 0x1415799E0 -> FUN_1415905F0 needs a runtime result record), yet the cup row of the Japanese and Korean
-    // leagues is filled, after the places, with the first club of the cup's two-club entry key (cup entry key + 1: keys 104, 121) that is
-    // not already placed and not a skipped user club. Replace by the read rule when the source of the cup row is found.
-    for (int cup : cup_regs) {
-      const auto* kr = t.kickoff.find(cup);
-      if (!kr) continue;
-      for (uint32_t h : c.key_handles(kr->key + 1)) {
-        if (c.user_skipped(h) || has(list, h) || has(got, h)) continue;
-        winners.push_back(h);
-        break;
-      }
-    }
-    // A cup row without such a club (the fictional league: no two-club key) is filled by the next club by rank, as before.
-    if (!winners.empty()) {
-      got.resize(rows - std::min(rows, winners.size()));
-      got.insert(got.end(), winners.begin(), winners.end());
-    }
     list.insert(list.end(), got.begin(), got.end());
   }
   // Helper571C0 returns for group 2. Helper54590 builds the halves.

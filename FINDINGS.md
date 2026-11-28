@@ -4034,7 +4034,7 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - D2b: the user-team pass FUN_141328ED0.
 - Tests: `dev_marks_unit` (synthetic: both marks, team test, age, state, user team, mark bits, existing phase) and `dev_marks_probe` (the dump counts above).
 
-- **Status (2026-11-29): pending approval.** The port moves the C2 gates: the first difference is the S2021 season build's dev_bytes, then 203 of 361 state rows and 4,394 of 5,194 metric rows; February 2022 rostered 16040 -> 16025, free pool 1219 -> 1234; winter new loans 202 -> 192 (private-reference/s1b/d13/gate_diff.md). The dumps show that the game marks these veterans and C2 does not. Branch `s1b-pending-d13` holds the change; it is not merged.
+- **Status (2026-11-29): approved and merged to master (combined audit below); was pending approval.** The port moves the C2 gates: the first difference is the S2021 season build's dev_bytes, then 203 of 361 state rows and 4,394 of 5,194 metric rows; February 2022 rostered 16040 -> 16025, free pool 1219 -> 1234; winter new loans 202 -> 192 (private-reference/s1b/d13/gate_diff.md). The dumps show that the game marks these veterans and C2 does not. Branch `s1b-pending-d13` holds the change; it is not merged.
 
 ## 2026-11-29: S1b D2a, the phase and bucket update after a daily development step (Track C, static read plus oracle)
 
@@ -4050,7 +4050,7 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - The one user-club record that moves (probe 40 span 1, bucket 2 to 3) is the user team's pass `FUN_141328ED0` (D2b, not ported), so it is not compared.
 - **Draw chain:** chained-day totals are unchanged (probe 38: 2 of 3; probe 40: 15 of 19), because each span starts from its own dump. Over several days the new phases change the sample's Below(4)/Below(3) draws, which the gates measure.
 
-- **Status (2026-11-29): pending approval.** Branch `s1b-pending-d2a` (36b5ce0), stacked on `s1b-pending-d13`. The gates move from S2020.end on: draw share 0.234 -> 0.230; at the 2021 switch, renewals 3497 -> 3515 and regens 485 -> 495 (private-reference/s1b/d2a/gate_diff.md). Not merged.
+- **Status (2026-11-29): approved and merged to master (combined audit below); was pending approval.** Branch `s1b-pending-d2a` (36b5ce0), stacked on `s1b-pending-d13`. The gates move from S2020.end on: draw share 0.234 -> 0.230; at the 2021 switch, renewals 3497 -> 3515 and regens 485 -> 495 (private-reference/s1b/d2a/gate_diff.md). Not merged.
 
 ## 2026-11-29: S1b match sim: a user player on call-up gets a low link value in his national team's lineup (Track C, oracle plus static read)
 
@@ -4092,7 +4092,7 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   52 records return 1 in each dump. **confirmed** (function level).
 - **Port:** `competition::extra_time(..., bool et_away_goals)` and `match::sim_cpu_match(..., et_away_goals)`. `run_day` derives the flag from the match and its regulation, so `TieRules` and the World state are unchanged. Unit case in `match_sim_test`.
 - **Not checked:** no logged extra time in a leg-1 tie with level extra-time goals, so the chain effect is unobserved.
-- **Status (2026-11-29): pending approval.** It moves the C2 gates from S2022.end on: league-like draw share 0.234 -> 0.241 (a leg-1 tie won on extra-time away goals has level total goals); 130 of 360 state rows and 1,575 of 5,193 metric rows differ (private-reference/s1b/c31/gate_diff.md). Branch `s1b-pending-c31`, not merged.
+- **Status (2026-11-29): approved and merged to master (combined audit below); was pending approval.** It moves the C2 gates from S2022.end on: league-like draw share 0.234 -> 0.241 (a leg-1 tie won on extra-time away goals has level total goals); 130 of 360 state rows and 1,575 of 5,193 metric rows differ (private-reference/s1b/c31/gate_diff.md). Branch `s1b-pending-c31`, not merged.
 
 ## 2026-11-29: S1b C25, 0x144AF18E0 is the Club World Cup entrant append, not next year's regs 8, 9 and 15 (Track C, static read)
 
@@ -4142,5 +4142,27 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
 - **Port:** `detail::knockout_round_drawn` is used by both `day_knockout_draws` and `day_brackets`. Reg 4 is now in the bracket fill.
   - Checks in `ml_knockouts_test`: the table, plus both probe 40 finals. The knockout-related ctests pass 9 of 9, and the full ctest 98 of 98.
   - The gates move: the season 2020 end has ko draws 7 -> 5 and bracket fills 21 -> 23, then the generator shifts; 228 of 360 state rows differ (`private-reference/s1b/c4/gate_diff.md`).
-  - **Pending approval:** branch `s1b-pending-c4` (29e3e0f).
+  - **Approved and merged** (branch `s1b-pending-c4`, 29e3e0f).
 - **C3, the season-end draw (event 0x38, probe 40 day 174):** reg 2's list is the same in dumps 13 (day 174) and 14 (day 175), and next_entrants holds no reg 2 list. So the 16-club shuffle leaves no EditData trace that the probes show. The draws-only model reproduces every observed state. **probable**. The list's consumer (a runtime season object) is not read; no port change.
+
+## 2026-11-29: S1b, fixed-address stores into .impdata inside allowlisted relocated ordinary bodies (Track C tooling, static)
+
+- **Correction:** 0x15B043C13 and 0x15B8C6059 are inside `.impdata` (which ends at 0x15B95194F), not above the image as the 2026-11-28 C25 note said. **confirmed** (PE section table).
+- **Scan (`private-reference/s1b/stores/scan_stores.py`, read-only):** of the 1,545 bodies in `db/relocated_ordinary.tsv`, the instructions with a statically resolvable absolute write target number 460: 403 go to `.data`, 57 go to fixed `.impdata` addresses (57 bodies, 1 each), none elsewhere. The 57 use `mov`, `xchg`, `add`, `sub`, `and`, `xor` on about 20 distinct addresses (0x15B8C6059 in 10 bodies, others in up to 6). MSVC does not emit such stores into a code section. **confirmed** (count); origin **probable** protector-inserted junk.
+- **Liveness (`liveness.py`, CFG within the body; calls read rcx/rdx/r8/r9 and clobber volatiles; ret and tail jumps read rax and the non-volatile registers):**
+  - The register an `xchg` loads and the flags an ALU form sets are dead on every path in 57 of 57 stores.
+  - 32 plain loads read these addresses. Every loaded register is dead or reaches only another store of this set, which is itself dead (32 of 32).
+  - So no value from these addresses reaches game state, registers or flags that ordinary code uses. **probable**: the analysis is per body and does not model aliasing through computed pointers into `.impdata`.
+- **Consequence:** executing these bodies in pesemu performs no protector logic; the stores only write pesemu's own copy of `.impdata`. Function-level oracle results that depend on them (0x14475D910 shuffle, 0x144ADC450, 0x144AF18E0) match game captures. The allowlist and its classifier are unchanged. A guard that would fail closed if such a value ever became live is not added (no case exists).
+
+## 2026-11-29: S1b, the four approved ports merged; combined regression audit; baseline C3 (Track C)
+
+- **Merged (user approval 2026-11-29):** `s1b-pending-d13` (D1 mark branch, D3 youth reset), `s1b-pending-d2a` (phase and bucket update after a daily step), `s1b-pending-c31` (extra-time leg-1 away goals), `s1b-pending-c4` (knockout next-round table; CL/EL finals are bracket fills).
+- **Gates:** ctest 100/100; five-season audit exit 0. 227 of 360 state rows and 4,471 of 5,189 metric rows differ from C2. **confirmed** (run).
+- **Combined effect:**
+  - Per-season draw share moves from 0.233..0.238 (C2) to 0.231..0.239, and goals per match stay 2.37..2.40. That is within C2's own season-to-season spread.
+  - Squads under 18 stay 0 at every checkpoint, and clubs and records are unchanged.
+  - C2's single `club_roster_below_18` issue (switch 2024) no longer occurs.
+  - No new issue kind appears, and no counter leaves the C2 range.
+- **Baseline:** the merged result is pinned as C3 (`private-reference/remediation/*_c3*`, `gates.sh` compares against it). Details: `private-reference/s1b/gate_diff_combined.md`.
+- **Not verified:** no chained multi-season comparison against a game capture. The audit shows how far the model moves, not that the game moves the same way.

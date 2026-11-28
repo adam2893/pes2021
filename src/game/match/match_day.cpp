@@ -308,6 +308,9 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
   }
   const size_t sorted_from = count;  // 0x14150287F: the qsorts start after the entries placed so far (11 in mode 3)
   for (int round = 0; count < n; ++round) {
+    // A round that adds nothing while every slot's pick count is already within the round changes no state but `round`, so every later
+    // round adds nothing too and the game's loop would never end (a team without formation positions: every slot skipped). Stop there.
+    const size_t count_before = count;
     for (size_t k = 0; k < 11 && count < n; ++k) {
       int p = team.pos[k];
       if (p < 0 || p >= 13) continue;
@@ -333,6 +336,7 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
       if (g < 3) ++grp[g];
       if (cand >= 0) used[size_t(cand)] = true;
     }
+    if (count == count_before && *std::max_element(picks.begin(), picks.end()) <= round) break;
   }
   if (sorted_from < size_t(cap)) {
     auto less = [](const Entry& a, const Entry& b) {

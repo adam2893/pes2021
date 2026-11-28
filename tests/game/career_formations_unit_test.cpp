@@ -66,6 +66,18 @@ int main() {
     for (int k = 22; k < 40; ++k) empty_tail = empty_tail && s[size_t(k)] == -1;
     CHECK(twins && empty_tail);
   }
+  // Regression (2026-11-28, a 9-hour hang): a team without formation positions (every slot code out of range, as an Original Lineup user
+  // club before its positions were set) must not loop forever in the bench rounds. It returns, and no player is placed twice.
+  {
+    match::SimTeam np = tw;
+    np.pos.fill(0xFF);
+    const auto s = match::auto_lineup_slots(np, rt, 0x17);
+    std::vector<int> seen(np.roster.size(), 0);
+    for (int x : s) if (x >= 0 && size_t(x) < seen.size()) ++seen[size_t(x)];
+    bool at_most_once = true;
+    for (int c : seen) at_most_once = at_most_once && c <= 1;
+    CHECK(at_most_once);
+  }
   // Mode 1 against mode 3 (synthetic; empty rating tables, so every position rating with condition != 2 clamps to 40 and the variant
   // totals S, cond, reg, F are equal unless a test sets them). Formation codes 1..11 (no goalkeeper slot), players 0-9 locked in slots
   // 0-9 and scored below the two candidates (no flag at code 11, condition 0); slot 10 (code 11, flag getter 2) is open. Candidates A

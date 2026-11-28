@@ -3837,3 +3837,68 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - +0x598 is -1 in every record.
 - **Shortcuts**: regulation +0x310's fee factor is taken as 1 (both 9-bit fields hold 100 in all 199 regulations of probes 62, 62b and 62c). The user club as seller and the loan path's execution are reported, not run (neither occurs on the three probes).
 - **Still open for probe 62b**: the January BuildSeason itself (S1, the match table, the regulation lists). It needs RunMLSteps' keys 1, 2 and 4 (`Competition_Season_YearTurnStepA` with key 1, `Competition_Season_Dec31StepA` with key 2, `Competition_Season_Dec31StepB` with key 4). The constructor's K6 build has only the 1 July keys 0 and 3. Probe 62e logs that build (StoreEntrants, every draw, both dumps).
+
+## 2026-11-28: K9 January creation build exact; probe 62b exact end to end (Track C, VM plus offline)
+
+- **Probes 62e to 62l** (`private-reference/probe62e`..`62l`, user-run 2026-11-28; generators `gen62X.py`, probe 59's BuildSeason logging: StoreEntrants calls, every Below and Next, S0, S1, both dumps):
+  - January creations: 62e, 62g and 62i (Original Lineup: Wuhan Zall, Guangzhou Evergrande, and Melbourne Victory placed in the Chinese league); 62j, 62k and 62l (Club Team Lineup: Wuhan, Guangzhou, Flamengo). Each logged keys 1, 2, 4.
+  - July creations with special clubs: 62f (Racing Club) and 62h (Alianza Lima, kind 0x49, placed in the Argentinian league). Each logged keys 0, 3.
+  - **confirmed** (capture).
+- **What changed** (`season_creation_january` test over all eight):
+  - **Event keys.** `ml::creation_event_keys` takes the season events (exe 0x14298CA30, now `MlTables::season_events`) due on the creation day: day 0 gives 1, 2, 4 and day 181 gives 0, 3 (8 of 8 logged vectors). **probable**: the table rule; the driver's filter is not read.
+  - **Steps.** `creation_entrants` runs RunMLSteps' steps per key (read, 0x141367290):
+    - keys 0 and 1: `Competition_Season_YearTurnStepA` (confederation 1);
+    - keys 2 and 3: `Competition_Season_Dec31StepA` (5);
+    - key 4: `Competition_Season_Dec31StepB` (2);
+    - key 2 adds the Libertadores, plus reg 106 in 2020;
+    - key 4 adds the AFC (`Competition_Afc_BuildCreationList`), because `Competition_Season_UseResultsFor` is false at creation.
+  - **StoreEntrants' split, read (disassembly 0x14135BDE9).** When the store's mode is set:
+    - a type-2 regulation gives each child (`Competition_Regulation_GetChildIds`, +0x76) an equal slice;
+    - a type-5 aggregate gives each child its whole list (regs 51 and 119 into 166/167 and 168/169).
+    This replaces the hand-written reg-2 pairs; probes 58 to 60 are unchanged.
+  - **Libertadores and AFC lists** (`ml/creation_continental.{h,cpp}`, porter; BuildByKind types 3 and 4, the AFC builder, the association limits, the deals). Regs 9, 8 and 15 and every child list are exact on all six January probes, with the draw counts as logged.
+    - One rule is a fit, not read, and marked as a shortcut: the AFC league pick of a country with a cup row takes the first unplaced club of the cup's two-club entry key (kickoff key + 1: keys 104 and 121). **probable** (fit on six probes). TieredByRank's AFC tier key is the constant 30, so it is not the source.
+  - **Reg 106** (`Competition_Reg106_BuildCreationList`, read; its eligibility and entry key are relocated ordinary bodies): exact on six of six. **confirmed** (capture) over a read rule.
+  - **Fixture dates.** Cases 3 (ids 8 to 10, 76 to 78: legs, groups, knockout with the mode filter), 4 (ids 15, 16) and 35 (id 106) are now ported, read from `Competition_Calendar_DatesReg10`, `DatesReg16` and case 0x6A of `Competition_Calendar_GetRoundDates`. A 1 January creation dates its fixtures from 1 January of the year. AFC groups are filed in `group_stage_matches` kind 2 order (measured on probe 38, and equal on the six probes; the builder itself is not read).
+- **Results**:
+  - 6 of 8 probes exact through the whole build: every store, S1, and every match record (the 366th day row excepted as before).
+  - The two others are the Original Lineup user club holding a super-cup place (62g reg 132, 62f reg 92: the unported refill, reported by `original_lineup_unported`).
+  - **Probe 62b (`OL_PROBE=62b OL_CLUB=4095 original_lineup_test`) is exact end to end**: BuildSeason entry, S0, finance, the build and S1. Probe 62 is unchanged.
+- **Relocated ordinary functions** (feasibility check `private-reference/k9/protected_feasibility.md`, user decision 2026-11-28):
+  - The `.impdata` bodies met here are `ordinary` in the `relocated` table: plain compiled code that ghidra_batch decompiles when given the body address.
+  - Runtime return addresses in probes 30, 42 and 51 fall right after calls in the file image's bodies, so they run as stored. **probable**.
+  - The earlier "not read, protected" notes on 0x144ACACE0 (start_type.h), 0x144B39840 and 0x1447E9090 were a habit, not a rule. CLAUDE.md now says so.
+  - Bodies the protector mutated, such as 0x144B22560 behind `Calendar_IsAugustStart`, stay out of scope.
+
+## 2026-11-28: K9 constructor exact on all eleven captured careers; the user club's own MapTeam call ported (Track C, offline)
+
+- **What changed:**
+  - **The user club's MapTeam call (read, `Competition_MLSetup_BuildTeams` 0x14126C8E3).** After `MapAllTeams`, BuildTeams walks the mapped records and compares each handle's id bits (`& 0xFFFFC000`, so the exact id, not the base id) with the user club's handle (`EditData_FindTeamByKind`). When none matches, it maps the user club there, before the extra-team list. `ml::club_record_order` takes the user id for this step, and `ml_club_records`, `ml_team_records`, `career_clubs`, `career_team_files` and `rank_career_clubs` pass it through. The default 0 leaves every other caller unchanged. The call's gate (`GameMode_GetKind` == 10 with EditData +0x17893F5 clear skips it) is not ported. A Master League career passes it: the user club is mapped on probe 62h.
+  - The super-cup refill (`StoreSuperCupsFromKeys`, `FixUpA`/`FixUpB`, `FillFromRanked`) and the special-kind branches of `SwapUserClubDivision` (0x141262300) are ported as read in the entries above. Super cup 88, which has no source record, reports an issue instead of reading the caller's stack. No captured career reaches it.
+  - `original_lineup_test` accepts Club Team Lineup dumps (`OL_PROBE`/`OL_CLUB`). `career_population_test`'s special-kind case now expects branch A.
+- **Evidence:**
+  - Each career is checked at BuildSeason entry (every constructed field, then the finance block), on S0, on the build's fields at BuildSeason return, and on S1.
+  - Result: 0 fields differ, finance equal, S0 and S1 equal, 0 built fields differ. This holds for all eleven careers:
+    - probe 62 (Arsenal 101);
+    - 62b and 62e (Wuhan Zall 4095);
+    - 62f (Racing Club 1237);
+    - 62g (Guangzhou Evergrande 310);
+    - 62h (Alianza Lima 2287, kind 0x49, placed in the Argentinian league);
+    - 62i (Melbourne Victory 69703, placed in the Chinese league);
+    - 62j, 62k and 62l (Club Team Lineup: Wuhan 4095, Guangzhou 310, Flamengo 1248).
+  - The constructor raised no issues on any of them.
+  - On 62h the user club now sits at record 480, after the 480 regulation-list teams and before the extra-key blocks (502 before the fix). The record order, the club ranking and the handles in the regulation and match lists follow from it. **confirmed** (capture, 62h and 62i) over a read rule.
+- **Not reached by any captured career (still reported as issues, not ported):**
+  - the club pass's user-club offer branch (`FUN_14151F330`, the user side of the offer check);
+  - `MLTransfer_PostUserMove`;
+  - ContractLength's user rule;
+  - AddToTeam's rule for a state-3 player who joins from no club;
+  - the removal of a loaned player from his owner's squad.
+  None of the six January careers made a creation-day offer to or from the user club. A port needs a career whose creation-day pass reaches one of these; none is known.
+- **K9 residual shortcuts (kept, marked in code):**
+  - the AFC cup-row league pick (a fit over six probes, **probable**);
+  - `MLSetup_CapState3Players`' cap (more than 40 state-3 players);
+  - FUN_141352020's short-list fill;
+  - the extra list's EditData +0x1789468 skip and its variant ranking (0x1428BFB30);
+  - BuildTeams' game-mode gate.
+  None applies to the captured careers.

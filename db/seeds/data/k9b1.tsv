@@ -4,3 +4,4 @@
 0x1427ed580	table	ComAgent_ContractYearsByAge	probable	no	3 x {min, max} bytes by age class (<= 23, 24..29, >= 30): {1,3} {3,5} {1,2}; ComAgent_ContractLength adds min + Below(max - min + 1)
 0x1425a3590	const	ComAgent_FeeLimitScale	probable	no	float 1.1: FUN_140F2D1D0's limit = team +0x648 x this
 0x1427e7b30	const	Transfer_FeeClampScale	probable	no	double 1.1: Transfer_OfferFee clamps a fee within this of the buyer's +0x598 to it
+0x14135bde9	site	Competition_Season_StoreEntrants@SplitOnlyWithMode	probable	no	MOVZX EDI,[RBP+0x7F] (the mode argument); TEST, JZ past the child split: a store without the mode splits nothing (probe 58/59 regs 3 and 5 children empty; 2026-11-28)

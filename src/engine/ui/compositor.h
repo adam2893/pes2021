@@ -1,0 +1,61 @@
+// Software compositor for one AFP movie frame (portable, no GPU). Draws plates (TXDT texture crops), GE2D shapes
+// and nested clips in depth order with the accumulated 2x3 matrix and colour transform. Rules and labels:
+// - matrix: x' = sx*u + rc*v + x, y' = rb*u + sy*v + y, child matrix applied first (probable, SWF analogy);
+// - colour: c' = c*mul/255 + add, alpha' = alpha*mul_a/255; nesting composes child first (probable);
+// - plate: plate units are half texels with a one-unit border; the sprite is the texel rectangle
+//   ((x0-1)/2, (y0-1)/2)-((x1+1)/2, (y1+1)/2) drawn 1 texel = 1 stage px from the local origin (probable: the six
+//   areafillBg tiles then tile their 24x12 texture exactly and scale 320 x 6 px = 1920; units past the texture width
+//   rule out plain texels; the night-1/2 prototype drew plates at twice this size);
+// - a character id resolves to a clip of the movie, else to a plate whose name matches the 0x83 name ('-' read as '_')
+//   in the package or an external package (confirmed 32 of 32 for topModeSelectDMMBg), else to a GE2D shape;
+// - shapes with colour alpha 0 are invisible layout rectangles (probable) and are not drawn;
+// - every clip has its own playhead: a child's age = its parent's age - its birth frame; looped, or clamped to the
+//   last frame (guess, SWF behaviour; frame scripts are not decoded, so stop and goto actions are ignored).
+#pragma once
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "formats/afp/afp.h"
+#include "formats/afp/movie.h"
+
+namespace pes::ui {
+
+struct Canvas {
+  int w = 0, h = 0;
+  std::vector<float> rgba;   // straight alpha, 0..1
+  std::vector<uint8_t> rgba8() const;
+};
+
+struct RenderStats {
+  int plates = 0, shapes = 0, clips = 0, hidden_shapes = 0, unresolved = 0, slots = 0;
+};
+
+// A movie drawn in place of a named instance (bit 5 name). The menus place named 100x100 hidden-rectangle clips
+// whose scale x 100 equals a sub-movie's stage size (topMenuIcon 1.26 -> 126x126, tileSubChoice 4.86 x 0.6 ->
+// 486x60); which movie fills which name is not in the file (`dmmFooter` -> `topModeSelectDMM_footer`, `bg_vi` ->
+// another package), so the caller supplies the binding (guess: the game's C++ menu node does it).
+struct Slot {
+  const afp::Package* pkg = nullptr;
+  std::string movie;
+  std::vector<const afp::Package*> external;
+};
+
+struct RenderOptions {
+  uint32_t frame = 0;
+  bool loop = true;          // clips without a stop rule loop (true) or hold their last frame
+  // Frame scripts are not decoded. With stop_action = k >= 0, a clip that has table-1 action entries stops at its
+  // (k+1)-th action frame (or its last one if it has fewer) instead of looping (guess: action frames are mostly odd,
+  // "animate then stop"; k = 0 is the pre-intro state, k = 1 the state after the intro on topModeSelectDMM).
+  int stop_action = -1;
+  double scale = 1;          // output pixels per stage pixel
+  std::vector<const afp::Package*> external;   // packages searched for plates by name
+  std::map<std::string, Slot> slots;   // instance name -> movie
+  bool stage_background = false;   // fill with the authoring stage colour (+0x1c, ARGB) instead of transparent
+};
+
+// Throws afp::Error on malformed data. The canvas starts transparent (or the stage colour, see RenderOptions).
+Canvas render_movie(const afp::Package& pkg, const afp::Movie& movie, const RenderOptions& opt, RenderStats* stats = nullptr);
+
+}  // namespace pes::ui

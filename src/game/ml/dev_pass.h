@@ -45,6 +45,13 @@ uint8_t phase_progress_mark(const pes::team::DevTables& t, int phase, int level)
 // applying the marks before the sample gives the game's draws. Returns the number of records marked.
 size_t apply_sample_marks(World& w, const pes::team::DevTables& t);
 
+// ML_PlayerDevelopment_DailySample after a step (0x141328230, disassembly 0x14132899B-0x141328A40, read 2026-11-29): with the new
+// pairs and progress stored, PlayerDev_NextPhase(record, 0, 0) (EDX = R8D = 0: the gates run with team flag 0, so phases 1, 2,
+// 13-17, 20 and 21 fail them, and 0x12/0x13 need progress 0xFF, which a step cannot reach) is ml::next_phase. A result in 1..0x16
+// becomes the phase, with bucket FUN_141537D80 (dev_bucket); otherwise a current phase in 1..0x16 whose bucket flag (+0x27,
+// FUN_14153CC90) is set takes dev_bucket when it differs. No draws.
+void phase_after_step(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t);
+
 // PlayerDev_SetSpecialPhase with the own-phase call's arguments (level 1, copy 1, minus 1): the phase row's pair scores written over the
 // record's, progress = the mark of level 1 minus 1, then the phase becomes the first candidate of the highest category (PhaseCandidates
 // on the record with phase 0) with bucket 3, or 0 with bucket 0 when there is none (bucket 0 also when the row's bucket flag is clear).

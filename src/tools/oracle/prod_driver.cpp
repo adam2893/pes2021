@@ -518,6 +518,24 @@ int devphase(const char* exe, const char* cases) {
   return 0;
 }
 
+// oracle_prod devstep <exe> <cases.txt>: per line the six development bytes +0x150..+0x155 and the bucket (+0x140 >> 30) as hex -> "phase
+// bucket" after production ml::phase_after_step (the daily sample's NextPhase(p, 0, 0) and bucket update).
+int devstep(const char* exe, const char* cases) {
+  const auto t = pes::platform::read_ml_tables(exe);
+  std::ifstream in(cases);
+  for (std::string h; in >> h;) {
+    auto byte = [&](size_t k) { return uint8_t(std::stoul(h.substr(2 * k, 2), nullptr, 16)); };
+    pes::team::DevSamplePlayer d;
+    d.phase = byte(0);
+    for (size_t k = 0; k < 4; ++k) d.pairs[k] = int8_t(byte(1 + k));
+    d.progress = byte(5);
+    d.bucket = byte(6);
+    pes::ml::phase_after_step(d, t.dev);
+    std::printf("%d %d\n", d.phase, d.bucket);
+  }
+  return 0;
+}
+
 // oracle_prod progress <cases.txt>: per line "fame all_max all_min team_max team_min f30 skill age" (decimal) -> the progress byte of
 // production ml::compute_progress.
 int progress(const char* cases) {
@@ -546,6 +564,7 @@ int main(int argc, char** argv) {
   if (argc >= 4 && std::string(argv[1]) == "devpass") return devpass(argv[2], argv[3]);
   if (argc >= 3 && std::string(argv[1]) == "progress") return progress(argv[2]);
   if (argc >= 4 && std::string(argv[1]) == "devphase") return devphase(argv[2], argv[3]);
+  if (argc >= 4 && std::string(argv[1]) == "devstep") return devstep(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "importance") return importance(argv[2], argv[3], argv[4]);
   if (argc >= 4 && std::string(argv[1]) == "fieldscan") return fieldscan(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "seed") return seed(argv[2], argv[3], argv[4], argc >= 6 ? std::stoull(argv[5], nullptr, 16) : 0xFFFFFFFFull);

@@ -281,6 +281,7 @@ static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
 struct Totals {
   int spans = 0, order_ok = 0, free_order_ok = 0, free_italy = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, um = 0, um_ok = 0, mor = 0, mor_ok = 0, chain_n = 0, chain_ok = 0, chain2_ok = 0;
   int m_user_ok = 0, m_user = 0, m_cpu_ok = 0, m_cpu = 0, m_unlogged = 0;
+  int ph_n = 0, ph_ok = 0, ph_shown = 0, ph_user = 0;
   int weekly = 0, weekly_ok = 0, weekly_alt = 0, dev = 0, dev_ok = 0, cond = 0, cond_ok = 0, boost = 0, boost_ok = 0;
   long lv_ok = 0, lv_all = 0;
 };
@@ -380,6 +381,22 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
       T.dev_ok += ok;
       std::snprintf(buf, sizeof buf, "; dev %zu %s", r.want[Block::DevSample].size(), ok ? "exact" : "DIFF");
       rep += buf;
+      // S1b D2a: phase and bucket after the day against dump n+1, over the records whose pair (phase, bucket) moves in the model or
+      // in the game (the daily sample's NextPhase(p, 0, 0) and bucket update, ml::phase_after_step)
+      if (!B.empty()) {
+        const auto w0 = pes::platform::load_ml_world(A), w1 = pes::platform::load_ml_world(B);
+        for (size_t i = 0; i < w0.dev.size() && i < w1.dev.size() && i < r.world.dev.size(); ++i) {
+          const auto& a = w0.dev[i]; const auto& g = w1.dev[i]; const auto& m = r.world.dev[i];
+          const bool moved = a.phase != g.phase || a.bucket != g.bucket || a.phase != m.phase || a.bucket != m.bucket;
+          if (!moved || w0.players[i].id30 != w1.players[i].id30) continue;
+          if (a.user_club) { ++T.ph_user; continue; }  // the user team's pass FUN_141328ED0 (S1b D2b) is not ported
+          ++T.ph_n;
+          const bool e = m.phase == g.phase && m.bucket == g.bucket;
+          T.ph_ok += e;
+          if (!e && T.ph_shown++ < 6)
+            std::printf("  span %zu record %zu%s: phase/bucket %d/%d -> game %d/%d, model %d/%d\n", n, i, a.user_club ? " (user club)" : "", a.phase, a.bucket, g.phase, g.bucket, m.phase, m.bucket);
+        }
+      }
     }
     if (r.want.count(Block::MonthPass)) {
       ++T.mor;
@@ -545,6 +562,9 @@ int main() {
   line("probe 38", a);
   line("probe 40", b);
   std::printf("user-match pass: probe 38 %d of %d, probe 40 %d of %d spans exact\n", a.um_ok, a.um, b.um_ok, b.um);
+  std::printf("dev phase/bucket vs dump n+1 (records that move, CPU clubs): probe 38 %d of %d, probe 40 %d of %d (user club not compared: %d, %d)\n",
+              a.ph_ok, a.ph_n, b.ph_ok, b.ph_n, a.ph_user, b.ph_user);
+  CHECK(a.ph_ok == a.ph_n && b.ph_ok == b.ph_n && b.ph_n > 0);
   CHECK(a.um_ok == a.um && b.um_ok == b.um && a.um + b.um > 0);
   CHECK(a.spans == 3 && b.spans == 19);
   CHECK(a.order_ok == a.spans && b.order_ok == b.spans);

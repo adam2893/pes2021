@@ -391,8 +391,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     apply_sample_marks(w, t.dev);  // the sample scan's mark branch (dev_pass.h); no draws
     for (const auto& s : pes::team::daily_dev_sample(w.dev, t.dev, t.rating, rng)) {
       w.dev[s.index].progress = s.progress;
-      if (s.stepped)  // a step also writes the record bytes (+0x151..+0x154)
+      if (s.stepped) {  // a step also writes the record bytes (+0x151..+0x154), then PlayerDev_NextPhase(p, 0, 0) and the bucket
         for (size_t k = 0; k < 4; ++k) w.dev[s.index].pairs[k] = int8_t(s.record[k]);
+        phase_after_step(w.dev[s.index], t.dev);
+      }
       R.dev_stepped += s.stepped;
     }
   });

@@ -107,6 +107,18 @@ size_t apply_sample_marks(World& w, const pes::team::DevTables& t) {
   return n;
 }
 
+void phase_after_step(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t) {
+  DevBytes b = bytes_of(d);
+  const int n = next_phase(b, t);
+  if (n >= 1 && n <= 0x16) {
+    d.phase = n;
+    b.phase = n;
+    d.bucket = dev_bucket(b, t);
+  } else if (d.phase >= 1 && d.phase <= 0x16 && phase_bucket_flag(t, d.phase)) {
+    d.bucket = dev_bucket(b, t);
+  }
+}
+
 void set_special_phase(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t, int phase, int level, bool copy, bool minus1) {
   const int ph = phase;
   if (ph < 0 || ph >= kPhases) return;

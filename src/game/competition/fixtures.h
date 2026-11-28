@@ -69,7 +69,7 @@ struct DateCaseData {
 };
 
 // Fixture date list for regulation `id` (1..175) taking the case `date_case` the game's id-to-case byte table gives it.
-// Ported cases: 1, 2, 5, 6, 7, 8, 9, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43, 47, 51, 54, 57, 58, 59, 60, 61, 62 (empty).
+// Ported cases: 1, 2, 3 (ids 8 to 10, 76 to 78), 4 (ids 15, 16), 35 (id 106), 5, 6, 7, 8, 9, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43, 47, 51, 54, 57, 58, 59, 60, 61, 62 (empty).
 // Cases 7, 9, 23, 24, 33, 40, 41, 58 to 61 (the calendar-year leagues, cups and super cups, ids 29 to 31, 54, 55, 67, 68, 97, 126 to 132, 163 to 169) are read from the
 // decompile only (probable): their lists are checked against the game's records in ml_year_build.
 // nullopt for any other case. fidelity: exact against the 58 captured lists (tests/behaviour/competition).

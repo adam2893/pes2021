@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/season_refile.cpp src/game/ml/season_lists.cpp src/game/ml/season_creation.cpp src/game/ml/creation_entrants.cpp src/game/ml/fixture_records.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp src/game/ml/career_formations.cpp src/game/ml/entry_table.cpp src/game/ml/regulation_table.cpp src/game/ml/venue_table.cpp src/game/ml/regulation_setup.cpp src/game/ml/regulation_queries.cpp src/game/ml/date.cpp src/game/ml/career_contracts.cpp src/game/ml/squad_meter.cpp src/game/ml/calendar_fill.cpp src/game/ml/dev_phase.cpp src/game/ml/dev_pass.cpp src/game/ml/career_growth.cpp src/game/ml/creation_job.cpp src/game/ml/national_squads.cpp src/game/ml/start_type.cpp src/game/scout/club_plan.cpp src/game/scout/squad_mix.cpp src/game/scout/search_layers.cpp src/game/scout/club_pass.cpp
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/ml_day.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/season_refile.cpp src/game/ml/season_lists.cpp src/game/ml/season_creation.cpp src/game/ml/creation_entrants.cpp src/game/ml/creation_continental.cpp src/game/ml/fixture_records.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp src/game/ml/career_formations.cpp src/game/ml/entry_table.cpp src/game/ml/regulation_table.cpp src/game/ml/venue_table.cpp src/game/ml/regulation_setup.cpp src/game/ml/regulation_queries.cpp src/game/ml/date.cpp src/game/ml/career_contracts.cpp src/game/ml/squad_meter.cpp src/game/ml/calendar_fill.cpp src/game/ml/dev_phase.cpp src/game/ml/dev_pass.cpp src/game/ml/career_growth.cpp src/game/ml/creation_job.cpp src/game/ml/national_squads.cpp src/game/ml/start_type.cpp src/game/scout/club_plan.cpp src/game/scout/squad_mix.cpp src/game/scout/search_layers.cpp src/game/scout/club_pass.cpp
  src/game/scout/player_search.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
@@ -71,6 +71,10 @@ add_test(NAME fixtures COMMAND fixtures_test ${CMAKE_SOURCE_DIR}/tests/behaviour
 # Every address cited in FINDINGS.md has a name or a skip reason (skips with 77 when the db is not built).
 add_test(NAME names_cover_findings COMMAND python3 -I ${CMAKE_SOURCE_DIR}/src/tools/check_names.py ${CMAKE_SOURCE_DIR})
 set_tests_properties(names_cover_findings PROPERTIES SKIP_RETURN_CODE 77)
+# Emulation oracle: allowlisted ordinary relocated bodies run, all other .impdata is refused (skips with 77 without the exe or the venv).
+set(PESRECOMP_PY "/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp/.venv/bin/python" CACHE FILEPATH "pesrecomp venv python (capstone, unicorn)")
+add_test(NAME pesemu_relocated COMMAND sh -c "[ -x \"$0\" ] || exit 77; exec \"$0\" -I \"$1\"" ${PESRECOMP_PY} ${CMAKE_SOURCE_DIR}/tests/tools/pesemu_relocated_test.py)
+set_tests_properties(pesemu_relocated PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600 LABELS naming)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   # No system SDL3 for iOS: build the same release brew ships on macOS, statically.
@@ -260,6 +264,11 @@ add_executable(season_creation_test tests/game/season_creation_test.cpp src/plat
 target_include_directories(season_creation_test PRIVATE src/platform)
 target_link_libraries(season_creation_test PRIVATE pes_game pes_engine)
 add_test(NAME season_creation COMMAND season_creation_test)
+add_executable(season_creation_january_test tests/game/season_creation_january_test.cpp src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp)
+target_include_directories(season_creation_january_test PRIVATE src/platform)
+target_link_libraries(season_creation_january_test PRIVATE pes_game pes_engine)
+add_test(NAME season_creation_january COMMAND season_creation_january_test)
+set_tests_properties(season_creation_january PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
 set_tests_properties(season_creation PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(fixture_records_test tests/game/fixture_records_test.cpp src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp)
 target_include_directories(fixture_records_test PRIVATE src/platform)
@@ -276,6 +285,11 @@ target_include_directories(creation_entrants_test PRIVATE src/platform)
 target_link_libraries(creation_entrants_test PRIVATE pes_game pes_engine)
 add_test(NAME creation_entrants COMMAND creation_entrants_test)
 set_tests_properties(creation_entrants PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
+add_executable(creation_continental_test tests/game/creation_continental_test.cpp src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp)
+target_include_directories(creation_continental_test PRIVATE src/platform)
+target_link_libraries(creation_continental_test PRIVATE pes_game pes_engine)
+add_test(NAME creation_continental COMMAND creation_continental_test)
+set_tests_properties(creation_continental PROPERTIES SKIP_RETURN_CODE 77 LABELS game TIMEOUT 600)
 add_executable(regulation_setup_unit_test tests/game/regulation_setup_unit_test.cpp)
 target_link_libraries(regulation_setup_unit_test PRIVATE pes_game pes_engine)
 add_test(NAME regulation_setup_unit COMMAND regulation_setup_unit_test)

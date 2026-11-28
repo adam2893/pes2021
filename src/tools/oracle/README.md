@@ -33,7 +33,15 @@ for VM captures. Chain-level questions (what state a function actually saw in th
 - Imports are stubs. `memset`, `memcpy`, `memmove` and `memcmp` are carried out. `powf` is carried out only where C17 F.10.4.4 fixes the
   result (an exponent of ±0, or a base of 1); other arguments are refused and counted. Any other import stops the run unless a spec
   supplies a justified handler (for example `qsort` with one comparator whose order is total).
-- Relocated `.impdata` code is never executed (CLAUDE.md hard rule).
+- Relocated `.impdata` code: the section is mapped without execute permission. Only the ordinary relocated bodies listed in
+  `db/relocated_ordinary.tsv` are executable (user decision 2026-11-28). `src/tools/classify_relocated.py` writes that list; it bounds each
+  body by recursive descent and excludes protector-mutated code. The list is opened only when the exe SHA-256 equals the pinned value
+  and the list's header, and every body's bytes match its sha256; otherwise nothing in `.impdata` runs. Each block run there must start
+  on an instruction start of one listed body and stay inside its decoded instructions. A body is re-hashed the first time it is entered
+  in each call. A write into a listed body stops the run. Every refusal stops the run with its reason. `Footprint.relocated` lists the
+  bodies entered, and `Emu.relocated_note` says what was opened. Protector material is never executed (CLAUDE.md hard rule).
+- `call(..., timeout_us=N)` adds a wall-clock limit (Unicorn's timeout, in microseconds). The default 0 means no limit, as before.
+- Test: `ctest -R pesemu_relocated` (`tests/tools/pesemu_relocated_test.py`).
 - MXCSR is Unicorn's 0x1F80. That is the Windows x64 ABI default, not a captured value, and every result states it.
 - `.data` read from the file image (initial values, no runtime capture over them) is counted in the footprint as an assumption.
 - `footprint=False` (fast mode) keeps the same stop rules. It does this with hooks on the unknown ranges only.

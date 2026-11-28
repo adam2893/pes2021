@@ -95,7 +95,7 @@ std::map<uint32_t, uint32_t> compute_club_strengths(const pes::vfs::Vfs& vfs, co
 }
 
 namespace {
-std::vector<uint32_t> mapped_teams(const pes::vfs::Vfs& vfs, const std::string& exe, bool nations) {
+std::vector<uint32_t> mapped_teams(const pes::vfs::Vfs& vfs, const std::string& exe, bool nations, uint32_t user) {
   const auto ct = read_creation_tables(exe);
   const auto et = career_entry_table(vfs, exe);
   if (!ct.complete() || et.key_teams.empty()) return {};
@@ -105,7 +105,7 @@ std::vector<uint32_t> mapped_teams(const pes::vfs::Vfs& vfs, const std::string& 
   const auto setup = pes::ml::build_creation_regulations(career_load_regulations(vfs, exe), read_kickoff_table(exe), et.key_teams, {},
                                                          read_regulation_rules(exe, vfs));
   auto out = pes::ml::club_record_order(setup, et.key_teams, nations ? ct.team_keys : ct.extra_keys,
-                                        [&](uint32_t id) { return known.count(id) != 0; });
+                                        [&](uint32_t id) { return known.count(id) != 0; }, known.count(user) ? user : 0);
   if (nations)  // BuildTeams' last two MapTeam calls; the setup finds them through the entry lists, so a missing team is not mapped
     for (uint32_t id : {4971u, 5129u})
       if (known.count(id) && std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id);
@@ -113,7 +113,11 @@ std::vector<uint32_t> mapped_teams(const pes::vfs::Vfs& vfs, const std::string& 
 }
 }  // namespace
 
-std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs, const std::string& exe) { return mapped_teams(vfs, exe, false); }
-std::vector<uint32_t> ml_team_records(const pes::vfs::Vfs& vfs, const std::string& exe) { return mapped_teams(vfs, exe, true); }
+std::vector<uint32_t> ml_club_records(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t user) {
+  return mapped_teams(vfs, exe, false, user);
+}
+std::vector<uint32_t> ml_team_records(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t user) {
+  return mapped_teams(vfs, exe, true, user);
+}
 
 }  // namespace pes::platform

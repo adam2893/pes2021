@@ -17,9 +17,17 @@ std::vector<int> creation_build_regs(const World& w, const MlTables& t, const st
   return regs;
 }
 
+std::vector<int> creation_event_keys(const MlTables& t, int day, int year) {
+  std::vector<int> keys;
+  for (const auto& e : t.season_events)
+    if (e.day == day && (e.year < 0 || e.year == year)) keys.push_back(e.key);
+  return keys;
+}
+
 CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competition::Xorshift128& rng, int year, const std::vector<int>& keys) {
   CreationBuildReport R;
-  const CreationEntrants ce = creation_entrants(w, t, rng, year);
+  const CreationEntrants ce = creation_entrants(w, t, rng, year, nullptr, keys);
+  R.issues = ce.issues;
   // The step's entries are its +0x18 vector in first-store order: StoreEntrants (0x14135B8E0) appends an entry the first time it stores a
   // regulation and overwrites the list after that; RunMLSteps (0x141367290) copies the vector to BuildSeason's id list, and
   // FillEntrantLists, BuildFixturesAndEnter and ScheduleMatches walk it in that order (read 2026-11-22).
@@ -58,7 +66,9 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
     R.entered.push_back(r);
     const auto lt = w.reg_teams.find(r);
     if (lt == w.reg_teams.end()) continue;
-    const auto recs = refile_regulation(w, t, r, lt->second, rng, true, &R.undated);
+    // a 1 January creation builds the calendar-year regulations: their fixture days count from 1 January of the year (as the 1 January
+    // build, run_year_build); the 1 July creation's from the season (season_date)
+    const auto recs = refile_regulation(w, t, r, lt->second, rng, true, &R.undated, w.day == 0 ? year : 0);
     std::set<int> rounds;
     for (const Match& m : w.matches) if (m.reg == r) rounds.insert(m.round);
     it->second.w300 = (it->second.w300 & ~(0x3Fu << 19)) | uint32_t(rounds.size() & 0x3F) << 19;

@@ -1,5 +1,6 @@
 // K9: a Master League Original Lineup career (EditData +0x17893F4 = 0) from the files and the career settings, against probe 62 (Arsenal,
-// default settings; private-reference/probe62/out). The constructor runs over an empty base World:
+// default settings; private-reference/probe62/out), or with OL_PROBE / OL_CLUB another probe's career (62j to 62l are Club Team
+// Lineup careers). The constructor runs over an empty base World:
 //   - at BuildSeason entry (the constructor's world_s0: after the creation job and the first day's club pass, K9): every constructed field
 //     against the BuildSeason-entry dump (the finance block separately, 2a);
 //   - with the coach (the creation job and BuildSeason): S0 against the probe log's BuildSeason-entry generator, the built match, day and
@@ -68,8 +69,12 @@ int main() {
   st.budget_level = bsd[0x1789487];
   st.own_fake_slots = bsd[0x1789466] != 0;
   st.club_team_lineup = bsd[0x17893F4] != 0;
-  CHECK(!st.club_team_lineup);
+  // the user league (+0x1789400): the creation menu's choice for a club in no league; for any other club the same as the derived one
+  const int menu_league = int(uint16_t(bsd[0x1789400] | bsd[0x1789401] << 8));
+  // a Club Team Lineup dump (+0x17893F4 = 1, probes 62j to 62l) runs the same checks with that setting
+  std::printf("lineup: %s\n", st.club_team_lineup ? "Club Team Lineup" : "Original Lineup");
   const uint32_t club = std::getenv("OL_CLUB") ? uint32_t(std::stoul(std::getenv("OL_CLUB"))) : 101u;
+  st.user_league = menu_league;  // equal to the derived league for a club in one (probes 62, 62b, 62e to 62g)
 
   // 1. BuildSeason entry: the World the constructor keeps there (world_s0, after the creation job and the first day's club pass). With
   //    the coach it is the full run's; the constructor without the coach also stops there, but cannot run the club pass (K9), so it is

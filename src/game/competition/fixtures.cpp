@@ -129,6 +129,19 @@ std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t
       if (!reg.found) return list(d.rows[0]);  // the game returns the untrimmed base
       return trim_calendar(d.rows[0], reg.teams, tiers);
     }
+    case 3: {  // Competition_Calendar_DatesReg10 (0x141583980): ids 8 / 76 (the playoff legs, rows[0], then the mode filter), 9 / 77 (the
+               // group rounds, rows[1]), 10 / 78 (the knockout, rows[2], then the mode filter); children by their master id
+      if (id == 8 || id == 0x4C) return reg.found ? apply_date_mode(list(d.rows[0]), reg.mode) : list(d.rows[0]);
+      if (id == 9 || id == 0x4D) return list(d.rows[1]);
+      if (id == 10 || id == 0x4E) return reg.found ? apply_date_mode(list(d.rows[2]), reg.mode) : list(d.rows[2]);
+      return std::nullopt;
+    }
+    case 4:  // Competition_Calendar_DatesReg16 (0x1415805B0): id 15 and its groups the group rounds (rows[0]), id 16 the knockout (rows[1]); no filter
+      if (id == 15) return list(d.rows[0]);
+      if (id == 16) return list(d.rows[1]);
+      return std::nullopt;
+    case 35:  // id 106 (Competition_Calendar_GetRoundDates case 0x6A): its three rows, verbatim
+      return list(d.rows[0]);
     case 62:
       return std::vector<RoundDate>{};
     default:

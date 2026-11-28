@@ -21,12 +21,12 @@
 namespace pes::platform {
 
 // Every ranked club (ml_club_records order, club ranking built from the files), keyed by Team.bin id. Empty on unreadable data.
-std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe);
+std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t user = 0);
 // The club ranking (rank, rank byte) of `clubs` rebuilt over the setup's rosters (Team.bin id -> player ids). The game ranks the squads
 // after RebuildFromList's start-type step: probe 62 (Original Lineup) has the user club at rank 510 with its new squad, the clubs it
 // passed one rank higher. Over the file rosters it is career_clubs' ranking.
 void rank_career_clubs(std::map<uint32_t, pes::ml::CareerClub>& clubs, const pes::vfs::Vfs& vfs, const std::string& exe,
-                       const std::map<uint32_t, std::vector<uint32_t>>& rosters);
+                       const std::map<uint32_t, std::vector<uint32_t>>& rosters, uint32_t user = 0);
 
 struct CareerTeamFiles {
   std::vector<pes::ml::TeamFile> clubs;   // ml_club_records order, with rank and rank byte from `clubs`
@@ -44,7 +44,8 @@ struct CareerTeamFiles {
 // its regulations is of a league type in the live regulation table (ml::build_regulation_table). fidelity: probable (659 of 659 slots
 // on four dumps). Empty clubs on
 // unreadable data.
-CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs);
+CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
+                                   uint32_t user = 0);
 
 // The entry-table part of career_team_files (key_teams, league_keys, team_class); the other fields stay empty. Empty on unreadable data.
 CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& exe);

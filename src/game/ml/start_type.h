@@ -31,9 +31,9 @@ size_t rebuild_user_squad(std::vector<PlayerFile>& files, std::map<uint32_t, std
 // both lists). The club kinds (+0x41C low 7 bits) are exchanged: the user club takes the swapped club's (the game computes it from the
 // lower regulation with 0x144ACACE0, relocated, not read; equal to the swapped club's kind on probe 62: probable), the swapped club takes
 // the user's. No draw.
-// Not ported: the branches for a user club of kind 0x45, 0x46, 0x49 or 0x4B (the agent read: with a division below, the lowest-valued club
-// of it is swapped and +0x418 is exchanged too; without one, the user takes the lowest-valued club's slot of its own league), which run in
-// both start types; `unported` reports them so the caller can refuse.
+// A user club of kind 0x45, 0x46, 0x49 or 0x4B (it plays in no league; `user_league` is then the league the creation menu chose, EditData
+// +0x1789400) takes, in both start types, the slot of the lowest-valued club of the division below that league, or of the league itself
+// when it has none (read 2026-11-28; see start_type.cpp). `unported` is no longer set.
 struct DivisionSwap {
   uint32_t swapped = 0xFFFFFFFFu;  // the swapped club's handle, invalid when nothing moved
   bool unported = false;           // a user club of kind 0x45, 0x46, 0x49 or 0x4B in mode 9

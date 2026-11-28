@@ -19,8 +19,14 @@
 //  * Regs 105, 107 (2020 only, Competition_Season_YearRoutine 0x141358230 -> DrawRegulation69Pool 0x141359570): draw_reg69_pool, then
 //    the two-group deal by association.
 // Reg 1 is not stored by these steps (probe 59); its list comes later in BuildSeason (K6c).
+//
+// A 1 January creation fires keys 1, 2 and 4 (probes 62e, 62g, 62i, 62j to 62l; RunMLSteps 0x141367290): key 1 is
+// Competition_Season_YearTurnStepA with key 1 (confederation 1: nothing to store on vanilla data), key 2 Competition_Season_Dec31StepA
+// with key 2 (confederation 5, then the Libertadores, Competition_Libertadores_PrepareNext, and in 2020 reg 106, FUN_1413598C0), key 4
+// Competition_Season_Dec31StepB (confederation 2, then the AFC, FUN_1413636C0). Keys 0 and 3 are the 1 July creation's.
 #pragma once
 #include <map>
+#include <string>
 #include <vector>
 
 #include "competition/league_order.h"
@@ -33,13 +39,14 @@ struct CreationEntrants {
   std::vector<int> order;                      // StoreEntrants order (probe 59)
   std::map<int, bool> mode;                    // StoreEntrants' 4th argument (SetEntrants sets +0x304 bit 8 from it): false for regs 3 and 5 (probe 59)
   std::vector<int> cleared;                    // reset and cleared by FilterLeaguesByConfederation (zone leagues of periods other than 1, 6, 11)
+  std::vector<std::string> issues;             // steps or lists of the event keys not ported (the World is not trustworthy when non-empty)
 };
 
 // The creation-time stored lists of keys 0 and 3, with the creation draws taken from `rng` in the game's order (user league, cup pots,
 // reg 2, the ICC pool and deal, then the confederation-5 cups). `keys`: team ratings for the cup pot sort (season_team_keys when null).
 // `year`: the calendar year of the build (the ICC routine runs in 2020 only).
 CreationEntrants creation_entrants(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, int year,
-                                   const std::map<uint32_t, int>* keys = nullptr);
+                                   const std::map<uint32_t, int>* keys = nullptr, const std::vector<int>& event_keys = {0, 3});
 
 // Original Lineup (World::club_team_lineup clear): the regulations where the user club would take one of the first two places of the
 // entry key, which the game then refuses it (Helper54510 in StoreHoldersFromKey; the super cups' user check) and refills by an unread
@@ -52,6 +59,10 @@ namespace creation_detail {
 // `holders`: reg 7's pair (CL holder, EL holder). Exposed for the unit test.
 std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, const std::vector<uint32_t>& placed,
                                 const std::vector<uint32_t>& holders);
+// The extra lists of keys 2 (the Libertadores, reg 106 in 2020) and 4 (the AFC), stored into `out` in the game's order.
+void key2_continental(const World& w, const MlTables& t, int year, const Team* user, pes::competition::Xorshift128& rng, CreationEntrants& out);
+void key4_continental(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, CreationEntrants& out);
+bool reg106_eligible(const World& w, const MlTables& t, uint32_t team);
 }  // namespace creation_detail
 
 }  // namespace pes::ml

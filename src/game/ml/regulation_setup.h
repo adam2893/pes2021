@@ -48,11 +48,14 @@ std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>
 //      +0x7C = 0x13), the teams of the club keys `extra_keys` (the first 11 of the 16 keys of 0x1428BFAE0) in key and list order. The
 //      nation keys 0-4 that follow give the national-team records, which build_teams places after the clubs.
 // A team whose base id (id & 0x23FFF, Team_IdFromHandle) is already mapped is skipped; `keep` filters the ids the table can hold.
-// shortcut: the user club's own MapTeam call (0x14126C8E3, made when no league list holds it), the extra list's skip of the EditData
-// +0x1789468 team and its variant ranking (0x1428BFB30) are not ported; none applies to a career whose club plays in a league
-// (659 of 659 records on probes 58, 60 and 61). Port them with the Original Lineup work (probe 62).
+// Between 1 and 2, BuildTeams at 0x14126C8E3 maps the user club `user_id` (EditData_FindTeamByKind) when no team mapped so far has
+// its id (handle & 0xFFFFC000 compared, so the exact id, not the base id): a special-kind user club that no league list holds (probe
+// 62h, Original Lineup with a leagueless club: record 480, before the extra-team blocks). 0 = no user club (the default).
+// shortcut: the call's GameMode_GetKind == 10 / EditData +0x17893F5 gate, the extra list's skip of the EditData +0x1789468 team and its
+// variant ranking (0x1428BFB30) are not ported; none applies to the captured Master League careers.
 std::vector<uint32_t> club_record_order(const std::vector<Regulation>& setup, const std::map<int, std::vector<uint32_t>>& entry_keys,
-                                        const std::vector<int>& extra_keys, const std::function<bool(uint32_t)>& keep);
+                                        const std::vector<int>& extra_keys, const std::function<bool(uint32_t)>& keep,
+                                        uint32_t user_id = 0);
 
 // The World's regulation fields from a table, as platform::load_ml_world reads them from EditData: regs, reg_words, reg_teams, reg2_teams
 // and league_keys.

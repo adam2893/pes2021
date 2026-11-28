@@ -87,6 +87,9 @@ struct CareerSettings {
   // the start type (byte +0x17893F4, MenuModeStartType_ApplyChoice): 1 Club Team Lineup, 0 Master League Original Lineup (K9: the
   // user's squad from the region's special club, the division move-down, the loan drop, the user lineup, the 0x14/0x15/0x16 phases)
   bool club_team_lineup = true;
+  // EditData +0x1789400, the user league regulation: the creation menu asks for it when the user club plays in no league (kinds 0x45,
+  // 0x46, 0x49, 0x4B: probes 62h, 62i); -1 = derived from the club (ml::user_region), as for every other club
+  int user_league = -1;
 };
 
 // club: Team.bin id of the user club. seed: the clock seed word the generator starts from at MLSetup_Run (ml::creation_generator; the

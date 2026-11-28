@@ -87,6 +87,8 @@ struct UserRegion {
   int league_region = 9;
   int newface_region = 0;
 };
-UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user);
+// `chosen` >= 0: the league the creation menu asks for when the user club plays in none (EditData +0x1789400: a club of kind 0x45, 0x46,
+// 0x49 or 0x4B; probes 62h and 62i), used in place of the search.
+UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user, int chosen = -1);
 
 }  // namespace pes::ml

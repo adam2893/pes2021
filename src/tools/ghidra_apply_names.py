@@ -7,6 +7,8 @@ project_dir defaults to private-reference/pc/ghidra-project (an APFS clone of pe
 out/ghidra; pesrecomp's own project stays frozen and is refused). Offline, one JVM, 5g heap.
 - Named functions: Ghidra function (or label) renamed; plate comment "[confidence] evidence".
   A stub's .impdata body gets "<name>_body".
+- Ordinary relocated bodies (relocated_body.eligible, classify_relocated.py) become Ghidra functions with their decoded extent
+  [lo, hi) (created, or an existing function's body reset), named or not, so callgraphs and decompiles include them.
 - data rows: global/const/table/string become primary labels with a pre comment; sites get an
   EOL comment "name [confidence]" (no label, so function bodies are not split).
 Idempotent: rerun after every seed_db.py rebuild.
@@ -26,15 +28,19 @@ import ghidra_query as GQ                                           # noqa: E402
 db = sqlite3.connect(REPO / "db/functions.sqlite")
 funcs = db.execute("select pc_addr, impl_addr, name, confidence, evidence from functions where name is not null").fetchall()
 data = db.execute("select addr, kind, name, confidence, evidence from data").fetchall()
+bodies = db.execute("select body, lo, hi from relocated_body where eligible = 1 order by body").fetchall()
 
 GQ.start_ghidra("5g")
 import pyghidra                                                     # noqa: E402
 from ghidra.program.model.symbol import SourceType                 # noqa: E402
 from ghidra.program.model.listing import CodeUnit                  # noqa: E402
 from ghidra.util.exception import DuplicateNameException           # noqa: E402
+from ghidra.program.model.address import AddressSet                # noqa: E402
+from ghidra.app.cmd.disassemble import DisassembleCommand          # noqa: E402
 
 USER = SourceType.USER_DEFINED
-counts = {"functions": 0, "bodies": 0, "labels": 0, "sites": 0, "renamed_dup": 0}
+counts = {"functions": 0, "bodies": 0, "labels": 0, "sites": 0, "renamed_dup": 0, "body_fn_created": 0, "body_fn_resized": 0,
+          "body_fn_failed": 0}
 
 
 def note(conf, ev):
@@ -66,6 +72,27 @@ try:
     prog, consumer = pyghidra.consume_program(project, path)
     try:
         with pyghidra.transaction(prog, "apply pes2021 names"):
+            fm = prog.getFunctionManager()
+            for body, lo, hi in bodies:
+                entry, ext = GQ.to_addr(prog, body), AddressSet(GQ.to_addr(prog, lo), GQ.to_addr(prog, hi - 1))
+                try:
+                    f = fm.getFunctionAt(entry)
+                    others = [g for g in fm.getFunctionsOverlapping(ext) if g.getEntryPoint() != entry]
+                    if any(g.getSymbol().getSource() != SourceType.DEFAULT for g in others):
+                        raise RuntimeError("overlaps a named function: " + ", ".join(g.getName() for g in others))
+                    for g in others: fm.removeFunction(g.getEntryPoint())  # import-time FUN_ guesses inside the body
+                    if f is None or not f.getBody().equals(ext):
+                        prog.getListing().clearCodeUnits(ext.getMinAddress(), ext.getMaxAddress(), False)
+                        DisassembleCommand(entry, ext, True).applyTo(prog)
+                    if f is None:
+                        fm.createFunction(None, entry, ext, SourceType.ANALYSIS)
+                        counts["body_fn_created"] += 1
+                    elif not f.getBody().equals(ext):
+                        f.setBody(ext)
+                        counts["body_fn_resized"] += 1
+                except Exception as ex:                             # leave the listing as it is
+                    counts["body_fn_failed"] += 1
+                    print("body %#x: %s" % (body, ex))
             for va, impl, name, conf, ev in funcs:
                 name_at(prog, va, name, note(conf, ev))
                 counts["functions"] += 1

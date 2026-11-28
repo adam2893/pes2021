@@ -493,6 +493,9 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   {
     const std::string ev = pe_read(exe, 0x14298CA30, 15 * 20), inc = pe_read(exe, 0x14298CB60, 246 * 20);
     if (ev.size() == 15 * 20 && inc.size() == 246 * 20) {
+      for (size_t i = 0; i < 15; ++i)
+        t.season_events.push_back({int(int32_t(pe_u32(ev, i * 20))), int(int32_t(pe_u32(ev, i * 20 + 4))), int(int32_t(pe_u32(ev, i * 20 + 8))),
+                                   int(int32_t(pe_u32(ev, i * 20 + 12))), int(int32_t(pe_u32(ev, i * 20 + 16)))});
       std::vector<int32_t> keys;
       for (size_t i = 0; i < 15; ++i)
         if (int32_t(pe_u32(ev, i * 20 + 4)) == 0 || int32_t(pe_u32(ev, i * 20 + 12)) == 0) keys.push_back(int32_t(pe_u32(ev, i * 20)));
@@ -505,6 +508,12 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       }
     }
   }
+  // Competition_SuperCup_SourceRegulations (0x141544680) builds its table from code immediates on the stack: transcribed here from a
+  // run of the function under the oracle (pesemu, private-reference/k9/supercup_sources.py, 2026-11-28) for every period-3 regulation.
+  // The pair is the record's +8 and +0x18 words, which Competition_Season_StoreSuperCupsFromKeys and the fix-ups read.
+  t.supercup_sources = {{86, {17, 23}}, {87, {19, 25}}, {88, {20, 26}}, {89, {18, 24}}, {90, {21, 27}}, {91, {22, 28}}, {92, {30, 59}},
+                        {95, {50, 53}}, {97, {52, 55}}, {128, {115, 122}}, {129, {116, 123}}, {130, {118, 125}}, {131, {168, 169}},
+                        {132, {120, 127}}, {165, {162, 164}}};
   // Season zones (K6b): FUN_14157F6F0's 5 x {event key, zone} at 0x14298CA00, and FUN_141576140's country-index (regulation area) zones:
   // 24 x {area, zone} at 0x14298B9B0 plus {0x18, 1} built in code.
   {
@@ -554,7 +563,10 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       // 12 = Europe (6 rows), 13 (10), 14 (18), 15 (regs 39 and 40, 10); verbatim, no filter.
       {12, {{0x14298E480, 6}}, {}}, {13, {{0x14298E4D0, 10}}, {}}, {14, {{0x14298E550, 18}}, {}}, {15, {{0x14298E630, 10}}, {}},
       // Case 56 (reg 160, the Chilean first-part playoff, case 0xA0 of 0x14157F810: 8 rows like reg 161's case 57, then the mode filter); the 14 records of reg 160 in probes 45 and 47 equal.
-      {56, {{0x142990B80, 8}}, {}}};
+      {56, {{0x142990B80, 8}}, {}},
+      // The Libertadores (case 3: playoff legs, group rounds, knockout), the AFC Champions League (case 4: groups, knockout) and reg 106
+      // (case 35), read 2026-11-28 from Competition_Calendar_DatesReg10 / DatesReg16 and case 0x6A of 0x14157F810
+      {3, {{0x14298E0F8, 2}, {0x14298E0B0, 6}, {0x14298E030, 10}}, {}}, {4, {{0x14298E170, 6}, {0x14298E110, 8}}, {}}, {35, {{0x14298E788, 3}}, {}}};
     bool ok = bt.size() == 175;
     std::map<uint32_t, pes::ml::MlTables::DateCaseStore> cases;
     for (const Spec& sp : specs) {

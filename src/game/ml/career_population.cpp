@@ -53,13 +53,15 @@ std::array<int, 3> special_club_states(int region) {
   return {10, 4, 4};
 }
 
-UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user) {
+UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user, int chosen) {
   UserRegion u;
+  u.user_league = chosen;
   auto find = [&](int id) -> const Regulation* {
     for (const Regulation& r : regs) if (r.id == id) return &r;
     return nullptr;
   };
   for (const Regulation& r : regs) {
+    if (chosen >= 0) break;
     if (r.id == -1 || !is_first_league_period(int(r.w308 >> 23 & 0x3F))) continue;
     if (std::any_of(r.teams.begin(), r.teams.end(), [&](uint32_t h) { return (h >> 14) == user; })) { u.user_league = r.id; break; }
   }

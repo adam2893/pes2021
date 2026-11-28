@@ -109,11 +109,13 @@ int main() {
       auto [r2, t2] = setup(0x40000000u, -1);
       CHECK(ml::swap_user_division(r2, t2, u, 17, true, key).swapped == 0xFFFFFFFFu && r2[0].teams[1] == u);
     }
-    {  // Club Team Lineup: nothing moves; a special user kind is reported unported in both start types
+    {  // Club Team Lineup: nothing moves; a special user kind takes a slot in the division below in both start types (branch A)
       auto [regs, teams] = setup(0x40000000u, 18);
       CHECK(ml::swap_user_division(regs, teams, u, 17, false, key).swapped == 0xFFFFFFFFu && regs[0].teams[1] == u);
       teams[0].kind = 0x49;
-      CHECK(ml::swap_user_division(regs, teams, u, 17, false, key).unported);
+      const auto r = ml::swap_user_division(regs, teams, u, 17, false, key);
+      CHECK(!r.unported && r.swapped != 0xFFFFFFFFu && r.swapped != u);
+      CHECK(std::find(regs[1].teams.begin(), regs[1].teams.end(), u) != regs[1].teams.end());
     }
   }
   {  // the Original Lineup phase rules (ml/dev_pass.h)

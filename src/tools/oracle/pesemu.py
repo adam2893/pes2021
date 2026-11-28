@@ -9,19 +9,29 @@ Generalised from src/tools/oracles/emu_autoselect.py. The rules it enforces:
     any other import stops the run unless the spec supplies a handler with its own justification.
   - Floating point: Unicorn starts with MXCSR 0x1F80 (all exceptions masked, round to nearest), which is the Windows x64 ABI's specified
     default. It is not a captured value; `fp_note` says so in every result.
-  - Relocated (.impdata) code is never executed: entering it stops the run (CLAUDE.md hard rule).
+  - Relocated (.impdata) code: the section is mapped without execute permission, so a fetch from it faults before anything there is
+    translated. Only the ordinary relocated bodies of db/relocated_ordinary.tsv (src/tools/classify_relocated.py: bodies the protector
+    moved byte for byte, bounded by recursive descent) get execute permission, and only when the exe's SHA-256 equals PINNED_SHA256 and
+    the allowlist's own header, and each body's bytes match its sha256. Every block executed in .impdata must start on an instruction
+    start of one allowlisted body and lie wholly inside its decoded instructions; a body's bytes are re-hashed in memory the first time
+    it is entered in each call, and a write into an allowlisted body stops the run. Anything else stops the run with the reason (user
+    decision 2026-11-28; protector material is never executed, CLAUDE.md hard rule). A fetch from an executable page that is not an
+    allowlisted instruction start is refused in the block hook before the block runs.
 
 Output of a call: a Result with the stop reason and a footprint (bytes read and written per named region, functions entered, imports,
-provenance of every defined value that was read). Nothing is written to disk by this module.
+provenance of every defined value that was read, relocated bodies entered). Nothing is written to disk by this module.
 """
 from __future__ import annotations
 
 import bisect
+import hashlib
+import os
 import struct
+import time
 from dataclasses import dataclass, field
 
 from unicorn import (Uc, UcError, UC_ARCH_X86, UC_MODE_64, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_HOOK_MEM_UNMAPPED, UC_HOOK_CODE,
-                     UC_HOOK_BLOCK)
+                     UC_HOOK_BLOCK, UC_HOOK_MEM_FETCH_PROT, UC_PROT_READ, UC_PROT_WRITE, UC_PROT_ALL)
 from unicorn.x86_const import (UC_X86_REG_RSP, UC_X86_REG_RCX, UC_X86_REG_RDX, UC_X86_REG_R8, UC_X86_REG_R9, UC_X86_REG_RIP,
                                UC_X86_REG_RAX, UC_X86_REG_GS_BASE, UC_X86_REG_XMM0, UC_X86_REG_XMM1)
 
@@ -35,6 +45,16 @@ STUBS = 0x6F0040000000
 TEB = 0x6F0050000000
 HEAP, HEAP_SIZE = 0x6F0060000000, 0x8000000
 SYNTH = 0x6F0100000000  # synthetic objects, one page-aligned block each
+PINNED_SHA256 = '58964c5a56dd5c4be2aa54a91444ed4fae61e899a1983f088bf5110167945ad9'  # FINDINGS.md, pinned exe
+ALLOWLIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'db', 'relocated_ordinary.tsv')
+_SHA_CACHE: dict[tuple, str] = {}
+
+
+def _file_sha256(path: str, data: bytes) -> str:
+    st = os.stat(path)
+    k = (os.path.realpath(path), st.st_size, st.st_mtime_ns)
+    if k not in _SHA_CACHE: _SHA_CACHE[k] = hashlib.sha256(data).hexdigest()
+    return _SHA_CACHE[k]
 
 
 def _al(x: int) -> int:
@@ -80,6 +100,7 @@ class Footprint:
     imports: dict[str, int] = field(default_factory=dict)       # import name -> calls carried out
     defined_reads: set[str] = field(default_factory=set)        # provenance keys of defined values that were read
     file_data_reads: set[int] = field(default_factory=set)      # .data bytes read from the file image (no runtime capture over them)
+    relocated: set[int] = field(default_factory=set)            # allowlisted .impdata bodies entered (body entry addresses)
 
 
 @dataclass
@@ -94,9 +115,9 @@ class Result:
 
 
 class Emu:
-    def __init__(self, exe_path: str, footprint: bool = True) -> None:
+    def __init__(self, exe_path: str, footprint: bool = True, allowlist: str | None = ALLOWLIST) -> None:
         """footprint=False: no per-access recording (much faster); the stop rules still hold, through hooks limited to the unknown
-        ranges (re-installed at each call) and to .impdata."""
+        ranges (re-installed at each call) and to .impdata. allowlist=None: no relocated body is executable."""
         self.track = footprint
         self._range_hooks: list = []
         self.X = open(exe_path, 'rb').read()
@@ -110,15 +131,30 @@ class Emu:
         self.regions = Intervals()   # named regions for the footprint
         self.unknown = Intervals()   # bytes nobody established: reading one stops the run
         self.file_data = Intervals()  # .data from the file image (initial values, flagged when read)
-        self.relocated = Intervals()  # .impdata: never executed
+        self.relocated = Intervals()  # .impdata: not executable except the allowlisted bodies
         self.provenance: dict[str, str] = {}
         self.defined = Intervals()   # defined values (provenance key per interval)
+        self.bodies = Intervals()     # allowlisted relocated bodies [lo, hi), name = body entry
+        self._body: dict[int, tuple] = {}  # entry -> (lo, hi, sha256, {instruction start: length})
+        self._exec_pages: set[int] = set()
+        self.relocated_note = self._open_bodies(exe_path, allowlist)
         self._map(IMAGE_BASE, PAGE)
         self.mu.mem_write(IMAGE_BASE, X[:PAGE])  # PE header: CRT jump tables are RVAs from the image base
         for s in self.secs:
             name = s[0].rstrip(b'\0').decode()
             va, vs, rs, rp = IMAGE_BASE + s[2], s[1], s[3], s[4]
-            self._map(va, _al(max(vs, rs)))
+            if name == '.impdata':  # never executable, except the pages of allowlisted bodies (mapped as separate regions: no splits)
+                p0, p1 = va // PAGE, (va + _al(max(vs, rs))) // PAGE
+                k = p0
+                while k < p1:
+                    x = k in self._exec_pages
+                    e = k
+                    while e < p1 and (e in self._exec_pages) == x: e += 1
+                    self.mu.mem_map(k * PAGE, (e - k) * PAGE, UC_PROT_ALL if x else UC_PROT_READ | UC_PROT_WRITE)
+                    k = e
+                self.mapped.update(range(p0, p1))
+            else:
+                self._map(va, _al(max(vs, rs)))
             self.mu.mem_write(va, X[rp:rp + min(rs, vs or rs)])
             self.regions.add(va, va + max(vs, rs), name)
             if vs > rs: self.unknown.add(va + rs, va + vs, name + ' (uninitialised, not captured)')
@@ -155,12 +191,79 @@ class Emu:
         mu = self.mu
         mu.hook_add(UC_HOOK_MEM_UNMAPPED, self._on_unmapped)
         mu.hook_add(UC_HOOK_CODE, self._on_stub, begin=STUBS, end=STUBS + 0xFFFF)
+        self._verified: set[int] = set()   # bodies whose bytes were re-hashed in this call
+        self._ok_blocks: set[tuple[int, int]] = set()
+        for lo, hi, _ in self.relocated.items:
+            mu.hook_add(UC_HOOK_MEM_FETCH_PROT, self._on_fetch_prot, begin=lo, end=hi - 1)
+            mu.hook_add(UC_HOOK_MEM_WRITE, self._on_code_write, begin=lo, end=hi - 1)
         if self.track:
             mu.hook_add(UC_HOOK_MEM_READ, self._on_read)
             mu.hook_add(UC_HOOK_MEM_WRITE, self._on_write)
             mu.hook_add(UC_HOOK_BLOCK, self._on_block)
         else:
             for lo, hi, _ in self.relocated.items: mu.hook_add(UC_HOOK_BLOCK, self._on_block, begin=lo, end=hi - 1)
+
+    def _open_bodies(self, exe_path: str, allowlist: str | None) -> str:
+        """Read the allowlist and check identities (before .impdata is mapped); fills bodies and the pages to map executable.
+        Returns a note (why nothing was opened, or how many bodies were)."""
+        if not allowlist or not os.path.exists(allowlist): return 'no relocated allowlist: .impdata not executable'
+        sha = _file_sha256(exe_path, self.X)
+        lines = open(allowlist, encoding='utf-8').read().splitlines()
+        if sha != PINNED_SHA256 or not lines or ('exe sha256 %s' % sha) not in lines[0]:
+            return 'exe sha256 %s does not match the pinned exe and the allowlist header: .impdata not executable' % sha
+        rows = []
+        for line in lines:
+            if not line or line.startswith('#'): continue
+            c = line.split('\t')
+            body, stub, lo, hi = (int(x, 16) for x in c[:4])
+            lens = [int(ch, 16) for ch in c[6]]
+            starts, a = {}, lo
+            for n in lens:
+                starts[a] = n
+                a += n
+            o = self._file_off(lo)
+            if a != hi or len(lens) != int(c[4]) or o is None or hashlib.sha256(self.X[o:o + hi - lo]).hexdigest() != c[5]:
+                return 'allowlist body %#x does not match the exe bytes: .impdata not executable' % body
+            rows.append((body, lo, hi, c[5], starts))
+        for body, lo, hi, h, starts in rows:
+            self.bodies.add(lo, hi, body)
+            self._body[body] = (lo, hi, h, starts)
+            self._exec_pages.update(range(lo // PAGE, _al(hi) // PAGE))
+        return '%d allowlisted relocated bodies executable' % len(rows)
+
+    def _relocated_block_ok(self, addr: int, size: int) -> str | None:
+        """None when [addr, addr + size) is a run of decoded instructions of one allowlisted body starting at an instruction start."""
+        b = self.bodies.find(addr)
+        if b is None: return 'relocated code at %#x refused: not inside an allowlisted ordinary body' % addr
+        body = b[2]
+        lo, hi, h, starts = self._body[body]
+        if body not in self._verified:
+            if hashlib.sha256(bytes(self.mu.mem_read(lo, hi - lo))).hexdigest() != h:
+                return 'relocated body %#x refused: its bytes in memory differ from the allowlist sha256' % body
+            self._verified.add(body)
+        self.fp.relocated.add(body)
+        if (addr, size) in self._ok_blocks: return None
+        a, end = addr, addr + max(size, 1)
+        while a < end:
+            n = starts.get(a)
+            if n is None:
+                return 'relocated code at %#x refused: %#x is not an instruction start of body %#x' % (addr, a, body)
+            a += n
+        if a != end and size: return 'relocated block %#x+%#x refused: does not end on an instruction of body %#x' % (addr, size, body)
+        self._ok_blocks.add((addr, size))
+        return None
+
+    def _on_fetch_prot(self, uc, acc, addr, size, val, ud) -> bool:
+        self._halt('relocated code at %#x refused: .impdata page not executable (no allowlisted body there)' % addr)
+        return False
+
+    def _on_code_write(self, uc, acc, addr, size, val, ud) -> None:
+        for a in (addr, addr + size - 1):
+            b = self.bodies.find(a)
+            if b:
+                self._verified.discard(b[2])
+                self._halt('write into allowlisted relocated body %#x at %#x (rip %#x)' % (b[2], a, uc.reg_read(UC_X86_REG_RIP)))
+                return
 
     def _install_range_hooks(self) -> None:
         """Fast mode: read and write hooks over the current unknown ranges only."""
@@ -403,8 +506,10 @@ class Emu:
     def _on_block(self, uc, addr, size, ud) -> None:
         self._count += 1
         if self.relocated.find(addr):
-            self._halt('entered relocated code at %#x (never executed)' % addr)
-            return
+            why = self._relocated_block_ok(addr, size)
+            if why:
+                self._halt(why)
+                return
         i = bisect.bisect_right(self._fstarts, addr) - 1
         if i >= 0 and self.functions[i][0] == addr: self.fp.functions.add(addr)
 
@@ -417,12 +522,14 @@ class Emu:
                       for i in range(es // 12))
 
     # ---- calls ---------------------------------------------------------------------------------------------------------------------------
-    def call(self, fn: int, *args: int, max_insns: int = 0) -> Result:
+    def call(self, fn: int, *args: int, max_insns: int = 0, timeout_us: int = 0) -> Result:
         """Call fn with the x64 Windows ABI (integer arguments; the fifth and later on the stack above the 0x20 home area).
-        max_insns > 0 stops the run after that many instructions (Unicorn's own count, so it holds in fast mode too); 0 means no limit."""
+        max_insns > 0 stops the run after that many instructions (Unicorn's own count, so it holds in fast mode too); 0 means no limit.
+        timeout_us > 0 stops the run after that much wall-clock time (Unicorn's emu_start timeout, microseconds); 0 means none."""
         self.fp = Footprint()
         self._stop = None
         self._count = 0
+        self._verified = set()
         if not self.track: self._install_range_hooks()
         sp = STACK + STACK_SIZE - 0x10000
         frame = struct.pack('<Q', RET_GUARD) + b'\0' * 0x20 + b''.join(struct.pack('<Q', a & (2**64 - 1)) for a in args[4:])
@@ -430,7 +537,11 @@ class Emu:
         for r, v in zip(ARG_REGS, args[:4]): self.mu.reg_write(r, v & (2**64 - 1))
         self.mu.reg_write(UC_X86_REG_RSP, sp)
         try:
-            self.mu.emu_start(fn, RET_GUARD, count=max_insns)
+            t0 = time.monotonic()
+            self.mu.emu_start(fn, RET_GUARD, timeout=timeout_us, count=max_insns)
+            if timeout_us and self._stop is None and self.mu.reg_read(UC_X86_REG_RIP) != RET_GUARD \
+                    and (time.monotonic() - t0) * 1e6 >= timeout_us:
+                self._stop = 'wall-clock timeout %d us reached' % timeout_us
         except UcError as e:
             if self._stop is None: self._stop = 'cpu error: %s at rip %#x' % (e, self.mu.reg_read(UC_X86_REG_RIP))
         ok = self._stop is None and self.mu.reg_read(UC_X86_REG_RIP) == RET_GUARD
@@ -491,6 +602,7 @@ def footprint_text(r: Result, top: int = 12) -> str:
             s = sorted(offs)
             lines.append('  %s %-14s %6d bytes  %s%s' % (kind, n, len(s), ' '.join(hex(x) for x in s[:top]), ' ...' if len(s) > top else ''))
     lines.append('  functions entered: %d' % len(f.functions))
+    lines.append('  relocated bodies entered: %s' % (' '.join('%#x' % b for b in sorted(f.relocated)) or '-'))
     lines.append('  imports: %s' % (f.imports or '-'))
     lines.append('  defined values read: %s' % (sorted(f.defined_reads) or '-'))
     lines.append('  .data read from the file image (initial values): %d bytes' % len(f.file_data_reads))

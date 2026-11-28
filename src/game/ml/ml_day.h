@@ -352,6 +352,11 @@ struct MlTables {
   // builds only the leagues, cups and super cups of its zone (0 Europe, 3 Argentina's, 1 the calendar-year countries; 5 when absent).
   std::map<int, int> key_zone, area_zone;
   std::vector<int> year_turn_regs;                         // regulations of the season events due on day 0 (include table keys 1, 2 and 4): their records are freed on 1 January
+  // The season events (0x14298CA30, 15 x {key, day, year, day2, year2}; -1 = any year): Competition_Season_EventDriver fires a key on its day.
+  struct SeasonEvent { int key = 0, day = -1, year = -1, day2 = -1, year2 = -1; };
+  std::vector<SeasonEvent> season_events;
+  // Competition_SuperCup_SourceRegulations (0x141544680): super cup id -> the regulations whose stored entrants its two places come from
+  std::map<int, std::pair<int, int>> supercup_sources;
   bool complete() const {
     return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
            playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 && lib_group_dates.size() == 6 && afc_group_dates.size() == 6 && lib_playoff_dates.size() == 2 && cwc_dates.size() == 6 &&

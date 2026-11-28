@@ -44,7 +44,34 @@ DivisionSwap swap_user_division(std::vector<Regulation>& regs, std::vector<Team>
   Regulation* league = reg(user_league);
   const bool special_kind = user->kind == 0x45 || user->kind == 0x46 || user->kind == 0x49 || user->kind == 0x4B;
   const bool has_below = league && (league->w304 & 0xC0000000u) == 0x40000000u && league->below != -1;
-  if (special_kind) { out.unported = true; return out; }
+  // A club of a special kind (0x45, 0x46, 0x49, 0x4B) in ML mode 9, either start type (read 2026-11-28, 0x141262300): the lowest-valued
+  // club (Competition_TeamList_CopySortedByValue, the last) of the division below the user league, or of the user league itself when it
+  // has none, gives its slot to the user club; the user club takes that club's kind and country (+0x418, 1 when above 0x1FF; the kind
+  // byte's bit 7 from the regulation's +0x304 bit 7, not a World field) and the club takes the user's old kind. In the league itself, a
+  // slot already holding the user club is the one taken. The club leaves that regulation's list.
+  if (special_kind) {
+    Regulation* into = has_below ? reg(league->below) : league;
+    if (!into || into->teams.empty()) return out;
+    std::vector<uint32_t> sorted = into->teams;
+    pes::competition::sort_by_key_desc(sorted, key);
+    uint32_t p = sorted.back();
+    size_t slot = 0;
+    bool found = false;
+    for (size_t i = 0; i < into->teams.size(); ++i) {
+      if (!has_below && (into->teams[i] >> 14) == (user_handle >> 14)) { slot = i; p = into->teams[i]; found = true; break; }
+      if (into->teams[i] == p && !found) { slot = i; found = true; if (has_below) break; }
+    }
+    into->teams[slot] = user_handle;
+    Team* moved = nullptr;
+    for (Team& t : teams) if (t.handle == p) moved = &t;
+    if (!moved || moved == user) return out;
+    const int old_kind = user->kind;
+    user->kind = moved->kind;
+    user->country = moved->country > 0x1FF ? 1 : moved->country;
+    moved->kind = old_kind;
+    out.swapped = p;
+    return out;
+  }
   if (!has_below || !original_lineup) return out;
   Regulation* lower = reg(league->below);
   if (!lower || lower->teams.empty()) return out;

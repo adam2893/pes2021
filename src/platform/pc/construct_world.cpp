@@ -75,8 +75,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
 
   // 1. pesdb load: the club ranking, the team and player files, the entry table (inside career_team_files), the load-time regulation
   //    table and the venue tables
-  auto clubs = career_clubs(vfs, exe);
-  auto tf = career_team_files(vfs, exe, clubs);
+  auto clubs = career_clubs(vfs, exe, club);
+  auto tf = career_team_files(vfs, exe, clubs, club);
   w.entry_keys = tf.key_teams;
   const auto stadiums = stadium_list(vfs);
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
@@ -90,7 +90,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   }
   // The user club's league regulation and region (ml::user_region, on the load-time table the user club is set against), then the
   // career's players with the region-dependent states.
-  const auto ur = pes::ml::user_region(c.load_regulations, club);
+  const auto ur = pes::ml::user_region(c.load_regulations, club, settings.user_league);
   CareerUser user;
   user.league_region = ur.league_region;
   user.newface_region = ur.newface_region;
@@ -119,7 +119,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   }
   // the club ranking over the squads as RebuildFromList leaves them (rank_career_clubs: the Original Lineup user club ranks by its new
   // squad), then the team records with it
-  rank_career_clubs(clubs, vfs, exe, rosters);
+  rank_career_clubs(clubs, vfs, exe, rosters, club);
   for (pes::ml::TeamFile& f : tf.clubs)
     if (const auto it = clubs.find(f.id); it != clubs.end()) { f.rank = it->second.rank; f.rank_byte = it->second.rank_byte; }
   const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club, own_fake_slots, stadiums ? &*stadiums : nullptr);
@@ -454,7 +454,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     for (int r : pes::ml::original_lineup_unported(w, bt_tables))
       c.issues.push_back("Original Lineup: the user club holds an entry place of regulation " + std::to_string(r) +
                          ", which the game refuses it and refills by an unread rule (not ported)");
-    c.build = pes::ml::run_creation_build(w, bt_tables, rng, int(w.year));
+    const auto keys = pes::ml::creation_event_keys(bt_tables, w.day, int(w.year));
+    c.build = pes::ml::run_creation_build(w, bt_tables, rng, int(w.year), keys);
+    for (const auto& s : c.build.issues) c.issues.push_back("creation build: " + s);
     c.rng = rng;
     for (auto& [f, src] : c.provenance)
       if (f.rfind("match.", 0) == 0 || f == "calendar.day_matches") src = Source::Derived;

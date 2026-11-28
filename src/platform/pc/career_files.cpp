@@ -28,13 +28,13 @@ void set_ranks(std::map<uint32_t, pes::ml::CareerClub>& clubs, const std::vector
 }  // namespace
 
 void rank_career_clubs(std::map<uint32_t, pes::ml::CareerClub>& clubs, const pes::vfs::Vfs& vfs, const std::string& exe,
-                       const std::map<uint32_t, std::vector<uint32_t>>& rosters) {
-  set_ranks(clubs, ml_club_records(vfs, exe), compute_club_strengths(vfs, exe, rosters));
+                       const std::map<uint32_t, std::vector<uint32_t>>& rosters, uint32_t user) {
+  set_ranks(clubs, ml_club_records(vfs, exe, user), compute_club_strengths(vfs, exe, rosters));
 }
 
-std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe) {
+std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t user) {
   std::map<uint32_t, pes::ml::CareerClub> clubs;
-  set_ranks(clubs, ml_club_records(vfs, exe), compute_club_strengths(vfs, exe));
+  set_ranks(clubs, ml_club_records(vfs, exe, user), compute_club_strengths(vfs, exe));
   const auto tb = vfs.read("common/etc/pesdb/Team.bin");
   for (const auto& t : pesdb::parse_teams(tb.data(), tb.size()))
     if (const auto it = clubs.find(t.id); it != clubs.end()) { it->second.tier = int(t.tier); it->second.preset = t.preset_transfer; }
@@ -241,7 +241,8 @@ CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& 
   return out;
 }
 
-CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs) {
+CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
+                                   uint32_t user) {
   CareerTeamFiles out = career_entry_table(vfs, exe);
   if (out.key_teams.empty()) return out;
   const auto tb = vfs.read("common/etc/pesdb/Team.bin");
@@ -265,10 +266,10 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   };
   std::map<uint32_t, const pesdb::Team*> by_id;
   for (const auto& t : teams) by_id[t.id] = &t;
-  const auto recs = ml_club_records(vfs, exe);
+  const auto recs = ml_club_records(vfs, exe, user);
   const std::set<uint32_t> club_ids(recs.begin(), recs.end());
   for (uint32_t id : recs) out.clubs.push_back(file(*by_id.at(id)));
-  const auto all = ml_team_records(vfs, exe);
+  const auto all = ml_team_records(vfs, exe, user);
   const std::set<uint32_t> ml(all.begin(), all.end());
   for (const auto& t : teams)
     if (ml.count(t.id) && !club_ids.count(t.id)) out.others.push_back(file(t));

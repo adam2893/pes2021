@@ -5,6 +5,7 @@
 // they are; this is a separate entry point that reuses their fixture, filing and draw code.
 // Reference: probe 58 (BuildSeason entry dump, generator state S0, the 12,804 logged draws, the return dump).
 #pragma once
+#include <string>
 #include <vector>
 
 #include "competition/league_order.h"
@@ -15,6 +16,10 @@ namespace pes::ml {
 // The event keys Competition_Season_EventDriver fires at creation (1 July 2020, day 181): 0 and 3 (probe 58's logged key vector). Unlike the
 // July switch (MlTables::switch_regs), key 14 (day -1: regs 1, 58, 103) is not among them. Observed, the driver's filter is not read.
 inline const std::vector<int> kCreationEventKeys = {0, 3};
+// The keys Competition_Season_EventDriver fires on a creation day: the season events (MlTables::season_events, table order) whose day is
+// the creation day's index and whose year is any (-1) or the creation year. Day 181 gives 0 and 3 (probe 58), day 0 gives 1, 2 and 4
+// (probes 62e, 62g, 62i to 62l). The driver's own filter is not read; this is the table rule both creation days match.
+std::vector<int> creation_event_keys(const MlTables& t, int day, int year);
 
 // The regulations BuildSeason is given (its include vector): the include-table entries of `keys` whose regulation exists in the World, first
 // occurrence, include-table order. Probe 58: 91 of 91 ids in order.
@@ -27,6 +32,7 @@ struct CreationBuildReport {
   size_t records_filed = 0;
   size_t undated = 0;         // filed records without a date (date case not ported)
   std::vector<int> entered;   // Competition_Season_OnCompetitionEntered calls in order (BuildFixturesAndEnter's successes)
+  std::vector<std::string> issues;  // unported steps or lists (creation_entrants)
 };
 
 // K6c: the whole creation BuildSeason on the setup's World (K5b), in the game's order (read 2026-11-22):

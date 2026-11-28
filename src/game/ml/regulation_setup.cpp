@@ -80,7 +80,7 @@ std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>
 }
 
 std::vector<uint32_t> club_record_order(const std::vector<Regulation>& setup, const std::map<int, std::vector<uint32_t>>& entry_keys,
-                                        const std::vector<int>& extra_keys, const std::function<bool(uint32_t)>& keep) {
+                                        const std::vector<int>& extra_keys, const std::function<bool(uint32_t)>& keep, uint32_t user_id) {
   std::vector<uint32_t> order;
   std::set<uint32_t> held;  // base ids
   auto map = [&](uint32_t id) {
@@ -91,6 +91,10 @@ std::vector<uint32_t> club_record_order(const std::vector<Regulation>& setup, co
     if (!(t < 12 && (0x842u >> t & 1))) continue;
     for (uint32_t h : r.teams)
       if (h != 0xFFFFFFFFu) map(h >> 14);
+  }
+  if (user_id && std::find(order.begin(), order.end(), user_id) == order.end()) {  // BuildTeams 0x14126C8E3
+    order.push_back(user_id);
+    held.insert(user_id & 0x23FFF);
   }
   for (int k : extra_keys)
     if (const auto it = entry_keys.find(k); it != entry_keys.end())

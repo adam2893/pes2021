@@ -1,3 +1,5 @@
 # pc_addr	kind	name	confidence	reviewed	evidence
 0x1434c4630	table	OwnerObjective_Records	confirmed	no	89 x 0x38 records: +0x00 the date-check block (FUN_140EC27A0 input), +0x10 activation condition object, +0x18 evaluation condition object, +0x20 the definition OwnerObjective_Definition returns (0x1434C4650 + id x 0x38: bit fields, +0x30 the flag dword); pointers zero after the static init, set at runtime by code not found in ordinary sections
 0x14251c7d0	site	OwnerObjective_Records_AtExitDestroy	probable	no	code at an uncatalogued start, registered by OwnerObjective_DefinitionTable_Init (LEA): walks the 89 records of 0x1434C4630 backwards (from 0x1434C59A8, 0x38 each) calling 0x140EC2510 on each
+0x1427dbbd8	table	OwnerSeasonTaskRequest_ClOrReveOrAclEntry_vtable	confirmed	no	vtable of menuutility::OwnerSeasonTaskRequest::ClOrReveOrAclEntry (RTTI), the evaluation object of owner-objective records 56-59, 66-69, 75, 78, 88 (probe 62b)
+0x1427dbed8	table	OwnerEventListTaskRequest_NextLgWin_vtable	confirmed	no	vtable of menuutility::OwnerEventListTaskRequest::NextLgWin (RTTI), the evaluation object of owner-objective records 21-34 (probe 62b)

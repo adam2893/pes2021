@@ -8,7 +8,7 @@ Rule: fix the earliest divergence of the daily generator chain first; never comp
 
 | tier | items | why first | verification |
 |---|---|---|---|
-| P0-a | U1/T1 (shuffle 0x14475D910: MSVC `std::shuffle` over Xorshift128), U13 (the user-match pass after the Below(100)), U2 (0x144AEB2C0 Below(3), 0x144B2DDC0 threshold), U10 (scout Below(1000) consumer, the 14-day Below(2) + shuffle) | the chain cannot be exact on any user-match or scout day; all bodies listed ordinary | oracle on each body (function level), then ML_UserMatch_Prepare / ScoutComponent_Step chain runs on probe 38/40 dumps; `ml_day_replay` without per-block resync (new continuity check: first unmatched draw per span) |
+| P0-a | U1/T1 (shuffle 0x14475D910: MSVC `std::shuffle` over Xorshift128), U13 (the user-match pass after the Below(100): **ported 2026-11-29, pending gate approval**), U2 (0x144AEB2C0 Below(3) ported with U13; the 0x144B2DDC0 threshold is kind 10 only: **unreachable in ML**), U10 (scout Below(1000) consumer, the 14-day Below(2) + shuffle) | the chain cannot be exact on any user-match or scout day; all bodies listed ordinary | oracle on each body (function level), then ML_UserMatch_Prepare / ScoutComponent_Step chain runs on probe 38/40 dumps; `ml_day_replay` without per-block resync (new continuity check: first unmatched draw per span) |
 | P0-b | U9, U14, U3/U11/U16 (window +0x1789474), U6 | draw presence known, consumer or order not read | static read + oracle; probe 38/40/44 spans |
 | P0-c | D1, D2, D3 (in-season development: mark 0x12, PlayerDev_NextPhase, regen pair bytes) | daily dev-sample draws | read 0x141538720, 0x141328ED0, 0x141328070; oracle; probe 40/44 dev fields |
 | P0-d | D4 (winter switch draws), T10 (in-season roster_add rebuild) | known wrong draws; move the C2 baseline | probe 45; needs user approval for the baseline change |
@@ -24,7 +24,7 @@ Rule: fix the earliest divergence of the daily generator chain first; never comp
 | K9-R3 | ComAgent_ContractLength's user rule (event 8) | unported, issue | a contract offer from the user club at creation |
 | K9-R4 | AddToTeam: state-3 player joining from no club | unported, issue | such a deal at creation |
 | K9-R5 | loaned player removed from his owner's squad (Team_Squad_RemovePlayer finds no entry) | unported, issue | a loan deal of a loaned player |
-| K9-R6 | AFC cup-row league pick (creation_continental) | fit over six probes, probable; oracle investigation running 2026-11-28 | the read rule |
+| K9-R6 | AFC cup-row league pick (creation_continental) | **closed 2026-11-29**: the tier key matches base ids (Competition_Entries_CollectHandles mode 2); emulated on 62e, exact on 8 probes | - |
 | K9-R7 | MLSetup_CapState3Players (more than 40 state-3 records) | unported, issue | a career with more than 40 |
 | K9-R8 | FUN_141352020 short-list fill; extra list's EditData +0x1789468 skip and variant ranking 0x1428BFB30; BuildTeams' game-mode gate | unported, unreachable on the captured careers | edited data or another mode |
 | K9-R9 | super cup 88 (no source record: the game reads its caller's stack) | raises an issue | none on vanilla careers |

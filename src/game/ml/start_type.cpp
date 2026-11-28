@@ -31,6 +31,20 @@ size_t rebuild_user_squad(std::vector<PlayerFile>& files, std::map<uint32_t, std
   return n10;
 }
 
+size_t cap_state3_players(std::vector<PlayerFile>& files) {
+  std::vector<size_t> l;
+  for (size_t i = 0; i < files.size(); ++i)
+    if (files[i].state == 3) l.push_back(i);
+  if (l.size() <= 40) return 0;
+  for (size_t i = 0; i < l.size(); ++i) {
+    const int v = files[l[i]].rating;  // read once, as the game's loop does
+    for (size_t j = i + 1; j < l.size(); ++j)
+      if (v < files[l[j]].rating) std::swap(l[i], l[j]);
+  }
+  for (size_t k = 40; k < l.size(); ++k) { files[l[k]].state = 2; files[l[k]].file_club = 0; }
+  return l.size() - 40;
+}
+
 DivisionSwap swap_user_division(std::vector<Regulation>& regs, std::vector<Team>& teams, uint32_t user_handle, int user_league,
                                 bool original_lineup, const std::function<uint8_t(uint32_t)>& key) {
   DivisionSwap out;

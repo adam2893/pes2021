@@ -24,6 +24,13 @@ namespace pes::ml {
 size_t rebuild_user_squad(std::vector<PlayerFile>& files, std::map<uint32_t, std::vector<uint32_t>>& rosters, uint32_t user_club,
                           bool original_lineup);
 
+// MLSetup_CapState3Players (0x14126B340, RebuildFromList callee; K9-R7): the state-3 records in record order; when more than 40, an
+// exchange sort by the rating at the registered position (Player_GetRatingByRef(ref, 0xD, 2) = PlayerFile::rating): for each i, the
+// entry at i is read once, and every later entry rated above that read value swaps into i (the read value is not refreshed after a swap,
+// so the result is not a full sort); then every entry from index 40 on becomes state 2 with no team. Equal to the emulated function on
+// probe 40's records edited to 41, 60, 120 and 200 state-3 records (spec_cap_state3.py). Returns the number moved.
+size_t cap_state3_players(std::vector<PlayerFile>& files);
+
 // Competition_MLSetup_SwapUserClubDivision (0x141262300), Original Lineup branch (run from RebuildFromList when EditData +0x1789468 is
 // 0x3FFFF): when the user league regulation has a division below (+0x304 & 0xC0000000 == 0x40000000 and +0x7E set) and the user club's
 // kind is not 0x45, 0x46, 0x49 or 0x4B, the lower division's teams are sorted by Competition_TeamList_SortByValueDesc (key: the team

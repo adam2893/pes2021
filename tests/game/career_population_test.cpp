@@ -84,6 +84,20 @@ int main() {
     CHECK(ol[0].state == 1 && ol[0].file_club == 0 && ol[1].state == 1 && ol[2].state == 0 && ol[2].file_club == 100 && ol[3].state == 0);
     CHECK(r2[100] == (std::vector<uint32_t>{3, 4}));  // record order
   }
+  {  // ml::cap_state3_players (MLSetup_CapState3Players): 40 state-3 records stay; 42 records rated 10, 90, 50 and 39 x 60. The loop's
+     // stale read value (10) lets every later entry swap in, so records 0 (10) and 1 (90) end past the 40th, not 0 and 2 as a true sort
+     // would (hand trace of 0x14126B340's loop; spec_cap_state3.py checks the same rule against the emulated function).
+    std::vector<ml::PlayerFile> f(42);
+    for (size_t i = 0; i < f.size(); ++i) { f[i].state = 3; f[i].rating = 60; f[i].file_club = 7; }
+    f[0].rating = 10; f[1].rating = 90; f[2].rating = 50;
+    std::vector<ml::PlayerFile> f40(f.begin(), f.begin() + 40);
+    CHECK(ml::cap_state3_players(f40) == 0);
+    CHECK(ml::cap_state3_players(f) == 2);
+    CHECK(f[0].state == 2 && f[1].state == 2 && f[0].file_club == 0 && f[1].file_club == 0 && f[2].state == 3);
+    size_t n3 = 0;
+    for (const auto& p : f) n3 += p.state == 3;
+    CHECK(n3 == 40);
+  }
   {  // ml::swap_user_division: user 1 in league 17 (division below: 18); lower clubs 2, 3, 4 with keys 3, 5, 5 (a tie for the top)
     const uint32_t u = 1u << 14, a = 2u << 14, b = 3u << 14, cc = 4u << 14;
     auto setup = [&](uint32_t w304, int below) {

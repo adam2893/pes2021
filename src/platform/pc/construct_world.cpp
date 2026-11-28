@@ -111,12 +111,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   for (const auto& [id, cc] : clubs) rosters[id] = cc.roster;
   if (pes::ml::rebuild_user_squad(files, rosters, club, original_lineup) == 0 && original_lineup)
     c.issues.push_back("Original Lineup: no state-10 record (the region's special club is empty): the user squad is empty");
-  {
-    size_t n3 = 0;
-    for (const auto& f : files) n3 += f.state == 3;
-    // MLSetup_CapState3Players (0x14126B340) frees the state-3 players past the 40th by rating; its sort is not read
-    if (n3 > 40) c.issues.push_back(std::to_string(n3) + " state-3 players: MLSetup_CapState3Players' cap is not ported");
-  }
+  // MLSetup_CapState3Players (0x14126B340): more than 40 state-3 records -> those past the 40th of its exchange sort become free agents
+  if (const size_t moved = pes::ml::cap_state3_players(files))
+    c.notes.push_back(std::to_string(moved) + " state-3 players freed by MLSetup_CapState3Players (more than 40)");
   // the club ranking over the squads as RebuildFromList leaves them (rank_career_clubs: the Original Lineup user club ranks by its new
   // squad), then the team records with it
   rank_career_clubs(clubs, vfs, exe, rosters, club);

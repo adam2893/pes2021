@@ -3787,20 +3787,21 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - `Low4Rank`/`Low3Rank`: 4 or 3 from the bottom.
   **confirmed** (disassembly comparison). What each template tests is not yet read beyond the named helpers. It is ported per template next. Acceptance still needs a capture spanning an activation and a result.
 
-## 2026-11-28: K9 probe 62d: the January-start moves are the creation day's CPU-agent pass (Track C, VM)
+## 2026-11-28: K9 probe 62d: the January-start moves are the creation day's CPU-agent club pass (Track C, VM)
 
 - **Probe 62d** (`private-reference/probe62d/`, user-run 2026-11-28; the end marker printed `PROBE65C_DONE` because of a rename slip in the generator, now fixed): the same Wuhan Zall Original Lineup career. 24 advances from MLSetup_Run's return to BuildSeason entry:
   - advances 1-6 on the job thread, as on Arsenal (`MLCreation_PostSetupJob`: Below(21) from `Finance_InitClub`, then 5 coach-shuffle draws);
-  - advances 7-24 on BuildSeason's own thread, inside `ML_DayStep_Outer` -> `MLMode_DailyComponentsStep` -> `ComAgent_DailyWork` -> `ComAgent_SearchPassClubs`. They are 3 x Below(4) in `PlayerSearch_Process_Run` (under `PlayerSearch_Layer_Select`), 3 x Below(64) from `ComAgent_PlanTransfer`, 3 x Below(3) at return 0x140F2BC62, and Next calls.
-  - The loan write (record 14542 +0x160 = 0x229C1F8) comes at 0x140F143CA on the same thread after advance 24, under nested task-dispatch frames (0x140EDF8C4 / 0x1414A0418).
-  So the creation day's step runs before EventDriver calls BuildSeason, and its CPU-agent club pass makes the five moves. **confirmed** (stacks).
-- **Gate, read**: `ComAgent_DailyWork` (0x140F2E190) returns early unless `FUN_141571900(today, 1)` holds.
-  - That function returns false when the byte at +0x178947C is 0.
-  - When +0x1789488 is 0, it also returns false unless today is strictly after the date from +0x178946C.
-  - Then it needs `FUN_14151E340(today)`.
-  - After the gate, on a day carrying calendar event 6 or 3 (`FUN_141576950`: the day row at +0x16038A8 + day x 0x2C4, 18 u64 entries at +0x234, event id in the low 16 bits and the date in the high 32), it runs `ComAgent_RenewContracts`, FUN_140F32960, the index rebuild and `ComAgent_SearchPassClubs`. `ComAgent_SearchPassLayers` runs on every day that passes the gate.
-  - `ComAgent_SearchPassClubs`: each club team (class bits clear) not 0x136B/0x1409, with +0x424 & 0x7F0000 set and +0x41D != 0 (or game kind 10), selects a search layer and plans each result.
-  **confirmed** (read).
-- **Arsenal (1 July 2020, day 181) against Wuhan (1 January 2020, day 0)**: both days carry event 3, and both BuildSeason-entry dumps hold +0x178947C = 0 and +0x1789488 = 1. Those are values after the step, so they do not show why the Arsenal day drew nothing. Either the gate failed there, or the pass found no candidates. **Not established.**
-- **Scope**: an exact January start needs the CPU agents' club pass ported. That covers the search processes, `ComAgent_PlanTransfer`'s sale probability, window pick and buyer search, and the move execution. It is the subsystem kept as a behaviour model since 2026-11-13. Until then the January-start creation differs, and probe 62b stays the open K9 criterion.
-
+  - advances 7-24 on BuildSeason's own thread, in `ML_DayStep_Outer` -> `MLMode_DailyComponentsStep` (0x140F67630) -> FUN_140F2EAF0 -> `ComAgent_SearchPassClubs`. They come as six triples, one per planned deal: `ComAgent_TopUpPositions` (Below(4), the last Below at a second site), `ComAgent_PlanTransfer` Below(64), and `ComAgent_ContractLength` (0x140F2BB30) Below(3) via FUN_140F2A020;
+  - the loan write (record 14542 +0x160) comes after the 24th advance, in `MLTransfer_Player_RemoveFromTeam` (0x140F142B0), under `TransferManager_ExecuteDeal_Mode0` (0x140F15770) and `TransferManager_ExecuteDealList` (0x140F12C40), inside nested task frames.
+  So the creation day's step runs before EventDriver calls BuildSeason, and the club pass plus the deal execution make the five moves. **confirmed** (stacks; functions resolved by Ghidra, not by the nearest seed).
+- **The pass and its gate, read**: FUN_140F2EAF0 runs FUN_140F30BF0 if the agent's deal list (+0x250..+0x258, 0x20 each) is not empty. It then calls `ComAgent_SearchPassClubs` only when FUN_14150D990(Date_Invalid, ...) returns 2, and runs FUN_140F30BF0 again if deals were planned. FUN_14150D990 is a transfer-window status over today's date, the game kind and window tables. 2 is the state that runs the pass; its meaning is a **guess**. **confirmed** (read; FUN_14150D990 only in part).
+  - `ComAgent_SearchPassClubs` covers each club team (class bits clear) not 0x136B or 0x1409, with +0x424 & 0x7F0000 set and +0x41D != 0 (or game kind 10). Each selects a search layer through `ComAgent_ClubPlan_RebuildOnChange` and `PlayerSearch_Layer_Select`, then plans each result.
+  - `ComAgent_DailyWork` (0x140F2E190), run earlier in the same step, is **not** the path. Its gate FUN_141571900 needs EditData +0x178947C, which is 0 in every dump of both careers. The renewals therefore do not run on these creation days. **confirmed** (read, dumps).
+- **Arsenal (1 July 2020) against Wuhan (1 January 2020)**: the likely difference is the window status on the creation day (2 on 1 January), or no squad deficit on 1 July. **Not established**; FUN_14150D990 is next.
+- **Scope (user decision 2026-11-28: port exactly in K9)**:
+  - the window status;
+  - the club plan;
+  - `PlayerSearch_Process_Run` with the quota step;
+  - `ComAgent_PlanTransfer` (sale probability, window pick, buyer search, contract length);
+  - FUN_140F30BF0 and the deal execution.
+  The test bed is exact: the constructor rebuilds the world at MLSetup_Run's return, which is the state the 2026-11-15 replay lacked. Probe 62b stays the open K9 criterion.

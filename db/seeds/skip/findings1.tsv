@@ -89,8 +89,6 @@
 0x14153ee75	draw site inside ML_UserClub_ConditionBoost (Below(0x7FFFFFFF)); a call-return address
 0x140f28759	rollover draw site seen in probe 40 (1025 draws); function not read
 0x140fd0d4f	day-179 draw site seen in probe 40 (3000 draws); function not read
-0x140edf8c4	call-return address inside the mode message bus dispatch (probe 42 stacks); the dispatcher itself is not read
-0x1414a0418	call-return address inside the mode message bus post path (probe 42 stacks); not read
 0x141508866	call-return address of the Below(99) draw inside MatchSim_PostMatchDraw (0x1415086BD); site only
 0x14475d985	draw site in relocated (.impdata) code, Next draws after the user-match weather roll and after ScoutComponent_Step; not read
 0x144aeb2f5	draw site in relocated (.impdata) code at the end of the user-match preparation; not read
@@ -143,9 +141,10 @@
 0x141311980	MLCreation_PostSetupJob callee: builds a string and posts message 0x1030006 (read 2026-11-28); UI-side, not named
 0x141571900	ComAgent_DailyWork gate (read 2026-11-28): +0x178947C, +0x1789488, the date from +0x178946C, FUN_14151E340; name after its fields are understood
 0x141576950	calendar test (read 2026-11-28): does the day row of a date hold an event id with that date; name pending the event-id meanings
-0x140f143ca	instruction site: the loan-owner write of the creation day's agent pass (probe 62d stack), inside an unread function
-0x140edf8c4	return site in the nested task-dispatch frames of probe 62d's stacks; unread
-0x1414a0418	return site in the nested task-dispatch frames of probe 62d's stacks; unread
-0x140f2bc62	return site of the Below(3) calls in probe 62d's club pass; unread
 0x14151e340	ComAgent_DailyWork gate callee FUN_14151E340(today); unread (2026-11-28)
 0x140f32960	ComAgent_DailyWork callee between the renewals and the index rebuild; unread (2026-11-28)
+0x140f2eaf0	MLMode_DailyComponentsStep component: deal-list flush (FUN_140F30BF0), then ComAgent_SearchPassClubs when FUN_14150D990 == 2 (read 2026-11-28); name with the port
+0x140f30bf0	deal-list processing called around the club pass (2026-11-28); unread
+0x14150d990	transfer-window status over today's date and game kind (2026-11-28, read in part); name when its return values are understood
+0x140edf8c4	return site in the message-bus dispatch frames (FINDINGS line on senders; probe 62d stacks); unread
+0x1414a0418	return site in the message-bus dispatch frames (FINDINGS line on senders; probe 62d stacks); unread

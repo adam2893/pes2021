@@ -25,7 +25,7 @@ Rule: fix the earliest divergence of the daily generator chain first; never comp
 | K9-R4 | AddToTeam: state-3 player joining from no club | unported, issue | such a deal at creation |
 | K9-R5 | loaned player removed from his owner's squad (Team_Squad_RemovePlayer finds no entry) | unported, issue | a loan deal of a loaned player |
 | K9-R6 | AFC cup-row league pick (creation_continental) | **closed 2026-11-29**: the tier key matches base ids (Competition_Entries_CollectHandles mode 2); emulated on 62e, exact on 8 probes | - |
-| K9-R7 | MLSetup_CapState3Players (more than 40 state-3 records) | unported, issue | a career with more than 40 |
+| K9-R7 | MLSetup_CapState3Players (more than 40 state-3 records) | **closed 2026-11-29**: ported (`ml::cap_state3_players`), equal to the emulated function on edited probe 40 records (41 to 200 state-3 records); the sort keeps a stale pivot, so it is not a full sort | - |
 | K9-R8 | FUN_141352020 short-list fill; extra list's EditData +0x1789468 skip and variant ranking 0x1428BFB30; BuildTeams' game-mode gate | unported, unreachable on the captured careers | edited data or another mode |
 | K9-R9 | super cup 88 (no source record: the game reads its caller's stack) | raises an issue | none on vanilla careers |
 

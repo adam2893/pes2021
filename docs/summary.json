@@ -1,12 +1,12 @@
 {
-  "updated": "2026-11-28 12:38 UTC",
+  "updated": "2026-11-28 21:56 UTC",
   "headline": {
     "sim_percent": [
       80,
       85
     ],
     "mode_percent": 35,
-    "note": "Editorial estimates as of 28 November 2026, not measured coverage. Career creation (both start types) is complete for the tested scope. Daily and seasonal simulation corrections have started; transfer search, objectives, news, persistence and original menus remain."
+    "note": "Editorial estimates as of 29 November 2026, not measured coverage. Career creation (both start types) is complete for the tested scope. The first daily and seasonal simulation corrections are merged; transfer search, objectives, news, persistence and original menus remain."
   },
   "areas": [
     {
@@ -22,7 +22,7 @@
     {
       "name": "Daily and seasonal simulation (S1b)",
       "status": "mixed",
-      "text": "Started: a prioritised inventory of known daily and seasonal differences is in place; work begins with the random-number chain on user-match and scouting days."
+      "text": "In progress: the user-match pass, in-season development marks and phases, extra-time and knockout-draw rules now follow the original executable; the long-run audit stays within its previous range. Scouting days and user-match opponents await reference captures."
     },
     {
       "name": "Initial development and scouting",
@@ -37,7 +37,7 @@
     {
       "name": "Original menu runtime",
       "status": "mixed",
-      "text": "Resource inventory and preliminary format research completed; decoding, rendering and navigation are not implemented."
+      "text": "Menu animation and font formats are decoded and a first background renders from original resources; menu layout at rest, text binding and navigation are not implemented."
     },
     {
       "name": "Match results for computer teams",
@@ -251,24 +251,29 @@
       "date": "2026-11-28",
       "title": "Original menu research",
       "text": "Resource inventory completed; runtime decoding and rendering remain outstanding."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "First daily and seasonal corrections merged",
+      "text": "Development, extra-time and knockout-draw rules from the original executable; the five-season audit is re-baselined."
     }
   ],
   "counts": {
-    "named_addresses": 1390,
-    "tests": 96,
-    "port_rows_total": 209,
+    "named_addresses": 1417,
+    "tests": 103,
+    "port_rows_total": 210,
     "port_rows_by_status": {
-      "reimplemented": 198,
+      "reimplemented": 199,
       "in host": 11,
       "verified": 0,
       "named": 0
     },
     "port_rows_by_fidelity": {
-      "exact": 165,
+      "exact": 166,
       "behavioural": 43,
       "free": 1
     },
-    "findings_entries": 257
+    "findings_entries": 272
   },
   "match_metrics": {
     "unique_signatures": {
@@ -293,5 +298,5 @@
       "as_of": "2026-11-02"
     }
   },
-  "source_commit": "84688b9"
+  "source_commit": "bdfaa51"
 }

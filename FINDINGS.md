@@ -4166,3 +4166,44 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - No new issue kind appears, and no counter leaves the C2 range.
 - **Baseline:** the merged result is pinned as C3 (`private-reference/remediation/*_c3*`, `gates.sh` compares against it). Details: `private-reference/s1b/gate_diff_combined.md`.
 - **Not verified:** no chained multi-season comparison against a game capture. The audit shows how far the model moves, not that the game moves the same way.
+
+## 2026-11-29: K9-R7 closed, MLSetup_CapState3Players ported exactly (Track C, read plus oracle)
+
+- **Rule (0x14126B340, read in full):**
+  - Collect the records in use whose state nibble (+0x13C & 0xF) is 3, in record order.
+  - With more than 40, run an exchange sort by `Player_GetRatingByRef(ref, 0xD, 2)` (0x1414E2480). For each index i, the loop reads the entry at i once (`uStack_68`). Every later entry rated above that read value swaps into position i, and the read value is not refreshed after a swap. So the result is not a full sort.
+  - Every entry from index 40 on gets +0x13C = (old & 0xFFFFFFF2) | 2 (state 2) and team slot 0 cleared (FUN_1414C04D0).
+- **Oracle (`src/tools/oracle/spec_cap_state3.py`):**
+  - No capture reaches the cap; vanilla data has at most 32 state-3 records. So probe 40's `edit40_1` was edited: every k-th record in use was set to state 3 until N records had it.
+  - The function ran under pesemu, with the ratings taken from the emulated 0x1414E2480.
+  - At N = 41, 60, 120 and 200 the moved set equals the rule (1, 20, 80 and 160 records), every moved record's +0x13C equals the rule's value, and no other record changes. **confirmed** (function level).
+  - A first attempt with a full sort failed at N = 60, which is how the stale-pivot detail was found.
+  - Consequence: the game can cut high-rated players. At N = 200 the cut includes players rated 85 to 89.
+- **Port:** `ml::cap_state3_players` (start_type.cpp), called by `platform::construct_world` where the constructor issue used to be raised. A unit case covers the stale-pivot result: of 42 records rated 10, 90, 50 and 39 × 60, records 0 and 1 are cut, not 0 and 2.
+- **Not changed on any captured career:** none has more than 40 state-3 records.
+
+## 2026-11-29: S1b U3/U11/U16/U12, the daily stamina pass read in full; port pending approval (Track C, static read plus dumps)
+
+- **Correction:** EditData +0x1789474 is not the previous stop's date (FINDINGS 2026-11-28, scout step). It holds the date of the last stop whose status was 2. On probe 40 it stays 2021-05-30 from day 151 to day 163. **confirmed** (24 dumps).
+- **Writer chain (read):**
+  - In game kind 9, FUN_1412F42D0 sets +0x178950D when FUN_14150D990 returns 2.
+  - FUN_1412F8E60 then stores today's date into +0x1789474. This happens after MatchSim_RunDay and before the daily update.
+  - ML_DayDriver clears the flag at 0x14130688C.
+- **FUN_14150D990 returns 2** in either of two cases:
+  - the user club has a match dated today with both sides valid (FUN_14151CC70);
+  - one of today's events has a type in a set: 1, 0x20, 3, 5, 6, 8, 0x12, 0xD, 0x1A, 0x17 and 0x1C to 0x1E, plus conditional cases for 0x16, 0xC, 0x19, 0x1B and 0x31.
+  - The rule predicts the flag on 24 of 24 dumps and +0x1789474 on 22 of 22 replayed steps. **confirmed** on the captures; **probable** for event types they never exercise.
+- **ML_UserClub_DailyUpdate (0x141330140), in order:**
+  1. The fatigue roll (Player_InjuryCountdown), gated by +0x1787A4D and today != +0x178946C.
+  2. Then, gated by +0x1787A4E, NationalTeam_DutyStamina (0x14132E7D0) in kind 9. It uses 0x141512D70, which takes the latest international-calendar day in [+0x1789474, today). National players, except the squads of that day's match (FUN_14151E980), get min(100, 60 + (max(f27, 60) / 15 + 1) × days). The players set are collected in a list.
+  3. Then FUN_14132F690 runs Player_RecoverStamina (0x14132F7D0) by +0x1789508 days on every player record below 100 that is not in the list. That covers every record, not only the user club.
+  - **probable** (read); consistent with every probe 38/40 dump.
+- **Port:** branch `s1b-pending-u3` (2cb2c09).
+  - It uses the game's order and window, and recovers every player.
+  - It replaces the "below 100" and window shortcuts.
+  - Kept shortcuts: FUN_1414C0430's per-player test is not read, and the user is assumed to hold no national-team job (true in every dump).
+- **Replay:**
+  - Unchanged: condition passes 3/3 and 14/14 (20,329 levels), injury rolls 3/3 and 11/11, chained days 2/3 and 16/19.
+  - New per-step stamina check: national 51,558/51,612, CPU clubs 353,026/353,034, user club 808/858.
+  - The misses are user-club players on user-match spans, where the check does not simulate the user match, and the existing opponent rule on edit38_3.
+- **Gates:** ctest 100/100. C3 moves from S2020.end. Draw share rises to 0.235..0.244 (C3: 0.231..0.239) and goals per match to 2.38..2.42. Squads under 18 stay 0, and no new issue kind appears. Diff: `private-reference/s1b/u3/gate_diff.md`. **Pending approval.**

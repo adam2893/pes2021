@@ -1190,3 +1190,14 @@ First items (P0-a):
 `ml_day_replay` gets a continuity check: the first unmatched draw per span without per-block resynchronisation.
 
 Baseline rule: changes that move the C2 gates (D4, T10 and most P0-c/d items) are proposed with their evidence and wait for approval.
+
+## 37. S1b progress (2026-11-29): baseline C3
+
+Merged after approval: D1/D3 (mark branch, youth reset), D2a (phase and bucket after a daily step), C31 (extra-time leg-1 away goals) and C4 (knockout next-round table; the CL and EL finals are bracket fills). The combined five-season audit stays within C2's own season-to-season spread, and no new issue kind appears. Its result is the new baseline, **C3** (FINDINGS 2026-11-29). Later changes that move C3 follow the same approval rule as C2.
+
+Also closed offline:
+- K9-R6, the AFC cup row;
+- K9-R7, the state-3 cap, ported exactly with an oracle check;
+- the review of the `.impdata` fixed-address stores inside allowlisted bodies, found dead by static liveness.
+
+Captures still needed are queued in `docs/vm-capture-queue.md`.

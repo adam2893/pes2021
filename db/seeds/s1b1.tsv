@@ -22,3 +22,7 @@
 0x140b388c0	UserPlayerTable_Contains	guess	no	(table, ref) whether the user player table (EditData +0x1676324) holds the player ref
 0x140ac6840	UserPlayerTable_Find	guess	no	(table, ref) the user player table entry of a player ref (fields +0xF8, +0xFC, +0x10C, +0x110 used by development)
 0x141537290	PlayerDev_AddCategoryScore	guess	no	(rec, category, amount) adds a training amount to a development category score (read only by name of caller)
+0x14132f690	Stamina_RecoverAllExceptList	probable	no	(list, &days) gated by EditData +0x1787A4E: every player record (0..+0xD0BCE8) with stamina below 100 not in the list gets Player_RecoverStamina by days; called by ML_UserClub_DailyUpdate after NationalTeam_DutyStamina; read 2026-11-29
+0x1412f8e60	MLScene_MatchDayPrep_StoreStatusDate	guess	no	match-day scene step: with EditData +0x178950D set, stores today's date into +0x1789474 (the duty window start) and runs further resets; read in part 2026-11-29
+0x1412f42d0	MLScene_ProceedStatus	guess	no	scene step by game kind: kind 9 sets EditData +0x178950D when FUN_14150D990 returns 2 (user match or a status-2 event today); kind 8 also runs ML_UserMatch_Prepare(1); read in part 2026-11-29
+0x14151e980	NationalTeam_DutyMatchOfDay	guess	no	(&duty day) the match id whose two squads NationalTeam_DutyStamina excludes (0xFFFF none); not read

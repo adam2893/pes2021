@@ -805,7 +805,7 @@ function	Competition_Season_SplitEntrantsToChildren	0x141545f00	0x141545f00	48 8
 function	Competition_Regulation_HasChildren	0x141546860	0x141546860	40 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 0F B7 D9 E8 ?? ?? ?? ?? 84 C0
 function	Competition_Regulation_GetLeagueFixtureFlag	0x141546a40	0x141546a40	66 89 4C 24 08 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF
 function	Competition_Regulation_IsComplete	0x141546c70	0x141546c70	40 55 56 57 48 83 EC 60 48 C7 44 24 38 FE FF FF FF 48 89 9C 24 80 00 00 00
-function	Competition_Standings_IsTeamInBottomN	0x141546f40	0x141546f40	48 89 5C 24 18 89 54 24 10 55 56 57 41 56
+function	Competition_Standings_IsTeamInRelegationZone	0x141546f40	0x141546f40	48 89 5C 24 18 89 54 24 10 55 56 57 41 56
 function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 83 78 48 00
 function	Competition_Reg_IsPlainLeague	0x141547350	0x141547350	66 89 4C 24 08 48 83 EC 28 84 D2 74 ?? 48 8D 4C 24 30 E8 ?? ?? ?? ?? 0F B7 4C 24 30
 function	Competition_Standings_IsTeamPromoted	0x141547b60	0x141547b60	89 54 24 10 66 89 4C 24 08 55 53 56 57 41 54

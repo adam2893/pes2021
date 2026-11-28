@@ -137,3 +137,5 @@
 0x140ed6540	first of the owner-condition helper set (0x140ED6540-0x140ED7CA0); not read (S1b 2026-11-28)
 0x140ed7ca0	last of the owner-condition helper set; not read (S1b 2026-11-28)
 0x140ebe370	owner-condition helper called 107 times by the condition functions; not read (S1b 2026-11-28)
+0x140ed63d0	library introsort (std::sort shape) used by OwnerObjective_Cond_GetOwnerRatingRank; the order is its caller's comparator (unread) (S1b 2026-11-28)
+0x1414ccbd0	Competition_KickoffConfig_Get row +0x34 getter (the relegation count, see Competition_Standings_IsTeamInRelegationZone); trivial, unnamed (S1b 2026-11-28)

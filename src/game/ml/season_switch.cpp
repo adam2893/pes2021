@@ -382,9 +382,12 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
       p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
       set_morale(p, is_youth ? 50 : 40);
       if (is_youth) p.w13c |= 3u;
+      // Player_ResetToYouth (0x141534CC0): u32 +0x150 = 0 and u16 +0x154 = 0 (phase, the four pair scores, progress), bucket cleared,
+      // the mark (+0x140 bits 0-6) kept
       w.dev[idx].phase = 0;
       w.dev[idx].progress = 0;
       w.dev[idx].bucket = 0;
+      w.dev[idx].pairs = {};
       p.contract_year = 0; p.contract_month = 0;
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;
@@ -430,8 +433,10 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
     p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
     set_morale(p, 40);
-    w.dev[idx].phase = 0;
+    w.dev[idx].phase = 0;  // Player_ResetToYouth: as above
     w.dev[idx].progress = 0;
+    w.dev[idx].bucket = 0;
+    w.dev[idx].pairs = {};
     p.wage = int32_t(std::lround(std::exp(0.1135 * rating_of(w, idx, t) - 1.355 + 0.625 * gauss12(rng))));
     p.contract_year = 0; p.contract_month = 0;
     int32_t to = -1;

@@ -16,6 +16,7 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/dev_pass.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -387,6 +388,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 4. Daily development sample.
   block(Block::DevSample, 0, [&] {
+    apply_sample_marks(w, t.dev);  // the sample scan's mark branch (dev_pass.h); no draws
     for (const auto& s : pes::team::daily_dev_sample(w.dev, t.dev, t.rating, rng)) {
       w.dev[s.index].progress = s.progress;
       if (s.stepped)  // a step also writes the record bytes (+0x151..+0x154)

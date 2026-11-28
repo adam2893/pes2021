@@ -53,6 +53,21 @@ static void unit_ties() {
   CHECK(penalties(g, rng) == kHomeWin && g.pen_home >= 4 && g.pen_home <= 7 && g.pen_away == g.pen_home - 1);
   // Extra time without penalties never ends level.
   for (int i = 0; i < 50; ++i) { MatchGoals e; CHECK(extra_time(e, TieRules{2, true, false}, rng) != kDraw); }
+  // 0x144ADC450: leg 1 with et_away_goals, a level extra time with goals goes to the away side; 0-0 or the flag clear does not
+  const TieRules et1{1, true, false};
+  int level_goals = 0, level_nil = 0;
+  for (int i = 0; i < 400; ++i) {
+    Xorshift128 c = rng;  // the two Below(3) draws extra_time will make
+    const int a = int(c.below(3)), b = int(c.below(3));
+    if (a != b) { rng = c; continue; }
+    Xorshift128 c2 = rng;
+    MatchGoals e, f;
+    const MatchOutcome o = extra_time(e, et1, rng, true), plain = extra_time(f, et1, c2);
+    CHECK(plain == kHomeWin && f.et_home == b + 1);  // without the flag: home + 1
+    if (b != 0) { ++level_goals; CHECK(o == kAwayWin && e.et_home == b && e.et_away == b); }
+    else { ++level_nil; CHECK(o == kHomeWin && e.et_home == 1); }
+  }
+  CHECK(level_goals > 0 && level_nil > 0);
 }
 
 static void unit() {

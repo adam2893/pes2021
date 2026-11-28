@@ -477,7 +477,7 @@ void goal_events(const SimTeam& team, const std::vector<int>& xi, int goals, Xor
 }  // namespace
 
 MatchGoalsOut sim_cpu_match(const SimTeam& home, const SimTeam& away, const pes::competition::TieRules& rules,
-                            const RatingTables& t, Xorshift128& rng) {
+                            const RatingTables& t, Xorshift128& rng, bool et_away_goals) {
   using namespace pes::competition;
   MatchGoalsOut r;
   const auto xh = build_squad(home, t, rng, &r.start_home);
@@ -500,7 +500,7 @@ MatchGoalsOut sim_cpu_match(const SimTeam& home, const SimTeam& away, const pes:
     r.outcome = kDraw;
     if (!rules.penalties)
       while (!result_allowed(r.goals, rules)) outcome_score();
-    if (rules.extra_time && r.outcome == kDraw) r.outcome = extra_time(r.goals, rules, rng);
+    if (rules.extra_time && r.outcome == kDraw) r.outcome = extra_time(r.goals, rules, rng, et_away_goals);
     if (rules.penalties && r.outcome == kDraw) r.outcome = penalties(r.goals, rng);
   }
   goal_events(home, xh, r.goals.home + r.goals.et_home, rng);

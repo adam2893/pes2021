@@ -49,8 +49,9 @@ bool result_allowed(const MatchGoals& g, const TieRules& t);
 
 // MatchSim_ExtraTime (probable, read): both sides Below(3) into et_*; more goals wins; level -> penalties when
 // the tie has them, else the home side gets one more. Returns the new outcome (kDraw = go to penalties).
-// shortcut: the leg-1 special case through 0x144ADC450 (relocated, not read) is not ported.
-MatchOutcome extra_time(MatchGoals& g, const TieRules& t, Xorshift128& rng);
+// et_away_goals (0x144ADC450, read 2026-11-29: leg 1 and the regulation's +0x304 bit 6, except regs 10 and 0x4E in round 0x35;
+// derived by the caller, not stored in TieRules): in leg 1 a level extra time with away goals (et_away != 0) is the away side's.
+MatchOutcome extra_time(MatchGoals& g, const TieRules& t, Xorshift128& rng, bool et_away_goals = false);
 
 // MatchSim_Penalties (probable, read): winner Below(1) (always 0: the home side), goals Below(5) + 4 clamped to
 // 4..7, loser one less.

@@ -59,11 +59,11 @@ bool result_allowed(const MatchGoals& g, const TieRules& t) {
   return ok;
 }
 
-MatchOutcome extra_time(MatchGoals& g, const TieRules& t, Xorshift128& rng) {
+MatchOutcome extra_time(MatchGoals& g, const TieRules& t, Xorshift128& rng, bool et_away_goals) {
   g.et_home = int(rng.below(3));
   g.et_away = int(rng.below(3));
   if (g.et_home > g.et_away) return kHomeWin;
-  if (g.et_home < g.et_away) return kAwayWin;
+  if (g.et_home < g.et_away || (t.leg == 1 && et_away_goals && g.et_away != 0)) return kAwayWin;
   if (t.penalties) return kDraw;
   g.et_home += 1;
   return kHomeWin;

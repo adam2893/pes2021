@@ -42,7 +42,7 @@
 0x141332b60	reimplemented	exact	src/game/competition/match_sim.cpp draw_score	probe 32: 292 of 292 (goals); k was 0 in every match
 0x141330f00	reimplemented	behavioural	src/game/competition/match_sim.cpp formation_goal_bonus	from disassembly; no probe match had k != 0; formation source not ported
 0x141331810	reimplemented	behavioural	src/game/competition/match_sim.cpp result_allowed	read only; unit tests encode the reading, no capture
-0x141332a90	reimplemented	behavioural	src/game/competition/match_sim.cpp extra_time	read only; leg-1 special case not ported
+0x141332a90	reimplemented	behavioural	src/game/competition/match_sim.cpp extra_time	read; leg-1 extra-time away goals (0x144ADC450) ported 2026-11-29, function oracle-exact (spec_et_away_goals.py); no logged leg-1 extra time
 0x141332d40	reimplemented	behavioural	src/game/competition/match_sim.cpp penalties	read only
 0x141504580	reimplemented	exact	src/game/match/match_day.cpp auto_lineup; repair_lineup_slots	mode 3 CPU path; probe 36: 94 of 95 lineups (Python), 45 of 45 matches draw-exact in C++ (match_day_test). Mode 1 (2026-11-23): the kept map, unavailable XI entries cleared, no search when no slot below the count needs a fill; probe 63: 4 of 4 captures, 40 of 40 slots, natively (the game code under emulation gives 600 of 600 bytes); probe 52 creation replay: loss repairs 137 of 137 full maps
 0x141332010	reimplemented	exact	src/game/match/match_day.cpp build_squad	bench keys, substitution slots and picks; match_day_test 45 of 45

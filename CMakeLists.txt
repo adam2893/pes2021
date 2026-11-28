@@ -15,6 +15,7 @@ add_library(pes_engine STATIC
   src/engine/formats/cpk/cpk.cpp
   src/engine/formats/cpk/crilayla.cpp
   src/engine/formats/cpk/utf_table.cpp
+  src/engine/formats/afp/afp.cpp
   src/engine/formats/ftex/ftex.cpp
   src/engine/formats/pesdb/pesdb.cpp
   src/engine/vfs/vfs.cpp)
@@ -35,6 +36,13 @@ add_executable(ftex_golden_test tests/engine/ftex_golden_test.cpp)
 target_link_libraries(ftex_golden_test PRIVATE pes_engine)
 add_test(NAME ftex_golden COMMAND ftex_golden_test ${CMAKE_SOURCE_DIR}/tests/golden/ftex)
 set_tests_properties(ftex_golden PROPERTIES SKIP_RETURN_CODE 77)
+add_executable(afp_unit_test tests/engine/afp_unit_test.cpp)
+target_link_libraries(afp_unit_test PRIVATE pes_engine ZLIB::ZLIB)
+add_test(NAME afp_unit COMMAND afp_unit_test)
+add_executable(afp_golden_test tests/engine/afp_golden_test.cpp)
+target_link_libraries(afp_golden_test PRIVATE pes_engine)
+add_test(NAME afp_golden COMMAND afp_golden_test)
+set_tests_properties(afp_golden PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
 add_executable(vfs_unit_test tests/engine/vfs_unit_test.cpp)
 target_include_directories(vfs_unit_test PRIVATE tests/engine)
 target_link_libraries(vfs_unit_test PRIVATE pes_engine)

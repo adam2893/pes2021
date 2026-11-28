@@ -91,6 +91,34 @@ uint8_t phase_progress_mark(const pes::team::DevTables& t, int phase, int level)
   }
 }
 
+size_t apply_sample_marks(World& w, const pes::team::DevTables& t) {
+  size_t n = 0;
+  for (size_t i = 0; i < w.dev.size() && i < w.players.size(); ++i) {
+    auto& d = w.dev[i];
+    if (!d.present || d.user_club || d.state == 3 || d.state == 5 || d.phase == 0x12 || d.phase == 0x13) continue;
+    const int mark = d.phase_mark & 0x7F;
+    if ((mark != 0x12 && mark != 0x13) || (d.f[0x2D] & 0xFF) < 30) continue;
+    if (mark == 0x12 && w.players[i].team0 != w.players[i].club164) continue;
+    d.phase = mark;
+    d.progress = phase_progress_mark(t, mark, 0);
+    d.bucket = 0;
+    ++n;
+  }
+  return n;
+}
+
+void phase_after_step(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t) {
+  DevBytes b = bytes_of(d);
+  const int n = next_phase(b, t);
+  if (n >= 1 && n <= 0x16) {
+    d.phase = n;
+    b.phase = n;
+    d.bucket = dev_bucket(b, t);
+  } else if (d.phase >= 1 && d.phase <= 0x16 && phase_bucket_flag(t, d.phase)) {
+    d.bucket = dev_bucket(b, t);
+  }
+}
+
 void set_special_phase(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t, int phase, int level, bool copy, bool minus1) {
   const int ph = phase;
   if (ph < 0 || ph >= kPhases) return;

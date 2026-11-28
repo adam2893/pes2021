@@ -38,6 +38,20 @@ uint8_t compute_progress(uint32_t fame, uint32_t all_max, uint32_t all_min, uint
 // FUN_141538370: the progress a phase starts at for a level (1..3), from the phase's category.
 uint8_t phase_progress_mark(const pes::team::DevTables& t, int phase, int level);
 
+// ML_PlayerDevelopment_DailySample's scan (0x141328230, read 2026-11-29; disassembly 0x14132838C-0x141328456): a record in use, not
+// the user team's, state not 3 or 5 and phase not 0x12/0x13, whose mark (+0x140 & 0x7F) is 0x12 (age, Player_GetField 0x2D, >= 30
+// and slot-0 team == +0x164) or 0x13 (age >= 30) takes that phase with PlayerDev_PhaseProgressMark(phase, 0), its bucket cleared,
+// and leaves the sample. No draws. The marked phases are category 6/7, which pes::team::daily_dev_sample skips without drawing, so
+// applying the marks before the sample gives the game's draws. Returns the number of records marked.
+size_t apply_sample_marks(World& w, const pes::team::DevTables& t);
+
+// ML_PlayerDevelopment_DailySample after a step (0x141328230, disassembly 0x14132899B-0x141328A40, read 2026-11-29): with the new
+// pairs and progress stored, PlayerDev_NextPhase(record, 0, 0) (EDX = R8D = 0: the gates run with team flag 0, so phases 1, 2,
+// 13-17, 20 and 21 fail them, and 0x12/0x13 need progress 0xFF, which a step cannot reach) is ml::next_phase. A result in 1..0x16
+// becomes the phase, with bucket FUN_141537D80 (dev_bucket); otherwise a current phase in 1..0x16 whose bucket flag (+0x27,
+// FUN_14153CC90) is set takes dev_bucket when it differs. No draws.
+void phase_after_step(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t);
+
 // PlayerDev_SetSpecialPhase with the own-phase call's arguments (level 1, copy 1, minus 1): the phase row's pair scores written over the
 // record's, progress = the mark of level 1 minus 1, then the phase becomes the first candidate of the highest category (PhaseCandidates
 // on the record with phase 0) with bucket 3, or 0 with bucket 0 when there is none (bucket 0 also when the row's bucket flag is clear).

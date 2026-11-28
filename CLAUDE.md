@@ -10,7 +10,7 @@ The full plan is `pes-workflow-guide-v4.md` (v3 is kept as history). Section 18 
 - State acceptance criteria before changing anything. Reading is not verification.
 - `src/engine/` and `src/game/` contain no platform headers, Windows types or raw game addresses.
 - Third-party code is read, not copied, unless its licence allows it, no licence can be written in our own interpretation. `sider7-master` and `pes-file-tools-master` have no source licence.
-- One heavy job at a time on this Mac (16 GB). Builds use `-j2`. Never run two agents that build or run long analyses at once.
+- At most two heavy jobs at a time on this Mac (16 GB; user decision 2026-11-28). Start a second only when `memory_pressure` shows at least 40% free, check memory regularly while both run, and stop the second if free memory falls below 25%. Never two Ghidra runs at once. Builds use `-j2`.
 
 ## Naming as we go
 

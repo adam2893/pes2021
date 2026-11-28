@@ -1,0 +1,6 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1427f5a80	table	ComAgent_SellerMinStrength	probable	no	10 bytes by the seller's ranking byte: 60 60 60 65 65 70 70 75 75 80; FUN_140F2C750 refuses an offer when the seller's best-11 average without the player is below
+0x1427ed588	table	ComAgent_FeeLimitByRank	probable	no	10 x i32 by the buyer's ranking byte: 40000 x4, 120000, 360000, 600000, 840000, 1080000, 1440000 (FUN_140F2D1D0 when team +0x648 is 0)
+0x1427ed580	table	ComAgent_ContractYearsByAge	probable	no	3 x {min, max} bytes by age class (<= 23, 24..29, >= 30): {1,3} {3,5} {1,2}; ComAgent_ContractLength adds min + Below(max - min + 1)
+0x1425a3590	const	ComAgent_FeeLimitScale	probable	no	float 1.1: FUN_140F2D1D0's limit = team +0x648 x this
+0x1427e7b30	const	Transfer_FeeClampScale	probable	no	double 1.1: Transfer_OfferFee clamps a fee within this of the buyer's +0x598 to it

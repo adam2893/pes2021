@@ -1,0 +1,35 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-28: K9 creation-day club pass, offers and deal execution; decompiles and disassembly in private-reference/oracle/k9d..k9k)
+0x140f2cfa0	ComAgent_Offer_SquadBlocked	probable	no	(agent, buyer, ref, seller): 1 when the buyer cannot take one more (FUN_140EE8380 +1), or, the player's state not 3, the seller cannot lose one (-1), or the user tracker holds the player (FUN_140EE9BB0 twice), or ComAgent_Player_Unsignable; else 0 (disassembly)
+0x140f2d520	ComAgent_Player_Unsignable	probable	no	(agent, team, ref): 1 when the record's +0x13C bit 26 is set, its age (field 0x2D) is 45 or more, or its state nibble is 4; else 0 (disassembly)
+0x140f2d1d0	ComAgent_Offer_FeeRefused	probable	no	(agent, transfer offer): 1 when buyer and seller name each other in +0x684 (FUN_140F1C740, three each), or the fee is above 3,200,000, or above the buyer's limit (+0x648 * 1.1f, or the table DAT_1427ED588 by the buyer's ranking byte when +0x648 is 0); else 0
+0x140ee8380	Team_SquadChangeAllowed	probable	no	(team, delta): an invalid team -> 1; squad + delta below 11 (delta < 0) or above 40 (delta > 0) -> 0; the same bounds on FUN_140EE2AA0's counts (without loaned-in players for a loss, with loaned-out players for a gain) -> 0; else 1
+0x140ee2aa0	Team_SquadCountWithLoans	probable	no	(team, no_loaned_out, keep_loaned_in): the squad count, plus every record on loan (+0x14A bit 0) whose +0x160 is the team unless the 2nd flag, minus the roster's loaned-in players unless the 3rd flag; the user club also counts its negotiations (tracker lists)
+0x140ee9bb0	UserClub_TrackerHoldsPlayer	probable	no	(ref, flag, list): whether one of the user club's tracker lists (UserClub_TrackerSlots, side by FUN_14151EDD0) holds an offer for the player; empty at creation
+0x140eec060	Transfer_OfferFee	probable	no	(ref, buyer, seller, loan, check): 0 for an invalid ref, buyer or seller, or (check) when Transfer_FeeWaived; else trunc(FeeMultiplier * (float(Finance_Player_Value) * LeagueFeeFactor)), x0.3 for a loan, clamped to the buyer's +0x598 when within 1.1 of it, capped at 99,999,900 (disassembly)
+0x140eec3a0	Transfer_LeagueFeeFactor	probable	no	(team): the team's league regulation +0x310: ((bits 17-25) + (bits 8-16)) / 200; 1 without a league or for 0; 0 when negative
+0x140eee020	Transfer_FeeMultiplier	probable	no	(ref, buyer, seller): (buyer rank byte - seller rank byte) / 10 + 1 + the seller plan entry's flag terms (0x02 +0.5, 0x04 +0.2, 0x08 -0.1, 0x10 -0.2, 0x20 +0.2, 0x40 -0.1, 0x80 -0.2), -0.2 when the contract ends within 365 days, at least 0.65
+0x140ee1ac0	ComAgent_PlanFlagsOfPlayer	probable	no	(ref, team): the player's entry flags (+0x1C) in the team's club plan (FUN_140EE1920, FUN_140F5D460); FUN_140F5D270's value when he is not in it (disassembly)
+0x141574e90	Transfer_FeeWaived	probable	no	(ref): 1 when the state nibble is not 0, 1 or 6, or the contract ends within 366 days and fewer than two window starts (FUN_14156F330 steps, plus one when a window is open) fall before it
+0x14156f080	Calendar_NextContractWindowEnd	probable	no	(out, date): of the event 5 and 8 dates (Date_FromMonthDay, day clamped to the month, 0 -> 1) in the date's year, the first after the date, else the earlier one's month and day a year on
+0x14156f330	Calendar_NextWindowStart	probable	no	the same as Calendar_NextContractWindowEnd over events 3 and 6
+0x141576a20	Calendar_EventPassedThisSeason	probable	no	(event type, date): a day-table slot of the type dated inside the ML season of the date (from the first of month +0x1789470) and before the date
+0x141576fa0	Calendar_EventStartedThisSeason	probable	no	as Calendar_EventPassedThisSeason, the slot on or before the date
+0x141571ae0	Calendar_TransferWindowOpen	probable	no	(date): event 3 started and event 5 not passed, or event 6 started and event 8 not passed
+0x141576360	Calendar_SeasonStartOf	probable	no	(out, date): (year less one when the month is before +0x1789470, month +0x1789470, day 1)
+0x14151edd0	UserClub_SquadHoldsPlayer	probable	no	(ref, side, loans): whether the user club's squad (kind 3 team) holds the ref; with the loan flag also a player on loan from it
+0x14151f330	Player_BelongsToUserClub	probable	no	(ref): state nibble 3, or the player's slot-0 team is the user club's reserve link (Team_GetReserveLink)
+0x140f2bfd0	ComAgent_OfferSeller	probable	no	(out, ref): on loan -> +0x160 (the owner); Player_BelongsToUserClub -> the user club; state 4 -> invalid; else slot-0 team
+0x140f1c740	Team_RelatedClub	probable	no	(team record, out, k): +0x684 + 4k for k < 3, else invalid
+0x140f94340	ComAgent_PostDealMessage	probable	no	(agent, deal record): message 0x10C0005 with the record (TransferManager_ExecuteDealList runs it)
+0x140f12ff0	TransferManager_RecordLoanHistory	guess	no	(manager, move record): records of a player whose field 0x30 is above 2 go into a 100-entry list at +0x108 +0x48 (not in the World)
+0x140f178d0	TransferManager_ApplyLoanTerms	probable	no	(manager, move record, offer): when the offer's ref is the record's, +0x148 |= 0x10000 (on loan) and +0x16C = the offer's date
+0x141566bb0	Finance_Player_OfferValue	probable	no	(ref, team): Finance_Player_Value scaled by FUN_141566D30 and a morale / class / rating term; stored in the contract offer +0x10 (AddToTeam: +0x144 bit 30 when positive)
+0x140a7f230	MoveRecord_From	probable	no	(record, out): +0x10, the team the player leaves
+0x140f40790	MoveRecord_To	probable	no	(record, out): +0xC, the team the player joins
+0x140adf6c0	Offer_Buyer	probable	no	(offer, out): the offer data's +8 (the offering club)
+0x140b510b0	Offer_Seller	probable	no	(offer, out): the transfer offer data's +0 (the selling club)
+0x140f16b20	MoveRecord_ContractOffer	probable	no	(record, out): the handle at +0x20 (the deal's contract offer)
+0x140f2c750	ComAgent_Offer_Check	probable	no	(agent, offer): 1 refuses, 0 accepts (disassembly: AL at each return). Kind 9 with the user club as buyer or seller: its own branch (ComAgent_Player_Unsignable per player, an age test); else ComAgent_Offer_SquadBlocked, the free-agent accept, ComAgent_SellerMinStrength, a seller squad under 20, then a transfer through ComAgent_Offer_FeeRefused
+0x14150d990	Calendar_TransferWindowStatus	probable	no	(date, ...): 2 runs the club pass. FUN_14151CC70 twice (today's matches) -> 2; else today's day events through a switch until 2 (kind 9: event 3 -> 2, ...); SeasonEvents dates turn a non-2 into 1; 2 -> 1 when EditData +0x1795D25 (read in full 2026-11-28; several cases call unread functions)
+0x140f30bf0	ComAgent_FlushDeals	probable	no	(agent): per queued deal (+0x250, 0x20 each) a record {1, today, FUN_140F93B00} posted through ComAgent_PostDealMessage with +0xAE8 = the pass kind; then +0xAE8 = 0 and the queue cleared
+0x140f2eaf0	ComAgent_DailyClubPass	probable	no	MLMode_DailyComponentsStep component: ComAgent_FlushDeals when deals are queued, then ComAgent_SearchPassClubs when Calendar_TransferWindowStatus gives 2, then ComAgent_FlushDeals again

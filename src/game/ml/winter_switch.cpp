@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <array>
 #include <climits>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <map>
 #include <set>
@@ -78,6 +80,19 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
   const Team* user = w.user_team();
   const uint32_t uh = user ? user->handle : 0xFFFFFFFFu;
   const bool bl_default = user && icc_eligible(w, t, uh);
+  if (std::getenv("PES_DBG_ICC")) {  // TEMP B4 diagnosis
+    size_t fr = 0, fr_valid_team0 = 0;
+    for (uint32_t idx = 0; idx < w.players.size() && idx < w.dev.size(); ++idx) {
+      if (!w.dev[idx].present) continue;
+      const Player& p = w.players[idx];
+      if (p.team0 == 0xFFFFFFFFu || !w.team_of(p.team0)) { ++fr; continue; }
+      bool on = false;
+      if (const Team* tm = w.team_of(p.team0)) for (uint32_t o : tm->roster) on = on || o == idx;
+      fr_valid_team0 += !on;
+    }
+    std::printf("DBGICC europe=%d user=%x bl_default=%d first_league=%d team0-invalid=%zu team0-valid-but-not-rostered=%zu\n", int(europe), uh,
+                int(bl_default), first_league_regulation(w, uh), fr, fr_valid_team0);
+  }
   size_t draws = 0;
   for (uint32_t idx = 0; idx < w.players.size() && idx < w.dev.size(); ++idx) {
     Player& p = w.players[idx];

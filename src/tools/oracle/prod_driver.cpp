@@ -101,6 +101,42 @@ int autolineup(const char* edit, const char* exe) {
   return 0;
 }
 
+// The model's squads for one match record of a dump from a given generator state (probe 67: a user-club quick sim): the final XI of
+// both sides (substitutes in their slots) as player record indices, home then away, for comparison with MatchSim_BuildSquads emulated.
+int usersim(const char* edit, const char* exe, uint32_t record, const uint32_t* s) {
+  const auto e = read_file(edit);
+  const auto tables = pes::platform::read_rating_tables(exe);
+  if (!tables.complete()) { std::fprintf(stderr, "rating tables unreadable\n"); return 2; }
+  auto w = pes::platform::load_ml_world(e);
+  if (const char* u = std::getenv("UNAVAIL"))  // comma-separated record indices made unavailable (+0x148 != 0), as the oracle spec does
+    for (std::istringstream in(u); in.good();) { std::string t; std::getline(in, t, ','); if (!t.empty()) w.players[std::stoul(t)].days_out = 1; }
+  for (const auto& m : w.matches) {
+    if (m.record != record) continue;
+    const auto* h = w.team_of(m.home);
+    const auto* a = w.team_of(m.away);
+    if (!h || !a) { std::fprintf(stderr, "side not found\n"); return 2; }
+    pes::competition::Xorshift128 rng;
+    rng.s = {s[0], s[1], s[2], s[3]};
+    auto sh = pes::ml::sim_team(w, *h), sa = pes::ml::sim_team(w, *a);
+    sh.user_match = sh.cpu && a->user;
+    sa.user_match = sa.cpu && h->user;
+    const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, tables, rng);
+    for (const auto& [t, xi] : {std::pair{h, &out.xi_home}, std::pair{a, &out.xi_away}}) {
+      std::printf("%x", t->handle);
+      for (int k : *xi) std::printf(" %u", t->roster[size_t(k)]);
+      std::printf("\n");
+    }
+    std::printf("start home");
+    for (int k : out.start_home) std::printf(" %d", k);
+    std::printf("\nstart away");
+    for (int k : out.start_away) std::printf(" %d", k);
+    std::printf("\n");
+    return 0;
+  }
+  std::fprintf(stderr, "record %u not found\n", record);
+  return 2;
+}
+
 // The dependency answers for the K7 port (written by spec_contract_remap.py from the game's own functions under emulation):
 //   global <season_start> <setting> <user_ref> <game_kind> <invalid_ref> <invalid_team> | rng <s0..s3> | event <type> <date>
 //   team <handle> <confederation> <league regulation> | calendar <regulation> <type> | wage <ref> <team> <value>      (all hex)
@@ -588,6 +624,11 @@ int main(int argc, char** argv) {
   if (argc >= 3 && std::string(argv[1]) == "roundtrip") return roundtrip(argv[2]);
   if (argc >= 3 && std::string(argv[1]) == "days") return days(argv[2]);
   if (argc >= 4 && std::string(argv[1]) == "autolineup") return autolineup(argv[2], argv[3]);
+  if (argc >= 9 && std::string(argv[1]) == "usersim") {
+    uint32_t s[4];
+    for (int i = 0; i < 4; ++i) s[i] = uint32_t(std::stoul(argv[5 + i], nullptr, 16));
+    return usersim(argv[2], argv[3], uint32_t(std::stoul(argv[4])), s);
+  }
   if (argc >= 10 && std::string(argv[1]) == "typed" && std::string(argv[2]) == "remap") return typed("remap", argv[3], argv[4], argv + 5, argv[9]);
   if (argc >= 7 && std::string(argv[1]) == "typed" && std::string(argv[2]) == "normalize") return typed("normalize", argv[3], argv[4], argv + 5, argv[6]);
   if (argc >= 6 && std::string(argv[1]) == "deps") return deps(argv[2], argv[3], argv[4], argv[5]);

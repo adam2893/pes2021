@@ -45,6 +45,7 @@ struct SimTeam {
   std::array<uint8_t, 11> slots{}; // formation +0x220: roster index per starting slot (used when not CPU)
   bool cpu = true;                 // team +0x41D == 0xFF: lineup picked by Team_AutoSelectLineup
   size_t post_count = 0;           // team +0x424 bits 16..22 (roster count the post-match loop walks)
+  bool user_match = false;         // the CPU side of today's user-club match (FUN_1415042F0): Lineup_SearchVariants builds all 16 variants
 };
 
 // Team_AutoSelectLineup's context mode (+4): 3, the full rebuild (CPU matches, the setup's rebuilds, Team_Squad_AddPlayer); 1, the repair

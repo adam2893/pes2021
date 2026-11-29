@@ -387,7 +387,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       const auto rw = w.reg_words.find(m.reg);  // 0x144ADC450
       const bool et_away = m.rules.leg == 1 && rw != w.reg_words.end() && (rw->second.w304 >> 6 & 1) &&
                            !((m.reg == 10 || m.reg == 0x4E) && m.round == 0x35);
-      const auto out = pes::match::sim_cpu_match(sim_team(w, *h), sim_team(w, *a), m.rules, t.rating, rng, et_away);
+      // Lineup_IsTodaysUserMatch (0x1415042F0): the CPU side of the user club's match of the day searches with the user-match flag
+      // (probe 67: equal to the emulated Team_AutoSelectLineup on both captured user matches and three perturbed lineups).
+      auto sh = sim_team(w, *h), sa = sim_team(w, *a);
+      sh.user_match = sh.cpu && a->user;
+      sa.user_match = sa.cpu && h->user;
+      const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, t.rating, rng, et_away);
       m.home_goals = out.goals.home;
       m.away_goals = out.goals.away;
       m.goals = out.goals;

@@ -484,6 +484,44 @@ int main() {
   CHECK(tab.complete());
   const std::string p38 = std::string(priv) + "/probe38/", p40 = std::string(priv) + "/probe40/";
   if (slurp(p38 + "edit38_2.bin").empty() || slurp(p40 + "edit40_1.bin").empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
+  // Probe 67: the two user-club quick sims (records 30 and 40, MatchSim_BuildSquads entry dumps). The CPU side searches with the
+  // user-match flag (Lineup_IsTodaysUserMatch): its starters equal Team_AutoSelectLineup emulated with the match id, and both final
+  // squads equal MatchSim_BuildSquads emulated from the logged generator state (private-reference/probe67/out/ms_N.txt).
+  {
+    struct Cap { int n; uint32_t rec; std::array<uint32_t, 4> s; std::array<int, 11> start; std::vector<uint32_t> cpu, user; };
+    const Cap caps[] = {
+        {1, 30, {0xdaf1e3d1, 0x21af9dfc, 0xf9d109c4, 0x4013002e}, {29, 0, 11, 18, 1, 31, 13, 14, 7, 8, 9},
+         {494, 492, 504, 493, 501, 335, 415, 496, 462, 485, 1292}, {302, 303, 304, 875, 299, 300, 297, 296, 298, 295, 294}},
+        {2, 40, {0x0c85f566, 0x827babee, 0x9e31a488, 0x72e11875}, {30, 1, 18, 17, 3, 27, 4, 10, 5, 6, 7},
+         {11103, 163, 162, 171, 5283, 172, 158, 155, 13981, 3360, 279}, {302, 303, 304, 875, 299, 300, 297, 296, 298, 295, 294}}};
+    for (const Cap& c : caps) {
+      const auto raw = slurp(std::string(priv) + "/probe67/out/edit67_" + std::to_string(c.n) + ".bin");
+      if (raw.empty()) { std::printf("probe 67 dump %d absent: skipped\n", c.n); continue; }
+      const auto w = pes::platform::load_ml_world(raw);
+      for (const auto& m : w.matches) {
+        if (m.record != c.rec) continue;
+        const auto *h = w.team_of(m.home), *a = w.team_of(m.away);
+        auto sh = pes::ml::sim_team(w, *h), sa = pes::ml::sim_team(w, *a);
+        sh.user_match = sh.cpu && a->user;
+        sa.user_match = sa.cpu && h->user;
+        pes::competition::Xorshift128 rng;
+        rng.s = c.s;
+        const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, tab.rating, rng);
+        const bool cpu_home = !h->user;
+        auto recs = [&](const pes::ml::Team* t, const std::vector<int>& xi) {
+          std::vector<uint32_t> r;
+          for (int k : xi) r.push_back(t->roster[size_t(k)]);
+          std::sort(r.begin(), r.end());
+          return r;
+        };
+        auto sorted = [](std::vector<uint32_t> v) { std::sort(v.begin(), v.end()); return v; };
+        CHECK((cpu_home ? out.start_home : out.start_away) == c.start);
+        CHECK(recs(cpu_home ? h : a, cpu_home ? out.xi_home : out.xi_away) == sorted(c.cpu));
+        CHECK(recs(cpu_home ? a : h, cpu_home ? out.xi_away : out.xi_home) == sorted(c.user));
+        std::printf("probe 67 capture %d: CPU starters and both squads checked\n", c.n);
+      }
+    }
+  }
   // The user-match pass list length (ml_day_internal.h user_match_pass_ids) against FUN_141551080 under emulation on every match record
   // (spec_user_match_draws.py output: record, regulation, home, Next count = length - 1); skipped when the oracle output is absent.
   for (const auto& [dump, tsv] : {std::pair{p38 + "edit38_1.bin", std::string(priv) + "/s1b/um/um38_1.tsv"},

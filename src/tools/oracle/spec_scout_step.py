@@ -103,6 +103,19 @@ def run(exe: str, d: str, s: dict, tag: str) -> bool:
     define_static_globals(e)
     e.load('scout component', s['comp'], comp)
     e.load('scout records', s['recs'], recs)
+    if os.environ.get('SCOUT_TABLE_FROM'):
+        # The component block at +0xA48 continues past the three records: FUN_140F1C880 scans 32 entries of 0x1C bytes at +0x5AC
+        # (ref at +0, as in the game's initialiser 0x140F1C8F0: SquadRef_Invalid, 0xD at +8, Date_Invalid at +0x10; +0x14..+0x1C not set there), not dumped by
+        # probes 66-66f. Rebuilt from a log's C8 lines (FUN_140F1C880 returns 1 exactly for the refs in the table): membership only,
+        # in sorted order (the order is not read by FUN_140F1C880). Stated substitution.
+        held = sorted({int(m, 16) for m in re.findall(r'^C8 n=%d ref=([0-9a-f]{16}) al=1' % n,
+                       open(os.environ['SCOUT_TABLE_FROM'], errors='replace').read().replace('\r', ''), re.M)})
+        assert len(held) <= 32, len(held)
+        inv = struct.pack('<HHI', 0xFFFF, 0, 0)
+        ents = b''.join((struct.pack('<Q', r) if k < len(held) else inv) + struct.pack('<QI', 0xD, 0x0000FFFF) + bytes(8)
+                        for k, r in enumerate(held + [0] * (32 - len(held))))  # 0x1C each: +0 ref, +8 0xD, +0x10 date, +0x14 unknown
+        assert len(ents) == 32 * 0x1C
+        e.load('scout block tail (C8 table, rebuilt)', s['recs'] + 0x5AC, ents)
     g = e.synthetic('generator', 16)
     e.define(g, struct.pack('<4I', *s['rng_in']), 'generator words', 'run66.log B66_RNG at step %d entry' % n)
     e.define(RNG_GLOBAL, struct.pack('<Q', g), 'generator pointer', 'Random_Xorshift128_Next reads [0x1437066A8] (disassembly)')
@@ -148,6 +161,7 @@ def run(exe: str, d: str, s: dict, tag: str) -> bool:
             return struct.unpack('<Q', em.read(em.mu.reg_read(UC_X86_REG_R13) + 0x2C, 8))[0]
         from unicorn.x86_const import UC_X86_REG_RDX
         e.on(0x140F1F361, lambda em: PTRACE.append('C4F0IN ref=%016x date=%08x' % (refnow(em), struct.unpack('<I', em.read(em.mu.reg_read(UC_X86_REG_RDX), 4))[0])))
+        e.on(0x140F1F332, lambda em: PTRACE.append('C8 ref=%016x al=%x' % (refnow(em), em.reg('rax') & 0xFF)))
         e.on(0x140F1F366, lambda em: PTRACE.append('C4F0 ref=%016x eax=%x' % (refnow(em), em.reg('rax') & 0xFFFFFFFF)))
         e.on(0x140F1F40F, lambda em: PTRACE.append('TIER ref=%016x eax=%x' % (refnow(em), em.reg('rax') & 0xFFFFFFFF)))
         e.on(0x140F1F4B8, lambda em: PTRACE.append('P2 ref=%016x eax=%x' % (cur[0], em.reg('rax') & 0xFFFFFFFF)))

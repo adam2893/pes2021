@@ -142,6 +142,12 @@ std::optional<std::vector<RoundDate>> fixture_dates(uint32_t date_case, uint32_t
       return std::nullopt;
     case 35:  // id 106 (Competition_Calendar_GetRoundDates case 0x6A): its three rows, verbatim
       return list(d.rows[0]);
+    case 10: case 16:  // FUN_141583C50 (ids 0x22, 0x2C, 0x68 and their children) and FUN_141582350 (id 0x29 and its children), read
+                       // 2026-11-29: the record's +0x308 >> 29 & 7 is 2: rows[0] (6 rows), 1: rows[1] (3 rows); else, or no record, none
+      if (!reg.found) return std::vector<RoundDate>{};
+      if (reg.legs == 2) return list(d.rows[0]);
+      if (reg.legs == 1) return list(d.rows[1]);
+      return std::vector<RoundDate>{};
     case 62:
       return std::vector<RoundDate>{};
     default:

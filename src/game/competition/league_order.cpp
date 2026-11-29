@@ -42,7 +42,7 @@ void shuffle_msvc(std::vector<uint32_t>& a, Xorshift128& rng) {
 }
 
 std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user, size_t n, Xorshift128& rng,
-                                      const std::function<bool(uint32_t)>& eligible) {
+                                      const std::function<bool(uint32_t)>& eligible, const std::vector<uint32_t>* records) {
   std::vector<uint32_t> out;
   for (size_t i = 0; i < pool.size(); ++i)
     if (pool[i] >> 14 == user >> 14) {
@@ -52,10 +52,31 @@ std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user,
       break;
     }
   shuffle_teams(pool, rng);
-  for (size_t i = 0; i < pool.size() && out.size() < n; ++i)
-    if (!contains(out, pool[i]) && (!eligible || eligible(pool[i]))) out.push_back(pool[i]);
+  for (size_t i = 0; i < pool.size() && out.size() < n; ++i) {
+    if (!records) {
+      if (!contains(out, pool[i]) && (!eligible || eligible(pool[i]))) out.push_back(pool[i]);
+      continue;
+    }
+    for (uint32_t r : *records)
+      if (r >> 14 == pool[i] >> 14 && (!eligible || eligible(r)) && !contains(out, r)) { out.push_back(r); break; }
+  }
   shuffle_teams(out, rng);
   return out;
+}
+
+bool fill_short_list(std::vector<uint32_t>& out, size_t n, const std::vector<uint32_t>& candidates,
+                     const std::function<uint32_t(uint32_t)>& value) {
+  std::vector<uint32_t> l;
+  for (uint32_t h : candidates)
+    if (!contains(l, h)) l.push_back(h);
+  for (size_t i = 0; i < l.size(); ++i)
+    for (size_t j = i + 1; j < l.size(); ++j)
+      if (value(l[i]) < value(l[j])) std::swap(l[i], l[j]);
+  while (out.size() < n && !l.empty()) {
+    if (!contains(out, l.back())) out.push_back(l.back());
+    l.pop_back();
+  }
+  return out.size() == n;
 }
 
 std::vector<uint32_t> deal_by_association(std::vector<uint32_t> teams, unsigned groups,

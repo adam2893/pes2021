@@ -274,7 +274,9 @@ class Emu:
             self._range_hooks.append(self.mu.hook_add(UC_HOOK_MEM_WRITE, self._on_write, begin=lo, end=hi - 1))
 
     # ---- memory sources -------------------------------------------------------------------------------------------------------------
-    def _map(self, lo: int, size: int) -> None:
+    def _map(self, lo: int, size: int) -> list[int]:
+        """Maps the pages under [lo, lo + size); returns the pages that were not mapped before."""
+        new = []
         pg, end = lo // PAGE, (lo + size + PAGE - 1) // PAGE
         while pg < end:
             if pg in self.mapped:
@@ -283,13 +285,24 @@ class Emu:
             s = pg
             while pg < end and pg not in self.mapped:
                 self.mapped.add(pg)
+                new.append(pg)
                 pg += 1
             self.mu.mem_map(s * PAGE, (pg - s) * PAGE)
+        return new
+
+    def _mark_slack(self, new_pages: list[int], lo: int, hi: int, name: str) -> None:
+        """Fail closed on page slack: bytes of newly mapped pages outside [lo, hi) hold nothing the capture established (2026-11-29:
+        probe 66's record dump ended mid-page and the tracked-player table after it read as zero without a stop)."""
+        for pg in new_pages:
+            a, b = pg * PAGE, (pg + 1) * PAGE
+            if a < lo: self.unknown.add(a, min(b, lo), name + ' (page slack, not captured)')
+            if b > hi: self.unknown.add(max(a, hi), b, name + ' (page slack, not captured)')
 
     def load(self, name: str, va: int, data: bytes) -> None:
         """A capture: bytes the game held at va at one moment. Overrides the file image and clears unknown bytes under it."""
-        self._map(va, len(data))
+        new = self._map(va, len(data))
         self.mu.mem_write(va, data)
+        self._mark_slack(new, va, va + len(data), name)
         self.unknown.remove_range(va, va + len(data))
         self.file_data.remove_range(va, va + len(data))
         if not self.regions.find(va): self.regions.add(va, va + len(data), name)
@@ -298,8 +311,9 @@ class Emu:
 
     def define(self, va: int, data: bytes, key: str, evidence: str) -> None:
         """A value established by evidence other than a capture (a read of the code that writes it, an ABI rule). Reads are tracked."""
-        self._map(va, len(data))
+        new = self._map(va, len(data))
         self.mu.mem_write(va, data)
+        self._mark_slack(new, va, va + len(data), key)
         self.unknown.remove_range(va, va + len(data))
         self.file_data.remove_range(va, va + len(data))
         self.provenance[key] = evidence

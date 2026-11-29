@@ -31,6 +31,17 @@ Rule: fix the earliest divergence of the daily generator chain first; never comp
 
 None of the eleven captured careers (probes 62, 62b, 62e-62l) reaches R1-R5, R7-R9 (no constructor issue raised).
 
+## S1b open obligations from merged corrections (tracked)
+
+| id | from | obligation | status | needed to close |
+|---|---|---|---|---|
+| S1b-O1 | C21 (merged 2026-11-29, baseline C4) | reg 0x2E (key 12) gets no list: DrawByRegulation sends it to Competition_Season_DrawPots, whose inputs on this path are not read | open | read DrawPots on this path; VM queue item 11 |
+| S1b-O2 | C21 | the tournaments' knockout regs 42, 43, 45 are freed by the key 12/13 step and never refilled | open (unchecked) | read the refill path; VM queue item 11 |
+| S1b-O3 | C21 | key 12 (regs 0x2C, 0x68) is **probable**: in no capture | open | VM queue item 11 |
+| S1b-O4 | C21 | key 13's year assumes the table was loaded in 2020 or 2021 (the loader bump) | open | the bump's runtime-global condition |
+| S1b-O5 | U3 (merged 2026-11-29, baseline C4) | FUN_1414C0430's per-player test in NationalTeam_DutyStamina not read; user assumed to hold no national-team job | open | read 0x1414C0430 |
+| S1b-O6 | U3 | per-step stamina residuals: class A and class B both the per-step check not simulating user matches; the full replay simulates the edit38_3 user match exactly (user-match lineup flag, probe 67) | closed 2026-11-29 | - |
+
 ## 0. Relocated-body status of every relocated address named below
 
 | address | role | listed ordinary? |
@@ -59,9 +70,9 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 
 | id | subsystem | discrepancy | RNG? | cause / dependency | evidence | verification | source |
 |---|---|---|---|---|---|---|---|
-| U1 | user match | Next-draw shuffle (4-9 draws) not ported; draw chain on user-match days cannot be exact | yes: it IS draws; blocks the chain | relocated 0x14475D985 (LISTED) | probes 38, 40 logs; FD 3916 | unicorn oracle on 0x14475D910; replay vs probes 38/40 (`ml_day_replay`) | FD:3916 |
-| U2 | user match | per-player user-match draw 0x144AEB2F5 and threshold helper 0x144B2DDC0 not read; "per-player `Below(100)`" | yes | relocated, LISTED | FD:3917 | oracle on 0x144AEB2C0 and 0x144B2DDC0; `ml_day_replay` | FD:3917 |
-| U3 | user match | `ml_day.cpp:165` window from EditData +0x1789474 not read; "below 100" stands in | yes (selects which players draw) | read the +0x1789474 writer/value; moves C2 | PT competition.tsv:61 (fatigue roll draws equal log in 12 of 14 spans; 2 misses start right after a user match) | probe 40/44 replay; `ml_day_replay` span check | SH ml_day.cpp:165; P28 G4 |
+| U1 | user match | **closed (triage 2026-11-29): shuffle 0x14475D910 = competition::shuffle_msvc, user-match pass oracle-exact (FINDINGS 2026-11-28)**; Next-draw shuffle (4-9 draws) not ported; draw chain on user-match days cannot be exact | yes: it IS draws; blocks the chain | relocated 0x14475D985 (LISTED) | probes 38, 40 logs; FD 3916 | unicorn oracle on 0x14475D910; replay vs probes 38/40 (`ml_day_replay`) | FD:3916 |
+| U2 | user match | **closed (triage 2026-11-29): 0x144AEB2C0 Below(3) ported; 0x144B2DDC0 kind 10 only, unreachable in ML (FINDINGS 2026-11-29)**; per-player user-match draw 0x144AEB2F5 and threshold helper 0x144B2DDC0 not read; "per-player `Below(100)`" | yes | relocated, LISTED | FD:3917 | oracle on 0x144AEB2C0 and 0x144B2DDC0; `ml_day_replay` | FD:3917 |
+| U3 | user match | **closed (triage 2026-11-29): duty window from the status-2 date, merged (baseline C4)**; `ml_day.cpp:165` window from EditData +0x1789474 not read; "below 100" stands in | yes (selects which players draw) | read the +0x1789474 writer/value; moves C2 | PT competition.tsv:61 (fatigue roll draws equal log in 12 of 14 spans; 2 misses start right after a user match) | probe 40/44 replay; `ml_day_replay` span check | SH ml_day.cpp:165; P28 G4 |
 | U4 | user match | substitutes not tracked; only starters rise (`ml_day.cpp:197`, `Player.last_played` for final XI only) | unknown (appearance counts, stamina) | match engine / sub model | FD:1701; SH ml_day.cpp:197 | probe 44 stamina replay; needs sub data | SH ml_day.cpp:197, 277 |
 | U5 | user match | CPU side's stored starters (slots 0..10) stand for played entries; subs unknown | unknown | as U4 | SH ml_day.cpp:220 | `ml_day_replay` probe 44: CPU stamina 209417/209417 player-days over 13 days (fits) | SH ml_day.cpp:220 |
 | U6 | user match | draw order per roster, opponent squad untouched (`ml_day.cpp:245`) | yes (order of draws) | exact roster draw order; U1 | draw counts fit; order unverified | probe 38/40 draw-by-draw compare | SH ml_day.cpp:245 |
@@ -69,12 +80,12 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | U8 | user match | stored XI plays 90 min, nobody else plays (roll counts the XI) | unknown | as U4 | SH ml_day.cpp:294 | probe replay | SH ml_day.cpp:294 |
 | U9 | user match | "one draw, effect not modelled" (N was 1 on every logged stop: probe 38 5/5, 39 5/5, 40 19/19) | yes (draw present, effect unknown) | read the draw's consumer | FD/SH | oracle if relocated; else decompile read | SH ml_day.cpp:331 |
 | U10 | user match | "draw only, effect not read" (probe 38 5/5, 40 19/19) | yes | as U9 | SH ml_day.cpp:346 | as U9 | SH ml_day.cpp:346 |
-| U11 | user match | national-player rule ignores window start (fits 2346 of 2346 in every dump of probe 40) | unknown | window source (see U3) | SH ml_day.cpp:438 | probe 40 replay | SH ml_day.cpp:438 |
+| U11 | user match | **closed (triage 2026-11-29): = U3**; national-player rule ignores window start (fits 2346 of 2346 in every dump of probe 40) | unknown | window source (see U3) | SH ml_day.cpp:438 | probe 40 replay | SH ml_day.cpp:438 |
 | U12 | user match | gate byte EditData +0x1787A4E (also gates duty stamina) taken as set | unknown | read gate writer | SH ml_day.cpp:466 | probe replay w/ gate clear (needs capture) | SH ml_day.cpp:466 |
-| U13 | user match | "draw only, the rest not read" (probe 38 days 74, 76, 83; probe 40 days 176, 178) | yes | as U9 | SH ml_day.cpp:501 | as U9 | SH ml_day.cpp:501 |
+| U13 | user match | **closed (triage 2026-11-29): user-match pass ported (FINDINGS 2026-11-29)**; "draw only, the rest not read" (probe 38 days 74, 76, 83; probe 40 days 176, 178) | yes | as U9 | SH ml_day.cpp:501 | as U9 | SH ml_day.cpp:501 |
 | U14 | user match | one-sample draw-block rule (day 179 id 103 has both blocks) | yes | replace with game's rule | SH ml_day.cpp:55 | read the rule; replay | SH ml_day.cpp:55 |
 | U15 | user match | interim post-match write (record 850: 32) not modelled | no | P2 | SH ml_day.cpp:212 | probe record diff | SH ml_day.cpp:212 |
-| U16 | user match | `ml_day.cpp:409` window start and user match squads ignored | unknown | = U3/U11 | P28 G4 | - | P28 |
+| U16 | user match | **closed (triage 2026-11-29): = U3**; `ml_day.cpp:409` window start and user match squads ignored | unknown | = U3/U11 | P28 G4 | - | P28 |
 | U17 | match result | no injuries from matches, club stamina loss, form or results kept; ages advance only at the season switch (`ml_day.h:18`) | unknown: injury roll draws absent => yes if the game draws on match injuries | match engine (milestone 11) | SH ml_day.h:18; P28 "assign: match engine" | - (needs match engine port) | SH ml_day.h:18 |
 | U18 | match day | suspension clause (`+0xF0` discipline) of `MatchSim_PlayerUnavailable` not ported (`match_day.h:23`) | no | discipline subsystem | P28 sect. 30 row | - | SH match_day.h:23 |
 | U19 | fatigue roll | roll threshold branch never fired in probes; `Below(100)` vs read threshold | yes | unverified branch | PT competition.tsv:61 | needs probe where branch fires | PT |
@@ -102,22 +113,22 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | C13 | competition lib | group builder not read (0x1413F3C30 / 0x1413F40F0) | unknown | read | P28 | - | SH fixtures.h:95 |
 | C14 | competition lib | knockout draw places from input order, not live group standings | yes (draw inputs) | needs simulated groups | PT knockout_draw (4 of 4 probes 24, 28) | knockouts replay | SH knockout_draw.h:29 |
 | C15 | competition lib | reg106 pick: eligibility taken true; user-league kind-5 branch | unknown | `FUN_1415774C0` (relocated status unknown) | P28 | oracle if listed | SH reg106_pick.h:8 |
-| C16 | competition lib | `draw_reg69_pool`: record walk and short-pool filler 0x1413624C0 not ported | yes | read | PT | - | PT |
+| C16 | competition lib | **closed 2026-11-29**: record walk and short-pool filler 0x1413624C0 ported (oracle-exact 4 of 4; gates identical to C3) | yes | read | PT | - | PT |
 | C17 | competition lib | group_draw super cup without champion (P2) | no | - | - | - | SH group_draw.h:40 |
 | C18 | competition lib | fixtures override lists, double byes, final rules; 16-entry/13000 overflow; tables >= 300 | no | P2 for ML | P28 | - | SH fixtures.h:89, 117, 136 |
 | C19 | competition lib | league_order: only xorshift path; pre-sorts; team-rating key from caller | yes (other-mode RNG) | P2 for ML | P28 | - | SH league_order.h:35, 52, 63, 72 |
 | C20 | competition lib | `order_user_league`: related-list sort is a hook; rival from exe pair table | no | PT behavioural | two captures | - | PT |
-| C21 | day comps | `day_world_cup` key 11 only; keys 12, 13 (regs 0x2c, 0x2e, 0x68, 0x29) not ported | yes | read | PT | - | PT competition.tsv |
+| C21 | day comps | keys 12, 13: **merged 2026-11-29 (baseline C4)**; key 13 equal to probe 38 2020 build; reg 0x2E draw path and knockout regs 42, 43, 45 open | yes | read | PT | - | PT competition.tsv |
 | C22 | WC qualifiers | `build_wc_qualifiers`: order inside a pot is a draw of our generator (5 Aug 2020 step in no capture) | yes | missing capture | PT; `ml_wc_qual_test` | capture | PT |
 | C23 | WC qualifiers | `wc_qualifier_entrants` regs 36-40 only; club-rank and value branches not ported | no | - | PT | - | PT |
 | C24 | Italy playoff | bracket and records not built | no | - | PT; AU | - | PT |
 | C25 | comps | `ProgressionSwitch` cases 10 / 0x10: next year's regs 8, 9, 15 and CWC holder to reg 1 | unknown | relocated 0x144AF18E0 LISTED | FD:3918 | oracle on 0x144AF18E0 vs probe 51 / season 2 | FD:3918 |
-| C26 | leap year | **resolved 2026-11-17** (365-day ML calendar, `ml_calendar` test; row was stale): 31 December build never ran in a leap year | yes (missing builds => missing draws) | audit hard failure 1 | AU stress, leap year | `ml_audit_test` 20-season | AU 211 |
+| C26 | leap year | **closed (triage 2026-11-29): 365-day calendar (2026-11-17)**; **resolved 2026-11-17** (365-day ML calendar, `ml_calendar` test; row was stale): 31 December build never ran in a leap year | yes (missing builds => missing draws) | audit hard failure 1 | AU stress, leap year | `ml_audit_test` 20-season | AU 211 |
 | C27 | World Cup 2026 | no creator for the tournament itself (only the 2022 one comes from dump) | unknown | probable | AU hard failure 2 | audit family check | AU |
 | C28 | continental | `picks_for`: 2 clubs unresolved on probe 47 (one tie-break); incomplete-league branch (`Helper`/FUN_141546C70) not ported; country fill uses lowest-id league | no | - | PT; P28 G5 | `ml_continental_next` | PT; SH continental_next.cpp:21 |
 | C29 | CL qualifier | duplicate rule unknown (targets 2, 3); reg 131 no list rule; reg 132 opponent differs | unknown | no reference | AU 125-127 | needs capture | AU |
-| C30 | `Match::venue` | default fixed host-wide | no | resolved 2026-11-24 | P28 | - | P28 |
-| C31 | leg-1 | `MatchSim_ExtraTime` leg-1 special case not ported | no (result only) | relocated 0x144ADC450 LISTED | PT, FD:3919 | oracle on 0x144ADC450 | SH match_sim.h:52 |
+| C30 | `Match::venue` | **closed (triage 2026-11-29): resolved 2026-11-24**; default fixed host-wide | no | resolved 2026-11-24 | P28 | - | P28 |
+| C31 | leg-1 | **closed (triage 2026-11-29): merged (baseline C3)**; `MatchSim_ExtraTime` leg-1 special case not ported | no (result only) | relocated 0x144ADC450 LISTED | PT, FD:3919 | oracle on 0x144ADC450 | SH match_sim.h:52 |
 | C32 | match sim | `formation_goal_bonus` no probe with k != 0; `result_allowed`, `penalties` read only, no capture | unknown | - | PT | - | PT |
 
 ### 1.3 Finance, objectives
@@ -131,7 +142,7 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | F5 | user finance | key 5 rows (extra league test) pay nothing; tier id list (`FUN_140EC2F00`) | no | read | SH user_finance.cpp:192 | `ml_finance_test` | SH |
 | F6 | user finance | prize window not modelled (+0x230 filter) | no | read window | SH user_finance.cpp:221 | - | SH |
 | F7 | finance | `Finance_ClearClubBlock` tail call 0x1447E3190 unread; block exact on 11 careers | no | relocated LISTED | FD:3920 | oracle (low prio) | FD |
-| F8 | finance | probe 44 / ml_finance month starts: exact for probes 42, 43 | - | evidence | FD:1774 | - | FD |
+| F8 | finance | **closed (triage 2026-11-29): evidence row: exact on probes 42/43**; probe 44 / ml_finance month starts: exact for probes 42, 43 | - | evidence | FD:1774 | - | FD |
 
 ### 1.4 Transfers, scouting, player events (daily loop)
 
@@ -150,15 +161,15 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | T11 | player events | type 16 tracker membership taken; heap-sort fallback as stable_sort (unreachable <127) | yes (tracker) | - | PT; probe 49 68/68 draws | `player_event_test` | PT; SH player_event.cpp:33 |
 | T12 | loans | `ml_squads.h:45` loan return step: game returns on the loan's own end; loader offline-derived (1010 of 1021 loads; record order differs 1017) | no | loader fn unread | PT ml_squads | team_rating_test | SH ml_squads.h:45 |
 | T13 | transfers | idle-user decay: club not refilled/renewed (policy, not a bug) | no | by design | AU 318 | - | AU |
-| T14 | retirement | flag depends on rating: fixed (cause 2, small) | no | fixed | AU 287 | - | AU |
+| T14 | retirement | **closed (triage 2026-11-29): fixed (AU 287)**; flag depends on rating: fixed (cause 2, small) | no | fixed | AU 287 | - | AU |
 
 ### 1.5 Development, season switch, winter switch
 
 | id | subsystem | discrepancy | RNG? | cause / dependency | evidence | verification | source |
 |---|---|---|---|---|---|---|---|
-| D1 | dev (S1b) | daily sample's mark-0x12 branch not ported | yes (daily dev sample draws) | S1b obligation | FD:3564, 3573 | probe dev compare | FD |
+| D1 | dev (S1b) | **closed (triage 2026-11-29): merged (baseline C3)**; daily sample's mark-0x12 branch not ported | yes (daily dev sample draws) | S1b obligation | FD:3564, 3573 | probe dev compare | FD |
 | D2 | dev (S1b) | in-season `PlayerDev_NextPhase` logic not ported; phase reset only changes category (phases 1,2,0 => cat 1,2,0; 0xD => 6) | yes if NextPhase draws | readers: 0x141538720, 0x141328ED0, `PlayerDev_RecomputeNoTeam` 0x141328070 under 0x1413E3F50 | FD:3564, 3570 | probe 40/44 dev replay | FD |
-| D3 | dev (S1b) | regen handling of pair bytes and mark; `season_switch` resets phase and progress only | yes | S1b obligation | FD:3564 | - | FD |
+| D3 | dev (S1b) | **closed (triage 2026-11-29): merged (baseline C3)**; regen handling of pair bytes and mark; `season_switch` resets phase and progress only | yes | S1b obligation | FD:3564 | - | FD |
 | D4 | winter switch | `winter_switch.cpp:56` draws are not the game's; user club untouched; moved players' contracts unchanged | yes (P0; draws) | S1b decision 2026-11-24, moves C2 | P28 G5 P0 | probe 45 (Jan) | SH winter_switch.cpp:56 |
 | D5 | season switch | flag rule for the set: month 8 after 30 June winter roll; game posts for every... | no | read | SH season_switch.cpp:171 | - | SH |
 | D6 | season switch | contract month from other players of the club (515/515 probe 48); game asks league calendar | no | K8 calendar | SH season_switch.cpp:401 | - | SH |

@@ -48,6 +48,14 @@ struct CreationEntrants {
 CreationEntrants creation_entrants(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, int year,
                                    const std::map<uint32_t, int>* keys = nullptr, const std::vector<int>& event_keys = {0, 3});
 
+// FUN_1413624C0 on the World (pes::competition::fill_short_list): the candidates are the live lists (World::reg_teams) of the league-type
+// regulations (Competition_LeagueRegulationList: period in 0xF9C2) in table order whose country index (+0x30C bits 7-12) is not 0 or 0x1D
+// and whose zone (regulation_zone, regulation 99 counts as zone 0) is 0 or 3 for mode 1 (FUN_141577380: the ICC pool, YearRoutine) or 1
+// or 2 for mode 0 (the relocated ordinary body 0x144B20F40: reg 106); value = club-ranking position. Equal to the emulated function on
+// probe 40 (spec_short_list_fill.py). shortcut: the game passes every regulation in mode 1 and none in mode 0 when EditData +0x1787B58 ==
+// 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
+bool fill_short_list(const World& w, const MlTables& t, std::vector<uint32_t>& out, size_t n, int mode);
+
 // Original Lineup (World::club_team_lineup clear): the regulations where the user club would take one of the first two places of the
 // entry key, which the game then refuses it (Helper54510 in StoreHoldersFromKey; the super cups' user check) and refills by an unread
 // rule (the club ranking fill, Competition_SuperCup_FillFromRanked). Reg 7 (key 25) and the national super cups (period 3). Empty in

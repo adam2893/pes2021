@@ -992,6 +992,13 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         const int64_t today = day_number(w.date);
         const int64_t j1 = day_number(make_date(year + (today >= day_number(make_date(year, 7, 1)) ? 1 : 0), 7, 1));
         const int64_t nx = next_stop_day(w, today);
+        if (std::getenv("PES_AUDIT_STEPTRACE")) {  // per-step divergence attribution: generator state and players below 100 stamina
+          size_t low = 0, low_cpu = 0;
+          for (const Team& tm : w.teams)
+            for (uint32_t idx : tm.roster)
+              if (w.players[idx].stamina < 100) { ++low; low_cpu += !tm.user && !tm.national; }
+          std::printf("STEP %zu %s rng %08x%08x low %zu low_cpu %zu\n", steps, ds(w.date).c_str(), gen.s[0], gen.s[1], low, low_cpu);
+        }
         if (std::getenv("PES_AUDIT_TRACE")) {
           std::printf("step %zu from %s", steps, ds(w.date).c_str());
           if (const Team* u = w.user_team()) {

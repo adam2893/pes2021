@@ -1201,3 +1201,43 @@ Also closed offline:
 - the review of the `.impdata` fixed-address stores inside allowlisted bodies, found dead by static liveness.
 
 Captures still needed are queued in `docs/vm-capture-queue.md`.
+
+## 38. Stages after S1b: S1c, S1d, S2, UI and ME (user definitions, recorded 2026-11-29)
+
+These were set by the user earlier in S1b. They were not written into this plan at the time; this section records them.
+
+- **S1c: remaining compatibility shortcuts and lower-priority issues.**
+  - Scope: the P2 rows of the S1b inventory (26 rows on 2026-11-29) and the `shortcut:` markers in `src/game` (89 on 2026-11-29) that S1b does not close.
+  - Every shortcut is either replaced by an executable-derived rule or kept with an explicit reason: unreachable on vanilla data, policy, or no reference.
+  - The K9 residuals that stay unreachable (K9-R1..R5, R8, R9) are tracked here too.
+  - Each closure carries its evidence. A change that moves the current baseline (C4 on 2026-11-29) waits for approval.
+- **S1d: news and narrative systems.**
+  - Scope: the game's news posts and narrative events, which the World currently does not model.
+  - The only places that touch them now are the owner objectives (MLObjectives_EvaluateActive posts news 0x56 / 0x57 on success or failure; F1 in the S1b inventory) and the message posts already logged by the player-event and retirement handlers.
+  - S1d starts with a read-only inventory: news ids, the code that posts them, their triggers and their text resources. It then ports them as data-driven events.
+  - Not started on 2026-11-29.
+
+- **S2: architecture and quality audit** (user definition, recorded 2026-11-29). A review of the reconstruction as a codebase, after S1d:
+  - layer separation (`src/engine`, `src/game`, `src/platform`; no platform headers or raw game addresses in the portable layers);
+  - shared implementations instead of duplicates; ownership and interfaces;
+  - test coverage of risky code; the `shortcut:` debt that S1c left with reasons;
+  - the modding and resource-override requirements (CLAUDE.md, UI and Modding Architecture).
+  - Findings are fixed or tracked; behaviour-moving changes still follow the baseline approval rule.
+  - Also, per the guide 18.2a: duplicated CMake compilation, machine-specific defaults, headless build support, five-season idle-user verification, machine-readable progress reporting, `run_audit()` process state, World component ownership.
+
+- **UI: the original user interface** (user definition, recorded 2026-11-29). Guide milestones 9b (first complete original screen), 9c (navigation and input) and 9a (the playable ML management loop through the original menus). Original resources, data-driven layouts and the override/modding requirements. Research has run in parallel since K9 by user instruction (AFP, WFNT, compositor, frame labels; reference screenshots of the main menu and Choose Lineup Type taken 2026-11-29); the stage itself follows S2.
+- **ME: the match engine** (user definition, recorded 2026-11-29). Guide milestones 10 (models and animation), 11 (first kick-about), 12 (integrated match logic), with the referee milestones 6 and 7 that gate them. Detailed subsystem planning is required before implementation and is deferred until the ME phase.
+
+Order: S1b, then S1c, then S1d, then S2, then UI, then ME. Independent S1c or S1d research may start whenever S1b work is blocked on captures (user instruction 2026-11-29).
+
+## 39. S1b triage and throughput plan (2026-11-29)
+
+Every inventory row is classified in `docs/s1b-triage-2026-11-29.md` by impact, implementation versus verification, effort, VM need and shared investigation. The rows are grouped into batches B1-B10. Each batch is one investigation, run in an isolated worktree, with focused tests during development and full gates at integration. Thirteen rows were already resolved and are now marked closed with their evidence.
+
+Estimates:
+- A functionally complete ML simulation: 8-12 working days.
+- Full S1b verification and residual closure: 3-4 weeks in total.
+- A playable ML through the original UI: 6-10 weeks after that point, low confidence until the AS3 script layer is scoped.
+- S1c: 1-2 weeks. S1d: 1-2 weeks after its inventory. S2: about 1 week.
+
+S1c, S1d and S2 remain tracked in section 38. The S1b P2 rows moved to S1c (batch B9) are listed there.

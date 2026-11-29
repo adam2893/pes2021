@@ -485,6 +485,44 @@ int main() {
   CHECK(tab.complete());
   const std::string p38 = std::string(priv) + "/probe38/", p40 = std::string(priv) + "/probe40/";
   if (slurp(p38 + "edit38_2.bin").empty() || slurp(p40 + "edit40_1.bin").empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
+  // Probe 67: the two user-club quick sims (records 30 and 40, MatchSim_BuildSquads entry dumps). The CPU side searches with the
+  // user-match flag (Lineup_IsTodaysUserMatch): its starters equal Team_AutoSelectLineup emulated with the match id, and both final
+  // squads equal MatchSim_BuildSquads emulated from the logged generator state (private-reference/probe67/out/ms_N.txt).
+  {
+    struct Cap { int n; uint32_t rec; std::array<uint32_t, 4> s; std::array<int, 11> start; std::vector<uint32_t> cpu, user; };
+    const Cap caps[] = {
+        {1, 30, {0xdaf1e3d1, 0x21af9dfc, 0xf9d109c4, 0x4013002e}, {29, 0, 11, 18, 1, 31, 13, 14, 7, 8, 9},
+         {494, 492, 504, 493, 501, 335, 415, 496, 462, 485, 1292}, {302, 303, 304, 875, 299, 300, 297, 296, 298, 295, 294}},
+        {2, 40, {0x0c85f566, 0x827babee, 0x9e31a488, 0x72e11875}, {30, 1, 18, 17, 3, 27, 4, 10, 5, 6, 7},
+         {11103, 163, 162, 171, 5283, 172, 158, 155, 13981, 3360, 279}, {302, 303, 304, 875, 299, 300, 297, 296, 298, 295, 294}}};
+    for (const Cap& c : caps) {
+      const auto raw = slurp(std::string(priv) + "/probe67/out/edit67_" + std::to_string(c.n) + ".bin");
+      if (raw.empty()) { std::printf("probe 67 dump %d absent: skipped\n", c.n); continue; }
+      const auto w = pes::platform::load_ml_world(raw);
+      for (const auto& m : w.matches) {
+        if (m.record != c.rec) continue;
+        const auto *h = w.team_of(m.home), *a = w.team_of(m.away);
+        auto sh = pes::ml::sim_team(w, *h), sa = pes::ml::sim_team(w, *a);
+        sh.user_match = sh.cpu && a->user;
+        sa.user_match = sa.cpu && h->user;
+        pes::competition::Xorshift128 rng;
+        rng.s = c.s;
+        const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, tab.rating, rng);
+        const bool cpu_home = !h->user;
+        auto recs = [&](const pes::ml::Team* t, const std::vector<int>& xi) {
+          std::vector<uint32_t> r;
+          for (int k : xi) r.push_back(t->roster[size_t(k)]);
+          std::sort(r.begin(), r.end());
+          return r;
+        };
+        auto sorted = [](std::vector<uint32_t> v) { std::sort(v.begin(), v.end()); return v; };
+        CHECK((cpu_home ? out.start_home : out.start_away) == c.start);
+        CHECK(recs(cpu_home ? h : a, cpu_home ? out.xi_home : out.xi_away) == sorted(c.cpu));
+        CHECK(recs(cpu_home ? a : h, cpu_home ? out.xi_away : out.xi_home) == sorted(c.user));
+        std::printf("probe 67 capture %d: CPU starters and both squads checked\n", c.n);
+      }
+    }
+  }
   // The user-match pass list length (ml_day_internal.h user_match_pass_ids) against FUN_141551080 under emulation on every match record
   // (spec_user_match_draws.py output: record, regulation, home, Next count = length - 1); skipped when the oracle output is absent.
   for (const auto& [dump, tsv] : {std::pair{p38 + "edit38_1.bin", std::string(priv) + "/s1b/um/um38_1.tsv"},
@@ -703,6 +741,47 @@ int main() {
     }
     std::printf("probe 44: %d days, CPU club stamina %ld of %ld\n", days, eq, all);
     if (days) CHECK(eq == all);
+  }
+  // Stamina of every player after each probe 38 / 40 step against the next dump (ML_UserClub_DailyUpdate: the duty window
+  // from EditData +0x1789474, then the recovery of every player below 100), by group: players of national teams, of the
+  // user club, of CPU clubs. The generator is arbitrary (the fatigue roll injures, it does not move stamina).
+  {
+    long n_eq = 0, n_all = 0, u_eq = 0, u_all = 0, c_eq = 0, c_all = 0, from_eq = 0, from_all = 0;
+    for (const auto& [dir, pfx, last] : {std::tuple{std::string(priv) + "/probe38/", std::string("edit38_"), 5},
+                                         std::tuple{p40, std::string("edit40_"), 19}})
+      for (int n = 1; n < last; ++n) {
+        const auto A = slurp(dir + pfx + std::to_string(n) + ".bin"), B = slurp(dir + pfx + std::to_string(n + 1) + ".bin");
+        if (A.empty() || B.empty()) continue;
+        auto w = pes::platform::load_ml_world(A);
+        const auto F = pes::platform::load_ml_world(B);
+        pes::competition::Xorshift128 rng;
+        rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+        pes::ml::MlOptions opt;
+        opt.stop_date = pes::platform::load_ml_date(B);
+        pes::ml::run_day(w, tab, rng, nullptr, opt);
+        ++from_all; from_eq += w.duty_from == F.duty_from;
+        long d_eq = 0, d_all = 0;
+        for (const auto& tm : w.teams) {
+          long& e = tm.national ? n_eq : tm.user ? u_eq : c_eq;
+          long& a = tm.national ? n_all : tm.user ? u_all : c_all;
+          if (!tm.national && !tm.user && (tm.non_club || tm.kind == 0)) continue;
+          for (uint32_t idx : tm.roster) {
+            ++a; ++d_all; const bool ok = w.players[idx].stamina == F.players[idx].stamina; e += ok; d_eq += ok;
+            if (!ok && std::getenv("STAMINA_DUMP"))
+              std::printf("    %s%d team %x%s%s player %u: model %d game %d (start %d, f27 %d)\n", pfx.c_str(), n, tm.handle,
+                          tm.national ? " national" : "", tm.user ? " user" : "", idx, w.players[idx].stamina,
+                          F.players[idx].stamina, pes::platform::load_ml_world(A).players[idx].stamina, w.players[idx].field27);
+          }
+        }
+        if (d_eq != d_all) std::printf("  %s%d: stamina %ld of %ld\n", pfx.c_str(), n, d_eq, d_all);
+      }
+    std::printf("stamina after each probe 38/40 step: national %ld of %ld, user club %ld of %ld, CPU clubs %ld of %ld; +0x1789474 %ld of %ld\n",
+                n_eq, n_all, u_eq, u_all, c_eq, c_all, from_eq, from_all);
+    // 2026-11-29: every miss is a user-club player on a user-match span (this block does not sim the user match: no
+    // post-match loss), the same players in their national rosters, or the user-match opponent of edit38_3 (the
+    // opponent-stamina rule). Floors, and the stored date predicted on every step.
+    CHECK(from_all == 22 && from_eq == from_all);
+    CHECK(n_eq >= 51558 && c_eq >= 353026 && u_eq >= 808);
   }
   // Season switch and a preseason day (approximate systems): smoke only, from the last probe 40 dump.
   {

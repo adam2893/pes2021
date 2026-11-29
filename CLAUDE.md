@@ -39,6 +39,24 @@ The main session plans, picks the next smallest falsifiable check, and writes `F
 
 Typical loop for one subsystem: investigator gathers seeds, then pes-namer names a batch, then pes-skeptic checks 10 to 20 percent of it, then pes-porter writes the C++ and tests. Run these one after another, not in parallel.
 
+## Efficiency rules (user decision 2026-11-29)
+
+Measured on 2026-11-29 (`private-reference/usage/agent_usage.py`): 17.2 M cache-creation and 780 M cache-read tokens in one day, against 1.25 M and 151 M on 2026-11-27. The causes were:
+- ten Opus subagents of type `fork`, each inheriting the main session's full 450-650 k-token context, then re-creating it whenever they were resumed after the cache expired (up to 3.3 M creation per agent);
+- a main session at a median of 475 k tokens of context per turn;
+- a 30-minute watchdog cron that woke that context 24 times (37 M reads) for no work.
+
+Rules:
+- **One primary Opus session.** At most one subagent at a time, Sonnet (or Haiku for pure lookups), and only when the task is self-contained.
+- **Never use `subagent_type: fork`.** Start a fresh agent with a focused prompt that names the files, the exact commands and the expected output, and points to a written brief instead of inheriting context.
+- **Do not resume an idle agent** whose last turn was more than an hour ago. Its cache has expired, and resuming re-creates its whole context. Start a fresh, briefed agent instead.
+- **Isolated worktrees stay**, but the primary session works in them one batch at a time. The batch plan (`docs/s1b-triage-2026-11-29.md`) is unchanged; only the number of concurrent sessions changes.
+- **Bulk data goes through local scripts**: dump comparison, log filtering, oracle runs, disassembly scans and usage accounting. Scripts write their full results to `private-reference/`, and only a summary of 20 lines or fewer comes into context. Never print whole logs, decompiles or dumps.
+- **Reuse before re-reading.** Read FINDINGS, decompiles and disassembly by `grep` for the entry needed. Keep per-investigation notes in `private-reference/<area>/notes.md` so a later session reads the note, not the sources again.
+- **No recurring cron wake-ups.** Long jobs carry their own `timeout` and report through the background-task notification. Check stalls when a notification or the user brings the session back, not on a timer.
+- **Keep the main context small.** Start a fresh session from `docs/session-handoff.md` at a phase boundary or when the context passes about 250 k tokens, rather than carrying a long session on.
+- **Gates:** focused tests while developing; the full ctest and five-season audit once per integration (merge), not per edit.
+
 ## Reporting (guide section 17)
 
 Lead with what changed, then evidence, then what is unverified. Separate confirmed, probable and guess. Name the track (A, B or C) and say whether the work moved anything closer to running in the host.
@@ -71,3 +89,48 @@ Existing modding ecosystems, including SmokePatch and Sider-based modifications,
 Do not claim compatibility with existing mods until independently tested. Distinguish resource compatibility from executable-hook and scripting compatibility.
 
 The long-term objective is an accurate, portable reconstruction of PES 2021 that is substantially more extensible and maintainable than the original executable.
+
+## Production engineering standards
+
+- Write maintainable, idiomatic, platform-agnostic C++. Prefer clear typed structures, explicit ownership, RAII, const correctness and narrow interfaces.
+- Prefer shared implementations over duplicated gameplay rules. Search for existing functionality before introducing new code.
+- Keep functions and modules focused on coherent responsibilities. Avoid unnecessary abstractions, wrappers, global mutable state and speculative infrastructure.
+- Represent original game state semantically. Raw executable addresses, memory offsets and reverse-engineering details belong in research tools and documentation, not portable production logic.
+- Systematically identify persistent runtime components, their constructors, readers, writers, lifecycle and save/load requirements.
+- Production code must not depend on captured career dumps, oracle outputs, debugger snapshots or the original executable being executed.
+- Do not introduce fitted constants, hardcoded reference outcomes or special cases merely to pass tests.
+- Preserve confirmed original behaviour, including bugs, edge cases, ordering, RNG consumption and numerical semantics.
+- Unsupported functionality must be explicit. Never silently substitute invented behaviour and describe it as exact.
+- Maintain documented distinctions between exact, behavioural, approximate and unimplemented functionality.
+- Do not claim universal equivalence from a limited set of matching captures.
+- Review implementation quality as well as functional correctness before integration.
+
+## Verification and regression discipline
+
+- Distinguish static analysis, oracle equivalence, independent original-game captures, chained replay and multi-season verification.
+- Never change a test expectation or regression baseline solely to accommodate a failing implementation.
+- Baseline-changing corrections require original-game evidence, earliest-divergence attribution and the existing user approval procedure.
+- Report passed, failed and skipped tests separately. Required verification gates must not silently skip.
+- Reproduce suspected pre-existing regressions on an appropriate earlier revision before classifying them as unrelated.
+- Preserve fail-closed behaviour in research and emulation tools. Never silently substitute missing memory or dependencies with invented values.
+- Keep the progress inventory current. Distinguish research, native implementation, verification, residual obligations and deferred work.
+
+## Autonomous execution
+
+- Continue through the approved roadmap without unnecessary pauses or requests for routine approval.
+- Stop for genuine blockers, required user interaction, baseline-changing approval decisions or significant unexpected regressions.
+- When blocked, document the blocker and advance an independent task where possible.
+- Bound long-running jobs with appropriate timeouts and useful diagnostic output. Never allow indefinite execution without progress.
+- Do not repeat failed investigations without a new hypothesis or additional evidence.
+- Preserve unfinished work and research before switching tasks or restarting sessions.
+- Keep handoffs concise and current, including commit hashes, worktree state, verification results, blockers and next actions.
+
+## Context and delegation discipline
+
+- The primary agent performs work directly by default. Delegate only when a narrowly scoped task offers a clear efficiency or independent verification benefit.
+- The efficiency rules take precedence over the subagent routing table. Never use forked agents.
+- Target a main-session context below 150k tokens where practical. Prepare a handoff as context approaches 250k tokens.
+- Do not restart unnecessarily during a short, bounded investigation.
+- Parallel local computation is permitted within hardware limits; parallel AI reasoning is restricted.
+- Use programmatic analysis for bulk data and retain detailed results on disk. Expand beyond summaries only when necessary to establish correctness.
+- Optimise verified engineering progress per token, not the number of simultaneous investigations.

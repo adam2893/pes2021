@@ -70,6 +70,26 @@ int main() {
     const long p3 = count_alpha(c3, 0.5f);
     std::printf("topMenuIcon %dx%d: plates %d unresolved %d pixels alpha>0.5 %ld\n", c3.w, c3.h, s3.plates, s3.unresolved, p3);
     ok &= c3.w == 126 && c3.h == 126 && s3.plates == 1 && s3.unresolved == 0 && p3 == 5219;
+
+    // 4. A slot movie is not bound into itself: topModeSelectDMM_topMenuIcon's root instance is named topMenuIcon, so
+    //    binding root placements nested it 8 deep (85 slots on a 45-degree stair). With the binding limited to
+    //    non-root placements, the DMM's slot count with the bindings below at the topMenu_wait rest state is pinned
+    //    at 24 (2026-11-29; it was 85).
+    pes::ui::RenderOptions o4;
+    o4.scale = 0.25;
+    o4.frame = 300;
+    o4.label_stops = true;
+    o4.play = {"dmmMain", "topMenu_wait", "text_wait", "menu_top", "footer_wait", "cursorOut", "topMenuIcon_0", "frameInProceed"};
+    o4.slots["topMenuIcon"] = {&dmm, "topModeSelectDMM_topMenuIcon", {}};
+    o4.slots["tileSubChoice"] = {&dmm, "topModeSelectDMM_tileSubChoice", {}};
+    o4.slots["alertIcon"] = {&dmm, "topModeSelectDMM_alertIcon", {}};
+    o4.slots["dmmFooter"] = {&dmm, "topModeSelectDMM_footer", {}};
+    o4.slots["bg_vi"] = {&bg, "topModeSelectDMMBg_vi", {&tex}};
+    o4.slots["bg_player"] = {&bg, "topModeSelectDMMBg_player", {}};
+    pes::ui::RenderStats s4;
+    pes::ui::render_movie(dmm, movie(dmm, "topModeSelectDMM"), o4, &s4);
+    std::printf("topModeSelectDMM rest: slots %d plates %d unresolved %d\n", s4.slots, s4.plates, s4.unresolved);
+    ok &= s4.slots == 24;
   } catch (const std::exception& e) { std::printf("error: %s\n", e.what()); ok = false; }
   std::printf("ui render golden: %s\n", ok ? "ok" : "FAILED");
   return ok ? 0 : 1;

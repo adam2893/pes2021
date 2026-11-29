@@ -4206,4 +4206,119 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Unchanged: condition passes 3/3 and 14/14 (20,329 levels), injury rolls 3/3 and 11/11, chained days 2/3 and 16/19.
   - New per-step stamina check: national 51,558/51,612, CPU clubs 353,026/353,034, user club 808/858.
   - The misses are user-club players on user-match spans, where the check does not simulate the user match, and the existing opponent rule on edit38_3.
-- **Gates:** ctest 100/100. C3 moves from S2020.end. Draw share rises to 0.235..0.244 (C3: 0.231..0.239) and goals per match to 2.38..2.42. Squads under 18 stay 0, and no new issue kind appears. Diff: `private-reference/s1b/u3/gate_diff.md`. **Pending approval.**
+- **Gates:** ctest 100/100. C3 moves from S2020.end. Draw share rises to 0.235..0.244 (C3: 0.231..0.239) and goals per match to 2.38..2.42. Squads under 18 stay 0, and no new issue kind appears. Diff: `private-reference/s1b/u3/gate_diff.md`. **Approved and merged 2026-11-29 (baseline C4).**
+
+## 2026-11-29: S1b C21, include keys 12 and 13 (the other national tournaments) built like the World Cup qualifiers (Track C, read plus capture)
+
+- **Rule (read):** Competition_Season_YearTurnStepC (0x141366070) runs FUN_14135E760 on reg 0x29 for key 13, and on regs 0x2C, 0x2E and 0x68 for key 12.
+  - Entry keys come from FUN_14150C930: 0x29 takes key 0, 0x2C key 4, 0x2E key 1, and 0x68 key 2 then key 3 (it falls through into 0x26's case).
+  - DrawByRegulation (0x14155A600) sends 0x29, 0x2C and 0x68 to the pot draw FUN_1415299B0, like 0x24..0x28. 0x2E goes to Competition_Season_DrawPots.
+  - Both keys fire on day 216 (5 August) of event year 2019. The game compares the low 2 bits. Key 13 gets the loader's +1 bump, so key 13 fires in 2020, 2024 ... and key 12 in 2023, 2027 ...
+  - **probable** (read).
+- **Dates (read):** the date-case bytes (0x1415802E8) give reg 41 case 16 and regs 34, 44 and 104 case 10. Both use the leg mode (+0x308 >> 29 & 7):
+  - case 16, FUN_141582350: mode 2 gives the 6 rows at 0x14298E330, mode 1 the 3 rows at 0x14298E378;
+  - case 10, FUN_141583C50: mode 2 gives the 6 rows at 0x14298E240, mode 1 the 3 rows at 0x14298E288 (the World Cup group rows);
+  - any other mode gives none.
+  - **probable** (disassembly).
+- **Capture (probe 38, edit38_1, the 2020 key-13 result):**
+  - From the world alone, reg 41's 24 entrants equal the game's set, and 4 of 4 pots are equal.
+  - Given the game's list, its 6 group children equal the game's lists, and their 36 of 36 records match in slot, round, date and sides.
+  - **confirmed** for key 13. Key 12 is in no capture: **probable**.
+- **Port:**
+  - `build_include_key` generalises build_wc_qualifiers, which keeps its interface.
+  - `include_key_event_year` gives each key's event year; date cases 10 and 16 go into fixture_dates (`DateRegulation::legs`).
+  - day_world_cup files keys 12 and 13 on 5 August after key 11.
+  - Test: ml_wc_qual cases D and E.
+- **Not ported:** reg 0x2E gets no list, because the inputs of its DrawPots path are not read. The tournaments' knockout regs (42, 43, 45) are freed by the step but not filled afterwards; that is not checked here. The key-13 bump assumes the table was loaded in 2020 or 2021.
+- **Gates:** ctest 100/100. C3 moves from S2023.oct, the first key-12 build. Draw share stays within C3's spread, no family failures occur, and the issue kinds are unchanged. Diff: `private-reference/s1b/c21/gate_diff.md`. **Approved and merged 2026-11-29 (baseline C4)**, branch `s1b-pending-c21` (82e6900); key 12 stays **probable**.
+
+## 2026-11-29: S1b C16, the reg 69 pool's record walk and the short-list filler FUN_1413624C0 (Track C, read plus oracle)
+
+- **Record walk (Competition_Season_DrawRegulation69Pool 0x141359570, read in full):**
+  - The user club leads only when it passes FUN_1415773E0 (Competition_Team_IccEligible).
+  - For each shuffled pool club, the team records (0 .. +0xD0BCEC) are walked in order. The first record with the club's team id that passes FUN_1415773E0 and is not listed yet is appended. A record already listed does not stop the walk.
+  - The fill stops when the output holds n or the pool runs out, and the output is then shuffled.
+  - Port: `draw_reg69_pool(..., records)`. This is the same as appending the pool handle whenever each id has one record, which holds on every capture. **probable** (read); no capture has a duplicate id.
+- **Short-list filler FUN_1413624C0 (read in full):**
+  - YearRoutine (0x141358230) calls it with mode 1 when the pool output is short; FUN_1413598C0 calls it with mode 0 for reg 106.
+  - The candidates are the live team lists of Competition_LeagueRegulationList, in table order, restricted to regulations that pass the mode's predicate. Duplicates are dropped.
+  - Mode 1 uses FUN_141577380: true under EditData +0x1787B58 == 0x56; otherwise country index not 0 or 0x1D and zone (Competition_Country_Zone, reg 0x63 counts as zone 0) 0 or 3.
+  - Mode 0 uses the relocated ordinary body 0x144B20F40 (stub 0x141577450): false under 0x56; otherwise zone 1 or 2.
+  - The candidates are sorted by Competition_Season_SortRelatedByValue, then taken from the back and appended when not listed, until the list holds n or the candidates run out.
+  - If the list is still short, both routines return without storing; YearRoutine skips the deal. **probable** (read).
+- **SortRelatedByValue (the relocated ordinary body 0x144ADF700, disassembly):**
+  - It is an exchange sort that swaps when value(l[i]) < value(l[j]), with l[i] reloaded on every inner step, so it is a full sort.
+  - The value is the club-ranking entry's +4 word (EditData +0x16705A8, 16-byte entries, count at +0x1673488), matched on the full handle; 0xFFFFFFFF without an entry.
+  - Entry +4 equals position i + 1 on all 555 entries of probes 38, 40 and 62. So the earlier "value taken as the club rank" shortcut in creation_continental is exact. **confirmed** (read plus dumps).
+  - One instruction, `sub dl, [rip + ...]` at 0x144ADF8FB, is a dead fixed-address junk load, of the same kind as the 2026-11-29 .impdata store review.
+- **Oracle (`src/tools/oracle/spec_short_list_fill.py`):** FUN_1413624C0 was run under pesemu on probe 40 `edit40_1`, in both modes, with n = 12 and an empty list, and n = 40 with 3 ranked clubs prefilled. `ml::fill_short_list` on the World loaded from the same dump gives the same lists in 4 of 4 cases (creation_entrants_test). **confirmed** (function level).
+- **Not reached by any capture:** every captured pool was long enough. On vanilla data the port therefore changes no captured career.
+- **Kept shortcut:** EditData +0x1787B58 == 0x56 has no World field (0xFFFFFFFF in probes 58-60).
+
+## 2026-11-29: S1b, U3 and C21 merged; combined regression audit and earliest-divergence attribution; baseline C4 (Track C)
+
+- **Merged (user approval 2026-11-29):**
+  - `s1b-pending-u3`: the daily stamina pass, with the duty window from the status-2 date, recovery of every record below 100, and the game's order;
+  - `s1b-pending-c21`: include keys 12 and 13 through the shared qualifier build.
+- **Gates:** ctest 103/103, audit exit 0. The result is pinned as **C4** (`private-reference/remediation/*_c4*`; `gates.sh` compares against C4; the C3 files are kept). Details: `private-reference/s1b/gate_diff_c4.md`.
+- **Attribution by state hashes, keyed by checkpoint and field:**
+  - The combined run equals U3 alone until S2023.oct.
+  - From S2023.oct it differs from U3 alone in exactly the 108 rows by which C21 alone differs from C3: the first key-12 build.
+  - C21 alone changes nothing before S2023.oct.
+  - **confirmed** (hash comparison).
+- **Earliest divergence, from a per-step trace of season 1** (`PES_AUDIT_STEPTRACE`, a new env-gated line in `tests/game/audit_core.cpp`):
+  - C3 and C4 are identical through 17 March 2021.
+  - After the 17 March pass, C4 has 19 players below 100 stamina against C3's 21, with the generator still equal. On the next step the generator differs, because fewer players roll the fatigue draw.
+  - In C3, 21 players from the start dump (11 at CPU clubs) stay below 100 all season and roll daily: C3 never recovered non-user players. In C4 all have recovered by 25 March.
+  - So the first divergence is the intended correction (FUN_14132F690's all-record recovery) acting on the fatigue roll's draw count. **confirmed** (trace).
+- **Aggregates, C3 to C4:**
+  - Draw share 0.231..0.239 to 0.234..0.239, goals per match 2.37..2.40 to 2.38..2.42.
+  - Retirements per switch 734..809 to 735..821.
+  - The free pool stays within +70 of C3.
+  - Squads under 18 stay 0 at every checkpoint.
+- **Stamina residuals of the per-step check:** 54 national and 8 CPU-club misses, all classified (S1b-O6).
+  - (A) 50 national + 50 user-club: the same 10 user-club internationals on the 5 user-match spans, counted in both rosters. This check does not simulate the user match, so their post-match loss is absent. This is the check's scope, not a port error. **probable**.
+  - (B) 8 CPU + 4 national on edit38_3: the user-match opponent (team 0x194000), 4 of whose players are also internationals. The opponent rule lands on a different played set than the game's, which comes from the presentation-block copy. **Blocked on probe 67**.
+- **Open obligations** (inventory S1b-O1..O6):
+  - reg 0x2E's list (the DrawPots path);
+  - the refills of knockout regs 42, 43 and 45;
+  - key 12 stays **probable** until VM queue item 11;
+  - key 13's loader-year assumption;
+  - FUN_1414C0430's per-player duty test;
+  - residual class B.
+
+## 2026-11-29: probes 66, 66b and 67 run on the Unraid VM; user-match lineup divergence found (Track B and C)
+
+- **Probe 66 (scout step):** three ScoutComponent_Step runs captured (idx 0/1/0, mode 0; 373, 5 and 13 draws, with complete draw logs). The step-entry script had a missing `;` between its `.if` blocks; it was resumed remotely by writing the skipped commands into cdb's console (AttachConsole + WriteConsoleInput), and the generators now join blocks with ` ; `.
+  - Draw structure (**probable**): one Below(2) at 0x140F1EABA picks k; each player passing the filter gets a k-element shuffle (k − 1 Next at 0x14475D985); a final Std_ShuffleU64 over the candidates (C − 1 Next at 0x140F19FD5). Inferred candidate counts 24, 2 and 13.
+  - **Blocked:** the oracle stops at FUN_140EE1920 and ComAgent_ClubPlan_TierOf, which read the Agent component's cached club plans (global 0x1436FCD48; ComAgent_ClubPlan_RebuildOnChange rebuilds a plan only when it is invalidated). These are runtime state, in no dump. Probe 66b (staged and running) logs every plan copy (FUN_140EE1040) inside a step. A `powf` call deeper in the step is also not modelled by pesemu (CRT gap).
+- **Probe 67 (user-club simulated matches):** the premise was wrong. The live match object (owner+0x58) is 0 at all 236 MatchSim_BuildSquads calls of a match day, all from MatchSim_SimCpuMatch, so the trigger was changed during the run to the user club's match record. Two captures were made (45 and 46 draws).
+  - Emulated BuildSquads from the captured EditData and generator gives the logged return state in both captures. **confirmed**.
+  - **Cause of the user-match break:** Team_AutoSelectLineup's match-id flag. Lineup_IsTodaysUserMatch (0x1415042F0) is true for today's user match (**confirmed**, read).
+    - The flag makes Lineup_SearchVariants (0x141500630) build all 16 variants and run a duplicate-variant rebuild.
+    - It also makes Lineup_BuildVariant (0x141504E10) extend its variant skip to picks 5-9 (**probable**, read).
+    - Emulated AutoSelect gives the game's CPU-opponent XI with the real match id and the port's XI with 0xFFFF. **confirmed**.
+  - The earlier presentation-block hypothesis is refuted for simulated matches.
+  - The S1b-O6 class B stamina residual has the same cause (the opponent's played set). **probable**.
+- **Port:** WIP branch `s1b-wip-ms67`. The extended search reproduces capture 1's XI and squad exactly. Capture 2 still differs (slots 1/2 swapped, slot 3), pending the duplicate-rebuild argument the decompile loses (needs disassembly). Not merged; no production path changed.
+- **Update (same day): user-match lineup ported and merged.**
+  - The duplicate-variant rebuild was read from disassembly. A variant equal to an earlier one is rebuilt by Lineup_BuildVariant in round 1, then in round 2 if round 1 was not better (round 1: picks 5-9 use skip[v][i-5]; round 2: also picks 0-4 at skip 0; goalkeeper always skip 0). A better rebuild replaces the variant.
+  - The port's starters equal the emulated AutoSelect, slot order included, in 5 of 5 cases: both probe 67 captures, and capture 1 with players 493, 462 or both made unavailable.
+  - Both sides' squads equal the emulated MatchSim_BuildSquads in both captures. **confirmed**.
+  - Replay: probe 40 user-club matches are 2 of 3 exact (was 1). Span 16 (record 10239) is now 720 of 733 chained draws (was 50); its next break is the scout step.
+  - Span 1 (the CL final, record 6949) still breaks at 0x141333545. That save started at the match screen, so the live-object path may be involved there (not captured).
+  - Gates identical to C4 (ctest 103/103).
+  - S1b-O6 class B is the check's scope, like class A: the full replay simulates that user match exactly. **probable**.
+
+## 2026-11-29: ScoutComponent_Step reproduced exactly under emulation (probe 66f); pesemu page-slack fix (Track B and C tooling)
+
+- **Probes 66 to 66f (same Liverpool save, six VM runs):** 66 captured the steps but not the Agent club plan. 66b and 66c captured the plan header and its vectors. 66d showed Finance_Player_Value equals the emulator's. 66e and 66f logged the per-player check results inside the step loop (r13 = player record).
+- **Probe 66f, all three steps** (9, 12 and 23 Sep 2022, mode 0): under emulation the generator state at return, the draw count (13, 4, 12 Next), the three scout records at return, and all per-player check results (30,777, 30,777 and 30,779 lines: FUN_140F1C880, FUN_140F1C4F0, ComAgent_ClubPlan_TierOf) equal the game's. **confirmed**.
+- **Cause of every earlier mismatch:** the scout block continues past the three 0x1E4-byte records. At +0x5AC sits a 32-entry table of 0x1C-byte entries (ref, 0xD, date), and ScoutComponent_IsTracked (0x140F1C880) rejects any player in it. **confirmed**. Probes 66-66e dumped only 0x5AC bytes. For 66f the table was rebuilt from the logged IsTracked results (membership is all the function reads). Future probes dump 0x92C bytes.
+- **Tooling defect found and fixed:** pesemu mapped whole pages for a capture, and bytes of those pages outside the capture read as zero without a stop. That is why the emulator never failed closed on the missing table. `load` and `define` now mark page slack as unknown (`_mark_slack`).
+  - Specs re-run after the fix: spec_cap_state3 (41/60) and spec_et_away_goals (10,313/10,313) are unchanged, and pesemu_relocated passes.
+  - The other specs are being re-run (`private-reference/s1b/oracle_recheck_2026-11-29.md`). Any result that now stops loses its **confirmed** label until it is re-established.
+- **Port (not done):** an exact host port needs about ten helpers ported (Player_BelongsToUserClub, FUN_140F1C4F0, the TierOf chain, Lineup_CriterionC1, FUN_1415705C0, Finance_WageHeadroom, FUN_14158AD70). The World must also carry the scout block (3 records and the 32-entry tracked table) and the user club's Agent plan, none of which is in EditData. Branch `s1b-wip-scout` holds the spec (`src/tools/oracle/spec_scout_step.py`).
+- **Re-check after the page-slack fix** (`private-reference/s1b/oracle_recheck_2026-11-29.md`): no spec stopped on an unknown read. These are unchanged: autoselect, cap_state3, club_strength, contract_capture, contract_chain, contract_remap, date_days, dev_pass, dev_phase, dev_step, et_away_goals, short_list_fill, team_importance and user_match_draws.
+  - `spec_transfersteps` (probe 65 `ts65b.dmp`) now stops at the instruction limit (rip 0x1414BB790, generator differs), but it does so identically with the pesemu before the fix. It is an earlier, independent regression, not traced.
+  - It is tracked as an open tooling item. The FINDINGS results that rest on that spec are not re-confirmed until it runs again.

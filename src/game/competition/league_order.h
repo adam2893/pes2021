@@ -31,13 +31,23 @@ void shuffle_msvc(std::vector<uint32_t>& a, Xorshift128& rng);
 // the club list of reg 105's competition (CompetitionEntry order) as handles. The user's club (same team id),
 // when in the pool, leads the output and is removed by swap-with-last; the pool is shuffled (shuffle_teams); pool
 // clubs not yet in the output are appended until it holds n (reg 105 + reg 107 team counts); the output is
-// shuffled. Returns fewer than n when the pool runs out (the season routine then calls an unported filler).
-// shortcut: the game maps each pool club to its live team record and skips invalid ones; the caller resolves the
-// handles instead. Port the record walk when a capture has a pool club without a record.
+// shuffled. Returns fewer than n when the pool runs out (the season routine then calls fill_short_list, mode 1).
 // `eligible` (FUN_1415773E0, optional): a shuffled pool club is appended only when it passes; the shuffle still covers the whole pool
 // (probe 58: 10 clubs shuffled, club 127 without a league skipped in the fill).
+// `records` (optional; the team records' handles in record order, 0 to +0xD0BCEC): the game's record walk (read 2026-11-29): for each
+// shuffled pool club, the first record with its team id that passes `eligible` and is not listed yet is appended (a listed one does not
+// stop the walk). Without `records` the pool handle itself is appended (the same whenever each id has one record).
 std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user, size_t n, Xorshift128& rng,
-                                      const std::function<bool(uint32_t)>& eligible = {});
+                                      const std::function<bool(uint32_t)>& eligible = {}, const std::vector<uint32_t>* records = nullptr);
+
+// FUN_1413624C0 (read 2026-11-29), the season routines' short-list filler: `candidates` are the teams of the qualifying league
+// regulations (caller: Competition_LeagueRegulationList in table order, each regulation's live list) joined in order; duplicates (same
+// handle) are dropped, the rest sorted by Competition_Season_SortRelatedByValue (relocated ordinary body 0x144ADF700, read: an exchange
+// sort swapping when value(i) < value(j), value = the club-ranking entry +4, i.e. the position, 1 = best, 0xFFFFFFFF without an entry),
+// then taken from the back (best ranked first) and appended when not in `out`, until `out` holds n or the candidates run out. Returns
+// whether `out` holds n. No draw.
+bool fill_short_list(std::vector<uint32_t>& out, size_t n, const std::vector<uint32_t>& candidates,
+                     const std::function<uint32_t(uint32_t)>& value);
 
 // ContinentalGroups_DealByAssociation (confidence probable; address in db/seeds): shuffle_msvc, then group the
 // clubs by association in first-seen order, then deal club i to group i % groups. Returns the groups joined,

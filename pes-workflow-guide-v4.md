@@ -5,6 +5,14 @@
 **Long-term platforms:** Windows, Linux, iOS/iPadOS, Android.  
 **Historical record:** v3 technical findings and dated observations retained below; v4 supersedes earlier cross-platform acceptance gates.
 
+**Precedence (owner decision, 2026-11-29).**
+1. The latest owner decisions and `CLAUDE.md` govern permanent rules: the protector rule, repository and publication policy, engineering standards, verification discipline, efficiency and delegation, and hardware limits.
+2. This guide governs architecture, tracks, milestones and gates.
+3. `docs/session-handoff.md` and the S1b inventory and triage (`docs/s1b-inventory-2026-11-28.md`, `docs/s1b-triage-2026-11-29.md`) govern the current execution state: branches, baseline, open work and next actions.
+4. `docs/ml-constructor-plan-2026-11-20.md` (sections 35-39) records the stage sequence S1b, S1c, S1d, S2, UI, ME.
+
+Where an older instruction in this guide conflicts with these, it is historical. Conflicting passages are marked **[superseded]** in place and keep their provenance.
+
 ### What changed from v3
 
 1. **Mac-first development:** Only macOS builds and runtime tests gate current development. Windows VM is a reference/oracle for original PES 2021, not a product platform. Other platforms are deferred until the Mac game is playable.
@@ -18,7 +26,7 @@
 ---
 
 **Audience:** an AI assistant working with me on a private, local project.
-**Owner:** me. I own the PC and PS4 copies of the game legally. Nothing from this project will be distributed. No Konami code, assets, decompiler output or derived tooling leaves my machine.
+**Owner:** me. I own the PC and PS4 copies of the game legally. Nothing from this project will be distributed. No Konami code, assets, decompiler output or derived tooling leaves my machine. **[superseded in part]** The repository is pushed to its private backup remote only (`github.com/adam2893/pes2021`, never public, no other remote; owner decision 2026-11-03). `private-reference/`, game files and the sqlite db are never committed. Publishing anything derived is the owner's decision alone (2026-11-21). The public dashboard publishes only `docs/summary.json` / `data.json` counts. See `CLAUDE.md` hard rules.
 
 **Historical v3 changes from v2 (retained):**
 
@@ -56,7 +64,9 @@ Success is **incremental on macOS**: the native Mac host gains functionality at 
 8. **Offline only.** Do not touch online or account features.
 9. **Report uncertainty plainly.** Do not call a mechanism "pinned down" until a falsifiable check passes.
 10. **Portable code has no platform in it.** Anything under `src/engine/` and `src/game/` uses no Windows types, no game memory layouts and no raw game addresses (section 10.2).
-11. **One thing at a time on this Mac.** It has 16 GB of RAM. Parallel builds of big generated code panicked it twice. Default to `-j2` and one long run at a time.
+11. **One thing at a time on this Mac.** It has 16 GB of RAM. Parallel builds of big generated code panicked it twice. Default to `-j2` and one long run at a time. **[superseded]** Current limits are in `CLAUDE.md`:
+   - at most two heavy jobs, the second only with at least 40% memory free, stopped below 25%; never two Ghidra runs; builds `-j2`;
+   - one primary AI session working sequentially, with no forked agents (efficiency rules, 2026-11-29).
 
 ## 3. Strategy
 
@@ -315,7 +325,11 @@ Decide per subsystem before writing it, and record it in the database:
 |---|---|---|---|
 | **exact** | Same outputs as the original for the same inputs | referee thresholds and card decisions, competition rules, fixtures, promotion and relegation, stat modifiers | recorded PC cases replay with identical results |
 | **behavioural** | Same distributions and feel, not identical frame by frame | player AI, positioning, match flow, physics feel | statistical comparison over many recorded matches |
+| **approximate** | Calibrated against original-game observations because the rule is not yet read; never described as exact | the transfer model, the winter-switch tables before D4 | metric comparison against captures, flagged in code and in the inventory |
 | **free** | My own design, matching only the data | the render backend, audio mixing, camera, platform services | none against the original |
+| **unimplemented** | Not present; reached paths raise an explicit issue or are listed as obligations | owner objectives before B7, news (S1d) | tracked in the inventory, never silently substituted |
+
+These five terms are the project vocabulary (port rows use `exact`, `behavioural`, `free`; `approximate` and `unimplemented` are recorded in the inventory and code comments until the port table gains them). Evidence levels are separate from tiers: static read, oracle equivalence, independent capture, chained replay, multi-season verification (`CLAUDE.md`, verification discipline).
 
 The original menus are not in the free tier: their resources, layouts, flow and navigation are reproduced from the user's game files (10.6). Only the rasterisation backend underneath them is free.
 
@@ -344,7 +358,9 @@ Rendering the original PES 2021 menus is a required deliverable. It is not an op
 - Vanilla fidelity by default: with no mods enabled, the screens, flow and navigation are the original's.
 - **No assumed semantics.** AFP and flow-JSON meanings are recorded only once verified (`confirmed | probable | guess`, as everywhere else). Resemblance to Flash/SWF or another format is a lead, not a specification.
 
-Milestones: 9b renders one complete original menu screen from the supplied resources; 9c adds its navigation and input (section 15). UI research may run in parallel with Master League work or later; it does not displace the constructor's priority.
+Milestones: 9b renders one complete original menu screen from the supplied resources; 9c adds its navigation and input (section 15). UI research may run in parallel with Master League work or later; it does not displace the constructor's priority. **[superseded in part, 2026-11-29]**
+- UI research proceeds by sequential task switching in the primary session, not by parallel agents.
+- The AS3 frame-script runtime (AVM2 bytecode; UI day 4 and day 5 reports) must be scoped early, before further screens: which opcodes, classes and natives the menus use, and an interpreter or a reimplementation. Status and next steps are in `docs/session-handoff.md`.
 
 ## 11. Track A: data mods and formats
 
@@ -492,15 +508,15 @@ Audit and stress tools: `ml_audit_test` (`PES_AUDIT_*` variables), `src/tools/st
 | 2 — Host skeleton | Mac demonstrated | Confirm clean Mac build and input; iPad no longer required |
 | 3 — Football Life matching | Partial/blocked | Obtain FL_2026 executable if useful; do not block Mac UI on this alone |
 | 4 — Texture on screen | Mac demonstrated | Keep golden tests; iPad no longer required |
-| 5 — Naming | Substantial | 869/869 *cited* addresses covered, zero gaps (2026-11-22); not full executable coverage |
+| 5 — Naming | Substantial | 1,141/1,141 *cited* addresses covered, zero gaps (2026-11-29); not full executable coverage |
 | 6 — First live referee hook | **Not met** | Original PC game runs portable C++ replacement with matching decisions; gates milestones 11–12 |
 | 7 — Portable referee replay | **Partial** | Same C++ reproduces recorded original-game decisions on Mac, including edge cases; gates milestones 11–12 |
-| 8 — Database in host | **Met for tested careers**: constructor K1–K9 done (K9 closed 2026-11-28: both start types, eleven reference careers exact; residuals K9-R1..R9 in docs/s1b-inventory-2026-11-28.md). S1b (daily and seasonal loop) commenced 2026-11-28 | Initialise host-owned player/team/competition/ML state from installed data; exe tables are read only from the pinned exe (18.2 Gate D). Remaining: the constructor-completion programme (K4 national squads, K6 match tables in the constructor, K8 calendar, finance, user history, setup draws and the development-phase pass) |
+| 8 — Database in host | **Met for tested careers**: constructor K1–K9 done (K9 closed 2026-11-28: both start types, eleven reference careers exact; residuals K9-R1..R9 in docs/s1b-inventory-2026-11-28.md). S1b (daily and seasonal loop) in progress; baseline **C4** (2026-11-29) | Constructor complete for tested scope (K1-K9; the old "remaining constructor-completion programme" list is **[superseded]**: plan sections 35-37). Open: K9 residuals and S1b batches (`docs/s1b-triage-2026-11-29.md`); runtime World components and save/load (`docs/session-handoff.md` section 4) |
 | 9 — Competition engine | **Substantially implemented** | Continue targeted original-game comparison; record unresolved discrepancies |
 | 9a — Mac ML management UI | **Not started** | Playable career management loop on Mac through the original menus (10.6) |
-| 9b — First original menu screen | **Not started** (UI inventory 2026-11-27) | One complete original screen rendered from supplied resources |
+| 9b — First original menu screen | **In progress** (2026-11-29: AFP placement, frame labels, WFNT text, compositor; main-menu background and first icon row render; reference screenshots taken) | One complete original screen rendered from supplied resources; AS3 runtime scoping first (10.6) |
 | 9c — Original menu navigation | Not started | Navigation and input on that screen |
-| 10 — Models/animation | Not started | Render animated player on Mac |
+| 10 — Models/animation | Not started | Render animated player on Mac. Milestones 10-12 (stage ME) need detailed subsystem planning before implementation, deferred until that phase |
 | 11 — First kick-about | Not started | Pitch, ball, 22 players, deterministic 60 Hz Mac simulation |
 | 12 — Integrated match logic | Not started | Referee, stats, fatigue and related systems in host matches |
 | 13 — Other platforms | **Deferred** | Windows, Linux, iOS/iPadOS, Android after Mac game works |
@@ -514,7 +530,7 @@ Step 8 was architectural maintenance within milestones 9 and 14, not a numbered 
 - Final check: clean rebuild with **0 warnings**, **62/62 tests** with no skips, naming **722/722 cited addresses and 0 gaps**, and the five-season metrics TSV, state TSV and audit log byte-identical to the **C2** baseline. `ml_day.h` is unchanged.
 - `docs/engineering-audit-2026-11-18.md` maps the code to its files. Dated docs before that keep their pre-split `ml_day.cpp` line numbers and say so.
 - Left as found, by decision: three identical copies of `rating_of` (`ml_day.cpp`, `rating_metrics.cpp`, `transfer_metrics.cpp`) and two equivalent `set_rules` (`competition_rules.cpp`, `season_build.cpp`).
-- Never modify the immutable C2 audit baseline to hide a regression. Five-season byte equivalence demonstrates refactor stability **against that baseline**, not exact universal PES fidelity.
+- Never modify an audit baseline to hide a regression. **[superseded: baseline]** C2 was followed by C3 and C4 (2026-11-29), each after owner approval with earliest-divergence attribution. The current baseline and how to compare against it are in `docs/session-handoff.md`. Five-season byte equivalence demonstrates refactor stability **against that baseline**, not exact universal PES fidelity.
 - Known differences remain separate work: January leavers/renewals, winter retirement timing, unidentified July RNG draws and qualifier differences, renewal overcount and squad-cap edge paths.
 
 ### 18.2 Gates
@@ -541,8 +557,25 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
      - K6e is done: the build's fixture records, round lists and competition lists are derived from the World and exact on probes 58-60; the player discipline block is documented for S1 (plan section 27).
      - The S1 shortcut inventory is written (plan section 28: 119 items, 6 P0, 63 P1, 50 P2) and awaits review.
      - Next: S1 in the approved order, then K7.
+     - **[superseded, 2026-11-29]** This progress list is historical. K7-K9 and S1a are done, and S1b is in progress (plan sections 30-39; execution state in `docs/session-handoff.md`).
 
 **Gate E — Milestone 9a, Mac management UI:** The original menus (10.6; milestones 9b and 9c first) running on macOS: club/league selection for **all actually supported** data; career creation, squad, fixtures/results/tables, transfers/contracts, advancing days/seasons, save/load and reproducible state. Until milestone 11, simulated results are clearly identified as headless, not playable matches. Save/load uses the host's own versioned save format of `ml::World` plus the RNG state, not the game's EditData; loading a save must reproduce the same following days as never having saved.
+
+### 18.2a Stage sequence after the constructor (2026-11-29)
+
+The order is S1b, S1c, S1d, S2, UI, ME (definitions in plan section 38; triage in plan section 39).
+
+S2, the architecture and quality audit, must cover the open items of `docs/engineering-audit-2026-11-18.md` sections 10.2-10.4, and also:
+- duplicated CMake compilation: the same sources are compiled into many test targets; use shared libraries or object libraries;
+- machine-specific defaults: absolute paths and PES_DATA / PES_PRIVATE defaults; the pesrecomp venv path;
+- headless build support: build and test without SDL, display or game data where possible, with game-data tests clearly marked skipped;
+- five-season idle-user verification: the audit with `PES_AUDIT_USER=idle` as a tracked run beside the CPU run;
+- machine-readable progress reporting: inventory and port status as data that the dashboard and reports read, not prose only;
+- `run_audit()` process-wide state, and one owner and one writer per persistent World component.
+
+ME (milestones 10-12, with referee milestones 6 and 7 gating 11-12) requires a detailed subsystem plan before any implementation. That planning is deferred until the ME phase.
+
+Gate E's requirements stand unchanged: a versioned native save format of `ml::World` plus the RNG state, and deterministic continuation (loading a save reproduces the same following days).
 
 ### 18.3 Mac-first portability contract
 

@@ -399,40 +399,8 @@ class Pass {
 }  // namespace
 
 int creation_window_status(const ml::World& w, const ClubPassInput& in, std::vector<std::string>* issues) {
-  auto issue = [&](const std::string& s) { if (issues) issues->push_back(s); };
-  if (w.day < 0 || size_t(w.day) >= w.events.size()) { issue("window status: today's row is not in the calendar"); return 0; }
-  const int year = ml::date_year(w.date), month = ml::date_month(w.date);
-  int status = 0;
-  for (uint16_t ev : w.events[size_t(w.day)]) {
-    if (status == 2) break;
-    switch (ev) {
-      case 1: case 0x20: case 3: case 5: case 6: case 8: case 0x12: case 0xD: case 0x1A:
-      case 0x17: case 0x1C: case 0x1D: case 0x1E: case 0x2F:
-        status = 2;
-        break;
-      case 0xC: status = year > 2020 ? 2 : 1; break;
-      case 0x19: if (!in.august_start || year != 2020) status = 2; break;
-      case 0x1B: if (year != 2020 || month != 1) status = 2; break;
-      case 2: case 9:
-        // +0x1789480 is 0 at creation; today equal to +0x1789474 gives 2 (the +0x1674D94 test also needs today on that date)
-        status = 1;
-        if (w.date == in.season_start) status = 2;
-        else issue("window status: event " + std::to_string(ev) + " on a day other than +0x1789474 needs +0x1674D94 (not read)");
-        break;
-      case 0xE: case 0xF: case 0x10: case 0x11: case 0x13: case 0x1F: case 0x29: case 0x2A: case 0x2B: case 0x2C: case 0x2D: case 0x2E:
-      case 0x32: case 0x33: case 0x34: case 0x35: case 0x38: case 0x39: case 0x3A:
-        status = 1;
-        break;
-      case 0x15: case 0x16: case 0x28: case 0x31: case 0x36: case 0x37:
-        issue("window status: event " + std::to_string(ev) + " needs unread calls");
-        break;
-      default:
-        break;
-    }
-  }
-  // Competition_SeasonEvents_Load's dates can only turn a status other than 2 into 1; then the August-start flag
-  if (status == 2 && in.august_start) status = 1;
-  return status;
+  if (w.day < 0 || size_t(w.day) >= w.events.size()) { if (issues) issues->push_back("window status: today's row is not in the calendar"); return 0; }
+  return ml::event_day_status(w, w.day, w.date, in.season_start, in.august_start, issues);
 }
 
 ClubPassReport run_creation_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng) {

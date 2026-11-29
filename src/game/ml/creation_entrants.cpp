@@ -208,6 +208,26 @@ bool reg106_eligible(const World& w, const MlTables& t, uint32_t team) {
   return zone == 1 || zone == 2;
 }
 
+}  // namespace creation_detail
+
+bool fill_short_list(const World& w, const MlTables& t, std::vector<uint32_t>& out, size_t n, int mode) {
+  std::vector<uint32_t> cand;
+  for (const auto& [id, rows] : w.regs) {
+    const auto* r = reg_of(w, id);
+    if (!r || !is_league_type(period_of(*r))) continue;
+    const int a = area_of(*r);
+    if (a == 0 || a == 0x1D) continue;
+    const int z = regulation_zone(w, t, id);
+    if (mode == 1 ? (z != 0 && z != 3) : (z != 1 && z != 2)) continue;
+    if (const auto it = w.reg_teams.find(id); it != w.reg_teams.end()) cand.insert(cand.end(), it->second.begin(), it->second.end());
+  }
+  std::map<uint32_t, uint32_t> pos;
+  for (size_t i = 0; i < w.club_ranking.size(); ++i) pos.emplace(w.club_ranking[i], uint32_t(i + 1));
+  return pc::fill_short_list(out, n, cand, [&](uint32_t h) { const auto it = pos.find(h); return it == pos.end() ? 0xFFFFFFFFu : it->second; });
+}
+
+namespace creation_detail {
+
 void key2_continental(const World& w, const MlTables& t, int year, const Team* user, pc::Xorshift128& rng, CreationEntrants& out) {
   // Competition_Libertadores_PrepareNext (needs regs 10, 9 and 8): BuildByKind types 3 and 4 (ml/creation_continental.h)
   if (reg_of(w, 8) && reg_of(w, 9) && reg_of(w, 10))
@@ -216,7 +236,8 @@ void key2_continental(const World& w, const MlTables& t, int year, const Team* u
   // runtime-object test (relocated 0x144B39840) fails at creation, so FUN_14135A480 builds the list: the entry key (relocated 0x144ACACE0:
   // Competition_Regulation_EntryKey, 7 when 0x7B or more) as handles; the user club first when it is eligible and in the key (its entry
   // replaced by the last one); Random_ShuffleTeams; then each entry in order, as the first team record with its id, when eligible and not
-  // listed yet, up to the regulation's +0x30C & 0x7F. Short of that, FUN_1413624C0 would fill (not read: reported).
+  // listed yet, up to the regulation's +0x30C & 0x7F. Short of that, FUN_1413624C0 fills (mode 0, ml::fill_short_list); still short,
+  // nothing is stored.
   const auto* r106 = reg_of(w, 106);
   if (year != 2020 || !r106 || (r106->w304 >> 8 & 1)) return;
   const Ctx c(w, t);
@@ -241,7 +262,7 @@ void key2_continental(const World& w, const MlTables& t, int year, const Team* u
         break;
       }
   }
-  if (l.size() < n) { out.issues.push_back("reg 106: fewer eligible clubs than places: FUN_1413624C0's fill not ported"); return; }
+  if (l.size() < n && !fill_short_list(w, t, l, n, 0)) return;
   if (!out.lists.count(106)) out.order.push_back(106);
   out.lists[106] = l;
   out.mode[106] = true;
@@ -410,7 +431,11 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
       const std::vector<uint32_t> pool = c.key_handles(key);
       const size_t n = size_t(r105->w30c & 0x7F) + size_t(r107->w30c & 0x7F);
       const uint32_t u = user && eligible(user->handle) ? user->handle : kInv;
-      auto drawn = pc::draw_reg69_pool(pool, u, n, rng, eligible);
+      std::vector<uint32_t> records;
+      for (const Team& tm : w.teams) records.push_back(tm.handle);
+      auto drawn = pc::draw_reg69_pool(pool, u, n, rng, eligible, &records);
+      // FUN_1413624C0 (mode 1) when the pool is short; still short, the routine returns before the deal and stores nothing
+      if (drawn.size() < n && !fill_short_list(w, t, drawn, n, 1)) continue;
       const auto dealt = pc::deal_by_association(drawn, 2, [&](uint32_t h) { const Team* tm = w.team_of(h); return int32_t(tm ? tm->country : -1); }, rng);
       std::vector<uint32_t> a, b;
       pc::store_reg69_groups(dealt, a, b);

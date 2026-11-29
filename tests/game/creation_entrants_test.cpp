@@ -172,6 +172,35 @@ int main() {
     CHECK(below > 0 && ld.at(23).size() == d.reg_teams.at(17).size());
   }
 
+  {  // FUN_1413624C0 (ml::fill_short_list) against the emulated function on probe 40's dump (src/tools/oracle/spec_short_list_fill.py
+     // writes s1b/c16/fill_expect40.tsv: mode, n, prefill, the game's result)
+    const auto dump = slurp(std::string(priv) + "/probe40/edit40_1.bin");
+    std::ifstream f(std::string(priv) + "/s1b/c16/fill_expect40.tsv");
+    if (dump.empty() || !f) std::printf("fill_short_list: probe 40 or its expectation missing: skipped\n");
+    else {
+      const ml::World w = platform::load_ml_world(dump);
+      auto hex_list = [](const std::string& s) {
+        std::vector<uint32_t> v;
+        std::stringstream ss(s);
+        for (std::string x; std::getline(ss, x, ',');) if (!x.empty()) v.push_back(uint32_t(std::stoul(x, nullptr, 16)));
+        return v;
+      };
+      int cases = 0;
+      for (std::string l; std::getline(f, l);) {
+        if (l.empty() || l[0] == '#') continue;
+        std::stringstream ss(l);
+        std::string mode, n, pre, res;
+        std::getline(ss, mode, '\t'); std::getline(ss, n, '\t'); std::getline(ss, pre, '\t'); std::getline(ss, res, '\t');
+        auto out = hex_list(pre);
+        ml::fill_short_list(w, t, out, size_t(std::stoul(n)), std::stoi(mode));
+        CHECK(out == hex_list(res));
+        if (out != hex_list(res)) std::printf("fill_short_list mode %s n %s: %zu clubs, game %zu\n", mode.c_str(), n.c_str(), out.size(), hex_list(res).size());
+        ++cases;
+      }
+      CHECK(cases == 4);
+    }
+  }
+
   std::printf(fails ? "FAILED\n" : "creation_entrants ok\n");
   return fails ? 1 : 0;
 }

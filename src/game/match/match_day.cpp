@@ -188,7 +188,9 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
     }
     return bs;
   };
-  auto build = [&](int b, Totals& tot) {  // Lineup_BuildVariant
+  // round: Lineup_BuildVariant's 8th argument (SearchVariants' duplicate-rebuild round, 0 for the first build; disassembly 0x141504EE3):
+  // 1 gives picks 5-9 the variant's skips 0-4 too, 2 does the same and sets the skip of picks 0-4 to 0.
+  auto build = [&](int b, Totals& tot, int round = 0) {  // Lineup_BuildVariant
     std::array<int, 11> slots;
     slots.fill(-1);
     std::vector<bool> used(n, false);
@@ -207,8 +209,8 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
       const int p = team.pos[size_t(k)];
       size_t skip = 0;
       if (p == 0) gk = 1;
-      else if (i < 5) skip = kVariantSkips[b][i - gk];
-      else if (team.user_match && i < 10) skip = kVariantSkips[b][i - 5];  // Lineup_BuildVariant flag 1: picks 5-9 take the variant too
+      else if (round != 0 && i >= 5 && i < 10) skip = kVariantSkips[b][i - 5];
+      else if (i < 5 && round != 2) skip = kVariantSkips[b][i - gk];
       const auto& L = C[p];
       if (L.empty()) continue;
       int j;
@@ -234,13 +236,39 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
   // Lineup_SearchVariants: CPU matches evaluate variants 0, 4, 8, 12.
   std::array<int, 11> best;  // the result array as the search finds it: the locked entries (mode 1 keeps the map; mode 3 has none)
   for (size_t k = 0; k < 11; ++k) best[k] = keep[k] >= 0 && size_t(keep[k]) < n ? keep[k] : -1;
+  // Lineup_SearchVariants (0x141500630, disassembly read 2026-11-29): its 6th argument, the user-match flag (Lineup_IsTodaysUserMatch),
+  // builds all 16 variants instead of those with (v & 3) == 0. With the flag, a variant whose totals and player set equal an earlier variant
+  // that is not itself a duplicate is rebuilt with round 1, and with round 2 when the rebuild is not better (Lineup_VariantBetter); a
+  // better rebuild replaces it and ends the rounds.
+  struct V { std::array<int, 11> s; Totals t; bool built = false, dup = false; };
+  std::array<V, 16> vs;
+  auto same = [](const V& a, const V& b) {
+    if (a.t.S != b.t.S || a.t.avail != b.t.avail || a.t.reg != b.t.reg || a.t.flag != b.t.flag || a.t.cond != b.t.cond || a.t.F != b.t.F)
+      return false;
+    for (int x : a.s) if (std::find(b.s.begin(), b.s.end(), x) == b.s.end()) return false;
+    return true;
+  };
+  for (int b = 0; b < 16; ++b) {
+    if (!team.user_match && (b & 3) != 0) continue;
+    V& v = vs[size_t(b)];
+    v.s = build(b, v.t);
+    v.built = true;
+    if (!team.user_match) continue;
+    for (int round = 1; round <= 2; ++round) {
+      int d = -1;
+      for (int e = 0; e < b && d < 0; ++e) if (vs[size_t(e)].built && !vs[size_t(e)].dup && same(vs[size_t(e)], v)) d = e;
+      if (d < 0) break;
+      v.dup = true;
+      Totals tt;
+      const auto ss = build(b, tt, round);
+      if (better_variant(v.t, tt, mode)) { v.s = ss; v.t = tt; v.dup = false; break; }
+    }
+  }
   Totals bt;
   bool have = false;
-  for (int b = 0; b < 16; b += team.user_match ? 1 : 4) {
-    Totals tot;
-    const auto s = build(b, tot);
-    if (tot.S == 0) continue;
-    if (!have || better_variant(bt, tot, mode)) { best = s; bt = tot; have = true; }
+  for (const V& v : vs) {
+    if (!v.built || v.t.S == 0) continue;
+    if (!have || better_variant(bt, v.t, mode)) { best = v.s; bt = v.t; have = true; }
   }
   return best;
 }

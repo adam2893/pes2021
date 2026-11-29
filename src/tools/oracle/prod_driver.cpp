@@ -107,7 +107,9 @@ int usersim(const char* edit, const char* exe, uint32_t record, const uint32_t* 
   const auto e = read_file(edit);
   const auto tables = pes::platform::read_rating_tables(exe);
   if (!tables.complete()) { std::fprintf(stderr, "rating tables unreadable\n"); return 2; }
-  const auto w = pes::platform::load_ml_world(e);
+  auto w = pes::platform::load_ml_world(e);
+  if (const char* u = std::getenv("UNAVAIL"))  // comma-separated record indices made unavailable (+0x148 != 0), as the oracle spec does
+    for (std::istringstream in(u); in.good();) { std::string t; std::getline(in, t, ','); if (!t.empty()) w.players[std::stoul(t)].days_out = 1; }
   for (const auto& m : w.matches) {
     if (m.record != record) continue;
     const auto* h = w.team_of(m.home);

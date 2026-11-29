@@ -562,6 +562,9 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       // The World Cup qualifiers (regs 36 to 40, include key 11), read from 0x14157F810 (case 0x24 tail-calls 0x141583430, 0x14298E480 = its table; cases 0x25 to 0x28 copy the tables inline):
       // 12 = Europe (6 rows), 13 (10), 14 (18), 15 (regs 39 and 40, 10); verbatim, no filter.
       {12, {{0x14298E480, 6}}, {}}, {13, {{0x14298E4D0, 10}}, {}}, {14, {{0x14298E550, 18}}, {}}, {15, {{0x14298E630, 10}}, {}},
+      // Cases 10 (FUN_141583C50: ids 0x22, 0x2C, 0x68 and children) and 16 (FUN_141582350: id 0x29 and children), read 2026-11-29: the
+      // 6-row list for +0x308 >> 29 == 2, the 3-row list for 1.
+      {10, {{0x14298E240, 6}, {0x14298E288, 3}}, {}}, {16, {{0x14298E330, 6}, {0x14298E378, 3}}, {}},
       // Case 56 (reg 160, the Chilean first-part playoff, case 0xA0 of 0x14157F810: 8 rows like reg 161's case 57, then the mode filter); the 14 records of reg 160 in probes 45 and 47 equal.
       {56, {{0x142990B80, 8}}, {}},
       // The Libertadores (case 3: playoff legs, group rounds, knockout), the AFC Champions League (case 4: groups, knockout) and reg 106

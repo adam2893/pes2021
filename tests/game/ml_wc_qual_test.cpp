@@ -116,6 +116,51 @@ int main() {
     CHECK(free_include_key(w, tab, 11) == r2.records_filed);
     for (const Match& m : w.matches) CHECK((m.reg & 0x3FF) < 36 || (m.reg & 0x3FF) > 40);
   }
+  {  // D: include key 13 (reg 41 and its group children, the 5 August 2020 step) with the game's list: records and lists as in A
+    const auto inc13 = tab.include_regs.find(13);
+    CHECK(inc13 != tab.include_regs.end());
+    CHECK(include_key_event_year(tab, 13) == 2020 && include_key_event_year(tab, 12) == 2019 && include_key_event_year(tab, 11) == 2016);
+    const std::vector<uint32_t> g41 = G.reg_teams.at(41);
+    CHECK(g41.size() == 24);
+    World w = G;
+    pes::competition::Xorshift128 rng;
+    rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    const auto r = build_include_key(w, tab, 13, 2020, rng, {{41, g41}});
+    size_t kids = 0, kids_ok = 0, recs_ok = 0, recs_n = 0;
+    for (int id : inc13->second) {
+      if (!w.reg_words.count(id) || w.reg_words.at(id).type != 1) continue;
+      ++kids;
+      const auto a = recs_of(w, id), b = recs_of(G, id);
+      size_t bad = a.size() == b.size() ? 0 : a.size() + b.size();
+      if (!bad)
+        for (auto ia = a.begin(), ib = b.begin(); ia != a.end(); ++ia, ++ib)
+          bad += ia->first != ib->first || ia->second.round != ib->second.round || ia->second.date != ib->second.date || ia->second.home != ib->second.home || ia->second.away != ib->second.away;
+      recs_n += b.size();
+      recs_ok += b.size() - std::min(bad, b.size());
+      kids_ok += bad == 0 && w.reg_teams[id] == G.reg_teams.at(id);
+      if (bad) std::printf("  D: reg %d: %zu of %zu records differ\n", id, bad, b.size());
+    }
+    std::printf("D: key 13: %zu of %zu group children equal (lists, records), %zu of %zu records, undated %zu\n", kids_ok, kids, recs_ok, recs_n, r.undated);
+    CHECK(kids == 6 && kids_ok == 6 && recs_n == 36 && r.undated == 0 && w.reg_teams[41] == g41);
+  }
+
+  {  // E: key 13 from the world alone: reg 41's entrant set and pots equal the game's (the order inside a pot is random, not compared)
+    World w = G;
+    pes::competition::Xorshift128 rng;
+    rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    const auto mine = wc_qualifier_entrants(w, 41, rng);
+    const auto& theirs = G.reg_teams.at(41);
+    const bool set_ok = mine.size() == theirs.size() && std::set<uint32_t>(mine.begin(), mine.end()) == std::set<uint32_t>(theirs.begin(), theirs.end());
+    const size_t groups = G.reg_words.at(41).w304 >> 24 & 0x3F, per = theirs.size() / groups;
+    size_t pots_ok = 0;
+    for (size_t q = 0; q < per && mine.size() == theirs.size(); ++q) {
+      std::set<uint32_t> a, b;
+      for (size_t g = 0; g < groups; ++g) { a.insert(mine[g * per + q]); b.insert(theirs[g * per + q]); }
+      pots_ok += a == b;
+    }
+    std::printf("E: key 13: entrant set %s, %zu of %zu pots equal\n", set_ok ? "equal" : "differs", pots_ok, per);
+    CHECK(set_ok && pots_ok == per);
+  }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;
 }

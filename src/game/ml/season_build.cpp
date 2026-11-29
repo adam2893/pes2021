@@ -102,25 +102,48 @@ void sort_by_nation_rank(const World& w, std::vector<uint32_t>& l) {
     for (size_t j = i + 1; j < l.size(); ++j)
       if (rank(l[j]) < rank(l[i])) std::swap(l[i], l[j]);
 }
-// The entry key of each qualifier regulation (FUN_14150C930 0x14150C930: case 0x24 pushes key 0, 0x25 key 2, 0x26 key 3, 0x27 key 4, 0x28 key 1).
-constexpr int kQualEntryKey[5] = {0, 2, 3, 4, 1};
+// The entry keys of each regulation FUN_14135E760 builds (FUN_14150C930 0x14150C930: case 0x24 pushes key 0, 0x25 key 2, 0x26 key 3, 0x27 key 4,
+// 0x28 key 1; 0x29 key 0, 0x2C key 4, 0x68 key 2 then key 3: it falls through into 0x26's case).
+std::vector<int> qualifier_entry_keys(int reg) {
+  switch (reg) {
+    case 36: case 41: return {0};
+    case 37: return {2};
+    case 38: return {3};
+    case 39: case 44: return {4};
+    case 40: return {1};
+    case 104: return {2, 3};
+    default: return {};
+  }
+}
+// The regulations Competition_Season_YearTurnStepC (0x141366070) passes to FUN_14135E760, in call order (0x2E left out: see season_build.h).
+std::vector<int> include_key_masters(int key) {
+  switch (key) {
+    case 11: return {36, 37, 38, 39, 40};
+    case 12: return {44, 104};
+    case 13: return {41};
+    default: return {};
+  }
+}
 }  // namespace
 
 // FUN_14135E760 -> FUN_141556200 (the entrant picker) -> FUN_1415299b0 (the pot draw), read 2026-11-17; see season_build.h.
 std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128& rng) {
   std::vector<uint32_t> out;
   const World::RegWords* rw = reg_of(w, reg);
-  const auto keys = w.entry_keys.find(reg >= 36 && reg <= 40 ? kQualEntryKey[reg - 36] : -1);
-  if (!rw || keys == w.entry_keys.end()) return out;
+  const std::vector<int> ek = qualifier_entry_keys(reg);
+  if (!rw || ek.empty()) return out;
+  for (int k : ek) if (!w.entry_keys.count(k)) return out;
   const size_t want = rw->w30c & 0x7F;
-  // Candidates: the key's team ids as team handles, teams with 11 or more squad players (team +0x424 bits 16-22; the roster length stands in for it).
+  // Candidates: the keys' team ids as team handles (keys in push order), teams with 11 or more squad players (team +0x424 bits 16-22; the
+  // roster length stands in for it).
   std::vector<uint32_t> cand, user;
-  for (uint32_t id : keys->second)
-    for (const Team& tm : w.teams)
-      if (tm.handle >> 14 == id) {
-        if (tm.roster.size() >= 11) { cand.push_back(tm.handle); if (tm.user) user.push_back(tm.handle); }
-        break;
-      }
+  for (int k : ek)
+    for (uint32_t id : w.entry_keys.at(k))
+      for (const Team& tm : w.teams)
+        if (tm.handle >> 14 == id) {
+          if (tm.roster.size() >= 11) { cand.push_back(tm.handle); if (tm.user) user.push_back(tm.handle); }
+          break;
+        }
   // User-controlled sides (+0x41D != 0xFF) go first, shuffled; then the rest by national ranking (the Master League game kind, 9 or 10).
   pes::competition::shuffle_teams(user, rng);
   sort_by_nation_rank(w, cand);
@@ -148,15 +171,25 @@ std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128
 }
 
 WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, Xorshift128& rng, const std::map<int, std::vector<uint32_t>>& given) {
+  return build_include_key(w, t, 11, year, rng, given);
+}
+
+int include_key_event_year(const MlTables& t, int key) {
+  for (const auto& e : t.season_events)
+    if (e.key == key && e.day == 216) return e.year < 0 ? -1 : e.year + (key == 13 ? 1 : 0);
+  return -1;
+}
+
+WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, Xorshift128& rng, const std::map<int, std::vector<uint32_t>>& given) {
   WcBuildReport R;
-  const auto inc = t.include_regs.find(11);
+  const auto inc = t.include_regs.find(key);
   if (inc == t.include_regs.end()) return R;
   std::vector<int> regs;
   for (int r : inc->second) if (reg_of(w, r)) regs.push_back(r);
   // ResetRegulation on every regulation of the key (FillEntrantLists), then the stored lists: the five masters' picks and their children's equal slices.
   for (int r : regs) { R.records_freed += free_records(w, r).size(); w.reg_teams.erase(r); }
   std::map<int, std::vector<uint32_t>> lists;
-  for (int m = 36; m <= 40; ++m) {
+  for (int m : include_key_masters(key)) {
     if (std::find(regs.begin(), regs.end(), m) == regs.end()) continue;
     const auto g = given.find(m);
     lists[m] = g != given.end() ? g->second : wc_qualifier_entrants(w, m, rng);

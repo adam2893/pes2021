@@ -1202,7 +1202,7 @@ Also closed offline:
 
 Captures still needed are queued in `docs/vm-capture-queue.md`.
 
-## 38. Stages after S1b: S1c, S1d and S2 (user definitions, recorded 2026-11-29)
+## 38. Stages after S1b: S1c, S1d, S2, UI and ME (user definitions, recorded 2026-11-29)
 
 These were set by the user earlier in S1b. They were not written into this plan at the time; this section records them.
 
@@ -1224,4 +1224,7 @@ These were set by the user earlier in S1b. They were not written into this plan 
   - the modding and resource-override requirements (CLAUDE.md, UI and Modding Architecture).
   - Findings are fixed or tracked; behaviour-moving changes still follow the baseline approval rule.
 
-Order: S1b, then S1c, then S1d, then S2. Independent S1c or S1d research may start whenever S1b work is blocked on captures (user instruction 2026-11-29).
+- **UI: the original user interface** (user definition, recorded 2026-11-29). Guide milestones 9b (first complete original screen), 9c (navigation and input) and 9a (the playable ML management loop through the original menus). Original resources, data-driven layouts and the override/modding requirements. Research has run in parallel since K9 by user instruction (AFP, WFNT, compositor, frame labels; reference screenshots of the main menu and Choose Lineup Type taken 2026-11-29); the stage itself follows S2.
+- **ME: the match engine** (user definition, recorded 2026-11-29). Guide milestones 10 (models and animation), 11 (first kick-about), 12 (integrated match logic), with the referee milestones 6 and 7 that gate them.
+
+Order: S1b, then S1c, then S1d, then S2, then UI, then ME. Independent S1c or S1d research may start whenever S1b work is blocked on captures (user instruction 2026-11-29).

@@ -31,3 +31,7 @@
 0x141586640	Competition_Calendar_PushRoundDate	guess	no	(list, row) appends one 12-byte {day, round, flags} row; used by the single-round branches of the date cases (read from callers only)
 0x1413624c0	Competition_Season_FillShortList	probable	no	(ctx, &list, n, mode) appends to a short entrant list the teams of the league-type regulations (LeagueRegulationList, table order) passing mode 1 FUN_141577380 / mode 0 0x144B20F40, deduplicated, sorted by Competition_Season_SortRelatedByValue, taken from the back when not listed, until n; returns list size == n; equal to the emulated function on probe 40 (4 of 4 cases), read 2026-11-29
 0x141577380	Competition_Regulation_IccZone	probable	no	(reg) true when EditData +0x1787B58 == 0x56; else country index (0x1415415F0) not 0 or 0x1D and zone (0x141576140; reg 0x63 counts as 0) 0 or 3; read 2026-11-29 (disassembly)
+0x1415042f0	Lineup_IsTodaysUserMatch	probable	no	(match id) id == FUN_1414C8FD0(day table) (today's user match); 0xFFFF: mode checks; sets the user-match flag of Team_AutoSelectLineup (probe 67, 2026-11-29)
+0x1414c9800	LineupContext_SquadCap	confirmed	no	(reg, match id) 0x17 for regs 4/6 round 0x35, else reg +0x304 >> 10 & 0x1F; MatchSim_BuildSquads' lineup context +8
+0x141500630	Lineup_SearchVariants	probable	no	param_6 (user-match flag): all 16 variants and a duplicate-variant rebuild; else the variants with (v & 3) == 0
+0x141504e10	Lineup_BuildVariant	probable	no	param_8 = 1: picks 5-9 take the skip table [v][i-5]

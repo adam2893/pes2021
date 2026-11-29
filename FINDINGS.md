@@ -4286,3 +4286,18 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - key 13's loader-year assumption;
   - FUN_1414C0430's per-player duty test;
   - residual class B.
+
+## 2026-11-29: probes 66, 66b and 67 run on the Unraid VM; user-match lineup divergence found (Track B and C)
+
+- **Probe 66 (scout step):** three ScoutComponent_Step runs captured (idx 0/1/0, mode 0; 373, 5 and 13 draws, with complete draw logs). The step-entry script had a missing `;` between its `.if` blocks; it was resumed remotely by writing the skipped commands into cdb's console (AttachConsole + WriteConsoleInput), and the generators now join blocks with ` ; `.
+  - Draw structure (**probable**): one Below(2) at 0x140F1EABA picks k; each player passing the filter gets a k-element shuffle (k − 1 Next at 0x14475D985); a final Std_ShuffleU64 over the candidates (C − 1 Next at 0x140F19FD5). Inferred candidate counts 24, 2 and 13.
+  - **Blocked:** the oracle stops at FUN_140EE1920 and ComAgent_ClubPlan_TierOf, which read the Agent component's cached club plans (global 0x1436FCD48; ComAgent_ClubPlan_RebuildOnChange rebuilds a plan only when it is invalidated). These are runtime state, in no dump. Probe 66b (staged and running) logs every plan copy (FUN_140EE1040) inside a step. A `powf` call deeper in the step is also not modelled by pesemu (CRT gap).
+- **Probe 67 (user-club simulated matches):** the premise was wrong. The live match object (owner+0x58) is 0 at all 236 MatchSim_BuildSquads calls of a match day, all from MatchSim_SimCpuMatch, so the trigger was changed during the run to the user club's match record. Two captures were made (45 and 46 draws).
+  - Emulated BuildSquads from the captured EditData and generator gives the logged return state in both captures. **confirmed**.
+  - **Cause of the user-match break:** Team_AutoSelectLineup's match-id flag. Lineup_IsTodaysUserMatch (0x1415042F0) is true for today's user match (**confirmed**, read).
+    - The flag makes Lineup_SearchVariants (0x141500630) build all 16 variants and run a duplicate-variant rebuild.
+    - It also makes Lineup_BuildVariant (0x141504E10) extend its variant skip to picks 5-9 (**probable**, read).
+    - Emulated AutoSelect gives the game's CPU-opponent XI with the real match id and the port's XI with 0xFFFF. **confirmed**.
+  - The earlier presentation-block hypothesis is refuted for simulated matches.
+  - The S1b-O6 class B stamina residual has the same cause (the opponent's played set). **probable**.
+- **Port:** WIP branch `s1b-wip-ms67`. The extended search reproduces capture 1's XI and squad exactly. Capture 2 still differs (slots 1/2 swapped, slot 3), pending the duplicate-rebuild argument the decompile loses (needs disassembly). Not merged; no production path changed.

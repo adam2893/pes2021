@@ -4207,3 +4207,27 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - New per-step stamina check: national 51,558/51,612, CPU clubs 353,026/353,034, user club 808/858.
   - The misses are user-club players on user-match spans, where the check does not simulate the user match, and the existing opponent rule on edit38_3.
 - **Gates:** ctest 100/100. C3 moves from S2020.end. Draw share rises to 0.235..0.244 (C3: 0.231..0.239) and goals per match to 2.38..2.42. Squads under 18 stay 0, and no new issue kind appears. Diff: `private-reference/s1b/u3/gate_diff.md`. **Pending approval.**
+
+## 2026-11-29: S1b C21, include keys 12 and 13 (the other national tournaments) built like the World Cup qualifiers (Track C, read plus capture)
+
+- **Rule (read):** Competition_Season_YearTurnStepC (0x141366070) runs FUN_14135E760 on reg 0x29 for key 13, and on regs 0x2C, 0x2E and 0x68 for key 12.
+  - Entry keys come from FUN_14150C930: 0x29 takes key 0, 0x2C key 4, 0x2E key 1, and 0x68 key 2 then key 3 (it falls through into 0x26's case).
+  - DrawByRegulation (0x14155A600) sends 0x29, 0x2C and 0x68 to the pot draw FUN_1415299B0, like 0x24..0x28. 0x2E goes to Competition_Season_DrawPots.
+  - Both keys fire on day 216 (5 August) of event year 2019. The game compares the low 2 bits. Key 13 gets the loader's +1 bump, so key 13 fires in 2020, 2024 ... and key 12 in 2023, 2027 ...
+  - **probable** (read).
+- **Dates (read):** the date-case bytes (0x1415802E8) give reg 41 case 16 and regs 34, 44 and 104 case 10. Both use the leg mode (+0x308 >> 29 & 7):
+  - case 16, FUN_141582350: mode 2 gives the 6 rows at 0x14298E330, mode 1 the 3 rows at 0x14298E378;
+  - case 10, FUN_141583C50: mode 2 gives the 6 rows at 0x14298E240, mode 1 the 3 rows at 0x14298E288 (the World Cup group rows);
+  - any other mode gives none.
+  - **probable** (disassembly).
+- **Capture (probe 38, edit38_1, the 2020 key-13 result):**
+  - From the world alone, reg 41's 24 entrants equal the game's set, and 4 of 4 pots are equal.
+  - Given the game's list, its 6 group children equal the game's lists, and their 36 of 36 records match in slot, round, date and sides.
+  - **confirmed** for key 13. Key 12 is in no capture: **probable**.
+- **Port:**
+  - `build_include_key` generalises build_wc_qualifiers, which keeps its interface.
+  - `include_key_event_year` gives each key's event year; date cases 10 and 16 go into fixture_dates (`DateRegulation::legs`).
+  - day_world_cup files keys 12 and 13 on 5 August after key 11.
+  - Test: ml_wc_qual cases D and E.
+- **Not ported:** reg 0x2E gets no list, because the inputs of its DrawPots path are not read. The tournaments' knockout regs (42, 43, 45) are freed by the step but not filled afterwards; that is not checked here. The key-13 bump assumes the table was loaded in 2020 or 2021.
+- **Gates:** ctest 100/100. C3 moves from S2023.oct, the first key-12 build. Draw share stays within C3's spread, no family failures occur, and the issue kinds are unchanged. Diff: `private-reference/s1b/c21/gate_diff.md`. **Pending approval:** branch `s1b-pending-c21` (82e6900).

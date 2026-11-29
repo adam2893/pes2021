@@ -107,7 +107,7 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | C18 | competition lib | fixtures override lists, double byes, final rules; 16-entry/13000 overflow; tables >= 300 | no | P2 for ML | P28 | - | SH fixtures.h:89, 117, 136 |
 | C19 | competition lib | league_order: only xorshift path; pre-sorts; team-rating key from caller | yes (other-mode RNG) | P2 for ML | P28 | - | SH league_order.h:35, 52, 63, 72 |
 | C20 | competition lib | `order_user_league`: related-list sort is a hook; rival from exe pair table | no | PT behavioural | two captures | - | PT |
-| C21 | day comps | `day_world_cup` key 11 only; keys 12, 13 (regs 0x2c, 0x2e, 0x68, 0x29) not ported | yes | read | PT | - | PT competition.tsv |
+| C21 | day comps | keys 12, 13: **ported on s1b-pending-c21 (pending approval)**; key 13 equal to probe 38 2020 build; reg 0x2E draw path and knockout regs 42, 43, 45 open | yes | read | PT | - | PT competition.tsv |
 | C22 | WC qualifiers | `build_wc_qualifiers`: order inside a pot is a draw of our generator (5 Aug 2020 step in no capture) | yes | missing capture | PT; `ml_wc_qual_test` | capture | PT |
 | C23 | WC qualifiers | `wc_qualifier_entrants` regs 36-40 only; club-rank and value branches not ported | no | - | PT | - | PT |
 | C24 | Italy playoff | bracket and records not built | no | - | PT; AU | - | PT |

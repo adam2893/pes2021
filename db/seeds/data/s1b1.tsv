@@ -8,3 +8,6 @@
 0x15b043c13	global	Impdata_JunkStore_C13	probable	no	fixed .impdata byte written by allowlisted ordinary bodies (0x144AF18E0 add 0xBC, and/or/mov in 3 others); every side effect is dead and every load from it feeds only another such store (s1b/stores/liveness.py, 2026-11-29); probable protector-inserted junk, not interpreted
 0x15b8c6059	global	Impdata_JunkStore_059	probable	no	fixed .impdata qword written by 10 allowlisted ordinary bodies (0x14475D910 mov, xchg/add/sub elsewhere); every side effect is dead (s1b/stores/liveness.py, 2026-11-29); probable protector-inserted junk, not interpreted
 0x14130688c	site	ML_DayDriver_ClearStatusFlag	probable	no	mov byte [rdi + 0x178950D], 0: ML_DayDriver clears the status-2 flag (read 2026-11-29, condition-pass fork)
+0x14298e240	table	Calendar_Reg34Family_HomeAwayRounds	probable	no	6 x 12-byte {day, round, flags} rows: date case 10 for a home-and-away group (+0x308 >> 29 == 2); not exercised by any capture
+0x14298e330	table	Calendar_Reg41_HomeAwayRounds	probable	no	6 x 12-byte rows: date case 16 for a home-and-away group; not exercised by any capture
+0x14298e378	table	Calendar_Reg41_SingleRounds	probable	no	3 x 12-byte rows: date case 16 single round (the Euro groups); probe 38's 36 records of regs 1065..6185 fall on them

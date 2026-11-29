@@ -52,6 +52,13 @@ struct RenderOptions {
   // labelled clip holds the segment it plays: from its start frame to the frame before the next label (or its last
   // frame). With label_stops, a clip that has a label listed in `play` plays that label's segment; any other labelled
   // clip holds the segment that starts at frame 0 (the frame-0 script stops it before the first label).
+  // Read 2026-11-29 (UI fork 3): the frame script bodies resolve, through the movie's ABC string pool (u16 entries: AS3
+  // builtin ids or name-blob offsets) and multiname table (0x10 | ns << 14 | string index), to two builtins: a zero-argument
+  // call of builtin 0x440 (418 bodies in 54 movies) and a one-string-argument call of builtin 0x442 (63 bodies in 48 movies);
+  // no other builtin appears in a frame script of those movies. 0x440 is read as stop() and 0x442 as a goto with a label
+  // (probable: the id -> name table is built at run time and was not found in the file). The goto form is not modelled:
+  // a clip whose frame-0 script jumps to a label (e.g. cmnIconRegistered frame1 -> "iconRegister_squad") needs that label
+  // in `play`.
   bool label_stops = false;
   std::vector<std::string> play;
   double scale = 1;          // output pixels per stage pixel
@@ -59,6 +66,10 @@ struct RenderOptions {
   std::map<std::string, Slot> slots;   // instance name -> movie
   bool stage_background = false;   // fill with the authoring stage colour (+0x1c, ARGB) instead of transparent
 };
+
+// The label-stop rule on one clip: the local frame after `age` ticks when the first label of `c` listed in `play` is
+// played (frame 0's segment when none is listed), held at the frame before the next label or at the last frame.
+uint32_t label_segment_frame(const afp::Clip& c, uint32_t age, const std::vector<std::string>& play);
 
 // Throws afp::Error on malformed data. The canvas starts transparent (or the stage colour, see RenderOptions).
 Canvas render_movie(const afp::Package& pkg, const afp::Movie& movie, const RenderOptions& opt, RenderStats* stats = nullptr);

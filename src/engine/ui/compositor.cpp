@@ -53,14 +53,7 @@ class Renderer {
   }
   uint32_t local_frame(const afp::Clip& c, uint32_t age) const {
     const uint32_t n = std::max<uint32_t>(1, uint32_t(c.frames.size()));
-    if (opt_.label_stops && !c.labels.empty()) {
-      uint32_t start = 0;
-      for (const auto& l : c.labels)
-        if (std::find(opt_.play.begin(), opt_.play.end(), l.name) != opt_.play.end()) { start = l.frame; break; }
-      uint32_t end = n - 1;   // the segment ends before the next label after `start`
-      for (const auto& l : c.labels) if (l.frame > start && l.frame - 1u < end) end = l.frame - 1u;
-      return std::min(start + age, end);
-    }
+    if (opt_.label_stops && !c.labels.empty()) return label_segment_frame(c, age, opt_.play);
     return opt_.loop ? age % n : std::min(age, n - 1);
   }
 
@@ -209,6 +202,16 @@ class Renderer {
 };
 
 }  // namespace
+
+uint32_t label_segment_frame(const afp::Clip& c, uint32_t age, const std::vector<std::string>& play) {
+  const uint32_t n = std::max<uint32_t>(1, uint32_t(c.frames.size()));
+  uint32_t start = 0;
+  for (const auto& l : c.labels)
+    if (std::find(play.begin(), play.end(), l.name) != play.end()) { start = l.frame; break; }
+  uint32_t end = n - 1;   // the segment ends before the next label after `start`
+  for (const auto& l : c.labels) if (l.frame > start && l.frame - 1u < end) end = l.frame - 1u;
+  return std::min(start + age, end);
+}
 
 std::vector<uint8_t> Canvas::rgba8() const {
   std::vector<uint8_t> o(rgba.size());

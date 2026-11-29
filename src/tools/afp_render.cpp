@@ -1,5 +1,5 @@
 // Renders AFP menu movies from the user's install to a PNG (offline research tool; output stays in private-reference).
-// usage: afp_render <out.png> [--frame N] [--scale S] [--clamp] [--stop-action K] [--size WxH] [--bg RRGGBBAA (default opaque black)]
+// usage: afp_render <out.png> [--frame N] [--scale S] [--clamp] [--label-stops] [--play LABEL ...] [--size WxH] [--bg RRGGBBAA (default opaque black)]
 //          --layer <pkg path>:<movie>[:<ext pkg path>,...][@x,y] ...   (composited in order, top-left at x,y stage px)
 //          --text <font pkg path>:<x>:<baseline>:<RRGGBBAA>:<utf-8 string> ...
 //          --slot <instance name>=<pkg path>:<movie>[:<ext pkg path>,...] ...   (movie drawn in place of the named instance)
@@ -95,7 +95,8 @@ int main(int argc, char** argv) {
       if (a == "--frame") opt.frame = uint32_t(std::stoul(next()));
       else if (a == "--scale") opt.scale = std::stod(next());
       else if (a == "--clamp") opt.loop = false;
-      else if (a == "--stop-action") opt.stop_action = std::stoi(next());
+      else if (a == "--label-stops") opt.label_stops = true;
+      else if (a == "--play") { opt.label_stops = true; opt.play.push_back(next()); }
       else if (a == "--bg") bg = uint32_t(std::stoul(next(), nullptr, 16));
       else if (a == "--size") { auto v = split(next(), 'x', 2); W = std::stoi(v[0]); H = std::stoi(v[1]); }
       else if (a == "--layer") layers.push_back(next());

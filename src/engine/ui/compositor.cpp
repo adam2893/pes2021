@@ -47,15 +47,17 @@ class Renderer {
   // Ticks since a child was born: every clip has its own playhead, so a child keeps playing after its parent stops
   // (guess, SWF behaviour). In loop mode the parent replays its frames, so the child restarts with each loop.
   uint32_t child_age(uint32_t parent_age, uint32_t parent_frame, uint16_t born) const {
-    return opt_.loop && opt_.stop_action < 0 ? parent_frame - born : parent_age - born;
+    return opt_.loop && !opt_.label_stops ? parent_frame - born : parent_age - born;
   }
   uint32_t local_frame(const afp::Clip& c, uint32_t age) const {
     const uint32_t n = std::max<uint32_t>(1, uint32_t(c.frames.size()));
-    if (opt_.stop_action >= 0 && !c.actions.empty()) {
-      std::vector<uint16_t> fr;
-      for (const auto& a : c.actions) fr.push_back(a.frame);
-      std::sort(fr.begin(), fr.end());
-      return std::min({age, uint32_t(fr[std::min<size_t>(size_t(opt_.stop_action), fr.size() - 1)]), n - 1});
+    if (opt_.label_stops && !c.labels.empty()) {
+      uint32_t start = 0;
+      for (const auto& l : c.labels)
+        if (std::find(opt_.play.begin(), opt_.play.end(), l.name) != opt_.play.end()) { start = l.frame; break; }
+      uint32_t end = n - 1;   // the segment ends before the next label after `start`
+      for (const auto& l : c.labels) if (l.frame > start && l.frame - 1u < end) end = l.frame - 1u;
+      return std::min(start + age, end);
     }
     return opt_.loop ? age % n : std::min(age, n - 1);
   }
@@ -68,11 +70,13 @@ class Renderer {
       if (auto sl = opt_.slots.find(tl_.name_at(s.name_off)); sl != opt_.slots.end()) {
         // shortcut: the slot movie is drawn at its natural size at the instance origin (instance scale and skew
         // dropped; they equal movie size / 100 on every slot checked); upgrade when the C++ slot code is read.
+        // The placeholder's own colour transform is dropped too (guess: the placeholder rects are authored with
+        // alpha 0 to stay invisible, e.g. every topMenuIcon instance, so inheriting it hides the attached movie).
         const Slot& d = sl->second;
         for (const auto& mv : d.pkg->movies)
           if (mv.name == d.movie) {
             ++st_.slots;
-            Renderer(*d.pkg, mv, opt_, d.external, st_, cv_, nesting_ + 1).run(mul(pm, Mat{1, 0, 0, 1, s.x, s.y}), cx, age);
+            Renderer(*d.pkg, mv, opt_, d.external, st_, cv_, nesting_ + 1).run(mul(pm, Mat{1, 0, 0, 1, s.x, s.y}), pc, age);
             return;
           }
         ++st_.unresolved;

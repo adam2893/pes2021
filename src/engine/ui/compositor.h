@@ -10,7 +10,7 @@
 //   in the package or an external package (confirmed 32 of 32 for topModeSelectDMMBg), else to a GE2D shape;
 // - shapes with colour alpha 0 are invisible layout rectangles (probable) and are not drawn;
 // - every clip has its own playhead: a child's age = its parent's age - its birth frame; looped, or clamped to the
-//   last frame (guess, SWF behaviour; frame scripts are not decoded, so stop and goto actions are ignored).
+//   last frame (guess, SWF behaviour) unless label stops apply (see RenderOptions::label_stops).
 #pragma once
 #include <cstdint>
 #include <map>
@@ -45,10 +45,15 @@ struct Slot {
 struct RenderOptions {
   uint32_t frame = 0;
   bool loop = true;          // clips without a stop rule loop (true) or hold their last frame
-  // Frame scripts are not decoded. With stop_action = k >= 0, a clip that has table-1 action entries stops at its
-  // (k+1)-th action frame (or its last one if it has fewer) instead of looping (guess: action frames are mostly odd,
-  // "animate then stop"; k = 0 is the pre-intro state, k = 1 the state after the intro on topModeSelectDMM).
-  int stop_action = -1;
+  // Label stops. The frame scripts are AS3 methods registered by addFrameScript in each clip class's constructor; in
+  // 944 of 1,022 dt11 constructors the script frames are exactly {label frame - 1 for every label > 0} plus the last
+  // frame (confirmed 2026-11-29). What each script does is not decoded; the rule assumes each one is stop() (probable:
+  // the commonest frame body is a single zero-argument call, and labels name states such as topMenu_wait). So a
+  // labelled clip holds the segment it plays: from its start frame to the frame before the next label (or its last
+  // frame). With label_stops, a clip that has a label listed in `play` plays that label's segment; any other labelled
+  // clip holds the segment that starts at frame 0 (the frame-0 script stops it before the first label).
+  bool label_stops = false;
+  std::vector<std::string> play;
   double scale = 1;          // output pixels per stage pixel
   std::vector<const afp::Package*> external;   // packages searched for plates by name
   std::map<std::string, Slot> slots;   // instance name -> movie

@@ -171,8 +171,8 @@ int main() {
     CHECK(changed == 0 && national == 102, "non-club squads changed %zu, national sides with a squad %zu", changed, national);
   }
   // Departures before the switch-day deals (Retirement_PostPlayerLeaves / TransferManager_OnPlayerLeaves; probe 42's switch day: the 775
-  // departures run before the first deal removal). From the game's own 30 June 2022 dump (probe 47 dump 11, after the winter roll): every
-  // flagged club player on a summer contract leaves his club in the pre-build part, all those removals come after the loan returns and
+  // departures run before the first deal removal). From the game's own 30 June 2022 dump (probe 47 dump 11, after the winter roll) and its 1 July
+  // dump 12: every flagged club player the game lets go (its 30 June IccEligible gate) leaves his club in the pre-build part, all those removals come after the loan returns and
   // before the first deal removal, no deal takes a departed player, and the post-build part retires or frees every one of them.
   {
     std::ifstream f47(std::string(priv) + "/probe47/edit47_11.bin", std::ios::binary);
@@ -184,13 +184,22 @@ int main() {
       const World v0 = v;
       std::vector<int> c0(v.players.size());
       for (size_t i = 0; i < v.players.size(); ++i) c0[i] = club_of(v, uint32_t(i));
+      // The game's departures: flagged club players of dump 11 whose flag is gone in the game's 1 July dump 12 (retired and reused for a
+      // regen, or left as a free record). The ones the game keeps, flagged at their club, are the 30 June IccEligible gate's
+      // (Retirement_PostPlayerLeaves(1), 0x140FD10D0): 4 month-8 players of non-ICC clubs stay, 6 month-1 players of ICC clubs leave,
+      // so the earlier contract-month-8 rule was not the game's (2026-11-30).
+      std::ifstream f12(std::string(priv) + "/probe47/edit47_12.bin", std::ios::binary);
+      const std::vector<uint8_t> raw12((std::istreambuf_iterator<char>(f12)), {});
+      CHECK(!raw12.empty(), "probe 47 dump 12 missing: the game's departure set cannot be taken");
+      const World g = raw12.empty() ? World{} : pes::platform::load_ml_world(raw12);
       size_t want = 0;
       std::vector<uint8_t> flagged(v.players.size(), 0);
-      for (size_t i = 0; i < v.players.size(); ++i)
-        if (v.dev[i].present && c0[i] >= 0 && (v.players[i].w13c >> 26 & 1) && v.players[i].contract_month == 8) { flagged[i] = 1; ++want; }
+      for (size_t i = 0; i < v.players.size() && i < g.players.size(); ++i)
+        if (v.dev[i].present && c0[i] >= 0 && (v.players[i].w13c >> 26 & 1) && !(g.players[i].w13c >> 26 & 1)) { flagged[i] = 1; ++want; }
       static std::vector<uint32_t> order;  // removals in order (the removal observer)
-      order.clear();
-      g_remove_observer = [](const World&, const Team&, const Team&, uint32_t p) { order.push_back(p); };
+      static std::vector<std::pair<uint32_t, uint32_t>> moves;  // per removal: the two team handles the observer gets
+      order.clear(); moves.clear();
+      g_remove_observer = [](const World&, const Team& a, const Team& b, uint32_t p) { order.push_back(p); moves.push_back({a.handle, b.handle}); };
       pes::competition::Xorshift128 r3;
       r3.s = {123456789u, 362436069u, 521288629u, 88675123u};
       SwitchReport rep = run_season_switch_pre(v, tab, r3);
@@ -205,16 +214,36 @@ int main() {
       // the order: loan returns (loans due on 30 June), then the departures, then the deals
       auto is_return = [&](uint32_t i) { return v0.players[i].loan_end && (v0.players[i].loan_end & 0xFFFF) <= 2022 && !departed[i]; };
       long last_departure = -1, first_deal = -1, first_departure = -1, last_return = -1;
+      std::vector<uint8_t> removed_before(v.players.size(), 0);  // a returned loan player can be sold by a later deal: only his first removal is the return
       for (size_t k = 0; k < order.size(); ++k) {
         const uint32_t i = order[k];
+        const bool first_removal = !removed_before[i];
+        removed_before[i] = 1;
         if (departed[i]) { last_departure = long(k); if (first_departure < 0) first_departure = long(k); }
-        else if (is_return(i)) last_return = long(k);
+        else if (is_return(i) && first_removal) last_return = long(k);
         else if (first_deal < 0) first_deal = long(k);
       }
-      std::printf("switch 2022 (probe 47 dump 11): %zu flagged summer-contract club players, %zu departed, removals %zu (returns up to %ld, departures %ld to %ld, first deal %ld)\n",
+      std::printf("switch 2022 (probe 47 dumps 11, 12): %zu game departures, %zu departed, removals %zu (returns up to %ld, departures %ld to %ld, first deal %ld)\n",
                   want, rep.departed.size(), order.size(), last_return, first_departure, last_departure, first_deal);
-      CHECK(want > 500 && missing == 0 && rep.departed.size() == want, "departures: %zu of %zu flagged, %zu missing", rep.departed.size(), want, missing);
+      if (missing || rep.departed.size() != want) {  // diagnostic: the records on which the departure set and the flag rule disagree, with the game's next dump
+        for (size_t i = 0, shown = 0; i < v.players.size() && shown < 12; ++i)
+          if (flagged[i] != departed[i]) {
+            ++shown;
+            const int gc = raw12.empty() ? -2 : club_of(g, uint32_t(i));
+            std::printf("  %s %zu: club %d (team %u) month %d loan_end %08x f14a %x w13c %08x | game after: club %d w13c %08x\n", flagged[i] ? "missing" : "extra", i, c0[i],
+                        c0[i] >= 0 ? v0.teams[size_t(c0[i])].handle >> 14 : 0u, v0.players[i].contract_month, v0.players[i].loan_end, v0.players[i].f14a, v0.players[i].w13c,
+                        gc, raw12.empty() ? 0u : g.players[i].w13c);
+          }
+      }
+      CHECK(want > 500 && missing == 0 && rep.departed.size() == want,"departures: %zu of %zu flagged, %zu missing", rep.departed.size(), want, missing);
       CHECK(still_rostered == 0, "%zu departed players are in a club squad after the deals", still_rostered);
+      if (last_return >= first_departure && last_return >= 0) {  // diagnostic: the late removal counted as a loan return
+        const uint32_t i = order[size_t(last_return)];
+        std::printf("  late return %ld: record %u loan_end %08x month %d w13c %08x club before %d, game after %d; teams %u -> %u, loan owner %u\n", last_return, i, v0.players[i].loan_end,
+                    v0.players[i].contract_month, v0.players[i].w13c, c0[i], i < g.players.size() ? club_of(g, i) : -2,
+                    moves[size_t(last_return)].first >> 14, moves[size_t(last_return)].second >> 14, v0.players[i].loan_owner >> 14);
+        for (size_t k = 0; k < order.size(); ++k) if (order[k] == i) std::printf("  record %u removed at %zu\n", i, k);
+      }
       CHECK(last_return < first_departure && (first_deal < 0 || last_departure < first_deal), "removal order: returns, departures, deals");
       run_season_switch_post(v, tab, r3, rep);
       std::vector<uint8_t> out(v.players.size(), 0);

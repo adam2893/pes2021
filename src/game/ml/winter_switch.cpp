@@ -19,7 +19,9 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/regulation_queries.h"
 #include "ml/renewal.h"
+#include "ml/squad_meter.h"
 #include "ml/season_build.h"
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
@@ -49,20 +51,61 @@ using pes::competition::Xorshift128;
 // The step into 1 January (probe 45 dump 20 -> edit45_se8, 17,289 players in use; behaviour model, one capture):
 //  - rule (confirmed on 566 of 566): every CPU club player flagged in +0x13C bit 26 (the winter flag rolled on 30 June, month-1
 //    contracts) leaves his club with the contract cleared and the flag dropped; no regen, he stays a free record;
-//  - the summer retirement flag (bit 26) is rolled again for club players on month-8 contracts and for free players
-//    (664 of 9,554 and 145 of about 1,250): permille by age before the ageing, fitted;
+//  - the summer retirement flag (bit 26) is rolled on 31 December (FUN_140FD0550, run_day; read, exact on probe 40's 30 June roll);
 //  - CPU contract renewals (month 8 and month 1) by years left, age band and extension, tables fitted to the same step;
 //  - 16 permanent moves, 7 loans and 7 free signings (transfer model; the 477 loan returns are the first step), contracts untouched.
-// shortcut: draws are not the game's; the user club is never touched; the moved players' contracts are left as they were.
+// shortcut: the renewal fallback and the moves' draws are not the game's; the user club is never touched; the moved players' contracts are left as they were.
 namespace {
 constexpr uint8_t kWinterRenewPct[2][3][4] = {{{73, 50, 62, 63}, {35, 35, 4, 0}, {0, 0, 0, 0}}, {{42, 33, 17, 89}, {84, 86, 87, 94}, {84, 91, 53, 0}}};
 constexpr uint16_t kWinterRenewExt[2][3][2][5] = {
     {{{0, 200, 126, 5, 2}, {47, 53, 0, 0, 0}}, {{0, 351, 34, 28, 0}, {0, 7, 10, 4, 0}}, {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}},
     {{{0, 22, 8, 0, 1}, {13, 4, 0, 0, 0}}, {{263, 201, 23, 16, 0}, {752, 0, 3, 3, 0}}, {{992, 242, 254, 0, 0}, {102, 115, 105, 0, 0}}}};
-// Permille that a player not yet flagged gets the retirement flag, by age 26..40 before the ageing (club month-8, free).
-constexpr uint16_t kWinterFlag[2][15] = {{12, 38, 50, 100, 162, 159, 213, 214, 308, 294, 359, 435, 424, 350, 500},
-                                         {25, 50, 80, 165, 150, 208, 300, 312, 260, 278, 390, 400, 500, 400, 500}};
 }  // namespace
+
+namespace detail {
+// FUN_140FD0550 (0x140FD0550, read from the disassembly 2026-11-29). In record order, every record in use without +0x13C bit 26:
+//  - bl = Competition_Team_IccEligible of his team slot 0 (+0x12C), or of the user club (EditData_FindTeamByKind) when slot 0 is invalid;
+//  - candidate: state nibble 0..2, age (field 0x2D) 26 or more, bl == `europe`;
+//  - age 45 or more: flagged, no draw (a user-club player also gets the user's message);
+//  - skipped: on the user's tracker lists (FUN_140FD0150), on loan (+0x14A bit 0), a user-club player while the year word +0x1642A1E is 0,
+//    a club of 22 or fewer players, a goalkeeper (field 0 = 0) of a club with 2 or fewer unflagged goalkeepers;
+//  - w = 2 * (2 * age + 20 - max(rating, 70)) with the rating at the registered position, condition 2; skipped below 1 (no draw);
+//    x 5 for team id 0x10A9 unless it is the user's; a user-club player adds -30 + int(10 * Player_TeamImportance);
+//  - one Below(101) at 0x140FD0D4F; flagged when w > the draw.
+// shortcut: the tracker test (FUN_140FD0150, the user club's shortlists, runtime state) is taken as false, and the special ref EditData
+// +0x1819540 (its own age 36 / 37 branch) as invalid, as in every dump; upgrade when a capture has either.
+size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift128& rng, std::vector<std::pair<uint32_t, int>>* drawn) {
+  const Team* user = w.user_team();
+  const uint32_t uh = user ? user->handle : 0xFFFFFFFFu;
+  const bool bl_default = user && icc_eligible(w, t, uh);
+  size_t draws = 0;
+  for (uint32_t idx = 0; idx < w.players.size() && idx < w.dev.size(); ++idx) {
+    Player& p = w.players[idx];
+    if (!w.dev[idx].present || (p.w13c >> 26 & 1)) continue;
+    const Team* tm = p.team0 != 0xFFFFFFFFu ? w.team_of(p.team0) : nullptr;
+    const bool bl = tm ? icc_eligible(w, t, p.team0) : bl_default;
+    if ((p.w13c & 0xF) > 2 || p.age < 26 || bl != europe) continue;
+    if (p.age >= 45) { p.w13c |= 1u << 26; continue; }
+    if (p.f14a & 1) continue;
+    if (tm) {
+      if (tm->roster.size() <= 22) continue;
+      if (w.dev[idx].f[0] == 0) {
+        int gks = 0;
+        for (uint32_t o : tm->roster) gks += w.dev[o].f[0] == 0 && !(w.players[o].w13c >> 26 & 1);
+        if (gks <= 2) continue;
+      }
+    }
+    int v = 2 * (2 * p.age + 20 - std::max(rating_of(w, idx, t), 70));
+    if (v < 1) continue;
+    if ((p.team0 >> 14) == 0x10A9 && p.team0 != uh) v *= 5;
+    if (tm && p.team0 == uh) v += -30 - int(team_importance(w, t, idx, *tm, tm->pos) * -10.0f);
+    ++draws;
+    if (drawn) drawn->push_back({idx, v});
+    if (v > int(rng.below(101))) p.w13c |= 1u << 26;
+  }
+  return draws;
+}
+}  // namespace detail
 
 void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year) {
   const size_t n = w.players.size();
@@ -72,36 +115,21 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
   // 0. The loans that ended on 31 December go back (return_loans_with).
   return_loans_with(w, club_of, make_date(new_year, 1, 1), t.rating);  // the step may start before 31 December; the loans that end that day are due
-  // 1. Flagged club players leave (the user club keeps its players).
-  std::vector<uint8_t> left(n, 0);
+  // 1. Flagged club players leave (the user club keeps its players): Retirement_PostPlayerLeaves(0) on 31 December (event 0x11) takes only
+  // records whose Competition_Team_IccEligible equals its argument (read 2026-11-29, 0x140FD10D0), so the europe-zone clubs' players
+  // just flagged by the 31 December roll stay until 30 June.
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
     if (!w.dev[idx].present || club_of[idx] < 0 || w.teams[size_t(club_of[idx])].user || !(p.w13c >> 26 & 1)) continue;
+    if (icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle)) continue;
     roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
     p.contract_year = 0; p.contract_month = 0;
     p.loan_owner = w.teams[size_t(club_of[idx])].handle;  // +0x160 is the previous club after a move (FINDINGS 2026-11-07): where 72 percent of the retirees' regens stay
     p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;  // state 4: left a club (Retirement_PostPlayerLeaves, 0x10C0010); probe 45 dump se8, taken half way through the 1 January step, shows 586 of them
     w.dev[idx].state = 4;
-    left[idx] = 1;
     club_of[idx] = -1;
   }
-  // 2. The summer flag (ages are those before the 1 January ageing; this runs before it). By rating as the others (RetireScale, per row).
-  pes::team::RetireScale flag_scale[2];
-  auto flag_row = [&](uint32_t idx) {  // -1 = not a candidate
-    const Player& p = w.players[idx];
-    if (!w.dev[idx].present || left[idx] || (p.w13c >> 26 & 1) || p.age < 26) return -1;
-    if (club_of[idx] >= 0 && (w.teams[size_t(club_of[idx])].user || p.contract_month != 8)) return -1;
-    if (club_of[idx] < 0 && p.loan_end) return -1;
-    return club_of[idx] >= 0 ? 0 : 1;
-  };
-  if (t.rating.complete()) for (uint32_t idx = 0; idx < n; ++idx) if (const int row = flag_row(idx); row >= 0) flag_scale[row].add(w.players[idx].age, rating_of(w, idx, t));
-  for (uint32_t idx = 0; idx < n; ++idx) {
-    Player& p = w.players[idx];
-    const int row = flag_row(idx);
-    if (row < 0) continue;
-    const double sc = t.rating.complete() ? flag_scale[row].of(p.age, rating_of(w, idx, t)) : 1.0;
-    if (double(rng.below(1000)) < kWinterFlag[row][std::min(p.age, 40) - 26] * sc) p.w13c |= 1u << 26;
-  }
+  // 2. The summer retirement flags are rolled on 31 December (event 0xE) by run_day before this switch (detail::roll_retirement_flags).
   // 3. Renewals of CPU clubs: the game's rule when the tables are there (renewal.h; the world still holds the ages before the ageing).
   const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
   if (exact_renew) renew_contracts(w, t, make_date(new_year, 1, 1), false, {}, rng, nullptr, 1);

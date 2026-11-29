@@ -36,6 +36,12 @@ void store_budgets(World& w, const pes::transfer::World& tw);
 size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark = true);
 int club_contract_month(const World& w, uint32_t team);
 
+// The retirement-flag roll (FUN_140FD0550, read 2026-11-29; winter_switch.cpp): message type 7 of the handler behind stub 0x140FD00E0, event
+// 0x10 on 30 June with `europe` false, event 0xE on 31 December with `europe` true. Sets +0x13C bit 26 on the records it picks, one
+// Below(101) per drawn candidate in record order. Returns the number of draws; `drawn` (optional) receives (record, weight) per draw.
+size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, pes::competition::Xorshift128& rng,
+                             std::vector<std::pair<uint32_t, int>>* drawn = nullptr);
+
 // The wage rule (finance.h player_value) for record `idx` at club `team` (-1 = none) with the rating given (season_switch.cpp).
 int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
 

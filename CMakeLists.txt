@@ -215,7 +215,7 @@ add_executable(development_test tests/game/development_test.cpp)
 target_link_libraries(development_test PRIVATE pes_game pes_engine)
 add_test(NAME development COMMAND development_test ${CMAKE_SOURCE_DIR}/tests/behaviour/competition/development_run42_2026-11-07.txt)
 
-foreach(t weekly_roll dev_sample season_development winter_development regen renewal youth_intake)
+foreach(t weekly_roll dev_sample season_development winter_development regen renewal youth_intake retire_flag)
   add_executable(${t}_test tests/game/${t}_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
   target_include_directories(${t}_test PRIVATE src/platform)
   target_link_libraries(${t}_test PRIVATE pes_game pes_engine)
@@ -494,7 +494,7 @@ set_tests_properties(season_run PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 3000)
 # game = needs PES_DATA / PES_PRIVATE and reports Skipped (77) without them; audit = long report runs; naming = FINDINGS name coverage.
 set_tests_properties(season_select league_order team_rating club_ranking injury_countdown ml_italy player_event PROPERTIES SKIP_RETURN_CODE 77)
 set_tests_properties(cpk_golden ftex_golden pesdb_golden season_host groups_host knockouts_host continental_host match_day weekly_roll dev_sample
-                     season_development winter_development regen renewal youth_intake ml_day_replay ml_season ml_knockouts ml_libafc ml_continental
+                     season_development winter_development regen renewal youth_intake retire_flag ml_day_replay ml_season ml_knockouts ml_libafc ml_continental
                      standings_icc ml_consistency ml_year_build ml_wc_qual ml_finance ml_continental_next ml_continental_records ml_deals
                      transfer_behaviour mover_wage season_run ml_days_host season_select league_order team_rating club_ranking injury_countdown ml_italy player_event
                      PROPERTIES LABELS game)

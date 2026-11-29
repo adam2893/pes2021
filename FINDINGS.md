@@ -4206,7 +4206,7 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Unchanged: condition passes 3/3 and 14/14 (20,329 levels), injury rolls 3/3 and 11/11, chained days 2/3 and 16/19.
   - New per-step stamina check: national 51,558/51,612, CPU clubs 353,026/353,034, user club 808/858.
   - The misses are user-club players on user-match spans, where the check does not simulate the user match, and the existing opponent rule on edit38_3.
-- **Gates:** ctest 100/100. C3 moves from S2020.end. Draw share rises to 0.235..0.244 (C3: 0.231..0.239) and goals per match to 2.38..2.42. Squads under 18 stay 0, and no new issue kind appears. Diff: `private-reference/s1b/u3/gate_diff.md`. **Pending approval.**
+- **Gates:** ctest 100/100. C3 moves from S2020.end. Draw share rises to 0.235..0.244 (C3: 0.231..0.239) and goals per match to 2.38..2.42. Squads under 18 stay 0, and no new issue kind appears. Diff: `private-reference/s1b/u3/gate_diff.md`. **Approved and merged 2026-11-29 (baseline C4).**
 
 ## 2026-11-29: S1b C21, include keys 12 and 13 (the other national tournaments) built like the World Cup qualifiers (Track C, read plus capture)
 
@@ -4230,7 +4230,7 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - day_world_cup files keys 12 and 13 on 5 August after key 11.
   - Test: ml_wc_qual cases D and E.
 - **Not ported:** reg 0x2E gets no list, because the inputs of its DrawPots path are not read. The tournaments' knockout regs (42, 43, 45) are freed by the step but not filled afterwards; that is not checked here. The key-13 bump assumes the table was loaded in 2020 or 2021.
-- **Gates:** ctest 100/100. C3 moves from S2023.oct, the first key-12 build. Draw share stays within C3's spread, no family failures occur, and the issue kinds are unchanged. Diff: `private-reference/s1b/c21/gate_diff.md`. **Pending approval:** branch `s1b-pending-c21` (82e6900).
+- **Gates:** ctest 100/100. C3 moves from S2023.oct, the first key-12 build. Draw share stays within C3's spread, no family failures occur, and the issue kinds are unchanged. Diff: `private-reference/s1b/c21/gate_diff.md`. **Approved and merged 2026-11-29 (baseline C4)**, branch `s1b-pending-c21` (82e6900); key 12 stays **probable**.
 
 ## 2026-11-29: S1b C16, the reg 69 pool's record walk and the short-list filler FUN_1413624C0 (Track C, read plus oracle)
 
@@ -4254,3 +4254,35 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
 - **Oracle (`src/tools/oracle/spec_short_list_fill.py`):** FUN_1413624C0 was run under pesemu on probe 40 `edit40_1`, in both modes, with n = 12 and an empty list, and n = 40 with 3 ranked clubs prefilled. `ml::fill_short_list` on the World loaded from the same dump gives the same lists in 4 of 4 cases (creation_entrants_test). **confirmed** (function level).
 - **Not reached by any capture:** every captured pool was long enough. On vanilla data the port therefore changes no captured career.
 - **Kept shortcut:** EditData +0x1787B58 == 0x56 has no World field (0xFFFFFFFF in probes 58-60).
+
+## 2026-11-29: S1b, U3 and C21 merged; combined regression audit and earliest-divergence attribution; baseline C4 (Track C)
+
+- **Merged (user approval 2026-11-29):**
+  - `s1b-pending-u3`: the daily stamina pass, with the duty window from the status-2 date, recovery of every record below 100, and the game's order;
+  - `s1b-pending-c21`: include keys 12 and 13 through the shared qualifier build.
+- **Gates:** ctest 103/103, audit exit 0. The result is pinned as **C4** (`private-reference/remediation/*_c4*`; `gates.sh` compares against C4; the C3 files are kept). Details: `private-reference/s1b/gate_diff_c4.md`.
+- **Attribution by state hashes, keyed by checkpoint and field:**
+  - The combined run equals U3 alone until S2023.oct.
+  - From S2023.oct it differs from U3 alone in exactly the 108 rows by which C21 alone differs from C3: the first key-12 build.
+  - C21 alone changes nothing before S2023.oct.
+  - **confirmed** (hash comparison).
+- **Earliest divergence, from a per-step trace of season 1** (`PES_AUDIT_STEPTRACE`, a new env-gated line in `tests/game/audit_core.cpp`):
+  - C3 and C4 are identical through 17 March 2021.
+  - After the 17 March pass, C4 has 19 players below 100 stamina against C3's 21, with the generator still equal. On the next step the generator differs, because fewer players roll the fatigue draw.
+  - In C3, 21 players from the start dump (11 at CPU clubs) stay below 100 all season and roll daily: C3 never recovered non-user players. In C4 all have recovered by 25 March.
+  - So the first divergence is the intended correction (FUN_14132F690's all-record recovery) acting on the fatigue roll's draw count. **confirmed** (trace).
+- **Aggregates, C3 to C4:**
+  - Draw share 0.231..0.239 to 0.234..0.239, goals per match 2.37..2.40 to 2.38..2.42.
+  - Retirements per switch 734..809 to 735..821.
+  - The free pool stays within +70 of C3.
+  - Squads under 18 stay 0 at every checkpoint.
+- **Stamina residuals of the per-step check:** 54 national and 8 CPU-club misses, all classified (S1b-O6).
+  - (A) 50 national + 50 user-club: the same 10 user-club internationals on the 5 user-match spans, counted in both rosters. This check does not simulate the user match, so their post-match loss is absent. This is the check's scope, not a port error. **probable**.
+  - (B) 8 CPU + 4 national on edit38_3: the user-match opponent (team 0x194000), 4 of whose players are also internationals. The opponent rule lands on a different played set than the game's, which comes from the presentation-block copy. **Blocked on probe 67**.
+- **Open obligations** (inventory S1b-O1..O6):
+  - reg 0x2E's list (the DrawPots path);
+  - the refills of knockout regs 42, 43 and 45;
+  - key 12 stays **probable** until VM queue item 11;
+  - key 13's loader-year assumption;
+  - FUN_1414C0430's per-player duty test;
+  - residual class B.

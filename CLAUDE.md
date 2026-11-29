@@ -39,6 +39,24 @@ The main session plans, picks the next smallest falsifiable check, and writes `F
 
 Typical loop for one subsystem: investigator gathers seeds, then pes-namer names a batch, then pes-skeptic checks 10 to 20 percent of it, then pes-porter writes the C++ and tests. Run these one after another, not in parallel.
 
+## Efficiency rules (user decision 2026-11-29)
+
+Measured on 2026-11-29 (`private-reference/usage/agent_usage.py`): 17.2 M cache-creation and 780 M cache-read tokens in one day, against 1.25 M and 151 M on 2026-11-27. The causes were:
+- ten Opus subagents of type `fork`, each inheriting the main session's full 450-650 k-token context, then re-creating it whenever they were resumed after the cache expired (up to 3.3 M creation per agent);
+- a main session at a median of 475 k tokens of context per turn;
+- a 30-minute watchdog cron that woke that context 24 times (37 M reads) for no work.
+
+Rules:
+- **One primary Opus session.** At most one subagent at a time, Sonnet (or Haiku for pure lookups), and only when the task is self-contained.
+- **Never use `subagent_type: fork`.** Start a fresh agent with a focused prompt that names the files, the exact commands and the expected output, and points to a written brief instead of inheriting context.
+- **Do not resume an idle agent** whose last turn was more than an hour ago. Its cache has expired, and resuming re-creates its whole context. Start a fresh, briefed agent instead.
+- **Isolated worktrees stay**, but the primary session works in them one batch at a time. The batch plan (`docs/s1b-triage-2026-11-29.md`) is unchanged; only the number of concurrent sessions changes.
+- **Bulk data goes through local scripts**: dump comparison, log filtering, oracle runs, disassembly scans and usage accounting. Scripts write their full results to `private-reference/`, and only a summary of 20 lines or fewer comes into context. Never print whole logs, decompiles or dumps.
+- **Reuse before re-reading.** Read FINDINGS, decompiles and disassembly by `grep` for the entry needed. Keep per-investigation notes in `private-reference/<area>/notes.md` so a later session reads the note, not the sources again.
+- **No recurring cron wake-ups.** Long jobs carry their own `timeout` and report through the background-task notification. Check stalls when a notification or the user brings the session back, not on a timer.
+- **Keep the main context small.** Start a fresh session from `docs/session-handoff.md` at a phase boundary or when the context passes about 250 k tokens, rather than carrying a long session on.
+- **Gates:** focused tests while developing; the full ctest and five-season audit once per integration (merge), not per edit.
+
 ## Reporting (guide section 17)
 
 Lead with what changed, then evidence, then what is unverified. Separate confirmed, probable and guess. Name the track (A, B or C) and say whether the work moved anything closer to running in the host.

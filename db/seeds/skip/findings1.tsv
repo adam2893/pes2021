@@ -150,3 +150,4 @@
 0x1415905f0	Competition_Team_AtPosition's incomplete-cup branch (needs the runtime result record, absent at creation); read in part by the porter (2026-11-28)
 0x144adc450	relocated ordinary body (not a catalogued start); named at its stub 0x14151C240 (MatchTie_ExtraTimeAwayGoals), read and emulated 2026-11-29
 0x144af18e0	relocated ordinary body (not a catalogued start); named at its thunk 0x141559DE0 (Competition_ClubWorldCup_AppendEntrant), read 2026-11-29
+0x1414bb790	instruction where spec_transfersteps hits the instruction limit (2026-11-29 re-check); a spin-loop site, role not read

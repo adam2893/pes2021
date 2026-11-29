@@ -75,7 +75,7 @@ namespace detail {
 // shortcut: the tracker test (FUN_140FD0150, the user club's shortlists, runtime state) is taken as false, and the special ref EditData
 // +0x1819540 (its own age 36 / 37 branch) as invalid, as in every dump; upgrade when a capture has either.
 size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift128& rng, std::vector<std::pair<uint32_t, int>>* drawn) {
-  const Team* user = w.user_team();
+  const Team* user = manager_team(w);
   const uint32_t uh = user ? user->handle : 0xFFFFFFFFu;
   const bool bl_default = user && icc_eligible(w, t, uh);
   size_t draws = 0;

@@ -87,7 +87,6 @@
 0x141332d8a	draw site inside MatchSim_Penalties (goals Below(5)); a call-return address
 0x14153ee75	draw site inside ML_UserClub_ConditionBoost (Below(0x7FFFFFFF)); a call-return address
 0x140f28759	rollover draw site seen in probe 40 (1025 draws); function not read
-0x140fd0d4f	day-179 draw site seen in probe 40 (3000 draws); function not read
 0x141508866	call-return address of the Below(99) draw inside MatchSim_PostMatchDraw (0x1415086BD); site only
 0x14475d985	draw site in relocated (.impdata) code, Next draws after the user-match weather roll and after ScoutComponent_Step; not read
 0x144aeb2f5	draw site in relocated (.impdata) code at the end of the user-match preparation; not read

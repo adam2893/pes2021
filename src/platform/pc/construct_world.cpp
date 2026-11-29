@@ -126,7 +126,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto bp = pes::ml::build_players(files, clubs);
   w.players = bp.players;
   w.dev = bp.dev;
-  for (pes::ml::Team& t : w.teams) t.user = (t.handle >> 14) == club;
+  for (pes::ml::Team& t : w.teams) { t.user = (t.handle >> 14) == club; if (t.user && w.manager_club == 0xFFFFFFFFu) w.manager_club = t.handle; }
   // FUN_141269EF0's Original Lineup branch on the user club's record (ml::reset_user_team_record), then MLSetup_LoadLoans: in Original
   // Lineup every loan the user club owns is dropped
   if (original_lineup)

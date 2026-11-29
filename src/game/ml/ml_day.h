@@ -157,6 +157,10 @@ struct World {
   // (the season build's user-club skips read it: Helper54510). Not in the state baseline (world_state.h).
   bool club_team_lineup = true;
   bool cpu_club_budgets = false;                   // our own option, not game behaviour: CPU clubs pay fees from budgets (transfer/club_money.h). The game's CPU clubs have no money (FINDINGS 2026-11-18)
+  // The manager's club (EditData_FindTeamByKind kind 3 -> manager 0, the dump's team with +0x41D != 0xFF), kept when a harness hands the
+  // club to the CPU (Team::user cleared): the retirement roll and Retirement_PostPlayerLeaves read it for free records. Not in the state
+  // baseline (world_state.h).
+  uint32_t manager_club = 0xFFFFFFFFu;
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
   std::vector<ManagerMatch> user_history;          // recorded matches (+4 bit 30) of the first user club, record order; dated or not (player_event manager lists). Matches the model plays are not added.

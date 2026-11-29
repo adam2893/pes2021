@@ -36,6 +36,12 @@ void store_budgets(World& w, const pes::transfer::World& tw);
 size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark = true);
 int club_contract_month(const World& w, uint32_t team);
 
+// EditData_FindTeamByKind(kind 3): the manager's club (World::manager_club), else the first user team.
+inline const Team* manager_team(const World& w) {
+  if (const Team* t = w.manager_club != 0xFFFFFFFFu ? w.team_of(w.manager_club) : nullptr) return t;
+  return w.user_team();
+}
+
 // The retirement-flag roll (FUN_140FD0550, read 2026-11-29; winter_switch.cpp): message type 7 of the handler behind stub 0x140FD00E0, event
 // 0x10 on 30 June with `europe` false, event 0xE on 31 December with `europe` true. Sets +0x13C bit 26 on the records it picks, one
 // Below(101) per drawn candidate in record order. Returns the number of draws; `drawn` (optional) receives (record, weight) per draw.

@@ -4309,3 +4309,13 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Span 1 (the CL final, record 6949) still breaks at 0x141333545. That save started at the match screen, so the live-object path may be involved there (not captured).
   - Gates identical to C4 (ctest 103/103).
   - S1b-O6 class B is the check's scope, like class A: the full replay simulates that user match exactly. **probable**.
+
+## 2026-11-29: ScoutComponent_Step reproduced exactly under emulation (probe 66f); pesemu page-slack fix (Track B and C tooling)
+
+- **Probes 66 to 66f (same Liverpool save, six VM runs):** 66 captured the steps but not the Agent club plan. 66b and 66c captured the plan header and its vectors. 66d showed Finance_Player_Value equals the emulator's. 66e and 66f logged the per-player check results inside the step loop (r13 = player record).
+- **Probe 66f, all three steps** (9, 12 and 23 Sep 2022, mode 0): under emulation the generator state at return, the draw count (13, 4, 12 Next), the three scout records at return, and all per-player check results (30,777, 30,777 and 30,779 lines: FUN_140F1C880, FUN_140F1C4F0, ComAgent_ClubPlan_TierOf) equal the game's. **confirmed**.
+- **Cause of every earlier mismatch:** the scout block continues past the three 0x1E4-byte records. At +0x5AC sits a 32-entry table of 0x1C-byte entries (ref, 0xD, date), and ScoutComponent_IsTracked (0x140F1C880) rejects any player in it. **confirmed**. Probes 66-66e dumped only 0x5AC bytes. For 66f the table was rebuilt from the logged IsTracked results (membership is all the function reads). Future probes dump 0x92C bytes.
+- **Tooling defect found and fixed:** pesemu mapped whole pages for a capture, and bytes of those pages outside the capture read as zero without a stop. That is why the emulator never failed closed on the missing table. `load` and `define` now mark page slack as unknown (`_mark_slack`).
+  - Specs re-run after the fix: spec_cap_state3 (41/60) and spec_et_away_goals (10,313/10,313) are unchanged, and pesemu_relocated passes.
+  - The other specs are being re-run (`private-reference/s1b/oracle_recheck_2026-11-29.md`). Any result that now stops loses its **confirmed** label until it is re-established.
+- **Port (not done):** an exact host port needs about ten helpers ported (Player_BelongsToUserClub, FUN_140F1C4F0, the TierOf chain, Lineup_CriterionC1, FUN_1415705C0, Finance_WageHeadroom, FUN_14158AD70). The World must also carry the scout block (3 records and the 32-entry tracked table) and the user club's Agent plan, none of which is in EditData. Branch `s1b-wip-scout` holds the spec (`src/tools/oracle/spec_scout_step.py`).

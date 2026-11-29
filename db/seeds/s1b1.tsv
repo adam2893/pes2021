@@ -35,3 +35,6 @@
 0x1414c9800	LineupContext_SquadCap	confirmed	no	(reg, match id) 0x17 for regs 4/6 round 0x35, else reg +0x304 >> 10 & 0x1F; MatchSim_BuildSquads' lineup context +8
 0x141500630	Lineup_SearchVariants	probable	no	6th arg user-match flag: all 16 variants and a duplicate-variant rebuild (BuildVariant rounds 1-2, kept when better); else the variants with (v & 3) == 0; emulated equal on probe 67 (5 of 5 lineups)
 0x141504e10	Lineup_BuildVariant	probable	no	8th arg round: 1 = picks 5-9 take skip[v][i-5]; 2 = also picks 0-4 skip 0; goalkeeper always skip 0
+0x140f1c880	ScoutComponent_IsTracked	confirmed	no	(block, &ref) scans 32 entries x 0x1C at scout block +0x5AC (ref at +0) for the ref; the step rejects tracked players; probe 66f 30,777 of 30,777 per-player checks equal under emulation (2026-11-29)
+0x140f1c8f0	ScoutComponent_InitBlock	probable	no	3 records x 0x1E4, then 32 entries x 0x1C at +0x5AC: SquadRef_Invalid, 0xD at +8, Date_Invalid at +0x10
+0x140f1c4f0	ScoutComponent_SinceTeamDate	guess	no	(record, &today) compares record +0x168 (date) with today for a player whose +0x160 is the searching team; tail not read

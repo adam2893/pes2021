@@ -107,6 +107,7 @@ static std::optional<Block> classify(uint64_t site) {
     case 0x14132F48D: case 0x14132F50A: case 0x14132F531: case 0x14132F55B: return Block::Condition;
     case 0x14153ED80: case 0x14153EE75: return Block::Boost;
     case 0x140F62852: return Block::Transfer;
+    case 0x140FD0D4F: return Block::Transfer;  // FUN_140FD0550, the retirement-flag roll (TransferManager message, events 0x10 / 0xE)
     case 0x14154ECEB: case 0x14154EC4B: case 0x14154EC8F: return Block::Filing;  // Competition_Calendar_PickMatchSlot: Below(2) / share / list
   }
   return std::nullopt;

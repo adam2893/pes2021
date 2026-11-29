@@ -636,6 +636,20 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     });
   }
 
+  // The retirement-flag roll (detail::roll_retirement_flags, FUN_140FD0550), on the events of the days the step passes (today, next]:
+  // 0xE (31 December, europe-zone clubs and free players) and 0x10 (30 June, the other clubs). probe 40: the 30 June roll's 3,000 draws
+  // follow the step's transfer-area draws (block 9), so it runs there; 31 December precedes the new year's step (8b), so a step into a
+  // new year runs it before the winter switch.
+  int roll_events = 0;  // bit 0: 0xE, bit 1: 0x10
+  for (int64_t d = today + 1; d <= (found ? next : today + 1); ++d)
+    if (const int y = day_of_year(date_from_day_number_impl(d)); y >= 0 && y < int(w.events.size()))
+      for (uint16_t ty : w.events[size_t(y)]) roll_events |= (ty == 0xE ? 1 : 0) | (ty == 0x10 ? 2 : 0);
+  auto roll_flags = [&](bool europe) {
+    if (t.rating.complete()) block(Block::Transfer, 1, [&] { detail::roll_retirement_flags(w, t, europe, rng); });
+  };
+  const bool new_year_step = ((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF) != (w.date & 0xFFFF);
+  if (new_year_step && (roll_events & 1)) { roll_flags(true); roll_events &= ~1; }
+
   // 8b. The step into a new calendar year: every player record in use gets age + 1 and +0x13C bits 4 and 5 cleared,
   // before the player-event roll (probe 45 dump 20 -> edit45_se8, 1 January: 17,289 of 17,289 records in use,
   // 0 of 7,712 unused; bits cleared on 1,983 of 1,983). Code not found. probable.
@@ -679,6 +693,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         for (uint16_t ty : w.events[size_t(d)]) pd.yesterday_has_event_5_or_8 = pd.yesterday_has_event_5_or_8 || ty == 5 || ty == 8;
       R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *opt.player_events, [&](uint32_t n) { return rng.below(n); });
     });
+
+  if (roll_events & 1) roll_flags(true);
+  if (roll_events & 2) roll_flags(false);
 
   // The ICC groups' fixtures, right after the transfer area on the day day_icc_entrants stored new lists (day_competitions.cpp).
   day_icc_fixtures(ctx, icc_new);

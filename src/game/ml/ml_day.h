@@ -543,7 +543,8 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
 struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0, loans_returned = 0, regens_placed = 0; std::vector<uint32_t> retired_ids;
                     std::vector<uint32_t> left_ids;     // flagged club players that left as free state-4 records instead of being replaced
                     std::vector<uint8_t> on_loan_before;  // +0x14A bit 0 before the loan returns (the post-build part's morale rule)
-                    std::vector<std::pair<uint32_t, int32_t>> departed; };  // switch-day departures: record, club (team index) before it
+                    std::vector<std::pair<uint32_t, int32_t>> departed;  // switch-day departures: record, club (team index) before it
+                    std::vector<uint8_t> summer_gate; };  // per record: Retirement_PostPlayerLeaves(1)'s IccEligible gate, before the build
 
 // The game's order (correction C2, FINDINGS 2026-11-19; probe 48 draw log): run_season_switch_pre (loan returns, renewals, switch-day
 // deals), then the build (run_season_build with season_team_keys taken from the world at that point: the squads after the step's moves,

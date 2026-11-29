@@ -1202,7 +1202,7 @@ Also closed offline:
 
 Captures still needed are queued in `docs/vm-capture-queue.md`.
 
-## 38. Stages after S1b: S1c and S1d (user definitions, recorded 2026-11-29)
+## 38. Stages after S1b: S1c, S1d and S2 (user definitions, recorded 2026-11-29)
 
 These were set by the user earlier in S1b. They were not written into this plan at the time; this section records them.
 
@@ -1217,4 +1217,11 @@ These were set by the user earlier in S1b. They were not written into this plan 
   - S1d starts with a read-only inventory: news ids, the code that posts them, their triggers and their text resources. It then ports them as data-driven events.
   - Not started on 2026-11-29.
 
-Order: S1b, then S1c, then S1d. Independent S1c or S1d research may start whenever S1b work is blocked on captures (user instruction 2026-11-29).
+- **S2: architecture and quality audit** (user definition, recorded 2026-11-29). A review of the reconstruction as a codebase, after S1d:
+  - layer separation (`src/engine`, `src/game`, `src/platform`; no platform headers or raw game addresses in the portable layers);
+  - shared implementations instead of duplicates; ownership and interfaces;
+  - test coverage of risky code; the `shortcut:` debt that S1c left with reasons;
+  - the modding and resource-override requirements (CLAUDE.md, UI and Modding Architecture).
+  - Findings are fixed or tracked; behaviour-moving changes still follow the baseline approval rule.
+
+Order: S1b, then S1c, then S1d, then S2. Independent S1c or S1d research may start whenever S1b work is blocked on captures (user instruction 2026-11-29).

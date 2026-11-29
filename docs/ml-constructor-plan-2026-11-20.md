@@ -1228,3 +1228,15 @@ These were set by the user earlier in S1b. They were not written into this plan 
 - **ME: the match engine** (user definition, recorded 2026-11-29). Guide milestones 10 (models and animation), 11 (first kick-about), 12 (integrated match logic), with the referee milestones 6 and 7 that gate them.
 
 Order: S1b, then S1c, then S1d, then S2, then UI, then ME. Independent S1c or S1d research may start whenever S1b work is blocked on captures (user instruction 2026-11-29).
+
+## 39. S1b triage and throughput plan (2026-11-29)
+
+Every inventory row is classified in `docs/s1b-triage-2026-11-29.md` by impact, implementation versus verification, effort, VM need and shared investigation. The rows are grouped into batches B1-B10. Each batch is one investigation, run in an isolated worktree, with focused tests during development and full gates at integration. Thirteen rows were already resolved and are now marked closed with their evidence.
+
+Estimates:
+- A functionally complete ML simulation: 8-12 working days.
+- Full S1b verification and residual closure: 3-4 weeks in total.
+- A playable ML through the original UI: 6-10 weeks after that point, low confidence until the AS3 script layer is scoped.
+- S1c: 1-2 weeks. S1d: 1-2 weeks after its inventory. S2: about 1 week.
+
+S1c, S1d and S2 remain tracked in section 38. The S1b P2 rows moved to S1c (batch B9) are listed there.

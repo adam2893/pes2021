@@ -4301,3 +4301,11 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - The earlier presentation-block hypothesis is refuted for simulated matches.
   - The S1b-O6 class B stamina residual has the same cause (the opponent's played set). **probable**.
 - **Port:** WIP branch `s1b-wip-ms67`. The extended search reproduces capture 1's XI and squad exactly. Capture 2 still differs (slots 1/2 swapped, slot 3), pending the duplicate-rebuild argument the decompile loses (needs disassembly). Not merged; no production path changed.
+- **Update (same day): user-match lineup ported and merged.**
+  - The duplicate-variant rebuild was read from disassembly. A variant equal to an earlier one is rebuilt by Lineup_BuildVariant in round 1, then in round 2 if round 1 was not better (round 1: picks 5-9 use skip[v][i-5]; round 2: also picks 0-4 at skip 0; goalkeeper always skip 0). A better rebuild replaces the variant.
+  - The port's starters equal the emulated AutoSelect, slot order included, in 5 of 5 cases: both probe 67 captures, and capture 1 with players 493, 462 or both made unavailable.
+  - Both sides' squads equal the emulated MatchSim_BuildSquads in both captures. **confirmed**.
+  - Replay: probe 40 user-club matches are 2 of 3 exact (was 1). Span 16 (record 10239) is now 720 of 733 chained draws (was 50); its next break is the scout step.
+  - Span 1 (the CL final, record 6949) still breaks at 0x141333545. That save started at the match screen, so the live-object path may be involved there (not captured).
+  - Gates identical to C4 (ctest 103/103).
+  - S1b-O6 class B is the check's scope, like class A: the full replay simulates that user match exactly. **probable**.

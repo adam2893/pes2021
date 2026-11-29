@@ -89,3 +89,48 @@ Existing modding ecosystems, including SmokePatch and Sider-based modifications,
 Do not claim compatibility with existing mods until independently tested. Distinguish resource compatibility from executable-hook and scripting compatibility.
 
 The long-term objective is an accurate, portable reconstruction of PES 2021 that is substantially more extensible and maintainable than the original executable.
+
+## Production engineering standards
+
+- Write maintainable, idiomatic, platform-agnostic C++. Prefer clear typed structures, explicit ownership, RAII, const correctness and narrow interfaces.
+- Prefer shared implementations over duplicated gameplay rules. Search for existing functionality before introducing new code.
+- Keep functions and modules focused on coherent responsibilities. Avoid unnecessary abstractions, wrappers, global mutable state and speculative infrastructure.
+- Represent original game state semantically. Raw executable addresses, memory offsets and reverse-engineering details belong in research tools and documentation, not portable production logic.
+- Systematically identify persistent runtime components, their constructors, readers, writers, lifecycle and save/load requirements.
+- Production code must not depend on captured career dumps, oracle outputs, debugger snapshots or the original executable being executed.
+- Do not introduce fitted constants, hardcoded reference outcomes or special cases merely to pass tests.
+- Preserve confirmed original behaviour, including bugs, edge cases, ordering, RNG consumption and numerical semantics.
+- Unsupported functionality must be explicit. Never silently substitute invented behaviour and describe it as exact.
+- Maintain documented distinctions between exact, behavioural, approximate and unimplemented functionality.
+- Do not claim universal equivalence from a limited set of matching captures.
+- Review implementation quality as well as functional correctness before integration.
+
+## Verification and regression discipline
+
+- Distinguish static analysis, oracle equivalence, independent original-game captures, chained replay and multi-season verification.
+- Never change a test expectation or regression baseline solely to accommodate a failing implementation.
+- Baseline-changing corrections require original-game evidence, earliest-divergence attribution and the existing user approval procedure.
+- Report passed, failed and skipped tests separately. Required verification gates must not silently skip.
+- Reproduce suspected pre-existing regressions on an appropriate earlier revision before classifying them as unrelated.
+- Preserve fail-closed behaviour in research and emulation tools. Never silently substitute missing memory or dependencies with invented values.
+- Keep the progress inventory current. Distinguish research, native implementation, verification, residual obligations and deferred work.
+
+## Autonomous execution
+
+- Continue through the approved roadmap without unnecessary pauses or requests for routine approval.
+- Stop for genuine blockers, required user interaction, baseline-changing approval decisions or significant unexpected regressions.
+- When blocked, document the blocker and advance an independent task where possible.
+- Bound long-running jobs with appropriate timeouts and useful diagnostic output. Never allow indefinite execution without progress.
+- Do not repeat failed investigations without a new hypothesis or additional evidence.
+- Preserve unfinished work and research before switching tasks or restarting sessions.
+- Keep handoffs concise and current, including commit hashes, worktree state, verification results, blockers and next actions.
+
+## Context and delegation discipline
+
+- The primary agent performs work directly by default. Delegate only when a narrowly scoped task offers a clear efficiency or independent verification benefit.
+- The efficiency rules take precedence over the subagent routing table. Never use forked agents.
+- Target a main-session context below 150k tokens where practical. Prepare a handoff as context approaches 250k tokens.
+- Do not restart unnecessarily during a short, bounded investigation.
+- Parallel local computation is permitted within hardware limits; parallel AI reasoning is restricted.
+- Use programmatic analysis for bulk data and retain detailed results on disk. Expand beyond summaries only when necessary to establish correctness.
+- Optimise verified engineering progress per token, not the number of simultaneous investigations.

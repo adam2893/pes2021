@@ -41,6 +41,7 @@ std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w
   dr.mode = rw->w300 >> 29;
   dr.teams = rw->w308 >> 16 & 0x7F;
   dr.period = uint32_t(period_of(*rw));
+  dr.legs = rw->w308 >> 29;
   return pes::competition::fixture_dates(t.date_case_of[size_t(master - 1)], uint32_t(master), dr, it->second.view());
 }
 

@@ -42,6 +42,25 @@ Last updated: 2026-11-29, end of a long session. Read this, then `CLAUDE.md`, th
 - Probes run through scheduled tasks `pesprobeNN`, which can be recovered remotely (see memory `probe-vm-is-unraid`). The session starts and copies probes itself; the user only drives the game UI.
 - Queue: `docs/vm-capture-queue.md`. One combined session is planned at the end of the S1b offline reads.
 
+## In flight at session end (2026-11-29, latest)
+- **B4 / D4, resumed in worktree `.claude/worktrees/agent-ad764885393983d37`.** Branch `s1b-wip-d4` is at **84cb574**: master 53c4f76 merged into 94bdc18, pushed.
+  - Candidate fix for the free-pool drift (94bdc18, **unverified**):
+    - Cause found by the D4 agent: the audit harness hands the user club to the CPU (it clears `Team::user`), so the retirement roll's and Retirement_PostPlayerLeaves' fallback to the manager's club (EditData_FindTeamByKind kind 3) found no team.
+    - The fix adds `World::manager_club`, set in construct_world and editdata, and `detail::manager_team()`, used in season_switch and winter_switch.
+    - `World::manager_club` is not in the state baseline (`world_state.h`).
+  - A verification chain was started in that worktree:
+    - build (`-j2`);
+    - focused ctest `retire_flag|ml_season|ml_consistency|ml_day_replay|renewal|winter`;
+    - `sh private-scratch/gates.sh d4f`, the worktree audit compared with **C4** (outputs `private-scratch/audit5_d4f.{tsv,log}`, `state5_d4f.tsv`).
+    - If those outputs are missing or incomplete, rerun the chain: it may have stopped when this session ended.
+  - Acceptance:
+    - focused tests pass;
+    - retirements per summer near the game's 746-775 (C4: 735-821; before the fix 607-744);
+    - the free pool stays near C4's 1,148-1,256 instead of drifting up to about 1,560.
+    - C4 will move: attribute the earliest divergence (`PES_AUDIT_STEPTRACE`), write the gate diff, and ask the user for approval before merging.
+  - Then the rest of B4 (T10, D4 January moves, D5/D6, T7 map). `s1b-wip-b4` (057308c) holds a separate unbuilt `winter_switch.cpp` edit from the B4 agent. Diff it against `s1b-wip-d4` before reusing it.
+- The guide consistency update is committed (53c4f76): precedence, superseded markers, fidelity terms, S2 and ME scope in guide 18.2a.
+
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).
 2. B3: the scout host port.

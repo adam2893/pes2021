@@ -1201,3 +1201,20 @@ Also closed offline:
 - the review of the `.impdata` fixed-address stores inside allowlisted bodies, found dead by static liveness.
 
 Captures still needed are queued in `docs/vm-capture-queue.md`.
+
+## 38. Stages after S1b: S1c and S1d (user definitions, recorded 2026-11-29)
+
+These were set by the user earlier in S1b. They were not written into this plan at the time; this section records them.
+
+- **S1c: remaining compatibility shortcuts and lower-priority issues.**
+  - Scope: the P2 rows of the S1b inventory (26 rows on 2026-11-29) and the `shortcut:` markers in `src/game` (89 on 2026-11-29) that S1b does not close.
+  - Every shortcut is either replaced by an executable-derived rule or kept with an explicit reason: unreachable on vanilla data, policy, or no reference.
+  - The K9 residuals that stay unreachable (K9-R1..R5, R8, R9) are tracked here too.
+  - Each closure carries its evidence. A change that moves the current baseline (C4 on 2026-11-29) waits for approval.
+- **S1d: news and narrative systems.**
+  - Scope: the game's news posts and narrative events, which the World currently does not model.
+  - The only places that touch them now are the owner objectives (MLObjectives_EvaluateActive posts news 0x56 / 0x57 on success or failure; F1 in the S1b inventory) and the message posts already logged by the player-event and retirement handlers.
+  - S1d starts with a read-only inventory: news ids, the code that posts them, their triggers and their text resources. It then ports them as data-driven events.
+  - Not started on 2026-11-29.
+
+Order: S1b, then S1c, then S1d. Independent S1c or S1d research may start whenever S1b work is blocked on captures (user instruction 2026-11-29).

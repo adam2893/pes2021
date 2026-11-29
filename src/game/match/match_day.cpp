@@ -208,6 +208,7 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
       size_t skip = 0;
       if (p == 0) gk = 1;
       else if (i < 5) skip = kVariantSkips[b][i - gk];
+      else if (team.user_match && i < 10) skip = kVariantSkips[b][i - 5];  // Lineup_BuildVariant flag 1: picks 5-9 take the variant too
       const auto& L = C[p];
       if (L.empty()) continue;
       int j;
@@ -235,7 +236,7 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
   for (size_t k = 0; k < 11; ++k) best[k] = keep[k] >= 0 && size_t(keep[k]) < n ? keep[k] : -1;
   Totals bt;
   bool have = false;
-  for (int b = 0; b < 16; b += 4) {
+  for (int b = 0; b < 16; b += team.user_match ? 1 : 4) {
     Totals tot;
     const auto s = build(b, tot);
     if (tot.S == 0) continue;

@@ -173,7 +173,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   // user club's when it is invalid) is 1 (read 2026-11-29, 0x140FD10D0), so the other clubs' players flagged by the 30 June roll stay
   // for their 31 December departure. Without the 30 June roll in the world (synthetic) every flagged record leaves.
   {
-    const Team* ut = w.user_team();
+    const Team* ut = detail::manager_team(w);
     const bool user_icc = ut && icc_eligible(w, t, ut->handle);
     rep.summer_gate.assign(n, 0);
     for (uint32_t idx = 0; idx < n; ++idx)
@@ -223,7 +223,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   std::vector<uint32_t> retirees, left;
   // Retirement_PostPlayerLeaves(1)'s gate, taken before the build (rep.summer_gate; the build refiles the league lists IccEligible reads).
   // Without it (the post part run alone) the club's IccEligible now, the user club's for a free record.
-  const Team* ut = w.user_team();
+  const Team* ut = detail::manager_team(w);
   const bool user_icc = ut && icc_eligible(w, t, ut->handle);
   auto summer_gate = [&](uint32_t idx) {
     if (idx < rep.summer_gate.size()) return rep.summer_gate[idx] != 0;

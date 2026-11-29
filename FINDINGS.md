@@ -4231,3 +4231,26 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Test: ml_wc_qual cases D and E.
 - **Not ported:** reg 0x2E gets no list, because the inputs of its DrawPots path are not read. The tournaments' knockout regs (42, 43, 45) are freed by the step but not filled afterwards; that is not checked here. The key-13 bump assumes the table was loaded in 2020 or 2021.
 - **Gates:** ctest 100/100. C3 moves from S2023.oct, the first key-12 build. Draw share stays within C3's spread, no family failures occur, and the issue kinds are unchanged. Diff: `private-reference/s1b/c21/gate_diff.md`. **Pending approval:** branch `s1b-pending-c21` (82e6900).
+
+## 2026-11-29: S1b C16, the reg 69 pool's record walk and the short-list filler FUN_1413624C0 (Track C, read plus oracle)
+
+- **Record walk (Competition_Season_DrawRegulation69Pool 0x141359570, read in full):**
+  - The user club leads only when it passes FUN_1415773E0 (Competition_Team_IccEligible).
+  - For each shuffled pool club, the team records (0 .. +0xD0BCEC) are walked in order. The first record with the club's team id that passes FUN_1415773E0 and is not listed yet is appended. A record already listed does not stop the walk.
+  - The fill stops when the output holds n or the pool runs out, and the output is then shuffled.
+  - Port: `draw_reg69_pool(..., records)`. This is the same as appending the pool handle whenever each id has one record, which holds on every capture. **probable** (read); no capture has a duplicate id.
+- **Short-list filler FUN_1413624C0 (read in full):**
+  - YearRoutine (0x141358230) calls it with mode 1 when the pool output is short; FUN_1413598C0 calls it with mode 0 for reg 106.
+  - The candidates are the live team lists of Competition_LeagueRegulationList, in table order, restricted to regulations that pass the mode's predicate. Duplicates are dropped.
+  - Mode 1 uses FUN_141577380: true under EditData +0x1787B58 == 0x56; otherwise country index not 0 or 0x1D and zone (Competition_Country_Zone, reg 0x63 counts as zone 0) 0 or 3.
+  - Mode 0 uses the relocated ordinary body 0x144B20F40 (stub 0x141577450): false under 0x56; otherwise zone 1 or 2.
+  - The candidates are sorted by Competition_Season_SortRelatedByValue, then taken from the back and appended when not listed, until the list holds n or the candidates run out.
+  - If the list is still short, both routines return without storing; YearRoutine skips the deal. **probable** (read).
+- **SortRelatedByValue (the relocated ordinary body 0x144ADF700, disassembly):**
+  - It is an exchange sort that swaps when value(l[i]) < value(l[j]), with l[i] reloaded on every inner step, so it is a full sort.
+  - The value is the club-ranking entry's +4 word (EditData +0x16705A8, 16-byte entries, count at +0x1673488), matched on the full handle; 0xFFFFFFFF without an entry.
+  - Entry +4 equals position i + 1 on all 555 entries of probes 38, 40 and 62. So the earlier "value taken as the club rank" shortcut in creation_continental is exact. **confirmed** (read plus dumps).
+  - One instruction, `sub dl, [rip + ...]` at 0x144ADF8FB, is a dead fixed-address junk load, of the same kind as the 2026-11-29 .impdata store review.
+- **Oracle (`src/tools/oracle/spec_short_list_fill.py`):** FUN_1413624C0 was run under pesemu on probe 40 `edit40_1`, in both modes, with n = 12 and an empty list, and n = 40 with 3 ranked clubs prefilled. `ml::fill_short_list` on the World loaded from the same dump gives the same lists in 4 of 4 cases (creation_entrants_test). **confirmed** (function level).
+- **Not reached by any capture:** every captured pool was long enough. On vanilla data the port therefore changes no captured career.
+- **Kept shortcut:** EditData +0x1787B58 == 0x56 has no World field (0xFFFFFFFF in probes 58-60).

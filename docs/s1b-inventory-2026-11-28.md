@@ -102,7 +102,7 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | C13 | competition lib | group builder not read (0x1413F3C30 / 0x1413F40F0) | unknown | read | P28 | - | SH fixtures.h:95 |
 | C14 | competition lib | knockout draw places from input order, not live group standings | yes (draw inputs) | needs simulated groups | PT knockout_draw (4 of 4 probes 24, 28) | knockouts replay | SH knockout_draw.h:29 |
 | C15 | competition lib | reg106 pick: eligibility taken true; user-league kind-5 branch | unknown | `FUN_1415774C0` (relocated status unknown) | P28 | oracle if listed | SH reg106_pick.h:8 |
-| C16 | competition lib | `draw_reg69_pool`: record walk and short-pool filler 0x1413624C0 not ported | yes | read | PT | - | PT |
+| C16 | competition lib | **closed 2026-11-29**: record walk and short-pool filler 0x1413624C0 ported (oracle-exact 4 of 4; gates identical to C3) | yes | read | PT | - | PT |
 | C17 | competition lib | group_draw super cup without champion (P2) | no | - | - | - | SH group_draw.h:40 |
 | C18 | competition lib | fixtures override lists, double byes, final rules; 16-entry/13000 overflow; tables >= 300 | no | P2 for ML | P28 | - | SH fixtures.h:89, 117, 136 |
 | C19 | competition lib | league_order: only xorshift path; pre-sorts; team-rating key from caller | yes (other-mode RNG) | P2 for ML | P28 | - | SH league_order.h:35, 52, 63, 72 |

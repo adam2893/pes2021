@@ -11,3 +11,4 @@
 0x14298e240	table	Calendar_Reg34Family_HomeAwayRounds	probable	no	6 x 12-byte {day, round, flags} rows: date case 10 for a home-and-away group (+0x308 >> 29 == 2); not exercised by any capture
 0x14298e330	table	Calendar_Reg41_HomeAwayRounds	probable	no	6 x 12-byte rows: date case 16 for a home-and-away group; not exercised by any capture
 0x14298e378	table	Calendar_Reg41_SingleRounds	probable	no	3 x 12-byte rows: date case 16 single round (the Euro groups); probe 38's 36 records of regs 1065..6185 fall on them
+0x144adf8fb	site	SortRelatedByValue_JunkLoad	probable	no	sub dl, [rip + ...] inside the relocated ordinary body 0x144ADF700: dl is dead afterwards (rdx reloaded at 0x144ADF98E); fixed-address junk like the 2026-11-29 .impdata store review

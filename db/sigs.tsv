@@ -543,6 +543,7 @@ function	Competition_Regulation_SetNextList	0x1413617e0	0x1413617e0	48 89 5C 24 
 function	Competition_Reg108_BuildA	0x141361880	0x141361880	40 55 56 57 48 83 EC 20 8B FA 48 8B F1
 function	Competition_Reg108_BuildB	0x141361970	0x141361970	89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 48 48 C7 45 D8 FE FF FF FF E8 ?? ?? ?? ??
 function	Thunk_1413623F0	0x1413623f0	0x1447e9530	48 83 EC 28 4C 8B 51 10 49 89 C9 4C 8B 41 08 4C 89 D0 4C 29 C0 48 C1 F8 02 48 39 D0 73 ?? 48 8B 09 4C 8B 1D ?? ?? ?? ?? 48 B8 FC 7C 5F FB FF FF BE 6B
+function	Competition_Season_FillShortList	0x1413624c0	0x1413624c0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 A8 FE FF FF FF 48 89 58 08 48 89 70 10
 function	Competition_Season_LeagueCupPairs	0x141362980	0x141362980	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 90 00 00 00 48 C7 45 27 FE FF FF FF
 function	Competition_Season_ResetRegulation	0x141363040	0x141363040	48 89 5C 24 10 56 48 83 EC 20 0F B7 DA E8 ?? ?? ?? ?? 0F B7 CB
 function	Competition_Season_ClearRegulationTeams	0x141363170	0x141363170	48 89 5C 24 08 57 48 83 EC 20 0F B7 DA E8 ?? ?? ?? ??
@@ -938,6 +939,7 @@ function	Date_Today	0x1415765e0	0x1415765e0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? 
 function	Date_InCurrentSeason	0x141576670	0x141576670	40 53 48 83 EC 30 8B 05 ?? ?? ?? ?? 48 8B D9 0F B6 0D ?? ?? ?? ??
 function	Calendar_EventPassedThisSeason	0x141576a20	0x141576a20	48 89 5C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 30 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 8B 1B 48 8B 48 48
 function	Calendar_EventStartedThisSeason	0x141576fa0	0x141576fa0	48 89 5C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 30 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 8B 1B C6 44 24 78 00
+function	Competition_Regulation_IccZone	0x141577380	0x141577380	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 8B 50 48 83 BA 58 7B 78 01 56 75 ?? B0 01
 function	Competition_Team_IccEligible	0x1415773e0	0x1415773e0	40 53 48 83 EC 20 E8 ?? ?? ?? ?? 0F B7 D8
 function	Competition_Regulation_Reg106ZoneEligible	0x141577450	0x144b20f40	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 8B 50 48 83 BA 58 7B 78 01 56 75 ?? 30 C0
 function	Competition_Team_Reg106Eligible	0x1415774c0	0x1415774c0	48 83 EC 28 E8 ?? ?? ?? ?? 0F B7 C8 E8 ?? ?? ?? ??
@@ -1136,3 +1138,4 @@ site	Referee_Foul_GetFoulThresholds@bt_zone_bit11	0x143fa87fc	0x143fa87fc	0F BA 
 site	Referee_Foul_GetFoulThresholds@jae_zone	0x143fa8800	0x143fa8800	73 ?? 66 44 8B 3D ?? ?? 30 04 66 41 81 F7 FC 50
 site	Referee_Foul_GetFoulThresholds@write_normal_5028	0x143fa8810	0x143fa8810	66 44 89 3F EB ?? 66 C7 07 28 50 48 8B 5C 24 50
 site	Referee_Foul_GetFoulThresholds@write_zone_xored	0x143fa8816	0x143fa8816	66 C7 07 28 50 48 8B 5C 24 50 48 8B 6C 24 58
+site	SortRelatedByValue_JunkLoad	0x144adf8fb	0x144adf8fb	2A 15 ?? ?? ?? ?? 8B 08 89 C8 25 FF 3F 00 00

@@ -81,11 +81,11 @@ Timeline load_timeline(const Package& pkg, const Movie& m) {
   need(mv.size(), ft, size_t(t.root_frames) * 4, "root frame table");
   if (ft + size_t(t.root_frames) * 4 > m.tag_begin + size_t(be32(&mv[m.tag_begin + 0x14]))) fail("root frame table overlaps the tags");
   t.root_clip.frame_count = t.root_frames;
-  // Root action table: offset at pre-A +0x0c, running up to the frame table (count not stored; guess layout,
-  // checked by the golden test: every entry's frame < root_frames and offset inside the pre-A area).
+  // Root label table: offset at pre-A +0x0c, running up to the frame table (count not stored; every entry's frame <
+  // root_frames and its name a string start on the dt11 corpus).
   const size_t at = m.tag_begin + size_t(be32(&mv[m.tag_begin + 0xc]));
-  if (at > ft) fail("root action table after the frame table");
-  for (size_t o = at; o + 4 <= ft; o += 4) t.root_clip.actions.push_back({be16(&mv[o]), be16(&mv[o + 2])});
+  if (at > ft) fail("root label table after the frame table");
+  for (size_t o = at; o + 4 <= ft; o += 4) t.root_clip.labels.push_back({be16(&mv[o]), be16(&mv[o + 2]), t.name_at(be16(&mv[o + 2]))});
   for (uint32_t i = 0; i < t.root_frames; ++i) {
     const Clip::Frame f{be16(&mv[ft + 4 * i]), be16(&mv[ft + 4 * i + 2])};
     if (f.first_child > m.tags.size() || (i && f.first_child < t.root_clip.frames.back().first_child)) fail("root frame table index");
@@ -108,7 +108,7 @@ Timeline load_timeline(const Package& pkg, const Movie& m) {
       const size_t o1 = 8 + size_t(be32(&pl[0x14])), o2 = 8 + size_t(be32(&pl[0x18])), o3 = 8 + size_t(be32(&pl[0x1c]));
       need(pl.size(), o1, size_t(n1) * 4, "clip table 1");
       need(pl.size(), o2, size_t(c.frame_count) * 4, "clip frame table");
-      for (uint32_t i = 0; i < n1; ++i) c.actions.push_back({be16(&pl[o1 + 4 * i]), be16(&pl[o1 + 4 * i + 2])});
+      for (uint32_t i = 0; i < n1; ++i) c.labels.push_back({be16(&pl[o1 + 4 * i]), be16(&pl[o1 + 4 * i + 2]), t.name_at(be16(&pl[o1 + 4 * i + 2]))});
       for (uint32_t i = 0; i < c.frame_count; ++i) c.frames.push_back({be16(&pl[o2 + 4 * i]), be16(&pl[o2 + 4 * i + 2])});
       walk(pl, o3, pl.size(), [&](uint32_t id, std::span<const uint8_t> p) { c.children.push_back({id, p}); });
       for (const auto& f : c.frames)

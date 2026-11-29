@@ -22,6 +22,7 @@
 #include <functional>
 #include <optional>
 #include <map>
+#include <string>
 #include <vector>
 
 #include "competition/derby.h"
@@ -219,6 +220,10 @@ struct World {
   std::array<int32_t, 24> renew_thr{};
   bool renew_thr_set = false;
   uint32_t date = 0;                               // today's date word
+  // EditData +0x1789474: the date of the last stop whose day status (FUN_14150D990) was 2 (FUN_1412F8E60 stores it after
+  // MatchSim_RunDay); the national duty window starts there. 0 = unknown (the window then reaches back to the year's start).
+  uint32_t duty_from = 0;
+  bool august_start = false;                       // EditData +0x1795D25 (the user league plays an August-May season)
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
   const Team* team_of(uint32_t handle) const;
@@ -522,6 +527,14 @@ void post_transfer_money(World& w, int32_t amount);
 
 void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport* report = nullptr,
              const MlOptions& opt = {});
+
+// FUN_14150D990's event loop in game kind 9 (EditData +0x17B5788 >= 0): the status (0, 1, 2) the calendar events of
+// w.events[day] give on `date`; the first event giving 2 ends the loop. `stored` is EditData +0x1789474. The user's
+// national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Events whose rule needs
+// state the World does not hold (0x28, 0x36, 0x37; 2 and 9 off the stored date) add to `issues` and give nothing.
+// Then the August-start flag turns 2 into 1. Without the match part (FUN_14151CC70: a user-club match today gives 2).
+int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bool august_start,
+                     std::vector<std::string>* issues = nullptr);
 
 // Season switch (probe 42 day 180 -> 181; call after run_day has reached 1 July). Exact from the data: loan returns, the
 // retirement set (+0x13C bit 26 flags), small state changes (morale, bits 4/5). Behaviour models: development (each

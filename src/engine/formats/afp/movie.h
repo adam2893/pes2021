@@ -48,9 +48,13 @@ struct Clip {                           // tag 0x79
   uint16_t id = 0;
   uint32_t frame_count = 0;
   struct Frame { uint16_t word = 0, first_child = 0; };   // word = 16 x children owned (confirmed)
-  struct Action { uint16_t frame = 0, offset = 0; };      // table 1: frame -> pre-A script offset (confirmed layout)
+  // Table 1: frame labels (frame, name-blob offset of the label). Every one of the 7,296 clip and 490 root entries is a
+  // string start in the decoded name blob, and the names are timeline labels (topMenu_wait, footer_fadeIn,
+  // scroll_0_1, ...): confirmed 2026-11-29 (replaces the night-2 reading "action script offsets"). Frames are 0-based
+  // (9 labels at frame 0).
+  struct Label { uint16_t frame = 0, offset = 0; std::string name; };
   std::vector<Frame> frames;
-  std::vector<Action> actions;
+  std::vector<Label> labels;
   struct Child { uint32_t tag = 0; std::span<const uint8_t> payload; };
   std::vector<Child> children;          // 0x7f and 0x80 tags
 };

@@ -4,8 +4,8 @@
 // bits 4/6/17 shared-word rule; the night-1 table missed 481), 57,510 carry bit 18 and/or 19 with the five pinned
 // combinations; 805 movies, root frame count == max root B in 800; 1,935 bit-21 markers; every clip's display list
 // builds at every frame; every GE2D shape decodes; 2,740 0x83 names resolve; every clip frame (113,029) and root
-// frame (6,525, pre-A table) has word == 16 x the tags it owns; 7,296 clip and 490 root action entries lie in range
-// (frame < frame count, offset 4-aligned in [0x40, A)). Nothing is written out.
+// frame (6,525, pre-A table) has word == 16 x the tags it owns; the 7,296 clip and 490 root table-1 entries are frame
+// labels: frame < frame count and the offset is a string start in the name blob (9 labels at frame 0). Nothing is written out.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -21,7 +21,7 @@ int main() {
   namespace afp = pes::afp;
   long cmds = 0, exact = 0, b1819 = 0, both = 0, only18 = 0, only19 = 0, size19 = 0, b9_18 = 0, errors = 0;
   long colour_no3 = 0, b21 = 0, movies = 0, root_eq = 0, shapes = 0, lists = 0, names = 0, names_ok = 0;
-  long frames = 0, frames_ok = 0, root_frames = 0, root_ok = 0, root_actions = 0, root_actions_ok = 0, clip_actions = 0, clip_actions_ok = 0;
+  long frames = 0, frames_ok = 0, root_frames = 0, root_ok = 0, root_labels = 0, root_labels_ok = 0, clip_labels = 0, clip_labels_ok = 0, at0 = 0;
   auto owned = [](const afp::Clip& c, long& n, long& ok) {   // frame word == 16 x tags the frame owns (definitions included at the root)
     for (size_t g = 0; g < c.frames.size(); ++g) {
       const size_t lo = c.frames[g].first_child, hi = g + 1 < c.frames.size() ? c.frames[g + 1].first_child : c.children.size();
@@ -47,11 +47,11 @@ int main() {
           root_eq += t.root_frames == maxb;
           for (const auto& [id, n] : t.char_names) { ++names; names_ok += !n.empty(); }
           owned(t.root_clip, root_frames, root_ok);
-          for (const auto& x : t.root_clip.actions) { ++root_actions; root_actions_ok += x.frame < t.root_frames && x.offset >= 0x40 && x.offset < m.tag_begin && x.offset % 4 == 0; }
+          for (const auto& x : t.root_clip.labels) { ++root_labels; root_labels_ok += x.frame < t.root_frames && !x.name.empty(); at0 += x.frame == 0; }
           for (uint32_t f = 0; f < t.root_clip.frames.size(); ++f) { afp::display_list(t.root_clip, f); ++lists; }
           for (const auto& [id, c] : t.clips) {
             owned(c, frames, frames_ok);
-            for (const auto& x : c.actions) { ++clip_actions; clip_actions_ok += x.frame < c.frames.size() && x.offset >= 0x40 && x.offset < m.tag_begin && x.offset % 4 == 0; }
+            for (const auto& x : c.labels) { ++clip_labels; clip_labels_ok += x.frame < c.frames.size() && !x.name.empty(); at0 += x.frame == 0; }
             for (const auto& ch : c.children) {
               if (ch.tag != 0x7f) continue;
               ++cmds;
@@ -78,12 +78,12 @@ int main() {
               b1819, both, only18, only19, size19, b9_18, colour_no3, b21);
   std::printf("display lists %ld; shapes %ld; 0x83 names %ld resolved %ld\n", lists, shapes, names, names_ok);
   std::printf("frame word == 16 x owned tags: clips %ld of %ld, root %ld of %ld\n", frames_ok, frames, root_ok, root_frames);
-  std::printf("action entries in range: clips %ld of %ld, root %ld of %ld\n", clip_actions_ok, clip_actions, root_actions_ok, root_actions);
+  std::printf("labels resolved: clips %ld of %ld, root %ld of %ld; at frame 0: %ld\n", clip_labels_ok, clip_labels, root_labels_ok, root_labels, at0);
   const bool ok = errors == 0 && cmds == 262898 && exact == cmds && b1819 == 57510 && both == 37224 && only18 == 11110 &&
                   only19 == 9176 && size19 == 8681 && b9_18 == 524 && movies == 805 && root_eq == 800 && b21 == 1935 &&
                   names == 2740 && names_ok == 2740 && colour_no3 == 0 && frames == 113029 && frames_ok == frames &&
-                  root_frames == 6525 && root_ok == root_frames && clip_actions == 7296 && clip_actions_ok == clip_actions &&
-                  root_actions == 490 && root_actions_ok == root_actions;
+                  root_frames == 6525 && root_ok == root_frames && clip_labels == 7296 && clip_labels_ok == clip_labels &&
+                  root_labels == 490 && root_labels_ok == root_labels && at0 == 9;
   std::printf("afp movie golden: %s\n", ok ? "ok" : "FAILED");
   return ok ? 0 : 1;
 }

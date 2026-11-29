@@ -1,10 +1,11 @@
 // Synthetic tests (no game data): AFP 0x7f command parsing (field order, Q10/Q15, shared word, bit 3), display list
-// place/modify/lifetime, and the WFNT text blitter (bearing, advance, UTF-8, missing glyphs, clipping).
+// place/modify/lifetime, the label-stop segment rule, and the WFNT text blitter (bearing, advance, UTF-8, missing glyphs, clipping).
 #include <cstdio>
 #include <vector>
 
 #include "formats/afp/movie.h"
 #include "formats/wfnt/wfnt.h"
+#include "ui/compositor.h"
 #include "ui/text.h"
 
 using Buf = std::vector<uint8_t>;
@@ -56,6 +57,17 @@ int main() {
   auto d1 = afp::display_list(clip, 1);
   CHECK(d1.size() == 1 && d1[1].state.x == 10 && d1[1].state.y == 20 && d1[1].state.mul[3] == 255 && d1[1].state.add[1] == 0x20);
   CHECK(afp::display_list(clip, 2).size() == 1 && afp::display_list(clip, 3).empty() && afp::display_list(clip, 9).empty());
+
+  // Label stops: a 10-frame clip with labels "in" at 1 and "wait" at 6 (stop scripts at frames 0, 5 and 9).
+  afp::Clip lc;
+  lc.frames.resize(10);
+  lc.labels = {{1, 0, "in"}, {6, 0, "wait"}};
+  using pes::ui::label_segment_frame;
+  CHECK(label_segment_frame(lc, 0, {}) == 0 && label_segment_frame(lc, 7, {}) == 0);          // frame 0's segment holds
+  CHECK(label_segment_frame(lc, 0, {"in"}) == 1 && label_segment_frame(lc, 3, {"in"}) == 4);
+  CHECK(label_segment_frame(lc, 50, {"in"}) == 5);                                              // held before "wait"
+  CHECK(label_segment_frame(lc, 2, {"wait"}) == 8 && label_segment_frame(lc, 50, {"wait"}) == 9);
+  CHECK(label_segment_frame(lc, 50, {"other", "wait", "in"}) == 5);                             // the clip's first listed label
 
   // Text: "A" + U+00E9 + 'B' (missing) + invalid byte, white opaque, origin x 0, baseline 4, into 8 x 6.
   pes::wfnt::Font f(font_blob());

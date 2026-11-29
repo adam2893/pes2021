@@ -223,9 +223,9 @@ List assoc_filter(const Ctx& c, const List& l, int k) {
   return out;
 }
 
-// Competition_Season_SortRelatedByValue (0x14152D840, a thunk into relocated code that is not read): an exchange sort, descending by a per-club
-// value of the ranking table. shortcut: the value is taken as the club rank (so descending puts the best club last, where the builder
-// takes from); clubs without a ranking entry count as 0xFFFFFFFF. Checked by the six probes' AFC lists only.
+// Competition_Season_SortRelatedByValue (0x14152D840 -> the relocated ordinary body 0x144ADF700, read 2026-11-29): an exchange sort, swapping
+// when value(i) < value(j), value = the club-ranking entry's +4 word (equal to the position, 1 = best, on all 555 entries of probes 38, 40
+// and 62), 0xFFFFFFFF without an entry; so the best club ends last, where the builder takes from.
 void sort_related(const Ctx& c, List& l) {
   for (size_t i = 0; i < l.size(); ++i)
     for (size_t j = i + 1; j < l.size(); ++j)

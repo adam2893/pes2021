@@ -57,6 +57,7 @@ struct DateRegulation {
   uint32_t mode = 2;      // record +0x300 >> 29 (not mapped to the file)
   uint32_t teams = 0;     // record +0x308 bits 16-22 (= +0x30a & 0x7f, the team count; matches the RTE lines)
   uint32_t period = 0;    // record +0x308 bits 23-28 (file bit 108, FINDINGS); 12 or 13..15 select a list
+  uint32_t legs = 0;      // record +0x308 >> 29 & 7 (cases 10 and 16: 2 = home and away, 1 = single round)
 };
 
 // The game's static tables for one date-switch case (read from the exe by the caller).

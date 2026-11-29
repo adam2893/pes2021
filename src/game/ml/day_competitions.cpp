@@ -909,6 +909,20 @@ void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
       block(Block::Filing, 36, [&] { build_wc_qualifiers(w, t, ny, rng); });
   }
 
+  // Include keys 12 (regs 0x2C, 0x68 and their groups; 0x2E left out, see season_build.h) and 13 (reg 0x29, six groups): the same
+  // step on day 216 = 5 August of the years whose low 2 bits equal their event's (key 12: 2019 -> 2023, 2027 ...; key 13 with the
+  // loader's bump: 2020 -> 2020, 2024 ...), in event-table order after key 11 (build_include_key; key 13 equals probe 38's 2020 result).
+  for (const int key : {12, 13}) {
+    const int ey = include_key_event_year(t, key);
+    const int master = key == 13 ? 41 : 44;
+    if (ey < 0 || !t.include_regs.count(key)) continue;
+    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
+    const int ny = int(nd & 0xFFFF);
+    const int64_t d5 = day_number(make_date(ny, 8, 5));
+    if (((ny ^ ey) & 3) == 0 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(master))
+      block(Block::Filing, uint32_t(master), [&] { build_include_key(w, t, key, ny, rng); });
+  }
+
   // World Cup group stage (reg 34, children (k << 10) | 34): season event 10 (day 216 = 5 August, year low bits 1: 2021, 2025 ...)
   // runs FUN_14135D830 (0x14135D830, read): the first N of every child group of regs 36 to 40 (N = child +0x304 bits 20-23)
   // goes to DrawByRegulation(0x22) = Competition_WorldCup_Draw 0x14155B160 (ported: pes::competition::draw_world_cup) and

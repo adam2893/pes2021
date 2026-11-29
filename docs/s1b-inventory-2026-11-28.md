@@ -31,6 +31,17 @@ Rule: fix the earliest divergence of the daily generator chain first; never comp
 
 None of the eleven captured careers (probes 62, 62b, 62e-62l) reaches R1-R5, R7-R9 (no constructor issue raised).
 
+## S1b open obligations from merged corrections (tracked)
+
+| id | from | obligation | status | needed to close |
+|---|---|---|---|---|
+| S1b-O1 | C21 (merged 2026-11-29, baseline C4) | reg 0x2E (key 12) gets no list: DrawByRegulation sends it to Competition_Season_DrawPots, whose inputs on this path are not read | open | read DrawPots on this path; VM queue item 11 |
+| S1b-O2 | C21 | the tournaments' knockout regs 42, 43, 45 are freed by the key 12/13 step and never refilled | open (unchecked) | read the refill path; VM queue item 11 |
+| S1b-O3 | C21 | key 12 (regs 0x2C, 0x68) is **probable**: in no capture | open | VM queue item 11 |
+| S1b-O4 | C21 | key 13's year assumes the table was loaded in 2020 or 2021 (the loader bump) | open | the bump's runtime-global condition |
+| S1b-O5 | U3 (merged 2026-11-29, baseline C4) | FUN_1414C0430's per-player test in NationalTeam_DutyStamina not read; user assumed to hold no national-team job | open | read 0x1414C0430 |
+| S1b-O6 | U3 | per-step stamina residuals: class A (50 national + 50 user: user match not simulated by the check) explained; class B (8 CPU + 4 national, edit38_3 user-match opponent: played set from the presentation block) | B blocked | probe 67 |
+
 ## 0. Relocated-body status of every relocated address named below
 
 | address | role | listed ordinary? |
@@ -102,12 +113,12 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | C13 | competition lib | group builder not read (0x1413F3C30 / 0x1413F40F0) | unknown | read | P28 | - | SH fixtures.h:95 |
 | C14 | competition lib | knockout draw places from input order, not live group standings | yes (draw inputs) | needs simulated groups | PT knockout_draw (4 of 4 probes 24, 28) | knockouts replay | SH knockout_draw.h:29 |
 | C15 | competition lib | reg106 pick: eligibility taken true; user-league kind-5 branch | unknown | `FUN_1415774C0` (relocated status unknown) | P28 | oracle if listed | SH reg106_pick.h:8 |
-| C16 | competition lib | `draw_reg69_pool`: record walk and short-pool filler 0x1413624C0 not ported | yes | read | PT | - | PT |
+| C16 | competition lib | **closed 2026-11-29**: record walk and short-pool filler 0x1413624C0 ported (oracle-exact 4 of 4; gates identical to C3) | yes | read | PT | - | PT |
 | C17 | competition lib | group_draw super cup without champion (P2) | no | - | - | - | SH group_draw.h:40 |
 | C18 | competition lib | fixtures override lists, double byes, final rules; 16-entry/13000 overflow; tables >= 300 | no | P2 for ML | P28 | - | SH fixtures.h:89, 117, 136 |
 | C19 | competition lib | league_order: only xorshift path; pre-sorts; team-rating key from caller | yes (other-mode RNG) | P2 for ML | P28 | - | SH league_order.h:35, 52, 63, 72 |
 | C20 | competition lib | `order_user_league`: related-list sort is a hook; rival from exe pair table | no | PT behavioural | two captures | - | PT |
-| C21 | day comps | `day_world_cup` key 11 only; keys 12, 13 (regs 0x2c, 0x2e, 0x68, 0x29) not ported | yes | read | PT | - | PT competition.tsv |
+| C21 | day comps | keys 12, 13: **merged 2026-11-29 (baseline C4)**; key 13 equal to probe 38 2020 build; reg 0x2E draw path and knockout regs 42, 43, 45 open | yes | read | PT | - | PT competition.tsv |
 | C22 | WC qualifiers | `build_wc_qualifiers`: order inside a pot is a draw of our generator (5 Aug 2020 step in no capture) | yes | missing capture | PT; `ml_wc_qual_test` | capture | PT |
 | C23 | WC qualifiers | `wc_qualifier_entrants` regs 36-40 only; club-rank and value branches not ported | no | - | PT | - | PT |
 | C24 | Italy playoff | bracket and records not built | no | - | PT; AU | - | PT |

@@ -376,6 +376,22 @@ static void replay_pot_draws(const char* data) {
 }
 
 int main() {
+  {  // fill_short_list: duplicates dropped, best value (lowest position) taken first, listed clubs skipped, stops at n
+    Vec out = {7};
+    const Vec cand = {5, 7, 9, 5, 3, 8};
+    const std::map<uint32_t, uint32_t> pos = {{3, 4}, {5, 1}, {7, 2}, {9, 3}};  // 8: no ranking entry (0xFFFFFFFF, last)
+    auto value = [&](uint32_t h) { const auto it = pos.find(h); return it == pos.end() ? 0xFFFFFFFFu : it->second; };
+    CHECK(fill_short_list(out, 4, cand, value) && out == (Vec{7, 5, 9, 3}));
+    Vec all;
+    CHECK(!fill_short_list(all, 9, cand, value) && all == (Vec{5, 7, 9, 3, 8}));
+  }
+  {  // draw_reg69_pool's record walk: a listed record does not stop it; the next record with the same id is taken
+    Xorshift128 rng;
+    rng.s = {1, 2, 3, 4};
+    const Vec records = {(1u << 14) | 1, (2u << 14) | 2, (2u << 14) | 3};
+    const Vec out = draw_reg69_pool({(2u << 14) | 2, (2u << 14) | 2}, 0xFFFFFFFFu, 4, rng, {}, &records);
+    CHECK(out.size() == 2 && std::count(out.begin(), out.end(), (2u << 14) | 2) == 1 && std::count(out.begin(), out.end(), (2u << 14) | 3) == 1);
+  }
   std::ifstream f(std::string(SOURCE_DIR) + "/tests/behaviour/competition/shuffle_2026-11-04.txt");
   CHECK(f.good());
   Vec in, out;

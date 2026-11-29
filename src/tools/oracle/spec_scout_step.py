@@ -83,6 +83,7 @@ def powf_square(e: Emu):
 
 
 POWF_CALLS = [0]
+PTRACE: list[str] = []
 TEAMS: dict[int, int] = {}
 
 
@@ -105,11 +106,16 @@ def run(exe: str, d: str, s: dict, tag: str) -> bool:
     g = e.synthetic('generator', 16)
     e.define(g, struct.pack('<4I', *s['rng_in']), 'generator words', 'run66.log B66_RNG at step %d entry' % n)
     e.define(RNG_GLOBAL, struct.pack('<Q', g), 'generator pointer', 'Random_Xorshift128_Next reads [0x1437066A8] (disassembly)')
+    pf = f
+    if 'plan' not in s and os.environ.get('SCOUT_PLAN_FROM'):  # 'dir tag n': another capture's plan (same save), stated substitution
+        pd, pt, pn = os.environ['SCOUT_PLAN_FROM'].split()
+        s['plan'] = parse_log(os.path.join(pd, 'run%s.log' % pt), pt)[int(pn)]['plan']
+        pf = lambda kind: os.path.join(pd, '%s%s_%s%s.bin' % (kind[0], pt, pn, kind[1]))
     if 'plan' in s:
         src, a0, a1, b0, b1 = s['plan']
-        e.load('club plan header', src, open(f(('plan', '')), 'rb').read())
-        e.load('club plan vector A', a0, open(f(('vecA', '')), 'rb').read())
-        e.load('club plan vector B', b0, open(f(('vecB', '')), 'rb').read())
+        e.load('club plan header', src, open(pf(('plan', '')), 'rb').read())
+        e.load('club plan vector A', a0, open(pf(('vecA', '')), 'rb').read())
+        e.load('club plan vector B', b0, open(pf(('vecB', '')), 'rb').read())
         from unicorn.x86_const import UC_X86_REG_RIP
         def plan_copy(em, src=src):  # FUN_140EE1920 -> tail jump into FUN_140EE1040(out = rcx, src)
             TEAMS[em.reg('rdx') & 0xFFFFFFFF] = TEAMS.get(em.reg('rdx') & 0xFFFFFFFF, 0) + 1
@@ -125,6 +131,27 @@ def run(exe: str, d: str, s: dict, tag: str) -> bool:
     thr = struct.unpack('<i', edit[0x16ECBF4:0x16ECBF8])[0]
     e.on(0x140F1F6DE, lambda em: vals.append(['c5705c0=%d' % (em.reg('rax') & 0xFFFFFFFF)]))
     e.on(0x140F1F6F7, lambda em: vals[-1].append('value=%d thr=%d' % (struct.unpack('<i', struct.pack('<I', em.reg('rax') & 0xFFFFFFFF))[0], thr)))
+    def wage(em):
+        from unicorn.x86_const import UC_X86_REG_R13
+        r13 = em.mu.reg_read(UC_X86_REG_R13); head = struct.unpack('<i', em.read(em.reg('rsp') + 0x60, 4))[0]
+        w = struct.unpack('<i', em.read(r13 + 0x15C, 4))[0]
+        vals[-1].append('headroom=%d wage15c=%d ref=%016x' % (head, w, struct.unpack('<Q', em.read(r13 + 0x2C, 8))[0]))
+    e.on(0x140F1F703, wage)
+    if os.environ.get('SCOUT_PTRACE'):  # the same per-player lines as probe 66e (P1 loop head, P2 Lineup_CriterionC1, P3 FUN_1415705C0)
+        from unicorn.x86_const import UC_X86_REG_R13
+        cur = [0]
+        def p1(em):
+            r = em.mu.reg_read(UC_X86_REG_R13); cur[0] = struct.unpack('<Q', em.read(r + 0x2C, 8))[0]
+            PTRACE.append('P1 ref=%016x f13c=%08x f14a=%02x f150=%02x f160=%08x' % (cur[0], struct.unpack('<I', em.read(r + 0x13C, 4))[0], em.read(r + 0x14A, 1)[0], em.read(r + 0x150, 1)[0], struct.unpack('<I', em.read(r + 0x160, 4))[0]))
+        e.on(0x140F1F418, p1)
+        def refnow(em):
+            return struct.unpack('<Q', em.read(em.mu.reg_read(UC_X86_REG_R13) + 0x2C, 8))[0]
+        from unicorn.x86_const import UC_X86_REG_RDX
+        e.on(0x140F1F361, lambda em: PTRACE.append('C4F0IN ref=%016x date=%08x' % (refnow(em), struct.unpack('<I', em.read(em.mu.reg_read(UC_X86_REG_RDX), 4))[0])))
+        e.on(0x140F1F366, lambda em: PTRACE.append('C4F0 ref=%016x eax=%x' % (refnow(em), em.reg('rax') & 0xFFFFFFFF)))
+        e.on(0x140F1F40F, lambda em: PTRACE.append('TIER ref=%016x eax=%x' % (refnow(em), em.reg('rax') & 0xFFFFFFFF)))
+        e.on(0x140F1F4B8, lambda em: PTRACE.append('P2 ref=%016x eax=%x' % (cur[0], em.reg('rax') & 0xFFFFFFFF)))
+        e.on(0x140F1F6DE, lambda em: PTRACE.append('P3 ref=%016x eax=%x' % (cur[0], em.reg('rax') & 0xFFFFFFFF)))
     e.on(0x140F1F720, lambda em: vals[-1].append('PUSH %016x' % struct.unpack('<Q', em.read(em.reg('rdx'), 8))[0]))
     if os.environ.get('SCOUT_DIAG'):  # diagnostic only (never a comparison): stub the Agent-component reads to find the next blocker
         e.replace(0x140EE1920, lambda em: em.write(em.reg('rcx'), bytes(0x1B0)))
@@ -146,6 +173,8 @@ def run(exe: str, d: str, s: dict, tag: str) -> bool:
         for k, row in enumerate(vals): print('   V', k, row)
         for k, (ret, st) in enumerate(seq): print('   E %3d ret %x state %s' % (k, ret, ' '.join('%08x' % x for x in st)))
         for k, (kind, site) in enumerate(s['draws']): print('   L %3d %s %x' % (k, kind, site))
+    if os.environ.get('SCOUT_PTRACE'):
+        open(os.environ['SCOUT_PTRACE'] + '_%d.txt' % n, 'w').write('\n'.join(PTRACE) + '\n'); PTRACE.clear()
     print('  FUN_140EE1920 calls by team:', {'%x' % k: v for k, v in TEAMS.items()}); TEAMS.clear()
     print('  powf(x, 2) calls modelled: %d' % POWF_CALLS[0]); POWF_CALLS[0] = 0
     diff = [i for i in range(len(want)) if got[i] != want[i]]

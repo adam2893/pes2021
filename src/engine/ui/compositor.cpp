@@ -40,7 +40,9 @@ class Renderer {
 
   void run(const Mat& base, const Cx& cx, uint32_t frame) {
     const uint32_t f = local_frame(tl_.root_clip, frame);
-    for (const auto& [dp, p] : afp::display_list(tl_.root_clip, f)) draw(p.state, base, cx, child_age(frame, f, p.born), 0);
+    // A movie's own root placements are never slot targets: a slot movie's root instance carries the slot's name
+    // (topModeSelectDMM_topMenuIcon's root clip is named topMenuIcon), so binding it would nest the movie into itself.
+    for (const auto& [dp, p] : afp::display_list(tl_.root_clip, f)) draw(p.state, base, cx, child_age(frame, f, p.born), 0, false);
   }
 
  private:
@@ -62,14 +64,17 @@ class Renderer {
     return opt_.loop ? age % n : std::min(age, n - 1);
   }
 
-  void draw(const afp::Command& s, const Mat& pm, const Cx& pc, uint32_t age, int depth) {
+  void draw(const afp::Command& s, const Mat& pm, const Cx& pc, uint32_t age, int depth, bool slot_ok = true) {
     if (!s.place() && !s.char_id) return;
     const Mat m = mul(pm, of(s));
     const Cx cx = mul(pc, s);
-    if (s.has(5) && nesting_ < 8) {
+    if (slot_ok && s.has(5) && nesting_ < 8) {
       if (auto sl = opt_.slots.find(tl_.name_at(s.name_off)); sl != opt_.slots.end()) {
         // shortcut: the slot movie is drawn at its natural size at the instance origin (instance scale and skew
         // dropped; they equal movie size / 100 on every slot checked); upgrade when the C++ slot code is read.
+        // Origin (probable, 2026-11-29): the placeholder is a 100 x 100 quad at 0..100 scaled to the movie size, and the
+        // movie's root placement maps its stage [-W,0] x [-H,0] onto [0,W] x [0,H], so both cover the same rectangle
+        // (topMenuIcon: instance (0,0) x 1.26, root (126,126); alertIcon: (18,42) x 0.18, root (-6,-6) on an 18 x 18 stage).
         // The placeholder's own colour transform is dropped too (guess: the placeholder rects are authored with
         // alpha 0 to stay invisible, e.g. every topMenuIcon instance, so inheriting it hides the attached movie).
         const Slot& d = sl->second;

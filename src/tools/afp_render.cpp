@@ -3,6 +3,7 @@
 //          --layer <pkg path>:<movie>[:<ext pkg path>,...][@x,y] ...   (composited in order, top-left at x,y stage px)
 //          --text <font pkg path>:<x>:<baseline>:<RRGGBBAA>:<utf-8 string> ...
 //          --slot <instance name>=<pkg path>:<movie>[:<ext pkg path>,...] ...   (movie drawn in place of the named instance)
+//        afp_render --labels <pkg path>:<movie>   (lists every clip: id, frames, labels with frame and the 0x83 name of the clip)
 // Files are read from dt11_x64.cpk, else dt00_x64.cpk, under $PES_DATA.
 #include <zlib.h>
 
@@ -85,6 +86,27 @@ int main(int argc, char** argv) {
   if (argc < 2 || !data) { std::fprintf(stderr, "usage: see source header; needs PES_DATA\n"); return 2; }
   try {
     for (const char* cn : {"dt11_x64", "dt00_x64"}) g_cpk.push_back(pes::cpk::Archive::open(std::string(data) + "/" + cn + ".cpk"));
+    if (std::string(argv[1]) == "--labels" && argc == 3) {
+      const auto parts = split(argv[2], ':', 2);
+      const afp::Package pk = load_package(parts.at(0));
+      for (const auto& m : pk.movies) {
+        if (m.name != parts.at(1)) continue;
+        const auto tl = afp::load_timeline(pk, m);
+        auto dump = [&](const char* who, const afp::Clip& c) {
+          std::printf("%s frames %zu", who, c.frames.size());
+          for (const auto& l : c.labels) std::printf(" %u:%s", l.frame, l.name.c_str());
+          std::printf("\n");
+        };
+        dump("root", tl.root_clip);
+        for (const auto& [id, c] : tl.clips) {
+          const auto nm = tl.char_names.find(id);
+          const std::string who = "clip " + std::to_string(id) + " " + (nm == tl.char_names.end() ? std::string("-") : nm->second);
+          dump(who.c_str(), c);
+        }
+        return 0;
+      }
+      throw std::runtime_error("movie not found: " + parts.at(1));
+    }
     pes::ui::RenderOptions opt;
     int W = 1920, H = 1080;
     uint32_t bg = 0x000000FF;

@@ -15,6 +15,7 @@
 #include "ml/ml_day_internal.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/regulation_queries.h"
 
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
@@ -103,6 +104,25 @@ int main() {
     CHECK(std::abs(double(game_new) - mean) <= 3 * sd);
   } else {
     std::printf("probe 45 files missing: 31 December roll not checked\n");
+  }
+  if (std::getenv("RF_P42")) {  // diagnostic: probe 42's 30 June (edit42_7) flagged records against their 1 July fate (edit42_8)
+    const auto e7 = slurp(std::string(priv) + "/probe42/edit42_7.bin"), e8 = slurp(std::string(priv) + "/probe42/edit42_8.bin");
+    const auto w7 = pes::platform::load_ml_world(e7), w8 = pes::platform::load_ml_world(e8);
+    const auto* u = w7.user_team();
+    const bool uicc = u && pes::ml::icc_eligible(w7, tab, u->handle);
+    size_t tab42[2][3][2] = {};  // [icc][month 8 / 1 / other or free][replaced]
+    for (size_t i = 0; i < w7.players.size() && i < w8.players.size(); ++i) {
+      const auto& p = w7.players[i];
+      if (!w7.dev[i].present || !(p.w13c >> 26 & 1)) continue;
+      const bool club = p.team0 != 0xFFFFFFFFu && w7.team_of(p.team0);
+      const int icc = club ? int(pes::ml::icc_eligible(w7, tab, p.team0)) : int(uicc);
+      const int m = !club ? 2 : p.contract_month == 8 ? 0 : p.contract_month == 1 ? 1 : 2;
+      const bool replaced = w8.players[i].age == 16 && p.age != 16;
+      ++tab42[icc][m][replaced];
+    }
+    for (int a = 0; a < 2; ++a)
+      for (int m = 0; m < 3; ++m)
+        std::printf("p42 icc %d month %s: kept %zu, replaced %zu\n", a, m == 0 ? "8" : m == 1 ? "1" : "other/free", tab42[a][m][0], tab42[a][m][1]);
   }
   std::printf(fails ? "FAILED\n" : "retire_flag ok\n");
   return fails ? 1 : 0;

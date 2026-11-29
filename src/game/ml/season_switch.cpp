@@ -19,6 +19,7 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
 #include "competition/knockout_draw.h"
@@ -168,12 +169,22 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   // the mode 1 lineup repair runs). Probe 42's switch day: the 775 departures run before the first deal removal (then 43 deal removals,
   // 10 youth departures, 1,413 deal removals). Only the removal moves here; who is replaced and who is left as a free record is decided
   // after the build (run_season_switch_post), which sees the departed players at the clubs they left (rep.departed). No draws.
-  // shortcut: the set is the decision's flag rule (flag, and month 8 once the 30 June winter roll has run); the game posts for every
-  // flagged record, and how its month-1 winter flags stay out of the summer departures is not read.
+  // The 30 June call is Retirement_PostPlayerLeaves(1) (event 0xF): only records whose Competition_Team_IccEligible (of team slot 0, the
+  // user club's when it is invalid) is 1 (read 2026-11-29, 0x140FD10D0), so the other clubs' players flagged by the 30 June roll stay
+  // for their 31 December departure. Without the 30 June roll in the world (synthetic) every flagged record leaves.
+  {
+    const Team* ut = w.user_team();
+    const bool user_icc = ut && icc_eligible(w, t, ut->handle);
+    rep.summer_gate.assign(n, 0);
+    for (uint32_t idx = 0; idx < n; ++idx)
+      if (w.dev[idx].present && (w.players[idx].w13c >> 26 & 1))
+        rep.summer_gate[idx] = club_of[idx] >= 0 ? icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle) : user_icc;
+  }
   if (const FlagMode fm = flag_mode(w, club_of); fm.flags)
     for (uint32_t idx = 0; idx < n; ++idx) {
       const Player& p = w.players[idx];
-      if (!w.dev[idx].present || club_of[idx] < 0 || !(p.w13c >> 26 & 1) || (fm.after_30_june && p.contract_month != 8)) continue;
+      if (!w.dev[idx].present || club_of[idx] < 0 || !(p.w13c >> 26 & 1)) continue;
+      if (fm.after_30_june && !rep.summer_gate[idx]) continue;
       rep.departed.push_back({idx, club_of[idx]});
       roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
       club_of[idx] = -1;
@@ -210,6 +221,14 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   const FlagMode fm = flag_mode(w, club_of);
   const bool flags = fm.flags, after_30_june = fm.after_30_june;
   std::vector<uint32_t> retirees, left;
+  // Retirement_PostPlayerLeaves(1)'s gate, taken before the build (rep.summer_gate; the build refiles the league lists IccEligible reads).
+  // Without it (the post part run alone) the club's IccEligible now, the user club's for a free record.
+  const Team* ut = w.user_team();
+  const bool user_icc = ut && icc_eligible(w, t, ut->handle);
+  auto summer_gate = [&](uint32_t idx) {
+    if (idx < rep.summer_gate.size()) return rep.summer_gate[idx] != 0;
+    return club_of[idx] >= 0 ? icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle) : user_icc;
+  };
   // Without flags the age model decides, weighted by rating (RetireScale: the game's flagged players are the lower-rated of their age; ours, calibrated).
   pes::team::RetireScale age_scale;
   if (!flags && t.rating.complete())
@@ -217,7 +236,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   for (uint32_t idx = 0; idx < n; ++idx) {
     if (!w.dev[idx].present) continue;
     const Player& p = w.players[idx];
-    bool retire = flags ? (p.w13c >> 26 & 1) && (!after_30_june || club_of[idx] < 0 || p.contract_month == 8)
+    bool retire = flags ? (p.w13c >> 26 & 1) && (!after_30_june || summer_gate(idx))
                         : club_of[idx] >= 0 && pes::team::retires(p.age, rng, p.age >= 27 && t.rating.complete() ? age_scale.of(p.age, rating_of(w, idx, t)) : 1.0);
     // Retirement_PostPlayerLeaves (0x140FD0F20, read) also posts the leave message for a record in state 3 (+0x13C & 0xF) of
     // age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players.

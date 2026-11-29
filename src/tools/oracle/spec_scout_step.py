@@ -8,7 +8,11 @@ owner +0x48), the generator object (pointer global 0x1437066A8, read by Random_X
 words, and the step is called with the logged (idx, mode). Next and Below run natively. Compared: the generator words and the
 Next count at the return against the log, and the three records against recs66_N_ret.bin.
 
-usage: spec_scout_step.py <exe> <probe66 out dir> [step ...]
+Probe 66c adds, per step, the Agent club plan the step copies (FUN_140EE1920 -> FUN_140EE1040 from one source object): the 0x1B0
+header (plan66c_N.bin at the logged src) and its vectors A and B (vecA66c_N.bin, vecB66c_N.bin at their logged addresses; B holds
+pointers into A only). FUN_140EE1920 is entered as a tail jump to FUN_140EE1040(out, src): the copy itself runs natively.
+
+usage: spec_scout_step.py <exe> <probe out dir> <tag: 66 | 66c> [step ...]
 """
 from __future__ import annotations
 
@@ -37,9 +41,14 @@ def qsort_desc_u32(e: Emu):
 EDIT_BASE = 0x7FF4DA380010  # arbitrary: the step reaches EditData only through owner +0x48
 
 
-def parse_log(path: str) -> dict[int, dict]:
+def parse_log(path: str, tag: str) -> dict[int, dict]:
     steps, cur, last = {}, None, None
+    T = 'B' + tag.upper()
     for line in open(path, errors='replace').read().replace('\r', '').split('\n'):
+        line = line.replace(T + ' ', 'B66 ').replace(T + '_RNG', 'B66_RNG')
+        m = re.match(r'PLAN n=(\d+) k=\d+ src=(\w+) A=(\w+)\.\.(\w+) B=(\w+)\.\.(\w+)', line)
+        if m and int(m[1]) in steps and 'plan' not in steps[int(m[1])]:
+            steps[int(m[1])]['plan'] = tuple(int(x, 16) for x in m.groups()[1:]); continue
         m = re.match(r'B66 Step_entry n=(\d+) idx=(\d+) mode=(\d+) date=(\w+) comp=(\w+) recs=(\w+)', line)
         if m:
             cur = {'n': int(m[1]), 'idx': int(m[2]), 'mode': int(m[3]), 'comp': int(m[5], 16), 'recs': int(m[6], 16), 'draws': []}
@@ -54,15 +63,40 @@ def parse_log(path: str) -> dict[int, dict]:
     return steps
 
 
-def run(exe: str, d: str, s: dict) -> bool:
+def powf_square(e: Emu):
+    """powf(x, 2.0) only: x*x is exact in double (at most 48 significant bits), so one rounding to float is the correctly rounded
+    result; a square on a float rounding midpoint (where a non-exact pow could round the other way) is refused, as is any other y.
+    Checked indirectly: each step's generator state and records at the return must equal the capture."""
+    from unicorn.x86_const import UC_X86_REG_XMM0, UC_X86_REG_XMM1
+    import fractions
+    xb = e.mu.reg_read(UC_X86_REG_XMM0) & 0xFFFFFFFF
+    x = struct.unpack('<f', struct.pack('<I', xb))[0]
+    y = struct.unpack('<f', struct.pack('<I', e.mu.reg_read(UC_X86_REG_XMM1) & 0xFFFFFFFF))[0]
+    if y != 2.0: return False
+    sq = x * x  # exact in double
+    r = struct.unpack('<f', struct.pack('<f', sq))[0]
+    lo, hi = sorted((r, struct.unpack('<f', struct.pack('<I', struct.unpack('<I', struct.pack('<f', r))[0] + (1 if sq > r else -1)))[0]))
+    if fractions.Fraction(sq) == (fractions.Fraction(lo) + fractions.Fraction(hi)) / 2: return False
+    e.mu.reg_write(UC_X86_REG_XMM0, struct.unpack('<I', struct.pack('<f', r))[0])
+    POWF_CALLS[0] += 1
+    return None
+
+
+POWF_CALLS = [0]
+TEAMS: dict[int, int] = {}
+
+
+def run(exe: str, d: str, s: dict, tag: str) -> bool:
     n = s['n']
-    edit = open(os.path.join(d, 'edit66_%d.bin' % n), 'rb').read()
-    comp = open(os.path.join(d, 'comp66_%d.bin' % n), 'rb').read()
-    recs = open(os.path.join(d, 'recs66_%d.bin' % n), 'rb').read()
-    want = open(os.path.join(d, 'recs66_%d_ret.bin' % n), 'rb').read()
-    e = Emu(exe, footprint=False)
+    f = lambda kind: os.path.join(d, '%s%s_%d%s.bin' % (kind[0], tag, n, kind[1]))
+    edit, comp, recs = (open(f((k, '')), 'rb').read() for k in ('edit', 'comp', 'recs'))
+    if os.environ.get('SCOUT_THR'):  # diagnostic only: move the value threshold (EditData +0x16ECBF4)
+        edit = edit[:0x16ECBF4] + struct.pack('<i', int(os.environ['SCOUT_THR'])) + edit[0x16ECBF8:]
+    want = open(f(('recs', '_ret')), 'rb').read()
+    e = Emu(exe, footprint=bool(os.environ.get('SCOUT_FP')))
     e.replace_allocator()
     e.import_handlers['qsort'] = qsort_desc_u32
+    e.import_handlers['powf'] = powf_square
     map_editdata(e, Capture('probe66 step %d' % n, '', EDIT_BASE, 'arbitrary base (run66.log has no EditData address)'), edit)
     define_mode_manager(e)
     define_static_globals(e)
@@ -71,8 +105,27 @@ def run(exe: str, d: str, s: dict) -> bool:
     g = e.synthetic('generator', 16)
     e.define(g, struct.pack('<4I', *s['rng_in']), 'generator words', 'run66.log B66_RNG at step %d entry' % n)
     e.define(RNG_GLOBAL, struct.pack('<Q', g), 'generator pointer', 'Random_Xorshift128_Next reads [0x1437066A8] (disassembly)')
+    if 'plan' in s:
+        src, a0, a1, b0, b1 = s['plan']
+        e.load('club plan header', src, open(f(('plan', '')), 'rb').read())
+        e.load('club plan vector A', a0, open(f(('vecA', '')), 'rb').read())
+        e.load('club plan vector B', b0, open(f(('vecB', '')), 'rb').read())
+        from unicorn.x86_const import UC_X86_REG_RIP
+        def plan_copy(em, src=src):  # FUN_140EE1920 -> tail jump into FUN_140EE1040(out = rcx, src)
+            TEAMS[em.reg('rdx') & 0xFFFFFFFF] = TEAMS.get(em.reg('rdx') & 0xFFFFFFFF, 0) + 1
+            em.reg('rdx', src); em.mu.reg_write(UC_X86_REG_RIP, 0x140EE1040)
+        e.on(0x140EE1920, plan_copy)
     cnt = [0]
-    e.on(NEXT, lambda em: cnt.__setitem__(0, cnt[0] + 1))
+    seq = []
+    def on_next(em):
+        cnt[0] += 1
+        seq.append((struct.unpack('<Q', em.read(em.reg('rsp'), 8))[0], struct.unpack('<4I', em.read(g, 16))))
+    e.on(NEXT, on_next)
+    vals = []
+    thr = struct.unpack('<i', edit[0x16ECBF4:0x16ECBF8])[0]
+    e.on(0x140F1F6DE, lambda em: vals.append(['c5705c0=%d' % (em.reg('rax') & 0xFFFFFFFF)]))
+    e.on(0x140F1F6F7, lambda em: vals[-1].append('value=%d thr=%d' % (struct.unpack('<i', struct.pack('<I', em.reg('rax') & 0xFFFFFFFF))[0], thr)))
+    e.on(0x140F1F720, lambda em: vals[-1].append('PUSH %016x' % struct.unpack('<Q', em.read(em.reg('rdx'), 8))[0]))
     if os.environ.get('SCOUT_DIAG'):  # diagnostic only (never a comparison): stub the Agent-component reads to find the next blocker
         e.replace(0x140EE1920, lambda em: em.write(em.reg('rcx'), bytes(0x1B0)))
         e.replace(0x140EE1C40, lambda em: em.reg('rax', int(os.environ['SCOUT_DIAG'])))
@@ -83,10 +136,18 @@ def run(exe: str, d: str, s: dict) -> bool:
     b = e.alloc(16); e.write(b, struct.pack('<B', s['mode']))
     r = e.call(STEP, s['comp'], a, b, max_insns=400_000_000)
     if not r.ok:
-        print('step %d: stopped: %s' % (n, r.stop)); return False
+        print('step %d: stopped: %s; refused %s; return address %#x' % (n, r.stop, e.refused[-3:], struct.unpack('<Q', e.read(e.reg('rsp'), 8))[0])); return False
+    if os.environ.get('SCOUT_FP'):
+        print('  file .data reads:', sorted('%x' % a for a in r.footprint.file_data_reads)[:60])
     out = struct.unpack('<4I', e.read(g, 16))
     got = e.read(s['recs'], len(want))
     ok_rng, ok_rec = out == s['rng_out'], got == want
+    if os.environ.get('SCOUT_SEQ'):
+        for k, row in enumerate(vals): print('   V', k, row)
+        for k, (ret, st) in enumerate(seq): print('   E %3d ret %x state %s' % (k, ret, ' '.join('%08x' % x for x in st)))
+        for k, (kind, site) in enumerate(s['draws']): print('   L %3d %s %x' % (k, kind, site))
+    print('  FUN_140EE1920 calls by team:', {'%x' % k: v for k, v in TEAMS.items()}); TEAMS.clear()
+    print('  powf(x, 2) calls modelled: %d' % POWF_CALLS[0]); POWF_CALLS[0] = 0
     diff = [i for i in range(len(want)) if got[i] != want[i]]
     print('step %d idx %d mode %d: generator %s (%s vs %s), Next %d (log %d), records %s%s' % (
         n, s['idx'], s['mode'], 'equal' if ok_rng else 'DIFFERS', ' '.join('%08x' % x for x in out), ' '.join('%08x' % x for x in s['rng_out']),
@@ -95,10 +156,10 @@ def run(exe: str, d: str, s: dict) -> bool:
 
 
 def main() -> None:
-    exe, d = sys.argv[1], sys.argv[2]
-    steps = parse_log(os.path.join(d, 'run66.log'))
-    want = [int(x) for x in sys.argv[3:]] or sorted(steps)
-    ok = all([run(exe, d, steps[k]) for k in want])
+    exe, d, tag = sys.argv[1], sys.argv[2], sys.argv[3]
+    steps = parse_log(os.path.join(d, 'run%s.log' % tag), tag)
+    want = [int(x) for x in sys.argv[4:]] or sorted(steps)
+    ok = all([run(exe, d, steps[k], tag) for k in want])
     sys.exit(0 if ok else 1)
 
 

@@ -4,7 +4,14 @@ Last updated: 2026-11-29, end of a long session. Read this, then `CLAUDE.md`, th
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
-- Baseline: **C4** (`private-reference/remediation/*_c4*`; `gates.sh <tag>` compares against it). Changes that move C4 need user approval, with a gate diff and earliest-divergence attribution (`PES_AUDIT_STEPTRACE`).
+- Baseline: **C5** (2026-11-30, user approved: C4 + D4; `private-reference/remediation/*_c5*`, provenance in `PROVENANCE.txt`). Changes that move C5 need user approval, with a gate diff and earliest-divergence attribution.
+- Gates: `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. It defaults to the main tree, `build-opt` (-O2 -g, asserts on, ccache) and baseline c5. It builds, runs the full ctest without `audit_five_seasons` (the audit below is the same binary), runs the audit with the step trace (`steps5_<tag>.txt`) and compares metrics, log, state and steps. It prints the first diverging step.
+- Throughput (2026-11-30):
+  - build-opt is byte-identical to Debug on C4 and C5. The audit takes 34 s (Debug: about 427 s); the full ctest takes 235 s (Debug: 2,022 s).
+  - ccache is shared across worktrees (`base_dir` = repo root).
+  - Debug `build/` stays for debugging.
+  - Worktrees: `rebuild_names.sh` step 4 (Ghidra) fails on the `.claude` path. Run steps 1-3 plus `check_names.py` there, and the full script in the main tree after merging.
+  - Merge `origin/<branch>`, never the stale local `s1b-wip-*` ref (memory `merge-pushed-ref-not-local`).
 - master: pushed to `github.com/adam2893/pes2021` (verify with `git ls-remote origin master`).
 
 ## Work in progress (branches on the private remote)
@@ -42,24 +49,14 @@ Last updated: 2026-11-29, end of a long session. Read this, then `CLAUDE.md`, th
 - Probes run through scheduled tasks `pesprobeNN`, which can be recovered remotely (see memory `probe-vm-is-unraid`). The session starts and copies probes itself; the user only drives the game UI.
 - Queue: `docs/vm-capture-queue.md`. One combined session is planned at the end of the S1b offline reads.
 
-## In flight at session end (2026-11-29, latest)
-- **B4 / D4, resumed in worktree `.claude/worktrees/agent-ad764885393983d37`.** Branch `s1b-wip-d4` is at **84cb574**: master 53c4f76 merged into 94bdc18, pushed.
-  - Candidate fix for the free-pool drift (94bdc18, **unverified**):
-    - Cause found by the D4 agent: the audit harness hands the user club to the CPU (it clears `Team::user`), so the retirement roll's and Retirement_PostPlayerLeaves' fallback to the manager's club (EditData_FindTeamByKind kind 3) found no team.
-    - The fix adds `World::manager_club`, set in construct_world and editdata, and `detail::manager_team()`, used in season_switch and winter_switch.
-    - `World::manager_club` is not in the state baseline (`world_state.h`).
-  - A verification chain was started in that worktree:
-    - build (`-j2`);
-    - focused ctest `retire_flag|ml_season|ml_consistency|ml_day_replay|renewal|winter`;
-    - `sh private-scratch/gates.sh d4f`, the worktree audit compared with **C4** (outputs `private-scratch/audit5_d4f.{tsv,log}`, `state5_d4f.tsv`).
-    - If those outputs are missing or incomplete, rerun the chain: it may have stopped when this session ended.
-  - Acceptance:
-    - focused tests pass;
-    - retirements per summer near the game's 746-775 (C4: 735-821; before the fix 607-744);
-    - the free pool stays near C4's 1,148-1,256 instead of drifting up to about 1,560.
-    - C4 will move: attribute the earliest divergence (`PES_AUDIT_STEPTRACE`), write the gate diff, and ask the user for approval before merging.
-  - Then the rest of B4 (T10, D4 January moves, D5/D6, T7 map). `s1b-wip-b4` (057308c) holds a separate unbuilt `winter_switch.cpp` edit from the B4 agent. Diff it against `s1b-wip-d4` before reusing it.
-- The guide consistency update is committed (53c4f76): precedence, superseded markers, fidelity terms, S2 and ME scope in guide 18.2a.
+## In flight (2026-11-30)
+- **D4 merged as C5** (master dfed38d):
+  - Retirement_RollFlags is ported. The 30 June / 31 December departure gate is confirmed on probe 47 (670 of 670).
+  - Free-pool drift fixed: 1,131-1,282 (C4 1,148-1,256).
+  - Open: seasons 2-5 retire 807-851, against the first summer's 746-775 (no capture); flagged free records in winter (not read). See FINDINGS 2026-11-30.
+- Next in B4: T10 (Team_Squad_AddPlayer modes 3 and 1), the D4 January moves, D5/D6, the T7 map.
+  - `s1b-wip-b4` (057308c) holds an unbuilt `winter_switch.cpp` edit. Diff it against master before reusing it: D4 rewrote that file.
+- Unraid host (`ssh -i ~/.ssh/id_ed25519 root@100.79.94.128`) is allowed for derived material (CLAUDE.md). Only `/mnt/cache/pes2021-verify` (empty) exists there. The offload is not set up: build-opt removed the need. Touch nothing else on the server.
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

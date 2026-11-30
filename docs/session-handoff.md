@@ -119,6 +119,13 @@ Last updated: 2026-11-30, later (B4: T7a-T7c, T7d-1, T7d-2b done; next T7d-2c, t
   squads <= 35; no squad check on the CPU execution path. Leading hypothesis: our ClubPlan flags for squads >= 38 (process 3740 fires on a
   38-player club; probe 69 verified plans only up to 37). Next: read the ClubPlan build for entries past the slot table, or queue a VM capture of
   a 38+ club's plan. Then T7d-3 (gate diff vs C6, approval).
+- T7d-2c read (5bab7a4): layer lists are built only at setup and on the manager's job change (message 0x10C0018); probe 69's lists follow
+  post-26-June-2022 ranks with mid-list cursors (load-time rebuild with restored cursor/set suspected). Probe 70 queued (vm-capture-queue row 12):
+  layer state across a save/load, plans and processes of 37-40 squads, Team_Squad_AddPlayer at 40.
+- T7d-3 diagnostic (private-reference/t7/t7d3_report.md): earliest divergence STEP 50 = 2021-07-01 switch (expected). Option on vs game: summer
+  2021 free signings 60 (game 64); winter under-signed (free 12-35 vs ~87, perm 177-214 vs ~258); state-2 free agents accumulate (188 -> 459 vs
+  110-330). C6 stays the default (user 2026-11-30: no promotion). Next for T7d: the 1 January leavers' placement under the option (game 443 no-club
+  deals on 1 January 2023), then summer loans.
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

@@ -207,6 +207,7 @@ function	MLTransfer_LoanReturns_Run	0x140f17730	0x140f17730	48 89 4C 24 08 53 56
 function	TransferManager_ApplyLoanTerms	0x140f178d0	0x140f178d0	4C 89 44 24 18 57 48 83 EC 40 48 C7 44 24 28 FE FF FF FF
 function	MLTransfer_PhaseAfterMove	0x140f17a60	0x140f17a60	40 57 48 83 EC 20 48 8B 42 04 48 8B FA
 function	LineupContext_Construct	0x140f1aaf0	0x140f1aaf0	40 53 48 83 EC 20 48 8B D9 45 33 C0 B9 28 00 00 00
+function	ScoutComponent_HandleMessage	0x140f1c4a0	0x140f1c4a0	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 48 85 D2 74 ?? E8 ?? ?? ?? ??
 function	ScoutComponent_SinceTeamDate	0x140f1c4f0	0x140f1c4f0	48 83 EC 28 8B 05 ?? ?? ?? ?? 4C 8B C2
 function	Formation_GetTacticBlock	0x140f1c720	0x140f1c720	83 FA 03 73 ?? 48 63 C2 48 8D 14 80
 function	ScoutComponent_InitBlock	0x140f1c8f0	0x140f1c8f0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 48 8B D9 BF 03 00 00 00
@@ -313,6 +314,7 @@ function	PlayerSearch_Layer_Results	0x140f9adb0	0x140f9adb0	48 63 01 48 8D 14 80
 function	PlayerSearch_Layer_NextClubBatch	0x140f9add0	0x140f9add0	48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 56 41 57 48 83 EC 20 49 8B D8
 function	PlayerSearch_CreateLayerProcesses	0x140f9b000	0x140f9b000	40 55 56 57 41 56 41 57 48 8B EC 48 83 EC 30 48 C7 45 F0 FE FF FF FF 48 89 5C 24 70 44 8B FA
 function	PlayerSearch_BuildLayers	0x140f9bc70	0x140f9bc70	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 EC 20 48 8D A9 98 01 00 00
+function	PlayerSearch_Layer_Init	0x140f9c0a0	0x140f9c0a0	40 53 48 83 EC 20 48 8B D9 89 11 E8 ?? ?? ?? ??
 function	PlayerSearch_Index_RefreshIfDue	0x140f9c0f0	0x140f9c0f0	40 53 48 83 EC 20 48 8B D9 48 8D 4C 24 38 E8 ?? ?? ?? ?? 48 8B C8
 function	MLCreation_SortCoaches_Insertion	0x140fa8350	0x140fa8350	48 3B CA 0F 84 ?? ?? ?? ?? 48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 18 FF FF FF
 function	MLCreation_ShuffleCoaches	0x140fa8ea0	0x140fa8ea0	40 53 41 54 41 55 48 83 EC 30 48 8B C2 49 8B D8 48 2B C1 4C 8B E2 4C 8B E9 48 3D F8 02 00 00
@@ -373,6 +375,9 @@ function	OwnerReward_Pay	0x140fb62e0	0x140fb62e0	40 55 56 57 41 54 41 55 41 56 4
 function	OwnerReward_Evaluate	0x140fb64b0	0x140fb64b0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B F9
 function	OwnerReward_Step	0x140fb6b40	0x140fb6b40	40 53 48 83 EC 50 48 C7 44 24 20 FE FF FF FF 33 C0
 function	OwnerReward_Key	0x140fb6c00	0x140fb6c00	41 83 C9 FF 48 8D 05 ?? ?? ?? ?? 45 33 C0 66 90
+function	EventContractListener_ManagerJoins	0x140fb9470	0x140fb9470	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 17 FE FF FF FF
+function	EventContractListener_ManagerMoves	0x140fb9a60	0x140fb9a60	40 55 53 56 57 41 54 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 D7 FE FF FF FF
+function	EventContractListener_HandleMessage	0x140fb9ee0	0x140fb9ee0	48 83 EC 28 4C 8B C1 48 85 D2 75 ??
 function	Competition_Fixture_CollectMatchSlots	0x140fc8e20	0x140fc8e20	48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B8 00 00 00 0F B7 F2
 function	ContractExpiry_HandleEvent	0x140fcf830	0x140fcf830	48 83 EC 28 83 7A 08 08 75 ?? 8B 42 10
 function	ContractExpiry_PostExpired	0x140fcf880	0x140fcf880	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 D0 FE FF FF FF 48 89 9C 24 B0 00 00 00 E8 ?? ?? ?? ??

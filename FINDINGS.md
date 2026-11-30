@@ -4478,3 +4478,22 @@ Five seasons with the option on (`private-reference/t7/audit5_agents6.tsv`; befo
 - Case read: 13 July 2021, one layer-pass club search (plan kind 0) gave 3 results for a 38-player club, each checked against 38 (the plan-time check sees the squad before the flush, as in the game).
 - How the game avoids the stacking is not read. Candidates: the set 3/4 quotas for near-full squads, the first-window layers built from a dump, the loan returns.
 - Open for T7d-3.
+
+## 2026-11-30: T7d-2c, when the game builds the CPU agents' search layers, and why our first summer differs (Track B, read; no code change)
+
+- **Builders (confirmed by xrefs).** `PlayerSearch_Layer_BuildClubList` 0x140F9AB20 builds and shuffles a layer's club list. It sets the cursor (+0x20) to 0 and does not write the set (+0x24). Its only caller is `PlayerSearch_Layer_Init` 0x140F9C0A0, which writes the index and the batch byte and clears the list. That one is called only by:
+  - `MLSetup_Scouting_BuildSearch` 0x140F31E80, at setup (`scout_test` exact on probe 65b);
+  - `ComAgentComponent_RebuildPlayerSearch` 0x140F281C0 (vtable slot 17).
+- **Who reaches slot 17 (probable, read).** `ComAgentComponentBase_HandleMessage` 0x140F930C0 calls slot 17 on message 0x10C0018, through its jump table over 0x10C0005..0x10C001A; it has no other `[reg+0x88]` call site.
+  - The only senders of 0x10C0018 are `EventContractListener_ManagerJoins` 0x140FB9470 and `EventContractListener_ManagerMoves` 0x140FB9A60, called from `EventContractListener_HandleMessage` 0x140FB9EE0. Both move the user flag +0x41D between clubs: they are the manager's job change.
+  - `ScoutComponent_HandleMessage` 0x140F1C4A0 only receives 0x10C0018.
+  - `PlayerSearch_Layer_NextClubBatch` 0x140F9ADD0 only shuffles at the wrap.
+  - So no read path rebuilds the lists during play without a job change.
+- **But the lists follow the ranks** (`private-reference/t7/scripts/laymember.py`, probe 69 lineage, user club index 10 in every dump, so no job change):
+  - Probe 69's captured lists at 1 July 2022 match the ranking bytes of every dump from 26 June 2022 on (0 out of band; one in-band club unlisted, the user's).
+  - They do not match the ranks of 20 June 2022 (29 out of band), February 2022 (29) or 2021 (46).
+  - The ranks changed between 20 and 26 June 2022, the save probe 69 loaded. Yet the layers' cursors were mid-list (27/6/153/228) and their sets mixed (4/3/3/2) at the first pass.
+  - Leading hypothesis (guess): loading a save rebuilds the lists from the current ranks and restores cursor and set from the save. The load path is not read; probe 70 is queued for it (`docs/vm-capture-queue.md`, row 12).
+- **For the experimental run:** building the lists at first use from the current ranks, as `run_agents_day` does, matches what probe 69 saw after a load. The first summer's cursor 0 and set 2 on every layer stay a shortcut: set 2 is a guess (the constructor does not write it), and the game's restored values are not in EditData.
+- **Plans of 37-40-player squads are unverified.** Probe 69's plans cover squads of 20-37. In ours, set-3 processes give results for 38-40-player clubs: process 9 (0x140FB3740) is active when a position has no plan entry with flags & 0x18. Probe 70 (b) logs these plans, the active processes, the offer-check results and any `Team_Squad_AddPlayer` call at 40.
+- Not changed: no fitted cap or rejection rule was added. The 25 cap-skipped adds stay an open issue of the experimental path.

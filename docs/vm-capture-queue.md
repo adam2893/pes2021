@@ -2,14 +2,14 @@
 
 Every S1b, S1c or K9 item that cannot be closed without a capture from the Windows VM. Ordered so one VM session does the most with the fewest career setups. Staged probes have their files and steps in `private-reference/probeNN/READMEnn.md`. Unstaged rows still need their probe written; that is offline work for the main session, done before the VM session where possible.
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 | order | probe | status | blocks | career / setup | stop condition |
 |---|---|---|---|---|---|
 | 1 | 66e: scout step pre-value checks (66, 66b, 66c, 66d done 2026-11-29) | **staged** (`private-reference/probe66e`) | U10/T1: ScoutComponent_Step's 14-day Below(2) and shuffle; the chained-day breaks in probes 38 and 40 | an ML career with a hired scout; Proceed one day at a time | log line `PROBE66_DONE` |
 | 2 | 67: user-match squads | **done 2026-11-29** (cause found and ported) | match-sim chain spans whose first break is a user-club match | an ML career; play, or sim, two user matches | README67.md |
 | 3 | U12 gate clear: EditData +0x1787A4E | not staged | U12 (user-match gate also gating duty stamina) | a career where the gate is clear (writer not read yet: read first, offline) | - |
-| 4 | F1: owner objectives across activation and result | not staged | F1 `MLObjectives_DayStep` (0x14132DC10), F6 | an ML career run from creation past the first objective's evaluation | - |
+| 4 | 74: owner objectives across activation and result (F1, B7a) | staged 2026-12-01 (`private-reference/probe74/`: gen74.py, stage74.ps1, st74.ps1, restore74.ps1); run after probe 73 | F1 `MLObjectives_DayStep` (0x14132DC10): the presentation block (owner+0x50 +0x35960) the conditions read, every CanActivate and Evaluate result, the season assigner FUN_140FB6C60 (key, scenario handler), up to 24 EditData dumps at activations and results; F6 | 26 June 2022 save (save-backup-post-probe68 ML00000001); the user sims to 1 September 2022 | `PROBE74_DONE` (day 243) |
 | 5 | C22: WC qualifier pot order on 5 Aug 2020 | not staged | C22 | a career crossing the qualifier draw step | - |
 | 6 | C2 / C29: European-place replacement and CL qualifier duplicate rule | not staged | C2, C29 | a season end where a qualified club is already entered | - |
 | 7 | U20 / U22 / C32: stamina, trait-10 condition boost, match tie rules | not staged | U20, U22, C32 | a career with a trait-10 player and a match that reaches penalties | - |

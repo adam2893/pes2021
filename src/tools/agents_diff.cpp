@@ -1,5 +1,5 @@
 // Research tool (T7d-5): our ComAgent_SearchPassLayers against a probe 71 capture, pass by pass. For each logged pass k >= 2 it loads the
-// EditData dump of that step's RunDay entry (edit71_<day>.bin), seeds the four layers and the generator from the log's LAYERS k block,
+// EditData dump of that step's RunDay entry (editNN_<day>.bin, NN from the log name runNN.log), seeds the four layers and the generator from the log's LAYERS k block,
 // marks the step's club-pass results (R lines before it) as used, runs scout::run_layer_pass and compares its result entries (player,
 // club, process, try kind) in order with the game's R lines, and its accepted deals with the game's OC 0 lines.
 // usage: agents_diff <PES2021.exe> <run71.log> <dump dir>
@@ -64,9 +64,13 @@ int main(int argc, char** argv) {
     if (in_pass && std::sscanf(l.c_str(), "OC %*u %u", &a) == 1 && a == 0) ++passes.back().accepted;
   }
   std::printf("passes logged: %zu\n", passes.size());
+  // runNN.log -> editNN_<day>.bin (probes 71 and 73)
+  std::string tag = argv[2];
+  tag = tag.substr(tag.find_last_of('/') + 1);
+  tag = tag.substr(3, tag.find('.') - 3);
   for (size_t k = 1; k < passes.size(); ++k) {
     const Pass& p = passes[k];
-    const auto dump = slurp(std::string(argv[3]) + "/edit71_" + std::to_string(p.day) + ".bin");
+    const auto dump = slurp(std::string(argv[3]) + "/edit" + tag + "_" + std::to_string(p.day) + ".bin");
     if (dump.empty()) { std::printf("pass %zu day %d: no dump\n", k + 1, p.day); continue; }
     pes::ml::World w = pes::platform::load_ml_world(dump);
     pes::competition::Xorshift128 rng;

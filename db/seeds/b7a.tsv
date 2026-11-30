@@ -1,0 +1,13 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-01: B7 objective cycle read; private-reference/b7/notes.md, b7/decomp/)
+0x140fb6c60	OwnerObjective_AssignSeason	probable	no	(list, key, param): resets active flag-0 objective records, then activates id1/id2 of every row of the table 0x1427FD7C0 (OwnerReward_TableA) with that key whose ids are in the tier list (state 1, today, +0x0C by Competition_Team_IsInCategory 2/3/5/8 for keys 1 and 3); dumps: 55 and 87 activate together on 1 July
+0x140fb5b10	OwnerObjective_TierList_Build	probable	no	constructs a std::set (FUN_140FB7000) and fills it with OwnerObjective_TierList_Fill; used by the scenario PostProcess handlers before OwnerObjective_AssignSeason
+0x140ec2f00	OwnerObjective_TierList_Fill	probable	no	tier (FUN_140EC2530) 1: ids 55..64 (56..59 only outside regulation 0x1E), 2: 65..72, 3: 73..81, 4: 82..85, always 86, 87, 88; nothing when FUN_140ED6540 +1 is set
+0x140ec2530	OwnerObjective_UserTier	guess	no	returns the tier 1..4 the tier list switches on; body not read
+0x14132dae0	OwnerObjective_TierList_AnyActive	probable	no	true when any id of the set is a flag-0 record whose state is not 0; DayStep skips flag-0 activation then
+0x141576950	Calendar_DayHasEvent	probable	no	(kind ptr, date): true when today's calendar row (EditData +0x16038A8 + day x 0x2C4) has an event of that kind among its 18 u64 slots at +0x234 (kind low 16 bits, date high 32)
+0x140ec27a0	OwnerObjective_JudgeCheck	probable	no	CanActivate's body: Judge object slot 3, then (block +0x30 == 0) OwnerObjective_Cond_AlwaysTrueScan and a one-shot latch at +0x34 in league regulation 0x1E, then Judge slot 2
+0x140ec26c0	OwnerObjective_CounterGate	probable	no	(this, id): ids 41/42/43/45 compare record +0x28 bits 2..9 with 3/2/1/5; every other id true
+0x140ec2880	OwnerObjective_CounterRewrite	probable	no	(this, id, out): ids 41/42/43/45 build a step table (FUN_140EC02A0) and look up the record's +0x28 counter for the +0x20 / +0x1C bit fields written after a failure
+0x14132d800	MLObjectives_EvaluateMatchTasks	probable	no	evaluates the active records of ids 2, 6, 15..34 (mask 0x7FFFF8044) when the presentation block owner+0x50 +0x35960 holds a match; same result handling as EvaluateActive
+0x140faa040	ScenarioSeasonObjective1Ptn9_PostProcess	probable	no	vtable 0x1427F2B60 slot 2 (RTTI SCENARIO_EVENT_SEASON_OBJECTIVE_1_PTN_9_PostProcess): event +0x14 choice 0/1 -> key 5 (param +0x3A/+0x3B), 2 -> key 2
+0x140fa9bc0	ScenarioSeasonObjective1Ptn1_PostProcess	probable	no	vtable 0x1427F2A60 slot 2 (RTTI SCENARIO_EVENT_SEASON_OBJECTIVE_1_PTN_1_PostProcess): choice 0 -> key 3, 1 -> key 1, 2 -> key 2

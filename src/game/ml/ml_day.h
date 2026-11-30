@@ -615,15 +615,15 @@ size_t return_due_loans(World& w, const pes::team::RatingTables& rating);
 // loses him through MLTransfer_Player_RemoveFromTeam (lineup repair, +0x160 = that club, listing bits and slot 0 cleared), and his record
 // becomes a free one: state 4 with +0x13C bits 0, 1, 3, 25 and 26 cleared, bits 29 / 30 by Player_GetField 0x30 (below 5: both set when
 // +0x160 is the manager's club, else both cleared; else bit 30 only), bytes +0x148 and +0x149 0, the loan bit cleared, and the contract end
-// (+0x138) and the loan date (+0x16C) Date_Invalid. Not ported: +0x158 (not in the World), the history and news records, and the two
-// branches FUN_140F16FA0 (the manager's club as the player's) and FUN_140F17080 (a state-3 player), which report through `issue`.
+// (+0x138) and the loan date (+0x16C) Date_Invalid. Leaving the manager's club drops his squad-meter entry (MLTransfer_PostUserMove).
+// Not ported: +0x158 (not in the World), the history and news records, and FUN_140F17080 (a state-3 player), reported through `issue`.
 void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
 // TransferManager_OnContractExpired (0x140F13730, message 0x10C000F; read 2026-11-30): the player leaves club `team` through
 // MLTransfer_Player_RemoveFromTeam (out of range: nothing is removed), then his record becomes a free agent: state 2 (+0x13C & ~0xD | 2,
 // the other bits kept), byte +0x148 0, the loan bit cleared, the contract end (+0x138) and the loan date (+0x16C) Date_Invalid. Not
 // ported: the history record (FUN_14158A9B0 with the move's clubs), FUN_141571C60 (a scan of 80 0x15FC-byte entries at +0x1719B94, unread),
-// the reset of a UI-selected player ref (+0x84 of FUN_140E98C40) and the manager's-club branch (MLTransfer_PostUserMove), which reports
-// through `issue`.
+// the reset of a UI-selected player ref (+0x84 of FUN_140E98C40). The manager's-club branch (MLTransfer_PostUserMove) drops the
+// player's squad-meter entry. `issue` is kept for unported branches.
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);

@@ -10,6 +10,7 @@
 #include "ml/season_run.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "pc/probe_layers.h"
 #include "scout/search_layers.h"
 
 namespace pes::platform {
@@ -42,32 +43,13 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   // probe 69/70 format), each advanced by PES_ML_LAYER_PASSES batches (default 1: a dump taken after that pass). Without it a dumped World
   // builds its layers at the first window day (scout::run_agents_day's shortcut).
   if (const char* lp = std::getenv("PES_ML_LAYERS"); lp && *lp) {
-    std::ifstream lf(lp);
-    std::string l;
-    int seen = 0;
-    while (std::getline(lf, l) && seen < 5) {
-      if (!l.empty() && l.back() == '\r') l.pop_back();  // cdb logs end lines with CR LF
-      unsigned a = 0, cur = 0, set = 0, n = 0;
-      char h[9] = {};
-      if (std::sscanf(l.c_str(), "LAYER %u obj=%*s d0=%*s cursor=%u kind=%u batch=%*u n=%u", &a, &cur, &set, &n) == 4 && a < 4) {
-        auto& L = w.agents.layers[a];
-        L = {};
-        L.layer = int(a); L.cursor = cur; L.set = int(set);
-        seen = int(a) + 1;
-      } else if (seen && std::sscanf(l.c_str(), "L %u %8s", &a, h) == 2 && a < 4 && l.size() == 12) {
-        w.agents.layers[a].clubs.push_back(uint32_t(std::strtoul(h, nullptr, 16)));
-      } else if (seen == 4 && l.rfind("L ", 0) != 0) {
-        break;
-      }
-    }
-    if (seen != 4) { std::fprintf(stderr, "PES_ML_LAYERS: no complete LAYERS block in %s\n", lp); return 2; }
+    if (!pes::pc::load_probe_layers(lp, w.agents)) { std::fprintf(stderr, "PES_ML_LAYERS: no complete LAYERS block in %s\n", lp); return 2; }
     // PES_ML_LAYER_PASSES (default 1): how many passes ran between the logged one's entry and the dump. Cursor and set follow from the
     // count alone; the list order after a wrap is our shuffle (a copy of the run's generator), not the game's.
     const char* np = std::getenv("PES_ML_LAYER_PASSES");
     const long passes = np && *np ? std::strtol(np, nullptr, 10) : 1;
     pes::competition::Xorshift128 lr = rng;
     for (long k = 0; k < passes; ++k) for (auto& L : w.agents.layers) pes::scout::next_club_batch(L, tables.search, w.agents.difficulty, lr);
-    w.agents.layers_built = true;
     std::printf("layers from %s: cursor/set/n", lp);
     for (const auto& L : w.agents.layers) std::printf(" %u/%d/%zu", L.cursor, L.set, L.clubs.size());
     std::printf("\n");
@@ -94,15 +76,18 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
       std::printf("\n");
       if (moves) {
         const auto after = club_of(cw);
-        size_t fs = 0, loan = 0, perm = 0, rel = 0;
+        size_t fs = 0, fs_young = 0, loan = 0, perm = 0, rel = 0;  // fs_young: free signings aged under 18
         for (size_t i = 0; i < after.size() && i < before.size(); ++i) {
           if (after[i] == before[i]) continue;
           if (after[i] < 0) ++rel;
-          else if (before[i] < 0) ++fs;
+          else if (before[i] < 0) { ++fs; fs_young += (cw.players[i].age & 0xFF) < 18; }
           else if (cw.players[i].loan_end != 0) ++loan;
           else ++perm;
         }
-        std::printf("moves %04u-%02u-%02u: agent deals %zu, free %zu, loan %zu, perm %zu, released %zu\n", d[0], d[1], d[2], r.agent_deals, fs, loan, perm, rel);
+        size_t clubs = 0, big = 0, rostered = 0;  // squad sizes after the step: clubs with 36 or more players (the processes' squad < 36 gates)
+        for (const auto& tm : cw.teams) if (pes::ml::is_club_team(tm)) { ++clubs; rostered += tm.roster.size(); big += tm.roster.size() >= 36; }
+        std::printf("moves %04u-%02u-%02u: agent deals %zu, free %zu (under 18: %zu), loan %zu, perm %zu, released %zu; squads >= 36: %zu, mean %.2f\n",
+                    d[0], d[1], d[2], r.agent_deals, fs, fs_young, loan, perm, rel, big, clubs ? double(rostered) / double(clubs) : 0.0);
         before = after;
       }
     } else if (e.stage == RunStage::SwitchDone) {

@@ -200,7 +200,10 @@ size_t return_due_loans(World& w, const pes::team::RatingTables& rating) {
 void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue) {
   Player& p = w.players[player];
   const uint32_t from = team < w.teams.size() ? w.teams[team].handle : kNoTeamSlot;
-  if (issue && from != kNoTeamSlot && from == w.manager_club) *issue = "player_leaves: the manager's club (FUN_140F16FA0) not ported";
+  // MLTransfer_PostUserMove (0x140F16FA0): a player leaving the manager's club posts message 0x10C0015 with the move record (type 5); its
+  // handler FUN_140F069E0 drops his squad-meter entry for any type but 1 (squad_meter.h). Delivery is deferred; nothing reads a departed
+  // player's entry before it.
+  if (from != kNoTeamSlot && from == w.manager_club) w.squad_meter.erase(player);
   if (issue && (p.w13c & 0xF) == 3) *issue = "player_leaves: a state-3 player (FUN_140F17080) not ported";
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam
   p.loan_owner = from;
@@ -223,7 +226,8 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
 
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue) {
   Player& p = w.players[player];
-  if (issue && team < w.teams.size() && w.teams[team].handle == w.manager_club) *issue = "contract_expires: the manager's club (FUN_140F16FA0) not ported";
+  // TransferManager_OnContractExpired posts the same 0x10C0015 (move record type 4) for the manager's club: the meter entry goes.
+  if (team < w.teams.size() && w.teams[team].handle == w.manager_club) w.squad_meter.erase(player);
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam (and the inlined phase step)
   p.w13c = (p.w13c & 0xFFFFFFF2u) | 2u;  // state 2: a free agent
   w.dev[player].state = 2;

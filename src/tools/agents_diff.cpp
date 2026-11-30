@@ -86,6 +86,15 @@ int main(int argc, char** argv) {
       if (i < p.results.size()) std::printf("  game[%zu] player %u club %08x process %u kind %u\n", i, p.results[i].player, p.results[i].club, p.results[i].process, p.results[i].kind);
       if (i < ours.size()) std::printf("  ours[%zu] player %u club %08x process %u kind %u\n", i, ours[i].player, ours[i].club, ours[i].process, ours[i].kind);
     }
+    // Entries for club-less players (no club roster in the pass's dump), game against ours: the free-signing share of the pass.
+    const pes::ml::World w0 = pes::platform::load_ml_world(dump);
+    std::vector<bool> rostered(w0.players.size());
+    for (const auto& tm : w0.teams)
+      if (pes::ml::is_club_team(tm)) for (uint32_t i : tm.roster) if (i < rostered.size()) rostered[i] = true;
+    auto free_n = [&](const std::vector<R>& v) { size_t n = 0; for (const R& r : v) n += r.player < rostered.size() && !rostered[r.player]; return n; };
+    size_t free_deals = 0;
+    for (const auto& d : rep.deals) free_deals += d.player < rostered.size() && !rostered[d.player];
+    std::printf("  club-less entries: game %zu ours %zu; ours accepted club-less %zu\n", free_n(p.results), free_n(ours), free_deals);
     for (const auto& s : rep.issues) std::printf("  issue: %s\n", s.c_str());
   }
   return 0;

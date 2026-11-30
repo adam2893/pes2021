@@ -80,7 +80,6 @@ int main() {
   const ml::MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   CHECK(t.rating.complete() && t.renew.loaded && t.search.loaded && t.search.player_loaded);
   ml::World w = platform::load_ml_world(d5);
-  const scout::ClubPassInput in = platform::load_club_pass_input(d5);
   const uint32_t today = ml::make_date(2022, 7, 1);
   w.date = today;
   w.day = ml::day_of_year(today);
@@ -253,7 +252,7 @@ int main() {
     for (size_t k = 0; k < gp.size() && k < upto; ++k) {
       const GP& g = gp[k];
       competition::Xorshift128 r2 = rng;
-      const auto ours = scout::search_pool(w, in.teams, t, r2, g.club, g.kind, g.lo, g.hi);
+      const auto ours = scout::search_pool(w, t, r2, g.club, g.kind, g.lo, g.hi);
       std::vector<uint32_t> og, oo;
       for (uint32_t i : g.e) if (std::find(ours.begin(), ours.end(), i) == ours.end()) og.push_back(i);
       for (uint32_t i : ours) if (std::find(g.e.begin(), g.e.end(), i) == g.e.end()) oo.push_back(i);
@@ -272,7 +271,7 @@ int main() {
   std::vector<uint32_t> trace;
   rng.trace = &trace;
 
-  const auto rep = scout::run_daily_club_pass(w, in, t, rng);
+  const auto rep = scout::run_daily_club_pass(w, t, rng);
   for (const auto& s : rep.issues) std::printf("issue: %s\n", s.c_str());
   if (std::getenv("PES_T7_DIAG")) {
     std::printf("ours:");

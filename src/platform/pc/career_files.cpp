@@ -286,8 +286,8 @@ std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs) {
   return ids;
 }
 
-std::vector<pes::scout::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup) {
-  std::vector<pes::scout::TeamSearchFields> out(w.teams.size());
+std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup) {
+  std::vector<pes::ml::TeamSearchFields> out(w.teams.size());
   const auto tb = vfs.read("common/etc/pesdb/Team.bin");
   std::map<uint32_t, std::vector<uint8_t>> raw;
   for (auto& t : pesdb::parse_teams(tb.data(), tb.size())) raw.emplace(t.id, std::move(t.raw));

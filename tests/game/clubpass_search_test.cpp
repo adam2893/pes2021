@@ -1,6 +1,6 @@
 // K9: the creation-day club pass (scout/club_pass.h: window status, ComAgent_SearchPassClubs, PlanTransfer's offers and checks, the deal
 // execution) against probe 62c (Wuhan Zall 4095, Original Lineup, 1 January 2020). Input: EditData at MLSetup_Run's return
-// (edit62c_mr.bin) with its club-pass fields (platform::load_club_pass_input), the generator there (run62c.log, the B62C_RNG line after
+// (edit62c_mr.bin) with its club-pass fields (platform::load_ml_world), the generator there (run62c.log, the B62C_RNG line after
 // MLSetup_Run_return) advanced by the creation job's 6 draws. Expected:
 //   - the window status is 2 and the pass runs;
 //   - the generator after the pass equals the one probe 62c logged at BuildSeason entry (S0), so every draw of the pass is reproduced;
@@ -77,7 +77,6 @@ int main() {
   CHECK(t.rating.complete() && t.renew.loaded && t.search.loaded && t.search.player_loaded);
   ml::World w = platform::load_ml_world(mr);
   const ml::World ref = platform::load_ml_world(bs);
-  const scout::ClubPassInput in = platform::load_club_pass_input(mr);
   std::printf("world: %zu teams, %zu players, date %08x, ML month %d\n", w.teams.size(), w.players.size(), w.date, w.season_month);
 
   competition::Xorshift128 rng;
@@ -85,7 +84,7 @@ int main() {
   for (int i = 0; i < 6; ++i) rng.next();  // the creation job: Below(21) and five Next
   std::vector<uint32_t> trace;
   rng.trace = &trace;
-  const auto rep = scout::run_creation_club_pass(w, in, t, rng);
+  const auto rep = scout::run_creation_club_pass(w, t, rng);
   for (const auto& s : rep.issues) std::printf("issue: %s\n", s.c_str());
   CHECK(rep.window_status == 2 && rep.ran && rep.issues.empty());
   std::printf("draws:   ");

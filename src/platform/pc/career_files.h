@@ -85,7 +85,7 @@ struct CareerUser {
 std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
                                                      const CareerTeamFiles& teams, const CareerUser& user = {});
 
-// The team-record fields the creation-day club pass reads (scout::TeamSearchFields), one per team of `w` in record order, as
+// The team-record fields the creation-day club pass reads (ml::TeamSearchFields), one per team of `w` in record order, as
 // Pesdb_LoadTeams loads them from Team.bin and the setup leaves them (mapped bit by bit against the MLSetup_Run-entry and -return dumps of
 // probe 62c: 669 of 669 teams for every field; the loader's setters are not read):
 //   +0x63C: bits 5-8 <- record bits 571-574 (the tier), 9-13 <- 640-644, 15-19 <- 646-650, 25-26 <- 659-660, 27-28 <- 667-668,
@@ -99,6 +99,6 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
 //   Original Lineup: the user club's record as FUN_141269EF0 resets it (+0x63C = (old & 0xA8000000) | 0x28000000, +0x648 = 0, every
 //   field of +0x658..+0x68C none).
 // Teams without a Team.bin record keep the defaults.
-std::vector<pes::scout::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup);
+std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup);
 
 }  // namespace pes::platform

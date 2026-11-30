@@ -129,6 +129,24 @@ std::vector<pes::team::DevSamplePlayer> load_dev_players(const std::vector<uint8
   return out;
 }
 
+namespace {
+pes::ml::TeamSearchFields read_team_search_fields(const std::vector<uint8_t>& e, size_t t) {
+  pes::ml::TeamSearchFields f;
+  f.w63c = u32(e, t + 0x63C);
+  f.w598 = int32_t(u32(e, t + 0x598));
+  f.w648 = int32_t(u32(e, t + 0x648));
+  for (size_t k = 0; k < 3; ++k) {
+    f.region3[k] = u16(e, t + 0x664 + 2 * k);
+    f.league_slot[k] = u32(e, t + 0x678 + 4 * k);
+    f.league_value[k] = u32(e, t + 0x66C + 4 * k);
+    f.link_a[k] = u32(e, t + 0x658 + 4 * k);
+    f.link_b[k] = u32(e, t + 0x630 + 4 * k);
+    f.related[k] = u32(e, t + 0x684 + 4 * k);
+  }
+  return f;
+}
+}  // namespace
+
 pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   pes::ml::World w;
   constexpr size_t kMatches = 0xE9FF08, kMatchCount = 13000;
@@ -160,6 +178,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.id30 = u32(e, p + 0x30);
     pl.home_club = u32(e, p + 0x14C);
     pl.w13c = u32(e, p + 0x13C);
+    pl.stored_wage = u32(e, p + 0x170);
+    pl.stored_value = u32(e, p + 0x174);
     {
       const uint32_t gw = u32(e, 0x1676324 + (i < 0x61A9 ? 4 * i : 0));  // the game reads entry 0 for an index past the table
       pl.growth = gw;
@@ -196,6 +216,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       const size_t id = u64(e, t + 0x14C + 8 * k) & 0xFFFF;
       if (id < w.players.size()) tm.roster.push_back(uint32_t(id));
     }
+    tm.search = read_team_search_fields(e, t);
     w.teams.push_back(std::move(tm));
   }
   uint32_t uh = 0xFFFFFFFFu;
@@ -292,6 +313,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.duty_from = u32(e, 0x1789474);
   w.august_start = e[0x1795D25] != 0;
   w.season_month = e[0x1789470];
+  w.agents.difficulty = e[0x1789485];
   // Day table (EditData +0x16038A8, 0x2C4 per day of year): 280 match-id shorts, match count at +0x230, then
   // event entries {u16 type, i16 param, u32 date} up to type 0x3F. Events of the current year only.
   constexpr size_t kDayTable = 0x16038A8, kDaySize = 0x2C4;
@@ -358,36 +380,6 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       if (int(u32(e, o + 4) & 0xFFFF) == w.year) w.events[d].push_back(ty);
     }
   return w;
-}
-
-std::vector<pes::scout::TeamSearchFields> load_team_search_fields(const std::vector<uint8_t>& e) {
-  std::vector<pes::scout::TeamSearchFields> out(u32(e, 0xD0BCEC));
-  for (size_t i = 0; i < out.size(); ++i) {
-    const size_t t = kTeams + i * kTeamSize;
-    auto& f = out[i];
-    f.w63c = u32(e, t + 0x63C);
-    f.w598 = int32_t(u32(e, t + 0x598));
-    f.w648 = int32_t(u32(e, t + 0x648));
-    for (size_t k = 0; k < 3; ++k) {
-      f.region3[k] = u16(e, t + 0x664 + 2 * k);
-      f.league_slot[k] = u32(e, t + 0x678 + 4 * k);
-      f.league_value[k] = u32(e, t + 0x66C + 4 * k);
-      f.link_a[k] = u32(e, t + 0x658 + 4 * k);
-      f.link_b[k] = u32(e, t + 0x630 + 4 * k);
-      f.related[k] = u32(e, t + 0x684 + 4 * k);
-    }
-  }
-  return out;
-}
-
-pes::scout::ClubPassInput load_club_pass_input(const std::vector<uint8_t>& e) {
-  pes::scout::ClubPassInput in;
-  in.teams = load_team_search_fields(e);
-  in.players.resize(u32(e, 0xD0BCE8));
-  for (size_t i = 0; i < in.players.size(); ++i) in.players[i] = {u32(e, i * kPlayerSize + 0x170), u32(e, i * kPlayerSize + 0x174)};
-  in.season_start = u32(e, 0x1789474);
-  in.august_start = e[0x1795D25] != 0;
-  return in;
 }
 
 uint32_t load_ml_date(const std::vector<uint8_t>& e) { return u32(e, 0x1642A24); }

@@ -247,7 +247,6 @@ int main() {
   }
 
   // ---- check 3: per club (sets 2 and 3), seeded with the C's logged S ----
-  const scout::ClubPassInput in = platform::load_club_pass_input(lay);
   {
     const uint32_t today = ml::make_date(2022, 7, 1);
     w.date = today;
@@ -284,7 +283,7 @@ int main() {
       if (why.empty()) ++ok;
       std::printf("check 3: C%d set %d club %08x: %s%s%s\n", lc.n, ev.set, ev.club, why.empty() ? "pass" : "FAIL ", why.c_str(), "");
     };
-    const scout::ClubPassReport rep = scout::run_layer_pass(w, in, t, rng, layers, difficulty, used, hooks);
+    const scout::ClubPassReport rep = scout::run_layer_pass(w, t, rng, layers, difficulty, used, hooks);
     for (const std::string& s : rep.issues) std::printf("issue: %s\n", s.c_str());
     std::printf("check 3 (per club): %zu of %zu equal\n", ok, tried);
     CHECK(at == log.clubs.size());
@@ -315,7 +314,7 @@ int main() {
       if (eq) ++same;
       else std::printf("check 4: C%d set %d club %08x: results differ (ours %zu, logged %zu)\n", lc.n, ev.set, ev.club, res.size(), lc.results.size());
     };
-    const scout::ClubPassReport rep = scout::run_layer_pass(w4, in, t, rng, layers, difficulty, log.used, hooks);
+    const scout::ClubPassReport rep = scout::run_layer_pass(w4, t, rng, layers, difficulty, log.used, hooks);
     for (const std::string& s : rep.issues) std::printf("issue: %s\n", s.c_str());
     const bool gen = rng.s == log.s_end;
     std::printf("check 4 (whole pass): %zu of %zu clubs' results equal; generator at the end %s LAYERS_END's S\n", same, log.clubs.size(), gen ? "equals" : "DIFFERS from");

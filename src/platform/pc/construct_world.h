@@ -55,7 +55,6 @@ struct ConstructedWorld {
   // the generator after the constructor's last draw: with the coach given, after the creation BuildSeason (S1); without it, after
   // MLSetup_TransferSteps_Run's scouting pass
   pes::competition::Xorshift128 rng;
-  std::array<pes::scout::SearchLayer, 4> search_layers;  // the agent's layer lists (runtime state, not EditData)
   pes::ml::NationalSquads national;           // K4: the national squad pick (squad numbers are kept here, not in the World)
   pes::ml::CreationJob creation_job;          // the job after MLSetup_Run (FUN_1412F2EA0): season figures and coach picks (not in the World)
   bool s0 = false;                            // rng_s0 is BuildSeason's S0 (every setup draw reproduced: needs the coach)

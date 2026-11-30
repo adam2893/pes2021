@@ -274,13 +274,24 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (c.formations.roster_mismatch)
     c.issues.push_back(std::to_string(c.formations.roster_mismatch) + " club rosters differ from the formation replay's");
 
+  // The record fields the CPU agents' search and offers read (Team.bin's team fields as the setup leaves them, Player.bin's stored wage
+  // and value); the creation-day club pass below and the daily passes read them from the World.
+  {
+    auto fields = career_team_pass_fields(vfs, w, original_lineup);
+    for (size_t i = 0; i < w.teams.size(); ++i) w.teams[i].search = fields[i];
+    for (size_t i = 0; i < w.players.size() && i < files.size(); ++i) {
+      w.players[i].stored_wage = files[i].stored_wage;
+      w.players[i].stored_value = files[i].stored_value;
+    }
+  }
   // MLSetup_TransferSteps_Run's last pass, FUN_140F31E50 (its first three passes draw nothing): the club plans' listing bits
   // (FUN_140F32470), the squad mixes (FUN_140F31EF0), then the player search's layer lists, each shuffled (FUN_140F31E80); its four
   // batches draw nothing and write no EditData.
   if (tables.search.loaded && tables.renew.loaded) {
     pes::scout::mark_listed_players(w, tables);
     pes::scout::build_squad_mixes(w);
-    c.search_layers = pes::scout::build_search_layers(w, tables.search, rng);
+    w.agents.layers = pes::scout::build_search_layers(w, tables.search, rng);
+    w.agents.layers_built = true;
   } else {
     c.issues.push_back("player-search tables incomplete: the scouting pass not run");
   }
@@ -421,14 +432,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   //         day-3 event other than the season start do not apply: the date is the creation job's, the day is the season start).
   //     The pass draws, so the step runs only from the creation job's generator (s0).
   if (w.date == cs.season_start) {
-    pes::scout::ClubPassInput pin;
-    pin.teams = career_team_pass_fields(vfs, w, original_lineup);
-    pin.players.resize(w.players.size());
-    for (size_t i = 0; i < pin.players.size() && i < files.size(); ++i) pin.players[i] = {files[i].stored_wage, files[i].stored_value};
-    pin.season_start = cs.season_start;  // +0x1789474 equals +0x178946C at creation (probes 62 and 62c)
-    pin.august_start = august.value_or(false);
     if (c.s0) {
-      c.club_pass = pes::scout::run_creation_club_pass(w, pin, tables, rng);
+      c.club_pass = pes::scout::run_creation_club_pass(w, tables, rng);
       for (const auto& s : c.club_pass.issues) c.issues.push_back("club pass: " + s);
       if (c.club_pass.ran)
         c.notes.push_back("club pass: " + std::to_string(c.club_pass.planned) + " planned, " + std::to_string(c.club_pass.deals.size()) + " deals");

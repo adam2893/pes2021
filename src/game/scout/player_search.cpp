@@ -70,9 +70,8 @@ struct Proc {
 
 class Search {
  public:
-  Search(const ml::World& w, const std::vector<TeamSearchFields>& tf, const ml::MlTables& t, pes::competition::Xorshift128& rng)
-      : w_(w), tf_(tf), t_(t), rng_(rng) {
-    if (tf.size() != w.teams.size()) throw std::invalid_argument("search_pass_clubs: one TeamSearchFields per team record");
+  Search(const ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng)
+      : w_(w), t_(t), rng_(rng) {
     g_.resize(w.players.size());
     for (size_t i = 0; i < g_.size(); ++i) std::copy_n(w.dev[i].f.begin(), g_[i].size(), g_[i].begin());
     plans_.resize(w.teams.size());
@@ -159,9 +158,8 @@ class Search {
 
  private:
   const ml::World& w_;
-  const std::vector<TeamSearchFields>& tf_;
   const ml::MlTables& t_;
-  const TeamSearchFields& fields(const ml::Team& tm) const { return tf_[size_t(&tm - w_.teams.data())]; }
+  const TeamSearchFields& fields(const ml::Team& tm) const { return tm.search; }
   pes::competition::Xorshift128& rng_;
   std::vector<Getters> g_;
   std::vector<std::optional<ClubPlan>> plans_;
@@ -936,23 +934,23 @@ bool transfer_window_date(uint32_t date) {
   return m == 1 || m == 7 || m == 8;
 }
 
-std::vector<ClubSearch> search_pass_clubs(const ml::World& w, const std::vector<TeamSearchFields>& team_fields, const ml::MlTables& t,
+std::vector<ClubSearch> search_pass_clubs(const ml::World& w, const ml::MlTables& t,
                                           pes::competition::Xorshift128& rng, const AfterClub& after_club) {
-  return Search(w, team_fields, t, rng).run(after_club);
+  return Search(w, t, rng).run(after_club);
 }
 
-std::vector<uint32_t> search_pool(const ml::World& w, const std::vector<TeamSearchFields>& team_fields, const ml::MlTables& t,
+std::vector<uint32_t> search_pool(const ml::World& w, const ml::MlTables& t,
                                   pes::competition::Xorshift128& rng, uint32_t club, uint32_t kind, const std::array<int8_t, 13>& lo,
                                   const std::array<int8_t, 13>& hi) {
-  return Search(w, team_fields, t, rng).pool_for(club, kind, lo, hi);
+  return Search(w, t, rng).pool_for(club, kind, lo, hi);
 }
 
 struct Searcher::Impl {
   Search s;
-  Impl(ml::World& w, const std::vector<TeamSearchFields>& tf, const ml::MlTables& t, pes::competition::Xorshift128& rng) : s(w, tf, t, rng) { s.enable_marking(&w); }
+  Impl(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng) : s(w, t, rng) { s.enable_marking(&w); }
 };
-Searcher::Searcher(ml::World& world, const std::vector<TeamSearchFields>& tf, const ml::MlTables& t, pes::competition::Xorshift128& rng)
-    : p_(std::make_unique<Impl>(world, tf, t, rng)) {}
+Searcher::Searcher(ml::World& world, const ml::MlTables& t, pes::competition::Xorshift128& rng)
+    : p_(std::make_unique<Impl>(world, t, rng)) {}
 Searcher::~Searcher() = default;
 void Searcher::prepare() { p_->s.prepare(); }
 void Searcher::mark_used(uint32_t player) { p_->s.mark_used(player); }

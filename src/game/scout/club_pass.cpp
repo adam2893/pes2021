@@ -81,10 +81,8 @@ void execute_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDe
 class Pass {
  public:
   // creation: the slots as the creation fill left them; otherwise (an in-season day) the slots of today's season.
-  Pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, ClubPassReport& rep, bool creation)
-      : w_(w), in_(in), t_(t), rep_(rep), cal_(w, creation, rep.issues) {
-    if (in.teams.size() != w.teams.size()) throw std::invalid_argument("run_creation_club_pass: one TeamSearchFields per team record");
-    if (in.players.size() != w.players.size()) throw std::invalid_argument("run_creation_club_pass: one PassPlayer per player record");
+  Pass(ml::World& w, const ml::MlTables& t, ClubPassReport& rep, bool creation)
+      : w_(w), t_(t), rep_(rep), cal_(w, creation, rep.issues) {
     today_ = w.date;
     const ml::Team* u = w.user_team();
     user_ = u ? u->handle : kNoTeam;
@@ -130,7 +128,6 @@ class Pass {
 
  private:
   ml::World& w_;
-  const ClubPassInput& in_;
   const ml::MlTables& t_;
   ClubPassReport& rep_;
   uint32_t today_ = kDateInvalid, user_ = kNoTeam;
@@ -139,7 +136,7 @@ class Pass {
 
   const TeamSearchFields* fields(uint32_t handle) const {
     const ml::Team* tm = w_.team_of(handle);
-    return tm ? &in_.teams[size_t(tm - w_.teams.data())] : nullptr;
+    return tm ? &tm->search : nullptr;
   }
   int age(uint32_t p) const { return w_.dev[p].f[0x2D] & 0xFF; }
   int rating(uint32_t p) const { return pes::team::position_rating(g_[p], t_.rating, 0xD, 2) & 0xFF; }  // code 0xD, condition 2
@@ -242,7 +239,7 @@ class Pass {
       v.rank_byte = rb == w_.club_rank_byte.end() ? 0 : rb->second;
       v.tier = tm->tier;
     }
-    v.stored_value = int32_t(in_.players[p].stored_value);
+    v.stored_value = int32_t(w_.players[p].stored_value);
     v.stored_age = v.age;
     v.stored_rating = v.rating;
     return ml::finance_player_value(v);
@@ -262,7 +259,7 @@ class Pass {
       in.rank_byte = rb == w_.club_rank_byte.end() ? 0 : rb->second;
       in.tier = tm->tier;
     }
-    return ml::creation_wage(in_.players[p].stored_wage, in);
+    return ml::creation_wage(w_.players[p].stored_wage, in);
   }
 
   // ComAgent_ContractLength (0x140F2BB30): the contract offer's end (ml::contract_offer_end).
@@ -376,29 +373,29 @@ class Pass {
 
 }  // namespace
 
-int creation_window_status(const ml::World& w, const ClubPassInput& in, std::vector<std::string>* issues) {
+int creation_window_status(const ml::World& w, std::vector<std::string>* issues) {
   if (w.day < 0 || size_t(w.day) >= w.events.size()) { if (issues) issues->push_back("window status: today's row is not in the calendar"); return 0; }
-  return ml::event_day_status(w, w.day, w.date, in.season_start, in.august_start, issues);
+  return ml::event_day_status(w, w.day, w.date, w.duty_from, w.august_start, issues);
 }
 
-ClubPassReport run_creation_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng) {
+ClubPassReport run_creation_club_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng) {
   ClubPassReport rep;
-  rep.window_status = creation_window_status(w, in, &rep.issues);
+  rep.window_status = creation_window_status(w, &rep.issues);
   if (rep.window_status != 2) return rep;
   rep.ran = true;
-  Pass pass(w, in, t, rep, true);
-  rep.searches = search_pass_clubs(w, in.teams, t, rng, [&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
+  Pass pass(w, t, rep, true);
+  rep.searches = search_pass_clubs(w, t, rng, [&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
     for (const SearchResult& e : cs.results) pass.plan_transfer(e, g);
   });
   pass.execute();
   return rep;
 }
 
-ClubPassReport run_daily_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng) {
+ClubPassReport run_daily_club_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng) {
   ClubPassReport rep;
   rep.ran = true;
-  Pass pass(w, in, t, rep, false);
-  rep.searches = search_pass_clubs(w, in.teams, t, rng, [&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
+  Pass pass(w, t, rep, false);
+  rep.searches = search_pass_clubs(w, t, rng, [&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
     for (const SearchResult& e : cs.results) pass.plan_transfer(e, g);
   });
   return rep;
@@ -410,13 +407,13 @@ std::vector<std::string> flush_deals(ml::World& w, const ml::MlTables& t, const 
   return issues;
 }
 
-ClubPassReport run_layer_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng,
+ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng,
                               std::array<SearchLayer, 4>& layers, uint8_t difficulty, const std::vector<uint32_t>& used,
                               const LayerPassHooks& hooks) {
   ClubPassReport rep;
   rep.ran = true;
-  Pass pass(w, in, t, rep, false);
-  Searcher search(w, in.teams, t, rng);
+  Pass pass(w, t, rep, false);
+  Searcher search(w, t, rng);
   search.prepare();
   for (uint32_t p : used) search.mark_used(p);
   for (SearchLayer& layer : layers) {

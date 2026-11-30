@@ -44,6 +44,32 @@
 
 namespace pes::ml {
 
+// Team-record fields the search reads that ml::Team does not hold (loaded by the platform, one per team record, in w.teams order): +0x63C raw,
+// the three region / regulation shorts +0x664 (a player's region +0x144 and the league regulation are both compared with them), the league
+// handles +0x678, and the two handle triples +0x658 and +0x630.
+struct TeamSearchFields {
+  uint32_t w63c = 0;
+  std::array<uint16_t, 3> region3{};
+  std::array<uint32_t, 3> league_slot{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+  std::array<uint32_t, 3> league_value{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};  // +0x66C: the league values the try kinds 11..13 match
+  std::array<uint32_t, 3> link_a{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+  std::array<uint32_t, 3> link_b{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+  // read by the club pass's offers (scout/club_pass.h), not by the search: +0x598 (a fee figure; -1 in every vanilla record), +0x648 (the
+  // fee limit FUN_140F2D1D0 scales; 0 = the tier table's) and the three related-club handles +0x684 (FUN_140F1C740)
+  int32_t w598 = -1;
+  int32_t w648 = 0;
+  std::array<uint32_t, 3> related{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+};
+
+struct SearchLayer {
+  int layer = 0;
+  std::vector<uint32_t> clubs;  // team handles, shuffled
+  uint32_t cursor = 0;          // layer object +0x20
+  int set = 2;                  // layer object +0x24: the process set the next batch runs (2..4)
+  // shortcut: the initial set is read as 2 (the wrap target of NextClubBatch); its constructor is unread, only the probe's mid-cycle values are known.
+};
+
+
 
 struct Player {
   int age = 0;
@@ -73,6 +99,8 @@ struct Player {
   uint32_t f144 = 0;                  // +0x144 (u16): region, compared with the user club's country by the youth intake
   uint32_t f148 = 0;                  // +0x148 (bit 19: excluded from the youth intake's first list)
   uint32_t home_club = 0xFFFFFFFFu;   // +0x14C: a club handle (Player.bin +0x00 as id << 14, written by the loader); read by the setup's phase pass and the squad meter
+  uint32_t stored_wage = 0;           // +0x170: Finance_Player_WageValue's first choice (the club pass's offers, scout/club_pass.h)
+  uint32_t stored_value = 0;          // +0x174: Finance_Player_Value's
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 
@@ -107,6 +135,7 @@ struct Team {
   std::array<uint16_t, 3> mix_region{0xFFFF, 0xFFFF, 0xFFFF};
   std::array<uint8_t, 3> mix_region_share{};
   std::array<uint8_t, 3> mix_age_share{};
+  TeamSearchFields search;  // the record fields the CPU agents' search and offers read (loaded by the platform)
 };
 
 // A side that plays as a club: the game's own team type fields (+0x41C kind 0 = none; +0x420 bits 26..28 set = national and special sides;
@@ -231,6 +260,12 @@ struct World {
   int season_month = 0;                            // EditData +0x1789470: the month the ML year starts in (1: January start, 7: August start); 0 = unknown
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
+  // Runtime state of the CPU agents (heap in the game, not EditData), built at the setup.
+  struct AgentState {
+    std::array<SearchLayer, 4> layers{};
+    bool layers_built = false;
+    uint8_t difficulty = 0;  // EditData +0x1789485
+  } agents;
   const Team* team_of(uint32_t handle) const;
   Team* team_of(uint32_t handle);
   const Team* user_team() const;                   // first user-controlled team

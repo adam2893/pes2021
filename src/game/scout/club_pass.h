@@ -19,20 +19,6 @@
 
 namespace pes::scout {
 
-// Record fields the offers read that the World does not hold, one per player record (Player.bin through the loader): the stored wage
-// (+0x170, Finance_Player_WageValue's first choice) and the stored value (+0x174, Finance_Player_Value's).
-struct PassPlayer {
-  uint32_t stored_wage = 0;
-  uint32_t stored_value = 0;
-};
-
-struct ClubPassInput {
-  std::vector<TeamSearchFields> teams;  // one per team record, w.teams order
-  std::vector<PassPlayer> players;      // one per player record
-  uint32_t season_start = 0x0000FFFFu;  // EditData +0x1789474 (the setup's season start)
-  bool august_start = false;            // EditData +0x1795D25 (ml::august_start of the user league)
-};
-
 struct PassDeal {
   uint32_t player = 0;                  // player index
   uint32_t buyer = 0xFFFFFFFFu, seller = 0xFFFFFFFFu;
@@ -55,12 +41,12 @@ struct ClubPassReport {
 
 // The pass on the World at the end of the creation job (today's date w.date), drawing from `rng` as the game does, then the deals
 // executed on `w` in queue order. Rating tables from t.rating.
-ClubPassReport run_creation_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng);
+ClubPassReport run_creation_club_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng);
 
 // ComAgent_DailyWork's club pass (0x140F2E190, on an in-season day with calendar event 3 or 6, after ComAgent_RenewContracts): the
 // same ComAgent_SearchPassClubs and PlanTransfer, with no window-status gate. The deals are only planned (rep.deals, in queue order):
 // the agent's queue is flushed later in the day (ComAgent_DailyClubPass), after the layer passes have added theirs.
-ClubPassReport run_daily_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng);
+ClubPassReport run_daily_club_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng);
 
 // One layer club of ComAgent_SearchPassLayers: the layer, the process set it runs and the club handle. `before` runs before its
 // Layer_Select (a test seeds the generator there), `after` once its results have gone through PlanTransfer.
@@ -78,7 +64,7 @@ struct LayerPassHooks {
 // handed out), then for each of the four layers NextClubBatch (batch from `difficulty`, EditData +0x1789485) and, per club, Layer_Select
 // over the set's processes and ComAgent_PlanTransfer per result with the set's plan kind (set 1: 2, set 2: 1, sets 3 and 4: 0). The
 // sale processes mark players on `w`. Deals are only planned (rep.deals); set 4 is not ported (an issue; those clubs are skipped).
-ClubPassReport run_layer_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng,
+ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng,
                               std::array<SearchLayer, 4>& layers, uint8_t difficulty, const std::vector<uint32_t>& used,
                               const LayerPassHooks& hooks = {});
 
@@ -92,6 +78,6 @@ std::vector<std::string> flush_deals(ml::World& w, const ml::MlTables& t, const 
 // FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x1789480 = 0, +0x17B5788 = 0): today's calendar events
 // in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set. Cases that need an unread
 // function add an issue and give 0.
-int creation_window_status(const ml::World& w, const ClubPassInput& in, std::vector<std::string>* issues);
+int creation_window_status(const ml::World& w, std::vector<std::string>* issues);
 
 }  // namespace pes::scout

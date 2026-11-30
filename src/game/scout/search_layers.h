@@ -13,13 +13,7 @@
 
 namespace pes::scout {
 
-struct SearchLayer {
-  int layer = 0;
-  std::vector<uint32_t> clubs;  // team handles, shuffled
-  uint32_t cursor = 0;          // layer object +0x20
-  int set = 2;                  // layer object +0x24: the process set the next batch runs (2..4)
-  // shortcut: the initial set is read as 2 (the wrap target of NextClubBatch); its constructor is unread, only the probe's mid-cycle values are known.
-};
+using ml::SearchLayer;
 
 // One NextClubBatch result: the clubs and the process set (2..4) they are searched with.
 struct ClubBatch {

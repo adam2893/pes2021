@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-11-30, latest (B4: T7a, T7b, T7c done; T7d next). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-11-30, end of session (B4: T7a-T7c done; T7d-1 done, T7d-2 partial; next T7d-2b). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -106,7 +106,12 @@ Last updated: 2026-11-30, latest (B4: T7a, T7b, T7c done; T7d next). Read this, 
 - T7b stage 4 done (2026-11-30): set 4 and try kinds 11-13; layer_pass checks 1-5 all pass (30/30 per club, whole pass, listing bits 25/25); gates t7b3 equal C6. Open: process 23 (fails closed), the 1 January window and the list-wrap shuffle (read, not replayed).
 - T7c done (2026-11-30, master 9896748): `scout::flush_deals` (shared `execute_deals` with the creation pass). In season the queued deals are flushed by ComAgent_DailyClubPass, the last daily component; the negotiation chain draws nothing (probe 48 days 180-182) and every accepted layer deal executed the same step (layer_pass check 6: 29/29 records equal edit69_181). Behavioural: the chain's refusal/counter-offer branches are unread. Gates t7c1: 107/107, equal C6. Notes `private-reference/t7/notes_t7c.md`.
   - Open for T7d: user-club deals (7 user players sold on 1 July outside the CPU plans: parked negotiations at agent +0x128 or the user agent), the message-queue delivery point in the step, probe 69 club-pass entry 14081 not executed.
-- Next: T7d (integration behind an option, then the switch from transfer_model; changes C6, needs approval).
+- T7d plan: `private-reference/t7/plan_t7d.md` (steps, facts, status).
+  - T7d-1 done (7e1c6c7): the agents' inputs and the 4 search layers live in the World (Team::search, Player::stored_wage/value, World::agents); ClubPassInput removed. Gates t7d1 equal C6.
+  - T7d-2 partial (fa23ab2): `scout::run_agents_day`, `MlOptions::agent_transfers` (default off) at 1 July (switch pre step 7), 1 January, 2-31 January and 2 July-31 August; audit `PES_AUDIT_AGENTS=1`. Option off: gates t7d2off equal C6.
+  - With the option on (five seasons, `private-reference/t7/audit5_agents1.raw`): 0 free signings in every window, free pool 1,428 to 2,716, one roster above 40 (2021-10-03, exit 4). Cause: only `ml::player_leaves` clears slot 0; contract expiry, switch departures and winter leavers keep the old club in slot 0, so the search sees free records as club players (the game: slot 0 none on every club-less record).
+  - Regens zero +0x174 (stored value) in the game (probe 48, 816 of 816): the port's regen path must do the same under the option.
+- Next: T7d-2b (read the release writers, free the records under the option, the >40 break), then T7d-3 (gate diff vs C6, approval).
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

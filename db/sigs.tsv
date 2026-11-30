@@ -129,9 +129,14 @@ function	ClubRanking_Find	0x140de2310	0x140de2310	48 89 5C 24 10 48 89 6C 24 18 
 function	Menu_SelectedChoiceIndex	0x140e3d140	0x140e3d140	48 83 EC 28 4C 8B 81 88 00 00 00 49 8B 80 B0 00 00 00
 function	MLCoachComponent_Get	0x140eabad0	0x140eabad0	48 83 EC 38 48 C7 44 24 20 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 85 C0 75 ?? C7 44 24 40 20 00 00 00
 function	OwnerObjective_Cond_GetMatchContext	0x140ebe370	0x140ebe370	48 89 5C 24 18 48 89 6C 24 20 56 57 41 56 48 83 EC 20 8B 05 ?? ?? ?? ??
+function	OwnerObjective_UserTier	0x140ec2530	0x140ec2530	48 89 5C 24 08 57 48 83 EC 40 B8 FF FF 00 00
 function	OwnerObjective_Definition	0x140ec2640	0x140ec2640	48 63 C2 48 8D 0D ?? ?? ?? ?? 48 6B C0 38
 function	OwnerObjective_State	0x140ec2660	0x140ec2660	48 89 5C 24 08 57 48 83 EC 20 8B FA E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 83 FF 64 72 ?? 48 8D 83 08 95 81 01
+function	OwnerObjective_CounterGate	0x140ec26c0	0x140ec26c0	48 89 5C 24 08 57 48 83 EC 20 8B FA E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 83 FF 64 72 ?? 48 8D 8B 08 95 81 01
+function	OwnerObjective_JudgeCheck	0x140ec27a0	0x140ec27a0	40 53 48 83 EC 40 48 8B D9 48 8B 49 10
 function	OwnerObjective_HasEvaluator	0x140ec2860	0x140ec2860	48 63 C2 48 6B C8 38 48 8D 05 ?? ?? ?? ??
+function	OwnerObjective_CounterRewrite	0x140ec2880	0x140ec2880	40 55 56 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 B0 FE FF FF FF 48 89 9C 24 A0 00 00 00 49 8B F0
+function	OwnerObjective_TierList_Fill	0x140ec2f00	0x140ec2f00	48 89 74 24 18 48 89 7C 24 20 55 48 8B EC 48 83 EC 50 48 83 7A 08 00
 function	OwnerObjective_Evaluate	0x140ec34b0	0x140ec34b0	48 89 5C 24 18 56 48 83 EC 20 49 8B F1
 function	OwnerObjective_CanActivate	0x140ec35a0	0x140ec35a0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 63 C2 49 8B D8
 function	Random_MT_BoundedDraw	0x140ed46c0	0x140ed46c0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 0F 1F 00 48 8B 1F
@@ -330,6 +335,7 @@ function	PlayerSearch_Index_RefreshIfDue	0x140f9c0f0	0x140f9c0f0	40 53 48 83 EC 
 function	MLCreation_SortCoaches_Insertion	0x140fa8350	0x140fa8350	48 3B CA 0F 84 ?? ?? ?? ?? 48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 18 FF FF FF
 function	MLCreation_ShuffleCoaches	0x140fa8ea0	0x140fa8ea0	40 53 41 54 41 55 48 83 EC 30 48 8B C2 49 8B D8 48 2B C1 4C 8B E2 4C 8B E9 48 3D F8 02 00 00
 function	MLCreation_PickCoaches	0x140fa9350	0x140fa9350	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 C8 FE FF FF 48 81 EC 10 02 00 00 48 C7 44 24 70 FE FF FF FF
+function	ScenarioSeasonObjective1Ptn1_PostProcess	0x140fa9bc0	0x140fa9bc0	48 83 EC 48 48 C7 44 24 20 FE FF FF FF 8B 4A 14 85 C9 74 ?? 83 E9 01 74 ?? 83 F9 01 75 ?? 48 8D 4C 24 28 E8 ?? ?? ?? ?? 90 41 83 C8 FF BA 02 00 00 00 48 8B C8 E8 ?? ?? ?? ?? 90 EB ?? 48 8D 4C 24 28 E8 ?? ?? ?? ?? 90 41 83 C8 FF BA 01 00 00 00
 function	YouthManager_DrawPotential	0x140fabb60	0x140fabb60	40 53 48 83 EC 50 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 48 48 8B 42 2C
 function	YouthManager_PostPlayerLeaves	0x140fabf10	0x140fabf10	88 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B8
 function	MLEvent_Dispatch	0x140faf910	0x140faf910	48 85 D2 0F 84 ?? ?? ?? ?? 41 54 41 56
@@ -380,12 +386,14 @@ function	PlayerSearch_Score_SquadFit	0x140fb4eb0	0x140fb4eb0	40 53 55 56 57 41 5
 function	PlayerSearch_Score_RegionsAndLinks	0x140fb50b0	0x140fb50b0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A0 00 00 00 48 C7 45 E7 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 2F 4C 8B F9 48 89 4D DF E8 ?? ?? ?? ??
 function	PlayerSearch_FillPositionQuotas	0x140fb5510	0x140fb5510	45 85 C0 0F 84 ?? ?? ?? ?? 48 89 6C 24 10 48 89 74 24 18 57 41 56
 function	PlayerSearch_Process_Attach	0x140fb5620	0x140fb5620	48 89 5C 24 08 57 48 83 EC 20 48 8B 01 48 8B FA 48 8B D9 FF 50 08
+function	OwnerObjective_TierList_Build	0x140fb5b10	0x140fb5b10	48 89 4C 24 08 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 8B D9 33 C0 48 89 01 48 89 41 08 E8 ?? ?? ?? ??
 function	OwnerObjective_ResetRecord	0x140fb5c80	0x140fb5c80	83 39 04 48 8B D1 74 ?? C7 01 00 00 00 00
 function	OwnerReward_Objectives	0x140fb5d10	0x140fb5d10	40 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 89 6C 24 70 48 89 74 24 78 48 8B F9
 function	OwnerReward_Pay	0x140fb62e0	0x140fb62e0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B0 00 00 00 E8 ?? ?? ?? ??
 function	OwnerReward_Evaluate	0x140fb64b0	0x140fb64b0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B F9
 function	OwnerReward_Step	0x140fb6b40	0x140fb6b40	40 53 48 83 EC 50 48 C7 44 24 20 FE FF FF FF 33 C0
 function	OwnerReward_Key	0x140fb6c00	0x140fb6c00	41 83 C9 FF 48 8D 05 ?? ?? ?? ?? 45 33 C0 66 90
+function	OwnerObjective_AssignSeason	0x140fb6c60	0x140fb6c60	89 54 24 10 48 89 4C 24 08 53 56 41 55
 function	EventContractListener_ManagerJoins	0x140fb9470	0x140fb9470	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 17 FE FF FF FF
 function	EventContractListener_ManagerMoves	0x140fb9a60	0x140fb9a60	40 55 53 56 57 41 54 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 D7 FE FF FF FF
 function	EventContractListener_HandleMessage	0x140fb9ee0	0x140fb9ee0	48 83 EC 28 4C 8B C1 48 85 D2 75 ??
@@ -482,7 +490,9 @@ function	ML_PlayerDevelopment_DailySample	0x141328230	0x141328230	40 55 56 57 41
 function	MLSetup_DevPhasePass	0x141329ef0	0x141329ef0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 6C 24 90 48 81 EC 70 01 00 00 48 C7 45 40 FE FF FF FF
 function	MLObjectives_EvaluateActive	0x14132d180	0x14132d180	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC A0 00 00 00 48 C7 45 EF FE FF FF FF 48 89 9C 24 E0 00 00 00 48 8B F9
 function	MLObjectives_EvaluateFlagged	0x14132d4f0	0x14132d4f0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC A0 00 00 00 48 C7 45 EF FE FF FF FF 48 89 9C 24 E0 00 00 00 E8 ?? ?? ?? ??
+function	MLObjectives_EvaluateMatchTasks	0x14132d800	0x14132d800	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 E8 FE FF FF FF 48 89 9C 24 C0 00 00 00 E8 ?? ?? ?? ??
 function	OwnerObjective_ClearRecord	0x14132da50	0x14132da50	C7 01 00 00 00 00 4C 8D 41 10 8B 05 ?? ?? ?? ?? 48 8B D1
+function	OwnerObjective_TierList_AnyActive	0x14132dae0	0x14132dae0	40 53 48 83 EC 20 48 83 79 08 00 48 8B D9 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ??
 function	MLSetup_OwnerObjectivesObject_New	0x14132dbb0	0x14132dbb0	40 53 48 83 EC 30 48 C7 44 24 20 FE FF FF FF C7 44 24 40 20 00 00 00 45 33 C0 41 8D 50 10
 function	MLObjectives_DayStep	0x14132dc10	0x14132dc10	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 00 01 00 00 48 8B F1
 function	MLObjectives_Event19	0x14132dfb0	0x14132dfb0	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 48 48
@@ -993,6 +1003,7 @@ function	Regulation_GetCalendarType	0x1415762a0	0x1415762a0	40 53 48 83 EC 20 0F
 function	Calendar_SeasonStartOf	0x141576360	0x141576360	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 40 48
 function	Date_Today	0x1415765e0	0x1415765e0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 50 48 8B 82 24 2A 64 01 89 03
 function	Date_InCurrentSeason	0x141576670	0x141576670	40 53 48 83 EC 30 8B 05 ?? ?? ?? ?? 48 8B D9 0F B6 0D ?? ?? ?? ??
+function	Calendar_DayHasEvent	0x141576950	0x141576950	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B DA 48 8B F1
 function	Calendar_EventPassedThisSeason	0x141576a20	0x141576a20	48 89 5C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 30 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 8B 1B 48 8B 48 48
 function	Calendar_EventStartedThisSeason	0x141576fa0	0x141576fa0	48 89 5C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 30 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 8B 1B C6 44 24 78 00
 function	Competition_Regulation_IccZone	0x141577380	0x141577380	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 8B 50 48 83 BA 58 7B 78 01 56 75 ?? B0 01
@@ -1069,6 +1080,7 @@ site	sub_1408A9242@lea_str_ChangeControlMode	0x1408a93a9	0x1408a93a9	48 8D 15 ??
 site	sub_1408A9242@wiki_ChangeControlMode	0x1408a93b0	0x1408a93b0	E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
 site	Date_DaysBetween@MonthMask0xA50	0x140ac54c5	0x140ac54c5	50 0A 00 00 4D 0F 45 C1 33 DB 41 8B 08
 site	TeamRecord_Copy@HandleWrite	0x140b15900	0x140b15900	8B 01 33 02 25 FF 3F 00 00 33 02 89 01 48 83 C1 04 48 8B F7
+site	OwnerObjective_Evaluate@Epilogue	0x140ec3580	0x140ec3580	48 8B 5C 24 40 40 0F B6 C7 48 8B 7C 24 30
 site	TransferManager_OnContractExpired@phase_0d	0x140f1397a	0x140f1397a	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8D 4D D0 E8 ?? ?? ?? ?? 83 A7 3C 01 00 00 F2
 site	TransferManager_OnPlayerLeaves@phase_0d	0x140f1560e	0x140f1560e	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8D 4D D0 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
 site	MLTransfer_PhaseAfterMove@phase_0d	0x140f17b0d	0x140f17b0d	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8B CF
@@ -1128,6 +1140,7 @@ site	MLSetup_DevPhasePass@pick16_gate	0x14132a8b4	0x14132a8b4	41 80 BD F4 93 78 
 site	MLSetup_DevPhasePass@pick16_draw	0x14132a8e4	0x14132a8e4	E8 ?? ?? ?? ?? 48 63 F8 C7 44 24 58 14 00 00 00
 site	MLSetup_DevPhasePass@pick16_set	0x14132a935	0x14132a935	E8 ?? ?? ?? ?? 4A 8B 1C 2F 48 8B 4C 24 68
 site	MLSetup_DevPhasePass@special_own_phase	0x14132ab82	0x14132ab82	E8 ?? ?? ?? ?? 48 8B 5E 2C 49 8D 8E B0 8A 79 01
+site	MLObjectives_DayStep@CanActivateReturn	0x14132ddbb	0x14132ddbb	0F B6 F8 44 8B 4D 77 8B 4D D7 8B D1
 site	Player_InjuryCountdown@FatigueRoll	0x14132fec7	0x14132fec7	3B C7 0F 8D ?? ?? ?? ?? C6 85 80 00 00 00 00
 site	ML_UserClub_DailyUpdate@OpponentStamina	0x14133092e	0x14133092e	0F B6 CB 83 E1 7F C1 E1 10 09 88 44 01 00 00
 site	MatchSim_BuildSquads@call_autoselect	0x141332217	0x141332217	E8 ?? ?? ?? ?? B9 0B 00 00 00 48 8D 85 C0 0A 00 00

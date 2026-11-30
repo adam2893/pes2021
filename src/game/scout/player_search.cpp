@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <map>
 #include <optional>
 #include <stdexcept>
 
 #include "competition/club_ranking.h"
 #include "ml/date.h"
 #include "ml/regulation_queries.h"
+#include "ml/season_build.h"
 #include "ml/squad_meter.h"
 #include "scout/club_plan.h"
 #include "scout/day_calendar.h"
@@ -18,11 +20,13 @@ namespace pes::scout {
 namespace {
 
 constexpr uint32_t kNoTeam = 0xFFFFFFFFu;
+// DAT_14351AE28, the "no value" constant (-1 in the image; a runtime value, read from the static data: probable)
+constexpr uint32_t kNoValue = 0xFFFFFFFFu;
 constexpr int kTotalList = 13;  // lists 0..12 are the positions; list 13 (+0x190) takes everything in total-quota mode
 using Getters = std::array<int32_t, pes::team::kGetters>;
 
 struct Entry {  // an index entry (0x18 bytes): ref, team handle, [league value], flags, position mask
-  uint32_t player = 0, team = kNoTeam, flags = 0, mask = 0;
+  uint32_t player = 0, team = kNoTeam, league_value = kNoValue, flags = 0, mask = 0;
 };
 struct Cand {  // a position-list entry (0x10 bytes): ref, score, kind
   uint32_t player = 0;
@@ -45,6 +49,7 @@ struct Ctx {
   int team_class = 0;
   uint32_t club = kNoTeam;         // +0x6A0, set by Layer_Select
   uint32_t league_handle = kNoTeam;  // +0x694
+  uint32_t league_value = kNoValue;  // +0x698
   void reset() {
     const uint32_t keep = club;
     *this = Ctx{};
@@ -114,10 +119,10 @@ class Search {
     const ml::Team* tm = w_.team_of(handle);
     if (!tm) { issue("a layer club without a team record"); return cs; }
     cs.team = size_t(tm - w_.teams.data());
-    if (set < 1 || set > 3) { issue("process set " + std::to_string(set) + " is not ported (set 4: ids 17..24)"); return cs; }
+    if (set < 1 || set > 4) { issue("process set " + std::to_string(set) + " does not exist"); return cs; }
     const ClubPlan& plan = plan_of(cs.team);
     ctx_.club = handle;
-    const uint8_t first[] = {0, 1, 3, 8}, last[] = {0, 2, 7, 16};
+    const uint8_t first[] = {0, 1, 3, 8, 17}, last[] = {0, 2, 7, 16, 24};
     for (uint8_t id = first[set]; id <= last[set]; ++id) {
       Proc pr;
       pr.id = id;
@@ -166,6 +171,7 @@ class Search {
   ml::World* mw_ = nullptr;
   std::vector<std::string> issues_;
   std::optional<DayCalendar> cal_;
+  std::optional<std::map<uint32_t, int>> team_keys_;
   void issue(const std::string& s) { if (std::find(issues_.begin(), issues_.end(), s) == issues_.end()) issues_.push_back(s); }
   const DayCalendar& cal() {
     if (!cal_) cal_.emplace(w_, false, issues_);
@@ -204,6 +210,7 @@ class Search {
 
   void rebuild() {
     for (auto& b : index_) b.clear();
+    std::map<uint32_t, uint32_t> league_values;  // team handle -> league value, per rebuild
     for (uint32_t p = 0; p < w_.players.size(); ++p) {
       if (!include(p)) continue;
       const int r = rating_at(p, 0xD);
@@ -223,8 +230,15 @@ class Search {
         if (n >= 0x19) f |= 0x40;
         if (n >= 0x14) f |= 0x80;
         if (n >= 0x17) f |= 0x700;
-        // shortcut: the league-value flags 0x3800 (the team's league regulation value, row +0x80) are not built; only the try kinds
-        // 11 to 13 read them and layer 1 never tries those.
+        // Competition_Regulation_GetLeagueValue (0x14150B7D0) of the team's league regulation (mode 0 = the first league regulation): the
+        // regulation row's +0x80, none when no row has the id; the flags 0x3800 are set when there is one.
+        auto lv = league_values.find(e.team);
+        if (lv == league_values.end()) {
+          const auto rw = w_.reg_words.find(ml::first_league_regulation(w_, e.team));
+          lv = league_values.emplace(e.team, rw == w_.reg_words.end() ? kNoValue : uint32_t(rw->second.kind)).first;
+        }
+        e.league_value = lv->second;
+        if (e.league_value != kNoValue) f |= 0x3800;
       }
       e.flags = f;
       for (int i = 0; i < 13; ++i)
@@ -253,14 +267,20 @@ class Search {
       const ml::Team* c = w_.team_of(ctx_.club);
       ctx_.league_handle = c && kind - 8 < 3 ? fields(*c).league_slot[kind - 8] : kNoTeam;
     }
-    // shortcut: kinds 11..13 (the club's league value +0x66C) are not set; layer 1 never tries them (see rebuild).
+    if ((1u << kind & 0x3800) != 0) {  // kinds 11..13: the club's league value slot kind - 11 (+0x66C), none for any other kind
+      const ml::Team* c = w_.team_of(ctx_.club);
+      ctx_.league_value = c && kind - 11 < 3 ? fields(*c).league_value[kind - 11] : kNoValue;
+    }
     ctx_.kind = kind;
   }
 
   bool coin_flip(const Entry& e) {
     const uint32_t bit = 1u << ctx_.kind;
     if ((e.flags & bit) == 0) return false;
-    if ((bit & 0x3800) != 0) return false;  // shortcut: league-value kinds, flags never set (see rebuild)
+    if ((bit & 0x3800) != 0) {  // kinds 11..13: a coin flip, then the club's league value equals the player's team's
+      if (rng_.below(100) >= 50) return false;
+      return ctx_.league_value == e.league_value;
+    }
     if ((bit & 0x700) == 0) return true;
     if (rng_.below(100) >= 50) return false;
     return ((ctx_.league_handle ^ e.team) & 0xFFFFC000u) == 0;
@@ -480,7 +500,7 @@ class Search {
   }
 
   // ---- the layer processes of sets 2 and 3 (ids 3..16, vtables 0x1427FAAC0..0x1427FADC0) ----
-  static bool is_sale(uint8_t id) { return id == 5 || id == 6 || id == 7 || id >= 13; }
+  static bool is_sale(uint8_t id) { return id == 5 || id == 6 || id == 7 || (id >= 13 && id <= 16) || id >= 21; }
   uint8_t band_lo(const ClubPlan& p) const { return t_.search.tier_band[std::min<size_t>(p.tier, 9) * 2]; }
   uint8_t band_hi(const ClubPlan& p) const { return t_.search.tier_band[std::min<size_t>(p.tier, 9) * 2 + 1]; }
   static uint8_t clamp_lo(uint8_t v) { return v > 0x28 ? v : 0x28; }  // the criteria clamp every range written to 0x28..0x6D, as bytes
@@ -703,6 +723,181 @@ class Search {
     return true;
   }
 
+  // ---- the layer processes of set 4 (ids 17..24, vtables 0x1427FAE40..0x1427FAFC0) ----
+  // The gate of 17 and 21..23: Calendar_EventPassedThisSeason(3, Date_Invalid) and not Passed(5, Date_Invalid); the game reads an invalid
+  // date as its own today (EditData +0x1642A24), here the World's date.
+  bool gate_passed_3_not_5() { return cal().passed(3, w_.date) && !cal().passed(5, w_.date); }
+  uint32_t age_band(int age) const { return age < 24 ? 0 : age < 29 ? 1 : 2; }  // FUN_141512F70
+
+  // Team_GetRatingValue type 6 of every team (cached: the squads do not change during the pass).
+  int team_value(uint32_t handle) {
+    if (!team_keys_) team_keys_ = ml::season_team_keys(w_, t_);
+    const auto it = team_keys_->find(handle);
+    if (it == team_keys_->end()) { issue("a team rating of a team without a record"); return 0; }
+    return it->second;
+  }
+
+  void quota_set4(Proc& pr, const ClubPlan& plan) {
+    const ml::Team& club = *w_.team_of(plan.team);
+    const TeamSearchFields& cf = fields(club);
+    const uint32_t n = uint32_t(plan.squad.size());
+    if (pr.id != 17 && pr.id != 19 && pr.id != 20 && pr.id != 24 && pr.id != 23 && n == 0) { issue("a set 4 process on an empty squad (division by the squad size)"); return; }
+    switch (pr.id) {
+      case 17:  // WeakerThanLeague 0x140FB37F0
+        if (gate_passed_3_not_5() && (cf.w63c & 0x18000000) == 0 && n < 0x24) {
+          const uint8_t mine = uint8_t(team_value(plan.team));
+          const auto it = w_.reg_teams.find(ml::first_league_regulation(w_, plan.team));
+          if (it != w_.reg_teams.end())
+            for (uint32_t h : it->second)
+              if (mine < uint8_t(team_value(h))) { pr.active = true; pr.quota[kTotalList] = 1; break; }
+        }
+        break;
+      case 18: {  // RegionShortfall 0x140FB3A80
+        if (n >= 0x24) break;
+        std::map<uint16_t, uint32_t> count;
+        for (const PlanEntry& e : plan.squad) ++count[uint16_t(w_.players[e.player].f149)];
+        for (size_t k = 0; k < 3; ++k) {
+          const uint16_t id = club.mix_region[k];
+          if (count[id] * 100 / n < club.mix_region_share[k]) {
+            pr.active = true;
+            pr.quota[kTotalList] = 1;
+            ctx_.nationality = id;
+            break;
+          }
+        }
+        break;
+      }
+      case 19: {  // AgeBandShortfall 0x140FB3D40
+        if (n >= 0x24) break;
+        std::array<uint32_t, 3> count{};
+        for (const PlanEntry& e : plan.squad) ++count[age_band(e.age)];
+        const int8_t lo[3] = {0x0F, 0x18, 0x1E}, hi[3] = {0x17, 0x1D, 0x3F};
+        for (size_t k = 0; k < 3; ++k)
+          if (count[k] * 100 / n < club.mix_age_share[k]) {
+            pr.active = true;
+            ctx_.age_lo = lo[k];
+            ctx_.age_hi = hi[k];
+            break;
+          }
+        if (pr.active) pr.quota[kTotalList] = 1;
+        break;
+      }
+      case 20: {  // NoYoungStar 0x140FB3E80
+        if ((cf.w63c & 0x60000000) != 0 || n >= 0x24) break;
+        int best_class = 0, age = 0;
+        for (const PlanEntry& e : plan.squad) {
+          const int cls = std::min<int>(w_.dev[e.player].f[0x30] & 0xFF, 7);
+          if (best_class <= cls) { age = e.age; best_class = cls; }
+        }
+        if (age > 0x16) break;
+        pr.active = true;
+        pr.quota[kTotalList] = 1;
+        break;
+      }
+      case 21: {  // SaleRegionExcess 0x140FB3F40
+        if (!gate_passed_3_not_5()) break;
+        std::map<uint16_t, uint32_t> count;
+        for (uint32_t i : plan.by_rating) ++count[uint16_t(w_.players[plan.squad[i].player].f144)];
+        for (size_t k = 0; k < 3; ++k) {
+          const uint16_t id = club.mix_region[k];
+          const uint32_t pct = club.mix_region_share[k];
+          if (!(pct < count[id] * 100 / n)) continue;
+          pr.active = true;
+          int excess = int(count[id]) - int(float(int(n) * int(pct)) / 100.0f);
+          for (size_t j = plan.by_rating.size(); j > 0 && excess != 0;) {
+            const uint32_t i = plan.by_rating[--j];
+            if (uint16_t(w_.players[plan.squad[i].player].f144) == id) { sell(pr, plan, i, false); --excess; }
+          }
+        }
+        break;
+      }
+      case 22: {  // SaleAgeBandExcess 0x140FB4440
+        if (!gate_passed_3_not_5()) break;
+        std::array<uint32_t, 3> count{};
+        for (uint32_t i : plan.by_rating) ++count[age_band(plan.squad[i].age)];
+        for (size_t k = 0; k < 3; ++k) {
+          const uint32_t pct = club.mix_age_share[k];
+          if (!(pct < count[k] * 100 / n)) continue;
+          pr.active = true;
+          int excess = int(count[k]) - int(float(int(pct) * int(n)) / 100.0f);
+          for (size_t j = plan.by_rating.size(); j > 0 && excess != 0;) {
+            const uint32_t i = plan.by_rating[--j];
+            const uint8_t a = t_.search.age_pairs[2 * k], b = t_.search.age_pairs[2 * k + 1];
+            if (a <= plan.squad[i].age && plan.squad[i].age <= b) { sell(pr, plan, i, false); --excess; }
+          }
+        }
+        break;
+      }
+      case 23:  // SaleOneForObject 0x140FB4790
+        if (gate_passed_3_not_5() && (cf.w63c & 0x6000000) == 0x2000000)
+          issue("process 23 (SaleOneForObject): its gate holds, but FUN_140C78C90's object list and FUN_140F56320 are unread");
+        break;
+      case 24:  // LoanYouth 0x140FB4950
+        if ((cf.w63c & 0x6000000) == 0x4000000)
+          for (uint32_t i = 0; i < plan.squad.size(); ++i) {
+            const uint32_t f = plan.squad[i].flags;
+            if ((f & 0x20) || (plan.squad[i].age < 0x17 && (f & 0x90))) sell(pr, plan, i, true);
+          }
+        break;
+      default: issue("process id " + std::to_string(pr.id) + " is not ported"); break;
+    }
+  }
+
+  // slot 4 of ids 17..20: the criteria over the coin try table (kinds 8..13) with six tries
+  bool criteria_set4(Proc& pr, const ClubPlan& plan) {
+    const ml::Team& club = *w_.team_of(plan.team);
+    const uint8_t blo = band_lo(plan), bhi = band_hi(plan);
+    const uint8_t fmax = t_.search.tier_field_max[std::min<size_t>(plan.tier, 9)];
+    uint32_t starters_mask = 0;
+    for (size_t i = 0; i < 13; ++i) if (plan.starters_at[i] != 0) starters_mask |= 1u << i;
+    const auto class_range = [&] {  // [fmax-1, fmax > 6 ? fmax-1 : fmax]
+      ctx_.cls_lo = int8_t(uint8_t(fmax - 1));
+      ctx_.cls_hi = int8_t(uint8_t(fmax > 6 ? fmax - 1 : fmax));
+    };
+    // every position: [max(0x28, max(blo, low-10)), min(min(low, bhi), 0x6D)]
+    const auto wide_ranges = [&](bool with_low10) {
+      for (size_t i = 0; i < 13; ++i) {
+        uint8_t lo = blo;
+        if (with_low10 && lo < uint8_t(plan.low[i] - 10)) lo = uint8_t(plan.low[i] - 10);
+        ctx_.lo[i] = int8_t(clamp_lo(lo));
+        ctx_.hi[i] = int8_t(clamp_hi(std::min<uint8_t>(plan.low[i], bhi)));
+      }
+      ctx_.pos_mask = starters_mask;
+    };
+    switch (pr.id) {
+      case 17:  // FormationTierCoin 0x140FB2120 (blo only: no low-10 term)
+        class_range();
+        wide_ranges(false);
+        tier_window(plan, -1, 0);
+        break;
+      case 18:  // UpperTierCoinCapped 0x140FB22A0
+        if (plan.tier >= 10) return false;
+        wide_ranges(true);
+        tier_window(plan, 1, 2);
+        ctx_.plan_mask = 0x1F0;
+        ctx_.team_class = class_of_kind(plan.team);
+        break;
+      case 19:  // UpperTierCoin 0x140FB2460
+        wide_ranges(true);
+        tier_window(plan, 1, 2);
+        ctx_.plan_mask = 0x1F0;
+        ctx_.team_class = class_of_kind(plan.team);
+        break;
+      case 20:  // ByTier 0x140FB2610
+        class_range();
+        ctx_.age_lo = 0x0F;
+        ctx_.age_hi = 0x17;
+        wide_ranges(true);
+        tier_window(plan, -2, -1);
+        ctx_.plan_mask = 6;
+        break;
+      default: issue("process id " + std::to_string(pr.id) + " has no criteria port"); return false;
+    }
+    (void)club;
+    fill_quotas(pr, t_.search.tries_coin.data(), 6);
+    return true;
+  }
+
   // PlayerSearch_Process_MarkSaleListed (0x140FB27A0)
   void mark_sales(const Proc& pr, const ClubPlan& plan) {
     if (!mw_) { issue("sale processes ran without a mutable World"); return; }
@@ -720,14 +915,14 @@ class Search {
     if (set == 1) {
       if (pr.id == 1) quota_p1(pr, plan); else quota_p2(pr, plan);
     } else {
-      quota_layer(pr, plan);
+      if (set == 4) quota_set4(pr, plan); else quota_layer(pr, plan);
     }
     if (!pr.active) return;
     if (set >= 2 && is_sale(pr.id)) { mark_sales(pr, plan); return; }
     if (set == 1) {
       if (pr.id == 1) criteria_p1(pr, plan); else criteria_p2(pr, plan);
     } else {
-      if (!criteria_layer(pr, plan)) return;  // fail closed: no unfiltered results
+      if (!(set == 4 ? criteria_set4(pr, plan) : criteria_layer(pr, plan))) return;  // fail closed: no unfiltered results
     }
     score(pr, plan, set);
     collect(pr, plan);

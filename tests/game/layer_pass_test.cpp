@@ -206,7 +206,8 @@ int main() {
 
   // ---- check 2: the plans ----
   if (lay.size() != kDumpSize) { std::printf("edit69_lay.bin incomplete (%zu of %zu bytes): checks 2.. skipped\n", lay.size(), kDumpSize); return fails ? 1 : 77; }
-  ml::World w = platform::load_ml_world(lay);
+  const ml::World w0 = platform::load_ml_world(lay);
+  ml::World w = w0;
   {
     size_t ok = 0;
     for (const LogClub& lc : log.clubs) {
@@ -244,8 +245,8 @@ int main() {
   }
 
   // ---- check 3: per club (sets 2 and 3), seeded with the C's logged S ----
+  const scout::ClubPassInput in = platform::load_club_pass_input(lay);
   {
-    const scout::ClubPassInput in = platform::load_club_pass_input(lay);
     const uint32_t today = ml::make_date(2022, 7, 1);
     w.date = today;
     w.day = ml::day_of_year(today);
@@ -258,9 +259,7 @@ int main() {
     }
     competition::Xorshift128 rng;
     rng.s = log.s_layers;
-    // Set 4 is out of scope: its clubs' logged results stand in for their marks (the players they handed out leave the index).
-    std::vector<uint32_t> used = log.used;
-    for (const LogClub& lc : log.clubs) if (lc.set == 4) for (const LogResult& r : lc.results) used.push_back(r.index);
+    const std::vector<uint32_t>& used = log.used;  // the club pass's results; the layers' own marks are ours
     size_t at = 0, ok = 0, tried = 0;
     scout::LayerPassHooks hooks;
     hooks.before = [&](const scout::LayerClubEvent&, competition::Xorshift128& g) {
@@ -270,7 +269,6 @@ int main() {
       const LogClub& lc = log.clubs[at];
       const std::array<uint32_t, 4>& want = at + 1 < log.clubs.size() ? log.clubs[at + 1].s : log.s_end;
       ++at;
-      if (ev.set == 4) { std::printf("check 3: C%d (set 4, club %08x): skipped, set 4 is out of scope\n", lc.n, ev.club); return; }
       ++tried;
       std::string why;
       if (res.size() != lc.results.size()) why = "result count ours " + std::to_string(res.size()) + " logged " + std::to_string(lc.results.size());
@@ -286,9 +284,57 @@ int main() {
     };
     const scout::ClubPassReport rep = scout::run_layer_pass(w, in, t, rng, layers, difficulty, used, hooks);
     for (const std::string& s : rep.issues) std::printf("issue: %s\n", s.c_str());
-    std::printf("check 3 (per club, sets 2 and 3): %zu of %zu equal; %zu clubs of set 4 not asserted\n", ok, tried, log.clubs.size() - tried);
+    std::printf("check 3 (per club): %zu of %zu equal\n", ok, tried);
     CHECK(at == log.clubs.size());
-    CHECK(ok == tried && tried == 27);
+    CHECK(ok == tried && tried == 30);
+  }
+
+  // ---- checks 4 and 5: the whole pass seeded once with the LAYERS S ----
+  {
+    ml::World w4 = w0;
+    w4.date = ml::make_date(2022, 7, 1);
+    w4.day = ml::day_of_year(w4.date);
+    std::array<scout::SearchLayer, 4> layers;
+    for (int k = 0; k < 4; ++k) {
+      layers[size_t(k)].layer = k;
+      layers[size_t(k)].clubs = log.layers[size_t(k)].clubs;
+      layers[size_t(k)].cursor = log.layers[size_t(k)].cursor;
+      layers[size_t(k)].set = int(log.layers[size_t(k)].set);
+    }
+    competition::Xorshift128 rng;
+    rng.s = log.s_layers;
+    size_t at = 0, same = 0;
+    scout::LayerPassHooks hooks;
+    hooks.after = [&](const scout::LayerClubEvent& ev, const std::vector<scout::SearchResult>& res, competition::Xorshift128&) {
+      const LogClub& lc = log.clubs[at++];
+      bool eq = res.size() == lc.results.size();
+      for (size_t i = 0; eq && i < res.size(); ++i)
+        eq = res[i].player == lc.results[i].index && res[i].process == lc.results[i].process && res[i].kind == lc.results[i].kind;
+      if (eq) ++same;
+      else std::printf("check 4: C%d set %d club %08x: results differ (ours %zu, logged %zu)\n", lc.n, ev.set, ev.club, res.size(), lc.results.size());
+    };
+    const scout::ClubPassReport rep = scout::run_layer_pass(w4, in, t, rng, layers, difficulty, log.used, hooks);
+    for (const std::string& s : rep.issues) std::printf("issue: %s\n", s.c_str());
+    const bool gen = rng.s == log.s_end;
+    std::printf("check 4 (whole pass): %zu of %zu clubs' results equal; generator at the end %s LAYERS_END's S\n", same, log.clubs.size(), gen ? "equals" : "DIFFERS from");
+    CHECK(at == log.clubs.size() && same == log.clubs.size() && gen);
+
+    const std::vector<uint8_t> endd = slurp(root + "edit69_layend.bin");
+    if (endd.size() != kDumpSize) { std::printf("edit69_layend.bin incomplete: check 5 skipped\n"); return fails ? 1 : 77; }
+    const ml::World we = platform::load_ml_world(endd);
+    size_t moved = 0, hit = 0, extra = 0, missed = 0;
+    for (size_t i = 0; i < w4.players.size() && i < we.players.size(); ++i) {
+      const uint32_t before = w0.players[i].f148 & 0x60000, game = we.players[i].f148 & 0x60000, ours = w4.players[i].f148 & 0x60000;
+      if (before != game) {
+        ++moved;
+        if (ours == game) ++hit; else { ++missed; if (missed <= 5) std::printf("check 5: player %zu bits lay %x layend %x ours %x\n", i, before, game, ours); }
+      } else if (ours != before) {
+        ++extra;
+        if (extra <= 5) std::printf("check 5: player %zu changed by us only: lay %x ours %x\n", i, before, ours);
+      }
+    }
+    std::printf("check 5 (listing bits): %zu players change in the game; ours equal on %zu, differ on %zu; %zu players change only in ours\n", moved, hit, missed, extra);
+    CHECK(hit == moved && extra == 0);
   }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;

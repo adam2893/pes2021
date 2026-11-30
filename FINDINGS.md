@@ -4434,3 +4434,11 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Not yet compared with the game: the sale listings, check 5 against `edit69_layend.bin`.
   - Open: set 4 (ids 17 to 24) and try kinds 11 to 13.
   - Gates t7b2: 107 of 107, metrics, log, state and steps equal to C6.
+- **Stage 4, same day (confirmed, probe 69, `layer_pass` checks 3-5):** set 4 (ids 17 to 24) and try kinds 11 to 13 are ported.
+  - Kinds 11 to 13: an index entry carries its club's league value: the first-league regulation's row +0x80, `Competition_Regulation_GetLeagueValue` 0x14150B7D0. The flags 0x3800 are set when it is not none. `PlayerSearch_Context_SetKind` stores the searching club's +0x66C value. `PlayerSearch_CoinFlipFilter` makes one Below(100) < 50 draw, then compares the values.
+  - Check 3: 30 of 30 clubs draw-exact, now with our own set-4 marks.
+  - Check 4: the whole pass, seeded once at entry, gives the same results for all 30 clubs and ends at the logged generator state.
+  - Check 5: the 25 players whose +0x148 listing bits change during the pass in the game change identically in ours, and no other player changes.
+  - Probable, not confirmed: `Calendar_EventPassedThisSeason` with Date_Invalid uses the game's today (EditData +0x1642A24). The none constant DAT_14351AE28 is read from the static image as 0xFFFFFFFF.
+  - Process 23 (`PlayerSearch_Quota_SaleOneForObject`) fails closed when its gate holds. Its gate did not hold on probe 69.
+  - One day replayed (1 July 2022). The 1 January window and the list-wrap shuffle are read, not replayed.

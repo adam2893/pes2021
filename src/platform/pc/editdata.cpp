@@ -371,6 +371,7 @@ std::vector<pes::scout::TeamSearchFields> load_team_search_fields(const std::vec
     for (size_t k = 0; k < 3; ++k) {
       f.region3[k] = u16(e, t + 0x664 + 2 * k);
       f.league_slot[k] = u32(e, t + 0x678 + 4 * k);
+      f.league_value[k] = u32(e, t + 0x66C + 4 * k);
       f.link_a[k] = u32(e, t + 0x658 + 4 * k);
       f.link_b[k] = u32(e, t + 0x630 + 4 * k);
       f.related[k] = u32(e, t + 0x684 + 4 * k);

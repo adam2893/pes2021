@@ -32,6 +32,7 @@ struct TeamSearchFields {
   uint32_t w63c = 0;
   std::array<uint16_t, 3> region3{};
   std::array<uint32_t, 3> league_slot{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+  std::array<uint32_t, 3> league_value{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};  // +0x66C: the league values the try kinds 11..13 match
   std::array<uint32_t, 3> link_a{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
   std::array<uint32_t, 3> link_b{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
   // read by the club pass's offers (scout/club_pass.h), not by the search: +0x598 (a fee figure; -1 in every vanilla record), +0x648 (the

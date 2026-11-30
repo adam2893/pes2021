@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-11-30, later (B4: T7a done; T7b stages 1-3 done, cd907ce; T7b stage 4 next). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-11-30, later (B4: T7a and T7b done; T7c next). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -103,10 +103,7 @@ Last updated: 2026-11-30, later (B4: T7a done; T7b stages 1-3 done, cd907ce; T7b
   - check 2, plans: 30 of 30 (the plan's +0x14 cover-position fix);
   - check 3, sets 2-3 draw-exact per club: 27 of 27.
 - Gates t7b2: 107 of 107, the audit equal to C6.
-- Next, T7b stage 4:
-  - Set 4 (ids 17-24; process 23 fails closed: FUN_140C78C90 and FUN_140F56320 are unread).
-  - Try kinds 11-13 (the index's league-value flags 0x3800: Index_Rebuild 0x140F98FD0, SetKind 0x140F98E20; Competition_Regulation_GetLeagueValue is unread).
-  - Then check 3 for C1-C3, check 4 (the whole pass, LAYERS S to LAYERS_END S) and check 5 (the listing bits against `edit69_layend.bin`).
+- T7b stage 4 done (2026-11-30): set 4 and try kinds 11-13; layer_pass checks 1-5 all pass (30/30 per club, whole pass, listing bits 25/25); gates t7b3 equal C6. Open: process 23 (fails closed), the 1 January window and the list-wrap shuffle (read, not replayed).
 - Then T7c (negotiations) and T7d (integration; changes C6, needs approval).
 
 ## Next actions, in order

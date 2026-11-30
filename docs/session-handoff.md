@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-12-01 (B4: T7a-T7c, T7d-1..T7d-6 done; B3 scout step ported, not wired; baseline C7; next: probe 73 at the VM, then B7 offline). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-12-01, later (probes 73 and 74 done, saves restored; B7 read and split; next: B7a step 1 per private-reference/b7/plan_b7a.md). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -161,6 +161,12 @@ Last updated: 2026-12-01 (B4: T7a-T7c, T7d-1..T7d-6 done; B3 scout step ported, 
   - T7 cannot be finished offline: the residuals need probe 73, and promotion of the option needs user approval (gate diff vs C7).
 
 ## Next actions, in order
+- (2026-12-01, later; master 25605f8) Probe 73 done: seeded per pass from the game's dumps our layer pass gives the game's volume
+  (accepted 36-51 vs 36-49): the late-July gap is state drift in our run (plan_t7d.md "Probe 73"). Probe 74 done (FINDINGS "B7 owner
+  objectives" + "Probe 74"). B7 split: B7a (S1b: full objective records as their own World component, day cycle, Event19, assigner
+  API, conditions class by class, dumps edit74_1..9 as ctest fixtures) and B7b (S1d: owner-meeting trigger/choice). Season ids 55..88
+  still activate autonomously through the day step (ported in B7a); only the meeting is unsupported. Plan with acceptance:
+  private-reference/b7/plan_b7a.md; per-class inputs b7/cond_inputs.tsv; notes b7/notes.md. Step 6 (wiring) moves C7: approval.
 0. (2026-12-01) B3 done offline: scout::scout_step exact on probe 66f (master f6713e3, gates b3 108/108 equal C7; FINDINGS "B3").
    Wiring it into run_day needs the scout block + Agent plan at the audit start (probe 73 row 13) and user approval (moves C7).
    Notes: private-reference/b3/{brief,notes}.md, porter scratch b3/porter/. Then: probe 73 at the VM; B7 (owner objectives) offline.

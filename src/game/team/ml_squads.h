@@ -1,7 +1,9 @@
 // Master League start-of-game squads: loan loading and expired-loan returns.
-// Ports the ML loan loader (read 2026-11-05) and MLTransfer_LoanReturns_Run. fidelity: approximate: the exe sorts
-// in its in-memory player record order (not derivable from files yet); with file order 1010 of 1021 loads match
-// offline, with the dumped memory order 1017 of 1021. The user-club option (owner = user club) is not ported.
+// Ports the ML loan loader (MLSetup_LoadLoans, read 2026-11-05) and MLTransfer_LoanReturns_Run. The loader is exact when
+// `players` is in the career's creation record order (ml::creation_population), which ml::build_creation_squads passes:
+// career_squads_test, probe 52, 1,021 of 1,021 loans and every loan field equal. The user-club option is drop_owner.
+// build_ml_squads is approximate: callers that pass Player.bin order (platform compute_team_keys) see 1,010 of 1,021
+// loads (probe 22 offline), and its returns use the file ends (see below).
 // Pure logic on plain data: no game structs, no addresses.
 #pragma once
 #include <cstdint>

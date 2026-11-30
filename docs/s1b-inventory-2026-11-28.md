@@ -159,7 +159,7 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | T9 | player moves | loan-return order not verified; rule 396/402 (summer), 477/478 (Jan) | no | - | PT | probe 42, 45 | PT |
 | T10 | roster | `roster_remove` compaction: read, not replayed; `roster_add` free (not exe-derived): in-season `Team_Squad_AddPlayer` modes 3 and 1 rebuild assigned to S1b | unknown | S1b decision 2026-11-24 | P28 sect. 30:1085 | divergence audit; moves C2 | P28:1085 |
 | T11 | player events | type 16 tracker membership taken; heap-sort fallback as stable_sort (unreachable <127) | yes (tracker) | - | PT; probe 49 68/68 draws | `player_event_test` | PT; SH player_event.cpp:33 |
-| T12 | loans | `ml_squads.h:45` loan return step: game returns on the loan's own end; loader offline-derived (1010 of 1021 loads; record order differs 1017) | no | loader fn unread | PT ml_squads | team_rating_test | SH ml_squads.h:45 |
+| T12 | loans | resolved 2026-11-30: `ml::build_creation_squads` runs the loader in creation record order with the user-club option (drop_owner) and the returns on the normalised ends; exact on probe 52 (1,021 loans, every loan field equal). Residual: `team::build_ml_squads` (Player.bin order, file ends) behind the legacy `platform::compute_team_keys` (season_cli, match_sim_test), not the career | yes | - | PT ml_squads, career_squads | career_squads_test | SH ml_squads.h:45 (legacy path only) |
 | T13 | transfers | idle-user decay: club not refilled/renewed (policy, not a bug) | no | by design | AU 318 | - | AU |
 | T14 | retirement | **closed (triage 2026-11-29): fixed (AU 287)**; flag depends on rating: fixed (cause 2, small) | no | fixed | AU 287 | - | AU |
 

@@ -14,6 +14,7 @@
 #include <set>
 #include <cstdint>
 #include <tuple>
+#include <string>
 #include <utility>
 
 #include "competition/continental_draw.h"
@@ -194,6 +195,30 @@ size_t return_due_loans(World& w, const pes::team::RatingTables& rating) {
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club_team(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
   return return_loans_with(w, club_of, w.date, rating);
+}
+
+void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue) {
+  Player& p = w.players[player];
+  const uint32_t from = team < w.teams.size() ? w.teams[team].handle : kNoTeamSlot;
+  if (issue && from != kNoTeamSlot && from == w.manager_club) *issue = "player_leaves: the manager's club (FUN_140F16FA0) not ported";
+  if (issue && (p.w13c & 0xF) == 3) *issue = "player_leaves: a state-3 player (FUN_140F17080) not ported";
+  if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam
+  p.loan_owner = from;
+  p.f148 &= ~0x60000u;
+  p.f14a &= ~6u;
+  p.team0 = kNoTeamSlot;
+  p.f148 &= ~0xFFFFu;  // bytes +0x148 and +0x149
+  p.f149 = 0;
+  p.w13c = (p.w13c & 0xF9FFFFF4u) | 4u;
+  w.dev[player].state = 4;
+  if (w.dev[player].f[0x30] < 5)
+    p.w13c = p.loan_owner == w.manager_club ? p.w13c | 0x60000000u : p.w13c & 0x9FFFFFFFu;
+  else
+    p.w13c = (p.w13c & 0xDFFFFFFFu) | 0x40000000u;
+  p.contract_year = 0;  // +0x138 = Date_Invalid
+  p.contract_month = 0;
+  set_loan_flag(p, false);
+  p.loan_end = 0;  // +0x16C = Date_Invalid
 }
 
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {

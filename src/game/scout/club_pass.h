@@ -41,7 +41,12 @@ struct PassDeal {
 };
 
 struct ClubPassReport {
-  int window_status = 0;                // FUN_14150D990 at creation (2 runs the pass)
+  int window_status = 0;                // ComAgent_DailyWork's club pass (0x140F2E190, on an in-season day with calendar event 3 or 6, after ComAgent_RenewContracts): the
+// same ComAgent_SearchPassClubs and PlanTransfer, with no window-status gate. The deals are only planned (rep.deals, in queue order):
+// the agent's queue is flushed later in the day (ComAgent_DailyClubPass), after the layer passes have added theirs.
+ClubPassReport run_daily_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng);
+
+// FUN_14150D990 at creation (2 runs the pass)
   bool ran = false;
   std::vector<ClubSearch> searches;     // the search's clubs with results
   std::vector<PassDeal> deals;          // accepted, in queue order (the order they are executed in)
@@ -52,6 +57,11 @@ struct ClubPassReport {
 // The pass on the World at the end of the creation job (today's date w.date), drawing from `rng` as the game does, then the deals
 // executed on `w` in queue order. Rating tables from t.rating.
 ClubPassReport run_creation_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng);
+
+// ComAgent_DailyWork's club pass (0x140F2E190, on an in-season day with calendar event 3 or 6, after ComAgent_RenewContracts): the
+// same ComAgent_SearchPassClubs and PlanTransfer, with no window-status gate. The deals are only planned (rep.deals, in queue order):
+// the agent's queue is flushed later in the day (ComAgent_DailyClubPass), after the layer passes have added theirs.
+ClubPassReport run_daily_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng);
 
 // FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x1789480 = 0, +0x17B5788 = 0): today's calendar events
 // in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set. Cases that need an unread

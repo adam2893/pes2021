@@ -188,6 +188,9 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
       if (!w.dev[idx].present || club_of[idx] < 0 || !(p.w13c >> 26 & 1)) continue;
       if (fm.after_30_june && !rep.summer_gate[idx]) continue;
       rep.departed.push_back({idx, club_of[idx]});
+      // shortcut: the removal only. The game's TransferManager_OnPlayerLeaves also frees the record (player_leaves: state 4, bit 26
+      // cleared, contract Date_Invalid), which the CPU agents' search reads (daily_club_pass_test); the decision below still reads bit
+      // 26, so player_leaves goes in with the agents' chain (T7d), with the retirement decision moved off the bit.
       roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
       club_of[idx] = -1;
     }

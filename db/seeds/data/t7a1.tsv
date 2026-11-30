@@ -1,0 +1,2 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1412f4413	site	MLScene_ProceedStatus@SetAgentsActive	probable	no	the only write of EditData +0x178947C (mov byte [r12+0x178947C], r14b; scan of .trace displacements); 0 on probe 52's creation day, 1 at the menu

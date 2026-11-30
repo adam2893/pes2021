@@ -563,6 +563,14 @@ SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xo
 // Sends every player whose loan has ended (loan end on or before w.date) back to the club that owns him; returns how many went. The switch (30 June loans) and the
 // 1 January step (31 December loans) do this themselves; exposed for the test.
 size_t return_due_loans(World& w, const pes::team::RatingTables& rating);
+// TransferManager_OnPlayerLeaves (0x140F153B0, message 0x10C0010; read 2026-11-30): the player leaves club `team` (index; out of range =
+// no club: nothing is removed and +0x160 becomes Team_InvalidHandle), whose squad
+// loses him through MLTransfer_Player_RemoveFromTeam (lineup repair, +0x160 = that club, listing bits and slot 0 cleared), and his record
+// becomes a free one: state 4 with +0x13C bits 0, 1, 3, 25 and 26 cleared, bits 29 / 30 by Player_GetField 0x30 (below 5: both set when
+// +0x160 is the manager's club, else both cleared; else bit 30 only), bytes +0x148 and +0x149 0, the loan bit cleared, and the contract end
+// (+0x138) and the loan date (+0x16C) Date_Invalid. Not ported: +0x158 (not in the World), the history and news records, and the two
+// branches FUN_140F16FA0 (the manager's club as the player's) and FUN_140F17080 (a state-3 player), which report through `issue`.
+void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
 // One day of the winter window, 2 to 31 January (probe 51: the window is daily; 2 January first resets the winter leavers). Returns the number of deals.

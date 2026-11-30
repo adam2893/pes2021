@@ -35,7 +35,8 @@ bool before(uint32_t a, uint32_t b) { return ml::date_before(a, b); }
 
 class Pass {
  public:
-  Pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, ClubPassReport& rep) : w_(w), in_(in), t_(t), rep_(rep) {
+  // creation: the slots as the creation fill left them; otherwise (an in-season day) the slots of today's season.
+  Pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, ClubPassReport& rep, bool creation) : w_(w), in_(in), t_(t), rep_(rep) {
     if (in.teams.size() != w.teams.size()) throw std::invalid_argument("run_creation_club_pass: one TeamSearchFields per team record");
     if (in.players.size() != w.players.size()) throw std::invalid_argument("run_creation_club_pass: one PassPlayer per player record");
     today_ = w.date;
@@ -45,9 +46,23 @@ class Pass {
     for (size_t i = 0; i < g_.size(); ++i) std::copy_n(w.dev[i].f.begin(), g_[i].size(), g_[i].begin());
     // The day table's slots (type, date) as the creation fill left them: row r holds the date today + (r - today's row) mod 365. The World
     // keeps the types of the current year only, so rows of the next year (an August start) are not known here.
-    if (w.day != 0) issue("calendar rows of the next year are not held by the World (creation day is not day 0): calendar queries incomplete");
-    for (int r = 0; r < int(w.events.size()) && r < 365; ++r)
-      for (uint16_t ty : w.events[size_t(r)]) slots_.push_back({ty, add_days(today_, (r - w.day + 365) % 365)});
+    if (creation) {
+      if (w.day != 0) issue("calendar rows of the next year are not held by the World (creation day is not day 0): calendar queries incomplete");
+      for (int r = 0; r < int(w.events.size()) && r < 365; ++r)
+        for (uint16_t ty : w.events[size_t(r)]) slots_.push_back({ty, add_days(today_, (r - w.day + 365) % 365)});
+      return;
+    }
+    // In season every row holds its slots for two seasons, today's among them (probes 42, 45, 48: the event 3, 5, 6, 8, 24 and 25 slots
+    // at the same rows in both). The queries only look inside the season of the date they are given, so today's season is built: row r
+    // (a 365-day year) dated in the season's first year from the season month on, else in the second. The World keeps the types of
+    // the current calendar year, taken to repeat in the other (probable: the same rows in both seasons of every dump read).
+    if (w_.season_month < 1 || w_.season_month > 12) { issue("the season month is not set: calendar queries not valid"); return; }
+    const int y0 = ml::date_year(today_) - (ml::date_month(today_) < w_.season_month ? 1 : 0);
+    for (int r = 0; r < int(w.events.size()) && r < 365; ++r) {
+      const uint32_t jan = ml::date_from_day_number(ml::day_number(ml::make_date(y0, 1, 1)) + r);
+      const uint32_t d = ml::date_month(jan) >= w_.season_month ? jan : ml::date_from_day_number(ml::day_number(ml::make_date(y0 + 1, 1, 1)) + r);
+      for (uint16_t ty : w.events[size_t(r)]) slots_.push_back({ty, d});
+    }
   }
 
   // ComAgent_SearchPassClubs's per-entry call (pass kind 1).
@@ -399,11 +414,21 @@ ClubPassReport run_creation_club_pass(ml::World& w, const ClubPassInput& in, con
   rep.window_status = creation_window_status(w, in, &rep.issues);
   if (rep.window_status != 2) return rep;
   rep.ran = true;
-  Pass pass(w, in, t, rep);
+  Pass pass(w, in, t, rep, true);
   rep.searches = search_pass_clubs(w, in.teams, t, rng, [&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
     for (const SearchResult& e : cs.results) pass.plan_transfer(e, g);
   });
   pass.execute();
+  return rep;
+}
+
+ClubPassReport run_daily_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng) {
+  ClubPassReport rep;
+  rep.ran = true;
+  Pass pass(w, in, t, rep, false);
+  rep.searches = search_pass_clubs(w, in.teams, t, rng, [&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
+    for (const SearchResult& e : cs.results) pass.plan_transfer(e, g);
+  });
   return rep;
 }
 

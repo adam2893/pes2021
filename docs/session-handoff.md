@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-11-30, later (B4: T7a-T7c, T7d-1, T7d-2b done; next T7d-2c, then T7d-3). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-11-30, latest (B4: T7a-T7c, T7d-1..T7d-4 done; next: winter under-signing under the option). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -129,6 +129,11 @@ Last updated: 2026-11-30, later (B4: T7a-T7c, T7d-1, T7d-2b done; next T7d-2c, t
   1 January agents pass (run_winter_switch step 4); probe 51 shows the reset done within the 1 January step (546 records reset between 19 Dec and
   1 Jan, 443 no-source deals on 1 Jan). Read the order inside the game's 1 January step (Retirement_PostPlayerLeaves(0) on 31 Dec, the reset
   writer, ComAgent_DailyWork's club pass on event 6) before moving anything; option-off must stay equal to C6.
+- T7d-4 done (2026-11-30): Retirement_YouthPath read (FINDINGS "T7d-4"). Shared `detail::youth_path` (summer unchanged); under the option
+  `winter_youth_path` runs on 1 January after the agents (probe 51 order: 27 agent deals, then 435 placements), keeper = +0x164 (418 of 418),
+  count bits 29-30. Gates t7d4a option off: 107/107, equal C6. Option on (t7/audit5_t7d4a.tsv): winter free signings still 9-33 vs ~87,
+  so the under-signing is not the reset day. Next for T7d: attribute the winter under-signing (the agents' 2-31 January passes vs probe 51's
+  per-day deals: free signings 72 over 2-31 January, none on 2-6, 30, 31), then summer loans. Unread: count writer, refused-offer path.
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

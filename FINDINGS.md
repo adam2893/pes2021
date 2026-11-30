@@ -4497,3 +4497,24 @@ Five seasons with the option on (`private-reference/t7/audit5_agents6.tsv`; befo
 - **For the experimental run:** building the lists at first use from the current ranks, as `run_agents_day` does, matches what probe 69 saw after a load. The first summer's cursor 0 and set 2 on every layer stay a shortcut: set 2 is a guess (the constructor does not write it), and the game's restored values are not in EditData.
 - **Plans of 37-40-player squads are unverified.** Probe 69's plans cover squads of 20-37. In ours, set-3 processes give results for 38-40-player clubs: process 9 (0x140FB3740) is active when a position has no plan entry with flags & 0x18. Probe 70 (b) logs these plans, the active processes, the offer-check results and any `Team_Squad_AddPlayer` call at 40.
 - Not changed: no fitted cap or rejection rule was added. The 25 cap-skipped adds stay an open issue of the experimental path.
+
+## 2026-11-30: T7d-4, Retirement_YouthPath in the 1 January step (Track B read, Track C port under the agents option)
+
+What changed: the summer switch's exact regen block (youth intake, reset, keep or free draws, contracts, free states, wages) is now one shared function, `detail::youth_path`. The summer calls it with no change in behaviour. Under `MlOptions::agent_transfers`, `winter_youth_path` runs it in the 1 January step after the agents' pass, and the 2 January `winter_retirements` model now runs only with the option off. Gates t7d4a (option off): 107/107, with metrics, log, state and steps equal to C6.
+
+- **Retirement_YouthPath 0x140FD1A30 (probable, decompile read).**
+  - It is gated by ComAgent_DailyWork's flag (EditData +0x178947C).
+  - Loop 1 lowers a non-zero count in +0x13C bits 29-30 on every state-4 record.
+  - Loop 2 takes every state-4 record with count 0. Each one is freed without a draw if its +0x164 is invalid or is the manager's club (`EditData_FindTeamByKind(3)`). Otherwise it draws Below(10) and is freed on 8 or 9; any other draw keeps it in a map keyed to +0x164 (`Retirement_KeptMap_Insert` 0x140FD1730).
+  - Each record is then reset by `Player_ResetToYouthState` 0x140EEAAD0, which calls `Player_ResetToYouth` and sets state 2 and +0x174 = 0.
+  - The kept records are signed by `Retirement_SignKeptRegens`. A kept record that is not at its team afterwards (offer refused) is appended to the free list.
+  - The free list draws Below(2): 0 gives state 2 (`Retirement_FreeRegen_State2` 0x140FD18E0), otherwise state 1 (0x140FD1940).
+  - In ML mode (kind 9), `YouthManager_PostPlayerLeaves` runs first.
+- **The keeping club is +0x164, not the club left (probable, dumps).** Probe 51, 19 December 2022 to 1 January 2023 (`t7/scripts/winter164.py`): every one of the 418 placed winter leavers went to its +0x164 club. For 34 of them that was not the club they left, which is the "7% to another club" of the 2026-11-17 entry. 105 stayed free and 4 went to the youth list. The kept share is 418/523 = 80%, as Below(10) < 8 predicts.
+- **Order in the 1 January step (observed, run51.log ADD records).** `t7/scripts/jan1order.py`: the step's 462 deals are 27 agent deals first (14 permanent moves, 5 loans, the rest free signings), then 435 placements in record order. The placements are the 418 leavers and 17 state-4 records whose count was 1 on 19 December. 8 leavers with count 1 stay in state 4.
+- **Option on, five seasons** (`t7/audit5_t7d4a.tsv`; exit 4, the known T7d-2c cap issue):
+  - Winter resets: 607/549/565/507 (game 546 in 2022-23), close to t7d3's.
+  - Winter free signings: 25/33/13/9, still far below the game's ~87.
+  - Winter permanent moves: 202/243/178/204 (game ~258).
+  - The winter under-signing is therefore not caused by the reset day. Not attributed.
+- Not modelled: the writer of the count (Retirement_PostPlayerLeaves suspected, not read), so our leavers all have count 0. The refused-offer path is also not modelled, as in the summer. A +0x164 that is valid but not a club's handle frees the record without a draw in ours. The summer still uses the club left, not +0x164 (regen_test exact on probe 48).

@@ -175,6 +175,8 @@ function	UserClub_NegotiationAlive	0x140ee7440	0x140ee7440	48 89 54 24 10 55 56 
 function	Team_SquadChangeAllowed	0x140ee8380	0x140ee8380	89 4C 24 08 53 48 83 EC 20 8B 05 ?? ?? ?? ??
 function	UserClub_TrackerHoldsPlayer	0x140ee9bb0	0x140ee9bb0	48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 17 FE FF FF FF 48 89 9C 24 D8 00 00 00 45 8B E0
 function	Player_ListByKind	0x140eea000	0x140eea000	44 89 4C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0
+function	Player_SetSigningF13cAndTeam	0x140eea9c0	0x140eea9c0	48 89 5C 24 10 57 48 83 EC 20 48 8B 41 2C 48 8B D9
+function	Player_ResetToYouthState	0x140eeaad0	0x140eeaad0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 05 ?? ?? ?? ??
 function	Transfer_OfferFee	0x140eec060	0x140eec060	48 8B C4 44 89 40 18 89 50 10 48 89 48 08 55 53
 function	Transfer_LeagueFeeFactor	0x140eec3a0	0x140eec3a0	89 4C 24 08 48 83 EC 28 8B 05 ?? ?? ?? ?? 8B D0 33 D1 F7 C2 FF 3F 00 00 75 ?? 33 C1 A9 00 C0 FF FF 75 ??
 function	Transfer_FeeMultiplier	0x140eee020	0x140eee020	44 89 44 24 18 89 54 24 10 48 89 4C 24 08 53 56
@@ -385,6 +387,9 @@ function	ContractExpiry_PostMove	0x140fcfaf0	0x140fcfaf0	40 55 56 57 41 54 41 55
 function	Retirement_IsOnUserTrackerList	0x140fd0150	0x140fd0150	40 55 56 57 48 8B EC 48 83 EC 50 48 C7 45 D0 FE FF FF FF 48 89 5C 24 70 48 8B F1
 function	Retirement_RollFlags	0x140fd0550	0x140fd0550	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 88 F9 FF FF
 function	Retirement_PostPlayerLeaves	0x140fd0f20	0x140fd0f20	48 8B C4 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 F0 FE FF FF FF
+function	Retirement_KeptMap_Insert	0x140fd1730	0x140fd1730	48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 30 48 8B 01 48 8B FA 48 8B F1 48 8B D8 4C 8B 48 08 41 80 79 19 00 75 ?? 45 0F B7 10 66 0F 1F 44 00 00 41 0F B7 51 1C
+function	Retirement_FreeRegen_State2	0x140fd18e0	0x140fd18e0	40 53 48 83 EC 20 48 8B DA 48 8D 15 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 8B 83 3C 01 00 00 48 8B 4B 2C 83 E0 F2
+function	Retirement_FreeRegen_State1	0x140fd1940	0x140fd1940	40 53 48 83 EC 20 48 8B DA 48 8D 15 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 8B 83 3C 01 00 00 48 8B 4B 2C 83 E0 F1
 function	Retirement_YouthPath	0x140fd1a30	0x140fd1a30	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00 48 C7 45 07 FE FF FF FF 4C 8B F9
 function	Random_MT_Variant3	0x1411d3810	0x1411d3810	40 53 48 83 EC 20 8B 01 41 B9 70 02 00 00
 function	Pesdb_GetTableData	0x14125f290	0x14125f290	83 FA 1C 73 ?? 8B C2 48 8B 0C C1 48 85 C9 74 ?? 41 8B D0

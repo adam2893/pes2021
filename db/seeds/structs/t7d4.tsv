@@ -1,0 +1,2 @@
+# struct	offset	size	name	type	confidence	evidence
+PlayerRecord	0x13c	0x4	leave_countdown_b29_30	bits	probable	bits 29-30: Retirement_YouthPath 0x140FD1A30 lowers a non-zero count by one on every state-4 record, then resets and places only state-4 records with count 0; cleared by 0x140EEA9C0. Probe 51: 8 leavers with count 1 stayed in state 4 on 1 January 2023, 17 state-4 records with count 1 on 19 December 2022 were placed. Writer not read (Retirement_PostPlayerLeaves suspected)

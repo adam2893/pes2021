@@ -1,0 +1,6 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-30: S1b T7d-4, Retirement_YouthPath read; decompiles in private-reference/tmp-porter26/c and b4-d6/decomp)
+0x140fd18e0	Retirement_FreeRegen_State2	probable	no	FUN_140EEA9C0(rec, Team_InvalidHandle), +0x13C = (& 0xFEA3FFF2) | 0xA00002 (state 2), +0x15C, +0x138 = last bump date; the Below(2) == 0 branch of Retirement_YouthPath
+0x140fd1940	Retirement_FreeRegen_State1	probable	no	as 0x140FD18E0 with | 0xA00001 (state 1); the Below(2) != 0 branch of Retirement_YouthPath
+0x140eeaad0	Player_ResetToYouthState	probable	no	calls Player_ResetToYouth 0x141534CC0, then +0x13C state = 2 (& 0xFFFFFFF2 | 2), +0x138 = last bump date, +0x174 = 0; called per record by Retirement_YouthPath
+0x140eea9c0	Player_SetSigningF13cAndTeam	probable	no	+0x13C bits 6-17 = FUN_141514C40(ref) capped at 0xBB8, bits 4-5 and 29-30 cleared, +0x15C = FUN_1415683B0(ref, team), then bumps a counter in 80 table entries matching the ref (FUN_1414BC960); called with the keeping team or Team_InvalidHandle
+0x140fd1730	Retirement_KeptMap_Insert	probable	no	std::map insert keyed by (u16 ref, u32) for Retirement_YouthPath kept records (FUN_140FD1260 / FUN_140FD12B0 node insert)

@@ -221,6 +221,120 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   return rep;
 }
 
+// Retirement_YouthPath's work for the records `retirees` (record order), shared by the summer switch and the 1 January step: the user's
+// youth list first (YouthManager_PostPlayerLeaves 0x140FABF10, youth_intake.h), then the reset of every record to age 16 and its placement.
+// club_of[idx] is the club whose Below(10) applies (-1 or the user club: freed without a draw); it is updated to the club that keeps the record.
+// The released youth players are added to `retirees` (sorted again). Read 2026-11-13, 2026-11-15 and 2026-11-30 (decompile of 0x140FD1A30).
+detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift128& rng, std::vector<uint32_t>& retirees, std::vector<int32_t>& club_of) {
+  const size_t n = w.players.size();
+  auto is_club = [](const Team& tm) { return is_club_team(tm); };
+  auto erase_everywhere = [&](uint32_t idx) {
+    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, t.rating);  // not the national squads (as run_season_switch_post)
+  };
+  std::vector<uint8_t> regen(n, 0);
+  for (uint32_t idx : retirees) regen[idx] = 1;
+  YouthPathResult out;
+  std::vector<uint32_t> kept, freed;
+    // The user's youth list (YouthManager_PostPlayerLeaves, youth_intake.h; probe 48: the 20 picks, their order and the 11 released
+    // equal the game's). The picks are reset first, with a potential-table draw each; the released youth players then retire like
+    // the others (their parent club, +0x164, decides whether the Below(10) draw applies); every other retiree follows in record order.
+    std::vector<uint32_t> picks;
+    {
+      const Team* ut = nullptr;
+      for (const Team& tm : w.teams) if (tm.user) { ut = &tm; break; }
+      if (ut) {
+        auto intake_player = [&](uint32_t idx) {
+          std::array<int32_t, pes::team::kGetters> g;
+          std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+          pes::team::IntakePlayer q;
+          q.id = idx;
+          q.rating = pes::team::position_rating(g, t.rating, 0xD, 2);
+          q.cls = std::min(7, w.dev[idx].f[0x30]);
+          q.user_loan = w.players[idx].loan_owner == ut->handle;
+          q.same_region = w.players[idx].f144 == uint32_t(ut->country);
+          q.flag19 = w.players[idx].f148 >> 19 & 1;
+          return q;
+        };
+        std::vector<pes::team::IntakePlayer> youth, retired;
+        for (uint32_t idx = 0; idx < n; ++idx)
+          if (w.dev[idx].present && (w.players[idx].w13c & 0xF) == 3 && !regen[idx]) youth.push_back(intake_player(idx));
+        for (uint32_t idx : retirees) retired.push_back(intake_player(idx));
+        std::vector<uint8_t> user_ratings;
+        for (uint32_t idx : ut->roster) user_ratings.push_back(uint8_t(rating_of(w, idx, t)));
+        const auto in = pes::team::youth_intake(std::move(youth), std::move(retired), pes::team::team_rating(user_ratings), rng);
+        picks = in.pick;
+        for (uint32_t idx : in.release) {
+          retirees.push_back(idx);
+          const uint32_t h = w.players[idx].club164;
+          if (h != 0xFFFFFFFFu && (h & 0x3FFF) < w.teams.size() && w.teams[h & 0x3FFF].handle == h && is_club(w.teams[h & 0x3FFF])) club_of[idx] = int32_t(h & 0x3FFF);
+        }
+        std::sort(retirees.begin(), retirees.end());
+      }
+    }
+    std::vector<uint32_t> order = picks;
+    for (uint32_t idx : retirees) if (std::find(picks.begin(), picks.end(), idx) == picks.end()) order.push_back(idx);
+    const size_t n_youth = picks.size();
+    for (size_t k = 0; k < order.size(); ++k) {
+      const uint32_t idx = order[k];
+      const int32_t from = club_of[idx];
+      const bool is_youth = k < n_youth;
+      // The game frees a retiree of the user's club or without a club at once; only a CPU club's retiree draws (probe 48: 647 draws).
+      const bool stay = !is_youth && from >= 0 && !w.teams[size_t(from)].user && rng.below(10) < 8;
+      erase_everywhere(idx);
+      std::array<int32_t, pes::team::kGetters> g;
+      std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+      Player& p = w.players[idx];
+      p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
+      if (is_youth)  // the new youth-list entry's potential table: one Below(10000) per field (the table itself is not kept)
+        for ([[maybe_unused]] int id : pes::team::youth_potential_ids(t.season_dev, w.dev[idx].f[0xD] != 0)) rng.below(10000);
+      p.age_adj = int(int32_t(p.growth << 4) >> 28);
+      for (int id : kAbilityIds) w.dev[idx].f[size_t(id)] = g[size_t(id)];
+      p.age = 16;
+      p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
+      p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
+      set_morale(p, is_youth ? 50 : 40);
+      if (is_youth) p.w13c |= 3u;
+      // Player_ResetToYouth (0x141534CC0): u32 +0x150 = 0 and u16 +0x154 = 0 (phase, the four pair scores, progress), bucket cleared,
+      // the mark (+0x140 bits 0-6) kept
+      w.dev[idx].phase = 0;
+      w.dev[idx].progress = 0;
+      w.dev[idx].bucket = 0;
+      w.dev[idx].pairs = {};
+      p.stored_value = 0;  // +0x174: 0 on every record reset at the switch (probe 48, 816 of 816; writer not read); read by the agents' search only
+      p.contract_year = 0; p.contract_month = 0;
+      if (!is_youth) (stay ? kept : freed).push_back(idx);
+      club_of[idx] = stay ? from : -1;
+      if (stay) {
+        roster_add(w, w.teams[size_t(from)], idx, t.rating);
+        p.club164 = w.teams[size_t(from)].handle;  // a reset record belongs to the club that keeps it (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave +0x164 alone: 0 of 487, 0 of 396 changed)
+      }
+      ++out.reset;
+    }
+    std::sort(kept.begin(), kept.end());  // the game files the contracts and the free states in record order
+    std::sort(freed.begin(), freed.end());
+    for (uint32_t idx : kept) {  // FUN_140F302D0: an offer from his club (FUN_140F2A020) whose end is ComAgent_ContractLength's
+      const auto end = contract_offer_end(w, t, idx, w.teams[size_t(club_of[idx])].handle, w.date, rng);
+      if (!end) throw std::logic_error("run_season_switch: calendar event 5 or 8, or the season month, missing for a regen's contract");
+      Player& p = w.players[idx];
+      p.contract_year = date_year(*end);
+      p.contract_month = date_month(*end);
+      ++out.placed;
+    }
+    for (uint32_t idx : freed) {
+      Player& p = w.players[idx];
+      p.w13c |= rng.below(2) == 0 ? 2u : 1u;
+    }
+    for (uint32_t idx : retirees) {  // FUN_140EEA9C0 and the free-state handlers: f13c and wage from the reset record (probe 48: 803 of 805 wages, 805 of 805 f13c)
+      Player& p = w.players[idx];
+      const int rating = rating_of(w, idx, t);
+      p.f13c = signing_f13c(rating, w.dev[idx].f[0x30]);
+      p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6;
+      p.wage = wage_rule(w, idx, rating, club_of[idx]);
+      w.dev[idx].state = int(p.w13c & 0xF);
+    }
+  return out;
+}
+
 // The part of the switch after the build. Club membership is read again: the development's user-club skip and the retirees' clubs see the
 // squads after the step's moves (season_development_test: the user's players who left before the development are developed).
 void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, SwitchReport& rep, const std::array<int, 2>* finance_draws) {
@@ -371,105 +485,10 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   // 6 or 7 retiree), the few kept players the game turns into free ones.
   // Wage and f13c: the game's rule (finance.h player_value, signing_f13c). Without tables: the fitted regen model of probe 42.
   const bool exact_regen = t.regen.complete() && t.season_dev.complete() && t.rating.complete();
-  std::vector<uint32_t> kept, freed;
   if (exact_regen) {
-    // The user's youth list (YouthManager_PostPlayerLeaves, youth_intake.h; probe 48: the 20 picks, their order and the 11 released
-    // equal the game's). The picks are reset first, with a potential-table draw each; the released youth players then retire like
-    // the others (their parent club, +0x164, decides whether the Below(10) draw applies); every other retiree follows in record order.
-    std::vector<uint32_t> picks;
-    {
-      const Team* ut = nullptr;
-      for (const Team& tm : w.teams) if (tm.user) { ut = &tm; break; }
-      if (ut) {
-        auto intake_player = [&](uint32_t idx) {
-          std::array<int32_t, pes::team::kGetters> g;
-          std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-          pes::team::IntakePlayer q;
-          q.id = idx;
-          q.rating = pes::team::position_rating(g, t.rating, 0xD, 2);
-          q.cls = std::min(7, w.dev[idx].f[0x30]);
-          q.user_loan = w.players[idx].loan_owner == ut->handle;
-          q.same_region = w.players[idx].f144 == uint32_t(ut->country);
-          q.flag19 = w.players[idx].f148 >> 19 & 1;
-          return q;
-        };
-        std::vector<pes::team::IntakePlayer> youth, retired;
-        for (uint32_t idx = 0; idx < n; ++idx)
-          if (w.dev[idx].present && (w.players[idx].w13c & 0xF) == 3 && !regen[idx]) youth.push_back(intake_player(idx));
-        for (uint32_t idx : retirees) retired.push_back(intake_player(idx));
-        std::vector<uint8_t> user_ratings;
-        for (uint32_t idx : ut->roster) user_ratings.push_back(uint8_t(rating_of(w, idx, t)));
-        const auto in = pes::team::youth_intake(std::move(youth), std::move(retired), pes::team::team_rating(user_ratings), rng);
-        picks = in.pick;
-        for (uint32_t idx : in.release) {
-          retirees.push_back(idx);
-          const uint32_t h = w.players[idx].club164;
-          if (h != 0xFFFFFFFFu && (h & 0x3FFF) < w.teams.size() && w.teams[h & 0x3FFF].handle == h && is_club(w.teams[h & 0x3FFF])) club_of[idx] = int32_t(h & 0x3FFF);
-        }
-        std::sort(retirees.begin(), retirees.end());
-      }
-    }
-    std::vector<uint32_t> order = picks;
-    for (uint32_t idx : retirees) if (std::find(picks.begin(), picks.end(), idx) == picks.end()) order.push_back(idx);
-    const size_t n_youth = picks.size();
-    for (size_t k = 0; k < order.size(); ++k) {
-      const uint32_t idx = order[k];
-      const int32_t from = club_of[idx];
-      const bool is_youth = k < n_youth;
-      // The game frees a retiree of the user's club or without a club at once; only a CPU club's retiree draws (probe 48: 647 draws).
-      const bool stay = !is_youth && from >= 0 && !w.teams[size_t(from)].user && rng.below(10) < 8;
-      erase_everywhere(idx);
-      std::array<int32_t, pes::team::kGetters> g;
-      std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-      Player& p = w.players[idx];
-      p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
-      if (is_youth)  // the new youth-list entry's potential table: one Below(10000) per field (the table itself is not kept)
-        for ([[maybe_unused]] int id : pes::team::youth_potential_ids(t.season_dev, w.dev[idx].f[0xD] != 0)) rng.below(10000);
-      p.age_adj = int(int32_t(p.growth << 4) >> 28);
-      for (int id : kAbilityIds) w.dev[idx].f[size_t(id)] = g[size_t(id)];
-      p.age = 16;
-      p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
-      p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
-      set_morale(p, is_youth ? 50 : 40);
-      if (is_youth) p.w13c |= 3u;
-      // Player_ResetToYouth (0x141534CC0): u32 +0x150 = 0 and u16 +0x154 = 0 (phase, the four pair scores, progress), bucket cleared,
-      // the mark (+0x140 bits 0-6) kept
-      w.dev[idx].phase = 0;
-      w.dev[idx].progress = 0;
-      w.dev[idx].bucket = 0;
-      w.dev[idx].pairs = {};
-      p.stored_value = 0;  // +0x174: 0 on every record reset at the switch (probe 48, 816 of 816; writer not read); read by the agents' search only
-      p.contract_year = 0; p.contract_month = 0;
-      if (!is_youth) (stay ? kept : freed).push_back(idx);
-      club_of[idx] = stay ? from : -1;
-      if (stay) {
-        roster_add(w, w.teams[size_t(from)], idx, t.rating);
-        p.club164 = w.teams[size_t(from)].handle;  // a reset record belongs to the club that keeps it (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave +0x164 alone: 0 of 487, 0 of 396 changed)
-      }
-      ++rep.retired;
-    }
-    std::sort(kept.begin(), kept.end());  // the game files the contracts and the free states in record order
-    std::sort(freed.begin(), freed.end());
-    for (uint32_t idx : kept) {  // FUN_140F302D0: an offer from his club (FUN_140F2A020) whose end is ComAgent_ContractLength's
-      const auto end = contract_offer_end(w, t, idx, w.teams[size_t(club_of[idx])].handle, w.date, rng);
-      if (!end) throw std::logic_error("run_season_switch: calendar event 5 or 8, or the season month, missing for a regen's contract");
-      Player& p = w.players[idx];
-      p.contract_year = date_year(*end);
-      p.contract_month = date_month(*end);
-      ++rep.regens_placed;
-    }
-    for (uint32_t idx : freed) {
-      Player& p = w.players[idx];
-      p.w13c |= rng.below(2) == 0 ? 2u : 1u;
-    }
-    for (uint32_t idx : retirees) {  // FUN_140EEA9C0 and the free-state handlers: f13c and wage from the reset record (probe 48: 803 of 805 wages, 805 of 805 f13c)
-      Player& p = w.players[idx];
-      const int rating = rating_of(w, idx, t);
-      p.f13c = signing_f13c(rating, w.dev[idx].f[0x30]);
-      p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6;
-      p.wage = wage_rule(w, idx, rating, club_of[idx]);
-      w.dev[idx].state = int(p.w13c & 0xF);
-    }
+    const auto yp = detail::youth_path(w, t, rng, retirees, club_of);
+    rep.retired += yp.reset;
+    rep.regens_placed += yp.placed;
   } else {
   std::vector<uint32_t> placed_clubs;
   for (size_t k = 0; k < w.teams.size(); ++k) if (is_club(w.teams[k]) && !w.teams[k].user) placed_clubs.push_back(uint32_t(k));

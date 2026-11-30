@@ -51,6 +51,12 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, pes::comp
 // The wage rule (finance.h player_value) for record `idx` at club `team` (-1 = none) with the rating given (season_switch.cpp).
 int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
 
+// Retirement_YouthPath (0x140FD1A30) for the records `retirees` with the exe's tables: the user's youth intake, the reset to age 16 and the
+// placement (club_of[idx]: the club whose Below(10) keeps the record, -1 for none), contracts, free states, f13c and wages (season_switch.cpp).
+struct YouthPathResult { size_t reset = 0, placed = 0; };
+YouthPathResult youth_path(World& w, const MlTables& t, pes::competition::Xorshift128& rng, std::vector<uint32_t>& retirees,
+                           std::vector<int32_t>& club_of);
+
 // Sends the loans that have ended by `today` back to their owners; club_of is kept up to date (player_moves.cpp).
 size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today, const pes::team::RatingTables& rating);
 

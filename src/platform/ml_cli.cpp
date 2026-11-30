@@ -1,6 +1,7 @@
 #include "ml_cli.h"
 
 #include <array>
+#include <cstdlib>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -23,9 +24,21 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};  // fixed seed: runs repeat
   pes::ml::MlOptions opt;
+  // PES_ML_AGENTS=1: the CPU agents' transfers (MlOptions::agent_transfers) and one "moves" line per step: the club changes of the step by kind
+  // (free signing, loan, permanent, released), from the club rosters before and after.
+  const char* agents_env = std::getenv("PES_ML_AGENTS");
+  const bool moves = agents_env && agents_env[0] == '1';
+  opt.agent_transfers = moves;
+  auto club_of = [](const pes::ml::World& x) {
+    std::vector<int32_t> c(x.players.size(), -1);
+    for (size_t k = 0; k < x.teams.size(); ++k)
+      if (pes::ml::is_club_team(x.teams[k])) for (uint32_t idx : x.teams[k].roster) if (idx < c.size() && c[idx] < 0) c[idx] = int32_t(k);
+    return c;
+  };
+  std::vector<int32_t> before = moves ? club_of(w) : std::vector<int32_t>{};
   auto ymd = [](uint32_t d) { return std::array<unsigned, 3>{d & 0xFFFF, d >> 16 & 0xFF, d >> 24}; };
   // One line per day step (run_day calls; `days` counts these), plus the season switch, build and 1 July window day when a step reaches 1 July.
-  auto print = [&](const pes::ml::RunEvent& e, const pes::ml::World&, const pes::competition::Xorshift128&) {
+  auto print = [&](const pes::ml::RunEvent& e, const pes::ml::World& cw, const pes::competition::Xorshift128&) {
     using pes::ml::RunStage;
     if (e.stage == RunStage::AfterStep) {
       const pes::ml::DayReport& r = *e.day;
@@ -43,6 +56,19 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
       }
       if (nm) std::printf(" match x%zu:%zu", nm, dm);
       std::printf("\n");
+      if (moves) {
+        const auto after = club_of(cw);
+        size_t fs = 0, loan = 0, perm = 0, rel = 0;
+        for (size_t i = 0; i < after.size() && i < before.size(); ++i) {
+          if (after[i] == before[i]) continue;
+          if (after[i] < 0) ++rel;
+          else if (before[i] < 0) ++fs;
+          else if (cw.players[i].loan_end != 0) ++loan;
+          else ++perm;
+        }
+        std::printf("moves %04u-%02u-%02u: agent deals %zu, free %zu, loan %zu, perm %zu, released %zu\n", d[0], d[1], d[2], r.agent_deals, fs, loan, perm, rel);
+        before = after;
+      }
     } else if (e.stage == RunStage::SwitchDone) {
       const auto d = ymd(e.step_from);
       std::printf("season switch %04u-%02u-%02u: developed %zu, retired %zu, renewed %zu, loans returned %zu, regens placed %zu, deals %zu; "

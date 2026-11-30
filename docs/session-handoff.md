@@ -115,8 +115,10 @@ Last updated: 2026-11-30, later (B4: T7a-T7c, T7d-1, T7d-2b done; next T7d-2c, t
   state 0 (now contract_expires, state 2); scout compared against user_team() (none under policy cpu, so every club-less record was excluded and
   every free offer refused; now manager_team); scout age read the stale dev.f[0x2D] (now Player::age). Departures go through player_leaves under the
   option. Team_Squad_AddPlayer's 40 cap ported. Option on: free signings summer 60-157 / winter 12-35, free pool 1,187 -> 1,437, no roster > 40.
-- Next: T7d-2c, the 25 cap-skipped adds (audit break dup_player_12c_set_without_club; game has none): read why the game never stacks 3 buys on a
-  38-player club (private-reference/t7/plan_t7d.md, last section). Then T7d-3 (gate diff vs C6, approval).
+- T7d-2c research (no code; plan_t7d.md "T7d-2c research"): game has 0 orphans in 318 dumps and does stack deals per club, but only for
+  squads <= 35; no squad check on the CPU execution path. Leading hypothesis: our ClubPlan flags for squads >= 38 (process 3740 fires on a
+  38-player club; probe 69 verified plans only up to 37). Next: read the ClubPlan build for entries past the slot table, or queue a VM capture of
+  a 38+ club's plan. Then T7d-3 (gate diff vs C6, approval).
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

@@ -18,7 +18,7 @@ Last updated: 2026-11-30, latest (B4: T7a-T7c, T7d-1..T7d-4 done; next: winter u
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
-- Baseline: **C6** (2026-11-30, user approved: C5 + T10; `private-reference/remediation/*_c6*`, provenance in `PROVENANCE.txt`). Changes that move C6 need user approval, with a gate diff and earliest-divergence attribution.
+- Baseline: **C7** (2026-11-30, user approved: C6 + summer regens kept at +0x164, master ed4e2e5, gate diff `t7d5s_gate_diff.md`). Before it C6 (C5 + T10; `private-reference/remediation/*_c6*`, provenance in `PROVENANCE.txt`). Changes that move C7 need user approval, with a gate diff and earliest-divergence attribution.
 - Gates: `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. It defaults to the main tree, `build-opt` (-O2 -g, asserts on, ccache) and baseline c5. It builds, runs the full ctest without `audit_five_seasons` (the audit below is the same binary), runs the audit with the step trace (`steps5_<tag>.txt`) and compares metrics, log, state and steps. It prints the first diverging step.
 - Throughput (2026-11-30):
   - build-opt is byte-identical to Debug on C4 and C5. The audit takes 34 s (Debug: about 427 s); the full ctest takes 235 s (Debug: 2,022 s).

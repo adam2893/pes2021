@@ -4532,3 +4532,4 @@ What changed: the summer switch's exact regen block (youth intake, reset, keep o
   - probe 48 (2022): 388, 54, 11 and 153;
   - neither switch has a regen kept at the club left when that differs from +0x164.
   - Our summer path (`youth_path` called with the club left) therefore places about 40-65 regens per switch at the wrong club, and it frees the previously free records that the game keeps. Correcting this moves C6, so it waits for user approval with a gate diff. `regen_test` compares the draws and the reset, not the destinations.
+- **Correction applied (2026-11-30, user approved, baseline C7):** the summer path now passes the +0x164 club to `youth_path` (master ed4e2e5). Gates t7d5s: 107/107 pass, first divergence STEP 50 (2021-07-01), 2,683 of 5,191 metrics differ (`private-reference/remediation/t7d5s_gate_diff.md`). October free pool: C6 1190/1243/1240/1206/1154, C7 1190/1215/1185/1174/1140.

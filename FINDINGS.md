@@ -4569,3 +4569,37 @@ What changed: `pes_host --ml-days` gains two research switches. `PES_ML_AGENTS=1
   - The gap measured from dumps comes mostly from the layers' starting state (T7d-5).
   - About 10% of the game's moves are outside the layer pass's accepted deals: probe 71 steps have 134 moves against 121 accepted. Candidates: the user agent, and free agents first rostered at a team index of 557 or more (T7c).
   - Our seeded July run is below the game from about 22 July. Not attributed.
+
+## 2026-11-30: T7d-6, probe 72 gives the audit's layer start; the remaining volume gap is per-pass churn late in a window (Track B runtime, Track C research)
+
+What changed: `PES_AUDIT_LAYERS=<probe log>` seeds the five-season audit's agent layers from a probe's LAYERS block (research input, default unset, gates unchanged). The parser moved to `src/platform/pc/probe_layers.h`, which `pes_host`'s `PES_ML_LAYERS` also uses. `pes_host` moves lines now also print free signings under 18 and squad sizes. `agents_diff` prints club-less entries per pass. Production code is unchanged.
+
+- **Probe 72** (`private-reference/probe72/`) loaded the 6 November 2026 save of the probe 38 career and logged the four layers at the first `ComAgent_DailyWork` (0x140F2E190) entry (rcx = agent), plus an EditData dump.
+  - The dump is day 75 of the same career: 1,524 bytes differ from `edit38_2` (day 75, RunDay entry), against 2.25 M for an unrelated dump. **confirmed** (dumps).
+  - Layers: cursor/set/n 12/2/30, 24/4/70, 36/2/180, 216/4/274.
+  - No pass runs between day 74 and the 1 July window (gate, FINDINGS T7a), and loading restores the layers (probe 70). So these are the audit start's layers. **probable**.
+- **Audit with the agents and probe 72's layers** (`t7/audit5_t7d6l.*`, against `t7d4a` with the shortcut start): the per-season numbers barely move. Winter free signings are 23/32/18/14 against 25/33/13/9. So the first-season start does not explain the persistent winter deficit. Exit 4 is the two known agent issues (process 23, the manager club's player_leaves).
+- **Summer loans by age:** the drop over the seasons (517 to 274) is almost all loans of players aged 21-24 (208 to 13). The C7 model shows the same age shift. The game's rostered 21-24 count also falls: 4,858 (March 2021), 4,227 (June 2022), 3,490 (January 2023). So most of the drop follows the population, not the agents. **probable**.
+- **The game's free signings are mostly youths:**
+  - January 2023 (probe 51): 70 of 72 are under 18, out of 224 club-less youths (state 1: 33 of 140, state 2: 37 of 84). Only 2 of about 1,000 club-less adults signed.
+  - July 2022 (`edit69_181` to `edit70_aug`): 246 of 329 are under 18, out of 484 club-less youths. State-2 adults: 72 of 230. State-1 adults: 11 of 739.
+  - Ours from the same worlds: January (shortcut layers) 26 free, 23 under 18. July (probe 70 layers) 255 free, 186 under 18.
+  - **confirmed** (dumps). Scripts: `t7/scripts/jan51free.py`, `jan51src.py`.
+- **Every January 2023 deal goes through ContractStation:** all 521 ADDs (2-31 January) follow a message 0x10C0007 posted from 0x140F556EC / 0x140F560FA. **confirmed** (run51.log stacks).
+- **July 2022, probe 71 days 181-184:** every roster move has a same-day PlanTransfer entry for that buyer (`t7/scripts/moves71.py`). Loans carry no offer-check line. So the "10% outside the layer pass" (probe 71 entry) were loans not counted as accepted; nothing runs outside the pass. **confirmed** (log and dumps).
+  - Club-less entries per pass, game against ours: 3/9, 2/6, 0/0, 5/8. Ours do not pick too few free agents per pass.
+- **Seeded July 2022 by day** (`t7/jul69_run_c.txt`):
+  - Ours makes 37-60 moves a day until about 21 July, then 13-28 a day.
+  - The game averages 43 a day over the month (1,345 in total; ours 1,111).
+  - Squads end the same: mean 28.86 against the game's 28.90 on 1 August; 35 clubs at 36 or more in both.
+  - So the deficit is churn (sales feeding buys) late in the window, not squad room. Not attributed; it needs pass logs from late July (VM queue).
+- **The agent's per-day objects (read):**
+  - `ComAgentComponent_BroadcastSlot8/18` (0x140EDF970 / 0x140EDF760) call two objects registered in agent +0x80 by 0x140EDF8F0. One is at agent +0x98 (vtable 0x1427ED3F8, 0x140F91090), the other at agent +0x148 (vtable 0x1427ED4C0, 0x140F26610).
+  - Slot 1 (0x140F32780) only takes a reference-counted copy under a lock. No transfer source there. **probable** (disassembly).
+- **Process 23 (`PlayerSearch_Quota_SaleOneForObject` 0x140FB4790), read:**
+  - Gate: Passed(3) and not Passed(5), club +0x63C & 0x6000000 == 0x2000000. It then takes an object handle from `PlayerSearch_SaleObject_Get` (0x140C78C90; singleton 0x1436FCD78).
+  - Over the plan's squad entries aged 27 or under (+0x18 <= 0x1B), it keeps the first strictly highest `PlayerSearch_SaleObject_Score` (0x140F56320). That score is `map.at(ref)` (0x140F59F40, throws on a missing key) on the object's +0x140 / +0x148 / +0xA0 sub-object at +0x78.
+  - It pushes that player (loan 0) through 0x140FB59B0. With every score at 0 or below, it pushes the invalid ref, which MarkSaleListed skips.
+  - What fills the map is unread, so the process still fails closed. **probable** (disassembly).
+- **Ported: the manager's club branch of a departure (read).** `TransferManager_OnPlayerLeaves` (0x140F153B0, move record type 5) and `TransferManager_OnContractExpired` (0x140F13730, type 4) call `MLTransfer_PostUserMove` (0x140F16FA0, message 0x10C0015) when the player's club was the manager's. Its handler drops the player's squad-meter entry for any type but 1. `ml::player_leaves` and `ml::contract_expires` (option on only) now erase the entry instead of raising an issue. Five-season metrics with the option on are unchanged. `TransferManager_ExecuteDeal_Mode0` (0x140F15770) also posts for both sides of a deal; `execute_deals` still skips manager-club deals as an issue, and none arose in the audit.
+- Open: late-July and January pass logs (VM queue row 13, probe 73 staged in `private-reference/probe73/`), the map behind process 23, a joiner's meter at the manager's club in season (FUN_140EF3DC0 inputs).

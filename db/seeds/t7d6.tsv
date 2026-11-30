@@ -1,0 +1,9 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-30: T7d-6, probe 72 and the agent object read; private-reference/t7/dis_*.txt)
+0x140f26610	ComAgentComponent_DayHookB_Ctor	probable	no	builds the object at agent +0x148 (vtable 0x1427ED4C0); called by ComAgentComponent_Ctor; that object is registered in agent +0x80 (0x140EDF8F0)
+0x140f91090	ComAgentComponentBase_DayHookA_Ctor	probable	no	builds the object at agent +0x98 (vtable 0x1427ED3F8); called by the base ctor 0x140F91100, which registers it in agent +0x80
+0x140edf8f0	ComAgentComponent_RegisterDayHook	probable	no	(agent, object): appends a non-null object to the vector at agent +0x80 (0x140EDFB20); the objects ComAgentComponent_BroadcastSlot8/18 call
+0x140f32780	ComAgent_DayHookB_Begin	guess	no	vtable 0x1427ED4C0 slot 1 (BroadcastSlot8): under the lock at +0xF8, first use (+0xF4 == 0 and +0xE8 null) allocates a 0xD8 copy (0x140F26930), then +0xF4 += 1; no transfer, no draw
+0x140c78c90	PlayerSearch_SaleObject_Get	guess	no	returns a ref-counted handle from the singleton at 0x1436FCD78 (0x140B19690), else empty; used by PlayerSearch_Quota_SaleOneForObject
+0x140f56320	PlayerSearch_SaleObject_Score	probable	no	(object, squad entry): picks the object at +0x140, else +0x148, else +0xA0, then its map at +0x78: map.at(ref) (0x140F59F40), returns the int value
+0x140f59f40	PlayerRefMap_At	probable	no	std::map lookup keyed (u16 index, u32 id) returning the value at node +0x24; a missing key throws (0x140F59FB5: the out_of_range call)
+0x140fb59b0	PlayerSearch_Process_PushSale	probable	no	(process +0x1A8 list, entry {ref, loan byte, process byte +0x1D8}): appends a sale entry; called by the sale quota processes (33F0, 4790, 4950) (disassembly 0x140FB4903)

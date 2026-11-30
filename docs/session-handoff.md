@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-11-30, latest (B4: T7a-T7c, T7d-1..T7d-5 done, baseline C7; next: the audit's layer start, see T7d-5 below). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-12-01 (B4: T7a-T7c, T7d-1..T7d-6 done, baseline C7; next: probe 73 at the VM, then B3 scout port offline). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -149,6 +149,16 @@ Last updated: 2026-11-30, latest (B4: T7a-T7c, T7d-1..T7d-5 done, baseline C7; n
     index >= 557); (3) why our seeded July drifts below the game after ~22 July; (4) pool differences per entry (agents_diff: same
     clubs/processes, different players; needs pass-entry dumps).
   - Probes 70 and 71 done; saves restored. Unread: countdown writer (Retirement_PostPlayerLeaves), refused-offer path in YouthPath.
+- T7d-6 + probe 72 (2026-12-01; FINDINGS "T7d-6"):
+  - Probe 72 (saves restored; probe-state save in probe6\save-backup-post-probe72) logged the audit start's layers (probe 38 career,
+    day 75): `PES_AUDIT_LAYERS=private-reference/probe72/out/run72.log` (with PES_AUDIT_AGENTS=1). Parser shared: src/platform/pc/probe_layers.h.
+  - Result: the layer start barely moves the five-season numbers (t7/audit5_t7d6l.tsv). Loans 21-24 decline follows the game's population.
+    Game free signings are mostly youths (Jan 2023 70/72, Jul 2022 246/329); ours too, just fewer. Nothing runs outside the layer pass
+    (probe 71). Seeded July 2022: ours drops to 13-28 moves/day after ~21 July (game avg 43); squads end equal. Needs probe 73.
+  - Ported: manager club branch of player_leaves/contract_expires (squad meter erase). Process 23 read, still fails closed (map unread).
+  - Probe 73 staged locally (private-reference/probe73: gen73.py, stage73.ps1, restore73.ps1, st73.ps1; not copied to the VM yet).
+    VM queue row 13: late-July passes (days 198-206 from the 26 June 2022 save; user sims ~30 days), plus the scout block for B3.
+  - T7 cannot be finished offline: the residuals need probe 73, and promotion of the option needs user approval (gate diff vs C7).
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

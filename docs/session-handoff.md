@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-11-29, end of a long session. Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-11-30 (B4: T12, T9, D6 done; T7 next). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -71,7 +71,10 @@ Last updated: 2026-11-29, end of a long session. Read this, then `CLAUDE.md`, th
   - The deals' contract month comes from the game's offer in the K9 club pass (exact). The `club_contract_month` proxy is used only by the T7 behaviour-model deals (`player_moves.cpp:137`), so it goes away with T7.
   - Still open: the regens' contract month (`winter_switch.cpp:247`, `season_switch.cpp:428/472`). Its writer is not read.
   - `Calendar_NextContractWindowEnd` 0x14156F080 has 21 direct callers (`python -I src/tools/pe_dis.py 14156f080 --callers`); most are unnamed. Start from the ones near Retirement_YouthPath and PlayerEvent_OnMatured.
-- **Next in B4:** T12 (the loan loader function), T9 (loan-return order, verification), D6 regens, then T7 (the CPU transfer decision chain: TransferManager_* / ComAgent_*, the largest).
+- **Done 2026-11-30 (later):** T12 closed (career loader already exact, 6f24ef5); T9 verified (`loan_return_test`, 4a2048a); D6 for the deals and kept switch regens (`ml::contract_offer_end` = ComAgent_ContractLength, shared with K9; `World::season_month`; a31bf8c). Gates d6b: 105/105, metrics/log/state/steps equal C6.
+  - Open from D6: `dev.f[0x2D]` is not reset with a regen (only `Player::age`), read by dev_sample and the search (S2 duplication item); the winter regens and re-signed summer regens (`winter_switch.cpp` three-random-clubs model, `season_switch.cpp` Below(467) years) belong to T7; the kept regens' wage (MLSetup_PlayerWage) and offer check are not applied.
+  - T9 residuals for T7: same-day relisting of returnees (bits 1/2) and one loan extension (probe 45 player 7602); 32-49 summer owners reorder their other players on the switch day (step not identified).
+- **Next in B4:** T7 (the CPU transfer decision chain: TransferManager_* / ComAgent_*, the largest). Start from `private-reference/k9/clubpass_ledger.md` (the K9 pass is the creation-day instance of the same agents) and FINDINGS 2026-11-13 (ComAgent_DailyWork 0x140F2E190). Then B3 (scout host port), B7.
 - **Tools:**
   - `src/tools/pe_dis.py <va> [n] [--stop-ret|--callers]` reads `.trace` only.
   - Worktrees use `build-opt` with ccache: a full build takes about 1 min.

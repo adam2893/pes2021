@@ -74,6 +74,19 @@ class Search {
     user_ = u ? u->handle : kNoTeam;
   }
 
+  std::vector<uint32_t> pool_for(uint32_t club, uint32_t kind, const std::array<int8_t, 13>& lo, const std::array<int8_t, 13>& hi) {
+    rebuild();
+    refresh();
+    if (transfer_window_date(w_.date)) refresh();
+    ctx_.club = club;
+    set_kind(kind);
+    ctx_.lo = lo;
+    ctx_.hi = hi;
+    std::vector<uint32_t> out;
+    for (const PoolEntry& pe : build_pool()) out.push_back(pe.player);
+    return out;
+  }
+
   std::vector<ClubSearch> run(const AfterClub& after) {
     rebuild();
     refresh();
@@ -441,6 +454,12 @@ bool transfer_window_date(uint32_t date) {
 std::vector<ClubSearch> search_pass_clubs(const ml::World& w, const std::vector<TeamSearchFields>& team_fields, const ml::MlTables& t,
                                           pes::competition::Xorshift128& rng, const AfterClub& after_club) {
   return Search(w, team_fields, t, rng).run(after_club);
+}
+
+std::vector<uint32_t> search_pool(const ml::World& w, const std::vector<TeamSearchFields>& team_fields, const ml::MlTables& t,
+                                  pes::competition::Xorshift128& rng, uint32_t club, uint32_t kind, const std::array<int8_t, 13>& lo,
+                                  const std::array<int8_t, 13>& hi) {
+  return Search(w, team_fields, t, rng).pool_for(club, kind, lo, hi);
 }
 
 }  // namespace pes::scout

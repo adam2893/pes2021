@@ -54,4 +54,11 @@ using AfterClub = std::function<void(const ClubSearch&, pes::competition::Xorshi
 std::vector<ClubSearch> search_pass_clubs(const ml::World& w, const std::vector<TeamSearchFields>& team_fields, const ml::MlTables& t,
                                           pes::competition::Xorshift128& rng, const AfterClub& after_club = {});
 
+// PlayerSearch_BuildPool (0x140F97C40) for one context on a freshly built index (Rebuild, Refresh, the window-date refresh): the
+// searching club, the try kind (SetKind) and the 13 position ranges [lo, hi]. Kinds 8 to 10 draw (CoinFlipFilter). The players in pool
+// order. Used to compare the index with logged game pools (daily_club_pass_test).
+std::vector<uint32_t> search_pool(const ml::World& w, const std::vector<TeamSearchFields>& team_fields, const ml::MlTables& t,
+                                  pes::competition::Xorshift128& rng, uint32_t club, uint32_t kind, const std::array<int8_t, 13>& lo,
+                                  const std::array<int8_t, 13>& hi);
+
 }  // namespace pes::scout

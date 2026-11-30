@@ -6,8 +6,11 @@
 //
 // Input: dump edit48_5 (30 June 2022), dated 1 July: +0x13C bits 4-5 cleared (MLDay_Players_ClearStatusBits45), loans returned, the
 // renewals' contracts taken from edit48_6 (their club-plan tiers are agent runtime state, renewal.h), the ICC clubs' flagged players
-// departed (ml::player_leaves), the generator at the logged draw 2248. Target: the pass draws exactly the logged bounds from 2248 up to
-// the first layer draw. Diagnostics: PES_T7_DIAG=1 (populations, our draw shape, results), PES_T7_JOIN=<club handle hex> (dump-6 arrivals).
+// departed (ml::player_leaves), the flagged records at no club freed (the user club's gate), the age-20 youth-list records freed, the
+// generator at the logged draw 2248. Asserted (2026-11-30): the pass draws exactly the logged bounds from 2248 up to the first layer draw
+// (1,238 of 1,238). Diagnostics: PES_T7_DIAG=1 (populations, our draw shape, results), PES_T7_JOIN=<club handle hex> (dump-6 arrivals);
+// PES_T7_DUMP=<day-180 entry dump> with PES_T7_POOLS=<probe 68 log> compares scout::search_pool with the game's logged pools on the
+// same contexts (PES_T7_RENEW=1 applies the port's renewals, PES_T7_ALL=1 lists every difference).
 // Needs PES_DATA and PES_PRIVATE (77 otherwise).
 #include <algorithm>
 #include <cstdio>
@@ -22,6 +25,7 @@
 #include "ml/date.h"
 #include "ml/ml_day.h"
 #include "ml/regulation_queries.h"
+#include "ml/renewal.h"
 #include "ml/squad.h"
 #include "pc/editdata.h"
 #include "team/rating.h"
@@ -42,7 +46,8 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   const std::string root = std::string(priv) + "/probe48/";
-  const auto d5 = slurp(root + "edit48_5.bin");
+  const char* alt = std::getenv("PES_T7_DUMP");  // another day-180 entry dump (probe 68): pools only, the renewals not applied
+  const auto d5 = slurp(alt ? std::string(alt) : root + "edit48_5.bin");
   std::ifstream log(root + "run48.log");
   if (d5.empty() || !log) { std::printf("probe 48 files missing: skipped\n"); return 77; }
 
@@ -96,7 +101,7 @@ int main() {
   // The renewals' tiers come from the club plans the game caches between squad changes (renewal.h), which a dump does not hold. The
   // renewals' outcome is therefore taken from the next dump (edit48_6) for every player who did not move that day (contract and wage),
   // and the pass starts from the logged generator.
-  const auto d6 = slurp(root + "edit48_6.bin");
+  const auto d6 = alt ? d5 : slurp(root + "edit48_6.bin");
   const ml::World B = platform::load_ml_world(d6);
   size_t renewed = 0;
   for (size_t i = 0; i < w.players.size() && i < B.players.size(); ++i) {
@@ -107,6 +112,10 @@ int main() {
     p.contract_month = q.contract_month;
     p.wage = q.wage;
     ++renewed;
+  }
+  if (alt && std::getenv("PES_T7_RENEW")) {  // no next dump: the port's renewals (the club-plan tiers are its own)
+    competition::Xorshift128 r = rng;
+    renewed = ml::renew_contracts(w, t, today, true, {}, r).renewed;
   }
   std::printf("loans returned %zu, contracts renewed (from dump 6) %zu\n", returned, renewed);
   if (std::getenv("PES_T7_DIAG")) {
@@ -199,7 +208,7 @@ int main() {
         ++departed;
       }
     }
-  if (std::getenv("PES_T7_FREE26")) {  // flagged records at no club: the gate is the user club's (Retirement_PostPlayerLeaves)
+  {  // flagged records at no club leave too: the gate is the user club's (Retirement_PostPlayerLeaves; probe 68's pools of try 2)
     std::vector<uint8_t> at(w.players.size(), 0);
     for (const ml::Team& tm : w.teams) if (ml::is_club_team(tm)) for (uint32_t i : tm.roster) at[i] = 1;
     const ml::Team* ut = w.user_team();
@@ -208,6 +217,57 @@ int main() {
       if (user_icc && w.dev[i].present && !at[i] && (w.players[i].w13c >> 26 & 1)) { ml::player_leaves(w, i, SIZE_MAX, t.rating); ++departed; }
   }
   std::printf("departed %zu\n", departed);
+  // The youth-list records (state 3, +0x148 bit 19, no club) of age 20 are freed before the pass (probe 68: the four state-3 records in
+  // the game's pools are such; the code is not read, probable). Freed here as TransferManager_OnPlayerLeaves frees a record.
+    for (uint32_t i = 0; i < w.players.size(); ++i)
+      if (w.dev[i].present && (w.players[i].w13c & 0xF) == 3 && (w.players[i].f148 >> 19 & 1) && w.players[i].club164 == ml::kNoTeamSlot && w.players[i].age >= 20)
+        ml::player_leaves(w, i, SIZE_MAX, t.rating);
+  if (std::getenv("PES_T7_YOUTH"))  // the youth-list records (state 3)
+    for (uint32_t i = 0; i < w.players.size(); ++i)
+      if (w.dev[i].present && (w.players[i].w13c & 0xF) == 3)
+        std::printf("youth %u id %u age %d f148 %x club164 %08x home %08x team0 %08x\n", i, w.players[i].id30, w.players[i].age, w.players[i].f148,
+                    w.players[i].club164, w.players[i].home_club, w.players[i].team0);
+  if (const char* glog = std::getenv("PES_T7_POOLS")) {  // the logged game pools (probe 68 format) against search_pool on the same contexts
+    std::ifstream f(glog);
+    struct GP { uint32_t club = 0, kind = 0; size_t n = 0; std::array<int8_t, 13> lo{}, hi{}; std::vector<uint32_t> e; };
+    std::vector<GP> gp;
+    for (std::string l; std::getline(f, l);) {
+      if (l.rfind("P ", 0) == 0) {
+        GP g;
+        char r[4][17] = {};
+        unsigned c = 0, k = 0;
+        size_t n = 0;
+        unsigned m = 0;
+        if (std::sscanf(l.c_str(), "P %*d club=%x kind=%u n=%zu m=%x r=%16s %16s %16s %16s", &c, &k, &n, &m, r[0], r[1], r[2], r[3]) != 8) continue;
+        g.club = c; g.kind = k; g.n = n;
+        uint8_t b[32];
+        for (int q = 0; q < 4; ++q) { const uint64_t v = std::stoull(r[q], nullptr, 16); for (int i = 0; i < 8; ++i) b[8 * q + i] = uint8_t(v >> (8 * i)); }
+        for (int i = 0; i < 13; ++i) { g.lo[size_t(i)] = int8_t(b[2 * i]); g.hi[size_t(i)] = int8_t(b[2 * i + 1]); }
+        gp.push_back(g);
+      } else if (l.rfind("E ", 0) == 0 && !gp.empty()) {
+        gp.back().e.push_back(uint32_t(std::stoul(l.substr(2, 8), nullptr, 16) & 0xFFFF));
+      }
+    }
+    const size_t upto = std::getenv("PES_T7_POOLN") ? std::stoul(std::getenv("PES_T7_POOLN")) : 14;
+    for (size_t k = 0; k < gp.size() && k < upto; ++k) {
+      const GP& g = gp[k];
+      competition::Xorshift128 r2 = rng;
+      const auto ours = scout::search_pool(w, in.teams, t, r2, g.club, g.kind, g.lo, g.hi);
+      std::vector<uint32_t> og, oo;
+      for (uint32_t i : g.e) if (std::find(ours.begin(), ours.end(), i) == ours.end()) og.push_back(i);
+      for (uint32_t i : ours) if (std::find(g.e.begin(), g.e.end(), i) == g.e.end()) oo.push_back(i);
+      std::printf("pool %zu club %08x kind %u: game %zu (entries %zu) ours %zu, only game %zu, only ours %zu\n", k + 1, g.club, g.kind, g.n, g.e.size(), ours.size(), og.size(), oo.size());
+      auto show = [&](const char* tag, uint32_t i) {
+        const ml::Player& p = w.players[i];
+        std::array<int32_t, team::kGetters> gg{};
+        std::copy_n(w.dev[i].f.begin(), gg.size(), gg.begin());
+        std::printf("    %s %u id %u team0 %08x state %u r %d contract %d-%d w13c %08x f14a %x f148 %x present %d\n", tag, i, p.id30, p.team0, p.w13c & 0xF,
+                    team::position_rating(gg, t.rating, 0xD, 2) & 0xFF, p.contract_year, p.contract_month, p.w13c, p.f14a, p.f148, int(w.dev[i].present));
+      };
+      for (size_t j = 0; j < og.size() && j < (std::getenv("PES_T7_ALL") ? og.size() : 6); ++j) show("game-only", og[j]);
+      for (size_t j = 0; j < oo.size() && j < 6; ++j) show("ours-only", oo[j]);
+    }
+  }
   std::vector<uint32_t> trace;
   rng.trace = &trace;
 
@@ -244,11 +304,7 @@ int main() {
     std::printf("first difference at draw %zu: ours %u, logged %u at %llx\n", kPass + same, same < trace.size() ? trace[same] : 0,
                 draws[kPass + same].bound, (unsigned long long)draws[kPass + same].site);
   CHECK(rep.issues.empty());
-  // Interim (2026-11-30): the first club's draws (2248..2352: TopUp, 100 picks of 105, PlanTransfer, ContractLength) are reproduced; the
-  // second club's first pool is 220 against the logged 221 and later pools differ by 1 to 19 (not yet explained). The full pass equal is
-  // the T7a acceptance and is reported, not asserted, until then.
-  CHECK(same >= 105);
-  std::printf("full pass equal: %s\n", same == trace.size() && trace.size() == layers - kPass ? "yes" : "no (T7a open)");
+  CHECK(same == trace.size() && trace.size() == layers - kPass);
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;
 }

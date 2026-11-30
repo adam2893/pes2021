@@ -4397,4 +4397,13 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Without the departures only 1 club searches. Without the freed record the tries 4 and 2 pools are 57 and 0, against the logged 105 and 419.
   - Open: from the second club the pools differ by 1 to 19 entries (220/221, 851/854, 5,700/5,701, 108/111, 94/113).
   - Ruled out: returnees' slot 0 (405 of 406 hold the owner, as ours do), renewal contract flags, and the flagged records at no club.
-- Port rows: `0x140f153b0` TransferManager_OnPlayerLeaves reimplemented (exact by reading; not yet on the switch path). `run_daily_club_pass` reuses the K9 pass (exact rules; in-season replay partial).
+- Port rows: `0x140f153b0` TransferManager_OnPlayerLeaves reimplemented (exact by reading; not yet on the switch path). `run_daily_club_pass` reuses the K9 pass (exact rules).
+- **Resolved later the same day, with probe 68 (VM):**
+  - Run: the 26 June 2022 save (backup `save-backup-pre-probe48`, slot `ML00000001`) played to 3 July. Scripts: `tests/behaviour/cdb/mlswap/*68.txt`, output in `private-reference/probe68/`.
+  - Captured: every `PlayerSearch_BuildPool` result inside `PlayerSearch_SampleCandidates` (site 0x140F9866F, rbp = the search context) on the 1 July step, with its club, kind and ranges, and the entries of the first 120 pools (98 pools, 14 in the club pass). Also the EditData at the day-180 entry.
+  - The generator differs from probe 48's run, so its draws are its own. The pools are compared on the logged contexts through `scout::search_pool`: every pool keeps the game's order, and every difference has one of four causes.
+  - Cause 1, confirmed (pools): the flagged (+0x13C bit 26) records at **no club** leave too, under the user club's gate (`Retirement_PostPlayerLeaves`, slot 0 invalid). Without this the try-2 pool lacks 62 of the game's 419 entries (state 1/2 free agents with bit 26).
+  - Cause 2, probable (pools; code not read): the **youth-list records** (state 3, +0x148 bit 19, no club +0x164) **of age 20 are freed** before the pass. The four state-3 records in the game's pools are all such.
+  - Cause 3: the renewals' club-plan tiers (known, renewal.h).
+  - Cause 4: players marked by an earlier club's results (the same few recur in later pools).
+  - With causes 1 and 2 applied, the probe 48 replay reproduces the **whole club pass, 1,238 of 1,238 draws** (`daily_club_pass`, asserted). T7a is closed for the 1 July club pass. Open: the code of cause 2, and the 1 January pass (no draw log).

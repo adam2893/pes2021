@@ -1039,6 +1039,7 @@ site	Random_ShuffleMsvc@Next	0x140f621e5	0x140f621e5	8B C0 48 3B C6 77 ?? 49 8D 
 site	PlayerEvent_Roll@Below10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
 site	PlayerEvent_Roll@Param	0x140f628d3	0x140f628d3	02 C3 48 8D 4C 24 28 88 46 1D E8 ?? ?? ?? ??
 site	PlayerEvent_Other@Below10000	0x140f62b15	0x140f62b15	3B C3 7D ?? 48 8B D7 48 8B CE E8 ?? ?? ?? ??
+site	PlayerSearch_SampleCandidates@AfterBuildPool	0x140f9866f	0x140f9866f	4C 8B 74 24 48 48 8B 4C 24 50 4C 3B F1
 site	PlayerSearch_SampleCandidates@BelowPoolSize	0x140f9877a	0x140f9877a	89 03 48 8D 5B 04 49 FF C7 4D 3B FC
 site	PlayerSearch_CoinFlipFilter@Below100_0x3800	0x140f9893b	0x140f9893b	83 F8 32 7D ?? 8B 43 0C 39 87 98 06 00 00
 site	PlayerSearch_CoinFlipFilter@Below100_0x700	0x140f98970	0x140f98970	83 F8 32 7D ?? 8B 87 94 06 00 00 33 43 08

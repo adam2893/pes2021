@@ -1,0 +1,9 @@
+$$ Probe 68 (T7a), the 1 July 2022 step from the 26 June 2022 save (probe 48's). MatchSim_RunDay (0x141333AD0): DAY and S lines, an EditData dump at the day-180 entry. While the day word is 180, every PlayerSearch_BuildPool result inside PlayerSearch_SampleCandidates (0x140F9866F) is logged with its context, and the entries of the first 120 pools. A marker at ComAgent_SearchPassLayers (0x140F28240) ends the club pass. No draw logging.
+sxd -c2 ".echo AV2; r; kb 25; q" av
+sxe -c ".echo SSE; gh" sse
+r $t4 = 0
+r $t5 = 0
+r $t6 = 0
+r $t12 = 0
+sxe -c "$$>< C:/games/PES2021/probe6/ct68.txt" ld:imm32
+g

@@ -303,8 +303,18 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       f.entries.push_back(en);
     }
     for (size_t k = 0; k < 100; ++k) {
-      f.obj_state[k] = int32_t(u32(e, 0x1818404 + 0x2C * k));
-      f.obj_flag[k] = e[0x1818404 + 0x2C * k + 0x24];
+      const size_t o = 0x1818404 + 0x2C * k;
+      auto& r = w.objectives[k];
+      r.state = int32_t(u32(e, o));
+      r.started = u32(e, o + 4);
+      r.decided = u32(e, o + 8);
+      r.reg = u16(e, o + 0xC);
+      r.team = u32(e, o + 0x10);
+      r.squad_ref = u32(e, o + 0x14) | uint64_t(u32(e, o + 0x18)) << 32;
+      r.id_bits = u32(e, o + 0x1C);
+      r.news = u32(e, o + 0x20);
+      r.flag = e[o + 0x24];
+      r.bits = u32(e, o + 0x28);
     }
   }
   w.date = u32(e, 0x1642A24);

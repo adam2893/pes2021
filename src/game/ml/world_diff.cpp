@@ -316,8 +316,14 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     };
     b.cmp("finance.entries", "user", ent(fa), ent(fg));
   }
-  b.cmp("finance.objectives", "user", std::vector<int32_t>(fa.obj_state.begin(), fa.obj_state.end()), std::vector<int32_t>(fg.obj_state.begin(), fg.obj_state.end()));
-  b.cmp("finance.objective_flags", "user", std::vector<int>(fa.obj_flag.begin(), fa.obj_flag.end()), std::vector<int>(fg.obj_flag.begin(), fg.obj_flag.end()));
+  {
+    // shortcut: state and flag only; the dates, team and bit fields join when the constructor writes the definitions (B7a).
+    std::vector<int32_t> sa, sg, fla, flg;
+    for (const auto& r : ref.objectives) { sa.push_back(r.state); fla.push_back(r.flag); }
+    for (const auto& r : got.objectives) { sg.push_back(r.state); flg.push_back(r.flag); }
+    b.cmp("objectives.state", "user", sa, sg);
+    b.cmp("objectives.flag", "user", fla, flg);
+  }
   b.cmp("finance.season_a", "user", fa.season_a, fg.season_a);
   b.cmp("finance.season_b", "user", fa.season_b, fg.season_b);
   b.cmp("finance.season_date", "user", fa.season_date, fg.season_date);

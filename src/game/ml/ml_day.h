@@ -29,6 +29,7 @@
 #include "competition/filing.h"
 #include "competition/fixtures.h"
 #include "ml/finance.h"
+#include "ml/objectives.h"
 #include "ml/player_event.h"
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
@@ -225,9 +226,6 @@ struct World {
     // posted (+8), match bonuses (+0xC), gate receipts (+0x10), processed flag (+0x14).
     struct Entry { int reg = -1; int32_t stage = 0, prize = 0, bonus = 0, gate = 0; bool done = false; };
     std::vector<Entry> entries;
-    // Owner objectives (records of 0x2C bytes at EditData +0x1818404, ids 0x37..0x58 matter): state and a flag byte (+0x24).
-    std::array<int32_t, 100> obj_state{};
-    std::array<uint8_t, 100> obj_flag{};
     // Sum of the two sides' attendances of the user's home matches (the live match object, not in the dump); 0 = gate
     // receipts not modelled. probe 40 / 43 / 38: 53042 gives 318, 1273, 1591 and 3182 exactly (Liverpool).
     int32_t attendance = 0;
@@ -241,6 +239,7 @@ struct World {
     bool month_settled = false;
     int64_t month_income = 0, month_wages = 0;
   } finance;
+  OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Competition-entry key lists (EditData +0xD0BD04: 0x7B keys of up to 0x2EE team ids, counts at +0x5A168 + 2 * key).
   // The Libertadores and AFC pools are keys 73 and 30 (FINDINGS 2026-11-08). Team ids, not handles (handle >> 14).
   std::map<int, std::vector<uint32_t>> entry_keys;

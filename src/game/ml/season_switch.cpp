@@ -121,7 +121,9 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
   f.season_b = season_vary(season_b(f.fans, f.rank_pos), d2);
   f.season_date = w.date;
   f.entries.assign(300, {});
-  f.obj_state.fill(0);
+  // shortcut: every objective state cleared; the game runs Event19 (finished records reset) and the owner meeting instead. Replaced
+  // by the objective cycle in B7a step 6 (moves C7).
+  for (auto& r : w.objectives) r.state = OwnerObjective::Idle;
 }
 
 // The flagged-retirement mode of a switch: whether the world holds retirement flags at all (synthetic worlds do not) and whether the

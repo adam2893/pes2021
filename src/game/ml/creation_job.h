@@ -57,6 +57,6 @@ void reset_club_finance(World::Finance& f, const CreationJob& job, uint32_t toda
 // byte (+0x24) from the objective definition table (0x1434C4650, 0x38 per id, entry +0x10), which the static initializer FUN_1401D9720
 // fills: 1 for ids 0..40, 2 for ids 41..54, 0 for ids 55..88. Record 0 keeps the cleared flag (0). Records 89..99 are not written.
 // The record's other words (dates, team, ids, the definition's bit fields) have no World field.
-void reset_owner_objectives(World::Finance& f);
+void reset_owner_objectives(OwnerObjectives& obj);
 
 }  // namespace pes::ml

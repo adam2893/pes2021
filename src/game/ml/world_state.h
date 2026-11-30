@@ -27,8 +27,9 @@ namespace world_state {
 static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 208, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
-static_assert(sizeof(pes::ml::World) == 1456, "World changed: serialise the new field in snapshot() and update this size");
-static_assert(sizeof(pes::ml::World::Finance) == 664, "Finance changed: serialise the new field in put(Finance) and update this size");
+static_assert(sizeof(pes::ml::World) == 5760, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World::Finance) == 168, "Finance changed: serialise the new field in put(Finance) and update this size");
+static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
 static_assert(sizeof(pes::ml::World::RegWords) == 36, "RegWords changed: serialise the new field and update this size");
 #endif
@@ -78,12 +79,16 @@ inline void put(Writer& w, const pes::ml::Match& m) {
   w.i(m.goals.home); w.i(m.goals.away); w.i(m.goals.et_home); w.i(m.goals.et_away); w.i(m.goals.pen_home); w.i(m.goals.pen_away);
   w.i(m.hour); w.i(m.minute); w.i(m.venue); w.i(m.night); w.i(m.played); w.i(m.recorded); w.vec_i(m.lineup[0]); w.vec_i(m.lineup[1]); w.i(m.fin_done);
 }
-inline void put(Writer& w, const pes::ml::World::Finance& f) {
+inline void put(Writer& w, const pes::ml::World::Finance& f, const pes::ml::OwnerObjectives& obj) {
   w.i(f.loaded); w.i(f.transfer); w.i(f.wage); w.i(f.transfer_snapshot); w.i(f.headroom); w.i(f.fans); w.i(f.has_rank); w.i(f.rank_byte); w.i(f.level);
   w.arr_i(f.items); w.arr_i(f.dest); w.i(f.expense); w.i(f.expense_dest);
   w.i(int64_t(f.entries.size()));
   for (const auto& e : f.entries) { w.i(e.reg); w.i(e.stage); w.i(e.prize); w.i(e.bonus); w.i(e.gate); w.i(e.done); }
-  w.arr_i(f.obj_state); w.arr_i(f.obj_flag); w.i(f.attendance); w.i(f.season_a); w.i(f.season_b); w.i(f.rank_pos); w.i(f.season_date);
+  // shortcut: only the objectives' state and flag, at their old place in the finance component (C7 layout); the full records join
+  // the state with B7a step 6, which moves C7 anyway.
+  for (const auto& r : obj) w.i(r.state);
+  for (const auto& r : obj) w.i(r.flag);
+  w.i(f.attendance); w.i(f.season_a); w.i(f.season_b); w.i(f.rank_pos); w.i(f.season_date);
   w.i(f.step_add); w.i(f.month_settled); w.i(f.month_income); w.i(f.month_wages);
 }
 template <class K, class V> void put_map_vec(Writer& w, const std::map<K, std::vector<V>>& m) {
@@ -107,7 +112,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("team_captain"); for (const auto& t : W.teams) put_captain(w, t); }
   { Writer& w = comp("team_mix"); for (const auto& t : W.teams) put_mix(w, t); }
   { Writer& w = comp("matches"); w.i(int64_t(W.matches.size())); for (const auto& m : W.matches) put(w, m); }
-  { Writer& w = comp("finance"); put(w, W.finance); }
+  { Writer& w = comp("finance"); put(w, W.finance, W.objectives); }
   {
     Writer& w = comp("competitions");
     w.i(W.reg2_teams);

@@ -415,8 +415,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   }
   // the setup's owner-objective reset (FUN_14132E0D0, in BuildRankings; independent of the coach). Records 89..99 are not written by
   // it and keep the base's values (zero in the probe 52, 58 and 60 dumps; no consumer reads them).
-  pes::ml::reset_owner_objectives(w.finance);
-  c.provenance["finance.objectives"] = c.provenance["finance.objective_flags"] = Source::Derived;
+  pes::ml::reset_owner_objectives(w.objectives);
+  c.provenance["objectives.state"] = c.provenance["objectives.flag"] = Source::Derived;
   // outside the block: the fan count Competition_MLSetup_BuildRankings stored, and the user club's club-ranking entry
   w.finance.fans = fans;
   w.finance.has_rank = has_rank;

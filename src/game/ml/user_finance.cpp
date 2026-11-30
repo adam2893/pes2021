@@ -195,9 +195,9 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
       std::count(w.events[size_t(event_day)].begin(), w.events[size_t(event_day)].end(), uint16_t(0x20))) {
     std::vector<int> ids, states;
     for (int id = 0x37; id <= 0x58; ++id)
-      if (f.obj_flag[size_t(id)] == 0 && f.obj_state[size_t(id)] >= 1 && f.obj_state[size_t(id)] <= 3) {
+      if (const auto& r = w.objectives[size_t(id)]; r.flag == 0 && r.state >= 1 && r.state <= 3) {
         ids.push_back(id);
-        states.push_back(f.obj_state[size_t(id)]);
+        states.push_back(r.state);
       }
     int agg = 0;
     if (states.size() == 1) agg = states[0];

@@ -186,7 +186,9 @@ bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team
 
 void add_and_rebuild(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {
   const auto kept = t.slots;
-  roster_add(t, player);
+  // A squad of 40 (+0x424 bits 16-22 >= 0x28) takes no entry: the append and its slot byte are skipped, the lineup step below still runs, and
+  // the caller (MLTransfer_Player_AddToTeam) still points the record's slot 0 at the club (disassembly 0x141571F05, read 2026-11-30).
+  if (t.roster.size() < 40) roster_add(t, player);
   const Team* m = detail::manager_team(w);
   const bool manager = m && m->handle == t.handle;
   // The game's add writes no slot byte. For the manager's club the kept map goes to the mode 1 repair.
@@ -757,12 +759,17 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // same on 1 February for January contracts (no winter capture).
   if ((w.date >> 16 & 0xFF) != old_month && ((w.date >> 16 & 0xFF) == 9 || (w.date >> 16 & 0xFF) == 2)) {
     const int month = (w.date >> 16 & 0xFF) == 9 ? 8 : 1;
-    for (Team& tm : w.teams) {
+    for (size_t k = 0; k < w.teams.size(); ++k) {
+      const Team& tm = w.teams[k];
       if (tm.kind == 0 || tm.non_club) continue;
       const std::vector<uint32_t> before = tm.roster;
       for (uint32_t idx : before) {
         Player& p = w.players[idx];
-        if (p.contract_year == w.year && p.contract_month == month) { p.contract_year = 0; p.contract_month = 0; ++R.contracts_released; roster_remove(w, tm, idx, t.rating); }
+        if (p.contract_year != w.year || p.contract_month != month) continue;
+        ++R.contracts_released;
+        // Option off: the C6 model (state kept, so the record stays a club player's for the search). On: TransferManager_OnContractExpired.
+        if (opt.agent_transfers) contract_expires(w, idx, k, t.rating);
+        else { p.contract_year = 0; p.contract_month = 0; roster_remove(w, w.teams[k], idx, t.rating); }
       }
     }
   }

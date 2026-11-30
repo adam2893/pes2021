@@ -594,6 +594,7 @@ struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0,
                     std::vector<uint32_t> left_ids;     // flagged club players that left as free state-4 records instead of being replaced
                     std::vector<uint8_t> on_loan_before;  // +0x14A bit 0 before the loan returns (the post-build part's morale rule)
                     std::vector<std::pair<uint32_t, int32_t>> departed;  // switch-day departures: record, club (team index) before it
+                    std::vector<uint8_t> departed_month;  // MlOptions::agent_transfers: per departure, the contract month player_leaves cleared
                     std::vector<uint8_t> summer_gate;  // per record: Retirement_PostPlayerLeaves(1)'s IccEligible gate, before the build
                     std::vector<std::string> agent_issues; };  // MlOptions::agent_transfers: the agents' unported branches met
 
@@ -617,6 +618,13 @@ size_t return_due_loans(World& w, const pes::team::RatingTables& rating);
 // (+0x138) and the loan date (+0x16C) Date_Invalid. Not ported: +0x158 (not in the World), the history and news records, and the two
 // branches FUN_140F16FA0 (the manager's club as the player's) and FUN_140F17080 (a state-3 player), which report through `issue`.
 void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
+// TransferManager_OnContractExpired (0x140F13730, message 0x10C000F; read 2026-11-30): the player leaves club `team` through
+// MLTransfer_Player_RemoveFromTeam (out of range: nothing is removed), then his record becomes a free agent: state 2 (+0x13C & ~0xD | 2,
+// the other bits kept), byte +0x148 0, the loan bit cleared, the contract end (+0x138) and the loan date (+0x16C) Date_Invalid. Not
+// ported: the history record (FUN_14158A9B0 with the move's clubs), FUN_141571C60 (a scan of 80 0x15FC-byte entries at +0x1719B94, unread),
+// the reset of a UI-selected player ref (+0x84 of FUN_140E98C40) and the manager's-club branch (MLTransfer_PostUserMove), which reports
+// through `issue`.
+void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
 // One day of the winter window, 2 to 31 January (probe 51: the window is daily; 2 January first resets the winter leavers). Returns the number of deals.

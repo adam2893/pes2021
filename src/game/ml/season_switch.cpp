@@ -127,13 +127,17 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
 // The flagged-retirement mode of a switch: whether the world holds retirement flags at all (synthetic worlds do not) and whether the
 // 30 June winter roll has run (its month-1 club players keep their flag for February). Shared by the departures and the decision.
 struct FlagMode { bool flags = false, after_30_june = false; };
-FlagMode flag_mode(const World& w, const std::vector<int32_t>& club_of) {
+// dep_month (agent_transfers, after the departures): per record, -1 or the contract month of a departed record, which player_leaves freed
+// (bit 26 and the contract cleared); a departed record counts as flagged with that month.
+FlagMode flag_mode(const World& w, const std::vector<int32_t>& club_of, const std::vector<int8_t>& dep_month = {}) {
   FlagMode m;
   size_t winter_flags = 0;
   for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
     const Player& p = w.players[idx];
-    m.flags = m.flags || (w.dev[idx].present && (p.w13c >> 26 & 1));
-    winter_flags += w.dev[idx].present && club_of[idx] >= 0 && p.contract_month == 1 && (p.w13c >> 26 & 1);
+    const bool dep = idx < dep_month.size() && dep_month[idx] >= 0;
+    const bool flagged = dep || (p.w13c >> 26 & 1);
+    m.flags = m.flags || (w.dev[idx].present && flagged);
+    winter_flags += w.dev[idx].present && club_of[idx] >= 0 && (dep ? dep_month[idx] : p.contract_month) == 1 && flagged;
   }
   m.after_30_june = winter_flags >= 100;  // probe 42: 1 before the 30 June roll, 562 after it
   return m;
@@ -189,10 +193,17 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
       if (!w.dev[idx].present || club_of[idx] < 0 || !(p.w13c >> 26 & 1)) continue;
       if (fm.after_30_june && !rep.summer_gate[idx]) continue;
       rep.departed.push_back({idx, club_of[idx]});
-      // shortcut: the removal only. The game's TransferManager_OnPlayerLeaves also frees the record (player_leaves: state 4, bit 26
-      // cleared, contract Date_Invalid), which the CPU agents' search reads (daily_club_pass_test); the decision below still reads bit
-      // 26, so player_leaves goes in with the agents' chain (T7d), with the retirement decision moved off the bit.
-      roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
+      // Option on: TransferManager_OnPlayerLeaves frees the record (player_leaves: state 4, bit 26 and the contract cleared), which the CPU
+      // agents' search reads; the post-build decision takes the departures from rep.departed and their month from departed_month.
+      // Option off (C6): the removal only, the record keeps bit 26 and its state for the decision.
+      if (agent_transfers) {
+        rep.departed_month.push_back(uint8_t(p.contract_month));
+        std::string issue;
+        player_leaves(w, idx, size_t(club_of[idx]), t.rating, &issue);
+        if (!issue.empty() && std::find(rep.agent_issues.begin(), rep.agent_issues.end(), issue) == rep.agent_issues.end()) rep.agent_issues.push_back(issue);
+      } else {
+        roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
+      }
       club_of[idx] = -1;
     }
   // 7. The CPU agents' 1 July work after the renewals and the departures, before the build (probe 48 day 180: agents' draws before the
@@ -200,7 +211,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   if (agent_transfers) {
     const auto a = pes::scout::run_agents_day(w, t, rng, w.date);
     rep.deals = a.deals.size();
-    rep.agent_issues = a.issues;
+    for (const std::string& i : a.issues) if (std::find(rep.agent_issues.begin(), rep.agent_issues.end(), i) == rep.agent_issues.end()) rep.agent_issues.push_back(i);
     return rep;
   }
   auto tw = transfer_world(w, t);
@@ -230,7 +241,15 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   // flagged on 29 June are replaced, 746 by an age-16 player in the same record, and no unflagged one is). Club players
   // with a winter contract (month 1) get the same flag on 30 June for the 1 February window: they do not retire now.
   // Without any flag in the world (synthetic data) the age model decides. confirmed for the set (766 of 766).
-  const FlagMode fm = flag_mode(w, club_of);
+  std::vector<int8_t> dep_month;  // agent_transfers: the departed records, freed by player_leaves (flag_mode)
+  if (!rep.departed_month.empty()) {
+    dep_month.assign(n, -1);
+    for (size_t i = 0; i < rep.departed.size() && i < rep.departed_month.size(); ++i)
+      if (rep.departed[i].first < n) dep_month[rep.departed[i].first] = int8_t(rep.departed_month[i]);
+  }
+  auto flagged = [&](uint32_t idx) { return (idx < dep_month.size() && dep_month[idx] >= 0) || (w.players[idx].w13c >> 26 & 1); };
+  auto month_of = [&](uint32_t idx) { return idx < dep_month.size() && dep_month[idx] >= 0 ? int(dep_month[idx]) : w.players[idx].contract_month; };
+  const FlagMode fm = flag_mode(w, club_of, dep_month);
   const bool flags = fm.flags, after_30_june = fm.after_30_june;
   std::vector<uint32_t> retirees, left;
   // Retirement_PostPlayerLeaves(1)'s gate, taken before the build (rep.summer_gate; the build refiles the league lists IccEligible reads).
@@ -248,7 +267,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   for (uint32_t idx = 0; idx < n; ++idx) {
     if (!w.dev[idx].present) continue;
     const Player& p = w.players[idx];
-    bool retire = flags ? (p.w13c >> 26 & 1) && (!after_30_june || summer_gate(idx))
+    bool retire = flags ? flagged(idx) && (!after_30_june || summer_gate(idx))
                         : club_of[idx] >= 0 && pes::team::retires(p.age, rng, p.age >= 27 && t.rating.complete() ? age_scale.of(p.age, rating_of(w, idx, t)) : 1.0);
     // Retirement_PostPlayerLeaves (0x140FD0F20, read) also posts the leave message for a record in state 3 (+0x13C & 0xF) of
     // age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players.
@@ -258,7 +277,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     // About 3 % of the flagged CPU club players on a summer contract are not replaced: they leave the club as a free record in state 4
     // with the contract cleared and the flag dropped, and retire at the next switch (probe 42: 20 of 628, probe 47: 21 of 668).
     // Not the game's draw; probable.
-    if (flags && retire && club_of[idx] >= 0 && !w.teams[size_t(club_of[idx])].user && (p.w13c >> 26 & 1) && p.contract_month == 8 && int(rng.below(1000)) < 32) {
+    if (flags && retire && club_of[idx] >= 0 && !w.teams[size_t(club_of[idx])].user && flagged(idx) && month_of(idx) == 8 && int(rng.below(1000)) < 32) {
       left.push_back(idx);
       continue;
     }
@@ -419,6 +438,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
       w.dev[idx].progress = 0;
       w.dev[idx].bucket = 0;
       w.dev[idx].pairs = {};
+      p.stored_value = 0;  // +0x174: 0 on every record reset at the switch (probe 48, 816 of 816; writer not read); read by the agents' search only
       p.contract_year = 0; p.contract_month = 0;
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;

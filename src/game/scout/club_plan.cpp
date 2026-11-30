@@ -52,7 +52,7 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
     e.rating = uint8_t(pes::team::position_rating(g, t.rating, 0xD, 2));
     e.reg_pos = g[0];
     if (e.slot < 11) e.slot_pos = tm.pos[e.slot];
-    e.age = w.dev[idx].f[0x2D] & 0xFF;
+    e.age = w.players[idx].age & 0xFF;
     p.squad.push_back(e);
   }
   if (p.squad.empty()) return p;

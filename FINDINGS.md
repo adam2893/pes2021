@@ -4456,3 +4456,25 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - On the same step, 7 user-club players (club 0x19C00A) moved to CPU clubs. None of them was in the day's CPU plans, so they are probably parked negotiations (agent +0x128) or the user agent's chain. Neither is ported. `execute_deals` raises an issue for a deal with the user club.
   - Where in the step the message queue is delivered relative to the season switch is not read. The moves land before the next day's entry.
   - 0x140FA1AF0 (22 draws on the switch day) is unnamed (skip row).
+
+## 2026-11-30: T7d-2b, released records become free agents the CPU agents can sign (Track B and C, B4)
+
+What changed (behind `MlOptions::agent_transfers`, default off; option off equals C6, gates t7d2b2: 107/107 passed, 0 skipped, metrics, log, state and steps equal):
+- **Contract expiry** now runs `ml::contract_expires`, a port of `TransferManager_OnContractExpired` 0x140F13730 (read): `MLTransfer_Player_RemoveFromTeam`, then state 2 (`+0x13C & 0xFFFFFFF2 | 2`), byte +0x148 0, the loan bit cleared, +0x138 and +0x16C Date_Invalid. Not ported: 0x14158A9B0 (history record, probable), 0x141571C60 (unread), 0x140E98C40 +0x84 (UI selection, guess), the manager-club branch (reported as an issue). **probable** (read). Without the option our expiry kept state 0, which the search treats as a club player.
+- **Switch departures** go through `ml::player_leaves` (state 4, bit 26 and contract cleared). The post-build retirement decision takes the departed records from `rep.departed` and their pre-release contract month from `rep.departed_month` (also in `flag_mode`), so the decision and its draws are unchanged.
+- **Regens** zero `Player::stored_value` (+0x174), per probe 48 (816 of 816; writer not read).
+- **The earlier diagnosis was wrong.** T7d-2 blamed slot 0 kept on released records. `roster_remove` already cleared it. The real causes, all **confirmed** by audit instrumentation:
+  1. The expiry state (above).
+  2. `user_team()` returns none when the audit's CPU plays the user club, and three scout checks compared against it. `PlayerSearch_Index_Include` excluded every record with `team0 == user_`, which is every club-less record when `user_` is none; the offer check and `execute_deals` refused every no-seller offer as a user-club one. All three now use `ml::detail::manager_team`, the game's `EditData_FindTeamByKind(3)`, and test `user != none`.
+  3. The scout read age from `dev.f[0x2D]`, a load-time copy that ageing and the regen reset do not update. Field 0x2D is the record's age bits (+0x1C bits 0-5, the dword editdata reads for both). The scout now reads `Player::age`; `dev_pass` and `dev_sample` still read the copy (C6, S2 duplication item).
+- **`Team_Squad_AddPlayer` 0x141571EC0 skips the append when the squad holds 40** (count field +0x424 bits 16-22 compared with 0x28 before the store); the lineup step still runs and `MLTransfer_Player_AddToTeam` still writes slot 0. Ported in `add_and_rebuild`. **confirmed** (disassembly). C6 never adds at 40 (unchanged gates).
+- `Team_SquadChangeAllowed` 0x140EE8380 / `Team_SquadCountWithLoans` 0x140EE2AA0 (decompiled): for an ML CPU club, the squad plus loaned-out (gain) or less loaned-in (loss), bounds 11 and 40. There is no pending-offer term; that term belongs to the manager's club and game kind 10. Our `squad_ok` matches. **probable**.
+
+Five seasons with the option on (`private-reference/t7/audit5_agents6.tsv`; before: `audit5_agents1.tsv`):
+- free signings: summer 60/157/103/125/131 (before 0; C6 model 71-97); winter 21/35/22/12 (before 0; game 72 in January 2023, probe 51);
+- free pool at the end of each season: 1,187 / 1,312 / 1,293 / 1,387 / 1,437 (before 1,187 to 2,525);
+- `club_roster_above_40` is gone. A new break replaces it: `dup_player_12c_set_without_club`, 16 records at 2021-10-03. These are the 25 adds over five seasons that the 40 cap skipped (16 in July-August 2021, the rest single, some at December loan returns): the record points at a club that does not hold it.
+- The game shows no such record in six dumps (probes 42, 45, 47, 51), and no club above 40 in 318 dumps.
+- Case read: 13 July 2021, one layer-pass club search (plan kind 0) gave 3 results for a 38-player club, each checked against 38 (the plan-time check sees the squad before the flush, as in the game).
+- How the game avoids the stacking is not read. Candidates: the set 3/4 quotas for near-full squads, the first-window layers built from a dump, the loan returns.
+- Open for T7d-3.

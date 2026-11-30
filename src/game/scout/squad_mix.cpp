@@ -13,7 +13,7 @@ void squad_mix(const ml::World& w, ml::Team& tm) {
   std::array<uint32_t, 3> ages{};
   for (uint32_t idx : tm.roster) {
     ++regions[uint16_t(w.players[idx].f144)];
-    const int age = w.dev[idx].f[0x2D] & 0xFF;
+    const int age = w.players[idx].age & 0xFF;
     ++ages[age < 24 ? 0 : age < 30 ? 1 : 2];
   }
   for (size_t i = 0; i < 3; ++i) {

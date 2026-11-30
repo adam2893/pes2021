@@ -10,6 +10,7 @@
 #include "ml/date.h"
 #include "ml/dev_phase.h"
 #include "ml/finance.h"
+#include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 #include "ml/squad.h"
 #include "scout/club_plan.h"
@@ -40,10 +41,10 @@ void add_issue(std::vector<std::string>& issues, const std::string& s) {
 
 // FUN_140F30BF0 and the chain behind it: every queued deal, in queue order, through TransferManager_ExecuteDeal_Mode0.
 void execute_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals, std::vector<std::string>& issues) {
-  const ml::Team* u = w.user_team();
+  const ml::Team* u = ml::detail::manager_team(w);  // the manager's club (a user team or not): with none, no deal is the user's
   const uint32_t user = u ? u->handle : kNoTeam;
   for (const PassDeal& d : deals) {
-    if (d.buyer == user || d.seller == user) { add_issue(issues, "a deal with the user club: MLTransfer_PostUserMove not ported"); continue; }
+    if (user != kNoTeam && (d.buyer == user || d.seller == user)) { add_issue(issues, "a deal with the user club: MLTransfer_PostUserMove not ported"); continue; }
     ml::Player& pl = w.players[d.player];
     const uint32_t state = pl.w13c & 0xF;
     // MLTransfer_Player_RemoveFromTeam: the move record's "from" (+0x10) is the transfer offer's seller (a loaned player's owner)
@@ -84,7 +85,7 @@ class Pass {
   Pass(ml::World& w, const ml::MlTables& t, ClubPassReport& rep, bool creation)
       : w_(w), t_(t), rep_(rep), cal_(w, creation, rep.issues) {
     today_ = w.date;
-    const ml::Team* u = w.user_team();
+    const ml::Team* u = ml::detail::manager_team(w);  // EditData_FindTeamByKind(3): the manager's club, also when the CPU plays it
     user_ = u ? u->handle : kNoTeam;
     g_.resize(w.players.size());
     for (size_t i = 0; i < g_.size(); ++i) std::copy_n(w.dev[i].f.begin(), g_[i].size(), g_[i].begin());
@@ -138,7 +139,7 @@ class Pass {
     const ml::Team* tm = w_.team_of(handle);
     return tm ? &tm->search : nullptr;
   }
-  int age(uint32_t p) const { return w_.dev[p].f[0x2D] & 0xFF; }
+  int age(uint32_t p) const { return w_.players[p].age & 0xFF; }
   int rating(uint32_t p) const { return pes::team::position_rating(g_[p], t_.rating, 0xD, 2) & 0xFF; }  // code 0xD, condition 2
 
   // ---- calendar queries over the day table (scout/day_calendar.h; FUN_141571AE0, FUN_14156F080 / FUN_14156F330 below) ----
@@ -346,7 +347,7 @@ class Pass {
   }
   int check(uint32_t p, uint32_t buyer, bool transfer, int32_t fee) {
     const uint32_t seller = seller_of(p);
-    if (buyer == user_ || seller == user_) { issue("an offer the user club is party to: FUN_140F2C750's user branch not ported"); return 1; }
+    if (user_ != kNoTeam && (buyer == user_ || seller == user_)) { issue("an offer the user club is party to: FUN_140F2C750's user branch not ported"); return 1; }
     // FUN_140F2CFA0 (FUN_140EE9BB0 reads the user club's tracker lists, empty at creation)
     const uint32_t state = w_.players[p].w13c & 0xF;
     if (!squad_ok(buyer, 1) || (state != 3 && !squad_ok(seller, -1)) || blocked(p)) return 1;

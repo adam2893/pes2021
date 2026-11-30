@@ -135,7 +135,7 @@ inline bool roster_remove(World& w, Team& t, uint32_t player, const pes::team::R
   if (player < w.dev.size()) phase_after_move(w.dev[player]);  // every caller is a transfer-manager move or departure (ml/dev_phase.h)
   return true;
 }
-// Team_Squad_AddPlayer (0x141571EC0, disassembly read 2026-11-30) as MLTransfer_Player_AddToTeam calls it (flag 0): appends `player`,
+// Team_Squad_AddPlayer (0x141571EC0, disassembly read 2026-11-30) as MLTransfer_Player_AddToTeam calls it (flag 0): appends `player` (not when the squad holds 40),
 // clears formation +0x248..+0x24D, then with more than 10 players Team_AutoSelectLineup with match id 0xFFFF (Lineup_IsTodaysUserMatch is
 // false for it in Master League) and cap 0x17: context mode 3 (the full rebuild, rebuild_team_lineup) for every team but the manager's
 // club (EditData_FindTeamByKind kind 3, detail::manager_team), whose mode is formation +0x257 (1 when 0: the mode 1 repair of its kept map).

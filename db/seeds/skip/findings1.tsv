@@ -148,3 +148,7 @@
 0x144af18e0	relocated ordinary body (not a catalogued start); named at its thunk 0x141559DE0 (Competition_ClubWorldCup_AppendEntrant), read 2026-11-29
 0x1414bb790	instruction where spec_transfersteps hits the instruction limit (2026-11-29 re-check); a spin-loop site, role not read
 0x140fa1af0	draws Below(3) and Below(10) (22 draws) on probe 48 day 180 after Retirement_YouthPath and the switch-day ContractLength draws; not read (T7c draw survey)
+0x14158a9b0	called by TransferManager_OnContractExpired and _OnPlayerLeaves with the move's clubs; probably a history record; not read
+0x141571c60	called by TransferManager_OnContractExpired and _OnPlayerLeaves; scans 80 entries of 0x15FC bytes at +0x1719B94; role not read
+0x140e98c40	singleton whose +0x84 player ref is reset when it names the released player (UI selection, guess); not read further
+0x140f2e780	ComAgent negotiation response (offer check, FUN_140F2C3B0, one Below(100)); not on the CPU deal path of T7d; not named yet

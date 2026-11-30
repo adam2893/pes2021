@@ -221,6 +221,19 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   p.loan_end = 0;  // +0x16C = Date_Invalid
 }
 
+void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue) {
+  Player& p = w.players[player];
+  if (issue && team < w.teams.size() && w.teams[team].handle == w.manager_club) *issue = "contract_expires: the manager's club (FUN_140F16FA0) not ported";
+  if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam (and the inlined phase step)
+  p.w13c = (p.w13c & 0xFFFFFFF2u) | 2u;  // state 2: a free agent
+  w.dev[player].state = 2;
+  p.f148 &= ~0xFFu;  // byte +0x148
+  p.contract_year = 0;  // +0x138 = Date_Invalid
+  p.contract_month = 0;
+  set_loan_flag(p, false);
+  p.loan_end = 0;  // +0x16C = Date_Invalid
+}
+
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
   auto tw = transfer_world(w, t);
   const auto deals = pes::transfer::run_preseason_day(tw, day_index, rng);

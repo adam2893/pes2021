@@ -9,6 +9,7 @@
 
 #include "competition/club_ranking.h"
 #include "ml/date.h"
+#include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 #include "ml/season_build.h"
 #include "ml/squad_meter.h"
@@ -75,9 +76,9 @@ class Search {
     g_.resize(w.players.size());
     for (size_t i = 0; i < g_.size(); ++i) std::copy_n(w.dev[i].f.begin(), g_[i].size(), g_[i].begin());
     plans_.resize(w.teams.size());
-    const ml::Team* u = w.user_team();
-    // shortcut: Include's "kind-3 team" (EditData_FindTeamByKind 1414BB650, kind 3) is read as the user's club (the seed of
-    // MLCreation_ResetUserClub names it so); confirm by the club's players being absent from the game's index.
+    // Include's "kind-3 team" (EditData_FindTeamByKind 1414BB650, kind 3): the manager's club (ml::detail::manager_team), which exists
+    // when the club is played by the CPU (the audit's policy cpu). With none, Team_InvalidHandle would also exclude every club-less record.
+    const ml::Team* u = ml::detail::manager_team(w);
     user_ = u ? u->handle : kNoTeam;
   }
 
@@ -308,7 +309,9 @@ class Search {
   bool match(uint32_t p) {
     const Getters& g = g_[p];
     if (ctx_.check_pos && !(ctx_.pos_mask >> (uint32_t(g[0]) & 31) & 1)) return false;
-    const int age = w_.dev[p].f[0x2D] & 0xFF;
+    // Player_GetField 0x2D reads the record's age bits (+0x1C bits 0-5) = Player::age; dev.f[0x2D] is a load-time copy that ageing and the
+    // regen reset do not update (so the scout reads Player::age everywhere)
+    const int age = w_.players[p].age & 0xFF;
     if (age < ctx_.age_lo || age > ctx_.age_hi) return false;
     const ml::Player& pl = w_.players[p];
     if (ctx_.nationality != 0xFFFF && uint16_t(pl.f144) != ctx_.nationality) return false;
@@ -450,7 +453,7 @@ class Search {
         const int r2 = int(k) == kTotalList ? rating_at(p, pos) : r;
         const int low = plan.low[size_t(pos) % 13];
         const int step = r2 >= low ? 4 : r2 >= low - 5 ? 8 : r2 >= low - 10 ? 0x10 : 0x80;  // FUN_140F5D420
-        const int age = w_.dev[p].f[0x2D] & 0xFF;
+        const int age = w_.players[p].age & 0xFF;
         if (stage <= 3) {
           if (step == 8 || step == 0x10) ++c.score;
           if (avg + 5 <= r2) ++c.score;

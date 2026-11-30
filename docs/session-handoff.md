@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-11-30, end of session (B4: T7a-T7c done; T7d-1 done, T7d-2 partial; next T7d-2b). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-11-30, later (B4: T7a-T7c, T7d-1, T7d-2b done; next T7d-2c, then T7d-3). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -111,7 +111,12 @@ Last updated: 2026-11-30, end of session (B4: T7a-T7c done; T7d-1 done, T7d-2 pa
   - T7d-2 partial (fa23ab2): `scout::run_agents_day`, `MlOptions::agent_transfers` (default off) at 1 July (switch pre step 7), 1 January, 2-31 January and 2 July-31 August; audit `PES_AUDIT_AGENTS=1`. Option off: gates t7d2off equal C6.
   - With the option on (five seasons, `private-reference/t7/audit5_agents1.raw`): 0 free signings in every window, free pool 1,428 to 2,716, one roster above 40 (2021-10-03, exit 4). Cause: only `ml::player_leaves` clears slot 0; contract expiry, switch departures and winter leavers keep the old club in slot 0, so the search sees free records as club players (the game: slot 0 none on every club-less record).
   - Regens zero +0x174 (stored value) in the game (probe 48, 816 of 816): the port's regen path must do the same under the option.
-- Next: T7d-2b (read the release writers, free the records under the option, the >40 break), then T7d-3 (gate diff vs C6, approval).
+- T7d-2b done (2026-11-30, gates t7d2b2 equal C6; FINDINGS "T7d-2b"; plan_t7d.md status): the slot-0 diagnosis was wrong. Causes: expiry kept
+  state 0 (now contract_expires, state 2); scout compared against user_team() (none under policy cpu, so every club-less record was excluded and
+  every free offer refused; now manager_team); scout age read the stale dev.f[0x2D] (now Player::age). Departures go through player_leaves under the
+  option. Team_Squad_AddPlayer's 40 cap ported. Option on: free signings summer 60-157 / winter 12-35, free pool 1,187 -> 1,437, no roster > 40.
+- Next: T7d-2c, the 25 cap-skipped adds (audit break dup_player_12c_set_without_club; game has none): read why the game never stacks 3 buys on a
+  38-player club (private-reference/t7/plan_t7d.md, last section). Then T7d-3 (gate diff vs C6, approval).
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

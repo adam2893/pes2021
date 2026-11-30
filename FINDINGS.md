@@ -4342,3 +4342,15 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Seasons 2-5 retire 807-851, above the first summer's 746-775. No later-season capture exists, so this is not a confirmed overshoot.
   - Flagged free records: the winter departure in the port takes club players only, so a free record flagged on 30 June may keep its flag. Whether Retirement_PostPlayerLeaves(0) posts for free records is not read.
   - Rest of B4: T10, the D4 January moves, D5/D6 and the T7 map.
+
+## 2026-11-30: S1b T10, in-season Team_Squad_AddPlayer ported; baseline C6 (Track C)
+
+- **Team_Squad_AddPlayer (0x141571EC0), disassembly read; confirmed on capture.** It appends the player and writes no slot byte. It sets the lineup context mode to 3, except for the manager's club (EditData_FindTeamByKind 0x1414BB650, kind 3), whose mode is formation +0x257 (1 when 0). The flag argument 1 forces mode 1; flag 0 (MLTransfer_Player_AddToTeam) clears formation +0x248..+0x24D to 0xFF. With more than 10 players it calls Team_AutoSelectLineup (0x1414FF0E0) with match id 0xFFFF and cap 0x17.
+  - Lineup_IsTodaysUserMatch (0x1415042F0) is false for 0xFFFF in Master League: GameMode_ChecksSuspensionFirst (0x14149F5E0) is false for kind 9, and the kind is not 6 or 25-27. So the add's rebuild is the plain mode 3 rebuild that `match::auto_lineup_slots` ports.
+  - The +0x248..+0x24D bytes (read by Team_AutoSelectLineup beside the captain +0x251) are not in `Team`; their consumer is the match engine (ME obligation).
+- **Port:** `ml::add_and_rebuild` (ml_day.cpp), the one implementation behind every World `roster_add` (deals, loan returns, switch regens, winter moves), creation's loan returns (`career_formations.cpp`) and the club pass (`scout/club_pass.cpp`). Before this, in-season adds only appended the player (T10 shortcut), and the club pass skipped the manager's club repair.
+  - shortcut: formation +0x257 is taken as 0 (mode 1) for the manager's club; CPU clubs of 10 or fewer players keep `roster_add`'s slot.
+- **Capture check (`squad_add_capture`, probe 47 dumps 12-25, 1-14 July 2022):** of the 254 clubs whose squad only gained players between two daily dumps (535 players), the port equals the game in all 40 slots and the captain on **254 of 254**; append-only, the behaviour before, on 4. No manager's-club case occurs, so that path is unverified in season.
+- **Gates (s1b-wip-t10 55681f6):** ctest 103 passed, 1 skipped (pesemu_relocated, worktree); creation 555 of 555 unchanged. The first divergence from C5 is the start of step 50: step 49 is the 1 July 2021 switch, the first in-season adds. Retirements per summer 747-858 (C5 750-851); free pool 1,154-1,303 (C5 1,131-1,282); match statistics unchanged; only owner_field_not_current_club moves among the invariants. User approved as **C6** (2026-11-30). Gate diff: `private-reference/remediation/t10_gate_diff.md`.
+- **Also:** D5 (the summer departure set's flag rule) is closed by D4's gate, confirmed on probe 47 (670 of 670).
+- **Tooling:** `src/tools/dis.py` disassembles `.trace` code (fail closed on any other section) and lists direct callers (`--callers`, a rel32 scan).

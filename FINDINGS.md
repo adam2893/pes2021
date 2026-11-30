@@ -4533,3 +4533,25 @@ What changed: the summer switch's exact regen block (youth intake, reset, keep o
   - neither switch has a regen kept at the club left when that differs from +0x164.
   - Our summer path (`youth_path` called with the club left) therefore places about 40-65 regens per switch at the wrong club, and it frees the previously free records that the game keeps. Correcting this moves C6, so it waits for user approval with a gate diff. `regen_test` compares the draws and the reset, not the destinations.
 - **Correction applied (2026-11-30, user approved, baseline C7):** the summer path now passes the +0x164 club to `youth_path` (master ed4e2e5). Gates t7d5s: 107/107 pass, first divergence STEP 50 (2021-07-01), 2,683 of 5,191 metrics differ (`private-reference/remediation/t7d5s_gate_diff.md`). October free pool: C6 1190/1243/1240/1206/1154, C7 1190/1215/1185/1174/1140.
+
+## 2026-11-30: T7d-5, the agents' volume gap is mostly the layers' starting state (Track C diagnostic, research CLI only)
+
+What changed: `pes_host --ml-days` gains two research switches. `PES_ML_AGENTS=1` runs the CPU agents and prints each step's club moves by kind. `PES_ML_LAYERS=<probe log>` with `PES_ML_LAYER_PASSES=N` seeds the four search layers from a probe's LAYERS block, advanced by N batches. The default output and production code are unchanged.
+
+- **A dumped World starts its layers at cursor 0 and set 2** (`scout::run_agents_day` shortcut). Probe 70 shows the game restores them from the save. The five-season audit starts from `probe38/edit38_1`, so it uses the shortcut too.
+- **July 2022, from `edit69_181` (equal to `edit48_5`'s lineage), 2 July to 1 August, club moves free / loan / permanent:**
+  - game (probe 69 `edit69_181` to probe 70 `edit70_aug`): 329 / 278 / 738;
+  - ours with the shortcut: 150 / 148 / 389;
+  - ours with probe 70's layer state advanced one pass: 255 / 260 / 596.
+- **January 2023, from `edit51_2`, 2-31 January:**
+  - game (`t7/scripts/jan51kinds.py`): 72 / 205 / 244;
+  - ours with the shortcut: 26 / 100 / 155;
+  - ours with probe 70's 1 July state advanced 63 passes (1 July to 31 August, then 1 January; one pass per window day, gate read in T7a): 33 / 189 / 189.
+  - The cursor and set follow from the pass count. The list order after a wrap is our shuffle.
+  - Probe 51 shares probe 70's lineage (probable: same records, 86% of clubs unchanged after 5 months).
+- **Reading:** the starting layer state explains most of the gap. The residual has the same shape in both windows: permanent moves about 80% of the game's, free signings 46-78%.
+  - The audit's persistent winter deficit (t7d3) is not explained by the first-season start alone, since the sets cycle after a wrap. Not attributed.
+- Not changed: no batch, volume or squad rule was fitted.
+- Open:
+  - the residual (offer-check refusals, counter-offers, the post-PlanTransfer squad check from probe 70);
+  - the audit's layer start, which needs either the setup's construction of the layers at career creation or a captured state.

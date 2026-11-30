@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "competition/club_ranking.h"
 #include "team/rating.h"
 
 namespace pes::scout {
@@ -77,6 +78,7 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
       e.flags |= kStarter;
     } else if (e.reg_pos >= 0 && e.reg_pos < 13 && p.starters_at[size_t(e.reg_pos)] != 0) {
       e.flags |= under(e.rating, p.low[size_t(e.reg_pos)]);
+      e.slot_pos = e.reg_pos;  // FUN_140F5D030 stores the position he covers in +0x14
     } else {
       // No starter at his registered position: the best place among the positions he can play that have a starter (the last of equals).
       const auto g = getters_of(w, e.player);
@@ -85,12 +87,19 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
         if (p.low[size_t(pos)] >= 0x6D || pes::team::position_flag(g, pos) == 0) continue;
         const int r = pes::team::position_rating(g, t.rating, pos, 2) & 0xFF;
         const uint32_t c = r < p.low[size_t(pos)] ? under(r, p.low[size_t(pos)]) : kStarter;
-        if (c <= best) best = c;
+        if (c <= best) { best = c; e.slot_pos = pos; }
       }
       e.flags |= best == kStarter ? kCover : best;
     }
     if (e.age < 20) e.flags |= e.rating > 0x40 ? kYoungAbove : kYoung;
     if (e.flags > kSurplus) e.flags &= ~uint32_t(kSurplus);
+  }
+  for (uint32_t i = 0; i < p.squad.size(); ++i) p.by_rating.push_back(i);
+  pes::competition::msvc_sort(p.by_rating, [&](uint32_t a, uint32_t b) { return p.squad[a].rating > p.squad[b].rating; });
+  for (uint32_t i : p.by_rating) {
+    const PlanEntry& e = p.squad[i];
+    const int pos = e.slot_pos == 13 ? e.reg_pos : e.slot_pos;
+    if (pos >= 0 && pos < 13) p.by_pos[size_t(pos)].push_back(i);
   }
   return p;
 }

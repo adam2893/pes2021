@@ -1,5 +1,7 @@
 #include "scout/search_layers.h"
 
+#include <algorithm>
+
 #include "scout/club_plan.h"
 
 namespace pes::scout {
@@ -22,6 +24,21 @@ std::array<SearchLayer, 4> build_search_layers(const ml::World& w, const ml::Sea
     out[size_t(l)].layer = l;
     out[size_t(l)].clubs = layer_clubs(w, t, l);
     pes::competition::shuffle_msvc(out[size_t(l)].clubs, rng);
+  }
+  return out;
+}
+
+ClubBatch next_club_batch(SearchLayer& layer, const ml::SearchLayerTables& t, uint8_t difficulty, pes::competition::Xorshift128& rng) {
+  ClubBatch out;
+  out.set = layer.set;
+  const uint32_t batch = t.rows[size_t(layer.layer)][std::min<size_t>(2u + difficulty, 6)];
+  const uint32_t n = uint32_t(layer.clubs.size());
+  const uint32_t end = std::min(n, layer.cursor + batch);
+  for (; layer.cursor < end; ++layer.cursor) out.clubs.push_back(layer.clubs[layer.cursor]);
+  if (layer.cursor >= n) {
+    pes::competition::shuffle_msvc(layer.clubs, rng);
+    if (++layer.set > 4) layer.set = 2;
+    layer.cursor = 0;
   }
   return out;
 }

@@ -27,7 +27,7 @@ struct PlanEntry {
   uint8_t slot = 0xFF;     // formation slot holding his squad index (0..39), 0xFF none
   uint8_t rating = 0;      // Player_GetPositionRating at his registered position (code 0xD), condition level 2
   int reg_pos = 0;         // Player_GetField 0: registered position (0..12)
-  int slot_pos = 13;       // the formation position of his slot (starters only; 13 otherwise)
+  int slot_pos = 13;       // plan entry +0x14: a starter's formation position, else the position he covers (FUN_140F5D030; 13 = none)
   int age = 0;             // Player_GetField 0x2D
   uint32_t flags = 0;
 };
@@ -39,6 +39,11 @@ struct ClubPlan {
   std::array<uint8_t, 13> low{};          // plan +0x195: the lowest starter rating per formation position (0x6D = none)
   uint8_t average = 0;             // plan +0x1A2
   std::vector<PlanEntry> squad;    // plan +8, squad order
+  // FUN_140F5D7F0: indices into `squad` sorted by rating, highest first (the MSVC introsort, so equal ratings keep the game's order).
+  std::vector<uint32_t> by_rating;
+  // FUN_140F5D4F0: the 13 per-position lists (indices into `squad`, in by_rating order): a starter in the list of his formation position,
+  // a non-starter (formation position 13) in the list of his registered position.
+  std::array<std::vector<uint32_t>, 13> by_pos;
 };
 
 // The club's ranking byte as FUN_140DE2310 finds it: the byte of the entry holding the handle, else the table's first entry's.

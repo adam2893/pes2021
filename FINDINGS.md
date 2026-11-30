@@ -4407,3 +4407,24 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Cause 3: the renewals' club-plan tiers (known, renewal.h).
   - Cause 4: players marked by an earlier club's results (the same few recur in later pools).
   - With causes 1 and 2 applied, the probe 48 replay reproduces the **whole club pass, 1,238 of 1,238 draws** (`daily_club_pass`, asserted). T7a is closed for the 1 July club pass. Open: the code of cause 2, and the 1 January pass (no draw log).
+
+## 2026-11-30: T7b, the layer passes (ComAgent_SearchPassLayers 0x140F28240), read and probe 69 (track C, B4)
+- **Read (probable, decompiles and disassembly; rules in `private-reference/t7/notes_t7b.md`):**
+  - `PlayerSearch_CreateLayerProcesses` 0x140F9B000 builds 4 process sets: set 1 has 2 processes (ids 1-2), set 2 has 5 (3-7), set 3 has 9 (8-16), set 4 has 8 (17-24). That is 12 buying and 12 sale-listing processes. Vtables run 0x1427FAA40 to 0x1427FB000 (`private-reference/t7/vtables.txt`).
+  - The sale processes' slot 4 is `PlayerSearch_Process_MarkSaleListed`: Player +0x148 bit 17, or bit 18 for a loan entry, unless the player is a club icon. No draws.
+  - The score chain is `PlayerSearch_Score_Closeness` 0x140FB4D20, then `_TierBand` 0x140FB4DF0, `_SquadFit` 0x140FB4EB0 and `_RegionsAndLinks` 0x140FB50B0. Set 1 enters at the first level, set 2 at the second, set 3 at the third, set 4 at the fourth.
+  - The quota functions of sets 2-4 are seeded in `db/seeds/transfer_search2.tsv`: 0x140FB2DC0, 0x140FB3650, 0x140FB3740, 0x140FB2F60, 0x140FB2FB0, 0x140FB3030, 0x140FB3060, 0x140FB3220, 0x140FB33F0, 0x140FB34C0, 0x140FB37F0, 0x140FB3A80, 0x140FB3D40, 0x140FB3E80, 0x140FB3F40, 0x140FB4440, 0x140FB4790, 0x140FB4950.
+  - Process 23 (0x140FB4790) needs FUN_140C78C90's object list and FUN_140F56320, both unread. It must fail closed.
+  - Plan lists:
+    - `ComAgent_ClubPlan_ByRating` 0x140F5D7F0 sorts the squad by rating, descending, with the MSVC sort `ComAgent_ClubPlan_SortByRating` 0x140F5CB30.
+    - `ComAgent_ClubPlan_ListAtPosition` 0x140F5D4F0 groups that order by plan entry +0x14, or by registered position when +0x14 is 13.
+  - Helpers: `PlayerSearch_AverageAge` 0x140FB4C70 and `Player_AgeBand3` 0x141512F70. Try tables: L2 {1,4,6}, L3 {1,3,6}, L3Young {1,4,6}, Coin {8..13}. Age ranges: `PlayerSearch_AgeBandRanges` 0x1427FD688.
+  - Context +0x6C4 (written by QuotaWeakestBand) and +0x6C8 (club +0x63C bits 21-24) have no reader anywhere in `.trace`. Displacement scans, `private-reference/t7/scan_6c*.txt`: dead stores, probable. Every other context field is read only by `PlayerSearch_MatchCriteria`.
+- **Probe 69 (VM, the 1 July 2022 step from the 26 June 2022 save; `private-reference/probe69/gen69.py`, output in `probe69/out/`):**
+  - Captured at `SearchPassLayers` entry: the 4 layer objects (cursor, set, club list), the plan kind of each set, the agent and the search state (0x1000 bytes each), and EditData. EditData was also dumped after the layers and at the day 180 and 181 entries.
+  - Per club: the generator at `Layer_Select` and the plan (header plus squad). Also every `PlanTransfer` entry with its generator, and the pools.
+  - Layer state: cursors 27, 6, 153, 228; sets 4, 3, 3, 2; lists of 33, 70, 180 and 271 clubs. The plan kinds by set are 2, 1, 0, 0 (sets 1 to 4).
+  - Confirmed (probe 69, `layer_pass` ctest): `PlayerSearch_Layer_NextClubBatch` hands out `list[cursor..]` in batches of `rows[layer][2 + difficulty]`, where the difficulty is EditData +0x1789485 = 2. The batches are 3, 6, 9 and 12, 30 clubs of 30, with club and set equal.
+  - Confirmed (probe 69): `build_club_plan` equals the game's cached plan for all 30 clubs: tier, average, starters, lowest ratings and every squad entry. So the plans used that day were fresh.
+  - Fix found by this check: plan entry +0x14 holds the position a non-starter covers, set by `ComAgent_ClubPlan_PlaceEntry` 0x140F5D030. The port had left it 13.
+- Open (T7b continues): processes of sets 2-4, try kinds 11-13 (the index's league-value flags 0x3800 and their SetKind), and `PlanTransfer` plan kinds 0 and 1. Their checks are per-club draws against the logged generator, the whole pass, and the listing bits against `edit69_layend.bin`.

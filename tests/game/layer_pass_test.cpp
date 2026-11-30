@@ -3,6 +3,8 @@
 //   1. NextClubBatch: from the logged layer objects the clubs and sets handed out equal the logged C lines.
 //   2. The club plan (build_club_plan on edit69_lay.bin): tier, average, starters, lowest ratings and squad entries equal the logged plan.
 //      A club whose plan differs is reported (the game caches plans between squad changes), not fitted.
+//   3-5. Per-club and whole-pass results, generator and listing bits (see each check).
+//   6. T7c: the accepted deals flushed (scout::flush_deals) equal the players' records in the next day's entry dump edit69_181.
 // Needs PES_DATA and PES_PRIVATE (77 otherwise; 77 also when the probe 69 files are missing or a dump is still incomplete).
 #include <array>
 #include <cstdio>
@@ -335,6 +337,40 @@ int main() {
     }
     std::printf("check 5 (listing bits): %zu players change in the game; ours equal on %zu, differ on %zu; %zu players change only in ours\n", moved, hit, missed, extra);
     CHECK(hit == moved && extra == 0);
+
+    // ---- check 6 (T7c): the deals flushed (scout::flush_deals, ComAgent_FlushDeals at the step's last agent component) against the next
+    // day's entry dump edit69_181: each deal's player at the buyer and no longer at the seller, with the offer's contract and the move's
+    // record fields. Nothing else of the step (the season switch, the user club's sales, free-agent moves) touches these players.
+    const std::vector<uint8_t> d181 = slurp(root + "edit69_181.bin");
+    if (d181.size() != kDumpSize) { std::printf("edit69_181.bin incomplete: check 6 skipped\n"); return fails ? 1 : 77; }
+    const ml::World wn = platform::load_ml_world(d181);
+    for (const std::string& s : scout::flush_deals(w4, t, rep.deals)) std::printf("issue (flush): %s\n", s.c_str());
+    auto in_roster = [](const ml::World& x, uint32_t team, uint32_t p) {
+      const ml::Team* tm = x.team_of(team);
+      return tm && std::find(tm->roster.begin(), tm->roster.end(), p) != tm->roster.end();
+    };
+    size_t equal = 0;
+    for (const scout::PassDeal& d : rep.deals) {
+      const ml::Player &o = w4.players[d.player], &q = wn.players[d.player];
+      std::string why;
+      auto cmp = [&](const char* name, uint64_t ours, uint64_t game) {
+        if (ours != game) why += std::string(" ") + name + " ours " + std::to_string(ours) + " game " + std::to_string(game);
+      };
+      cmp("at buyer", in_roster(w4, d.buyer, d.player), in_roster(wn, d.buyer, d.player));
+      if (d.seller != 0xFFFFFFFFu) cmp("at seller", in_roster(w4, d.seller, d.player), in_roster(wn, d.seller, d.player));
+      cmp("slot0", o.team0, q.team0);
+      cmp("contract", uint64_t(o.contract_year) * 100 + o.contract_month, uint64_t(q.contract_year) * 100 + q.contract_month);
+      cmp("wage", o.wage, q.wage);
+      cmp("+0x160", o.loan_owner, q.loan_owner);
+      cmp("+0x148", o.f148, q.f148);
+      cmp("+0x14A", o.f14a, q.f14a);
+      cmp("+0x13C", o.w13c, q.w13c);
+      cmp("loan end", o.loan_end, q.loan_end);
+      if (why.empty()) ++equal;
+      else std::printf("check 6: player %u (%s to %08x):%s\n", d.player, d.loan ? "loan" : "transfer", d.buyer, why.c_str());
+    }
+    std::printf("check 6 (flushed deals): %zu of %zu players equal to edit69_181\n", equal, rep.deals.size());
+    CHECK(rep.deals.size() == 29 && equal == rep.deals.size());
   }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;

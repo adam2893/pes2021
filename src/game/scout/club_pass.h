@@ -82,6 +82,13 @@ ClubPassReport run_layer_pass(ml::World& w, const ClubPassInput& in, const ml::M
                               std::array<SearchLayer, 4>& layers, uint8_t difficulty, const std::vector<uint32_t>& used,
                               const LayerPassHooks& hooks = {});
 
+// ComAgent_DailyClubPass (0x140F2EAF0, the last daily component) -> ComAgent_FlushDeals (0x140F30BF0): the day's queued deals (the
+// club pass's, then the layer passes', in queue order) executed on `w` as at creation (TransferManager_ExecuteDeal_Mode0). In season
+// each deal goes through the agents' negotiation messages (ComAgent_RunDealStep, ComAgent_ProcessDeal, ContractStation) first; that
+// chain draws nothing, and on probe 69's 1 July 2022 step every accepted layer deal (29 of 29) was executed that step with the offer's
+// contract (behavioural: its refusal and counter-offer branches are not read). Returns the issues (unported branches met).
+std::vector<std::string> flush_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals);
+
 // FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x1789480 = 0, +0x17B5788 = 0): today's calendar events
 // in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set. Cases that need an unread
 // function add an issue and give 0.

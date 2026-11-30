@@ -11,6 +11,7 @@
 // (1,238 of 1,238). Diagnostics: PES_T7_DIAG=1 (populations, our draw shape, results), PES_T7_JOIN=<club handle hex> (dump-6 arrivals);
 // PES_T7_DUMP=<day-180 entry dump> with PES_T7_POOLS=<probe 68 log> compares scout::search_pool with the game's logged pools on the
 // same contexts (PES_T7_RENEW=1 applies the port's renewals, PES_T7_ALL=1 lists every difference).
+// PES_T7_DEALS=1 lists the accepted deals.
 // Needs PES_DATA and PES_PRIVATE (77 otherwise).
 #include <algorithm>
 #include <cstdio>
@@ -300,6 +301,10 @@ int main() {
   while (same < trace.size() && kPass + same < layers && trace[same] == draws[kPass + same].bound) ++same;
   std::printf("pass draws %zu (logged %zu), equal prefix %zu; %zu clubs searched, %zu planned, %zu deals\n", trace.size(), layers - kPass, same,
               rep.searches.size(), rep.planned, rep.deals.size());
+  if (std::getenv("PES_T7_DEALS"))  // T7c: the accepted deals (queued until ComAgent_FlushDeals)
+    for (const scout::PassDeal& d : rep.deals)
+      std::printf("deal: player %u buyer %08x seller %08x %s fee %d end %08x wage %d\n", d.player, d.buyer, d.seller, d.loan ? "loan" : "perm", d.fee,
+                  d.loan ? d.loan_end : d.contract_end, d.wage);
   if (same < trace.size() || same < layers - kPass)
     std::printf("first difference at draw %zu: ours %u, logged %u at %llx\n", kPass + same, same < trace.size() ? trace[same] : 0,
                 draws[kPass + same].bound, (unsigned long long)draws[kPass + same].site);

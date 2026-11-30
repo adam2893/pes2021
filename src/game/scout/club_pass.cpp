@@ -34,6 +34,50 @@ constexpr int32_t kValueCap = 99999900;  // 0x5F5E09C
 uint32_t add_days(uint32_t d, int n) { return ml::date_from_day_number(ml::day_number(d) + n); }
 bool before(uint32_t a, uint32_t b) { return ml::date_before(a, b); }
 
+void add_issue(std::vector<std::string>& issues, const std::string& s) {
+  if (std::find(issues.begin(), issues.end(), s) == issues.end()) issues.push_back(s);
+}
+
+// FUN_140F30BF0 and the chain behind it: every queued deal, in queue order, through TransferManager_ExecuteDeal_Mode0.
+void execute_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals, std::vector<std::string>& issues) {
+  const ml::Team* u = w.user_team();
+  const uint32_t user = u ? u->handle : kNoTeam;
+  for (const PassDeal& d : deals) {
+    if (d.buyer == user || d.seller == user) { add_issue(issues, "a deal with the user club: MLTransfer_PostUserMove not ported"); continue; }
+    ml::Player& pl = w.players[d.player];
+    const uint32_t state = pl.w13c & 0xF;
+    // MLTransfer_Player_RemoveFromTeam: the move record's "from" (+0x10) is the transfer offer's seller (a loaned player's owner)
+    if (d.seller != kNoTeam) {
+      ml::Team* s = w.team_of(d.seller);
+      if (!s || !ml::remove_and_repair(w, *s, d.player, t.rating))
+        add_issue(issues, "a deal whose seller's squad does not hold the player (a loaned player): Team_Squad_RemovePlayer finds no entry");
+    }
+    pl.loan_owner = d.seller;
+    pl.f148 &= ~0x60000u;
+    pl.f14a &= ~0x6u;
+    pl.team0 = ml::kNoTeamSlot;
+    // MLTransfer_Player_AddToTeam
+    if (d.seller == kNoTeam && state == 3) add_issue(issues, "a state-3 player joins from no club: AddToTeam's user-club rule not ported");
+    if (ml::Team* b = w.team_of(d.buyer)) {
+      ml::add_and_rebuild(w, *b, d.player, t.rating);  // Team_Squad_AddPlayer: appended, then the lineup
+      pl.w13c &= ~0xFu;
+      w.dev[d.player].state = 0;
+      if (!d.loan) {
+        pl.wage = d.wage;
+        pl.contract_year = ml::date_year(d.contract_end);
+        pl.contract_month = ml::date_month(d.contract_end);
+      }
+      if (ml::is_club_team(*b)) pl.team0 = b->handle;
+      pl.w13c |= 0x30u;
+    }
+    ml::phase_after_move(w.dev[d.player]);  // MLTransfer_PhaseAfterMove
+    if (d.loan) {                            // FUN_140F178D0 (move record kind 1)
+      ml::set_loan_flag(pl, true);
+      pl.loan_end = d.loan_end;
+    }
+  }
+}
+
 class Pass {
  public:
   // creation: the slots as the creation fill left them; otherwise (an in-season day) the slots of today's season.
@@ -79,47 +123,10 @@ class Pass {
     rep_.deals.push_back(d);
   }
 
-  // FUN_140F30BF0: every queued deal, in queue order, through TransferManager_ExecuteDeal_Mode0.
-  void execute() {
-    for (const PassDeal& d : rep_.deals) {
-      if (d.buyer == user_ || d.seller == user_) { issue("a deal with the user club: MLTransfer_PostUserMove not ported"); continue; }
-      ml::Player& pl = w_.players[d.player];
-      const uint32_t state = pl.w13c & 0xF;
-      // MLTransfer_Player_RemoveFromTeam: the move record's "from" (+0x10) is the transfer offer's seller (a loaned player's owner)
-      if (d.seller != kNoTeam) {
-        ml::Team* s = w_.team_of(d.seller);
-        if (!s || !ml::remove_and_repair(w_, *s, d.player, t_.rating))
-          issue("a deal whose seller's squad does not hold the player (a loaned player): Team_Squad_RemovePlayer finds no entry");
-      }
-      pl.loan_owner = d.seller;
-      pl.f148 &= ~0x60000u;
-      pl.f14a &= ~0x6u;
-      pl.team0 = ml::kNoTeamSlot;
-      // MLTransfer_Player_AddToTeam
-      if (d.seller == kNoTeam && state == 3) issue("a state-3 player joins from no club: AddToTeam's user-club rule not ported");
-      if (ml::Team* b = w_.team_of(d.buyer)) {
-        ml::add_and_rebuild(w_, *b, d.player, t_.rating);  // Team_Squad_AddPlayer: appended, then the lineup
-        pl.w13c &= ~0xFu;
-        w_.dev[d.player].state = 0;
-        if (!d.loan) {
-          pl.wage = d.wage;
-          pl.contract_year = ml::date_year(d.contract_end);
-          pl.contract_month = ml::date_month(d.contract_end);
-        }
-        if (ml::is_club_team(*b)) pl.team0 = b->handle;
-        pl.w13c |= 0x30u;
-      }
-      ml::phase_after_move(w_.dev[d.player]);  // MLTransfer_PhaseAfterMove
-      if (d.loan) {                            // FUN_140F178D0 (move record kind 1)
-        ml::set_loan_flag(pl, true);
-        pl.loan_end = d.loan_end;
-      }
-    }
-  }
+  // FUN_140F30BF0: every queued deal, in queue order (execute_deals).
+  void execute() { execute_deals(w_, t_, rep_.deals, rep_.issues); }
 
-  void issue(const std::string& s) {
-    if (std::find(rep_.issues.begin(), rep_.issues.end(), s) == rep_.issues.end()) rep_.issues.push_back(s);
-  }
+  void issue(const std::string& s) { add_issue(rep_.issues, s); }
 
  private:
   ml::World& w_;
@@ -395,6 +402,12 @@ ClubPassReport run_daily_club_pass(ml::World& w, const ClubPassInput& in, const 
     for (const SearchResult& e : cs.results) pass.plan_transfer(e, g);
   });
   return rep;
+}
+
+std::vector<std::string> flush_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals) {
+  std::vector<std::string> issues;
+  execute_deals(w, t, deals, issues);
+  return issues;
 }
 
 ClubPassReport run_layer_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng,

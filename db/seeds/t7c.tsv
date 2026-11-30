@@ -1,0 +1,2 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-30: S1b T7c, the in-season negotiations; decompiles in private-reference/t7/decomp4, notes_t7c.md)
+0x140f94460	ComAgent_SendDueNegotiations	probable	no	MLMode_DailyComponentsStep's first component: over the four negotiation lists at agent +0x128 (0x18 each, entries 0x38), an entry whose message date is invalid or not after today goes to ComAgent_SendNegotiation(agent, list, entry, 0) and is removed (decompile)

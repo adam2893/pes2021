@@ -347,6 +347,8 @@ function	Competition_Fixture_CollectMatchSlots	0x140fc8e20	0x140fc8e20	48 89 4C 
 function	ContractExpiry_HandleEvent	0x140fcf830	0x140fcf830	48 83 EC 28 83 7A 08 08 75 ?? 8B 42 10
 function	ContractExpiry_PostExpired	0x140fcf880	0x140fcf880	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 D0 FE FF FF FF 48 89 9C 24 B0 00 00 00 E8 ?? ?? ?? ??
 function	ContractExpiry_PostMove	0x140fcfaf0	0x140fcfaf0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC F0 00 00 00 48 C7 45 1F FE FF FF FF
+function	Retirement_IsOnUserTrackerList	0x140fd0150	0x140fd0150	40 55 56 57 48 8B EC 48 83 EC 50 48 C7 45 D0 FE FF FF FF 48 89 5C 24 70 48 8B F1
+function	Retirement_RollFlags	0x140fd0550	0x140fd0550	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 88 F9 FF FF
 function	Retirement_PostPlayerLeaves	0x140fd0f20	0x140fd0f20	48 8B C4 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 F0 FE FF FF FF
 function	Retirement_YouthPath	0x140fd1a30	0x140fd1a30	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00 48 C7 45 07 FE FF FF FF 4C 8B F9
 function	Random_MT_Variant3	0x1411d3810	0x1411d3810	40 53 48 83 EC 20 8B 01 41 B9 70 02 00 00
@@ -1038,6 +1040,8 @@ site	PlayerSearch_CoinFlipFilter@Below100_0x700	0x140f98970	0x140f98970	83 F8 32
 site	ComAgent_TopUpPositions@Below3	0x140fb29a0	0x140fb29a0	FF C0 83 F8 0E 73 ?? FF 44 83 1C 48 83 EF 01
 site	ComAgent_TopUpPositions@Below5	0x140fb29e2	0x140fb29e2	83 C0 04 83 F8 0E 73 ?? FF 44 83 1C
 site	ComAgent_TopUpPositions@Below4	0x140fb2a22	0x140fb2a22	83 C0 09 83 F8 0E 73 ?? FF 44 83 1C
+site	Retirement_RollFlags@Below101	0x140fd0d4f	0x140fd0d4f	45 33 E4 3B F8 0F 8E ?? ?? ?? ?? 81 8E 3C 01 00 00 00 00 00 04
+site	Retirement_PostPlayerLeaves@IccEligibleGate	0x140fd10d0	0x140fd10d0	E8 ?? ?? ?? ?? 84 C0 74 ?? 45 84 F6 0F 84 ?? ?? ?? ?? EB ??
 site	sub_141264601@fl26reg64_region_cmp	0x141264659	0x141264659	3D 80 0E 00 00 74 ?? 8B 8F 08 03 00 00
 site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 26 41 81 FF 2C 01 00 00
 site	Competition_MLSetup_Run@CallCollectKind8	0x1412671a5	0x1412671a5	E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? EB ??

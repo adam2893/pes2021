@@ -125,7 +125,10 @@ Last updated: 2026-11-30, later (B4: T7a-T7c, T7d-1, T7d-2b done; next T7d-2c, t
 - T7d-3 diagnostic (private-reference/t7/t7d3_report.md): earliest divergence STEP 50 = 2021-07-01 switch (expected). Option on vs game: summer
   2021 free signings 60 (game 64); winter under-signed (free 12-35 vs ~87, perm 177-214 vs ~258); state-2 free agents accumulate (188 -> 459 vs
   110-330). C6 stays the default (user 2026-11-30: no promotion). Next for T7d: the 1 January leavers' placement under the option (game 443 no-club
-  deals on 1 January 2023), then summer loans.
+  deals on 1 January 2023), then summer loans. Pointer: ours resets the winter leavers on 2 January (run_winter_window_day), after the
+  1 January agents pass (run_winter_switch step 4); probe 51 shows the reset done within the 1 January step (546 records reset between 19 Dec and
+  1 Jan, 443 no-source deals on 1 Jan). Read the order inside the game's 1 January step (Retirement_PostPlayerLeaves(0) on 31 Dec, the reset
+  writer, ComAgent_DailyWork's club pass on event 6) before moving anything; option-off must stay equal to C6.
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

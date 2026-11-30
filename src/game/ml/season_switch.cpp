@@ -411,7 +411,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;
       if (stay) {
-        roster_add(w, w.teams[size_t(from)], idx);
+        roster_add(w, w.teams[size_t(from)], idx, t.rating);
         p.club164 = w.teams[size_t(from)].handle;  // a reset record belongs to the club that keeps it (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave +0x164 alone: 0 of 487, 0 of 396 changed)
       }
       ++rep.retired;
@@ -465,7 +465,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
       else if (r < 462 && !placed_clubs.empty()) to = int32_t(placed_clubs[rng.below(uint32_t(placed_clubs.size()))]);
     }
     if (to >= 0) {
-      roster_add(w, w.teams[size_t(to)], idx);
+      roster_add(w, w.teams[size_t(to)], idx, t.rating);
       p.club164 = w.teams[size_t(to)].handle;
       const uint32_t x = rng.below(467);
       p.contract_year = w.year + (x < 139 ? 1 : x < 292 ? 2 : 3);

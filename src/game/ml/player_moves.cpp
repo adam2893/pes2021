@@ -119,7 +119,7 @@ size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer:
     if (d.from >= 0) {
       roster_remove(w, w.teams[size_t(d.from)], d.player, t.rating);
     }
-    roster_add(w, w.teams[d.to], d.player);
+    roster_add(w, w.teams[d.to], d.player, t.rating);
     Player& pl = w.players[d.player];
     if (d.kind == pes::transfer::DealKind::Free) {  // a free agent signs: placed (state 0)
       pl.w13c &= ~0xFu;
@@ -177,7 +177,7 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
       continue;
     }
     for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
-    roster_add(w, w.teams[owner], idx);
+    roster_add(w, w.teams[owner], idx, rating);
     p.loan_owner = w.teams[size_t(club_of[idx])].handle;
     p.loan_end = 0;
     p.f14a &= ~7u;  // probe 42: 395 of 402 returned players lose bits 0..2 (on loan, listed); deal movers lose their listing

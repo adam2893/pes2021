@@ -99,8 +99,7 @@ class Pass {
       // MLTransfer_Player_AddToTeam
       if (d.seller == kNoTeam && state == 3) issue("a state-3 player joins from no club: AddToTeam's user-club rule not ported");
       if (ml::Team* b = w_.team_of(d.buyer)) {
-        ml::roster_add(*b, d.player);  // Team_Squad_AddPlayer: appended, then the lineup
-        if (!b->user && b->roster.size() > 10) ml::rebuild_team_lineup(w_, *b, t_.rating, 0x17);
+        ml::add_and_rebuild(w_, *b, d.player, t_.rating);  // Team_Squad_AddPlayer: appended, then the lineup
         pl.w13c &= ~0xFu;
         w_.dev[d.player].state = 0;
         if (!d.loan) {

@@ -228,6 +228,7 @@ struct World {
   // MatchSim_RunDay); the national duty window starts there. 0 = unknown (the window then reaches back to the year's start).
   uint32_t duty_from = 0;
   bool august_start = false;                       // EditData +0x1795D25 (the user league plays an August-May season)
+  int season_month = 0;                            // EditData +0x1789470: the month the ML year starts in (1: January start, 7: August start); 0 = unknown
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
   const Team* team_of(uint32_t handle) const;

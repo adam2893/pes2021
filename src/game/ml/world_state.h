@@ -25,7 +25,7 @@ namespace world_state {
 static_assert(sizeof(pes::ml::Player) == 112, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 128, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
-static_assert(sizeof(pes::ml::World) == 1280, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 1288, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 664, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
 static_assert(sizeof(pes::ml::World::RegWords) == 36, "RegWords changed: serialise the new field and update this size");
@@ -125,6 +125,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(int64_t(W.day_matches.size())); for (const auto& d : W.day_matches) w.vec_i(d);
   }
   { Writer& w = comp("duty"); w.i(W.duty_from); w.i(W.august_start); }  // EditData +0x1789474, +0x1795D25
+  // World::season_month (EditData +0x1789470) and manager_club: setup constants, not in the state baseline
   {
     Writer& w = comp("misc");
     w.i(W.cpu_club_budgets);

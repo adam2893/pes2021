@@ -257,7 +257,7 @@
 0x140faf910	MLEvent_Dispatch	guess	no	calls the listeners (contract expiry, retirement) in the probe 42 switch-day stacks; called from 0x140F80FD0; not read (2026-11-07)
 0x140f80fd0	MLSeason_RunSwitchEvents	guess	no	calls MLEvent_Dispatch; reached from ML_DayDriver; probe 42 stacks; not read (2026-11-07)
 0x141304810	ML_DayDriver	guess	no	ML day driver: calls ML_UserClub_DailyUpdate and (probe 42 stacks) MLSeason_RunSwitchEvents; not read (2026-11-07)
-0x140fd1a30	Retirement_YouthPath	guess	no	between MLEvent_Dispatch and YouthManager_PostPlayerLeaves in 10 probe 42 stacks; not read (2026-11-07)
+0x140fd1a30	Retirement_YouthPath	probable	no	between MLEvent_Dispatch and YouthManager_PostPlayerLeaves in 10 probe 42 stacks (2026-11-07); decompile 2026-11-30: per retiree with a club Below(10) (site 0x140FD1DD6), below 8 kept in a map (FUN_140FD1730), then FUN_140F302D0 signs the kept, Below(2) per freed (FUN_140FD18E0 / FUN_140FD1940)
 0x140f96630	ComAgent_EvaluateNegotiation	guess	no	called by ComAgent_RunDealStep and ComAgent_ProcessDeal with the negotiation and the agent list; reads player records (Player_GetRecord); not read (2026-11-07)
 0x140f95500	ComAgent_OnCounterOffer	guess	no	stage-2 path of ComAgent_RunDealStep; not read (2026-11-07)
 0x140f94600	ComAgent_SendNegotiation	guess	no	stage-1 path of ComAgent_RunDealStep; contains a 0x10C0005 post (site 0x140F943DC) back onto the bus; not read (2026-11-07)

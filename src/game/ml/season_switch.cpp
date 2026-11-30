@@ -14,11 +14,13 @@
 #include <set>
 #include <cstdint>
 #include <tuple>
+#include <stdexcept>
 #include <utility>
 
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/contract_offer.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -418,14 +420,12 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     }
     std::sort(kept.begin(), kept.end());  // the game files the contracts and the free states in record order
     std::sort(freed.begin(), freed.end());
-    for (uint32_t idx : kept) {  // contract: 1..3 years (the table row of age under 24: 1 + Below(3)); a club whose contracts run to 31 January adds a year
-      const Team& tm = w.teams[size_t(club_of[idx])];
-      int winter = 0, total = 0;  // shortcut: the game asks the club's league calendar; its other players' contract month stands in (515 of 515 on probe 48)
-      for (uint32_t o : tm.roster) if (o != idx && w.players[o].contract_year && !std::count(kept.begin(), kept.end(), o)) { ++total; winter += w.players[o].contract_month == 1; }
-      const bool jan = total && 2 * winter > total;
+    for (uint32_t idx : kept) {  // FUN_140F302D0: an offer from his club (FUN_140F2A020) whose end is ComAgent_ContractLength's
+      const auto end = contract_offer_end(w, t, idx, w.teams[size_t(club_of[idx])].handle, w.date, rng);
+      if (!end) throw std::logic_error("run_season_switch: calendar event 5 or 8, or the season month, missing for a regen's contract");
       Player& p = w.players[idx];
-      p.contract_year = w.year + 1 + int(rng.below(3)) + (jan ? 1 : 0);
-      p.contract_month = jan ? 1 : 8;
+      p.contract_year = date_year(*end);
+      p.contract_month = date_month(*end);
       ++rep.regens_placed;
     }
     for (uint32_t idx : freed) {

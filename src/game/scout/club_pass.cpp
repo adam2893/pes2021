@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "ml/career_values.h"
+#include "ml/contract_offer.h"
 #include "ml/career_formations.h"
 #include "ml/date.h"
 #include "ml/dev_phase.h"
@@ -26,7 +27,6 @@ using ml::kDateInvalid;
 // Exe tables (read 2026-11-28 from the ordinary image).
 constexpr std::array<uint8_t, 10> kSellerMinStrength = {60, 60, 60, 65, 65, 70, 70, 75, 75, 80};  // DAT_1427F5A80, by seller rank byte
 constexpr std::array<int32_t, 10> kFeeLimit = {40000, 40000, 40000, 40000, 120000, 360000, 600000, 840000, 1080000, 1440000};  // DAT_1427ED588
-constexpr std::array<std::array<uint8_t, 2>, 3> kContractYears = {{{1, 3}, {3, 5}, {1, 2}}};  // DAT_1427ED580: [min, max] by age class
 constexpr int32_t kFeeReject = 3200000;  // FUN_140F2D1D0: 0x30D400
 constexpr int32_t kValueCap = 99999900;  // 0x5F5E09C
 
@@ -143,7 +143,7 @@ class Pass {
   // The ML season holding d: from the first of month M (+0x1789470) in y0 = d's year, less one when d's month is before M, to the day before
   // the next one.
   std::pair<uint32_t, uint32_t> season_of(uint32_t d) const {
-    const int m = in_.season_month;
+    const int m = w_.season_month;
     const int y0 = ml::date_year(d) - (ml::date_month(d) < m ? 1 : 0);
     return {ml::make_date(y0, m, 1), add_days(ml::make_date(y0 + 1, m, 1), -1)};
   }
@@ -278,20 +278,12 @@ class Pass {
     return ml::creation_wage(in_.players[p].stored_wage, in);
   }
 
-  // ComAgent_ContractLength (0x140F2BB30): the contract offer's end.
+  // ComAgent_ContractLength (0x140F2BB30): the contract offer's end (ml::contract_offer_end).
   uint32_t contract_length(uint32_t p, uint32_t buyer, pes::competition::Xorshift128& rng) {
-    const bool same = user_ == kNoTeam || ml::icc_eligible(w_, t_, user_) == ml::icc_eligible(w_, t_, buyer);
-    const uint32_t ev = event_date(same ? 5 : 8);
-    const int y0 = ml::date_year(today_) - (ml::date_month(today_) < in_.season_month ? 1 : 0);  // FUN_141576360's year
-    uint32_t d = ml::make_date(y0, ml::date_month(ev), ml::date_day(ev));
-    if (before(d, today_)) d = ml::make_date(y0 + 1, ml::date_month(ev), ml::date_day(ev));
-    const int a = age(p);
-    const size_t cls = a > 0x17 ? (a > 0x1D ? 2 : 1) : 0;
-    const auto [lo, hi] = kContractYears[cls];
-    const int r = int(rng.below(uint32_t(uint8_t(hi - lo) + 1)));
-    d = ml::make_date(ml::date_year(d) + lo + r, ml::date_month(d), ml::date_day(d));
+    const auto d = ml::contract_offer_end(w_, t_, p, buyer, today_, rng);
+    if (!d) { issue("calendar event 5 or 8, or the season month, missing: contract offer end not valid"); return ml::make_date(2020, 1, 1); }
     if (buyer == user_) issue("a contract offer from the user club: ContractLength's user rule (event 8) not applied");
-    return d;
+    return *d;
   }
 
   // ---- the fee (FUN_140EEC060 with the transfer-offer flag) ----

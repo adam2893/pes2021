@@ -11,6 +11,8 @@
 #include <vector>
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/contract_offer.h"
+#include "ml/date.h"
 #include "ml/finance.h"
 #include "team/regen.h"
 #include "team/youth_intake.h"
@@ -264,5 +266,29 @@ int main() {
   }
   std::printf("contract years from the logged Below(3): %zu of %zu (draws logged %zu)\n", c_ok, c_n, roll3.size());
   CHECK(c_n == roll3.size() && c_ok == c_n);
+  // The whole contract end through ml::contract_offer_end (ComAgent_ContractLength, the path FUN_140F302D0 -> FUN_140F2A020), on dump 5 with
+  // the regen's age 16 and the switch day 1 July 2022, the logged Below(3) in place of the draw: year, month and day of every kept regen.
+  {
+    const auto mt = pes::platform::read_ml_tables(exe);
+    pes::ml::World W = A;
+    W.date = pes::ml::make_date(2022, 7, 1);
+    size_t k = 0, e_ok = 0, e_n = 0, m1 = 0;
+    for (const auto& r : reps) {
+      const auto& pb = B.players[r.idx];
+      if ((pb.w13c & 0xF) != 0 || !pb.contract_year || k >= roll3.size()) continue;
+      const uint32_t club = u32at(rawA, r.idx * 0x17C + 0x164);
+      W.players[r.idx].age = 16;
+      pes::competition::Xorshift128 g{}, h = g;
+      const uint32_t dummy = h.below(3);
+      const auto end = pes::ml::contract_offer_end(W, mt, uint32_t(r.idx), club, W.date, g);
+      ++e_n;
+      if (!end) continue;
+      const uint32_t want = pes::ml::make_date(pes::ml::date_year(*end) - int(dummy) + int(roll3[k++]), pes::ml::date_month(*end), pes::ml::date_day(*end));
+      e_ok += want == pes::ml::contract_date(pb);
+      m1 += pb.contract_month == 1;
+    }
+    std::printf("contract ends through contract_offer_end: %zu of %zu (month-1 contracts %zu)\n", e_ok, e_n, m1);
+    CHECK(e_n == roll3.size() && e_ok == e_n);
+  }
   return fails ? 1 : 0;
 }

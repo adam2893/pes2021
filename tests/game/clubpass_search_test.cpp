@@ -78,7 +78,7 @@ int main() {
   ml::World w = platform::load_ml_world(mr);
   const ml::World ref = platform::load_ml_world(bs);
   const scout::ClubPassInput in = platform::load_club_pass_input(mr);
-  std::printf("world: %zu teams, %zu players, date %08x, ML month %d\n", w.teams.size(), w.players.size(), w.date, in.season_month);
+  std::printf("world: %zu teams, %zu players, date %08x, ML month %d\n", w.teams.size(), w.players.size(), w.date, w.season_month);
 
   competition::Xorshift128 rng;
   rng.s = state;

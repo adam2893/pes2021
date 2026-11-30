@@ -425,8 +425,6 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     pin.teams = career_team_pass_fields(vfs, w, original_lineup);
     pin.players.resize(w.players.size());
     for (size_t i = 0; i < pin.players.size() && i < files.size(); ++i) pin.players[i] = {files[i].stored_wage, files[i].stored_value};
-    // +0x1789470: the creation date's month (1 on 1 January, 7 on 1 July in probes 62, 62b and 62c; its writer is not read)
-    pin.season_month = pes::ml::date_month(w.date);
     pin.season_start = cs.season_start;  // +0x1789474 equals +0x178946C at creation (probes 62 and 62c)
     pin.august_start = august.value_or(false);
     if (c.s0) {

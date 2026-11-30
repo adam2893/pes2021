@@ -26,7 +26,6 @@ struct PassPlayer {
 struct ClubPassInput {
   std::vector<TeamSearchFields> teams;  // one per team record, w.teams order
   std::vector<PassPlayer> players;      // one per player record
-  int season_month = 1;                 // EditData +0x1789470: the month the ML year starts in (1 for a January start, 7 for an August start)
   uint32_t season_start = 0x0000FFFFu;  // EditData +0x1789474 (the setup's season start)
   bool august_start = false;            // EditData +0x1795D25 (ml::august_start of the user league)
 };

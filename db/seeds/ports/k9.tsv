@@ -24,9 +24,10 @@
 0x140ee8380	reimplemented	exact	src/game/scout/club_pass.cpp	Team_SquadChangeAllowed: Pass::squad_ok (CPU clubs)
 0x140f2c110	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_SaleProbability: Pass::sale_probability
 0x140f2bce0	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_PickWindow: Pass::pick_window
-0x140f2bb30	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_ContractLength: Pass::contract_length (CPU buyers)
+0x140f2bb30	reimplemented	exact	src/game/ml/contract_offer.cpp	ComAgent_ContractLength: ml::contract_offer_end, shared by the club pass (Pass::contract_length) and the switch regens (2026-11-30); regen test 515 of 515 ends on probe 48
 0x140eec060	reimplemented	exact	src/game/scout/club_pass.cpp	Transfer_OfferFee: Pass::fee (league factor 1 on vanilla data)
 0x140f2bfd0	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_OfferSeller: Pass::seller_of
 0x140f15770	reimplemented	exact	src/game/scout/club_pass.cpp	TransferManager_ExecuteDeal_Mode0: Pass::execute (one player per deal)
 0x14150d990	reimplemented	behavioural	src/game/scout/club_pass.cpp	Calendar_TransferWindowStatus: creation_window_status: the creation day's cases; cases needing unread calls are issues
 0x14126b340	reimplemented	exact	src/game/ml/start_type.cpp cap_state3_players	equal to the emulated function (spec_cap_state3.py) on probe 40 records edited to 41, 60, 120 and 200 state-3 records: moved set and +0x13C value exact; no capture reaches the cap (at most 32 on vanilla data)
+0x140f302d0	reimplemented	behavioural	src/game/ml/season_switch.cpp	Retirement_SignKeptRegens: the contract end of each kept regen (ml::contract_offer_end, exact on probe 48); the offer check, wage (MLSetup_PlayerWage) and deal execution are not ported (2026-11-30)

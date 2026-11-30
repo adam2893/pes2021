@@ -46,6 +46,7 @@ void fill_creation_calendar(World& w, const MlTables& t, bool august, int user_c
   w.year = 2020;
   w.day = august ? 181 : 0;
   w.date = august ? make_date(2020, 7, 1) : make_date(2020, 1, 1);
+  w.season_month = date_month(w.date);  // +0x1789470: the creation date's month (1 or 7 in probes 62, 62b and 62c; its writer is not read)
   struct Slot { int type; uint32_t date; };
   std::vector<std::vector<Slot>> rows(kDayRows);
   uint32_t date = w.date;

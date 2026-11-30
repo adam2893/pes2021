@@ -172,7 +172,7 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | D3 | dev (S1b) | **closed (triage 2026-11-29): merged (baseline C3)**; regen handling of pair bytes and mark; `season_switch` resets phase and progress only | yes | S1b obligation | FD:3564 | - | FD |
 | D4 | winter switch | `winter_switch.cpp:56` draws are not the game's; user club untouched; moved players' contracts unchanged | yes (P0; draws) | S1b decision 2026-11-24, moves C2 | P28 G5 P0 | probe 45 (Jan) | SH winter_switch.cpp:56 |
 | D5 | season switch | flag rule for the set: month 8 after 30 June winter roll; game posts for every... | no | read | SH season_switch.cpp:171 | - | SH |
-| D6 | season switch | contract month from other players of the club (515/515 probe 48); game asks league calendar | no | K8 calendar | SH season_switch.cpp:401 | - | SH |
+| D6 | season switch | resolved 2026-11-30: kept regens' contract end from ml::contract_offer_end (ComAgent_ContractLength via Retirement_SignKeptRegens 0x140F302D0), shared with K9; residual: winter and re-signed regens (T7), regen wage and offer check | yes | - | PT contract_offer.cpp | regen_test 515/515 | - |
 | D7 | `Player_UpdateDerivedState` | July path runs for keys 10-13; port check open | unknown | verify | P28 G4 P1 | probe 42 | P28 |
 | D8 | calendar | `Calendar_IsAugustStart` 0x144B22560 mutated: out of scope | no | not listed, fail closed | FD:3912 | none (use fit) | FD |
 | D9 | calendar | 0x1447E9530 `odd:int3` out of scope | no | not listed | FD:3913 | none | FD |

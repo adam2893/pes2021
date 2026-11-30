@@ -291,6 +291,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.year = int(w.date & 0xFFFF);
   w.duty_from = u32(e, 0x1789474);
   w.august_start = e[0x1795D25] != 0;
+  w.season_month = e[0x1789470];
   // Day table (EditData +0x16038A8, 0x2C4 per day of year): 280 match-id shorts, match count at +0x230, then
   // event entries {u16 type, i16 param, u32 date} up to type 0x3F. Events of the current year only.
   constexpr size_t kDayTable = 0x16038A8, kDaySize = 0x2C4;
@@ -383,7 +384,6 @@ pes::scout::ClubPassInput load_club_pass_input(const std::vector<uint8_t>& e) {
   in.teams = load_team_search_fields(e);
   in.players.resize(u32(e, 0xD0BCE8));
   for (size_t i = 0; i < in.players.size(); ++i) in.players[i] = {u32(e, i * kPlayerSize + 0x170), u32(e, i * kPlayerSize + 0x174)};
-  in.season_month = e[0x1789470];
   in.season_start = u32(e, 0x1789474);
   in.august_start = e[0x1795D25] != 0;
   return in;

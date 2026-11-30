@@ -1,0 +1,2 @@
+# pc_addr	kind	name	confidence	reviewed	evidence
+0x140f29c87	site	ComAgent_PlanTransfer@AfterOfferCheck	confirmed	no	movzx ebx, al right after call ComAgent_Offer_Check 0x140F2C750 at 0x140F29C82 (pe_dis); probe 71 logs al here (OC lines)

@@ -236,12 +236,15 @@ function	ComAgent_Offer_FeeRefused	0x140f2d1d0	0x140f2d1d0	40 55 56 57 41 54 41 
 function	ComAgent_Player_Unsignable	0x140f2d520	0x140f2d520	4C 89 44 24 18 48 81 EC C8 01 00 00
 function	MLMode_PendingEvents_ClearAll	0x140f2d6f0	0x140f2d6f0	48 83 EC 28 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 00
 function	ComAgent_DailyWork	0x140f2e190	0x140f2e190	40 53 48 83 EC 20 48 8B D9 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 4C 24 38
+function	ComAgent_Unk_PostsSingleDeal_B	0x140f2e2b0	0x140f2e2b0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D0 48 81 EC 30 01 00 00 48 C7 45 E8 FE FF FF FF
 function	ComAgent_DailyClubPass	0x140f2eaf0	0x140f2eaf0	40 53 48 83 EC 20 48 8B 81 58 02 00 00
 function	PlayerEvent_DailyStep_K10	0x140f2eb70	0x140f2eb70	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 48 FF FF FF 48 81 EC 90 01 00 00 48 C7 45 40 FE FF FF FF
 function	PlayerEvent_DailyStep_ML	0x140f2f350	0x140f2f350	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF 48 81 EC A0 01 00 00 48 C7 45 40 FE FF FF FF
+function	ComAgent_Unk_PostsSingleDeal_A	0x140f2fd00	0x140f2fd00	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 48 C7 45 50 FE FF FF FF
 function	Retirement_SignKeptRegens	0x140f302d0	0x140f302d0	40 55 53 56 57 41 54 41 56 41 57 48 8D 6C 24 E0 48 81 EC 20 01 00 00 48 C7 45 08 FE FF FF FF
 function	MLMode_PendingEvents_Cleanup	0x140f30850	0x140f30850	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC C8 00 00 00 48 C7 45 BF FE FF FF FF
 function	ComAgent_FlushDeals	0x140f30bf0	0x140f30bf0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC D0 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 10 01 00 00 48 8B F1
+function	ComAgent_PostSingleDeal	0x140f30fa0	0x140f30fa0	48 8B C4 55 41 56 41 57 48 8D 68 B1 48 81 EC E0 00 00 00
 function	MLSetup_Scouting_BuildSearch	0x140f31e80	0x140f31e80	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 48 81 C1 68 02 00 00
 function	MLSetup_Scouting_BuildSquadMix	0x140f31ef0	0x140f31ef0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 0F FE FF FF FF 48 89 9C 24 D0 00 00 00 E8 ?? ?? ?? ?? 4C 8B 70 48
 function	MLSetup_Scouting_MarkListedPlayers	0x140f32470	0x140f32470	40 55 56 41 56 41 57 48 83 EC 58 4C 8B F9
@@ -1068,6 +1071,7 @@ site	Std_ShuffleU64@Next	0x140f19fd5	0x140f19fd5	8B C0 48 3B 43 10 77 ?? 0F B6 4
 site	ScoutComponent@DailyBelow1000	0x140f1ddd9	0x140f1ddd9	3B C5 7D ?? 8B 0D ?? ?? ?? ?? 48 8B 07
 site	ScoutComponent_Step@Below2	0x140f1eaba	0x140f1eaba	F7 D8 45 1B ED 41 83 C5 02 0F 57 C0
 site	ComAgent_RenewContracts@Below3	0x140f28759	0x140f28759	44 8D 48 03 8B 4D 50 44 8B C3 8B D1
+site	ComAgent_PlanTransfer@AfterOfferCheck	0x140f29c87	0x140f29c87	0F B6 D8 48 8D 4C 24 70 E8 ?? ?? ?? ?? 84 DB 0F 85 ?? ?? ?? ?? 40 84 FF
 site	MLSetup_Scouting_BuildSquadMix@region	0x140f321a9	0x140f321a9	66 45 89 04 24 6B C2 64 33 D2 F7 F6
 site	MLSetup_Scouting_BuildSquadMix@age_share	0x140f323af	0x140f323af	41 88 85 57 06 00 00 48 8B 7D C7 48 8B 77 08
 site	MLSetup_Scouting_MarkListedPlayers@set_bit17	0x140f325a4	0x140f325a4	81 88 48 01 00 00 00 00 02 00 F6 C1 50

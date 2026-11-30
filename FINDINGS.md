@@ -4555,3 +4555,17 @@ What changed: `pes_host --ml-days` gains two research switches. `PES_ML_AGENTS=1
 - Open:
   - the residual (offer-check refusals, counter-offers, the post-PlanTransfer squad check from probe 70);
   - the audit's layer start, which needs either the setup's construction of the layers at career creation or a captured state.
+
+## 2026-11-30: probe 71, the layer pass's volume matches once its state matches (Track B runtime, Track C research tool)
+
+- **Probe 71** (`private-reference/probe71/notes.md`) covers the 1-5 July 2022 passes from the 26 June save. It logged each pass's layers and generator, every PlanTransfer entry with its `ComAgent_Offer_Check` result (read after the call at 0x140F29C87), and dumps at days 180-185.
+- **`src/tools/agents_diff`** (research, not a test) runs our `scout::run_layer_pass` seeded with each logged pass's state:
+  - passes 2-5, game results/accepted: 44/33, 38/29, 26/18, 60/41;
+  - ours: 46/37, 41/35, 23/20, 58/45;
+  - clubs and processes are in the same order. The chosen players differ from the first entry, because the dump is the RunDay entry, not the pass entry; not attributed.
+- **No execution-time squad re-check for CPU deals (probable, static).** The second Offer_Check caller, 0x140F30FA0, checks then posts a single deal regardless of the result; a failed check only adds notification 0x1D. It is called from 0x140F2FD00 and 0x140F2E2B0, not from FlushDeals. So probe 70's "no add at 40" fits the plan-time check (`squad_ok`, already ported), and the T7d-2c reading stands.
+- **Volume gap, revised:**
+  - The layer pass itself is not short.
+  - The gap measured from dumps comes mostly from the layers' starting state (T7d-5).
+  - About 10% of the game's moves are outside the layer pass's accepted deals: probe 71 steps have 134 moves against 121 accepted. Candidates: the user agent, and free agents first rostered at a team index of 557 or more (T7c).
+  - Our seeded July run is below the game from about 22 July. Not attributed.

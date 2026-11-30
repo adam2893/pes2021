@@ -486,6 +486,14 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   // Wage and f13c: the game's rule (finance.h player_value, signing_f13c). Without tables: the fitted regen model of probe 42.
   const bool exact_regen = t.regen.complete() && t.season_dev.complete() && t.rating.complete();
   if (exact_regen) {
+    // Retirement_YouthPath keeps a record at its +0x164 club, not the club it left (probe 42: 38 of 404 kept regens and probe 48: 54 of
+    // 453 at a +0x164 that is not the club left, none at the club left otherwise; t7/scripts/summer164.py); none when +0x164 is invalid
+    // or the manager's club (EditData_FindTeamByKind(3)).
+    const Team* mt = detail::manager_team(w);
+    for (uint32_t idx : retirees) {
+      const Team* c = w.team_of(w.players[idx].club164);
+      club_of[idx] = c && c != mt && is_club(*c) ? int32_t(c - w.teams.data()) : -1;
+    }
     const auto yp = detail::youth_path(w, t, rng, retirees, club_of);
     rep.retired += yp.reset;
     rep.regens_placed += yp.placed;

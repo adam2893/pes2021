@@ -4,7 +4,7 @@ Last updated: 2026-11-29, end of a long session. Read this, then `CLAUDE.md`, th
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
-- Baseline: **C5** (2026-11-30, user approved: C4 + D4; `private-reference/remediation/*_c5*`, provenance in `PROVENANCE.txt`). Changes that move C5 need user approval, with a gate diff and earliest-divergence attribution.
+- Baseline: **C6** (2026-11-30, user approved: C5 + T10; `private-reference/remediation/*_c6*`, provenance in `PROVENANCE.txt`). Changes that move C6 need user approval, with a gate diff and earliest-divergence attribution.
 - Gates: `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. It defaults to the main tree, `build-opt` (-O2 -g, asserts on, ccache) and baseline c5. It builds, runs the full ctest without `audit_five_seasons` (the audit below is the same binary), runs the audit with the step trace (`steps5_<tag>.txt`) and compares metrics, log, state and steps. It prints the first diverging step.
 - Throughput (2026-11-30):
   - build-opt is byte-identical to Debug on C4 and C5. The audit takes 34 s (Debug: about 427 s); the full ctest takes 235 s (Debug: 2,022 s).
@@ -49,14 +49,19 @@ Last updated: 2026-11-29, end of a long session. Read this, then `CLAUDE.md`, th
 - Probes run through scheduled tasks `pesprobeNN`, which can be recovered remotely (see memory `probe-vm-is-unraid`). The session starts and copies probes itself; the user only drives the game UI.
 - Queue: `docs/vm-capture-queue.md`. One combined session is planned at the end of the S1b offline reads.
 
-## In flight (2026-11-30)
-- **D4 merged as C5** (master dfed38d):
-  - Retirement_RollFlags is ported. The 30 June / 31 December departure gate is confirmed on probe 47 (670 of 670).
-  - Free-pool drift fixed: 1,131-1,282 (C4 1,148-1,256).
-  - Open: seasons 2-5 retire 807-851, against the first summer's 746-775 (no capture); flagged free records in winter (not read). See FINDINGS 2026-11-30.
-- Next in B4: T10 (Team_Squad_AddPlayer modes 3 and 1), the D4 January moves, D5/D6, the T7 map.
-  - `s1b-wip-b4` (057308c) holds an unbuilt `winter_switch.cpp` edit. Diff it against master before reusing it: D4 rewrote that file.
-- Unraid host (`ssh -i ~/.ssh/id_ed25519 root@100.79.94.128`) is allowed for derived material (CLAUDE.md). Only `/mnt/cache/pes2021-verify` (empty) exists there. The offload is not set up: build-opt removed the need. Touch nothing else on the server.
+## In flight (2026-11-30, later)
+- **Merged:** D4 (C5) and T10 (C6, master 6946718 + docs). D5 is closed. FINDINGS 2026-11-30 has two entries. The triage marks D4, D5 and T10 resolved.
+- **T10:** `ml::add_and_rebuild` is the one Team_Squad_AddPlayer behind every add. Probe 47 matches 254 of 254 (`squad_add_capture`).
+  - Open: the manager-club mode 1 path in season, +0x257 taken as 0, and clubs of 10 or fewer. The takers +0x248..+0x24D are not modelled (ME).
+- **D6 (read 2026-11-30):**
+  - The deals' contract month comes from the game's offer in the K9 club pass (exact). The `club_contract_month` proxy is used only by the T7 behaviour-model deals (`player_moves.cpp:137`), so it goes away with T7.
+  - Still open: the regens' contract month (`winter_switch.cpp:247`, `season_switch.cpp:428/472`). Its writer is not read.
+  - `Calendar_NextContractWindowEnd` 0x14156F080 has 21 direct callers (`python -I src/tools/pe_dis.py 14156f080 --callers`); most are unnamed. Start from the ones near Retirement_YouthPath and PlayerEvent_OnMatured.
+- **Next in B4:** T12 (the loan loader function), T9 (loan-return order, verification), D6 regens, then T7 (the CPU transfer decision chain: TransferManager_* / ComAgent_*, the largest).
+- **Tools:**
+  - `src/tools/pe_dis.py <va> [n] [--stop-ret|--callers]` reads `.trace` only.
+  - Worktrees use `build-opt` with ccache: a full build takes about 1 min.
+- **Unraid:** `/mnt/cache/pes2021-verify` (empty) is the only footprint. No offload is set up.
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

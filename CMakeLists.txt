@@ -487,6 +487,11 @@ add_executable(mover_wage_test tests/game/mover_wage_test.cpp src/platform/pc/ex
 target_include_directories(mover_wage_test PRIVATE src/platform)
 target_link_libraries(mover_wage_test PRIVATE pes_game pes_engine)
 add_test(NAME mover_wage COMMAND mover_wage_test)
+add_executable(loan_return_test tests/game/loan_return_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+target_include_directories(loan_return_test PRIVATE src/platform)
+target_link_libraries(loan_return_test PRIVATE pes_game pes_engine)
+add_test(NAME loan_return COMMAND loan_return_test)
+set_tests_properties(loan_return PROPERTIES SKIP_RETURN_CODE 77)
 set_tests_properties(mover_wage PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
 # The production season driver (run_until) against the audit's own season sequence, three seasons, every stage (skips without PES_DATA / PES_PRIVATE).
 add_executable(season_run_test tests/game/season_run_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
@@ -501,7 +506,7 @@ set_tests_properties(season_select league_order team_rating club_ranking injury_
 set_tests_properties(cpk_golden ftex_golden pesdb_golden season_host groups_host knockouts_host continental_host match_day weekly_roll dev_sample
                      season_development winter_development regen renewal youth_intake retire_flag ml_day_replay ml_season ml_knockouts ml_libafc ml_continental
                      standings_icc ml_consistency ml_year_build ml_wc_qual ml_finance ml_continental_next ml_continental_records ml_deals
-                     transfer_behaviour mover_wage season_run ml_days_host season_select league_order team_rating club_ranking injury_countdown ml_italy player_event
+                     transfer_behaviour mover_wage loan_return season_run ml_days_host season_select league_order team_rating club_ranking injury_countdown ml_italy player_event
                      PROPERTIES LABELS game)
 set_tests_properties(cpk_unit ftex_unit vfs_unit pesdb_unit foul_severity foul_severity_ml2 fixtures ml_squads group_draw knockout_draw worldcup_draw
                      match_sim filing condition transfer_model condition_boost development ml_calendar club_money squad PROPERTIES LABELS unit)

@@ -1,5 +1,19 @@
 # Session handoff (start a fresh session from this file)
 
+## Continuation prompt (paste as the first message of a new session)
+
+```
+Continue the PES 2021 portable reconstruction.
+
+Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v4.md is the authoritative specification; read only the sections a task needs.
+
+Check the repo, branch, worktree state and the current baseline (gates.sh default). Then resume at the "Next" item in the handoff.
+
+Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B10, then S1c, S1d, S2, UI and ME. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
+
+Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
+```
+
 Last updated: 2026-11-29, end of a long session. Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State

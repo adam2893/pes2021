@@ -406,4 +406,61 @@ pes::competition::TieRules load_tie_rules(const std::vector<uint8_t>& e, size_t 
   return r;
 }
 
+
+namespace {
+uint32_t rd32(const uint8_t* b) { return b[0] | uint32_t(b[1]) << 8 | uint32_t(b[2]) << 16 | uint32_t(b[3]) << 24; }
+uint64_t rd64(const uint8_t* b) { return rd32(b) | uint64_t(rd32(b + 4)) << 32; }
+void wr32(uint8_t* b, uint32_t v) { for (int i = 0; i < 4; ++i) b[i] = uint8_t(v >> (8 * i)); }
+void wr64(uint8_t* b, uint64_t v) { wr32(b, uint32_t(v)); wr32(b + 4, uint32_t(v >> 32)); }
+constexpr size_t kScoutEntry = 0x1C;
+}  // namespace
+
+pes::scout::ScoutRecord load_scout_record(const uint8_t* b) {
+  pes::scout::ScoutRecord r;
+  r.ref = rd64(b);
+  r.w8 = rd32(b + 8);
+  r.position = rd32(b + 0xC);
+  r.kind = rd32(b + 0x10);
+  r.flags = rd32(b + 0x14);
+  r.mode = rd32(b + 0x18);
+  r.w1c = rd32(b + 0x1C);
+  for (size_t i = 0; i < 16; ++i) {
+    const uint8_t* e = b + 0x20 + i * kScoutEntry;
+    auto& s = r.slots[i];
+    s.ref = rd64(e); s.code = rd32(e + 8); s.grade = rd32(e + 0xC); s.date = rd32(e + 0x10); s.club = rd32(e + 0x14);
+    s.flag = e[0x18];
+    std::copy(e + 0x19, e + 0x1C, s.pad.begin());
+  }
+  r.last_day = rd32(b + 0x1E0);
+  return r;
+}
+
+void store_scout_record(const pes::scout::ScoutRecord& r, uint8_t* b) {
+  wr64(b, r.ref); wr32(b + 8, r.w8); wr32(b + 0xC, r.position); wr32(b + 0x10, r.kind); wr32(b + 0x14, r.flags);
+  wr32(b + 0x18, r.mode); wr32(b + 0x1C, r.w1c);
+  for (size_t i = 0; i < 16; ++i) {
+    uint8_t* e = b + 0x20 + i * kScoutEntry;
+    const auto& s = r.slots[i];
+    wr64(e, s.ref); wr32(e + 8, s.code); wr32(e + 0xC, s.grade); wr32(e + 0x10, s.date); wr32(e + 0x14, s.club);
+    e[0x18] = s.flag;
+    std::copy(s.pad.begin(), s.pad.end(), e + 0x19);
+  }
+  wr32(b + 0x1E0, r.last_day);
+}
+
+pes::scout::ScoutTables load_scout_edit_tables(const std::vector<uint8_t>& e) {
+  pes::scout::ScoutTables t;
+  constexpr size_t kCountries = 0x1843F20, kCountryCount = 0x184B5E0, kPending = 0x16F0764;
+  if (e.size() < kCountryCount + 4) return t;
+  const size_t n = u32(e, kCountryCount);
+  for (size_t i = 0; i < n; ++i) {
+    const uint32_t word = u32(e, kCountries + i * 0x4C + 0x48);
+    if (i == 0) t.first_country_region = uint8_t(word >> 22 & 7);
+    t.country_region.emplace(word & 0x1FF, uint8_t(word >> 22 & 7));  // the binary search finds one record per id
+  }
+  for (size_t i = 0, np = u32(e, 0xD0BCE8); i < np; ++i) t.stored.push_back({e[i * kPlayerSize + 0x178], e[i * kPlayerSize + 0x179]});
+  for (size_t i = 0; i < 34; ++i) t.pending.push_back({u64(e, kPending + i * 12), int32_t(u32(e, kPending + i * 12 + 8))});
+  return t;
+}
+
 }  // namespace pes::platform

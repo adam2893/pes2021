@@ -1,0 +1,444 @@
+#include "scout/scout_step.h"
+
+#include <algorithm>
+#include <string>
+
+#include "ml/career_values.h"
+#include "ml/player_event.h"
+#include "ml/regulation_queries.h"
+#include "team/rating.h"
+
+namespace pes::scout {
+namespace {
+
+using pes::competition::Xorshift128;
+constexpr uint32_t kNoTeam = 0xFFFFFFFFu;
+constexpr uint32_t kAnyPosition = 0xD;
+
+// The game's list scans compare a ref by its low 16 bits and high dword; a ref with a zero high dword equals any entry with one.
+bool ref_eq(uint64_t a, uint64_t b) {
+  if ((a >> 32) == 0) return (b >> 32) == 0;
+  return (a & 0xFFFF) == (b & 0xFFFF) && (a >> 32) == (b >> 32);
+}
+bool contains_ref(const std::vector<uint64_t>& v, uint64_t r) {
+  return std::any_of(v.begin(), v.end(), [&](uint64_t x) { return ref_eq(r, x); });
+}
+
+// FUN_1414CDBE0: the country id a filter row's value names (0xFFFF = none), 25 {value, key} pairs read from the function's immediates.
+int16_t country_of_value(uint32_t key) {
+  static constexpr uint32_t kPairs[25][2] = {
+      {0xCC, 2},  {0xEC, 4},  {0xD7, 5},  {0xE4, 6},  {0xD0, 3},  {0xE0, 7},  {0xC5, 8},  {0xE6, 9},   {0xEE, 10},
+      {0xBE, 0x1B}, {0xE8, 0xF}, {0xE2, 0xE}, {0xCB, 0xC}, {0xE3, 0xB}, {0xED, 0xD}, {0x92, 0x10}, {0x90, 0x11}, {0x93, 0x12},
+      {0x7C, 0x14}, {0x94, 0x13}, {7, 0x15},  {0x24, 0x1C}, {0xFFFE, 0x16}, {0xFFFD, 0x17}, {0xFFFC, 0x18}};
+  for (const auto& p : kPairs)
+    if (p[1] == key) return int16_t(p[0]);
+  return int16_t(0xFFFF);
+}
+
+struct Step {
+  const ml::World& w;
+  const ml::MlTables& t;
+  const ScoutTables& st;
+  const ClubPlan& plan;
+  const ml::Team& user;
+  ScoutStepReport& rep;
+  Xorshift128& rng;
+  ScoutBlock& block;
+
+  std::array<int32_t, pes::team::kGetters> getters(uint32_t idx) const {
+    std::array<int32_t, pes::team::kGetters> g;
+    std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+    return g;
+  }
+  int rating(uint32_t idx, uint32_t pos) const { return pes::team::position_rating(getters(idx), t.rating, int(pos), 2) & 0xFF; }
+  int playable(uint32_t idx, uint32_t pos) const { return pes::team::position_flag(getters(idx), int(pos)); }  // Lineup_CriterionC1
+  uint32_t index_of(uint64_t ref) const { return uint32_t(ref & 0xFFFF); }
+
+  // ScoutComponent_IsTracked
+  bool tracked(uint64_t ref) const {
+    if (!ref_valid(ref)) return false;
+    return std::any_of(block.tracked.begin(), block.tracked.end(), [&](const ScoutEntry& e) { return ref_eq(ref, e.ref); });
+  }
+
+  // Player_BelongsToUserClub: state nibble 3; the reserve-link branch needs Team +0x62C, which is invalid on every vanilla team.
+  bool belongs_to_user(uint32_t idx) const {
+    return ref_valid(native_ref(w, idx)) && (w.players[idx].w13c & 0xF) == 3;
+  }
+
+  // FUN_140F1C7F0
+  static int valid_refs(const ScoutRecord& r) {
+    return int(std::count_if(r.slots.begin(), r.slots.end(), [](const ScoutEntry& e) { return ref_valid(e.ref); }));
+  }
+
+  // Finance_WageHeadroom (0x141567EF0)
+  int32_t wage_headroom() const {
+    int32_t sum = 0;
+    const uint32_t uh = user.handle;
+    for (uint32_t i = 0; i < w.players.size(); ++i) {
+      const ml::Player& p = w.players[i];
+      const bool loaned = (p.f14a & 1) != 0;
+      if (!((p.team0 == uh && !loaned) || (loaned && p.loan_owner == uh))) continue;
+      const uint64_t ref = native_ref(w, i);
+      bool pending_counted = false;
+      if (ref_valid(ref))
+        for (const auto& e : st.pending)
+          if (ref_eq(ref, e.ref)) { pending_counted = e.amount != 0; break; }  // the first matching entry decides
+      if (!pending_counted) sum += p.wage;
+    }
+    for (const auto& e : st.pending) {
+      if (!ref_valid(e.ref)) continue;
+      const uint32_t idx = index_of(e.ref);
+      if (idx >= w.players.size()) continue;
+      const ml::Player& p = w.players[idx];
+      if (!(p.team0 == uh && (p.f14a & 1) == 0)) sum += e.amount;
+    }
+    return w.finance.wage - sum;
+  }
+
+  // FUN_1415705C0 with the position-flag switch off and the limit 2: 1 + the squad players (not the candidate) playable at `code` and rated
+  // above him, stopping at 3.
+  uint32_t rank_in_user_squad(uint32_t cand, uint32_t code) const {
+    const uint64_t cref = native_ref(w, cand);
+    if (!ref_valid(cref)) return 5;
+    const int mine = rating(cand, code);
+    uint32_t count = 1;
+    for (const uint32_t e : user.roster) {
+      if (e >= w.players.size()) continue;
+      const uint64_t eref = native_ref(w, e);
+      if (!ref_valid(eref)) continue;
+      if (ref_eq(cref, eref)) continue;
+      if (playable(e, code) == 0) continue;
+      if (rating(e, code) > mine) ++count;
+      if (count > 2) return count;
+    }
+    return count;
+  }
+
+  // Finance_Player_Value(ref, 0) at the player's own club, with the stored age and rating bytes (+0x178, +0x179) of the record.
+  int32_t player_value(uint32_t idx) const {
+    const ml::Player& pl = w.players[idx];
+    ml::ValueInput v;
+    v.rating = rating(idx, kAnyPosition);
+    v.age = pl.age & 0xFF;
+    v.position = w.dev[idx].f[0];
+    v.fame = pl.f13c;
+    v.cls = w.dev[idx].f[0x30];
+    v.value_bonus = pl.f149;
+    if (const ml::Team* tm = w.team_of(pl.team0)) {
+      v.team_valid = true;
+      const auto rb = w.club_rank_byte.find(tm->handle);
+      v.rank_byte = rb == w.club_rank_byte.end() ? 0 : rb->second;
+      v.tier = tm->tier;
+    }
+    v.stored_value = int32_t(pl.stored_value);
+    if (idx < st.stored.size()) { v.stored_age = st.stored[idx].age; v.stored_rating = st.stored[idx].rating; }
+    return ml::finance_player_value(v);
+  }
+
+  uint8_t region_of(uint32_t country) const {
+    const auto it = st.country_region.find(country);
+    return it == st.country_region.end() ? st.first_country_region : it->second;
+  }
+
+  // FUN_140F1C5B0 / FUN_1414CDBE0 / FUN_140F1C5E0 and the checks of the step's filter branch (rec flags low byte != 0).
+  bool filter_match(uint32_t idx, uint32_t key) {
+    const ml::Player& p = w.players[idx];
+    const std::array<uint32_t, 4>* row = nullptr;
+    if (st.filter_loaded)
+      for (const auto& r : st.filter_rows)
+        if (r[0] == key) { row = &r; break; }
+    if (!row) { rep.issues.push_back("filter row for key " + std::to_string(key) + " not found (the game's lookup returns garbage)"); return false; }
+    const uint32_t area = (*row)[1];
+    const int16_t country = country_of_value(area);
+    const uint32_t regions[2] = {(*row)[2], (*row)[3]};
+    auto in_regions = [&](uint32_t r) { return regions[0] == r || regions[1] == r; };
+    if (p.team0 == kNoTeam) {
+      if (country == -1) return in_regions(region_of(p.f144 & 0xFFFF));
+      return int16_t(p.f144 & 0xFFFF) == country;
+    }
+    const ml::Team* tm = w.team_of(p.team0);
+    if (!tm) { rep.issues.push_back("player's team record not found"); return false; }
+    const uint32_t region = region_of(uint32_t(tm->country));
+    const int reg = ml::first_league_regulation(w, p.team0);
+    const auto* rw = ml::reg_of(w, reg);
+    const uint32_t league_area = rw ? uint32_t(ml::area_of(*rw)) : 0;  // GetOrBlank: a blank row holds zeros
+    if (area != 0) return area == league_area;
+    return in_regions(region);
+  }
+
+  // FUN_140F1B310: appends to the tracked table (the oldest entries drop past 32).
+  void track(const ScoutEntry& e) {
+    if (!ref_valid(e.ref)) return;
+    std::vector<uint64_t> refs;
+    for (const auto& x : block.tracked) if (ref_valid(x.ref)) refs.push_back(x.ref);
+    refs.push_back(e.ref);
+    if (refs.size() > 32) refs.erase(refs.begin());
+    for (size_t i = 0; i < refs.size(); ++i) {
+      ScoutEntry& d = block.tracked[i];
+      d.ref = refs[i];
+      d.code = kAnyPosition;
+      d.grade = 0;
+      d.date = ml::kDateInvalid;
+      d.club = kNoTeam;
+      d.flag = 0;
+    }
+  }
+
+  // FUN_140F1E2F0: each result goes to the next free slot of the record; results past the 16 slots are dropped.
+  static void write_back(ScoutRecord& rec, const std::vector<ScoutEntry>& results) {
+    size_t r = 0;
+    for (size_t s = 0; s < 16 && r < results.size(); ++s) {
+      if (ref_valid(rec.slots[s].ref)) continue;
+      const ScoutEntry& src = results[r++];
+      ScoutEntry& d = rec.slots[s];
+      d.ref = src.ref; d.code = src.code; d.grade = src.grade; d.date = src.date; d.club = src.club; d.flag = src.flag;
+    }
+  }
+};
+
+// The trace holds each draw's bound: 0 for Random_Xorshift128_Next, n for Random_Xorshift128_Below(n).
+void count_draws(const std::vector<uint32_t>& trace, ScoutStepReport& rep) {
+  rep.next_calls = size_t(std::count(trace.begin(), trace.end(), 0u));
+  rep.below_calls = trace.size() - rep.next_calls;
+}
+
+}  // namespace
+
+ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, const ScoutStepInput& in, Xorshift128& rng) {
+  ScoutStepReport rep;
+  if (!in.tables || !in.scout || !in.plan) { rep.issues.push_back("scout_step: tables, scout tables and plan are required"); return rep; }
+  const ml::MlTables& t = *in.tables;
+  if (index >= 3) { rep.issues.push_back("record index out of range (the game reads a null record)"); return rep; }
+  if (in.mode != 0) {
+    rep.issues.push_back("mode byte != 0 not ported (FUN_140F1CB00 grades, FUN_140F19E60 shuffle, single-result write)");
+    return rep;
+  }
+  if (!t.rating.complete() || !t.dev.complete() || w.dev.size() != w.players.size()) { rep.issues.push_back("rating or development tables incomplete"); return rep; }
+  if (w.players.size() > 0x7530) { rep.issues.push_back("more than 0x7530 player records (the game maps the rest to a dummy record)"); return rep; }
+  const ml::Team* user = w.user_team();
+  if (!user) return rep;  // EditData_FindTeamByKind(3) invalid: the step returns at once
+  rep.ran = true;
+
+  // Next counting: the generator's trace is borrowed for the step.
+  std::vector<uint32_t> own_trace;
+  std::vector<uint32_t>* outer = rng.trace;
+  rng.trace = &own_trace;
+
+  Step s{w, t, *in.scout, *in.plan, *user, rep, rng, block};
+  ScoutRecord& rec = block.records[index];
+  const uint32_t today = w.date;
+  const uint32_t uh = user->handle;
+  const uint32_t parent = user->parent;
+
+  // 3. The exclusion list X: every valid ref of the three records, in order.
+  std::vector<uint64_t> X;
+  for (const ScoutRecord& r : block.records)
+    for (const ScoutEntry& e : r.slots)
+      if (ref_valid(e.ref)) X.push_back(e.ref);
+
+  rep.excluded = X.size();
+  // 6. k, how many codes to scout.
+  uint32_t k;
+  if (X.size() >= 10) k = 1;
+  else if (X.size() < 5) k = 3;
+  else k = 2 - (rng.below(2) != 0 ? 1u : 0u);  // 0x140F1EABA
+
+  // 7. The code list C. The user's lineup (FUN_14156D9E0's first 11 entries): the formation slots' players and slot positions.
+  struct Line { uint64_t ref; uint32_t pos; };
+  std::vector<Line> lineup;
+  for (size_t sl = 0; sl < 11; ++sl) {
+    const uint32_t ri = user->slots[sl];
+    const uint64_t ref = ri < user->roster.size() ? native_ref(w, user->roster[ri]) : kInvalidRef;
+    lineup.push_back({ref, user->pos[sl]});
+  }
+  std::vector<uint32_t> C;
+  auto add_distinct = [&](uint32_t c) {
+    if (std::find(C.begin(), C.end(), c) == C.end()) C.push_back(c);
+  };
+  auto fill_class = [&]() { C.assign(k, rec.position); };
+  if (rec.kind == 0) {
+    struct Sc { uint64_t ref; uint32_t rating, pos; };
+    std::vector<Sc> sc;
+    for (const Line& l : lineup)
+      if (ref_valid(l.ref)) sc.push_back({l.ref, uint32_t(s.rating(s.index_of(l.ref), l.pos)), l.pos});
+    std::stable_sort(sc.begin(), sc.end(), [](const Sc& a, const Sc& b) { return a.rating < b.rating; });  // FUN_140F18D90: insertion sort on +0x10
+    for (const Sc& e : sc) {
+      add_distinct(e.pos);
+      if (C.size() >= k) break;
+    }
+  } else if (rec.kind == 1 && rec.position == kAnyPosition) {
+    std::vector<uint64_t> refs;
+    for (const Line& l : lineup) if (ref_valid(l.ref)) refs.push_back(l.ref);
+    pes::competition::shuffle_msvc(refs, rng);  // Std_ShuffleU64
+    for (const uint64_t r : refs) {
+      add_distinct(uint32_t(w.dev[s.index_of(r)].f[0]));
+      if (C.size() >= k) break;
+    }
+  } else if (rec.position == kAnyPosition) {
+    std::vector<uint32_t> list;
+    switch (rec.kind) {
+      case 2: list = {0xC, 0xB, 0xA, 9}; break;
+      case 3: list = {8, 5, 4, 7, 6}; break;
+      case 4: list = {1, 3, 2}; break;
+      case 5: list = {0}; break;
+      default: break;
+    }
+    pes::competition::shuffle_msvc(list, rng);
+    for (uint32_t i = 0; i < k; ++i) C.push_back(i < list.size() ? list[i] : kAnyPosition);
+  } else {
+    fill_class();
+  }
+  rep.codes = C;
+  rep.k = k;
+
+  // 8. Wage headroom (only the 0x300 limits read it).
+  const bool limits = (rec.flags & 0x300) != 0;
+  if (limits && !w.finance.loaded) rep.issues.push_back("user finance block not loaded (value and wage limits)");
+  const int32_t headroom = limits ? s.wage_headroom() : 0;
+
+  // 9. The candidate pass.
+  std::vector<uint64_t> L;
+  const uint32_t filter_key = rec.flags & 0xFF;
+  for (uint32_t i = 0; i < w.players.size(); ++i) {
+    const ml::Player& p = w.players[i];
+    if ((p.w13c >> 26 & 1) || (p.w13c & 0xF) == 6) continue;
+    if (s.belongs_to_user(i)) continue;
+    if (p.team0 == uh || (p.f14a & 1)) continue;
+    const uint64_t ref = native_ref(w, i);
+    if (s.tracked(ref)) continue;
+    // ScoutComponent_SinceTeamDate returns the whole years since +0x168 or 1, never 0 (disassembly: every path ends in a nonzero eax), so
+    // the "+0x160 is the user club" test always passes. The development phase must not be 0x12 or 1.
+    if (w.dev[i].phase == 0x12 || w.dev[i].phase == 1) continue;
+    if (parent != kNoTeam && p.team0 == parent) continue;
+    const int tier = tier_of(w, t, s.plan, i);
+    rep.tiers.push_back({i, tier});
+    if (tier == 1) continue;  // mode byte 0
+    if (!(tier < 4 && (p.w13c & 0x30) == 0)) continue;
+    if (contains_ref(X, ref)) continue;
+    ++rep.code_shuffles;
+    pes::competition::shuffle_msvc(C, rng);  // thunk_FUN_14475A050: C is shuffled in place for every player that gets here
+    uint32_t chosen = kAnyPosition;
+    for (const uint32_t c : C)
+      if (s.playable(i, c) > 1) { chosen = c; break; }
+    if (chosen == kAnyPosition) continue;
+    if (filter_key != 0 && !s.filter_match(i, filter_key)) continue;
+    if (s.rank_in_user_squad(i, chosen) >= 3) continue;
+    if (limits && !(s.player_value(i) <= w.finance.transfer && p.wage <= headroom)) continue;
+    L.push_back(ref);
+    rep.candidates.push_back(i);
+  }
+
+  // 10. L is shuffled.
+  pes::competition::shuffle_msvc(L, rng);
+
+  // 11. Per code, the first player of L that passes (modes 3 and 4 collect candidates and draw among them).
+  std::vector<ScoutEntry> R;
+  std::vector<uint64_t> chosen_refs, M3, M4;
+  const uint32_t related[3] = {user->search.related[0], user->search.related[1], user->search.related[2]};
+  auto make_entry = [&](uint64_t ref, uint32_t code) {
+    ScoutEntry e;
+    e.ref = ref;
+    e.code = code;
+    e.grade = 0;
+    e.date = today;
+    e.club = w.players[s.index_of(ref)].team0;
+    e.flag = 1;
+    return e;
+  };
+  bool unsupported_mode = false;
+  for (const uint32_t code : C) {
+    bool accepted_other = false, accepted = false;
+    for (const uint64_t ref : L) {
+      if (!ref_valid(ref)) continue;
+      const uint32_t i = s.index_of(ref);
+      const ml::Player& p = w.players[i];
+      bool related_club = false;  // FUN_140F1CA70
+      for (const uint32_t r : related) if ((p.team0 >> 14) == (r >> 14)) related_club = true;
+      if (related_club) continue;
+      if (contains_ref(chosen_refs, ref)) continue;
+      if (s.playable(i, code) == 0) continue;
+      const int rate = s.rating(i, kAnyPosition);
+      bool take = false;
+      switch (rec.mode) {
+        case 1: {
+          (void)rate;
+          rep.issues.push_back("record mode 1 reads the component's rating table (+0xE8), not ported");
+          unsupported_mode = true;
+          break;
+        }
+        case 2:
+          take = ml::age_curve_class(t.pe, w.dev[i].f[0], p.age, p.age_adj) == 0;
+          break;
+        case 3: {
+          int n = 0;
+          for (uint32_t j = 0; j < 13; ++j) n += s.playable(i, j) != 0;
+          if (n > 3) take = true;
+          else if (n > 2) M3.push_back(ref);
+          break;
+        }
+        case 4: {
+          int n = 0;
+          for (size_t j = 0; j < 0x29; ++j) {
+            const size_t fid = size_t(t.dev.skill_ids[j]) % w.dev[i].f.size();
+            n += w.dev[i].f[fid] == 1;
+          }
+          if (n > 2) take = true;
+          else if (n != 0) M4.push_back(ref);
+          break;
+        }
+        default:
+          take = true;
+          accepted_other = true;
+          break;
+      }
+      if (unsupported_mode) break;
+      if (take) {
+        R.push_back(make_entry(ref, code));
+        chosen_refs.push_back(ref);
+        accepted = true;
+        break;
+      }
+      if (accepted_other) break;
+    }
+    if (unsupported_mode) break;
+    if (accepted || accepted_other) continue;
+    std::vector<uint64_t>* pool = rec.mode == 4 ? &M4 : rec.mode == 3 ? &M3 : nullptr;
+    if (pool && !pool->empty()) {
+      pes::competition::shuffle_msvc(*pool, rng);
+      R.push_back(make_entry(pool->front(), code));
+      chosen_refs.push_back(pool->front());
+      pool->clear();
+    }
+  }
+  // The "other mode" branch accepted a player and left the loop with cVar6 set; it adds the entry before the break above.
+  // (R and chosen_refs were appended in the take path, since accepted_other implies take.)
+
+  if (unsupported_mode) {
+    rng.trace = outer;
+    count_draws(own_trace, rep);
+    if (outer) outer->insert(outer->end(), own_trace.begin(), own_trace.end());
+    return rep;
+  }
+
+  // Write-back.
+  if (R.empty()) {
+    if ((rec.flags >> 10 & 1) == 0 && Step::valid_refs(rec) == 0) {
+      rep.issues.push_back("no result and no valid slot: the game posts a news item (FUN_1414DC4E0) and sets EditData +0x1674D94, not ported");
+      rec.flags |= 0xC00;
+    }
+  } else {
+    for (const ScoutEntry& e : R) s.track(e);
+    Step::write_back(rec, R);
+    block.found.insert(block.found.end(), R.begin(), R.end());
+    rec.flags &= ~0xC00u;
+    rep.found = R.size();
+  }
+  rec.last_day = today;
+
+  rng.trace = outer;
+  count_draws(own_trace, rep);
+  if (outer) outer->insert(outer->end(), own_trace.begin(), own_trace.end());
+  return rep;
+}
+
+}  // namespace pes::scout

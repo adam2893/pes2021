@@ -1,0 +1,101 @@
+// ScoutComponent_Step (0x140F1E410): one scout record's daily search for the user club. The step collects the positions the user club
+// should strengthen (the codes), walks every player record through the scout's filters, and writes the players it found into the
+// record's result slots and the component's tracked table. Read from the decompile and disassembly of the step and of each helper named
+// in scout_step.cpp (2026-12-01). Not wired into run_day (it moves the baseline).
+// fidelity: exact on the paths probe 66f exercises (mode byte 0; record kinds 0 and 2; result modes 4 and 5; both filter kinds); every other
+// branch reports an issue instead of guessing (ScoutStepReport::issues; a non-empty list means the block is not trustworthy).
+// Byte coverage of a record (0x1E4 bytes): every byte belongs to a field below; w8, w1c and the entry pad are carried, never read.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "competition/league_order.h"
+#include "ml/ml_day.h"
+#include "scout/club_plan.h"
+
+namespace pes::scout {
+
+// The game's squad ref: record index in the low 16 bits, the record's id (Player +0x30) in the high dword; invalid when the high dword is 0
+// (SquadRef_Invalid = {0xFFFF, 0}; the exe's own invalid-high word reads 0 in every capture).
+constexpr uint64_t kInvalidRef = 0xFFFF;
+inline bool ref_valid(uint64_t r) { return (r >> 32) != 0; }
+
+// A result, a record slot or a tracked-table entry (0x1C bytes).
+struct ScoutEntry {
+  uint64_t ref = kInvalidRef;  // +0
+  uint32_t code = 0xD;         // +8 the position code the player was found for (0xD in the tracked table)
+  uint32_t grade = 0;          // +0xC set only by the mode-byte-1 path (not ported); stack garbage (0 in the captures) otherwise
+  uint32_t date = 0xFFFF;      // +0x10 the day found (Date_Invalid in the tracked table)
+  uint32_t club = 0xFFFFFFFFu; // +0x14 the player's slot-0 team handle
+  uint8_t flag = 0;            // +0x18 1 for a result
+  std::array<uint8_t, 3> pad{};  // +0x19, never written by the step
+};
+
+// One of the component's three scout records (0x1E4 bytes at component +0xA48).
+struct ScoutRecord {
+  uint64_t ref = kInvalidRef;  // +0 the record's chosen player (written by the mode-byte-1 path only)
+  uint32_t w8 = 0;             // +8 carried
+  uint32_t position = 0xD;     // +0xC position class: 0..12 a position, 0xD any
+  uint32_t kind = 0;           // +0x10 how the codes are chosen (0 weakest lineup positions, 1 lineup players' positions, 2..5 fixed lists)
+  uint32_t flags = 0;          // +0x14 low byte: nationality/league filter row key; 0x300: value and wage limits; 0x400, 0x800: no-result marks
+  uint32_t mode = 0;           // +0x18 which players are accepted (1 rating, 2 age curve, 3 and 4 skills, other: the first)
+  uint32_t w1c = 0;            // +0x1C carried (the caller's "active" flag)
+  std::array<ScoutEntry, 16> slots{};  // +0x20 the found players, a free slot has an invalid ref
+  uint32_t last_day = 0;       // +0x1E0 today's date after a step
+};
+
+// The scout component's block that the dumps hold, plus the list the step appends to.
+struct ScoutBlock {
+  std::array<ScoutRecord, 3> records{};
+  std::array<ScoutEntry, 32> tracked{};  // block +0x5AC: players already found (ScoutComponent_IsTracked rejects them)
+  std::vector<ScoutEntry> found;         // component +0xA68: every result of a mode-byte-0 step, appended in order
+};
+
+// Data of the step that neither the World nor MlTables holds. `filter_rows` comes from the exe (0x1427EA780, 25 rows of 4 words: key,
+// league area, two regions); the rest from EditData (platform/pc/editdata.h).
+struct ScoutTables {
+  std::array<std::array<uint32_t, 4>, 25> filter_rows{};
+  bool filter_loaded = false;
+  std::map<uint32_t, uint8_t> country_region;  // country id -> record +0x48 bits 22..24 (EditData +0x1843F20, 0x4C bytes each)
+  uint8_t first_country_region = 0;            // the table's first record answers for an unknown id (EditData_GetCountryRecord)
+  // Per player record: the age and rating when Player +0x174 (the stored value) was stored (+0x178, +0x179; Finance_Player_Value scales the
+  // stored value by how far the player has moved since).
+  struct Stored { uint8_t age = 0, rating = 0; };
+  std::vector<Stored> stored;
+  struct Pending { uint64_t ref = kInvalidRef; int32_t amount = 0; };
+  std::vector<Pending> pending;                // EditData +0x16F0764, 34 x {ref, amount}: signings the wage headroom already counts
+};
+
+struct ScoutStepInput {
+  const ml::MlTables* tables = nullptr;
+  const ScoutTables* scout = nullptr;
+  const ClubPlan* plan = nullptr;  // the user club's agent plan (FUN_140EE1920): TierOf reads it
+  uint8_t mode = 0;                // the step's mode byte (param_3)
+};
+
+struct ScoutStepReport {
+  bool ran = false;               // the user club exists and the record index is valid
+  size_t next_calls = 0;          // Random_Xorshift128_Next calls (the shuffles)
+  size_t below_calls = 0;         // Random_Xorshift128_Below calls (the k draw at 0x140F1EABA)
+  size_t found = 0;               // results written
+  std::vector<std::string> issues;  // unported branches met
+  // Diagnostics for tests: per player reaching the TierOf call (player index, tier), and the codes.
+  std::vector<std::pair<uint32_t, int>> tiers;
+  std::vector<uint32_t> codes;
+  std::vector<uint32_t> candidates;  // the list L (player indices) before its shuffle
+  size_t code_shuffles = 0;          // players for whom the code list was shuffled
+  size_t excluded = 0;               // the exclusion list's size
+  uint32_t k = 0;
+};
+
+// Runs the step for record `index` (0..2) on `block`, drawing from `rng`. The World is read only.
+ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, const ScoutStepInput& in,
+                           pes::competition::Xorshift128& rng);
+
+// Native ref of player record `idx`: index | id << 32.
+inline uint64_t native_ref(const ml::World& w, uint32_t idx) { return uint64_t(idx) | uint64_t(w.players[idx].id30) << 32; }
+
+}  // namespace pes::scout

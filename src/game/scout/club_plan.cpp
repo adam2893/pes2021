@@ -106,6 +106,32 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
   return p;
 }
 
+uint32_t plan_flags_of(const ml::World& w, const ml::MlTables& t, const ClubPlan& plan, uint32_t player) {
+  if (plan.team == 0xFFFFFFFFu) return 0;
+  for (const PlanEntry& e : plan.squad)
+    if (e.player == player) return e.flags;
+  // FUN_140F5D270 (the game's list search uses the ref; a player index names the same record).
+  const auto g = getters_of(w, player);
+  const int rating = pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+  uint32_t above = rating < plan.average + 5 ? 0 : 2, place = 0x80, young = 0;
+  for (int pos = 0; pos < 13; ++pos) {
+    if (pes::team::position_flag(g, pos) == 0) continue;
+    const int r = pes::team::position_rating(g, t.rating, pos, 2) & 0xFF;
+    const int low = plan.low[size_t(pos)];
+    const uint32_t c = r < low ? (r < low - 5 ? (low - 10 <= r ? kBelowCover : kSurplus) : kCover) : uint32_t(kStarter);
+    place = std::min(place, c);
+  }
+  if ((w.players[player].age & 0xFF) < 20) young = rating > 0x40 ? kYoungAbove : kYoung;
+  return young | above | place;
+}
+
+int tier_of(const ml::World& w, const ml::MlTables& t, const ClubPlan& plan, uint32_t player) {
+  if (plan.team == 0xFFFFFFFFu) return 0;
+  const uint32_t f = plan_flags_of(w, t, plan, player);
+  for (int b = 1; b < 8; ++b) if (f >> b & 1) return b;
+  return 0;
+}
+
 uint32_t listing_bits(uint32_t flags) {
   uint32_t b = 0;
   if (flags & 0xD0) b |= 0x20000;

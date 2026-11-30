@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <functional>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace pes::competition {
@@ -25,7 +26,17 @@ struct Xorshift128 {
 // Random_ShuffleMsvc (MSVC std::shuffle over Random_Xorshift128_Next): for k = 1..n-1, i = k + 1, redraw while
 // 0xFFFFFFFF / i <= r / i and 0xFFFFFFFF % i != i - 1, then swap a[k] with a[r % i].
 // fidelity: exact, modelled by src/tools/analysis/contdraw24.py on probe 24 (regs 8, 15, 9).
-void shuffle_msvc(std::vector<uint32_t>& a, Xorshift128& rng);
+// Std_ShuffleU64 (0x140F19F60) is the same loop over 8-byte elements, so one template serves both.
+template <class T>
+void shuffle_msvc(std::vector<T>& a, Xorshift128& rng) {
+  for (size_t k = 1; k < a.size(); ++k) {
+    const uint32_t i = uint32_t(k + 1);
+    uint32_t r;
+    do r = rng.next();
+    while (0xFFFFFFFFu / i <= r / i && 0xFFFFFFFFu % i != i - 1);
+    std::swap(a[k], a[r % i]);
+  }
+}
 
 // Competition_Season_DrawRegulation69Pool (confidence probable, read 2026-11-06; address in db/seeds). `pool` is
 // the club list of reg 105's competition (CompetitionEntry order) as handles. The user's club (same team id),

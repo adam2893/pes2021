@@ -1,0 +1,193 @@
+// ScoutComponent_Step (scout/scout_step.h) against probe 66f's three captured steps (9, 12 and 23 September 2022, mode byte 0): EditData at
+// each step's entry (edit66f_N.bin), the scout component's three records at entry and at return (recs66f_N.bin, recs66f_N_ret.bin), the
+// generator's four words at entry and return (run66f.log, B66F_RNG), the per-player TierOf results (TI lines) and the tracked-table
+// membership (C8 lines). Needs PES_DATA and PES_PRIVATE (77 otherwise).
+//
+// Asserted per step: the generator words at return, the Next count (13, 4 and 12: FINDINGS 2026-11-29), every byte of the three records at
+// return, and the TierOf value of every player the log shows the step asking about.
+//
+// Stated substitutions:
+//   - The tracked table (block +0x5AC) is not in the dump; it is rebuilt from the C8 lines (ScoutComponent_IsTracked returned 1 for exactly
+//     its members), membership only, in sorted order. The step reads membership only.
+//   - The user club's agent plan: the plan the step used (plan66f_N.bin header and vecA66f_N.bin entries) is compared with
+//     scout::build_club_plan on the entry World; the captured plan is what TierOf reads in the test either way (the game's plan is cached
+//     and can be stale), and the comparison is reported.
+//   - Unmodelled record bytes: none. Fields carried without meaning: record +8 and +0x1C, the entry pad bytes +0x19..+0x1B (all in the
+//     round trip load_scout_record / store_scout_record). Unmodelled inputs: the reserve-link branch of Player_BelongsToUserClub (team
+//     +0x62C, invalid in every vanilla team), the stored age and rating bytes of Finance_Player_Value (+0x178, +0x179), and a record's
+//     entry +0xC when the mode byte is 0 (stack garbage in the game; 0 in every capture).
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "pc/editdata.h"
+#include "pc/exe_tables.h"
+#include "scout/club_plan.h"
+#include "scout/scout_step.h"
+
+using namespace pes;
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+
+static std::vector<uint8_t> slurp(const std::string& p) {
+  std::ifstream f(p, std::ios::binary);
+  return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {});
+}
+static uint32_t u32(const std::vector<uint8_t>& b, size_t o) { return b[o] | uint32_t(b[o + 1]) << 8 | uint32_t(b[o + 2]) << 16 | uint32_t(b[o + 3]) << 24; }
+static uint64_t u64(const std::vector<uint8_t>& b, size_t o) { return u32(b, o) | uint64_t(u32(b, o + 4)) << 32; }
+
+struct LogStep {
+  int idx = 0, mode = 0;
+  std::array<uint32_t, 4> rng_in{}, rng_out{};
+  std::map<uint32_t, int> tier;           // TI lines: player index -> TierOf
+  std::set<uint64_t> tracked;             // C8 lines with al=1
+};
+
+static std::map<int, LogStep> parse_log(const std::string& path) {
+  std::map<int, LogStep> steps;
+  std::ifstream f(path);
+  std::string line;
+  const std::regex entry(R"(B66F Step_entry n=(\d+) idx=(\d+) mode=(\d+).*)"), ret(R"(B66F Step_return n=(\d+).*)"),
+      rng(R"(B66F_RNG (\w+) (\w+) (\w+) (\w+))"), ti(R"(TI n=(\d+) ref=(\w+) eax=(\w+))"), c8(R"(C8 n=(\d+) ref=(\w+) al=1)");
+  int cur = 0;
+  enum { None, Entry, Return } last = None;
+  std::smatch m;
+  while (std::getline(f, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    if (std::regex_match(line, m, entry)) { cur = std::stoi(m[1]); steps[cur].idx = std::stoi(m[2]); steps[cur].mode = std::stoi(m[3]); last = Entry; }
+    else if (std::regex_match(line, m, ret)) last = Return;
+    else if (std::regex_match(line, m, rng) && cur && last != None) {
+      auto& a = last == Entry ? steps[cur].rng_in : steps[cur].rng_out;
+      for (int i = 0; i < 4; ++i) a[size_t(i)] = uint32_t(std::stoul(m[size_t(i) + 1], nullptr, 16));
+      last = None;
+    } else if (std::regex_match(line, m, ti)) {
+      const uint64_t ref = std::stoull(m[2], nullptr, 16);
+      steps[std::stoi(m[1])].tier[uint32_t(ref & 0xFFFF)] = int(std::stoul(m[3], nullptr, 16));
+    } else if (std::regex_match(line, m, c8)) steps[std::stoi(m[1])].tracked.insert(std::stoull(m[2], nullptr, 16));
+  }
+  return steps;
+}
+
+// The captured plan: header +0 team handle, +0x188 starters per position, +0x195 lowest starter ratings, +0x1A2 average; entries of 0x20 bytes
+// {ref, slot, rating, reg_pos, slot_pos, age, flags at +0x1C}. Only what TierOf reads is filled.
+static scout::ClubPlan captured_plan(const std::vector<uint8_t>& h, const std::vector<uint8_t>& a) {
+  scout::ClubPlan p;
+  p.team = u32(h, 0);
+  for (size_t i = 0; i < 13; ++i) { p.starters_at[i] = h[0x188 + i]; p.low[i] = h[0x195 + i]; }
+  p.average = h[0x1A2];
+  for (size_t o = 0; o + 0x20 <= a.size(); o += 0x20) {
+    scout::PlanEntry e;
+    e.player = uint32_t(u64(a, o) & 0xFFFF);
+    e.slot = uint8_t(u32(a, o + 8));
+    e.rating = uint8_t(u32(a, o + 0xC));
+    e.reg_pos = int(u32(a, o + 0x10));
+    e.slot_pos = int(u32(a, o + 0x14));
+    e.age = int(u32(a, o + 0x18));
+    e.flags = u32(a, o + 0x1C);
+    p.squad.push_back(e);
+  }
+  return p;
+}
+
+int main() {
+  const char* data = std::getenv("PES_DATA");
+  const char* priv = std::getenv("PES_PRIVATE");
+  if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
+  const std::string dir = std::string(priv) + "/probe66f/out/";
+  if (slurp(dir + "edit66f_1.bin").empty()) { std::printf("probe 66f dumps missing: skipped\n"); return 77; }
+  const std::string exe = std::string(data) + "/../PES2021.exe";
+  const ml::MlTables t = platform::read_ml_tables(exe);
+  CHECK(t.rating.complete() && t.dev.complete());
+  const auto log = parse_log(dir + "run66f.log");
+  CHECK(log.size() == 3);
+  const size_t expect_next[4] = {0, 13, 4, 12};
+
+  for (int n = 1; n <= 3 && log.count(n); ++n) {
+    const LogStep& ls = log.at(n);
+    const std::string tag = "step " + std::to_string(n) + ": ";
+    const auto edit = slurp(dir + "edit66f_" + std::to_string(n) + ".bin");
+    const auto recs = slurp(dir + "recs66f_" + std::to_string(n) + ".bin"), want = slurp(dir + "recs66f_" + std::to_string(n) + "_ret.bin");
+    if (edit.empty() || recs.size() != 3 * 0x1E4 || want.size() != 3 * 0x1E4) { std::printf("%smissing files\n", tag.c_str()); ++fails; continue; }
+    const ml::World w = platform::load_ml_world(edit);
+    scout::ScoutTables st = platform::load_scout_edit_tables(edit);
+    CHECK(platform::read_scout_filter_rows(exe, st));
+    CHECK(w.date == (0x0907E6u | uint32_t(n == 1 ? 9 : n == 2 ? 12 : 23) << 24));
+
+    scout::ScoutBlock block;
+    for (size_t r = 0; r < 3; ++r) block.records[r] = platform::load_scout_record(&recs[r * 0x1E4]);
+    {  // the round trip leaves every byte of the entry records as it was
+      std::vector<uint8_t> back(recs.size());
+      for (size_t r = 0; r < 3; ++r) platform::store_scout_record(block.records[r], &back[r * 0x1E4]);
+      CHECK(back == recs);
+    }
+    size_t ti = 0;
+    for (const uint64_t ref : ls.tracked) if (ti < 32) block.tracked[ti++].ref = ref;
+
+    // The plan: captured, and compared with the rebuilt one.
+    const scout::ClubPlan cap = captured_plan(slurp(dir + "plan66f_" + std::to_string(n) + ".bin"), slurp(dir + "vecA66f_" + std::to_string(n) + ".bin"));
+    const ml::Team* user = w.user_team();
+    CHECK(user != nullptr);
+    if (!user) continue;
+    size_t ui = size_t(user - w.teams.data());
+    const scout::ClubPlan built = scout::build_club_plan(w, t, ui);
+    size_t flag_diff = 0;
+    for (const auto& e : cap.squad) {
+      const auto it = std::find_if(built.squad.begin(), built.squad.end(), [&](const scout::PlanEntry& b) { return b.player == e.player; });
+      if (it == built.squad.end() || it->flags != e.flags) ++flag_diff;
+    }
+    std::printf("%splan: captured team %08x avg %d, built team %08x avg %d, low %s, entries %zu vs %zu, %zu with different flags\n", tag.c_str(),
+                cap.team, cap.average, built.team, built.average, cap.low == built.low ? "equal" : "DIFFER", cap.squad.size(), built.squad.size(), flag_diff);
+
+    competition::Xorshift128 rng;
+    rng.s = ls.rng_in;
+    scout::ScoutStepInput in;
+    in.tables = &t;
+    in.scout = &st;
+    in.plan = &cap;
+    in.mode = uint8_t(ls.mode);
+    const scout::ScoutStepReport rep = scout::scout_step(w, block, size_t(ls.idx), in, rng);
+    for (const auto& s : rep.issues) std::printf("%sissue: %s\n", tag.c_str(), s.c_str());
+    CHECK(rep.ran && rep.issues.empty());
+
+    const bool rng_ok = rng.s == ls.rng_out;
+    std::printf("%sidx %d mode %d: generator %s (%08x %08x %08x %08x), Next %zu (want %zu) and Below %zu, results %zu\n", tag.c_str(), ls.idx, ls.mode,
+                rng_ok ? "equal" : "DIFFERS", rng.s[0], rng.s[1], rng.s[2], rng.s[3], rep.next_calls, expect_next[n], rep.below_calls, rep.found);
+    std::printf("%s  |X| %zu k %u codes %zu, code shuffles %zu, candidates %zu\n", tag.c_str(), rep.excluded, rep.k, rep.codes.size(), rep.code_shuffles, rep.candidates.size());
+    CHECK(rng_ok);
+    CHECK(rep.next_calls == expect_next[n]);
+
+    std::vector<uint8_t> got(recs.size());
+    for (size_t r = 0; r < 3; ++r) platform::store_scout_record(block.records[r], &got[r * 0x1E4]);
+    size_t diff = 0, first = 0;
+    for (size_t i = 0; i < got.size(); ++i) if (got[i] != want[i]) { if (!diff) first = i; ++diff; }
+    std::printf("%srecords at return: %s", tag.c_str(), diff ? "DIFFER" : "equal");
+    if (diff) std::printf(" at %zu bytes (first %#zx)", diff, first);
+    std::printf("\n");
+    CHECK(diff == 0);
+
+    // TierOf: every player the log shows the step asking about gets the game's value, and the step asks about the same players.
+    // The log's TI hook sits after the "tier 1: skip" jump, so the step asks about tier-1 players too without a log line.
+    std::map<uint32_t, int> mine;
+    for (const auto& p : rep.tiers) mine[p.first] = p.second;
+    size_t tier_bad = 0, missing = 0, extra_not_one = 0;
+    for (const auto& kv : ls.tier) {
+      const auto it = mine.find(kv.first);
+      if (it == mine.end()) ++missing;
+      else if (it->second != kv.second) ++tier_bad;
+    }
+    for (const auto& kv : mine) if (!ls.tier.count(kv.first) && kv.second != 1) ++extra_not_one;
+    std::printf("%sTierOf: %zu logged, %zu asked by the port, %zu missing, %zu different, %zu unlogged with a tier other than 1\n", tag.c_str(),
+                ls.tier.size(), mine.size(), missing, tier_bad, extra_not_one);
+    CHECK(tier_bad == 0 && missing == 0 && extra_not_one == 0);
+  }
+  std::printf("%s\n", fails ? "scout_step_test: FAILED" : "scout_step_test: ok");
+  return fails ? 1 : 0;
+}

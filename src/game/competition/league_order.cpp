@@ -31,16 +31,6 @@ void shuffle_teams(std::vector<uint32_t>& teams, Xorshift128& rng) {
   teams = out;
 }
 
-void shuffle_msvc(std::vector<uint32_t>& a, Xorshift128& rng) {
-  for (size_t k = 1; k < a.size(); ++k) {
-    const uint32_t i = uint32_t(k + 1);
-    uint32_t r;
-    do r = rng.next();
-    while (0xFFFFFFFFu / i <= r / i && 0xFFFFFFFFu % i != i - 1);
-    std::swap(a[k], a[r % i]);
-  }
-}
-
 std::vector<uint32_t> draw_reg69_pool(std::vector<uint32_t> pool, uint32_t user, size_t n, Xorshift128& rng,
                                       const std::function<bool(uint32_t)>& eligible, const std::vector<uint32_t>* records) {
   std::vector<uint32_t> out;

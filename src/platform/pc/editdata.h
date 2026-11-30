@@ -10,6 +10,7 @@
 #include "ml/ml_day.h"
 #include "scout/club_pass.h"
 #include "scout/player_search.h"
+#include "scout/scout_step.h"
 #include "team/dev_sample.h"
 #include "team/weekly_roll.h"
 
@@ -32,6 +33,13 @@ std::vector<pes::team::DevSamplePlayer> load_dev_players(const std::vector<uint8
 // The whole Master League state the day driver uses: teams (roster, formation, flags), players (dev-sample inputs
 // plus condition, stamina, days out, age), dated match records in record order, today's date and day word.
 pes::ml::World load_ml_world(const std::vector<uint8_t>& edit);
+
+// The scout component's records (0x1E4 bytes each, probe 66's dumps) and the EditData tables its step reads beyond the World: the country
+// records' regions (+0x1843F20, count +0x184B5E0, 0x4C bytes, id = word +0x48 & 0x1FF, region = bits 22..24) and the 34 pending signings
+// (+0x16F0764, {ref, amount} of 12 bytes). `filter_rows` is read from the exe (exe_tables.h).
+pes::scout::ScoutRecord load_scout_record(const uint8_t* bytes);
+void store_scout_record(const pes::scout::ScoutRecord& rec, uint8_t* bytes);
+pes::scout::ScoutTables load_scout_edit_tables(const std::vector<uint8_t>& edit);
 
 // Today's date word of a dump (the next dump's value is the stop date of a span).
 uint32_t load_ml_date(const std::vector<uint8_t>& edit);

@@ -8,6 +8,7 @@
 
 #include "competition/derby.h"
 #include "ml/ml_day.h"
+#include "scout/scout_step.h"
 #include "team/dev_sample.h"
 #include "team/regen.h"
 #include "team/rating.h"
@@ -75,6 +76,9 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe);
 
 // Derby.bin records through the game's archives (needed for MlTables::derbies); empty when the data cannot be read.
 std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir);
+
+// The scout step's filter rows (0x1427EA780, 25 rows of 4 words: key, league area, two regions) into t.filter_rows; false on a failed read.
+bool read_scout_filter_rows(const std::string& exe, pes::scout::ScoutTables& t);
 
 // True when exe is the pinned PES2021.exe (FINDINGS section 1: 458,739,200 bytes), checked by size and a 64-bit FNV-1a hash of the
 // whole file. Every address in this file belongs to that build.

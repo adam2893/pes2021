@@ -127,6 +127,15 @@ std::vector<pes::team::YoungRollRow> read_young_roll_table(const std::string& ex
   return t;
 }
 
+bool read_scout_filter_rows(const std::string& exe, pes::scout::ScoutTables& t) {
+  const std::string raw = pe_read(exe, 0x1427EA780, 25 * 16);
+  if (raw.size() != 25 * 16) return false;
+  for (size_t i = 0; i < 25; ++i)
+    for (size_t j = 0; j < 4; ++j) t.filter_rows[i][j] = pe_u32(raw, i * 16 + j * 4);
+  t.filter_loaded = true;
+  return true;
+}
+
 pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe) {
   pes::ml::PlayerEventTables t;
   const std::string rows = pe_read(exe, 0x1427F5D00, 22 * 0x24), cur = pe_read(exe, 0x142981FA0, 13 * 0x6C);

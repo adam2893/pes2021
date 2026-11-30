@@ -58,6 +58,12 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
 // FUN_140F32470's mapping: Player +0x148 bit 17 when flags & 0xD0; bit 18 when flags & 0x50 or both 0x20 and 0x08.
 uint32_t listing_bits(uint32_t flags);
 
+// ComAgent_PlanFlagsOfPlayer (0x140EE1AC0): the flags of the player's entry in the plan (a squad member), else FUN_140F5D270's flags for
+// a player the plan does not hold (rated against the plan's average and per-position lows; read 2026-12-01). 0 for a plan without a team.
+uint32_t plan_flags_of(const ml::World& w, const ml::MlTables& t, const ClubPlan& plan, uint32_t player);
+// ComAgent_ClubPlan_TierOf (0x140EE1C40): the lowest set bit among bits 1..7 of plan_flags_of, 0 when none or the plan has no team.
+int tier_of(const ml::World& w, const ml::MlTables& t, const ClubPlan& plan, uint32_t player);
+
 // The clubs the agent plans for and searches (FUN_140F32470, FUN_140F31EF0, FUN_140F9AB20 share these tests): a valid handle, a club
 // (+0x420 bits 26..28 clear) and not team ids 0x136B or 0x1409.
 bool agent_club(const ml::Team& tm);

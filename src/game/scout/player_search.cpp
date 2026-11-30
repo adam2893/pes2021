@@ -9,7 +9,9 @@
 #include "competition/club_ranking.h"
 #include "ml/date.h"
 #include "ml/regulation_queries.h"
+#include "ml/squad_meter.h"
 #include "scout/club_plan.h"
+#include "scout/day_calendar.h"
 #include "team/rating.h"
 
 namespace pes::scout {
@@ -58,6 +60,7 @@ struct Proc {
   std::array<int, 14> quota{};  // proc +0x1C + 4k; entry 13 is the total quota (+0x50)
   std::array<std::vector<Cand>, 14> lists;
   std::vector<SearchResult> results;
+  std::vector<std::pair<uint32_t, bool>> sales;  // the sale list (proc +0x1A8): player index, loan
 };
 
 class Search {
@@ -85,6 +88,43 @@ class Search {
     std::vector<uint32_t> out;
     for (const PoolEntry& pe : build_pool()) out.push_back(pe.player);
     return out;
+  }
+
+  // The sale processes mark players on the World (Player +0x148 bits 17 and 18); `mw` is the same object as the constructor's world.
+  void enable_marking(ml::World* mw) { mw_ = mw; }
+  const std::vector<std::string>& issues() const { return issues_; }
+
+  void prepare() {  // the index as the club pass leaves it, then RefreshIfDue
+    rebuild();
+    refresh();
+    if (transfer_window_date(w_.date)) refresh();
+  }
+
+  void mark_used(uint32_t p) {  // FUN_140F98D40
+    const size_t b = size_t(uint32_t(rating_at(p, 0xD) - 0x28));
+    if (b < index_.size())
+      for (Entry& e : index_[b]) if (e.player == p) { e.flags = 0; return; }
+    for (auto& bk : index_)
+      for (Entry& e : bk) if (e.player == p) { e.flags = 0; return; }
+  }
+
+  // PlayerSearch_Layer_Select (0x140F9AD40): the processes of `set` in order over the club's cached plan.
+  ClubSearch layer_club(uint32_t handle, int set) {
+    ClubSearch cs;
+    const ml::Team* tm = w_.team_of(handle);
+    if (!tm) { issue("a layer club without a team record"); return cs; }
+    cs.team = size_t(tm - w_.teams.data());
+    if (set < 1 || set > 3) { issue("process set " + std::to_string(set) + " is not ported (set 4: ids 17..24)"); return cs; }
+    const ClubPlan& plan = plan_of(cs.team);
+    ctx_.club = handle;
+    const uint8_t first[] = {0, 1, 3, 8}, last[] = {0, 2, 7, 16};
+    for (uint8_t id = first[set]; id <= last[set]; ++id) {
+      Proc pr;
+      pr.id = id;
+      run_process(pr, plan, set);
+      cs.results.insert(cs.results.end(), pr.results.begin(), pr.results.end());
+    }
+    return cs;
   }
 
   std::vector<ClubSearch> run(const AfterClub& after) {
@@ -123,6 +163,14 @@ class Search {
   std::array<std::vector<Entry>, 70> index_;
   Ctx ctx_;
   uint32_t user_ = kNoTeam;
+  ml::World* mw_ = nullptr;
+  std::vector<std::string> issues_;
+  std::optional<DayCalendar> cal_;
+  void issue(const std::string& s) { if (std::find(issues_.begin(), issues_.end(), s) == issues_.end()) issues_.push_back(s); }
+  const DayCalendar& cal() {
+    if (!cal_) cal_.emplace(w_, false, issues_);
+    return *cal_;
+  }
 
   int rating_at(uint32_t p, int pos) const { return pes::team::position_rating(g_[p], t_.rating, pos, 2) & 0xFF; }
 
@@ -197,14 +245,6 @@ class Search {
           e.team = pl.team0;
         }
       }
-  }
-
-  void mark_used(uint32_t p) {  // FUN_140F98D40
-    const size_t b = size_t(uint32_t(rating_at(p, 0xD) - 0x28));
-    if (b < index_.size())
-      for (Entry& e : index_[b]) if (e.player == p) { e.flags = 0; return; }
-    for (auto& bk : index_)
-      for (Entry& e : bk) if (e.player == p) { e.flags = 0; return; }
   }
 
   // ---- PlayerSearch_Context_SetKind (0x140F98E20), CoinFlipFilter (0x140F98900) ----
@@ -290,9 +330,11 @@ class Search {
     for (uint32_t i : pick) if (match(pool[i].player)) add_result(pr, pool[i]);
   }
 
-  void fill_quotas(Proc& pr) {  // PlayerSearch_FillPositionQuotas (0x140FB5510) with Tries_L1
+  // PlayerSearch_FillPositionQuotas (0x140FB5510) over the first `n` kinds of a try table (a zero ends it)
+  void fill_quotas(Proc& pr, const int32_t* tries, size_t n) {
     const int total = pr.quota[kTotalList];
-    for (int kind : t_.search.tries_l1) {
+    for (size_t ti = 0; ti < n; ++ti) {
+      const int kind = tries[ti];
       if (kind == 0) return;
       set_kind(uint32_t(kind));
       sample(pr);
@@ -348,7 +390,7 @@ class Search {
     }
     ctx_.pos_mask = mask;
     ctx_.check_pos = true;
-    fill_quotas(pr);
+    fill_quotas(pr, t_.search.tries_l1.data(), 4);
   }
 
   void criteria_p2(Proc& pr, const ClubPlan& plan) {  // PlayerSearch_Criteria_QuotaSimilarRating 0x140FB1A30
@@ -361,11 +403,12 @@ class Search {
         ctx_.pos_mask |= 1u << i;
       }
     ctx_.check_pos = true;
-    fill_quotas(pr);
+    fill_quotas(pr, t_.search.tries_l1.data(), 4);
   }
 
   // Slot 5 (0x140FB4D20 through the jump stub 0x140F9BEC0, then 0x140FB4DF0, 0x140FB4EB0, 0x140FB50B0): every list entry's score.
-  void score(Proc& pr, const ClubPlan& plan) {
+  // The chain is entered at the set's level (set 1 at 4D20, set 2 at 4DF0, set 3 at 4EB0, set 4 at 50B0; each calls the next): `stage` 1..4.
+  void score(Proc& pr, const ClubPlan& plan, int stage) {
     const size_t tier = std::min<size_t>(plan.tier, 9);  // shortcut: the tables hold 10 tiers; a larger byte is clamped
     const int avg = plan.average;
     const ml::Team& club = *w_.team_of(plan.team);
@@ -381,21 +424,23 @@ class Search {
         const int r = rating_at(p, int(k) == kTotalList ? 0xD : int(k));
         // FUN_140F9BEC0: closeness to the squad average; the double |d| is truncated into a signed byte
         const int8_t d = int8_t(std::abs(int8_t(uint8_t(r - avg))));
-        if (d <= 3) c.score += 3 - d;
+        if (stage <= 1 && d <= 3) c.score += 3 - d;
         // FUN_140FB4DF0: inside the tier's rating band
-        if (t_.search.tier_band[tier * 2] <= r && r <= t_.search.tier_band[tier * 2 + 1]) ++c.score;
+        if (stage <= 2 && t_.search.tier_band[tier * 2] <= r && r <= t_.search.tier_band[tier * 2 + 1]) ++c.score;
         // FUN_140FB4EB0: the total list rates him at his registered position
         const int pos = int(k) == kTotalList ? g_[p][0] : int(k);
         const int r2 = int(k) == kTotalList ? rating_at(p, pos) : r;
         const int low = plan.low[size_t(pos) % 13];
         const int step = r2 >= low ? 4 : r2 >= low - 5 ? 8 : r2 >= low - 10 ? 0x10 : 0x80;  // FUN_140F5D420
-        if (step == 8 || step == 0x10) ++c.score;
-        if (avg + 5 <= r2) ++c.score;
-        if (r2 <= avg - 5) ++c.score;
         const int age = w_.dev[p].f[0x2D] & 0xFF;
-        if (age < 0x1C) ++c.score;
-        if (age < 0x14 && r2 > 0x40) ++c.score;
-        if (pl.team0 != kNoTeam && class_of_kind(pl.team0) == club_class) ++c.score;
+        if (stage <= 3) {
+          if (step == 8 || step == 0x10) ++c.score;
+          if (avg + 5 <= r2) ++c.score;
+          if (r2 <= avg - 5) ++c.score;
+          if (age < 0x1C) ++c.score;
+          if (age < 0x14 && r2 > 0x40) ++c.score;
+          if (pl.team0 != kNoTeam && class_of_kind(pl.team0) == club_class) ++c.score;
+        }
         // FUN_140FB50B0: the club's regions, leagues and links
         for (uint16_t reg : cf.region3) if (uint16_t(pl.f144) == reg) ++c.score;
         if (pl.team0 != kNoTeam) {
@@ -434,12 +479,257 @@ class Search {
                      pr.results.end());
   }
 
-  void run_process(Proc& pr, const ClubPlan& plan) {  // PlayerSearch_Process_Run (0x140FB4C00)
+  // ---- the layer processes of sets 2 and 3 (ids 3..16, vtables 0x1427FAAC0..0x1427FADC0) ----
+  static bool is_sale(uint8_t id) { return id == 5 || id == 6 || id == 7 || id >= 13; }
+  uint8_t band_lo(const ClubPlan& p) const { return t_.search.tier_band[std::min<size_t>(p.tier, 9) * 2]; }
+  uint8_t band_hi(const ClubPlan& p) const { return t_.search.tier_band[std::min<size_t>(p.tier, 9) * 2 + 1]; }
+  static uint8_t clamp_lo(uint8_t v) { return v > 0x28 ? v : 0x28; }  // the criteria clamp every range written to 0x28..0x6D, as bytes
+  static uint8_t clamp_hi(uint8_t v) { return v < 0x6D ? v : 0x6D; }
+  void range(size_t i, uint8_t lo, uint8_t hi) {
+    ctx_.lo[i] = int8_t(lo);
+    ctx_.hi[i] = int8_t(hi);
+    ctx_.pos_mask |= 1u << i;
+  }
+  void tier_window(const ClubPlan& plan, int lo, int hi) {
+    ctx_.tier_lo = int8_t(uint8_t(plan.tier + lo));
+    ctx_.tier_hi = int8_t(uint8_t(plan.tier + hi));
+  }
+  void sell(Proc& pr, const ClubPlan& plan, size_t squad_index, bool loan) {
+    pr.active = true;
+    pr.sales.push_back({plan.squad[squad_index].player, loan});
+  }
+  // FUN_140FB4C70: the integer average age of a list of plan entries, 0 when empty.
+  static uint32_t average_age(const ClubPlan& plan, const std::vector<uint32_t>& list) {
+    if (list.empty()) return 0;
+    uint32_t sum = 0;
+    for (uint32_t i : list) sum += uint32_t(plan.squad[i].age);
+    return sum / uint32_t(list.size());
+  }
+  // Calendar_EventStartedThisSeason(3, today) and not Calendar_EventPassedThisSeason(5, today): the gate of ids 8 and 9.
+  bool gate_3_not_5() { return cal().started(3, w_.date) && !cal().passed(5, w_.date); }
+
+  // slot 3 of ids 3..16: the quotas (or, for the sale processes, the sale list)
+  void quota_layer(Proc& pr, const ClubPlan& plan) {
+    const auto flags_of = [&](uint32_t i) { return plan.squad[i].flags; };
+    switch (pr.id) {
+      case 3:  // ReplaceBelowTierMin 0x140FB2A50
+        for (uint32_t i : plan.starters)
+          if (plan.squad[i].rating < band_lo(plan)) {
+            pr.active = true;
+            if (plan.squad[i].slot_pos < 14) ++pr.quota[size_t(plan.squad[i].slot_pos)];
+          }
+        break;
+      case 4:  // GoalkeeperMin3 0x140FB2AF0
+        if (plan.by_pos[0].size() < 3) {
+          pr.active = true;
+          pr.quota[0] = int(3 - plan.by_pos[0].size());
+        }
+        break;
+      case 5:  // SaleAboveTierMax 0x140FB2B30
+        for (uint32_t i : plan.by_rating) {
+          if (plan.squad[i].rating <= band_hi(plan)) break;
+          sell(pr, plan, i, false);
+        }
+        break;
+      case 6:  // SaleUnusedPlayers 0x140FB2C80
+        for (uint32_t i = 0; i < plan.squad.size(); ++i) if (plan.squad[i].slot_pos == 13) sell(pr, plan, i, false);
+        break;
+      case 7:  // surplus per position 0x140FB2DC0
+        for (size_t pos = 0; pos < 13; ++pos) {
+          const auto& list = plan.by_pos[pos];
+          const int k = int(list.size()) - int(plan.starters_at[pos]);
+          if (k <= 3) continue;
+          pr.active = true;
+          int pushed = 0;
+          for (size_t j = list.size(); j > 0;) {
+            sell(pr, plan, list[--j], false);
+            if (++pushed >= k - 3) break;
+          }
+        }
+        break;
+      case 8:  // AgeingStarterNoCover 0x140FB3650
+        if (!gate_3_not_5()) break;
+        for (size_t pos = 1; pos < 13; ++pos) {
+          const auto& list = plan.by_pos[pos];
+          bool old_starter = false;
+          for (uint32_t i : list) if (plan.squad[i].age >= 0x21 && (flags_of(i) & 4)) { old_starter = true; break; }
+          if (!old_starter) continue;
+          int young_cover = 0;
+          for (uint32_t i : list) if (plan.squad[i].age < 0x21 && (flags_of(i) & 8)) ++young_cover;
+          if (young_cover == 0) { pr.active = true; ++pr.quota[pos]; }
+        }
+        break;
+      case 9:  // PositionWithoutCover 0x140FB3740
+        if (!gate_3_not_5()) break;
+        for (size_t pos = 0; pos < 13; ++pos) {
+          const auto& list = plan.by_pos[pos];
+          if (list.empty()) continue;
+          bool any = false;
+          for (uint32_t i : list) if (flags_of(i) & 0x18) { any = true; break; }
+          if (!any) { pr.active = true; ++pr.quota[pos]; }
+        }
+        break;
+      case 10:  // StarterBelowAverage 0x140FB2F60
+        for (uint32_t i : plan.starters)
+          if (int(plan.squad[i].rating) <= int(plan.average) - 6) {
+            pr.active = true;
+            if (plan.squad[i].slot_pos < 14) ++pr.quota[size_t(plan.squad[i].slot_pos)];
+          }
+        break;
+      case 11:  // ReplaceOldestStarter 0x140FB2FB0
+        if (average_age(plan, plan.starters) > 0x1D) {
+          uint32_t best = 0;
+          int pos = 13;
+          for (uint32_t i : plan.starters)
+            if (plan.squad[i].slot_pos != 0 && uint32_t(plan.squad[i].age) > best) { pos = plan.squad[i].slot_pos; best = uint32_t(plan.squad[i].age); }
+          pr.active = true;
+          if (pos < 14) pr.quota[size_t(pos)] = 1;
+        }
+        break;
+      case 12: {  // NoYoungTalent 0x140FB3030
+        bool any = false;
+        for (const PlanEntry& e : plan.squad) if (e.flags & 0x20) { any = true; break; }
+        if (!any) { pr.active = true; pr.quota[kTotalList] = 1; }
+        break;
+      }
+      case 13:  // SaleExcessCover 0x140FB3060
+        for (size_t pos = 0; pos < 13; ++pos) {
+          const auto& list = plan.by_pos[pos];
+          int starters = 0, covers = 0;
+          for (uint32_t i : list) {
+            if (flags_of(i) & 4) ++starters;
+            else if (flags_of(i) & 8) ++covers;
+          }
+          if (starters > covers || covers - starters <= 1) continue;
+          pr.active = true;
+          int pushed = 0;
+          for (size_t j = list.size(); j > 0;) {
+            sell(pr, plan, list[--j], false);
+            if (++pushed >= covers - starters - 1) break;
+          }
+        }
+        break;
+      case 14:  // SaleExcessBelowCover 0x140FB3220
+        for (size_t pos = 0; pos < 13; ++pos) {
+          const auto& list = plan.by_pos[pos];
+          int below = 0;
+          for (uint32_t i : list) if (flags_of(i) & 0x10) ++below;
+          if (below <= 1) continue;
+          pr.active = true;
+          int pushed = 0;
+          for (size_t j = list.size(); j > 0;) {
+            sell(pr, plan, list[--j], false);
+            if (++pushed >= below - 1) break;
+          }
+        }
+        break;
+      case 15:  // LoanYoungSurplus 0x140FB33F0
+        for (uint32_t i = 0; i < plan.squad.size(); ++i)
+          if ((flags_of(i) & 0x20) && (flags_of(i) & 0x90)) sell(pr, plan, i, true);
+        break;
+      case 16:  // SaleOldSquad 0x140FB34C0
+        if (!plan.starters.empty() && average_age(plan, plan.starters) > 0x1D) {
+          pr.active = true;
+          int pushed = 0;
+          for (size_t j = plan.by_rating.size(); j > 0 && pushed < 3;) {
+            const uint32_t i = plan.by_rating[--j];
+            if (plan.squad[i].age < 0x1E || (flags_of(i) & 2)) continue;
+            sell(pr, plan, i, false);
+            ++pushed;
+          }
+        }
+        break;
+      default: issue("process id " + std::to_string(pr.id) + " is not ported"); break;
+    }
+  }
+
+  // slot 4 of ids 3..12: the criteria; each ends in FillPositionQuotas over its try table
+  bool criteria_layer(Proc& pr, const ClubPlan& plan) {
+    const uint8_t blo = band_lo(plan), bhi = band_hi(plan);
+    const auto quota_ranges = [&](auto lo_of, auto hi_of, size_t first) {
+      for (size_t i = first; i < 13; ++i)
+        if (pr.quota[i] != 0) range(i, lo_of(i), hi_of(i));
+    };
+    const int32_t* tries = t_.search.tries_l3.data();
+    switch (pr.id) {
+      case 3:  // QuotaTierBand 0x140FB1AF0
+        quota_ranges([&](size_t) { return clamp_lo(blo); }, [&](size_t) { return clamp_hi(bhi); }, 0);
+        ctx_.check_pos = true;
+        tries = t_.search.tries_l2.data();
+        break;
+      case 4:  // GoalkeeperTierBand 0x140FB1BB0
+        range(0, clamp_lo(blo), clamp_hi(bhi));
+        tries = t_.search.tries_l2.data();
+        break;
+      case 8:  // QuotaNearWeakest 0x140FB1F20
+        ctx_.age_lo = 0x0F;
+        ctx_.age_hi = 0x20;
+        quota_ranges([&](size_t i) { return clamp_lo(uint8_t(plan.low[i] - 5)); }, [&](size_t i) { return clamp_hi(plan.low[i]); }, 0);
+        tier_window(plan, 1, 2);
+        ctx_.plan_mask = 0x1F0;
+        break;
+      case 9:  // QuotaWeakestBand 0x140FB2030 (+0x6C4 is a dead store)
+        quota_ranges([&](size_t i) { return clamp_lo(uint8_t(plan.low[i] - 10)); }, [&](size_t i) { return clamp_hi(plan.low[i]); }, 0);
+        tier_window(plan, -1, 1);
+        ctx_.plan_mask = 6;
+        break;
+      case 10:  // QuotaAboveSquad 0x140FB1C20
+        quota_ranges([&](size_t) { return clamp_lo(uint8_t(plan.average - 5)); }, [&](size_t) { return clamp_hi(bhi); }, 0);
+        tier_window(plan, -1, 1);
+        ctx_.plan_mask = 6;
+        break;
+      case 11:  // QuotaYoungTierBand 0x140FB1D20 (positions 1..12)
+        ctx_.age_lo = 0x0F;
+        ctx_.age_hi = 0x1B;
+        quota_ranges([&](size_t) { return clamp_lo(blo); }, [&](size_t) { return clamp_hi(bhi); }, 1);
+        tier_window(plan, -2, -1);
+        tries = t_.search.tries_l3young.data();
+        break;
+      case 12: {  // FormationYoungHigh 0x140FB1E10
+        const uint8_t lo = clamp_lo(std::max<uint8_t>(0x41, blo)), hi = clamp_hi(bhi);
+        for (size_t i = 0; i < 13; ++i) { ctx_.lo[i] = int8_t(lo); ctx_.hi[i] = int8_t(hi); }
+        ctx_.age_lo = 0x0F;
+        ctx_.age_hi = 0x13;
+        uint32_t mask = 0;
+        for (size_t i = 0; i < 13; ++i) if (plan.starters_at[i] != 0) mask |= 1u << i;
+        ctx_.pos_mask = mask;
+        ctx_.check_pos = true;
+        tier_window(plan, -2, -1);
+        break;
+      }
+      default: issue("process id " + std::to_string(pr.id) + " has no criteria port"); return false;
+    }
+    fill_quotas(pr, tries, 3);
+    return true;
+  }
+
+  // PlayerSearch_Process_MarkSaleListed (0x140FB27A0)
+  void mark_sales(const Proc& pr, const ClubPlan& plan) {
+    if (!mw_) { issue("sale processes ran without a mutable World"); return; }
+    for (const auto& [p, loan] : pr.sales) {
+      ml::Player& pl = mw_->players[p];
+      if (pl.id30 == 0 || ml::is_club_icon(t_, plan.team, pl.id30)) continue;
+      const uint32_t bits = loan ? 0x40000u : 0x20000u;
+      pl.f148 |= bits;
+      pl.f14a |= bits >> 16;
+    }
+  }
+
+  void run_process(Proc& pr, const ClubPlan& plan, int set = 1) {  // PlayerSearch_Process_Run (0x140FB4C00)
     ctx_.reset();
-    if (pr.id == 1) quota_p1(pr, plan); else quota_p2(pr, plan);
+    if (set == 1) {
+      if (pr.id == 1) quota_p1(pr, plan); else quota_p2(pr, plan);
+    } else {
+      quota_layer(pr, plan);
+    }
     if (!pr.active) return;
-    if (pr.id == 1) criteria_p1(pr, plan); else criteria_p2(pr, plan);
-    score(pr, plan);
+    if (set >= 2 && is_sale(pr.id)) { mark_sales(pr, plan); return; }
+    if (set == 1) {
+      if (pr.id == 1) criteria_p1(pr, plan); else criteria_p2(pr, plan);
+    } else {
+      if (!criteria_layer(pr, plan)) return;  // fail closed: no unfiltered results
+    }
+    score(pr, plan, set);
     collect(pr, plan);
   }
 };
@@ -461,5 +751,17 @@ std::vector<uint32_t> search_pool(const ml::World& w, const std::vector<TeamSear
                                   const std::array<int8_t, 13>& hi) {
   return Search(w, team_fields, t, rng).pool_for(club, kind, lo, hi);
 }
+
+struct Searcher::Impl {
+  Search s;
+  Impl(ml::World& w, const std::vector<TeamSearchFields>& tf, const ml::MlTables& t, pes::competition::Xorshift128& rng) : s(w, tf, t, rng) { s.enable_marking(&w); }
+};
+Searcher::Searcher(ml::World& world, const std::vector<TeamSearchFields>& tf, const ml::MlTables& t, pes::competition::Xorshift128& rng)
+    : p_(std::make_unique<Impl>(world, tf, t, rng)) {}
+Searcher::~Searcher() = default;
+void Searcher::prepare() { p_->s.prepare(); }
+void Searcher::mark_used(uint32_t player) { p_->s.mark_used(player); }
+ClubSearch Searcher::layer_club(uint32_t handle, int set) { return p_->s.layer_club(handle, set); }
+const std::vector<std::string>& Searcher::issues() const { return p_->s.issues(); }
 
 }  // namespace pes::scout

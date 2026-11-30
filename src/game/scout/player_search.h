@@ -8,6 +8,8 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <string>
 #include <vector>
 
 #include "competition/league_order.h"
@@ -60,5 +62,28 @@ std::vector<ClubSearch> search_pass_clubs(const ml::World& w, const std::vector<
 std::vector<uint32_t> search_pool(const ml::World& w, const std::vector<TeamSearchFields>& team_fields, const ml::MlTables& t,
                                   pes::competition::Xorshift128& rng, uint32_t club, uint32_t kind, const std::array<int8_t, 13>& lo,
                                   const std::array<int8_t, 13>& hi);
+
+// The search state of one agent day, shared by the club pass and the layer pass (they use one index and its marks): the index as the pass
+// leaves it, the players already handed out (FUN_140F98D40) and, per layer club, Layer_Select (PlayerSearch_Layer_RunProcesses) over the
+// processes of the club's set. Sets 1 to 3 are ported (24 processes defined in the game; ids 1..16 here); set 4 adds an issue and does nothing.
+class Searcher {
+ public:
+  // `world` is the same object as `w`: the sale processes (MarkSaleListed) set Player +0x148 bits 17 and 18 on it.
+  Searcher(ml::World& world, const std::vector<TeamSearchFields>& team_fields, const ml::MlTables& t, pes::competition::Xorshift128& rng);
+  ~Searcher();
+  Searcher(const Searcher&) = delete;
+  Searcher& operator=(const Searcher&) = delete;
+  // Index_Rebuild, Index_Refresh and, on a window date, Index_RefreshIfDue's refresh: the index the layer pass starts from.
+  void prepare();
+  void mark_used(uint32_t player);
+  // Layer_Select for club `handle` with process set `set` (2..4): the results of its collecting processes in process order; the sale
+  // processes' players are marked on the World. Issues (unread branches met) accumulate in issues().
+  ClubSearch layer_club(uint32_t handle, int set);
+  const std::vector<std::string>& issues() const;
+
+ private:
+  struct Impl;
+  std::unique_ptr<Impl> p_;
+};
 
 }  // namespace pes::scout

@@ -6,13 +6,16 @@
 // fidelity: exact by reading on the paths a CPU buyer takes; each branch that needs an unread function (the user club as seller, the
 // window-status cases with unread calls, FUN_140F5D270's default plan entry) is reported in ClubPassReport::issues instead of guessed.
 #pragma once
+#include <array>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
 #include "competition/league_order.h"
 #include "ml/ml_day.h"
 #include "scout/player_search.h"
+#include "scout/search_layers.h"
 
 namespace pes::scout {
 
@@ -38,6 +41,7 @@ struct PassDeal {
   uint32_t contract_end = 0x0000FFFFu;  // the contract offer's end (none on a loan)
   int32_t wage = 0;
   int32_t fee = 0;
+  int plan_kind = 1;                    // the PlanTransfer kind the entry came with (club pass 1; layer sets: 2 for set 1, 1 for set 2, 0 for 3 and 4)
 };
 
 struct ClubPassReport {
@@ -57,6 +61,26 @@ ClubPassReport run_creation_club_pass(ml::World& w, const ClubPassInput& in, con
 // same ComAgent_SearchPassClubs and PlanTransfer, with no window-status gate. The deals are only planned (rep.deals, in queue order):
 // the agent's queue is flushed later in the day (ComAgent_DailyClubPass), after the layer passes have added theirs.
 ClubPassReport run_daily_club_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng);
+
+// One layer club of ComAgent_SearchPassLayers: the layer, the process set it runs and the club handle. `before` runs before its
+// Layer_Select (a test seeds the generator there), `after` once its results have gone through PlanTransfer.
+struct LayerClubEvent {
+  int layer = 0;
+  int set = 0;
+  uint32_t club = 0xFFFFFFFFu;
+};
+struct LayerPassHooks {
+  std::function<void(const LayerClubEvent&, pes::competition::Xorshift128&)> before;
+  std::function<void(const LayerClubEvent&, const std::vector<SearchResult>&, pes::competition::Xorshift128&)> after;
+};
+
+// ComAgent_SearchPassLayers (0x140F28240) on the day's World: the index as the club pass left it (`used` = the players its results
+// handed out), then for each of the four layers NextClubBatch (batch from `difficulty`, EditData +0x1789485) and, per club, Layer_Select
+// over the set's processes and ComAgent_PlanTransfer per result with the set's plan kind (set 1: 2, set 2: 1, sets 3 and 4: 0). The
+// sale processes mark players on `w`. Deals are only planned (rep.deals); set 4 is not ported (an issue; those clubs are skipped).
+ClubPassReport run_layer_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng,
+                              std::array<SearchLayer, 4>& layers, uint8_t difficulty, const std::vector<uint32_t>& used,
+                              const LayerPassHooks& hooks = {});
 
 // FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x1789480 = 0, +0x17B5788 = 0): today's calendar events
 // in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set. Cases that need an unread

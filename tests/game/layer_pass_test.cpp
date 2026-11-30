@@ -16,6 +16,8 @@
 #include "ml/ml_day.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/date.h"
+#include "scout/club_pass.h"
 #include "scout/club_plan.h"
 #include "scout/search_layers.h"
 
@@ -49,6 +51,7 @@ struct Log {
   std::array<LogLayer, 4> layers;
   std::array<uint32_t, 4> s_layers{}, s_end{};
   std::vector<LogClub> clubs;
+  std::vector<uint32_t> used;  // the club pass's results (R st=1): the players already handed out
 };
 
 std::array<uint32_t, 4> parse_s(const std::string& l) {
@@ -90,7 +93,11 @@ bool parse_log(const std::string& path, Log& g) {
   for (std::string l; std::getline(f, l);) {
     if (!l.empty() && l.back() == 13) l.pop_back();
     if (l.rfind("LAYERS ", 0) == 0) { in_layers = true; want_s_layers = true; continue; }
-    if (!in_layers) continue;
+    if (!in_layers) {
+      unsigned a1 = 0;
+      if (std::sscanf(l.c_str(), "R %*u st=1 e=%x", &a1) == 1 && l.rfind("R ", 0) == 0) g.used.push_back(a1);
+      continue;
+    }
     if (l.rfind("LAYERS_END", 0) == 0) { ended = true; want_s_end = true; mode = kNone; continue; }
     if (l.rfind("S ", 0) == 0) {
       if (want_s_layers) { g.s_layers = parse_s(l); want_s_layers = false; }
@@ -234,6 +241,54 @@ int main() {
     }
     std::printf("check 2 (plans): %zu of %zu equal\n", ok, log.clubs.size());
     CHECK(ok == log.clubs.size());
+  }
+
+  // ---- check 3: per club (sets 2 and 3), seeded with the C's logged S ----
+  {
+    const scout::ClubPassInput in = platform::load_club_pass_input(lay);
+    const uint32_t today = ml::make_date(2022, 7, 1);
+    w.date = today;
+    w.day = ml::day_of_year(today);
+    std::array<scout::SearchLayer, 4> layers;
+    for (int k = 0; k < 4; ++k) {
+      layers[size_t(k)].layer = k;
+      layers[size_t(k)].clubs = log.layers[size_t(k)].clubs;
+      layers[size_t(k)].cursor = log.layers[size_t(k)].cursor;
+      layers[size_t(k)].set = int(log.layers[size_t(k)].set);
+    }
+    competition::Xorshift128 rng;
+    rng.s = log.s_layers;
+    // Set 4 is out of scope: its clubs' logged results stand in for their marks (the players they handed out leave the index).
+    std::vector<uint32_t> used = log.used;
+    for (const LogClub& lc : log.clubs) if (lc.set == 4) for (const LogResult& r : lc.results) used.push_back(r.index);
+    size_t at = 0, ok = 0, tried = 0;
+    scout::LayerPassHooks hooks;
+    hooks.before = [&](const scout::LayerClubEvent&, competition::Xorshift128& g) {
+      if (at < log.clubs.size()) g.s = log.clubs[at].s;
+    };
+    hooks.after = [&](const scout::LayerClubEvent& ev, const std::vector<scout::SearchResult>& res, competition::Xorshift128& g) {
+      const LogClub& lc = log.clubs[at];
+      const std::array<uint32_t, 4>& want = at + 1 < log.clubs.size() ? log.clubs[at + 1].s : log.s_end;
+      ++at;
+      if (ev.set == 4) { std::printf("check 3: C%d (set 4, club %08x): skipped, set 4 is out of scope\n", lc.n, ev.club); return; }
+      ++tried;
+      std::string why;
+      if (res.size() != lc.results.size()) why = "result count ours " + std::to_string(res.size()) + " logged " + std::to_string(lc.results.size());
+      for (size_t i = 0; why.empty() && i < res.size(); ++i) {
+        const LogResult& r = lc.results[i];
+        if (res[i].player != r.index || res[i].process != r.process || res[i].kind != r.kind)
+          why = "result " + std::to_string(i) + " ours player " + std::to_string(res[i].player) + " process " + std::to_string(res[i].process) + " kind " +
+                std::to_string(res[i].kind) + ", logged player " + std::to_string(r.index) + " process " + std::to_string(r.process) + " kind " + std::to_string(r.kind);
+      }
+      if (why.empty() && g.s != want) why = "generator after the club differs";
+      if (why.empty()) ++ok;
+      std::printf("check 3: C%d set %d club %08x: %s%s%s\n", lc.n, ev.set, ev.club, why.empty() ? "pass" : "FAIL ", why.c_str(), "");
+    };
+    const scout::ClubPassReport rep = scout::run_layer_pass(w, in, t, rng, layers, difficulty, used, hooks);
+    for (const std::string& s : rep.issues) std::printf("issue: %s\n", s.c_str());
+    std::printf("check 3 (per club, sets 2 and 3): %zu of %zu equal; %zu clubs of set 4 not asserted\n", ok, tried, log.clubs.size() - tried);
+    CHECK(at == log.clubs.size());
+    CHECK(ok == tried && tried == 27);
   }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;

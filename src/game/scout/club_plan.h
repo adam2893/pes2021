@@ -39,6 +39,9 @@ struct ClubPlan {
   std::array<uint8_t, 13> low{};          // plan +0x195: the lowest starter rating per formation position (0x6D = none)
   uint8_t average = 0;             // plan +0x1A2
   std::vector<PlanEntry> squad;    // plan +8, squad order
+  // Plan +0x20: the starters (squad indices), by formation slot. shortcut: the order of the game's starter list (FUN_140F5E120) is read as the
+  // slot order; only ties between equal values in the layer processes' scans depend on it.
+  std::vector<uint32_t> starters;
   // FUN_140F5D7F0: indices into `squad` sorted by rating, highest first (the MSVC introsort, so equal ratings keep the game's order).
   std::vector<uint32_t> by_rating;
   // FUN_140F5D4F0: the 13 per-position lists (indices into `squad`, in by_rating order): a starter in the list of his formation position,

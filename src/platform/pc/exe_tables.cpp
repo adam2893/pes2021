@@ -352,7 +352,17 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       for (size_t i = 0; i < 20; ++i) t.search.tier_band[i] = uint8_t(band[i]);
       for (size_t i = 0; i < 10; ++i) t.search.tier_field_max[i] = uint8_t(cap[i]);
       for (size_t i = 0; i < 4; ++i) t.search.tries_l1[i] = int32_t(pe_u32(tries, i * 4));
-      t.search.player_loaded = true;
+      const std::string t2 = pe_read(exe, 0x1427FD440, 16), t3 = pe_read(exe, 0x1427FD450, 16), t3y = pe_read(exe, 0x1427FD460, 16),
+                        tc = pe_read(exe, 0x1427FD470, 24), ap = pe_read(exe, 0x1427FD688, 6);
+      if (t2.size() == 16 && t3.size() == 16 && t3y.size() == 16 && tc.size() == 24 && ap.size() == 6) {
+        for (size_t i = 0; i < 4; ++i) {
+          t.search.tries_l2[i] = int32_t(pe_u32(t2, i * 4));
+          t.search.tries_l3[i] = int32_t(pe_u32(t3, i * 4));
+          t.search.tries_l3young[i] = int32_t(pe_u32(t3y, i * 4));
+        }
+        for (size_t i = 0; i < 6; ++i) { t.search.tries_coin[i] = int32_t(pe_u32(tc, i * 4)); t.search.age_pairs[i] = uint8_t(ap[i]); }
+        t.search.player_loaded = true;
+      }
     }
   }
   t.roll = read_young_roll_table(exe);

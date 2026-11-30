@@ -286,6 +286,11 @@ struct SearchLayerTables {
   std::array<uint8_t, 20> tier_band{};
   std::array<uint8_t, 10> tier_field_max{};
   std::array<int32_t, 4> tries_l1{};
+  // The other try tables (scout/player_search.cpp; each holds three kinds then a zero, FillPositionQuotas is given 3): PlayerSearch_Tries_L2
+  // 0x1427FD440, _L3 0x1427FD450, _L3Young 0x1427FD460, and the set-4 coin table 0x1427FD470 (six kinds), and the age-band pairs 0x1427FD688.
+  std::array<int32_t, 4> tries_l2{}, tries_l3{}, tries_l3young{};
+  std::array<int32_t, 6> tries_coin{};
+  std::array<uint8_t, 6> age_pairs{};
   bool player_loaded = false;
 };
 

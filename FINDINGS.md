@@ -4428,3 +4428,9 @@ The Original Lineup steps, in the setup's order (`ml/start_type.h`, `ml/dev_pass
   - Confirmed (probe 69): `build_club_plan` equals the game's cached plan for all 30 clubs: tier, average, starters, lowest ratings and every squad entry. So the plans used that day were fresh.
   - Fix found by this check: plan entry +0x14 holds the position a non-starter covers, set by `ComAgent_ClubPlan_PlaceEntry` 0x140F5D030. The port had left it 13.
 - Open (T7b continues): processes of sets 2-4, try kinds 11-13 (the index's league-value flags 0x3800 and their SetKind), and `PlanTransfer` plan kinds 0 and 1. Their checks are per-club draws against the logged generator, the whole pass, and the listing bits against `edit69_layend.bin`.
+- **Stage 3, same day (confirmed, probe 69, `layer_pass` check 3):** process sets 2 and 3 (ids 3 to 16) are ported in `scout/player_search.cpp` (`Searcher::layer_club`). Each of the 27 set-2 and set-3 clubs was seeded with the generator logged at its `PlayerSearch_Layer_Select`. Every one is draw-exact: process ids, players and try kinds equal the game's `ComAgent_PlanTransfer` entries in order, and the generator after the club, including PlanTransfer's draws, equals the next logged state. 27 of 27.
+  - `ComAgent_PlanTransfer` 0x140F29A50 only stores the plan kind in the queue entry. It changes no decision and no draw, so plan kinds 0 and 1 reuse the club-pass port.
+  - The test applies the game's set-4 results (clubs 1 to 3) as index marks, because set 4 is not ported. Without them, 7 of the 15 set-3 clubs diverge by one pool entry.
+  - Not yet compared with the game: the sale listings, check 5 against `edit69_layend.bin`.
+  - Open: set 4 (ids 17 to 24) and try kinds 11 to 13.
+  - Gates t7b2: 107 of 107, metrics, log, state and steps equal to C6.

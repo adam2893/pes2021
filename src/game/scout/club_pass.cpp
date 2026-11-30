@@ -13,6 +13,7 @@
 #include "ml/regulation_queries.h"
 #include "ml/squad.h"
 #include "scout/club_plan.h"
+#include "scout/day_calendar.h"
 #include "team/rating.h"
 
 // Each float step rounds as the game's separate single-precision SSE instructions do.
@@ -36,7 +37,8 @@ bool before(uint32_t a, uint32_t b) { return ml::date_before(a, b); }
 class Pass {
  public:
   // creation: the slots as the creation fill left them; otherwise (an in-season day) the slots of today's season.
-  Pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, ClubPassReport& rep, bool creation) : w_(w), in_(in), t_(t), rep_(rep) {
+  Pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, ClubPassReport& rep, bool creation)
+      : w_(w), in_(in), t_(t), rep_(rep), cal_(w, creation, rep.issues) {
     if (in.teams.size() != w.teams.size()) throw std::invalid_argument("run_creation_club_pass: one TeamSearchFields per team record");
     if (in.players.size() != w.players.size()) throw std::invalid_argument("run_creation_club_pass: one PassPlayer per player record");
     today_ = w.date;
@@ -44,29 +46,10 @@ class Pass {
     user_ = u ? u->handle : kNoTeam;
     g_.resize(w.players.size());
     for (size_t i = 0; i < g_.size(); ++i) std::copy_n(w.dev[i].f.begin(), g_[i].size(), g_[i].begin());
-    // The day table's slots (type, date) as the creation fill left them: row r holds the date today + (r - today's row) mod 365. The World
-    // keeps the types of the current year only, so rows of the next year (an August start) are not known here.
-    if (creation) {
-      if (w.day != 0) issue("calendar rows of the next year are not held by the World (creation day is not day 0): calendar queries incomplete");
-      for (int r = 0; r < int(w.events.size()) && r < 365; ++r)
-        for (uint16_t ty : w.events[size_t(r)]) slots_.push_back({ty, add_days(today_, (r - w.day + 365) % 365)});
-      return;
-    }
-    // In season every row holds its slots for two seasons, today's among them (probes 42, 45, 48: the event 3, 5, 6, 8, 24 and 25 slots
-    // at the same rows in both). The queries only look inside the season of the date they are given, so today's season is built: row r
-    // (a 365-day year) dated in the season's first year from the season month on, else in the second. The World keeps the types of
-    // the current calendar year, taken to repeat in the other (probable: the same rows in both seasons of every dump read).
-    if (w_.season_month < 1 || w_.season_month > 12) { issue("the season month is not set: calendar queries not valid"); return; }
-    const int y0 = ml::date_year(today_) - (ml::date_month(today_) < w_.season_month ? 1 : 0);
-    for (int r = 0; r < int(w.events.size()) && r < 365; ++r) {
-      const uint32_t jan = ml::date_from_day_number(ml::day_number(ml::make_date(y0, 1, 1)) + r);
-      const uint32_t d = ml::date_month(jan) >= w_.season_month ? jan : ml::date_from_day_number(ml::day_number(ml::make_date(y0 + 1, 1, 1)) + r);
-      for (uint16_t ty : w.events[size_t(r)]) slots_.push_back({ty, d});
-    }
   }
 
   // ComAgent_SearchPassClubs's per-entry call (pass kind 1).
-  void plan_transfer(const SearchResult& e, pes::competition::Xorshift128& rng) {
+  void plan_transfer(const SearchResult& e, pes::competition::Xorshift128& rng, int plan_kind = 1) {
     ++rep_.planned;
     const uint32_t p = e.player, buyer = e.club;
     const uint32_t seller = seller_of(p);
@@ -80,6 +63,7 @@ class Pass {
     d.player = p;
     d.buyer = buyer;
     d.seller = seller;
+    d.plan_kind = plan_kind;
     if (transfer) d.fee = fee(p, buyer, seller, !contract);  // FUN_140F2A2B0
     if (contract) {                                           // FUN_140F2A020
       d.contract_end = contract_length(p, buyer, rng);
@@ -138,14 +122,13 @@ class Pass {
   }
 
  private:
-  struct Slot { int type; uint32_t date; };
   ml::World& w_;
   const ClubPassInput& in_;
   const ml::MlTables& t_;
   ClubPassReport& rep_;
   uint32_t today_ = kDateInvalid, user_ = kNoTeam;
   std::vector<std::array<int32_t, pes::team::kGetters>> g_;
-  std::vector<Slot> slots_;
+  DayCalendar cal_;
 
   const TeamSearchFields* fields(uint32_t handle) const {
     const ml::Team* tm = w_.team_of(handle);
@@ -154,28 +137,10 @@ class Pass {
   int age(uint32_t p) const { return w_.dev[p].f[0x2D] & 0xFF; }
   int rating(uint32_t p) const { return pes::team::position_rating(g_[p], t_.rating, 0xD, 2) & 0xFF; }  // code 0xD, condition 2
 
-  // ---- calendar queries over the day table (FUN_141576A20, FUN_141576FA0, FUN_141571AE0, FUN_14156F080 / FUN_14156F330) ----
-  // The ML season holding d: from the first of month M (+0x1789470) in y0 = d's year, less one when d's month is before M, to the day before
-  // the next one.
-  std::pair<uint32_t, uint32_t> season_of(uint32_t d) const {
-    const int m = w_.season_month;
-    const int y0 = ml::date_year(d) - (ml::date_month(d) < m ? 1 : 0);
-    return {ml::make_date(y0, m, 1), add_days(ml::make_date(y0 + 1, m, 1), -1)};
-  }
-  // An event of type `type` in d's season dated before d (strict) / on or before d.
-  bool event_by(int type, uint32_t d, bool inclusive) const {
-    const auto [lo, hi] = season_of(d);
-    for (const Slot& s : slots_) {
-      if (s.type != type || before(hi, s.date) || before(s.date, lo)) continue;
-      if (before(s.date, d) || (inclusive && s.date == d)) return true;
-    }
-    return false;
-  }
-  bool passed(int type, uint32_t d) const { return event_by(type, d, false); }   // FUN_141576A20
-  bool started(int type, uint32_t d) const { return event_by(type, d, true); }   // FUN_141576FA0
-  bool window_open(uint32_t d) const {                                            // FUN_141571AE0
-    return (started(3, d) && !passed(5, d)) || (started(6, d) && !passed(8, d));
-  }
+  // ---- calendar queries over the day table (scout/day_calendar.h; FUN_141571AE0, FUN_14156F080 / FUN_14156F330 below) ----
+  bool passed(int type, uint32_t d) const { return cal_.passed(type, d); }
+  bool started(int type, uint32_t d) const { return cal_.started(type, d); }
+  bool window_open(uint32_t d) const { return cal_.window_open(d); }
   uint32_t event_date(int type) {  // Date_FromMonthDay: the first day-table date of the event (month and day used)
     const auto it = w_.event_first.find(type);
     if (it == w_.event_first.end()) { issue("calendar event " + std::to_string(type) + " missing: club-pass dates not valid"); return ml::make_date(2020, 1, 1); }
@@ -429,6 +394,31 @@ ClubPassReport run_daily_club_pass(ml::World& w, const ClubPassInput& in, const 
   rep.searches = search_pass_clubs(w, in.teams, t, rng, [&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
     for (const SearchResult& e : cs.results) pass.plan_transfer(e, g);
   });
+  return rep;
+}
+
+ClubPassReport run_layer_pass(ml::World& w, const ClubPassInput& in, const ml::MlTables& t, pes::competition::Xorshift128& rng,
+                              std::array<SearchLayer, 4>& layers, uint8_t difficulty, const std::vector<uint32_t>& used,
+                              const LayerPassHooks& hooks) {
+  ClubPassReport rep;
+  rep.ran = true;
+  Pass pass(w, in, t, rep, false);
+  Searcher search(w, in.teams, t, rng);
+  search.prepare();
+  for (uint32_t p : used) search.mark_used(p);
+  for (SearchLayer& layer : layers) {
+    const ClubBatch batch = next_club_batch(layer, t.search, difficulty, rng);
+    const int plan_kind = batch.set == 1 ? 2 : batch.set == 2 ? 1 : 0;
+    for (uint32_t club : batch.clubs) {
+      const LayerClubEvent ev{layer.layer, batch.set, club};
+      if (hooks.before) hooks.before(ev, rng);
+      ClubSearch cs = search.layer_club(club, batch.set);
+      for (const SearchResult& e : cs.results) pass.plan_transfer(e, rng, plan_kind);
+      if (hooks.after) hooks.after(ev, cs.results, rng);
+      if (!cs.results.empty()) rep.searches.push_back(std::move(cs));
+    }
+  }
+  for (const std::string& s : search.issues()) pass.issue(s);
   return rep;
 }
 

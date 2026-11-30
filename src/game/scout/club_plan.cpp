@@ -94,6 +94,8 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
     if (e.age < 20) e.flags |= e.rating > 0x40 ? kYoungAbove : kYoung;
     if (e.flags > kSurplus) e.flags &= ~uint32_t(kSurplus);
   }
+  for (uint8_t s = 0; s < 11; ++s)
+    for (uint32_t i = 0; i < p.squad.size(); ++i) if (p.squad[i].slot == s) { p.starters.push_back(i); break; }
   for (uint32_t i = 0; i < p.squad.size(); ++i) p.by_rating.push_back(i);
   pes::competition::msvc_sort(p.by_rating, [&](uint32_t a, uint32_t b) { return p.squad[a].rating > p.squad[b].rating; });
   for (uint32_t i : p.by_rating) {

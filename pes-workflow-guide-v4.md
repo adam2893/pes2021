@@ -566,9 +566,11 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
 The order is S1b, S1c, S1d, S2, UI, ME (definitions in plan section 38; triage in plan section 39).
 
 S2, the architecture and quality audit, must cover the open items of `docs/engineering-audit-2026-11-18.md` sections 10.2-10.4, and also:
-- duplicated CMake compilation: the same sources are compiled into many test targets; use shared libraries or object libraries;
-- machine-specific defaults: absolute paths and PES_DATA / PES_PRIVATE defaults; the pesrecomp venv path;
-- headless build support: build and test without SDL, display or game data where possible, with game-data tests clearly marked skipped;
+- duplicated CMake compilation: audit the sources compiled repeatedly across build and test targets (e.g. `exe_tables.cpp`, `editdata.cpp` in most test targets); move genuinely shared code into suitably scoped static libraries;
+- CMake structure: split the monolithic `CMakeLists.txt` into subsystem-level definitions where that helps, with clear dependency boundaries; audit target dependencies, compile definitions, build configurations and redundant compilation;
+- machine-specific defaults: absolute paths and PES_DATA / PES_PRIVATE defaults; the pesrecomp venv path (`PESRECOMP_PY` and the scripts' defaults); use portable discovery with configurable overrides;
+- headless build support: build and test without SDL, display or game data where possible, with game-data tests clearly marked skipped; the simulation and verification targets must not depend on graphical or platform components they do not use;
+- the refactor keeps the optimised verification workflow (`build-opt` -O2 -g with assertions, ccache, `gates.sh` with saved-state and step-trace comparison, baseline provenance) and byte-identical results; the build stays simple for new contributors;
 - five-season idle-user verification: the audit with `PES_AUDIT_USER=idle` as a tracked run beside the CPU run;
 - machine-readable progress reporting: inventory and port status as data that the dashboard and reports read, not prose only;
 - `run_audit()` process-wide state, and one owner and one writer per persistent World component.

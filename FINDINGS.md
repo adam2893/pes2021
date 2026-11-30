@@ -4518,3 +4518,17 @@ What changed: the summer switch's exact regen block (youth intake, reset, keep o
   - Winter permanent moves: 202/243/178/204 (game ~258).
   - The winter under-signing is therefore not caused by the reset day. Not attributed.
 - Not modelled: the writer of the count (Retirement_PostPlayerLeaves suspected, not read), so our leavers all have count 0. The refused-offer path is also not modelled, as in the summer. A +0x164 that is valid but not a club's handle frees the record without a draw in ours. The summer still uses the club left, not +0x164 (regen_test exact on probe 48).
+
+## 2026-11-30: probe 70 (layer state across a load; big squads) and the summer regens' +0x164 rule (Track B, runtime and dumps; no code change)
+
+- **The layer lists are restored from the save (probable, probe 70).** From process start to the first `ComAgent_SearchPassLayers` 0x140F28240 of 1 July 2022, `PlayerSearch_Layer_BuildClubList` 0x140F9AB20 and `ComAgentComponent_RebuildPlayerSearch` 0x140F281C0 never ran. The four layers then equal probe 69's, taken in a separate session from the same save: sizes 33/70/180/271, cursors 27/6/153/228, sets 4/3/3/2 and the same club order. So loading restores lists, cursors and sets, and the T7d-2c load-rebuild guess is wrong. How the lists came to follow the ranks of 26 June 2022 is still not read.
+- **The game also gives results to 37-40-player clubs, but never adds a 41st player (observed, probe 70, 1-31 July 2022).**
+  - There were 264 Layer_Selects of plans with 37 or more squad entries.
+  - 31 `ComAgent_PlanTransfer` 0x140F29A50 entries went to 14 clubs that had 37 or more players on 1 July. 14 of them came from process 9 (0x140FB3740), and one went to the 40-player club.
+  - `Team_Squad_AddPlayer` 0x141571EC0 was never entered with a count of 40.
+  - So the T7d-2c hypothesis (plan flags for big squads) is refuted. Full squads are stopped between PlanTransfer and the add. Suspected: the offer check through `Team_SquadChangeAllowed` 0x140EE8380. This contradicts the T7d-2c reading that there is no squad check on the CPU execution path, so that path needs re-reading.
+- **Summer regens are kept at +0x164 too (probable, dumps; `private-reference/t7/scripts/summer164.py`).** Records reset at the switch (+0x174 non-zero before, 0 after):
+  - probe 42 (30 June to 1 July 2021): 363 kept where +0x164 equals the club left, 38 kept at +0x164 rather than the club left, 3 previously free records kept at +0x164, 131 freed;
+  - probe 48 (2022): 388, 54, 11 and 153;
+  - neither switch has a regen kept at the club left when that differs from +0x164.
+  - Our summer path (`youth_path` called with the club left) therefore places about 40-65 regens per switch at the wrong club, and it frees the previously free records that the game keeps. Correcting this moves C6, so it waits for user approval with a gate diff. `regen_test` compares the draws and the reset, not the destinations.

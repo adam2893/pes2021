@@ -134,6 +134,10 @@ Last updated: 2026-11-30, latest (B4: T7a-T7c, T7d-1..T7d-4 done; next: winter u
   count bits 29-30. Gates t7d4a option off: 107/107, equal C6. Option on (t7/audit5_t7d4a.tsv): winter free signings still 9-33 vs ~87,
   so the under-signing is not the reset day. Next for T7d: attribute the winter under-signing (the agents' 2-31 January passes vs probe 51's
   per-day deals: free signings 72 over 2-31 January, none on 2-6, 30, 31), then summer loans. Unread: count writer, refused-offer path.
+- Probe 70 done (2026-11-30; private-reference/probe70/notes.md; saves restored): layer lists restored from the save (no rebuild at
+  load); the game gives results to 37-40 squads but never adds at 40 (0 of 31 results) -> a squad check after PlanTransfer (offer check /
+  Team_SquadChangeAllowed suspected; re-read). Summer regens also kept at +0x164 (probes 42/48: 38/54 at +0x164 != club left, 3/11 free
+  records kept): correcting youth_path's summer keeper moves C6 -> ask the user (gate diff). Next: January run from edit51_2 vs run51.log.
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

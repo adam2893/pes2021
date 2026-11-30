@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-12-01 (B4: T7a-T7c, T7d-1..T7d-6 done, baseline C7; next: probe 73 at the VM, then B3 scout port offline). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-12-01 (B4: T7a-T7c, T7d-1..T7d-6 done; B3 scout step ported, not wired; baseline C7; next: probe 73 at the VM, then B7 offline). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -161,6 +161,9 @@ Last updated: 2026-12-01 (B4: T7a-T7c, T7d-1..T7d-6 done, baseline C7; next: pro
   - T7 cannot be finished offline: the residuals need probe 73, and promotion of the option needs user approval (gate diff vs C7).
 
 ## Next actions, in order
+0. (2026-12-01) B3 done offline: scout::scout_step exact on probe 66f (master f6713e3, gates b3 108/108 equal C7; FINDINGS "B3").
+   Wiring it into run_day needs the scout block + Agent plan at the audit start (probe 73 row 13) and user approval (moves C7).
+   Notes: private-reference/b3/{brief,notes}.md, porter scratch b3/porter/. Then: probe 73 at the VM; B7 (owner objectives) offline.
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).
 2. B3: the scout host port.
 3. B7: the owner objectives.

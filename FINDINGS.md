@@ -4603,3 +4603,23 @@ What changed: `PES_AUDIT_LAYERS=<probe log>` seeds the five-season audit's agent
   - What fills the map is unread, so the process still fails closed. **probable** (disassembly).
 - **Ported: the manager's club branch of a departure (read).** `TransferManager_OnPlayerLeaves` (0x140F153B0, move record type 5) and `TransferManager_OnContractExpired` (0x140F13730, type 4) call `MLTransfer_PostUserMove` (0x140F16FA0, message 0x10C0015) when the player's club was the manager's. Its handler drops the player's squad-meter entry for any type but 1. `ml::player_leaves` and `ml::contract_expires` (option on only) now erase the entry instead of raising an issue. Five-season metrics with the option on are unchanged. `TransferManager_ExecuteDeal_Mode0` (0x140F15770) also posts for both sides of a deal; `execute_deals` still skips manager-club deals as an issue, and none arose in the audit.
 - Open: late-July and January pass logs (VM queue row 13, probe 73 staged in `private-reference/probe73/`), the map behind process 23, a joiner's meter at the manager's club in season (FUN_140EF3DC0 inputs).
+
+## 2026-12-01: B3, ScoutComponent_Step ported to the host, exact on probe 66f (Track C; not wired into the daily step)
+
+What changed: `scout::scout_step` (src/game/scout/scout_step.{h,cpp}) reimplements `ScoutComponent_Step` (0x140F1E410), and `scout::tier_of` / `plan_flags_of` (club_plan) reimplement `ComAgent_ClubPlan_TierOf` (0x140EE1C40). `shuffle_msvc` became a template shared by the 4-byte and 8-byte MSVC shuffles. The platform layer loads and stores the scout records as bytes and reads the filter-row table from the exe. The `run_day` draw is unchanged (one Below(1000)); wiring the step in moves C7 and needs approval.
+
+- **`scout_step_test` (probe 66f, steps 1-3):** the generator words at return are equal; Next counts are 13/4/12 plus one Below(2) each; the three records at return are byte-equal (0 of 1,452 bytes differ). TierOf equals the logged value for every player asked: 14,581, 14,581 and 14,583 lines. **confirmed** on these paths (capture).
+- **Stated substitutions:** the tracked table is rebuilt from the log's IsTracked lines (membership only), and the test loads the captured Agent plan. `build_club_plan` equals that plan on steps 1 and 2; on step 3 it differs on 2 entries' flags, because the game's cached plan is stale (the cache is not modelled).
+- **Read corrections:** `ScoutComponent_SinceTeamDate` (0x140F1C4F0) never returns 0 (years since the date, or 1), so its "+0x160 is the user club" test always passes. Finance_Player_Value needs the stored age and rating bytes (+0x178 / +0x179), not the current ones.
+- **Fail-closed (issue strings):**
+  - the mode-byte != 0 branch (grading, the result shuffle, the single-result write);
+  - record mode 1 (component +0xE8 rating table, not in any dump);
+  - the no-result branch's news post and the EditData +0x1674D94 date write;
+  - the reserve-link branch of Player_BelongsToUserClub;
+  - an unknown filter row.
+- **Unverified (not exercised by 66f):**
+  - k was 1 in every step, so the code-list shuffle never drew;
+  - kinds 1 and 3-5 and result modes 1-3;
+  - the free-agent filter branch;
+  - the tracked-table append (read, not compared).
+- **Open for integration:** the scout block and the user club's Agent plan are not in EditData. The audit start needs them captured (VM queue row 13), and new careers need ScoutComponent_InitBlock.

@@ -167,6 +167,7 @@ function	OwnerObjective_Cond_OwnerInTopTwoOfGroup	0x140edb6c0	0x140edb6c0	40 53 
 function	OwnerObjective_Cond_TeamTag2Or3InWindow	0x140eddb40	0x140eddb40	40 53 57 48 83 EC 48 48 8B F9 32 DB
 function	OwnerObjective_Cond_TeamTag2_3Or5InWindow	0x140ede010	0x140ede010	40 53 56 48 83 EC 48 48 8B F1 48 8D 4C 24 68
 function	ComAgentComponent_BroadcastSlot18	0x140edf760	0x140edf760	40 57 48 83 EC 20 48 8B 41 78 48 8B F9 80 78 10 00
+function	ComAgentComponent_RegisterDayHook	0x140edf8f0	0x140edf8f0	48 85 D2 74 ?? 48 89 54 24 10 48 83 EC 28 48 83 E9 80
 function	ComAgentComponent_BroadcastSlot8	0x140edf970	0x140edf970	48 89 5C 24 08 57 48 83 EC 20 48 8B 99 80 00 00 00 48 8B F9 48 3B 99 88 00 00 00 74 ?? 0F 1F 00 48 8B 0B 48 8B 01 FF 50 08
 function	ComAgent_PlanFlagsOfPlayer	0x140ee1ac0	0x140ee1ac0	48 89 4C 24 08 55 48 8D AC 24 F0 FE FF FF
 function	ComAgent_ClubPlan_TierOf	0x140ee1c40	0x140ee1c40	48 83 EC 28 8B 05 ?? ?? ?? ?? 44 8B C0
@@ -216,6 +217,7 @@ function	ScoutComponent_InitBlock	0x140f1c8f0	0x140f1c8f0	48 89 5C 24 08 48 89 7
 function	ScoutComponent_CallerA	0x140f1db90	0x140f1db90	40 53 57 48 83 EC 28 48 8B D9 E8 ?? ?? ?? ??
 function	ScoutComponent_CallerB	0x140f1dc80	0x140f1dc80	40 53 56 48 83 EC 38 48 8B F1 E8 ?? ?? ?? ??
 function	ScoutComponent_Step	0x140f1e410	0x140f1e410	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 E0 FC FF FF 48 81 EC 20 04 00 00 48 C7 85 40 01 00 00 FE FF FF FF
+function	ComAgentComponent_DayHookB_Ctor	0x140f26610	0x140f26610	48 89 4C 24 08 57 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 48 89 5C 24 60 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 59 08 48 89 5C 24 58 48 8D 05 ?? ?? ?? ??
 function	ComAgentComponent_Ctor	0x140f267d0	0x140f267d0	48 89 4C 24 08 56 57 41 56 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 48 89 5C 24 70 48 89 6C 24 78 4C 8B F1
 function	PlayerSearch_Context_Reset	0x140f280b0	0x140f280b0	4C 8D 81 94 06 00 00 C7 81 90 06 00 00 0E 00 00 00
 function	ComAgentComponent_RebuildPlayerSearch	0x140f281c0	0x140f281c0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 48 8B 89 30 02 00 00
@@ -248,6 +250,7 @@ function	ComAgent_PostSingleDeal	0x140f30fa0	0x140f30fa0	48 8B C4 55 41 56 41 57
 function	MLSetup_Scouting_BuildSearch	0x140f31e80	0x140f31e80	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 48 81 C1 68 02 00 00
 function	MLSetup_Scouting_BuildSquadMix	0x140f31ef0	0x140f31ef0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00 48 C7 45 0F FE FF FF FF 48 89 9C 24 D0 00 00 00 E8 ?? ?? ?? ?? 4C 8B 70 48
 function	MLSetup_Scouting_MarkListedPlayers	0x140f32470	0x140f32470	40 55 56 41 56 41 57 48 83 EC 58 4C 8B F9
+function	ComAgent_DayHookB_Begin	0x140f32780	0x140f32780	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 58 48 8B D9 48 8D B9 F8 00 00 00
 function	ComAgent_MarkResaleOnWindowOpen	0x140f32960	0x140f32960	40 55 56 57 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 F8 FE FF FF FF
 function	MLMode_PendingEvents_Add	0x140f33090	0x140f33090	48 8B 89 30 02 00 00 48 89 54 24 10
 function	Vector_Regulation_PushBack	0x140f3ae90	0x140f3ae90	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 48 8B FA 48 8B 49 08 48 3B D1 73 ?? 48 8B 03 48 3B C2 77 ?? 48 2B F8 48 B8 75 6E AF 25 87 B8 CA 14
@@ -257,6 +260,8 @@ function	ContractStation_Step	0x140f51530	0x140f51530	48 85 D2 0F 84 ?? ?? ?? ??
 function	ContractStation_PostDeal_C	0x140f54df0	0x140f54df0	48 85 D2 0F 84 ?? ?? ?? ?? 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 78 FF FF FF
 function	ContractStation_PostMessage11	0x140f55960	0x140f55960	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 48 8B EC 48 83 EC 50
 function	ContractStation_HandleMessage	0x140f56090	0x140f56090	48 83 EC 28 4C 8B C9 48 85 D2 0F 84 ?? ?? ?? ??
+function	PlayerSearch_SaleObject_Score	0x140f56320	0x140f56320	48 83 EC 28 48 8B C1 48 8B 89 40 01 00 00
+function	PlayerRefMap_At	0x140f59f40	0x140f59f40	48 83 EC 28 48 8B 01 4C 8B D2 4C 8B C0 48 8B 48 08 80 79 19 00 75 ?? 44 0F B7 0A 0F 1F 44 00 00 0F B7 51 1C
 function	ComAgent_ClubPlan_PlaceEntry	0x140f5d030	0x140f5d030	48 85 D2 0F 84 ?? ?? ?? ?? 53 41 56 48 83 EC 48
 function	PlayerSearch_Process_ClearQuotas	0x140f5d1f0	0x140f5d1f0	48 8D 51 04 C6 01 00 45 33 D2 48 8D 42 38
 function	ComAgent_ClubPlan_ListAtPosition	0x140f5d4f0	0x140f5d4f0	41 56 41 57 48 83 EC 28 4C 8D 41 50
@@ -292,6 +297,7 @@ function	Match_FindLineupEntry	0x140f78a40	0x140f78a40	48 89 5C 24 08 44 8B 05 ?
 function	Finance_OnTransferMoneyA	0x140f7a710	0x140f7a710	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 50 48 48 81 C2 F4 CB 6E 01
 function	Finance_OnTransferMoneyB	0x140f7ada0	0x140f7ada0	40 53 48 83 EC 40 48 8B D9 E8 ?? ?? ?? ?? 48 8B 50 48
 function	MLSeason_RunSwitchEvents	0x140f80fd0	0x140f80fd0	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 8B D9 48 8D 3D ?? ?? ?? ?? 48 89 7C 24 48 48 8B CF E8 ?? ?? ?? ?? 90 E8 ?? ?? ?? ??
+function	ComAgentComponentBase_DayHookA_Ctor	0x140f91090	0x140f91090	48 89 4C 24 08 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 48 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 83 C1 08 E8 ?? ?? ?? ?? 90 33 FF 48 89 BB 88 00 00 00
 function	ComAgent_PostDeal_A	0x140f91a20	0x140f91a20	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0
 function	ComAgent_ProcessDeal	0x140f92090	0x140f92090	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 38 FF FF FF 48 81 EC C8 01 00 00 48 C7 45 50 FE FF FF FF
 function	ComAgent_PostDeal_B	0x140f92850	0x140f92850	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 80
@@ -1075,6 +1081,7 @@ site	ComAgent_PlanTransfer@AfterOfferCheck	0x140f29c87	0x140f29c87	0F B6 D8 48 8
 site	MLSetup_Scouting_BuildSquadMix@region	0x140f321a9	0x140f321a9	66 45 89 04 24 6B C2 64 33 D2 F7 F6
 site	MLSetup_Scouting_BuildSquadMix@age_share	0x140f323af	0x140f323af	41 88 85 57 06 00 00 48 8B 7D C7 48 8B 77 08
 site	MLSetup_Scouting_MarkListedPlayers@set_bit17	0x140f325a4	0x140f325a4	81 88 48 01 00 00 00 00 02 00 F6 C1 50
+site	ContractStation_PostMoveMessage@ret	0x140f556ec	0x140f556ec	48 8B 5C 24 20 48 8B 7C 24 28 48 3B DF
 site	Random_ShuffleMsvc@Next	0x140f621e5	0x140f621e5	8B C0 48 3B C6 77 ?? 49 8D 4C 24 FF
 site	PlayerEvent_Roll@Below10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
 site	PlayerEvent_Roll@Param	0x140f628d3	0x140f628d3	02 C3 48 8D 4C 24 28 88 46 1D E8 ?? ?? ?? ??

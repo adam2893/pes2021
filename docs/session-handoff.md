@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-11-30, latest (B4: T7a-T7c, T7d-1..T7d-4 done; next: winter under-signing under the option). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-11-30, latest (B4: T7a-T7c, T7d-1..T7d-5 done, baseline C7; next: the audit's layer start, see T7d-5 below). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -138,6 +138,17 @@ Last updated: 2026-11-30, latest (B4: T7a-T7c, T7d-1..T7d-4 done; next: winter u
   load); the game gives results to 37-40 squads but never adds at 40 (0 of 31 results) -> a squad check after PlanTransfer (offer check /
   Team_SquadChangeAllowed suspected; re-read). Summer regens also kept at +0x164 (probes 42/48: 38/54 at +0x164 != club left, 3/11 free
   records kept): correcting youth_path's summer keeper moves C6 -> ask the user (gate diff). Next: January run from edit51_2 vs run51.log.
+- T7d-5 + probe 71 (2026-11-30, master 7012ad1; FINDINGS "T7d-5" and "probe 71"; plan_t7d.md):
+  - A dumped World's layers start at cursor 0 / set 2 (run_agents_day shortcut, also the audit's start from probe38): this explains most
+    of the volume gap (pes_host research switches PES_ML_AGENTS / PES_ML_LAYERS / PES_ML_LAYER_PASSES).
+  - With the logged state the layer pass's volume equals the game's (src/tools/agents_diff on probe 71: accepted 37/35/20/45 vs 33/29/18/41).
+  - No execution-time squad re-check for CPU deals (0x140F30FA0 posts regardless); the plan-time squad_ok is the game's check.
+  - Open (next, in order): (1) the audit's layer start: the setup's layer construction at career creation (MLSetup_Scouting_BuildSearch,
+    scout_test exact on probe 65b) is the game's; the audit starts from a dump, so either capture/derive the state or start the agents'
+    audit from a constructed career; (2) the ~10% of moves outside the layer pass (user agent; free agents first rostered at team
+    index >= 557); (3) why our seeded July drifts below the game after ~22 July; (4) pool differences per entry (agents_diff: same
+    clubs/processes, different players; needs pass-entry dumps).
+  - Probes 70 and 71 done; saves restored. Unread: countdown writer (Retirement_PostPlayerLeaves), refused-offer path in YouthPath.
 
 ## Next actions, in order
 1. B4: resume from its worktree (fix the free-pool drift from the exe, then T10).

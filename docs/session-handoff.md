@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-12-01, later (probes 73 and 74 done, saves restored; B7 read and split; next: B7a step 1 per private-reference/b7/plan_b7a.md). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-12-01, latest (probes 73 and 74 done, saves restored; B7a step 1 done; next: B7a step 2 per private-reference/b7/plan_b7a.md). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -167,6 +167,11 @@ Last updated: 2026-12-01, later (probes 73 and 74 done, saves restored; B7 read 
   API, conditions class by class, dumps edit74_1..9 as ctest fixtures) and B7b (S1d: owner-meeting trigger/choice). Season ids 55..88
   still activate autonomously through the day step (ported in B7a); only the meeting is unsupported. Plan with acceptance:
   private-reference/b7/plan_b7a.md; per-class inputs b7/cond_inputs.tsv; notes b7/notes.md. Step 6 (wiring) moves C7: approval.
+- (2026-12-01, latest; master 8127fc3) B7a step 1 done: `World::objectives` (src/game/ml/objectives.h, full records) replaces
+  Finance::obj_state/obj_flag; gates b7a1 108/108, metrics/log/state/steps equal C7 (state hash keeps the old layout: shortcut until
+  step 6). Next: step 2 (cycle in src/game/ml, option off). Read already: tier rule (b7/notes.md: FUN_140EC2530, FUN_140ED7B70 =
+  reg +0x30C & 0x7F). Still unread for step 2: FUN_140ED6540's table (EditData +0x1819548, 200 x 0x38, value 0x2D), the Judge
+  prep slot 3 (0x140EBFBE0) and Request slot 3 (0x140EBF490), OwnerObjective_Cond_AlwaysTrueScan's use in FUN_140EC27A0.
 0. (2026-12-01) B3 done offline: scout::scout_step exact on probe 66f (master f6713e3, gates b3 108/108 equal C7; FINDINGS "B3").
    Wiring it into run_day needs the scout block + Agent plan at the audit start (probe 73 row 13) and user approval (moves C7).
    Notes: private-reference/b3/{brief,notes}.md, porter scratch b3/porter/. Then: probe 73 at the VM; B7 (owner objectives) offline.

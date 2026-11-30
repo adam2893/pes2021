@@ -34,6 +34,7 @@
 #include "team/rating.h"
 #include "team/youth_intake.h"
 #include "transfer/transfer_model.h"
+#include "scout/club_pass.h"
 
 namespace pes::ml {
 using detail::apply_deals;
@@ -146,7 +147,7 @@ double gauss12(Xorshift128& rng) { double s = 0; for (int i = 0; i < 12; ++i) s 
 // transfers up to 148,662 and the build from 148,665; the development (161,406) and the retiree reset come after it. The build's cup sort
 // reproduces 14 of 14 game lists only with the squads after the step's moves (13 of 14 with the loan returns alone, 10 of 14 with the squads
 // before the switch) and the ratings before the development (2 of 14 after it). confirmed (draw log and cup lists).
-SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng) {
+SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng, bool agent_transfers) {
   SwitchReport rep;
   const size_t n = w.players.size();
   std::vector<int32_t> club_of(n, -1);
@@ -194,8 +195,14 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
       roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
       club_of[idx] = -1;
     }
-  // 7. The other switch-day deals (28 club moves and 6 loans, behaviour model), in the place of the game's CPU transfers: after the
-  // renewals and the departures, before the build.
+  // 7. The CPU agents' 1 July work after the renewals and the departures, before the build (probe 48 day 180: agents' draws before the
+  // switch's development). Option off: the other switch-day deals of the behaviour model in their place.
+  if (agent_transfers) {
+    const auto a = pes::scout::run_agents_day(w, t, rng, w.date);
+    rep.deals = a.deals.size();
+    rep.agent_issues = a.issues;
+    return rep;
+  }
   auto tw = transfer_world(w, t);
   const auto switch_deals = pes::transfer::run_switch_day(tw, rng);
   store_budgets(w, tw);

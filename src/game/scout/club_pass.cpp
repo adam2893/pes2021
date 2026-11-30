@@ -432,4 +432,39 @@ ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competit
   return rep;
 }
 
+AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date) {
+  AgentDayReport rep;
+  if (!transfer_window_date(date)) return rep;
+  rep.ran = true;
+  const uint32_t saved_date = w.date;
+  const int saved_day = w.day;
+  w.date = date;
+  w.day = ml::day_of_year(date);
+  if (!w.agents.layers_built) {
+    // shortcut: the game builds the layers at the setup (construct_world does); a World loaded from a dump has none, so they are built
+    // here at first use from today's World. Upgrade when a capture of the agent's layer objects at the run's start exists.
+    w.agents.layers = build_search_layers(w, t.search, rng);
+    w.agents.layers_built = true;
+    add_issue(rep.issues, "search layers built at the first window day, not at the setup (World loaded from a dump)");
+  }
+  if (w.day >= 0 && size_t(w.day) < w.events.size())
+    for (uint16_t ty : w.events[size_t(w.day)]) rep.club_pass = rep.club_pass || ty == 3 || ty == 6;
+  std::vector<uint32_t> used;
+  if (rep.club_pass) {
+    ClubPassReport c = run_daily_club_pass(w, t, rng);
+    for (const ClubSearch& cs : c.searches) for (const SearchResult& e : cs.results) used.push_back(e.player);
+    rep.planned += c.planned;
+    rep.deals = std::move(c.deals);
+    for (const std::string& s : c.issues) add_issue(rep.issues, s);
+  }
+  ClubPassReport l = run_layer_pass(w, t, rng, w.agents.layers, w.agents.difficulty, used);
+  rep.planned += l.planned;
+  rep.deals.insert(rep.deals.end(), l.deals.begin(), l.deals.end());
+  for (const std::string& s : l.issues) add_issue(rep.issues, s);
+  execute_deals(w, t, rep.deals, rep.issues);
+  w.date = saved_date;
+  w.day = saved_day;
+  return rep;
+}
+
 }  // namespace pes::scout

@@ -33,6 +33,7 @@
 #include "team/rating.h"
 #include "team/youth_intake.h"
 #include "transfer/transfer_model.h"
+#include "scout/club_pass.h"
 
 namespace pes::ml {
 using detail::apply_deals;
@@ -107,7 +108,14 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
 }
 }  // namespace detail
 
-void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year) {
+// The CPU agents' day (MlOptions::agent_transfers): returns its deals, appends its issues.
+static size_t run_agents(World& w, const MlTables& t, Xorshift128& rng, uint32_t date, std::vector<std::string>& issues) {
+  const auto a = pes::scout::run_agents_day(w, t, rng, date);
+  for (const std::string& s : a.issues) if (std::find(issues.begin(), issues.end(), s) == issues.end()) issues.push_back(s);
+  return a.deals.size();
+}
+
+size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues) {
   const size_t n = w.players.size();
   auto is_club = [](const Team& tm) { return is_club_team(tm); };
   std::vector<int32_t> club_of(n, -1);
@@ -153,15 +161,18 @@ void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_ye
       if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k));  // same rule as the summer (not checked on a winter capture)
     }
   }
-  // 4. Moves: contracts stay as they were.
+  // 4. Moves. With agent_issues: the CPU agents' 1 January work (after the renewals, as in ComAgent_DailyWork).
+  if (agent_issues) return run_agents(w, t, rng, make_date(new_year, 1, 1), *agent_issues);
+  // The behaviour model's moves: contracts stay as they were.
   auto tw = transfer_world(w, t);
-  if (tw.clubs.size() < 2) return;
+  if (tw.clubs.size() < 2) return 0;
   const auto deals = pes::transfer::run_winter_day(tw, rng);
   store_budgets(w, tw);
   std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;
   for (const auto& d : deals) if (d.player < n && d.kind != pes::transfer::DealKind::Free) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
   apply_deals(w, t, deals, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
+  return deals.size();
 }
 
 // The 1 January step develops every player a second time with the season development's rule (ML_Player_SeasonDevelop 0x1412DD510), with the
@@ -260,8 +271,9 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
   return reset;
 }
 
-size_t run_winter_window_day(World& w, const MlTables& t, int january_day, Xorshift128& rng) {
+size_t run_winter_window_day(World& w, const MlTables& t, int january_day, Xorshift128& rng, std::vector<std::string>* agent_issues) {
   if (january_day == 2) winter_retirements(w, t, rng);
+  if (agent_issues) return run_agents(w, t, rng, make_date(int(w.date & 0xFFFF), 1, january_day), *agent_issues);
   auto tw = transfer_world(w, t);
   if (tw.clubs.size() < 2) return 0;
   const auto deals = pes::transfer::run_winter_window_day(tw, january_day, rng);

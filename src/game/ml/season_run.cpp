@@ -4,6 +4,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "scout/club_pass.h"
+
 namespace pes::ml {
 
 const char* run_stage_name(RunStage s) {
@@ -49,7 +51,12 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     // The summer window: one model day per calendar day the step passed, 2 July to 31 August (1 July runs after the switch).
     size_t deals = 0;
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
-    for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= now && d <= j + 61; ++d) deals += run_preseason_day(w, t, int(181 + (d - j)), rng);
+    for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= now && d <= j + 61; ++d) {
+      if (!opt.agent_transfers) { deals += run_preseason_day(w, t, int(181 + (d - j)), rng); continue; }
+      const auto a = pes::scout::run_agents_day(w, t, rng, date_from_day_number(d));
+      deals += a.deals.size();
+      for (const std::string& s : a.issues) if (std::find(day.agent_issues.begin(), day.agent_issues.end(), s) == day.agent_issues.end()) day.agent_issues.push_back(s);
+    }
     rep.preseason_deals += deals;
     {
       RunEvent e{RunStage::AfterStep, from, w.date};
@@ -59,7 +66,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     }
     if ((w.date >> 16 & 0xFF) == 7 && (w.date >> 24) == 1) {
       emit({RunStage::SeasonEnd, w.date, w.date});
-      SwitchReport sw = run_season_switch_pre(w, t, rng);
+      SwitchReport sw = run_season_switch_pre(w, t, rng, opt.agent_transfers);
       const auto keys = season_team_keys(w, t);  // the cup sort sees the squads after the step's moves, before the development
       {
         RunEvent e{RunStage::BeforeBuild, w.date, w.date};
@@ -81,7 +88,8 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
         e.build = &br;
         emit(e);
       }
-      const size_t first = run_preseason_day(w, t, 181, rng);  // 1 July is day index 181
+      // 1 July's agents ran inside run_season_switch_pre (MlOptions::agent_transfers); otherwise the model's first window day.
+      const size_t first = opt.agent_transfers ? sw.deals : run_preseason_day(w, t, 181, rng);  // 1 July is day index 181
       ++rep.switches;
       rep.preseason_deals += first;
       RunEvent e{RunStage::SeasonStart, w.date, w.date};

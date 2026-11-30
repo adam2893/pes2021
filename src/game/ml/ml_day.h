@@ -457,6 +457,9 @@ struct MlOptions {
   // The daily player-event roll (Block::Transfer). Null = the block draws nothing; set = the real roll with these hooks
   // for the state EditData does not hold (see player_event.h).
   const PlayerEventHooks* player_events = nullptr;
+  // T7d: the CPU agents' transfer chain (scout::run_agents_day: club pass, layer passes, flush) on every transfer-window day in the place
+  // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6).
+  bool agent_transfers = false;
 };
 
 struct BlockReport {
@@ -473,6 +476,8 @@ struct DayReport {
   size_t matches_played = 0;
   std::vector<uint32_t> user_matches_skipped;  // match records
   size_t weekly_hits = 0;                // players whose roll draw was below 100
+  size_t agent_deals = 0;                // MlOptions::agent_transfers: the agents' deals executed in the step (1 January and window days)
+  std::vector<std::string> agent_issues; // their unported branches met
   size_t dev_stepped = 0;
   size_t injuries = 0;                   // fatigue-injury roll hits
   size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)
@@ -589,13 +594,14 @@ struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0,
                     std::vector<uint32_t> left_ids;     // flagged club players that left as free state-4 records instead of being replaced
                     std::vector<uint8_t> on_loan_before;  // +0x14A bit 0 before the loan returns (the post-build part's morale rule)
                     std::vector<std::pair<uint32_t, int32_t>> departed;  // switch-day departures: record, club (team index) before it
-                    std::vector<uint8_t> summer_gate; };  // per record: Retirement_PostPlayerLeaves(1)'s IccEligible gate, before the build
+                    std::vector<uint8_t> summer_gate;  // per record: Retirement_PostPlayerLeaves(1)'s IccEligible gate, before the build
+                    std::vector<std::string> agent_issues; };  // MlOptions::agent_transfers: the agents' unported branches met
 
 // The game's order (correction C2, FINDINGS 2026-11-19; probe 48 draw log): run_season_switch_pre (loan returns, renewals, switch-day
 // deals), then the build (run_season_build with season_team_keys taken from the world at that point: the squads after the step's moves,
 // the ratings before the development), then run_season_switch_post (retirement, development, regens, finance). run_season_switch runs
 // the two parts without a build between them.
-SwitchReport run_season_switch_pre(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+SwitchReport run_season_switch_pre(World& w, const MlTables& t, pes::competition::Xorshift128& rng, bool agent_transfers = false);
 void run_season_switch_post(World& w, const MlTables& t, pes::competition::Xorshift128& rng, SwitchReport& rep,
                             const std::array<int, 2>* finance_draws = nullptr);
 SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::array<int, 2>* finance_draws = nullptr);
@@ -614,7 +620,10 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
 // One day of the winter window, 2 to 31 January (probe 51: the window is daily; 2 January first resets the winter leavers). Returns the number of deals.
-size_t run_winter_window_day(World& w, const MlTables& t, int january_day, pes::competition::Xorshift128& rng);
+// agent_issues non-null (MlOptions::agent_transfers): the CPU agents' day (scout::run_agents_day) instead of the model's deals; the
+// winter leavers' reset of 2 January runs either way. Returns the deals executed.
+size_t run_winter_window_day(World& w, const MlTables& t, int january_day, pes::competition::Xorshift128& rng,
+                             std::vector<std::string>* agent_issues = nullptr);
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
 
 }  // namespace pes::ml

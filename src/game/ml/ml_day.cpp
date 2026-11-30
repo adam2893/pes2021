@@ -300,7 +300,7 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
 }
 
 // The 1 January step's contract, retirement-flag and transfer pass (defined in winter_switch.cpp).
-void run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year);
+size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues);
 // The season development again on 1 January, after the ageing (defined in winter_switch.cpp).
 void winter_development(World& w, const MlTables& t, Xorshift128& rng);
 
@@ -677,7 +677,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 0 of 7,712 unused; bits cleared on 1,983 of 1,983). Code not found. probable.
   if (((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF) != (w.date & 0xFFFF)) {
     // Contracts, the retirement flag and the winter moves see the ages before the ageing.
-    block(Block::WinterSwitch, 0, [&] { run_winter_switch(w, t, rng, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF)); });
+    block(Block::WinterSwitch, 0, [&] {
+      R.agent_deals += run_winter_switch(w, t, rng, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF),
+                                         opt.agent_transfers ? &R.agent_issues : nullptr);
+    });
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
       if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
     block(Block::WinterDevelopment, 0, [&] { winter_development(w, t, rng); });
@@ -741,7 +744,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // run_winter_switch). The step that ends in January never skips a day of the window.
   for (int64_t d = day_number(old_date) + 1; d <= day_number(w.date); ++d) {
     const uint32_t dd = date_from_day_number(d);
-    if ((dd >> 16 & 0xFF) == 1 && (dd >> 24) >= 2) block(Block::WinterWindow, dd >> 24, [&] { run_winter_window_day(w, t, int(dd >> 24), rng); });
+    if ((dd >> 16 & 0xFF) == 1 && (dd >> 24) >= 2) block(Block::WinterWindow, dd >> 24, [&] { R.agent_deals += run_winter_window_day(w, t, int(dd >> 24), rng, opt.agent_transfers ? &R.agent_issues : nullptr); });
   }
   // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the

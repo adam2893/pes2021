@@ -770,6 +770,12 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   state_out("start", w, rng);
   MlOptions opt;
   opt.sim_user_matches = true;
+  opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
+  if (opt.agent_transfers) mput("run.agents", "1");
+  std::vector<std::string> agent_issues;  // every distinct issue the agents' chain met, printed at the end
+  auto note_issues = [&](const std::vector<std::string>& v) {
+    for (const std::string& s : v) if (std::find(agent_issues.begin(), agent_issues.end(), s) == agent_issues.end()) agent_issues.push_back(s);
+  };
 
   const int start_year = int(w.date & 0xFFFF);
   int switches_done = 0;
@@ -916,6 +922,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         const SwitchReport& sw = *e.sw;
         std::printf("[switch %d] retired %zu, renewed %zu, loans returned %zu, regens placed %zu, left as free %zu, developed %zu, deals %zu\n", year, sw.retired,
                     sw.renewed, sw.loans_returned, sw.regens_placed, sw.left_ids.size(), sw.developed, sw.deals);
+        note_issues(sw.agent_issues);
         const std::string bp = "S" + std::to_string(year);
         mput(bp + ".switch.retired", sw.retired); mput(bp + ".switch.renewed", sw.renewed); mput(bp + ".switch.loans_returned", sw.loans_returned);
         mput(bp + ".switch.regens_placed", sw.regens_placed); mput(bp + ".switch.left_as_free", sw.left_ids.size()); mput(bp + ".switch.developed", sw.developed);
@@ -1045,6 +1052,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
       }
       case RunStage::AfterStep: {
         preseason_deals += e.preseason_deals;
+        if (e.day) note_issues(e.day->agent_issues);
         g_ledger.step(w);
         const int64_t today = day_number(e.step_from);
         // Checkpoints (first step at or after the date).
@@ -1126,6 +1134,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   }
   (void)pre_deal_date;
   if (aborted) std::printf("\nRUN STOPPED: %s\n", abort_reason.c_str());
+  for (const std::string& s : agent_issues) std::printf("agents issue: %s\n", s.c_str());
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());

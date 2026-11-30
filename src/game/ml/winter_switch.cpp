@@ -241,7 +241,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       }
     }
     if (to != 0xFFFFFFFFu) {
-      roster_add(w, w.teams[to], idx);
+      roster_add(w, w.teams[to], idx, t.rating);
       p.club164 = w.teams[to].handle;  // as the switch's regens (probe 45 to 46: 411 of 474)
       p.contract_year = w.year + 1 + int(rng.below(3));
       p.contract_month = club_contract_month(w, to);  // probe 51: 406 of the 435 regens placed on 1 January 2023 have a month-1 contract

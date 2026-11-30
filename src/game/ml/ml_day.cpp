@@ -1,6 +1,7 @@
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
+#include "ml/career_formations.h"
 #include "transfer/squad_need.h"
 
 #include <algorithm>
@@ -160,22 +161,43 @@ pes::match::SimTeam sim_team(const World& w, const Team& t) {
   return s;
 }
 
+namespace {
+// Team_AutoSelectLineup mode 1 (cap 0x17, Lineup_Context_Init) on the team's current slot map, then Lineup_FinaliseA's captain.
+void repair_current_map(const World& w, Team& t, const pes::team::RatingTables& rating) {
+  std::array<int, 40> map;
+  for (size_t h = 0; h < 40; ++h) map[h] = t.slots[h] == squad_detail::kEmpty ? -1 : int(t.slots[h]);
+  const auto sim = sim_team(w, t);
+  const auto s = pes::match::repair_lineup_slots(sim, rating, map, 0x17);
+  for (size_t h = 0; h < 40; ++h) t.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
+  const int c = pes::match::lineup_captain(sim, s, t.captain == squad_detail::kEmpty ? -1 : int(t.captain));
+  t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
+}
+}  // namespace
+
 bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {
   const auto it = std::find(t.roster.begin(), t.roster.end(), player);
   if (it == t.roster.end()) return false;
   const size_t k = size_t(it - t.roster.begin());
   t.roster.erase(it);
   squad_detail::renumber_after_removal(t, k);
-  if (t.roster.size() > 10) {
-    std::array<int, 40> map;
-    for (size_t h = 0; h < 40; ++h) map[h] = t.slots[h] == squad_detail::kEmpty ? -1 : int(t.slots[h]);
-    const auto sim = sim_team(w, t);
-    const auto s = pes::match::repair_lineup_slots(sim, rating, map, 0x17);
-    for (size_t h = 0; h < 40; ++h) t.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
-    const int c = pes::match::lineup_captain(sim, s, t.captain == squad_detail::kEmpty ? -1 : int(t.captain));
-    t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
-  }
+  if (t.roster.size() > 10) repair_current_map(w, t, rating);
   return true;
+}
+
+void add_and_rebuild(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {
+  const auto kept = t.slots;
+  roster_add(t, player);
+  const Team* m = detail::manager_team(w);
+  const bool manager = m && m->handle == t.handle;
+  // The game's add writes no slot byte. For the manager's club the kept map goes to the mode 1 repair.
+  // shortcut: a CPU club of 10 or fewer players keeps the slot roster_add gives the new player (the game leaves the map as it was);
+  // upgrade when a capture shows a club of 10 or fewer gaining a player.
+  if (manager) t.slots = kept;
+  if (t.roster.size() <= 10) return;
+  // Context mode: the manager's club, formation +0x257 (1 when 0); every other team, 3.
+  // shortcut: +0x257 is taken as 0 (mode 1): 0 on every team at Run entry and through creation (probes 52, 57, 58, 60); no in-season writer read.
+  if (manager) repair_current_map(w, t, rating);
+  else rebuild_team_lineup(w, t, rating, 0x17);
 }
 
 namespace {

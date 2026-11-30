@@ -460,6 +460,11 @@ set_tests_properties(audit_five_seasons PROPERTIES SKIP_RETURN_CODE 77 LABELS au
 add_test(NAME audit_idle_one_season COMMAND ml_audit_test)
 set_tests_properties(audit_idle_one_season PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000 ENVIRONMENT "PES_AUDIT_USER=idle;PES_AUDIT_SEASONS=1")
 # Preseason deal records on a non-2021 season (loans, contracts, free signings; skips without PES_DATA / PES_PRIVATE).
+add_executable(squad_add_capture_test tests/game/squad_add_capture_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+target_include_directories(squad_add_capture_test PRIVATE src/platform)
+target_link_libraries(squad_add_capture_test PRIVATE pes_game pes_engine)
+add_test(NAME squad_add_capture COMMAND squad_add_capture_test)
+set_tests_properties(squad_add_capture PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(ml_deals_test tests/game/ml_deals_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
 target_include_directories(ml_deals_test PRIVATE src/platform)
 target_link_libraries(ml_deals_test PRIVATE pes_game pes_engine)

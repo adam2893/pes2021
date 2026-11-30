@@ -309,7 +309,7 @@ int main() {
         World w = A0;
         roster_remove(w, w.teams[club_of[b]], b, tab.rating);
         roster_remove(w, w.teams[K], a, tab.rating);
-        roster_add(w, w.teams[K], b);
+        roster_add(w, w.teams[K], b, tab.rating);
         CHECK(w.teams[K].roster.size() == A0.teams[K].roster.size());  // the case the old count test could not tell apart
         CHECK(club_plan_tiers(w, tab, K).size() == w.teams[K].roster.size());
         pes::competition::Xorshift128 r1{};

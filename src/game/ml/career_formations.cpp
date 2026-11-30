@@ -61,11 +61,6 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
     for (size_t k = 0; k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);
     rep.last_step[size_t(&t - work.data())] = FormationReport::kLoad;
   }
-  // Lineup_FinaliseA after a lineup select: the captain on the new map.
-  auto finalise_captain = [&](Team& t, const pes::match::SimTeam& sim, const std::array<int, 40>& s) {
-    const int c = pes::match::lineup_captain(sim, s, t.captain == squad_detail::kEmpty ? -1 : int(t.captain));
-    t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
-  };
   // Team_AutoSelectLineup mode 3, all 40 slots: the XI search and Lineup_AssignB's bench (match::auto_lineup_slots). `cap` is the
   // lineup context's byte +8: 7 in MLSetup_RebuildLineupsByKind, 0x17 (Lineup_Context_Init) in Team_Squad_AddPlayer.
   auto rebuild = [&](Team& t, int cap) { rebuild_team_lineup(w, t, in.rating, cap); };
@@ -88,25 +83,8 @@ FormationReport build_creation_formations(World& w, const FormationInput& in) {
       if (!is_club_team(t) || (t.handle >> 14) == owner) continue;
       if (repair_remove(t, x->second)) { rep.last_step[size_t(&t - work.data())] = FormationReport::kRepair; break; }
     }
-    // Team_Squad_AddPlayer: append (no slot byte written), then with more than 10 players Team_AutoSelectLineup, mode 1 on the kept map
-    // for the user's team (formation +0x257: 0 on every team at Run entry and through creation in probes 52, 57, 58 and 60, the team
-    // loader does not write it, so the zeroed record's 0; 0 means mode 1), mode 3 for the others.
-    Team& add = work[o->second];
-    const auto kept = add.slots;
-    roster_add(add, x->second);
-    if (add.user) {
-      add.slots = kept;
-      if (add.roster.size() > 10) {
-        std::array<int, 40> map;
-        for (size_t h = 0; h < 40; ++h) map[h] = kept[h] == squad_detail::kEmpty ? -1 : int(kept[h]);
-        const auto sim = sim_team(w, add);
-        const auto s = pes::match::repair_lineup_slots(sim, in.rating, map, 0x17);
-        for (size_t h = 0; h < 40; ++h) add.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
-        finalise_captain(add, sim, s);
-      }
-    } else if (add.roster.size() > 10) {
-      rebuild(add, 0x17);
-    }
+    // Team_Squad_AddPlayer (add_and_rebuild): mode 1 on the kept map for the manager's club, the mode 3 rebuild for the others.
+    add_and_rebuild(w, work[o->second], x->second, in.rating);
     rep.last_step[o->second] = FormationReport::kAddRebuild;
     ++rep.returns;
   }

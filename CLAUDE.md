@@ -54,7 +54,7 @@ Rules:
 - **Bulk data goes through local scripts**: dump comparison, log filtering, oracle runs, disassembly scans and usage accounting. Scripts write their full results to `private-reference/`, and only a summary of 20 lines or fewer comes into context. Never print whole logs, decompiles or dumps.
 - **Reuse before re-reading.** Read FINDINGS, decompiles and disassembly by `grep` for the entry needed. Keep per-investigation notes in `private-reference/<area>/notes.md` so a later session reads the note, not the sources again.
 - **No recurring cron wake-ups.** Long jobs carry their own `timeout` and report through the background-task notification. Check stalls when a notification or the user brings the session back, not on a timer.
-- **Keep the main context small.** Start a fresh session from `docs/session-handoff.md` at a phase boundary or when the context passes about 250 k tokens, rather than carrying a long session on.
+- **Keep the main context small.** Start a fresh session from `docs/session-handoff.md` at a phase boundary or when the context passes about 400 k tokens, rather than carrying a long session on (user decision 2026-11-30, raised from 250 k: more work per session, still below the 475 k median of 2026-11-29).
 - **Gates:** focused tests while developing; the full ctest and five-season audit once per integration (merge), not per edit.
 
 ## Reporting (guide section 17)
@@ -129,7 +129,7 @@ The long-term objective is an accurate, portable reconstruction of PES 2021 that
 
 - The primary agent performs work directly by default. Delegate only when a narrowly scoped task offers a clear efficiency or independent verification benefit.
 - The efficiency rules take precedence over the subagent routing table. Never use forked agents.
-- Target a main-session context below 150k tokens where practical. Prepare a handoff as context approaches 250k tokens.
+- Target a main-session context below 250k tokens where practical. Prepare a handoff as context approaches 400k tokens.
 - Do not restart unnecessarily during a short, bounded investigation.
 - Parallel local computation is permitted within hardware limits; parallel AI reasoning is restricted.
 - Use programmatic analysis for bulk data and retain detailed results on disk. Expand beyond summaries only when necessary to establish correctness.

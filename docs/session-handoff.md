@@ -39,6 +39,17 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 2. B7a residuals by evidence (port by class family): Derby/Rival ids 15-20 (seen active in captures: 16, 17), then 13 (Cwc), 39, 41, 45, 86, then the rest (cond_inputs.tsv). Manager history entries (+0x2B8) and +0x1824474 counters of 0x14132E2A0 are not modelled.
 3. Then the re-ordered roadmap (audit 3.1): B1, save/load + `run_audit()`, B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
 
+## 3a. User decisions 2026-12-01 (after C9)
+
+- Raw addresses: allowed as provenance in comments, docs, RE tools and probe scripts; production code must not depend on them (CLAUDE.md amended).
+- AS3 runtime scoping starts before S2, bounded and sequential (task switching, never displacing the critical path): required AVM2 instruction coverage, native bindings, event handling, object lifecycle, AFP integration. No wholesale runtime implementation. Output: one scoping note under `private-reference/ui/`.
+- Critical engineering requirements stay: native save format; `run_audit()` process-wide state.
+- The idle-user audit failures (exit 4: roster below 11/18, owner field, dup 12c) must be resolved before playable Master League acceptance; pre-existing is not acceptable.
+- Before prioritising the unmodelled manager history (+0x2B8) and +0x1824474 counters: find their consumers (fidelity triage, guide 18.5).
+- Objective conditions: keep "static read" separate from "empirically verified" (FINDINGS and code comments say which).
+- Push wrapper: fix its false "failed to push" when convenient.
+- ME: feasibility not established until the per-frame match update is located; keep the spike open.
+
 ## 4. Other open work (not active)
 
 - **T7 (CPU agents, `MlOptions::agent_transfers`, default off):** T7a-c done, T7d partial. Probe 73: seeded per pass our layer pass gives the game's volume; the late-July gap is state drift in our run. Promotion of the option needs a gate diff and user approval (user 2026-11-30: no promotion yet). Plan and status: `private-reference/t7/plan_t7d.md`. Unread: countdown writer (Retirement_PostPlayerLeaves), refused-offer path in YouthPath, process 23 map (fails closed), user-club deals on 1 July.

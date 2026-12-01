@@ -4736,6 +4736,7 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 | Ids | Classes | Status |
 |---|---|---|
 | 4, 5, 6, 14, 55, 87 | ScDomestic/LgScWin, ScUefa/UefaScWin, Lg1stFixture(Win), ICCStart/ICCWin, LeagueWin, SSCompeChamp | empirical (probes 43, 74, 40; 284-dump scan) |
+| 13 | Cwc / CwcWin (block kind 1; reg 1 complete and its knockout winner) | empirical (probes 45, 51: activation 16 Dec, achieved 19 Dec; added on branch b7a-cwc) |
 | 26..30 | Lg4..Lg24Wins + NextLgWin | empirical (activations and results in probes 38, 39, 42, 43, 45, 46, 51) |
 | 31..34 | Lg29..Lg44Wins | static read (same template as 26..30) |
 | 21..25 | Lg3Lose*, Lg6Lose* + NextLgWin | static read (rank bands checked on dump 40 against an independent rank) |

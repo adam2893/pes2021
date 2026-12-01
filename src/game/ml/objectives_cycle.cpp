@@ -217,6 +217,18 @@ void request_ss_compe_champ(const ObjectiveContext& c, RequestResult& res, uint3
   if (reg != 0xFFFF) request_complete_winner(c, res, reg, knockout_winner);
 }
 
+// OwnerEventListTaskJudge::Cwc (0x140ED7D30, id 13): the block's kind is 1 (the club world cup); takes the block's regulation.
+void judge_cwc(const ObjectiveContext& c, JudgeResult& out) {
+  if (block_kind(c) != 1) return;
+  out.fires = true;
+  out.reg = uint16_t(c.match.reg);
+}
+// OwnerEventListTaskRequest::CwcWin (0x140ED7D80): the block's kind is 1 and regulation 1 complete; achieved when its knockout winner is
+// the managed club (raw handle compare), else failed.
+void request_cwc_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  if (block_kind(c) == 1) request_complete_winner(c, res, 1, knockout_winner);
+}
+
 // ---- Derby and rival tasks (ids 15..20; read 2026-12-01 from the decompiles in private-reference/b7/decomp; static read, no capture
 // decides one yet) ----
 
@@ -381,6 +393,8 @@ ObjectiveClasses build_classes() {
   JudgeFn wins[] = {judge_lg_wins<4>,  judge_lg_wins<9>,  judge_lg_wins<14>, judge_lg_wins<19>, judge_lg_wins<24>,
                     judge_lg_wins<29>, judge_lg_wins<34>, judge_lg_wins<39>, judge_lg_wins<44>};
   for (int k = 0; k < 9; ++k) c.judge[size_t(26 + k)].judge = wins[k];  // Lg4Wins .. Lg44Wins
+  c.judge[13].judge = judge_cwc;
+  c.request[13].request = request_cwc_win;
   c.judge[15].judge = judge_derby_rival<false, 0>;  // DerbyUpper
   c.judge[16].judge = judge_derby_rival<false, 1>;  // DerbyMid
   c.judge[17].judge = judge_derby_rival<false, 2>;  // DerbyLower

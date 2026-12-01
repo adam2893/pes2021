@@ -20,9 +20,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 1. Current state
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
-- **Baseline: C8** (2026-12-01, user approved: objective cycle on by default, objectives and management in the state hash; FINDINGS "Baseline C8", gate diff `private-reference/b7/b7a_gate_diff.md`). C7 before it (2026-11-30). Anything that moves C7 needs the gate diff, earliest-divergence attribution and user approval.
+- **Baseline: C8** (2026-12-01, user approved: objective cycle on by default, objectives and management in the state hash; FINDINGS "Baseline C8", gate diff `private-reference/b7/b7a_gate_diff.md`). C7 before it (2026-11-30). Anything that moves C8 needs the gate diff, earliest-divergence attribution and user approval.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c8** (`BASE=${4:-c8}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
-- **Last verification:** gates b7a4 on f37a691: build 0, ctest 110/110 passed (none skipped in the main tree), audit exit 0, metrics/log/state/steps equal C7. `check_names`: 1246 cited, 0 gaps.
+- **Last verification:** gates c8 on 6689f34's tree: build 0, ctest 111/111 (none skipped in the main tree), audit exit 0; metrics, log and steps equal C7; state = C8 by definition. `check_names` 0 gaps.
 - **Rules of thumb:** never build in `build-opt` while gates run there (it pollutes the run); run `src/tools/rebuild_names.sh` before gates when FINDINGS or seeds changed (else `names_cover_findings` fails); the push wrapper prints "remote rejected" after a successful push, so verify with `git ls-remote origin master`.
 
 ## 2. Active work: B7a (owner objectives), plan `private-reference/b7/plan_b7a.md`, notes `private-reference/b7/notes.md`

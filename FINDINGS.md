@@ -4766,3 +4766,7 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 - **Gate diff** (`private-reference/b7/b7m_gate_diff.md`): metrics, log and step trace equal C11; state differs only in `objectives` from S2020.end.
 - **Not done:** ids 39 (Judge), 46..54; `Competition_Standings_Get` of 0xFFFF (reported unsupported); type-2/5 `IsSingleLegRound` recursion.
 
+## 2026-12-01: Baseline C12 (user approval 2026-12-01): owner objectives 41..45 and 8..12, two-leg tie outcome, block leg word
+
+- Merged `b7a-middle` (5449a01, fast-forward). Gates b7m2 against C11: build 0, ctest 111/111, audit 0; metrics, log and step trace equal; state differs only in `objectives` from S2020.end (ids 41 and 45 each season). Gate diff `private-reference/b7/b7m_gate_diff.md`; `gates.sh` defaults to c12 (files `*_c12.*` = the b7m2 run).
+

@@ -20,8 +20,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 1. Current state
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
-- **Baseline: C11** (2026-12-01, user approved: Cwc id 13; FINDINGS "Baseline C11"). C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C11 needs the gate diff, earliest-divergence attribution and user approval.
-- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c11** (`BASE=${4:-c11}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
+- **Baseline: C12** (2026-12-01, user approved: objectives 41..45, 8..12, two-leg tie outcome; FINDINGS "Baseline C12"). C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C12 needs the gate diff, earliest-divergence attribution and user approval.
+- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c12** (`BASE=${4:-c12}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
 - **Last verification:** gates b7c = C11 on 5976276's tree (ctest 110/111 + names 1/1 after rebuild, audit 0). gates b7d = C10 on 511ba56. Before it: gates b7s2 = C9 on 4a3466b's tree: build 0, ctest 111/111, audit exit 0; metrics, log and steps equal C8. `check_names` 0 gaps. The idle-user audit (`PES_AUDIT_USER=idle`) exits 4 on C8 and C9 alike (pre-existing roster/owner-field invariants; an S2 item).
 - **Rules of thumb:** never build in `build-opt` while gates run there (it pollutes the run); run `src/tools/rebuild_names.sh` before gates when FINDINGS or seeds changed (else `names_cover_findings` fails); do not push by hand after a commit: `.git/hooks/post-commit` already pushes HEAD in the background (log `logs/autopush.log`); a manual push races it and fails with "cannot lock ref ... is at <new> but expected <old>" although the commit is on the remote (cause of the old false failures, found 2026-12-01). Verify with `git ls-remote origin <branch>`; push by hand only to retry a failed autopush.
 
@@ -33,13 +33,13 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - **Streaks (C9, 4a3466b):** `World::streaks` from 0x14132E2A0; Judges Lg4..44Wins (26-34), Lg3/6Lose (21-25, static read only), Request NextLgWin (21-34). 0 mismatches over 120 dump pairs of 8 probes (`private-reference/b7/diag_streaks*`).
 - **Not done:** about 95 classes (unsupported, reported); 0x14132E2A0's work after EvaluateMatchTasks; two-leg `team_match_outcome`; type-6 `regulation_complete`; `OwnerObjective_CounterRewrite` (0x140EC2880); news posts and AssignSeason / owner meeting (S1d, B7b).
 
-## 2a. B7a middle tasks (branch b7a-middle, 9027c48, pushed; awaiting C12 approval)
+## 2a. B7a middle tasks (merged as baseline C12, user approval 2026-12-01)
 
 - Ported: Judges/Requests 41..45 (staged, CounterRewrite), event-list 8..12, Requests by id for 38/39; two-leg Competition_Match_TieOutcome
   in `team_match_outcome`; block +0xC = the match record's leg (`objective_match_today`). FINDINGS "B7a middle tasks 41..45".
 - Evidence: `private-reference/b7/diag_middle.cpp` 166 dump pairs (probes 38-51): 0 mismatches for 8..12, 41..45 (only id 39's activation,
   Judge unported). Gates b7m2: ctest 111/111, metrics/log/steps = C11, state only `objectives` from S2020.end (41/45 each season).
-  Gate diff `private-reference/b7/b7m_gate_diff.md`. On approval: merge origin/b7a-middle, copy `*_b7m2.*` to `*_c12.*`, gates default c12.
+  Gate diff `private-reference/b7/b7m_gate_diff.md`. Merged; `gates.sh` default baseline c12.
 
 ## 3. Next actions, in order
 
@@ -95,6 +95,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: C12 (b7a-middle). Next due at T7d option promotion, B3 wiring.
+- Pending user approvals: none (C12 approved 2026-12-01). Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

@@ -33,6 +33,14 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - **Streaks (C9, 4a3466b):** `World::streaks` from 0x14132E2A0; Judges Lg4..44Wins (26-34), Lg3/6Lose (21-25, static read only), Request NextLgWin (21-34). 0 mismatches over 120 dump pairs of 8 probes (`private-reference/b7/diag_streaks*`).
 - **Not done:** about 95 classes (unsupported, reported); 0x14132E2A0's work after EvaluateMatchTasks; two-leg `team_match_outcome`; type-6 `regulation_complete`; `OwnerObjective_CounterRewrite` (0x140EC2880); news posts and AssignSeason / owner meeting (S1d, B7b).
 
+## 2a. B7a middle tasks (branch b7a-middle, 9027c48, pushed; awaiting C12 approval)
+
+- Ported: Judges/Requests 41..45 (staged, CounterRewrite), event-list 8..12, Requests by id for 38/39; two-leg Competition_Match_TieOutcome
+  in `team_match_outcome`; block +0xC = the match record's leg (`objective_match_today`). FINDINGS "B7a middle tasks 41..45".
+- Evidence: `private-reference/b7/diag_middle.cpp` 166 dump pairs (probes 38-51): 0 mismatches for 8..12, 41..45 (only id 39's activation,
+  Judge unported). Gates b7m2: ctest 111/111, metrics/log/steps = C11, state only `objectives` from S2020.end (41/45 each season).
+  Gate diff `private-reference/b7/b7m_gate_diff.md`. On approval: merge origin/b7a-middle, copy `*_b7m2.*` to `*_c12.*`, gates default c12.
+
 ## 3. Next actions, in order
 
 1. **Done 2026-12-01:** the guide 18.5 audit and roadmap reassessment, `docs/engineering-audit-2026-12-01.md`. Critical: no host save format; `run_audit()` process state. Open user questions there: raw addresses in comments (finding 4), AS3 scoping before S2 (3.1).
@@ -87,6 +95,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: none. Next due at T7d option promotion, B3 wiring.
+- Pending user approvals: C12 (b7a-middle). Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

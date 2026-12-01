@@ -47,11 +47,18 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   0x2F3D2 in audit/CLI; user decision: own seeded stream). Gates b7w = C12 on every gate. Triage (objscan_states.py, 337 dumps): no other
   unported objective id is ever active in a capture; the remaining classes (1, 35..37, 40, 46..54, 56..86, 88) are static-only work.
 
+## 2c. B1 post-match state (started 2026-12-01; notes `private-reference/b1/notes.md`)
+
+- Check 1: played entries = slots 0..10 in all 20,996 recorded sides (probes 42-44, 74): U5, U8, F3 empirical; U4, U7 (user subs) to ME.
+- Check 2: discipline +0xF0 never changes in captures (CPU sim draws no cards): U18 inert, behaviourally equal; save/load must carry +0xF0.
+- Next in B1: U20 stamina (`recover_stamina`, `post_match_stamina`) and U21 injury countdown against probe 44's daily dumps; U17's
+  post-match part (does MatchSim_PostMatch draw injuries for CPU sides? count injury-state changes across dumps first); U15 interim write.
+
 ## 3. Next actions, in order
 
 1. **Done 2026-12-01:** the guide 18.5 audit and roadmap reassessment, `docs/engineering-audit-2026-12-01.md`. Critical: no host save format; `run_audit()` process state. Open user questions there: raw addresses in comments (finding 4), AS3 scoping before S2 (3.1).
 2. B7a residuals: every capture-evidenced id is ported (8..14, 15..34, 39, 41..45, 55, 87; C12). The rest has no capture activity (triage 2b): static-only, lower priority than item 3 (guide 18.5). Manager history entries (+0x2B8) and +0x1824474 counters of 0x14132E2A0 are not modelled.
-3. Then the re-ordered roadmap (audit 3.1): B1, save/load + `run_audit()`, B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
+3. Then the re-ordered roadmap (audit 3.1): B1 (in progress, 2c), save/load + `run_audit()`, B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
 
 ## 3a. User decisions 2026-12-01 (after C9)
 

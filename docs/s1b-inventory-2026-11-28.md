@@ -218,3 +218,4 @@ Test names: `ml_audit_test` (entry `audit_entry_test`, core `audit_core.cpp` 67.
 
 ## B1 evidence (2026-12-01)
 - U5, U8, F3: in 20,996 recorded match sides of probes 42, 43, 44 and 74 (user-club matches included) exactly entry slots 0..10 carry the played flag (+0xC bit 22) and slots 11..16 never: the stored XI is the set of played entries; empirical (`private-reference/b1/played_entries.py`, notes `private-reference/b1/notes.md`). U4, U7 (user substitutions) need a match played in the engine: no capture has one; they move to ME.
+- U18: discipline entries (player +0xF0) never change value and never carry a suspension in probes 40, 43, 47 and 51 (season switch included); the CPU sim records no cards, so the suspension clause is inert in a simulated career (behaviourally equal); cards come from engine-played matches (ME). Save/load must carry +0xF0 through (notes check 2).

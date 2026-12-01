@@ -4746,3 +4746,8 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 ## 2026-12-01: Baseline C10 (user approval 2026-12-01): derby and rival objectives
 
 - Merged `b7a-derby` (511ba56). Gates b7d against C9: build 0, ctest 111/111, metrics, log and step trace equal; state differs only in `objectives` from S2021.oct (id 17 DerbyLower activated 26 Sep 2021, failed 29 Sep; ids 16/17 fire 7 times in five seasons). Gate diff `private-reference/b7/b7d_gate_diff.md`. `gates.sh` defaults to baseline c10 (files `*_c10.*` = the b7d run). Ids 15..20 remain **static read** (verification table above).
+
+## 2026-12-01: Baseline C11 (user approval 2026-12-01): Cwc / CwcWin (id 13)
+
+- Merged `b7a-cwc` (5976276). Gates b7c against C10: metrics, log and step trace equal; state differs only in `objectives` at S2024.feb (id 13 activated 12 Dec 2024, achieved by 23 Dec). ctest 110/111 in the run (names_cover_findings: seeds added after its names step), 1/1 after `rebuild_names.sh`. Gate diff `private-reference/b7/b7c_gate_diff.md`; `gates.sh` defaults to c11.
+- Id 39 (OwnerWatchCpFinal) stays unsupported: its Judge draws Below(2) from a second generator (object *0x1436F9CB0, step 0x140E83EC0, shifts 11 / 11 / 8), not the main xorshift; its seeding and persistence are unread.

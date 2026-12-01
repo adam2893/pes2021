@@ -215,3 +215,6 @@ Test names: `ml_audit_test` (entry `audit_entry_test`, core `audit_core.cpp` 67.
 - FINDINGS.md was grepped, not read; "dump-sourced"/"stand-in" day-loop rows were taken from P28 (all creation-time and resolved by the 2026-11-27 S1a closure, plan:1141: "no stand-in remains").
 - RNG column is inferred from marker text; none checked against draw logs.
 - `FUN_1415774C0` relocated status not looked up.
+
+## B1 evidence (2026-12-01)
+- U5, U8, F3: in 20,996 recorded match sides of probes 42, 43, 44 and 74 (user-club matches included) exactly entry slots 0..10 carry the played flag (+0xC bit 22) and slots 11..16 never: the stored XI is the set of played entries; empirical (`private-reference/b1/played_entries.py`, notes `private-reference/b1/notes.md`). U4, U7 (user substitutions) need a match played in the engine: no capture has one; they move to ME.

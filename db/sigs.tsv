@@ -182,6 +182,8 @@ function	OwnerObjective_Cond_OwnerInTopTwoOfGroup	0x140edb6c0	0x140edb6c0	40 53 
 function	OwnerTaskRequest_UefaScWin_Cond	0x140edbf50	0x140edbf50	48 89 5C 24 08 57 48 83 EC 40 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 58 50
 function	OwnerObjective_Cond_TeamTag2Or3InWindow	0x140eddb40	0x140eddb40	40 53 57 48 83 EC 48 48 8B F9 32 DB
 function	OwnerObjective_Cond_TeamTag2_3Or5InWindow	0x140ede010	0x140ede010	40 53 56 48 83 EC 48 48 8B F1 48 8D 4C 24 68
+function	OwnerSeasonTaskRequest_LeagueWin_Cond	0x140ede7c0	0x140ede7c0	48 89 5C 24 08 57 48 83 EC 50 48 8B F9 C7 44 24 68 00 00 00 00
+function	OwnerSeasonTaskRequest_SSCompeChamp_Cond	0x140edec60	0x140edec60	48 89 5C 24 08 48 89 74 24 18 57 48 83 EC 40 48 8B F9 40 32 F6
 function	ComAgentComponent_BroadcastSlot18	0x140edf760	0x140edf760	40 57 48 83 EC 20 48 8B 41 78 48 8B F9 80 78 10 00
 function	ComAgentComponent_RegisterDayHook	0x140edf8f0	0x140edf8f0	48 85 D2 74 ?? 48 89 54 24 10 48 83 EC 28 48 83 E9 80
 function	ComAgentComponent_BroadcastSlot8	0x140edf970	0x140edf970	48 89 5C 24 08 57 48 83 EC 20 48 8B 99 80 00 00 00 48 8B F9 48 3B 99 88 00 00 00 74 ?? 0F 1F 00 48 8B 0B 48 8B 01 FF 50 08

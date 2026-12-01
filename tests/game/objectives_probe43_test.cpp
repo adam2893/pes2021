@@ -101,6 +101,31 @@ int main() {
     ++run;
   }
 
+  // Season Requests (probe 40, 2020-21 season end): dump 1 (30 May) 55 achieved on 26 May (league won) and 87 active (UCL final not
+  // played): LeagueWin achieved, SSCompeChamp nothing; dump 2 (1 June) 87 achieved that day: SSCompeChamp achieved. Probe 43 dump 1
+  // (2 Aug): both active, nothing. (All 284 dumps with 55 or 87 active or decided: private-reference/b7/season_diag.txt, 0 mismatches.)
+  {
+    struct Season { const char* path; bool ach55, ach87; };
+    for (const Season& s : {Season{"/probe40/edit40_1.bin", true, false}, Season{"/probe40/edit40_2.bin", true, true},
+                            Season{"/probe43/edit43_1.bin", false, false}}) {
+      std::ifstream f(priv + s.path, std::ios::binary);
+      const std::vector<uint8_t> raw{std::istreambuf_iterator<char>(f), {}};
+      if (raw.empty()) { std::printf("missing %s, skipped\n", s.path); return 77; }
+      const World w = pes::platform::load_ml_world(raw);
+      const ObjectiveMatch m = objective_match_today(w);
+      const ObjectiveContext c{w, t, m, w.date, w.club_job};
+      for (auto [id, ach] : {std::pair{55, s.ach55}, {87, s.ach87}}) {
+        RequestResult res;
+        uint32_t cnt = 0;
+        objective_classes().request[size_t(id)].request(c, res, cnt);
+        if (res.achieved != ach || res.failed || res.unsupported)
+          std::printf("%s id %d: achieved %d failed %d unsupported %d, game %d\n", s.path, id, res.achieved, res.failed, res.unsupported, ach);
+        CHECK(res.achieved == ach && !res.failed && !res.unsupported);
+      }
+      ++run;
+    }
+  }
+
   std::printf("objectives_probe43: %d cases, %s\n", run, fails ? "FAIL" : "OK");
   return fails ? 1 : 0;
 }

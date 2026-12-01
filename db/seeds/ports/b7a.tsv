@@ -26,3 +26,5 @@
 0x14151cab0	reimplemented	exact	src/game/ml/objectives_cycle.cpp half_season_round	read 2026-12-01
 0x141510f00	reimplemented	behavioural	src/game/ml/competition_rules.cpp team_match_outcome	read 2026-12-01; single-leg path only (types 1, 4), others unknown; World match list for the round-slot search
 0x14132d800	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_match_tasks	disassembly 2026-12-01; objectives_probe43 (id 6 achieved 22 Aug); news posts not modelled
+0x140ede7c0	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_league_win	disassembly 2026-12-01; objectives_probe43 (probe 40 dumps 1-2, probe 43 dump 1); inputs behavioural (regulation_complete, leader_or_winner)
+0x140edec60	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_ss_compe_champ	disassembly 2026-12-01; objectives_probe43 (probe 40 dumps 1-2, probe 43 dump 1); inputs behavioural (regulation_complete, knockout_winner)

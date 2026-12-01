@@ -123,6 +123,28 @@ void request_lg_1st_fixture_win(const ObjectiveContext& c, RequestResult& res, u
   else res.failed = true;
 }
 
+// Season Requests: a regulation complete (Competition_Regulation_IsComplete) decides; achieved when `winner` is the managed club (a raw
+// handle compare, no invalid-club test), else failed. An undecidable completion reports unsupported.
+void request_complete_winner(const ObjectiveContext& c, RequestResult& res, int reg, uint32_t (*winner)(const World&, int)) {
+  const std::optional<bool> done = regulation_complete(c.w, reg);
+  if (!done) res.unsupported = true;
+  if (!done || !*done) return;
+  if (winner(c.w, reg) == c.club) res.achieved = true;
+  else res.failed = true;
+}
+// OwnerSeasonTaskRequest::LeagueWin (0x140EDE7C0): the managed club's league (Competition_Team_GetLeagueRegulation mode 0) and its
+// leader or winner (0x14151B3E0).
+void request_league_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  const int league = first_league_regulation(c.w, c.club);
+  request_complete_winner(c, res, league < 0 ? 0xFFFF : league, leader_or_winner);
+}
+// OwnerSeasonTaskRequest::SSCompeChamp (0x140EDEC60): record 87's own regulation (EditData +0x18192F8 +0xC; nothing when 0xFFFF) and
+// its knockout winner (Competition_Regulation_GetKnockoutWinnerTeam 0x14151B2E0).
+void request_ss_compe_champ(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  const uint16_t reg = c.w.objectives[87].reg;
+  if (reg != 0xFFFF) request_complete_winner(c, res, reg, knockout_winner);
+}
+
 // Judge / Request class per id (probe 62b's objects, classification.tsv; ids 0, 2, 3, 35, 36, 37 have none, id 40 no Request).
 constexpr std::array<std::array<const char*, 2>, kIds> kClassNames = {{
     {nullptr, nullptr}, {"Start1Week", "WeekLater"}, {nullptr, nullptr}, {nullptr, nullptr},  // 0-3
@@ -163,6 +185,8 @@ ObjectiveClasses build_classes() {
     if (q == "LgScWin") c.request[id].request = request_lg_sc_win;
     if (q == "UefaScWin") c.request[id].request = request_uefa_sc_win;
     if (q == "ICCWin") c.request[id].request = request_icc_win;
+    if (q == "LeagueWin") c.request[id].request = request_league_win;
+    if (q == "SSCompeChamp") c.request[id].request = request_ss_compe_champ;
     if (j == "Lg1stFixture") c.judge[id].judge = judge_lg_1st_fixture;
     if (q == "Lg1stFixtureWin") c.request[id].request = request_lg_1st_fixture_win;
   }

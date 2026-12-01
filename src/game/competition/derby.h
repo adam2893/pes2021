@@ -16,12 +16,13 @@ struct RivalPair { int32_t a, b; };
 // Team handle -> team id.
 constexpr uint32_t team_id(uint32_t handle) { return handle >> 14; }
 
-// First record whose {team_a, team_b} equals {user, t} in either order. Handles in, ids compared.
+// Team_FindDerby (0x1414BB110): the last record whose {team_a, team_b} equals {user, t} in either order. Handles in, ids compared.
 inline std::optional<Relation> get_relation(std::span<const pesdb::Derby> recs, uint32_t user, uint32_t t) {
   const uint32_t a = team_id(user), b = team_id(t);
+  std::optional<Relation> out;
   for (const auto& r : recs)
-    if ((r.team_a == a && r.team_b == b) || (r.team_a == b && r.team_b == a)) return Relation{r.x, r.kind};
-  return std::nullopt;
+    if ((r.team_a == a && r.team_b == b) || (r.team_a == b && r.team_b == a)) out = Relation{r.x, r.kind};
+  return out;
 }
 
 // League order treats a club as related when a record exists and its kind is not 2 or 3.

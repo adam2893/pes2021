@@ -48,6 +48,8 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
                                                   const std::map<uint32_t, int>* keys = nullptr,
                                                   const std::map<int, std::vector<uint32_t>>& given = {}, std::vector<SlotTrace>* trace = nullptr);
 
+// Team_GetRatingValue type 6 of one team: the best-11 average of its player ratings (40..99), players flagged to retire left out.
+int team_rating_value(const World& w, const MlTables& t, const Team& tm);
 // Team handle -> team rating (best-11 average of the player ratings, 40..99) of every team in the world.
 std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t);
 

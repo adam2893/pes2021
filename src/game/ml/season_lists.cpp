@@ -68,18 +68,20 @@ std::vector<uint32_t> split_group(const World& w, int group_reg, int first_phase
 namespace season_detail {
 }  // namespace season_detail
 
+int team_rating_value(const World& w, const MlTables& t, const Team& tm) {
+  std::vector<uint8_t> r;
+  for (uint32_t idx : tm.roster) {
+    if (w.players[idx].w13c >> 26 & 1) continue;  // a player flagged to retire does not count (probe 48: 13 of 13 cup sorts with this, 3 without)
+    std::array<int32_t, pes::team::kGetters> g;
+    std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+    r.push_back(uint8_t(pes::team::player_rating(g, t.rating)));
+  }
+  return pes::team::team_rating(r);
+}
+
 std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t) {
   std::map<uint32_t, int> keys;
-  for (const Team& tm : w.teams) {
-    std::vector<uint8_t> r;
-    for (uint32_t idx : tm.roster) {
-      if (w.players[idx].w13c >> 26 & 1) continue;  // a player flagged to retire does not count (probe 48: 13 of 13 cup sorts with this, 3 without)
-      std::array<int32_t, pes::team::kGetters> g;
-      std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-      r.push_back(uint8_t(pes::team::player_rating(g, t.rating)));
-    }
-    keys[tm.handle] = pes::team::team_rating(r);
-  }
+  for (const Team& tm : w.teams) keys[tm.handle] = team_rating_value(w, t, tm);
   return keys;
 }
 

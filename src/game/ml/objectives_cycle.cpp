@@ -6,6 +6,7 @@
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 #include "ml/season_build.h"
+#include "competition/derby.h"
 
 namespace pes::ml {
 
@@ -216,6 +217,121 @@ void request_ss_compe_champ(const ObjectiveContext& c, RequestResult& res, uint3
   if (reg != 0xFFFF) request_complete_winner(c, res, reg, knockout_winner);
 }
 
+// ---- Derby and rival tasks (ids 15..20; read 2026-12-01 from the decompiles in private-reference/b7/decomp; static read, no capture
+// decides one yet) ----
+
+// The block's match record (u16 +8), null when the block is empty or the World holds no such record.
+const Match* block_record(const ObjectiveContext& c) {
+  if (c.match.id == 0xFFFF) return nullptr;
+  for (const Match& m : c.w.matches)
+    if (int(m.record) == c.match.id) return &m;
+  return nullptr;
+}
+
+int team_rating(const ObjectiveContext& c, uint32_t handle) {  // Team_GetRatingValue type 6; 0 for no team
+  const Team* tm = handle == pes::competition::kInvalidTeamHandle ? nullptr : c.w.team_of(handle);
+  return tm ? team_rating_value(c.w, c.t, *tm) : 0;
+}
+
+// OwnerObjective_Cond_GetMatchContext (0x140EBE370): the managed club, its rating, whether it is the block's slot 0, and the other
+// slot's rating and team (0 and invalid when the block is empty).
+struct MatchContext {
+  uint32_t team = 0xFFFFFFFFu;
+  uint32_t rating = 0;
+  bool home = false;
+  uint32_t opp_rating = 0;
+  uint32_t opp = pes::competition::kInvalidTeamHandle;
+};
+MatchContext match_context(const ObjectiveContext& c) {
+  MatchContext x;
+  x.team = c.club;
+  x.rating = uint32_t(team_rating(c, c.club));
+  if (const Match* m = block_record(c)) {
+    x.home = m->home == c.club;
+    x.opp = x.home ? m->away : m->home;
+    x.opp_rating = uint32_t(team_rating(c, x.opp));
+  }
+  return x;
+}
+
+// OwnerObjective_NextMatch_GetDerbyRelation (0x140ED67C0): Team_FindDerby of the block's two sides, the record's kind (field 3); 4 when
+// the block is empty or the pair has no record. The game scans EditData +0x184B5E4; MlTables::derbies are the Derby.bin records it is
+// loaded from (probable: equal at run time, probe 17).
+uint32_t derby_relation(const ObjectiveContext& c) {
+  const Match* m = block_record(c);
+  if (!m) return 4;
+  const auto r = pes::competition::get_relation(c.t.derbies, m->home, m->away);
+  return r ? r->kind : 4;
+}
+
+// Team_IsRival (0x14151D700): either team's id is among the first three handles at the other's record +0x630 (TeamSearchFields::link_b).
+bool is_rival(const World& w, uint32_t a, uint32_t b) {
+  if (a == pes::competition::kInvalidTeamHandle || b == pes::competition::kInvalidTeamHandle) return false;
+  const Team* ta = w.team_of(a);
+  const Team* tb = w.team_of(b);
+  if (!ta || !tb) return false;
+  for (size_t k = 0; k < 3; ++k)
+    if (ta->search.link_b[k] >> 14 == b >> 14 || tb->search.link_b[k] >> 14 == a >> 14) return true;
+  return false;
+}
+
+// OwnerObjective_Cond_IsDerbyOrRival (0x140ED70E0): derby relation 1, or Team_IsRival(club, opponent).
+bool derby_or_rival(const ObjectiveContext& c, const MatchContext& x) { return derby_relation(c) == 1 || is_rival(c.w, x.team, x.opp); }
+
+// The block's regulation itself (u16 +0xA, not its kind) is a league type (Competition_Regulation_IsLeagueTypeAt).
+bool block_reg_is_league(const ObjectiveContext& c) {
+  const World::RegWords* r = c.match.reg == 0xFFFF ? nullptr : reg_of(c.w, c.match.reg);
+  return r && is_league_type(period_of(*r));
+}
+
+// Rating bands (unsigned, as the game compares): 0 upper (opponent at least 5 above), 1 mid (within 4 either side), 2 lower (opponent
+// more than 5 below; a club rated under 5 wraps and always passes).
+bool rating_band(const MatchContext& x, int band) {
+  if (band == 0) return x.rating + 5u <= x.opp_rating;
+  if (band == 1) return x.opp_rating < x.rating + 5u && x.rating - 5u < x.opp_rating;
+  return x.opp_rating < x.rating - 5u;
+}
+
+// OwnerEventListTaskJudge DerbyUpper / Mid / Lower (0x140ED8210 / 0x140ED8080 / 0x140ED7EF0; ids 15..17) and RivalUpper / Mid / Lower
+// (0x140EDA130 / 0x140ED9FA0 / 0x140ED9E10; ids 18..20): the block's regulation is a league type, its venue is not drawn, the managed
+// club plays at home (slot 0), derby relation 0 (Derby) or derby-or-rival (Rival), block +0xC != 0 and the rating band holds. Takes the
+// opponent and the managed club's league.
+template <bool rival, int band>
+void judge_derby_rival(const ObjectiveContext& c, JudgeResult& out) {
+  if (!block_reg_is_league(c)) return;
+  const Match* m = block_record(c);
+  if (!m || match_venue_needed(c.w, *m) || m->home != c.club) return;
+  const MatchContext x = match_context(c);
+  if (rival ? !derby_or_rival(c, x) : derby_relation(c) != 0) return;
+  if (c.match.state == 0 || !rating_band(x, band)) return;
+  const int league = first_league_regulation(c.w, c.club);
+  out.fires = true;
+  out.team = x.opp;
+  out.reg = uint16_t(league < 0 ? 0xFFFF : league);
+}
+
+// OwnerEventListTaskRequest DerbyDraw (0x140ED7E00, id 15), DerbyWin (0x140ED83B0, 16, 17), RivalDraw (0x140ED9D20, 18), OwnWin
+// (0x140ED9AA0, 19, 20): the venue is not drawn, the managed club plays at home, derby relation 0 (Derby*) or derby-or-rival (Rival /
+// Own), the match is played (Competition_Match_TeamOutcome != 3); DerbyDraw also needs the upper rating band (nothing decided without
+// it). Draw classes: achieved unless lost; Win classes: achieved when won; else failed.
+template <bool rival, bool draw>
+void request_derby_rival(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  const Match* m = block_record(c);
+  if (!m || match_venue_needed(c.w, *m) || m->home != c.club) return;
+  const MatchContext x = match_context(c);
+  if (rival ? !derby_or_rival(c, x) : derby_relation(c) != 0) return;
+  const std::optional<int> o = team_match_outcome(c.w, c.match.id, c.club);
+  if (!o) {
+    res.unsupported = true;
+    return;
+  }
+  if (*o == 3) return;
+  if (draw && !rival && !rating_band(x, 0)) return;
+  const bool ok = draw ? *o != 1 : *o == 0;
+  if (ok) res.achieved = true;
+  else res.failed = true;
+}
+
 // Judge / Request class per id (probe 62b's objects, classification.tsv; ids 0, 2, 3, 35, 36, 37 have none, id 40 no Request).
 constexpr std::array<std::array<const char*, 2>, kIds> kClassNames = {{
     {nullptr, nullptr}, {"Start1Week", "WeekLater"}, {nullptr, nullptr}, {nullptr, nullptr},  // 0-3
@@ -265,6 +381,18 @@ ObjectiveClasses build_classes() {
   JudgeFn wins[] = {judge_lg_wins<4>,  judge_lg_wins<9>,  judge_lg_wins<14>, judge_lg_wins<19>, judge_lg_wins<24>,
                     judge_lg_wins<29>, judge_lg_wins<34>, judge_lg_wins<39>, judge_lg_wins<44>};
   for (int k = 0; k < 9; ++k) c.judge[size_t(26 + k)].judge = wins[k];  // Lg4Wins .. Lg44Wins
+  c.judge[15].judge = judge_derby_rival<false, 0>;  // DerbyUpper
+  c.judge[16].judge = judge_derby_rival<false, 1>;  // DerbyMid
+  c.judge[17].judge = judge_derby_rival<false, 2>;  // DerbyLower
+  c.judge[18].judge = judge_derby_rival<true, 0>;   // RivalUpper
+  c.judge[19].judge = judge_derby_rival<true, 1>;   // RivalMid
+  c.judge[20].judge = judge_derby_rival<true, 2>;   // RivalLower
+  c.request[15].request = request_derby_rival<false, true>;   // DerbyDraw
+  c.request[16].request = request_derby_rival<false, false>;  // DerbyWin
+  c.request[17].request = request_derby_rival<false, false>;  // DerbyWin
+  c.request[18].request = request_derby_rival<true, true>;    // RivalDraw
+  c.request[19].request = request_derby_rival<true, false>;   // OwnWin
+  c.request[20].request = request_derby_rival<true, false>;   // OwnWin
   c.judge[21].judge = judge_lg_lose<3, 1, 2>;           // Lg3LoseTop: rank 1-2
   c.judge[22].judge = judge_lg_lose<3, 3, 5>;           // Lg3LoseUpper: (rank - 3) < 3
   c.judge[23].judge = judge_lg_lose<3, 6, 9>;           // Lg3LoseMid: (rank - 6) < 4

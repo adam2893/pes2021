@@ -39,7 +39,7 @@
 0x140ed7810	Competition_Country_FindRegulationByPeriod9	probable	no	first country regulation with period 9 else 0xffff
 0x140ed7930	Competition_Country_FindRegulationByPeriod10	probable	no	same, period 10
 0x140ed7a50	Competition_Country_FindRegulationByPeriod13	probable	no	same, period 13
-0x140ed7bb0	OwnerObjective_Cond_NextMatchBonusExclusion	guess	no	tail-jumps Finance_BonusExclusionD(u16@8, *team)
+0x140ed7bb0	OwnerObjective_Cond_NextMatchOutcome	probable	no	Competition_Match_TeamOutcome(block u16 +8, *team): 0 won, 1 lost, 2 drawn, 3 not played (decompile 2026-12-01; was NextMatchBonusExclusion, guess)
 0x140ed7ca0	OwnerObjective_Cond_OwnerInCategory2_3_5_8	guess	no	FUN_14151d440 categories 2, 3, 5, 8 on ctx owner
 0x140edb130	OwnerObjective_Cond_OwnerLeaguePeriod13Entry	guess	no	owner league, period-13 sibling, 304b8 flag + team check
 0x140edb320	OwnerObjective_Cond_OwnerIsKnockoutWinner	probable	no	kind in set, complete, knockout winner == owner

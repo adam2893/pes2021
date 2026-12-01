@@ -564,6 +564,10 @@ std::optional<bool> regulation_complete(const World& w, int reg);
 // Only the single-leg path (regulation types 1 and 4) is modelled; nullopt otherwise (two-leg aggregate, regulations 0x41, 0x54,
 // 0x55, a record the World does not hold).
 std::optional<int> team_match_outcome(const World& w, int record, uint32_t team);
+// Competition_Match_VenueNeeded (0x14154FC70) for a match record: its regulation asks for a drawn (neutral) venue.
+bool match_venue_needed(const World& w, const Match& m);
+// The filing's view of regulation `reg` for venue_needed / pick_venue (its row and its kind's row).
+pes::competition::VenueReg venue_reg_of(const World& w, int reg);
 // One match record's result (0x1414E1950): 0 not played (+4 bit 30 clear), 1 home won, 2 away won, 3 drawn; penalties decide when either
 // side has one, else the goals with extra time.
 int match_record_result(const Match& m);

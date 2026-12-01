@@ -20,6 +20,7 @@
 #include "ml/regulation_queries.h"
 #include "ml/season_build.h"
 #include "pc/editdata.h"
+#include "pc/exe_tables.h"
 
 using namespace pes::ml;
 static int fails = 0;
@@ -53,7 +54,10 @@ int main() {
   const char* p = std::getenv("PES_PRIVATE");
   if (!p) { std::printf("PES_PRIVATE needed, skipped\n"); return 77; }
   priv = p;
-  MlTables t;
+  const char* data = std::getenv("PES_DATA");
+  if (!data) { std::printf("PES_DATA needed, skipped\n"); return 77; }
+  MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");  // ratings and derbies: the rank and derby classes read them
+  t.derbies = pes::platform::read_derbies(data);
   int run = 0;
 
   // Activations: (dump of the day, dump before it). 11 Aug id 5 (UEFA super cup), 16 Aug id 4 (domestic super cup), 22 Aug id 6.

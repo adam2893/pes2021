@@ -4723,3 +4723,21 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 
 - Merged `b7a-streaks` (4a3466b) into master. The state component `management` gains `World::streaks` (manager record +0x2B0/+0x2B4). Gates b7s2 against C8: build 0, ctest 111/111, metrics, log and step trace equal; state differs only in `management` / `all` (new fields). Gate diff `private-reference/b7/b7s_gate_diff.md`. `gates.sh` defaults to baseline c9 (files `*_c9.*` = the b7s2 run).
 - Coverage note: the default CPU audit clears `Team::user`, so the streaks and the Lg<N>Wins / Lg3/6Lose Judges never run in it; the idle-user audit exercises them (id 26 twice in five seasons). The idle-user audit exits 4 on C8 and C9 alike (user club roster below 11/18 and owner-field invariants; pre-existing, unrelated).
+
+## 2026-12-01: B7a derby and rival objectives (ids 15..20), shared helpers (Track C)
+
+- **Judges** DerbyUpper / Mid / Lower (0x140ED8210 / 0x140ED8080 / 0x140ED7EF0) and RivalUpper / Mid / Lower (0x140EDA130 / 0x140ED9FA0 / 0x140ED9E10): the block's regulation itself (+0xA, not its kind) is a league type, `Competition_Match_VenueNeeded` is false, the managed club is the block's slot 0 (home), derby relation 0 (`OwnerObjective_NextMatch_GetDerbyRelation`: Team_FindDerby kind of the two sides, 4 when none) or `OwnerObjective_Cond_IsDerbyOrRival` (relation 1 or `Team_IsRival`: either id among the other's three handles at team record +0x630), block +0xC != 0, and a rating band on `OwnerObjective_Cond_GetMatchContext`'s Team_GetRatingValue(6) of club and opponent, compared unsigned (upper: club + 5 <= opponent; mid: opponent < club + 5 and club - 5 < opponent; lower: opponent < club - 5). Takes the opponent and the league.
+- **Requests** DerbyDraw (0x140ED7E00), DerbyWin (0x140ED83B0), RivalDraw (0x140ED9D20), OwnWin (0x140ED9AA0): the same venue / home / relation tests, a played match (`OwnerObjective_Cond_NextMatchOutcome` 0x140ED7BB0 = Competition_Match_TeamOutcome, renamed from NextMatchBonusExclusion); DerbyDraw also needs the upper band (else nothing decided); draw classes achieve unless lost, win classes when won.
+- **Shared code:** `get_relation` (derby.h) now keeps the last matching record as Team_FindDerby (0x1414BB110) does (was the first); `team_rating_value` (one team, factored out of `season_team_keys`); `venue_reg_of` / `match_venue_needed` (one VenueReg builder). The host (`ml_cli.cpp`) now loads Derby.bin into MlTables (it ran without derbies before: league order, gate receipts and these classes read them).
+- **Evidence:** static read only for the decisions: no capture activates or decides ids 15..20 (16 and 17 appear only finished, then reset). Negative evidence: `diag_streaks` (now with the exe tables and Derby.bin) over probes 36-51: 155 dump pairs, 0 record mismatches for ids 15..34, so none of the new Judges fired where the game's did not.
+
+### Objective classes: verification status (2026-12-01)
+
+| Ids | Classes | Status |
+|---|---|---|
+| 4, 5, 6, 14, 55, 87 | ScDomestic/LgScWin, ScUefa/UefaScWin, Lg1stFixture(Win), ICCStart/ICCWin, LeagueWin, SSCompeChamp | empirical (probes 43, 74, 40; 284-dump scan) |
+| 26..30 | Lg4..Lg24Wins + NextLgWin | empirical (activations and results in probes 38, 39, 42, 43, 45, 46, 51) |
+| 31..34 | Lg29..Lg44Wins | static read (same template as 26..30) |
+| 21..25 | Lg3Lose*, Lg6Lose* + NextLgWin | static read (rank bands checked on dump 40 against an independent rank) |
+| 15..20 | Derby*, Rival*, DerbyDraw/Win, RivalDraw, OwnWin | static read; negative evidence only |
+| streaks | manager record +0x2B0/+0x2B4 | empirical (155 dump pairs, 0 mismatches); reset rule static |

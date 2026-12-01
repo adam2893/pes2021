@@ -251,6 +251,22 @@ std::optional<int> team_match_outcome(const World& w, int record, uint32_t team)
   return match_record_outcome(m, team == m.home ? 0 : team == m.away ? 1 : 2);
 }
 
+pes::competition::VenueReg venue_reg_of(const World& w, int reg) {
+  const auto it = w.reg_words.find(reg);
+  pes::competition::VenueReg vr;
+  vr.found = it != w.reg_words.end();
+  if (vr.found) {
+    vr.type = it->second.type;
+    vr.kind = it->second.kind;
+    vr.parent = it->second.w76;
+  }
+  vr.resolved_id = regulation_kind_of(w, reg);
+  if (const auto rk = w.reg_words.find(vr.resolved_id); rk != w.reg_words.end()) vr.resolved_kind = rk->second.kind;
+  return vr;
+}
+
+bool match_venue_needed(const World& w, const Match& m) { return pes::competition::venue_needed(venue_reg_of(w, m.reg), m.round, m.rules.leg); }
+
 int match_record_result(const Match& m) {
   if (!(m.played || m.recorded)) return 0;
   const auto& g = m.goals;
@@ -300,13 +316,7 @@ void file_match(const World& w, const MlTables& t, Match& m, Xorshift128& rng) {
   m.hour = s.hour;
   m.minute = s.minute;
   m.night = s.night;
-  VenueReg vr;
-  vr.found = it != w.reg_words.end();
-  vr.type = rw.type;
-  vr.kind = rw.kind;
-  vr.parent = rw.w76;
-  vr.resolved_id = regulation_kind_of(w, m.reg);
-  if (const auto rk = w.reg_words.find(vr.resolved_id); rk != w.reg_words.end()) vr.resolved_kind = rk->second.kind;
+  const VenueReg vr = venue_reg_of(w, m.reg);
   if (!venue_needed(vr, m.round, m.rules.leg)) return;
   auto stadium_of = [&](uint32_t h) {
     const Team* tm = h == kInvalidTeamHandle ? nullptr : w.team_of(h);

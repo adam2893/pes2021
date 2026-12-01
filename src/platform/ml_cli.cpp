@@ -18,7 +18,8 @@ namespace pes::platform {
 int run_ml_days(const std::string& data_dir, const std::string& dump_path, int days) {
   std::ifstream f(dump_path, std::ios::binary);
   const std::vector<uint8_t> edit((std::istreambuf_iterator<char>(f)), {});
-  const auto tables = read_ml_tables(data_dir + "/../PES2021.exe");
+  auto tables = read_ml_tables(data_dir + "/../PES2021.exe");
+  tables.derbies = read_derbies(data_dir);  // Derby.bin: league ordering, gate receipts and the derby objectives read it
   if (edit.empty() || !tables.complete()) {
     std::fprintf(stderr, "--ml-days: cannot read %s, or %s/../PES2021.exe is missing or not the pinned exe (FINDINGS section 1)\n", dump_path.c_str(), data_dir.c_str());
     return 2;

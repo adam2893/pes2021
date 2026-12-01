@@ -20,9 +20,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 1. Current state
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
-- **Baseline: C8** (2026-12-01, user approved: objective cycle on by default, objectives and management in the state hash; FINDINGS "Baseline C8", gate diff `private-reference/b7/b7a_gate_diff.md`). C7 before it (2026-11-30). Anything that moves C8 needs the gate diff, earliest-divergence attribution and user approval.
-- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c8** (`BASE=${4:-c8}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
-- **Last verification:** gates c8 on 6689f34's tree: build 0, ctest 111/111 (none skipped in the main tree), audit exit 0; metrics, log and steps equal C7; state = C8 by definition. `check_names` 0 gaps.
+- **Baseline: C9** (2026-12-01, user approved: manager streaks in the `management` state component; FINDINGS "Baseline C9", gate diff `private-reference/b7/b7s_gate_diff.md`). C8 before it (objective cycle on). Anything that moves C9 needs the gate diff, earliest-divergence attribution and user approval.
+- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c9** (`BASE=${4:-c9}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
+- **Last verification:** gates b7s2 = C9 on 4a3466b's tree: build 0, ctest 111/111, audit exit 0; metrics, log and steps equal C8. `check_names` 0 gaps. The idle-user audit (`PES_AUDIT_USER=idle`) exits 4 on C8 and C9 alike (pre-existing roster/owner-field invariants; an S2 item).
 - **Rules of thumb:** never build in `build-opt` while gates run there (it pollutes the run); run `src/tools/rebuild_names.sh` before gates when FINDINGS or seeds changed (else `names_cover_findings` fails); the push wrapper prints "remote rejected" after a successful push, so verify with `git ls-remote origin master`.
 
 ## 2. Active work: B7a (owner objectives), plan `private-reference/b7/plan_b7a.md`, notes `private-reference/b7/notes.md`
@@ -30,12 +30,13 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 State on 2026-12-01 (master 6f63ce1, pushed):
 - **Native, verified against captures (probable beyond the cases):** classes DummyJudge, ScDomestic, ScUefa, LgScWin, UefaScWin, ICCStart, ICCWin, Lg1stFixture, Lg1stFixtureWin, LeagueWin, SSCompeChamp; `regulation_complete`, `leader_or_winner`, `team_match_outcome` (single-leg only), `objective_match_today` (block builder, behavioural), `objectives_match_tasks` (EvaluateMatchTasks; caller ML_UserMatch_PostFlow -> 0x14132E2A0). ctest `objectives_probe74` (18), `objectives_probe43` (12: activations, results incl. two failures, 30-day resets, probe 40 season end); 284-dump scan of 55/87 (0 mismatches).
 - **Wired and on by default (C8)**: `MlOptions::objective_cycle`; audit `PES_AUDIT_NO_OBJECTIVES=1` for the C7 behaviour, outcomes `PES_AUDIT_OBJLOG=<file>`. State hash components `objectives` and `management`.
-- **Not done:** about 110 classes (unsupported, reported); 0x14132E2A0's work after EvaluateMatchTasks; two-leg `team_match_outcome`; type-6 `regulation_complete`; `OwnerObjective_CounterRewrite` (0x140EC2880); news posts and AssignSeason / owner meeting (S1d, B7b).
+- **Streaks (C9, 4a3466b):** `World::streaks` from 0x14132E2A0; Judges Lg4..44Wins (26-34), Lg3/6Lose (21-25, static read only), Request NextLgWin (21-34). 0 mismatches over 120 dump pairs of 8 probes (`private-reference/b7/diag_streaks*`).
+- **Not done:** about 95 classes (unsupported, reported); 0x14132E2A0's work after EvaluateMatchTasks; two-leg `team_match_outcome`; type-6 `regulation_complete`; `OwnerObjective_CounterRewrite` (0x140EC2880); news posts and AssignSeason / owner meeting (S1d, B7b).
 
 ## 3. Next actions, in order
 
 1. **Done 2026-12-01:** the guide 18.5 audit and roadmap reassessment, `docs/engineering-audit-2026-12-01.md`. Critical: no host save format; `run_audit()` process state. Open user questions there: raw addresses in comments (finding 4), AS3 scoping before S2 (3.1).
-2. B7a residuals by evidence (objectives are functional fidelity: still required; port by class family): more condition classes (cond_inputs.tsv; captures cover only ids 4, 5, 6, 14, 55, 87); ids 2 and 15..34 (match tasks); 0x14132E2A0 after EvaluateMatchTasks.
+2. B7a residuals by evidence (port by class family): Derby/Rival ids 15-20 (seen active in captures: 16, 17), then 13 (Cwc), 39, 41, 45, 86, then the rest (cond_inputs.tsv). Manager history entries (+0x2B8) and +0x1824474 counters of 0x14132E2A0 are not modelled.
 3. Then the re-ordered roadmap (audit 3.1): B1, save/load + `run_audit()`, B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
 
 ## 4. Other open work (not active)

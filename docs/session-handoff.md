@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-01 (master f37a691, pushed). History lives in `FINDINGS.md` and git; this file holds only current state.
+Consolidated 2026-12-01 (master f37a691, pushed); section 2-3 updated at 6f63ce1. History lives in `FINDINGS.md` and git; this file holds only current state.
 Previous long-form handoff: `git show f37a691:docs/session-handoff.md`.
 
 ## Continuation prompt (paste as the first message of a new session)
@@ -27,24 +27,16 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Active work: B7a (owner objectives), plan `private-reference/b7/plan_b7a.md`, notes `private-reference/b7/notes.md`
 
-Status by layer (native implementation / host integration / original-game verification are separate):
-- **Done (native, not wired):**
-  - Step 1: `World::objectives` (full 0x2C records).
-  - Step 2: `src/game/ml/objectives_cycle.{h,cpp}`: `objectives_day_step`, `objectives_event19`, `reset_objective`, `objective_tier(_list)`, per-id class table (`objective_classes`, 121 RTTI classes); an unported class reports `unsupported` and leaves the record unchanged.
-  - Steps 3-4 (part): daily order settled (DayStep, then Event19 + EvaluateFlagged, same date; probe 74). Managed club = `World::club_job` (EditData +0x1798AB0, FindTeamByKind kind 0), passed as `ObjectiveContext::club`. `ObjectiveMatch` = the presentation block (present, reg +0xA, state +0xC, round +0x10).
-  - Classes ported: DummyJudge, ScDomestic, ScUefa, LgScWin, UefaScWin, ICCStart (plus `knockout_winner`, `regulation_kind_of`, `is_super_cup`).
-- **Verified:** ctest `objectives_cycle_unit` (synthetic) and `objectives_probe74` (10 cases, every CA/EV result of ids 4, 5, 14 equal to the game). One career: classes are **probable** beyond those cases.
-- **Not done:** about 114 classes (report unsupported); ICCWin; id 6 pair; block builder from the World's fixtures; `MLObjectives_EvaluateMatchTasks` (0x14132D800, ids 2, 6, 15..34) caller not found; `OwnerObjective_CounterRewrite` (0x140EC2880) not ported (reported as "rederive"); news posts (S1d); owner meeting / AssignSeason caller (B7b, S1d).
-- **Shortcuts in the code:** `knockout_winner` uses played/recorded for the final's +0x204 test; a Request called without a counter gets 0 (game keeps the object's last +0x14); FindTeamByKind's scan fallback is `manager_team` (one user).
+State on 2026-12-01 (master 6f63ce1, pushed):
+- **Native, verified against captures (probable beyond the cases):** classes DummyJudge, ScDomestic, ScUefa, LgScWin, UefaScWin, ICCStart, ICCWin, Lg1stFixture, Lg1stFixtureWin, LeagueWin, SSCompeChamp; `regulation_complete`, `leader_or_winner`, `team_match_outcome` (single-leg only), `objective_match_today` (block builder, behavioural), `objectives_match_tasks` (EvaluateMatchTasks; caller ML_UserMatch_PostFlow -> 0x14132E2A0). ctest `objectives_probe74` (18), `objectives_probe43` (12: activations, results incl. two failures, 30-day resets, probe 40 season end); 284-dump scan of 55/87 (0 mismatches).
+- **Wired behind `MlOptions::objective_cycle` (default off)**, audit `PES_AUDIT_OBJECTIVES=1`, outcomes `PES_AUDIT_OBJLOG=<file>`. Gate diff `private-reference/b7/b7a_gate_diff.md`: on = metrics/log/steps equal C7, state differs only in the objective states.
+- **Not done:** about 110 classes (unsupported, reported); 0x14132E2A0's work after EvaluateMatchTasks; two-leg `team_match_outcome`; type-6 `regulation_complete`; `OwnerObjective_CounterRewrite` (0x140EC2880); news posts and AssignSeason / owner meeting (S1d, B7b); state hash for full records, `objective_latch`, `scene_active`, `club_job`.
 
 ## 3. Next actions, in order
 
-1. **ICCWin** (id 14 Request): port `Competition_Regulation_IsComplete` 0x141546C70 (reading in `b7/notes.md` "ICCWin inputs"; type 6 branch unsupported until 0x1414CDA80 is read) and `Competition_Regulation_GetLeaderOrWinnerTeam` 0x14151B3E0 (compare with `ml::league_champion`). Ground truth: probe 74 EV 14 0 on days 213, 216, EV 14 1 on day 219 (dump 3). Add cases to `objectives_probe74`.
-2. **Id 6** (Lg1stFixture 0x140ED8730 / Lg1stFixtureWin 0x140ED8820): helpers FUN_140ED70C0, FUN_14151CAB0, FUN_140ED7440. Ground truth: CA 6 / EV 6 on day 233 (dumps 8, 9; block reg 0x11, round 0).
-3. **Block builder**: `ObjectiveMatch` from the World (the managed club's match of today, after it is played); check against run74.log P lines (block +0, +0xA, +0xC, +0x10 on days 177-243).
-4. **Step 5**: probe 43 transitions for the same ids (near-daily dumps, Aug-Sep 2021: 14 failed 8 Aug, 5 failed 11 Aug, 4/6 achieved, 30-day resets on 15 and 26 Sep).
-5. **Step 6 (moves C7 -> approval)**: wire into `run_day` in the settled order, replace `season_switch.cpp`'s `obj_state` clear by Event19, and add `objective_latch` (process state), `scene_active` (saved flag) and `club_job` (saved job) to the runtime-state hash with their category. Present the gate diff with earliest divergence; distinguish "integrated" from "full condition coverage".
-6. Then the remaining roadmap: B4/T7 residuals (below), B3 wiring, B1, B2, B5, B6, B10.
+1. **Approval pending (user):** promote `objective_cycle` to the default (C7 -> C8) per `b7a_gate_diff.md`, and extend the state hash (full records, latch, scene flag, club job) in the same baseline move or a separate one.
+2. While waiting: more condition classes by evidence (cond_inputs.tsv; probe 43/74 cover only 4, 5, 6, 14, 55, 87); id 2 and 15..34 (match tasks).
+3. Then the remaining roadmap: B4/T7 residuals (below), B3 wiring, B1, B2, B5, B6, B10.
 
 ## 4. Other open work (not active)
 
@@ -83,6 +75,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: none outstanding. Next approval due at B7a step 6 (C7 move), T7d option promotion, B3 wiring.
+- Pending user approvals: B7a `objective_cycle` promotion (C7 -> C8). Later: T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

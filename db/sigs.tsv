@@ -176,6 +176,7 @@ function	OwnerTaskRequest_ICCWin_Cond	0x140ed8520	0x140ed8520	48 89 5C 24 08 57 
 function	OwnerTaskJudge_Lg1stFixture_Cond	0x140ed8730	0x140ed8730	40 53 56 57 48 83 EC 40 48 8B F9 E8 ?? ?? ?? ??
 function	OwnerTaskRequest_Lg1stFixtureWin_Cond	0x140ed8820	0x140ed8820	40 53 56 57 48 83 EC 40 48 8B D9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? BE FF FF 00 00 C7 44 24 78 00 00 00 00 48 8D 4C 24 20 48 8B 78 50 66 89 74 24 70
 function	OwnerTaskRequest_LgScWin_Cond	0x140ed9940	0x140ed9940	48 89 74 24 18 57 48 83 EC 40 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
+function	OwnerObjective_Request_NextLgWin	0x140ed99f0	0x140ed99f0	48 89 5C 24 08 57 48 83 EC 40 48 8B D9 E8 ?? ?? ?? ??
 function	OwnerTaskJudge_ScDomestic_Cond	0x140eda920	0x140eda920	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 58 50 E8 ?? ?? ?? ?? 0F B7 C8
 function	OwnerTaskJudge_ScUefa_Cond	0x140eda990	0x140eda990	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 58 50 E8 ?? ?? ?? ?? 66 83 F8 07
 function	OwnerObjective_Cond_OwnerInTopTwoOfGroup	0x140edb6c0	0x140edb6c0	40 53 56 41 57 48 83 EC 40 33 F6 4C 8B F9
@@ -767,7 +768,9 @@ function	SquadValueTable_KeepMin	0x1414d7080	0x144a59f40	48 89 5C 24 08 48 89 74
 function	SortedIds_Contains	0x1414d95f0	0x1414d95f0	4C 8B 41 08 44 8B D2 4C 8B 09 49 8B C8
 function	Competition_MLSetup_BuildDeletedSet	0x1414d9a60	0x1414d9a60	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 58 48 C7 45 D8 FE FF FF FF 48 8B F9 48 8B 41 08 48 39 01 0F 85 ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B F8
 function	PlayerDev_AddCategoryScore	0x1414db7d0	0x1414db7d0	45 0F B6 D0 48 8D 05 ?? ?? ?? ?? 45 33 C9
+function	Competition_MatchRecord_Result	0x1414e1950	0x1414e1950	F7 41 04 00 00 00 40 75 ?? 33 C0 C3
 function	Competition_MatchRecord_TeamOutcome	0x1414e19b0	0x1414e19b0	48 89 5C 24 08 45 33 C0 48 8B DA F7 41 04 00 00 00 40
+function	Competition_MatchRecord_GetWinnerTeam	0x1414e1a70	0x1414e1a70	48 89 5C 24 08 57 48 83 EC 20 8B 41 04 48 8B DA C1 E8 1E
 function	SquadValueTable_InsertFree	0x1414e1e70	0x144a980a0	4C 8D 99 F0 00 00 00 4C 39 D9 74 ??
 function	Player_PositionCode	0x1414e2060	0x1414e2060	33 D2 83 F9 0C 77 ?? 48 63 C1 4C 8D 05 ?? ?? ?? ??
 function	Player_GetPositionRating	0x1414e2120	0x1414e2120	40 55 41 54 41 56 48 81 EC 10 01 00 00
@@ -1147,6 +1150,7 @@ site	ML_DayStep_Outer@FanCounter	0x141300d72	0x141300d72	41 89 87 80 8B 79 01 0F
 site	ML_DayStep_Outer@ObjectivesTierSet_New	0x141300f5f	0x141300f5f	E8 ?? ?? ?? ?? 48 8B D8 48 8B C8 E8 ?? ?? ?? ?? 48 85 DB 0F 84 ?? ?? ?? ??
 site	ML_DayStep_Outer@MonthMask0xA50_b	0x1413012af	0x1413012af	50 0A 00 00 41 BA FF 00 00 00 0F 1F 80 00 00 00 00
 site	ML_DayDriver@MLObjectives_Event19	0x141305448	0x141305448	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 1C 20 00 00 00
+site	ML_DayDriver@ManagerStreaksReset	0x1413061af	0x1413061af	41 81 A7 84 57 7B 01 00 00 00 FF 41 81 A7 88 57 7B 01 FF FF 00 F0
 site	ML_DayDriver_ClearStatusFlag	0x14130688c	0x14130688c	41 C6 87 0D 95 78 01 00 49 8B CC E8 ?? ?? ?? ??
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	Team_AutoSelectLineup_Caller@SetupReturnC	0x141316fe7	0x141316fe7	48 8B 45 A8 80 38 00 0F 84 ?? ?? ?? ??

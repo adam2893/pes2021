@@ -104,13 +104,13 @@ int main() {
   {
     ml::World w = make_world(0x40000000u, 20);
     w.events[size_t(w.day)].push_back(1);
-    w.objectives[6].bits = 0x14;  // counter 5: an unported Judge must not clear it
+    w.objectives[7].bits = 0x14;  // counter 5: an unported Judge must not clear it
     ml::ObjectiveDayReport rep;
     ml::objectives_day_step(w, t, none, rep);
     CHECK(has(rep.activated, 0) == false && rep.activated.empty());
-    CHECK(std::find(rep.unsupported.begin(), rep.unsupported.end(), "judge Lg1stFixture id 6") != rep.unsupported.end());
+    CHECK(std::find(rep.unsupported.begin(), rep.unsupported.end(), "judge LgPo1stFixture id 7") != rep.unsupported.end());
     CHECK(std::find(rep.unsupported.begin(), rep.unsupported.end(), "judge A_Div1Top id 55") != rep.unsupported.end());
-    CHECK(w.objectives[6].bits == 0x14 && w.objectives[6].state == 0);
+    CHECK(w.objectives[7].bits == 0x14 && w.objectives[7].state == 0);
     for (const auto& u : rep.unsupported) CHECK(u.find("DummyJudge") == std::string::npos);
   }
 

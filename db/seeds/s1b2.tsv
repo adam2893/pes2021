@@ -31,7 +31,7 @@
 0x140ed7490	Competition_Regulation_IsPeriod14Or15	probable	no	*reg != -1 and (period-14) < 2
 0x140ed74f0	Competition_Regulation_IsPeriod13	probable	no	*reg != -1 and period == 13
 0x140ed7560	Competition_Team_CheckRegulation_14dd70	guess	no	reg != -1 and team valid -> FUN_14151dd70(reg, team)
-0x140ed75a0	OwnerObjective_Cond_NextMatchNotBonusExcluded	guess	no	Finance_BonusExclusionD(u16@8, *team) == 0
+0x140ed75a0	OwnerObjective_Cond_TeamWonMatch	probable	no	Competition_Match_TeamOutcome(block u16 +8, *team) == 0 (read 2026-12-01; formerly guessed NextMatchNotBonusExcluded)
 0x140ed75e0	OwnerObjective_Cond_FocusRefInTeamSquad	guess	no	ref at edit+0x1824480 searched in the owner squad
 0x140ed7690	OwnerObjective_Cond_IsTeamCompetitionLeader	probable	no	FUN_14151b3e0(reg) team == *team
 0x140ed7700	OwnerObjective_Cond_GetRoundsRemaining	probable	yes	((reg+0x300 >> 19) & 0x3f) - obj[+0x10]; 0 when the id is 0xffff; when (reg+0x308 & 0x1f800000) == 0x6000000 a result of 0 or 1 becomes 2 (unsigned compare; an underflow is not clamped) (pes-skeptic)
@@ -52,7 +52,7 @@
 0x1414c1180	Match_GetTeamHandleAt	probable	no	handle at match+0x138+idx*0x690; slot 0 home; 86 callers
 0x14151b2e0	Competition_Regulation_GetKnockoutWinnerTeam	probable	yes	competition by id (table +0xc12e9c, stride 0x314); +0x84 == 3, record 0x35 via 0x141579bd0 with (+0x204 & 0xfc000000) == 0xd4000000, then 0x14151b230; else invalid ("knockout" for +0x84 == 3 inferred) (pes-skeptic)
 0x14151b3e0	Competition_Regulation_GetLeaderOrWinnerTeam	probable	yes	+0x84 == 3: as 0x14151b2e0; else the first standings entry (stride 0x14) whose position +4 is 1 (pes-skeptic)
-0x14151cab0	OwnerObjective_NextMatch_IsHalfSeasonRound	guess	no	league kind, half of round count == next-match round
+0x14151cab0	OwnerObjective_NextMatch_IsHalfSeasonRound	probable	no	block +8, +0xA set; type 1 without parent or under type 5; not IsLinkTypeA; (rounds+1)/2 (0 for IsLinkTypeB) == block +0x10 (read 2026-12-01)
 0x14151d440	Competition_Team_IsInCategory	guess	no	FUN_14150b860(cat) list, FUN_14151d340(reg, team) per regulation
 0x14151d840	EditData_ClubRecord_ContainsU16At234	guess	no	record idx*0x2c4 + edit+0x16038a8, 18 entries at +0x234
 0x14151ebb0	Competition_Round_IsTeamInFixtures	probable	no	(reg, round, team) scan of round fixtures

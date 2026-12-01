@@ -150,3 +150,5 @@
 0x141571c60	called by TransferManager_OnContractExpired and _OnPlayerLeaves; scans 80 entries of 0x15FC bytes at +0x1719B94; role not read
 0x140e98c40	singleton whose +0x84 player ref is reset when it names the released player (UI selection, guess); not read further
 0x140f2e780	ComAgent negotiation response (offer check, FUN_140F2C3B0, one Below(100)); not on the CPU deal path of T7d; not named yet
+0x1414cda80	type-6 regulation list builder called by Competition_Regulation_IsComplete; body unread (B7a ICCWin, 2026-12-01)
+0x141579b90	jmp thunk to 0x14158b6f0, the standings table of a regulation (count +0x3C0, stride 0x14) as used by GetLeaderOrWinnerTeam; target body unread

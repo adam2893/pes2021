@@ -2,6 +2,7 @@
 // Each case loads the EditData dump taken at a CanActivate return (ca) or an Evaluate epilogue (ev), rebuilds the presentation block
 // from that day's P lines of run74.log (u16 +0xA regulation, u32 +0xC state), and runs the class: the game's CA / EV results.
 // Skips (77) without PES_PRIVATE.
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -21,8 +22,9 @@ int main() {
   if (!priv) { std::printf("PES_PRIVATE needed, skipped\n"); return 77; }
   MlTables t;
   const ObjectiveClasses& cl = objective_classes();
-  // dump, block regulation (+0xA), id, Judge (true) or Request, the game's answer (CA result; EV result byte 0 = achieved).
-  struct Case { int dump, reg, id; bool judge, expect; uint32_t round = 0; };
+  // dump, block regulation (+0xA), id, Judge (true) or Request, the game's answer (CA result; EV result byte 0 = achieved), block
+  // +0x10, EV result byte 1 (failed), block +8 (the match record).
+  struct Case { int dump, reg, id; bool judge, expect; uint32_t round = 0; bool fail = false; int match = 0xFFFF; };
   const Case cases[] = {
       {2, 0x6B, 4, true, false}, {2, 0x6B, 5, true, false},   // 2 Aug, ICC match: CA 4 0, CA 5 0
       {4, 0x07, 4, true, false}, {4, 0x07, 5, true, true},    // 11 Aug, UEFA super cup: CA 4 0, CA 5 1
@@ -32,6 +34,10 @@ int main() {
       {8, 0x11, 4, true, false},                              // 22 Aug, league: CA 4 0 (5 is no longer idle)
       {2, 0x6B, 14, true, true},                              // 2 Aug, the ICC's first match (+0x10 = 0): CA 14 1
       {1, 0xFFFF, 14, true, false},                           // 1 July, empty block: CA 14 0
+      {2, 0x6B, 14, false, false},  // 2 Aug before the ICC's first match: not complete, nothing (EV 14 0 ffff0000 after it)
+      {8, 0x11, 6, true, true, 0, false, 0},   // 22 Aug, league fixture 1 (match record 0): CA 6 1, record reg 0x11
+      {9, 0x11, 6, false, true, 0, false, 0},  // EV 6 1 ffff0001
+      {3, 0x6B, 14, false, true, 2},  // 8 Aug, the ICC's third match played: EV 14 1 ffff0001 (won by the managed club)
   };
   int run = 0;
   for (const Case& k : cases) {
@@ -40,7 +46,7 @@ int main() {
     if (raw.empty()) { std::printf("missing dump %d, skipped\n", k.dump); return 77; }
     const World w = pes::platform::load_ml_world(raw);
     CHECK(w.club_job == 0x0019C00Au);
-    const ObjectiveMatch m{k.reg != 0xFFFF, k.reg, k.reg != 0xFFFF ? 2u : 3u, k.round};
+    const ObjectiveMatch m{k.reg != 0xFFFF, k.reg, k.reg != 0xFFFF ? 2u : 3u, k.round, k.match};
     const ObjectiveContext c{w, t, m, w.date, w.club_job};
     if (k.judge) {
       JudgeResult out;
@@ -54,8 +60,43 @@ int main() {
       uint32_t counter = 0;
       CHECK(cl.request[size_t(k.id)].request != nullptr);
       cl.request[size_t(k.id)].request(c, res, counter);
-      if (res.achieved != k.expect) std::printf("dump %d id %d: achieved %d failed %d, game %d\n", k.dump, k.id, res.achieved, res.failed, k.expect);
-      CHECK(res.achieved == k.expect && res.failed != k.expect && res.reg == 0xFFFF);
+      if (res.achieved != k.expect || res.failed != k.fail) std::printf("dump %d id %d: achieved %d failed %d, game %d\n", k.dump, k.id, res.achieved, res.failed, k.expect);
+      CHECK(res.achieved == k.expect && res.failed == k.fail && !res.unsupported && res.reg == 0xFFFF);
+    }
+    ++run;
+  }
+  {  // ICCWin's other branches on dump 3: another club is failed, an invalid club too (IsTeamCompetitionLeader false)
+    std::ifstream f(std::string(priv) + "/probe74/out/edit74_3.bin", std::ios::binary);
+    const World w = pes::platform::load_ml_world({std::istreambuf_iterator<char>(f), {}});
+    const ObjectiveMatch m{true, 0x6B, 2u, 2u};
+    CHECK(leader_or_winner(w, 0x6B) == w.club_job);
+    for (uint32_t club : {w.club_job ^ 1u, 0xFFFFFFFFu}) {
+      const ObjectiveContext c{w, t, m, w.date, club};
+      RequestResult res;
+      uint32_t counter = 0;
+      cl.request[14].request(c, res, counter);
+      CHECK(!res.achieved && res.failed && !res.unsupported);
+    }
+    ++run;
+  }
+  {  // Lg1stFixtureWin on dump 9 for the opponent: lost, failed; Lg1stFixture at match index 1: not the first fixture
+    std::ifstream f(std::string(priv) + "/probe74/out/edit74_9.bin", std::ios::binary);
+    const World w = pes::platform::load_ml_world({std::istreambuf_iterator<char>(f), {}});
+    const auto it = std::find_if(w.matches.begin(), w.matches.end(), [](const Match& x) { return x.record == 0; });
+    CHECK(it != w.matches.end() && (it->home == w.club_job || it->away == w.club_job));
+    if (it != w.matches.end()) {
+      const uint32_t other = it->home == w.club_job ? it->away : it->home;
+      CHECK(team_match_outcome(w, 0, w.club_job) == 0 && team_match_outcome(w, 0, other) == 1);
+      const ObjectiveMatch m{true, 0x11, 2u, 0u, 0};
+      const ObjectiveContext c{w, t, m, w.date, other};
+      RequestResult res;
+      uint32_t counter = 0;
+      cl.request[6].request(c, res, counter);
+      CHECK(!res.achieved && res.failed && !res.unsupported);
+      const ObjectiveMatch m1{true, 0x11, 2u, 1u, 0};
+      JudgeResult out;
+      cl.judge[6].judge(ObjectiveContext{w, t, m1, w.date, w.club_job}, out);
+      CHECK(!out.fires);
     }
     ++run;
   }

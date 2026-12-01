@@ -199,6 +199,65 @@ uint32_t knockout_winner(const World& w, int reg) {
   return final_winner(*fin);
 }
 
+uint32_t leader_or_winner(const World& w, int reg) {
+  const World::RegWords* r = reg_of(w, reg);
+  if (!r) return pes::competition::kInvalidTeamHandle;
+  if (r->type == 3) return knockout_winner(w, reg);
+  // shortcut: the game takes the first standings entry (0x141579B90, +0x3C0 count) whose position (+4) is 1; the computed table's head
+  // stands in for it (equal once the regulation is complete, its only caller's case). Upgrade if called on an unfinished table.
+  return league_champion(w, reg);
+}
+
+std::optional<bool> regulation_complete(const World& w, int reg) {
+  const World::RegWords* r = reg_of(w, reg);
+  if (!r) return false;
+  // Competition_Regulation_HasChildren (0x141546860): every child (+0x76 == reg) complete. The game stops at the first incomplete one;
+  // with no side effects the answer is order-free, except that an undecidable child is only reported when no child is incomplete.
+  bool kids = false, unknown = false;
+  for (const auto& [id, c] : w.reg_words) {
+    if (id == reg || c.w76 != reg) continue;
+    kids = true;
+    const auto k = regulation_complete(w, id);
+    if (k && !*k) return false;
+    unknown |= !k;
+  }
+  if (kids) return unknown ? std::nullopt : std::optional<bool>(true);
+  if (r->type == 6) return std::nullopt;
+  // The rounds (+0x300 bits 19-24) and their day slots: every valid match seen must be recorded (record +4 bit 30).
+  // shortcut: all World::matches of the regulation stand in for the round records' match ids; equal while the World holds only
+  // matches that are in a round record.
+  bool seen = false;
+  if ((r->w300 >> 19 & 0x3F) != 0)
+    for (const Match& m : w.matches)
+      if (m.reg == reg) {
+        if (!(m.played || m.recorded)) return false;
+        seen = true;
+      }
+  if (seen) return true;
+  return (r->w304 >> 8 & 1) && (r->w308 & 0x7F0000u) == 0x10000u;  // no match: a regulation that needs none
+}
+
+std::optional<int> team_match_outcome(const World& w, int record, uint32_t team) {
+  const auto it = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return int(m.record) == record; });
+  if (it == w.matches.end()) return std::nullopt;
+  const Match& m = *it;
+  const World::RegWords* r = reg_of(w, m.reg);
+  if (!r) return 4;
+  // TieOutcome with its flag set: regulations 0x41, 0x54 and 0x55 take another path (unread); a single-leg round
+  // (Competition_Regulation_IsSingleLegRound: types 1 and 4 always) reads the slot's match through 0x1414E19B0.
+  if (m.reg == 0x41 || m.reg == 0x54 || m.reg == 0x55 || (r->type != 1 && r->type != 4)) return std::nullopt;
+  // shortcut: the game reads the day slot's third match id; for these single-leg rounds it is taken to be this record (probable).
+  if (!(m.played || m.recorded)) return 3;
+  // Competition_MatchRecord_TeamSide (0x140FC12A0): 0 home, 1 away, 2 neither. Competition_MatchRecord_TeamOutcome (0x1414E19B0):
+  // penalties decide when either side has one, else the goals with extra time.
+  const int side = team == m.home ? 0 : team == m.away ? 1 : 2;
+  const auto& g = m.goals;
+  const bool pens = g.pen_home || g.pen_away;
+  const int h = pens ? g.pen_home : g.home + g.et_home, a = pens ? g.pen_away : g.away + g.et_away;
+  if (h == a) return 2;
+  return (h > a ? side != 0 : side != 1) ? 1 : 0;
+}
+
 // Group table of one child regulation, best first. UEFA tie-break: head-to-head first (the game's group tables;
 // season 1: 2 of 20 groups need it to match the drawer's input, EL groups 3 and 6); the other groups go by goal difference.
 std::vector<uint32_t> detail::group_order(const World& w, int id, bool& complete) {

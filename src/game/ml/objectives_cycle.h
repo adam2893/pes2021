@@ -28,6 +28,7 @@ struct ObjectiveMatch {
   // u32 +0xC: 2 on probe 74's match days, 3 when empty; the Judges need it != 1, the Requests != 0 (0 and 1 not seen in a capture).
   uint32_t state = 3;
   uint32_t round = 0;    // u32 +0x10: the match's index in its competition (probe 74: the ICC's three matches 0, 1, 2; league fixture 1: 0)
+  int id = 0xFFFF;       // u16 +8: the match record (Match::record)
 };
 
 // What the conditions judge against. `club` is the managed club: OwnerObjective_Cond_GetMatchContext and the conditions ask
@@ -58,6 +59,7 @@ struct RequestResult {
   bool achieved = false;
   bool failed = false;
   uint16_t reg = 0xFFFF;
+  bool unsupported = false;  // the class is ported but an input it reads is not modelled: nothing decided, reported
 };
 
 using JudgeFn = void (*)(const ObjectiveContext&, JudgeResult&);

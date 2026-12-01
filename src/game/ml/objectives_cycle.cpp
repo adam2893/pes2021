@@ -46,14 +46,81 @@ void request_uefa_sc_win(const ObjectiveContext& c, RequestResult& res, uint32_t
 }
 
 // OwnerEventListTaskJudge::ICCStart (0x140ED8490): the block's regulation is period 32 (Competition_Regulation_IsType32 0x1414CF0F0)
-// and its match is the competition's first (block +0x10 == 0); takes the managed club and the regulation. ICCWin needs
-// Competition_Regulation_IsComplete (0x141546C70, not ported).
-void judge_icc_start(const ObjectiveContext& c, JudgeResult& out) {
+// and its match is the competition's first (block +0x10 == 0); takes the managed club and the regulation.
+bool block_is_icc(const ObjectiveContext& c) {  // Competition_Regulation_IsPeriod32 (0x140ED7060) of block +0xA
   const World::RegWords* r = c.match.reg == 0xFFFF ? nullptr : reg_of(c.w, c.match.reg);
-  if (!r || period_of(*r) != 32 || c.match.round != 0) return;
+  return r && period_of(*r) == 32;
+}
+void judge_icc_start(const ObjectiveContext& c, JudgeResult& out) {
+  if (!block_is_icc(c) || c.match.round != 0) return;
   out.fires = true;
   out.team = c.club;
   out.reg = uint16_t(c.match.reg);
+}
+
+// OwnerEventListTaskRequest::ICCWin (0x140ED8520): block +0xA (no +8 or +0xC test) is period 32 and complete
+// (Competition_Regulation_IsCompleteChecked 0x140ED6EC0); then achieved when the managed club is its leader or winner
+// (OwnerObjective_Cond_IsTeamCompetitionLeader 0x140ED7690, false for an invalid club), else failed. Not complete: nothing.
+void request_icc_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  if (!block_is_icc(c)) return;
+  const std::optional<bool> done = regulation_complete(c.w, c.match.reg);
+  if (!done) res.unsupported = true;
+  if (!done || !*done) return;
+  if (c.club != pes::competition::kInvalidTeamHandle && leader_or_winner(c.w, c.match.reg) == c.club) res.achieved = true;
+  else res.failed = true;
+}
+
+// Regulation period tests by id (live table, +0x308 bits 23-28; false for an id not in it).
+bool reg_period_in(const World& w, int reg, uint32_t mask) {
+  const World::RegWords* r = reg == 0xFFFF ? nullptr : reg_of(w, reg);
+  const int p = r ? period_of(*r) : -1;
+  return p >= 0 && p < 32 && (mask >> p & 1);
+}
+bool block_kind_is_league(const ObjectiveContext& c) {  // Competition_Regulation_IsLeagueTypeAt (0x140ED70C0) of the block's kind
+  const int kind = block_kind(c);
+  return kind != 0xFFFF && reg_of(c.w, kind) && is_league_type(period_of(*reg_of(c.w, kind)));
+}
+
+// OwnerObjective_NextMatch_IsHalfSeasonRound (0x14151CAB0): the block's match (+8, +0xA set) is in a type-1 regulation without a
+// parent or under a type-5 one, not a link type A (periods 7, 9, 16; Competition_Regulation_IsLinkTypeA 0x1414CF460), and its index
+// +0x10 is (rounds + 1) / 2 of +0x300 bits 19-24, or 0 for a link type B (periods 8, 10, 17; 0x1414CF6C0).
+bool half_season_round(const ObjectiveContext& c) {
+  if (!c.match.present || c.match.id == 0xFFFF) return false;
+  const World::RegWords* r = reg_of(c.w, c.match.reg);
+  if (!r || r->type != 1) return false;
+  if (r->w76 != -1) {
+    const World::RegWords* p = reg_of(c.w, r->w76);
+    if (!p || p->type != 5) return false;
+  }
+  if (reg_period_in(c.w, c.match.reg, 0x10280)) return false;
+  const uint32_t half = reg_period_in(c.w, c.match.reg, 0x20500) ? 0 : ((r->w300 >> 19 & 0x3F) + 1) >> 1;
+  return half == c.match.round;
+}
+
+// OwnerEventListTaskJudge::Lg1stFixture (0x140ED8730): the block's kind is a league type and its match the competition's first
+// (+0x10 == 0); then, when the managed club's league (Competition_Team_GetLeagueRegulation mode 0) is period 11, the kind must be
+// period 12 (Competition_Regulation_IsPeriod11/12 0x140ED73F0/0x140ED7440), else the match must not be the half-season round. Takes
+// the league. Object +0x16 (set to 1) is copied to the out block's +0xE, which the day step does not read.
+void judge_lg_1st_fixture(const ObjectiveContext& c, JudgeResult& out) {
+  if (!block_kind_is_league(c) || c.match.round != 0) return;
+  const int league = first_league_regulation(c.w, c.club);
+  const bool ok = reg_period_in(c.w, league, 1u << 11) ? reg_period_in(c.w, block_kind(c), 1u << 12) : !half_season_round(c);
+  if (!ok) return;
+  out.fires = true;
+  out.reg = uint16_t(league);
+}
+
+// OwnerEventListTaskRequest::Lg1stFixtureWin (0x140ED8820): the same league-type and first-match tests; then achieved when the managed
+// club won the block's match (OwnerObjective_Cond_TeamWonMatch 0x140ED75A0: Competition_Match_TeamOutcome == 0), else failed.
+void request_lg_1st_fixture_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  if (!block_kind_is_league(c) || c.match.round != 0) return;
+  const std::optional<int> o = team_match_outcome(c.w, c.match.id, c.club);
+  if (!o) {
+    res.unsupported = true;
+    return;
+  }
+  if (*o == 0) res.achieved = true;
+  else res.failed = true;
 }
 
 // Judge / Request class per id (probe 62b's objects, classification.tsv; ids 0, 2, 3, 35, 36, 37 have none, id 40 no Request).
@@ -95,6 +162,9 @@ ObjectiveClasses build_classes() {
     if (j == "ICCStart") c.judge[id].judge = judge_icc_start;
     if (q == "LgScWin") c.request[id].request = request_lg_sc_win;
     if (q == "UefaScWin") c.request[id].request = request_uefa_sc_win;
+    if (q == "ICCWin") c.request[id].request = request_icc_win;
+    if (j == "Lg1stFixture") c.judge[id].judge = judge_lg_1st_fixture;
+    if (q == "Lg1stFixtureWin") c.request[id].request = request_lg_1st_fixture_win;
   }
   return c;
 }
@@ -137,6 +207,10 @@ bool evaluate(const ObjectiveContext& c, const ObjectiveClasses& cl, int id, Req
   uint32_t cnt = counter ? *counter : 0;
   res = RequestResult{};
   q.request(c, res, cnt);
+  if (res.unsupported) {
+    rep.unsupported.push_back(tag("request input", q.name, id));
+    return false;
+  }
   if (counter) *counter = cnt;
   return true;
 }

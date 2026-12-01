@@ -18,3 +18,10 @@
 0x141512d00	reimplemented	exact	src/game/ml/regulation_queries.cpp regulation_kind_of	disassembly 2026-12-01
 0x141547410	reimplemented	exact	src/game/ml/regulation_queries.cpp is_super_cup	disassembly 2026-12-01 (with 0x1414CD170: period 3)
 0x1414bb650	reimplemented	behavioural	src/game/ml/ml_day_internal.h club_job_team	kind 0, manager 0 only; the scan fallback is manager_team (one user)
+0x140ed8520	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_icc_win	disassembly 2026-12-01; objectives_probe74 (EV 14, dumps 2, 3)
+0x14151b3e0	reimplemented	behavioural	src/game/ml/competition_rules.cpp leader_or_winner	read 2026-12-01; the computed table head stands in for the first position-1 standings entry
+0x141546c70	reimplemented	behavioural	src/game/ml/competition_rules.cpp regulation_complete	read 2026-12-01; World matches stand in for round record ids; type 6 unknown (0x1414CDA80 unread)
+0x140ed8730	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_1st_fixture	disassembly 2026-12-01; objectives_probe74 (CA 6, dump 8)
+0x140ed8820	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_lg_1st_fixture_win	disassembly 2026-12-01; objectives_probe74 (EV 6, dump 9)
+0x14151cab0	reimplemented	exact	src/game/ml/objectives_cycle.cpp half_season_round	read 2026-12-01
+0x141510f00	reimplemented	behavioural	src/game/ml/competition_rules.cpp team_match_outcome	read 2026-12-01; single-leg path only (types 1, 4), others unknown; World match list for the round-slot search

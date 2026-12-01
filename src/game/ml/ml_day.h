@@ -539,6 +539,17 @@ uint32_t cup_runner_up(const World& w, int reg);  // the other side of the cup's
 // Competition_Regulation_GetKnockoutWinnerTeam (0x14151B2E0): for a knockout regulation (+0x84 == 3) the winner of its round-0x35
 // (final) record (Competition_Match_TieOutcome over both legs); kInvalidTeamHandle when it has none or it is not played.
 uint32_t knockout_winner(const World& w, int reg);
+// Competition_Regulation_GetLeaderOrWinnerTeam (0x14151B3E0): knockout_winner for type 3, else the table's position-1 team;
+// kInvalidTeamHandle when the regulation is not in the table.
+uint32_t leader_or_winner(const World& w, int reg);
+// Competition_Regulation_IsComplete (0x141546C70); nullopt when the game's answer is not modelled (a type-6 regulation, whose list
+// 0x1414CDA80 is unread).
+std::optional<bool> regulation_complete(const World& w, int reg);
+// Competition_Match_TeamOutcome (0x141510F00, through Competition_Match_TieOutcome 0x141514CD0 with its flag set): match record
+// `record` from `team`'s side: 0 won, 1 lost, 2 drawn, 3 not played (or not in a round record), 4 its regulation not in the table.
+// Only the single-leg path (regulation types 1 and 4) is modelled; nullopt otherwise (two-leg aggregate, regulations 0x41, 0x54,
+// 0x55, a record the World does not hold).
+std::optional<int> team_match_outcome(const World& w, int record, uint32_t team);
 
 // Files the CL (ko_reg 4), EL (6), Libertadores (10) or AFC (16) knockout stage from the finished group stage (children (k << 10) | 3 or 5):
 // the group tables (head-to-head first), the pairing of the first round, every round's match records at the lowest

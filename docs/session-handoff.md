@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-01 (master f37a691, pushed); section 2-3 updated at 6f63ce1. History lives in `FINDINGS.md` and git; this file holds only current state.
+Consolidated 2026-12-01 (master f37a691, pushed); sections 1-3 updated for C8. History lives in `FINDINGS.md` and git; this file holds only current state.
 Previous long-form handoff: `git show f37a691:docs/session-handoff.md`.
 
 ## Continuation prompt (paste as the first message of a new session)
@@ -20,8 +20,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 1. Current state
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
-- **Baseline: C7** (2026-11-30, user approved; gate diff `t7d5s_gate_diff.md`). Anything that moves C7 needs the gate diff, earliest-divergence attribution and user approval.
-- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c7** (`BASE=${4:-c7}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
+- **Baseline: C8** (2026-12-01, user approved: objective cycle on by default, objectives and management in the state hash; FINDINGS "Baseline C8", gate diff `private-reference/b7/b7a_gate_diff.md`). C7 before it (2026-11-30). Anything that moves C7 needs the gate diff, earliest-divergence attribution and user approval.
+- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c8** (`BASE=${4:-c8}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
 - **Last verification:** gates b7a4 on f37a691: build 0, ctest 110/110 passed (none skipped in the main tree), audit exit 0, metrics/log/state/steps equal C7. `check_names`: 1246 cited, 0 gaps.
 - **Rules of thumb:** never build in `build-opt` while gates run there (it pollutes the run); run `src/tools/rebuild_names.sh` before gates when FINDINGS or seeds changed (else `names_cover_findings` fails); the push wrapper prints "remote rejected" after a successful push, so verify with `git ls-remote origin master`.
 
@@ -29,14 +29,13 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 State on 2026-12-01 (master 6f63ce1, pushed):
 - **Native, verified against captures (probable beyond the cases):** classes DummyJudge, ScDomestic, ScUefa, LgScWin, UefaScWin, ICCStart, ICCWin, Lg1stFixture, Lg1stFixtureWin, LeagueWin, SSCompeChamp; `regulation_complete`, `leader_or_winner`, `team_match_outcome` (single-leg only), `objective_match_today` (block builder, behavioural), `objectives_match_tasks` (EvaluateMatchTasks; caller ML_UserMatch_PostFlow -> 0x14132E2A0). ctest `objectives_probe74` (18), `objectives_probe43` (12: activations, results incl. two failures, 30-day resets, probe 40 season end); 284-dump scan of 55/87 (0 mismatches).
-- **Wired behind `MlOptions::objective_cycle` (default off)**, audit `PES_AUDIT_OBJECTIVES=1`, outcomes `PES_AUDIT_OBJLOG=<file>`. Gate diff `private-reference/b7/b7a_gate_diff.md`: on = metrics/log/steps equal C7, state differs only in the objective states.
-- **Not done:** about 110 classes (unsupported, reported); 0x14132E2A0's work after EvaluateMatchTasks; two-leg `team_match_outcome`; type-6 `regulation_complete`; `OwnerObjective_CounterRewrite` (0x140EC2880); news posts and AssignSeason / owner meeting (S1d, B7b); state hash for full records, `objective_latch`, `scene_active`, `club_job`.
+- **Wired and on by default (C8)**: `MlOptions::objective_cycle`; audit `PES_AUDIT_NO_OBJECTIVES=1` for the C7 behaviour, outcomes `PES_AUDIT_OBJLOG=<file>`. State hash components `objectives` and `management`.
+- **Not done:** about 110 classes (unsupported, reported); 0x14132E2A0's work after EvaluateMatchTasks; two-leg `team_match_outcome`; type-6 `regulation_complete`; `OwnerObjective_CounterRewrite` (0x140EC2880); news posts and AssignSeason / owner meeting (S1d, B7b).
 
 ## 3. Next actions, in order
 
-1. **Approval pending (user):** promote `objective_cycle` to the default (C7 -> C8) per `b7a_gate_diff.md`, and extend the state hash (full records, latch, scene flag, club job) in the same baseline move or a separate one.
-2. While waiting: more condition classes by evidence (cond_inputs.tsv; probe 43/74 cover only 4, 5, 6, 14, 55, 87); id 2 and 15..34 (match tasks).
-3. Then the remaining roadmap: B4/T7 residuals (below), B3 wiring, B1, B2, B5, B6, B10.
+1. B7a residuals by evidence: more condition classes (cond_inputs.tsv; captures cover only ids 4, 5, 6, 14, 55, 87); ids 2 and 15..34 (match tasks); 0x14132E2A0 after EvaluateMatchTasks.
+2. Then the remaining roadmap: B4/T7 residuals (below), B3 wiring, B1, B2, B5, B6, B10.
 
 ## 4. Other open work (not active)
 
@@ -75,6 +74,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: B7a `objective_cycle` promotion (C7 -> C8). Later: T7d option promotion, B3 wiring.
+- Pending user approvals: none. Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

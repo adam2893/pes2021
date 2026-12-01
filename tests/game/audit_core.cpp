@@ -773,8 +773,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   opt.sim_user_matches = true;
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
-  opt.objective_cycle = std::getenv("PES_AUDIT_OBJECTIVES") != nullptr;  // B7a step 6: the owner-objective cycle (moves C7)
-  if (opt.objective_cycle) mput("run.objectives", "1");
+  // B7a step 6: the owner-objective cycle is on by default since C8; PES_AUDIT_NO_OBJECTIVES=1 runs the C7 behaviour (research).
+  if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }
   // PES_AUDIT_LAYERS=<probe log> (research): the agents' search layers at the start dump, logged by a probe (probe 72 for probe38/edit38_1:
   // its career's save, day 75, no layer pass since). Without it the first window day builds them (scout::run_agents_day's shortcut).
   if (const char* lp = std::getenv("PES_AUDIT_LAYERS"); lp && *lp) {

@@ -470,8 +470,9 @@ struct MlOptions {
   // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6).
   bool agent_transfers = false;
   // B7a step 6: the owner-objective cycle (objectives_cycle.h) in the day step, and the switch keeps the records (Event19 on 30 June
-  // resets the finished ones) instead of clearing every state. Off: baseline C7 (the cycle does not run, the switch clears).
-  bool objective_cycle = false;
+  // resets the finished ones) instead of clearing every state. On since baseline C8 (user approval 2026-12-01); off: the C7 behaviour
+  // (the cycle does not run, the switch clears every state).
+  bool objective_cycle = true;
 };
 
 struct BlockReport {

@@ -23,8 +23,9 @@ namespace world_state {
 
 #if defined(__APPLE__) && defined(__aarch64__)
 // T7d-1: Player::stored_wage / stored_value, Team::search and World::agents are loaded record fields and agent runtime state, deliberately not
-// serialised (the C6 state compare is unchanged); the sizes below include them. B7a step 2: World::objective_latch (process state) and
-// World::scene_active (EditData +0x178947C) and World::club_job (+0x1798AB0) are not serialised either (C7 state compare unchanged).
+// serialised (the C6 state compare is unchanged); the sizes below include them. B7a step 6 (C8): the full objective records and
+// World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
+// (EditData +0x178947C), saved management fields, form "management".
 static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 208, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
@@ -80,15 +81,11 @@ inline void put(Writer& w, const pes::ml::Match& m) {
   w.i(m.goals.home); w.i(m.goals.away); w.i(m.goals.et_home); w.i(m.goals.et_away); w.i(m.goals.pen_home); w.i(m.goals.pen_away);
   w.i(m.hour); w.i(m.minute); w.i(m.venue); w.i(m.night); w.i(m.played); w.i(m.recorded); w.vec_i(m.lineup[0]); w.vec_i(m.lineup[1]); w.i(m.fin_done);
 }
-inline void put(Writer& w, const pes::ml::World::Finance& f, const pes::ml::OwnerObjectives& obj) {
+inline void put(Writer& w, const pes::ml::World::Finance& f) {
   w.i(f.loaded); w.i(f.transfer); w.i(f.wage); w.i(f.transfer_snapshot); w.i(f.headroom); w.i(f.fans); w.i(f.has_rank); w.i(f.rank_byte); w.i(f.level);
   w.arr_i(f.items); w.arr_i(f.dest); w.i(f.expense); w.i(f.expense_dest);
   w.i(int64_t(f.entries.size()));
   for (const auto& e : f.entries) { w.i(e.reg); w.i(e.stage); w.i(e.prize); w.i(e.bonus); w.i(e.gate); w.i(e.done); }
-  // shortcut: only the objectives' state and flag, at their old place in the finance component (C7 layout); the full records join
-  // the state with B7a step 6, which moves C7 anyway.
-  for (const auto& r : obj) w.i(r.state);
-  for (const auto& r : obj) w.i(r.flag);
   w.i(f.attendance); w.i(f.season_a); w.i(f.season_b); w.i(f.rank_pos); w.i(f.season_date);
   w.i(f.step_add); w.i(f.month_settled); w.i(f.month_income); w.i(f.month_wages);
 }
@@ -113,7 +110,16 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("team_captain"); for (const auto& t : W.teams) put_captain(w, t); }
   { Writer& w = comp("team_mix"); for (const auto& t : W.teams) put_mix(w, t); }
   { Writer& w = comp("matches"); w.i(int64_t(W.matches.size())); for (const auto& m : W.matches) put(w, m); }
-  { Writer& w = comp("finance"); put(w, W.finance, W.objectives); }
+  { Writer& w = comp("finance"); put(w, W.finance); }
+  {
+    Writer& w = comp("objectives");
+    for (const auto& r : W.objectives) {
+      w.i(r.state); w.i(r.started); w.i(r.decided); w.i(r.reg); w.i(r.team); w.i(int64_t(r.squad_ref)); w.i(r.id_bits); w.i(r.news);
+      w.i(r.flag); w.i(r.bits);
+    }
+    for (uint8_t l : W.objective_latch) w.i(l);
+  }
+  { Writer& w = comp("management"); w.i(W.club_job); w.i(W.scene_active); }
   {
     Writer& w = comp("competitions");
     w.i(W.reg2_teams);

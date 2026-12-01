@@ -31,6 +31,10 @@ struct ObjectiveMatch {
   int id = 0xFFFF;       // u16 +8: the match record (Match::record)
 };
 
+// The block as the cycle reads it: the managed club's match of today (state 2, +0x10 the match's round, +8 its record), else empty.
+// fidelity: behavioural. The block's writer is not read; probe 74 shows this on every dumped and logged day (FINDINGS "B7a block").
+ObjectiveMatch objective_match_today(const World& w);
+
 // What the conditions judge against. `club` is the managed club: OwnerObjective_Cond_GetMatchContext and the conditions ask
 // EditData_FindTeamByKind for kind 0 of manager 0, the manager's club job (World::club_job), never the national-team job.
 struct ObjectiveContext {

@@ -100,6 +100,48 @@ int main() {
     }
     ++run;
   }
+  {  // objective_match_today against the logged block of each dump's day (run74.log P lines: +8, +0xA, +0x10; empty on day 181)
+    struct Block { int dump, id, reg; uint32_t round; };
+    const Block blocks[] = {{1, 0xFFFF, 0xFFFF, 0}, {2, 0x1782, 0x6B, 0}, {3, 0x1786, 0x6B, 2}, {4, 0x176A, 0x07, 0x35},
+                            {5, 0x176A, 0x07, 0x35}, {6, 0x175F, 0x56, 0x35}, {7, 0x175F, 0x56, 0x35}, {8, 0, 0x11, 0},
+                            {9, 0, 0x11, 0}};
+    for (const Block& b : blocks) {
+      std::ifstream f(std::string(priv) + "/probe74/out/edit74_" + std::to_string(b.dump) + ".bin", std::ios::binary);
+      const World w = pes::platform::load_ml_world({std::istreambuf_iterator<char>(f), {}});
+      const ObjectiveMatch m = objective_match_today(w);
+      const bool ok = m.present == (b.id != 0xFFFF) && m.id == b.id && m.reg == b.reg && (!m.present || m.round == b.round) &&
+                      m.state == (m.present ? 2u : 3u);
+      if (!ok) std::printf("dump %d block: present %d id %x reg %x round %x, game %x %x %x\n", b.dump, m.present, m.id, m.reg, m.round, b.id, b.reg, b.round);
+      CHECK(ok);
+    }
+    ++run;
+  }
+  {  // every logged day (b7/blocks74.tsv from run74.log: day, date, +8, +0xA, +0xC, +0x10) against dump 9's fixtures
+    std::ifstream f(std::string(priv) + "/probe74/out/edit74_9.bin", std::ios::binary);
+    World w = pes::platform::load_ml_world({std::istreambuf_iterator<char>(f), {}});
+    std::ifstream tsv(std::string(priv) + "/b7/blocks74.tsv");
+    int days = 0, bad = 0, gone = 0;
+    for (std::string line; std::getline(tsv, line);) {
+      unsigned day, date, id, reg, state, round;
+      if (std::sscanf(line.c_str(), "%u %x %x %x %x %x", &day, &date, &id, &reg, &state, &round) != 6) continue;
+      // A block record the dump no longer holds cannot be checked (day 179: friendly record 0x2808 freed by day 181, id 0xFFFF).
+      if (id != 0xFFFF && std::none_of(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == id; })) {
+        ++gone;
+        continue;
+      }
+      w.date = date;
+      const ObjectiveMatch m = objective_match_today(w);
+      const bool game = id != 0xFFFF;
+      if (m.present != game || (game && (unsigned(m.id) != id || unsigned(m.reg) != reg || m.round != round))) {
+        std::printf("day %u: present %d id %x reg %x round %x, game %x %x %x\n", day, m.present, m.id, m.reg, m.round, id, reg, round);
+        ++bad;
+      }
+      ++days;
+    }
+    std::printf("logged days %d checked, %d record freed (not checked), differing %d\n", days, gone, bad);
+    CHECK(days > 60 && gone <= 1 && bad == 0);
+    ++run;
+  }
   std::printf("objectives_probe74: %d cases, %s\n", run, fails ? "FAIL" : "OK");
   return fails ? 1 : 0;
 }

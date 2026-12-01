@@ -169,6 +169,19 @@ ObjectiveClasses build_classes() {
   return c;
 }
 
+}  // namespace
+
+ObjectiveMatch objective_match_today(const World& w) {
+  const Team* u = detail::club_job_team(w);  // the managed club, as OwnerObjective_Cond_GetMatchContext finds it
+  if (!u) return {};
+  const uint32_t club = u->handle;
+  for (const Match& m : w.matches)
+    if (m.date == w.date && (m.home == club || m.away == club)) return {true, m.reg, 2u, uint32_t(m.round), int(m.record)};
+  return {};
+}
+
+namespace {
+
 bool event_today(const World& w, uint16_t kind) {  // Calendar_DayHasEvent (0x141576950): today's row holds the kind with today's date
   if (w.day < 0 || size_t(w.day) >= w.events.size()) return false;
   const auto& row = w.events[size_t(w.day)];

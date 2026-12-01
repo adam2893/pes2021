@@ -81,7 +81,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
         e.build = &br;
         emit(e);
       }
-      run_season_switch_post(w, t, rng, sw);
+      run_season_switch_post(w, t, rng, sw, nullptr, opt.objective_cycle);
       {
         RunEvent e{RunStage::SwitchDone, w.date, w.date};
         e.sw = &sw;

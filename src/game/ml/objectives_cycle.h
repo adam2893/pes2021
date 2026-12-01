@@ -82,11 +82,6 @@ struct ObjectiveClasses {
 // The classes the game builds (probe 62b's objects, per id) with the ported ones filled in.
 const ObjectiveClasses& objective_classes();
 
-struct ObjectiveDayReport {
-  std::vector<int> activated, achieved, failed, reset;
-  std::vector<std::string> unsupported;  // "judge <class> id N", "request <class> id N", "rederive id N"
-};
-
 // OwnerObjective_ResetRecord (0x140FB5C80): nothing for state 4; else idle, no dates, regulation, team and squad cleared, +0x1C bits 0
 // and 9, +0x20 bits 6..11 and +0x28 bits 0..9 cleared.
 void reset_objective(OwnerObjective& r);

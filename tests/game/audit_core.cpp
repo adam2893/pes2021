@@ -773,6 +773,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   opt.sim_user_matches = true;
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
+  opt.objective_cycle = std::getenv("PES_AUDIT_OBJECTIVES") != nullptr;  // B7a step 6: the owner-objective cycle (moves C7)
+  if (opt.objective_cycle) mput("run.objectives", "1");
   // PES_AUDIT_LAYERS=<probe log> (research): the agents' search layers at the start dump, logged by a probe (probe 72 for probe38/edit38_1:
   // its career's save, day 75, no layer pass since). Without it the first window day builds them (scout::run_agents_day's shortcut).
   if (const char* lp = std::getenv("PES_AUDIT_LAYERS"); lp && *lp) {
@@ -1055,6 +1057,18 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         sc.played += r.matches_played; sc.playoffs += r.playoffs_created; sc.groups += r.group_stages_created; sc.kos += r.knockouts_created;
         sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released; sc.exhibition += r.exhibition_squads_filled;
         sc.ko_draws += r.ko_draws;
+        // PES_AUDIT_OBJLOG=<file> (research, B7a step 6): one line per step with objective outcomes (MlOptions::objective_cycle).
+        if (static const char* ol = std::getenv("PES_AUDIT_OBJLOG"); ol && *ol) {
+          static std::FILE* of = std::fopen(ol, "w");
+          const auto& o = r.objectives;
+          if (of && (!o.activated.empty() || !o.achieved.empty() || !o.failed.empty() || !o.reset.empty())) {
+            auto ids = [&](const std::vector<int>& v) { std::string s; for (int i : v) s += std::to_string(i) + ","; return s; };
+            std::fprintf(of, "%08x->%08x act=%s ach=%s fail=%s reset=%s\n", e.step_from, e.step_to, ids(o.activated).c_str(), ids(o.achieved).c_str(),
+                         ids(o.failed).c_str(), ids(o.reset).c_str());
+          }
+          if (of) for (const auto& u : o.unsupported) std::fprintf(of, "U %08x %s\n", e.step_to, u.c_str());
+          if (of) std::fflush(of);
+        }
         break;
       }
       case RunStage::AfterStep: {

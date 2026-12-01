@@ -1,4 +1,5 @@
 #include "ml/ml_day.h"
+#include "ml/objectives_cycle.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
 #include "ml/career_formations.h"
@@ -736,6 +737,16 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // The World Cup qualifiers (event day 216) and the World Cup group stage (season event 10) (day_competitions.cpp).
   day_world_cup(ctx, found, next_date, today);
 
+  // B7a: the owner objectives after today's matches (MlOptions::objective_cycle). ML_UserMatch_PostFlow's EvaluateMatchTasks (the
+  // user's match, ids 2, 6, 15..34), then ML_DayDriver's Event19 and EvaluateFlagged with today's date (probes 43 and 74: the day step
+  // activates before the user's match, the results follow it the same date). shortcut: their order against ML_Finance_DailyUpdate
+  // inside ML_DayDriver is not read; they share no input but the records (the owner reward reads states on event 0x20 days).
+  if (opt.objective_cycle) {
+    const ObjectiveMatch block_today = objective_match_today(w);
+    objectives_match_tasks(w, t, block_today, R.objectives);
+    objectives_event19(w, t, block_today, R.objectives);
+  }
+
   // The user club's per-match income, owner reward and stage prizes (ML_Finance_DailyUpdate runs with the date the step
   // starts from: the 27 June owner reward of probe 40 appears in the 26 -> 27 June step, event 0x20 on day 176).
   if (w.finance.loaded) settle_user_finance(w, t, w.day);
@@ -847,6 +858,20 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   step_end_finance(w);
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);
+  // B7a: MLObjectives_DayStep (ML_DayStep_Outer) for every date the step reaches, and the day driver's Event19 / EvaluateFlagged for
+  // every date it passes without a stop (the game steps one date at a time; probe 74 logs one DAY per date). The step's own end date
+  // gets its driver pass in the next step, after its matches.
+  if (opt.objective_cycle) {
+    const uint32_t end_date = w.date;
+    for (int64_t d = day_number(old_date) + 1; d <= day_number(end_date); ++d) {
+      w.date = date_from_day_number(d);
+      w.day = day_of_year(w.date);
+      w.year = int(w.date & 0xFFFF);
+      const ObjectiveMatch block_d = objective_match_today(w);
+      objectives_day_step(w, t, block_d, R.objectives);
+      if (d < day_number(end_date)) objectives_event19(w, t, block_d, R.objectives);
+    }
+  }
   R.day_after = w.day;
   R.date_after = w.date;
 }

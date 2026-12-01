@@ -469,6 +469,9 @@ struct MlOptions {
   // T7d: the CPU agents' transfer chain (scout::run_agents_day: club pass, layer passes, flush) on every transfer-window day in the place
   // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6).
   bool agent_transfers = false;
+  // B7a step 6: the owner-objective cycle (objectives_cycle.h) in the day step, and the switch keeps the records (Event19 on 30 June
+  // resets the finished ones) instead of clearing every state. Off: baseline C7 (the cycle does not run, the switch clears).
+  bool objective_cycle = false;
 };
 
 struct BlockReport {
@@ -484,6 +487,7 @@ struct DayReport {
   std::vector<BlockReport> blocks;       // in execution order
   size_t matches_played = 0;
   std::vector<uint32_t> user_matches_skipped;  // match records
+  ObjectiveDayReport objectives;         // MlOptions::objective_cycle: every pass of the step merged
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t agent_deals = 0;                // MlOptions::agent_transfers: the agents' deals executed in the step (1 January and window days)
   std::vector<std::string> agent_issues; // their unported branches met
@@ -627,7 +631,7 @@ struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0,
 // the two parts without a build between them.
 SwitchReport run_season_switch_pre(World& w, const MlTables& t, pes::competition::Xorshift128& rng, bool agent_transfers = false);
 void run_season_switch_post(World& w, const MlTables& t, pes::competition::Xorshift128& rng, SwitchReport& rep,
-                            const std::array<int, 2>* finance_draws = nullptr);
+                            const std::array<int, 2>* finance_draws = nullptr, bool keep_objectives = false);
 SwitchReport run_season_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::array<int, 2>* finance_draws = nullptr);
 // Preseason transfer day (probe day_index 181..211), approximate.
 // Sends every player whose loan has ended (loan end on or before w.date) back to the club that owns him; returns how many went. The switch (30 June loans) and the

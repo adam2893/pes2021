@@ -87,7 +87,7 @@ namespace {
 // accrual and the month's settlement are redone with the squad the switch leaves (the game books them after the switch: probe 42 and
 // 48, the squad income equals the transfer budget's rise exactly), the season figures are reset (Finance_AccrueStepIncome's inline
 // block, two Below(21) draws), the per-competition records and the owner objectives are cleared.
-void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws, Xorshift128 rng) {
+void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws, Xorshift128 rng, bool keep_objectives) {
   auto& f = w.finance;
   const Team* u = w.user_team();
   if (!f.loaded || !u) return;
@@ -121,9 +121,10 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
   f.season_b = season_vary(season_b(f.fans, f.rank_pos), d2);
   f.season_date = w.date;
   f.entries.assign(300, {});
-  // shortcut: every objective state cleared; the game runs Event19 (finished records reset) and the owner meeting instead. Replaced
-  // by the objective cycle in B7a step 6 (moves C7).
-  for (auto& r : w.objectives) r.state = OwnerObjective::Idle;
+  // shortcut: every objective state cleared; the game runs Event19 (finished records reset) and the owner meeting instead. With
+  // MlOptions::objective_cycle (keep_objectives) the cycle's Event19 does it and the records are kept here (B7a step 6, moves C7).
+  if (!keep_objectives)
+    for (auto& r : w.objectives) r.state = OwnerObjective::Idle;
 }
 
 // The flagged-retirement mode of a switch: whether the world holds retirement flags at all (synthetic worlds do not) and whether the
@@ -339,7 +340,8 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
 
 // The part of the switch after the build. Club membership is read again: the development's user-club skip and the retirees' clubs see the
 // squads after the step's moves (season_development_test: the user's players who left before the development are developed).
-void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, SwitchReport& rep, const std::array<int, 2>* finance_draws) {
+void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, SwitchReport& rep, const std::array<int, 2>* finance_draws,
+                            bool keep_objectives) {
   const size_t n = w.players.size();
   auto is_club = [](const Team& tm) { return is_club_team(tm); };
   std::vector<int32_t> club_of(n, -1);
@@ -541,7 +543,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   rep.retired_ids = std::move(retirees);
   rep.left_ids = std::move(left);
   // The money of the squad the switch leaves (probes 42 and 48: the squad income equals the transfer budget's rise).
-  switch_finance(w, t, finance_draws, rng);  // by value: its two draws leave the other draws of the switch where they were
+  switch_finance(w, t, finance_draws, rng, keep_objectives);  // by value: its two draws leave the other draws of the switch where they were
 }
 
 SwitchReport run_season_switch(World& w, const MlTables& t, Xorshift128& rng, const std::array<int, 2>* finance_draws) {

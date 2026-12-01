@@ -87,6 +87,15 @@ int main() {
     p23.w30c = 5u << 7;
     w11.reg_words[300] = p23;
     CHECK(ml::objective_tier(w11) == 3 && ml::objective_tier_list(w11).front() == 73);
+    // The managed club is the club job (EditData +0x1798AB0) when set: a job at a club outside the league gives no tier.
+    ml::World wj = make_world(0x40000000u, 20);
+    ml::Team other;
+    other.handle = 0x8001;
+    wj.teams.push_back(other);
+    wj.club_job = 0x8001;
+    CHECK(ml::objective_tier(wj) == 0);
+    wj.club_job = 0x4000;
+    CHECK(ml::objective_tier(wj) == 1);
     const auto l1e = ml::objective_tier_list(make_world(0x40000000u, 20, 1, 0x1E));
     CHECK(l1e.size() == 9 && !has(l1e, 56) && !has(l1e, 59) && has(l1e, 60));
   }
@@ -95,13 +104,13 @@ int main() {
   {
     ml::World w = make_world(0x40000000u, 20);
     w.events[size_t(w.day)].push_back(1);
-    w.objectives[4].bits = 0x14;  // counter 5: an unported Judge must not clear it
+    w.objectives[6].bits = 0x14;  // counter 5: an unported Judge must not clear it
     ml::ObjectiveDayReport rep;
     ml::objectives_day_step(w, t, none, rep);
     CHECK(has(rep.activated, 0) == false && rep.activated.empty());
-    CHECK(std::find(rep.unsupported.begin(), rep.unsupported.end(), "judge ScDomestic id 4") != rep.unsupported.end());
+    CHECK(std::find(rep.unsupported.begin(), rep.unsupported.end(), "judge Lg1stFixture id 6") != rep.unsupported.end());
     CHECK(std::find(rep.unsupported.begin(), rep.unsupported.end(), "judge A_Div1Top id 55") != rep.unsupported.end());
-    CHECK(w.objectives[4].bits == 0x14 && w.objectives[4].state == 0);
+    CHECK(w.objectives[6].bits == 0x14 && w.objectives[6].state == 0);
     for (const auto& u : rep.unsupported) CHECK(u.find("DummyJudge") == std::string::npos);
   }
 

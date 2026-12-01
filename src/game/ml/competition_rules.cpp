@@ -174,13 +174,29 @@ uint32_t cup_runner_up(const World& w, int reg) {
   return cup_winner(w, reg) == last->home ? last->away : last->home;
 }
 
+// The winner of a played final record: a two-legged final (Copa do Brasil, AFC) by aggregate, away goals, penalties; one match by
+// goals with extra time, then penalties.
+static uint32_t final_winner(const Match& m) {
+  if (m.rules.leg == 1) return tie_winner(m);
+  const auto& g = m.goals;
+  const int th = g.home + g.et_home, ta = g.away + g.et_away;
+  return (th != ta ? th > ta : g.pen_home > g.pen_away) ? m.home : m.away;
+}
+
 uint32_t cup_winner(const World& w, int reg) {
   const Match* last = cup_final(w, reg);
-  if (!last) return pes::competition::kInvalidTeamHandle;
-  if (last->rules.leg == 1) return tie_winner(*last);  // a two-legged final (Copa do Brasil, AFC): aggregate, away goals, penalties
-  const auto& g = last->goals;
-  const int th = g.home + g.et_home, ta = g.away + g.et_away;
-  return (th != ta ? th > ta : g.pen_home > g.pen_away) ? last->home : last->away;
+  return last ? final_winner(*last) : pes::competition::kInvalidTeamHandle;
+}
+
+uint32_t knockout_winner(const World& w, int reg) {
+  const World::RegWords* r = reg_of(w, reg);
+  if (!r || r->type != 3) return pes::competition::kInvalidTeamHandle;
+  const Match* fin = nullptr;
+  for (const Match& m : w.matches)
+    if (m.reg == reg && m.round == 0x35 && (!fin || m.record > fin->record)) fin = &m;
+  // shortcut: the game tests the record's +0x204 top six bits == 0x35 (meaning not read); a played or loaded result stands in for it.
+  if (!fin || !(fin->played || fin->recorded)) return pes::competition::kInvalidTeamHandle;
+  return final_winner(*fin);
 }
 
 // Group table of one child regulation, best first. UEFA tie-break: head-to-head first (the game's group tables;
@@ -215,7 +231,7 @@ void file_match(const World& w, const MlTables& t, Match& m, Xorshift128& rng) {
   vr.type = rw.type;
   vr.kind = rw.kind;
   vr.parent = rw.w76;
-  vr.resolved_id = vr.found && rw.w76 != -1 ? rw.w76 : m.reg;  // FUN_141512d00
+  vr.resolved_id = regulation_kind_of(w, m.reg);
   if (const auto rk = w.reg_words.find(vr.resolved_id); rk != w.reg_words.end()) vr.resolved_kind = rk->second.kind;
   if (!venue_needed(vr, m.round, m.rules.leg)) return;
   auto stadium_of = [&](uint32_t h) {

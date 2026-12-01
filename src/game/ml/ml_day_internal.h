@@ -41,6 +41,11 @@ inline const Team* manager_team(const World& w) {
   if (const Team* t = w.manager_club != 0xFFFFFFFFu ? w.team_of(w.manager_club) : nullptr) return t;
   return w.user_team();
 }
+// EditData_FindTeamByKind(kind 0, manager 0) (0x1414BB650): the manager's club job (World::club_job), else the same scan as kind 3.
+inline const Team* club_job_team(const World& w) {
+  if (const Team* t = w.team_of(w.club_job)) return t;
+  return manager_team(w);
+}
 
 // The retirement-flag roll (FUN_140FD0550, read 2026-11-29; winter_switch.cpp): message type 7 of the handler behind stub 0x140FD00E0, event
 // 0x10 on 30 June with `europe` false, event 0xE on 31 December with `europe` true. Sets +0x13C bit 26 on the records it picks, one

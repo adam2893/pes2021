@@ -191,6 +191,10 @@ struct World {
   // club to the CPU (Team::user cleared): the retirement roll and Retirement_PostPlayerLeaves read it for free records. Not in the state
   // baseline (world_state.h).
   uint32_t manager_club = 0xFFFFFFFFu;
+  // EditData +0x1798AB0: manager 0's club job (EditData_FindTeamByKind kind 0 reads it; +0x1798AB4 is the national-team job, kind 1).
+  // Invalid during the setup (the lookup then scans for the manager's team), the user club in season (probe 74). Not in the state
+  // baseline (world_state.h).
+  uint32_t club_job = 0xFFFFFFFFu;
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
   std::vector<ManagerMatch> user_history;          // recorded matches (+4 bit 30) of the first user club, record order; dated or not (player_event manager lists). Matches the model plays are not added.
@@ -532,6 +536,9 @@ std::vector<uint32_t> pot1_cup_champions(const World& w);
 // Cup winner = winner of the regulation's last played record (aggregate with extra time, then penalties).
 uint32_t cup_winner(const World& w, int reg);
 uint32_t cup_runner_up(const World& w, int reg);  // the other side of the cup's last played match
+// Competition_Regulation_GetKnockoutWinnerTeam (0x14151B2E0): for a knockout regulation (+0x84 == 3) the winner of its round-0x35
+// (final) record (Competition_Match_TieOutcome over both legs); kInvalidTeamHandle when it has none or it is not played.
+uint32_t knockout_winner(const World& w, int reg);
 
 // Files the CL (ko_reg 4), EL (6), Libertadores (10) or AFC (16) knockout stage from the finished group stage (children (k << 10) | 3 or 5):
 // the group tables (head-to-head first), the pairing of the first round, every round's match records at the lowest

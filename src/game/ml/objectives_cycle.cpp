@@ -15,6 +15,47 @@ constexpr int kIds = 89;  // the cycle's loops stop at id 0x58
 // menuutility::OwnerSeasonTaskJudge::DummyJudge, slot 2 0x141863350: xor al, al; ret.
 void judge_dummy(const ObjectiveContext&, JudgeResult& out) { out.fires = false; }
 
+// OwnerObjective_NextMatch_GetRegulationKind (0x140ED6CE0): the kind (Competition_Regulation_KindOf) of the block's regulation; 0xFFFF
+// when the block holds no match (u16 +8).
+int block_kind(const ObjectiveContext& c) { return c.match.present ? regulation_kind_of(c.w, c.match.reg) : 0xFFFF; }
+
+// The super-cup Judges (OwnerEventListTaskJudge): ScDomestic (0x140EDA920) fires for a national super cup (the block's kind is a
+// period-3 regulation), ScUefa (0x140EDA990) for kind 7; both need block +0xC != 1 and take the block's regulation.
+void judge_super_cup(const ObjectiveContext& c, JudgeResult& out, bool uefa) {
+  const int kind = block_kind(c);
+  if (!(uefa ? kind == 7 : is_super_cup(c.w, kind)) || c.match.state == 1) return;
+  out.fires = true;
+  out.reg = uint16_t(c.match.reg);
+}
+void judge_sc_domestic(const ObjectiveContext& c, JudgeResult& out) { judge_super_cup(c, out, false); }
+void judge_sc_uefa(const ObjectiveContext& c, JudgeResult& out) { judge_super_cup(c, out, true); }
+
+// The super-cup Requests (OwnerEventListTaskRequest): with block +0xC != 0, achieved when the managed club won the cup
+// (Competition_Regulation_GetKnockoutWinnerTeam), else failed. LgScWin (0x140ED9940) asks about the block's regulation itself when it
+// is a super cup; UefaScWin (0x140EDBF50) about kind 7. Neither touches the counter.
+void request_super_cup(const ObjectiveContext& c, RequestResult& res, int reg) {
+  if (c.match.state == 0) return;
+  if (knockout_winner(c.w, reg) == c.club) res.achieved = true;
+  else res.failed = true;
+}
+void request_lg_sc_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  if (is_super_cup(c.w, c.match.reg)) request_super_cup(c, res, c.match.reg);  // +0xA read without the +8 test
+}
+void request_uefa_sc_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  if (block_kind(c) == 7) request_super_cup(c, res, 7);
+}
+
+// OwnerEventListTaskJudge::ICCStart (0x140ED8490): the block's regulation is period 32 (Competition_Regulation_IsType32 0x1414CF0F0)
+// and its match is the competition's first (block +0x10 == 0); takes the managed club and the regulation. ICCWin needs
+// Competition_Regulation_IsComplete (0x141546C70, not ported).
+void judge_icc_start(const ObjectiveContext& c, JudgeResult& out) {
+  const World::RegWords* r = c.match.reg == 0xFFFF ? nullptr : reg_of(c.w, c.match.reg);
+  if (!r || period_of(*r) != 32 || c.match.round != 0) return;
+  out.fires = true;
+  out.team = c.club;
+  out.reg = uint16_t(c.match.reg);
+}
+
 // Judge / Request class per id (probe 62b's objects, classification.tsv; ids 0, 2, 3, 35, 36, 37 have none, id 40 no Request).
 constexpr std::array<std::array<const char*, 2>, kIds> kClassNames = {{
     {nullptr, nullptr}, {"Start1Week", "WeekLater"}, {nullptr, nullptr}, {nullptr, nullptr},  // 0-3
@@ -47,7 +88,13 @@ ObjectiveClasses build_classes() {
   for (size_t id = 0; id < size_t(kIds); ++id) {
     c.judge[id].name = kClassNames[id][0];
     c.request[id].name = kClassNames[id][1];
-    if (c.judge[id].name && std::string(c.judge[id].name) == "DummyJudge") c.judge[id].judge = judge_dummy;
+    const std::string j = c.judge[id].name ? c.judge[id].name : "", q = c.request[id].name ? c.request[id].name : "";
+    if (j == "DummyJudge") c.judge[id].judge = judge_dummy;
+    if (j == "ScDomestic") c.judge[id].judge = judge_sc_domestic;
+    if (j == "ScUefa") c.judge[id].judge = judge_sc_uefa;
+    if (j == "ICCStart") c.judge[id].judge = judge_icc_start;
+    if (q == "LgScWin") c.request[id].request = request_lg_sc_win;
+    if (q == "UefaScWin") c.request[id].request = request_uefa_sc_win;
   }
   return c;
 }
@@ -58,12 +105,13 @@ bool event_today(const World& w, uint16_t kind) {  // Calendar_DayHasEvent (0x14
   return std::find(row.begin(), row.end(), kind) != row.end();
 }
 
-// Competition_Team_GetLeagueRegulation mode 0 of OwnerObjective_Cond_GetMatchContext's team (EditData_FindTeamByKind kind 0, index 0,
-// the user club; manager_team is the same club in a one-user career). -1 when none.
-int user_league(const World& w) {
-  const Team* u = detail::manager_team(w);
-  return u ? first_league_regulation(w, u->handle) : -1;
+uint32_t managed_club(const World& w) {
+  const Team* u = detail::club_job_team(w);
+  return u ? u->handle : 0xFFFFFFFFu;
 }
+
+// Competition_Team_GetLeagueRegulation mode 0 of OwnerObjective_Cond_GetMatchContext's team (the managed club). -1 when none.
+int user_league(const World& w) { return first_league_regulation(w, managed_club(w)); }
 
 void set_counter(OwnerObjective& r, uint32_t c) { r.bits = (r.bits & ~0x3FCu) | (c << 2 & 0x3FCu); }
 
@@ -217,7 +265,7 @@ void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match
   }
   // MLObjectives_EvaluateFlagged: only with a match in the block; the flagged ids except 2, 6 and 15..34 (mask 0x7FFFF8044).
   if (!match.present) return;
-  const ObjectiveContext c{w, t, match, w.date};
+  const ObjectiveContext c{w, t, match, w.date, managed_club(w)};
   for (int id = 0; id < kIds; ++id) {
     OwnerObjective& r = w.objectives[size_t(id)];
     if (r.state != OwnerObjective::Active) continue;
@@ -234,7 +282,7 @@ void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match
 
 void objectives_day_step(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
                          const ObjectiveClasses& classes) {
-  const ObjectiveContext c{w, t, match, w.date};
+  const ObjectiveContext c{w, t, match, w.date, managed_club(w)};
   const std::vector<int> list = objective_tier_list(w);
   const auto listed = [&](int id) { return std::find(list.begin(), list.end(), id) != list.end(); };
   const int league = user_league(w);

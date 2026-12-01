@@ -560,6 +560,11 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
      - **[superseded, 2026-11-29]** This progress list is historical. K7-K9 and S1a are done, and S1b is in progress (plan sections 30-39; execution state in `docs/session-handoff.md`).
 
 **Gate E — Milestone 9a, Mac management UI:** The original menus (10.6; milestones 9b and 9c first) running on macOS: club/league selection for **all actually supported** data; career creation, squad, fixtures/results/tables, transfers/contracts, advancing days/seasons, save/load and reproducible state. Until milestone 11, simulated results are clearly identified as headless, not playable matches. Save/load uses the host's own versioned save format of `ml::World` plus the RNG state, not the game's EditData; loading a save must reproduce the same following days as never having saved.
+**Gate E management lifecycle (user decision 2026-12-01):** the manager's jobs are part of the acceptance, each verified end to end (UI action, World state, the systems that read it, save/load, multi-season run) against an original-game capture of the same action:
+- changing club (the manager's club job, EditData +0x1798AB0, read by `EditData_FindTeamByKind` kind 0: owner objectives, finance, squads, transfers, scouting);
+- accepting a national-team job (+0x1798AB4, kind 1), the national duty calendar and squad, and resigning from it;
+- managing a club and a national team at the same time (every system keeps reading the right job).
+Status 2026-12-01: only the club job is modelled (`World::club_job`, B7a); every capture so far has no national job and no club change, so none of the three is verified. A system that meets an unmodelled job state reports it as unsupported.
 
 ### 18.2a Stage sequence after the constructor (2026-11-29)
 

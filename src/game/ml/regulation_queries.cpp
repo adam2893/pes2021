@@ -26,6 +26,16 @@ int first_league_regulation(const World& w, uint32_t team) {
   return -1;
 }
 
+int regulation_kind_of(const World& w, int reg) {
+  const World::RegWords* r = reg_of(w, reg);
+  return r && r->w76 != -1 ? r->w76 : reg;
+}
+
+bool is_super_cup(const World& w, int reg) {
+  const World::RegWords* r = reg_of(w, reg);
+  return r && period_of(*r) == 3;
+}
+
 int confederation_group_of(int conf) {
   switch (conf) {
     case 0: case 2: return 2;

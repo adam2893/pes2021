@@ -14,12 +14,12 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-12-01, latest (B7a step 2 done, master f7bdf65; next: B7a step 3, the match block, per private-reference/b7/plan_b7a.md and b7/notes.md "For step 3"). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-12-01, latest (B7a steps 3-4 in part: daily order, club job, 5 condition classes exact on probe 74; next: ICCWin and id 6, per private-reference/b7/notes.md "ICCWin inputs"). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
 - Baseline: **C7** (2026-11-30, user approved: C6 + summer regens kept at +0x164, master ed4e2e5, gate diff `t7d5s_gate_diff.md`). Before it C6 (C5 + T10; `private-reference/remediation/*_c6*`, provenance in `PROVENANCE.txt`). Changes that move C7 need user approval, with a gate diff and earliest-divergence attribution.
-- Gates: `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. It defaults to the main tree, `build-opt` (-O2 -g, asserts on, ccache) and baseline c5. It builds, runs the full ctest without `audit_five_seasons` (the audit below is the same binary), runs the audit with the step trace (`steps5_<tag>.txt`) and compares metrics, log, state and steps. It prints the first diverging step.
+- Gates: `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. It defaults to the main tree, `build-opt` (-O2 -g, asserts on, ccache) and baseline c7 (`BASE=${4:-c7}`). It builds, runs the full ctest without `audit_five_seasons` (the audit below is the same binary), runs the audit with the step trace (`steps5_<tag>.txt`) and compares metrics, log, state and steps. It prints the first diverging step.
 - Throughput (2026-11-30):
   - build-opt is byte-identical to Debug on C4 and C5. The audit takes 34 s (Debug: about 427 s); the full ctest takes 235 s (Debug: 2,022 s).
   - ccache is shared across worktrees (`base_dir` = repo root).
@@ -177,6 +177,16 @@ Last updated: 2026-12-01, latest (B7a step 2 done, master f7bdf65; next: B7a ste
   World::scene_active (+0x178947C, loaded); unit test objectives_cycle_unit; gates b7a2 109/109 equal C7 (FINDINGS "B7a step 2").
   Next: step 3. Probe 74 day 222 shows CA 5 then EV 5 (achieved) in the same day: settle the DayStep vs ML_DayDriver order first;
   block fields in b7/notes.md. Then step 4 classes 4, 5, 6, 14 (cond_compact.txt lines 15-84, 830-1014).
+- (2026-12-01, latest) B7a steps 3-4 (part), gates b7a4 110/110 equal C7 (FINDINGS "B7a steps 3-4"):
+  - order settled: DayStep, then Event19 + EvaluateFlagged, same date (probe 74). World::club_job (+0x1798AB0) = the managed club
+    (FindTeamByKind kind 0); ObjectiveContext::club. Gate E (guide 18) now lists the management lifecycle (club change, national job,
+    both) as acceptance; only the club job is modelled.
+  - ported and exact on probe 74 (ctest objectives_probe74, 10 cases): ScDomestic, ScUefa, LgScWin, UefaScWin, ICCStart; plus
+    knockout_winner, regulation_kind_of, is_super_cup.
+  - Next: ICCWin (port Competition_Regulation_IsComplete + GetLeaderOrWinnerTeam; reading in b7/notes.md), then id 6 (Lg1stFixture
+    pair), then the block builder from the World's fixtures, then step 6 (wiring + hash latch/scene_active/club_job: moves the state
+    file layout -> user approval with the gate diff). Not complete: ~114 classes unported (report unsupported); MatchTasks caller and
+    CounterRewrite unread.
 0. (2026-12-01) B3 done offline: scout::scout_step exact on probe 66f (master f6713e3, gates b3 108/108 equal C7; FINDINGS "B3").
    Wiring it into run_day needs the scout block + Agent plan at the audit start (probe 73 row 13) and user approval (moves C7).
    Notes: private-reference/b3/{brief,notes}.md, porter scratch b3/porter/. Then: probe 73 at the VM; B7 (owner objectives) offline.

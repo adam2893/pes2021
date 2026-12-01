@@ -21,16 +21,23 @@
 namespace pes::ml {
 
 // The user's match the condition objects read (owner +0x50 +0x35960). Probe 74: on a user match day it holds that day's match,
-// already played, when the day step runs; empty on other days (probable). Step 3 adds the fields the classes read.
+// already played, when the day step and the flagged evaluation run; empty on other days (probable, ten match days).
 struct ObjectiveMatch {
-  bool present = false;
+  bool present = false;  // u16 +8 (the match) and u16 +0xA (its regulation) not 0xFFFF; MLObjectives_EvaluateFlagged needs both
+  int reg = 0xFFFF;      // u16 +0xA
+  // u32 +0xC: 2 on probe 74's match days, 3 when empty; the Judges need it != 1, the Requests != 0 (0 and 1 not seen in a capture).
+  uint32_t state = 3;
+  uint32_t round = 0;    // u32 +0x10: the match's index in its competition (probe 74: the ICC's three matches 0, 1, 2; league fixture 1: 0)
 };
 
+// What the conditions judge against. `club` is the managed club: OwnerObjective_Cond_GetMatchContext and the conditions ask
+// EditData_FindTeamByKind for kind 0 of manager 0, the manager's club job (World::club_job), never the national-team job.
 struct ObjectiveContext {
   const World& w;
   const MlTables& t;
   const ObjectiveMatch& match;
   uint32_t today = 0;
+  uint32_t club = 0xFFFFFFFFu;  // team handle; invalid when the manager has no club
 };
 
 // The Judge object's outputs after its prep (slot 3, 0x140EBFBE0) and condition (slot 2): object +8 team, +0xC squad ref, +0x14

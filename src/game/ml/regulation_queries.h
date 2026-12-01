@@ -22,6 +22,12 @@ bool is_first_league_period(int period);
 // The first regulation in table order whose period is a first-league period and whose live list holds the team handle; -1 if none.
 int first_league_regulation(const World& w, uint32_t team);
 
+// Competition_Regulation_KindOf (0x141512D00): the regulation's parent (+0x76) when it has one, else the id itself (also when the id has
+// no row).
+int regulation_kind_of(const World& w, int reg);
+// Competition_Regulation_IsSuperCup (0x141547410 over Competition_SuperCupRegulationList 0x1414CD170): a regulation of period 3.
+bool is_super_cup(const World& w, int reg);
+
 // Confederation group of a regulation's +0x300 confederation field (0, 2: 2; 1: 0; 3: 5; 5: 1; 6: 4; any other: 6).
 int confederation_group_of(int conf);
 // Confederation group of a regulation (0x141511070): through its parent (+0x76) when it has one; 6 when either has no words.

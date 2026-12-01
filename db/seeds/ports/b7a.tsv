@@ -9,3 +9,12 @@
 0x140ec27a0	reimplemented	exact	src/game/ml/objectives_cycle.cpp can_activate	read 2026-12-01; unit test (latch)
 0x140ec26c0	reimplemented	exact	src/game/ml/objectives_cycle.cpp counter_settled	read 2026-12-01
 0x141863350	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_dummy	disassembly: xor al, al; ret
+0x140eda920	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_sc_domestic	disassembly 2026-12-01; objectives_probe74 (CA 4 on dumps 2, 4, 6, 8)
+0x140eda990	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_sc_uefa	disassembly 2026-12-01; objectives_probe74 (CA 5 on dumps 2, 4)
+0x140ed9940	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_lg_sc_win	disassembly 2026-12-01; objectives_probe74 (EV 4, dump 7)
+0x140edbf50	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_uefa_sc_win	disassembly 2026-12-01; objectives_probe74 (EV 5, dump 5)
+0x140ed8490	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_icc_start	disassembly 2026-12-01; objectives_probe74 (CA 14, dumps 1, 2)
+0x14151b2e0	reimplemented	behavioural	src/game/ml/competition_rules.cpp knockout_winner	read 2026-12-01; the final's +0x204 test replaced by played/recorded; probe 74 super cups
+0x141512d00	reimplemented	exact	src/game/ml/regulation_queries.cpp regulation_kind_of	disassembly 2026-12-01
+0x141547410	reimplemented	exact	src/game/ml/regulation_queries.cpp is_super_cup	disassembly 2026-12-01 (with 0x1414CD170: period 3)
+0x1414bb650	reimplemented	behavioural	src/game/ml/ml_day_internal.h club_job_team	kind 0, manager 0 only; the scan fallback is manager_team (one user)

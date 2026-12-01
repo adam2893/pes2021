@@ -505,6 +505,14 @@ void request_ss_final_win(const ObjectiveContext& c, RequestResult& res, uint32_
 void request_cp_semi_to_final(const ObjectiveContext& c, RequestResult& res, uint32_t&) { put(res, inner_round_won(c, true, 0x34)); }
 void request_cp_final_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) { put(res, inner_knockout_winner(c, true)); }
 
+// OwnerEventListTaskJudge OwnerWatchCpFinal (0x140ED9C00, id 39): the block's kind is a cup, its round the final (0x35), block +0xC != 1;
+// then Random_GlobalAlt_Below(2) == 0 (the game's second generator; 0 without one, so it fires). No outputs. fidelity: behavioural (the
+// game's stream is seeded from the clock at boot and shared with match code).
+void judge_owner_watch_cp_final(const ObjectiveContext& c, JudgeResult& out) {
+  if (!is_cup(c.w, block_kind(c)) || c.match.round != 0x35 || c.match.state == 1) return;
+  out.fires = pes::competition::global_alt_below(c.alt, 2) == 0;
+}
+
 // OwnerMiddleTaskJudge SsFinal / SsSemiFinal / SsQFinal / SsGl1StFixture (0x140EDB270 / 0x140EDBBB0 / 0x140EDB870 / 0x140EDB5C0; ids
 // 41..44): the managed club's rating rank in its league (OwnerObjective_Cond_GetOwnerRatingRank) is in [lo, hi], the block's kind is
 // continental and its match the competition's first (+0x10 == 0). Takes the block's regulation; object +0x16 = 1 is unused.
@@ -663,6 +671,7 @@ ObjectiveClasses build_classes() {
   c.judge[8].judge = judge_after<44, -1>;  // SsGl1stFixture (event list): 44 achieved
   c.judge[9].judge = judge_after<8, 43>;   // SsSemiFinal: 8 or 43 achieved
   c.judge[10].judge = judge_after<9, 42>;  // SsFinal: 9 or 42 achieved
+  c.judge[39].judge = judge_owner_watch_cp_final;
   c.judge[11].judge = judge_lg_cp_round<0x34>;
   c.judge[12].judge = judge_lg_cp_round<0x35>;
   c.request[8].request = request_q_to_semi;               // SsQFinalToSemiFinal
@@ -949,8 +958,8 @@ void manager_streaks_day_driver(World& w) {
 }
 
 void objectives_day_step(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
-                         const ObjectiveClasses& classes) {
-  const ObjectiveContext c{w, t, match, w.date, managed_club(w)};
+                         const ObjectiveClasses& classes, pes::competition::XorshiftAlt* alt) {
+  const ObjectiveContext c{w, t, match, w.date, managed_club(w), alt};
   const std::vector<int> list = objective_tier_list(w);
   const auto listed = [&](int id) { return std::find(list.begin(), list.end(), id) != list.end(); };
   const int league = user_league(w);

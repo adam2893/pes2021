@@ -870,7 +870,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       w.day = day_of_year(w.date);
       w.year = int(w.date & 0xFFFF);
       const ObjectiveMatch block_d = objective_match_today(w);
-      objectives_day_step(w, t, block_d, R.objectives);
+      objectives_day_step(w, t, block_d, R.objectives, objective_classes(), opt.alt_random);
       if (d < day_number(end_date)) {
         objectives_event19(w, t, block_d, R.objectives);
         manager_streaks_day_driver(w);

@@ -315,6 +315,39 @@ int main() {
     }
   }
 
+  // The second generator (competition/xorshift_alt.h): seeding (values from an independent single-precision computation) and one step
+  // by hand; OwnerWatchCpFinal (id 39) fires on a cup final when Below(2) is 0, and always without a generator.
+  {
+    using pes::competition::XorshiftAlt;
+    CHECK((XorshiftAlt::from_seed(0).s == std::array<uint32_t, 4>{0, 19509, 19071, 2683}));
+    CHECK((XorshiftAlt::from_seed(0x2F3D2).s == std::array<uint32_t, 4>{9206, 22228, 21073, 941}));
+    XorshiftAlt a;
+    a.s = {1, 2, 3, 4};
+    CHECK(a.below(0) == 0 && a.s[0] == 1);  // n == 0: no step
+    CHECK(a.below(2) == 1 && (a.s == std::array<uint32_t, 4>{2, 3, 4, 2061}));  // t = 2049, w' = (2049 >> 8) ^ 4 ^ 2049
+    CHECK(pes::competition::global_alt_below(nullptr, 2) == 0);
+
+    ml::World w = make_world(0x40000000u, 20);
+    ml::World::RegWords cup;
+    cup.w308 = 2u << 23;
+    cup.type = 3;
+    w.reg_words[50] = cup;
+    ml::ObjectiveMatch fin{true, 50, 2u, 0x35u, 0};
+    const auto fires = [&](XorshiftAlt* alt, const ml::ObjectiveMatch& m) {
+      ml::JudgeResult out;
+      ml::objective_classes().judge[39].judge(ml::ObjectiveContext{w, t, m, w.date, 0x4000, alt}, out);
+      return out.fires;
+    };
+    CHECK(fires(nullptr, fin));
+    XorshiftAlt odd;
+    odd.s = {1, 2, 3, 4};  // next Below(2) = 1
+    CHECK(!fires(&odd, fin) && odd.s[3] == 2061);
+    ml::ObjectiveMatch semi = fin, second_leg = fin;
+    semi.round = 0x34;
+    second_leg.state = 1;
+    CHECK(!fires(nullptr, semi) && !fires(nullptr, second_leg));
+  }
+
   std::printf("%s\n", fails ? "objectives_cycle_unit FAIL" : "objectives_cycle_unit OK");
   return fails ? 1 : 0;
 }

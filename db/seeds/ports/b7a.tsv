@@ -54,3 +54,7 @@
 0x140edb1e0	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_after	read 2026-12-01; static (no capture activates ids 8..10)
 0x140ed9470	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_cp_round	read 2026-12-01; static (no capture activates ids 11, 12)
 0x140ed9200	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_cp_round	read 2026-12-01; static (no capture activates ids 11, 12)
+0x140ed9c00	reimplemented	behavioural	src/game/ml/objectives_cycle.cpp judge_owner_watch_cp_final	read 2026-12-01; diag_middle: probes 39 and 42 activations reproduced (coin unknowable: clock-seeded stream)
+0x140e83ec0	reimplemented	exact	src/game/competition/xorshift_alt.h XorshiftAlt::below	disassembly 2026-12-01; unit test (hand step)
+0x140e83f10	reimplemented	exact	src/game/competition/xorshift_alt.h XorshiftAlt::from_seed	read 2026-12-01; unit test against an independent single-precision computation; the clock seed is the host's
+0x140ea19f0	reimplemented	exact	src/game/competition/xorshift_alt.h global_alt_below	disassembly 2026-12-01

@@ -4742,6 +4742,7 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 | 21..25 | Lg3Lose*, Lg6Lose* + NextLgWin | static read (rank bands checked on dump 40 against an independent rank) |
 | 15..20 | Derby*, Rival*, DerbyDraw/Win, RivalDraw, OwnWin | static read; negative evidence only |
 | streaks | manager record +0x2B0/+0x2B4 | empirical (155 dump pairs, 0 mismatches); reset rule static |
+| 39 | OwnerWatchCpFinal (Judge) + LgCpFinalWin | behavioural: conditions empirical (probes 39, 42), the coin from the host's second generator |
 | 8..12 | SsGl1stFixture / SsSemiFinal / SsFinal / LgCpSemiFinal / LgCpFinal (event list) + inner Requests | static read; negative evidence (0 mismatches over 166 pairs); 39's Request empirical (probe 39) |
 | 41..45 | SsFinal / SsSemiFinal / SsQFinal / SsGl1StFixture / LgCpFinal + their staged Requests | empirical for 41 and 45 (probes 39, 40, 42, 43, 47, 48, 51: activation, stages, achieved, resets; 166 dump pairs, 0 mismatches); 42..44 static read (same code paths); CounterRewrite static (no failure captured) |
 
@@ -4769,4 +4770,12 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 ## 2026-12-01: Baseline C12 (user approval 2026-12-01): owner objectives 41..45 and 8..12, two-leg tie outcome, block leg word
 
 - Merged `b7a-middle` (5449a01, fast-forward). Gates b7m2 against C11: build 0, ctest 111/111, audit 0; metrics, log and step trace equal; state differs only in `objectives` from S2020.end (ids 41 and 45 each season). Gate diff `private-reference/b7/b7m_gate_diff.md`; `gates.sh` defaults to c12 (files `*_c12.*` = the b7m2 run).
+
+## 2026-12-01: B7a id 39 (OwnerWatchCpFinal) and the game's second generator (Track C; branch b7a-watch, moves C12)
+
+- **Triage first:** a scan of the objective records over all 337 dumps (`private-reference/b7/objscan_states.py`) finds only id 39 active among the unported ids; 1, 35..37, 40, 46..54, 56..86 and 88 never leave state 0 in any capture (their classes would be static-only work).
+- **Judge** `OwnerObjective_Judge_OwnerWatchCpFinal` (0x140ED9C00): block kind a cup, round 0x35, block +0xC != 1, then `Random_GlobalAlt_Below(2)` == 0 -> fires (no outputs). **probable.**
+- **The second generator:** `Random_GlobalAlt_Create` (0x140E83E50, from the boot-time init 0x140E36AD0) allocates the 16-byte state at `*0x1436F9CB0` and seeds it with `Random_XorshiftAlt_SeedFromClock` (0x140E83F10): a four-channel LCG object (`Random_LcgSet_Init` 0x140A923F0, channels 0x2F3D0..0x2F3D3) gets the low 32 bits of `Time_ScaleTicks(Time_GetTicks())` in channel 2 (`Random_LcgSet_Seed` 0x140A928A0), and the four state words are four channel-2 draws (`Random_LcgSet_Draw` 0x140A92470: x = x * 0xD2DD4D1D + 0x4513 mod 2^31, value (uint)(float(x) * 2^-31 * 32768), cap 32767; ranges table 0x1426548B0, scale 0x1426550D8). Freed by 0x140E83FD0. Not in the save; also used by match code (0x140E4A9C3, 0x140E4AA5B). **probable.**
+- **Host (user decision 2026-12-01: own seeded stream):** `pes::competition::XorshiftAlt` (`src/game/competition/xorshift_alt.h`): the seeding and the step (0x140E83EC0) ported; `MlOptions::alt_random` points to the host's instance (null = the game's missing object: Below gives 0). The audit and `ml_cli` seed it with the fixed value 0x2F3D2 so runs repeat; a playing host would pass a clock seed. fidelity: **behavioural** (the game's draws depend on its boot time and on match code's use of the stream).
+- **Evidence:** `diag_middle` (null generator) reproduces the game's id 39 activations on probes 39 (16 May 2021, later achieved through LgCpFinalWin) and 42, with no extra activation on the other dump pairs; unit cases for the seeding (against an independent single-precision computation), one step by hand, and the Judge's tests.
 

@@ -45,6 +45,8 @@ struct ObjectiveContext {
   const ObjectiveMatch& match;
   uint32_t today = 0;
   uint32_t club = 0xFFFFFFFFu;  // team handle; invalid when the manager has no club
+  // The game's second generator (pes::competition::XorshiftAlt), held by the host; null stands for the game's missing object.
+  pes::competition::XorshiftAlt* alt = nullptr;
 };
 
 // The Judge object's outputs after its prep (slot 3, 0x140EBFBE0) and condition (slot 2): object +8 team, +0xC squad ref, +0x14
@@ -118,7 +120,8 @@ void manager_streaks_day_driver(World& w);
 
 // MLObjectives_DayStep (0x14132DC10, from ML_DayStep_Outer in game kind 9): MLObjectives_EvaluateActive, then the activations, with
 // the 30-day reset of finished records on a day with an activation.
+// `alt`: the host's second generator, read by the OwnerWatchCpFinal Judge (id 39); null as when the game has no such object.
 void objectives_day_step(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
-                         const ObjectiveClasses& classes = objective_classes());
+                         const ObjectiveClasses& classes = objective_classes(), pes::competition::XorshiftAlt* alt = nullptr);
 
 }  // namespace pes::ml

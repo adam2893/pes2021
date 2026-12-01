@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "competition/derby.h"
+#include "competition/xorshift_alt.h"
 #include "competition/filing.h"
 #include "competition/fixtures.h"
 #include "ml/finance.h"
@@ -482,6 +483,9 @@ struct MlOptions {
   // resets the finished ones) instead of clearing every state. On since baseline C8 (user approval 2026-12-01); off: the C7 behaviour
   // (the cycle does not run, the switch clears every state).
   bool objective_cycle = true;
+  // The game's second generator (process-level, created at boot, seeded from the clock; not saved): the host owns it and picks the seed.
+  // Null: the game's missing object (Random_GlobalAlt_Below gives 0).
+  pes::competition::XorshiftAlt* alt_random = nullptr;
 };
 
 struct BlockReport {

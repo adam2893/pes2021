@@ -771,6 +771,9 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   state_out("start", w, rng);
   MlOptions opt;
   opt.sim_user_matches = true;
+  // The game's second generator (owner objective 39): the game seeds it from the clock at boot; the audit fixes the seed so runs repeat.
+  pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
+  opt.alt_random = &alt;
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
   // B7a step 6: the owner-objective cycle is on by default since C8; PES_AUDIT_NO_OBJECTIVES=1 runs the C7 behaviour (research).

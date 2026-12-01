@@ -2,7 +2,7 @@
 0x140a6a000	Object_GetU32At10	probable	no	MOV EAX,[RCX+0x10]; RET; 199 callers; next-match round index
 0x140b361d0	Team_GetLastUsedEntry	guess	no	TeamRecord +0x2b8 + (idx*10+i)*20, idx 0..2, last non-invalid handle
 0x140ebe370	OwnerObjective_Cond_GetMatchContext	probable	yes	RCX out (returned): +0 the team of EditData_FindTeamByKind(kind byte 0x1427d8a01), +4 its rating(6) byte, +8 1 if it is slot 0 of the object at owner+0x50+0x35960, +0xc / +0x10 the other slot's rating(6) and handle (slot from the +8 flag: probable); +8/+0xc 0 and +0x10 invalid when its u16@8 is 0xffff (pes-skeptic 2026-11-28)
-0x140ed6540	OwnerObjective_Cond_AlwaysTrueScan	guess	yes	word zeroed, then 1 on both paths of a 200 x 0x38 scan at edit+0x1819548 for dword 0x2d (pes-skeptic: always 1)
+0x140ed6540	OwnerObjective_Cond_AlwaysTrueScan	confirmed	yes	disassembly 2026-12-01: word zeroed, then byte 0 = 1 on both paths (word 1 when found, byte 1 otherwise), so always {1, 0}; word zeroed, then 1 on both paths of a 200 x 0x38 scan at edit+0x1819548 for dword 0x2d (pes-skeptic: always 1)
 0x140ed6630	OwnerObjective_Cond_MonthGateIcc6Else12	probable	yes	Date_Today (EditData +0x1642A24: u16 year, month byte +2, day +3; 62b 0x010107E4 = 2020-01-01, 62 0x010807E4 = 2020-08-01), gate 0x141576950(0x20, date) else 0; month == 6 if Competition_Team_IccEligible(ctx[0]) else month == 12; the gate kind 0x20 unread
 0x140ed66a0	Competition_Country_FindRegulationByPeriod23	probable	no	CountryIndex(reg) list, first id with period 23 else 0xffff
 0x140ed67c0	OwnerObjective_NextMatch_GetDerbyRelation	probable	no	Team_FindDerby(slot1, slot0, 0, default 4)

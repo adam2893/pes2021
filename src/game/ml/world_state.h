@@ -23,11 +23,12 @@ namespace world_state {
 
 #if defined(__APPLE__) && defined(__aarch64__)
 // T7d-1: Player::stored_wage / stored_value, Team::search and World::agents are loaded record fields and agent runtime state, deliberately not
-// serialised (the C6 state compare is unchanged); the sizes below include them.
+// serialised (the C6 state compare is unchanged); the sizes below include them. B7a step 2: World::objective_latch (process state) and
+// World::scene_active (EditData +0x178947C) are not serialised either (C7 state compare unchanged).
 static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 208, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
-static_assert(sizeof(pes::ml::World) == 5760, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 5856, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 168, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");

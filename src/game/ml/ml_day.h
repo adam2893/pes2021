@@ -240,6 +240,12 @@ struct World {
     int64_t month_income = 0, month_wages = 0;
   } finance;
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
+  // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
+  // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).
+  std::array<uint8_t, 89> objective_latch{};
+  // EditData +0x178947C, written only by MLScene_ProceedStatus (0x1412F4413): 0 on the creation day, 1 from the menu on (every season
+  // dump). The season objectives' activation gate reads it. Not in the state baseline (world_state.h).
+  bool scene_active = true;
   // Competition-entry key lists (EditData +0xD0BD04: 0x7B keys of up to 0x2EE team ids, counts at +0x5A168 + 2 * key).
   // The Libertadores and AFC pools are keys 73 and 30 (FINDINGS 2026-11-08). Team ids, not handles (handle >> 14).
   std::map<int, std::vector<uint32_t>> entry_keys;

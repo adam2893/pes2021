@@ -1,0 +1,11 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x14132dc10	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_day_step	read 2026-12-01 (decompile checked against disassembly); synthetic unit test objectives_cycle_unit; classes other than DummyJudge report unsupported; not wired into run_day
+0x14132d180	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_day_step	read 2026-12-01; unit test; news posts not modelled
+0x14132dfb0	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_event19	read 2026-12-01; unit test
+0x14132d4f0	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_event19	read 2026-12-01; unit test; the block's match test is ObjectiveMatch::present
+0x140fb5c80	reimplemented	exact	src/game/ml/objectives_cycle.cpp reset_objective	disassembly 2026-12-01; unit test
+0x140ec2530	reimplemented	exact	src/game/ml/objectives_cycle.cpp objective_tier	read 2026-12-01; unit test; the user club is manager_team
+0x140ec2f00	reimplemented	exact	src/game/ml/objectives_cycle.cpp objective_tier_list	read 2026-12-01; unit test
+0x140ec27a0	reimplemented	exact	src/game/ml/objectives_cycle.cpp can_activate	read 2026-12-01; unit test (latch)
+0x140ec26c0	reimplemented	exact	src/game/ml/objectives_cycle.cpp counter_settled	read 2026-12-01
+0x141863350	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_dummy	disassembly: xor al, al; ret

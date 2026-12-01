@@ -1,0 +1,96 @@
+// The owner-objective cycle of the Master League day (B7a step 2; FINDINGS "B7 owner objectives", plan private-reference/b7/plan_b7a.md).
+//
+// Each objective id (0..88) has up to two condition objects in the game (the 89 records of 0x38 at 0x1434C4630, built at startup):
+// a Judge (record +0x10, the activation condition) and a Request (record +0x18, the evaluation). They are instances of 121 classes in
+// six families (OwnerEventListTask / OwnerMiddleTask / OwnerSeasonTask x Judge / Request). Here a class is a function behind
+// `ObjectiveClass`; an id whose object exists but whose class is not ported has no function and reports `unsupported` (the record is
+// then left as it is, never decided as false).
+//
+// Not modelled: the news posts (0x54 activation, 0x56 achieved, 0x57 failed: FUN_1414DC4E0, S1d), the owner meeting that assigns the
+// season objectives (OwnerObjective_AssignSeason, S1d), FUN_14132D800 (the match-object evaluation of ids 2, 6, 15..34; caller not
+// found).
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "ml/ml_day.h"
+
+namespace pes::ml {
+
+// The user's match the condition objects read (owner +0x50 +0x35960). Probe 74: on a user match day it holds that day's match,
+// already played, when the day step runs; empty on other days (probable). Step 3 adds the fields the classes read.
+struct ObjectiveMatch {
+  bool present = false;
+};
+
+struct ObjectiveContext {
+  const World& w;
+  const MlTables& t;
+  const ObjectiveMatch& match;
+  uint32_t today = 0;
+};
+
+// The Judge object's outputs after its prep (slot 3, 0x140EBFBE0) and condition (slot 2): object +8 team, +0xC squad ref, +0x14
+// regulation, +0x18 news parameter, +0x1C "reset record 36", +0x20 counter.
+struct JudgeResult {
+  bool fires = false;
+  uint32_t team = 0xFFFFFFFFu;
+  uint64_t squad_ref = 0xFFFF;
+  uint16_t reg = 0xFFFF;
+  uint32_t news_param = 0;
+  bool reset36 = false;
+  uint32_t counter = 0;
+};
+
+// The Request object's result bytes after its prep (slot 3, 0x140EBF490: 0xFFFF0000) and condition: [0] achieved, [1] failed,
+// [2..3] regulation. `counter` is object +0x14, passed in and out for the ids that keep one (+0x28 bits 2..9).
+struct RequestResult {
+  bool achieved = false;
+  bool failed = false;
+  uint16_t reg = 0xFFFF;
+};
+
+using JudgeFn = void (*)(const ObjectiveContext&, JudgeResult&);
+using RequestFn = void (*)(const ObjectiveContext&, RequestResult&, uint32_t& counter);
+
+// One condition object: `name` is the class (RTTI, menuutility::Owner*Task*), null when the id has no object; `judge` / `request` null
+// when the class is not ported.
+struct ObjectiveClass {
+  const char* name = nullptr;
+  JudgeFn judge = nullptr;
+  RequestFn request = nullptr;
+};
+struct ObjectiveClasses {
+  std::array<ObjectiveClass, 89> judge{};
+  std::array<ObjectiveClass, 89> request{};
+};
+// The classes the game builds (probe 62b's objects, per id) with the ported ones filled in.
+const ObjectiveClasses& objective_classes();
+
+struct ObjectiveDayReport {
+  std::vector<int> activated, achieved, failed, reset;
+  std::vector<std::string> unsupported;  // "judge <class> id N", "request <class> id N", "rederive id N"
+};
+
+// OwnerObjective_ResetRecord (0x140FB5C80): nothing for state 4; else idle, no dates, regulation, team and squad cleared, +0x1C bits 0
+// and 9, +0x20 bits 6..11 and +0x28 bits 0..9 cleared.
+void reset_objective(OwnerObjective& r);
+
+// The tier of the user club's league (FUN_140EC2530) and the season-task ids it offers (OwnerObjective_TierList_Fill 0x140EC2F00).
+int objective_tier(const World& w);
+std::vector<int> objective_tier_list(const World& w);
+
+// MLObjectives_Event19 (0x14132DFB0, every ML_DayDriver pass in game kind 9): on a day with calendar event 0x19 every finished record
+// (2, 3, 5) and every record whose id has no Request object is reset; then MLObjectives_EvaluateFlagged (0x14132D4F0), every day.
+void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
+                        const ObjectiveClasses& classes = objective_classes());
+
+// MLObjectives_DayStep (0x14132DC10, from ML_DayStep_Outer in game kind 9): MLObjectives_EvaluateActive, then the activations, with
+// the 30-day reset of finished records on a day with an activation.
+void objectives_day_step(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
+                         const ObjectiveClasses& classes = objective_classes());
+
+}  // namespace pes::ml

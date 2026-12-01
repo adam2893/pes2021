@@ -1,3 +1,5 @@
 0x1427f2a60	table	ScenarioSeasonObjective_Vtables	confirmed	no	27 vtables of 3 slots (0x20 apart) for SCENARIO_EVENT_SEASON_OBJECTIVE_1_PTN_1..9, _2_PTN_1..13, _3_PTN_1..5 (RTTI read 2026-12-01; b7/scenario_obj_vtables.txt)
 0x14132ddbb	site	MLObjectives_DayStep@CanActivateReturn	confirmed	no	return address of the OwnerObjective_CanActivate call; al = result, [rbp+0x77] = record index (probe 74 breakpoint)
 0x140ec3580	site	OwnerObjective_Evaluate@Epilogue	confirmed	no	rbx = record 0x1434C4630 + id x 0x38, dil = result, the request object's +8..+0xB already copied (probe 74 breakpoint)
+0x141300f5f	site	ML_DayStep_Outer@ObjectivesTierSet_New	probable	no	game kind 9: allocates the tier set (0x14132DBB0) passed to MLObjectives_DayStep at 0x141300F6A, freed after (read 2026-12-01)
+0x141305448	site	ML_DayDriver@MLObjectives_Event19	probable	no	the call of MLObjectives_Event19 on every ML_DayDriver pass in game kind 9 (read 2026-12-01)

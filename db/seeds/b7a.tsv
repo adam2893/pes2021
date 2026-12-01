@@ -2,7 +2,7 @@
 0x140fb6c60	OwnerObjective_AssignSeason	probable	no	(list, key, param): resets active flag-0 objective records, then activates id1/id2 of every row of the table 0x1427FD7C0 (OwnerReward_TableA) with that key whose ids are in the tier list (state 1, today, +0x0C by Competition_Team_IsInCategory 2/3/5/8 for keys 1 and 3); dumps: 55 and 87 activate together on 1 July
 0x140fb5b10	OwnerObjective_TierList_Build	probable	no	constructs a std::set (FUN_140FB7000) and fills it with OwnerObjective_TierList_Fill; used by the scenario PostProcess handlers before OwnerObjective_AssignSeason
 0x140ec2f00	OwnerObjective_TierList_Fill	probable	no	tier (FUN_140EC2530) 1: ids 55..64 (56..59 only outside regulation 0x1E), 2: 65..72, 3: 73..81, 4: 82..85, always 86, 87, 88; nothing when FUN_140ED6540 +1 is set
-0x140ec2530	OwnerObjective_UserTier	guess	no	returns the tier 1..4 the tier list switches on; body not read
+0x140ec2530	OwnerObjective_UserTier	probable	no	user league regulation (GetMatchContext team, GetLeagueRegulation mode 0) +0x304 & 0xC0000000: 0x40000000 -> 3 if IsPeriod11 and Country_HasPeriod23Regulation, else 1 if FUN_140ED7B70 > 15 else 2; 0x80000000 -> 4; else 0 (read 2026-12-01, B7a step 2)
 0x14132dae0	OwnerObjective_TierList_AnyActive	probable	no	true when any id of the set is a flag-0 record whose state is not 0; DayStep skips flag-0 activation then
 0x141576950	Calendar_DayHasEvent	probable	no	(kind ptr, date): true when today's calendar row (EditData +0x16038A8 + day x 0x2C4) has an event of that kind among its 18 u64 slots at +0x234 (kind low 16 bits, date high 32)
 0x140ec27a0	OwnerObjective_JudgeCheck	probable	no	CanActivate's body: Judge object slot 3, then (block +0x30 == 0) OwnerObjective_Cond_AlwaysTrueScan and a one-shot latch at +0x34 in league regulation 0x1E, then Judge slot 2
@@ -11,3 +11,7 @@
 0x14132d800	MLObjectives_EvaluateMatchTasks	probable	no	evaluates the active records of ids 2, 6, 15..34 (mask 0x7FFFF8044) when the presentation block owner+0x50 +0x35960 holds a match; same result handling as EvaluateActive
 0x140faa040	ScenarioSeasonObjective1Ptn9_PostProcess	probable	no	vtable 0x1427F2B60 slot 2 (RTTI SCENARIO_EVENT_SEASON_OBJECTIVE_1_PTN_9_PostProcess): event +0x14 choice 0/1 -> key 5 (param +0x3A/+0x3B), 2 -> key 2
 0x140fa9bc0	ScenarioSeasonObjective1Ptn1_PostProcess	probable	no	vtable 0x1427F2A60 slot 2 (RTTI SCENARIO_EVENT_SEASON_OBJECTIVE_1_PTN_1_PostProcess): choice 0 -> key 3, 1 -> key 1, 2 -> key 2
+0x140ed7b70	Competition_Regulation_TeamCount	guess	no	regulation (GetOrBlank) +0x30C & 0x7F; the tier rule compares it with 15 (read 2026-12-01; meaning guessed)
+0x1414ce270	Competition_RegulationTable_ListByCountry	probable	no	(country, vector<u16>&): appends the id of every regulation (count +0xD0BCF4, rows 0x314 at +0xC12E9C) whose +0x30C >> 7 & 0x3F equals the country (disassembly read 2026-12-01)
+0x140ebfbe0	OwnerTaskJudge_Prep	probable	no	Judge family slot 3: object +8 team invalid, +0xC squad ref invalid, +0x14 0xFFFF, +0x16 0, +0x18 0, +0x1C 0, +0x20 0 (disassembly read 2026-12-01)
+0x140ebf490	OwnerTaskRequest_Prep	probable	no	Request family slot 3: object +8 = 0xFFFF0000 (achieved 0, failed 0, regulation 0xFFFF), +0xC 0, +0x10 0 (disassembly read 2026-12-01)

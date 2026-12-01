@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-01 (master f37a691, pushed); sections 1-3 updated for C8. History lives in `FINDINGS.md` and git; this file holds only current state.
+Consolidated 2026-12-01 (master fe51671 plus the 18.5 audit, pushed); sections 1-3 updated for C8. History lives in `FINDINGS.md` and git; this file holds only current state.
 Previous long-form handoff: `git show f37a691:docs/session-handoff.md`.
 
 ## Continuation prompt (paste as the first message of a new session)
@@ -34,9 +34,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 
 ## 3. Next actions, in order
 
-1. **Fidelity policy (guide 18.5, user decision 2026-12-01) is now in force.** At this integration boundary: one bounded read-only engineering audit (findings critical / near-term / S2 / optional, with source locations; local scripts for mechanical scans) and the roadmap reassessment (S1b-S1d items by class; critical path to playable Master League; a small match-engine feasibility spike). Output: one findings file under `docs/`, a revised roadmap note, then continue.
+1. **Done 2026-12-01:** the guide 18.5 audit and roadmap reassessment, `docs/engineering-audit-2026-12-01.md`. Critical: no host save format; `run_audit()` process state. Open user questions there: raw addresses in comments (finding 4), AS3 scoping before S2 (3.1).
 2. B7a residuals by evidence (objectives are functional fidelity: still required; port by class family): more condition classes (cond_inputs.tsv; captures cover only ids 4, 5, 6, 14, 55, 87); ids 2 and 15..34 (match tasks); 0x14132E2A0 after EvaluateMatchTasks.
-3. Then the remaining roadmap (re-ordered by the reassessment): B4/T7 residuals (below), B3 wiring, B1, B2, B5, B6, B10.
+3. Then the re-ordered roadmap (audit 3.1): B1, save/load + `run_audit()`, B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
 
 ## 4. Other open work (not active)
 

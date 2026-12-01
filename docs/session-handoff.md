@@ -41,10 +41,16 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   Judge unported). Gates b7m2: ctest 111/111, metrics/log/steps = C11, state only `objectives` from S2020.end (41/45 each season).
   Gate diff `private-reference/b7/b7m_gate_diff.md`. Merged; `gates.sh` default baseline c12.
 
+## 2b. B7a id 39 (merged 2026-12-01, baseline unchanged)
+
+- OwnerWatchCpFinal Judge + `pes::competition::XorshiftAlt` (the game's clock-seeded second generator; `MlOptions::alt_random`, host seed
+  0x2F3D2 in audit/CLI; user decision: own seeded stream). Gates b7w = C12 on every gate. Triage (objscan_states.py, 337 dumps): no other
+  unported objective id is ever active in a capture; the remaining classes (1, 35..37, 40, 46..54, 56..86, 88) are static-only work.
+
 ## 3. Next actions, in order
 
 1. **Done 2026-12-01:** the guide 18.5 audit and roadmap reassessment, `docs/engineering-audit-2026-12-01.md`. Critical: no host save format; `run_audit()` process state. Open user questions there: raw addresses in comments (finding 4), AS3 scoping before S2 (3.1).
-2. B7a residuals by evidence (port by class family; keep the FINDINGS verification-status table current): 41-45 middle tasks (SsFinal..., counter path 0x140EC2880; see private-reference/b7/notes.md "Next families"), 86, then the rest (cond_inputs.tsv). Id 39 blocked on a second generator (*0x1436F9CB0). Done: 13 (C11), 15-34 (C9, C10). Manager history entries (+0x2B8) and +0x1824474 counters of 0x14132E2A0 are not modelled.
+2. B7a residuals: every capture-evidenced id is ported (8..14, 15..34, 39, 41..45, 55, 87; C12). The rest has no capture activity (triage 2b): static-only, lower priority than item 3 (guide 18.5). Manager history entries (+0x2B8) and +0x1824474 counters of 0x14132E2A0 are not modelled.
 3. Then the re-ordered roadmap (audit 3.1): B1, save/load + `run_audit()`, B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
 
 ## 3a. User decisions 2026-12-01 (after C9)

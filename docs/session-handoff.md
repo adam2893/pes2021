@@ -51,8 +51,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 
 - Check 1: played entries = slots 0..10 in all 20,996 recorded sides (probes 42-44, 74): U5, U8, F3 empirical; U4, U7 (user subs) to ME.
 - Check 2: discipline +0xF0 never changes in captures (CPU sim draws no cards): U18 inert, behaviourally equal; save/load must carry +0xF0.
-- Next in B1: U20 stamina (`recover_stamina`, `post_match_stamina`) and U21 injury countdown against probe 44's daily dumps; U17's
-  post-match part (does MatchSim_PostMatch draw injuries for CPU sides? count injury-state changes across dumps first); U15 interim write.
+- Check 3 (2026-12-02): U20 stamina exact wherever the XI is known (probes 38/40/44/45 user club all equal); U21 countdown 6/6 (only 3
+  injuries in any capture). Fixed the skipped-user-match XI bug (`xi_of` held the GK only; audit unaffected). FINDINGS "B1 check 3".
+- Next in B1: U17's post-match part (any match injury at all? the 3 captured injuries: fatigue roll or match?); U15 interim write.
 
 ## 3. Next actions, in order
 

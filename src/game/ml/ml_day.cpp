@@ -234,8 +234,9 @@ namespace {
 // the players it set: FUN_14132F690's recovery leaves them out. Before 2026-11-29 the port re-applied the latest duty
 // day on every pass and stopped at 100 ("below 100"); the window explains the user-club internationals left at 85..87.
 // The squads of the duty day's match of the user's national team (FUN_14151E980) are not left out: no captured career
-// has that job (EditData +0x1798AB0 +4 invalid in every dump). shortcut: FUN_1414C0430's per-player test is not read,
-// every roster player is set (2,346 of 2,346 national players fit on probe 40).
+// has that job (EditData +0x1798AB0 +4 invalid in every dump). The per-player test (read 2026-12-02) is
+// Player_GetTeamSlot(player, 1) != invalid (a national-team slot). guess: every national roster player holds one (not
+// checked per dump); the port sets every roster player (2,346 of 2,346 national players fit on probe 40).
 std::vector<uint8_t> duty_stamina(World& w, const MlTables& t, uint32_t date, int day) {
   std::vector<uint8_t> set(w.players.size(), 0);
   if (date_month(date) == 7 && (date_year(date) & 3) != 3) return set;  // 0x141512D70: no duty pass in such Julys
@@ -366,8 +367,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       user_match_done();
       // The XI that played: the loaded lineup of a recorded match, else the stored starters.
       auto xi_of = [&](const Team* tm, size_t side) {
-        std::vector<uint32_t> xi = m.lineup[side];
-        for (size_t k = 0; xi.empty() && k < 11; ++k)
+        if (!m.lineup[side].empty()) return m.lineup[side];
+        std::vector<uint32_t> xi;
+        for (size_t k = 0; k < 11; ++k)
           if (tm->slots[k] < tm->roster.size()) xi.push_back(tm->roster[tm->slots[k]]);
         return xi;
       };

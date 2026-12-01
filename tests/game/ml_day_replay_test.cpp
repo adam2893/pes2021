@@ -719,7 +719,7 @@ int main() {
   // pre-match setting and post-match reset included. Draws are not logged in probe 44, so the generator is arbitrary.
   {
     const std::string p44 = std::string(priv) + "/probe44/";
-    long eq = 0, all = 0;
+    long eq = 0, all = 0, u_eq = 0, u_all = 0;
     int days = 0;
     for (int n = 1; n < 14; ++n) {
       const auto A = slurp(p44 + "edit44_" + std::to_string(n) + ".bin"), B = slurp(p44 + "edit44_" + std::to_string(n + 1) + ".bin");
@@ -734,13 +734,18 @@ int main() {
       ++days;
       long deq = 0, dall = 0;
       for (const auto& tm : w.teams)
-        if (!tm.user && !tm.non_club && tm.kind != 0)
-          for (uint32_t idx : tm.roster) { ++dall; deq += w.players[idx].stamina == F.players[idx].stamina; }
-      if (deq != dall) std::printf("  probe 44 dump %d: CPU club stamina %ld of %ld\n", n, deq, dall);
+        if (tm.user || (!tm.non_club && tm.kind != 0))
+          for (uint32_t idx : tm.roster) {
+            const bool ok = w.players[idx].stamina == F.players[idx].stamina;
+            ++dall; deq += ok;
+            if (tm.user) { ++u_all; u_eq += ok; }
+          }
+      if (deq != dall) std::printf("  probe 44 dump %d: club stamina %ld of %ld\n", n, deq, dall);
       eq += deq; all += dall;
     }
-    std::printf("probe 44: %d days, CPU club stamina %ld of %ld\n", days, eq, all);
-    if (days) CHECK(eq == all);
+    // The user club's four skipped matches: post-match loss on the stored XI, then the day's recovery (B1 check 3).
+    std::printf("probe 44: %d days, club stamina %ld of %ld (user club %ld of %ld)\n", days, eq, all, u_eq, u_all);
+    if (days) CHECK(eq == all && u_all == 468);
   }
   // Stamina of every player after each probe 38 / 40 step against the next dump (ML_UserClub_DailyUpdate: the duty window
   // from EditData +0x1789474, then the recovery of every player below 100), by group: players of national teams, of the
@@ -777,11 +782,11 @@ int main() {
       }
     std::printf("stamina after each probe 38/40 step: national %ld of %ld, user club %ld of %ld, CPU clubs %ld of %ld; +0x1789474 %ld of %ld\n",
                 n_eq, n_all, u_eq, u_all, c_eq, c_all, from_eq, from_all);
-    // 2026-11-29: every miss is a user-club player on a user-match span (this block does not sim the user match: no
-    // post-match loss), the same players in their national rosters, or the user-match opponent of edit38_3 (the
-    // opponent-stamina rule). Floors, and the stored date predicted on every step.
+    // 2026-12-02: the user club is exact since the skipped user match's XI holds all eleven stored starters (it held only
+    // slot 0 before). The remaining misses are the user-match opponent of edit38_3 (the opponent-stamina rule) and the same
+    // players in their national rosters. Floors, and the stored date predicted on every step.
     CHECK(from_all == 22 && from_eq == from_all);
-    CHECK(n_eq >= 51558 && c_eq >= 353026 && u_eq >= 808);
+    CHECK(n_eq >= 51608 && c_eq >= 353026 && u_eq == u_all);
   }
   // Season switch and a preseason day (approximate systems): smoke only, from the last probe 40 dump.
   {

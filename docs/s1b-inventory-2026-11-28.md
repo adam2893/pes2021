@@ -89,8 +89,8 @@ Columns: id | subsystem | discrepancy | RNG chain? | cause / dependency | eviden
 | U17 | match result | no injuries from matches, club stamina loss, form or results kept; ages advance only at the season switch (`ml_day.h:18`) | unknown: injury roll draws absent => yes if the game draws on match injuries | match engine (milestone 11) | SH ml_day.h:18; P28 "assign: match engine" | - (needs match engine port) | SH ml_day.h:18 |
 | U18 | match day | suspension clause (`+0xF0` discipline) of `MatchSim_PlayerUnavailable` not ported (`match_day.h:23`) | no | discipline subsystem | P28 sect. 30 row | - | SH match_day.h:23 |
 | U19 | fatigue roll | roll threshold branch never fired in probes; `Below(100)` vs read threshold | yes | unverified branch | PT competition.tsv:61 | needs probe where branch fires | PT |
-| U20 | stamina | `recover_stamina`, `post_match_stamina`: read plus 3-4 unit values, no recorded capture | no | - | PT competition.tsv | capture compare | PT |
-| U21 | injuries | `injury_countdown` one real sample only (probe 39 record 299, 7 to 3 over 4 days) | no | - | PT | more samples (probe 44) | PT |
+| U20 | stamina | `recover_stamina`, `post_match_stamina`: capture-checked 2026-12-02 (B1 check 3): probes 38/40/44/45 user club exact, probe 51 misses only where the XI differs (user lineup, ME) | no | - | PT competition.tsv | done (FINDINGS "B1 check 3") | PT |
+| U21 | injuries | `injury_countdown` 6 of 6 injured-player steps (probes 39, 45, 51: the only 3 injuries in any capture) | no | - | PT | more injuries would need a new probe | PT |
 | U22 | condition | trait-10 branch of condition boost unmodelled | unknown | read branch | SH condition_boost.h:32; P28 | capture with such player | SH |
 | U23 | dev sample | user flag passed instead of team-handle compare (`dev_sample.h:5`) | no | P2 | SH | - | SH |
 

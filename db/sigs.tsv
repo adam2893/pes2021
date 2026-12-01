@@ -187,12 +187,15 @@ function	OwnerTaskRequest_LgScWin_Cond	0x140ed9940	0x140ed9940	48 89 74 24 18 57
 function	OwnerObjective_Request_NextLgWin	0x140ed99f0	0x140ed99f0	48 89 5C 24 08 57 48 83 EC 40 48 8B D9 E8 ?? ?? ?? ??
 function	OwnerTaskJudge_ScDomestic_Cond	0x140eda920	0x140eda920	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 58 50 E8 ?? ?? ?? ?? 0F B7 C8
 function	OwnerTaskJudge_ScUefa_Cond	0x140eda990	0x140eda990	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 58 50 E8 ?? ?? ?? ?? 66 83 F8 07
+function	OwnerObjective_Judge_SsFinal	0x140edb1e0	0x140edb1e0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 48 8D 93 90 85 81 01
 function	OwnerObjective_Judge_SsFinal	0x140edb270	0x140edb270	40 57 48 83 EC 40 48 8B F9 C7 44 24 60 00 00 00 00 B8 FF FF 00 00 48 8D 4C 24 20 66 89 44 24 58 E8 ?? ?? ?? ?? 48 8B C8 48 8D 54 24 60 E8 ?? ?? ?? ?? 48 8D 4C 24 58 66 89 44 24 58 E8 ?? ?? ?? ?? 83 F8 01
 function	OwnerObjective_Request_SsFinalWinMiddle	0x140edb3b0	0x140edb3b0	40 55 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 5C 24 70 48 89 74 24 78 48 89 BC 24 80 00 00 00 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 70 50 8B 4F 14 85 C9 0F 84 ?? ?? ?? ?? 83 E9 01 0F 84 ?? ?? ?? ??
 function	OwnerObjective_Judge_SsGl1StFixture	0x140edb5c0	0x140edb5c0	40 57 48 83 EC 40 48 8B F9 C7 44 24 60 00 00 00 00 B8 FF FF 00 00 48 8D 4C 24 20 66 89 44 24 58 E8 ?? ?? ?? ?? 48 8B C8 48 8D 54 24 60 E8 ?? ?? ?? ?? 48 8D 4C 24 58 66 89 44 24 58 E8 ?? ?? ?? ?? 83 F8 05
+function	OwnerObjective_Judge_SsGl1stFixture	0x140edb670	0x140edb670	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 48 81 C3 94 8B 81 01
 function	OwnerObjective_Cond_OwnerInTopTwoOfGroup	0x140edb6c0	0x140edb6c0	40 53 56 41 57 48 83 EC 40 33 F6 4C 8B F9
 function	OwnerObjective_Judge_SsQFinal	0x140edb870	0x140edb870	40 57 48 83 EC 40 48 8B F9 C7 44 24 60 00 00 00 00 B8 FF FF 00 00 48 8D 4C 24 20 66 89 44 24 58 E8 ?? ?? ?? ?? 48 8B C8 48 8D 54 24 60 E8 ?? ?? ?? ?? 48 8D 4C 24 58 66 89 44 24 58 E8 ?? ?? ?? ?? 83 C0 FD
 function	OwnerObjective_Request_SsQFinalToSemiFinalMiddle	0x140edb9d0	0x140edb9d0	40 57 48 83 EC 60 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 48 89 74 24 78 48 8B F9 E8 ?? ?? ?? ??
+function	OwnerObjective_Judge_SsSemiFinal	0x140edbb20	0x140edbb20	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 48 8D 93 64 85 81 01
 function	OwnerObjective_Judge_SsSemiFinal	0x140edbbb0	0x140edbbb0	40 57 48 83 EC 40 48 8B F9 C7 44 24 60 00 00 00 00 B8 FF FF 00 00 48 8D 4C 24 20 66 89 44 24 58 E8 ?? ?? ?? ?? 48 8B C8 48 8D 54 24 60 E8 ?? ?? ?? ?? 48 8D 4C 24 58 66 89 44 24 58 E8 ?? ?? ?? ?? 83 F8 02
 function	OwnerObjective_Request_SsSemiFinalToFinalMiddle	0x140edbd00	0x140edbd00	40 55 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 5C 24 70 48 89 74 24 78 48 89 BC 24 80 00 00 00 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 70 50 8B 4F 14 85 C9 0F 84 ?? ?? ?? ?? 83 E9 01 74 ??
 function	OwnerTaskRequest_UefaScWin_Cond	0x140edbf50	0x140edbf50	48 89 5C 24 08 57 48 83 EC 40 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 58 50

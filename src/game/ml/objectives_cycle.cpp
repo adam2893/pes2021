@@ -477,6 +477,34 @@ void stage_quarter(const ObjectiveContext& c, RequestResult& res, uint32_t& coun
   }
 }
 
+// OwnerEventListTaskJudge SsGl1stFixture / SsSemiFinal / SsFinal (0x140EDB670 / 0x140EDBB20 / 0x140EDB1E0; ids 8, 9, 10): record
+// `a` (or `b`, -1 none) is achieved (state 2) -> fires with that record's regulation (+0x0C; `a` first). No block test.
+template <int a, int b>
+void judge_after(const ObjectiveContext& c, JudgeResult& out) {
+  const OwnerObjective* r = c.w.objectives[size_t(a)].state == 2 ? &c.w.objectives[size_t(a)]
+                            : b >= 0 && c.w.objectives[size_t(b)].state == 2 ? &c.w.objectives[size_t(b)] : nullptr;
+  if (!r) return;
+  out.fires = true;
+  out.reg = r->reg;
+}
+
+// OwnerEventListTaskJudge LgCpSemiFinal / LgCpFinal (0x140ED9470 / 0x140ED9200; ids 11, 12): the block's kind is a cup, its round
+// `round` (0x34 / 0x35), block +0xC != 1 and record 45 idle -> fires with the block's regulation. (Its call of
+// Competition_Team_GetLeagueRegulation is unused.)
+template <uint32_t round>
+void judge_lg_cp_round(const ObjectiveContext& c, JudgeResult& out) {
+  if (!is_cup(c.w, block_kind(c)) || c.match.round != round || c.match.state == 1 || c.w.objectives[45].state != 0) return;
+  out.fires = true;
+  out.reg = uint16_t(c.match.reg);
+}
+
+// The event-list Requests of ids 8..12 are the stage functions above, without a counter.
+void request_q_to_semi(const ObjectiveContext& c, RequestResult& res, uint32_t&) { put(res, inner_round_won(c, false, 0x33)); }
+void request_semi_to_final(const ObjectiveContext& c, RequestResult& res, uint32_t&) { put(res, inner_round_won(c, false, 0x34)); }
+void request_ss_final_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) { put(res, inner_knockout_winner(c, false)); }
+void request_cp_semi_to_final(const ObjectiveContext& c, RequestResult& res, uint32_t&) { put(res, inner_round_won(c, true, 0x34)); }
+void request_cp_final_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) { put(res, inner_knockout_winner(c, true)); }
+
 // OwnerMiddleTaskJudge SsFinal / SsSemiFinal / SsQFinal / SsGl1StFixture (0x140EDB270 / 0x140EDBBB0 / 0x140EDB870 / 0x140EDB5C0; ids
 // 41..44): the managed club's rating rank in its league (OwnerObjective_Cond_GetOwnerRatingRank) is in [lo, hi], the block's kind is
 // continental and its match the competition's first (+0x10 == 0). Takes the block's regulation; object +0x16 = 1 is unused.
@@ -621,7 +649,7 @@ ObjectiveClasses build_classes() {
   c.judge[23].judge = judge_lg_lose<3, 6, 9>;           // Lg3LoseMid: (rank - 6) < 4
   c.judge[24].judge = judge_lg_lose<6, 1, 5>;           // Lg6LoseUpper: (rank - 1) < 5
   c.judge[25].judge = judge_lg_lose<6, 6, 0xFFFFFFFFu>; // Lg6LoseLower: rank > 5
-  // Middle tasks by id: the Request names of 41..43 repeat event-list classes (ids 8..10) that are different functions.
+  // Middle and event-list tasks by id: the Request names of 41..43 repeat event-list classes (ids 8..10) that are different functions.
   c.judge[41].judge = judge_ss<1, 1>;            // SsFinal: rank 1
   c.judge[42].judge = judge_ss<2, 2>;            // SsSemiFinal: rank 2
   c.judge[43].judge = judge_ss<3, 4>;            // SsQFinal: (rank - 3) < 2
@@ -632,6 +660,16 @@ ObjectiveClasses build_classes() {
   c.request[43].request = request_ss<2>;  // SsQFinalToSemiFinal
   c.request[44].request = request_ss_group;
   c.request[45].request = request_lg_cp_win;
+  c.judge[8].judge = judge_after<44, -1>;  // SsGl1stFixture (event list): 44 achieved
+  c.judge[9].judge = judge_after<8, 43>;   // SsSemiFinal: 8 or 43 achieved
+  c.judge[10].judge = judge_after<9, 42>;  // SsFinal: 9 or 42 achieved
+  c.judge[11].judge = judge_lg_cp_round<0x34>;
+  c.judge[12].judge = judge_lg_cp_round<0x35>;
+  c.request[8].request = request_q_to_semi;               // SsQFinalToSemiFinal
+  c.request[9].request = request_semi_to_final;           // SsSemiFinalToFinal
+  c.request[10].request = c.request[38].request = request_ss_final_win;     // SsFinalWin
+  c.request[11].request = request_cp_semi_to_final;       // LgCpSemiFinalToFinal
+  c.request[12].request = c.request[39].request = request_cp_final_win;     // LgCpFinalWin
   return c;
 }
 

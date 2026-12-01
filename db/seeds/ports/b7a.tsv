@@ -49,3 +49,8 @@
 0x1415470f0	reimplemented	exact	src/game/ml/regulation_queries.cpp is_cup	read 2026-12-01 (disassembly of it and 0x1414CCC00)
 0x1415412e0	reimplemented	behavioural	src/game/ml/objectives_cycle.cpp group_of_team	read 2026-12-01; child order by id (one group per team)
 0x141514cd0	reimplemented	behavioural	src/game/ml/competition_rules.cpp two_leg_outcome	read 2026-12-01; unit test objectives_cycle_unit (6 tie-breaks); legs paired by record id and leg bits; +4 bit 31 not loaded
+0x140edb670	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_after	read 2026-12-01; static (no capture activates ids 8..10)
+0x140edbb20	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_after	read 2026-12-01; static (no capture activates ids 8..10)
+0x140edb1e0	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_after	read 2026-12-01; static (no capture activates ids 8..10)
+0x140ed9470	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_cp_round	read 2026-12-01; static (no capture activates ids 11, 12)
+0x140ed9200	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_cp_round	read 2026-12-01; static (no capture activates ids 11, 12)

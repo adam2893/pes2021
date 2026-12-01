@@ -76,3 +76,8 @@
 0x140ed9540	OwnerObjective_Request_LgCpSemiFinalToFinal	probable	no	id 11 class: block kind IsCup, block +0x10 == 0x34, +0xC != 0; won -> achieved and true, else failed (disassembly 2026-12-01)
 0x140ed93e0	OwnerObjective_Request_LgCpFinalWin	probable	no	ids 12, 39 class: block kind IsCup and complete; knockout winner == managed club -> achieved and true, else failed (decompile 2026-12-01)
 0x140ed6f00	OwnerObjective_Cond_CupTeamCount	probable	no	(&reg): 0 for 0xFFFF or not IsCup or no table row; else row +0x30A & 0x7F (decompile 2026-12-01)
+0x140edb670	OwnerObjective_Judge_SsGl1stFixture	probable	no	id 8 (event list): record 44 (EditData +0x1818B94) state 2 -> fires with its regulation (+0x1818BA0); no block test (decompile 2026-12-01)
+0x140edbb20	OwnerObjective_Judge_SsSemiFinal	probable	no	id 9: record 8 or record 43 state 2 -> fires with that record's regulation (8 first) (decompile 2026-12-01)
+0x140edb1e0	OwnerObjective_Judge_SsFinal	probable	no	id 10: record 9 or record 42 state 2 -> fires with that record's regulation (9 first) (decompile 2026-12-01)
+0x140ed9470	OwnerObjective_Judge_LgCpSemiFinal	probable	no	id 11: block kind IsCup, block +0x10 == 0x34, +0xC != 1, record 45 state 0 -> fires with block +0xA (decompile 2026-12-01)
+0x140ed9200	OwnerObjective_Judge_LgCpFinal	probable	no	id 12: as LgCpSemiFinal with block +0x10 == 0x35 (decompile 2026-12-01)

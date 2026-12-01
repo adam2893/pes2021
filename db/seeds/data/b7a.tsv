@@ -3,3 +3,5 @@
 0x140ec3580	site	OwnerObjective_Evaluate@Epilogue	confirmed	no	rbx = record 0x1434C4630 + id x 0x38, dil = result, the request object's +8..+0xB already copied (probe 74 breakpoint)
 0x141300f5f	site	ML_DayStep_Outer@ObjectivesTierSet_New	probable	no	game kind 9: allocates the tier set (0x14132DBB0) passed to MLObjectives_DayStep at 0x141300F6A, freed after (read 2026-12-01)
 0x141305448	site	ML_DayDriver@MLObjectives_Event19	probable	no	the call of MLObjectives_Event19 on every ML_DayDriver pass in game kind 9 (read 2026-12-01)
+0x1412fdd59	site	ML_UserMatch_PostFlow@CallObjectivesUserMatchPost	confirmed	no	direct call to 0x14132E2A0 (pe_dis --callers, 2026-12-01)
+0x14132e31e	site	MLObjectives_UserMatchPost@CallEvaluateMatchTasks	confirmed	no	direct call to 0x14132D800 (pe_dis --callers, 2026-12-01)

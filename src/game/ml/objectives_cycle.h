@@ -7,8 +7,7 @@
 // then left as it is, never decided as false).
 //
 // Not modelled: the news posts (0x54 activation, 0x56 achieved, 0x57 failed: FUN_1414DC4E0, S1d), the owner meeting that assigns the
-// season objectives (OwnerObjective_AssignSeason, S1d), FUN_14132D800 (the match-object evaluation of ids 2, 6, 15..34; caller not
-// found).
+// season objectives (OwnerObjective_AssignSeason, S1d), the rest of 0x14132E2A0 after EvaluateMatchTasks (unread).
 #pragma once
 
 #include <array>
@@ -100,6 +99,13 @@ std::vector<int> objective_tier_list(const World& w);
 // (2, 3, 5) and every record whose id has no Request object is reset; then MLObjectives_EvaluateFlagged (0x14132D4F0), every day.
 void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
                         const ObjectiveClasses& classes = objective_classes());
+
+// MLObjectives_EvaluateMatchTasks (0x14132D800), from ML_UserMatch_PostFlow (0x1412FD680) through 0x14132E2A0 after the user's
+// match: with a match in the block (+8 and +0xA set), every active record of ids 2, 6 and 15..34 (mask 0x7FFFF8044) is evaluated
+// without a counter; a result regulation other than 0xFFFF is written to +0x0C; achieved -> 2, failed -> 3 (today, bit 0). No
+// counter re-derivation (unlike EvaluateFlagged); the news posts 0x56 / 0x57 (FUN_1414DC4E0) are not modelled.
+void objectives_match_tasks(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
+                            const ObjectiveClasses& classes = objective_classes());
 
 // MLObjectives_DayStep (0x14132DC10, from ML_DayStep_Outer in game kind 9): MLObjectives_EvaluateActive, then the activations, with
 // the 30-day reset of finished records on a day with an activation.

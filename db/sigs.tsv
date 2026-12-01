@@ -509,6 +509,7 @@ function	MLSetup_OwnerObjectivesObject_New	0x14132dbb0	0x14132dbb0	40 53 48 83 E
 function	MLObjectives_DayStep	0x14132dc10	0x14132dc10	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 1F FE FF FF FF 48 89 9C 24 00 01 00 00 48 8B F1
 function	MLObjectives_Event19	0x14132dfb0	0x14132dfb0	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 48 48
 function	MLSetup_ResetOwnerObjectives	0x14132e0d0	0x14132e0d0	40 56 57 41 56 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 89 6C 24 78 E8 ?? ?? ?? ??
+function	MLObjectives_UserMatchPost	0x14132e2a0	0x14132e2a0	40 53 57 41 55 41 56 48 83 EC 58 48 8B D9
 function	NationalTeam_DutyStamina	0x14132e7d0	0x14132e7d0	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 E0 FE FF FF FF 48 89 9C 24 C0 00 00 00
 function	ML_Condition_UpdateDay	0x14132ef40	0x14132ef40	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 58 48 C7 45 D0 FE FF FF FF E8 ?? ?? ?? ??
 function	ML_Condition_UpdateTeam	0x14132f320	0x14132f320	41 54 41 57 48 81 EC 88 00 00 00 4C 8B FA
@@ -1137,6 +1138,7 @@ site	ML_YoungPlayer_WeeklyRoll@Chance	0x1412de165	0x1412de165	83 F8 64 0F 8D ?? 
 site	ML_UserClub_DailyPointsRoll@Below100	0x1412e0063	0x1412e0063	4C 8B 74 24 30 49 2B FE 48 83 FF 08
 site	MLScene_ProceedStatus@SetAgentsActive	0x1412f4413	0x1412f4413	45 88 B4 24 7C 94 78 01 E9 ?? ?? ?? ??
 site	SeasonBuild@NationalRosterWrite	0x1412fd22e	0x1412fd22e	4D 8D 40 08 66 44 89 52 FE 49 83 E9 01
+site	ML_UserMatch_PostFlow@CallObjectivesUserMatchPost	0x1412fdd59	0x1412fdd59	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 44 24 38 20 00 00 00
 site	ML_DayStep_Outer@AccrueStepIncome	0x141300ab8	0x141300ab8	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 6F 20 00 00 00 48 8D 55 6F 48 8D 4D 77 E8 ?? ?? ?? ?? 8D 56 07
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	ML_DayStep_Outer@FanCounter	0x141300d72	0x141300d72	41 89 87 80 8B 79 01 0F B7 05 ?? ?? ?? ??
@@ -1157,6 +1159,7 @@ site	MLSetup_DevPhasePass@pick16_draw	0x14132a8e4	0x14132a8e4	E8 ?? ?? ?? ?? 48 
 site	MLSetup_DevPhasePass@pick16_set	0x14132a935	0x14132a935	E8 ?? ?? ?? ?? 4A 8B 1C 2F 48 8B 4C 24 68
 site	MLSetup_DevPhasePass@special_own_phase	0x14132ab82	0x14132ab82	E8 ?? ?? ?? ?? 48 8B 5E 2C 49 8D 8E B0 8A 79 01
 site	MLObjectives_DayStep@CanActivateReturn	0x14132ddbb	0x14132ddbb	0F B6 F8 44 8B 4D 77 8B 4D D7 8B D1
+site	MLObjectives_UserMatchPost@CallEvaluateMatchTasks	0x14132e31e	0x14132e31e	E8 ?? ?? ?? ?? 8B 1D ?? ?? ?? ?? 33 C0 44 8B E0
 site	Player_InjuryCountdown@FatigueRoll	0x14132fec7	0x14132fec7	3B C7 0F 8D ?? ?? ?? ?? C6 85 80 00 00 00 00
 site	ML_UserClub_DailyUpdate@OpponentStamina	0x14133092e	0x14133092e	0F B6 CB 83 E1 7F C1 E1 10 09 88 44 01 00 00
 site	MatchSim_BuildSquads@call_autoselect	0x141332217	0x141332217	E8 ?? ?? ?? ?? B9 0B 00 00 00 48 8D 85 C0 0A 00 00

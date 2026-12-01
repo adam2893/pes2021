@@ -241,7 +241,7 @@ bool counter_settled(int id, const OwnerObjective& r) {
 }
 
 // The result branch shared by MLObjectives_EvaluateActive and MLObjectives_EvaluateFlagged.
-void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport& rep) {
+void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport& rep, bool rederive = true) {
   OwnerObjective& r = w.objectives[size_t(id)];
   if (res.achieved) {
     if (r.state == OwnerObjective::Active) {
@@ -258,7 +258,7 @@ void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport
     }
     rep.failed.push_back(id);
     // FUN_140EC2880 re-derives +0x20 bits 0..5 and +0x1C bits 10..27 (not ported).
-    if (!counter_settled(id, r)) rep.unsupported.push_back("rederive id " + std::to_string(id));
+    if (rederive && !counter_settled(id, r)) rep.unsupported.push_back("rederive id " + std::to_string(id));
   }
 }
 
@@ -364,6 +364,20 @@ void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match
       if (res.reg != 0xFFFF) r.reg = res.reg;
     }
     apply_result(w, id, res, rep);
+  }
+}
+
+void objectives_match_tasks(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
+                            const ObjectiveClasses& classes) {
+  if (!match.present || match.id == 0xFFFF) return;
+  const ObjectiveContext c{w, t, match, w.date, managed_club(w)};
+  for (int id = 0; id <= 0x22; ++id) {
+    OwnerObjective& r = w.objectives[size_t(id)];
+    if (r.state != OwnerObjective::Active || !(0x7FFFF8044ull >> id & 1)) continue;
+    RequestResult res;
+    if (!evaluate(c, classes, id, res, nullptr, rep)) continue;
+    if (res.reg != 0xFFFF) r.reg = res.reg;
+    apply_result(w, id, res, rep, false);
   }
 }
 

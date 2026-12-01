@@ -1,6 +1,7 @@
 #include "ml/objectives_cycle.h"
 
 #include <algorithm>
+#include <iterator>
 
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
@@ -344,6 +345,214 @@ void request_derby_rival(const ObjectiveContext& c, RequestResult& res, uint32_t
   else res.failed = true;
 }
 
+// ---- Middle tasks 41..45 (OwnerMiddleTaskJudge / OwnerMiddleTaskRequest; static read 2026-12-01, private-reference/b7/notes.md) ----
+
+// OwnerObjective_NextMatch_IsKindInSet (0x140ED77C0): the block holds a match (u16 +8) and `kind` is 3, 4, 5, 6, 9, 10, 15 or 16 (mask
+// 0x18678 below 0x11): the continental club competitions.
+bool kind_in_set(const ObjectiveContext& c, int kind) {
+  return c.match.id != 0xFFFF && unsigned(kind) < 0x11 && (0x18678u >> kind & 1);
+}
+
+// FUN_140ED6F00: for a cup regulation with a table row, row +0x30A & 0x7F (+0x308 bits 16-22, the team count, guess); else 0.
+uint32_t cup_team_count(const World& w, int reg) {
+  if (reg == 0xFFFF || !is_cup(w, reg)) return 0;
+  return reg_of(w, reg)->w308 >> 16 & 0x7F;
+}
+
+// Competition_Match_TeamOutcome of the block's match from the managed club's side; nullopt when not modelled.
+std::optional<int> block_outcome(const ObjectiveContext& c) { return team_match_outcome(c.w, c.match.id, c.club); }
+
+// A staged Request's inner condition (another class's slot 2 on a fresh object, result bytes 0xFFFF0000): `done` is its return value
+// (true only on its achieved path), `failed` its result byte [1] with [0] clear.
+struct Inner {
+  bool done = false, failed = false, unsupported = false;
+};
+
+// OwnerEventListTaskRequest SsQFinalToSemiFinal (0x140EDB930, id 8's class) / SsSemiFinalToFinal (0x140EDBC60, id 9) on the continental
+// kinds, LgCpSemiFinalToFinal (0x140ED9540, id 11) on cups: the block's kind passes, its round (+0x10) is `round` (0x33 / 0x34 / 0x34)
+// and +0xC != 0; then won (OwnerObjective_Cond_TeamWonMatch) -> achieved and true, else failed.
+Inner inner_round_won(const ObjectiveContext& c, bool cup, uint32_t round) {
+  Inner r;
+  const int kind = block_kind(c);
+  if (!(cup ? is_cup(c.w, kind) : kind_in_set(c, kind)) || c.match.round != round || c.match.state == 0) return r;
+  const std::optional<int> o = block_outcome(c);
+  if (!o) r.unsupported = true;
+  else if (*o == 0) r.done = true;
+  else r.failed = true;
+  return r;
+}
+
+// OwnerEventListTaskRequest SsFinalWin (0x140EDB320, OwnerObjective_Cond_OwnerIsKnockoutWinner; id 10's class) on the continental kinds,
+// LgCpFinalWin (0x140ED93E0, id 12) on cups: the block's kind passes and is complete; the managed club is its knockout winner
+// (Competition_Regulation_GetKnockoutWinnerTeam) -> achieved and true, else failed.
+Inner inner_knockout_winner(const ObjectiveContext& c, bool cup) {
+  Inner r;
+  const int kind = block_kind(c);
+  if (!(cup ? is_cup(c.w, kind) : kind_in_set(c, kind))) return r;
+  const std::optional<bool> done = regulation_complete(c.w, kind);
+  if (!done) r.unsupported = true;
+  if (!done || !*done) return r;
+  if (knockout_winner(c.w, kind) == c.club) r.done = true;
+  else r.failed = true;
+  return r;
+}
+
+// Competition_FindGroupRegulationOfTeam (0x1415412E0): the first child of `reg` (Competition_Regulation_GetChildIds) with a table row
+// whose team list (Competition_Regulation_GetTeamAt, +0x30A & 0x7F entries) holds the team; 0xFFFF when none. shortcut: children are
+// taken in regulation id order and their lists from World::reg_teams; a team is in one group, so the order does not change the answer.
+int group_of_team(const World& w, int reg, uint32_t team) {
+  for (const auto& [id, r] : w.reg_words) {
+    if (r.w76 != reg || id == reg) continue;
+    const auto it = w.reg_teams.find(id);
+    if (it != w.reg_teams.end() && std::find(it->second.begin(), it->second.end(), team) != it->second.end()) return id;
+  }
+  return 0xFFFF;
+}
+
+// OwnerMiddleTaskRequest SsGl1stFixtureNextStage (0x140EDB6C0, id 44; also stage 0 of 41..43): the block's kind is continental and
+// complete; in the standings of the managed club's group (Competition_Standings_Get) the club's entry has position (+4) below 3 ->
+// achieved and true; otherwise failed (an empty table: achieved). No group or no table: nothing.
+Inner inner_group_next_stage(const ObjectiveContext& c) {
+  Inner r;
+  const int kind = block_kind(c);
+  if (!kind_in_set(c, kind)) return r;
+  const std::optional<bool> done = regulation_complete(c.w, kind);
+  if (!done) r.unsupported = true;
+  if (!done || !*done) return r;
+  const int group = group_of_team(c.w, kind, c.club);
+  // shortcut: Competition_Standings_Get of 0xFFFF is not read; reported rather than guessed.
+  if (group == 0xFFFF) {
+    r.unsupported = true;
+    return r;
+  }
+  // shortcut: position = 1 + index in the computed table (the game's stored +4); equal on a complete group, which the test above ensures.
+  const std::vector<pes::competition::StandingRow> table = reg_table(c.w, group);
+  for (size_t i = 0; i < table.size(); ++i)
+    if (table[i].team == c.club) {
+      if (i + 1 < 3) r.done = true;
+      else r.failed = true;
+      return r;
+    }
+  if (table.empty()) r.done = true;
+  else r.failed = true;
+  return r;
+}
+
+void put(RequestResult& res, const Inner& in) {
+  if (in.unsupported) res.unsupported = true;
+  else if (in.done) res.achieved = true;
+  else if (in.failed) res.failed = true;
+}
+
+// The counter step of the staged Requests: +1, back to 0 past 99.
+void advance(uint32_t& counter) { counter = counter > 99 ? 0 : counter + 1; }
+
+// One stage that may advance: true -> counter + 1; false with the inner failed -> failed.
+void stage(RequestResult& res, uint32_t& counter, const Inner& in) {
+  if (in.unsupported) res.unsupported = true;
+  else if (in.done) advance(counter);
+  else if (in.failed) res.failed = true;
+}
+
+// Stage 1 of SsFinalWin / SsSemiFinalToFinal / SsQFinalToSemiFinal (middle): the quarter-final step; when it does not pass and the
+// block's continental match is an earlier knockout round (0x2E..0x32) with +0xC != 0, a defeat
+// (OwnerObjective_Cond_NextMatchOutcome 0x140ED7BB0 == 1) fails; on other matches the inner result decides.
+void stage_quarter(const ObjectiveContext& c, RequestResult& res, uint32_t& counter, bool last) {
+  const Inner in = inner_round_won(c, false, 0x33);
+  if (in.unsupported) {
+    res.unsupported = true;
+    return;
+  }
+  if (in.done) {
+    if (last) res.achieved = true;
+    else advance(counter);
+    return;
+  }
+  if (kind_in_set(c, block_kind(c)) && c.match.round - 0x2Eu <= 4 && c.match.state != 0) {
+    const std::optional<int> o = block_outcome(c);
+    if (!o) res.unsupported = true;
+    else if (*o == 1) res.failed = true;
+  } else if (in.failed) {
+    res.failed = true;
+  }
+}
+
+// OwnerMiddleTaskJudge SsFinal / SsSemiFinal / SsQFinal / SsGl1StFixture (0x140EDB270 / 0x140EDBBB0 / 0x140EDB870 / 0x140EDB5C0; ids
+// 41..44): the managed club's rating rank in its league (OwnerObjective_Cond_GetOwnerRatingRank) is in [lo, hi], the block's kind is
+// continental and its match the competition's first (+0x10 == 0). Takes the block's regulation; object +0x16 = 1 is unused.
+template <uint32_t lo, uint32_t hi>
+void judge_ss(const ObjectiveContext& c, JudgeResult& out) {
+  const int league = first_league_regulation(c.w, c.club);
+  const uint32_t rank = owner_rating_rank(c, league < 0 ? 0xFFFF : league);
+  if (rank < lo || rank > hi || !kind_in_set(c, block_kind(c)) || c.match.round != 0) return;
+  out.fires = true;
+  out.reg = uint16_t(c.match.reg);
+}
+
+// OwnerMiddleTaskJudge LgCpFinal (0x140ED92D0, id 45): rating rank 1..3, the block's kind a cup and its round 0x2E, 0x2F or 0x33
+// ((round - 0x2E) & ~5 == 0, not 0x32). Takes the block's regulation and the starting stage: 1 for 0x2F, 3 for 0x33, else 0.
+void judge_lg_cp_final(const ObjectiveContext& c, JudgeResult& out) {
+  const int league = first_league_regulation(c.w, c.club);
+  const uint32_t rank = owner_rating_rank(c, league < 0 ? 0xFFFF : league);
+  if (rank - 1u >= 3 || !is_cup(c.w, block_kind(c))) return;
+  const uint32_t round = c.match.round;
+  if (((round - 0x2Eu) & ~5u) != 0 || round == 0x32) return;
+  out.fires = true;
+  out.reg = uint16_t(c.match.reg);
+  out.counter = round == 0x2F ? 1 : round == 0x33 ? 3 : 0;
+}
+
+// OwnerMiddleTaskRequest SsFinalWin (0x140EDB3B0, id 41), SsSemiFinalToFinal (0x140EDBD00, 42), SsQFinalToSemiFinal (0x140EDB9D0, 43):
+// staged on the counter: 0 group stage passed (SsGl1stFixtureNextStage), 1 quarter-final won (stage_quarter), 2 semi-final won
+// (SsSemiFinalToFinal), 3 final won (SsFinalWin). A passed stage advances the counter; the last stage (`stages` - 1) passed is achieved.
+template <uint32_t stages>
+void request_ss(const ObjectiveContext& c, RequestResult& res, uint32_t& counter) {
+  const bool last = counter + 1 == stages;
+  switch (counter) {
+    case 0: stage(res, counter, inner_group_next_stage(c)); break;
+    case 1: stage_quarter(c, res, counter, last); break;
+    case 2:
+      if (last) put(res, inner_round_won(c, false, 0x34));
+      else stage(res, counter, inner_round_won(c, false, 0x34));
+      break;
+    case 3: put(res, inner_knockout_winner(c, false)); break;
+    default: break;
+  }
+}
+
+// OwnerMiddleTaskRequest SsGl1stFixtureNextStage (0x140EDB6C0, id 44).
+void request_ss_group(const ObjectiveContext& c, RequestResult& res, uint32_t&) { put(res, inner_group_next_stage(c)); }
+
+// OwnerMiddleTaskRequest LgCpWin (0x140ED95E0, id 45): the block's kind is a cup; takes the block's regulation; with +0xC != 0, staged
+// on the counter: 0..3 a won match of round 0x2E, 0x2F, 0x30, 0x33 (another round: nothing; not won: failed), where a won 0x2E in a cup
+// of fewer than 17 teams (FUN_140ED6F00) or a won 0x2F in one of fewer than 32 jumps to stage 3; 4 the semi-final won
+// (LgCpSemiFinalToFinal); 5 the final won (LgCpFinalWin) -> achieved.
+void request_lg_cp_win(const ObjectiveContext& c, RequestResult& res, uint32_t& counter) {
+  const int kind = block_kind(c);
+  if (!is_cup(c.w, kind)) return;
+  res.reg = uint16_t(c.match.reg);
+  if (c.match.state == 0) return;
+  static constexpr uint32_t kRound[4] = {0x2E, 0x2F, 0x30, 0x33};
+  if (counter < 4) {
+    if (c.match.round != kRound[counter]) return;
+    const std::optional<int> o = block_outcome(c);
+    if (!o) {
+      res.unsupported = true;
+      return;
+    }
+    if (*o != 0) {
+      res.failed = true;
+      return;
+    }
+    if ((counter == 0 && cup_team_count(c.w, kind) < 0x11) || (counter == 1 && cup_team_count(c.w, kind) < 0x20)) counter = 3;
+    else advance(counter);
+  } else if (counter == 4) {
+    stage(res, counter, inner_round_won(c, true, 0x34));
+  } else if (counter == 5) {
+    put(res, inner_knockout_winner(c, true));
+  }
+}
+
 // Judge / Request class per id (probe 62b's objects, classification.tsv; ids 0, 2, 3, 35, 36, 37 have none, id 40 no Request).
 constexpr std::array<std::array<const char*, 2>, kIds> kClassNames = {{
     {nullptr, nullptr}, {"Start1Week", "WeekLater"}, {nullptr, nullptr}, {nullptr, nullptr},  // 0-3
@@ -412,6 +621,17 @@ ObjectiveClasses build_classes() {
   c.judge[23].judge = judge_lg_lose<3, 6, 9>;           // Lg3LoseMid: (rank - 6) < 4
   c.judge[24].judge = judge_lg_lose<6, 1, 5>;           // Lg6LoseUpper: (rank - 1) < 5
   c.judge[25].judge = judge_lg_lose<6, 6, 0xFFFFFFFFu>; // Lg6LoseLower: rank > 5
+  // Middle tasks by id: the Request names of 41..43 repeat event-list classes (ids 8..10) that are different functions.
+  c.judge[41].judge = judge_ss<1, 1>;            // SsFinal: rank 1
+  c.judge[42].judge = judge_ss<2, 2>;            // SsSemiFinal: rank 2
+  c.judge[43].judge = judge_ss<3, 4>;            // SsQFinal: (rank - 3) < 2
+  c.judge[44].judge = judge_ss<5, 0xFFFFFFFFu>;  // SsGl1StFixture: rank > 4
+  c.judge[45].judge = judge_lg_cp_final;
+  c.request[41].request = request_ss<4>;  // SsFinalWin
+  c.request[42].request = request_ss<3>;  // SsSemiFinalToFinal
+  c.request[43].request = request_ss<2>;  // SsQFinalToSemiFinal
+  c.request[44].request = request_ss_group;
+  c.request[45].request = request_lg_cp_win;
   return c;
 }
 
@@ -422,7 +642,7 @@ ObjectiveMatch objective_match_today(const World& w) {
   if (!u) return {};
   const uint32_t club = u->handle;
   for (const Match& m : w.matches)
-    if (m.date == w.date && (m.home == club || m.away == club)) return {true, m.reg, 2u, uint32_t(m.round), int(m.record)};
+    if (m.date == w.date && (m.home == club || m.away == club)) return {true, m.reg, uint32_t(m.rules.leg), uint32_t(m.round), int(m.record)};
   return {};
 }
 
@@ -486,6 +706,30 @@ bool counter_settled(int id, const OwnerObjective& r) {
   }
 }
 
+// OwnerObjective_CounterRewrite (0x140EC2880) for a failed 41, 42, 43 or 45 short of its last stage: a code-built map from the stage
+// (+0x28 bits 2..9) to three 6-bit fields written to +0x1C bits 10..27 and one to +0x20 bits 0..5 (a fifth word, 2 in every row, is not
+// written). A stage without a row writes zeros (FUN_140A6EA40). Rows: private-reference/b7/rewrite_tables.txt.
+void counter_rewrite(int id, OwnerObjective& r) {
+  struct Row { uint8_t f10, f16, f22, news; };
+  static constexpr Row k41[] = {{0, 0, 15, 5}, {0, 1, 7, 2}, {0, 1, 2, 0}, {1, 2, 10, 3}};
+  static constexpr Row k42[] = {{0, 0, 10, 2}, {0, 1, 2, 0}, {1, 2, 10, 3}};
+  static constexpr Row k43[] = {{0, 0, 5, 1}, {0, 2, 10, 3}};
+  static constexpr Row k45[] = {{0, 0, 20, 5}, {0, 1, 10, 2}, {0, 1, 10, 2}, {1, 2, 10, 0}, {2, 3, 5, 0}, {0, 0, 10, 3}};
+  const Row* rows = nullptr;
+  size_t n = 0;
+  switch (id) {
+    case 41: rows = k41; n = std::size(k41); break;
+    case 42: rows = k42; n = std::size(k42); break;
+    case 43: rows = k43; n = std::size(k43); break;
+    case 45: rows = k45; n = std::size(k45); break;
+    default: return;  // the function returns 0: nothing written
+  }
+  const uint32_t stage_no = r.bits >> 2 & 0xFF;
+  const Row row = stage_no < n ? rows[stage_no] : Row{0, 0, 0, 0};
+  r.news = (r.news & ~0x3Fu) | (row.news & 0x3Fu);
+  r.id_bits = (r.id_bits & 0xF00003FFu) | (((uint32_t(row.f22 & 0x3F) << 6 | (row.f16 & 0x3F)) << 6 | (row.f10 & 0x3F)) << 10);
+}
+
 // The result branch shared by MLObjectives_EvaluateActive and MLObjectives_EvaluateFlagged.
 void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport& rep, bool rederive = true) {
   OwnerObjective& r = w.objectives[size_t(id)];
@@ -503,8 +747,7 @@ void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport
       r.bits |= 1;
     }
     rep.failed.push_back(id);
-    // FUN_140EC2880 re-derives +0x20 bits 0..5 and +0x1C bits 10..27 (not ported).
-    if (rederive && !counter_settled(id, r)) rep.unsupported.push_back("rederive id " + std::to_string(id));
+    if (rederive && !counter_settled(id, r)) counter_rewrite(id, r);
   }
 }
 

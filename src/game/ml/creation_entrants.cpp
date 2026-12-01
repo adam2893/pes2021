@@ -15,7 +15,7 @@ namespace pc = pes::competition;
 namespace {
 
 bool is_league(const World::RegWords& r) { const int p = period_of(r); return p == 1 || p == 6 || p == 11; }
-bool is_cup(const World::RegWords& r) { const int p = period_of(r); return p == 2 || p == 16 || p == 17; }  // 0x1414CCC00
+bool is_cup_row(const World::RegWords& r) { return is_cup_period(period_of(r)); }  // 0x1414CCC00
 
 struct Ctx {
   const World& w;
@@ -330,7 +330,7 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
     for (int league : leagues) {
       const auto* lr = reg_of(w, league);
       int cup = -1;
-      for (int k : c.regs(conf, key, is_cup)) if (!used.count(k) && area_of(*reg_of(w, k)) == area_of(*lr)) { cup = k; break; }
+      for (int k : c.regs(conf, key, is_cup_row)) if (!used.count(k) && area_of(*reg_of(w, k)) == area_of(*lr)) { cup = k; break; }
       if (cup < 0) continue;
       used.insert(cup);
       std::vector<uint32_t> l;

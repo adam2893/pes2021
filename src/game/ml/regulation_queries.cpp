@@ -36,6 +36,13 @@ bool is_super_cup(const World& w, int reg) {
   return r && period_of(*r) == 3;
 }
 
+bool is_cup_period(int period) { return period == 2 || period == 16 || period == 17; }
+
+bool is_cup(const World& w, int reg) {
+  const World::RegWords* r = reg_of(w, reg);
+  return r && is_cup_period(period_of(*r));
+}
+
 int confederation_group_of(int conf) {
   switch (conf) {
     case 0: case 2: return 2;

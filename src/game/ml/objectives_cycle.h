@@ -24,13 +24,16 @@ namespace pes::ml {
 struct ObjectiveMatch {
   bool present = false;  // u16 +8 (the match) and u16 +0xA (its regulation) not 0xFFFF; MLObjectives_EvaluateFlagged needs both
   int reg = 0xFFFF;      // u16 +0xA
-  // u32 +0xC: 2 on probe 74's match days, 3 when empty; the Judges need it != 1, the Requests != 0 (0 and 1 not seen in a capture).
+  // u32 +0xC: the match record's leg (+4 bits 28-29: 2 single match, 0 first leg, 1 second leg), 3 when empty (an empty record's
+  // bits). The Judges need it != 1, the Requests != 0. probable: equal to the record's leg on all 9 logged blocks of probe 74 (8 single
+  // matches, one empty; private-reference/b7/blocks74.tsv); 0 and 1 not logged, but with +0xC != 0 on a first leg, ids 41 and 45 would
+  // fail there (Competition_Match_TeamOutcome is 3 until both legs are recorded) and probe 42 shows them advancing through two-leg ties.
   uint32_t state = 3;
   uint32_t round = 0;    // u32 +0x10: the match's index in its competition (probe 74: the ICC's three matches 0, 1, 2; league fixture 1: 0)
   int id = 0xFFFF;       // u16 +8: the match record (Match::record)
 };
 
-// The block as the cycle reads it: the managed club's match of today (state 2, +0x10 the match's round, +8 its record), else empty.
+// The block as the cycle reads it: the managed club's match of today (+0xC its leg, +0x10 its round, +8 its record), else empty.
 // fidelity: behavioural. The block's writer is not read; probe 74 shows this on every dumped and logged day (FINDINGS "B7a block").
 ObjectiveMatch objective_match_today(const World& w);
 

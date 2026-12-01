@@ -4,8 +4,7 @@
 //  - activation on day N: dump N's World with the records of the dump before, objectives_day_step -> dump N's records;
 //  - result on day N: the day's match is not yet played in dump N (it is recorded in the next dump), so the next dump's World with
 //    dump N's date, day and records, objectives_event19 (EvaluateFlagged) and objectives_match_tasks -> the next dump's records;
-//  - 30-day reset on an activation day: as activation, with a stub Judge firing for the id the game activated that day (41: class not
-//    ported; 26 stubbed too), so only the reset rule is under test there;
+//  - 30-day reset on an activation day: as activation; 15 Sep with the real SsFinal Judge (id 41), 26 Sep with a stub Judge for 26;
 //  - manager streaks and the Lg<N>Wins activations over every dump pair (below).
 // Only the ported ids (4, 5, 6, 14) are compared. Skips (77) without PES_PRIVATE.
 #include <cstdio>
@@ -99,12 +98,16 @@ int main() {
     static uint16_t stub_reg;
     stub_reg = r.reg;
     ObjectiveClasses cl = objective_classes();
-    cl.judge[size_t(r.id)].judge = [](const ObjectiveContext&, JudgeResult& out) { out.fires = true; out.reg = stub_reg; };
+    if (r.id != 41) cl.judge[size_t(r.id)].judge = [](const ObjectiveContext&, JudgeResult& out) { out.fires = true; out.reg = stub_reg; };
     ObjectiveDayReport rep;
     objectives_day_step(w, t, objective_match_today(w), rep, cl);
     bool fired = false;
     for (int a : rep.activated) fired |= a == r.id;
     CHECK(fired);
+    if (r.id == 41) {  // the real SsFinal Judge: rating rank 1, the CL group's first match (regulation 0x0C03)
+      const OwnerObjective &g = w.objectives[41], &e = want.objectives[41];
+      CHECK(g.state == e.state && g.started == e.started && g.reg == e.reg && g.reg == r.reg && (g.bits & 0x3FC) == (e.bits & 0x3FC));
+    }
     compare("reset", r.n, w, want);
     ++run;
   }

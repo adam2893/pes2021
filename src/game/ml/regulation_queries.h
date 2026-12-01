@@ -27,6 +27,10 @@ int first_league_regulation(const World& w, uint32_t team);
 int regulation_kind_of(const World& w, int reg);
 // Competition_Regulation_IsSuperCup (0x141547410 over Competition_SuperCupRegulationList 0x1414CD170): a regulation of period 3.
 bool is_super_cup(const World& w, int reg);
+// Cup periods (2, 16, 17), the filter of the cup regulation list 0x1414CCC00.
+bool is_cup_period(int period);
+// Competition_Regulation_IsCup (0x1415470F0): the regulation is in that list (a table row of a cup period).
+bool is_cup(const World& w, int reg);
 
 // Confederation group of a regulation's +0x300 confederation field (0, 2: 2; 1: 0; 3: 5; 5: 1; 6: 4; any other: 6).
 int confederation_group_of(int conf);

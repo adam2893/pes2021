@@ -1,10 +1,13 @@
 // B7a step 2: the owner-objective cycle (ml/objectives_cycle.h) on a synthetic World with stub condition classes: the reset record,
 // the tier list, the season-task gate (event 1, +0x178947C, AnyActive, listing), the counter, the 30-day reset, Event19, the
-// flagged evaluation's mask, the regulation-0x1E latch, and the unsupported report of unported classes.
+// flagged evaluation's mask, the regulation-0x1E latch, the unsupported report of unported classes; B7a 41..45: the counter rewrite,
+// LgCpWin's stages and the two-leg tie outcome.
 #include <algorithm>
 #include <cstdio>
+#include <tuple>
 
 #include "ml/date.h"
+#include "ml/ml_day.h"
 #include "ml/objectives_cycle.h"
 
 using namespace pes;
@@ -210,6 +213,106 @@ int main() {
     ml::objectives_day_step(w, t, none, rep, cl);
     ml::objectives_day_step(w, t, none, rep, cl);
     CHECK(judge_calls == 1 && w.objective_latch[60] == 1 && (w.objectives[60].bits >> 2 & 0xFF) == 0);
+  }
+
+  // OwnerObjective_CounterRewrite (0x140EC2880): a failed 41/42/43/45 short of its last stage gets its stage's row in +0x1C bits
+  // 10..27 and +0x20 bits 0..5; at the last stage (41: 3) nothing; a stage without a row (45: 7) writes zeros.
+  {
+    ml::ObjectiveClasses cl;
+    for (int id : {41, 45}) { cl.judge[size_t(id)] = {"stub", judge_never, nullptr}; cl.request[size_t(id)] = {"stub", nullptr, request_fail}; }
+    ml::World w = make_world(0x40000000u, 20);
+    OwnerObjective &a = w.objectives[41], &b = w.objectives[45];
+    a.state = b.state = 1;
+    a.bits = 1u << 2;   // stage 1: row {0, 1, 7, 2}
+    b.bits = 7u << 2;   // no row
+    a.id_bits = b.id_bits = 0xFFFFFFFFu;
+    a.news = b.news = 0xFFFu;
+    ml::ObjectiveDayReport rep;
+    ml::objectives_event19(w, t, played, rep, cl);
+    CHECK(rep.failed == (std::vector<int>{41, 45}) && rep.unsupported.empty());
+    CHECK(a.id_bits == (0xF00003FFu | (0u | 1u << 6 | 7u << 12) << 10) && a.news == 0xFC2u);
+    CHECK(b.id_bits == 0xF00003FFu && b.news == 0xFC0u);
+    ml::World w2 = make_world(0x40000000u, 20);
+    w2.objectives[41].state = 1;
+    w2.objectives[41].bits = 3u << 2;
+    w2.objectives[41].id_bits = 0xFFFFFFFFu;
+    ml::ObjectiveDayReport rep2;
+    ml::objectives_event19(w2, t, played, rep2, cl);
+    CHECK(w2.objectives[41].state == 3 && w2.objectives[41].id_bits == 0xFFFFFFFFu);
+  }
+
+  // LgCpWin (id 45, real class) on a single-leg cup round: a won round 0x2E in a cup of 16 teams jumps to stage 3; of 32 it advances
+  // to 1; a lost one fails; a first leg (block +0xC = 0) decides nothing.
+  {
+    const auto cup_world = [](uint32_t teams, int leg, int h, int a) {
+      ml::World w = make_world(0x40000000u, 20);
+      ml::World::RegWords cup;
+      cup.w308 = 2u << 23 | teams << 16;  // period 2, +0x30A team count
+      cup.type = 3;
+      w.reg_words[50] = cup;
+      ml::Match m;
+      m.record = 0;
+      m.reg = 50;
+      m.round = 0x2E;
+      m.date = w.date;
+      m.home = 0x4000;
+      m.away = 0x4001;
+      m.rules.leg = leg;
+      m.recorded = true;
+      m.goals.home = h;
+      m.goals.away = a;
+      w.matches.push_back(m);
+      w.objectives[45].state = 1;
+      return w;
+    };
+    for (auto [teams, leg, h, want_state, want_stage] : {std::tuple{16u, 2, 2, 1, 3u}, {32u, 2, 2, 1, 1u}, {16u, 2, 0, 3, 0u}, {16u, 0, 0, 1, 0u}}) {
+      ml::World w = cup_world(teams, leg, h, 1);
+      const ml::ObjectiveMatch m = ml::objective_match_today(w);
+      CHECK(m.present && m.state == uint32_t(leg) && m.round == 0x2E);
+      ml::ObjectiveDayReport rep;
+      ml::objectives_event19(w, t, m, rep);
+      const OwnerObjective& r = w.objectives[45];
+      CHECK(r.state == want_state && (r.bits >> 2 & 0xFF) == want_stage && rep.unsupported.empty());
+      if (leg == 2) CHECK(r.reg == 50);
+    }
+  }
+
+  // Competition_Match_TieOutcome, two legs (records 0 and 1; T1 = 0x4000, home in leg 1): aggregate, then away goals (rule on), then
+  // the second leg's extra time, then its penalties; level penalties go to T1. Either leg unplayed: 3.
+  {
+    struct Case { int h1, a1, h2, a2, eh, ea, ph, pa; bool away; int t1; };
+    for (const Case& c : {Case{1, 0, 0, 0, 0, 0, 0, 0, true, 0},    // aggregate 1-0 to T1
+                          Case{2, 1, 1, 0, 0, 0, 0, 0, true, 1},    // 2-2, away goals: T2 1 (leg 1) vs T1 0 -> T2
+                          Case{2, 1, 1, 0, 0, 0, 0, 0, false, 0},   // no away rule: ET and penalties level -> T1
+                          Case{0, 0, 0, 0, 1, 0, 0, 0, true, 1},    // ET: T2 (home in leg 2) scores -> T2
+                          Case{0, 0, 0, 0, 0, 0, 3, 4, true, 0},    // penalties 4-3 to T1 (away in leg 2)
+                          Case{0, 0, 0, 0, 0, 0, 5, 5, true, 0}}) { // level penalties -> T1
+      ml::World w = make_world(0x40000000u, 20);
+      ml::World::RegWords ko;
+      ko.type = 3;
+      w.reg_words[60] = ko;
+      ml::Match l1, l2;
+      l1.record = 0; l2.record = 1;
+      l1.reg = l2.reg = 60;
+      l1.round = l2.round = 0x33;
+      l1.home = l2.away = 0x4000;
+      l1.away = l2.home = 0x4001;
+      l1.rules.leg = 0; l2.rules.leg = 1;
+      l2.rules.away_goals = c.away;
+      l1.recorded = l2.recorded = true;
+      l1.goals.home = c.h1; l1.goals.away = c.a1;
+      l2.goals.home = c.h2; l2.goals.away = c.a2; l2.goals.et_home = c.eh; l2.goals.et_away = c.ea;
+      l2.goals.pen_home = c.ph; l2.goals.pen_away = c.pa;
+      w.matches = {l1, l2};
+      const int t1 = c.t1;
+      for (uint32_t rec : {0u, 1u}) {
+        CHECK(ml::team_match_outcome(w, int(rec), 0x4000) == t1);
+        CHECK(ml::team_match_outcome(w, int(rec), 0x4001) == 1 - t1);
+        CHECK(ml::team_match_outcome(w, int(rec), 0x4002) == 3);
+      }
+      w.matches[1].recorded = false;
+      CHECK(ml::team_match_outcome(w, 0, 0x4000) == 3);
+    }
   }
 
   std::printf("%s\n", fails ? "objectives_cycle_unit FAIL" : "objectives_cycle_unit OK");

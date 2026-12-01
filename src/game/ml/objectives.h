@@ -30,7 +30,7 @@ using OwnerObjectives = std::array<OwnerObjective, 100>;
 // What one pass of the objective cycle did (objectives_cycle.h), record ids per outcome.
 struct ObjectiveDayReport {
   std::vector<int> activated, achieved, failed, reset;
-  std::vector<std::string> unsupported;  // "judge <class> id N", "request <class> id N", "request input <class> id N", "rederive id N"
+  std::vector<std::string> unsupported;  // "judge <class> id N", "request <class> id N", "request input <class> id N"
 };
 
 }  // namespace pes::ml

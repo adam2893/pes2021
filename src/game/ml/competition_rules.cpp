@@ -237,6 +237,30 @@ std::optional<bool> regulation_complete(const World& w, int reg) {
   return (r->w304 >> 8 & 1) && (r->w308 & 0x7F0000u) == 0x10000u;  // no match: a regulation that needs none
 }
 
+// Competition_Match_TieOutcome's two-leg path (0x141514CD0, flag set; read 2026-12-01). T1 is the first leg's home side (the second
+// leg's away side), T2 the other. Either leg not recorded: 3. Then, deciding in this order while the two numbers differ: the normal-time
+// aggregate; T1's and T2's away goals when the second leg has the away-goals rule (Competition_Tie_AwayGoals = TieRules::away_goals);
+// the second leg's extra-time goals; when those are level and non-zero with MatchTie_ExtraTimeAwayGoals (record +4 bit 28, regulation
+// +0x304 bit 6, not regs 10 / 0x4E in round 0x35), T1 wins; then the second leg's penalties, where level penalties give T1 the tie. The
+// winner side gets 0, the loser 1, a team on neither side 3. shortcut: a second leg with +4 bit 31 (the first leg's goals not added) is
+// not modelled: the loader does not keep the bit, and no knockout record of probes 42 and 51 has it (private-reference/b7/leg_bits.py).
+static int two_leg_outcome(const World& w, const Match& l1, const Match& l2, uint32_t team) {
+  const auto done = [](const Match& x) { return x.played || x.recorded; };
+  if (!done(l1) || !done(l2)) return 3;
+  const int side = team == l1.home ? 0 : team == l1.away ? 1 : 2;  // Competition_MatchRecord_TeamSide on the first leg
+  const auto decide = [&](int t1, int t2) { return side == 2 ? 3 : (t1 > t2) == (side == 0) ? 0 : 1; };
+  const auto &g1 = l1.goals, &g2 = l2.goals;
+  const int a1 = g1.home + g2.away, a2 = g2.home + g1.away;
+  if (a1 != a2) return decide(a1, a2);
+  if (l2.rules.away_goals && g2.away != g1.away) return decide(g2.away, g1.away);
+  if (g2.et_away != g2.et_home) return decide(g2.et_away, g2.et_home);
+  const World::RegWords* r = reg_of(w, l2.reg);
+  const bool special = (l2.reg == 10 || l2.reg == 0x4E) && l2.round == 0x35;
+  const bool et_away = r && (r->w304 >> 6 & 1) && !special;  // +4 bit 28 holds: leg 1
+  if ((et_away && g2.et_away != 0) || g2.pen_away == g2.pen_home) return side == 2 ? 3 : side;
+  return decide(g2.pen_away, g2.pen_home);
+}
+
 std::optional<int> team_match_outcome(const World& w, int record, uint32_t team) {
   const auto it = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return int(m.record) == record; });
   if (it == w.matches.end()) return std::nullopt;
@@ -245,10 +269,27 @@ std::optional<int> team_match_outcome(const World& w, int record, uint32_t team)
   if (!r) return 4;
   // TieOutcome with its flag set: regulations 0x41, 0x54 and 0x55 take another path (unread); a single-leg round
   // (Competition_Regulation_IsSingleLegRound: types 1 and 4 always) reads the slot's match through 0x1414E19B0.
-  if (m.reg == 0x41 || m.reg == 0x54 || m.reg == 0x55 || (r->type != 1 && r->type != 4)) return std::nullopt;
+  if (m.reg == 0x41 || m.reg == 0x54 || m.reg == 0x55 || (r->type != 1 && r->type != 3 && r->type != 4)) return std::nullopt;
   // shortcut: the game reads the day slot's third match id; for these single-leg rounds it is taken to be this record (probable).
   // Competition_MatchRecord_TeamSide (0x140FC12A0): 0 home, 1 away, 2 neither.
-  return match_record_outcome(m, team == m.home ? 0 : team == m.away ? 1 : 2);
+  // shortcut: a knockout (type 3) round's leg rule is taken from the record's leg bits (+4 bits 28-29: 2 single, 0 first, 1 second leg),
+  // which the filing writes from Competition_Regulation_IsSingleLegRound, instead of evaluating that function.
+  if (r->type != 3 || m.rules.leg == 2) return match_record_outcome(m, team == m.home ? 0 : team == m.away ? 1 : 2);
+  // Two legs: the slot's ids 0 and 1. shortcut: the legs are records i (leg 0) and i + 1 (leg 1), as the loader pairs them (probes 42
+  // and 51: every knockout pair); a pair that does not check out is not decided.
+  const Match* l1 = &m;
+  const Match* l2 = &m;
+  const auto rec = [&](uint32_t id) -> const Match* {
+    const auto r2 = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == id; });
+    return r2 == w.matches.end() ? nullptr : &*r2;
+  };
+  if (m.rules.leg == 0) l2 = rec(m.record + 1);
+  else if (m.rules.leg == 1 && m.record > 0) l1 = rec(m.record - 1);
+  else return std::nullopt;
+  if (!l1 || !l2 || l1->reg != l2->reg || l1->round != l2->round || l1->rules.leg != 0 || l2->rules.leg != 1 || l1->home != l2->away ||
+      l1->away != l2->home)
+    return std::nullopt;
+  return two_leg_outcome(w, *l1, *l2, team);
 }
 
 pes::competition::VenueReg venue_reg_of(const World& w, int reg) {

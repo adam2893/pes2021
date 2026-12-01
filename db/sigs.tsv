@@ -129,6 +129,8 @@ function	ClubRanking_Find	0x140de2310	0x140de2310	48 89 5C 24 10 48 89 6C 24 18 
 function	Menu_SelectedChoiceIndex	0x140e3d140	0x140e3d140	48 83 EC 28 4C 8B 81 88 00 00 00 49 8B 80 B0 00 00 00
 function	MLCoachComponent_Get	0x140eabad0	0x140eabad0	48 83 EC 38 48 C7 44 24 20 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 85 C0 75 ?? C7 44 24 40 20 00 00 00
 function	OwnerObjective_Cond_GetMatchContext	0x140ebe370	0x140ebe370	48 89 5C 24 18 48 89 6C 24 20 56 57 41 56 48 83 EC 20 8B 05 ?? ?? ?? ??
+function	OwnerTaskRequest_Prep	0x140ebf490	0x140ebf490	C7 41 08 00 00 FF FF C6 41 0C 00 C7 41 10 00 00 00 00
+function	OwnerTaskJudge_Prep	0x140ebfbe0	0x140ebfbe0	48 8D 51 08 48 8D 05 ?? ?? ?? ?? 48 3B D0
 function	OwnerObjective_UserTier	0x140ec2530	0x140ec2530	48 89 5C 24 08 57 48 83 EC 40 B8 FF FF 00 00
 function	OwnerObjective_Definition	0x140ec2640	0x140ec2640	48 63 C2 48 8D 0D ?? ?? ?? ?? 48 6B C0 38
 function	OwnerObjective_State	0x140ec2660	0x140ec2660	48 89 5C 24 08 57 48 83 EC 20 8B FA E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 83 FF 64 72 ?? 48 8D 83 08 95 81 01
@@ -166,6 +168,7 @@ function	OwnerObjective_Cond_FocusRefInTeamSquad	0x140ed75e0	0x140ed75e0	48 89 5
 function	OwnerObjective_Cond_IsTeamCompetitionLeader	0x140ed7690	0x140ed7690	40 53 48 83 EC 20 48 8B DA B8 FF FF 00 00
 function	OwnerObjective_Cond_GetRoundsRemaining	0x140ed7700	0x140ed7700	41 56 48 83 EC 20 B8 FF FF 00 00 4C 8B F1
 function	OwnerObjective_NextMatch_IsKindInSet	0x140ed77c0	0x140ed77c0	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
+function	Competition_Regulation_TeamCount	0x140ed7b70	0x140ed7b70	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 0F B7 17 48 8B CB E8 ?? ?? ?? ?? 48 8B 5C 24 30 8B 80 0C 03 00 00
 function	OwnerObjective_Cond_NextMatchBonusExclusion	0x140ed7bb0	0x140ed7bb0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 48 50 48 81 C1 60 59 03 00 E8 ?? ?? ?? ?? 8B 13 0F B7 C8 48 83 C4 20
 function	OwnerObjective_Cond_OwnerInCategory2_3_5_8	0x140ed7ca0	0x140ed7ca0	48 83 EC 48 48 8D 4C 24 20 E8 ?? ?? ?? ?? 8B 54 24 20 48 8D 4C 24 50
 function	OwnerObjective_Cond_OwnerInTopTwoOfGroup	0x140edb6c0	0x140edb6c0	40 53 56 41 57 48 83 EC 40 33 F6 4C 8B F9
@@ -739,6 +742,7 @@ function	Competition_Regulation_EntryKey	0x1414cb2e0	0x1414cb2e0	48 81 EC 38 01 
 function	Competition_Country_IndexFromCode	0x1414cc9c0	0x1414cc9c0	40 55 48 8D 6C 24 A9 48 81 EC E0 00 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 47 44 0F B7 C1
 function	Competition_LeagueRegulationList	0x1414ccd10	0x1414ccd10	48 89 5C 24 20 55 57 41 56 48 83 EC 20 48 8B D9
 function	Competition_Slot_ListRegulations	0x1414ce170	0x1414ce170	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 56 48 81 EC 30 01 00 00
+function	Competition_RegulationTable_ListByCountry	0x1414ce270	0x1414ce270	48 89 5C 24 10 48 89 6C 24 20 57 41 56 41 57 48 83 EC 20 48 8B DA
 function	Competition_ChampionCountryOrder	0x1414cebc0	0x1414cebc0	48 89 5C 24 18 48 89 6C 24 20 57 48 83 EC 50 48 8B 05 ?? ?? ?? ??
 function	Competition_Regulation_ChildrenByPeriod	0x1414cee10	0x1414cee10	40 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 44 24 40 FE FF FF FF
 function	EntryTable_Get	0x1414d6290	0x1414d6290	83 FA 7B 73 ?? 8B D2 0F B7 84 51 68 A1 05 00
@@ -1126,7 +1130,9 @@ site	SeasonBuild@NationalRosterWrite	0x1412fd22e	0x1412fd22e	4D 8D 40 08 66 44 8
 site	ML_DayStep_Outer@AccrueStepIncome	0x141300ab8	0x141300ab8	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 6F 20 00 00 00 48 8D 55 6F 48 8D 4D 77 E8 ?? ?? ?? ?? 8D 56 07
 site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 ?? B1 01 E8 ?? ?? ?? ?? 48 85 DB
 site	ML_DayStep_Outer@FanCounter	0x141300d72	0x141300d72	41 89 87 80 8B 79 01 0F B7 05 ?? ?? ?? ??
+site	ML_DayStep_Outer@ObjectivesTierSet_New	0x141300f5f	0x141300f5f	E8 ?? ?? ?? ?? 48 8B D8 48 8B C8 E8 ?? ?? ?? ?? 48 85 DB 0F 84 ?? ?? ?? ??
 site	ML_DayStep_Outer@MonthMask0xA50_b	0x1413012af	0x1413012af	50 0A 00 00 41 BA FF 00 00 00 0F 1F 80 00 00 00 00
+site	ML_DayDriver@MLObjectives_Event19	0x141305448	0x141305448	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 1C 20 00 00 00
 site	ML_DayDriver_ClearStatusFlag	0x14130688c	0x14130688c	41 C6 87 0D 95 78 01 00 49 8B CC E8 ?? ?? ?? ??
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	Team_AutoSelectLineup_Caller@SetupReturnC	0x141316fe7	0x141316fe7	48 8B 45 A8 80 38 00 0F 84 ?? ?? ?? ??

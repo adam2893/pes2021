@@ -14,7 +14,7 @@ Continue on your own through the approved roadmap: B4, B3, B7, B1, B2, B5, B6, B
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
-Last updated: 2026-12-01, latest (probes 73 and 74 done, saves restored; B7a step 1 done; next: B7a step 2 per private-reference/b7/plan_b7a.md). Read this, then `CLAUDE.md`, then only the docs a task needs.
+Last updated: 2026-12-01, latest (B7a step 2 done, master f7bdf65; next: B7a step 3, the match block, per private-reference/b7/plan_b7a.md and b7/notes.md "For step 3"). Read this, then `CLAUDE.md`, then only the docs a task needs.
 
 ## State
 - Stage: **S1b** (daily and seasonal simulation). The following stages are S1c, S1d, S2, UI and ME (plan section 38). Batches B1-B10 are in `docs/s1b-triage-2026-11-29.md`, and the inventory is `docs/s1b-inventory-2026-11-28.md`.
@@ -172,6 +172,11 @@ Last updated: 2026-12-01, latest (probes 73 and 74 done, saves restored; B7a ste
   step 6). Next: step 2 (cycle in src/game/ml, option off). Read already: tier rule (b7/notes.md: FUN_140EC2530, FUN_140ED7B70 =
   reg +0x30C & 0x7F). Still unread for step 2: FUN_140ED6540's table (EditData +0x1819548, 200 x 0x38, value 0x2D), the Judge
   prep slot 3 (0x140EBFBE0) and Request slot 3 (0x140EBF490), OwnerObjective_Cond_AlwaysTrueScan's use in FUN_140EC27A0.
+- (2026-12-01, latest; master f7bdf65) B7a step 2 done: src/game/ml/objectives_cycle.{h,cpp} (DayStep, EvaluateActive, Event19,
+  EvaluateFlagged, reset, tier list; per-id class table, unported classes report unsupported; DummyJudge ported); World::objective_latch,
+  World::scene_active (+0x178947C, loaded); unit test objectives_cycle_unit; gates b7a2 109/109 equal C7 (FINDINGS "B7a step 2").
+  Next: step 3. Probe 74 day 222 shows CA 5 then EV 5 (achieved) in the same day: settle the DayStep vs ML_DayDriver order first;
+  block fields in b7/notes.md. Then step 4 classes 4, 5, 6, 14 (cond_compact.txt lines 15-84, 830-1014).
 0. (2026-12-01) B3 done offline: scout::scout_step exact on probe 66f (master f6713e3, gates b3 108/108 equal C7; FINDINGS "B3").
    Wiring it into run_day needs the scout block + Agent plan at the audit start (probe 73 row 13) and user approval (moves C7).
    Notes: private-reference/b3/{brief,notes}.md, porter scratch b3/porter/. Then: probe 73 at the VM; B7 (owner objectives) offline.

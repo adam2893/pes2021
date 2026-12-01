@@ -1,0 +1,2 @@
+0x14132feef	site	Player_InjuryCountdown@FatigueDurationDraw	confirmed	no	return of Below(13) after a fatigue hit; days = eax + 7 (probe 75: draws 4, forced 0 and 12 stored as 11, 7, 19) (2026-12-02)
+0x14132fef2	site	Player_InjuryCountdown@StoreDaysOut	confirmed	no	mov byte [player+0x148], al: the fatigue injury days (probe 75 dumps 2-4) (2026-12-02)

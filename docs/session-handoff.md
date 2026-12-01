@@ -53,7 +53,8 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - Check 2: discipline +0xF0 never changes in captures (CPU sim draws no cards): U18 inert, behaviourally equal; save/load must carry +0xF0.
 - Check 3 (2026-12-02): U20 stamina exact wherever the XI is known (probes 38/40/44/45 user club all equal); U21 countdown 6/6 (only 3
   injuries in any capture). Fixed the skipped-user-match XI bug (`xi_of` held the GK only; audit unaffected). FINDINGS "B1 check 3".
-- Next in B1: U17's post-match part (any match injury at all? the 3 captured injuries: fatigue roll or match?); U15 interim write.
+- U17 (2026-12-02): no match injuries in simulated careers (MatchSim_UserMatchPost never draws in probe logs). B1 left: U15 interim
+  opponent write (invisible in daily dumps), U4/U7 (ME). Next roadmap item after B1: save/load + `run_audit()` process state.
 
 ## 3. Next actions, in order
 

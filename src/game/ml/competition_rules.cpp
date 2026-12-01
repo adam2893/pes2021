@@ -247,15 +247,30 @@ std::optional<int> team_match_outcome(const World& w, int record, uint32_t team)
   // (Competition_Regulation_IsSingleLegRound: types 1 and 4 always) reads the slot's match through 0x1414E19B0.
   if (m.reg == 0x41 || m.reg == 0x54 || m.reg == 0x55 || (r->type != 1 && r->type != 4)) return std::nullopt;
   // shortcut: the game reads the day slot's third match id; for these single-leg rounds it is taken to be this record (probable).
-  if (!(m.played || m.recorded)) return 3;
-  // Competition_MatchRecord_TeamSide (0x140FC12A0): 0 home, 1 away, 2 neither. Competition_MatchRecord_TeamOutcome (0x1414E19B0):
-  // penalties decide when either side has one, else the goals with extra time.
-  const int side = team == m.home ? 0 : team == m.away ? 1 : 2;
+  // Competition_MatchRecord_TeamSide (0x140FC12A0): 0 home, 1 away, 2 neither.
+  return match_record_outcome(m, team == m.home ? 0 : team == m.away ? 1 : 2);
+}
+
+int match_record_result(const Match& m) {
+  if (!(m.played || m.recorded)) return 0;
   const auto& g = m.goals;
   const bool pens = g.pen_home || g.pen_away;
   const int h = pens ? g.pen_home : g.home + g.et_home, a = pens ? g.pen_away : g.away + g.et_away;
-  if (h == a) return 2;
-  return (h > a ? side != 0 : side != 1) ? 1 : 0;
+  return h > a ? 1 : h < a ? 2 : 3;
+}
+
+int match_record_outcome(const Match& m, int side) {
+  switch (match_record_result(m)) {
+    case 1: return side != 0 ? 1 : 0;
+    case 2: return side != 1 ? 1 : 0;
+    case 3: return 2;
+    default: return 3;
+  }
+}
+
+uint32_t match_record_winner(const Match& m) {
+  const int r = match_record_result(m);
+  return r == 1 ? m.home : r == 2 ? m.away : pes::competition::kInvalidTeamHandle;
 }
 
 // Group table of one child regulation, best first. UEFA tie-break: head-to-head first (the game's group tables;

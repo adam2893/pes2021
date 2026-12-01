@@ -25,11 +25,11 @@ namespace world_state {
 // T7d-1: Player::stored_wage / stored_value, Team::search and World::agents are loaded record fields and agent runtime state, deliberately not
 // serialised (the C6 state compare is unchanged); the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
-// (EditData +0x178947C), saved management fields, form "management".
+// (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
 static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 208, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
-static_assert(sizeof(pes::ml::World) == 5864, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 5872, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 168, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -119,7 +119,11 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     }
     for (uint8_t l : W.objective_latch) w.i(l);
   }
-  { Writer& w = comp("management"); w.i(W.club_job); w.i(W.scene_active); }
+  {
+    Writer& w = comp("management");
+    w.i(W.club_job); w.i(W.scene_active);
+    w.i(W.streaks.league_wins); w.i(W.streaks.wins); w.i(W.streaks.league_losses); w.i(W.streaks.losses);
+  }
   {
     Writer& w = comp("competitions");
     w.i(W.reg2_teams);

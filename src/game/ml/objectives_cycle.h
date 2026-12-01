@@ -7,7 +7,7 @@
 // then left as it is, never decided as false).
 //
 // Not modelled: the news posts (0x54 activation, 0x56 achieved, 0x57 failed: FUN_1414DC4E0, S1d), the owner meeting that assigns the
-// season objectives (OwnerObjective_AssignSeason, S1d), the rest of 0x14132E2A0 after EvaluateMatchTasks (unread).
+// season objectives (OwnerObjective_AssignSeason, S1d), the manager history entries of 0x14132E2A0 (manager_streaks_after_match).
 #pragma once
 
 #include <array>
@@ -101,6 +101,17 @@ void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match
 // counter re-derivation (unlike EvaluateFlagged); the news posts 0x56 / 0x57 (FUN_1414DC4E0) are not modelled.
 void objectives_match_tasks(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
                             const ObjectiveClasses& classes = objective_classes());
+
+// The rest of 0x14132E2A0 after EvaluateMatchTasks (read 2026-12-01, private-reference/b7/f2e2a0.asm): with a match in the block whose
+// record has a regulation, the user-controlled side's club (not a national or special side) updates World::streaks: a win (0x1414E1A70
+// names the club) adds one to `wins`, else clears it; a defeat (Competition_MatchRecord_TeamOutcome == 1) adds one to `losses`, else
+// clears it; in a league-type regulation (Competition_Regulation_IsLeagueType) `league_wins` / `league_losses` follow the same rule,
+// other matches leave them. The per-club history entries and the +0x1824474 counters it also writes are not modelled.
+void manager_streaks_after_match(World& w, const ObjectiveMatch& match);
+
+// ML_DayDriver (0x1413061AF, game kind 9): on a day with calendar event 0x19 and EditData +0x1795D25 (World::august_start) clear, both
+// streak words are cleared (+0x2B0 bits 0-23, +0x2B4 bits 0-27).
+void manager_streaks_day_driver(World& w);
 
 // MLObjectives_DayStep (0x14132DC10, from ML_DayStep_Outer in game kind 9): MLObjectives_EvaluateActive, then the activations, with
 // the 30-day reset of finished records on a day with an activation.

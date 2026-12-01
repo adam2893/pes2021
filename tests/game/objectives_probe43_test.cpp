@@ -4,8 +4,9 @@
 //  - activation on day N: dump N's World with the records of the dump before, objectives_day_step -> dump N's records;
 //  - result on day N: the day's match is not yet played in dump N (it is recorded in the next dump), so the next dump's World with
 //    dump N's date, day and records, objectives_event19 (EvaluateFlagged) and objectives_match_tasks -> the next dump's records;
-//  - 30-day reset on an activation day: as activation, with a stub Judge firing for the id the game activated that day (41, 26: their
-//    classes are not ported), so only the reset rule is under test there.
+//  - 30-day reset on an activation day: as activation, with a stub Judge firing for the id the game activated that day (41: class not
+//    ported; 26 stubbed too), so only the reset rule is under test there;
+//  - manager streaks and the Lg<N>Wins activations over every dump pair (below).
 // Only the ported ids (4, 5, 6, 14) are compared. Skips (77) without PES_PRIVATE.
 #include <cstdio>
 #include <cstdlib>
@@ -14,7 +15,10 @@
 #include <string>
 #include <vector>
 
+#include "ml/date.h"
 #include "ml/objectives_cycle.h"
+#include "ml/regulation_queries.h"
+#include "ml/season_build.h"
 #include "pc/editdata.h"
 
 using namespace pes::ml;
@@ -124,6 +128,89 @@ int main() {
       }
       ++run;
     }
+  }
+
+  // Manager streaks (0x14132E2A0, B7a streaks): every dump pair. From dump n's streaks, each date from n's to the next dump's (exclusive)
+  // takes its user match as recorded in the next dump, then the day driver's reset; the result must equal the next dump's words.
+  // Lg<N>Wins activations (ids 26..34): on every dump's date (the records of the dump before), the day step with the real Judges activates exactly what
+  // the game activated (26 Sep, dump 40: id 26 with regulation 0x11, its league).
+  {
+    int pairs = 0, with_match = 0, acts = 0;
+    for (int n = 1;; ++n) {
+      World cur, next;
+      if (!load(n, cur) || !load(n + 1, next)) break;
+      ++pairs;
+      World w = next;
+      w.streaks = cur.streaks;
+      for (int64_t d = day_number(cur.date); d < day_number(next.date); ++d) {
+        w.date = date_from_day_number(d);
+        w.day = day_of_year(w.date);
+        const ObjectiveMatch m = objective_match_today(w);
+        with_match += m.present;
+        manager_streaks_after_match(w, m);
+        manager_streaks_day_driver(w);
+      }
+      const auto& g = w.streaks;
+      const auto& e = next.streaks;
+      const bool eq = g.league_wins == e.league_wins && g.wins == e.wins && g.league_losses == e.league_losses && g.losses == e.losses;
+      if (!eq)
+        std::printf("streaks dump %d->%d: %d %d %d %d, game %d %d %d %d\n", n, n + 1, g.league_wins, g.wins, g.league_losses, g.losses,
+                    e.league_wins, e.wins, e.league_losses, e.losses);
+      CHECK(eq);
+      World a = next;
+      a.objectives = cur.objectives;
+      ObjectiveDayReport rep;
+      objectives_day_step(a, t, objective_match_today(a), rep);
+      for (int id = 26; id <= 34; ++id) {
+        const OwnerObjective &was = cur.objectives[size_t(id)], &now = next.objectives[size_t(id)];
+        const bool game = was.state == 0 && now.state == 1;
+        if (game && now.started != next.date) continue;  // activated on a date between the dumps: not testable here
+        bool ours = false;
+        for (int x : rep.activated) ours |= x == id;
+        if (game != ours) std::printf("dump %d id %d: activated %d, game %d\n", n + 1, id, ours, game);
+        CHECK(game == ours);
+        if (game && ours) {
+          ++acts;
+          CHECK(same(a.objectives[size_t(id)], next.objectives[size_t(id)]));
+        }
+      }
+    }
+    std::printf("streaks: %d dump pairs, %d user matches; Lg*Wins activations matched: %d\n", pairs, with_match, acts);
+    CHECK(pairs == 39 && with_match > 5 && acts == 1);
+    ++run;
+  }
+
+  // Lg3Lose* / Lg6Lose* (ids 21..25; no capture has them active, so this checks the read bands, not the game): dump 40 (26 Sep, a league
+  // match day with rounds left) with the league defeat streak set to 3, then 6. The managed club's rating rank in its league, computed
+  // here from season_team_keys, picks exactly one Judge of each family: 3 -> Top 1-2, Upper 3-5, Mid 6-9 (none above 9); 6 -> Upper
+  // 1-5, Lower 6+.
+  {
+    World w;
+    if (!load(40, w)) { std::printf("missing dump 40, skipped\n"); return 77; }
+    const ObjectiveMatch m = objective_match_today(w);
+    const uint32_t club = w.club_job;
+    const int league = first_league_regulation(w, club);
+    const auto keys = season_team_keys(w, t);
+    uint32_t rank = 1;
+    for (uint32_t h : w.reg_teams.at(league)) rank += keys.at(h) > keys.at(club);
+    for (int streak : {3, 6}) {
+      w.streaks.league_losses = uint16_t(streak);
+      const ObjectiveContext c{w, t, m, w.date, club};
+      std::vector<int> fired;
+      for (int id = 21; id <= 25; ++id) {
+        JudgeResult out;
+        objective_classes().judge[size_t(id)].judge(c, out);
+        if (out.fires) {
+          fired.push_back(id);
+          CHECK(out.reg == league && out.news_param == uint32_t(streak));
+        }
+      }
+      const int want = streak == 3 ? (rank <= 2 ? 21 : rank <= 5 ? 22 : rank <= 9 ? 23 : -1) : (rank <= 5 ? 24 : 25);
+      std::printf("Lose judges: league %x rank %u streak %d fired %s\n", league, rank, streak,
+                  fired.empty() ? "none" : std::to_string(fired[0]).c_str());
+      CHECK(want < 0 ? fired.empty() : fired.size() == 1 && fired[0] == want);
+    }
+    ++run;
   }
 
   std::printf("objectives_probe43: %d cases, %s\n", run, fails ? "FAIL" : "OK");

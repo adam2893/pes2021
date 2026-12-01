@@ -744,7 +744,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   if (opt.objective_cycle) {
     const ObjectiveMatch block_today = objective_match_today(w);
     objectives_match_tasks(w, t, block_today, R.objectives);
+    manager_streaks_after_match(w, block_today);  // 0x14132E2A0 after EvaluateMatchTasks
     objectives_event19(w, t, block_today, R.objectives);
+    manager_streaks_day_driver(w);  // ML_DayDriver: after Event19 (0x141305448) in the same pass
   }
 
   // The user club's per-match income, owner reward and stage prizes (ML_Finance_DailyUpdate runs with the date the step
@@ -869,7 +871,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       w.year = int(w.date & 0xFFFF);
       const ObjectiveMatch block_d = objective_match_today(w);
       objectives_day_step(w, t, block_d, R.objectives);
-      if (d < day_number(end_date)) objectives_event19(w, t, block_d, R.objectives);
+      if (d < day_number(end_date)) {
+        objectives_event19(w, t, block_d, R.objectives);
+        manager_streaks_day_driver(w);
+      }
     }
   }
   R.day_after = w.day;

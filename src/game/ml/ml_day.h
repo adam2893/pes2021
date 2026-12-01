@@ -250,6 +250,15 @@ struct World {
   // EditData +0x178947C, written only by MLScene_ProceedStatus (0x1412F4413): 0 on the creation day, 1 from the menu on (every season
   // dump). The season objectives' activation gate reads it. Not in the state baseline (world_state.h).
   bool scene_active = true;
+  // Manager 0's match streaks: the manager record at EditData +0x17B54D4, words +0x2B0 (+0x17B5784) and +0x2B4 (+0x17B5788). Written
+  // after each user match by 0x14132E2A0 (manager_streaks_after_match) and cleared by ML_DayDriver on a calendar-event-0x19 day; the
+  // owner objectives' Lg*Wins and Lg*Lose Judges read them. The words' other bits (+0x2B0 bits 24-31, +0x2B4 bits 28-31) are not modelled.
+  struct ManagerStreaks {
+    uint16_t league_wins = 0;    // +0x2B0 bits 0-11: consecutive wins in league-type matches (other matches neither add nor break)
+    uint16_t wins = 0;           // +0x2B0 bits 12-23: consecutive wins, any club match
+    uint16_t league_losses = 0;  // +0x2B4 bits 0-15: consecutive defeats in league-type matches
+    uint16_t losses = 0;         // +0x2B4 bits 16-27: consecutive defeats, any club match
+  } streaks;
   // Competition-entry key lists (EditData +0xD0BD04: 0x7B keys of up to 0x2EE team ids, counts at +0x5A168 + 2 * key).
   // The Libertadores and AFC pools are keys 73 and 30 (FINDINGS 2026-11-08). Team ids, not handles (handle >> 14).
   std::map<int, std::vector<uint32_t>> entry_keys;
@@ -555,6 +564,13 @@ std::optional<bool> regulation_complete(const World& w, int reg);
 // Only the single-leg path (regulation types 1 and 4) is modelled; nullopt otherwise (two-leg aggregate, regulations 0x41, 0x54,
 // 0x55, a record the World does not hold).
 std::optional<int> team_match_outcome(const World& w, int record, uint32_t team);
+// One match record's result (0x1414E1950): 0 not played (+4 bit 30 clear), 1 home won, 2 away won, 3 drawn; penalties decide when either
+// side has one, else the goals with extra time.
+int match_record_result(const Match& m);
+// Competition_MatchRecord_TeamOutcome (0x1414E19B0) for side 0 (home), 1 (away) or 2 (neither): 0 won, 1 lost, 2 drawn, 3 not played.
+int match_record_outcome(const Match& m, int side);
+// 0x1414E1A70: the winning side's team, kInvalidTeamHandle when the match is drawn or not played.
+uint32_t match_record_winner(const Match& m);
 
 // Files the CL (ko_reg 4), EL (6), Libertadores (10) or AFC (16) knockout stage from the finished group stage (children (k << 10) | 3 or 5):
 // the group tables (head-to-head first), the pairing of the first round, every round's match records at the lowest

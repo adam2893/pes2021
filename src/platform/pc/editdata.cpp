@@ -326,6 +326,10 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.agents.difficulty = e[0x1789485];
   w.scene_active = e[0x178947C] != 0;
   w.club_job = u32(e, 0x1798AB0);
+  {
+    const uint32_t a = u32(e, 0x17B5784), b = u32(e, 0x17B5788);  // manager record +0x2B0, +0x2B4
+    w.streaks = {uint16_t(a & 0xFFF), uint16_t(a >> 12 & 0xFFF), uint16_t(b & 0xFFFF), uint16_t(b >> 16 & 0xFFF)};
+  }
   // Day table (EditData +0x16038A8, 0x2C4 per day of year): 280 match-id shorts, match count at +0x230, then
   // event entries {u16 type, i16 param, u32 date} up to type 0x3F. Events of the current year only.
   constexpr size_t kDayTable = 0x16038A8, kDaySize = 0x2C4;

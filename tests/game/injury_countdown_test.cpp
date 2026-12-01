@@ -23,6 +23,22 @@ int main() {
   CHECK(injury_countdown(2, 5) == 0);
   CHECK(injury_countdown(0, 1) == 0);
   CHECK(injury_countdown(9, 0) == 9);
+  {  // FUN_14150F7D0 bands: the bound passed to Below and the list entry it selects
+    struct Fake { unsigned last = 0, ret = 0; int calls = 0; unsigned below(unsigned n) { last = n; ++calls; return ret < n ? ret : n - 1; } };
+    using pes::team::injury_type;
+    Fake r;
+    CHECK(injury_type(6, r) == 0 && r.calls == 0);
+    r.ret = 1; CHECK(injury_type(7, r) == 4 && r.last == 2);
+    r.ret = 0; CHECK(injury_type(13, r) == 2 && r.last == 2);
+    r.ret = 3; CHECK(injury_type(14, r) == 5 && r.last == 4);
+    r.ret = 2; CHECK(injury_type(20, r) == 6 && r.last == 4);
+    r.ret = 2; CHECK(injury_type(21, r) == 7 && r.last == 3);
+    r.ret = 1; CHECK(injury_type(60, r) == 5 && r.last == 3);
+    r.ret = 1; CHECK(injury_type(61, r) == 7 && r.last == 2);
+    r.ret = 1; CHECK(injury_type(150, r) == 8 && r.last == 2);
+    r.ret = 1; CHECK(injury_type(201, r) == 9 && r.last == 2);
+    CHECK(r.calls == 9);
+  }
   const char* priv = std::getenv("PES_PRIVATE");
   if (priv && *priv) {
     const std::string dir = std::string(priv) + "/probe39/";

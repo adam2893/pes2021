@@ -54,7 +54,7 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - Check 3 (2026-12-02): U20 stamina exact wherever the XI is known (probes 38/40/44/45 user club all equal); U21 countdown 6/6 (only 3
   injuries in any capture). Fixed the skipped-user-match XI bug (`xi_of` held the GK only; audit unaffected). FINDINGS "B1 check 3".
 - U17 (2026-12-02): no match injuries in simulated careers (MatchSim_UserMatchPost never draws in probe logs). B1 left: U15 interim
-  opponent write (invisible in daily dumps), U4/U7 (ME). Probe 75 (forced fatigue hits) done, saves restored: FINDINGS "probe 75". Match-engine injuries deferred to ME (user 2026-12-02).
+  opponent write (invisible in daily dumps), U4/U7 (ME). Probes 75/76 (forced fatigue hits, forced low stamina) done, saves restored; injury type draw ported (FINDINGS "FUN_14150F7D0", "probe 76"). Injury work closed for B1. Match-engine injuries deferred to ME (user 2026-12-02).
   Next roadmap item after B1: save/load + `run_audit()` process state.
 
 ## 3. Next actions, in order

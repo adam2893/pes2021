@@ -576,7 +576,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         Player& p = w.players[idx];
         const float f = ((float(100 - p.stamina) * ((2.0f - float(p.injury_res)) * 0.15f + 0.33f) + 0.7f) -
                          float(total) * 0.2f) * float(days) * 0.01f;
-        if (int(rng.below(100)) < int(f)) { p.days_out = int(rng.below(13)) + 7; ++R.injuries; ++total; }
+        if (int(rng.below(100)) < int(f)) {
+          p.days_out = int(rng.below(13)) + 7;
+          // FUN_14150F7D0's injury type: one more draw (probe 75 confirmed the stored days; the type only feeds the unmodelled news post).
+          (void)pes::team::injury_type(p.days_out, rng);
+          ++R.injuries; ++total;
+        }
       }
     });
   }

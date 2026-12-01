@@ -147,3 +147,4 @@
 0x1412dbe20	reimplemented	exact	src/game/ml/career_growth.cpp creation_growth_word	every record's word equal on probe 52 (17,289) and probe 65b (17,289) (2026-11-26)
 0x1412e2f50	reimplemented	behavioural	src/game/ml/career_growth.cpp creation_growth, creation_training_draws	the draws exact (generator equal to probes 65 and 65b at the step's return); the training table's values are not kept and its eviction is not ported (2026-11-26)
 0x1413624c0	reimplemented	exact	src/game/competition/league_order.cpp fill_short_list; src/game/ml/creation_entrants.cpp fill_short_list	equal to the emulated function on probe 40 in both modes (4 of 4 cases, spec_short_list_fill.py); no capture reaches it
+0x14150f7d0	reimplemented	exact	src/game/team/injury.h injury_type	general-mode bands and draw read from the disassembly; unit test of every band; kind-3 mode not ported (no caller in the model); type unused until news (S1d)

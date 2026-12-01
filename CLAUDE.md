@@ -10,8 +10,12 @@ The full plan is `pes-workflow-guide-v4.md` (v3 is kept as history). Section 18 
 - Every name or claim carries `confirmed | probable | guess` plus its evidence. Community research starts as `probable`. FootballLife addresses are FL_2026.exe addresses, not mine, until section 8 carries them over.
 - State acceptance criteria before changing anything. Reading is not verification.
 - `src/engine/` and `src/game/` contain no platform headers, Windows types or raw game addresses.
-- Third-party code is read, not copied, unless its licence allows it, no licence can be written in our own interpretation. `sider7-master` and `pes-file-tools-master` have no source licence.
+- Third-party code is read, not copied, unless its licence allows it, no licence can be written in our own interpretation. `sider7-master`: the author told the user it should be treated as MIT (user decision 2026-12-01, guide 9.3): use allowed with attribution, publication waits for a written grant. `pes-file-tools-master` has no source licence.
 - At most two heavy jobs at a time on this Mac (16 GB; user decision 2026-11-28). Start a second only when `memory_pressure` shows at least 40% free, check memory regularly while both run, and stop the second if free memory falls below 25%. Never two Ghidra runs at once. Builds use `-j2`.
+
+## Fidelity policy (user decision 2026-12-01, guide 18.5)
+
+Four dimensions: on-pitch gameplay and mod compatibility highest (executable-derived, verified); player-facing functionality mandatory; background internals may end at validated behavioural equivalence. Binding amendments: the approved baseline (C8) and approval procedure stand; draw order that is exact stays exact unless a subsystem has its own written behavioural acceptance test; acceptance criteria are written before implementation; run the guide 18.5 triage before expensive reverse engineering of background discrepancies. Mod compatibility is tracked in three tiers: assets/data, Lua-level behaviour, executable patches.
 
 ## Naming as we go
 

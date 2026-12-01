@@ -240,7 +240,7 @@ Settled by reading Sider's source and FootballLife:
 
 ### 9.3 Sider as reference
 
-`sider7-master/` (top-level, untracked) has no source licence. Its only licence (`doc/license.txt`) covers redistributing the program unmodified. Read it to understand it; re-derive patterns and hook code myself.
+`sider7-master/` (top-level, untracked) ships no source licence file; its `doc/license.txt` covers redistributing the program unmodified. User decision 2026-12-01: the author told the user privately that it should be treated as MIT and may be used freely. Until a written grant (a LICENSE file upstream, or the author's message saved under `private-reference/licences/`) exists, copied code carries an attribution comment naming sider and the author's MIT intent, and anything published that contains it waits for that written grant. Its documented Lua API is the reference for the Lua compatibility tier (18.5).
 
 ### 9.4 Behaviour verification
 
@@ -593,6 +593,22 @@ Gate E's requirements stand unchanged: a versioned native save format of `ml::Wo
 - Keep file handling, paths, threading, data representation and endian conversions portable. Platform-specific storage, graphics and packaging live in adapters.
 - **Do not spend current milestones on iPad provisioning, iOS simulator errors, Android packaging or Linux/Windows graphics.** Revisit at milestone 13.
 - Game data comes from the user's own installation. No proprietary Konami code, assets, game dumps or decompiler output are bundled or published. Reassess licences and provenance before any public release.
+
+### 18.5 Fidelity policy (user decision 2026-12-01)
+
+Goal: an independent, portable engine in the OpenMW / OpenRCT2 / OpenTTD mould that keeps PES 2021's identity and its modding ecosystem. Fidelity is judged in four dimensions:
+- **A. On-pitch gameplay (highest):** movement, ball physics, animation selection, input, passing/shooting/dribbling, physical play, goalkeepers, tactical AI, attributes/skills/styles, refereeing, camera. Executable-derived, verified against controlled original-game comparisons; never a generic substitute.
+- **B. Mod compatibility (highest), tracked in three tiers:** (1) assets and data: CPK/livecpk loading and override order, database and EditData formats, IDs, field semantics, resource paths (near-term); (2) Lua-level behaviour: Sider's documented API, events and callbacks, reimplemented in our engine; (3) executable patches and DLL hooks: not portable; replaced by documented interfaces where a use case needs it. Claim only demonstrated compatibility (verified / partial / migration needed / unsupported).
+- **C. Functional (mandatory):** every player-facing feature and rule (Master League, competitions, contracts, transfers, scouting, development, jobs, objectives, finances, modes). Aggregate statistics never stand in for a missing feature.
+- **D. Internal behaviour (flexible):** background systems (CPU transfer and scouting decisions, background development, retirement/regens, CPU finances, simulated results, bookkeeping) may end at validated behavioural equivalence.
+
+Amendments that bind D:
+1. Baselines: the current approved baseline (now C8) and the approval procedure stand unchanged.
+2. RNG and execution order: where draw order is already exact it stays exact (it is the replay oracle that attributes regressions). It may be relaxed only for new work in a subsystem that has its own behavioural acceptance test, and the relaxation is recorded.
+3. Behavioural acceptance is written down before the implementation, per subsystem: the captures, distributions, individual decisions and edge cases it must meet, and its response to modded inputs. No fitted constants, no universal percentage tolerances.
+4. Before expensive reverse engineering of a background discrepancy, ask: player-facing? play experience? mod-facing? long-term simulation? shared state with another subsystem? worth the cost? If all no: document it in the inventory as deferred research and move on. A known original algorithm is still ported rather than replaced.
+
+Existing verified work, tests and research stay; this changes the threshold for new investigation, not the quality bar. Progress reports lead with playable functionality, gameplay fidelity, mod compatibility, simulation health, engineering quality and platform support; reconstructed-function counts are secondary. Next safe integration boundary: one bounded, read-only engineering audit (building on `docs/engineering-audit-2026-11-18.md` and the S2 list; findings classed critical / near-term / S2 / optional, with source locations) and a roadmap reassessment (remaining S1b-S1d items classed functional / gameplay / mod / simulation-integrity / behavioural improvement / deferrable; critical path to playable Master League; a small match-engine feasibility spike), then development continues.
 
 ### 18.4 Reporting and stopping rules
 

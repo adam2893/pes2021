@@ -34,8 +34,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 
 ## 3. Next actions, in order
 
-1. B7a residuals by evidence: more condition classes (cond_inputs.tsv; captures cover only ids 4, 5, 6, 14, 55, 87); ids 2 and 15..34 (match tasks); 0x14132E2A0 after EvaluateMatchTasks.
-2. Then the remaining roadmap: B4/T7 residuals (below), B3 wiring, B1, B2, B5, B6, B10.
+1. **Fidelity policy (guide 18.5, user decision 2026-12-01) is now in force.** At this integration boundary: one bounded read-only engineering audit (findings critical / near-term / S2 / optional, with source locations; local scripts for mechanical scans) and the roadmap reassessment (S1b-S1d items by class; critical path to playable Master League; a small match-engine feasibility spike). Output: one findings file under `docs/`, a revised roadmap note, then continue.
+2. B7a residuals by evidence (objectives are functional fidelity: still required; port by class family): more condition classes (cond_inputs.tsv; captures cover only ids 4, 5, 6, 14, 55, 87); ids 2 and 15..34 (match tasks); 0x14132E2A0 after EvaluateMatchTasks.
+3. Then the remaining roadmap (re-ordered by the reassessment): B4/T7 residuals (below), B3 wiring, B1, B2, B5, B6, B10.
 
 ## 4. Other open work (not active)
 

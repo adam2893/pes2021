@@ -15,7 +15,7 @@ The full plan is `pes-workflow-guide-v4.md` (v3 is kept as history). Section 18 
 
 ## Fidelity policy (user decision 2026-12-01, guide 18.5)
 
-Four dimensions: on-pitch gameplay and mod compatibility highest (executable-derived, verified); player-facing functionality mandatory; background internals may end at validated behavioural equivalence. Binding amendments: the approved baseline (C9) and approval procedure stand; draw order that is exact stays exact unless a subsystem has its own written behavioural acceptance test; acceptance criteria are written before implementation; run the guide 18.5 triage before expensive reverse engineering of background discrepancies. Mod compatibility is tracked in three tiers: assets/data, Lua-level behaviour, executable patches.
+Four dimensions: on-pitch gameplay and mod compatibility highest (executable-derived, verified); player-facing functionality mandatory; background internals may end at validated behavioural equivalence. Binding amendments: the approved baseline (C10) and approval procedure stand; draw order that is exact stays exact unless a subsystem has its own written behavioural acceptance test; acceptance criteria are written before implementation; run the guide 18.5 triage before expensive reverse engineering of background discrepancies. Mod compatibility is tracked in three tiers: assets/data, Lua-level behaviour, executable patches.
 
 ## Naming as we go
 

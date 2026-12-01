@@ -4741,3 +4741,7 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 | 21..25 | Lg3Lose*, Lg6Lose* + NextLgWin | static read (rank bands checked on dump 40 against an independent rank) |
 | 15..20 | Derby*, Rival*, DerbyDraw/Win, RivalDraw, OwnWin | static read; negative evidence only |
 | streaks | manager record +0x2B0/+0x2B4 | empirical (155 dump pairs, 0 mismatches); reset rule static |
+
+## 2026-12-01: Baseline C10 (user approval 2026-12-01): derby and rival objectives
+
+- Merged `b7a-derby` (511ba56). Gates b7d against C9: build 0, ctest 111/111, metrics, log and step trace equal; state differs only in `objectives` from S2021.oct (id 17 DerbyLower activated 26 Sep 2021, failed 29 Sep; ids 16/17 fire 7 times in five seasons). Gate diff `private-reference/b7/b7d_gate_diff.md`. `gates.sh` defaults to baseline c10 (files `*_c10.*` = the b7d run). Ids 15..20 remain **static read** (verification table above).

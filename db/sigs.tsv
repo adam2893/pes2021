@@ -169,8 +169,9 @@ function	OwnerObjective_Cond_IsTeamCompetitionLeader	0x140ed7690	0x140ed7690	40 
 function	OwnerObjective_Cond_GetRoundsRemaining	0x140ed7700	0x140ed7700	41 56 48 83 EC 20 B8 FF FF 00 00 4C 8B F1
 function	OwnerObjective_NextMatch_IsKindInSet	0x140ed77c0	0x140ed77c0	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
 function	Competition_Regulation_TeamCount	0x140ed7b70	0x140ed7b70	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? 48 8B 58 48 E8 ?? ?? ?? ?? 0F B7 17 48 8B CB E8 ?? ?? ?? ?? 48 8B 5C 24 30 8B 80 0C 03 00 00
-function	OwnerObjective_Cond_NextMatchBonusExclusion	0x140ed7bb0	0x140ed7bb0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 48 50 48 81 C1 60 59 03 00 E8 ?? ?? ?? ?? 8B 13 0F B7 C8 48 83 C4 20
+function	OwnerObjective_Cond_NextMatchOutcome	0x140ed7bb0	0x140ed7bb0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 48 50 48 81 C1 60 59 03 00 E8 ?? ?? ?? ?? 8B 13 0F B7 C8 48 83 C4 20
 function	OwnerObjective_Cond_OwnerInCategory2_3_5_8	0x140ed7ca0	0x140ed7ca0	48 83 EC 48 48 8D 4C 24 20 E8 ?? ?? ?? ?? 8B 54 24 20 48 8D 4C 24 50
+function	OwnerObjective_Judge_DerbyUpper	0x140ed8210	0x140ed8210	48 89 5C 24 08 55 56 57 41 56 41 57 48 8B EC 48 83 EC 60
 function	OwnerTaskJudge_ICCStart_Cond	0x140ed8490	0x140ed8490	48 89 5C 24 08 57 48 83 EC 40 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8D 4C 24 20 48 8B 58 50 E8 ?? ?? ?? ?? 48 8D 8B 60 59 03 00 E8 ?? ?? ?? ?? 48 8D 4C 24 58 66 89 44 24 58 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8D 8B 60 59 03 00
 function	OwnerTaskRequest_ICCWin_Cond	0x140ed8520	0x140ed8520	48 89 5C 24 08 57 48 83 EC 40 48 8B F9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8D 4C 24 20 48 8B 58 50 E8 ?? ?? ?? ?? 48 8D 8B 60 59 03 00 E8 ?? ?? ?? ?? 48 8D 4C 24 58 66 89 44 24 58 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8D 4C 24 58
 function	OwnerTaskJudge_Lg1stFixture_Cond	0x140ed8730	0x140ed8730	40 53 56 57 48 83 EC 40 48 8B F9 E8 ?? ?? ?? ??

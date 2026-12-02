@@ -4896,3 +4896,11 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
   - shortcut: the game checks every offer before it executes any; the model checks each against the squad as the earlier adds left it.
   - **probable** (read); no capture has a full club at the switch.
 - **Gates b5c15b (C15 plus the fix) against C14:** build 0; ctest 113/113 after the names rebuild (+ the tracked known failure); **audit exit 0** (no dup_12c, and the earlier `club_roster_below_18` at 2025-07-01 is gone too). The first divergence is still STEP 359 2023-01-02 (the reg 106 pick). The fix changes nothing on C14's path before that.
+
+## 2026-12-02: B5 C28 re-triage, the two remaining slot misses are split-group standings (Track C; dumps)
+
+- **Where the misses come from (confirmed, dumps):** the game's next-season lists after the 2021 switch (probe 41 snapshot) give reg 115 = 269, 1195, 5191, 1196, ... and reg 141 = 2069, 1207, 1208, 2067, .... The model's split-group order at probe 40 dump 14 puts 5191 before 1195 (own group points 9 and 7) and 2067 before 1208 (16 and 12). The 1 January purge freed the first phase's records (regs 115 and 141: 0 records in probe 38 dump 1 and in every probe 40 dump), so `split_group` sees no first-phase points (all 0) on a captured world.
+  - Group seeds: the groups' live lists (+0x170) hold the first-phase rank order (156: 269, 1195, 5191, 1196; 148: 2069, 1207, 1208, 2071, 1818, 2067).
+  - The game's final order needs carried points, which live in the runtime standings (not in EditData records after the purge). **probable** (consistent with every group of the four; the carried values are not in any dump).
+- **Consequence:** C28's tie-break item and the reg 155 tie (`split_stage_e2e`) are the same open question, the runtime standings. Both go to probe 77 (`docs/vm-probe77-competition-plan.md`). No code change.
+- **Still offline in C28:** the fitted "fewer than half played" rule in `league_order` and the deferred-cup rule in `picks_for`. The game branches on `Competition_Regulation_IsComplete` (ported as `regulation_complete`) between the final table and `Competition_NextList_Helper57470`, which is ported for creation (`creation_entrants`, probes 58/59 exact). Next step: use the creation implementation in season (one shared helper) and recheck probe 45's AFC / reg 9 lists (`ml_continental_next`).

@@ -73,10 +73,11 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - C1 done, merged as C13 (a305746): `create_split_stage` (BuildSplit). `split_stage` ctest: probe 51 exact; probe 46 exact with two clubs
   exchanged, because our reg 155 table breaks a 50-point tie by goal difference and the game does not (H2H level, GF equal; the game's club
   has the worse GD and more wins). FINDINGS "B5 C1".
-- Next: the standings comparator (Competition_Standings_Get 0x14158B6F0 / the runtime table, unread). It is the shared cause of the
-  tie-break misses of regs 115, 118, 120, 155 and 162. A `.trace` scan finds no read of +0x30C bits 8-11 (`b5/scan_30c.py`), so the
-  selector is unknown. `split_scan.sh` lists split-reg record counts per dump.
-- Then C8 (reg 2 season-end list, `day_competitions.cpp` event 0x38 shortcut), C14, C24, C27 (re-triage each first; family failures are 0).
+- Tie-break evidence (FINDINGS "B5 tie-break evidence"): GD/GF fits about 60 tied pairs (switch lists, split lists); the one exception is
+  reg 155 in 2022 (unexplained). The +0x30C bits 8-11 flag varies between dumps. No code change; the runtime standings sort is not located.
+  Tools: `b5/tie_fit.cpp`, `b5/live_table.cpp` (build: c++ -std=c++20 -Isrc/game -Isrc/engine -Isrc/platform <tool> src/platform/pc/editdata.cpp
+  build-opt/libpes_game.a build-opt/libpes_engine.a).
+- Next: C8 (reg 2 season-end list, `day_competitions.cpp` event 0x38 shortcut), C14, C24, C27 (re-triage each first; family failures are 0).
 
 ## 3. Next actions, in order
 

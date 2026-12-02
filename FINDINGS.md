@@ -4827,3 +4827,11 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 ### Baseline C13 (2026-12-02, user approved)
 
 - B5 C1 merged (a305746): gates b5s1 are the C13 baseline (`private-reference/remediation/*_c13.*`, `gates.sh` default c13). Divergence from C12 starts 2021-04-14 (135 / 136 filed); gate diff `private-reference/b5/b5s1_gate_diff.md`.
+
+## 2026-12-02: B5 tie-break evidence (league standings ties against the game's stored lists; research, no code change)
+
+- **Tool:** `private-reference/b5/tie_fit.cpp`, research only. For every pair level on points in our `reg_table`, it prints the sign of 11 candidate keys against the game's order. Two sources: the new-season lists of leagues after a switch (probe 47 and 48 dumps 30 June / 1 July 2022; only leagues whose list agrees with our table on every non-tied pair), and the split children's lists (probe 38 dump 1, 40 dump 1, 46 dumps 1 and 8, 47 dump 1, 51 dump 11). `live_table.cpp` compares the full table with the table without the last day.
+- **Result (probable):** goal difference, then goals for, is never contradicted in the switch lists for flags 1, 3, 8, 11 and 12 (9, 5, 13, 9 and 2 pairs). Flag 2 fits head-to-head first (6 / 0) and flag 13 head-to-head goals, as `standings.h` has it. The split days order 147 and 134 exactly by our full table (12 of 12 each, five lists). The last-day hypothesis (live standings without the final round) is rejected: it breaks 147 and 134.
+- **Single exception:** reg 155 in 2022 (probe 46 dump 8 and probe 47 dump 1, the same season). 0x2B8144 is placed over 0x12B0149: 50 points each, head-to-head 2-2 twice, 42 goals for each, goal difference +9 against +19. Unexplained. Candidate keys that fit it, wins (14 / 12) and away wins, are contradicted by other pairs (wins by reg 116 in 2022 and reg 147 in probe 46; away wins by flag 1).
+- **The +0x30C bits 8-11 "flag" is not static:** reg 134 reads 6 in probe 46 dump 1 and 7 in probe 47 dump 1. With the `.trace` scan that finds no shift-by-8 read of +0x30C, the flag as a comparator selector is doubtful. The H2H cases (flags 2 and 13) still fit; kept as is.
+- **No code change.** The 155 pair stays exchanged in `split_stage_test`. Further work needs the runtime standings sort (heap object +0x318, rows 0x14, count +0x3C0), not located.

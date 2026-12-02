@@ -120,6 +120,26 @@ inline void roster_add(Team& t, uint32_t player) {
 bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating);
 
 inline constexpr uint32_t kNoTeamSlot = 0xFFFFFFFFu;  // Team_InvalidHandle as the dumps hold it
+
+// Team_SquadChangeAllowed (0x140EE8380) for a CPU club through Team_SquadCountWithLoans (0x140EE2AA0): the squad + delta must stay
+// within 11 (delta < 0) and 40 (delta > 0); a loss also counts the squad without its loaned-in players (+0x14A bit 0), a gain also
+// counts the club's loaned-out players. No team -> allowed. The user club's negotiation lists are not counted (not modelled).
+inline bool squad_change_allowed(const World& w, const Team* tm, int delta) {
+  if (!tm) return true;
+  const uint32_t n = uint32_t(tm->roster.size());
+  if ((delta < 0 && n + uint32_t(delta) < 11) || (delta > 0 && n + uint32_t(delta) > 40)) return false;
+  if (delta < 0) {
+    uint32_t in = 0;
+    for (uint32_t x : tm->roster) in += w.players[x].f14a & 1;
+    if (n - in + uint32_t(delta) < 11) return false;
+  }
+  if (delta > 0) {
+    uint32_t out = 0;
+    for (const Player& x : w.players) out += (x.f14a & 1) && x.loan_owner == tm->handle;
+    if (n + out + uint32_t(delta) > 40) return false;
+  }
+  return true;
+}
 // MLTransfer_Player_RemoveFromTeam (0x140F142B0): Team_Squad_RemovePlayer with the transfer flag (remove_and_repair, the mode 1 repair), then
 // slot 0 cleared. Its callers are the transfer manager's events, which are every in-season removal of src/game/ml: the deals
 // (TransferManager_ExecuteDeal_Mode0 / _B), contract expiry (TransferManager_OnContractExpired), departures and retirements

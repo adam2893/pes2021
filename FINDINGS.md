@@ -4876,3 +4876,23 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 - `Competition_FixtureBuilder_SpecialGroupStepB` (0x1413F3010) only checks that the table's dimensions equal the team count; on a mismatch BuildLeague falls back to `Competition_FixtureBuilder_RoundTable`. **probable** (the builders return void; the flag test is read from the decompile).
 - **All four tables equal the patterns measured earlier** (CL/EL probe 43 dump 26, Libertadores and AFC probe 38 dump 1, World Cup probe 43 dump 4) in round, sides and record order through `league_matches`. The three hard-coded copies (`group_stage_matches` kinds 0/1/2, the World Cup pattern in `day_world_cup`) are replaced by one `competition::group_builder_matches` (fixtures.h) and `ml::group_matches`. `refile_regulation` now uses the tables for every listed child, not only the AFC. Children rows of the alldump: legs 2 for bases 3, 5, 9, 15, legs 1 for 0x22.
 - **Test:** `fixtures_test` `group_builder_unit` checks each table against the measured orders. Focused ctest 16/16.
+
+## 2026-12-02: B5 C15, reg 106's pick: eligibility, the user club's champion test and the short-list fill (Track C; static; pending approval)
+
+- **Read (probable):** `Competition_Reg106_BuildNextList` (0x1413598C0) takes the count from reg 106's +0x30C & 0x7F. It calls `Competition_Reg106_PickRanked` (0x141359A60), then `Competition_Season_FillShortList` mode 0 when the list is short. If it is still short it stores nothing.
+- `PickRanked` lists the user club when it passes `Competition_Team_Reg106Eligible` (0x1415774C0) and either won reg 10 or is a champion. Then it lists reg 10's winner when that club passes the same test.
+- The champion test:
+  - User league of type 5: the leaders of the country's period-9/10 regulations, or of its period-7/8 ones when there is no period-9/10 one.
+  - Any other type: the league's own leader, when its row's +0x304 bits 30-31 are 01.
+- The league champions (29, 67, 161, 120, 162, 167, 52; position 0xD, else 0) are not tested for eligibility.
+- **Port:** `Reg106Input::eligible` (`creation_detail::reg106_eligible`, the same zone rule whose mode-0 short-list predicate the oracle confirmed), the champion test in `day_competitions`, `fill_short_list` mode 0 and the count from the row. Probe 45 is unchanged (`ml_consistency`).
+- **Gate b5c15 against C14:** the first divergence is the 26 December 2022 pick. Reg 10's free-run winner in 2022 to 2024 (clubs 138, 1240, 139, league 30, area 17) fails the zone test, so it is no longer listed. Before, eligibility was taken as always true.
+- **Audit exit 4** on the changed path: `dup_player_12c_set_without_club` 1 at 2025-07-01. Diagnostic `PES_AUDIT_DUP12C=1` shows idx 3306, age 16, slot 0 = club 193, whose squad holds 40.
+  - Team_Squad_AddPlayer refuses a 41st player. `MLTransfer_Player_AddToTeam` (0x140F13E90, read 2026-11-18) still writes slot 0, and `roster_add` does the same.
+  - So the state follows from a 40-man squad. The squad size comes from the behavioural transfer and squad model; this pick does not cause it.
+  - The same invariant class appears in the idle-user audit on C8 and C9 (handoff 3a). **probable** attribution; not reproduced on C14 itself, whose random path does not fill club 193 to 40.
+- **Fix at the source (same day, user decision: fix the 40-squad path first):** the summer switch's kept regens (`Retirement_YouthPath` -> `Retirement_SignKeptRegens` 0x140F302D0) are signed through an offer that `ComAgent_Offer_Check` refuses when the club cannot take one more (`ComAgent_Offer_SquadBlocked` -> `Team_SquadChangeAllowed` 0x140EE8380 +1: squad, and squad plus loaned-out players, at most 40). The model added every kept regen with `roster_add`. Now a refused regen stays without a club and takes no contract. Its ContractLength draw is still made, because the offer is built before the check.
+  - `ml::squad_change_allowed` (squad.h) is the one implementation; the K9 club pass's `squad_ok` now calls it.
+  - shortcut: the game checks every offer before it executes any; the model checks each against the squad as the earlier adds left it.
+  - **probable** (read); no capture has a full club at the switch.
+- **Gates b5c15b (C15 plus the fix) against C14:** build 0; ctest 113/113 after the names rebuild (+ the tracked known failure); **audit exit 0** (no dup_12c, and the earlier `club_roster_below_18` at 2025-07-01 is gone too). The first divergence is still STEP 359 2023-01-02 (the reg 106 pick). The fix changes nothing on C14's path before that.

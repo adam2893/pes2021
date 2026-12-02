@@ -20,6 +20,8 @@
 #include "ml/continental_next.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
+#include "ml/creation_entrants.h"
+#include "ml/regulation_queries.h"
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
 #include "competition/worldcup_draw.h"
@@ -1082,8 +1084,33 @@ void day_reg106(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
           const auto it = std::find_if(w.club_ranking.begin(), w.club_ranking.end(), [&](uint32_t x) { return x >> 14 == h >> 14; });
           return uint32_t(it - w.club_ranking.begin());
         };
-        const auto picked = pes::competition::pick_reg106(in);
-        if (picked.size() == 4) w.reg_teams[106] = picked;
+        in.eligible = [&](uint32_t h) { return creation_detail::reg106_eligible(w, t, h); };
+        if (const World::RegWords* r106 = reg_of(w, 106)) in.count = r106->w30c & 0x7F;  // FUN_1413598C0: +0x30C & 0x7F
+        // The user club's champion test (Competition_Reg106_PickRanked 0x141359A60, read 2026-12-02): its league regulation
+        // (Competition_Team_GetLeagueRegulation mode 0 = first_league_regulation) of type 5 -> the leaders of the country's
+        // period-9/10 regulations, or of its period-7/8 ones when it has no period-9/10 one; any other type -> its own leader
+        // when the row's +0x304 bits 30-31 are 01. probable: no capture has the user club in reg 106.
+        if (in.user != pes::competition::kInvalidTeamHandle) {
+          const int lg = first_league_regulation(w, in.user);
+          if (const World::RegWords* lr = lg >= 0 ? reg_of(w, lg) : nullptr) {
+            if (lr->type == 5) {
+              std::vector<int> late, early;
+              for (const auto& [id, n] : w.regs)
+                if (const World::RegWords* r = reg_of(w, id); r && area_of(*r) == area_of(*lr)) {
+                  const int p = period_of(*r);
+                  if (p == 9 || p == 10) late.push_back(id);
+                  else if (p == 7 || p == 8) early.push_back(id);
+                }
+              for (int id : late.empty() ? early : late) in.user_is_league_champion = in.user_is_league_champion || leader_or_winner(w, id) == in.user;
+            } else {
+              in.user_is_league_champion = (lr->w304 >> 30) == 1 && leader_or_winner(w, lg) == in.user;
+            }
+          }
+        }
+        auto picked = pes::competition::pick_reg106(in);
+        // Competition_Season_FillShortList (mode 0) when short; still short, the game stores nothing (the old list stays).
+        if (picked.size() < in.count) fill_short_list(w, t, picked, in.count, 0);
+        if (picked.size() == in.count) w.reg_teams[106] = picked;
       }
       std::vector<uint32_t> recs;
       const auto table = pes::competition::league_round_table(4, w.reg_words[106].w308 >> 29, false);

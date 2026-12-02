@@ -384,7 +384,15 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
     std::vector<uint8_t> at_club(w.players.size(), 0);
     for (const Team& tm : w.teams) if (is_club(tm)) for (uint32_t idx : tm.roster) if (idx < at_club.size()) at_club[idx] = 1;
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)  // a clubless record holds the invalid handle in slot 0 (six dumps, 0 exceptions)
-      if (w.dev[i].present && !at_club[i] && w.players[i].team0 != 0xFFFFFFFFu) ++c["dup_player_12c_set_without_club"];
+      if (w.dev[i].present && !at_club[i] && w.players[i].team0 != 0xFFFFFFFFu) {
+        ++c["dup_player_12c_set_without_club"];
+        if (std::getenv("PES_AUDIT_DUP12C")) {  // diagnostic: the offending record
+          const Player& p = w.players[i];
+          std::printf("   [dup12c] %08x idx %zu team0 %u age %d contract %d/%d loan_end %08x loan_owner %u w13c %08x\n", w.date, i, p.team0 >> 14, p.age,
+                      p.contract_year, p.contract_month, p.loan_end, p.loan_owner >> 14, p.w13c);
+          if (const Team* t0 = w.team_of(p.team0)) std::printf("   [dup12c] club %u roster %zu\n", t0->handle >> 14, t0->roster.size());
+        }
+      }
   }
   for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
     if (!w.dev[i].present) continue;

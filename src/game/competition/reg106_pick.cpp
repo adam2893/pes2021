@@ -11,8 +11,9 @@ bool has(const std::vector<uint32_t>& v, uint32_t t) { return std::find(v.begin(
 
 std::vector<uint32_t> pick_reg106(const Reg106Input& in) {
   std::vector<uint32_t> out;
-  if (in.user != kNone && (in.user == in.cup_winner || in.user_is_league_champion)) out.push_back(in.user);
-  if (in.cup_winner != kNone && !has(out, in.cup_winner)) out.push_back(in.cup_winner);
+  auto eligible = [&](uint32_t t) { return !in.eligible || in.eligible(t); };
+  if (in.user != kNone && eligible(in.user) && (in.user == in.cup_winner || in.user_is_league_champion)) out.push_back(in.user);
+  if (in.cup_winner != kNone && eligible(in.cup_winner) && !has(out, in.cup_winner)) out.push_back(in.cup_winner);
   const int32_t a_cup = in.cup_winner != kNone ? in.association(in.cup_winner) : -1;
   const int32_t a_user = in.user != kNone ? in.association(in.user) : -1;
   std::vector<uint32_t> cand;

@@ -79,11 +79,12 @@ int area_league(const World& w, int reg, bool split) {
 //  * after the country's rows, its count is filled by the first free clubs of its league's table.
 // The game only walks the countries of its leagues, so rows of a regulation whose area has no league (the holders, regs 4 and 6)
 // are not slot rows. A cup that is not finished has no winner yet (Copa Argentina's final is on 3 January): its row is served
-// last by the league's next free place (guess, fitted). Read 2026-12-02: the row's club is Competition_Team_AtPosition(cup, 0) =
-// Competition_Regulation_GetKnockoutWinnerTeam (0x14151B2E0: the round-0x35 record's side whose TieOutcome is 0), and PickRows
-// (0x1413B7B50) adds nothing for an invalid club. With the ported outcome (an unplayed record decides nothing) Copa Argentina's
-// unplayed final (138 v 139, 3 January) would give Argentina four clubs; the game gives five (probe 45). The missing step (the
-// outcome of an unplayed final, or another count source) is VM capture queue item 14.
+// last by the league's next free place (guess, fitted). Read 2026-12-02: PickRows (0x1413B7B50) takes each row's club from
+// Competition_Team_AtPosition (0x1415799E0), which for a regulation that is not complete returns the club whose position field in the
+// runtime result record equals the row's position (FUN_1415905F0; positions are 0x2B, unset, at creation). A running league's places
+// and an unfinished cup's winner row therefore come from positions assigned at run time, not from a table. Probe 45 fits the league's
+// live list order for the places; which club holds an unfinished cup's position 0 is not captured (probe 77 dumps the runtime block;
+// VM capture queue item 14 for a December build).
 std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::set<uint32_t>& taken,
                             const std::map<int, std::vector<uint32_t>>* orders = nullptr, std::vector<SlotTrace>* trace = nullptr) {
   std::vector<Pick> out;

@@ -1,0 +1,204 @@
+// See world_save.h. One field list per struct (the io functions below) serves both directions, so writer and reader cannot drift apart.
+#include "ml/world_save.h"
+
+#include <array>
+#include <cstring>
+#include <map>
+#include <stdexcept>
+#include <string>
+#include <type_traits>
+#include <utility>
+
+namespace pes::ml {
+
+static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
+#if defined(__APPLE__) && defined(__aarch64__)
+// Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
+// its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
+static_assert(sizeof(Player) == 120, "Player changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Team) == 208, "Team changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(TeamSearchFields) == 80, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Match) == 144, "Match changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 5872, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::Finance) == 168, "Finance changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::RegWords) == 36, "RegWords changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::LeagueKey) == 32, "LeagueKey changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::ManagerStreaks) == 8, "ManagerStreaks changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::AgentState) == 168, "AgentState changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(SearchLayer) == 40, "SearchLayer changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(pes::competition::VenuePair) == 12, "VenuePair changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(pes::competition::VenueData) == 48, "VenueData changed: save the new field and raise kWorldSaveVersion");
+#endif
+
+namespace {
+
+constexpr char kMagic[8] = {'P', 'E', 'S', 'M', 'L', 'S', 'A', 'V'};
+
+[[noreturn]] void fail(const char* why) { throw std::runtime_error(std::string("world save: ") + why); }
+
+uint64_t fnv(const uint8_t* p, size_t n) {
+  uint64_t h = 1469598103934665603ull;
+  for (size_t i = 0; i < n; ++i) { h ^= p[i]; h *= 1099511628211ull; }
+  return h;
+}
+
+struct Out {
+  static constexpr bool reading = false;
+  std::vector<uint8_t> b;
+  template <class T> void prim(T& x) {
+    if constexpr (std::is_same_v<T, bool>) b.push_back(x ? 1 : 0);
+    else {
+      const auto u = static_cast<std::make_unsigned_t<T>>(x);
+      for (size_t i = 0; i < sizeof(T); ++i) b.push_back(uint8_t(u >> (8 * i)));
+    }
+  }
+  void size(uint64_t n) { prim(n); }
+};
+
+struct In {
+  static constexpr bool reading = true;
+  const uint8_t* p;
+  const uint8_t* e;
+  void need(uint64_t n) const { if (n > uint64_t(e - p)) fail("truncated"); }
+  template <class T> void prim(T& x) {
+    need(sizeof(T));
+    if constexpr (std::is_same_v<T, bool>) {
+      if (*p > 1) fail("bool other than 0 or 1");
+      x = *p++ != 0;
+    } else {
+      using U = std::make_unsigned_t<T>;
+      U u = 0;
+      for (size_t i = 0; i < sizeof(T); ++i) u = U(u | U(U(p[i]) << (8 * i)));
+      p += sizeof(T);
+      x = static_cast<T>(u);
+    }
+  }
+  uint64_t size() { uint64_t n = 0; prim(n); need(n); return n; }  // every element takes at least one byte
+};
+
+template <class A, class T> void f(A& a, T& x) {
+  static_assert(std::is_integral_v<T>, "a saved field without an io function");
+  a.prim(x);
+}
+template <class A, class T, size_t N> void f(A& a, std::array<T, N>& v) { for (T& x : v) f(a, x); }
+template <class A, class K, class V> void f(A& a, std::pair<K, V>& v) { f(a, v.first); f(a, v.second); }
+template <class A, class T> void f(A& a, std::vector<T>& v) {
+  if constexpr (A::reading) v.assign(a.size(), T{});
+  else a.size(v.size());
+  for (T& x : v) f(a, x);
+}
+template <class A, class K, class V> void f(A& a, std::map<K, V>& m) {
+  if constexpr (A::reading) {
+    m.clear();
+    for (uint64_t n = a.size(); n; --n) {
+      K k{};
+      V v{};
+      f(a, k);
+      f(a, v);
+      if (!m.emplace(std::move(k), std::move(v)).second) fail("duplicate map key");
+    }
+  } else {
+    a.size(m.size());
+    for (auto& [k, v] : m) { K key = k; f(a, key); f(a, v); }
+  }
+}
+template <class A, class... T> void fields(A& a, T&... x) { (f(a, x), ...); }
+
+// Every field of each struct, in declaration order.
+template <class A> void f(A& a, Player& p) {
+  fields(a, p.age, p.cond, p.stamina, p.days_out, p.field27, p.field28, p.injury_res, p.gk, p.morale, p.post_draw, p.last_played, p.wage,
+         p.contract_year, p.contract_month, p.f13c, p.team0, p.w13c, p.age_adj, p.growth, p.f149, p.f14a, p.loan_end, p.loan_owner, p.club164,
+         p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.id30);
+}
+template <class A> void f(A& a, TeamSearchFields& s) {
+  fields(a, s.w63c, s.region3, s.league_slot, s.league_value, s.link_a, s.link_b, s.w598, s.w648, s.related);
+}
+template <class A> void f(A& a, Team& t) {
+  fields(a, t.handle, t.kind, t.user, t.roll_skipped, t.national, t.non_club, t.pool_first, t.country, t.parent, t.tier, t.stadium, t.cpu_budget,
+         t.roster, t.pos, t.slots, t.captain, t.mix_region, t.mix_region_share, t.mix_age_share, t.search);
+}
+template <class A> void f(A& a, pes::competition::TieRules& r) { fields(a, r.leg, r.extra_time, r.penalties, r.away_goals, r.first_home, r.first_away); }
+template <class A> void f(A& a, pes::competition::MatchGoals& g) { fields(a, g.home, g.away, g.et_home, g.et_away, g.pen_home, g.pen_away); }
+template <class A> void f(A& a, Match& m) {
+  fields(a, m.record, m.reg, m.round, m.date, m.home, m.away, m.rules, m.home_goals, m.away_goals, m.goals, m.hour, m.minute, m.venue, m.night,
+         m.played, m.recorded, m.lineup[0], m.lineup[1], m.fin_done);
+}
+template <class A> void f(A& a, pes::team::DevSamplePlayer& d) {
+  fields(a, d.present, d.user_club, d.state, d.phase, d.bucket, d.progress, d.f, d.pairs, d.phase_mark);
+}
+template <class A> void f(A& a, ManagerLineupSlot& s) { fields(a, s.ref, s.rating); }
+template <class A> void f(A& a, ManagerMatch& m) { f(a, m.lineup); }
+template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, r.w30c, r.w308, r.w76, r.kind, r.type, r.below, r.w230); }
+template <class A> void f(A& a, pes::competition::VenuePair& p) { fields(a, p.stadium, p.kind, p.weight); }
+template <class A> void f(A& a, pes::competition::VenueData& v) { fields(a, v.stadiums, v.pairs); }
+template <class A> void f(A& a, World::LeagueKey& k) { fields(a, k.key, k.teams); }
+template <class A> void f(A& a, World::Finance::Entry& e) { fields(a, e.reg, e.stage, e.prize, e.bonus, e.gate, e.done); }
+template <class A> void f(A& a, World::Finance& x) {
+  fields(a, x.loaded, x.transfer, x.wage, x.transfer_snapshot, x.headroom, x.fans, x.has_rank, x.rank_byte, x.level, x.items, x.dest, x.expense,
+         x.expense_dest, x.entries, x.attendance, x.season_a, x.season_b, x.rank_pos, x.season_date, x.step_add, x.month_settled, x.month_income,
+         x.month_wages);
+}
+template <class A> void f(A& a, OwnerObjective& o) {
+  fields(a, o.state, o.started, o.decided, o.reg, o.team, o.squad_ref, o.id_bits, o.news, o.flag, o.bits);
+}
+template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
+template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.cursor, l.set); }
+template <class A> void f(A& a, World::AgentState& s) { fields(a, s.layers, s.layers_built, s.difficulty); }
+template <class A> void f(A& a, World& w) {
+  fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.events,
+         w.event_first, w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.squad_meter, w.reg_teams,
+         w.league_keys, w.finance, w.objectives, w.objective_latch, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte,
+         w.renew_thr, w.renew_thr_set, w.date, w.duty_from, w.august_start, w.season_month, w.year, w.day, w.agents);
+}
+template <class A> void f(A& a, WorldSave& s) {
+  fields(a, s.world, s.rng.s);
+  bool has_alt = s.alt.has_value();
+  f(a, has_alt);
+  if constexpr (A::reading) { if (has_alt) s.alt.emplace(); }
+  if (has_alt) f(a, s.alt->s);
+}
+
+}  // namespace
+
+std::vector<uint8_t> save_world(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt* alt) {
+  WorldSave s{w, {}, {}};
+  s.rng.s = rng.s;
+  if (alt) s.alt = *alt;
+  Out o;
+  o.b.assign(kMagic, kMagic + sizeof kMagic);
+  uint32_t version = kWorldSaveVersion;
+  o.prim(version);
+  const size_t payload = o.b.size();
+  f(o, s);
+  uint64_t sum = fnv(o.b.data() + payload, o.b.size() - payload);
+  o.prim(sum);
+  return std::move(o.b);
+}
+
+WorldSave load_world(const std::vector<uint8_t>& bytes) {
+  constexpr size_t head = sizeof kMagic + 4, tail = 8;
+  if (bytes.size() < head + tail || std::memcmp(bytes.data(), kMagic, sizeof kMagic) != 0) fail("not a world save");
+  In in{bytes.data() + sizeof kMagic, bytes.data() + head};
+  uint32_t version = 0;
+  in.prim(version);
+  if (version != kWorldSaveVersion) fail("unsupported version");
+  const uint8_t* payload = bytes.data() + head;
+  const size_t n = bytes.size() - head - tail;
+  In sum_in{payload + n, payload + n + tail};
+  uint64_t sum = 0;
+  sum_in.prim(sum);
+  if (sum != fnv(payload, n)) fail("checksum mismatch");
+  WorldSave s;
+  In body{payload, payload + n};
+  f(body, s);
+  if (body.p != body.e) fail("trailing bytes");
+  return s;
+}
+
+}  // namespace pes::ml

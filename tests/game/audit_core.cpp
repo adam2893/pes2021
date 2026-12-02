@@ -59,26 +59,74 @@ static std::vector<uint8_t> slurp(const std::string& p) {
   std::ifstream f(p, std::ios::binary);
   return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {});
 }
-static std::string g_overdue_note;
-static uint32_t g_user_handle = 0xFFFFFFFFu;  // the dump's user club (the audit may have flagged it as a CPU club)
 static bool is_club(const Team& t) { return is_club_team(t); }  // the exhibition sides (kind 0x7B) hold 23 club players on loan to them: not a second roster
+// Free-pool ledger (diagnostic): after every state change of the driver, each record that changed between "free pool" (in use, no club, not the youth
+// state) and "at a club" is counted by direction, calendar month of the step and whether the record was reset (age fell: a regen) on the way.
+// Keys: pool_in.<kind>.m<month> (club -> pool), pool_out.<kind>.m<month> (pool -> club), kind = move | reset; reset_stay.pool / reset_stay.club (reset, side unchanged),
+// to_youth (pool -> youth state), from_youth. Totals are emitted per season at the season end (S<y>.end.led.*).
+struct Ledger {
+  std::vector<uint8_t> pool, club, youth;
+  std::vector<int16_t> age;
+  std::map<std::string, size_t> n;
+  bool ready = false;
+  void step(const World& w) {
+    const size_t N = w.players.size();
+    std::vector<uint8_t> npool(N, 0), nclub(N, 0), nyouth(N, 0);
+    std::vector<int16_t> nage(N, 0);
+    for (const Team& tm : w.teams)
+      if (is_club(tm)) for (uint32_t idx : tm.roster) if (idx < N) nclub[idx] = 1;
+    for (size_t i = 0; i < N; ++i) {
+      nage[i] = int16_t(w.players[i].age);
+      if (i < w.dev.size() && w.dev[i].present && !nclub[i]) { if ((w.players[i].w13c & 0xF) == 3) nyouth[i] = 1; else npool[i] = 1; }
+    }
+    if (ready && pool.size() == N) {
+      const std::string m = "m" + std::to_string(w.date >> 16 & 0xFF);
+      for (size_t i = 0; i < N; ++i) {
+        const bool reset = nage[i] < age[i];
+        if (npool[i] && club[i]) ++n[std::string("pool_in.") + (reset ? "reset." : "move.") + m];
+        else if (nclub[i] && pool[i]) ++n[std::string("pool_out.") + (reset ? "reset." : "move.") + m];
+        else if (npool[i] && pool[i] && reset) ++n["reset_stay.pool"];
+        else if (nclub[i] && club[i] && reset) ++n["reset_stay.club"];
+        else if (nyouth[i] && pool[i]) ++n["to_youth"];
+        else if (npool[i] && youth[i]) ++n["from_youth"];
+        else if (nyouth[i] && club[i]) ++n["club_to_youth"];
+      }
+    }
+    pool = std::move(npool); club = std::move(nclub); youth = std::move(nyouth); age = std::move(nage);
+    ready = true;
+  }
+};
+// Everything one run_audit call owns that outlives a function: reset on entry (`S = {}`), so the audit can run more than once per process
+// (save/load continuation, repeated careers). A member added here is reset with the rest.
+struct AuditRunState {
+  std::string overdue_note;
+  uint32_t user_handle = 0xFFFFFFFFu;  // the dump's user club (the audit may have flagged it as a CPU club)
+  std::map<std::string, std::string> metrics;  // machine-readable metrics, see mput
+  Ledger ledger;
+  std::map<std::string, std::string> hard_breaks;  // invariant -> first date it was broken (run mode only)
+  bool run_mode = false;  // set once the run starts: list mode (the game's own dumps) does not record hard breaks
+  std::map<int, std::vector<uint32_t>> prev_lists;  // entrant lists at the previous season end
+  std::ofstream state_file;  // PES_AUDIT_STATE, opened on first use
+  std::ofstream objlog;      // PES_AUDIT_OBJLOG, opened on first use
+  size_t removal_total = 0, removal_differ = 0;  // PES_AUDIT_REMOVALS
+};
+static AuditRunState S;
 // ---- machine-readable metrics ------------------------------------------------------------------------------------
 // Keys: S<season start year>.<stage>.<what>; stage end (1 July, before the switch), build, oct (1 Oct), feb (5 Feb), switch, fam, ctr, run.
-static std::map<std::string, std::string> g_metrics;
-static void mput(const std::string& k, const std::string& v) { g_metrics[k] = v; }
-static void mput(const std::string& k, const char* v) { g_metrics[k] = v; }
+static void mput(const std::string& k, const std::string& v) { S.metrics[k] = v; }
+static void mput(const std::string& k, const char* v) { S.metrics[k] = v; }
 template <class T, std::enable_if_t<std::is_arithmetic_v<T>, int> = 0>
 static void mput(const std::string& k, T v) {
   char b[48];
   if constexpr (std::is_integral_v<T>) std::snprintf(b, sizeof b, "%lld", static_cast<long long>(v));
   else std::snprintf(b, sizeof b, "%.4f", static_cast<double>(v));
-  g_metrics[k] = b;
+  S.metrics[k] = b;
 }
 static void write_metrics() {
   const char* path = std::getenv("PES_AUDIT_METRICS");
   if (!path || !*path) return;
   std::ofstream f(path, std::ios::trunc);
-  for (const auto& [k, v] : g_metrics) f << k << '\t' << v << '\n';
+  for (const auto& [k, v] : S.metrics) f << k << '\t' << v << '\n';
 }
 static std::string ds(uint32_t d) {
   char b[32];
@@ -201,7 +249,7 @@ static Snap take(const World& w, const MlTables& t, const std::set<uint32_t>& ac
 static void print_snap(const char* label, const Snap& s) {
   std::printf("[%s %s] clubs %zu, records in use %zu, rostered %zu, free pool (not youth) %zu, squads under 18: %zu, under 11: %zu\n", label, ds(s.date).c_str(),
               s.clubs, s.in_use, s.rostered, s.free_pool, s.under18, s.under11);
-  std::printf("   smallest squad belongs to %s\n", s.smallest == g_user_handle ? "the dump's user club" : "another club");
+  std::printf("   smallest squad belongs to %s\n", s.smallest == S.user_handle ? "the dump's user club" : "another club");
   std::printf("   squad size %s\n   age %s\n   player rating %s\n   team rating %s\n   club wage bill %s\n   wage %s\n", dstr(s.squad).c_str(),
               dstr(s.age).c_str(), dstr(s.rating).c_str(), dstr(s.team_rating).c_str(), dstr(s.wage_bill).c_str(), dstr(s.wage).c_str());
 }
@@ -235,43 +283,6 @@ static Moves moves(const Snap& a, const Snap& b) {
   }
   return m;
 }
-// Free-pool ledger (diagnostic): after every state change of the driver, each record that changed between "free pool" (in use, no club, not the youth
-// state) and "at a club" is counted by direction, calendar month of the step and whether the record was reset (age fell: a regen) on the way.
-// Keys: pool_in.<kind>.m<month> (club -> pool), pool_out.<kind>.m<month> (pool -> club), kind = move | reset; reset_stay.pool / reset_stay.club (reset, side unchanged),
-// to_youth (pool -> youth state), from_youth. Totals are emitted per season at the season end (S<y>.end.led.*).
-struct Ledger {
-  std::vector<uint8_t> pool, club, youth;
-  std::vector<int16_t> age;
-  std::map<std::string, size_t> n;
-  bool ready = false;
-  void step(const World& w) {
-    const size_t N = w.players.size();
-    std::vector<uint8_t> npool(N, 0), nclub(N, 0), nyouth(N, 0);
-    std::vector<int16_t> nage(N, 0);
-    for (const Team& tm : w.teams)
-      if (is_club(tm)) for (uint32_t idx : tm.roster) if (idx < N) nclub[idx] = 1;
-    for (size_t i = 0; i < N; ++i) {
-      nage[i] = int16_t(w.players[i].age);
-      if (i < w.dev.size() && w.dev[i].present && !nclub[i]) { if ((w.players[i].w13c & 0xF) == 3) nyouth[i] = 1; else npool[i] = 1; }
-    }
-    if (ready && pool.size() == N) {
-      const std::string m = "m" + std::to_string(w.date >> 16 & 0xFF);
-      for (size_t i = 0; i < N; ++i) {
-        const bool reset = nage[i] < age[i];
-        if (npool[i] && club[i]) ++n[std::string("pool_in.") + (reset ? "reset." : "move.") + m];
-        else if (nclub[i] && pool[i]) ++n[std::string("pool_out.") + (reset ? "reset." : "move.") + m];
-        else if (npool[i] && pool[i] && reset) ++n["reset_stay.pool"];
-        else if (nclub[i] && club[i] && reset) ++n["reset_stay.club"];
-        else if (nyouth[i] && pool[i]) ++n["to_youth"];
-        else if (npool[i] && youth[i]) ++n["from_youth"];
-        else if (nyouth[i] && club[i]) ++n["club_to_youth"];
-      }
-    }
-    pool = std::move(npool); club = std::move(nclub); youth = std::move(nyouth); age = std::move(nage);
-    ready = true;
-  }
-};
-static Ledger g_ledger;
 
 static void print_moves(const char* label, const Moves& m) {
   std::printf("[%s] club changes %zu (of which new loans %zu), free signings %zu, released to free %zu, regen resets %zu, new records %zu\n", label,
@@ -300,15 +311,13 @@ static const char* const kHardInvariants[] = {"player_twice_in_one_roster", "ros
                                               "played_record_without_two_valid_teams", "played_record_negative_goals", "record_home_equals_away",
                                               // the club slot (+0x12C): recovered rule, 0 in six dumps (FINDINGS 2026-11-18, team membership fields)
                                               "dup_player_12c_differs_from_roster_club", "dup_player_12c_set_without_club"};
-static std::map<std::string, std::string> g_hard_breaks;  // invariant -> first date it was broken (run mode only)
 // pre_switch: the state at 1 July before the switch, where loans ending 30 June are due to return in the switch itself.
 static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32_t>& active, bool pre_switch);
-static bool g_run_mode = false;  // set once the run starts: list mode (the game's own dumps) does not record hard breaks
 static Inv check(const World& w, const MlTables& t, const std::set<uint32_t>& active, bool pre_switch = false) {
   Inv c = check_counts(w, t, active, pre_switch);
-  if (g_run_mode)
+  if (S.run_mode)
     for (const char* k : kHardInvariants)
-      if (c.count(k) && c.at(k) && !g_hard_breaks.count(k)) g_hard_breaks[k] = ds(w.date) + " (" + std::to_string(c.at(k)) + ")";
+      if (c.count(k) && c.at(k) && !S.hard_breaks.count(k)) S.hard_breaks[k] = ds(w.date) + " (" + std::to_string(c.at(k)) + ")";
   return c;
 }
 static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32_t>& active, bool pre_switch) {
@@ -403,10 +412,10 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
     }
     if (!done && teams && has_date(m.date) && day_number(m.date) < today) {
       ++c["overdue_unplayed_record"];
-      if (!g_overdue_note.empty()) continue;
+      if (!S.overdue_note.empty()) continue;
       char b[160];
       std::snprintf(b, sizeof b, "first overdue record: reg %d round 0x%X dated %s, sides' rosters %zu / %zu", m.reg, m.round, ds(m.date).c_str(), w.team_of(m.home)->roster.size(), w.team_of(m.away)->roster.size());
-      g_overdue_note = b;
+      S.overdue_note = b;
     }
     if (!done && teams && !has_date(m.date)) ++c["unplayed_record_without_date"];
   }
@@ -604,9 +613,9 @@ static void state_out(const std::string& stage, const World& w, const pes::compe
   players_out(stage, w);
   const char* path = std::getenv("PES_AUDIT_STATE");
   if (!path) return;
-  static std::ofstream f(path);
-  for (const auto& [k, v] : world_state::snapshot(w, rng)) f << stage << '\t' << k << '\t' << v << '\n';
-  f.flush();
+  if (!S.state_file.is_open()) S.state_file.open(path);
+  for (const auto& [k, v] : world_state::snapshot(w, rng)) S.state_file << stage << '\t' << k << '\t' << v << '\n';
+  S.state_file.flush();
 }
 // PES_AUDIT_PLAYERS=<dir>: per stage, one line per record in use (<dir>/<stage>.tsv): record, club handle (or -1), starter (in the
 // club's first 11 slots), state (+0x13C & 0xF), contract year and month, age, retirement flag, loan owner, wage. For comparing two runs'
@@ -637,7 +646,7 @@ static void print_inv(const char* label, const Inv& c) {
   std::string s;
   for (const auto& [k, v] : c) s += "\n     " + k + " = " + std::to_string(v);
   std::printf("[%s] invariant counts%s\n", label, s.empty() ? ": none" : s.c_str());
-  if (c.count("overdue_unplayed_record") && !g_overdue_note.empty()) { std::printf("   %s\n", g_overdue_note.c_str()); g_overdue_note.clear(); }
+  if (c.count("overdue_unplayed_record") && !S.overdue_note.empty()) { std::printf("   %s\n", S.overdue_note.c_str()); S.overdue_note.clear(); }
 }
 
 static std::vector<std::string> split(const std::string& s, char sep) {
@@ -651,13 +660,13 @@ static std::vector<std::string> split(const std::string& s, char sep) {
 // PES_AUDIT_REMOVALS: every in-season removal is checked against the old shortcut (roster_remove on the team alone: renumber, close the
 // bench, first bench entry into the hole). Prints the first PES_AUDIT_REMOVALS removals whose map differs and a final count.
 namespace removal_diag {
-size_t total = 0, differ = 0, limit = 0;
+size_t limit = 0;
 void observe(const pes::ml::World& w, const pes::ml::Team& before, const pes::ml::Team& after, uint32_t player) {
-  ++total;
+  ++S.removal_total;
   pes::ml::Team old = before;
   pes::ml::roster_remove(old, player);
   if (old.slots == after.slots) return;
-  if (++differ > limit) return;
+  if (++S.removal_differ > limit) return;
   auto map = [&](const pes::ml::Team& t) {
     std::string s;
     for (size_t k = 0; k < 40; ++k) {
@@ -667,7 +676,7 @@ void observe(const pes::ml::World& w, const pes::ml::Team& before, const pes::ml
     return s;
   };
   auto pid = [&](uint8_t k, const pes::ml::Team& t) { return k < t.roster.size() ? w.players[t.roster[k]].id30 : 0u; };
-  std::printf("REMOVAL-DIFF %zu (removal %zu) date %s club 0x%X%s roster %zu->%zu player record %u id %u reg %d days_out %d\n", differ, total,
+  std::printf("REMOVAL-DIFF %zu (removal %zu) date %s club 0x%X%s roster %zu->%zu player record %u id %u reg %d days_out %d\n", S.removal_differ, S.removal_total,
               ds(w.date).c_str(), after.handle, after.user ? " (user)" : "", before.roster.size(), after.roster.size(), player,
               player < w.players.size() ? w.players[player].id30 : 0u, player < w.dev.size() ? int(w.dev[player].f[0]) : -1,
               player < w.players.size() ? int(w.players[player].days_out) : -1);
@@ -705,7 +714,7 @@ int audit_main() {
       if (std::getenv("PES_AUDIT_DATES")) { std::printf("%s %s\n", r.c_str(), ds(pes::platform::load_ml_date(raw)).c_str()); continue; }
       const World g = pes::platform::load_ml_world(raw);
       const auto act = competing_clubs(g);
-      g_user_handle = g.user_team() ? g.user_team()->handle : kInv;
+      S.user_handle = g.user_team() ? g.user_team()->handle : kInv;
       std::printf("== %s date %s day %d year %d, match records %zu\n", r.c_str(), ds(g.date).c_str(), g.day, g.year, g.matches.size());
       const Snap gs = take(g, tab, act);
       if (std::getenv("PES_AUDIT_SIZES"))  // per-club squad sizes of the dump: `SIZES <dump> <handle> <size> <tier>` (aggregate, no names)
@@ -737,11 +746,12 @@ int audit_main() {
 }
 
 int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `world` is written by the setup below and by run_until only
+  S = {};  // a fresh run: no metrics, ledger, breaks or open output files from an earlier call in this process
   const std::string& start_rel = run.label;
   const int seasons = run.seasons;
   const bool idle = run.idle;
   size_t user_teams = 0;
-  for (Team& tm : world.teams) if (tm.user) { ++user_teams; g_user_handle = tm.handle; if (!idle) tm.user = false; }
+  for (Team& tm : world.teams) if (tm.user) { ++user_teams; S.user_handle = tm.handle; if (!idle) tm.user = false; }
   const World& w = world;  // everything else in this file reads the world through this
   const std::set<uint32_t> active = competing_clubs(w);
   std::printf("AUDIT start %s: date %s, day %d, %zu teams, %zu club teams competing, %zu players, %zu match records, user club policy: %s (%zu user team(s) in the dump), finance loaded %d\n",
@@ -758,7 +768,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   mput("run.policy", idle ? "idle" : "cpu");
   mput("run.start_dump", start_rel);
   emit_snap("start", take(w, tab, active));
-  g_run_mode = true;
+  S.run_mode = true;
   emit_inv("start", check(w, tab, active));
   print_snap("start", take(w, tab, active));
   print_inv("start", check(w, tab, active));
@@ -833,9 +843,9 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     emit_snap(sp, season_end);
     emit_rows(sp + ".rt", pes::ml::rating_metrics::population(w, tab, &active));  // rating drift: population, bands, 22 to 28, starters
     mput(sp + ".cap.min_free_slots", cap_min_free); cap_min_free = SIZE_MAX;
-    g_ledger.step(w);
-    for (const auto& kv : g_ledger.n) mput(sp + ".led." + kv.first, kv.second);
-    g_ledger.n.clear();
+    S.ledger.step(w);
+    for (const auto& kv : S.ledger.n) mput(sp + ".led." + kv.first, kv.second);
+    S.ledger.n.clear();
     emit_inv(sp, c);
     state_out(sp, w, rng);
     print_inv("season end", c);
@@ -863,17 +873,16 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     std::printf("[season end] counters this season: steps %zu, matches played %zu, playoffs %zu, group stages %zu, knockout stages %zu, ko draws %zu, bracket fills %zu, next lists %zu, continental builds %zu, cwc %zu, contracts released %zu\n",
                 sc.steps, sc.played, sc.playoffs, sc.groups, sc.kos, sc.ko_draws, sc.fills, sc.lists, sc.builds, sc.cwc, sc.released);
     {
-      static std::map<int, std::vector<uint32_t>> prev_lists;
       std::string s;
       for (int reg : {2, 3, 5, 8, 9, 15}) {
         const auto it = w.reg_teams.find(reg);
         const std::vector<uint32_t> cur = it == w.reg_teams.end() ? std::vector<uint32_t>{} : it->second;
         size_t common = 0;
-        for (uint32_t h : cur) common += std::count(prev_lists[reg].begin(), prev_lists[reg].end(), h) > 0;
+        for (uint32_t h : cur) common += std::count(S.prev_lists[reg].begin(), S.prev_lists[reg].end(), h) > 0;
         s += " " + std::to_string(reg) + ":" + std::to_string(cur.size()) + "(" + std::to_string(common) + " same as last season end)";
         mput(sp + ".list" + std::to_string(reg) + ".size", cur.size());
         mput(sp + ".list" + std::to_string(reg) + ".same_as_last_season_end", common);
-        prev_lists[reg] = cur;
+        S.prev_lists[reg] = cur;
       }
       std::printf("[season end] entrant list sizes and overlap with the previous season end:%s\n", s.c_str());
     }
@@ -897,7 +906,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
       case RunStage::SeasonEnd: {
         const int year = int(w.date & 0xFFFF);
         season_close(year);
-        g_ledger.step(w);
+        S.ledger.step(w);
         break;
       }
       case RunStage::BeforeBuild: {  // the pre-build part of the switch is done (C2): the build's lists and keys
@@ -999,7 +1008,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         const std::string bp = "S" + std::to_string(switch_year);
         const size_t deals = e.preseason_deals;
         std::printf("[preseason] 1 July deals %zu\n", deals);
-        mput(bp + ".preseason.deals_1_july", deals);        g_ledger.step(w);
+        mput(bp + ".preseason.deals_1_july", deals);        S.ledger.step(w);
         last_switch_year = switch_year;
         ++switches_done;
         pre_deal_date = w.date;
@@ -1051,7 +1060,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         const DayReport& r = *e.day;
         ++steps;
         ++sc.steps;
-        g_ledger.step(w);
+        S.ledger.step(w);
         {
           size_t used = 0;
           for (size_t i = 0; i < w.dev.size(); ++i) used += w.dev[i].present;
@@ -1062,22 +1071,23 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         sc.ko_draws += r.ko_draws;
         // PES_AUDIT_OBJLOG=<file> (research, B7a step 6): one line per step with objective outcomes (MlOptions::objective_cycle).
         if (static const char* ol = std::getenv("PES_AUDIT_OBJLOG"); ol && *ol) {
-          static std::FILE* of = std::fopen(ol, "w");
+          if (!S.objlog.is_open()) S.objlog.open(ol);
           const auto& o = r.objectives;
-          if (of && (!o.activated.empty() || !o.achieved.empty() || !o.failed.empty() || !o.reset.empty())) {
+          if (S.objlog && (!o.activated.empty() || !o.achieved.empty() || !o.failed.empty() || !o.reset.empty())) {
             auto ids = [&](const std::vector<int>& v) { std::string s; for (int i : v) s += std::to_string(i) + ","; return s; };
-            std::fprintf(of, "%08x->%08x act=%s ach=%s fail=%s reset=%s\n", e.step_from, e.step_to, ids(o.activated).c_str(), ids(o.achieved).c_str(),
-                         ids(o.failed).c_str(), ids(o.reset).c_str());
+            char b[48];
+            std::snprintf(b, sizeof b, "%08x->%08x", e.step_from, e.step_to);
+            S.objlog << b << " act=" << ids(o.activated) << " ach=" << ids(o.achieved) << " fail=" << ids(o.failed) << " reset=" << ids(o.reset) << '\n';
           }
-          if (of) for (const auto& u : o.unsupported) std::fprintf(of, "U %08x %s\n", e.step_to, u.c_str());
-          if (of) std::fflush(of);
+          if (S.objlog) for (const auto& u : o.unsupported) { char b[16]; std::snprintf(b, sizeof b, "%08x", e.step_to); S.objlog << "U " << b << ' ' << u << '\n'; }
+          S.objlog.flush();
         }
         break;
       }
       case RunStage::AfterStep: {
         preseason_deals += e.preseason_deals;
         if (e.day) note_issues(e.day->agent_issues);
-        g_ledger.step(w);
+        S.ledger.step(w);
         const int64_t today = day_number(e.step_from);
         // Checkpoints (first step at or after the date).
         auto cp = [&](int id, int month, int day, auto&& fn) {
@@ -1162,18 +1172,18 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());
-  if (pes::ml::g_remove_observer) std::printf("REMOVALS total %zu, map differs from the old shortcut %zu\n", removal_diag::total, removal_diag::differ);
+  if (pes::ml::g_remove_observer) std::printf("REMOVALS total %zu, map differs from the old shortcut %zu\n", S.removal_total, S.removal_differ);
   mput("run.switches", switches_done); mput("run.day_steps", steps); mput("run.aborted", int(aborted)); mput("run.abort_reason", abort_reason.empty() ? "-" : abort_reason);
   mput("run.end_date", ds(w.date)); mput("run.family_failures", family_failures); mput("run.entrant_list_failures", list_failures);
   write_metrics();
   std::printf("competition family failures (expected family not created, unplayed or without a decided winner): %zu\n", family_failures);
   std::printf("builds whose CL / EL entrant lists are not 16 / 24 / 40: %zu\n", list_failures);
   std::printf("audit done\n");
-  for (const auto& [k, d] : g_hard_breaks) std::printf("STRUCTURAL INVARIANT BROKEN: %s first at %s\n", k.c_str(), d.c_str());
-  mput("run.hard_invariant_breaks", g_hard_breaks.size());
+  for (const auto& [k, d] : S.hard_breaks) std::printf("STRUCTURAL INVARIANT BROKEN: %s first at %s\n", k.c_str(), d.c_str());
+  mput("run.hard_invariant_breaks", S.hard_breaks.size());
   // Exit codes: 3 the run stopped (exception or stalled date), 4 a structural invariant broke, 2 (with PES_AUDIT_STRICT_FAMILIES=1) a competition family failed.
   if (aborted) return 3;
-  if (!g_hard_breaks.empty()) return 4;
+  if (!S.hard_breaks.empty()) return 4;
   if ((family_failures || list_failures) && std::getenv("PES_AUDIT_STRICT_FAMILIES") && std::string(std::getenv("PES_AUDIT_STRICT_FAMILIES")) == "1") return 2;
   return 0;
 }

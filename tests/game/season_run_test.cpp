@@ -12,6 +12,10 @@
 //  4. A run started inside the summer window (a world copied at a mid-July step) runs that window's remaining days without a switch of its
 //     own and ends equal to the full run.
 //  5. A step that does not advance the date is not possible through run_day; not tested (the driver throws).
+//  6. Save and load (src/game/ml/world_save.h): the run of 2 with the second generator on (the audit's seed), split at 15 May 2021 (mid
+//     season) and 20 July 2021 (inside the summer window). At each split the world and both generators go through save_world / load_world;
+//     the same split run continued in memory is the reference. At each split and at 1 October the two saves are byte-identical (every World
+//     field and both generators, not only the hashed ones).
 // Skips (77) without PES_DATA / PES_PRIVATE or without the start dump.
 #include <algorithm>
 #include <cstdio>
@@ -25,6 +29,7 @@
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "ml/world_state.h"
+#include "ml/world_save.h"
 
 using namespace pes::ml;
 using pes::competition::Xorshift128;
@@ -198,6 +203,30 @@ int main() {
       CHECK(world_state::snapshot(mid, mid_rng) == final_snap, "the run resumed in the window ends in another state");
       std::printf("resumed in the window at %08x: %zu steps, %zu window deals\n", at, p.steps, p.preseason_deals);
     }
+  }
+  {  // 6. save and load mid-season and inside the summer window
+    MlOptions o6 = opt;
+    pes::competition::XorshiftAlt alt_ref = pes::competition::XorshiftAlt::from_seed(0x2F3D2), alt_ld = alt_ref;
+    World wr = start, wl = start;
+    Xorshift128 rr = seed, rl = seed;
+    size_t bytes = 0;
+    for (const uint32_t until : {make_date(2021, 5, 15), make_date(2021, 7, 20), oct21}) {
+      o6.alt_random = &alt_ref;
+      run_until(wr, tab, rr, until, o6);
+      o6.alt_random = &alt_ld;
+      run_until(wl, tab, rl, until, o6);
+      const std::vector<uint8_t> ref = save_world(wr, rr, &alt_ref), got = save_world(wl, rl, &alt_ld);
+      CHECK(ref == got, "at %08x the loaded run's save differs from the in-memory run's (%zu / %zu bytes)", until, ref.size(), got.size());
+      bytes = got.size();
+      if (until == oct21) break;
+      WorldSave ld = load_world(got);
+      wl = std::move(ld.world);
+      rl = ld.rng;
+      CHECK(ld.alt.has_value(), "the second generator was not saved");
+      if (ld.alt) alt_ld = *ld.alt;
+    }
+    CHECK(wl.date == oct21, "save and load: end %08x", wl.date);
+    std::printf("save and load at 15 May and 20 July: equal to the in-memory run at both splits and 1 October (save %zu bytes)\n", bytes);
   }
   std::puts(fails ? "FAILED" : "season_run ok");
   return fails ? 1 : 0;

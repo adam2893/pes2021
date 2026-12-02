@@ -55,13 +55,24 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   injuries in any capture). Fixed the skipped-user-match XI bug (`xi_of` held the GK only; audit unaffected). FINDINGS "B1 check 3".
 - U17 (2026-12-02): no match injuries in simulated careers (MatchSim_UserMatchPost never draws in probe logs). B1 left: U15 interim
   opponent write (invisible in daily dumps), U4/U7 (ME). Probes 75/76 (forced fatigue hits, forced low stamina) done, saves restored; injury type draw ported (FINDINGS "FUN_14150F7D0", "probe 76"). Injury work closed for B1. Match-engine injuries deferred to ME (user 2026-12-02).
-  Next roadmap item after B1: save/load + `run_audit()` process state.
+  B1 closed for S1b.
+
+## 2d. Save/load and `run_audit()` (done 2026-12-02, baseline unchanged)
+
+- `run_audit()`: every run-scoped audit global and function static is in `AuditRunState` (audit_core.cpp), reset on entry. `audit_entry`
+  now calls it twice in one process: metrics and state files equal.
+- Host save format `src/game/ml/world_save.{h,cpp}` (v1): every World field + Xorshift128 + XorshiftAlt; one field list per struct for both
+  directions; fails closed (magic, version, FNV-1a checksum, truncation, trailing bytes, bool, duplicate key); sizeof guards. Session state
+  (objective_latch, renew_thr, agents, alt generator) is saved, so a load resumes the session; the game's behaviour after an exe restart is
+  not modelled. Tests: `world_save_unit` (unit), `season_run` criterion 6 (save/load at 15 May and 20 July 2021: byte-identical to the
+  in-memory run at both splits and 1 October; save 12.9 MB). Gates sl1 = C12 on every gate (ctest 112/112).
+- Not done: file I/O and a host command (the format is in-memory bytes); fresh-process load semantics.
 
 ## 3. Next actions, in order
 
 1. **Done 2026-12-01:** the guide 18.5 audit and roadmap reassessment, `docs/engineering-audit-2026-12-01.md`. Critical: no host save format; `run_audit()` process state. Open user questions there: raw addresses in comments (finding 4), AS3 scoping before S2 (3.1).
 2. B7a residuals: every capture-evidenced id is ported (8..14, 15..34, 39, 41..45, 55, 87; C12). The rest has no capture activity (triage 2b): static-only, lower priority than item 3 (guide 18.5). Manager history entries (+0x2B8) and +0x1824474 counters of 0x14132E2A0 are not modelled.
-3. Then the re-ordered roadmap (audit 3.1): B1 (in progress, 2c), save/load + `run_audit()`, B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
+3. Then the re-ordered roadmap (audit 3.1): B1 (closed, 2c), save/load + `run_audit()` (done, 2d), B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
 
 ## 3a. User decisions 2026-12-01 (after C9)
 
@@ -92,10 +103,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 
 ## 6. Persistent state and save/load
 
-- No host save format yet; `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added).
+- Host save format: `src/game/ml/world_save.h` (2d). `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added; world_save.cpp has the same guards and needs the field saved and kWorldSaveVersion raised).
 - Not in the state hash (deliberately, until their integration step): `objective_latch`, `scene_active`, `club_job` (B7a step 6); `Player::stored_wage/value`, `Team::search`, `World::agents` (T7d); `manager_club`, `season_month`, `club_team_lineup`.
 - Not yet in the World: the scout block (3 records + 32-entry table at +0x5AC), the Agent club plans, the user player table (EditData +0x1676324), the national-team job (+0x1798AB4).
-- Obligation: `run_audit()` holds process-wide state and runs once per process; fix before repeated new-career, save/load or restart tests.
+- `run_audit()` may run more than once per process (2d). Research hook `ml::g_remove_observer` (squad.h) is still a process global (S2).
 
 ## 7. S2 items (do not interrupt current work)
 

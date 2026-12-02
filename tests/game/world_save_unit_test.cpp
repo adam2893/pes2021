@@ -1,0 +1,88 @@
+// src/game/ml/world_save.h without game data. Acceptance criteria, written first:
+//  1. A world with non-default values in the fields the state hash leaves out (world_state.h: Player::stored_wage / stored_value,
+//     Team::pool_first / search, World::club_team_lineup, manager_club, season_month, objective_latch, renew_thr, agents) and in a sample of
+//     the others loads back with every one of them equal, with both generators' states; a re-save is byte-identical.
+//  2. Fail closed: a flipped payload byte (checksum), a truncated save, another version, a foreign file and an empty input all throw.
+//  3. A save without the second generator loads with none.
+// The full-world continuation on a real career is season_run_test criterion 6.
+#include <cstdio>
+#include <stdexcept>
+#include <vector>
+
+#include "ml/world_save.h"
+#include "ml/world_state.h"
+
+using namespace pes::ml;
+
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+
+static bool throws(const std::vector<uint8_t>& b) {
+  try { (void)load_world(b); } catch (const std::runtime_error&) { return true; }
+  return false;
+}
+
+int main() {
+  World w;
+  w.players.resize(3);
+  w.players[1].stored_wage = 1234; w.players[1].stored_value = 0xDEADBEEF; w.players[1].age = 31; w.players[1].gk = true;
+  w.players[2].loan_end = 0x0F070816; w.players[2].f148 = 0x10000;
+  w.dev.resize(3);
+  w.dev[2].pairs = {-100, 5, 0, 100}; w.dev[2].f[0x7F] = -7; w.dev[2].phase_mark = 0x12;
+  w.teams.resize(2);
+  w.teams[0].handle = 0x4001; w.teams[0].pool_first = true; w.teams[0].roster = {0, 2}; w.teams[0].cpu_budget = -5000000000LL;
+  w.teams[0].search.w598 = 77; w.teams[0].search.related = {1, 2, 3}; w.teams[0].search.region3 = {9, 8, 7};
+  Match m; m.record = 4; m.reg = 17; m.goals.pen_home = 5; m.rules.extra_time = true; m.lineup[1] = {0, 2}; m.hour = 20;
+  w.matches.push_back(m);
+  w.user_history.resize(1); w.user_history[0].lineup[33] = {0x1234567890ull, 7};
+  w.event_first[0x19] = 0x1E060714; w.reg_teams[105] = {1, 2}; w.squad_meter[2] = 100;
+  w.reg_words[3].below = 4; w.venue.pairs.push_back({300, 2, 9}); w.league_keys.push_back({30, {5, 6}});
+  w.finance.loaded = true; w.finance.month_income = -(1LL << 40); w.finance.entries.push_back({8, 3, 100, 2, 1, true});
+  w.objectives[87].squad_ref = 0x123456789ABCull; w.objectives[87].flag = 2;
+  w.club_team_lineup = false; w.manager_club = 0x4001; w.season_month = 7; w.objective_latch[88] = 1; w.renew_thr[23] = -1; w.renew_thr_set = true;
+  w.agents.layers[3].clubs = {0x4001}; w.agents.layers[3].set = 4; w.agents.layers_built = true; w.agents.difficulty = 2;
+  w.streaks.losses = 4095; w.date = 0x0F070816; w.day = 365; w.year = 2022;
+
+  pes::competition::Xorshift128 rng;
+  rng.s = {1, 2, 3, 0xFFFFFFFFu};
+  pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
+
+  const std::vector<uint8_t> b = save_world(w, rng, &alt);
+  const WorldSave s = load_world(b);
+  const World& l = s.world;
+  // 1.
+  CHECK(l.players.size() == 3 && l.players[1].stored_wage == 1234 && l.players[1].stored_value == 0xDEADBEEF && l.players[1].gk);
+  CHECK(l.teams.size() == 2 && l.teams[0].pool_first && l.teams[0].search.w598 == 77 && l.teams[0].search.related[2] == 3 &&
+        l.teams[0].search.region3[0] == 9 && l.teams[0].cpu_budget == -5000000000LL);
+  CHECK(l.dev[2].pairs[0] == -100 && l.dev[2].f[0x7F] == -7 && l.dev[2].phase_mark == 0x12);
+  CHECK(l.matches.size() == 1 && l.matches[0].goals.pen_home == 5 && l.matches[0].rules.extra_time && l.matches[0].lineup[1].size() == 2);
+  CHECK(l.user_history.size() == 1 && l.user_history[0].lineup[33].ref == 0x1234567890ull && l.user_history[0].lineup[33].rating == 7);
+  CHECK(!l.club_team_lineup && l.manager_club == 0x4001 && l.season_month == 7 && l.objective_latch[88] == 1 && l.renew_thr[23] == -1 &&
+        l.renew_thr_set);
+  CHECK(l.agents.layers[3].clubs.size() == 1 && l.agents.layers[3].set == 4 && l.agents.layers_built && l.agents.difficulty == 2);
+  CHECK(l.finance.month_income == -(1LL << 40) && l.finance.entries.size() == 1 && l.finance.entries[0].done);
+  CHECK(l.objectives[87].squad_ref == 0x123456789ABCull && l.streaks.losses == 4095 && l.day == 365 && l.year == 2022);
+  CHECK(world_state::snapshot(l, s.rng) == world_state::snapshot(w, rng));
+  CHECK(s.rng.s == rng.s && s.rng.trace == nullptr);
+  CHECK(s.alt && s.alt->s == alt.s);
+  CHECK(save_world(l, s.rng, &*s.alt) == b);
+  // 2.
+  {
+    std::vector<uint8_t> c = b;
+    c[c.size() / 2] ^= 0x40;
+    CHECK(throws(c));
+    CHECK(throws(std::vector<uint8_t>(b.begin(), b.end() - 1)));
+    c = b;
+    c[8] = uint8_t(kWorldSaveVersion + 1);
+    CHECK(throws(c));
+    c = b;
+    c[0] = 'X';
+    CHECK(throws(c));
+    CHECK(throws({}));
+  }
+  // 3.
+  CHECK(!load_world(save_world(w, rng, nullptr)).alt);
+
+  std::printf("%s (save %zu bytes)\n", fails ? "FAILED" : "world_save ok", b.size());
+  return fails ? 1 : 0;
+}

@@ -2,7 +2,8 @@
 //  - audit_main: the environment-driven audit of the ml_audit_test executable (PES_DATA, PES_PRIVATE and the PES_AUDIT_* variables, see
 //    audit_core.cpp); it loads the start dump and calls run_audit. Its output is unchanged by the split (C2 baseline byte-identical).
 //  - run_audit: the same run from a world already in memory, e.g. one a career constructor built (constructor stage K0). It needs no dump;
-//    PES_AUDIT_STATE / PES_AUDIT_METRICS and the other output variables still apply. The audit keeps process-wide state: call it once per process.
+//    PES_AUDIT_STATE / PES_AUDIT_METRICS and the other output variables still apply. Each call starts from a fresh run state
+//    (audit_core.cpp AuditRunState), so it may be called more than once per process.
 // Exit codes as the audit's: 0 ran, 3 the run stopped, 4 a structural invariant broke, 2 a competition family failed (strict mode only).
 #pragma once
 #include <string>

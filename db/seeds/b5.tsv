@@ -11,3 +11,4 @@
 0x1413f40f0	Competition_FixtureBuilder_GroupTableLibertadores	confirmed	no	as 0x1413F3C30 with the Libertadores triples (children of regs 9 and 0x4D); equals probe 38 dump 1 records (decompile 2026-12-02)
 0x1413f3a60	Competition_FixtureBuilder_GroupTableAfc	confirmed	no	as 0x1413F3C30 with the AFC triples (children of reg 0xF); equals probe 38 dump 1 and probes 62e-62l records (decompile 2026-12-02)
 0x1413f42c0	Competition_FixtureBuilder_GroupTableWorldCup	confirmed	no	six triples, single round robin, World Cup children (0x22) with +0x308 >> 29 == 1; equals probe 43 dump 4 records (decompile 2026-12-02)
+0x1413598c0	Competition_Reg106_BuildNextList	probable	no	(step, store mode): reg 0x6A count = +0x30C & 0x7F; BuildCreationList without a runtime object, else Competition_Reg106_PickRanked; FillShortList mode 0 when short; still short: returns 0 without storing; else ClearNextList + AppendNextList (mode 0) or StoreEntrants (decompile 2026-12-02, B5 C15)

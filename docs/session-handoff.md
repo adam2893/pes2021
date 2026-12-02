@@ -93,8 +93,14 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   C13 done (fixed group tables ported, gates = C14). C15 merged as **C15** (reg 106 pick from the exe; kept regens refused when the
   club squad is full, which also cleared the audit's dup_12c / roster-below-18 invariants). Count field +0x30C bits 22..28: consumers
   read list membership only (S1d messages), low priority. Reg 83 no-winner case: unverified.
-  Next: C28 (picks_for tie-break, incomplete-league branch), then the combined VM capture plan (C29, C2, reg 155 standings write
-  watch; check breakpoint conflicts first), C5/C7 (re-locate first).
+  After C15 (2026-12-02, 3bc1989..3fd212d): kept-regen signing is `sign_kept_regen` (squad.h) with squad_test case 8 (39, 40, two
+  same-day offers, loaned-out count; documents the check-before-execute shortcut); audit metrics = C15. S1d inventory started
+  (`docs/s1d-inventory.md`, N1 = the stored-list qualification message). C28 re-triage: the 5191/1195 and 1208/2067 misses are
+  split-group standings with carried first-phase points (runtime standings, records purged 1 January), same question as reg 155 ->
+  probe 77 plan `docs/vm-probe77-competition-plan.md` (queue row 6; offline prerequisites 3a-3c first).
+  Next: C28 offline part = replace the fitted half-played rule in continental_next.cpp `league_order` and the deferred-cup rule by
+  regulation_complete + the creation Helper57470 implementation (shared), recheck ml_continental_next (probe 45); then probe 77
+  prerequisites (runtime standings pointer chain, row layout), then C5/C7 (re-locate first).
 
 ## 3. Next actions, in order
 

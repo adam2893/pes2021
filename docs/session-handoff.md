@@ -98,6 +98,12 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   (`docs/s1d-inventory.md`, N1 = the stored-list qualification message). C28 re-triage: the 5191/1195 and 1208/2067 misses are
   split-group standings with carried first-phase points (runtime standings, records purged 1 January), same question as reg 155 ->
   probe 77 plan `docs/vm-probe77-competition-plan.md` (queue row 6; offline prerequisites 3a-3c first).
+  User decisions 2026-12-02 (after the probe 77 plan): (1) the same-day kept-regen order difference is accepted provisionally,
+  classified **behavioural** (squad.h, ports/b5.tsv), no VM capture for it. (2) Split-league carried points: investigate the whole
+  standings lifecycle (creation at BuildSplit, match updates, phase transition, the 1 January record purge, save/load persistence)
+  and implement it as competition state in the World (persistent, saved), not as a fix of the two observed picks. (3) Complete probe
+  77's offline prerequisites and verify the instrumentation (dry run of the cdb scripts against a dump or the emulator where
+  possible) before asking the user for VM time.
   Next: C28 offline part = replace the fitted half-played rule in continental_next.cpp `league_order` and the deferred-cup rule by
   regulation_complete + the creation Helper57470 implementation (shared), recheck ml_continental_next (probe 45); then probe 77
   prerequisites (runtime standings pointer chain, row layout), then C5/C7 (re-locate first).

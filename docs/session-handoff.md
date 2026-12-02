@@ -109,9 +109,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   rule removed); AFC test input after the step (build follows RunDay: probe 45 stack + FUN_1412F8E60 order). AtPosition sends an
   incomplete regulation to the runtime result record's positions (FUN_1415905F0): running-league places and the unfinished-cup row
   are run-time values; the cup row stays guess (queue item 14). Gates c28a = C15 on every gate.
-  Probe 77: **captured 2026-12-02** (21 Feb to 3 July 2022, 8 EditData + runtime-block dump pairs, FC/DR/SE log; raw files and
-  notes in `private-reference/probe77/`, `decode_rt.py`; user save restored). Next: fit the standings row fields against the records,
-  reg 155's tied pair, groups 156/172/148/175 carried points, FC lines against picks_for (C2/C29), then the standings lifecycle port
+  Probe 77: **captured 2026-12-02**; standings comparator read and reproduced 594/594 (FINDINGS "B5 standings comparator",
+  `private-reference/probe77/sort77.cpp`, notes there). Team slots +0x2EC (EditData) hold the table stats incl. the split carry
+  (ceil(points/2)). Next: read `Competition_Standings_SetCriteria` 0x140FCA510 (mode -> criteria list, mode source), then port the
+  standings lifecycle as World state: slots loaded/saved, comparator in src/game/competition, split carry, aggregates (0x140FCB890)
   (user decision (2)). Independent offline work meanwhile: C5/C7 (re-locate first).
 
 ## 3. Next actions, in order

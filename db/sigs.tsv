@@ -437,7 +437,19 @@ function	EventContractListener_ManagerJoins	0x140fb9470	0x140fb9470	40 55 56 57 
 function	EventContractListener_ManagerMoves	0x140fb9a60	0x140fb9a60	40 55 53 56 57 41 54 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 D7 FE FF FF FF
 function	EventContractListener_HandleMessage	0x140fb9ee0	0x140fb9ee0	48 83 EC 28 4C 8B C1 48 85 D2 75 ??
 function	Competition_MatchRecord_TeamSide	0x140fc12a0	0x140fc12a0	48 89 5C 24 08 48 89 74 24 18 57 48 83 EC 20 8B 1A 45 33 C0
+function	Competition_Standings_H2hAwayGoals	0x140fc8340	0x140fc8340	8B 44 24 28 4C 8B D2 41 8B 50 0C 45 8B D9 8B CA 41 81 E3 FF 3F 00 00 81 E1 FF 3F 00 00 41 3B CB 75 ?? 41 33 D1 F7 C2 00 C0 FF FF 75 ?? 41 8B 50 10 8B CA 33 C8 F7 C1 FF 3F 00 00 75 ?? 33 D0 F7 C2 00 C0 FF FF 74 ??
+function	Competition_Standings_H2hGoalDiff	0x140fc87b0	0x140fc87b0	48 89 5C 24 08 8B 44 24 28 4D 8B D0
+function	Competition_Standings_StatValue	0x140fc8940	0x140fc8940	48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 8B 99 04 0C 00 00
+function	Competition_Standings_HeadToHead	0x140fc8aa0	0x140fc8aa0	44 89 4C 24 20 66 44 89 44 24 18 55
 function	Competition_Fixture_CollectMatchSlots	0x140fc8e20	0x140fc8e20	48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B8 00 00 00 0F B7 F2
+function	Competition_Standings_FillStats	0x140fc9210	0x140fc9210	40 53 55 57 41 56 41 57 48 83 EC 30 0F B7 DA
+function	Competition_Standings_CriterionValues	0x140fc93e0	0x140fc93e0	48 8B C4 44 89 48 20 66 44 89 40 18
+function	Competition_Standings_H2hPoints	0x140fc9eb0	0x140fc9eb0	48 89 5C 24 08 57 48 83 EC 20 8B 44 24 50
+function	Competition_Standings_H2hGoals	0x140fca470	0x140fca470	8B 44 24 28 4C 8B D2 41 8B 50 0C 45 8B D9 8B CA 41 81 E3 FF 3F 00 00 81 E1 FF 3F 00 00 41 3B CB 75 ?? 41 33 D1 F7 C2 00 C0 FF FF 75 ?? 41 8B 50 10 8B CA 33 C8 F7 C1 FF 3F 00 00 75 ?? 33 D0 F7 C2 00 C0 FF FF 75 ??
+function	Competition_Standings_SetCriteria	0x140fca510	0x140fca510	40 53 48 83 EC 20 0F B7 CA 49 63 D8
+function	Competition_Standings_SortRun	0x140fcafa0	0x140fcafa0	48 8B C4 44 89 48 20 66 89 50 10 48 89 48 08
+function	Competition_Standings_Update	0x140fcb660	0x140fcb660	48 89 74 24 18 57 48 83 EC 40 0F B7 F2
+function	Competition_Standings_UpdateAggregate	0x140fcb890	0x140fcb890	66 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC D8 00 00 00
 function	ContractExpiry_HandleEvent	0x140fcf830	0x140fcf830	48 83 EC 28 83 7A 08 08 75 ?? 8B 42 10
 function	ContractExpiry_PostExpired	0x140fcf880	0x140fcf880	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 D0 FE FF FF FF 48 89 9C 24 B0 00 00 00 E8 ?? ?? ?? ??
 function	ContractExpiry_PostMove	0x140fcfaf0	0x140fcfaf0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC F0 00 00 00 48 C7 45 1F FE FF FF FF

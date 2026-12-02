@@ -109,9 +109,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   rule removed); AFC test input after the step (build follows RunDay: probe 45 stack + FUN_1412F8E60 order). AtPosition sends an
   incomplete regulation to the runtime result record's positions (FUN_1415905F0): running-league places and the unfinished-cup row
   are run-time values; the cup row stays guess (queue item 14). Gates c28a = C15 on every gate.
-  Probe 77: **ready to stage** (`private-reference/probe77/`: gen77.py, stage77/st77/restore77.ps1, decode_rt.py; plan section 2).
-  Awaiting the user's go for VM time (user decision 2026-12-02 (3)). After the capture: decode the runtime block (reg 155 rows,
-  groups 156/172/148/175, result positions), fit the standings row fields against the records, then the standings lifecycle port
+  Probe 77: **captured 2026-12-02** (21 Feb to 3 July 2022, 8 EditData + runtime-block dump pairs, FC/DR/SE log; raw files and
+  notes in `private-reference/probe77/`, `decode_rt.py`; user save restored). Next: fit the standings row fields against the records,
+  reg 155's tied pair, groups 156/172/148/175 carried points, FC lines against picks_for (C2/C29), then the standings lifecycle port
   (user decision (2)). Independent offline work meanwhile: C5/C7 (re-locate first).
 
 ## 3. Next actions, in order

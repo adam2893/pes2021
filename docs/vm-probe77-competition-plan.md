@@ -1,6 +1,6 @@
 # Probe 77 plan: combined competition capture (B5 C2, C28, C29, reg 155 standings)
 
-Written 2026-12-02. Status: **ready to stage** (2026-12-02: prerequisites 3a and 3c done, 3b partly; scripts in `private-reference/probe77/`). The probe needs one VM session.
+Written 2026-12-02. Status: **captured 2026-12-02** (notes and raw dumps in `private-reference/probe77/`; analysis offline). The probe needs one VM session.
 
 ## 1. What it must settle
 

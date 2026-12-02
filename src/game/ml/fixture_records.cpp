@@ -104,17 +104,10 @@ FixtureRecords fixture_records(const World& w, const MlTables& t, const std::vec
 }
 
 std::map<uint32_t, std::vector<int>> team_competitions(const World& w, const std::vector<int>& entered) {
-  auto listed = [&](int id) {  // 0x141548510
-    const World::RegWords* rw = reg_of(w, id);
-    if (!rw) return false;
-    if (rw->type == 1 || rw->type == 5 || rw->type == 6 || id == 9 || id == 41 || id == 77 || id == 104) return true;
-    for (const auto& [c, cw] : w.reg_words) if (c != id && cw.w76 == id) return false;  // Competition_Regulation_GetChildIds non-empty
-    return !(rw->type == 4 && rw->w230 == 0);
-  };
   std::map<uint32_t, std::vector<int>> out;
   for (int id : entered) {
     const auto lt = w.reg_teams.find(id);
-    if (lt == w.reg_teams.end() || !listed(id)) continue;
+    if (lt == w.reg_teams.end() || !lists_team_competition(w, id)) continue;
     for (uint32_t h : lt->second) {
       if (h == kInv) continue;
       auto& v = out[h];

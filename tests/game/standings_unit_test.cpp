@@ -2,6 +2,7 @@
 #include <cstdio>
 
 #include "competition/standings.h"
+#include "ml/standings_world.h"
 
 using namespace pes::competition;
 
@@ -71,6 +72,29 @@ int main() {
     rows[0].stats.away_wins = 0; rows[1].stats.away_wins = 1;
     sort_standings(rows, standings_criteria(8), {});
     check(rows[0].team == h(2) && rows[0].position == 1 && rows[1].position == 2, "away wins decide in mode 8");
+  }
+  // 7. The slot writer (update_competition_slots): an away win in child regulation 166 (parent 51). Team 1 holds slots 166 and 51 (wins 4,
+  // away wins 1 before); team 0 holds only 51. Record: 166 adds the win; 51 gets the same result and away wins = wins + 1 = 6 (the game's
+  // bug); team 0 has no 166 slot and is skipped. LiveMatch: 51's away wins add up correctly (2); team 0 is written into its slot 0.
+  for (const auto src : {pes::ml::SlotUpdateSource::Record, pes::ml::SlotUpdateSource::LiveMatch}) {
+    pes::ml::World w;
+    w.teams.resize(2);
+    for (uint32_t i = 0; i < 2; ++i) w.teams[i].handle = h(i + 100) & ~0x3FFFu | i;
+    w.reg_words[166].w76 = 51; w.reg_words[166].type = 1; w.reg_words[51].type = 1;
+    w.teams[1].competitions[3].reg = 166;
+    w.teams[1].competitions[5].reg = 51; w.teams[1].competitions[5].wins = 4; w.teams[1].competitions[5].away_wins = 1;
+    w.teams[0].competitions[2].reg = 51;
+    pes::ml::Match m;
+    m.reg = 166; m.home = w.teams[0].handle; m.away = w.teams[1].handle; m.played = true;
+    m.goals.away = 2; m.home_goals = 0; m.away_goals = 2;
+    pes::ml::update_competition_slots(w, m, src);
+    const auto &c = w.teams[1].competitions[3], &p = w.teams[1].competitions[5];
+    const bool rec = src == pes::ml::SlotUpdateSource::Record;
+    check(c.played == 1 && c.points == 3 && c.wins == 1 && c.away_wins == 1 && c.goals_for == 2 && c.away_goals == 2, "child slot away win");
+    check(p.played == 1 && p.wins == 5 && p.away_wins == (rec ? 6 : 2) && p.away_goals == 2, rec ? "Record parent: away wins = wins + flag" : "LiveMatch parent adds");
+    const auto& z = w.teams[0].competitions[0];
+    check(rec ? z.played == 0 : (z.played == 1 && z.losses == 1 && z.goals_against == 2), rec ? "Record skips a side without the slot" : "LiveMatch falls back to slot 0");
+    check(w.teams[0].competitions[2].played == (rec ? 0 : 1), rec ? "Record: no own slot, no parent update" : "LiveMatch: parent updated after the fallback");
   }
   if (failures == 0) std::printf("standings_unit ok\n");
   return failures == 0 ? 0 : 1;

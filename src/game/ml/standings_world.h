@@ -28,6 +28,20 @@ std::vector<int> regulation_criteria(const World& w, int reg);
 // control: shortcut: Team::user stands for team +0x41D == 0 (a single-player career); a second user (game kind 10) is not modelled.
 std::vector<pes::competition::StandingsRow> standings_rows(const World& w, int reg, const std::vector<uint32_t>& teams);
 
+// Which writer a result goes through: the simulated match record (Competition_TeamSlot_UpdateFromRecord 0x141333E10) or the user's
+// played live match (Competition_TeamSlot_UpdateFromLiveMatch 0x14134A200). Read 2026-12-02 (decompile; the record variant's parent
+// write checked in the disassembly).
+enum class SlotUpdateSource { Record, LiveMatch };
+
+// Adds a played match to both sides' competition slots: played + 1; won: points + 3, wins + 1; drawn: points + 1, draws + 1; lost: losses
+// + 1 (Competition_MatchRecord_TeamOutcome); goals for / against with extra time; the away side of a match without a neutral venue
+// (Competition_Match_VenueNeeded false) also adds its goals to away goals and a win to away wins. A side without a slot of the regulation
+// is skipped (Record) or written into slot 0 (LiveMatch: the game's pointer falls back to the first slot). Then, when the regulation's kind
+// (its parent) differs and takes team slots (lists_team_competition) and the side has its slot, the same result goes to that slot; the
+// Record variant sets that slot's away wins to its wins plus the away-win flag (a game bug, probe 77: every reg 51 slot holds wins or
+// wins + 1 there). Not ported: the Record variant's per-team call FUN_14152C730 (team, match id), unread.
+void update_competition_slots(World& w, const Match& m, SlotUpdateSource src);
+
 // Sorts `rows` (standings_rows) as the game sorts the regulation's table.
 pes::competition::SortReport sort_regulation_standings(const World& w, int reg, std::vector<pes::competition::StandingsRow>& rows);
 

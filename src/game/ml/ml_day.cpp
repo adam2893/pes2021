@@ -25,6 +25,7 @@
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
 #include "competition/worldcup_draw.h"
+#include "ml/standings_world.h"
 #include "match/match_day.h"
 #include "team/condition.h"
 #include "team/development.h"
@@ -453,6 +454,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
     m.played = true;
     ++R.matches_played;
+    update_competition_slots(w, m, SlotUpdateSource::Record);  // Competition_TeamSlot_UpdateFromRecord (call site in the match post not read)
     // A first leg feeds its return leg (the next match record) with the first-leg goals.
     if (m.rules.leg == 0)
       for (Match& n : w.matches)

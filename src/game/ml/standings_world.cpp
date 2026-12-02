@@ -49,6 +49,47 @@ std::vector<pes::competition::StandingsRow> standings_rows(const World& w, int r
   return rows;
 }
 
+void update_competition_slots(World& w, const Match& m, SlotUpdateSource src) {
+  const bool neutral = match_venue_needed(w, m);
+  for (int side = 0; side < 2; ++side) {
+    const uint32_t h = side == 0 ? m.home : m.away;
+    if ((h & 0x3FFF) >= w.teams.size()) continue;
+    Team& t = w.teams[h & 0x3FFF];
+    CompetitionSlot* s = competition_slot(t, m.reg);
+    if (!s) {
+      if (src == SlotUpdateSource::Record) continue;
+      s = &t.competitions[0];
+    }
+    const int outcome = match_record_outcome(m, side);
+    const uint8_t pts = outcome == 0 ? 3 : outcome == 2 ? 1 : 0;
+    const bool won = outcome == 0, drawn = outcome == 2, lost = outcome == 1;
+    const bool away_counts = side == 1 && !neutral;
+    const bool away_win = won && away_counts;
+    // The game sums each side's goals and extra-time goals as bytes.
+    const uint8_t gf = uint8_t((side == 0 ? m.goals.home + m.goals.et_home : m.goals.away + m.goals.et_away) & 0xFF);
+    const uint8_t ga = uint8_t((side == 0 ? m.goals.away + m.goals.et_away : m.goals.home + m.goals.et_home) & 0xFF);
+    const int away_goals = away_counts ? gf : 0;
+    auto add = [&](CompetitionSlot& c) {
+      c.played = uint8_t(c.played + 1);
+      c.points = uint8_t(c.points + pts);
+      c.wins = uint8_t(c.wins + won);
+      c.draws = uint8_t(c.draws + drawn);
+      c.losses = uint8_t(c.losses + lost);
+      c.goals_for += gf;
+      c.goals_against += ga;
+      c.away_goals += away_goals;
+    };
+    add(*s);
+    s->away_wins = uint8_t(s->away_wins + away_win);
+    const int kind = regulation_kind_of(w, m.reg);
+    if (kind == m.reg || !lists_team_competition(w, kind)) continue;
+    CompetitionSlot* p = competition_slot(t, kind);
+    if (!p) continue;
+    add(*p);
+    p->away_wins = src == SlotUpdateSource::Record ? uint8_t(p->wins + away_win) : uint8_t(p->away_wins + away_win);
+  }
+}
+
 pes::competition::SortReport sort_regulation_standings(const World& w, int reg, std::vector<pes::competition::StandingsRow>& rows) {
   return pes::competition::sort_standings(rows, regulation_criteria(w, reg), head_to_head_matches(w, reg));
 }

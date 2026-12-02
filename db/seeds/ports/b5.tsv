@@ -10,3 +10,6 @@
 0x140fc8aa0	reimplemented	exact	src/game/competition/standings.cpp head_to_head; src/game/ml/standings_world.cpp head_to_head_matches	matches of the regulation and its children from World::matches (played or loaded with result); penalties ignored
 0x140fca510	reimplemented	exact	src/game/competition/standings.cpp standings_criteria	table ported literally; probe 77 594 lists equal
 0x140fc8640	reimplemented	exact	src/game/competition/standings.cpp standings_mode; src/game/ml/standings_world.cpp regulation_criteria	mode part only (table population not ported); FUN_140AF9A50 gate assumed true
+0x141333e10	reimplemented	exact	src/game/ml/standings_world.cpp update_competition_slots (Record)	read (decompile, parent write in the disassembly); standings_lifecycle_probe77: 627 game results applied, every slot equal on two match windows incl. the parent away-wins bug; FUN_14152C730 call not ported
+0x14134a200	reimplemented	behavioural	src/game/ml/standings_world.cpp update_competition_slots (LiveMatch)	read (decompile); goals from the record (the game sums the live match's periods); no capture of a user live match; not called yet (no live match in the host)
+0x141548510	reimplemented	exact	src/game/ml/regulation_queries.cpp lists_team_competition	moved from fixture_records.cpp (shared by allocation and the slot writer)

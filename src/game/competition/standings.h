@@ -18,9 +18,9 @@ struct CompetitionSlot {
   uint16_t reg = 0xFFFF;                  // +0: regulation id
   uint8_t points = 0;                     // +2: includes a split stage's carried points
   uint8_t played = 0, wins = 0, draws = 0, losses = 0;  // +3..+6
-  uint8_t away_wins = 0;                  // +7: wins as the away side of a match that needs a venue (Competition_Match_VenueNeeded)
+  uint8_t away_wins = 0;                  // +7: wins as the away side of a match without a neutral venue (Competition_Match_VenueNeeded false)
   int32_t goals_for = 0, goals_against = 0;  // +8, +0xC: extra-time goals included
-  int32_t away_goals = 0;                 // +0x10: goals as the away side of a match that needs a venue
+  int32_t away_goals = 0;                 // +0x10: goals as the away side of a match without a neutral venue
 };
 inline constexpr size_t kCompetitionSlots = 15;
 inline constexpr uint16_t kFreeCompetitionSlot = 0xFFFF;

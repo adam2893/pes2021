@@ -31,6 +31,14 @@ int regulation_kind_of(const World& w, int reg) {
   return r && r->w76 != -1 ? r->w76 : reg;
 }
 
+bool lists_team_competition(const World& w, int reg) {
+  const World::RegWords* rw = reg_of(w, reg);
+  if (!rw) return false;
+  if (rw->type == 1 || rw->type == 5 || rw->type == 6 || reg == 9 || reg == 41 || reg == 77 || reg == 104) return true;
+  for (const auto& [c, cw] : w.reg_words) if (c != reg && cw.w76 == reg) return false;  // Competition_Regulation_GetChildIds non-empty
+  return !(rw->type == 4 && rw->w230 == 0);
+}
+
 bool is_super_cup(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   return r && period_of(*r) == 3;

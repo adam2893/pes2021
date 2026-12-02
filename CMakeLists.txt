@@ -557,6 +557,11 @@ target_include_directories(standings_probe77_test PRIVATE src/platform)
 target_link_libraries(standings_probe77_test PRIVATE pes_game pes_engine)
 add_test(NAME standings_probe77 COMMAND standings_probe77_test)
 set_tests_properties(standings_probe77 PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
+add_executable(standings_lifecycle_probe77_test tests/game/standings_lifecycle_probe77_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+target_include_directories(standings_lifecycle_probe77_test PRIVATE src/platform)
+target_link_libraries(standings_lifecycle_probe77_test PRIVATE pes_game pes_engine)
+add_test(NAME standings_lifecycle_probe77 COMMAND standings_lifecycle_probe77_test)
+set_tests_properties(standings_lifecycle_probe77 PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
 
 # Labels (ctest -L): unit = runs in full without the game install (some compare with game-derived logs committed under tests/);
 # game = needs PES_DATA / PES_PRIVATE and reports Skipped (77) without them; audit = long report runs; naming = FINDINGS name coverage.

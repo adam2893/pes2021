@@ -25,6 +25,9 @@ int first_league_regulation(const World& w, uint32_t team);
 // Competition_Regulation_KindOf (0x141512D00): the regulation's parent (+0x76) when it has one, else the id itself (also when the id has
 // no row).
 int regulation_kind_of(const World& w, int reg);
+// Competition_Regulation_ListsTeamCompetition (0x141548510): the regulation takes a team competition slot (team +0x2EC): type (+0x84) 1, 5
+// or 6, or id 9, 41, 77 or 104; else not when it has a child regulation (+0x76 parent), nor type 4 with +0x230 == 0. False without a row.
+bool lists_team_competition(const World& w, int reg);
 // Competition_Regulation_IsSuperCup (0x141547410 over Competition_SuperCupRegulationList 0x1414CD170): a regulation of period 3.
 bool is_super_cup(const World& w, int reg);
 // Cup periods (2, 16, 17), the filter of the cup regulation list 0x1414CCC00.

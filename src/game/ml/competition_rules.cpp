@@ -461,9 +461,12 @@ bool create_continental_knockout(World& w, const MlTables& t, int ko, std::vecto
     dc.rows[3] = t.el_ko_dates;
     dates = pes::competition::fixture_dates(1, uint32_t(ko), {}, dc).value_or(std::vector<pes::competition::RoundDate>{});
   }
-  // shortcut: only the final is one leg where the date list says so (CL, EL and Libertadores: round 0x35 only; the AFC
-  // final has two legs); the leg rule IsSingleLegRound is not evaluated from the regulation row.
-  const auto km = pes::competition::knockout_matches(pairs, {}, [&](uint32_t round) { return round == 0x35 && ko != 16; });
+  // Competition_Regulation_IsSingleLegRound from the regulation row: regs 4, 6 and 10 are type 3 date mode 1 (rounds 0x35
+  // and 0x36 one leg; no 0x36 is built), reg 16 mode 2 (every round two legs, the AFC final too).
+  const auto km = pes::competition::knockout_matches(pairs, {}, [&](uint32_t round) {
+    return rw != w.reg_words.end() &&
+           pes::competition::knockout_single_leg(uint32_t(rw->second.type), rw->second.w300 >> 29, rw->second.w308 >> 16 & 0x7F, round);
+  });
   std::set<uint32_t> used;
   for (const Match& m : w.matches) used.insert(m.record);
   uint32_t next_rec = 0;

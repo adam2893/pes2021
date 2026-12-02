@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-01; updated 2026-12-02 (baseline C15, last session ended at the commit that adds this line). History lives in `FINDINGS.md` and git; this file holds only current state.
+Consolidated 2026-12-01; updated 2026-12-02 (baseline C15; standings port session, last commit adds this line). History lives in `FINDINGS.md` and git; this file holds only current state.
 Previous long-form handoff: `git show f37a691:docs/session-handoff.md`.
 
 ## Continuation prompt (paste as the first message of a new session)
@@ -117,9 +117,15 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   User additions 2026-12-02 (in the plan): forward-simulation lifecycle tests separate from the 594-table load+sort test
   (allocation, match updates, split carry, season reset, 1 January purge, save/load); criterion 12 deferred with explicit
   unsupported handling; find the aggregate tables' consumers before deferring them; bounded check of the gate flags / FUN_140AF9A50.
-  **Next: implement `private-reference/b5/plan_standings.md` in order** (slots in World + load/save -> comparator + probe-77 table
-  ctest -> lifecycle updates -> consumers -> gates diff). Tools in `private-reference/probe77/`
-  (user decision (2)). Independent offline work meanwhile: C5/C7 (re-locate first).
+  **Standings port in progress (2026-12-02, commits 7cc8ba1, 01bb779, 61e57b8; status at the end of `private-reference/b5/plan_standings.md`):**
+  slots in the World (save v3, state component `competition_slots`), the game's comparator (594/594 from World data), the slot writer
+  in run_day, allocation + split carry + reset at the builds; ctests `standings_unit`, `standings_probe77`, `standings_lifecycle_probe77`
+  (the last needs PES_DATA and PES_PRIVATE). FINDINGS "B5 standings port" steps 1-3. Consumers still use the old `league_table`.
+  **Gates b5st2 (61e57b8, vs C15):** build 0, ctest 116/116 + known failure, audit 0, METRICS/LOG/STEPS SAME; state: new component
+  `competition_slots`, and `competitions` (+ `all`) differ at every stage (RegWords::w2f8 added). Baseline not moved.
+  **Next:** the remaining 4d checks (1 January purge, restart), then step 5 (switch reg_table /
+  carried_table / league_order to the comparator; harnesses that write user results must call update_competition_slots LiveMatch),
+  then the gate diff with attribution and the user's approval before the baseline moves.
 
 ## 3. Next actions, in order
 

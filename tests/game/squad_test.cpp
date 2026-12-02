@@ -128,6 +128,30 @@ int main() {
     CHECK(roster_remove(w, w.teams[1], p, kRt) && w.players[p].team0 == kNoTeamSlot, "a release clears slot 0: %x", w.players[p].team0);
     CHECK(!roster_remove(w, w.teams[1], p, kRt) && w.players[p].team0 == kNoTeamSlot, "not in the roster: nothing changes");
   }
+  {  // 8: the kept-regen signing at the summer switch (sign_kept_regen: ComAgent_Offer_Check's squad limit, Team_SquadChangeAllowed +1)
+    World w;
+    w.players.resize(4000);
+    w.dev.resize(4000);
+    auto club = [](uint32_t h, size_t n) { Team t = make(n); t.handle = h; t.kind = 7; return t; };
+    w.teams = {club(0x4000, 39), club(0x8000, 40), club(0xC000, 38)};
+    for (size_t k = 0; k < 38; ++k) w.teams[2].roster[k] = uint32_t(2000 + k);  // own records, apart from the other clubs'
+    // 39 players: one regen signs (40), a second the same day is refused and keeps no club.
+    CHECK(squad_change_allowed(w, &w.teams[0], 1), "39 + 1 allowed");
+    CHECK(sign_kept_regen(w, w.teams[0], 3500, kRt) && w.teams[0].roster.size() == 40, "39: signed");
+    CHECK(w.players[3500].team0 == 0x4000 && w.players[3500].club164 == 0x4000, "slot 0 and +0x164 set: %x %x", w.players[3500].team0, w.players[3500].club164);
+    CHECK(!sign_kept_regen(w, w.teams[0], 3501, kRt) && w.teams[0].roster.size() == 40, "second same-day regen refused at 40");
+    CHECK(w.players[3501].team0 == kNoTeamSlot && w.players[3501].club164 == Player{}.club164, "refused: no slot 0, +0x164 untouched");
+    // 40 players: refused, nothing changes.
+    CHECK(!squad_change_allowed(w, &w.teams[1], 1) && !sign_kept_regen(w, w.teams[1], 3502, kRt) && w.teams[1].roster.size() == 40, "40: refused");
+    CHECK(w.players[3502].team0 == kNoTeamSlot, "40: slot 0 stays invalid");
+    // 38 players with 2 loaned out (+0x14A bit 0, +0x160 = the club): 38 + 2 + 1 > 40 refused; with one loan back the regen signs.
+    w.players[3600].f14a = 1; w.players[3600].loan_owner = 0xC000;
+    w.players[3601].f14a = 1; w.players[3601].loan_owner = 0xC000;
+    CHECK(!sign_kept_regen(w, w.teams[2], 3503, kRt), "loaned-out players count toward 40");
+    w.players[3601].f14a = 0;
+    CHECK(sign_kept_regen(w, w.teams[2], 3503, kRt) && w.teams[2].roster.size() == 39, "39 counted: signed");
+    CHECK(squad_change_allowed(w, nullptr, 1), "no team: allowed");
+  }
   {  // 8: the captain byte (+0x251) through a removal (Team_Squad_RemovePlayer's slot walk, disassembly 0x141572200)
     Team t = make(20);
     t.captain = 15;

@@ -308,16 +308,11 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.contract_year = 0; p.contract_month = 0;
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;
-      // Retirement_SignKeptRegens (0x140F302D0) signs a kept record through an offer from the club that ComAgent_Offer_Check
-      // (0x140F2C750) refuses when the club cannot take one more (ComAgent_Offer_SquadBlocked: Team_SquadChangeAllowed +1, at most 40);
-      // a refused record stays without a club. probable (read): no capture has a full club at the switch. shortcut: the game checks
-      // every offer before it executes any (FUN_140F94260); here each is checked against the squad as the earlier adds left it.
-      if (stay && !squad_change_allowed(w, &w.teams[size_t(from)], 1)) {
+      // A kept record is signed by its club unless the club's squad is full (sign_kept_regen); a refused one stays without a club.
+      // +0x164 = the keeping club (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave it alone).
+      if (stay && !sign_kept_regen(w, w.teams[size_t(from)], idx, t.rating)) {
         refused[idx] = w.teams[size_t(from)].handle;
         club_of[idx] = -1;
-      } else if (stay) {
-        roster_add(w, w.teams[size_t(from)], idx, t.rating);
-        p.club164 = w.teams[size_t(from)].handle;  // a reset record belongs to the club that keeps it (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave +0x164 alone: 0 of 487, 0 of 396 changed)
       }
       ++out.reset;
     }

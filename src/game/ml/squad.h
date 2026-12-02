@@ -167,4 +167,16 @@ inline void roster_add(World& w, Team& t, uint32_t player, const pes::team::Rati
   if (is_club_team(t) && player < w.players.size()) w.players[player].team0 = t.handle;
 }
 
+// Retirement_SignKeptRegens (0x140F302D0) for one kept regen: the club's offer passes ComAgent_Offer_Check only when the club can take
+// one more (ComAgent_Offer_SquadBlocked -> squad_change_allowed +1); then MLTransfer_Player_AddToTeam (roster_add) and +0x164 = the club.
+// Returns false (nothing changed) when refused. shortcut: the game checks every kept regen's offer before it executes any (FUN_140F94260),
+// so two regens for a club of 39 both pass its check (the second add is then refused by Team_Squad_AddPlayer with slot 0 written);
+// here each offer is checked against the squad as the earlier signings left it, so the second is refused. probable (read); no capture.
+inline bool sign_kept_regen(World& w, Team& club, uint32_t player, const pes::team::RatingTables& rating) {
+  if (!squad_change_allowed(w, &club, 1)) return false;
+  roster_add(w, club, player, rating);
+  if (player < w.players.size()) w.players[player].club164 = club.handle;
+  return true;
+}
+
 }  // namespace pes::ml

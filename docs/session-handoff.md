@@ -88,7 +88,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - C8 merged as **baseline C14** (user approved 2026-12-02; 5f9c54a, gate diff `private-reference/b5/b5c8_gate_diff.md`,
   plan `private-reference/b5/plan_c8.md`, FINDINGS "B5 C8"). Regs 3/2/5 stored on reg 83's final day (row +0x234, loaded), July build
   redraws reg 2 from the stored order; probe 48 regs 2/3/5 exact. gates b5c8: ctest 113/113 + known failure, audit 0. gates.sh default
-  baseline is c14. Next: C14, C24, C27 (re-triage each first).
+  baseline is c14. Re-triage 2026-12-02: C14, C24, C27 were already done (stale rows, closed); C11 ported (knockout legs from
+  IsSingleLegRound, no record change). gates b5c11 = C14 on every gate (ctest 113/113 + known failure, audit 0).
+  Next B5 rows (docs/s1b-triage): C13 (group builder read), C15, C28, C29/C2 (need captures), C5/C7 (re-locate first).
 
 ## 3. Next actions, in order
 

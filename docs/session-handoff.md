@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-01; updated 2026-12-02 (master = C13, last session ended at the commit that adds this line). History lives in `FINDINGS.md` and git; this file holds only current state.
+Consolidated 2026-12-01; updated 2026-12-02 (baseline C15, last session ended at the commit that adds this line). History lives in `FINDINGS.md` and git; this file holds only current state.
 Previous long-form handoff: `git show f37a691:docs/session-handoff.md`.
 
 ## Continuation prompt (paste as the first message of a new session)
@@ -104,9 +104,15 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   and implement it as competition state in the World (persistent, saved), not as a fix of the two observed picks. (3) Complete probe
   77's offline prerequisites and verify the instrumentation (dry run of the cdb scripts against a dump or the emulator where
   possible) before asking the user for VM time.
-  Next: C28 offline part = replace the fitted half-played rule in continental_next.cpp `league_order` and the deferred-cup rule by
-  regulation_complete + the creation Helper57470 implementation (shared), recheck ml_continental_next (probe 45); then probe 77
-  prerequisites (runtime standings pointer chain, row layout), then C5/C7 (re-locate first).
+  C28 offline part done 2026-12-02 (9ab8bfd, e024e3e; FINDINGS "B5 C28 offline part"): SlotPicks' branch read (IsComplete or
+  Flag90750 -> FinalTablePicks, else Helper57470); `league_order` = final table when complete, live list when running (fitted half
+  rule removed); AFC test input after the step (build follows RunDay: probe 45 stack + FUN_1412F8E60 order). AtPosition sends an
+  incomplete regulation to the runtime result record's positions (FUN_1415905F0): running-league places and the unfinished-cup row
+  are run-time values; the cup row stays guess (queue item 14). Gates c28a = C15 on every gate.
+  Probe 77: **ready to stage** (`private-reference/probe77/`: gen77.py, stage77/st77/restore77.ps1, decode_rt.py; plan section 2).
+  Awaiting the user's go for VM time (user decision 2026-12-02 (3)). After the capture: decode the runtime block (reg 155 rows,
+  groups 156/172/148/175, result positions), fit the standings row fields against the records, then the standings lifecycle port
+  (user decision (2)). Independent offline work meanwhile: C5/C7 (re-locate first).
 
 ## 3. Next actions, in order
 

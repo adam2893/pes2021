@@ -671,6 +671,7 @@ function	Boot_SystemDataStep	0x1413ab230	0x1413ab230	48 8B C4 57 48 83 EC 70 48 
 function	ML_EnteredCompetitions_Add	0x1413ac0b0	0x1413ac0b0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 33 F6
 function	Competition_Season_BuildFixturesAndEnter	0x1413ac170	0x1413ac170	48 8B C4 56 57 41 56 48 81 EC A0 00 00 00 48 C7 44 24 20 FE FF FF FF 48 89 58 08 48 89 68 10 0F B7 F2
 function	Competition_Season_OnCompetitionEntered	0x1413ac310	0x1413ac310	66 89 54 24 10 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 0F B7 DA
+function	MLCoach_ScheduleStoredListEntries	0x1413b09f0	0x1413b09f0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC D0 00 00 00 48 C7 45 B7 FE FF FF FF 48 89 9C 24 20 01 00 00
 function	Competition_SlotPick_RowsForCountry	0x1413b7760	0x1413b7760	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 54 41 56 41 57 48 83 EC 20 49 8B D9
 function	Thunk_SlotPick_RowsForCountry	0x1413b7880	0x1413b7880	40 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 0F 57 C0 F3 0F 7F 44 24 28 48 C7 44 24 38 00 00 00 00 4C 8D 4C 24 28
 function	Competition_SlotPick_CountryLeagueStandings	0x1413b7910	0x1413b7910	48 8B C4 57 41 56 41 57 48 83 EC 50 48 C7 40 C0 FE FF FF FF 48 89 58 08 48 89 68 10 48 89 70 18
@@ -971,6 +972,7 @@ function	Competition_Regulation_IsComplete	0x141546c70	0x141546c70	40 55 56 57 4
 function	Competition_Standings_IsTeamInRelegationZone	0x141546f40	0x141546f40	48 89 5C 24 18 89 54 24 10 55 56 57 41 56
 function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 83 78 48 00
 function	Competition_Reg_IsPlainLeague	0x141547350	0x141547350	66 89 4C 24 08 48 83 EC 28 84 D2 74 ?? 48 8D 4C 24 30 E8 ?? ?? ?? ?? 0F B7 4C 24 30
+function	Competition_Regulation_StoredListHasTeam	0x141547550	0x141547550	89 4C 24 08 53 56 48 83 EC 38 0F B7 DA
 function	Competition_Standings_IsTeamPromoted	0x141547b60	0x141547b60	89 54 24 10 66 89 4C 24 08 55 53 56 57 41 54
 function	Competition_Match_FixedFinalVenue	0x14154e6c0	0x14154e6c0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 0F B7 13 48 8B 48 48 E8 ?? ?? ?? ?? 48 8B D8
 function	Player_LastPlayedMatch	0x14154e940	0x14154e940	41 57 48 83 EC 50 8B 15 ?? ?? ?? ??

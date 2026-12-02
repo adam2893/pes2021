@@ -1,0 +1,2 @@
+# addr	reason   (FINDINGS addresses that deliberately get no name)
+0x1414eefc0	second regulation-record copy site (+0x30C bits 22..28 copied with the 0x1FC00000 mask), found by scan_30c_count.py; body not read

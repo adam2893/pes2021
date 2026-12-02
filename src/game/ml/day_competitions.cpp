@@ -896,6 +896,7 @@ void day_season_end_draw(DayCtx& c) {
   // after the morale pass) and stores the three (row +0x234; probe 40 dump 14). The July build draws reg 2 again from this order.
   int64_t last83 = -1;
   for (const Match& m : w.matches) if (m.reg == 83) last83 = std::max(last83, day_number(m.date));
+  // unverified: a season where reg 83 never has a winner (no stored lists; the July build then derives them itself).
   if (last83 >= 0 && last83 == day_number(w.date) && leader_or_winner(w, 83) != pes::competition::kInvalidTeamHandle) {
     auto lists = european_next_lists(w, c.t);
     if (auto it = lists.find(2); it != lists.end() && !it->second.empty())

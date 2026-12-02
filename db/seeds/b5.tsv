@@ -4,3 +4,4 @@
 0x1414ff0b0	Competition_Runtime_SubTableB	guess	no	accessor of the runtime competition object, called by 0x14158FB40 (byte +0x328 written); not read further
 0x1414ff0c0	Competition_Runtime_StandingsRows	probable	no	returns param + 0x318: the standings table (0x30 rows of 0x14 bytes, count at table +0x3C0); used by Competition_Standings_Get (decompile 2026-12-02)
 0x1414ff0d0	Competition_Runtime_SubTableD	guess	no	accessor of the runtime competition object; 0x14158FB40 writes the regulation id at its +0; not read further
+0x141353c90	Competition_Regulation_GetStoredEntrant	confirmed	no	returns the u32 at regulation row +0x234 + 4*i when i < (+0x30C >> 22 & 0x7F), else Team_InvalidHandle (decompile 2026-12-02); Competition_NextList_Redraw reads the stored lists with it; probe 40/48 dumps hold the stored lists there (B5 C8)

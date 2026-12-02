@@ -516,6 +516,7 @@ struct DayReport {
   size_t group_stages_created = 0;       // CL / EL group stages filed (regs 3, 5)
   size_t knockouts_created = 0;          // CL / EL knockout stages filed after the groups (regs 4, 6)
   size_t next_lists_built = 0;           // next season's reg 15 (5 Dec) and reg 8 / 9 (12 Dec) entrant lists built
+  size_t euro_lists_stored = 0;          // next season's regs 3, 2, 5 stored on reg 83's final day (day_season_end_draw)
   size_t continental_builds = 0;         // 31 Dec build (regs 8 and 15 records) and 11 Feb completion (reg 9 records) done
   size_t cwc_created = 0;                // Club World Cup (reg 1) filed
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round

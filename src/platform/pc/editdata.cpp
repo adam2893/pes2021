@@ -345,6 +345,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     std::vector<uint32_t> live;
     for (size_t k = 0, n = std::min<size_t>(e[ro + 0x30A] & 0x7F, 102); k < n; ++k) live.push_back(u32(e, ro + 0x170 + 4 * k));
     if (!live.empty()) w.reg_teams[id] = live;
+    // Stored next-season list (Competition_Season_StoreEntrants): u32 handles at +0x234, count = +0x30C bits 22..28 (read back by
+    // 0x141353C90; probe 40 dump 14 holds regs 2, 3, 5 and 7, probe 45 the December regs 8, 9 and 15).
+    std::vector<uint32_t> stored;
+    for (size_t k = 0, n = std::min<size_t>(u32(e, ro + 0x30C) >> 22 & 0x7F, (0x300 - 0x234) / 4); k < n; ++k) stored.push_back(u32(e, ro + 0x234 + 4 * k));
+    if (!stored.empty()) w.next_entrants[id] = stored;
     // League-type regulations (period bits 23-28 of +0x308 passing mask 0xF9C2) key the group draw's associations by
     // row +0x7C (the regulation id when -1).
     const uint32_t period = u32(e, ro + 0x308) >> 23 & 0x3F;

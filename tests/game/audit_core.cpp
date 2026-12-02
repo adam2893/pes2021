@@ -807,7 +807,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   Snap prev_oct;    // 1 October snapshot of the previous season
   bool have_end = false;
   std::map<int, bool> cp_done;  // checkpoint key (year * 100 + id)
-  struct SeasonCounters { size_t played = 0, playoffs = 0, groups = 0, kos = 0, lists = 0, builds = 0, cwc = 0, fills = 0, released = 0, ko_draws = 0, steps = 0, exhibition = 0; } sc;
+  struct SeasonCounters { size_t played = 0, playoffs = 0, groups = 0, kos = 0, lists = 0, euro = 0, builds = 0, cwc = 0, fills = 0, released = 0, ko_draws = 0, steps = 0, exhibition = 0; } sc;
   std::set<int> first_regs;
   Snap dec, feb;
   bool have_dec = false;
@@ -868,7 +868,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     print_mstat("season end (model stand-in results; first season mixes dump results)", match_stats(w, j1 - 366, j1));
     emit_mstat(sp + ".league_like", match_stats(w, j1 - 366, j1));
     mput(sp + ".ctr.steps", sc.steps); mput(sp + ".ctr.matches_played", sc.played); mput(sp + ".ctr.playoffs", sc.playoffs); mput(sp + ".ctr.group_stages", sc.groups);
-    mput(sp + ".ctr.knockout_stages", sc.kos); mput(sp + ".ctr.ko_draws", sc.ko_draws); mput(sp + ".ctr.bracket_fills", sc.fills); mput(sp + ".ctr.next_lists", sc.lists);
+    mput(sp + ".ctr.knockout_stages", sc.kos); mput(sp + ".ctr.ko_draws", sc.ko_draws); mput(sp + ".ctr.bracket_fills", sc.fills); mput(sp + ".ctr.next_lists", sc.lists); mput(sp + ".ctr.euro_next_lists", sc.euro);
     mput(sp + ".ctr.continental_builds", sc.builds); mput(sp + ".ctr.cwc", sc.cwc); mput(sp + ".ctr.contracts_released", sc.released); mput(sp + ".ctr.exhibition_squads_filled", sc.exhibition);
     std::printf("[season end] counters this season: steps %zu, matches played %zu, playoffs %zu, group stages %zu, knockout stages %zu, ko draws %zu, bracket fills %zu, next lists %zu, continental builds %zu, cwc %zu, contracts released %zu\n",
                 sc.steps, sc.played, sc.playoffs, sc.groups, sc.kos, sc.ko_draws, sc.fills, sc.lists, sc.builds, sc.cwc, sc.released);
@@ -1068,7 +1068,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         }
         sc.played += r.matches_played; sc.playoffs += r.playoffs_created; sc.groups += r.group_stages_created; sc.kos += r.knockouts_created;
         sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released; sc.exhibition += r.exhibition_squads_filled;
-        sc.ko_draws += r.ko_draws;
+        sc.ko_draws += r.ko_draws; sc.euro += r.euro_lists_stored;
         // PES_AUDIT_OBJLOG=<file> (research, B7a step 6): one line per step with objective outcomes (MlOptions::objective_cycle).
         if (static const char* ol = std::getenv("PES_AUDIT_OBJLOG"); ol && *ol) {
           if (!S.objlog.is_open()) S.objlog.open(ol);

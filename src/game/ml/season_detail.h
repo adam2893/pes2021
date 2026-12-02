@@ -30,6 +30,8 @@ std::vector<int> fill_order(const World& w, const std::vector<int>& regs, bool c
 void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uint32_t>>& out, Xorshift128& rng, const std::map<uint32_t, int>* keys, bool calendar,
                 const std::map<int, std::vector<uint32_t>>* final_lists);
 std::vector<int> calendar_build_regs(const World& w, const MlTables& t);
+// The rules' new lists of `regs` before any draw (lists_for = derive_lists, then `given`, then draw_lists).
+std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables& t, const std::vector<int>& regs, std::vector<SlotTrace>* trace = nullptr);
 std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t, const std::vector<int>& regs, bool calendar, Xorshift128& rng,
                                                const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given, bool given_final = false,
                                                std::vector<SlotTrace>* trace = nullptr);

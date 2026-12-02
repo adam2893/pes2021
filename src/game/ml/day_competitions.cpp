@@ -891,18 +891,17 @@ void day_season_end_draw(DayCtx& c) {
   Xorshift128& rng = c.rng;
   auto block = [&](Block k, uint32_t item, auto&& body) { c.block(k, item, body); };
 
-  // Season-end draw on the day of calendar event 0x38 (probe 40 day 174): one Random_ShuffleTeams over 16 clubs
-  // right after the morale pass, the season chain's reg 2 shuffle. shortcut: the list is not known here, so only
-  // the draws are reproduced (Below(n), ..., Below(1) with n = reg 2's row +0x30A); upgrade with the season chain.
-  {
-    bool ev38 = false;
-    if (size_t(w.day) < w.events.size()) for (uint16_t ty : w.events[size_t(w.day)]) ev38 = ev38 || ty == 0x38;
-    if (ev38 && w.reg2_teams > 0)
-      block(Block::KnockoutDraw, 2, [&] {
-        std::vector<uint32_t> placeholder(size_t(w.reg2_teams));
-        for (size_t i = 0; i < placeholder.size(); ++i) placeholder[i] = uint32_t(i);
-        pes::competition::shuffle_teams(placeholder, rng);
-      });
+  // Next season's European lists (Competition_Season_EventDispatcher 0x14135EE70): on the day of reg 83's last round, once it has a
+  // leader or winner, BuildEuropeanNext derives regs 3, 2 and 5, draws reg 2 (one Random_ShuffleTeams, probe 40 day 174: 16 clubs right
+  // after the morale pass) and stores the three (row +0x234; probe 40 dump 14). The July build draws reg 2 again from this order.
+  int64_t last83 = -1;
+  for (const Match& m : w.matches) if (m.reg == 83) last83 = std::max(last83, day_number(m.date));
+  if (last83 >= 0 && last83 == day_number(w.date) && leader_or_winner(w, 83) != pes::competition::kInvalidTeamHandle) {
+    auto lists = european_next_lists(w, c.t);
+    if (auto it = lists.find(2); it != lists.end() && !it->second.empty())
+      block(Block::KnockoutDraw, 2, [&] { pes::competition::shuffle_teams(it->second, rng); });
+    for (auto& [r, l] : lists) w.next_entrants[r] = std::move(l);
+    ++c.R.euro_lists_stored;
   }
 }
 

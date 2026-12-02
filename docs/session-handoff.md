@@ -114,6 +114,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   reset at season events). **User approved the reconstruction direction 2026-12-02** (canonical World-owned statistics, shared update
   logic, ranking positions vs display order, multi-club h2h / rounding / fallback tests, save format + restart coverage, limitations
   kept explicit, `split_stage_e2e` back to the suite when it passes, gate diff + attribution before the baseline moves).
+  User additions 2026-12-02 (in the plan): forward-simulation lifecycle tests separate from the 594-table load+sort test
+  (allocation, match updates, split carry, season reset, 1 January purge, save/load); criterion 12 deferred with explicit
+  unsupported handling; find the aggregate tables' consumers before deferring them; bounded check of the gate flags / FUN_140AF9A50.
   **Next: implement `private-reference/b5/plan_standings.md` in order** (slots in World + load/save -> comparator + probe-77 table
   ctest -> lifecycle updates -> consumers -> gates diff). Tools in `private-reference/probe77/`
   (user decision (2)). Independent offline work meanwhile: C5/C7 (re-locate first).

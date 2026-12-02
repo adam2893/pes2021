@@ -85,7 +85,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   reg 155 in 2022 (unexplained). The +0x30C bits 8-11 flag varies between dumps. No code change; the runtime standings sort is not located.
   Tools: `b5/tie_fit.cpp`, `b5/live_table.cpp` (build: c++ -std=c++20 -Isrc/game -Isrc/engine -Isrc/platform <tool> src/platform/pc/editdata.cpp
   build-opt/libpes_game.a build-opt/libpes_engine.a).
-- Next session starts here: C8 (reg 2 season-end list, `day_competitions.cpp` event 0x38 shortcut), C14, C24, C27 (re-triage each first; family failures are 0).
+- C8 done on branch `b5-c8-pending` (5f9c54a), **awaiting user approval** (moves C13; gate diff `private-reference/b5/b5c8_gate_diff.md`,
+  plan `private-reference/b5/plan_c8.md`, FINDINGS "B5 C8"). Regs 3/2/5 stored on reg 83's final day (row +0x234, loaded), July build
+  redraws reg 2 from the stored order; probe 48 regs 2/3/5 exact. gates b5c8: ctest 113/113 + known failure, audit 0. After approval:
+  merge, set gates.sh default baseline to c14 (copy b5c8 files), then C14, C24, C27 (re-triage each first).
 
 ## 3. Next actions, in order
 
@@ -149,6 +152,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: none (C12 approved 2026-12-01). Next due at T7d option promotion, B3 wiring.
+- Pending user approvals: B5 C8 (`b5-c8-pending`, moves C13). Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

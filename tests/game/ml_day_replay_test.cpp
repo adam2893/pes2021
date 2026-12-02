@@ -641,6 +641,35 @@ int main() {
       }
     }
   }
+  {  // Next season's European lists (B5 C8): stored on day 174, reg 83's final (span 13, dump 13 -> 14); reg 2 drawn from the logged state.
+    const auto spans = parse_log(p40 + "run40.log", 0, 0);
+    const auto A = slurp(p40 + "edit40_13.bin"), B = slurp(p40 + "edit40_14.bin");
+    if (spans.size() < 13 || A.empty() || B.empty()) { std::printf("span 13 missing\n"); ++fails; }
+    else {
+      const Run r = replay(A, spans[12], tab, false, pes::platform::load_ml_date(B));
+      const auto game = pes::platform::load_ml_world(B).next_entrants;
+      // Floors: places that differ. Reg 2 and reg 5 carry the known slot misses (FINDINGS 2026-11-18 probe 47: 5191 / 1195 swapped
+      // between regs 2 and 5, reg 115's tie order; 2067 for 1208); every other place is equal, so reg 2's shuffle reproduces.
+      for (const auto& [reg, floor] : {std::pair{3, 0}, std::pair{2, 1}, std::pair{5, 2}}) {
+        const auto g = game.find(reg), m = r.world.next_entrants.find(reg);
+        size_t diff = 0;
+        if (g != game.end() && m != r.world.next_entrants.end() && g->second.size() == m->second.size())
+          for (size_t i = 0; i < g->second.size(); ++i) diff += g->second[i] != m->second[i];
+        else diff = SIZE_MAX;
+        const bool eq = diff <= size_t(floor);
+        std::printf("stored next list reg %d after span 13: game %zu model %zu, %zu places differ (floor %d)\n", reg, g == game.end() ? 0 : g->second.size(),
+                    m == r.world.next_entrants.end() ? 0 : m->second.size(), diff, floor);
+        if (diff && g != game.end() && m != r.world.next_entrants.end()) {
+          std::printf("  game ");
+          for (uint32_t h : g->second) std::printf(" %u", h >> 14);
+          std::printf("\n  model");
+          for (uint32_t h : m->second) std::printf(" %u", h >> 14);
+          std::printf("\n");
+        }
+        CHECK(eq);
+      }
+    }
+  }
   CHECK(a.stop_ok == a.stop_n && b.stop_ok == b.stop_n);
   // Regression floors (2026-11-07): every condition level, the fatigue-injury rolls except the two spans that start
   // right after a user match, and the user-club sims fixed by the stored-XI scorer lists.

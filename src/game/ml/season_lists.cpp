@@ -134,9 +134,7 @@ std::vector<int> calendar_build_regs(const World& w, const MlTables& t) {
   return regs;
 }
 
-std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t, const std::vector<int>& regs, bool calendar, Xorshift128& rng,
-                                               const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given, bool given_final,
-                                               std::vector<SlotTrace>* trace) {
+std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables& t, const std::vector<int>& regs, std::vector<SlotTrace>* trace) {
   std::map<int, std::vector<uint32_t>> out;
   auto in_set = [&](int r) { return std::find(regs.begin(), regs.end(), r) != regs.end(); };
 
@@ -281,12 +279,27 @@ std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t
     out[2] = l2;
     out[5] = l5;
   }
+  return out;
+}
 
+std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t, const std::vector<int>& regs, bool calendar, Xorshift128& rng,
+                                               const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given, bool given_final,
+                                               std::vector<SlotTrace>* trace) {
+  auto out = derive_lists(w, t, regs, trace);
   for (const auto& [id, l] : given) out[id] = l;
   draw_lists(w, t, out, rng, keys, calendar, given_final ? &given : nullptr);
   return out;
 }
 }  // namespace season_detail
+
+std::map<int, std::vector<uint32_t>> european_next_lists(const World& w, const MlTables& t) {
+  std::vector<int> regs;
+  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  auto all = derive_lists(w, t, regs, nullptr);
+  std::map<int, std::vector<uint32_t>> out;
+  for (int r : {3, 2, 5}) if (const auto it = all.find(r); it != all.end()) out[r] = it->second;
+  return out;
+}
 
 std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
                                                   const std::map<int, std::vector<uint32_t>>& given, std::vector<SlotTrace>* trace) {

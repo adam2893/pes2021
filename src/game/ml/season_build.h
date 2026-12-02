@@ -47,6 +47,9 @@ struct SeasonBuildReport {
 std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, pes::competition::Xorshift128& rng,
                                                   const std::map<uint32_t, int>* keys = nullptr,
                                                   const std::map<int, std::vector<uint32_t>>& given = {}, std::vector<SlotTrace>* trace = nullptr);
+// Competition_Season_BuildEuropeanNext (0x141364240) -> Competition_NextList_BuildByKind types 0, 1, 2: next season's regs 3, 2 and 5
+// by the slot rules above, as they stand today, undrawn (the caller draws reg 2 and stores the lists; day_season_end_draw).
+std::map<int, std::vector<uint32_t>> european_next_lists(const World& w, const MlTables& t);
 
 // Team_GetRatingValue type 6 of one team: the best-11 average of its player ratings (40..99), players flagged to retire left out.
 int team_rating_value(const World& w, const MlTables& t, const Team& tm);

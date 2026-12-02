@@ -71,7 +71,15 @@ SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng
                                    const std::map<int, std::vector<uint32_t>>& given) {
   std::vector<int> regs;
   for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
-  return build_regs(w, t, regs, false, 0, rng, keys, given);
+  // The lists stored on the reg 83 final day (regs 3, 2, 5; reg 7's holders) are this build's input: Competition_NextList_Redraw
+  // (0x1413564C0) draws reg 2 again from its stored order (probe 48: the build's input order equals dump 5's stored list) and the
+  // fill makes them live; no stored list is left after the switch (probe 48 dump 6). A caller's `given` list takes precedence.
+  std::map<int, std::vector<uint32_t>> in = given;
+  for (int r : {7, 3, 2, 5})
+    if (const auto it = w.next_entrants.find(r); it != w.next_entrants.end() && !in.count(r)) in[r] = it->second;
+  const auto R = build_regs(w, t, regs, false, 0, rng, keys, in);
+  w.next_entrants.clear();
+  return R;
 }
 
 SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, Xorshift128& rng, const std::map<uint32_t, int>* keys,

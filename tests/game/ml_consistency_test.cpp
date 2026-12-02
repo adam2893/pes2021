@@ -1183,11 +1183,12 @@ int main() {
     le("build_lists_wrong", 22, 42, 2); le("build_lists_wrong", 11, 47, 1);
     // Probe 48 (the same switch with every draw logged): the draws of the build (user league, cups, qualifiers, kick-offs, venues) run in the
     // game's order. With the game's lists for regs 2, 5 and 91 (the rules do not reproduce them yet) the generator ends in the logged state at
-    // draw 161,406 and all records of the world equal the game's. With the derived lists only regs 2, 5 and 91 differ in order or clubs, so
-    // 17 of 6,333 records differ in sides (the 16 children of reg 2 and the one of reg 91; the 11 inexact lists are regs 2, 5, 91 and 8 children
-    // of reg 2); the cup sort's team keys use the game's squads of that step.
+    // draw 161,406 and all records of the world equal the game's. Without given lists the build takes regs 3, 2 and 5 from the lists dump 5
+    // stored on the reg 83 final day (B5 C8) and draws reg 2 again: regs 2, 3 and 5 are the game's in order, so 1 of 6,333 records differs
+    // in sides (reg 91's); the 9 inexact lists are reg 91 and the 8 tie children of reg 2 (the game keeps a list on each child, the model
+    // only the records). The cup sort's team keys use the game's squads of that step.
     eq("build_given_end_state", 48, -1); eq("build_given_records_differ", 48, -1);
-    le("build_lists_inexact", 11, 48, 1); le("build_sides_wrong", 17, 48, 1);
+    le("build_lists_inexact", 9, 48, 1); le("build_sides_wrong", 1, 48, 1);
   }
   if (std::getenv("PES_DRIFT"))
     for (auto& [k, s] : g_stat) std::printf("%-22s pairs %2d equal %2d mismatches %ld  %s\n", k.c_str(), s.pairs, s.equal, s.total, s.first.c_str());

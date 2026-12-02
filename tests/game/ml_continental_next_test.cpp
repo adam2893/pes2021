@@ -1,7 +1,9 @@
 // Next season's Libertadores and AFC entrant lists (src/game/ml/continental_next.cpp) against probe 45's captured
-// SetEntrants / DrawByRegulation inputs. The worlds are the dumps at the start of the step the game builds the lists in
-// (edit45_9: 5 December, AFC; edit45_13, the next dump after the Libertadores step of 12 December: the step plays that
-// day's Colombian cup final, which the game saw when it built the lists. None of the lists reads the flags, which change).
+// SetEntrants / DrawByRegulation inputs. The worlds are the dumps after the step the game builds the lists in, because the
+// build follows that day's matches (edit45_10, after the AFC step of 5 December: the last rounds of regs 52, 120 and 162 are
+// dated 5 December, and the game's list is their final tables; edit45_13, the next dump after the Libertadores step of
+// 12 December: the step plays that day's Colombian cup final, which the game saw when it built the lists. None of the lists
+// reads the flags, which change).
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -42,7 +44,7 @@ int main() {
   const std::string dir = std::string(priv) + "/probe45/";
   const auto d9 = slurp(dir + "edit45_9.bin"), d12 = slurp(dir + "edit45_13.bin"), d10 = slurp(dir + "edit45_10.bin");
   const auto ev = read_probe45_log(dir + "run45.log");
-  if (d9.empty() || d12.empty() || ev.empty()) { std::printf("probe 45 capture missing: skipped\n"); return 77; }
+  if (d9.empty() || d10.empty() || d12.empty() || ev.empty()) { std::printf("probe 45 capture missing: skipped\n"); return 77; }
   const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   CHECK(tab.complete());
 
@@ -50,17 +52,17 @@ int main() {
   {
     const auto* dr = find(ev, "DR", 15, 12, 5);
     CHECK(dr && dr->list.size() == 32);
-    const auto w = pes::platform::load_ml_world(d9);
+    const auto w = pes::platform::load_ml_world(d10);
     const auto got = pes::ml::next_afc(w, tab);
     std::printf("AFC 5 Dec: %zu clubs, %zu of 32 in the game's order, sets %s\n", got.size(), dr ? same_positions(got, dr->list) : 0,
                 dr && std::set<uint32_t>(got.begin(), got.end()) == std::set<uint32_t>(dr->list.begin(), dr->list.end()) ? "equal" : "differ");
     CHECK(dr && got == dr->list);
   }
-  // The same rule on the dump after the AFC step (the day's matches played): the AFC set must not change.
+  // The dump before the AFC step (one round of regs 52, 120 and 162 unplayed: their live lists serve) for comparison only.
   {
     const auto* dr = find(ev, "DR", 15, 12, 5);
-    const auto got = pes::ml::next_afc(pes::platform::load_ml_world(d10), tab);
-    std::printf("AFC from the dump after the step: %zu of 32 in order\n", dr ? same_positions(got, dr->list) : 0);
+    const auto got = pes::ml::next_afc(pes::platform::load_ml_world(d9), tab);
+    std::printf("AFC from the dump before the step (information): %zu of 32 in order\n", dr ? same_positions(got, dr->list) : 0);
   }
   // Libertadores: DrawByRegulation(8) on 12 December (8 clubs, in order); reg 9's 28 stored clubs seen by SetEntrants on 31 December.
   {

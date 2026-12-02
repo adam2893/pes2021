@@ -17,13 +17,16 @@ int area_of(const World& w, int reg) { const auto* r = reg_of(w, reg); return r 
 int period_of(const World& w, int reg) { const auto* r = reg_of(w, reg); return r ? pes::ml::period_of(*r) : -1; }
 int conf_of(const World& w, int reg) { const auto* r = reg_of(w, reg); return r ? pes::ml::conf_of(*r) : -1; }
 
-// Clubs of a league regulation, best first. Period 6 (the year's aggregate, regs 51 and 119) has no matches of its own:
-// its table is that of its period-7 and 8 regulations of the same area. shortcut: a league with fewer than half its
-// matches played gives its live team list in stored order (Argentina in December 2021: 48 of 276 played). The game
-// branches on FUN_141546c70 (competition complete) between the final table (FUN_141356ba0) and the entrant list
-// (Competition_NextList_Helper57470, which sorts by club rank within entry-key tiers). Replacing the half rule by
-// "incomplete" or by club rank each broke probe 45's AFC or reg 9 list, so the fitted rule stays until the entrant
-// path (FUN_141352830 callees FUN_141354510 / FUN_141553890) is read.
+// Clubs of a league regulation, best first, as Competition_NextList_FinalTablePicks (0x141356BA0) reads them. SlotPicks (0x1413561F0,
+// read 2026-12-02) sends a league there when it is complete (Competition_Regulation_IsComplete) or has a runtime result record
+// (Competition_Regulation_Flag90750); only a league with neither takes Helper57470's entry-key and club-rank order (creation).
+//  * complete: the final table. Period 6 (the year's aggregate, regs 51 and 119) has no matches of its own: its table is that of its
+//    period-7 and 8 regulations of the same area.
+//  * not complete: the live team list in stored order (probe 45, 12 December 2021: Argentina's reg 30, 60 of 276 played, gives
+//    138 1239 139 5046 1241 to reg 9 and 1929 to reg 8, the first six of its live list; neither its current table nor Helper57470's
+//    tiered rank order gives them).
+// shortcut: every in-season league is taken to hold a runtime record (Flag90750 set), so the Helper57470 branch is not modelled here.
+// Upgrade when a capture shows an unfinished league without one (a league whose season has not started at a December build).
 std::vector<uint32_t> league_order(const World& w, int reg) {
   std::vector<int> regs{reg};
   if (period_of(w, reg) == 6)
@@ -37,7 +40,7 @@ std::vector<uint32_t> league_order(const World& w, int reg) {
     if ((m.played || m.recorded) && m.home != kInv && m.away != kInv) pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
   }
   if (total == 0) return {};
-  if (pm.size() * 2 < total) {
+  if (!regulation_complete(w, reg).value_or(false)) {
     const auto it = w.reg_teams.find(reg);
     return it == w.reg_teams.end() ? std::vector<uint32_t>{} : it->second;
   }
@@ -76,7 +79,11 @@ int area_league(const World& w, int reg, bool split) {
 //  * after the country's rows, its count is filled by the first free clubs of its league's table.
 // The game only walks the countries of its leagues, so rows of a regulation whose area has no league (the holders, regs 4 and 6)
 // are not slot rows. A cup that is not finished has no winner yet (Copa Argentina's final is on 3 January): its row is served
-// last by the league's next free place (guess, fitted; the game's incomplete-league branch Helper57470 is not read).
+// last by the league's next free place (guess, fitted). Read 2026-12-02: the row's club is Competition_Team_AtPosition(cup, 0) =
+// Competition_Regulation_GetKnockoutWinnerTeam (0x14151B2E0: the round-0x35 record's side whose TieOutcome is 0), and PickRows
+// (0x1413B7B50) adds nothing for an invalid club. With the ported outcome (an unplayed record decides nothing) Copa Argentina's
+// unplayed final (138 v 139, 3 January) would give Argentina four clubs; the game gives five (probe 45). The missing step (the
+// outcome of an unplayed final, or another count source) is VM capture queue item 14.
 std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::set<uint32_t>& taken,
                             const std::map<int, std::vector<uint32_t>>* orders = nullptr, std::vector<SlotTrace>* trace = nullptr) {
   std::vector<Pick> out;

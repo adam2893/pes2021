@@ -897,6 +897,7 @@ function	Competition_Regulation_GetTeams	0x1415194d0	0x1415194d0	48 89 5C 24 08 
 function	Team_GetRatingValue	0x141519780	0x141519780	40 53 55 56 48 81 EC C0 01 00 00 48 8B 05 ?? ?? ?? ??
 function	Team_IsCpuControlled	0x14151ad90	0x14151ad90	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 13 48 8B 48 48 E8 ?? ?? ?? ?? 0F B6 80 1D 04 00 00
 function	ML_UserClub_NextMatch	0x14151adc0	0x14151adc0	40 53 56 41 54 41 55 41 56 41 57 48 83 EC 38
+function	Competition_MatchRecord_KnockoutWinnerSide	0x14151b230	0x14151b230	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 48 8B D9 48 8B CF 48 8D 54 24 40 45 33 C0 E8 ?? ?? ?? ?? 41 B0 01 48 8B CF 8B 10 E8 ?? ?? ?? ?? 48 8B CF 85 C0
 function	Player_IsClubIcon	0x14151c000	0x14151c000	40 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 89 6C 24 70 48 89 74 24 78 4C 8B FA
 function	MatchTie_ExtraTimeAwayGoals	0x14151c240	0x144adc450	48 89 5C 24 08 57 48 83 EC 20 89 CB
 function	NationalSquad_UserPlayerUnavailable	0x14151c710	0x14151c710	48 83 EC 28 E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 83 F8 0A 74 ??
@@ -1188,6 +1189,7 @@ site	ML_DayStep_Outer@FanCounter	0x141300d72	0x141300d72	41 89 87 80 8B 79 01 0F
 site	ML_DayStep_Outer@ObjectivesTierSet_New	0x141300f5f	0x141300f5f	E8 ?? ?? ?? ?? 48 8B D8 48 8B C8 E8 ?? ?? ?? ?? 48 85 DB 0F 84 ?? ?? ?? ??
 site	ML_DayStep_Outer@MonthMask0xA50_b	0x1413012af	0x1413012af	50 0A 00 00 41 BA FF 00 00 00 0F 1F 80 00 00 00 00
 site	ML_DayDriver@MLObjectives_Event19	0x141305448	0x141305448	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 1C 20 00 00 00
+site	ML_DayDriver@DailyCompetitionStepReturn	0x1413056a5	0x1413056a5	48 85 DB 74 ?? C7 45 60 20 00 00 00
 site	ML_DayDriver@ManagerStreaksReset	0x1413061af	0x1413061af	41 81 A7 84 57 7B 01 00 00 00 FF 41 81 A7 88 57 7B 01 FF FF 00 F0
 site	ML_DayDriver_ClearStatusFlag	0x14130688c	0x14130688c	41 C6 87 0D 95 78 01 00 49 8B CC E8 ?? ?? ?? ??
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??

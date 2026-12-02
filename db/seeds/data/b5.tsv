@@ -1,2 +1,3 @@
 0x14158b70a	site	Competition_Standings_Get@JmpStandingsRows	probable	no	jmp to 0x1414FF0C0 (pe_dis --callers 2026-12-02)
 0x14158b72a	site	Competition_Runtime_StandingsTable@JmpStandingsRows	probable	no	jmp to 0x1414FF0C0 (pe_dis --callers 2026-12-02)
+0x1413056a5	site	ML_DayDriver@DailyCompetitionStepReturn	probable	no	return of the ML_DailyCompetitionStep call in ML_DayDriver; on probe 45 the 5 December DrawByRegulation(15) stack passes it, without MatchSim_RunDay (C28 AFC build order, 2026-12-02)

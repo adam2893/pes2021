@@ -660,4 +660,42 @@ bool create_table_playoff(World& w, const MlTables& t, int league, int po, Xorsh
   return undated == 0;
 }
 
+// Competition_Playoff_BuildSplit (0x141343D70), reached from Competition_Season_ProgressionSwitch (0x141345CC0) for regulations 134..136, 147,
+// 148, 152..156, 172 and 175 when the finished regulation's period (+0x308 >> 23 & 0x3F) is 12. The phase's standings rows in order are dealt
+// to Competition_Regulation_ChildrenByPeriod's list (0x1414CEE10: the regulations of the phase's area, +0x30C >> 7 & 0x3F, in regulation
+// table order, those of period 13 first, then 14, then 15); each child takes the next +0x30C & 0x7F clubs, a child left without a club is not
+// filed, and the children are queued from a std::map, so they are filed in ascending regulation id (SetEntrantsAndQueue, RegisterAll).
+// Read 2026-12-02 (private-reference/b5); probable, checked on probe 46 (156 / 172) and probe 51 (148 / 175) by split_stage_test.
+// Not ported: a child that still holds records (the captures show none on the split day; nothing is filed then).
+std::vector<int> create_split_stage(World& w, const MlTables& t, int league, Xorshift128& rng) {
+  static constexpr int kSplitCases[] = {134, 135, 136, 147, 148, 152, 153, 154, 155, 156, 172, 175};
+  const auto own = w.reg_words.find(league);
+  if (own == w.reg_words.end() || std::find(std::begin(kSplitCases), std::end(kSplitCases), league) == std::end(kSplitCases) ||
+      (own->second.w308 >> 23 & 0x3F) != 12)
+    return {};
+  const uint32_t area = own->second.w30c >> 7 & 0x3F;
+  std::vector<int> children;
+  for (uint32_t period : {13u, 14u, 15u})
+    for (const auto& [reg, row] : w.regs) {
+      const auto rw = w.reg_words.find(reg);
+      if (rw != w.reg_words.end() && (rw->second.w30c >> 7 & 0x3F) == area && (rw->second.w308 >> 23 & 0x3F) == period) children.push_back(reg);
+    }
+  const auto table = reg_table(w, league);
+  std::map<int, std::vector<uint32_t>> lists;
+  size_t next = 0;
+  for (int child : children) {
+    if (next >= table.size()) break;
+    const uint32_t n = w.reg_words.at(child).w30c & 0x7F;
+    for (uint32_t k = 0; k < n && next < table.size(); ++k) lists[child].push_back(table[next++].team);
+  }
+  for (const auto& [child, list] : lists)
+    for (const Match& m : w.matches) if (m.reg == child) return {};
+  std::vector<int> filed;
+  for (const auto& [child, list] : lists) {
+    refile_regulation(w, t, child, list, rng, true, nullptr, int(w.date & 0xFFFF));
+    filed.push_back(child);
+  }
+  return filed;
+}
+
 }  // namespace pes::ml

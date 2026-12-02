@@ -179,6 +179,21 @@ void day_playoffs(DayCtx& c) {
     R.playoffs_created += made;
   }
 
+  // The split leagues' second phases (ProgressionSwitch's split cases -> Competition_Playoff_BuildSplit, see create_split_stage): on the day the
+  // period-12 phase plays its last match (OnRegulationFinished runs for the regulations with a match today), in regulation table order.
+  for (const auto& [league, row_n] : w.regs) {
+    if (const auto rw = w.reg_words.find(league); rw == w.reg_words.end() || (rw->second.w308 >> 23 & 0x3F) != 12) continue;
+    bool any = false, all = true, today_last = false;
+    for (const Match& m : w.matches) {
+      if (m.reg != league) continue;
+      any = true;
+      all = all && (m.played || m.recorded);
+      today_last = today_last || (m.played && m.date == w.date);
+    }
+    if (!any || !all || !today_last) continue;
+    block(Block::Filing, uint32_t(league), [&] { R.split_stages_created += create_split_stage(w, t, league, rng).size(); });
+  }
+
   // Italy's second division (case 0x52 -> Competition_Playoff_BuildItaly -> reg 85): see create_italy_playoff. probe 40:
   // reg 82's table has an 11 point gap between 3rd (70) and 4th (59), so the game files nothing (no reg 85 record in
   // any dump).

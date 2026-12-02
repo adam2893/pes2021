@@ -511,6 +511,7 @@ struct DayReport {
   size_t ko_draws = 0;                   // in-season knockout draws (next round filled)
   size_t playoffs_created = 0;           // promotion playoffs filed (regs 83, 84)
   size_t euro_playoffs_created = 0;      // period-23 European play-offs filed (regs 151, 159)
+  size_t split_stages_created = 0;       // split leagues' second-phase regulations filed (BuildSplit: 148 / 175, 156 / 172, 135 / 136)
   size_t italy_playoff_entrants = 0;     // reg 85 entrants chosen (its bracket is filed too when the tables are present)
   size_t group_stages_created = 0;       // CL / EL group stages filed (regs 3, 5)
   size_t knockouts_created = 0;          // CL / EL knockout stages filed after the groups (regs 4, 6)
@@ -679,6 +680,10 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
+// The split leagues' second phases (Competition_Playoff_BuildSplit, ProgressionSwitch's split cases), filed when the period-12 phase `league`
+// has finished: its final table in order is dealt to the same-area regulations of period 13, then 14, then 15, each taking its +0x30C & 0x7F
+// clubs. Returns the regulations filed (ascending id), empty when nothing is filed.
+std::vector<int> create_split_stage(World& w, const MlTables& t, int league, pes::competition::Xorshift128& rng);
 // One day of the winter window, 2 to 31 January (probe 51: the window is daily; 2 January first resets the winter leavers). Returns the number of deals.
 // agent_issues non-null (MlOptions::agent_transfers): the CPU agents' day (scout::run_agents_day) instead of the model's deals; the
 // winter leavers' reset of 2 January runs either way. Returns the deals executed.

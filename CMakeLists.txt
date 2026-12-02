@@ -536,6 +536,12 @@ target_include_directories(season_run_test PRIVATE src/platform tests/game)
 target_link_libraries(season_run_test PRIVATE pes_game pes_engine)
 add_test(NAME season_run COMMAND season_run_test)
 set_tests_properties(season_run PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 3000)
+# B5 C1: the split leagues' second phases (create_split_stage) against probes 46 and 51 (skips without PES_DATA / PES_PRIVATE).
+add_executable(split_stage_test tests/game/split_stage_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
+target_include_directories(split_stage_test PRIVATE src/platform)
+target_link_libraries(split_stage_test PRIVATE pes_game pes_engine)
+add_test(NAME split_stage COMMAND split_stage_test)
+set_tests_properties(split_stage PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
 
 # Labels (ctest -L): unit = runs in full without the game install (some compare with game-derived logs committed under tests/);
 # game = needs PES_DATA / PES_PRIVATE and reports Skipped (77) without them; audit = long report runs; naming = FINDINGS name coverage.

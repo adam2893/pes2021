@@ -15,7 +15,11 @@
 //  6. Save and load (src/game/ml/world_save.h): the run of 2 with the second generator on (the audit's seed), split at 15 May 2021 (mid
 //     season) and 20 July 2021 (inside the summer window). At each split the world and both generators go through save_world / load_world;
 //     the same split run continued in memory is the reference. At each split and at 1 October the two saves are byte-identical (every World
-//     field and both generators, not only the hashed ones).
+//     field and both generators, not only the hashed ones). These are session snapshots (world_save.h).
+//  7. Career save (restart path): at 15 May 2021 the world goes through save_career / load_world; the host seeds a fresh generator (fixed
+//     seed) and the second generator from the audit's seed, as at a boot. The reference is the in-memory world with the same process-lifetime
+//     state reset (objective_latch 0, renewal table unset, agents' layers unbuilt) and the same generators. Both run to 1 October 2021 and end
+//     byte-identical (session snapshots compared): the career kind carries every persistent field.
 // Skips (77) without PES_DATA / PES_PRIVATE or without the start dump.
 #include <algorithm>
 #include <cstdio>
@@ -215,18 +219,45 @@ int main() {
       run_until(wr, tab, rr, until, o6);
       o6.alt_random = &alt_ld;
       run_until(wl, tab, rl, until, o6);
-      const std::vector<uint8_t> ref = save_world(wr, rr, &alt_ref), got = save_world(wl, rl, &alt_ld);
+      const std::vector<uint8_t> ref = save_session(wr, rr, &alt_ref), got = save_session(wl, rl, &alt_ld);
       CHECK(ref == got, "at %08x the loaded run's save differs from the in-memory run's (%zu / %zu bytes)", until, ref.size(), got.size());
       bytes = got.size();
       if (until == oct21) break;
       WorldSave ld = load_world(got);
       wl = std::move(ld.world);
-      rl = ld.rng;
+      CHECK(ld.kind == SaveKind::SessionSnapshot && ld.rng.has_value(), "not a session snapshot");
+      if (ld.rng) rl = *ld.rng;
       CHECK(ld.alt.has_value(), "the second generator was not saved");
       if (ld.alt) alt_ld = *ld.alt;
     }
     CHECK(wl.date == oct21, "save and load: end %08x", wl.date);
     std::printf("save and load at 15 May and 20 July: equal to the in-memory run at both splits and 1 October (save %zu bytes)\n", bytes);
+  }
+  {  // 7. career save at 15 May, restart with fresh generators
+    MlOptions o7 = opt;
+    World w = start;
+    Xorshift128 r = seed;
+    pes::competition::XorshiftAlt alt0 = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
+    o7.alt_random = &alt0;
+    run_until(w, tab, r, make_date(2021, 5, 15), o7);
+    WorldSave ld = load_world(save_career(w));
+    CHECK(ld.kind == SaveKind::Career && !ld.rng && !ld.alt, "career save carried process state");
+    World ref = w;  // the same restart applied in memory
+    ref.objective_latch = {};
+    ref.renew_thr = {};
+    ref.renew_thr_set = false;
+    ref.agents.layers = {};
+    ref.agents.layers_built = false;
+    Xorshift128 boot;
+    boot.s = {0x0BADC0DEu, 362436069u, 521288629u, 88675123u};
+    Xorshift128 r_ref = boot, r_ld = boot;
+    pes::competition::XorshiftAlt a_ref = pes::competition::XorshiftAlt::from_seed(0x2F3D2), a_ld = a_ref;
+    o7.alt_random = &a_ref;
+    run_until(ref, tab, r_ref, oct21, o7);
+    o7.alt_random = &a_ld;
+    run_until(ld.world, tab, r_ld, oct21, o7);
+    CHECK(save_session(ref, r_ref, &a_ref) == save_session(ld.world, r_ld, &a_ld), "career load and in-memory restart end in different states");
+    std::printf("career save at 15 May, restart with fresh generators: equal to the in-memory restart at 1 October\n");
   }
   std::puts(fails ? "FAILED" : "season_run ok");
   return fails ? 1 : 0;

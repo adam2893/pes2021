@@ -1,0 +1,2 @@
+0x14158b70a	site	Competition_Standings_Get@JmpStandingsRows	probable	no	jmp to 0x1414FF0C0 (pe_dis --callers 2026-12-02)
+0x14158b72a	site	Competition_Runtime_StandingsTable@JmpStandingsRows	probable	no	jmp to 0x1414FF0C0 (pe_dis --callers 2026-12-02)

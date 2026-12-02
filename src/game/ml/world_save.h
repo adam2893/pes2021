@@ -1,13 +1,23 @@
-// The host's Master League save (Gate E; engineering audit 2026-12-01 item 1): every field of a pes::ml::World plus the generator states, so
-// a loaded career continues exactly as the saved one would have (tests/game/season_run_test.cpp criterion 6). Our own format, versioned; not
-// the game's save file.
+// The host's Master League save state (Gate E; engineering audit 2026-12-01 item 1). Our own format, versioned; not the game's save file.
 //
-// Session state: the World also holds state the game keeps in the process, not in its save (World::objective_latch, renew_thr, agents) and
-// the second generator is the game's clock-seeded process object. All of it is saved, so loading resumes the session as it was. What the game
-// does after an executable restart (latch zeroed, the second generator reseeded) is not modelled by this format.
+// Two kinds, because the original game keeps some state for the life of the process, not in its save:
+//  - SaveKind::Career: the persistent career state only (the World's EditData-equivalent fields). Left out, as the game leaves them out:
+//    the main generator (Random_Xorshift128_Init, clock-seeded once at boot, FINDINGS 2026-11-04), the second generator (clock-seeded at
+//    boot), World::objective_latch (0 at executable start), the renewal threshold table (renew_thr / renew_thr_set, filled by the first call
+//    of a process), and the agents' search layers (heap state; what the game does with them on a load is not read). Loading gives those the
+//    values of a fresh process where known (latch 0, table unset); the generators are not provided (WorldSave::rng empty), so the host seeds
+//    them as at boot by its own policy; the layers come back unbuilt and the first window day builds them (scout::run_agents_day's
+//    documented shortcut, not the game's load behaviour). This is the normal career save and the application-restart path.
+//  - SaveKind::SessionSnapshot: everything, process-lifetime state and both generator states included. Loading resumes the same process
+//    exactly (deterministic continuation, season_run_test criterion 6); for tests, replay and in-process checkpoints, not a career save.
 //
-// Layout: "PESMLSAV", u32 version, payload, u64 FNV-1a of the payload. The payload holds every field in declaration order; integers are
-// little-endian at their declared width, bools one byte (0 / 1), container sizes u64. Portable: no platform types, no struct images.
+// Not done (open before playable Master League acceptance): file I/O and the host's save / load commands, restart semantics beyond the items
+// above (the agents' layers on a game load, the host's boot seeding policy), and migration between format versions (an older version is
+// refused, not converted).
+//
+// Layout: "PESMLSAV", u32 version, then the checksummed payload: u8 kind, the fields, u64 FNV-1a of the payload. Every field is written
+// explicitly, byte by byte, little-endian at its declared width; bools one byte (0 / 1), container sizes u64. No struct images, padding or
+// host byte order.
 #pragma once
 #include <cstdint>
 #include <optional>
@@ -19,18 +29,22 @@
 
 namespace pes::ml {
 
-inline constexpr uint32_t kWorldSaveVersion = 1;
+inline constexpr uint32_t kWorldSaveVersion = 2;  // 2: save kinds (1 was the snapshot only, refused)
+
+enum class SaveKind : uint8_t { Career = 1, SessionSnapshot = 2 };
 
 struct WorldSave {
   World world;
-  pes::competition::Xorshift128 rng;                 // `trace` is not saved: null after a load
-  std::optional<pes::competition::XorshiftAlt> alt;  // MlOptions::alt_random's state; empty = the host ran without one
+  std::optional<pes::competition::Xorshift128> rng;  // session snapshots only (`trace` is not saved: null after a load)
+  std::optional<pes::competition::XorshiftAlt> alt;  // session snapshots taken with MlOptions::alt_random set
+  SaveKind kind = SaveKind::Career;
 };
 
-std::vector<uint8_t> save_world(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt* alt);
+std::vector<uint8_t> save_career(const World& w);
+std::vector<uint8_t> save_session(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt* alt);
 
-// Throws std::runtime_error on anything but a complete save of this version: bad magic, other version, checksum mismatch, truncation,
-// trailing bytes, a bool other than 0 / 1 or a duplicate map key.
+// Throws std::runtime_error on anything but a complete save of this version: bad magic, other version, unknown kind, checksum mismatch,
+// truncation, trailing bytes, a bool other than 0 / 1 or a duplicate map key.
 WorldSave load_world(const std::vector<uint8_t>& bytes);
 
 }  // namespace pes::ml

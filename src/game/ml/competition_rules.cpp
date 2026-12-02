@@ -667,7 +667,7 @@ bool create_table_playoff(World& w, const MlTables& t, int league, int po, Xorsh
 // filed, and the children are queued from a std::map, so they are filed in ascending regulation id (SetEntrantsAndQueue, RegisterAll).
 // Read 2026-12-02 (private-reference/b5); probable, checked on probe 46 (156 / 172) and probe 51 (148 / 175) by split_stage_test.
 // Not ported: a child that still holds records (the captures show none on the split day; nothing is filed then).
-std::vector<int> create_split_stage(World& w, const MlTables& t, int league, Xorshift128& rng) {
+std::map<int, std::vector<uint32_t>> split_stage_lists(const World& w, int league, const std::vector<uint32_t>& standings) {
   static constexpr int kSplitCases[] = {134, 135, 136, 147, 148, 152, 153, 154, 155, 156, 172, 175};
   const auto own = w.reg_words.find(league);
   if (own == w.reg_words.end() || std::find(std::begin(kSplitCases), std::end(kSplitCases), league) == std::end(kSplitCases) ||
@@ -680,14 +680,17 @@ std::vector<int> create_split_stage(World& w, const MlTables& t, int league, Xor
       const auto rw = w.reg_words.find(reg);
       if (rw != w.reg_words.end() && (rw->second.w30c >> 7 & 0x3F) == area && (rw->second.w308 >> 23 & 0x3F) == period) children.push_back(reg);
     }
-  const auto table = reg_table(w, league);
   std::map<int, std::vector<uint32_t>> lists;
   size_t next = 0;
   for (int child : children) {
-    if (next >= table.size()) break;
+    if (next >= standings.size()) break;
     const uint32_t n = w.reg_words.at(child).w30c & 0x7F;
-    for (uint32_t k = 0; k < n && next < table.size(); ++k) lists[child].push_back(table[next++].team);
+    for (uint32_t k = 0; k < n && next < standings.size(); ++k) lists[child].push_back(standings[next++]);
   }
+  return lists;
+}
+
+std::vector<int> file_split_stage(World& w, const MlTables& t, const std::map<int, std::vector<uint32_t>>& lists, Xorshift128& rng) {
   for (const auto& [child, list] : lists)
     for (const Match& m : w.matches) if (m.reg == child) return {};
   std::vector<int> filed;
@@ -696,6 +699,13 @@ std::vector<int> create_split_stage(World& w, const MlTables& t, int league, Xor
     filed.push_back(child);
   }
   return filed;
+}
+
+std::vector<int> create_split_stage(World& w, const MlTables& t, int league, Xorshift128& rng) {
+  // The game reads its live standings (Competition_Standings_Get); the port's are reg_table's (see the tie-break note in ml_day.h).
+  std::vector<uint32_t> standings;
+  for (const auto& row : reg_table(w, league)) standings.push_back(row.team);
+  return file_split_stage(w, t, split_stage_lists(w, league, standings), rng);
 }
 
 }  // namespace pes::ml

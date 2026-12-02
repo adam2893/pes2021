@@ -61,18 +61,21 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 
 - `run_audit()`: every run-scoped audit global and function static is in `AuditRunState` (audit_core.cpp), reset on entry. `audit_entry`
   now calls it twice in one process: metrics and state files equal.
-- Host save format `src/game/ml/world_save.{h,cpp}` (v1): every World field + Xorshift128 + XorshiftAlt; one field list per struct for both
-  directions; fails closed (magic, version, FNV-1a checksum, truncation, trailing bytes, bool, duplicate key); sizeof guards. Session state
-  (objective_latch, renew_thr, agents, alt generator) is saved, so a load resumes the session; the game's behaviour after an exe restart is
-  not modelled. Tests: `world_save_unit` (unit), `season_run` criterion 6 (save/load at 15 May and 20 July 2021: byte-identical to the
-  in-memory run at both splits and 1 October; save 12.9 MB). Gates sl1 = C12 on every gate (ctest 112/112).
-- Not done: file I/O and a host command (the format is in-memory bytes); fresh-process load semantics.
+- Host save format `src/game/ml/world_save.{h,cpp}` (v2, corrected 2026-12-02 after review): two explicit kinds. `save_career` (normal
+  career save and restart path): persistent state only; the process-lifetime state of the game (both generators, objective_latch, the
+  renewal table, the agents' layers) is left out and comes back as at a fresh process (generators: host seeds them). `save_session`:
+  everything, for deterministic in-process continuation (tests, replay). Explicit little-endian serialisation at declared widths; fails
+  closed. Tests: `world_save_unit`; `season_run` criteria 6 (session) and 7 (career restart).
+- Not done (open requirements, section 5): file I/O and host commands, agents' layers on a game load, the host's boot seeding policy,
+  format-version migration.
 
 ## 2e. B5 (started 2026-12-02; plan `private-reference/b5/plan_c1.md`, decompiles `private-reference/b5/decomp` + `dc.py`)
 
-- C1 done, merged as C13 (a305746): `create_split_stage` (BuildSplit). `split_stage` ctest: probe 51 exact; probe 46 exact with two clubs
-  exchanged, because our reg 155 table breaks a 50-point tie by goal difference and the game does not (H2H level, GF equal; the game's club
-  has the worse GD and more wins). FINDINGS "B5 C1".
+- C1 done, merged as C13 (a305746): `create_split_stage` (BuildSplit). Verification corrected 2026-12-02: `split_stage` (component,
+  game-ordered standings) exact 24/24 and 60/60; `split_stage_e2e` (our standings, exact) is a tracked known failure on probe 46 (reg 155
+  tie order), label `known_failure`, run and reported apart by `gates.sh` ("KNOWN FAILURE (tracked)" lines). Remove the label when it passes.
+- Standings sort search (bounded, not located): FINDINGS "corrections and tracking after review". Next step: VM write watch on reg 155's
+  standings rows, or the table class's update method via the 0x1414FF0C0 thunks. No fitted exception for the reg 155 pair.
 - Tie-break evidence (FINDINGS "B5 tie-break evidence"): GD/GF fits about 60 tied pairs (switch lists, split lists); the one exception is
   reg 155 in 2022 (unexplained). The +0x30C bits 8-11 flag varies between dumps. No code change; the runtime standings sort is not located.
   Tools: `b5/tie_fit.cpp`, `b5/live_table.cpp` (build: c++ -std=c++20 -Isrc/game -Isrc/engine -Isrc/platform <tool> src/platform/pc/editdata.cpp
@@ -111,6 +114,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - Inventory S1b-O1..O5 open; VM queue `docs/vm-capture-queue.md`; C21 key 12 stays probable (VM queue item 11).
 - Dashboard (`docs/build_data.py`) not regenerated since C4.
 - Results that rest on `spec_transfersteps` stay unconfirmed until it runs again.
+
+- **Before playable Master League acceptance (user 2026-12-02):** physical save-file integration (file I/O, host save/load commands),
+  restart semantics (agents' layers on a game load, the host's boot seeding of both generators), save-format evolution (migration between
+  versions; v2 refuses older versions). Tracked known failure: `split_stage_e2e` (standings tie order, reg 155).
 
 ## 6. Persistent state and save/load
 

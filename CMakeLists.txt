@@ -542,6 +542,10 @@ target_include_directories(split_stage_test PRIVATE src/platform)
 target_link_libraries(split_stage_test PRIVATE pes_game pes_engine)
 add_test(NAME split_stage COMMAND split_stage_test)
 set_tests_properties(split_stage PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
+# The same with our own standings (create_split_stage): tracked known failure (probe 46, reg 155 tie order), excluded from the gate's main
+# ctest and reported apart (private-reference/remediation/gates.sh). Must fail until the standings order is resolved; never WILL_FAIL.
+add_test(NAME split_stage_e2e COMMAND split_stage_test e2e)
+set_tests_properties(split_stage_e2e PROPERTIES SKIP_RETURN_CODE 77 LABELS "game;known_failure")
 
 # Labels (ctest -L): unit = runs in full without the game install (some compare with game-derived logs committed under tests/);
 # game = needs PES_DATA / PES_PRIVATE and reports Skipped (77) without them; audit = long report runs; naming = FINDINGS name coverage.

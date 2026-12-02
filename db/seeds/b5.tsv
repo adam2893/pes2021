@@ -1,0 +1,6 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-02, B5 standings sort search; FINDINGS "corrections and tracking after review")
+0x14158fb40	Competition_Runtime_InitStandings	guess	no	initialises the runtime competition object: standings rows from Competition_Regulation_GetTeams (handle, 0xFFFFFFFF, 0, 0x2B), flag at table +0x7BC, sibling accessors 0x1414FF0A0/B0/D0 (decompile read 2026-12-02)
+0x1414ff0a0	Competition_Runtime_SubTableA	guess	no	accessor of the runtime competition object, called by 0x14158FB40 (byte +0x328 written); not read further
+0x1414ff0b0	Competition_Runtime_SubTableB	guess	no	accessor of the runtime competition object, called by 0x14158FB40 (byte +0x328 written); not read further
+0x1414ff0c0	Competition_Runtime_StandingsRows	probable	no	returns param + 0x318: the standings table (0x30 rows of 0x14 bytes, count at table +0x3C0); used by Competition_Standings_Get (decompile 2026-12-02)
+0x1414ff0d0	Competition_Runtime_SubTableD	guess	no	accessor of the runtime competition object; 0x14158FB40 writes the regulation id at its +0; not read further

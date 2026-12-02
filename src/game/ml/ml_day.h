@@ -684,6 +684,12 @@ bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::
 // has finished: its final table in order is dealt to the same-area regulations of period 13, then 14, then 15, each taking its +0x30C & 0x7F
 // clubs. Returns the regulations filed (ascending id), empty when nothing is filed.
 std::vector<int> create_split_stage(World& w, const MlTables& t, int league, pes::competition::Xorshift128& rng);
+// Its two parts. split_stage_lists: the dealing (BuildSplit's loop) from a standings order, team handles best first; empty when `league` is not a
+// split case of period 12. file_split_stage: the filing in ascending regulation id; returns the regulations filed. create_split_stage passes
+// reg_table's order, which differs from the game's live standings on at least one tie (reg 155, 2022: FINDINGS "B5 tie-break evidence";
+// split_stage_e2e is the tracked known failure).
+std::map<int, std::vector<uint32_t>> split_stage_lists(const World& w, int league, const std::vector<uint32_t>& standings);
+std::vector<int> file_split_stage(World& w, const MlTables& t, const std::map<int, std::vector<uint32_t>>& lists, pes::competition::Xorshift128& rng);
 // One day of the winter window, 2 to 31 January (probe 51: the window is daily; 2 January first resets the winter leavers). Returns the number of deals.
 // agent_issues non-null (MlOptions::agent_transfers): the CPU agents' day (scout::run_agents_day) instead of the model's deals; the
 // winter leavers' reset of 2 January runs either way. Returns the deals executed.

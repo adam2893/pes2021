@@ -4835,3 +4835,21 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 - **Single exception:** reg 155 in 2022 (probe 46 dump 8 and probe 47 dump 1, the same season). 0x2B8144 is placed over 0x12B0149: 50 points each, head-to-head 2-2 twice, 42 goals for each, goal difference +9 against +19. Unexplained. Candidate keys that fit it, wins (14 / 12) and away wins, are contradicted by other pairs (wins by reg 116 in 2022 and reg 147 in probe 46; away wins by flag 1).
 - **The +0x30C bits 8-11 "flag" is not static:** reg 134 reads 6 in probe 46 dump 1 and 7 in probe 47 dump 1. With the `.trace` scan that finds no shift-by-8 read of +0x30C, the flag as a comparator selector is doubtful. The H2H cases (flags 2 and 13) still fit; kept as is.
 - **No code change.** The 155 pair stays exchanged in `split_stage_test`. Further work needs the runtime standings sort (heap object +0x318, rows 0x14, count +0x3C0), not located.
+
+## 2026-12-02: corrections and tracking after review (save kinds, split verification, standings sort search)
+
+- **Save kinds (world_save v2).** Correction of the v1 entry ("Save/load", handoff 2d), which saved the process-lifetime state in the one save it had and so blurred a career save with a session snapshot. v2 has two explicit kinds:
+  - `save_career` / `SaveKind::Career` is the normal career save and the restart path. It leaves out what the game keeps only for the life of the process: the main generator (clock-seeded at boot, FINDINGS 2026-11-04), the second generator, `objective_latch` (0 at exe start), the renewal threshold table and the agents' search layers (heap; the game's load behaviour for them is unread). Loading gives the known fresh-process values. The generators are not provided, so the host seeds them by its boot policy.
+  - `save_session` / `SaveKind::SessionSnapshot` saves everything, for deterministic in-process continuation only.
+  - Serialisation is explicit: each field byte by byte, little-endian, at its declared width (int pinned to 4 bytes by static_assert). No struct images, padding or host byte order.
+  - Tests: `world_save_unit` (both kinds); `season_run` criterion 6 (session snapshots at 15 May and 20 July) and criterion 7 (career save at 15 May, restart with fresh generators, byte-identical at 1 October to the same restart applied in memory).
+  - Open before playable Master League acceptance: file I/O and host save/load commands, restart semantics of the agents' layers and the host's boot seeding policy, and format-version migration (older versions are refused).
+- **Split verification (correction of "B5 C1").** The first entry narrowed the end-to-end check after the failure: probe 46 was compared with two clubs exchanged in our output. That is replaced by two exact tests:
+  - `split_stage` (component): `split_stage_lists` + `file_split_stage` fed the game's order as captured in the children's stored lists. 24 of 24 and 60 of 60 records exact. By construction it does not test the standings.
+  - `split_stage_e2e` (`create_split_stage` with `reg_table`): exact, no exchange, ctest label `known_failure`. It fails on probe 46 (14 of 24; reg 155's tie order) and passes on probe 51. `gates.sh` runs it apart from the main ctest and reports it as a tracked known failure, never as passed.
+  - No exception is fitted for the pair.
+- **Standings sort search (bounded, offline; not located).** The live standings table is its own object: 0x30 rows of 0x14 bytes, then the count at +0x3C0 (so +0x318 / +0x3C0 relative to the runtime competition object are table +0 / +0x3C0).
+  - 0x14158FB40 (unnamed) initialises the runtime competition object: rows from the regulation's team list (handle, 0xFFFFFFFF, 0, 0x2B), a flag at table +0x7BC, and sibling accessors 0x1414FF0A0 / 0x1414FF0B0 / 0x1414FF0D0.
+  - Scans of `.trace` for +0x3C0 users (`private-reference/b5/scan_standings.py`, `scan_3c0_writes.txt`) are too unspecific (0x3C0 is a common offset).
+  - Next concrete step: a runtime write watch on reg 155's standings rows during a match day (VM queue), or the table class's update method through the 0x1414FF0C0 thunks (0x14158B70A, 0x14158B72A).
+  - The reg 155 discrepancy and the doubt about +0x30C bits 8-11 remain open.

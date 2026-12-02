@@ -3,7 +3,9 @@
 //     Team::pool_first / search, World::club_team_lineup, manager_club, season_month, objective_latch, renew_thr, agents) and in a sample of
 //     the others loads back with every one of them equal, with both generators' states; a re-save is byte-identical.
 //  2. Fail closed: a flipped payload byte (checksum), a truncated save, another version, a foreign file and an empty input all throw.
-//  3. A save without the second generator loads with none.
+//  3. A session snapshot without the second generator loads with none.
+//  4. A career save leaves out the process-lifetime state (world_save.h): it loads with no generators, objective_latch 0, the renewal table
+//     unset and the agents' layers unbuilt, every persistent field equal (agents.difficulty included), and re-saves byte-identically.
 // The full-world continuation on a real career is season_run_test criterion 6.
 #include <cstdio>
 #include <stdexcept>
@@ -47,7 +49,7 @@ int main() {
   rng.s = {1, 2, 3, 0xFFFFFFFFu};
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
 
-  const std::vector<uint8_t> b = save_world(w, rng, &alt);
+  const std::vector<uint8_t> b = save_session(w, rng, &alt);
   const WorldSave s = load_world(b);
   const World& l = s.world;
   // 1.
@@ -62,10 +64,11 @@ int main() {
   CHECK(l.agents.layers[3].clubs.size() == 1 && l.agents.layers[3].set == 4 && l.agents.layers_built && l.agents.difficulty == 2);
   CHECK(l.finance.month_income == -(1LL << 40) && l.finance.entries.size() == 1 && l.finance.entries[0].done);
   CHECK(l.objectives[87].squad_ref == 0x123456789ABCull && l.streaks.losses == 4095 && l.day == 365 && l.year == 2022);
-  CHECK(world_state::snapshot(l, s.rng) == world_state::snapshot(w, rng));
-  CHECK(s.rng.s == rng.s && s.rng.trace == nullptr);
+  CHECK(s.kind == SaveKind::SessionSnapshot && s.rng);
+  CHECK(world_state::snapshot(l, *s.rng) == world_state::snapshot(w, rng));
+  CHECK(s.rng->s == rng.s && s.rng->trace == nullptr);
   CHECK(s.alt && s.alt->s == alt.s);
-  CHECK(save_world(l, s.rng, &*s.alt) == b);
+  CHECK(save_session(l, *s.rng, &*s.alt) == b);
   // 2.
   {
     std::vector<uint8_t> c = b;
@@ -81,7 +84,24 @@ int main() {
     CHECK(throws({}));
   }
   // 3.
-  CHECK(!load_world(save_world(w, rng, nullptr)).alt);
+  CHECK(!load_world(save_session(w, rng, nullptr)).alt);
+  // 4.
+  {
+    const std::vector<uint8_t> cb = save_career(w);
+    const WorldSave c = load_world(cb);
+    const World& cw = c.world;
+    CHECK(c.kind == SaveKind::Career && !c.rng && !c.alt);
+    CHECK(cw.objective_latch[88] == 0 && !cw.renew_thr_set && cw.renew_thr[23] == 0 && !cw.agents.layers_built && cw.agents.layers[3].clubs.empty());
+    CHECK(cw.agents.difficulty == 2 && cw.players[1].stored_value == 0xDEADBEEF && cw.teams[0].search.w598 == 77 && !cw.club_team_lineup &&
+          cw.manager_club == 0x4001 && cw.season_month == 7 && cw.finance.month_income == -(1LL << 40));
+    World fresh = w;  // the hash holds objective_latch ("objectives") and the renewal table ("misc"); reset as at a process start
+    fresh.objective_latch = {};
+    fresh.renew_thr = {};
+    fresh.renew_thr_set = false;
+    CHECK(world_state::snapshot(cw, rng) == world_state::snapshot(fresh, rng));
+    CHECK(save_career(cw) == cb);
+    CHECK(cb.size() < b.size());
+  }
 
   std::printf("%s (save %zu bytes)\n", fails ? "FAILED" : "world_save ok", b.size());
   return fails ? 1 : 0;

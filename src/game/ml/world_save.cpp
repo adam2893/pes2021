@@ -11,6 +11,8 @@
 
 namespace pes::ml {
 
+// Explicit serialisation: each field is written byte by byte, little-endian, at its declared width (no struct images, padding or host byte
+// order). The widths are fixed-width types except int, pinned here; a platform with another int fails to build rather than change the format.
 static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 #if defined(__APPLE__) && defined(__aarch64__)
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
@@ -50,6 +52,7 @@ uint64_t fnv(const uint8_t* p, size_t n) {
 
 struct Out {
   static constexpr bool reading = false;
+  bool session = false;  // SaveKind::SessionSnapshot: the process-lifetime state too
   std::vector<uint8_t> b;
   template <class T> void prim(T& x) {
     if constexpr (std::is_same_v<T, bool>) b.push_back(x ? 1 : 0);
@@ -65,6 +68,7 @@ struct In {
   static constexpr bool reading = true;
   const uint8_t* p;
   const uint8_t* e;
+  bool session = false;
   void need(uint64_t n) const { if (n > uint64_t(e - p)) fail("truncated"); }
   template <class T> void prim(T& x) {
     need(sizeof(T));
@@ -149,36 +153,50 @@ template <class A> void f(A& a, OwnerObjective& o) {
 }
 template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
 template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.cursor, l.set); }
-template <class A> void f(A& a, World::AgentState& s) { fields(a, s.layers, s.layers_built, s.difficulty); }
+// Every World field in declaration order, except the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.events,
          w.event_first, w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.squad_meter, w.reg_teams,
-         w.league_keys, w.finance, w.objectives, w.objective_latch, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte,
-         w.renew_thr, w.renew_thr_set, w.date, w.duty_from, w.august_start, w.season_month, w.year, w.day, w.agents);
+         w.league_keys, w.finance, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
+         w.august_start, w.season_month, w.year, w.day, w.agents.difficulty);
+  if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.layers, w.agents.layers_built);
 }
 template <class A> void f(A& a, WorldSave& s) {
-  fields(a, s.world, s.rng.s);
+  f(a, s.world);
+  if (!a.session) return;
+  if constexpr (A::reading) s.rng.emplace();
+  f(a, s.rng->s);
   bool has_alt = s.alt.has_value();
   f(a, has_alt);
   if constexpr (A::reading) { if (has_alt) s.alt.emplace(); }
   if (has_alt) f(a, s.alt->s);
 }
 
-}  // namespace
-
-std::vector<uint8_t> save_world(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt* alt) {
-  WorldSave s{w, {}, {}};
-  s.rng.s = rng.s;
-  if (alt) s.alt = *alt;
+std::vector<uint8_t> save(const WorldSave& src, SaveKind kind) {
+  WorldSave& s = const_cast<WorldSave&>(src);  // Out only reads
   Out o;
+  o.session = kind == SaveKind::SessionSnapshot;
   o.b.assign(kMagic, kMagic + sizeof kMagic);
   uint32_t version = kWorldSaveVersion;
   o.prim(version);
   const size_t payload = o.b.size();
+  uint8_t k = uint8_t(kind);
+  o.prim(k);
   f(o, s);
   uint64_t sum = fnv(o.b.data() + payload, o.b.size() - payload);
   o.prim(sum);
   return std::move(o.b);
+}
+
+}  // namespace
+
+std::vector<uint8_t> save_career(const World& w) { return save(WorldSave{w, {}, {}, SaveKind::Career}, SaveKind::Career); }
+
+std::vector<uint8_t> save_session(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt* alt) {
+  WorldSave s{w, pes::competition::Xorshift128{}, {}, SaveKind::SessionSnapshot};
+  s.rng->s = rng.s;
+  if (alt) s.alt = *alt;
+  return save(s, SaveKind::SessionSnapshot);
 }
 
 WorldSave load_world(const std::vector<uint8_t>& bytes) {
@@ -196,6 +214,11 @@ WorldSave load_world(const std::vector<uint8_t>& bytes) {
   if (sum != fnv(payload, n)) fail("checksum mismatch");
   WorldSave s;
   In body{payload, payload + n};
+  uint8_t k = 0;
+  body.prim(k);
+  if (k != uint8_t(SaveKind::Career) && k != uint8_t(SaveKind::SessionSnapshot)) fail("unknown save kind");
+  s.kind = SaveKind(k);
+  body.session = s.kind == SaveKind::SessionSnapshot;
   f(body, s);
   if (body.p != body.e) fail("trailing bytes");
   return s;

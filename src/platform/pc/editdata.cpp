@@ -217,6 +217,13 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       if (id < w.players.size()) tm.roster.push_back(uint32_t(id));
     }
     tm.search = read_team_search_fields(e, t);
+    for (size_t k = 0; k < tm.competitions.size(); ++k) {  // +0x2EC: 15 competition slots of 0x14 bytes
+      const size_t s = t + 0x2EC + k * 0x14;
+      auto& c = tm.competitions[k];
+      c.reg = u16(e, s);
+      c.points = e[s + 2]; c.played = e[s + 3]; c.wins = e[s + 4]; c.draws = e[s + 5]; c.losses = e[s + 6]; c.away_wins = e[s + 7];
+      c.goals_for = int32_t(u32(e, s + 8)); c.goals_against = int32_t(u32(e, s + 0xC)); c.away_goals = int32_t(u32(e, s + 0x10));
+    }
     w.teams.push_back(std::move(tm));
   }
   uint32_t uh = 0xFFFFFFFFu;
@@ -340,7 +347,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     w.regs.push_back({id, e[kRegs + i * kRegSize + 0x30A]});
     const size_t ro = kRegs + i * kRegSize;
     w.reg_words[id] = {u32(e, ro + 0x300), u32(e, ro + 0x304), u32(e, ro + 0x30C), u32(e, ro + 0x308),
-                       int(int16_t(u16(e, ro + 0x76))), int(u32(e, ro + 0x80)), int(u32(e, ro + 0x84)), int(int16_t(u16(e, ro + 0x7E))), u32(e, ro + 0x230)};
+                       int(int16_t(u16(e, ro + 0x76))), int(u32(e, ro + 0x80)), int(u32(e, ro + 0x84)), int(int16_t(u16(e, ro + 0x7E))), u32(e, ro + 0x230),
+                       u32(e, ro + 0x2F8)};
     // Live team list: u32 handles at +0x170, count = +0x30A & 0x7F (at most 102 fit before +0x308).
     std::vector<uint32_t> live;
     for (size_t k = 0, n = std::min<size_t>(e[ro + 0x30A] & 0x7F, 102); k < n; ++k) live.push_back(u32(e, ro + 0x170 + 4 * k));

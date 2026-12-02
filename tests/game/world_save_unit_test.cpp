@@ -34,6 +34,7 @@ int main() {
   w.teams.resize(2);
   w.teams[0].handle = 0x4001; w.teams[0].pool_first = true; w.teams[0].roster = {0, 2}; w.teams[0].cpu_budget = -5000000000LL;
   w.teams[0].search.w598 = 77; w.teams[0].search.related = {1, 2, 3}; w.teams[0].search.region3 = {9, 8, 7};
+  w.teams[1].competitions[14] = {155, 33, 30, 20, 3, 7, 9, 61, 25, -2};  // a gap before it: slots keep their positions
   Match m; m.record = 4; m.reg = 17; m.goals.pen_home = 5; m.rules.extra_time = true; m.lineup[1] = {0, 2}; m.hour = 20;
   w.matches.push_back(m);
   w.user_history.resize(1); w.user_history[0].lineup[33] = {0x1234567890ull, 7};
@@ -56,6 +57,8 @@ int main() {
   CHECK(l.players.size() == 3 && l.players[1].stored_wage == 1234 && l.players[1].stored_value == 0xDEADBEEF && l.players[1].gk);
   CHECK(l.teams.size() == 2 && l.teams[0].pool_first && l.teams[0].search.w598 == 77 && l.teams[0].search.related[2] == 3 &&
         l.teams[0].search.region3[0] == 9 && l.teams[0].cpu_budget == -5000000000LL);
+  CHECK(l.teams[1].competitions[13].reg == 0xFFFF && l.teams[1].competitions[14].reg == 155 && l.teams[1].competitions[14].points == 33 &&
+        l.teams[1].competitions[14].away_wins == 9 && l.teams[1].competitions[14].goals_against == 25 && l.teams[1].competitions[14].away_goals == -2);
   CHECK(l.dev[2].pairs[0] == -100 && l.dev[2].f[0x7F] == -7 && l.dev[2].phase_mark == 0x12);
   CHECK(l.matches.size() == 1 && l.matches[0].goals.pen_home == 5 && l.matches[0].rules.extra_time && l.matches[0].lineup[1].size() == 2);
   CHECK(l.user_history.size() == 1 && l.user_history[0].lineup[33].ref == 0x1234567890ull && l.user_history[0].lineup[33].rating == 7);

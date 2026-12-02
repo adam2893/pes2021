@@ -31,7 +31,7 @@
 
 namespace pes::ml {
 
-inline constexpr uint32_t kWorldSaveVersion = 2;  // 2: save kinds (1 was the snapshot only, refused)
+inline constexpr uint32_t kWorldSaveVersion = 3;  // 2: save kinds (1 was the snapshot only, refused); 3: Team::competitions (team +0x2EC slots), RegWords::w2f8
 
 enum class SaveKind : uint8_t { Career = 1, SessionSnapshot = 2 };
 

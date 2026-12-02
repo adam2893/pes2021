@@ -112,7 +112,7 @@ void set_regulation_state(World& w, const std::vector<Regulation>& table) {
     const int b30a = int(r.w308 >> 16 & 0xFF);
     if (r.id == 2) w.reg2_teams = b30a;
     w.regs.push_back({r.id, b30a});
-    w.reg_words[r.id] = {r.w300, r.w304, r.w30c, r.w308, r.parent, r.comp, r.kind, r.below, r.w230};
+    w.reg_words[r.id] = {r.w300, r.w304, r.w30c, r.w308, r.parent, r.comp, r.kind, r.below, r.w230, r.w2f8};
     if (!r.teams.empty()) w.reg_teams[r.id] = r.teams;
     if (is_league_type(int(type_of(r)))) w.league_keys.push_back({r.link != -1 ? r.link : r.id, r.teams});
   }

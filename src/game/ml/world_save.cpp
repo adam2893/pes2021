@@ -18,7 +18,7 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
 // its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
 static_assert(sizeof(Player) == 120, "Player changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(Team) == 208, "Team changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Team) == 512, "Team changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(TeamSearchFields) == 80, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Match) == 144, "Match changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save the new field and raise kWorldSaveVersion");
@@ -29,7 +29,7 @@ static_assert(sizeof(World) == 5872, "World changed: save the new field and rais
 static_assert(sizeof(World::Finance) == 168, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World::RegWords) == 36, "RegWords changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::RegWords) == 40, "RegWords changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::LeagueKey) == 32, "LeagueKey changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::ManagerStreaks) == 8, "ManagerStreaks changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::AgentState) == 168, "AgentState changed: save the new field and raise kWorldSaveVersion");
@@ -123,9 +123,12 @@ template <class A> void f(A& a, Player& p) {
 template <class A> void f(A& a, TeamSearchFields& s) {
   fields(a, s.w63c, s.region3, s.league_slot, s.league_value, s.link_a, s.link_b, s.w598, s.w648, s.related);
 }
+template <class A> void f(A& a, pes::competition::CompetitionSlot& c) {
+  fields(a, c.reg, c.points, c.played, c.wins, c.draws, c.losses, c.away_wins, c.goals_for, c.goals_against, c.away_goals);
+}
 template <class A> void f(A& a, Team& t) {
   fields(a, t.handle, t.kind, t.user, t.roll_skipped, t.national, t.non_club, t.pool_first, t.country, t.parent, t.tier, t.stadium, t.cpu_budget,
-         t.roster, t.pos, t.slots, t.captain, t.mix_region, t.mix_region_share, t.mix_age_share, t.search);
+         t.roster, t.pos, t.slots, t.captain, t.mix_region, t.mix_region_share, t.mix_age_share, t.search, t.competitions);
 }
 template <class A> void f(A& a, pes::competition::TieRules& r) { fields(a, r.leg, r.extra_time, r.penalties, r.away_goals, r.first_home, r.first_away); }
 template <class A> void f(A& a, pes::competition::MatchGoals& g) { fields(a, g.home, g.away, g.et_home, g.et_away, g.pen_home, g.pen_away); }
@@ -138,7 +141,7 @@ template <class A> void f(A& a, pes::team::DevSamplePlayer& d) {
 }
 template <class A> void f(A& a, ManagerLineupSlot& s) { fields(a, s.ref, s.rating); }
 template <class A> void f(A& a, ManagerMatch& m) { f(a, m.lineup); }
-template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, r.w30c, r.w308, r.w76, r.kind, r.type, r.below, r.w230); }
+template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, r.w30c, r.w308, r.w76, r.kind, r.type, r.below, r.w230, r.w2f8); }
 template <class A> void f(A& a, pes::competition::VenuePair& p) { fields(a, p.stadium, p.kind, p.weight); }
 template <class A> void f(A& a, pes::competition::VenueData& v) { fields(a, v.stadiums, v.pairs); }
 template <class A> void f(A& a, World::LeagueKey& k) { fields(a, k.key, k.teams); }

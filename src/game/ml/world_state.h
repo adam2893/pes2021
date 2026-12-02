@@ -27,13 +27,13 @@ namespace world_state {
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
 static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
-static_assert(sizeof(pes::ml::Team) == 208, "Team changed: serialise the new field in put(Team) and update this size");
+static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
 static_assert(sizeof(pes::ml::World) == 5872, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 168, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
-static_assert(sizeof(pes::ml::World::RegWords) == 36, "RegWords changed: serialise the new field and update this size");
+static_assert(sizeof(pes::ml::World::RegWords) == 40, "RegWords changed: serialise the new field and update this size");
 #endif
 
 struct Writer {
@@ -66,12 +66,19 @@ inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
 inline void put_dev_bytes(Writer& w, const pes::team::DevSamplePlayer& d) { w.arr_i(d.pairs); w.i(d.phase_mark); }
-// Team fields, 18 in all: 14 here, captain in put_captain (its own component, team_captain), the squad mix's three in put_mix (team_mix). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
+// Team fields, 19 in all: 14 here, captain in put_captain (its own component, team_captain), the squad mix's three in put_mix (team_mix),
+// the competition slots in put_competitions (competition_slots). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
   w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.pos); w.arr_i(t.slots);
 }
 inline void put_captain(Writer& w, const pes::ml::Team& t) { w.i(t.captain); }
+inline void put_competitions(Writer& w, const pes::ml::Team& t) {
+  for (const auto& c : t.competitions) {
+    w.i(c.reg); w.i(c.points); w.i(c.played); w.i(c.wins); w.i(c.draws); w.i(c.losses); w.i(c.away_wins); w.i(c.goals_for);
+    w.i(c.goals_against); w.i(c.away_goals);
+  }
+}
 inline void put_mix(Writer& w, const pes::ml::Team& t) { w.arr_i(t.mix_region); w.arr_i(t.mix_region_share); w.arr_i(t.mix_age_share); }
 inline void put_squad(Writer& w, const pes::ml::World& W, const pes::ml::Team& t) { w.i(int64_t(t.roster.size())); for (uint32_t i : t.roster) w.i(int64_t(pes::ml::squad_ref(W, i))); }
 inline void put(Writer& w, const pes::ml::Match& m) {
@@ -109,6 +116,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("team_squad"); for (const auto& t : W.teams) put_squad(w, W, t); }
   { Writer& w = comp("team_captain"); for (const auto& t : W.teams) put_captain(w, t); }
   { Writer& w = comp("team_mix"); for (const auto& t : W.teams) put_mix(w, t); }
+  { Writer& w = comp("competition_slots"); for (const auto& t : W.teams) put_competitions(w, t); }
   { Writer& w = comp("matches"); w.i(int64_t(W.matches.size())); for (const auto& m : W.matches) put(w, m); }
   { Writer& w = comp("finance"); put(w, W.finance); }
   {
@@ -129,7 +137,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(W.reg2_teams);
     w.i(int64_t(W.regs.size())); for (const auto& [a, b] : W.regs) { w.i(a); w.i(b); }
     w.i(int64_t(W.reg_words.size()));
-    for (const auto& [id, r] : W.reg_words) { w.i(id); w.i(r.w300); w.i(r.w304); w.i(r.w30c); w.i(r.w308); w.i(r.w76); w.i(r.kind); w.i(r.type); w.i(r.below); w.i(r.w230); }
+    for (const auto& [id, r] : W.reg_words) { w.i(id); w.i(r.w300); w.i(r.w304); w.i(r.w30c); w.i(r.w308); w.i(r.w76); w.i(r.kind); w.i(r.type); w.i(r.below); w.i(r.w230); w.i(r.w2f8); }
     put_map_vec(w, W.reg_teams);
     w.i(int64_t(W.league_keys.size())); for (const auto& k : W.league_keys) { w.i(k.key); w.vec_i(k.teams); }
     put_map_vec(w, W.entry_keys);

@@ -623,6 +623,11 @@ void day_next_continental(DayCtx& c) {
       if (w.next_entrants.count(8) && w.next_entrants.count(15) && w.next_entrants.count(9)) {
         block(Block::KnockoutDraw, 8, [&] { w.next_entrants[8] = pes::competition::deal_by_association(w.next_entrants[8], 4, assoc_of, rng); });
         block(Block::KnockoutDraw, 15, [&] { w.next_entrants[15] = pes::competition::deal_halves(w.next_entrants[15], 4, assoc_of, rng); });
+        // ResetRegulation (FillEntrantLists, 1 January) frees the slots of 8, 9, 15 and their children with the records: probe 45 dump 20 ->
+        // edit45_se15 (all freed), probe 46 dump 1 (re-entered with fresh statistics). Done here because this model builds the family on 31 December.
+        std::vector<int> reset{8, 9, 15};
+        for (const auto& [id, c] : w.reg_words) if (c.w76 == 8 || c.w76 == 9 || c.w76 == 15) reset.push_back(id);
+        clear_competition_slots(w, reset);
         for (int reg : {8, 9, 15}) w.reg_teams[reg] = w.next_entrants[reg];
         file_records(8, make_playoff(w, w.next_entrants[8], t.lib_playoff_dates));
         file_records(15, make_group_stage(w, 15, w.next_entrants[15], t.afc_group_dates));
@@ -666,6 +671,9 @@ void day_next_continental(DayCtx& c) {
           block(Block::KnockoutDraw, 9, [&] { order = pes::competition::place_by_association(sorted, 8, assoc_of, rng); });
           if (order.size() == 32) {
             w.reg_teams[9] = order;
+            // Reg 9 holds slots (the groups' aggregate). A playoff winner's reg 9 slot follows its tie slot and precedes its group slot (probe 46
+            // dump 1, clubs 1929, 2695, 1256): entered here. Whether the 28 direct clubs enter on 1 January instead is not observable in the dumps.
+            enter_competition(w, 9, order);
             file_records(9, make_group_stage(w, 9, order, t.lib_group_dates));
             ++R.continental_builds;
           }

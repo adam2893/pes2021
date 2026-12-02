@@ -3,8 +3,9 @@
 // not in dump n (the game's own results: this checks the slot writer, not our match sim), applied in (day, record) order through
 // update_competition_slots; then every team's 15 slots must equal dump n + 1's.
 // Pairs (probe 77 days): 1-2 (51-64, 557 results) and 5-6 (174-175, 70 results): match days only, no slot allocation, split carry, season
-// reset or record purge in between. (2-3 holds no new result; 4-5 also allocates slots for 10 regulations and resets reg 108; 6-7 resets
-// season-end regulations: they join when allocation and reset are ported.)
+// reset or record purge in between. (2-3 holds no new result.) Further cases: 1-2 again after a career save / load; split carry on dump 4;
+// with PES_DATA, forward runs over the 1 July switch (6-7, 7-8), a session save / load half-way through 6-7, and the year turn (probe 45
+// dump 20 to edit45_se15 and to probe 46 dump 1). PES_DATA unset fails.
 // Skips (77) without PES_PRIVATE.
 #include <algorithm>
 #include <cstdio>
@@ -13,9 +14,11 @@
 #include <iterator>
 #include <map>
 #include <string>
+#include <tuple>
 
 #include "ml/standings_world.h"
 #include "ml/season_run.h"
+#include "ml/world_save.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -36,10 +39,12 @@ int main(int argc, char** argv) {
   const bool verbose = argc > 1;
   const std::string dir = std::string(priv) + "/probe77/cap/edit77_";
   bool ok = true;
-  for (const auto [n0, n1] : {std::pair{1, 2}, {5, 6}}) {
+  // The third pass repeats 1 -> 2 after a career save / load of dump 1's World (restart: the slots must come back and take the updates alike).
+  for (const auto [n0, n1, restart] : {std::tuple{1, 2, false}, {5, 6, false}, {1, 2, true}}) {
     const auto e0 = slurp(dir + std::to_string(n0) + ".bin"), e1 = slurp(dir + std::to_string(n1) + ".bin");
     if (e0.empty() || e1.empty()) { std::printf("FAIL: probe 77 dumps %d/%d missing\n", n0, n1); return 1; }
     pes::ml::World w = pes::platform::load_ml_world(e0);
+    if (restart) w = pes::ml::load_world(pes::ml::save_career(w)).world;
     const pes::ml::World next = pes::platform::load_ml_world(e1);
     std::map<uint32_t, const pes::ml::Match*> before;
     for (const auto& m : w.matches) before[m.record] = &m;
@@ -64,7 +69,7 @@ int main(int argc, char** argv) {
                       w.teams[i].handle >> 14, k, a.reg, a.points, a.played, a.wins, a.draws, a.losses, a.away_wins, a.goals_for, a.goals_against,
                       a.away_goals, b.reg, b.points, b.played, b.wins, b.draws, b.losses, b.away_wins, b.goals_for, b.goals_against, b.away_goals);
       }
-    std::printf("dumps %d -> %d: %zu new results, %d used slots, %d slots differ\n", n0, n1, news.size(), slots_checked, teams_differ);
+    std::printf("dumps %d -> %d%s: %zu new results, %d used slots, %d slots differ\n", n0, n1, restart ? " (after a career save / load)" : "", news.size(), slots_checked, teams_differ);
     ok &= teams_differ == 0 && !news.empty();
   }
   // Split carry (Competition_Team_CopySplitStageByte) on the game's own data: dump 4 (day 69) holds reg 155's final phase slots and the
@@ -110,6 +115,59 @@ int main(int argc, char** argv) {
       for (const auto& [r, n] : balance) if (n != 0) { ++unbalanced; std::printf("  reg %d unbalanced by %d\n", r, n); }
       std::printf("forward %d -> %d: %d used slots equal, %d slot positions differ, %d regulations unbalanced\n", n0, n1, equal, differ, unbalanced);
       ok &= unbalanced == 0 && (n1 != 8 || differ == 0) && w.date == g.date;
+    }
+    // Session restart (plan 4d): 6 -> 7 again, saved with save_session half-way and continued from the loaded save; every team's slots must
+    // equal the uninterrupted run's (the season switch's reset and allocation happen after the load).
+    {
+      pes::ml::World a = pes::platform::load_ml_world(slurp(dir + "6.bin"));
+      const pes::ml::World g = pes::platform::load_ml_world(slurp(dir + "7.bin"));
+      pes::competition::Xorshift128 ra;
+      ra.s = {0x2F3D2u, 1u, 2u, 3u};
+      pes::ml::World b = a;
+      pes::competition::Xorshift128 rb = ra;
+      pes::ml::run_until(a, tab, ra, g.date);
+      pes::ml::run_until(b, tab, rb, pes::ml::date_from_day_number((pes::ml::day_number(b.date) + pes::ml::day_number(g.date)) / 2));
+      auto s = pes::ml::load_world(pes::ml::save_session(b, rb, nullptr));
+      pes::ml::run_until(s.world, tab, *s.rng, g.date);
+      int differ = 0;
+      for (size_t i = 0; i < a.teams.size(); ++i)
+        for (size_t k = 0; k < pes::competition::kCompetitionSlots; ++k) differ += !same(a.teams[i].competitions[k], s.world.teams[i].competitions[k]);
+      std::printf("session restart 6 -> 7: %d slots differ from the uninterrupted run\n", differ);
+      ok &= differ == 0 && a.teams.size() == s.world.teams.size() && s.world.date == g.date;
+    }
+    // Year turn (plan 4d), probe 45 dump 20 (30 December 2021) forward. (a) To edit45_se15 (1 January, mid FillEntrantLists): the game has freed
+    // every slot of regs 8, 9, 15 and their children; no such slot of ours may keep last season's statistics. (b) To probe 46 dump 1
+    // (21 February 2022, after the Libertadores placement): per regulation the number of used slots equals the game's. Reg 131 is left out:
+    // its 1 January list refill is not ported (FINDINGS "year-turn purge", remaining items), so its two clubs are missing.
+    {
+      const std::string p45 = std::string(priv) + "/probe45/edit45_", p46 = std::string(priv) + "/probe46/edit46_1.bin";
+      int stale = 0, unbalanced = 0;
+      for (const std::string& target : {p45 + "se15.bin", p46}) {
+        pes::ml::World w = pes::platform::load_ml_world(slurp(p45 + "20.bin"));
+        const pes::ml::World g = pes::platform::load_ml_world(slurp(target));
+        if (w.teams.empty() || g.teams.empty()) { std::printf("FAIL: probe 45/46 dumps missing\n"); return 1; }
+        pes::competition::Xorshift128 rng;
+        rng.s = {0x2F3D2u, 1u, 2u, 3u};
+        pes::ml::run_until(w, tab, rng, g.date);
+        if (target != p46) {
+          for (const auto& t : w.teams)
+            for (const auto& s : t.competitions) {
+              const int base = s.reg & 0x3FF;
+              stale += s.reg != pes::competition::kFreeCompetitionSlot && (base == 8 || base == 9 || base == 15) && s.played != 0;
+            }
+          continue;
+        }
+        std::map<int, int> balance;
+        for (size_t i = 0; i < w.teams.size() && i < g.teams.size(); ++i)
+          for (size_t k = 0; k < pes::competition::kCompetitionSlots; ++k) {
+            ++balance[w.teams[i].competitions[k].reg];
+            --balance[g.teams[i].competitions[k].reg];
+          }
+        for (const auto& [r, n] : balance)
+          if (n != 0 && r != pes::competition::kFreeCompetitionSlot && r != 131) { ++unbalanced; std::printf("  year turn: reg %d unbalanced by %d\n", r, n); }
+      }
+      std::printf("year turn: %d stale 8/9/15-family slots on 1 January, %d regulations unbalanced on 21 February\n", stale, unbalanced);
+      ok &= stale == 0 && unbalanced == 0;
     }
   } else {
     std::printf("PES_DATA not set: forward switch check not run\n");

@@ -20,8 +20,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 1. Current state
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
-- **Baseline: C14** (2026-12-02, user approved: B5 C8 European next lists, gate diff `private-reference/b5/b5c8_gate_diff.md`). C13 (B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
-- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c14** (`BASE=${4:-c14}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
+- **Baseline: C15** (2026-12-02, user approved: B5 C15 reg 106 pick + kept-regen squad limit, gate diff `private-reference/b5/b5c15_gate_diff.md`). C14 (B5 C8 European next lists, `b5c8_gate_diff.md`). C13 (B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
+- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c15** (`BASE=${4:-c15}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
 - **Last verification:** gates b7c = C11 on 5976276's tree (ctest 110/111 + names 1/1 after rebuild, audit 0). gates b7d = C10 on 511ba56. Before it: gates b7s2 = C9 on 4a3466b's tree: build 0, ctest 111/111, audit exit 0; metrics, log and steps equal C8. `check_names` 0 gaps. The idle-user audit (`PES_AUDIT_USER=idle`) exits 4 on C8 and C9 alike (pre-existing roster/owner-field invariants; an S2 item).
 - **Tracked known failures:** tests labelled `known_failure` are left out of the main ctest; `gates.sh` runs them apart and prints one line
   each: "still failing (expected, tracked)", "UNEXPECTED PASS" (the discrepancy is resolved: remove the label so the test returns to the main
@@ -90,7 +90,11 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   redraws reg 2 from the stored order; probe 48 regs 2/3/5 exact. gates b5c8: ctest 113/113 + known failure, audit 0. gates.sh default
   baseline is c14. Re-triage 2026-12-02: C14, C24, C27 were already done (stale rows, closed); C11 ported (knockout legs from
   IsSingleLegRound, no record change). gates b5c11 = C14 on every gate (ctest 113/113 + known failure, audit 0).
-  Next B5 rows (docs/s1b-triage): C13 (group builder read), C15, C28, C29/C2 (need captures), C5/C7 (re-locate first).
+  C13 done (fixed group tables ported, gates = C14). C15 merged as **C15** (reg 106 pick from the exe; kept regens refused when the
+  club squad is full, which also cleared the audit's dup_12c / roster-below-18 invariants). Count field +0x30C bits 22..28: consumers
+  read list membership only (S1d messages), low priority. Reg 83 no-winner case: unverified.
+  Next: C28 (picks_for tie-break, incomplete-league branch), then the combined VM capture plan (C29, C2, reg 155 standings write
+  watch; check breakpoint conflicts first), C5/C7 (re-locate first).
 
 ## 3. Next actions, in order
 
@@ -154,6 +158,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: none (C14 = B5 C8 approved 2026-12-02). Next due at T7d option promotion, B3 wiring.
+- Pending user approvals: none (C15 approved 2026-12-02). Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

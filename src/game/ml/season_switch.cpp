@@ -238,6 +238,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
   for (uint32_t idx : retirees) regen[idx] = 1;
   YouthPathResult out;
   std::vector<uint32_t> kept, freed;
+  std::vector<uint32_t> refused(n, kNoTeamSlot);  // per kept record whose club's offer ComAgent_Offer_Check refuses (squad full): that club
     // The user's youth list (YouthManager_PostPlayerLeaves, youth_intake.h; probe 48: the 20 picks, their order and the 11 released
     // equal the game's). The picks are reset first, with a potential-table draw each; the released youth players then retire like
     // the others (their parent club, +0x164, decides whether the Below(10) draw applies); every other retiree follows in record order.
@@ -307,7 +308,14 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.contract_year = 0; p.contract_month = 0;
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;
-      if (stay) {
+      // Retirement_SignKeptRegens (0x140F302D0) signs a kept record through an offer from the club that ComAgent_Offer_Check
+      // (0x140F2C750) refuses when the club cannot take one more (ComAgent_Offer_SquadBlocked: Team_SquadChangeAllowed +1, at most 40);
+      // a refused record stays without a club. probable (read): no capture has a full club at the switch. shortcut: the game checks
+      // every offer before it executes any (FUN_140F94260); here each is checked against the squad as the earlier adds left it.
+      if (stay && !squad_change_allowed(w, &w.teams[size_t(from)], 1)) {
+        refused[idx] = w.teams[size_t(from)].handle;
+        club_of[idx] = -1;
+      } else if (stay) {
         roster_add(w, w.teams[size_t(from)], idx, t.rating);
         p.club164 = w.teams[size_t(from)].handle;  // a reset record belongs to the club that keeps it (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave +0x164 alone: 0 of 487, 0 of 396 changed)
       }
@@ -316,8 +324,11 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
     std::sort(kept.begin(), kept.end());  // the game files the contracts and the free states in record order
     std::sort(freed.begin(), freed.end());
     for (uint32_t idx : kept) {  // FUN_140F302D0: an offer from his club (FUN_140F2A020) whose end is ComAgent_ContractLength's
-      const auto end = contract_offer_end(w, t, idx, w.teams[size_t(club_of[idx])].handle, w.date, rng);
+      // The offer (and its ContractLength draw) is built before the check, so a refused record draws too.
+      const uint32_t club = refused[idx] != kNoTeamSlot ? refused[idx] : w.teams[size_t(club_of[idx])].handle;
+      const auto end = contract_offer_end(w, t, idx, club, w.date, rng);
       if (!end) throw std::logic_error("run_season_switch: calendar event 5 or 8, or the season month, missing for a regen's contract");
+      if (refused[idx] != kNoTeamSlot) continue;
       Player& p = w.players[idx];
       p.contract_year = date_year(*end);
       p.contract_month = date_month(*end);

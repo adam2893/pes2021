@@ -7,7 +7,9 @@
 //    of a process), and the agents' search layers (heap state; what the game does with them on a load is not read). Loading gives those the
 //    values of a fresh process where known (latch 0, table unset); the generators are not provided (WorldSave::rng empty), so the host seeds
 //    them as at boot by its own policy; the layers come back unbuilt and the first window day builds them (scout::run_agents_day's
-//    documented shortcut, not the game's load behaviour). This is the normal career save and the application-restart path.
+//    documented shortcut, not the game's load behaviour). This is the normal career save and models the application-restart path only:
+//    a career loaded inside a running game keeps the process-lifetime state in the original, which this load does not reproduce (open
+//    lifecycle verification, handoff section 5).
 //  - SaveKind::SessionSnapshot: everything, process-lifetime state and both generator states included. Loading resumes the same process
 //    exactly (deterministic continuation, season_run_test criterion 6); for tests, replay and in-process checkpoints, not a career save.
 //

@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-01 (master 62e6d7b = C11, pushed); sections 1-3 updated for C8. History lives in `FINDINGS.md` and git; this file holds only current state.
+Consolidated 2026-12-01; updated 2026-12-02 (master = C13, last session ended at the commit that adds this line). History lives in `FINDINGS.md` and git; this file holds only current state.
 Previous long-form handoff: `git show f37a691:docs/session-handoff.md`.
 
 ## Continuation prompt (paste as the first message of a new session)
@@ -23,6 +23,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - **Baseline: C13** (2026-12-02, user approved: B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c13** (`BASE=${4:-c13}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
 - **Last verification:** gates b7c = C11 on 5976276's tree (ctest 110/111 + names 1/1 after rebuild, audit 0). gates b7d = C10 on 511ba56. Before it: gates b7s2 = C9 on 4a3466b's tree: build 0, ctest 111/111, audit exit 0; metrics, log and steps equal C8. `check_names` 0 gaps. The idle-user audit (`PES_AUDIT_USER=idle`) exits 4 on C8 and C9 alike (pre-existing roster/owner-field invariants; an S2 item).
+- **Tracked known failures:** tests labelled `known_failure` are left out of the main ctest; `gates.sh` runs them apart and prints one line
+  each: "still failing (expected, tracked)", "UNEXPECTED PASS" (the discrepancy is resolved: remove the label so the test returns to the main
+  suite, close its tracking entry) or "NOT RUN". Current: `split_stage_e2e` (reg 155 tie order). Last gates: rv1 = C13 on every gate,
+  ctest 113/113 + 1 known failure.
 - **Rules of thumb:** never build in `build-opt` while gates run there (it pollutes the run); run `src/tools/rebuild_names.sh` before gates when FINDINGS or seeds changed (else `names_cover_findings` fails); do not push by hand after a commit: `.git/hooks/post-commit` already pushes HEAD in the background (log `logs/autopush.log`); a manual push races it and fails with "cannot lock ref ... is at <new> but expected <old>" although the commit is on the remote (cause of the old false failures, found 2026-12-01). Verify with `git ls-remote origin <branch>`; push by hand only to retry a failed autopush.
 
 ## 2. Active work: B7a (owner objectives), plan `private-reference/b7/plan_b7a.md`, notes `private-reference/b7/notes.md`
@@ -74,13 +78,14 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - C1 done, merged as C13 (a305746): `create_split_stage` (BuildSplit). Verification corrected 2026-12-02: `split_stage` (component,
   game-ordered standings) exact 24/24 and 60/60; `split_stage_e2e` (our standings, exact) is a tracked known failure on probe 46 (reg 155
   tie order), label `known_failure`, run and reported apart by `gates.sh` ("KNOWN FAILURE (tracked)" lines). Remove the label when it passes.
-- Standings sort search (bounded, not located): FINDINGS "corrections and tracking after review". Next step: VM write watch on reg 155's
-  standings rows, or the table class's update method via the 0x1414FF0C0 thunks. No fitted exception for the reg 155 pair.
+- Reg 155 standings discrepancy: OPEN, investigation deferred (user 2026-12-02) until a suitable targeted VM capture (write watch on reg
+  155's live standings rows on a match day) or new static evidence (the table class's update method; FINDINGS "corrections and tracking
+  after review" lists what the bounded search found). No fitted exception for the pair. The +0x30C bits 8-11 field stays doubtful.
 - Tie-break evidence (FINDINGS "B5 tie-break evidence"): GD/GF fits about 60 tied pairs (switch lists, split lists); the one exception is
   reg 155 in 2022 (unexplained). The +0x30C bits 8-11 flag varies between dumps. No code change; the runtime standings sort is not located.
   Tools: `b5/tie_fit.cpp`, `b5/live_table.cpp` (build: c++ -std=c++20 -Isrc/game -Isrc/engine -Isrc/platform <tool> src/platform/pc/editdata.cpp
   build-opt/libpes_game.a build-opt/libpes_engine.a).
-- Next: C8 (reg 2 season-end list, `day_competitions.cpp` event 0x38 shortcut), C14, C24, C27 (re-triage each first; family failures are 0).
+- Next session starts here: C8 (reg 2 season-end list, `day_competitions.cpp` event 0x38 shortcut), C14, C24, C27 (re-triage each first; family failures are 0).
 
 ## 3. Next actions, in order
 
@@ -118,6 +123,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - **Before playable Master League acceptance (user 2026-12-02):** physical save-file integration (file I/O, host save/load commands),
   restart semantics (agents' layers on a game load, the host's boot seeding of both generators), save-format evolution (migration between
   versions; v2 refuses older versions). Tracked known failure: `split_stage_e2e` (standings tie order, reg 155).
+- **Career-load lifecycle verification (user 2026-12-02, open):** loading a career inside a running process and loading it after an
+  application restart are different cases in the game (the process-lifetime state survives the first, not the second). `save_career` /
+  `load_world` model the restart case only (fresh-process values); what the game does to the latch, renewal table, generators and agents'
+  layers on an in-process load is not read or captured. Both cases need verification against the game before playable ML acceptance.
 
 ## 6. Persistent state and save/load
 

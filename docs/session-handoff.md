@@ -20,8 +20,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 1. Current state
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
-- **Baseline: C12** (2026-12-01, user approved: objectives 41..45, 8..12, two-leg tie outcome; FINDINGS "Baseline C12"). C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C12 needs the gate diff, earliest-divergence attribution and user approval.
-- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c12** (`BASE=${4:-c12}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
+- **Baseline: C13** (2026-12-02, user approved: B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
+- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c13** (`BASE=${4:-c13}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
 - **Last verification:** gates b7c = C11 on 5976276's tree (ctest 110/111 + names 1/1 after rebuild, audit 0). gates b7d = C10 on 511ba56. Before it: gates b7s2 = C9 on 4a3466b's tree: build 0, ctest 111/111, audit exit 0; metrics, log and steps equal C8. `check_names` 0 gaps. The idle-user audit (`PES_AUDIT_USER=idle`) exits 4 on C8 and C9 alike (pre-existing roster/owner-field invariants; an S2 item).
 - **Rules of thumb:** never build in `build-opt` while gates run there (it pollutes the run); run `src/tools/rebuild_names.sh` before gates when FINDINGS or seeds changed (else `names_cover_findings` fails); do not push by hand after a commit: `.git/hooks/post-commit` already pushes HEAD in the background (log `logs/autopush.log`); a manual push races it and fails with "cannot lock ref ... is at <new> but expected <old>" although the commit is on the remote (cause of the old false failures, found 2026-12-01). Verify with `git ls-remote origin <branch>`; push by hand only to retry a failed autopush.
 
@@ -68,11 +68,21 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   in-memory run at both splits and 1 October; save 12.9 MB). Gates sl1 = C12 on every gate (ctest 112/112).
 - Not done: file I/O and a host command (the format is in-memory bytes); fresh-process load semantics.
 
+## 2e. B5 (started 2026-12-02; plan `private-reference/b5/plan_c1.md`, decompiles `private-reference/b5/decomp` + `dc.py`)
+
+- C1 done, merged as C13 (a305746): `create_split_stage` (BuildSplit). `split_stage` ctest: probe 51 exact; probe 46 exact with two clubs
+  exchanged, because our reg 155 table breaks a 50-point tie by goal difference and the game does not (H2H level, GF equal; the game's club
+  has the worse GD and more wins). FINDINGS "B5 C1".
+- Next: the standings comparator (Competition_Standings_Get 0x14158B6F0 / the runtime table, unread). It is the shared cause of the
+  tie-break misses of regs 115, 118, 120, 155 and 162. A `.trace` scan finds no read of +0x30C bits 8-11 (`b5/scan_30c.py`), so the
+  selector is unknown. `split_scan.sh` lists split-reg record counts per dump.
+- Then C8 (reg 2 season-end list, `day_competitions.cpp` event 0x38 shortcut), C14, C24, C27 (re-triage each first; family failures are 0).
+
 ## 3. Next actions, in order
 
 1. **Done 2026-12-01:** the guide 18.5 audit and roadmap reassessment, `docs/engineering-audit-2026-12-01.md`. Critical: no host save format; `run_audit()` process state. Open user questions there: raw addresses in comments (finding 4), AS3 scoping before S2 (3.1).
 2. B7a residuals: every capture-evidenced id is ported (8..14, 15..34, 39, 41..45, 55, 87; C12). The rest has no capture activity (triage 2b): static-only, lower priority than item 3 (guide 18.5). Manager history entries (+0x2B8) and +0x1824474 counters of 0x14132E2A0 are not modelled.
-3. Then the re-ordered roadmap (audit 3.1): B1 (closed, 2c), save/load + `run_audit()` (done, 2d), B5 high rows (C1, C8, C14, C24, C27), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
+3. Then the re-ordered roadmap (audit 3.1): B1 (closed, 2c), save/load + `run_audit()` (done, 2d), B5 high rows (C1 done = C13; next: the standings tie-break comparator, then C8, C14, C24, C27; see 2e), B6 user side, B10, B3 wiring (approval), T7 behavioural acceptance then promotion (approval), B2.
 
 ## 3a. User decisions 2026-12-01 (after C9)
 

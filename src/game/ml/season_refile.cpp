@@ -92,11 +92,10 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
     if (rw->type == 1) {
       // The second part of a two-part league (period 8) has the first part's pairs with home and away swapped (probe 45, regs 166 / 167 and 168 / 169).
       const auto table = pes::competition::league_round_table(uint32_t(list.size()), rw->w308 >> 29, period_of(*rw) == 8);
-      // The AFC Champions League groups (children of reg 15) are filed in competition::group_stage_matches' kind 2 order (the CL
-      // pattern with every match's sides swapped; measured on probe 38's 16 groups, and the 8 groups of the creation build of probes
-      // 62e to 62l equal it record for record). The group builder itself is not read.
-      const bool afc_group = (reg & 0x3FF) == 15 && reg >= 0x400 && list.size() == 4;
-      for (const auto& lm : afc_group ? pes::competition::group_stage_matches(list, 2) : pes::competition::league_matches(table, list)) {
+      // The fixed group tables of BuildLeague where they apply (competition::group_builder_matches; the AFC groups: probe 38's 16
+      // groups and the 8 of the creation build of probes 62e to 62l equal its table record for record).
+      const auto special = pes::competition::group_builder_matches(uint32_t(reg), rw->w308 >> 29, list);
+      for (const auto& lm : special ? *special : pes::competition::league_matches(table, list)) {
         Match m;
         m.reg = reg;
         m.round = int(lm.round);

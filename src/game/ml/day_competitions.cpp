@@ -449,7 +449,7 @@ void day_group_stages(DayCtx& c) {
           const auto rw = w.reg_words.find(id);
           const uint32_t w304 = rw != w.reg_words.end() ? rw->second.w304 : 0;
           const auto dates = dates_for(base);  // case 1 knows ids 3 and 5 only (5 = EL, a day later; probe 43: all 12 EL groups)
-          for (const auto& lm : pes::competition::group_stage_matches(grp)) {
+          for (const auto& lm : group_matches(w, id, grp)) {
             while (used.count(next_rec)) ++next_rec;
             Match m;
             m.record = next_rec;
@@ -983,23 +983,21 @@ void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
         });
         w.reg_teams[34] = in;
         std::vector<uint32_t> recs;
-        // Group pattern (slots of the group list), measured on the 8 groups of probe 43 dump 4; not the league builder's.
-        static constexpr int kPattern[3][2][2] = {{{0, 1}, {2, 3}}, {{0, 2}, {3, 1}}, {{3, 0}, {1, 2}}};
+        // Group matches: BuildLeague's World Cup table (legs 1: 0x1413F42C0), equal to the 8 groups of probe 43 dump 4.
         for (int k = 1; k <= 8; ++k) {
           const int id = (k << 10) | 34;
           const std::vector<uint32_t> grp(in.begin() + 4 * (k - 1), in.begin() + 4 * k);
           w.reg_teams[id] = grp;
-          for (int round = 0; round < 3; ++round)
-            for (const auto& pr : kPattern[round]) {
-              Match m;
-              m.reg = id;
-              m.round = round;
-              for (const auto& d : t.wc_dates) if (d.round == round) m.date = date_from_day_number(day_number(make_date(ny + 1, 1, 1)) + d.day);
-              m.home = grp[size_t(pr[0])];
-              m.away = grp[size_t(pr[1])];
-              m.rules.leg = 2;
-              recs.push_back(add_record(w, m));
-            }
+          for (const auto& lm : group_matches(w, id, grp)) {
+            Match m;
+            m.reg = id;
+            m.round = int(lm.round);
+            for (const auto& d : t.wc_dates) if (d.round == m.round) m.date = date_from_day_number(day_number(make_date(ny + 1, 1, 1)) + d.day);
+            m.home = lm.slot14;
+            m.away = lm.slot18;
+            m.rules.leg = 2;
+            recs.push_back(add_record(w, m));
+          }
         }
         block(Block::Filing, 34, [&] {
           for (uint32_t r : recs)

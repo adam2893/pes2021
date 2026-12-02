@@ -580,6 +580,30 @@ static void regulation_unit() {
   CHECK(regulation_single_leg(zero, 1, 0x2e));
 }
 
+// BuildLeague's fixed group tables against the record orders measured before they were read (probe 43 dump 26 CL / EL,
+// probe 38 dump 1 Libertadores and AFC, probe 43 dump 4 World Cup): {round, home, away} by index in the group.
+static void group_builder_unit() {
+  const std::vector<uint32_t> t{10, 11, 12, 13};
+  auto run = [&](uint32_t reg, uint32_t legs, std::vector<std::array<uint32_t, 3>> want) {
+    const auto got = group_builder_matches(reg, legs, t);
+    CHECK(got && got->size() == want.size());
+    if (!got) return;
+    for (size_t i = 0; i < want.size() && i < got->size(); ++i)
+      CHECK((*got)[i].round == want[i][0] && (*got)[i].slot14 == t[want[i][1]] && (*got)[i].slot18 == t[want[i][2]]);
+  };
+  const std::vector<std::array<uint32_t, 3>> cl{{0, 3, 0}, {0, 1, 2}, {1, 0, 1}, {1, 2, 3}, {2, 2, 0}, {2, 1, 3},
+                                               {3, 0, 2}, {3, 3, 1}, {4, 0, 3}, {4, 2, 1}, {5, 1, 0}, {5, 3, 2}};
+  std::vector<std::array<uint32_t, 3>> afc;
+  for (const auto& m : cl) afc.push_back({m[0], m[2], m[1]});
+  run(0x403, 2, cl);
+  run(0x3005, 2, cl);
+  run(0x2009, 2, {{0, 0, 1}, {0, 3, 2}, {1, 2, 0}, {1, 1, 3}, {2, 0, 3}, {2, 2, 1}, {3, 3, 0}, {3, 1, 2}, {4, 0, 2}, {4, 3, 1}, {5, 1, 0}, {5, 2, 3}});
+  run(0x80F, 2, afc);
+  run(0x822, 1, {{0, 0, 1}, {0, 2, 3}, {1, 0, 2}, {1, 3, 1}, {2, 3, 0}, {2, 1, 2}});
+  CHECK(!group_builder_matches(0x2403, 2, t) && !group_builder_matches(17, 2, t) && !group_builder_matches(0x403, 2, std::vector<uint32_t>{1, 2, 3}));
+  CHECK(!group_builder_matches(0x822, 3, t));
+}
+
 // Every REG line of alldump_2026-11-04.txt through regulation_single_leg.
 static void regulation_all() {
   std::ifstream g(std::string(SOURCE_DIR) + "/tests/behaviour/competition/alldump_2026-11-04.txt");
@@ -608,6 +632,7 @@ int main(int argc, char** argv) {
   single_leg_unit();
   regulation_unit();
   regulation_all();
+  group_builder_unit();
   if (argc > 1) replay(argv[1]);
   leagues_all();
   if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); knockout_exe(d); knockout_all_exe(d); }

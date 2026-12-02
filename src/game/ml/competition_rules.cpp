@@ -547,8 +547,17 @@ void detail::set_rules(const World& w, Match& m, int leg) {
   m.rules.away_goals = leg == 1 && (w304 >> 5 & 1);
 }
 
+// A group's matches as BuildLeague makes them: the fixed group tables (competition::group_builder_matches), else the round
+// table (legs = +0x308 >> 29, first leg row-home as for an ordinary league).
+std::vector<pes::competition::LeagueMatch> group_matches(const World& w, int id, const std::vector<uint32_t>& teams) {
+  const auto rw = w.reg_words.find(id);
+  const uint32_t legs = rw != w.reg_words.end() ? rw->second.w308 >> 29 : 0;
+  if (auto g = pes::competition::group_builder_matches(uint32_t(id), legs, teams)) return *g;
+  return pes::competition::league_matches(pes::competition::league_round_table(uint32_t(teams.size()), legs, false), teams);
+}
+
 // The groups of a continental group stage: child regulation (k << 10) | base holds order[4(k-1) .. 4k-1]; 12 matches
-// each (group_stage_matches) on the rounds of `dates`. Returns the new record indices.
+// each (group_matches) on the rounds of `dates`. Returns the new record indices.
 std::vector<uint32_t> make_group_stage(World& w, int base, const std::vector<uint32_t>& order,
                                               const std::vector<pes::competition::RoundDate>& dates) {
   std::vector<int> ids;
@@ -560,7 +569,7 @@ std::vector<uint32_t> make_group_stage(World& w, int base, const std::vector<uin
     const int id = (k << 10) | base;
     const std::vector<uint32_t> grp(order.begin() + 4 * (k - 1), order.begin() + 4 * k);
     w.reg_teams[id] = grp;
-    for (const auto& lm : pes::competition::group_stage_matches(grp, base == 9 ? 1 : base == 15 ? 2 : 0)) {
+    for (const auto& lm : group_matches(w, id, grp)) {
       Match m;
       m.reg = id;
       m.round = int(lm.round);

@@ -1,0 +1,5 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x1413f3c30	reimplemented	exact	src/game/competition/fixtures.cpp group_builder_matches	table ported literally; fixtures_test group_builder_unit equals the measured record orders
+0x1413f40f0	reimplemented	exact	src/game/competition/fixtures.cpp group_builder_matches	table ported literally
+0x1413f3a60	reimplemented	exact	src/game/competition/fixtures.cpp group_builder_matches	table ported literally
+0x1413f42c0	reimplemented	exact	src/game/competition/fixtures.cpp group_builder_matches	table ported literally

@@ -91,13 +91,14 @@ struct LeagueMatch {
 // 13000-record match table is full; not modelled (no shipped league hits either).
 std::vector<LeagueMatch> league_matches(const RoundTable& table, std::span<const uint32_t> teams);
 
-// The 12 matches of a CL / EL group of 4 teams (double round robin) in the game's record order. These groups are not
-// built by league_round_table: probe 43 dump 26 holds 20 groups (8 CL, 12 EL) that all follow one pattern, hard-coded
-// here. shortcut: the group builder (not read; FINDINGS lists 0x1413F3C30, 0x1413F40F0 as candidates) is not ported;
-// other group sizes are not covered. fidelity: exact on those 20 groups.
-// kind 1 = Libertadores groups, kind 2 = AFC groups: patterns measured on probe 38 dump 1's 96 records each (the AFC one
-// is the CL pattern with the sides swapped, the Libertadores one has its own round order); fidelity: exact on those 16 groups.
-std::vector<LeagueMatch> group_stage_matches(std::span<const uint32_t> teams4, int kind = 0);
+// Competition_FixtureBuilder_BuildLeague (0x1413F36C0) builds the groups of some regulations from fixed tables of
+// {round, home index, away index} instead of league_round_table: children (k << 10) | base of the CL and EL (bases 3,
+// 5; 0x1413F3C30), the Libertadores (9, 0x4D; 0x1413F40F0), the AFC (0xF; 0x1413F3A60) and the World Cup (0x22: legs 1
+// 0x1413F42C0, legs 2 0x1413F3C30), k = 1..8 (EL 1..12). A triple is kept while round < legs * 3 (legs = +0x308 >> 29).
+// Competition_FixtureBuilder_SpecialGroupStepB (0x1413F3010) then checks the table against the team count; a mismatch
+// (anything but 4 teams) falls back to the round table. Returns nullopt where the round table applies. Matches in
+// league_matches order. fidelity: exact (tables read 2026-12-02; they equal the patterns measured on probes 43, 38).
+std::optional<std::vector<LeagueMatch>> group_builder_matches(uint32_t reg, uint32_t legs, std::span<const uint32_t> teams);
 
 // One knockout match record (Competition_FixtureBuilder_BuildKnockout). kind: 2 single leg, 0/1 first/second leg
 // (the second leg swaps the sides). A side not known yet is kBye (the winner of an earlier tie).

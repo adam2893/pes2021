@@ -302,6 +302,8 @@ int32_t association_key(const World& w, uint32_t h);
 // club, rows with flag 0 and 1 of `dates`. Both drop the old records of those children first, then take the lowest free
 // record indices; reg_teams of each child is set. Returns the new record indices. fidelity: exact on the 2021 records of
 // probe 38 (ml_continental_records); run_day files them with file_match.
+// A group child's matches as Competition_FixtureBuilder_BuildLeague makes them (fixed group tables, else the round table).
+std::vector<pes::competition::LeagueMatch> group_matches(const World& w, int id, const std::vector<uint32_t>& teams);
 std::vector<uint32_t> make_group_stage(World& w, int base, const std::vector<uint32_t>& order,
                                        const std::vector<pes::competition::RoundDate>& dates);
 std::vector<uint32_t> make_playoff(World& w, const std::vector<uint32_t>& order,

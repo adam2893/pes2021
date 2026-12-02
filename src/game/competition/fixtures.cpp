@@ -45,22 +45,32 @@ RoundTable league_round_table(uint32_t teams, uint32_t legs, bool first_home) {
   return t;
 }
 
-std::vector<LeagueMatch> group_stage_matches(std::span<const uint32_t> t, int kind) {
-  // {round, home index, away index}
-  static const uint8_t kPattern[12][3] = {{0, 3, 0}, {0, 1, 2}, {1, 0, 1}, {1, 2, 3}, {2, 2, 0}, {2, 1, 3},
-                                          {3, 0, 2}, {3, 3, 1}, {4, 0, 3}, {4, 2, 1}, {5, 1, 0}, {5, 3, 2}};
-  // Libertadores groups (children of reg 9), measured on the 96 records of probe 38's dump 1. The round order is a
-  // permutation of the double round robin's (fixtures league_matches rounds 0 1 5 2 4 3 with first_home false).
-  static const uint8_t kLibertadores[12][3] = {{0, 0, 1}, {0, 3, 2}, {1, 2, 0}, {1, 1, 3}, {2, 0, 3}, {2, 2, 1},
-                                               {3, 3, 0}, {3, 1, 2}, {4, 0, 2}, {4, 3, 1}, {5, 1, 0}, {5, 2, 3}};
-  std::vector<LeagueMatch> out;
-  if (t.size() != 4) return out;
-  for (int i = 0; i < 12; ++i) {
-    if (kind == 1) out.push_back({kLibertadores[i][0], t[kLibertadores[i][1]], t[kLibertadores[i][2]]});
-    else if (kind == 2) out.push_back({kPattern[i][0], t[kPattern[i][2]], t[kPattern[i][1]]});  // AFC: the CL pattern, every match with the sides swapped
-    else out.push_back({kPattern[i][0], t[kPattern[i][1]], t[kPattern[i][2]]});
+std::optional<std::vector<LeagueMatch>> group_builder_matches(uint32_t reg, uint32_t legs, std::span<const uint32_t> teams) {
+  // {round, home index, away index}, in each builder's own order.
+  static const uint8_t kA[12][3] = {{0, 1, 2}, {0, 3, 0}, {1, 0, 1}, {1, 2, 3}, {2, 2, 0}, {2, 1, 3},  // 0x1413F3C30
+                                    {3, 0, 2}, {3, 3, 1}, {4, 2, 1}, {4, 0, 3}, {5, 1, 0}, {5, 3, 2}};
+  static const uint8_t kB[12][3] = {{0, 0, 1}, {0, 3, 2}, {1, 2, 0}, {1, 1, 3}, {2, 0, 3}, {2, 2, 1},  // 0x1413F40F0
+                                    {3, 3, 0}, {3, 1, 2}, {4, 0, 2}, {4, 3, 1}, {5, 1, 0}, {5, 2, 3}};
+  static const uint8_t kC[12][3] = {{0, 0, 3}, {0, 2, 1}, {1, 3, 2}, {1, 1, 0}, {2, 3, 1}, {2, 0, 2},  // 0x1413F3A60
+                                    {3, 1, 3}, {3, 2, 0}, {4, 3, 0}, {4, 1, 2}, {5, 0, 1}, {5, 2, 3}};
+  static const uint8_t kD[6][3] = {{0, 0, 1}, {0, 2, 3}, {1, 0, 2}, {1, 3, 1}, {2, 3, 0}, {2, 1, 2}};  // 0x1413F42C0
+  const uint32_t base = reg & 0x3FF, k = reg >> 10;
+  const uint8_t(*tab)[3] = nullptr;
+  size_t n = 12;
+  if ((base == 3 && k >= 1 && k <= 8) || (base == 5 && k >= 1 && k <= 12)) tab = kA;
+  else if ((base == 9 || base == 0x4D) && k >= 1 && k <= 8) tab = kB;
+  else if (base == 0xF && k >= 1 && k <= 8) tab = kC;
+  else if (base == 0x22 && k >= 1 && k <= 8 && legs == 1) { tab = kD; n = 6; }
+  else if (base == 0x22 && k >= 1 && k <= 8 && legs == 2) tab = kA;
+  if (!tab || teams.size() != 4) return std::nullopt;
+  RoundTable t(legs, std::vector<std::vector<Pairing>>(4, std::vector<Pairing>(4)));
+  for (size_t i = 0; i < n; ++i) {
+    const uint32_t r = tab[i][0], h = tab[i][1], a = tab[i][2];
+    if (r >= legs * 3) continue;
+    t[r / 3][h][a] = {r, 0};
+    t[r / 3][a][h] = {r, 1};
   }
-  return out;
+  return league_matches(t, teams);
 }
 
 std::vector<RoundDate> trim_calendar(std::span<const RoundDate> base, uint32_t teams, std::span<const TrimTier> tiers) {

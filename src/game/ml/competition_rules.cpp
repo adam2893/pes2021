@@ -1,6 +1,7 @@
 // The competition rules (moved from ml_day.cpp, 2026-11-20, engineering audit step 8 stage 4; no change): league and carried tables, champions and
 // cup winners, match filing (kickoff and venue), association keys, the continental knockouts and group stages, the Libertadores playoff, the
 // Italy and two-part league playoffs, and the record helpers they share with run_day (ml_day_internal.h). Public API in ml_day.h.
+#include "ml/standings_world.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -500,6 +501,7 @@ bool create_continental_knockout(World& w, const MlTables& t, int ko, std::vecto
   }
   std::sort(w.matches.begin(), w.matches.end(), [](const Match& x, const Match& y) { return x.record < y.record; });
   w.reg_teams[ko] = pairs;
+  enter_competition(w, ko, pairs);
   return true;
 }
 
@@ -569,6 +571,7 @@ std::vector<uint32_t> make_group_stage(World& w, int base, const std::vector<uin
     const int id = (k << 10) | base;
     const std::vector<uint32_t> grp(order.begin() + 4 * (k - 1), order.begin() + 4 * k);
     w.reg_teams[id] = grp;
+    enter_competition(w, id, grp);
     for (const auto& lm : group_matches(w, id, grp)) {
       Match m;
       m.reg = id;
@@ -596,6 +599,7 @@ std::vector<uint32_t> make_playoff(World& w, const std::vector<uint32_t>& order,
     const int id = (k << 10) | 8;
     const uint32_t a = order[size_t(2 * k - 2)], b = order[size_t(2 * k - 1)];
     w.reg_teams[id] = {a, b};
+    enter_competition(w, id, {a, b});
     for (int leg : {0, 1}) {
       Match m;
       m.reg = id;
@@ -631,6 +635,7 @@ bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& re
   const auto e = italy_playoff_entrants(rows);
   if (e.empty()) return false;
   w.reg_teams[85] = e;
+  enter_competition(w, 85, e);
   // The bracket (BuildKnockout over the entrants in the order above): HasByeAfter's table for the count gives the byes
   // (top seeds), rounds are 0x2E / 0x34 / 0x35 by bracket size, and IsSingleLegRound (type 3, mode 3: round 0x2E single
   // for more than 4 entrants) the legs. Dates are date case 30 by (round, leg tag). The 0x36 third-place match needs

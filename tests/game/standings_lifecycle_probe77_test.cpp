@@ -15,7 +15,9 @@
 #include <string>
 
 #include "ml/standings_world.h"
+#include "ml/season_run.h"
 #include "pc/editdata.h"
+#include "pc/exe_tables.h"
 
 namespace {
 std::vector<uint8_t> slurp(const std::string& p) {
@@ -64,6 +66,54 @@ int main(int argc, char** argv) {
       }
     std::printf("dumps %d -> %d: %zu new results, %d used slots, %d slots differ\n", n0, n1, news.size(), slots_checked, teams_differ);
     ok &= teams_differ == 0 && !news.empty();
+  }
+  // Split carry (Competition_Team_CopySplitStageByte) on the game's own data: dump 4 (day 69) holds reg 155's final phase slots and the
+  // groups 156 / 172 with their carried points and nothing played. Zero the carried points, enter the groups again with their live lists:
+  // every group slot must get its dump value back (country 8: halved rounding up).
+  {
+    const auto e4 = slurp(dir + "4.bin");
+    const pes::ml::World g = pes::platform::load_ml_world(e4);
+    pes::ml::World w = g;
+    int carried = 0, equal = 0;
+    for (int reg : {156, 172})
+      for (uint32_t h : w.reg_teams.at(reg))
+        if (auto* s = pes::ml::competition_slot(w.teams[h & 0x3FFF], reg)) { s->points = 0; ++carried; }
+    for (int reg : {156, 172}) pes::ml::enter_competition(w, reg, w.reg_teams.at(reg));
+    for (size_t i = 0; i < w.teams.size(); ++i)
+      for (size_t k = 0; k < pes::competition::kCompetitionSlots; ++k) equal += same(w.teams[i].competitions[k], g.teams[i].competitions[k]);
+    const int total = int(w.teams.size() * pes::competition::kCompetitionSlots);
+    std::printf("split carry 155 -> 156/172 (dump 4): %d slots re-carried, %d of %d slots equal\n", carried, equal, total);
+    ok &= carried == 8 && equal == total;
+  }
+  // Allocation and reset at the season switch, by forward simulation (needs the executable's tables, PES_DATA): from dump 6 (day 175) to
+  // dump 7 (1 July, after the switch and build) and 7 to 8. Our match sim's results differ from the game's, so a list may hold other clubs:
+  // per regulation the model-only and game-only slots must balance (the same number of clubs entered), and 7 -> 8 must be exact.
+  if (const char* data = std::getenv("PES_DATA")) {
+    const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+    for (const auto [n0, n1] : {std::pair{6, 7}, {7, 8}}) {
+      pes::ml::World w = pes::platform::load_ml_world(slurp(dir + std::to_string(n0) + ".bin"));
+      const pes::ml::World g = pes::platform::load_ml_world(slurp(dir + std::to_string(n1) + ".bin"));
+      pes::competition::Xorshift128 rng;
+      rng.s = {0x2F3D2u, 1u, 2u, 3u};
+      pes::ml::run_until(w, tab, rng, g.date);
+      std::map<int, int> balance;
+      int differ = 0, equal = 0;
+      for (size_t i = 0; i < w.teams.size() && i < g.teams.size(); ++i)
+        for (size_t k = 0; k < pes::competition::kCompetitionSlots; ++k) {
+          const int a = w.teams[i].competitions[k].reg, b = g.teams[i].competitions[k].reg;
+          if (a == b) { equal += a != pes::competition::kFreeCompetitionSlot; continue; }
+          ++differ;
+          if (a != pes::competition::kFreeCompetitionSlot) ++balance[a];
+          if (b != pes::competition::kFreeCompetitionSlot) --balance[b];
+        }
+      int unbalanced = 0;
+      for (const auto& [r, n] : balance) if (n != 0) { ++unbalanced; std::printf("  reg %d unbalanced by %d\n", r, n); }
+      std::printf("forward %d -> %d: %d used slots equal, %d slot positions differ, %d regulations unbalanced\n", n0, n1, equal, differ, unbalanced);
+      ok &= unbalanced == 0 && (n1 != 8 || differ == 0) && w.date == g.date;
+    }
+  } else {
+    std::printf("PES_DATA not set: forward switch check not run\n");
+    ok = false;  // a required part of this test; fail rather than skip silently
   }
   std::printf("%s\n", ok ? "standings_lifecycle_probe77 ok" : "FAIL");
   return ok ? 0 : 1;

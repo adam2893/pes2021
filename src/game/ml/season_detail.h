@@ -32,6 +32,10 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
 std::vector<int> calendar_build_regs(const World& w, const MlTables& t);
 // The rules' new lists of `regs` before any draw (lists_for = derive_lists, then `given`, then draw_lists).
 std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables& t, const std::vector<int>& regs, std::vector<SlotTrace>* trace = nullptr);
+// A July list the game stores with StoreEntrants' mode false (+0x304 bit 8 clear), so BuildFixturesAndEnter refuses it and nothing is
+// filed or entered until a later build: reg 1, the Club World Cup's head (probe 77 dumps 7 and 8: bit 8 clear, live list of one club; the
+// cup is built in November). probable (one capture of the July build with this field read).
+inline bool stored_without_build(int reg) { return reg == 1; }
 std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t, const std::vector<int>& regs, bool calendar, Xorshift128& rng,
                                                const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given, bool given_final = false,
                                                std::vector<SlotTrace>* trace = nullptr);

@@ -13,6 +13,7 @@
 #include "competition/fixtures.h"
 #include "competition/league_order.h"
 #include "ml/continental_next.h"
+#include "ml/standings_world.h"
 #include "team/rating.h"
 
 namespace pes::ml {
@@ -80,6 +81,9 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
                                         bool file_draws, size_t* undated, int calendar_year, int roll_day) {
   const World::RegWords* rw = reg_of(w, reg);
   w.reg_teams[reg] = list;
+  // BuildFixturesAndEnter's builders succeed whenever the regulation exists (season_creation.cpp), then OnCompetitionEntered gives the
+  // live list its competition slots; the slots do not depend on the fixtures, so they are taken here.
+  enter_competition(w, reg, list);
   std::vector<Match> fresh;
   if (rw && list.size() >= 2) {
     const auto dates = date_list(w, t, reg);

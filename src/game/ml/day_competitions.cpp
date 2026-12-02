@@ -1,5 +1,6 @@
 // The day step's competition passes (moved from run_day in ml_day.cpp, 2026-11-20, engineering audit step 8 stage 5; no change). Each takes the
 // step's DayCtx (ml_day_internal.h); run_day calls them in its order. So far: the season-end playoffs (day_playoffs).
+#include "ml/standings_world.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -117,6 +118,7 @@ void day_playoffs(DayCtx& c) {
     const size_t n = rw->second.w30c & 0x7F;
     if (n != 4 || e.size() < 2 + n) continue;
     const std::array<uint32_t, 4> s{e[2 + 3], e[2], e[2 + 2], e[2 + 1]};
+    enter_competition(w, po, {s.begin(), s.end()});  // the build's live list (this builder keeps it out of w.reg_teams)
     const auto dates = pes::competition::apply_date_mode(t.playoff_dates, rw->second.w300 >> 29);
     auto date_of = [&](int round, int flags) {
       for (const auto& d : dates)
@@ -246,6 +248,7 @@ void day_playoffs(DayCtx& c) {
           if (std::find(e.begin(), e.end(), h) == e.end()) e.push_back(h);
         }
         if (e.size() != 2) continue;
+        enter_competition(w, reg, e);  // the build's live list (this builder keeps it out of w.reg_teams)
         const auto dates = pes::competition::apply_date_mode(dt->second, rw->second.w300 >> 29);
         std::set<uint32_t> used;
         for (const Match& m : w.matches) used.insert(m.record);

@@ -2,6 +2,7 @@
 // season_refile.cpp, the list rules and draws in season_lists.cpp (split 2026-11-22, no behaviour change).
 #include "ml/season_build.h"
 #include "ml/season_detail.h"
+#include "ml/standings_world.h"
 
 #include <algorithm>
 #include <array>
@@ -31,6 +32,10 @@ SeasonBuildReport build_regs(World& w, const MlTables& t, std::vector<int> regs,
     for (const auto& [id, c] : w.reg_words) if (id != r && c.w76 == r) kids[r].push_back(id);
     R.records_freed += free_records(w, r).size();
     for (int k : kids[r]) R.records_freed += free_records(w, k).size();
+    // Competition_TeamSlot_ClearForRegulations frees the slots with the records (call-site list: guess, checked on probe 77 7 -> 8)
+    std::vector<int> cleared{r};
+    cleared.insert(cleared.end(), kids[r].begin(), kids[r].end());
+    clear_competition_slots(w, cleared);
   }
   for (int r : regs) {
     ++R.touched;
@@ -44,12 +49,15 @@ SeasonBuildReport build_regs(World& w, const MlTables& t, std::vector<int> regs,
     }
     ++R.lists_set;
     const std::vector<uint32_t>& list = it->second;
-    if (rw.type == 1 || rw.type == 3) {
+    if (stored_without_build(r)) {
+      w.reg_teams[r] = list;
+    } else if (rw.type == 1 || rw.type == 3) {
       const auto recs = refile_regulation(w, t, r, list, rng, true, &R.undated, calendar_year);
       R.regs_filed += !recs.empty();
       R.records_filed += recs.size();
     } else {
       w.reg_teams[r] = list;
+      if (rw.type == 2 || rw.type == 5 || rw.type == 6) enter_competition(w, r, list);  // entered without fixtures (BuildFixturesAndEnter)
     }
     if (rw.type == 2) {
       for (int k : kids[r]) {

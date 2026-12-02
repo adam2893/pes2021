@@ -90,6 +90,51 @@ void update_competition_slots(World& w, const Match& m, SlotUpdateSource src) {
   }
 }
 
+void clear_competition_slots(World& w, const std::vector<int>& regs) {
+  for (Team& t : w.teams)
+    for (int r : regs)
+      if (CompetitionSlot* s = competition_slot(t, r)) *s = CompetitionSlot{};
+}
+
+namespace {
+Team* live_team(World& w, uint32_t h) {
+  if (h == pes::competition::kInvalidTeamHandle || (h & 0x3FFF) >= w.teams.size()) return nullptr;
+  return &w.teams[h & 0x3FFF];
+}
+}  // namespace
+
+void enter_competition(World& w, int reg, const std::vector<uint32_t>& live) {
+  const World::RegWords* rw = reg_of(w, reg);
+  if (!rw) return;
+  if (lists_team_competition(w, reg))
+    for (uint32_t h : live) {
+      Team* t = live_team(w, h);
+      if (!t || competition_slot(*t, reg)) continue;
+      for (CompetitionSlot& s : t->competitions)
+        if (s.reg == pes::competition::kFreeCompetitionSlot) { s.reg = uint16_t(reg); break; }
+    }
+  // Competition_Team_CopySplitStageByte
+  const int period = period_of(*rw);
+  if (period < 13 || period > 15) return;
+  const int country = area_of(*rw);
+  int phase = -1;
+  for (const auto& [id, n] : w.regs) {
+    const World::RegWords* p = reg_of(w, id);
+    if (p && area_of(*p) == country && period_of(*p) == 12) { phase = id; break; }
+  }
+  if (phase < 0) return;
+  const bool halve = country == 8 || country == 11, copy = country == 12 || country == 15;
+  if (!halve && !copy) return;
+  for (uint32_t h : live) {
+    Team* t = live_team(w, h);
+    if (!t) continue;
+    CompetitionSlot* to = competition_slot(*t, reg);
+    const CompetitionSlot* from = competition_slot(*t, phase);
+    if (!to || !from) continue;
+    to->points = halve ? uint8_t((from->points >> 1) + (from->points & 1)) : from->points;
+  }
+}
+
 pes::competition::SortReport sort_regulation_standings(const World& w, int reg, std::vector<pes::competition::StandingsRow>& rows) {
   return pes::competition::sort_standings(rows, regulation_criteria(w, reg), head_to_head_matches(w, reg));
 }

@@ -2,3 +2,5 @@
 0x14158b72a	site	Competition_Runtime_StandingsTable@JmpStandingsRows	probable	no	jmp to 0x1414FF0C0 (pe_dis --callers 2026-12-02)
 0x1413056a5	site	ML_DayDriver@DailyCompetitionStepReturn	probable	no	return of the ML_DailyCompetitionStep call in ML_DayDriver; on probe 45 the 5 December DrawByRegulation(15) stack passes it, without MatchSim_RunDay (C28 AFC build order, 2026-12-02)
 0x141334066	site	Competition_TeamSlot_UpdateFromRecord@ParentAwayWinsFromWins	confirmed	no	parent slot away wins = wins (after the add) + away-win flag: movzx eax,[rsi+0x2f0]; add al,[rsp+0x20]; mov [rsi+0x2f3],al (disassembly 2026-12-02; probe 77 reg 51 slots)
+0x1413ac1b7	site	Competition_Season_BuildFixturesAndEnter@EntrantsModeGate	confirmed	no	+0x304 bit 8 clear -> return false before any build or OnCompetitionEntered (disassembly 2026-12-02)
+0x14134a87f	site	Competition_Team_CopySplitStageByte@HalveRoundUp	confirmed	no	new stage points = (p >> 1) + (p & 1) of the phase slot byte (countries 8, 11; disassembly 2026-12-02)

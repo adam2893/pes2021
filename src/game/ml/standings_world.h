@@ -42,6 +42,22 @@ enum class SlotUpdateSource { Record, LiveMatch };
 // wins + 1 there). Not ported: the Record variant's per-team call FUN_14152C730 (team, match id), unread.
 void update_competition_slots(World& w, const Match& m, SlotUpdateSource src);
 
+// Competition_TeamSlot_ClearForRegulations (0x141314350), the team-slot part: every team's slot of a listed regulation becomes free
+// (regulation 0xFFFF, all fields 0). Read 2026-12-02 (the function also frees the regulations' records and the players' +0xF0 entries;
+// those parts are not here).
+void clear_competition_slots(World& w, const std::vector<int>& regs);
+
+// Competition_Team_AddEnteredCompetition (0x14134A920), then Competition_Team_CopySplitStageByte (0x14134A540), for a regulation the game
+// enters (Competition_Season_OnCompetitionEntered, after BuildFixturesAndEnter's build), `live` being the live list the build set (the
+// regulation row's +0x170). Read 2026-12-02 (disassembly):
+//  * when lists_team_competition(reg): each valid team of `live` without a slot of the regulation writes its id
+//    into its first free slot (the other fields stay as they are; none when all 15 are used);
+//  * split carry: when the regulation's period (+0x308 >> 23 & 0x3F) is 13, 14 or 15 (Competition_Regulation_ChildrenByPeriod's list of
+//    its own country), the phase is the first regulation of its country (+0x30C >> 7 & 0x3F, regulation table order) with period 12; for
+//    country 8 or 11 each live-list team holding both slots gets the phase slot's points halved rounding up ((p >> 1) + (p & 1), a byte),
+//    for 12 or 15 copied; other countries nothing.
+void enter_competition(World& w, int reg, const std::vector<uint32_t>& live);
+
 // Sorts `rows` (standings_rows) as the game sorts the regulation's table.
 pes::competition::SortReport sort_regulation_standings(const World& w, int reg, std::vector<pes::competition::StandingsRow>& rows);
 

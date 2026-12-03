@@ -1,0 +1,5 @@
+# pc_addr	kind	name	confidence	reviewed	evidence (2026-12-04: session 81 prep)
+0x140f1dca1	site	ScoutComponent_CallerB@GateArg2Zero	confirmed	no	xor edx, edx before the call to ComAgent_DailyWorkGate: param_2 = 0, so FUN_14151E340 is not reached from CallerB (disassembly 2026-12-04)
+0x140f1dd4c	site	ScoutComponent_CallerB@D080ThisArg	confirmed	no	mov rcx, rsi: FUN_140F1D080 gets the component (disassembly 2026-12-04)
+0x1412fe479	site	ML_UserMatch_PostFlow@WeeklyStepGate	confirmed	no	skips ML_UserClub_WeeklyStep when EditData +0x1795D25 (August-start flag) != 0; then game kind - 9 <= 1 and FUN_1412E2640 != 0 (disassembly 2026-12-04)
+0x1412fe49a	site	ML_UserMatch_PostFlow@CallWeeklyStep	confirmed	no	the only call of ML_UserClub_WeeklyStep (pe_dis --callers, 2026-12-04)

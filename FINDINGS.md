@@ -5137,3 +5137,26 @@ row 19 (B10b) and a consolidated session 81 (three legs). No game logic changed;
   - Not yet attributed: which youth-signing process gate stops (QuotaYoungTierBand 0x140FB1D20, FormationYoungHigh 0x140FB1E10, NoYoungStar 0x140FB3E80, LoanYouth 0x140FB4950).
   - T7 stays not promoted.
 - **Rating tie order (OPEN-1, probe 42 day 180):** deferred; user accepted 2026-12-04.
+
+## 2026-12-04: session 81 staged (legs A and B), leg C dropped (Track B)
+
+What changed: probe 81's two legs are written and staged on the VM (`private-reference/probe81/`, README81.md holds the one-sitting
+instruction sheet). No game logic changed; no gates affected. Nothing here moves the host closer to running by itself; it unblocks
+B3's audit start and B10b.
+
+- **Scout caller, disassembly.** `ScoutComponent_CallerB` calls its gate `0x141571900` with edx = 0 (0x140F1DCA1), so the gate's
+  `FUN_14151E340` branch is never taken from CallerB. `FUN_140F1D080` receives the component in rcx (0x140F1DD4C). **confirmed**
+  (disassembly). The date test compares today with EditData +0x178946C, the season start, so D080 and the Below(1000) draws run on
+  every gated day except the season start day. **probable**.
+- **B10b, ML_UserClub_WeeklyStep's gate.** Its only call site, in `ML_UserMatch_PostFlow`, runs it only when EditData +0x1795D25
+  (the August-start flag) is 0 and the game kind is 9 or 10 (0x1412FE479-0x1412FE49A). **confirmed** (disassembly). The flag is 0
+  in both probe save lineages (edit72_1, edit74_1, edit74_9). Because the caller runs after the user's match, the step probably runs
+  once per user match, with days = `FUN_1415120D0`'s span, not on a weekly timer. **guess**; leg B's WS_IN lines settle it.
+  - In kind 9 the step calls `FUN_141535AE0` once for each user-club player. It adds `PlayerDev_AddProgress(rec, 2)` when the
+    player's position rating 0xD rose during the step. **probable** (full decompile read; helpers unread).
+  - The growth formula after the last-match block is read in structure. It uses age, training and match terms from four constant
+    table triples. The match term scales with the club's league round count. **probable** structure, **guess** term names.
+    Details: `private-reference/b10/notes.md` "leg B prep".
+- **Leg C dropped.** No late-December 2022 save of the probe 51 lineage exists on the VM. All 12 distinct ML saves were
+  decrypted; that lineage exists only at 29/8/2022 and 7/3/2023. The T7 January question goes on offline only. **confirmed**
+  (MD5 plus decrypted description.bin).

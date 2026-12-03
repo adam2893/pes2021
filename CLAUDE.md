@@ -18,14 +18,15 @@ The full plan is `pes-workflow-guide-v4.md` (v3 is kept as history). Section 18 
 Two repositories with separate purposes. Never mix them.
 - **This repo** (`origin` = GitHub, private): source, docs, seeds. The `post-commit` hook pushes it to GitHub. It must never contain `private-reference/` or anything else derived from Konami binaries. The parent `pre-commit` hook rejects any staged `private-reference` path, including a gitlink.
 - **`private-reference/`** is its own nested Git repository. Its only remote is `gitea` = `http://100.79.94.128:3781/wadzywoo/pes2021-private-reference.git`, the user's Gitea on Unraid, reached directly over Tailscale. Never use `gitea.g4y.lol` for it: that name goes through the Cloudflare proxy, which caps uploads at about 100 MB and sees decrypted traffic. Files of binary types, and any other file over 10 MB, go to Gitea's own LFS store.
-- **Local extras** (git dir `~/Documents/pes2021-local-extras.git`, work tree `$HOME`, remote `gitea` = `.../wadzywoo/pes2021-local-extras.git`): everything untracked or ignored in this repo except game installs, build output, `.claude/` and caches, plus the Claude memory folder. Their LFS rules are copied to `private-reference/backup-meta/extras.attributes`.
+- **Local extras** (git dir `~/Documents/pes2021-local-extras.git`, work tree this repo's root, remote `gitea` = `.../wadzywoo/pes2021-local-extras.git`): every untracked or ignored file of this repo except game installs, build output, `.claude/` and caches. Their LFS rules are copied to `private-reference/backup-meta/extras.attributes`; the Claude memory folder is copied to `private-reference/backup-meta/claude-memory/`.
 - The existing Gitea repo `wadzywoo/pes2021` is a one-time import of the GitHub history. Leave it alone.
 
 Rules:
 - Back up with `src/tools/privref_backup.sh` (launchd job `com.pes2021.privref-backup` runs it daily at 03:30; log in `logs/privref_backup.log`). It checks that the parent repo tracks no private-reference files, and that each backup repo's only remote is `gitea` with the exact URL. If either check fails, it stops before committing. Each backup repo's `pre-push` hook refuses any other URL.
 - Never add a remote to either backup repo, never push them to GitHub or any third-party service, never force-push, never rewrite their history.
 - Exclusions are listed with reasons in `private-reference/.gitignore`. Excluding anything that cannot be regenerated needs the user's approval. Nested repositories are not committed as gitlinks (the script refuses them). Store them as a `git bundle` plus a tar of their working files, as done for `tmp-main/pesrecomp`.
-- Restore: `git clone <gitea url> private-reference && git -C private-reference lfs pull`. For extras: clone with `--no-checkout`, copy `backup-meta/extras.attributes` to `info/attributes`, then check out and run `git lfs pull`.
+- Restore: `git clone <gitea url> private-reference && git -C private-reference lfs pull`. For extras: clone with `--no-checkout`, copy `backup-meta/extras.attributes` to `info/attributes`, then check out and run `git lfs pull`. Test: `python3 -I src/tools/privref_restore_test.py` (plain files all, LFS sampled); server-side LFS completeness: `python3 -I src/tools/privref_lfs_progress.py`.
+- Every change to a large file stores a new full LFS copy (for example each Ghidra run rewrites the 1.1 GB `pc/ghidra-project` database). Watch the Gitea disk.
 
 ## Fidelity policy (user decision 2026-12-01, guide 18.5)
 

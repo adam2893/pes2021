@@ -1,8 +1,9 @@
 #!/bin/sh
 # Back up local-only material to the user's own Gitea on Unraid, over Tailscale (CLAUDE.md "Private backup").
 #   private-reference/  -> nested repo, only remote "gitea" = $PR_URL
-#   local extras        -> repo with git-dir $EX_GITDIR, work tree $HOME: everything untracked or ignored
-#                          in the parent repo except game installs and build output, plus the Claude memory.
+#   local extras        -> repo with git-dir $EX_GITDIR, work tree $ROOT: every untracked or ignored file of the
+#                          parent repo except game installs, build output, agent worktrees and caches.
+#   Claude memory       -> copied into private-reference/backup-meta/claude-memory (it lives outside $ROOT).
 # Never touches the parent repo or its GitHub remote. Large files go to Gitea's own LFS store.
 # usage: src/tools/privref_backup.sh [init|backup|check]   (default backup; launchd runs it daily)
 set -eu
@@ -16,16 +17,16 @@ PR_URL=$GITEA/pes2021-private-reference.git
 EX_GITDIR=$HOME/Documents/pes2021-local-extras.git
 EX_URL=$GITEA/pes2021-local-extras.git
 MEMORY=.claude/projects/-Users-Adam-Documents-pes2021/memory
-# Parent-repo untracked paths that are not backed up: game installs (reinstallable), build output,
-# agent worktrees (branches live on GitHub), caches, the regenerated db, per-machine settings.
-EX_SKIP='^(private-reference/|eFootball-PES-2021/|PES2020 voices38/|Pro Evolution Soccer 2015/|build|\.claude/|\.cache/|db/functions\.sqlite$|.*\.DS_Store$|.*__pycache__/$)'
+# Parent-repo untracked files that are not backed up: game installs (reinstallable), build output, agent worktrees (branches
+# live on GitHub), caches, the regenerated db, per-machine settings, this script's lock, OS and Python junk.
+EX_SKIP='^(private-reference/|eFootball-PES-2021/|PES2020 voices38/|Pro Evolution Soccer 2015/|build|\.claude/|\.cache/|db/functions\.sqlite$)|(^|/)(\.DS_Store$|__pycache__/|[^/]*\.pyc$)'
 LFS_ATTR='filter=lfs diff=lfs merge=lfs -text'
 BIG=10485760   # files above 10 MB always go to LFS
 LOG=$ROOT/logs/privref_backup.log
 
 die() { echo "privref_backup: $*" >&2; exit 1; }
 pr() { git -C "$PR_DIR" "$@"; }
-ex() { (cd "$HOME" && git --git-dir="$EX_GITDIR" --literal-pathspecs "$@"); }
+ex() { (cd "$ROOT" && git --git-dir="$EX_GITDIR" --literal-pathspecs "$@"); }
 
 # Refuse to run unless the repo's only remote is "gitea" with exactly the expected URL.
 check_remote() {  # $1 = git function, $2 = expected URL
@@ -71,14 +72,14 @@ init() {
   if [ ! -d "$EX_GITDIR" ]; then
     git init -q --bare -b main "$EX_GITDIR"
     ex config core.bare false
-    ex config core.worktree "$HOME"
+    ex config core.worktree "$ROOT"
     ex config status.showUntrackedFiles no
     ex remote add gitea "$EX_URL"
     printf '.DS_Store\n__pycache__/\n*.pyc\n' >> "$EX_GITDIR/info/exclude"
     for p in pdf cpk zip rar 7z exe dll bin dat png dds ftex fpk fpkd fmdl wem sbp ogg mp4; do
       echo "*.$p $LFS_ATTR"; done >> "$EX_GITDIR/info/attributes"
   fi
-  (cd "$HOME" && GIT_DIR="$EX_GITDIR" git lfs install --local --force >/dev/null)
+  (cd "$ROOT" && GIT_DIR="$EX_GITDIR" git lfs install --local --force >/dev/null)
   write_hook "$EX_GITDIR/hooks" "$EX_URL"
   check_all
 }
@@ -94,7 +95,7 @@ lfs_big() {  # $1 = git function, $2 = attributes file (patterns relative to the
     [ "$(stat -f %z "$top/$f")" -gt "$BIG" ] && ! is_lfs $1 "$f" || continue
     echo "/$(printf '%s' "$f" | sed 's/\([][*?\\]\)/\\\1/g; s/ /[[:space:]]/g') $LFS_ATTR" >> "$2"
     is_lfs $1 "$f" || die "could not put $f in LFS"
-    $1 rm -q --cached -- "$f"; $1 add -- "$f"
+    $1 rm -q --cached -- "$f"; $1 add -f -- "$f"
     echo "LFS rule added for $f"
   done
   staged $1 | while IFS= read -r f; do
@@ -110,23 +111,22 @@ commit_push() {  # $1 = git function, $2 = label
     $1 commit -q -m "backup $(date '+%Y-%m-%d %H:%M')"
     echo "$2: committed $($1 rev-parse --short HEAD)"
   fi
-  $1 push -q gitea main
+  $1 push gitea main
   [ "$($1 rev-parse HEAD)" = "$($1 ls-remote gitea refs/heads/main | cut -f1)" ] || die "$2: remote main differs after push"
   echo "$2: pushed, remote main = $($1 rev-parse --short HEAD)"
 }
 
 backup() {
   check_all
-  rel=${ROOT#"$HOME"/}
-  git -C "$ROOT" ls-files -o --directory --no-empty-directory | grep -Ev "$EX_SKIP" | while IFS= read -r p; do
-    ex add -A -- "$rel/$p"; done
-  ex add -A -- "$MEMORY"
+  # -f: these files are ignored by the parent's .gitignore, which this work tree shares.
+  git -C "$ROOT" ls-files -o -z | tr '\0' '\n' | grep -Ev "$EX_SKIP" | tr '\n' '\0' | ex add -f --pathspec-from-file=- --pathspec-file-nul
   lfs_big ex "$EX_GITDIR/info/attributes"
   commit_push ex extras
 
   # info/attributes is not versioned; keep a copy so the extras restore knows its LFS rules.
-  mkdir -p "$PR_DIR/backup-meta"
+  mkdir -p "$PR_DIR/backup-meta/claude-memory"
   cp "$EX_GITDIR/info/attributes" "$PR_DIR/backup-meta/extras.attributes"
+  rsync -a "$HOME/$MEMORY/" "$PR_DIR/backup-meta/claude-memory/"
   pr add -A
   lfs_big pr "$PR_DIR/.gitattributes"
   pr add .gitattributes

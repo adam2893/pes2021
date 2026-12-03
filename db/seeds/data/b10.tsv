@@ -10,3 +10,4 @@
 0x14297b0c0	table	PlayerDev_CategoryPairs	confirmed	no	4 x 2 ints, the category pairs of the record bytes +0x151..+0x154 (DevTables::pairs; read by PlayerDev_CategoryScore/SetCategoryScore/CategoryPartner)
 0x1413293db	site	MLUser_DevPass@FameTop4Bound	confirmed	no	cmp edx, 3; jae: the fame list check covers entries 0..3 (2026-12-03)
 0x14132942b	site	MLUser_DevPass@RatingTop4Bound	confirmed	no	cmp ecx, 3; jae: the rating list check covers entries 0..3 (2026-12-03)
+0x1412e3a02	site	ML_UserClub_WeeklyStep@RatingRiseProgress	confirmed	no	call PlayerDev_AddProgress(rec, 2) when the condition-2 rating rose over the step (5 of 5 capture cases) (2026-12-03)

@@ -501,11 +501,15 @@ function	Competition_RegulationTable_RebuildFromList	0x14126f7e0	0x14126f7e0	48 
 function	Random_ShuffleMsvcU32_Xor	0x141270e30	0x14475a050	48 83 EC 48 48 8D 44 24 50 8B 15 ?? ?? ?? ??
 function	Random_ShuffleMsvcU32	0x1412722d0	0x14475d910	40 53 41 54 41 55 48 83 EC 30 48 89 D0
 function	Player_CreationGrowthWord	0x1412dbe20	0x1412dbe20	40 55 57 41 55 48 8D 6C 24 B9 48 81 EC A0 00 00 00
+function	MLUser_WeeklyStep_Kind3	0x1412dc210	0x1412dc210	48 89 5C 24 18 55 48 8B EC 48 83 EC 40
+function	MLUser_WeeklyStep_PlayerTest	0x1412dc400	0x1412dc400	40 57 48 81 EC E0 06 00 00 48 C7 44 24 30 FE FF FF FF 48 89 9C 24 F0 06 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 84 24 D0 06 00 00 48 8B DA
 function	Player_IsInUserClub	0x1412dc6c0	0x1412dc6c0	40 57 48 81 EC E0 06 00 00 48 C7 44 24 30 FE FF FF FF 48 89 9C 24 F0 06 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 84 24 D0 06 00 00 48 8B FA
 function	ML_YoungPlayer_Event	0x1412dcd90	0x1412dcd90	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC D0 00 00 00 48 C7 45 F7 FE FF FF FF 48 89 58 08
 function	MLSeason_DevelopPlayer	0x1412dd510	0x1412dd510	48 8B C4 55 57 41 54 41 56 41 57 48 8D 68 A1 48 81 EC D0 00 00 00 48 C7 45 A7 FE FF FF FF 48 89 58 08 48 89 70 10
 function	ML_YoungPlayer_WeeklyRoll	0x1412ddc40	0x1412ddc40	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 68 F9 FF FF
 function	ML_UserClub_DailyPointsRoll	0x1412df260	0x1412df260	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 58 F9 FF FF 48 81 EC 80 07 00 00 48 C7 45 E8 FE FF FF FF
+function	MLUser_WeeklyStep_LoanedPlayer	0x1412e0540	0x1412e0540	48 8B C4 4C 89 40 18 48 89 48 08 55 56 41 55
+function	MLUser_WeeklyStep_Kind2	0x1412e1590	0x1412e1590	48 8B C4 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 98 FD FF FF 48 81 EC 30 03 00 00 48 C7 45 88 FE FF FF FF
 function	MLSeason_DevelopAll	0x1412e2770	0x1412e2770	40 55 53 56 57 41 56 48 8D 6C 24 F0 48 81 EC 10 01 00 00 48 8B 05 ?? ?? ?? ??
 function	MLSetup_InitGrowthAndTraining	0x1412e2f50	0x1412e2f50	48 8B C4 55 48 8D A8 08 FA FF FF 48 81 EC F0 06 00 00
 function	ML_UserClub_WeeklyStep	0x1412e3500	0x1412e3500	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 D8 F9 FF FF 48 81 EC 00 07 00 00 48 C7 44 24 50 FE FF FF FF
@@ -983,6 +987,7 @@ function	MLUser_Training_KindGate	0x1415346d0	0x1415346d0	44 8B 91 E8 BC D0 00 4
 function	Player_InitWord186A4	0x1415347d0	0x1415347d0	48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 40 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 38 0F B6 F2
 function	MLUser_Training_SetKindWeights	0x141534978	0x141534978	48 89 74 24 30 48 89 7C 24 38 E8 ?? ?? ?? ?? 48 8B 13
 function	Player_ResetToYouth	0x141534cc0	0x141534cc0	48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC C8 00 00 00
+function	MLUser_Training_WeeklyGrowth	0x141535ae0	0x141535ae0	48 8B C4 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 B8 FC FF FF 48 81 EC 10 04 00 00 48 C7 45 E0 FE FF FF FF
 function	PlayerDev_AddProgress	0x141537040	0x141537040	48 85 C9 0F 84 ?? ?? ?? ?? 57 48 83 EC 60 48 8B F9
 function	PlayerDev_RaiseCategoryCapped	0x141537290	0x141537290	48 85 C9 0F 84 ?? ?? ?? ?? 53 56 57 48 83 EC 30
 function	PlayerDev_PhaseCandidates	0x141537340	0x141537340	48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00
@@ -1227,6 +1232,7 @@ site	Competition_MLSetup_BuildTeams@MapTeam5129	0x14126e64e	0x14126e64e	E8 ?? ??
 site	MLSeason_DevelopPlayer@Below1000	0x1412dd6e6	0x1412dd6e6	66 0F 6E C0 0F 5B C0 0F 5A C8 41 0F 54 CB 66 0F 5A C9 F3 0F 2C C9
 site	ML_YoungPlayer_WeeklyRoll@Chance	0x1412de165	0x1412de165	83 F8 64 0F 8D ?? ?? ?? ?? 45 33 C0
 site	ML_UserClub_DailyPointsRoll@Below100	0x1412e0063	0x1412e0063	4C 8B 74 24 30 49 2B FE 48 83 FF 08
+site	ML_UserClub_WeeklyStep@RatingRiseProgress	0x1412e3a02	0x1412e3a02	E8 ?? ?? ?? ?? 41 FF C7 45 3B BD E8 BC D0 00
 site	MLScene_ProceedStatus@SetAgentsActive	0x1412f4413	0x1412f4413	45 88 B4 24 7C 94 78 01 E9 ?? ?? ?? ??
 site	SeasonBuild@NationalRosterWrite	0x1412fd22e	0x1412fd22e	4D 8D 40 08 66 44 89 52 FE 49 83 E9 01
 site	ML_UserMatch_PostFlow@CallObjectivesUserMatchPost	0x1412fdd59	0x1412fdd59	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 44 24 38 20 00 00 00

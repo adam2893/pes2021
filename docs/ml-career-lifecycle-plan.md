@@ -112,3 +112,10 @@ sacking, if one can be produced. Each is a staged probe on the Unraid VM, with s
 S1b (B10, then B3 wiring, T7 promotion, B2), S1c, then S1d N0 to N5, then S1e L0 to L5, then S2, UI, ME. N0 and L0 are read-only
 and may run earlier whenever S1b is blocked on captures (plan section 38 rule). The playable Master League acceptance (guide Gate
 E) needs N1 to N5 and L1 to L5 passed.
+
+## 5. Other items to assess before playable Master League acceptance
+
+- B10 D2b special-phase gates 1, 2, 18, 19, 20, 21 (unsupported, taken false): their missing inputs and the cumulative effect on user
+  players' development over several seasons (`private-reference/b10/notes.md`).
+- B10b: the user club's weekly training growth (ML_UserClub_WeeklyStep -> FUN_141535AE0), not modelled.
+

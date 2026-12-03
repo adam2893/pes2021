@@ -215,7 +215,11 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - **B10 steps 4-5 done (2026-12-03):** `ml/user_dev_pass` wired in `run_day` (step 3b, on the day being finished, before DailySample);
   `World::training_hold_key` (save v6); state component `training`. Captures: pairs/phase/bucket exact over 3,728 user-club
   player-days, 6 known progress differences (OPEN-1 tie order, OPEN-2 another +2 writer). Unsupported gates 1, 2, 18-21 tracked in
-  `private-reference/b10/notes.md` with dependencies and consequences. Gates b10s5: see the gate log / next entry.
+  `private-reference/b10/notes.md` with dependencies and consequences. Gates b10s5: ctest 120/120, audit 0, METRICS/LOG/STEPS = C18;
+  state: new component `training` only -> C18 state file refreshed (overnight self-approval, note
+  `private-reference/remediation/c18_state_refresh_2026-12-03.md`, old file kept). The +2 progress writer is ML_UserClub_WeeklyStep's
+  training growth (FUN_141535AE0): registered as **B10b** (S1b triage; user-club weekly training growth unmodelled; L). Tie order
+  OPEN-1 deferred. **Unsupported D2b gates must be assessed before playable ML acceptance.** Next: D7, then B3 wiring.
 ## 6. Persistent state and save/load
 
 - Host save format: `src/game/ml/world_save.h` (2d). `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added; world_save.cpp has the same guards and needs the field saved and kWorldSaveVersion raised).

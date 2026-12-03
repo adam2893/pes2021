@@ -118,4 +118,5 @@ E) needs N1 to N5 and L1 to L5 passed.
 - B10 D2b special-phase gates 1, 2, 18, 19, 20, 21 (unsupported, taken false): their missing inputs and the cumulative effect on user
   players' development over several seasons (`private-reference/b10/notes.md`).
 - B10b: the user club's weekly training growth (ML_UserClub_WeeklyStep -> FUN_141535AE0), not modelled.
-
+- D7: player +0xF0 competition registration / discipline list (15 x {reg id, flags}) held in the World with its writers (July path
+  `Player_UpdateDerivedState`, moves, cards) before user matches read suspensions and cup-tied eligibility.

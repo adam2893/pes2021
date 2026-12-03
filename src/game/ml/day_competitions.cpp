@@ -215,8 +215,10 @@ void day_playoffs(DayCtx& c) {
   // rows of finished leagues only) and files them when two or more. probe 40 day 149 (30 May 2021): 151 = records
   // 10313/10314 (17 and 24 June, two legs), 159 = record 10315 (21 June, single leg: the date case's mode filter),
   // home side = the first slot's club; each record is filed with file_match.
-  // shortcut: a club that already holds a European place (set from FUN_141352fc0) is replaced in the game by the next
-  // club of the period-11 table; not ported (no probe has it). Only a 2-club bracket.
+  // unsupported (B5 C2, FINDINGS "B5 C2"): the game turns a slot club that already holds a European place
+  // (Competition_Qual_HasEuropeanPlace 0x141352FC0) into a placeholder and, for country indices 0xC and 8, refills it from the
+  // country's period-11 standings. Not ported: the held set at that moment is not reproduced (probe 40 shows no replacement,
+  // exact as modelled) and no capture has a replacement (VM queue item 15). Only a 2-club bracket.
   {
     bool any = false, all = true, today_last = false;
     for (const Match& m : w.matches)

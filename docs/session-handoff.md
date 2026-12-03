@@ -275,3 +275,38 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 - T7: pending. January gap localised to club-less youth signings after 15 January (FINDINGS 2026-12-04); next: which youth
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
+
+## NEXT SESSION START (written 2026-12-04, after the user's decisions on the review follow-ups)
+
+State: master a400185 (parent, pushed), private-reference e6f3fe1 (local; Gitea at the 03:30 backup). Worktree clean except the
+user's untracked mod folders. No gates needed for the research-only changes (focused host tests 7/7 passed); run the full
+gates.sh at the next production integration boundary. Baseline C18 (state file refreshed three times, verified hash-only).
+
+User decisions 2026-12-04 (binding):
+1. **B10b: shared match-result approach.** One typed per-match result record (per lineup entry: ref, minutes, played, rating)
+   that the eventual match engine AND the simulated-match path both fill; the development consumer (FUN_141535AE0 growth, then
+   PlayerDev_AddProgress +2) reads only that. No separate temporary development mechanism. Verify the last-match id's writer,
+   validity and reset lifecycle (owner+0x50 +0x35968: set before the user match is recorded, 0xFFFF on some days; probe 74 data,
+   `private-reference/b10/notes.md` 2026-12-04) - statically first, then session 81 leg B's write watch.
+2. **Session 81** (docs/vm-capture-queue.md, "Consolidated session 81"): complete ALL offline preparation for legs A (B3 scout
+   block) and B (B10b + process 23 score map). Before staging leg C (T7 January passes), check the VM backups
+   (`src/tools/vm.sh`, ssh 100.88.38.86) for a late-December 2022 save of the probe 51 lineage; if none, drop leg C and say so.
+   Then write ONE consolidated manual instruction sheet so the user does all captures in one sitting. Stop and tell the user
+   only when the session is ready.
+   - Leg A prep: write gen81a (from probe 66's scripts) per `private-reference/b3/helpers_read_2026-12-04.md` "Probe needs".
+   - Leg B prep: read the rest of FUN_141535AE0 (b10/dec4, after line 245) and ML_UserClub_WeeklyStep 0x1412E3500's gate; write
+     gen81b from probe 74's scripts (row 19's list, hardware WRITE watch on owner+0x50 +0x35968, AddProgress calls, 0x140FB48C7).
+3. **T7:** investigate the four youth-signing gates (QuotaYoungTierBand 0x140FB1D20 case 11, FormationYoungHigh 0x140FB1E10
+   case 12, NoYoungStar 0x140FB3E80 case 20, LoanYouth 0x140FB4950 case 24; src/game/scout/player_search.cpp ~700-870) and find
+   which mechanism causes the post-15-January free-signing deficit (ours 3 vs game 42 club-less youths signed 16-31 Jan; loans and
+   perm already within 5%). No fitted quotas or probabilities. Tool: `PES_ML_AGENTS=1 PES_ML_LAYERS=private-reference/probe70/out/run70.log
+   PES_ML_DIFF=private-reference/probe51/edit51_<n>.bin build-opt/pes_host --data <Data> --ml-days private-reference/probe51/edit51_2.bin 31`
+   (`private-reference/t7/plan_t7d.md` 2026-12-04). Once resolved, assess T7 promotion against the existing behavioural acceptance
+   criteria and multi-season stability (five-season audit); promotion moves the baseline -> needs user approval.
+4. **S1d** (continue while preparing captures): explicitly separate (a) automatic expiry, (b) calendar purges (event-0x19
+   keep-list purge, FUN_1414DC910 = KEEP list), (c) UI-driven acknowledgement / reply / removal. Actionable messages need a
+   coherent lifecycle (post -> pending -> answered/expired -> cleared) that S1e job offers and their deadlines will use, through
+   shared lifecycle operations, independent of the UI. Next: classify FUN_140AC6EA0's 15 callers (engine vs UI), find 0x1B's free
+   (70+ days), then port post + keep-purge + clear with acceptance criteria written first, verified on one-day dump pairs
+   (`private-reference/s1d/notes.md` 2026-12-04; scripts purge_check.py, expiry_check.py; event-0x19 days via the C++ loader).
+5. No further review until: session 81 ready, a behavioural baseline change needs approval, or a genuine blocker.

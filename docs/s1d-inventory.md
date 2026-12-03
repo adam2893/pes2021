@@ -12,3 +12,69 @@ plan for S1d (plan section 38) decides the order. Milestones and acceptance crit
 
 Rule for adding rows: name the game function and its evidence level, the World state the message needs, and whether that state is
 already persistent (saved by `world_save`). A message whose state is not persistent needs that state added first.
+
+## N0 scan (2026-12-04): every call site of `Manager_Messages_Post` 0x1414DC4E0
+
+Tool `private-reference/s1d/scan_msgpost.py` (results `private-reference/s1d/msgpost_sites*.tsv`): 83 direct call sites in 54 functions;
+the message id (`*r8`, record +0) resolved by a backward window on 71 sites (52 distinct ids), `?` = not resolved (register or
+computed id: read the site). Record layout (0x38 bytes at manager +0x80A98, 200 slots, id 0xFF free; ids 0x36 capped at 16 and 0x37 at
+10 live records): +0 id, +4 / +0xC / +0x14 three u64 payloads (player keys or values), +0x1C team handle, +0x20 six bytes, +0x28 /
++0x2A / +0x30 u16, +0x2C u32, the post date (today when the argument is Date_Invalid). Next for N0: per function, read the trigger and
+the payload, then group (owner, transfers/contracts, youth/retirement, injuries, scouting, competitions, management lifecycle).
+
+| poster function | message ids @ call site |
+|---|---|
+| FUN_140b6f170 | 0x37@140b6f400 |
+| FUN_140cc19d0 | 0x6e@140cc2320, 0x71@140cc262c, 0x70@140cc2768 |
+| FUN_140efc120 | 0x36@140efcd77, 0x1d@140efcf2e |
+| FUN_140f03f20 | 0x4f@140f041d6, 0x51@140f044ed |
+| FUN_140f04c70 | 0x76@140f05636, 0x6d@140f0577e |
+| FUN_140f05e60 | 0x65@140f06412 |
+| TransferManager_ExecuteDeal_Mode0 | 0x1c@140f165b5 |
+| FUN_140f1b6d0 | 0x2f@140f1b85a |
+| ScoutComponent_Step | 0xb@140f2017f |
+| FUN_140f2a530 | 0x66@140f2b23e |
+| ComAgent_Unk_PostsSingleDeal_B | 0x6a@140f2e562, 0x67@140f2e704 |
+| PlayerEvent_DailyStep_K10 | 0x66@140f2f260 |
+| ComAgent_Unk_PostsSingleDeal_A | 0x66@140f30058, 0x68@140f3027b |
+| FUN_140f6a830 | 0x30@140f6aa6a |
+| FUN_140fa21b0 | 0x3b@140fa2839, 0x3b@140fa2998, 0x3b@140fa2b03, 0x3b@140fa2caa |
+| FUN_140fa4820 | 0x3b@140fa4abb, 0x3c@140fa4bf7 |
+| FUN_140fa7c90 | 0x69@140fa7fe1 |
+| YouthManager_PostPlayerLeaves | 0x16@140fac4b4, 0x16@140fac920, 0x16@140facabe |
+| FUN_140fad736 | 0x31@140fad81e |
+| EventContractListener_ManagerJoins | 0x2d@140fb96f8 |
+| EventContractListener_ManagerMoves | 0x6b@140fb9ce1 |
+| FUN_140fc4130 | 0x11@140fc44df |
+| FUN_140fc4bf4 | ?@140fc4d0b |
+| FUN_140fc7290 | 0x5d@140fc7782 |
+| FUN_140fcd5f2 | ?@140fcd6fc |
+| Retirement_RollFlags | 1@140fd0799, 1@140fd0855, 1@140fd09d0, 1@140fd0e5a |
+| FUN_1412dcb1f | ?@1412dcc48, 0@1412dcd4e |
+| ML_YoungPlayer_WeeklyRoll | 0x33@1412de221 |
+| FUN_1412e0221 | ?@1412e0300 |
+| FUN_1412e0a0d | ?@1412e0b07 |
+| FUN_1412e0bab | ?@1412e0c91 |
+| FUN_1412e13eb | ?@1412e1531 |
+| MLUser_WeeklyStep_Kind2 | 0x33@1412e196b, 0x32@1412e1bd9 |
+| FUN_1412e1c80 | 0x33@1412e2020, 0x32@1412e228f |
+| ML_DayStep_Outer | 0x1b@14130147e |
+| ML_DayDriver | 0x38@1413057a4, ?@141305b8b, 0x5c@14130643d |
+| FUN_14130bad0 | 0x62@14130bb6d |
+| FUN_14130c940 | 0x63@14130d0f7 |
+| UserNationalSquad_Update | 3@1413186a5 |
+| FUN_14131a330 | 0x3e@14131be46 |
+| FUN_14132480d | ?@141324bc6, ?@141324c42 |
+| FUN_1413254c0 | 0x5b@1413259fe |
+| FUN_141325d00 | 0x49@141325f88, 0x4c@141326583 |
+| FUN_141328af7 | ?@141328bc8 |
+| MLObjectives_EvaluateActive | 0x56@14132d37e, 0x57@14132d413 |
+| MLObjectives_EvaluateFlagged | 0x56@14132d6ca, 0x57@14132d75e |
+| MLObjectives_EvaluateMatchTasks | 0x57@14132da0d |
+| MLObjectives_DayStep | 0x54@14132def5 |
+| Player_InjuryCountdown | 9@14132fa5f, 4@14132ffa6, 8@14133007e |
+| ML_UserClub_DailyUpdate | 0x29@14133071e |
+| ML_Finance_DailyGameMode9 | 0x72@14133d409 |
+| FUN_14134aafa | 4@14134b43c, ?@14134b4d6 |
+| FUN_141589b64 | 0x58@141589c6f, 0x30@141589e4a |
+| FUN_14218e350 | 0x73@14218e3d6 |

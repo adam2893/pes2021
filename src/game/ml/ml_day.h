@@ -263,6 +263,10 @@ struct World {
     int32_t since_phase = 0;        // +0x110: appearances since the last D2b phase change (0 at the change, 15 at the setup); D2b's lock
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table
+  // EditData +0x16ECBCC: a player key; the user-team development pass (ml/user_dev_pass.h) runs the training rules and its gate A only
+  // while it holds the invalid ref. Its meaning and writer are not read (tracked, private-reference/b10/notes.md); invalid (id 0) in every
+  // captured dump.
+  uint64_t training_hold_key = 0xFFFF;
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
   // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).
@@ -375,6 +379,7 @@ struct MlTables {
   GrowthTables growth;
   pes::team::RatingTables rating;
   pes::team::DevTables dev;
+  pes::team::TrainingTables training;     // the user training tables (ml/user_training.h)
   pes::team::RegenTables regen;           // the regen reset's tables (regen.h); incomplete: the fitted regen model
   pes::team::SeasonDevTables season_dev;  // the season development's ability ids and coefficients; incomplete: the fitted fallback
   std::vector<pes::team::YoungRollRow> roll;
@@ -528,6 +533,7 @@ struct DayReport {
   std::vector<std::string> agent_issues; // their unported branches met
   std::vector<std::string> unsupported;  // other unported game branches met in the step, each naming the substitute used
   size_t dev_stepped = 0;
+  int user_dev_phase_changes = 0;        // phases the user-team development pass set (ml/user_dev_pass.h)
   size_t injuries = 0;                   // fatigue-injury roll hits
   size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)
   size_t ko_draws = 0;                   // in-season knockout draws (next round filled)

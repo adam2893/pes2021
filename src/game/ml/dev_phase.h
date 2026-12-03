@@ -6,6 +6,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 #include "team/dev_sample.h"
@@ -51,6 +52,9 @@ std::vector<int> phase_candidates(const DevBytes& d, const pes::team::DevTables&
 // PlayerDev_NextPhase with its third argument 1 (the phase pass's call): the first candidate other than the current phase with a higher
 // rank (+0x2C) and the next-phase exclusion flag (+0x26) clear; 0 when there is none.
 int next_phase(const DevBytes& d, const pes::team::DevTables& t);
+// PlayerDev_NextPhase with its third argument 0 (the user-team pass FUN_141328ED0 calls (record, 1, 0)): as above, but a candidate whose
+// exclusion flag (+0x26) is set is taken when `gate(phase)` (PlayerDev_SpecialPhaseGate 0x14153D290) is true.
+int next_phase(const DevBytes& d, const pes::team::DevTables& t, const std::function<bool(int)>& gate);
 
 // FUN_141537D80: the bucket (+0x140 >> 30) of a phase with the bucket flag (+0x27) and category 1, 3 or 5: 1 below the category's first
 // progress mark, 2 below its second, else 3; 0 otherwise.

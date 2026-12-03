@@ -8,3 +8,5 @@
 0x141328f7d	site	MLUser_DevPass@StoreKeyInvalidFlag	confirmed	no	mov [rbp+0x77], dil: the flag 'EditData +0x16ECBCC holds the invalid key' that gates CapPairs/Apply (2026-12-03)
 0x141329548	site	MLUser_DevPass@TrainingGate	confirmed	no	cmp byte [rbp+0x77], 0 before PlayerDev_TrainingCapPairs / PlayerDev_TrainingApply (2026-12-03)
 0x14297b0c0	table	PlayerDev_CategoryPairs	confirmed	no	4 x 2 ints, the category pairs of the record bytes +0x151..+0x154 (DevTables::pairs; read by PlayerDev_CategoryScore/SetCategoryScore/CategoryPartner)
+0x1413293db	site	MLUser_DevPass@FameTop4Bound	confirmed	no	cmp edx, 3; jae: the fame list check covers entries 0..3 (2026-12-03)
+0x14132942b	site	MLUser_DevPass@RatingTop4Bound	confirmed	no	cmp ecx, 3; jae: the rating list check covers entries 0..3 (2026-12-03)

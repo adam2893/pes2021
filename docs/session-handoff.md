@@ -212,9 +212,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   operations shared by menus and headless checks; management transitions as one shared lifecycle operation; captures in VM queue
   rows 16-18 (debugger-forced, offline prep first). B10 gates 1, 2, 18, 19, 21 provisionally unsupported but tracked with their
   dependencies and long-term effects (absence in captures is not evidence of irrelevance).
-- **Resume here (fresh session, 2026-12-03):** B10 steps 4/5, plan and gate A read at the end of `private-reference/b10/notes.md`
-  ("step 4/5 start"). First: FUN_14151CC70's flag (gate A), PlayerDev_AddProgress 0x141537040, then ml/user_dev_pass.
-
+- **B10 steps 4-5 done (2026-12-03):** `ml/user_dev_pass` wired in `run_day` (step 3b, on the day being finished, before DailySample);
+  `World::training_hold_key` (save v6); state component `training`. Captures: pairs/phase/bucket exact over 3,728 user-club
+  player-days, 6 known progress differences (OPEN-1 tie order, OPEN-2 another +2 writer). Unsupported gates 1, 2, 18-21 tracked in
+  `private-reference/b10/notes.md` with dependencies and consequences. Gates b10s5: see the gate log / next entry.
 ## 6. Persistent state and save/load
 
 - Host save format: `src/game/ml/world_save.h` (2d). `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added; world_save.cpp has the same guards and needs the field saved and kWorldSaveVersion raised).

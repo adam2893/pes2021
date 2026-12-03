@@ -25,7 +25,7 @@ static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save 
 static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 5920, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 5928, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 192, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
@@ -162,7 +162,7 @@ template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.
 template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.events,
          w.event_first, w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.squad_meter, w.reg_teams,
-         w.league_keys, w.finance, w.training, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
+         w.league_keys, w.finance, w.training, w.training_hold_key, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
          w.august_start, w.season_month, w.year, w.day, w.agents.difficulty);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.layers, w.agents.layers_built);
 }

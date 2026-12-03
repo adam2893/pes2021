@@ -195,8 +195,8 @@ pes::team::DevTables read_dev_tables(const std::string& exe) {
   return t;
 }
 
-pes::ml::TrainingTables read_training_tables(const std::string& exe) {
-  pes::ml::TrainingTables t;
+pes::team::TrainingTables read_training_tables(const std::string& exe) {
+  pes::team::TrainingTables t;
   const std::string a = pe_read(exe, 0x142982B50, 364 * 12), c = pe_read(exe, 0x1429859D0, 21 * 20), k = pe_read(exe, 0x142979080, 22 * 4),
                     f = pe_read(exe, 0x142598578, 4);
   if (a.size() != 364 * 12 || c.size() != 21 * 20 || k.size() != 22 * 4 || f.size() != 4) return t;
@@ -355,6 +355,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
     }
   }
   t.dev = read_dev_tables(exe);
+  t.training = read_training_tables(exe);
   t.season_dev = read_season_dev_tables(exe);
   t.regen = read_regen_tables(exe);
   {  // FUN_1412DBE20's tables (ml/career_growth.h)

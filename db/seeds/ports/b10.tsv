@@ -7,3 +7,7 @@
 0x1414db870	reimplemented	exact	src/game/ml/dev_phase.cpp raise_category_capped (partner lookup)	disassembly read; user_training_rules 2
 0x1414c0300	reimplemented	exact	src/game/ml/user_training.cpp training_cap_pairs (style key)	decompile read; user_training_rules 5
 0x1414c0180	reimplemented	exact	src/game/ml/user_training.cpp training_apply (slot clamp)	decompile read
+0x141328ed0	reimplemented	behavioural	src/game/ml/user_dev_pass.cpp user_dev_pass	diag_d2b / ctest user_dev_pass: 3,728 one-day user-club player-days (probes 38-45), pairs/phase/bucket exact, progress 6 known differences; special-phase gates 1, 2, 18, 19, 20, 21 unsupported (taken false), stamp table +0x181C1B0, Notify list +0x16C6CF0 and messages not modelled
+0x141577530	reimplemented	behavioural	src/game/ml/user_dev_pass.cpp window_month_turn	disassembly read; user-match part of FUN_14151CC70 simplified (side/national checks unread); gate-A days in captures match the game's awards (one tie-order miss)
+0x141537040	reimplemented	exact	src/game/ml/user_dev_pass.cpp add_progress	decompile read; user_dev_pass criterion 1; capture via gate-A awards
+0x14153d290	reimplemented	behavioural	src/game/ml/user_dev_pass.cpp (gate lambda)	phases 14..17 (squad uniqueness) ported; 1, 2, 18, 19, 20, 21 unsupported, reported, taken as false (user decision 2026-12-03: provisional, tracked)

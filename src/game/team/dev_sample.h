@@ -34,6 +34,15 @@ struct DevTables {
   }
 };
 
+// The user training tables (ml/user_training.h; read by PlayerDev_TrainingAmount / _TrainingApply / _TrainingCapPairs).
+struct TrainingTables {
+  std::vector<std::array<int32_t, 3>> amounts;  // 364 x {ability getter id, training kind, amount}   0x142982B50
+  std::vector<std::array<int32_t, 5>> caps;     // 21 x {style key, 4 categories}                    0x1429859D0
+  std::vector<int32_t> style_keys;              // 22 style keys by playing style (field 0x3B)      0x142979080
+  float apply_scale = 0.0f;                     // TrainingApply's last factor                       0x142598578
+  bool complete() const { return amounts.size() == 364 && caps.size() == 21 && style_keys.size() == 22; }
+};
+
 struct DevSamplePlayer {
   bool present = true;      // record in use (+0x30 != 0)
   bool user_club = false;

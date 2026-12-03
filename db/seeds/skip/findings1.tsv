@@ -114,7 +114,6 @@
 0x14153d440	reads the +0x140 phase mark (== 0x13 test) under FUN_14153D290; not read further (2026-11-26)
 0x141538720	reads +0x140 with the low 7 bits masked (caller 0x141535AE0); not read further (2026-11-26)
 0x1412e5eb0	caller of PlayerRecord_Unpack (sets +0x140 bits 27-29 from the team kind); not read further (2026-11-26)
-0x141328ed0	in-season phase writer under ML_DayDriver's daily development step (0x141329B90); not read (2026-11-26)
 0x1413e3f50	caller of PlayerDev_RecomputeNoTeam (0x141328070); not read (2026-11-26)
 0x1447e3190	called at the end of Finance_ClearClubBlock; in the relocated region, not read (2026-11-27)
 0x14158a810	called by Player_Discipline_AddCompetitions after adding an entry; not read (the +0xF0 discipline state has no World field)

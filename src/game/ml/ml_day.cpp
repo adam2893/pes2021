@@ -1,4 +1,5 @@
 #include "ml/ml_day.h"
+#include "ml/user_dev_pass.h"
 #include "ml/objectives_cycle.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -484,6 +485,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // counter; N was 1 on every logged stop (probe 38 5 of 5, probe 39 5 of 5, probe 40 19 of 19). shortcut: one draw,
   // effect not modelled; upgrade when N or the counter matters.
   block(Block::Unmodelled, 0, [&] { rng.below(100); });
+
+  // 3b. The user-team development pass (FUN_141328ED0, ml/user_dev_pass.h): before the sample, after the day's ability writers, on the
+  // day being finished (w.date before the advance below). No draws. diag_d2b (private-reference/b10): 3,728 user-club player-days of
+  // probes 38-45, pairs / phase / bucket exact.
+  {
+    const UserDevPassReport ud = user_dev_pass(w, t);
+    for (const auto& s : ud.issues) R.unsupported.push_back(s);
+    R.user_dev_phase_changes += ud.phase_changes;
+  }
 
   // 4. Daily development sample.
   block(Block::DevSample, 0, [&] {

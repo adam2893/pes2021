@@ -13,13 +13,7 @@
 
 namespace pes::ml {
 
-struct TrainingTables {
-  std::vector<std::array<int32_t, 3>> amounts;  // 364 x {ability getter id, training kind, amount}   0x142982B50
-  std::vector<std::array<int32_t, 5>> caps;     // 21 x {style key, 4 categories}                    0x1429859D0
-  std::vector<int32_t> style_keys;              // 22 style keys by playing style (field 0x3B)      0x142979080
-  float apply_scale = 0.0f;                     // TrainingApply's last factor                       0x142598578
-  bool complete() const { return amounts.size() == 364 && caps.size() == 21 && style_keys.size() == 22; }
-};
+using TrainingTables = pes::team::TrainingTables;
 
 // UserPlayerTable_Find (0x140AC6840) with the record's own key (+0x2C: record index, player id): the player's entry, or nullptr when the
 // record's id is 0 or no slot holds the key (slots compare the record index and the id only).

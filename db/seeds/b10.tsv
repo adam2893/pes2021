@@ -14,3 +14,7 @@
 0x1414db8c0	PlayerDev_CategoryScore	confirmed	no	(rec+0x150, category) minus the pair byte for the pair's first category, the byte for the second, 0 otherwise (disassembly; ml/dev_phase category_score)
 0x1414c0180	PlayerDev_AbilityIdBySlot	confirmed	no	(slot) 0x142978FD0[slot < 0x1D ? slot : 0x1A] (decompile read 2026-12-03)
 0x1414c0300	PlayerDev_StyleKey	confirmed	no	(rec) Player_GetField 0x3B (playing style); > 0x15 -> 0, else 0x142979080[style] (decompile read 2026-12-03)
+0x1413279c0	MLUser_DevPass_SortDesc	probable	no	MSVC std::sort (introsort; insertion at <= 32) of {record, u32 value} 16-byte items, predicate a.value > b.value unsigned (partition 0x141327660 read 2026-12-03); D2b's fame and rating lists
+0x141327660	MLUser_DevPass_SortPartition	probable	no	MSVC _Partition_by_median_guess_unchecked of MLUser_DevPass_SortDesc (disassembly read 2026-12-03; same steps as competition::msvc_sort)
+0x141794410	MLUser_DevPass_PhaseNotice	guess	no	(key, 0) called by the D2b pass after a phase change whose FUN_14153AF20 rank is <= that of phase 0xE; not read (S1d)
+0x141328ed0	MLUser_DevPass	probable	no	the user-team development pass (D2b), daily on the day being finished: gate A progress (top 4 fame / rating, captain), CapPairs + TrainingApply while +0x16ECBCC is invalid, NextPhase(rec, 1, 0), lock +0x110 <= 14, bucket raise (disassembly + decompile; diag_d2b 3,728 player-days, pairs/phase/bucket exact) (2026-12-03)

@@ -289,6 +289,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       t.since_phase = int32_t(u32(e, o + 0x110));
       w.training.push_back(t);
     }
+  if (e.size() >= 0x16ECBCC + 8) w.training_hold_key = u64(e, 0x16ECBCC);
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;

@@ -155,10 +155,14 @@ std::vector<int> phase_candidates(const DevBytes& d, const pes::team::DevTables&
   return out;
 }
 
-int next_phase(const DevBytes& d, const pes::team::DevTables& t) {
+int next_phase(const DevBytes& d, const pes::team::DevTables& t) { return next_phase(d, t, nullptr); }
+
+int next_phase(const DevBytes& d, const pes::team::DevTables& t, const std::function<bool(int)>& gate) {
   const int cur = d.phase < kPhases ? d.phase : 0;
   for (int ph : phase_candidates(d, t))
-    if (ph != d.phase && uint32_t(row_i32(t, cur, 0x2C)) < uint32_t(row_i32(t, ph, 0x2C)) && row_u8(t, ph, 0x26) == 0) return ph;
+    if (ph != d.phase && uint32_t(row_i32(t, cur, 0x2C)) < uint32_t(row_i32(t, ph, 0x2C)) &&
+        (row_u8(t, ph, 0x26) == 0 || (gate && gate(ph))))
+      return ph;
   return 0;
 }
 

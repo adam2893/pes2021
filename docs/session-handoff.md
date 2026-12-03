@@ -126,7 +126,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   **2026-12-03: 4d and step 5 done (2027031, bc89fc6).** Year turn fix (8/9/15 family slots), restart tests, consumers switched to the
   slots + comparator, in-season builders reset/enter slots, `split_stage_e2e` passes (no known failure left). Gates b5st5: ctest
   117/117, audit 0, baseline moves (first step 27: reg 168 tie order seeds reg 160). Gate diff `private-reference/b5/b5st5_gate_diff.md`.
-  **Approved as baseline C16 (user 2026-12-03).** Then: remaining B5 rows, B6, B10, B3 wiring.
+  **Approved as baseline C16 (user 2026-12-03).** Next B5 rows (triage `docs/s1b-triage-2026-11-29.md`, all M/L): C7 (ICC association
+  key: read the game's key, SH :797), C5 (restored group draw keeps input order; reg 7 holder from the loaded list), C2 (needs VM),
+  C22/C23; standings residuals in `private-reference/b5/plan_standings.md` (status 2026-12-03). Then B6, B10, B3 wiring.
 
 ## 3. Next actions, in order
 

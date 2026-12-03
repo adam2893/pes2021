@@ -247,12 +247,16 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   }
 
   // 3. The prize of every decided competition the user is in (ML_Finance_DailyUpdate's loop over FUN_141522010's list).
-  // shortcut: a regulation counts when all its records have results and the user played in it; the game's window (the
-  // final round's date since the last run) and the +0x230 filter are not modelled.
+  // ML_Finance_DailyUpdate (0x14133DA00) skips a regulation whose row +0x230 is not 0 (B6 F6, read). shortcut: a regulation counts
+  // when all its records have results and the user played in it. The game's list (Competition_UserClub_ListCompetitions 0x141522010,
+  // read 2026-12-03): the user's regulations (team slots or the regulation's list) with a final record dated from the season date
+  // (+0x16F0724) to today: a played round-0x35 record of a root cup (type 3), the last round ((+0x300 >> 19 & 0x3F) - 1) of a root
+  // league (type 1) or of a type-5 child. Not ported: the round-code mapping to Match::round is not checked against a capture.
   std::set<int> regs;
   for (const Match& m : w.matches)
     if (m.home == u->handle || m.away == u->handle) regs.insert(m.reg);
   for (int reg : regs) {
+    if (const auto* rw = reg_of(w, reg); rw && rw->w230 != 0) continue;
     auto& en = entry_for(f, reg);
     if (en.done) continue;
     const int stage = user_stage(w, t, reg);

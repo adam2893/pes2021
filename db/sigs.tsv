@@ -1215,6 +1215,7 @@ site	PlayerSearch_SampleCandidates@AfterBuildPool	0x140f9866f	0x140f9866f	4C 8B 
 site	PlayerSearch_SampleCandidates@BelowPoolSize	0x140f9877a	0x140f9877a	89 03 48 8D 5B 04 49 FF C7 4D 3B FC
 site	PlayerSearch_CoinFlipFilter@Below100_0x3800	0x140f9893b	0x140f9893b	83 F8 32 7D ?? 8B 43 0C 39 87 98 06 00 00
 site	PlayerSearch_CoinFlipFilter@Below100_0x700	0x140f98970	0x140f98970	83 F8 32 7D ?? 8B 87 94 06 00 00 33 43 08
+site	PlayerSearch_Index_Rebuild@ContractWordRead	0x140f991c6	0x140f991c6	41 8B 86 38 01 00 00 89 45 58 48 8D 55 C0
 site	ComAgent_TopUpPositions@Below3	0x140fb29a0	0x140fb29a0	FF C0 83 F8 0E 73 ?? FF 44 83 1C 48 83 EF 01
 site	ComAgent_TopUpPositions@Below5	0x140fb29e2	0x140fb29e2	83 C0 04 83 F8 0E 73 ?? FF 44 83 1C
 site	ComAgent_TopUpPositions@Below4	0x140fb2a22	0x140fb2a22	83 C0 09 83 F8 0E 73 ?? FF 44 83 1C

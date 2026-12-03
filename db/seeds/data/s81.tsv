@@ -3,3 +3,4 @@
 0x140f1dd4c	site	ScoutComponent_CallerB@D080ThisArg	confirmed	no	mov rcx, rsi: FUN_140F1D080 gets the component (disassembly 2026-12-04)
 0x1412fe479	site	ML_UserMatch_PostFlow@WeeklyStepGate	confirmed	no	skips ML_UserClub_WeeklyStep when EditData +0x1795D25 (August-start flag) != 0; then game kind - 9 <= 1 and FUN_1412E2640 != 0 (disassembly 2026-12-04)
 0x1412fe49a	site	ML_UserMatch_PostFlow@CallWeeklyStep	confirmed	no	the only call of ML_UserClub_WeeklyStep (pe_dis --callers, 2026-12-04)
+0x140f991c6	site	PlayerSearch_Index_Rebuild@ContractWordRead	confirmed	no	reads player +0x138 (raw contract date word) for DaysBetween(today) < 0xB6 -> index flags 0x18 (disassembly 2026-12-04, T7 youth gap)

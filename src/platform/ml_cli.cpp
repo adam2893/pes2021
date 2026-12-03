@@ -1,10 +1,12 @@
 #include "ml_cli.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <string>
 
 #include "ml/season_run.h"
@@ -13,6 +15,7 @@
 #include "pc/exe_tables.h"
 #include "pc/probe_layers.h"
 #include "scout/search_layers.h"
+#include "team/rating.h"
 
 namespace pes::platform {
 
@@ -71,6 +74,18 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
     diff_ref = load_ml_world(de);
     diff_on = true;
   }
+  // PES_ML_SIGNED_FROM=<earlier EditData dump> (research, with PES_ML_DIFF): the players club-less in the earlier dump and at a club in
+  // the PES_ML_DIFF dump (the game's signings between the two), aged 15-19, by their 0xD rating (condition 2) in the earlier dump: the
+  // index rating the search buckets them by.
+  pes::ml::World signed_from;
+  bool signed_on = false;
+  if (const char* sp = std::getenv("PES_ML_SIGNED_FROM"); sp && *sp && diff_on) {
+    std::ifstream sf(sp, std::ios::binary);
+    const std::vector<uint8_t> se((std::istreambuf_iterator<char>(sf)), {});
+    if (se.empty()) { std::fprintf(stderr, "PES_ML_SIGNED_FROM: cannot read %s\n", sp); return 2; }
+    signed_from = load_ml_world(se);
+    signed_on = true;
+  }
   // One line per day step (run_day calls; `days` counts these), plus the season switch, build and 1 July window day when a step reaches 1 July.
   auto print = [&](const pes::ml::RunEvent& e, const pes::ml::World& cw, const pes::competition::Xorshift128&) {
     using pes::ml::RunStage;
@@ -104,6 +119,11 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
         for (const auto& tm : cw.teams) if (pes::ml::is_club_team(tm)) { ++clubs; rostered += tm.roster.size(); big += tm.roster.size() >= 36; }
         std::printf("moves %04u-%02u-%02u: agent deals %zu, free %zu (under 18: %zu), loan %zu, perm %zu, released %zu; squads >= 36: %zu, mean %.2f\n",
                     d[0], d[1], d[2], r.agent_deals, fs, fs_young, loan, perm, rel, big, clubs ? double(rostered) / double(clubs) : 0.0);
+        if (cw.agents.layers_built) {  // the four search layers after the step: cursor/set/size (which process set the next batch runs)
+          std::printf("  layers:");
+          for (const auto& L : cw.agents.layers) std::printf(" %u/%d/%zu", L.cursor, L.set, L.clubs.size());
+          std::printf("\n");
+        }
         before = after;
       }
       if (diff_on && cw.date == diff_ref.date) {
@@ -128,6 +148,37 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
         };
         size_t y0, a0, y1, a1; pool(cw, y0, a0); pool(diff_ref, y1, a1);
         std::printf("club-less: under 18 %zu (dump %zu), 18+ %zu (dump %zu)\n", y0, y1, a0, a1);
+        // club-less players aged 15-19 by their best position rating (positions 0..12, condition 2): process 12's criteria take 0x41 (65)
+        // and up at the starter positions, so this is the supply it can find
+        auto youth_band = [&](const pes::ml::World& x, std::array<size_t, 3>& n) {
+          const auto c = club_of(x); n = {};
+          for (size_t i = 0; i < x.players.size() && i < x.dev.size(); ++i) {
+            const int age = x.players[i].age & 0xFF;
+            if (c[i] >= 0 || !x.dev[i].present || age < 15 || age > 19) continue;
+            std::array<int32_t, pes::team::kGetters> g{};
+            std::copy_n(x.dev[i].f.begin(), g.size(), g.begin());
+            int best = 0;
+            for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, tables.rating, pos, 2) & 0xFF);
+            ++n[best >= 0x41 ? 2 : best >= 60 ? 1 : 0];
+          }
+        };
+        if (signed_on) {
+          const auto c0 = club_of(signed_from), c1 = club_of(diff_ref);
+          std::map<int, size_t> hist;  // 0xD rating -> signings
+          for (size_t i = 0; i < c0.size() && i < c1.size() && i < signed_from.dev.size(); ++i) {
+            const int age = signed_from.players[i].age & 0xFF;
+            if (c0[i] >= 0 || c1[i] < 0 || age < 15 || age > 19) continue;
+            std::array<int32_t, pes::team::kGetters> g{};
+            std::copy_n(signed_from.dev[i].f.begin(), g.size(), g.begin());
+            ++hist[pes::team::position_rating(g, tables.rating, 0xD, 2) & 0xFF];
+          }
+          std::printf("game signings aged 15-19 between the dumps, by 0xD rating:");
+          for (const auto& [r, n] : hist) std::printf(" %d:%zu", r, n);
+          std::printf("\n");
+        }
+        std::array<size_t, 3> yb0, yb1; youth_band(cw, yb0); youth_band(diff_ref, yb1);
+        std::printf("club-less 15-19 by best rating: <60 %zu (dump %zu), 60-64 %zu (dump %zu), >=65 %zu (dump %zu)\n",
+                    yb0[0], yb1[0], yb0[1], yb1[1], yb0[2], yb1[2]);
         std::printf("squads: mean %.2f (dump %.2f), >= 36: %zu (dump %zu), < 25: %zu (dump %zu)\n", m0, m1, b0, b1, s0, s1);
       }
       if (diff_on && cw.date == diff_ref.date) std::printf("world diff at %04u-%02u-%02u (reference = PES_ML_DIFF dump):\n%s", ymd(cw.date)[0], ymd(cw.date)[1], ymd(cw.date)[2], pes::ml::format_diff(pes::ml::compare_worlds(diff_ref, cw)).c_str());

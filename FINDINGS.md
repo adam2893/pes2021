@@ -5160,3 +5160,17 @@ B3's audit start and B10b.
 - **Leg C dropped.** No late-December 2022 save of the probe 51 lineage exists on the VM. All 12 distinct ML saves were
   decrypted; that lineage exists only at 29/8/2022 and 7/3/2023. The T7 January question goes on offline only. **confirmed**
   (MD5 plus decrypted description.bin).
+- **T7 January youth signings, mechanism narrowed** (offline; `private-reference/t7/plan_t7d.md` 2026-12-04).
+  - The game's January free signings are almost all club-less 15-19 youths: 70 of 72, all by layer-3 clubs (ranking byte 0-2),
+    through the deal path. **confirmed** (probe 51 log and dumps).
+  - Most of them have a 0xD rating of 51-64: 56 of 70. **confirmed**.
+  - Ours signs youths only through process 12 (FormationYoungHigh). Its floor is max(0x41, tier band), as in the decompile.
+  - Ours stops on about 13 January. By then it has used up every club-less youth that has an invalid contract word (index bit 0x8,
+    from +0x138 at 0x140F991C6) and a rating of 65 or more. **confirmed** (trace).
+  - So another process signs the game's 55-64 youths, or ours reads one wrong. The leading candidate is process 10 (floor average-5),
+    which in ours fills its quota with kind-1 results before trying kind 3. **guess**.
+  - Our process 20 gate matches the disassembly (FUN_141517C30 = field 0x30 capped at 7). **confirmed**.
+  - The burst timing also depends on the 1 January layer state, which is a shortcut. With 1/20/40/62 advance passes ours signs
+    32/24/10/28 youths, against the game's 70.
+  - `pes_host`: new research output (per-step `layers:` line; club-less 15-19 rating bands; `PES_ML_SIGNED_FROM`). T7 stays not
+    promoted.

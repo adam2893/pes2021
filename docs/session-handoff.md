@@ -276,37 +276,35 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## NEXT SESSION START (written 2026-12-04, after the user's decisions on the review follow-ups)
+## NEXT SESSION START (written 2026-12-04 evening, after session 81 staging, T7 and S1d reads)
 
-State: master a400185 (parent, pushed), private-reference e6f3fe1 (local; Gitea at the 03:30 backup). Worktree clean except the
-user's untracked mod folders. No gates needed for the research-only changes (focused host tests 7/7 passed); run the full
-gates.sh at the next production integration boundary. Baseline C18 (state file refreshed three times, verified hash-only).
+State: master 88f20cb + this session's commit (FINDINGS T7 entry, ml_cli research output, handoff); private-reference has the probe 81
+files and notes (local commit; Gitea at the 03:30 backup). Baseline C18 unchanged. No production game logic changed today: only
+`src/platform/ml_cli.cpp` research output (per-step `layers:` line, club-less 15-19 rating bands, `PES_ML_SIGNED_FROM`); pes_host
+builds. Run the full gates.sh at the next production integration boundary.
 
-User decisions 2026-12-04 (binding):
-1. **B10b: shared match-result approach.** One typed per-match result record (per lineup entry: ref, minutes, played, rating)
-   that the eventual match engine AND the simulated-match path both fill; the development consumer (FUN_141535AE0 growth, then
-   PlayerDev_AddProgress +2) reads only that. No separate temporary development mechanism. Verify the last-match id's writer,
-   validity and reset lifecycle (owner+0x50 +0x35968: set before the user match is recorded, 0xFFFF on some days; probe 74 data,
-   `private-reference/b10/notes.md` 2026-12-04) - statically first, then session 81 leg B's write watch.
-2. **Session 81** (docs/vm-capture-queue.md, "Consolidated session 81"): complete ALL offline preparation for legs A (B3 scout
-   block) and B (B10b + process 23 score map). Before staging leg C (T7 January passes), check the VM backups
-   (`src/tools/vm.sh`, ssh 100.88.38.86) for a late-December 2022 save of the probe 51 lineage; if none, drop leg C and say so.
-   Then write ONE consolidated manual instruction sheet so the user does all captures in one sitting. Stop and tell the user
-   only when the session is ready.
-   - Leg A prep: write gen81a (from probe 66's scripts) per `private-reference/b3/helpers_read_2026-12-04.md` "Probe needs".
-   - Leg B prep: read the rest of FUN_141535AE0 (b10/dec4, after line 245) and ML_UserClub_WeeklyStep 0x1412E3500's gate; write
-     gen81b from probe 74's scripts (row 19's list, hardware WRITE watch on owner+0x50 +0x35968, AddProgress calls, 0x140FB48C7).
-3. **T7:** investigate the four youth-signing gates (QuotaYoungTierBand 0x140FB1D20 case 11, FormationYoungHigh 0x140FB1E10
-   case 12, NoYoungStar 0x140FB3E80 case 20, LoanYouth 0x140FB4950 case 24; src/game/scout/player_search.cpp ~700-870) and find
-   which mechanism causes the post-15-January free-signing deficit (ours 3 vs game 42 club-less youths signed 16-31 Jan; loans and
-   perm already within 5%). No fitted quotas or probabilities. Tool: `PES_ML_AGENTS=1 PES_ML_LAYERS=private-reference/probe70/out/run70.log
-   PES_ML_DIFF=private-reference/probe51/edit51_<n>.bin build-opt/pes_host --data <Data> --ml-days private-reference/probe51/edit51_2.bin 31`
-   (`private-reference/t7/plan_t7d.md` 2026-12-04). Once resolved, assess T7 promotion against the existing behavioural acceptance
-   criteria and multi-season stability (five-season audit); promotion moves the baseline -> needs user approval.
-4. **S1d** (continue while preparing captures): explicitly separate (a) automatic expiry, (b) calendar purges (event-0x19
-   keep-list purge, FUN_1414DC910 = KEEP list), (c) UI-driven acknowledgement / reply / removal. Actionable messages need a
-   coherent lifecycle (post -> pending -> answered/expired -> cleared) that S1e job offers and their deadlines will use, through
-   shared lifecycle operations, independent of the UI. Next: classify FUN_140AC6EA0's 15 callers (engine vs UI), find 0x1B's free
-   (70+ days), then port post + keep-purge + clear with acceptance criteria written first, verified on one-day dump pairs
-   (`private-reference/s1d/notes.md` 2026-12-04; scripts purge_check.py, expiry_check.py; event-0x19 days via the C++ loader).
-5. No further review until: session 81 ready, a behavioural baseline change needs approval, or a genuine blocker.
+The binding user decisions of 2026-12-04 (B10b shared match result, session 81 in one sitting, T7 youth gates with no fitting,
+S1d lifecycle split) are in the previous version of this section (commit 645b0ca) and stay in force.
+
+Done today (user decisions 2026-12-04 items 1-4):
+1. **Session 81 is READY** (`private-reference/probe81/README81.md` = the one-sitting instruction sheet; scripts on the VM,
+   PowerShell parse-checked; start saves verified by decryption). Leg A: "Master League 01", Liverpool 16/3/2021, 3 Proceeds.
+   Leg B: "Master League 02", Liverpool 26/6/2022, Proceed to about 25 July with user matches simulated. **Leg C dropped**: no
+   late-December 2022 save of the probe 51 lineage on the VM (12 distinct ML saves decrypted). Before staging: probe 77's cdb and
+   PES2021 were still running on the VM (task pesprobe77 since 2026-12-02); close them (ask the user if they may be playing), then
+   `stage81.ps1`. Tell the user when they can sit; run legs A then B; copy outputs only after each game closes; `restore81.ps1`.
+2. **B10b reads** (b10/notes.md "leg B prep"): WeeklyStep's caller gate (+0x1795D25 == 0, kinds 9/10) is in ML_UserMatch_PostFlow,
+   so the step probably runs once per user match (guess; leg B's WS_IN lines decide). Growth formula structure read.
+3. **T7 youth gap** (t7/plan_t7d.md 2026-12-04, FINDINGS): the game's January free signings are 70 of 72 club-less 15-19 youths,
+   all by layer-3 clubs, mostly 0xD 51-64. Ours signs youths only via process 12 (floor 65) and runs out of invalid-contract youths
+   rated >= 65 by 13 January. Leading candidate: process 10 (floor average-5) fills its quota with kind-1 results before kind 3
+   (guess). Next offline check: per process/kind on layer-3 set-3 calls, the quota, the tries reached, pool sizes and the try tables
+   from the exe. No fitting. T7 not promoted.
+4. **S1d** (s1d/notes.md 2026-12-04): FUN_140AC6EA0's 15 callers classified: two calendar KEEP purges (0x1414DC910 event 0x19;
+   0x1412F8780 on the +0x178950D stop, keeps 3/0x1B/0x37/0x6E-0x70), two event-driven player removals (0x140ACADB0 for 0x16,
+   0x140EF8E30 for 0x1C/0x41), the manager reset 0x140AFCE60, and local-record inits; none is UI. 0x1B's own free is not found
+   statically (needs a write watch or a Ghidra xref pass). Next: port post + event-0x19 keep purge + stop purge + clear, with
+   acceptance criteria written first, on one-day dump pairs; then the UI acknowledgement path (c).
+
+Next actions in order: session 81 when the user is available (it is the only user-facing item); meanwhile S1d port (item 4), then
+the T7 per-process check (item 3). No review needed until session 81 data arrives or a baseline change needs approval.

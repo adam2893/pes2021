@@ -29,7 +29,8 @@ namespace world_state {
 static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
-static_assert(sizeof(pes::ml::World) == 5896, "World changed: serialise the new field in snapshot() and update this size");
+// B10: World::training (the user player table) is loaded and saved but not serialised here until the D2b pass is wired.
+static_assert(sizeof(pes::ml::World) == 5920, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");

@@ -274,6 +274,20 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     w.matches.push_back(m);
   }
   if (e.size() > 0x17893F4) w.club_team_lineup = e[0x17893F4] != 0;  // the start type (World::club_team_lineup)
+  constexpr size_t kTraining = 0x1676324 + 0x493EC, kTrainingEntry = 0x170;  // the user player table (World::TrainingEntry)
+  if (e.size() >= kTraining + 82 * kTrainingEntry)
+    for (size_t i = 0; i < 82; ++i) {
+      const size_t o = kTraining + i * kTrainingEntry;
+      pes::ml::World::TrainingEntry t;
+      t.ref = u64(e, o);
+      t.kind = int32_t(u32(e, o + 0xF8));
+      for (size_t k = 0; k < 7; ++k) t.weights[k] = int8_t(e[o + 0xFC + k]);
+      t.b103 = e[o + 0x103];
+      t.b104 = e[o + 0x104];
+      t.appearances = int32_t(u32(e, o + 0x10C));
+      t.since_phase = int32_t(u32(e, o + 0x110));
+      w.training.push_back(t);
+    }
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;

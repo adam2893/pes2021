@@ -250,6 +250,19 @@ struct World {
     struct Pending { uint64_t ref = 0xFFFF; int32_t amount = 0; };
     std::vector<Pending> pending;
   } finance;
+  // The user player table (EditData +0x1676324 + 0x493EC, 82 entries of 0x170 bytes, slot order): the user club's training entries.
+  // MLUser_TrainingTable_Allocate / _FillEntry (0x141530880, 0x144AE00F0) add players; UserPlayerTable_Find (0x140AC6840) looks them up
+  // by key. Only the fields the training rules read or write are held (FINDINGS 2026-12-03 "B10"); the entry's other bytes are not
+  // modelled. Not in the state baseline until the D2b pass is wired (world_state.h).
+  struct TrainingEntry {
+    uint64_t ref = 0xFFFF;          // +0: player key (low 16 bits record index, high dword player id; id 0 = free slot)
+    int32_t kind = 0;               // +0xF8: training kind (0x16 custom, 0x17..0x1D weighted, 0x1E = "the entry's kind" in callers)
+    std::array<int8_t, 7> weights{};  // +0xFC: custom weights / multipliers (PlayerDev_TrainingAmount)
+    uint8_t b103 = 0, b104 = 0;     // +0x103, +0x104: set to 5 by MLUser_Training_SetKindWeights (meaning not read)
+    int32_t appearances = 0;        // +0x10C: user-match appearances while in the table (FUN_14132ADD0, played bit)
+    int32_t since_phase = 0;        // +0x110: appearances since the last D2b phase change (0 at the change, 15 at the setup); D2b's lock
+  };
+  std::vector<TrainingEntry> training;  // empty when the dump has no table
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
   // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).

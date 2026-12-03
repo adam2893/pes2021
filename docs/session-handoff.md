@@ -135,7 +135,8 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   **2026-12-03 later:** C5 closed (fcdf7df: holder rule already the game's; draw fallbacks read, reported as unsupported, 0/13 draws).
   C28 closed (picks exact since C16). C29: super cup table ported (3747c59), approved as **C18**; reg 131 refill open (L).
   C2 in progress: 0x141346880/0x141352FC0 read (held clubs -> placeholders, refill from the period-11 standings for country
-  indices 0xC and 8); next: count held-club cases in the audit, then port or defer to the VM queue. Then the B5 closure review.
+  indices 0xC and 8); next: count held-club cases in the audit, then port or defer to the VM queue. B5 closure review: `docs/b5-closure-2026-12-03.md` (B5 closed for S1b; C2 deferred to VM queue 15).
+  **Next: B6 (user side), then B10, then B3 wiring.**
 
 ## 3. Next actions, in order
 

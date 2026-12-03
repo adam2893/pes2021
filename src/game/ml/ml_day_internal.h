@@ -135,6 +135,13 @@ void day_knockouts(DayCtx& c);
 void day_next_continental(DayCtx& c);
 // Knockout brackets: the playoff finals (regs 83, 84), then the fixed brackets' next rounds.
 void day_brackets(DayCtx& c);
+// ICC_SelectEntrants (0x141358BD0) before its Random_ShuffleTeams: the fixed picks in order, the candidate champions in
+// order (the shuffle's input) and the target size (reg 105 + reg 107 team counts). Rules in day_competitions.cpp.
+struct IccPicks {
+  std::vector<uint32_t> fixed, candidates;
+  size_t target = 0;
+};
+IccPicks icc_picks(const World& w, const MlTables& t);
 // ICC entrants (event 0x32): returns whether new lists were stored (run_day files their fixtures after the transfer area).
 bool day_icc_entrants(DayCtx& c);
 // Season-end draw on the day of event 0x38: the reg 2 shuffle's draws only.

@@ -20,6 +20,7 @@
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "ml/ml_day_internal.h"
+#include "ml/regulation_queries.h"
 
 using pes::ml::Block;
 static int fails = 0;
@@ -563,6 +564,49 @@ int main() {
       };
       CHECK(set(105) == (std::set<uint32_t>{0x1B002B, 0x1C804A, 0x2FC063, 0x1AA8164}));
       CHECK(set(107) == (std::set<uint32_t>{0x19C00A, 0x1D0051, 0x1DC01B, 0x1FC1E7}));
+      // B5 C7: ICC_SelectEntrants' picks on the dump before the day (static read 2026-12-03). The user club is not picked in
+      // probe 40; the user cases are set up on copies (unverified against a capture: no capture has a qualifying user club).
+      using pes::ml::detail::icc_picks;
+      const pes::ml::World w0 = pes::platform::load_ml_world(A);
+      const auto p0 = icc_picks(w0, tab);
+      CHECK(p0.fixed == (std::vector<uint32_t>{0x19C00A, 0x1B002B, 0x1C804A, 0x1DC01B, 0x1FC1E7}));
+      CHECK(p0.candidates.size() == 10 && p0.target == 8);
+      // A club that is the champion of its own league (row +0x304 bits 30-31 = 01) and IccEligible goes first (a fixed
+      // league's champion other than the reg 4 winner).
+      int lg = -1;
+      uint32_t champ = pes::competition::kInvalidTeamHandle;
+      for (int r : {0x11, 0x13, 0x14, 0x12}) {
+        const uint32_t h = pes::ml::league_champion(w0, r);
+        const auto* rr = pes::ml::reg_of(w0, r);
+        if (h == 0x19C00A || pes::ml::first_league_regulation(w0, h) != r || !rr || (rr->w304 & 0xC0000000u) != 0x40000000u ||
+            !pes::ml::icc_eligible(w0, tab, h))
+          continue;
+        lg = r;
+        champ = h;
+        break;
+      }
+      CHECK(lg >= 0);
+      pes::ml::World wu = w0;
+      for (auto& tm : wu.teams) tm.user = tm.handle == champ;
+      const auto pu = icc_picks(wu, tab);
+      CHECK(!pu.fixed.empty() && pu.fixed[0] == champ && pu.fixed[1] == 0x19C00A &&
+            std::count(pu.fixed.begin(), pu.fixed.end(), champ) == 1);
+      // The same club without bits 01 is not picked by the user branch; it still comes in through the fixed leagues.
+      for (auto& [id, rw] : wu.reg_words) if (id == lg) rw.w304 &= ~0xC0000000u;
+      const auto pn = icc_picks(wu, tab);
+      CHECK(!pn.fixed.empty() && pn.fixed[0] == 0x19C00A && std::count(pn.fixed.begin(), pn.fixed.end(), champ) == 1);
+      // A candidate already picked (the user club as a candidate league's champion) stays in the shuffle input.
+      for (uint32_t h : p0.candidates) {
+        if (h == pes::competition::kInvalidTeamHandle || pes::ml::first_league_regulation(w0, h) < 0) continue;
+        const auto* rr = pes::ml::reg_of(w0, pes::ml::first_league_regulation(w0, h));
+        if (!rr || (rr->w304 & 0xC0000000u) != 0x40000000u || !pes::ml::icc_eligible(w0, tab, h)) continue;
+        pes::ml::World wc = w0;
+        for (auto& tm : wc.teams) tm.user = tm.handle == h;
+        const auto pc = icc_picks(wc, tab);
+        CHECK(!pc.fixed.empty() && pc.fixed[0] == h && pc.candidates == p0.candidates);
+        std::printf("ICC picks: user-as-candidate case run with %X\n", h);
+        break;
+      }
       // The 12 fixtures (records 6011-6022): sides, dates, kick-off hour / minute and venue equal the next dump, and the
       // filing draws (Below(100), Below(list), Below(venues) per record) equal the log.
       auto icc = [](const pes::ml::World& w) {

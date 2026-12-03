@@ -821,6 +821,55 @@ void day_brackets(DayCtx& c) {
   }
 }
 
+IccPicks icc_picks(const World& w, const MlTables& t) {
+  constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
+  static const int kFixedLeagues[] = {0x11, 0x13, 0x14, 0x12};
+  static const int kCand[] = {0x15, 0x16, 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32};
+  auto has_reg = [&](int id) { for (auto [rid, n] : w.regs) if (rid == id) return true; return false; };
+  int n105 = 0, n107 = 0;
+  for (auto [id, n] : w.regs) { if (id == 105) n105 = n; if (id == 107) n107 = n; }
+  auto assoc = [&](uint32_t h) { return association_key(w, h); };
+  const size_t target = size_t(n105 + n107);
+  const uint32_t cl_winner = cup_winner(w, 4);
+  const int32_t cl_key = assoc(cl_winner);
+  std::vector<uint32_t> out;
+  auto taken = [&](uint32_t h) { return std::find(out.begin(), out.end(), h) != out.end(); };
+  if (const Team* u = w.user_team()) {
+    const int lr = first_league_regulation(w, u->handle);  // Competition_Team_GetLeagueRegulation mode 0
+    const auto* r = lr >= 0 ? reg_of(w, lr) : nullptr;
+    const bool league_won = r && (r->w304 & 0xC0000000u) == 0x40000000u && league_champion(w, lr) == u->handle;
+    if (icc_eligible(w, t, u->handle) && (u->handle == cl_winner || u->handle == cup_winner(w, 10) || league_won))
+      out.push_back(u->handle);
+  }
+  // shortcut: the game also lists an invalid reg 4 winner (no final played); never seen on the ICC day, skipped here.
+  if (cl_winner != kInv && !taken(cl_winner)) out.push_back(cl_winner);
+  for (int r : kFixedLeagues) {
+    if (out.size() >= target) break;
+    const uint32_t h = league_champion(w, r);
+    // shortcut: an invalid champion would be listed by the game when its key differs; skipped here (never seen).
+    if (h != kInv && !taken(h) && assoc(h) != cl_key) out.push_back(h);
+  }
+  for (uint32_t h : w.club_ranking) {
+    const Team* tm = w.team_of(h);
+    if (!tm || tm->kind != 0x45) continue;
+    if (assoc(h) != cl_key) {
+      if (taken(h)) continue;
+      out.push_back(h);
+    }
+    break;
+  }
+  std::vector<uint32_t> cands;
+  for (int r : kCand) {
+    if (!has_reg(r)) continue;
+    const uint32_t h = league_champion(w, r);
+    // shortcut: league_champion is invalid for a league without played records, where the game's AtPosition returns a
+    // club (runtime result record, unread). Each such entry stays a distinct shuffle entry and passes the key test, as
+    // probe 40 day 175 requires (three of ten); the game's own de-duplication applies to valid handles here.
+    if (h == kInv || (std::find(cands.begin(), cands.end(), h) == cands.end() && assoc(h) != cl_key)) cands.push_back(h);
+  }
+  return {out, cands, target};
+}
+
 bool day_icc_entrants(DayCtx& c) {
   World& w = c.w;
   const MlTables& t = c.t;
@@ -829,66 +878,36 @@ bool day_icc_entrants(DayCtx& c) {
 
   // Season build's International Champions Cup entrants on the day of calendar event 0x32 (probe 40 day 175,
   // ICC_SelectEntrants 0x141358BD0 read 2026-11-07; checked end to end by icc40.py): fixed picks (reg 4 winner, the
-  // user club when it is the reg 4 or reg 10 winner, champions of regs 0x11, 0x13, 0x14, 0x12 outside the reg 4
+  // user club (see below), champions of regs 0x11, 0x13, 0x14, 0x12 outside the reg 4
   // winner's association, the first kind-0x45 club of the ranking table), then the champions of regs 0x15, 0x16,
   // 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32 (invalid when the league has no played record, still counted)
   // go through Random_ShuffleTeams and fill, from the back, up to the reg 105 + reg 107 team count; the list is then
   // dealt (ContinentalGroups_DealByAssociation, 2 groups): reg 107 = group 0, reg 105 = group 1.
-  // shortcut: association = the league regulation the club has match records in (the game keys it differently);
-  // the user-qualification branch for a league champion with regulation +0x304 bits 30-31 == 01 is not ported (its
-  // exact meaning is not read). The lists go to World::reg_teams; the groups' fixtures are filed after the transfer
-  // area (see below).
+  // Order and keys as read 2026-12-03 (B5 C7, FINDINGS "B5 C7"): the user club first when Competition_Team_IccEligible
+  // and it won reg 4 or reg 10, or is the champion of its own league whose row +0x304 bits 30-31 are 01; then the reg 4
+  // winner; the fixed leagues only while the list is below the target; the first kind-0x45 club of the ranking table
+  // ends that walk (taken when its key differs and it is not listed, skipped when listed). The association is
+  // Competition_Team_AssociationKey (association_key) for every comparison and for the deal. The candidates are
+  // de-duplicated among themselves only; clubs already listed stay in the shuffle and are skipped while filling.
+  // The lists go to World::reg_teams; the groups' fixtures are filed after the transfer area (see below).
   bool icc_new = false;
   {
     bool ev32 = false;
     if (size_t(w.day) < w.events.size()) for (uint16_t ty : w.events[size_t(w.day)]) ev32 = ev32 || ty == 0x32;
     if (ev32) {
       constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
-      static const int kFixedLeagues[] = {0x11, 0x13, 0x14, 0x12};
-      static const int kCand[] = {0x15, 0x16, 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32};
-      auto has_reg = [&](int id) { for (auto [rid, n] : w.regs) if (rid == id) return true; return false; };
-      int n105 = 0, n107 = 0;
-      for (auto [id, n] : w.regs) { if (id == 105) n105 = n; if (id == 107) n107 = n; }
-      std::vector<int> league_regs(std::begin(kFixedLeagues), std::end(kFixedLeagues));
-      for (int c : kCand) league_regs.push_back(c);
-      std::map<uint32_t, int> league_of;  // club -> first league regulation it has a record in
-      for (int r : league_regs)
-        for (const Match& m : w.matches)
-          if (m.reg == r) for (uint32_t h : {m.home, m.away}) if (h != kInv) league_of.emplace(h, r);
-      auto assoc = [&](uint32_t h) -> int32_t {
-        auto it = league_of.find(h);
-        return it != league_of.end() ? it->second : int32_t(0x10000 + (h & 0x3FFF));
-      };
-      const uint32_t cl_winner = cup_winner(w, 4);
-      const bool cl_known = cl_winner != kInv;
-      std::vector<uint32_t> out;
+      IccPicks p = icc_picks(w, t);
+      std::vector<uint32_t>& out = p.fixed;
+      std::vector<uint32_t>& cands = p.candidates;
+      const size_t target = p.target;
+      auto assoc = [&](uint32_t h) { return association_key(w, h); };
       auto taken = [&](uint32_t h) { return std::find(out.begin(), out.end(), h) != out.end(); };
-      auto add_fixed = [&](uint32_t h) {
-        if (h == kInv || taken(h) || (cl_known && h != cl_winner && assoc(h) == assoc(cl_winner))) return;
-        out.push_back(h);
-      };
-      if (cl_known) out.push_back(cl_winner);
-      if (const Team* u = w.user_team()) if ((u->handle == cl_winner || u->handle == cup_winner(w, 10)) && !taken(u->handle)) out.push_back(u->handle);
-      for (int r : kFixedLeagues) add_fixed(league_champion(w, r));
-      for (uint32_t h : w.club_ranking) {
-        const Team* t = w.team_of(h);
-        if (t && t->kind == 0x45 && !taken(h) && !(cl_known && assoc(h) == assoc(cl_winner))) { out.push_back(h); break; }
-      }
-      std::vector<uint32_t> cands;
-      for (int r : kCand) {
-        if (!has_reg(r)) continue;
-        const uint32_t h = league_champion(w, r);
-        if (h != kInv && (taken(h) || std::find(cands.begin(), cands.end(), h) != cands.end() ||
-                          (cl_known && assoc(h) == assoc(cl_winner))))
-          continue;
-        cands.push_back(h);
-      }
-      const size_t target = size_t(n105 + n107);
       if (!cands.empty() && target > 0)
         block(Block::KnockoutDraw, 105, [&] {
           pes::competition::shuffle_teams(cands, rng);
+          // shortcut: the game lists an invalid champion too (a league without played records); skipped (never seen).
           for (size_t i = cands.size(); i-- > 0 && out.size() < target;)
-            if (cands[i] != kInv) out.push_back(cands[i]);
+            if (cands[i] != kInv && !taken(cands[i])) out.push_back(cands[i]);
           const auto dealt = pes::competition::deal_by_association(out, 2, assoc, rng);
           const size_t half = (dealt.size() + 1) / 2;
           // stored reversed (FINDINGS 2026-11-06: reg 107 = group 0 reversed, reg 105 = group 1 reversed; the fixtures of

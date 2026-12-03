@@ -282,6 +282,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     f.wage = int32_t(u32(e, 0x16ECC08));
     f.headroom = int32_t(u32(e, 0x16ECC10));
     if (e.size() > 0x1798B84) f.fans = u32(e, 0x1798B80);
+    if (e.size() >= 0x16F0764 + 34 * 12)
+      for (size_t i = 0; i < 34; ++i) f.pending.push_back({u64(e, 0x16F0764 + i * 12), int32_t(u32(e, 0x16F0764 + i * 12 + 8))});
     if (e.size() > 0x1789488) f.level = e[0x1789487];
     for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 750); k < n; ++k)
       for (const auto& tm : w.teams)
@@ -479,7 +481,7 @@ void store_scout_record(const pes::scout::ScoutRecord& r, uint8_t* b) {
 
 pes::scout::ScoutTables load_scout_edit_tables(const std::vector<uint8_t>& e) {
   pes::scout::ScoutTables t;
-  constexpr size_t kCountries = 0x1843F20, kCountryCount = 0x184B5E0, kPending = 0x16F0764;
+  constexpr size_t kCountries = 0x1843F20, kCountryCount = 0x184B5E0;
   if (e.size() < kCountryCount + 4) return t;
   const size_t n = u32(e, kCountryCount);
   for (size_t i = 0; i < n; ++i) {
@@ -488,7 +490,6 @@ pes::scout::ScoutTables load_scout_edit_tables(const std::vector<uint8_t>& e) {
     t.country_region.emplace(word & 0x1FF, uint8_t(word >> 22 & 7));  // the binary search finds one record per id
   }
   for (size_t i = 0, np = u32(e, 0xD0BCE8); i < np; ++i) t.stored.push_back({e[i * kPlayerSize + 0x178], e[i * kPlayerSize + 0x179]});
-  for (size_t i = 0; i < 34; ++i) t.pending.push_back({u64(e, kPending + i * 12), int32_t(u32(e, kPending + i * 12 + 8))});
   return t;
 }
 

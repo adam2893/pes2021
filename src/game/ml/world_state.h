@@ -29,8 +29,8 @@ namespace world_state {
 static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
-static_assert(sizeof(pes::ml::World) == 5872, "World changed: serialise the new field in snapshot() and update this size");
-static_assert(sizeof(pes::ml::World::Finance) == 168, "Finance changed: serialise the new field in put(Finance) and update this size");
+static_assert(sizeof(pes::ml::World) == 5896, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
 static_assert(sizeof(pes::ml::World::RegWords) == 40, "RegWords changed: serialise the new field and update this size");
@@ -95,6 +95,8 @@ inline void put(Writer& w, const pes::ml::World::Finance& f) {
   for (const auto& e : f.entries) { w.i(e.reg); w.i(e.stage); w.i(e.prize); w.i(e.bonus); w.i(e.gate); w.i(e.done); }
   w.i(f.attendance); w.i(f.season_a); w.i(f.season_b); w.i(f.rank_pos); w.i(f.season_date);
   w.i(f.step_add); w.i(f.month_settled); w.i(f.month_income); w.i(f.month_wages);
+  w.i(int64_t(f.pending.size()));
+  for (const auto& e : f.pending) { w.i(e.ref); w.i(e.amount); }
 }
 template <class K, class V> void put_map_vec(Writer& w, const std::map<K, std::vector<V>>& m) {
   w.i(int64_t(m.size()));

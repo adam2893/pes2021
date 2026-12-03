@@ -575,7 +575,7 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
   // Finance block and fan counter.
   if (g.finance.loaded) {
     F fin{"finance"};
-    auto fd = [&](const char* n, long a, long b) { if (a != b && !fin.mis++) fin.ex = std::string(n) + " model " + std::to_string(a) + " game " + std::to_string(b); };
+    auto fd = [&](const char* n, long a, long b) { if (a != b && std::getenv("PES_FINDIFF")) std::printf("   finance %d->%d %s model %ld game %ld\n", p.a, p.b, n, a, b); if (a != b && !fin.mis++) fin.ex = std::string(n) + " model " + std::to_string(a) + " game " + std::to_string(b); };
     fd("transfer", m.finance.transfer, g.finance.transfer);
     fd("wage", m.finance.wage, g.finance.wage);
     fd("snapshot", m.finance.transfer_snapshot, g.finance.transfer_snapshot);

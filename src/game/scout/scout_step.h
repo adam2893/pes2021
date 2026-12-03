@@ -65,8 +65,6 @@ struct ScoutTables {
   // stored value by how far the player has moved since).
   struct Stored { uint8_t age = 0, rating = 0; };
   std::vector<Stored> stored;
-  struct Pending { uint64_t ref = kInvalidRef; int32_t amount = 0; };
-  std::vector<Pending> pending;                // EditData +0x16F0764, 34 x {ref, amount}: signings the wage headroom already counts
 };
 
 struct ScoutStepInput {

@@ -29,6 +29,17 @@ static void unit() {
   using namespace pes::ml;
   // rating 87 -> ratio 1.0 with rank byte 9 (29 x 3 / 87); share = max(0.25, 0.9); level 2 -> x1.
   CHECK(prize_payout(20000, true, 9, 87, 2) == 18000);
+  // B6 F5: owner reward rows (FUN_140FB62E0). Other keys pay on a key match; a key-5 row is skipped only when f2 equals the league
+  // test, the target is in the bottom half (>= teams / 2) and f1 is clear.
+  {
+    const MlTables::OwnerReward k1{1, 150000, false, false}, k5{5, 50000, false, true}, k5f1{5, 70000, true, true};
+    CHECK(owner_reward_row_pays(1, k1, true, 0xFFFFFFFFu, 20));
+    CHECK(!owner_reward_row_pays(2, k1, true, 0, 20));
+    CHECK(!owner_reward_row_pays(5, k5, true, 10, 20));   // f2 == test, 10 >= 20 / 2, f1 clear: skipped
+    CHECK(owner_reward_row_pays(5, k5, true, 9, 20));     // target in the top half
+    CHECK(owner_reward_row_pays(5, k5, false, 10, 20));   // f2 differs from the league test
+    CHECK(owner_reward_row_pays(5, k5f1, true, 15, 20));  // f1 set
+  }
   CHECK(prize_payout(10000, true, 9, 87, 2) == 9000);
   CHECK(prize_payout(35000, true, 9, 88, 2) == 31142);
   CHECK(prize_payout(5000, true, 9, 88, 2) == 4449);

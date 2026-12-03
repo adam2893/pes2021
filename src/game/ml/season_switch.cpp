@@ -111,7 +111,7 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
     int32_t& b = f.dest[5] == 0 ? f.transfer : f.wage;
     b = int32_t(std::clamp<int64_t>(int64_t(b) + delta, INT32_MIN, INT32_MAX));
     f.transfer_snapshot = int32_t(std::clamp<int64_t>(int64_t(f.transfer_snapshot) + delta, INT32_MIN, INT32_MAX));
-    f.headroom = int32_t(std::clamp<int64_t>(int64_t(f.wage) - wages, INT32_MIN, INT32_MAX));
+    f.headroom = wage_headroom(w);
     f.month_income = sum;
     f.month_wages = wages;
   }

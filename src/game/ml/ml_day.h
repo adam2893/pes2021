@@ -245,6 +245,10 @@ struct World {
     int32_t step_add = 0;
     bool month_settled = false;
     int64_t month_income = 0, month_wages = 0;
+    // Pending signings (EditData +0x16F0764, 34 x {player ref, agreed wage} of 12 bytes): Finance_WageHeadroom counts their wages and
+    // not the squad wage of a listed player. ref: low 16 bits = player record index, high dword = player id (0 = empty).
+    struct Pending { uint64_t ref = 0xFFFF; int32_t amount = 0; };
+    std::vector<Pending> pending;
   } finance;
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
@@ -606,6 +610,9 @@ void file_match(const World& w, const MlTables& t, Match& m, pes::competition::X
 // The end of ML_DayStep_Outer for the user club (FUN_14133D5A0 and 0x141300D72): the popularity counter recomputed over the squad, then
 // pending item 1 accrues the step income (finance.h). No effect while the finance block is not loaded or there is no user club.
 void step_end_finance(World& w);
+// Finance_WageHeadroom (0x141567EF0): the wage budget minus the wages of the user club's players (at the club and not on loan, or out on
+// loan from it), a player with a non-zero pending amount counted by that amount instead, plus pending signings not yet at the club.
+int32_t wage_headroom(const World& w);
 
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.
@@ -615,6 +622,10 @@ void step_end_finance(World& w);
 // (Finance_PrizeForStage), `bonus_amount` the per-match table amount (0 for none). rating < 0 = rate the user squad now;
 // replay tests pass the rating the game saw. The caller decides when a stage is decided (the day driver skips user matches).
 void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonus_amount, int rating = -1);
+// FUN_140FB62E0's row test for the owner reward: the row's key must match; a key-5 row pays when its byte +9 (f2) differs from
+// "the user league's +0x304 top bits are 01", the objective's target position is below half the league's team count, or byte +8
+// (f1) is set (B6 F5, static read).
+bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool league_bits01, uint32_t target, int league_teams);
 
 // The user club's finance work of one day step (called by run_day; public for tests). Order as in the game: results of
 // the user's matches (gate receipts into item 0, the per-match bonus into item 2; Finance_UserGateReceipts

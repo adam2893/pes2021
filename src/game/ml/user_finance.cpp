@@ -9,12 +9,21 @@
 
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
+#include "ml/objectives_cycle.h"
+#include "ml/regulation_queries.h"
 
 namespace pes::ml {
 using detail::rating_of;
 }  // namespace pes::ml
 
 namespace pes::ml {
+
+bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool league_bits01, uint32_t target, int league_teams) {
+  if (row.key != key) return false;
+  if (key != 5) return true;
+  // FUN_140FB62E0: byte +9 different from the league test, a target in the top half, or byte +8 set pays the row.
+  return row.f2 != league_bits01 || target < uint32_t(league_teams >> 1) || row.f1;
+}
 
 void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonus_amount, int rating) {
   const Team* u = w.user_team();
@@ -189,13 +198,16 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   // 2. ML_Finance_DailyGameMode9 (0x14133D270): on a calendar event 0x20 day the owner reward goes to item 3 when every
   // active objective is achieved. Objectives are records 0x37..0x58 with state 1, 2 or 3 and a clear flag byte; the reward
   // key comes from the first two ids (FUN_140FB6C00), the amount from the 12-row table (FUN_140FB62E0). probe 40 26 -> 27
-  // June: ids 55 and 87 (state 2) -> key 1 -> 150,000. shortcut: key 5 rows (extra league test) pay nothing; the id set is
-  // all of 0x37..0x58 instead of the tier's list (FUN_140EC2F00).
+  // June: ids 55 and 87 (state 2) -> key 1 -> 150,000. The ids are the tier's list (OwnerObjective_TierList_Fill 0x140EC2F00) in
+  // its order, active ones only (B6 F5; the fill's predicate is taken as the state test above, probable). Key 5 rows (FUN_140FB62E0,
+  // read 2026-12-03): a row is skipped only when its byte +9 equals "the user league's +0x304 top bits are 01", the target position
+  // (bits 6..11 of +0x20 of the first record named by the key's pair row, FUN_140FB6230 via FUN_140FB6070) is at least half the
+  // league's team count (FUN_140ED65F0: row +0x30A & 0x7F) and byte +8 is clear; the next key-5 row is then tried.
   if (event_day >= 0 && size_t(event_day) < w.events.size() && t.owner_pairs.size() == 17 && t.owner_rewards.size() == 12 &&
       std::count(w.events[size_t(event_day)].begin(), w.events[size_t(event_day)].end(), uint16_t(0x20))) {
     std::vector<int> ids, states;
-    for (int id = 0x37; id <= 0x58; ++id)
-      if (const auto& r = w.objectives[size_t(id)]; r.flag == 0 && r.state >= 1 && r.state <= 3) {
+    for (int id : objective_tier_list(w))
+      if (const auto& r = w.objectives[size_t(id)]; id >= 0x37 && id <= 0x58 && r.flag == 0 && r.state >= 1 && r.state <= 3) {
         ids.push_back(id);
         states.push_back(r.state);
       }
@@ -212,9 +224,26 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
         if (hit) key = row.key;
       }
     }
-    if (agg == 2 && key != 0 && key != 5)
-      for (const auto& row : t.owner_rewards)
-        if (row.key == key) { add_item(3, row.amount); break; }
+    if (agg == 2 && key != 0) {
+      const int lr = first_league_regulation(w, u->handle);  // Competition_Team_GetLeagueRegulation mode 0
+      const auto* r = lr >= 0 ? reg_of(w, lr) : nullptr;
+      const bool bits01 = r && (r->w304 & 0xC0000000u) == 0x40000000u;
+      int teams = 0;
+      for (auto [id, n] : w.regs) if (id == lr) teams = n & 0x7F;
+      uint32_t target = 0xFFFFFFFFu;  // FUN_140FB6230: only keys 4 and 5 have one
+      if (key == 4 || key == 5)
+        for (const auto& pr : t.owner_pairs)
+          if (const int first = pr.id1 != 0 ? pr.id1 : pr.id2; pr.key == key && first > 0) {  // FUN_140FB6070's first record
+            if (first < int(w.objectives.size())) target = w.objectives[size_t(first)].news >> 6 & 0x3F;
+            break;
+          }
+      for (const auto& row : t.owner_rewards) {
+        if (row.key != key) continue;
+        if (!owner_reward_row_pays(key, row, bits01, target, teams)) continue;
+        add_item(3, row.amount);
+        break;
+      }
+    }
   }
 
   // 3. The prize of every decided competition the user is in (ML_Finance_DailyUpdate's loop over FUN_141522010's list).

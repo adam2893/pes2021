@@ -774,27 +774,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the
   // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
   // replayed month starts. shortcut: item 0's scaling (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players
-  // this month; ported below, unverified), the pending expense (+0x16EF2B4, always 0 in 117 dumps; ported, unverified) and the
-  // wages of loanees and pending signings in the headroom are not modelled; prize money is credit_user_result.
-  // Contract expiry: on 1 September every club player whose contract ends in August of this year leaves his club
-  // (probe 43: 151 of 151 still unrenewed on 30 August are clubless on 1 September, contract 0xFFFF); assumed the
-  // same on 1 February for January contracts (no winter capture).
-  if ((w.date >> 16 & 0xFF) != old_month && ((w.date >> 16 & 0xFF) == 9 || (w.date >> 16 & 0xFF) == 2)) {
-    const int month = (w.date >> 16 & 0xFF) == 9 ? 8 : 1;
-    for (size_t k = 0; k < w.teams.size(); ++k) {
-      const Team& tm = w.teams[k];
-      if (tm.kind == 0 || tm.non_club) continue;
-      const std::vector<uint32_t> before = tm.roster;
-      for (uint32_t idx : before) {
-        Player& p = w.players[idx];
-        if (p.contract_year != w.year || p.contract_month != month) continue;
-        ++R.contracts_released;
-        // Option off: the C6 model (state kept, so the record stays a club player's for the search). On: TransferManager_OnContractExpired.
-        if (opt.agent_transfers) contract_expires(w, idx, k, t.rating);
-        else { p.contract_year = 0; p.contract_month = 0; roster_remove(w, w.teams[k], idx, t.rating); }
-      }
-    }
-  }
+  // this month; ported below, unverified) and the pending expense (+0x16EF2B4, always 0 in 117 dumps; ported, unverified); the headroom
+  // is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
   // User squad morale at the month turn (probe 43 1 September, probe 45 1 December and 1 January; the code was not found, so a
   // fit of 100 player-steps): a player with no appearance in the user's matches of the month ends loses min(morale, 6 up to age
   // 25, 7 above) (all 55 zero-appearance cases but 4 at 8), one who played every match gains 3, and the rest by share of the
@@ -864,8 +845,28 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
       f.expense = 0;
       f.transfer_snapshot = f.transfer;
-      f.headroom = int32_t(std::clamp<int64_t>(int64_t(f.wage) - wages, INT32_MIN, INT32_MAX));
+      f.headroom = wage_headroom(w);
     }
+  // Contract expiry: on 1 September every club player whose contract ends in August of this year leaves his club, after the
+  // monthly settlement (probe 43 1 September: the stored headroom counts the expiring player's wage; B6 F2)
+  // (probe 43: 151 of 151 still unrenewed on 30 August are clubless on 1 September, contract 0xFFFF); assumed the
+  // same on 1 February for January contracts (no winter capture).
+  if ((w.date >> 16 & 0xFF) != old_month && ((w.date >> 16 & 0xFF) == 9 || (w.date >> 16 & 0xFF) == 2)) {
+    const int month = (w.date >> 16 & 0xFF) == 9 ? 8 : 1;
+    for (size_t k = 0; k < w.teams.size(); ++k) {
+      const Team& tm = w.teams[k];
+      if (tm.kind == 0 || tm.non_club) continue;
+      const std::vector<uint32_t> before = tm.roster;
+      for (uint32_t idx : before) {
+        Player& p = w.players[idx];
+        if (p.contract_year != w.year || p.contract_month != month) continue;
+        ++R.contracts_released;
+        // Option off: the C6 model (state kept, so the record stays a club player's for the search). On: TransferManager_OnContractExpired.
+        if (opt.agent_transfers) contract_expires(w, idx, k, t.rating);
+        else { p.contract_year = 0; p.contract_month = 0; roster_remove(w, w.teams[k], idx, t.rating); }
+      }
+    }
+  }
   step_end_finance(w);
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);
@@ -892,8 +893,39 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
 // Item 1 accrues once per step, after the settlement, from the squad and popularity counter as they stand at the end
 // of the step (probe 42/43/44: 86 of 86 non-month-turn steps exact; 1 Sep shows 152 left after 4805 was paid;
-// FUN_14133D5A0 from ML_DayStep_Outer). shortcut: the 2.0 / 0.5 term of the star player or named side is taken as 1.0.
+// FUN_14133D5A0 from ML_DayStep_Outer). The 2.0 / 0.5 term (EditData +0x1798B8C vs +0x1798B90) applies to every squad player when
+// +0x1798BA0 is the user club, else to the player whose ref is +0x1798B98/B9C; both targets are unset in all 355 dumps (B6 F4,
+// FINDINGS "B6 F4"), so 1.0 is exact there. unsupported: the fields' writer is not read; a career that sets them is not modelled.
 // The popularity counter is recomputed from the squad's +0x13C factors every step (ML_DayStep_Outer 0x141300D72).
+int32_t wage_headroom(const World& w) {
+  const Team* u = w.user_team();
+  if (!u) return w.finance.wage;
+  // The game's ref scans compare the low 16 bits and the high dword; a zero high dword is an empty entry.
+  auto ref_of = [&](uint32_t idx) { return uint64_t(idx) | uint64_t(w.players[idx].id30) << 32; };
+  auto same = [](uint64_t a, uint64_t b) { return (a >> 32) == 0 ? (b >> 32) == 0 : (a & 0xFFFF) == (b & 0xFFFF) && (a >> 32) == (b >> 32); };
+  const uint32_t uh = u->handle;
+  int64_t sum = 0;
+  for (uint32_t i = 0; i < w.players.size(); ++i) {
+    const Player& p = w.players[i];
+    const bool loaned = (p.f14a & 1) != 0;
+    if (!((p.team0 == uh && !loaned) || (loaned && p.loan_owner == uh))) continue;
+    const uint64_t ref = ref_of(i);
+    bool pending_counted = false;
+    if (ref >> 32)
+      for (const auto& e : w.finance.pending)
+        if (same(ref, e.ref)) { pending_counted = e.amount != 0; break; }  // the first matching entry decides
+    if (!pending_counted) sum += p.wage;
+  }
+  for (const auto& e : w.finance.pending) {
+    if (!(e.ref >> 32)) continue;
+    const uint32_t idx = uint32_t(e.ref & 0xFFFF);
+    if (idx >= w.players.size()) continue;
+    const Player& p = w.players[idx];
+    if (!(p.team0 == uh && (p.f14a & 1) == 0)) sum += e.amount;
+  }
+  return int32_t(std::clamp<int64_t>(int64_t(w.finance.wage) - sum, INT32_MIN, INT32_MAX));
+}
+
 void step_end_finance(World& w) {
   if (!w.finance.loaded) return;
   const Team* u = w.user_team();

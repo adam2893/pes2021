@@ -70,30 +70,8 @@ struct Step {
     return int(std::count_if(r.slots.begin(), r.slots.end(), [](const ScoutEntry& e) { return ref_valid(e.ref); }));
   }
 
-  // Finance_WageHeadroom (0x141567EF0)
-  int32_t wage_headroom() const {
-    int32_t sum = 0;
-    const uint32_t uh = user.handle;
-    for (uint32_t i = 0; i < w.players.size(); ++i) {
-      const ml::Player& p = w.players[i];
-      const bool loaned = (p.f14a & 1) != 0;
-      if (!((p.team0 == uh && !loaned) || (loaned && p.loan_owner == uh))) continue;
-      const uint64_t ref = native_ref(w, i);
-      bool pending_counted = false;
-      if (ref_valid(ref))
-        for (const auto& e : st.pending)
-          if (ref_eq(ref, e.ref)) { pending_counted = e.amount != 0; break; }  // the first matching entry decides
-      if (!pending_counted) sum += p.wage;
-    }
-    for (const auto& e : st.pending) {
-      if (!ref_valid(e.ref)) continue;
-      const uint32_t idx = index_of(e.ref);
-      if (idx >= w.players.size()) continue;
-      const ml::Player& p = w.players[idx];
-      if (!(p.team0 == uh && (p.f14a & 1) == 0)) sum += e.amount;
-    }
-    return w.finance.wage - sum;
-  }
+  // Finance_WageHeadroom (0x141567EF0): the shared implementation (ml::wage_headroom, the World's pending signings).
+  int32_t wage_headroom() const { return ml::wage_headroom(w); }
 
   // FUN_1415705C0 with the position-flag switch off and the limit 2: 1 + the squad players (not the candidate) playable at `code` and rated
   // above him, stopping at 3.

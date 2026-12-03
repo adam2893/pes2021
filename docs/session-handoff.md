@@ -148,6 +148,15 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   (2) add the table to the World (loader, save v5, state hash, constructor obligation noted in FINDINGS 3598); (3) port NextPhase's
   team-flag gates (FUN_14153D290); (4) port the pass; acceptance: probe 40/44 user-club dev records exact (FINDINGS 4050 names the
   one known moving record), CPU state and draws unchanged (the pass draws nothing). D7 (July path keys 10-13, probe 42) after D2b.
+  **B10 progress (2026-12-03, efc3edb, 4971e01; notes `private-reference/b10/notes.md`, FINDINGS "B10 start" and "B10 steps 1-2"):**
+  steps (1) and (2) done except the state hash (deferred until D2b is wired; baseline C18 unchanged). `World::training` loaded, saved
+  (v5), test `user_training`. TrainingAmount read exactly (disassembly); entry fill readable after the classifier change (user decision:
+  pure CRT import thunks allowed; allowlist 1545 -> 1584). Kind assignment for new entries is NOT readable (relocated helper
+  0x144AE1BB0 rejected, mut:write_rsp0): loaded kinds stay, new entries reported unsupported. Counters +0x10C/+0x110 = user-match
+  appearances (0x14132ADD0, played bit; subs and ratings are ME). **Next:** (3) port TrainingAmount / TrainingApply / TrainingCapPairs
+  with their exe tables (0x142982B50 rows, PlayerDev_AbilityEntries, CategoryFactors, 0x1429859D0, float 0x142598578; still to read:
+  FUN_1414C0180, FUN_1414C0300, 0x141537290, FUN_1414DB900); (4) NextPhase team gates FUN_14153D290; (5) the D2b pass + appearance
+  counters for the XI; acceptance probe 40/44 user-club dev records.
 
 ## 3. Next actions, in order
 

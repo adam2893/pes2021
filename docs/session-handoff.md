@@ -226,6 +226,15 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - **B2 done for S1b (0482a59, 2026-12-04):** U14 closed (condition boost gate = ParentOrSelf(reg) row +0x230 == 0; gates b2a = C18 on
   every gate), U9 -> B10b, U10 -> B3, U6 deferred to ME (engine slot order). Next candidates: B10b (user training system: weekly
   growth FUN_141535AE0 + DailyPointsRoll; decompiles in `private-reference/b10/dec4`, `dec/`), then T7 acceptance/promotion.
+- **Overnight 2026-12-03/04 summary (user authorised self-approval; review in the morning):**
+  - Commits: 1a5e220 (B10 step 3), 76c9fdf (D2b pass), 5e80c20 (+2 writer = weekly training growth, B10b registered), fcd9a9a (D7),
+    f344242 (B3 scope), 0482a59 (B2 U14 boost gate), 6d1c720 (B2 closed), c60ff15 (B10b blocked on ME ratings), 01a0936 (S1d N0 scan).
+  - Self-approved baseline changes: C18 state file refreshed twice, hash coverage only (`dev` field 0x3B + `finance` pending table;
+    then the new `training` component); metrics/log/steps byte-identical. Notes in
+    `private-reference/remediation/c18_state_refresh_2026-12-03.md`; old files kept. No behavioural baseline moved.
+  - Not promoted: T7 (January volume gap open). Blocked: B3 wiring (scout-block capture + 3 unread helpers), B10b (ME ratings and a
+    non-EditData last-match object), U6 (ME).
+  - S1d N0 started: 83 poster sites, 52 ids; the message store is in the dumps (EditData +0x1819548), so N1/N2 can start offline.
 ## 6. Persistent state and save/load
 
 - Host save format: `src/game/ml/world_save.h` (2d). `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added; world_save.cpp has the same guards and needs the field saved and kWorldSaveVersion raised).

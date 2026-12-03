@@ -78,3 +78,7 @@ the payload, then group (owner, transfers/contracts, youth/retirement, injuries,
 | FUN_14134aafa | 4@14134b43c, ?@14134b4d6 |
 | FUN_141589b64 | 0x58@141589c6f, 0x30@141589e4a |
 | FUN_14218e350 | 0x73@14218e3d6 |
+
+**Message store in the dumps (2026-12-04):** the manager record is EditData +0x1798AB0, so the store is EditData +0x1819548 (200 x
+0x38). Probe 40 dump 19: 79 live (all id 0x1B); probe 43 dump 30: 62 (61 x 0x1B, one 0x42); probe 45 dump 19: 68 (66 x 0x1B, 0x3F,
+0x46). N1 (store in the World, loaded/saved/hashed) and N2's per-day checks can therefore run offline on the existing probes.

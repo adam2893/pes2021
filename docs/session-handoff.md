@@ -140,6 +140,14 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   `World::finance.pending` (save v4); F4 evidenced exact; F5 tier list + key-5 rows; F6 +0x230 filter (window documented); F7 closed.
   Gates b6a: ctest 117/117, audit 0, METRICS/LOG/STEPS = C18; state differs only in `finance` (+`all`): the pending table joined
   the hash (no behaviour change). Pending user decision: accept the hash-only change as C18's state file. **Next: B10, then B3 wiring.**
+  **B10 start point (fresh session, 2026-12-03):** D2b = the user-team development pass FUN_141328ED0 (FINDINGS "D2b ... read",
+  2026-11-29). Its state is the user training table (82 entries at EditData +0x1676324 + 0x493EC; FINDINGS "The training draws"
+  under the constructor section: allocation order user squad, loanees out, state-3 records; per entry 28 Below(10000) ability values,
+  +0xF8 training kind, +0xFC seven bytes, +0x10C, +0x110 lock counter). Order of work: (1) read the entry layout, size and writers
+  (allocation, eviction past 82, TrainingCapPairs 0x14153F950, TrainingApply 0x14153FA50, TrainingAmount 0x141534290 via disassembly);
+  (2) add the table to the World (loader, save v5, state hash, constructor obligation noted in FINDINGS 3598); (3) port NextPhase's
+  team-flag gates (FUN_14153D290); (4) port the pass; acceptance: probe 40/44 user-club dev records exact (FINDINGS 4050 names the
+  one known moving record), CPU state and draws unchanged (the pass draws nothing). D7 (July path keys 10-13, probe 42) after D2b.
 
 ## 3. Next actions, in order
 

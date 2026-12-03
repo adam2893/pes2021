@@ -19,7 +19,8 @@ followed; a jump to a .trace address or to another stub target is a tail call. D
 instruction. A body is eligible only when all of these hold (the first failure is the reason):
   - every reached byte decodes, no ODD/privileged instruction (int3 and ud2 included), no indirect jmp
     (jump tables are not modelled), no instruction overlaps another and the instructions tile [lo, hi) with no gap;
-  - every direct call / tail jump goes to a .trace function start (functions table) or to the entry of another eligible
+  - every direct call / tail jump goes to a .trace function start (functions table), to a .trace import thunk of a pure
+    CRT routine (CRT_PURE, user decision 2026-12-03), or to the entry of another eligible
     body; a .trace start that is itself a stub counts as its body (fixpoint: a call into a non-eligible body makes the
     caller non-eligible);
   - [lo, hi) overlaps no other descended body and no linear extent of a ret_odd / no_ret body;
@@ -229,10 +230,28 @@ for lo, hi, b in ext:
     if hi > hi_so_far: hi_so_far, hi_body = hi, b
 
 
+# Calls through a .trace import thunk (exactly `jmp qword ptr [rip + disp32]`, FF 25) to one of these C runtime routines count as
+# library calls (user decision 2026-12-03). The slot is in the original import table in .rdata, which the file holds as hint/name
+# RVAs (the loader fills it at run time; the oracle names slots the same way, emu_autoselect.py). Only the static name is read.
+# shortcut: pure memory/string routines only; extend the set when a body needs another.
+CRT_PURE = {"memset", "memcpy", "memmove", "memcmp", "strlen", "wcslen", "strcmp", "strncmp"}
+
+
+def crt_thunk(t):
+    """The routine's name when t is an import thunk to a CRT_PURE routine, else None."""
+    b = pe.read(t - pe.base, 6)
+    if b[:2] != b"\xff\x25": return None
+    slot = t + 6 + int.from_bytes(b[2:6], "little", signed=True)
+    v = int.from_bytes(pe.read(slot - pe.base, 8), "little")
+    if v == 0 or v >> 31: return None                   # not a hint/name RVA
+    name = pe.read(v + 2, 64).split(b"\0")[0].decode("ascii", "replace")
+    return name if name in CRT_PURE else None
+
+
 def target_ok(t, elig):
     """None when the call/tail target is acceptable given the current eligible set, else a reason."""
     if TRC_LO <= t < TRC_HI:
-        if t not in starts: return "target_not_function_start"
+        if t not in starts: return None if crt_thunk(t) else "target_not_function_start"
         if t in body_of_stub and body_of_stub[t] not in elig: return "calls_ineligible_body"
         return None
     if IMP_LO <= t < IMP_HI:

@@ -37,6 +37,24 @@ if "--callers" in sys.argv:  # pe_dis.py <va> --callers: every E8/E9 rel32 in .t
 count = int(args[1]) if len(args) > 1 else 200
 pe = XR.PE(EXE)
 sec = next((s for s in pe.sections if pe.base + s["vaddr"] <= va < pe.base + s["vaddr"] + s["vsize"]), None)
+if sec is not None and sec["name"] == ".impdata":
+    # A relocated ordinary body is read only when the classifier's allowlist holds it, and only the instructions it recorded
+    # (starts from the lens column, bytes checked against its sha256). Anything else in .impdata stays refused (fail closed).
+    import hashlib
+    row = next((l.split("\t") for l in open(os.path.join(REPO, "db/relocated_ordinary.tsv"))
+                if not l.startswith("#") and int(l.split("\t")[0], 16) == va), None)
+    if row is None:
+        sys.exit("pe_dis.py: %x is in .impdata and not an allowlisted ordinary body: refused" % va)
+    lo, hi, lens = int(row[2], 16), int(row[3], 16), row[6].strip()
+    body = pe.read(lo - pe.base, hi - lo)
+    if hashlib.sha256(body).hexdigest() != row[5]:
+        sys.exit("pe_dis.py: %x body bytes do not match the allowlist hash: refused" % va)
+    md, a = Cs(CS_ARCH_X86, CS_MODE_64), lo
+    for c in lens:
+        ins = next(md.disasm(body[a - lo:a - lo + int(c, 16)], a))
+        print("%x  %s %s" % (ins.address, ins.mnemonic, ins.op_str))
+        a += int(c, 16)
+    sys.exit(0)
 if sec is None or sec["name"] != ".trace":
     sys.exit("pe_dis.py: %x is in %s, not .trace: refused" % (va, sec["name"] if sec else "no section"))
 end = pe.base + sec["vaddr"] + sec["vsize"]

@@ -1,0 +1,7 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-03: B10 user training table; notes private-reference/b10/notes.md)
+0x141530e90	MLUser_TrainingTable_FillEntry	probable	no	stub of relocated body 0x144AE00F0 (allowlisted 2026-12-03): (table, key) first free entry of the 82: memset 0x170, +0x13C = 0xB, +0x154 = 0x6C (qword), key at +0; no draws (pe_dis read)
+0x141534978	MLUser_Training_SetKindWeights	guess	no	stores +0xFC (dword), +0x100 (word) and +0xF8 kind after UserPlayerTable_Find (linear scan of Find sites, not read)
+0x140b38a60	UserPlayerTable_SetCustomKind	guess	no	stores kind 0x16 at entry +0xF8 after UserPlayerTable_Find (scan, not read)
+0x140b390f0	UserPlayerTable_SetKind	guess	no	stores kind = argument at entry +0xF8 after UserPlayerTable_Find (scan, not read)
+0x141328120	MLUser_Training_LockReset	guess	no	stores 0xF at entry +0x110 after UserPlayerTable_Find (scan, not read)
+0x141328aa0	MLUser_DevPass_Notify	guess	no	called by the D2b pass FUN_141328ED0; stamps the 40-entry table +0x181C1B0, posts a notification, stores entry +0x110 (scan)

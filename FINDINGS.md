@@ -5105,3 +5105,35 @@ Notes: `private-reference/b7/notes.md`; decompiles `b7/*.c`, `b7/decomp/`; the r
 - **`Manager_Messages_Post` 0x1414DC4E0 (disassembly):** first free of 200 records of 0x38 bytes at manager record +0x80A98 (id 0xFF = free); it refuses the post when 16 live records have id 0x36 or 10 have id 0x37. Fields: +0 id (from the third argument), +4 / +0xC / +0x14 u64 payloads, +0x1C team handle, +0x20 u16, +0x24 u32, +0x28 / +0x2A u16, +0x2C u32, +0x30 u16, +0x34 the post date (today when the argument is Date_Invalid). The manager record is EditData +0x1798AB0, so the store is EditData +0x1819548 and is in every dump. **confirmed** (read; dumps hold plausible stores).
 - **N0:** 83 direct call sites in 54 functions, 60 message ids (`docs/s1d-inventory.md`, `private-reference/s1d/`). Captures post at least 29 ids (0x1B most often) and free or rewrite records.
 - **N1:** `World::messages` (200 records, every byte carried), loaded, saved (save v7), state component `messages`; test `messages_store`. No poster or lifecycle is modelled: a run keeps the loaded store. Gates s1dn1: ctest 121/121, audit 0, metrics/log/steps = C18; state: new component only (self-approved hash-only refresh, `private-reference/remediation/c18_state_refresh_2026-12-03.md`).
+
+## 2026-12-04: review follow-ups: state refreshes verified, B10b input, B3 helpers, T7 January localised (Track B research, Track C tooling)
+
+What changed: `pes_host --ml-days` gains the research switch `PES_ML_DIFF=<EditData dump>` (prints listing supply, squad room, the
+club-less pool by age and `compare_worlds` after the step that reaches the dump's date; unset = unchanged output). The VM queue gains
+row 19 (B10b) and a consolidated session 81 (three legs). No game logic changed; gates not affected (pes_host is not in the audit).
+
+- **C18 state refreshes, independent check.** With the newly hashed fields masked (dev `f[0x3B]`, `finance.pending`) and the new
+  components `training` and `messages` left out, the five-season audit on master f43edf7 gives a state file byte-identical to the
+  pre-refresh C18 file (440 rows including `all`), with metrics, log and steps SAME. So the three refreshes only added coverage.
+  **confirmed** (cmp; `private-reference/remediation/c18_state_refresh_2026-12-03.md`).
+- **B10b's last-match input.** `FUN_141535AE0` reads the u16 at owner+0x50 +0x35968 (`Object_GetU16At8(+0x35960)`), then that match
+  record's lineup flags (+0xC: minutes & 0x7F, played bit 22, rating bits 7..13 / 10). Probe 74's per-day log of that block shows
+  the id is the user club's match of the current match day: it is set before the record is recorded (dump pairs on days 213, 222,
+  227 and 233). It is not "the latest recorded user match": it holds 0xFFFF on days 178 and 181. **confirmed** (probe 74, 9 dumps);
+  the writer is not read. The rating, minutes and played words already live in the EditData match record, so B10b can read a
+  shared per-match result record (34 entries {ref, minutes, played, rating}) written by whatever plays the match, without the
+  match engine itself. **probable** (design, from the read).
+- **B3 scout caller helpers read** (`private-reference/b3/helpers_read_2026-12-04.md`, decompile read by a Sonnet reader):
+  - `FUN_140F1BA30` clears stale target slots of the 3 scout records (sorting and clearing 3 when 8 or more of 16 are filled). **probable**.
+  - `FUN_140F1D080` raises a 15-int per-position best-rating array at component +0xE8 from the auto-selected XI and the club's offers. **guess**.
+  - `FUN_140F1B8A0` sets EditData +0x1674D94 to tomorrow when the +0xA68 list is non-empty. **probable**.
+  - None of the three draws. The only draw in the daily scout path is CallerB's Below(1000) per active record.
+  - Inputs outside EditData: the +0xE8 array, the offers container and Team_AutoSelectLineup's output. Session 81 leg A captures them.
+- **T7 January, localised.** Seeded from the game's 1 January 2023 world (probe 51) with probe 70's layers, over 2-31 January:
+  - Listing supply and squad room equal the game's within about 1% on the 2, 8, 15, 22 and 29 January dumps.
+  - Loans and permanent deals are within 5% (208/205 and 233/244).
+  - Free signings are 36 against 72. The gap is club-less youths after 15 January: ours sign 3, the game 42, while ours still has 217 available.
+  - **confirmed** (dumps and run; `private-reference/t7/plan_t7d.md`, `t7/jan51_diff_*.txt`).
+  - Not yet attributed: which youth-signing process gate stops (QuotaYoungTierBand 0x140FB1D20, FormationYoungHigh 0x140FB1E10, NoYoungStar 0x140FB3E80, LoanYouth 0x140FB4950).
+  - T7 stays not promoted.
+- **Rating tie order (OPEN-1, probe 42 day 180):** deferred; user accepted 2026-12-04.

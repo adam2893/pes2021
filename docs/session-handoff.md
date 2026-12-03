@@ -263,3 +263,15 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 - Pending user approvals: none (C18 state refresh approved 2026-12-03). Next due at T7d option promotion, B3 wiring. Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.
+
+## 2026-12-04 review follow-ups (user review of the overnight run accepted with conditions)
+
+- State refreshes: independently verified (masked re-run = pre-refresh C18 byte for byte; notes in the refresh file). CLAUDE.md
+  was already committed in e201126.
+- B10b: in VM queue row 19 / session 81 leg B. The last-match input is understood (probe 74); the consumer can read a shared
+  per-match result record instead of the match engine. Next offline: the rest of FUN_141535AE0 and WeeklyStep's gate.
+- OPEN-1 tie order: deferred (user accepted).
+- B3: helpers read (`private-reference/b3/helpers_read_2026-12-04.md`); capture = session 81 leg A; next: write gen81a.
+- T7: pending. January gap localised to club-less youth signings after 15 January (FINDINGS 2026-12-04); next: which youth
+  process gate stops in our run (`private-reference/t7/plan_t7d.md`).
+- S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).

@@ -8,6 +8,7 @@
 #include <string>
 
 #include "ml/season_run.h"
+#include "ml/world_diff.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "pc/probe_layers.h"
@@ -59,6 +60,17 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
     std::printf("\n");
   }
   auto ymd = [](uint32_t d) { return std::array<unsigned, 3>{d & 0xFFFF, d >> 16 & 0xFF, d >> 24}; };
+  // PES_ML_DIFF=<EditData dump> (research): after the step that reaches the dump's date, print compare_worlds(dump, run) (world_diff.h),
+  // to find the first state our run gets wrong against a later capture of the same career.
+  pes::ml::World diff_ref;
+  bool diff_on = false;
+  if (const char* dp = std::getenv("PES_ML_DIFF"); dp && *dp) {
+    std::ifstream df(dp, std::ios::binary);
+    const std::vector<uint8_t> de((std::istreambuf_iterator<char>(df)), {});
+    if (de.empty()) { std::fprintf(stderr, "PES_ML_DIFF: cannot read %s\n", dp); return 2; }
+    diff_ref = load_ml_world(de);
+    diff_on = true;
+  }
   // One line per day step (run_day calls; `days` counts these), plus the season switch, build and 1 July window day when a step reaches 1 July.
   auto print = [&](const pes::ml::RunEvent& e, const pes::ml::World& cw, const pes::competition::Xorshift128&) {
     using pes::ml::RunStage;
@@ -94,6 +106,31 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
                     d[0], d[1], d[2], r.agent_deals, fs, fs_young, loan, perm, rel, big, clubs ? double(rostered) / double(clubs) : 0.0);
         before = after;
       }
+      if (diff_on && cw.date == diff_ref.date) {
+        // the listing supply the agents buy from: +0x14A bit 1 transfer-listed, bit 2 loan-listed (club players only)
+        auto listed = [&](const pes::ml::World& x, unsigned bit) {
+          size_t n = 0;
+          for (const auto& tm : x.teams) if (pes::ml::is_club_team(tm)) for (uint32_t i : tm.roster) n += i < x.players.size() && (x.players[i].f14a >> bit & 1);
+          return n;
+        };
+        std::printf("listings: transfer %zu (dump %zu), loan %zu (dump %zu)\n", listed(cw, 1), listed(diff_ref, 1), listed(cw, 2), listed(diff_ref, 2));
+        auto room = [](const pes::ml::World& x, size_t& big, size_t& small, double& mean) {
+          size_t clubs = 0, n = 0; big = small = 0;
+          for (const auto& tm : x.teams) if (pes::ml::is_club_team(tm)) { ++clubs; n += tm.roster.size(); big += tm.roster.size() >= 36; small += tm.roster.size() < 25; }
+          mean = clubs ? double(n) / double(clubs) : 0.0;
+        };
+        size_t b0, s0, b1, s1; double m0, m1;
+        room(cw, b0, s0, m0); room(diff_ref, b1, s1, m1);
+        auto pool = [&](const pes::ml::World& x, size_t& young, size_t& adult) {  // club-less present players by age (under 18 / 18+)
+          const auto c = club_of(x); young = adult = 0;
+          for (size_t i = 0; i < x.players.size(); ++i)
+            if (c[i] < 0 && i < x.dev.size() && x.dev[i].present) ((x.players[i].age & 0xFF) < 18 ? young : adult)++;
+        };
+        size_t y0, a0, y1, a1; pool(cw, y0, a0); pool(diff_ref, y1, a1);
+        std::printf("club-less: under 18 %zu (dump %zu), 18+ %zu (dump %zu)\n", y0, y1, a0, a1);
+        std::printf("squads: mean %.2f (dump %.2f), >= 36: %zu (dump %zu), < 25: %zu (dump %zu)\n", m0, m1, b0, b1, s0, s1);
+      }
+      if (diff_on && cw.date == diff_ref.date) std::printf("world diff at %04u-%02u-%02u (reference = PES_ML_DIFF dump):\n%s", ymd(cw.date)[0], ymd(cw.date)[1], ymd(cw.date)[2], pes::ml::format_diff(pes::ml::compare_worlds(diff_ref, cw)).c_str());
     } else if (e.stage == RunStage::SwitchDone) {
       const auto d = ymd(e.step_from);
       std::printf("season switch %04u-%02u-%02u: developed %zu, retired %zu, renewed %zu, loans returned %zu, regens placed %zu, deals %zu; "

@@ -161,7 +161,8 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   `set_category_score` (dev_phase); field 0x3B loaded. CapPairs/Apply run daily (key +0x16ECBCC invalid), not under gate A
   (FINDINGS correction). diag_pairs: 3,728 one-day user-club player-days, 0 mismatches with the day's abilities (D2b runs after the
   day's ability writer). Gates b10s3: ctest 119/119, audit 0, METRICS/LOG/STEPS = C18; state hash differs in `dev` (0x3B) and
-  `finance` (B6): both hash-only, pending user acceptance as C18's state file. Next: step 4/5 scope in `private-reference/b10/notes.md`
+  `finance` (B6): both hash-only. **User approved 2026-12-03: C18's state file refreshed** from b10s3 (old file kept as
+  `private-reference/remediation/state5_c18_pre_hashcov_2026-12-03.tsv`, note `c18_state_refresh_2026-12-03.md`); metrics, log, steps unchanged. Next: step 4/5 scope in `private-reference/b10/notes.md`
   (gates 1, 2, 18, 19, 21 need unmodelled state; 0 user-club phase changes in captures).
 
 ## 3. Next actions, in order
@@ -207,7 +208,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 
 - **Career lifecycle, news and narrative (user 2026-12-03):** milestones and acceptance criteria in `docs/ml-career-lifecycle-plan.md`:
   S1d N0-N5 (message store, posters, lifecycle, text, owner meetings) and a new stage S1e L0-L5 (club offers and change, national
-  offers, dual jobs, resignation, save/load) before S2. Playable ML needs all of them.
+  offers, dual jobs, resignation, save/load) before S2. Playable ML needs all of them. **Approved 2026-12-03** with rules: UI-independent
+  operations shared by menus and headless checks; management transitions as one shared lifecycle operation; captures in VM queue
+  rows 16-18 (debugger-forced, offline prep first). B10 gates 1, 2, 18, 19, 21 provisionally unsupported but tracked with their
+  dependencies and long-term effects (absence in captures is not evidence of irrelevance).
 
 ## 6. Persistent state and save/load
 
@@ -230,6 +234,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: none (C17 approved 2026-12-03). Next due at T7d option promotion, B3 wiring. Next due at T7d option promotion, B3 wiring.
+- Pending user approvals: none (C18 state refresh approved 2026-12-03). Next due at T7d option promotion, B3 wiring. Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

@@ -1,6 +1,12 @@
 # Master League career lifecycle, news and narrative: status and milestones
 
-Written 2026-12-03 at the user's request. It covers seven mandatory Master League features and where they sit in the roadmap
+Written 2026-12-03 at the user's request. **Approved 2026-12-03** (user): S1e stays a separate stage between S1d and S2; N1-N5
+and L1-L5 are mandatory for playable Master League; captures consolidated (VM queue rows 16-18), debugger-forced for rare events,
+offline preparation complete before the user is asked. Binding design rules:
+- The simulation, event generation, persistent state and management actions are independent of the UI. The original menus and the
+  headless verification call the same operations.
+- A management transition (club change, national job accepted / resigned, sacking) is one shared lifecycle operation that updates
+  every affected system coherently, never separate patches in each consumer. It covers seven mandatory Master League features and where they sit in the roadmap
 (S1b, S1c, S1d, then **S1e**, then S2, UI and ME). S1e is new. Playable Master League is not complete until every milestone
 below passes its acceptance criteria. These milestones are part of guide section 18's Gate E (management lifecycle) and make it
 concrete.
@@ -95,7 +101,7 @@ and correct with both jobs held. The user's national squad selection and nationa
 - Acceptance: `season_run`-style criteria: save on the day an offer is pending and on a day both jobs are held, then continue. The
   run is identical to the uninterrupted one.
 
-## 3. Captures needed (to add to `docs/vm-capture-queue.md`)
+## 3. Captures needed (queued 2026-12-03: `docs/vm-capture-queue.md` rows 16-18)
 
 A club offer accepted mid-season; a club offer accepted at the season boundary; a national offer accepted; a national offer
 declined; an international window while holding both jobs; a national resignation; owner meetings at two season starts; a

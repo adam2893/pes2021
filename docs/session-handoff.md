@@ -123,9 +123,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   (the last needs PES_DATA and PES_PRIVATE). FINDINGS "B5 standings port" steps 1-3. Consumers still use the old `league_table`.
   **Gates b5st2 (61e57b8, vs C15):** build 0, ctest 116/116 + known failure, audit 0, METRICS/LOG/STEPS SAME; state: new component
   `competition_slots`, and `competitions` (+ `all`) differ at every stage (RegWords::w2f8 added). Baseline not moved.
-  **Next:** the remaining 4d checks (1 January purge, restart), then step 5 (switch reg_table /
-  carried_table / league_order to the comparator; harnesses that write user results must call update_competition_slots LiveMatch),
-  then the gate diff with attribution and the user's approval before the baseline moves.
+  **2026-12-03: 4d and step 5 done (2027031, bc89fc6).** Year turn fix (8/9/15 family slots), restart tests, consumers switched to the
+  slots + comparator, in-season builders reset/enter slots, `split_stage_e2e` passes (no known failure left). Gates b5st5: ctest
+  117/117, audit 0, baseline moves (first step 27: reg 168 tie order seeds reg 160). Gate diff `private-reference/b5/b5st5_gate_diff.md`.
+  **Pending: user approval for baseline C16.** Then: remaining B5 rows, B6, B10, B3 wiring.
 
 ## 3. Next actions, in order
 
@@ -189,6 +190,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: none (C15 approved 2026-12-02). Next due at T7d option promotion, B3 wiring.
+- Pending user approvals: baseline C16 (B5 standings step 5, gate diff private-reference/b5/b5st5_gate_diff.md). Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

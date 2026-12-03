@@ -235,6 +235,8 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   - Not promoted: T7 (January volume gap open). Blocked: B3 wiring (scout-block capture + 3 unread helpers), B10b (ME ratings and a
     non-EditData last-match object), U6 (ME).
   - S1d N0 started: 83 poster sites, 52 ids; the message store is in the dumps (EditData +0x1819548), so N1/N2 can start offline.
+  - S1d N1 done (d8bbdff): World::messages (save v7, component `messages`; third hash-only C18 state refresh, self-approved).
+    N2 started: message 0x1B (competition finished) read, `private-reference/s1d/notes.md`; next the store's free/expiry path.
 ## 6. Persistent state and save/load
 
 - Host save format: `src/game/ml/world_save.h` (2d). `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added; world_save.cpp has the same guards and needs the field saved and kWorldSaveVersion raised).

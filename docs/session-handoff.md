@@ -222,7 +222,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   OPEN-1 deferred. **Unsupported D2b gates must be assessed before playable ML acceptance.**
 - **D7 closed for S1b (fcd9a9a):** player +0xF0 (registration/discipline list) changes on the July switch and on moves (B1 note
   corrected); tracked for playable ML. **B3 wiring blocked (2026-12-04):** no scout block at the audit start, and the caller's three
-  helpers (~1,100 decompiled lines) unread; scope and next steps in `private-reference/b3/notes.md` ("wiring scope"). Next: B2.
+  helpers (~1,100 decompiled lines) unread; scope and next steps in `private-reference/b3/notes.md` ("wiring scope").
+- **B2 done for S1b (0482a59, 2026-12-04):** U14 closed (condition boost gate = ParentOrSelf(reg) row +0x230 == 0; gates b2a = C18 on
+  every gate), U9 -> B10b, U10 -> B3, U6 deferred to ME (engine slot order). Next candidates: B10b (user training system: weekly
+  growth FUN_141535AE0 + DailyPointsRoll; decompiles in `private-reference/b10/dec4`, `dec/`), then T7 acceptance/promotion.
 ## 6. Persistent state and save/load
 
 - Host save format: `src/game/ml/world_save.h` (2d). `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added; world_save.cpp has the same guards and needs the field saved and kWorldSaveVersion raised).

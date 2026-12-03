@@ -129,6 +129,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   **Approved as baseline C16 (user 2026-12-03).** Next B5 rows (triage `docs/s1b-triage-2026-11-29.md`, all M/L): C7 (ICC association
   key: read the game's key, SH :797), C5 (restored group draw keeps input order; reg 7 holder from the loaded list), C2 (needs VM),
   C22/C23; standings residuals in `private-reference/b5/plan_standings.md` (status 2026-12-03). Then B6, B10, B3 wiring.
+  **2026-12-03: C7 done (a29696f), approval pending.** ICC_SelectEntrants as read; association_key = game's on probe 77 (8 dumps).
+  Gates c7a: ctest 117/117, audit 0, baseline moves at 2025-08-02 (one ICC entrant: kind-0x45 walk stops at the reg 4 winner).
+  Gate diff `private-reference/b5/c7/c7_gate_diff.md`. Next: C5 (restored group draw, reg 7 holder), C22/C23.
 
 ## 3. Next actions, in order
 
@@ -192,6 +195,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: none (C16 approved 2026-12-03). Next due at T7d option promotion, B3 wiring. Next due at T7d option promotion, B3 wiring.
+- Pending user approvals: C17 = B5 C7 (gate diff `private-reference/b5/c7/c7_gate_diff.md`). Next due at T7d option promotion, B3 wiring. Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

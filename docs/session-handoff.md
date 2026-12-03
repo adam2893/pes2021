@@ -20,8 +20,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 1. Current state
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
-- **Baseline: C16** (2026-12-03, user approved: B5 standings step 5, gate diff `private-reference/b5/b5st5_gate_diff.md`). C15 (2026-12-02, user approved: B5 C15 reg 106 pick + kept-regen squad limit, gate diff `private-reference/b5/b5c15_gate_diff.md`). C14 (B5 C8 European next lists, `b5c8_gate_diff.md`). C13 (B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
-- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c16** (`BASE=${4:-c16}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
+- **Baseline: C17** (2026-12-03, user approved: B5 C7 ICC selection, gate diff `private-reference/b5/c7/c7_gate_diff.md`). C16 (2026-12-03, user approved: B5 standings step 5, gate diff `private-reference/b5/b5st5_gate_diff.md`). C15 (2026-12-02, user approved: B5 C15 reg 106 pick + kept-regen squad limit, gate diff `private-reference/b5/b5c15_gate_diff.md`). C14 (B5 C8 European next lists, `b5c8_gate_diff.md`). C13 (B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
+- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c17** (`BASE=${4:-c17}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
 - **Last verification:** gates b7c = C11 on 5976276's tree (ctest 110/111 + names 1/1 after rebuild, audit 0). gates b7d = C10 on 511ba56. Before it: gates b7s2 = C9 on 4a3466b's tree: build 0, ctest 111/111, audit exit 0; metrics, log and steps equal C8. `check_names` 0 gaps. The idle-user audit (`PES_AUDIT_USER=idle`) exits 4 on C8 and C9 alike (pre-existing roster/owner-field invariants; an S2 item).
 - **Tracked known failures:** tests labelled `known_failure` are left out of the main ctest; `gates.sh` runs them apart and prints one line
   each: "still failing (expected, tracked)", "UNEXPECTED PASS" (the discrepancy is resolved: remove the label so the test returns to the main
@@ -129,7 +129,7 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   **Approved as baseline C16 (user 2026-12-03).** Next B5 rows (triage `docs/s1b-triage-2026-11-29.md`, all M/L): C7 (ICC association
   key: read the game's key, SH :797), C5 (restored group draw keeps input order; reg 7 holder from the loaded list), C2 (needs VM),
   C22/C23; standings residuals in `private-reference/b5/plan_standings.md` (status 2026-12-03). Then B6, B10, B3 wiring.
-  **2026-12-03: C7 done (a29696f), approval pending.** ICC_SelectEntrants as read; association_key = game's on probe 77 (8 dumps).
+  **2026-12-03: C7 done (a29696f), approved as baseline C17.** ICC_SelectEntrants as read; association_key = game's on probe 77 (8 dumps).
   Gates c7a: ctest 117/117, audit 0, baseline moves at 2025-08-02 (one ICC entrant: kind-0x45 walk stops at the reg 4 winner).
   Gate diff `private-reference/b5/c7/c7_gate_diff.md`. Next: C5 (restored group draw, reg 7 holder), C22/C23.
 
@@ -195,6 +195,6 @@ From `docs/engineering-audit-2026-11-18.md` 10.2-10.4 and reviews: audit exit co
 
 - master f37a691 = origin/master. Untracked third-party mod folders in the main tree are never committed.
 - Agent worktrees under `.claude/worktrees/` are clean and pushed (`private-reference/usage/worktree_state.sh`); `rebuild_names.sh` step 4 (Ghidra) fails there, so run steps 1-3 plus `check_names.py` in a worktree and the full script after merging.
-- Pending user approvals: C17 = B5 C7 (gate diff `private-reference/b5/c7/c7_gate_diff.md`). Next due at T7d option promotion, B3 wiring. Next due at T7d option promotion, B3 wiring.
+- Pending user approvals: none (C17 approved 2026-12-03). Next due at T7d option promotion, B3 wiring. Next due at T7d option promotion, B3 wiring.
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

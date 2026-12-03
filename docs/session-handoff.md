@@ -20,8 +20,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 1. Current state
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
-- **Baseline: C17** (2026-12-03, user approved: B5 C7 ICC selection, gate diff `private-reference/b5/c7/c7_gate_diff.md`). C16 (2026-12-03, user approved: B5 standings step 5, gate diff `private-reference/b5/b5st5_gate_diff.md`). C15 (2026-12-02, user approved: B5 C15 reg 106 pick + kept-regen squad limit, gate diff `private-reference/b5/b5c15_gate_diff.md`). C14 (B5 C8 European next lists, `b5c8_gate_diff.md`). C13 (B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
-- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c17** (`BASE=${4:-c17}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
+- **Baseline: C18** (2026-12-03, user approved: B5 C29 super cup opponents, gate diff `private-reference/b5/c29/c29_gate_diff.md`). C17 (2026-12-03, user approved: B5 C7 ICC selection, gate diff `private-reference/b5/c7/c7_gate_diff.md`). C16 (2026-12-03, user approved: B5 standings step 5, gate diff `private-reference/b5/b5st5_gate_diff.md`). C15 (2026-12-02, user approved: B5 C15 reg 106 pick + kept-regen squad limit, gate diff `private-reference/b5/b5c15_gate_diff.md`). C14 (B5 C8 European next lists, `b5c8_gate_diff.md`). C13 (B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
+- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c18** (`BASE=${4:-c18}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
 - **Last verification:** gates b7c = C11 on 5976276's tree (ctest 110/111 + names 1/1 after rebuild, audit 0). gates b7d = C10 on 511ba56. Before it: gates b7s2 = C9 on 4a3466b's tree: build 0, ctest 111/111, audit exit 0; metrics, log and steps equal C8. `check_names` 0 gaps. The idle-user audit (`PES_AUDIT_USER=idle`) exits 4 on C8 and C9 alike (pre-existing roster/owner-field invariants; an S2 item).
 - **Tracked known failures:** tests labelled `known_failure` are left out of the main ctest; `gates.sh` runs them apart and prints one line
   each: "still failing (expected, tracked)", "UNEXPECTED PASS" (the discrepancy is resolved: remove the label so the test returns to the main
@@ -131,7 +131,11 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   C22/C23; standings residuals in `private-reference/b5/plan_standings.md` (status 2026-12-03). Then B6, B10, B3 wiring.
   **2026-12-03: C7 done (a29696f), approved as baseline C17.** ICC_SelectEntrants as read; association_key = game's on probe 77 (8 dumps).
   Gates c7a: ctest 117/117, audit 0, baseline moves at 2025-08-02 (one ICC entrant: kind-0x45 walk stops at the reg 4 winner).
-  Gate diff `private-reference/b5/c7/c7_gate_diff.md`. Next: C5 (restored group draw, reg 7 holder), C22/C23.
+  Gate diff `private-reference/b5/c7/c7_gate_diff.md`.
+  **2026-12-03 later:** C5 closed (fcdf7df: holder rule already the game's; draw fallbacks read, reported as unsupported, 0/13 draws).
+  C28 closed (picks exact since C16). C29: super cup table ported (3747c59), approved as **C18**; reg 131 refill open (L).
+  C2 in progress: 0x141346880/0x141352FC0 read (held clubs -> placeholders, refill from the period-11 standings for country
+  indices 0xC and 8); next: count held-club cases in the audit, then port or defer to the VM queue. Then the B5 closure review.
 
 ## 3. Next actions, in order
 

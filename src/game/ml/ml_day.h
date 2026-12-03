@@ -9,7 +9,7 @@
 //   2 weekly young-player roll             exact bounds (weekly_roll.h); firing rule probable, see weekly_due
 //   3 unmodelled draw (game 0x1412E0063)   hook only
 //   4 daily development sample             exact (dev_sample.h)
-//   5 user-club month pass                 unmodelled, hook only; presence rule is a guess (see kNoUserPassReg)
+//   5 post-match morale pass               non-club sides skipped; the condition boost reads boost_regulation_allowed (row +0x230)
 //   6 injury countdown                     days out drop by the days passed (injury.h); the block's own draws unmodelled
 //   7 condition pass for the stop date     exact (condition.h), user-club stamina recovered and national duty stamina set first; skipped when no match is dated then
 //   8 user-club condition boost            exact on probe 39 (condition_boost.h), when the stop date has a user match

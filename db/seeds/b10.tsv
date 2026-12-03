@@ -23,3 +23,4 @@
 0x1412e1590	MLUser_WeeklyStep_Kind2	guess	no	called by ML_UserClub_WeeklyStep when FUN_1412DC400 is true and the step flag is set; not read (B10b)
 0x1412dc210	MLUser_WeeklyStep_Kind3	guess	no	called by ML_UserClub_WeeklyStep when FUN_1412DC400 is true; not read (B10b)
 0x1412dc400	MLUser_WeeklyStep_PlayerTest	guess	no	(step, record) a per-player test of ML_UserClub_WeeklyStep; not read (B10b)
+0x141512d00	Competition_Regulation_ParentOrSelf	confirmed	no	(&reg id) the regulation row +0x76 parent when the id is in the table and the parent is not 0xFFFF, else the id (disassembly read 2026-12-04)

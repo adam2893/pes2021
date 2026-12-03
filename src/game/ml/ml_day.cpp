@@ -109,9 +109,17 @@ namespace {
 
 using pes::competition::Xorshift128;
 
-// Competition id of the user's matches that run neither the month pass nor the boost: probe 40 days 177 (id 108) has
-// neither draw block, day 179 (id 103) has both. shortcut: one sample; replace with the game's rule when read.
-constexpr int kNoUserPassReg = 108;
+// ML_UserClub_ConditionBoost's entry gate (0x14153E4FA..0x14153E543, read 2026-12-04): the user club's next match (ML_UserClub_NextMatch)
+// is valid and the regulation row of FUN_141512D00(match reg) (the row's parent +0x76 when set, else the reg itself) has +0x230 == 0.
+// Probe 40: reg 108 (the WORLD SELECTION friendly) has +0x230 = 4 (no boost, day 177), reg 103 has 0 (boost, day 179). The post-match
+// morale pass needs no such rule: it skips non-club sides (the exhibition side is one).
+bool boost_regulation_allowed(const World& w, int reg) {
+  int r = reg;
+  if (const auto it = w.reg_words.find(reg); it != w.reg_words.end() && it->second.w76 >= 0 && it->second.w76 != 0xFFFF)
+    r = it->second.w76;
+  const auto it = w.reg_words.find(r);
+  return it == w.reg_words.end() || it->second.w230 == 0;
+}
 
 // The calendar (365-day years) is in world_calendar.cpp; run_day reads it through the public date_from_day_number.
 uint32_t date_from_day_number_impl(int64_t z) { return date_from_day_number(z); }
@@ -345,12 +353,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   };
 
   // 1. CPU matches dated today.
-  bool club_match = false, user_match_today = false;
+  bool club_match = false;
   for (Match& m : w.matches) {
     if (m.played || m.date != w.date) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (!h || !a) continue;
-    if ((h->user || a->user) && m.reg != kNoUserPassReg) user_match_today = true;
     // After the user's match (0x1412FD680, sim thread) the CPU opponent's stamina is back at 100: probe 44 days 214,
     // 216 and 219, every opponent player below 100 the day before is at 100 the day after.
     // shortcut: the interim post-match write (record 850: 32) is not modelled.
@@ -647,7 +654,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
 
     // 8. Condition boost for the user club on its match day.
-    if (user_match && user_match->reg != kNoUserPassReg && present(Block::Boost, true)) {
+    if (user_match && boost_regulation_allowed(w, int(user_match->reg)) && present(Block::Boost, true)) {
       Team* u = w.team_of(ut->handle);
       const uint32_t opp = user_match->home == u->handle ? user_match->away : user_match->home;
       R.boost_derby = pes::competition::rival_eligible(t.rivals, u->handle, opp);

@@ -692,9 +692,9 @@ int main() {
     else {
       const Run r = replay(A, spans[12], tab, false, pes::platform::load_ml_date(B));
       const auto game = pes::platform::load_ml_world(B).next_entrants;
-      // Floors: places that differ. Reg 2 and reg 5 carry the known slot misses (FINDINGS 2026-11-18 probe 47: 5191 / 1195 swapped
-      // between regs 2 and 5, reg 115's tie order; 2067 for 1208); every other place is equal, so reg 2's shuffle reproduces.
-      for (const auto& [reg, floor] : {std::pair{3, 0}, std::pair{2, 1}, std::pair{5, 2}}) {
+      // Floors: places that differ. The old misses (FINDINGS 2026-11-18 probe 47: 5191 / 1195 swapped between regs 2 and 5, reg
+      // 115's tie order; 2067 for 1208) are gone since the standings port (C16: split carry from the competition slots); all equal.
+      for (const auto& [reg, floor] : {std::pair{3, 0}, std::pair{2, 0}, std::pair{5, 0}}) {
         const auto g = game.find(reg), m = r.world.next_entrants.find(reg);
         size_t diff = 0;
         if (g != game.end() && m != r.world.next_entrants.end() && g->second.size() == m->second.size())

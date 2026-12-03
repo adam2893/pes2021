@@ -1180,15 +1180,16 @@ int main() {
     // the user's league (a shuffle) and ties the table does not break as the game does; the CL qualifiers (a draw) and the EL differ; so do the sides of every
     // record that follows them (match_fields).
     for (int pr : {42, 47}) { eq("build_records_missing", pr, -1); eq("build_records_extra", pr, -1); eq("build_records_round_date_leg", pr, -1); eq("match_extra", pr, -1); eq("match_missing", pr, -1); }
-    le("build_lists_wrong", 22, 42, 2); le("build_lists_wrong", 11, 47, 1);
+    le("build_lists_wrong", 16, 42, 2); le("build_lists_wrong", 8, 47, 1);
     // Probe 48 (the same switch with every draw logged): the draws of the build (user league, cups, qualifiers, kick-offs, venues) run in the
-    // game's order. With the game's lists for regs 2, 5 and 91 (the rules do not reproduce them yet) the generator ends in the logged state at
+    // game's order. With the game's lists for regs 2, 5 and 91 given (the run that predates their rules) the generator ends in the logged state at
     // draw 161,406 and all records of the world equal the game's. Without given lists the build takes regs 3, 2 and 5 from the lists dump 5
-    // stored on the reg 83 final day (B5 C8) and draws reg 2 again: regs 2, 3 and 5 are the game's in order, so 1 of 6,333 records differs
-    // in sides (reg 91's); the 9 inexact lists are reg 91 and the 8 tie children of reg 2 (the game keeps a list on each child, the model
-    // only the records). The cup sort's team keys use the game's squads of that step.
+    // stored on the reg 83 final day (B5 C8) and draws reg 2 again: regs 2, 3 and 5 are the game's in order. Reg 91 follows the game's
+    // super cup table since B5 C29 (the cup runner-up when the champion won the cup), so no record differs in sides; the 8 inexact lists
+    // are the tie children of reg 2 (the game keeps a list on each child, the model only the records). The cup sort's team keys use the
+    // game's squads of that step.
     eq("build_given_end_state", 48, -1); eq("build_given_records_differ", 48, -1);
-    le("build_lists_inexact", 9, 48, 1); le("build_sides_wrong", 1, 48, 1);
+    le("build_lists_inexact", 8, 48, 1); le("build_sides_wrong", 0, 48, 1);
   }
   if (std::getenv("PES_DRIFT"))
     for (auto& [k, s] : g_stat) std::printf("%-22s pairs %2d equal %2d mismatches %ld  %s\n", k.c_str(), s.pairs, s.equal, s.total, s.first.c_str());

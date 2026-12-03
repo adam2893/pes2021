@@ -184,10 +184,20 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
     const auto lt = out.count(league) && period_of(*reg_of(w, league)) == 12 ? out[league] : table_of(w, league);
     const uint32_t winner = cup_winner(w, cup);
     if (lt.size() < 2 || winner == kInv) continue;
-    // mode 2 (reg 87, Spain): the cup winner is listed first. guess: the one case seen.
-    // The champion's own cup win gives the league runner-up as the opponent (regs 86, 88, 89; reg 91 differs, unexplained).
-    const uint32_t other = winner == lt[0] ? lt[1] : winner;
-    out[r] = rw.w300 >> 29 == 2 ? std::vector<uint32_t>{other, lt[0]} : std::vector<uint32_t>{lt[0], other};
+    // The places: league champion, cup winner (Competition_SuperCup_PickPair 0x14135C730). When they are the same club the game
+    // takes the replacement of Competition_SuperCup_SourceRegulations' table (0x141544680, read 2026-12-03, B5 C29): the league's
+    // position 2 for regs 86, 88, 90, 95, the cup runner-up for regs 87, 89, 91, 92, 96, written into the last place (reg 97: the
+    // cup winner again, first place). shortcut: a super cup outside the table (a mod's) takes the league runner-up.
+    std::vector<uint32_t> l{lt[0], winner};
+    if (winner == lt[0]) {
+      static constexpr int kCupRunnerUp[] = {87, 89, 91, 92, 96};
+      if (r == 97) l[0] = winner;
+      else l[1] = std::find(std::begin(kCupRunnerUp), std::end(kCupRunnerUp), r) != std::end(kCupRunnerUp) ? cup_runner_up(w, cup) : lt[1];
+      if (l[1] == kInv) continue;  // the game stores no list when a replacement place is invalid
+    }
+    // Competition_SuperCup_Build (0x14135C400): +0x300 & 0xE0000000 == 0x40000000 (reg 87, Spain) swaps the two places.
+    if (rw.w300 >> 29 == 2) std::swap(l[0], l[1]);
+    out[r] = l;
   }
   // The CL winner and the EL winner: reg 7 (super cup of the two), reg 1 (Club World Cup, alone until the cup is filed in November).
   if (in_set(7)) if (const uint32_t cl = cup_winner(w, 4), el = cup_winner(w, 6); cl != kInv && el != kInv) out[7] = {cl, el};

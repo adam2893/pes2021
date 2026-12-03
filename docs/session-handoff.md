@@ -219,7 +219,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   state: new component `training` only -> C18 state file refreshed (overnight self-approval, note
   `private-reference/remediation/c18_state_refresh_2026-12-03.md`, old file kept). The +2 progress writer is ML_UserClub_WeeklyStep's
   training growth (FUN_141535AE0): registered as **B10b** (S1b triage; user-club weekly training growth unmodelled; L). Tie order
-  OPEN-1 deferred. **Unsupported D2b gates must be assessed before playable ML acceptance.** Next: D7, then B3 wiring.
+  OPEN-1 deferred. **Unsupported D2b gates must be assessed before playable ML acceptance.**
+- **D7 closed for S1b (fcd9a9a):** player +0xF0 (registration/discipline list) changes on the July switch and on moves (B1 note
+  corrected); tracked for playable ML. **B3 wiring blocked (2026-12-04):** no scout block at the audit start, and the caller's three
+  helpers (~1,100 decompiled lines) unread; scope and next steps in `private-reference/b3/notes.md` ("wiring scope"). Next: B2.
 ## 6. Persistent state and save/load
 
 - Host save format: `src/game/ml/world_save.h` (2d). `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added; world_save.cpp has the same guards and needs the field saved and kWorldSaveVersion raised).

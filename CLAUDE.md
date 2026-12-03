@@ -13,6 +13,20 @@ The full plan is `pes-workflow-guide-v4.md` (v3 is kept as history). Section 18 
 - Third-party code is read, not copied, unless its licence allows it, no licence can be written in our own interpretation. `sider7-master`: the author told the user it should be treated as MIT (user decision 2026-12-01, guide 9.3): use allowed with attribution, publication waits for a written grant. `pes-file-tools-master` has no source licence.
 - At most two heavy jobs at a time on this Mac (16 GB; user decision 2026-11-28). Start a second only when `memory_pressure` shows at least 40% free, check memory regularly while both run, and stop the second if free memory falls below 25%. Never two Ghidra runs at once. Builds use `-j2`.
 
+## Private backup (user decision 2026-12-03)
+
+Two repositories with separate purposes. Never mix them.
+- **This repo** (`origin` = GitHub, private): source, docs, seeds. The `post-commit` hook pushes it to GitHub. It must never contain `private-reference/` or anything else derived from Konami binaries. The parent `pre-commit` hook rejects any staged `private-reference` path, including a gitlink.
+- **`private-reference/`** is its own nested Git repository. Its only remote is `gitea` = `http://100.79.94.128:3781/wadzywoo/pes2021-private-reference.git`, the user's Gitea on Unraid, reached directly over Tailscale. Never use `gitea.g4y.lol` for it: that name goes through the Cloudflare proxy, which caps uploads at about 100 MB and sees decrypted traffic. Files of binary types, and any other file over 10 MB, go to Gitea's own LFS store.
+- **Local extras** (git dir `~/Documents/pes2021-local-extras.git`, work tree `$HOME`, remote `gitea` = `.../wadzywoo/pes2021-local-extras.git`): everything untracked or ignored in this repo except game installs, build output, `.claude/` and caches, plus the Claude memory folder. Their LFS rules are copied to `private-reference/backup-meta/extras.attributes`.
+- The existing Gitea repo `wadzywoo/pes2021` is a one-time import of the GitHub history. Leave it alone.
+
+Rules:
+- Back up with `src/tools/privref_backup.sh` (launchd job `com.pes2021.privref-backup` runs it daily at 03:30; log in `logs/privref_backup.log`). It checks that the parent repo tracks no private-reference files, and that each backup repo's only remote is `gitea` with the exact URL. If either check fails, it stops before committing. Each backup repo's `pre-push` hook refuses any other URL.
+- Never add a remote to either backup repo, never push them to GitHub or any third-party service, never force-push, never rewrite their history.
+- Exclusions are listed with reasons in `private-reference/.gitignore`. Excluding anything that cannot be regenerated needs the user's approval. Nested repositories are not committed as gitlinks (the script refuses them). Store them as a `git bundle` plus a tar of their working files, as done for `tmp-main/pesrecomp`.
+- Restore: `git clone <gitea url> private-reference && git -C private-reference lfs pull`. For extras: clone with `--no-checkout`, copy `backup-meta/extras.attributes` to `info/attributes`, then check out and run `git lfs pull`.
+
 ## Fidelity policy (user decision 2026-12-01, guide 18.5)
 
 Four dimensions: on-pitch gameplay and mod compatibility highest (executable-derived, verified); player-facing functionality mandatory; background internals may end at validated behavioural equivalence. Binding amendments: the approved baseline (C11) and approval procedure stand; draw order that is exact stays exact unless a subsystem has its own written behavioural acceptance test; acceptance criteria are written before implementation; run the guide 18.5 triage before expensive reverse engineering of background discrepancies. Mod compatibility is tracked in three tiers: assets/data, Lua-level behaviour, executable patches.

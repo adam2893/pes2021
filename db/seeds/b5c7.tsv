@@ -1,1 +1,3 @@
 0x1414cdda0	Competition_EntryKey_AssociationCountry	guess	no	(entry key) association country of one of the 24 static entry keys, -1 none; Competition_Team_AssociationKey outside game-mode kinds 8-10 (read 2026-12-03, B5 C7; not ported)
+0x141599f10	ContinentalGroups_PlaceFirstFreeSlot	probable	no	(club, half, groups): first group of the half whose pot slot is free, no association test; sets the half and copies the club in (read 2026-12-03, B5 C5; not ported, 0 of 13 draws reach it)
+0x141598fc0	ContinentalGroups_PlaceBySwap	guess	no	group draw fallback: per group of the other half tests 0x141599AC0, then swaps with the pot slot occupant (read in part 2026-12-03, B5 C5; not ported, 0 of 13 draws reach it)

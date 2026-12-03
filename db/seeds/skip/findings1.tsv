@@ -70,8 +70,6 @@
 0x14155ce20	group drawer join point (probe 27 breakpoint), instruction site
 0x14155cf18	knockout drawer join point (probe 27 breakpoint), instruction site
 0x140f179e7	second or [reg+0x148],0x10000 site (in 0x140F178D0), not read
-0x141598fc0	group draw fallback, never reached in probe 27, not read
-0x141599f10	group draw fallback, never reached in probe 27, not read
 0x1415988b0	other-half permission check used by 0x141599430, not named
 0x1413222e0	ranking sort comparator (descending u16 at +10), not a catalogued function start
 0x14158e220	association bucketing helper of 0x14158E610, not named

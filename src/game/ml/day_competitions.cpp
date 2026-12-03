@@ -380,8 +380,9 @@ void day_group_stages(DayCtx& c) {
   // (12 per group, tag 2, pattern group_stage_matches) take the lowest free records, CL first; rounds 0..5 on date case 1's days (EL a day later, which
   // fixture_dates applies). probe 43 day 237: 32 + 48 entrants and records 6740..6979 equal the next dump
   // (ml_continental_test). Draw: pot 1 of reg 3 = pot1_priority(reg 7's first club, the super cup champions, ...), the rest of the ported draw.
-  // The records are filed with file_match (kick-off slot only: group matches need no venue). shortcut: a draw the game would restore (draw_groups nullopt) keeps the input
-  // order; the reg 7 holder is taken from the loaded list (a missing list gives no holder).
+  // The records are filed with file_match (kick-off slot only: group matches need no venue). unsupported: a draw that reaches the placement fallbacks
+  // (draw_groups nullopt) keeps the input order and is reported (DayReport::unsupported). The holder is reg 7's entry 0 as in the game
+  // (0x140A9D150); reg 7's list is {CL winner, EL winner} from the season build (season_lists.cpp), no holder when it is missing.
   {
     constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
     auto base_of = [](const Match& m) { return m.reg >= 1024 ? m.reg & 0x3FF : -1; };
@@ -442,7 +443,11 @@ void day_group_stages(DayCtx& c) {
           block(Block::KnockoutDraw, uint32_t(base), [&] {
             if (auto d = pes::competition::draw_groups(in, unsigned(groups), pri, rng)) order = *d;
           });
-          if (order.empty()) order = entrants;
+          if (order.empty()) {
+            // unsupported: the placement fallbacks (0x141598FC0, 0x141599F10; read, not ported: 0 of 13 draws reach them).
+            order = entrants;
+            R.unsupported.push_back("group draw fallback (reg " + std::to_string(base) + "): input order kept");
+          }
         }
         if (order.size() != entrants.size()) continue;
         w.reg_teams[base] = order;
@@ -889,6 +894,8 @@ bool day_icc_entrants(DayCtx& c) {
   // ends that walk (taken when its key differs and it is not listed, skipped when listed). The association is
   // Competition_Team_AssociationKey (association_key) for every comparison and for the deal. The candidates are
   // de-duplicated among themselves only; clubs already listed stay in the shuffle and are skipped while filling.
+  // Evidence: capture-verified only where probe 40 day 175 exercises them (fixed picks, key, candidates, deal); the
+  // user-club branch, its order and the kind-0x45 walk stop are static-derived (decompile), not seen in any capture.
   // The lists go to World::reg_teams; the groups' fixtures are filed after the transfer area (see below).
   bool icc_new = false;
   {

@@ -509,6 +509,7 @@ struct DayReport {
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t agent_deals = 0;                // MlOptions::agent_transfers: the agents' deals executed in the step (1 January and window days)
   std::vector<std::string> agent_issues; // their unported branches met
+  std::vector<std::string> unsupported;  // other unported game branches met in the step, each naming the substitute used
   size_t dev_stepped = 0;
   size_t injuries = 0;                   // fatigue-injury roll hits
   size_t morale_up = 0, morale_down = 0; // post-match morale pass (0x141321110)

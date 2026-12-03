@@ -803,6 +803,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     mput("run.layers", std::string(lp));
   }
   std::vector<std::string> agent_issues;  // every distinct issue the agents' chain met, printed at the end
+  std::vector<std::string> unsupported;   // every unported game branch met (DayReport::unsupported), printed at the end
   auto note_issues = [&](const std::vector<std::string>& v) {
     for (const std::string& s : v) if (std::find(agent_issues.begin(), agent_issues.end(), s) == agent_issues.end()) agent_issues.push_back(s);
   };
@@ -1095,6 +1096,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
       case RunStage::AfterStep: {
         preseason_deals += e.preseason_deals;
         if (e.day) note_issues(e.day->agent_issues);
+        if (e.day) for (const std::string& s : e.day->unsupported) unsupported.push_back(s);
         S.ledger.step(w);
         const int64_t today = day_number(e.step_from);
         // Checkpoints (first step at or after the date).
@@ -1177,6 +1179,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   (void)pre_deal_date;
   if (aborted) std::printf("\nRUN STOPPED: %s\n", abort_reason.c_str());
   for (const std::string& s : agent_issues) std::printf("agents issue: %s\n", s.c_str());
+  for (const std::string& s : unsupported) std::printf("unsupported: %s\n", s.c_str());
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());

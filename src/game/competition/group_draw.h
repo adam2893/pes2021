@@ -3,8 +3,9 @@
 // ContinentalGroups_SplitHalves, ContinentalGroups_PlaceAll (conflict check + two fallbacks) and
 // ContinentalGroups_Write, as modelled by src/tools/analysis/groupdraw27.py.
 // fidelity: exact on 3 captured draws (probes 27 and 50); the holder and cup champions are inputs;
-// fallbacks FUN_141598fc0/FUN_141599f10 not ported (draw_groups returns nullopt there, which matches the game
-// restoring the input list). Team handles are opaque u32; rank lower = better.
+// fallbacks FUN_141598fc0/FUN_141599f10 not ported (draw_groups returns nullopt there; the caller reports it). Read 2026-12-03:
+// 0x141599F10 places the club in the first group of the half whose pot slot is free (no association test); 0x141598FC0 swaps
+// with an occupant. 0 of 13 draws (3 captures, 10 audit draws) reach them. Team handles are opaque u32; rank lower = better.
 #pragma once
 #include <cstdint>
 #include <optional>

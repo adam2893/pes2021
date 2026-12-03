@@ -90,3 +90,8 @@ also change id in place (0x2E->0x56, 0x33->0x2E/0x42/0x57, ...): records are rew
 resolved by the N0 scan (0x1B, 0x3F, 0x42, 0x2A, 0x1F, 0x2E, 0x23, 0x46, 0x41, 0x47, 0x1A, 0x54, 0x13, 0x0F, 0x72): posted through the
 12 unresolved sites or another writer; read those next. Order for N2: 0x1B (most frequent), 0x16 (YouthManager_PostPlayerLeaves),
 0x33 (weekly user training), 0x76, 0x3B (FUN_140FA21B0 / FUN_140FA4820), 0x3F/0x42.
+
+**Lifecycle skeleton (2026-12-04, `private-reference/s1d/notes.md`):** a second poster FUN_1414DC330 (31 call sites, not yet in the N0
+table), remove-by-ids FUN_1414DC910 called once from ML_DayDriver (0x1413060C6: the daily purge), record clear FUN_140AC6EA0 (15 call
+sites: reply/read paths). Message 0x1B (competition finished) poster read in ML_DayStep_Outer.
+

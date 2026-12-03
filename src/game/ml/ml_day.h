@@ -267,6 +267,23 @@ struct World {
   // while it holds the invalid ref. Its meaning and writer are not read (tracked, private-reference/b10/notes.md); invalid (id 0) in every
   // captured dump.
   uint64_t training_hold_key = 0xFFFF;
+  // The manager's message store (manager record +0x80A98 = EditData +0x1819548; 200 records of 0x38 bytes, id 0xFF = free), written by
+  // Manager_Messages_Post (0x1414DC4E0; posters listed in docs/s1d-inventory.md N0). S1d N1: loaded, saved and hashed; the posters and the
+  // record lifecycle (read, expiry, replies) are not modelled yet, so a run keeps the loaded records unchanged.
+  struct Message {
+    uint32_t id = 0xFF;                       // +0x00 message id (0xFF free)
+    uint64_t a = 0, b = 0, c = 0;             // +0x04, +0x0C, +0x14 payloads (player keys or values, by id)
+    uint32_t team = 0;                        // +0x1C team handle
+    uint16_t w20 = 0;                         // +0x20
+    std::array<uint8_t, 2> pad22{};           // +0x22 carried
+    uint32_t w24 = 0;                         // +0x24
+    uint16_t w28 = 0, w2a = 0;                // +0x28, +0x2A
+    uint32_t w2c = 0;                         // +0x2C
+    uint16_t w30 = 0;                         // +0x30
+    std::array<uint8_t, 2> pad32{};           // +0x32 carried
+    uint32_t date = 0;                        // +0x34 post date
+  };
+  std::vector<Message> messages;  // empty when the dump has no store
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
   // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).

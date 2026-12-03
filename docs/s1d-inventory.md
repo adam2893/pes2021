@@ -16,7 +16,7 @@ already persistent (saved by `world_save`). A message whose state is not persist
 ## N0 scan (2026-12-04): every call site of `Manager_Messages_Post` 0x1414DC4E0
 
 Tool `private-reference/s1d/scan_msgpost.py` (results `private-reference/s1d/msgpost_sites*.tsv`): 83 direct call sites in 54 functions;
-the message id (`*r8`, record +0) resolved by a backward window on 71 sites (52 distinct ids), `?` = not resolved (register or
+the message id (`*r8`, record +0) resolved by a window scan on 81 sites (60 distinct ids; heuristic: the dword stored into the r8 slot), `?` = not resolved (register or
 computed id: read the site). Record layout (0x38 bytes at manager +0x80A98, 200 slots, id 0xFF free; ids 0x36 capped at 16 and 0x37 at
 10 live records): +0 id, +4 / +0xC / +0x14 three u64 payloads (player keys or values), +0x1C team handle, +0x20 six bytes, +0x28 /
 +0x2A / +0x30 u16, +0x2C u32, the post date (today when the argument is Date_Invalid). Next for N0: per function, read the trigger and
@@ -46,16 +46,16 @@ the payload, then group (owner, transfers/contracts, youth/retirement, injuries,
 | EventContractListener_ManagerJoins | 0x2d@140fb96f8 |
 | EventContractListener_ManagerMoves | 0x6b@140fb9ce1 |
 | FUN_140fc4130 | 0x11@140fc44df |
-| FUN_140fc4bf4 | ?@140fc4d0b |
+| FUN_140fc4bf4 | 0xf@140fc4d0b |
 | FUN_140fc7290 | 0x5d@140fc7782 |
-| FUN_140fcd5f2 | ?@140fcd6fc |
+| FUN_140fcd5f2 | 0x3a@140fcd6fc |
 | Retirement_RollFlags | 1@140fd0799, 1@140fd0855, 1@140fd09d0, 1@140fd0e5a |
-| FUN_1412dcb1f | ?@1412dcc48, 0@1412dcd4e |
+| FUN_1412dcb1f | 0x34@1412dcc48, 0@1412dcd4e |
 | ML_YoungPlayer_WeeklyRoll | 0x33@1412de221 |
-| FUN_1412e0221 | ?@1412e0300 |
-| FUN_1412e0a0d | ?@1412e0b07 |
-| FUN_1412e0bab | ?@1412e0c91 |
-| FUN_1412e13eb | ?@1412e1531 |
+| FUN_1412e0221 | 0x25@1412e0300 |
+| FUN_1412e0a0d | 0x33@1412e0b07 |
+| FUN_1412e0bab | 0x26@1412e0c91 |
+| FUN_1412e13eb | 0x32@1412e1531 |
 | MLUser_WeeklyStep_Kind2 | 0x33@1412e196b, 0x32@1412e1bd9 |
 | FUN_1412e1c80 | 0x33@1412e2020, 0x32@1412e228f |
 | ML_DayStep_Outer | 0x1b@14130147e |
@@ -64,10 +64,10 @@ the payload, then group (owner, transfers/contracts, youth/retirement, injuries,
 | FUN_14130c940 | 0x63@14130d0f7 |
 | UserNationalSquad_Update | 3@1413186a5 |
 | FUN_14131a330 | 0x3e@14131be46 |
-| FUN_14132480d | ?@141324bc6, ?@141324c42 |
+| FUN_14132480d | 0x46@141324bc6, 0x47@141324c42 |
 | FUN_1413254c0 | 0x5b@1413259fe |
 | FUN_141325d00 | 0x49@141325f88, 0x4c@141326583 |
-| FUN_141328af7 | ?@141328bc8 |
+| FUN_141328af7 | 0x39@141328bc8 |
 | MLObjectives_EvaluateActive | 0x56@14132d37e, 0x57@14132d413 |
 | MLObjectives_EvaluateFlagged | 0x56@14132d6ca, 0x57@14132d75e |
 | MLObjectives_EvaluateMatchTasks | 0x57@14132da0d |
@@ -82,3 +82,11 @@ the payload, then group (owner, transfers/contracts, youth/retirement, injuries,
 **Message store in the dumps (2026-12-04):** the manager record is EditData +0x1798AB0, so the store is EditData +0x1819548 (200 x
 0x38). Probe 40 dump 19: 79 live (all id 0x1B); probe 43 dump 30: 62 (61 x 0x1B, one 0x42); probe 45 dump 19: 68 (66 x 0x1B, 0x3F,
 0x46). N1 (store in the World, loaded/saved/hashed) and N2's per-day checks can therefore run offline on the existing probes.
+
+**N2 triage (2026-12-04, `private-reference/s1d/msg_days.py`, probes 38/40/42/43/44/45, consecutive dumps incl. multi-day pairs):**
+posted by id: 0x1B 94, 0x16 20, 0x33 15, 0x76 10, 0x3F 9, 0x3B 9, 0x54 8, 0x42 8, 0x2A/0x1F 4, 0x2E/0x30/0x2F 3, 0x63/0x46/0x23/0x36
+2, nine others 1. Freed: 0x1B 46, 0x16 20, 0x3F/0x42 11, 0x33/0x2E/0x76 10, ... (the store has an expiry or read-delete path). Slots
+also change id in place (0x2E->0x56, 0x33->0x2E/0x42/0x57, ...): records are rewritten, not only posted. Ids seen in captures but not
+resolved by the N0 scan (0x1B, 0x3F, 0x42, 0x2A, 0x1F, 0x2E, 0x23, 0x46, 0x41, 0x47, 0x1A, 0x54, 0x13, 0x0F, 0x72): posted through the
+12 unresolved sites or another writer; read those next. Order for N2: 0x1B (most frequent), 0x16 (YouthManager_PostPlayerLeaves),
+0x33 (weekly user training), 0x76, 0x3B (FUN_140FA21B0 / FUN_140FA4820), 0x3F/0x42.

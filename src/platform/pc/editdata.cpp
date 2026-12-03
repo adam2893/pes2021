@@ -290,6 +290,19 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       w.training.push_back(t);
     }
   if (e.size() >= 0x16ECBCC + 8) w.training_hold_key = u64(e, 0x16ECBCC);
+  constexpr size_t kMessages = 0x1798AB0 + 0x80A98, kMessage = 0x38;  // the manager's message store (World::Message)
+  if (e.size() >= kMessages + 200 * kMessage)
+    for (size_t i = 0; i < 200; ++i) {
+      const size_t o = kMessages + i * kMessage;
+      pes::ml::World::Message m;
+      m.id = u32(e, o);
+      m.a = u64(e, o + 0x4); m.b = u64(e, o + 0xC); m.c = u64(e, o + 0x14);
+      m.team = u32(e, o + 0x1C);
+      m.w20 = u16(e, o + 0x20); m.pad22 = {e[o + 0x22], e[o + 0x23]}; m.w24 = u32(e, o + 0x24);
+      m.w28 = u16(e, o + 0x28); m.w2a = u16(e, o + 0x2A); m.w2c = u32(e, o + 0x2C);
+      m.w30 = u16(e, o + 0x30); m.pad32 = {e[o + 0x32], e[o + 0x33]}; m.date = u32(e, o + 0x34);
+      w.messages.push_back(m);
+    }
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;

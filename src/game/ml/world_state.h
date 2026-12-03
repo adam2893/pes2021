@@ -30,7 +30,7 @@ static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
 static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
-static_assert(sizeof(pes::ml::World) == 5928, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 5952, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -129,6 +129,14 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       w.i(int64_t(t.ref)); w.i(t.kind); w.arr_i(t.weights); w.i(t.b103); w.i(t.b104); w.i(t.appearances); w.i(t.since_phase);
     }
     w.i(int64_t(W.training_hold_key));
+  }
+  {
+    Writer& w = comp("messages");
+    w.i(int64_t(W.messages.size()));
+    for (const auto& m : W.messages) {
+      w.i(m.id); w.i(int64_t(m.a)); w.i(int64_t(m.b)); w.i(int64_t(m.c)); w.i(m.team); w.i(m.w20); w.arr_i(m.pad22); w.i(m.w24);
+      w.i(m.w28); w.i(m.w2a); w.i(m.w2c); w.i(m.w30); w.arr_i(m.pad32); w.i(m.date);
+    }
   }
   {
     Writer& w = comp("objectives");

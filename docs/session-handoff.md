@@ -236,7 +236,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
     non-EditData last-match object), U6 (ME).
   - S1d N0 started: 83 poster sites, 52 ids; the message store is in the dumps (EditData +0x1819548), so N1/N2 can start offline.
   - S1d N1 done (d8bbdff): World::messages (save v7, component `messages`; third hash-only C18 state refresh, self-approved).
-    N2 started: message 0x1B (competition finished) read, `private-reference/s1d/notes.md`; next the store's free/expiry path.
+    N2 started: message 0x1B (competition finished) read; lifecycle skeleton: second poster FUN_1414DC330 (31 sites, add to N0),
+    the event-0x19 purge of ids {0x2E, 3, 0x1C, 0x2D, 0x1B, 0x1E, 0x1F, 0x39} in ML_DayDriver, record clear FUN_140AC6EA0 (15 sites).
+    Next: port 0x1B post + purge, check on one-day pairs (`private-reference/s1d/notes.md`).
 ## 6. Persistent state and save/load
 
 - Host save format: `src/game/ml/world_save.h` (2d). `src/game/ml/world_state.h` serialises the World for state hashes only (size guards there: update them with a comment whenever a World/Player/Team field is added; world_save.cpp has the same guards and needs the field saved and kWorldSaveVersion raised).

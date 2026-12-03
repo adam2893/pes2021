@@ -8,6 +8,7 @@
 
 #include "competition/derby.h"
 #include "ml/ml_day.h"
+#include "ml/user_training.h"
 #include "scout/scout_step.h"
 #include "team/dev_sample.h"
 #include "team/regen.h"
@@ -59,6 +60,8 @@ pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe);
 
 // Development tables for the daily sample and record; complete() is false on failure.
 pes::team::DevTables read_dev_tables(const std::string& exe);
+// The user training tables (ml/user_training.h): 0x142982B50, 0x1429859D0, 0x142979080, 0x142598578. Incomplete when a read fails.
+pes::ml::TrainingTables read_training_tables(const std::string& exe);
 
 // Season development tables: 25 ability ids (0x1429829F0) and their coefficient rows (25 x 0x6C at 0x142981510); incomplete on failure.
 pes::team::SeasonDevTables read_season_dev_tables(const std::string& exe);

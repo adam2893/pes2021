@@ -35,6 +35,36 @@ int category_score(const DevBytes& d, const pes::team::DevTables& t, int c) {
   return 0;
 }
 
+void set_category_score(DevBytes& d, const pes::team::DevTables& t, int c, int8_t v) {
+  for (size_t j = 0; j < 4; ++j) {
+    int8_t x;
+    if (t.pairs[2 * j] == c) x = int8_t(uint8_t(-uint8_t(v)));
+    else if (t.pairs[2 * j + 1] == c) x = v;
+    else continue;
+    d.pair[j] = x < -100 ? int8_t(-100) : x > 100 ? int8_t(100) : x;
+    return;
+  }
+}
+
+void raise_category_capped(pes::team::DevSamplePlayer& p, const pes::team::DevTables& t, int c, int8_t v) {
+  if (c >= 8) return;
+  const auto cap = pes::team::category_scores(p, t);
+  if (v < 0) {
+    for (size_t j = 0; j < 4; ++j) {  // FUN_1414DB870: the first pair holding the category
+      const int lo = t.pairs[2 * j], hi = t.pairs[2 * j + 1];
+      if (lo != c && hi != c) continue;
+      c = hi == c ? lo : hi;
+      break;
+    }
+    v = int8_t(uint8_t(-uint8_t(v)));
+  }
+  DevBytes d{p.phase, p.pairs, uint8_t(p.progress)};
+  const int16_t sum = int16_t(category_score(d, t, c) + v);
+  const int16_t lim = int16_t(int8_t(cap[size_t(c)]));
+  set_category_score(d, t, c, sum > lim ? int8_t(lim) : int8_t(uint8_t(sum)));
+  p.pairs = d.pair;
+}
+
 std::array<bool, 2> phase_check(const DevBytes& d, const pes::team::DevTables& t, int ph) {
   if (ph >= kPhases) return {false, false};
   const int thr1 = threshold1(t, ph), thr2 = threshold2(t, ph);

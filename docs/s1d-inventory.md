@@ -2,7 +2,7 @@
 
 Started 2026-12-02. Each row is a game behaviour that produces a message, news item or narrative event, found while working on another
 stage and kept here so it is not lost when presentation and news systems are implemented. Rows carry their evidence and status; the
-plan for S1d (plan section 38) decides the order.
+plan for S1d (plan section 38) decides the order. Milestones and acceptance criteria: `docs/ml-career-lifecycle-plan.md` (N0-N5).
 
 | ID | Behaviour | Game code (evidence) | State the model already holds | Status |
 |---|---|---|---|---|

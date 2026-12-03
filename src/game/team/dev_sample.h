@@ -58,6 +58,10 @@ struct DevStep {
   std::array<int, 4> record{};  // +0x151..+0x154 as signed bytes, set when stepped
 };
 
+// PlayerDev_CategoryScores (0x1415399D0): the eight category scores (signed bytes) from abilities, age, skills and position group.
+// Read by dev_record and by the user training rules (ml/user_training: FUN_141537290 caps a category's pair score at it).
+std::array<int, 8> category_scores(const DevSamplePlayer& p, const DevTables& t);
+
 // Development record bytes (signed, -100..100) from abilities, age, skills and position group.
 std::array<int, 4> dev_record(const DevSamplePlayer& p, const DevTables& t);
 

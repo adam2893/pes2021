@@ -30,6 +30,16 @@ bool phase_bucket_flag(const pes::team::DevTables& t, int phase);
 // a category in no pair (8 included).
 int category_score(const DevBytes& d, const pes::team::DevTables& t, int category);
 
+// FUN_1414DB900 (disassembly, exact): set a category's score: the pair byte becomes -v (byte negation, so -128 stays -128) when the
+// category is the pair's first, v when it is the second, clamped to -100..100; a category in no pair (8 included) changes nothing.
+void set_category_score(DevBytes& d, const pes::team::DevTables& t, int category, int8_t v);
+
+// FUN_141537290 (disassembly, exact): raise a category's score by v, capped at the record's PlayerDev_CategoryScores value. Nothing for
+// a category >= 8. A negative v moves to the pair partner's category (FUN_1414DB870; a category in no pair keeps itself) with -v. The new
+// score is min(score + v, cap) (16-bit sum, low byte stored), written with set_category_score. Callers: PlayerDev_TrainingApply and
+// PlayerDev_TrainingCapPairs (ml/user_training).
+void raise_category_capped(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t, int category, int8_t v);
+
 // PlayerDev_PhaseCheck: {qualifies, progress reached} of phase `phase` (1..22) for the record.
 std::array<bool, 2> phase_check(const DevBytes& d, const pes::team::DevTables& t, int phase);
 

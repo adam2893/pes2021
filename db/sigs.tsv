@@ -754,7 +754,9 @@ function	Player_RecordForRef	0x1414bc9a0	0x1414bc9a0	48 89 54 24 10 48 83 EC 28 
 function	EditData_GetTeamRecordByHandle	0x1414bca80	0x1414bca80	48 89 5C 24 08 89 54 24 10 57 48 83 EC 20 4C 8B C1
 function	Team_VariantOfId	0x1414bda30	0x1414bda30	83 CA FF 8B C1 C1 E0 0E 81 F9 FF FF 03 00 0F 47 C2 C1 E8 1C
 function	Team_IdFromHandle	0x1414bdb20	0x1414bdb20	83 CA FF 8B C1 C1 E0 0E 81 F9 FF FF 03 00 0F 47 C2 C1 E8 0E
+function	PlayerDev_AbilityIdBySlot	0x1414c0180	0x1414c0180	83 F9 1D B8 1A 00 00 00 0F 4C C1 48 8D 0D ?? ?? ?? ??
 function	PlayerSearch_PositionIdxToField	0x1414c0220	0x1414c0220	33 C0 83 F9 0D 0F 4C C1 48 8D 0D ?? ?? ?? ??
+function	PlayerDev_StyleKey	0x1414c0300	0x1414c0300	48 83 EC 28 4C 8D 44 24 38 BA 3B 00 00 00
 function	Player_GetTeamSlot	0x1414c0430	0x1414c0430	49 63 00 83 F8 03 7C ?? 8B 05 ?? ?? ?? ??
 function	Player_SetTeamSlot	0x1414c04d0	0x1414c04d0	48 63 02 83 F8 03 7D ?? 48 8D 0C 81
 function	Match_GetTeamHandleAt	0x1414c1180	0x1414c1180	40 53 48 83 EC 20 48 8B DA 48 8B D1 41 83 F8 02 7C ?? 48 81 C1 38 01 00 00
@@ -831,6 +833,9 @@ function	SquadValueTable_KeepMin	0x1414d7080	0x144a59f40	48 89 5C 24 08 48 89 74
 function	SortedIds_Contains	0x1414d95f0	0x1414d95f0	4C 8B 41 08 44 8B D2 4C 8B 09 49 8B C8
 function	Competition_MLSetup_BuildDeletedSet	0x1414d9a60	0x1414d9a60	40 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 58 48 C7 45 D8 FE FF FF FF 48 8B F9 48 8B 41 08 48 39 01 0F 85 ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B F8
 function	PlayerDev_AddCategoryScore	0x1414db7d0	0x1414db7d0	45 0F B6 D0 48 8D 05 ?? ?? ?? ?? 45 33 C9
+function	PlayerDev_CategoryPartner	0x1414db870	0x1414db870	33 D2 48 8D 05 ?? ?? ?? ?? 0F 1F 80 00 00 00 00 39 48 FC
+function	PlayerDev_CategoryScore	0x1414db8c0	0x1414db8c0	45 33 C0 48 8D 05 ?? ?? ?? ?? 66 0F 1F 44 00 00
+function	PlayerDev_SetCategoryScore	0x1414db900	0x1414db900	33 C0 4C 8D 0D ?? ?? ?? ?? 0F 1F 80 00 00 00 00 41 39 51 FC
 function	Manager_Messages_Post	0x1414dc4e0	0x1414dc4e0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 45 33 D2
 function	Competition_MatchRecord_Result	0x1414e1950	0x1414e1950	F7 41 04 00 00 00 40 75 ?? 33 C0 C3
 function	Competition_MatchRecord_TeamOutcome	0x1414e19b0	0x1414e19b0	48 89 5C 24 08 45 33 C0 48 8B DA F7 41 04 00 00 00 40
@@ -977,7 +982,7 @@ function	Player_InitWord186A4	0x1415347d0	0x1415347d0	48 89 5C 24 18 48 89 74 24
 function	MLUser_Training_SetKindWeights	0x141534978	0x141534978	48 89 74 24 30 48 89 7C 24 38 E8 ?? ?? ?? ?? 48 8B 13
 function	Player_ResetToYouth	0x141534cc0	0x141534cc0	48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC C8 00 00 00
 function	PlayerDev_AddProgress	0x141537040	0x141537040	48 85 C9 0F 84 ?? ?? ?? ?? 57 48 83 EC 60 48 8B F9
-function	PlayerDev_AddCategoryScore	0x141537290	0x141537290	48 85 C9 0F 84 ?? ?? ?? ?? 53 56 57 48 83 EC 30
+function	PlayerDev_RaiseCategoryCapped	0x141537290	0x141537290	48 85 C9 0F 84 ?? ?? ?? ?? 53 56 57 48 83 EC 30
 function	PlayerDev_PhaseCandidates	0x141537340	0x141537340	48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 88 00 00 00
 function	PlayerDev_Bucket	0x141537d80	0x141537d80	0F B6 81 50 01 00 00 48 8B D1 83 F8 17
 function	PlayerDev_PhaseCheck	0x141538040	0x141538040	83 FA 17 0F 8D ?? ?? ?? ?? 4C 8B DC
@@ -1238,6 +1243,8 @@ site	ML_PostMatch_MoralePass@Draw	0x141321a65	0x141321a65	83 F8 14 0F 8D ?? ?? ?
 site	ML_PlayerDevelopment_DailySample@sample_offset	0x141328285	0x141328285	89 45 77 C7 45 6F 03 00 00 00 4C 8D 4D 6F
 site	ML_PlayerDevelopment_DailySample@StepStoreRecord	0x14132899b	0x14132899b	89 86 50 01 00 00 0F B7 45 E3 66 89 86 54 01 00 00
 site	ML_PlayerDevelopment_DailySample@StepPhaseEnd	0x141328a40	0x141328a40	41 FF C4 45 8B FC 4C 3B FF 0F 82 ?? ?? ?? ??
+site	MLUser_DevPass@StoreKeyInvalidFlag	0x141328f7d	0x141328f7d	40 88 7D 77 48 8D 4D 7F E8 ?? ?? ?? ??
+site	MLUser_DevPass@TrainingGate	0x141329548	0x141329548	80 7D 77 00 74 ?? 48 8B C8 E8 ?? ?? ?? ??
 site	MLSetup_DevPhasePass@special_gate	0x14132a71e	0x14132a71e	80 BA F4 93 78 01 00 75 ?? 48 8B 4D 94
 site	MLSetup_DevPhasePass@special_1415	0x14132a77d	0x14132a77d	E8 ?? ?? ?? ?? 48 8B 54 24 68 44 8B 44 24 50
 site	MLSetup_DevPhasePass@pick16_gate	0x14132a8b4	0x14132a8b4	41 80 BD F4 93 78 01 00 4C 8B 6D D0

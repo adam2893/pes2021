@@ -142,6 +142,7 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     f.field28 = int(p.field_0x28);
     f.injury_res = int(p.injury_res);
     f.field_2c = int(p.field_0x2c);
+    f.style = int(p.playing_style);
     f.skills = p.skills;
     f.nationality = int(p.nationality);
     f.value_bonus = int(p.value_bonus);

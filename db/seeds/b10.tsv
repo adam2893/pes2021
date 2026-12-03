@@ -9,3 +9,8 @@
 0x141531250	MLUser_Training_DefaultKind	guess	no	stub of relocated body 0x144AE14D0 (not eligible: calls stub 0x141534470); returns the kind SetKindWeights stores at +0xF8
 0x141534470	MLUser_Training_DefaultKindHelper	guess	no	stub of relocated body 0x144AE1BB0, classifier reason mut:write_rsp0: not read (fail closed)
 0x14132add0	MLUser_MatchPost_TrainingCounters	probable	no	(caller ML_UserMatch_PostFlow) per user-squad player in the match lineup: entry +0x10C and +0x110 += played bit (lineup +0xC bit 22); AddProgress for winners who played; top-rating shuffle + AddProgress(1) on a win with +0x17893FC; +0x138 += 1; +0x168 = 0 (decompile private-reference/b10/dec3)
+0x1414db870	PlayerDev_CategoryPartner	confirmed	no	(category) the first pair of 0x14297B0C0 holding the category as a u64 {first, second}; {8, 8} when none (disassembly read 2026-12-03)
+0x1414db900	PlayerDev_SetCategoryScore	confirmed	no	(rec+0x150, category, s8 v) pair byte +0x151+k = -v (first) or v (second), clamped -100..100; nothing for a category in no pair (disassembly read 2026-12-03)
+0x1414db8c0	PlayerDev_CategoryScore	confirmed	no	(rec+0x150, category) minus the pair byte for the pair's first category, the byte for the second, 0 otherwise (disassembly; ml/dev_phase category_score)
+0x1414c0180	PlayerDev_AbilityIdBySlot	confirmed	no	(slot) 0x142978FD0[slot < 0x1D ? slot : 0x1A] (decompile read 2026-12-03)
+0x1414c0300	PlayerDev_StyleKey	confirmed	no	(rec) Player_GetField 0x3B (playing style); > 0x15 -> 0, else 0x142979080[style] (decompile read 2026-12-03)

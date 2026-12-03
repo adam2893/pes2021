@@ -103,7 +103,6 @@
 0x144acace0	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: Competition_Regulation_EntryKey of the regulation, 7 when 0x7B or more
 0x144b39840	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: true when 0x144B395D0 returns non-zero (not read); selects ICC_SelectEntrants over DrawRegulation69Pool
 0x140222210	instruction site in a static initializer: or dword [Date_Invalid], 0xFFFF (with mov word [+2], 0 at 0x14022221A)
-0x1414c0300	position-kind call of Player_StatRating (stat 8 scaling), not read
 0x1415139b0	match-to-competition-key call used by Lineup_PlayerAvailable and MatchSim_PlayerUnavailable, not read
 0x1415724e0	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
 0x14156a730	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read

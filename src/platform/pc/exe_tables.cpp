@@ -195,6 +195,24 @@ pes::team::DevTables read_dev_tables(const std::string& exe) {
   return t;
 }
 
+pes::ml::TrainingTables read_training_tables(const std::string& exe) {
+  pes::ml::TrainingTables t;
+  const std::string a = pe_read(exe, 0x142982B50, 364 * 12), c = pe_read(exe, 0x1429859D0, 21 * 20), k = pe_read(exe, 0x142979080, 22 * 4),
+                    f = pe_read(exe, 0x142598578, 4);
+  if (a.size() != 364 * 12 || c.size() != 21 * 20 || k.size() != 22 * 4 || f.size() != 4) return t;
+  for (size_t i = 0; i < 364; ++i)
+    t.amounts.push_back({int32_t(pe_u32(a, i * 12)), int32_t(pe_u32(a, i * 12 + 4)), int32_t(pe_u32(a, i * 12 + 8))});
+  for (size_t i = 0; i < 21; ++i) {
+    std::array<int32_t, 5> r{};
+    for (size_t j = 0; j < 5; ++j) r[j] = int32_t(pe_u32(c, i * 20 + 4 * j));
+    t.caps.push_back(r);
+  }
+  for (size_t i = 0; i < 22; ++i) t.style_keys.push_back(int32_t(pe_u32(k, i * 4)));
+  const uint32_t b = pe_u32(f, 0);
+  std::memcpy(&t.apply_scale, &b, 4);
+  return t;
+}
+
 pes::team::SeasonDevTables read_season_dev_tables(const std::string& exe) {
   pes::team::SeasonDevTables t;
   const std::string ids = pe_read(exe, 0x1429829F0, 25 * 4), rows = pe_read(exe, 0x142981510, 25 * 0x6C);

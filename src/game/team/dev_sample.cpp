@@ -7,7 +7,9 @@ namespace pes::team {
 namespace {
 int c8(int x) { x &= 0xFF; return x > 127 ? x - 256 : x; }
 
-std::array<int, 8> scores(const DevSamplePlayer& p, const DevTables& t) {
+}  // namespace
+
+std::array<int, 8> category_scores(const DevSamplePlayer& p, const DevTables& t) {
   const int pos = p.f[0];
   const int pg = pos == 0 ? 4 : pos <= 3 ? 3 : pos <= 8 ? 2 : pos <= 12 ? 1 : 0;
   const int mask = pg == 4 ? 8 : pg == 3 ? 4 : pg == 2 ? 2 : pg == 1 ? 1 : 0;
@@ -52,10 +54,9 @@ std::array<int, 8> scores(const DevSamplePlayer& p, const DevTables& t) {
   for (int& a : acc) a = c8(a);
   return acc;
 }
-}  // namespace
 
 std::array<int, 4> dev_record(const DevSamplePlayer& p, const DevTables& t) {
-  const auto s = scores(p, t);
+  const auto s = category_scores(p, t);
   std::array<int, 4> out{};
   for (size_t u = 0; u < 4; ++u) {
     const size_t a = size_t(t.pairs[2 * u]), b = size_t(t.pairs[2 * u + 1]);

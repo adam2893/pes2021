@@ -2,3 +2,9 @@
 0x142982b50	table	PlayerDev_TrainingAmountRows	probable	no	364 x 12 {ability, kind, amount} summed by PlayerDev_TrainingAmount (disassembly read, private-reference/b10/dis_141534290.txt)
 0x1415a1720	site	ImportThunks@memset	probable	no	.trace import thunk jmp [0x14252FD98]; the slot hint/name entry in the file is memset (2026-12-03)
 0x14252fd98	global	ImportSlot_memset	probable	no	original import table slot in .rdata; the file holds the RVA of the memset hint/name entry (2026-12-03)
+0x1429859d0	table	PlayerDev_TrainingCapRows	confirmed	no	21 x 0x14 {style key, 4 categories} read by PlayerDev_TrainingCapPairs (private-reference/b10/tables.txt)
+0x142979080	table	PlayerDev_StyleKeys	confirmed	no	22 ints, a permutation of 0..21, by playing style (field 0x3B), read by PlayerDev_StyleKey
+0x142598578	const	PlayerDev_TrainingApplyScale	confirmed	no	float 0.2, TrainingApply's last factor (disassembly 0x14153FAF0)
+0x141328f7d	site	MLUser_DevPass@StoreKeyInvalidFlag	confirmed	no	mov [rbp+0x77], dil: the flag 'EditData +0x16ECBCC holds the invalid key' that gates CapPairs/Apply (2026-12-03)
+0x141329548	site	MLUser_DevPass@TrainingGate	confirmed	no	cmp byte [rbp+0x77], 0 before PlayerDev_TrainingCapPairs / PlayerDev_TrainingApply (2026-12-03)
+0x14297b0c0	table	PlayerDev_CategoryPairs	confirmed	no	4 x 2 ints, the category pairs of the record bytes +0x151..+0x154 (DevTables::pairs; read by PlayerDev_CategoryScore/SetCategoryScore/CategoryPartner)

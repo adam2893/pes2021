@@ -157,6 +157,12 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   with their exe tables (0x142982B50 rows, PlayerDev_AbilityEntries, CategoryFactors, 0x1429859D0, float 0x142598578; still to read:
   FUN_1414C0180, FUN_1414C0300, 0x141537290, FUN_1414DB900); (4) NextPhase team gates FUN_14153D290; (5) the D2b pass + appearance
   counters for the XI; acceptance probe 40/44 user-club dev records.
+  **B10 step 3 done (2026-12-03):** `ml/user_training.{h,cpp}` (TrainingAmount/Apply/CapPairs) + `raise_category_capped` /
+  `set_category_score` (dev_phase); field 0x3B loaded. CapPairs/Apply run daily (key +0x16ECBCC invalid), not under gate A
+  (FINDINGS correction). diag_pairs: 3,728 one-day user-club player-days, 0 mismatches with the day's abilities (D2b runs after the
+  day's ability writer). Gates b10s3: ctest 119/119, audit 0, METRICS/LOG/STEPS = C18; state hash differs in `dev` (0x3B) and
+  `finance` (B6): both hash-only, pending user acceptance as C18's state file. Next: step 4/5 scope in `private-reference/b10/notes.md`
+  (gates 1, 2, 18, 19, 21 need unmodelled state; 0 user-club phase changes in captures).
 
 ## 3. Next actions, in order
 
@@ -198,6 +204,10 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   application restart are different cases in the game (the process-lifetime state survives the first, not the second). `save_career` /
   `load_world` model the restart case only (fresh-process values); what the game does to the latch, renewal table, generators and agents'
   layers on an in-process load is not read or captured. Both cases need verification against the game before playable ML acceptance.
+
+- **Career lifecycle, news and narrative (user 2026-12-03):** milestones and acceptance criteria in `docs/ml-career-lifecycle-plan.md`:
+  S1d N0-N5 (message store, posters, lifecycle, text, owner meetings) and a new stage S1e L0-L5 (club offers and change, national
+  offers, dual jobs, resignation, save/load) before S2. Playable ML needs all of them.
 
 ## 6. Persistent state and save/load
 

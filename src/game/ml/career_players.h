@@ -29,6 +29,7 @@ struct PlayerFile {  // one Player.bin record as the creation reads it, plus the
   int field28 = 0;
   int injury_res = 0;    // field 0x29
   int field_2c = 0;      // field 0x2C
+  int style = 0;         // field 0x3B, the playing style
   uint64_t skills = 0;   // fields 0x40..0x7F
   int nationality = 0;   // record +0x144 (f144)
   int value_bonus = 0;   // record +0x149

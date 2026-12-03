@@ -212,6 +212,8 @@ State on 2026-12-01 (master 6f63ce1, pushed):
   operations shared by menus and headless checks; management transitions as one shared lifecycle operation; captures in VM queue
   rows 16-18 (debugger-forced, offline prep first). B10 gates 1, 2, 18, 19, 21 provisionally unsupported but tracked with their
   dependencies and long-term effects (absence in captures is not evidence of irrelevance).
+- **Resume here (fresh session, 2026-12-03):** B10 steps 4/5, plan and gate A read at the end of `private-reference/b10/notes.md`
+  ("step 4/5 start"). First: FUN_14151CC70's flag (gate A), PlayerDev_AddProgress 0x141537040, then ml/user_dev_pass.
 
 ## 6. Persistent state and save/load
 

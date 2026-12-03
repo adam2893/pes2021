@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/standings_world.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "team/rating.h"
@@ -133,13 +134,19 @@ int main() {
     for (const auto& m : F.matches) fm[m.record] = &m;
     for (auto& m : w.matches)
       if (!m.recorded && (m.home == w.user_team()->handle || m.away == w.user_team()->handle))
-        if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) { m.recorded = true; m.fin_done = false; m.goals = it->second->goals; }
+        if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) {
+          m.recorded = true; m.fin_done = false; m.goals = it->second->goals;
+          pes::ml::update_competition_slots(w, m, pes::ml::SlotUpdateSource::LiveMatch);  // the user's played match reaches the standings
+        }
     // CPU matches of the regulations the user just played in take the game's result too (the host's RNG is not the game's).
     std::set<int> user_regs;
     for (const auto& m : w.matches) if (m.recorded && !m.fin_done) user_regs.insert(m.reg);
     for (auto& m : w.matches)
       if (!m.recorded && !m.played && user_regs.count(m.reg))
-        if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) { m.played = true; m.goals = it->second->goals; m.fin_done = true; }
+        if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) {
+          m.played = true; m.goals = it->second->goals; m.fin_done = true;
+          pes::ml::update_competition_slots(w, m, pes::ml::SlotUpdateSource::Record);
+        }
     if (std::getenv("PES_FIN_DEBUG"))
       for (const auto& m : w.matches)
         if (m.recorded && !m.fin_done) {

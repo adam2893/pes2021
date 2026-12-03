@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/standings_world.h"
 #include "pc/exe_tables.h"
 
 using namespace pes::ml;
@@ -56,6 +57,15 @@ static World world(const std::vector<int>& pts) {
       w.matches.push_back(m);
     }
   w.matches.back().date = w.date;
+  // The standings come from the clubs' competition slots: every club enters reg 82 and each result goes through the slot writer.
+  w.teams.resize(opp);
+  std::vector<uint32_t> clubs;
+  for (uint32_t i = 0; i < opp; ++i) {
+    w.teams[i].handle = i;
+    if ((i >= 100 && i < 100 + pts.size()) || i >= 5000) clubs.push_back(i);
+  }
+  enter_competition(w, 82, clubs);
+  for (const Match& m : w.matches) update_competition_slots(w, m, SlotUpdateSource::Record);
   return w;
 }
 

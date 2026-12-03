@@ -542,10 +542,10 @@ target_include_directories(split_stage_test PRIVATE src/platform)
 target_link_libraries(split_stage_test PRIVATE pes_game pes_engine)
 add_test(NAME split_stage COMMAND split_stage_test)
 set_tests_properties(split_stage PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
-# The same with our own standings (create_split_stage): tracked known failure (probe 46, reg 155 tie order), excluded from the gate's main
-# ctest and reported apart (private-reference/remediation/gates.sh). Must fail until the standings order is resolved; never WILL_FAIL.
+# The same with our own standings (create_split_stage over reg_table: the slots and the game's comparator). Was a tracked known failure
+# (probe 46, reg 155 tie order) until the standings port (B5 step 5, 2026-12-02).
 add_test(NAME split_stage_e2e COMMAND split_stage_test e2e)
-set_tests_properties(split_stage_e2e PROPERTIES SKIP_RETURN_CODE 77 LABELS "game;known_failure")
+set_tests_properties(split_stage_e2e PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
 
 # B5 standings comparator (plan_standings.md criteria 4a, 4b): unit cases, and probe 77's 594 tables from World data (skips without PES_PRIVATE).
 add_executable(standings_unit_test tests/game/standings_unit_test.cpp)

@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/standings_world.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -96,7 +97,10 @@ int main() {
     for (auto& m : w.matches) {
       if (m.reg < 1024 || (m.reg & 0x3FF) != 9 || m.recorded || m.played) continue;
       for (const Match& g : G.matches)
-        if (g.record == m.record) { m.goals = g.goals; m.home_goals = g.goals.home; m.away_goals = g.goals.away; m.played = true; ++preset; }
+        if (g.record == m.record) {
+          m.goals = g.goals; m.home_goals = g.goals.home; m.away_goals = g.goals.away; m.played = true; ++preset;
+          pes::ml::update_competition_slots(w, m, pes::ml::SlotUpdateSource::Record);  // a written result reaches the standings through the slots
+        }
     }
     CHECK(preset == 16);
     bool has10 = false;

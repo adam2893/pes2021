@@ -24,45 +24,6 @@ struct Pair { int upper, lower, moving, playoff; };
 // The last pair is a calendar-year league pair (probe 45, 1 January 2022 build: the bottom 4 of reg 29 go down, the top 4 of reg 163 come up).
 constexpr Pair kPairs[] = {{17, 79, 3, 83}, {18, 82, 3, 85}, {19, 80, 3, 84}, {20, 81, 2, 0}, {29, 163, 4, 0}};
 
-// A split league's group table for the next season's list. The second-phase group table carries the first phase's points halved,
-// rounded to even (probe 48: 5191 over 2010 needs 23.5 -> 24 and 24.5 -> 24; every other group of 3 leagues follows), plus the
-// group's own points; goals are not carried. Equal points: head-to-head points over both phases, then head-to-head goal difference
-// (probe 48: 5226 over 1832, 2069 over 1208), then the group's goal difference and goals. probable (one season, 3 groups of ties).
-std::vector<uint32_t> split_group(const World& w, int group_reg, int first_phase_reg) {
-  using pes::competition::PlayedMatch;
-  auto matches_of = [&](int id) {
-    std::vector<PlayedMatch> pm;
-    for (const Match& m : w.matches)
-      if (m.reg == id && (m.played || m.recorded) && m.home != kInv && m.away != kInv) pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
-    return pm;
-  };
-  const auto own_matches = matches_of(group_reg), first_matches = matches_of(first_phase_reg);
-  const auto own = pes::competition::league_table(own_matches, pes::competition::TieBreak::GoalDifference);
-  const auto first = pes::competition::league_table(first_matches, pes::competition::TieBreak::GoalDifference);
-  struct R { uint32_t t; int pts, h2h, h2h_gd, gd, gf; };
-  std::vector<R> v;
-  for (const auto& r : own) {
-    int carried = 0;
-    for (const auto& f : first) if (f.team == r.team) carried = int(std::lrint(f.points * 0.5));
-    v.push_back({r.team, r.points + carried, 0, 0, r.goals_for - r.goals_against, r.goals_for});
-  }
-  for (R& a : v)
-    for (const auto* ms : {&own_matches, &first_matches})
-      for (const PlayedMatch& m : *ms) {
-        const bool home = m.home == a.t, away = m.away == a.t;
-        if (!home && !away) continue;
-        const uint32_t other = home ? m.away : m.home;
-        const auto o = std::find_if(v.begin(), v.end(), [&](const R& x) { return x.t == other; });
-        if (o == v.end() || o->pts != a.pts) continue;
-        const int gf = home ? m.home_goals : m.away_goals, ga = home ? m.away_goals : m.home_goals;
-        a.h2h += gf > ga ? 3 : gf == ga ? 1 : 0;
-        a.h2h_gd += gf - ga;
-      }
-  std::stable_sort(v.begin(), v.end(), [](const R& a, const R& b) { return std::make_tuple(-a.pts, -a.h2h, -a.h2h_gd, -a.gd, -a.gf) < std::make_tuple(-b.pts, -b.h2h, -b.h2h_gd, -b.gd, -b.gf); });
-  std::vector<uint32_t> out;
-  for (const R& r : v) out.push_back(r.t);
-  return out;
-}
 }  // namespace
 
 namespace season_detail {
@@ -159,18 +120,15 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
     paired.insert(p.upper);
     paired.insert(p.lower);
   }
-  // The aggregate of a two-part league (type 5, period 6: regs 51 and 119, parts 166 / 167 and 168 / 169): the parts' points added (probe 45, 1 January
-  // 2022: both lists equal the game's, 20 of 20 places), and both parts take the aggregate's order.
+  // The aggregate of a two-part league (type 5, period 6: regs 51 and 119, parts 166 / 167 and 168 / 169): its own standings (probe 45, 1 January
+  // 2022: both lists equal the game's, 20 of 20 places, with the parts' points added), and both parts take the aggregate's order.
   for (int r : regs) {
     const World::RegWords& rw = *reg_of(w, r);
     if (rw.type != 5 || period_of(rw) != 6) continue;
     std::vector<int> parts;
     for (const auto& [id, c] : w.reg_words) if (c.w76 == r && c.type == 1 && in_set(id)) parts.push_back(id);
-    std::vector<pes::competition::PlayedMatch> pm;
-    for (const Match& m : w.matches)
-      if (std::find(parts.begin(), parts.end(), m.reg) != parts.end() && (m.played || m.recorded) && m.home != kInv && m.away != kInv) pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
-    std::vector<uint32_t> l;
-    for (const auto& row : pes::competition::league_table(pm, pes::competition::TieBreak::GoalDifference)) l.push_back(row.team);
+    // The aggregate's slots receive every part's results (update_competition_slots, the parent write).
+    const std::vector<uint32_t> l = table_of(w, r);
     if (l.empty()) continue;
     out[r] = l;
     for (int part : parts) out[part] = l;
@@ -186,7 +144,7 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
       for (int per : {13, 14})
         for (const auto& [id, c] : w.reg_words)
           if (c.type == 1 && c.kind == rw.kind && period_of(c) == per) {
-            for (uint32_t h : split_group(w, id, r)) l.push_back(h);
+            for (uint32_t h : table_of(w, id)) l.push_back(h);  // the group's slots hold the carried first-phase points
             break;
           }
       // shortcut: the day driver does not file the split's group stage (Competition_Playoff_BuildSplit is not ported), so a free

@@ -545,12 +545,12 @@ std::vector<PlayerEventCandidate> player_event_candidates(const World& w);
 // (position 0xD, condition level 2) and recorded matches. Empty squad when there is no user club.
 ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating);
 
-// League table of one regulation from its played match records (simulated or loaded; any leg tag). Head-to-head
-// first when the regulation's +0x30C bits 8-11 == 2 (guess, see standings.h).
+// Standings of one regulation from World data: the clubs holding a competition slot of it, with their slot statistics (a split league's
+// second phase includes the carried points), sorted by the game's comparator (sort_regulation_standings; FINDINGS "B5 standings
+// comparator"), starting from team id order. Aggregates (type 6) are unsupported: empty.
 std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
-// Table of a second-phase league (periods 13 to 15): its own matches plus the first phase's of the same group (the game's standings carry them).
-std::vector<pes::competition::StandingRow> carried_table(const World& w, int reg);
-// Champion = first of the table; kInvalidTeamHandle when the regulation has no played record.
+// Competition_Team_AtPosition(reg, 0xD): the standings head of a complete league (type 1 or 5); kInvalidTeamHandle for a complete
+// regulation of another type, a missing regulation or an empty table. Not complete: the standings head (shortcut, see the definition).
 uint32_t league_champion(const World& w, int reg);
 // Reg 3 pot 1 champions, one per entry of kChampionCountryOrder (ContinentalGroups_Setup, read 2026-11-16, probable): the
 // entry of the country's national super cup list (type 3 regulation of that country index; entry 1 instead of 0 when

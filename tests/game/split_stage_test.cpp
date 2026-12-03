@@ -9,9 +9,9 @@
 //    in any dump; the only capture of their order is the children's stored lists (SetEntrants keeps the order dealt), so the standings given
 //    are those lists concatenated in period order. This checks the dealing boundaries (+0x30C & 0x7F per child, period order, the dealt
 //    total), the filing order and the record shape; it does not check the standings, by construction.
-//  - e2e (ctest split_stage_e2e): create_split_stage with our own standings (reg_table). Known failure, tracked (ctest label
-//    known_failure, reported apart by gates.sh): on probe 46 our reg 155 table orders 0x12B0149 above 0x2B8144 and the game the other way
-//    round (FINDINGS "B5 tie-break evidence"); probe 51 passes. No exception is fitted for this pair.
+//  - e2e (ctest split_stage_e2e): create_split_stage with our own standings (reg_table). Was a tracked known failure (on probe 46 the old
+//    match-based table ordered 0x12B0149 above 0x2B8144 in reg 155, the game the other way round; FINDINGS "B5 tie-break evidence"); passes
+//    since reg_table reads the slots and sorts with the game's comparator (B5 standings step 5). No exception is fitted for this pair.
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

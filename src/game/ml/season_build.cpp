@@ -103,6 +103,7 @@ size_t free_include_key(World& w, const MlTables& t, int key) {
     if (!reg_of(w, r)) continue;
     n += free_records(w, r).size();
     w.reg_teams.erase(r);
+    clear_competition_slots(w, {r});  // ResetRegulation's slot part
   }
   return n;
 }
@@ -204,6 +205,7 @@ WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, 
   for (int r : inc->second) if (reg_of(w, r)) regs.push_back(r);
   // ResetRegulation on every regulation of the key (FillEntrantLists), then the stored lists: the five masters' picks and their children's equal slices.
   for (int r : regs) { R.records_freed += free_records(w, r).size(); w.reg_teams.erase(r); }
+  clear_competition_slots(w, regs);  // ResetRegulation's slot part, as in build_regs
   std::map<int, std::vector<uint32_t>> lists;
   for (int m : include_key_masters(key)) {
     if (std::find(regs.begin(), regs.end(), m) == regs.end()) continue;
@@ -228,6 +230,8 @@ WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, 
       R.records_filed += recs.size();
     } else {
       w.reg_teams[r] = it->second;
+      const int type = reg_of(w, r)->type;
+      if (type == 2 || type == 5 || type == 6) enter_competition(w, r, it->second);  // entered without fixtures, as in build_regs
     }
   }
   return R;

@@ -32,21 +32,15 @@ std::vector<uint32_t> league_order(const World& w, int reg) {
   if (period_of(w, reg) == 6)
     for (const auto& [id, rv] : w.reg_words)
       if (id != reg && (period_of(w, id) == 7 || period_of(w, id) == 8) && area_of(w, id) == area_of(w, reg)) regs.push_back(id);
-  std::vector<pes::competition::PlayedMatch> pm;
   size_t total = 0;
-  for (const Match& m : w.matches) {
-    if (std::find(regs.begin(), regs.end(), m.reg) == regs.end()) continue;
-    ++total;
-    if ((m.played || m.recorded) && m.home != kInv && m.away != kInv) pm.push_back({m.home, m.away, m.goals.home, m.goals.away});
-  }
+  for (const Match& m : w.matches) total += std::find(regs.begin(), regs.end(), m.reg) != regs.end();
   if (total == 0) return {};
   if (!regulation_complete(w, reg).value_or(false)) {
     const auto it = w.reg_teams.find(reg);
     return it == w.reg_teams.end() ? std::vector<uint32_t>{} : it->second;
   }
-  const auto rw = w.reg_words.find(reg);
   std::vector<uint32_t> out;
-  for (const auto& r : pes::competition::league_table(pm, rw != w.reg_words.end() && (rw->second.w30c >> 8 & 0xF) == 2)) out.push_back(r.team);
+  for (const auto& r : reg_table(w, reg)) out.push_back(r.team);  // period 6: the slots take the period-7 and 8 results (parent write)
   return out;
 }
 

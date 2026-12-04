@@ -300,13 +300,26 @@ Session 85 (FINDINGS "2026-12-04 (session 85)" x3, b10/notes.md "session 85"):
   The user loads slot 2 (Liverpool 26/6/2022), signs one player, proceeds until he joins + 2 days. Then: st85.ps1. Only after PES
   and cdb close: copy run85.log, tt85_*.bin, edit85_d*.bin into probe85/out (one file per scp). Then restore85.ps1. Then check J1-J3.
 
+### Review decisions (user, 2026-12-04, after session 85)
+- C22 stays the accepted baseline. Origin verified at 47669fa (ls-remote = local master).
+- Training kind (+0xF8) drift is player-facing: a **mandatory acceptance item before playable Master League**, but it does not block
+  other roadmap work. The only route is the body of `MLUser_Training_DefaultKind` (0x144AE14D0), fail-closed unless
+  `classify_relocated.py` lists it as ordinary. If it is refused, the kind stays unsupported and is reported as blocked. No kinds
+  are derived from captures (fitting).
+- owner_field_not_current_club: establish the field's semantics first (contractual owner vs current registration during loans).
+  A mismatch is not by itself a defect (the game's own start dump has 1,750). Do not modify the field to lower the count.
+- `Finance_UserClubSetup`: tracked under the future club-change (job-change) implementation, not B10.
+- Do not reopen completed batches without evidence of a material defect.
+
 ### Next actions, in order
-1. Probe 85: collect, restore, evaluate J1-J3 (training_init on tt85_<n>_in with the logged generator). If J2/J3 hold, wire a join
-   path for future signings (UI/agent) only when one exists; record the timing.
-2. (done) All ten C29 rows checked by the oracle: equal to the port.
-3. owner_field_not_current_club growth: attribute (loan start/return writers of +0x164) against the game's dumps.
-4. Session 81's next actions 2-4: B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and the Step),
-   process 23 port, S1d.
+1. Probe 85 (the user completes it when available): collect, restore, verify J1-J3 (training_init on tt85_<n>_in with the logged
+   generator), then finish the mid-season training lifecycle; record the delivery timing.
+2. owner_field_not_current_club: read the writers of +0x164 (loan start, loan return, transfers), state its semantics, and compare
+   our counts with the game's dumps at the same dates. Report; no change to the field for the diagnostic's sake.
+3. B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and the Step).
+4. Process 23 port (PlayerSearch_SaleObject_Score 0x140F56320) against the SC oracle.
+5. T7 reassessment under the approved roadmap.
+(Done this session: all ten C29 super cup rows checked by the oracle, equal to the port.)
 
 ## Session 84 handoff (kept)
 

@@ -295,8 +295,10 @@ UserGrowthReport user_growth_step(World& w, const MlTables& t, uint32_t days) {
     r.issues.push_back("user growth: today's user match has no result record (no ratings without the match engine); match term off");
     um = nullptr;
   }
+  int no_entry = 0;
   for (uint32_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
     if (!in_user_club(w, i)) continue;
+    no_entry += find_training_entry(w, i) == nullptr;
     const int before = pes::team::position_rating(getters(w.dev[i]), t.rating, 0xD, 2) & 0xFF;
     r.carries += grow_player(w, t, i, days, um, r.issues);
     ++r.players;
@@ -306,6 +308,9 @@ UserGrowthReport user_growth_step(World& w, const MlTables& t, uint32_t days) {
       ++r.progress;
     }
   }
+  // The game gives a signing an entry with drawn accumulators (MLUser_Player_InitTraining); the host creates none after the load.
+  if (no_entry)
+    r.issues.push_back("user growth: " + std::to_string(no_entry) + " members without a training entry (entry creation not modelled)");
   return r;
 }
 

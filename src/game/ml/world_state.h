@@ -127,7 +127,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     Writer& w = comp("training");
     w.i(int64_t(W.training.size()));
     for (const auto& t : W.training) {
-      w.i(int64_t(t.ref)); w.i(t.kind); w.arr_i(t.weights); w.i(t.b103); w.i(t.b104); w.i(t.appearances); w.i(t.since_phase);
+      w.i(int64_t(t.ref)); w.i(t.kind); w.arr_i(t.weights); w.i(t.b103); w.i(t.b104); w.i(t.appearances); w.i(t.since_phase); w.arr_i(t.acc);
     }
     w.i(int64_t(W.training_hold_key));
   }

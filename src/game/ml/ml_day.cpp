@@ -1,6 +1,7 @@
 #include "ml/ml_day.h"
 #include "ml/messages.h"
 #include "ml/user_dev_pass.h"
+#include "ml/user_growth.h"
 #include "ml/objectives_cycle.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -483,6 +484,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   const int days = found ? int(next - today) : 1;
   R.days_passed = days;
   R.advanced = found;
+
+  // 1b. The user club's training growth (ml/user_growth.h): ML_UserClub_DailyStep's per-player loop, which runs before its young-player
+  // roll and its points draw. Gate (0x1412FE479-0x1412FE49A): the August-start flag clear, game kind 9 or 10, and FUN_1412E2640 (an
+  // allocation, non-null). No draws.
+  if (!w.august_start) {
+    UserGrowthReport ug = user_growth_step(w, t, uint32_t(days));
+    for (auto& s : ug.issues) R.unsupported.push_back(std::move(s));
+  }
 
   // 2. Weekly young-player roll.
   if (weekly_due(w.day, days))

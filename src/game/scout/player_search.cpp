@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "competition/club_ranking.h"
+#include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
@@ -171,6 +172,16 @@ class Search {
   std::vector<std::string> issues_;
   std::optional<DayCalendar> cal_;
   std::optional<std::map<uint32_t, int>> team_keys_;
+  // Process 23's map (the sale object's sub-object +0x148, map +0x78): Finance_Player_Value(ref, 0) of every record, filled by
+  // PlayerSearch_SaleObject_FillValues (0x140F59360) at the ML setup and at the end of every day step after the switch events
+  // (0x140F68760 from ML_DayStep_Outer). The pass executes its deals at its end, so the values at its first use equal that refill
+  // (probe 81 leg B SC lines: every miss is a getter our development changed; FINDINGS 2026-12-05 session 87).
+  std::vector<int32_t> sale_values_;
+  int32_t sale_value(uint32_t p) {
+    if (sale_values_.empty())
+      for (uint32_t i = 0; i < w_.players.size(); ++i) sale_values_.push_back(ml::record_value(w_, t_.rating, i));
+    return sale_values_[p];
+  }
   void issue(const std::string& s) { if (std::find(issues_.begin(), issues_.end(), s) == issues_.end()) issues_.push_back(s); }
   const DayCalendar& cal() {
     if (!cal_) cal_.emplace(w_, false, issues_);
@@ -830,8 +841,21 @@ class Search {
         break;
       }
       case 23:  // SaleOneForObject 0x140FB4790
-        if (gate_passed_3_not_5() && (cf.w63c & 0x6000000) == 0x2000000)
-          issue("process 23 (SaleOneForObject): its gate holds, but FUN_140C78C90's object list and FUN_140F56320 are unread");
+        // The sale object (FUN_140C78C90) exists from the ML setup on. Over the squad in plan order, entries aged under 28 (+0x18 < 0x1C):
+        // the first with the strictly highest map value (PlayerSearch_SaleObject_Score 0x140F56320, best starting at 0) is pushed as a
+        // non-loan sale; +0x18 is set even when none qualifies.
+        if (gate_passed_3_not_5() && (cf.w63c & 0x6000000) == 0x2000000) {
+          pr.active = true;
+          int32_t best = 0;
+          size_t pick = plan.squad.size();
+          for (size_t i = 0; i < plan.squad.size(); ++i) {
+            if (plan.squad[i].age >= 0x1C) continue;
+            const int32_t v = sale_value(plan.squad[i].player);
+            if (best < v) { best = v; pick = i; }
+          }
+          if (pick < plan.squad.size()) sell(pr, plan, pick, false);
+          else issue("process 23 (SaleOneForObject): no entry under 28 with a value; the game pushes SquadRef_Invalid (consumer unread)");
+        }
         break;
       case 24:  // LoanYouth 0x140FB4950
         if ((cf.w63c & 0x6000000) == 0x4000000)

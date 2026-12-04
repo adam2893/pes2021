@@ -224,27 +224,8 @@ class Pass {
     return kDateInvalid;
   }
 
-  // Finance_Player_Value(ref, 0) at the player's own club, the stored bytes being his current age and rating (as at creation).
-  int32_t player_value(uint32_t p) const {
-    const ml::Player& pl = w_.players[p];
-    ml::ValueInput v;
-    v.rating = rating(p);
-    v.age = age(p);
-    v.position = w_.dev[p].f[0];
-    v.fame = pl.f13c;
-    v.cls = w_.dev[p].f[0x30];
-    v.value_bonus = pl.f149;
-    if (const ml::Team* tm = w_.team_of(pl.team0)) {
-      v.team_valid = true;
-      const auto rb = w_.club_rank_byte.find(tm->handle);
-      v.rank_byte = rb == w_.club_rank_byte.end() ? 0 : rb->second;
-      v.tier = tm->tier;
-    }
-    v.stored_value = int32_t(w_.players[p].stored_value);
-    v.stored_age = v.age;
-    v.stored_rating = v.rating;
-    return ml::finance_player_value(v);
-  }
+  // Finance_Player_Value(ref, 0) at the player's own club (ml::record_value).
+  int32_t player_value(uint32_t p) const { return ml::record_value(w_, t_.rating, p); }
 
   // MLSetup_PlayerWage (Finance_Player_WageValue) at the buyer.
   int32_t player_wage(uint32_t p, uint32_t buyer) const {

@@ -22,11 +22,11 @@
 namespace world_state {
 
 #if defined(__APPLE__) && defined(__aarch64__)
-// T7d-1: Player::stored_wage / stored_value, Team::search and World::agents are loaded record fields and agent runtime state, deliberately not
+// T7d-1: Player::stored_wage / stored_value (and, T7 process 23, stored_age / stored_rating), Team::search and World::agents are loaded record fields and agent runtime state, deliberately not
 // serialised (the C6 state compare is unchanged); the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
-static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
+static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
 // B10b: Match::result / has_result (the per-match result record) are loaded record data with no host writer yet, deliberately not serialised.
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");

@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "ml/ml_day.h"
+
 // Each step rounds as the game's separate single-precision SSE instructions do.
 #pragma STDC FP_CONTRACT OFF
 
@@ -93,6 +95,29 @@ int32_t finance_player_value(const ValueInput& in) {
   a = a * a;
   a = a * static_cast<float>(base);
   return clamp_value(cvtt(factor * a));
+}
+
+int32_t record_value(const World& w, const pes::team::RatingTables& rt, uint32_t idx) {
+  const Player& pl = w.players[idx];
+  std::array<int32_t, pes::team::kGetters> g;
+  std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+  ValueInput v;
+  v.rating = pes::team::position_rating(g, rt, 0xD, 2) & 0xFF;
+  v.age = pl.age & 0xFF;
+  v.position = w.dev[idx].f[0];
+  v.fame = pl.f13c;
+  v.cls = w.dev[idx].f[0x30];
+  v.value_bonus = pl.f149;
+  if (const Team* tm = w.team_of(pl.team0)) {
+    v.team_valid = true;
+    const auto rb = w.club_rank_byte.find(tm->handle);
+    v.rank_byte = rb == w.club_rank_byte.end() ? 0 : rb->second;
+    v.tier = tm->tier;
+  }
+  v.stored_value = int32_t(pl.stored_value);
+  v.stored_age = pl.stored_age;
+  v.stored_rating = pl.stored_rating;
+  return finance_player_value(v);
 }
 
 }  // namespace pes::ml

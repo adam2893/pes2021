@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "ml/career_budgets.h"
+#include "ml/career_population.h"
 #include "ml/ml_day.h"
 #include "team/rating.h"
 
@@ -44,6 +45,7 @@ struct PlayerFile {  // one Player.bin record as the creation reads it, plus the
   uint32_t loan_owner = 0; // Player.bin loan owner (club Team.bin id, 0 = none) and end (decimal YYYYMMDD), read by the loan loader (K3)
   uint32_t loan_end = 0;
   int state = 0;           // the setup's state nibble (ml::creation_population): 0 club, 1 to 4 for the other sources
+  Source source = Source::Club;  // the collection step that added the record (ml::creation_population)
 };
 
 struct BuiltPlayers {

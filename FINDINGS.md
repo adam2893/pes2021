@@ -5582,3 +5582,13 @@ No draw was added or removed.
   2021 season end. Summer deals 2023 1,515 / 1,440 / 1,281; free pool end 2024 1,420 / 1,448 / 1,554; winter free signings Feb 2023
   21 / 21 / 15. Process 23 drives most of it from 2023 (its sales set the listing bits the kind-1 tries read). Not checked against the
   game; for T7 the winter signings move away from the game's January youth count.
+
+## 2026-12-05 (session 87): baseline C23, stored bytes in the state hash (user decision and approval 2026-12-05)
+
+- `Player::stored_age` / `stored_rating` now form the state component `player_stored_bytes` (they set Finance_Player_Value, so they
+  change later simulation). Gates s87sb: build 0, ctest 128/128, audit and idle audit METRICS / LOG / STEPS SAME as C22; STATE differs
+  only by the new component rows and the combined `all` row at the 20 checkpoints (every existing component hash equal). Approved as
+  **C23**; gates.sh defaults to c23. `stored_value` / `stored_wage` stay outside the hash (T7d-1 decision, unchanged).
+- CMake: the default 1800 s test timeout loop now runs after the last test declaration (129 of 129 tests bounded).
+- Agents-on exit 4 (all runs, master included): the only hard invariant broken is `dup_player_12c_set_without_club`, first at the
+  2021-10-03 check (10 to 16 records). Cause not yet traced.

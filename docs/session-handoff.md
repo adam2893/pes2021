@@ -283,7 +283,8 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 
 State: master 5176745 = merge of s87-process23 (user approved 2026-12-05): process 23 port + World stored
 bytes + ml::record_value. Gates s87p23 = C22 (agents off); ctest 128/128 after 71c5f41. Agents-on audit changes a lot (FINDINGS
-"session 87" second entry), accepted. Baseline C22 unchanged. check_names 0 gaps.
+"session 87" second entry), accepted. **Baseline C23** (d85a179: state component player_stored_bytes;
+user approved 2026-12-05); gates.sh default c23. check_names 0 gaps.
 Next: (2) T7: with process 23 live, re-measure the January youth signings (t7/plan_t7d.md);
 (3) fix private-reference/t7/sc23_value.cpp (uses the removed ScoutTables::stored; use World bytes); (4) B3 rest as before.
 

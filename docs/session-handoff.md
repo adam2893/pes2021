@@ -281,7 +281,9 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 
 ## NEXT SESSION START (written 2026-12-04, session 85)
 
-State: master 00c51bb (pushed by the hook). Baseline C21 unchanged (no code change this session; check_names 0 gaps, 1457 cited).
+State: master (merge of s85-reg97-supercup, pushed by the hook). **Baseline C22** (user-approved 2026-12-04) = gates s85r97: build 0,
+ctest 126/126, CPU audit exit 0 (was 4), first divergence from C21 step 189 (2022-02-01, reg 97 super cup), idle audit = C21.
+gates.sh defaults to c22; C21 files kept. check_names 0 gaps (1457 cited).
 private-reference: commits for b10 session 85 and probe85 (local; Gitea at the 03:30 backup).
 
 Session 85 (FINDINGS "2026-12-04 (session 85)" x3, b10/notes.md "session 85"):
@@ -290,8 +292,8 @@ Session 85 (FINDINGS "2026-12-04 (session 85)" x3, b10/notes.md "session 85"):
   (probe 65b C2/C3). Nothing to port until a job-change path exists.
 - Training kind +0xF8: one gameplay reader (PlayerDev_TrainingAmount) plus five UI readers. Kind 0 is a real kind (25 rows). Forcing
   kind 0 on probe 81: 26 ability points on 19 players after 30 days, 123 on 49 of 76 players after 180 (kind0_impact.cpp).
-- CPU audit exit 4 = reg 97 self-paired super cup (record 9914, 1 Feb 2022). This is the game's PickPair rule as read (row flag 0,
-  replacement = cup winner into the first place, no re-check). Close it with an oracle run of 0x14135C730 on a crafted state.
+- CPU audit exit 4 = reg 97 self-paired super cup (record 9914, 1 Feb 2022). The oracle run of PickPair
+  (spec_supercup_pickpair.py) showed the game takes the cup runner-up; the C29 table rebuild had misread that row. Fixed -> C22.
   owner_field_not_current_club grows 1750 -> 4330 (not attributed; guess loans).
 - B10 marked "implemented, behavioural, with residuals" (docs/ml-career-lifecycle-plan.md section 5).
 - **Probe 85 RUNNING** (task pesprobe85, started 2026-12-04; private-reference/probe85/README85.md, acceptance J1-J3 written).
@@ -301,7 +303,7 @@ Session 85 (FINDINGS "2026-12-04 (session 85)" x3, b10/notes.md "session 85"):
 ### Next actions, in order
 1. Probe 85: collect, restore, evaluate J1-J3 (training_init on tt85_<n>_in with the logged generator). If J2/J3 hold, wire a join
    path for future signings (UI/agent) only when one exists; record the timing.
-2. Oracle check of Competition_SuperCup_PickPair for reg 97 (see FINDINGS); then a gate decision (needs the user's approval).
+2. (done: C22) Recheck the other C29 rows for untracked register stores (sc_table.py printed one "unknown mov").
 3. owner_field_not_current_club growth: attribute (loan start/return writers of +0x164) against the game's dumps.
 4. Session 81's next actions 2-4: B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and the Step),
    process 23 port, S1d.

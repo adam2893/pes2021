@@ -5284,4 +5284,6 @@ every retiree's entry is removed before the picks, a loan-in sent back from the 
   differs only in the switch lines, which now print the youth picks. State differs in three components: dev (from start, the
   0x3C..0x3F fields), training (from S2021.build, entries of departed players removed), and all. The audit's five switches make **0
   youth picks**, so InitTraining is not exercised there. This is pre-existing (C20 has the same draws); the cause is not investigated.
-  Details: `private-reference/remediation/tlife_gate_diff.md`. Baseline change: **awaiting the user's approval as C21**.
+  Details: `private-reference/remediation/tlife_gate_diff.md`.
+- **Baseline C21 (user-approved 2026-12-04, merge 9adbe71)** = gates tlife3. C20's files are kept (`*_c20.*`), and gates.sh
+  defaults to c21.

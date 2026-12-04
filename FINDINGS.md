@@ -5432,3 +5432,26 @@ No draw was added or removed.
   attributed further (scope stop). Years after February 2023 have no game reference (ours 5,003 / 5,811 / 6,532 in October 2023-25).
 - **Not done:** the static writers of +0x164 were not read (a `[reg+0x164]` store scan is unbounded: the offset is common). The
   semantics rest on the dumps. Field and invariant unchanged, as the 2026-12-04 review decided.
+
+## 2026-12-04 (session 86): probe 85, a user signing's training entry (B10 residual; Track B/C; runtime capture + replay)
+
+- **Capture.** Slot 2 (Liverpool, 26 June 2022). The user signed Juan Bernat (record index 0x880). Log, two training-table dumps and
+  two EditData dumps in `private-reference/probe85/out`; save restored and MD5-verified (`restore85.ps1`). Acceptance J1-J3 were
+  written before the capture was read (README85.md).
+- **J1, timing (confirmed, k stack).** The join reaches `MLUser_OnPlayerJoins` 0x140EF3DC0 on day 180 (30 June 2022), the day the deal
+  runs, after that day's `MLObjectives_DayStep` marker. The join record's date field is 1 July (2022-07-01). The delivery is
+  synchronous inside the day step: `ML_DayStep_Outer` 0x1413007D0 -> `MLMode_DailyComponentsStep` 0x140F67630 ->
+  `TransferManager_RunDueDeals` 0x140F17160 -> `TransferManager_ExecuteDeal_Mode0` 0x140F15770 -> `MLTransfer_PostUserMove`
+  0x140F16FA0 -> `MessageQueue_Post` 0x1414A03E0 -> `ComAgentComponent_BroadcastSlot18` 0x140EDF760 -> `SdComponent_HandleMessage`
+  0x140EFAA10 -> one unnamed frame -> `MLUser_OnPlayerJoins` -> `MLUser_Player_InitTraining` 0x1415305F0. Function names are the
+  seeds' (some guess); the frames sit inside them by nearest-seed lookup.
+- **J2, entry (confirmed, replay).** `pes::ml::training_init` on `tt85_1_in` from the generator logged at the join gives `tt85_1_out`
+  exactly: 82 of 82 slot keys; the new entry (slot 14) equals the game in all 108 accumulators, +0x103/+0x104, weights and both counters.
+  The game's kind is 17 (0x11); ours leaves it at 0 (unsupported, `MLUser_Training_DefaultKind`; one observation, not used for a rule).
+  Tool `private-reference/probe85/j2_85.cpp` (exit 0).
+- **J3, generator (confirmed).** The generator at the join equals the one at InitTraining's entry, and after our `training_init` it
+  equals the one logged at the handler's return. The handler draws nothing besides InitTraining.
+- **Scope of the result.** One summer deal, executed on 30 June before the switch. A January deal goes through the same RunDueDeals
+  path (probable), but no January join was captured. The host has no user signing path yet. When it gets one, the training entry must be
+  created inside the deal's execution in the daily components step, using `training_init` (no new rule needed). The day-181 youth
+  picks (20 INIT lines, caller in `YouthManager_DrawPotential`) are also in the log and were not checked this session.

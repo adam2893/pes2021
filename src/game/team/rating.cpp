@@ -55,9 +55,14 @@ int player_rating(const std::array<int32_t, kGetters>& g, const RatingTables& t)
   return rating_at_code(g, t, position_code(g[0]));
 }
 
-int position_flag(const std::array<int32_t, kGetters>& g, int raw_pos) {
+int position_field(int raw_pos) {
   static constexpr int kPosField[13] = {13, 10, 11, 12, 6, 7, 8, 9, 5, 3, 4, 2, 1};  // 0x142978F90
-  return raw_pos >= 0 && raw_pos < 13 ? g[size_t(kPosField[raw_pos])] : 0;
+  return raw_pos >= 0 && raw_pos < 13 ? kPosField[raw_pos] : -1;
+}
+
+int position_flag(const std::array<int32_t, kGetters>& g, int raw_pos) {
+  const int f = position_field(raw_pos);
+  return f >= 0 ? g[size_t(f)] : 0;
 }
 
 int position_rating(const std::array<int32_t, kGetters>& g, const RatingTables& t, int raw_pos, int cond) {

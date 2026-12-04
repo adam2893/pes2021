@@ -316,7 +316,8 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
 }
 
 // The 1 January step's contract, retirement-flag and transfer pass (defined in winter_switch.cpp).
-size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues);
+size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues,
+                         std::vector<std::string>* unsupported);
 // The season development again on 1 January, after the ageing (defined in winter_switch.cpp).
 void winter_development(World& w, const MlTables& t, Xorshift128& rng);
 
@@ -723,7 +724,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // Contracts, the retirement flag and the winter moves see the ages before the ageing.
     block(Block::WinterSwitch, 0, [&] {
       R.agent_deals += run_winter_switch(w, t, rng, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF),
-                                         opt.agent_transfers ? &R.agent_issues : nullptr);
+                                         opt.agent_transfers ? &R.agent_issues : nullptr, &R.unsupported);
     });
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
       if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }

@@ -1,6 +1,10 @@
 #include "ml/user_training.h"
 
+#include <algorithm>
+
 #include "ml/dev_phase.h"
+#include "team/rating.h"
+#include "team/youth_intake.h"
 
 // Each float operation is its own statement, as the game's single-precision code rounds after every operation (no fused multiply-add).
 #pragma STDC FP_CONTRACT OFF
@@ -65,6 +69,61 @@ void training_cap_pairs(pes::team::DevSamplePlayer& d, const pes::team::DevTable
     for (size_t j = 1; j < 5; ++j) raise_category_capped(d, t, row[j], 8);
     return;
   }
+}
+
+size_t training_evict_slot(const World& w, const std::vector<uint32_t>& occupants, uint32_t user_handle) {
+  auto loaned = [&](uint32_t j) { return !w.players[j].post_draw; };  // +0x14A bit 0
+  auto at_user = [&](uint32_t j) { return w.players[j].team0 == user_handle; };
+  auto pick = [&](auto pred) { return size_t(std::find_if(occupants.begin(), occupants.end(), pred) - occupants.begin()); };
+  size_t k = pick([&](uint32_t j) { return !at_user(j) && w.dev[j].state != 3 && !loaned(j); });
+  if (k == occupants.size()) k = pick([&](uint32_t j) { return loaned(j) && w.players[j].loan_owner == user_handle; });
+  if (k == occupants.size()) k = pick([&](uint32_t j) { return loaned(j) && at_user(j); });
+  return k;
+}
+
+void training_remove(World& w, uint32_t idx) {
+  if (const World::TrainingEntry* e = find_training_entry(w, idx)) w.training[size_t(e - w.training.data())] = World::TrainingEntry{};
+}
+
+bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, pes::competition::Xorshift128& rng, std::string* issue) {
+  if (idx >= w.players.size() || idx >= w.dev.size() || w.players[idx].id30 == 0) return false;  // an invalid ref: nothing
+  const auto& f = w.dev[idx].f;
+  const auto abilities = pes::team::youth_potential_ids(season_dev, f[0xD] != 0);  // MLUser_TrainingAbilityList(1), goalkeeper filter
+  if (w.training.empty()) {  // a world without the table (synthetic): the game's draws are taken, nothing is stored
+    for (size_t k = 0; k < abilities.size(); ++k) rng.below(10000);
+    if (issue) *issue = "user training: the world holds no training table; a new entry's draws are discarded";
+    return false;
+  }
+  World::TrainingEntry* e = const_cast<World::TrainingEntry*>(find_training_entry(w, idx));
+  const bool made = e == nullptr;
+  if (made) {  // MLUser_TrainingTable_Allocate: the first free slot, else the evicted one, else none (no entry, no draws)
+    for (auto& s : w.training)
+      if ((s.ref >> 32) == 0) { e = &s; break; }
+    if (!e) {
+      std::vector<uint32_t> occupants;
+      for (const auto& s : w.training) occupants.push_back(uint32_t(s.ref & 0xFFFF));
+      const Team* user = w.user_team();
+      const size_t k = training_evict_slot(w, occupants, user ? user->handle : 0xFFFFFFFFu);
+      if (k == occupants.size()) return false;
+      e = &w.training[k];
+    }
+    *e = World::TrainingEntry{};  // MLUser_TrainingTable_FillEntry: the fill's zeros
+    e->ref = uint64_t(w.players[idx].id30) << 32 | idx;
+    for (int id : abilities) e->acc[size_t(id)] = int16_t(rng.below(10000));  // Accumulate from 0 by a value below 10000: no carry
+    for (int k = 0; k < 13; ++k) {
+      const int id = pes::team::position_field(k);
+      if (f[size_t(id)] == 2) e->acc[size_t(id)] = 10000;
+      else if (f[size_t(id)] == 1) e->acc[size_t(id)] = 5000;
+    }
+    for (size_t id = 60; id < e->acc.size(); ++id)
+      if (f[id] != 0) e->acc[id] = 10000;
+  }
+  // MLUser_Training_SetKindWeights (its gate, MLUser_Training_KindGate, holds for any record with the key)
+  e->weights = {};
+  e->b103 = 5;
+  e->b104 = 5;
+  if (issue) *issue = "user training: the kind of a new or re-initialised entry (MLUser_Training_DefaultKind) is not read; left unchanged";
+  return made;
 }
 
 }  // namespace pes::ml

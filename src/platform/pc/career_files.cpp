@@ -1,6 +1,7 @@
 #include "pc/career_files.h"
 
 #include <algorithm>
+#include <array>
 #include <set>
 
 #include "competition/club_ranking.h"
@@ -144,6 +145,9 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     f.field_2c = int(p.field_0x2c);
     f.style = int(p.playing_style);
     f.skills = p.skills;
+    // Player_GetField 0x3C..0x3F: Player.bin bits 489, 531, 526, 510 (each the only bit equal to the probe 52 creation dump for 17,289 of
+    // 17,289 players; private-reference/b10/tools/scan_field3c.cpp, 2026-12-04). probable (data, Pesdb_LoadPlayerRecord not read for them).
+    for (size_t k = 0; k < 4; ++k) f.flags_3c[k] = int(pesdb::bit_field(p.raw.data(), pesdb::kPlayerSize, std::array<size_t, 4>{489, 531, 526, 510}[k], 1));
     f.nationality = int(p.nationality);
     f.value_bonus = int(p.value_bonus);
     f.stored_wage = p.stored_wage;

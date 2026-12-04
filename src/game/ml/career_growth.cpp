@@ -4,6 +4,8 @@
 #include <climits>
 #include <vector>
 
+#include "ml/user_training.h"
+
 // One rounding per float operation, as the game's single-precision code (no fused multiply-add).
 #pragma STDC FP_CONTRACT OFF
 
@@ -89,19 +91,14 @@ size_t creation_training_draws(const World& w, pes::competition::Xorshift128& rn
   constexpr size_t kEntries = 0x52, kAbilities = 28, kGoalkeeperAbilities = 5;
   std::vector<uint32_t> table;  // the occupied entries in slot order (an evicted entry's slot takes the new player)
   size_t evicted = 0;
-  auto loaned = [&](uint32_t j) { return !w.players[j].post_draw; };  // +0x14A bit 0
-  auto at_user = [&](uint32_t j) { return w.players[j].team0 == user->handle; };
   for (uint32_t i : order) {
     if (std::find(table.begin(), table.end(), i) != table.end()) continue;
     if (table.size() < kEntries) {
       table.push_back(i);
     } else {  // MLUser_TrainingTable_Allocate's eviction passes, each the first entry in slot order
-      auto pick = [&](auto pred) { return std::find_if(table.begin(), table.end(), pred); };
-      auto it = pick([&](uint32_t j) { return !at_user(j) && w.dev[j].state != 3 && !loaned(j); });
-      if (it == table.end()) it = pick([&](uint32_t j) { return loaned(j) && w.players[j].loan_owner == user->handle; });
-      if (it == table.end()) it = pick([&](uint32_t j) { return loaned(j) && at_user(j); });
-      if (it == table.end()) continue;  // no entry: no draws
-      *it = i;
+      const size_t k = training_evict_slot(w, table, user->handle);
+      if (k == table.size()) continue;  // no entry: no draws
+      table[k] = i;
       ++evicted;
     }
     const size_t n = kAbilities - (w.dev[i].f[0xD] != 0 ? 0 : kGoalkeeperAbilities);

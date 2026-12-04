@@ -31,6 +31,7 @@ struct PlayerFile {  // one Player.bin record as the creation reads it, plus the
   int field_2c = 0;      // field 0x2C
   int style = 0;         // field 0x3B, the playing style
   uint64_t skills = 0;   // fields 0x40..0x7F
+  std::array<int, 4> flags_3c{};  // fields 0x3C..0x3F (single bits)
   int nationality = 0;   // record +0x144 (f144)
   int value_bonus = 0;   // record +0x149
   uint32_t stored_wage = 0;

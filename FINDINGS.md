@@ -5249,3 +5249,39 @@ What changed: `ml/user_growth.{h,cpp}` (`user_growth_step`, `growth_accumulate`,
   `Competition_Regulation_KindOf` (for example ScDomestic above) mean this function.
 - Not changed: `OwnerObjective_NextMatch_GetRegulationKind` (0x140ED6CE0) also returns this parent-or-self id despite its name.
   It is not renamed here, because its body was not re-read in this pass.
+
+## 2026-12-04 (session 83): the user training table's lifecycle, entry creation and removal (Track B/C)
+
+What changed: `training_init`, `training_remove` and `training_evict_slot` in `ml/user_training.{h,cpp}` (career_growth uses the
+shared eviction); `pes::team::position_field` (rating.h); `Player_GetField` 0x3C..0x3F in the dump loader and the constructor;
+`SwitchReport::unsupported`. Wired: the season switch's youth picks get entries (the draws the host already took are now stored),
+every retiree's entry is removed before the picks, a loan-in sent back from the manager's club and `player_leaves` /
+`contract_expires` from it remove the entry. No draw added or removed. Acceptance E1 (written first, b10/notes.md "session 83").
+- `MLUser_TrainingTable_Remove` (0x1415314D0) clears the entry through `MLUser_TrainingTable_ClearEntry` (0x141534730: the key becomes
+  the invalid ref; the rest is the fill's zeros). Its callers are `MLUser_OnPlayerLeaves` (0x140F069E0, every message type but 1) and
+  `YouthManager_OnMoveRecord` (0x140FABDB0: a state-3 player's move of kind 5 away from the user team). **probable** (decompile and
+  disassembly). Not modelled: the record word `MLUser_Training_RebuildRecordWord` (0x141535700) rewrites, and the second table
+  `MLUser_TrainingTable2_Clear` (0x141531560) clears.
+- `MLUser_Player_InitTraining` (0x1415305F0) allocates the first free entry in slot order. The fill body is the stub
+  `MLUser_TrainingTable_FillEntry` (0x141530E90), now readable. A new entry draws one Below(10000) per ability of the 28-id list
+  (goalkeeper ids only with field 0xD), stored as the accumulator. Each position field (PlayerSearch_PositionIdxToField order) then sets
+  10000 for a value of 2 and 5000 for 1, and each set skill field 60..107 sets 10000. `MLUser_Training_KindGate` (0x1415346D0) only
+  checks that a record holds the key. `MLUser_Training_SetKindWeights` then sets the weights to 0 and +0x103/+0x104 to 5. The kind
+  comes from `MLUser_Training_DefaultKind` (0x141531250), whose relocated body is not allowlisted: **not read, unsupported**. The
+  port leaves the kind unchanged and reports it. In probe 48 the game's kind equals the style key on 15 of 20 new entries. That is not
+  used (no fitting).
+- `Player_GetField` 0x3C..0x3F are single bits: record dword 6 bit 31, dword 7 bit 31, dword 8 bits 30 and 31 (decompile of
+  `Player_GetField`). **confirmed**. The Player.bin source bits are 489, 531, 526 and 510. Each is the only bit that equals the probe 52
+  creation dump for all 17,289 players (`b10/tools/scan_field3c.cpp`). **probable** (data; the loader was not read for them).
+- **E1, probe 48 switch (dump 5 to 6).** The steps: remove every entry whose player is not in the user club in dump 6, then
+  InitTraining the 20 picks in the game's order, from the logged generator. Result: 25 of 25 removals (18 youth-list departures and
+  7 loan-ins sent back); all 82 slot keys equal; all 20 new entries equal in their 108 accumulators, +0x103/+0x104, weights and
+  counters. **confirmed** (`regen_test`). The kind matches on 1 of 20 (not ported).
+- Inferred, not captured: first-team retirees with an entry lose it at the switch (none in probe 48), and the eviction passes (probe
+  48 had free slots). Still not ported: entries for mid-season signings (`MLUser_OnPlayerJoins` with its draws) and
+  `Finance_UserClubSetup`'s entries. **Track C:** the user club's youth players now have entries and grow from their own accumulators.
+- **Gates tlife3 (branch b10c-training-life), against C20.** build 0, ctest 126/126. Metrics and step trace are identical. The log
+  differs only in the switch lines, which now print the youth picks. State differs in three components: dev (from start, the
+  0x3C..0x3F fields), training (from S2021.build, entries of departed players removed), and all. The audit's five switches make **0
+  youth picks**, so InitTraining is not exercised there. This is pre-existing (C20 has the same draws); the cause is not investigated.
+  Details: `private-reference/remediation/tlife_gate_diff.md`. Baseline change: **awaiting the user's approval as C21**.

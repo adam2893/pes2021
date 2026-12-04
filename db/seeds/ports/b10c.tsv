@@ -1,0 +1,4 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x1415305f0	reimplemented	behavioural	src/game/ml/user_training.cpp training_init	allocation, draws, position and skill marks exact on probe 48 (20 of 20 new entries, 82 of 82 slot keys; tests/game/regen_test.cpp E1); the kind (MLUser_Training_DefaultKind, relocated, not allowlisted) is not ported and reported unsupported
+0x1415314d0	reimplemented	exact	src/game/ml/user_training.cpp training_remove	the modelled fields of the entry cleared; probe 48: 25 of 25 removals (regen_test E1); the record word and the second table are not modelled
+0x141530880	reimplemented	exact	src/game/ml/user_training.cpp training_init, training_evict_slot	first free slot in slot order (probe 48: 20 of 20 slots); the eviction passes are read, not exercised by a capture

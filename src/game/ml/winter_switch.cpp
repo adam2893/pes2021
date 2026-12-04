@@ -125,7 +125,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng);
 // count 1 stayed in state 4, and 17 state-4 records with count 1 on 19 December were placed (t7/scripts/jan1order.py).
 // Not modelled: who sets the count (Retirement_PostPlayerLeaves, not read), so our winter leavers all have count 0. A +0x164 that is
 // not a club's handle frees the record without a draw (ours; the game would draw for any valid handle). Returns how many were reset.
-static size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng) {
+static size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng, std::vector<std::string>* unsupported) {
   if (!(t.regen.complete() && t.season_dev.complete() && t.rating.complete())) return winter_retirements(w, t, rng);
   const size_t n = w.players.size();
   const Team* mt = detail::manager_team(w);
@@ -138,10 +138,13 @@ static size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng) {
     retirees.push_back(idx);
     if (const Team* c = w.team_of(p.club164); c && c != mt && is_club_team(*c)) club_of[idx] = int32_t(c - w.teams.data());
   }
-  return detail::youth_path(w, t, rng, retirees, club_of).reset;
+  auto yp = detail::youth_path(w, t, rng, retirees, club_of);
+  if (unsupported) unsupported->insert(unsupported->end(), yp.unsupported.begin(), yp.unsupported.end());
+  return yp.reset;
 }
 
-size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues) {
+size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues,
+                         std::vector<std::string>* unsupported) {
   const size_t n = w.players.size();
   auto is_club = [](const Team& tm) { return is_club_team(tm); };
   std::vector<int32_t> club_of(n, -1);
@@ -191,7 +194,7 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
   // (probe 51: the step's 462 deals are 27 agent deals, then the 435 placements in record order).
   if (agent_issues) {
     const size_t deals = run_agents(w, t, rng, make_date(new_year, 1, 1), *agent_issues);
-    winter_youth_path(w, t, rng);
+    winter_youth_path(w, t, rng, unsupported);
     return deals;
   }
   // The behaviour model's moves: contracts stay as they were.

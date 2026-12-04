@@ -950,9 +950,10 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
       case RunStage::SwitchDone: {  // the switch is complete: retirement, development, regens (after the build since C2)
         const int year = switch_year;
         const SwitchReport& sw = *e.sw;
-        std::printf("[switch %d] retired %zu, renewed %zu, loans returned %zu, regens placed %zu, left as free %zu, developed %zu, deals %zu\n", year, sw.retired,
-                    sw.renewed, sw.loans_returned, sw.regens_placed, sw.left_ids.size(), sw.developed, sw.deals);
+        std::printf("[switch %d] retired %zu, renewed %zu, loans returned %zu, regens placed %zu, left as free %zu, developed %zu, deals %zu, youth picks %zu\n",
+                    year, sw.retired, sw.renewed, sw.loans_returned, sw.regens_placed, sw.left_ids.size(), sw.developed, sw.deals, sw.youth_picks);
         note_issues(sw.agent_issues);
+        for (const std::string& s : sw.unsupported) unsupported.push_back(s);
         const std::string bp = "S" + std::to_string(year);
         mput(bp + ".switch.retired", sw.retired); mput(bp + ".switch.renewed", sw.renewed); mput(bp + ".switch.loans_returned", sw.loans_returned);
         mput(bp + ".switch.regens_placed", sw.regens_placed); mput(bp + ".switch.left_as_free", sw.left_ids.size()); mput(bp + ".switch.developed", sw.developed);

@@ -14,6 +14,8 @@
 #include "ml/contract_offer.h"
 #include "ml/date.h"
 #include "ml/finance.h"
+#include "ml/user_growth.h"
+#include "ml/user_training.h"
 #include "team/regen.h"
 #include "team/youth_intake.h"
 
@@ -61,10 +63,12 @@ int main() {
   size_t run = 0;
   while (i0 + run < draws.size() && draws[i0 + run].site == 0x1412DD6E6) ++run;
   // Generator values of the regen draws (site 0x1415351CF, bound 100) and the state before the development.
-  std::vector<uint32_t> regen_roll, roll10, roll3, roll2, pot_vals;  // the block's draws by site: reset 0x1415351CF, keep 0x140FD1DD6, contract 0x140F2BC62, free 0x140FD22FB
+  std::vector<uint32_t> regen_roll, roll10, roll3, roll2, pot_vals;
+  std::vector<pes::competition::Xorshift128> pot_start;  // the generator before each pick's first MLUser_Player_InitTraining draw  // the block's draws by site: reset 0x1415351CF, keep 0x140FD1DD6, contract 0x140F2BC62, free 0x140FD22FB
   {
     auto r = rng;
     for (size_t i = 0; i < draws.size() && i < i0 + run + 3000; ++i) {
+      if (i >= i0 + run && draws[i].site == 0x141530746 && draws[i - 1].site != 0x141530746) pot_start.push_back(r);
       const uint32_t v = r.below(draws[i].bound ? draws[i].bound : 1);
       if (i < i0 + run) continue;
       if (draws[i].site == 0x1415351CF) regen_roll.push_back(v);
@@ -221,6 +225,39 @@ int main() {
   }
   std::printf("potential-table draws equal the stored entries: %zu of %zu (logged %zu)\n", pot_ok, pot_n, pot_vals.size());
   CHECK(pot_n == pot_vals.size() && pot_ok == pot_n);
+
+  // E1 (private-reference/b10/notes.md "session 83"): the training table's lifecycle on the switch. From dump 5, MLUser_TrainingTable_Remove
+  // for every entry whose player has left the user club in dump 6 (the youth list's departures, the loan-ins sent back), then
+  // MLUser_Player_InitTraining for the picks in the game's order, each from the logged generator at its first draw: every slot's key
+  // equals dump 6, and each new entry's 108 accumulators, +0x103/+0x104, weights and counters too. The kind is not read (unsupported).
+  {
+    pes::ml::World T = A;
+    size_t removed = 0;
+    for (const auto& e : A.training) {
+      const uint32_t i = uint32_t(e.ref & 0xFFFF);
+      if ((e.ref >> 32) != 0 && i < B.players.size() && !pes::ml::in_user_club(B, i)) { pes::ml::training_remove(T, i); ++removed; }
+    }
+    size_t made = 0, keys_ok = 0, new_ok = 0, kind_ok = 0;
+    std::string issue;
+    for (size_t k = 0; k < intake.pick.size() && k < pot_start.size(); ++k) {
+      auto r = pot_start[k];
+      made += pes::ml::training_init(T, intake.pick[k], tab, r, &issue);
+    }
+    CHECK(T.training.size() == 82 && B.training.size() == 82);
+    for (size_t e = 0; e < T.training.size() && e < B.training.size(); ++e) {
+      const auto &x = T.training[e], &y = B.training[e];
+      keys_ok += x.ref == y.ref || ((x.ref >> 32) == 0 && (y.ref >> 32) == 0);
+      if (std::find(intake.pick.begin(), intake.pick.end(), uint32_t(y.ref & 0xFFFF)) == intake.pick.end() || (y.ref >> 32) == 0) continue;
+      new_ok += x.acc == y.acc && x.b103 == y.b103 && x.b104 == y.b104 && x.weights == y.weights && x.appearances == y.appearances &&
+                x.since_phase == y.since_phase;
+      kind_ok += x.kind == y.kind;
+      for (size_t id = 0; id < x.acc.size(); ++id)
+        if (x.acc[id] != y.acc[id]) std::printf("  slot %zu idx %u: acc[%zu] %d, game %d (field %d in dump 5, %d in dump 6)\n", e, uint32_t(y.ref & 0xFFFF), id, x.acc[id], y.acc[id], A.dev[y.ref & 0xFFFF].f[id], B.dev[y.ref & 0xFFFF].f[id]);
+    }
+    std::printf("training table: removed %zu, new entries %zu; slot keys equal %zu of 82; new entries equal %zu of %zu (kind %zu of %zu, not read)\n",
+                removed, made, keys_ok, new_ok, made, kind_ok, made);
+    CHECK(removed == 25 && made == 20 && keys_ok == 82 && new_ok == made);
+  }
 
   // Draw order. The picks are reset first (with the potential draws), then every other retiree, released youth included, in record order.
   auto pick = [&](uint32_t roll, int cls) {

@@ -3,6 +3,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -58,7 +59,7 @@ int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
 
 // Retirement_YouthPath (0x140FD1A30) for the records `retirees` with the exe's tables: the user's youth intake, the reset to age 16 and the
 // placement (club_of[idx]: the club whose Below(10) keeps the record, -1 for none), contracts, free states, f13c and wages (season_switch.cpp).
-struct YouthPathResult { size_t reset = 0, placed = 0; };
+struct YouthPathResult { size_t reset = 0, placed = 0, picks = 0; std::vector<std::string> unsupported; };  // unported branches met (distinct)
 YouthPathResult youth_path(World& w, const MlTables& t, pes::competition::Xorshift128& rng, std::vector<uint32_t>& retirees,
                            std::vector<int32_t>& club_of);
 

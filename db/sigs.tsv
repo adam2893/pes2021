@@ -241,6 +241,7 @@ function	SdComponent_ClearPlayerMessages1C41	0x140ef8e30	0x140ef8e30	48 89 54 24
 function	Finance_UserClubSetup	0x140ef9580	0x140ef9580	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF 48 81 EC 80 02 00 00 48 C7 85 50 01 00 00 FE FF FF FF
 function	UserClub_Tracker_FindEntry	0x140f01fe0	0x140f01fe0	48 89 5C 24 10 57 48 83 EC 30 48 8B FA C7 44 24 20 00 00 00 00
 function	UserClub_Tracker_FindSlot	0x140f026b0	0x140f026b0	4C 8B 91 20 04 00 00 4C 8B C9 48 89 54 24 10
+function	MLUser_TrainingTable_ClearAll	0x140f02ec0	0x140f02ec0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 45 33 F6 48 8B E9 41 8B F6 41 83 FE 52
 function	MLSquadStats_Insert	0x140f06670	0x140f06670	4C 8D 81 C8 03 00 00 48 89 54 24 10
 function	MLSquadMeter_Insert	0x140f068e0	0x140f068e0	48 89 74 24 10 57 44 8B 1D ?? ?? ?? ??
 function	MLUser_OnPlayerLeaves	0x140f069e0	0x140f069e0	48 89 5C 24 08 48 89 6C 24 18 56 57 41 56 48 83 EC 20 48 8B FA
@@ -384,6 +385,7 @@ function	MLCreation_ShuffleCoaches	0x140fa8ea0	0x140fa8ea0	40 53 41 54 41 55 48 
 function	MLCreation_PickCoaches	0x140fa9350	0x140fa9350	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 C8 FE FF FF 48 81 EC 10 02 00 00 48 C7 44 24 70 FE FF FF FF
 function	ScenarioSeasonObjective1Ptn1_PostProcess	0x140fa9bc0	0x140fa9bc0	48 83 EC 48 48 C7 44 24 20 FE FF FF FF 8B 4A 14 85 C9 74 ?? 83 E9 01 74 ?? 83 F9 01 75 ?? 48 8D 4C 24 28 E8 ?? ?? ?? ?? 90 41 83 C8 FF BA 02 00 00 00 48 8B C8 E8 ?? ?? ?? ?? 90 EB ?? 48 8D 4C 24 28 E8 ?? ?? ?? ?? 90 41 83 C8 FF BA 01 00 00 00
 function	YouthManager_DrawPotential	0x140fabb60	0x140fabb60	40 53 48 83 EC 50 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 48 48 8B 42 2C
+function	YouthManager_OnMoveRecord	0x140fabdb0	0x140fabdb0	40 57 48 83 EC 50 48 C7 44 24 28 FE FF FF FF 48 89 5C 24 60 48 8B DA E8 ?? ?? ?? ?? 48 8B 78 48 C7 44 24 70 00 00 00 00
 function	YouthManager_PostPlayerLeaves	0x140fabf10	0x140fabf10	88 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B8
 function	MLEvent_Dispatch	0x140faf910	0x140faf910	48 85 D2 0F 84 ?? ?? ?? ?? 41 54 41 56
 function	PlayerSearch_Criteria_SimilarRating	0x140fb1970	0x140fb1970	40 53 48 8B 41 08 45 33 C9 4C 8B 51 10
@@ -738,6 +740,7 @@ function	Competition_Knockout_ApplyOverrides	0x1413f4f90	0x1413f4f90	66 44 89 44
 function	Competition_Knockout_EmitTie	0x1413f54b0	0x1413f54b0	44 89 4C 24 20 53 57 41 56 41 57 48 83 EC 48
 function	Competition_Knockout_LinkRounds	0x1413f5b70	0x1413f5b70	48 89 54 24 10 53 41 54 41 55 48 83 EC 60
 function	Competition_FixtureBuilder_BuildKind4	0x1413f63e0	0x1413f63e0	40 56 57 41 56 48 83 EC 30 44 0F B7 F2
+function	UserPlayerTable_Construct	0x141400bc0	0x141400bc0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 BA A9 61 00 00
 function	Random_MT_Wrapper	0x14140e0f0	0x14140e0f0	40 53 57 41 54 41 55 41 57 48 81 EC 50 0A 00 00
 function	Random_MT_Next	0x141413270	0x141413270	8B 81 C0 09 00 00 3D 70 02 00 00 0F 8C ?? ?? ?? ??
 function	Text_FormatById	0x141497e20	0x141497e20	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 48 8B 1D ?? ?? ?? ??
@@ -986,6 +989,7 @@ function	MLUser_Player_InitTraining	0x1415305f0	0x1415305f0	48 89 4C 24 08 55 56
 function	MLUser_TrainingTable_Allocate	0x141530880	0x141530880	48 89 4C 24 08 56 41 54 48 83 EC 58
 function	MLUser_TrainingTable_FillEntry	0x141530e90	0x144ae00f0	48 89 5C 24 18 57 48 83 EC 20 44 8B 05 ?? ?? ?? ??
 function	MLUser_Training_DefaultKind	0x141531250	0x144ae14d0	48 89 5C 24 08 57 48 83 EC 20 48 89 CB C7 44 24 38 1E 00 00 00
+function	MLUser_TrainingTable2_Clear	0x141531560	0x141531560	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B D3
 function	Player_AgeCurveClass	0x141531ab0	0x141531ab0	40 53 48 81 EC E0 01 00 00 48 C7 44 24 40 FE FF FF FF
 function	MLUser_TrainingAbilityList	0x141531c50	0x141531c50	40 56 57 41 54 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 48 89 AC 24 80 00 00 00 44 0F B6 F2
 function	Player_GrowthFactorByBand	0x141531ff0	0x141531ff0	48 89 5C 24 08 57 48 83 EC 20 8B FA 48 8B D9 E8 ?? ?? ?? ?? B9 A9 61 00 00
@@ -994,10 +998,12 @@ function	Player_AgeCurveHelper	0x141532120	0x141532120	48 89 4C 24 08 55 56 57 4
 function	PlayerDev_TrainingAmount	0x141534290	0x141534290	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 50
 function	MLUser_Training_DefaultKindHelper	0x141534470	0x144ae1bb0	49 89 E3 48 81 EC C8 00 00 00 48 8B 05 ?? ?? ?? ??
 function	MLUser_Training_KindGate	0x1415346d0	0x1415346d0	44 8B 91 E8 BC D0 00 45 33 C0 45 85 D2
+function	MLUser_TrainingTable_ClearEntry	0x141534730	0x141534730	48 89 5C 24 08 57 48 83 EC 20 33 D2 41 B8 70 01 00 00
 function	Player_InitWord186A4	0x1415347d0	0x1415347d0	48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 40 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 38 0F B6 F2
 function	MLUser_Training_SetKindWeights	0x141534978	0x141534978	48 89 74 24 30 48 89 7C 24 38 E8 ?? ?? ?? ?? 48 8B 13
 function	MLUser_IsExtraTrainingAbility	0x141534b50	0x141534b50	40 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 8B D9 0F 57 C0
 function	Player_ResetToYouth	0x141534cc0	0x141534cc0	48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC C8 00 00 00
+function	MLUser_Training_RebuildRecordWord	0x141535700	0x141535700	48 89 4C 24 08 48 83 EC 48 48 8B 05 ?? ?? ?? ??
 function	MLUser_TrainingGrowth_ApplyAbility	0x1415358d0	0x1415358d0	40 55 53 56 57 41 54 41 56 41 57 48 8D AC 24 50 FF FF FF 48 81 EC B0 01 00 00 48 8B 05 ?? ?? ?? ??
 function	MLUser_TrainingGrowth_Player	0x141535ae0	0x141535ae0	48 8B C4 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 B8 FC FF FF 48 81 EC 10 04 00 00 48 C7 45 E0 FE FF FF FF
 function	PlayerDev_AddProgress	0x141537040	0x141537040	48 85 C9 0F 84 ?? ?? ?? ?? 57 48 83 EC 60 48 8B F9

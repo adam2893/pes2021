@@ -279,7 +279,27 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## NEXT SESSION START (written 2026-12-04, session 85)
+## NEXT SESSION START (written 2026-12-04, session 86)
+
+State: master 36fada4 (hook pushes). Baseline C22 unchanged (no code change this session). check_names 0 gaps (1458 cited).
+private-reference: probe85 outputs + j2_85 tool + owner164 series committed locally (Gitea at the 03:30 backup).
+
+Session 86 (FINDINGS "2026-12-04 (session 86)" x2):
+- Probe 85 done (user signed Juan Bernat). J1-J3 pass: the join is delivered synchronously on the deal day (30 June, day 180) from
+  TransferManager_RunDueDeals inside MLMode_DailyComponentsStep; training_init replay equals the game's entry and generator
+  (private-reference/probe85/j2_85.cpp). Game kind 17 observed (unsupported, not fitted). Save restored, MD5-verified.
+- owner_field_not_current_club: counts non-loaned players only; +0x164 = club_at_reset, stale by design. Ours tracks the game's dumps
+  within 18 at five of eight later points; one +154 excess from the 2021-22 winter window, gone by autumn 2022 (not volume; not
+  attributed). Static writers not read. No change.
+
+### Next actions, in order
+1. B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and the Step).
+2. Process 23 port (PlayerSearch_SaleObject_Score 0x140F56320) against the SC oracle.
+3. T7 reassessment under the approved roadmap.
+4. Optional: replay probe 85's 20 day-181 youth INITs (second live sample of E1).
+5. Training kind (+0xF8): mandatory before playable ML; only via DefaultKind's body if classify_relocated.py lists it.
+
+## Session 85 handoff (kept)
 
 State: master (merge of s85-reg97-supercup, pushed by the hook). **Baseline C22** (user-approved 2026-12-04) = gates s85r97: build 0,
 ctest 126/126, CPU audit exit 0 (was 4), first divergence from C21 step 189 (2022-02-01, reg 97 super cup), idle audit = C21.

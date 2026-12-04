@@ -281,8 +281,11 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 
 ## NEXT SESSION START (written 2026-12-04, after session 83)
 
-State: master 9adbe71 = merge of b10c-training-life. **Baseline C21** (user-approved 2026-12-04) = gates tlife3; gates.sh defaults to c21.
-private-reference: session 83 notes/tools/gates committed locally (Gitea at the 03:30 backup).
+State: master 018f993 (pushed, verified with ls-remote; merge 9adbe71 of b10c-training-life). **Baseline C21** (user-approved
+2026-12-04) = gates tlife3; C20 files kept (`*_c20.*`); gates.sh defaults to c21. check_names 0 gaps (1444 cited).
+private-reference 327c7fb (local; Gitea at the 03:30 backup). Worktree clean except the user's untracked mod folders and Ghidra
+project churn. Branch b10c-training-life is merged but not deleted (local and origin; the auto-mode check refused the delete: the
+user may delete it). No approval needed until the next behavioural baseline change, a genuine blocker or a VM capture.
 
 Session 83 (B10c, FINDINGS "2026-12-04 (session 83)", b10/notes.md "session 83"): training_init / training_remove /
 training_evict_slot (ml/user_training), wired into the switch (retirees removed before the youth picks, picks get entries), loan
@@ -291,7 +294,13 @@ returns and player_leaves / contract_expires from the manager's club; Player_Get
 training), remediation/tlife_gate_diff.md.
 
 ### Next actions, in order
-1. The audit's five switches make 0 youth picks (pre-existing; probe dumps give 20): find why (youth_path's `ut`, the intake lists).
+1. The audit's five switches make 0 youth picks ("[switch] ... youth picks 0" in audit5_c21.log; pre-existing: C20 has the same
+   draws). run_season_switch from probe38/edit38_1, probe40/edit40_19 and probe48/edit48_5 gives 20 picks each, also with
+   pre(agents) + post (tool private-reference/b10/tools/switch_training.cpp; build line in its header pattern: c++ -std=c++20 -O2
+   -Isrc/engine -Isrc/game -Isrc/platform <cpp> src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp
+   build-opt/libpes_game.a build-opt/libpes_engine.a -lz). So the difference arises in the audit's run up to the switch: check
+   youth_path (season_switch.cpp ~245) in the audit world: `ut` (tm.user team), the youth list size (keep fills 40?), d / c lists.
+   Acceptance first; a fix changes draws (baseline change -> approval).
 2. Entries at mid-season signings (MLUser_OnPlayerJoins 0x140EF3E38 -> InitTraining draws; message delivery timing unknown) and
    Finance_UserClubSetup; the kind (DefaultKind) stays unsupported (relocated, not allowlisted).
 3. Session 81's next actions 2-4 (B3 audit start from leg A, process 23 port, S1d).

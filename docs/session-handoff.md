@@ -279,7 +279,7 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 ## NEXT SESSION START (written 2026-12-04 evening, after session 81 staging, T7 and S1d reads)
 
 State: master 88f20cb + this session's commit (FINDINGS T7 entry, ml_cli research output, handoff); private-reference has the probe 81
-files and notes (local commit; Gitea at the 03:30 backup). Baseline C18 unchanged. No production game logic changed today: only
+files and notes (local commit; Gitea at the 03:30 backup). Baseline C19 (user-approved 2026-12-04: the S1d stop purge; C18 kept; gates default c19). No production game logic changed today: only
 `src/platform/ml_cli.cpp` research output (per-step `layers:` line, club-less 15-19 rating bands, `PES_ML_SIGNED_FROM`); pes_host
 builds. Run the full gates.sh at the next production integration boundary.
 

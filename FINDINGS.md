@@ -5192,3 +5192,7 @@ already stamps `duty_from` (EditData +0x1789474) on a status-2 stop. Tests `mess
   register r13d and the gate cStack_7c7 are unread. Its effect could not be observed: on every captured event-0x19 day the store held only
   keep-list ids already. The other clear callers are event-driven player removals (0x140ACADB0 for id 0x16, 0x140EF8E30 for
   0x1C/0x41) and the manager reset 0x140AFCE60. None is a UI path. 0x1B's own free (70-85 days) is not found statically.
+- **Baseline C19 (user-approved 2026-12-04, merge 225e752).** C19 = gates s1dn3. Its expected divergence from C18 is only the
+  `messages` component (and `all`) on 19 state rows; metrics, log and steps are equal. Cause: the stop purge clears the
+  non-kept records on status-2 stops. C18's files stay in private-reference/remediation (`*_c18.*`); gates.sh now defaults
+  to c19. Still outstanding and not inferred from the stop purge: the event-0x19 (season-end) keep purge and 0x1B's own removal.

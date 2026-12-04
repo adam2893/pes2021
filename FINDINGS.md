@@ -5226,3 +5226,12 @@ What changed: `ml/user_growth.{h,cpp}` (`user_growth_step`, `growth_accumulate`,
 - The host's match paths do not fill `Match::result`; no ratings exist without the match engine. On a user-match day without a
   record, the match term stays off and an issue is reported. **Track C**: this moves the host's user-club development closer to
   the game. The match term waits for the match engine.
+- **Baseline C20 (user-approved 2026-12-04, merge 07c7eb1).** C20 = gates c20: build 0, ctest 125/125. The audit files are
+  identical to gates b10b2 (a determinism check). Expected divergence from C19, caused by the B10b growth's state writes (it draws
+  nothing):
+  - training (the new hashed accumulators) at start;
+  - dev and matches from S2020.end, then a cascade;
+  - first rng difference at step 56 (2021-07-07);
+  - the log gains the user-growth unsupported lines.
+  Details: `private-reference/remediation/b10b_gate_diff.md`. C19's files are kept (`*_c19.*`), and gates.sh defaults to c20.
+  Open for the user club: entry creation at signing, and the match term in host runs (no result records without the match engine).

@@ -278,9 +278,10 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 
 ## NEXT SESSION START (written 2026-12-04 late, after session 82)
 
-State: master acd975e (B10b port, not wired; gates b10b1 = C19, 125/125). Branch **b10b-wire** 0f1e1cf wires it into run_day:
-**baseline change pending the user's approval** (C19 -> C20; private-reference/remediation/b10b_gate_diff.md). private-reference
-has uncommitted notes (b10/notes.md, b10b_consts.txt, dec5/); the 03:30 backup takes them. Baseline C19 still the gates default.
+State: master 07c7eb1 = B10b ported and wired. **Baseline C20** (user-approved 2026-12-04; gates c20: 125/125, audit identical to
+b10b2; divergence from C19 in private-reference/remediation/b10b_gate_diff.md); gates.sh defaults to c20. Branches b10b-growth and
+b10b-wire are merged and can be deleted. private-reference has uncommitted notes (b10/notes.md, b10b_consts.txt, dec5/); the 03:30
+backup takes them.
 
 ### Done in session 82
 - B10b read in full (b10/notes.md "session 82"), ported as ml/user_growth.{h,cpp}: FUN_141535AE0 (+ its fifth argument 0x1E),
@@ -290,10 +291,9 @@ has uncommitted notes (b10/notes.md, b10b_consts.txt, dec5/); the 03:30 backup t
   progress equal), tests user_growth_probe and user_growth_unit. Seeds b10b.tsv (+ data, ports); WeeklyStep renamed ML_UserClub_DailyStep.
 
 ### Next actions, in order
-1. On approval of C20: merge b10b-wire, record C20 (gates.sh default), as done for C19.
-2. MLUser_Player_InitTraining at signing (0x1415305F0 / MLUser_TrainingTable_Allocate 0x141530880): find the runtime call sites;
+1. MLUser_Player_InitTraining at signing (0x1415305F0 / MLUser_TrainingTable_Allocate 0x141530880): find the runtime call sites;
    the audit has up to 20 manager-club members without an entry. Acceptance first; draws Below(10000) per ability.
-3. Session 81's next actions 2-4 below (B3 audit start from leg A, process 23 port, S1d).
+2. Session 81's next actions 2-4 below (B3 audit start from leg A, process 23 port, S1d).
 
 ### Session 81 handoff (kept for its details; its next actions 1 and 5 are done)
 

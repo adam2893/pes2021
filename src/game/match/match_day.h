@@ -57,7 +57,9 @@ inline constexpr int kLineupRebuild = 3;
 // Team_AutoSelectLineup, mode 3: roster index per starting slot (-1 = empty).
 std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t);
 // All 40 slots of a mode 3 rebuild (roster index per slot, -1 = empty): the XI, then the bench Lineup_AssignB builds (see the .cpp).
-std::array<int, 40> auto_lineup_slots(const SimTeam& team, const pes::team::RatingTables& t, int cap);  // cap: lineup context +8
+// `mode` is the context mode (+4): 3 for the rebuilds; 2 for the user club in Master League (ComAgent_ClubPlan_CollectStarters, D080).
+std::array<int, 40> auto_lineup_slots(const SimTeam& team, const pes::team::RatingTables& t, int cap,  // cap: lineup context +8
+                                      int mode = kLineupRebuild);
 // The XI with the starters `keep` holds (roster index per slot, -1 = open) locked in their slots; only the open slots are picked.
 std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t, const std::array<int, 11>& keep,
                                 int mode = kLineupRebuild);

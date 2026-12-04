@@ -5457,3 +5457,54 @@ No draw was added or removed.
   path (probable), but no January join was captured. The host has no user signing path yet. When it gets one, the training entry must be
   created inside the deal's execution in the daily components step, using `training_init` (no new rule needed). The day-181 youth
   picks (20 INIT lines, caller in `YouthManager_DrawPotential`) are also in the log and were not checked this session.
+
+## 2026-12-04 (session 86): B3 audit start, leg A replay and probe 86 (Track B/C; captures + replay; no game code changed)
+
+- **A2, CallerB schedule (confirmed, leg A log).** On 16, 17 and 18 March 2021 the generator advances by exactly one draw between
+  `ScoutComponent_CallerB` entry and the Step / exit: one `Below(1000)` for the one active scout record (values 322, 771, 75; a mode-1
+  Step needs < 30). The Step runs only on 18 March (14 days after the record's 4 March date). Tool `private-reference/b3/legA_check.cpp`.
+- **A3 failed, and why.** Replaying the 18 March Step with our port and a rebuilt club plan drew 992 times against the game's 300:
+  our candidate pass sent about 989 players through the per-player code shuffle (`Random_ShuffleMsvcU32_Xor` 0x141270E30, main
+  generator) against the game's about 297. Leg A also missed the tracked table: `ScoutComponent_IsTracked` takes the records block
+  (`rcx = [component + 0xA48]`), so the table sits at block +0x5AC, past the 0x5AC bytes leg A dumped. **confirmed** (disassembly).
+- **Probe 86** (leg A's save again with probe 66f's Step instrumentation; `private-reference/probe86/`, README86.md; save restored and
+  MD5-verified). With the game's captured plan our `scout_step` reproduces the Step exactly: the generator at return, the records at
+  return byte for byte, and all 13,223 logged TierOf values. **confirmed** (`probe86/p86_check.cpp`).
+- **Cause: the user club's plan (confirmed, capture + disassembly).** The captured plan holds the same players and per-player ratings as
+  `build_club_plan`, but different formation slots (average 87 against our 85; two position lows and 11 entries' flags differ). Its
+  slots equal, entry for entry, the lineup table leg A logged after `Team_AutoSelectLineup` in `FUN_140F1D080`. The saved formation
+  in the 16-18 March dumps differs (slot 0 holds the 78-rated keeper, not the 90-rated one). `ComAgent_ClubPlan_CollectStarters`
+  0x140F5E120 does this: when the game kind is 9 and the team is `EditData_FindTeamByKind(3)` (the user's club) it copies the team and
+  its tactic and runs `Team_AutoSelectLineup` 0x1414FF0E0 on the copy with context mode 2 and match id 0xFFFF (0x140F5E195-0x140F5E3BA).
+  D080 makes the same call (mode 2). Our port took the starters from the saved slots and called this branch "never planned"; that was
+  a misread. For CPU clubs the saved slots come from mode-3 rebuilds, which is why probes 66f and 69 matched.
+- **Mode 2 is not ported.** `Team_AutoSelectLineup`'s tables are indexed by the context mode. Score weights 0x14297E3E0 (u8
+  [mode][12]): mode 2 = 1, 5, 1, 1, 1, 0, 0, 0 (criteria 2 and 3 weighted, 5-7 not); variant weights 0x14297E438 (u8 [mode][5]):
+  mode 2 = 1, 3, 3, 1, 1. Modes 1 and 3 match the port's rows. **confirmed** (exe bytes). Criteria 2 and 3 and mode 2's criteria
+  list are unread.
+- **Next:** port `Team_AutoSelectLineup` mode 2. Acceptance: leg A's three logged lineup tables (40 entries each) and probe 86's
+  captured plan slots; then `build_club_plan` for the user club in kind 9 uses it, then A3 and A1 (D080) again.
+
+## 2026-12-04 (session 86): Team_AutoSelectLineup mode 2 and the user club's plan, ported (Track C; branch s86-user-plan-mode2)
+
+- **Mode 2 read** (disassembly; `private-reference/b3/lineup2/`, b3/notes.md "Team_AutoSelectLineup mode 2"). `Team_AutoSelectLineup_Core`
+  0x141504580 and `Lineup_AssignB` 0x141500EF0 test only mode == 1 (repair), so mode 2 rebuilds like mode 3. In
+  `Lineup_ScoreCandidates` 0x141503610 the criteria list depends on the mode (0x141503854): mode 2 = 1, 3, 0, 2, 4. The score is the
+  sum over that list of weight[mode][c] x value (`Lineup_CriterionWeights` 0x14297E3E0, negative values skipped). Criteria outside
+  the list keep 0xFFFF. The stamina scaling is mode 3 only. Criterion 2/3 (0x1415031D4) is `Player_GetPositionRating(pos, 2)` behind
+  the keeper guards of 6/7. `Lineup_VariantBetter` uses the mode's weight row (mode 2: 1, 3, 3, 1, 1) and breaks the last tie on S in
+  modes 2 and 3. **confirmed** (disassembly, exe bytes).
+- **Port.** `match_day.cpp`: per-mode criteria lists, the full weight tables (rows 0-4 from the exe), criterion 2/3, the mode-2
+  tie, and a `mode` argument on `auto_lineup_slots`. Modes 4-6 throw ("not ported"). `club_plan.cpp`: `build_club_plan` takes the
+  user club's slots from the mode-2 lineup (`ComAgent_ClubPlan_CollectStarters`). Every other club keeps its saved slots. The game
+  kind is taken as 9 (shortcut noted, as elsewhere in scout/).
+- **Acceptance** (`tests/game/user_plan_test`, written before the port in b3/notes.md):
+  - L1: the mode-2 lineup equals leg A's logged table in 40 of 40 slots on 16, 17 and 18 March 2021. **confirmed**.
+  - L2: the plan built from the 16 March dump equals probe 86's captured plan: average 87, all 13 positions, 39 of 39 entries
+    (slot, covered position, flags). **confirmed**.
+  - L3: `scout_step` with that plan reproduces the 18 March Step: generator and return records equal, 0 results. **confirmed**.
+  - Leg A's A3 also passes with the same plan and probe 86's tracked refs (stated substitution; leg A did not capture the table).
+- **Residual: the plan cache.** Built from the 18 March dump itself, one entry differs: player 313's rating at his covered
+  position fell from 77 to 76 on 18 March. The game still used the plan cached before that day (`ComAgent_ClubPlan_Invalidate`
+  0x140F5DA70 rebuilds only when the squad count or the sum of squad ids changes). The cache is runtime state and is not modelled.
+  In the host, plans are rebuilt at each use. Tracked as a residual of B3 and of the agents' TierOf (FINDINGS 2026-11-17).

@@ -1236,6 +1236,8 @@ site	MLSetup_Scouting_BuildSquadMix@region	0x140f321a9	0x140f321a9	66 45 89 04 2
 site	MLSetup_Scouting_BuildSquadMix@age_share	0x140f323af	0x140f323af	41 88 85 57 06 00 00 48 8B 7D C7 48 8B 77 08
 site	MLSetup_Scouting_MarkListedPlayers@set_bit17	0x140f325a4	0x140f325a4	81 88 48 01 00 00 00 00 02 00 F6 C1 50
 site	ContractStation_PostMoveMessage@ret	0x140f556ec	0x140f556ec	48 8B 5C 24 20 48 8B 7C 24 28 48 3B DF
+site	ComAgent_ClubPlan_CollectStarters@kind9_test	0x140f5e195	0x140f5e195	83 F8 09 0F 85 ?? ?? ?? ?? C7 44 24 28 03 00 00 00
+site	ComAgent_ClubPlan_CollectStarters@auto_lineup_mode2	0x140f5e3ba	0x140f5e3ba	E8 ?? ?? ?? ?? 8B 85 B4 0F 00 00 C1 E8 10
 site	Random_ShuffleMsvc@Next	0x140f621e5	0x140f621e5	8B C0 48 3B C6 77 ?? 49 8D 4C 24 FF
 site	PlayerEvent_Roll@Below10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
 site	PlayerEvent_Roll@Param	0x140f628d3	0x140f628d3	02 C3 48 8D 4C 24 28 88 46 1D E8 ?? ?? ?? ??
@@ -1343,6 +1345,7 @@ site	Team_AutoSelectLineup@CopySlots	0x1414ff263	0x1414ff263	88 84 19 20 02 00 0
 site	Lineup_AssignB@Mode1Bench	0x141501143	0x141501143	41 83 7D 04 01 0F 85 ?? ?? ?? ?? 4C 8B 65 E0
 site	Lineup_AssignB@SortStart	0x14150287f	0x14150287f	0F B6 43 08 8B 4D 20 3B C1 76 ?? 2B C1
 site	Lineup_AltPosition	0x141502df0	0x141502df0	83 C1 FE 83 F9 08 77 ?? 48 63 C1 48 8D 15 ?? ?? ?? ?? 8B 8C 82 38 2E 50 01
+site	Lineup_CriterionValue@crit2_3	0x1415031d4	0x1415031d4	45 85 C0 75 ?? 33 D2 48 8B CF E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 33 C9 C7 45 20 00 00 00 00 E8 ?? ?? ?? ?? 8B D0 4C 8D 45 20 48 8B CF E8 ?? ?? ?? ?? 83 7D 20 00 76 ?? 8B 55 30 85 D2 74 ?? 48 8B CF E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 41 B8 02 00 00 00
 site	Lineup_ScoreCandidates@ModeSwitch	0x141503854	0x141503854	8B 56 04 44 8B C2 41 83 E8 02 0F 84 ?? ?? ?? ??
 site	Lineup_ScoreCandidates@Mode3StaminaScale	0x141503a71	0x141503a71	83 7E 04 03 75 ?? 41 0F B6 8E 46 01 00 00
 site	Lineup_ScoreCandidates@ScoreSum	0x141503b5f	0x141503b5f	48 63 46 04 45 0F B7 CC 66 44 89 65 FC

@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include "match/match_day.h"
 
 #include <algorithm>
@@ -13,17 +14,27 @@ using pes::competition::Xorshift128;
 using pes::team::RatingTables;
 
 namespace {
-constexpr int kCrits[6] = {1, 7, 5, 0, 6, 4};                              // mode 3 criteria (0x14297E460)
+// Lineup_ScoreCandidates' criteria list by context mode (0x141503854): modes 1 and 3 use 0x14297E460 then 6, 4; mode 2 uses 0x14297E480
+// then 4. The other modes' lists (4-6) are not ported.
+constexpr int kCrits13[6] = {1, 7, 5, 0, 6, 4};
+constexpr int kCrits2[5] = {1, 3, 0, 2, 4};
+struct CritList { const int* c; int n; };
+CritList crits_of(int mode) {
+  if (mode == 2) return {kCrits2, 5};
+  if (mode == kLineupRepair || mode == kLineupRebuild) return {kCrits13, 6};
+  throw std::invalid_argument("Team_AutoSelectLineup: context mode " + std::to_string(mode) + " not ported");
+}
 constexpr uint8_t kVariantSkips[16][5] = {  // 0x143508930 (file-initialised .data)
     {0, 0, 0, 0, 0}, {0, 0, 0, 0, 1}, {0, 0, 0, 1, 0}, {0, 0, 0, 1, 1}, {0, 0, 1, 0, 0}, {0, 0, 1, 0, 1},
     {0, 0, 1, 1, 0}, {0, 1, 0, 0, 0}, {0, 1, 0, 0, 1}, {0, 1, 0, 1, 0}, {0, 1, 1, 0, 0}, {1, 0, 0, 0, 0},
     {1, 0, 0, 0, 1}, {1, 0, 0, 1, 0}, {1, 0, 1, 0, 0}, {1, 1, 0, 0, 0}};
-// Lineup_VariantWeights 0x14297E438, u8 [mode][5]: reg, flag, S, cond, F (modes 1 and 3; the other modes are not ported).
-constexpr int kVariantWeights[2][5] = {{0, 0, 1, 0, 0}, {3, 5, 2, 3, 1}};
-// Lineup_ScoreCandidates' score weights 0x14297E3E0, u8 [mode][12] indexed by criterion id (0x141503B5F); only criteria 0, 1, 4-7 are
-// in the list. Mode 1: 1, 5, -, -, 1, 1, 1, 1; mode 3: 1, 10, -, -, 1, 1, 1, 1.
-constexpr int kScoreFlagWeight[2] = {5, 10};
-int mode_row(int mode) { return mode == kLineupRepair ? 0 : 1; }
+// Lineup_VariantWeights 0x14297E438, u8 [mode][5]: reg, flag, S, cond, F (exe bytes, rows 0-4).
+constexpr int kVariantWeights[5][5] = {{0, 0, 1, 0, 0}, {0, 0, 1, 0, 0}, {1, 3, 3, 1, 1}, {3, 5, 2, 3, 1}, {5, 7, 1, 10, 1}};
+// Lineup_ScoreCandidates' score weights 0x14297E3E0, u8 [mode][12] indexed by criterion id (exe bytes, rows 0-4); the score sums
+// weight x value over the mode's criteria list (0x141503B5F), skipping negative values.
+constexpr int kScoreWeights[5][12] = {{1, 5, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0}, {1, 5, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0},
+                                      {1, 5, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0}, {1, 10, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0},
+                                      {1, 5, 0, 0, 5, 5, 1, 1, 0, 0, 0, 0}};
 constexpr int kScorerWeights[5] = {20, 10, 5, 2, 1};   // 0x1428E61C8
 constexpr int kAssistWeights[5] = {20, 15, 10, 5, 50};  // 0x1428E61E0
 
@@ -31,11 +42,15 @@ int group(int raw) { return raw >= 1 && raw <= 3 ? 0 : raw >= 4 && raw <= 8 ? 1 
 
 int reg_pos(const SimPlayer& p) { return p.g[0]; }
 
-// Lineup_CriterionValue (0x141502EB0), the criteria mode 3 uses.
+// Lineup_CriterionValue (0x141502EB0), the criteria modes 1-3 use.
 int criterion(int c, const SimPlayer& p, int pos, const RatingTables& t) {
   const int reg = reg_pos(p);
   switch (c) {
     case 1: return p.flag(pos);
+    case 2: case 3:  // 0x1415031D4: the 6/7 guards, then the position rating at condition 2
+      if (pos == 0 && !p.flag(0)) return 1;
+      if (p.flag(0) && pos != 0 && !p.flag(pos)) return 1;
+      return pes::team::position_rating(p.g, t, pos, 2) & 0xff;
     case 4: case 5:
       if (pos == 0 && !p.flag(0)) return 0;
       if (p.flag(0) && pos != 0 && !p.flag(pos)) return 0;
@@ -84,11 +99,11 @@ struct Cand {
 // Lineup_CandidateLess (0x1414FFE80): available first, score descending, then the entry's criteria list with its tolerances. The
 // list is kCrits as Lineup_BuildCandidates writes it; 0x141505410 replaces it before the bench (kBenchCrits, mode 3).
 constexpr int kBenchCrits[6] = {7, 6, 5, 1, 0, 4};  // 0x14297E470 (7, 6, 5, 1), then 0 and 4 (0x141505410, mode 3)
-bool cand_less(const Cand& a, const Cand& b, const int* crits) {
+bool cand_less(const Cand& a, const Cand& b, const int* crits, int n = 6) {
   if (a.avail != b.avail) return a.avail;
   if (a.score != b.score) return a.score > b.score;
   int tol = 0;
-  for (int k = 0; k < 6; ++k) {
+  for (int k = 0; k < n; ++k) {
     const int c = crits[k];
     const int x = a.vals.at(c), y = b.vals.at(c);
     if (x == y) continue;
@@ -103,40 +118,46 @@ bool cand_less(const Cand& a, const Cand& b, const int* crits) {
   return false;
 }
 
-// Lineup_ScoreCandidates (0x141503610) and its sort (Lineup_CandidateLess 0x1414FFE80, MSVC std::sort). Modes 1 and 3 share the criteria
-// list (0x141503854); the stamina scaling runs in mode 3 only (0x141503A71), and the score weight of criterion 1 is the mode's (5 or 10).
+// Lineup_ScoreCandidates (0x141503610) and its sort (Lineup_CandidateLess 0x1414FFE80, MSVC std::sort). The criteria list and score
+// weights are the mode's; criteria outside the list keep the initial 0xFFFF (-1, 0x141503780); the stamina scaling runs in mode 3 only
+// (0x141503A71).
 std::vector<Cand> candidates(const SimTeam& team, int pos, const RatingTables& t, int mode) {
+  const CritList L = crits_of(mode);
   std::vector<Cand> v;
   for (size_t i = 0; i < team.roster.size(); ++i) {
     const SimPlayer& p = team.roster[i];
     Cand e;
     e.i = int(i);
     e.avail = p.available;
-    for (int c : kCrits) {
+    for (int c = 0; c < 12; ++c) e.vals[c] = -1;
+    int score = 0;
+    for (int k = 0; k < L.n; ++k) {
+      const int c = L.c[k];
       int x = criterion(c, p, pos, t);
       if (mode == kLineupRebuild && (c == 2 || c == 3 || c == 6 || c == 7) && p.stamina < 0x50)
         x = int(int64_t((1.0f - (1.0f - float(p.stamina) / 100.0f) * 0.35f) * float(x))) & 0xffff;
-      e.vals[c] = x;
+      e.vals[c] = x & 0xff;  // stored as the low byte (0x141503ACD)
+      score += kScoreWeights[mode][c] * e.vals[c];
     }
-    e.score = kScoreFlagWeight[mode_row(mode)] * e.vals[1] + e.vals[7] + e.vals[5] + e.vals[0] + e.vals[6] + e.vals[4];
+    e.score = int16_t(score);
     v.push_back(e);
   }
-  pes::competition::msvc_sort(v, [](const Cand& a, const Cand& b) { return cand_less(a, b, kCrits); });
+  pes::competition::msvc_sort(v, [&](const Cand& a, const Cand& b) { return cand_less(a, b, L.c, L.n); });
   return v;
 }
 
 using Totals = detail::VariantTotals;
 
-// Lineup_VariantBetter (0x1415041A0): a higher flag count loses, then the mode's weighted sum, then reg; mode 3 alone breaks a remaining
-// tie on S, mode 1 keeps the earlier variant (returns false).
+// Lineup_VariantBetter (0x1415041A0): a higher flag count loses, then the mode's weighted sum, then reg; modes 2 and 3 break a remaining
+// tie on S (0x1415042B4 / 0x1415042BE), mode 1 keeps the earlier variant (returns false).
 bool better_variant(const Totals& a, const Totals& b, int mode) {
-  const int* w = kVariantWeights[mode_row(mode)];
+  const int* w = kVariantWeights[mode];
   const int A = a.F * w[4] + a.reg * w[0] + a.flag * w[1] + a.cond * w[3] + a.S * w[2];
   const int B = b.F * w[4] + b.reg * w[0] + b.flag * w[1] + b.cond * w[3] + b.S * w[2];
   if (a.flag > b.flag) return false;
   if (A != B) return A < B;
   if (a.reg != b.reg) return a.reg < b.reg;
-  return mode == kLineupRebuild && a.S < b.S;
+  return (mode == 2 || mode == kLineupRebuild) && a.S < b.S;
 }
 
 float f32(double x) { return float(x); }
@@ -401,8 +422,10 @@ int lineup_captain(const SimTeam& team, const std::array<int, 40>& slots, int ca
   return best < 0 || size_t(best) >= team.roster.size() ? -1 : best;
 }
 
-std::array<int, 40> auto_lineup_slots(const SimTeam& team, const RatingTables& t, int cap) {
-  return assign_bench(team, t, cap, kLineupRebuild, auto_lineup(team, t), nullptr);
+std::array<int, 40> auto_lineup_slots(const SimTeam& team, const RatingTables& t, int cap, int mode) {
+  std::array<int, 11> none;
+  none.fill(-1);
+  return assign_bench(team, t, cap, mode, auto_lineup(team, t, none, mode), nullptr);
 }
 
 std::array<int, 40> repair_lineup_slots(const SimTeam& team, const RatingTables& t, const std::array<int, 40>& map, int cap) {

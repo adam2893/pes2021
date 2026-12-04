@@ -117,6 +117,11 @@ E) needs N1 to N5 and L1 to L5 passed.
 
 - B10 D2b special-phase gates 1, 2, 18, 19, 20, 21 (unsupported, taken false): their missing inputs and the cumulative effect on user
   players' development over several seasons (`private-reference/b10/notes.md`).
-- B10b: the user club's weekly training growth (ML_UserClub_WeeklyStep -> FUN_141535AE0), not modelled.
+- B10 (D2b user player table, B10b daily training growth, B10c entry lifecycle): **implemented, behavioural, with residuals** (2026-12-04,
+  session 85; not exact, not verified as a whole). Residuals: the entry kind (`MLUser_Training_DefaultKind` fail-closed; new entries
+  take kind 0, about 2 ability points per player over half a season, FINDINGS session 85); mid-season joiners (probe 85); the
+  match term (needs the match engine's result record); unported DailyStep helpers, the kind-10 path and the param-3/4 table sets;
+  growth after creation checked only against the captures held; the manager job-change re-init (`Finance_UserClubSetup`, with
+  the job-change path).
 - D7: player +0xF0 competition registration / discipline list (15 x {reg id, flags}) held in the World with its writers (July path
   `Player_UpdateDerivedState`, moves, cards) before user matches read suspensions and cup-tied eligibility.

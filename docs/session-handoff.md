@@ -279,7 +279,34 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## NEXT SESSION START (written 2026-12-04, after session 84)
+## NEXT SESSION START (written 2026-12-04, session 85)
+
+State: master 00c51bb (pushed by the hook). Baseline C21 unchanged (no code change this session; check_names 0 gaps, 1457 cited).
+private-reference: commits for b10 session 85 and probe85 (local; Gitea at the 03:30 backup).
+
+Session 85 (FINDINGS "2026-12-04 (session 85)" x3, b10/notes.md "session 85"):
+- Finance_UserClubSetup runs only on the manager's job change (SdComponent_HandleMessage 0x140EFAA10, message 0x10C0018 from
+  EventContractListener_ManagerJoins/Moves). It clears the training table and re-inits every squad player. Not in creation up to S0
+  (probe 65b C2/C3). Nothing to port until a job-change path exists.
+- Training kind +0xF8: one gameplay reader (PlayerDev_TrainingAmount) plus five UI readers. Kind 0 is a real kind (25 rows). Forcing
+  kind 0 on probe 81: 26 ability points on 19 players after 30 days, 123 on 49 of 76 players after 180 (kind0_impact.cpp).
+- CPU audit exit 4 = reg 97 self-paired super cup (record 9914, 1 Feb 2022). This is the game's PickPair rule as read (row flag 0,
+  replacement = cup winner into the first place, no re-check). Close it with an oracle run of 0x14135C730 on a crafted state.
+  owner_field_not_current_club grows 1750 -> 4330 (not attributed; guess loans).
+- B10 marked "implemented, behavioural, with residuals" (docs/ml-career-lifecycle-plan.md section 5).
+- **Probe 85 RUNNING** (task pesprobe85, started 2026-12-04; private-reference/probe85/README85.md, acceptance J1-J3 written).
+  The user loads slot 2 (Liverpool 26/6/2022), signs one player, proceeds until he joins + 2 days. Then: st85.ps1. Only after PES
+  and cdb close: copy run85.log, tt85_*.bin, edit85_d*.bin into probe85/out (one file per scp). Then restore85.ps1. Then check J1-J3.
+
+### Next actions, in order
+1. Probe 85: collect, restore, evaluate J1-J3 (training_init on tt85_<n>_in with the logged generator). If J2/J3 hold, wire a join
+   path for future signings (UI/agent) only when one exists; record the timing.
+2. Oracle check of Competition_SuperCup_PickPair for reg 97 (see FINDINGS); then a gate decision (needs the user's approval).
+3. owner_field_not_current_club growth: attribute (loan start/return writers of +0x164) against the game's dumps.
+4. Session 81's next actions 2-4: B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and the Step),
+   process 23 port, S1d.
+
+## Session 84 handoff (kept)
 
 State: master 7823f97 (pushed, verified with ls-remote; merge of s84-creation-training, branch not deleted). Baseline C21 unchanged
 (gates s84ct: metrics, log, state, steps SAME; CPU audit exit 4 as C21). private-reference 3c75390 (local; Gitea at the 03:30 backup).

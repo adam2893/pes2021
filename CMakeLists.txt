@@ -95,6 +95,8 @@ add_test(NAME fixtures COMMAND fixtures_test ${CMAKE_SOURCE_DIR}/tests/behaviour
 # Every address cited in FINDINGS.md has a name or a skip reason (skips with 77 when the db is not built).
 add_test(NAME names_cover_findings COMMAND python3 -I ${CMAKE_SOURCE_DIR}/src/tools/check_names.py ${CMAKE_SOURCE_DIR})
 set_tests_properties(names_cover_findings PROPERTIES SKIP_RETURN_CODE 77)
+# Optional Kuna wrapper: address gate and rejected-output check on synthetic records (no Kuna binary, no exe needed).
+add_test(NAME kuna_dec_selfcheck COMMAND python3 -I ${CMAKE_SOURCE_DIR}/src/tools/kuna_dec.py --self-check)
 # Emulation oracle: allowlisted ordinary relocated bodies run, all other .impdata is refused (skips with 77 without the exe or the venv).
 set(PESRECOMP_PY "/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp/.venv/bin/python" CACHE FILEPATH "pesrecomp venv python (capstone, unicorn)")
 add_test(NAME pesemu_relocated COMMAND sh -c "[ -x \"$0\" ] || exit 77; exec \"$0\" -I \"$1\"" ${PESRECOMP_PY} ${CMAKE_SOURCE_DIR}/tests/tools/pesemu_relocated_test.py)

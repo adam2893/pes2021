@@ -290,7 +290,7 @@ pes::competition::VenueReg venue_reg_of(const World& w, int reg) {
     vr.kind = it->second.kind;
     vr.parent = it->second.w76;
   }
-  vr.resolved_id = regulation_kind_of(w, reg);
+  vr.resolved_id = regulation_parent_or_self(w, reg);
   if (const auto rk = w.reg_words.find(vr.resolved_id); rk != w.reg_words.end()) vr.resolved_kind = rk->second.kind;
   return vr;
 }

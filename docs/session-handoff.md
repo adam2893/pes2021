@@ -36,6 +36,9 @@ State on 2026-12-01 (master 6f63ce1, pushed):
 - **Wired and on by default (C8)**: `MlOptions::objective_cycle`; audit `PES_AUDIT_NO_OBJECTIVES=1` for the C7 behaviour, outcomes `PES_AUDIT_OBJLOG=<file>`. State hash components `objectives` and `management`.
 - **Streaks (C9, 4a3466b):** `World::streaks` from 0x14132E2A0; Judges Lg4..44Wins (26-34), Lg3/6Lose (21-25, static read only), Request NextLgWin (21-34). 0 mismatches over 120 dump pairs of 8 probes (`private-reference/b7/diag_streaks*`).
 - **Not done:** about 95 classes (unsupported, reported); 0x14132E2A0's work after EvaluateMatchTasks; two-leg `team_match_outcome`; type-6 `regulation_complete`; `OwnerObjective_CounterRewrite` (0x140EC2880); news posts and AssignSeason / owner meeting (S1d, B7b).
+- **Pending semantic check (2026-12-04, do when next on owner-objective code):** `OwnerObjective_NextMatch_GetRegulationKind` (0x140ED6CE0)
+  returns `Competition_Regulation_ParentOrSelf` of the next match's regulation, a regulation id, not a kind (FINDINGS "one name for
+  0x141512D00"). Re-read its body, then rename it and `block_kind` in objectives_cycle.cpp if confirmed. Behaviour is already correct.
 
 ## 2a. B7a middle tasks (merged as baseline C12, user approval 2026-12-01)
 

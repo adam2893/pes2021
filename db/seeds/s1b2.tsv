@@ -9,7 +9,7 @@
 0x140ed6860	Object_GetU16At0	probable	no	MOVZX [RCX]
 0x140ed6870	Competition_Standings_GetTeamPosition	probable	no	standings entries stride 0x14 count +0x3c0; entry+4 for team else 0
 0x140ed6960	OwnerObjective_Cond_GetOwnerRatingRank	probable	yes	(team, rating6) pairs sorted by 0x140ed63d0 (direction unread), competition ranking 1,2,2,4 (ties share the group's first position), 0 when absent or empty (pes-skeptic)
-0x140ed6ce0	OwnerObjective_NextMatch_GetRegulationKind	probable	yes	0xffff if u16@8 of obj+0x35960 is 0xffff, else Regulation_KindOf(u16@0xa) (pes-skeptic)
+0x140ed6ce0	OwnerObjective_NextMatch_GetRegulationKind	probable	yes	0xffff if u16@8 of obj+0x35960 is 0xffff, else Competition_Regulation_ParentOrSelf(u16@0xa) (pes-skeptic); PENDING semantic check (2026-12-04): the result is a regulation id (parent or self), not a kind; re-read the body and rename when next working on owner-objective code
 0x140ed6d50	OwnerObjective_Cond_GetTeamRecord	probable	no	EditData_GetTeamRecord(owner+0x48, *team)
 0x140ed6d80	OwnerObjective_Cond_OwnerInCategory2Or3	guess	no	FUN_14151d440 categories 2 or 3 on ctx owner
 0x140ed6dd0	Competition_Country_HasPeriod23Regulation	probable	no	country scan, period 23, bool

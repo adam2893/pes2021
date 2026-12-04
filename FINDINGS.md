@@ -5235,3 +5235,17 @@ What changed: `ml/user_growth.{h,cpp}` (`user_growth_step`, `growth_accumulate`,
   - the log gains the user-growth unsupported lines.
   Details: `private-reference/remediation/b10b_gate_diff.md`. C19's files are kept (`*_c19.*`), and gates.sh defaults to c20.
   Open for the user club: entry creation at signing, and the match term in host runs (no result records without the match engine).
+
+## 2026-12-04: one name for 0x141512D00 (Track B, naming correction)
+- **Conflict:** the seeds named 0x141512D00 twice: `Competition_Regulation_KindOf` (competition1.tsv, probable) and
+  `Competition_Regulation_ParentOrSelf` (b10.tsv, confirmed). Found while generating Kuna name assertions.
+- **Disassembly (confirmed, pe_dis of 0x141512D00 through both returns):** argument `u16* id`. The function scans the regulation table
+  (count at EditData+0x48 -> +0xD0BCF4, ids at +0xC12E9C, stride 0x314). Not found: it returns the id. Found: it takes the row
+  (0x1414BB000) and returns word +0x76 when it is not 0xFFFF, else the row's own id. The result is a regulation id, not a kind.
+- **Correction:** `Competition_Regulation_ParentOrSelf` is kept. The KindOf row is removed and its caller evidence merged.
+  The port `regulation_kind_of` is renamed to `regulation_parent_or_self` (regulation_queries.h/.cpp and its four call sites).
+  It already matched the assembly (`w76 != -1 ? w76 : reg`). Every consumer uses the value as a regulation id (`is_cup`,
+  `reg_period_in`, `competition_slot`, comparisons with ids 1 and 7), so no behaviour changes. Earlier entries that say
+  `Competition_Regulation_KindOf` (for example ScDomestic above) mean this function.
+- Not changed: `OwnerObjective_NextMatch_GetRegulationKind` (0x140ED6CE0) also returns this parent-or-self id despite its name.
+  It is not renamed here, because its body was not re-read in this pass.

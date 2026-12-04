@@ -26,7 +26,7 @@ int first_league_regulation(const World& w, uint32_t team) {
   return -1;
 }
 
-int regulation_kind_of(const World& w, int reg) {
+int regulation_parent_or_self(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   return r && r->w76 != -1 ? r->w76 : reg;
 }

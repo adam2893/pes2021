@@ -22,9 +22,9 @@ bool is_first_league_period(int period);
 // The first regulation in table order whose period is a first-league period and whose live list holds the team handle; -1 if none.
 int first_league_regulation(const World& w, uint32_t team);
 
-// Competition_Regulation_KindOf (0x141512D00): the regulation's parent (+0x76) when it has one, else the id itself (also when the id has
+// Competition_Regulation_ParentOrSelf (0x141512D00): the regulation's parent (+0x76) when it has one, else the id itself (also when the id has
 // no row).
-int regulation_kind_of(const World& w, int reg);
+int regulation_parent_or_self(const World& w, int reg);
 // Competition_Regulation_ListsTeamCompetition (0x141548510): the regulation takes a team competition slot (team +0x2EC): type (+0x84) 1, 5
 // or 6, or id 9, 41, 77 or 104; else not when it has a child regulation (+0x76 parent), nor type 4 with +0x230 == 0. False without a row.
 bool lists_team_competition(const World& w, int reg);

@@ -18,9 +18,9 @@ constexpr int kIds = 89;  // the cycle's loops stop at id 0x58
 // menuutility::OwnerSeasonTaskJudge::DummyJudge, slot 2 0x141863350: xor al, al; ret.
 void judge_dummy(const ObjectiveContext&, JudgeResult& out) { out.fires = false; }
 
-// OwnerObjective_NextMatch_GetRegulationKind (0x140ED6CE0): the kind (Competition_Regulation_KindOf) of the block's regulation; 0xFFFF
+// OwnerObjective_NextMatch_GetRegulationKind (0x140ED6CE0): the parent-or-self regulation (Competition_Regulation_ParentOrSelf) of the block's regulation; 0xFFFF
 // when the block holds no match (u16 +8).
-int block_kind(const ObjectiveContext& c) { return c.match.present ? regulation_kind_of(c.w, c.match.reg) : 0xFFFF; }
+int block_kind(const ObjectiveContext& c) { return c.match.present ? regulation_parent_or_self(c.w, c.match.reg) : 0xFFFF; }
 
 // The super-cup Judges (OwnerEventListTaskJudge): ScDomestic (0x140EDA920) fires for a national super cup (the block's kind is a
 // period-3 regulation), ScUefa (0x140EDA990) for kind 7; both need block +0xC != 1 and take the block's regulation.

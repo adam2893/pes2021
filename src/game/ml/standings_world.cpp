@@ -81,7 +81,7 @@ void update_competition_slots(World& w, const Match& m, SlotUpdateSource src) {
     };
     add(*s);
     s->away_wins = uint8_t(s->away_wins + away_win);
-    const int kind = regulation_kind_of(w, m.reg);
+    const int kind = regulation_parent_or_self(w, m.reg);
     if (kind == m.reg || !lists_team_competition(w, kind)) continue;
     CompetitionSlot* p = competition_slot(t, kind);
     if (!p) continue;

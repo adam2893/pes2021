@@ -281,10 +281,10 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 
 ## NEXT SESSION START (written 2026-12-05, session 87)
 
-State: master 3f67e62 (findings). Branch **s87-process23** (c93f283, 71c5f41, handoff commit) NOT merged: process 23 port + World stored
+State: master 5176745 = merge of s87-process23 (user approved 2026-12-05): process 23 port + World stored
 bytes + ml::record_value. Gates s87p23 = C22 (agents off); ctest 128/128 after 71c5f41. Agents-on audit changes a lot (FINDINGS
-"session 87" second entry): awaiting the user's decision to merge. check_names 0 gaps.
-Next: (1) user decision on the merge; (2) T7: with process 23 live, re-measure the January youth signings (t7/plan_t7d.md);
+"session 87" second entry), accepted. Baseline C22 unchanged. check_names 0 gaps.
+Next: (2) T7: with process 23 live, re-measure the January youth signings (t7/plan_t7d.md);
 (3) fix private-reference/t7/sc23_value.cpp (uses the removed ScoutTables::stored; use World bytes); (4) B3 rest as before.
 
 ## NEXT SESSION START (written 2026-12-04, session 86)

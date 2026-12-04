@@ -5398,3 +5398,6 @@ No draw was added or removed.
 - **Gates s85r97 vs C21:** build 0; ctest 126/126; CPU audit exit 0 (was 4: `record_home_equals_away` gone). The first diverging step
   is 189 (2022-02-01, the reg 97 super cup's day), and the log, metrics and state differ from there on. The idle audit's metrics, log
   and state are the same as `audit5i_c21`. This is a behavioural baseline change (C22 candidate): it needs the user's approval.
+- **All ten rows checked by the oracle** (same spec, double-winner case per row): regs 86, 88, 90, 95 build {champion, league
+  runner-up}; regs 87, 89, 91, 92, 96, 97 build {champion, cup runner-up} (before reg 87's swap, which `Competition_SuperCup_Build`
+  applies). Equal to `season_lists.cpp` after the fix. **confirmed** (oracle on the game's code). No other row was misread.

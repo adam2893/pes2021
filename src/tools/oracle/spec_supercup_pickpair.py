@@ -51,6 +51,13 @@ def run(exe: str, reg: int, answers: dict) -> tuple[str, int, list[int], list]:
     return r.stop, r.rax & 0xFF, pair, asked
 
 
+# Every row of the port's table (season_lists.cpp): reg -> (league, cup); a double winner, all four answers distinct otherwise.
+ROWS = {0x56: (0x11, 0x17), 0x57: (0x13, 0x19), 0x58: (0x14, 0x1A), 0x59: (0x12, 0x18), 0x5A: (0x15, 0x1B), 0x5B: (0x16, 0x1C),
+        0x5C: (0x1E, 0x3B), 0x5F: (0x32, 0x35), 0x60: (0x33, 0x36), 0x61: (0x34, 0x37)}
+for reg, (lg, cp) in ROWS.items():
+    CASES.append(('row %d double' % reg, reg, {(lg, 0xD): H1, (cp, 0): H1, (cp, 1): H2, (lg, 0xE): H3}))
+
+
 def main() -> None:
     for name, reg, ans in CASES:
         stop, ok, pair, asked = run(sys.argv[1], reg, ans)

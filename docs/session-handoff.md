@@ -297,7 +297,7 @@ training), remediation/tlife_gate_diff.md.
    Finance_UserClubSetup; the kind (DefaultKind) stays unsupported (relocated, not allowlisted).
 4. Session 81's next actions 2-4 (B3 audit start from leg A, process 23 port, S1d).
 
-## Session 82 handoff (kept)\n
+## Session 82 handoff (kept)
 
 State: master 95cb1dc (pushed, verified with ls-remote); private-reference 64da359 (committed locally; Gitea at the 03:30 backup).
 Worktree clean except the user's untracked mod folders and Ghidra project churn. Branches b10b-growth / b10b-wire merged and deleted.

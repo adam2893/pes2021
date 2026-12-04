@@ -5401,3 +5401,34 @@ No draw was added or removed.
 - **All ten rows checked by the oracle** (same spec, double-winner case per row): regs 86, 88, 90, 95 build {champion, league
   runner-up}; regs 87, 89, 91, 92, 96, 97 build {champion, cup runner-up} (before reg 87's swap, which `Competition_SuperCup_Build`
   applies). Equal to `season_lists.cpp` after the fix. **confirmed** (oracle on the game's code). No other row was misread.
+
+## 2026-12-04 (session 86): `owner_field_not_current_club` against the game's dumps at the same dates (Track C; dumps; no code change)
+
+- **What the invariant counts.** `tests/game/audit_core.cpp:355`: rostered club players **not on loan** whose PlayerRecord +0x164
+  differs from their current club. Loaned players are excluded, so session 85's guess ("loans leave the field different") cannot be
+  the cause. The name is misleading: +0x164 is `club_at_reset` (seed, **probable** since 2026-11-17: probe 42 shows 0 of 487
+  permanent moves, 238 loans, 159 free signings and 396 returns changing it; 465 of 465 records reset at the 2021 switch get the
+  keeping club). It is not a contractual owner and not the current registration; it goes stale by design.
+- **Game series** (PES_AUDIT_REFS list mode on the game's own dumps, one lineage probe 38 -> 51; log
+  `private-reference/remediation/owner164_game.log`) against **C22** (`audit5_c22.tsv`; `end` = 1 July before the switch, `build`
+  = after it, `oct` = 1 October, `feb` = 5 February):
+
+  | point | game (dump date) | ours C22 | ours - game |
+  |---|---|---|---|
+  | start | 1750 (2021-03-16) | 1750 | 0 |
+  | 2021 pre-switch | 1750 (06-30) | 1750 | 0 |
+  | 2021 post-switch | 1808 (07-01) | 1798 | -10 |
+  | autumn 2021 | 2868 (09-26) | 2886 (10-01) | +18 |
+  | winter 2022 | 3015 (2022-02-21) | 3187 (02-05) | +172 |
+  | 2022 pre-switch | 3017 (06-30) | 3187 | +170 |
+  | 2022 post-switch | 3038 (07-01) | 3175 | +137 |
+  | autumn 2022 | 4073 (09-21) | 4068 (10-01) | -5 |
+  | winter 2023 | 4312 (2023-02-24) | 4299 (02-05) | -13 |
+
+- **Result (probable, dumps).** The growth is the game's own mechanism: its count rises 1750 -> 4312 over the same two years, by
+  about 1,000 per summer window and 150-240 per winter window. Ours tracks it within 18 at five of the eight later points. The one
+  excess is the 2021-22 winter window (+154 over the game's change), carried to the 2022 summer and gone by autumn 2022. It is not a
+  volume effect: club changes in that window are 889 (ours) against about 885 (game, 500 + 385 over 30 Dec -> 21 Feb). Not
+  attributed further (scope stop). Years after February 2023 have no game reference (ours 5,003 / 5,811 / 6,532 in October 2023-25).
+- **Not done:** the static writers of +0x164 were not read (a `[reg+0x164]` store scan is unbounded: the offset is common). The
+  semantics rest on the dumps. Field and invariant unchanged, as the 2026-12-04 review decided.

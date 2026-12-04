@@ -210,6 +210,22 @@ int main() {
         if (const auto it = want.find(p.id30); p.id30 && it != want.end()) { ++n; eq += it->second == p.growth; }
       std::printf("growth words vs probe 65b (TransferSteps entry): %zu of %zu equal\n", eq, n);
       CHECK(n == tw.players.size() && eq == n);
+      // C1 (b10/notes.md "session 84"): the user training table after FUN_1412E2F50: slot keys, accumulators, +0x103/+0x104 and weights
+      // exact; the kind (MLUser_Training_DefaultKind) is not read and only reported
+      auto table_check = [](const char* what, const std::vector<ml::World::TrainingEntry>& got, const std::vector<ml::World::TrainingEntry>& want) {
+        size_t keys = 0, occupied = 0, fields = 0, kinds = 0;
+        for (size_t i = 0; i < want.size() && i < got.size(); ++i) {
+          keys += got[i].ref == want[i].ref;
+          if ((want[i].ref >> 32) == 0) continue;
+          ++occupied;
+          fields += got[i].acc == want[i].acc && got[i].weights == want[i].weights && got[i].b103 == want[i].b103 && got[i].b104 == want[i].b104;
+          kinds += got[i].kind == want[i].kind;
+        }
+        std::printf("training table vs probe 65b %s: %zu of %zu keys equal; %zu occupied, %zu with equal accumulators/weights/+0x103/+0x104, "
+                    "%zu equal kinds (kind not modelled)\n", what, keys, want.size(), occupied, fields, kinds);
+        CHECK(got.size() == want.size() && keys == want.size() && fields == occupied);
+      };
+      table_check("(TransferSteps entry)", cg.training_growth, tw.training);
       // MLSetup_TransferSteps_Run's scouting pass: the generator against probe 65b's log after FUN_140F31E50 (run65b.log boundary 34), and
       // the listing bits and squad mixes against the emulated game's EditData at TransferSteps' end (spec_transfersteps.py, scout_test).
       const bool after = cg.rng.s == std::array<uint32_t, 4>{0x9767AA4Cu, 0x52074700u, 0x5A877F54u, 0x8C19BA6Eu};
@@ -261,6 +277,8 @@ int main() {
                     f.rank_pos, g.has_rank, g.rank_byte, g.rank_pos);
         CHECK(f.fans == g.fans && f.has_rank == g.has_rank && f.rank_byte == g.rank_byte && f.rank_pos == g.rank_pos);
         CHECK(f.season_a == g.season_a && f.season_b == g.season_b);
+        // C2: after the loan returns' leave and join handlers (training_remove / training_init)
+        table_check("(BuildSeason entry)", cs.world.training, bw.training);
       }
     }
   }

@@ -5287,3 +5287,33 @@ every retiree's entry is removed before the picks, a loan-in sent back from the 
   Details: `private-reference/remediation/tlife_gate_diff.md`.
 - **Baseline C21 (user-approved 2026-12-04, merge 9adbe71)** = gates tlife3. C20's files are kept (`*_c20.*`), and gates.sh
   defaults to c21.
+
+## 2026-12-04 (session 84): the audit's zero youth picks, idle-audit coverage, creation training entries (Track B/C)
+
+What changed: the career constructor stores the user training table that `MLSetup_InitGrowthAndTraining` (0x1412E2F50) builds, and
+the loan returns' join and leave handlers now update it. `creation_training_draws` became `creation_training`, which calls the shared
+`training_init` and no longer keeps its own copy of the allocation and draws. `gates.sh` also runs the idle-user five-season audit.
+No draw was added or removed.
+- **Cause of "youth picks 0" in the five-season audit: audit configuration.** The default policy `PES_AUDIT_USER=cpu` clears
+  `Team::user` (`tests/game/audit_core.cpp`), so `youth_path` finds no user team. This is not a simulation defect or an eligibility
+  rule. **confirmed** (code read plus a run). With `PES_AUDIT_USER=idle` on C21 code, all five seasons pass: exit 0, 20 picks at
+  every switch, and no member of the user club without a training entry (`remediation/audit5_idle_s84.log`). The run is
+  deterministic (two runs identical, 61 s). It is now part of `gates.sh`, with reference `audit5i_c21` recorded on C21 code (not a
+  behavioural change).
+- **Probe 65b's training table** (EditData +0x1676324 + 0x493EC): 0 entries at MLSetup_Run entry (82 keys 0xFFFF), 66 after
+  `MLSetup_InitGrowthAndTraining`, and 63 at BuildSeason entry. The loan returns' leave handler `MLUser_OnPlayerLeaves` (0x140F069E0)
+  removed 3 entries. The join handler `MLUser_OnPlayerJoins` (0x140EF3DC0) made no new entry: its joiners already held one, and the
+  S0 generator check shows no extra draws.
+- **Acceptance C1 to C3** (written first, b10/notes.md "session 84"; `construct_world_test`, seed 0x3CE68):
+  - C1: 82 of 82 slot keys and 66 of 66 entries are equal in their 108 accumulators, weights and +0x103/+0x104.
+  - C2: at BuildSeason entry, 82 of 82 keys and 63 of 63 entries are equal.
+  - C3: the generators after the step, after TransferSteps and at S0 are unchanged; `career_growth_unit` checks the evicted slot.
+  - All three are **confirmed**. The kind is equal on 27 of 66 entries; it is still not read (`MLUser_Training_DefaultKind`) and is
+    reported as unsupported.
+- **Gates s84ct** (branch s84-creation-training) against C21: build 0. ctest 125/126: `names_cover_findings` failed because the
+  db was older than the edited ports seed; it passed after `rebuild_names.sh`. The CPU audit exits 4, as C21 does (pre-existing).
+  Metrics, log, state and steps are the same as C21, and the idle audit's metrics, log and state are the same as `audit5i_c21`. So
+  no baseline changes: the audit starts from dumps, and the constructor's new state is checked by C1 and C2.
+- Still open: mid-season joiners during play. The host posts no `MLUser_OnPlayerJoins` for signings, and when the game delivers it
+  within the day is unknown (needs a VM capture). Also open: `Finance_UserClubSetup`'s InitTraining calls. Where that virtual runs
+  relative to S0 is not read, so probe 65b does not settle them. And the entry kind.

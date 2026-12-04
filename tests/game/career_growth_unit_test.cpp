@@ -1,4 +1,4 @@
-// ml::creation_training_draws' table eviction (MLUser_TrainingTable_Allocate, 0x141530880) on a synthetic squad: 80 squad players and 3
+// ml::creation_training's table eviction (MLUser_TrainingTable_Allocate, 0x141530880) on a synthetic squad: 80 squad players and 3
 // loaned out by the user club. The table's 82 entries take the 80 and the first 2 loaned players; the third evicts the first loaned entry
 // (pass B: loaned, loan owner the user team) and draws. A second case with nothing evictable gets no entry and no draw.
 #include <cstdio>
@@ -38,21 +38,24 @@ int main() {
     }
     return w;
   };
+  pes::team::SeasonDevTables dev;  // the 25 ability ids in Player_GetField order 0x0E..0x1F, 0x21..0x27 (goalkeeper ones 0x10, 0x1C-0x1F)
+  for (size_t k = 0; k < dev.ids.size(); ++k) dev.ids[k] = int32_t(k < 18 ? 0x0E + k : 0x21 + (k - 18));
   auto advances = [](size_t n) {
     competition::Xorshift128 r = ml::creation_generator(7);
     for (size_t k = 0; k < n; ++k) r.below(10000);
     return r.s;
   };
   {
-    const auto w = world(80, 3);
+    auto w = world(80, 3);
     auto rng = ml::creation_generator(7);
-    CHECK(ml::creation_training_draws(w, rng) == 1);
+    CHECK(ml::creation_training(w, dev, rng, nullptr) == 1);
     CHECK(rng.s == advances(83 * 28));
+    CHECK(w.training.size() == 82 && (w.training[80].ref & 0xFFFF) == 82 && (w.training[81].ref & 0xFFFF) == 81);  // slot 80 evicted
   }
   {  // 82 squad players and 1 loaned: nothing evictable (pass A: all at the user team; no loaned entry): no entry, no draw
-    const auto w = world(82, 1);
+    auto w = world(82, 1);
     auto rng = ml::creation_generator(7);
-    CHECK(ml::creation_training_draws(w, rng) == 0);
+    CHECK(ml::creation_training(w, dev, rng, nullptr) == 0);
     CHECK(rng.s == advances(82 * 28));
   }
   std::printf(fails ? "FAILED\n" : "career_growth_unit ok\n");

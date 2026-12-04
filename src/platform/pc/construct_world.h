@@ -52,6 +52,7 @@ struct ConstructedWorld {
   pes::ml::FormationReport formations;       // K4
   // the setup's generator after FUN_1412E2F50 (the contract remap, the growth words, the training draws)
   pes::competition::Xorshift128 rng_growth;
+  std::vector<pes::ml::World::TrainingEntry> training_growth;  // the user training table at the same point (before the loan returns)
   // the generator after the constructor's last draw: with the coach given, after the creation BuildSeason (S1); without it, after
   // MLSetup_TransferSteps_Run's scouting pass
   pes::competition::Xorshift128 rng;

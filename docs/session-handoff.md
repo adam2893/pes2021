@@ -303,7 +303,7 @@ Session 85 (FINDINGS "2026-12-04 (session 85)" x3, b10/notes.md "session 85"):
 ### Next actions, in order
 1. Probe 85: collect, restore, evaluate J1-J3 (training_init on tt85_<n>_in with the logged generator). If J2/J3 hold, wire a join
    path for future signings (UI/agent) only when one exists; record the timing.
-2. (done: C22) Recheck the other C29 rows for untracked register stores (sc_table.py printed one "unknown mov").
+2. (done) All ten C29 rows checked by the oracle: equal to the port.
 3. owner_field_not_current_club growth: attribute (loan start/return writers of +0x164) against the game's dumps.
 4. Session 81's next actions 2-4: B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and the Step),
    process 23 port, S1d.

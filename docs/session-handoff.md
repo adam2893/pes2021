@@ -296,8 +296,17 @@ Integration requirement (user, 2026-12-04, from probe 85): the future user-trans
 executed (TransferManager_RunDueDeals inside the daily components step, same day, same generator position), not at the join record's
 nominal date.
 
+Later in session 86 (FINDINGS "session 86" entries for B3, mode 2, toolchain):
+- B3 leg A: A2 (CallerB schedule) confirmed; A3 failed until probe 86 (leg A's save again with the Step instrumentation) showed the
+  cause: in kind 9 the user club's plan is built from a Team_AutoSelectLineup mode-2 lineup (ComAgent_ClubPlan_CollectStarters).
+  Mode 2 ported (match_day.cpp), build_club_plan uses it for the user club; tests/game/user_plan_test (L1-L3) passes. Merged 5c9a32a;
+  gates s86m2 = C22 (audit and idle audit SAME), no baseline change. Residual: the game's plan cache (rebuilt on squad change only).
+- Toolchain: Ghidra 12.2 + JDK 25 + pyghidra 3.2.0 (user decision). af29bf7. Ghidra project upgraded; names 0 gaps.
+- B3 remaining: A1 (D080 port: rating array +0xE8 from the mode-2 XI; lineup now available), BA30/B8A0/gate ports, then wiring
+  (World::scout, save, hash, CallerB) = baseline change. Probe 86 also holds the tracked-table refs (C8 lines).
+
 ### Next actions, in order
-1. B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and the Step).
+1. B3 continued: A1 (D080 on the mode-2 lineup vs leg A's E8 arrays), then the CallerB helpers and wiring (acceptance first).
 2. Process 23 port (PlayerSearch_SaleObject_Score 0x140F56320) against the SC oracle.
 3. T7 reassessment under the approved roadmap.
 4. Optional: replay probe 85's 20 day-181 youth INITs (second live sample of E1).

@@ -292,6 +292,17 @@ Next, in order:
 2. T7 January: free signings 35 vs game 72 (permanent 211 vs 244 after the value fix); continue plan_t7d.md (process 10/12 youth gate).
 3. B3: BA30 (FUN_140F1BA30, 396 lines, b3/dec2), Step mode 1, wiring CallerB with the gate (scene_active and +0x1789488, which the
    World must load: b3/notes.md "session 87"), B8A0 (read), World::scout save + hash = baseline change. Plan cache: explicit residual.
+User guidance for these items (2026-12-05, after session 87):
+- Exit 4: establish the game's capacity check and deal-execution semantics first (TransferManager_ExecuteDeal_Mode0, the deal message
+  path, a queued-deal count in the offer check). Do not suppress the invariant or repair orphans afterwards. The game may avoid the
+  overflow upstream rather than reject at execution: read first, then set what the regression test asserts. Regression test: several
+  accepted offers into a nearly full squad; a refused or avoided deal leaves the player at his original club with his state intact.
+  Acceptance: the agents-on audit exits 0 with no new invariant failure; a failure that appears once the cap is fixed is reported with
+  its cause (agents-on is still a research mode), not hidden.
+- T7 January: use the game's selection and execution logic; compare the same age band (15-19) on both sides (session 87 compared our
+  under-18 count with the game's 15-19); no probabilities fitted to aggregate counts; remaining discrepancies documented.
+- B3: daily integration, persistence and verification; load +0x1789488 from EditData (no hardcoded value); the plan cache stays a
+  documented residual unless evidence shows player-facing consequences.
 Done in session 87 (later): CMake timeout loop last (129/129 bounded); sc23_value repaired; C23 (state component player_stored_bytes).
 
 ## NEXT SESSION START (written 2026-12-04, session 86)

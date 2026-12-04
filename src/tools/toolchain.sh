@@ -22,6 +22,10 @@ echo "| python (pesrecomp venv) | $("$PY" -c 'import platform;print(platform.pyt
 echo "| capstone | $("$PY" -c 'import capstone;print(capstone.__version__)') |"
 echo "| pyghidra | $("$PY" -c 'import importlib.metadata as m;print(m.version("pyghidra"))') |"
 echo "| Ghidra | $(awk -F= '/application.version/{print $2}' "$GHIDRA/Ghidra/application.properties") |"
-echo "| Java (Ghidra) | $(java -version 2>&1 | head -1 | sed 's/.*"\(.*\)".*/\1/') |"
+# The JDK Ghidra uses is the one LaunchSupport saved for this Ghidra version (java_home.save), else the java on PATH.
+GV=$(awk -F= '/application.version/{print $2}' "$GHIDRA/Ghidra/application.properties")
+GJ=$(cat "$HOME/Library/ghidra/ghidra_${GV}_PUBLIC/java_home.save" 2>/dev/null)
+JAVA=java; [ -n "$GJ" ] && [ -x "$GJ/bin/java" ] && JAVA="$GJ/bin/java"
+echo "| Java (Ghidra) | $("$JAVA" -version 2>&1 | head -1 | sed 's/.*"\(.*\)".*/\1/') |"
 echo "| pesrecomp git | $(git -C "$PESRECOMP" rev-parse --short HEAD 2>/dev/null || echo 'not a git repo') |"
 echo "| iOS SDL (FetchContent tag) | release-3.4.18 (CMakeLists.txt) |"

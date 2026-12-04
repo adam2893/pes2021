@@ -5508,3 +5508,17 @@ No draw was added or removed.
   position fell from 77 to 76 on 18 March. The game still used the plan cached before that day (`ComAgent_ClubPlan_Invalidate`
   0x140F5DA70 rebuilds only when the squad count or the sum of squad ids changes). The cache is runtime state and is not modelled.
   In the host, plans are rebuilt at each use. Tracked as a residual of B3 and of the agents' TierOf (FINDINGS 2026-11-17).
+
+## 2026-12-04 (session 86): toolchain moved to Ghidra 12.2 (user decision 2026-12-04)
+
+- **What changed.** Ghidra 12.1.2 -> 12.2 (Homebrew; the old install kept as `/Applications/Ghidra-12.1.2.bak`), its JDK 21 -> 25.0.5.1
+  (Homebrew openjdk@25, saved for Ghidra by LaunchSupport), pyghidra 3.1.0 -> 3.2.0 (the wheel Ghidra 12.2 ships, installed offline in
+  pesrecomp's venv). TOOLCHAIN.md regenerated; `toolchain.sh` now reports the JDK Ghidra actually uses (its `java_home.save`).
+  The naming copy `private-reference/pc/ghidra-project` was opened and upgraded by 12.2; the 12.1.2 copy is in the Gitea backup.
+- **Names.** `rebuild_names.sh` on 12.2: 1,423 functions, 24 bodies, 241 labels, 189 sites applied, 0 failures; check_names 0 gaps.
+- **Decompile differences** (`private-reference/b3/dec2_g122/compare.txt`; six scout functions decompiled by 12.1.2 on 2026-12-04 and
+  again by 12.2): function bounds and disassembly identical for all six. The C differs in variable numbering and in control-flow
+  structuring (comma expressions inside conditions become explicit if / else if / else chains, e.g. `FUN_140F1B8A0`'s month-length
+  test). Normalised similarity (identifiers and constants masked) 0.81 to 1.00. The one function read in full (B8A0) is
+  semantically the same. Earlier decompile files under `private-reference/` stay 12.1.2 output; reads made from them are not
+  invalidated by the upgrade, but line numbers cited from them refer to the 12.1.2 text.

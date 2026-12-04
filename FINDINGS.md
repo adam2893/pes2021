@@ -5361,3 +5361,27 @@ No draw was added or removed.
   youth picks, where probe 48's 20 picks hold the game's own kinds) is left at kind 0 and reported unsupported. The drift is small but cumulative and is a B10 residual. No kind is derived from captures (style-key
   correlation is not evidence); the fix needs the body of `MLUser_Training_DefaultKind`, which stays fail-closed until
   `classify_relocated.py` lists it.
+
+## 2026-12-04 (session 85): the CPU audit's exit 4, attributed (Track C acceptance, read + one diagnostic run; no code change)
+
+- **What fails.** Exit 4 is one structural invariant: `record_home_equals_away` = 1 from the February 2022 checkpoint on (C21 log
+  `audit5_c21.log`). A one-off diagnostic print (reverted; output `private-reference/remediation/s85/audit_diag.raw`) names it:
+  record 9914, reg 97, round 0x35, dated 1 February 2022, team 0x2A280D0 against itself, simulated 1-1. Nothing else is structural.
+- **Cause in the host.** `season_lists.cpp` (super cups) applies `Competition_SuperCup_SourceRegulations`' row for reg 97 (league
+  0x34, cup 0x37): when the league champion also won the cup, the replacement (cup 0x37, position 0) goes into the first place, so
+  the list is {cup winner, cup winner}. That is the literal table.
+- **The game, as read, does the same.** `Competition_SuperCup_PickPair` 0x14135C730 writes the replacement into the first place (row
+  flag 0) and returns without a second duplicate check; `Competition_SuperCup_Build` 0x14135C400 adds only reg 87's swap. The
+  rebuilt row is `00340061 ... 00000037 00000000 00000037 00000000 00000000` (`b5/c29/sc_table.py`). **probable** (decompile +
+  instruction-level table). So the audit's self-paired super cup is the game's rule on an input no capture has (a club winning both
+  league 52 and cup 55); the invariant's "0 in the game's dumps" does not exclude it.
+- **Not changed:** the invariant and the baseline stay as they are (no expectation changed to fit). To close it, run the emulation
+  oracle on `Competition_SuperCup_PickPair` with a state where reg 52's position 0xD equals reg 55's position 0 (ordinary function;
+  inputs from an audit-world dump), or capture a game season where that double happens. If the oracle agrees, the invariant gets a
+  documented reg-97 exception (user approval: it changes a gate), otherwise the table row is misread and the port is fixed.
+- **Non-structural exceedances in the same run** (reported, not exit causes):
+  - `owner_field_not_current_club`: 1750 at start (the game's own dump), 1798 after the first build, then 2886 / 3187 / 4078 /
+    4330 at later checkpoints (the C21 log). It grows every season. Not attributed yet; guess: loans and loan returns leave the
+    owner field (+0x164) different from the current club more often than the game. Tracked with the idle-audit items of the
+    2026-12-01 decision.
+  - `club_roster_below_18`: 1 club at the first build (2021-07-01), not after.

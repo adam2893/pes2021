@@ -290,14 +290,22 @@ Session 84 (FINDINGS "2026-12-04 (session 84)", b10/notes.md "session 84"):
 - creation_training (career_growth.cpp) stores the creation entries through training_init; the loan returns' leave/join handlers
   remove / init entries (construct_world.cpp). Probe 65b C1 (66/66 entries) and C2 (63/63) exact; generators unchanged.
 
-### Next actions, in order
-1. Remaining training-lifecycle items (no guessing):
-   - Mid-season joiners (MLUser_OnPlayerJoins 0x140EF3DC0 -> InitTraining(ref, 0) with draws): the host posts no join message for
-     user-club signings; the delivery point within the day is unknown -> needs a VM capture (user at the VM). Do not guess the timing.
-   - Finance_UserClubSetup 0x140EF9580 (virtual): read where it runs relative to S0 before porting its InitTraining calls.
-   - DefaultKind: consumer analysis only (who reads +0xF8); no reconstruction from captured kinds.
-   - Entry growth after creation: verification against a capture, not implementation.
-2. Then the approved roadmap: session 81's next actions 2-4 (B3 audit start from leg A, process 23 port, S1d).
+### Next actions, in order (reviewed with the user 2026-12-04)
+1. Finance_UserClubSetup 0x140EF9580 (virtual): read where it runs relative to S0 first; port its InitTraining calls only if the read
+   settles it, else leave it open and say so.
+2. DefaultKind: consumer analysis only (who reads +0xF8; training_amount uses the entry's kind when called with 0x1E). Measure the
+   impact offline on probe 81/48 days: how far a new entry left at kind 0 grows differently. Kind stays unsupported; no fitting from
+   observed kinds (style-key correlation is not evidence).
+3. Mid-season joiners: stage a small VM capture and start it (user is usually at the VM; do not block other work while waiting). One
+   signing day: breakpoint log of MLUser_OnPlayerJoins 0x140EF3DC0 and MLUser_Player_InitTraining 0x1415305F0 timing within the day,
+   the generator at each draw, training table before/after. Note: in the host nobody signs for the user club mid-season (idle audit
+   joiners are loan returns that already hold entries), so this serves the future UI/agent signing path.
+4. CPU audit exit 4 (pre-existing, also C21): mandatory acceptance work, tracked. List the failing invariants and counts, attribute
+   each, file it. Does not block B10.
+5. Mark B10 "implemented, behavioural, with residuals" (not exact/verified). Residuals: entry kind, mid-season joiners, match term
+   (no match engine), unported DailyStep helpers / kind-10 / param 3-4 sets, growth after creation verified only against captures held.
+6. Session 81's next actions 2-4 as written there: B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and
+   the Step), process 23 port, S1d. Not a wider "scouting integration".
 Branches b10c-training-life and s84-creation-training are merged; leave them if deletion is blocked.
 
 ## Session 83 handoff (kept)

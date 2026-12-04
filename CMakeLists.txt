@@ -606,15 +606,6 @@ target_link_libraries(original_lineup_test PRIVATE pes_game pes_engine)
 add_test(NAME original_lineup COMMAND original_lineup_test)
 set_tests_properties(original_lineup PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
 
-# Bounded execution (2026-11-28: a hung test once ran for 9 hours): every test without its own TIMEOUT gets 1800 s, so a hang fails instead
-# of blocking ctest and the gates.
-get_property(_pes_tests DIRECTORY PROPERTY TESTS)
-foreach(_t IN LISTS _pes_tests)
-  get_test_property(${_t} TIMEOUT _to)
-  if(NOT _to)
-    set_tests_properties(${_t} PROPERTIES TIMEOUT 1800)
-  endif()
-endforeach()
 add_executable(user_training_test tests/game/user_training_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
 target_include_directories(user_training_test PRIVATE src/platform)
 target_link_libraries(user_training_test PRIVATE pes_game pes_engine)
@@ -652,3 +643,14 @@ add_executable(user_growth_unit_test tests/game/user_growth_unit_test.cpp)
 target_link_libraries(user_growth_unit_test PRIVATE pes_game pes_engine)
 add_test(NAME user_growth_unit COMMAND user_growth_unit_test)
 set_tests_properties(user_growth_unit PROPERTIES LABELS game)
+
+# Bounded execution (2026-11-28: a hung test once ran for 9 hours): every test without its own TIMEOUT gets 1800 s (kept last: it
+# only sees the tests declared above it), so a hang fails instead
+# of blocking ctest and the gates.
+get_property(_pes_tests DIRECTORY PROPERTY TESTS)
+foreach(_t IN LISTS _pes_tests)
+  get_test_property(${_t} TIMEOUT _to)
+  if(NOT _to)
+    set_tests_properties(${_t} PROPERTIES TIMEOUT 1800)
+  endif()
+endforeach()

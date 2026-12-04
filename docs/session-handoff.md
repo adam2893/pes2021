@@ -279,7 +279,28 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## NEXT SESSION START (written 2026-12-04, after session 83)
+## NEXT SESSION START (written 2026-12-04, after session 84)
+
+State: master 7823f97 (pushed, verified with ls-remote; merge of s84-creation-training, branch not deleted). Baseline C21 unchanged
+(gates s84ct: metrics, log, state, steps SAME; CPU audit exit 4 as C21). private-reference 3c75390 (local; Gitea at the 03:30 backup).
+gates.sh now also runs the idle-user audit (reference audit5i_c21, 61 s, deterministic). check_names 0 gaps.
+
+Session 84 (FINDINGS "2026-12-04 (session 84)", b10/notes.md "session 84"):
+- The audit's 0 youth picks = audit configuration (PES_AUDIT_USER=cpu clears Team::user). Idle audit: 20 picks per switch, exit 0.
+- creation_training (career_growth.cpp) stores the creation entries through training_init; the loan returns' leave/join handlers
+  remove / init entries (construct_world.cpp). Probe 65b C1 (66/66 entries) and C2 (63/63) exact; generators unchanged.
+
+### Next actions, in order
+1. Remaining training-lifecycle items (no guessing):
+   - Mid-season joiners (MLUser_OnPlayerJoins 0x140EF3DC0 -> InitTraining(ref, 0) with draws): the host posts no join message for
+     user-club signings; the delivery point within the day is unknown -> needs a VM capture (user at the VM). Do not guess the timing.
+   - Finance_UserClubSetup 0x140EF9580 (virtual): read where it runs relative to S0 before porting its InitTraining calls.
+   - DefaultKind: consumer analysis only (who reads +0xF8); no reconstruction from captured kinds.
+   - Entry growth after creation: verification against a capture, not implementation.
+2. Then the approved roadmap: session 81's next actions 2-4 (B3 audit start from leg A, process 23 port, S1d).
+Branches b10c-training-life and s84-creation-training are merged; leave them if deletion is blocked.
+
+## Session 83 handoff (kept)
 
 State: master 018f993 (pushed, verified with ls-remote; merge 9adbe71 of b10c-training-life). **Baseline C21** (user-approved
 2026-12-04) = gates tlife3; C20 files kept (`*_c20.*`); gates.sh defaults to c21. check_names 0 gaps (1444 cited).

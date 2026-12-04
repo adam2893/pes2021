@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "competition/club_ranking.h"
+#include "match/match_day.h"
 #include "team/rating.h"
 
 namespace pes::scout {
@@ -40,14 +41,25 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
   ClubPlan p;
   p.team = tm.handle;
   p.low.fill(0x6D);
+  // ComAgent_ClubPlan_CollectStarters (0x140F5E120, test 0x140F5E195): in game kind 9 the user's club is planned from a copy of the team
+  // whose lineup Team_AutoSelectLineup rebuilds in context mode 2 (0x140F5E3BA, match 0xFFFF, cap 0x17), not from the saved formation
+  // (probe 86: the captured plan's slots equal that lineup). Every other club keeps its saved slots.
+  // shortcut: the game kind is taken to be the Master League's (9), as elsewhere in scout/; revisit for other kinds.
+  std::array<int, 40> slot_of_roster;
+  slot_of_roster.fill(-1);
+  if (tm.user && !tm.roster.empty()) {
+    const auto s = pes::match::auto_lineup_slots(ml::sim_team(w, tm), t.rating, 0x17, 2);
+    for (size_t k = 0; k < 40; ++k) if (s[k] >= 0 && s[k] < 40 && slot_of_roster[size_t(s[k])] < 0) slot_of_roster[size_t(s[k])] = int(k);
+  } else {
+    for (size_t k = 0; k < 40; ++k) if (tm.slots[k] < 40 && slot_of_roster[tm.slots[k]] < 0) slot_of_roster[tm.slots[k]] = int(k);
+  }
   // ComAgent_ClubPlan_BuildSquad: every squad ref inside the count (the roster), its first formation slot, ratings and fields.
   for (size_t k = 0; k < tm.roster.size(); ++k) {
     const uint32_t idx = tm.roster[k];
     if (idx >= w.players.size()) continue;
     PlanEntry e;
     e.player = idx;
-    if (k < 40)
-      for (size_t s = 0; s < 40; ++s) if (tm.slots[s] == k) { e.slot = uint8_t(s); break; }
+    if (k < 40 && slot_of_roster[k] >= 0) e.slot = uint8_t(slot_of_roster[k]);
     const auto g = getters_of(w, idx);
     e.rating = uint8_t(pes::team::position_rating(g, t.rating, 0xD, 2));
     e.reg_pos = g[0];
@@ -59,7 +71,7 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
   p.tier = uint8_t(ranking_byte(w, tm.handle));
   // ComAgent_ClubPlan_CountFormationPositions: the formation's 11 positions.
   for (uint8_t pos : tm.pos) if (pos < 13) ++p.starters_at[pos];
-  // FUN_140F5E120 (outside the kind-9 special team, which the setup's callers never plan): the starters are the entries with a slot < 11.
+  // ComAgent_ClubPlan_CollectStarters: the starters are the entries with a slot < 11 (for the user's club, of the mode 2 lineup above).
   // ComAgent_ClubPlan_BuildRatings: the lowest starter rating per slot position and the starters' average.
   uint32_t sum = 0, count = 0;
   for (const PlanEntry& e : p.squad) {

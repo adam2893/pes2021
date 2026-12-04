@@ -5537,3 +5537,31 @@ No draw was added or removed.
   exact on that capture; with D080 matching, its read moves to confirmed for the XI branch.
 - **B3 remaining:** FUN_140F1BA30 (stale-slot sweep; leg A: changed nothing on three days), FUN_140F1B8A0 (EditData +0x1674D94),
   the gate (ComAgent_DailyWorkGate 0x141571900), then wiring CallerB into the day (World::scout, save, hash) = a baseline change.
+
+## 2026-12-05 (session 87): process 23's score map: writer, refresh timing, stored bytes (Track B; static + capture replay; no game code changed)
+
+- **Writer (read, decompile):** `FUN_140F59360` (named `PlayerSearch_SaleObject_FillValues`) walks every player record of EditData
+  (count +0xD0BCE8, 0x17C bytes each, ref at +0x2C) and sets `map[ref] = Finance_Player_Value(ref, 0)` in the map at +0x78 of the
+  sale object's sub-object +0x148 (the slot `PlayerSearch_SaleObject_Score` reads first is +0x140, then +0x148). **confirmed** (decompile:
+  the only store into the node value +0x24 besides the insert path).
+- **When:** two callers. `FUN_140EEAC50` (ML setup, from `Competition_MLSetup_Run`; it also creates the singleton 0x1436FCD78 through
+  `FUN_140F558C0`) and `FUN_140F68760`, called from `ML_DayStep_Outer` (0x1413007D0) right after the loop over
+  `MLSeason_RunSwitchEvents`, inside the block gated only by byte +4 of the step's context == 0 (`FUN_1415879F0`), not by a date. So the
+  map is refilled at the end of every day step, after that day's switch events. **probable** (decompile; the +4 byte's meaning is unread).
+- **Capture check (probe 81 leg B SC lines, `t7/sc23_value.cpp`, mode `switch`):** scores against our summer switch applied to the
+  29 June dump (fixed generator): day 181 18 of 30, day 183 109 of 144, day 190 88 of 117, day 200 193 of 269 equal to
+  Finance_Player_Value; against the unswitched dump 14, 75, 64, 139. Every miss in the switch mode (12, 35, 76) is a player whose
+  getters our development (non-game draws) changed; none from a club change, none unexplained. On day 181 the two hits that only
+  the unswitched dump gives are players our development changed. Only 4 refs are scored on two days, 3 with different scores (refill
+  between days). So the scores are the values after the 1 July switch. **probable -> confirmed** for "score = Finance_Player_Value(ref, 0)
+  of the record" (decompile + 100 % of misses attributed); the timing stays **probable**.
+- **Process 23 and 1 July:** our `passed(3, d)` is strict, so process 23 first runs in the 2 July pass, after our switch: same order as
+  the capture. The SC lines labelled day 181 are logged between the 1 July and 2 July DAY lines; their exact frame is not resolved.
+- **Stored bytes (+0x178 age, +0x179 rating):** Finance_Player_Value scales +0x174 by the change since these bytes. In the 29 June 2022
+  dump they are the **creation** values (age = current - 2 on 17,288 of 17,289 records; rating equal on 2,467), i.e. persistent record
+  fields, not set at load. Using current age / rating instead (what `club_pass.cpp`'s `player_value` does as a shortcut) drops the
+  exact scores to 67 of 144 (day 183) and 75 of 269 (day 200). The World does not hold them today. **confirmed** (dumps).
+- **Port scope (next):** World `Player` gains the two bytes (loader, creation = `Player_LoadDerivedFields`, world save; not hashed,
+  like `stored_value`); one shared player-value helper replaces the two copies (club pass, scout step); process 23 computes the values
+  once at the pass start (deals are executed at the pass end, so this equals the game's end-of-step refill); empty candidate list
+  (the game pushes `SquadRef_Invalid`, consumer unread) fails closed. Baseline change: needs approval.

@@ -7,3 +7,8 @@
 0x140f56320	PlayerSearch_SaleObject_Score	probable	no	(object, squad entry): picks the object at +0x140, else +0x148, else +0xA0, then its map at +0x78: map.at(ref) (0x140F59F40), returns the int value
 0x140f59f40	PlayerRefMap_At	probable	no	std::map lookup keyed (u16 index, u32 id) returning the value at node +0x24; a missing key throws (0x140F59FB5: the out_of_range call)
 0x140fb59b0	PlayerSearch_Process_PushSale	probable	no	(process +0x1A8 list, entry {ref, loan byte, process byte +0x1D8}): appends a sale entry; called by the sale quota processes (33F0, 4790, 4950) (disassembly 0x140FB4903)
+0x140f59360	PlayerSearch_SaleObject_FillValues	confirmed	no	(sale object): for every EditData player record (count +0xD0BCE8, 0x17C each, ref +0x2C) map[ref] = Finance_Player_Value(ref, 0) in the map at +0x78 of sub-object +0x148 (decompile 2026-12-05)
+0x140f68760	PlayerSearch_SaleObject_DailyRefresh	probable	no	from ML_DayStep_Outer after MLSeason_RunSwitchEvents: broadcast slot 8, PlayerSearch_SaleObject_FillValues, FUN_140F59140, broadcast slot 18 (decompile 2026-12-05)
+0x140eeac50	ComAgent_MLSetup_CreateObjects	guess	no	from Competition_MLSetup_Run: creates the agent singletons (FUN_140F558C0 etc.), fills the sale object's values (FUN_140F59360), kind 9 / 10 tracker objects (decompile 2026-12-05, partly read)
+0x140f558c0	PlayerSearch_SaleObject_Create	probable	no	allocates 0x168 bytes (FUN_140F50CC0) into PlayerSearch_SaleObject_Singleton when null and registers it (decompile 2026-12-05)
+0x1415879f0	MLStepContext_Flag4	guess	no	returns byte +4 of *param; gates part of ML_DayStep_Outer, incl. the switch events and the sale-object refresh (meaning unread, 2026-12-05)

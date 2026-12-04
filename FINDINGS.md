@@ -5196,3 +5196,33 @@ already stamps `duty_from` (EditData +0x1789474) on a status-2 stop. Tests `mess
   `messages` component (and `all`) on 19 state rows; metrics, log and steps are equal. Cause: the stop purge clears the
   non-kept records on status-2 stops. C18's files stay in private-reference/remediation (`*_c18.*`); gates.sh now defaults
   to c19. Still outstanding and not inferred from the stop purge: the event-0x19 (season-end) keep purge and 0x1B's own removal.
+
+## 2026-12-04 (session 82): B10b, the user club's daily training growth (Track B/C, branch b10b-growth)
+
+What changed: `ml/user_growth.{h,cpp}` (`user_growth_step`, `growth_accumulate`, `in_user_club`, the three factor functions);
+`World::TrainingEntry::acc` (the 108 int16 accumulators at entry +0x16); `Match::result` (the per-match result record of the
+2026-12-04 decision, loaded from recorded match records); `MlTables::user_growth` (exe tables); save version 8. Not yet called by
+`run_day` (integration is a separate, baseline-changing step). Tests `user_growth_unit`, `user_growth_probe`.
+- `ML_UserClub_DailyStep` (0x1412E3500, renamed from WeeklyStep) runs once per day with days = 1. For each record that
+  `Player_IsInUserClub` (0x1412DC6C0) accepts, in record order, it calls `MLUser_TrainingGrowth_Player` (0x141535AE0) with a fifth
+  stack argument 0x1E (the training kind). It then calls `PlayerDev_AddProgress(rec, 2)` when position rating 0xD rose.
+  **confirmed** (probe 81 leg B log; disassembly for the fifth argument).
+- Per ability of `MLUser_TrainingAbilityList` (25 + 3 ids), the growth sums over chunks of days:
+  - an age term: (coefficient - t0) x a / 365 x 0.9. The coefficient comes from MLSeason_DevCoefficients at the age column.
+  - a training term: amount x t1 / 100 x a / 365 x (1 + teammate factor) x 0.8. It is 0 when record +0x148 is set.
+  - a match term: t2 x minutes factor x rating / 6 x amount / 100 x a / league rounds x rating factor x squad match factor.
+    It applies only in the first chunk, and only when the player has an entry in today's user match and the club has a league.
+  The sum is multiplied by 10 and truncated. `MLUser_TrainingTable_Accumulate` (0x1412DB3A0) adds it to the entry's int16 at
+  +0x16 + 2 id, and the ability moves by the carry over 10,000. Band, a (growth-word factor), tables and bounds are in the notes.
+  **probable** (static read). The port is exact on the captures below.
+- On all four probe-81 dump pairs (days 176-179, two of them user-match days), `user_growth_step` from the in-dump gives the
+  out-dump's 28 accumulators of every table entry and the 28 abilities of every member, exactly: 2,128 of 2,128 each, 0 issues.
+  The member set equals the logged GROW_IN refs (76 of 76), and progress (+0x155) is equal. **confirmed** (`user_growth_probe`).
+- A player with no table entry still grows: the sum goes into a zeroed temporary, so the ability moves only when one call's sum
+  reaches 10,000. **probable** (decompile of 0x1415358D0; no such member in probe 81).
+- Not ported, and reported if reached: the kind-10 path and the param-3 / param-4 table sets. Also not ported: the other helpers in
+  the daily step's loop (`FUN_1415315C0`, `FUN_1412E0540`, `FUN_1412E1590`, `FUN_1412DC210`). In probe 81 they changed no
+  accumulator and no ability. `Player_IsInUserClub` omits the kind-10 key and `FUN_140B388C0` (Master League only).
+- The host's match paths do not fill `Match::result`; no ratings exist without the match engine. On a user-match day without a
+  record, the match term stays off and an issue is reported. **Track C**: this moves the host's user-club development closer to
+  the game. The match term waits for the match engine.

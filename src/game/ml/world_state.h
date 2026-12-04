@@ -28,7 +28,8 @@ namespace world_state {
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
 static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
-static_assert(sizeof(pes::ml::Match) == 144, "Match changed: serialise the new field in put(Match) and update this size");
+// B10b: Match::result / has_result (the per-match result record) are loaded record data with no host writer yet, deliberately not serialised.
+static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 static_assert(sizeof(pes::ml::World) == 5952, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");

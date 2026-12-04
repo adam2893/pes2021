@@ -1,0 +1,8 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x141535ae0	reimplemented	exact	src/game/ml/user_growth.cpp grow_player	game kind 9, (rec, &days, 0, 0, 0x1E): probe 81 pairs 1-4 (days 176-179, two match days) 2,128 of 2,128 accumulators and abilities each (tests/game/user_growth_probe_test.cpp); kind 10 and param 3 / 4 paths not ported
+0x1415358d0	reimplemented	exact	src/game/ml/user_growth.cpp grow_player	the bounds and the apply; same evidence
+0x1412db3a0	reimplemented	exact	src/game/ml/user_growth.cpp growth_accumulate	all three id ranges (static read); the 14..59 range checked on probe 81
+0x14153c6b0	reimplemented	exact	src/game/ml/user_growth.cpp growth_teammate_factor	probe 81 pairs 1-4
+0x141538430	reimplemented	exact	src/game/ml/user_growth.cpp growth_rating_factor	probe 81 pairs 2 and 4
+0x141538720	reimplemented	exact	src/game/ml/user_growth.cpp growth_squad_match_factor	probe 81 pairs 2 and 4
+0x1412dc6c0	reimplemented	behavioural	src/game/ml/user_growth.cpp in_user_club	Master League only: the kind-10 key (+0x1819540) and FUN_140B388C0 not read; members equal the GROW_IN refs on 4 of 4 days

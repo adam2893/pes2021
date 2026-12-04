@@ -20,7 +20,7 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 static_assert(sizeof(Player) == 120, "Player changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Team) == 512, "Team changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(TeamSearchFields) == 80, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(Match) == 144, "Match changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: save the new field and raise kWorldSaveVersion");
@@ -132,9 +132,10 @@ template <class A> void f(A& a, Team& t) {
 }
 template <class A> void f(A& a, pes::competition::TieRules& r) { fields(a, r.leg, r.extra_time, r.penalties, r.away_goals, r.first_home, r.first_away); }
 template <class A> void f(A& a, pes::competition::MatchGoals& g) { fields(a, g.home, g.away, g.et_home, g.et_away, g.pen_home, g.pen_away); }
+template <class A> void f(A& a, Match::ResultEntry& e) { fields(a, e.ref, e.minutes, e.rating, e.played); }
 template <class A> void f(A& a, Match& m) {
   fields(a, m.record, m.reg, m.round, m.date, m.home, m.away, m.rules, m.home_goals, m.away_goals, m.goals, m.hour, m.minute, m.venue, m.night,
-         m.played, m.recorded, m.lineup[0], m.lineup[1], m.fin_done);
+         m.played, m.recorded, m.lineup[0], m.lineup[1], m.result, m.has_result, m.fin_done);
 }
 template <class A> void f(A& a, pes::team::DevSamplePlayer& d) {
   fields(a, d.present, d.user_club, d.state, d.phase, d.bucket, d.progress, d.f, d.pairs, d.phase_mark);
@@ -145,7 +146,7 @@ template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, 
 template <class A> void f(A& a, pes::competition::VenuePair& p) { fields(a, p.stadium, p.kind, p.weight); }
 template <class A> void f(A& a, pes::competition::VenueData& v) { fields(a, v.stadiums, v.pairs); }
 template <class A> void f(A& a, World::LeagueKey& k) { fields(a, k.key, k.teams); }
-template <class A> void f(A& a, World::TrainingEntry& t) { fields(a, t.ref, t.kind, t.weights, t.b103, t.b104, t.appearances, t.since_phase); }
+template <class A> void f(A& a, World::TrainingEntry& t) { fields(a, t.ref, t.kind, t.weights, t.b103, t.b104, t.appearances, t.since_phase, t.acc); }
 template <class A> void f(A& a, World::Message& m) {
   fields(a, m.id, m.a, m.b, m.c, m.team, m.w20, m.pad22, m.w24, m.w28, m.w2a, m.w2c, m.w30, m.pad32, m.date);
 }

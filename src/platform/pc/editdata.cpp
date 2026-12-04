@@ -264,6 +264,14 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       m.goals = {e[o + 0x1C], e[o + 0x1F], e[o + 0x1D], e[o + 0x20], e[o + 0x1E], e[o + 0x21]};
     // Lineup at +0x24: 2 x 17 entries of 16 bytes {u64 player ref, ..., u32 flags at +0xC}; bit 22 = played
     // (FUN_14154E940 reads the latest such match before today).
+    if (m.recorded) {
+      m.has_result = true;
+      for (size_t s = 0; s < 34; ++s) {
+        const size_t l = o + 0x24 + 16 * s;
+        const uint32_t fl = u32(e, l + 0xC);
+        m.result[s / 17][s % 17] = {u64(e, l), int(fl & 0x7F), int(fl >> 7 & 0x7F), (fl >> 22 & 1) != 0};
+      }
+    }
     for (size_t s = 0; s < 34; ++s) {
       const size_t l = o + 0x24 + 16 * s;
       const uint64_t ref = u64(e, l);
@@ -287,6 +295,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       t.b104 = e[o + 0x104];
       t.appearances = int32_t(u32(e, o + 0x10C));
       t.since_phase = int32_t(u32(e, o + 0x110));
+      for (size_t k = 0; k < t.acc.size(); ++k) t.acc[k] = int16_t(e[o + 0x16 + 2 * k] | e[o + 0x17 + 2 * k] << 8);
       w.training.push_back(t);
     }
   if (e.size() >= 0x16ECBCC + 8) w.training_hold_key = u64(e, 0x16ECBCC);

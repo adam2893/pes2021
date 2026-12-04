@@ -357,6 +357,19 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.dev = read_dev_tables(exe);
   t.training = read_training_tables(exe);
   t.season_dev = read_season_dev_tables(exe);
+  {  // FUN_141535AE0's term tables, the three extra ability ids and the teammate class (ml/user_growth.h)
+    const std::string terms = pe_read(exe, 0x142982A58, 4 * 3 * 16), ids = pe_read(exe, 0x1429829E0, 12), rows = pe_read(exe, 0x142984F60, 23 * 0x24);
+    if (terms.size() == 4 * 3 * 16 && ids.size() == 12 && rows.size() == 23 * 0x24) {
+      static_assert(sizeof(t.user_growth.terms) == 4 * 3 * 16);
+      std::memcpy(t.user_growth.terms.data(), terms.data(), terms.size());
+      for (size_t k = 0; k < 3; ++k) t.user_growth.extra_ids[k] = int32_t(pe_u32(ids, 4 * k));
+      for (size_t i = 0; i < 23; ++i) {
+        t.user_growth.teammate_class[i] = uint8_t(rows[i * 0x24 + 2]);
+        for (size_t k = 0; k < 3; ++k) t.user_growth.captain_traits[i][k] = int32_t(pe_u32(rows, i * 0x24 + 4 + 4 * k));
+      }
+      t.user_growth.loaded = true;
+    }
+  }
   t.regen = read_regen_tables(exe);
   {  // FUN_1412DBE20's tables (ml/career_growth.h)
     const std::string adj = pe_read(exe, 0x1428C3530, 11 * 4), rows = pe_read(exe, 0x1428C3560, 8 * 0x30), caps = pe_read(exe, 0x1428C34D0, 8 * 12);

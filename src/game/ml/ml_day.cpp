@@ -489,7 +489,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     block(Block::Weekly, 0, [&] { R.weekly_hits = pes::team::weekly_young_roll(roll_teams(w), t.roll, rng).size(); });
 
   // 3. Unmodelled draw.
-  // 0x1412DF260 (user club, from ML_UserClub_WeeklyStep): N x Below(100) adding up to 40 points to a user-club
+  // 0x1412DF260 (user club, from ML_UserClub_DailyStep): N x Below(100) adding up to 40 points to a user-club
   // counter; N was 1 on every logged stop (probe 38 5 of 5, probe 39 5 of 5, probe 40 19 of 19). shortcut: one draw,
   // effect not modelled; upgrade when N or the counter matters.
   block(Block::Unmodelled, 0, [&] { rng.below(100); });

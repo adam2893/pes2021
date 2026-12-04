@@ -180,6 +180,13 @@ struct Match {
   bool played = false;      // simulated by run_day
   bool recorded = false;    // the loaded record already holds a result (+4 bit 30); goals are then loaded too
   std::vector<uint32_t> lineup[2];  // player indices of each side's final XI once simulated (match record +0x24)
+  // The per-match result record (user decision 2026-12-04): match record +0x24, 2 sides x 17 entries {u64 player ref, ..., u32 flags at
+  // +0xC: bits 0..6 minutes, 7..13 rating x 10, bit 22 played}, as the user growth (ml/user_growth.h) and the player-event lists read it.
+  // Loaded from a dump for recorded matches (has_result); the host's match paths do not fill it yet (no ratings without the match engine).
+  // Not in the state baseline (world_state.h).
+  struct ResultEntry { uint64_t ref = 0xFFFF; int minutes = 0, rating = 0; bool played = false; };
+  std::array<std::array<ResultEntry, 17>, 2> result{};
+  bool has_result = false;
   bool fin_done = false;    // the user club's per-match income was already booked (loaded results count as booked)
 };
 
@@ -261,6 +268,9 @@ struct World {
     uint8_t b103 = 0, b104 = 0;     // +0x103, +0x104: set to 5 by MLUser_Training_SetKindWeights (meaning not read)
     int32_t appearances = 0;        // +0x10C: user-match appearances while in the table (FUN_14132ADD0, played bit)
     int32_t since_phase = 0;        // +0x110: appearances since the last D2b phase change (0 at the change, 15 at the setup); D2b's lock
+    // +0x16 + 2 x id (id < 0x6C): the int16 growth accumulators FUN_1412DB3A0 keeps per Player_GetField id (ml/user_growth.h). The daily
+    // growth uses ids 14..41 (0..9999, a carry of +-10000 moves the ability by one); ids 1..13 and 60..107 have other rules.
+    std::array<int16_t, 0x6C> acc{};
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table
   // EditData +0x16ECBCC: a player key; the user-team development pass (ml/user_dev_pass.h) runs the training rules and its gate A only
@@ -365,6 +375,18 @@ struct RenewTables {
 // FUN_1412DBE20's tables (ml/career_growth.h): the age adjustments 0x1428C3530, the per-class weight rows 0x1428C3560 (key, then 11
 // percent weights of `adjust`; the code reads the weights at +4), the per-class potential bounds 0x1428C34D0 {minimum, cap from age 27,
 // cap below 27}.
+// The user-club daily growth (ml/user_growth.h, FUN_141535AE0): four table sets (0x142982A58 + 0x30 x set: default, param 3, loaned or
+// state 3, param 4), each three float[4] arrays {age t0, training t1, match t2} by band; the three extra ability ids of
+// MLUser_TrainingAbilityList (0x1429829E0, after the 25 of MLSeason_DevAbilityOrder); byte 2 of the 0x142984F60 phase rows (the
+// teammate class FUN_14153C6B0 reads).
+struct UserGrowthTables {
+  std::array<std::array<std::array<float, 4>, 3>, 4> terms{};
+  std::array<int32_t, 3> extra_ids{};
+  std::array<uint8_t, 23> teammate_class{};
+  std::array<std::array<int32_t, 3>, 23> captain_traits{};  // the ints at +4, +8, +0xC of the same rows (FUN_141538720, 10 = none)
+  bool loaded = false;
+};
+
 struct GrowthTables {
   std::array<int32_t, 11> adjust{};
   std::array<std::array<int32_t, 11>, 8> weights{};
@@ -394,6 +416,7 @@ struct MlTables {
   SearchLayerTables search;
   RenewTables renew;
   GrowthTables growth;
+  UserGrowthTables user_growth;
   pes::team::RatingTables rating;
   pes::team::DevTables dev;
   pes::team::TrainingTables training;     // the user training tables (ml/user_training.h)

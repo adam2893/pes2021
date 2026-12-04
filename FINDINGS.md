@@ -5385,3 +5385,16 @@ No draw was added or removed.
     owner field (+0x164) different from the current club more often than the game. Tracked with the idle-audit items of the
     2026-12-01 decision.
   - `club_roster_below_18`: 1 club at the first build (2021-07-01), not after.
+
+## 2026-12-04 (session 85): correction, reg 97's super cup replacement is the cup runner-up (Track C; oracle; baseline change pending approval)
+
+- **The earlier session 85 entry was wrong** on the game's rule. `src/tools/oracle/spec_supercup_pickpair.py` runs
+  `Competition_SuperCup_PickPair` 0x14135C730 and `Competition_SuperCup_SourceRegulations` 0x141544680 as the game's code, with the
+  position lookup FUN_141353B40 answered from a table. With the league champion also the cup winner, reg 97 asks (0x37, 1) and builds
+  {champion, cup runner-up}, the same as regs 87 and 89. Controls: reg 86 gives {champion, league runner-up}, reg 87 {champion,
+  cup runner-up}, and reg 97 with distinct clubs {champion, cup winner}. **confirmed** (oracle on the game's code). The C29 table
+  rebuild misread reg 97's row: its last stores go through rax, which `sc_table.py` did not track (it printed "unknown mov").
+- **Fix** (branch s85-reg97-supercup): `season_lists.cpp` puts 97 in the cup-runner-up set and drops the first-place special case.
+- **Gates s85r97 vs C21:** build 0; ctest 126/126; CPU audit exit 0 (was 4: `record_home_equals_away` gone). The first diverging step
+  is 189 (2022-02-01, the reg 97 super cup's day), and the log, metrics and state differ from there on. The idle audit's metrics, log
+  and state are the same as `audit5i_c21`. This is a behavioural baseline change (C22 candidate): it needs the user's approval.

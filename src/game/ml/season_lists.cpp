@@ -186,13 +186,14 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
     if (lt.size() < 2 || winner == kInv) continue;
     // The places: league champion, cup winner (Competition_SuperCup_PickPair 0x14135C730). When they are the same club the game
     // takes the replacement of Competition_SuperCup_SourceRegulations' table (0x141544680, read 2026-12-03, B5 C29): the league's
-    // position 2 for regs 86, 88, 90, 95, the cup runner-up for regs 87, 89, 91, 92, 96, written into the last place (reg 97: the
-    // cup winner again, first place). shortcut: a super cup outside the table (a mod's) takes the league runner-up.
+    // position 2 for regs 86, 88, 90, 95, the cup runner-up for regs 87, 89, 91, 92, 96, 97, written into the last place. Reg 97's row
+    // was misread as "the cup winner into the first place" (its stores go through rax, which sc_table.py did not track); the emulation
+    // oracle of PickPair (src/tools/oracle/spec_supercup_pickpair.py, session 85) asks (cup, 1) and builds {champion, cup runner-up}.
+    // shortcut: a super cup outside the table (a mod's) takes the league runner-up.
     std::vector<uint32_t> l{lt[0], winner};
     if (winner == lt[0]) {
-      static constexpr int kCupRunnerUp[] = {87, 89, 91, 92, 96};
-      if (r == 97) l[0] = winner;
-      else l[1] = std::find(std::begin(kCupRunnerUp), std::end(kCupRunnerUp), r) != std::end(kCupRunnerUp) ? cup_runner_up(w, cup) : lt[1];
+      static constexpr int kCupRunnerUp[] = {87, 89, 91, 92, 96, 97};
+      l[1] = std::find(std::begin(kCupRunnerUp), std::end(kCupRunnerUp), r) != std::end(kCupRunnerUp) ? cup_runner_up(w, cup) : lt[1];
       if (l[1] == kInv) continue;  // the game stores no list when a replacement place is invalid
     }
     // Competition_SuperCup_Build (0x14135C400): +0x300 & 0xE0000000 == 0x40000000 (reg 87, Spain) swaps the two places.

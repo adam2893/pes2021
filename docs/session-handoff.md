@@ -276,48 +276,21 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## NEXT SESSION START (written 2026-12-04 night, after session 81)
+## NEXT SESSION START (written 2026-12-04 late, after session 82)
 
-State: master 24448dd (parent, pushed by the hook); private-reference fc62868 (local; Gitea at the 03:30 backup). Worktree clean except the
-user's untracked mod folders and the Ghidra project churn. Branch s1d-n3-stop-purge is merged (225e752) and can be deleted.
-**Baseline C19** (user-approved 2026-12-04; = gates s1dn3: build 0, ctest 123/123, audit 0, metrics/log/steps equal to C18, state
-differs only in `messages` (+ `all`) on 19 rows, cause: the S1d stop purge). C18 files kept (`private-reference/remediation/*_c18.*`);
-gates.sh defaults to c19. `check_names` 0 gaps (1434 cited).
+State: master acd975e (B10b port, not wired; gates b10b1 = C19, 125/125). Branch **b10b-wire** 0f1e1cf wires it into run_day:
+**baseline change pending the user's approval** (C19 -> C20; private-reference/remediation/b10b_gate_diff.md). private-reference
+has uncommitted notes (b10/notes.md, b10b_consts.txt, dec5/); the 03:30 backup takes them. Baseline C19 still the gates default.
 
-User decisions in force: 2026-12-04 review (B10b shared match-result record; T7 no fitting, keep process 12's 65 floor; S1d
-lifecycle split into automatic expiry / calendar purges / UI acknowledgement; leg C dropped, do not rebuild a career unless proven
-necessary); C19 approved; no further approval needed until another behavioural baseline change, a genuine blocker, or a capture that
-needs the user. VM rules: zombie PES2021 processes (no window, one thread) are harmless and ignored by the probe scripts; close a live
-game only after its outputs are copied; stage81/restore81.ps1 are the template for MD5-verified backup and restore (do not name a
-PowerShell function `H`: it is the Get-History alias).
+### Done in session 82
+- B10b read in full (b10/notes.md "session 82"), ported as ml/user_growth.{h,cpp}: FUN_141535AE0 (+ its fifth argument 0x1E),
+  FUN_1415358D0, FUN_1412DB3A0, FUN_14153C6B0, FUN_141538430, FUN_141538720, Player_IsInUserClub, the league rounds.
+  World::TrainingEntry::acc, Match::result (the per-match result record of the 2026-12-04 decision; loaded, not hashed), save v8.
+- Acceptance (written first): probe 81 pairs 1-4 exact (2,128 of 2,128 accumulators and abilities each, members = GROW_IN refs,
+  progress equal), tests user_growth_probe and user_growth_unit. Seeds b10b.tsv (+ data, ports); WeeklyStep renamed ML_UserClub_DailyStep.
 
-### Done this session (details in the notes named)
-- **Session 81 captured** (private-reference/probe81/out, README81.md; saves restored and MD5-verified).
-  - Leg A (B3, b3/notes.md): 16-18 March 2021, three gated CallerB calls. The +0xE8 rating array is runtime state, zero after
-    load and rebuilt by D080 from the auto-selected XI (no offers in March). Step ran on 18 March per the 14-day rule.
-  - Leg B (B10b, b10/notes.md): ML_UserClub_WeeklyStep runs DAILY (days = 1; the name is wrong). FUN_141535AE0 growth accumulates in
-    the training table entries +0x32..+0x69 (28 int16 per entry, not modelled yet). An ability byte moves +-1 when a counter crosses
-    a bound (92 of 2,099 calls). AddProgress(+2) 10 times. Last-match id = today's prepared user match (ML_UserMatch_Prepare
-    0x1415251E0 -> 0x141550090 -> setter 0x1414509B0; block constructor 0x1414C1450), else 0xFFFF.
-  - Process 23: 3,855 (player key, entry kind, score) triples from PlayerSearch_SaleObject_Score (t7/plan_t7d.md).
-- **S1d N3 stop purge ported** (ml/messages.{h,cpp}; tests messages_unit, messages_stop_purge_probe: 70 one-day pairs, 0 failures).
-  FUN_140AC6EA0's 15 callers classified (s1d/notes.md); none is UI.
-- **T7** (t7/plan_t7d.md, bounded stop): the game's January free signings are 70 of 72 club-less 15-19 youths, layer-3 clubs, mostly
-  0xD 51-64. Ours signs youths only via process 12 (floor 65) and exhausts them by 13 January. In July the game's youth signers are
-  processes 12/9/10/8 via kind 3 (probe 73 R lines). 8-9 are gated off in January in the game too. Remaining lead: our process 10's
-  kind-1 try always fills its quota on layer-3 clubs, so it rarely reaches kind 3. Deciding needs a January capture (no save:
-  user time) or a new offline hypothesis. T7 not promoted.
-- pes_host research output: per-step `layers:` line; club-less 15-19 rating bands and `PES_ML_SIGNED_FROM` in the PES_ML_DIFF block.
-
-### Next actions, in order (offline; no user action needed)
-1. **B10b port.** Read FUN_1415358D0 (the apply of the growth sum: scale, bounds, carry into the 28 accumulators and the ability
-   bytes) and the accumulator layout; add the 28 values to World::training (loader, save, state hash -> baseline change needs
-   approval); port FUN_141535AE0 + the daily step. Acceptance first: the 4 pairs edit81b_<n>_in/out (days 176-179) exact for
-   accumulators and abilities, and the 30-day GROW_IN/GROW_OUT log. The match term needs the shared match-result record (user
-   decision); on non-match days it is zero.
-2. **B3 audit start** from leg A (edit81a_1 + comp/recs81a_1, array rule above): replay CallerB days 75-77 and compare D080 (from the
-   logged lineup table) and the Step.
-3. **Process 23 port** (PlayerSearch_SaleObject_Score 0x140F56320, FUN_140C78C90's object list) against the SC oracle.
-4. **S1d**: the event-0x19 keep purge (needs ML_DayDriver's r13d and cStack_7c7) and 0x1B's own free stay OUTSTANDING; do not infer
-   them from the stop purge. Then N2 posters with acceptance written first.
-5. Rename ML_UserClub_WeeklyStep (daily) in the seeds when B10b is ported.
+### Next actions, in order
+1. On approval of C20: merge b10b-wire, record C20 (gates.sh default), as done for C19.
+2. MLUser_Player_InitTraining at signing (0x1415305F0 / MLUser_TrainingTable_Allocate 0x141530880): find the runtime call sites;
+   the audit has up to 20 manager-club members without an entry. Acceptance first; draws Below(10000) per ability.
+3. B3 audit start from leg A (unchanged from the session-81 list), then process 23 port, then S1d (event-0x19 keep purge, N2).

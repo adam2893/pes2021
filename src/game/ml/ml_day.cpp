@@ -1,4 +1,5 @@
 #include "ml/ml_day.h"
+#include "ml/messages.h"
 #include "ml/user_dev_pass.h"
 #include "ml/objectives_cycle.h"
 #include "ml/ml_day_internal.h"
@@ -605,7 +606,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     });
   }
 
-  if (stop_status_2) w.duty_from = w.date;
+  // MLScene_MatchDayPrep_StoreStatusDate (0x1412F8E60) on a stop with day status 2 (EditData +0x178950D): the manager store's stop
+  // purge (FUN_1412F8780, ml/messages.h), then today into +0x1789474.
+  if (stop_status_2) {
+    messages_keep_only(w, kStopPurgeKeep);
+    w.duty_from = w.date;
+  }
 
   if (found) {
     // 7. ML_UserClub_DailyUpdate (0x141330140) after the fatigue roll: in kind 9 NationalTeam_DutyStamina, then

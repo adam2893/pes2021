@@ -5,3 +5,4 @@
 0x140ef9f45	site	Finance_UserClubSetup_InitTrainingCall	probable	no	call MLUser_Player_InitTraining per squad player after the clear (direct-call scan, session 85)
 0x140efaafa	site	SdComponent_HandleMessage_UserClubSetupCall	probable	no	message 0x10C0018 case: call Finance_UserClubSetup (disassembly, session 85)
 0x1427e9b48	table	SdComponent_vftable	confirmed	no	RTTI complete object locator: mode::offline::SdComponent, 10 virtuals; slot 8 = SdComponent_HandleMessage (private-reference/rtti/vtables.tsv)
+0x1426751d0	string	Str_trainingValue	confirmed	no	"trainingValue": child widget name looked up by MenuTraining_SetKindLabel (session 85)

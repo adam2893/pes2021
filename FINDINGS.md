@@ -5338,3 +5338,26 @@ No draw was added or removed.
 - **Nothing to port now.** The host has no manager job change (no change of the user club during a career). The InitTraining calls
   belong to the future job-change path (coach offers / sacking), which must port the whole handler: fans (`Club_FanCount`, mirror),
   season value, the table clear and the per-player re-init. Recorded as a residual of B10, not a gap in creation.
+
+## 2026-12-04 (session 85): who reads the training entry kind (+0xF8), and what kind 0 costs (Track B, read + offline measure)
+
+- **Readers** (linear scan of the instructions after every `UserPlayerTable_Find` call site, tool
+  `private-reference/b10/tools/scan_find_loads_f8.py`; candidates, not an exhaustive proof, since a pointer kept elsewhere is not
+  seen). Six reads:
+  - `PlayerDev_TrainingAmount` 0x141534290: kind = entry +0xF8 when called with 0x1E and raw 0. Its 0x1E callers are the daily
+    growth (`FUN_141535AE0`, B10b) and `PlayerDev_TrainingApply`. This is the only gameplay consumer found. **confirmed** (read).
+  - Five UI readers, all **guess** by place: `MenuTraining_SetKindLabel` 0x140AC9900 (sets the "trainingValue" label from the
+    kind), `MenuMLTrainingSelect_GetEntryKind` 0x140B38560 (menu::MenuModeMLTrainingSelect), 0x140C7AD3F and 0x140CCC080 (player
+    list screens), and `MLUser_Training_KindQuery` 0x141531160, reached only from menu classes within three caller levels
+    (`up_rtti.py`).
+- **Kind 0 is a real kind.** The 364-row table at 0x142982B50 has 25 rows of kind 0 (amounts summing to 2500), against 11-17 rows
+  (2250-2350) for kinds 1-21 and 3-6 rows (300-330) for 23-29. So an entry left at kind 0 still trains, with kind 0's ability
+  spread. On probe 81, 15 of 76 entries legitimately hold kind 0.
+- **Offline impact** (`private-reference/b10/tools/kind0_impact.cpp`, probe 81 edit81b_1_in, the ported daily step only, date not
+  advanced, so the kind's effect and not a season): forcing kind 0 on the 61 non-zero entries changes 1 ability point after 7 days,
+  26 points on 19 players after 30 days, 67 on 35 after 90, and 123 on 49 of 76 players after 180 days (each a 1-point
+  difference). So about 2 ability points per wrongly-kinded player over half a season.
+- **Consequence for the host.** Every entry the host creates (career creation, where probe 65b's kinds match on 27 of 66, and the
+  youth picks, where probe 48's 20 picks hold the game's own kinds) is left at kind 0 and reported unsupported. The drift is small but cumulative and is a B10 residual. No kind is derived from captures (style-key
+  correlation is not evidence); the fix needs the body of `MLUser_Training_DefaultKind`, which stays fail-closed until
+  `classify_relocated.py` lists it.

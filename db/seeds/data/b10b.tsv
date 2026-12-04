@@ -1,3 +1,7 @@
 # addr	kind	name	confidence	reviewed	evidence (2026-12-04 session 82, B10b; values in private-reference/b10/b10b_consts.txt)
 0x142982a58	table	MLUser_GrowthTermTables	probable	no	4 sets x 3 float[4] {age t0, training t1, match t2} by band: default, param 3, loaned / state 3, param 4 (FUN_141535AE0); first set (500,350,250), (300,200,150), (200,150,100)
 0x1429829e0	table	MLUser_ExtraTrainingAbilities	probable	no	3 ids 32, 40, 41 after MLSeason_DevAbilityOrder in MLUser_TrainingAbilityList
+0x140ef9653	site	Finance_UserClubSetup_ClearTrainingCall	probable	no	call MLUser_TrainingTable_ClearAll(EditData +0x1676324) (disassembly, session 85)
+0x140ef9f45	site	Finance_UserClubSetup_InitTrainingCall	probable	no	call MLUser_Player_InitTraining per squad player after the clear (direct-call scan, session 85)
+0x140efaafa	site	SdComponent_HandleMessage_UserClubSetupCall	probable	no	message 0x10C0018 case: call Finance_UserClubSetup (disassembly, session 85)
+0x1427e9b48	table	SdComponent_vftable	confirmed	no	RTTI complete object locator: mode::offline::SdComponent, 10 virtuals; slot 8 = SdComponent_HandleMessage (private-reference/rtti/vtables.tsv)

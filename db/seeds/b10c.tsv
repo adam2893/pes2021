@@ -6,3 +6,4 @@
 0x141531560	MLUser_TrainingTable2_Clear	guess	no	(table, ref): when FUN_140B53750 holds, clears the ref's entry of the second table (FUN_140B50080: invalid key, 0x5A x 2 bytes zeroed); not modelled (decompile)
 0x141400bc0	UserPlayerTable_Construct	guess	no	clears the record-word array (+0x186A4), the 82 training entries (same fill as ClearEntry), the 0x64 x 0x560 block at +0x509DC and the 82 x 0xC0 table at +0x72B24 (disassembly; callers 0x141401323, 0x1414BBB21, 0x1414BBFC7)
 0x140f02ec0	MLUser_TrainingTable_ClearAll	guess	no	(table): the 82 training entries cleared as by ClearEntry; caller 0x140EF9653 (disassembly)
+0x140efaa10	SdComponent_HandleMessage	probable	no	slot 8 of mode::offline::SdComponent (vtable 0x1427E9B48, RTTI): skipped in game kind 10; jump table over messages 0x10C0012..0x10C0018; 0x10C0018 (manager job change, posted only by EventContractListener_ManagerJoins/ManagerMoves) calls Finance_UserClubSetup at 0x140EFAAFA (disassembly, session 85)

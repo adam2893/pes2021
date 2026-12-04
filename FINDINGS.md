@@ -5317,3 +5317,24 @@ No draw was added or removed.
 - Still open: mid-season joiners during play. The host posts no `MLUser_OnPlayerJoins` for signings, and when the game delivers it
   within the day is unknown (needs a VM capture). Also open: `Finance_UserClubSetup`'s InitTraining calls. Where that virtual runs
   relative to S0 is not read, so probe 65b does not settle them. And the entry kind.
+
+## 2026-12-04 (session 85): where Finance_UserClubSetup runs (Track B, read; no code change)
+
+- **Its only caller is a message handler, not a vtable slot of its own.** `Finance_UserClubSetup` 0x140EF9580 is called directly at
+  0x140EFAAFA by `SdComponent_HandleMessage` 0x140EFAA10, slot 8 of `mode::offline::SdComponent` (vtable 0x1427E9B48, RTTI). That
+  handler returns early in game kind 10 and dispatches messages 0x10C0012..0x10C0018 through a jump table. Message 0x10C0018 with a
+  non-null payload calls `Finance_UserClubSetup`. **probable** (disassembly; the earlier "no static caller: virtual" was wrong,
+  because the direct-call scan had not been run on it).
+- **0x10C0018 is the manager's job change.** Its only senders are `EventContractListener_ManagerJoins` 0x140FB9470 and
+  `EventContractListener_ManagerMoves` 0x140FB9A60 (the T7d-2c immediate scan, re-run: 6 post sites, all inside these two). Both are
+  reached only from `EventContractListener_HandleMessage` 0x140FB9EE0 on listener messages 0x19 / 0x1A. **probable**.
+- **What it does to training.** It clears all 82 training entries (`MLUser_TrainingTable_ClearAll` 0x140F02EC0 at 0x140EF9653,
+  disassembly: each entry zeroed, keys reset, +0x13C = 0xB, +0x154 = 0x6C), then calls `MLUser_Player_InitTraining` (0x140EF9F45)
+  for every squad player, with its Below(10000) draws. **probable** (decompile).
+- **So it does not run in career creation up to S0.** On probe 65b the training table at BuildSeason entry equals ours (C2, 63 of 63
+  entries) and the generators at S0 equal ours (C3). A clear-and-reinit with draws between `MLSetup_InitGrowthAndTraining` and S0
+  would break both. **probable** (static path plus probe 65b). Before MLSetup_Run the table held 0 entries, so a run there leaves no
+  trace either way.
+- **Nothing to port now.** The host has no manager job change (no change of the user club during a career). The InitTraining calls
+  belong to the future job-change path (coach offers / sacking), which must port the whole handler: fans (`Club_FanCount`, mirror),
+  season value, the table clear and the per-player re-init. Recorded as a residual of B10, not a gap in creation.

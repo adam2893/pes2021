@@ -5315,5 +5315,5 @@ No draw was added or removed.
   Metrics, log, state and steps are the same as C21, and the idle audit's metrics, log and state are the same as `audit5i_c21`. So
   no baseline changes: the audit starts from dumps, and the constructor's new state is checked by C1 and C2.
 - Still open: mid-season joiners during play. The host posts no `MLUser_OnPlayerJoins` for signings, and when the game delivers it
-  within the day is unknown (needs a VM capture). Also open: `Finance_UserClubSetup`'s InitTraining calls, which made no new entry in
-  probe 65b (S0 generator equal), and the entry kind.
+  within the day is unknown (needs a VM capture). Also open: `Finance_UserClubSetup`'s InitTraining calls. Where that virtual runs
+  relative to S0 is not read, so probe 65b does not settle them. And the entry kind.

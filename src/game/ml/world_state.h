@@ -22,8 +22,9 @@
 namespace world_state {
 
 #if defined(__APPLE__) && defined(__aarch64__)
-// T7d-1: Player::stored_wage / stored_value (and, T7 process 23, stored_age / stored_rating), Team::search and World::agents are loaded record fields and agent runtime state, deliberately not
-// serialised (the C6 state compare is unchanged); the sizes below include them. B7a step 6 (C8): the full objective records and
+// T7d-1: Player::stored_wage / stored_value, Team::search and World::agents are loaded record fields and agent runtime state, deliberately not
+// serialised (the C6 state compare is unchanged); Player::stored_age / stored_rating are (component player_stored_bytes, 2026-12-05);
+// the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
 static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new field in put(Player) and update this size");
@@ -63,6 +64,8 @@ inline void put_13c(Writer& w, const pes::ml::Player& p) { w.i(p.w13c); }
 inline void put_id30(Writer& w, const pes::ml::Player& p) { w.i(p.id30); }
 inline void put_team0(Writer& w, const pes::ml::Player& p) { w.i(p.team0); }
 inline void put_home_club(Writer& w, const pes::ml::Player& p) { w.i(p.home_club); }
+// +0x178/+0x179 (T7 process 23, user decision 2026-12-05): they set Finance_Player_Value, so they change later simulation.
+inline void put_stored_bytes(Writer& w, const pes::ml::Player& p) { w.i(p.stored_age); w.i(p.stored_rating); }
 // DevSamplePlayer fields, 9 in all: 7 here, pairs and phase_mark in put_dev_bytes (their own component, dev_bytes).
 inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
@@ -114,6 +117,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("player_team0"); for (const auto& p : W.players) put_team0(w, p); }
   { Writer& w = comp("player_id30"); for (const auto& p : W.players) put_id30(w, p); }
   { Writer& w = comp("player_home_club"); for (const auto& p : W.players) put_home_club(w, p); }
+  { Writer& w = comp("player_stored_bytes"); for (const auto& p : W.players) put_stored_bytes(w, p); }
   { Writer& w = comp("dev"); w.i(int64_t(W.dev.size())); for (const auto& d : W.dev) put(w, d); }
   { Writer& w = comp("dev_bytes"); for (const auto& d : W.dev) put_dev_bytes(w, d); }
   { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }

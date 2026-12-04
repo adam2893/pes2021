@@ -278,10 +278,25 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 
 ## NEXT SESSION START (written 2026-12-04 late, after session 82)
 
-State: master 07c7eb1 = B10b ported and wired. **Baseline C20** (user-approved 2026-12-04; gates c20: 125/125, audit identical to
-b10b2; divergence from C19 in private-reference/remediation/b10b_gate_diff.md); gates.sh defaults to c20. Branches b10b-growth and
-b10b-wire are merged and can be deleted. private-reference has uncommitted notes (b10/notes.md, b10b_consts.txt, dec5/); the 03:30
-backup takes them.
+State: master 95cb1dc (pushed, verified with ls-remote); private-reference 64da359 (committed locally; Gitea at the 03:30 backup).
+Worktree clean except the user's untracked mod folders and Ghidra project churn. Branches b10b-growth / b10b-wire merged and deleted.
+**Baseline C20** (user-approved 2026-12-04): gates c20 = build 0, ctest 125/125, audit files identical to b10b2 (determinism).
+Divergence from C19 is caused only by the B10b growth's state writes (no draws): first rng difference step 56 (2021-07-07); details
+private-reference/remediation/b10b_gate_diff.md. gates.sh defaults to c20; C19 files kept (`*_c19.*`). check_names 0 gaps.
+
+User decisions in force: 2026-12-04 review (shared match-result record = Match::result; T7 no fitting; S1d lifecycle split; leg C
+dropped); C20 approved. No approval needed until the next behavioural baseline change, a genuine blocker or a VM capture.
+
+Known residuals (logged as `unsupported: user growth: ...` in the audit log):
+- 230 user-match days with no result record: the host's match paths do not fill Match::result (needs the match engine); match term off.
+- 1-20 manager-club members without a training entry per day: entry creation (MLUser_Player_InitTraining) not ported.
+- Not ported: kind-10 path, param-3/param-4 table sets, DailyStep helpers FUN_1415315C0 / FUN_1412E0540 / FUN_1412E1590 /
+  FUN_1412DC210 (no effect in probe 81); Player_IsInUserClub's kind-10 key and FUN_140B388C0 (guess: ML only).
+
+Tooling notes: decompile with `<pesrecomp>/.venv/bin/python src/tools/ghidra_batch.py <pesrecomp> <out> <va>...` (pesrecomp =
+/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp; output is .json, extract `decompiled`); disassembly
+`src/tools/pe_dis.py <va hex> [n] [--stop-ret]`. B10b tests need `PES_DATA=".../eFootball PES 2021/Data" PES_PRIVATE=$PWD/private-reference`.
+After any branch checkout, run src/tools/rebuild_names.sh before committing (the pre-commit check rejects a db older than the seeds).
 
 ### Done in session 82
 - B10b read in full (b10/notes.md "session 82"), ported as ml/user_growth.{h,cpp}: FUN_141535AE0 (+ its fifth argument 0x1E),

@@ -239,6 +239,7 @@ function	SdComponent_PostDeal_B	0x140ef73d0	0x140ef73d0	48 8B C4 44 89 48 20 89 
 function	SdComponent_PostMessage11	0x140ef8cd0	0x140ef8cd0	66 89 54 24 10 55 48 8B EC 48 83 EC 60
 function	SdComponent_ClearPlayerMessages1C41	0x140ef8e30	0x140ef8e30	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 55 41 56
 function	Finance_UserClubSetup	0x140ef9580	0x140ef9580	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF 48 81 EC 80 02 00 00 48 C7 85 50 01 00 00 FE FF FF FF
+function	SdComponent_HandleMessage	0x140efaa10	0x140efaa10	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 48 85 D2 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ??
 function	UserClub_Tracker_FindEntry	0x140f01fe0	0x140f01fe0	48 89 5C 24 10 57 48 83 EC 30 48 8B FA C7 44 24 20 00 00 00 00
 function	UserClub_Tracker_FindSlot	0x140f026b0	0x140f026b0	4C 8B 91 20 04 00 00 4C 8B C9 48 89 54 24 10
 function	MLUser_TrainingTable_ClearAll	0x140f02ec0	0x140f02ec0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 45 33 F6 48 8B E9 41 8B F6 41 83 FE 52
@@ -1213,6 +1214,8 @@ site	TeamRecord_Copy@HandleWrite	0x140b15900	0x140b15900	8B 01 33 02 25 FF 3F 00
 site	Random_GlobalAlt_State@MatchUse1	0x140e4a9c3	0x140e4a9c3	8B 0D ?? ?? ?? ?? 8B D0 44 8B F8 E8 ?? ?? ?? ?? 8B F8 E8 ?? ?? ?? ?? 8B 93 08 01 00 00
 site	Random_GlobalAlt_State@MatchUse2	0x140e4aa5b	0x140e4aa5b	8B 0D ?? ?? ?? ?? 8B D0 44 8B F8 E8 ?? ?? ?? ?? 8B F8 E8 ?? ?? ?? ?? 48 8B C8
 site	OwnerObjective_Evaluate@Epilogue	0x140ec3580	0x140ec3580	48 8B 5C 24 40 40 0F B6 C7 48 8B 7C 24 30
+site	Finance_UserClubSetup_ClearTrainingCall	0x140ef9653	0x140ef9653	E8 ?? ?? ?? ?? 48 8D 93 87 2B 07 00
+site	Finance_UserClubSetup_InitTrainingCall	0x140ef9f45	0x140ef9f45	E8 ?? ?? ?? ?? 48 8D 8D 14 01 00 00
 site	TransferManager_OnContractExpired@phase_0d	0x140f1397a	0x140f1397a	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8D 4D D0 E8 ?? ?? ?? ?? 83 A7 3C 01 00 00 F2
 site	TransferManager_OnPlayerLeaves@phase_0d	0x140f1560e	0x140f1560e	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8D 4D D0 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
 site	MLTransfer_PhaseAfterMove@phase_0d	0x140f17b0d	0x140f17b0d	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8B CF

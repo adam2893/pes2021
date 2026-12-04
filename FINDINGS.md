@@ -5425,6 +5425,8 @@ No draw was added or removed.
   | autumn 2022 | 4073 (09-21) | 4068 (10-01) | -5 |
   | winter 2023 | 4312 (2023-02-24) | 4299 (02-05) | -13 |
 
+- **Observed vs inferred.** Observed: the counts in the table and the move volumes below. Inferred (probable, dumps only; no writer
+  read): +0x164 holds the club at the last reset and goes stale by design. Open: the 2021-22 winter excess.
 - **Result (probable, dumps).** The growth is the game's own mechanism: its count rises 1750 -> 4312 over the same two years, by
   about 1,000 per summer window and 150-240 per winter window. Ours tracks it within 18 at five of the eight later points. The one
   excess is the 2021-22 winter window (+154 over the game's change), carried to the 2022 summer and gone by autumn 2022. It is not a

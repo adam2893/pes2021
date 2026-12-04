@@ -292,6 +292,10 @@ Session 86 (FINDINGS "2026-12-04 (session 86)" x2):
   within 18 at five of eight later points; one +154 excess from the 2021-22 winter window, gone by autumn 2022 (not volume; not
   attributed). Static writers not read. No change.
 
+Integration requirement (user, 2026-12-04, from probe 85): the future user-transfer path must call training_init where the deal is
+executed (TransferManager_RunDueDeals inside the daily components step, same day, same generator position), not at the join record's
+nominal date.
+
 ### Next actions, in order
 1. B3 audit start from leg A (edit81a_1; replay CallerB days 75-77, compare D080 and the Step).
 2. Process 23 port (PlayerSearch_SaleObject_Score 0x140F56320) against the SC oracle.

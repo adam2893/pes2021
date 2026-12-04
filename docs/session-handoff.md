@@ -291,8 +291,10 @@ backup takes them.
   progress equal), tests user_growth_probe and user_growth_unit. Seeds b10b.tsv (+ data, ports); WeeklyStep renamed ML_UserClub_DailyStep.
 
 ### Next actions, in order
-1. MLUser_Player_InitTraining at signing (0x1415305F0 / MLUser_TrainingTable_Allocate 0x141530880): find the runtime call sites;
-   the audit has up to 20 manager-club members without an entry. Acceptance first; draws Below(10000) per ability.
+1. **Entry creation** (MLUser_Player_InitTraining 0x1415305F0): scope read in private-reference/b10/notes.md "session 82, end".
+   The youth intake (season_switch.cpp:292) already draws its Below(10000) values and discards them; storing them in a new entry
+   changes no draw. Before porting, read FUN_141535470, FUN_141534940 (kind defaults) and FUN_14152FE10 (the second table at
+   +0x72B24). Write acceptance first (probe 48 youth entries). It is a baseline change (training component).
 2. Session 81's next actions 2-4 below (B3 audit start from leg A, process 23 port, S1d).
 
 ### Session 81 handoff (kept for its details; its next actions 1 and 5 are done)

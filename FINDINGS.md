@@ -5567,3 +5567,18 @@ No draw was added or removed.
   like `stored_value`); one shared player-value helper replaces the two copies (club pass, scout step); process 23 computes the values
   once at the pass start (deals are executed at the pass end, so this equals the game's end-of-step refill); empty candidate list
   (the game pushes `SquadRef_Invalid`, consumer unread) fails closed. Baseline change: needs approval.
+
+## 2026-12-05 (session 87): process 23 ported (Track C; branch s87-process23, c93f283 + 71c5f41; not merged)
+
+- **Port:** `Player::stored_age` / `stored_rating` (+0x178/+0x179: loader, creation, world save v9; not hashed, like `stored_value`).
+  Creation sets them for records of the club, nation and extra steps only; the special-club, newface and free records hold 0 (probe 52
+  17,289 of 17,289; probe 62 Original Lineup: the 28 squad records from the special club hold 0 although their state is 0). Writer of
+  those records not read: **probable** (data). One `ml::record_value` replaces the club pass's and the scout step's copies (the club
+  pass used the current age / rating as stored bytes). Process 23 = 0x140FB4790 as read (age < 0x1C, strict >, best from 0); its values
+  are computed once per pass (deals run at the pass end). Empty pick fails closed. `sale_value_test` pins 302 of 413 SC lines (measured).
+- **Gates s87p23 (agents off):** build 0, audit / idle audit SAME as C22 on metrics, log, state, steps. ctest 128/128 after the Original
+  Lineup fix (71c5f41). The default audit never runs the agents, so it does not exercise process 23.
+- **Agents on (PES_AUDIT_AGENTS=1; master / value fix only / both):** all exit 4 (also on master). Both changes diverge the chain at the
+  2021 season end. Summer deals 2023 1,515 / 1,440 / 1,281; free pool end 2024 1,420 / 1,448 / 1,554; winter free signings Feb 2023
+  21 / 21 / 15. Process 23 drives most of it from 2023 (its sales set the listing bits the kind-1 tries read). Not checked against the
+  game; for T7 the winter signings move away from the game's January youth count.

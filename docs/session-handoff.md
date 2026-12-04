@@ -308,3 +308,14 @@ Done today (user decisions 2026-12-04 items 1-4):
 
 Next actions in order: session 81 when the user is available (it is the only user-facing item); meanwhile S1d port (item 4), then
 the T7 per-process check (item 3). No review needed until session 81 data arrives or a baseline change needs approval.
+
+### Update 2026-12-04 night (after session 81)
+- Session 81 DONE (legs A and B captured, saves restored and MD5-verified; outputs in private-reference/probe81/out, commit 795ef3a).
+  Leg A: the scout +0xE8 array is runtime state rebuilt from zero after load (b3/notes.md). Leg B: ML_UserClub_WeeklyStep runs
+  DAILY (days = 1), growth accumulates in the user training table entries +0x32..+0x69 (28 int16), last-match id = today's prepared
+  user match via ML_UserMatch_Prepare (b10/notes.md). Process 23: 3,855 score triples captured (t7/plan_t7d.md).
+- C19 merged (225e752). T7: the game's July youth signers are processes 12/9/10/8 via kind 3; 8-9 are gated off in January in the
+  game too; the January lead is process 10's kind-1 saturation (bounded stop; needs a January capture or a new hypothesis).
+- Next: B10b (read FUN_1415358D0, model the accumulators, acceptance = edit81b in/out pairs exact), B3 audit start from leg A,
+  process 23 port against the SC oracle, S1d (event-0x19 purge inputs, 0x1B free) still outstanding.
+

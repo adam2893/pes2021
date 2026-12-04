@@ -55,9 +55,10 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.f148 = uint32_t(p.days_out) | uint32_t(p.f149) << 8 | p.f14a << 16;
     p.id30 = f.id;
     // Player_LoadDerivedFields (0x140AF2DA0): +0x178 = age, +0x179 = rating (the byte the class buckets use). The records the later
-    // collection steps add (states 2..4: free agents, newfaces, special clubs) hold 0 in both, as their +0x174 does (probe 52: 17,289 of
-    // 17,289; the writer of those records is not read). With +0x174 = 0 Finance_Player_Value does not read the bytes.
-    if (state < 2) {
+    // collection steps add (special clubs, newfaces, free records) hold 0 in both, as their +0x174 does, also when the special club becomes
+    // the Original Lineup squad (state 0): probe 52 17,289 of 17,289, probe 62 (OL) 28 of 28 such squad records. The writer of those
+    // records is not read. With +0x174 = 0 Finance_Player_Value does not read the bytes.
+    if (f.source == Source::Club || f.source == Source::Nation || f.source == Source::Extra) {
       p.stored_age = uint8_t(f.age);
       p.stored_rating = uint8_t(f.rating);
     }

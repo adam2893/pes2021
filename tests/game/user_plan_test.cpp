@@ -137,6 +137,36 @@ int main() {
                 rep.next_calls, rep.below_calls, rep.found, rng.s == rng_out ? "equal" : "DIFFER", got == want ? "equal" : "DIFFER");
     CHECK(rep.ran && rep.issues.empty() && rng.s == rng_out && got == want);
   }
+  // L4 (A1). FUN_140F1D080 from zeros on 16 March, then on 17 and 18 March from the previous array: the arrays leg A logged after D080
+  // ("B81A PostD080 n=<n>", then B81A_E8 and four `dd` lines; the 16th word lies outside the array).
+  {
+    std::vector<std::vector<uint32_t>> e8(4);
+    std::ifstream f(a + "run81a.log");
+    int cur = 0;
+    bool armed = false;
+    for (std::string l; std::getline(f, l);) {
+      if (!l.empty() && l.back() == '\r') l.pop_back();
+      if (l.rfind("B81A PostD080 n=", 0) == 0) { cur = std::stoi(l.substr(16)); armed = false; continue; }
+      if (cur && l == "B81A_E8") { armed = true; continue; }
+      if (cur && armed && l.size() > 19 && l[8] == '`') {
+        std::istringstream is(l.substr(19));
+        for (std::string x; is >> x;) e8[size_t(cur)].push_back(uint32_t(std::stoul(x, nullptr, 16)));
+        if (e8[size_t(cur)].size() >= 16) cur = 0;
+      } else if (armed) {
+        cur = 0;
+        armed = false;
+      }
+    }
+    scout::ScoutBlock blk;
+    for (int n = 1; n <= 3; ++n) {
+      const ml::World w = platform::load_ml_world(slurp(a + "edit81a_" + std::to_string(n) + ".bin"));
+      scout::scout_update_ratings(w, t, blk);
+      size_t ok = 0;
+      for (size_t k = 0; k < 15 && k < e8[size_t(n)].size(); ++k) ok += blk.ratings[k] == e8[size_t(n)][k];
+      std::printf("L4 day %d: D080 array equals the logged one in %zu of 15 values\n", n, ok);
+      CHECK(e8[size_t(n)].size() >= 15 && ok == 15);
+    }
+  }
   std::printf("%s\n", fails ? "user_plan_test: FAILED" : "user_plan_test: ok");
   return fails ? 1 : 0;
 }

@@ -272,6 +272,7 @@ function	ScoutComponent_HandleMessage	0x140f1c4a0	0x140f1c4a0	48 89 5C 24 08 57 
 function	ScoutComponent_SinceTeamDate	0x140f1c4f0	0x140f1c4f0	48 83 EC 28 8B 05 ?? ?? ?? ?? 4C 8B C2
 function	Formation_GetTacticBlock	0x140f1c720	0x140f1c720	83 FA 03 73 ?? 48 63 C2 48 8D 14 80
 function	ScoutComponent_InitBlock	0x140f1c8f0	0x140f1c8f0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 48 8B D9 BF 03 00 00 00
+function	ScoutComponent_UpdateRatings	0x140f1d080	0x140f1d080	40 55 41 54 41 55 41 56 41 57 48 8D AC 24 20 ED FF FF
 function	ScoutComponent_CallerA	0x140f1db90	0x140f1db90	40 53 57 48 83 EC 28 48 8B D9 E8 ?? ?? ?? ??
 function	ScoutComponent_CallerB	0x140f1dc80	0x140f1dc80	40 53 56 48 83 EC 38 48 8B F1 E8 ?? ?? ?? ??
 function	ScoutComponent_Step	0x140f1e410	0x140f1e410	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 E0 FC FF FF 48 81 EC 20 04 00 00 48 C7 85 40 01 00 00 FE FF FF FF
@@ -1226,6 +1227,7 @@ site	TransferManager_OnPlayerLeaves@phase_0d	0x140f1560e	0x140f1560e	C6 80 50 01
 site	MLTransfer_PhaseAfterMove@phase_0d	0x140f17b0d	0x140f17b0d	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8B CF
 site	MLTransfer_PhaseAfterMove@phase_0	0x140f17b16	0x140f17b16	C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8B CF
 site	Std_ShuffleU64@Next	0x140f19fd5	0x140f19fd5	8B C0 48 3B 43 10 77 ?? 0F B6 4B 08 48 0B F8 80 C1 FF 48 D3 E6 48 03 F6 48 0B 73 10 48 3B F5 72 ?? 33 D2 48 8B C6 49 F7 F7 48 8B C8 4C 8B C2 33 D2 48 8B C7 49 F7 F7 48 3B C1 72 ?? 4C 3B C5 75 ?? 49 8B 06
+site	ScoutComponent_UpdateRatings@condition2	0x140f1d373	0x140f1d373	41 B8 02 00 00 00 48 8D 54 24 20 48 8B C8 E8 ?? ?? ?? ??
 site	ScoutComponent_CallerB@GateArg2Zero	0x140f1dca1	0x140f1dca1	33 D2 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 8B 83 88 57 7B 01
 site	ScoutComponent_CallerB@D080ThisArg	0x140f1dd4c	0x140f1dd4c	48 8B CE 48 89 7C 24 30 E8 ?? ?? ?? ?? 45 33 C0
 site	ScoutComponent@DailyBelow1000	0x140f1ddd9	0x140f1ddd9	3B C5 7D ?? 8B 0D ?? ?? ?? ?? 48 8B 07

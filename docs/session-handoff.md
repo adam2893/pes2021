@@ -305,9 +305,17 @@ Later in session 86 (FINDINGS "session 86" entries for B3, mode 2, toolchain):
 - B3 remaining: A1 (D080 port: rating array +0xE8 from the mode-2 XI; lineup now available), BA30/B8A0/gate ports, then wiring
   (World::scout, save, hash, CallerB) = baseline change. Probe 86 also holds the tracked-table refs (C8 lines).
 
+- B3 A1 done (2026-12-05): scout::scout_update_ratings (FUN_140F1D080 = ScoutComponent_UpdateRatings) = leg A's E8 arrays 15/15
+  on three days (user_plan_test L4). Not wired. The B3 audit start from leg A (A1-A3) is complete.
+- Process 23 lead (t7/plan_t7d.md "session 86"): SC score = Finance_Player_Value at map-fill time (14 of 30 day-181 scores equal
+  the value from the day-179 dump; misses ~ the 1 July switch). probable. Tool t7/sc23_value.cpp.
+
 ### Next actions, in order
-1. B3 continued: A1 (D080 on the mode-2 lineup vs leg A's E8 arrays), then the CallerB helpers and wiring (acceptance first).
-2. Process 23 port (PlayerSearch_SaleObject_Score 0x140F56320) against the SC oracle.
+1. Process 23: read the writer of the score map (object +0x78 sub-map read by FUN_140F59F40) and when it fills; score the day-181 SC
+   lines against a day-181 world (our switch from edit81b_4_out with leg B's generator); then port process 23 (acceptance first).
+2. B3 rest (not blocking): BA30 needs a capture where slots go stale (leg A: no change); B8A0, gate 0x141571900, then wiring CallerB
+   (World::scout, save, hash) = baseline change, approval.
+3. (old 2) Process 23 port (PlayerSearch_SaleObject_Score 0x140F56320) against the SC oracle.
 3. T7 reassessment under the approved roadmap.
 4. Optional: replay probe 85's 20 day-181 youth INITs (second live sample of E1).
 5. Training kind (+0xF8): mandatory before playable ML; only via DefaultKind's body if classify_relocated.py lists it.

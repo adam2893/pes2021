@@ -52,6 +52,9 @@ struct ScoutBlock {
   std::array<ScoutRecord, 3> records{};
   std::array<ScoutEntry, 32> tracked{};  // block +0x5AC: players already found (ScoutComponent_IsTracked rejects them)
   std::vector<ScoutEntry> found;         // component +0xA68: every result of a mode-byte-0 step, appended in order
+  // Component +0xE8: the best current rating per position 0..12 of the user club, their maximum (13, never lowered) and the mean of the
+  // non-zero positions (14). Runtime state: zero after a load (probe 81 leg A), rebuilt by scout_update_ratings; read by record mode 1.
+  std::array<uint32_t, 15> ratings{};
 };
 
 // Data of the step that neither the World nor MlTables holds. `filter_rows` comes from the exe (0x1427EA780, 25 rows of 4 words: key,
@@ -88,6 +91,14 @@ struct ScoutStepReport {
   size_t excluded = 0;               // the exclusion list's size
   uint32_t k = 0;
 };
+
+// FUN_140F1D080 (ScoutComponent_CallerB, on every gated day but the season start): the user club's XI as Team_AutoSelectLineup picks it in
+// context mode 2 (the same lineup as the user's plan), each starter rated at his slot's position (condition 2). A position first met in
+// this call takes the starter's rating, a repeated one keeps the higher; ratings[13] keeps the highest ever; ratings[14] becomes the mean
+// of the non-zero positions 0..12. Positions outside the XI keep their old values. The branch over the club's matched transfer offers
+// (they raise positions by max, FUN_140B195C0's container) is not ported. shortcut: the host models no transfer offers involving the
+// user club, so the branch has no input; port it with the user transfer path. Fidelity: exact on probe 81 leg A (three days, no offers).
+void scout_update_ratings(const ml::World& w, const ml::MlTables& t, ScoutBlock& block);
 
 // Runs the step for record `index` (0..2) on `block`, drawing from `rng`. The World is read only.
 ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, const ScoutStepInput& in,

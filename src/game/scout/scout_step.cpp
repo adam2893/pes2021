@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <string>
 
+#include "match/match_day.h"
 #include "ml/career_values.h"
 #include "ml/player_event.h"
 #include "ml/regulation_queries.h"
@@ -417,6 +418,34 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   count_draws(own_trace, rep);
   if (outer) outer->insert(outer->end(), own_trace.begin(), own_trace.end());
   return rep;
+}
+
+void scout_update_ratings(const ml::World& w, const ml::MlTables& t, ScoutBlock& block) {
+  const ml::Team* u = w.user_team();
+  if (!u || u->roster.empty()) return;
+  const auto slots = pes::match::auto_lineup_slots(ml::sim_team(w, *u), t.rating, 0x17, 2);  // copy of the team, mode 2, match 0xFFFF
+  auto& r = block.ratings;
+  std::vector<int> seen;
+  for (size_t k = 0; k < 11; ++k) {
+    const int pos = u->pos[k];  // TacticBlock_GetSlotPosition
+    if (pos == 13) continue;
+    const int i = slots[k];
+    if (i < 0 || size_t(i) >= u->roster.size() || u->roster[size_t(i)] >= w.players.size()) continue;
+    std::array<int32_t, pes::team::kGetters> g;
+    std::copy_n(w.dev[u->roster[size_t(i)]].f.begin(), g.size(), g.begin());
+    const uint32_t v = uint32_t(pes::team::position_rating(g, t.rating, pos, 2) & 0xFF);
+    if (pos < 0 || pos > 12) continue;
+    if (std::find(seen.begin(), seen.end(), pos) == seen.end()) {
+      seen.push_back(pos);
+      r[size_t(pos)] = v;
+    } else {
+      r[size_t(pos)] = std::max(r[size_t(pos)], v);
+    }
+    r[13] = std::max(r[13], v);
+  }
+  uint32_t sum = 0, n = 0;
+  for (size_t p = 0; p < 13; ++p) if (r[p] != 0) { sum += r[p]; ++n; }
+  if (sum != 0 && n != 0) r[14] = sum / n;
 }
 
 }  // namespace pes::scout

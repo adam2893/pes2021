@@ -5522,3 +5522,18 @@ No draw was added or removed.
   test). Normalised similarity (identifiers and constants masked) 0.81 to 1.00. The one function read in full (B8A0) is
   semantically the same. Earlier decompile files under `private-reference/` stay 12.1.2 output; reads made from them are not
   invalidated by the upgrade, but line numbers cited from them refer to the 12.1.2 text.
+
+## 2026-12-05 (session 86): B3 A1, the scout rating array (FUN_140F1D080) ported (Track C; not wired, no baseline effect)
+
+- **Read** (decompile lines 222-345, 585-656; disassembly 0x140F1D373 for the condition argument). Over slots 0-10 of the mode-2 lineup
+  (the same `Team_AutoSelectLineup` call as the user plan), each starter is rated at his slot's formation position with condition 2. A
+  position met for the first time in the call takes the rating; a repeated one keeps the higher. `ratings[13]` keeps the highest
+  rating ever seen. `ratings[14]` = integer mean of the non-zero positions 0-12 (written only when sum and count are non-zero).
+  Positions outside the XI keep their old values. Matched transfer offers raise positions by max (not ported). **probable** (read).
+- **Port:** `scout::scout_update_ratings` and `ScoutBlock::ratings` (component +0xE8, zero after a load). Offer branch: shortcut, the
+  host models no offers involving the user club.
+- **A1 (acceptance written first, b3/notes.md):** from zeros on 16 March and then day by day, the array equals the one leg A logged
+  after D080 in 15 of 15 values on 16, 17 and 18 March 2021 (`user_plan_test` L4). **confirmed** (capture). The rating array is now
+  exact on that capture; with D080 matching, its read moves to confirmed for the XI branch.
+- **B3 remaining:** FUN_140F1BA30 (stale-slot sweep; leg A: changed nothing on three days), FUN_140F1B8A0 (EditData +0x1674D94),
+  the gate (ComAgent_DailyWorkGate 0x141571900), then wiring CallerB into the day (World::scout, save, hash) = a baseline change.

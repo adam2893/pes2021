@@ -285,8 +285,14 @@ State: master 5176745 = merge of s87-process23 (user approved 2026-12-05): proce
 bytes + ml::record_value. Gates s87p23 = C22 (agents off); ctest 128/128 after 71c5f41. Agents-on audit changes a lot (FINDINGS
 "session 87" second entry), accepted. **Baseline C23** (d85a179: state component player_stored_bytes;
 user approved 2026-12-05); gates.sh default c23. check_names 0 gaps.
-Next: (2) T7: with process 23 live, re-measure the January youth signings (t7/plan_t7d.md);
-(3) fix private-reference/t7/sc23_value.cpp (uses the removed ScoutTables::stored; use World bytes); (4) B3 rest as before.
+Next, in order:
+1. Exit 4 (agents on): read TransferManager_ExecuteDeal_Mode0 (0x140F15770, private-reference/t7/decomp7/0x140f15770.json) and
+   ComAgent_PostDealMessage / ExecuteDealList for a squad-room guard (40) or a queued-deal count in the offer check; then fix
+   execute_deals / the check as the game does (FINDINGS "session 87", exit-4 cause). Acceptance first: 0 dup12c on the agents-on audit.
+2. T7 January: free signings 35 vs game 72 (permanent 211 vs 244 after the value fix); continue plan_t7d.md (process 10/12 youth gate).
+3. B3: BA30 (FUN_140F1BA30, 396 lines, b3/dec2), Step mode 1, wiring CallerB with the gate (scene_active and +0x1789488, which the
+   World must load: b3/notes.md "session 87"), B8A0 (read), World::scout save + hash = baseline change. Plan cache: explicit residual.
+Done in session 87 (later): CMake timeout loop last (129/129 bounded); sc23_value repaired; C23 (state component player_stored_bytes).
 
 ## NEXT SESSION START (written 2026-12-04, session 86)
 

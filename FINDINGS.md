@@ -5592,3 +5592,15 @@ No draw was added or removed.
 - CMake: the default 1800 s test timeout loop now runs after the last test declaration (129 of 129 tests bounded).
 - Agents-on exit 4 (all runs, master included): the only hard invariant broken is `dup_player_12c_set_without_club`, first at the
   2021-10-03 check (10 to 16 records). Cause not yet traced.
+- **Exit-4 cause (agents on, traced 2026-12-05):** all 11 records breaking `dup_player_12c_set_without_club` at the first check
+  (2021-10-03) are agent deals whose buyer squad already held 40 when `execute_deals` ran (temporary trace, reverted;
+  t7/trace_full.err): Team_Squad_AddPlayer refuses the append, but the seller removal already happened and +0x12C is set to the buyer
+  (as MLTransfer_Player_AddToTeam does in the game). Our offer check (squad_change_allowed) tests the squad as it stands, while the pass
+  queues its deals and executes them at the end, so several deals into one club overflow it. The game's dumps hold 0 such records, so
+  the game prevents it somewhere: either its execution (ComAgent_FlushDeals 0x140F30BF0 posts each deal as a message; TransferManager
+  executes it later through TransferManager_ExecuteDeal_Mode0 0x140F15770, 4.5 KB, unread) or a count of queued deals. **confirmed**
+  (trace) for ours; the game's guard is unread. Not fixed; T7 not promoted.
+- **January re-measure vs the game** (`pes_host --ml-days probe51/edit51_2.bin 31`, agents on, probe-70 layers; t7/jan51_s87.txt):
+  2-31 January free / loan / permanent ours 35 / 215 / 211 (before session 87: 36 / 208 / 233), game 72 / 205 / 244; under-18 free
+  signings ours 31 (game: 70 of 72 free signings aged 15-19). The value fix leaves the free-signing gap unchanged and moves permanent
+  deals away from the game (process 23 is closed in January). Process-23 valuation stays partial (302 of 413), not fitted.

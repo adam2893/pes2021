@@ -1,0 +1,7 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-04, S1d N3 message lifecycle: disassembly reads, private-reference/s1d/notes.md)
+0x140ac6ea0	Manager_Message_Clear	confirmed	no	clears a 0x38 store record to the free image (id 0xFF ...); 1,091 of 1,091 free records in probes 42/74 match
+0x1414dc910	Manager_Messages_KeepOnly	probable	no	clears every record whose id is not in the given list (empty list: all); one caller, the event-0x19 purge in ML_DayDriver 0x1413060C6
+0x1412f8780	Manager_Messages_StopPurge	confirmed	no	keeps ids 3, 0x1B, 0x37, 0x6E-0x70 (mask 0x80000008000008), clears the rest; called by MLScene_MatchDayPrep_StoreStatusDate when +0x178950D; 70 one-day probe pairs, 0 failures (messages_stop_purge_probe)
+0x140acadb0	Manager_Messages_ClearPlayer16	probable	no	when its mode word is 0xA, clears every id-0x16 record whose +4 ref is the given player
+0x140ef8e30	SdComponent_ClearPlayerMessages1C41	probable	no	clears the id 0x1C and 0x41 records of a given player ref
+0x140afce60	Manager_Messages_Reset	probable	no	manager object reset: clears all 200 store slots, then FUN_140AFC480 / 0x140AFC7C0 / 0x140AFCC80; callers at load / new game (unread)

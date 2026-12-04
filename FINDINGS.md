@@ -5174,3 +5174,21 @@ B3's audit start and B10b.
     32/24/10/28 youths, against the game's 70.
   - `pes_host`: new research output (per-step `layers:` line; club-less 15-19 rating bands; `PES_ML_SIGNED_FROM`). T7 stays not
     promoted.
+
+## 2026-12-04: S1d N3, the stop purge of the message store (Track B/C, branch s1d-n3-stop-purge; baseline change pending approval)
+
+What changed: `ml/messages.{h,cpp}` (`message_clear`, `messages_keep_only`, `kStopPurgeKeep`), called in `run_day` where the model
+already stamps `duty_from` (EditData +0x1789474) on a status-2 stop. Tests `messages_unit` and `messages_stop_purge_probe`.
+- `Manager_Messages_StopPurge` (0x1412F8780) keeps ids 3, 0x1B, 0x37 and 0x6E-0x70 and clears every other store record. Its only
+  caller, `MLScene_MatchDayPrep_StoreStatusDate` (0x1412F8E60), runs it when +0x178950D is set, just before it writes today into
+  +0x1789474 (0x1412F9075-0x1412F90A0). **confirmed** (disassembly; the only other writer of +0x1789474 is the setup, 0x1412697A0).
+- On all 70 one-day probe pairs (probes 38-75) where +0x1789474 changed, the purge applied to the before dump keeps every record the
+  game kept byte-identical and clears only records the game also freed or overwrote: 365 cleared, 0 failures. 13,670 of 14,000
+  slots equal the after dump exactly; the rest are posts and frees by paths not yet ported. **confirmed** (`messages_stop_purge_probe`).
+- The cleared image (`Manager_Message_Clear` 0x140AC6EA0) equals every free record of probes 42 and 74 (1,091 of 1,091). **confirmed**.
+- Gates s1dn3 against C18: build 0, ctest 123/123, audit 0, metrics, log and steps SAME. State differs only in `messages` (and `all`)
+  on 19 rows. This is a baseline change (C18 -> C19): awaiting the user's approval before merge.
+- Not wired: the event-0x19 keep purge (`Manager_Messages_KeepOnly` 0x1414DC910 from ML_DayDriver 0x1413060C6). Its keep-list
+  register r13d and the gate cStack_7c7 are unread. Its effect could not be observed: on every captured event-0x19 day the store held only
+  keep-list ids already. The other clear callers are event-driven player removals (0x140ACADB0 for id 0x16, 0x140EF8E30 for
+  0x1C/0x41) and the manager reset 0x140AFCE60. None is a UI path. 0x1B's own free (70-85 days) is not found statically.

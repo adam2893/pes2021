@@ -300,10 +300,22 @@ training), remediation/tlife_gate_diff.md.
    -Isrc/engine -Isrc/game -Isrc/platform <cpp> src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp
    build-opt/libpes_game.a build-opt/libpes_engine.a -lz). So the difference arises in the audit's run up to the switch: check
    youth_path (season_switch.cpp ~245) in the audit world: `ut` (tm.user team), the youth list size (keep fills 40?), d / c lists.
-   Acceptance first; a fix changes draws (baseline change -> approval).
-2. Entries at mid-season signings (MLUser_OnPlayerJoins 0x140EF3E38 -> InitTraining draws; message delivery timing unknown) and
-   Finance_UserClubSetup; the kind (DefaultKind) stays unsupported (relocated, not allowlisted).
-3. Session 81's next actions 2-4 (B3 audit start from leg A, process 23 port, S1d).
+   Acceptance first; a fix changes draws (baseline change -> approval). Establish which it is: audit configuration, missing
+   lifecycle integration, wrong eligibility, or a simulation defect. Do NOT alter the youth-selection rules or force picks to
+   reproduce captured counts; find the actual cause with the existing evidence and targeted diagnostics.
+2. Finish the remaining training-lifecycle work:
+   - Mid-season arrivals: MLUser_OnPlayerJoins 0x140EF3E38 -> InitTraining (draws). The message delivery timing is unknown; if no
+     static read settles where in the day the draws fall, it needs a VM capture (user at the VM). Say so; do not guess the timing.
+   - Finance_UserClubSetup's InitTraining calls.
+   - DefaultKind stays unsupported unless classify_relocated.py positively lists its body (0x144AE14D0 and the helper 0x144AE1BB0);
+     consumer analysis only (who reads +0xF8 and with what effect); no reconstruction from captured kinds (that is fitting).
+   - Growth and persistence of new entries are already implemented (B10b daily growth reads acc; save v8 holds it): what is missing
+     is verification against a capture (a youth pick's or signing's entry over following days), not implementation.
+3. Continuous multi-season coverage that actually exercises entry creation and removal (the audit currently creates none; see 1).
+   Keep the exact regression tests (regen_test E1 etc.) and the baseline approval procedure.
+4. Then continue the approved roadmap: session 81's next actions 2-4 (B3 audit start from leg A, process 23 port, S1d), without
+   expanding into unrelated development internals.
+Leave the merged branch b10c-training-life alone if deletion is blocked by permissions.
 
 ## Session 82 handoff (kept)
 

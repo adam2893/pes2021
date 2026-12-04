@@ -17,6 +17,7 @@
 #include "ml/career_contracts.h"
 #include "ml/career_population.h"
 #include "ml/career_growth.h"
+#include "ml/user_training.h"
 #include "ml/dev_pass.h"
 #include "ml/finance.h"
 #include "ml/regulation_setup.h"
@@ -242,9 +243,11 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // FUN_1412E2F50 (the next step of Competition_MLSetup_BuildRankings): the growth word of every record, one draw each
   if (tables.growth.loaded && tables.regen.complete()) pes::ml::creation_growth(w, tables, rng);
   else c.issues.push_back("growth tables incomplete: growth words not built");
-  if (const size_t ev = pes::ml::creation_training_draws(w, rng))
+  std::string training_issue;
+  if (const size_t ev = pes::ml::creation_training(w, tables.season_dev, rng, &training_issue))
     c.notes.push_back(std::to_string(ev) + " training-table evictions (more than 82 players; the eviction is read, not checked by a capture)");
   c.rng_growth = rng;
+  c.training_growth = w.training;
   std::vector<uint32_t> user_before;
   if (const pes::ml::Team* u = w.user_team()) user_before = u->roster;
   c.squads = pes::ml::return_expired_loans(w.players, w.teams, rosters, cs.season_start);
@@ -258,6 +261,17 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // after the moves, so a joiner's phase is the one after his move
   for (size_t i = 0; i < w.dev.size(); ++i) icon_phase[i] = w.dev[i].phase == 0x12;
   if (up != positions.end()) pes::ml::update_meter_after_returns(w, tables, icon_phase, user_before, up->second);
+  // The same handlers' training-table steps: MLUser_OnPlayerLeaves removes a leaver's entry (ml::training_remove), MLUser_OnPlayerJoins
+  // runs MLUser_Player_InitTraining(ref, 0) for a joiner (probe 65b: 66 entries before the returns, 63 at BuildSeason entry)
+  if (const pes::ml::Team* u = w.user_team()) {
+    const std::vector<uint32_t> after = u->roster;
+    auto holds = [](const std::vector<uint32_t>& r, uint32_t i) { return std::find(r.begin(), r.end(), i) != r.end(); };
+    for (uint32_t i : user_before)
+      if (!holds(after, i)) pes::ml::training_remove(w, i);
+    for (uint32_t i : after)
+      if (!holds(user_before, i)) pes::ml::training_init(w, i, tables.season_dev, rng, &training_issue);
+  }
+  if (!training_issue.empty()) c.notes.push_back(training_issue);
 
   pes::ml::FormationInput fin;
   fin.positions = positions;

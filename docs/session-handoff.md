@@ -279,7 +279,25 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## NEXT SESSION START (written 2026-12-04 late, after session 82)
+## NEXT SESSION START (written 2026-12-04, after session 83)
+
+State: master 8cf539a; branch **b10c-training-life e45aa31** (pushed, NOT merged: baseline change awaiting the user's approval as C21).
+private-reference: session 83 notes/tools/gates committed locally (Gitea at the 03:30 backup).
+
+Session 83 (B10c, FINDINGS "2026-12-04 (session 83)", b10/notes.md "session 83"): training_init / training_remove /
+training_evict_slot (ml/user_training), wired into the switch (retirees removed before the youth picks, picks get entries), loan
+returns and player_leaves / contract_expires from the manager's club; Player_GetField 0x3C..0x3F loaded (dump and Player.bin bits
+489/531/526/510). E1 exact on probe 48 (regen_test). Gates tlife3: ctest 126/126, metrics and steps = C20, state differs (dev,
+training), remediation/tlife_gate_diff.md.
+
+### Next actions, in order
+1. On approval: merge origin/b10c-training-life, record C21 (copy *_tlife3.* to *_c21.*, gates.sh default c21, FINDINGS line).
+2. The audit's five switches make 0 youth picks (pre-existing; probe dumps give 20): find why (youth_path's `ut`, the intake lists).
+3. Entries at mid-season signings (MLUser_OnPlayerJoins 0x140EF3E38 -> InitTraining draws; message delivery timing unknown) and
+   Finance_UserClubSetup; the kind (DefaultKind) stays unsupported (relocated, not allowlisted).
+4. Session 81's next actions 2-4 (B3 audit start from leg A, process 23 port, S1d).
+
+## Session 82 handoff (kept)\n
 
 State: master 95cb1dc (pushed, verified with ls-remote); private-reference 64da359 (committed locally; Gitea at the 03:30 backup).
 Worktree clean except the user's untracked mod folders and Ghidra project churn. Branches b10b-growth / b10b-wire merged and deleted.

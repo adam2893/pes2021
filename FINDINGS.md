@@ -5550,11 +5550,13 @@ No draw was added or removed.
   map is refilled at the end of every day step, after that day's switch events. **probable** (decompile; the +4 byte's meaning is unread).
 - **Capture check (probe 81 leg B SC lines, `t7/sc23_value.cpp`, mode `switch`):** scores against our summer switch applied to the
   29 June dump (fixed generator): day 181 18 of 30, day 183 109 of 144, day 190 88 of 117, day 200 193 of 269 equal to
-  Finance_Player_Value; against the unswitched dump 14, 75, 64, 139. Every miss in the switch mode (12, 35, 76) is a player whose
-  getters our development (non-game draws) changed; none from a club change, none unexplained. On day 181 the two hits that only
-  the unswitched dump gives are players our development changed. Only 4 refs are scored on two days, 3 with different scores (refill
-  between days). So the scores are the values after the 1 July switch. **probable -> confirmed** for "score = Finance_Player_Value(ref, 0)
-  of the record" (decompile + 100 % of misses attributed); the timing stays **probable**.
+  Finance_Player_Value; against the unswitched dump 14, 75, 64, 139. Only 4 refs are scored on two days, 3 with different scores (refill
+  between days). So the scores are the values after the 1 July switch: **probable** (aggregate). Correction (same session): the first
+  write-up said every miss was a player whose getters our development changed; that holds for nearly every line (our switch moves some
+  getter of almost every player), so it attributes nothing. With the value inputs our development moves (0xD rating, class): of 413 lines
+  (days 183, 200) 228 are unmoved, 184 of them equal; misses split formula branch 25 of 72, stored branch 19 of 156. Not attributed (the
+  game's own development, window deals we do not replay, the formula branch's provisional exponent); no post-switch game dump exists.
+  "score = Finance_Player_Value(ref, 0)" stays **confirmed** from the decompile alone; its numeric match is partial.
 - **Process 23 and 1 July:** our `passed(3, d)` is strict, so process 23 first runs in the 2 July pass, after our switch: same order as
   the capture. The SC lines labelled day 181 are logged between the 1 July and 2 July DAY lines; their exact frame is not resolved.
 - **Stored bytes (+0x178 age, +0x179 rating):** Finance_Player_Value scales +0x174 by the change since these bytes. In the 29 June 2022

@@ -186,6 +186,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.w13c = u32(e, p + 0x13C);
     pl.stored_wage = u32(e, p + 0x170);
     pl.stored_value = u32(e, p + 0x174);
+    pl.stored_age = e[p + 0x178];
+    pl.stored_rating = e[p + 0x179];
     {
       const uint32_t gw = u32(e, 0x1676324 + (i < 0x61A9 ? 4 * i : 0));  // the game reads entry 0 for an index past the table
       pl.growth = gw;
@@ -532,7 +534,6 @@ pes::scout::ScoutTables load_scout_edit_tables(const std::vector<uint8_t>& e) {
     if (i == 0) t.first_country_region = uint8_t(word >> 22 & 7);
     t.country_region.emplace(word & 0x1FF, uint8_t(word >> 22 & 7));  // the binary search finds one record per id
   }
-  for (size_t i = 0, np = u32(e, 0xD0BCE8); i < np; ++i) t.stored.push_back({e[i * kPlayerSize + 0x178], e[i * kPlayerSize + 0x179]});
   return t;
 }
 

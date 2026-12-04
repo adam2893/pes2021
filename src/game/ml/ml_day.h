@@ -103,6 +103,10 @@ struct Player {
   uint32_t home_club = 0xFFFFFFFFu;   // +0x14C: a club handle (Player.bin +0x00 as id << 14, written by the loader); read by the setup's phase pass and the squad meter
   uint32_t stored_wage = 0;           // +0x170: Finance_Player_WageValue's first choice (the club pass's offers, scout/club_pass.h)
   uint32_t stored_value = 0;          // +0x174: Finance_Player_Value's
+  // +0x178, +0x179: the age and rating when +0x174 was stored (Player_LoadDerivedFields at creation; the 2022 dumps still hold the
+  // creation values). Finance_Player_Value scales +0x174 by the change since; loaded record fields like stored_value.
+  uint8_t stored_age = 0;
+  uint8_t stored_rating = 0;
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 

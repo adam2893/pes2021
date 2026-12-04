@@ -17,7 +17,7 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 #if defined(__APPLE__) && defined(__aarch64__)
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
 // its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
-static_assert(sizeof(Player) == 120, "Player changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Player) == 124, "Player changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Team) == 512, "Team changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(TeamSearchFields) == 80, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise kWorldSaveVersion");
@@ -118,7 +118,7 @@ template <class A, class... T> void fields(A& a, T&... x) { (f(a, x), ...); }
 template <class A> void f(A& a, Player& p) {
   fields(a, p.age, p.cond, p.stamina, p.days_out, p.field27, p.field28, p.injury_res, p.gk, p.morale, p.post_draw, p.last_played, p.wage,
          p.contract_year, p.contract_month, p.f13c, p.team0, p.w13c, p.age_adj, p.growth, p.f149, p.f14a, p.loan_end, p.loan_owner, p.club164,
-         p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.id30);
+         p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.stored_age, p.stored_rating, p.id30);
 }
 template <class A> void f(A& a, TeamSearchFields& s) {
   fields(a, s.w63c, s.region3, s.league_slot, s.league_value, s.link_a, s.link_b, s.w598, s.w648, s.related);

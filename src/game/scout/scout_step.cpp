@@ -93,26 +93,8 @@ struct Step {
     return count;
   }
 
-  // Finance_Player_Value(ref, 0) at the player's own club, with the stored age and rating bytes (+0x178, +0x179) of the record.
-  int32_t player_value(uint32_t idx) const {
-    const ml::Player& pl = w.players[idx];
-    ml::ValueInput v;
-    v.rating = rating(idx, kAnyPosition);
-    v.age = pl.age & 0xFF;
-    v.position = w.dev[idx].f[0];
-    v.fame = pl.f13c;
-    v.cls = w.dev[idx].f[0x30];
-    v.value_bonus = pl.f149;
-    if (const ml::Team* tm = w.team_of(pl.team0)) {
-      v.team_valid = true;
-      const auto rb = w.club_rank_byte.find(tm->handle);
-      v.rank_byte = rb == w.club_rank_byte.end() ? 0 : rb->second;
-      v.tier = tm->tier;
-    }
-    v.stored_value = int32_t(pl.stored_value);
-    if (idx < st.stored.size()) { v.stored_age = st.stored[idx].age; v.stored_rating = st.stored[idx].rating; }
-    return ml::finance_player_value(v);
-  }
+  // Finance_Player_Value(ref, 0) at the player's own club (ml::record_value).
+  int32_t player_value(uint32_t idx) const { return ml::record_value(w, t.rating, idx); }
 
   uint8_t region_of(uint32_t country) const {
     const auto it = st.country_region.find(country);

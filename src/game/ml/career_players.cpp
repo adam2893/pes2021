@@ -54,6 +54,13 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.f14a = f.youth_excluded ? 8u : 0u;
     p.f148 = uint32_t(p.days_out) | uint32_t(p.f149) << 8 | p.f14a << 16;
     p.id30 = f.id;
+    // Player_LoadDerivedFields (0x140AF2DA0): +0x178 = age, +0x179 = rating (the byte the class buckets use). The records the later
+    // collection steps add (states 2..4: free agents, newfaces, special clubs) hold 0 in both, as their +0x174 does (probe 52: 17,289 of
+    // 17,289; the writer of those records is not read). With +0x174 = 0 Finance_Player_Value does not read the bytes.
+    if (state < 2) {
+      p.stored_age = uint8_t(f.age);
+      p.stored_rating = uint8_t(f.rating);
+    }
     // Pesdb_LoadPlayerRecord (0x1414F8420): id << 14; the invalid handle when 0, and -1 above 0x3FFFF (the same word)
     p.home_club = f.home_club == 0 || f.home_club > 0x3FFFF ? 0xFFFFFFFFu : f.home_club << 14;
     b.players.push_back(p);

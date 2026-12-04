@@ -64,10 +64,6 @@ struct ScoutTables {
   bool filter_loaded = false;
   std::map<uint32_t, uint8_t> country_region;  // country id -> record +0x48 bits 22..24 (EditData +0x1843F20, 0x4C bytes each)
   uint8_t first_country_region = 0;            // the table's first record answers for an unknown id (EditData_GetCountryRecord)
-  // Per player record: the age and rating when Player +0x174 (the stored value) was stored (+0x178, +0x179; Finance_Player_Value scales the
-  // stored value by how far the player has moved since).
-  struct Stored { uint8_t age = 0, rating = 0; };
-  std::vector<Stored> stored;
 };
 
 struct ScoutStepInput {

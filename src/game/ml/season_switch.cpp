@@ -21,6 +21,7 @@
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
 #include "ml/contract_offer.h"
+#include "ml/user_training.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -275,9 +276,14 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
         std::sort(retirees.begin(), retirees.end());
       }
     }
+    // The leavers' training entries go before the picks take theirs: FUN_140FABDB0 for the youth list's departures (state 3), and every
+    // other retiree's record becomes a new player (MLUser_TrainingTable_Remove, user_training.h). Probe 48: the 18 youth-list removals
+    // precede the 20 allocations (b10/notes.md "session 83"); a first-team retiree with an entry is not in that capture (probable).
+    for (uint32_t idx : retirees) training_remove(w, idx);
     std::vector<uint32_t> order = picks;
     for (uint32_t idx : retirees) if (std::find(picks.begin(), picks.end(), idx) == picks.end()) order.push_back(idx);
     const size_t n_youth = picks.size();
+    out.picks = n_youth;
     for (size_t k = 0; k < order.size(); ++k) {
       const uint32_t idx = order[k];
       const int32_t from = club_of[idx];
@@ -289,8 +295,11 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
       Player& p = w.players[idx];
       p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
-      if (is_youth)  // the new youth-list entry's potential table: one Below(10000) per field (the table itself is not kept)
-        for ([[maybe_unused]] int id : pes::team::youth_potential_ids(t.season_dev, w.dev[idx].f[0xD] != 0)) rng.below(10000);
+      if (is_youth) {  // YouthManager_DrawPotential: MLUser_Player_InitTraining, the new youth-list player's training entry
+        std::string issue;
+        training_init(w, idx, t.season_dev, rng, &issue);
+        if (!issue.empty() && std::find(out.unsupported.begin(), out.unsupported.end(), issue) == out.unsupported.end()) out.unsupported.push_back(issue);
+      }
       p.age_adj = int(int32_t(p.growth << 4) >> 28);
       for (int id : kAbilityIds) w.dev[idx].f[size_t(id)] = g[size_t(id)];
       p.age = 16;
@@ -507,6 +516,8 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     const auto yp = detail::youth_path(w, t, rng, retirees, club_of);
     rep.retired += yp.reset;
     rep.regens_placed += yp.placed;
+    rep.youth_picks += yp.picks;
+    rep.unsupported.insert(rep.unsupported.end(), yp.unsupported.begin(), yp.unsupported.end());
   } else {
   std::vector<uint32_t> placed_clubs;
   for (size_t k = 0; k < w.teams.size(); ++k) if (is_club(w.teams[k]) && !w.teams[k].user) placed_clubs.push_back(uint32_t(k));

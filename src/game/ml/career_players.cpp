@@ -67,6 +67,7 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     d.f[0x2D] = f.age;
     d.f[0x30] = f.cls;
     d.f[0x3B] = f.style;
+    for (size_t k = 0; k < 4; ++k) d.f[0x3C + k] = f.flags_3c[k];
     for (int k = 0; k < 64; ++k) d.f[size_t(0x40 + k)] = int32_t(f.skills >> k & 1);
     d.phase = f.phase_19 ? 0x13 : 0;  // the loader's phase (Pesdb_LoadPlayerRecord); the setup's phase pass (ml/dev_pass) sets the rest
     b.dev.push_back(d);

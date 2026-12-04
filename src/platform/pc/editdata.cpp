@@ -113,6 +113,11 @@ std::vector<pes::team::DevSamplePlayer> load_dev_players(const std::vector<uint8
     d.f[0x2D] = int32_t(dw(7) & 0x3F);
     d.f[0x30] = int32_t(dw(6) >> 28 & 7);
     d.f[0x3B] = int32_t(dw(7) >> 11 & 0x1F);  // Player_GetField 0x3B, the playing style (PlayerDev_TrainingCapPairs' key)
+    // Player_GetField 0x3C..0x3F (decompile of 0x1414C66C0): single bits, read by MLUser_Player_InitTraining's skill marks (ids 60..107)
+    d.f[0x3C] = int32_t(dw(6) >> 31);
+    d.f[0x3D] = int32_t(dw(7) >> 31);
+    d.f[0x3E] = int32_t(dw(8) >> 30 & 1);
+    d.f[0x3F] = int32_t(dw(8) >> 31);
     for (int k = 0x40; k < 0x60; ++k) d.f[size_t(k)] = int32_t(dw(9) >> (k - 0x40) & 1);
     for (int k = 0x60; k < 0x80; ++k) d.f[size_t(k)] = int32_t(dw(10) >> (k - 0x60) & 1);
     out.push_back(d);

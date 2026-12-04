@@ -1,0 +1,8 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-04 session 83: the user training table's lifecycle; notes private-reference/b10/notes.md "session 83", decompiles private-reference/b10/dec6)
+0x1415314d0	MLUser_TrainingTable_Remove	probable	no	(&ref, 0): FUN_141535700(ref), Contains -> Find -> MLUser_TrainingTable_ClearEntry, then FUN_141531560 (second table); callers MLUser_OnPlayerLeaves and YouthManager_OnMoveRecord (disassembly + decompile); probe 48: 25 of 25 removals at the switch
+0x141534730	MLUser_TrainingTable_ClearEntry	probable	no	(entry): memset 0x170, key = invalid ref, +0x13C = 0xB, +0x154 = 0x6C (the fill's zeros); only caller MLUser_TrainingTable_Remove (disassembly)
+0x140fabdb0	YouthManager_OnMoveRecord	guess	no	(_, move record): move kind 5 of a state-3 player to a team other than EditData_FindTeamByKind's -> MLUser_TrainingTable_Remove, then posts 0x10C0013 (decompile)
+0x141535700	MLUser_Training_RebuildRecordWord	guess	no	(ref): for a player in the table, rebuilds the record word at +0x1676324 + 0x186A4 + 8 x index from entry +8..+0x15 over the 14 rows of 0x142981284 (FUN_1412DC950); not modelled (decompile)
+0x141531560	MLUser_TrainingTable2_Clear	guess	no	(table, ref): when FUN_140B53750 holds, clears the ref's entry of the second table (FUN_140B50080: invalid key, 0x5A x 2 bytes zeroed); not modelled (decompile)
+0x141400bc0	UserPlayerTable_Construct	guess	no	clears the record-word array (+0x186A4), the 82 training entries (same fill as ClearEntry), the 0x64 x 0x560 block at +0x509DC and the 82 x 0xC0 table at +0x72B24 (disassembly; callers 0x141401323, 0x1414BBB21, 0x1414BBFC7)
+0x140f02ec0	MLUser_TrainingTable_ClearAll	guess	no	(table): the 82 training entries cleared as by ClearEntry; caller 0x140EF9653 (disassembly)

@@ -4,6 +4,7 @@
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
+#include "ml/user_training.h"
 #include "transfer/squad_need.h"
 
 #include <algorithm>
@@ -177,6 +178,8 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
       p.f14a &= ~1u;
       continue;
     }
+    // A loan-in sent back leaves the manager's club: his training entry goes (MLUser_TrainingTable_Remove; probe 48: 7 of 7, probable).
+    if (w.teams[size_t(club_of[idx])].handle == w.manager_club) training_remove(w, idx);
     for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
     roster_add(w, w.teams[owner], idx, rating);
     p.loan_owner = w.teams[size_t(club_of[idx])].handle;
@@ -203,7 +206,10 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   // MLTransfer_PostUserMove (0x140F16FA0): a player leaving the manager's club posts message 0x10C0015 with the move record (type 5); its
   // handler FUN_140F069E0 drops his squad-meter entry for any type but 1 (squad_meter.h). Delivery is deferred; nothing reads a departed
   // player's entry before it.
-  if (from != kNoTeamSlot && from == w.manager_club) w.squad_meter.erase(player);
+  if (from != kNoTeamSlot && from == w.manager_club) {
+    w.squad_meter.erase(player);
+    training_remove(w, player);  // the same handler's MLUser_TrainingTable_Remove (user_training.h)
+  }
   if (issue && (p.w13c & 0xF) == 3) *issue = "player_leaves: a state-3 player (FUN_140F17080) not ported";
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam
   p.loan_owner = from;
@@ -227,7 +233,10 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue) {
   Player& p = w.players[player];
   // TransferManager_OnContractExpired posts the same 0x10C0015 (move record type 4) for the manager's club: the meter entry goes.
-  if (team < w.teams.size() && w.teams[team].handle == w.manager_club) w.squad_meter.erase(player);
+  if (team < w.teams.size() && w.teams[team].handle == w.manager_club) {
+    w.squad_meter.erase(player);
+    training_remove(w, player);  // the same handler's MLUser_TrainingTable_Remove (user_training.h)
+  }
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam (and the inlined phase step)
   p.w13c = (p.w13c & 0xFFFFFFF2u) | 2u;  // state 2: a free agent
   w.dev[player].state = 2;

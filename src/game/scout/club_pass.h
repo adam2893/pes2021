@@ -28,14 +28,16 @@ struct PassDeal {
   int32_t wage = 0;
   int32_t fee = 0;
   int plan_kind = 1;                    // the PlanTransfer kind the entry came with (club pass 1; layer sets: 2 for set 1, 1 for set 2, 0 for 3 and 4)
+  bool transfer = false;                // a transfer offer was made (the player's state not 2 or 4); with !loan also a contract offer
 };
 
 struct ClubPassReport {
   int window_status = 0;                // FUN_14150D990 at creation (2 runs the pass)
   bool ran = false;
   std::vector<ClubSearch> searches;     // the search's clubs with results
-  std::vector<PassDeal> deals;          // accepted, in queue order (the order they are executed in)
+  std::vector<PassDeal> deals;          // accepted, in queue order (the order they are executed in); after a flush, the executed ones
   size_t planned = 0;                   // PlanTransfer calls
+  size_t refused = 0;                   // deals the flush's re-check refused (not executed)
   std::vector<std::string> issues;      // unread branches met; the World is not trustworthy when non-empty
 };
 
@@ -73,13 +75,16 @@ ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competit
 // each deal goes through the agents' negotiation messages (ComAgent_RunDealStep, ComAgent_ProcessDeal, ContractStation) first; that
 // chain draws nothing, and on probe 69's 1 July 2022 step every accepted layer deal (29 of 29) was executed that step with the offer's
 // contract (behavioural: its refusal and counter-offer branches are not read). Returns the issues (unported branches met).
-std::vector<std::string> flush_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals);
+// Each deal's offers are re-checked (ComAgent_Offer_Check with agent +0xAE8 = its plan kind) on the World as the earlier deals left it,
+// and a refused deal is not executed (Pass::flush in club_pass.cpp). Returns the executed deals, the refusals and the issues.
+ClubPassReport flush_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals);
 
 struct AgentDayReport {
   bool ran = false;                // `date` is a transfer-window date
   bool club_pass = false;          // a day with calendar event 3 or 6 (FUN_141576950)
   size_t planned = 0;              // PlanTransfer calls (club pass and layers)
   std::vector<PassDeal> deals;     // executed, in queue order
+  size_t refused = 0;              // planned deals the flush's re-check refused
   std::vector<std::string> issues;
 };
 

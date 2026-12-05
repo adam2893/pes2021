@@ -299,6 +299,7 @@ function	ComAgent_Player_Unsignable	0x140f2d520	0x140f2d520	4C 89 44 24 18 48 81
 function	MLMode_PendingEvents_ClearAll	0x140f2d6f0	0x140f2d6f0	48 83 EC 28 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 00
 function	ComAgent_DailyWork	0x140f2e190	0x140f2e190	40 53 48 83 EC 20 48 8B D9 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 4C 24 38
 function	ComAgent_Unk_PostsSingleDeal_B	0x140f2e2b0	0x140f2e2b0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D0 48 81 EC 30 01 00 00 48 C7 45 E8 FE FF FF FF
+function	ComAgent_AnswerOffer	0x140f2e780	0x140f2e780	48 8B C4 4C 89 48 20 89 50 10 55 56
 function	ComAgent_DailyClubPass	0x140f2eaf0	0x140f2eaf0	40 53 48 83 EC 20 48 8B 81 58 02 00 00
 function	PlayerEvent_DailyStep_K10	0x140f2eb70	0x140f2eb70	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 48 FF FF FF 48 81 EC 90 01 00 00 48 C7 45 40 FE FF FF FF
 function	PlayerEvent_DailyStep_ML	0x140f2f350	0x140f2f350	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF 48 81 EC A0 01 00 00 48 C7 45 40 FE FF FF FF
@@ -371,6 +372,7 @@ function	ComAgent_SendNegotiation	0x140f94600	0x140f94600	48 8B C4 4C 89 40 18 8
 function	ComAgent_OnCounterOffer	0x140f95500	0x140f95500	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC E0 00 00 00 48 C7 45 E7 FE FF FF FF 48 89 9C 24 20 01 00 00 48 8B F2
 function	ComAgent_RunDealStep	0x140f95a80	0x140f95a80	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 C8 FE FF FF FF 48 89 9C 24 C0 00 00 00
 function	ComAgent_EvaluateNegotiation	0x140f96630	0x140f96630	48 8B C4 4C 89 40 18 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF
+function	ComAgent_PostNegotiationToStation	0x140f96df0	0x140f96df0	4C 89 4C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 F0
 function	PlayerSearch_AddResult	0x140f97a60	0x140f97a60	48 89 5C 24 18 48 89 7C 24 20 41 57
 function	PlayerSearch_BuildPool	0x140f97c40	0x140f97c40	41 56 41 57 48 83 EC 48 83 B9 90 06 00 00 00
 function	PlayerSearch_SampleCandidates	0x140f98630	0x140f98630	48 8B C4 48 89 50 10 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 40 90 FE FF FF FF
@@ -1376,6 +1378,7 @@ site	Competition_Season_DrawByRegulation@ret_from_ShuffleTeams	0x14155a87c	0x141
 site	Competition_Season_DrawPots@ret_from_ShuffleTeams	0x14155deea	0x14155deea	48 83 C3 18 49 3B DC 75 ?? 49 8B FD
 site	Finance_InitBudgets@after_sorts	0x14156686b	0x14156686b	8B 80 44 06 00 00 85 C0 7F ?? 0F 57 C9
 site	MLSetup_RemapContracts@loop1_exit	0x14156bcea	0x14156bcea	E8 ?? ?? ?? ?? 8B 55 A8 49 8B CE E8 ?? ?? ?? ?? 48 8B F0
+site	Team_Squad_AddPlayer@SquadFullCheck	0x141571f05	0x141571f05	3D 00 00 28 00 73 ?? 49 8B 00 48 C1 E9 10
 site	Team_Squad_AddPlayer@AutoSelectLineupReturn	0x14157209c	0x14157209c	48 8B 8D 00 09 00 00 48 33 CC E8 ?? ?? ?? ?? 4C 8D 9C 24 10 0A 00 00
 site	Team_Squad_RemovePlayer@slot_walk	0x141572200	0x141572200	41 80 FB 28 0F 83 ?? ?? ?? ?? 41 0F B6 CB
 site	Team_Squad_RemovePlayer@AutoSelectLineupReturn	0x141572364	0x141572364	48 8B 8D 08 09 00 00 48 33 CC E8 ?? ?? ?? ??

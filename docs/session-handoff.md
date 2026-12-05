@@ -279,6 +279,12 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-05, session 88)
+
+Exit 4 done (FINDINGS "session 88"): the flush re-checks each deal (Pass::flush); agents-on audit exits 0; baseline C23 unchanged
+(gates s88fr SAME). Open: VM breakpoint on ComAgent_AnswerOffer 0x140F2E780 during a window flush to confirm the re-check path.
+Next: items 2 (T7 January) and 3 (B3) below.
+
 ## NEXT SESSION START (written 2026-12-05, session 87)
 
 State: master 5176745 = merge of s87-process23 (user approved 2026-12-05): process 23 port + World stored

@@ -5604,3 +5604,30 @@ No draw was added or removed.
   2-31 January free / loan / permanent ours 35 / 215 / 211 (before session 87: 36 / 208 / 233), game 72 / 205 / 244; under-18 free
   signings ours 31 (game: 70 of 72 free signings aged 15-19). The value fix leaves the free-signing gap unchanged and moves permanent
   deals away from the game (process 23 is closed in January). Process-23 valuation stays partial (302 of 413), not fitted.
+
+## 2026-12-05 (session 88): exit 4 fixed: the flush re-checks each deal (Track C; baseline C23 unchanged)
+
+- **Cause, measured** (temporary trace at offer acceptance, reverted; `t7/traceq.err`): all 18 offers over five seasons that would
+  overfill a squad are 2 to 6 deals into one buyer of 38 or 39 in the same pass (layer set 3 processes 8 to 12, plan kind 0, and one
+  set-2 loan), each checked against the squad before the pass.
+- **Execution has no squad check, confirmed (read):** `TransferManager_ExecuteDeal_Mode0` (0x140F15770) runs every
+  MLTransfer_Player_RemoveFromTeam of its list, then every AddToTeam; `TransferManager_ExecuteDealList` (0x140F12C40),
+  `TransferManager_HandleMessage` and `ComAgent_PostDealMessage` (0x140F94340) check nothing. `Team_Squad_AddPlayer` refuses at 40
+  (cmp 0x280000 at 0x141571F05). The only caller of Team_SquadChangeAllowed is ComAgent_Offer_SquadBlocked.
+- **Queue entry +0x18 = the plan kind, confirmed (read):** ComAgent_PlanTransfer stores its kind argument there for both queued offers
+  (transfer and contract, two entries); ComAgent_FlushDeals copies it to agent +0xAE8 per entry. ComAgent_Offer_Check with
+  +0xAE8 in {1, 2} accepts right after SquadBlocked (no seller strength, seller-under-20 or fee test).
+- **Per-deal re-check, probable (read):** probe 42's stacks nest the whole chain, ComAgent_PostNegotiationToStation (0x140F96DF0) ->
+  ContractStation -> ComAgent_RunDealStep -> ComAgent_ProcessDeal -> ContractStation -> ExecuteDeal_Mode0, inside one MessageQueue_Post,
+  so each deal finishes before the next is posted. ComAgent_SendNegotiation (0x140F94600) calls the agent's vtable slot 14
+  (`ComAgent_AnswerOffer` 0x140F2E780, ComAgentComponent vtable +0x70) at negotiation stage 1, which re-runs ComAgent_Offer_Check
+  (fail -> 2). Not observed: a refusal at runtime, and that flushed deals reach stage 1 (the earlier skip row's "not on the CPU deal
+  path" had no recorded evidence; removed). Next check (VM): a breakpoint on 0x140F2E780 during a window flush.
+- **Port:** `Pass::flush` (club_pass.cpp) re-checks each deal's offers with +0xAE8 = its plan kind on the World as the earlier deals
+  left it; a refused deal is not executed (`refused` counted in ClubPassReport / AgentDayReport). fidelity: behavioural (the two
+  offer entries are re-checked together; AnswerOffer's later steps and its Below(100) draw are not ported: probe 69's flush drew nothing).
+- **Verification:** layer_pass_test check 6 (probe 69): 29 executed, 0 refused, 29 of 29 equal to edit69_181. New check 7: a club of
+  34 takes 6 free agents, the 7th deal (a club player) is refused, squad 40, his record intact, no slot 0 outside the squad; the same
+  deal alone executes. Gates s88fr: build 0; ctest 127/128 before the names rebuild, then names_cover_findings passes (0 gaps);
+  audit and idle audit METRICS / LOG / STATE / STEPS SAME as C23. Agents-on audit (`t7/audit5_ag_s88fr.*`): **exit 0** (was 4);
+  only owner_field_not_current_club exceeds its start (by design, session 86).

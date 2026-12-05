@@ -34,7 +34,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
-static_assert(sizeof(pes::ml::World) == 7648, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 10440, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -202,6 +202,25 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       w.i(int64_t(b.size()));
       for (const auto& e : b) { w.i(e.player); w.i(e.team); w.i(e.league_value); w.i(e.flags); w.i(e.mask); }
     }
+  }
+  // B3 (session 90): the scout component with the gate and date fields the scout day reads or writes. Present only when the host seeded
+  // World::scout (MlOptions::scout_day), so a run without it keeps its component list and its "all" hash.
+  if (W.scout) {
+    Writer& w = comp("scout");
+    const auto entry = [&](const pes::scout::ScoutEntry& e) {
+      w.i(int64_t(e.ref)); w.i(e.code); w.i(e.grade); w.i(e.date); w.i(e.club); w.i(e.flag);
+      for (uint8_t x : e.pad) w.i(x);
+    };
+    for (const auto& r : W.scout->records) {
+      w.i(int64_t(r.ref)); w.i(r.w8); w.i(r.position); w.i(r.kind); w.i(r.flags); w.i(r.mode); w.i(r.w1c);
+      for (const auto& e : r.slots) entry(e);
+      w.i(r.last_day);
+    }
+    for (const auto& e : W.scout->tracked) entry(e);
+    w.i(int64_t(W.scout->found.size()));
+    for (const auto& e : W.scout->found) entry(e);
+    for (uint32_t x : W.scout->ratings) w.i(x);
+    w.i(W.contract_gate); w.i(W.season_start); w.i(W.scout_list_date);
   }
   std::vector<std::pair<std::string, std::string>> out;
   std::string all;

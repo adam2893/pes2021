@@ -346,6 +346,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
   if (!exe_is_pinned(exe)) return t;
   t.rating = read_rating_tables(exe);
+  read_scout_filter_rows(exe, t.scout);  // the scout step's filter rows (0x1427EA780); country regions come from EditData (the host)
   {  // ComAgent_RenewContracts: contract years by tier * 3 + age class (0x1427EC4E0), squad-average fallback (0x1427F5A68)
     const std::string y = pe_read(exe, 0x1427EC4E0, 24 * 4), f = pe_read(exe, 0x1427F5A68, 32);
     if (y.size() == 24 * 4 && f.size() == 32) {

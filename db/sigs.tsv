@@ -273,6 +273,7 @@ function	MLTransfer_PhaseAfterMove	0x140f17a60	0x140f17a60	40 57 48 83 EC 20 48 
 function	ScoutEntry_InsertionSortByDate	0x140f18bc0	0x140f18bc0	48 3B CA 0F 84 ?? ?? ?? ?? 48 89 74 24 20 41 56 48 83 EC 40
 function	ScoutEntry_Shuffle	0x140f19e60	0x140f19e60	40 53 41 54 41 55 48 83 EC 30 48 8B C2 49 8B D8 48 2B C1 4C 8B E2 4C 8B E9 48 83 F8 38
 function	LineupContext_Construct	0x140f1aaf0	0x140f1aaf0	40 53 48 83 EC 20 48 8B D9 45 33 C0 B9 28 00 00 00
+function	ScoutComponent_StampListDate	0x140f1b8a0	0x140f1b8a0	48 83 EC 28 48 8B 81 70 0A 00 00 48 39 81 68 0A 00 00
 function	ScoutComponent_Upkeep	0x140f1ba30	0x140f1ba30	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC B8 00 00 00 48 C7 45 EF FE FF FF FF
 function	ScoutComponent_HandleMessage	0x140f1c4a0	0x140f1c4a0	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 48 85 D2 74 ?? E8 ?? ?? ?? ??
 function	ScoutComponent_SinceTeamDate	0x140f1c4f0	0x140f1c4f0	48 83 EC 28 8B 05 ?? ?? ?? ?? 4C 8B C2

@@ -15,3 +15,5 @@
 0x140f1cb00	reimplemented	exact	src/game/scout/scout_step.cpp Step::preferred	static read; scout_step_test M1 (rules on probe 66f inputs); M2 probes 91/92 (forced mode 1) byte-exact on the no-result path, M2c probe 94 (forced, tracked table cleared): one accepting call, byte-exact; a rejecting call not captured
 0x14158ad70	reimplemented	exact	src/game/scout/scout_step.cpp Step::skills	record mode 4 of probe 66f steps (scout_step_test); mode-byte-1 grade 7 unit-checked only
 0x140f19e60	reimplemented	exact	src/game/scout/scout_step.cpp scout_step (shuffle_msvc over R)	static read: same loop as Std_ShuffleU64; scout_step_test M1 v1 (3 results, 1 kept); draws not compared with a capture (M2 pending)
+0x140f1dc80	reimplemented	exact	src/game/scout/scout_day.cpp scout_day (MlOptions::scout_day, default off)	scout_day_test W2: probe 81 leg A three days chained, generator, records and ratings byte-exact; gate date branch and +0x17B5788 high bits not ported
+0x140f1b8a0	reimplemented	exact	src/game/scout/scout_day.cpp scout_list_next_day	static read; leg A list always empty (the write never ran in a capture)

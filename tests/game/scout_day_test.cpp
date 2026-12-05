@@ -1,0 +1,105 @@
+// scout_day (ScoutComponent_CallerB) acceptance W2 (private-reference/b3/notes.md "CallerB wiring"): probe 81 leg A, 16-18 March 2021,
+// natural state. Per day: the World from edit81a_n, the scout block chained from day 1 (recs81a_1 records, probe 92's tracked table
+// recs92_nat +0x5AC: the same save and day), the generator from the logged CallerB entry state. Expect the logged exit state, the
+// records equal to recs81a_n_exit byte for byte, day 1's ratings equal to the logged PostD080 array, one draw a day, a step on day 3
+// only, no issues. Also W3: a save/load round trip with the block present.
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+#include "ml/world_save.h"
+#include "pc/editdata.h"
+#include "pc/exe_tables.h"
+#include "scout/scout_day.h"
+#include "scout/scout_step.h"
+
+using namespace pes;
+
+static int fails = 0;
+#define CHECK(c, ...) do { if (!(c)) { std::printf("FAIL %s:%d ", __FILE__, __LINE__); std::printf(__VA_ARGS__); std::printf("\n"); ++fails; } } while (0)
+
+static std::vector<uint8_t> slurp(const std::string& p) {
+  std::ifstream f(p, std::ios::binary);
+  return f ? std::vector<uint8_t>(std::istreambuf_iterator<char>(f), {}) : std::vector<uint8_t>{};
+}
+
+int main() {
+  const char* data = std::getenv("PES_DATA");
+  const char* priv = std::getenv("PES_PRIVATE");
+  if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
+  const std::string dir = std::string(priv) + "/probe81/out/";
+  const auto nat = slurp(std::string(priv) + "/probe92/out/recs92_nat.bin");
+  const auto day1 = slurp(dir + "recs81a_1.bin");
+  std::ifstream logf(dir + "run81a.log");
+  if (nat.size() != 0x92C || day1.size() < 3 * 0x1E4 || !logf) { std::printf("leg A or probe 92 files missing: skipped\n"); return 77; }
+  // Logged generator states: the B81A_RNG line after "B81A Entry n=" (CallerB entry) and after "B81A Exit n=" (exit).
+  std::array<std::array<uint32_t, 4>, 4> entry{}, exit{};
+  {
+    std::string l;
+    int n = 0;
+    std::array<std::array<uint32_t, 4>, 4>* want = nullptr;
+    while (std::getline(logf, l)) {
+      if (l.rfind("B81A Entry n=", 0) == 0) { n = std::stoi(l.substr(13)); want = &entry; continue; }
+      if (l.rfind("B81A Exit n=", 0) == 0) { n = std::stoi(l.substr(12)); want = &exit; continue; }
+      if (want && l.rfind("B81A_RNG ", 0) == 0 && n >= 1 && n <= 3) {
+        std::sscanf(l.c_str() + 9, "%x %x %x %x", &(*want)[n][0], &(*want)[n][1], &(*want)[n][2], &(*want)[n][3]);
+        want = nullptr;
+      }
+    }
+  }
+  const std::string exe = std::string(data) + "/../PES2021.exe";
+  const ml::MlTables base = platform::read_ml_tables(exe);
+  CHECK(base.scout.filter_loaded, "the scout filter rows did not load from the exe");
+  // Day 1's block: leg A's records, probe 92's tracked table (records equal apart from the entries' pad bytes).
+  std::vector<uint8_t> blk(nat);
+  std::copy(day1.begin(), day1.begin() + 3 * 0x1E4, blk.begin());
+  scout::ScoutBlock block = platform::load_scout_block(blk);
+  const std::array<uint32_t, 15> post_d080 = {90, 91, 86, 89, 86, 85, 0, 0, 0, 89, 89, 0, 87, 91, 88};  // B81A PostD080 n=1
+  for (int d = 1; d <= 3; ++d) {
+    const auto edit = slurp(dir + "edit81a_" + std::to_string(d) + ".bin"), want = slurp(dir + "recs81a_" + std::to_string(d) + "_exit.bin");
+    if (edit.empty() || want.size() < 3 * 0x1E4) { CHECK(false, "day %d files missing", d); continue; }
+    ml::World w = platform::load_ml_world(edit);
+    ml::MlTables t = base;
+    const auto st = platform::load_scout_edit_tables(edit);
+    t.scout.country_region = st.country_region;
+    t.scout.first_country_region = st.first_country_region;
+    w.scout = block;
+    competition::Xorshift128 rng;
+    rng.s = entry[d];
+    const scout::ScoutDayReport r = scout::scout_day(w, t, false, rng);  // B81A_ED c950d=0 on all three days
+    for (const auto& s : r.issues) std::printf("W2 day %d issue: %s\n", d, s.c_str());
+    std::vector<uint8_t> got(3 * 0x1E4);
+    for (size_t i = 0; i < 3; ++i) platform::store_scout_record(w.scout->records[i], &got[i * 0x1E4]);
+    const bool rec_ok = std::equal(got.begin(), got.end(), want.begin());
+    std::printf("W2 day %d: gated %d, draws %zu, steps %zu, generator %s, records %s, list %zu\n", d, int(r.gated), r.draws, r.steps,
+                rng.s == exit[d] ? "equal" : "DIFFERS", rec_ok ? "equal" : "DIFFER", w.scout->found.size());
+    CHECK(r.gated && r.issues.empty(), "day %d: not gated or issues", d);
+    CHECK(r.draws == 1 && r.steps == (d == 3 ? 1u : 0u), "day %d: draws %zu steps %zu", d, r.draws, r.steps);
+    CHECK(rng.s == exit[d], "day %d: generator at exit differs from the log", d);
+    CHECK(rec_ok, "day %d: records differ from recs81a_%d_exit", d, d);
+    if (d == 1) CHECK(w.scout->ratings == post_d080, "day 1: ratings differ from the logged PostD080 array");
+    block = *w.scout;
+    if (d == 3) {  // W3: the block survives a save and a load, both kinds
+      for (int kind = 1; kind <= 2; ++kind) {
+        const ml::WorldSave back = ml::load_world(kind == 1 ? ml::save_career(w) : ml::save_session(w, rng, nullptr));
+        const auto& a = *w.scout;
+        bool same = back.world.scout.has_value() && back.world.contract_gate == w.contract_gate &&
+                    back.world.season_start == w.season_start && back.world.scout_list_date == w.scout_list_date;
+        if (same) {
+          const auto& b = *back.world.scout;
+          std::vector<uint8_t> x(3 * 0x1E4), y(3 * 0x1E4);
+          for (size_t i = 0; i < 3; ++i) { platform::store_scout_record(a.records[i], &x[i * 0x1E4]); platform::store_scout_record(b.records[i], &y[i * 0x1E4]); }
+          same = x == y && a.ratings == b.ratings && a.found.size() == b.found.size();
+          for (size_t i = 0; same && i < 32; ++i) same = a.tracked[i].ref == b.tracked[i].ref && a.tracked[i].date == b.tracked[i].date && a.tracked[i].pad == b.tracked[i].pad;
+        }
+        CHECK(same, "W3: the scout block differs after a save/load round trip (kind %d)", int(kind));
+      }
+    }
+  }
+  std::printf("%s\n", fails ? "scout_day_test: FAILED" : "scout_day_test: ok");
+  return fails ? 1 : 0;
+}

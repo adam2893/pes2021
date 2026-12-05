@@ -750,7 +750,16 @@ int audit_main() {
   const bool idle = std::getenv("PES_AUDIT_USER") && std::string(std::getenv("PES_AUDIT_USER")) == "idle";
   const auto raw = slurp(std::string(priv) + "/" + start_rel);
   if (raw.empty()) { std::printf("start dump %s missing: skipped\n", start_rel.c_str()); return 77; }
-  return run_audit(pes::platform::load_ml_world(raw), tab, AuditRun{start_rel, seasons, idle});
+  World start = pes::platform::load_ml_world(raw);
+  // PES_AUDIT_SCOUT=<scout block dump> (B3, research until its default is approved): seeds World::scout and turns MlOptions::scout_day on.
+  // For probe38/edit38_1: probe92/out/recs92_nat.bin (the same save and day, CallerB after its upkeep; the list empty, ratings zero).
+  if (const char* sp = std::getenv("PES_AUDIT_SCOUT"); sp && *sp) {
+    start.scout = pes::platform::load_scout_block(slurp(std::string(priv) + "/" + sp));
+    const auto st = pes::platform::load_scout_edit_tables(raw);
+    tab.scout.country_region = st.country_region;
+    tab.scout.first_country_region = st.first_country_region;
+  }
+  return run_audit(std::move(start), tab, AuditRun{start_rel, seasons, idle});
 }
 
 int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `world` is written by the setup below and by run_until only
@@ -794,6 +803,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   opt.alt_random = &alt;
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
+  opt.scout_day = w.scout.has_value();  // PES_AUDIT_SCOUT
+  if (opt.scout_day) mput("run.scout", std::getenv("PES_AUDIT_SCOUT"));
   // B7a step 6: the owner-objective cycle is on by default since C8; PES_AUDIT_NO_OBJECTIVES=1 runs the C7 behaviour (research).
   if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }
   // PES_AUDIT_LAYERS=<probe log> (research): the agents' search layers at the start dump, logged by a probe (probe 72 for probe38/edit38_1:
@@ -804,6 +815,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   }
   std::vector<std::string> agent_issues;  // every distinct issue the agents' chain met, printed at the end
   std::vector<std::string> unsupported;   // every unported game branch met (DayReport::unsupported), printed at the end
+  size_t scout_steps = 0;                 // MlOptions::scout_day: ScoutComponent_Step calls over the run
   auto note_issues = [&](const std::vector<std::string>& v) {
     for (const std::string& s : v) if (std::find(agent_issues.begin(), agent_issues.end(), s) == agent_issues.end()) agent_issues.push_back(s);
   };
@@ -1098,6 +1110,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         preseason_deals += e.preseason_deals;
         if (e.day) note_issues(e.day->agent_issues);
         if (e.day) for (const std::string& s : e.day->unsupported) unsupported.push_back(s);
+        if (e.day) scout_steps += e.day->scout_steps;
         S.ledger.step(w);
         const int64_t today = day_number(e.step_from);
         // Checkpoints (first step at or after the date).
@@ -1181,6 +1194,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (aborted) std::printf("\nRUN STOPPED: %s\n", abort_reason.c_str());
   for (const std::string& s : agent_issues) std::printf("agents issue: %s\n", s.c_str());
   for (const std::string& s : unsupported) std::printf("unsupported: %s\n", s.c_str());
+  if (opt.scout_day) { std::printf("scout: %zu steps\n", scout_steps); mput("run.scout_steps", std::to_string(scout_steps)); }
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());

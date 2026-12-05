@@ -5873,3 +5873,20 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   write, rec +0, track and list append.
 - Still unexercised by a capture: grades 7 and 8, a preference rejection, a kept tier-1 player, and the R shuffle with more than one
   result (FUN_140F19E60 on n > 1; with n = 1 it draws nothing).
+
+## 2026-12-06 (session 90): B3 CallerB wired behind MlOptions::scout_day (Track C; default off, baseline unchanged)
+
+- **`scout::scout_day` ports ScoutComponent_CallerB (0x140F1DC80)** in run_day's Block::Scout place: the gate (scene_active,
+  +0x1789488), the status-2 flag clear, FUN_140F1BA30 (scout_upkeep), the season-start skip (+0x178946C), FUN_140F1D080
+  (scout_update_ratings), one Below(1000) per active record choosing Step mode 1 or 0, and FUN_140F1B8A0 (ScoutComponent_StampListDate:
+  +0x1674D94 = tomorrow when the list is non-empty). New World fields: scout, contract_gate, season_start, scout_list_date (save version
+  11; state component "scout" only when present).
+- **W2 (scout_day_test): probe 81 leg A, 16-18 March 2021, natural state, three days chained: byte-exact.** Each day one draw, the
+  generator at CallerB exit equals the log, the records equal recs81a_n_exit, day 1's ratings equal the logged PostD080 array, the Step
+  on day 3 only. Day 1's tracked table is probe 92's natural dump of the same save and day. confirmed (capture) on these three days.
+  W3: save/load round trip passes.
+- **W1: option off moves nothing** (gates b3w1 vs c23: ctest 131/131, CPU and idle audits SAME).
+- **W4: idle audit with the scout on** runs five seasons (116 Steps, no scout issue); the metric changes are generator-shift scale
+  (a seed-only control changes as many). Notes: private-reference/b3/w4_gate_diff.md. Default on needs user approval.
+- Shortcuts: the gate's date branch (+0x1789488 clear) reports an issue and skips; +0x17B5788 >= 0 assumed; the season start is never
+  updated at a season switch (writer unread); no user-club negotiations or offers.

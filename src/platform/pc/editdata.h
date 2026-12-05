@@ -40,6 +40,9 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& edit);
 pes::scout::ScoutRecord load_scout_record(const uint8_t* bytes);
 void store_scout_record(const pes::scout::ScoutRecord& rec, uint8_t* bytes);
 pes::scout::ScoutTables load_scout_edit_tables(const std::vector<uint8_t>& edit);
+// The component's block as a probe dumps it (poi(component +0xA48), 0x92C bytes): the three records, then the tracked table at +0x5AC.
+// Throws on a short buffer.
+pes::scout::ScoutBlock load_scout_block(const std::vector<uint8_t>& block);
 
 // Today's date word of a dump (the next dump's value is the stop date of a span).
 uint32_t load_ml_date(const std::vector<uint8_t>& edit);

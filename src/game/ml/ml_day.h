@@ -32,6 +32,7 @@
 #include "ml/finance.h"
 #include "ml/objectives.h"
 #include "ml/player_event.h"
+#include "scout/scout_block.h"
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
 #include "competition/standings.h"
@@ -351,6 +352,16 @@ struct World {
     SearchIndex index;       // process-lifetime, like the layers (session snapshot only)
     uint8_t difficulty = 0;  // EditData +0x1789485
   } agents;
+  // B3: the user club's scout component (heap in the game; the game's save keeps it: probe 81 leg A after a load). Empty unless the
+  // host seeds it (MlOptions::scout_day; a dump does not hold it). Saved and hashed only when present.
+  std::optional<pes::scout::ScoutBlock> scout;
+  // EditData +0x1789488: ComAgent_DailyWorkGate's second flag (1 in every captured season and creation dump; writer unread).
+  bool contract_gate = true;
+  // EditData +0x178946C, the season's first day (Competition_MLSetup_BuildRankings). Read by the scout day (no scout search on that
+  // day). Its writer at a season switch is unread: the loaded value is kept (residual, b3 notes "CallerB wiring").
+  uint32_t season_start = kDateInvalid;
+  // EditData +0x1674D94: FUN_140F1B8A0 sets it to today + 1 when the scout list (+0xA68) is not empty. Saved with World::scout.
+  uint32_t scout_list_date = kDateInvalid;
   const Team* team_of(uint32_t handle) const;
   Team* team_of(uint32_t handle);
   const Team* user_team() const;                   // first user-controlled team
@@ -440,6 +451,7 @@ struct MlTables {
   pes::team::SeasonDevTables season_dev;  // the season development's ability ids and coefficients; incomplete: the fitted fallback
   std::vector<pes::team::YoungRollRow> roll;
   pes::team::BoostPhaseTable boost;
+  pes::scout::ScoutTables scout;  // the scout step's filter rows (exe) and country regions (EditData; filled by the host)
   std::vector<pes::competition::RivalPair> rivals;
   std::vector<pes::pesdb::Derby> derbies;                  // Derby.bin records (from the game's data, not the exe): the user league's related clubs
   std::map<unsigned, std::vector<int32_t>> pot_tables;     // DrawPots slot tables by entrant count (national cup draws); empty when not loaded
@@ -568,6 +580,9 @@ struct MlOptions {
   // The game's second generator (process-level, created at boot, seeded from the clock; not saved): the host owns it and picks the seed.
   // Null: the game's missing object (Random_GlobalAlt_Below gives 0).
   pes::competition::XorshiftAlt* alt_random = nullptr;
+  // B3: the user club's daily scout check (scout::scout_day, ScoutComponent_CallerB) in the place of the one-draw placeholder
+  // (Block::Scout). Needs World::scout (else it reports an issue and draws nothing). Off: the placeholder (approved baseline).
+  bool scout_day = false;
 };
 
 struct BlockReport {
@@ -585,6 +600,7 @@ struct DayReport {
   std::vector<uint32_t> user_matches_skipped;  // match records
   ObjectiveDayReport objectives;         // MlOptions::objective_cycle: every pass of the step merged
   size_t weekly_hits = 0;                // players whose roll draw was below 100
+  size_t scout_steps = 0;                // MlOptions::scout_day: ScoutComponent_Step calls
   size_t agent_deals = 0;                // MlOptions::agent_transfers: the agents' deals executed in the step (1 January and window days)
   std::vector<std::string> agent_issues; // their unported branches met
   std::vector<std::string> unsupported;  // other unported game branches met in the step, each naming the substitute used

@@ -7,6 +7,7 @@
 #include "ml/squad.h"
 #include "ml/career_formations.h"
 #include "transfer/squad_need.h"
+#include "scout/scout_day.h"
 #include "scout/player_search.h"
 
 #include <algorithm>
@@ -534,9 +535,18 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   });
 
-  // One Below(1000) at 0x140F1DDD9 (ScoutComponent code, by address) after the development sample: one per stop in
-  // every logged stop (probe 38 5 of 5, probe 40 19 of 19). shortcut: draw only, effect not read.
-  block(Block::Scout, 0, [&] { rng.below(1000); });
+  // ScoutComponent_CallerB after the development sample: one Below(1000) at 0x140F1DDD9 per active scout record (probe 38 5 of 5,
+  // probe 40 19 of 19 stops: one active record). MlOptions::scout_day runs the check (scout/scout_day.h); off, the placeholder draws
+  // the one Below(1000) only. shortcut: placeholder, effect not modelled; promote scout_day once its gate diff is approved.
+  if (opt.scout_day) {
+    block(Block::Scout, 0, [&] {
+      const auto sd = pes::scout::scout_day(w, t, stop_status_2, rng);
+      R.scout_steps += sd.steps;
+      for (const auto& s : sd.issues) R.unsupported.push_back(s);
+    });
+  } else {
+    block(Block::Scout, 0, [&] { rng.below(1000); });
+  }
 
   // 5. Post-match morale pass (0x141321110, ML_PostMatch_MoralePass; formerly misnamed ML_UserTeam_MonthPass): today's matches in the day table's
   // order; each side that is a club and not the user club, its final XI in slot order: Below(100) < 20 -> morale +1

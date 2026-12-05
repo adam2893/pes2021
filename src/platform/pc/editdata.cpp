@@ -379,6 +379,9 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.season_month = e[0x1789470];
   w.agents.difficulty = e[0x1789485];
   w.scene_active = e[0x178947C] != 0;
+  w.contract_gate = e[0x1789488] != 0;
+  w.season_start = u32(e, 0x178946C);
+  w.scout_list_date = u32(e, 0x1674D94);
   w.club_job = u32(e, 0x1798AB0);
   {
     const uint32_t a = u32(e, 0x17B5784), b = u32(e, 0x17B5788);  // manager record +0x2B0, +0x2B4
@@ -522,6 +525,20 @@ void store_scout_record(const pes::scout::ScoutRecord& r, uint8_t* b) {
     std::copy(s.pad.begin(), s.pad.end(), e + 0x19);
   }
   wr32(b + 0x1E0, r.last_day);
+}
+
+pes::scout::ScoutBlock load_scout_block(const std::vector<uint8_t>& b) {
+  pes::scout::ScoutBlock k;
+  if (b.size() < 0x5AC + 32 * kScoutEntry) throw std::runtime_error("scout block: fewer than 0x92C bytes");
+  for (size_t r = 0; r < 3; ++r) k.records[r] = load_scout_record(b.data() + r * 0x1E4);
+  for (size_t i = 0; i < 32; ++i) {
+    const uint8_t* e = b.data() + 0x5AC + i * kScoutEntry;
+    auto& s = k.tracked[i];
+    s.ref = rd64(e); s.code = rd32(e + 8); s.grade = rd32(e + 0xC); s.date = rd32(e + 0x10); s.club = rd32(e + 0x14);
+    s.flag = e[0x18];
+    std::copy(e + 0x19, e + 0x1C, s.pad.begin());
+  }
+  return k;  // the +0xA68 list starts empty and the +0xE8 ratings at zero (runtime state, probe 81 leg A)
 }
 
 pes::scout::ScoutTables load_scout_edit_tables(const std::vector<uint8_t>& e) {

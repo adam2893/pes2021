@@ -720,6 +720,13 @@ int user_stage(const World& w, const MlTables& t, int reg);
 // settlement takes from the budget named by expense_dest.
 void post_transfer_money(World& w, int32_t amount);
 
+// The career-load boundary: ComAgentComponent_Ctor (0x140F267D0) builds the agents' search index at every career load, from the World as
+// loaded (probe 89), before the user can act in the menus. With opt.agent_transfers on and no index yet (a dump or a career save; a
+// session snapshot carries it), builds it; draws nothing. A host calls this as soon as a loaded World becomes the active career, before
+// any menu action (transfers, squad edits, renewals) can change the index's inputs. run_day calls it too, as the fallback for drivers
+// that step a loaded World at once (no menu gap: then the two are the same).
+void career_loaded(World& w, const MlTables& t, const MlOptions& opt);
+
 void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport* report = nullptr,
              const MlOptions& opt = {});
 

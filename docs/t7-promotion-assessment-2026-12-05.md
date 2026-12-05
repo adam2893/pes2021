@@ -39,7 +39,7 @@ values in the same capture, stated per item, not a global percentage.
 | A3 late July | **fail** | From 30 June (probe 69 start, same 26 June save as probe 73; the runs' generators differ): 18-26 July free 63 vs 113, club changes 271 vs 302; ours falls to 2 free signings a day by 25 July while the game stays at 9-17; club-less under-18 on 27 July 341 vs 293 (<60 band 145 vs 106). The known late-July drift. |
 | A4 | pass | audit5_ag_s88ix: exit 0; only owner_field_not_current_club above start (stale by design). |
 | A5 | pass | agents_snapshot_test: January splits 31 Dec / 2 Jan, July splits 30 Jun / 2 Jul, saves byte-identical, snapshots equal; the carried index holds 8,043 stale and 1,846 marked entries. "agents" hash component, written only with the index built: agents-off gates s88h (see section 4). |
-| A6 | pass (session 89) | probe 89: the game builds the index at every career load (ComAgentComponent ctor; BuildLayers twice, which draws nothing and builds the same twice) and rebuilds only on 1 July / 1 January. Ours now builds it at the first step of a run, from the World as loaded (run_day; FINDINGS "session 89"); agents_snapshot_test checks 4-7. The club lists (Layer_BuildClubList) are not built by the ctor at load; their first-use build stays (issue kept). |
+| A6 | pass (session 89) | probe 89: the game builds the index at every career load (ComAgentComponent ctor; BuildLayers twice, which draws nothing and builds the same twice) and rebuilds only on 1 July / 1 January. Ours now builds it at the first step of a run, from the World as loaded (run_day; FINDINGS "session 89"); agents_snapshot_test checks 4-7. Load boundary: ml::career_loaded (the host calls it at load, before menu actions; check 8; run_day keeps it as fallback). The club lists (Layer_BuildClubList) are not built by the ctor at load; their first-use build stays (issue kept). |
 | A7 | fail | Issues "an offer the user club is party to: FUN_140F2C750's user branch not ported", "a contract offer from the user club: ContractLength's user rule (event 8) not applied"; MLTransfer_PostUserMove not ported (deals with the user club are skipped). |
 | A8 | not run | |
 
@@ -51,7 +51,7 @@ values in the same capture, stated per item, not a global percentage.
 - The 1 January order of the agents against the second season development is ours (the step's draws are not logged): it decides whether
   January buckets hold pre- or post-development ratings for non-reset players. Unverified; a January capture would decide it.
 - Agents-on run started from a dump or a career load: the index is now built at load (A6, session 89). The club lists are still built at
-  the first window day of a World loaded from a dump; where the game gets them after a load (save or rebuild) is not established.
+  the first window day of a World loaded from a dump; where the game gets them after a load (save or rebuild) is not established. Open, tracked: the shortcut is not verified game behaviour.
 
 ## 4. Gates for this change set
 

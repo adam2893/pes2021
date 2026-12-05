@@ -5744,3 +5744,31 @@ Capture: private-reference/probe89/out/run89.log (task pesprobe89; slot 2 = Live
 - **Gates s89a6:** build 0; ctest 129/129; audit and idle audit METRICS / LOG / STATE / STEPS SAME as C23. Agents-on five-season audit
   (audit5_ag_s89a6): exit 0, metrics byte-identical to the pre-change audit5_ag_s88ix. In that run no bucket rating changes between
   the start and the first pass, so the build timing has no effect there.
+
+## 2026-12-05 (session 89): A6 load boundary; B3 BA30 read and ported (Track C)
+
+- **A6 load boundary.** Inside the engine nothing changes the World between a load and the first run_day. A host, however, lets the
+  user act in the menus first (transfers, squad edits, renewals). Those change the index's inputs (squad bands, inclusion), and
+  Refresh does not re-file players. New ml::career_loaded(w, t, opt) builds the index at the load itself; the host must call it as
+  soon as a loaded World becomes the active career. run_day calls it as the fallback for drivers with no menu gap (then the two are
+  the same). Test: agents_snapshot_test check 8 (a change after career_loaded and before the first step stays out of the index; the
+  fallback alone would take it in; no-op with agents off or on a built index). Gates s89lh SAME as C23, ctest 129/129.
+- **ScoutComponent_Upkeep (FUN_140F1BA30) read in full. probable (read).** Per scout record it wipes a slot whose player has
+  +0x13C bit 26, whose slot-0 team differs from the slot's +0x14 (whole word), or for whom the user club has an open negotiation
+  (ScoutComponent_UserNegotiates 0x140F1CC60). Then, with more than 7 valid slots, it wipes every slot holding one of the refs of the
+  3 oldest finds. A wiped slot that is the record's chosen player clears the record ref too. Wipe pattern: ref invalid, +8 = 0xD,
+  +0xA..+0xF = 0, +0x10 Date_Invalid, +0x14 Team_InvalidHandle, +0x18 = 0; +0x19..+0x1B kept.
+- **The callees:**
+  - ScoutRecord_GetSlot (0x140B460B0) copies slot j.
+  - ScoutEntry_SortByDate (0x140F1A390) is MSVC std::sort, key the +0x10 date ascending. With at most 16 entries it is always the
+    insertion sort (ScoutEntry_InsertionSortByDate 0x140F18BC0, strict less), so ties keep slot order.
+  - ScoutComponent_UserNegotiates is true when UserClub_Tracker_HasPlayerWithStatus (0x140F02790) finds the player in one of the
+    user club's three tracker lists (UserClub_TrackerSlots 0x140EEE6A0) with state 1, 3 or 4.
+  - Nothing draws.
+- **Port:** scout::scout_upkeep(w, block, negotiating). The host models no user-club negotiations (T7 A7), so it passes an empty set:
+  a stated shortcut, the same input D080's offer branch lacks. Not wired (B3 wiring moves the baseline).
+- **Tests (scout_upkeep_test; acceptance in private-reference/b3/notes.md "session 89"):**
+  - U1: leg A's three days give recs81a_n_ba30 byte for byte. This is the no-change path, all that leg A exercises.
+  - U2 (constructed): team change, bit 26 and negotiation wipes; 9 / 8 / 7 slots; tie order; duplicated ref. These paths are
+    read-derived: no capture yet has BA30 change anything. Confirming them needs a VM capture (a scouted player who changes club, or
+    a record with 8 or more slots).

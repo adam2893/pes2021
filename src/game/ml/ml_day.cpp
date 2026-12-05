@@ -322,15 +322,19 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
 // The season development again on 1 January, after the ageing (defined in winter_switch.cpp).
 void winter_development(World& w, const MlTables& t, Xorshift128& rng);
 
+void career_loaded(World& w, const MlTables& t, const MlOptions& opt) {
+  if (!opt.agent_transfers || w.agents.index.built) return;
+  Xorshift128 unused;  // BuildLayers draws nothing (FINDINGS session 89); the Searcher only needs a generator to exist
+  pes::scout::Searcher(w, t, unused).build_index();
+}
+
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
   DayReport local;
   DayReport& R = report ? *report : local;
   R = {};
   R.day_before = w.day;
   R.date_before = w.date;
-  // ComAgentComponent_Ctor (0x140F267D0) builds the agents' search index at every career load (probe 89), from the ratings at load,
-  // before the first step. A World without one (a dump or a career save; a session snapshot carries it) is a load: build it here.
-  if (opt.agent_transfers && !w.agents.index.built) pes::scout::Searcher(w, t, rng).build_index();
+  career_loaded(w, t, opt);  // the fallback for a driver that steps a loaded World without calling it at load (no-op once built)
   DayCtx ctx{w, t, rng, opt, R};
   // The step's helpers live on DayCtx (ml_day_internal.h) so the day_competitions.cpp passes share them; these forward to it.
   auto block = [&](Block k, uint32_t item, auto&& body) { ctx.block(k, item, body); };

@@ -100,6 +100,14 @@ void scout_update_ratings(const ml::World& w, const ml::MlTables& t, ScoutBlock&
 ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, const ScoutStepInput& in,
                            pes::competition::Xorshift128& rng);
 
+// FUN_140F1BA30 (ScoutComponent_CallerB, every gated day, before the date check): per record, wipes the slots whose player is flagged
+// (+0x13C bit 26), has changed club (slot-0 team != the slot's), or is in an open user-club negotiation (FUN_140F1CC60: status 1, 3 or
+// 4 in the tracker's three lists); then, when more than 7 slots are filled, wipes the slots of the three oldest finds (stable by date).
+// A wiped slot that is the record's chosen player clears that too. Draws nothing. `negotiating`: the refs of the user club's open
+// negotiations. shortcut: the host models no user-club negotiations (T7 A7), so it passes none; feed them with the user transfer path.
+// Fidelity: exact on probe 81 leg A (no change on its three days); the wiping paths are read (probable), not yet captured.
+void scout_upkeep(const ml::World& w, ScoutBlock& block, const std::vector<uint64_t>& negotiating);
+
 // Native ref of player record `idx`: index | id << 32.
 inline uint64_t native_ref(const ml::World& w, uint32_t idx) { return uint64_t(idx) | uint64_t(w.players[idx].id30) << 32; }
 

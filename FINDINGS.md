@@ -5691,6 +5691,25 @@ No draw was added or removed.
 - **Order, open:** our 1 January step runs the agents before the second season development (the step's draws are not logged), which decides
   whether January buckets hold pre- or post-development ratings for players not reset. guess.
 - **Probe 89** staged and started (probe89/README89.md, acceptance L1-L3): whether a career load (and a second load in the same process)
-  rebuilds the index, and that RebuildStep runs on 1 July only. Waiting for the user's session.
+  rebuilds the index, and that RebuildStep runs on 1 July only. Result below ("Probe 89").
 - **Assessment:** docs/t7-promotion-assessment-2026-12-05.md: not ready; proposed behavioural acceptance A1-A8 for approval; fails A3
   late July and A7 (user branches); A6 pending (probe 89), A8 not run.
+
+## 2026-12-05 (session 88): Probe 89, when the game builds the CPU agents' player-search index (Track C; T7 item A6)
+
+Capture: private-reference/probe89/out/run89.log (task pesprobe89; slot 2 = Liverpool 26/6/2022; the user loaded it, proceeded to
+3 July, quit to the main menu without saving, loaded it again and proceeded one day). The first attempt was cut by a server outage
+(partial log kept as run89_crash1.log on the VM, not used). Live saves restored by restore89.ps1, MD5-verified.
+
+- **L1 pass: a career load builds the index.** Before the first DAY line (load date 26 June, 0x1A0607E6): PlayerSearch_BuildLayers
+  (0x140F9BC70) runs twice, each followed by PlayerSearch_Index_Rebuild (0x140F98FD0), both returning into ComAgentComponent_Ctor
+  (0x140F267D0), which calls BuildLayers twice. confirmed (capture).
+- **L2 pass: rebuild days.** From 27 June to 3 July, PlayerSearch_Index_RebuildStep (0x140F9C130), and its Rebuild, run once, on the
+  1 July step (from ComAgent_DailyWork, 0x140F2E190); no rebuild on any other day. confirmed (capture).
+- **L3: a second load in the same process rebuilds again.** Load 2 shows the same pair of BuildLayers + Rebuild (counters 3-5) before
+  its first DAY. The component is constructed per load. confirmed (capture).
+- **Consequence for our port:** our agents build the layers and the index lazily, at the first agent pass after a start or a career load
+  (the career save excludes them). The game builds them at load from the ratings at load time. The two differ when ratings change
+  between the load and the first pass (for example a load on 26 June: the game's index holds 26 June ratings until 1 July, ours those
+  of the first pass). The session snapshot (full state) is unaffected. Fix (not done): build at load / career start. Until then the
+  shortcut is a documented difference, not "the game's behaviour".

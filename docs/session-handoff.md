@@ -288,7 +288,8 @@ Open: permanent deals 219 vs 244 in January; the audit's winter free-signing met
 Next: item 3 (B3) below; T7 promotion stays a user decision.
 T7 promotion checks (later, FINDINGS "T7 promotion checks"): "agents" hash component + agents_snapshot_test (gates s88h SAME, ctest
 129/129); assessment docs/t7-promotion-assessment-2026-12-05.md (not ready; A1-A8 proposed for user approval). Probe 89 (index build on
-load) running on the VM: read run89.log against README89 L1-L3 when the user has played it, then restore89.ps1.
+load) done (FINDINGS "Probe 89"; saves restored, MD5-verified): the game builds layers + index at every career load (ctor, twice) and
+rebuilds only on 1 July; ours builds at the first agent pass. Open T7 item: build at load (A6).
 
 ## NEXT SESSION START (written 2026-12-05, session 88)
 

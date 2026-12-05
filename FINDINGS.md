@@ -5825,3 +5825,9 @@ Unverified:
 - Grades 7 and 8 were not exercised by these inputs, and no tier-1 player survived the later filters.
 - Record mode 1 (the component +0xE8 rating table) still reports an issue and is not ported.
 - Not wired. The CallerB wiring and World::scout save/hash are a baseline change that needs approval.
+- **Record mode 1 ported (same session):** record +0x18 == 1 takes the first candidate whose rating at 0xD beats
+  max(ratings[code], ratings[14]) of the component +0xE8 table (step decompile lines 1040-1047). Otherwise the next candidate is tried.
+  The step no longer reports this branch as unported. Evidence is scout_step_test R1 (constructed, probe 66f inputs):
+  - with the table rebuilt by scout_update_ratings (mean 87), no candidate wins on any step;
+  - with the table zeroed (its state after a load, probe 81 leg A), the step equals the default branch byte for byte, generator included.
+  No capture has record mode 1 (probable).

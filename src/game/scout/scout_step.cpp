@@ -332,7 +332,6 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
     e.flag = 1;
     return e;
   };
-  bool unsupported_mode = false;
   for (const uint32_t code : C) {
     bool accepted_other = false, accepted = false;
     for (const uint64_t ref : L) {
@@ -355,12 +354,10 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
       const int rate = s.rating(i, kAnyPosition);
       bool take = false;
       switch (rec.mode) {
-        case 1: {
-          (void)rate;
-          rep.issues.push_back("record mode 1 reads the component's rating table (+0xE8), not ported");
-          unsupported_mode = true;
+        case 1:  // the user club's best rating at the code (or its mean, if higher) must be beaten (component +0xE8, scout_update_ratings)
+          if (code > kAnyPosition) { rep.issues.push_back("record mode 1 with a code past 0xD (the game reads past the table)"); break; }
+          take = std::max(block.ratings[code], block.ratings[14]) < uint32_t(rate);
           break;
-        }
         case 2:
           take = ml::age_curve_class(t.pe, w.dev[i].f[0], p.age, p.age_adj) == 0;
           break;
@@ -381,7 +378,6 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
           accepted_other = true;
           break;
       }
-      if (unsupported_mode) break;
       if (take) {
         R.push_back(make_entry(ref, code, grade));
         chosen_refs.push_back(ref);
@@ -390,7 +386,6 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
       }
       if (accepted_other) break;
     }
-    if (unsupported_mode) break;
     if (accepted || accepted_other) continue;
     std::vector<uint64_t>* pool = rec.mode == 4 ? &M4 : rec.mode == 3 ? &M3 : nullptr;
     if (pool && !pool->empty()) {
@@ -402,13 +397,6 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   }
   // The "other mode" branch accepted a player and left the loop with cVar6 set; it adds the entry before the break above.
   // (R and chosen_refs were appended in the take path, since accepted_other implies take.)
-
-  if (unsupported_mode) {
-    rng.trace = outer;
-    count_draws(own_trace, rep);
-    if (outer) outer->insert(outer->end(), own_trace.begin(), own_trace.end());
-    return rep;
-  }
 
   // Write-back.
   rep.results = R;

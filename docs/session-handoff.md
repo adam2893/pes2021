@@ -284,7 +284,7 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
 Step mode byte 1 is in `scout::scout_step` (FINDINGS "session 90"; b3/notes.md "session 90"). Mode 0 is still byte-exact on probe 66f.
 M1 passes; it was run on probe 66f inputs, not leg A. Seeds: 0x140F1CB00, 0x14158AD70, 0x140F19E60.
 Next, in order:
-1. Record mode 1: the +0xE8 table rule. It is a small port, and its input now exists.
+1. Record mode 1: done (FINDINGS "session 90", R1).
 2. M2: a forced-mode-1 probe. This needs the user at the VM.
 3. CallerB wiring and World::scout save/hash. These are a baseline change and need approval.
 Focused tests need absolute env paths:

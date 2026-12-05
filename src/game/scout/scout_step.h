@@ -7,6 +7,8 @@
 // Mode byte 1 (read 2026-12-05, b3 notes "Step mode byte 1"): tier-1 players kept, FUN_140F1CB00 preference filter and grades 6/7/8,
 // results shuffled (FUN_140F19E60) and only the first written, which becomes the record's player; no news post. Fidelity: static read
 // plus a unit test on captured inputs (scout_step_test M1); no capture of a mode-1 step yet (M2 needs a forced probe): probable.
+// Record mode 1 (+0x18 == 1, session 90): a player is taken when his rating at 0xD beats max(ratings[code], ratings[14]) of the component's
+// table (dec1 lines 1040-1047). Static read plus scout_step_test R1 (constructed); no capture has record mode 1: probable.
 // Byte coverage of a record (0x1E4 bytes): every byte belongs to a field below; w8, w1c and the entry pad are carried, never read.
 #pragma once
 #include <array>

@@ -246,6 +246,48 @@ int main() {
         CHECK(rec.flags == before.flags);  // no result: no 0xC00 mark and no news post in mode 1
       }
     }
+
+    // R1 (constructed, b3 notes "session 90"): the stepped record's mode set to 1. (a) The rating table rebuilt by scout_update_ratings on the
+    // entry World: every result must beat max(ratings[code], ratings[14]) with its rating at 0xD. (b) The table zeroed (its state after a
+    // load): every rating beats 0, so the step must equal the default branch (record mode 0) byte for byte, generator included. No capture
+    // has record mode 1. The no-result news post (unported, reported as an issue) is tolerated here.
+    auto run_mode = [&](uint32_t mode, bool rebuild, scout::ScoutBlock& b, competition::Xorshift128& r) {
+      for (size_t k = 0; k < 3; ++k) b.records[k] = platform::load_scout_record(&recs[k * 0x1E4]);
+      ti = 0;
+      for (const uint64_t ref : ls.tracked) if (ti < 32) b.tracked[ti++].ref = ref;
+      b.records[size_t(ls.idx)].mode = mode;
+      if (rebuild) scout::scout_update_ratings(w, t, b);
+      r.s = ls.rng_in;
+      in.mode = 0;
+      const scout::ScoutStepReport rep = scout::scout_step(w, b, size_t(ls.idx), in, r);
+      for (const auto& s : rep.issues) {
+        std::printf("R1 issue: %s\n", s.c_str());
+        CHECK(s.find("posts a news item") != std::string::npos);
+      }
+      CHECK(rep.ran);
+      return rep;
+    };
+    {
+      scout::ScoutBlock b2;
+      competition::Xorshift128 r2;
+      const scout::ScoutStepReport rm = run_mode(1, true, b2, r2);
+      for (const auto& e : rm.results) {
+        const uint32_t pi = uint32_t(e.ref & 0xFFFF);
+        std::array<int32_t, team::kGetters> g;
+        std::copy_n(w.dev[pi].f.begin(), g.size(), g.begin());
+        const uint32_t rate = uint32_t(team::position_rating(g, t.rating, 0xD, 2) & 0xFF);
+        CHECK(rate > std::max(b2.ratings[e.code], b2.ratings[14]));
+      }
+      scout::ScoutBlock bz, bd;
+      competition::Xorshift128 rz, rd;
+      const scout::ScoutStepReport mz = run_mode(1, false, bz, rz), md = run_mode(0, false, bd, rd);
+      std::vector<uint8_t> gz(3 * 0x1E4), gd(3 * 0x1E4);
+      bz.records[size_t(ls.idx)].mode = 0;  // the only intended difference
+      for (size_t k = 0; k < 3; ++k) { platform::store_scout_record(bz.records[k], &gz[k * 0x1E4]); platform::store_scout_record(bd.records[k], &gd[k * 0x1E4]); }
+      std::printf("R1: rebuilt table (mean %u): %zu results; zero table: %zu results, %s the default branch\n", b2.ratings[14], rm.results.size(),
+                  mz.results.size(), gz == gd && rz.s == rd.s ? "equal to" : "DIFFERS from");
+      CHECK(gz == gd && rz.s == rd.s && mz.results.size() == md.results.size());
+    }
   }
   std::printf("%s\n", fails ? "scout_step_test: FAILED" : "scout_step_test: ok");
   return fails ? 1 : 0;

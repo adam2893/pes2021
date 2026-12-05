@@ -279,6 +279,18 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-05, session 89, last): B3 Step mode byte 1, read done; port next (fresh session)
+
+The read and acceptance M1/M2 are in private-reference/b3/notes.md ("Step mode byte 1"). Mode 1 differs from mode 0 in four ways:
+- tier-1 candidates are kept;
+- the FUN_140F1CB00 preference filter (user team +0x64C / +0x678 / +0x66C) and grades 6/7/8;
+- the results are shuffled, and only the first is written and set as the record's player;
+- there is no news post.
+Before porting, load the missing inputs into the World: team +0x678 handle slots, +0x66C on the Team, the competition kind of a
+team's league regulation (Competition_Team_GetLeagueRegulation mode 0), and DAT_14351AE28. Then port behind ScoutStepInput::mode,
+with M1 as a unit test. M2 needs a forced-mode-1 probe (probe 90 style, user sitting). Wiring and the World::scout save/hash stay
+a baseline change that needs approval.
+
 ## NEXT SESSION START (written 2026-12-05, session 89, after probe 90): BA30 confirmed on manipulated inputs; stop for review
 
 Probe 90 is done (FINDINGS "Probe 90"). The saves are restored and MD5-verified; zombie PES2021 processes remain on the VM, as before.

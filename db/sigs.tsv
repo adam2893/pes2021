@@ -271,12 +271,14 @@ function	MLTransfer_LoanReturns_Run	0x140f17730	0x140f17730	48 89 4C 24 08 53 56
 function	TransferManager_ApplyLoanTerms	0x140f178d0	0x140f178d0	4C 89 44 24 18 57 48 83 EC 40 48 C7 44 24 28 FE FF FF FF
 function	MLTransfer_PhaseAfterMove	0x140f17a60	0x140f17a60	40 57 48 83 EC 20 48 8B 42 04 48 8B FA
 function	ScoutEntry_InsertionSortByDate	0x140f18bc0	0x140f18bc0	48 3B CA 0F 84 ?? ?? ?? ?? 48 89 74 24 20 41 56 48 83 EC 40
+function	ScoutEntry_Shuffle	0x140f19e60	0x140f19e60	40 53 41 54 41 55 48 83 EC 30 48 8B C2 49 8B D8 48 2B C1 4C 8B E2 4C 8B E9 48 83 F8 38
 function	LineupContext_Construct	0x140f1aaf0	0x140f1aaf0	40 53 48 83 EC 20 48 8B D9 45 33 C0 B9 28 00 00 00
 function	ScoutComponent_Upkeep	0x140f1ba30	0x140f1ba30	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC B8 00 00 00 48 C7 45 EF FE FF FF FF
 function	ScoutComponent_HandleMessage	0x140f1c4a0	0x140f1c4a0	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 48 85 D2 74 ?? E8 ?? ?? ?? ??
 function	ScoutComponent_SinceTeamDate	0x140f1c4f0	0x140f1c4f0	48 83 EC 28 8B 05 ?? ?? ?? ?? 4C 8B C2
 function	Formation_GetTacticBlock	0x140f1c720	0x140f1c720	83 FA 03 73 ?? 48 63 C2 48 8D 14 80
 function	ScoutComponent_InitBlock	0x140f1c8f0	0x140f1c8f0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 48 8B D9 BF 03 00 00 00
+function	ScoutComponent_UserPrefersPlayer	0x140f1cb00	0x140f1cb00	40 53 55 57 41 56 41 57 48 83 EC 30 48 8B DA
 function	ScoutComponent_UserNegotiates	0x140f1cc60	0x140f1cc60	40 55 56 57 48 8B EC 48 83 EC 50 48 C7 45 D8 FE FF FF FF 48 89 5C 24 70 48 8B F9
 function	ScoutComponent_UpdateRatings	0x140f1d080	0x140f1d080	40 55 41 54 41 55 41 56 41 57 48 8D AC 24 20 ED FF FF
 function	ScoutComponent_CallerA	0x140f1db90	0x140f1db90	40 53 57 48 83 EC 28 48 8B D9 E8 ?? ?? ?? ??
@@ -1179,6 +1181,7 @@ function	MLUser_PlayerTable_Add	0x141589420	0x141589420	89 54 24 10 48 89 4C 24 
 function	MLUserMatch_Kind10Threshold	0x141589a80	0x144b2ddc0	48 83 EC 28 E8 ?? ?? ?? ?? 48 89 C1 E8 ?? ?? ?? ?? 83 F8 0A 74 ?? 31 C0
 function	Club_FanCount_Reader	0x141589e90	0x141589e90	89 4C 24 08 53 56 57 41 54 41 55 41 56 41 57 48 83 EC 30
 function	Player_Discipline_AddCompetitions	0x14158a740	0x14158a740	48 89 5C 24 18 48 89 74 24 20 41 56 48 83 EC 20 48 8B 1A
+function	Player_CountSkillsSet	0x14158ad70	0x14158ad70	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 20 33 ED
 function	Competition_Knockout_Override_Stub	0x14158b7b0	0x14158b7b0	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 0F B7 D3
 function	Competition_Knockout_ByeOverride_Stub	0x14158b7e0	0x14158b7e0	40 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 0F B7 D9 49 8B 00
 function	Competition_Runtime_FindInGroup	0x14158df30	0x14158df30	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 0F B7 F9 48 85 D2 74 ??

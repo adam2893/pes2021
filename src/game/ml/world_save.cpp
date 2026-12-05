@@ -173,7 +173,12 @@ template <class A> void f(A& a, pes::scout::ScoutEntry& e) { fields(a, e.ref, e.
 template <class A> void f(A& a, pes::scout::ScoutRecord& r) {
   fields(a, r.ref, r.w8, r.position, r.kind, r.flags, r.mode, r.w1c, r.slots, r.last_day);
 }
-template <class A> void f(A& a, pes::scout::ScoutBlock& b) { fields(a, b.records, b.tracked, b.found, b.ratings); }
+// The +0xE8 ratings are runtime state (zero after a game load, probe 81 leg A): a session snapshot only. guess: the +0xA68 list is kept
+// with the records (no capture shows it across a load; it was empty in leg A).
+template <class A> void f(A& a, pes::scout::ScoutBlock& b) {
+  fields(a, b.records, b.tracked, b.found);
+  if (a.session) f(a, b.ratings);
+}
 template <class A, class T> void f(A& a, std::optional<T>& o) {
   bool has = o.has_value();
   f(a, has);

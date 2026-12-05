@@ -10,7 +10,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v4.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default). Then resume at "Next actions" in the handoff.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c24). Then resume at "Next actions" in the handoff.
 
 Continue on your own through the approved roadmap: B7a (in progress), then B4/T7 residuals, B3 wiring, B1, B2, B5, B6, B10, then S1c, S1d, S2, UI and ME. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -21,7 +21,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S2 (architecture and quality audit), UI, ME (plan section 38). Batches: `docs/s1b-triage-2026-11-29.md`; inventory `docs/s1b-inventory-2026-11-28.md`.
 - **Baseline: C18** (2026-12-03, user approved: B5 C29 super cup opponents, gate diff `private-reference/b5/c29/c29_gate_diff.md`). C17 (2026-12-03, user approved: B5 C7 ICC selection, gate diff `private-reference/b5/c7/c7_gate_diff.md`). C16 (2026-12-03, user approved: B5 standings step 5, gate diff `private-reference/b5/b5st5_gate_diff.md`). C15 (2026-12-02, user approved: B5 C15 reg 106 pick + kept-regen squad limit, gate diff `private-reference/b5/b5c15_gate_diff.md`). C14 (B5 C8 European next lists, `b5c8_gate_diff.md`). C13 (B5 C1 split leagues' second phases, gate diff `private-reference/b5/b5s1_gate_diff.md`). C12 (objectives 41..45, 8..12, two-leg tie outcome), C11 (Cwc), C10 (derby/rival), C9 (manager streaks), C8 (objective cycle on) before it. Anything that moves C13 needs the gate diff, earliest-divergence attribution and user approval.
-- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c18** (`BASE=${4:-c18}`). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
+- **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`. Defaults: main tree, `build-opt` (-O2 -g, asserts on, ccache), baseline **c24** (`BASE=${4:-c24}`; c23 = scouting-off reference). Builds, runs full ctest (without `audit_five_seasons`), the five-season audit with the step trace, and compares metrics, log, state and steps; prints the first diverging step. Audit about 34 s, full ctest about 235 s.
 - **Last verification:** gates b7c = C11 on 5976276's tree (ctest 110/111 + names 1/1 after rebuild, audit 0). gates b7d = C10 on 511ba56. Before it: gates b7s2 = C9 on 4a3466b's tree: build 0, ctest 111/111, audit exit 0; metrics, log and steps equal C8. `check_names` 0 gaps. The idle-user audit (`PES_AUDIT_USER=idle`) exits 4 on C8 and C9 alike (pre-existing roster/owner-field invariants; an S2 item).
 - **Tracked known failures:** tests labelled `known_failure` are left out of the main ctest; `gates.sh` runs them apart and prints one line
   each: "still failing (expected, tracked)", "UNEXPECTED PASS" (the discrepancy is resolved: remove the label so the test returns to the main
@@ -290,7 +290,10 @@ Next, in order:
    captured a positive result: 839, grade 6. The port is byte-exact (M2c, commit 255e15f; FINDINGS "Probes 93 and 94"). Still
    uncaptured: grades 7/8, a preference rejection, a kept tier-1 player, the R shuffle with n > 1. Both probes left cdb and a
    windowless PES2021 running after quit; kill them before the restore.
-3. CallerB wiring and World::scout save/hash. These are a baseline change and need approval.
+3. CallerB wiring: done (647d7a0 + C24 commit). scout::scout_day behind MlOptions::scout_day (host default off). Baseline **C24**
+   (user decision 2026-12-06): the idle audit scouts with probe 92's block as a fixture; C23 kept as the scouting-off reference
+   (gates.sh c23 sets PES_AUDIT_SCOUT=off). FINDINGS "baseline C24". Open: season start writer at a switch, gate date branch,
+   +0x17B5788 high bits, career-load scout initialisation, user-club negotiations/offers. Do not promote T7 prematurely.
 Focused tests need absolute env paths:
 `PES_DATA="/Users/Adam/Documents/pes2021/eFootball-PES-2021/eFootball PES 2021/Data" PES_PRIVATE=/Users/Adam/Documents/pes2021/private-reference`.
 

@@ -2,7 +2,7 @@
 // natural state. Per day: the World from edit81a_n, the scout block chained from day 1 (recs81a_1 records, probe 92's tracked table
 // recs92_nat +0x5AC: the same save and day), the generator from the logged CallerB entry state. Expect the logged exit state, the
 // records equal to recs81a_n_exit byte for byte, day 1's ratings equal to the logged PostD080 array, one draw a day, a step on day 3
-// only, no issues. Also W3: a save/load round trip with the block present.
+// only, no issues. Also W3: a save/load round trip with the block present (a career save drops the runtime ratings).
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -93,7 +93,8 @@ int main() {
           const auto& b = *back.world.scout;
           std::vector<uint8_t> x(3 * 0x1E4), y(3 * 0x1E4);
           for (size_t i = 0; i < 3; ++i) { platform::store_scout_record(a.records[i], &x[i * 0x1E4]); platform::store_scout_record(b.records[i], &y[i * 0x1E4]); }
-          same = x == y && a.ratings == b.ratings && a.found.size() == b.found.size();
+          // the ratings are runtime state: a career save drops them (zero after a load, probe 81 leg A), a session snapshot keeps them
+          same = x == y && b.ratings == (kind == 1 ? std::array<uint32_t, 15>{} : a.ratings) && a.found.size() == b.found.size();
           for (size_t i = 0; same && i < 32; ++i) same = a.tracked[i].ref == b.tracked[i].ref && a.tracked[i].date == b.tracked[i].date && a.tracked[i].pad == b.tracked[i].pad;
         }
         CHECK(same, "W3: the scout block differs after a save/load round trip (kind %d)", int(kind));

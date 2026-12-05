@@ -5890,3 +5890,17 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   (a seed-only control changes as many). Notes: private-reference/b3/w4_gate_diff.md. Default on needs user approval.
 - Shortcuts: the gate's date branch (+0x1789488 clear) reports an issue and skips; +0x17B5788 >= 0 assumed; the season start is never
   updated at a season switch (writer unread); no user-club negotiations or offers.
+
+## 2026-12-06 (session 90): baseline C24, scouting on in the development audits (user decision; Track C)
+
+- **User decision 2026-12-06:** B3 wiring accepted. C24 is the scouting-enabled development baseline; C23 stays permanently as the
+  scouting-off regression reference (gates.sh with baseline c23 sets PES_AUDIT_SCOUT=off). MlOptions::scout_day stays off in the host
+  (no production default until the promotion criteria hold). Probe 92's scout block (probe92/out/recs92_nat.bin) is an audit fixture for
+  the probe38/edit38_1 start, not evidence that a career load's scout state is solved.
+- **Audit:** the idle policy from probe38/edit38_1 seeds the fixture by default (PES_AUDIT_SCOUT=<file> or =off overrides). The CPU
+  policy runs without scouting (it clears the user flag; the Step searches for the user club), so its C24 files equal C23 byte for byte.
+- **Checks before finalising:** repeatability (two idle scouting runs: metrics, log, state identical, and equal to W4); standard and idle
+  audits exit 0; ctest 131/131 (gates c24b); season_run_test case 8: scouting with session splits at 15 May and 20 July equal to the
+  in-memory run, and a career save at 15 May restarting equal to the in-memory restart (15 Steps to 1 October 2021).
+- **Save rule:** the +0xE8 ratings are runtime state (zero after a game load, probe 81 leg A): saved in session snapshots only. guess:
+  the +0xA68 list is saved with the records (never seen across a load).

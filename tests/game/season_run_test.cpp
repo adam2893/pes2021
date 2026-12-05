@@ -16,6 +16,7 @@
 //     season) and 20 July 2021 (inside the summer window). At each split the world and both generators go through save_world / load_world;
 //     the same split run continued in memory is the reference. At each split and at 1 October the two saves are byte-identical (every World
 //     field and both generators, not only the hashed ones). These are session snapshots (world_save.h).
+//  8. Scouting on (B3): the splits of 6 and the career restart of 7 with MlOptions::scout_day and probe 92's scout block (idle policy).
 //  7. Career save (restart path): at 15 May 2021 the world goes through save_career / load_world; the host seeds a fresh generator (fixed
 //     seed) and the second generator from the audit's seed, as at a boot. The reference is the in-memory world with the same process-lifetime
 //     state reset (objective_latch 0, renewal table unset, agents' layers unbuilt) and the same generators. Both run to 1 October 2021 and end
@@ -258,6 +259,69 @@ int main() {
     run_until(ld.world, tab, r_ld, oct21, o7);
     CHECK(save_session(ref, r_ref, &a_ref) == save_session(ld.world, r_ld, &a_ld), "career load and in-memory restart end in different states");
     std::printf("career save at 15 May, restart with fresh generators: equal to the in-memory restart at 1 October\n");
+  }
+  {  // 8. scouting (B3, MlOptions::scout_day): the idle policy (the user club keeps its flag; Step needs it) with probe 92's scout block
+     // as the audit fixture. The run of 6 split at 15 May and 20 July through session snapshots equals the in-memory run at each split
+     // and at 1 October; a career save at 15 May restarts equal to the in-memory restart with the ratings (runtime state) zeroed.
+    const auto blk = slurp(std::string(priv) + "/probe92/out/recs92_nat.bin");
+    CHECK(blk.size() == 0x92C, "probe 92 scout fixture missing");
+    if (blk.size() == 0x92C) {
+      World s0 = pes::platform::load_ml_world(raw);
+      s0.scout = pes::platform::load_scout_block(blk);
+      auto tab8 = tab;
+      const auto st = pes::platform::load_scout_edit_tables(raw);
+      tab8.scout.country_region = st.country_region;
+      tab8.scout.first_country_region = st.first_country_region;
+      MlOptions o8 = opt;
+      o8.scout_day = true;
+      pes::competition::XorshiftAlt alt_ref = pes::competition::XorshiftAlt::from_seed(0x2F3D2), alt_ld = alt_ref;
+      World wr = s0, wl = s0;
+      Xorshift128 rr = seed, rl = seed;
+      size_t steps = 0;
+      for (const uint32_t until : {make_date(2021, 5, 15), make_date(2021, 7, 20), oct21}) {
+        o8.alt_random = &alt_ref;
+        const RunReport rep = run_until(wr, tab8, rr, until, o8, [&](const RunEvent& e, const World&, const Xorshift128&) {
+          if (e.stage == RunStage::AfterStep && e.day) steps += e.day->scout_steps;
+        });
+        (void)rep;
+        o8.alt_random = &alt_ld;
+        run_until(wl, tab8, rl, until, o8);
+        const std::vector<uint8_t> ref = save_session(wr, rr, &alt_ref), got = save_session(wl, rl, &alt_ld);
+        CHECK(ref == got, "scouting: at %08x the loaded run's save differs from the in-memory run's", until);
+        if (until == oct21) break;
+        WorldSave ld = load_world(got);
+        wl = std::move(ld.world);
+        if (ld.rng) rl = *ld.rng;
+        if (ld.alt) alt_ld = *ld.alt;
+      }
+      CHECK(steps > 0 && wl.scout.has_value(), "scouting: no scout step ran (%zu)", steps);
+      // career save at 15 May
+      World w = s0;
+      Xorshift128 r = seed;
+      pes::competition::XorshiftAlt alt0 = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
+      o8.alt_random = &alt0;
+      run_until(w, tab8, r, make_date(2021, 5, 15), o8);
+      WorldSave ld = load_world(save_career(w));
+      World ref = w;
+      ref.objective_latch = {};
+      ref.renew_thr = {};
+      ref.renew_thr_set = false;
+      ref.agents.layers = {};
+      ref.agents.layers_built = false;
+      if (ref.scout) ref.scout->ratings = {};
+      const bool zeroed = ld.world.scout.has_value() && std::all_of(ld.world.scout->ratings.begin(), ld.world.scout->ratings.end(), [](uint32_t x) { return x == 0; });
+      CHECK(zeroed, "scouting: the career save carried the ratings");
+      Xorshift128 boot;
+      boot.s = {0x0BADC0DEu, 362436069u, 521288629u, 88675123u};
+      Xorshift128 r_ref = boot, r_ld = boot;
+      pes::competition::XorshiftAlt a_ref = pes::competition::XorshiftAlt::from_seed(0x2F3D2), a_ld = a_ref;
+      o8.alt_random = &a_ref;
+      run_until(ref, tab8, r_ref, oct21, o8);
+      o8.alt_random = &a_ld;
+      run_until(ld.world, tab8, r_ld, oct21, o8);
+      CHECK(save_session(ref, r_ref, &a_ref) == save_session(ld.world, r_ld, &a_ld), "scouting: career load and in-memory restart differ");
+      std::printf("scouting (idle, probe 92 fixture): %zu steps to 1 October; session splits and career restart equal\n", steps);
+    }
   }
   std::puts(fails ? "FAILED" : "season_run ok");
   return fails ? 1 : 0;

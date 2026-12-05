@@ -751,10 +751,17 @@ int audit_main() {
   const auto raw = slurp(std::string(priv) + "/" + start_rel);
   if (raw.empty()) { std::printf("start dump %s missing: skipped\n", start_rel.c_str()); return 77; }
   World start = pes::platform::load_ml_world(raw);
-  // PES_AUDIT_SCOUT=<scout block dump> (B3, research until its default is approved): seeds World::scout and turns MlOptions::scout_day on.
-  // For probe38/edit38_1: probe92/out/recs92_nat.bin (the same save and day, CallerB after its upkeep; the list empty, ratings zero).
-  if (const char* sp = std::getenv("PES_AUDIT_SCOUT"); sp && *sp) {
-    start.scout = pes::platform::load_scout_block(slurp(std::string(priv) + "/" + sp));
+  // Scouting (B3; user decision 2026-12-06: on by default in the development audits, baseline C24; C23 is the scouting-off reference).
+  // PES_AUDIT_SCOUT=<scout block dump> seeds World::scout and turns MlOptions::scout_day on; =off runs without it. Unset: the idle policy
+  // from probe38/edit38_1 uses the audit fixture probe92/out/recs92_nat.bin (the same save and day; CallerB after its upkeep, the list
+  // empty, ratings zero). A fixture, not a solved career-load initialisation. The CPU policy runs without scouting: it clears the user
+  // flag, so the user club's scouts have no club to search for (scout_step needs it).
+  std::string scout_rel = std::getenv("PES_AUDIT_SCOUT") ? std::getenv("PES_AUDIT_SCOUT") : "";
+  if (scout_rel.empty() && idle && start_rel == "probe38/edit38_1.bin") scout_rel = "probe92/out/recs92_nat.bin";
+  if (!scout_rel.empty() && scout_rel != "off") {
+    const auto blk = slurp(std::string(priv) + "/" + scout_rel);
+    if (blk.empty()) { std::printf("scout fixture %s missing: the audit cannot run its baseline configuration\n", scout_rel.c_str()); return 1; }
+    start.scout = pes::platform::load_scout_block(blk);
     const auto st = pes::platform::load_scout_edit_tables(raw);
     tab.scout.country_region = st.country_region;
     tab.scout.first_country_region = st.first_country_region;
@@ -804,7 +811,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
   opt.scout_day = w.scout.has_value();  // PES_AUDIT_SCOUT
-  if (opt.scout_day) mput("run.scout", std::getenv("PES_AUDIT_SCOUT"));
+  if (opt.scout_day) mput("run.scout", "1");
   // B7a step 6: the owner-objective cycle is on by default since C8; PES_AUDIT_NO_OBJECTIVES=1 runs the C7 behaviour (research).
   if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }
   // PES_AUDIT_LAYERS=<probe log> (research): the agents' search layers at the start dump, logged by a probe (probe 72 for probe38/edit38_1:

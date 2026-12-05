@@ -7,6 +7,7 @@
 #include "ml/squad.h"
 #include "ml/career_formations.h"
 #include "transfer/squad_need.h"
+#include "scout/player_search.h"
 
 #include <algorithm>
 #include <array>
@@ -327,6 +328,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   R = {};
   R.day_before = w.day;
   R.date_before = w.date;
+  // ComAgentComponent_Ctor (0x140F267D0) builds the agents' search index at every career load (probe 89), from the ratings at load,
+  // before the first step. A World without one (a dump or a career save; a session snapshot carries it) is a load: build it here.
+  if (opt.agent_transfers && !w.agents.index.built) pes::scout::Searcher(w, t, rng).build_index();
   DayCtx ctx{w, t, rng, opt, R};
   // The step's helpers live on DayCtx (ml_day_internal.h) so the day_competitions.cpp passes share them; these forward to it.
   auto block = [&](Block k, uint32_t item, auto&& body) { ctx.block(k, item, body); };

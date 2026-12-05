@@ -98,15 +98,18 @@ class Search {
   void enable_marking(ml::World* mw) { mw_ = mw; }
   const std::vector<std::string>& issues() const { return issues_; }
 
+  // PlayerSearch_BuildLayers (0x140F9BC70) as the index sees it: Rebuild, then Refresh. It draws nothing (FINDINGS session 89). The game
+  // runs it in ComAgentComponent_Ctor (0x140F267D0) at every career load; a run calls this at its first step (ml::run_day).
+  void build_index() {
+    rebuild();
+    refresh();
+    idx_->built = true;
+  }
   // A pass's start (ComAgent_SearchPassClubs 0x140F2B310 and ComAgent_SearchPassLayers 0x140F28240 both begin with
-  // PlayerSearch_Index_RefreshIfDue): an index not built yet is built first as PlayerSearch_BuildLayers builds it (Rebuild, Refresh).
-  // shortcut: the game builds it at the agent component's construction (setup or load); ours at the first pass, from that day's World.
+  // PlayerSearch_Index_RefreshIfDue). An index not built yet (a local index, or a pass driven directly on a pass-entry dump without a
+  // step) is built here from that day's World; inside a run the step has already built it at load.
   void start_pass() {
-    if (!idx_->built) {
-      rebuild();
-      refresh();
-      idx_->built = true;
-    }
+    if (!idx_->built) build_index();
     if (transfer_window_date(w_.date)) refresh();  // RefreshIfDue (FUN_14151E340)
   }
   void prepare() { start_pass(); }
@@ -989,6 +992,7 @@ Searcher::Searcher(ml::World& world, const ml::MlTables& t, pes::competition::Xo
 Searcher::~Searcher() = default;
 void Searcher::prepare() { p_->s.prepare(); }
 void Searcher::rebuild_index() { p_->s.rebuild_index(); }
+void Searcher::build_index() { p_->s.build_index(); }
 std::vector<ClubSearch> Searcher::club_pass(const AfterClub& after_club) { return p_->s.run(after_club); }
 void Searcher::mark_used(uint32_t player) { p_->s.mark_used(player); }
 ClubSearch Searcher::layer_club(uint32_t handle, int set) { return p_->s.layer_club(handle, set); }

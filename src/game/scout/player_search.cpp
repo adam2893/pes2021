@@ -27,9 +27,7 @@ constexpr uint32_t kNoValue = 0xFFFFFFFFu;
 constexpr int kTotalList = 13;  // lists 0..12 are the positions; list 13 (+0x190) takes everything in total-quota mode
 using Getters = std::array<int32_t, pes::team::kGetters>;
 
-struct Entry {  // an index entry (0x18 bytes): ref, team handle, [league value], flags, position mask
-  uint32_t player = 0, team = kNoTeam, league_value = kNoValue, flags = 0, mask = 0;
-};
+using Entry = ml::SearchIndexEntry;  // an index entry (0x18 bytes): ref, team handle, [league value], flags, position mask
 struct Cand {  // a position-list entry (0x10 bytes): ref, score, kind
   uint32_t player = 0;
   int32_t score = 0;
@@ -72,8 +70,10 @@ struct Proc {
 
 class Search {
  public:
-  Search(const ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng)
-      : w_(w), t_(t), rng_(rng) {
+  // `index`: the agent's persistent index (World::agents.index); none = a local one, built at the first pass (the creation-day pass and
+  // the pool comparison, which start from a fresh index).
+  Search(const ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, ml::SearchIndex* index = nullptr)
+      : w_(w), t_(t), rng_(rng), idx_(index ? index : &own_index_) {
     g_.resize(w.players.size());
     for (size_t i = 0; i < g_.size(); ++i) std::copy_n(w.dev[i].f.begin(), g_[i].size(), g_[i].begin());
     plans_.resize(w.teams.size());
@@ -84,9 +84,7 @@ class Search {
   }
 
   std::vector<uint32_t> pool_for(uint32_t club, uint32_t kind, const std::array<int8_t, 13>& lo, const std::array<int8_t, 13>& hi) {
-    rebuild();
-    refresh();
-    if (transfer_window_date(w_.date)) refresh();
+    start_pass();
     ctx_.club = club;
     set_kind(kind);
     ctx_.lo = lo;
@@ -100,17 +98,28 @@ class Search {
   void enable_marking(ml::World* mw) { mw_ = mw; }
   const std::vector<std::string>& issues() const { return issues_; }
 
-  void prepare() {  // the index as the club pass leaves it, then RefreshIfDue
+  // A pass's start (ComAgent_SearchPassClubs 0x140F2B310 and ComAgent_SearchPassLayers 0x140F28240 both begin with
+  // PlayerSearch_Index_RefreshIfDue): an index not built yet is built first as PlayerSearch_BuildLayers builds it (Rebuild, Refresh).
+  // shortcut: the game builds it at the agent component's construction (setup or load); ours at the first pass, from that day's World.
+  void start_pass() {
+    if (!idx_->built) {
+      rebuild();
+      refresh();
+      idx_->built = true;
+    }
+    if (transfer_window_date(w_.date)) refresh();  // RefreshIfDue (FUN_14151E340)
+  }
+  void prepare() { start_pass(); }
+  void rebuild_index() {  // PlayerSearch_Index_RebuildStep (0x140F9C130): Rebuild only
     rebuild();
-    refresh();
-    if (transfer_window_date(w_.date)) refresh();
+    idx_->built = true;
   }
 
   void mark_used(uint32_t p) {  // FUN_140F98D40
     const size_t b = size_t(uint32_t(rating_at(p, 0xD) - 0x28));
-    if (b < index_.size())
-      for (Entry& e : index_[b]) if (e.player == p) { e.flags = 0; return; }
-    for (auto& bk : index_)
+    if (b < idx_->buckets.size())
+      for (Entry& e : idx_->buckets[b]) if (e.player == p) { e.flags = 0; return; }
+    for (auto& bk : idx_->buckets)
       for (Entry& e : bk) if (e.player == p) { e.flags = 0; return; }
   }
 
@@ -134,9 +143,7 @@ class Search {
   }
 
   std::vector<ClubSearch> run(const AfterClub& after) {
-    rebuild();
-    refresh();
-    if (transfer_window_date(w_.date)) refresh();  // RefreshIfDue
+    start_pass();
     std::vector<ClubSearch> out;
     for (size_t i = 0; i < w_.teams.size(); ++i) {
       const ml::Team& tm = w_.teams[i];
@@ -165,7 +172,8 @@ class Search {
   pes::competition::Xorshift128& rng_;
   std::vector<Getters> g_;
   std::vector<std::optional<ClubPlan>> plans_;
-  std::array<std::vector<Entry>, 70> index_;
+  ml::SearchIndex own_index_;
+  ml::SearchIndex* idx_;
   Ctx ctx_;
   uint32_t user_ = kNoTeam;
   ml::World* mw_ = nullptr;
@@ -219,7 +227,7 @@ class Search {
   }
 
   void rebuild() {
-    for (auto& b : index_) b.clear();
+    for (auto& b : idx_->buckets) b.clear();
     std::map<uint32_t, uint32_t> league_values;  // team handle -> league value, per rebuild
     for (uint32_t p = 0; p < w_.players.size(); ++p) {
       if (!include(p)) continue;
@@ -253,12 +261,12 @@ class Search {
       e.flags = f;
       for (int i = 0; i < 13; ++i)
         if (pes::team::position_flag(g_[p], i) > 1) e.mask |= 1u << i;
-      index_[size_t(r - 0x28)].push_back(e);
+      idx_->buckets[size_t(r - 0x28)].push_back(e);
     }
   }
 
-  void refresh() {
-    for (auto& b : index_)
+  void refresh() {  // skips entries whose flags are 0, so FUN_140F98D40's marks last until the next rebuild
+    for (auto& b : idx_->buckets)
       for (Entry& e : b) {
         if (e.flags == 0) continue;
         const ml::Player& pl = w_.players[e.player];
@@ -310,7 +318,7 @@ class Search {
       for (int i = 0; i < 13; ++i)
         if (ctx_.lo[size_t(i)] <= r && r <= ctx_.hi[size_t(i)]) rmask |= 1u << i;
       if (rmask == 0 || uint32_t(r - 0x28) >= 0x46) continue;
-      for (const Entry& e : index_[size_t(r - 0x28)])
+      for (const Entry& e : idx_->buckets[size_t(r - 0x28)])
         if ((e.mask & rmask) != 0 && e.flags != 0 && coin_flip(e) && e.team != ctx_.club) pool.push_back({e.player, e.mask & rmask});
     }
     return pool;
@@ -974,12 +982,14 @@ std::vector<uint32_t> search_pool(const ml::World& w, const ml::MlTables& t,
 
 struct Searcher::Impl {
   Search s;
-  Impl(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng) : s(w, t, rng) { s.enable_marking(&w); }
+  Impl(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng) : s(w, t, rng, &w.agents.index) { s.enable_marking(&w); }
 };
 Searcher::Searcher(ml::World& world, const ml::MlTables& t, pes::competition::Xorshift128& rng)
     : p_(std::make_unique<Impl>(world, t, rng)) {}
 Searcher::~Searcher() = default;
 void Searcher::prepare() { p_->s.prepare(); }
+void Searcher::rebuild_index() { p_->s.rebuild_index(); }
+std::vector<ClubSearch> Searcher::club_pass(const AfterClub& after_club) { return p_->s.run(after_club); }
 void Searcher::mark_used(uint32_t player) { p_->s.mark_used(player); }
 ClubSearch Searcher::layer_club(uint32_t handle, int set) { return p_->s.layer_club(handle, set); }
 const std::vector<std::string>& Searcher::issues() const { return p_->s.issues(); }

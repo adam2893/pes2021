@@ -279,6 +279,14 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-05, session 88, later)
+
+T7 January done (FINDINGS "session 88" second entry): the game's youth signings come from its stale player-search index (rebuilt only
+on 1 January / 1 July, before the resets); ported as World::agents.index (session snapshot v10). January from edit51_1: free 75 vs game
+72, loan 202 vs 205, perm 219 vs 244 (perm gap open). Gates s88ix SAME as C23; agents-on audit exit 0 (summer moves +13-18 %).
+Open: permanent deals 219 vs 244 in January; the audit's winter free-signing metric (19-35) vs the --ml-days sum (75): check its window.
+Next: item 3 (B3) below; T7 promotion stays a user decision.
+
 ## NEXT SESSION START (written 2026-12-05, session 88)
 
 Exit 4 done (FINDINGS "session 88"): the flush re-checks each deal (Pass::flush); agents-on audit exits 0; baseline C23 unchanged

@@ -379,6 +379,7 @@ function	PlayerSearch_SampleCandidates	0x140f98630	0x140f98630	48 8B C4 48 89 50
 function	PlayerSearch_CoinFlipFilter	0x140f98900	0x140f98900	48 89 5C 24 10 57 48 83 EC 20 48 8B F9 B8 01 00 00 00
 function	PlayerSearch_Index_Include	0x140f989b0	0x140f989b0	48 89 5C 24 08 55 56 57 48 83 EC 30 49 8B F0
 function	PlayerSearch_MatchCriteria	0x140f98b50	0x140f98b50	48 89 54 24 10 57 48 81 EC 10 02 00 00
+function	PlayerSearch_Index_MarkUsed	0x140f98d40	0x140f98d40	48 89 54 24 10 53 48 83 EC 20 48 8B D9 C7 44 24 30 0D 00 00 00
 function	PlayerSearch_Context_SetKind	0x140f98e20	0x140f98e20	48 89 5C 24 08 48 89 74 24 18 57 48 83 EC 20 48 8B F9 B8 01 00 00 00
 function	PlayerSearch_Index_Refresh	0x140f98ee0	0x140f98ee0	48 89 5C 24 08 55 56 57 41 56 41 57 48 83 EC 20 48 8B F1
 function	PlayerSearch_Index_Rebuild	0x140f98fd0	0x140f98fd0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78 48 C7 45 F0 FE FF FF FF 48 8B F9

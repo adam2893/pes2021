@@ -71,6 +71,17 @@ struct SearchLayer {
   // shortcut: the initial set is read as 2 (the wrap target of NextClubBatch); its constructor is unread, only the probe's mid-cycle values are known.
 };
 
+// The CPU player search's index (agent +0x268 + 0x198; scout/player_search.cpp): 70 buckets by the 0xD rating (40..109) at the last
+// PlayerSearch_Index_Rebuild, one 0x18-byte entry per player. It lives with the agent component: built with the layers, rebuilt only on the
+// 1 January / 1 July step (RebuildStep), otherwise only refreshed, so its buckets and marks carry over between days (FINDINGS session 88).
+struct SearchIndexEntry {
+  uint32_t player = 0, team = 0xFFFFFFFFu, league_value = 0xFFFFFFFFu, flags = 0, mask = 0;  // ref, team handle, league value, flags, position mask
+};
+struct SearchIndex {
+  std::array<std::vector<SearchIndexEntry>, 70> buckets{};
+  bool built = false;
+};
+
 
 
 struct Player {
@@ -337,6 +348,7 @@ struct World {
   struct AgentState {
     std::array<SearchLayer, 4> layers{};
     bool layers_built = false;
+    SearchIndex index;       // process-lifetime, like the layers (session snapshot only)
     uint8_t difficulty = 0;  // EditData +0x1789485
   } agents;
   const Team* team_of(uint32_t handle) const;

@@ -25,15 +25,17 @@ static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save 
 static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 5952, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 7648, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 192, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::RegWords) == 40, "RegWords changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::LeagueKey) == 32, "LeagueKey changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::ManagerStreaks) == 8, "ManagerStreaks changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World::AgentState) == 168, "AgentState changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::AgentState) == 1864, "AgentState changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(SearchLayer) == 40, "SearchLayer changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(SearchIndexEntry) == 20, "SearchIndexEntry changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(SearchIndex) == 1688, "SearchIndex changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::VenuePair) == 12, "VenuePair changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::VenueData) == 48, "VenueData changed: save the new field and raise kWorldSaveVersion");
 #endif
@@ -162,13 +164,15 @@ template <class A> void f(A& a, OwnerObjective& o) {
 }
 template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
 template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.cursor, l.set); }
+template <class A> void f(A& a, SearchIndexEntry& e) { fields(a, e.player, e.team, e.league_value, e.flags, e.mask); }
+template <class A> void f(A& a, SearchIndex& x) { fields(a, x.buckets, x.built); }
 // Every World field in declaration order, except the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.events,
          w.event_first, w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.squad_meter, w.reg_teams,
          w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
          w.august_start, w.season_month, w.year, w.day, w.agents.difficulty);
-  if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.layers, w.agents.layers_built);
+  if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.layers, w.agents.layers_built, w.agents.index);
 }
 template <class A> void f(A& a, WorldSave& s) {
   f(a, s.world);

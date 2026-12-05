@@ -128,6 +128,7 @@ function	MenuMLTrainingSelect_GetEntryKind	0x140b38560	0x140b38560	48 89 5C 24 0
 function	UserPlayerTable_Contains	0x140b388c0	0x140b388c0	4C 8B C9 48 89 54 24 10 8B 0D ?? ?? ?? ??
 function	UserPlayerTable_SetCustomKind	0x140b38a60	0x140b38a60	48 89 5C 24 08 57 48 83 EC 20 83 B9 98 00 00 00 01
 function	UserPlayerTable_SetKind	0x140b390f0	0x140b390f0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 8B F2 48 8B F9 E8 ?? ?? ?? ?? 48 8B 58 48
+function	ScoutRecord_GetSlot	0x140b460b0	0x140b460b0	41 8B 00 4C 8B C9 83 F8 10 72 ?? 8B 41 38
 function	MLCoachComponent_CopyRecord	0x140b49540	0x140b49540	40 53 48 83 EC 30 48 8B DA C7 44 24 20 00 00 00 00 4C 8B C9
 function	Offer_Seller	0x140b510b0	0x140b510b0	48 8B 81 D8 00 00 00 48 85 C0 75 ?? 48 8B 81 E0 00 00 00 48 85 C0 75 ?? 48 8B 81 D0 00 00 00 8B 00 89 02
 function	Lineup_CriterionC1	0x140b51c90	0x140b51c90	40 53 48 83 EC 20 48 8B D9 C7 44 24 40 00 00 00 00 8B CA E8 ?? ?? ?? ?? 8B D0 4C 8D 44 24 40 48 8B CB E8 ?? ?? ?? ?? 8B 44 24 40
@@ -247,6 +248,7 @@ function	Finance_UserClubSetup	0x140ef9580	0x140ef9580	40 55 56 57 41 54 41 55 4
 function	SdComponent_HandleMessage	0x140efaa10	0x140efaa10	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 48 85 D2 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ??
 function	UserClub_Tracker_FindEntry	0x140f01fe0	0x140f01fe0	48 89 5C 24 10 57 48 83 EC 30 48 8B FA C7 44 24 20 00 00 00 00
 function	UserClub_Tracker_FindSlot	0x140f026b0	0x140f026b0	4C 8B 91 20 04 00 00 4C 8B C9 48 89 54 24 10
+function	UserClub_Tracker_HasPlayerWithStatus	0x140f02790	0x140f02790	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A0 00 00 00 48 C7 45 27 FE FF FF FF 48 89 58 08
 function	MLUser_TrainingTable_ClearAll	0x140f02ec0	0x140f02ec0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 45 33 F6 48 8B E9 41 8B F6 41 83 FE 52
 function	MLSquadStats_Insert	0x140f06670	0x140f06670	4C 8D 81 C8 03 00 00 48 89 54 24 10
 function	MLSquadMeter_Insert	0x140f068e0	0x140f068e0	48 89 74 24 10 57 44 8B 1D ?? ?? ?? ??
@@ -268,11 +270,14 @@ function	TransferManager_RunDueDeals	0x140f17160	0x140f17160	40 55 53 56 57 41 5
 function	MLTransfer_LoanReturns_Run	0x140f17730	0x140f17730	48 89 4C 24 08 53 56 41 54 41 55 48 83 EC 48
 function	TransferManager_ApplyLoanTerms	0x140f178d0	0x140f178d0	4C 89 44 24 18 57 48 83 EC 40 48 C7 44 24 28 FE FF FF FF
 function	MLTransfer_PhaseAfterMove	0x140f17a60	0x140f17a60	40 57 48 83 EC 20 48 8B 42 04 48 8B FA
+function	ScoutEntry_InsertionSortByDate	0x140f18bc0	0x140f18bc0	48 3B CA 0F 84 ?? ?? ?? ?? 48 89 74 24 20 41 56 48 83 EC 40
 function	LineupContext_Construct	0x140f1aaf0	0x140f1aaf0	40 53 48 83 EC 20 48 8B D9 45 33 C0 B9 28 00 00 00
+function	ScoutComponent_Upkeep	0x140f1ba30	0x140f1ba30	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC B8 00 00 00 48 C7 45 EF FE FF FF FF
 function	ScoutComponent_HandleMessage	0x140f1c4a0	0x140f1c4a0	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 48 85 D2 74 ?? E8 ?? ?? ?? ??
 function	ScoutComponent_SinceTeamDate	0x140f1c4f0	0x140f1c4f0	48 83 EC 28 8B 05 ?? ?? ?? ?? 4C 8B C2
 function	Formation_GetTacticBlock	0x140f1c720	0x140f1c720	83 FA 03 73 ?? 48 63 C2 48 8D 14 80
 function	ScoutComponent_InitBlock	0x140f1c8f0	0x140f1c8f0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 48 8B D9 BF 03 00 00 00
+function	ScoutComponent_UserNegotiates	0x140f1cc60	0x140f1cc60	40 55 56 57 48 8B EC 48 83 EC 50 48 C7 45 D8 FE FF FF FF 48 89 5C 24 70 48 8B F9
 function	ScoutComponent_UpdateRatings	0x140f1d080	0x140f1d080	40 55 41 54 41 55 41 56 41 57 48 8D AC 24 20 ED FF FF
 function	ScoutComponent_CallerA	0x140f1db90	0x140f1db90	40 53 57 48 83 EC 28 48 8B D9 E8 ?? ?? ?? ??
 function	ScoutComponent_CallerB	0x140f1dc80	0x140f1dc80	40 53 56 48 83 EC 38 48 8B F1 E8 ?? ?? ?? ??

@@ -279,15 +279,21 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## NEXT SESSION START (written 2026-12-05, session 89): T7 A6 done; waiting for user review, then B3
+## NEXT SESSION START (written 2026-12-05, session 89, end): B3 BA30 at its verification boundary; stop for review
 
-A6 is merged from branch s89-a6 (FINDINGS "session 89"). PlayerSearch_BuildLayers draws nothing (read), and the ctor's two calls
-build the same index, so one build is enough. ml::run_day builds the index (Searcher::build_index) before the first step's processing
-when agents are on and the World has none, which covers a load from a dump or a career save. Tests: agents_snapshot_test checks 4-7;
-check 6 fails without the build. Gates s89a6: SAME as C23, ctest 129/129. Agents-on audit5_ag_s89a6: exit 0, identical to s88ix.
-The assessment's A6 row now reads pass. T7 is not promoted; promotion is the user's decision.
-Still open in T7: A3 late July, A7 user branches, A8, and the club lists' source after a load (the ctor does not build them).
-Next, after the user's review: B3 (the "session 88" section below and private-reference/b3/notes.md); BA30 first, acceptance in b3/notes.md.
+Master: A6 (5c29f75), then the session-89 B3 merge (see git log). FINDINGS "session 89" (two entries).
+- A6 closed. Searcher::build_index runs at the career-load boundary, ml::career_loaded. The host must call it when a loaded World becomes
+  the active career, before any menu action. run_day calls it as the fallback (no menu gap there). agents_snapshot_test checks 4-8.
+  Gates s89a6 and s89lh: SAME as C23. Agents-on audit5_ag_s89a6 is identical to s88ix.
+- Still open in T7, tracked: the club lists (Layer_BuildClubList) after a load. The ctor does not build them, so our first-window-day
+  build is a shortcut, not verified game behaviour. Also open: A3 late July, A7 user branches, A8. T7 is not promoted.
+- B3 BA30 = ScoutComponent_Upkeep. Read in full, callees included (b3/notes.md "session 89"). Ported as scout::scout_upkeep, not
+  wired. The negotiation input is empty in the host (A7 shortcut). scout_upkeep_test: U1 (leg A, the no-change path) and U2
+  (constructed wipe cases).
+- Verification boundary (stop): no capture has BA30 change anything. Confirming the wiping paths needs a VM probe: a scout record
+  holding a player who then changes club, or one with 8 or more slots. That needs the user at the VM. Then: Step mode 1, the
+  CallerB wiring with its gate (scene_active, +0x1789488 loaded from EditData), World::scout save and hash (baseline change, user
+  approval).
 
 ## Session 88 end handoff (kept): T7 A6 plan
 

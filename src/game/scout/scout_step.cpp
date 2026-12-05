@@ -430,4 +430,44 @@ void scout_update_ratings(const ml::World& w, const ml::MlTables& t, ScoutBlock&
   if (sum != 0 && n != 0) r[14] = sum / n;
 }
 
+namespace {
+// Squad refs compare on the record index (low 16 bits) and the id (high dword); bytes 2-3 are not compared.
+bool same_ref(uint64_t a, uint64_t b) { return uint16_t(a) == uint16_t(b) && (a >> 32) == (b >> 32); }
+
+// BA30's slot wipe; the record's own ref goes too when it is the wiped player.
+void wipe(ScoutRecord& rec, ScoutEntry& e) {
+  const uint64_t ref = e.ref;
+  e.ref = kInvalidRef;
+  e.code = kAnyPosition;
+  e.grade = 0;
+  e.date = ml::kDateInvalid;
+  e.club = kNoTeam;
+  e.flag = 0;
+  if (same_ref(rec.ref, ref)) rec.ref = kInvalidRef;
+}
+
+// FUN_140F1A390's comparator: the found date, year (low u16), then month, then day.
+uint32_t date_key(uint32_t d) { return (d & 0xFFFF) << 16 | (d >> 16 & 0xFF) << 8 | d >> 24; }
+}  // namespace
+
+void scout_upkeep(const ml::World& w, ScoutBlock& block, const std::vector<uint64_t>& negotiating) {
+  for (ScoutRecord& rec : block.records) {
+    for (ScoutEntry& e : rec.slots) {
+      if (!ref_valid(e.ref)) continue;
+      const size_t idx = uint16_t(e.ref);
+      const bool gone = idx >= w.players.size() || (w.players[idx].w13c >> 26 & 1) || w.players[idx].team0 != e.club;
+      const bool talks = std::any_of(negotiating.begin(), negotiating.end(), [&](uint64_t r) { return same_ref(r, e.ref); });
+      if (gone || talks) wipe(rec, e);
+    }
+    std::vector<ScoutEntry> kept;
+    for (const ScoutEntry& e : rec.slots) if (ref_valid(e.ref)) kept.push_back(e);
+    if (kept.size() <= 7) continue;
+    // At most 16 entries: the game's std::sort is its insertion sort there, which is stable.
+    std::stable_sort(kept.begin(), kept.end(), [](const ScoutEntry& a, const ScoutEntry& b) { return date_key(a.date) < date_key(b.date); });
+    for (ScoutEntry& e : rec.slots)
+      for (size_t i = 0; i < 3; ++i)
+        if (ref_valid(e.ref) && same_ref(e.ref, kept[i].ref)) { wipe(rec, e); break; }
+  }
+}
+
 }  // namespace pes::scout

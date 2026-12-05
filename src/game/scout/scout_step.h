@@ -105,7 +105,8 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
 // 4 in the tracker's three lists); then, when more than 7 slots are filled, wipes the slots of the three oldest finds (stable by date).
 // A wiped slot that is the record's chosen player clears that too. Draws nothing. `negotiating`: the refs of the user club's open
 // negotiations. shortcut: the host models no user-club negotiations (T7 A7), so it passes none; feed them with the user transfer path.
-// Fidelity: exact on probe 81 leg A (no change on its three days); the wiping paths are read (probable), not yet captured.
+// Fidelity: exact on probe 81 leg A (no change) and probe 90 (manipulated inputs: 9 cases byte for byte, every wipe path but the
+// negotiation one, which stays read-only: probable).
 void scout_upkeep(const ml::World& w, ScoutBlock& block, const std::vector<uint64_t>& negotiating);
 
 // Native ref of player record `idx`: index | id << 32.

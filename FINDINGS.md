@@ -5772,3 +5772,27 @@ Capture: private-reference/probe89/out/run89.log (task pesprobe89; slot 2 = Live
   - U2 (constructed): team change, bit 26 and negotiation wipes; 9 / 8 / 7 slots; tie order; duplicated ref. These paths are
     read-derived: no capture yet has BA30 change anything. Confirming them needs a VM capture (a scouted player who changes club, or
     a record with 8 or more slots).
+
+## 2026-12-05 (session 89): Probe 90, ScoutComponent_Upkeep on manipulated inputs (Track C; B3)
+
+Capture: private-reference/probe90/out (task pesprobe90; probe 81 leg A's save, Liverpool 16/3/2021; the user loaded it, proceeded three
+days and quit without saving; live saves restored by restore90.ps1, MD5-verified). At ScoutComponent_Upkeep (0x140F1BA30) entry the
+probe overwrote the slot area and the record ref of the three scout records with prepared cases (probe90/cases90.txt). On day 2 it
+also set Player +0x13C bit 26 on one player (record 283), and restored it after the call. **Manipulated state: the game's BA30 on
+inputs we wrote, not natural behaviour.**
+
+- **All 9 cases: the port equals the game byte for byte** (scout_upkeep on recs90_n_pre + edit90_n gives recs90_n_post, days 1-3;
+  check90 live, scout_upkeep_test U3). The cases were loaded as written, the record headers kept their natural values, and the game
+  changed 7 records; the 2 controls are unchanged. confirmed (capture, manipulated inputs) for:
+  - a club change in the slot (whole-word compare, including a club that differs only above bit 13);
+  - Player +0x13C bit 26;
+  - clearing before the count (9 slots with one club change: 4 wiped, 5 left);
+  - exactly 8 slots (3 oldest wiped) and exactly 7 (none);
+  - 9 and 16 slots (the 3 oldest);
+  - a date tie in third place (the earlier slot goes);
+  - one player in two of the oldest slots (both go, plus the third oldest);
+  - the record ref cleared when it is a wiped player and kept otherwise;
+  - an empty record unchanged.
+- **No generator use:** the xorshift state at BA30 entry equals the state at its return on all three days. confirmed (capture).
+- Not covered: the user-negotiation branch (ScoutComponent_UserNegotiates, statuses 1/3/4). It needs real user-club negotiations;
+  deferred to the A7 user-transfer work and still probable (read). ScoutComponent_Upkeep stays unwired (the wiring is a baseline change).

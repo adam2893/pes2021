@@ -5,7 +5,9 @@
 //     exactly the wipe pattern (pad bytes kept) and the record ref equal to it becomes invalid; (b) +0x13C bit 26 wipes; (c) a ref in the
 //     negotiation set wipes; (d) 9 valid slots: the 3 oldest are wiped, and at a date tie in third place the earlier slot goes; (e) 8 valid:
 //     3 wiped, 7 valid: none; (f) a ref twice among the oldest: its two slots and the third oldest go, the fourth stays.
-// Skips (77) without PES_DATA / PES_PRIVATE or the probe 81 files.
+//  U3 (probe 90, 2026-12-05, manipulated inputs): per day, the upkeep of recs90_n_pre on edit90_n gives recs90_n_post byte for byte (9 cases:
+//     club change incl. high bits only, bit 26, clear before count, 7 / 8 / 9 / 16 slots, tie, duplicate ref, empty record).
+// Skips (77) without PES_DATA / PES_PRIVATE or the probe 81 files; U3 is skipped (reported) without probe 90's files.
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -54,6 +56,20 @@ int main() {
     std::vector<uint8_t> got(0x5AC);
     for (size_t r = 0; r < 3; ++r) platform::store_scout_record(b.records[r], &got[r * 0x1E4]);
     CHECK(got == want, "U1 day %d: records after the upkeep differ from recs81a_%d_ba30", d, d);
+  }
+
+  // U3.
+  for (int d = 1; d <= 3; ++d) {
+    const std::string p90 = std::string(priv) + "/probe90/out/", n = std::to_string(d);
+    const auto edit = slurp(p90 + "edit90_" + n + ".bin"), pre = slurp(p90 + "recs90_" + n + "_pre.bin"), post = slurp(p90 + "recs90_" + n + "_post.bin");
+    if (edit.empty() || pre.size() != 0x5AC || post.size() != 0x5AC) { std::printf("U3: probe 90 files missing, not checked\n"); break; }
+    const ml::World w = platform::load_ml_world(edit);
+    scout::ScoutBlock b;
+    for (size_t r = 0; r < 3; ++r) b.records[r] = platform::load_scout_record(&pre[r * 0x1E4]);
+    scout::scout_upkeep(w, b, {});
+    std::vector<uint8_t> got(0x5AC);
+    for (size_t r = 0; r < 3; ++r) platform::store_scout_record(b.records[r], &got[r * 0x1E4]);
+    CHECK(got == post && pre != post, "U3 day %d: the port differs from the game after BA30 (or the game changed nothing)", d);
   }
 
   // U2 on edit81a_3's players: candidates with a club and no bit 26.

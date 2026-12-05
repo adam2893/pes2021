@@ -279,13 +279,13 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## PROBE 90 STAGED (2026-12-05, session 89): B3 BA30 on manipulated inputs; waiting for the user at the VM
+## NEXT SESSION START (written 2026-12-05, session 89, after probe 90): BA30 confirmed on manipulated inputs; stop for review
 
-private-reference/probe90/README90.md has the instruction sheet. Task pesprobe90 is created. Live saves are backed up to
-save-backup-pre-probe90 (MD5-verified). Slot ML00000000 holds the 16/3/2021 Liverpool save (c4f23fba). The user's part: load Master
-League 01, proceed 3 days, quit without saving. Then copy run90.log and the recs90_*/edit90_* files to out/, run restore90.ps1,
-check90.py and `check90 live`. Design agreed with the user: only BA30's inputs are manipulated; the negotiation branch is deferred
-to A7. The dry run matches all 9 cases.
+Probe 90 is done (FINDINGS "Probe 90"). The saves are restored and MD5-verified; zombie PES2021 processes remain on the VM, as before.
+The game's BA30 equals scout::scout_upkeep byte for byte on 9 manipulated cases over 3 days, with no generator use. The negotiation
+branch is not captured (deferred to A7). scout_upkeep_test U3 replays the capture. BA30 is still unwired.
+Next, after the user's review: Step mode 1, then the CallerB wiring with its gate (scene_active, +0x1789488 from EditData), then
+World::scout save and hash. The wiring is a baseline change that needs user approval.
 
 ## NEXT SESSION START (written 2026-12-05, session 89, end): B3 BA30 at its verification boundary; stop for review
 

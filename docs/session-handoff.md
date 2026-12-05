@@ -279,6 +279,14 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## PROBE 90 STAGED (2026-12-05, session 89): B3 BA30 on manipulated inputs; waiting for the user at the VM
+
+private-reference/probe90/README90.md has the instruction sheet. Task pesprobe90 is created. Live saves are backed up to
+save-backup-pre-probe90 (MD5-verified). Slot ML00000000 holds the 16/3/2021 Liverpool save (c4f23fba). The user's part: load Master
+League 01, proceed 3 days, quit without saving. Then copy run90.log and the recs90_*/edit90_* files to out/, run restore90.ps1,
+check90.py and `check90 live`. Design agreed with the user: only BA30's inputs are manipulated; the negotiation branch is deferred
+to A7. The dry run matches all 9 cases.
+
 ## NEXT SESSION START (written 2026-12-05, session 89, end): B3 BA30 at its verification boundary; stop for review
 
 Master: A6 (5c29f75), then the session-89 B3 merge (see git log). FINDINGS "session 89" (two entries).

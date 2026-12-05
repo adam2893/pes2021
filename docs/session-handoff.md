@@ -286,8 +286,10 @@ M1 passes; it was run on probe 66f inputs, not leg A. Seeds: 0x140F1CB00, 0x1415
 Next, in order:
 1. Record mode 1: done (FINDINGS "session 90", R1).
 2. M2: done. Probes 91 and 92 were byte-exact on the no-result path (FINDINGS "Probes 91 and 92"). The tracked table is at block
-   +0x5AC. A positive mode-1 result is still uncaptured. That would be an optional probe: clear the user team's preference words so
-   that every candidate is accepted.
+   +0x5AC. Probe 93 (preference fields cleared) changed nothing: CB00 was never called. Probe 94 (tracked refs cleared at Step entry)
+   captured a positive result: 839, grade 6. The port is byte-exact (M2c, commit 255e15f; FINDINGS "Probes 93 and 94"). Still
+   uncaptured: grades 7/8, a preference rejection, a kept tier-1 player, the R shuffle with n > 1. Both probes left cdb and a
+   windowless PES2021 running after quit; kill them before the restore.
 3. CallerB wiring and World::scout save/hash. These are a baseline change and need approval.
 Focused tests need absolute env paths:
 `PES_DATA="/Users/Adam/Documents/pes2021/eFootball-PES-2021/eFootball PES 2021/Data" PES_PRIVATE=/Users/Adam/Documents/pes2021/private-reference`.

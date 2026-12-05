@@ -64,6 +64,8 @@ class Searcher {
   void prepare();
   // PlayerSearch_Index_RebuildStep (ComAgent_DailyWork on an event-6 or event-3 day): Rebuild from today's World.
   void rebuild_index();
+  // PlayerSearch_BuildLayers' index part (Rebuild, Refresh; no draws), as ComAgentComponent_Ctor runs it at a career load or the setup.
+  void build_index();
   // ComAgent_SearchPassClubs over the persistent index (RefreshIfDue, then layer 1's processes per club, as search_pass_clubs).
   std::vector<ClubSearch> club_pass(const AfterClub& after_club = {});
   void mark_used(uint32_t player);

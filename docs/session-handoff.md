@@ -279,7 +279,17 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
-## NEXT SESSION START (written 2026-12-05, session 88, end): do T7 A6 first, then stop for review; B3 after that
+## NEXT SESSION START (written 2026-12-05, session 89): T7 A6 done; waiting for user review, then B3
+
+A6 is merged from branch s89-a6 (FINDINGS "session 89"). PlayerSearch_BuildLayers draws nothing (read), and the ctor's two calls
+build the same index, so one build is enough. ml::run_day builds the index (Searcher::build_index) before the first step's processing
+when agents are on and the World has none, which covers a load from a dump or a career save. Tests: agents_snapshot_test checks 4-7;
+check 6 fails without the build. Gates s89a6: SAME as C23, ctest 129/129. Agents-on audit5_ag_s89a6: exit 0, identical to s88ix.
+The assessment's A6 row now reads pass. T7 is not promoted; promotion is the user's decision.
+Still open in T7: A3 late July, A7 user branches, A8, and the club lists' source after a load (the ctor does not build them).
+Next, after the user's review: B3 (the "session 88" section below and private-reference/b3/notes.md); BA30 first, acceptance in b3/notes.md.
+
+## Session 88 end handoff (kept): T7 A6 plan
 
 Master bf66466 (probe 89 result; docs only, baseline C23 unchanged). private-reference b631496 (local). Probe 89 done, live saves
 restored and MD5-verified. A zombie PES2021 process (no window, one thread) remains on the VM, as after earlier probes.

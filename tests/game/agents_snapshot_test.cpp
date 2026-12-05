@@ -6,6 +6,16 @@
 //  2. July: the same from probe 69's day-180 dump with splits at 30 June (before the switch and the 1 July rebuild) and 2 July, to 4 July.
 //  3. The state the splits carry is non-trivial: after the rebuild day the index holds stale entries (a player whose current 0xD rating
 //     is filed in another bucket) and marked entries (flags 0), and the "agents" component is present (absent before the index exists).
+// T7 A6 (session 89), build at load. ComAgentComponent_Ctor builds the index at every career load (probe 89); BuildLayers draws nothing.
+//  4. With agents on, the first step of a run started from a dump (a load) builds the index from the World as loaded, before that day's
+//     processing: at the first split (31 December / 30 June, no agent pass yet) the index is built and its bucket membership equals a
+//     build on the World at load; the build draws nothing (generator unchanged by build_index).
+//  5. It is rebuilt only on the event day: membership at the second split (2 January / 2 July) differs from the load build, and at the
+//     third split (4 January / 4 July) equals the second's.
+//  6. In a window (probe 69's dump edit69_181, dated 1 July, past the switch): a player whose abilities change between the step's run_day
+//     and its agent pass stays filed under his load rating (a build at the first pass would file him elsewhere; fails before A6). A
+//     second load of the same dump gives the same fresh build (two loads, independent indexes).
+//  7. Agents off: no index is built (the gates' idle and five-season audits cover the rest: SAME as C23).
 // Skips (77) without PES_DATA / PES_PRIVATE or the dumps.
 #include <cstdio>
 #include <cstdlib>
@@ -22,6 +32,8 @@
 #include "ml/world_state.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "scout/club_pass.h"
+#include "scout/player_search.h"
 #include "team/rating.h"
 
 using namespace pes::ml;
@@ -52,6 +64,26 @@ static void index_counts(const World& w, const MlTables& t, size_t& stale, size_
     }
 }
 
+// The index's bucket membership (players per bucket in order; flags ignored: marks and refreshes change them, not the filing).
+static std::vector<std::vector<uint32_t>> members(const World& w) {
+  std::vector<std::vector<uint32_t>> m(w.agents.index.buckets.size());
+  for (size_t b = 0; b < m.size(); ++b)
+    for (const SearchIndexEntry& e : w.agents.index.buckets[b]) m[b].push_back(e.player);
+  return m;
+}
+
+// The index ComAgentComponent_Ctor would build on this World (a copy; the generator must not move).
+static std::vector<std::vector<uint32_t>> load_build(const World& start, const MlTables& t) {
+  World w = start;
+  Xorshift128 r;
+  r.s = {1u, 2u, 3u, 4u};
+  const auto before = r.s;
+  pes::scout::Searcher(w, t, r).build_index();
+  CHECK(r.s == before, "build_index drew from the generator");
+  CHECK(w.agents.index.built, "build_index left the index unbuilt");
+  return members(w);
+}
+
 static void run_case(const char* name, const World& start, const MlTables& t, const std::vector<uint32_t>& splits) {
   MlOptions opt;
   opt.agent_transfers = true;
@@ -61,6 +93,8 @@ static void run_case(const char* name, const World& start, const MlTables& t, co
   World wr = start, wl = start;
   Xorshift128 rr = seed, rl = seed;
   CHECK(!has_agents(wr, rr), "%s: an agents component before any agent pass", name);
+  const auto at_load = load_build(start, t);
+  std::vector<std::vector<uint32_t>> prev;
   for (size_t i = 0; i < splits.size(); ++i) {
     const uint32_t until = splits[i];
     opt.alt_random = &alt_ref;
@@ -75,6 +109,13 @@ static void run_case(const char* name, const World& start, const MlTables& t, co
     std::printf("%s: split %04u-%02u-%02u: index built %d, entries %zu, stale %zu, marked %zu, agents component %d, save %zu bytes\n", name,
                 until & 0xFFFF, until >> 16 & 0xFF, until >> 24, int(wr.agents.index.built), total, stale, marked, int(has_agents(wr, rr)),
                 got.size());
+    const auto now = members(wr);
+    // A split at the load date runs no step, so nothing is built yet (probe 69's dump is dated 30 June).
+    if (i == 0 && wr.date != start.date) CHECK(wr.agents.index.built && now == at_load, "%s: at the first split the index is not the load build", name);
+    if (i == 0 && wr.date == start.date) CHECK(!wr.agents.index.built, "%s: an index built before any step", name);
+    if (i == 1) CHECK(now != at_load, "%s: no rebuild on the event day", name);
+    if (i == 2) CHECK(now == prev, "%s: the index was rebuilt after the event day", name);
+    prev = now;
     if (i + 1 == splits.size()) {
       CHECK(wr.agents.index.built && has_agents(wr, rr) && stale > 0 && marked > 0,
             "%s: the carried index is trivial (built %d, stale %zu, marked %zu)", name, int(wr.agents.index.built), stale, marked);
@@ -88,6 +129,51 @@ static void run_case(const char* name, const World& start, const MlTables& t, co
   }
 }
 
+// Check 6: a load inside the summer window; two steps with agent passes keep the load build.
+static void window_case(const std::vector<uint8_t>& dump, const MlTables& t) {
+  const World start = pes::platform::load_ml_world(dump);
+  const auto at_load = load_build(start, t);
+  MlOptions opt;
+  opt.agent_transfers = true;
+  pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
+  opt.alt_random = &alt;
+  World w = start;
+  Xorshift128 r;
+  r.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  // run_until's order for one step: run_day, then the window day's agents. Between them a player's abilities change (as a day's
+  // processing can change them): a build at the load files him under his load rating, a build at the first pass under the new one.
+  const uint32_t d0 = w.date;
+  run_day(w, t, r, nullptr, opt);
+  constexpr uint32_t kNone = UINT32_MAX;
+  uint32_t p = kNone, q = kNone;
+  for (size_t b = 0; b < at_load.size() && p == kNone; ++b) if (!at_load[b].empty()) p = at_load[b][0];
+  for (size_t b = at_load.size(); b-- > 0 && q == kNone;) if (!at_load[b].empty()) q = at_load[b][0];
+  CHECK(p != kNone && q != kNone && p != q, "window: no players to swap");
+  if (p == kNone || q == kNone) return;
+  w.dev[p].f = w.dev[q].f;
+  const auto ag = pes::scout::run_agents_day(w, t, r, w.date);
+  size_t stale, marked, total;
+  index_counts(w, t, stale, marked, total);
+  std::printf("window: load %04u-%02u-%02u, agents day %04u-%02u-%02u ran %d, entries %zu, stale %zu, marked %zu\n", d0 & 0xFFFF,
+              d0 >> 16 & 0xFF, d0 >> 24, w.date & 0xFFFF, w.date >> 16 & 0xFF, w.date >> 24, int(ag.ran), total, stale, marked);
+  CHECK(ag.ran, "window: no agents day");
+  CHECK(members(w) == at_load, "window: the index is not the load build after the pass");
+  CHECK(stale > 0, "window: the changed player is not stale");
+  World w2 = pes::platform::load_ml_world(dump);
+  Xorshift128 r2 = r;
+  pes::competition::XorshiftAlt alt2 = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
+  opt.alt_random = &alt2;
+  run_day(w2, t, r2, nullptr, opt);
+  CHECK(w2.agents.index.built && members(w2) == at_load, "window: a second load does not give a fresh load build");
+  // Check 7: agents off builds nothing.
+  World w3 = start;
+  Xorshift128 r3 = r;
+  MlOptions off;
+  off.alt_random = &alt2;
+  run_day(w3, t, r3, nullptr, off);
+  CHECK(!w3.agents.index.built, "agents off: the index was built");
+}
+
 int main() {
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
@@ -97,6 +183,8 @@ int main() {
   if (!t.complete() || jan.empty() || jul.empty()) { std::printf("tables or dumps missing: skipped\n"); return 77; }
   run_case("january", pes::platform::load_ml_world(jan), t, {make_date(2022, 12, 31), make_date(2023, 1, 2), make_date(2023, 1, 4)});
   run_case("july", pes::platform::load_ml_world(jul), t, {make_date(2022, 6, 30), make_date(2022, 7, 2), make_date(2022, 7, 4)});
+  const auto win = slurp(std::string(priv) + "/probe69/out/edit69_181.bin");
+  if (win.empty()) { std::printf("FAIL edit69_181.bin missing\n"); ++fails; } else window_case(win, t);
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;
 }

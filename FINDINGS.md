@@ -5713,3 +5713,34 @@ Capture: private-reference/probe89/out/run89.log (task pesprobe89; slot 2 = Live
   between the load and the first pass (for example a load on 26 June: the game's index holds 26 June ratings until 1 July, ours those
   of the first pass). The session snapshot (full state) is unaffected. Fix (not done): build at load / career start. Until then the
   shortcut is a documented difference, not "the game's behaviour".
+
+## 2026-12-05 (session 89): T7 A6, the agents' search index is built at load (Track C)
+
+- **PlayerSearch_BuildLayers (0x140F9BC70) draws nothing. probable (read).** Decompile (private-reference/t7/decomp10) and direct-call
+  reachability over the call graph (private-reference/t7/scripts/reach_rng.py): no path to any seeded generator. Its indirect calls
+  were resolved by reading: PlayerSearch_Process_Attach (0x140FB5620) calls process slot 1, which is PlayerSearch_Process_Reset
+  (0x140FB4CE0) for all 25 layer-process vtables; Reset ends in slot 2, which is one of 24 setters like
+  PlayerSearch_Process_SetId1 (0x140F9BD40), each `mov dword [rcx+0x1D8], N; ret` (bytes read), and the base class's slot 2 is a bare
+  `ret`. PlayerSearch_CreateLayerProcesses (0x140F9B000) calls only the old processes' deleting destructors. The other indirect sites
+  are std::vector length_error throws. PlayerSearch_Index_Rebuild (0x140F98FD0) draws nothing (probe 48's 1 July log: renewals end at
+  draw 2,247 and the club pass starts at 2,248, with PlayerSearch_Index_RebuildStep between them). PlayerSearch_Index_Refresh
+  (0x140F98EE0) reaches no generator.
+- **Why twice: answered by reading.** ComAgentComponent_Ctor (0x140F267D0) passes only this+0x268 to both calls. Between them it zeroes
+  +0xAD8 / +0xAE8 and calls ComAgentComponent_RegisterDayHook (0x140EDF8F0, a vector append). No EditData is written in between and
+  nothing is drawn, so the second build equals the first. One build is the faithful equivalent. probable.
+- **Scope:** the ctor does not call ComAgentComponent_RebuildPlayerSearch (0x140F281C0, vtable slot 17), the path that also runs
+  PlayerSearch_Layer_Init. Probe 89 saw only the ctor's two calls at load. So the drawing club lists (PlayerSearch_Layer_BuildClubList,
+  0x140F9AB20; World::agents.layers) are not rebuilt by a load. Our first-use build of those lists, with its issue, stays as it is.
+- **Port:** scout::Searcher::build_index (Rebuild, Refresh). ml::run_day calls it first, before the day's processing, when
+  MlOptions::agent_transfers is on and the World has no built index. That covers a run from a dump or a career save, which is a
+  load; a session snapshot carries the index and is not rebuilt. The lazy build at a pass's start remains only for callers that
+  drive one pass directly on a pass-entry dump (unit tests).
+- **Tests (agents_snapshot_test checks 4-7, acceptance in its header):**
+  - 4: the first split after a step holds the load build, and build_index leaves the generator unchanged.
+  - 5: the index is rebuilt on 1 January / 1 July and not on 2 to 4 January or July.
+  - 6: edit69_181 (1 July). A player whose abilities change between run_day and the agent pass stays filed under his load rating, and
+    a second load gives the same fresh build. Check 6 fails with the build disabled (4 FAILs) and passes with it.
+  - 7: agents off builds nothing.
+- **Gates s89a6:** build 0; ctest 129/129; audit and idle audit METRICS / LOG / STATE / STEPS SAME as C23. Agents-on five-season audit
+  (audit5_ag_s89a6): exit 0, metrics byte-identical to the pre-change audit5_ag_s88ix. In that run no bucket rating changes between
+  the start and the first pass, so the build timing has no effect there.

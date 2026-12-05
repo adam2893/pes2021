@@ -16,6 +16,9 @@
 //     and its agent pass stays filed under his load rating (a build at the first pass would file him elsewhere; fails before A6). A
 //     second load of the same dump gives the same fresh build (two loads, independent indexes).
 //  7. Agents off: no index is built (the gates' idle and five-season audits cover the rest: SAME as C23).
+//  8. The career-load boundary (ml::career_loaded): a change made after it and before the first step (a menu action in the host; here a
+//     player's abilities) does not reach the index, which keeps the load build; without the call, run_day's fallback build would see the
+//     change. career_loaded is a no-op with agents off and on a World whose index is built (a session snapshot).
 // Skips (77) without PES_DATA / PES_PRIVATE or the dumps.
 #include <cstdio>
 #include <cstdlib>
@@ -165,6 +168,32 @@ static void window_case(const std::vector<uint8_t>& dump, const MlTables& t) {
   opt.alt_random = &alt2;
   run_day(w2, t, r2, nullptr, opt);
   CHECK(w2.agents.index.built && members(w2) == at_load, "window: a second load does not give a fresh load build");
+  // Check 8: the load boundary. The menu gap's change comes after career_loaded; then the step and its agents.
+  {
+    World w8 = start, w8b = start;
+    Xorshift128 r8 = r, r8b = r;
+    career_loaded(w8, t, opt);
+    CHECK(w8.agents.index.built && members(w8) == at_load, "check 8: career_loaded did not give the load build");
+    for (auto& bk : w8.agents.index.buckets) if (!bk.empty()) { bk.clear(); break; }  // a built index unlike a fresh build
+    const auto snap = members(w8);
+    career_loaded(w8, t, opt);
+    CHECK(members(w8) == snap, "check 8: career_loaded rebuilt a built index");
+    w8 = start;
+    career_loaded(w8, t, opt);
+    w8.dev[p].f = start.dev[q].f;
+    w8b.dev[p].f = start.dev[q].f;  // the same change with no load call: run_day's fallback builds after it
+    pes::competition::XorshiftAlt a8 = pes::competition::XorshiftAlt::from_seed(0x2F3D2), a8b = a8;
+    opt.alt_random = &a8;
+    run_day(w8, t, r8, nullptr, opt);
+    opt.alt_random = &a8b;
+    run_day(w8b, t, r8b, nullptr, opt);
+    CHECK(members(w8) == at_load, "check 8: the menu-gap change reached the index");
+    CHECK(members(w8b) != at_load, "check 8: the fallback build did not see the change (the check would be vacuous)");
+    World w8c = start;
+    MlOptions off8;
+    career_loaded(w8c, t, off8);
+    CHECK(!w8c.agents.index.built, "check 8: career_loaded built with agents off");
+  }
   // Check 7: agents off builds nothing.
   World w3 = start;
   Xorshift128 r3 = r;

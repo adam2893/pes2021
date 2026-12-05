@@ -39,43 +39,39 @@ void add_issue(std::vector<std::string>& issues, const std::string& s) {
   if (std::find(issues.begin(), issues.end(), s) == issues.end()) issues.push_back(s);
 }
 
-// FUN_140F30BF0 and the chain behind it: every queued deal, in queue order, through TransferManager_ExecuteDeal_Mode0.
-void execute_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals, std::vector<std::string>& issues) {
-  const ml::Team* u = ml::detail::manager_team(w);  // the manager's club (a user team or not): with none, no deal is the user's
-  const uint32_t user = u ? u->handle : kNoTeam;
-  for (const PassDeal& d : deals) {
-    if (user != kNoTeam && (d.buyer == user || d.seller == user)) { add_issue(issues, "a deal with the user club: MLTransfer_PostUserMove not ported"); continue; }
-    ml::Player& pl = w.players[d.player];
-    const uint32_t state = pl.w13c & 0xF;
-    // MLTransfer_Player_RemoveFromTeam: the move record's "from" (+0x10) is the transfer offer's seller (a loaned player's owner)
-    if (d.seller != kNoTeam) {
-      ml::Team* s = w.team_of(d.seller);
-      if (!s || !ml::remove_and_repair(w, *s, d.player, t.rating))
-        add_issue(issues, "a deal whose seller's squad does not hold the player (a loaned player): Team_Squad_RemovePlayer finds no entry");
+// One deal through TransferManager_ExecuteDeal_Mode0 (0x140F15770): the removal, then the addition. Mode 0 checks no squad size;
+// Team_Squad_AddPlayer refuses a 41st player but slot 0 is still written, so a deal must not reach here for a full squad (Pass::flush).
+void execute_deal(ml::World& w, const ml::MlTables& t, const PassDeal& d, std::vector<std::string>& issues) {
+  ml::Player& pl = w.players[d.player];
+  const uint32_t state = pl.w13c & 0xF;
+  // MLTransfer_Player_RemoveFromTeam: the move record's "from" (+0x10) is the transfer offer's seller (a loaned player's owner)
+  if (d.seller != kNoTeam) {
+    ml::Team* s = w.team_of(d.seller);
+    if (!s || !ml::remove_and_repair(w, *s, d.player, t.rating))
+      add_issue(issues, "a deal whose seller's squad does not hold the player (a loaned player): Team_Squad_RemovePlayer finds no entry");
+  }
+  pl.loan_owner = d.seller;
+  pl.f148 &= ~0x60000u;
+  pl.f14a &= ~0x6u;
+  pl.team0 = ml::kNoTeamSlot;
+  // MLTransfer_Player_AddToTeam
+  if (d.seller == kNoTeam && state == 3) add_issue(issues, "a state-3 player joins from no club: AddToTeam's user-club rule not ported");
+  if (ml::Team* b = w.team_of(d.buyer)) {
+    ml::add_and_rebuild(w, *b, d.player, t.rating);  // Team_Squad_AddPlayer: appended, then the lineup
+    pl.w13c &= ~0xFu;
+    w.dev[d.player].state = 0;
+    if (!d.loan) {
+      pl.wage = d.wage;
+      pl.contract_year = ml::date_year(d.contract_end);
+      pl.contract_month = ml::date_month(d.contract_end);
     }
-    pl.loan_owner = d.seller;
-    pl.f148 &= ~0x60000u;
-    pl.f14a &= ~0x6u;
-    pl.team0 = ml::kNoTeamSlot;
-    // MLTransfer_Player_AddToTeam
-    if (d.seller == kNoTeam && state == 3) add_issue(issues, "a state-3 player joins from no club: AddToTeam's user-club rule not ported");
-    if (ml::Team* b = w.team_of(d.buyer)) {
-      ml::add_and_rebuild(w, *b, d.player, t.rating);  // Team_Squad_AddPlayer: appended, then the lineup
-      pl.w13c &= ~0xFu;
-      w.dev[d.player].state = 0;
-      if (!d.loan) {
-        pl.wage = d.wage;
-        pl.contract_year = ml::date_year(d.contract_end);
-        pl.contract_month = ml::date_month(d.contract_end);
-      }
-      if (ml::is_club_team(*b)) pl.team0 = b->handle;
-      pl.w13c |= 0x30u;
-    }
-    ml::phase_after_move(w.dev[d.player]);  // MLTransfer_PhaseAfterMove
-    if (d.loan) {                            // FUN_140F178D0 (move record kind 1)
-      ml::set_loan_flag(pl, true);
-      pl.loan_end = d.loan_end;
-    }
+    if (ml::is_club_team(*b)) pl.team0 = b->handle;
+    pl.w13c |= 0x30u;
+  }
+  ml::phase_after_move(w.dev[d.player]);  // MLTransfer_PhaseAfterMove
+  if (d.loan) {                            // FUN_140F178D0 (move record kind 1)
+    ml::set_loan_flag(pl, true);
+    pl.loan_end = d.loan_end;
   }
 }
 
@@ -107,6 +103,7 @@ class Pass {
     d.buyer = buyer;
     d.seller = seller;
     d.plan_kind = plan_kind;
+    d.transfer = transfer;
     if (transfer) d.fee = fee(p, buyer, seller, !contract);  // FUN_140F2A2B0
     if (contract) {                                           // FUN_140F2A020
       d.contract_end = contract_length(p, buyer, rng);
@@ -122,8 +119,28 @@ class Pass {
     rep_.deals.push_back(d);
   }
 
-  // FUN_140F30BF0: every queued deal, in queue order (execute_deals).
-  void execute() { execute_deals(w_, t_, rep_.deals, rep_.issues); }
+  // ComAgent_FlushDeals (0x140F30BF0): every queued deal, in queue order, with agent +0xAE8 = its plan kind (the queue entry's +0x18,
+  // ComAgent_PlanTransfer's kind). Each post runs synchronously to the end (probe 42 stacks: MessageQueue_Post 0x1414A03E0 dispatches
+  // inside the caller): ComAgent_SendNegotiation calls the agent's slot 14 (FUN_140F2E780, ComAgentComponent vtable +0x70), which
+  // re-runs ComAgent_Offer_Check on the World as the earlier deals of this flush left it; a refusal (2) ends the negotiation, otherwise
+  // the deal executes before the next entry is posted. Returns the executed deals. probable (read 2026-12-05; no capture of a refusal).
+  // fidelity: behavioural. The game queues the transfer and the contract offer as two entries, each re-checked; here a deal's offers
+  // are re-checked together before it executes. FUN_140F2E780's later steps (FUN_140F2C3B0, FUN_140F2D830, a Below(100) draw) are
+  // not ported: probe 69's flush executed every accepted deal (29 of 29) and drew nothing.
+  std::vector<PassDeal> flush(const std::vector<PassDeal>& deals) {
+    std::vector<PassDeal> done;
+    for (const PassDeal& d : deals) {
+      if (user_ != kNoTeam && (d.buyer == user_ || d.seller == user_)) { issue("a deal with the user club: MLTransfer_PostUserMove not ported"); continue; }
+      pass_kind_ = d.plan_kind;
+      const bool refused = (d.transfer && check(d.player, d.buyer, true, d.fee) != 0) || (!d.loan && check(d.player, d.buyer, false, 0) != 0);
+      pass_kind_ = 0;
+      if (refused) { ++rep_.refused; continue; }
+      execute_deal(w_, t_, d, rep_.issues);
+      done.push_back(d);
+    }
+    return done;
+  }
+  void execute() { rep_.deals = flush(rep_.deals); }
 
   void issue(const std::string& s) { add_issue(rep_.issues, s); }
 
@@ -132,6 +149,7 @@ class Pass {
   const ml::MlTables& t_;
   ClubPassReport& rep_;
   uint32_t today_ = kDateInvalid, user_ = kNoTeam;
+  int pass_kind_ = 0;  // agent +0xAE8: 0 while planning (ComAgent_SearchPassLayers sets it), the deal's plan kind during the flush
   std::vector<std::array<int32_t, pes::team::kGetters>> g_;
   DayCalendar cal_;
 
@@ -316,7 +334,7 @@ class Pass {
     // FUN_140F2CFA0 (FUN_140EE9BB0 reads the user club's tracker lists, empty at creation)
     const uint32_t state = w_.players[p].w13c & 0xF;
     if (!squad_ok(buyer, 1) || (state != 3 && !squad_ok(seller, -1)) || blocked(p)) return 1;
-    // agent +0xAE8 (the pass kind of a deal being executed) is 0 during the pass
+    if (pass_kind_ == 1 || pass_kind_ == 2) return 0;  // agent +0xAE8 - 1 < 2 (only during the flush): accepted here
     if (seller == kNoTeam) return 0;
     const ml::Team* s = w_.team_of(seller);
     if (!s) return 0;
@@ -367,10 +385,12 @@ ClubPassReport run_daily_club_pass(ml::World& w, const ml::MlTables& t, pes::com
   return rep;
 }
 
-std::vector<std::string> flush_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals) {
-  std::vector<std::string> issues;
-  execute_deals(w, t, deals, issues);
-  return issues;
+ClubPassReport flush_deals(ml::World& w, const ml::MlTables& t, const std::vector<PassDeal>& deals) {
+  ClubPassReport rep;
+  rep.ran = true;
+  Pass pass(w, t, rep, false);
+  rep.deals = pass.flush(deals);
+  return rep;
 }
 
 ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng,
@@ -427,7 +447,10 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   rep.planned += l.planned;
   rep.deals.insert(rep.deals.end(), l.deals.begin(), l.deals.end());
   for (const std::string& s : l.issues) add_issue(rep.issues, s);
-  execute_deals(w, t, rep.deals, rep.issues);
+  ClubPassReport f = flush_deals(w, t, rep.deals);
+  rep.deals = std::move(f.deals);
+  rep.refused = f.refused;
+  for (const std::string& s : f.issues) add_issue(rep.issues, s);
   w.date = saved_date;
   w.day = saved_day;
   return rep;

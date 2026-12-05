@@ -5,6 +5,7 @@
 //      A club whose plan differs is reported (the game caches plans between squad changes), not fitted.
 //   3-5. Per-club and whole-pass results, generator and listing bits (see each check).
 //   6. T7c: the accepted deals flushed (scout::flush_deals) equal the players' records in the next day's entry dump edit69_181.
+//   7. Exit 4: a deal that would put a 41st player in a squad is refused at the flush and leaves its player intact.
 // Needs PES_DATA and PES_PRIVATE (77 otherwise; 77 also when the probe 69 files are missing or a dump is still incomplete).
 #include <array>
 #include <cstdio>
@@ -343,7 +344,10 @@ int main() {
     const std::vector<uint8_t> d181 = slurp(root + "edit69_181.bin");
     if (d181.size() != kDumpSize) { std::printf("edit69_181.bin incomplete: check 6 skipped\n"); return fails ? 1 : 77; }
     const ml::World wn = platform::load_ml_world(d181);
-    for (const std::string& s : scout::flush_deals(w4, t, rep.deals)) std::printf("issue (flush): %s\n", s.c_str());
+    const ml::World w4_pre = w4;  // check 7 starts from the World before the flush
+    const scout::ClubPassReport fr = scout::flush_deals(w4, t, rep.deals);
+    for (const std::string& s : fr.issues) std::printf("issue (flush): %s\n", s.c_str());
+    std::printf("flush: %zu executed, %zu refused by the re-check\n", fr.deals.size(), fr.refused);
     auto in_roster = [](const ml::World& x, uint32_t team, uint32_t p) {
       const ml::Team* tm = x.team_of(team);
       return tm && std::find(tm->roster.begin(), tm->roster.end(), p) != tm->roster.end();
@@ -370,6 +374,70 @@ int main() {
     }
     std::printf("check 6 (flushed deals): %zu of %zu players equal to edit69_181\n", equal, rep.deals.size());
     CHECK(rep.deals.size() == 29 && equal == rep.deals.size());
+
+    // ---- check 7 (exit 4 regression): accepted offers into a nearly full squad. The flush re-checks each deal on the World as the
+    // earlier deals left it (ComAgent_Offer_Check from ComAgent_SendNegotiation's slot 14), so the deal that would be the 41st is refused
+    // and its player stays at his club with his record intact. A control flush of that deal alone (squad not filled) executes it.
+    {
+      const uint32_t kNone = 0xFFFFFFFFu;
+      auto blocked = [](const ml::Player& x) { return (x.w13c >> 26 & 1) || (x.age & 0xFF) >= 45 || (x.w13c & 0xF) == 4; };
+      const ml::Team* buyer = nullptr;
+      const ml::Team* seller = nullptr;
+      for (const ml::Team& tm : w4_pre.teams) {
+        if (!scout::agent_club(tm) || tm.user || !ml::is_club_team(tm)) continue;
+        if (!buyer && tm.roster.size() >= 30 && tm.roster.size() < 40) buyer = &tm;
+        else if (!seller && tm.roster.size() >= 25 && tm.roster.size() <= 39) seller = &tm;
+      }
+      CHECK(buyer && seller);
+      if (buyer && seller) {
+        uint32_t moved = kNone;  // the seller's first own player (not loaned in or out, not blocked)
+        for (uint32_t x : seller->roster)
+          if (!(w4_pre.players[x].f14a & 1) && (w4_pre.players[x].w13c & 0xF) == 0 && !blocked(w4_pre.players[x])) { moved = x; break; }
+        std::vector<scout::PassDeal> deals;
+        const size_t room = 40 - buyer->roster.size();
+        for (uint32_t x = 0; x < w4_pre.players.size() && deals.size() < room; ++x) {
+          const ml::Player& pl = w4_pre.players[x];
+          if (pl.team0 != kNone || (pl.w13c & 0xF) != 2 || blocked(pl) || pl.loan_owner != kNone) continue;
+          scout::PassDeal d;  // a free agent's contract offer (state 2: no transfer offer)
+          d.player = x;
+          d.buyer = buyer->handle;
+          d.seller = kNone;
+          d.contract_end = ml::make_date(2024, 6, 30);
+          d.wage = pl.wage;
+          deals.push_back(d);
+        }
+        CHECK(moved != kNone && deals.size() == room);
+        scout::PassDeal last;  // the 41st: a club player's transfer and contract offers
+        last.player = moved;
+        last.buyer = buyer->handle;
+        last.seller = seller->handle;
+        last.transfer = true;
+        last.contract_end = ml::make_date(2024, 6, 30);
+        last.wage = w4_pre.players[moved].wage;
+        for (scout::PassDeal& d : deals) d.plan_kind = 1;
+        last.plan_kind = 1;
+
+        ml::World ctl = w4_pre;
+        const scout::ClubPassReport c = scout::flush_deals(ctl, t, {last});
+        CHECK(c.deals.size() == 1 && c.refused == 0);
+
+        ml::World wf = w4_pre;
+        deals.push_back(last);
+        const scout::ClubPassReport f = scout::flush_deals(wf, t, deals);
+        const ml::Player &a = w4_pre.players[moved], &b = wf.players[moved];
+        const bool intact = in_roster(wf, seller->handle, moved) && !in_roster(wf, buyer->handle, moved) && b.team0 == a.team0 &&
+                            b.w13c == a.w13c && b.contract_year == a.contract_year && b.contract_month == a.contract_month &&
+                            b.wage == a.wage && b.loan_owner == a.loan_owner && b.f148 == a.f148 && b.f14a == a.f14a;
+        size_t slot0_outside = 0;  // dup_player_12c_set_without_club for the buyer
+        for (uint32_t x = 0; x < wf.players.size(); ++x)
+          if (wf.players[x].team0 == buyer->handle && !in_roster(wf, buyer->handle, x)) ++slot0_outside;
+        const size_t squad = wf.team_of(buyer->handle)->roster.size();
+        std::printf("check 7 (squad cap at the flush): buyer %08x from %zu, %zu executed, %zu refused, squad %zu, refused player intact %d, "
+                    "slot 0 outside the squad %zu; control %zu executed\n", buyer->handle, buyer->roster.size(), f.deals.size(), f.refused,
+                    squad, int(intact), slot0_outside, c.deals.size());
+        CHECK(f.deals.size() == room && f.refused == 1 && squad == 40 && intact && slot0_outside == 0);
+      }
+    }
   }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;

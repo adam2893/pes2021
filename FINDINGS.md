@@ -5850,3 +5850,26 @@ The generator was not touched (natural draws 975 and the equivalent in probe 92,
   probe81/gen81a.py ("component +0x5AC table") is wrong. confirmed (capture).
 - Substitution: the plan TierOf reads is build_club_plan on the entry World (not captured; equal to the captured plan in probe 86).
 - Still unexercised by a capture: a mode-1 result (the preference filter accepting, the grades, the shuffle of R, the single write).
+
+## 2026-12-06 (session 90): Probes 93 and 94, a positive mode-1 result of ScoutComponent_Step (Track C; B3 M2b/M2c)
+
+Capture: private-reference/probe93/out and probe94/out (tasks pesprobe93/94), the same save, day and forcing as probe 92. The user
+loaded the save, proceeded one day and quit. The live saves were restored by restore93/94.ps1 (MD5-verified). Both runs left cdb and a
+windowless PES2021 process (62-66 threads) running after the user quit; they were killed before the restore.
+**Manipulated state, not natural behaviour.**
+
+- **Probe 93** added a one-shot breakpoint on FUN_140F1CB00 (ScoutComponent_UserPrefersPlayer). On its first call it would have cleared
+  the user team's three preference fields (+0x64C to 0xFFFF, +0x678 to Team_InvalidHandle 0x14351AE44, +0x66C to DAT_14351AE28).
+  The game never called it. The Step had 2 candidates and drew k = 1; the one taken (839) is in the tracked table and was rejected
+  before the preference test. The port equals the game (scout_step_test M2 probe 93: generator, records, no result) and also makes
+  0 preference calls. confirmed (capture, manipulated inputs).
+- **Probe 94** instead set every tracked-table ref (block +0x5AC) to 0xFFFF at Step entry, after the entry dumps. The game found player
+  839 (0x347:0x9FE9): code 0, grade 6 (phase set), date 16/3/2021, club 0x001E001C. It made him record 0's player (+0), put him in
+  the tracked table and appended him to the +0xA68 list. It drew three times (Below for k, two Next). The user team's preference
+  fields were not touched: 839 passed FUN_140F1CB00 on the save's own values.
+- **The port equals the game byte for byte on probe 94** (scout_step_test M2c): all three records, the generator at Step return, the
+  list entry (all fields), and the 32 tracked refs plus the written entry's fields. 3 candidates, 1 preference call, 1 result.
+  confirmed (capture, manipulated inputs) for the mode-1 positive path with one result: preference accepted, grade 6, the single
+  write, rec +0, track and list append.
+- Still unexercised by a capture: grades 7 and 8, a preference rejection, a kept tier-1 player, and the R shuffle with more than one
+  result (FUN_140F19E60 on n > 1; with n = 1 it draws nothing).

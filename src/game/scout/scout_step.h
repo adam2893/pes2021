@@ -5,8 +5,9 @@
 // fidelity: exact on the paths probe 66f exercises (mode byte 0; record kinds 0 and 2; result modes 4 and 5; both filter kinds); every other
 // branch reports an issue instead of guessing (ScoutStepReport::issues; a non-empty list means the block is not trustworthy).
 // Mode byte 1 (read 2026-12-05, b3 notes "Step mode byte 1"): tier-1 players kept, FUN_140F1CB00 preference filter and grades 6/7/8,
-// results shuffled (FUN_140F19E60) and only the first written, which becomes the record's player; no news post. Fidelity: static read
-// plus a unit test on captured inputs (scout_step_test M1); no capture of a mode-1 step yet (M2 needs a forced probe): probable.
+// results shuffled (FUN_140F19E60) and only the first written, which becomes the record's player; no news post. Fidelity: exact on
+// forced captures (manipulated inputs): probes 91-93 (no result) and 94 (one result, grade 6; scout_step_test M2/M2c). Grades 7/8, a
+// preference rejection, a kept tier-1 player and the shuffle of more than one result are static read only: probable.
 // Record mode 1 (+0x18 == 1, session 90): a player is taken when his rating at 0xD beats max(ratings[code], ratings[14]) of the component's
 // table (dec1 lines 1040-1047). Static read plus scout_step_test R1 (constructed); no capture has record mode 1: probable.
 // Byte coverage of a record (0x1E4 bytes): every byte belongs to a field below; w8, w1c and the entry pad are carried, never read.
@@ -89,6 +90,7 @@ struct ScoutStepReport {
   std::vector<uint32_t> codes;
   std::vector<uint32_t> candidates;  // the list L (player indices) before its shuffle
   std::vector<ScoutEntry> results;   // the result list R before the write-back (before the mode-byte-1 shuffle)
+  size_t preference_calls = 0;     // FUN_140F1CB00 calls (mode byte 1)
   size_t code_shuffles = 0;          // players for whom the code list was shuffled
   size_t excluded = 0;               // the exclusion list's size
   uint32_t k = 0;

@@ -345,6 +345,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
       if (s.playable(i, code) == 0) continue;
       uint32_t grade = 0;
       if (pick) {  // 0x140F1F9B9..: preference, then the grade; a player failing either is skipped
+        ++rep.preference_calls;
         if (!s.preferred(i)) continue;
         if (w.dev[i].phase != 0) grade = 6;
         else if (s.skills(i) >= 3) grade = 7;

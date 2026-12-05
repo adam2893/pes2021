@@ -295,12 +295,15 @@ int main() {
   // entries); probe 91 did not, and uses probe 92's (same save; the records differ only in the entries' uninitialised pad bytes). The plan
   // is build_club_plan on the entry World (equal to the captured plan in probe 86, user_plan_test L2). In both runs the game found no
   // result and drew twice; without the tracked table the port takes player 839, which the table holds.
+  // Probe 93 (2026-12-06) repeats probe 92 with a breakpoint on FUN_140F1CB00 that would clear the user team's preference fields: the
+  // game never called it (cbcleared=0), so no candidate reached the preference test; the port must make no call either.
   {
-    struct Run { const char* dir; const char* n; std::array<uint32_t, 4> in, out; };
-    const Run runs[2] = {{"/probe91/out/", "91", {0x9ea5fb3e, 0x8bf2c31e, 0xe6925bbb, 0xb9df1957}, {0xe6925bbb, 0xb9df1957, 0x08127959, 0x15e5a176}},
-                         {"/probe92/out/", "92", {0xbf36532a, 0x3a4d6e19, 0x7c5d6336, 0xa6969b2c}, {0x7c5d6336, 0xa6969b2c, 0xab3423d7, 0xfa58ad0e}}};
-    const auto blk = slurp(std::string(priv) + "/probe92/out/recs92_entry.bin");  // B92_RNG lines of run91.log / run92.log above
-    for (const Run& run : runs) {
+    struct Run { const char* dir; const char* n; const char* blk; std::array<uint32_t, 4> in, out; };
+    const Run runs[3] = {{"/probe91/out/", "91", "/probe92/out/recs92_entry.bin", {0x9ea5fb3e, 0x8bf2c31e, 0xe6925bbb, 0xb9df1957}, {0xe6925bbb, 0xb9df1957, 0x08127959, 0x15e5a176}},
+                         {"/probe92/out/", "92", "/probe92/out/recs92_entry.bin", {0xbf36532a, 0x3a4d6e19, 0x7c5d6336, 0xa6969b2c}, {0x7c5d6336, 0xa6969b2c, 0xab3423d7, 0xfa58ad0e}},
+                         {"/probe93/out/", "93", "/probe93/out/recs93_entry.bin", {0x1136f17c, 0xb9b8bdb7, 0xd190e506, 0xf8cfd8d5}, {0xd190e506, 0xf8cfd8d5, 0x5ed46ba1, 0x22fd30c9}}};
+    for (const Run& run : runs) {  // in/out: the B9x_RNG lines of run9x.log
+      const auto blk = slurp(std::string(priv) + run.blk);
       const std::string d = std::string(priv) + run.dir, tag = std::string("M2 probe ") + run.n + ": ";
       const auto edit = slurp(d + "edit" + run.n + ".bin"), inr = slurp(d + "recs" + run.n + "_entry.bin"), want = slurp(d + "recs" + run.n + "_ret.bin");
       if (edit.empty() || inr.size() < 3 * 0x1E4 || want.size() < 3 * 0x1E4 || blk.size() != 0x5AC + 32 * 0x1C) {
@@ -329,13 +332,66 @@ int main() {
       std::vector<uint8_t> got(3 * 0x1E4);
       for (size_t r = 0; r < 3; ++r) platform::store_scout_record(b.records[r], &got[r * 0x1E4]);
       const bool rec_ok = std::equal(got.begin(), got.end(), want.begin());
-      std::printf("%sgenerator %s, Next %zu Below %zu, results %zu (game: none), records %s, candidates %zu, k %u\n", tag.c_str(),
-                  rng.s == run.out ? "equal" : "DIFFERS", rep.next_calls, rep.below_calls, rep.results.size(), rec_ok ? "equal" : "DIFFER",
-                  rep.candidates.size(), rep.k);
+      std::printf("%sgenerator %s, Next %zu Below %zu, results %zu (game: none), records %s, candidates %zu, k %u, preference calls %zu\n",
+                  tag.c_str(), rng.s == run.out ? "equal" : "DIFFERS", rep.next_calls, rep.below_calls, rep.results.size(),
+                  rec_ok ? "equal" : "DIFFER", rep.candidates.size(), rep.k, rep.preference_calls);
       CHECK(rep.ran && rep.issues.empty());
       CHECK(rng.s == run.out);
       CHECK(rep.results.empty() && b.found.empty());
       CHECK(rec_ok);
+      if (std::string(run.n) == "93") CHECK(rep.preference_calls == 0);
+    }
+  }
+  // M2c (probe 94, 2026-12-06): probe 92's forcing plus every tracked-table ref set to 0xFFFF at Step entry, after the entry dumps (so the
+  // test clears them too). The game found player 839 (0x347:0x9FE9), code 0, grade 6, drew three times, made him record 0's player, and
+  // put him in the tracked table and the +0xA68 list (B94 lines of run94.log). Checks the positive mode-1 path: the records byte for byte,
+  // the generator, the list entry, and the tracked table's refs (entry fields the step does not write keep stale bytes in the game).
+  {
+    const std::string d = std::string(priv) + "/probe94/out/", tag = "M2c probe 94: ";
+    const auto edit = slurp(d + "edit94.bin"), inr = slurp(d + "recs94_entry.bin"), want = slurp(d + "recs94_ret.bin"),
+               list = slurp(d + "list94_ret.bin");
+    if (edit.empty() || inr.size() != 0x92C || want.size() != 0x92C || list.size() != 0x1C) {
+      std::printf("%sfiles missing, not checked\n", tag.c_str());
+    } else {
+      const ml::World w = platform::load_ml_world(edit);
+      scout::ScoutTables st = platform::load_scout_edit_tables(edit);
+      CHECK(platform::read_scout_filter_rows(exe, st));
+      scout::ScoutBlock b;
+      for (size_t r = 0; r < 3; ++r) b.records[r] = platform::load_scout_record(&inr[r * 0x1E4]);
+      // tracked: every ref invalid (the manipulation), the default-constructed entries
+      const ml::Team* user = w.user_team();
+      CHECK(user != nullptr);
+      if (user) {
+        const scout::ClubPlan plan = scout::build_club_plan(w, t, size_t(user - w.teams.data()));
+        competition::Xorshift128 rng;
+        rng.s = {0x9277371b, 0xce1c5e9b, 0xde2cb0f4, 0x5ef51bdb};
+        scout::ScoutStepInput in;
+        in.tables = &t;
+        in.scout = &st;
+        in.plan = &plan;
+        in.mode = 1;
+        const scout::ScoutStepReport rep = scout::scout_step(w, b, 0, in, rng);
+        for (const auto& s : rep.issues) std::printf("%sissue: %s\n", tag.c_str(), s.c_str());
+        std::vector<uint8_t> got(3 * 0x1E4);
+        for (size_t r = 0; r < 3; ++r) platform::store_scout_record(b.records[r], &got[r * 0x1E4]);
+        const bool rec_ok = std::equal(got.begin(), got.end(), want.begin());
+        bool trk_ok = true;
+        for (size_t k = 0; k < 32; ++k) trk_ok &= b.tracked[k].ref == u64(want, 0x5AC + k * 0x1C);
+        const auto e0 = [&](size_t o) { return want[0x5AC + o]; };
+        trk_ok &= b.tracked[0].code == u32(want, 0x5AC + 8) && b.tracked[0].date == u32(want, 0x5AC + 0x10) &&
+                  b.tracked[0].club == u32(want, 0x5AC + 0x14) && b.tracked[0].flag == e0(0x18);
+        const bool list_ok = b.found.size() == 1 && b.found[0].ref == u64(list, 0) && b.found[0].code == u32(list, 8) &&
+                             b.found[0].grade == u32(list, 0xC) && b.found[0].date == u32(list, 0x10) &&
+                             b.found[0].club == u32(list, 0x14) && b.found[0].flag == list[0x18];
+        const std::array<uint32_t, 4> out = {0x5ef51bdb, 0x751130f1, 0x59d5504e, 0xe2c5e090};
+        std::printf("%sgenerator %s, Next %zu Below %zu, results %zu kept %zu, records %s, tracked %s, list %s, candidates %zu, k %u, "
+                    "preference calls %zu\n", tag.c_str(), rng.s == out ? "equal" : "DIFFERS", rep.next_calls, rep.below_calls,
+                    rep.results.size(), b.found.size(), rec_ok ? "equal" : "DIFFER", trk_ok ? "equal" : "DIFFER",
+                    list_ok ? "equal" : "DIFFERS", rep.candidates.size(), rep.k, rep.preference_calls);
+        CHECK(rep.ran && rep.issues.empty());
+        CHECK(rng.s == out);
+        CHECK(rec_ok && trk_ok && list_ok);
+      }
     }
   }
   std::printf("%s\n", fails ? "scout_step_test: FAILED" : "scout_step_test: ok");

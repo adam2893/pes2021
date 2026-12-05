@@ -279,6 +279,35 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-05, session 88, end): do T7 A6 first, then stop for review; B3 after that
+
+Master bf66466 (probe 89 result; docs only, baseline C23 unchanged). private-reference b631496 (local). Probe 89 done, live saves
+restored and MD5-verified. A zombie PES2021 process (no window, one thread) remains on the VM, as after earlier probes.
+
+**Task: T7 A6, build the agents' search state at load** (FINDINGS "Probe 89"; assessment A6). The game constructs
+ComAgentComponent at every career load; its ctor (0x140F267D0) calls PlayerSearch_BuildLayers (0x140F9BC70) twice, each followed by
+PlayerSearch_Index_Rebuild (0x140F98FD0), using the ratings at load time; afterwards the index is rebuilt only on 1 July (probe 89)
+and 1 January (probe 51 evidence). Ours builds layers and index lazily at the first agent pass (Search::start_pass, run_agents_day).
+
+Plan agreed with the user (amends GPT's brief):
+1. First read the ctor and BuildLayers for generator use (decompile, grep; notes in private-reference/b3 or t7). If either build
+   draws from a generator, port both builds in the ctor's order (exact draw order is kept). If neither draws, one build is enough;
+   state the evidence in FINDINGS ("why twice" then answered by reading: the two calls' arguments).
+2. Acceptance (write before coding, in the test header): with agent_transfers on, the layers and index are built at the first step
+   after a load or a new run (the faithful equivalent of the ctor: same load-day ratings, before that day's processing), never lazily
+   at the first pass. A run started from a game dump counts as a load. A session snapshot already carries the built index and is not
+   rebuilt (index.built). Agents off: nothing is built, the "agents" hash component stays absent, gates SAME as C23.
+3. Tests: extend agents_snapshot_test / layer_pass_test rather than duplicate. New: (a) index built right after load, before any
+   pass; (b) a player's rating changed between the load day and the first pass is filed under his load-day rating (fails today);
+   (c) two loads give fresh, independent indexes (one small check); (d) rebuild on 1 July and 1 January only, not adjacent days;
+   (e) snapshot restore keeps stale entries and marks (existing check); (f) agents off unchanged.
+4. Gates: full ctest, five-season audit, idle audit (agents off: SAME as C23). Agents on: no byte equality required; find the first
+   divergence against the pre-change agents-on run and show it follows from the build timing.
+5. Update FINDINGS, docs/t7-promotion-assessment-2026-12-05.md (A6 row, verdict) and this handoff; commit, merge, push (verify
+   ls-remote; run rebuild_names.sh after branch switch/merge). Reassess T7 readiness; do not promote. Stop for user review before B3.
+
+Then B3 (section "session 88" below and private-reference/b3/notes.md): BA30 first, its acceptance written in b3/notes.md.
+
 ## NEXT SESSION START (written 2026-12-05, session 88, later)
 
 T7 January done (FINDINGS "session 88" second entry): the game's youth signings come from its stale player-search index (rebuilt only

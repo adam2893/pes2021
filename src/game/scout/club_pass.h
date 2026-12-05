@@ -62,8 +62,9 @@ struct LayerPassHooks {
   std::function<void(const LayerClubEvent&, const std::vector<SearchResult>&, pes::competition::Xorshift128&)> after;
 };
 
-// ComAgent_SearchPassLayers (0x140F28240) on the day's World: the index as the club pass left it (`used` = the players its results
-// handed out), then for each of the four layers NextClubBatch (batch from `difficulty`, EditData +0x1789485) and, per club, Layer_Select
+// ComAgent_SearchPassLayers (0x140F28240) on the day's World: the World's persistent index (World::agents.index; built first if it is
+// not, then RefreshIfDue) with `used` marked as handed out (for a World loaded from a dump; the agent day passes none, the club pass
+// having marked its players in the same index), then for each of the four layers NextClubBatch (batch from `difficulty`, EditData +0x1789485) and, per club, Layer_Select
 // over the set's processes and ComAgent_PlanTransfer per result with the set's plan kind (set 1: 2, set 2: 1, sets 3 and 4: 0). The
 // sale processes mark players on `w`. Deals are only planned (rep.deals); set 4 is not ported (an issue; those clubs are skipped).
 ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng,

@@ -49,9 +49,10 @@ std::vector<uint32_t> search_pool(const ml::World& w, const ml::MlTables& t,
                                   pes::competition::Xorshift128& rng, uint32_t club, uint32_t kind, const std::array<int8_t, 13>& lo,
                                   const std::array<int8_t, 13>& hi);
 
-// The search state of one agent day, shared by the club pass and the layer pass (they use one index and its marks): the index as the pass
-// leaves it, the players already handed out (FUN_140F98D40) and, per layer club, Layer_Select (PlayerSearch_Layer_RunProcesses) over the
-// processes of the club's set. Sets 1 to 3 are ported (24 processes defined in the game; ids 1..16 here); set 4 adds an issue and does nothing.
+// The agent's search over the World's persistent index (World::agents.index), shared by the club pass and the layer pass of every day: the
+// buckets of its last rebuild, the players already handed out (FUN_140F98D40) until the next rebuild and, per layer club, Layer_Select
+// (PlayerSearch_Layer_RunProcesses) over the processes of the club's set. Sets 1 to 3 are ported (24 processes defined in the game; ids
+// 1..16 here); set 4 adds an issue and does nothing.
 class Searcher {
  public:
   // `world` is the same object as `w`: the sale processes (MarkSaleListed) set Player +0x148 bits 17 and 18 on it.
@@ -59,8 +60,12 @@ class Searcher {
   ~Searcher();
   Searcher(const Searcher&) = delete;
   Searcher& operator=(const Searcher&) = delete;
-  // Index_Rebuild, Index_Refresh and, on a window date, Index_RefreshIfDue's refresh: the index the layer pass starts from.
+  // A pass's start: the index built (Rebuild, Refresh) if it is not yet, then Index_RefreshIfDue's refresh on a window date.
   void prepare();
+  // PlayerSearch_Index_RebuildStep (ComAgent_DailyWork on an event-6 or event-3 day): Rebuild from today's World.
+  void rebuild_index();
+  // ComAgent_SearchPassClubs over the persistent index (RefreshIfDue, then layer 1's processes per club, as search_pass_clubs).
+  std::vector<ClubSearch> club_pass(const AfterClub& after_club = {});
   void mark_used(uint32_t player);
   // Layer_Select for club `handle` with process set `set` (2..4): the results of its collecting processes in process order; the sale
   // processes' players are marked on the World. Issues (unread branches met) accumulate in issues().

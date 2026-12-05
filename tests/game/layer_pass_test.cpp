@@ -6,6 +6,7 @@
 //   3-5. Per-club and whole-pass results, generator and listing bits (see each check).
 //   6. T7c: the accepted deals flushed (scout::flush_deals) equal the players' records in the next day's entry dump edit69_181.
 //   7. Exit 4: a deal that would put a 41st player in a squad is refused at the flush and leaves its player intact.
+//   8. The agents' persistent search index (World::agents.index): stale buckets, lasting marks, the event-day rebuild.
 // Needs PES_DATA and PES_PRIVATE (77 otherwise; 77 also when the probe 69 files are missing or a dump is still incomplete).
 #include <array>
 #include <cstdio>
@@ -22,6 +23,7 @@
 #include "ml/date.h"
 #include "scout/club_pass.h"
 #include "scout/club_plan.h"
+#include "scout/player_search.h"
 #include "scout/search_layers.h"
 
 using namespace pes;
@@ -436,6 +438,43 @@ int main() {
                     "slot 0 outside the squad %zu; control %zu executed\n", buyer->handle, buyer->roster.size(), f.deals.size(), f.refused,
                     squad, int(intact), slot0_outside, c.deals.size());
         CHECK(f.deals.size() == room && f.refused == 1 && squad == 40 && intact && slot0_outside == 0);
+      }
+      {  // 8. The persistent index: a record whose abilities change after the rebuild (a regen) stays in its old bucket; a mark lasts
+         //    over later passes; the next rebuild puts him in his current bucket with live flags.
+        ml::World wi = w4_pre;
+        pes::competition::Xorshift128 r8;
+        r8.s = {1u, 2u, 3u, 4u};
+        const auto where = [&](uint32_t p, uint32_t& flags) {
+          for (size_t b = 0; b < wi.agents.index.buckets.size(); ++b)
+            for (const ml::SearchIndexEntry& e : wi.agents.index.buckets[b]) if (e.player == p) { flags = e.flags; return int(b); }
+          return -1;
+        };
+        scout::Searcher(wi, t, r8).prepare();
+        uint32_t p = kNone, q = kNone, fl = 0;
+        int bp = -1, bq = -1;
+        for (const auto& bk : wi.agents.index.buckets)
+          for (const ml::SearchIndexEntry& e : bk) if (p == kNone && e.flags && wi.players[e.player].team0 == kNone) p = e.player;
+        bp = where(p, fl);
+        for (size_t b = 0; b < wi.agents.index.buckets.size() && q == kNone; ++b)
+          if (std::abs(int(b) - bp) >= 3 && !wi.agents.index.buckets[b].empty()) { q = wi.agents.index.buckets[b][0].player; bq = int(b); }
+        CHECK(p != kNone && q != kNone);
+        if (p != kNone && q != kNone) {
+          wi.dev[p].f = wi.dev[q].f;  // his abilities change after the rebuild
+          scout::Searcher(wi, t, r8).prepare();
+          const int b1 = where(p, fl);
+          const bool stale = b1 == bp && fl != 0;
+          { scout::Searcher s(wi, t, r8); s.prepare(); s.mark_used(p); }
+          scout::Searcher(wi, t, r8).prepare();
+          const int b2 = where(p, fl);
+          const bool marked = b2 == bp && fl == 0;
+          scout::Searcher(wi, t, r8).rebuild_index();
+          scout::Searcher(wi, t, r8).prepare();
+          const int b3 = where(p, fl);
+          const bool rebuilt = b3 == bq && fl != 0;
+          std::printf("check 8 (persistent index): player %u bucket %d -> after the change %d (stale %d), marked next pass %d, rebuilt %d -> %d (%d)\n",
+                      p, bp, b1, int(stale), int(marked), bq, b3, int(rebuilt));
+          CHECK(stale && marked && rebuilt);
+        }
       }
     }
   }

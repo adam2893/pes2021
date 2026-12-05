@@ -4,7 +4,7 @@
 //  - SaveKind::Career: the persistent career state only (the World's EditData-equivalent fields). Left out, as the game leaves them out:
 //    the main generator (Random_Xorshift128_Init, clock-seeded once at boot, FINDINGS 2026-11-04), the second generator (clock-seeded at
 //    boot), World::objective_latch (0 at executable start), the renewal threshold table (renew_thr / renew_thr_set, filled by the first call
-//    of a process), and the agents' search layers (heap state; what the game does with them on a load is not read). Loading gives those the
+//    of a process), and the agents' search layers and player-search index (heap state; what the game does with them on a load is not read). Loading gives those the
 //    values of a fresh process where known (latch 0, table unset); the generators are not provided (WorldSave::rng empty), so the host seeds
 //    them as at boot by its own policy; the layers come back unbuilt and the first window day builds them (scout::run_agents_day's
 //    documented shortcut, not the game's load behaviour). This is the normal career save and models the application-restart path only:
@@ -31,7 +31,7 @@
 
 namespace pes::ml {
 
-inline constexpr uint32_t kWorldSaveVersion = 9;  // 9: Player::stored_age / stored_rating (T7 process 23); 8: TrainingEntry::acc, Match::result (B10b); 7: World::messages (S1d N1); 6: World::training_hold_key (B10 D2b); 2: save kinds (1 was the snapshot only, refused); 3: Team::competitions (team +0x2EC slots), RegWords::w2f8; 4: Finance::pending; 5: World::training
+inline constexpr uint32_t kWorldSaveVersion = 10;  // 10: World::agents.index (session snapshot, T7); 9: Player::stored_age / stored_rating (T7 process 23); 8: TrainingEntry::acc, Match::result (B10b); 7: World::messages (S1d N1); 6: World::training_hold_key (B10 D2b); 2: save kinds (1 was the snapshot only, refused); 3: Team::competitions (team +0x2EC slots), RegWords::w2f8; 4: Finance::pending; 5: World::training
 
 enum class SaveKind : uint8_t { Career = 1, SessionSnapshot = 2 };
 

@@ -5631,3 +5631,39 @@ No draw was added or removed.
   deal alone executes. Gates s88fr: build 0; ctest 127/128 before the names rebuild, then names_cover_findings passes (0 gaps);
   audit and idle audit METRICS / LOG / STATE / STEPS SAME as C23. Agents-on audit (`t7/audit5_ag_s88fr.*`): **exit 0** (was 4);
   only owner_field_not_current_club exceeds its start (by design, session 86).
+
+## 2026-12-05 (session 88): T7 January: the youth signer is the stale player-search index (Track B + C; baseline C23 unchanged)
+
+- **Game side, confirmed (dumps + probe logs; tools `t7/youth_ratings.cpp`, `t7/scripts/r_youth.py`, `r_stale.py`, `jan_stale.py`):**
+  - July (probe 73 R lines against the pass-entry dumps): the club-less 15-19 results of processes 12/3 (38), 9/3 (28) and 10/3 (10)
+    include 24, 19 and 9 youths rated below 65 at every position. Process 12's window is max(0x41, tier band)
+    (`PlayerSearch_Criteria_FormationYoungHigh` 0x140FB1E10, equal to ours), so they come from their index bucket, not their rating.
+    Each of them is a record (same player id, +0x30) that held a 29-39-year-old rated 65-69 on 30 June (edit69_180) and is a 16-year-old
+    regen from 1 July (edit69_181).
+  - January (probe 51): 67 of the game's 70 free signings aged 15-19 (2 January - 1 February) are records reset to 16 in the 1 January
+    step whose 19 December player (edit51_1) had a best rating of 65 or more. The 61 club-less 15-19 youths rated 65 or more that were not
+    reset gave 1 signing.
+- **Mechanism, probable (read):** `PlayerSearch_Index_Rebuild` (0x140F98FD0) buckets every included player by his 0xD rating at that moment.
+  It runs only from `PlayerSearch_BuildLayers` (0x140F9BC70: component construction, setup) and `PlayerSearch_Index_RebuildStep`
+  (0x140F9C130), which `ComAgent_DailyWork` (0x140F2E190) calls on an event-6 or event-3 day (`Calendar_DayHasEvent` 0x141576950:
+  1 January, 1 July) before the club pass. That step runs before the winter youth path and the summer regens. Both passes
+  (`ComAgent_SearchPassClubs` 0x140F2B310, `ComAgent_SearchPassLayers` 0x140F28240) begin with `PlayerSearch_Index_RefreshIfDue`
+  (0x140F9C0F0), whose `PlayerSearch_Index_Refresh` (0x140F98EE0) updates bit 2 and the team only and skips entries whose flags are 0, so
+  `PlayerSearch_Index_MarkUsed` (0x140F98D40) marks last until the next rebuild. A record reset after the rebuild keeps the retired
+  veteran's bucket for half a season, which is how process 12 (window 65 up) signs youths rated 51-64.
+- **Port (Track C):** our search rebuilt the index from current ratings at every pass. Now `World::agents.index` (ml::SearchIndex) holds it:
+  built at the first pass (Rebuild, Refresh; shortcut: the game builds it at the component's construction), rebuilt by `run_agents_day`
+  on an event-3/6 day before the club pass (`Searcher::rebuild_index`), refreshed at each pass's start, marks shared by the club and layer
+  passes. Process-lifetime state like the layers: session snapshot only (save version 10), not in the career save or the state hash.
+- **Verification:** layer_pass_test check 8 (a record whose abilities change after the rebuild stays in its old bucket, a mark lasts into the
+  next pass, the next rebuild files him by his current rating) passes; checks 6 and 7 unchanged (29/29; cap). daily_club_pass, world_save
+  and season_run pass. Gates s88ix (agents off): build 0, audit and idle audit METRICS / LOG / STATE / STEPS SAME as C23.
+- **January, agents on** (`pes_host --ml-days`, probe-70 layers; `t7/jan51_s88_dec.txt` from edit51_1, 19 December, so our 1 January step
+  rebuilds before the resets): 2-31 January free / loan / permanent ours 75 / 202 / 219 (under 18: 72), game 72 / 205 / 244 (70 aged
+  15-19); before 35 / 215 / 211. Club-less 15-19 on 1 February by best rating <60 / 60-64 / >=65: ours 108 / 92 / 73, game 112 / 95 / 70.
+  From edit51_2 (a load on 1 January, index built after the resets): 34 / 216 / 240, which is what the game's load would also do
+  (probable, not observed). Nothing fitted; the permanent-deal gap (219 vs 244) is not explained.
+- **Agents-on five-season audit** (`t7/audit5_ag_s88ix.*`): exit 0; only owner_field_not_current_club above its start (by design).
+  Against s88fr: summer club changes +13-18 % a season (1682 -> 1901 in 2021), summer free signings 51/139/95/108/143 -> 66/184/144/171/158;
+  the audit's winter free-signing metric moves 24/21/20/10 -> 24/35/19/10 (its counting window is not the 2-31 January sum above; not
+  checked). Not compared with a summer capture. T7 not promoted (user decision pending).

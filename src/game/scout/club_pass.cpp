@@ -379,9 +379,11 @@ ClubPassReport run_daily_club_pass(ml::World& w, const ml::MlTables& t, pes::com
   ClubPassReport rep;
   rep.ran = true;
   Pass pass(w, t, rep, false);
-  rep.searches = search_pass_clubs(w, t, rng, [&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
+  Searcher search(w, t, rng);  // the agent's persistent index (World::agents.index)
+  rep.searches = search.club_pass([&](const ClubSearch& cs, pes::competition::Xorshift128& g) {
     for (const SearchResult& e : cs.results) pass.plan_transfer(e, g);
   });
+  for (const std::string& s : search.issues()) pass.issue(s);
   return rep;
 }
 
@@ -435,15 +437,16 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   }
   if (w.day >= 0 && size_t(w.day) < w.events.size())
     for (uint16_t ty : w.events[size_t(w.day)]) rep.club_pass = rep.club_pass || ty == 3 || ty == 6;
-  std::vector<uint32_t> used;
   if (rep.club_pass) {
+    // PlayerSearch_Index_RebuildStep: the index is rebuilt only here (1 January / 1 July, before the winter youth path and the summer
+    // regens), so records reset afterwards stay in their old players' buckets until the next one (FINDINGS session 88).
+    Searcher(w, t, rng).rebuild_index();
     ClubPassReport c = run_daily_club_pass(w, t, rng);
-    for (const ClubSearch& cs : c.searches) for (const SearchResult& e : cs.results) used.push_back(e.player);
     rep.planned += c.planned;
     rep.deals = std::move(c.deals);
     for (const std::string& s : c.issues) add_issue(rep.issues, s);
   }
-  ClubPassReport l = run_layer_pass(w, t, rng, w.agents.layers, w.agents.difficulty, used);
+  ClubPassReport l = run_layer_pass(w, t, rng, w.agents.layers, w.agents.difficulty, {});  // the club pass marked its players in the index
   rep.planned += l.planned;
   rep.deals.insert(rep.deals.end(), l.deals.begin(), l.deals.end());
   for (const std::string& s : l.issues) add_issue(rep.issues, s);

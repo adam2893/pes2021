@@ -66,7 +66,7 @@ struct LayerPassHooks {
 // not, then RefreshIfDue) with `used` marked as handed out (for a World loaded from a dump; the agent day passes none, the club pass
 // having marked its players in the same index), then for each of the four layers NextClubBatch (batch from `difficulty`, EditData +0x1789485) and, per club, Layer_Select
 // over the set's processes and ComAgent_PlanTransfer per result with the set's plan kind (set 1: 2, set 2: 1, sets 3 and 4: 0). The
-// sale processes mark players on `w`. Deals are only planned (rep.deals); set 4 is not ported (an issue; those clubs are skipped).
+// sale processes mark players on `w`. Deals are only planned (rep.deals).
 ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng,
                               std::array<SearchLayer, 4>& layers, uint8_t difficulty, const std::vector<uint32_t>& used,
                               const LayerPassHooks& hooks = {});

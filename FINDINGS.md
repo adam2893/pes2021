@@ -5667,3 +5667,30 @@ No draw was added or removed.
   Against s88fr: summer club changes +13-18 % a season (1682 -> 1901 in 2021), summer free signings 51/139/95/108/143 -> 66/184/144/171/158;
   the audit's winter free-signing metric moves 24/21/20/10 -> 24/35/19/10 (its counting window is not the 2-31 January sum above; not
   checked). Not compared with a summer capture. T7 not promoted (user decision pending).
+
+## 2026-12-05 (session 88): T7 promotion checks (Track C; baseline C23 unchanged)
+
+- **State hash:** World::agents (layers, the persistent search index and its marks) is the component "agents", written only once the
+  index is built (agents on), so agents-off hashes are unchanged. **agents_snapshot_test** (new): agents on, session save / load split
+  before and after each rebuild day (January from edit51_1: 31 December, 2 January, to 4 January; July from edit69_180: 30 June,
+  2 July, to 4 July): saves byte-identical to the in-memory run and snapshots equal at every split; the carried index holds 8,043 /
+  8,244 stale entries (filed under a rating the player no longer has) and 1,846-1,857 / 438-453 marked entries. Gates s88h: build 0,
+  ctest 129/129, audit and idle audit METRICS / LOG / STATE / STEPS SAME as C23.
+- **Test count:** 129 tests are registered; gates.sh runs ctest without audit_five_seasons (its own audit step), hence 128 there before
+  agents_snapshot. No known_failure labels. Full ctest on merged master 2fcfb69: 128/129, the failure names_cover_findings from a stale
+  local db (the branch switch and merge rewrote db/seeds/s88.tsv after the rebuild: "db older than db/seeds/s88.tsv"); after
+  rebuild_names.sh it passes.
+- **Winter audit metric vs the January capture:** the audit's winter_moves (tests/game/audit_core.cpp moves(), 20 December -> 5 February)
+  counts a record whose age fell as a regen reset, not a move, so the reset youths' signings are not free signings there. The same rule on
+  the game's dumps (probe 51, 19 December -> 4 February; t7/scripts/audit_def_game.py): free_signings 12, club changes 698, regen resets
+  546 of which 68 were club-less on 1 January and at a club on 4 February. Our audit's 10-35 measures that; the 75 vs 72 above counts per
+  step, reset youths included. Reconciled (definitions).
+- **Late July vs probe 73** (`t7/jul_s88.txt`, from edit69_180 with probe-70 layers, PES_ML_LAYER_PASSES=0; game t7/scripts/jul73_moves.py;
+  same 26 June save, different generators): 18-26 July free 63 vs 113, club changes 271 vs 302; ours falls to 2 free signings a day by
+  25 July, the game stays at 9-17; club-less under 18 on 27 July 341 vs 293 (<60 band 145 vs 106). Not resolved (the known late-July drift).
+- **Order, open:** our 1 January step runs the agents before the second season development (the step's draws are not logged), which decides
+  whether January buckets hold pre- or post-development ratings for players not reset. guess.
+- **Probe 89** staged and started (probe89/README89.md, acceptance L1-L3): whether a career load (and a second load in the same process)
+  rebuilds the index, and that RebuildStep runs on 1 July only. Waiting for the user's session.
+- **Assessment:** docs/t7-promotion-assessment-2026-12-05.md: not ready; proposed behavioural acceptance A1-A8 for approval; fails A3
+  late July and A7 (user branches); A6 pending (probe 89), A8 not run.

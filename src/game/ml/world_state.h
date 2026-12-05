@@ -22,8 +22,8 @@
 namespace world_state {
 
 #if defined(__APPLE__) && defined(__aarch64__)
-// T7d-1: Player::stored_wage / stored_value, Team::search and World::agents are loaded record fields and agent runtime state, deliberately not
-// serialised (the C6 state compare is unchanged); Player::stored_age / stored_rating are (component player_stored_bytes, 2026-12-05);
+// T7d-1: Player::stored_wage / stored_value, Team::search are loaded record fields, deliberately not
+// serialised (World::agents: the "agents" component, agents on only, session 88) (the C6 state compare is unchanged); Player::stored_age / stored_rating are (component player_stored_bytes, 2026-12-05);
 // the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
@@ -31,7 +31,8 @@ static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
 // B10b: Match::result / has_result (the per-match result record) are loaded record data with no host writer yet, deliberately not serialised.
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
-// T7 (session 88): World::agents.index (the agents' player-search index) is agent runtime state like the rest of World::agents: not serialised.
+// T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
+// (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 static_assert(sizeof(pes::ml::World) == 7648, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");
@@ -189,6 +190,18 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(int64_t(W.squad_meter.size())); for (const auto& [a, b] : W.squad_meter) { w.i(a); w.i(b); }
     w.i(int64_t(W.club_rank_byte.size())); for (const auto& [a, b] : W.club_rank_byte) { w.i(a); w.i(b); }
     w.arr_i(W.renew_thr); w.i(W.renew_thr_set);
+  }
+  // The CPU agents' process-lifetime state (layers and the player-search index with its marks; session 88): it steers later passes, so a
+  // run with the agents on hashes it. Present only once an agent pass has built the index, so an agents-off run (MlOptions::agent_transfers
+  // off: the index is never built) keeps its component list and its "all" hash.
+  if (W.agents.index.built) {
+    Writer& w = comp("agents");
+    w.i(W.agents.layers_built);
+    for (const auto& L : W.agents.layers) { w.i(L.layer); w.vec_i(L.clubs); w.i(L.cursor); w.i(L.set); }
+    for (const auto& b : W.agents.index.buckets) {
+      w.i(int64_t(b.size()));
+      for (const auto& e : b) { w.i(e.player); w.i(e.team); w.i(e.league_value); w.i(e.flags); w.i(e.mask); }
+    }
   }
   std::vector<std::pair<std::string, std::string>> out;
   std::string all;

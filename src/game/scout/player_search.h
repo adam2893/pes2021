@@ -51,8 +51,8 @@ std::vector<uint32_t> search_pool(const ml::World& w, const ml::MlTables& t,
 
 // The agent's search over the World's persistent index (World::agents.index), shared by the club pass and the layer pass of every day: the
 // buckets of its last rebuild, the players already handed out (FUN_140F98D40) until the next rebuild and, per layer club, Layer_Select
-// (PlayerSearch_Layer_RunProcesses) over the processes of the club's set. Sets 1 to 3 are ported (24 processes defined in the game; ids
-// 1..16 here); set 4 adds an issue and does nothing.
+// (PlayerSearch_Layer_RunProcesses) over the processes of the club's set. Sets 1 to 4 are ported (the game's 24 processes);
+// a branch not read adds an issue.
 class Searcher {
  public:
   // `world` is the same object as `w`: the sale processes (MarkSaleListed) set Player +0x148 bits 17 and 18 on it.

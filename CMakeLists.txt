@@ -301,6 +301,12 @@ add_executable(layer_pass_test tests/game/layer_pass_test.cpp src/platform/pc/ed
 target_include_directories(layer_pass_test PRIVATE src/platform)
 target_link_libraries(layer_pass_test PRIVATE pes_game pes_engine)
 add_test(NAME layer_pass COMMAND layer_pass_test)
+# T7 (session 88): session-snapshot continuation of the agents' layers and persistent search index across the 1 January / 1 July rebuilds
+add_executable(agents_snapshot_test tests/game/agents_snapshot_test.cpp src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp)
+target_include_directories(agents_snapshot_test PRIVATE src/platform)
+target_link_libraries(agents_snapshot_test PRIVATE pes_game pes_engine)
+add_test(NAME agents_snapshot COMMAND agents_snapshot_test)
+set_tests_properties(agents_snapshot PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
 set_tests_properties(layer_pass PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900 LABELS game)
 set_tests_properties(construct_world PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(career_contracts_test tests/game/career_contracts_test.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)

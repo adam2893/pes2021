@@ -39,7 +39,7 @@ values in the same capture, stated per item, not a global percentage.
 | A3 late July | **fail** | From 30 June (probe 69 start, same 26 June save as probe 73; the runs' generators differ): 18-26 July free 63 vs 113, club changes 271 vs 302; ours falls to 2 free signings a day by 25 July while the game stays at 9-17; club-less under-18 on 27 July 341 vs 293 (<60 band 145 vs 106). The known late-July drift. |
 | A4 | pass | audit5_ag_s88ix: exit 0; only owner_field_not_current_club above start (stale by design). |
 | A5 | pass | agents_snapshot_test: January splits 31 Dec / 2 Jan, July splits 30 Jun / 2 Jul, saves byte-identical, snapshots equal; the carried index holds 8,043 stale and 1,846 marked entries. "agents" hash component, written only with the index built: agents-off gates s88h (see section 4). |
-| A6 | pending | probe 89 staged and running (README89.md L1-L3). |
+| A6 | **fail (known fix)** | probe 89 (FINDINGS "Probe 89"): the game builds layers and index at every career load (ComAgentComponent ctor, twice) and rebuilds only on 1 July / 1 January; ours builds them at the first agent pass after a load. Fix: build at load. |
 | A7 | fail | Issues "an offer the user club is party to: FUN_140F2C750's user branch not ported", "a contract offer from the user club: ContractLength's user rule (event 8) not applied"; MLTransfer_PostUserMove not ported (deals with the user club are skipped). |
 | A8 | not run | |
 
@@ -50,8 +50,8 @@ values in the same capture, stated per item, not a global percentage.
 - Permanent deals in January (219 vs 244): not chased (user guidance 2026-12-05); documented.
 - The 1 January order of the agents against the second season development is ours (the step's draws are not logged): it decides whether
   January buckets hold pre- or post-development ratings for non-reset players. Unverified; a January capture would decide it.
-- Agents-on run started from a dump: layers and index are built at the first window day (documented shortcut; probe 89 decides the load
-  behaviour).
+- Agents-on run started from a dump or a career load: layers and index are built at the first agent pass; the game builds them at load
+  (probe 89). To fix (A6).
 
 ## 4. Gates for this change set
 

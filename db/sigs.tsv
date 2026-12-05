@@ -1246,6 +1246,7 @@ site	ScoutComponent_UpdateRatings@condition2	0x140f1d373	0x140f1d373	41 B8 02 00
 site	ScoutComponent_CallerB@GateArg2Zero	0x140f1dca1	0x140f1dca1	33 D2 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 8B 83 88 57 7B 01
 site	ScoutComponent_CallerB@D080ThisArg	0x140f1dd4c	0x140f1dd4c	48 8B CE 48 89 7C 24 30 E8 ?? ?? ?? ?? 45 33 C0
 site	ScoutComponent@DailyBelow1000	0x140f1ddd9	0x140f1ddd9	3B C5 7D ?? 8B 0D ?? ?? ?? ?? 48 8B 07
+site	ScoutComponent_CallerB@StepReturn	0x140f1de5f	0x140f1de5f	8B 5C 24 60 FF C3 89 5C 24 60 83 FB 03
 site	ScoutComponent_Step@Below2	0x140f1eaba	0x140f1eaba	F7 D8 45 1B ED 41 83 C5 02 0F 57 C0
 site	ComAgent_RenewContracts@Below3	0x140f28759	0x140f28759	44 8D 48 03 8B 4D 50 44 8B C3 8B D1
 site	ComAgent_PlanTransfer@AfterOfferCheck	0x140f29c87	0x140f29c87	0F B6 D8 48 8D 4C 24 70 E8 ?? ?? ?? ?? 84 DB 0F 85 ?? ?? ?? ?? 40 84 FF

@@ -289,6 +289,55 @@ int main() {
       CHECK(gz == gd && rz.s == rd.s && mz.results.size() == md.results.size());
     }
   }
+  // M2 (probes 91 and 92, 2026-12-05): the game's Step forced into mode byte 1 on probe 81 leg A's save, 16 March 2021, record 0.
+  // CallerB's Below(1000) result was set to 0 and record 0's ref to SquadRef_Invalid before the branch (manipulated state; the generator
+  // untouched). Inputs at Step entry: EditData, the records, the generator. Probe 92 also dumped the tracked table (block +0x5AC, 20
+  // entries); probe 91 did not, and uses probe 92's (same save; the records differ only in the entries' uninitialised pad bytes). The plan
+  // is build_club_plan on the entry World (equal to the captured plan in probe 86, user_plan_test L2). In both runs the game found no
+  // result and drew twice; without the tracked table the port takes player 839, which the table holds.
+  {
+    struct Run { const char* dir; const char* n; std::array<uint32_t, 4> in, out; };
+    const Run runs[2] = {{"/probe91/out/", "91", {0x9ea5fb3e, 0x8bf2c31e, 0xe6925bbb, 0xb9df1957}, {0xe6925bbb, 0xb9df1957, 0x08127959, 0x15e5a176}},
+                         {"/probe92/out/", "92", {0xbf36532a, 0x3a4d6e19, 0x7c5d6336, 0xa6969b2c}, {0x7c5d6336, 0xa6969b2c, 0xab3423d7, 0xfa58ad0e}}};
+    const auto blk = slurp(std::string(priv) + "/probe92/out/recs92_entry.bin");  // B92_RNG lines of run91.log / run92.log above
+    for (const Run& run : runs) {
+      const std::string d = std::string(priv) + run.dir, tag = std::string("M2 probe ") + run.n + ": ";
+      const auto edit = slurp(d + "edit" + run.n + ".bin"), inr = slurp(d + "recs" + run.n + "_entry.bin"), want = slurp(d + "recs" + run.n + "_ret.bin");
+      if (edit.empty() || inr.size() < 3 * 0x1E4 || want.size() < 3 * 0x1E4 || blk.size() != 0x5AC + 32 * 0x1C) {
+        std::printf("%sfiles missing, not checked\n", tag.c_str());
+        continue;
+      }
+      const ml::World w = platform::load_ml_world(edit);
+      scout::ScoutTables st = platform::load_scout_edit_tables(edit);
+      CHECK(platform::read_scout_filter_rows(exe, st));
+      scout::ScoutBlock b;
+      for (size_t r = 0; r < 3; ++r) b.records[r] = platform::load_scout_record(&inr[r * 0x1E4]);
+      for (size_t k = 0; k < 32; ++k) b.tracked[k].ref = u64(blk, 0x5AC + k * 0x1C);  // the step reads membership only
+      const ml::Team* user = w.user_team();
+      CHECK(user != nullptr);
+      if (!user) continue;
+      const scout::ClubPlan plan = scout::build_club_plan(w, t, size_t(user - w.teams.data()));
+      competition::Xorshift128 rng;
+      rng.s = run.in;
+      scout::ScoutStepInput in;
+      in.tables = &t;
+      in.scout = &st;
+      in.plan = &plan;
+      in.mode = 1;
+      const scout::ScoutStepReport rep = scout::scout_step(w, b, 0, in, rng);
+      for (const auto& s : rep.issues) std::printf("%sissue: %s\n", tag.c_str(), s.c_str());
+      std::vector<uint8_t> got(3 * 0x1E4);
+      for (size_t r = 0; r < 3; ++r) platform::store_scout_record(b.records[r], &got[r * 0x1E4]);
+      const bool rec_ok = std::equal(got.begin(), got.end(), want.begin());
+      std::printf("%sgenerator %s, Next %zu Below %zu, results %zu (game: none), records %s, candidates %zu, k %u\n", tag.c_str(),
+                  rng.s == run.out ? "equal" : "DIFFERS", rep.next_calls, rep.below_calls, rep.results.size(), rec_ok ? "equal" : "DIFFER",
+                  rep.candidates.size(), rep.k);
+      CHECK(rep.ran && rep.issues.empty());
+      CHECK(rng.s == run.out);
+      CHECK(rep.results.empty() && b.found.empty());
+      CHECK(rec_ok);
+    }
+  }
   std::printf("%s\n", fails ? "scout_step_test: FAILED" : "scout_step_test: ok");
   return fails ? 1 : 0;
 }

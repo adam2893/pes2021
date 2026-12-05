@@ -285,7 +285,9 @@ Step mode byte 1 is in `scout::scout_step` (FINDINGS "session 90"; b3/notes.md "
 M1 passes; it was run on probe 66f inputs, not leg A. Seeds: 0x140F1CB00, 0x14158AD70, 0x140F19E60.
 Next, in order:
 1. Record mode 1: done (FINDINGS "session 90", R1).
-2. M2: a forced-mode-1 probe. This needs the user at the VM.
+2. M2: done. Probes 91 and 92 were byte-exact on the no-result path (FINDINGS "Probes 91 and 92"). The tracked table is at block
+   +0x5AC. A positive mode-1 result is still uncaptured. That would be an optional probe: clear the user team's preference words so
+   that every candidate is accepted.
 3. CallerB wiring and World::scout save/hash. These are a baseline change and need approval.
 Focused tests need absolute env paths:
 `PES_DATA="/Users/Adam/Documents/pes2021/eFootball-PES-2021/eFootball PES 2021/Data" PES_PRIVATE=/Users/Adam/Documents/pes2021/private-reference`.

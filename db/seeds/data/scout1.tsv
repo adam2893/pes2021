@@ -8,3 +8,4 @@
 0x140f5e3ba	site	ComAgent_ClubPlan_CollectStarters@auto_lineup_mode2	confirmed	no	Team_AutoSelectLineup on a copy of the user team and tactic, context mode 2, match 0xFFFF; probe 86 plan slots = leg A lineup table (session 86)
 0x1415031d4	site	Lineup_CriterionValue@crit2_3	confirmed	no	criteria 2 and 3: the 6/7 keeper guards (return 1), then Player_GetPositionRating(player, pos, 2); jump table 0x1415033B0 (session 86)
 0x140f1d373	site	ScoutComponent_UpdateRatings@condition2	confirmed	no	mov r8d, 2 before Player_GetPositionRating for each XI starter (session 86)
+0x140f1de5f	site	ScoutComponent_CallerB@StepReturn	probable	no	return address of the ScoutComponent_Step call in CallerB (probes 91/92 Step return breakpoint; disassembly 2026-12-05)

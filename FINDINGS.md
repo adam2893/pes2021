@@ -5831,3 +5831,22 @@ Unverified:
   - with the table rebuilt by scout_update_ratings (mean 87), no candidate wins on any step;
   - with the table zeroed (its state after a load, probe 81 leg A), the step equals the default branch byte for byte, generator included.
   No capture has record mode 1 (probable).
+
+## 2026-12-05 (session 90): Probes 91 and 92, ScoutComponent_Step forced into mode byte 1 (Track C; B3 M2)
+
+Capture: private-reference/probe91/out and probe92/out (tasks pesprobe91/92). Both used probe 81 leg A's save (Liverpool, 16/3/2021).
+The user loaded it, proceeded one day and quit without saving. The live saves were restored by restore91/92.ps1 (MD5-verified).
+At CallerB 0x140F1DDD9, right after Below(1000) returned, the probe set the draw to 0 and record 0's ref to SquadRef_Invalid
+(0x14351AE30). That sends CallerB into ScoutComponent_Step with mode byte 1. **This is manipulated state, not natural behaviour.**
+The generator was not touched (natural draws 975 and the equivalent in probe 92, bar 30).
+
+- **The port equals the game byte for byte in both runs** (scout_step_test M2): the generator at Step return, all three records, no
+  result, the +0xA68 list empty, and no issues. In each run the game drew Below(2) for k plus one Next for the L shuffle of 2
+  candidates. confirmed (capture, manipulated inputs) for the mode-1 candidate pass and the no-result path. That path has no news post
+  and no 0xC00 mark; the only record change is +0x1E0 = today.
+- **The tracked table is at block +0x5AC** (the records block poi(component +0xA48) + 0x5AC, 32 x 0x1C), not at component +0x5AC.
+  Probe 91 dumped only 0x5AC bytes of the block and missed it. Without it the port took player 839 and drew once more. Probe 92
+  dumped 0x92C bytes: the table holds 20 players, 839 (0x347:0x9FE9) among them. With it, both runs match. The comment in
+  probe81/gen81a.py ("component +0x5AC table") is wrong. confirmed (capture).
+- Substitution: the plan TierOf reads is build_club_plan on the entry World (not captured; equal to the captured plan in probe 86).
+- Still unexercised by a capture: a mode-1 result (the preference filter accepting, the grades, the shuffle of R, the single write).

@@ -12,3 +12,6 @@
 0x140f1d080	reimplemented	exact	src/game/scout/scout_step.cpp scout_update_ratings	probe 81 leg A: 15 of 15 values on 16-18 March 2021 (user_plan_test L4); offer branch not ported (no offers in the host)
 0x140f5e120	reimplemented	exact	src/game/scout/club_plan.cpp build_club_plan	user club in kind 9 from the mode-2 lineup: probe 86 plan 39 of 39 entries (user_plan_test L2); plan cache not modelled
 0x140f1ba30	reimplemented	exact	src/game/scout/scout_step.cpp scout_upkeep	probe 90 (manipulated inputs): 9 cases on 3 days byte-exact, no draws; probe 81 leg A no-change path; negotiation branch not captured, empty in the host (A7 shortcut) (2026-12-05)
+0x140f1cb00	reimplemented	exact	src/game/scout/scout_step.cpp Step::preferred	static read; scout_step_test M1 (mode byte forced to 1 on probe 66f inputs) checks the rules, not the game output; no mode-1 capture (M2 pending)
+0x14158ad70	reimplemented	exact	src/game/scout/scout_step.cpp Step::skills	record mode 4 of probe 66f steps (scout_step_test); mode-byte-1 grade 7 unit-checked only
+0x140f19e60	reimplemented	exact	src/game/scout/scout_step.cpp scout_step (shuffle_msvc over R)	static read: same loop as Std_ShuffleU64; scout_step_test M1 v1 (3 results, 1 kept); draws not compared with a capture (M2 pending)

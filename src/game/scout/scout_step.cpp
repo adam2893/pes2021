@@ -15,6 +15,7 @@ namespace {
 using pes::competition::Xorshift128;
 constexpr uint32_t kNoTeam = 0xFFFFFFFFu;
 constexpr uint32_t kAnyPosition = 0xD;
+constexpr uint32_t kNoValue = 0xFFFFFFFFu;  // DAT_14351AE28, the "no value" constant (as in player_search.cpp: probable)
 
 // The game's list scans compare a ref by its low 16 bits and high dword; a ref with a zero high dword equals any entry with one.
 bool ref_eq(uint64_t a, uint64_t b) {
@@ -127,6 +128,33 @@ struct Step {
     return in_regions(region);
   }
 
+  // FUN_140F1CB00 (mode byte 1): the user club's preferences accept the player when his region (+0x144) is one of the squad mix's three,
+  // his slot-0 team id is one of the club's league handle slots' (+0x678; ids compared >> 14, so a club-less player matches an invalid
+  // slot), or his team's league regulation's competition kind (row +0x80; none without a league) is one of the club's +0x66C values; a
+  // club with no preference at all (first mix region, first slot and first value unset) accepts anyone.
+  bool preferred(uint32_t idx) const {
+    const ml::Player& p = w.players[idx];
+    for (const uint16_t r : user.mix_region) if (uint16_t(p.f144) == r) return true;
+    for (const uint32_t h : user.search.league_slot) if ((p.team0 >> 14) == (h >> 14)) return true;
+    const auto* rw = ml::reg_of(w, ml::first_league_regulation(w, p.team0));
+    const uint32_t kind = rw ? uint32_t(rw->kind) : kNoValue;
+    for (const uint32_t v : user.search.league_value) if (kind == v) return true;
+    return user.mix_region[0] == 0xFFFF && user.search.league_slot[0] == kNoTeam && user.search.league_value[0] == kNoValue;
+  }
+
+  // FUN_14158AD70: the number of skill fields (PlayerDev_SkillFieldId 0..0x28) equal to 1.
+  int skills(uint32_t idx) const {
+    int n = 0;
+    for (size_t j = 0; j < 0x29; ++j) n += w.dev[idx].f[size_t(t.dev.skill_ids[j]) % w.dev[idx].f.size()] == 1;
+    return n;
+  }
+  // The number of positions 0..12 the player is playable at.
+  int positions(uint32_t idx) const {
+    int n = 0;
+    for (uint32_t j = 0; j < 13; ++j) n += playable(idx, j) != 0;
+    return n;
+  }
+
   // FUN_140F1B310: appends to the tracked table (the oldest entries drop past 32).
   void track(const ScoutEntry& e) {
     if (!ref_valid(e.ref)) return;
@@ -170,10 +198,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   if (!in.tables || !in.scout || !in.plan) { rep.issues.push_back("scout_step: tables, scout tables and plan are required"); return rep; }
   const ml::MlTables& t = *in.tables;
   if (index >= 3) { rep.issues.push_back("record index out of range (the game reads a null record)"); return rep; }
-  if (in.mode != 0) {
-    rep.issues.push_back("mode byte != 0 not ported (FUN_140F1CB00 grades, FUN_140F19E60 shuffle, single-result write)");
-    return rep;
-  }
+  const bool pick = in.mode != 0;  // the game tests the mode byte against 0 only
   if (!t.rating.complete() || !t.dev.complete() || w.dev.size() != w.players.size()) { rep.issues.push_back("rating or development tables incomplete"); return rep; }
   if (w.players.size() > 0x7530) { rep.issues.push_back("more than 0x7530 player records (the game maps the rest to a dummy record)"); return rep; }
   const ml::Team* user = w.user_team();
@@ -273,7 +298,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
     if (parent != kNoTeam && p.team0 == parent) continue;
     const int tier = tier_of(w, t, s.plan, i);
     rep.tiers.push_back({i, tier});
-    if (tier == 1) continue;  // mode byte 0
+    if (tier == 1 && !pick) continue;  // mode byte 1 keeps tier-1 players
     if (!(tier < 4 && (p.w13c & 0x30) == 0)) continue;
     if (contains_ref(X, ref)) continue;
     ++rep.code_shuffles;
@@ -296,11 +321,12 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   std::vector<ScoutEntry> R;
   std::vector<uint64_t> chosen_refs, M3, M4;
   const uint32_t related[3] = {user->search.related[0], user->search.related[1], user->search.related[2]};
-  auto make_entry = [&](uint64_t ref, uint32_t code) {
+  // grade: 6..8 on the mode-byte-1 path; stack garbage elsewhere (0 in the captures), including the mode 3/4 pool draws in either mode.
+  auto make_entry = [&](uint64_t ref, uint32_t code, uint32_t grade = 0) {
     ScoutEntry e;
     e.ref = ref;
     e.code = code;
-    e.grade = 0;
+    e.grade = grade;
     e.date = today;
     e.club = w.players[s.index_of(ref)].team0;
     e.flag = 1;
@@ -318,6 +344,14 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
       if (related_club) continue;
       if (contains_ref(chosen_refs, ref)) continue;
       if (s.playable(i, code) == 0) continue;
+      uint32_t grade = 0;
+      if (pick) {  // 0x140F1F9B9..: preference, then the grade; a player failing either is skipped
+        if (!s.preferred(i)) continue;
+        if (w.dev[i].phase != 0) grade = 6;
+        else if (s.skills(i) >= 3) grade = 7;
+        else if (s.positions(i) >= 4) grade = 8;
+        else continue;
+      }
       const int rate = s.rating(i, kAnyPosition);
       bool take = false;
       switch (rec.mode) {
@@ -331,18 +365,13 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
           take = ml::age_curve_class(t.pe, w.dev[i].f[0], p.age, p.age_adj) == 0;
           break;
         case 3: {
-          int n = 0;
-          for (uint32_t j = 0; j < 13; ++j) n += s.playable(i, j) != 0;
+          const int n = s.positions(i);
           if (n > 3) take = true;
           else if (n > 2) M3.push_back(ref);
           break;
         }
         case 4: {
-          int n = 0;
-          for (size_t j = 0; j < 0x29; ++j) {
-            const size_t fid = size_t(t.dev.skill_ids[j]) % w.dev[i].f.size();
-            n += w.dev[i].f[fid] == 1;
-          }
+          const int n = s.skills(i);
           if (n > 2) take = true;
           else if (n != 0) M4.push_back(ref);
           break;
@@ -354,7 +383,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
       }
       if (unsupported_mode) break;
       if (take) {
-        R.push_back(make_entry(ref, code));
+        R.push_back(make_entry(ref, code, grade));
         chosen_refs.push_back(ref);
         accepted = true;
         break;
@@ -382,11 +411,22 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   }
 
   // Write-back.
+  rep.results = R;
   if (R.empty()) {
-    if ((rec.flags >> 10 & 1) == 0 && Step::valid_refs(rec) == 0) {
+    if (!pick && (rec.flags >> 10 & 1) == 0 && Step::valid_refs(rec) == 0) {
       rep.issues.push_back("no result and no valid slot: the game posts a news item (FUN_1414DC4E0) and sets EditData +0x1674D94, not ported");
       rec.flags |= 0xC00;
     }
+  } else if (pick) {
+    // FUN_140F19E60 shuffles R (the same draws as Std_ShuffleU64); the first result becomes the record's player and the only one kept.
+    pes::competition::shuffle_msvc(R, rng);
+    rec.ref = R.front().ref;
+    s.track(R.front());
+    R.resize(1);
+    Step::write_back(rec, R);
+    block.found.push_back(R.front());
+    rec.flags &= ~0xC00u;
+    rep.found = 1;
   } else {
     for (const ScoutEntry& e : R) s.track(e);
     Step::write_back(rec, R);

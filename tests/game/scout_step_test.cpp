@@ -32,6 +32,7 @@
 #include "pc/exe_tables.h"
 #include "scout/club_plan.h"
 #include "scout/scout_step.h"
+#include "team/rating.h"
 
 using namespace pes;
 static int fails = 0;
@@ -187,6 +188,64 @@ int main() {
     std::printf("%sTierOf: %zu logged, %zu asked by the port, %zu missing, %zu different, %zu unlogged with a tier other than 1\n", tag.c_str(),
                 ls.tier.size(), mine.size(), missing, tier_bad, extra_not_one);
     CHECK(tier_bad == 0 && missing == 0 && extra_not_one == 0);
+
+    // M1 (b3 notes "Step mode byte 1"): the same entry state with the mode byte forced to 1 and the record's chosen player cleared (CallerB
+    // runs mode 1 only then). Probe 66f's inputs are used instead of leg A's, which has neither the plan nor the tracked table. No capture
+    // of a mode-1 step exists, so this checks the read rules on real inputs, not the game's output (M2 needs a forced probe).
+    // Variant 1 (constructed) empties every slot of the three records: the exclusion list is then empty, k = 3, and R can hold more than one
+    // result, so the shuffle and the single write are exercised (every captured step has k = 1).
+    for (int variant = 0; variant < 2; ++variant) {
+      scout::ScoutBlock b1;
+      for (size_t r = 0; r < 3; ++r) b1.records[r] = platform::load_scout_record(&recs[r * 0x1E4]);
+      if (variant == 1)
+        for (auto& r : b1.records) r.slots.fill(scout::ScoutEntry{});
+      ti = 0;
+      for (const uint64_t ref : ls.tracked) if (ti < 32) b1.tracked[ti++].ref = ref;
+      scout::ScoutRecord& rec = b1.records[size_t(ls.idx)];
+      rec.ref = scout::kInvalidRef;
+      const scout::ScoutRecord before = rec;
+      competition::Xorshift128 r1;
+      r1.s = ls.rng_in;
+      in.mode = 1;
+      const scout::ScoutStepReport m1 = scout::scout_step(w, b1, size_t(ls.idx), in, r1);
+      for (const auto& s : m1.issues) std::printf("M1 issue: %s\n", s.c_str());
+      CHECK(m1.ran && m1.issues.empty());
+      size_t tier1 = 0;
+      for (const auto& p : m1.tiers) tier1 += p.second == 1;
+      size_t tier1_kept = 0;
+      for (const uint32_t c : m1.candidates)
+        for (const auto& p : m1.tiers) if (p.first == c && p.second == 1) ++tier1_kept;
+      std::printf("M1 v%d: candidates %zu (tier-1 asked %zu, kept %zu), results %zu of %zu, Next %zu, Below %zu\n", variant, m1.candidates.size(), tier1, tier1_kept,
+                  m1.found, m1.results.size(), m1.next_calls, m1.below_calls);
+      CHECK(m1.found <= 1);
+      CHECK(b1.found.size() == m1.found);
+      std::vector<size_t> added;
+      for (size_t s = 0; s < 16; ++s)
+        if (!scout::ref_valid(before.slots[s].ref) && scout::ref_valid(rec.slots[s].ref)) added.push_back(s);
+      CHECK(added.size() == m1.found);
+      if (m1.found == 1 && added.size() == 1) {
+        const scout::ScoutEntry& e = rec.slots[added[0]];
+        CHECK(rec.ref == e.ref);
+        CHECK(b1.found[0].ref == e.ref && b1.found[0].grade == e.grade);
+        CHECK(std::any_of(b1.tracked.begin(), b1.tracked.end(), [&](const scout::ScoutEntry& x) { return x.ref == e.ref; }));
+        CHECK((rec.flags & 0xC00) == 0);
+        // The grade, recomputed from the World by the read rule: 6 when the phase is set, else 7 with 3+ skills, else 8 with 4+ positions.
+        const uint32_t pi = uint32_t(e.ref & 0xFFFF);
+        const auto& f = w.dev[pi].f;
+        int sk = 0, pos = 0;
+        for (size_t j = 0; j < 0x29; ++j) sk += f[size_t(t.dev.skill_ids[j]) % f.size()] == 1;
+        std::array<int32_t, team::kGetters> g;
+        std::copy_n(f.begin(), g.size(), g.begin());
+        for (int j = 0; j < 13; ++j) pos += team::position_flag(g, j) != 0;
+        const uint32_t grade = w.dev[pi].phase != 0 ? 6 : sk >= 3 ? 7 : pos >= 4 ? 8 : 0;
+        std::printf("M1: result player %u grade %u (rule %u), code %u\n", pi, e.grade, grade, e.code);
+        CHECK(grade != 0 && e.grade == grade);
+        CHECK(std::any_of(m1.results.begin(), m1.results.end(), [&](const scout::ScoutEntry& x) { return x.ref == e.ref; }));
+        for (const auto& x : m1.results) CHECK(x.grade >= 6 && x.grade <= 8);
+      } else {
+        CHECK(rec.flags == before.flags);  // no result: no 0xC00 mark and no news post in mode 1
+      }
+    }
   }
   std::printf("%s\n", fails ? "scout_step_test: FAILED" : "scout_step_test: ok");
   return fails ? 1 : 0;

@@ -5796,3 +5796,32 @@ inputs we wrote, not natural behaviour.**
 - **No generator use:** the xorshift state at BA30 entry equals the state at its return on all three days. confirmed (capture).
 - Not covered: the user-negotiation branch (ScoutComponent_UserNegotiates, statuses 1/3/4). It needs real user-club negotiations;
   deferred to the A7 user-transfer work and still probable (read). ScoutComponent_Upkeep stays unwired (the wiring is a baseline change).
+
+## 2026-12-05 (session 90): B3 ScoutComponent_Step mode byte 1 ported (Track C; not wired)
+
+What changed: `scout::scout_step` now runs the mode-byte-1 path (CallerB uses it when Below(1000) < 30 / active count and the record has
+no chosen player). The rules come from the read in `private-reference/b3/notes.md` ("Step mode byte 1"):
+- the candidate pass keeps tier-1 players;
+- per accepted candidate, ScoutComponent_UserPrefersPlayer (0x140F1CB00) must pass. Then the grade is 6 if the player's +0x150 phase is
+  set, else 7 with 3 or more skills set (Player_CountSkillsSet 0x14158AD70), else 8 if playable at 4 or more positions; otherwise the
+  player is skipped;
+- R is shuffled (ScoutEntry_Shuffle 0x140F19E60, the same draws as Std_ShuffleU64), and only R[0] is kept. It becomes record +0, is
+  tracked, written to a slot and appended to +0xA68. Flags 0xC00 are cleared. With no result there is no news post and no flag change.
+- The inputs were already in the World: team +0x64C (`Team::mix_region`), +0x678 (`search.league_slot`), +0x66C (`search.league_value`)
+  and regulation row +0x80 (`reg_words.kind`). DAT_14351AE28 = -1 is probable, as in player_search.cpp.
+- The record-mode 3/4 counts now share the new helpers (`Step::positions`, `Step::skills`). There is no behaviour change: probe 66f steps
+  1-3 are still byte-exact (generator words, Next counts 13/4/12, all three records).
+
+Evidence:
+- `scout_step_test` M1: the mode byte is forced to 1 on probe 66f's inputs, for each step. In every case exactly one result is written,
+  it becomes the record's player, it is tracked and listed, and its grade equals the rule recomputed from the World (grade 6 in all six
+  runs).
+- Constructed variant v1: every slot is emptied, so k = 3. R holds 3 results, one is kept, and it is a member of the pre-shuffle R.
+- Probe 81 leg A was not used. It has no captured plan or tracked table.
+
+Unverified:
+- No capture of a mode-1 step exists. The draws and the shuffle order are static-read only (probable). M2 needs a forced probe
+  (probe 90 style, the user at the VM).
+- Grades 7 and 8 were not exercised by these inputs, and no tier-1 player survived the later filters.
+- Record mode 1 (the component +0xE8 rating table) still reports an issue and is not ported.
+- Not wired. The CallerB wiring and World::scout save/hash are a baseline change that needs approval.

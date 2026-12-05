@@ -4,6 +4,9 @@
 // in scout_step.cpp (2026-12-01). Not wired into run_day (it moves the baseline).
 // fidelity: exact on the paths probe 66f exercises (mode byte 0; record kinds 0 and 2; result modes 4 and 5; both filter kinds); every other
 // branch reports an issue instead of guessing (ScoutStepReport::issues; a non-empty list means the block is not trustworthy).
+// Mode byte 1 (read 2026-12-05, b3 notes "Step mode byte 1"): tier-1 players kept, FUN_140F1CB00 preference filter and grades 6/7/8,
+// results shuffled (FUN_140F19E60) and only the first written, which becomes the record's player; no news post. Fidelity: static read
+// plus a unit test on captured inputs (scout_step_test M1); no capture of a mode-1 step yet (M2 needs a forced probe): probable.
 // Byte coverage of a record (0x1E4 bytes): every byte belongs to a field below; w8, w1c and the entry pad are carried, never read.
 #pragma once
 #include <array>
@@ -27,7 +30,7 @@ inline bool ref_valid(uint64_t r) { return (r >> 32) != 0; }
 struct ScoutEntry {
   uint64_t ref = kInvalidRef;  // +0
   uint32_t code = 0xD;         // +8 the position code the player was found for (0xD in the tracked table)
-  uint32_t grade = 0;          // +0xC set only by the mode-byte-1 path (not ported); stack garbage (0 in the captures) otherwise
+  uint32_t grade = 0;          // +0xC 6/7/8, set only by the mode-byte-1 path; stack garbage (0 in the captures) otherwise
   uint32_t date = 0xFFFF;      // +0x10 the day found (Date_Invalid in the tracked table)
   uint32_t club = 0xFFFFFFFFu; // +0x14 the player's slot-0 team handle
   uint8_t flag = 0;            // +0x18 1 for a result
@@ -51,7 +54,7 @@ struct ScoutRecord {
 struct ScoutBlock {
   std::array<ScoutRecord, 3> records{};
   std::array<ScoutEntry, 32> tracked{};  // block +0x5AC: players already found (ScoutComponent_IsTracked rejects them)
-  std::vector<ScoutEntry> found;         // component +0xA68: every result of a mode-byte-0 step, appended in order
+  std::vector<ScoutEntry> found;         // component +0xA68: every result of a step, appended in order (mode byte 1: the one kept)
   // Component +0xE8: the best current rating per position 0..12 of the user club, their maximum (13, never lowered) and the mean of the
   // non-zero positions (14). Runtime state: zero after a load (probe 81 leg A), rebuilt by scout_update_ratings; read by record mode 1.
   std::array<uint32_t, 15> ratings{};
@@ -83,6 +86,7 @@ struct ScoutStepReport {
   std::vector<std::pair<uint32_t, int>> tiers;
   std::vector<uint32_t> codes;
   std::vector<uint32_t> candidates;  // the list L (player indices) before its shuffle
+  std::vector<ScoutEntry> results;   // the result list R before the write-back (before the mode-byte-1 shuffle)
   size_t code_shuffles = 0;          // players for whom the code list was shuffled
   size_t excluded = 0;               // the exclusion list's size
   uint32_t k = 0;

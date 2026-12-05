@@ -279,6 +279,17 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-05, session 90): B3 Step mode byte 1 ported, not wired
+
+Step mode byte 1 is in `scout::scout_step` (FINDINGS "session 90"; b3/notes.md "session 90"). Mode 0 is still byte-exact on probe 66f.
+M1 passes; it was run on probe 66f inputs, not leg A. Seeds: 0x140F1CB00, 0x14158AD70, 0x140F19E60.
+Next, in order:
+1. Record mode 1: the +0xE8 table rule. It is a small port, and its input now exists.
+2. M2: a forced-mode-1 probe. This needs the user at the VM.
+3. CallerB wiring and World::scout save/hash. These are a baseline change and need approval.
+Focused tests need absolute env paths:
+`PES_DATA="/Users/Adam/Documents/pes2021/eFootball-PES-2021/eFootball PES 2021/Data" PES_PRIVATE=/Users/Adam/Documents/pes2021/private-reference`.
+
 ## NEXT SESSION START (written 2026-12-05, session 89, last): B3 Step mode byte 1, read done; port next (fresh session)
 
 The read and acceptance M1/M2 are in private-reference/b3/notes.md ("Step mode byte 1"). Mode 1 differs from mode 0 in four ways:

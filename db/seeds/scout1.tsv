@@ -21,3 +21,6 @@
 0x140f1a390	ScoutEntry_SortByDate	probable	no	(begin, end, depth, pred) MSVC std::sort (introsort, insertion sort below 33) over 0x1C scout entries, key the +0x10 date ascending (year, month, day) (read 2026-12-05)
 0x140f18bc0	ScoutEntry_InsertionSortByDate	probable	no	insertion sort of std::sort for 0x1C scout entries by +0x10 date (strict less: stable) (read 2026-12-05)
 0x140b460b0	ScoutRecord_GetSlot	probable	no	(record, out, &j) copies slot j (record +0x20 + 0x1C j); j >= 16 copies slot 0 (read 2026-12-05)
+0x140f1cb00	ScoutComponent_UserPrefersPlayer	probable	no	(component, player, user team) mode-byte-1 filter of ScoutComponent_Step: true when player +0x144 is one of team +0x64C three shorts, his slot-0 team id (>> 14) is one of the +0x678 league handle slots, his team league regulation competition kind is one of +0x66C three words, or the team has none of the three set (read 2026-12-05)
+0x14158ad70	Player_CountSkillsSet	probable	no	(player) number of PlayerDev_SkillFieldId(0..0x28) fields equal to 1 (read 2026-12-01, b3 notes)
+0x140f19e60	ScoutEntry_Shuffle	probable	no	(begin, end, urng) std::shuffle over 0x1C scout entries with _Rng_from_urng over Random_Xorshift128_Next (rejection on the bound, one per position 1..n-1), same draws as Std_ShuffleU64 (read 2026-12-05)

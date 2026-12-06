@@ -5,10 +5,10 @@ Can be run either:
   1. Inside IDA Pro GUI: File -> Script file... -> src/tools/ida_apply_names.py
   2. Headless via idalib:
        IDADIR="/Applications/IDA Professional 9.5.app/Contents/MacOS" \
-       /Users/Adam/Applications/ida-mcp/venv/bin/python src/tools/ida_apply_names.py [i64_path] [exe_path]
+       /Users/Adam/Applications/ida-mcp/venv/bin/python src/tools/ida_apply_names.py [i64_path]
 
-Defaults to private-reference/pc/ida/PES2021.i64 (created from
-eFootball-PES-2021/eFootball PES 2021/PES2021.exe if it does not exist).
+Defaults to private-reference/pc/ida/PES2021.i64. Refuses to create a database: a default load would
+autoanalyse protected code, so new databases come from src/tools/ida_import_native.py.
 Reads db/functions.sqlite read-only; never modifies any Ghidra files.
 """
 import json
@@ -19,7 +19,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_DB = REPO / "db" / "functions.sqlite"
 DEFAULT_I64 = REPO / "private-reference" / "pc" / "ida" / "PES2021.i64"
-DEFAULT_EXE = REPO / "eFootball-PES-2021" / "eFootball PES 2021" / "PES2021.exe"
 
 
 def format_note(conf, ev):
@@ -120,13 +119,11 @@ def main():
     import idapro
 
     i64_path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT_I64
-    exe_path = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else DEFAULT_EXE
-    i64_path.parent.mkdir(parents=True, exist_ok=True)
 
-    if i64_path.exists():
-        rc = idapro.open_database(str(i64_path), False)
-    else:
-        rc = idapro.open_database(str(exe_path), True, args=f"-o{i64_path}")
+    if not i64_path.exists():
+        # a default load autoanalyses protected .impdata code (entry point is protector code): fail closed
+        raise SystemExit(f"{i64_path} missing: create it with src/tools/ida_import_native.py first")
+    rc = idapro.open_database(str(i64_path), False)
     if rc != 0:
         raise RuntimeError(f"open_database failed with code {rc}")
 

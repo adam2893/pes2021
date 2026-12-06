@@ -3,18 +3,24 @@
 
 usage:
   IDADIR="/Applications/IDA Professional 9.5.app/Contents/MacOS" \
-  ~/Applications/ida-mcp/venv/bin/python src/tools/ida_query.py <i64> <out_dir> <va> [<va> ...]
+  ~/Applications/ida-mcp/venv/bin/python src/tools/ida_query.py --platform win|ps4 <i64> <out_dir> <va> [<va> ...]
+
+--platform is required and must match the database's input binary (SHA-256 in PLATFORMS); a mismatch is refused,
+so Windows and PS4 addresses never share a namespace. Output goes to <out_dir>/<platform>/0x<va>.json, so caches of
+the two binaries stay apart. Every record carries the platform, binary SHA-256, image base, absolute VA and RVA.
 
 Same top-level keys as ghidra_query (query, program, function, signature, decompiled, disassembly, callers,
 callees, xrefs_to, xrefs_from, data_types, strings, warnings), so existing consumers read it unchanged, plus:
   switches  jump tables found in the function (IDA switch_info): site, cases, targets;
-  identity  backend, IDA version, input SHA-256, database path, analysis note (for a later cache key).
+  identity  backend, platform, IDA version, input SHA-256, image base, database path, analysis note (cache key);
+  address   {platform, va, rva}: the query address, absolute and relative to the database's image base.
 Differences that stay visible: disassembly text is IDA syntax (mnemonic upper-cased like Ghidra's); "end" is
 the last byte (inclusive, like Ghidra); exception funclets are part of their parent function in IDA.
 
-Open the database WITHOUT re-analysis and never save it; pass a working copy, not private-reference/pc/ida's
-canonical file. Fail closed (CLAUDE.md): an address in the .impdata segment or at/above 0x144000000 is answered
-only when it lies in a body that db/functions.sqlite's relocated_body marks eligible; anything else gets an error record, no output.
+Open the database WITHOUT re-analysis and never save it; pass a working copy, not a canonical file. Fail closed
+(CLAUDE.md), win only: an address in the .impdata segment or at/above 0x143D14000 is answered only when it lies in
+a body that db/functions.sqlite's relocated_body marks eligible; anything else gets an error record, no output.
+The PS4 ELF has no protector. db/ names are Windows addresses and are never applied to the PS4 database.
 Output is decompiler material derived from the exe: write it under private-reference/ only.
 """
 import json
@@ -23,7 +29,11 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-PROTECTED = 0x144000000
+PROTECTED = 0x143D14000  # start of the PE .impdata section; everything above it (protector sections too) is protected
+PLATFORMS = {  # input binary identity per platform
+    "win": {"sha256": "58964c5a56dd5c4be2aa54a91444ed4fae61e899a1983f088bf5110167945ad9", "protected": True},
+    "ps4": {"sha256": "d71d00c17b0dc63bae7df18f949c03052e4c5da847e3fc955eb5d1d4488dc0ed", "protected": False},
+}
 XTYPE = {}  # filled after the ida modules load
 
 
@@ -37,16 +47,20 @@ def eligible_bodies():
 
 
 def allowed(va, bodies, impdata):
-    """impdata: (start, end) of the .impdata segment, or None. Protected = inside it or at/above PROTECTED."""
+    """Protected = at/above PROTECTED (from the exe's section table, not from the database's segment layout, which
+    differs between databases), or inside the database's .impdata segment if one starts lower."""
     inside = va >= PROTECTED or (impdata is not None and impdata[0] <= va < impdata[1])
     return not inside or any(lo <= va < hi for lo, hi in bodies)
 
 
 def main():
-    i64, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-    vas = [int(a, 16) for a in sys.argv[3:]]
-    out.mkdir(parents=True, exist_ok=True)
-    bodies = eligible_bodies()
+    args = sys.argv[1:]
+    if len(args) < 5 or args[0] != "--platform" or args[1] not in PLATFORMS:
+        raise SystemExit(__doc__)
+    platform, spec = args[1], PLATFORMS[args[1]]
+    i64, out = Path(args[2]).resolve(), Path(args[3]).resolve() / args[1]
+    vas = [int(a, 16) for a in args[4:]]
+    bodies = eligible_bodies() if spec["protected"] else None
 
     import idapro  # must precede the other ida modules
     if idapro.open_database(str(i64), False) != 0:
@@ -61,7 +75,13 @@ def main():
                   ida_xref.dr_R: "READ", ida_xref.dr_W: "WRITE", ida_xref.dr_O: "DATA", ida_xref.dr_I: "DATA"})
     hexrays = ida_hexrays.init_hexrays_plugin()
     sha = ida_nalt.retrieve_input_file_sha256()
-    identity = {"backend": "ida", "ida_version": ida_kernwin.get_kernel_version(),
+    if not sha or sha.hex() != spec["sha256"]:
+        idapro.close_database(False)
+        raise SystemExit("refusing: database input %s is not the %s binary" % (sha.hex() if sha else None, platform))
+    out.mkdir(parents=True, exist_ok=True)
+    base = ida_nalt.get_imagebase()
+    identity = {"backend": "ida", "platform": platform, "image_base": hex(base),
+                "ida_version": ida_kernwin.get_kernel_version(),
                 "hexrays": bool(hexrays), "input_sha256": sha.hex() if sha else None, "database": str(i64),
                 "analysis": "existing database, no re-analysis",
                 "impdata": [hex(impdata[0]), hex(impdata[1])] if impdata else None}
@@ -81,8 +101,9 @@ def main():
         return name
 
     def query(va):
-        rep = {"query": hex(va), "program": program, "identity": identity, "warnings": []}
-        if not allowed(va, bodies, impdata):
+        rep = {"query": hex(va), "address": {"platform": platform, "va": hex(va), "rva": hex(va - base)},
+               "program": program, "identity": identity, "warnings": []}
+        if bodies is not None and not allowed(va, bodies, impdata):
             rep["error"] = "fail closed: %s is in protected space and not an eligible relocated body" % hex(va)
             return rep
         f = ida_funcs.get_func(va)

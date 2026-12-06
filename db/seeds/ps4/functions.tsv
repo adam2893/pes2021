@@ -1,0 +1,10 @@
+# PS4 research namespace (user decision 2026-12-06). NOT loaded into db/functions.sqlite (seed_db.py reads only
+# db/seeds/*.tsv, data/, structs/, ports/, aoba/); never applied to the Windows databases. Validated by check_names.py.
+# Binary: PS4 eboot ELF sha256 d71d00c1... (FINDINGS 'PS4 eboot identity'); addresses are RVAs = VAs at image base 0.
+# Columns (tab-separated):
+#   ps4_rva  name  identity_conf  win_counterpart  equivalence_conf  behaviour_conf  evidence
+# identity_conf: confirmed|probable|guess that the PS4 function is what the name says (from PS4 reading alone).
+# win_counterpart: Windows VA (0x14...) or '-'. equivalence_conf: confirmed|probable|guess|none that it is the
+# counterpart (structure, constants, call graph). behaviour_conf: confirmed|probable|guess|none that it behaves
+# the same as the Windows function in our build (needs a Windows reading or a capture; different versions).
+# PS4-derived logic enters src/game/ only after Windows corroboration (CLAUDE.md 'Decompilers').

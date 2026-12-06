@@ -27,7 +27,7 @@ Rules:
 - Never add a remote to either backup repo, never push them to GitHub or any third-party service, never force-push, never rewrite their history.
 - Exclusions are listed with reasons in `private-reference/.gitignore`. Excluding anything that cannot be regenerated needs the user's approval. Nested repositories are not committed as gitlinks (the script refuses them). Store them as a `git bundle` plus a tar of their working files, as done for `tmp-main/pesrecomp`.
 - Restore: `git clone <gitea url> private-reference && git -C private-reference lfs pull`. For extras: clone with `--no-checkout`, copy `backup-meta/extras.attributes` to `info/attributes`, then check out and run `git lfs pull`. Test: `python3 -I src/tools/privref_restore_test.py` (plain files all, LFS sampled); server-side LFS completeness: `python3 -I src/tools/privref_lfs_progress.py`.
-- Every change to a large file stores a new full LFS copy (for example each Ghidra run rewrites the 1.1 GB `pc/ghidra-project` database). Watch the Gitea disk.
+- Every change to a large file stores a new full LFS copy. Watch the Gitea disk. The canonical analysis databases (`pc/ida/`, `pc/ghidra-project/`, `ps4/ida-native/`) are regenerable and excluded; the historical ones (`pc/ida-gemini-2026-12-05/`, `pc/ghidra-project-v1-original/`) are backed up.
 
 ## Fidelity policy (user decision 2026-12-01, guide 18.5)
 
@@ -45,9 +45,17 @@ Name only what was read; use `guess` when unsure. Then run `src/tools/rebuild_na
 
 After upgrading any tool, run `src/tools/toolchain.sh > TOOLCHAIN.md` and note decompile differences in `FINDINGS.md`.
 
-## Decompilers (user decision 2026-12-06, `docs/ida-ghidra-assessment.md`)
+## Decompilers (user decision 2026-12-06, `docs/ida-ghidra-assessment.md` sections 19-20)
 
-Ghidra is primary; IDA 9.5 (Hex-Rays, idalib) is the approved secondary backend. Use IDA (`src/tools/ida_query.py`, same JSON as `ghidra_query`; MCP server `ida-pro`) when Ghidra drops blocks, a prototype or indirect call is unclear, for SIMD/float code, for RTTI/vftable questions (`ida_rtti_scan.py`), or for an independent reading. Do not decompile everything twice. Agreement between decompilers supports a reading; it never proves behaviour. Both databases are views of `db/`: names, types and comments become authoritative only through seeds, and plugin or AI output enters as `guess`/`probable`. IDA works on a copy under `private-reference/ida-bench/db/`, never the canonical `.i64`. Before trusting an IDA-folded float literal, check that its source is in read-only memory.
+IDA 9.5 (Hex-Rays, idalib) and Ghidra are both first-class research tools; the choice follows measured results, not habit.
+- **Default for reading a function interactively: IDA** (`src/tools/ida_query.py --platform win|ps4`, MCP server `ida-pro`). Measured: its boundaries match `.pdata`/`.eh_frame`, output is about 6 % smaller with equal call coverage, SIMD prints one intrinsic per instruction.
+- **Ghidra** stays for the established automation (`rebuild_names.sh`, `ghidra_batch.py`, sigs, probe scripts), as the independent second reading, and for function classes where it measurably does better.
+- Canonical databases: IDA `private-reference/pc/ida/PES2021.i64` (fresh native import, `ida_import_native.py` + `ida_apply_names.py`; the Gemini database is kept as `pc/ida-gemini-2026-12-05/`); Ghidra `private-reference/pc/ghidra-project` (corrected v2; the original is `pc/ghidra-project-v1-original/`); PS4 `private-reference/ps4/ida-native/eboot.i64` (preferred PS4 static source). Hashes in `private-reference/db_hashes_2026-12-06.txt`.
+- Work on copies under `private-reference/ida-bench/db/`, never the canonical files. The `ida-pro` MCP server runs through `src/tools/ida_mcp_guard.py`, which enforces an isolated `IDAUSR`, opens only `.i64` copies in that directory (never an executable), forces `run_auto_analysis: false`, and refuses save and patch.
+- Corroboration: a reading that is ambiguous, or that will support a `probable`/`confirmed` claim, is corroborated by another decompiler, the assembly or runtime evidence; no redundant decompilation where stronger evidence exists. Agreement supports a reading, never proves behaviour.
+- Both databases are views of `db/`: names, types and comments become authoritative only through seeds; IDA library (FLIRT) names and plugin or AI output enter as `guess`. Before trusting a folded float literal, check that its source is in read-only memory.
+- Versions: the pinned Windows exe is 1.01.00 (FINDINGS "Pinned exe"); the 1.07.02 update exe and the PS4 eboot are other versions. Never assume behavioural equivalence between patches or platforms.
+- PS4: quote addresses with platform, image base and RVA. PS4 findings go to `db/seeds/ps4/*.tsv` (not loaded into the db) with three separate confidences: PS4 identity, Windows equivalence, behavioural equivalence. PS4-derived logic enters `src/game/` only after a Windows reading or a capture corroborates it; no PS4 address in the Windows seeds.
 
 ## Subagent routing (cost order: cheapest first)
 

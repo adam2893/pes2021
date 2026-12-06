@@ -7,7 +7,7 @@ usage:
 
 Research tool for docs/ida-ghidra-assessment.md. Opens the given database (pass a COPY: IDA unpacks
 and may repack it) and never saves. Output is decompiler material derived from the exe: write it under
-private-reference/ only. --simd N also picks the N functions outside .impdata and below 0x144000000 with the most packed-SIMD
+private-reference/ only. --simd N also picks the N functions outside .impdata and below 0x143D14000 with the most packed-SIMD
 instructions (size <= 4 KB) and decompiles them too.
 """
 import json
@@ -85,14 +85,14 @@ def main():
     if simd_n:  # after the listed VAs, capped at 600 s
         import ida_segment
         seg = ida_segment.get_segm_by_name(".impdata")  # fail closed: never pick protected-space code
-        imp = (seg.start_ea, seg.end_ea) if seg else (0x144000000, 0x144000000)
+        imp = (seg.start_ea, seg.end_ea) if seg else (0x143D14000, 0x143D14000)
         t, scored, seen = time.time(), [], 0
         for ea in idautils.Functions():
             if time.time() - t > 600:
                 break
             seen += 1
             f = ida_funcs.get_func(ea)
-            if ea >= 0x144000000 or imp[0] <= ea < imp[1] or f.size() > 4096:
+            if ea >= 0x143D14000 or imp[0] <= ea < imp[1] or f.size() > 4096:
                 continue
             n = sum(1 for h in idautils.FuncItems(ea) if PACKED.match(idc.print_insn_mnem(h) or ""))
             if n:

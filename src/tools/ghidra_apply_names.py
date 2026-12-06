@@ -3,8 +3,9 @@
 
 usage: <pesrecomp>/.venv/bin/python src/tools/ghidra_apply_names.py <pesrecomp> [project_dir]
 
-project_dir defaults to private-reference/pc/ghidra-project (an APFS clone of pesrecomp's
-out/ghidra; pesrecomp's own project stays frozen and is refused). Offline, one JVM, 5g heap.
+project_dir defaults to private-reference/pc/ghidra-project, the canonical project: since 2026-12-06 the
+corrected import (ghidra_import_corrected.py, docs/ida-ghidra-assessment.md section 13); the original APFS clone of
+pesrecomp's out/ghidra is kept as pc/ghidra-project-v1-original. pesrecomp's own project stays frozen and is refused. Offline, one JVM, 5g heap.
 - Named functions: Ghidra function (or label) renamed; plate comment "[confidence] evidence".
   A stub's .impdata body gets "<name>_body".
 - Ordinary relocated bodies (relocated_body.eligible, classify_relocated.py) become Ghidra functions with their decoded extent

@@ -15,7 +15,8 @@ if not os.path.exists(DB):
     print("check_names: skipped (db/functions.sqlite not built)")
     sys.exit(77)
 
-seeds = glob.glob(os.path.join(REPO, "db/seeds/**/*.tsv"), recursive=True)
+seeds = [p for p in glob.glob(os.path.join(REPO, "db/seeds/**/*.tsv"), recursive=True)
+         if os.sep + "ps4" + os.sep not in p]  # PS4 namespace is not in the db (validated below instead)
 stale = [os.path.relpath(p, REPO) for p in seeds if os.path.getmtime(p) > os.path.getmtime(DB)]
 if stale:
     print("check_names: db older than %s; rerun seed_db.py then classify_relocated.py" % ", ".join(stale))
@@ -52,4 +53,20 @@ for line in open(os.path.join(REPO, "tests/behaviour/probes.tsv"), encoding="utf
         if hook not in sigs:
             bad_probes.append(pid)
             print("probe %s: hook %s has no signature in db/sigs.tsv" % (pid, hook))
-sys.exit(1 if gaps or bad_probes else 0)
+# PS4 research namespace (db/seeds/ps4/*.tsv): separate confidences, never Windows addresses on the PS4 side.
+CONF, EQ = {"confirmed", "probable", "guess"}, {"confirmed", "probable", "guess", "none"}
+bad_ps4 = []
+for p in glob.glob(os.path.join(REPO, "db/seeds/ps4/*.tsv")):
+    for n, line in enumerate(open(p, encoding="utf-8"), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.rstrip("\n").split("\t")
+        ok = (len(f) == 7 and re.fullmatch(r"0x[0-9a-fA-F]+", f[0]) and int(f[0], 16) < 0x10000000
+              and f[2] in CONF and f[4] in EQ and f[5] in EQ
+              and (f[3] == "-" or re.fullmatch(r"0x14[0-9a-fA-F]{7}", f[3]))
+              and (f[3] != "-" or (f[4] == "none" and f[5] == "none"))
+              and not (f[5] != "none" and f[4] == "none"))
+        if not ok:
+            bad_ps4.append("%s:%d" % (os.path.relpath(p, REPO), n))
+            print("ps4 seed row invalid: %s:%d" % (os.path.relpath(p, REPO), n))
+sys.exit(1 if gaps or bad_probes or bad_ps4 else 0)

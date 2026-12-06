@@ -11,11 +11,30 @@ Track: B (setup, milestone 1).
 - `eFootball-PES-2021/eFootball PES 2021/PES2021.exe`, 458,739,200 bytes, SHA-256 `58964c5a56dd5c4be2aa54a91444ed4fae61e899a1983f088bf5110167945ad9`. **confirmed** (guide section 5).
 - pesrecomp's `config/versions/cpy-1.07.json` and `out/ghidra/import_report.json` record the same SHA-256. Its static artifacts (catalogue, Ghidra project, feature files) were built from this exe. **confirmed** (hash string match in both files).
 
-### Open: version label conflict
+### Version label conflict (resolved 2026-12-06)
 
 - Guide section 5 calls this exe v1.01, unpatched (matches all 42 "old" bytes of Sider's `pes2021.1.01.00.cmp`).
-- pesrecomp labels the same hash "CPY release, 1.07.0x".
-- The hash is the same, so every address is unaffected. Only the label differs. Unresolved. Next check: read the PE version resource of the exe.
+- pesrecomp labels the same hash "CPY release, 1.07.0x". That label is wrong.
+- PE version resource: FileVersion/ProductVersion 1.1.0.0, "eFootball PES 2021"; link timestamp 0x5F5ED4BF
+  (2020-09-14); the app version string after `version_xu.bin` is `1.01.00`; build paths `PATCH10100`. **confirmed**:
+  the pinned exe is **1.01.00**. All analysis and every VM capture use it (captures check the SHA-256).
+- A 1.07.02 update exe is present but unused: `eFootball PES 2021/PES 2021 update 1.07.02 exe/PES2021.exe`,
+  SHA-256 `02afa1b8601087c4163688fb015150b26568bd1031ee6752b16b902805db2fc7`, FileVersion 1.7.2.0
+  "eFootball PES 2021 SEASON UPDATE", timestamp 0x62787C6A (2022-05-09), app version string `1.07.02`, build
+  paths `PATCH10700`. Not analysed; no address, reading or behaviour carries over to it without a check.
+
+### PS4 eboot identity (2026-12-06)
+
+- `pesrecomp/data/ps4/eboot.bin` (fake SELF; app_version and fw_version fields zero) -> `out/ps4/eboot.elf`
+  SHA-256 `d71d00c17b0dc63bae7df18f949c03052e4c5da847e3fc955eb5d1d4488dc0ed`, `e_type` 0xFE10 (ET_SCE_DYNEXEC).
+- Version: **unresolved**. The user reports the eboot is PS4 v1.08 or v1.03 (package version, 2026-12-06). The
+  game-version string slot that reads `1.01.00`/`1.07.02` in the Windows exes (after `version_xu.bin`) reads
+  `1.00.00` here, so either the PS4 package version is numbered apart from that string or the slot is not
+  updated on PS4; not established. Build name `PES2021Master_ps4_Release`, no `PATCH` paths; SDK 7.508.001
+  (`PT_SCE_VERSION`); CRI middleware built June 2020 (Windows 1.01: December 2019). No `param.sfo` is available;
+  reading its `APP_VER` would settle it.
+- Versions differ from the Windows exe (1.00.00 PS4 vs 1.01.00 Windows, different branches). Behavioural
+  equivalence between them is never assumed.
 
 ### Not available
 

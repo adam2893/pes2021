@@ -279,6 +279,34 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-06, session 92): tooling approved and promoted; resume S1b now
+
+Track B tooling closed (user approval 2026-12-06; `docs/ida-ghidra-assessment.md` sections 19-21,
+`docs/ps4-assessment.md` section 10, CLAUDE.md "Decompilers"). No game code, baseline (C24 / C23), T7 state or
+roadmap changed; gates on this tree re-run against C24 and C23 (results in the session-92 commit message).
+- Tool policy: IDA is the default for reading a function (`ida_query.py --platform win|ps4` or MCP `ida-pro`, both
+  on copies in `private-reference/ida-bench/db/`: `native.i64`, `ps4.i64`; refresh a copy from the canonical file
+  when it is stale). Ghidra for automation and second readings.
+- Canonical: IDA `pc/ida/PES2021.i64` (native), Ghidra `pc/ghidra-project` (v2), PS4 `ps4/ida-native/eboot.i64`.
+  Historical: `pc/ida-gemini-2026-12-05/`, `pc/ghidra-project-v1-original/`.
+- MCP `ida-pro` goes through `src/tools/ida_mcp_guard.py` (only `.i64` copies in `ida-bench/db/`, no autoanalysis,
+  no save/patch, isolated `IDAUSR`). The tools appear in a new session.
+- Versions: Windows exe 1.01.00 (pinned; captures use it). 1.07.02 update exe present, unused. PS4 eboot: version
+  unresolved (user: v1.08 or v1.03; game-version string reads 1.00.00).
+- PS4 findings: `db/seeds/ps4/functions.tsv` (three confidences; validated by `check_names.py`; not in the db).
+
+**First action: bounded PS4 investigation for the B10b gap.** Windows: `ML_UserClub_DailyPointsRoll`
+(0x1412DF260) -> `MLUser_Training_DefaultKind` (stub 0x141531250, body 0x144AE14D0, ineligible) and
+`MLUser_Training_DefaultKindHelper` (stub 0x141534470, body 0x144AE1BB0, ineligible `mut:write_rsp0`); FINDINGS
+"Kind assignment is not readable" (around line 5063). Steps: (1) find the PS4 twins of the readable neighbours
+first (`MLUser_Training_SetKindWeights` 0x141534978, `MLUser_Training_KindGate` 0x1415346D0,
+`MLUser_Player_InitTraining` 0x1415305F0) by constants, call shape and strings in `ps4.i64`; (2) follow their
+calls to the PS4 DefaultKind/Helper; (3) read them; record rows in `db/seeds/ps4/functions.tsv` with separate
+identity / equivalence / behaviour confidence (behaviour stays `none`/`guess` until a Windows capture or reading
+corroborates). Bound: half a day; stop and report if the twin of SetKindWeights cannot be found with evidence.
+Nothing PS4-derived goes into `src/game/` without Windows corroboration.
+Then: S1b at the session-90 list below (T7, B10b, B3 residuals, B7 residuals, VM captures).
+
 ## NEXT SESSION START (written 2026-12-06, session 91): Track B tooling done; back to S1b (T7, B10b)
 
 IDA/Ghidra tooling (user decisions 2026-12-06, `docs/ida-ghidra-assessment.md` sections 11-18). No game code,

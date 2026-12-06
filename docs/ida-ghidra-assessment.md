@@ -346,3 +346,184 @@ estimates (characters / 4); no tokenizer for Claude is available offline and the
 - Option isolation used 9 functions; whole-program effects come from the v1/v2 comparison, not from isolation.
 - The v1/v2 semantic check covered 35 functions plus the three caller-claim contexts; the cited-boundary list
   (71 functions) is the place to look first if a later reading disagrees with an older finding.
+
+## 19. Fresh native IDA database (2026-12-06)
+
+**Why.** The existing `private-reference/pc/ida/PES2021.i64` ("Gemini database") was described as built from a
+Ghidra export. Its own metadata says otherwise: an IDA 9.5 native PE load (input SHA-256 matches), created
+2026-10-29, 4 opens, 909 s of analysis, autoanalysis never finished (`auto_is_ok` false), no FLIRT, no Ghidra
+names (`FUN_`/`LAB_`/`DAT_` absent). Gemini session `83672b10` (2026-12-05) only copied it, ran
+`ida_apply_names.apply_all` and installed plugins. Inherited from us: db names and comments, plus 177 relocated-body
+functions created with the classifier's `hi` as end. It also analysed protected space (1,202 functions in `.impdata`).
+Kept unchanged as historical reference.
+
+**Import.** `src/tools/ida_import_native.py` (idalib, clean `IDAUSR` holding only `ida.reg`, no user plugins,
+no Lumina): exe loaded without autoanalysis; every segment from 0x143D14000 up deleted with its bytes except the
+IAT segment (`.tls$` part 0x15B960000-0x15B961B70, read-only); each of the 1,584 eligible relocated bodies gets a
+code segment holding exactly its bytes; then `ANALYSIS=0xDFFFFFF7`/`ANALYSIS2=0xF` (metapc defaults: code,
+jump tables, EH (`DOEH`), RTTI (`DORTTI`), macros, string merging, data/strings, FLIRT and type libraries), the
+`mssdk64_win10`/`ntapi64_win10` type libraries and the MSVC x64 signatures (vc64rtf, vc64_14(.v1), vc64ucrt(.v1),
+vc64seh(.v1), vc64extra) planned explicitly, because IDA picks startup signatures from the entry point, which is
+protector code. Fail-closed assertion after analysis: no code head at or above 0x143D14000 outside eligible bodies
+(passed). Prototypes and calling conventions: Hex-Rays' own (`__fastcall` x64) plus the type libraries; no
+Ghidra boundaries, names or prototypes imported. Names then applied with `ida_apply_names.py` (1,442 functions,
+24 bodies, 241 labels, 192 sites; no body function had to be created: all eligible bodies were already functions).
+
+| | Gemini IDA | native IDA | Ghidra v2 (corrected) |
+|---|---|---|---|
+| analysis time | 909 s (unfinished) | 330 s (load 31 + analysis 293) | 2,099 s (import 28 + analysis 2,071) |
+| storage | 483 MB `.i64` | 2.2 GB `.i64` (as saved by idalib; packing not tried) | 1.4 GB project |
+| functions | 118,334 | 194,152 | 196,799 (190,610 below `.impdata`) |
+| `.pdata` primary starts covered (of 117,032) | 116,793 | 116,796 | 116,754 |
+| functions without `.pdata` (leaf code) | 223 | 75,656 | 73,820 |
+| FLIRT library functions | 0 | 15,152 | Function ID off |
+| RTTI (`ida_rtti_scan`) | 9,167 classes, 17,655 vftables | 9,119 classes, 20,257 vftables | - |
+| functions in protected space outside eligible bodies | 1,202 analysed | 0 (asserted) | fail closed by tooling |
+
+**Boundaries, arbitrated by `.pdata`** (the compiler's unwind ranges, independent of both tools;
+`private-reference/ida-bench/pdata_check.py`). Of 13,306 functions whose end differs between native IDA and
+Ghidra v2, 12,813 have a `.pdata` record: native IDA matches it in 12,399, Ghidra v2 in 26, both (via chained
+records) in 334, neither in 54. Ghidra v2 still ends many functions early (13,177 of the differences are IDA
+larger). Native and Gemini agree on boundaries except 2,363 functions, where native matches `.pdata` in 2,323.
+One-sided functions with no `.pdata` record (6,600 native-only, 4,764 Ghidra-only) are leaf code or errors and are
+not arbitrated. Both tools make a few chained `.pdata` parts into functions (native 116, Ghidra 36).
+
+**Representative benchmark** (`vas_v1v2.txt`, 35 functions + 5 SIMD picks; `decomp_compare.py`,
+`private-reference/ida-bench/cmp3_native.tsv`; 34 functions decompiled by all three):
+
+| | lines | tokens (chars/4) | goto | switch / case | "missing" callees |
+|---|---|---|---|---|---|
+| Gemini IDA | 17,593 | 130,866 | 471 | 41 / 1,295 | 43 in 23 functions |
+| native IDA | 17,589 | 131,884 | 471 | 41 / 1,295 | 45 in 23 functions |
+| Ghidra v2 | 16,255 | 140,225 | 325 | 37 / 823 | 34 in 15 functions |
+
+Native and Gemini pseudocode is the same structure for these functions (token differences are names: FLIRT and
+seeds). Every "missing callee" candidate that was not plainly a naming difference was checked in the instructions
+(`verify_and_reach.py`): in 0x140F3AFD0, 0x1413AB230 and 0x14153D440 all of them are naming differences, not
+lost code: IDA shows the 5-byte `.trace` stub, Ghidra the `.impdata` body behind it; IDA shows FLIRT names where
+Ghidra shows addresses. IDA recovers more switch cases on this set (1,295 vs 823) at the cost of more `goto`.
+Token savings are about 6 % with equal recovered calls; that is a readability result, not a correctness one.
+
+**Regressions and limits of native IDA.**
+- FLIRT names on short functions mislead: 72 % of the 15,152 library matches are 16 bytes or less, and identical
+  code folding makes a game helper carry a runtime name (`_FPmsw`, `QuickBitSet::~QuickBitSet`,
+  `GetGroup` = our `Object_GetU16At8`). 4 of 1,345 seeded functions were flagged library; our names override them.
+  Treat any IDA library name as `guess`.
+- `auto_is_ok` reads false after the save although a further `auto_wait` finds nothing (1.2 s, no new functions).
+- RTTI: 59 classes only in the Gemini database, 11 only in native; not explained (not protected-space vftables).
+- 2.2 GB on disk; within budget (39 GB free on 2026-12-06) but four times the Gemini file.
+
+**Tools on the native database.** `ida_query.py` (now `--platform win|ps4`, refuses a database whose input SHA
+is not that platform's binary, writes `<out>/<platform>/`, records VA, RVA, image base and binary SHA; fail closed
+tested: entry point and an ineligible body refused, an eligible body decompiled), `ida_rtti_scan.py`,
+`ida_apply_names.py` (now refuses to create a database: a default load analyses protected code) and the
+`ida-pro` MCP server (`idb_open` with `run_auto_analysis: false`, then `decompile`: names and seed comments
+present) all work. MCP caveat: `idb_open` defaults to `run_auto_analysis: true` and the server runs without an
+isolated `IDAUSR` (user plugins load); always pass `run_auto_analysis: false` and open only `.i64` copies,
+never the exe.
+
+**Windows reachability of ineligible relocated bodies** (direct calls only, static; data references such as
+vtables counted, not followed): 472 of the 594 ineligible stubs have direct callers (713 functions); 68 are
+address-taken. The reverse call closure holds 12,717 functions, 94 of our 1,442 named ones (by prefix: ComAgent 10,
+ML 10, Competition 10, PlayerEvent 7, MatchSim 4, Referee 4, BallPlayer 3, ...). 13 named functions call one
+directly. S1b case: `ML_UserClub_DailyPointsRoll` calls `MLUser_Training_DefaultKindHelper` (stub 0x141534470,
+body ineligible `mut:write_rsp0`), the known "kind assignment is not readable" gap (FINDINGS, B10b).
+
+## 20. Native PS4 IDA database (2026-12-06)
+
+**Loader.** SocraticBliss/ps4_module_loader, commit `657f9d380abfec9097bc4bddbc63551b3cd5e47b` (2026-02-14),
+GPL-3.0, cloned to `~/Applications/third-party/ps4_module_loader` and installed only in an isolated `IDAUSR`
+(`private-reference/ida-bench/idausr-ps4`: `ida.reg`, `loaders/ps4_module.py` + `aerolib.csv`,
+`til/pc/ps4_errno_700.til`). Not copied into this repo. Reviewed before use: no network or subprocess calls; it
+calls `import_module` in `libida.dylib` through ctypes (works on 9.5). Local patch, 3 changes
+(`private-reference/ida-bench/ps4_loader_local.patch`): `PS4_LOADER_BASE=original` skips the base-address dialog
+(keeps ELF vaddrs, image base 0, the same as the PS4 Ghidra project); `aerolib.csv` read from the loader's own
+directory; `SCE_DYNLIBDATA` placed at file offset + 0x10000000 instead of + 0x1000000, because the original put it
+at 0x59BA580, inside DATA's `.bss` (to 0x5C2ECA4): 2.5 MB of `.bss` became read-only dynlib bytes, under 101,310
+code references to 35,189 globals, which Hex-Rays would have folded as constants. Found by the segment check
+below, which now fails the import. Things the loader does not do: its `.eh_frame` code is commented out
+(function starts come from byte-pattern prologue scans, "Pablo's scripts"), and it sets `ANALYSIS=0xDFFFFFDF`.
+
+**Import.** `src/tools/ida_import_ps4.py`: loader with no autoanalysis, `ANALYSIS`/`ANALYSIS2` reset to the metapc
+defaults used for Windows, every `.eh_frame_hdr` FDE start queued as a function (169,340 FDEs, parsed here, every
+FDE's own pc_begin agrees with the table), FLIRT `elf64` and `glibc_amd64` planned (the only plausible signatures;
+none exist for the PS4 SDK or clang's runtime). 1,193 s (load 367, analysis 822), 1.2 GB `.i64`,
+`private-reference/ps4/ida-native/eboot.i64`. Input ELF digest `d71d00c1...` unchanged; the ELF is only read.
+
+**Independent checks** (`private-reference/ps4-assess/ps4_dyn_check.py`, `ps4_post.py`; nothing taken from the loader):
+- segments: CODE 0x0, SCE_RELRO 0x4800000, DATA 0x4A00000-0x5C2ECA4 match the program headers; every file-backed
+  byte equals the ELF.
+- relocations: all 230,264 `R_X86_64_RELATIVE` values in the database equal their addends.
+- imports: 972 imported symbols, all resolved by an independent NID parse (`aerolib.csv`), all 972 present as IDA names.
+- FLIRT: `elf64` 0, `glibc_amd64` 89 matches (90 library functions). PS4 libc is not glibc: treat as false
+  positives until shown otherwise.
+
+**Function discovery and boundaries, arbitrated by `.eh_frame`:**
+
+| | IDA (PS4) | Ghidra (existing PS4 project, flawed options) |
+|---|---|---|
+| functions | 169,609 | 119,129 |
+| FDE functions missing (of 169,340) | 797 | 51,135 (30 %) |
+| end equals FDE end | 118,884 | 72,194 |
+| end 2 bytes short: trailing `ud2` after a no-return call | 48,342 | 44,600 |
+| other end differences | 1,317 | 1,411 |
+| functions without an FDE | 1,066 | 924 |
+
+The `ud2` case is benign (the trap after `call __stack_chk_fail` is unreachable). The Ghidra project's gap is the
+import options (switch analysis and others off) plus no FDE seeding; a corrected Ghidra re-import was not run.
+
+**Representative functions** (10, chosen from the ELF before either decompiler ran,
+`private-reference/ps4-assess/bench_vas.txt`: the 3 earlier T7/B10b candidates, 4 functions of 1-4 KB containing
+`jmp reg`, 3 with the highest packed-single density; `cmp_ps4.tsv`):
+- call coverage: distinct direct call targets in the instructions vs targets shown in the pseudocode are equal
+  for both decompilers on 9 of 10 functions; IDA shows one more on 0xFB79D0.
+- SIMD (0x2EB33F0, 0x1E4210, 0x1DF7E10): IDA prints AVX intrinsics one to one with the instructions (for example
+  32 `vmulps`, 24 `vaddps`, 32 permutes -> 32 `_mm256_mul_ps`, 24 `_mm256_add_ps`, 32 permutes); Ghidra expands
+  every lane into scalar float statements (256 multiplies for the 32 `vmulps`). Tokens: IDA 947 vs Ghidra 7,842,
+  1,884 vs 5,639, 2,570 vs 5,521. This is a material readability gain, checked against the instructions.
+- ordinary code (7 functions): no consistent winner. Tokens IDA 21,518 vs Ghidra 22,458; switches equal except
+  0x2DB6E80 (Ghidra 2, IDA 1; Ghidra 13 goto vs IDA 2); IDA has more goto on 0xEC4BD0 (10 vs 3) and 0x10B4730
+  (15 vs 9). Ghidra's decompiler recovers switches even though the project's switch analyser was off.
+- warnings: IDA's are guessed types and possibly undefined variables; Ghidra's are overlapping globals, no-return
+  notes, one switch normalisation failure and one non-settling type propagation.
+An initial comparison of 10 functions, not a ranking.
+
+**Itanium RTTI** (independent parse of the dynamic tables): no `__cxxabiv1` typeinfo vtable is imported or
+present, no `_ZTI` symbol is imported, no typeinfo name string exists (not even `St9type_info`/`St9exception`),
+and neither `__cxa_throw` nor `__dynamic_cast` is imported. The build has no RTTI (and likely no C++ exceptions);
+this is absence, not stripping (type-name strings are data and survive stripping) and not a different representation.
+
+**Tooling.** `ida_query.py --platform ps4` works on the database and refuses the Windows platform for it (and
+vice versa); records carry `{platform, va, rva}`, image base 0x0 and the ELF digest; output goes to
+`<out>/ps4/`. db/ names are Windows addresses and are never applied to the PS4 database. Address bases differ
+between loaders (Ghidra and this database use 0; the loader's dialog suggests 0x400000), so PS4 addresses are
+always quoted with the database's image base and as RVAs.
+
+**What it is good for now.** It closes the loader question: a native PS4 IDA database with verified segments,
+relocations, imports and FDE-complete function discovery exists, so Diaphora on both sides is possible later. It
+does not map anything to Windows. The concrete S1b candidate for a PS4 reading is
+`MLUser_Training_DefaultKindHelper` (Windows body ineligible, section 19); finding its PS4 twin is a mapping
+task and stays out of scope until approved. Any PS4 reading stays `guess` until a Windows reading or a capture
+confirms it.
+
+## 21. Promotion and safeguards (user approval 2026-12-06)
+
+- Canonical IDA: `private-reference/pc/ida/PES2021.i64` = the fresh native database (sha256 `881ad672...`, input
+  `58964c5a...`, the 1.01.00 exe); the Gemini database moved to `pc/ida-gemini-2026-12-05/` (sha256 `54c82259...`),
+  kept as historical evidence. Canonical Ghidra: `pc/ghidra-project` = corrected v2 (input `58964c5a...`); the
+  original moved to `pc/ghidra-project-v1-original/` (tracked, pure rename). PS4: `ps4/ida-native/eboot.i64`
+  (sha256 `9b1082d3...`) is the preferred PS4 static source. Hashes: `private-reference/db_hashes_2026-12-06.txt`.
+  Canonical databases are regenerable and excluded from LFS; historical copies are backed up.
+- Tool defaults follow the paths (`ida_apply_names.py`, `ghidra_apply_names.py`, `ghidra_batch.py`, `rebuild_names.sh`).
+- After promotion: canonical hash as recorded; `ida_query --platform win` answers ordinary code and an eligible
+  body, and refuses the entry point, an ineligible body and `MLUser_Training_DefaultKindHelper`'s body 0x144AE1BB0.
+- MCP: `ida-pro` (local scope) and REA's `~/Applications/ida-mcp/ida-mcp.json` start `src/tools/ida_mcp_guard.py`,
+  a stdio proxy in front of `idalib-mcp`: isolated `IDAUSR` (`ida-bench/idausr-clean`), `idb_open` only for `.i64`
+  files whose real path is in `private-reference/ida-bench/db/`, `run_auto_analysis` forced false and
+  `force_headless`, `idb_save`/`patch`/`patch_asm` refused and hidden, `idb_close` without save. Negative tests
+  (`private-reference/ida-bench/mcp_guard_test.py`, 11/11): exe, canonical `.i64`, PS4 ELF and a symlink out of the
+  directory refused; save and patch refused; an open asking for autoanalysis and GUI mode gets neither; decompile
+  works; an ineligible body has no code; the server process carries the isolated `IDAUSR`.
+- Limitations kept, not investigated further: 59 RTTI classes only in the Gemini database and 11 only in the native
+  one (section 19); IDA FLIRT names on folded helpers; the 2.2 GB unpacked `.i64`. Deferred unless a concrete need
+  appears: packing the database, a corrected PS4 Ghidra import, Diaphora.

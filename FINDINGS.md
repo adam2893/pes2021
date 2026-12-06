@@ -5923,3 +5923,26 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   in-memory run, and a career save at 15 May restarting equal to the in-memory restart (15 Steps to 1 October 2021).
 - **Save rule:** the +0xE8 ratings are runtime state (zero after a game load, probe 81 leg A): saved in session snapshots only. guess:
   the +0xA68 list is saved with the records (never seen across a load).
+
+## 2026-12-06 (session 93): B10b kind assignment read from the PS4 twins, corroborated by Windows captures (Track B + C)
+
+- **PS4 twins (IDA, `ps4.i64` copy; db/seeds/ps4/functions.tsv):** `MLUser_Training_SetKindWeights` = PS4 0x1B4EC50, found by an
+  immediate scan (0x505, +0x103, +0x158, +0x15C): same stores as the Windows decompile of 0x141534978 (+0xF8 kind, +0xFC..+0x102 zero,
+  +0x103/+0x104 = 5, +0x158 StyleKey, +0x15C 0x28 or 0), with UserPlayerTable_Find and KindGate inlined; the record stride is 0x234 on PS4
+  against 0x17C on Windows (a different version: no layout carries over). Its kind comes from PS4 0x1B525F0 (= DefaultKind): 30 when the
+  key is not in the record table, else s = StyleKey(record) and kind 0 when s is 0 or the helper fails; the helper PS4 0x1B52720 maps
+  style keys 1..21 through two read-only tables (0x33AA6F0 pairs, 0x33AA890 index): identity except 14 -> 15, 15 -> 17, 17 -> 18,
+  18 -> 14 (its 21-case switch agrees). Identity **probable**; Windows equivalence **probable** (stores, call position).
+- **Windows corroboration (captures):** `private-reference/b10/tools/diag_kind.cpp` compares each occupied user-table entry's kind with
+  the rule applied to the Windows StyleKey (`style_keys[field 0x3B]`, 0x142979080): 4,233 entries in 64 probe dumps (one per probe
+  directory), 4,233 equal, every key 0..21 present, the four remaps included (101, 435, 4 and 262 entries). The pinned exe does not hold
+  the PS4 table bytes verbatim; the Windows helper body (0x144AE1BB0) stays unread. Behaviour of DefaultKind for SetKindWeights' calls:
+  **probable** (PS4 read + captures); the 30 branch is unreachable there (KindGate) and not modelled.
+- **Port:** `ml::training_default_kind` (user_training.cpp); `training_init` and `creation_training` take the training tables and set the
+  kind; the "kind not read" unsupported note is gone. Tests: user_training_rules 7 (map), regen_test E1 (probe 48: 20 of 20 kinds),
+  construct_world_test C1/C2 (probe 65b: 66 of 66 and 63 of 63 kinds, were unchecked). Fidelity behavioural.
+- **Baseline:** gates s93kind against C24: build and ctest 131/131 pass, standard audit SAME; the idle audit differs. Earliest divergence:
+  S2021.build `training` state hash (the 2021 switch's 20 youth picks now carry kinds); then training growth moves ratings (S2022
+  rating_mean 68.2709 -> 68.2708, club wage bill means by 0.01-0.02) and tracked invariants shift their regulation id and counts (same
+  kinds). Needs the user's approval as a new baseline (proposed C25); not committed as a baseline.
+

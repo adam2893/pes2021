@@ -279,6 +279,20 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-06, session 93): B10b kind ported on branch s93-b10b-kind; awaiting baseline approval
+
+The session-92 first action is done (FINDINGS "session 93"). The PS4 twins of SetKindWeights (0x1B4EC50), DefaultKind (0x1B525F0) and
+its helper (0x1B52720) were read in `ps4.i64`; rows in db/seeds/ps4/functions.tsv. Rule: kind = map(style_keys[field 0x3B]); key 0 or a
+style above 0x15 gives 0; identity except 14 -> 15, 15 -> 17, 17 -> 18, 18 -> 14. Windows captures corroborate it: 4,233 of 4,233 entries in
+64 probe dumps (private-reference/b10/diag_kind_all.txt, tool b10/tools/diag_kind.cpp).
+- Port: `ml::training_default_kind`; training_init / creation_training take TrainingTables. Tests pass: user_training_rules 7,
+  regen_test E1 (20/20 kinds), construct_world_test C1/C2 (66/66, 63/63).
+- Gates s93kind vs C24: ctest 131/131, standard audit SAME, **idle audit differs** (earliest: S2021.build training hash, the youth
+  picks' kinds; then ratings drift). Branch `s93-b10b-kind` holds the change; master is unchanged at C24.
+- **Waiting on the user:** approve the idle-audit change as baseline C25 (then merge the branch, record C25 in gates.sh and FINDINGS),
+  or reject it. Do not merge before that.
+Then: S1b at the session-90 list (T7, B10b residuals: +0x158/+0x15C not modelled, B3 residuals, B7 residuals, VM captures).
+
 ## NEXT SESSION START (written 2026-12-06, session 92): tooling approved and promoted; resume S1b now
 
 Track B tooling closed (user approval 2026-12-06; `docs/ida-ghidra-assessment.md` sections 19-21,

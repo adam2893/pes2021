@@ -80,7 +80,8 @@ void creation_growth(World& w, const MlTables& t, pes::competition::Xorshift128&
   }
 }
 
-size_t creation_training(World& w, const pes::team::SeasonDevTables& season_dev, pes::competition::Xorshift128& rng, std::string* issue) {
+size_t creation_training(World& w, const pes::team::SeasonDevTables& season_dev, const pes::team::TrainingTables& tt,
+                         pes::competition::Xorshift128& rng, std::string* issue) {
   const Team* user = w.user_team();
   if (!user) return 0;
   std::vector<uint32_t> order(user->roster);
@@ -93,7 +94,7 @@ size_t creation_training(World& w, const pes::team::SeasonDevTables& season_dev,
   size_t evicted = 0;
   for (uint32_t i : order) {
     const bool full = std::none_of(w.training.begin(), w.training.end(), [](const World::TrainingEntry& e) { return (e.ref >> 32) == 0; });
-    if (training_init(w, i, season_dev, rng, issue) && full) ++evicted;
+    if (training_init(w, i, season_dev, tt, rng, issue) && full) ++evicted;
   }
   return evicted;
 }

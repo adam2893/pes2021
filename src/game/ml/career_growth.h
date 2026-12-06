@@ -28,8 +28,9 @@ void creation_growth(World& w, const MlTables& t, pes::competition::Xorshift128&
 // 0xFFFF); a world without a table gets it here. A player gets an entry once; each new entry takes one Below(10000) per ability of the
 // 28-id list (the five goalkeeper abilities only with field 0xD). When the 82 entries are taken, MLUser_TrainingTable_Allocate evicts
 // (training_evict_slot); with none evictable the player gets no entry and no draw. Returns the number of evictions. *issue receives
-// training_init's unsupported note (the entries' kind). Fidelity: probe 65b's 66 entries exact (keys, accumulators) except the kind; the
+// training_init's unsupported note (none at present). Fidelity: probe 65b's 66 entries exact (keys, accumulators, kinds); the
 // eviction is read, not exercised by a capture (probes 52-65b hold 66 entries or fewer).
-size_t creation_training(World& w, const pes::team::SeasonDevTables& season_dev, pes::competition::Xorshift128& rng, std::string* issue);
+size_t creation_training(World& w, const pes::team::SeasonDevTables& season_dev, const pes::team::TrainingTables& tt,
+                         pes::competition::Xorshift128& rng, std::string* issue);
 
 }  // namespace pes::ml

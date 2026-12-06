@@ -61,9 +61,27 @@ void training_apply(pes::team::DevSamplePlayer& d, const World::TrainingEntry* e
   }
 }
 
-void training_cap_pairs(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t, const TrainingTables& tt) {
+namespace {
+int style_key(const pes::team::DevSamplePlayer& d, const TrainingTables& tt) {  // PlayerDev_StyleKey (FUN_1414C0300)
   const uint32_t style = uint32_t(d.f[0x3B]);
-  const int key = style > 0x15 ? 0 : tt.style_keys[style];  // FUN_1414C0300
+  return style > 0x15 ? 0 : tt.style_keys[style];
+}
+}  // namespace
+
+int training_default_kind(const pes::team::DevSamplePlayer& d, const TrainingTables& tt) {
+  const int key = style_key(d, tt);
+  if (key <= 0 || key > 21) return 0;
+  switch (key) {  // the helper's pair table: the only keys whose kind differs
+    case 14: return 15;
+    case 15: return 17;
+    case 17: return 18;
+    case 18: return 14;
+    default: return key;
+  }
+}
+
+void training_cap_pairs(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t, const TrainingTables& tt) {
+  const int key = style_key(d, tt);
   for (const auto& row : tt.caps) {
     if (row[0] != key) continue;
     for (size_t j = 1; j < 5; ++j) raise_category_capped(d, t, row[j], 8);
@@ -85,7 +103,8 @@ void training_remove(World& w, uint32_t idx) {
   if (const World::TrainingEntry* e = find_training_entry(w, idx)) w.training[size_t(e - w.training.data())] = World::TrainingEntry{};
 }
 
-bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, pes::competition::Xorshift128& rng, std::string* issue) {
+bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, const TrainingTables& tt, pes::competition::Xorshift128& rng,
+                   std::string* issue) {
   if (idx >= w.players.size() || idx >= w.dev.size() || w.players[idx].id30 == 0) return false;  // an invalid ref: nothing
   const auto& f = w.dev[idx].f;
   const auto abilities = pes::team::youth_potential_ids(season_dev, f[0xD] != 0);  // MLUser_TrainingAbilityList(1), goalkeeper filter
@@ -122,7 +141,7 @@ bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& sea
   e->weights = {};
   e->b103 = 5;
   e->b104 = 5;
-  if (issue) *issue = "user training: the kind of a new or re-initialised entry (MLUser_Training_DefaultKind) is not read; left unchanged";
+  e->kind = training_default_kind(w.dev[idx], tt);
   return made;
 }
 

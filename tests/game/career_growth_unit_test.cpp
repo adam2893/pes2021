@@ -40,6 +40,8 @@ int main() {
   };
   pes::team::SeasonDevTables dev;  // the 25 ability ids in Player_GetField order 0x0E..0x1F, 0x21..0x27 (goalkeeper ones 0x10, 0x1C-0x1F)
   for (size_t k = 0; k < dev.ids.size(); ++k) dev.ids[k] = int32_t(k < 18 ? 0x0E + k : 0x21 + (k - 18));
+  pes::team::TrainingTables tt;
+  tt.style_keys.assign(22, 0);  // every style key 0: the default kind is 0
   auto advances = [](size_t n) {
     competition::Xorshift128 r = ml::creation_generator(7);
     for (size_t k = 0; k < n; ++k) r.below(10000);
@@ -48,14 +50,14 @@ int main() {
   {
     auto w = world(80, 3);
     auto rng = ml::creation_generator(7);
-    CHECK(ml::creation_training(w, dev, rng, nullptr) == 1);
+    CHECK(ml::creation_training(w, dev, tt, rng, nullptr) == 1);
     CHECK(rng.s == advances(83 * 28));
     CHECK(w.training.size() == 82 && (w.training[80].ref & 0xFFFF) == 82 && (w.training[81].ref & 0xFFFF) == 81);  // slot 80 evicted
   }
   {  // 82 squad players and 1 loaned: nothing evictable (pass A: all at the user team; no loaned entry): no entry, no draw
     auto w = world(82, 1);
     auto rng = ml::creation_generator(7);
-    CHECK(ml::creation_training(w, dev, rng, nullptr) == 0);
+    CHECK(ml::creation_training(w, dev, tt, rng, nullptr) == 0);
     CHECK(rng.s == advances(82 * 28));
   }
   std::printf(fails ? "FAILED\n" : "career_growth_unit ok\n");

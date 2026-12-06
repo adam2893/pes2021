@@ -52,13 +52,23 @@ size_t training_evict_slot(const World& w, const std::vector<uint32_t>& occupant
 // (state 3) player's move record of kind 5 to a team other than the user's. Fidelity: exact by static read (probe 48: 25 of 25 removals).
 void training_remove(World& w, uint32_t idx);
 
+// MLUser_Training_DefaultKind (Windows stub 0x141531250, relocated body 0x144AE14D0, not allowlisted) for a player SetKindWeights has
+// already found in the record table: key = PlayerDev_StyleKey (style_keys[field 0x3B], 0 for a style above 0x15); key 0 or above 21 gives
+// 0, keys 1..21 map through MLUser_Training_DefaultKindHelper's pair table (identity except 14 -> 15, 15 -> 17, 17 -> 18, 18 -> 14).
+// Source: the PS4 eboot's twins (0x1B525F0, helper 0x1B52720, read-only tables 0x33AA6F0 / 0x33AA890; db/seeds/ps4/functions.tsv), read
+// because the Windows bodies are not readable; DefaultKind's 30 (record not found) cannot occur behind SetKindWeights' gate. Windows
+// corroboration: 4,233 user-table kinds in 64 probe dumps all equal this map, every key 0..21 present (private-reference/b10/diag_kind_all.txt).
+// Fidelity: behavioural (PS4 reading + Windows captures), not a Windows static read.
+int training_default_kind(const pes::team::DevSamplePlayer& d, const TrainingTables& tt);
+
 // MLUser_Player_InitTraining (0x1415305F0): MLUser_TrainingTable_Allocate gives the player the first free entry in slot order (else the
 // evicted one, training_evict_slot; else none); a NEW entry draws one Below(10000) per ability of MLUser_TrainingAbilityList (the five
 // goalkeeper ids 0x10, 0x1C-0x1F only with field 0xD) into its accumulator (MLUser_TrainingTable_Accumulate from 0: the value itself),
 // then sets the accumulator of each position field (FUN_1414E1FA0 order) to 10000 when the field is 2 and 5000 when 1, and of each
 // skill field 60..107 that is set to 10000. Then, for any entry, MLUser_Training_SetKindWeights (FUN_141534940): weights 0, +0x103 and
-// +0x104 = 5, kind = MLUser_Training_DefaultKind, whose body (relocated 0x144AE14D0) is not allowlisted: the kind is left as it was and
-// *issue says so (unsupported). Returns whether a new entry was made. Fidelity: probe 48's 20 youth picks exact except the kind.
-bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, pes::competition::Xorshift128& rng, std::string* issue);
+// +0x104 = 5, kind = training_default_kind. Returns whether a new entry was made. *issue is left untouched (no unsupported step remains).
+// Fidelity: probe 48's 20 youth picks exact, kinds included (regen_test E1).
+bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, const TrainingTables& tt, pes::competition::Xorshift128& rng,
+                   std::string* issue);
 
 }  // namespace pes::ml

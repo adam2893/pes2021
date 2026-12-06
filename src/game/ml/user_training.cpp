@@ -142,6 +142,8 @@ bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& sea
   e->b103 = 5;
   e->b104 = 5;
   e->kind = training_default_kind(w.dev[idx], tt);
+  e->style = style_key(w.dev[idx], tt);  // PlayerDev_StyleKey(record); +0x160 is not written here
+  e->style_progress = e->style != 0 ? 0x28 : 0;
   return made;
 }
 

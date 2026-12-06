@@ -47,6 +47,7 @@ int main() {
   w.streaks.losses = 4095; w.date = 0x0F070816; w.day = 365; w.year = 2022;
   w.training.resize(82); w.training[81].ref = 0x0001A4B200000123ull; w.training[81].kind = 0x17; w.training[81].weights[6] = -3;
   w.training[81].b104 = 5; w.training[81].appearances = 61; w.training[81].since_phase = 15;
+  w.training[81].style = 12; w.training[81].style_progress = 0x28; w.training[81].style_progress0 = 7;
 
   pes::competition::Xorshift128 rng;
   rng.s = {1, 2, 3, 0xFFFFFFFFu};
@@ -70,7 +71,8 @@ int main() {
   CHECK(l.finance.month_income == -(1LL << 40) && l.finance.entries.size() == 1 && l.finance.entries[0].done);
   CHECK(l.objectives[87].squad_ref == 0x123456789ABCull && l.streaks.losses == 4095 && l.day == 365 && l.year == 2022);
   CHECK(l.training.size() == 82 && l.training[81].ref == 0x0001A4B200000123ull && l.training[81].kind == 0x17 &&
-        l.training[81].weights[6] == -3 && l.training[81].b104 == 5 && l.training[81].appearances == 61 && l.training[81].since_phase == 15);
+        l.training[81].weights[6] == -3 && l.training[81].b104 == 5 && l.training[81].appearances == 61 && l.training[81].since_phase == 15 &&
+        l.training[81].style == 12 && l.training[81].style_progress == 0x28 && l.training[81].style_progress0 == 7);
   CHECK(s.kind == SaveKind::SessionSnapshot && s.rng);
   CHECK(world_state::snapshot(l, *s.rng) == world_state::snapshot(w, rng));
   CHECK(s.rng->s == rng.s && s.rng->trace == nullptr);

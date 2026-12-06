@@ -230,7 +230,7 @@ int main() {
   // E1 (private-reference/b10/notes.md "session 83"): the training table's lifecycle on the switch. From dump 5, MLUser_TrainingTable_Remove
   // for every entry whose player has left the user club in dump 6 (the youth list's departures, the loan-ins sent back), then
   // MLUser_Player_InitTraining for the picks in the game's order, each from the logged generator at its first draw: every slot's key
-  // equals dump 6, and each new entry's 108 accumulators, +0x103/+0x104, weights, counters and kind (training_default_kind) too.
+  // equals dump 6, and each new entry's 108 accumulators, +0x103/+0x104, weights, counters, kind (training_default_kind) and +0x158/+0x15C/+0x160 too.
   {
     pes::ml::World T = A;
     size_t removed = 0;
@@ -250,7 +250,8 @@ int main() {
       keys_ok += x.ref == y.ref || ((x.ref >> 32) == 0 && (y.ref >> 32) == 0);
       if (std::find(intake.pick.begin(), intake.pick.end(), uint32_t(y.ref & 0xFFFF)) == intake.pick.end() || (y.ref >> 32) == 0) continue;
       new_ok += x.acc == y.acc && x.b103 == y.b103 && x.b104 == y.b104 && x.weights == y.weights && x.appearances == y.appearances &&
-                x.since_phase == y.since_phase;
+                x.since_phase == y.since_phase && x.style == y.style && x.style_progress == y.style_progress &&
+                x.style_progress0 == y.style_progress0;
       kind_ok += x.kind == y.kind;
       for (size_t id = 0; id < x.acc.size(); ++id)
         if (x.acc[id] != y.acc[id]) std::printf("  slot %zu idx %u: acc[%zu] %d, game %d (field %d in dump 5, %d in dump 6)\n", e, uint32_t(y.ref & 0xFFFF), id, x.acc[id], y.acc[id], A.dev[y.ref & 0xFFFF].f[id], B.dev[y.ref & 0xFFFF].f[id]);

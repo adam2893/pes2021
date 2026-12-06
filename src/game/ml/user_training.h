@@ -66,7 +66,8 @@ int training_default_kind(const pes::team::DevSamplePlayer& d, const TrainingTab
 // goalkeeper ids 0x10, 0x1C-0x1F only with field 0xD) into its accumulator (MLUser_TrainingTable_Accumulate from 0: the value itself),
 // then sets the accumulator of each position field (FUN_1414E1FA0 order) to 10000 when the field is 2 and 5000 when 1, and of each
 // skill field 60..107 that is set to 10000. Then, for any entry, MLUser_Training_SetKindWeights (FUN_141534940): weights 0, +0x103 and
-// +0x104 = 5, kind = training_default_kind. Returns whether a new entry was made. *issue is left untouched (no unsupported step remains).
+// +0x104 = 5, kind = training_default_kind, style (+0x158) = PlayerDev_StyleKey, style_progress (+0x15C) = 0x28 when the style is
+// non-zero, else 0 (style_progress0, +0x160, untouched). Returns whether a new entry was made. *issue is left untouched (no unsupported step remains).
 // Fidelity: probe 48's 20 youth picks exact, kinds included (regen_test E1).
 bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, const TrainingTables& tt, pes::competition::Xorshift128& rng,
                    std::string* issue);

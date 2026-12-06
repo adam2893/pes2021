@@ -45,6 +45,10 @@ Name only what was read; use `guess` when unsure. Then run `src/tools/rebuild_na
 
 After upgrading any tool, run `src/tools/toolchain.sh > TOOLCHAIN.md` and note decompile differences in `FINDINGS.md`.
 
+## Decompilers (user decision 2026-12-06, `docs/ida-ghidra-assessment.md`)
+
+Ghidra is primary; IDA 9.5 (Hex-Rays, idalib) is the approved secondary backend. Use IDA (`src/tools/ida_query.py`, same JSON as `ghidra_query`; MCP server `ida-pro`) when Ghidra drops blocks, a prototype or indirect call is unclear, for SIMD/float code, for RTTI/vftable questions (`ida_rtti_scan.py`), or for an independent reading. Do not decompile everything twice. Agreement between decompilers supports a reading; it never proves behaviour. Both databases are views of `db/`: names, types and comments become authoritative only through seeds, and plugin or AI output enters as `guess`/`probable`. IDA works on a copy under `private-reference/ida-bench/db/`, never the canonical `.i64`. Before trusting an IDA-folded float literal, check that its source is in read-only memory.
+
 ## Subagent routing (cost order: cheapest first)
 
 | Task | Use | Model |

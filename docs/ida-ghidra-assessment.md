@@ -3,14 +3,22 @@
 Status: assessment only. No production code, database, baseline, roadmap or T7 state was changed. Track B tooling.
 Raw results (derived material) live in `private-reference/ida-bench/`; this file holds counts and conclusions only.
 
+**Update 2026-12-06 (second pass, sections 13-18 supersede where they differ):** the corrected Ghidra project
+exists (section 13); the option effects were isolated (Switch Analysis = body growth; Parameter ID = the
+0x1413B80A0 drop; Function ID = MSVC runtime names). Two statements in section 1 were wrong and are corrected
+there: the original project stores *no* analysis option values (an unregistered option returns whatever default
+the caller passes, which is where "False" came from), and the protected `.impdata` span starts at 0x143D14000,
+not 0x144000000.
+
 ## 1. Summary
 
 - **Recommendation: B now (Ghidra primary, IDA selectively through idalib), moving to a thin D (one shared query
   interface over both backends) before ME.** Not C: Ghidra is not the weak link we assumed. Most of the defects
   attributed to "Ghidra" are defects of our 2026-11 import configuration, and they are fixable in a few hours.
-- **Fix the Ghidra import first (highest value, lowest cost).** The stored program options show
-  `Decompiler Switch Analysis = False` and `Function ID = False` (the import script's option writes failed with
-  `NoTransactionException`), and the import deliberately disabled `Decompiler Parameter ID`. Benchmark evidence:
+- **Fix the Ghidra import first (highest value, lowest cost).** pesrecomp's import script tried to *disable* nine
+  analyzers; six writes failed with `NoTransactionException` and the project stores no option values at all
+  (corrected: an earlier draft read "stored False", an artefact of `getBoolean(name, False)` on an unregistered
+  option). Which analyzers ran in 2026-11 is therefore known only from behaviour. Benchmark evidence:
   - the FINDINGS case "Ghidra drops these blocks as unreachable" (0x1413B80A0) is caused by the missing callee
     prototype (Parameter ID off), not by the decompiler: giving 0x1413B7910 a five-argument prototype on a copy
     restores the loop (14 "Removing unreachable block" warnings down to 1, the two missing calls reappear);
@@ -35,8 +43,8 @@ Raw results (derived material) live in `private-reference/ida-bench/`; this file
 | Ghidra | 12.1.2 import (project `private-reference/pc/ghidra-project`, 1.1 GB, 188,117 functions, analysis 3,300 s), Ghidra 12.2 installed now |
 | Ghidra automation | pesrecomp `ghidra_query.py` (PyGhidra, JSON per VA: function, signature, decompile, disassembly, xrefs, data types, strings), `src/tools/ghidra_batch.py` (one JVM, 5 GB heap), `ghidra_apply_names.py` (db names into a named copy), `rebuild_names.sh` |
 | Source of truth | `db/seeds/**.tsv` -> `db/functions.sqlite` (names, confidence, evidence), `db/sigs.tsv`, FINDINGS. Both tool databases are *views* of it |
-| Ghidra import options | Disabled: Decompiler Parameter ID, Aggressive Instruction Finder, PDB MSDIA. Not set (failed writes, stored False): Decompiler Switch Analysis, Function ID; also failed: ASCII Strings, Create Address Tables, Apply Data Archives, PDB Universal (state of those not re-checked) |
-| IDA | 9.5 Professional + Hex-Rays (arm64 macOS), idalib venv `~/Applications/ida-mcp/venv`, `ida-pro-mcp` 2.0.0 headless config `~/Applications/ida-mcp/ida-mcp.json` (not registered in this Claude Code session) |
+| Ghidra import options | Intended off: all nine (Parameter ID, Switch Analysis, Aggressive Instruction Finder, ASCII Strings, Apply Data Archives, Create Address Tables, Function ID, PDB Universal, PDB MSDIA); three writes reported success, six failed; no values are stored in the project (checked 2026-12-06). Behaviour shows switch analysis and Function ID did not run |
+| IDA | 9.5 Professional + Hex-Rays (arm64 macOS), idalib venv `~/Applications/ida-mcp/venv`, `ida-pro-mcp` 2.0.0 headless config `~/Applications/ida-mcp/ida-mcp.json` (registered 2026-12-06 as Claude Code MCP server `ida-pro`, local scope, section 15) |
 | IDA database | `private-reference/pc/ida/PES2021.i64` (483 MB, 118,334 functions, db names applied) |
 | IDA plugins already in `~/.idapro/plugins` | HexRaysPyTools, abyss, xray, classy, diaphora, lighthouse, IFL, IDAMagicStrings |
 | REA MCP | can open IDA (`provider_id: "ida"/"hexrays"`, private copy of the .i64) and Ghidra; Kuna optional |
@@ -175,8 +183,10 @@ steps 5-6 should land before ME starts.
   inlined memset). Ports still follow disassembly and captures.
 - **PS4 eboot** was not benchmarked. The pesrecomp PS4 dump exists (guide section 8). IDA needs an Orbis/PS4 ELF
   loader plugin or a manual ELF load; Ghidra has one via the community GhidraOrbis loader. Unverified here.
-- **Protected code:** both backends must keep the fail-closed rule: only `db/relocated_ordinary.tsv` bodies above
-  0x144000000 are analysed. `ida_apply_names.py` already creates functions only for eligible bodies.
+- **Protected code:** both backends must keep the fail-closed rule: inside the `.impdata` segment
+  (0x143D14000..0x15B952000) or at/above 0x144000000, only eligible relocated bodies (`relocated_body.eligible`)
+  are analysed. `ida_apply_names.py` creates functions only for eligible bodies; `ida_query.py` refuses other
+  addresses there (tested); `ida_bench.py`'s SIMD scan skips the segment. The four SIMD picks were all below it.
 - **Sample size:** 15 functions; the token and goto ratios are indicative, not general.
 
 ## 10. Reproduction
@@ -217,3 +227,122 @@ project or changing authoritative records from automated analysis.
    a database copy, for step 4? This session's permission classifier blocked it.
 2. Approve the Ghidra re-import (step 1)? It replaces the named project, adds a 1.1 GB LFS copy and may change
    function boundaries that FINDINGS cites (expected: only additions such as jump-table targets).
+
+## 13. Corrected Ghidra project (2026-12-06)
+
+`src/tools/ghidra_import_corrected.py` -> `private-reference/pc/ghidra-project-v2` (1.4 GB, kept out of the Gitea
+LFS backup until accepted; the original project is untouched). Options are registered by the AutoAnalysisManager
+first, written in a transaction and read back with the opposite default; any mismatch aborts (fail closed).
+
+| Option | v2 | Why |
+|---|---|---|
+| Decompiler Switch Analysis | on | jump-table bodies (isolated effect below) |
+| Function ID | on | MSVC runtime names (`__security_check_cookie` now named) |
+| Apply Data Archives | on | Windows types |
+| ASCII Strings | off in the main pass, then a one-time pass over `.rdata`/`.data` | the main-pass scan of `.impdata` ran a 6 GB heap out of memory |
+| Create Address Tables | off | ran an 8 GB heap out of memory (`AddressTableAnalyzer.removeNonSearchableMemory`) |
+| Decompiler Parameter ID | off | ~1.1 s per function on spans, about 60 h for the whole program; use on demand |
+| Aggressive Instruction Finder, PDB x2 | off | protector data; no PDB |
+
+Run: import 28 s, analysis 2,071 s (original 3,300 s), peak RSS 3.9 GB (8 GB heap), 196,799 functions (original
+188,130), strings 83,716 -> 151,970 after the `.rdata`/`.data` pass (8 s). Db names applied with
+`ghidra_apply_names.py <pesrecomp> private-reference/pc/ghidra-project-v2`: 1,442 functions, 241 labels, 192 sites,
+90 relocated bodies created, 471 resized, 0 failures. Two failed attempts first (heap), recorded in the script.
+
+**Differences from the original** (`src/tools/ghidra_project_compare.py`, full table
+`private-reference/ida-bench/project_v1_v2.tsv`): 180,260 functions identical; 2,196 bodies changed (2,188 grew,
+8 shrank; end address mostly unchanged, so the growth is jump-table code inside the same span), 71 of them cited in
+FINDINGS or seeds (`cited_boundary_changes.tsv`); 8,154 new functions (6,196 of 16 bytes or less, 9 cited);
+14 removed (none cited); `.impdata` entries counted only (5,452 both, 80 new, 195 old).
+
+**Isolated option effects** (copy of the original, the three options set explicitly, the others off, 9 functions
+including callee 0x1413B7910):
+
+| Enabled alone | Body growth (55->247, 201->3,790, 992->2,524 ...) | 0x1413B80A0 unreachable warnings | cookie named |
+|---|---|---|---|
+| Switch Analysis | yes, all of it | 24 (unchanged) | no (cookie function not in the span) |
+| Function ID | none | 24 | no (same reason); yes in the full v2 import |
+| Parameter ID | none | **1** (fixed) | no |
+
+**Consequences checked** (35 functions decompiled in v1 and v2, `compare_v1v2.tsv`; call edges of the 2,196 grown
+functions, `callsites_v1.tsv` / `callsites_v2.tsv`):
+- Pseudocode: the decompiler already followed jump tables in v1, so text changed mostly cosmetically (cookie call
+  named, helper names); line counts within +-3 except Competition_Calendar_GetRoundDates 0x14157F810: v1 rendered
+  each date case's tail-jumped helper inline (3,582 lines), v2 shows the calls (573 lines). IDA agrees with v2
+  (case 0xA0 tail-jumps to the 155-byte function 0x141581BB0, its only caller). Same semantics; FINDINGS 544/2205
+  unaffected.
+- Body-based data was incomplete in v1: `ghidra_query`'s callees/xrefs_from missed calls in jump-table code
+  (call edges 12,608 in v1 vs 27,227 in v2 for these functions; 23 edges only in v1). 7,741 call targets gain
+  callers, 147 of them cited. Only three sit near a caller-uniqueness claim in FINDINGS; all three checked: the
+  Finance_UserClubSetup claim (line 5323, caller at 0x140EFAAFA) names the same caller that v2 now records
+  (0x140EFAA10 contains 0x140EFAAFA); the other two contexts refer to other functions. **No evidence conflict.**
+- Still open in v2: the 0x1413B80A0 drop (needs Parameter ID on the callee or an explicit prototype) and float
+  folding (unchanged: the B10b constants stay globals; one of them, 0x143508C38, is in writable `.data` with
+  initial value 10.0, so not folding it is correct; IDA's output for that function does not reference it at all,
+  so check an IDA float literal's section before relying on it).
+
+**Recommendation:** make v2 the canonical Ghidra project (needs approval): rename the current project to
+`private-reference/pc/ghidra-project-2026-11` (kept as the reference for existing citations), move v2 into
+`private-reference/pc/ghidra-project`, remove the `.gitignore` exclusion. Cost: one 1.4 GB LFS upload. Until then
+the tools still use the original by default; pass the v2 path explicitly to use it.
+
+## 14. Plugin trials (2026-12-06)
+
+| Plugin | Result |
+|---|---|
+| ida-pro-mcp 2.0.0 | registered (`claude mcp add --scope local ida-pro ... idalib-mcp --stdio --max-workers 1`), health check Connected; tools load in a new session. Use it on a working copy, never on `private-reference/pc/ida/PES2021.i64` |
+| PyClassInformer | timed out at 30 min under idalib with no output (pure Python over ~11.9k RTTI records). Replaced by `src/tools/ida_rtti_scan.py` (seconds): IDA's autoanalysis had already parsed the RTTI (11,882 COLs, 11,161 type descriptors) but named only 1 vftable. Scan: 17,655 vftables, 9,167 classes, all COL signatures valid. All 10 seed vftable rows it covers agree with RTTI (7 confirmed; `PlayerSearch_Layer4Process8_Vtable` = RTTI `Layer4thProcess24`, consistent if our 8 counts within layer 4); one disagreement for review: 0x1427ED4C0 `ComAgentComponent_DayHookB_vtable` (probable) is RTTI `SyncData<ComAgentComponentDataImpl,...>`. The 24 `Layer1stProcess1..Layer4thProcess24` classes name the T7 processes. Candidates only; nothing written to seeds |
+| symless | whole-program CLI mode did not finish in 45 min (no progress output under idalib). Note: its default `rebase_db: true` rebases the database to 0; must be off. Deferred (its README recommends the interactive mode for conflicts) |
+| ApplyCalleeTypeEx | rejected after source review: a Qt dialog around IDA's own `ida_typeinf.apply_callee_tinfo` + `set_op_tinfo`, which scripts call directly |
+| BinExport / BinDiff | deferred: latest release v12 (2024-04) is x86_64 and links IDA 8's `libida64.dylib`; IDA 9.5 here is arm64 `libida.dylib`; its Ghidra extension targets 11.0.3. Needs a source build against the 9.5 SDK (S2/PS4 work) |
+| Diaphora 3.4 | kept (installed, pure Python, batch mode `DIAPHORA_AUTO`/`DIAPHORA_EXPORT_FILE`); a whole-program export is a multi-hour job for the S2/PS4 cross-binary work. Wins over BinExport today only because BinExport does not load |
+| IDASQL 0.0.20 | deferred: the macOS arm64 CLI must be copied into the IDA app bundle (not a clean install); licence forbids using its source as AI input |
+| IDAssist / IDAssistMCP | deferred: metadata lists IDA 9.1-9.4 only; GUI-first; overlaps ida-pro-mcp + this session |
+| hrtng | deferred to S2 (C++ build against the SDK) |
+
+## 15. `ida_query` adapter and access paths
+
+`src/tools/ida_query.py <i64 copy> <out_dir> <va>...` writes the `ghidra_query` JSON shape (same keys; consumers
+unchanged) plus `switches` (site, table, case count, targets) and `identity` (backend, IDA version, input SHA-256,
+database path, `.impdata` span) for a future cache key. Tested on 0x14132E2A0 against Ghidra: callers 1/1,
+callees 11/11, xrefs_from 76/76, disassembly 338/338, data types 1/1; xrefs_to 1 vs 4 (Ghidra also records
+data refs from tables at 0x143BB64E8 and 0x1430DB180; IDA has no xref from those areas). Signature source is
+reported (`database` or `hexrays`). Fail closed tested at 0x1440000A0 and at 0x143D14010 (non-eligible `.impdata`).
+
+Access paths, cheapest first for this workflow: (1) `ida_query.py` / `ida_bench.py` batch runs through idalib
+(one open per batch, JSON on disk, summaries into context); (2) the `ida-pro` MCP server for interactive
+questions; (3) REA's IDA provider when REA's evidence records are wanted. All three use idalib underneath.
+
+## 16. Benchmark timing (like for like)
+
+| | IDA 9.5 | Ghidra 12.2 v1 | Ghidra v2 |
+|---|---|---|---|
+| Cold start (interpreter + engine + database open) | 5.9 s open (database, no re-analysis) | 3.8 s | 3.7 s |
+| Decompile only, first call per function | 3.0 s / 15 functions (max 0.85 s) | 14.8 s / 35 (max 1.24 s) | 14.2 s / 35 (max 1.29 s) |
+| Peak memory, batch of 35 | ~0.5 GB (idalib, earlier run) | 0.48 GB | 0.55 GB |
+
+Ghidra's per-call time includes starting a decompiler process per call (`ghidra_query.decompile` builds a new
+`DecompInterface` each time), which is how our tooling runs; a reused interface would be faster. Token counts are
+estimates (characters / 4); no tokenizer for Claude is available offline and the account has no API key.
+
+## 17. Final recommendations
+
+1. Make v2 the canonical Ghidra project (approval needed, section 13).
+2. IDA as the approved secondary backend: use `ida_query.py` when Ghidra warns "Removing unreachable block",
+   when a prototype or indirect call is unclear, for SIMD/float code (check the section of any folded literal),
+   for class/vftable questions (`ida_rtti_scan.py`), and when a second independent decompile settles a reading.
+   Agreement is supporting evidence, not proof.
+3. Parameter ID on demand: `ghidra_bench.py --enable "Decompiler Parameter ID"` over a function and its callees,
+   or an explicit `--proto`, when a Ghidra decompile drops blocks.
+4. Review item for the RTTI disagreement at 0x1427ED4C0 the next time ComAgentComponent is read.
+5. S2 (before ME): `decomp query --backend` wrapper with the cache identity, types from `db/seeds/structs` into
+   both databases, BinExport build or Diaphora export for PS4/cross-binary, hrtng, RTTI-derived class candidates
+   reviewed into seeds.
+
+## 18. Remaining tooling work and limits
+
+- Not done: count_tokens measurement (no API key); hrtng, BinExport, IDASQL, IDAssist (deferred above); symless
+  and PyClassInformer as plugins (timed out); PS4 eboot (S2).
+- Option isolation used 9 functions; whole-program effects come from the v1/v2 comparison, not from isolation.
+- The v1/v2 semantic check covered 35 functions plus the three caller-claim contexts; the cited-boundary list
+  (71 functions) is the place to look first if a later reading disagrees with an older finding.

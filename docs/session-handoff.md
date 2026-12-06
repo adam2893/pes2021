@@ -279,6 +279,23 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-06, session 91): Track B tooling done; back to S1b (T7, B10b)
+
+IDA/Ghidra tooling (user decisions 2026-12-06, `docs/ida-ghidra-assessment.md` sections 11-18). No game code,
+baseline (C24 / C23) or T7 state changed.
+- IDA 9.5 is the approved secondary backend: `src/tools/ida_query.py` (ghidra_query JSON shape + switches,
+  fail closed on `.impdata` 0x143D14000..), `ida_bench.py`, `ida_rtti_scan.py` (17,655 vftables / 9,167 classes,
+  candidates only). Always on a copy of `private-reference/pc/ida/PES2021.i64` under `private-reference/ida-bench/db/`
+  (excluded from backup). MCP server `ida-pro` registered (local scope); its tools appear in a new session.
+- Corrected Ghidra project `private-reference/pc/ghidra-project-v2` (switch analysis, Function ID, strings on
+  .rdata/.data; db names applied). Not canonical yet: **awaiting user approval** to swap it in (section 13).
+  Tools default to the original; pass the v2 path to use it. v1 body-based callees/xrefs miss jump-table code in
+  2,196 functions (71 cited, `private-reference/ida-bench/cited_boundary_changes.tsv`); no evidence conflict found.
+- When Ghidra drops blocks ("Removing unreachable block"), run Parameter ID on the callee
+  (`ghidra_bench.py --enable "Decompiler Parameter ID"`) or ask IDA.
+- Review item: 0x1427ED4C0 `ComAgentComponent_DayHookB_vtable` (probable) is RTTI `SyncData<ComAgentComponentDataImpl>`.
+Next: resume S1b at the session-90 list below (T7, B10b, B3 residuals, B7 residuals, VM captures).
+
 ## NEXT SESSION START (written 2026-12-05, session 90): B3 Step mode byte 1 ported, not wired
 
 Step mode byte 1 is in `scout::scout_step` (FINDINGS "session 90"; b3/notes.md "session 90"). Mode 0 is still byte-exact on probe 66f.

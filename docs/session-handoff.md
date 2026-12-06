@@ -286,6 +286,11 @@ private-reference/b10b/evidence_s93.md). gates.sh default c25; c25off = scouting
 differ from current code by design). T7 not promoted, host scout_day off.
 Next: S1b at the session-90 list (T7, B10b residuals: +0x158/+0x15C, U9 DailyPointsRoll's other helper branches; B3 residuals,
 B7 residuals, VM captures).
+- U9 scoping (session 93): `ML_UserClub_DailyPointsRoll` 0x1412DF260 (3,934 bytes, 811 decompile lines, IDA copy in
+  private-reference/b10b/ida/win/) calls the helper as (&entry +0xF8 kind, &style = 0): the kind->style inverse branch (PS4 idx_by_kind
+  table, the exact inverse of the corroborated map; kind 30 -> false), then compares the style with entry +0x158 (+0x15C cleared when
+  equal and 0). So U9 first needs +0x158 / +0x15C in World::TrainingEntry (load, save, hash: a baseline change). Size L; Below(100)
+  draws, so a capture check (probe 81 leg B logs) before wiring.
 
 ## NEXT SESSION START (written 2026-12-06, session 93): B10b kind ported on branch s93-b10b-kind; awaiting baseline approval
 

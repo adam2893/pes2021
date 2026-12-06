@@ -5970,3 +5970,33 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   >= 0x16 have no capture coverage; PS4 patch identity unresolved; no Windows static reading of DefaultKind/Helper. T7 not promoted;
   host scout_day default unchanged (off).
 
+## 2026-12-07 (session 93): U9, user training entry +0x158/+0x15C/+0x160 and ML_UserClub_DailyPointsRoll (Track B + C; branch u9-stage1)
+
+- **Stage 1, entry state (Windows static + captures):** writers found by a scan of the 105 functions that reach the user table
+  (private-reference/b10b/win_entry_field_scan*.txt): the table clear (`MLUser_TrainingTable_Allocate` 0x141530880,
+  `MLUser_TrainingTable_ClearAll` 0x140F02EC0, `UserPlayerTable_Construct` 0x141400BC0: qword +0x154 = 0x6C and qword +0x15C = 0, so
+  +0x158, +0x15C, +0x160 = 0), `MLUser_Training_SetKindWeights` 0x141534978 (+0x158 = PlayerDev_StyleKey, +0x15C = 0x28 when that is
+  non-zero, else 0) and `ML_UserClub_DailyPointsRoll` 0x1412DF260; no other reader. Semantics: +0x158 target style, +0x15C progress with
+  a kind, +0x160 progress with kind 0 (dwords). **probable** (decompile). Captures: 4,233 entries in 64 dumps, +0x158 == StyleKey in all,
+  +0x15C 0 (1,438, exactly the key-0 entries) or 40 (2,795), +0x160 always 0. **confirmed** (dumps). Ported: `World::TrainingEntry`
+  style / style_progress / style_progress0, loader, save v12, state hash `training`, set by training_init; regen_test E1 (20/20),
+  construct_world_test C1/C2 (66/66, 63/63), world_save_unit.
+- **Stage 2, `ML_UserClub_DailyPointsRoll` read (decompile, notes private-reference/b10b/notes_u9.md; **probable**):** called by
+  `ML_UserClub_DailyStep` 0x1412E3500 with its day span (game kind 9). Per entry at the user club (`MLUser_WeeklyStep_PlayerTest`
+  0x1412DC400: record team slot 0 is the user club): target = the helper's kind->style branch; unchanged target 0 clears +0x158/+0x15C
+  (+0x160 only with a kind); a new target is stored and both progresses cleared; gates (target 0 or 22 with a kind; kind 0 with StyleKey
+  0; record byte +0x148); progress >= 40 puts the key on a list (kind 0 always, else when StyleKey != target); below 40, `days`
+  Below(100) under threshold uint32(trunc(value)) / 7, value from entry bytes +8..+0x15 and per-row match minutes (live match object,
+  else the team tactic). After the loop one Below(100) (0x1412E0063); a non-empty list and a draw below 50 give Below(n), and the picked
+  record's playing style becomes 0x142979060[target] (`Player_SetStyleFromKey` 0x1414C04A0, table **confirmed** as the inverse of
+  0x142979080), with a Notify history append (`MLUser_NotifyHistory_Add` 0x1412DB4D0).
+- **Port:** `ml::training_points_roll`, replacing the one-draw placeholder (block `UserPoints`). Unsupported and explicit: progress below
+  40 (its draws are taken, the progress is left unchanged; no invented threshold) and the history append.
+- **Evidence:** unit test user_training_rules 8 (every read branch, two seeds); all 64 probe worlds and the 8 leg-B dumps: one draw and
+  no write; probe 81 leg B: 22 of 30 DailyStep spans advance the generator by exactly one step (the other 8 are weekly young-roll days).
+  No capture reaches the list, the pick or a progress below 40 (they need a user-chosen kind or a style change).
+- **Gates:** stage 1 (u9s1) against C25 and c25off: ctest 131/131, metrics, log, steps SAME (standard and idle); state differs only in
+  `training` (+`all`) at all 20 stages: hash coverage of the new fields, no behaviour change. Stage 2 (u9s2, u9s2off) against stage 1:
+  SAME on every gate. Pending: user approval to refresh the C25 / c25off state files (hash only) and merge.
+- **Shortcut kept:** the call stays where the placeholder was, outside DailyStep's august_start gate.
+

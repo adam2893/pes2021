@@ -44,18 +44,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
-1. **U9 / B10b: `ML_UserClub_DailyPointsRoll` 0x1412DF260** (user instructions 2026-12-06, three stages, each separately testable):
-   - Stage 1, training entry state: +0x158 and +0x15C (semantics, widths, initial values, writers, consumers; Windows static and
-     captures first, PS4 only as a supplement, no PS4 offsets carried over). Add them to `World::TrainingEntry`, loader, save/load,
-     state hash; cover creation, re-initialisation, regeneration, existing players, career/session persistence; verify against the
-     captures before any behaviour is wired. Known so far: SetKindWeights stores +0x158 = PlayerDev_StyleKey(record) and +0x15C = 0x28
-     when that is non-zero, else 0 (Windows decompile, probable).
-   - Stage 2, DailyPointsRoll (3,934 bytes, 811 decompile lines; copy in `private-reference/b10b/ida/win/0x1412df260.json`): read it
-     completely with its helpers; it calls the helper as (&entry +0xF8 kind, &style = 0), the kind->style inverse branch (PS4
-     idx_by_kind table), and compares the style with +0x158. Account for every draw (generator, order, bounds, conditions). Acceptance
-     criteria before code; replay probe 81 leg B (per player, state writes, draw sequences); name branches without evidence.
-   - Stage 3, integration: session save/load and career restart; gates against C25 and c25off; earliest-divergence attribution; stop
-     for approval before a new behavioural baseline.
+1. **U9 / B10b: done on branch `u9-stage1`, awaiting approval** (FINDINGS "session 93: U9"): stage 1 (entry +0x158/+0x15C/+0x160,
+   save v12, hash) and stage 2 (`ml::training_points_roll`, DailyPointsRoll) committed separately. Gates: stage 1 vs C25/c25off differs
+   only in the `training` state hash (hash coverage); stage 2 vs stage 1 SAME everywhere. **Waiting on the user:** refresh the C25 and
+   c25off state files from u9s1 / u9s1off (keep the old ones), then merge `u9-stage1` and push master. Residuals: progress below 40
+   (entry bytes +8..+0x15, match minutes) and the Notify history append unsupported; the august_start gate shortcut.
 2. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted):** open A3 (late July), A7 (user branches), A8; the club
    lists after a load are a shortcut (not verified); January permanent deals 219 vs 244. Assessment
    `docs/t7-promotion-assessment-2026-12-05.md` (verdict not ready); plan `private-reference/t7/plan_t7d.md`. Promotion needs a gate diff

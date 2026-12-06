@@ -72,4 +72,21 @@ int training_default_kind(const pes::team::DevSamplePlayer& d, const TrainingTab
 bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, const TrainingTables& tt, pes::competition::Xorshift128& rng,
                    std::string* issue);
 
+// ML_UserClub_DailyPointsRoll (0x1412DF260; called by ML_UserClub_DailyStep 0x1412E3500 with its day span `days`; decompile read
+// 2026-12-06, private-reference/b10b/notes_u9.md; probable). For each entry in slot order whose key's record exists and is at the user club
+// (team slot 0, MLUser_WeeklyStep_PlayerTest 0x1412DC400): the target style is the DefaultKindHelper's style for the kind (kind -> style,
+// the inverse of training_default_kind's map; 0 for kind 0, 30 or above 21). Unchanged target 0: +0x158 and +0x15C cleared and, kind
+// non-zero, +0x160; a changed target is stored and both progresses cleared. Skipped: target 0 or 22 with a kind; kind 0 with StyleKey 0;
+// record byte +0x148 set. Progress (+0x15C, or +0x160 when the kind is 0) at 40 or more: the key joins the list (kind 0 always; else when
+// the record's StyleKey differs from the target). Below 40 the game takes `days` Below(100) draws against a threshold built from entry
+// bytes +8..+0x15 and the match minutes (live match object, else the team tactic): neither input is modelled, so the draws are taken,
+// the progress is left as it is and *issues says so (unsupported, no invented threshold). Then one Below(100); with a non-empty list and
+// a draw below 50, Below(list size) picks a key whose record gets playing style style_of_key[target] (sub_1414C04A0); the Notify history
+// append (sub_1412DB4D0, +0x16C6CF0) is not modelled (reported). Returns the picked record index, or -1.
+int training_points_roll(World& w, const TrainingTables& tt, uint32_t days, pes::competition::Xorshift128& rng, std::vector<std::string>* issues);
+
+// MLUser_Training_DefaultKindHelper's kind -> style branch (PS4 0x1B52720, idx_by_kind table): kinds 1..21 -> their style key (the
+// inverse of training_default_kind's map), anything else 0.
+int training_kind_style(int kind);
+
 }  // namespace pes::ml

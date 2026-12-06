@@ -39,8 +39,11 @@ struct TrainingTables {
   std::vector<std::array<int32_t, 3>> amounts;  // 364 x {ability getter id, training kind, amount}   0x142982B50
   std::vector<std::array<int32_t, 5>> caps;     // 21 x {style key, 4 categories}                    0x1429859D0
   std::vector<int32_t> style_keys;              // 22 style keys by playing style (field 0x3B)      0x142979080
+  std::vector<uint8_t> style_of_key;            // 22 playing styles by style key (sub_1414C04A0)    0x142979060
   float apply_scale = 0.0f;                     // TrainingApply's last factor                       0x142598578
-  bool complete() const { return amounts.size() == 364 && caps.size() == 21 && style_keys.size() == 22; }
+  bool complete() const {
+    return amounts.size() == 364 && caps.size() == 21 && style_keys.size() == 22 && style_of_key.size() == 22;
+  }
 };
 
 struct DevSamplePlayer {

@@ -13,6 +13,12 @@
 //  5. training_cap_pairs: style > 0x15 uses key 0; the row's four categories rise by 8 up to the cap.
 //  6. With PES_DATA set: the exe tables load complete (364 amounts, 21 caps, 22 style keys), apply_scale = 0.2f, caps row 0 =
 //     {1, 1, 2, 5, 7} and the style keys are a permutation of 0..21 (private-reference/b10/tables.txt).
+//  8. training_points_roll (session 93, Windows decompile of ML_UserClub_DailyPointsRoll): slot order; skipped when the record is not at
+//     the user club (no write at all); target = kind -> style; a changed target clears both progresses; unchanged target 0 clears +0x15C
+//     (and +0x160 only with a kind); progress 40 with StyleKey == target: nothing; != target: listed; kind 0 with StyleKey != 0 and
+//     +0x160 at 40: listed; byte +0x148 set: skipped after the target update; progress below 40: `days` Below(100), progress unchanged,
+//     an unsupported note; then one Below(100), and below 50 with a non-empty list one Below(list size) whose record gets
+//     style_of_key[target]. Covered on two seeds (final draw below 50 and not).
 //  7. training_default_kind (session 93, PS4 twins of MLUser_Training_DefaultKind/Helper): style key 0 -> 0, a style above 0x15 -> 0,
 //     keys 14, 15, 17, 18 -> 15, 17, 18, 14, every other key 1..21 -> itself.
 #include <algorithm>
@@ -20,6 +26,7 @@
 #include <cstdlib>
 #include <string>
 
+#include "ml/career_contracts.h"
 #include "ml/dev_phase.h"
 #include "ml/user_training.h"
 #include "pc/exe_tables.h"
@@ -134,6 +141,57 @@ int main() {
     pes::ml::training_cap_pairs(d, t, tt);
     CHECK(d.pairs == (std::array<int8_t, 4>{}));          // cat 6 to 8 (byte -8), then cat 7 from -8 to 0: the same pair
   }
+  // 8.
+  uint32_t seen_pick = 0, seen_nopick = 0;
+  for (uint32_t seed = 1; seed < 64 && !(seen_pick && seen_nopick); ++seed) {
+    pes::ml::TrainingTables ts;
+    for (int k = 0; k < 22; ++k) { ts.style_keys.push_back(k); ts.style_of_key.push_back(uint8_t(k)); }
+    pes::ml::World w;
+    pes::ml::Team ut; ut.handle = 7; ut.user = true; w.teams.push_back(ut);
+    const int kinds[6] = {5, 15, 7, 9, 0, 20}, styles[6] = {5, 15, 7, 1, 0, 20}, rec_style[6] = {5, 14, 9, 2, 3, 20};
+    for (uint32_t i = 0; i < 6; ++i) {
+      pes::ml::Player p; p.id30 = 100 + i; p.team0 = i == 3 ? 8u : 7u; p.f148 = i == 5 ? 1u : 0u; w.players.push_back(p);
+      DevSamplePlayer d; d.f[0x3B] = rec_style[i]; w.dev.push_back(d);
+      pes::ml::World::TrainingEntry e; e.ref = uint64_t(100 + i) << 32 | i; e.kind = kinds[i]; e.style = styles[i];
+      e.style_progress = 40; e.style_progress0 = i == 4 ? 40 : 9; w.training.push_back(e);
+    }
+    w.training.push_back(pes::ml::World::TrainingEntry{});  // a free slot
+    auto rng = pes::ml::creation_generator(seed);
+    auto want = rng;
+    std::vector<uint32_t> tr; rng.trace = &tr;
+    std::vector<std::string> issues;
+    const int picked = pes::ml::training_points_roll(w, ts, 2, rng, &issues);
+    want.below(100); want.below(100);                       // entry 1: target 14 != 15, progress cleared: two draws
+    const bool pick = want.below(100) < 50;                 // the final draw
+    uint32_t j = pick ? want.below(2) : 0;
+    CHECK(rng.s == want.s);
+    CHECK(tr == (pick ? std::vector<uint32_t>{100, 100, 100, 2} : std::vector<uint32_t>{100, 100, 100}));
+    CHECK(w.training[0].style == 5 && w.training[0].style_progress == 40 && w.training[0].style_progress0 == 9);
+    CHECK(w.training[1].style == 14 && w.training[1].style_progress == 0 && w.training[1].style_progress0 == 0);
+    CHECK(w.training[2].style == 7 && w.training[2].style_progress == 40);
+    CHECK(w.training[3].style == 1 && w.training[3].style_progress == 40 && w.training[3].style_progress0 == 9);  // not at the user club
+    CHECK(w.training[4].style == 0 && w.training[4].style_progress == 0 && w.training[4].style_progress0 == 40);  // kind 0 keeps +0x160
+    CHECK(w.training[5].style == 20 && w.training[5].style_progress == 40);  // byte +0x148: skipped
+    CHECK(issues.size() == (pick ? 2u : 1u));
+    if (pick) {
+      const uint32_t idx = j == 0 ? 2 : 4;                  // the list: entry 2 (StyleKey 9 != 7), entry 4 (kind 0, StyleKey 3)
+      CHECK(picked == int(idx) && w.dev[idx].f[0x3B] == (idx == 2 ? 7 : 0));
+      ++seen_pick;
+    } else {
+      CHECK(picked == -1 && w.dev[2].f[0x3B] == 9 && w.dev[4].f[0x3B] == 3);
+      ++seen_nopick;
+    }
+  }
+  CHECK(seen_pick && seen_nopick);
+  CHECK(pes::ml::training_kind_style(15) == 14 && pes::ml::training_kind_style(14) == 18 && pes::ml::training_kind_style(17) == 15 &&
+        pes::ml::training_kind_style(18) == 17 && pes::ml::training_kind_style(3) == 3 && pes::ml::training_kind_style(0) == 0 &&
+        pes::ml::training_kind_style(30) == 0 && pes::ml::training_kind_style(0x16) == 0);
+  for (int s = 0; s < 22; ++s) {  // the two maps are inverse
+    DevSamplePlayer d; pes::ml::TrainingTables ts; for (int k = 0; k < 22; ++k) ts.style_keys.push_back(k);
+    d.f[0x3B] = s;
+    const int k = pes::ml::training_default_kind(d, ts);
+    CHECK(k == 0 ? s == 0 : pes::ml::training_kind_style(k) == s);
+  }
   // 7.
   {
     tt.style_keys.resize(22);
@@ -155,6 +213,8 @@ int main() {
     bool perm = k.size() == 22;
     for (size_t i = 0; perm && i < k.size(); ++i) perm = k[i] == int32_t(i);
     CHECK(perm);
+    for (size_t i = 0; i < 22 && x.style_of_key.size() == 22; ++i)  // 0x142979060 inverts 0x142979080 (sub_1414C04A0 / PlayerDev_StyleKey)
+      CHECK(x.style_of_key[size_t(x.style_keys[i])] == i);
   } else {
     std::printf("PES_DATA not set: exe table checks skipped (criteria 1-5 ran)\n");
   }

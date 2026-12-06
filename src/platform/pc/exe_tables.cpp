@@ -198,8 +198,9 @@ pes::team::DevTables read_dev_tables(const std::string& exe) {
 pes::team::TrainingTables read_training_tables(const std::string& exe) {
   pes::team::TrainingTables t;
   const std::string a = pe_read(exe, 0x142982B50, 364 * 12), c = pe_read(exe, 0x1429859D0, 21 * 20), k = pe_read(exe, 0x142979080, 22 * 4),
-                    f = pe_read(exe, 0x142598578, 4);
-  if (a.size() != 364 * 12 || c.size() != 21 * 20 || k.size() != 22 * 4 || f.size() != 4) return t;
+                    f = pe_read(exe, 0x142598578, 4), s = pe_read(exe, 0x142979060, 22);
+  if (a.size() != 364 * 12 || c.size() != 21 * 20 || k.size() != 22 * 4 || f.size() != 4 || s.size() != 22) return t;
+  t.style_of_key.assign(s.begin(), s.end());
   for (size_t i = 0; i < 364; ++i)
     t.amounts.push_back({int32_t(pe_u32(a, i * 12)), int32_t(pe_u32(a, i * 12 + 4)), int32_t(pe_u32(a, i * 12 + 8))});
   for (size_t i = 0; i < 21; ++i) {

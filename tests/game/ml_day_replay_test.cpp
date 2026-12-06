@@ -96,7 +96,7 @@ static std::optional<Block> classify(uint64_t site) {
     case 0x141332503: case 0x141332527: case 0x14133254C: case 0x141333545: case 0x141332D6C: case 0x141332D8A:
     case 0x141508866: case 0x141332ADC: return Block::Match;
     case 0x1412DE165: return Block::Weekly;
-    case 0x1412E0063: return Block::Unmodelled;
+    case 0x1412E0063: return Block::UserPoints;
     case 0x14132895B: case 0x14132890D: case 0x141328285: return Block::DevSample;
     case 0x141321A65: return Block::MonthPass;
     case 0x140F1DDD9: return Block::Scout;

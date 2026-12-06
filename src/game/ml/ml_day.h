@@ -544,7 +544,7 @@ bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& re
 
 // UserMatchMorale, WinterSwitch, WinterDevelopment and WinterWindow (engineering audit 2026-11-18, section 3.2) only report draws that ran
 // outside any block before; their order and counts are unchanged.
-enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing,
+enum class Block { Match, Weekly, UserPoints, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing,
                    UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow };
 const char* block_name(Block b);
 
@@ -554,7 +554,8 @@ const char* block_name(Block b);
 int64_t next_stop_day(const World& w, int64_t today);
 // True for systems whose draws this driver reproduces (the others draw nothing here).
 constexpr bool block_modelled(Block b) {
-  return b == Block::Match || b == Block::Weekly || b == Block::DevSample || b == Block::Condition || b == Block::Boost;
+  return b == Block::Match || b == Block::Weekly || b == Block::UserPoints || b == Block::DevSample || b == Block::Condition ||
+         b == Block::Boost;
 }
 
 struct MlOptions {

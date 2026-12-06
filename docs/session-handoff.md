@@ -279,6 +279,14 @@ Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local
   process gate stops in our run (`private-reference/t7/plan_t7d.md`).
 - S1d: continue N2 (0x1B post + event-0x19 purge, `private-reference/s1d/notes.md`).
 
+## NEXT SESSION START (written 2026-12-06, session 93, end): C25 promoted; continue S1b
+
+Baseline **C25** (user decision 2026-12-06): B10b's training kind (`ml::training_default_kind`, PS4-assisted, FINDINGS "session 93" x2,
+private-reference/b10b/evidence_s93.md). gates.sh default c25; c25off = scouting-off reference; c24 and c23 historical (their idle audits
+differ from current code by design). T7 not promoted, host scout_day off.
+Next: S1b at the session-90 list (T7, B10b residuals: +0x158/+0x15C, U9 DailyPointsRoll's other helper branches; B3 residuals,
+B7 residuals, VM captures).
+
 ## NEXT SESSION START (written 2026-12-06, session 93): B10b kind ported on branch s93-b10b-kind; awaiting baseline approval
 
 The session-92 first action is done (FINDINGS "session 93"). The PS4 twins of SetKindWeights (0x1B4EC50), DefaultKind (0x1B525F0) and

@@ -5946,3 +5946,27 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   rating_mean 68.2709 -> 68.2708, club wage bill means by 0.01-0.02) and tracked invariants shift their regulation id and counts (same
   kinds). Needs the user's approval as a new baseline (proposed C25); not committed as a baseline.
 
+## 2026-12-06 (session 93): baseline C25, B10b training kind (user decision, conditional approval met; Track C)
+
+- **User decision 2026-12-06:** conditional approval to promote s93-b10b-kind to C25; the conditions were checked first
+  (private-reference/b10b/evidence_s93.md). First successful PS4-assisted reconstruction of a protected Windows game rule.
+- **C23 gate (s93kind23):** build ok, ctest 131/131, standard audit SAME; idle audit (scouting off) differs, same first divergence
+  (S2021.build `training`). Its files are kept as **c25off**, C25's scouting-off reference; C23 and C24 stay as historical references.
+- **Attribution (per-record dumps, PES_AUDIT_DEV, b10/s93_trace):** S2021.build only the 20 youth picks' kinds differ (0 -> rule).
+  Through S2022.end every ability, pair and growth difference is on a record whose kind changed. At the 2023 switch two such youth
+  (records 2357, 7236) swap between kept and released, and as the picks are regen-reset first, 64 other records' growth words take
+  different draws (generator equal at S2023.build; switch totals identical). From S2023.oct the generator diverges and the whole world
+  follows. No existing non-zero kind changes in any stage (only 0 -> x and pick swaps).
+- **Invariants:** no new category. Changed counts: owner_field_not_current_club at S2023-S2025 (vs C24: 5250 -> 5253, 5028 -> 5021,
+  5187 -> 5198, 6019 -> 6050, 5876 -> 5855, 5910 -> 5934, 6502 -> 6518); vs C24 the short-squad records move from reg 3075 to reg 5123
+  (both competition family 3 = n x 1024 + 3, groups 3 and 5; counts 2/4/6/6 unchanged; the one club with a squad below 11 drawn into
+  another group after the generator diverged); vs C23 played_record_with_a_side_below_11_players 41 -> 42 / 50 -> 51 and
+  reg_23_played_side_below_11 1 -> 2 (S2023.feb/end).
+- **Independence:** the map was fixed from the PS4 tables before any capture comparison; the capture runs never changed it.
+- **Overwrite:** the Windows decompile of InitTraining (0x1415305F0) calls SetKindWeights whenever the entry exists, new or not, so the
+  game itself resets the kind at those call sites; the port sets the kind there only (the user kind writers SetCustomKind/SetKind are
+  untouched). **probable** (decompile).
+- **Limitations kept:** +0x158/+0x15C not modelled; DefaultKind's 30 not modelled (unreachable behind KindGate); user-selected kinds
+  >= 0x16 have no capture coverage; PS4 patch identity unresolved; no Windows static reading of DefaultKind/Helper. T7 not promoted;
+  host scout_day default unchanged (off).
+

@@ -41,6 +41,10 @@ repo; no pair has been verified.
 - Protected or unreadable S1b functions: one. `ML_UserClub_DailyPointsRoll` calls `MLUser_Training_DefaultKindHelper`
   (stub 0x141534470, body ineligible `mut:write_rsp0`), the known "kind assignment is not readable" gap. A PS4
   reading of its twin could help; finding the twin is a mapping task (not started).
+- **Update 2026-12-06 (session 93):** done as a targeted search, not a mapping project. The twins (PS4 0x1B4EC50 SetKindWeights,
+  0x1B525F0 DefaultKind, 0x1B52720 DefaultKindHelper) were found by an immediate scan and read; the style->kind rule was then confirmed
+  on 4,233 of 4,233 Windows captured kinds and ported (baseline C25). First PS4-assisted reconstruction of a protected Windows rule
+  (FINDINGS "session 93"; private-reference/b10b/evidence_s93.md).
 
 ## 4. Representative mapping trial (T7/B10b targets, existing matcher, unchanged)
 

@@ -628,7 +628,30 @@ static void state_out(const std::string& stage, const World& w, const pes::compe
 // PES_AUDIT_PLAYERS=<dir>: per stage, one line per record in use (<dir>/<stage>.tsv): record, club handle (or -1), starter (in the
 // club's first 11 slots), state (+0x13C & 0xF), contract year and month, age, retirement flag, loan owner, wage. For comparing two runs'
 // player identities offline (free pool, renewals); no effect on the run.
+// PES_AUDIT_DEV=<dir>: per stage, one line per record in use (<dir>/<stage>.tsv): record, training-table kind (-1 when not in the
+// table), FNV-1a of the development sample's fields, of its category pairs, and the growth word. For tracing two runs' development and
+// rating differences back to the records they start from (session 93, B10b); no effect on the run.
+static void dev_out(const std::string& stage, const World& w) {
+  const char* dir = std::getenv("PES_AUDIT_DEV");
+  if (!dir) return;
+  std::vector<int> kind(w.players.size(), -1);
+  for (const auto& t : w.training)
+    if ((t.ref >> 32) != 0 && (t.ref & 0xFFFF) < kind.size()) kind[t.ref & 0xFFFF] = t.kind;
+  auto fnv = [](const void* p, size_t n) {
+    uint64_t h = 1469598103934665603ull;
+    for (size_t i = 0; i < n; ++i) { h ^= static_cast<const uint8_t*>(p)[i]; h *= 1099511628211ull; }
+    return h;
+  };
+  std::ofstream f(std::string(dir) + "/" + stage + ".tsv");
+  for (uint32_t idx = 0; idx < w.players.size() && idx < w.dev.size(); ++idx) {
+    if (!w.dev[idx].present) continue;
+    const auto& d = w.dev[idx];
+    f << idx << '\t' << kind[idx] << '\t' << std::hex << fnv(d.f.data(), sizeof(d.f[0]) * d.f.size()) << '\t'
+      << fnv(d.pairs.data(), sizeof(d.pairs)) << '\t' << w.players[idx].growth << std::dec << '\n';
+  }
+}
 static void players_out(const std::string& stage, const World& w) {
+  dev_out(stage, w);
   const char* dir = std::getenv("PES_AUDIT_PLAYERS");
   if (!dir) return;
   std::vector<int64_t> club(w.players.size(), -1);

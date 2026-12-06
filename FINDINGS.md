@@ -5923,3 +5923,50 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   in-memory run, and a career save at 15 May restarting equal to the in-memory restart (15 Steps to 1 October 2021).
 - **Save rule:** the +0xE8 ratings are runtime state (zero after a game load, probe 81 leg A): saved in session snapshots only. guess:
   the +0xA68 list is saved with the records (never seen across a load).
+
+## 2026-12-06 (session 93): B10b kind assignment read from the PS4 twins, corroborated by Windows captures (Track B + C)
+
+- **PS4 twins (IDA, `ps4.i64` copy; db/seeds/ps4/functions.tsv):** `MLUser_Training_SetKindWeights` = PS4 0x1B4EC50, found by an
+  immediate scan (0x505, +0x103, +0x158, +0x15C): same stores as the Windows decompile of 0x141534978 (+0xF8 kind, +0xFC..+0x102 zero,
+  +0x103/+0x104 = 5, +0x158 StyleKey, +0x15C 0x28 or 0), with UserPlayerTable_Find and KindGate inlined; the record stride is 0x234 on PS4
+  against 0x17C on Windows (a different version: no layout carries over). Its kind comes from PS4 0x1B525F0 (= DefaultKind): 30 when the
+  key is not in the record table, else s = StyleKey(record) and kind 0 when s is 0 or the helper fails; the helper PS4 0x1B52720 maps
+  style keys 1..21 through two read-only tables (0x33AA6F0 pairs, 0x33AA890 index): identity except 14 -> 15, 15 -> 17, 17 -> 18,
+  18 -> 14 (its 21-case switch agrees). Identity **probable**; Windows equivalence **probable** (stores, call position).
+- **Windows corroboration (captures):** `private-reference/b10/tools/diag_kind.cpp` compares each occupied user-table entry's kind with
+  the rule applied to the Windows StyleKey (`style_keys[field 0x3B]`, 0x142979080): 4,233 entries in 64 probe dumps (one per probe
+  directory), 4,233 equal, every key 0..21 present, the four remaps included (101, 435, 4 and 262 entries). The pinned exe does not hold
+  the PS4 table bytes verbatim; the Windows helper body (0x144AE1BB0) stays unread. Behaviour of DefaultKind for SetKindWeights' calls:
+  **probable** (PS4 read + captures); the 30 branch is unreachable there (KindGate) and not modelled.
+- **Port:** `ml::training_default_kind` (user_training.cpp); `training_init` and `creation_training` take the training tables and set the
+  kind; the "kind not read" unsupported note is gone. Tests: user_training_rules 7 (map), regen_test E1 (probe 48: 20 of 20 kinds),
+  construct_world_test C1/C2 (probe 65b: 66 of 66 and 63 of 63 kinds, were unchecked). Fidelity behavioural.
+- **Baseline:** gates s93kind against C24: build and ctest 131/131 pass, standard audit SAME; the idle audit differs. Earliest divergence:
+  S2021.build `training` state hash (the 2021 switch's 20 youth picks now carry kinds); then training growth moves ratings (S2022
+  rating_mean 68.2709 -> 68.2708, club wage bill means by 0.01-0.02) and tracked invariants shift their regulation id and counts (same
+  kinds). Needs the user's approval as a new baseline (proposed C25); not committed as a baseline.
+
+## 2026-12-06 (session 93): baseline C25, B10b training kind (user decision, conditional approval met; Track C)
+
+- **User decision 2026-12-06:** conditional approval to promote s93-b10b-kind to C25; the conditions were checked first
+  (private-reference/b10b/evidence_s93.md). First successful PS4-assisted reconstruction of a protected Windows game rule.
+- **C23 gate (s93kind23):** build ok, ctest 131/131, standard audit SAME; idle audit (scouting off) differs, same first divergence
+  (S2021.build `training`). Its files are kept as **c25off**, C25's scouting-off reference; C23 and C24 stay as historical references.
+- **Attribution (per-record dumps, PES_AUDIT_DEV, b10/s93_trace):** S2021.build only the 20 youth picks' kinds differ (0 -> rule).
+  Through S2022.end every ability, pair and growth difference is on a record whose kind changed. At the 2023 switch two such youth
+  (records 2357, 7236) swap between kept and released, and as the picks are regen-reset first, 64 other records' growth words take
+  different draws (generator equal at S2023.build; switch totals identical). From S2023.oct the generator diverges and the whole world
+  follows. No existing non-zero kind changes in any stage (only 0 -> x and pick swaps).
+- **Invariants:** no new category. Changed counts: owner_field_not_current_club at S2023-S2025 (vs C24: 5250 -> 5253, 5028 -> 5021,
+  5187 -> 5198, 6019 -> 6050, 5876 -> 5855, 5910 -> 5934, 6502 -> 6518); vs C24 the short-squad records move from reg 3075 to reg 5123
+  (both competition family 3 = n x 1024 + 3, groups 3 and 5; counts 2/4/6/6 unchanged; the one club with a squad below 11 drawn into
+  another group after the generator diverged); vs C23 played_record_with_a_side_below_11_players 41 -> 42 / 50 -> 51 and
+  reg_23_played_side_below_11 1 -> 2 (S2023.feb/end).
+- **Independence:** the map was fixed from the PS4 tables before any capture comparison; the capture runs never changed it.
+- **Overwrite:** the Windows decompile of InitTraining (0x1415305F0) calls SetKindWeights whenever the entry exists, new or not, so the
+  game itself resets the kind at those call sites; the port sets the kind there only (the user kind writers SetCustomKind/SetKind are
+  untouched). **probable** (decompile).
+- **Limitations kept:** +0x158/+0x15C not modelled; DefaultKind's 30 not modelled (unreachable behind KindGate); user-selected kinds
+  >= 0x16 have no capture coverage; PS4 patch identity unresolved; no Windows static reading of DefaultKind/Helper. T7 not promoted;
+  host scout_day default unchanged (off).
+

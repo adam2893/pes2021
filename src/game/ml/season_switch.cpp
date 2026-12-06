@@ -297,7 +297,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
       if (is_youth) {  // YouthManager_DrawPotential: MLUser_Player_InitTraining, the new youth-list player's training entry
         std::string issue;
-        training_init(w, idx, t.season_dev, rng, &issue);
+        training_init(w, idx, t.season_dev, t.training, rng, &issue);
         if (!issue.empty() && std::find(out.unsupported.begin(), out.unsupported.end(), issue) == out.unsupported.end()) out.unsupported.push_back(issue);
       }
       p.age_adj = int(int32_t(p.growth << 4) >> 28);

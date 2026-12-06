@@ -37,7 +37,8 @@ int main() {
   const auto tab = pes::platform::read_season_dev_tables(exe);
   const auto rt = pes::platform::read_rating_tables(exe);
   const auto rg = pes::platform::read_regen_tables(exe);
-  CHECK(tab.complete() && rt.complete() && rg.complete());
+  const auto tt = pes::platform::read_training_tables(exe);
+  CHECK(tab.complete() && rt.complete() && rg.complete() && tt.complete());
   std::ifstream log(dir + "run48.log");
   if (!log) { std::printf("probe 48 files missing: skipped\n"); return 77; }
   struct Draw { uint32_t bound; uint64_t site; };
@@ -229,7 +230,7 @@ int main() {
   // E1 (private-reference/b10/notes.md "session 83"): the training table's lifecycle on the switch. From dump 5, MLUser_TrainingTable_Remove
   // for every entry whose player has left the user club in dump 6 (the youth list's departures, the loan-ins sent back), then
   // MLUser_Player_InitTraining for the picks in the game's order, each from the logged generator at its first draw: every slot's key
-  // equals dump 6, and each new entry's 108 accumulators, +0x103/+0x104, weights and counters too. The kind is not read (unsupported).
+  // equals dump 6, and each new entry's 108 accumulators, +0x103/+0x104, weights, counters and kind (training_default_kind) too.
   {
     pes::ml::World T = A;
     size_t removed = 0;
@@ -241,7 +242,7 @@ int main() {
     std::string issue;
     for (size_t k = 0; k < intake.pick.size() && k < pot_start.size(); ++k) {
       auto r = pot_start[k];
-      made += pes::ml::training_init(T, intake.pick[k], tab, r, &issue);
+      made += pes::ml::training_init(T, intake.pick[k], tab, tt, r, &issue);
     }
     CHECK(T.training.size() == 82 && B.training.size() == 82);
     for (size_t e = 0; e < T.training.size() && e < B.training.size(); ++e) {
@@ -254,9 +255,9 @@ int main() {
       for (size_t id = 0; id < x.acc.size(); ++id)
         if (x.acc[id] != y.acc[id]) std::printf("  slot %zu idx %u: acc[%zu] %d, game %d (field %d in dump 5, %d in dump 6)\n", e, uint32_t(y.ref & 0xFFFF), id, x.acc[id], y.acc[id], A.dev[y.ref & 0xFFFF].f[id], B.dev[y.ref & 0xFFFF].f[id]);
     }
-    std::printf("training table: removed %zu, new entries %zu; slot keys equal %zu of 82; new entries equal %zu of %zu (kind %zu of %zu, not read)\n",
+    std::printf("training table: removed %zu, new entries %zu; slot keys equal %zu of 82; new entries equal %zu of %zu (kind %zu of %zu)\n",
                 removed, made, keys_ok, new_ok, made, kind_ok, made);
-    CHECK(removed == 25 && made == 20 && keys_ok == 82 && new_ok == made);
+    CHECK(removed == 25 && made == 20 && keys_ok == 82 && new_ok == made && kind_ok == made && issue.empty());
   }
 
   // Draw order. The picks are reset first (with the potential draws), then every other retiree, released youth included, in record order.

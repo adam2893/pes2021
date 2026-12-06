@@ -13,6 +13,8 @@
 //  5. training_cap_pairs: style > 0x15 uses key 0; the row's four categories rise by 8 up to the cap.
 //  6. With PES_DATA set: the exe tables load complete (364 amounts, 21 caps, 22 style keys), apply_scale = 0.2f, caps row 0 =
 //     {1, 1, 2, 5, 7} and the style keys are a permutation of 0..21 (private-reference/b10/tables.txt).
+//  7. training_default_kind (session 93, PS4 twins of MLUser_Training_DefaultKind/Helper): style key 0 -> 0, a style above 0x15 -> 0,
+//     keys 14, 15, 17, 18 -> 15, 17, 18, 14, every other key 1..21 -> itself.
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -131,6 +133,16 @@ int main() {
     d.f[0x3B] = 0x16;                                      // above 0x15: key 0
     pes::ml::training_cap_pairs(d, t, tt);
     CHECK(d.pairs == (std::array<int8_t, 4>{}));          // cat 6 to 8 (byte -8), then cat 7 from -8 to 0: the same pair
+  }
+  // 7.
+  {
+    tt.style_keys.resize(22);
+    for (int k = 0; k < 22; ++k) tt.style_keys[size_t(k)] = k;  // style s has key s
+    DevSamplePlayer d = player();
+    const int want[22] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 16, 18, 14, 19, 20, 21};
+    for (int s = 0; s < 22; ++s) { d.f[0x3B] = s; CHECK(pes::ml::training_default_kind(d, tt) == want[s]); }
+    d.f[0x3B] = 0x16;
+    CHECK(pes::ml::training_default_kind(d, tt) == 0);
   }
   // 6.
   if (const char* data = std::getenv("PES_DATA")) {

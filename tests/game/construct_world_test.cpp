@@ -211,7 +211,7 @@ int main() {
       std::printf("growth words vs probe 65b (TransferSteps entry): %zu of %zu equal\n", eq, n);
       CHECK(n == tw.players.size() && eq == n);
       // C1 (b10/notes.md "session 84"): the user training table after FUN_1412E2F50: slot keys, accumulators, +0x103/+0x104 and weights
-      // exact; the kind (MLUser_Training_DefaultKind) is not read and only reported
+      // and the kind (training_default_kind) exact
       auto table_check = [](const char* what, const std::vector<ml::World::TrainingEntry>& got, const std::vector<ml::World::TrainingEntry>& want) {
         size_t keys = 0, occupied = 0, fields = 0, kinds = 0;
         for (size_t i = 0; i < want.size() && i < got.size(); ++i) {
@@ -222,8 +222,8 @@ int main() {
           kinds += got[i].kind == want[i].kind;
         }
         std::printf("training table vs probe 65b %s: %zu of %zu keys equal; %zu occupied, %zu with equal accumulators/weights/+0x103/+0x104, "
-                    "%zu equal kinds (kind not modelled)\n", what, keys, want.size(), occupied, fields, kinds);
-        CHECK(got.size() == want.size() && keys == want.size() && fields == occupied);
+                    "%zu equal kinds\n", what, keys, want.size(), occupied, fields, kinds);
+        CHECK(got.size() == want.size() && keys == want.size() && fields == occupied && kinds == occupied);
       };
       table_check("(TransferSteps entry)", cg.training_growth, tw.training);
       // MLSetup_TransferSteps_Run's scouting pass: the generator against probe 65b's log after FUN_140F31E50 (run65b.log boundary 34), and

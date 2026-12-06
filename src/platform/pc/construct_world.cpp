@@ -244,7 +244,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (tables.growth.loaded && tables.regen.complete()) pes::ml::creation_growth(w, tables, rng);
   else c.issues.push_back("growth tables incomplete: growth words not built");
   std::string training_issue;
-  if (const size_t ev = pes::ml::creation_training(w, tables.season_dev, rng, &training_issue))
+  if (const size_t ev = pes::ml::creation_training(w, tables.season_dev, tables.training, rng, &training_issue))
     c.notes.push_back(std::to_string(ev) + " training-table evictions (more than 82 players; the eviction is read, not checked by a capture)");
   c.rng_growth = rng;
   c.training_growth = w.training;
@@ -269,7 +269,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     for (uint32_t i : user_before)
       if (!holds(after, i)) pes::ml::training_remove(w, i);
     for (uint32_t i : after)
-      if (!holds(user_before, i)) pes::ml::training_init(w, i, tables.season_dev, rng, &training_issue);
+      if (!holds(user_before, i)) pes::ml::training_init(w, i, tables.season_dev, tables.training, rng, &training_issue);
   }
   if (!training_issue.empty()) c.notes.push_back(training_issue);
 

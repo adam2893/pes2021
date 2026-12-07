@@ -67,12 +67,14 @@ Use the optimised verification workflow: build-opt, focused tests while working,
    2. **DONE (tracked in section 3 and FINDINGS "session 97").** **Track explicitly** (residuals of C26b, in section 3): FUN_140F17080 and the state-3 overage youth departure (read as part of T7
       A1); dword +0x158 and +0x140 bits 30-31 (semantics and consumers first; do not add fields only to mirror the record layout); an
       independent check of the winter club-less release (VM queue candidate).
-   3. **T7 rebase on C26b:** re-run the agents-on standard and idle audits, the transfer-window metrics and the A3 multi-seed spread
+   3. **DONE (session 97)**: results in the T7 assessment (A3, A4, history) and FINDINGS "session 97". Open from it (no action
+      without a lead): January permanent / free deals further from the game than on C25; five-season club-less under-21 growth
+      (needs multi-season game evidence, VM/FL27). Original instruction: **T7 rebase on C26b:** re-run the agents-on standard and idle audits, the transfer-window metrics and the A3 multi-seed spread
       (10 seeds, five seasons; at most two heavy jobs at once, in pairs in the background). Compare with the C25-based results
       (sessions 88-94; `docs/t7-promotion-assessment-2026-12-05.md`). With agents on the departures already went through
       player_leaves before C26b, so the expected sources of difference are the YouthPath decision loops and the winter leavers.
       Attribute improvements / regressions to the corrected lifecycle. No tuning to the new distributions. Update A1-A8.
-   4. Then A7 (status writers and transitions, the three lists, daily order, persistence; notes `private-reference/t7/a7/notes.md`
+   4. **NEXT (session 97 onward).** Then A7 (status writers and transitions, the three lists, daily order, persistence; notes `private-reference/t7/a7/notes.md`
       "Session 96 reads"), A8 / FL27 static audit C1 and five-season runs on the corrected baseline, remaining A1, VM queue preparation.
       No T7 promotion or host-default change without approval. No further planning confirmation needed.
 

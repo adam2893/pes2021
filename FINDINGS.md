@@ -6160,3 +6160,12 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
 - **Residuals tracked** (handoff section 3): the state-3 overage youth departure through FUN_140F17080 (not ported; read as part of T7
   A1); dword +0x158 and +0x140 bits 30-31 (semantics and consumers first, no fields only to mirror the record layout); an independent
   check of the winter club-less release (VM queue candidate).
+- **T7 rebased on C26b** (Track C, agents on; T7 not promoted, host default unchanged): standard and idle agents-on audits exit 0 with
+  the same invariant categories as on C25 (A4 passing). A3 late-July 10-seed spread on C26b now contains the game's free 113, <60 106 and
+  60-64 120; under 18 293 and >=65 78 stay above it. January from 19 Dec moved away from the game (free/loan/perm 62/191/201 vs game
+  72/205/244; C25 75/202/219). Attribution: first divergence at the 2022-12-31 winter switch, 8 winter departures now take the leave
+  operation (state 4, countdown 1) **confirmed** by per-record save diff; their removal from the later winter loops (-24 winterswitch,
+  -165 winterdev draws) **probable**; the rest is downstream draw order. Changes between C25 and C26do (C26a, C26do, f149) had already
+  moved January loan/perm (177/197 before C26b). Five-season free pool grows faster (2024 end 1,498 vs 1,399, mostly club-less under 21):
+  observed, not checked against the game. No tuning. Details `docs/t7-promotion-assessment-2026-12-05.md` section 2-3,
+  `private-reference/t7/wattr/notes.md`.

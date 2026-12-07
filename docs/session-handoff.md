@@ -52,12 +52,34 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
-0. **Session 97 start.** C26b is implemented, **awaiting baseline approval**: branch `c26b-leave` 575847b, report
+0. **Session 97 start: user decisions of 2026-12-07 (end of session 96), in this order.**
+   1. **C26b approved for promotion** (subject to the reproduction run). Run gates twice more: tag s97rep vs c26b candidates
+      (first copy the s96c26b / s96c26boff files to c26b / c26boff refs, add `c26boff` to the scouting-off case in gates.sh) on the
+      `c26b-leave` worktree build; every comparison must be SAME. Then: gates.sh default c26b; REFERENCE_PROVENANCE entry (c26do /
+      c26dooff and older stay historical); merge `origin/c26b-leave` (575847b; clean against master); push by hand and verify with
+      ls-remote; rebuild_names.sh; post-merge gates s97pm / s97pmoff vs c26b / c26boff (all SAME, ctest 133/133); update FINDINGS, the
+      T7 assessment (baseline line) and this handoff; push. Approved: removal of the fitted Below(1000) leave draw and the two shortcut
+      retire rules. Individual attribution of the ~2,800 downstream metric changes is not required.
+      Wording: retirement decisions are **exact on the probe 47 switch** (815/815, end state, both modes; rule from the executable),
+      supported indirectly at 2021 (20 left as free = probe 42); not "exact" in general. Youth placement and generator state remain
+      unverified (rule, not RNG state).
+   2. **Track explicitly** (residuals of C26b, in section 3): FUN_140F17080 and the state-3 overage youth departure (read as part of T7
+      A1); dword +0x158 and +0x140 bits 30-31 (semantics and consumers first; do not add fields only to mirror the record layout); an
+      independent check of the winter club-less release (VM queue candidate).
+   3. **T7 rebase on C26b:** re-run the agents-on standard and idle audits, the transfer-window metrics and the A3 multi-seed spread
+      (10 seeds, five seasons; at most two heavy jobs at once, in pairs in the background). Compare with the C25-based results
+      (sessions 88-94; `docs/t7-promotion-assessment-2026-12-05.md`). With agents on the departures already went through
+      player_leaves before C26b, so the expected sources of difference are the YouthPath decision loops and the winter leavers.
+      Attribute improvements / regressions to the corrected lifecycle. No tuning to the new distributions. Update A1-A8.
+   4. Then A7 (status writers and transitions, the three lists, daily order, persistence; notes `private-reference/t7/a7/notes.md`
+      "Session 96 reads"), A8 / FL27 static audit C1 and five-season runs on the corrected baseline, remaining A1, VM queue preparation.
+      No T7 promotion or host-default change without approval. No further planning confirmation needed.
+
+   **Session 96 state.** C26b implemented: branch `c26b-leave` 575847b, report
    `docs/c26b-leave-operation-2026-12-07.md` (probe 47 per record: 815/815 regen status, 23/23 unreplaced fields, 24/24 other resets,
    agents off and on; gates vs c26do / c26dooff: ctest 133/133, first divergence STEP 50 = 2021-07-01 switch, 2021 left-as-free 20 =
    the game's probe 42 count, standard audit loses club_roster_below_18). On approval: proposed refs c26b / c26boff = s96c26b /
-   s96c26boff files, reproduction run, promote, merge, post-merge gates, push, then re-establish T7 on it. Without approval meanwhile:
-   A7 reads (item 4: status writers, the three lists, daily order, persistence), FL27 C1 (item 5), A1, VM queue consolidation.
+   s96c26boff files (approved, see item 0.1 above).
    Session 96 done: C26a promoted; days-out (C26do) approved, tests extended, reproduced, merged 4020d7b; f149 single store merged
    04af897 (no behaviour change). Older decision list follows.
 
@@ -149,6 +171,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 3. Outstanding limitations of recent work (keep explicit)
 
+- C26b (approved 2026-12-07, promotion pending at session 97 start): the state-3 overage youth leave (FUN_140F17080) is not ported (those
+  records retire by the age rule); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
+  IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
+  47 switch only; placement draws are the game's rule, not verified generator state.
 - U9 (merged 2026-12-07, implemented with residuals; not exact, not runtime-verified as a whole): progress accumulation below 40
   (draws taken, progress unchanged); its inputs, entry bytes +8..+0x15 and match minutes; the Notify history append; no runtime check
   of the eligible-player list, the Below(n) selection draw and the style change; 8 of probe 81 leg B's 30 DailyStep spans (weekly

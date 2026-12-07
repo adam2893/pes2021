@@ -1,0 +1,7 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-07 session 97: A7 contract class reads, IDA native.i64 copy; private-reference/t7/a7/ida/win, notes.md "Session 97 reads")
+0x140f77d80	PlayerContract_InitDayHook	probable	no	hook sub-object at contract +0xC8: vtable off_1427F7870 (5 slots: refcounted handle copy / release, destructor), payload Memory_AllocFrom(20): ref = SquadRef_Invalid, +8 = Date_Invalid, +0xC = 0 (decompile)
+0x140f413b0	TeamContract_InitDayHook	probable	no	hook sub-object at contract +0xC8: vtable off_1427EE310 (5 slots), payload Memory_AllocFrom(48) built by sub_140F41480 (decompile)
+0x140f77fb0	PlayerContract_Destroy	probable	no	main vtable 0x1427F78A0 slot 3: releases the hook (+0xC8), sub_140F210A0 on member +0x98, resets the vtable to mode::offline::ModeUnit, deletes 0xF8 bytes when flagged (decompile)
+0x140f416f0	TeamContract_Destroy	probable	no	main vtable 0x1427EE340 slot 3: same shape as PlayerContract_Destroy (decompile)
+0x140f78010	PlayerContract_CopyFrom	probable	no	main vtable slot 11: from a unit handle; when the source's kind (vtable +80) is 0 copies payload dwords +0, +8, +0xC, +0x10 from the source header (qword +0xD8, else +0xE0, else +0xD0) into this +0xE0 payload; writes no status (decompile)
+0x140f781f0	PlayerContract_HookRelease	probable	no	hook vtable slot 2: interlocked refcount decrement at +0x20, frees the 20-byte payload at +0x10 when it reaches 0 (decompile)

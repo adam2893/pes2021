@@ -144,3 +144,6 @@
 0x140e98c40	singleton whose +0x84 player ref is reset when it names the released player (UI selection, guess); not read further
 0x1414cda80	type-6 regulation list builder called by Competition_Regulation_IsComplete; body unread (B7a ICCWin, 2026-12-01)
 0x141579b90	jmp thunk to 0x14158b6f0, the standings table of a regulation (count +0x3C0, stride 0x14) as used by GetLeaderOrWinnerTeam; target body unread
+0x140421f40	shared 'return 0' body used as PlayerContract's kind getter (main vtable slot 10); too generic to name
+0x140a4c0f0	shared 'return 1' body (IDA FLIRT-like name charNode::raw_length_5) used as TeamContract's kind getter (main vtable slot 10); too generic to name
+0x140f41750	TeamContract main vtable slot 11 (116 lines, the CopyFrom shape by position); not read

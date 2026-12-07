@@ -6169,3 +6169,8 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   moved January loan/perm (177/197 before C26b). Five-season free pool grows faster (2024 end 1,498 vs 1,399, mostly club-less under 21):
   observed, not checked against the game. No tuning. Details `docs/t7-promotion-assessment-2026-12-05.md` section 2-3,
   `private-reference/t7/wattr/notes.md`.
+- **A7 contract classes (Track B, partial):** `PlayerContract_CopyFrom` 0x140F78010, `PlayerContract_Destroy` 0x140F77FB0 /
+  `TeamContract_Destroy` 0x140F416F0, the hook initialisers `PlayerContract_InitDayHook` 0x140F77D80 / `TeamContract_InitDayHook`
+  0x140F413B0 and `PlayerContract_HookRelease` 0x140F781F0 **probable** (decompile; vtables read from the exe). Kind 0 / 1 **confirmed**
+  (slot 10 bodies return constants). No contract-class slot writes the status dword: it belongs to the ModeUnit base member at +0x98,
+  so its writers are ModeUnit-level (open). Notes `private-reference/t7/a7/notes.md` "Session 97 reads".

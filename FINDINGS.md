@@ -6132,3 +6132,10 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   days (2022-10-14 .. 2023-03-28); under c26a the injury roll never wrote f148 byte 0, so they trained. The game's own
   injury/recovery day boundary is not captured (VM queue row 21). f148 byte 1 still mirrors f149 (written together everywhere;
   possible follow-up).
+- **A7 tracker reads (Track B, scope doc section 4, partial):** the user-club tracker's entries are negotiation objects:
+  `PlayerContract_Construct` 0x140F77E10 and `TeamContract_Construct` 0x140F41420 (RTTI class names `mode::offline::PlayerContract` /
+  `TeamContract`, each with a day hook) **confirmed**. `UserClub_Tracker_AddSlot` 0x140EF4490 stores only the ref in the first free of
+  40 slots (no status; guard `UserClub_Tracker_FindSlot2` 0x140F0C610) **probable**. `UserClub_Tracker_HasPlayerWithStatus` 0x140F02790:
+  three lists; a contract's status is its header dword +4, only 1, 3, 4 considered; kind 0 compares the payload ref, kind 1 also
+  `TeamContract_IncludesPlayer` 0x140F41B40 **probable** (decompile). Status meanings, their writers and the save path still open.
+  Notes `private-reference/t7/a7/notes.md` "Session 96 reads".

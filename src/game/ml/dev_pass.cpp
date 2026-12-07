@@ -300,7 +300,7 @@ void creation_dev_pass(World& w, const MlTables& t, const pes::team::DevTables& 
 void creation_morale(World& w) {
   for (size_t i = 0; i < w.players.size(); ++i) {
     Player& p = w.players[i];
-    const int m = w.dev[i].phase == 0x12 ? 80 : ((p.home_club ^ p.team0) & 0xFFFFC000u) == 0 ? 60 : p.post_draw ? 55 : 40;
+    const int m = w.dev[i].phase == 0x12 ? 80 : ((p.home_club ^ p.team0) & 0xFFFFC000u) == 0 ? 60 : !on_loan(p) ? 55 : 40;
     p.morale = m;
     p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(m) << 18;
   }

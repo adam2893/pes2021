@@ -64,7 +64,7 @@ SquadReport return_expired_loans(std::vector<Player>& players, std::vector<Team>
   SquadReport rep;
   for (size_t i = 0; i < players.size(); ++i) {  // record order
     Player& p = players[i];
-    if (p.post_draw) continue;
+    if (!on_loan(p)) continue;
     ++rep.loaded;
     if (!date_before(p.loan_end, season_start)) continue;
     Team* owner = nullptr;

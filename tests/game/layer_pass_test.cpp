@@ -328,7 +328,7 @@ int main() {
     const ml::World we = platform::load_ml_world(endd);
     size_t moved = 0, hit = 0, extra = 0, missed = 0;
     for (size_t i = 0; i < w4.players.size() && i < we.players.size(); ++i) {
-      const uint32_t before = w0.players[i].f148 & 0x60000, game = we.players[i].f148 & 0x60000, ours = w4.players[i].f148 & 0x60000;
+      const uint32_t before = (w0.players[i].f14a & 6), game = (we.players[i].f14a & 6), ours = (w4.players[i].f14a & 6);
       if (before != game) {
         ++moved;
         if (ours == game) ++hit; else { ++missed; if (missed <= 5) std::printf("check 5: player %zu bits lay %x layend %x ours %x\n", i, before, game, ours); }

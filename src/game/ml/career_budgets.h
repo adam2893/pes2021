@@ -38,7 +38,7 @@ struct CareerClub {
 };
 
 // The squad Finance_InitBudgets (0x141566150, read 2026-11-22) values: the club's roster entries (team +0x14C, count +0x426) whose
-// player is not on loan (+0x14A bit 0 clear: Player::post_draw), then every player in record order who is on loan (+0x14A bit 0)
+// player is not on loan (+0x14A bit 0 clear: !on_loan), then every player in record order who is on loan (+0x14A bit 0)
 // and whose +0x160 owner is the club. Player ids (+0x30), in that order. The World is the setup's (after the loan steps, K3).
 std::vector<uint32_t> budget_squad(const World& w, uint32_t team_handle);
 

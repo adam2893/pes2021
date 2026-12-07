@@ -29,7 +29,7 @@ int main() {
         w.teams[0].roster.push_back(uint32_t(i));
       } else {
         p.team0 = kOther;
-        p.post_draw = false;  // loaned
+        ml::set_loan_flag(p, true);  // loaned
         p.loan_owner = kUser;
         w.teams[1].roster.push_back(uint32_t(i));
       }

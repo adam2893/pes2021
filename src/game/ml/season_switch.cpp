@@ -261,7 +261,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
           q.cls = std::min(7, w.dev[idx].f[0x30]);
           q.user_loan = w.players[idx].loan_owner == ut->handle;
           q.same_region = w.players[idx].f144 == uint32_t(ut->country);
-          q.flag19 = w.players[idx].f148 >> 19 & 1;
+          q.flag19 = w.players[idx].f14a >> 3 & 1;  // +0x148 bit 19 = +0x14A bit 3
           return q;
         };
         std::vector<pes::team::IntakePlayer> youth, retired;

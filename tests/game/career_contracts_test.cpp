@@ -62,23 +62,23 @@ int main() {
     wage += g.wage == x.wage;
     contract += g.contract_year == x.contract_year && g.contract_month == x.contract_month;
     bool ok;
-    if (x.post_draw) {
+    if (!ml::on_loan(x)) {
       ++none;
-      ok = g.post_draw;
+      ok = !ml::on_loan(g);
       none_ok += ok;
     } else if (ml::date_before(x.loan_end, start)) {
       ++returned;
-      ok = g.post_draw && g.team0 == x.loan_owner && g.loan_end == 0;
+      ok = !ml::on_loan(g) && g.team0 == x.loan_owner && g.loan_end == 0;
       returned_ok += ok;
     } else {
       ++kept;
-      ok = !g.post_draw && g.loan_end == x.loan_end && g.loan_owner == x.loan_owner && g.team0 == x.team0;
+      ok = ml::on_loan(g) && g.loan_end == x.loan_end && g.loan_owner == x.loan_owner && g.team0 == x.team0;
       kept_ok += ok;
     }
     if ((!ok || g.wage != x.wage || g.contract_year != x.contract_year || g.contract_month != x.contract_month) && ++shown <= 10)
       std::printf("  player %u: wage %d / %d, contract %d-%d / %d-%d, loan %d end %#x owner %#x team0 %#x / %d %#x %#x %#x\n", x.id30, g.wage,
-                  x.wage, g.contract_year, g.contract_month, x.contract_year, x.contract_month, int(!g.post_draw), g.loan_end, g.loan_owner,
-                  g.team0, int(!x.post_draw), x.loan_end, x.loan_owner, x.team0);
+                  x.wage, g.contract_year, g.contract_month, x.contract_year, x.contract_month, int(ml::on_loan(g)), g.loan_end, g.loan_owner,
+                  g.team0, int(ml::on_loan(x)), x.loan_end, x.loan_owner, x.team0);
   }
   const size_t n = w.players.size();
   std::printf("record order %zu of %zu; wage %zu; contract %zu\n", order, n, wage, contract);

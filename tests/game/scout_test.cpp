@@ -57,7 +57,7 @@ int main() {
   const size_t changed = scout::mark_listed_players(w, t);
   size_t bad = 0, want_changed = 0;
   for (size_t i = 0; i < w.players.size(); ++i) {
-    if (in.players[i].f148 != out.players[i].f148) ++want_changed;
+    if (in.players[i].f148 != out.players[i].f148 || in.players[i].f14a != out.players[i].f14a) ++want_changed;  // listing bits: f14a (C26a)
     if (w.players[i].f148 != out.players[i].f148 || w.players[i].f14a != out.players[i].f14a) {
       if (bad < 10) std::printf("player %zu: +0x148 %08x, game %08x (entry %08x)\n", i, w.players[i].f148, out.players[i].f148, in.players[i].f148);
       ++bad;

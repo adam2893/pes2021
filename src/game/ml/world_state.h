@@ -27,7 +27,7 @@ namespace world_state {
 // the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
-static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new field in put(Player) and update this size");
+static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
 // B10b: Match::result / has_result (the per-match result record) are loaded record data with no host writer yet, deliberately not serialised.
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
@@ -59,7 +59,7 @@ inline uint64_t fnv(const std::string& s) {
 // put_home_club. The packed word, the club slot and the home club are separate components so a fix of one shows up alone.
 inline void put(Writer& w, const pes::ml::Player& p) {
   w.i(p.age); w.i(p.cond); w.i(p.stamina); w.i(p.days_out); w.i(p.field27); w.i(p.field28); w.i(p.injury_res); w.i(p.gk); w.i(p.morale);
-  w.i(p.post_draw); w.i(p.last_played); w.i(p.wage); w.i(p.contract_year); w.i(p.contract_month); w.i(p.f13c);
+  w.i(p.last_played); w.i(p.wage); w.i(p.contract_year); w.i(p.contract_month); w.i(p.f13c);
   w.i(p.age_adj); w.i(p.growth); w.i(p.f149); w.i(p.f14a); w.i(p.loan_end); w.i(p.loan_owner); w.i(p.club164); w.i(p.f144); w.i(p.f148);
 }
 inline void put_13c(Writer& w, const pes::ml::Player& p) { w.i(p.w13c); }

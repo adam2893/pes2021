@@ -86,7 +86,7 @@ size_t creation_training(World& w, const pes::team::SeasonDevTables& season_dev,
   if (!user) return 0;
   std::vector<uint32_t> order(user->roster);
   for (uint32_t i = 0; i < w.players.size(); ++i)
-    if (w.players[i].id30 != 0 && !w.players[i].post_draw && w.players[i].loan_owner == user->handle) order.push_back(i);
+    if (w.players[i].id30 != 0 && on_loan(w.players[i]) && w.players[i].loan_owner == user->handle) order.push_back(i);
   for (uint32_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
     if (w.players[i].id30 != 0 && w.dev[i].state == 3) order.push_back(i);
   constexpr size_t kEntries = 0x52;

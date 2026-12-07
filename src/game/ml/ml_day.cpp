@@ -164,7 +164,7 @@ pes::match::SimTeam sim_team(const World& w, const Team& t) {
     sp.cond = w.players[idx].cond;
     sp.stamina = w.players[idx].stamina;
     sp.available = w.players[idx].days_out == 0;
-    sp.post_draw = w.players[idx].post_draw;
+    sp.post_draw = !on_loan(w.players[idx]);
     // age from Player::age (the record bits field 0x2D reads; the regen resets keep it, not dev.f[0x2D])
     const auto& f = w.dev[idx].f;
     sp.captain_score = pes::match::captain_score(w.players[idx].age, f[0x27], f[0x30], f[0x5C], f[0x5E]);

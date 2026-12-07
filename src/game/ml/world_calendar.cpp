@@ -33,7 +33,7 @@ std::vector<PlayerEventCandidate> player_event_candidates(const World& w) {
   for (size_t i = 0; ut && i < w.players.size() && i < w.dev.size(); ++i) {
     const Player& p = w.players[i];
     const auto& d = w.dev[i];
-    if (!(p.team0 == ut->handle || d.state == 3) || !p.post_draw || (p.w13c & 0x30) || (p.w13c >> 26 & 1) || p.age >= 45) continue;
+    if (!(p.team0 == ut->handle || d.state == 3) || on_loan(p) || (p.w13c & 0x30) || (p.w13c >> 26 & 1) || p.age >= 45) continue;
     const auto m = w.squad_meter.find(uint32_t(i));
     static constexpr int kLen[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};  // contract days are the month's last day (all 16913 contracts of probe 49)
     const uint32_t end = p.contract_year > 0 && p.contract_month >= 1 && p.contract_month <= 12 ? make_date(p.contract_year, p.contract_month, kLen[p.contract_month - 1]) : 0;

@@ -5997,6 +5997,28 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   No capture reaches the list, the pick or a progress below 40 (they need a user-chosen kind or a style change).
 - **Gates:** stage 1 (u9s1) against C25 and c25off: ctest 131/131, metrics, log, steps SAME (standard and idle); state differs only in
   `training` (+`all`) at all 20 stages: hash coverage of the new fields, no behaviour change. Stage 2 (u9s2, u9s2off) against stage 1:
-  SAME on every gate. Pending: user approval to refresh the C25 / c25off state files (hash only) and merge.
+  SAME on every gate. Approved and merged 2026-12-07 (next entry).
 - **Shortcut kept:** the call stays where the placeholder was, outside DailyStep's august_start gate.
+
+## 2026-12-07 (session 94): U9 merged; C25 / c25off state-hash references refreshed (schema revision, not a new baseline; Track C)
+
+- **User decision (2026-12-07):** U9 approved; merge `u9-stage1` (master baaccba). No C26: the change is a state-schema revision (three
+  World fields entering the `training` hash component) with no observed behavioural change. The C25 / c25off state references
+  (`state5{,i}_c25{,off}.tsv`) were replaced by the u9s1 / u9s1off runs; the pre-U9 files are kept as `*_preu9.tsv`; metrics, logs and
+  step traces of C25 / c25off are untouched (provenance: private-reference/remediation/REFERENCE_PROVENANCE.md).
+- **Save v12 (host format, `world_save.{h,cpp}`):** `World::TrainingEntry` gains `style` (+0x158, target playing-style key),
+  `style_progress` (+0x15C, progress while the entry has a kind) and `style_progress0` (+0x160, progress with kind 0), int32 each.
+  Initialisation: 0 when an entry is cleared or created empty; `training_init` (SetKindWeights) sets style = PlayerDev_StyleKey and
+  style_progress = 0x28 when that key is non-zero, else 0 (covers creation, youth picks, regeneration re-init and career creation);
+  the EditData loader reads the three dwords for existing entries. Persistence: written by both save kinds (career and session) and
+  in the state hash. Compatibility: older versions (<= 11) are refused, not converted (format policy unchanged; migration stays a
+  playable-ML obligation).
+- **Gates after merge (u9merge vs c25, u9mergeoff vs c25off with PES_AUDIT_SCOUT=off):** build 0; ctest 131/131 passed, 0 failed,
+  0 skipped (audit_five_seasons runs as the gates' audit); standard and idle audits: METRICS, LOG, STATE, STEPS SAME. Names 1,487 cited,
+  0 gaps.
+- **U9 status: implemented with residuals, not exact and not runtime-verified as a whole.** Tracked: (1) progress accumulation below
+  40 (draws taken, progress unchanged); (2) its inputs, entry bytes +8..+0x15 and the match-minute rows; (3) the Notify history append;
+  (4) no runtime check of the eligible-player list, the Below(n) selection draw and the playing-style change (no capture reaches them);
+  (5) 8 of probe 81 leg B's 30 DailyStep spans are weekly young-roll days whose draws are not attributed one by one (only the 22
+  single-step spans corroborate the one-draw path); (6) the august_start scheduling shortcut (the call sits outside DailyStep's gate).
 

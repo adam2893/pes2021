@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94, U9 merged). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -24,14 +24,17 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   S2 (architecture and quality audit), UI, ME (plan section 38; `docs/ml-career-lifecycle-plan.md`). Triage `docs/s1b-triage-2026-11-29.md`.
 - **Baseline: C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
   4,233/4,233 Windows captured kinds; FINDINGS "session 93", `private-reference/b10b/evidence_s93.md`). The idle audit scouts with probe
-  92's block as a fixture (C24 decision).
+  92's block as a fixture (C24 decision). 2026-12-07: C25 / c25off state references refreshed for the U9 schema revision (three
+  training-entry fields in the `training` hash; no behaviour change, no C26; pre-U9 files `*_preu9.tsv`,
+  `private-reference/remediation/REFERENCE_PROVENANCE.md`).
 - **References:** `c25off` = C25 code with scouting off (PES_AUDIT_SCOUT=off; use it for a scouting-off regression gate). Historical,
   kept, not gate targets for current code: c24 (scouting on, before the kind), c23 (scouting off, before the kind), c18 and older
   (FINDINGS "baseline Cnn" entries). Their idle audits differ from current code by design.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
   (-O2 -g, asserts on, ccache), baseline c25. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
-- **Last verification (master 8f033a4, 2026-12-06):** `rebuild_names.sh` 0 gaps (1,482 cited); full ctest 131/131 (section 8); gates s93master = C25 on every gate (standard and idle: METRICS, LOG, STATE, STEPS SAME).
+- **Last verification (master baaccba, 2026-12-07):** `rebuild_names.sh` 0 gaps (1,487 cited); gates u9merge vs c25 and u9mergeoff vs
+  c25off: ctest 131/131 each, standard and idle METRICS, LOG, STATE, STEPS SAME (section 8).
 - **Tracked known failures:** none (`split_stage_e2e` passes since C16; no test carries the `known_failure` label).
 - **Rules of thumb:** never build in `build-opt` while gates run there; run `src/tools/rebuild_names.sh` before gates when FINDINGS or
   seeds changed, and after a checkout or merge that touches seed files (a stale db fails `names_cover_findings`); the post-commit hook
@@ -44,31 +47,33 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
-1. **U9 / B10b: done on branch `u9-stage1`, awaiting approval** (FINDINGS "session 93: U9"): stage 1 (entry +0x158/+0x15C/+0x160,
-   save v12, hash) and stage 2 (`ml::training_points_roll`, DailyPointsRoll) committed separately. Gates: stage 1 vs C25/c25off differs
-   only in the `training` state hash (hash coverage); stage 2 vs stage 1 SAME everywhere. **Waiting on the user:** refresh the C25 and
-   c25off state files from u9s1 / u9s1off (keep the old ones), then merge `u9-stage1` and push master. Residuals: progress below 40
-   (entry bytes +8..+0x15, match minutes) and the Notify history append unsupported; the august_start gate shortcut.
-2. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted):** open A3 (late July), A7 (user branches), A8; the club
-   lists after a load are a shortcut (not verified); January permanent deals 219 vs 244. Assessment
+1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted): re-establish residuals on C25 first** (runs
+   `private-reference/t7/rebase_c25.sh`: agents-on audit, January from 19 Dec and 1 Jan, late July; compare with s88/s89a6), then
+   classify resolved / implementation gaps / VM-blocked and continue the approved plan. Previously open: A3 late July (63 vs 113 free),
+   A7 (user branches), A8; the club lists after a load are a shortcut (not verified); January permanent deals 219 vs 244. Assessment
    `docs/t7-promotion-assessment-2026-12-05.md` (verdict not ready); plan `private-reference/t7/plan_t7d.md`. Promotion needs a gate diff
    and user approval.
-3. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** the season start writer at a switch, the gate date
+2. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** the season start writer at a switch, the gate date
    branch, +0x17B5788 high bits, career-load scout initialisation, user-club negotiations/offers (A7). Uncaptured Step cases: grades 7/8,
    a preference rejection, a kept tier-1 player, the R shuffle with n > 1. Notes `private-reference/b3/notes.md`.
-4. **B7a residuals:** about 95 objective classes static-only (no capture activity); pending rename check of
+3. **B7a residuals:** about 95 objective classes static-only (no capture activity); pending rename check of
    `OwnerObjective_NextMatch_GetRegulationKind` 0x140ED6CE0 (returns a regulation id, not a kind; behaviour already correct).
-5. **B10 residuals:** D2b gates 1, 2, 18-21 unsupported (tracked, `private-reference/b10/notes.md`; assess before playable ML); OPEN-1
-   tie order deferred (user accepted); mid-season joiners; the match term (needs ME's result record).
-6. **S1d:** the event-0x19 keep purge (needs ML_DayDriver's r13d and cStack_7c7) and message 0x1B's own free are outstanding; do not
+4. **B10 residuals:** D2b gates 1, 2, 18-21 unsupported (tracked, `private-reference/b10/notes.md`; assess before playable ML); OPEN-1
+   tie order deferred (user accepted); mid-season joiners; the match term (needs ME's result record). U9 (DailyPointsRoll, merged
+   2026-12-07) residuals, see section 3.
+5. **S1d:** the event-0x19 keep purge (needs ML_DayDriver's r13d and cStack_7c7) and message 0x1B's own free are outstanding; do not
    infer them (`private-reference/s1d/notes.md`).
-7. **B5:** reg 131 refill (L); C2 (European play-off held clubs) deferred to VM queue row 15.
-8. **VM captures:** rows not staged in `docs/vm-capture-queue.md` (3, 5, 7, 8, 10, 11, 14-18). The user is at the VM when needed;
+6. **B5:** reg 131 refill (L); C2 (European play-off held clubs) deferred to VM queue row 15.
+7. **VM captures:** rows not staged in `docs/vm-capture-queue.md` (3, 5, 7, 8, 10, 11, 14-18). The user is at the VM when needed;
    probes via `src/tools/vm.sh` (Unraid VM), restore saves after each probe.
 
 ## 3. Outstanding limitations of recent work (keep explicit)
 
-- B10b kind (C25): +0x158 / +0x15C not modelled; DefaultKind's 30 (record missing) not modelled (unreachable behind KindGate);
+- U9 (merged 2026-12-07, implemented with residuals; not exact, not runtime-verified as a whole): progress accumulation below 40
+  (draws taken, progress unchanged); its inputs, entry bytes +8..+0x15 and match minutes; the Notify history append; no runtime check
+  of the eligible-player list, the Below(n) selection draw and the style change; 8 of probe 81 leg B's 30 DailyStep spans (weekly
+  young-roll days) not attributed draw by draw; the august_start scheduling shortcut (`ml_day.cpp` step 3, `shortcut:` comment).
+- B10b kind (C25): DefaultKind's 30 (record missing) not modelled (unreachable behind KindGate);
   user-selected kinds >= 0x16 have no capture coverage (the game resets the kind wherever InitTraining runs; the port does the same,
   only there); PS4 eboot patch identity unresolved (game-version string 1.00.00; user: v1.08 or v1.03); no Windows static reading of
   DefaultKind / DefaultKindHelper (relocated bodies, not allowlisted).
@@ -91,11 +96,15 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
-- Not in the World yet: the Agent club plans, the national-team job (+0x1798AB4), user training entry fields other than those in
-  `World::TrainingEntry` (+0x158, +0x15C are next), the record word at +0x1676324 + 0x186A4 and the second table at +0x72B24.
+- Save v12 (2026-12-07, U9): `TrainingEntry::style` (+0x158), `style_progress` (+0x15C), `style_progress0` (+0x160), int32. Initialised
+  0 on clear/creation; `training_init` sets style = StyleKey, style_progress = 0x28 when StyleKey != 0; the loader reads existing
+  entries; both save kinds carry them; hashed in `training`. Versions <= 11 are refused (no migration). FINDINGS "session 94".
+- Not in the World yet: the Agent club plans, the national-team job (+0x1798AB4), user training entry bytes +8..+0x15, the record word at +0x1676324 + 0x186A4 and the second table at +0x72B24.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-07: U9 approved and merged; C25 / c25off state references refreshed (schema revision, no C26); U9 tracked as implemented
+  with residuals; T7 residuals to be re-established on C25 before further T7 changes; no T7 promotion or host default change.
 - 2026-12-06: C25 accepted; C24 / C23 historical; host `scout_day` default stays off; T7 not promoted; no new tooling investigation.
 - 2026-12-06: IDA default reader, Ghidra for automation; PS4 namespace rules (CLAUDE.md "Decompilers").
 - 2026-12-04 review: shared match-result record (Match::result); T7 no fitting (keep process 12's 65 floor); S1d engine vs UI split.
@@ -107,12 +116,13 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   probes; kill them before a restore.
 - Untracked third-party mod folders in the main tree are never committed. Agent worktrees under `.claude/worktrees/` are older and
   clean; `rebuild_names.sh` step 4 (Ghidra) fails in a worktree (run steps 1-3 plus `check_names.py` there, the full script after merging).
-- Branch `s93-b10b-kind` is merged (kept on the remote). `private-reference/` is its own repo, backed up nightly to Gitea.
+- Branches `s93-b10b-kind` and `u9-stage1` are merged (kept on the remote). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Session 93 clean verification
+## 8. Last clean verification (session 94)
 
-- 2026-12-06, master 8f033a4: `rebuild_names.sh` exit 0, check_names 1,482 cited / 0 gaps; build ok; full ctest (without
-  `audit_five_seasons`, no known-failure label in use) **131/131 passed**, 0 failed, 0 skipped (334 s;
-  `private-reference/remediation/ctest_s93clean.txt`).
+- 2026-12-07, master baaccba (U9 merged): `rebuild_names.sh` exit 0, check_names 1,487 cited / 0 gaps; gates u9merge (vs c25) and
+  u9mergeoff (vs c25off, PES_AUDIT_SCOUT=off): build ok; ctest 131/131 passed, 0 failed, 0 skipped each; standard and idle audits
+  METRICS, LOG, STATE, STEPS SAME (`private-reference/remediation/gates_u9merge{,off}.out`). Earlier: master 8f033a4 ctest 131/131
+  (`ctest_s93clean.txt`).
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

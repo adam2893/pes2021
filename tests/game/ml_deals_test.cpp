@@ -205,7 +205,8 @@ int main() {
       SwitchReport rep = run_season_switch_pre(v, tab, r3);
       g_remove_observer = nullptr;
       std::vector<uint8_t> departed(v.players.size(), 0);
-      for (const auto& [idx, club] : rep.departed) { departed[idx] = 1; CHECK(club == c0[idx], "departure %u recorded at club %d, was at %d", idx, club, c0[idx]); }
+      size_t club_departures = 0;  // the game's departure set below is its club players; flagged records at no club are freed too (session 94)
+      for (const auto& [idx, club] : rep.departed) { departed[idx] = c0[idx] >= 0; club_departures += c0[idx] >= 0; CHECK(club == c0[idx], "departure %u recorded at club %d, was at %d", idx, club, c0[idx]); }
       size_t missing = 0, still_rostered = 0;
       for (size_t i = 0; i < v.players.size(); ++i) {
         missing += flagged[i] && !departed[i];
@@ -224,8 +225,8 @@ int main() {
         else if (first_deal < 0) first_deal = long(k);
       }
       std::printf("switch 2022 (probe 47 dumps 11, 12): %zu game departures, %zu departed, removals %zu (returns up to %ld, departures %ld to %ld, first deal %ld)\n",
-                  want, rep.departed.size(), order.size(), last_return, first_departure, last_departure, first_deal);
-      if (missing || rep.departed.size() != want) {  // diagnostic: the records on which the departure set and the flag rule disagree, with the game's next dump
+                  want, club_departures, order.size(), last_return, first_departure, last_departure, first_deal);
+      if (missing || club_departures != want) {  // diagnostic: the records on which the departure set and the flag rule disagree, with the game's next dump
         for (size_t i = 0, shown = 0; i < v.players.size() && shown < 12; ++i)
           if (flagged[i] != departed[i]) {
             ++shown;
@@ -235,7 +236,7 @@ int main() {
                         gc, raw12.empty() ? 0u : g.players[i].w13c);
           }
       }
-      CHECK(want > 500 && missing == 0 && rep.departed.size() == want,"departures: %zu of %zu flagged, %zu missing", rep.departed.size(), want, missing);
+      CHECK(want > 500 && missing == 0 && club_departures == want,"departures: %zu of %zu flagged, %zu missing", club_departures, want, missing);
       CHECK(still_rostered == 0, "%zu departed players are in a club squad after the deals", still_rostered);
       if (last_return >= first_departure && last_return >= 0) {  // diagnostic: the late removal counted as a loan return
         const uint32_t i = order[size_t(last_return)];

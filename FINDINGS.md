@@ -6049,3 +6049,14 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
 - **Gates (option off):** s94fix vs C25 and s94fixoff vs c25off: ctest 131/131, METRICS, LOG, STATE, STEPS SAME (standard and idle).
 - **Open, related:** the age-20 youth-list records (state 3) that the same function posts for are still freed only after the build
   (the test's condition for them is probable, code not read); T7 stays off and unpromoted.
+
+## 2026-12-07 (session 94): T7 follow-ups (Track C)
+
+- **Unconditional club-less retiree release is not neutral with the agents off.** Branch `s94-release-uncond` frees flagged club-less
+  records in both modes (OnPlayerLeaves is game behaviour in both). Gates against C25 and c25off: ctest 131/131, but standard and idle
+  audits diverge: first in the 2021 build (state `players` hash; wage statistics, e.g. season 1 club wage bill mean 150,350.70 vs
+  150,360.55, season 2 minimum wage 132 vs 142), draw sequence equal until STEP 716 (2024-09-12). So it changes C25 deterministically
+  through the freed records' fields before shifting draws. Kept unmerged: a baseline change needing evidence and user approval.
+  Master keeps the agents-on-only form.
+- `pes_host --ml-days`: `PES_ML_SEED=<n>` research seed override (default unchanged) for the A3 reconstruction spread.
+- FL27 fixture (A8) started: private-reference/fl27/README.md (database inventory, effective files and hashes, capacities, construct).

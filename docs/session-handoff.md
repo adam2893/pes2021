@@ -50,8 +50,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted):** residuals re-established on C25 (2026-12-07,
    assessment section 6: every agents-on run byte-identical to sessions 88-89). Late July fixed (section 7, FINDINGS session 94: flagged
    club-less records freed at the switch; 127 vs 113 free over 18-26 July, was 63). Criteria A1-A8 approved 2026-12-07 (assessment
-   rewritten, status table section 2). In progress (session 94): 10-seed spread and agents-on idle audit (`private-reference/t7/seeds/`);
-   A7 static read and scope document (stop for review); FL27 fixture (`private-reference/fl27/README.md`: database copied, all tables
+   rewritten, status table section 2). Done (session 94): 10-seed spread (game inside our 90-115), agents-on idle audit (no new
+   invariant category). Next: A7 static read, the user-club tracker component and the offer lifecycle (`private-reference/t7/a7/notes.md`),
+   then the scope document (stop for review); FL27 fixture (`private-reference/fl27/README.md`: database copied, all tables
    parse, fits v1.01.00 capacities, construct valid; open: start state for the five-season run, vanilla-assumption audit, stop for
    review before substantial loader changes). Branch `s94-release-uncond` (unconditional release) is NOT neutral with agents off
    (FINDINGS "T7 follow-ups"): unmerged, needs approval. VM-blocked: club lists after a load, 1 January order, January process 10 tries. User decision pending on the

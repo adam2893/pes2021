@@ -6060,3 +6060,11 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   Master keeps the agents-on-only form.
 - `pes_host --ml-days`: `PES_ML_SEED=<n>` research seed override (default unchanged) for the A3 reconstruction spread.
 - FL27 fixture (A8) started: private-reference/fl27/README.md (database inventory, effective files and hashes, capacities, construct).
+- **A3 reconstruction spread (10 seeds, late July from edit69_180):** free signings 18-26 July 90-115 (mean 104.6, sd 9.2; the default
+  seed's 127 is above all ten), loans 66-90, permanent 179-205; 27 July club-less under 18 257-285. The game's single run (113; 293)
+  lies inside our spread. This is reconstruction variability only, not the game's (private-reference/t7/seeds/).
+- **A4 agents-on idle audit:** exit 0; invariant categories equal the agents-off C25 idle baseline (the idle user club below 11 / 18
+  from 2023-10-03, its short sides); no new category. The agents never trade with the user club (A7), so it is not replenished.
+- **A7 static read started** (private-reference/t7/a7/notes.md): ComAgent_ContractLength 0x140F2BB30's user rule read (+1 year after
+  event 8 for a user-held player or a user counter-party; no extra draw); ComAgent_Offer_Check 0x140F2C750's ML user branch reads the
+  user-club tracker objects (not in the World). Scope incomplete: the tracker component and the offer lifecycle are next.

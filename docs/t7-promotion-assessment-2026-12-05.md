@@ -5,8 +5,8 @@ become the default in place of the behaviour model? Policy: guide 18.5, dimensio
 behavioural equivalence), amendments 1-4. Promotion changes the baseline: the current development baseline is **C25** (agents off),
 with **c25off** its scouting-off reference; both must stay byte-identical with the agents off until promotion is approved.
 
-**Verdict: not ready.** Criteria approved by the user on 2026-12-07 (section 1). Passing: A4 (CPU audit), A5, A6 (index). Open: A2
-(probe 73 behavioural only, capture dependency), A3 (seeds pending), A4 idle audit, A6 club lists, A7 (user club: required for playable
+**Verdict: not ready.** Criteria approved by the user on 2026-12-07 (section 1). Passing: A4 (CPU and idle, no new category), A5, A6 (index). Open: A2
+(probe 73 behavioural only, capture dependency), A3 (provisional: our seed spread covers the game's single run), A6 club lists, A7 (user club: required for playable
 ML), A8 (FL27 fixture). Promotion needs the final agents-on gate comparison, a recommendation and user approval.
 
 The previous version (session-88 proposal, evidence table, residual classification, sections 6-7 of 2026-12-07) is in git history:
@@ -52,8 +52,8 @@ default or setting a new baseline.
 |---|---|---|---|
 | A1 | partial | Processes 1-24 ported; process 23 partial (302/413 SC lines, session 87); flagged club-less release (session 94) | User branches (A7); YouthPath refused-offer path; Retirement_PostPlayerLeaves countdown; FUN_140F5D270 default entry; the age-20 youth-list records' pre-build release (test condition probable, code not read) |
 | A2 | probe 69 exact; probe 73 behavioural | layer_pass_test check 6: 29/29 deals equal edit69_181; probe 73 seeded per pass: same clubs and processes, accepted 45/47/51/44/45/38/36/39 vs 45/41/46/49/46/38/36/40 | Probe 73 generator state not captured (VM) |
-| A3 | provisional, seeds pending | Late July from edit69_180, 18-26 July: free 127 vs 113 (was 63); 27 July club-less under 18 279 vs 293; 15-19 bands 102/109/78 vs 106/120/78. January from 19 Dec: free/loan/perm 75/202/219 vs 72/205/244 | 10-seed spread; independent game runs (VM); January permanent deals (bounded, only with a concrete lead) |
-| A4 | CPU audit passing; idle pending | audit5_ag_s94fix exit 0; only owner_field_not_current_club above start (pre-existing, stale by design) | Agents-on idle audit |
+| A3 | provisional (reconstruction spread measured; no independent game runs) | Late July from edit69_180, 18-26 July, 10 seeds (`private-reference/t7/seeds/`): free 90-115 (mean 104.6, median 106, sd 9.2; default seed 127, above all ten), loan 66-90 (80.5), perm 179-205 (187.7); 27 July club-less under 18 257-285 (276.3); 15-19 bands <60 / 60-64 / >=65 means 107.5 / 107.8 / 71.2. Game (one run): free 113, under 18 293, bands 106 / 120 / 78. The spread is ours, not the game's variability. January from 19 Dec: free/loan/perm 75/202/219 vs 72/205/244 | Independent game runs (VM, consolidated with the T7 captures); January permanent deals (bounded, only with a concrete lead) |
+| A4 | passing (no new category) | CPU: audit5_ag_s94fix exit 0, only owner_field_not_current_club (pre-existing). Idle (`t7/audit5i_ag_s94.log`): exit 0; club_roster_below_11/18 (1 club, the idle user club, from 2023-10-03) and played sides below 11 (9; agents-off C25 idle: 13): the same categories as the C25 idle baseline (pre-existing idle-user obligation). No A7 issue is raised in the idle run (the agents skip the user club) | The idle user club is never replenished: an A7 consequence |
 | A5 | passing | agents_snapshot_test (January and July splits byte-identical); "agents" hash component | Extend with A7 state |
 | A6 | index passing; club lists open | probe 89: index built at every career load; ours at load (ml::career_loaded) | Club-list lifecycle after a load (shortcut kept; VM) |
 | A7 | open (skip-and-report) | Issues: FUN_140F2C750's user branch, ContractLength's user rule (event 8), MLTransfer_PostUserMove | Scope document (next) |

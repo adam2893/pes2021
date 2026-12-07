@@ -22,24 +22,23 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S1e (career lifecycle),
   S2 (architecture and quality audit), UI, ME (plan section 38; `docs/ml-career-lifecycle-plan.md`). Triage `docs/s1b-triage-2026-11-29.md`.
-- **Baseline: C26do** (user approval 2026-12-07, session 96): C26a plus days out held once (`docs/c26-days-out-2026-12-07.md`),
-  plus the f149 single store (representation only; state refs refreshed). Save v15; versions <= 14 refused. References c26do /
-  c26dooff (gates.sh default; `REFERENCE_PROVENANCE.md`). C26a (loan bit in f14a, `docs/c26a-loan-bit-2026-12-07.md`) and C25 below are
-  historical.
+- **Baseline: C26b** (user approval end of session 96, promoted session 97, master 815ae00): C26do (days out held once, f149 single
+  store) plus the complete leave operation (`docs/c26b-leave-operation-2026-12-07.md`). Save v15; versions <= 14 refused. References
+  c26b / c26boff (gates.sh default; `REFERENCE_PROVENANCE.md`). C26do (`docs/c26-days-out-2026-12-07.md`), C26a (loan bit in f14a,
+  `docs/c26a-loan-bit-2026-12-07.md`) and C25 below are historical.
 - **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
   4,233/4,233 Windows captured kinds; FINDINGS "session 93", `private-reference/b10b/evidence_s93.md`). The idle audit scouts with probe
   92's block as a fixture (C24 decision). 2026-12-07: C25 / c25off state references refreshed for the U9 schema revision (three
   training-entry fields in the `training` hash; no behaviour change, no C26; pre-U9 files `*_preu9.tsv`,
   `private-reference/remediation/REFERENCE_PROVENANCE.md`).
-- **References:** `c26dooff` = C26do code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
-  for current code: c26a / c26aoff, c25 / c25off, c24 (scouting on, before the kind), c23 (scouting off, before the kind), c18 and older
+- **References:** `c26boff` = C26b code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
+  for current code: c26do / c26dooff, c26a / c26aoff, c25 / c25off, c24 (scouting on, before the kind), c23 (scouting off, before the kind), c18 and older
   (FINDINGS "baseline Cnn" entries). Their idle audits differ from current code by design.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
-  (-O2 -g, asserts on, ccache), baseline c26do. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
+  (-O2 -g, asserts on, ccache), baseline c26b. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
-- **Last verification (2026-12-07 session 96, gates s96m1/s96m2 vs c26a and s96m1off/s96m2off vs c26aoff, master 317037b):** ctest
-  131/131 each, standard and idle METRICS, LOG, STATE, STEPS SAME (section 8). Earlier: s94fix vs c25 (6aa2261). Later master commits (550f23a research seed switch, docs) change no
-  gated behaviour; check_names 1,487 cited / 0 gaps at 4f5d0db.
+- **Last verification (2026-12-07 session 97, post-merge gates s97pm vs c26b and s97pmoff vs c26boff, master 815ae00):** ctest
+  133/133 each (0 skipped), standard and idle METRICS, LOG, STATE, STEPS SAME (section 8); check_names 1,492 cited / 0 gaps.
 - **Tracked known failures:** none (`split_stage_e2e` passes since C16; no test carries the `known_failure` label).
 - **Rules of thumb:** never build in `build-opt` while gates run there; run `src/tools/rebuild_names.sh` before gates when FINDINGS or
   seeds changed, and after a checkout or merge that touches seed files (a stale db fails `names_cover_findings`); the post-commit hook
@@ -53,7 +52,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 2. Work queue (in order)
 
 0. **Session 97 start: user decisions of 2026-12-07 (end of session 96), in this order.**
-   1. **C26b approved for promotion** (subject to the reproduction run). Run gates twice more: tag s97rep vs c26b candidates
+   1. **DONE (session 97).** C26b promoted: reproduction s97rep / s97repoff all SAME, merged 815ae00, post-merge s97pm / s97pmoff all
+      SAME, FINDINGS "session 97", T7 assessment baseline line updated. Original instruction kept for reference:
+      **C26b approved for promotion** (subject to the reproduction run). Run gates twice more: tag s97rep vs c26b candidates
       (first copy the s96c26b / s96c26boff files to c26b / c26boff refs, add `c26boff` to the scouting-off case in gates.sh) on the
       `c26b-leave` worktree build; every comparison must be SAME. Then: gates.sh default c26b; REFERENCE_PROVENANCE entry (c26do /
       c26dooff and older stay historical); merge `origin/c26b-leave` (575847b; clean against master); push by hand and verify with
@@ -63,7 +64,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       Wording: retirement decisions are **exact on the probe 47 switch** (815/815, end state, both modes; rule from the executable),
       supported indirectly at 2021 (20 left as free = probe 42); not "exact" in general. Youth placement and generator state remain
       unverified (rule, not RNG state).
-   2. **Track explicitly** (residuals of C26b, in section 3): FUN_140F17080 and the state-3 overage youth departure (read as part of T7
+   2. **DONE (tracked in section 3 and FINDINGS "session 97").** **Track explicitly** (residuals of C26b, in section 3): FUN_140F17080 and the state-3 overage youth departure (read as part of T7
       A1); dword +0x158 and +0x140 bits 30-31 (semantics and consumers first; do not add fields only to mirror the record layout); an
       independent check of the winter club-less release (VM queue candidate).
    3. **T7 rebase on C26b:** re-run the agents-on standard and idle audits, the transfer-window metrics and the A3 multi-seed spread
@@ -171,7 +172,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 3. Outstanding limitations of recent work (keep explicit)
 
-- C26b (approved 2026-12-07, promotion pending at session 97 start): the state-3 overage youth leave (FUN_140F17080) is not ported (those
+- C26b (promoted 2026-12-07, session 97; residuals, each tracked): the state-3 overage youth leave (FUN_140F17080) is not ported (those
   records retire by the age rule); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
   IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
   47 switch only; placement draws are the game's rule, not verified generator state.
@@ -204,8 +205,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
-- Save v13 (C26a, master): Player::post_draw removed, f148 without byte 2; versions <= 12 refused. Proposed v14 (branch c26-daysout):
-  f148 without byte 0 (days out in Player::days_out only).
+- Save v15 (master, C26b unchanged): v13 (C26a) Player::post_draw removed, f148 without byte 2; v14 (C26do) f148 without byte 0 (days out
+  in Player::days_out only); v15 (f149) f148 keeps only byte 3. Versions <= 14 refused.
 - Save v12 (2026-12-07, U9): `TrainingEntry::style` (+0x158), `style_progress` (+0x15C), `style_progress0` (+0x160), int32. Initialised
   0 on clear/creation; `training_init` sets style = StyleKey, style_progress = 0x28 when StyleKey != 0; the loader reads existing
   entries; both save kinds carry them; hashed in `training`. Versions <= 11 are refused (no migration). FINDINGS "session 94".
@@ -237,7 +238,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 96)
+## 8. Last clean verification (session 97)
+
+- 2026-12-07 session 97: C26b reproduction on branch 575847b, s97rep / s97repoff vs c26b / c26boff: ctest 133/133 (pesemu_relocated
+  skipped, worktree), all SAME. Post-merge on master 815ae00, s97pm / s97pmoff: ctest 133/133, 0 skipped, all SAME
+  (`private-reference/remediation/s97*.out`).
 
 - 2026-12-07 session 96 (later): master 4020d7b post-merge gates s96pm / s96pmoff vs c26do / c26dooff: ctest 132/132 each, all SAME.
   f149 (merged 04af897): gates s96f149{,off}: only the players state component differs (refs refreshed). Master after 04af897 changes

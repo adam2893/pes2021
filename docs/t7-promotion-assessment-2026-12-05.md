@@ -2,8 +2,8 @@
 
 Question: can `MlOptions::agent_transfers` (the ported CPU agents: ComAgent club and layer passes, offer checks, deal execution)
 become the default in place of the behaviour model? Policy: guide 18.5, dimension D (background CPU transfers may end at validated
-behavioural equivalence), amendments 1-4. Promotion changes the baseline: the current development baseline is **C26a** (agents off; was C25 until 2026-12-07),
-with **c26aoff** its scouting-off reference; both must stay byte-identical with the agents off until promotion is approved.
+behavioural equivalence), amendments 1-4. Promotion changes the baseline: the current development baseline is **C26b** (agents off; C25, then C26a and C26do,
+until 2026-12-07; C26b promoted session 97), with **c26boff** its scouting-off reference; both must stay byte-identical with the agents off until promotion is approved.
 
 **Verdict: not ready.** Criteria approved by the user on 2026-12-07 (section 1). Passing: A4 (CPU and idle, no new category), A5, A6 (index). Open: A2
 (probe 73 behavioural only, capture dependency), A3 (provisional: our seed spread covers the game's single run), A6 club lists, A7 (user club: required for playable

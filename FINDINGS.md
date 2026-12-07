@@ -6146,3 +6146,17 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
 - **f149 held once** (representation only, merged 04af897, save v15): Player::f149 is the only store of +0x149; f148 keeps byte 3.
   Gates vs c26do / c26dooff: only the `players` state component (f148 is hashed) and `all` differ; c26do state refs refreshed
   (`REFERENCE_PROVENANCE.md`).
+
+## 2026-12-07 (session 97): C26b promoted (Track C)
+
+- **C26b promoted** (user approval end of session 96): the complete leave operation (`docs/c26b-leave-operation-2026-12-07.md`).
+  References c26b / c26boff = the s96c26b / s96c26boff gates files; reproduced exactly on branch 575847b (s97rep / s97repoff: ctest
+  133/133, every comparison SAME). Merged 815ae00; post-merge gates s97pm / s97pmoff on the main tree: ctest 133/133 (no skips), standard
+  and idle METRICS, LOG, STATE, STEPS SAME. gates.sh default c26b; C26do / c26dooff historical (`REFERENCE_PROVENANCE.md`). Save v15
+  unchanged. Removed: the fitted Below(1000) < 32 leave draw and the two shortcut retire rules.
+- Wording of the claim: retirement decisions are **exact on the probe 47 switch** (815/815 regen status, end state, both agent modes;
+  rule from the executable) and supported indirectly at 2021 (20 left as free = probe 42's count). Not "exact" in general: youth
+  placement and the generator state remain unverified (the rule is ported, the RNG state is not checked).
+- **Residuals tracked** (handoff section 3): the state-3 overage youth departure through FUN_140F17080 (not ported; read as part of T7
+  A1); dword +0x158 and +0x140 bits 30-31 (semantics and consumers first, no fields only to mirror the record layout); an independent
+  check of the winter club-less release (VM queue candidate).

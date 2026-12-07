@@ -20,7 +20,7 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
       // set by the contract remap (ml::remap_contracts, K7): the wage at the club in squad slot 0 and the contract
       "player.wage", "player.contract_year", "player.contract_month",
       // squad and loan state, set by the setup's loan and transfer steps (K3) and the user club (K8)
-      "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.f148", "dev.user_club",
+      "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.f148", "dev.user_club",
   };
   for (const PlayerFile& f : in_record_order) {
     const auto fc = clubs.find(f.file_club);

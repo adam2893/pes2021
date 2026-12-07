@@ -7,6 +7,7 @@
 //  4. A career save leaves out the process-lifetime state (world_save.h): it loads with no generators, objective_latch 0, the renewal table
 //     unset and the agents' layers unbuilt, every persistent field equal (agents.difficulty included), and re-saves byte-identically.
 //  5. C26a: the loan bit round-trips through f14a, drives sim_team's post_draw, and a save with f148 byte 2 set does not load.
+//  6. Days out round-trips through days_out; a save with f148 byte 0 set does not load.
 // The full-world continuation on a real career is season_run_test criterion 6.
 #include <cstdio>
 #include <stdexcept>
@@ -124,6 +125,14 @@ int main() {
     set_loan_flag(t.players[2], false);
     CHECK(sim_team(t, t.teams[0]).roster[1].post_draw);
     t.players[0].f148 = 0x10000;  // the pre-C26a copy of the loan bit
+    CHECK(throws(save_session(t, rng, nullptr)));
+  }
+  // 6. Days out: one store, Player::days_out (record byte +0x148). It survives a save and load; a save whose f148 holds byte 0 is refused.
+  {
+    World t = w;
+    t.players[1].days_out = 9;
+    CHECK(load_world(save_session(t, rng, nullptr)).world.players[1].days_out == 9);
+    t.players[1].f148 = 9;  // the pre-v14 copy of days out
     CHECK(throws(save_session(t, rng, nullptr)));
   }
 

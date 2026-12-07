@@ -215,7 +215,8 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   p.loan_owner = from;
   p.f14a &= ~6u;
   p.team0 = kNoTeamSlot;
-  p.f148 &= ~0xFFFFu;  // bytes +0x148 and +0x149
+  p.days_out = 0;  // byte +0x148
+  p.f148 &= ~0xFF00u;  // byte +0x149
   p.f149 = 0;
   p.w13c = (p.w13c & 0xF9FFFFF4u) | 4u;
   w.dev[player].state = 4;
@@ -239,7 +240,7 @@ void contract_expires(World& w, uint32_t player, size_t team, const pes::team::R
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam (and the inlined phase step)
   p.w13c = (p.w13c & 0xFFFFFFF2u) | 2u;  // state 2: a free agent
   w.dev[player].state = 2;
-  p.f148 &= ~0xFFu;  // byte +0x148
+  p.days_out = 0;  // byte +0x148
   p.contract_year = 0;  // +0x138 = Date_Invalid
   p.contract_month = 0;
   set_loan_flag(p, false);

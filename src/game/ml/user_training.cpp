@@ -188,7 +188,7 @@ int training_points_roll(World& w, const TrainingTables& tt, uint32_t days, pes:
     } else if (e.kind == 0 && style_key(d, tt) == 0) {
       continue;
     }
-    if ((w.players[idx].f148 & 0xFF) != 0) continue;  // record byte +0x148
+    if (w.players[idx].days_out != 0) continue;  // record byte +0x148 (days out)
     const bool alt = e.kind == 0;
     const uint32_t progress = uint32_t(alt ? e.style_progress0 : e.style_progress);
     if (progress >= 0x28) {

@@ -89,7 +89,7 @@ struct Player {
   int age = 0;
   int cond = 2;       // condition level 0..4
   int stamina = 100;  // 0..100
-  int days_out = 0;   // injury days left; 0 = available
+  int days_out = 0;   // injury days left; 0 = available. Record byte +0x148, its only store (f148 does not hold it)
   int field27 = 0;    // recovery input of Player_RecoverStamina
   int field28 = 0;    // 0..7, condition-pass input
   int injury_res = 0; // Player_GetField 0x29 (0..2), the fatigue-injury roll's resistance
@@ -111,8 +111,8 @@ struct Player {
   uint32_t loan_owner = 0xFFFFFFFFu;  // +0x160: parent club handle while on loan, else the previous club
   uint32_t club164 = 0xFFFFFFFFu;     // +0x164: the club the record belongs to (a youth-list player keeps his parent club here)
   uint32_t f144 = 0;                  // +0x144 (u16): region, compared with the user club's country by the youth intake
-  uint32_t f148 = 0;                  // +0x148 dword WITHOUT its byte 2 (+0x14A lives in f14a only, C26a); bytes 0 / 1 still mirror days_out /
-                                      // f149 (tracked separately: the days-out defect, C26b)
+  uint32_t f148 = 0;                  // +0x148 dword WITHOUT bytes 0 and 2 (days out lives in days_out only, +0x14A in f14a only, C26a);
+                                      // byte 1 still mirrors f149 (both written together at every writer)
   uint32_t home_club = 0xFFFFFFFFu;   // +0x14C: a club handle (Player.bin +0x00 as id << 14, written by the loader); read by the setup's phase pass and the squad meter
   uint32_t stored_wage = 0;           // +0x170: Finance_Player_WageValue's first choice (the club pass's offers, scout/club_pass.h)
   uint32_t stored_value = 0;          // +0x174: Finance_Player_Value's

@@ -74,7 +74,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       (sessions 88-94; `docs/t7-promotion-assessment-2026-12-05.md`). With agents on the departures already went through
       player_leaves before C26b, so the expected sources of difference are the YouthPath decision loops and the winter leavers.
       Attribute improvements / regressions to the corrected lifecycle. No tuning to the new distributions. Update A1-A8.
-   4. **NEXT (session 97 onward).** Then A7 (status writers and transitions, the three lists, daily order, persistence; notes `private-reference/t7/a7/notes.md`
+   4. **IN PROGRESS (session 97).** A7 reads so far (FINDINGS "session 97", notes `private-reference/t7/a7/notes.md` "Session 97
+      reads"): four ContractBase classes; status is a versioned field (+0xA0 committed, +0xA8 / +0xB0 copies; writers store into
+      +0xB0); writers 2 (OnCounterOffer), 4 (PostDeal_A), 7 (0x140EFAB50) read; 21 scan candidates unchecked. Next in A7: remaining
+      ML-cluster candidates, writers of 1 / 3, the commit of the copies (day hook), the three lists, persistence. Then A7 (status writers and transitions, the three lists, daily order, persistence; notes `private-reference/t7/a7/notes.md`
       "Session 96 reads"), A8 / FL27 static audit C1 and five-season runs on the corrected baseline, remaining A1, VM queue preparation.
       No T7 promotion or host-default change without approval. No further planning confirmation needed.
 

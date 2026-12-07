@@ -6022,3 +6022,30 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   (5) 8 of probe 81 leg B's 30 DailyStep spans are weekly young-roll days whose draws are not attributed one by one (only the 22
   single-step spans corroborate the one-draw path); (6) the august_start scheduling shortcut (the call sits outside DailyStep's gate).
 
+
+## 2026-12-07 (session 94): T7 late-July free signings, flagged club-less records freed at the switch (Track B + C; agents on only)
+
+- **Re-baseline on C25 (before any change):** every agents-on run (five-season audit, January from 19 December and 1 January, late July
+  from 30 June) is byte-identical to sessions 88-89 except the block label `userpoints` (docs/t7-promotion-assessment section 6).
+- **Where the late-July gap comes from (offline, probe 69/73 dumps; tool private-reference/t7/regen_pool.cpp, research switch
+  `PES_ML_SAVE_OUT` in `pes_host --ml-days`):** pool sizes agree on 18 July (club-less under 18: 374 vs 375), but from then ours signs
+  almost none of the club-less regens whose predecessor rated 65-69 on 30 June (5 vs the game's 38 over 18-27 July). After the switch
+  the group is the same size (119 game, 122 ours). Split by the predecessor's 30 June state: at a club (state 0) the game signs 57 of
+  63 and ours 52 of 65; club-less (state 1, a stale contract year 2023-2026) the game signs 46 of 53 and ours 0 of 53. In our persistent
+  search index these 53 carry flags 0x10 (state 1, no kind-3 bit 0x8: the stale contract is more than 182 days off), the signed ones
+  0x1c (state 4, contract invalid). **confirmed** (dumps + our index state).
+- **Cause:** `Retirement_PostPlayerLeaves` 0x140FD0F20 posts 0x10C0010 for every flagged record (gate: IccEligible of team slot 0, the
+  user club's when it is invalid) and `TransferManager_OnPlayerLeaves` 0x140F153B0 frees the record whatever its club: its only early
+  return is an invalid player ref, every other path reaches state 4, bit 26 cleared, +0x138 = Date_Invalid (IDA decompile, session 94).
+  **confirmed** (decompile; the existing daily_club_pass_test already frees these records to reach probe 68's pools). Our switch step 6
+  skipped records with no club.
+- **Fix (agents on only, `MlOptions::agent_transfers`):** step 6 frees flagged club-less records through `ml::player_leaves` (team none)
+  and records them in `departed` with club -1; option off unchanged. ml_deals_test: 145 such records on probe 47's switch, all state 4,
+  flag and contract cleared.
+- **Result (late July from edit69_180, probe-70 layers):** free signings 18-26 July 127 vs the game's 113 (was 63); 27 July club-less
+  under 18 279 vs 293 (was 341); 15-19 by best rating <60 / 60-64 / >=65 102 / 109 / 78 vs 106 / 120 / 78 (was 145 / 129 / 78);
+  state-1-predecessor regens signed 47 vs 46. January runs unchanged (no summer switch in range). Agents-on five-season audit exit 0,
+  invariants as before; metrics change from the first switch (non-youth free pool at the end 1,361 vs 1,476).
+- **Gates (option off):** s94fix vs C25 and s94fixoff vs c25off: ctest 131/131, METRICS, LOG, STATE, STEPS SAME (standard and idle).
+- **Open, related:** the age-20 youth-list records (state 3) that the same function posts for are still freed only after the build
+  (the test's condition for them is probable, code not read); T7 stays off and unpromoted.

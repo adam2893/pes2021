@@ -86,3 +86,11 @@ Classification:
   against the second development; January process 10 tries (needs a late-December save of a career lineage: user time); probe 73
   per-pass player choice (same clubs and processes, players differ from entry 0).
 - **User decision pending:** section 1's acceptance proposal (approve or amend). T7 stays off and unpromoted.
+
+## 7. Late-July fix (2026-12-07, session 94; FINDINGS "session 94: T7 late-July")
+
+A3 late July: the shortfall was flagged club-less records not freed at the switch (OnPlayerLeaves frees them in the game; decompile).
+Fixed on the agents-on path: free signings 18-26 July 127 vs 113 (was 63); club-less under 18 on 27 July 279 vs 293 (was 341); 15-19
+bands 102 / 109 / 78 vs 106 / 120 / 78. A3 late July moves from **fail** to near (within the game's day-to-day spread of 9-17 a day,
+not yet stated per item as section 1 requires). Agents-off gates SAME as C25 / c25off. Remaining offline gaps: A7, A1 unread paths
+(plus the age-20 youth-list records' pre-build release), A8; January permanent deals 219 vs 244.

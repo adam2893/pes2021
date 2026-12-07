@@ -47,12 +47,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
-1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted): re-establish residuals on C25 first** (runs
-   `private-reference/t7/rebase_c25.sh`: agents-on audit, January from 19 Dec and 1 Jan, late July; compare with s88/s89a6), then
-   classify resolved / implementation gaps / VM-blocked and continue the approved plan. Previously open: A3 late July (63 vs 113 free),
-   A7 (user branches), A8; the club lists after a load are a shortcut (not verified); January permanent deals 219 vs 244. Assessment
-   `docs/t7-promotion-assessment-2026-12-05.md` (verdict not ready); plan `private-reference/t7/plan_t7d.md`. Promotion needs a gate diff
-   and user approval.
+1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted):** residuals re-established on C25 (2026-12-07,
+   assessment section 6: every agents-on run byte-identical to sessions 88-89). Next, offline, in the assessment's order: the bounded
+   late-July investigation (free 63 vs 113 over 18-26 July: first day and process/kind of divergence), then A7 user branches, A1 unread
+   paths, A8 modded run. VM-blocked: club lists after a load, 1 January order, January process 10 tries. User decision pending on the
+   acceptance proposal (assessment section 1). Plan `private-reference/t7/plan_t7d.md`. Promotion needs a gate diff and user approval.
 2. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** the season start writer at a switch, the gate date
    branch, +0x17B5788 high bits, career-load scout initialisation, user-club negotiations/offers (A7). Uncaptured Step cases: grades 7/8,
    a preference rejection, a kept tier-1 player, the R shuffle with n > 1. Notes `private-reference/b3/notes.md`.

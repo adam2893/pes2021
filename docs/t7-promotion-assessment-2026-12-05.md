@@ -63,3 +63,26 @@ A6 (gates s89a6): the same, SAME as C23; agents-on audit5_ag_s89a6 exit 0, metri
 
 Approve or amend section 1. Then: the summer pool investigation (bounded), the user branches (A7, player-facing),
 and a modded-input run (A8). Promotion waits for those and for the gate diff with the agents on.
+
+## 6. Residuals re-established on C25 (2026-12-07, session 94; master d9f2d13)
+
+Runs (`private-reference/t7/rebase_c25.sh`, outputs `t7/*_c25*`), same commands as sessions 88-89:
+- Agents-on five-season audit (`PES_AUDIT_AGENTS=1`): exit 0; metrics and log byte-identical to `audit5_ag_s89a6`. Issues on the run:
+  layers built at the first window day (World from a dump), the user-club offer branch (FUN_140F2C750) and ContractLength's user rule.
+- January from 19 December, January from 1 January, late July from 30 June: byte-identical to `jan51_s88_dec`, `jan51_s88`, `jul_s88`
+  except the block label `unmodelled` -> `userpoints` (U9 rename). So C24's scouting (host default off), C25's kind and U9 do not touch
+  the agents' path, and every figure in sections 2-3 holds on C25.
+- Agents-off: covered by the post-merge gates (ctest 131/131 including layer_pass_test and agents_snapshot_test; SAME as C25).
+
+Classification:
+- **Resolved / passing on C25:** A2 probe 69 (29/29, layer_pass_test check 6); A4 invariants (exit 0); A5 determinism
+  (agents_snapshot_test); A6 index at load (session 89); A3 January loans and free signings (202 / 75 vs 205 / 72); process 23 no longer
+  fails closed (session 87 port, partial match 302/413 SC lines).
+- **Implementation gaps, offline:** A3 late July (free 63 vs 113 over 18-26 July; bounded investigation: first day and process/kind where
+  our pool or signings diverge); A7 user branches (FUN_140F2C750 user branch, ContractLength event 8, MLTransfer_PostUserMove: static
+  reads, player-facing); A1 unread paths (YouthPath refused-offer, Retirement_PostPlayerLeaves countdown, FUN_140F5D270 default entry);
+  A8 modded-input run (not run); January permanent deals 219 vs 244 (documented, not chased by user guidance).
+- **Blocked on VM captures:** where the game gets the club lists after a load (shortcut kept); the 1 January order of the agents
+  against the second development; January process 10 tries (needs a late-December save of a career lineage: user time); probe 73
+  per-pass player choice (same clubs and processes, players differ from entry 0).
+- **User decision pending:** section 1's acceptance proposal (approve or amend). T7 stays off and unpromoted.

@@ -101,7 +101,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
    passing (no new invariant category).
    - **Next: A7** static read of the user-club tracker component and the offer lifecycle (incoming bids, user offers, renewals, expiry,
      execution), notes `private-reference/t7/a7/notes.md` (12 decompiles done: ContractLength user rule read; Offer_Check's ML user
-     branch needs tracker state not in the World). Then the A7 scope document: **stop for user review** before architectural changes.
+     branch needs tracker state not in the World). A7 scope document approved (item 0.4).
    - **A8 FL27 fixture:** `private-reference/fl27/README.md` (database copied and hashed, all tables parse, fits v1.01.00 capacities,
      construct valid without first-season fixtures). Next: vanilla-assumption audit (start from `docs/ml-constructor-plan-2026-11-20.md`
      section 12), then the start state. **Stop for review** before substantial loader changes.
@@ -168,7 +168,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - 2026-12-07 (later): T7 A1-A8 criteria approved with amendments (A2 exact vs behavioural; A3 seeds, no tuning, independent game runs
   approved in principle; A4 idle audit; A7 full user lifecycle required for playable ML, skip-and-report temporary; A8 FL27 fixture
   under v1.01.00 rules, secondary). vm.sh read-only access to the FL27 install authorised (copies into private-reference/fl27/, no
-  changes to the install or saves). Stop for review: A7 scope, substantial FL27 loader changes, T7 promotion. The 1.07.02 exe is a
+  changes to the install or saves). Stop for review: material departures from the approved A7 architecture, substantial FL27 loader changes, T7 promotion. The 1.07.02 exe is a
   parked secondary reference (no version comparison now). No further tooling investigations.
 - 2026-12-07: U9 approved and merged; C25 / c25off state references refreshed (schema revision, no C26); U9 tracked as implemented
   with residuals; T7 residuals to be re-established on C25 before further T7 changes; no T7 promotion or host default change.

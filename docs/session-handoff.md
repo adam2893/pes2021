@@ -48,14 +48,48 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
-0. **Session 95 (2026-12-07) state, read first.** Approved: C26a and C26b as separate corrections (not tied to T7).
+0. **Session 96 start: user decisions of 2026-12-07 (end of session 95), in this order.**
+   1. **C26a approved for promotion.** Remove the untracked exe symlink in `.claude/worktrees/c26a`; merge `origin/c26a-loan-bit`
+      (e8ed8f4); push master by hand and verify with ls-remote; `rebuild_names.sh`; run the post-merge standard and idle gates; create
+      c26a / c26aoff references and check they reproduce exactly (run the gates twice). Keep C25 / c25off as historical references.
+      Record reference provenance (`REFERENCE_PROVENANCE.md`), save version 13, and that versions <= 12 stay unsupported. Make c26a
+      the gates.sh default baseline (it takes the baseline as an argument; update the default and docs). Update FINDINGS, the T7
+      assessment, this handoff; commit and push. Add to the VM queue: post-match draw count and morale after loan returns (does not
+      block). Individual attribution of the ~2,700 downstream metric changes is not required; keep confirmed first divergence
+      separate from observed downstream differences.
+   2. **Days-out single store, before C26b** (agreed order): the game has one byte (+0x148 byte 0); hold it once, same argument as
+      C26a. Audit injury updates, recovery, user training, user growth, loader, save/load. Targeted injured-player tests (loaded
+      injured; injured later). Own gates vs c26a / c26aoff and its own baseline proposal: **stop for approval**. Runtime check of
+      injury / recovery semantics goes to the VM queue and does not block the single-store change.
+   3. **C26b** on the approved baseline after days-out: the full leave operation (bits 29-30 countdown, f149 / wage fields, days-out
+      byte, dword +0x158, the development-phase byte at +0x150) for every relevant departure, agents on and off; regen selection by the
+      YouthPath count from the switch report (no fitting to probe 47). Separate in the report: fields the leave operation clears
+      (executable), fields the youth step changes afterwards (countdown), fields seen only in the dump. Probe 47 is a post-switch
+      snapshot: per-record tests check the end state of all 815 (792 regens, 23 unreplaced), not intermediate effects. Gates vs
+      c26a / c26aoff, attribute material differences: **stop for approval**.
+   4. **A7 architecture approved** (UserClubTracker + narrow command interface; no further general scope approval). Do the remaining
+      bounded reads (scope doc section 4) before fixing the data layout. Requirements: list meanings, capacities, status values and
+      lifecycle from executable evidence (no invented enums or negotiation rules); one authoritative store per field; tracker and
+      pending negotiations in save/load, state hash and continuation tests; command validation, ordering, invalid-command behaviour;
+      completed deals never partially update finances, contracts, squad or tracker, unless the executable shows the game does (then
+      keep the game's behaviour and record the exception); scripted user decisions for headless runs; simulation independent of UI;
+      scouting / player-event / retirement / training consumers move to the tracker as semantics are established; messaging and news
+      to S1d, club-change lifecycle to S1e. Stages: tracker + persistence first, then offer / negotiation paths, each with written
+      criteria. Do not enable unsupported user-facing behaviour. Event-8 rule stays probable (one existing draw, no extra user draw).
+      A stage whose standard, idle and step outputs equal the baseline apart from the state hash and save version counts as no
+      behavioural change (no baseline approval); otherwise stop. Stop also for material departures from the approved architecture.
+   5. **FL27 / T7:** continue the static audit C1, criteria and five-season runs; keep the CPK precedence qualification open. Continue
+      A1 and consolidate the VM queue. Re-establish T7 results on the corrected baseline after C26b (C25 results are not current). No
+      T7 promotion or host default change without approval.
+
+   **Session 95 (2026-12-07) state.** Approved: C26a and C26b as separate corrections (not tied to T7).
    - **C26a** (loan bit held once in f14a; save v13): branch `c26a-loan-bit` (e8ed8f4, worktree `.claude/worktrees/c26a` with an
      untracked symlink to the game install for `pesemu_relocated`), gates c26a / c26aoff clean (131/131, audits exit 0, first
-     divergence STEP 53). Report `docs/c26a-loan-bit-2026-12-07.md`. **Awaiting approval**; then merge, new c26a / c26aoff references.
+     divergence STEP 53). Report `docs/c26a-loan-bit-2026-12-07.md`. Approved at end of session 95 (see above).
    - **C26b** (full leave operation in both modes, regens by YouthPath count): static read done (`private-reference/c26b/notes.md`,
      FINDINGS session 95 later). Implement only after C26a approval, on the C26a baseline; per-record probe 47 tests (815 / 792 / 23).
    - **Days-out defect:** recorded (FINDINGS); propose separately.
-   - **A7 scope** `docs/t7-a7-scope-2026-12-07.md`: **stop for review.** Event-8 rule assembly-corroborated (probable).
+   - **A7 scope** `docs/t7-a7-scope-2026-12-07.md`: approved (item 0.4). Event-8 rule assembly-corroborated (probable).
    - **FL27:** acceptance criteria `docs/fl27-acceptance-criteria-2026-12-07.md`; precedence recorded in `private-reference/fl27/README.md`.
      Next: static audit C1, then the offline season-switch start and the five-season runs (agents on / off).
    - Tools: `PES_AUDIT_STEPSTATE` / extended `PES_AUDIT_PLAYERS` dumps (audit_core.cpp); `private-reference/t7/release_attr/` scripts.

@@ -32,6 +32,12 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   pes::ml::World w = load_ml_world(edit);
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};  // fixed seed: runs repeat
+  // PES_ML_SEED=<n> (research, T7 A3 reconstruction spread): a different fixed start for the main generator; unset = the default above.
+  if (const char* sd = std::getenv("PES_ML_SEED"); sd && *sd) {
+    const uint32_t n = uint32_t(std::strtoul(sd, nullptr, 10));
+    rng.s[0] ^= n * 0x9E3779B9u;
+    rng.s[3] ^= n;
+  }
   pes::ml::MlOptions opt;
   // The game's second generator (owner objective 39), seeded from the clock at boot in the game; fixed here like rng so runs repeat.
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);

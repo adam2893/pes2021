@@ -253,6 +253,23 @@ int main() {
       for (const auto& [idx, club] : rep.departed) { not_out += !out[idx]; signed_on += club_of(v, idx) >= 0 && v.players[idx].age > 16; }
       std::printf("  after the post-build part: %zu departed players neither retired nor left free, %zu signed by a club\n", not_out, signed_on);
       CHECK(not_out == 0 && signed_on == 0, "departed players: %zu not retired or freed, %zu at a club", not_out, signed_on);
+      // Agents on (session 94): TransferManager_OnPlayerLeaves frees a flagged record at no club too (decompile 0x140F153B0: its only early
+      // return is an invalid player ref), before the agents' index rebuild: state 4, flag and contract cleared, recorded with club -1. A
+      // flagged club-less record that stays flagged is one the 30 June gate (the user club's IccEligible) keeps.
+      World va = v0;
+      pes::competition::Xorshift128 r4;
+      r4.s = {123456789u, 362436069u, 521288629u, 88675123u};
+      const SwitchReport ra = run_season_switch_pre(va, tab, r4, true);
+      size_t freed = 0, bad = 0, kept = 0;
+      for (const auto& [idx, club] : ra.departed) {
+        if (club >= 0) continue;
+        ++freed;
+        const Player& p = va.players[idx];
+        bad += (p.w13c & 0xF) != 4 || (p.w13c >> 26 & 1) || p.contract_year != 0 || c0[idx] >= 0;
+      }
+      for (size_t i = 0; i < v0.players.size(); ++i) kept += v0.dev[i].present && c0[i] < 0 && (v0.players[i].w13c >> 26 & 1) && (va.players[i].w13c >> 26 & 1);
+      std::printf("  agents on: %zu flagged club-less records freed (%zu wrong), %zu kept flagged by the gate\n", freed, bad, kept);
+      CHECK(freed > 0 && bad == 0, "agents on: %zu club-less departures, %zu not freed as OnPlayerLeaves frees", freed, bad);
     }
   }
   std::printf(fails ? "FAILED\n" : "OK\n");

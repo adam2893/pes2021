@@ -11,6 +11,7 @@
 
 #include "ml/season_run.h"
 #include "ml/world_diff.h"
+#include "ml/world_save.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "pc/probe_layers.h"
@@ -196,6 +197,11 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   const auto rep = pes::ml::run_until(w, tables, rng, pes::ml::make_date(int(w.date & 0xFFFF) + 1000, 1, 1), opt, print, size_t(days));
   std::printf("ml-days: %zu day steps, %zu season switches, %zu window deals, ended %04u-%02u-%02u\n", rep.steps, rep.switches, rep.preseason_deals,
               ymd(w.date)[0], ymd(w.date)[1], ymd(w.date)[2]);
+  // PES_ML_SAVE_OUT=<file> (research): the run's final World as a session save (world_save.h), for offline per-record comparison.
+  if (const char* so = std::getenv("PES_ML_SAVE_OUT"); so && *so) {
+    const auto bytes = pes::ml::save_session(w, rng, &alt);
+    std::ofstream(so, std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()), std::streamsize(bytes.size()));
+  }
   return 0;
 }
 

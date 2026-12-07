@@ -194,7 +194,11 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   if (const FlagMode fm = flag_mode(w, club_of); fm.flags)
     for (uint32_t idx = 0; idx < n; ++idx) {
       const Player& p = w.players[idx];
-      if (!w.dev[idx].present || club_of[idx] < 0 || !(p.w13c >> 26 & 1)) continue;
+      // A flagged record at no club gets the leave message too (Retirement_PostPlayerLeaves posts for every flagged record; its gate is
+      // then the user club's IccEligible), and TransferManager_OnPlayerLeaves frees it all the same: its only early return is an invalid
+      // player ref (decompile 0x140F153B0, session 94). Without it the record keeps state 1 and a stale contract into the agents' index
+      // rebuild, so its regen never carries the kind-3 bit (late July: 0 of 53 such regens signed vs the game's 46). Option off: no change.
+      if (!w.dev[idx].present || (club_of[idx] < 0 && !agent_transfers) || !(p.w13c >> 26 & 1)) continue;
       if (fm.after_30_june && !rep.summer_gate[idx]) continue;
       rep.departed.push_back({idx, club_of[idx]});
       // Option on: TransferManager_OnPlayerLeaves frees the record (player_leaves: state 4, bit 26 and the contract cleared), which the CPU
@@ -203,7 +207,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
       if (agent_transfers) {
         rep.departed_month.push_back(uint8_t(p.contract_month));
         std::string issue;
-        player_leaves(w, idx, size_t(club_of[idx]), t.rating, &issue);
+        player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating, &issue);
         if (!issue.empty() && std::find(rep.agent_issues.begin(), rep.agent_issues.end(), issue) == rep.agent_issues.end()) rep.agent_issues.push_back(issue);
       } else {
         roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);

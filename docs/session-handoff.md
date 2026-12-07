@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -22,19 +22,21 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S1e (career lifecycle),
   S2 (architecture and quality audit), UI, ME (plan section 38; `docs/ml-career-lifecycle-plan.md`). Triage `docs/s1b-triage-2026-11-29.md`.
-- **Baseline: C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
+- **Baseline: C26a** (user decision 2026-12-07, promoted session 96): C25 plus the loan bit held once in f14a (save v13;
+  `docs/c26a-loan-bit-2026-12-07.md`; references reproduced by four master runs, `REFERENCE_PROVENANCE.md`). C25 below is historical.
+- **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
   4,233/4,233 Windows captured kinds; FINDINGS "session 93", `private-reference/b10b/evidence_s93.md`). The idle audit scouts with probe
   92's block as a fixture (C24 decision). 2026-12-07: C25 / c25off state references refreshed for the U9 schema revision (three
   training-entry fields in the `training` hash; no behaviour change, no C26; pre-U9 files `*_preu9.tsv`,
   `private-reference/remediation/REFERENCE_PROVENANCE.md`).
-- **References:** `c25off` = C25 code with scouting off (PES_AUDIT_SCOUT=off; use it for a scouting-off regression gate). Historical,
-  kept, not gate targets for current code: c24 (scouting on, before the kind), c23 (scouting off, before the kind), c18 and older
+- **References:** `c26aoff` = C26a code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh; use it for a scouting-off regression
+  gate). Historical, kept, not gate targets for current code: c25 / c25off, c24 (scouting on, before the kind), c23 (scouting off, before the kind), c18 and older
   (FINDINGS "baseline Cnn" entries). Their idle audits differ from current code by design.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
-  (-O2 -g, asserts on, ccache), baseline c25. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
+  (-O2 -g, asserts on, ccache), baseline c26a. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
-- **Last verification (2026-12-07, gates s94fix vs c25 and s94fixoff vs c25off, code of master 6aa2261):** ctest 131/131 each,
-  standard and idle METRICS, LOG, STATE, STEPS SAME (section 8). Later master commits (550f23a research seed switch, docs) change no
+- **Last verification (2026-12-07 session 96, gates s96m1/s96m2 vs c26a and s96m1off/s96m2off vs c26aoff, master 317037b):** ctest
+  131/131 each, standard and idle METRICS, LOG, STATE, STEPS SAME (section 8). Earlier: s94fix vs c25 (6aa2261). Later master commits (550f23a research seed switch, docs) change no
   gated behaviour; check_names 1,487 cited / 0 gaps at 4f5d0db.
 - **Tracked known failures:** none (`split_stage_e2e` passes since C16; no test carries the `known_failure` label).
 - **Rules of thumb:** never build in `build-opt` while gates run there; run `src/tools/rebuild_names.sh` before gates when FINDINGS or
@@ -48,7 +50,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
-0. **Session 96 start: user decisions of 2026-12-07 (end of session 95), in this order.**
+0. **User decisions of 2026-12-07 (end of session 95), in this order.** Session 96: item 1 DONE; item 2 implemented, **awaiting
+   approval** (branch `c26-daysout` 8372c9d, report `docs/c26-days-out-2026-12-07.md`: gates vs c26a / c26aoff SAME except the
+   scouting-on idle state, attributed to three injured user players skipping training on 12 days; proposed refs c26do / c26dooff =
+   the s96do / s96dooff files, reproduce once before promotion). Next without approval: item 4 (A7 bounded reads), item 5 (FL27 C1).
+   C26b waits for the days-out decision.
    1. **C26a approved for promotion.** Remove the untracked exe symlink in `.claude/worktrees/c26a`; merge `origin/c26a-loan-bit`
       (e8ed8f4); push master by hand and verify with ls-remote; `rebuild_names.sh`; run the post-merge standard and idle gates; create
       c26a / c26aoff references and check they reproduce exactly (run the gates twice). Keep C25 / c25off as historical references.
@@ -158,6 +164,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
+- Save v13 (C26a, master): Player::post_draw removed, f148 without byte 2; versions <= 12 refused. Proposed v14 (branch c26-daysout):
+  f148 without byte 0 (days out in Player::days_out only).
 - Save v12 (2026-12-07, U9): `TrainingEntry::style` (+0x158), `style_progress` (+0x15C), `style_progress0` (+0x160), int32. Initialised
   0 on clear/creation; `training_init` sets style = StyleKey, style_progress = 0x28 when StyleKey != 0; the loader reads existing
   entries; both save kinds carry them; hashed in `training`. Versions <= 11 are refused (no migration). FINDINGS "session 94".
@@ -189,7 +197,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 94)
+## 8. Last clean verification (session 96)
+
+- 2026-12-07 session 96: post-merge C26a gates on master 317037b, s96m1 / s96m2 (vs c26a) and s96m1off / s96m2off (vs c26aoff): build
+  ok; ctest 131/131 passed, 0 failed, 0 skipped each; all comparisons SAME (`logs/gates_s96m*.out`). Branch c26-daysout: s96do /
+  s96dooff, ctest 132/132; idle state differs with scouting on (report).
 
 - 2026-12-07: gates s94fix (vs c25) and s94fixoff (vs c25off) on the late-July fix (master 6aa2261): build ok; ctest 131/131 passed,
   0 failed, 0 skipped each; standard and idle audits METRICS, LOG, STATE, STEPS SAME (`private-reference/remediation/gates_s94fix{,off}.out`).

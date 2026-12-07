@@ -6117,3 +6117,18 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   (U9 style progress) and `user_growth.cpp` (the growth training term) read f148 byte 0, so a user player loaded injured never trains
   and one injured later keeps training. **confirmed** (code). OnPlayerLeaves clears the byte (decompile). Correction to be proposed
   separately with its own gates.
+
+## 2026-12-07 (session 96): C26a promoted, days-out single store proposed (Track C)
+
+- **C26a merged and promoted** (master 317037b, user approval end of session 95). References c26a / c26aoff (branch runs at e8ed8f4)
+  reproduced exactly by four post-merge gates runs (s96m1, s96m2, s96m1off, s96m2off: ctest 131/131, every comparison SAME).
+  gates.sh default baseline is now c26a; C25 / c25off are historical. Save v13; versions <= 12 unsupported.
+  Provenance `private-reference/remediation/REFERENCE_PROVENANCE.md`.
+- **Days out held once** (branch `c26-daysout` 392bd5a / 8372c9d, `docs/c26-days-out-2026-12-07.md`, **awaiting approval**):
+  `Player::days_out` is the only store of record byte +0x148; f148 drops byte 0; training and growth read days_out; player_leaves and
+  contract_expires clear it; save v14. Gates vs c26a / c26aoff: ctest 132/132; everything SAME except the scouting-on idle state
+  (`training` from S2022.feb, `dev` from S2023.oct). Attribution **confirmed** (diagnostic run, `private-reference/daysout/diag.err`):
+  three user-club players injured in that run (records 295, 310, 305) skip the training roll and the growth training term on 12
+  days (2022-10-14 .. 2023-03-28); under c26a the injury roll never wrote f148 byte 0, so they trained. The game's own
+  injury/recovery day boundary is not captured (VM queue row 21). f148 byte 1 still mirrors f149 (written together everywhere;
+  possible follow-up).

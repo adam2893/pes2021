@@ -123,7 +123,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng);
 // or the manager's club, EditData_FindTeamByKind(3)). Probe 51, 19 December 2022 -> 1 January 2023 (t7/scripts/winter164.py): all 418 placed
 // leavers went to their +0x164 club (34 of them not the club they left), 105 stayed free, 4 went to the youth list; 8 leavers with
 // count 1 stayed in state 4, and 17 state-4 records with count 1 on 19 December were placed (t7/scripts/jan1order.py).
-// Not modelled: who sets the count (Retirement_PostPlayerLeaves, not read), so our winter leavers all have count 0. A +0x164 that is
+// The count is set by the leave operation (player_leaves, C26b): 0 for f[0x30] <= 4, 2 above, 3 for the user club's loanee. A +0x164 that is
 // not a club's handle frees the record without a draw (ours; the game would draw for any valid handle). Returns how many were reset.
 static size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng, std::vector<std::string>* unsupported) {
   if (!(t.regen.complete() && t.season_dev.complete() && t.rating.complete())) return winter_retirements(w, t, rng);
@@ -155,15 +155,19 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
   // 1. Flagged club players leave (the user club keeps its players): Retirement_PostPlayerLeaves(0) on 31 December (event 0x11) takes only
   // records whose Competition_Team_IccEligible equals its argument (read 2026-11-29, 0x140FD10D0), so the europe-zone clubs' players
   // just flagged by the 31 December roll stay until 30 June.
+  // C26b (2026-12-07): every leaver goes through the leave operation (TransferManager_OnPlayerLeaves, player_leaves: state 4, the
+  // contract cleared, +0x160 the club left, the bits 29-30 countdown, days out, +0x149, the phase step), as in the summer. A flagged
+  // record at no club is posted too, gated on the user club's IccEligible (Retirement_PostPlayerLeaves, as in the summer switch).
+  const Team* ut = detail::manager_team(w);
+  const bool user_icc = ut && icc_eligible(w, t, ut->handle);
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
-    if (!w.dev[idx].present || club_of[idx] < 0 || w.teams[size_t(club_of[idx])].user || !(p.w13c >> 26 & 1)) continue;
-    if (icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle)) continue;
-    roster_remove(w, w.teams[size_t(club_of[idx])], idx, t.rating);
-    p.contract_year = 0; p.contract_month = 0;
-    p.loan_owner = w.teams[size_t(club_of[idx])].handle;  // +0x160 is the previous club after a move (FINDINGS 2026-11-07): where 72 percent of the retirees' regens stay
-    p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;  // state 4: left a club (Retirement_PostPlayerLeaves, 0x10C0010); probe 45 dump se8, taken half way through the 1 January step, shows 586 of them
-    w.dev[idx].state = 4;
+    if (!w.dev[idx].present || !(p.w13c >> 26 & 1)) continue;
+    if (club_of[idx] >= 0 && w.teams[size_t(club_of[idx])].user) continue;
+    if (club_of[idx] >= 0 ? icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle) : user_icc) continue;
+    std::string issue;
+    player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating, &issue);  // probe 45 dump se8 (half way through the 1 January step): 586 state-4 leavers
+    if (!issue.empty() && agent_issues && std::find(agent_issues->begin(), agent_issues->end(), issue) == agent_issues->end()) agent_issues->push_back(issue);
     club_of[idx] = -1;
   }
   // 2. The summer retirement flags are rolled on 31 December (event 0xE) by run_day before this switch (detail::roll_retirement_flags).

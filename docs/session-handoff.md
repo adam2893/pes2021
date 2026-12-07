@@ -48,6 +48,18 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
+0. **Session 95 (2026-12-07) state, read first.** Approved: C26a and C26b as separate corrections (not tied to T7).
+   - **C26a** (loan bit held once in f14a; save v13): branch `c26a-loan-bit` (e8ed8f4, worktree `.claude/worktrees/c26a` with an
+     untracked symlink to the game install for `pesemu_relocated`), gates c26a / c26aoff clean (131/131, audits exit 0, first
+     divergence STEP 53). Report `docs/c26a-loan-bit-2026-12-07.md`. **Awaiting approval**; then merge, new c26a / c26aoff references.
+   - **C26b** (full leave operation in both modes, regens by YouthPath count): static read done (`private-reference/c26b/notes.md`,
+     FINDINGS session 95 later). Implement only after C26a approval, on the C26a baseline; per-record probe 47 tests (815 / 792 / 23).
+   - **Days-out defect:** recorded (FINDINGS); propose separately.
+   - **A7 scope** `docs/t7-a7-scope-2026-12-07.md`: **stop for review.** Event-8 rule assembly-corroborated (probable).
+   - **FL27:** acceptance criteria `docs/fl27-acceptance-criteria-2026-12-07.md`; precedence recorded in `private-reference/fl27/README.md`.
+     Next: static audit C1, then the offline season-switch start and the five-season runs (agents on / off).
+   - Tools: `PES_AUDIT_STEPSTATE` / extended `PES_AUDIT_PLAYERS` dumps (audit_core.cpp); `private-reference/t7/release_attr/` scripts.
+
 1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted).** Criteria A1-A8 approved with amendments 2026-12-07;
    status table: `docs/t7-promotion-assessment-2026-12-05.md` section 2. Session 94: residuals re-established on C25 (agents-on runs
    byte-identical to sessions 88-89); late July fixed (flagged club-less records freed at the switch, agents on only; 18-26 July free

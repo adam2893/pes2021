@@ -53,7 +53,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 0. **User decisions of 2026-12-07 (end of session 95), in this order.** Session 96: item 1 DONE; item 2 implemented, **awaiting
    approval** (branch `c26-daysout` 8372c9d, report `docs/c26-days-out-2026-12-07.md`: gates vs c26a / c26aoff SAME except the
    scouting-on idle state, attributed to three injured user players skipping training on 12 days; proposed refs c26do / c26dooff =
-   the s96do / s96dooff files, reproduce once before promotion). Next without approval: item 4 (A7 bounded reads), item 5 (FL27 C1).
+   the s96do / s96dooff files, reproduce once before promotion). Next without approval: item 4 (A7 bounded reads: started session 96, tracker entries are PlayerContract /
+   TeamContract negotiations, status rule of HasPlayerWithStatus read; open: status writers and meanings, the three lists, save path;
+   `private-reference/t7/a7/notes.md` "Session 96 reads"), item 5 (FL27 C1).
    C26b waits for the days-out decision.
    1. **C26a approved for promotion.** Remove the untracked exe symlink in `.claude/worktrees/c26a`; merge `origin/c26a-loan-bit`
       (e8ed8f4); push master by hand and verify with ls-remote; `rebuild_names.sh`; run the post-merge standard and idle gates; create

@@ -104,15 +104,15 @@ struct Player {
   uint32_t w13c = 0;             // +0x13C raw (player_event gate: bits 4, 5, 26)
   int age_adj = 0;               // EditData +0x1676324 + 4 * index, bits 24..27 signed (player_event type 18)
   uint32_t growth = 0;           // the same word: bits 0..8 and 9..16 are the season development's growth and decline factors (percent)
-  int f149 = 0;                  // byte +0x149 (adds f149 / 500 to the wage rule's factor, finance.h player_value; 0 on a reset player)
+  int f149 = 0;                  // byte +0x149, its only store (adds f149 / 500 to the wage rule's factor, finance.h player_value; 0 on a reset player)
   uint32_t f14a = 0;             // +0x14A, the one store of this record byte: bit 0 = on loan (on_loan), bits 1 / 2 = transfer / loan listed,
                                  // bit 3 = youth intake exclusion (+0x148 bit 19)
   uint32_t loan_end = 0;         // +0x16C date word (year | month << 16 | day << 24); 0 = not on loan (the game stores 0xFFFFFFFF)
   uint32_t loan_owner = 0xFFFFFFFFu;  // +0x160: parent club handle while on loan, else the previous club
   uint32_t club164 = 0xFFFFFFFFu;     // +0x164: the club the record belongs to (a youth-list player keeps his parent club here)
   uint32_t f144 = 0;                  // +0x144 (u16): region, compared with the user club's country by the youth intake
-  uint32_t f148 = 0;                  // +0x148 dword WITHOUT bytes 0 and 2 (days out lives in days_out only, +0x14A in f14a only, C26a);
-                                      // byte 1 still mirrors f149 (both written together at every writer)
+  uint32_t f148 = 0;                  // +0x148 dword: only its byte 3 (+0x14B, meaning not read; 0 at creation). Bytes 0, 1 and 2 have one
+                                      // store each: days_out, f149 and f14a (C26a, C26do, C26-f149)
   uint32_t home_club = 0xFFFFFFFFu;   // +0x14C: a club handle (Player.bin +0x00 as id << 14, written by the loader); read by the setup's phase pass and the squad meter
   uint32_t stored_wage = 0;           // +0x170: Finance_Player_WageValue's first choice (the club pass's offers, scout/club_pass.h)
   uint32_t stored_value = 0;          // +0x174: Finance_Player_Value's

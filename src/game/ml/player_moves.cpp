@@ -216,8 +216,7 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   p.f14a &= ~6u;
   p.team0 = kNoTeamSlot;
   p.days_out = 0;  // byte +0x148
-  p.f148 &= ~0xFF00u;  // byte +0x149
-  p.f149 = 0;
+  p.f149 = 0;      // byte +0x149
   p.w13c = (p.w13c & 0xF9FFFFF4u) | 4u;
   w.dev[player].state = 4;
   if (w.dev[player].f[0x30] < 5)

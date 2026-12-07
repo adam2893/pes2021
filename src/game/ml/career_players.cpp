@@ -48,10 +48,10 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.w13c = state | fame << 6 | uint32_t(p.morale) << 18;
     p.f149 = f.value_bonus;
     p.f144 = uint32_t(f.nationality);
-    // +0x148: days out (held in days_out, not in f148), f149, then the +0x14A byte (held in f14a, not in f148): bit 3 from the file (Pesdb_LoadPlayerRecord), bit 0 the loan flag (K3,
+    // +0x148: days out (held in days_out, not in f148), f149 (held in f149), then the +0x14A byte (held in f14a, not in f148): bit 3 from the file (Pesdb_LoadPlayerRecord), bit 0 the loan flag (K3,
     // set_loan_flag), bits 1 and 2 the listing bits (scout::mark_listed_players); the fourth byte is 0 at creation (17,289 of 17,289)
     p.f14a = f.youth_excluded ? 8u : 0u;
-    p.f148 = uint32_t(p.f149) << 8;  // byte 0 (+0x148) is days_out's alone, byte 2 (+0x14A) f14a's (C26a, C26-days-out)
+    p.f148 = 0;  // bytes 0..2 are days_out, f149 and f14a alone; byte 3 is 0 at creation
     p.id30 = f.id;
     // Player_LoadDerivedFields (0x140AF2DA0): +0x178 = age, +0x179 = rating (the byte the class buckets use). The records the later
     // collection steps add (special clubs, newfaces, free records) hold 0 in both, as their +0x174 does, also when the special club becomes

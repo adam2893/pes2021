@@ -529,6 +529,7 @@ function	Competition_RegulationTable_RebuildFromList	0x14126f7e0	0x14126f7e0	48 
 function	Random_ShuffleMsvcU32_Xor	0x141270e30	0x14475a050	48 83 EC 48 48 8D 44 24 50 8B 15 ?? ?? ?? ??
 function	Random_ShuffleMsvcU32	0x1412722d0	0x14475d910	40 53 41 54 41 55 48 83 EC 30 48 89 D0
 function	MLUser_TrainingTable_Accumulate	0x1412db3a0	0x1412db3a0	45 8B C8 83 FA 6C 0F 8D ?? ?? ?? ??
+function	MLUser_NotifyHistory_Add	0x1412db4d0	0x1412db4d0	48 89 5C 24 08 57 48 83 EC 20 48 8B F9 48 8B DA 8B 0D ?? ?? ?? ??
 function	Player_CreationGrowthWord	0x1412dbe20	0x1412dbe20	40 55 57 41 55 48 8D 6C 24 B9 48 81 EC A0 00 00 00
 function	MLUser_WeeklyStep_Kind3	0x1412dc210	0x1412dc210	48 89 5C 24 18 55 48 8B EC 48 83 EC 40
 function	MLUser_WeeklyStep_PlayerTest	0x1412dc400	0x1412dc400	40 57 48 81 EC E0 06 00 00 48 C7 44 24 30 FE FF FF FF 48 89 9C 24 F0 06 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 84 24 D0 06 00 00 48 8B DA
@@ -795,6 +796,7 @@ function	PlayerDev_AbilityIdBySlot	0x1414c0180	0x1414c0180	83 F9 1D B8 1A 00 00 
 function	PlayerSearch_PositionIdxToField	0x1414c0220	0x1414c0220	33 C0 83 F9 0D 0F 4C C1 48 8D 0D ?? ?? ?? ??
 function	PlayerDev_StyleKey	0x1414c0300	0x1414c0300	48 83 EC 28 4C 8D 44 24 38 BA 3B 00 00 00
 function	Player_GetTeamSlot	0x1414c0430	0x1414c0430	49 63 00 83 F8 03 7C ?? 8B 05 ?? ?? ?? ??
+function	Player_SetStyleFromKey	0x1414c04a0	0x1414c04a0	83 FA 16 72 ?? 45 33 C0 41 8D 50 3B
 function	Player_SetTeamSlot	0x1414c04d0	0x1414c04d0	48 63 02 83 F8 03 7D ?? 48 8D 0C 81
 function	Match_GetTeamHandleAt	0x1414c1180	0x1414c1180	40 53 48 83 EC 20 48 8B DA 48 8B D1 41 83 F8 02 7C ?? 48 81 C1 38 01 00 00
 function	MLData_EntryTest	0x1414c1330	0x1414c1330	48 63 02 4C 8B C1 83 F8 02 7C ?? 32 C0

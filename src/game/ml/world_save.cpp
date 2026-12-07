@@ -254,9 +254,10 @@ WorldSave load_world(const std::vector<uint8_t>& bytes) {
   body.session = s.kind == SaveKind::SessionSnapshot;
   f(body, s);
   if (body.p != body.e) fail("trailing bytes");
-  for (const Player& p : s.world.players) {  // days out and +0x14A each have one store (days_out, f14a): f148's bytes 0 and 2 are never set
+  for (const Player& p : s.world.players) {  // days out, +0x149 and +0x14A each have one store (days_out, f149, f14a): f148's bytes 0..2 are never set
     if (p.f148 & 0x00FF0000u) fail("player f148 holds the +0x14A byte");
     if (p.f148 & 0xFFu) fail("player f148 holds the days-out byte");
+    if (p.f148 & 0xFF00u) fail("player f148 holds the +0x149 byte");
   }
   return s;
 }

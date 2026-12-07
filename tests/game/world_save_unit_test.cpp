@@ -134,6 +134,8 @@ int main() {
     CHECK(load_world(save_session(t, rng, nullptr)).world.players[1].days_out == 9);
     t.players[1].f148 = 9;  // the pre-v14 copy of days out
     CHECK(throws(save_session(t, rng, nullptr)));
+    t.players[1].f148 = 0x500;  // the pre-v15 copy of f149
+    CHECK(throws(save_session(t, rng, nullptr)));
   }
 
   std::printf("%s (save %zu bytes)\n", fails ? "FAILED" : "world_save ok", b.size());

@@ -20,7 +20,7 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
       // set by the contract remap (ml::remap_contracts, K7): the wage at the club in squad slot 0 and the contract
       "player.wage", "player.contract_year", "player.contract_month",
       // squad and loan state, set by the setup's loan and transfer steps (K3) and the user club (K8)
-      "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.post_draw", "player.f148", "dev.user_club",
+      "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.f148", "dev.user_club",
   };
   for (const PlayerFile& f : in_record_order) {
     const auto fc = clubs.find(f.file_club);
@@ -40,7 +40,6 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.injury_res = f.injury_res;
     p.gk = f.getters[0] == 0;  // registered position 0
     p.morale = kMoralePlaceholder;
-    p.post_draw = true;  // no loan flag yet (K3)
     p.last_played = 0;
     p.wage = 0;            // set by the contract remap (K7)
     p.contract_year = 0;
@@ -49,10 +48,10 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.w13c = state | fame << 6 | uint32_t(p.morale) << 18;
     p.f149 = f.value_bonus;
     p.f144 = uint32_t(f.nationality);
-    // +0x148: days out, f149, then the +0x14A byte (f14a): bit 3 from the file (Pesdb_LoadPlayerRecord), bit 0 the loan flag (K3,
+    // +0x148: days out, f149, then the +0x14A byte (held in f14a, not in f148): bit 3 from the file (Pesdb_LoadPlayerRecord), bit 0 the loan flag (K3,
     // set_loan_flag), bits 1 and 2 the listing bits (scout::mark_listed_players); the fourth byte is 0 at creation (17,289 of 17,289)
     p.f14a = f.youth_excluded ? 8u : 0u;
-    p.f148 = uint32_t(p.days_out) | uint32_t(p.f149) << 8 | p.f14a << 16;
+    p.f148 = uint32_t(p.days_out) | uint32_t(p.f149) << 8;  // byte 2 (+0x14A) is f14a's alone (C26a)
     p.id30 = f.id;
     // Player_LoadDerivedFields (0x140AF2DA0): +0x178 = age, +0x179 = rating (the byte the class buckets use). The records the later
     // collection steps add (special clubs, newfaces, free records) hold 0 in both, as their +0x174 does, also when the special club becomes

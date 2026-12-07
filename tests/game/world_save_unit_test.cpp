@@ -6,6 +6,7 @@
 //  3. A session snapshot without the second generator loads with none.
 //  4. A career save leaves out the process-lifetime state (world_save.h): it loads with no generators, objective_latch 0, the renewal table
 //     unset and the agents' layers unbuilt, every persistent field equal (agents.difficulty included), and re-saves byte-identically.
+//  5. C26a: the loan bit round-trips through f14a, drives sim_team's post_draw, and a save with f148 byte 2 set does not load.
 // The full-world continuation on a real career is season_run_test criterion 6.
 #include <cstdio>
 #include <stdexcept>
@@ -13,6 +14,7 @@
 
 #include "ml/world_save.h"
 #include "ml/world_state.h"
+#include "ml/ml_day.h"
 
 using namespace pes::ml;
 
@@ -28,7 +30,7 @@ int main() {
   World w;
   w.players.resize(3);
   w.players[1].stored_wage = 1234; w.players[1].stored_value = 0xDEADBEEF; w.players[1].age = 31; w.players[1].gk = true;
-  w.players[2].loan_end = 0x0F070816; w.players[2].f148 = 0x10000;
+  w.players[2].loan_end = 0x0F070816; set_loan_flag(w.players[2], true);
   w.dev.resize(3);
   w.dev[2].pairs = {-100, 5, 0, 100}; w.dev[2].f[0x7F] = -7; w.dev[2].phase_mark = 0x12;
   w.teams.resize(2);
@@ -110,6 +112,19 @@ int main() {
     CHECK(world_state::snapshot(cw, rng) == world_state::snapshot(fresh, rng));
     CHECK(save_career(cw) == cb);
     CHECK(cb.size() < b.size());
+  }
+  // 5. C26a: the loan bit (+0x14A bit 0) has one store, f14a. It survives a save and load, the match simulation's post-match draw
+  // follows it (MatchSim_PostMatchDraw draws only when it is clear), and a save whose f148 holds the +0x14A byte is refused.
+  {
+    CHECK(on_loan(l.players[2]) && !on_loan(l.players[1]));
+    World t = w;
+    t.teams[0].kind = 1;
+    const auto st = sim_team(t, t.teams[0]);
+    CHECK(st.roster.size() == 2 && st.roster[0].post_draw && !st.roster[1].post_draw);
+    set_loan_flag(t.players[2], false);
+    CHECK(sim_team(t, t.teams[0]).roster[1].post_draw);
+    t.players[0].f148 = 0x10000;  // the pre-C26a copy of the loan bit
+    CHECK(throws(save_session(t, rng, nullptr)));
   }
 
   std::printf("%s (save %zu bytes)\n", fails ? "FAILED" : "world_save ok", b.size());

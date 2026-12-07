@@ -341,7 +341,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
 
   // provenance of the constructed groups. The stages' stand-in sets, minus what a later stage has built (K3 squads and loans, K4 formations).
   std::set<std::string> stand = bp.provisional;
-  for (const char* f : {"player.team0", "player.loan_end", "player.loan_owner", "player.club164", "player.post_draw", "player.wage",
+  for (const char* f : {"player.team0", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.wage",
                         "player.contract_year", "player.contract_month"})
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);

@@ -9,9 +9,9 @@ std::vector<uint32_t> budget_squad(const World& w, uint32_t team_handle) {
   const Team* t = w.team_of(team_handle);
   if (t)
     for (uint32_t pi : t->roster)
-      if (pi < w.players.size() && w.players[pi].post_draw) out.push_back(w.players[pi].id30);
+      if (pi < w.players.size() && !on_loan(w.players[pi])) out.push_back(w.players[pi].id30);
   for (const Player& p : w.players)
-    if (!p.post_draw && p.loan_owner == team_handle) out.push_back(p.id30);
+    if (on_loan(p) && p.loan_owner == team_handle) out.push_back(p.id30);
   return out;
 }
 

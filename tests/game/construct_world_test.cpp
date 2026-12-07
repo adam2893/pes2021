@@ -239,10 +239,10 @@ int main() {
       if (eo.empty()) { std::printf("probe 65b emulated TransferSteps end missing: listing check skipped\n"); continue; }
       const ml::World ow = platform::load_ml_world(eo);
       std::map<uint32_t, uint32_t> listed;
-      for (const auto& p : ow.players) if (p.id30) listed[p.id30] = p.f148 & 0x60000;
+      for (const auto& p : ow.players) if (p.id30) listed[p.id30] = (p.f14a & 6);
       size_t ln = 0, leq = 0;
       for (const auto& p : cg.world.players)
-        if (const auto it = listed.find(p.id30); p.id30 && it != listed.end()) { ++ln; leq += it->second == (p.f148 & 0x60000); }
+        if (const auto it = listed.find(p.id30); p.id30 && it != listed.end()) { ++ln; leq += it->second == ((p.f14a & 6)); }
       std::printf("listing bits (+0x148 bits 17, 18) vs the emulated game: %zu of %zu equal\n", leq, ln);
       CHECK(ln == listed.size() && leq == ln);
       std::map<uint32_t, const ml::Team*> oteam;

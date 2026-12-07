@@ -213,7 +213,6 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   if (issue && (p.w13c & 0xF) == 3) *issue = "player_leaves: a state-3 player (FUN_140F17080) not ported";
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam
   p.loan_owner = from;
-  p.f148 &= ~0x60000u;
   p.f14a &= ~6u;
   p.team0 = kNoTeamSlot;
   p.f148 &= ~0xFFFFu;  // bytes +0x148 and +0x149

@@ -243,7 +243,7 @@ class Search {
       const uint32_t state = pl.w13c & 0xF;
       uint32_t f = state == 1 ? 0x10 : state == 2 ? 0x18 : state == 4 ? 4 : 0;
       if (ml::days_between(ml::contract_date(pl), w_.date) < 182) f |= 0x18;
-      if (pl.f148 & 0x60000) f |= 2;
+      if (pl.f14a & 6) f |= 2;  // +0x148 & 0x60000 = +0x14A bits 1 / 2
       if (e.team != kNoTeam) {
         const ml::Team* tm = w_.team_of(e.team);
         const size_t n = tm ? tm->roster.size() : 0;
@@ -276,7 +276,7 @@ class Search {
         if ((pl.w13c & 0x30) != 0 || (pl.w13c & 0xF) == 3) {
           e.flags = 0;
         } else {
-          if (pl.f148 & 0x60000) e.flags |= 2;
+          if (pl.f14a & 6) e.flags |= 2;  // +0x148 & 0x60000
           e.team = pl.team0;
         }
       }
@@ -941,8 +941,7 @@ class Search {
       ml::Player& pl = mw_->players[p];
       if (pl.id30 == 0 || ml::is_club_icon(t_, plan.team, pl.id30)) continue;
       const uint32_t bits = loan ? 0x40000u : 0x20000u;
-      pl.f148 |= bits;
-      pl.f14a |= bits >> 16;
+      pl.f14a |= bits >> 16;  // +0x148 bits 17 / 18 = +0x14A bits 1 / 2 (f14a, C26a)
     }
   }
 

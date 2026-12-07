@@ -160,11 +160,9 @@ size_t mark_listed_players(ml::World& w, const ml::MlTables& t) {
     if (!agent_club(tm) || tm.roster.empty() || tm.user) continue;
     for (const PlanEntry& e : build_club_plan(w, t, k).squad) {
       ml::Player& pl = w.players[e.player];
-      const uint32_t before = pl.f148;
-      const uint32_t bits = listing_bits(e.flags);
-      pl.f148 |= bits;
-      pl.f14a |= bits >> 16;  // the same bytes: +0x14A is +0x148's third byte
-      if (pl.f148 != before) ++changed;
+      const uint32_t before = pl.f14a;
+      pl.f14a |= listing_bits(e.flags) >> 16;  // +0x148 bits 17 / 18 are +0x14A bits 1 / 2, held in f14a (C26a)
+      if (pl.f14a != before) ++changed;
     }
   }
   return changed;

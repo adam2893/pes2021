@@ -220,7 +220,7 @@ int main() {
   // The youth-list records (state 3, +0x148 bit 19, no club) of age 20 are freed before the pass (probe 68: the four state-3 records in
   // the game's pools are such; the code is not read, probable). Freed here as TransferManager_OnPlayerLeaves frees a record.
     for (uint32_t i = 0; i < w.players.size(); ++i)
-      if (w.dev[i].present && (w.players[i].w13c & 0xF) == 3 && (w.players[i].f148 >> 19 & 1) && w.players[i].club164 == ml::kNoTeamSlot && w.players[i].age >= 20)
+      if (w.dev[i].present && (w.players[i].w13c & 0xF) == 3 && (w.players[i].f14a >> 3 & 1) && w.players[i].club164 == ml::kNoTeamSlot && w.players[i].age >= 20)
         ml::player_leaves(w, i, SIZE_MAX, t.rating);
   if (std::getenv("PES_T7_YOUTH"))  // the youth-list records (state 3)
     for (uint32_t i = 0; i < w.players.size(); ++i)

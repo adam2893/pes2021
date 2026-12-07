@@ -95,7 +95,6 @@ struct Player {
   int injury_res = 0; // Player_GetField 0x29 (0..2), the fatigue-injury roll's resistance
   bool gk = false;    // registered position 0
   int morale = 0;     // +0x13C bits 18..24 (0..100)
-  bool post_draw = true;
   uint32_t last_played = 0;  // date of the latest match whose lineup entry for the player is flagged as played; 0 = none
   int32_t wage = 0;          // +0x15C (units of 100 EUR, probable)
   int contract_year = 0;     // +0x138 (0 = none, the game's 0xFFFF)
@@ -106,12 +105,14 @@ struct Player {
   int age_adj = 0;               // EditData +0x1676324 + 4 * index, bits 24..27 signed (player_event type 18)
   uint32_t growth = 0;           // the same word: bits 0..8 and 9..16 are the season development's growth and decline factors (percent)
   int f149 = 0;                  // byte +0x149 (adds f149 / 500 to the wage rule's factor, finance.h player_value; 0 on a reset player)
-  uint32_t f14a = 0;             // +0x14A: bit 0 = no daily event roll, bits 1 / 2 = transfer / loan listed (cheat-table labels, guess)
+  uint32_t f14a = 0;             // +0x14A, the one store of this record byte: bit 0 = on loan (on_loan), bits 1 / 2 = transfer / loan listed,
+                                 // bit 3 = youth intake exclusion (+0x148 bit 19)
   uint32_t loan_end = 0;         // +0x16C date word (year | month << 16 | day << 24); 0 = not on loan (the game stores 0xFFFFFFFF)
   uint32_t loan_owner = 0xFFFFFFFFu;  // +0x160: parent club handle while on loan, else the previous club
   uint32_t club164 = 0xFFFFFFFFu;     // +0x164: the club the record belongs to (a youth-list player keeps his parent club here)
   uint32_t f144 = 0;                  // +0x144 (u16): region, compared with the user club's country by the youth intake
-  uint32_t f148 = 0;                  // +0x148 (bit 19: excluded from the youth intake's first list)
+  uint32_t f148 = 0;                  // +0x148 dword WITHOUT its byte 2 (+0x14A lives in f14a only, C26a); bytes 0 / 1 still mirror days_out /
+                                      // f149 (tracked separately: the days-out defect, C26b)
   uint32_t home_club = 0xFFFFFFFFu;   // +0x14C: a club handle (Player.bin +0x00 as id << 14, written by the loader); read by the setup's phase pass and the squad meter
   uint32_t stored_wage = 0;           // +0x170: Finance_Player_WageValue's first choice (the club pass's offers, scout/club_pass.h)
   uint32_t stored_value = 0;          // +0x174: Finance_Player_Value's
@@ -160,13 +161,11 @@ struct Team {
 
 // A side that plays as a club: the game's own team type fields (+0x41C kind 0 = none; +0x420 bits 26..28 set = national and special sides;
 // kind 0x7B = the exhibition sides). Not a heuristic on its players: a national side's squad is club players on loan from the clubs' view.
-// The loan flag, one bit of the record: +0x148 bit 16 = +0x14A bit 0 (f148, f14a), and post_draw its complement (MatchSim_PostMatch and
-// the daily event roll skip a loaned player). The creation steps set it through this so the three views agree.
-inline void set_loan_flag(Player& p, bool on) {
-  p.post_draw = !on;
-  p.f14a = on ? p.f14a | 1u : p.f14a & ~1u;
-  p.f148 = on ? p.f148 | 0x10000u : p.f148 & ~0x10000u;
-}
+// The loan flag is +0x14A bit 0 (f14a), one bit of the record. MatchSim_PostMatchDraw (0x141508690) makes its Below(99) only when it is
+// clear (ML only), and the daily event roll, the budget squad and the dev pass read it too. C26a: f14a is its only store; the earlier
+// post_draw bool and f148 bit 16 copies went stale on the deal path (FINDINGS session 95).
+inline bool on_loan(const Player& p) { return (p.f14a & 1u) != 0; }
+inline void set_loan_flag(Player& p, bool on) { p.f14a = on ? p.f14a | 1u : p.f14a & ~1u; }
 
 inline bool is_club_team(const Team& t) { return t.kind != 0 && !t.non_club && t.kind != 0x7B; }
 

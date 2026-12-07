@@ -668,7 +668,7 @@ static void players_out(const std::string& stage, const World& w) {
     const Player& p = w.players[idx];
     f << idx << '\t' << club[idx] << '\t' << int(starter[idx]) << '\t' << (p.w13c & 0xF) << '\t' << int(p.contract_year) << '\t' << int(p.contract_month) << '\t'
       << int(p.age) << '\t' << (p.w13c >> 26 & 1) << '\t' << p.loan_owner << '\t' << p.wage << '\t' << std::hex << p.w13c << std::dec << '\t'
-      << p.f13c << '\t' << int(p.f149) << '\t' << int(p.cond) << '\t' << int(p.stamina) << '\t' << int(p.days_out) << '\t' << int(p.post_draw) << '\t'
+      << p.f13c << '\t' << int(p.f149) << '\t' << int(p.cond) << '\t' << int(p.stamina) << '\t' << int(p.days_out) << '\t' << int(!on_loan(p)) << '\t'
       << int(p.f14a) << '\t' << std::hex << p.f148 << std::dec << '\n';
   }
 }

@@ -172,14 +172,13 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.f13c = u32(e, p + 0x13C) >> 6 & 0xFFF;
     pl.wage = int32_t(u32(e, p + 0x15C));
     if (u16(e, p + 0x138) != 0xFFFF) { pl.contract_year = u16(e, p + 0x138); pl.contract_month = e[p + 0x13A]; }
-    pl.post_draw = (e[p + 0x14A] & 1) == 0;
     pl.f149 = e[p + 0x149];
     pl.f14a = e[p + 0x14A];
     if (u16(e, p + 0x16C) != 0xFFFF) pl.loan_end = u32(e, p + 0x16C);  // cleared: 0xFFFF (2 bytes) or 0xFFFFFFFF
     pl.loan_owner = u32(e, p + 0x160);
     pl.club164 = u32(e, p + 0x164);
     pl.f144 = u16(e, p + 0x144);
-    pl.f148 = u32(e, p + 0x148);
+    pl.f148 = u32(e, p + 0x148) & ~0x00FF0000u;  // byte 2 is +0x14A, held in f14a only (C26a)
     pl.team0 = u32(e, p + 0x12C);
     pl.id30 = u32(e, p + 0x30);
     pl.home_club = u32(e, p + 0x14C);

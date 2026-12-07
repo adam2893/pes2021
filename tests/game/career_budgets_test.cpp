@@ -18,7 +18,7 @@ static int fails = 0;
 // Finance_InitBudgets' squad (ml::budget_squad): roster entries not on loan, then loaned players owned by the club, in record order.
 static void unit() {
   ml::World w;
-  auto pl = [&](uint32_t id, bool on_loan, uint32_t owner) { ml::Player p; p.id30 = id; p.post_draw = !on_loan; p.loan_owner = owner; w.players.push_back(p); };
+  auto pl = [&](uint32_t id, bool on_loan, uint32_t owner) { ml::Player p; p.id30 = id; ml::set_loan_flag(p, on_loan); p.loan_owner = owner; w.players.push_back(p); };
   const uint32_t club = 5u << 14, other = 7u << 14;
   pl(1, false, 0xFFFFFFFFu);  // on the roster, own player: counted
   pl(2, true, other);         // on the roster, on loan from club 7: not counted

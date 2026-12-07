@@ -176,7 +176,7 @@ int main() {
     q.cls = std::min(7, A.dev[i].f[0x30]);
     q.user_loan = A.players[i].loan_owner == ut->handle;
     q.same_region = A.players[i].f144 == uint32_t(ut->country);
-    q.flag19 = A.players[i].f148 >> 19 & 1;
+    q.flag19 = A.players[i].f14a >> 3 & 1;
     return q;
   };
   std::vector<pes::team::IntakePlayer> youth, retired;

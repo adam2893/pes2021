@@ -103,7 +103,7 @@ void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTab
       p.contract_year = late_dates ? 2021 + years : 2020 + years;
       p.contract_month = 1;
     }
-    if (p.team0 == kInvalidTeam || (!p.post_draw && p.loan_owner == kInvalidTeam)) clear_loan(p);
+    if (p.team0 == kInvalidTeam || (on_loan(p) && p.loan_owner == kInvalidTeam)) clear_loan(p);
     if (!no_contract && p.team0 != kInvalidTeam) rng.below(100);  // MLSetup_FlagPlayer's draw (its bit is not stored)
   }
 }
@@ -111,7 +111,7 @@ void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTab
 void normalize_loan_ends(World& w, const ContractSetup& s) {
   const auto [early, late] = by_month(s.event17, s.event15);
   for (Player& p : w.players) {
-    const bool valid = !p.post_draw && p.team0 != p.loan_owner && p.team0 != kInvalidTeam && p.loan_owner != kInvalidTeam && p.loan_end != 0;
+    const bool valid = on_loan(p) && p.team0 != p.loan_owner && p.team0 != kInvalidTeam && p.loan_owner != kInvalidTeam && p.loan_end != 0;
     if (!valid) {
       clear_loan(p);
       p.loan_end = 0;

@@ -101,7 +101,7 @@ void training_cap_pairs(pes::team::DevSamplePlayer& d, const pes::team::DevTable
 }
 
 size_t training_evict_slot(const World& w, const std::vector<uint32_t>& occupants, uint32_t user_handle) {
-  auto loaned = [&](uint32_t j) { return !w.players[j].post_draw; };  // +0x14A bit 0
+  auto loaned = [&](uint32_t j) { return on_loan(w.players[j]); };  // +0x14A bit 0
   auto at_user = [&](uint32_t j) { return w.players[j].team0 == user_handle; };
   auto pick = [&](auto pred) { return size_t(std::find_if(occupants.begin(), occupants.end(), pred) - occupants.begin()); };
   size_t k = pick([&](uint32_t j) { return !at_user(j) && w.dev[j].state != 3 && !loaned(j); });

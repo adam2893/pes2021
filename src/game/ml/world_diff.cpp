@@ -125,7 +125,6 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("player.injury_res", k, a.injury_res, g.injury_res);
     b.cmp("player.gk", k, a.gk, g.gk);
     b.cmp("player.morale", k, a.morale, g.morale);
-    b.cmp("player.post_draw", k, a.post_draw, g.post_draw);
     b.cmp("player.last_played", k, a.last_played, g.last_played);
     b.cmp("player.wage", k, a.wage, g.wage);
     b.cmp("player.contract_year", k, a.contract_year, g.contract_year);
@@ -136,6 +135,7 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("player.age_adj", k, a.age_adj, g.age_adj);
     b.cmp("player.growth", k, a.growth, g.growth);
     b.cmp("player.f149", k, a.f149, g.f149);
+    b.cmp("player.loan_bit", k, a.f14a & 1u, g.f14a & 1u);  // +0x14A bit 0 (was player.post_draw before C26a)
     b.cmp("player.f14a", k, a.f14a, g.f14a);
     b.cmp("player.loan_end", k, a.loan_end, g.loan_end);
     b.cmp("player.loan_owner", k, a.loan_owner, g.loan_owner);

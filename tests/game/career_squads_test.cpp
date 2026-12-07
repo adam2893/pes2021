@@ -53,7 +53,7 @@ int main() {
   // Exact since 2026-11-25 (K7: the returns run on the normalised loan ends, after the contract remap). The two players that differed
   // before (61470 and 117642, floors 17,287 / 17,288) now equal the dump.
   const std::map<std::string, size_t> floor = {{"player.team0", 17289}, {"player.club164", 17289}, {"player.loan_owner", 17289},
-                                               {"player.loan_end", 17289}, {"player.post_draw", 17289}};
+                                               {"player.loan_end", 17289}, {"player.loan_bit", 17289}};
   std::printf("squad and loan fields (equal / compared, different):\n");
   for (const auto& s : d.fields) {
     const auto fl = floor.find(s.field);

@@ -51,8 +51,7 @@ void execute_deal(ml::World& w, const ml::MlTables& t, const PassDeal& d, std::v
       add_issue(issues, "a deal whose seller's squad does not hold the player (a loaned player): Team_Squad_RemovePlayer finds no entry");
   }
   pl.loan_owner = d.seller;
-  pl.f148 &= ~0x60000u;
-  pl.f14a &= ~0x6u;
+  pl.f14a &= ~0x6u;  // +0x148 bits 17 / 18
   pl.team0 = ml::kNoTeamSlot;
   // MLTransfer_Player_AddToTeam
   if (d.seller == kNoTeam && state == 3) add_issue(issues, "a state-3 player joins from no club: AddToTeam's user-club rule not ported");
@@ -213,7 +212,7 @@ class Pass {
     if (!fb || !fs) { issue("an offer between teams without records"); return 0; }
     if (ranking_byte(w_, buyer) < ranking_byte(w_, seller)) {
       if ((fs->w63c & 0x6000000u) == 0x4000000u && age(p) < 24) return 100;
-      if (w_.players[p].f148 >> 18 & 1) return 100;
+      if (w_.players[p].f14a >> 2 & 1) return 100;  // +0x148 bit 18
     }
     const uint32_t tier = fb->w63c >> 5 & 0xF;
     const bool open = window_open(today_);

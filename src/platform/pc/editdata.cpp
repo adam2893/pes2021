@@ -178,7 +178,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.loan_owner = u32(e, p + 0x160);
     pl.club164 = u32(e, p + 0x164);
     pl.f144 = u16(e, p + 0x144);
-    pl.f148 = u32(e, p + 0x148) & ~0x00FF0000u;  // byte 2 is +0x14A, held in f14a only (C26a)
+    pl.f148 = u32(e, p + 0x148) & ~0x00FF00FFu;  // byte 0 is days out (days_out only), byte 2 is +0x14A (f14a only, C26a)
     pl.team0 = u32(e, p + 0x12C);
     pl.id30 = u32(e, p + 0x30);
     pl.home_club = u32(e, p + 0x14C);

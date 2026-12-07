@@ -150,7 +150,7 @@ int main() {
     pes::ml::Team ut; ut.handle = 7; ut.user = true; w.teams.push_back(ut);
     const int kinds[6] = {5, 15, 7, 9, 0, 20}, styles[6] = {5, 15, 7, 1, 0, 20}, rec_style[6] = {5, 14, 9, 2, 3, 20};
     for (uint32_t i = 0; i < 6; ++i) {
-      pes::ml::Player p; p.id30 = 100 + i; p.team0 = i == 3 ? 8u : 7u; p.f148 = i == 5 ? 1u : 0u; w.players.push_back(p);
+      pes::ml::Player p; p.id30 = 100 + i; p.team0 = i == 3 ? 8u : 7u; p.days_out = i == 5 ? 1 : 0; w.players.push_back(p);
       DevSamplePlayer d; d.f[0x3B] = rec_style[i]; w.dev.push_back(d);
       pes::ml::World::TrainingEntry e; e.ref = uint64_t(100 + i) << 32 | i; e.kind = kinds[i]; e.style = styles[i];
       e.style_progress = 40; e.style_progress0 = i == 4 ? 40 : 9; w.training.push_back(e);

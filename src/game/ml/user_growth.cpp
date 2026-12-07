@@ -243,7 +243,7 @@ int grow_player(World& w, const MlTables& t, uint32_t idx, uint32_t days, const 
       const int amount = training_amount(entry, id, 0x1E, false, t.training);
       float age_t = ((coef - terms[0][size_t(band)]) * a) / kDaysPerYear;
       float train = 0.0f;
-      if ((p.f148 & 0xFF) == 0) {
+      if (p.days_out == 0) {  // record byte +0x148 (days out)
         train = ((float(amount) * terms[1][size_t(band)]) / 100.0f * a) / kDaysPerYear;
         train = train + train * f38c;
       }

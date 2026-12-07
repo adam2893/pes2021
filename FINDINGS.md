@@ -6174,3 +6174,12 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   0x140F413B0 and `PlayerContract_HookRelease` 0x140F781F0 **probable** (decompile; vtables read from the exe). Kind 0 / 1 **confirmed**
   (slot 10 bodies return constants). No contract-class slot writes the status dword: it belongs to the ModeUnit base member at +0x98,
   so its writers are ModeUnit-level (open). Notes `private-reference/t7/a7/notes.md` "Session 97 reads".
+- **A7 ContractBase (Track B):** `ContractBase_Construct` 0x140F20FC0 **confirmed** (RTTI; base of four classes, adding
+  `CoachContract_Construct` 0x140FADA10 and `CoachTeamContract_Construct` 0x140FADFE0, both **confirmed**). The status dword is in a
+  versioned member at +0x98 (`ContractBase_InitStatusMember` 0x140F20ED0, `ContractHeader_Init` 0x140F21020: status 0 at creation,
+  `ContractBase_DestroyStatusMember` 0x140F210A0) **probable**: a committed header +0xA0 and two later copies +0xA8 / +0xB0, read
+  newest first. That the registered day hook commits the copies is a **guess**. Status writers not found yet (next: disassembly scan).
+- **A7 contract status writers (Track B, partial):** writers store into the **+0xB0** header copy, read newest first (+0xA8, +0xB0,
+  +0xA0). Read in the decompile (**probable**): `ComAgent_OnCounterOffer` 0x140F95500 sets 2 (when not already 2), `ComAgent_PostDeal_A`
+  0x140F91A20 sets 4 after broadcasting the unit, 0x140EFAB50 sets 7. Found by a heuristic disassembly scan (24 candidates, rest
+  unchecked; `private-reference/t7/a7/status_writers.tsv`). Meanings of 1 and 3, the commit of the copies and the save path stay open.

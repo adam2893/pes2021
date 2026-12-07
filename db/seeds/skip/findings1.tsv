@@ -147,3 +147,4 @@
 0x140421f40	shared 'return 0' body used as PlayerContract's kind getter (main vtable slot 10); too generic to name
 0x140a4c0f0	shared 'return 1' body (IDA FLIRT-like name charNode::raw_length_5) used as TeamContract's kind getter (main vtable slot 10); too generic to name
 0x140f41750	TeamContract main vtable slot 11 (116 lines, the CopyFrom shape by position); not read
+0x140efab50	ML-cluster writer of contract status 7 (+0xB0 header copy) after a broadcast; only that store read (453 lines), role not read

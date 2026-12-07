@@ -6095,3 +6095,25 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
 - **Audit diagnostics (tests only, no effect without the variables):** PES_AUDIT_PLAYERS dumps now add the +0x13C word, f13c, f149,
   cond, stamina, days out, post_draw, f14a and f148; PES_AUDIT_STEPSTATE=<a>-<b> prints component hashes per step and, with
   PES_AUDIT_PLAYERS, per-step player and match dumps and the draw bounds of each traced step.
+
+## 2026-12-07 (session 95, later): C26a implemented (unmerged), C26b static read, the days-out defect (Track B + C)
+
+- **C26a, the loan bit held once** (branch `c26a-loan-bit`, `docs/c26a-loan-bit-2026-12-07.md`, awaiting approval): f14a is the
+  only store of +0x14A; post_draw removed; f148 without byte 2; save v13. `MatchSim_PostMatchDraw` 0x141508690 tests +0x14A bit 0 and
+  draws Below(99) only when it is clear (ML). **confirmed** (decompile + instruction). Gates vs C25 / c25off: ctest 131 / 131 each,
+  audits exit 0, first divergence STEP 53 (2021-07-04) through C25's 401 returned players with a stale post_draw 0 and 35 deal loanees
+  with post_draw 1 (**confirmed**, step dumps); no invariant family added or removed.
+- **`TransferManager_OnPlayerLeaves` 0x140F153B0 read in full (IDA):** besides the fields already ported it clears the +0x148 byte
+  (days out), dword +0x158, only bit 0 of +0x14A, and (same record) moves the phase byte +0x150 1..2 -> 0 and 18 -> 13 (clearing +0x140
+  bits 30-31); bits 29-30 = 3 / 0 when f[0x30] <= 4 (+0x160 the user club or not), 2 when above. **confirmed** (decompile).
+  `MLTransfer_Player_RemoveFromTeam` 0x140F142B0 clears +0x148 bits 17-18 and sets +0x160 = the from team (invalid for a club-less
+  record). `Player_SetSigningF13cAndTeam` 0x140EEA9C0 clears +0x13C bits 4, 5, 29, 30. **confirmed** (decompile).
+- **Bits 29-30 are Retirement_YouthPath's countdown** (FINDINGS 2026-11-30): game dumps probe 47 11 -> 12: the 792 regens all had
+  f[0x30] <= 4 (count 0, reset), the 23 unreplaced freed records all f[0x30] > 4 (count 2, lowered once to 1). **confirmed** (runtime,
+  one switch). Our player_leaves bit rule is the game's; C26b must route every flagged departure through it and select regens by count.
+  Notes: `private-reference/c26b/notes.md`.
+- **Days-out defect (separate, not bundled):** the game holds days out in the +0x148 byte; ours in `Player::days_out` (injuries,
+  countdown, lineup availability) and in f148 byte 0 (loaded, cleared by player_leaves / contract expiry only). `user_training.cpp`
+  (U9 style progress) and `user_growth.cpp` (the growth training term) read f148 byte 0, so a user player loaded injured never trains
+  and one injured later keeps training. **confirmed** (code). OnPlayerLeaves clears the byte (decompile). Correction to be proposed
+  separately with its own gates.

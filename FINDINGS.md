@@ -6139,3 +6139,10 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   three lists; a contract's status is its header dword +4, only 1, 3, 4 considered; kind 0 compares the payload ref, kind 1 also
   `TeamContract_IncludesPlayer` 0x140F41B40 **probable** (decompile). Status meanings, their writers and the save path still open.
   Notes `private-reference/t7/a7/notes.md` "Session 96 reads".
+- **C26do promoted** (user approval 2026-12-07): before promotion `days_out_store` gained an initial-state inspection (0 injured
+  user-club players at load in probe38/edit38_1 and probe 81), onset through the real fatigue roll, save mid-injury and resume, and
+  recovery (all met); references c26do / c26dooff reproduced exactly (s96dorep / s96dorepoff); merged 4020d7b; post-merge gates s96pm /
+  s96pmoff all SAME, ctest 132/132. gates.sh default c26do; C26a historical. Save v14.
+- **f149 held once** (representation only, merged 04af897, save v15): Player::f149 is the only store of +0x149; f148 keeps byte 3.
+  Gates vs c26do / c26dooff: only the `players` state component (f148 is hashed) and `all` differ; c26do state refs refreshed
+  (`REFERENCE_PROVENANCE.md`).

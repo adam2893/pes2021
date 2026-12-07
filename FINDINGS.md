@@ -6068,3 +6068,30 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
 - **A7 static read started** (private-reference/t7/a7/notes.md): ComAgent_ContractLength 0x140F2BB30's user rule read (+1 year after
   event 8 for a user-held player or a user counter-party; no extra draw); ComAgent_Offer_Check 0x140F2C750's ML user branch reads the
   user-club tracker objects (not in the World). Scope incomplete: the tracker component and the offer lifecycle are next.
+
+## 2026-12-07 (session 95): unconditional club-less release attributed; C26 proposal (Track B + C; not merged)
+
+- **Attribution (branch s94-release-uncond vs C25, agents off; `private-reference/t7/release_attr/`, proposal
+  `docs/c26-release-proposal-2026-12-07.md`):** the first change is at the 2021 switch: 119 of the 138 freed club-less flagged records
+  carried +0x149 (f149) > 0, which `ml::player_leaves` clears; their regens keep f149 in C25, so the wage rule's f149 / 500 term gives
+  them higher wages (119 wages, all lower in the branch, sum -8,971); nothing else differs at that stage. From 2022 also 3 regens per
+  switch keep bit 30 from player_leaves through our regen reset. 2024-08-22 (step 702): same draw count, one bound 100 vs 99 at draw
+  4,863, reg-19 results differ; 2024-09-12 (step 716): draw count differs. **confirmed** (our dumps) for the field chain; the step-702
+  link through record 10909's post_draw is **probable** (draw site not attributed).
+- **`Player_ResetToYouth` 0x141534CC0 does not write +0x148 / +0x149** (direct stores +0x150, +0x154; SetField for abilities and age).
+  **confirmed** (IDA decompile, session 95).
+- **Game dumps (probe 47 dump 11 -> 12, 2022 switch):** of 815 records whose retire flag the game cleared, 0 keep f149 > 0 (217 club
+  regens, 128 club-less regens and 22 freed non-regens had it before); 792 of 792 regens end with +0x13C bits 29-30 clear; 23 of 23 freed
+  non-regens end with bit 29 set, bit 30 clear. **confirmed** (runtime, one switch). C25 keeps f149 on club and club-less departures
+  (agents off) and the branch only on club ones; our player_leaves bits 29-30 rule (0 / 2 / 3) does not give the game's 1: open.
+- **Pre-existing defect, the loan bit copies:** +0x14A bit 0 is held three times (Player::post_draw, f14a bit 0, f148 bit 16;
+  `set_loan_flag`), but the deal path (`player_moves.cpp` loan set / clear) writes f14a only; the match simulation reads post_draw. C25 at
+  2024-08-22: 651 of 667 loan-flagged records have post_draw = 1, 549 unflagged records post_draw = 0. **confirmed** (our dumps; the
+  game semantics from probes 42/43 and SimPlayer::post_draw as recorded). Proposed as C26a.
+- **A7, ComAgent_ContractLength 0x140F2BB30 event-8 rule corroborated by the assembly:** a single Random_Xorshift128_Below (the age-class
+  span) before the user test; the +1 year needs (user squad holds the player, or the counter-party handle equals the user club's) and
+  Calendar_EventPassedThisSeason 0x141576A20 for event 8; the callees' call trees reach no generator. **probable** (static, two
+  readings agree; no runtime replay of the user path). Notes `private-reference/t7/a7/notes.md`.
+- **Audit diagnostics (tests only, no effect without the variables):** PES_AUDIT_PLAYERS dumps now add the +0x13C word, f13c, f149,
+  cond, stamina, days out, post_draw, f14a and f148; PES_AUDIT_STEPSTATE=<a>-<b> prints component hashes per step and, with
+  PES_AUDIT_PLAYERS, per-step player and match dumps and the draw bounds of each traced step.

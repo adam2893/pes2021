@@ -626,7 +626,8 @@ static void state_out(const std::string& stage, const World& w, const pes::compe
   S.state_file.flush();
 }
 // PES_AUDIT_PLAYERS=<dir>: per stage, one line per record in use (<dir>/<stage>.tsv): record, club handle (or -1), starter (in the
-// club's first 11 slots), state (+0x13C & 0xF), contract year and month, age, retirement flag, loan owner, wage. For comparing two runs'
+// club's first 11 slots), state (+0x13C & 0xF), contract year and month, age, retirement flag, loan owner, wage, then the whole +0x13C
+// word (hex), f13c and f149 (session 95: release attribution). For comparing two runs'
 // player identities offline (free pool, renewals); no effect on the run.
 // PES_AUDIT_DEV=<dir>: per stage, one line per record in use (<dir>/<stage>.tsv): record, training-table kind (-1 when not in the
 // table), FNV-1a of the development sample's fields, of its category pairs, and the growth word. For tracing two runs' development and
@@ -666,7 +667,9 @@ static void players_out(const std::string& stage, const World& w) {
     if (!w.dev[idx].present) continue;
     const Player& p = w.players[idx];
     f << idx << '\t' << club[idx] << '\t' << int(starter[idx]) << '\t' << (p.w13c & 0xF) << '\t' << int(p.contract_year) << '\t' << int(p.contract_month) << '\t'
-      << int(p.age) << '\t' << (p.w13c >> 26 & 1) << '\t' << p.loan_owner << '\t' << p.wage << '\n';
+      << int(p.age) << '\t' << (p.w13c >> 26 & 1) << '\t' << p.loan_owner << '\t' << p.wage << '\t' << std::hex << p.w13c << std::dec << '\t'
+      << p.f13c << '\t' << int(p.f149) << '\t' << int(p.cond) << '\t' << int(p.stamina) << '\t' << int(p.days_out) << '\t' << int(p.post_draw) << '\t'
+      << int(p.f14a) << '\t' << std::hex << p.f148 << std::dec << '\n';
   }
 }
 static void emit_inv(const std::string& p, const Inv& c) {
@@ -1078,6 +1081,32 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
             for (uint32_t idx : tm.roster)
               if (w.players[idx].stamina < 100) { ++low; low_cpu += !tm.user && !tm.national; }
           std::printf("STEP %zu %s rng %08x%08x low %zu low_cpu %zu\n", steps, ds(w.date).c_str(), gen.s[0], gen.s[1], low, low_cpu);
+        }
+        // PES_AUDIT_STEPSTATE=<first>-<last>: for those steps, the component hashes (SSTATE lines) and, with PES_AUDIT_PLAYERS, a
+        // player dump step<N>.tsv, to find the first step and component where two runs part (session 95); no effect on the run.
+        if (const char* r = std::getenv("PES_AUDIT_STEPSTATE")) {
+          static std::vector<uint32_t> bounds;  // the previous traced step's draw bounds, written as t<step>.tsv
+          static size_t traced = SIZE_MAX;
+          const char* tdir = std::getenv("PES_AUDIT_PLAYERS");
+          if (traced != SIZE_MAX && tdir) {
+            std::ofstream tf(std::string(tdir) + "/t" + std::to_string(traced) + ".tsv");
+            for (uint32_t b : bounds) tf << b << '\n';
+          }
+          traced = SIZE_MAX;
+          gen.trace = nullptr;
+          size_t lo = 0, hi = 0;
+          if (std::sscanf(r, "%zu-%zu", &lo, &hi) == 2 && steps >= lo && steps <= hi) {
+            for (const auto& [k, v] : world_state::snapshot(w, gen)) std::printf("SSTATE %zu %s %s\n", steps, k.c_str(), v.c_str());
+            players_out("step" + std::to_string(steps), w);
+            bounds.clear();
+            traced = steps;
+            gen.trace = &bounds;
+            if (const char* dir = std::getenv("PES_AUDIT_PLAYERS")) {
+              std::ofstream mf(std::string(dir) + "/m" + std::to_string(steps) + ".tsv");
+              for (const Match& m : w.matches)
+                mf << m.record << '\t' << m.reg << '\t' << ds(m.date) << '\t' << m.home << '\t' << m.away << '\t' << m.played << '\t' << m.goals.home << '\t' << m.goals.away << '\n';
+            }
+          }
         }
         if (std::getenv("PES_AUDIT_TRACE")) {
           std::printf("step %zu from %s", steps, ds(w.date).c_str());

@@ -31,7 +31,7 @@
 
 namespace pes::ml {
 
-inline constexpr uint32_t kWorldSaveVersion = 11;  // 11: World::scout, contract_gate, season_start, scout_list_date (B3); 10: World::agents.index (session snapshot, T7); 9: Player::stored_age / stored_rating (T7 process 23); 8: TrainingEntry::acc, Match::result (B10b); 7: World::messages (S1d N1); 6: World::training_hold_key (B10 D2b); 2: save kinds (1 was the snapshot only, refused); 3: Team::competitions (team +0x2EC slots), RegWords::w2f8; 4: Finance::pending; 5: World::training
+inline constexpr uint32_t kWorldSaveVersion = 12;  // 12: TrainingEntry::style, style_progress, style_progress0 (U9); 11: World::scout, contract_gate, season_start, scout_list_date (B3); 10: World::agents.index (session snapshot, T7); 9: Player::stored_age / stored_rating (T7 process 23); 8: TrainingEntry::acc, Match::result (B10b); 7: World::messages (S1d N1); 6: World::training_hold_key (B10 D2b); 2: save kinds (1 was the snapshot only, refused); 3: Team::competitions (team +0x2EC slots), RegWords::w2f8; 4: Finance::pending; 5: World::training
 
 enum class SaveKind : uint8_t { Career = 1, SessionSnapshot = 2 };
 

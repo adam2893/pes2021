@@ -218,10 +218,12 @@ int main() {
           keys += got[i].ref == want[i].ref;
           if ((want[i].ref >> 32) == 0) continue;
           ++occupied;
-          fields += got[i].acc == want[i].acc && got[i].weights == want[i].weights && got[i].b103 == want[i].b103 && got[i].b104 == want[i].b104;
+          fields += got[i].acc == want[i].acc && got[i].weights == want[i].weights && got[i].b103 == want[i].b103 && got[i].b104 == want[i].b104 &&
+                    got[i].style == want[i].style && got[i].style_progress == want[i].style_progress &&
+                    got[i].style_progress0 == want[i].style_progress0;
           kinds += got[i].kind == want[i].kind;
         }
-        std::printf("training table vs probe 65b %s: %zu of %zu keys equal; %zu occupied, %zu with equal accumulators/weights/+0x103/+0x104, "
+        std::printf("training table vs probe 65b %s: %zu of %zu keys equal; %zu occupied, %zu with equal accumulators/weights/+0x103/+0x104/+0x158/+0x15C/+0x160, "
                     "%zu equal kinds\n", what, keys, want.size(), occupied, fields, kinds);
         CHECK(got.size() == want.size() && keys == want.size() && fields == occupied && kinds == occupied);
       };

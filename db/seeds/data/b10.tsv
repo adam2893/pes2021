@@ -14,3 +14,4 @@
 0x14153e4fa	site	ML_UserClub_ConditionBoost@NoMatchGate	confirmed	no	cmp ebx, 0xffff: no next match -> return (2026-12-04)
 0x14153e543	site	ML_UserClub_ConditionBoost@RegRowGate	confirmed	no	jne after cmp [row+0x230], 0: regulation row of ParentOrSelf(match reg) with +0x230 != 0 -> return (2026-12-04)
 0x141330966	site	MLUser_DailyUpdate@ConditionBoostCall	confirmed	no	call ML_UserClub_ConditionBoost(ML_UserClub_NextMatch()) in game kind 9 (2026-12-04)
+0x142979060	table	PlayerDev_StyleOfKey	confirmed	no	22 bytes, playing style by style key: the inverse of PlayerDev_StyleKeys (user_training_rules test 6 on the exe), read by Player_SetStyleFromKey

@@ -2,6 +2,7 @@
 #include "ml/messages.h"
 #include "ml/user_dev_pass.h"
 #include "ml/user_growth.h"
+#include "ml/user_training.h"
 #include "ml/objectives_cycle.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -507,11 +508,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   if (weekly_due(w.day, days))
     block(Block::Weekly, 0, [&] { R.weekly_hits = pes::team::weekly_young_roll(roll_teams(w), t.roll, rng).size(); });
 
-  // 3. Unmodelled draw.
-  // 0x1412DF260 (user club, from ML_UserClub_DailyStep): N x Below(100) adding up to 40 points to a user-club
-  // counter; N was 1 on every logged stop (probe 38 5 of 5, probe 39 5 of 5, probe 40 19 of 19). shortcut: one draw,
-  // effect not modelled; upgrade when N or the counter matters.
-  block(Block::Unmodelled, 0, [&] { rng.below(100); });
+  // 3. ML_UserClub_DailyPointsRoll (0x1412DF260, from ML_UserClub_DailyStep; ml/user_training.h training_points_roll). One Below(100)
+  // on every logged stop (probe 38 5 of 5, probe 39 5 of 5, probe 40 19 of 19): every captured entry is at progress 40 with its
+  // StyleKey equal to the target, or has key 0. Placement as before (outside the DailyStep gate above); shortcut: the august_start
+  // gate is not applied here, upgrade when an August-start career is audited.
+  block(Block::UserPoints, 0, [&] { training_points_roll(w, t.training, uint32_t(days), rng, &R.unsupported); });
 
   // 3b. The user-team development pass (FUN_141328ED0, ml/user_dev_pass.h): before the sample, after the day's ability writers, on the
   // day being finished (w.date before the advance below). No draws. diag_d2b (private-reference/b10): 3,728 user-club player-days of

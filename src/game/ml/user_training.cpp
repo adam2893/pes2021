@@ -80,6 +80,17 @@ int training_default_kind(const pes::team::DevSamplePlayer& d, const TrainingTab
   }
 }
 
+int training_kind_style(int kind) {
+  if (kind < 1 || kind > 21) return 0;
+  switch (kind) {
+    case 15: return 14;
+    case 17: return 15;
+    case 18: return 17;
+    case 14: return 18;
+    default: return kind;
+  }
+}
+
 void training_cap_pairs(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t, const TrainingTables& tt) {
   const int key = style_key(d, tt);
   for (const auto& row : tt.caps) {
@@ -142,7 +153,62 @@ bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& sea
   e->b103 = 5;
   e->b104 = 5;
   e->kind = training_default_kind(w.dev[idx], tt);
+  e->style = style_key(w.dev[idx], tt);  // PlayerDev_StyleKey(record); +0x160 is not written here
+  e->style_progress = e->style != 0 ? 0x28 : 0;
   return made;
+}
+
+int training_points_roll(World& w, const TrainingTables& tt, uint32_t days, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {
+  auto note = [&](const char* s) {
+    if (issues && std::find(issues->begin(), issues->end(), s) == issues->end()) issues->push_back(s);
+  };
+  const Team* user = w.user_team();
+  std::vector<uint64_t> list;
+  for (auto& e : w.training) {
+    if ((e.ref >> 32) == 0) continue;
+    const uint32_t idx = uint32_t(e.ref & 0xFFFF);
+    if (idx >= w.players.size() || idx >= w.dev.size() || w.players[idx].id30 != uint32_t(e.ref >> 32)) continue;
+    if (!user || w.players[idx].team0 != user->handle) continue;  // MLUser_WeeklyStep_PlayerTest
+    const int style = training_kind_style(e.kind);
+    if (style == e.style) {
+      if (style == 0) {
+        e.style = 0;  // the qword at +0x158
+        e.style_progress = 0;
+        if (e.kind != 0) e.style_progress0 = 0;
+      }
+    } else {
+      e.style = style;
+      e.style_progress = 0;  // the qword at +0x15C
+      e.style_progress0 = 0;
+    }
+    const int target = e.style;
+    const auto& d = w.dev[idx];
+    if (target == 0 || target == 22) {
+      if (e.kind != 0 || style_key(d, tt) == 0) continue;
+    } else if (e.kind == 0 && style_key(d, tt) == 0) {
+      continue;
+    }
+    if ((w.players[idx].f148 & 0xFF) != 0) continue;  // record byte +0x148
+    const bool alt = e.kind == 0;
+    const uint32_t progress = uint32_t(alt ? e.style_progress0 : e.style_progress);
+    if (progress >= 0x28) {
+      if (alt || style_key(d, tt) != target) list.push_back(e.ref);
+      continue;
+    }
+    for (uint32_t k = 0; k < days; ++k) rng.below(100);  // the threshold's inputs are not modelled: the draws only
+    note("user training: DailyPointsRoll progress below 40 (entry bytes +8..+0x15 and the match minutes not modelled): draws taken, progress left unchanged");
+  }
+  const uint32_t r = rng.below(100);
+  if (list.empty() || r >= 50) return -1;
+  const uint32_t n = uint32_t(list.size());
+  uint32_t j = rng.below(n);
+  if (j >= n) j = n - 1;
+  const uint32_t idx = uint32_t(list[j] & 0xFFFF);
+  const World::TrainingEntry* e = find_training_entry(w, idx);
+  if (!e) return -1;
+  w.dev[idx].f[0x3B] = e->style >= 0 && e->style < 0x16 ? tt.style_of_key[size_t(e->style)] : 0;
+  note("user training: DailyPointsRoll's Notify history append (+0x16C6CF0) is not modelled");
+  return int(idx);
 }
 
 }  // namespace pes::ml

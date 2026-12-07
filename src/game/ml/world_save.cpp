@@ -151,7 +151,8 @@ template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, 
 template <class A> void f(A& a, pes::competition::VenuePair& p) { fields(a, p.stadium, p.kind, p.weight); }
 template <class A> void f(A& a, pes::competition::VenueData& v) { fields(a, v.stadiums, v.pairs); }
 template <class A> void f(A& a, World::LeagueKey& k) { fields(a, k.key, k.teams); }
-template <class A> void f(A& a, World::TrainingEntry& t) { fields(a, t.ref, t.kind, t.weights, t.b103, t.b104, t.appearances, t.since_phase, t.acc); }
+template <class A> void f(A& a, World::TrainingEntry& t) { fields(a, t.ref, t.kind, t.weights, t.b103, t.b104, t.appearances, t.since_phase, t.acc, t.style, t.style_progress,
+                                                                      t.style_progress0); }
 template <class A> void f(A& a, World::Message& m) {
   fields(a, m.id, m.a, m.b, m.c, m.team, m.w20, m.pad22, m.w24, m.w28, m.w2a, m.w2c, m.w30, m.pad32, m.date);
 }

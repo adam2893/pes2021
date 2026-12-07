@@ -284,6 +284,14 @@ struct World {
     uint8_t b103 = 0, b104 = 0;     // +0x103, +0x104: set to 5 by MLUser_Training_SetKindWeights (meaning not read)
     int32_t appearances = 0;        // +0x10C: user-match appearances while in the table (FUN_14132ADD0, played bit)
     int32_t since_phase = 0;        // +0x110: appearances since the last D2b phase change (0 at the change, 15 at the setup); D2b's lock
+    // +0x158 / +0x15C / +0x160 (U9, session 93; Windows decompiles of SetKindWeights 0x141534940 and ML_UserClub_DailyPointsRoll 0x1412DF260,
+    // probable): the entry's target style (SetKindWeights: PlayerDev_StyleKey; DailyPointsRoll: the helper's style for the kind), its
+    // progress while the kind is non-zero (SetKindWeights: 0x28 when the style is non-zero, else 0) and its progress while the kind is 0.
+    // The table's clear (Allocate / ClearAll / Construct) zeroes all three. Captures (64 dumps, 4,233 entries): style == StyleKey,
+    // style_progress 0 or 40, style_progress0 always 0.
+    int32_t style = 0;              // +0x158
+    int32_t style_progress = 0;     // +0x15C
+    int32_t style_progress0 = 0;    // +0x160
     // +0x16 + 2 x id (id < 0x6C): the int16 growth accumulators FUN_1412DB3A0 keeps per Player_GetField id (ml/user_growth.h). The daily
     // growth uses ids 14..41 (0..9999, a carry of +-10000 moves the ability by one); ids 1..13 and 60..107 have other rules.
     std::array<int16_t, 0x6C> acc{};
@@ -536,7 +544,7 @@ bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& re
 
 // UserMatchMorale, WinterSwitch, WinterDevelopment and WinterWindow (engineering audit 2026-11-18, section 3.2) only report draws that ran
 // outside any block before; their order and counts are unchanged.
-enum class Block { Match, Weekly, Unmodelled, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing,
+enum class Block { Match, Weekly, UserPoints, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing,
                    UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow };
 const char* block_name(Block b);
 
@@ -546,7 +554,8 @@ const char* block_name(Block b);
 int64_t next_stop_day(const World& w, int64_t today);
 // True for systems whose draws this driver reproduces (the others draw nothing here).
 constexpr bool block_modelled(Block b) {
-  return b == Block::Match || b == Block::Weekly || b == Block::DevSample || b == Block::Condition || b == Block::Boost;
+  return b == Block::Match || b == Block::Weekly || b == Block::UserPoints || b == Block::DevSample || b == Block::Condition ||
+         b == Block::Boost;
 }
 
 struct MlOptions {

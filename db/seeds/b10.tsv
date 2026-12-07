@@ -22,5 +22,7 @@
 0x1412e0540	MLUser_WeeklyStep_LoanedPlayer	guess	no	called by ML_UserClub_WeeklyStep for a player on loan (+0x14A bit 0) whose +0x160 is the manager's club; not read (B10b)
 0x1412e1590	MLUser_WeeklyStep_Kind2	guess	no	called by ML_UserClub_WeeklyStep when FUN_1412DC400 is true and the step flag is set; not read (B10b)
 0x1412dc210	MLUser_WeeklyStep_Kind3	guess	no	called by ML_UserClub_WeeklyStep when FUN_1412DC400 is true; not read (B10b)
-0x1412dc400	MLUser_WeeklyStep_PlayerTest	guess	no	(step, record) a per-player test of ML_UserClub_WeeklyStep; not read (B10b)
+0x1412dc400	MLUser_WeeklyStep_PlayerTest	probable	no	(step, record) the record is valid and its team slot 0 is the user club (EditData_FindTeamByKind kind 3) (decompile read 2026-12-06)
 0x141512d00	Competition_Regulation_ParentOrSelf	confirmed	no	(&reg id) the regulation row +0x76 parent when the id is in the table and the parent is not 0xFFFF, else the id (disassembly read 2026-12-04); returns a regulation id, not a kind (was also seeded as Competition_Regulation_KindOf, removed 2026-12-04); callers include the venue rule and ML_UserClub_DailyUpdate
+0x1414c04a0	Player_SetStyleFromKey	probable	no	(rec, key) Player_SetField(0x3B, key < 0x16 ? 0x142979060[key] : 0) (decompile read 2026-12-06)
+0x1412db4d0	MLUser_NotifyHistory_Add	probable	no	(list +0x16C6CF0, &{key, field, kind}) skips an invalid key or field 0 and an entry with the same key and field; 100 or more entries shift the list first (decompile read 2026-12-06)

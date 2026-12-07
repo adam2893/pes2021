@@ -195,7 +195,7 @@ int main() {
       size_t want = 0;
       std::vector<uint8_t> flagged(v.players.size(), 0);
       for (size_t i = 0; i < v.players.size() && i < g.players.size(); ++i)
-        if (v.dev[i].present && c0[i] >= 0 && (v.players[i].w13c >> 26 & 1) && !(g.players[i].w13c >> 26 & 1)) { flagged[i] = 1; ++want; }
+        if (v.dev[i].present && (v.players[i].w13c >> 26 & 1) && !(g.players[i].w13c >> 26 & 1)) { flagged[i] = 1; ++want; }  // C26b: club-less flagged records leave too (815: 670 at a club, 145 without; dump 12)
       static std::vector<uint32_t> order;  // removals in order (the removal observer)
       static std::vector<std::pair<uint32_t, uint32_t>> moves;  // per removal: the two team handles the observer gets
       order.clear(); moves.clear();

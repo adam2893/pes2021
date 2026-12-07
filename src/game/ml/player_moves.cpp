@@ -215,6 +215,10 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   p.loan_owner = from;
   p.f14a &= ~6u;
   p.team0 = kNoTeamSlot;
+  // TransferManager_OnPlayerLeaves 0x140F153B0 (decompile, session 95): development phase +0x150 1..2 -> 0 and 18 -> 13 (both also clear
+  // +0x140 bits 30-31, not modelled); then the record fields below. dword +0x158 is cleared too: no World field holds it (not modelled).
+  if (w.dev[player].phase == 1 || w.dev[player].phase == 2) w.dev[player].phase = 0;
+  else if (w.dev[player].phase == 18) w.dev[player].phase = 13;
   p.days_out = 0;  // byte +0x148
   p.f149 = 0;      // byte +0x149
   p.w13c = (p.w13c & 0xF9FFFFF4u) | 4u;

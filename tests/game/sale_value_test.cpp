@@ -65,9 +65,12 @@ int main() {
   // mix the game's own development draws, the window deals we do not replay and the formula branch's provisional exponent (career_values.h).
   // With the stored bytes taken as the current age / rating (the old club-pass shortcut) the equal count drops (sc23_value: 67 of 144 on
   // day 183). A change in these counts needs attribution.
+  // C26b (session 96): 302 -> 303 equal, 228 / 184 -> 233 / 185 unmoved. Attribution: the switch's draw sequence changed (the fitted
+  // Below(1000) leave draws removed, club-less flagged records now leave), so our development draws, which this comparison cannot match
+  // to the game's anyway, fall on other players. No value-rule change.
   CHECK(lines == 413);
-  CHECK(equal_all == 302);
-  CHECK(unchanged == 228 && equal_unchanged == 184);
+  CHECK(equal_all == 303);
+  CHECK(unchanged == 233 && equal_unchanged == 185);
   if (fails) { std::printf("FAILED\n"); return 1; }
   std::printf("ok\n");
   return 0;

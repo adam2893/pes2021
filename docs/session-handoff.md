@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94, U9 merged). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -33,8 +33,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
   (-O2 -g, asserts on, ccache), baseline c25. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
-- **Last verification (master baaccba, 2026-12-07):** `rebuild_names.sh` 0 gaps (1,487 cited); gates u9merge vs c25 and u9mergeoff vs
-  c25off: ctest 131/131 each, standard and idle METRICS, LOG, STATE, STEPS SAME (section 8).
+- **Last verification (2026-12-07, gates s94fix vs c25 and s94fixoff vs c25off, code of master 6aa2261):** ctest 131/131 each,
+  standard and idle METRICS, LOG, STATE, STEPS SAME (section 8). Later master commits (550f23a research seed switch, docs) change no
+  gated behaviour; check_names 1,487 cited / 0 gaps at 4f5d0db.
 - **Tracked known failures:** none (`split_stage_e2e` passes since C16; no test carries the `known_failure` label).
 - **Rules of thumb:** never build in `build-opt` while gates run there; run `src/tools/rebuild_names.sh` before gates when FINDINGS or
   seeds changed, and after a checkout or merge that touches seed files (a stale db fails `names_cover_findings`); the post-commit hook
@@ -47,16 +48,25 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
-1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted):** residuals re-established on C25 (2026-12-07,
-   assessment section 6: every agents-on run byte-identical to sessions 88-89). Late July fixed (section 7, FINDINGS session 94: flagged
-   club-less records freed at the switch; 127 vs 113 free over 18-26 July, was 63). Criteria A1-A8 approved 2026-12-07 (assessment
-   rewritten, status table section 2). Done (session 94): 10-seed spread (game inside our 90-115), agents-on idle audit (no new
-   invariant category). Next: A7 static read, the user-club tracker component and the offer lifecycle (`private-reference/t7/a7/notes.md`),
-   then the scope document (stop for review); FL27 fixture (`private-reference/fl27/README.md`: database copied, all tables
-   parse, fits v1.01.00 capacities, construct valid; open: start state for the five-season run, vanilla-assumption audit, stop for
-   review before substantial loader changes). Branch `s94-release-uncond` (unconditional release) is NOT neutral with agents off
-   (FINDINGS "T7 follow-ups"): unmerged, needs approval. VM-blocked: club lists after a load, 1 January order, January process 10 tries. User decision pending on the
-   acceptance proposal (assessment section 1). Plan `private-reference/t7/plan_t7d.md`. Promotion needs a gate diff and user approval.
+1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted).** Criteria A1-A8 approved with amendments 2026-12-07;
+   status table: `docs/t7-promotion-assessment-2026-12-05.md` section 2. Session 94: residuals re-established on C25 (agents-on runs
+   byte-identical to sessions 88-89); late July fixed (flagged club-less records freed at the switch, agents on only; 18-26 July free
+   127 vs the game's 113, was 63); A3 10-seed spread 90-115 (game inside; provisional, our variability only); A4 agents-on idle audit
+   passing (no new invariant category).
+   - **Next: A7** static read of the user-club tracker component and the offer lifecycle (incoming bids, user offers, renewals, expiry,
+     execution), notes `private-reference/t7/a7/notes.md` (12 decompiles done: ContractLength user rule read; Offer_Check's ML user
+     branch needs tracker state not in the World). Then the A7 scope document: **stop for user review** before architectural changes.
+   - **A8 FL27 fixture:** `private-reference/fl27/README.md` (database copied and hashed, all tables parse, fits v1.01.00 capacities,
+     construct valid without first-season fixtures). Next: vanilla-assumption audit (start from `docs/ml-constructor-plan-2026-11-20.md`
+     section 12), then the start state. **Stop for review** before substantial loader changes.
+   - **Decisions pending (asked 2026-12-07):** (a) unconditional club-less release (branch `s94-release-uncond`): NOT neutral with
+     agents off (C25/c25off diverge from the 2021 build: player hash, wages; draws equal to STEP 716) - attribute and propose as a
+     baseline correction, or keep agents-on only until promotion; (b) FL27 start state: start at a season switch (offline, preferred
+     after the audit) or one EditData dump of a fresh FL27 career on the VM (FL_2027.exe is not the pinned exe).
+   - Other open: A1 unread paths (YouthPath refused-offer, PostPlayerLeaves countdown, FUN_140F5D270 default, the age-20 youth-list
+     records' pre-build release); A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
+     January permanent deals 219 vs 244 (bounded, only with a concrete lead); consolidate the T7 VM captures (independent game runs for
+     A3, club lists, January passes) before asking for VM time; final agents-on gate comparison and promotion recommendation.
 2. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** the season start writer at a switch, the gate date
    branch, +0x17B5788 high bits, career-load scout initialisation, user-club negotiations/offers (A7). Uncaptured Step cases: grades 7/8,
    a preference rejection, a kept tier-1 player, the R shuffle with n > 1. Notes `private-reference/b3/notes.md`.
@@ -81,6 +91,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   user-selected kinds >= 0x16 have no capture coverage (the game resets the kind wherever InitTraining runs; the port does the same,
   only there); PS4 eboot patch identity unresolved (game-version string 1.00.00; user: v1.08 or v1.03); no Windows static reading of
   DefaultKind / DefaultKindHelper (relocated bodies, not allowlisted).
+- T7 late-July fix: agents on only; with agents off the same release changes C25 (see queue item 1 decision (a)). A3 acceptance is
+  provisional: one game run against our seed spread.
 - B3: probe 92's scout block is an audit fixture for the probe38/edit38_1 start, not evidence of a career load's scout state. The +0xE8
   ratings are saved in session snapshots only.
 - Pinned exe is 1.01.00; the 1.07.02 update exe and the PS4 eboot are other versions: no assumed equivalence.
@@ -107,6 +119,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-07 (later): T7 A1-A8 criteria approved with amendments (A2 exact vs behavioural; A3 seeds, no tuning, independent game runs
+  approved in principle; A4 idle audit; A7 full user lifecycle required for playable ML, skip-and-report temporary; A8 FL27 fixture
+  under v1.01.00 rules, secondary). vm.sh read-only access to the FL27 install authorised (copies into private-reference/fl27/, no
+  changes to the install or saves). Stop for review: A7 scope, substantial FL27 loader changes, T7 promotion. The 1.07.02 exe is a
+  parked secondary reference (no version comparison now). No further tooling investigations.
 - 2026-12-07: U9 approved and merged; C25 / c25off state references refreshed (schema revision, no C26); U9 tracked as implemented
   with residuals; T7 residuals to be re-established on C25 before further T7 changes; no T7 promotion or host default change.
 - 2026-12-06: C25 accepted; C24 / C23 historical; host `scout_day` default stays off; T7 not promoted; no new tooling investigation.
@@ -120,13 +137,17 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   probes; kill them before a restore.
 - Untracked third-party mod folders in the main tree are never committed. Agent worktrees under `.claude/worktrees/` are older and
   clean; `rebuild_names.sh` step 4 (Ghidra) fails in a worktree (run steps 1-3 plus `check_names.py` there, the full script after merging).
-- Branches `s93-b10b-kind` and `u9-stage1` are merged (kept on the remote). `private-reference/` is its own repo, backed up nightly to Gitea.
+- Branches `s93-b10b-kind`, `u9-stage1`, `s94-t7-clubless` merged (kept on the remote); `s94-release-uncond` unmerged (decision
+  pending). FL27 on the VM: `G:\SP Football Life 2027` is the SMB share `\\192.168.1.19\games` mapped only in the desktop session;
+  over ssh use the UNC path, PowerShell scripts piped through `vm.sh 'powershell -NoProfile -Command -'` were unreliable on UNC, `cmd
+  dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
+  `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
 ## 8. Last clean verification (session 94)
 
-- 2026-12-07, master baaccba (U9 merged): `rebuild_names.sh` exit 0, check_names 1,487 cited / 0 gaps; gates u9merge (vs c25) and
-  u9mergeoff (vs c25off, PES_AUDIT_SCOUT=off): build ok; ctest 131/131 passed, 0 failed, 0 skipped each; standard and idle audits
-  METRICS, LOG, STATE, STEPS SAME (`private-reference/remediation/gates_u9merge{,off}.out`). Earlier: master 8f033a4 ctest 131/131
-  (`ctest_s93clean.txt`).
+- 2026-12-07: gates s94fix (vs c25) and s94fixoff (vs c25off) on the late-July fix (master 6aa2261): build ok; ctest 131/131 passed,
+  0 failed, 0 skipped each; standard and idle audits METRICS, LOG, STATE, STEPS SAME (`private-reference/remediation/gates_s94fix{,off}.out`).
+  Earlier the same day: u9merge / u9mergeoff on baaccba, the same result. Branch s94-release-uncond: gates s94unc / s94uncoff differ
+  (decision pending).
 
 Follow the efficiency rules in `CLAUDE.md`: one primary session, no forks, local scripts for bulk data, summaries only.

@@ -22,18 +22,20 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S1e (career lifecycle),
   S2 (architecture and quality audit), UI, ME (plan section 38; `docs/ml-career-lifecycle-plan.md`). Triage `docs/s1b-triage-2026-11-29.md`.
-- **Baseline: C26a** (user decision 2026-12-07, promoted session 96): C25 plus the loan bit held once in f14a (save v13;
-  `docs/c26a-loan-bit-2026-12-07.md`; references reproduced by four master runs, `REFERENCE_PROVENANCE.md`). C25 below is historical.
+- **Baseline: C26do** (user approval 2026-12-07, session 96): C26a plus days out held once (`docs/c26-days-out-2026-12-07.md`),
+  plus the f149 single store (representation only; state refs refreshed). Save v15; versions <= 14 refused. References c26do /
+  c26dooff (gates.sh default; `REFERENCE_PROVENANCE.md`). C26a (loan bit in f14a, `docs/c26a-loan-bit-2026-12-07.md`) and C25 below are
+  historical.
 - **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
   4,233/4,233 Windows captured kinds; FINDINGS "session 93", `private-reference/b10b/evidence_s93.md`). The idle audit scouts with probe
   92's block as a fixture (C24 decision). 2026-12-07: C25 / c25off state references refreshed for the U9 schema revision (three
   training-entry fields in the `training` hash; no behaviour change, no C26; pre-U9 files `*_preu9.tsv`,
   `private-reference/remediation/REFERENCE_PROVENANCE.md`).
-- **References:** `c26aoff` = C26a code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh; use it for a scouting-off regression
-  gate). Historical, kept, not gate targets for current code: c25 / c25off, c24 (scouting on, before the kind), c23 (scouting off, before the kind), c18 and older
+- **References:** `c26dooff` = C26do code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
+  for current code: c26a / c26aoff, c25 / c25off, c24 (scouting on, before the kind), c23 (scouting off, before the kind), c18 and older
   (FINDINGS "baseline Cnn" entries). Their idle audits differ from current code by design.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
-  (-O2 -g, asserts on, ccache), baseline c26a. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
+  (-O2 -g, asserts on, ccache), baseline c26do. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
 - **Last verification (2026-12-07 session 96, gates s96m1/s96m2 vs c26a and s96m1off/s96m2off vs c26aoff, master 317037b):** ctest
   131/131 each, standard and idle METRICS, LOG, STATE, STEPS SAME (section 8). Earlier: s94fix vs c25 (6aa2261). Later master commits (550f23a research seed switch, docs) change no
@@ -50,7 +52,17 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 2. Work queue (in order)
 
-0. **User decisions of 2026-12-07 (end of session 95), in this order.** Session 96: item 1 DONE; item 2 implemented, **awaiting
+0. **Session 97 start.** C26b is implemented, **awaiting baseline approval**: branch `c26b-leave` 575847b, report
+   `docs/c26b-leave-operation-2026-12-07.md` (probe 47 per record: 815/815 regen status, 23/23 unreplaced fields, 24/24 other resets,
+   agents off and on; gates vs c26do / c26dooff: ctest 133/133, first divergence STEP 50 = 2021-07-01 switch, 2021 left-as-free 20 =
+   the game's probe 42 count, standard audit loses club_roster_below_18). On approval: proposed refs c26b / c26boff = s96c26b /
+   s96c26boff files, reproduction run, promote, merge, post-merge gates, push, then re-establish T7 on it. Without approval meanwhile:
+   A7 reads (item 4: status writers, the three lists, daily order, persistence), FL27 C1 (item 5), A1, VM queue consolidation.
+   Session 96 done: C26a promoted; days-out (C26do) approved, tests extended, reproduced, merged 4020d7b; f149 single store merged
+   04af897 (no behaviour change). Older decision list follows.
+
+   **User decisions of 2026-12-07 (end of session 95), in this order.** Session 96: item 1 DONE; item 2 DONE (C26do); item 3 (C26b)
+   implemented, awaiting approval. Earlier note: item 2 implemented, **awaiting
    approval** (branch `c26-daysout` 8372c9d, report `docs/c26-days-out-2026-12-07.md`: gates vs c26a / c26aoff SAME except the
    scouting-on idle state, attributed to three injured user players skipping training on 12 days; proposed refs c26do / c26dooff =
    the s96do / s96dooff files, reproduce once before promotion). Next without approval: item 4 (A7 bounded reads: started session 96, tracker entries are PlayerContract /
@@ -200,6 +212,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
 ## 8. Last clean verification (session 96)
+
+- 2026-12-07 session 96 (later): master 4020d7b post-merge gates s96pm / s96pmoff vs c26do / c26dooff: ctest 132/132 each, all SAME.
+  f149 (merged 04af897): gates s96f149{,off}: only the players state component differs (refs refreshed). Master after 04af897 changes
+  docs only. Branch c26b-leave: s96c26b{,off} differ by design (report).
 
 - 2026-12-07 session 96: post-merge C26a gates on master 317037b, s96m1 / s96m2 (vs c26a) and s96m1off / s96m2off (vs c26aoff): build
   ok; ctest 131/131 passed, 0 failed, 0 skipped each; all comparisons SAME (`logs/gates_s96m*.out`). Branch c26-daysout: s96do /

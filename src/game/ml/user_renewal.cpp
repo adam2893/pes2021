@@ -188,6 +188,10 @@ std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, co
       const int rank_a = kind == 1 ? rank_of(items, player, [](const Item& a, const Item& b) { return a.v > b.v; })   // 0x140B8C8C0: descending
                                    : rank_of(items, player, [](const Item& a, const Item& b) { return a.v < b.v; });  // 0x140FA4C60: ascending
       int p = renewal_hit_chance(rank_a, rank_b);
+      // Kind 2 (0x14156D1D0) is 0 unless the player's line (0x141513910 -> 0x141513880 over the registered position: 1-3 -> 0,
+      // 4-8 -> 1, 9-12 -> 2, else 3) is 1 or 2; the draw is still taken. Session 101: pesemu run of the game's four probability
+      // functions on the probe 95 dump (private-reference/t7/a7/oracle/optprob95.py) gives p296 0 / 0 / 50 / 0 in draw order.
+      if (kind == 2) { const int pos = int(w.dev[player].f[0]); if (pos < 4 || pos > 12) p = 0; }
       if (kind == 3 && w.dev[player].f[0] > 3) p = 0;  // a goalkeeper-awareness option only for registered positions 0..3; the draw is still taken
       hit = p >= int(rng.below(100));
       extra = 0;

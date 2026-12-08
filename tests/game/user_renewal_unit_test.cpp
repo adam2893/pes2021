@@ -177,7 +177,8 @@ int main() {
     CHECK(r2.renewal_counts.empty() && none.deals.empty());  // no count, no message 101, no state
   }
 
-  // U4. The creator against the generator. One player, so every rank is 1 and p = 80 for kinds 0, 1, 2 (kind 3: 80 for a position <= 3).
+  // U4. The creator against the generator. One player, so every rank is 1 and p = 80 for kinds 0 and 1, kind 2 for positions 4..12,
+  // kind 3 for positions <= 3; 0 otherwise (the draw is still taken).
   {
     World w = make_world(1);
     const Team& club = w.teams[0];
@@ -193,7 +194,8 @@ int main() {
         CHECK(o.has_value());
         size_t hits = 0;
         for (int kind : kRenewalOptionOrder) {
-          const int p = kind == 3 && pos > 3 ? 0 : 80;
+          // kind 2 needs line 1 or 2 (registered position 4..12), kind 3 a position <= 3 (session 101 oracle run, probe 95 p296)
+          const int p = (kind == 3 && pos > 3) || (kind == 2 && (pos < 4 || pos > 12)) ? 0 : 80;
           const uint32_t draw = ref.below(100);
           const bool hit = p >= int(draw);
           if (draw == uint32_t(p)) ++boundary;

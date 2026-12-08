@@ -94,8 +94,9 @@ bool close_slot(UserDeals& d, size_t list, size_t index, bool today_flag, uint32
 void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport* r = nullptr);
 
 // ContractStation_DailyActivate (0x140F566E0) with the deferred unregistrations: the station block, after the day's deal execution.
-// shortcut: the deferred list's processing day is not read; a recorded date is processed on the first stop whose date is not before it
-// (equality is never missed when a step passes several days). shortcut: the apply step is not ported, so an activated contract
+// run_day calls this once per calendar date (the stop date and every date the step passes), so a recorded date is processed on that
+// date. shortcut: the processing site of the game's deferred map is not read; "not before" only matters if a date were ever skipped.
+// shortcut: the apply step is not ported, so an activated contract
 // (status 4 -> 5) stays registered and is reported in DealsReport::apply_requests; upgrade with S1e / T7.
 void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r = nullptr);
 

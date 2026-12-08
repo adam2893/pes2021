@@ -498,12 +498,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 1a. A7 stage 1: the user club's block of MLMode_DailyComponentsStep (0x140F67630), first, before scouting and the agents. DailyStepFirst
   // (renewals, bids; not ported) precedes the tracker's daily step. Nothing runs on an empty tracker.
-  if (!w.deals.empty()) {
-    bool event31 = false;
-    if (w.day >= 0 && size_t(w.day) < w.events.size())
-      for (uint16_t ev : w.events[size_t(w.day)]) event31 = event31 || ev == kCalendarEventSlotsClosed;
-    tracker_daily_step(w.deals, w.date, event31, &R.deals);
-  }
+  auto has_event31 = [&](uint32_t date) {
+    const int y = day_of_year(date);
+    if (y < 0 || size_t(y) >= w.events.size()) return false;
+    for (uint16_t ev : w.events[size_t(y)]) if (ev == kCalendarEventSlotsClosed) return true;
+    return false;
+  };
+  if (!w.deals.empty()) tracker_daily_step(w.deals, w.date, has_event31(w.date), &R.deals);
 
   // 1b. The user club's training growth (ml/user_growth.h): ML_UserClub_DailyStep's per-player loop, which runs before its young-player
   // roll and its points draw. Gate (0x1412FE479-0x1412FE49A): the August-start flag clear, game kind 9 or 10, and FUN_1412E2640 (an
@@ -794,6 +795,16 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
   if (!w.deals.empty()) station_daily_step(w.deals.station, w.date, &R.deals);
+  // The dates the step passes without a stop (today + 1 .. next - 1) get their own daily component pass, one date at a time; the end
+  // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block and the station block run
+  // per date here; scouting, the agents and deal execution still run once per stop, so their interleaving with the tracker on passed
+  // dates is not the game's (no effect while the tracker has no producer interacting with them).
+  if (!w.deals.empty() && found)
+    for (int64_t d = today + 1; d < next; ++d) {
+      const uint32_t dd = date_from_day_number_impl(d);
+      tracker_daily_step(w.deals, dd, has_event31(dd), &R.deals);
+      station_daily_step(w.deals.station, dd, &R.deals);
+    }
 
   if (roll_events & 1) roll_flags(true);
   if (roll_events & 2) roll_flags(false);

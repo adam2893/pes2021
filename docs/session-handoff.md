@@ -158,6 +158,18 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       collect requests / hits / accepted / end and wage changes / expiries avoided per season from the step trace; write the baseline
       proposal (`docs/a7-renewals-baseline-proposal-2026-12-08.md`) and **stop for approval**. Do not merge before approval. Port rows:
       branch `db/seeds/ports/a7s2b.tsv`. Residuals: criteria section 6.
+      **User decision (end of session 101, 2026-12-08): C27 conditionally approved.** First resolve the scouting-off idle failure
+      dup_player_12c_set_without_club (p10286, age 16, CPU club 1218 at 40 / 39, from 2023-02-07): reproduce it, log the port caller (date,
+      stack), read that caller and the game's full-squad handling (MLTransfer_Player_AddToTeam / Team_Squad_AddPlayer 40 cap, write
+      order of roster and +0x12C). If the game rejects, redirects or postpones the add: fix it in its own commit (prefer the caller's guard
+      over changing shared roster_add, unless the game's AddToTeam skips the slot write on refusal). No cap increase, no suppression,
+      no speculative fallback. Tests: squads of 39 / 40, rejected and successful adds, membership vs roster consistency, caller side
+      effects. Verify no RNG change and no unrelated behaviour change. Then the full gates: standard and idle, scouting on and off, plus
+      renewals-off runs. Attribute every difference (roster fix vs renewals vs metric keys). If clean: promote C27 (reproduction run,
+      c27 / c27off references, MlOptions::user_renewals default on, save v17 confirmed, merge a7-stage2b-renewals-r2, push and verify),
+      update FINDINGS and the handoff, keep C26b references, keep renewal residuals at their confidence. **No further approval needed under
+      those conditions.** If the game behaviour stays ambiguous (e.g. the game itself leaves +0x12C set) or another structural failure
+      appears: stop and report. T7 stays off. After promotion: continue the A7 roadmap.
       Earlier plan kept for reference: finish the renewal reads (sub_140EFFCD0 lines 346-464, 0x140F0B060, 0x140EEDD80,
       0x140EE7740, option classes, AddNegotiation list-2 branch), write renewal criteria (eligibility, term, wage, options, statuses, activation, expiry,
       persistence, idle/scripted user rule), implement, gates, stop for baseline approval;

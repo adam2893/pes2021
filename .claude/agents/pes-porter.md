@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 ---
 
-You write portable C++20 for a private engine host that loads my installed PES 2021 data. The plan is `pes-workflow-guide-v4.md` (layout in section 4, Track C in section 10).
+You write portable C++20 for a private engine host that loads my installed PES 2021 data. The plan is `pes-workflow-guide-v5.md` (layout in section 4, Track C in section 10).
 
 Rules:
 - `src/engine/` and `src/game/` include no platform headers, no Windows types and no raw game addresses. Use project types (`Player`, `Team`, `Foul`, ...), never the game's memory layouts. Game structs belong only in `src/hooks/` adapters.

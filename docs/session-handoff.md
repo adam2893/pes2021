@@ -9,7 +9,7 @@ and git: the previous long-form handoff (sessions up to 93, every per-session "N
 ```
 Continue the PES 2021 portable reconstruction.
 
-Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v4.md is the authoritative specification; read only the sections a task needs.
+Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c25). Then resume at "Work queue" in the handoff.
 

@@ -6331,3 +6331,30 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
     2. Found by running the game's four probability functions under pesemu on the probe 95 dump after the p296 vector failed;
     **confirmed** (oracle on game state plus the probe 95 draw count). Port branch `a7-stage2b-renewals-r2`: all 8 creator vectors
     exact.
+
+## 2026-12-08 (session 102): C27 promoted; the dup_player_12c failure was the agents-off winter leaver model (Track C)
+
+- **Cause, measured** (temporary backtrace in `roster_add`, reverted; `private-reference/remediation/s102/idleoff_fulladd.err`): the
+  only add into a club of 40 in the scouting-off idle audit is `winter_retirements` (winter_switch.cpp) on 2 January 2023: p10286, a
+  winter leaver reset to 16, kept by club 1218 at 40. `Team_Squad_AddPlayer` skips the append at 40 and `MLTransfer_Player_AddToTeam`
+  still writes slot 0 (both confirmed earlier, disassembly), so the record held +0x12C without club membership.
+- **Game behaviour:** the game places a kept regen through `Retirement_SignKeptRegens`, whose offer `ComAgent_Offer_SquadBlocked`
+  refuses when the club cannot take one more (probable, read; ported as `sign_kept_regen`, used by the summer switch and the agents-on
+  winter path). `winter_retirements` is the fitted agents-off model (72 % keep / 7 % other club, not executable-derived) and lacked
+  that check. The game does not reach a slot-0 write without membership on this path, so the fix is the caller's guard; shared
+  `roster_add` is unchanged.
+- **Fix (a3ed656):** `winter_retirements` signs through `sign_kept_regen`. A refused record keeps no club, state 0 and no contract,
+  as the youth path leaves a refused one; the contract draw is still taken, so the draws equal those of a placed record. fidelity:
+  behavioural (the surrounding model is fitted). Test squad_test 11 (squads of 39 and 20, same seed: equal generator state, one
+  signing then refusals at 39, slot 0 equals membership); it fails without the fix.
+- **Gates:** s102r vs c26b: ctest 136/136, standard SAME, idle differs (renewals), and every file equals s101r (the check never fires
+  with scouting on). s102roff vs c26boff: idle exit 0 (was 4); vs s101roff only the idle audit differs, from the first checkpoint after
+  2 January 2023 (max squad 38, winter club changes 847 vs 860). Renewals off: s102n vs c26b and s102noff vs c26boff equal except the
+  METRICS key `run.renewals 0`, so the fix is neutral on C26b in both scouting modes.
+- **C27 promoted** (user conditional approval end of session 101): C26b + A7 stage 2b renewals + the squad check, save v17,
+  `MlOptions::user_renewals` on by default (03f19c8). References c27 / c27off = the s102r / s102roff files; reproduction s102rep /
+  s102repoff vs c27 / c27off all SAME (ctest 136/136, 0 skipped). gates.sh default c27; C26b / c26boff historical
+  (`private-reference/remediation/REFERENCE_PROVENANCE.md`). Merged to master a2ddbf5. Renewal residuals keep their confidence
+  (criteria section 6).
+- **Not fixed, same pattern:** the season switch's fallback branch (tables incomplete, `run_season_switch_post`) also adds a regen
+  without the squad check; unreachable with the tables loaded (every gate and the host), tracked.

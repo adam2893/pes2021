@@ -130,6 +130,7 @@ function	UserPlayerTable_Contains	0x140b388c0	0x140b388c0	4C 8B C9 48 89 54 24 1
 function	UserPlayerTable_SetCustomKind	0x140b38a60	0x140b38a60	48 89 5C 24 08 57 48 83 EC 20 83 B9 98 00 00 00 01
 function	UserPlayerTable_SetKind	0x140b390f0	0x140b390f0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 8B F2 48 8B F9 E8 ?? ?? ?? ?? 48 8B 58 48
 function	ScoutRecord_GetSlot	0x140b460b0	0x140b460b0	41 8B 00 4C 8B C9 83 F8 10 72 ?? 8B 41 38
+function	MLSettings_StoreLevels	0x140b47580	0x140b47580	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 C8 48 81 EC 10 01 00 00 48 C7 44 24 70 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 08
 function	MLCoachComponent_CopyRecord	0x140b49540	0x140b49540	40 53 48 83 EC 30 48 8B DA C7 44 24 20 00 00 00 00 4C 8B C9
 function	Offer_Seller	0x140b510b0	0x140b510b0	48 8B 81 D8 00 00 00 48 85 C0 75 ?? 48 8B 81 E0 00 00 00 48 85 C0 75 ?? 48 8B 81 D0 00 00 00 8B 00 89 02
 function	Lineup_CriterionC1	0x140b51c90	0x140b51c90	40 53 48 83 EC 20 48 8B D9 C7 44 24 40 00 00 00 00 8B CA E8 ?? ?? ?? ?? 8B D0 4C 8D 44 24 40 48 8B CB E8 ?? ?? ?? ?? 8B 44 24 40
@@ -262,6 +263,7 @@ function	UserClub_Tracker_FindEntry	0x140f01fe0	0x140f01fe0	48 89 5C 24 10 57 48
 function	UserClub_Tracker_FindSlot	0x140f026b0	0x140f026b0	4C 8B 91 20 04 00 00 4C 8B C9 48 89 54 24 10
 function	UserClub_Tracker_HasPlayerWithStatus	0x140f02790	0x140f02790	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A0 00 00 00 48 C7 45 27 FE FF FF FF 48 89 58 08
 function	MLUser_TrainingTable_ClearAll	0x140f02ec0	0x140f02ec0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 45 33 F6 48 8B E9 41 8B F6 41 83 FE 52
+function	UserClubTracker_AcceptRenewals	0x140f04540	0x140f04540	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC F8 00 00 00 48 C7 45 07 FE FF FF FF 4C 8B E9
 function	UserClubTracker_DailyStep	0x140f04c70	0x140f04c70	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 08 FF FF FF
 function	UserClubTracker_DailyStepFirst	0x140f05e60	0x140f05e60	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC E0 00 00 00 48 C7 45 17 FE FF FF FF 48 89 9C 24 20 01 00 00 4C 8B E9
 function	MLSquadStats_Insert	0x140f06670	0x140f06670	4C 8D 81 C8 03 00 00 48 89 54 24 10
@@ -325,12 +327,15 @@ function	ComAgent_ContractLength	0x140f2bb30	0x140f2bb30	44 89 44 24 18 48 89 54
 function	ComAgent_PickWindow	0x140f2bce0	0x140f2bce0	48 89 5C 24 08 48 89 54 24 10 55 56 57 48 8B EC
 function	ComAgent_OfferSeller	0x140f2bfd0	0x140f2bfd0	48 89 54 24 10 53 48 83 EC 30 8B 05 ?? ?? ?? ??
 function	ComAgent_SaleProbability	0x140f2c110	0x140f2c110	44 89 4C 24 20 44 89 44 24 18 48 89 54 24 10 53 55
+function	ComAgent_AnswerFromChance	0x140f2c2c0	0x140f2c2c0	45 85 C0 74 ?? 41 83 E8 01 74 ?? 41 83 F8 01 74 ?? B8 03 00 00 00
 function	MLMode_PendingEvents_Find	0x140f2c370	0x140f2c370	48 89 54 24 10 53 48 83 EC 20 48 8B DA
+function	ComAgent_AnswerRefusesNibble3	0x140f2c3b0	0x140f2c3b0	40 55 53 57 48 8B EC 48 83 EC 40 48 C7 45 F8 FE FF FF FF 48 8B D9 E8 ?? ?? ?? ?? 84 C0
 function	ComAgent_Offer_Check	0x140f2c750	0x140f2c750	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 E8 FE FF FF 48 81 EC F0 01 00 00 48 C7 45 90 FE FF FF FF
 function	ComAgent_Offer_SquadBlocked	0x140f2cfa0	0x140f2cfa0	48 8B C4 44 89 48 20 4C 89 40 18 89 50 10
 function	ComAgent_Offer_FeeRefused	0x140f2d1d0	0x140f2d1d0	40 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 50 48 C7 44 24 40 FE FF FF FF 48 89 9C 24 90 00 00 00
 function	ComAgent_Player_Unsignable	0x140f2d520	0x140f2d520	4C 89 44 24 18 48 81 EC C8 01 00 00
 function	MLMode_PendingEvents_ClearAll	0x140f2d6f0	0x140f2d6f0	48 83 EC 28 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 00
+function	ComAgent_AnswerGuard	0x140f2d830	0x140f2d830	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D0
 function	ComAgent_DailyWork	0x140f2e190	0x140f2e190	40 53 48 83 EC 20 48 8B D9 48 8D 4C 24 38 E8 ?? ?? ?? ?? 8B 4C 24 38
 function	ComAgent_Unk_PostsSingleDeal_B	0x140f2e2b0	0x140f2e2b0	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D0 48 81 EC 30 01 00 00 48 C7 45 E8 FE FF FF FF
 function	ComAgent_AnswerOffer	0x140f2e780	0x140f2e780	48 8B C4 4C 89 48 20 89 50 10 55 56
@@ -365,6 +370,8 @@ function	ContractStation_PostMessage11	0x140f55960	0x140f55960	48 85 D2 0F 84 ??
 function	ContractStation_HandleMessage	0x140f56090	0x140f56090	48 83 EC 28 4C 8B C9 48 85 D2 0F 84 ?? ?? ?? ??
 function	PlayerSearch_SaleObject_Score	0x140f56320	0x140f56320	48 83 EC 28 48 8B C1 48 8B 89 40 01 00 00
 function	ContractStation_DailyActivate	0x140f566e0	0x140f566e0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78 48 C7 45 D0 FE FF FF FF
+function	ContractStation_ApplyPlayerContract	0x140f56c20	0x140f56c20	48 89 54 24 10 55 56 57 48 8B EC 48 83 EC 60
+function	ContractStation_ApplyTeamContract	0x140f56f30	0x140f56f30	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F0 FE FF FF FF 48 89 9C 24 C0 00 00 00 4C 8B FA
 function	ContractStation_RegisterContract	0x140f58050	0x140f58050	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F0 FE FF FF FF 48 89 9C 24 C0 00 00 00 45 8B F0
 function	ContractStation_OnSlotClosed	0x140f584a0	0x140f584a0	48 85 D2 0F 84 ?? ?? ?? ?? 48 8B C4 55 57 41 54 41 56 41 57 48 8B EC
 function	ContractStation_Unregister	0x140f58730	0x140f58730	66 89 54 24 10 55 53 56 57 41 56 48 8B EC
@@ -413,17 +420,23 @@ function	PlayerContractPayload_EndWriteCommit	0x140f78250	0x140f78250	40 53 48 8
 function	Match_FindLineupEntry	0x140f78a40	0x140f78a40	48 89 5C 24 08 44 8B 05 ?? ?? ?? ??
 function	Finance_OnTransferMoneyA	0x140f7a710	0x140f7a710	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 50 48 48 81 C2 F4 CB 6E 01
 function	Finance_OnTransferMoneyB	0x140f7ada0	0x140f7ada0	40 53 48 83 EC 40 48 8B D9 E8 ?? ?? ?? ?? 48 8B 50 48
+function	ComAgent_AcceptChance	0x140f7de50	0x140f7de50	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 48 8B EC
+function	UserClub_RenewalScore	0x140f7f230	0x140f7f230	89 54 24 10 48 89 4C 24 08 53 55 56 57 48 83 EC 38
+function	ComAgent_IsUserRenewal	0x140f80b60	0x140f80b60	40 53 57 48 83 EC 48 48 C7 44 24 38 FE FF FF FF
 function	MLSeason_RunSwitchEvents	0x140f80fd0	0x140f80fd0	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 8B D9 48 8D 3D ?? ?? ?? ?? 48 89 7C 24 48 48 8B CF E8 ?? ?? ?? ?? 90 E8 ?? ?? ?? ??
 function	ComAgentComponentBase_DayHookA_Ctor	0x140f91090	0x140f91090	48 89 4C 24 08 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 48 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 83 C1 08 E8 ?? ?? ?? ?? 90 33 FF 48 89 BB 88 00 00 00
 function	ComAgent_PostDeal_A	0x140f91a20	0x140f91a20	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0
 function	ComAgent_ProcessDeal	0x140f92090	0x140f92090	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 38 FF FF FF 48 81 EC C8 01 00 00 48 C7 45 50 FE FF FF FF
 function	ComAgent_PostDeal_B	0x140f92850	0x140f92850	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 80
 function	ComAgentComponentBase_HandleMessage	0x140f930c0	0x140f930c0	40 53 48 83 EC 20 8B 42 08 48 8B D9 05 FB FF F3 FE
+function	ComAgent_RoundDeadline	0x140f93b00	0x140f93b00	4C 89 4C 24 20 57 48 83 EC 40 48 C7 44 24 30 FE FF FF FF
+function	ComAgent_RoundUsesWindowEnd	0x140f93da0	0x140f93da0	4C 89 44 24 18 55 56 57 48 8D 6C 24 B9 48 81 EC A0 00 00 00
 function	ComAgent_PostDealMessage	0x140f94340	0x140f94340	48 85 D2 0F 84 ?? ?? ?? ?? 57 48 83 EC 50 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 8B DA 48 8B F9
 function	ComAgent_SendDueNegotiations	0x140f94460	0x140f94460	48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 40 48 C7 40 B8 FE FF FF FF 48 89 58 08 48 89 68 18 48 89 70 20 48 8B E9
 function	ComAgent_SendNegotiation	0x140f94600	0x140f94600	48 8B C4 4C 89 40 18 89 50 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 B8 FD FF FF
 function	ComAgent_OnCounterOffer	0x140f95500	0x140f95500	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC E0 00 00 00 48 C7 45 E7 FE FF FF FF 48 89 9C 24 20 01 00 00 48 8B F2
 function	ComAgent_RunDealStep	0x140f95a80	0x140f95a80	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 C8 FE FF FF FF 48 89 9C 24 C0 00 00 00
+function	ComAgent_OnRoundKind1	0x140f95db0	0x140f95db0	40 55 56 57 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 A8 FE FF FF FF 48 89 9C 24 B0 00 00 00 48 8B FA
 function	ComAgent_EvaluateNegotiation	0x140f96630	0x140f96630	48 8B C4 4C 89 40 18 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF
 function	ComAgent_PostNegotiationToStation	0x140f96df0	0x140f96df0	4C 89 4C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 F0
 function	PlayerSearch_AddResult	0x140f97a60	0x140f97a60	48 89 5C 24 18 48 89 7C 24 20 41 57
@@ -1013,6 +1026,8 @@ function	Competition_Regulation_ConfederationGroup	0x141511070	0x141511070	48 89
 function	Competition_Team_Confederation	0x1415111c0	0x1415111c0	40 56 57 41 56 48 83 EC 20 48 8B F1
 function	Competition_Regulation_ParentOrSelf	0x141512d00	0x141512d00	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B D0
 function	NationalTeam_GetDutyDate	0x141512d70	0x141512d70	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 78 48
+function	Player_LineOfPosition	0x141513880	0x141513880	48 83 EC 28 4C 8D 44 24 38 C7 44 24 38 0C 00 00 00 33 D2 E8 ?? ?? ?? ?? 8B 44 24 38 BA 03 00 00 00
+function	UserClub_PlayerLine	0x141513910	0x141513910	40 53 48 83 EC 20 48 8B D9 8B 0D ?? ?? ?? ?? 85 C9 75 ?? 39 4B 04 0F 94 C0 84 C0 75 ?? E8 ?? ?? ?? ?? 48 8B 13 48 8B 48 48 E8 ?? ?? ?? ?? 48 8B C8
 function	Competition_Match_TieOutcome	0x141514cd0	0x141514cd0	48 89 5C 24 08 44 88 44 24 18 89 54 24 10
 function	Competition_Match_ResultKind	0x141515300	0x141515300	40 53 56 57 48 83 EC 30 8B F1 E8 ?? ?? ?? ??
 function	Player_ClassCapped	0x141517bc0	0x141517bc0	48 83 EC 28 8B 15 ?? ?? ?? ?? 48 8B 41 2C

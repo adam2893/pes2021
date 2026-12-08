@@ -105,7 +105,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       persistence, no producers); pes-porter implementing in a worktree branch (check `git branch -r`), then gates vs c26b / c26boff
       (C3: METRICS/LOG/STEPS SAME, STATE only new hash parts) before merge.
       **Stage 1 merged** (master 0d82852, save v16; post-merge gates s99pm / s99pmoff all SAME, ctest 134/134).
-      **Next:** stage 2 prerequisites: run the tracker / station steps per calendar day (today once per run_day stop); read the
+      **Next:** stage 2 prerequisites: run the tracker / station steps per calendar day (run_day is a multi-day step: today
+      only, at ml_day.cpp step 1a and after block 9; follow the B7a per-date loop pattern at ml_day.cpp ~942 for the passed dates); read the
       list-2 branch of AddNegotiation and DailyStepFirst's helpers (0x140EFFCD0, 0x140F0B060); then producers one at a time with
       criteria (renewals first); (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
       save/load (does a save run inside an open scope? static first, VM watchpoint on the +0xB0 pointer at save time if unresolved); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1

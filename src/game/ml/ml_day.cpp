@@ -1,6 +1,7 @@
 #include "ml/ml_day.h"
 #include "ml/messages.h"
 #include "ml/user_dev_pass.h"
+#include "ml/user_renewal.h"
 #include "ml/user_growth.h"
 #include "ml/user_training.h"
 #include "ml/objectives_cycle.h"
@@ -504,7 +505,17 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     for (uint16_t ev : w.events[size_t(y)]) if (ev == kCalendarEventSlotsClosed) return true;
     return false;
   };
-  if (!w.deals.empty()) tracker_daily_step(w.deals, w.date, has_event31(w.date), &R.deals);
+  // A7 stage 2b (MlOptions::user_renewals): DailyStepFirst's requests on event-6 days, then the tracker step, then the automatic acceptance
+  // on event-5 / 8 days (the acceptance is entered at the tracker step's neighbour, 0x140F04C60; its place inside the block is probable).
+  auto user_block = [&](uint32_t date) {
+    if (opt.user_renewals) {
+      renewal_prune_entries(w);
+      if (day_has_event(w, date, kEventRenewals)) renewal_daily_first(w, t, date, rng, &R.deals, &R.unsupported);
+    }
+    if (!w.deals.empty()) tracker_daily_step(w.deals, date, has_event31(date), &R.deals);
+    if (opt.user_renewals) renewal_accept_day(w, date, &R.deals, &R.unsupported);
+  };
+  user_block(w.date);
 
   // 1b. The user club's training growth (ml/user_growth.h): ML_UserClub_DailyStep's per-player loop, which runs before its young-player
   // roll and its points draw. Gate (0x1412FE479-0x1412FE49A): the August-start flag clear, game kind 9 or 10, and FUN_1412E2640 (an
@@ -799,10 +810,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block and the station block run
   // per date here; scouting, the agents and deal execution still run once per stop, so their interleaving with the tracker on passed
   // dates is not the game's (no effect while the tracker has no producer interacting with them).
-  if (!w.deals.empty() && found)
+  if ((!w.deals.empty() || opt.user_renewals) && found)
     for (int64_t d = today + 1; d < next; ++d) {
       const uint32_t dd = date_from_day_number_impl(d);
-      tracker_daily_step(w.deals, dd, has_event31(dd), &R.deals);
+      user_block(dd);
       station_daily_step(w.deals.station, dd, &R.deals);
     }
 

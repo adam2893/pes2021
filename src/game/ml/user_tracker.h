@@ -10,6 +10,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <map>
 #include <utility>
 #include <vector>
 
@@ -36,6 +37,11 @@ struct Contract {
   uint32_t status_date = kDateInvalid;  // the status's date (activation reads it for status 4)
   uint64_t subject = 0;                 // player key (kContractPlayer) or team handle (kContractTeam)
   std::vector<uint64_t> members;        // kContractTeam: the player keys the contract covers (list 0 slot joining)
+  // A7 stage 2b, kContractPlayer renewals (PlayerContract payload +8 / +0xC and the four option values). kDateInvalid / 0 when the contract
+  // carries none (stage-1 tests). The offer value (payload +0x10) is not held: it is unread (docs/a7-renewals-criteria-2026-12-08.md 4).
+  uint32_t end = kDateInvalid;
+  int32_t wage = 0;
+  std::array<int32_t, 4> options{};     // by option kind 0..3
 };
 
 // The game's ContractStation: contracts in station order, the id free list, and the deferred unregistrations (persistent state).
@@ -62,7 +68,10 @@ struct TrackerSlot { std::vector<Negotiation> negotiations; };
 struct UserDeals {
   ContractStation station;
   std::array<std::vector<TrackerSlot>, 3> lists;  // the tracker's lists 0, 1, 2
-  bool empty() const { return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty(); }
+  // A7 stage 2b: the tracker's per-player entries (40 slots, state dword +8): 1 renewal requested, 2 team condition failed. An entry exists
+  // for every player of the user squad; only the non-zero states are held, keyed by player index (ml/user_renewal.h).
+  std::map<uint32_t, uint8_t> entry_state;
+  bool empty() const { return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty(); }
 };
 
 // What the rules would hand to other systems (posting is S1d / S1e): listener and manager message ids with their argument, contracts
@@ -72,6 +81,11 @@ struct DealsReport {
   std::vector<std::pair<uint32_t, int>> manager_messages;       // {118, list} then maybe {109, 0}
   std::vector<uint16_t> apply_requests;                         // status 4 -> 5 this pass; the contract stays registered
   std::vector<uint64_t> handle_set_removals;                    // player keys
+  // A7 stage 2b (ml/user_renewal.h): what the renewal steps would hand on. Nothing is posted.
+  std::vector<uint64_t> handle_set_adds;                        // player keys added to the 100-entry handle set (sub_140F0A0B0), request or not
+  std::vector<std::array<int, 2>> renewal_counts;               // manager message 101: {A requests opened or answered, B skipped for another reason}
+  struct Accepted { uint64_t player = 0; uint32_t end = kDateInvalid; int32_t wage = 0; };
+  std::vector<Accepted> renewals_accepted;                      // automatic acceptances (record end and wage written)
 };
 
 // ContractStation_RegisterContract (0x140F58050). A contract with no id gets one (free list, else max_id + 1); with an id it is inserted
@@ -102,8 +116,10 @@ void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r = nul
 
 enum class AddResult { Replaced, Appended, Joined, NoSubject, NoSlot, Unsupported };
 // UserClubTracker_AddNegotiation (0x140F093E0): a negotiation with the same subject anywhere (the given list first, then the others) is
-// replaced in place; else list 1 appends a new slot, list 0 joins the slot whose team contract includes the player. List 2 and any
-// other list are not read: Unsupported. NoSubject: no round's contract is registered, or a list-0 negotiation is not about a player.
+// replaced in place; else list 1 appends a new slot, list 0 joins the slot whose team contract includes the player. List 2 has no
+// insertion branch (read 2026-12-08: the function returns after the replace scan): a list-2 negotiation is only ever replaced, never
+// added, so NoSlot when there is none; the renewal commit appends the slot itself (user_renewal). Any list above 2: Unsupported.
+// NoSubject: no round's contract is registered, or a list-0 negotiation is not about a player.
 AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n);
 
 }  // namespace pes::ml

@@ -229,5 +229,49 @@ int main() {
           s.roster[1].user_tied, s.roster[2].user_tied);
   }
   std::puts(fails ? "FAILED" : "squad ok");
+  {  // 11: the agents-off winter leavers (winter_retirements through run_winter_window_day, day 2) sign through sign_kept_regen:
+     // a club that cannot take one more refuses; the refused record keeps no club, no slot 0 and no contract (session 102: club 1218 at 40),
+     // and the draws equal those of an unrefused run (the contract draw is taken either way).
+    auto run = [](size_t squad, Team* out_team, std::vector<Player>* out_players) {
+      World w;
+      w.players.resize(1100);
+      w.dev.resize(1100);
+      Team c = make(squad);
+      c.handle = 0x4000; c.kind = 7;
+      w.teams = {c};
+      w.year = 2023;
+      w.date = make_date(2023, 1, 2);
+      for (uint32_t i = 100; i < 120; ++i) {  // 20 leavers in state 4 whose club when they left (+0x160) is the club
+        w.dev[i].present = true;
+        w.players[i].w13c = 4;
+        w.players[i].loan_owner = 0x4000;
+        w.players[i].team0 = kNoTeamSlot;
+      }
+      MlTables tab;
+      pes::competition::Xorshift128 rng;
+      rng.s = {1, 2, 3, 4};
+      run_winter_window_day(w, tab, 2, rng, nullptr);
+      *out_team = w.teams[0];
+      *out_players = w.players;
+      return rng.s;
+    };
+    Team t39, t20;
+    std::vector<Player> p39, p20;
+    const auto s39 = run(39, &t39, &p39);
+    const auto s20 = run(20, &t20, &p20);
+    CHECK(s39 == s20, "refusals take the same draws as signings");
+    CHECK(t39.roster.size() == 40, "39: one regen signs, the rest are refused: %zu", t39.roster.size());
+    size_t at_club20 = 0, refused = 0;
+    for (uint32_t i = 100; i < 120; ++i) {
+      const bool in39 = std::find(t39.roster.begin(), t39.roster.end(), i) != t39.roster.end();
+      CHECK(in39 == (p39[i].team0 == 0x4000), "slot 0 matches membership: %u", i);
+      if (!in39) CHECK(p39[i].team0 == kNoTeamSlot && p39[i].contract_year == 0, "not signed: no slot 0, no contract: %u", i);
+      const bool in20 = std::find(t20.roster.begin(), t20.roster.end(), i) != t20.roster.end();
+      at_club20 += in20;
+      refused += in20 && !in39;
+      if (in20 && !in39) CHECK((p39[i].w13c & 0xF) == 0 && p39[i].club164 == Player{}.club164, "refused: state 0, +0x164 untouched: %u", i);
+    }
+    CHECK(at_club20 >= 2 && refused == at_club20 - 1, "every placement after the 40th is refused: %zu placed at 20, %zu refused at 39", at_club20, refused);
+  }
   return fails ? 1 : 0;
 }

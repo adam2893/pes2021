@@ -290,10 +290,19 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       }
     }
     if (to != 0xFFFFFFFFu) {
-      roster_add(w, w.teams[to], idx, t.rating);
-      p.club164 = w.teams[to].handle;  // as the switch's regens (probe 45 to 46: 411 of 474)
-      p.contract_year = w.year + 1 + int(rng.below(3));
-      p.contract_month = club_contract_month(w, to);  // probe 51: 406 of the 435 regens placed on 1 January 2023 have a month-1 contract
+      // The game places a kept regen through Retirement_SignKeptRegens, whose offer ComAgent_Offer_SquadBlocked refuses when the club cannot take
+      // one more (sign_kept_regen, as the summer switch and winter_youth_path). Without this check a full club's add was skipped by
+      // Team_Squad_AddPlayer while slot 0 was still written (session 102: idle audit, club 1218 at 40, 2 January 2023). A refused record stays
+      // without a club in state 0 with no contract, as the youth path leaves it; the contract draw is still taken (the youth path's offer draws
+      // before its check), so the draws are those of a placed record. +0x164 is set only on signing (sign_kept_regen).
+      const bool signed_on = sign_kept_regen(w, w.teams[to], idx, t.rating);
+      const int years = 1 + int(rng.below(3));
+      if (signed_on) {
+        p.contract_year = w.year + years;
+        p.contract_month = club_contract_month(w, to);  // probe 51: 406 of the 435 regens placed on 1 January 2023 have a month-1 contract
+      } else {
+        to = 0xFFFFFFFFu;
+      }
     } else {
       p.w13c |= rng.below(261) < 147 ? 1u : 2u;  // free regen states 1 and 2 (147 / 114)
     }

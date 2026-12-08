@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c26b). Then resume at "Work queue" in the handoff.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27). Then resume at "Work queue" in the handoff.
 
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -22,35 +22,29 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S1e (career lifecycle),
   S2 (architecture and quality audit), UI, ME (plan section 38; `docs/ml-career-lifecycle-plan.md`). Triage `docs/s1b-triage-2026-11-29.md`.
-- **Baseline: C26b** (user approval end of session 96, promoted session 97, master 815ae00): C26do (days out held once, f149 single
-  store) plus the complete leave operation (`docs/c26b-leave-operation-2026-12-07.md`). Save v15 at promotion; master is now save v16 (A7 stage 1, no behaviour change; versions <= 15 refused). References
-  c26b / c26boff (gates.sh default; `REFERENCE_PROVENANCE.md`). C26do (`docs/c26-days-out-2026-12-07.md`), C26a (loan bit in f14a,
-  `docs/c26a-loan-bit-2026-12-07.md`) and C25 below are historical.
+- **Baseline: C27** (user conditional approval end of session 101, promoted session 102, master a2ddbf5): C26b plus A7 stage 2b
+  (user-club renewal requests on 1 January, the answer round, automatic acceptance on 31 January / 31 August;
+  `docs/a7-renewals-criteria-2026-12-08.md`, `docs/a7-renewals-baseline-proposal-2026-12-08.md`), save v17 (versions <= 16 refused),
+  `MlOptions::user_renewals` on by default (off = C26b), plus the winter-leaver squad check (a3ed656, FINDINGS "session 102").
+  References c27 / c27off (gates.sh default; `REFERENCE_PROVENANCE.md`). C26b / c26boff (`docs/c26b-leave-operation-2026-12-07.md`),
+  C26do, C26a and C25 below are historical.
 - **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
   4,233/4,233 Windows captured kinds; FINDINGS "session 93", `private-reference/b10b/evidence_s93.md`). The idle audit scouts with probe
-  92's block as a fixture (C24 decision). 2026-12-07: C25 / c25off state references refreshed for the U9 schema revision (three
-  training-entry fields in the `training` hash; no behaviour change, no C26; pre-U9 files `*_preu9.tsv`,
-  `private-reference/remediation/REFERENCE_PROVENANCE.md`).
-- **References:** `c26boff` = C26b code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
-  for current code: c26do / c26dooff, c26a / c26aoff, c25 / c25off, c24 (scouting on, before the kind), c23 (scouting off, before the kind), c18 and older
-  (FINDINGS "baseline Cnn" entries). Their idle audits differ from current code by design.
+  92's block as a fixture (C24 decision).
+- **References:** `c27off` = C27 code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
+  for current code: c26b / c26boff, c26do / c26dooff, c26a / c26aoff, c25 / c25off, c24, c23, c18 and older. Their idle audits differ
+  from current code by design. Renewals-off runs (PES_AUDIT_NO_RENEWALS=1) still equal c26b / c26boff except the METRICS key `run.renewals 0`.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
-  (-O2 -g, asserts on, ccache), baseline c26b. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
+  (-O2 -g, asserts on, ccache), baseline c27. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
-- **Latest gates (2026-12-08 session 101, NOT a clean pass):** branch `a7-stage2b-renewals-r2` cb46413 (worktree
-  `.claude/worktrees/agent-aa9faaac2ff55b7f6`, build-opt asserts on, exe symlink). s101r vs c26b: ctest 136/136, standard all SAME
-  (no user club), idle differs (renewals), exit 0. s101roff vs c26boff: ctest 136/136, standard SAME, idle differs, **idle exit 4:
-  dup_player_12c_set_without_club** (p10286, age 16, CPU club 1218, from 2023-02-07; diagnostic log
-  `private-reference/remediation/dup12c_s101.log`, rerun with PES_AUDIT_DUP12C=1). s101n (PES_AUDIT_NO_RENEWALS=1) vs c26b: everything
-  SAME except the added METRICS key `run.renewals 0`. Report: `docs/a7-renewals-baseline-proposal-2026-12-08.md`. check_names clean
-  after rebuild_names (1,196 named).
-- **Last clean verification (2026-12-09 session 99):** A7 stage 2a branch gates s99s2a / s99s2aoff vs c26b / c26boff (main tree, code equal
-  to master 89dd632 + docs): ctest 134/134 each (0 skipped), standard and idle METRICS, LOG, STATE, STEPS SAME (section 8); check_names
-  1,544 cited / 0 gaps. Session 100 changed no code (docs and private notes only), so no gates were run.
-- **Session 101 decision (user, 2026-12-08, end of session):** C27 (C26b + A7 stage 2b renewals) conditionally approved: resolve the
-  dup_player_12c failure first (full instructions in section 2 item 0.4, "User decision (end of session 101)"); then promote without
-  further approval if clean; stop if game behaviour stays ambiguous or another structural failure appears. Context: start a fresh
-  session for this work.
+- **Latest gates (2026-12-08 session 102, clean):** post-merge on master b7ba652 (a2ddbf5 + FINDINGS), s102pm vs c27 and s102pmoff vs
+  c27off: ctest 136/136, 0 skipped, standard and idle METRICS, LOG, STATE, STEPS all SAME (`private-reference/remediation/run_s102pm.log`).
+  Before: s102r / s102roff (refs), s102n / s102noff (renewals off = C26b), reproduction s102rep / s102repoff all SAME; check_names
+  1,552 cited / 0 gaps.
+- **Session 102 (2026-12-08):** dup_player_12c resolved: the only add into a full squad was the agents-off fitted winter leaver model
+  (`winter_retirements`), which lacked the game's squad check; it now signs through `sign_kept_regen` (draws unchanged). C27 promoted
+  under the session-101 conditions. Branch `a7-stage2b-renewals-r2` merged (remote 03f19c8); worktree
+  `.claude/worktrees/agent-aa9faaac2ff55b7f6` (local branch `a7-stage2b-renewals`) can be removed.
 - **Session 100 decisions and constraints (user, 2026-12-08; done in session 101):** the context limit is 400k (a handoff only near it, not at
   250k). The external review of the renewal criteria was accepted with these points:
   - Keep stage 2b blocked until the lifecycle is settled. Remove the fixed outcomes (all lapse, 0 renewed). Rewrite
@@ -173,6 +167,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       collect requests / hits / accepted / end and wage changes / expiries avoided per season from the step trace; write the baseline
       proposal (`docs/a7-renewals-baseline-proposal-2026-12-08.md`) and **stop for approval**. Do not merge before approval. Port rows:
       branch `db/seeds/ports/a7s2b.tsv`. Residuals: criteria section 6.
+      **DONE (session 102): C27 promoted** (master a2ddbf5; FINDINGS "session 102"). Next: continue the A7 roadmap below
+      ((2b) caller-held read scopes across a dispatch, (4) contract and tracker save/load, free-pool accounting, then A8 / FL27 C1,
+      remaining A1). Tracked: the season switch's fallback regen add (tables incomplete) has no squad check (unreachable with tables).
       **User decision (end of session 101, 2026-12-08): C27 conditionally approved.** First resolve the scouting-off idle failure
       dup_player_12c_set_without_club (p10286, age 16, CPU club 1218 at 40 / 39, from 2023-02-07): reproduce it, log the port caller (date,
       stack), read that caller and the game's full-squad handling (MLTransfer_Player_AddToTeam / Team_Squad_AddPlayer 40 cap, write
@@ -406,10 +403,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 99)
+## 8. Last clean verification (session 102)
 
-- Session 101 gates are not a clean pass (see section 1, "Latest gates"); master code is unchanged since session 99 (docs, FINDINGS,
-  seeds only), so the session-99 verification still describes master.
+- 2026-12-08 session 102: C27 post-merge gates s102pm / s102pmoff vs c27 / c27off on master b7ba652: ctest 136/136, 0 skipped, all
+  SAME. Reproduction s102rep / s102repoff on 03f19c8 all SAME. check_names 1,552 cited / 0 gaps.
 
 - 2026-12-09 session 99: A7 stage 1 branch gates s99a7 / s99a7off (worktree, 134 run, pesemu_relocated skipped) and post-merge
   s99pm / s99pmoff on master 0d82852 (ctest 134/134, 0 skipped); stage 2a gates s99s2a / s99s2aoff (134/134): all SAME vs c26b /

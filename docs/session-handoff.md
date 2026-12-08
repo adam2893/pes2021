@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c25). Then resume at "Work queue" in the handoff.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c26b). Then resume at "Work queue" in the handoff.
 
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -86,12 +86,17 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       members: ModeObject member list, read / write copies, commit at the close of the outermost write scope (message dispatch, daily
       component blocks), status and PlayerContract / TeamContract payloads (+0xD0/+0xD8/+0xE0) the same scheme, Ghidra-corroborated;
       misnamed "day hook" seeds renamed. (2) every status store scanned: values 2-7 constant, 1 at ContractStation registration;
-      writer table per value in the notes; 1 -> {1, 2, 3} decided by ComAgent_AnswerOffer (not read). (3) HasPlayerWithStatus skips 2
+      writer table per value in the notes; 1 -> {1, 2, 3} decided by ComAgent_AnswerOffer (read: 2 on Offer_Check failure or counter limit, 3 on three refusal tests, 1 after one Below(100)). (3) HasPlayerWithStatus skips 2
       itself; tracker lists = 3 x index vectors of contract handles; tracker daily step outlined; MLMode_DailyComponentsStep order with
-      scopes. (5) January 10 seeds: free 58-68, loan 169-195, perm 192-230; game 72/205/244 above all.
+      scopes (user tracker block first, agents third, TransferManager_RunDueDeals fifth). Corroboration: Ghidra second reading of the core
+      transaction functions agrees with IDA; TeamContract payload uses the same scheme (48 bytes); status commits before payload.
+      Stale snapshots: no writer stores inside its own read scope except 0x140EFC120, which reads nothing between commit and EndRead;
+      read scopes held by callers across a dispatch are NOT checked (decides whether the port needs snapshot copies; 10.7 of guide v5
+      requires observable semantics only). (5) January 10 seeds: free 58-68, loan 169-195, perm 192-230; game 72/205/244 above all: a suspected
+      systematic shortfall, not established (one game run); leads to attribute first: the A7 user-club skip and the A1 unread paths.
       **Next:** (2) per-writer conditions (ComAgent_AnswerOffer DONE: 1 -> 1 / 2 / 3, FINDINGS; remaining: ContractStation_Step's -1 branch, sub_140EF64A0 expiry, the 3- and
-      7-writers); (3) list insertion / removal sites, the second index, messages posted by the tracker step; (4) contract and tracker
-      save/load (does a save run inside an open scope?); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1
+      7-writers); (3) list insertion / removal sites, the second index, messages posted by the tracker step; (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
+      save/load (does a save run inside an open scope? static first, VM watchpoint on the +0xB0 pointer at save time if unresolved); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1
       and five-season runs, remaining A1 (YouthPath refused offer, PostPlayerLeaves countdown, FUN_140F17080: also January leads), VM
       queue preparation. No T7 promotion or host-default change without approval. No further planning confirmation needed.
 
@@ -203,6 +208,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   user-selected kinds >= 0x16 have no capture coverage (the game resets the kind wherever InitTraining runs; the port does the same,
   only there); PS4 eboot patch identity unresolved (game-version string 1.00.00; user: v1.08 or v1.03); no Windows static reading of
   DefaultKind / DefaultKindHelper (relocated bodies, not allowlisted).
+- A7 (session 98): every reading is static (IDA decompile, assembly scans, Ghidra second reading on the core functions); no runtime
+  capture; probable at most. Writer conditions mostly unread; caller-held read scopes unchecked.
+- T7 January (session 98): our 10-seed spread (free 58-68, loan 169-195, perm 192-230) lies below the game's single run (72 / 205 /
+  244) on all three: suspected systematic, not established; no tuning; independent game January captures needed.
 - T7 late-July fix: agents on only; with agents off the same release changes C25 (see queue item 1 decision (a)). A3 acceptance is
   provisional: one game run against our seed spread.
 - B3: probe 92's scout block is an audit fixture for the probe38/edit38_1 start, not evidence of a career load's scout state. The +0xE8
@@ -233,6 +242,16 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-08: guide v5 authoritative (v4 history; `docs/guide-v5-change-summary.md`). Public dashboard kept and documented exactly
+  (v5 section 4; the workflow unchanged; widening needs approval; `docs/build_data.py`'s stale docstring not fixed without approval).
+  Fidelity terms exact / behavioural / approximate / free; unimplemented is a status; status, fidelity and confidence separate;
+  port-table schema change planned for S2, no reclassification without evidence. Patched exes: execution and binary hooks unsupported
+  by design; their data, assets and equivalent functionality through portable interfaces may be supported. PS4 update version
+  unresolved (hash is the identity). Milestone 9b partially implemented, paused until the UI stage. A7: investigation order (1)-(6)
+  approved; transaction semantics ported as observable behaviour (snapshots only if A7 shows they matter), reusable for coach
+  contracts in S1e; January ten-seed experiment approved (done); free-pool accounting separates reconstruction-only, vanilla runtime
+  and FL27 evidence; FL27 never establishes vanilla fidelity; VM probes where static reading cannot settle behaviour.
+
 - 2026-12-07 (later): T7 A1-A8 criteria approved with amendments (A2 exact vs behavioural; A3 seeds, no tuning, independent game runs
   approved in principle; A4 idle audit; A7 full user lifecycle required for playable ML, skip-and-report temporary; A8 FL27 fixture
   under v1.01.00 rules, secondary). vm.sh read-only access to the FL27 install authorised (copies into private-reference/fl27/, no
@@ -258,6 +277,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
 ## 8. Last clean verification (session 97)
+
+- Session 98 changed no code or baseline (A7 reads, seeds, FINDINGS, docs, guide v5): no gates run; check_names 1,528 cited / 0 gaps.
+  Master at the end of session 98: see `git log` (guide v5 commits 12ccf86, 52f3c80).
 
 - 2026-12-07 session 97: C26b reproduction on branch 575847b, s97rep / s97repoff vs c26b / c26boff: ctest 133/133 (pesemu_relocated
   skipped, worktree), all SAME. Post-merge on master 815ae00, s97pm / s97pmoff: ctest 133/133, 0 skipped, all SAME

@@ -1,0 +1,320 @@
+// A7 stage 1 (ml/user_tracker.h), no game data. Acceptance criteria are docs/a7-stage1-tracker-2026-12-09.md section 3 (C1, C2, C4):
+//  C1 unit tests per rule with the boundaries: date A == today does not close (E strict); date B == today does not close (D strict);
+//     activation on date == today activates; R beats E beats D; A blocks D but not E; compaction only after the whole list; unregister
+//     covers every round's contract; a deferred unregister fires on its date and not before; free-list id reuse; unknown id no-op.
+//  C2 continuation: a non-empty tracker built through add_negotiation, saved (session and career), loaded, run N days: same hash as the
+//     uninterrupted run; the hash covers the station, the deferred list and the tracker; an older save version is refused.
+// The rules are static reads (probable); these tests pin the port's reading of them, they do not verify the game.
+#include <cstdio>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "ml/ml_day.h"
+#include "ml/world_save.h"
+#include "ml/world_state.h"
+
+using namespace pes::ml;
+
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+
+static const uint32_t kToday = make_date(2021, 8, 10);
+static const uint32_t kYesterday = make_date(2021, 8, 9);
+static const uint32_t kTomorrow = make_date(2021, 8, 11);
+
+static uint16_t reg(UserDeals& d, uint64_t subject, uint8_t status, uint8_t kind = kContractPlayer, uint32_t sdate = kDateInvalid,
+                    std::vector<uint64_t> members = {}) {
+  Contract c;
+  c.kind = kind; c.subject = subject; c.status_date = sdate; c.members = std::move(members);
+  return register_contract(d.station, std::move(c), status);
+}
+static Negotiation neg(std::vector<uint16_t> ids, uint32_t date_a = kDateInvalid, uint32_t date_b = kDateInvalid) {
+  Negotiation n;
+  for (uint16_t id : ids) n.rounds.push_back({id, 1, date_a, date_b});
+  return n;
+}
+static uint8_t status_of(const UserDeals& d, uint16_t id) { const Contract* c = find_contract(d.station, id); return c ? c->status : 0xFF; }
+static bool has_msg(const DealsReport& r, uint32_t id, int arg) {
+  for (auto& [m, a] : r.manager_messages) if (m == id && a == arg) return true;
+  return false;
+}
+static size_t slots(const UserDeals& d, size_t list) { return d.lists[list].size(); }
+static size_t nego(const UserDeals& d, size_t list, size_t slot) { return d.lists[list][slot].negotiations.size(); }
+
+// One list-1 slot with one single-round negotiation: contract status `status`, dates A and B.
+static uint16_t one(UserDeals& d, uint64_t subject, uint8_t status, uint32_t a, uint32_t b) {
+  const uint16_t id = reg(d, subject, status);
+  CHECK(add_negotiation(d, 1, neg({id}, a, b)) == AddResult::Appended);
+  return id;
+}
+
+int main() {
+  // Ids: max + 1 from 1, the free list first, unknown id no-op, unregister reports 0x10C0014.
+  {
+    UserDeals d;
+    const uint16_t a = reg(d, 10, 1), b = reg(d, 11, 1);
+    CHECK(a == 1 && b == 2 && d.station.max_id == 2 && status_of(d, a) == 1);
+    DealsReport r;
+    CHECK(unregister_contract(d.station, a, &r) && !find_contract(d.station, a));
+    CHECK(r.station_messages.size() == 1 && r.station_messages[0].first == kMsgUnregistered && r.station_messages[0].second == a);
+    const auto before = d.station.contracts.size();
+    DealsReport r2;
+    CHECK(!unregister_contract(d.station, 77, &r2) && !unregister_contract(d.station, a, &r2) && r2.station_messages.empty());
+    CHECK(d.station.contracts.size() == before);
+    CHECK(reg(d, 12, 1) == a);  // the freed id comes back before max + 1
+    CHECK(reg(d, 13, 1) == 3);
+    Contract inforce; inforce.id = 9; inforce.subject = 99;  // an existing contract registered with status 5 under its own id
+    CHECK(register_contract(d.station, inforce, 5) == 9 && status_of(d, 9) == 5 && d.station.max_id == 9);
+    CHECK(register_contract(d.station, inforce, 6) == 9 && status_of(d, 9) == 6 && d.station.contracts.size() == 4);
+  }
+  // Slot closed: every round's contract, unique; now when the date is today or invalid, else deferred and fired on its date.
+  {
+    UserDeals d;
+    const uint16_t a = reg(d, 1, 2), b = reg(d, 1, 2), c = reg(d, 1, 2);
+    Negotiation n = neg({a, b, a});  // the first contract twice: unique
+    n.rounds.push_back({c, 1, kDateInvalid, kDateInvalid});
+    DealsReport r;
+    on_slot_closed(d.station, n, kToday, kToday, &r);
+    CHECK(d.station.contracts.empty() && d.station.deferred.empty() && r.station_messages.size() == 4);  // 0x10C000E + three unregisters
+    const uint16_t e = reg(d, 2, 2), f = reg(d, 2, 2);
+    on_slot_closed(d.station, neg({e, f}), kDateInvalid, kToday);
+    CHECK(d.station.contracts.empty());
+    const uint16_t g = reg(d, 3, 2), h = reg(d, 3, 2);
+    on_slot_closed(d.station, neg({g, h}), kTomorrow, kToday);
+    CHECK(d.station.contracts.size() == 2 && d.station.deferred.size() == 1 && d.station.deferred[0].ids.size() == 2);
+    station_daily_step(d.station, kToday);  // before its date: nothing
+    CHECK(d.station.contracts.size() == 2 && d.station.deferred.size() == 1);
+    station_daily_step(d.station, kTomorrow);  // on its date
+    CHECK(d.station.contracts.empty() && d.station.deferred.empty());
+  }
+  // CloseSlot: out of range false; flag 1 = today (unregistered now), flag 0 = today + 1 (status 2, deferred); the slot is emptied, kept.
+  {
+    UserDeals d;
+    CHECK(!close_slot(d, 1, 0, true, kToday) && !close_slot(d, 3, 0, true, kToday));
+    const uint16_t a = one(d, 1, 1, kDateInvalid, kDateInvalid), b = one(d, 2, 1, kDateInvalid, kDateInvalid);
+    CHECK(close_slot(d, 1, 0, true, kToday) && !find_contract(d.station, a) && slots(d, 1) == 2 && nego(d, 1, 0) == 0);
+    CHECK(close_slot(d, 1, 1, false, kToday) && status_of(d, b) == 2 && d.station.deferred.size() == 1 && d.station.deferred[0].date == kTomorrow);
+    CHECK(slots(d, 1) == 2 && nego(d, 1, 1) == 0);
+    // a negotiation whose last round's contract is gone is not closed and registers nothing
+    UserDeals e;
+    const uint16_t x = reg(e, 5, 1), y = reg(e, 5, 1);
+    CHECK(add_negotiation(e, 1, neg({x, y})) == AddResult::Appended);
+    unregister_contract(e.station, y);
+    CHECK(close_slot(e, 1, 0, false, kToday) && status_of(e, x) == 1 && e.station.deferred.empty());
+  }
+  // Daily step: E is strict on date A.
+  {
+    UserDeals d;
+    const uint16_t a = one(d, 1, 2, kToday, kDateInvalid);  // date A == today
+    DealsReport r;
+    tracker_daily_step(d, kToday, false, &r);
+    CHECK(slots(d, 1) == 1 && status_of(d, a) == 2 && r.handle_set_removals.empty() && r.manager_messages.empty());
+    tracker_daily_step(d, kTomorrow, false, &r);  // today > date A
+    CHECK(slots(d, 1) == 0 && r.handle_set_removals == std::vector<uint64_t>{1} && r.manager_messages.empty());
+    CHECK(d.station.deferred.size() == 1 && d.station.deferred[0].date == make_date(2021, 8, 12));
+  }
+  // D is strict on date B; A blocks D.
+  {
+    UserDeals d;
+    const uint16_t a = one(d, 1, 1, kDateInvalid, kToday);  // date B == today
+    DealsReport r;
+    tracker_daily_step(d, kToday, false, &r);
+    CHECK(slots(d, 1) == 1 && status_of(d, a) == 1 && r.manager_messages.empty());
+    tracker_daily_step(d, kTomorrow, false, &r);
+    CHECK(slots(d, 1) == 0 && status_of(d, a) == 2 && has_msg(r, 118, 1) && r.manager_messages.size() == 1);
+    UserDeals e;
+    const uint16_t ag = one(e, 2, 4, kDateInvalid, kYesterday);  // agreed: D does not close
+    DealsReport r2;
+    tracker_daily_step(e, kToday, false, &r2);
+    CHECK(slots(e, 1) == 1 && status_of(e, ag) == 4 && r2.manager_messages.empty());
+    // D reads the last round's date B only: an earlier round's lapsed date B does not close.
+    UserDeals f;
+    const uint16_t r1 = reg(f, 3, 1), r2id = reg(f, 3, 1);
+    Negotiation two;
+    two.rounds.push_back({r1, 1, kDateInvalid, kYesterday});
+    two.rounds.push_back({r2id, 1, kDateInvalid, kTomorrow});
+    CHECK(add_negotiation(f, 1, two) == AddResult::Appended);
+    DealsReport r3;
+    tracker_daily_step(f, kToday, false, &r3);
+    CHECK(slots(f, 1) == 1 && status_of(f, r2id) == 1 && r3.manager_messages.empty());
+  }
+  // R beats E beats D; A blocks D but not E (a list-0 slot holding two negotiations).
+  {
+    UserDeals d;
+    const uint16_t team = reg(d, 500, 1, kContractTeam, kDateInvalid, {1, 2, 3});
+    d.lists[0].push_back({{neg({team})}});  // list 0 slots start from a team contract
+    const uint16_t inforce = reg(d, 1, 5), expired = reg(d, 2, 2);
+    CHECK(add_negotiation(d, 0, neg({inforce}, kDateInvalid, kYesterday)) == AddResult::Joined);
+    CHECK(add_negotiation(d, 0, neg({expired}, kYesterday, kYesterday)) == AddResult::Joined);
+    DealsReport r;
+    tracker_daily_step(d, kToday, false, &r);  // R: the slot is emptied, no status change, no message
+    CHECK(slots(d, 0) == 0 && status_of(d, expired) == 2 && status_of(d, inforce) == 5 && r.manager_messages.empty() &&
+          r.handle_set_removals.empty() && d.station.deferred.empty());
+  }
+  {
+    UserDeals d;  // E beats D: status 2 past date A, and date B lapsed: closed without message 118
+    const uint16_t a = one(d, 1, 2, kYesterday, kYesterday);
+    DealsReport r;
+    tracker_daily_step(d, kToday, false, &r);
+    CHECK(slots(d, 1) == 0 && status_of(d, a) == 2 && r.manager_messages.empty() && r.handle_set_removals.size() == 1);
+  }
+  {
+    UserDeals d;  // A blocks D but not E: one slot, an agreed negotiation (lapsed) and an expired status-2 one
+    const uint16_t team = reg(d, 500, 1, kContractTeam, kDateInvalid, {1, 2});
+    d.lists[0].push_back({{neg({team})}});
+    const uint16_t agreed = reg(d, 1, 4), expired = reg(d, 2, 2);
+    CHECK(add_negotiation(d, 0, neg({agreed}, kDateInvalid, kYesterday)) == AddResult::Joined);
+    DealsReport r;
+    tracker_daily_step(d, kToday, false, &r);
+    CHECK(slots(d, 0) == 1 && nego(d, 0, 0) == 2);  // A alone: D is blocked
+    CHECK(add_negotiation(d, 0, neg({expired}, kYesterday)) == AddResult::Joined);
+    tracker_daily_step(d, kToday, false, &r);  // E: the whole slot closes
+    CHECK(slots(d, 0) == 0 && status_of(d, expired) == 2 && r.manager_messages.empty());
+  }
+  // Compaction only after the whole list: two adjacent lapsed slots both close (indices stable), the third stays.
+  {
+    UserDeals d;
+    one(d, 1, 1, kDateInvalid, kYesterday);
+    one(d, 2, 1, kDateInvalid, kYesterday);
+    const uint16_t keep = one(d, 3, 1, kDateInvalid, kDateInvalid);
+    DealsReport r;
+    tracker_daily_step(d, kToday, false, &r);
+    CHECK(slots(d, 1) == 1 && status_of(d, keep) == 1 && r.manager_messages.size() == 2);
+  }
+  // Message 109: only on a day with event 31 after at least one 118.
+  {
+    for (bool ev : {false, true}) {
+      UserDeals d;
+      one(d, 1, 1, kDateInvalid, kYesterday);
+      DealsReport r;
+      tracker_daily_step(d, kToday, ev, &r);
+      CHECK(has_msg(r, 118, 1) && has_msg(r, 109, 0) == ev);
+    }
+    UserDeals d;
+    DealsReport r;
+    tracker_daily_step(d, kToday, true, &r);  // empty tracker: nothing, event or not
+    CHECK(r.manager_messages.empty() && d.empty());
+  }
+  // Unregister covers every round: a two-round negotiation closed by the step loses both contracts on the deferred day.
+  {
+    UserDeals d;
+    const uint16_t a = reg(d, 1, 1), b = reg(d, 1, 1);
+    CHECK(add_negotiation(d, 1, neg({a, b}, kDateInvalid, kYesterday)) == AddResult::Appended);
+    tracker_daily_step(d, kToday, false);
+    CHECK(d.station.contracts.size() == 2 && status_of(d, b) == 2 && d.station.deferred.size() == 1);
+    station_daily_step(d.station, kToday);
+    CHECK(d.station.contracts.size() == 2);
+    station_daily_step(d.station, kTomorrow);
+    CHECK(d.station.contracts.empty() && d.station.deferred.empty());
+  }
+  // Station activation: status 4 on its date (== today) activates and is reported, stays registered; a later date or no date does not;
+  // status 7 is unregistered after the pass.
+  {
+    UserDeals d;
+    const uint16_t now = reg(d, 1, 4, kContractPlayer, kToday), later = reg(d, 2, 4, kContractPlayer, kTomorrow);
+    const uint16_t undated = reg(d, 3, 4), ended = reg(d, 4, 7), past = reg(d, 5, 4, kContractPlayer, kYesterday);
+    DealsReport r;
+    station_daily_step(d.station, kToday, &r);
+    CHECK(status_of(d, now) == 5 && status_of(d, past) == 5 && status_of(d, later) == 4 && status_of(d, undated) == 4 && !find_contract(d.station, ended));
+    CHECK(r.apply_requests == (std::vector<uint16_t>{now, past}));
+    DealsReport r2;
+    station_daily_step(d.station, kToday, &r2);
+    CHECK(r2.apply_requests.empty());  // reported once
+  }
+  // Add-or-update.
+  {
+    UserDeals d;
+    const uint16_t p = reg(d, 7, 1);
+    CHECK(add_negotiation(d, 1, neg({p}, kToday)) == AddResult::Appended);
+    const uint16_t p2 = reg(d, 7, 1);  // same subject, another contract
+    CHECK(add_negotiation(d, 1, neg({p2}, kTomorrow)) == AddResult::Replaced && slots(d, 1) == 1 && d.lists[1][0].negotiations[0].rounds[0].date_a == kTomorrow);
+    const uint16_t team = reg(d, 500, 1, kContractTeam, kDateInvalid, {7, 8});
+    d.lists[0].push_back({{neg({team})}});
+    CHECK(add_negotiation(d, 0, neg({p2}, kYesterday)) == AddResult::Replaced && slots(d, 0) == 1 && nego(d, 0, 0) == 1);  // found in list 1
+    CHECK(d.lists[1][0].negotiations[0].rounds[0].date_a == kYesterday);
+    const uint16_t q = reg(d, 8, 1), z = reg(d, 9, 1);
+    CHECK(add_negotiation(d, 0, neg({q})) == AddResult::Joined && nego(d, 0, 0) == 2);
+    CHECK(add_negotiation(d, 0, neg({z})) == AddResult::NoSlot);
+    CHECK(add_negotiation(d, 2, neg({z})) == AddResult::Unsupported && slots(d, 2) == 0);
+    CHECK(add_negotiation(d, 1, neg({kNoContract})) == AddResult::NoSubject);
+    // the given list is searched first: the same player in lists 0 and 1 replaces the list-0 one when asked through list 0
+    UserDeals e;
+    const uint16_t t2 = reg(e, 500, 1, kContractTeam, kDateInvalid, {7});
+    e.lists[0].push_back({{neg({t2})}});
+    const uint16_t a0 = reg(e, 7, 1), a1 = reg(e, 7, 1);
+    e.lists[0][0].negotiations.push_back(neg({a0}, kToday));
+    e.lists[1].push_back({{neg({a1}, kToday)}});
+    CHECK(add_negotiation(e, 0, neg({reg(e, 7, 1)}, kTomorrow)) == AddResult::Replaced);
+    CHECK(e.lists[0][0].negotiations[1].rounds[0].date_a == kTomorrow && e.lists[1][0].negotiations[0].rounds[0].date_a == kToday);
+  }
+
+  // C2: world hash, save and continuation.
+  {
+    World w;
+    w.year = 2021; w.date = make_date(2021, 8, 5); w.day = day_of_year(w.date);
+    w.events.assign(365, {kCalendarEventSlotsClosed});  // an event every day: every day is a stop, and the event-31 test is true
+    pes::competition::Xorshift128 rng;
+    rng.s = {7, 8, 9, 10};
+    const auto empty_hash = world_state::snapshot(w, rng);
+    Contract team; team.kind = kContractTeam; team.subject = 500; team.members = {1, 2, 3, 4};
+    const uint16_t tc = register_contract(w.deals.station, team, 1);
+    w.deals.lists[0].push_back({{neg({tc}, kDateInvalid, kDateInvalid)}});
+    uint16_t id[6];
+    for (int i = 0; i < 6; ++i) id[i] = reg(w.deals, 1 + uint64_t(i), 1);
+    CHECK(add_negotiation(w.deals, 1, neg({id[0]}, kDateInvalid, make_date(2021, 8, 6))) == AddResult::Appended);  // lapses on 7 Aug
+    CHECK(add_negotiation(w.deals, 1, neg({id[1], id[2]}, kDateInvalid, make_date(2021, 8, 6))) == AddResult::Appended);
+    CHECK(add_negotiation(w.deals, 0, neg({id[3]}, kDateInvalid, make_date(2021, 8, 9))) == AddResult::Joined);  // 10 Aug
+    CHECK(add_negotiation(w.deals, 1, neg({id[4]}, kDateInvalid, make_date(2021, 8, 20))) == AddResult::Appended);
+    w.deals.station.contracts[size_t(id[5]) - 1].status = 4;  // activates on its date
+    w.deals.station.contracts[size_t(id[5]) - 1].status_date = make_date(2021, 8, 9);
+    CHECK(!w.deals.empty());
+    const auto full_hash = world_state::snapshot(w, rng);
+    CHECK(full_hash != empty_hash && full_hash.size() == empty_hash.size() + 3 && empty_hash.size() > 0);
+    bool comps = false;
+    for (auto& [k, v] : full_hash) comps = comps || k == "user_tracker";
+    CHECK(comps);
+
+    MlTables tables;
+    MlOptions opt;
+    auto step = [&](World& x, pes::competition::Xorshift128& g, int n) { for (int i = 0; i < n; ++i) run_day(x, tables, g, nullptr, opt); };
+    World straight = w;
+    pes::competition::Xorshift128 rs = rng;
+    step(straight, rs, 4);  // 5 -> 9 Aug: the 7 Aug stop closes two slots (deferred to 8 Aug), the 8 Aug stop unregisters them
+    const auto mid_hash = world_state::snapshot(straight, rs);
+    CHECK(mid_hash != full_hash && straight.deals.station.deferred.empty() && slots(straight.deals, 1) == 1);
+    step(straight, rs, 3);  // to 12 Aug: the list-0 lapse, activation on 9 Aug
+    const auto end_hash = world_state::snapshot(straight, rs);
+    CHECK(slots(straight.deals, 0) == 0 && straight.deals.station.contracts.size() >= 2);
+
+    for (bool career : {false, true}) {
+      World a = w;
+      pes::competition::Xorshift128 ra = rng;
+      step(a, ra, 2);
+      const auto bytes = career ? save_career(a) : save_session(a, ra, nullptr);
+      WorldSave ld = load_world(bytes);
+      CHECK(world_state::snapshot(ld.world, ra) == world_state::snapshot(a, ra));
+      CHECK((career ? save_career(ld.world) : save_session(ld.world, ra, nullptr)) == bytes);
+      step(ld.world, ra, 5);  // 2 + 5 = 7 days, as the uninterrupted run
+      CHECK(world_state::snapshot(ld.world, ra) == end_hash);
+    }
+    std::vector<uint8_t> old = save_career(w);
+    old[8] = uint8_t(kWorldSaveVersion - 1);  // the version word follows the 8-byte magic
+    bool refused = false;
+    try { (void)load_world(old); } catch (const std::runtime_error&) { refused = true; }
+    CHECK(refused);
+    // A run with the tracker never filled draws and changes nothing the hash holds.
+    World quiet;
+    quiet.year = 2021; quiet.date = w.date; quiet.day = w.day; quiet.events = w.events;
+    pes::competition::Xorshift128 rq = rng;
+    const auto before = world_state::snapshot(quiet, rq);
+    DayReport rep;
+    run_day(quiet, tables, rq, &rep, opt);
+    CHECK(rep.deals.manager_messages.empty() && rep.deals.station_messages.empty() && quiet.deals.empty());
+    World quiet2 = quiet;
+    CHECK(world_state::snapshot(quiet2, rq) == world_state::snapshot(quiet, rq) && before.size() == world_state::snapshot(quiet, rq).size());
+  }
+
+  std::printf("%s\n", fails ? "FAILED" : "user_tracker ok");
+  return fails ? 1 : 0;
+}

@@ -1,0 +1,8 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140f58050	reimplemented	behavioural	src/game/ml/user_tracker.cpp register_contract	static, A7 stage 1; user_tracker_unit; no capture; free list else max id + 1; status 1 from the queue, 5 for an in-force contract
+0x140f58730	reimplemented	behavioural	src/game/ml/user_tracker.cpp unregister_contract	static, A7 stage 1; user_tracker_unit; no capture; unknown id no-op; reports 0x10C0014
+0x140f584a0	reimplemented	behavioural	src/game/ml/user_tracker.cpp on_slot_closed	static, A7 stage 1; user_tracker_unit; no capture; every round's live contract; deferred date; shortcut: processing day not read, first stop not before the date
+0x140ef64a0	reimplemented	behavioural	src/game/ml/user_tracker.cpp close_slot	static, A7 stage 1; user_tracker_unit; no capture; five-entry subject table of list 0 not ported (no consumer)
+0x140f04c70	reimplemented	behavioural	src/game/ml/user_tracker.cpp tracker_daily_step, wired in ml_day.cpp before the user growth step	static, A7 stage 1; user_tracker_unit; no capture; DailyStepFirst not ported; handle-set removal and messages 118/109 reported only
+0x140f566e0	reimplemented	behavioural	src/game/ml/user_tracker.cpp station_daily_step, wired in ml_day.cpp after the transfer block	static, A7 stage 1; user_tracker_unit; no capture; shortcut: apply step not ported, activated contract stays registered and is reported
+0x140f093e0	reimplemented	behavioural	src/game/ml/user_tracker.cpp add_negotiation	static, A7 stage 1; user_tracker_unit; no capture; list 2 not read: Unsupported result

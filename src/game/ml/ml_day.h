@@ -40,6 +40,7 @@
 #include "team/condition_boost.h"
 #include "team/dev_sample.h"
 #include "ml/date.h"
+#include "ml/user_tracker.h"
 #include "team/development.h"
 #include "team/regen.h"
 #include "team/rating.h"
@@ -369,6 +370,9 @@ struct World {
   uint32_t season_start = kDateInvalid;
   // EditData +0x1674D94: FUN_140F1B8A0 sets it to today + 1 when the scout list (+0xA68) is not empty. Saved with World::scout.
   uint32_t scout_list_date = kDateInvalid;
+  // A7 stage 1: the user club's contract station and negotiation tracker (ml/user_tracker.h). Empty until a producer fills it; hashed
+  // only when non-empty (world_state.h), saved always.
+  UserDeals deals;
   const Team* team_of(uint32_t handle) const;
   Team* team_of(uint32_t handle);
   const Team* user_team() const;                   // first user-controlled team
@@ -611,6 +615,7 @@ struct DayReport {
   size_t scout_steps = 0;                // MlOptions::scout_day: ScoutComponent_Step calls
   size_t agent_deals = 0;                // MlOptions::agent_transfers: the agents' deals executed in the step (1 January and window days)
   std::vector<std::string> agent_issues; // their unported branches met
+  DealsReport deals;                     // A7 stage 1: messages and requests the tracker and station steps would hand on (nothing is posted)
   std::vector<std::string> unsupported;  // other unported game branches met in the step, each naming the substitute used
   size_t dev_stepped = 0;
   int user_dev_phase_changes = 0;        // phases the user-team development pass set (ml/user_dev_pass.h)

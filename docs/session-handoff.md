@@ -94,8 +94,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       read scopes held by callers across a dispatch are NOT checked (decides whether the port needs snapshot copies; 10.7 of guide v5
       requires observable semantics only). (5) January 10 seeds: free 58-68, loan 169-195, perm 192-230; game 72/205/244 above all: a suspected
       systematic shortfall, not established (one game run); leads to attribute first: the A7 user-club skip and the A1 unread paths.
-      **Next:** (2) per-writer conditions (ComAgent_AnswerOffer DONE: 1 -> 1 / 2 / 3, FINDINGS; remaining: ContractStation_Step's -1 branch, sub_140EF64A0 expiry, the 3- and
-      7-writers); (3) list insertion / removal sites, the second index, messages posted by the tracker step; (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
+      **Done (session 99; FINDINGS "session 99", notes "Session 99 reads", seeds a7s99):** (2) writer conditions for 1, 2 (tracker
+      CloseSlot), 3 and 7; tracker daily-step rule (status 5 -> slot emptied; status 2 past date -> close; second date passed and no 4
+      -> close + message 118); readings 1 open, 2 closed without deal, 3 refused, 4 agreed, 7 ended/superseded (names guess).
+      **Next:** (2) the 5- and 6-writer conditions (sub_140F52470, sub_140F566E0, sub_140F58CF0) and UserClubTracker_DailyStepFirst
+      0x140F05E60; (3) list insertion / removal sites, the second index; (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
       save/load (does a save run inside an open scope? static first, VM watchpoint on the +0xB0 pointer at save time if unresolved); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1
       and five-season runs, remaining A1 (YouthPath refused offer, PostPlayerLeaves countdown, FUN_140F17080: also January leads), VM
       queue preparation. No T7 promotion or host-default change without approval. No further planning confirmation needed.

@@ -6224,3 +6224,24 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   from `ComAgent_AnswerOffer` 0x140F2E780: 2 when `ComAgent_Offer_Check` reports a failure or a counter limit is exceeded, 3 on any of three
   refusal tests, 1 (a counter record, posted again as a new round) after one Below(100) against an offer probability; the draw is made
   only on that last path. No enum names are assigned (notes, transition table).
+- **A7 per-writer conditions (Track B, session 99, 2026-12-09; probable, IDA decompile plus an immediate scan; notes "Session 99 reads",
+  seeds `a7s99.tsv`):**
+  - Tracker slots hold 56-byte negotiations, each with a vector of 24-byte rounds {contract handle, kind, date, date};
+    `Negotiation_LastRound` 0x140ADF6F0 returns the last round.
+  - `UserClubTracker_DailyStep` 0x140F04C70, per slot, over the last-round contracts: if any is status 5, the slot is emptied
+    without a message. Else, if any is status 2 with today past its first date, `UserClubTracker_CloseSlot` 0x140EF64A0 runs and the
+    handle leaves a 100-entry set in the owner block (`MLOwner_HandleSet100_Update` 0x140F0A0B0). Else, if any round's second date is
+    before today and none is status 4, CloseSlot runs and manager message 118 is posted. Message 109 follows on calendar event 31
+    days. Empty slots are then removed (`UserClubTracker_CompactList` 0x140EFEBD0, indices shift).
+  - CloseSlot writes status 2 to every live contract of the slot and posts 0x10C000E dated tomorrow, then empties the slot.
+  - Status 1 is written only by `ContractStation_Step` 0x140F51530, for a queued negotiation's contracts whose id is still -1.
+  - Status 3 comes from CPU refusals, `UserClub_AnswerNegotiation` 0x140EF4550 (UI callers; not over status 4; optionally a new round
+    and 0x10C0005), and `UserPlayerAgent_CloseRoundInWindow` 0x140FA7C90 (class `UserPlayerAgentComponent`, vtable 0x1427FBAA8, RTTI;
+    only while the transfer window is open). Two coach writers (`UserCoachAgentComponent` 0x1427FB8A0, `ComCoachAgentComponent`
+    0x1427FB6F8) belong to S1e and were not followed.
+  - Status 7 is written by SdComponent handlers for 0x10C0015 (user-club moves, also posted by FUN_140F17080), 0x10C0016 (posted only
+    by `TransferManager_ExecuteDeal`) and 0x10C0017 (only `TransferManager_PostMessage17` 0x140F16EC0), and by `ContractExpiry_PostMove`.
+    Each marks the contract held for the player as finished and replaces or removes it.
+  - Readings (names guess, transitions probable): 1 open, 2 closed without a deal, 3 refused, 4 agreed, 7 ended or superseded;
+    5 and 6 not read. Under these readings, HasPlayerWithStatus's {1, 3, 4} with 2 skipped counts open, refused and agreed negotiations.
+    0x140EFC120 renamed `SdComponent_OnUserMove_StatusSeven`. All static; no runtime capture.

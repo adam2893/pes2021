@@ -114,12 +114,18 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       (2, 3), and exactly 5 user players with contracts ending within 365 days. Two were renewed by 2023-02-01, with end
       dates matching the creator rule exactly. So requests do not just lapse. The user does not remember answering in the UI.
       Found statically: sub_140F04540 accepts list-2 renewals automatically on event-5/8 days (31 Aug / 31 Jan). It calls
-      AnswerNegotiation(…, 2) and SdComponent_PostDeal_B (status 4) when EditData +0x1795A3C == 0 and byte +0x181FA29 == 0.
-      Fits probe 51: accepted 31 Jan, in force on 1 Feb. **Next (notes "Session 100", last bullets):** (1) resolve the
-      contradiction: requests survived 1-31 January, but the D rule with date_b = today would close them on 2 January.
-      Re-read 0x140F0B060's round dates and whether the tracker step applies D to list 2 (also the port's
-      tracker_daily_step). (2) Finish sub_140F04540, SdComponent_PostDeal_B (list 2), AnswerNegotiation(2), the gate fields.
-      (3) The PlayerContract activation apply (new end, wage, value). (4) Rewrite criteria section 1.6, then implement.
+      AnswerNegotiation(…, 2) and SdComponent_PostDeal_B (status 4) when EditData +0x1795DBC == 0 and byte +0x181ED29 == 0.
+      Fits probe 51: accepted 31 Jan, in force on 1 Feb.
+      **Probes 95 / 96 (VM, 29/8/2022 save; notes "Session 100: probes 95 and 96") resolved the contradiction.** On 1 Jan
+      2023, 4 requests were made, with 5, 4, 4 and 4 draws (= 4 + hits; draw values logged as test vectors). Each request
+      reaches the tracker with a second round {kind 2, A = 1 Jan, B = 31 Jan}, added by an unidentified 0x10C0006 listener
+      before UserClubAgentComponent's handler (sub_140FAB010 -> AddNegotiation). So D cannot fire before 1 Feb. On 31 Jan,
+      sub_140F04540 accepted all four. Gate fields were 0 / 0.
+      **Next:** (1) identify the kind-2 round writer (static first; else a short probe arming sub_140F0EF50 during the
+      creator hit). (2) SdComponent_PostDeal_B list-2 path, AnswerNegotiation(2), gate field meaning. (3) PlayerContract
+      activation apply (new end, wage, value). (4) Check the HandleSet100 seed offset (+0x1674E90 vs decompile 0x1674D90).
+      (5) Rewrite criteria sections 1.6, 2, 4 and 5 from the observed lifecycle, then implement and run gates; stop for
+      baseline approval. Live VM saves are restored and verified against save-backup-pre-probe95.
       Earlier plan kept for reference: finish the renewal reads (sub_140EFFCD0 lines 346-464, 0x140F0B060, 0x140EEDD80,
       0x140EE7740, option classes, AddNegotiation list-2 branch), write renewal criteria (eligibility, term, wage, options, statuses, activation, expiry,
       persistence, idle/scripted user rule), implement, gates, stop for baseline approval;

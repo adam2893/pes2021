@@ -9,6 +9,19 @@ status-4 writers (0x140F9EC10 / 0x140F9F2D0, `ComCoachAgentComponent`) are exclu
 "Session 100: game evidence from probe 51". This run corroborates the trigger date, the candidate window, the term table and
 the end date (one run, two renewals). It does not check the options, the draws or the score.
 
+**Update (probes 95 and 96, same session, game runs from the 29/8/2022 save):** the lifecycle is now observed:
+- 1 January: 4 requests (older players only). Draws per request are 5, 4, 4 and 4, which is 4 plus hits as in section 1.4.
+  The draw values are logged as test vectors.
+- Each request arrives at the tracker with a second round {kind 2, date A = 1 Jan, date B = 31 Jan}, added by an unidentified
+  0x10C0006 listener. So the lapse rule D cannot close it before 1 February.
+- 31 January (event 8): `sub_140F04540` accepts all four automatically (`SdComponent_PostDeal_B`). The gate fields
+  (EditData +0x1795DBC, +0x181ED29) were 0 in this career.
+- Probe 51 shows the activation: end dates changed by 1 February.
+
+Sections 1.6, 2(a), 2(b), 4 and 5 below still describe the disproved lapse model. They must be rewritten from this lifecycle
+before implementation. Activation (the PlayerContract apply) is required. Still open: the writer of the kind-2 round, the
+gate fields' meaning, and the apply function. Notes: "Session 100: probes 95 and 96".
+
 Track B/C, stage S1b, T7 A7. Written before implementation (CLAUDE.md "State acceptance criteria before changing anything").
 Evidence: static reads only (IDA native.i64 copy, with assembly where Hex-Rays failed); notes
 `private-reference/t7/a7/notes.md` "Session 99 (end)" and "Session 100 reads". No game capture covers these paths yet.
@@ -25,7 +38,7 @@ promoting it.
    user club's team rating (+1060 bits 16-22) <= 11, or score 0x140F7F230(player, club) > -20 -> open a request: entry +8 = 1,
    handle set 100 add, creator with a3 = 1, commit with a2 = 1, count A. Else entry +8 = 2, handle set 100 add, count B.
    After the walk, manager message 101 with (A, B) when either count is nonzero.
-3. **Score 0x140F7F230** (no draws): 0x140F7C240 + 0x140F7CC70 - 20 x byte EditData +0x1789086 + 2 x (age + 5 x (club ranking
+3. **Score 0x140F7F230** (no draws): 0x140F7C240 + 0x140F7CC70 - 20 x byte EditData +0x1789486 + 2 x (age + 5 x (club ranking
    byte +14 - 0x14156FC10(player) - 1)). Parts in the notes.
 4. **Creator 0x140EFFCD0 (tracker, player, a3).** A PlayerContract for the user club. Wage = 0x140EEDD80 (stored +348 for
    record nibble 6, else `MLSetup_PlayerWage`). End date = event-5 month/day placed in today's ML season, year + term
@@ -70,7 +83,7 @@ promoting it.
    is end - today.
 3. Consumers of handle set 100 (`MLOwner_HandleSet100_Update`, EditData owner +0x1674E90 +0xFA4) other than the tracker.
 4. Kind 3's list membership: whether non-defenders enter list A (check line by line).
-5. The table at EditData +0x1674E98 in 0x140F7C240 and the byte at +0x1789086 (World fields, or not yet held).
+5. The table at EditData +0x1674D98 in 0x140F7C240 and the byte at +0x1789486 (World fields, or not yet held).
 
 ## 4. Implementation scope (stage 2b)
 

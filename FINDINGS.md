@@ -6214,3 +6214,9 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   `_EndRead` 0x140F419B0, `_EndWriteCommit` 0x140F41A50, `_DeletingDtor` 0x140F416B0 (guess). Status commits before payload (registration
   order). Every status store in the 11 read writers happens outside a read scope of the same function except 0x140EFC120, where nothing
   reads between the commit and the end of the read scope (assembly).
+- **A7 daily order (session 98, probable, decompile):** `MLMode_DailyComponentsStep` 0x140F67630 runs six component blocks, each inside its
+  own write scope: the user-club block first (`UserClubTracker_DailyStepFirst` 0x140F05E60 (guess), `UserClubTracker_DailyStep` 0x140F04C70:
+  per list and index, date expiry of the tracked contracts, a manager message, list compaction), then the scout block, then the agents
+  (`ComAgent_SendDueNegotiations`, `ComAgent_DailyWork`, `ComAgent_DailyClubPass` among others), then `TransferManager_RunDueDeals`. So the
+  user tracker's expiries commit before the agents' negotiations of the same day, and deals execute after both. The user-club block is
+  not ported (A7).

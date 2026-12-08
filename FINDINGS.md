@@ -6220,3 +6220,7 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   (`ComAgent_SendDueNegotiations`, `ComAgent_DailyWork`, `ComAgent_DailyClubPass` among others), then `TransferManager_RunDueDeals`. So the
   user tracker's expiries commit before the agents' negotiations of the same day, and deals execute after both. The user-club block is
   not ported (A7).
+- **A7 status transitions from 1 (session 98, probable, decompile):** `ComAgent_SendNegotiation` takes the next status of a status-1 contract
+  from `ComAgent_AnswerOffer` 0x140F2E780: 2 when `ComAgent_Offer_Check` reports a failure or a counter limit is exceeded, 3 on any of three
+  refusal tests, 1 (a counter record, posted again as a new round) after one Below(100) against an offer probability; the draw is made
+  only on that last path. No enum names are assigned (notes, transition table).

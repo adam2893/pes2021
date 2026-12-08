@@ -6278,3 +6278,16 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   - Whether pending user-club negotiations, the tracker lists and write scopes survive a save and load is not settled statically.
     It is queued as VM row 22. Until then, the port saves the full tracker and station state in its own format (session saves) and
     does not claim game equivalence for reloads.
+- **A7 stage 1 merged (Track C, session 99, 2026-12-09; master 0d82852; criteria `docs/a7-stage1-tracker-2026-12-09.md`):**
+  - `src/game/ml/user_tracker.{h,cpp}` adds the contract station, negotiations, the three tracker lists, and these rules:
+    register / unregister by u16 id, slot close, the tracker daily step, deferred and daily station steps, and add-or-update.
+  - `World::deals` is saved in both save kinds (save v16; v15 and older refused) and hashed only when non-empty.
+  - The tests in `user_tracker_unit` pin every boundary of the static reads, plus a save/load continuation test.
+  - A review fix (3bbe9e3): the deadline test uses the last round's date B only, as `Negotiation_LastRound` gives it.
+  - No producers yet, so there is no behaviour change. Gates on the branch, s99a7 / s99a7off vs c26b / c26boff, were all SAME.
+    Post-merge gates s99pm / s99pmoff: ctest 134/134, 0 skipped, METRICS, LOG, STATE, STEPS and the idle audit all SAME.
+  - Port rows `db/seeds/ports/a7s1.tsv`: reimplemented / behavioural, static only.
+  - Shortcuts (marked in code): the deferred unregister fires on the first stop on or after its date; the free-list order is a guess.
+    The steps run once per `run_day` stop, not once per calendar day; this must be resolved before any producer is ported.
+    Apply-on-activation, messages 118 / 109 and the 100-entry set removal are only reported. The list-0 subject table and list 2 are
+    not ported.

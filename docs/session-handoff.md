@@ -104,7 +104,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       reload behaviour unknown -> VM queue row 22. A7 stage 1 criteria `docs/a7-stage1-tracker-2026-12-09.md` (tracker, station,
       persistence, no producers); pes-porter implementing in a worktree branch (check `git branch -r`), then gates vs c26b / c26boff
       (C3: METRICS/LOG/STEPS SAME, STATE only new hash parts) before merge.
-      **Next:** stage 1 review and gates; stage 2 = producers (list-2 branch of AddNegotiation and DailyStepFirst first); (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
+      **Stage 1 merged** (master 0d82852, save v16; post-merge gates s99pm / s99pmoff all SAME, ctest 134/134).
+      **Next:** stage 2 prerequisites: run the tracker / station steps per calendar day (today once per run_day stop); read the
+      list-2 branch of AddNegotiation and DailyStepFirst's helpers (0x140EFFCD0, 0x140F0B060); then producers one at a time with
+      criteria (renewals first); (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
       save/load (does a save run inside an open scope? static first, VM watchpoint on the +0xB0 pointer at save time if unresolved); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1
       and five-season runs, remaining A1 (YouthPath refused offer, PostPlayerLeaves countdown, FUN_140F17080: also January leads), VM
       queue preparation. No T7 promotion or host-default change without approval. No further planning confirmation needed.
@@ -243,7 +246,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
-- Save v15 (master, C26b unchanged): v13 (C26a) Player::post_draw removed, f148 without byte 2; v14 (C26do) f148 without byte 0 (days out
+- Save v16 (2026-12-09, A7 stage 1: World::deals, hashed only when non-empty). Save v15 (C26b): v13 (C26a) Player::post_draw removed, f148 without byte 2; v14 (C26do) f148 without byte 0 (days out
   in Player::days_out only); v15 (f149) f148 keeps only byte 3. Versions <= 14 refused.
 - Save v12 (2026-12-07, U9): `TrainingEntry::style` (+0x158), `style_progress` (+0x15C), `style_progress0` (+0x160), int32. Initialised
   0 on clear/creation; `training_init` sets style = StyleKey, style_progress = 0x28 when StyleKey != 0; the loader reads existing

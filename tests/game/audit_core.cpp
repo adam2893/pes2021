@@ -837,6 +837,10 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
   opt.scout_day = w.scout.has_value();  // PES_AUDIT_SCOUT
+  // A7 stage 2b (proposed baseline, approval pending): the user club's renewal requests and their automatic acceptance are on in the
+  // audits; PES_AUDIT_NO_RENEWALS=1 runs C26b behaviour (research and attribution). MlOptions' library default flips at promotion.
+  opt.user_renewals = std::getenv("PES_AUDIT_NO_RENEWALS") == nullptr;
+  if (!opt.user_renewals) mput("run.renewals", "0");
   if (opt.scout_day) mput("run.scout", "1");
   // B7a step 6: the owner-objective cycle is on by default since C8; PES_AUDIT_NO_OBJECTIVES=1 runs the C7 behaviour (research).
   if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }

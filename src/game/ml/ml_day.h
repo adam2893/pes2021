@@ -373,6 +373,12 @@ struct World {
   // A7 stage 1: the user club's contract station and negotiation tracker (ml/user_tracker.h). Empty until a producer fills it; hashed
   // only when non-empty (world_state.h), saved always.
   UserDeals deals;
+  // A7 stage 2b inputs (EditData fields loaded from a dump, else 0; meaning of the two gates unread, docs/a7-renewals-criteria 1.8): the
+  // automatic acceptance of renewals runs only while the dword (+0x1795DBC) and the byte (+0x181ED29) are 0; the byte +0x1789486 is a
+  // career setting (2 in every dump) scoring -20 per unit in the renewal score. Saved; hashed with the tracker.
+  uint32_t renewal_gate_word = 0;
+  uint8_t renewal_gate_byte = 0;
+  uint8_t renewal_setting = 0;
   const Team* team_of(uint32_t handle) const;
   Team* team_of(uint32_t handle);
   const Team* user_team() const;                   // first user-controlled team
@@ -595,6 +601,9 @@ struct MlOptions {
   // B3: the user club's daily scout check (scout::scout_day, ScoutComponent_CallerB) in the place of the one-draw placeholder
   // (Block::Scout). Needs World::scout (else it reports an issue and draws nothing). Off: the placeholder (approved baseline).
   bool scout_day = false;
+  // A7 stage 2b (ml/user_renewal.h): the user club's renewal requests on 1 January and their automatic acceptance on 31 August / 31 January.
+  // Changes the generator stream and the squad's contracts (baseline change, approval pending): off = C26b.
+  bool user_renewals = false;
 };
 
 struct BlockReport {

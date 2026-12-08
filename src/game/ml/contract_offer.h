@@ -20,4 +20,12 @@ constexpr std::array<std::array<uint8_t, 2>, 3> kContractYears = {{{1, 3}, {3, 5
 std::optional<uint32_t> contract_offer_end(const World& w, const MlTables& t, uint32_t player, uint32_t buyer, uint32_t today,
                                            pes::competition::Xorshift128& rng);
 
+// The calendar event's month and day placed in the ML season holding `today` (Calendar_SeasonStartOf's year: World::season_month), the
+// season-start year as contract_offer_end uses it; nullopt when the event or the season month is not held by the World. Shared by the
+// CPU offers' end date (contract_offer_end) and the user renewal's (user_renewal.h).
+std::optional<uint32_t> season_event_date(const World& w, int event, uint32_t today);
+
+// MLSetup_PlayerWage (0x1415683B0, Finance_Player_WageValue) for `player` at club `buyer` (a handle; invalid = no club term).
+int32_t setup_player_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer);
+
 }  // namespace pes::ml

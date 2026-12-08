@@ -143,7 +143,7 @@ void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r) {
 }
 
 AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n) {
-  if (list > 1) return AddResult::Unsupported;  // list 2 is not read
+  if (list > 2) return AddResult::Unsupported;
   const Contract* id = identity(d.station, n);
   if (!id) return AddResult::NoSubject;
   const Contract subject = *id;
@@ -157,6 +157,7 @@ AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n) {
     d.lists[1].push_back({{std::move(n)}});
     return AddResult::Appended;
   }
+  if (list == 2) return AddResult::NoSlot;  // no insertion branch for list 2
   if (subject.kind != kContractPlayer) return AddResult::NoSubject;
   for (TrackerSlot& s : d.lists[0])
     for (const Negotiation& e : s.negotiations)

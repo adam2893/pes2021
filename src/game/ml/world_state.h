@@ -34,7 +34,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
-static_assert(sizeof(pes::ml::World) == 10592, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 10624, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -230,7 +230,10 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       Writer& w = comp("user_station");
       w.i(W.deals.station.max_id); w.vec_i(W.deals.station.free_ids);
       w.i(int64_t(W.deals.station.contracts.size()));
-      for (const auto& c : W.deals.station.contracts) { w.i(c.id); w.i(c.kind); w.i(c.status); w.i(c.status_date); w.i(int64_t(c.subject)); w.vec_i(c.members); }
+      for (const auto& c : W.deals.station.contracts) {
+        w.i(c.id); w.i(c.kind); w.i(c.status); w.i(c.status_date); w.i(int64_t(c.subject)); w.vec_i(c.members);
+        w.i(c.end); w.i(c.wage); for (int32_t o : c.options) w.i(o);
+      }
     }
     {
       Writer& w = comp("user_deferred");
@@ -249,6 +252,9 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
           }
         }
       }
+      w.i(int64_t(W.deals.entry_state.size()));
+      for (const auto& [p, st] : W.deals.entry_state) { w.i(p); w.i(st); }
+      w.i(W.renewal_gate_word); w.i(W.renewal_gate_byte); w.i(W.renewal_setting);
     }
   }
   std::vector<std::pair<std::string, std::string>> out;

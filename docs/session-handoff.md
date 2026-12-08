@@ -97,8 +97,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       **Done (session 99; FINDINGS "session 99", notes "Session 99 reads", seeds a7s99):** (2) writer conditions for 1, 2 (tracker
       CloseSlot), 3 and 7; tracker daily-step rule (status 5 -> slot emptied; status 2 past date -> close; second date passed and no 4
       -> close + message 118); readings 1 open, 2 closed without deal, 3 refused, 4 agreed, 7 ended/superseded (names guess).
-      **Next:** (2) the 5- and 6-writer conditions (sub_140F52470, sub_140F566E0, sub_140F58CF0) and UserClubTracker_DailyStepFirst
-      0x140F05E60; (3) list insertion / removal sites, the second index; (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
+      Session 99 later: statuses 5 (in force) and 6 (withdrawn), station unregistration by id (all rounds, deferred to the message
+      date), tracker boundaries, insertion (AddNegotiation), identity (first contract handle / station id; indices transient),
+      DailyStepFirst (list 2 renewals, guess), the local list unused (assembly).
+      **Next:** (4) persistence; then the staged A7 implementation; (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
       save/load (does a save run inside an open scope? static first, VM watchpoint on the +0xB0 pointer at save time if unresolved); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1
       and five-season runs, remaining A1 (YouthPath refused offer, PostPlayerLeaves countdown, FUN_140F17080: also January leads), VM
       queue preparation. No T7 promotion or host-default change without approval. No further planning confirmation needed.
@@ -200,7 +202,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ## 3. Outstanding limitations of recent work (keep explicit)
 
 - C26b (promoted 2026-12-07, session 97; residuals, each tracked): the state-3 overage youth leave (FUN_140F17080) is not ported (those
-  records retire by the age rule); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
+  records retire by the age rule; session 99: it also posts the user-move message 0x10C0015 -> status 7, examine with A1 for youth
+  departures and free-pool counts); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
   IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
   47 switch only; placement draws are the game's rule, not verified generator state.
 - U9 (merged 2026-12-07, implemented with residuals; not exact, not runtime-verified as a whole): progress accumulation below 40

@@ -6245,3 +6245,27 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   - Readings (names guess, transitions probable): 1 open, 2 closed without a deal, 3 refused, 4 agreed, 7 ended or superseded;
     5 and 6 not read. Under these readings, HasPlayerWithStatus's {1, 3, 4} with 2 skipped counts open, refused and agreed negotiations.
     0x140EFC120 renamed `SdComponent_OnUserMove_StatusSeven`. All static; no runtime capture.
+- **A7 statuses 5 and 6, station side, tracker identity (Track B, session 99 later; probable, decompile, one assembly check; notes
+  "Session 99 (later)"):**
+  - Status 5 has two writers. Registration through 0x10C0004 marks the user squad's existing contracts. `ContractStation_DailyActivate`
+    0x140F566E0 turns status 4 into 5 once today >= the contract's date (inclusive), applies it by contract kind, and then unregisters
+    it. Status-7 contracts are unregistered in the same pass. Provisional reading: 5 = in force.
+  - Status 6 is written by `ContractStation_OnMessageC` 0x140F58CF0 (message 0x10C000C, two posters, one from the UI). It applies to the
+    last-round contract when the negotiation has one round or the previous round holds the same contract, which is then unregistered.
+    Provisional reading: withdrawn.
+  - `ContractStation_Unregister` 0x140F58730 identifies contracts by their u16 station id. The station's 0x10C000E handler
+    (`ContractStation_OnSlotClosed` 0x140F584A0) unregisters the live contracts of every round of the closed negotiation. The
+    unregistration is immediate when the message date is today, otherwise deferred to that date. `UserClubTracker_CloseSlot` dates
+    the message tomorrow. Status 2 itself goes only to the last-round contract.
+  - Tracker step boundaries: the close-as-expired test uses today strictly after the first round date, and the deadline test uses
+    the second date strictly before today. Every negotiation in a slot is scanned first. A slot with any status-5 contract is emptied
+    silently. Compaction happens only after a whole list, so slot indices are stable within one pass and shift afterwards.
+  - Persistent identity is the negotiation's first live contract handle (`Negotiation_SameSubject` 0x140F77B80), the station id and
+    player handles. Indices are used only immediately after a lookup in the code read; this was not exhaustively checked.
+  - `UserClubTracker_AddNegotiation` 0x140F093E0 updates a same-subject negotiation in whatever list already holds it. Otherwise it
+    appends a new slot (list 1) or joins the TeamContract slot that includes the player (list 0).
+  - `UserClubTracker_DailyStepFirst` 0x140F05E60, on calendar-event-6 days, opens list-2 negotiations for user-club contracts whose
+    date is under 365 days away. Provisional list readings: 0 transfers, 1 single-player negotiations, 2 renewals.
+  - The list-1 local vector in `UserClubTracker_DailyStep` is filled and destroyed with no other use (assembly).
+  - A1 note: FUN_140F17080 (unported overage-youth leave) posts the user-move message 0x10C0015, whose SdComponent handler sets status 7.
+    This is tracked with the A1 obligation; its possible role in youth departures and free-pool counts is to be examined when A1 resumes.

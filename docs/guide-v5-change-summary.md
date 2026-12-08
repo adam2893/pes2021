@@ -128,5 +128,5 @@ Owner-approved; each grounded in the named sources.
 ## Applied on approval (2026-12-08)
 
 - v5 draft markers removed; v5 authoritative; v4 unchanged.
-- CLAUDE.md: guide reference v4 -> v5; ida-ghidra-assessment sections 19-21; one clause in the offline rule recording the approved dashboard exception (pointer to v5 section 4).
+- CLAUDE.md (gitignored; backed up through the local-extras Gitea repo, not this repo): guide reference v4 -> v5; ida-ghidra-assessment sections 19-21; one clause in the offline rule recording the approved dashboard exception (pointer to v5 section 4).
 - Guide references v4 -> v5 in `.claude/agents/pes-namer.md`, `pes-porter.md`, `pes-skeptic.md` and `docs/session-handoff.md` (section numbers kept).

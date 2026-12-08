@@ -89,7 +89,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       writer table per value in the notes; 1 -> {1, 2, 3} decided by ComAgent_AnswerOffer (not read). (3) HasPlayerWithStatus skips 2
       itself; tracker lists = 3 x index vectors of contract handles; tracker daily step outlined; MLMode_DailyComponentsStep order with
       scopes. (5) January 10 seeds: free 58-68, loan 169-195, perm 192-230; game 72/205/244 above all.
-      **Next:** (2) per-writer conditions (ComAgent_AnswerOffer, ContractStation_Step's -1 branch, sub_140EF64A0 expiry, the 3- and
+      **Next:** (2) per-writer conditions (ComAgent_AnswerOffer DONE: 1 -> 1 / 2 / 3, FINDINGS; remaining: ContractStation_Step's -1 branch, sub_140EF64A0 expiry, the 3- and
       7-writers); (3) list insertion / removal sites, the second index, messages posted by the tracker step; (4) contract and tracker
       save/load (does a save run inside an open scope?); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1
       and five-season runs, remaining A1 (YouthPath refused offer, PostPlayerLeaves countdown, FUN_140F17080: also January leads), VM

@@ -6183,3 +6183,17 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   +0xA0). Read in the decompile (**probable**): `ComAgent_OnCounterOffer` 0x140F95500 sets 2 (when not already 2), `ComAgent_PostDeal_A`
   0x140F91A20 sets 4 after broadcasting the unit, 0x140EFAB50 sets 7. Found by a heuristic disassembly scan (24 candidates, rest
   unchecked; `private-reference/t7/a7/status_writers.tsv`). Meanings of 1 and 3, the commit of the copies and the save path stay open.
+- **A7 versioned members (Track B, session 98, 2026-12-08; probable, decompile; `private-reference/t7/a7/notes.md` "Session 98 reads"):**
+  every `mode::offline::ModeObject` (`ModeObject_Construct` 0x140EDF320, **confirmed** by RTTI) keeps registered members at +0x80
+  (`ModeObject_RegisterMember` 0x140EDF8F0, formerly `ComAgentComponent_RegisterDayHook`: it is not a day hook). A member holds a
+  committed copy, a read copy and a write copy with two counters. BeginRead / EndRead (`ContractStatus_BeginRead` 0x140F21750,
+  `ContractStatus_EndRead` 0x140F21330) make and drop a snapshot; BeginWrite / EndWriteCommit (`ContractStatus_BeginWrite` 0x140F21840,
+  `ContractStatus_EndWriteCommit` 0x140F213B0; `ContractStatus_DeletingDtor` 0x140F212A0) clone and, at the last release, commit.
+  The PlayerContract payload uses the same scheme at +0xD0 / +0xD8 / +0xE0 (`PlayerContractPayload_BeginRead` 0x140F782D0,
+  `PlayerContractPayload_BeginWrite` 0x140F78380, `PlayerContractPayload_EndWriteCommit` 0x140F78250; 0x140F781F0 renamed
+  `PlayerContractPayload_EndRead`; `PlayerContract_InitPayloadMember` / `TeamContract_InitPayloadMember` renamed from *_InitDayHook).
+  Commit point: `ModeObject_BeginWriteAll` 0x140EDF970 / `ModeObject_CommitWriteAll` 0x140EDF760 (renamed from BroadcastSlot8/18)
+  bracket each message dispatch (`ModeObject_HandleMessage` 0x140EDF7E0, messages 0x10C0002-0x10C0020) and the daily agent pass;
+  `ModeObject_BeginReadAll` 0x140EDF930 / `ModeObject_EndReadAll` 0x140EDF710 bracket reads. Changes become visible when the
+  outermost write scope closes, not at a day boundary; status and payload commit in the same broadcast. 0x140F32780 renamed
+  `ComAgent_VersionedMember_BeginWrite` (guess). Save inside an open scope: not checked.

@@ -1,5 +1,5 @@
 # pc_addr	name	confidence	reviewed	evidence (2026-11-30: S1b T7a, the CPU agents' daily work; decompiles in private-reference/t7/decomp)
 0x141571900	ComAgent_DailyWorkGate	probable	no	(date, check_window): 0 unless EditData +0x178947C; unless +0x1789488, 0 when date is not after Calendar_NextContractWindowEnd(+0x178946C); with check_window, FUN_14151E340(date) (decompile)
 0x140f32960	ComAgent_MarkResaleOnWindowOpen	guess	no	window-open day: over a runtime list of type-5 objects, a player whose seller is not the kind-3 team and whose move date (+0x168) comes round to today through two Calendar_NextWindowStart: Below(100) < 30 sets +0x148 bit 17 (decompile; list FUN_140C78C90 unread; no draws on probe 48 day 180)
-0x140edf970	ComAgentComponent_BroadcastSlot8	guess	no	calls vtable +8 of every object in agent +0x80..+0x88 (decompile; ComAgent_DailyWork, before the layer passes)
-0x140edf760	ComAgentComponent_BroadcastSlot18	guess	no	calls vtable +0x18 of every object in agent +0x80..+0x88 when agent+0x78's object has +0x10 == 0 and +8 != 0 (decompile; after the layer passes)
+0x140edf970	ModeObject_BeginWriteAll	probable	no	calls vtable +8 of every object in agent +0x80..+0x88 (decompile; ComAgent_DailyWork, before the layer passes)
+0x140edf760	ModeObject_CommitWriteAll	probable	no	calls vtable +0x18 of every object in agent +0x80..+0x88 when agent+0x78's object has +0x10 == 0 and +8 != 0 (decompile; after the layer passes)

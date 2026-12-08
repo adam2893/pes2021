@@ -6203,7 +6203,7 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   caller passes; `ContractStation_Step` 0x140F51530 passes 1, `ContractStation_RegisterWithStatus5` 0x140F52470 (guess) passes 5.
   `ComAgent_SendNegotiation` 0x140F94600 calls `ComAgent_PostNegotiationToStation` 0x140F96DF0 with 1, 3 or 2: with 1 the contract is
   queued for the station (registered later with 1), with 2 / 3 the status is written in its own write scope. Writers per value are in
-  the notes; their conditions are mostly unread. `UserClub_Tracker_HasPlayerWithStatus` takes the status set from its caller; the
-  {1, 3, 4} set (2 excluded) is `ScoutComponent_UserNegotiates`'s. January 10-seed spread (C26b, agents on, reconstruction only):
+  the notes; their conditions are mostly unread. `UserClub_Tracker_HasPlayerWithStatus` skips contracts whose status is 2 or outside 1-4
+  itself, then tests the caller's set; `ScoutComponent_UserNegotiates` passes {1, 3, 4} (why 2 is skipped: open). January 10-seed spread (C26b, agents on, reconstruction only):
   2-31 January free 58-68 (mean 62.4), loan 169-195 (182.8), perm 192-230 (213.8); the game's single run (72 / 205 / 244) is above
   the maximum on all three; not tuned (`private-reference/t7/jan_seeds_c26b.sh`, user approval 2026-12-08).

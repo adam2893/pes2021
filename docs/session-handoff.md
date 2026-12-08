@@ -112,10 +112,14 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       term, end date, commit to list 2, DailyStepFirst score; notes "Session 100 reads"). Draft criteria
       `docs/a7-renewals-criteria-2026-12-08.md`, now **BLOCKED**: probe 51 (game) shows message 101 on 2023-01-01, counts
       (2, 3), and exactly 5 user players with contracts ending within 365 days. Two were renewed by 2023-02-01, with end
-      dates matching the creator rule exactly. So requests do not just lapse. **Next:** find who sets status 4 on a list-2
-      renewal: the user in the UI during probe 51 (ask the user), or a CPU writer. Candidates: SdComponent_PostDeal_A/B, and
-      handlers dispatching 0x10C0006 by range compare (the immediate scan misses these). Excluded: the ComCoachAgent writers
-      0x140F9EC10 / 0x140F9F2D0. Then read the activation apply functions (caveat (b)) and rewrite section 1.6 of the criteria.
+      dates matching the creator rule exactly. So requests do not just lapse. The user does not remember answering in the UI.
+      Found statically: sub_140F04540 accepts list-2 renewals automatically on event-5/8 days (31 Aug / 31 Jan). It calls
+      AnswerNegotiation(…, 2) and SdComponent_PostDeal_B (status 4) when EditData +0x1795A3C == 0 and byte +0x181FA29 == 0.
+      Fits probe 51: accepted 31 Jan, in force on 1 Feb. **Next (notes "Session 100", last bullets):** (1) resolve the
+      contradiction: requests survived 1-31 January, but the D rule with date_b = today would close them on 2 January.
+      Re-read 0x140F0B060's round dates and whether the tracker step applies D to list 2 (also the port's
+      tracker_daily_step). (2) Finish sub_140F04540, SdComponent_PostDeal_B (list 2), AnswerNegotiation(2), the gate fields.
+      (3) The PlayerContract activation apply (new end, wage, value). (4) Rewrite criteria section 1.6, then implement.
       Earlier plan kept for reference: finish the renewal reads (sub_140EFFCD0 lines 346-464, 0x140F0B060, 0x140EEDD80,
       0x140EE7740, option classes, AddNegotiation list-2 branch), write renewal criteria (eligibility, term, wage, options, statuses, activation, expiry,
       persistence, idle/scripted user rule), implement, gates, stop for baseline approval;

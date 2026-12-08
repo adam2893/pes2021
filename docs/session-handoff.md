@@ -74,12 +74,26 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       (sessions 88-94; `docs/t7-promotion-assessment-2026-12-05.md`). With agents on the departures already went through
       player_leaves before C26b, so the expected sources of difference are the YouthPath decision loops and the winter leavers.
       Attribute improvements / regressions to the corrected lifecycle. No tuning to the new distributions. Update A1-A8.
-   4. **IN PROGRESS (session 97).** A7 reads so far (FINDINGS "session 97", notes `private-reference/t7/a7/notes.md` "Session 97
-      reads"): four ContractBase classes; status is a versioned field (+0xA0 committed, +0xA8 / +0xB0 copies; writers store into
-      +0xB0); writers 2 (OnCounterOffer), 4 (PostDeal_A), 7 (0x140EFAB50) read; 21 scan candidates unchecked. Next in A7: remaining
-      ML-cluster candidates, writers of 1 / 3, the commit of the copies (day hook), the three lists, persistence. Then A7 (status writers and transitions, the three lists, daily order, persistence; notes `private-reference/t7/a7/notes.md`
-      "Session 96 reads"), A8 / FL27 static audit C1 and five-season runs on the corrected baseline, remaining A1, VM queue preparation.
-      No T7 promotion or host-default change without approval. No further planning confirmation needed.
+   4. **IN PROGRESS (sessions 97-98).** User decisions 2026-12-08 (session 98): investigation order approved: (1) member vtable
+      operations, (2) status writers and transition table, (3) HasPlayerWithStatus and the three tracker lists, (4) persistence and
+      save/load, (5) January multi-seed (newly approved, DONE) and free-pool accounting alongside, (6) A8/FL27 and remaining A1.
+      Static first; targeted VM probes where static reading cannot settle behaviour (e.g. a save inside an open write scope). Port the
+      transaction semantics in clean C++ (committed state, read snapshots, working copies), not the pointer/refcount layout; keep it
+      reusable for the coach contracts (S1e), no coach behaviour now. Free-pool accounting must separate reconstruction-only
+      measurements, vanilla PES 2021 runtime evidence and FL27 evidence (FL27 cannot establish vanilla fidelity). January shortfall is
+      *suspected*, not established (one game run). No tuning.
+      **Done (session 98; FINDINGS "session 98" bullets, notes `private-reference/t7/a7/notes.md` "Session 98 reads"):** (1) versioned
+      members: ModeObject member list, read / write copies, commit at the close of the outermost write scope (message dispatch, daily
+      component blocks), status and PlayerContract / TeamContract payloads (+0xD0/+0xD8/+0xE0) the same scheme, Ghidra-corroborated;
+      misnamed "day hook" seeds renamed. (2) every status store scanned: values 2-7 constant, 1 at ContractStation registration;
+      writer table per value in the notes; 1 -> {1, 2, 3} decided by ComAgent_AnswerOffer (not read). (3) HasPlayerWithStatus skips 2
+      itself; tracker lists = 3 x index vectors of contract handles; tracker daily step outlined; MLMode_DailyComponentsStep order with
+      scopes. (5) January 10 seeds: free 58-68, loan 169-195, perm 192-230; game 72/205/244 above all.
+      **Next:** (2) per-writer conditions (ComAgent_AnswerOffer, ContractStation_Step's -1 branch, sub_140EF64A0 expiry, the 3- and
+      7-writers); (3) list insertion / removal sites, the second index, messages posted by the tracker step; (4) contract and tracker
+      save/load (does a save run inside an open scope?); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1
+      and five-season runs, remaining A1 (YouthPath refused offer, PostPlayerLeaves countdown, FUN_140F17080: also January leads), VM
+      queue preparation. No T7 promotion or host-default change without approval. No further planning confirmation needed.
 
    **Session 96 state.** C26b implemented: branch `c26b-leave` 575847b, report
    `docs/c26b-leave-operation-2026-12-07.md` (probe 47 per record: 815/815 regen status, 23/23 unreplaced fields, 24/24 other resets,

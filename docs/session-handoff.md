@@ -108,8 +108,16 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       **Stage 1 merged** (master 0d82852, save v16; post-merge gates s99pm / s99pmoff all SAME, ctest 134/134).
       **Stage 2a merged** (master 89dd632): tracker / station once per calendar date; gates all SAME. Renewal creator
       sub_140EFFCD0 outlined (notes "Session 99 (end)"): draws Below(100) per contract option -> renewals change the baseline.
-      **Next:** finish the renewal reads (sub_140EFFCD0 lines 346-464, 0x140F0B060, 0x140EEDD80, 0x140EE7740, option classes,
-      AddNegotiation list-2 branch), write renewal criteria (eligibility, term, wage, options, statuses, activation, expiry,
+      **Session 100 (2026-12-08):** renewal creation read completely (creator, four option probabilities and values,
+      term, end date, commit to list 2, DailyStepFirst score; notes "Session 100 reads"). Draft criteria
+      `docs/a7-renewals-criteria-2026-12-08.md`, now **BLOCKED**: probe 51 (game) shows message 101 on 2023-01-01, counts
+      (2, 3), and exactly 5 user players with contracts ending within 365 days. Two were renewed by 2023-02-01, with end
+      dates matching the creator rule exactly. So requests do not just lapse. **Next:** find who sets status 4 on a list-2
+      renewal: the user in the UI during probe 51 (ask the user), or a CPU writer. Candidates: SdComponent_PostDeal_A/B, and
+      handlers dispatching 0x10C0006 by range compare (the immediate scan misses these). Excluded: the ComCoachAgent writers
+      0x140F9EC10 / 0x140F9F2D0. Then read the activation apply functions (caveat (b)) and rewrite section 1.6 of the criteria.
+      Earlier plan kept for reference: finish the renewal reads (sub_140EFFCD0 lines 346-464, 0x140F0B060, 0x140EEDD80,
+      0x140EE7740, option classes, AddNegotiation list-2 branch), write renewal criteria (eligibility, term, wage, options, statuses, activation, expiry,
       persistence, idle/scripted user rule), implement, gates, stop for baseline approval;
       **Renewal instructions (user, end of session 99; agreed with these caveats):** establish eligibility, initiation, terms,
       option generation, RNG ranges and consumption order (unconditional vs conditional draws), transitions, activation dates,

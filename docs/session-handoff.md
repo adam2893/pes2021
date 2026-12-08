@@ -109,7 +109,22 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       sub_140EFFCD0 outlined (notes "Session 99 (end)"): draws Below(100) per contract option -> renewals change the baseline.
       **Next:** finish the renewal reads (sub_140EFFCD0 lines 346-464, 0x140F0B060, 0x140EEDD80, 0x140EE7740, option classes,
       AddNegotiation list-2 branch), write renewal criteria (eligibility, term, wage, options, statuses, activation, expiry,
-      persistence, idle/scripted user rule), implement, gates, stop for baseline approval; read the
+      persistence, idle/scripted user rule), implement, gates, stop for baseline approval;
+      **Renewal instructions (user, end of session 99; agreed with these caveats):** establish eligibility, initiation, terms,
+      option generation, RNG ranges and consumption order (unconditional vs conditional draws), transitions, activation dates,
+      financial effects, persistence. Tests: automatic and user-initiated paths separately (UI caller sub_140CC4450, a3 = 0, no
+      draws, options copied: scripted user command only), boundary dates, rejected / expired renewals, repeated rounds,
+      save/resume. Keep renewals attributable apart from later A7 work. Caveats to settle first: (a) the automatic path looks like
+      player-initiated requests the user must answer: read what a lapsed request leads to and how the port ends user-club
+      contracts today, before classifying any idle-audit roster change (11/18 invariant) as regression or game behaviour;
+      (b) read the activation apply functions (0x140F56C20 / 0x140F56F30 / 0x140F56460 / 0x140F565A0) for wages and the new
+      contract end, sharing code with S1e / T7 where it overlaps; (c) calendar event 6's date, the team-condition-fails branch
+      (set only, counted in message 101), message 101 / 118 / 109 contents stay tracked unless read; (d) look for existing captures
+      with the draw count on the event-6 day, else queue a VM row; label the rule static plus internal tests otherwise. Baseline
+      proposal: first behavioural and RNG divergence from C26b attributed to renewals; standard and idle five-season audits,
+      scouting on and off; renewal counts, durations, wage changes, expired contracts, squad retention; new invariant failures;
+      game evidence vs internal tests separated; historical references kept. No suppression of game draws, no fitting. Stop for
+      approval before promoting; C26b authoritative until then. read the
       list-2 branch of AddNegotiation and DailyStepFirst's helpers (0x140EFFCD0, 0x140F0B060); then producers one at a time with
       criteria (renewals first); (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
       save/load (does a save run inside an open scope? static first, VM watchpoint on the +0xB0 pointer at save time if unresolved); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1

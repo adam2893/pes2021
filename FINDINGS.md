@@ -6269,3 +6269,12 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   - The list-1 local vector in `UserClubTracker_DailyStep` is filled and destroyed with no other use (assembly).
   - A1 note: FUN_140F17080 (unported overage-youth leave) posts the user-move message 0x10C0015, whose SdComponent handler sets status 7.
     This is tracked with the A1 obligation; its possible role in youth departures and free-pool counts is to be examined when A1 resumes.
+- **A7 persistence, static part (session 99; probable for the facts, guess for the reading; notes "Session 99: persistence"):**
+  - The contract classes have no serialize virtuals, and the RTTI map holds no serializer class.
+  - The save's zlib chain is one 4.68 MB blob cut into 256 KiB chunks. It is not EditData (no match in the probe 41 dump). It is
+    mostly 152-byte per-player records, each carrying contract start and end dates.
+  - No load-path caller of the contract constructors was identified. The status-5 registration (0x10C0004) rebuilds the user squad's
+    in-force contracts.
+  - Whether pending user-club negotiations, the tracker lists and write scopes survive a save and load is not settled statically.
+    It is queued as VM row 22. Until then, the port saves the full tracker and station state in its own format (session saves) and
+    does not claim game equivalence for reloads.

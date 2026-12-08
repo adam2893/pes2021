@@ -6358,3 +6358,26 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   (criteria section 6).
 - **Not fixed, same pattern:** the season switch's fallback branch (tables incomplete, `run_season_switch_post`) also adds a regen
   without the squad check; unreachable with the tables loaded (every gate and the host), tracked.
+
+## 2026-12-09 (session 102, later): A7 item 1, read scopes held across a dispatch (Track B, static; no code change)
+
+- **Question.** A ModeObject member reader takes the read copy, else the write copy, else the committed copy (session 98). A holder
+  of a read scope therefore sees its BeginRead snapshot and misses every later write to the same object, committed or not. Does any
+  ported path read an object after it was written while a read scope on it was held, so that a port with one authoritative state
+  would differ?
+- **Handle helpers** (decompile, probable): `ModeHandle_Copy` 0x140EDF3C0, `ModeHandle_CreateEmpty` 0x140EDF3E0, `ModeHandle_Release`
+  0x140EDF4E0, `ModeHandle_Assign` 0x140EDF560, `ModeHandle_IsAlive` 0x140EDF7C0, `ModeHandle_Get` 0x140EDF9C0 (IDA's FLIRT name
+  `Concurrency::details::List::First` is a mismatch). They touch only the 24-byte shared count block.
+- **Ported paths: no observable snapshot** (probable; scripts and per-function results in `private-reference/t7/a7/notes.md`
+  "Session 102"). In every ported A7 function (tracker, station, renewal creator, acceptance, AnswerOffer / AnswerGuard, ProcessDeal,
+  ExecuteDeal_Mode0, PostDeal_B, the status-7 writer) no handle is both read-scoped and written inside the scope; the one candidate
+  (the status-7 writer's second block) reads the new contract and writes the superseded one. No direct call of a ported function
+  lies inside a caller's read scope.
+- **Dispatch inside a read scope.** `ComAgent_ProcessDeal` and `SdComponent_PostDeal_B` post message 0x10C0012 while holding a read
+  scope on the negotiation. Its handlers found, `ComAgent_OnMessage_10C0012` 0x140F91210 and `SdComponent_OnMessage_10C0012` 0x140EF51B0
+  (guess names), open read scopes only and append entries to the posted list; neither has a path to `ModeObject_CommitWriteAll`, nor
+  has `ComAgent_EvaluateNegotiation`. ProcessDeal re-evaluates when the list grew and commits only the user tracker it opened itself.
+- **Port consequence.** On the ported paths one authoritative contract state with immediate writes is observably equivalent: no
+  snapshot copies are needed (guide v5 10.7, observable semantics). Not covered: other components that may handle 0x10C0012 through a
+  switch range without the immediate; 17 unported functions where a static path from a commit to a copy-pointer read inside a read
+  scope exists (object identity unresolved; 4 in UI code), to be checked when each is ported; other threads holding read scopes.

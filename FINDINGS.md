@@ -6291,3 +6291,13 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
     The steps run once per `run_day` stop, not once per calendar day; this must be resolved before any producer is ported.
     Apply-on-activation, messages 118 / 109 and the 100-entry set removal are only reported. The list-0 subject table and list 2 are
     not ported.
+- **A7 stage 2a merged (session 99; master 89dd632, branch commit 5b0af7d):**
+  - The tracker and station blocks now run once per calendar date: the stop date, and each date the step passes (B7a's day-driver
+    convention). The deferred unregistration therefore fires on its date.
+  - A new test checks that a 7-day step and seven 1-day steps give the same deals state, the same station messages and the same
+    118 reports.
+  - Shortcut, marked in code: scouting, the agents and deal execution still run once per stop.
+  - Gates s99s2a / s99s2aoff vs c26b / c26boff: ctest 134/134, all SAME. The merge adds only documentation commits to the gated tree.
+  - Renewal creator sub_140EFFCD0 (outline, decompile, probable): it builds a PlayerContract with player, user team, a term, an end
+    year, and a wage floored at the current wage. Its contract options each draw one Below(100) when called from DailyStepFirst.
+    Porting renewals therefore changes the RNG stream and the idle audit, a baseline change for approval. Details are in the notes.

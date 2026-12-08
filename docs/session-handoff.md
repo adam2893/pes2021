@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -39,7 +39,23 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
 - **Last verification (2026-12-09 session 99):** A7 stage 2a branch gates s99s2a / s99s2aoff vs c26b / c26boff (main tree, code equal
   to master 89dd632 + docs): ctest 134/134 each (0 skipped), standard and idle METRICS, LOG, STATE, STEPS SAME (section 8); check_names
-  1,544 cited / 0 gaps.
+  1,544 cited / 0 gaps. Session 100 changed no code (docs and private notes only), so no gates were run.
+- **Session 100 decisions and constraints (user, 2026-12-08):** the context limit is 400k (a handoff only near it, not at
+  250k). The external review of the renewal criteria was accepted with these points:
+  - Keep stage 2b blocked until the lifecycle is settled. Remove the fixed outcomes (all lapse, 0 renewed). Rewrite
+    sections 1.6, 2(a), 2(b), 4 and 5.
+  - Settle the reads in section 3 first: the entry +8 flag reset and the tracker population.
+  - Find the meaning of nibble 3. Its precedence is already read: it is tested before age.
+  - Verify the hit compare `p >= Below(100)` in assembly, and keep the hit when both are 0.
+  - Keep the draw order, the conditional Below(10), float truncation and MSVC sort ties. Reuse shared code.
+  - Decide whether the inbox and activation are needed. Activation is needed; the inbox probably is not.
+  - Check existing captures first; probes 42/43 around 31 August may show summer acceptance. Then use the VM.
+  - Then implement without further planning confirmation. C26b stays authoritative and T7 stays off.
+- **VM state (2026-12-08):** probes 95 / 96 done (`private-reference/probe95`, `probe96`; tasks pesprobe95 / pesprobe96 on the
+  VM). Live saves equal `save-backup-pre-probe95` (all ML slots and SYSTEM00000000, MD5). Slot ML00000000 = 29/8/2022
+  season-2 lineage (the save to use for January renewal probes; sim to late December without the debugger, or run a
+  low-rate probe all the way). `save-backup-post-probe95\ML00000000` is the 4/2/2023 autosave, NOT 30 December.
+  New scripts: `private-reference/t7/a7/msg101_scan.py`, `renew_cands.py`, `rng95.py`, `disasm_at.py`.
 - **Tracked known failures:** none (`split_stage_e2e` passes since C16; no test carries the `known_failure` label).
 - **Rules of thumb:** never build in `build-opt` while gates run there; run `src/tools/rebuild_names.sh` before gates when FINDINGS or
   seeds changed, and after a checkout or merge that touches seed files (a stale db fails `names_cover_findings`); the post-commit hook

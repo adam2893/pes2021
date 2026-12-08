@@ -6301,3 +6301,28 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   - Renewal creator sub_140EFFCD0 (outline, decompile, probable): it builds a PlayerContract with player, user team, a term, an end
     year, and a wage floored at the current wage. Its contract options each draw one Below(100) when called from DailyStepFirst.
     Porting renewals therefore changes the RNG stream and the idle audit, a baseline change for approval. Details are in the notes.
+- **A7 renewals, session 101 (2026-12-08; Track B; static + probe 97; seeds `db/seeds/a7s101.tsv`; notes
+  `private-reference/t7/a7/notes.md` "Session 101 reads" and "Session 101: probe 97"; criteria rewritten
+  `docs/a7-renewals-criteria-2026-12-08.md`):**
+  - Probe 97 (game, 29/8/2022 save to 21 Feb 2023) repeats probe 95's four requests (p296, p302, p303, p14051): creator draws 4, 4,
+    4, 5 = 4 + hits (confirmed count rule; values differ from probe 95 because the generator state on 1 January differs between runs).
+  - The 31 January round is the player's answer, synchronous inside the commit: ComAgent_AnswerOffer, then
+    ComAgent_PostNegotiationToStation appends {2, 1 Jan, ComAgent_RoundDeadline = 31 Jan}. **Confirmed by game run and assembly:**
+    ComAgent_AnswerGuard (0x140F2D830) fires because DailyStepFirst has just set the player's tracker entry state to 1, so
+    AnswerOffer returns 3 (Hex-Rays showed 2) and takes **no draw** (xorshift state unchanged). Status 3 is then accepted by
+    UserClubTracker_AcceptRenewals (0x140F04540) on 31 January.
+  - Application on 31 January, same day: TransferManager_ExecuteDeal (0x140F13A40) writes record +0x138 (end), +0x15C (wage) and
+    +0x144 bit 30 (value > 0). **Confirmed** for the end date by write watchpoints (p302 -> 2028-08-31, p296 -> 2025-08-31); wage and
+    bit 30 probable (decompile). ContractStation_ApplyPlayerContract (0x140F56C20) writes no record field.
+  - Tracker entry state (40 slots, tracker data +0xB0): 1 requested, 2 condition failed; reset to 0 by SdComponent_PostDeal_B for
+    list 2 and by MLUser_OnPlayerLeaves (probable). So refused or lapsed requests block further requests until the player leaves.
+  - Offset check (bounded, all hand-converted EditData offsets of sessions 96-100): two hex slips, both in the same block,
+    corrected: the handle-set block is EditData +0x1674D90 (not +0x1674E90; seed MLOwner_HandleSet100_Update fixed) and the event-31
+    walk clears +0x1675D34..+0x1676054 (not +0x1675B34..). Every other offset matches a decompile constant.
+  - Probe 51 vs probes 95-97: different lineages (roster 32 vs 27, rating byte 32 vs 27, p296 / p303 already renewed in probe 51),
+    hence 5 vs 7 candidates and 2 vs 4 requests; the three young candidates are skipped in both. Not a defect.
+  - The acceptance-probability model (ComAgent_AcceptChance 0x140F7DE50 and its terms) is read in outline but is not on the
+    automatic path; not ported. Score byte EditData +0x1789486 is a career setting (written with +0x1789485 / +0x1789487 by
+    MLSettings_StoreLevels 0x140B47580, guess; 2 in every dump).
+  - Open (residuals in the criteria section 6): gate field meanings, writer of entry state 3, handle-set readers, +0x144 bit 30
+    consumers, the offer value, option consumers, the UI path.

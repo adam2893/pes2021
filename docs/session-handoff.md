@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -23,7 +23,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S1e (career lifecycle),
   S2 (architecture and quality audit), UI, ME (plan section 38; `docs/ml-career-lifecycle-plan.md`). Triage `docs/s1b-triage-2026-11-29.md`.
 - **Baseline: C26b** (user approval end of session 96, promoted session 97, master 815ae00): C26do (days out held once, f149 single
-  store) plus the complete leave operation (`docs/c26b-leave-operation-2026-12-07.md`). Save v15; versions <= 14 refused. References
+  store) plus the complete leave operation (`docs/c26b-leave-operation-2026-12-07.md`). Save v15 at promotion; master is now save v16 (A7 stage 1, no behaviour change; versions <= 15 refused). References
   c26b / c26boff (gates.sh default; `REFERENCE_PROVENANCE.md`). C26do (`docs/c26-days-out-2026-12-07.md`), C26a (loan bit in f14a,
   `docs/c26a-loan-bit-2026-12-07.md`) and C25 below are historical.
 - **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
@@ -37,8 +37,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
   (-O2 -g, asserts on, ccache), baseline c26b. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
-- **Last verification (2026-12-07 session 97, post-merge gates s97pm vs c26b and s97pmoff vs c26boff, master 815ae00):** ctest
-  133/133 each (0 skipped), standard and idle METRICS, LOG, STATE, STEPS SAME (section 8); check_names 1,492 cited / 0 gaps.
+- **Last verification (2026-12-09 session 99):** A7 stage 2a branch gates s99s2a / s99s2aoff vs c26b / c26boff (main tree, code equal
+  to master 89dd632 + docs): ctest 134/134 each (0 skipped), standard and idle METRICS, LOG, STATE, STEPS SAME (section 8); check_names
+  1,544 cited / 0 gaps.
 - **Tracked known failures:** none (`split_stage_e2e` passes since C16; no test carries the `known_failure` label).
 - **Rules of thumb:** never build in `build-opt` while gates run there; run `src/tools/rebuild_names.sh` before gates when FINDINGS or
   seeds changed, and after a checkout or merge that touches seed files (a stale db fails `names_cover_findings`); the post-commit hook
@@ -74,7 +75,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       (sessions 88-94; `docs/t7-promotion-assessment-2026-12-05.md`). With agents on the departures already went through
       player_leaves before C26b, so the expected sources of difference are the YouthPath decision loops and the winter leavers.
       Attribute improvements / regressions to the corrected lifecycle. No tuning to the new distributions. Update A1-A8.
-   4. **IN PROGRESS (sessions 97-98).** User decisions 2026-12-08 (session 98): investigation order approved: (1) member vtable
+   4. **IN PROGRESS (sessions 97-99).** User decisions 2026-12-08 (session 98): investigation order approved: (1) member vtable
       operations, (2) status writers and transition table, (3) HasPlayerWithStatus and the three tracker lists, (4) persistence and
       save/load, (5) January multi-seed (newly approved, DONE) and free-pool accounting alongside, (6) A8/FL27 and remaining A1.
       Static first; targeted VM probes where static reading cannot settle behaviour (e.g. a save inside an open write scope). Port the
@@ -240,8 +241,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   user-selected kinds >= 0x16 have no capture coverage (the game resets the kind wherever InitTraining runs; the port does the same,
   only there); PS4 eboot patch identity unresolved (game-version string 1.00.00; user: v1.08 or v1.03); no Windows static reading of
   DefaultKind / DefaultKindHelper (relocated bodies, not allowlisted).
-- A7 (session 98): every reading is static (IDA decompile, assembly scans, Ghidra second reading on the core functions); no runtime
-  capture; probable at most. Writer conditions mostly unread; caller-held read scopes unchecked.
+- A7 (sessions 98-99): every reading is static (IDA decompile, assembly scans, Ghidra second reading on the core functions); no runtime
+  capture; probable at most; status names provisional; caller-held read scopes unchecked; game save/load of negotiations unknown
+  (VM row 22). Stage 1 / 2a port (master 89dd632, user_tracker.{h,cpp}): no producers; shortcuts marked in code: scouting, agents and
+  deal execution still once per stop (tracker / station per date), free-list order guessed, apply-on-activation and messages
+  118 / 109 / 0x10C00xx reported only, 100-entry set removal reported only, list-0 subject table and list 2 not ported.
 - T7 January (session 98): our 10-seed spread (free 58-68, loan 169-195, perm 192-230) lies below the game's single run (72 / 205 /
   244) on all three: suspected systematic, not established; no tuning; independent game January captures needed.
 - T7 late-July fix: agents on only; with agents off the same release changes C25 (see queue item 1 decision (a)). A3 acceptance is
@@ -302,13 +306,20 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   probes; kill them before a restore.
 - Untracked third-party mod folders in the main tree are never committed. Agent worktrees under `.claude/worktrees/` are older and
   clean; `rebuild_names.sh` step 4 (Ghidra) fails in a worktree (run steps 1-3 plus `check_names.py` there, the full script after merging).
+- Session 99: branches `worktree-agent-a6fb435df1abcdb49` (A7 stage 1, worktree `.claude/worktrees/agent-a6fb435df1abcdb49` with
+  its own build-opt and build-a7 and an untracked copy of db/functions.sqlite) and `a7-s2a-daily` merged (kept on the remote); build
+  dir `build-a7s2` in the main tree is scratch. Porter logs in `private-reference/tmp-pes-porter/`.
 - Branches `s93-b10b-kind`, `u9-stage1`, `s94-t7-clubless` merged (kept on the remote); `s94-release-uncond` unmerged (decision
   pending). FL27 on the VM: `G:\SP Football Life 2027` is the SMB share `\\192.168.1.19\games` mapped only in the desktop session;
   over ssh use the UNC path, PowerShell scripts piped through `vm.sh 'powershell -NoProfile -Command -'` were unreliable on UNC, `cmd
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 97)
+## 8. Last clean verification (session 99)
+
+- 2026-12-09 session 99: A7 stage 1 branch gates s99a7 / s99a7off (worktree, 134 run, pesemu_relocated skipped) and post-merge
+  s99pm / s99pmoff on master 0d82852 (ctest 134/134, 0 skipped); stage 2a gates s99s2a / s99s2aoff (134/134): all SAME vs c26b /
+  c26boff (`logs/gates_s99*.out`). check_names 1,544 cited / 0 gaps.
 
 - Session 98 changed no code or baseline (A7 reads, seeds, FINDINGS, docs, guide v5): no gates run; check_names 1,528 cited / 0 gaps.
   Master at the end of session 98: see `git log` (guide v5 commits 12ccf86, 52f3c80).

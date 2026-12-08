@@ -142,6 +142,21 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       activation apply (new end, wage, value). (4) Check the HandleSet100 seed offset (+0x1674E90 vs decompile 0x1674D90).
       (5) Rewrite criteria sections 1.6, 2, 4 and 5 from the observed lifecycle, then implement and run gates; stop for
       baseline approval. Live VM saves are restored and verified against save-backup-pre-probe95.
+      **Session 101 (2026-12-08): renewal lifecycle settled, stage 2b implemented, gates running.** Probe 97 (VM, 29/8/2022 ->
+      21 Feb 2023; saves restored, MD5) plus assembly: the 31 Jan round is the player's answer inside the commit; ComAgent_AnswerGuard
+      fires (entry state 1), AnswerOffer returns 3 with **no draw**; UserClubTracker_AcceptRenewals accepts status 3 on 31 Jan;
+      TransferManager_ExecuteDeal writes end (watchpoint-confirmed), wage, +0x144 bit 30 the same day. Criteria rewritten
+      (`docs/a7-renewals-criteria-2026-12-08.md`, approved-for-implementation by the session-101 instruction). Offset check: two hex
+      slips (HandleSet100 block +0x1674D90; event-31 walk +0x1675D34), corrected. Probe 51 vs 95-97 = different lineages (criteria s3).
+      pes-porter built stage 2b (`src/game/ml/user_renewal.{h,cpp}`, save v17, MlOptions::user_renewals); the p296 vector failed until
+      the kind-2 option line gate was found by a pesemu run of the game's probability functions (FINDINGS). Branch
+      **`a7-stage2b-renewals-r2`** (cb46413; the old `a7-stage2b-renewals` ce82f55 is a pre-rebase copy, ignore), worktree
+      `.claude/worktrees/agent-aa9faaac2ff55b7f6` (build-opt, exe symlink). Audit: renewals on by default, PES_AUDIT_NO_RENEWALS=1 = C26b.
+      Gates (`private-reference/remediation/run_s101.sh`, log run_s101.log): s101r vs c26b, s101roff vs c26boff, s101n (renewals off)
+      vs c26b (must be all SAME). **Next:** read the gate results; attribute the first divergence (expected first 1 Jan with requests);
+      collect requests / hits / accepted / end and wage changes / expiries avoided per season from the step trace; write the baseline
+      proposal (`docs/a7-renewals-baseline-proposal-2026-12-08.md`) and **stop for approval**. Do not merge before approval. Port rows:
+      branch `db/seeds/ports/a7s2b.tsv`. Residuals: criteria section 6.
       Earlier plan kept for reference: finish the renewal reads (sub_140EFFCD0 lines 346-464, 0x140F0B060, 0x140EEDD80,
       0x140EE7740, option classes, AddNegotiation list-2 branch), write renewal criteria (eligibility, term, wage, options, statuses, activation, expiry,
       persistence, idle/scripted user rule), implement, gates, stop for baseline approval;

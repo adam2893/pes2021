@@ -6326,3 +6326,8 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
     MLSettings_StoreLevels 0x140B47580, guess; 2 in every dump).
   - Open (residuals in the criteria section 6): gate field meanings, writer of entry state 3, handle-set readers, +0x144 bit 30
     consumers, the offer value, option consumers, the UI path.
+  - Later the same session: the renewal option of kind 2 (0x14156D1D0, Finishing) is gated on the player's line: p = 0 unless
+    UserClub_PlayerLine (0x141513910 -> Player_LineOfPosition 0x141513880: positions 1-3 -> 0, 4-8 -> 1, 9-12 -> 2, else 3) is 1 or
+    2. Found by running the game's four probability functions under pesemu on the probe 95 dump after the p296 vector failed;
+    **confirmed** (oracle on game state plus the probe 95 draw count). Port branch `a7-stage2b-renewals-r2`: all 8 creator vectors
+    exact.

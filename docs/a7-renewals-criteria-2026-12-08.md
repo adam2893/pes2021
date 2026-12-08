@@ -53,7 +53,10 @@ Evidence classes used below:
    - a3 = 1 (automatic): one `Below(100)` each, **unconditional**. Hit when p >= draw, with p = max(0, 5 x (18 - rA - rB)). rA and rB
      are the player's 1-based ranks in the user squad (the player appended when absent). rA: kind 0 age ascending; kind 1 age
      descending; kind 2 Finishing ascending; kind 3 GK Awareness (members at position 0) or Defensive Awareness ascending, and p = 0
-     unless the player's registered position <= 3. rB: registered-position rating (condition 2) descending. Both orders come from
+     unless the player's registered position <= 3; kind 2 (Finishing) has p = 0 unless the player's line (sub_141513910 ->
+     sub_141513880: position 1-3 -> 0, 4-8 -> 1, 9-12 -> 2, else 3) is 1 or 2 (session 101: missed by the first reading, found when
+     the probe 95 p296 vector failed; the game's four probability functions run under pesemu on the dump give p296 0 / 0 / 50 / 0).
+     The draw is always taken. rB: registered-position rating (condition 2) descending. Both orders come from
      MSVC `std::sort`.
    - On a hit: value = trunc(base / 10000.0f x wage) in float, base = 10 / 20 / 30 / 30 for kinds 0 to 3, plus `1 + Below(10)` on
      the automatic path (**conditional on the hit**), clamped to +-99,999,999, then `Finance_Clamp`. A miss gives 0.

@@ -152,7 +152,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       the kind-2 option line gate was found by a pesemu run of the game's probability functions (FINDINGS). Branch
       **`a7-stage2b-renewals-r2`** (cb46413; the old `a7-stage2b-renewals` ce82f55 is a pre-rebase copy, ignore), worktree
       `.claude/worktrees/agent-aa9faaac2ff55b7f6` (build-opt, exe symlink). Audit: renewals on by default, PES_AUDIT_NO_RENEWALS=1 = C26b.
-      Gates (`private-reference/remediation/run_s101.sh`, log run_s101.log): s101r vs c26b, s101roff vs c26boff, s101n (renewals off)
+      **Gates done; proposal `docs/a7-renewals-baseline-proposal-2026-12-08.md` awaits approval (C27; scouting-off idle has one
+      structural failure dup_player_12c from the 40-cap roster_add path, decision asked).** Gates (`private-reference/remediation/run_s101.sh`, log run_s101.log): s101r vs c26b, s101roff vs c26boff, s101n (renewals off)
       vs c26b (must be all SAME). **Next:** read the gate results; attribute the first divergence (expected first 1 Jan with requests);
       collect requests / hits / accepted / end and wage changes / expiries avoided per season from the step trace; write the baseline
       proposal (`docs/a7-renewals-baseline-proposal-2026-12-08.md`) and **stop for approval**. Do not merge before approval. Port rows:

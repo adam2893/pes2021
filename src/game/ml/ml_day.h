@@ -602,8 +602,9 @@ struct MlOptions {
   // (Block::Scout). Needs World::scout (else it reports an issue and draws nothing). Off: the placeholder (approved baseline).
   bool scout_day = false;
   // A7 stage 2b (ml/user_renewal.h): the user club's renewal requests on 1 January and their automatic acceptance on 31 August / 31 January.
-  // Changes the generator stream and the squad's contracts (baseline change, approval pending): off = C26b.
-  bool user_renewals = false;
+  // Changes the generator stream and the squad's contracts. On since baseline C27 (user approval 2026-12-08, session 101, promoted
+  // session 102); off: the C26b behaviour.
+  bool user_renewals = true;
 };
 
 struct BlockReport {

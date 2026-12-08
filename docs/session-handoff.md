@@ -100,7 +100,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       Session 99 later: statuses 5 (in force) and 6 (withdrawn), station unregistration by id (all rounds, deferred to the message
       date), tracker boundaries, insertion (AddNegotiation), identity (first contract handle / station id; indices transient),
       DailyStepFirst (list 2 renewals, guess), the local list unused (assembly).
-      **Next:** (4) persistence; then the staged A7 implementation; (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
+      Session 99 (4) persistence static part: no serializer for contracts; save blob = per-player records with contract dates;
+      reload behaviour unknown -> VM queue row 22. A7 stage 1 criteria `docs/a7-stage1-tracker-2026-12-09.md` (tracker, station,
+      persistence, no producers); pes-porter implementing in a worktree branch (check `git branch -r`), then gates vs c26b / c26boff
+      (C3: METRICS/LOG/STEPS SAME, STATE only new hash parts) before merge.
+      **Next:** stage 1 review and gates; stage 2 = producers (list-2 branch of AddNegotiation and DailyStepFirst first); (2b) caller-held read scopes across a dispatch (stale-snapshot question); (4) contract and tracker
       save/load (does a save run inside an open scope? static first, VM watchpoint on the +0xB0 pointer at save time if unresolved); free-pool accounting (three evidence classes); then A8 / FL27 static audit C1
       and five-season runs, remaining A1 (YouthPath refused offer, PostPlayerLeaves countdown, FUN_140F17080: also January leads), VM
       queue preparation. No T7 promotion or host-default change without approval. No further planning confirmation needed.

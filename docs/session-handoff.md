@@ -44,7 +44,24 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - **Session 102 (2026-12-08):** dup_player_12c resolved: the only add into a full squad was the agents-off fitted winter leaver model
   (`winter_retirements`), which lacked the game's squad check; it now signs through `sign_kept_regen` (draws unchanged). C27 promoted
   under the session-101 conditions. Branch `a7-stage2b-renewals-r2` merged (remote 03f19c8); worktree
-  `.claude/worktrees/agent-aa9faaac2ff55b7f6` (local branch `a7-stage2b-renewals`) can be removed.
+  `.claude/worktrees/agent-aa9faaac2ff55b7f6` was removed after the check (no unique work); local branch deleted.
+- **Session 102 later (2026-12-09), user decisions:** C27/c27off authoritative; continue the A7 roadmap in this order without routine
+  approval: (1) read scopes across dispatch, (2) game contract / tracker save-load (keep the port's own save design unless evidence
+  forces a behavioural change), (3) free-pool accounting (separate lifecycle gaps, transfer-model gaps and membership errors, and the
+  evidence classes reconstruction / vanilla capture / FL27; no tuning), (4) remaining negotiation and deal-execution paths. Port
+  transaction semantics cleanly (observable behaviour, not the copy/refcount layout). Stop for material architecture decisions,
+  evidence contradictions, unexplained structural failures, baseline promotion.
+  - (1) **DONE** (3fc005a, FINDINGS "session 102, later", seeds a7s102, notes "Session 102"): no observable snapshot on the ported
+    paths; one authoritative state is equivalent there. Residual: 17 unported functions to check when ported
+    (`private-reference/t7/a7/post_commit_reads_strict.out`), other 0x10C0012 listeners via switch ranges, threads.
+  - (2) **Static part exhausted; needs VM queue row 22** (user UI actions: leave an offer and a renewal pending, save, restart, load;
+    dumps of station and tracker before save and after load). The port side already persists tracker and station (save v16/v17).
+    Next: stage the row-22 probe (cdb on the save write, dumps), then run it with the user.
+  - (3) next offline item if the VM is not available.
+  - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101, c27
+    refs and s102 included). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
+    permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the
+    job's interpreter) in System Settings, a user action. Until then run `sh src/tools/privref_backup.sh backup` by hand.
 - **Session 100 decisions and constraints (user, 2026-12-08; done in session 101):** the context limit is 400k (a handoff only near it, not at
   250k). The external review of the renewal criteria was accepted with these points:
   - Keep stage 2b blocked until the lifecycle is settled. Remove the fixed outcomes (all lapse, 0 renewed). Rewrite

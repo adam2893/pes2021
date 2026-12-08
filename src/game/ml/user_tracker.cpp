@@ -102,8 +102,9 @@ void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport*
             if (const Contract* id = identity(d.station, n); id && id->kind == kContractPlayer) expired.push_back(id->subject);
           } else if (c->status == 4) A = true;
         }
-        for (const Round& rd : n.rounds)
-          if (date_before(rd.date_b, today)) D = true;  // strict
+        // Date B of the last round only (Negotiation_LastRound 0x140ADF6F0), tested whether or not its contract is live; strict.
+        // shortcut: a negotiation without rounds is skipped (the game compares Date_Invalid), revisit if a producer can create one.
+        if (!n.rounds.empty() && date_before(n.rounds.back().date_b, today)) D = true;
       }
       if (R) {
         slots[i].negotiations.clear();  // no status change, no message

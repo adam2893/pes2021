@@ -128,6 +128,16 @@ int main() {
     DealsReport r2;
     tracker_daily_step(e, kToday, false, &r2);
     CHECK(slots(e, 1) == 1 && status_of(e, ag) == 4 && r2.manager_messages.empty());
+    // D reads the last round's date B only: an earlier round's lapsed date B does not close.
+    UserDeals f;
+    const uint16_t r1 = reg(f, 3, 1), r2id = reg(f, 3, 1);
+    Negotiation two;
+    two.rounds.push_back({r1, 1, kDateInvalid, kYesterday});
+    two.rounds.push_back({r2id, 1, kDateInvalid, kTomorrow});
+    CHECK(add_negotiation(f, 1, two) == AddResult::Appended);
+    DealsReport r3;
+    tracker_daily_step(f, kToday, false, &r3);
+    CHECK(slots(f, 1) == 1 && status_of(f, r2id) == 1 && r3.manager_messages.empty());
   }
   // R beats E beats D; A blocks D but not E (a list-0 slot holding two negotiations).
   {

@@ -1,0 +1,108 @@
+// A7 stage 1: the user club's contract station and negotiation tracker (docs/a7-stage1-tracker-2026-12-09.md; scope doc
+// docs/t7-a7-scope-2026-12-07.md section 3). Persistent state (World::deals) plus the day rules read so far. fidelity: behavioural, static
+// (probable; no capture). There is no producer of negotiations yet: the tests build them through add_negotiation.
+//
+// Statuses are numbers with provisional meanings (no semantic names): 0 created, 1 registered/open, 2 closed without a deal, 3 refused,
+// 4 agreed, 5 in force, 6 withdrawn, 7 ended or superseded.
+//
+// Single-threaded port: the game's write scopes commit at the end of each dispatch or daily pass, and nothing reads a committed copy
+// while a scope is open, so sequential calls give the same result (no snapshot copies).
+#pragma once
+#include <array>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+#include "ml/date.h"
+
+namespace pes::ml {
+
+constexpr uint16_t kNoContract = 0xFFFF;
+// Contract kinds. Coach contracts are a later stage (S1e); the store stays generic.
+constexpr uint8_t kContractPlayer = 0;
+constexpr uint8_t kContractTeam = 1;
+
+// Message ids the rules report (reported, never posted: the posters are S1d).
+constexpr uint32_t kMsgSlotClosed = 0x10C000E;    // at the station: a tracker slot closed
+constexpr uint32_t kMsgUnregistered = 0x10C0014;  // listener message of ContractStation_Unregister
+constexpr uint32_t kManagerMsgSlotClosed = 118;   // manager message, argument = tracker list number
+constexpr uint32_t kManagerMsgSlotsClosedEvent = 109;  // after any 118 on a day with calendar event 31 (0x1F)
+constexpr uint16_t kCalendarEventSlotsClosed = 31;
+
+struct Contract {
+  uint16_t id = kNoContract;        // u16 id from the station (kNoContract: not registered yet)
+  uint8_t kind = kContractPlayer;
+  uint8_t status = 0;
+  uint32_t status_date = kDateInvalid;  // the status's date (activation reads it for status 4)
+  uint64_t subject = 0;                 // player key (kContractPlayer) or team handle (kContractTeam)
+  std::vector<uint64_t> members;        // kContractTeam: the player keys the contract covers (list 0 slot joining)
+};
+
+// The game's ContractStation: contracts in station order, the id free list, and the deferred unregistrations (persistent state).
+struct ContractStation {
+  struct Deferred { uint32_t date = kDateInvalid; std::vector<uint16_t> ids; };
+  std::vector<Contract> contracts;
+  std::vector<uint16_t> free_ids;  // guess: reused last freed first (the pop order is not read)
+  uint16_t max_id = 0;             // highest id handed out; a new id is max_id + 1 when the free list is empty
+  std::vector<Deferred> deferred;
+  bool empty() const { return contracts.empty() && free_ids.empty() && max_id == 0 && deferred.empty(); }
+};
+
+// One round of a negotiation. Round kind is carried, not interpreted.
+struct Round {
+  uint16_t contract = kNoContract;
+  uint8_t kind = 0;
+  uint32_t date_a = kDateInvalid;  // the closing test (status 2 and today after it)
+  uint32_t date_b = kDateInvalid;  // the lapse test (today after it)
+};
+// Ordered rounds; identity = the first round whose contract is still registered.
+struct Negotiation { std::vector<Round> rounds; };
+struct TrackerSlot { std::vector<Negotiation> negotiations; };
+
+struct UserDeals {
+  ContractStation station;
+  std::array<std::vector<TrackerSlot>, 3> lists;  // the tracker's lists 0, 1, 2
+  bool empty() const { return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty(); }
+};
+
+// What the rules would hand to other systems (posting is S1d / S1e): listener and manager message ids with their argument, contracts
+// whose in-force switch needs the apply step (not ported), players dropped from the owner's 100-entry handle set (not modelled).
+struct DealsReport {
+  std::vector<std::pair<uint32_t, uint64_t>> station_messages;  // {id, contract id} or {kMsgSlotClosed, first contract id of the negotiation}
+  std::vector<std::pair<uint32_t, int>> manager_messages;       // {118, list} then maybe {109, 0}
+  std::vector<uint16_t> apply_requests;                         // status 4 -> 5 this pass; the contract stays registered
+  std::vector<uint64_t> handle_set_removals;                    // player keys
+};
+
+// ContractStation_RegisterContract (0x140F58050). A contract with no id gets one (free list, else max_id + 1); with an id it is inserted
+// under it (a present id is only given the status). Returns the id, or kNoContract when the u16 ids are exhausted.
+uint16_t register_contract(ContractStation& s, Contract c, uint8_t status);
+const Contract* find_contract(const ContractStation& s, uint16_t id);
+// ContractStation_Unregister (0x140F58730): false for an unknown id; else removes it, frees the id, reports kMsgUnregistered.
+bool unregister_contract(ContractStation& s, uint16_t id, DealsReport* r = nullptr);
+
+// ContractStation_OnSlotClosed (0x140F584A0): the live contracts of every round (unique, round order) are unregistered now when `date` is
+// `today` or invalid, else on `date` (World::deals.station.deferred).
+void on_slot_closed(ContractStation& s, const Negotiation& n, uint32_t date, uint32_t today, DealsReport* r = nullptr);
+
+// UserClubTracker_CloseSlot (0x140EF64A0). false when out of range. Closes the slot's negotiations whose last round's contract is live
+// (status 2, then on_slot_closed with today when `today_flag`, else today + 1) and empties the slot (it stays until compaction).
+// Unported: list 0 also clears its subject in the five-entry table (no consumer in this stage).
+bool close_slot(UserDeals& d, size_t list, size_t index, bool today_flag, uint32_t today, DealsReport* r = nullptr);
+
+// UserClubTracker_DailyStep (0x140F04C70). `event31`: today has calendar event 31. Runs before scouting and the agents' pass.
+void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport* r = nullptr);
+
+// ContractStation_DailyActivate (0x140F566E0) with the deferred unregistrations: the station block, after the day's deal execution.
+// shortcut: the deferred list's processing day is not read; a recorded date is processed on the first stop whose date is not before it
+// (equality is never missed when a step passes several days). shortcut: the apply step is not ported, so an activated contract
+// (status 4 -> 5) stays registered and is reported in DealsReport::apply_requests; upgrade with S1e / T7.
+void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r = nullptr);
+
+enum class AddResult { Replaced, Appended, Joined, NoSubject, NoSlot, Unsupported };
+// UserClubTracker_AddNegotiation (0x140F093E0): a negotiation with the same subject anywhere (the given list first, then the others) is
+// replaced in place; else list 1 appends a new slot, list 0 joins the slot whose team contract includes the player. List 2 and any
+// other list are not read: Unsupported. NoSubject: no round's contract is registered, or a list-0 negotiation is not about a player.
+AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n);
+
+}  // namespace pes::ml

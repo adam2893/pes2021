@@ -496,6 +496,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   R.days_passed = days;
   R.advanced = found;
 
+  // 1a. A7 stage 1: the user club's block of MLMode_DailyComponentsStep (0x140F67630), first, before scouting and the agents. DailyStepFirst
+  // (renewals, bids; not ported) precedes the tracker's daily step. Nothing runs on an empty tracker.
+  if (!w.deals.empty()) {
+    bool event31 = false;
+    if (w.day >= 0 && size_t(w.day) < w.events.size())
+      for (uint16_t ev : w.events[size_t(w.day)]) event31 = event31 || ev == kCalendarEventSlotsClosed;
+    tracker_daily_step(w.deals, w.date, event31, &R.deals);
+  }
+
   // 1b. The user club's training growth (ml/user_growth.h): ML_UserClub_DailyStep's per-player loop, which runs before its young-player
   // roll and its points draw. Gate (0x1412FE479-0x1412FE49A): the August-start flag clear, game kind 9 or 10, and FUN_1412E2640 (an
   // allocation, non-null). No draws.
@@ -782,6 +791,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         for (uint16_t ty : w.events[size_t(d)]) pd.yesterday_has_event_5_or_8 = pd.yesterday_has_event_5_or_8 || ty == 5 || ty == 8;
       R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *opt.player_events, [&](uint32_t n) { return rng.below(n); });
     });
+
+  // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
+  if (!w.deals.empty()) station_daily_step(w.deals.station, w.date, &R.deals);
 
   if (roll_events & 1) roll_flags(true);
   if (roll_events & 2) roll_flags(false);

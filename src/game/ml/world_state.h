@@ -34,7 +34,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
-static_assert(sizeof(pes::ml::World) == 10440, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 10592, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -222,6 +222,34 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     for (const auto& e : W.scout->found) entry(e);
     for (uint32_t x : W.scout->ratings) w.i(x);
     w.i(W.contract_gate); w.i(W.season_start); w.i(W.scout_list_date);
+  }
+  // A7 stage 1: the user club's contract station, its deferred unregistrations and the tracker. Present only once any of it is non-empty
+  // (no producer exists yet), so a run that never fills it keeps its component list and its "all" hash.
+  if (!W.deals.empty()) {
+    {
+      Writer& w = comp("user_station");
+      w.i(W.deals.station.max_id); w.vec_i(W.deals.station.free_ids);
+      w.i(int64_t(W.deals.station.contracts.size()));
+      for (const auto& c : W.deals.station.contracts) { w.i(c.id); w.i(c.kind); w.i(c.status); w.i(c.status_date); w.i(int64_t(c.subject)); w.vec_i(c.members); }
+    }
+    {
+      Writer& w = comp("user_deferred");
+      w.i(int64_t(W.deals.station.deferred.size()));
+      for (const auto& d : W.deals.station.deferred) { w.i(d.date); w.vec_i(d.ids); }
+    }
+    {
+      Writer& w = comp("user_tracker");
+      for (const auto& list : W.deals.lists) {
+        w.i(int64_t(list.size()));
+        for (const auto& s : list) {
+          w.i(int64_t(s.negotiations.size()));
+          for (const auto& n : s.negotiations) {
+            w.i(int64_t(n.rounds.size()));
+            for (const auto& r : n.rounds) { w.i(r.contract); w.i(r.kind); w.i(r.date_a); w.i(r.date_b); }
+          }
+        }
+      }
+    }
   }
   std::vector<std::pair<std::string, std::string>> out;
   std::string all;

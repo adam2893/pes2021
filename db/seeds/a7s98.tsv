@@ -11,3 +11,5 @@
 0x140f782d0	PlayerContractPayload_BeginRead	probable	no	payload member (+0xC8) vtable off_1427F7870: count +0x20; first holder copies the 20-byte committed payload (+8, unit +0xD0) into +0x10 (unit +0xD8) (decompile)
 0x140f78380	PlayerContractPayload_BeginWrite	probable	no	count +0x24; first holder copies the committed payload into +0x18 (unit +0xE0) (decompile)
 0x140f78250	PlayerContractPayload_EndWriteCommit	probable	no	count +0x24 down; last holder copies the 20-byte +0x18 copy into the committed payload, then frees it (decompile)
+0x140f58050	ContractStation_RegisterContract	probable	no	(station, contract, status): write scope; id from the station free list or max+1 into header word +0; stores status; numbers the header handle entries; links into the station vectors; commit; sorts (decompile; callers ContractStation_Step with 1, 0x140F52470 with 5)
+0x140f52470	ContractStation_RegisterWithStatus5	guess	no	calls ContractStation_RegisterContract(station, handle, 5) when the argument handle is alive (decompile; role not read)

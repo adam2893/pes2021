@@ -298,6 +298,33 @@ int main() {
       step(ld.world, ra, 5);  // 2 + 5 = 7 days, as the uninterrupted run
       CHECK(world_state::snapshot(ld.world, ra) == end_hash);
     }
+    // Stage 2a: one 7-day step (stops only on 5 and 12 Aug) reaches the same tracker and station state as seven 1-day steps, with
+    // the same station messages and 118 reports in the same order (109 needs event 31, which only the daily world has on passed dates).
+    {
+      auto deals_of = [](const World& x, const pes::competition::Xorshift128& g) {
+        auto all = world_state::snapshot(x, g);
+        decltype(all) out;
+        for (auto& e : all) if (e.first.rfind("user_", 0) == 0) out.push_back(e);
+        return out;
+      };
+      auto events_of = [](const DayReport& rep, std::vector<std::pair<uint32_t, int>>& st, std::vector<std::pair<uint32_t, int>>& mg) {
+        for (auto& [m, a] : rep.deals.station_messages) st.push_back({m, int(a)});
+        for (auto& [m, a] : rep.deals.manager_messages) if (m == 118) mg.push_back({m, a});
+      };
+      World daily = w, sparse = w;
+      sparse.events.assign(365, {});
+      sparse.events[size_t(day_of_year(make_date(2021, 8, 5)))] = {kCalendarEventSlotsClosed};
+      sparse.events[size_t(day_of_year(make_date(2021, 8, 12)))] = {kCalendarEventSlotsClosed};
+      pes::competition::Xorshift128 rd = rng, rsp = rng;
+      std::vector<std::pair<uint32_t, int>> st_d, mg_d, st_s, mg_s;
+      for (int i = 0; i < 7; ++i) { DayReport rep; run_day(daily, tables, rd, &rep, opt); events_of(rep, st_d, mg_d); }
+      DayReport rep;
+      run_day(sparse, tables, rsp, &rep, opt);
+      events_of(rep, st_s, mg_s);
+      CHECK(rep.days_passed == 7 && sparse.date == daily.date && daily.date == make_date(2021, 8, 12));
+      CHECK(deals_of(sparse, rsp) == deals_of(daily, rd));
+      CHECK(st_s == st_d && mg_s == mg_d && !st_d.empty() && !mg_d.empty());
+    }
     std::vector<uint8_t> old = save_career(w);
     old[8] = uint8_t(kWorldSaveVersion - 1);  // the version word follows the 8-byte magic
     bool refused = false;

@@ -13,3 +13,9 @@
 0x140f78250	PlayerContractPayload_EndWriteCommit	probable	no	count +0x24 down; last holder copies the 20-byte +0x18 copy into the committed payload, then frees it (decompile)
 0x140f58050	ContractStation_RegisterContract	probable	no	(station, contract, status): write scope; id from the station free list or max+1 into header word +0; stores status; numbers the header handle entries; links into the station vectors; commit; sorts (decompile; callers ContractStation_Step with 1, 0x140F52470 with 5)
 0x140f52470	ContractStation_RegisterWithStatus5	guess	no	calls ContractStation_RegisterContract(station, handle, 5) when the argument handle is alive (decompile; role not read)
+0x140f41c00	TeamContractPayload_BeginRead	probable	no	TeamContract payload member vtable off_1427EE310 slot 0: count +0x20; first holder allocates a 48-byte copy of the committed payload into +0x10 (decompile; vtable bytes read session 98)
+0x140f41d20	TeamContractPayload_BeginWrite	probable	no	slot 1: count +0x24; first holder copies the committed payload into +0x18 (decompile)
+0x140f419b0	TeamContractPayload_EndRead	probable	no	slot 2: count +0x20 down; last holder frees the read copy, nothing committed (decompile)
+0x140f41a50	TeamContractPayload_EndWriteCommit	probable	no	slot 3: count +0x24 down; last holder copies the write copy (dwords +0..+0x14, ref vector +0x18 via 0x140AE2F50) into the committed payload, frees it (decompile)
+0x140f416b0	TeamContractPayload_DeletingDtor	guess	no	slot 4 of off_1427EE310 (vtable bytes; body not re-read)
+0x140efc120	SdComponent_HandleMessage_StatusSeven	guess	no	from SdComponent_HandleMessage; two stores of status 7 into the contract write copy, the first inside a read scope of the same object (decompile + assembly, session 98); role not read

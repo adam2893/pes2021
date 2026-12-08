@@ -6206,4 +6206,11 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   the notes; their conditions are mostly unread. `UserClub_Tracker_HasPlayerWithStatus` skips contracts whose status is 2 or outside 1-4
   itself, then tests the caller's set; `ScoutComponent_UserNegotiates` passes {1, 3, 4} (why 2 is skipped: open). January 10-seed spread (C26b, agents on, reconstruction only):
   2-31 January free 58-68 (mean 62.4), loan 169-195 (182.8), perm 192-230 (213.8); the game's single run (72 / 205 / 244) is above
-  the maximum on all three; not tuned (`private-reference/t7/jan_seeds_c26b.sh`, user approval 2026-12-08).
+  the maximum on all three: a suspected systematic shortfall, not established (one game run, its variation unknown); not tuned
+  (`private-reference/t7/jan_seeds_c26b.sh`, user approval 2026-12-08; per-seed table in `private-reference/t7/a7/notes.md`).
+- **A7 corroboration and TeamContract payload (session 98, probable):** a Ghidra second reading of the member slots, `ModeObject_BeginWriteAll`
+  / `ModeObject_CommitWriteAll`, `ModeObject_HandleMessage` and `ContractStation_RegisterContract` agrees with IDA. TeamContract's payload
+  member uses the same scheme (48 bytes incl. the player-ref vector): `TeamContractPayload_BeginRead` 0x140F41C00, `_BeginWrite` 0x140F41D20,
+  `_EndRead` 0x140F419B0, `_EndWriteCommit` 0x140F41A50, `_DeletingDtor` 0x140F416B0 (guess). Status commits before payload (registration
+  order). Every status store in the 11 read writers happens outside a read scope of the same function except 0x140EFC120, where nothing
+  reads between the commit and the end of the read scope (assembly).

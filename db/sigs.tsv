@@ -250,6 +250,7 @@ function	SdComponent_PostMessage11	0x140ef8cd0	0x140ef8cd0	66 89 54 24 10 55 48 
 function	SdComponent_ClearPlayerMessages1C41	0x140ef8e30	0x140ef8e30	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 55 41 56
 function	Finance_UserClubSetup	0x140ef9580	0x140ef9580	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF 48 81 EC 80 02 00 00 48 C7 85 50 01 00 00 FE FF FF FF
 function	SdComponent_HandleMessage	0x140efaa10	0x140efaa10	48 89 5C 24 08 57 48 83 EC 20 48 8B DA 48 8B F9 48 85 D2 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ??
+function	SdComponent_HandleMessage_StatusSeven	0x140efc120	0x140efc120	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 40 FE FF FF
 function	UserClub_Tracker_FindEntry	0x140f01fe0	0x140f01fe0	48 89 5C 24 10 57 48 83 EC 30 48 8B FA C7 44 24 20 00 00 00 00
 function	UserClub_Tracker_FindSlot	0x140f026b0	0x140f026b0	4C 8B 91 20 04 00 00 4C 8B C9 48 89 54 24 10
 function	UserClub_Tracker_HasPlayerWithStatus	0x140f02790	0x140f02790	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A0 00 00 00 48 C7 45 27 FE FF FF FF 48 89 58 08
@@ -338,7 +339,11 @@ function	MLMode_PendingEvents_Add	0x140f33090	0x140f33090	48 8B 89 30 02 00 00 4
 function	Vector_Regulation_PushBack	0x140f3ae90	0x140f3ae90	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 48 8B FA 48 8B 49 08 48 3B D1 73 ?? 48 8B 03 48 3B C2 77 ?? 48 2B F8 48 B8 75 6E AF 25 87 B8 CA 14
 function	Unknown_FanField_3AFD0	0x140f3afd0	0x140f3afd0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 18 F8 FF FF 48 81 EC C0 08 00 00 48 C7 45 30 FE FF FF FF
 function	TeamContract_InitPayloadMember	0x140f413b0	0x140f413b0	48 89 4C 24 08 53 48 83 EC 20 48 8D 05 ?? ?? ?? ?? C7 44 24 30 1D 00 00 00 48 89 01 48 8B D9 33 C0 45 33 C0 48 89 41 10 48 89 41 18 48 89 41 20 48 89 41 28 8D 50 30
+function	TeamContractPayload_EndRead	0x140f419b0	0x140f419b0	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 58 48 8B 59 10
+function	TeamContractPayload_EndWriteCommit	0x140f41a50	0x140f41a50	40 53 56 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 8B F9 48 8B 59 18
 function	TeamContract_IncludesPlayer	0x140f41b40	0x140f41b40	4C 8B CA 48 8B 81 D8 00 00 00 48 85 C0
+function	TeamContractPayload_BeginRead	0x140f41c00	0x140f41c00	40 53 56 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 8B F9 48 8B 71 10
+function	TeamContractPayload_BeginWrite	0x140f41d20	0x140f41d20	40 53 56 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 8B F9 48 8B 71 18
 function	Player_AddMorale	0x140f4b1c0	0x140f4b1c0	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 8B FA 8B 0D ?? ?? ?? ??
 function	ContractStation_Step	0x140f51530	0x140f51530	48 85 D2 0F 84 ?? ?? ?? ?? 44 89 44 24 18 55 56 57 41 54
 function	ContractStation_RegisterWithStatus5	0x140f52470	0x140f52470	48 85 D2 74 ?? 48 89 5C 24 08 57 48 83 EC 20 48 8B F9 48 8B DA 48 8B CA E8 ?? ?? ?? ?? 84 C0

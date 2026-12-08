@@ -245,21 +245,7 @@ class Pass {
   int32_t player_value(uint32_t p) const { return ml::record_value(w_, t_.rating, p); }
 
   // MLSetup_PlayerWage (Finance_Player_WageValue) at the buyer.
-  int32_t player_wage(uint32_t p, uint32_t buyer) const {
-    const ml::Player& pl = w_.players[p];
-    ml::WageInput in;
-    in.rating = rating(p);
-    in.f13c = pl.f13c;
-    in.f30 = w_.dev[p].f[0x30];
-    in.f149 = pl.f149;
-    if (const ml::Team* tm = w_.team_of(buyer)) {
-      in.team_valid = true;
-      const auto rb = w_.club_rank_byte.find(tm->handle);
-      in.rank_byte = rb == w_.club_rank_byte.end() ? 0 : rb->second;
-      in.tier = tm->tier;
-    }
-    return ml::creation_wage(w_.players[p].stored_wage, in);
-  }
+  int32_t player_wage(uint32_t p, uint32_t buyer) const { return ml::setup_player_wage(w_, t_, p, buyer); }
 
   // ComAgent_ContractLength (0x140F2BB30): the contract offer's end (ml::contract_offer_end).
   uint32_t contract_length(uint32_t p, uint32_t buyer, pes::competition::Xorshift128& rng) {

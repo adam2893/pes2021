@@ -382,6 +382,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.agents.difficulty = e[0x1789485];
   w.scene_active = e[0x178947C] != 0;
   w.contract_gate = e[0x1789488] != 0;
+  w.renewal_setting = e[0x1789486];
+  if (e.size() > 0x181ED29) {  // A7 stage 2b: the automatic acceptance's gates (0 in every probe 95-97 dump)
+    w.renewal_gate_word = u32(e, 0x1795DBC);
+    w.renewal_gate_byte = e[0x181ED29];
+  }
   w.season_start = u32(e, 0x178946C);
   w.scout_list_date = u32(e, 0x1674D94);
   w.club_job = u32(e, 0x1798AB0);

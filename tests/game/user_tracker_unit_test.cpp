@@ -236,7 +236,8 @@ int main() {
     const uint16_t q = reg(d, 8, 1), z = reg(d, 9, 1);
     CHECK(add_negotiation(d, 0, neg({q})) == AddResult::Joined && nego(d, 0, 0) == 2);
     CHECK(add_negotiation(d, 0, neg({z})) == AddResult::NoSlot);
-    CHECK(add_negotiation(d, 2, neg({z})) == AddResult::Unsupported && slots(d, 2) == 0);
+    CHECK(add_negotiation(d, 2, neg({z})) == AddResult::NoSlot && slots(d, 2) == 0);  // list 2: replace only (stage 2b reading)
+    CHECK(add_negotiation(d, 3, neg({z})) == AddResult::Unsupported && slots(d, 2) == 0);
     CHECK(add_negotiation(d, 1, neg({kNoContract})) == AddResult::NoSubject);
     // the given list is searched first: the same player in lists 0 and 1 replaces the list-0 one when asked through list 0
     UserDeals e;

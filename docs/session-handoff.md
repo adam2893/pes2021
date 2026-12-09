@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, station-id fix on branch pending approval, free-pool accounting started, master 72d42da). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -55,14 +55,13 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     paths; one authoritative state is equivalent there. Residual: 17 unported functions to check when ported
     (`private-reference/t7/a7/post_commit_reads_strict.out`), other 0x10C0012 listeners via switch ranges, threads.
   - (2) **VM row 22 done (session 103, probe 98, FINDINGS "session 103"):** pending user-club negotiations (offer and renewal)
-    survive save and load with identical tracker lists, station ids, statuses and rounds; no scope open at the save write. Next:
-    a port test that a save_career / load round trip keeps ids, statuses, rounds and list placement (no baseline change expected);
-    residual: station vector after load (status 5 / 3) not captured. Earlier text: (2) **Static part exhausted; needs VM queue row 22** (user UI actions: leave an offer and a renewal pending, save, restart, load;
-    dumps of station and tracker before save and after load). The port side already persists tracker and station (save v16/v17).
-    Next: stage the row-22 probe (cdb on the save write, dumps), then run it with the user.
+    survive save and load with identical tracker lists, station ids, statuses and rounds; no scope open at the save write.
+    Residuals (kept at their confidence): station vector after load (status 5 / 3) not captured; 8 EditData bytes unexplained;
+    save-construction timing and the UI insertion route (AddNegotiation not hit) not read. The UI route is read when the
+    negotiation commands are implemented.
   - (2) port side **DONE (session 103):** P98 persistence test (master 7481864): all three lists, mixed statuses, renewal terms,
     free list, id allocation and continuation after load, career and session saves; passed with no code change.
-  - **Pending user approval (session 103): branch `a7-station-ids` (remote c0524b1).** ContractStation ids from 0 and free list
+  - **Pending user approval (session 103): branch `a7-station-ids` (remote tip debcda6: fix a00681d, FINDINGS c0524b1, handoff debcda6 = master 72d42da).** ContractStation ids from 0 and free list
     first-out (RegisterContract assembly; probe 98 fits), save v18. Gates s103ids vs c27 / s103idsoff vs c27off: ctest 136/136,
     standard all SAME, idle METRICS/LOG SAME, idle STATE differs only in user_station (16 checkpoints). Proposed refs s103ids /
     s103idsoff (FINDINGS "session 103, later"). On approval: merge origin/a7-station-ids, post-merge gates, update gates.sh default.
@@ -71,7 +70,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     summer regen placement is not the cause (read). Open: what A3's "free" and tm.free_signing count, then compare with the game's
     July/August 2021 free signings (vanilla). No tuning.
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
-    refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
+    refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts; d0ac54e at 16:04 and a later run on 2026-12-09: probe 98, freepool, s103ids gates). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
     permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the
     job's interpreter) in System Settings, a user action. Until then run `sh src/tools/privref_backup.sh backup` by hand.
 - **Session 100 decisions and constraints (user, 2026-12-08; done in session 101):** the context limit is 400k (a handoff only near it, not at
@@ -86,7 +85,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   - Check existing captures first; probes 42/43 around 31 August may show summer acceptance. Then use the VM.
   - Then implement without further planning confirmation. C26b stays authoritative and T7 stays off.
 - **VM state (session 103, 2026-12-09):** probe 98 done (`private-reference/probe98`); live saves restored by restore98.ps1 to
-  save-backup-pre-probe98 (ML00000000 = 29/8/2022), MD5-verified. VM C: has only ~290 MB free: no EditData dumps without cleanup. No probe staged.
+  save-backup-pre-probe98 (ML00000000 = 29/8/2022), MD5-verified. VM C: 13.4 GB free after the session-103 cleanup (list `private-reference/probe98/cleanup/`; 15 VM files with no Mac copy and the save backups were kept). No probe staged.
 - **VM state (session 101, 2026-12-08):** probe 97 done (`private-reference/probe97`: run97.log, edit97_jan30.bin, decrypted
   post-probe save `dec-post97/`; task pesprobe97). Live saves restored by restore97.ps1 to save-backup-pre-probe97 (= pre-probe95
   state; ML00000000 = 29/8/2022), MD5-verified. Lesson: the tracker-step breakpoint does not fire every calendar day (2-3 Feb were

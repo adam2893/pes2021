@@ -64,23 +64,41 @@ static bool is_club(const Team& t) { return is_club_team(t); }  // the exhibitio
 // state) and "at a club" is counted by direction, calendar month of the step and whether the record was reset (age fell: a regen) on the way.
 // Keys: pool_in.<kind>.m<month> (club -> pool), pool_out.<kind>.m<month> (pool -> club), kind = move | reset; reset_stay.pool / reset_stay.club (reset, side unchanged),
 // to_youth (pool -> youth state), from_youth. Totals are emitted per season at the season end (S<y>.end.led.*).
+// Detail (PES_AUDIT_POOL_DETAIL=1 only, so the gate metrics do not change; A7 item 3): every pool entry and exit by cause, age band and
+// month, keys x.<in|out>.<cause>.<band>.m<month>; in causes move (from a club), reset (from a club, regenerated), youth, new (record
+// came into use); out causes move, reset, youth, gone (record went out of use); the band is the age after an entry and before an exit.
+// x.cross.<from>_<to>.m<month>: a record that stays in the pool and changes band without a reset (ageing); x.reset_stay.<from>_<to>.
 struct Ledger {
-  std::vector<uint8_t> pool, club, youth;
+  std::vector<uint8_t> pool, club, youth, used;
   std::vector<int16_t> age;
-  std::map<std::string, size_t> n;
+  std::map<std::string, size_t> n, x;
   bool ready = false;
+  bool detail = [] { const char* e = std::getenv("PES_AUDIT_POOL_DETAIL"); return e && *e == '1'; }();
+  static const char* band(int a) { return a < 21 ? "u21" : a < 25 ? "21_24" : a < 30 ? "25_29" : "30p"; }
   void step(const World& w) {
     const size_t N = w.players.size();
     std::vector<uint8_t> npool(N, 0), nclub(N, 0), nyouth(N, 0);
     std::vector<int16_t> nage(N, 0);
     for (const Team& tm : w.teams)
       if (is_club(tm)) for (uint32_t idx : tm.roster) if (idx < N) nclub[idx] = 1;
+    std::vector<uint8_t> nused(N, 0);
     for (size_t i = 0; i < N; ++i) {
       nage[i] = int16_t(w.players[i].age);
-      if (i < w.dev.size() && w.dev[i].present && !nclub[i]) { if ((w.players[i].w13c & 0xF) == 3) nyouth[i] = 1; else npool[i] = 1; }
+      nused[i] = i < w.dev.size() && w.dev[i].present;
+      if (nused[i] && !nclub[i]) { if ((w.players[i].w13c & 0xF) == 3) nyouth[i] = 1; else npool[i] = 1; }
     }
     if (ready && pool.size() == N) {
       const std::string m = "m" + std::to_string(w.date >> 16 & 0xFF);
+      for (size_t i = 0; i < N && detail; ++i) {
+        const bool reset = nage[i] < age[i];
+        const char* cause = nullptr;
+        if (npool[i] && !pool[i]) cause = club[i] ? (reset ? "reset" : "move") : youth[i] ? "youth" : !used[i] ? "new" : "other";
+        if (cause) { ++x[std::string("in.") + cause + "." + band(nage[i]) + "." + m]; continue; }
+        if (pool[i] && !npool[i]) cause = nclub[i] ? (reset ? "reset" : "move") : nyouth[i] ? "youth" : !nused[i] ? "gone" : "other";
+        if (cause) { ++x[std::string("out.") + cause + "." + band(age[i]) + "." + m]; continue; }
+        if (pool[i] && npool[i] && std::string(band(age[i])) != band(nage[i]))
+          ++x[std::string(reset ? "reset_stay." : "cross.") + band(age[i]) + "_" + band(nage[i]) + "." + m];
+      }
       for (size_t i = 0; i < N; ++i) {
         const bool reset = nage[i] < age[i];
         if (npool[i] && club[i]) ++n[std::string("pool_in.") + (reset ? "reset." : "move.") + m];
@@ -92,7 +110,7 @@ struct Ledger {
         else if (nyouth[i] && club[i]) ++n["club_to_youth"];
       }
     }
-    pool = std::move(npool); club = std::move(nclub); youth = std::move(nyouth); age = std::move(nage);
+    pool = std::move(npool); club = std::move(nclub); youth = std::move(nyouth); age = std::move(nage); used = std::move(nused);
     ready = true;
   }
 };
@@ -904,6 +922,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     S.ledger.step(w);
     for (const auto& kv : S.ledger.n) mput(sp + ".led." + kv.first, kv.second);
     S.ledger.n.clear();
+    for (const auto& kv : S.ledger.x) mput(sp + ".led.x." + kv.first, kv.second);
+    S.ledger.x.clear();
     emit_inv(sp, c);
     state_out(sp, w, rng);
     print_inv("season end", c);
@@ -1196,6 +1216,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           if (have_end) emit_rows(op + ".tm", pes::ml::transfer_metrics::moves(end_world, w, tab));
           if (have_end) emit_rows(op + ".tw", pes::ml::transfer_metrics::moves(start_world, w, tab));  // 1 July (after the switch) to 1 October
           emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab));
+          if (S.ledger.detail) emit_rows(op + ".pd", pes::ml::transfer_metrics::pool_detail(w, tab));
           mput(op + ".preseason_deals_driver", preseason_deals);
           if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));
           std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 August)\n", preseason_deals);
@@ -1235,6 +1256,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           if (have_dec) emit_moves(fp + ".winter_moves", moves(dec, feb));
           if (have_dec) emit_rows(fp + ".tm", pes::ml::transfer_metrics::moves(dec_world, w, tab));
           emit_rows(fp + ".tp", pes::ml::transfer_metrics::profile(w, tab));
+          if (S.ledger.detail) emit_rows(fp + ".pd", pes::ml::transfer_metrics::pool_detail(w, tab));
           if (have_dec) print_moves("winter window (20 December to 5 February)", moves(dec, feb));
           const Inv c = check(w, tab, active);
           emit_inv(fp, c);

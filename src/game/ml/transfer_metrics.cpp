@@ -228,4 +228,36 @@ void print(const std::string& label, const Rows& rows, bool one_line) {
   for (const auto& [k, v] : rows) std::printf("%s\t%s\t%g\n", label.c_str(), k.c_str(), v);
 }
 
+Rows pool_detail(const World& w, const MlTables& t) {
+  Rows out;
+  const View v = view(w, t);
+  std::vector<int> club_r;
+  for (size_t k = 0; k < w.teams.size(); ++k) if (is_club_team(w.teams[k]) && !w.teams[k].roster.empty()) club_r.push_back(v.team_rating[k]);
+  const int c10 = int(pct(club_r, 0.1)), c50 = int(pct(club_r, 0.5)), c90 = int(pct(club_r, 0.9));
+  std::map<std::string, size_t> n;
+  std::map<std::string, std::vector<int>> rating;
+  for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
+    if (!w.dev[i].present || v.club_of[i] >= 0) continue;
+    const Player& p = w.players[i];
+    const int state = int(p.w13c & 0xF);
+    if (state == 3) continue;  // the youth pool
+    const std::string band = age_band(p.age);
+    const int r = rating_of(w, uint32_t(i), t);
+    rating[band].push_back(r);
+    if (p.age < 21) {
+      ++n["u21.age_" + std::to_string(p.age < 16 ? 15 : int(p.age))];
+      ++n["u21.state_" + std::to_string(state)];
+    }
+    n[band + ".ge_club_p10_m3"] += r >= c10 - 3 ? 1 : 0;
+    n[band + ".ge_club_p50_m3"] += r >= c50 - 3 ? 1 : 0;
+  }
+  for (const auto& [k, c] : n) out.push_back({k, double(c)});
+  for (const auto& [band, rs] : rating)
+    for (double q : {0.1, 0.5, 0.9}) out.push_back({band + ".rating_p" + std::to_string(int(q * 100)), pct(rs, q)});
+  out.push_back({"club_rating_p10", double(c10)});
+  out.push_back({"club_rating_p50", double(c50)});
+  out.push_back({"club_rating_p90", double(c90)});
+  return out;
+}
+
 }  // namespace pes::ml::transfer_metrics

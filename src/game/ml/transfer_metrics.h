@@ -21,6 +21,10 @@ Rows moves(const World& a, const World& b, const MlTables& t);
 // ones), and how many clubs hold fewer than the search's per-position minimums (squad_quota.h).
 Rows profile(const World& w, const MlTables& t);
 
+// The free pool's young end (A7 item 3 accounting, diagnostic): pool records by age year (16 to 20) and +0x13C state, rating
+// percentiles per age band, the clubs' team ratings (p10 / p50 / p90) and how many pool records rate at least a given club percentile
+// minus 3 (the search's average window is +-3 around the club's plan average; the team rating is a proxy for it, guess).
+Rows pool_detail(const World& w, const MlTables& t);
 void print(const std::string& label, const Rows& rows, bool one_line = false);
 double get(const Rows& rows, const std::string& key, double missing = 0);
 

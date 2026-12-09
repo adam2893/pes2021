@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, station-id fix on branch pending approval, free-pool accounting started, master 72d42da). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -39,7 +39,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
   (-O2 -g, asserts on, ccache), baseline c27a. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
-- **Latest gates (2026-12-09 session 103, clean):** post-merge on master a095846, s103m vs c27 and s103moff vs c27off: ctest 136/136,
+- **Latest gates (2026-12-09 session 103, clean):** diagnostics commit c9bc5c4 (A7 item 3 funnel), s103f vs c27a and s103foff vs
+  c27aoff: ctest 136/136, 0 skipped; METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME (`run_s103f.log`,
+  `run_s103foff.log`). Later commits (up to c2e10c2) change only diagnostic output (pool_detail, flag-gated) and docs; focused ctest 7/7.
+- **Promotion gates (2026-12-09 session 103):** post-merge on master a095846, s103m vs c27 and s103moff vs c27off: ctest 136/136,
   0 skipped; METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG SAME; IDLE STATE differs only in user_station (16 checkpoints each),
   byte-identical to the pre-merge s103ids / s103idsoff runs; promoted as c27a / c27aoff (`run_s103m.log`, `run_s103moff.log`).
 - **Earlier gates (2026-12-08 session 102, clean):** post-merge on master b7ba652 (a2ddbf5 + FINDINGS), s102pm vs c27 and s102pmoff vs
@@ -50,6 +53,12 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   (`winter_retirements`), which lacked the game's squad check; it now signs through `sign_kept_regen` (draws unchanged). C27 promoted
   under the session-101 conditions. Branch `a7-stage2b-renewals-r2` merged (remote 03f19c8); worktree
   `.claude/worktrees/agent-aa9faaac2ff55b7f6` was removed after the check (no unique work); local branch deleted.
+- **Session 103 (2026-12-09), user decisions:** C27a / c27aoff authoritative (C27 / c27off historical); save v18 approved. A7 item 2
+  accepted (keep the native save architecture). Item 3 accepted at its evidence levels: "mechanism identified, long-term fidelity
+  unverified"; no behavioural correction, no quotas, artificial exits or probability adjustments; the agents-off fitted model is not
+  a fidelity target; VM row 23 (season 3+ capture) stays and runs independently of A7. Item 4: reuse tracker / station / transaction
+  / persistence / finance infrastructure; each path independently attributable and testable; criteria before code; keep static,
+  runtime and internal-test evidence apart. T7 disabled and unpromoted. Continue without routine approval checkpoints.
 - **Session 102 later (2026-12-09), user decisions:** C27/c27off authoritative; continue the A7 roadmap in this order without routine
   approval: (1) read scopes across dispatch, (2) game contract / tracker save-load (keep the port's own save design unless evidence
   forces a behavioural change), (3) free-pool accounting (separate lifecycle gaps, transfer-model gaps and membership errors, and the
@@ -76,13 +85,16 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     young player rated over 0x40; port saturation tracks the game's dumps to Feb 2023 (481 vs 465 clubs); regens unsigned by 18
     stay club-less in both (correction: not by age; by rating floor 65 and position need, see FINDINGS). Mechanism identified, long-term fidelity unverified; port u21 stock at Feb 2023 about 305 vs game 238 (one run). Open, needs the
     VM: a game capture after 2023 (pool u21 stock and club saturation in season 3+) decides whether the game accumulates too.
-    No correction proposed.
+    No correction proposed. VM queue row 23 added (`docs/vm-capture-queue.md`): season 3+ game capture of the club-less u21 stock
+    and young-talent saturation. Tools: `private-reference/t7/a7/freepool/breakdown.py`; game dumps via `build-opt/transfer_metrics`
+    (pool_detail rows, `game_pd2.txt`); port runs x4_ag / x5_ag (PES_AUDIT_POOL_DETAIL=1 PES_AUDIT_AGENTS=1).
   - (4) **STARTED (session 103): plan `docs/a7-item4-plan-2026-12-09.md`.** Paths E (execution of an agreed user deal), U (user ->
     CPU offers), L (loans / free agents), I (incoming bids, T7-dependent); order E, U, L, I; none runs in the gate configurations
     (scripted-command tests only). Next: path E reads (E1: the consumer of the station's apply request for a player contract,
     ComAgent_OnMessage_Deal / RunDealStep / MLTransfer_PostUserMove, user-finance lines) to probable, then fix E1-E6 criteria, then code.
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
-    refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts; d0ac54e at 16:04 and a later run on 2026-12-09: probe 98, freepool, s103ids gates). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
+    refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts; d0ac54e, f5e313c, f0d405e, aec7735, d8ab499 and b60ec1f
+    on 2026-12-09: probe 98, c27a refs, freepool ledger / funnel runs, s103f gates; latest b60ec1f). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
     permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the
     job's interpreter) in System Settings, a user action. Until then run `sh src/tools/privref_backup.sh backup` by hand.
 - **Session 100 decisions and constraints (user, 2026-12-08; done in session 101):** the context limit is 400k (a handoff only near it, not at

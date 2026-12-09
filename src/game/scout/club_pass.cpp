@@ -39,39 +39,9 @@ void add_issue(std::vector<std::string>& issues, const std::string& s) {
   if (std::find(issues.begin(), issues.end(), s) == issues.end()) issues.push_back(s);
 }
 
-// One deal through TransferManager_ExecuteDeal_Mode0 (0x140F15770): the removal, then the addition. Mode 0 checks no squad size;
-// Team_Squad_AddPlayer refuses a 41st player but slot 0 is still written, so a deal must not reach here for a full squad (Pass::flush).
+// One deal through TransferManager_ExecuteDeal_Mode0 (ml::execute_moves). A deal must not reach here for a full squad (Pass::flush).
 void execute_deal(ml::World& w, const ml::MlTables& t, const PassDeal& d, std::vector<std::string>& issues) {
-  ml::Player& pl = w.players[d.player];
-  const uint32_t state = pl.w13c & 0xF;
-  // MLTransfer_Player_RemoveFromTeam: the move record's "from" (+0x10) is the transfer offer's seller (a loaned player's owner)
-  if (d.seller != kNoTeam) {
-    ml::Team* s = w.team_of(d.seller);
-    if (!s || !ml::remove_and_repair(w, *s, d.player, t.rating))
-      add_issue(issues, "a deal whose seller's squad does not hold the player (a loaned player): Team_Squad_RemovePlayer finds no entry");
-  }
-  pl.loan_owner = d.seller;
-  pl.f14a &= ~0x6u;  // +0x148 bits 17 / 18
-  pl.team0 = ml::kNoTeamSlot;
-  // MLTransfer_Player_AddToTeam
-  if (d.seller == kNoTeam && state == 3) add_issue(issues, "a state-3 player joins from no club: AddToTeam's user-club rule not ported");
-  if (ml::Team* b = w.team_of(d.buyer)) {
-    ml::add_and_rebuild(w, *b, d.player, t.rating);  // Team_Squad_AddPlayer: appended, then the lineup
-    pl.w13c &= ~0xFu;
-    w.dev[d.player].state = 0;
-    if (!d.loan) {
-      pl.wage = d.wage;
-      pl.contract_year = ml::date_year(d.contract_end);
-      pl.contract_month = ml::date_month(d.contract_end);
-    }
-    if (ml::is_club_team(*b)) pl.team0 = b->handle;
-    pl.w13c |= 0x30u;
-  }
-  ml::phase_after_move(w.dev[d.player]);  // MLTransfer_PhaseAfterMove
-  if (d.loan) {                            // FUN_140F178D0 (move record kind 1)
-    ml::set_loan_flag(pl, true);
-    pl.loan_end = d.loan_end;
-  }
+  ml::execute_moves(w, t.rating, {{d.player, d.seller, d.buyer, d.loan, d.loan_end, d.contract_end, d.wage}}, issues);
 }
 
 class Pass {

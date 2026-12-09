@@ -250,6 +250,49 @@ void contract_expires(World& w, uint32_t player, size_t team, const pes::team::R
   p.loan_end = 0;  // +0x16C = Date_Invalid
 }
 
+namespace {
+void add_issue(std::vector<std::string>& issues, const std::string& s) {
+  if (std::find(issues.begin(), issues.end(), s) == issues.end()) issues.push_back(s);
+}
+}  // namespace
+
+void execute_moves(World& w, const pes::team::RatingTables& rating, const std::vector<Move>& moves, std::vector<std::string>& issues) {
+  // MLTransfer_Player_RemoveFromTeam: the move record's "from" (+0x10) is the transfer offer's seller (a loaned player's owner)
+  for (const Move& m : moves) {
+    Player& pl = w.players[m.player];
+    if (m.from != kNoTeamSlot) {
+      Team* s = w.team_of(m.from);
+      if (!s || !remove_and_repair(w, *s, m.player, rating))
+        add_issue(issues, "a deal whose seller's squad does not hold the player (a loaned player): Team_Squad_RemovePlayer finds no entry");
+    }
+    pl.loan_owner = m.from;
+    pl.f14a &= ~0x6u;  // +0x148 bits 17 / 18
+    pl.team0 = kNoTeamSlot;
+  }
+  // MLTransfer_Player_AddToTeam
+  for (const Move& m : moves) {
+    Player& pl = w.players[m.player];
+    if (m.from == kNoTeamSlot && (pl.w13c & 0xF) == 3) add_issue(issues, "a state-3 player joins from no club: AddToTeam's user-club rule not ported");
+    if (Team* b = w.team_of(m.to)) {
+      add_and_rebuild(w, *b, m.player, rating);  // Team_Squad_AddPlayer: appended, then the lineup
+      pl.w13c &= ~0xFu;
+      w.dev[m.player].state = 0;
+      if (!m.loan) {
+        pl.wage = m.wage;
+        pl.contract_year = date_year(m.contract_end);
+        pl.contract_month = date_month(m.contract_end);
+      }
+      if (is_club_team(*b)) pl.team0 = b->handle;
+      pl.w13c |= 0x30u;
+    }
+    phase_after_move(w.dev[m.player]);  // MLTransfer_PhaseAfterMove
+    if (m.loan) {                       // FUN_140F178D0 (move record kind 1)
+      set_loan_flag(pl, true);
+      pl.loan_end = m.loan_end;
+    }
+  }
+}
+
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
   auto tw = transfer_world(w, t);
   const auto deals = pes::transfer::run_preseason_day(tw, day_index, rng);

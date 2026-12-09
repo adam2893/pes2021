@@ -847,3 +847,17 @@ size_t run_winter_window_day(World& w, const MlTables& t, int january_day, pes::
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
 
 }  // namespace pes::ml
+// One move record of TransferManager_ExecuteDeal_Mode0 (0x140F15770): `from` / `to` are team handles (0xFFFFFFFF: none).
+struct Move {
+  uint32_t player = 0;                  // player index
+  uint32_t from = 0xFFFFFFFFu, to = 0xFFFFFFFFu;
+  bool loan = false;                    // move record kind 1: a loan end and no contract
+  uint32_t loan_end = 0x0000FFFFu;
+  uint32_t contract_end = 0x0000FFFFu;  // the contract's end (none on a loan)
+  int32_t wage = 0;
+};
+// TransferManager_ExecuteDeal_Mode0's moves: every removal (MLTransfer_Player_RemoveFromTeam), then every addition (AddToTeam), each
+// followed by MLTransfer_PhaseAfterMove and the loan terms. Mode 0 checks no squad size: Team_Squad_AddPlayer refuses a 41st player, but
+// slot 0 is still written. The club pass and the user deal (ml/user_commands) share it. Unported branches are reported in `issues`
+// (each text once). The order between several moves of one deal is from the decompile only (probable); one-move deals are unaffected.
+void execute_moves(World& w, const pes::team::RatingTables& rating, const std::vector<Move>& moves, std::vector<std::string>& issues);

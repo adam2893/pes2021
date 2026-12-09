@@ -6479,3 +6479,25 @@ one run, to February 2023). No behaviour change; C27a / c27aoff unchanged. Detai
   465, port 313 / 431 / 481 / 542). Classification: mechanism identified, long-term fidelity unverified (VM queue row 23). The port's
   u21 stock at February 2023 is higher than the game's (about 305 vs 238, one run). Whether the game's pool keeps growing after 2023
   is not known (no capture): no correction is justified on this evidence.
+
+## 2026-12-09 session 104: A7 item 4 path E reads (execution of an agreed user purchase; static only)
+
+Track B (static reading) for Track C path E. IDA decompile of the pinned 1.01.00 exe, one reading; not runtime-observed. Details,
+addresses and the unread list: `private-reference/t7/a7/notes.md` "Session 104"; criteria `docs/a7-path-e-criteria-2026-12-09.md`;
+seeds `db/seeds/a7s104.tsv`.
+- **probable:** the user's accept of an agreed purchase is UserClub_DispatchCommand (0x140EE13C0) case 3: UserClub_AnswerNegotiation for
+  the PlayerContract and the TeamContract (list 0), then SdComponent_PostDeal_B (0x140EF73D0, list 0). The money moves at the answer:
+  UserFinance_CommitAnswer (0x140EFD220) reserves the new wage in the pending signings (Finance_PendingSigning_Add 0x140EF41D0), takes
+  the fee from the transfer budget (Finance_AddTransferBudget, saturating), sets +0x16ECBF8 = -fee (Finance_SetLastFee 0x141569DE0),
+  moves +0x16ECC0C by the headroom change (Finance_AddWageCommitment 0x141565A40) and appends a ledger entry (Finance_LedgerAppend
+  0x141565A90, EditData +0x16EF2D4, 100 x 52 bytes). The player moves when PostDeal_B's message reaches TransferManager_ExecuteDealList:
+  today when the activation date is today, else on that date through TransferManager_RunDueDeals.
+- **probable:** no funds, squad-size or eligibility check on this path (AnswerNegotiation's only gate, UserClubTracker_IsOwnProposal
+  0x140F03280, skips the user's own proposals). A 41st player is not appended by Team_Squad_AddPlayer.
+- **probable:** station activation (ContractStation_DailyActivate) writes no player field for any contract kind; the earlier
+  "activation not executed" shortcut in the port concerns status bookkeeping only.
+- **guess:** +0x16ECBF8 and +0x16ECC0C have no simulation reader (coach comment 0x140B92910, UI 0x140CC19D0); the ledger's readers are
+  two unnamed UI-region functions.
+- **Stage 2b residual (reading):** the automatic renewal acceptance also runs UserFinance_CommitAnswer's kind-0 branch (+0x16ECC0C += old
+  wage - new wage), which the port omits; no gate effect (no simulation reader). To be fixed with path E's shared answer step.
+- User decision: the command layer mirrors the game's dispatcher (criteria section 5).

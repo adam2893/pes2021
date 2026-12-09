@@ -1,0 +1,91 @@
+# A7 item 4, path E: execution of an agreed user purchase (criteria, 2026-12-09, session 104)
+
+Plan: `docs/a7-item4-plan-2026-12-09.md`. Reading: `private-reference/t7/a7/notes.md` "Session 104" (static, IDA, one reading; addresses
+there). Evidence classes are kept apart: **static** (decompile reading), **internal test** (port tests), **runtime** (VM capture).
+Nothing below is runtime-observed yet. Gates C27a / c27aoff must stay SAME (no gate configuration makes a user deal).
+
+## 1. Ordered effects of the game (static, probable unless marked)
+
+The user accepts an agreed purchase (tracker list 0 slot: one PlayerContract and one TeamContract) through the user command dispatcher
+case 3. In order:
+
+1. **Answer, PlayerContract** (UserClub_AnswerNegotiation, list 0): skipped when the round is the user's own proposal (gate). Status 3
+   unless already 4; status date = activation date (D below). **Finance, kind 0:** the new wage is reserved: player not yet at the user
+   club (or on loan) -> pending-signings entry {player, wage} (first free of 34; silently dropped when full) and the wage-commitment
+   field (+0x16ECC0C) += headroom change; player already ours -> commitment += old wage - new wage. Slot updated. No new round (a4 0).
+2. **Answer, TeamContract:** the same status / date. **Finance, kind 1, user buyer:** last-fee field (+0x16ECBF8) = clamp(-fee);
+   transfer budget += clamp(-fee) (saturating at +-99,999,999); each exchange player's wage into the pending signings and commitment;
+   ledger entry {ref, -fee, kind 1 / 2 loan / 8 exchange}. **No funds check:** the budget may go negative.
+3. **PostDeal_B (list 0, date invalid):** every negotiation of the slot: last-round contract status 4 with date D; other negotiations on
+   the same subject: status 2 and slot-closed message 0x10C000E each. D = today; + 1 day when sub_141571A90(today) is false (meaning
+   not read); the next window start when the window is closed. The five-entry list-0 table entry for the subject is cleared. Message
+   0x10C0007 to the station (0x10C0009 in an unread sub-case, see 3.).
+4. **Station relay (PostDeal_C):** keeps the status-4 contracts only; forwards them to the TransferManager.
+5. **ExecuteDealList, mode 0:** any contract dated on or before today -> execute now; else queued and executed by RunDueDeals on its
+   date (daily components step, fifth block).
+6. **ExecuteDeal_Mode0:** all removals (MLTransfer_Player_RemoveFromTeam), then all additions (AddToTeam: state 0, wage and contract
+   end from the PlayerContract, team slot 0; Team_Squad_AddPlayer does not append to a squad of 40, the record still points at the
+   club). Loan history for a loan. Manager message 28 for each move into the user club. 0x10C0015 (deferred) for moves out of, then
+   into, the user club: SdComponent sets status 7 on the player's held contract; the user handlers value the joiner in the squad meter.
+   Development phase reset (PhaseAfterMove); loan terms for a loan.
+7. **Station activation (daily, after the execution):** status 4 with today >= D -> 5; apply by kind writes no player field; status-5
+   or status-7 contracts are unregistered by the apply result or in the same pass.
+
+No squad-size, funds, eligibility or registration check exists on steps 1-7. Any such check is on the offer side (path U, unread) or
+in the UI (not read).
+
+## 2. Port design (reuse; no parallel implementation)
+
+- **Command entry:** a platform-independent `ml::run_user_command(World&, const UserCommand&, ...)` mirroring the game's dispatcher
+  (`sub_140EE13C0`) with its case ids. This stage implements case 3 (accept purchase) and routes case 4 (accept renewal) through the same
+  shared steps; other ids return `Unsupported`. UI, scripted tests and headless runs call the same function. (Decision point, see 5.)
+- **Shared steps** (ml/user_tracker / ml/user_renewal): `answer_negotiation` and `post_deal_b` become functions used by both the
+  automatic renewal acceptance (stage 2b, unchanged results) and the command.
+- **Finance:** `World::finance` gains the two display fields (+0x16ECBF8, +0x16ECC0C) and the ledger (100 x {ref, amount, kind});
+  pending signings reuse `finance.pending`; budget changes reuse the existing clamp. Save version bump (v19) for the new fields.
+- **Execution:** the Mode0 move (remove, add, phase, loan) moves from `scout/club_pass.cpp execute_deal` to one shared function in
+  `ml/player_moves` used by the club pass and the user deal (same code path, gates SAME). User-club handlers reuse
+  `update_meter_after_returns`'s joiner valuation and the leaver handler.
+- **Contract payload:** TeamContract gains seller, buyer, fee, loan date (+0x14) and exchange players; layout to be checked against
+  probe 98's Davies contracts (ids 0x20 / 0x21) before code. Probe 98 logged five payload dwords each (`run98a.log` SCP lines):
+  0x20 (vtable 0x1427EE340) `001fc1e7 000036e7 0001fba9 00052a26 00052a26`, 0x21 (vtable 0x1427F78A0, PlayerContract)
+  `0000014a 0001e159 1f0807e8 000021b2 000049d4` (end 2024-08-31, wage 8,626). The +0x10 dword of 0x20 (338,470) fits the read fee
+  offset; the two contracts' player refs differ (0x20 +4 = 0x36E7 / 0x1FBA9, 0x21 +0 = 0x14A / 0x1E159), so the TeamContract layout
+  (whether +4 is the subject player) is not settled. Check against the decrypted save or the record table before code.
+- Manager messages 28 / 66 and 0x10C000E are reported in `DealsReport` (posting is S1d), as the tracker already does.
+
+## 3. Unsupported (explicit, never substituted)
+
+Commands 5 / 0x11 (sub_140F034D0), 0x12, the 0x10C0009 / ExecuteDeal_B sub-case (v105), user loans' ApplyLoanTerms, the UserAgent
+0x10C0015 handler, refunds on later failure (sub_140EFDA70), the meaning of sub_141571A90. A command reaching one of them returns
+`Unsupported` with no state change.
+
+## 4. Acceptance criteria (fixed before code)
+
+- **E1 (static):** section 1 in notes and seeds (`db/seeds/a7s104.tsv`), with confidences. Done at "probable" for steps 1-7 except the
+  listed unreads.
+- **E2 (internal test, success):** a fixture with an agreed list-0 slot (PlayerContract + TeamContract, user buyer, dated today); the
+  command produces exactly section 1's effects in that order: statuses 3 then 4 then 5 / unregistered on activation; pending signing;
+  budget -fee; +0x16ECBF8 = -fee; ledger entry; seller squad loses, user squad gains the player; record team slot, state 0, wage, contract
+  end; phase reset; squad meter entry; competing negotiation closed (status 2, 0x10C000E reported); manager message 28 reported. A
+  World diff shows no other change. RNG: no draw (none on the path; asserted by generator state equality).
+- **E3 (internal test, boundaries):** (a) D in the future (window closed): no move today, executed by the daily step on D; (b) fee larger
+  than the budget: executed, budget negative (no check, as read); (c) budget saturation at -99,999,999; (d) pending table full (34):
+  entry dropped, rest unchanged; (e) user squad of 40: player removed from the seller, not appended, record points at the user club,
+  issue reported (as read; no substitute); (f) unsupported sub-case: `Unsupported`, no change.
+- **E4 (invalid / repeated):** (a) unknown slot or contract ids: no change; (b) the user's own proposal (gate): no change; (c) the same
+  command again after execution: no second move or charge (contracts no longer status 4 / registered); the expected result is derived
+  from the reading of PostDeal_C (status-4 filter) and stated in the test; (d) a contract with status 2 / 3 (lapsed or refused): the
+  reading gives answer -> 3 then PostDeal_B -> 4, i.e. the game would execute it; the test records that reading and is marked
+  "static, unverified" until E5 or a probe confirms it.
+- **E5 (persistence):** save immediately before the command and after it (before and after the activation day); load and continue:
+  identical World (P98 pattern), including the queued deal of E3(a).
+- **E6 (runtime, VM):** one completed user purchase captured (VM queue row to add): budgets, pending signings, +0x16ECBF8, ledger, contract
+  statuses and dates, squads, record fields, in order; compared with E2. Variants not captured (loans, exchanges, future-dated, full
+  squad) stay "static" in the report.
+- **E7 (gates):** full gates.sh before merge; C27a / c27aoff SAME; the renewal path's results unchanged.
+
+## 5. Decision (user, 2026-12-09, session 104)
+
+Mirror the dispatcher: new `ml/user_commands.{h,cpp}`, `ml::run_user_command(World&, const UserCommand&)` with the game's case ids;
+cases 3 and 4 through shared `answer_negotiation` / `post_deal_b`; other ids `Unsupported` with no state change.

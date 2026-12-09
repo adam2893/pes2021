@@ -90,8 +90,18 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     (pool_detail rows, `game_pd2.txt`); port runs x4_ag / x5_ag (PES_AUDIT_POOL_DETAIL=1 PES_AUDIT_AGENTS=1).
   - (4) **STARTED (session 103): plan `docs/a7-item4-plan-2026-12-09.md`.** Paths E (execution of an agreed user deal), U (user ->
     CPU offers), L (loans / free agents), I (incoming bids, T7-dependent); order E, U, L, I; none runs in the gate configurations
-    (scripted-command tests only). Next: path E reads (E1: the consumer of the station's apply request for a player contract,
-    ComAgent_OnMessage_Deal / RunDealStep / MLTransfer_PostUserMove, user-finance lines) to probable, then fix E1-E6 criteria, then code.
+    (scripted-command tests only). User approved the order E, U, L, I and the item-3 classification (2026-12-09, session 104 start).
+  - (4) path E **reads done (session 104, static, probable; FINDINGS "session 104", notes "Session 104", seeds a7s104)**: the accept is
+    the dispatcher's case 3 (AnswerNegotiation x2 + PostDeal_B list 0); money moves at the answer (UserFinance_CommitAnswer: pending
+    signing, transfer budget -fee, +0x16ECBF8, +0x16ECC0C, ledger); the move is TransferManager Mode0 when the activation date is today,
+    else RunDueDeals on the date; no funds / squad / eligibility check on this path; station activation writes no player field.
+    Criteria fixed: `docs/a7-path-e-criteria-2026-12-09.md` (E1-E7, unsupported list). User decision (session 104): new
+    `ml/user_commands` with `ml::run_user_command` mirroring the game dispatcher (criteria section 5). Pre-code check: TeamContract
+    layout (probe 98 ids 0x20 / 0x21 refs differ). E6 needs a VM capture of a completed purchase (queue row to add with the probe design).
+  - Disk (session 104): Mac data volume was 8.1 GB free; 19 regenerable CMake build dirs in `.claude/worktrees/*` and
+    `private-reference/wt/old` removed (their small text outputs archived in `private-reference/scratch/wt_build_outputs_2026-12-09/`):
+    20 GB free. Not touched (user's other projects): ~/Library/Developer/CoreSimulator (14 GB), XcodeBuildMCP workspaces (9.5 GB),
+    Homebrew cache (3.3 GB). VM C: 13.2 GB free.
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
     refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts; d0ac54e, f5e313c, f0d405e, aec7735, d8ab499 and b60ec1f
     on 2026-12-09: probe 98, c27a refs, freepool ledger / funnel runs, s103f gates; latest b60ec1f). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not

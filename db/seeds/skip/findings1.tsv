@@ -87,7 +87,6 @@
 0x14475d985	draw site in relocated (.impdata) code, Next draws after the user-match weather roll and after ScoutComponent_Step; not read
 0x144aeb2f5	draw site in relocated (.impdata) code at the end of the user-match preparation; not read
 0x144b2ddc0	relocated (.impdata) helper used by ML_UserMatch_Prepare for a per-player threshold; not read
-0x140efd220	caller of Finance_AddTransferBudget, candidate for the monthly transfer-budget rise; not read (2026-11-08)
 0x140efda70	caller of Finance_AddTransferBudget, candidate for the monthly transfer-budget rise; not read (2026-11-08)
 0x1401f987d	end (ret) of Competition_KickoffConfig_StaticInit, cited as its extent
 0x141354020	thunk into relocated protected code (0x1447E9090); treated as a black box, not read or used
@@ -148,3 +147,4 @@
 0x140a4c0f0	shared 'return 1' body (IDA FLIRT-like name charNode::raw_length_5) used as TeamContract's kind getter (main vtable slot 10); too generic to name
 0x140f41750	TeamContract main vtable slot 11 (116 lines, the CopyFrom shape by position); not read
 0x140efab50	ML-cluster writer of contract status 7 (+0xB0 header copy) after a broadcast; only that store read (453 lines), role not read
+0x140cc19d0	UI-region reader of EditData +0x16ECC0C (immediate scan, session 104); body not read, UI stage

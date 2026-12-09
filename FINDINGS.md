@@ -6501,3 +6501,31 @@ seeds `db/seeds/a7s104.tsv`.
 - **Stage 2b residual (reading):** the automatic renewal acceptance also runs UserFinance_CommitAnswer's kind-0 branch (+0x16ECC0C += old
   wage - new wage), which the port omits; no gate effect (no simulation reader). To be fixed with path E's shared answer step.
 - User decision: the command layer mirrors the game's dispatcher (criteria section 5).
+
+## 2026-12-09 session 105: A7 path E pre-code reads and the port (ml/user_commands; static only)
+
+Track B reads plus Track C port. IDA decompile of the pinned 1.01.00 exe, one reading; nothing runtime-observed (E6 queued as VM row 24).
+Notes `private-reference/t7/a7/notes.md` "Session 105"; seeds `db/seeds/a7s105.tsv`, ports `db/seeds/ports/a7pe.tsv`.
+- **Correction (session 104):** the "probe 98 Davies contracts disagree" note paired contract 0x21 with contract 0x24's payload line. Each
+  `SCP` line in `run98a.log` belongs to the `SC` line above it. The TeamContract (0x20) and PlayerContract (0x21) carry the same player
+  ref (index 0x36E7, id 0x1FBA9). **probable** (static plus one dump): TeamContract payload +0 seller (Offer_Seller 0x140B510B0; in
+  `edit98a_d1.bin` team record 487, handle 0x1FC1E7, holds Davies), +4 player ref, +0x10 fee, +0x14 loan date, +0x18 ref vector.
+  The buyer is the base status member's +8 (Offer_Buyer 0x140ADF6C0), next to status +4 and status date +0xC, for every contract kind.
+- **Correction (criterion E3(c)):** Finance_AddTransferBudget (0x141565D90) clamps the amount to +-99,999,999 and adds it as an int32;
+  the budget itself does not saturate at -99,999,999. **probable** (decompile).
+- **probable:** the activation date D is today on a window-end day (Calendar_DayIsWindowEnd 0x141571A90: event 5 or 8), else today + 1
+  (Date_AddDays 0x140B00150 inlined, 28-day February); a closed window moves it to Calendar_NextWindowStart (0x14156F330, decompile
+  identical to 0x14156F080 but for events 3 / 6). So an ordinary window-day purchase pays at once and moves the next day.
+- **probable:** PostDeal_B sends the deal to ExecuteDeal_B (0x10C0009) when a registered loan TeamContract for the same player, buyer
+  and seller exists (ContractList_FindLoanTeamContract 0x140F4C130 via 0x140F592C0; Handle_Differs 0x140EDF620). The port refuses it.
+- **probable:** TransferManager_RunDueDeals (0x140F17160) walks the mode-2 vector, then the mode-0 list, then the mode-1 list; a queued
+  mode-0 deal runs once any live contract's status date is on or before today and is then erased.
+- **probable (partial):** the SdComponent 0x10C0015 handler (0x140EFC120) does more for a joiner than session 104 listed: a held-contract
+  map (add, or old contract status 7 and replace), manager messages 65 and 28 (28 is posted here, not by Mode0), message 54, the 100-entry
+  handle set, a scan of +0x1719B94. The port reports these per deal (not ported).
+- **Port (internal tests only):** `ml::run_user_command` (dispatcher case 3) and `ml::run_due_user_deals`; Mode0's moves shared by the club
+  pass and the user deal (`ml::execute_moves`); the finance writers and the ledger (`World::finance`, save v19). Unsupported before any
+  change: other command ids, loans, exchange players, the user club not the buyer, the 0x10C0009 case. Gates: steps 2-3 SAME on C27a
+  (run s105a); the renewal correction (step 6) is separate (run pending).
+- **Static reading recorded, unverified:** an answer skipped by UserClubTracker_IsOwnProposal does not stop the dispatcher's PostDeal_B;
+  the same accept command repeated on the same day charges and moves again (no guard was read; the UI may prevent it).

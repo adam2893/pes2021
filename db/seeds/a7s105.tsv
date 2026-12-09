@@ -1,0 +1,8 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-09 session 105: A7 path E pre-code reads, IDA native.i64 copy, static only; private-reference/t7/a7/notes.md "Session 105"; docs/a7-path-e-criteria-2026-12-09.md)
+0x141571a90	Calendar_DayIsWindowEnd	probable	no	(date): Calendar_DayHasEvent(5) or (8); PostDeal_B / AnswerNegotiation add one day to the activation date when it is false
+0x140f592c0	ContractStation_FindLoanContract	guess	no	(station, out, filter): wrapper of 0x140F4C130 over the station's contract list at +0x148; out = the match or an empty handle
+0x140f4c130	ContractList_FindLoanTeamContract	probable	no	(begin, end, key): first TeamContract (vtable +0x50 == 1) with a valid loan date (+0x14), the key's status (when non-zero), player ref, Offer_Buyer and Offer_Seller
+0x140edf620	Handle_Differs	probable	no	(a, b): true when the two handles point at different objects (+8 compare)
+0x140f2c340	PlayerContract_GetWage	probable	no	(contract): payload dword +0xC (the agreed wage)
+0x140b00150	Date_AddDays	probable	no	(date, n): adds n days month by month (sub_140B00730 the month length, year roll after month 12)
+0x140b9cc10	ContractHandle_AsTeamContract	guess	no	(out, handle): a typed handle copy through sub_140B19690; the callers then read TeamContract payload fields

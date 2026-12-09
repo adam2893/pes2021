@@ -75,12 +75,15 @@ Commands 5 / 0x11 (sub_140F034D0), 0x12, the 0x10C0009 / ExecuteDeal_B sub-case 
   end; phase reset; squad meter entry; competing negotiation closed (status 2, 0x10C000E reported); manager message 28 reported. A
   World diff shows no other change. RNG: no draw (none on the path; asserted by generator state equality).
 - **E3 (internal test, boundaries):** (a) D in the future (window closed): no move today, executed by the daily step on D; (b) fee larger
-  than the budget: executed, budget negative (no check, as read); (c) budget saturation at -99,999,999; (d) pending table full (34):
+  than the budget: executed, budget negative (no check, as read); (c) the fee amount clamped to +-99,999,999 (session 105: the budget itself is an int32 sum and
+  does not saturate there; corrected from "budget saturation"); (d) pending table full (34):
   entry dropped, rest unchanged; (e) user squad of 40: player removed from the seller, not appended, record points at the user club,
   issue reported (as read; no substitute); (f) unsupported sub-case: `Unsupported`, no change.
-- **E4 (invalid / repeated):** (a) unknown slot or contract ids: no change; (b) the user's own proposal (gate): no change; (c) the same
-  command again after execution: no second move or charge (contracts no longer status 4 / registered); the expected result is derived
-  from the reading of PostDeal_C (status-4 filter) and stated in the test; (d) a contract with status 2 / 3 (lapsed or refused): the
+- **E4 (invalid / repeated):** (a) unknown slot or contract ids: no change; (b) the user's own proposal (gate): that answer is skipped, but the dispatcher still runs PostDeal_B, so the deal executes without
+  that answer's finance step (session 105 reading of case 3; corrected from "no change"); (c) the same
+  command again after execution: the reading gives no guard (answer -> status 3 unless 4, PostDeal_B -> 4, PostDeal_C keeps it), so
+  a same-day repeat charges and moves again; recorded as "static, unverified" (the UI may prevent it; session 105, corrected from
+  "no second move"); (d) a contract with status 2 / 3 (lapsed or refused): the
   reading gives answer -> 3 then PostDeal_B -> 4, i.e. the game would execute it; the test records that reading and is marked
   "static, unverified" until E5 or a probe confirms it.
 - **E5 (persistence):** save immediately before the command and after it (before and after the activation day); load and continue:
@@ -94,3 +97,10 @@ Commands 5 / 0x11 (sub_140F034D0), 0x12, the 0x10C0009 / ExecuteDeal_B sub-case 
 
 Mirror the dispatcher: new `ml/user_commands.{h,cpp}`, `ml::run_user_command(World&, const UserCommand&)` with the game's case ids;
 cases 3 and 4 through shared `answer_negotiation` / `post_deal_b`; other ids `Unsupported` with no state change.
+
+## 6. Session 105 status
+
+Implemented on branch `a7-path-e`: step 2 (74bc50f, Mode0 moves shared), step 3 (1693a61, finance writers, ledger, save v19), step 4
+(0fdeb2d, `ml/user_commands`), step 6 (fb98d06, the renewal answer's finance step). Tests: `user_finance_unit`, `user_commands_unit`
+(E2-E5), `user_renewal_unit` U5. Reading additions (activation date rule, the v105 condition, RunDueDeals order, the 0x10C0015 join
+handler) are in FINDINGS "session 105". E6 is VM queue row 24 (probe 99, designed, not staged).

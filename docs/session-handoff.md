@@ -96,8 +96,15 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     signing, transfer budget -fee, +0x16ECBF8, +0x16ECC0C, ledger); the move is TransferManager Mode0 when the activation date is today,
     else RunDueDeals on the date; no funds / squad / eligibility check on this path; station activation writes no player field.
     Criteria fixed: `docs/a7-path-e-criteria-2026-12-09.md` (E1-E7, unsupported list). User decision (session 104): new
-    `ml/user_commands` with `ml::run_user_command` mirroring the game dispatcher (criteria section 5). Pre-code check: TeamContract
-    layout (probe 98 ids 0x20 / 0x21 refs differ). E6 needs a VM capture of a completed purchase (queue row to add with the probe design).
+    `ml/user_commands` with `ml::run_user_command` mirroring the game dispatcher (criteria section 5).
+    **Session 105: implemented on branch `a7-path-e` (not merged)**: 74bc50f step 2 (Mode0 moves as `ml::execute_moves`, shared with the
+    club pass), 1693a61 step 3 (finance writers, ledger, save v19; TeamContract layout settled: session 104 mis-paired probe 98 lines),
+    0fdeb2d step 4 (`ml/user_commands`: case 3, queue, `run_due_user_deals` in run_day), fb98d06 step 6 (renewal answer's
+    CommitAnswer kind 0: `wage_commit` += old - new; separate correction). Gates: s105a (steps 2-3) SAME on C27a (ctest 137 passed, 2
+    skipped in the worktree: no sqlite db there); s105b (step 4) and the step-6 run pending. Step 6 is expected to add the
+    `user_deal_terms` and `user_ledger` STATE components to the renewal runs: a baseline decision for the user, report it isolated.
+    The new finance fields are not loaded from the dump (loading them changes the reference hashes; deferred, a separate decision).
+    E6 = VM queue row 24 (probe 99 designed, not staged). Reading additions and corrections: FINDINGS "session 105".
   - Disk (session 104): Mac data volume was 8.1 GB free; 19 regenerable CMake build dirs in `.claude/worktrees/*` and
     `private-reference/wt/old` removed (their small text outputs archived in `private-reference/scratch/wt_build_outputs_2026-12-09/`):
     20 GB free. Not touched (user's other projects): ~/Library/Developer/CoreSimulator (14 GB), XcodeBuildMCP workspaces (9.5 GB),

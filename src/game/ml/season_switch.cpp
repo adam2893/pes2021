@@ -214,6 +214,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   if (agent_transfers) {
     const auto a = pes::scout::run_agents_day(w, t, rng, w.date);
     rep.deals = a.deals.size();
+    rep.agent_plans = a.plans;
     for (const std::string& i : a.issues) if (std::find(rep.agent_issues.begin(), rep.agent_issues.end(), i) == rep.agent_issues.end()) rep.agent_issues.push_back(i);
     return rep;
   }

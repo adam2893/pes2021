@@ -25,6 +25,11 @@ Rows profile(const World& w, const MlTables& t);
 // percentiles per age band, the clubs' team ratings (p10 / p50 / p90) and how many pool records rate at least a given club percentile
 // minus 3 (the search's average window is +-3 around the club's plan average; the team rating is a proxy for it, guess).
 Rows pool_detail(const World& w, const MlTables& t);
+// The CPU search index (World::agents.index) as the free pool sees it (A7 item 3, diagnostic): per pool band (u21 / 21p) and state,
+// records with no entry, with an entry whose flags are 0 (dropped by Refresh or handed out), and with a live entry whose bucket (the
+// 0xD rating at the last rebuild) differs from today's 0xD rating by more than 3 (a record reset after the rebuild). Empty when the
+// index is not built.
+Rows index_detail(const World& w, const MlTables& t);
 void print(const std::string& label, const Rows& rows, bool one_line = false);
 double get(const Rows& rows, const std::string& key, double missing = 0);
 

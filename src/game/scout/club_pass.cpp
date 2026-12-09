@@ -114,6 +114,7 @@ class Pass {
     // Both offers are made before either is checked; either refusal cancels both.
     const bool refused_t = transfer && check(p, buyer, true, d.fee) != 0;
     const bool refused_c = contract && check(p, buyer, false, 0) != 0;
+    rep_.plans.push_back({buyer, p, seller, today_, e.process, uint8_t(plan_kind), uint8_t(refused_t || refused_c), uint8_t(w_.players[p].age), uint8_t(state)});
     if (refused_t || refused_c) return;
     rep_.deals.push_back(d);
   }
@@ -428,16 +429,19 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
     Searcher(w, t, rng).rebuild_index();
     ClubPassReport c = run_daily_club_pass(w, t, rng);
     rep.planned += c.planned;
+    rep.plans = std::move(c.plans);
     rep.deals = std::move(c.deals);
     for (const std::string& s : c.issues) add_issue(rep.issues, s);
   }
   ClubPassReport l = run_layer_pass(w, t, rng, w.agents.layers, w.agents.difficulty, {});  // the club pass marked its players in the index
   rep.planned += l.planned;
+  rep.plans.insert(rep.plans.end(), l.plans.begin(), l.plans.end());
   rep.deals.insert(rep.deals.end(), l.deals.begin(), l.deals.end());
   for (const std::string& s : l.issues) add_issue(rep.issues, s);
   ClubPassReport f = flush_deals(w, t, rep.deals);
   rep.deals = std::move(f.deals);
   rep.refused = f.refused;
+  for (const PassDeal& d : rep.deals) rep.plans.push_back({d.buyer, d.player, d.seller, date, 0, uint8_t(d.plan_kind), 2, uint8_t(w.players[d.player].age), 0xFF});
   for (const std::string& s : f.issues) add_issue(rep.issues, s);
   w.date = saved_date;
   w.day = saved_day;

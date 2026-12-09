@@ -6442,3 +6442,33 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   and id 0 live or first on the free list across a career save (70b2b26). Caller check: every contract-id sentinel test in src/game
   uses kNoContract (0xFFFF); none treats id 0 as invalid (confirmed by grep of src/game, src/engine). Merged as a095846; post-merge
   gates s103m vs c27 and s103moff vs c27off byte-identical to the pre-merge runs (only the idle user_station hash differs).
+
+## 2026-12-09 (session 103, A7 item 3): club-less under-21 accumulation with the CPU agents, recruitment funnel (Track C; diagnostics only)
+
+Evidence classes kept apart: reconstruction-only (port audits, agents on = T7, disabled by default), vanilla runtime (game dumps,
+one run, to February 2023). No behaviour change; C27a / c27aoff unchanged. Details: `private-reference/t7/a7/freepool/notes.md`.
+- **Instrumentation (diagnostic, neutral):** `DayReport::agent_plans` / `SwitchReport::agent_plans` (every agent PlanTransfer call
+  and executed deal: club, player, seller, process, plan kind, outcome, age, state), `transfer_metrics::pool_detail` and
+  `index_detail`; the audit aggregates them only with `PES_AUDIT_POOL_DETAIL=1`. A plain run equals c27a in metrics and state
+  (confirmed); detail runs minus the new keys equal the earlier runs (confirmed).
+- **Free-signing measures reconciled (confirmed by reading):** `tm.free_signing` = records club-less on 30 June and at a club on
+  1 October, regens excluded; `tw` = from 1 July after the switch; A3's "free" = daily agent deal events, 18-26 July 2022, regens
+  included. They are different quantities, not a contradiction.
+- **Ledger (reconstruction-only):** agents on, u21 entries about 400 a season (summer and winter regens, in-place resets) against
+  exits falling 290 -> 177; agents off balanced. Pool totals balance every season (self-check).
+- **Index:** accumulating club-less u21 records are live in the CPU search index in their correct bucket (Feb 2024: 707 of 765);
+  stale entries 40-80, not growing. Not the cause (measured).
+- **Offers:** for club-less players planned deals are executed (refusals only on state-4 records). The loss is before planning.
+- **Search processes:** club-less u18 are planned almost only by processes 9 and 12. Process 12 =
+  `PlayerSearch_Quota_NoYoungTalent` (0x140FB3030, probable): active only while the club's plan holds no entry with flag 0x20
+  (age < 20, rating > 0x40); its criteria `PlayerSearch_Criteria_FormationYoungHigh` (0x140FB1E10, probable) ask for age 15-19.
+  Port, process 12 planned u18 events 112 / 137 / 21 / 10 (2021-2024).
+- **Gate saturation, game vs port (vanilla dumps; player_rating as a proxy for the plan's slot rating, guess-level proxy):** clubs
+  (of 555) holding such a player, game 240 (30 Jun 2021) / 277 (1 Aug 2021) / 296 (Feb 2022) / 423 (Sep 2022) / 465 (Feb 2023);
+  port 307 (Oct 2021) / 313 (Feb 2022) / 431 (Oct 2022) / 481 (Feb 2023) / 542 (Feb 2024) / 547 (Oct 2024).
+  Game January 2023 (probe 51): 70 of 72 free signings under 18, 0 of 129 club-less 18-22s signed; the game's club-less 17/18
+  stock was already rising by February 2023 (117 / 78).
+- **Mechanism (probable for the port; consistent with the game to February 2023):** process 12 closes itself as clubs acquire a
+  young player rated over 0x40; regens not signed before 18 drop out of every search's age window and stay club-less. The port's
+  u21 stock at February 2023 is higher than the game's (about 305 vs 238, one run). Whether the game's pool keeps growing after 2023
+  is not known (no capture): no correction is justified on this evidence.

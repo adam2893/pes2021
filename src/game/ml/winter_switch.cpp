@@ -109,8 +109,10 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
 }  // namespace detail
 
 // The CPU agents' day (MlOptions::agent_transfers): returns its deals, appends its issues.
-static size_t run_agents(World& w, const MlTables& t, Xorshift128& rng, uint32_t date, std::vector<std::string>& issues) {
+static size_t run_agents(World& w, const MlTables& t, Xorshift128& rng, uint32_t date, std::vector<std::string>& issues,
+                         std::vector<AgentPlanEntry>* plans) {
   const auto a = pes::scout::run_agents_day(w, t, rng, date);
+  if (plans) plans->insert(plans->end(), a.plans.begin(), a.plans.end());
   for (const std::string& s : a.issues) if (std::find(issues.begin(), issues.end(), s) == issues.end()) issues.push_back(s);
   return a.deals.size();
 }
@@ -144,7 +146,7 @@ static size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng, s
 }
 
 size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues,
-                         std::vector<std::string>* unsupported) {
+                         std::vector<std::string>* unsupported, std::vector<AgentPlanEntry>* agent_plans) {
   const size_t n = w.players.size();
   auto is_club = [](const Team& tm) { return is_club_team(tm); };
   std::vector<int32_t> club_of(n, -1);
@@ -197,7 +199,7 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
   // 4. Moves. With agent_issues: the CPU agents' 1 January work (after the renewals, as in ComAgent_DailyWork), then Retirement_YouthPath
   // (probe 51: the step's 462 deals are 27 agent deals, then the 435 placements in record order).
   if (agent_issues) {
-    const size_t deals = run_agents(w, t, rng, make_date(new_year, 1, 1), *agent_issues);
+    const size_t deals = run_agents(w, t, rng, make_date(new_year, 1, 1), *agent_issues, agent_plans);
     winter_youth_path(w, t, rng, unsupported);
     return deals;
   }
@@ -318,9 +320,10 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
   return reset;
 }
 
-size_t run_winter_window_day(World& w, const MlTables& t, int january_day, Xorshift128& rng, std::vector<std::string>* agent_issues) {
+size_t run_winter_window_day(World& w, const MlTables& t, int january_day, Xorshift128& rng, std::vector<std::string>* agent_issues,
+                             std::vector<AgentPlanEntry>* agent_plans) {
   if (january_day == 2 && !agent_issues) winter_retirements(w, t, rng);  // with the agents the 1 January step resets them (winter_youth_path)
-  if (agent_issues) return run_agents(w, t, rng, make_date(int(w.date & 0xFFFF), 1, january_day), *agent_issues);
+  if (agent_issues) return run_agents(w, t, rng, make_date(int(w.date & 0xFFFF), 1, january_day), *agent_issues, agent_plans);
   auto tw = transfer_world(w, t);
   if (tw.clubs.size() < 2) return 0;
   const auto deals = pes::transfer::run_winter_window_day(tw, january_day, rng);

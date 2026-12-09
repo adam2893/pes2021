@@ -55,6 +55,7 @@ int main(int argc, char** argv) {
     const std::string label = parts[0];
     World prev = load(parts[1]);
     transfer_metrics::print(label + ".start", transfer_metrics::profile(prev, tab));
+    transfer_metrics::print(label + ".start.pd", transfer_metrics::pool_detail(prev, tab));
     for (size_t k = 2; k < parts.size(); ++k) {
       World cur = load(parts[k]);
       const bool last = k + 1 == parts.size();
@@ -62,6 +63,7 @@ int main(int argc, char** argv) {
       if (last) {
         if (!daily) transfer_metrics::print(label, transfer_metrics::moves(prev, cur, tab));
         transfer_metrics::print(label + ".end", transfer_metrics::profile(cur, tab));
+        transfer_metrics::print(label + ".end.pd", transfer_metrics::pool_detail(cur, tab));
       }
       prev = std::move(cur);
     }

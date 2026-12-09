@@ -38,6 +38,7 @@ struct ClubPassReport {
   std::vector<PassDeal> deals;          // accepted, in queue order (the order they are executed in); after a flush, the executed ones
   size_t planned = 0;                   // PlanTransfer calls
   size_t refused = 0;                   // deals the flush's re-check refused (not executed)
+  std::vector<ml::AgentPlanEntry> plans;  // diagnostic: every PlanTransfer call (outcome 0 queued / 1 refused)
   std::vector<std::string> issues;      // unread branches met; the World is not trustworthy when non-empty
 };
 
@@ -86,6 +87,7 @@ struct AgentDayReport {
   size_t planned = 0;              // PlanTransfer calls (club pass and layers)
   std::vector<PassDeal> deals;     // executed, in queue order
   size_t refused = 0;              // planned deals the flush's re-check refused
+  std::vector<ml::AgentPlanEntry> plans;  // diagnostic: PlanTransfer calls (outcome 0 / 1), then the executed deals (outcome 2)
   std::vector<std::string> issues;
 };
 

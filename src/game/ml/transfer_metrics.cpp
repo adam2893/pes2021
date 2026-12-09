@@ -254,9 +254,51 @@ Rows pool_detail(const World& w, const MlTables& t) {
   for (const auto& [k, c] : n) out.push_back({k, double(c)});
   for (const auto& [band, rs] : rating)
     for (double q : {0.1, 0.5, 0.9}) out.push_back({band + ".rating_p" + std::to_string(int(q * 100)), pct(rs, q)});
+  size_t clubs = 0, clubs_young_above = 0, young_above = 0;  // the search plan's kYoungAbove: age < 20 and rating > 0x40 (process 12's gate)
+  for (const Team& tm : w.teams) {
+    if (!is_club_team(tm) || tm.roster.empty()) continue;
+    ++clubs;
+    size_t n = 0;
+    for (uint32_t idx : tm.roster)
+      if (idx < w.players.size() && idx < w.dev.size() && w.players[idx].age < 20 && rating_of(w, idx, t) > 0x40) ++n;
+    clubs_young_above += n != 0;
+    young_above += n;
+  }
+  out.push_back({"clubs", double(clubs)});
+  out.push_back({"clubs_with_young_above", double(clubs_young_above)});
+  out.push_back({"club_young_above_players", double(young_above)});
   out.push_back({"club_rating_p10", double(c10)});
   out.push_back({"club_rating_p50", double(c50)});
   out.push_back({"club_rating_p90", double(c90)});
+  return out;
+}
+
+Rows index_detail(const World& w, const MlTables& t) {
+  Rows out;
+  if (!w.agents.index.built) return out;
+  const View v = view(w, t);
+  std::vector<int> bucket(w.players.size(), -1);
+  std::vector<uint32_t> flags(w.players.size(), 0);
+  for (size_t b = 0; b < w.agents.index.buckets.size(); ++b)
+    for (const SearchIndexEntry& e : w.agents.index.buckets[b])
+      if (e.player < bucket.size()) { bucket[e.player] = int(b); flags[e.player] = e.flags; }
+  std::map<std::string, size_t> n;
+  for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
+    if (!w.dev[i].present || v.club_of[i] >= 0) continue;
+    const Player& p = w.players[i];
+    const int state = int(p.w13c & 0xF);
+    if (state == 3) continue;
+    const std::string k = std::string(p.age < 21 ? "u21" : "21p") + ".state_" + std::to_string(state);
+    std::array<int32_t, pes::team::kGetters> g;
+    std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
+    const int r = (pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF) - 0x28;
+    ++n[k + ".n"];
+    if (bucket[i] < 0) ++n[k + ".no_entry"];
+    else if (flags[i] == 0) ++n[k + ".flags0"];
+    else if (bucket[i] > r + 3 || bucket[i] < r - 3) ++n[k + (bucket[i] > r ? ".stale_high" : ".stale_low")];
+    else ++n[k + ".live"];
+  }
+  for (const auto& [k, c] : n) out.push_back({k, double(c)});
   return out;
 }
 

@@ -116,11 +116,31 @@ struct Ledger {
 };
 // Everything one run_audit call owns that outlives a function: reset on entry (`S = {}`), so the audit can run more than once per process
 // (save/load continuation, repeated careers). A member added here is reset with the rest.
+static void fold_plans(const std::vector<AgentPlanEntry>& v, std::map<std::string, size_t>& fn, std::map<std::string, std::set<uint32_t>>& fnu) {
+  for (const AgentPlanEntry& e : v) {
+    if (e.seller != kInv) continue;
+    const int m = int(e.date >> 16 & 0xFF), d = int(e.date >> 24);
+    const std::string win = m == 1 ? "jan" : m == 7 && d == 1 ? "jul1" : "summer";
+    const std::string band = e.age < 18 ? "u18" : e.age < 21 ? "18_20" : "21p";
+    const char* what = e.outcome == 0 ? "planned" : e.outcome == 1 ? "refused" : "executed";
+    const std::string st = e.state == 0xFF ? "any" : "s" + std::to_string(e.state);
+    if (e.outcome != 2) { ++fn[win + "." + band + "." + st + ".planned_all"]; fnu[win + "." + band + ".planned"].insert(e.player); }
+    ++fn[win + "." + band + "." + st + "." + what];
+    if (e.outcome == 2) fnu[win + "." + band + ".executed"].insert(e.player);
+    if (e.outcome != 2) ++fn["kind." + std::to_string(e.plan_kind) + ".p" + std::to_string(e.process) + "." + band];
+  }
+}
 struct AuditRunState {
   std::string overdue_note;
   uint32_t user_handle = 0xFFFFFFFFu;  // the dump's user club (the audit may have flagged it as a CPU club)
   std::map<std::string, std::string> metrics;  // machine-readable metrics, see mput
   Ledger ledger;
+  // A7 item 3 recruitment funnel (PES_AUDIT_POOL_DETAIL=1 only): the agents' PlanTransfer calls and executed deals whose player had no club
+  // when planned (seller none), keys fn.<window>.<age band>.<state>.<planned|refused|executed> as events, fnu.* as unique players per season;
+  // fn.kind.<plan_kind>.p<process>.<age band>: planned events by plan kind and search process. Window: jan (1 January and 2-31 January),
+  // jul1 (the switch day), summer (2 July - 31 August).
+  std::map<std::string, size_t> fn;
+  std::map<std::string, std::set<uint32_t>> fnu;
   std::map<std::string, std::string> hard_breaks;  // invariant -> first date it was broken (run mode only)
   bool run_mode = false;  // set once the run starts: list mode (the game's own dumps) does not record hard breaks
   std::map<int, std::vector<uint32_t>> prev_lists;  // entrant lists at the previous season end
@@ -924,6 +944,9 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     S.ledger.n.clear();
     for (const auto& kv : S.ledger.x) mput(sp + ".led.x." + kv.first, kv.second);
     S.ledger.x.clear();
+    for (const auto& kv : S.fn) mput(sp + ".fn." + kv.first, kv.second);
+    for (const auto& kv : S.fnu) mput(sp + ".fnu." + kv.first, kv.second.size());
+    S.fn.clear(); S.fnu.clear();
     emit_inv(sp, c);
     state_out(sp, w, rng);
     print_inv("season end", c);
@@ -1022,6 +1045,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         std::printf("[switch %d] retired %zu, renewed %zu, loans returned %zu, regens placed %zu, left as free %zu, developed %zu, deals %zu, youth picks %zu\n",
                     year, sw.retired, sw.renewed, sw.loans_returned, sw.regens_placed, sw.left_ids.size(), sw.developed, sw.deals, sw.youth_picks);
         note_issues(sw.agent_issues);
+        if (S.ledger.detail) fold_plans(sw.agent_plans, S.fn, S.fnu);
         for (const std::string& s : sw.unsupported) unsupported.push_back(s);
         const std::string bp = "S" + std::to_string(year);
         mput(bp + ".switch.retired", sw.retired); mput(bp + ".switch.renewed", sw.renewed); mput(bp + ".switch.loans_returned", sw.loans_returned);
@@ -1192,6 +1216,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
       case RunStage::AfterStep: {
         preseason_deals += e.preseason_deals;
         if (e.day) note_issues(e.day->agent_issues);
+        if (e.day && S.ledger.detail) fold_plans(e.day->agent_plans, S.fn, S.fnu);
         if (e.day) for (const std::string& s : e.day->unsupported) unsupported.push_back(s);
         if (e.day) scout_steps += e.day->scout_steps;
         S.ledger.step(w);
@@ -1217,6 +1242,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           if (have_end) emit_rows(op + ".tw", pes::ml::transfer_metrics::moves(start_world, w, tab));  // 1 July (after the switch) to 1 October
           emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab));
           if (S.ledger.detail) emit_rows(op + ".pd", pes::ml::transfer_metrics::pool_detail(w, tab));
+          if (S.ledger.detail) emit_rows(op + ".ix", pes::ml::transfer_metrics::index_detail(w, tab));
           mput(op + ".preseason_deals_driver", preseason_deals);
           if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));
           std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 August)\n", preseason_deals);
@@ -1257,6 +1283,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           if (have_dec) emit_rows(fp + ".tm", pes::ml::transfer_metrics::moves(dec_world, w, tab));
           emit_rows(fp + ".tp", pes::ml::transfer_metrics::profile(w, tab));
           if (S.ledger.detail) emit_rows(fp + ".pd", pes::ml::transfer_metrics::pool_detail(w, tab));
+          if (S.ledger.detail) emit_rows(fp + ".ix", pes::ml::transfer_metrics::index_detail(w, tab));
           if (have_dec) print_moves("winter window (20 December to 5 February)", moves(dec, feb));
           const Inv c = check(w, tab, active);
           emit_inv(fp, c);

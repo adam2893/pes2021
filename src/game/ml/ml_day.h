@@ -614,6 +614,14 @@ struct BlockReport {
   std::vector<uint32_t> bounds;  // the bounds drawn, Next as 0 (what tests compare with a log)
 };
 
+// One CPU-agent PlanTransfer call or executed deal (diagnostic, A7 item 3; filled on every agents' day, read by the audit only).
+// outcome: 0 queued, 1 refused at planning (ComAgent_Offer_Check before the queue), 2 executed (the flush's surviving deal).
+struct AgentPlanEntry {
+  uint32_t club = 0xFFFFFFFFu, player = 0, seller = 0xFFFFFFFFu, date = 0;
+  uint8_t process = 0, plan_kind = 0, outcome = 0;
+  uint8_t age = 0, state = 0xFF;  // the player's age and +0x13C state when planned (0xFF on executed entries)
+};
+
 struct DayReport {
   int day_before = 0, day_after = 0, days_passed = 0;
   uint32_t date_before = 0, date_after = 0;
@@ -625,6 +633,7 @@ struct DayReport {
   size_t scout_steps = 0;                // MlOptions::scout_day: ScoutComponent_Step calls
   size_t agent_deals = 0;                // MlOptions::agent_transfers: the agents' deals executed in the step (1 January and window days)
   std::vector<std::string> agent_issues; // their unported branches met
+  std::vector<AgentPlanEntry> agent_plans;  // diagnostic: the agents' PlanTransfer calls and executed deals of the step (all paths but 1 July)
   DealsReport deals;                     // A7 stage 1: messages and requests the tracker and station steps would hand on (nothing is posted)
   std::vector<std::string> unsupported;  // other unported game branches met in the step, each naming the substitute used
   size_t dev_stepped = 0;
@@ -781,7 +790,8 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
 // retirement set (+0x13C bit 26 flags), small state changes (morale, bits 4/5). Behaviour models: development (each
 // ability draws), regen club and contract, renewals of CPU clubs, the other switch-day deals (transfer_model.h).
 // fidelity: approximate (development.h, transfer_model.h); the draws are not the game's.
-struct SwitchReport { size_t developed = 0, retired = 0, deals = 0, renewed = 0, loans_returned = 0, regens_placed = 0, youth_picks = 0; std::vector<uint32_t> retired_ids;
+struct SwitchReport { std::vector<AgentPlanEntry> agent_plans;  // diagnostic: the 1 July agents' day (as DayReport::agent_plans)
+                    size_t developed = 0, retired = 0, deals = 0, renewed = 0, loans_returned = 0, regens_placed = 0, youth_picks = 0; std::vector<uint32_t> retired_ids;
                     std::vector<uint32_t> left_ids;     // flagged club players that left as free state-4 records instead of being replaced
                     std::vector<uint8_t> on_loan_before;  // +0x14A bit 0 before the loan returns (the post-build part's morale rule)
                     std::vector<std::pair<uint32_t, int32_t>> departed;  // switch-day departures: record, club (team index) before it
@@ -833,7 +843,7 @@ std::vector<int> file_split_stage(World& w, const MlTables& t, const std::map<in
 // agent_issues non-null (MlOptions::agent_transfers): the CPU agents' day (scout::run_agents_day) instead of the model's deals; the
 // winter leavers' reset of 2 January runs either way. Returns the deals executed.
 size_t run_winter_window_day(World& w, const MlTables& t, int january_day, pes::competition::Xorshift128& rng,
-                             std::vector<std::string>* agent_issues = nullptr);
+                             std::vector<std::string>* agent_issues = nullptr, std::vector<AgentPlanEntry>* agent_plans = nullptr);
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
 
 }  // namespace pes::ml

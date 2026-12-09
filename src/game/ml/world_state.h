@@ -34,8 +34,9 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
-static_assert(sizeof(pes::ml::World) == 10624, "World changed: serialise the new field in snapshot() and update this size");
-static_assert(sizeof(pes::ml::World::Finance) == 192, "Finance changed: serialise the new field in put(Finance) and update this size");
+// A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
+static_assert(sizeof(pes::ml::World) == 10656, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
 static_assert(sizeof(pes::ml::World::RegWords) == 40, "RegWords changed: serialise the new field and update this size");
@@ -256,6 +257,14 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       for (const auto& [p, st] : W.deals.entry_state) { w.i(p); w.i(st); }
       w.i(W.renewal_gate_word); w.i(W.renewal_gate_byte); w.i(W.renewal_setting);
     }
+  }
+  // A7 path E: the finance display fields and the ledger. Present only once any is set (no gate run makes a user deal, and they are not
+  // loaded from the dump yet), so the existing components and the "all" hash of a run without user deals are unchanged.
+  if (const auto& f = W.finance; f.last_fee || f.wage_commit || !f.ledger.empty()) {
+    Writer& w = comp("user_ledger");
+    w.i(f.last_fee); w.i(f.wage_commit);
+    w.i(int64_t(f.ledger.size()));
+    for (const auto& e : f.ledger) { w.i(e.ref); w.i(e.amount); w.i(e.kind); }
   }
   std::vector<std::pair<std::string, std::string>> out;
   std::string all;

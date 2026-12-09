@@ -272,6 +272,15 @@ struct World {
     // not the squad wage of a listed player. ref: low 16 bits = player record index, high dword = player id (0 = empty).
     struct Pending { uint64_t ref = 0xFFFF; int32_t amount = 0; };
     std::vector<Pending> pending;
+    // A7 path E (UserFinance_CommitAnswer, session 104/105; probable, static). Two display fields and the transfer ledger. Read only by
+    // the coach comment and UI code found so far. Not loaded from the dump yet: loading them would change the state hashes of the gate
+    // references (docs/a7-path-e-criteria-2026-12-09.md), so a loaded career starts them empty; upgrade with that baseline decision.
+    int32_t last_fee = 0;     // +0x16ECBF8: Finance_SetLastFee (clamp of the last fee, negative for a purchase)
+    int32_t wage_commit = 0;  // +0x16ECC0C: Finance_AddWageCommitment (saturating sum of wage changes)
+    // Ledger (EditData +0x16EF2D4, 100 x 52 bytes). Only ref (+0), amount (+0x20) and kind (+0x24) are written; the other bytes are not
+    // modelled. An entry with player id 0 is free. Held in slot order; slots past the vector's end are free.
+    struct LedgerEntry { uint64_t ref = 0xFFFF; int32_t amount = 0; int32_t kind = 0; };
+    std::vector<LedgerEntry> ledger;
   } finance;
   // The user player table (EditData +0x1676324 + 0x493EC, 82 entries of 0x170 bytes, slot order): the user club's training entries.
   // MLUser_TrainingTable_Allocate / _FillEntry (0x141530880, 0x144AE00F0) add players; UserPlayerTable_Find (0x140AC6840) looks them up
@@ -736,6 +745,20 @@ void step_end_finance(World& w);
 // Finance_WageHeadroom (0x141567EF0): the wage budget minus the wages of the user club's players (at the club and not on loan, or out on
 // loan from it), a player with a non-zero pending amount counted by that amount instead, plus pending signings not yet at the club.
 int32_t wage_headroom(const World& w);
+// The finance writers UserFinance_CommitAnswer uses (session 104/105; probable, static). Each acts on World::finance as it is.
+// Finance_PendingSigning_Add (0x140EF41D0): {ref, wage} into the first free of the 34 pending entries (no duplicate check); false and no
+// change when all 34 are taken.
+bool pending_signing_add(World& w, uint64_t ref, int32_t wage);
+// Finance_AddTransferBudget (0x141565D90): the amount clamped to +-99999999, then added (an int32 sum; the budget itself is not clamped).
+void add_transfer_budget(World& w, int32_t amount);
+// Finance_SetLastFee (0x141569DE0): last_fee = clamp(fee).
+void set_last_fee(World& w, int32_t fee);
+// Finance_AddWageCommitment (0x141565A40): wage_commit = clamp(wage_commit + delta), +-99999999.
+void add_wage_commitment(World& w, int32_t delta);
+// Finance_LedgerAppend (0x141565A90): only when the buyer or the seller is the user club. Amount = fee, negated when the user club is the
+// buyer. Kind: 8 when `exchange`, else 2 for a loan (kind argument 2), else 5 when the user club is the seller, else `kind`. The first free
+// entry of 100 takes it; false and no change when there is none or the user club is neither side.
+bool ledger_append(World& w, uint64_t ref, uint32_t seller, uint32_t buyer, int32_t fee, int32_t kind, bool exchange);
 
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.
@@ -827,6 +850,20 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
 // the reset of a UI-selected player ref (+0x84 of FUN_140E98C40). The manager's-club branch (MLTransfer_PostUserMove) drops the
 // player's squad-meter entry. `issue` is kept for unported branches.
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
+// One move record of TransferManager_ExecuteDeal_Mode0 (0x140F15770): `from` / `to` are team handles (0xFFFFFFFF: none).
+struct Move {
+  uint32_t player = 0;                  // player index
+  uint32_t from = 0xFFFFFFFFu, to = 0xFFFFFFFFu;
+  bool loan = false;                    // move record kind 1: a loan end and no contract
+  uint32_t loan_end = 0x0000FFFFu;
+  uint32_t contract_end = 0x0000FFFFu;  // the contract's end (none on a loan)
+  int32_t wage = 0;
+};
+// TransferManager_ExecuteDeal_Mode0's moves: every removal (MLTransfer_Player_RemoveFromTeam), then every addition (AddToTeam), each
+// followed by MLTransfer_PhaseAfterMove and the loan terms. Mode 0 checks no squad size: Team_Squad_AddPlayer refuses a 41st player, but
+// slot 0 is still written. The club pass and the user deal (ml/user_commands) share it. Unported branches are reported in `issues`
+// (each text once). The order between several moves of one deal is from the decompile only (probable); one-move deals are unaffected.
+void execute_moves(World& w, const pes::team::RatingTables& rating, const std::vector<Move>& moves, std::vector<std::string>& issues);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
 // The split leagues' second phases (Competition_Playoff_BuildSplit, ProgressionSwitch's split cases), filed when the period-12 phase `league`
@@ -847,17 +884,3 @@ size_t run_winter_window_day(World& w, const MlTables& t, int january_day, pes::
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
 
 }  // namespace pes::ml
-// One move record of TransferManager_ExecuteDeal_Mode0 (0x140F15770): `from` / `to` are team handles (0xFFFFFFFF: none).
-struct Move {
-  uint32_t player = 0;                  // player index
-  uint32_t from = 0xFFFFFFFFu, to = 0xFFFFFFFFu;
-  bool loan = false;                    // move record kind 1: a loan end and no contract
-  uint32_t loan_end = 0x0000FFFFu;
-  uint32_t contract_end = 0x0000FFFFu;  // the contract's end (none on a loan)
-  int32_t wage = 0;
-};
-// TransferManager_ExecuteDeal_Mode0's moves: every removal (MLTransfer_Player_RemoveFromTeam), then every addition (AddToTeam), each
-// followed by MLTransfer_PhaseAfterMove and the loan terms. Mode 0 checks no squad size: Team_Squad_AddPlayer refuses a 41st player, but
-// slot 0 is still written. The club pass and the user deal (ml/user_commands) share it. Unported branches are reported in `issues`
-// (each text once). The order between several moves of one deal is from the decompile only (probable); one-move deals are unaffected.
-void execute_moves(World& w, const pes::team::RatingTables& rating, const std::vector<Move>& moves, std::vector<std::string>& issues);

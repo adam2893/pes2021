@@ -275,4 +275,43 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   pay_same_day(f);
 }
 
+namespace {
+constexpr size_t kPendingSlots = 34;
+constexpr size_t kLedgerSlots = 100;
+// The game's ref scans: a zero high dword (player id) is a free entry.
+bool free_ref(uint64_t ref) { return (ref >> 32) == 0; }
+}  // namespace
+
+bool pending_signing_add(World& w, uint64_t ref, int32_t wage) {
+  auto& p = w.finance.pending;
+  for (auto& e : p)
+    if (free_ref(e.ref)) { e = {ref, wage}; return true; }
+  if (p.size() >= kPendingSlots) return false;
+  p.push_back({ref, wage});
+  return true;
+}
+
+void add_transfer_budget(World& w, int32_t amount) {
+  w.finance.transfer = int32_t(std::clamp<int64_t>(int64_t(w.finance.transfer) + finance_clamp(amount), INT32_MIN, INT32_MAX));
+}
+
+void set_last_fee(World& w, int32_t fee) { w.finance.last_fee = finance_clamp(fee); }
+
+void add_wage_commitment(World& w, int32_t delta) {
+  w.finance.wage_commit = finance_clamp(int64_t(w.finance.wage_commit) + delta);
+}
+
+bool ledger_append(World& w, uint64_t ref, uint32_t seller, uint32_t buyer, int32_t fee, int32_t kind, bool exchange) {
+  const uint32_t user = w.manager_club;  // EditData_FindTeamByKind(3)
+  if (buyer != user && seller != user) return false;
+  const int32_t amount = buyer == user ? int32_t(0u - uint32_t(fee)) : fee;  // the game's 32-bit multiply by -1
+  const int32_t k = exchange ? 8 : kind == 2 ? 2 : seller == user ? 5 : kind;
+  auto& l = w.finance.ledger;
+  for (auto& e : l)
+    if (free_ref(e.ref)) { e = {ref, amount, k}; return true; }
+  if (l.size() >= kLedgerSlots) return false;
+  l.push_back({ref, amount, k});
+  return true;
+}
+
 }  // namespace pes::ml

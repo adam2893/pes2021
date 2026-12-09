@@ -46,12 +46,17 @@ in the UI (not read).
 - **Execution:** the Mode0 move (remove, add, phase, loan) moves from `scout/club_pass.cpp execute_deal` to one shared function in
   `ml/player_moves` used by the club pass and the user deal (same code path, gates SAME). User-club handlers reuse
   `update_meter_after_returns`'s joiner valuation and the leaver handler.
-- **Contract payload:** TeamContract gains seller, buyer, fee, loan date (+0x14) and exchange players; layout to be checked against
-  probe 98's Davies contracts (ids 0x20 / 0x21) before code. Probe 98 logged five payload dwords each (`run98a.log` SCP lines):
-  0x20 (vtable 0x1427EE340) `001fc1e7 000036e7 0001fba9 00052a26 00052a26`, 0x21 (vtable 0x1427F78A0, PlayerContract)
-  `0000014a 0001e159 1f0807e8 000021b2 000049d4` (end 2024-08-31, wage 8,626). The +0x10 dword of 0x20 (338,470) fits the read fee
-  offset; the two contracts' player refs differ (0x20 +4 = 0x36E7 / 0x1FBA9, 0x21 +0 = 0x14A / 0x1E159), so the TeamContract layout
-  (whether +4 is the subject player) is not settled. Check against the decrypted save or the record table before code.
+- **Contract payload (settled 2026-12-09, session 105):** TeamContract 48-byte payload: +0 seller team handle, +4 subject player ref
+  (8 bytes: u16 record index, u32 player id), +0xC unread (equal to +0x10 in all six logged team contracts), +0x10 fee, +0x14 loan date,
+  +0x18 player-ref vector (TeamContract_IncludesPlayer; CommitAnswer treats its entries as exchange players). The buyer is not in the
+  payload: it is the negotiation's offer data +8 (Offer_Buyer 0x140ADF6C0). PlayerContract: +0 player ref, +8 end date, +0xC wage,
+  +0x10 offer value. Evidence: probe 98 `run98a.log` lines 2961-2964: each `SCP` line is the payload of the `SC` line above it. The
+  session-104 note paired contract 0x21 with the `0000014a ...` line, which belongs to contract 0x24; that pairing was wrong, and there
+  was no contradiction. Contract 0x20 (TeamContract) `001fc1e7 000036e7 0001fba9 00052a26 00052a26` and 0x21 (PlayerContract)
+  `000036e7 0001fba9 1f0807e7 0000ab29 000a08bf` carry the same ref (index 0x36E7, id 0x1FBA9). Same pattern for 0x19 / 0x1E and
+  0x1C / 0x1F. +0 = seller: Offer_Seller (0x140B510B0) reads +0 and IsOwnProposal compares it with the user club (decompile); in
+  `edit98a_d1.bin`, team record 487 (handle 0x1FC1E7) holds Davies in its roster and record 10 (0x19C00A) holds player 0x12C (dump,
+  one capture). Fee at +0x10: 338,470 for Davies (not cross-checked against the UI). Confidence: probable (static plus one dump).
 - Manager messages 28 / 66 and 0x10C000E are reported in `DealsReport` (posting is S1d), as the tracker already does.
 
 ## 3. Unsupported (explicit, never substituted)

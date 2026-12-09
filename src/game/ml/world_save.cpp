@@ -25,8 +25,8 @@ static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save 
 static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 10624, "World changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World::Finance) == 192, "Finance changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 10656, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::RegWords) == 40, "RegWords changed: save the new field and raise kWorldSaveVersion");
@@ -157,11 +157,12 @@ template <class A> void f(A& a, World::Message& m) {
   fields(a, m.id, m.a, m.b, m.c, m.team, m.w20, m.pad22, m.w24, m.w28, m.w2a, m.w2c, m.w30, m.pad32, m.date);
 }
 template <class A> void f(A& a, World::Finance::Pending& e) { fields(a, e.ref, e.amount); }
+template <class A> void f(A& a, World::Finance::LedgerEntry& e) { fields(a, e.ref, e.amount, e.kind); }
 template <class A> void f(A& a, World::Finance::Entry& e) { fields(a, e.reg, e.stage, e.prize, e.bonus, e.gate, e.done); }
 template <class A> void f(A& a, World::Finance& x) {
   fields(a, x.loaded, x.transfer, x.wage, x.transfer_snapshot, x.headroom, x.fans, x.has_rank, x.rank_byte, x.level, x.items, x.dest, x.expense,
          x.expense_dest, x.entries, x.attendance, x.season_a, x.season_b, x.rank_pos, x.season_date, x.step_add, x.month_settled, x.month_income,
-         x.month_wages, x.pending);
+         x.month_wages, x.pending, x.last_fee, x.wage_commit, x.ledger);
 }
 template <class A> void f(A& a, OwnerObjective& o) {
   fields(a, o.state, o.started, o.decided, o.reg, o.team, o.squad_ref, o.id_bits, o.news, o.flag, o.bits);

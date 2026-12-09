@@ -50,11 +50,13 @@ static uint16_t one(UserDeals& d, uint64_t subject, uint8_t status, uint32_t a, 
 }
 
 int main() {
-  // Ids: max + 1 from 1, the free list first, unknown id no-op, unregister reports 0x10C0014.
+  // Ids: 0 first, then max + 1, the free list first (its first entry: two freed ids come back in list order), unknown id no-op,
+  // unregister reports 0x10C0014.
   {
     UserDeals d;
+    CHECK(d.station.max_id == kNoContract && d.empty());
     const uint16_t a = reg(d, 10, 1), b = reg(d, 11, 1);
-    CHECK(a == 1 && b == 2 && d.station.max_id == 2 && status_of(d, a) == 1);
+    CHECK(a == 0 && b == 1 && d.station.max_id == 1 && status_of(d, a) == 1);
     DealsReport r;
     CHECK(unregister_contract(d.station, a, &r) && !find_contract(d.station, a));
     CHECK(r.station_messages.size() == 1 && r.station_messages[0].first == kMsgUnregistered && r.station_messages[0].second == a);
@@ -63,7 +65,12 @@ int main() {
     CHECK(!unregister_contract(d.station, 77, &r2) && !unregister_contract(d.station, a, &r2) && r2.station_messages.empty());
     CHECK(d.station.contracts.size() == before);
     CHECK(reg(d, 12, 1) == a);  // the freed id comes back before max + 1
-    CHECK(reg(d, 13, 1) == 3);
+    CHECK(reg(d, 13, 1) == 2);
+    {  // first-out: free 2 then b, they come back as 2 then b
+      UserDeals e = d;
+      CHECK(unregister_contract(e.station, 2) && unregister_contract(e.station, b));
+      CHECK(reg(e, 20, 1) == 2 && reg(e, 21, 1) == b && reg(e, 22, 1) == 3);
+    }
     Contract inforce; inforce.id = 9; inforce.subject = 99;  // an existing contract registered with status 5 under its own id
     CHECK(register_contract(d.station, inforce, 5) == 9 && status_of(d, 9) == 5 && d.station.max_id == 9);
     CHECK(register_contract(d.station, inforce, 6) == 9 && status_of(d, 9) == 6 && d.station.contracts.size() == 4);
@@ -267,8 +274,8 @@ int main() {
     CHECK(add_negotiation(w.deals, 1, neg({id[1], id[2]}, kDateInvalid, make_date(2021, 8, 6))) == AddResult::Appended);
     CHECK(add_negotiation(w.deals, 0, neg({id[3]}, kDateInvalid, make_date(2021, 8, 9))) == AddResult::Joined);  // 10 Aug
     CHECK(add_negotiation(w.deals, 1, neg({id[4]}, kDateInvalid, make_date(2021, 8, 20))) == AddResult::Appended);
-    w.deals.station.contracts[size_t(id[5]) - 1].status = 4;  // activates on its date
-    w.deals.station.contracts[size_t(id[5]) - 1].status_date = make_date(2021, 8, 9);
+    for (Contract& c : w.deals.station.contracts)
+      if (c.id == id[5]) { c.status = 4; c.status_date = make_date(2021, 8, 9); }  // activates on its date
     CHECK(!w.deals.empty());
     const auto full_hash = world_state::snapshot(w, rng);
     CHECK(full_hash != empty_hash && full_hash.size() == empty_hash.size() + 3 && empty_hash.size() > 0);

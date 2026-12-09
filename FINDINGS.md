@@ -6436,3 +6436,9 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   draw or outcome difference. Logs: `private-reference/remediation/run_s103ids.log`, `run_s103idsoff.log`.
 - **Proposal:** C27 plus this change as the new reference. The refs would be s103ids / s103idsoff (STATE only; METRICS and LOG are
   equal to c27 / c27off). It needs the user's approval before promotion.
+- **Approval and promotion (2026-12-09, user):** approved as C27a / c27aoff (identity-only correction; C27 / c27off stay historical);
+  save v18 approved. Added before the merge: tests for registry exhaustion (0xFFFE is the last id, a full registry refuses without a
+  change and still serves the free list), id 0 in a negotiation round (live, found, unregistered through the slot, reused first),
+  and id 0 live or first on the free list across a career save (70b2b26). Caller check: every contract-id sentinel test in src/game
+  uses kNoContract (0xFFFF); none treats id 0 as invalid (confirmed by grep of src/game, src/engine). Merged as a095846; post-merge
+  gates s103m vs c27 and s103moff vs c27off byte-identical to the pre-merge runs (only the idle user_station hash differs).

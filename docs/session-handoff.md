@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27). Then resume at "Work queue" in the handoff.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27a). Then resume at "Work queue" in the handoff.
 
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -26,18 +26,23 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   (user-club renewal requests on 1 January, the answer round, automatic acceptance on 31 January / 31 August;
   `docs/a7-renewals-criteria-2026-12-08.md`, `docs/a7-renewals-baseline-proposal-2026-12-08.md`), save v17 (versions <= 16 refused),
   `MlOptions::user_renewals` on by default (off = C26b), plus the winter-leaver squad check (a3ed656, FINDINGS "session 102").
-  References c27 / c27off (gates.sh default; `REFERENCE_PROVENANCE.md`). C26b / c26boff (`docs/c26b-leave-operation-2026-12-07.md`),
+  **C27a** (user approval 2026-12-09, session 103): C27 plus the ContractStation id correction (ids from 0, free list first-out,
+  save v18, v17 refused; master a095846). Identity-only. References c27a / c27aoff (gates.sh default; `REFERENCE_PROVENANCE.md`);
+  c27 / c27off are historical. C26b / c26boff (`docs/c26b-leave-operation-2026-12-07.md`),
   C26do, C26a and C25 below are historical.
 - **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
   4,233/4,233 Windows captured kinds; FINDINGS "session 93", `private-reference/b10b/evidence_s93.md`). The idle audit scouts with probe
   92's block as a fixture (C24 decision).
-- **References:** `c27off` = C27 code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
-  for current code: c26b / c26boff, c26do / c26dooff, c26a / c26aoff, c25 / c25off, c24, c23, c18 and older. Their idle audits differ
+- **References:** `c27aoff` = C27a code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
+  for current code: c27 / c27off (idle STATE user_station differs by the id correction), c26b / c26boff, c26do / c26dooff, c26a / c26aoff, c25 / c25off, c24, c23, c18 and older. Their idle audits differ
   from current code by design. Renewals-off runs (PES_AUDIT_NO_RENEWALS=1) still equal c26b / c26boff except the METRICS key `run.renewals 0`.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
-  (-O2 -g, asserts on, ccache), baseline c27. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
+  (-O2 -g, asserts on, ccache), baseline c27a. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
-- **Latest gates (2026-12-08 session 102, clean):** post-merge on master b7ba652 (a2ddbf5 + FINDINGS), s102pm vs c27 and s102pmoff vs
+- **Latest gates (2026-12-09 session 103, clean):** post-merge on master a095846, s103m vs c27 and s103moff vs c27off: ctest 136/136,
+  0 skipped; METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG SAME; IDLE STATE differs only in user_station (16 checkpoints each),
+  byte-identical to the pre-merge s103ids / s103idsoff runs; promoted as c27a / c27aoff (`run_s103m.log`, `run_s103moff.log`).
+- **Earlier gates (2026-12-08 session 102, clean):** post-merge on master b7ba652 (a2ddbf5 + FINDINGS), s102pm vs c27 and s102pmoff vs
   c27off: ctest 136/136, 0 skipped, standard and idle METRICS, LOG, STATE, STEPS all SAME (`private-reference/remediation/run_s102pm.log`).
   Before: s102r / s102roff (refs), s102n / s102noff (renewals off = C26b), reproduction s102rep / s102repoff all SAME; check_names
   1,552 cited / 0 gaps.
@@ -61,14 +66,16 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     negotiation commands are implemented.
   - (2) port side **DONE (session 103):** P98 persistence test (master 7481864): all three lists, mixed statuses, renewal terms,
     free list, id allocation and continuation after load, career and session saves; passed with no code change.
-  - **Pending user approval (session 103): branch `a7-station-ids` (remote tip debcda6: fix a00681d, FINDINGS c0524b1, handoff debcda6 = master 72d42da).** ContractStation ids from 0 and free list
-    first-out (RegisterContract assembly; probe 98 fits), save v18. Gates s103ids vs c27 / s103idsoff vs c27off: ctest 136/136,
-    standard all SAME, idle METRICS/LOG SAME, idle STATE differs only in user_station (16 checkpoints). Proposed refs s103ids /
-    s103idsoff (FINDINGS "session 103, later"). On approval: merge origin/a7-station-ids, post-merge gates, update gates.sh default.
+  - **Station-id correction DONE (session 103):** user approved; tests added for registry exhaustion, id 0 in a round, id 0 live
+    or free across a save, empty registry across a save (70b2b26); callers checked: every sentinel test uses kNoContract, none treats
+    id 0 as invalid. Merged a095846, post-merge gates clean, promoted C27a / c27aoff. Save v18 approved.
   - (3) **IN PROGRESS (session 103):** free-pool accounting, `private-reference/t7/a7/freepool/notes.md` (account.py, c27.md,
     ag_c26b.md, ag_s103.md). T7 off: pool within the game's range. Agents on: growth is club-less under-21s only (Feb 171 -> 766);
-    summer regen placement is not the cause (read). Open: what A3's "free" and tm.free_signing count, then compare with the game's
-    July/August 2021 free signings (vanilla). No tuning.
+    summer regen placement is not the cause (read). Definitions settled (notes "free-signing measures reconciled": tm =
+    30 Jun -> 1 Oct endpoint records, regens excluded; tw = 1 Jul -> 1 Oct; A3 = daily deal events 18-26 July 2022 incl. regens).
+    Like-for-like tw: agents on u21 259 / 226 / 135 / 155 (2021-24) vs off about 250; game 1 Jul -> 26 Sep 2021 about 245 (150 of
+    July's 159 u21). Next: env-gated detail ledger (entries / exits by age band, cause, window, band crossings), then the mechanism
+    (hypothesis: agents' rating window plan.average +-3 excludes low-rated young regens). No tuning, no quotas.
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
     refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts; d0ac54e at 16:04 and a later run on 2026-12-09: probe 98, freepool, s103ids gates). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
     permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the

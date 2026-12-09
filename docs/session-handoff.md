@@ -27,17 +27,19 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   `docs/a7-renewals-criteria-2026-12-08.md`, `docs/a7-renewals-baseline-proposal-2026-12-08.md`), save v17 (versions <= 16 refused),
   `MlOptions::user_renewals` on by default (off = C26b), plus the winter-leaver squad check (a3ed656, FINDINGS "session 102").
   **C27a** (user approval 2026-12-09, session 103): C27 plus the ContractStation id correction (ids from 0, free list first-out,
-  save v18, v17 refused; master a095846). Identity-only. References c27a / c27aoff (gates.sh default; `REFERENCE_PROVENANCE.md`);
-  c27 / c27off are historical. C26b / c26boff (`docs/c26b-leave-operation-2026-12-07.md`),
+  save v18, v17 refused; master a095846). Identity-only.
+  **C27b** (user approval 2026-12-09, session 105): C27a plus A7 path E (`ml/user_commands`, finance writers and ledger, save v19, v18
+  refused) and the renewal answer's finance step; master ab14d87. References c27b / c27boff (gates.sh default; `REFERENCE_PROVENANCE.md`);
+  c27a / c27aoff and c27 / c27off are historical. C26b / c26boff (`docs/c26b-leave-operation-2026-12-07.md`),
   C26do, C26a and C25 below are historical.
 - **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
   4,233/4,233 Windows captured kinds; FINDINGS "session 93", `private-reference/b10b/evidence_s93.md`). The idle audit scouts with probe
   92's block as a fixture (C24 decision).
-- **References:** `c27aoff` = C27a code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
-  for current code: c27 / c27off (idle STATE user_station differs by the id correction), c26b / c26boff, c26do / c26dooff, c26a / c26aoff, c25 / c25off, c24, c23, c18 and older. Their idle audits differ
+- **References:** `c27boff` = C27b code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
+  for current code: c27a / c27aoff (idle STATE lacks user_ledger / user_deal_terms), c27 / c27off (idle STATE user_station differs by the id correction), c26b / c26boff, c26do / c26dooff, c26a / c26aoff, c25 / c25off, c24, c23, c18 and older. Their idle audits differ
   from current code by design. Renewals-off runs (PES_AUDIT_NO_RENEWALS=1) still equal c26b / c26boff except the METRICS key `run.renewals 0`.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
-  (-O2 -g, asserts on, ccache), baseline c27a. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
+  (-O2 -g, asserts on, ccache), baseline c27b. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
 - **Latest gates (2026-12-09 session 103, clean):** diagnostics commit c9bc5c4 (A7 item 3 funnel), s103f vs c27a and s103foff vs
   c27aoff: ctest 136/136, 0 skipped; METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME (`run_s103f.log`,
@@ -97,13 +99,14 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     else RunDueDeals on the date; no funds / squad / eligibility check on this path; station activation writes no player field.
     Criteria fixed: `docs/a7-path-e-criteria-2026-12-09.md` (E1-E7, unsupported list). User decision (session 104): new
     `ml/user_commands` with `ml::run_user_command` mirroring the game dispatcher (criteria section 5).
-    **Session 105: implemented on branch `a7-path-e` (not merged)**: 74bc50f step 2 (Mode0 moves as `ml::execute_moves`, shared with the
+    **Session 105: implemented and merged (fast-forward, master ab14d87; C27b promoted, user approval)**: 74bc50f step 2 (Mode0 moves as `ml::execute_moves`, shared with the
     club pass), 1693a61 step 3 (finance writers, ledger, save v19; TeamContract layout settled: session 104 mis-paired probe 98 lines),
     0fdeb2d step 4 (`ml/user_commands`: case 3, queue, `run_due_user_deals` in run_day), fb98d06 step 6 (renewal answer's
     CommitAnswer kind 0: `wage_commit` += old - new; separate correction). Gates: s105a (steps 2-3) SAME on C27a (ctest 137 passed, 2
-    skipped in the worktree: no sqlite db there); s105b (step 4) and the step-6 run pending. Step 6 is expected to add the
-    `user_deal_terms` and `user_ledger` STATE components to the renewal runs: a baseline decision for the user, report it isolated.
-    The new finance fields are not loaded from the dump (loading them changes the reference hashes; deferred, a separate decision).
+    skipped in the worktree: no sqlite db there); s105b (step 4) SAME; s105c / s105coff (HEAD, step 6) differ only in IDLE STATE by the
+    new user_ledger / user_deal_terms components (16 checkpoints each mode): promoted as C27b / c27boff. User decision (session 105):
+    the new finance fields stay unloaded from the dump until E6 confirms them (a later, separate baseline step). Next for item 4:
+    stage E6 (VM row 24, probe 99) on the VM, then path U (offer creation, sub_140EFEDB0; where any affordability / squad checks live).
     E6 = VM queue row 24 (probe 99 designed, not staged). Reading additions and corrections: FINDINGS "session 105".
   - Disk (session 104): Mac data volume was 8.1 GB free; 19 regenerable CMake build dirs in `.claude/worktrees/*` and
     `private-reference/wt/old` removed (their small text outputs archived in `private-reference/scratch/wt_build_outputs_2026-12-09/`):

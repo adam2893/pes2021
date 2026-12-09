@@ -76,7 +76,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     young player rated over 0x40; port saturation tracks the game's dumps to Feb 2023 (481 vs 465 clubs); regens unsigned by 18
     stay club-less in both (correction: not by age; by rating floor 65 and position need, see FINDINGS). Mechanism identified, long-term fidelity unverified; port u21 stock at Feb 2023 about 305 vs game 238 (one run). Open, needs the
     VM: a game capture after 2023 (pool u21 stock and club saturation in season 3+) decides whether the game accumulates too.
-    No correction proposed. Next roadmap step: A7 item 4 (remaining negotiation and deal-execution paths).
+    No correction proposed.
+  - (4) **STARTED (session 103): plan `docs/a7-item4-plan-2026-12-09.md`.** Paths E (execution of an agreed user deal), U (user ->
+    CPU offers), L (loans / free agents), I (incoming bids, T7-dependent); order E, U, L, I; none runs in the gate configurations
+    (scripted-command tests only). Next: path E reads (E1: the consumer of the station's apply request for a player contract,
+    ComAgent_OnMessage_Deal / RunDealStep / MLTransfer_PostUserMove, user-finance lines) to probable, then fix E1-E6 criteria, then code.
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
     refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts; d0ac54e at 16:04 and a later run on 2026-12-09: probe 98, freepool, s103ids gates). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
     permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the

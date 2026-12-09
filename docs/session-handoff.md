@@ -74,8 +74,12 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     summer regen placement is not the cause (read). Definitions settled (notes "free-signing measures reconciled": tm =
     30 Jun -> 1 Oct endpoint records, regens excluded; tw = 1 Jul -> 1 Oct; A3 = daily deal events 18-26 July 2022 incl. regens).
     Like-for-like tw: agents on u21 259 / 226 / 135 / 155 (2021-24) vs off about 250; game 1 Jul -> 26 Sep 2021 about 245 (150 of
-    July's 159 u21). Next: env-gated detail ledger (entries / exits by age band, cause, window, band crossings), then the mechanism
-    (hypothesis: agents' rating window plan.average +-3 excludes low-rated young regens). No tuning, no quotas.
+    July's 159 u21). Detail ledger done (PES_AUDIT_POOL_DETAIL=1, gate-neutral; breakdown.py / breakdown.md, notes "entries / exits
+    ledger"): agents on, u21 inflow (summer and winter regens, in-place resets) about 400 a season vs exits 290 -> 177; winter
+    regen inflow (99-133) is game-like, winter u21 signings 14-56 (agents off about 95); summer u21 signings fall below the inflow
+    from 2023. Ruled out by measurement: rating (club-reachable u21 records pile up unsigned), squad capacity (rostered falls),
+    regen placement. Next: read the agents' handling of club-less young records (club_pass plan_transfer state 1 vs 2/4, check()
+    refusals, player_search stages) with per-stage counts; game winter free signings by age (probe 51, jan51free.py). No tuning.
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
     refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts; d0ac54e at 16:04 and a later run on 2026-12-09: probe 98, freepool, s103ids gates). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
     permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the

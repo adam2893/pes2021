@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -54,7 +54,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   - (1) **DONE** (3fc005a, FINDINGS "session 102, later", seeds a7s102, notes "Session 102"): no observable snapshot on the ported
     paths; one authoritative state is equivalent there. Residual: 17 unported functions to check when ported
     (`private-reference/t7/a7/post_commit_reads_strict.out`), other 0x10C0012 listeners via switch ranges, threads.
-  - (2) **Static part exhausted; needs VM queue row 22** (user UI actions: leave an offer and a renewal pending, save, restart, load;
+  - (2) **VM row 22 done (session 103, probe 98, FINDINGS "session 103"):** pending user-club negotiations (offer and renewal)
+    survive save and load with identical tracker lists, station ids, statuses and rounds; no scope open at the save write. Next:
+    a port test that a save_career / load round trip keeps ids, statuses, rounds and list placement (no baseline change expected);
+    residual: station vector after load (status 5 / 3) not captured. Earlier text: (2) **Static part exhausted; needs VM queue row 22** (user UI actions: leave an offer and a renewal pending, save, restart, load;
     dumps of station and tracker before save and after load). The port side already persists tracker and station (save v16/v17).
     Next: stage the row-22 probe (cdb on the save write, dumps), then run it with the user.
   - (3) next offline item if the VM is not available.
@@ -73,6 +76,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   - Decide whether the inbox and activation are needed. Activation is needed; the inbox probably is not.
   - Check existing captures first; probes 42/43 around 31 August may show summer acceptance. Then use the VM.
   - Then implement without further planning confirmation. C26b stays authoritative and T7 stays off.
+- **VM state (session 103, 2026-12-09):** probe 98 done (`private-reference/probe98`); live saves restored by restore98.ps1 to
+  save-backup-pre-probe98 (ML00000000 = 29/8/2022), MD5-verified. VM C: has only ~290 MB free: no EditData dumps without cleanup. No probe staged.
 - **VM state (session 101, 2026-12-08):** probe 97 done (`private-reference/probe97`: run97.log, edit97_jan30.bin, decrypted
   post-probe save `dec-post97/`; task pesprobe97). Live saves restored by restore97.ps1 to save-backup-pre-probe97 (= pre-probe95
   state; ML00000000 = 29/8/2022), MD5-verified. Lesson: the tracker-step breakpoint does not fire every calendar day (2-3 Feb were

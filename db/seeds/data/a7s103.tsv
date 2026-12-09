@@ -1,0 +1,2 @@
+# addr	kind	name	confidence	reviewed	evidence (2026-12-09 session 103, probe 98)
+0x1427f5380	table	ContractStation_vftable	confirmed	no	RTTI complete object locator: mode::offline::ContractStation, 10 virtuals (private-reference/rtti/vtables.tsv); probe 98: object name string "ContractStation" at +8, contract data embedded at +0xA0

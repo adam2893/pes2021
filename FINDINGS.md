@@ -6381,3 +6381,38 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   snapshot copies are needed (guide v5 10.7, observable semantics). Not covered: other components that may handle 0x10C0012 through a
   switch range without the immediate; 17 unported functions where a static path from a commit to a copy-pointer read inside a read
   scope exists (object identity unresolved; 4 in UI code), to be checked when each is ported; other threads holding read scopes.
+
+## 2026-12-09 (session 103): probe 98, VM queue row 22, user-club negotiations survive save and load (Track B, runtime; no code change)
+
+- **Probe.** `private-reference/probe98` (run98a.log, run98b.log, edit98a_d1.bin, edit98b_d1.bin; scripts main98 / ct98 / e98_*).
+  Live 29 August 2022 save (slot ML00000000). Hardware breakpoints: KERNELBASE!CreateFileW (write-opens matching `*save*` dump the
+  station, the tracker and EditData), `ContractStation_HandleMessage` 0x140F56090 (station pointer), `UserClubTracker_AddNegotiation`
+  0x140F093E0, `UserClub_Tracker_CreateSquadEntries` 0x140F087B0 (rcx = the tracker object: `SdComponent_vftable` 0x1427E9B48,
+  RTTI mode::offline::SdComponent, so the user-club tracker lists live in SdComponent's data at +0xA0, as probe 96 read them). Run A: the user offered a renewal to V. van Dijk and a transfer to A. Davies, then saved without
+  advancing a day. Run B: new process, load, the user checked the UI, saved at once. Saves restored and MD5-verified (restore98.ps1).
+- **Save mechanics (observed).** The game writes `ML00000000.tmp`, then `SYSTEM00000000.tmp` and `GRAPHICS000000`, from a worker thread
+  (ucrtbase thread_start), not the simulation thread. At the moment of the write-open no tracker read or write copy was open
+  (tracker +0x420 / +0x428 both 0) and all 51 station contracts had read and write counts 0 on both members (status and payload).
+  So no write scope was open on these objects when the file was written. When the game serialises relative to the file write was
+  not read.
+- **Station layout (observed, run A).** The `ContractStation` object (`ContractStation_vftable` 0x1427F5380, RTTI, name string "ContractStation" at +8) holds
+  its contract data embedded at +0xA0: contract handle vector +0xA0, entry vector +0xB8, free-id u16 vector +0xD0, free-entry vector
+  +0xE8, max id / max entry u16 +0x100 / +0x102, listener vector +0x128. That matches the D+0 .. D+0x88 layout that
+  `ContractStation_RegisterContract` reads through its first argument's +0x148 pointer. The relation between the two bases was not
+  read. Run A: 51 contracts (status 5 x 28, 1 x 13, 3 x 10), max id 0x5C, 42 free ids. The ids are consistent: 51 + 42 = 0x5C + 1.
+- **Tracker (observed).** List 0 (data +0x20): one slot with two negotiations (contracts 0x20 and 0x21, status 1, rounds dated
+  29/8/2022 to 31/8/2022): the Davies offer. List 2 (+0x50): one negotiation, contract 0x22, status 1, PlayerContract (end date
+  31/8/2027 in the payload): the van Dijk renewal. List 1 (+0x38): 10 older negotiations (2-17 August). `AddNegotiation` was not
+  hit by either user action, so the UI paths insert by another route (not read).
+- **Result (observed, one save, one load).** After the load, all three tracker lists are identical to run A, line for line: 13
+  negotiations, the same station ids, status 1, round kinds and dates. The UI showed both negotiations still open ("contract
+  renewal is currently under negotiation", "we are currently in negotiations ... several days"). EditData before the save and
+  after the load differs in 8 bytes only: +0x16760EC u16 0xFFFF -> 0x06E1, +0x16760F0 u16 0 -> 0xD314, +0x1877060 four bytes (end
+  of the dump). Their meaning was not read.
+- **Consequence for the port (A7 item 2).** Pending user-club negotiations, renewals included, are part of the saved career state.
+  Their station ids are preserved across a save and load, so they are saved or rebuilt deterministically. The session-99 guess
+  that the lists are rebuilt from per-player data does not hold for negotiations. The port's save v16/v17 already persists the
+  tracker and the station. What remains is checking that a port save/load round trip keeps the same ids, statuses, round dates
+  and list placement (test, no baseline change). Not captured: the station's full contract vector after the load. No station
+  message arrived in run B before the save, so there was no station pointer. Its status-5 (squad) and status-3 contracts after the
+  load are unverified.

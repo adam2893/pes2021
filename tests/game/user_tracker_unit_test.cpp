@@ -50,11 +50,13 @@ static uint16_t one(UserDeals& d, uint64_t subject, uint8_t status, uint32_t a, 
 }
 
 int main() {
-  // Ids: max + 1 from 1, the free list first, unknown id no-op, unregister reports 0x10C0014.
+  // Ids: 0 first, then max + 1, the free list first (its first entry: two freed ids come back in list order), unknown id no-op,
+  // unregister reports 0x10C0014.
   {
     UserDeals d;
+    CHECK(d.station.max_id == kNoContract && d.empty());
     const uint16_t a = reg(d, 10, 1), b = reg(d, 11, 1);
-    CHECK(a == 1 && b == 2 && d.station.max_id == 2 && status_of(d, a) == 1);
+    CHECK(a == 0 && b == 1 && d.station.max_id == 1 && status_of(d, a) == 1);
     DealsReport r;
     CHECK(unregister_contract(d.station, a, &r) && !find_contract(d.station, a));
     CHECK(r.station_messages.size() == 1 && r.station_messages[0].first == kMsgUnregistered && r.station_messages[0].second == a);
@@ -63,10 +65,48 @@ int main() {
     CHECK(!unregister_contract(d.station, 77, &r2) && !unregister_contract(d.station, a, &r2) && r2.station_messages.empty());
     CHECK(d.station.contracts.size() == before);
     CHECK(reg(d, 12, 1) == a);  // the freed id comes back before max + 1
-    CHECK(reg(d, 13, 1) == 3);
+    CHECK(reg(d, 13, 1) == 2);
+    {  // first-out: free 2 then b, they come back as 2 then b
+      UserDeals e = d;
+      CHECK(unregister_contract(e.station, 2) && unregister_contract(e.station, b));
+      CHECK(reg(e, 20, 1) == 2 && reg(e, 21, 1) == b && reg(e, 22, 1) == 3);
+    }
     Contract inforce; inforce.id = 9; inforce.subject = 99;  // an existing contract registered with status 5 under its own id
     CHECK(register_contract(d.station, inforce, 5) == 9 && status_of(d, 9) == 5 && d.station.max_id == 9);
     CHECK(register_contract(d.station, inforce, 6) == 9 && status_of(d, 9) == 6 && d.station.contracts.size() == 4);
+  }
+  // Session 103 (approval of the station-id correction): id 0 is a valid identity end to end, the registry's top end, and the free list
+  // across a save. Registry ends: the last id handed out is 0xFFFE (0xFFFF is kNoContract); a full registry refuses without a change and
+  // still serves the free list (assembly 0x140F58050: 0xFFFF aborts; probable).
+  {
+    UserDeals d;
+    d.station.max_id = 0xFFFD;
+    CHECK(reg(d, 1, 1) == 0xFFFE && d.station.max_id == 0xFFFE);
+    const UserDeals full = d;
+    CHECK(reg(d, 2, 1) == kNoContract && d.station.contracts.size() == full.station.contracts.size() && d.station.max_id == 0xFFFE);
+    CHECK(unregister_contract(d.station, 0xFFFE) && reg(d, 3, 1) == 0xFFFE && reg(d, 4, 1) == kNoContract);
+  }
+  {
+    UserDeals d;  // id 0 in a round: live, found, closed through the slot like any other id
+    const uint16_t z = reg(d, 1, 2);
+    CHECK(z == 0 && find_contract(d.station, 0) && status_of(d, 0) == 2);
+    DealsReport r;
+    on_slot_closed(d.station, neg({z}), kToday, kToday, &r);
+    CHECK(!find_contract(d.station, 0) && r.station_messages.size() == 2 && r.station_messages[1].second == 0);
+    CHECK(d.station.free_ids == std::vector<uint16_t>{0} && reg(d, 5, 1) == 0);
+  }
+  {
+    World w;  // save / load: an empty registry keeps its sentinel (next id 0); id 0 live, and id 0 first on the free list, survive
+    w.year = 2021; w.date = kToday; w.day = day_of_year(w.date);
+    CHECK(load_world(save_career(w)).world.deals.station.max_id == kNoContract);
+    const uint16_t z = reg(w.deals, 1, 5), o = reg(w.deals, 2, 5), t = reg(w.deals, 3, 1);
+    CHECK(z == 0 && o == 1 && t == 2);
+    WorldSave a = load_world(save_career(w));
+    CHECK(status_of(a.world.deals, 0) == 5 && a.world.deals.station.max_id == 2 && reg(a.world.deals, 9, 1) == 3);
+    CHECK(unregister_contract(w.deals.station, 0) && unregister_contract(w.deals.station, 2));
+    WorldSave b = load_world(save_career(w));
+    CHECK(b.world.deals.station.free_ids == (std::vector<uint16_t>{0, 2}));
+    CHECK(reg(b.world.deals, 10, 1) == 0 && reg(b.world.deals, 11, 1) == 2 && reg(b.world.deals, 12, 1) == 3);
   }
   // Slot closed: every round's contract, unique; now when the date is today or invalid, else deferred and fired on its date.
   {
@@ -267,8 +307,8 @@ int main() {
     CHECK(add_negotiation(w.deals, 1, neg({id[1], id[2]}, kDateInvalid, make_date(2021, 8, 6))) == AddResult::Appended);
     CHECK(add_negotiation(w.deals, 0, neg({id[3]}, kDateInvalid, make_date(2021, 8, 9))) == AddResult::Joined);  // 10 Aug
     CHECK(add_negotiation(w.deals, 1, neg({id[4]}, kDateInvalid, make_date(2021, 8, 20))) == AddResult::Appended);
-    w.deals.station.contracts[size_t(id[5]) - 1].status = 4;  // activates on its date
-    w.deals.station.contracts[size_t(id[5]) - 1].status_date = make_date(2021, 8, 9);
+    for (Contract& c : w.deals.station.contracts)
+      if (c.id == id[5]) { c.status = 4; c.status_date = make_date(2021, 8, 9); }  // activates on its date
     CHECK(!w.deals.empty());
     const auto full_hash = world_state::snapshot(w, rng);
     CHECK(full_hash != empty_hash && full_hash.size() == empty_hash.size() + 3 && empty_hash.size() > 0);

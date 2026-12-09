@@ -6416,3 +6416,23 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
   and list placement (test, no baseline change). Not captured: the station's full contract vector after the load. No station
   message arrived in run B before the save, so there was no station pointer. Its status-5 (squad) and status-3 contracts after the
   load are unverified.
+
+## 2026-12-09 (session 103, later): ContractStation id allocation corrected, C27 STATE re-approval proposed (Track C; branch a7-station-ids)
+
+- **Reading (probable, decompile and assembly of `ContractStation_RegisterContract` 0x140F58050).** A contract gets the free-id
+  list's **first** entry (load of the first u16, memmove of the rest down, end minus 2). With an empty list it gets id **0** when the
+  max field holds 0xFFFF (none handed out), else max + 1. An id of 0xFFFF ends the registration. Max is raised after every
+  allocation. Probe 98 fits 0-based ids: 51 live plus 42 free = ids 0..0x5C. `ContractStation_Unregister` 0x140F58730 does not push
+  the id itself. It hands the contract to the global queue and calls the object's vtable +0x20, so where and in which order a freed
+  id joins the list is not read. The port appends it (guess).
+- **Port before:** last free id first, ids from 1 (max 0 = none). Both were unmarked or marked guess in `user_tracker.h`. Nothing
+  in the port orders by contract id, so the change touches ids only: reported station message arguments and the state hash.
+- **Change (a00681d):** `register_contract` takes the first free id and starts at 0. `ContractStation::max_id` defaults to
+  kNoContract. Save v18 (v17 refused: max_id's meaning changed). Tests updated: id expectations, first-out order, lookup by id
+  instead of index. Session-103 persistence test P98 (7481864) passes on both versions.
+- **Gates (2026-12-09, s103ids vs c27 and s103idsoff vs c27off):** build ok. ctest 136/136, 0 skipped. Standard audit METRICS,
+  LOG, STATE and STEPS SAME. Idle METRICS and LOG SAME. Idle STATE differs only in the `user_station` component (and the
+  aggregate `all`) at 16 checkpoints, from the first January renewal requests on. That is the expected id-only change, with no
+  draw or outcome difference. Logs: `private-reference/remediation/run_s103ids.log`, `run_s103idsoff.log`.
+- **Proposal:** C27 plus this change as the new reference. The refs would be s103ids / s103idsoff (STATE only; METRICS and LOG are
+  equal to c27 / c27off). It needs the user's approval before promotion.

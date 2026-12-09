@@ -48,10 +48,12 @@ struct Contract {
 struct ContractStation {
   struct Deferred { uint32_t date = kDateInvalid; std::vector<uint16_t> ids; };
   std::vector<Contract> contracts;
-  std::vector<uint16_t> free_ids;  // guess: reused last freed first (the pop order is not read)
-  uint16_t max_id = 0;             // highest id handed out; a new id is max_id + 1 when the free list is empty
+  // RegisterContract takes the free list's first id (assembly 0x140F580FE..0x140F58119, probable). Where and in which order Unregister's id
+  // reaches the list is not read: it is appended here (guess).
+  std::vector<uint16_t> free_ids;
+  uint16_t max_id = kNoContract;   // highest id handed out; kNoContract: none yet, the first id is 0 (0x140F580E8, probable; probe 98 fits)
   std::vector<Deferred> deferred;
-  bool empty() const { return contracts.empty() && free_ids.empty() && max_id == 0 && deferred.empty(); }
+  bool empty() const { return contracts.empty() && free_ids.empty() && max_id == kNoContract && deferred.empty(); }
 };
 
 // One round of a negotiation. Round kind is carried, not interpreted.
@@ -88,7 +90,7 @@ struct DealsReport {
   std::vector<Accepted> renewals_accepted;                      // automatic acceptances (record end and wage written)
 };
 
-// ContractStation_RegisterContract (0x140F58050). A contract with no id gets one (free list, else max_id + 1); with an id it is inserted
+// ContractStation_RegisterContract (0x140F58050). A contract with no id gets one (the free list's first, else 0 or max_id + 1); with an id it is inserted
 // under it (a present id is only given the status). Returns the id, or kNoContract when the u16 ids are exhausted.
 uint16_t register_contract(ContractStation& s, Contract c, uint8_t status);
 const Contract* find_contract(const ContractStation& s, uint16_t id);

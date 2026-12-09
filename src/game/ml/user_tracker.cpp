@@ -36,14 +36,16 @@ const Contract* find_contract(const ContractStation& s, uint16_t id) {
 
 uint16_t register_contract(ContractStation& s, Contract c, uint8_t status) {
   if (c.id == kNoContract) {
-    if (!s.free_ids.empty()) { c.id = s.free_ids.back(); s.free_ids.pop_back(); }
-    else if (s.max_id < kNoContract - 1) c.id = ++s.max_id;
+    if (!s.free_ids.empty()) { c.id = s.free_ids.front(); s.free_ids.erase(s.free_ids.begin()); }
+    else if (s.max_id == kNoContract) c.id = 0;
+    else if (s.max_id < kNoContract - 1) c.id = uint16_t(s.max_id + 1);
     else return kNoContract;
+    if (s.max_id == kNoContract || c.id > s.max_id) s.max_id = c.id;  // the game raises max after every allocation (0x140F5814A)
   } else {
     for (Contract& e : s.contracts)
       if (e.id == c.id) { e.status = status; return e.id; }
     s.free_ids.erase(std::remove(s.free_ids.begin(), s.free_ids.end(), c.id), s.free_ids.end());
-    s.max_id = std::max(s.max_id, c.id);
+    if (s.max_id == kNoContract || c.id > s.max_id) s.max_id = c.id;
   }
   c.status = status;
   s.contracts.push_back(std::move(c));

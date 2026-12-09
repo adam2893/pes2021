@@ -31,6 +31,8 @@ namespace pes::ml {
 constexpr int kEventRenewals = 6;       // the 1 January calendar event that triggers the requests
 constexpr int kEventSummerWindowEnd = 5;
 constexpr int kEventWinterWindowEnd = 8;
+constexpr int kEventSummerWindowStart = 3;  // Calendar_TransferWindowOpen: event 3 started and 5 not passed, or 6 started and 8 not passed
+constexpr int kEventWinterWindowStart = 6;
 constexpr uint8_t kEntryRequested = 1;  // tracker entry state: renewal requested
 constexpr uint8_t kEntryRefused = 2;    // tracker entry state: the club's condition failed
 constexpr int kRenewalScoreOpen = -20;  // a request opens when the score is above this (or the squad is small)
@@ -56,6 +58,9 @@ int32_t renewal_option_value(int kind, int extra, int32_t wage);
 // Calendar_NextContractWindowEnd (0x14156F080): of the event 5 and 8 dates in the date's year the first after the date, else the earlier
 // one's month and day a year on. nullopt when the World holds neither event.
 std::optional<uint32_t> next_contract_window_end(const World& w, uint32_t date);
+// Calendar_NextWindowStart (0x14156F330): the same scheme over events 3 and 6 (decompile identical to 0x14156F080 but for the event ids,
+// session 105; probable).
+std::optional<uint32_t> next_window_start(const World& w, uint32_t date);
 // The creator's end date (sub_14156CCD0): event 5's month and day in today's ML season, year + term, one more when the event has passed
 // this season. nullopt when the World holds no event 5 or no season month.
 std::optional<uint32_t> renewal_end_date(const World& w, uint32_t player, uint32_t today);

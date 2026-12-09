@@ -13,11 +13,7 @@ uint32_t next_day(uint32_t d) { return date_from_day_number(day_number(d) + 1); 
 // The contract of a round when it is still registered.
 const Contract* live(const ContractStation& s, const Round& r) { return find_contract(s, r.contract); }
 
-const Contract* identity(const ContractStation& s, const Negotiation& n) {
-  for (const Round& r : n.rounds)
-    if (const Contract* c = live(s, r)) return c;
-  return nullptr;
-}
+const Contract* identity(const ContractStation& s, const Negotiation& n) { return negotiation_identity(s, n); }
 
 const Contract* last_live(const ContractStation& s, const Negotiation& n) {
   return n.rounds.empty() ? nullptr : live(s, n.rounds.back());
@@ -26,6 +22,12 @@ const Contract* last_live(const ContractStation& s, const Negotiation& n) {
 bool same_subject(const Contract& a, const Contract& b) { return a.kind == b.kind && a.subject == b.subject; }
 
 }  // namespace
+
+const Contract* negotiation_identity(const ContractStation& s, const Negotiation& n) {
+  for (const Round& r : n.rounds)
+    if (const Contract* c = find_contract(s, r.contract)) return c;
+  return nullptr;
+}
 
 const Contract* find_contract(const ContractStation& s, uint16_t id) {
   if (id == kNoContract) return nullptr;

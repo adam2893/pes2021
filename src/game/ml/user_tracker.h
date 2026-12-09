@@ -42,6 +42,13 @@ struct Contract {
   uint32_t end = kDateInvalid;
   int32_t wage = 0;
   std::array<int32_t, 4> options{};     // by option kind 0..3
+  // A7 path E (session 105, probable). The base status member's +8: the offering club (Offer_Buyer), every kind. TeamContract payload:
+  // `subject` is the seller (+0), then the player (+4, a player index here), the fee (+0x10) and the loan date (+0x14, kDateInvalid: no
+  // loan); `members` is the ref vector (+0x18), which UserFinance_CommitAnswer treats as exchange players.
+  uint32_t buyer = 0xFFFFFFFFu;
+  uint32_t player = 0xFFFFFFFFu;
+  int32_t fee = 0;
+  uint32_t loan_date = kDateInvalid;
 };
 
 // The game's ContractStation: contracts in station order, the id free list, and the deferred unregistrations (persistent state).
@@ -73,7 +80,12 @@ struct UserDeals {
   // A7 stage 2b: the tracker's per-player entries (40 slots, state dword +8): 1 renewal requested, 2 team condition failed. An entry exists
   // for every player of the user squad; only the non-zero states are held, keyed by player index (ml/user_renewal.h).
   std::map<uint32_t, uint8_t> entry_state;
-  bool empty() const { return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty(); }
+  // A7 path E: TransferManager's mode-0 queue (+0x108 list): each deal's contract ids, in queue order. TransferManager_RunDueDeals
+  // executes a deal once any of its live contracts is dated on or before today (ml/user_commands.h).
+  std::vector<std::vector<uint16_t>> queued;
+  bool empty() const {
+    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty();
+  }
 };
 
 // What the rules would hand to other systems (posting is S1d / S1e): listener and manager message ids with their argument, contracts
@@ -94,6 +106,8 @@ struct DealsReport {
 // under it (a present id is only given the status). Returns the id, or kNoContract when the u16 ids are exhausted.
 uint16_t register_contract(ContractStation& s, Contract c, uint8_t status);
 const Contract* find_contract(const ContractStation& s, uint16_t id);
+// A negotiation's identity: the contract of its first round that is still registered (nullptr: none).
+const Contract* negotiation_identity(const ContractStation& s, const Negotiation& n);
 // ContractStation_Unregister (0x140F58730): false for an unknown id; else removes it, frees the id, reports kMsgUnregistered.
 bool unregister_contract(ContractStation& s, uint16_t id, DealsReport* r = nullptr);
 

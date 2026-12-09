@@ -105,8 +105,10 @@ bool day_has_event(const World& w, uint32_t date, int type) {
   return false;
 }
 
-std::optional<uint32_t> next_contract_window_end(const World& w, uint32_t date) {
-  const auto a = w.event_first.find(kEventSummerWindowEnd), b = w.event_first.find(kEventWinterWindowEnd);
+namespace {
+// Calendar_NextContractWindowEnd's scheme over the event types `ta` and `tb`.
+std::optional<uint32_t> next_of_event_pair(const World& w, uint32_t date, int ta, int tb) {
+  const auto a = w.event_first.find(ta), b = w.event_first.find(tb);
   if (a == w.event_first.end() || b == w.event_first.end()) return std::nullopt;
   // Date_FromMonthDay: the day clamped to the month, 0 -> 1.
   auto in_year = [&](uint32_t ev, int year) {
@@ -119,6 +121,15 @@ std::optional<uint32_t> next_contract_window_end(const World& w, uint32_t date) 
   // guess: "after the date" is strict (a window end falling on the date itself gives the next one; unread at that boundary)
   for (uint32_t d : c) if (date_before(date, d)) return d;
   return in_year(c[0], y + 1);
+}
+}  // namespace
+
+std::optional<uint32_t> next_contract_window_end(const World& w, uint32_t date) {
+  return next_of_event_pair(w, date, kEventSummerWindowEnd, kEventWinterWindowEnd);
+}
+
+std::optional<uint32_t> next_window_start(const World& w, uint32_t date) {
+  return next_of_event_pair(w, date, kEventSummerWindowStart, kEventWinterWindowStart);
 }
 
 std::optional<uint32_t> renewal_end_date(const World& w, uint32_t player, uint32_t today) {

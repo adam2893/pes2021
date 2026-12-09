@@ -1,0 +1,281 @@
+// A7 path E, internal tests (docs/a7-path-e-criteria-2026-12-09.md section 4: E2 to E5; no game data). They pin the port's static reading
+// (sessions 104/105, probable); they do not verify the game (E6, a VM capture, does).
+//   E2  success on a window-end day (D = today): statuses, finance (pending, commitment, budget, last fee, ledger), the move, the squad
+//       meter, the competing negotiation closed, the reported messages; every other state component unchanged; no generator draw
+//       (run_user_command takes no generator).
+//   E3  (a) an ordinary window day: D = tomorrow, queued, executed by run_due_user_deals on D and not before; window closed: D = the next
+//       window start. (b) fee above the budget: executed, budget negative. (d) pending table full: no reservation, the rest unchanged.
+//       (e) user squad of 40: removed from the seller, not appended, slot 0 points at the user club. (f) unsupported deals and command
+//       ids: no change at all.
+//   E4  (a) unknown ids or slot: no change. (b) the user's own proposal: that answer is skipped (no finance), PostDeal_B still runs.
+//       (c) the same command again on the same day: the static reading charges and moves again (no guard read; recorded, unverified).
+//   E5  save and load before the command, after it (deal queued), and after the execution: the resumed run equals the straight run.
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "ml/user_commands.h"
+#include "ml/user_renewal.h"
+#include "ml/world_save.h"
+#include "ml/world_state.h"
+
+using namespace pes::ml;
+using pes::competition::Xorshift128;
+
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+
+static const uint32_t kUser = (5u << 14) | 0, kSeller = (9u << 14) | 1, kOther = (11u << 14) | 2;
+static const uint32_t kTarget = 25;      // the seller's player the user buys
+static const int32_t kFee = 338470, kWage = 5000;
+static const uint32_t kEnd = make_date(2026, 6, 30);
+
+// User club (index 0, players 0..19), seller (index 1, players 20..29), a third club (index 2, no players). Window events 3 (1 July),
+// 5 (31 August), 6 (1 January), 8 (31 January); season month 8.
+static World make_world(uint32_t today, size_t user_squad = 20) {
+  World w;
+  for (auto [h, user] : {std::pair{kUser, true}, std::pair{kSeller, false}, std::pair{kOther, false}}) {
+    Team t;
+    t.handle = h;
+    t.kind = 1;
+    t.user = user;
+    w.teams.push_back(t);
+  }
+  const size_t n = 20 + 10 + (user_squad > 20 ? user_squad - 20 : 0);
+  w.players.resize(n);
+  w.dev.resize(n);
+  for (uint32_t i = 0; i < n; ++i) {
+    Player& p = w.players[i];
+    const bool user = i < 20 || i >= 30;
+    p.id30 = 1000 + i;
+    p.age = 26;
+    p.wage = 1000;
+    p.contract_year = 2024;
+    p.contract_month = 6;
+    p.team0 = user ? kUser : kSeller;
+    w.teams[user ? 0 : 1].roster.push_back(i);
+    w.dev[i].f[0] = 5;
+    if (user) w.squad_meter[i] = 50;
+  }
+  w.manager_club = kUser;
+  w.finance.loaded = true;
+  w.finance.transfer = 1000000;
+  w.finance.wage = 100000;
+  w.season_month = 8;
+  w.year = 2023;
+  w.date = today;
+  w.day = day_of_year(today);
+  w.events.assign(365, {});
+  w.events[size_t(day_of_year(make_date(2023, 7, 1)))] = {3};
+  w.events[size_t(day_of_year(make_date(2023, 8, 31)))] = {5};
+  w.events[size_t(day_of_year(make_date(2023, 1, 1)))] = {6};
+  w.events[size_t(day_of_year(make_date(2023, 1, 31)))] = {8};
+  w.event_first[3] = make_date(2022, 7, 1);
+  w.event_first[5] = make_date(2022, 8, 31);
+  w.event_first[6] = make_date(2023, 1, 1);
+  w.event_first[8] = make_date(2023, 1, 31);
+  return w;
+}
+
+struct Deal { uint16_t pc, tc, rival; };
+// The agreed purchase in list 0 slot 0 (two negotiations, last round kind 2, status 1) and a rival club's negotiation on the same player
+// in list 0 slot 1.
+static Deal add_deal(World& w, int32_t fee = kFee, uint32_t loan_date = kDateInvalid, std::vector<uint64_t> exchange = {}) {
+  Contract pc;
+  pc.kind = kContractPlayer; pc.subject = kTarget; pc.buyer = kUser; pc.wage = kWage; pc.end = kEnd;
+  Contract tc;
+  tc.kind = kContractTeam; tc.subject = kSeller; tc.player = kTarget; tc.buyer = kUser; tc.fee = fee; tc.loan_date = loan_date;
+  tc.members = std::move(exchange);
+  Contract rv;
+  rv.kind = kContractPlayer; rv.subject = kTarget; rv.buyer = kOther; rv.wage = 4000; rv.end = kEnd;
+  Deal d;
+  d.pc = register_contract(w.deals.station, pc, 1);
+  d.tc = register_contract(w.deals.station, tc, 1);
+  d.rival = register_contract(w.deals.station, rv, 1);
+  Negotiation a, b, c;
+  a.rounds = {{d.pc, 1, kDateInvalid, kDateInvalid}, {d.pc, 2, kDateInvalid, kDateInvalid}};
+  b.rounds = {{d.tc, 2, kDateInvalid, kDateInvalid}};
+  c.rounds = {{d.rival, 2, kDateInvalid, kDateInvalid}};
+  w.deals.lists[0].push_back({{a, b}});
+  w.deals.lists[0].push_back({{c}});
+  return d;
+}
+static UserCommand accept(const Deal& d) { return {kCmdAcceptPurchase, d.pc, d.tc, 0}; }
+static uint8_t status_of(const World& w, uint16_t id) { const Contract* c = find_contract(w.deals.station, id); return c ? c->status : 0xFF; }
+static bool in_roster(const World& w, size_t team, uint32_t p) {
+  for (uint32_t x : w.teams[team].roster) if (x == p) return true;
+  return false;
+}
+static std::vector<std::pair<std::string, std::string>> snap(const World& w) { Xorshift128 r; return world_state::snapshot(w, r); }
+static std::string comp(const World& w, const std::string& name) {
+  for (const auto& [n, h] : snap(w)) if (n == name) return h;
+  return "";
+}
+
+int main() {
+  const MlTables t;
+  {  // E2: success on 31 January (event 8: D = today), window open
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    const World before = w;
+    DealsReport r;
+    const CommandReport rep = run_user_command(w, t, accept(d), &r);
+    CHECK(rep.result == CommandResult::Done && rep.executed && rep.activation == w.date);
+    CHECK(status_of(w, d.pc) == 4 && status_of(w, d.tc) == 4 && status_of(w, d.rival) == 2);
+    CHECK(find_contract(w.deals.station, d.pc)->status_date == w.date);
+    // finance: PlayerContract -> pending {ref, wage}, commitment by the headroom change; TeamContract -> last fee, budget, ledger
+    CHECK(w.finance.pending.size() == 1 && w.finance.pending[0].ref == (uint64_t(kTarget) | uint64_t(1000 + kTarget) << 32));
+    CHECK(!w.finance.pending.empty() && w.finance.pending[0].amount == kWage && w.finance.wage_commit == -kWage);
+    CHECK(w.finance.last_fee == -kFee && w.finance.transfer == 1000000 - kFee);
+    CHECK(w.finance.ledger.size() == 1 && w.finance.ledger[0].amount == -kFee && w.finance.ledger[0].kind == 1);
+    // the move
+    const Player& p = w.players[kTarget];
+    CHECK(in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget));
+    CHECK(p.team0 == kUser && p.loan_owner == kSeller && p.wage == kWage && p.contract_year == 2026 && p.contract_month == 6);
+    CHECK((p.w13c & 0xF) == 0 && (p.w13c & 0x30) == 0x30 && w.dev[kTarget].state == 0);
+    CHECK(w.squad_meter.count(kTarget) == 1);
+    // messages: slot closed for the rival, deal list 0x10C0007, the user move, manager messages 65 and 28
+    bool closed = false, list0 = false, moved = false, m28 = false;
+    for (auto [m, a] : r.station_messages) {
+      closed = closed || (m == kMsgSlotClosed && a == d.rival);
+      list0 = list0 || m == 0x10C0007;
+      moved = moved || (m == 0x10C0015 && a == kTarget);
+    }
+    for (auto [m, a] : r.manager_messages) m28 = m28 || (m == 28 && a == int(kTarget));
+    CHECK(closed && list0 && moved && m28);
+    // no other state changed: every component outside the deal's is equal
+    const auto sb = snap(before), sa = snap(w);
+    for (const auto& [n, h] : sa) {
+      // The deal's components: the record writes (player_*), the squads and their lineup rebuild (team_squad, team_captain), the squad
+      // meter (in "misc"), finance, the station and the new path-E components.
+      if (n == "all" || n.rfind("player", 0) == 0 || n == "teams" || n == "team_squad" || n == "team_captain" || n == "misc" || n == "finance" ||
+          n == "dev" || n == "user_station" || n == "user_deal_terms" || n == "user_ledger")
+        continue;
+      bool same = false;
+      for (const auto& [n2, h2] : sb) same = same || (n2 == n && h2 == h);
+      if (!same) std::printf("  changed component: %s\n", n.c_str());
+      CHECK(same);
+    }
+    // the station's activation on D: status 4 -> 5 (the apply step stays reported)
+    station_daily_step(w.deals.station, w.date, &r);
+    CHECK(status_of(w, d.pc) == 5 && status_of(w, d.tc) == 5);
+  }
+  {  // E3 (a): an ordinary window day, D = tomorrow; queued; executed on D, not before
+    World w = make_world(make_date(2023, 1, 15));
+    const Deal d = add_deal(w);
+    const CommandReport rep = run_user_command(w, t, accept(d), nullptr);
+    CHECK(rep.result == CommandResult::Done && !rep.executed && rep.activation == make_date(2023, 1, 16));
+    CHECK(w.deals.queued.size() == 1 && in_roster(w, 1, kTarget));
+    CHECK(w.finance.transfer == 1000000 - kFee);  // the money moves at the answer, the player at the execution
+    run_due_user_deals(w, t, make_date(2023, 1, 15), nullptr, nullptr);
+    CHECK(w.deals.queued.size() == 1 && in_roster(w, 1, kTarget));
+    run_due_user_deals(w, t, make_date(2023, 1, 16), nullptr, nullptr);
+    CHECK(w.deals.queued.empty() && in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget));
+  }
+  {  // E3 (a): window closed (10 February): D = the next window start (1 July)
+    World w = make_world(make_date(2023, 2, 10));
+    const Deal d = add_deal(w);
+    const CommandReport rep = run_user_command(w, t, accept(d), nullptr);
+    CHECK(rep.result == CommandResult::Done && !rep.executed && rep.activation == make_date(2023, 7, 1));
+  }
+  {  // E3 (b): fee above the budget: no funds check, the budget goes negative
+    World w = make_world(make_date(2023, 1, 31));
+    w.finance.transfer = 100000;
+    const Deal d = add_deal(w);
+    CHECK(run_user_command(w, t, accept(d), nullptr).executed);
+    CHECK(w.finance.transfer == 100000 - kFee && in_roster(w, 0, kTarget));
+  }
+  {  // E3 (d): pending table full: no reservation, commitment unchanged by it, the deal still executes
+    World w = make_world(make_date(2023, 1, 31));
+    for (uint32_t i = 0; i < 34; ++i) w.finance.pending.push_back({uint64_t(100 + i) | uint64_t(7) << 32, 0});
+    const auto pend = w.finance.pending;
+    const Deal d = add_deal(w);
+    CHECK(run_user_command(w, t, accept(d), nullptr).executed);
+    CHECK(w.finance.wage_commit == 0 && w.finance.pending.size() == 34 && w.finance.pending[0].ref == pend[0].ref);
+  }
+  {  // E3 (e): user squad of 40: not appended, slot 0 still the user club (Team_Squad_AddPlayer refuses the 41st)
+    World w = make_world(make_date(2023, 1, 31), 40);
+    CHECK(w.teams[0].roster.size() == 40);
+    const Deal d = add_deal(w);
+    CHECK(run_user_command(w, t, accept(d), nullptr).executed);
+    CHECK(w.teams[0].roster.size() == 40 && !in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget));
+    CHECK(w.players[kTarget].team0 == kUser && w.squad_meter.count(kTarget) == 0);
+  }
+  {  // E3 (f): unsupported deals and command ids change nothing
+    for (int k = 0; k < 4; ++k) {
+      World w = make_world(make_date(2023, 1, 31));
+      Deal d;
+      if (k == 0) d = add_deal(w, kFee, make_date(2023, 6, 30));      // a loan
+      else if (k == 1) d = add_deal(w, kFee, kDateInvalid, {3});      // exchange players
+      else d = add_deal(w);
+      if (k == 2) {                                                   // a registered loan contract for the same clubs (v105)
+        Contract l;
+        l.kind = kContractTeam; l.subject = kSeller; l.player = kTarget; l.buyer = kUser; l.loan_date = make_date(2023, 6, 30);
+        register_contract(w.deals.station, l, 5);
+      }
+      UserCommand cmd = accept(d);
+      if (k == 3) cmd.id = 5;                                         // commands 5 / 0x11 are not ported
+      const auto s0 = snap(w);
+      CHECK(run_user_command(w, t, cmd, nullptr).result == CommandResult::Unsupported);
+      CHECK(snap(w) == s0);
+    }
+  }
+  {  // E4 (a): unknown ids, a bad slot, two contracts of one kind: Invalid, no change
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    const auto s0 = snap(w);
+    CHECK(run_user_command(w, t, {kCmdAcceptPurchase, 200, d.tc, 0}, nullptr).result == CommandResult::Invalid);
+    CHECK(run_user_command(w, t, {kCmdAcceptPurchase, d.pc, d.tc, 7}, nullptr).result == CommandResult::Invalid);
+    CHECK(run_user_command(w, t, {kCmdAcceptPurchase, d.pc, d.rival, 0}, nullptr).result == CommandResult::Invalid);
+    CHECK(snap(w) == s0);
+  }
+  {  // E4 (b): the PlayerContract's round is the user's own proposal (kind 1, buyer = user): its answer is skipped, PostDeal_B runs
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    w.deals.lists[0][0].negotiations[0].rounds.pop_back();  // last round = the user's kind-1 offer
+    CHECK(run_user_command(w, t, accept(d), nullptr).executed);
+    CHECK(w.finance.pending.empty() && w.finance.wage_commit == 0);    // no kind-0 commitment
+    CHECK(w.finance.transfer == 1000000 - kFee && in_roster(w, 0, kTarget));
+  }
+  {  // E4 (c): the same command again on the same day (static reading, unverified: no guard was read)
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    run_user_command(w, t, accept(d), nullptr);
+    const CommandReport again = run_user_command(w, t, accept(d), nullptr);
+    CHECK(again.result == CommandResult::Done);
+    CHECK(w.finance.transfer == 1000000 - 2 * kFee && w.finance.ledger.size() == 2);  // charged twice
+    bool issue = false;
+    for (const auto& s : again.issues) issue = issue || s.find("Team_Squad_RemovePlayer finds no entry") != std::string::npos;
+    CHECK(issue);  // the seller no longer holds him: reported
+  }
+  {  // E5: save / load before the command, with the deal queued, and after the execution
+    auto straight = [&](World w) {
+      run_user_command(w, t, accept({0, 1, 2}), nullptr);
+      for (uint32_t day = make_date(2023, 1, 15); !date_before(make_date(2023, 1, 17), day); day = date_from_day_number(day_number(day) + 1)) {
+        w.date = day;
+        run_due_user_deals(w, t, day, nullptr, nullptr);
+        station_daily_step(w.deals.station, day, nullptr);
+      }
+      return w;
+    };
+    World w0 = make_world(make_date(2023, 1, 15));
+    const Deal d = add_deal(w0);
+    CHECK(d.pc == 0 && d.tc == 1 && d.rival == 2);
+    const World want = straight(w0);
+    CHECK(snap(straight(load_world(save_career(w0)).world)) == snap(want));  // before the command
+    World q = w0;
+    run_user_command(q, t, accept(d), nullptr);
+    World ql = load_world(save_career(q)).world;                             // queued deal saved
+    CHECK(ql.deals.queued == q.deals.queued);
+    for (World* x : {&q, &ql})
+      for (uint32_t day : {make_date(2023, 1, 15), make_date(2023, 1, 16), make_date(2023, 1, 17)}) {
+        x->date = day;
+        run_due_user_deals(*x, t, day, nullptr, nullptr);
+        station_daily_step(x->deals.station, day, nullptr);
+      }
+    CHECK(snap(ql) == snap(q) && snap(q) == snap(want));
+    CHECK(snap(load_world(save_career(want)).world) == snap(want));          // after the execution
+  }
+  std::printf("%s (%d failures)\n", fails ? "user_commands_unit_test: FAILED" : "user_commands_unit_test: ok", fails);
+  return fails ? 1 : 0;
+}

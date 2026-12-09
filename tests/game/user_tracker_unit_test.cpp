@@ -343,6 +343,101 @@ int main() {
     CHECK(world_state::snapshot(quiet2, rq) == world_state::snapshot(quiet, rq) && before.size() == world_state::snapshot(quiet, rq).size());
   }
 
+  // P98. Persistence of a probe-98-shaped state (FINDINGS "session 103": the game keeps every pending user-club negotiation, its
+  // station ids, statuses and rounds across a save and load). The port's save design is tested, not the game's format. Criteria:
+  //  P1 save (career and session) then load gives the same state hash and re-saves to the same bytes;
+  //  P2 the next registered id after the load equals the uninterrupted run's and collides with no live id (free-list order kept);
+  //  P3 resumed at several cuts and run on, the day reports (station and manager messages, apply requests, handle-set changes) and
+  //     the final state hash equal the uninterrupted run's.
+  // Fixture: lists 0 (two negotiations joined in one team slot), 1 (multi-round, one superseded round), 2 (a renewal with terms and
+  // options), squad contracts in force (5), refused (3), an agreed contract that activates after the cut (4), a pending deferred
+  // unregistration and a free list in non-monotonic order. The career save holds no generator; resuming with the caller's generator is
+  // the port's design, not an observation of the game (whether the game saves its generator is not read).
+  {
+    World w;
+    w.year = 2022; w.date = make_date(2022, 8, 29); w.day = day_of_year(w.date);
+    w.events.assign(365, {kCalendarEventSlotsClosed});
+    pes::competition::Xorshift128 rng;
+    rng.s = {11, 12, 13, 14};
+    UserDeals& d = w.deals;
+    for (uint64_t p = 100; p < 128; ++p) reg(d, p, 5);  // the squad's contracts in force
+    for (uint64_t p = 200; p < 206; ++p) reg(d, p, 3);  // refused offers still registered
+    for (uint16_t id : {uint16_t(31), uint16_t(4), uint16_t(17), uint16_t(9)}) CHECK(unregister_contract(d.station, id));
+    CHECK(d.station.free_ids.size() == 4);
+    const uint16_t agreed = reg(d, 300, 4, kContractPlayer, make_date(2022, 9, 2));  // activates on 2 September, after the early cuts
+    Contract team; team.kind = kContractTeam; team.subject = 900; team.members = {410, 411};
+    const uint16_t tc = register_contract(d.station, team, 1);
+    d.lists[0].push_back({{neg({tc}, kDateInvalid, make_date(2022, 8, 31))}});
+    CHECK(add_negotiation(d, 0, neg({reg(d, 410, 1)}, make_date(2022, 8, 29), make_date(2022, 8, 31))) == AddResult::Joined);
+    CHECK(add_negotiation(d, 0, neg({reg(d, 411, 1)}, make_date(2022, 8, 29), make_date(2022, 8, 31))) == AddResult::Joined);
+    for (uint64_t p = 500; p < 505; ++p) {  // list 1: two or three rounds, the first one superseded (status 7) on odd players
+      const uint16_t r1 = reg(d, p, p % 2 ? 7 : 1), r2 = reg(d, p, 1);
+      Negotiation n = neg({r1, r2}, make_date(2022, 8, 20 + int(p - 500)), make_date(2022, 9, 1 + int(p - 500) * 2));
+      if (p == 502) n.rounds.push_back({reg(d, p, 2), 2, make_date(2022, 8, 30), make_date(2022, 9, 3)});
+      CHECK(add_negotiation(d, 1, std::move(n)) == AddResult::Appended);
+    }
+    Contract renewal; renewal.subject = 128; renewal.end = make_date(2027, 8, 31); renewal.wage = 268675; renewal.options = {1, 0, 5, 2};
+    const uint16_t rn = register_contract(d.station, renewal, 1);
+    d.lists[2].push_back({{neg({rn}, make_date(2022, 8, 29), make_date(2022, 8, 31))}});
+    d.entry_state[3] = 1;
+    CHECK(close_slot(d, 1, 0, false, w.date));  // a deferred unregistration pending for tomorrow
+    CHECK(!d.station.deferred.empty() && find_contract(d.station, agreed) && find_contract(d.station, rn)->options[2] == 5);
+
+    MlTables tables;
+    MlOptions opt;
+    auto report_text = [](const DayReport& rep) {
+      std::string s;
+      for (auto& [m, a] : rep.deals.station_messages) s += "S" + std::to_string(m) + ":" + std::to_string(a) + " ";
+      for (auto& [m, a] : rep.deals.manager_messages) s += "M" + std::to_string(m) + ":" + std::to_string(a) + " ";
+      for (uint16_t id : rep.deals.apply_requests) s += "A" + std::to_string(id) + " ";
+      for (uint64_t p : rep.deals.handle_set_removals) s += "R" + std::to_string(p) + " ";
+      for (uint64_t p : rep.deals.handle_set_adds) s += "H" + std::to_string(p) + " ";
+      return s + "|";
+    };
+    auto run = [&](World& x, pes::competition::Xorshift128& g, int n, std::string* log) {
+      for (int i = 0; i < n; ++i) { DayReport rep; run_day(x, tables, g, &rep, opt); if (log) *log += report_text(rep); }
+    };
+    constexpr int kDays = 10;
+    World straight = w;
+    pes::competition::Xorshift128 rs = rng;
+    std::string straight_log;
+    std::vector<std::string> logs_at;  // straight log length after i days
+    std::vector<uint16_t> next_id_at;  // id the next registration would get after i days
+    logs_at.push_back(straight_log);
+    for (int i = 0; i < kDays; ++i) {
+      { ContractStation probe = straight.deals.station; next_id_at.push_back(register_contract(probe, Contract{}, 1)); }
+      run(straight, rs, 1, &straight_log);
+      logs_at.push_back(straight_log);
+    }
+    const auto want = world_state::snapshot(straight, rs);
+    CHECK(straight_log.find("S" + std::to_string(kMsgUnregistered)) != std::string::npos);  // the run exercises the deferred removal
+    CHECK(straight_log.find("A" + std::to_string(agreed)) != std::string::npos);            // and the activation after the cuts
+    for (int cut : {0, 1, 3, 6}) {
+      for (bool career : {false, true}) {
+        World a = w;
+        pes::competition::Xorshift128 ra = rng;
+        run(a, ra, cut, nullptr);
+        const auto bytes = career ? save_career(a) : save_session(a, ra, nullptr);
+        WorldSave ld = load_world(bytes);
+        CHECK(world_state::snapshot(ld.world, ra) == world_state::snapshot(a, ra));                         // P1
+        CHECK((career ? save_career(ld.world) : save_session(ld.world, ra, nullptr)) == bytes);
+        CHECK(ld.world.deals.station.free_ids == a.deals.station.free_ids);
+        {
+          ContractStation probe = ld.world.deals.station;                                                    // P2
+          const uint16_t id = register_contract(probe, Contract{}, 1);
+          CHECK(id == next_id_at[size_t(cut)] && id != kNoContract);
+          int same = 0;
+          for (const Contract& c : probe.contracts) same += c.id == id;
+          CHECK(same == 1);
+        }
+        std::string log = logs_at[size_t(cut)];                                                              // P3
+        run(ld.world, ra, kDays - cut, &log);
+        CHECK(log == straight_log);
+        CHECK(world_state::snapshot(ld.world, ra) == want);
+      }
+    }
+  }
+
   std::printf("%s\n", fails ? "FAILED" : "user_tracker ok");
   return fails ? 1 : 0;
 }

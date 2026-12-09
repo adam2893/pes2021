@@ -74,7 +74,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     diagnostics (PES_AUDIT_POOL_DETAIL=1; gates s103f / s103foff vs c27a / c27aoff all SAME, 136/136, 0 skipped). With the agents,
     club-less u18 regens are planned almost only by search processes 9 and 12; process 12 (NoYoungTalent) closes as clubs gain a
     young player rated over 0x40; port saturation tracks the game's dumps to Feb 2023 (481 vs 465 clubs); regens unsigned by 18
-    stay club-less in both. Not a demonstrated defect; port u21 stock at Feb 2023 about 305 vs game 238 (one run). Open, needs the
+    stay club-less in both (correction: not by age; by rating floor 65 and position need, see FINDINGS). Mechanism identified, long-term fidelity unverified; port u21 stock at Feb 2023 about 305 vs game 238 (one run). Open, needs the
     VM: a game capture after 2023 (pool u21 stock and club saturation in season 3+) decides whether the game accumulates too.
     No correction proposed. Next roadmap step: A7 item 4 (remaining negotiation and deal-execution paths).
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27

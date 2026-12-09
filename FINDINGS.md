@@ -6469,6 +6469,13 @@ one run, to February 2023). No behaviour change; C27a / c27aoff unchanged. Detai
   Game January 2023 (probe 51): 70 of 72 free signings under 18, 0 of 129 club-less 18-22s signed; the game's club-less 17/18
   stock was already rising by February 2023 (117 / 78).
 - **Mechanism (probable for the port; consistent with the game to February 2023):** process 12 closes itself as clubs acquire a
-  young player rated over 0x40; regens not signed before 18 drop out of every search's age window and stay club-less. The port's
+  young player rated over 0x40 (plan flag kYoungAbove). Correction (same session): the statement that regens "drop out of every
+  search's age window by 18" was wrong. By age, 18-19s remain eligible for processes 9 (no age limit), 11 (15-27) and 12 (15-19).
+  Their exclusion is by rating and need: process 12 takes the young records rated >= 65 (its floor 0x41) at a starter position,
+  the rest stay below that floor (best-position rating p50 59-64), and process 9 needs a position quota and a window between the
+  weakest starter minus 10 and that starter. As process 12's gate saturates, records rated >= 65 also stay: club-less aged 17 / 18 /
+  19 with best-position rating >= 65, port 59 / 28 / 1 (Feb 2023), 92 / 90 / 65 (Feb 2024); game 24 / 10 / 1 (Feb 2023). With the
+  exact plan flag (build_club_plan, registered-position rating) the club counts are unchanged from the proxy (game 277 / 296 / 423 /
+  465, port 313 / 431 / 481 / 542). Classification: mechanism identified, long-term fidelity unverified (VM queue row 23). The port's
   u21 stock at February 2023 is higher than the game's (about 305 vs 238, one run). Whether the game's pool keeps growing after 2023
   is not known (no capture): no correction is justified on this evidence.

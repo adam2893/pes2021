@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 
+#include "scout/club_plan.h"
 #include "team/rating.h"
 #include "transfer/squad_need.h"
 
@@ -254,15 +255,34 @@ Rows pool_detail(const World& w, const MlTables& t) {
   for (const auto& [k, c] : n) out.push_back({k, double(c)});
   for (const auto& [band, rs] : rating)
     for (double q : {0.1, 0.5, 0.9}) out.push_back({band + ".rating_p" + std::to_string(int(q * 100)), pct(rs, q)});
-  size_t clubs = 0, clubs_young_above = 0, young_above = 0;  // the search plan's kYoungAbove: age < 20 and rating > 0x40 (process 12's gate)
-  for (const Team& tm : w.teams) {
-    if (!is_club_team(tm) || tm.roster.empty()) continue;
+  size_t clubs = 0, clubs_young_above = 0, young_above = 0;  // the club plan's own kYoungAbove flag (process 12's gate), exact
+  for (size_t k = 0; k < w.teams.size(); ++k) {
+    if (!is_club_team(w.teams[k]) || w.teams[k].roster.empty()) continue;
     ++clubs;
     size_t n = 0;
-    for (uint32_t idx : tm.roster)
-      if (idx < w.players.size() && idx < w.dev.size() && w.players[idx].age < 20 && rating_of(w, idx, t) > 0x40) ++n;
+    for (const pes::scout::PlanEntry& e : pes::scout::build_club_plan(w, t, k).squad) n += (e.flags & pes::scout::kYoungAbove) != 0;
     clubs_young_above += n != 0;
     young_above += n;
+  }
+  // Club-less records per age year 16..20: the registered-position rating (code 0xD, as the plan and the search index use) and the best
+  // rating over the 13 positions (process 12's window is per position), p50, and how many reach 65 (process 12's floor 0x41).
+  std::map<int, std::vector<int>> reg_r, best_r;
+  for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
+    if (!w.dev[i].present || v.club_of[i] >= 0 || (w.players[i].w13c & 0xF) == 3) continue;
+    const int a = int(w.players[i].age);
+    if (a < 16 || a > 20) continue;
+    std::array<int32_t, pes::team::kGetters> g;
+    std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
+    int best = 0;
+    for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, t.rating, pos, 2) & 0xFF);
+    reg_r[a].push_back(pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF);
+    best_r[a].push_back(best);
+  }
+  for (const auto& [a, rs] : reg_r) {
+    const std::string k = "age" + std::to_string(a);
+    out.push_back({k + ".reg_rating_p50", pct(rs, 0.5)});
+    out.push_back({k + ".best_rating_p50", pct(best_r[a], 0.5)});
+    out.push_back({k + ".best_ge65", double(std::count_if(best_r[a].begin(), best_r[a].end(), [](int r) { return r >= 65; }))});
   }
   out.push_back({"clubs", double(clubs)});
   out.push_back({"clubs_with_young_above", double(clubs_young_above)});

@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -58,8 +58,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     dumps of station and tracker before save and after load). The port side already persists tracker and station (save v16/v17).
     Next: stage the row-22 probe (cdb on the save write, dumps), then run it with the user.
   - (3) next offline item if the VM is not available.
-  - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101, c27
-    refs and s102 included). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
+  - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
+    refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
     permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the
     job's interpreter) in System Settings, a user action. Until then run `sh src/tools/privref_backup.sh backup` by hand.
 - **Session 100 decisions and constraints (user, 2026-12-08; done in session 101):** the context limit is 400k (a handoff only near it, not at
@@ -178,15 +178,15 @@ Use the optimised verification workflow: build-opt, focused tests while working,
       the kind-2 option line gate was found by a pesemu run of the game's probability functions (FINDINGS). Branch
       **`a7-stage2b-renewals-r2`** (cb46413; the old `a7-stage2b-renewals` ce82f55 is a pre-rebase copy, ignore), worktree
       `.claude/worktrees/agent-aa9faaac2ff55b7f6` (build-opt, exe symlink). Audit: renewals on by default, PES_AUDIT_NO_RENEWALS=1 = C26b.
-      **Gates done; proposal `docs/a7-renewals-baseline-proposal-2026-12-08.md` awaits approval (C27; scouting-off idle has one
-      structural failure dup_player_12c from the 40-cap roster_add path, decision asked).** Gates (`private-reference/remediation/run_s101.sh`, log run_s101.log): s101r vs c26b, s101roff vs c26boff, s101n (renewals off)
+      (Superseded: the proposal `docs/a7-renewals-baseline-proposal-2026-12-08.md` was approved conditionally and C27 promoted in
+      session 102; the session-101 text below is history.) Gates (`private-reference/remediation/run_s101.sh`, log run_s101.log): s101r vs c26b, s101roff vs c26boff, s101n (renewals off)
       vs c26b (must be all SAME). **Next:** read the gate results; attribute the first divergence (expected first 1 Jan with requests);
       collect requests / hits / accepted / end and wage changes / expiries avoided per season from the step trace; write the baseline
       proposal (`docs/a7-renewals-baseline-proposal-2026-12-08.md`) and **stop for approval**. Do not merge before approval. Port rows:
       branch `db/seeds/ports/a7s2b.tsv`. Residuals: criteria section 6.
-      **DONE (session 102): C27 promoted** (master a2ddbf5; FINDINGS "session 102"). Next: continue the A7 roadmap below
-      ((2b) caller-held read scopes across a dispatch, (4) contract and tracker save/load, free-pool accounting, then A8 / FL27 C1,
-      remaining A1). Tracked: the season switch's fallback regen add (tables incomplete) has no squad check (unreachable with tables).
+      **DONE (session 102): C27 promoted** (master a2ddbf5; FINDINGS "session 102"). Next: the A7 roadmap order and status in section 1
+      ("Session 102 later"); after it A8 / FL27 C1 and remaining A1. The season switch's fallback regen add without a squad check is T15
+      in the S1c queue.
       **User decision (end of session 101, 2026-12-08): C27 conditionally approved.** First resolve the scouting-off idle failure
       dup_player_12c_set_without_club (p10286, age 16, CPU club 1218 at 40 / 39, from 2023-02-07): reproduce it, log the port caller (date,
       stack), read that caller and the game's full-squad handling (MLTransfer_Player_AddToTeam / Team_Squad_AddPlayer 40 cap, write
@@ -332,13 +332,14 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   user-selected kinds >= 0x16 have no capture coverage (the game resets the kind wherever InitTraining runs; the port does the same,
   only there); PS4 eboot patch identity unresolved (game-version string 1.00.00; user: v1.08 or v1.03); no Windows static reading of
   DefaultKind / DefaultKindHelper (relocated bodies, not allowlisted).
-- A7 stage 2b renewals (session 101, branch only, not merged): game-exact for the creator draws (8 vectors), selection, end dates,
+- A7 stage 2b renewals (session 101, merged as C27 in session 102, master a2ddbf5): game-exact for the creator draws (8 vectors), selection, end dates,
   answer and 31 Jan acceptance; wage write and +0x144 bit 30 static (bit 30 not held); offer value not computed; option consumers,
   gate-field meanings, entry-state-3 writer, handle-set readers unread; acceptance-probability model read in outline, not ported (not
   on the automatic path); UI path unsupported; tracker step runs every calendar date in the port while the game skipped some (probes
   96 / 97; harmless for 1 Jan / 31 Jan, both observed). Criteria section 6.
 - A7 (sessions 98-99): every reading is static (IDA decompile, assembly scans, Ghidra second reading on the core functions); no runtime
-  capture; probable at most; status names provisional; caller-held read scopes unchecked; game save/load of negotiations unknown
+  capture; probable at most; status names provisional; caller-held read scopes checked statically in session 102 (no observable snapshot on
+  ported paths; 17 unported functions to check when ported); game save/load of negotiations unknown
   (VM row 22). Stage 1 / 2a port (master 89dd632, user_tracker.{h,cpp}): no producers; shortcuts marked in code: scouting, agents and
   deal execution still once per stop (tracker / station per date), free-list order guessed, apply-on-activation and messages
   118 / 109 / 0x10C00xx reported only, 100-entry set removal reported only, list-0 subject table and list 2 not ported.
@@ -365,8 +366,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
-- Save v17 (branch a7-stage2b-renewals-r2, not on master): renewal state (tracker entry states, contract end / wage / options,
-  setting byte +0x1789486, gate fields). Confirm v17 at C27 promotion; v16 and older refused.
+- Save v17 (C27, on master since a2ddbf5, confirmed at promotion): renewal state (tracker entry states, contract end / wage /
+  options, setting byte +0x1789486, gate fields); v16 and older refused.
 - Save v16 (2026-12-09, A7 stage 1: World::deals, hashed only when non-empty). Save v15 (C26b): v13 (C26a) Player::post_draw removed, f148 without byte 2; v14 (C26do) f148 without byte 0 (days out
   in Player::days_out only); v15 (f149) f148 keeps only byte 3. Versions <= 14 refused.
 - Save v12 (2026-12-07, U9): `TrainingEntry::style` (+0x158), `style_progress` (+0x15C), `style_progress0` (+0x160), int32. Initialised
@@ -400,11 +401,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 7. VM, repo, worktrees
 
-- Session 101: branch **`a7-stage2b-renewals-r2`** (cb46413: 03db30a renewals, 006abb6 kind-2 line gate, cb46413 audit switch) is the
-  one to merge after the roster fix; `a7-stage2b-renewals` (ce82f55) is the stale pre-rebase copy (force-push refused): ignore, do not
-  merge. Worktree `.claude/worktrees/agent-aa9faaac2ff55b7f6` (local branch name a7-stage2b-renewals, HEAD cb46413) has build-opt,
-  build-a7, an exe symlink and its own db/functions.sqlite; the pre-commit check needs `seed_db.py` + `classify_relocated.py` run there
-  after seed edits. Gate script `private-reference/remediation/run_s101.sh`. Oracle scripts `private-reference/t7/a7/oracle/`
+- Session 102: `a7-stage2b-renewals-r2` merged (master a2ddbf5; kept on the remote); its worktree
+  `.claude/worktrees/agent-aa9faaac2ff55b7f6` and local branch were removed. The remote `a7-stage2b-renewals` (ce82f55) is a stale
+  pre-rebase copy: ignore, do not merge. Main tree on master, clean apart from untracked third-party folders. Gate scripts
+  `private-reference/remediation/run_s102.sh` (session 102) and `private-reference/remediation/run_s101.sh`. Oracle scripts `private-reference/t7/a7/oracle/`
   (rating95.py, optprob95.py: pesemu calls of game functions on a dump, with replace_allocator).
 
 - Probe VM = the Unraid Windows VM (`src/tools/vm.sh`), never Parallels. No probe is staged. Zombie PES2021 processes may remain after
@@ -421,6 +421,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
 ## 8. Last clean verification (session 102)
+
+- 2026-12-09 session 102 later: A7 item 1 changed no code (FINDINGS, seeds a7s102, notes): no gates run; check_names 1,560 cited /
+  0 gaps after rebuild_names.sh.
 
 - 2026-12-08 session 102: C27 post-merge gates s102pm / s102pmoff vs c27 / c27off on master b7ba652: ctest 136/136, 0 skipped, all
   SAME. Reproduction s102rep / s102repoff on 03f19c8 all SAME. check_names 1,552 cited / 0 gaps.

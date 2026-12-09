@@ -75,6 +75,39 @@ int main() {
     CHECK(register_contract(d.station, inforce, 5) == 9 && status_of(d, 9) == 5 && d.station.max_id == 9);
     CHECK(register_contract(d.station, inforce, 6) == 9 && status_of(d, 9) == 6 && d.station.contracts.size() == 4);
   }
+  // Session 103 (approval of the station-id correction): id 0 is a valid identity end to end, the registry's top end, and the free list
+  // across a save. Registry ends: the last id handed out is 0xFFFE (0xFFFF is kNoContract); a full registry refuses without a change and
+  // still serves the free list (assembly 0x140F58050: 0xFFFF aborts; probable).
+  {
+    UserDeals d;
+    d.station.max_id = 0xFFFD;
+    CHECK(reg(d, 1, 1) == 0xFFFE && d.station.max_id == 0xFFFE);
+    const UserDeals full = d;
+    CHECK(reg(d, 2, 1) == kNoContract && d.station.contracts.size() == full.station.contracts.size() && d.station.max_id == 0xFFFE);
+    CHECK(unregister_contract(d.station, 0xFFFE) && reg(d, 3, 1) == 0xFFFE && reg(d, 4, 1) == kNoContract);
+  }
+  {
+    UserDeals d;  // id 0 in a round: live, found, closed through the slot like any other id
+    const uint16_t z = reg(d, 1, 2);
+    CHECK(z == 0 && find_contract(d.station, 0) && status_of(d, 0) == 2);
+    DealsReport r;
+    on_slot_closed(d.station, neg({z}), kToday, kToday, &r);
+    CHECK(!find_contract(d.station, 0) && r.station_messages.size() == 2 && r.station_messages[1].second == 0);
+    CHECK(d.station.free_ids == std::vector<uint16_t>{0} && reg(d, 5, 1) == 0);
+  }
+  {
+    World w;  // save / load: an empty registry keeps its sentinel (next id 0); id 0 live, and id 0 first on the free list, survive
+    w.year = 2021; w.date = kToday; w.day = day_of_year(w.date);
+    CHECK(load_world(save_career(w)).world.deals.station.max_id == kNoContract);
+    const uint16_t z = reg(w.deals, 1, 5), o = reg(w.deals, 2, 5), t = reg(w.deals, 3, 1);
+    CHECK(z == 0 && o == 1 && t == 2);
+    WorldSave a = load_world(save_career(w));
+    CHECK(status_of(a.world.deals, 0) == 5 && a.world.deals.station.max_id == 2 && reg(a.world.deals, 9, 1) == 3);
+    CHECK(unregister_contract(w.deals.station, 0) && unregister_contract(w.deals.station, 2));
+    WorldSave b = load_world(save_career(w));
+    CHECK(b.world.deals.station.free_ids == (std::vector<uint16_t>{0, 2}));
+    CHECK(reg(b.world.deals, 10, 1) == 0 && reg(b.world.deals, 11, 1) == 2 && reg(b.world.deals, 12, 1) == 3);
+  }
   // Slot closed: every round's contract, unique; now when the date is today or invalid, else deferred and fired on its date.
   {
     UserDeals d;

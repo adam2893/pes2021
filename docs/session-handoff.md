@@ -60,7 +60,16 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     residual: station vector after load (status 5 / 3) not captured. Earlier text: (2) **Static part exhausted; needs VM queue row 22** (user UI actions: leave an offer and a renewal pending, save, restart, load;
     dumps of station and tracker before save and after load). The port side already persists tracker and station (save v16/v17).
     Next: stage the row-22 probe (cdb on the save write, dumps), then run it with the user.
-  - (3) next offline item if the VM is not available.
+  - (2) port side **DONE (session 103):** P98 persistence test (master 7481864): all three lists, mixed statuses, renewal terms,
+    free list, id allocation and continuation after load, career and session saves; passed with no code change.
+  - **Pending user approval (session 103): branch `a7-station-ids` (remote c0524b1).** ContractStation ids from 0 and free list
+    first-out (RegisterContract assembly; probe 98 fits), save v18. Gates s103ids vs c27 / s103idsoff vs c27off: ctest 136/136,
+    standard all SAME, idle METRICS/LOG SAME, idle STATE differs only in user_station (16 checkpoints). Proposed refs s103ids /
+    s103idsoff (FINDINGS "session 103, later"). On approval: merge origin/a7-station-ids, post-merge gates, update gates.sh default.
+  - (3) **IN PROGRESS (session 103):** free-pool accounting, `private-reference/t7/a7/freepool/notes.md` (account.py, c27.md,
+    ag_c26b.md, ag_s103.md). T7 off: pool within the game's range. Agents on: growth is club-less under-21s only (Feb 171 -> 766);
+    summer regen placement is not the cause (read). Open: what A3's "free" and tm.free_signing count, then compare with the game's
+    July/August 2021 free signings (vanilla). No tuning.
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
     refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
     permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the

@@ -69,17 +69,14 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   - **Station-id correction DONE (session 103):** user approved; tests added for registry exhaustion, id 0 in a round, id 0 live
     or free across a save, empty registry across a save (70b2b26); callers checked: every sentinel test uses kNoContract, none treats
     id 0 as invalid. Merged a095846, post-merge gates clean, promoted C27a / c27aoff. Save v18 approved.
-  - (3) **IN PROGRESS (session 103):** free-pool accounting, `private-reference/t7/a7/freepool/notes.md` (account.py, c27.md,
-    ag_c26b.md, ag_s103.md). T7 off: pool within the game's range. Agents on: growth is club-less under-21s only (Feb 171 -> 766);
-    summer regen placement is not the cause (read). Definitions settled (notes "free-signing measures reconciled": tm =
-    30 Jun -> 1 Oct endpoint records, regens excluded; tw = 1 Jul -> 1 Oct; A3 = daily deal events 18-26 July 2022 incl. regens).
-    Like-for-like tw: agents on u21 259 / 226 / 135 / 155 (2021-24) vs off about 250; game 1 Jul -> 26 Sep 2021 about 245 (150 of
-    July's 159 u21). Detail ledger done (PES_AUDIT_POOL_DETAIL=1, gate-neutral; breakdown.py / breakdown.md, notes "entries / exits
-    ledger"): agents on, u21 inflow (summer and winter regens, in-place resets) about 400 a season vs exits 290 -> 177; winter
-    regen inflow (99-133) is game-like, winter u21 signings 14-56 (agents off about 95); summer u21 signings fall below the inflow
-    from 2023. Ruled out by measurement: rating (club-reachable u21 records pile up unsigned), squad capacity (rostered falls),
-    regen placement. Next: read the agents' handling of club-less young records (club_pass plan_transfer state 1 vs 2/4, check()
-    refusals, player_search stages) with per-stage counts; game winter free signings by age (probe 51, jan51free.py). No tuning.
+  - (3) **Free-pool accounting: mechanism identified (session 103, FINDINGS "session 103, A7 item 3"; notes
+    `private-reference/t7/a7/freepool/notes.md`).** Measures reconciled; ledger, index probe and recruitment funnel built as
+    diagnostics (PES_AUDIT_POOL_DETAIL=1; gates s103f / s103foff vs c27a / c27aoff all SAME, 136/136, 0 skipped). With the agents,
+    club-less u18 regens are planned almost only by search processes 9 and 12; process 12 (NoYoungTalent) closes as clubs gain a
+    young player rated over 0x40; port saturation tracks the game's dumps to Feb 2023 (481 vs 465 clubs); regens unsigned by 18
+    stay club-less in both. Not a demonstrated defect; port u21 stock at Feb 2023 about 305 vs game 238 (one run). Open, needs the
+    VM: a game capture after 2023 (pool u21 stock and club saturation in season 3+) decides whether the game accumulates too.
+    No correction proposed. Next roadmap step: A7 item 4 (remaining negotiation and deal-execution paths).
   - Housekeeping done: T15 (season-switch fallback regen add) in the S1c queue (6f15dd7); private backup run by hand (544a101: c27
     refs and s102; 05a51d1 on 2026-12-09 15:18: the item-1 notes and scripts; d0ac54e at 16:04 and a later run on 2026-12-09: probe 98, freepool, s103ids gates). **The launchd backup job fails every night** (`logs/privref_backup.launchd.log`: "Operation not
     permitted"; macOS privacy protection on ~/Documents for /bin/sh under launchd): needs Full Disk Access for /bin/sh (or the

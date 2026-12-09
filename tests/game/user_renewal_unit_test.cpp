@@ -273,6 +273,7 @@ int main() {
   };
   {
     World w = lifecycle_world();
+    w.manager_club = kClub;  // the renewal answer's finance step needs the manager's club (session 105)
     Xorshift128 rng = base;
     Day day{w, kTables, rng, {}, {}, {}};
     day.run(kJan1);
@@ -294,6 +295,8 @@ int main() {
     CHECK(w.deals.entry_state.at(0) == kEntryRequested && w.deals.entry_state.at(1) == kEntryRequested);
     CHECK(day.rep.renewal_counts.size() == 1 && day.rep.handle_set_adds.size() == 2);
     const int32_t wage0 = w.deals.station.contracts[0].wage;
+    const int32_t wage1 = w.deals.station.contracts[1].wage;
+    CHECK(w.deals.station.contracts[0].buyer == kClub && w.finance.wage_commit == 0);
     for (uint32_t d = 2; d <= 30; ++d) {
       Day s{w, kTables, rng, {}, {}, {}};
       s.run(make_date(2023, 1, d));
@@ -307,6 +310,9 @@ int main() {
     CHECK(w.deals.entry_state.empty());
     CHECK(w.players[0].contract_year == 2028 && w.players[0].contract_month == 8 && w.players[0].wage == wage0);
     CHECK(w.players[1].contract_year == 2028 && w.players[1].contract_month == 8);
+    // UserFinance_CommitAnswer kind 0 for players already at the club: the wage commitment moves by old - new for each acceptance
+    // (session 105 correction of the stage 2b port; static reading, probable). No pending signing, no budget change.
+    CHECK(w.finance.wage_commit == (1000 - wage0) + (1000 - wage1) && w.finance.pending.empty() && w.finance.transfer == 0);
     for (const Contract& c : w.deals.station.contracts) CHECK(c.status == 5);  // 4 on the day, 5 by the station step the same day
     CHECK(acc.rep.apply_requests.size() == 2 && w.deals.lists[2].size() == 2);
     Day after{w, kTables, rng, {}, {}, {}};

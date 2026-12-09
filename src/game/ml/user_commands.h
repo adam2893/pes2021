@@ -43,6 +43,11 @@ struct CommandReport {
   std::vector<std::string> issues;     // unported effects of the executed path and the reason for Invalid / Unsupported
 };
 
+// UserFinance_CommitAnswer (0x140EFD220), the branches with the user club as the buyer and no exchange players: kind 0 reserves the new
+// wage (a player not at the club or on loan: pending signing and the headroom change; else the wage commitment += old wage - new wage);
+// kind 1 sets the last fee, charges the budget and appends the ledger. Shared by command 3 and the automatic renewal answer.
+void commit_answer(World& w, const Contract& c);
+
 // UserClub_DispatchCommand. `r` receives the reported messages (nothing is posted). Uses w.date as today.
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r = nullptr);
 

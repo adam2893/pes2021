@@ -1,5 +1,6 @@
 // See user_renewal.h. Provenance: private-reference/t7/a7/notes.md (static reads, probes 51, 95, 96, 97), criteria doc 2026-12-08.
 #include "ml/user_renewal.h"
+#include "ml/user_commands.h"
 
 #include <algorithm>
 
@@ -264,6 +265,7 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
       c.end = offer->end;
       c.wage = offer->wage;
       c.options = offer->options;
+      c.buyer = w.manager_club;  // the creator's team: the user club (EditData_FindTeamByKind 3), Offer_Buyer's field
       // The player's answer on an event-6 day (criteria 1.6): status 3, no draw. Registered with that status.
       const uint16_t id = register_contract(w.deals.station, std::move(c), 3);
       if (id == kNoContract) {
@@ -322,6 +324,9 @@ void renewal_accept_day(World& w, uint32_t today, DealsReport* r, std::vector<st
       // UserClub_AnswerNegotiation(id, 2): status 3 unless 4. SdComponent_PostDeal_B(2, slot, invalid): status 4, entry state 0.
       // guess: the activation date is today (PostDeal_B moves it a day on when sub_141571A90(today) == 0 and to the next window start
       // when the window is closed; neither read, and the acceptance day is a window-end day, so the window is open).
+      // UserFinance_CommitAnswer kind 0 (the answer's finance step; sessions 104/105): the player is ours, so the wage commitment moves
+      // by old wage - new wage. Display state only (coach comment and UI readers); added session 105 as a separate correction.
+      commit_answer(w, *c);
       c->status = 4;
       c->status_date = today;
       w.deals.entry_state.erase(player);

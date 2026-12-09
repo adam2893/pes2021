@@ -66,10 +66,12 @@ void reserve_wage(World& w, uint32_t player, int32_t wage) {
   add_wage_commitment(w, wage_headroom(w) - before);
 }
 
+}  // namespace
+
 // UserFinance_CommitAnswer (0x140EFD220) for the branches command 3 reaches: kind 0 with the user club buying, kind 1 with the user club
 // buying and no exchange players (the caller refuses the others first).
 void commit_answer(World& w, const Contract& c) {
-  if (c.buyer != w.manager_club) return;
+  if (w.manager_club == 0xFFFFFFFFu || c.buyer != w.manager_club) return;  // no manager's club: no user finance
   if (c.kind == kContractPlayer) {
     const uint32_t p = uint32_t(c.subject);
     const Player& pl = w.players[p];
@@ -81,6 +83,8 @@ void commit_answer(World& w, const Contract& c) {
     ledger_append(w, ref_of(w, c.player), c.subject, c.buyer, c.fee, is_invalid_date(c.loan_date) ? 1 : 2, !c.members.empty());
   }
 }
+
+namespace {
 
 // The subject player of a contract (PlayerContract: subject; TeamContract: player).
 uint32_t player_of(const Contract& c) { return c.kind == kContractPlayer ? uint32_t(c.subject) : c.player; }

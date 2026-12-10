@@ -5,8 +5,8 @@
 //
 // What a command does, in the game's order, all in one call and with no draw:
 //   1. UserClub_BuildOfferDraft (0x140EFEDB0): the contracts, in draft order (transfer: TeamContract with a ResellOption, then a
-//      PlayerContract with four bonus options of value 0; loan: PlayerContract, then TeamContract with a BuyOutOption holding it; a waived
-//      fee drops the TeamContract and, for a loan, everything).
+//      PlayerContract with four bonus options of value 0; loan: a TeamContract with a BuyOutOption holding a PlayerContract, which is not
+//      registered (probe 100: one id and one negotiation per loan); a waived fee drops the TeamContract and, for a loan, everything).
 //   2. UserClubTracker_SubmitDraft (0x140F0B060, a2 = 0): the list (UserClubTracker_SubmitListChoice), each contract registered (status 1)
 //      with its own negotiation of one round {kind 1, today, UserOffer_RoundDeadline(today)}, one new slot appended to the list, 0x10C0005
 //      per contract (reported), and for list 0 the offer-table entry (UserClubTracker_OfferTableAdd).

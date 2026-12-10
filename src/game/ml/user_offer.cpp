@@ -15,6 +15,10 @@
 #include "scout/day_calendar.h"
 #include "team/rating.h"
 
+// Each float step rounds as the game's separate single-precision SSE instructions do (no fused multiply-add). Probe 100: morale 100 in
+// Finance_Player_OfferValueBonus, 100 * 0.7f - 50 = 20 with mulss / subss, 19 when fused (offer value 6,155 instead of the game's 6,211).
+#pragma STDC FP_CONTRACT OFF
+
 namespace pes::ml {
 namespace {
 
@@ -227,7 +231,9 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   };
   if (tc && loan_kind != 0) {
     // BuyOutOption: value = fee(no loan) - fee(loan) as u32; its PlayerContract: event 5's month and day, today's year + 2 (+ 3 once today is
-    // past event 5's month and day), the wage and the offer value. The PlayerContract is in the draft before the TeamContract.
+    // past event 5's month and day), the wage and the offer value. The builder appends that PlayerContract to the draft vector too
+    // (sub_140F0F040, decompile line 426), but the submit registers only the TeamContract (probe 100, two loans: one id, one negotiation
+    // each; why is not read), so the PlayerContract's terms stay in the option.
     const auto f0 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, false, false, today, rep.issues);
     const auto f1 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, true, loan_kind == 1, today, rep.issues);
     if (!f0 || !f1) return refuse(R::Unsupported, "offer: the buy-out value needs an asking price (not held)");
@@ -235,15 +241,12 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     if (e5 == w.event_first.end()) return refuse(R::Unsupported, "offer: event 5 missing (the buy-out contract's end)");
     const int em = date_month(e5->second), ed = date_day(e5->second), tm = date_month(today), td = date_day(today);
     const bool on_or_before = tm < em || (tm == em && td <= ed);
-    Contract pc;
-    pc.kind = kContractPlayer;
-    pc.buyer = cmd.buyer;
-    pc.subject = p;
-    pc.end = make_date(date_year(today) + (on_or_before ? 2 : 3), em, ed);
-    pc.wage = offer_wage(w, t, p, cmd.buyer);
-    pc.offer_value = offer_value_if(cmd.buyer);
-    draft.push_back(pc);
-    tc->buyout = Contract::BuyOut{int32_t(uint32_t(*f0) - uint32_t(*f1)), kNoContract, 0};
+    Contract::BuyOut b;
+    b.value = int32_t(uint32_t(*f0) - uint32_t(*f1));
+    b.end = make_date(date_year(today) + (on_or_before ? 2 : 3), em, ed);
+    b.wage = offer_wage(w, t, p, cmd.buyer);
+    b.offer_value = offer_value_if(cmd.buyer);
+    tc->buyout = b;
     draft.push_back(*tc);
   } else if (loan_kind == 0) {
     if (tc) {
@@ -302,10 +305,6 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     slot.negotiations.push_back(Negotiation{{Round{id, 1, today, *deadline}}});
     if (r) r->station_messages.push_back({kMsgOfferRound, id});
   }
-  // The BuyOutOption holds the PlayerContract registered with it.
-  if (loan_kind != 0 && rep.contracts.size() == 2)
-    for (Contract& c : w.deals.station.contracts)
-      if (c.id == rep.contracts[1] && c.buyout) c.buyout->contract = rep.contracts[0];
   w.deals.lists[0].push_back(std::move(slot));
   for (OfferEntry& e : w.deals.offers)
     if (e.empty()) { e = OfferEntry{ref_of(w, p), *entry_cap, uint8_t(entry_flag ? 1 : 0)}; break; }

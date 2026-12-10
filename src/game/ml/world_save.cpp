@@ -168,7 +168,7 @@ template <class A> void f(A& a, OwnerObjective& o) {
   fields(a, o.state, o.started, o.decided, o.reg, o.team, o.squad_ref, o.id_bits, o.news, o.flag, o.bits);
 }
 template <class A> void f(A& a, Contract::Resell& o) { fields(a, o.value, o.byte_c, o.buyer, o.seller); }
-template <class A> void f(A& a, Contract::BuyOut& o) { fields(a, o.value, o.contract, o.byte_10); }
+template <class A> void f(A& a, Contract::BuyOut& o) { fields(a, o.value, o.end, o.wage, o.offer_value, o.byte_10); }
 template <class A> void f(A& a, OfferEntry& e) { fields(a, e.ref, e.cap, e.scouted); }
 template <class A, class T> void f(A& a, std::optional<T>& o);
 template <class A> void f(A& a, Contract& c) { fields(a, c.id, c.kind, c.status, c.status_date, c.subject, c.members, c.end, c.wage, c.options, c.buyer, c.player, c.fee,

@@ -271,7 +271,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       for (const auto& c : W.deals.station.contracts) {
         w.i(c.id); w.i(c.offer_value); w.i(c.fee_first); w.i(c.resell.has_value()); w.i(c.buyout.has_value());
         if (c.resell) { w.i(c.resell->value); w.i(c.resell->byte_c); w.i(c.resell->buyer); w.i(c.resell->seller); }
-        if (c.buyout) { w.i(c.buyout->value); w.i(c.buyout->contract); w.i(c.buyout->byte_10); }
+        if (c.buyout) { w.i(c.buyout->value); w.i(c.buyout->end); w.i(c.buyout->wage); w.i(c.buyout->offer_value); w.i(c.buyout->byte_10); }
       }
     }
     if (!W.deals.offers_empty()) {

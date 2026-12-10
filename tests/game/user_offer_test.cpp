@@ -202,13 +202,13 @@ int main() {
     const auto f0 = offer_transfer_fee(x, t, c, p, x.manager_club, sel, false, false, x.date, iss);
     const auto f1 = offer_transfer_fee(x, t, c, p, x.manager_club, sel, true, n == 1, x.date, iss);
     const auto rl = offer(x, cmdid, p, sel);
-    CHECK(rl.result == CommandResult::Done && rl.contracts.size() == 2 && we && le && f0 && f1);
-    if (rl.contracts.size() == 2 && le && f0 && f1) {
-      const Contract* pc = find_contract(x.deals.station, rl.contracts[0]);
-      const Contract* tc = find_contract(x.deals.station, rl.contracts[1]);
-      CHECK(pc && pc->kind == kContractPlayer && pc->end == make_date(2024, 8, 31));
+    // probe 100: a loan registers its TeamContract only; the buy-out option holds the PlayerContract's terms
+    CHECK(rl.result == CommandResult::Done && rl.contracts.size() == 1 && we && le && f0 && f1);
+    if (rl.contracts.size() == 1 && le && f0 && f1) {
+      const Contract* tc = find_contract(x.deals.station, rl.contracts[0]);
       CHECK(tc && tc->kind == kContractTeam && tc->loan_date == *le && tc->fee == *f1 && tc->buyout && !tc->resell &&
-            tc->buyout->value == int32_t(uint32_t(*f0) - uint32_t(*f1)) && tc->buyout->contract == rl.contracts[0]);
+            tc->buyout->value == int32_t(uint32_t(*f0) - uint32_t(*f1)) && tc->buyout->end == make_date(2024, 8, 31));
+      CHECK(x.deals.lists[0].back().negotiations.size() == 1);
       std::printf("loan n=%d: window end %04d-%02d-%02d, loan end %04d-%02d-%02d, fee %d, buy-out %d\n", n, date_year(*we), date_month(*we), date_day(*we),
                   date_year(*le), date_month(*le), date_day(*le), *f1, tc ? tc->buyout->value : -1);
     }

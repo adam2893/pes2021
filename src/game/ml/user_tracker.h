@@ -62,9 +62,14 @@ struct Contract {
     uint32_t buyer = 0xFFFFFFFFu;
     uint32_t seller = 0xFFFFFFFFu;
   };
-  struct BuyOut {          // BuyOutOption payload (sub_140F78C80 defaults): +0 value, +8 the PlayerContract handle (here its station id,
-    int32_t value = 0;     // that contract is registered with the same draft), +0x10 byte
-    uint16_t contract = kNoContract;
+  // BuyOutOption payload (sub_140F78C80 defaults): +0 value, +8 the PlayerContract handle, +0x10 byte. The held PlayerContract (buyer and
+  // player = the TeamContract's) is not registered in the station: probe 100 (two loan offers) shows one new id and one negotiation per
+  // loan, the TeamContract's. Its terms are held here.
+  struct BuyOut {
+    int32_t value = 0;
+    uint32_t end = kDateInvalid;  // the held PlayerContract's payload +8, +0xC, +0x10
+    int32_t wage = 0;
+    int32_t offer_value = 0;
     uint8_t byte_10 = 0;
   };
   std::optional<Resell> resell;

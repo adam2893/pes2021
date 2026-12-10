@@ -6753,3 +6753,14 @@ slots were full; probe 98 already showed the table persists.
 - **Final gates s108c / s108coff (2469fce, policy flag in build-opt):** ctest 141 / 141, 0 skipped (fp_policy included); METRICS, LOG,
   STEPS, IDLE METRICS, IDLE LOG SAME vs c27c / c27coff; STATE and IDLE STATE identical to the control s108b / s108boff and to the
   experiment s108fpc / s108fpcoff in every component (only player_147 differs from the c27c references, as since s107u1).
+
+## 2026-12-11 session 108 (end): C27d promoted (Track C)
+
+User approval (2026-12-11): U1, Option A, the probe 100 corrections, the numerical policy (guide v5 18.14) and the `player_147` state
+component. Branch a7-path-u1 fast-forwarded into master (e7fc32a, pushed, ls-remote verified). References c27d / c27doff = s108c /
+s108coff (`REFERENCE_PROVENANCE.md`); gates.sh default c27d; C27c / c27coff historical. Post-merge gates s108pm / s108pmoff (after
+rebuild_names: 1,648 cited, 0 gaps): ctest 141 / 141, 0 skipped; METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all
+SAME. Documented residuals (not blocking): a game capture of a bit-30 clear; renewal bit 30 and the user tracker's per-player
+contract lifecycle (CreateSquadEntries, MLUser_OnPlayerJoins); kept-regen offer-value ordering (behavioural); loan end dates and
+buy-out values at run time; unread readers 0x140F006C0 / 0x140F0C6C0 / 0x140BA2970; full offer-table persistence (probe 98 held one
+entry); MSVC contraction behaviour (future platform verification, no Windows build now).

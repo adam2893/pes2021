@@ -11,8 +11,8 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27c). Then resume at "Work queue" in the handoff;
-the active work is on branch a7-path-u1, section 1 "NEXT (session 109)" (user review first).
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
+the active work is section 1 "NEXT (session 109)": A7 path U2, starting with the dependency classification of its closure.
 
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -20,6 +20,20 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ```
 
 ## 1. Current state
+
+- **C27d promoted (2026-12-11, user approval; end of session 108):** master e7fc32a (U1, Option A, probe 100 fixes, `-ffp-contract=off`);
+  references c27d / c27doff = s108c / s108coff; gates.sh default c27d; post-merge gates s108pm / s108pmoff all SAME, ctest 141 / 141,
+  0 skipped. Residuals: FINDINGS "session 108 (end)". Main tree on master, clean apart from untracked third-party folders.
+  **NEXT (session 109): A7 path U2** (the CPU club's answer and counter-offer; one shared module for path U and later T7; T7 stays off,
+  its promotion requirements unchanged). Scope: 127 functions / ~8,500 lines (`private-reference/t7/a7/scope_s107.txt`, tools
+  `closure_s107.py`, `cl2.py`). Start with a dependency classification, written to `docs/a7-path-u2-plan-<date>.md` before any code:
+  1. which closure functions are already read / ported (seeds, ports, src/game); 2. generic utilities vs negotiation-specific
+  mechanisms; 3. shared dependencies vs caller-specific branches (U vs T7 agents); 4. protected / relocated / ambiguous functions
+  (db/relocated_ordinary.tsv, fail closed); 5. bounded stages, each independently testable; 6. the cheapest static and runtime
+  verification per stage (probe 100's saved post-probe state holds answered offers of 31 August; PS4 twins where clearer, guide 18.13).
+  Rules: no fitted probabilities where the algorithm is readable; keep RNG order, float precision (guide 18.14), status transitions,
+  counter-offer terms, deadlines and persistence; reuse the station, tracker, finance, player state and path E execution. Continue
+  through bounded stages without routine approval; stop for architecture decisions, contradictions, regressions or promotion.
 
 - **Session 108 (2026-12-10): Option A done on branch `a7-path-u1` (ca38853 code, 8e5ce43 FINDINGS / seeds; not merged, not
   promoted; FINDINGS "session 108", notes "Session 108").** Record +0x144 bit 30 (Player::f147 bit 6) is written by every ported writer:

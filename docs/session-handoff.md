@@ -20,6 +20,12 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 1. Current state
 
+- **Session 107 (2026-12-10), master, path U reading (no code yet):** draft builder sub_140EFEDB0, dispatcher offer cases, UI callers,
+  fee rule, club-answer probability shape and the submit list choice read (static, IDA; notes `private-reference/t7/a7/notes.md`
+  "Session 107"). Scope measured: CPU answer + counter closure = 127 functions / ~8,500 lines (`scope_s107.txt`). **User decision
+  (2026-12-10): path U staged and shared** — U1 (draft + submit; answer reported unsupported) now, U2 (answer / counter) ported once as a
+  shared module for U and T7. U1 criteria draft: `docs/a7-path-u1-criteria-2026-12-10.md`; next = its section 4 reads, fix criteria, code.
+
 - **Session 106 (2026-12-10), branch `a7-finance-fields` (not merged; baseline decision pending):**
   - Gates at master 5dc59e2 vs C27b / c27boff: 138/138, 0 skipped, all SAME (s106 / s106off).
   - E6 done (VM row 24; probes 99, 99b, 99c; saves restored and verified): the UI confirm calls AnswerNegotiation x2 and PostDeal_B

@@ -6529,3 +6529,51 @@ Notes `private-reference/t7/a7/notes.md` "Session 105"; seeds `db/seeds/a7s105.t
   (run s105a); the renewal correction (step 6) is separate (run pending).
 - **Static reading recorded, unverified:** an answer skipped by UserClubTracker_IsOwnProposal does not stop the dispatcher's PostDeal_B;
   the same accept command repeated on the same day charges and moves again (no guard was read; the UI may prevent it).
+
+## 2026-12-10 session 106: E6 (probe 99, save-level), finance-field semantics (Track C; A7 path E)
+
+Track C. Nothing promoted; C27b / c27boff stay the references. Branch `a7-finance-fields`.
+
+**E6 capture, probe 99 (VM row 24).** Phase 1 without the debugger: from the 26 June 2022 save the user offered for Juan Bernat (PSG,
+team 0x1C804A, record 0x880, id 0xAF92) on 1 July; the final confirmation came on 4 July; saved unconfirmed (save-probe99-start).
+Phase 2 under cdb: confirmed on 4 July, simmed to the next stop (7 July), Bernat in the squad, saved (save-backup-post-probe99).
+- **The command dispatcher was not hit (confirmed for this run):** ba0 on UserClub_DispatchCommand 0x140EE13C0 (prints every call) and
+  ba1 on ExecuteDeal_Mode0 were armed all run (300 re-arm listings in run99.log), no hit printed, no dump written. The UI's confirm does
+  not go through 0x140EE13C0 (its caller 0x140C74280 is another UI path). As in probe 98 (AddNegotiation not hit by the UI offer), the
+  UI reaches the negotiation functions directly. The acceptance-time state, the execution date and the RNG were not captured.
+- **Save-level comparison (confirmed for this deal; save data.dat finance block at +0xC7DD00 = EditData +0x16ECBF4, team table at +0x50):**
+  transfer budget 641,885 -> 510,744 (-131,141 = the fee), snapshot unchanged; ledger: the existing entry {0x142 / 0x20A70, 0, kind 5}
+  kept, new entry in slot 1 {0x880 / 0xAF92, -131,141, kind 1}, +0x30 0xFFFF; pending empty before and after; user squad 30 -> 31 with
+  Bernat appended last, PSG 32 -> 31; last fee 0 before and after; wage commitment 6,455 -> 0; headroom and wage budget unchanged.
+  Port: budget, ledger and rosters agree. Pending: the port kept Bernat's reservation after the move; the game has none by 7 July.
+  Last fee / wage commitment: zeroed by 7 July in the game; the coach consumer 0x140B92910 resets both (with +0x16ECBFC / +0x16ECC00),
+  its trigger is not read, and 6,455 stood before the deal, so it does not run daily. Not ported (no simulation reader; display state).
+- Port change (c5bbb49): a user deal's move frees the player's pending entries (behavioural; the removing code is not read). Test vector
+  E6 in user_commands_unit (on the fixture's January window day: the fixture calendar has no summer window).
+- Probe 98 and 99 together: the UI does not call the dispatcher or AddNegotiation. The next capture (probe 99b) arms the negotiation
+  functions themselves: UserClub_AnswerNegotiation 0x140EF4550 and SdComponent_PostDeal_B 0x140EF73D0, with every Mode0 call listed.
+
+**Finance-field semantics (static reads, ida/s106; probable unless stated):**
+- Finance_ClearClubBlock 0x14133CCE0 (career creation and the EditData-wide clears) also zeroes the last fee +0x16ECBF8, +0x16ECBFC,
+  +0x16ECC00 and the wage commitment +0x16ECC0C, frees the 100 ledger entries (+0x26E0 in the block) and the 34 pending signings.
+- ML_Finance_PayPendingItemsMonthly 0x14133C7E0 ends with four setters called with 0: 0x141569D90 (+0x16ECBFC), Finance_SetLastFee,
+  Finance_SetWageCommitment 0x141569CF0, 0x141569E30 (+0x16ECC00). The ledger is not cleared monthly.
+- No 1 July clearing code found for the ledger: the ledger immediates are the appender 0x141565A90 and two UI readers (0x140B3E540,
+  0x140B660C0); the block-relative sites are the block constructor 0x1414B8E80 and copy 0x1413FF190.
+- **Dumps (confirmed):** probe 42 edit42_7 (30 June 2021) 9 ledger entries and 4 pending; edit42_8 (1 July) none of either. The 1 January
+  2023 dumps keep their ledger. +0x16ECBF8 / BFC / C00 / C0C are 0 in every dump read. The 30 June pending entries are the user club's 1
+  July moves (three leavers with their wages, one joiner with his new wage); with E6 this reads as removal with the move.
+- ml_consistency switch_finance (probes 42, 47, 48): the stored 1 July headroom is reproduced only with the 30 June pending entries
+  still listed, so they leave after the settlement (a first offline sum that suggested otherwise used an incomplete squad rule).
+
+**Port commits and measured effects (gates.sh against C27b; idle = PES_AUDIT_USER=idle):**
+- d67fb00 creation clear, eb1dfe3 monthly zeroing (s106f1): everything SAME but idle STATE: `user_ledger` (the renewal answer's
+  wage commitment, never cleared in C27b) disappears at all 16 checkpoints.
+- d0cf267 1 July ledger clear, f0af6b2 dump load (s106f2): idle STATE `user_ledger` differs at the 2 checkpoints before 1 July 2021
+  (the probe 38 start dump holds 6 ledger entries); scout-on STATE `user_ledger` at 20 checkpoints. METRICS, LOG, STEPS SAME.
+- 9db05bc / 2ab9536 pending freed on the 1 July step after its settlement (pre-existing gap: the port never freed the start dump's
+  entry, and wage_headroom counted it for five seasons): idle STATE `finance` at 18 checkpoints (s106f3, before-settlement version);
+  ml_consistency passes with the after-settlement version (2ab9536). Final gate on the branch head pending (s106f5).
+- c5bbb49 user deal frees the pending entry on the move: no gate effect expected (no user deal in the gate runs).
+Unverified: the clearing code, whether the 1 July pending removal is per move (E6 and probe 42 suggest so) or a table clear; the coach
+consumer's trigger. Track C, no host change.

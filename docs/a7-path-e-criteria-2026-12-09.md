@@ -104,3 +104,32 @@ Implemented on branch `a7-path-e`: step 2 (74bc50f, Mode0 moves shared), step 3 
 (0fdeb2d, `ml/user_commands`), step 6 (fb98d06, the renewal answer's finance step). Tests: `user_finance_unit`, `user_commands_unit`
 (E2-E5), `user_renewal_unit` U5. Reading additions (activation date rule, the v105 condition, RunDueDeals order, the 0x10C0015 join
 handler) are in FINDINGS "session 105". E6 is VM queue row 24 (probe 99, designed, not staged).
+
+## 7. Session 106 status (2026-12-10)
+
+C27b / c27boff are the authoritative references (user, session 106); C27a / c27aoff stay historical. Path E: implementation merged,
+runtime verification pending.
+
+- Gates at master 5dc59e2, main tree with the sqlite db: s106 against C27b and s106off against c27boff, 138 of 138 passed, 0 skipped,
+  everything SAME.
+- E6: probe 99 (VM row 24) phase 1 staged 2026-12-10 (slot ML00000001 = the 26 June 2022 save, backup save-backup-pre-probe99). The
+  user plays phase 1 without the debugger up to the final confirmation, saves; stage99b.ps1 then keeps that save and creates the task.
+  Scripts: private-reference/probe99.
+- Finance fields (branch a7-finance-fields, one commit per effect; measured in FINDINGS "session 106"): creation clear, monthly zeroing,
+  the 1 July ledger clear, the dump load, and (pre-existing gap) the 1 July pending-signings clear.
+- Repeated acceptance (E4(c)) stays unverified. Command eligibility and upstream restrictions are investigated in path U; no low-level
+  execution guard is added.
+
+Open queue (research and implementation; none substituted, a command reaching one returns `Unsupported`):
+- Section 3 items: commands 5 / 0x11 (sub_140F034D0), 0x12 (sub_140EFDCA0), the 0x10C0009 / ExecuteDeal_B sub-case (v105), user loans
+  and TransferManager_ApplyLoanTerms, exchange players, a user seller, refunds on a later failure (sub_140EFDA70, also the only writer of
+  +0x16ECC00 other than zero).
+- Move-message side effects not ported (reported per deal by `run_user_command`): the SdComponent 0x10C0015 handler 0x140EFC120 (joiner:
+  MLUser_OnPlayerJoins, the held-contract map with old contract status 7, manager messages 65 and 28, message 54, the handle-set add, the
+  +0x1719B94 scan, lines 600-751 unread; leaver: MLUser_OnPlayerLeaves, status 7, messages 31 / 35), the UserAgent 0x10C0015 handler,
+  UserPlayerTransferMessage (kind 10), message 66 for moves touching neither club.
+- Finance: whether the game removes each pending signing with its move or clears the table on 1 July; the ledger's 1 July clearing site;
+  the 40-entry array at block +0x1C60 and the 10-entry array at +0x248C; +0x16ECBFC (only ever set to 0 in the code read).
+- E6 result (probe 99, FINDINGS "session 106"): save-level only (the UI confirm did not call the dispatcher). Budget, ledger and rosters
+  agree with the port; the pending entry is freed by the move (port changed, c5bbb49); last fee and wage commitment are reset by the coach
+  consumer at an unread trigger (not ported). Acceptance-time state and the execution date remain uncaptured: probe 99b.

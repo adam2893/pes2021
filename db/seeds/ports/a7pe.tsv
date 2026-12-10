@@ -11,3 +11,4 @@
 0x141569de0	reimplemented	exact	src/game/ml/user_finance.cpp set_last_fee	clamp of the value to +-99999999 (decompile)
 0x141565d90	reimplemented	exact	src/game/ml/user_finance.cpp add_transfer_budget	amount clamped to +-99999999, int32 sum (decompile)
 0x14156f330	reimplemented	behavioural	src/game/ml/user_renewal.cpp next_window_start	decompile identical to Calendar_NextContractWindowEnd but for events 3 and 6
+0x14133cce0	reimplemented	exact	src/game/ml/creation_job.cpp reset_club_finance	session 106: also clears last fee, wage commitment, the ledger and the pending signings (decompile); +0x16ECBFC, +0x16ECC00 and the 40- and 10-entry arrays not modelled

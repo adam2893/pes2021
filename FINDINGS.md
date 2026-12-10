@@ -6597,3 +6597,41 @@ RNG state inside the deal's Mode0 call. All confirmed for this deal (one capture
   0x140EFCA19 (SdComponent 0x10C0015 handler) -> 0x140EF3E3D (FUN_140EF3DC0) -> MLUser_Player_InitTraining (0x141530746): the
   joiner's training entry, one Below(10000) per training ability of an outfield player. So the user-join handler runs synchronously in
   Mode0, not deferred. Port (this session): the user deal's join calls ml::training_init with the day generator (E2g, 23 draws).
+
+## 2026-12-10 session 107: A7 path U1 reads (static; Track C)
+
+Track C, static only (IDA decompile of the native.i64 copy, with the assembly where noted). Nothing ported, nothing promoted; C27c /
+c27coff stay the references. Notes: `private-reference/t7/a7/notes.md` "Session 107" and "U1 reads"; criteria
+`docs/a7-path-u1-criteria-2026-12-10.md`. User decision (2026-12-10): path U is staged, U1 = draft + submit, U2 = the CPU answer and
+counter-offer as one module shared with T7.
+
+- **Entry (probable):** UserClub_DispatchCommand 0x140EE13C0 cases 0xB / 0x13 (transfer), 0xD (short loan), 0xC (loan) call the draft
+  builder UserClub_BuildOfferDraft 0x140EFEDB0 and then UserClubTracker_SubmitDraft 0x140F0B060. UI callers 0x140C77C70 (after the
+  unread pre-check 0x140EE44E0) and 0x140CC45D0 reach the builder directly (as probe 98/99 found for other UI paths).
+- **Draft (probable, decompile + asm):** fee waived (0x140F56450 -> Transfer_FeeWaived 0x141574E90) -> no TeamContract; else a
+  TeamContract with the fee UserOffer_TransferFee 0x140EEDDD0 and, for a loan, the end date Calendar_LoanEndDate 0x14156D830(kind,
+  Calendar_NextContractWindowEnd(today **minus** one day)) (the asm settles the dropped argument; the session-107 note "today + 1" was
+  wrong). Kind 0: ResellOption 0x140F7A800 then a PlayerContract with four bonus options of value 0 (0x140F784B0, 0x140F793E0,
+  0x140F79A30, 0x140F7A120); loans: BuyOutOption 0x140F78C20 holding the PlayerContract. No draw.
+- **Fee (probable, asm):** float trunc(value * league factor); a positive cap (UserOffer_FeeCap 0x140EEBDC0) exceeded -> trunc(0.9f *
+  cap); loans x 0.2 / 0.3, scouted player x 0.7, Date_HasCalendarEvent day x 1.3, all in double (constants 0x1425EF868, 0x14259D5E0,
+  0x1425EF9E8, 0x1427E7B38, confirmed file bytes); the cap again; ceiling 99,999,900 by an unsigned compare.
+- **"Scouted" flag (probable):** UserOffer_IsScoutedPlayer 0x140EE9800 = the ref is in a slot of one of the three scout records
+  (UserOffer_ScoutSlotsHold 0x140EE7950: 3 x 0x1E4, 16 x 0x1C at +0x20; the 0x1E4 stride is otherwise used only by ScoutComponent
+  functions), i.e. `World::scout.records[*].slots`; else the five-entry offer table's byte +12 (UserClubTracker_OfferTableFind
+  0x140F02600, written by UserClubTracker_OfferTableAdd 0x140EF4280 after a list-0 submit). Which pointer the scout object comes
+  through (+0xA40 / +0xA48 / inline +0x110) is not resolved; a runtime check of one scouted offer would confirm.
+- **Offer value (probable, asm):** Finance_Player_OfferValue 0x141566BB0 is single precision throughout; multiplier m = (x > 2 ? 2 :
+  max(1, x)), x = (w13c bits 18..24 * 0.001f - 1) + ((field 48 * 0.5f - 2) + (rating * 0.1f - 7.5f)) (constants 0x142565604,
+  0x1425A9668, 0x14259CE3C confirmed file bytes); m only when the bonus 0x141566D30 is positive and the player is not in the user squad.
+- **Dates (probable):** UserOffer_RoundDeadline 0x140F02110 = date + 3 days, then (not after Calendar_SeasonEndOf) window open: at most
+  Calendar_NextContractWindowEnd(date - 1 day) (with a walk on EditData +0x1789480 > 1, 0 in every dump); window closed: forward to
+  the first day whose Calendar_TransferWindowStatus is 2. Calendar_SeasonEndOf is the relocated ordinary body 0x144B1FC90 (eligible,
+  thunk 0x1415764B0; its year step is the XOR-decoded -1 at 0x1540FE27C) and equals `scout::DayCalendar::season_of().second`.
+  Calendar_Event5DateThisSeason 0x14156CCD0 equals the existing contract_offer rule. Calendar_LoanEndDate (asm; Hex-Rays merges a
+  branch wrongly): A, B = next event 24 / 25 dates on or after the date; odd n -> the earlier, even n -> the later a year back; + n >> 1
+  years. Contract years: 0x140EE7740 -> 0x140EE7870 (age <= 23: 1, <= 29: 2, else 1) for the draft's kind 0.
+- **Submit list (probable, asm):** UserClubTracker_SubmitListChoice 0x140F01D20 (TeamContract: buyer = user team -> 0 else 1;
+  PlayerContract: user buyer with a tracker entry -> 2, fee waived -> 0, invalid buyer -> 1).
+- Unverified: the UI pre-check 0x140EE44E0; Finance_Player_OfferValueBonus 0x141566D30's squad-meter branch; the five-entry table's
+  persistence; no runtime capture of a user offer (U1-6).

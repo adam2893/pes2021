@@ -32,7 +32,12 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   0x144B1FC90 (relocated, eligible in db/relocated_ordinary.tsv); 0x140EE7870 (a2 0 / 1); the builder's NextContractWindowEnd argument
   (asm); float/double mix in OfferValue (asm); corroborate the builder, fee and list choice (Ghidra or asm); seeds for every address
   (Session 107 notes) with FINDINGS "session 107". Tools: `private-reference/t7/a7/cl2.py <dir> <addr>`, `closure_s107.py`, caches
-  `ida/s107u/win`. No FINDINGS / seeds written yet in session 107.
+  `ida/s107u/win`.
+  **Later in session 107 (continued): all open items closed** (notes "U1 open items closed"; FINDINGS "session 107"; seeds
+  `db/seeds/a7s107.tsv`, `data/a7s107.tsv`, `skip/a7s107.tsv`; rebuild_names 0 gaps). The 3 x 16 table = the scout records (fee x 0.7 for a
+  scouted player); loan end = Calendar_LoanEndDate(n, NextContractWindowEnd(today - 1)); round deadline rules; OfferValue / fee precision
+  from asm. **U1 criteria fixed** (`docs/a7-path-u1-criteria-2026-12-10.md` section 3). Next: code U1 on a branch (five-entry table ->
+  World + save v20); guess rows (fee cap 0x140EEBDC0, wage 0x140EEDD80, buy-out 0x140EEDD30, bonus 0x141566D30) to probable first.
 
 - **Session 106 (2026-12-10), branch `a7-finance-fields` (not merged; baseline decision pending):**
   - Gates at master 5dc59e2 vs C27b / c27boff: 138/138, 0 skipped, all SAME (s106 / s106off).

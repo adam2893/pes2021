@@ -7,7 +7,8 @@ and later by the T7 agents. Reading: `private-reference/t7/a7/notes.md` "Session
 apart: **static** (decompile reading), **internal test**, **runtime** (VM capture). Nothing here is runtime-observed. Everything in
 section 1 is one IDA reading (static, probable-pending) until corroborated by the assembly or Ghidra where noted.
 
-Status: **draft**. Section 4 lists the reads that must be done before the criteria are fixed and code starts.
+Status: **fixed** (session 107, after the section-4 reads; FINDINGS "session 107", seeds `db/seeds/a7s107.tsv`). Section 1 is static,
+probable where the assembly corroborates it (marked asm), guess otherwise.
 
 ## 1. Ordered effects of the game (static)
 
@@ -19,20 +20,30 @@ the user club as the buyer and no pre-check in that function.
 1. **Draft (sub_140EFEDB0), no draw:**
    - Fee waived (Transfer_FeeWaived) -> no TeamContract.
    - Else a TeamContract: buyer, seller, player, fee at +0xC and +0x10 = sub_140EEDDD0 (section 1.3), loan date +0x14 (a5 = 0: invalid;
-     a5 = 1 / 2: sub_14156D830(a5, window end after tomorrow)).
+     a5 = 1 / 2: Calendar_LoanEndDate 0x14156D830(a5, Calendar_NextContractWindowEnd(today - 1 day)); asm). LoanEndDate: A, B = the
+     next event 24 / 25 dates on or after the date; odd n -> the earlier, even n -> the later a year back; then + n >> 1 years (asm).
    - a5 != 0: a BuyOutOption (value = fee without loan - fee with loan) holding a PlayerContract (buyer, player, end, wage, offer value).
-   - a5 = 0: a ResellOption {player, buyer, seller} on the TeamContract, then a PlayerContract (buyer, player, end from the season's
-     event-5 date plus the preferred years, wage 0x140EEDD80, offer value under three conditions) with four bonus options (appearance,
-     goal, win, clean sheet) holding only the player.
+   - a5 = 0: a ResellOption {player, buyer, seller} on the TeamContract, then a PlayerContract (buyer, player, end = event 5's date in
+     today's season (0x14156CCD0 = the contract_offer rule) plus 0x140EE7740(player, 0) years (state nibble 3: 2; age <= 23: 1, <= 29: 2,
+     else 1), wage 0x140EEDD80, offer value Finance_Player_OfferValue under three conditions) with four bonus options (appearance, goal,
+     win, clean sheet) holding only the player, value 0.
    - The draft (contract handles in that order) is pushed to the tracker's pending vector.
 2. **Submit (sub_140F0B060(tracker, 0)), no draw:** pops the last draft; list = the first contract's verdict (TeamContract: buyer = team
    kind 0 -> list 0, else 1; PlayerContract: invalid buyer -> 1, tracker entry -> 2, fee waived -> 0); each contract registered at the
-   station (status 1) and given its own negotiation with one round {kind 1 or 2, today, sub_140F02110(today)}; the negotiations form one
+   station (status 1) and given its own negotiation with one round {kind 1 or 2, today, UserOffer_RoundDeadline(today)}; the negotiations form one
    slot of that list; 0x10C0005 (list 2: 0x10C0006) posted per contract (reported, not posted); list 0: the five-entry table gets
    {player, cap sub_140EEBDC0, flag sub_140EE9800} (sub_140EF4280).
-3. **Fee (sub_140EEDDD0):** 0 for invalid refs or a waived fee; else trunc(float(Finance_Player_Value) * LeagueFeeFactor(buyer)); capped
-   at trunc(0.9f * cap) when cap = sub_140EEBDC0 > 0 and the fee is above it; loan * 0.3 (a5 = 2) or 0.2 (a5 = 1); * 0.7 when
-   sub_140EE9800; * 1.3 on a day with calendar event 5 or 8; capped again; at most 99,999,900.
+3. **Fee (UserOffer_TransferFee 0x140EEDDD0, asm):** 0 for invalid refs or a waived fee; else trunc(float(Finance_Player_Value) *
+   LeagueFeeFactor(buyer)) in float; capped at trunc(0.9f * cap) when cap = UserOffer_FeeCap > 0 and the fee is above it; loan * 0.3
+   (a5 = 2) or 0.2 (a5 = 1); * 0.7 when the player is scouted (a slot of `World::scout.records[*].slots`, else the five-entry table's
+   flag); * 1.3 on a Date_HasCalendarEvent day (these four in double); capped again; unsigned ceiling 99,999,900.
+   Cap (UserOffer_FeeCap 0x140EEBDC0, guess): user-squad player not on loan with a tracker entry -> its asking price; else the five-entry
+   table's +8; else nibble != 3 and (record +324 bit 30 or 0x1415717F0) -> Finance_Player_OfferValue; else 0.
+   Offer value (asm): single precision; m = (x > 2 ? 2 : max(1, x)) only when 0x141566D30 > 0 and the player is not in the user squad.
+3a. **Round deadline (UserOffer_RoundDeadline 0x140F02110):** date + 3 days; when not after Calendar_SeasonEndOf(date) (=
+   `DayCalendar::season_of().second`): window open on the date -> at most Calendar_NextContractWindowEnd(date - 1 day) (the walk on
+   EditData +0x1789480 > 1 is reported unsupported: 0 in every dump); window closed -> forward day by day to the first day whose
+   Calendar_TransferWindowStatus is 2 (bounded at 366 in the port, reported when not found).
 4. **CPU answer:** the seller's agent receives the round on its date (status 1 -> ComAgent_SendNegotiation -> ComAgent_AnswerOffer).
    **U2, unsupported in U1.**
 
@@ -47,13 +58,13 @@ the user club as the buyer and no pre-check in that function.
   (`ml::record_value`), the wage (`ml::setup_player_wage` / 0x140EEDD80 in user_renewal.cpp), LeagueFeeFactor (the existing shortcut, value
   1 on vanilla data, kept as one function).
 - The answer is reported: `CommandReport.issues` names "CPU answer (U2) not ported" and the round stays at status 1. No invented answer.
-- Persistence: the pending vector is empty after every command (draft and submit run in one call), so no save change unless the
-  five-entry table is added (then save v20, v19 refused, with a P98-style test).
+- Persistence: the pending vector is empty after every command (draft and submit run in one call). The five-entry offer table is
+  written by a list-0 submit and read by later fees, so it joins the World and the save (save v20, v19 refused, P98-style test).
 
-## 3. Acceptance criteria (to be fixed after section 4)
+## 3. Acceptance criteria (fixed, session 107)
 
-- U1-1 (static): every function in section 1 read to probable, Hex-Rays dropped arguments checked in the assembly (Calendar_NextContractWindowEnd
-  in the builder, sub_140F7CD30 is U2), seeds for each address cited.
+- U1-1 (static): done in session 107 except the guess rows (fee cap, offer-value bonus branch, wage 0x140EEDD80, buy-out value): each
+  read to probable (asm or a second reading) before its code lands; seeds for every address cited.
 - U1-2 (internal test): a scripted transfer offer for a CPU player creates exactly: one slot in list 0 with two negotiations (TeamContract
   then PlayerContract), statuses 1, ids from the station, rounds {kind, today, sub_140F02110(today)}, the fee by section 1.3, the
   PlayerContract's end, wage and offer value, the options; the reported messages; nothing else in the World changes (world diff).
@@ -65,7 +76,7 @@ the user club as the buyer and no pre-check in that function.
   observed at the same time).
 - U1-7 (gates): c27c / c27coff SAME (no gate configuration sends a user offer).
 
-## 4. Reads before the criteria are fixed
+## 4. Reads before the criteria were fixed (all done, session 107; notes "U1 reads")
 
 - Finance_Player_OfferValue 0x141566BB0 (and FUN_141566D30), sub_1415717F0, sub_1415717A0 (record field 45 <= 24), league regulations 19 / 80.
 - sub_140EEBDC0's lookups: sub_140F02600 (five-entry table), UserClub_SquadHoldsPlayer, the user asking price at the tracker entry.

@@ -122,6 +122,10 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
   f.season_b = season_vary(season_b(f.fans, f.rank_pos), d2);
   f.season_date = w.date;
   f.entries.assign(300, {});
+  // The transfer ledger is empty after the 1 July step (probe 42, one run: 9 entries on 30 June 2021, none on 1 July; the 1 January
+  // dumps keep theirs). The clearing code is not identified (the immediate sites are the appender, two UI readers and the block's
+  // constructor and creation clear), so the timing inside the step is a behavioural placement.
+  f.ledger.clear();
   // shortcut: every objective state cleared; the game runs Event19 (finished records reset) and the owner meeting instead. With
   // MlOptions::objective_cycle (keep_objectives) the cycle's Event19 does it and the records are kept here (B7a step 6, moves C7).
   if (!keep_objectives)

@@ -1,0 +1,4 @@
+# pc_addr	kind	name	confidence	reviewed	evidence (2026-12-11 session 109: A7 path U2 reads, asm in IDA native.i64 copy, private-reference/t7/a7/asm_answer.txt and ida/win)
+0x140f95f37	site	ComAgent_OnRoundKind1@DeadlineCompare	probable	no	mov r8d, [var_40] after Date_Today: var_40 = the Negotiation_LastRound copy + 0x10 = the round deadline B; equal to today -> SendNegotiation now, else queued (probe 100 agrees)
+0x140f2eaad	site	ComAgent_AnswerOffer@Return3	probable	no	mov ebx, 3: reached from ComAgent_AnswerGuard nonzero and from r == 0 after AnswerFromChance / 0x140F27A90 (answered yes)
+0x140f2e9b7	site	ComAgent_AnswerOffer@R2Return2	probable	no	cmp eax, 2 / jz to the return of ebx = 2 (refusal); other nonzero r builds the counter-offer (0x140F289E0) and returns 1

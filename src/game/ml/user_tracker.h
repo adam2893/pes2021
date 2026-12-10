@@ -2,8 +2,8 @@
 // docs/t7-a7-scope-2026-12-07.md section 3). Persistent state (World::deals) plus the day rules read so far. fidelity: behavioural, static
 // (probable; no capture). There is no producer of negotiations yet: the tests build them through add_negotiation.
 //
-// Statuses are numbers with provisional meanings (no semantic names): 0 created, 1 registered/open, 2 closed without a deal, 3 refused,
-// 4 agreed, 5 in force, 6 withdrawn, 7 ended or superseded.
+// Statuses are numbers with provisional meanings (no semantic names): 0 created, 1 registered/open, 2 closed without a deal, 3 answered
+// yes (the decision passes to the other side; corrected session 109, FINDINGS), 4 agreed, 5 in force, 6 withdrawn, 7 ended or superseded.
 //
 // Single-threaded port: the game's write scopes commit at the end of each dispatch or daily pass, and nothing reads a committed copy
 // while a scope is open, so sequential calls give the same result (no snapshot copies).

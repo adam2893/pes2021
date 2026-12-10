@@ -1,0 +1,3 @@
+# pc_addr	reason (2026-12-11 session 109)
+0x140f27a90	not read yet (U2b): ComAgent_AnswerOffer's step when AnswerFromChance returns 1; its result 0 / 2 / other maps to 3 / 2 / counter (asm 0x140F2E9AF); named when read
+0x140f289e0	not read yet (U2c): ComAgent_AnswerOffer's counter-offer builder (672 decompile lines); returns the new contract handle; named when read

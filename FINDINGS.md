@@ -6235,14 +6235,14 @@ windowless PES2021 process (62-66 threads) running after the user quit; they wer
     days. Empty slots are then removed (`UserClubTracker_CompactList` 0x140EFEBD0, indices shift).
   - CloseSlot writes status 2 to every live contract of the slot and posts 0x10C000E dated tomorrow, then empties the slot.
   - Status 1 is written only by `ContractStation_Step` 0x140F51530, for a queued negotiation's contracts whose id is still -1.
-  - Status 3 comes from CPU refusals, `UserClub_AnswerNegotiation` 0x140EF4550 (UI callers; not over status 4; optionally a new round
+  - [Corrected session 109: the CPU's status 3 is a positive answer, see "2026-12-11 session 109".] Status 3 comes from CPU refusals, `UserClub_AnswerNegotiation` 0x140EF4550 (UI callers; not over status 4; optionally a new round
     and 0x10C0005), and `UserPlayerAgent_CloseRoundInWindow` 0x140FA7C90 (class `UserPlayerAgentComponent`, vtable 0x1427FBAA8, RTTI;
     only while the transfer window is open). Two coach writers (`UserCoachAgentComponent` 0x1427FB8A0, `ComCoachAgentComponent`
     0x1427FB6F8) belong to S1e and were not followed.
   - Status 7 is written by SdComponent handlers for 0x10C0015 (user-club moves, also posted by FUN_140F17080), 0x10C0016 (posted only
     by `TransferManager_ExecuteDeal`) and 0x10C0017 (only `TransferManager_PostMessage17` 0x140F16EC0), and by `ContractExpiry_PostMove`.
     Each marks the contract held for the player as finished and replaces or removes it.
-  - Readings (names guess, transitions probable): 1 open, 2 closed without a deal, 3 refused, 4 agreed, 7 ended or superseded;
+  - Readings (names guess, transitions probable; 3 corrected in session 109): 1 open, 2 closed without a deal, 3 refused, 4 agreed, 7 ended or superseded;
     5 and 6 not read. Under these readings, HasPlayerWithStatus's {1, 3, 4} with 2 skipped counts open, refused and agreed negotiations.
     0x140EFC120 renamed `SdComponent_OnUserMove_StatusSeven`. All static; no runtime capture.
 - **A7 statuses 5 and 6, station side, tracker identity (Track B, session 99 later; probable, decompile, one assembly check; notes
@@ -6764,3 +6764,37 @@ SAME. Documented residuals (not blocking): a game capture of a bit-30 clear; ren
 contract lifecycle (CreateSquadEntries, MLUser_OnPlayerJoins); kept-regen offer-value ordering (behavioural); loan end dates and
 buy-out values at run time; unread readers 0x140F006C0 / 0x140F0C6C0 / 0x140BA2970; full offer-table persistence (probe 98 held one
 entry); MSVC contraction behaviour (future platform verification, no Windows build now).
+
+## 2026-12-11 session 109: A7 path U2 plan, answer timing, status 3 corrected (Track B)
+
+Plan and dependency classification: `docs/a7-path-u2-plan-2026-12-11.md` (closure of 127 functions / 8,519 lines; none relocated;
+classification script and tables in `private-reference/t7/a7/`, notes "Session 109"). No code change.
+
+- **Answer timing (asm + runtime, probable):** `ComAgent_OnRoundKind1` 0x140F95DB0 compares today with the last round's date at +0x10
+  (the round deadline B; asm site 0x140F95F37), not the start date A: equal -> `ComAgent_SendNegotiation` 0x140F94600 at once, else the
+  negotiation is queued on the agent list for `ComAgent_SendDueNegotiations` 0x140F94460. Probe 100 (`private-reference/probe100/out/
+  dumps_summary.txt`): five user offers of 29 August 2022 with B = 31 August keep status 1 and only their kind-1 round through the
+  later dumps of 29 August and are all answered on 31 August; the offer of 31 August is answered at once.
+- **Delivery (static, probable):** `ComAgentComponentBase_HandleMessage` 0x140F930C0 has no team filter for 0x10C0005 / 0x10C0006;
+  `ComAgent_OnMessage_Deal` 0x140F959F0 dispatches on the last round's kind (1 -> OnRoundKind1, 2 -> `ComAgent_RunDealStep`). The
+  agent list index and SendNegotiation's stage are the last round's contract kind (0 PlayerContract, 1 TeamContract). One
+  ComAgentComponent answers for every CPU club.
+- **Correction: status 3 written by the CPU's answer is a positive answer, not a refusal (asm + runtime, probable).**
+  `ComAgent_AnswerOffer` 0x140F2E780 returns (asm_answer.txt): `ComAgent_Offer_Check` refuses -> 2; 0x140F2C3B0 nonzero -> 3;
+  `ComAgent_AnswerGuard` 0x140F2D830 nonzero -> 3 (site 0x140F2EAAD); rounds > 3 -> 2; then r = `ComAgent_AnswerFromChance`
+  0x140F2C2C0 (r == 1 -> r = 0x140F27A90), r == 0 -> 3, r == 2 -> 2 (site 0x140F2E9B7), else a counter-offer -> 1. AnswerFromChance
+  gives r = 0 on a hit with a high chance, so the likely outcome of a good offer is 3. Probe 100: records 0x1BAD and 0x1BA7 were
+  answered 3 and then moved to the user club on 31 August (AddToTeam log entries n = 77 and 93, with the offered wage); 0x1BAD's
+  PlayerContract then reads 5 (in force). Session 101's note that wrote "r == 2 -> 3 ... r == 0 -> 2" had the two swapped; session
+  98's reading of the mapping was right. Consequences: the CPU writes 2 for every refusal; 3 = answered yes, the decision passes to
+  the other side (consistent with the renewal case of session 101: 3, then the automatic acceptance, which skips 2, 4 and 5).
+  `UserClub_AnswerNegotiation`'s 3 (the user's confirm, followed by PostDeal_B -> 4, E6) fits the same reading. Not re-read: the coach
+  writers (S1e) and `UserPlayerAgent_CloseRoundInWindow`'s 3. Numeric values stay authoritative; the semantic name is probable.
+  0x140F2C3B0 renamed `ComAgent_AnswerAgreesNibble3`. No code depends on the old reading (status numbers only; comment in
+  `user_tracker.h` corrected).
+- **Other outcomes in probe 100 (runtime; mechanism unread):** two counter-offers, each a new TeamContract with status 1 on a kind-2
+  round {2, 31 Aug, 31 Aug} for the same seller and player (Davies fee 338,470 -> 368,932; record 0xB6 103,602 -> 115,114, the latter
+  equal to its offer-table cap; not yet checked as a rule), with the offer's PlayerContract at 3 (Davies) or 2 (0xB6). The two loan
+  offers' contracts were unregistered (ids reused) and new TeamContracts for the same players appear with status 5; consistent with
+  executed loans whose contracts were re-registered as in force, but no move of those records was logged (the probe logged
+  AddToTeam only): open.

@@ -4,6 +4,7 @@
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
+#include "ml/user_offer.h"
 #include "transfer/squad_need.h"
 
 #include <algorithm>
@@ -297,7 +298,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       // Team_Squad_AddPlayer while slot 0 was still written (session 102: idle audit, club 1218 at 40, 2 January 2023). A refused record stays
       // without a club in state 0 with no contract, as the youth path leaves it; the contract draw is still taken (the youth path's offer draws
       // before its check), so the draws are those of a placed record. +0x164 is set only on signing (sign_kept_regen).
-      const bool signed_on = sign_kept_regen(w, w.teams[to], idx, t.rating);
+      const bool signed_on = sign_kept_regen(w, w.teams[to], idx, t.rating, offer_value(w, t, idx, w.teams[to].handle));
       const int years = 1 + int(rng.below(3));
       if (signed_on) {
         p.contract_year = w.year + years;

@@ -264,6 +264,35 @@ int main() {
       const auto g4 = offer_transfer_fee(x, t, c, q, x.manager_club, x.players[q].team0, false, false, x.date, iss);
       std::printf("uncapped player %u: fee 29 Aug %d, 31 Aug %d\n", q, g4 ? *g4 : -1, g5 ? *g5 : -1);
       CHECK(g4 && g5 && *g4 > 0 && *g5 == (uint32_t(int32_t(double(*g4) * 1.3)) > 99999900u ? 99999900 : int32_t(double(*g4) * 1.3)));
+      // Session 108: U1 after a CPU move. A contract move with an offer value > 0 sets record +0x144 bit 30, which opens the fee cap's
+      // Finance_Player_OfferValue branch; a later move with value 0 closes it again. The bit survives a session save and load.
+      uint32_t to = 0xFFFFFFFFu;
+      for (const Team& tm : x.teams)
+        if (tm.kind == x.team_of(x.players[q].team0)->kind && tm.handle != x.players[q].team0 && tm.handle != x.manager_club && tm.roster.size() < 30) { to = tm.handle; break; }
+      CHECK(to != 0xFFFFFFFFu);
+      if (to != 0xFFFFFFFFu) {
+        std::vector<std::string> mi;
+        Move m;
+        m.player = q;
+        m.from = x.players[q].team0;
+        m.to = to;
+        m.contract_end = make_date(2024, 6, 30);
+        m.wage = offer_wage(x, t, q, to);
+        m.offer_value = offer_value(x, t, q, to);
+        CHECK(*m.offer_value > 0);
+        execute_moves(x, t.rating, {m}, mi);
+        const auto cap1 = offer_fee_cap(x, t, q, to);
+        CHECK(mi.empty() && has_offer_value_flag(x.players[q]) && cap1 && *cap1 == offer_value(x, t, q, to));
+        const WorldSave ld = load_world(save_session(x, rng0, nullptr));
+        CHECK(ld.world.players[q].f147 == x.players[q].f147 && snap(ld.world) == snap(x));
+        m.to = m.from;  // back to the first club, with a contract of value 0
+        m.from = to;
+        m.offer_value = 0;
+        execute_moves(x, t.rating, {m}, mi);
+        const auto cap0 = offer_fee_cap(x, t, q, m.to);
+        std::printf("U1 after a move: player %u to %08x, cap with value %d, cap after value 0: %d\n", q, to, cap1 ? *cap1 : -1, cap0 ? *cap0 : -1);
+        CHECK(!has_offer_value_flag(x.players[q]) && cap0 && *cap0 == 0);
+      }
     }
   }
   // Save / resume: after an offer, a session save loads to the same state; the next day's tracker step agrees.

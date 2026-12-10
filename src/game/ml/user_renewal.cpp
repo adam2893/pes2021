@@ -334,7 +334,10 @@ void renewal_accept_day(World& w, uint32_t today, DealsReport* r, std::vector<st
       c->status = 4;
       c->status_date = today;
       w.deals.entry_state.erase(player);
-      // TransferManager_ExecuteDeal, the same day (probe 97): record end, wage (and +0x144 bit 30 from the unread offer value: not held).
+      // TransferManager_ExecuteDeal, the same day (probe 97): record end, wage, and +0x144 bit 30 = (offer value > 0). Not written: the
+      // creator 0x140EFFCD0 sets the value only when the player's tracker entry contract has one (then max(Finance_Player_OfferValue,
+      // that value)), and the entry contracts are not held (UserClub_Tracker_CreateSquadEntries: bit 30 ? OfferValue : 0; the join
+      // path is not read). The bit keeps its value: the same as the game's whenever the entry value followed bit 30 (session 108).
       Player& p = w.players[player];
       p.wage = c->wage;
       p.contract_year = date_year(c->end);

@@ -11,7 +11,9 @@
 //     exhibition sides never touch it (recovered rule and six dumps, FINDINGS 2026-11-18).
 #include <algorithm>
 #include <cstdio>
+#include <optional>
 #include "match/match_day.h"
+#include "ml/date.h"
 #include "ml/ml_day.h"
 #include "ml/squad.h"
 
@@ -137,20 +139,60 @@ int main() {
     for (size_t k = 0; k < 38; ++k) w.teams[2].roster[k] = uint32_t(2000 + k);  // own records, apart from the other clubs'
     // 39 players: one regen signs (40), a second the same day is refused and keeps no club.
     CHECK(squad_change_allowed(w, &w.teams[0], 1), "39 + 1 allowed");
-    CHECK(sign_kept_regen(w, w.teams[0], 3500, kRt) && w.teams[0].roster.size() == 40, "39: signed");
+    CHECK(sign_kept_regen(w, w.teams[0], 3500, kRt, 1000) && w.teams[0].roster.size() == 40, "39: signed");
+    CHECK(has_offer_value_flag(w.players[3500]), "signed with an offer value > 0: record +0x144 bit 30 set");
     CHECK(w.players[3500].team0 == 0x4000 && w.players[3500].club164 == 0x4000, "slot 0 and +0x164 set: %x %x", w.players[3500].team0, w.players[3500].club164);
-    CHECK(!sign_kept_regen(w, w.teams[0], 3501, kRt) && w.teams[0].roster.size() == 40, "second same-day regen refused at 40");
+    w.players[3501].f147 = kF147OfferValue;
+    CHECK(!sign_kept_regen(w, w.teams[0], 3501, kRt, 0) && w.teams[0].roster.size() == 40, "second same-day regen refused at 40");
+    CHECK(w.players[3501].f147 == kF147OfferValue, "refused: bit 30 untouched");
     CHECK(w.players[3501].team0 == kNoTeamSlot && w.players[3501].club164 == Player{}.club164, "refused: no slot 0, +0x164 untouched");
     // 40 players: refused, nothing changes.
-    CHECK(!squad_change_allowed(w, &w.teams[1], 1) && !sign_kept_regen(w, w.teams[1], 3502, kRt) && w.teams[1].roster.size() == 40, "40: refused");
+    CHECK(!squad_change_allowed(w, &w.teams[1], 1) && !sign_kept_regen(w, w.teams[1], 3502, kRt, 1000) && w.teams[1].roster.size() == 40, "40: refused");
     CHECK(w.players[3502].team0 == kNoTeamSlot, "40: slot 0 stays invalid");
     // 38 players with 2 loaned out (+0x14A bit 0, +0x160 = the club): 38 + 2 + 1 > 40 refused; with one loan back the regen signs.
     w.players[3600].f14a = 1; w.players[3600].loan_owner = 0xC000;
     w.players[3601].f14a = 1; w.players[3601].loan_owner = 0xC000;
-    CHECK(!sign_kept_regen(w, w.teams[2], 3503, kRt), "loaned-out players count toward 40");
+    CHECK(!sign_kept_regen(w, w.teams[2], 3503, kRt, 1000), "loaned-out players count toward 40");
     w.players[3601].f14a = 0;
-    CHECK(sign_kept_regen(w, w.teams[2], 3503, kRt) && w.teams[2].roster.size() == 39, "39 counted: signed");
+    w.players[3503].f147 = uint8_t(0x10 | kF147OfferValue);
+    CHECK(sign_kept_regen(w, w.teams[2], 3503, kRt, 0) && w.teams[2].roster.size() == 39, "39 counted: signed");
+    CHECK(w.players[3503].f147 == 0x10, "signed with offer value 0: bit 30 cleared, bit 28 kept");
     CHECK(squad_change_allowed(w, nullptr, 1), "no team: allowed");
+  }
+  {  // 8b: execute_moves writes record +0x144 bit 30 (Player::f147 bit 6) = (the PlayerContract's offer value > 0), as
+     // MLTransfer_Player_AddToTeam does with the wage (asm 0x140F141C5, session 108); a loan move has no contract and leaves it; a
+     // contract move without its value leaves it and is reported; the other f147 bits are kept.
+    World w;
+    w.players.resize(4000);
+    w.dev.resize(4000);
+    auto club = [](uint32_t h, size_t n) { Team t = make(n); t.handle = h; t.kind = 7; return t; };
+    w.teams = {club(0x4000, 30), club(0x8001, 30)};
+    auto move = [&](uint32_t p, uint32_t to, bool loan, std::optional<int32_t> v) {
+      Move m;
+      m.player = p;
+      m.to = to;
+      m.loan = loan;
+      if (loan) m.loan_end = make_date(2023, 6, 30);
+      else m.contract_end = make_date(2024, 6, 30);
+      m.wage = 100;
+      m.offer_value = v;
+      std::vector<std::string> issues;
+      execute_moves(w, kRt, {m}, issues);
+      return issues;
+    };
+    w.players[3700].f147 = 0x98;  // bits 3, 4 and 7
+    CHECK(move(3700, 0x4000, false, 500).empty() && w.players[3700].f147 == 0xD8, "value 500: bit 6 set, others kept: %02x", w.players[3700].f147);
+    CHECK(move(3700, 0x8001, false, 0).empty() && w.players[3700].f147 == 0x98, "successive move, value 0: cleared: %02x", w.players[3700].f147);
+    w.players[3701].f147 = 0x50;
+    CHECK(move(3701, 0x4000, false, -5).empty() && w.players[3701].f147 == 0x10, "negative value: cleared: %02x", w.players[3701].f147);
+    w.players[3702].f147 = 0x50;
+    CHECK(move(3702, 0x4000, true, std::nullopt).empty() && w.players[3702].f147 == 0x50, "loan: no contract, bit kept: %02x", w.players[3702].f147);
+    w.players[3703].f147 = 0x10;
+    CHECK(move(3703, 0x4000, true, 900).empty() && w.players[3703].f147 == 0x10, "loan: a value is ignored: %02x", w.players[3703].f147);
+    w.players[3704].f147 = 0x50;
+    const auto iss = move(3704, 0x4000, false, std::nullopt);
+    CHECK(iss.size() == 1 && w.players[3704].f147 == 0x50, "contract move without a value: reported, bit kept");
+    CHECK(w.players[3704].wage == 100 && w.players[3704].team0 == 0x4000, "the rest of the move still runs");
   }
   {  // 8: the captain byte (+0x251) through a removal (Team_Squad_RemovePlayer's slot walk, disassembly 0x141572200)
     Team t = make(20);

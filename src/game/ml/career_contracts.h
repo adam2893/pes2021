@@ -3,13 +3,12 @@
 // returns (career_squads.h) follow in MLSetup_TransferSteps_Run. Read from:
 //   MLSetup_RemapContracts    0x14156B980 (its first loop; the second fills the squad meter, K7b)
 //   MLSetup_ContractYears     0x14156CE00
-//   MLSetup_FlagPlayer        0x141574970 (its draw)
+//   MLSetup_FlagPlayer        0x141574970 (its draw and record +0x144 bit 30, Player::f147 bit 6; stored since session 108)
 //   MLSetup_NormalizeLoanEnds 0x141574A20
 // fidelity: exact on probe 64 (one career, setting 0): with the same inputs, the remap's output and generator and the normalisation's
 // output equal the game's, byte for byte over the fields below (oracle_prod typed; FINDINGS 2026-11-25).
 //
-// Not stored, as nothing reads them: the club's confederation (+0x140 bits 27-29), the FlagPlayer bit (+0x144 bit 30; its draw is
-// made, so the generator stays in step) and the +0x168 date. The remap's user-player branch (EditData +0x1819540) is not modelled:
+// Not stored, as nothing reads them: the club's confederation (+0x140 bits 27-29) and the +0x168 date. The remap's user-player branch (EditData +0x1819540) is not modelled:
 // at Master League creation that ref is the invalid ref (probe 64), and the loop skips records with the invalid ref first, so the
 // branch never runs.
 #pragma once

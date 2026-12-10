@@ -84,6 +84,7 @@ const std::set<std::string>& drawn_fields() {
       "match.home", "match.away", "match.hour", "match.venue", "match.night",  // sides of drawn lists and the filing draws; dates and rounds are equal
       "competition.reg_teams", "competition.league_keys",                       // 26 of 73 live lists (draws, the user-league shuffle)
       "finance.season_a",                                                       // the Below(21) variation of the season figure
+      "player.f147_offer_value",                                                // 3,747 records: MLSetup_FlagPlayer's Below(100) (+0x144 bit 30)
   };
   return s;
 }
@@ -141,7 +142,9 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("player.loan_owner", k, a.loan_owner, g.loan_owner);
     b.cmp("player.club164", k, a.club164, g.club164);
     b.cmp("player.f144", k, a.f144, g.f144);
-    b.cmp("player.f147", k, a.f147, g.f147);
+    // bit 6 (+0x144 bit 30) apart: MLSetup_FlagPlayer draws it at creation, the other bits are not drawn
+    b.cmp("player.f147", k, uint8_t(a.f147 & ~kF147OfferValue), uint8_t(g.f147 & ~kF147OfferValue));
+    b.cmp("player.f147_offer_value", k, has_offer_value_flag(a), has_offer_value_flag(g));
     b.cmp("player.home_club", k, a.home_club, g.home_club);
     b.cmp("player.stored_age", k, a.stored_age, g.stored_age);
     b.cmp("player.stored_rating", k, a.stored_rating, g.stored_rating);

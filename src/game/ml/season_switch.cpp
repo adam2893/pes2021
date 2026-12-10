@@ -4,6 +4,7 @@
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
+#include "ml/user_offer.h"
 #include "transfer/squad_need.h"
 
 #include <algorithm>
@@ -328,7 +329,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       club_of[idx] = stay ? from : -1;
       // A kept record is signed by its club unless the club's squad is full (sign_kept_regen); a refused one stays without a club.
       // +0x164 = the keeping club (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave it alone).
-      if (stay && !sign_kept_regen(w, w.teams[size_t(from)], idx, t.rating)) {
+      if (stay && !sign_kept_regen(w, w.teams[size_t(from)], idx, t.rating, offer_value(w, t, idx, w.teams[size_t(from)].handle))) {
         refused[idx] = w.teams[size_t(from)].handle;
         club_of[idx] = -1;
       }

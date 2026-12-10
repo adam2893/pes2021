@@ -50,4 +50,9 @@ int calendar_type(const World& w, const MlTables& t, int reg);
 // +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
 bool icc_eligible(const World& w, const MlTables& t, uint32_t team);
 
+// sub_1415718E0 on Competition_Team_GetLeagueRegulation(team, mode 0): the team's first league regulation is 19 or 80 (false without a team).
+bool league_regulation_19_or_80(const World& w, uint32_t team);
+// Player_YoungOrRegulatedLeague (sub_1415717F0): age <= 24, or the team slot's league regulation is 19 or 80, or (on loan) the loan club's.
+bool player_young_or_regulated(const World& w, uint32_t player);
+
 }  // namespace pes::ml

@@ -174,10 +174,16 @@ inline void roster_add(World& w, Team& t, uint32_t player, const pes::team::Rati
 // here each offer is checked against the squad as the earlier signings left it, so the second is refused. probable (read); no capture.
 // fidelity: behavioural (the same-day multi-offer order differs from the game; user decision 2026-12-02: acceptable provisionally, no
 // dedicated capture for this edge case).
-inline bool sign_kept_regen(World& w, Team& club, uint32_t player, const pes::team::RatingTables& rating) {
+// `offer_value`: the offer's PlayerContract value (ComAgent_BuildContractOffer: Finance_Player_OfferValue(player, club)); AddToTeam writes
+// record +0x144 bit 30 = (value > 0). The game builds every kept regen's offer after all the resets; the caller computes it at the signing,
+// so only the club-importance term can see a different squad, which changes the bit only for a record value of 1 or less.
+inline bool sign_kept_regen(World& w, Team& club, uint32_t player, const pes::team::RatingTables& rating, int32_t offer_value) {
   if (!squad_change_allowed(w, &club, 1)) return false;
   roster_add(w, club, player, rating);
-  if (player < w.players.size()) w.players[player].club164 = club.handle;
+  if (player < w.players.size()) {
+    w.players[player].club164 = club.handle;
+    set_offer_value_flag(w.players[player], offer_value);
+  }
   return true;
 }
 

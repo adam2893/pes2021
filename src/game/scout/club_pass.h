@@ -26,8 +26,9 @@ struct PassDeal {
   uint32_t loan_end = 0x0000FFFFu;
   uint32_t contract_end = 0x0000FFFFu;  // the contract offer's end (none on a loan)
   int32_t wage = 0;
+  int32_t offer_value = 0;              // the contract offer's value (Finance_Player_OfferValue at the offer; none on a loan)
   int32_t fee = 0;
-  int plan_kind = 1;                    // the PlanTransfer kind the entry came with (club pass 1; layer sets: 2 for set 1, 1 for set 2, 0 for 3 and 4)
+  int plan_kind = 1;                   // the PlanTransfer kind the entry came with (club pass 1; layer sets: 2 for set 1, 1 for set 2, 0 for 3 and 4)
   bool transfer = false;                // a transfer offer was made (the player's state not 2 or 4); with !loan also a contract offer
 };
 

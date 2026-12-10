@@ -21,7 +21,7 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
       "player.wage", "player.contract_year", "player.contract_month",
       // squad and loan state, set by the setup's loan and transfer steps (K3) and the user club (K8)
       "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.f148", "dev.user_club",
-      // record +0x147 bits 3..7 (A7 path U1): their creation writer is not read; 0 here
+      // record +0x147 bits 3..7: bit 6 is set by the contract remap's MLSetup_FlagPlayer (K7, ml::remap_contracts)
       "player.f147",
   };
   for (const PlayerFile& f : in_record_order) {
@@ -54,6 +54,9 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     // set_loan_flag), bits 1 and 2 the listing bits (scout::mark_listed_players); the fourth byte is 0 at creation (17,289 of 17,289)
     p.f14a = f.youth_excluded ? 8u : 0u;
     p.f148 = 0;  // bytes 0..2 are days_out, f149 and f14a alone; byte 3 is 0 at creation
+    // +0x147 bits 3..7: bit 4 (+0x144 bit 28) from PlayerRecord_Init's `or [rbx+144h], 12640000h` (asm 0x140AA1857); bits 3, 5 and 7
+    // are 0, bit 6 comes later (MLSetup_FlagPlayer). Probe 62 at BuildSeason entry: 0x10 or 0x50 on 17,289 of 17,289 records.
+    p.f147 = 0x10;
     p.id30 = f.id;
     // Player_LoadDerivedFields (0x140AF2DA0): +0x178 = age, +0x179 = rating (the byte the class buckets use). The records the later
     // collection steps add (special clubs, newfaces, free records) hold 0 in both, as their +0x174 does, also when the special club becomes

@@ -104,7 +104,12 @@ void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTab
       p.contract_month = 1;
     }
     if (p.team0 == kInvalidTeam || (on_loan(p) && p.loan_owner == kInvalidTeam)) clear_loan(p);
-    if (!no_contract && p.team0 != kInvalidTeam) rng.below(100);  // MLSetup_FlagPlayer's draw (its bit is not stored)
+    // MLSetup_FlagPlayer (0x141574970, asm read session 108): a player with a club draws Below(100) and gets record +0x144 bit 30 when
+    // the draw < (field 0x30 + 2) x 10 (signed compare), else when Player_YoungOrRegulatedLeague holds. Never cleared here.
+    if (!no_contract && p.team0 != kInvalidTeam) {
+      const int draw = int(rng.below(100));
+      if (draw < (int(uint8_t(w.dev[i].f[0x30])) + 2) * 10 || player_young_or_regulated(w, uint32_t(i))) p.f147 |= kF147OfferValue;
+    }
   }
 }
 

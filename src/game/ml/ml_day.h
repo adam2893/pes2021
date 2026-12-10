@@ -121,8 +121,9 @@ struct Player {
   // creation values). Finance_Player_Value scales +0x174 by the change since; loaded record fields like stored_value.
   uint8_t stored_age = 0;
   uint8_t stored_rating = 0;
-  // +0x147 bits 3..7 (byte & 0xF8; bits 0..2 are `cond`). Bit 6 = the +0x144 dword's bit 30: Finance_Player_OfferValue's gate in the fee cap
-  // and the offer draft (ml/user_offer.h; set on 13,130 records of the probe 98 dump). Loaded; no port writer; other bits unread.
+  // +0x147 bits 3..7 (byte & 0xF8; bits 0..2 are `cond`). Bit 6 = the +0x144 dword's bit 30, "the current contract carries an offer value"
+  // (kF147OfferValue; writers and readers below). Bit 4 = +0x144 bit 28: set by PlayerRecord_Init (or 0x12640000) on every record, cleared
+  // only by ML_UserClub_DailyUpdate (0x1413309F2, with bit 27; not ported). Bits 3, 5, 7: 0 at creation (probe 62), writers not read.
   uint8_t f147 = 0;
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
@@ -169,6 +170,15 @@ struct Team {
 // clear (ML only), and the daily event roll, the budget squad and the dev pass read it too. C26a: f14a is its only store; the earlier
 // post_draw bool and f148 bit 16 copies went stale on the deal path (FINDINGS session 95).
 inline bool on_loan(const Player& p) { return (p.f14a & 1u) != 0; }
+// Record +0x144 bit 30 (Player::f147 bit 6), session 108 (scan private-reference/t7/a7/scan_bit30.py, asm). Writers: MLSetup_FlagPlayer at
+// creation (sets it); TransferManager_ExecuteDeal, MLTransfer_Player_AddToTeam and TransferManager_ExecuteDeal_B, each = (the move's
+// PlayerContract offer value, payload +0x10, > 0). Readers: Finance_Player_OfferValue's gate in the fee cap, the offer draft, the user
+// tracker's squad entries (UserClub_Tracker_CreateSquadEntries, setup pass 0x140F0A230), 0x140F006C0, 0x140F0C6C0, 0x140BA2970.
+constexpr uint8_t kF147OfferValue = 0x40;
+inline bool has_offer_value_flag(const Player& p) { return (p.f147 & kF147OfferValue) != 0; }
+inline void set_offer_value_flag(Player& p, int32_t offer_value) {
+  p.f147 = offer_value > 0 ? uint8_t(p.f147 | kF147OfferValue) : uint8_t(p.f147 & ~kF147OfferValue);
+}
 inline void set_loan_flag(Player& p, bool on) { p.f14a = on ? p.f14a | 1u : p.f14a & ~1u; }
 
 inline bool is_club_team(const Team& t) { return t.kind != 0 && !t.non_club && t.kind != 0x7B; }
@@ -861,6 +871,9 @@ struct Move {
   uint32_t loan_end = 0x0000FFFFu;
   uint32_t contract_end = 0x0000FFFFu;  // the contract's end (none on a loan)
   int32_t wage = 0;
+  // The PlayerContract's offer value (payload +0x10): AddToTeam writes record +0x144 bit 30 = (value > 0) with the wage. No default: a
+  // contract move without it leaves the bit and is reported.
+  std::optional<int32_t> offer_value;
 };
 // TransferManager_ExecuteDeal_Mode0's moves: every removal (MLTransfer_Player_RemoveFromTeam), then every addition (AddToTeam), each
 // followed by MLTransfer_PhaseAfterMove and the loan terms. Mode 0 checks no squad size: Team_Squad_AddPlayer refuses a 41st player, but

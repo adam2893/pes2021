@@ -90,4 +90,17 @@ bool icc_eligible(const World& w, const MlTables& t, uint32_t team) {
   return zone == 0 || zone == 3;
 }
 
+bool league_regulation_19_or_80(const World& w, uint32_t team) {
+  if (team == 0xFFFFFFFFu) return false;
+  const int r = first_league_regulation(w, team);
+  return r == 19 || r == 80;
+}
+
+bool player_young_or_regulated(const World& w, uint32_t player) {
+  const Player& pl = w.players[player];
+  if ((pl.age & 0xFF) <= 24) return true;
+  if (league_regulation_19_or_80(w, pl.team0)) return true;
+  return on_loan(pl) && league_regulation_19_or_80(w, pl.loan_owner);
+}
+
 }  // namespace pes::ml

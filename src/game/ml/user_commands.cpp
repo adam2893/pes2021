@@ -106,6 +106,7 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
   m.to = pc->buyer;
   m.contract_end = pc->end;
   m.wage = pc->wage;
+  m.offer_value = pc->offer_value;
   execute_moves(w, t.rating, {m}, issues);
   // The player's pending signing is gone once he has moved (E6, probe 99 saves: the entry the acceptance listed is absent on 7 July 2022,
   // Bernat in the squad; probe 42: the four 1 July 2021 movers' entries likewise). The removing code is not read (probably the 0x10C0015

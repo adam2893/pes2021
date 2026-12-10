@@ -279,6 +279,9 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
       w.dev[m.player].state = 0;
       if (!m.loan) {
         pl.wage = m.wage;
+        // record +0x144 bit 30 = (the PlayerContract's offer value > 0) (asm 0x140F141C5, straight after the wage)
+        if (m.offer_value) set_offer_value_flag(pl, *m.offer_value);
+        else add_issue(issues, "a contract move without its offer value: record +0x144 bit 30 not written");
         pl.contract_year = date_year(m.contract_end);
         pl.contract_month = date_month(m.contract_end);
       }

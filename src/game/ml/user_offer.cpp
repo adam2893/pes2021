@@ -29,20 +29,6 @@ bool squad_holds(const World& w, uint32_t p) {
   const Team* u = detail::manager_team(w);
   return u && std::find(u->roster.begin(), u->roster.end(), p) != u->roster.end();
 }
-// Record +0x144 dword bit 30 (byte +0x147 bit 6).
-bool rec144_bit30(const Player& pl) { return (pl.f147 & 0x40) != 0; }
-bool reg_19_or_80(const World& w, uint32_t team) {  // sub_1415718E0 on Competition_Team_GetLeagueRegulation(team, mode 0)
-  if (team == kNoTeam) return false;
-  const int r = first_league_regulation(w, team);
-  return r == 19 || r == 80;
-}
-// sub_1415717F0: age <= 24, or the team slot's league regulation is 19 or 80, or (on loan) the loan club's.
-bool young_or_regulated(const World& w, uint32_t p) {
-  const Player& pl = w.players[p];
-  if ((pl.age & 0xFF) <= 24) return true;
-  if (reg_19_or_80(w, pl.team0)) return true;
-  return on_loan(pl) && reg_19_or_80(w, pl.loan_owner);
-}
 // UserClubTracker_OfferTableFind (0x140F02600) for a valid ref: the first entry with that ref.
 const OfferEntry* find_offer(const UserDeals& d, uint64_t ref) {
   for (const OfferEntry& e : d.offers)
@@ -170,7 +156,7 @@ std::optional<int32_t> offer_fee_cap(const World& w, const MlTables& t, uint32_t
   const Player& pl = w.players[player];
   if (squad_holds(w, player) && !on_loan(pl)) return std::nullopt;  // tracker entry -> its asking price (not held)
   if (const OfferEntry* e = find_offer(w.deals, ref_of(w, player))) return e->cap;
-  if ((pl.w13c & 0xF) != 3 && (rec144_bit30(pl) || young_or_regulated(w, player))) return offer_value(w, t, player, team);
+  if ((pl.w13c & 0xF) != 3 && (has_offer_value_flag(pl) || player_young_or_regulated(w, player))) return offer_value(w, t, player, team);
   return 0;
 }
 
@@ -236,7 +222,7 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     tc = c;
   }
   auto offer_value_if = [&](uint32_t buyer) -> int32_t {  // the builder's three conditions, then Finance_Player_OfferValue(player, buyer)
-    if (rec144_bit30(pl) || (pl.age & 0xFF) <= 24 || reg_19_or_80(w, buyer)) return offer_value(w, t, p, buyer);
+    if (has_offer_value_flag(pl) || (pl.age & 0xFF) <= 24 || league_regulation_19_or_80(w, buyer)) return offer_value(w, t, p, buyer);
     return 0;
   };
   if (tc && loan_kind != 0) {

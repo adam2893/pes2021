@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read, staged (U1 / U2), U1 criteria draft, no code, master 2bc4618). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -11,7 +11,8 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27c). Then resume at "Work queue" in the handoff.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27c). Then resume at "Work queue" in the handoff;
+the active work is on branch a7-path-u1, section 1 "NEXT (session 108)".
 
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -20,7 +21,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 1. Current state
 
-- **Session 107 (2026-12-10), master, path U reading (no code yet):** draft builder sub_140EFEDB0, dispatcher offer cases, UI callers,
+- **Session 107 (2026-12-10): path U read (master), then U1 implemented on branch `a7-path-u1` (see NEXT below):** draft builder sub_140EFEDB0, dispatcher offer cases, UI callers,
   fee rule, club-answer probability shape and the submit list choice read (static, IDA; notes `private-reference/t7/a7/notes.md`
   "Session 107"). Scope measured: CPU answer + counter closure = 127 functions / ~8,500 lines (`scope_s107.txt`). **User decision
   (2026-12-10): path U staged and shared** — U1 (draft + submit; answer reported unsupported) now, U2 (answer / counter) ported once as a
@@ -56,7 +57,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   **Later in session 107 (continued): all open items closed** (notes "U1 open items closed"; FINDINGS "session 107"; seeds
   `db/seeds/a7s107.tsv`, `data/a7s107.tsv`, `skip/a7s107.tsv`; rebuild_names 0 gaps). The 3 x 16 table = the scout records (fee x 0.7 for a
   scouted player); loan end = Calendar_LoanEndDate(n, NextContractWindowEnd(today - 1)); round deadline rules; OfferValue / fee precision
-  from asm. **U1 criteria fixed** (`docs/a7-path-u1-criteria-2026-12-10.md` section 3). Next: code U1 on a branch (five-entry table ->
+  from asm. **U1 criteria fixed** (`docs/a7-path-u1-criteria-2026-12-10.md` section 3). Then (done, see NEXT above): code U1 on a branch (five-entry table ->
   World + save v20); guess rows (fee cap 0x140EEBDC0, wage 0x140EEDD80, buy-out 0x140EEDD30, bonus 0x141566D30) to probable first.
 
 - **Session 106 (2026-12-10), branch `a7-finance-fields` (not merged; baseline decision pending):**
@@ -173,7 +174,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     I, then the settings coverage audit (guide 18.12) before S1b closure.
     **Session 107: path U read, staged by user decision** (U1 draft + submit now, answer reported unsupported; U2 answer / counter later
     as one shared module for U and T7). U1 criteria draft: `docs/a7-path-u1-criteria-2026-12-10.md`; status and open reads in section 1
-    "Session 107". **Next for item 4:** finish the open reads, write seeds + FINDINGS "session 107", fix the U1 criteria, implement U1.
+    "Session 107". U1 reads done, criteria fixed, U1 implemented on branch `a7-path-u1` (3a20636, not merged). **Next for item 4:**
+    session 108 = Option A for record +0x144 bit 30 (section 1 "NEXT (session 108)"), then gates, user review, then U1-6 (probe 100)
+    and U2.
   - Disk (session 104): Mac data volume was 8.1 GB free; 19 regenerable CMake build dirs in `.claude/worktrees/*` and
     `private-reference/wt/old` removed (their small text outputs archived in `private-reference/scratch/wt_build_outputs_2026-12-09/`):
     20 GB free. Not touched (user's other projects): ~/Library/Developer/CoreSimulator (14 GB), XcodeBuildMCP workspaces (9.5 GB),
@@ -529,6 +532,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 7. VM, repo, worktrees
 
+- Session 107: branch `a7-path-u1` (main tree, pushed by the post-commit hook) at 3a20636 = master c89a257 + U1 (016ab17), gate
+  evidence (ed41e7a), handoff (3a20636). Not merged: no promotion or merge before user review. Main tree is on this branch; untracked
+  third-party folders only. Probe 100 staged on paper only (`docs/a7-u1-probe100-plan-2026-12-10.md`, no cdb scripts yet).
+
 - Session 102: `a7-stage2b-renewals-r2` merged (master a2ddbf5; kept on the remote); its worktree
   `.claude/worktrees/agent-aa9faaac2ff55b7f6` and local branch were removed. The remote `a7-stage2b-renewals` (ce82f55) is a stale
   pre-rebase copy: ignore, do not merge. Main tree on master, clean apart from untracked third-party folders. Gate scripts
@@ -549,6 +556,12 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
 ## 8. Last clean verification (session 106)
+
+- 2026-12-10 session 107, branch a7-path-u1 at 016ab17 (NOT clean): gates s107u1 / s107u1off vs c27c / c27coff: build ok; ctest
+  136/139, 0 skipped, failing world_diff, clubpass_search, original_lineup (all on Player::f147, the +0x144 bit 30 evidence in
+  FINDINGS "session 107 (continued)"); METRICS, LOG, STEPS SAME (both audits); STATE differs only by the added player_147 component
+  (20 checkpoints per run) and "all" (`private-reference/remediation/run_s107u1{,off}.log`). check_names 1,636 cited / 0 gaps.
+  Master c89a257 (docs and seeds only since b5aa30e): no gates run.
 
 - 2026-12-10 session 106: C27c post-merge gates s106pm / s106pmoff vs c27c / c27coff on master b5aa30e: every comparison SAME, 0
   skipped; ctest 137/138 with names_cover_findings failing on a stale db after the merge, passing after the db rebuild. Pre-merge

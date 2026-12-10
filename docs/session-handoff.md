@@ -25,6 +25,14 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   "Session 107"). Scope measured: CPU answer + counter closure = 127 functions / ~8,500 lines (`scope_s107.txt`). **User decision
   (2026-12-10): path U staged and shared** — U1 (draft + submit; answer reported unsupported) now, U2 (answer / counter) ported once as a
   shared module for U and T7. U1 criteria draft: `docs/a7-path-u1-criteria-2026-12-10.md`; next = its section 4 reads, fix criteria, code.
+  Section-4 reads done later in session 107 (notes "U1 reads"): list choice (corrected), five-entry table writer, fee cap
+  sub_140EEBDC0, sub_1415717F0, Finance_Player_OfferValue + sub_141566D30, option payload defaults. **Still open before fixing the
+  criteria:** identity of the 3 x 16 table behind sub_140EE9800 (PlayerEvent tracker sub-object; compare `ml/player_event.*`);
+  sub_140F02110 window rules (EditData +0x1789480 / +0x1789474, Calendar_TransferWindowStatus); sub_14156CCD0 via thunk 0x1415764B0 ->
+  0x144B1FC90 (relocated, eligible in db/relocated_ordinary.tsv); 0x140EE7870 (a2 0 / 1); the builder's NextContractWindowEnd argument
+  (asm); float/double mix in OfferValue (asm); corroborate the builder, fee and list choice (Ghidra or asm); seeds for every address
+  (Session 107 notes) with FINDINGS "session 107". Tools: `private-reference/t7/a7/cl2.py <dir> <addr>`, `closure_s107.py`, caches
+  `ida/s107u/win`. No FINDINGS / seeds written yet in session 107.
 
 - **Session 106 (2026-12-10), branch `a7-finance-fields` (not merged; baseline decision pending):**
   - Gates at master 5dc59e2 vs C27b / c27boff: 138/138, 0 skipped, all SAME (s106 / s106off).

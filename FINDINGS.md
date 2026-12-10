@@ -6675,3 +6675,36 @@ Track C. Branch `a7-path-u1`; nothing promoted. Criteria `docs/a7-path-u1-criter
   MLTransfer_Player_AddToTeam 0x140F13E90 and TransferManager_ExecuteDeal_B 0x140F14770 set record +0x144 bit 30 = (the moving
   PlayerContract's offer value > 0). The port's moves carry no offer value, so the held bit (U1's offer-value gate) goes stale after any
   port move. Not fixed: holding it correctly needs the offer value on every move path, including the CPU contract builders (not read).
+
+## 2026-12-10 session 108: record +0x144 bit 30 held on every ported writer (Option A, branch a7-path-u1) (Track B and C)
+
+Track B (reads) and C (port). Branch `a7-path-u1`; nothing promoted. Notes `private-reference/t7/a7/notes.md` "Session 108"; scan
+`private-reference/t7/a7/scan_bit30.py` (every function in .text and every relocated ordinary body; 0 unclassified skipped), results
+`private-reference/t7/a7/s108/bit30_hits2.tsv`. Seeds `db/seeds/a7s108.tsv`, `data/a7s108.tsv`, `ports/a7s108.tsv`.
+
+- **Readers of record +0x144 bit 30 (asm, probable; offset +0x144 is not unique to the record, each hit read):**
+  UserOffer_FeeCap 0x140EEBDC0 and UserClub_BuildOfferDraft 0x140EFEDB0 (U1, ported); UserClub_Tracker_CreateSquadEntries 0x140F087B0
+  and the setup pass 0x140F0A230 (the user tracker's per-player PlayerContract: value = bit 30 ? Finance_Player_OfferValue : 0; not
+  ported); 0x140F006C0 and 0x140F0C6C0 (the fee-cap gate: bit 30, Player_IsYoung24, regulation 19 / 80 -> OfferValue); 0x140BA2970
+  (scout code: bit 30 -> UserOffer_FeeCap); PlayerRecord_Pack 0x1412E3B30 / PlayerRecord_Unpack and PlayerRecord_Copy (copies). In the
+  port only U1 reads it, so no METRICS / LOG change is expected from writing it.
+- **Writers:** MLSetup_FlagPlayer 0x141574970 at creation (set only); TransferManager_ExecuteDeal 0x140F13A40, MLTransfer_Player_AddToTeam
+  0x140F13E90 (in the contract branch, straight after the wage) and TransferManager_ExecuteDeal_B 0x140F14770, each = (PlayerContract
+  payload +0x10 > 0). No other set or clear (the first scan inverted AND masks; corrected).
+- **The CPU contract offer value (asm, probable):** ComAgent_BuildContractOffer 0x140F2A020 stores Finance_Player_OfferValue(ref, buyer)
+  to payload +0x10 unconditionally (0x140F2A215), and again with the same arguments when the buyer's league regulation passes
+  sub_1415718E0 (0x140F2A24C). The K9 club pass and Retirement_SignKeptRegens build their contracts with it, so their bit is computable
+  with the U1 port of OfferValue (pure, no draw). Stop rule not triggered.
+- **Renewal (not written):** the creator 0x140EFFCD0 sets the renewal value only when the tracker entry's current contract has one
+  (then max(OfferValue, that value)); the entry contracts are not held and their join path is not read. The port leaves the bit.
+- **Bit 28 (+0x147 bit 4), corrected:** no move writes it. PlayerRecord_Init sets it (or 12640000h, 0x140AA1857); the only clear is
+  ML_UserClub_DailyUpdate 0x1413309F2 (with bit 27; not ported). Probe 62 BuildSeason entry: +0x147 & 0xF8 is 0x10 on 5,939 and 0x50 on
+  11,350 records (bits 3, 5, 7 never set). Session 107's "bit 4 also set on those moves" was the value already held.
+- **Port (ca38853):** `Move::offer_value` (optional; a contract move without it is reported and leaves the bit; loans have no contract);
+  path E passes `Contract::offer_value`; the club pass and the kept-regen signings pass `offer_value(player, buyer)` at the offer (the
+  regen signing computes it at the port's signing point: only the club-importance term can differ, which changes the bit only for a
+  record value of 1 or less); creation sets bit 4 on every record and stores FlagPlayer's bit; `player_young_or_regulated` shared in
+  `regulation_queries`. The agents-off fitted transfer model and the fitted regen placement have no game path and do not write it.
+- **Verification (capture):** original_lineup (probe 62, same seed) now equal on player.f147 at BuildSeason entry (17,289 of 17,289):
+  FlagPlayer's rule and bit 4 are confirmed against that capture. clubpass_search equal (the pass's moved players get 0x50 as in the
+  game). world_diff (probe 52 runs 1 / 2) compares bit 6 apart as a drawn field (3,747 records), the other bits deterministic and equal.

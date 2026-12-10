@@ -1,0 +1,8 @@
+# pc_addr	kind	name	confidence	reviewed	evidence (2026-12-10 session 108: record +0x144 bit 30 / bit 28 sites, asm in IDA native.i64 copy)
+0x140f2a215	site	ComAgent_BuildContractOffer@OfferValue_1	probable	no	call Finance_Player_OfferValue(ref, buyer), result stored to PlayerContract payload +0x10 (0x140F2A221): the CPU contract offer value, unconditional
+0x140f2a24c	site	ComAgent_BuildContractOffer@OfferValue_2	probable	no	the same call again when sub_1415718E0(buyer league regulation) holds; same arguments, result stored to payload +0x10 again
+0x140aa1857	site	PlayerRecord_Init@or_144	probable	no	or [rbx+144h], 12640000h: sets record +0x144 bits 17, 18, 21, 22, 25, 28 (bit 28 = +0x147 bit 4; probe 62: 17,289 of 17,289 records have it at BuildSeason entry)
+0x1413309f2	site	ML_UserClub_DailyUpdate@clear_144_b27_28	probable	no	and [rax+144h], 0E7FFFFFFh: the only clear of record +0x144 bit 28 found by the scan (with bit 27); not ported
+0x141574a06	site	MLSetup_FlagPlayer@set_144_b30	probable	no	or [rbx+144h], 40000000h after draw < (field 0x30 + 2) x 10 or sub_1415717F0 (asm 0x1415749E3..0x141574A04); stored by ml::remap_contracts since session 108
+0x140af09f2	site	PlayerRecord_Copy@copy_144_b30	probable	no	copies record +0x144 bit 30 from the source record (xor / and 40000000h / xor merge)
+0x1412e59de	site	PlayerRecord_Unpack@store_144	probable	no	record +0x144 bit 30 = packed form +0x98 bit 18

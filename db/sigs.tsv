@@ -142,6 +142,7 @@ function	MenuModeStartType_SetupPage	0x140b87ca0	0x140b87ca0	48 8B C4 55 41 54 4
 function	MenuModeStartType_ApplyChoice	0x140b88380	0x140b88380	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F1 E8 ?? ?? ?? ?? 48 8B CE
 function	ClubRanking_RankOf	0x140b8abd0	0x140b8abd0	48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83 EC 20 8B B9 E0 2E 00 00
 function	MLCoach_FinanceComment	0x140b92910	0x140b92910	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC A0 00 00 00 48 C7 45 BF FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 2F 4C 8B E9
+function	Scout_FeeCapOfFlaggedPlayer	0x140ba2970	0x140ba2970	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 B8 F8 FF FF 48 81 EC 20 08 00 00 48 C7 44 24 68 FE FF FF FF
 function	Handle_Copy_BA4BB0	0x140ba4bb0	0x140ba4bb0	40 53 48 83 EC 30 48 8B DA C7 44 24 20 00 00 00 00 48 8D 91 A0 00 00 00
 function	UI_UserClub_PostCommand	0x140c74280	0x140c74280	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 00 FA FF FF 48 81 EC 00 07 00 00 48 C7 45 A8 FE FF FF FF
 function	UI_TransferOffer_Begin	0x140c77c70	0x140c77c70	4C 89 4C 24 20 44 89 44 24 18 89 54 24 10 55
@@ -299,6 +300,8 @@ function	SdComponent_OnUserMove_StatusSeven	0x140efc120	0x140efc120	48 85 D2 0F 
 function	UserFinance_CommitAnswer	0x140efd220	0x140efd220	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC E8 00 00 00
 function	UserClubTracker_CompactList	0x140efebd0	0x140efebd0	4C 8B DC 49 89 4B 08 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 38
 function	UserClub_BuildOfferDraft	0x140efedb0	0x140efedb0	48 8B C4 4C 89 40 18 48 89 50 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF
+function	UserClubTracker_CreateRenewalContract	0x140effcd0	0x140effcd0	48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 48 C7 45 58 FE FF FF FF
+function	UserClub_OfferValueGated_A	0x140f006c0	0x140f006c0	44 89 44 24 18 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D8 FD FF FF
 function	UserClubTracker_SubmitListChoice	0x140f01d20	0x140f01d20	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 F0 FE FF FF FF 48 89 9C 24 A0 00 00 00 48 8B FA
 function	UserClub_Tracker_FindEntry	0x140f01fe0	0x140f01fe0	48 89 5C 24 10 57 48 83 EC 30 48 8B FA C7 44 24 20 00 00 00 00
 function	UserOffer_RoundDeadline	0x140f02110	0x140f02110	89 54 24 10 53 57 41 57 48 83 EC 50
@@ -321,6 +324,7 @@ function	SdComponent_BeginWrite	0x140f0afc0	0x140f0afc0	40 57 48 83 EC 30 48 C7 
 function	UserClubTracker_SubmitDraft	0x140f0b060	0x140f0b060	88 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 18 FF FF FF
 function	SdComponent_EndWrite	0x140f0c560	0x140f0c560	40 53 48 83 EC 20 48 8B 91 90 03 00 00
 function	UserClub_Tracker_FindSlot2	0x140f0c610	0x140f0c610	4C 8B 91 20 04 00 00 45 33 C0 48 89 54 24 10
+function	UserClub_OfferValueGated_B	0x140f0c6c0	0x140f0c6c0	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B8
 function	TransferManager_ExecuteDealList	0x140f12c40	0x140f12c40	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60
 function	TransferManager_RecordLoanHistory	0x140f12ff0	0x140f12ff0	48 89 74 24 20 57 48 83 EC 20 48 8B 42 04
 function	TransferManager_HandleMessage	0x140f132a0	0x140f132a0	40 53 48 83 EC 20 48 8B D9 48 85 D2 0F 84 ?? ?? ?? ?? 8B 42 08
@@ -663,6 +667,7 @@ function	MLUser_WeeklyStep_Kind2	0x1412e1590	0x1412e1590	48 8B C4 55 56 57 41 54
 function	MLSeason_DevelopAll	0x1412e2770	0x1412e2770	40 55 53 56 57 41 56 48 8D 6C 24 F0 48 81 EC 10 01 00 00 48 8B 05 ?? ?? ?? ??
 function	MLSetup_InitGrowthAndTraining	0x1412e2f50	0x1412e2f50	48 8B C4 55 48 8D A8 08 FA FF FF 48 81 EC F0 06 00 00
 function	ML_UserClub_DailyStep	0x1412e3500	0x1412e3500	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 D8 F9 FF FF 48 81 EC 00 07 00 00 48 C7 44 24 50 FE FF FF FF
+function	PlayerRecord_Pack	0x1412e3b30	0x1412e3b30	48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55 48 8B EC 48 83 EC 20 48 8B FA
 function	PlayerRecord_Unpack	0x1412e4c60	0x1412e4c60	40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 30 FF FF FF 48 81 EC D0 01 00 00 48 C7 44 24 30 FE FF FF FF 48 89 9C 24 28 02 00 00
 function	Calendar_PruneDaySlots	0x1412e6e00	0x1412e6e00	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 44 0F B6 35 ?? ?? ?? ??
 function	Calendar_ClearEventSlot	0x1412e8110	0x1412e8110	40 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B0 00 00 00 E8 ?? ?? ?? ??
@@ -1373,7 +1378,9 @@ site	sub_1406F0AA0@lea_str_SetLyaer	0x1406f0bdd	0x1406f0bdd	48 8D 15 ?? ?? ?? ??
 site	sub_1406F0AA0@wiki_SetLyaer	0x1406f0be4	0x1406f0be4	E8 ?? ?? ?? ?? 90 48 8D 4C 24 68 E8 ?? ?? ?? ?? 90 4C 8D 9C 24 90 00 00 00
 site	sub_1408A9242@lea_str_ChangeControlMode	0x1408a93a9	0x1408a93a9	48 8D 15 ?? ?? ?? ?? E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
 site	sub_1408A9242@wiki_ChangeControlMode	0x1408a93b0	0x1408a93b0	E8 ?? ?? ?? ?? EB ?? 39 B3 C4 02 00 00
+site	PlayerRecord_Init@or_144	0x140aa1857	0x140aa1857	81 8B 44 01 00 00 00 00 64 12 8B 05 ?? ?? ?? ??
 site	Date_DaysBetween@MonthMask0xA50	0x140ac54c5	0x140ac54c5	50 0A 00 00 4D 0F 45 C1 33 DB 41 8B 08
+site	PlayerRecord_Copy@copy_144_b30	0x140af09f2	0x140af09f2	89 91 44 01 00 00 41 8B 81 44 01 00 00 33 C2 0F BA F0 1F 41 33 81 44 01 00 00 89 81 44 01 00 00 41 0F B6 81 48 01 00 00 88 81 48 01 00 00 41 8B 81 48 01 00 00
 site	TeamRecord_Copy@HandleWrite	0x140b15900	0x140b15900	8B 01 33 02 25 FF 3F 00 00 33 02 89 01 48 83 C1 04 48 8B F7
 site	UI_Negotiation_Confirm@ret_AnswerNegotiation_1	0x140cc3364	0x140cc3364	40 84 FF 75 ?? 66 41 3B EC 74 ?? 49 8D 8E 90 00 00 00
 site	UI_Negotiation_Confirm@ret_AnswerNegotiation_2	0x140cc338c	0x140cc338c	49 8D 8E 90 00 00 00 E8 ?? ?? ?? ?? 44 8B CB
@@ -1399,6 +1406,8 @@ site	ScoutComponent_CallerB@StepReturn	0x140f1de5f	0x140f1de5f	8B 5C 24 60 FF C3
 site	ScoutComponent_Step@Below2	0x140f1eaba	0x140f1eaba	F7 D8 45 1B ED 41 83 C5 02 0F 57 C0
 site	ComAgent_RenewContracts@Below3	0x140f28759	0x140f28759	44 8D 48 03 8B 4D 50 44 8B C3 8B D1
 site	ComAgent_PlanTransfer@AfterOfferCheck	0x140f29c87	0x140f29c87	0F B6 D8 48 8D 4C 24 70 E8 ?? ?? ?? ?? 84 DB 0F 85 ?? ?? ?? ?? 40 84 FF
+site	ComAgent_BuildContractOffer@OfferValue_1	0x140f2a215	0x140f2a215	E8 ?? ?? ?? ?? 48 8B 8F E0 00 00 00 89 41 10 C7 45 C8 00 00 00 00
+site	ComAgent_BuildContractOffer@OfferValue_2	0x140f2a24c	0x140f2a24c	E8 ?? ?? ?? ?? 48 8B 8F E0 00 00 00 89 41 10 48 8D 4D D0
 site	MLSetup_Scouting_BuildSquadMix@region	0x140f321a9	0x140f321a9	66 45 89 04 24 6B C2 64 33 D2 F7 F6
 site	MLSetup_Scouting_BuildSquadMix@age_share	0x140f323af	0x140f323af	41 88 85 57 06 00 00 48 8B 7D C7 48 8B 77 08
 site	MLSetup_Scouting_MarkListedPlayers@set_bit17	0x140f325a4	0x140f325a4	81 88 48 01 00 00 00 00 02 00 F6 C1 50
@@ -1435,6 +1444,7 @@ site	MLSeason_DevelopPlayer@Below1000	0x1412dd6e6	0x1412dd6e6	66 0F 6E C0 0F 5B 
 site	ML_YoungPlayer_WeeklyRoll@Chance	0x1412de165	0x1412de165	83 F8 64 0F 8D ?? ?? ?? ?? 45 33 C0
 site	ML_UserClub_DailyPointsRoll@Below100	0x1412e0063	0x1412e0063	4C 8B 74 24 30 49 2B FE 48 83 FF 08
 site	ML_UserClub_WeeklyStep@RatingRiseProgress	0x1412e3a02	0x1412e3a02	E8 ?? ?? ?? ?? 41 FF C7 45 3B BD E8 BC D0 00
+site	PlayerRecord_Unpack@store_144	0x1412e59de	0x1412e59de	89 87 44 01 00 00 48 8D 56 64 48 8D 8F 4C 01 00 00
 site	MLScene_ProceedStatus@SetAgentsActive	0x1412f4413	0x1412f4413	45 88 B4 24 7C 94 78 01 E9 ?? ?? ?? ??
 site	MLScene_MatchDayPrep_StoreStatusDate@StopFlagTest	0x1412f9075	0x1412f9075	80 BF 0D 95 78 01 00 74 ?? 48 8D 8F B0 8A 79 01
 site	MLScene_MatchDayPrep_StoreStatusDate@StoreStatusDate	0x1412f90a0	0x1412f90a0	89 87 74 94 78 01 44 89 75 67 48 8D 55 6F
@@ -1475,6 +1485,7 @@ site	Player_InjuryCountdown@FatigueDurationDraw	0x14132feef	0x14132feef	83 C0 07
 site	Player_InjuryCountdown@StoreDaysOut	0x14132fef2	0x14132fef2	41 88 86 48 01 00 00 41 B8 04 00 00 00
 site	ML_UserClub_DailyUpdate@OpponentStamina	0x14133092e	0x14133092e	0F B6 CB 83 E1 7F C1 E1 10 09 88 44 01 00 00
 site	MLUser_DailyUpdate@ConditionBoostCall	0x141330966	0x141330966	E8 ?? ?? ?? ?? 45 3B F5 0F 84 ?? ?? ?? ??
+site	ML_UserClub_DailyUpdate@clear_144_b27_28	0x1413309f2	0x1413309f2	81 A0 44 01 00 00 FF FF FF E7 81 88 44 01 00 00 00 00 00 20
 site	MatchSim_BuildSquads@call_autoselect	0x141332217	0x141332217	E8 ?? ?? ?? ?? B9 0B 00 00 00 48 8D 85 C0 0A 00 00
 site	MatchSim_BuildSquads@after_autoselect	0x14133221c	0x14133221c	B9 0B 00 00 00 48 8D 85 C0 0A 00 00
 site	MatchSim_SideEventsB@call_below	0x141333545	0x141333545	3B 45 D8 73 ?? 49 8B 1E 48 8B 1B 48 89 5D C8
@@ -1542,6 +1553,7 @@ site	Team_Squad_AddPlayer@SquadFullCheck	0x141571f05	0x141571f05	3D 00 00 28 00 
 site	Team_Squad_AddPlayer@AutoSelectLineupReturn	0x14157209c	0x14157209c	48 8B 8D 00 09 00 00 48 33 CC E8 ?? ?? ?? ?? 4C 8D 9C 24 10 0A 00 00
 site	Team_Squad_RemovePlayer@slot_walk	0x141572200	0x141572200	41 80 FB 28 0F 83 ?? ?? ?? ?? 41 0F B6 CB
 site	Team_Squad_RemovePlayer@AutoSelectLineupReturn	0x141572364	0x141572364	48 8B 8D 08 09 00 00 48 33 CC E8 ?? ?? ?? ??
+site	MLSetup_FlagPlayer@set_144_b30	0x141574a06	0x141574a06	81 8B 44 01 00 00 00 00 00 40 48 83 C4 30
 site	MLSetup_NormalizeLoanEnds@LoopNext	0x141574d9e	0x141574d9e	4C 8B 74 24 28 41 FF C5 B9 00 00 00 00
 site	sub_1416853D0@or_this_flags	0x141685425	0x141685425	83 4B 14 01 49 89 58 20 EB ?? 33 C9
 site	sub_141958250@call_with_MainRender	0x1419582ca	0x1419582ca	E8 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 48 8D 4C 24 60

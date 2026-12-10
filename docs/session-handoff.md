@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27a). Then resume at "Work queue" in the handoff.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27c). Then resume at "Work queue" in the handoff.
 
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -126,6 +126,12 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     the new finance fields stay unloaded from the dump until E6 confirms them (a later, separate baseline step). Next for item 4:
     stage E6 (VM row 24, probe 99) on the VM, then path U (offer creation, sub_140EFEDB0; where any affordability / squad checks live).
     E6 = VM queue row 24 (probe 99 designed, not staged). Reading additions and corrections: FINDINGS "session 105".
+    **Session 106: E6 done and C27c promoted** (FINDINGS "session 106"; master b5aa30e, handoff 8bc0d0a): probes 99 / 99b / 99c (Bernat,
+    PSG, accepted 4 July 2022, executed 5 July); the UI confirm calls AnswerNegotiation x2 and PostDeal_B directly; port fixes c5bbb49
+    (pending freed by the move) and 720647d (the join's InitTraining, 23 draws); finance fields loaded and cleared (creation, monthly,
+    1 July). **Next for item 4: path U** (offer creation sub_140EFEDB0; UI callers 0x140C77C70 / 0x140CC45D0 call it directly; entry
+    points in private-reference/t7/a7/notes.md "Session 106: path U entry points"; use the PS4 twins where clearer, guide 18.13). Then L,
+    I, then the settings coverage audit (guide 18.12) before S1b closure.
   - Disk (session 104): Mac data volume was 8.1 GB free; 19 regenerable CMake build dirs in `.claude/worktrees/*` and
     `private-reference/wt/old` removed (their small text outputs archived in `private-reference/scratch/wt_build_outputs_2026-12-09/`):
     20 GB free. Not touched (user's other projects): ~/Library/Developer/CoreSimulator (14 GB), XcodeBuildMCP workspaces (9.5 GB),
@@ -500,7 +506,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 102)
+## 8. Last clean verification (session 106)
+
+- 2026-12-10 session 106: C27c post-merge gates s106pm / s106pmoff vs c27c / c27coff on master b5aa30e: every comparison SAME, 0
+  skipped; ctest 137/138 with names_cover_findings failing on a stale db after the merge, passing after the db rebuild. Pre-merge
+  s106f6 / s106f6off on bb56944: ctest 138/138, 0 skipped (the reference runs). Master-start gates s106 / s106off vs C27b: all SAME.
 
 - 2026-12-09 session 102 later: A7 item 1 changed no code (FINDINGS, seeds a7s102, notes): no gates run; check_names 1,560 cited /
   0 gaps after rebuild_names.sh.

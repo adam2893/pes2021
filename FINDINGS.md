@@ -6708,3 +6708,8 @@ Track B (reads) and C (port). Branch `a7-path-u1`; nothing promoted. Notes `priv
 - **Verification (capture):** original_lineup (probe 62, same seed) now equal on player.f147 at BuildSeason entry (17,289 of 17,289):
   FlagPlayer's rule and bit 4 are confirmed against that capture. clubpass_search equal (the pass's moved players get 0x50 as in the
   game). world_diff (probe 52 runs 1 / 2) compares bit 6 apart as a drawn field (3,747 records), the other bits deterministic and equal.
+- **Gates (ca38853 code; 8e5ce43 with seeds):** s108a vs c27c and s108aoff vs c27coff: METRICS, LOG, STEPS, IDLE METRICS, IDLE LOG SAME;
+  STATE and IDLE STATE differ only by player_147 (20 checkpoints; absent from the references) and the `all` hash. Against the U1 runs
+  s107u1 / s107u1off only player_147 changes (18 of 20 checkpoints, from the first build after the start: the bit now follows the
+  moves). ctest: s108aoff 139 / 139, 0 skipped; s108a 138 / 139 with names_cover_findings failing only because the db was rebuilt after
+  that run (rebuild_names: 1,645 cited, 0 gaps). No promotion; awaiting user review.

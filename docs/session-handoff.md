@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27c). Then resume at "Work queue" in the handoff;
-the active work is on branch a7-path-u1, section 1 "NEXT (session 108)".
+the active work is on branch a7-path-u1, section 1 "NEXT (session 109)".
 
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -21,6 +21,17 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 1. Current state
 
+- **Session 108 (2026-12-10): Option A done on branch `a7-path-u1` (ca38853 code, 8e5ce43 FINDINGS / seeds; not merged, not
+  promoted; FINDINGS "session 108", notes "Session 108").** Record +0x144 bit 30 (Player::f147 bit 6) is written by every ported writer:
+  the moves (`Move::offer_value`; path E from Contract::offer_value; club pass and kept regens from Finance_Player_OfferValue, the value
+  ComAgent_BuildContractOffer stores) and creation (MLSetup_FlagPlayer's bit; bit 4 = PlayerRecord_Init on every record). Renewal acceptance
+  leaves it (input: tracker entry contract value, not held). Bit 28 is not a move bit (correction of session 107). The three failing tests
+  pass by behaviour (original_lineup exact on probe 62, clubpass_search, world_diff with bit 6 drawn). Gates s108a / s108aoff: METRICS /
+  LOG / STEPS SAME, STATE only player_147; ctest 139 / 139 (off), 0 skipped; rebuild_names 0 gaps.
+  **NEXT (session 109): user review of U1 + Option A (branch a7-path-u1) and the baseline decision** (a new reference = C27c plus the
+  player_147 component). Then probe 100 (U1-6, `docs/a7-u1-probe100-plan-2026-12-10.md`; add the moved player's +0x147 byte before /
+  after) when the user is at the VM, then U2. Open reads (not blocking): MLUser_OnPlayerJoins' entry contract value (renewal bit 30),
+  roles of 0x140F006C0 / 0x140F0C6C0 / 0x140BA2970; constructor research item for the other creation-time record bits.
 - **Session 107 (2026-12-10): path U read (master), then U1 implemented on branch `a7-path-u1` (see NEXT below):** draft builder sub_140EFEDB0, dispatcher offer cases, UI callers,
   fee rule, club-answer probability shape and the submit list choice read (static, IDA; notes `private-reference/t7/a7/notes.md`
   "Session 107"). Scope measured: CPU answer + counter closure = 127 functions / ~8,500 lines (`scope_s107.txt`). **User decision
@@ -486,6 +497,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - In-process career load vs load after restart: only the restart case is modelled; both need verification.
 - Idle-user audit invariants (roster below 11/18, owner field) must be resolved; unsupported D2b gates assessed.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
+- Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
+  Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.
 
 ## 5. Persistent state and save/load
 

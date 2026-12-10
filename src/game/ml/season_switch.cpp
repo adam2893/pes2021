@@ -92,10 +92,6 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
   auto& f = w.finance;
   const Team* u = w.user_team();
   if (!f.loaded || !u) return;
-  // Pending signings are empty after the 1 July step, before its settlement stores the headroom (probe 42: 4 entries on 30 June 2021,
-  // the user club's 1 July moves in and out; none on 1 July, and the stored headroom equals the wage budget minus the squad's wages
-  // exactly). Whether the game removes each entry with its move or clears the table is not read: the whole table is freed here.
-  for (auto& p : f.pending) p = World::Finance::Pending{};
   std::vector<uint32_t> fs;
   for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
   // The step's accrual uses the counter of the step before with the new squad's factors (probe 48: 169 = 179 x 216,549 / 228,736).
@@ -126,6 +122,11 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
   f.season_b = season_vary(season_b(f.fans, f.rank_pos), d2);
   f.season_date = w.date;
   f.entries.assign(300, {});
+  // Pending signings are empty after the 1 July step (probe 42: 4 entries on 30 June 2021, the user club's 1 July moves in and out; none
+  // on 1 July). They are freed after the settlement: the game's stored 1 July headroom is the one computed with them still listed
+  // (ml_consistency switch_finance, probes 42 / 47 / 48). Whether the game removes each entry with its move or clears the table is not
+  // read: the whole table is freed here.
+  for (auto& p : f.pending) p = World::Finance::Pending{};
   // The transfer ledger is empty after the 1 July step (probe 42, one run: 9 entries on 30 June 2021, none on 1 July; the 1 January
   // dumps keep theirs). The clearing code is not identified (the immediate sites are the appender, two UI readers and the block's
   // constructor and creation clear), so the timing inside the step is a behavioural placement.

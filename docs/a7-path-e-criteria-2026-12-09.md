@@ -133,3 +133,6 @@ Open queue (research and implementation; none substituted, a command reaching on
 - E6 result (probe 99, FINDINGS "session 106"): save-level only (the UI confirm did not call the dispatcher). Budget, ledger and rosters
   agree with the port; the pending entry is freed by the move (port changed, c5bbb49); last fee and wage commitment are reset by the coach
   consumer at an unread trigger (not ported). Acceptance-time state and the execution date remain uncaptured: probe 99b.
+- E6 complete (probes 99b / 99c): the UI confirm calls AnswerNegotiation x2 and PostDeal_B directly; order, statuses, D, finance and the
+  move agree with the port; the join's InitTraining (23 draws) is now ported (720647d). Residual: last fee / wage commitment reset during
+  the next day step (coach consumer, trigger unread; not ported).

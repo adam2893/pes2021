@@ -530,6 +530,13 @@ S1e is a separate stage between S1d and S2. Playable Master League is not comple
 
 Captures needed for these are in the VM capture queue.
 
+S1e scope additions (user decision 2026-12-10): club changes, managerial employment, dismissals, resignations, national-team appointments,
+international squad selection, simultaneous club and national management, and the persistence of the managerial career history,
+wherever the original game supports them. When S1e begins, investigate reuse of CoachContract, CoachTeamContract and the contract
+station (kinds 2 and 3 are coach contracts); do not assume club and international appointments share one mechanism. Use the Windows
+executable and the PS4 EBOOT (18.13), particularly for protected, ambiguous or hard-to-reconstruct lifecycle functions. Detailed S1e
+acceptance criteria are written when the phase begins.
+
 ### 18.11 Production engineering standards
 - Maintainable, idiomatic, platform-agnostic C++: clear typed structures, explicit ownership, RAII, const correctness, narrow interfaces. Search for existing functionality before adding code; prefer shared implementations over duplicated rules.
 - Focused modules and functions; no unnecessary abstractions, wrappers, speculative infrastructure or global mutable state.
@@ -540,3 +547,36 @@ Captures needed for these are in the VM capture queue.
 - Review implementation quality, not only functional correctness, before integration.
 - Do not hardcode assumptions that restrict custom teams, leagues, competitions, players or UI layouts.
 - **UI and modding architecture** (10.6, 11): original UI resources reused wherever technically possible; reverse engineer a format before introducing a replacement; all resource access through the VFS and a central resolver; layered overrides without modifying the owner's installation; compatibility with CPK patches and livecpk conventions investigated; documented, stable gameplay and UI extension APIs; Lua scripting investigated for custom screens, events and gameplay; no recompilation needed for community modifications; no proprietary assets embedded in anything distributed; vanilla behaviour when no mods are enabled.
+
+### 18.12 Settings coverage audit (S1b closure requirement; user decision 2026-12-10)
+Scheduled after A7 paths U, L and I and before S1b closes: one bounded, primarily static investigation. Simulation-affecting settings
+must be implemented and adequately verified before S1b closure; unresolved exceptions are listed explicitly.
+- **Detailed scope:** career-creation settings, Master League settings, and system-save settings the simulation reads. For each: original
+  name, values and default; storage location, field type and persistence; effect class (career creation, simulation, presentation,
+  match gameplay, application); readers and writers; port coverage; confidence and open research. Use the Windows exe and the PS4
+  EBOOT where useful (configuration tables, settings-dependent branches, protected functions; 18.13).
+- **Inventory only:** every other global setting (camera, sound, controls, display, ...) by name and class, for the phase that needs it.
+- **Priority settings:** currency, transfer frequency, negotiation difficulty, development settings, starting budgets, transfer-window
+  restrictions, and any other setting a simulation path reads. Known setting-like fields already in the port: the income-scaling byte
+  EditData 0x1789487, the creation coach +0x17B54D4, Finance_InitBudgets' starting budgets.
+- **Evidence:** each setting is marked static-only or captured. Runtime captures are targeted at the consequential simulation settings,
+  not a full career per value.
+- **Currency:** keep the internal integer representation (1 unit = EUR 100, FINDINGS 2026-11-07). Extract the original conversion and
+  rounding rules and verify whether any simulation path reads the currency setting; compare Windows and PS4 where identifiable. No live
+  exchange rates. Presentation-only: implementation deferred to the UI phase, data requirements documented first.
+- **Architectural requirement:** distinguish original career settings, internal development switches (scout_day, user_renewals,
+  agent_transfers and the other MlOptions flags) and presentation preferences. No configuration refactor during the A7 work.
+
+### 18.13 Cross-platform research policy (user decision 2026-12-10; ongoing)
+The decrypted PS4 EBOOT and its native IDA database (`private-reference/ps4/ida-native/eboot.i64`) are a first-class research source for
+the rest of the reconstruction, not only a fallback when Windows analysis fails. Where equivalent functions can be identified, use both
+binaries to corroborate behaviour, control flow, constants and tables; resolve ambiguous decompilation and incomplete function recovery;
+study Denuvo-protected or obfuscated Windows functions; find clearer implementations of complex mechanisms; improve cross-platform
+mapping and naming coverage; and identify meaningful platform- or version-specific differences. Choose the binary that gives the
+clearest evidence for each question. Use IDA and Ghidra where each adds evidence; no redundant analysis of trivial functions, and no
+reopening of completed investigations only for PS4 corroboration.
+Unchanged: the pinned Windows exe (1.01.00) is the behavioural authority for Master League and the target of runtime verification; PS4
+equivalence is never assumed from structural similarity; platform identities, addresses, versions and confidences stay separate (PS4
+seeds in `db/seeds/ps4/` with the three confidences; PS4-derived logic enters `src/game/` only after a Windows reading or a capture
+corroborates it).
+

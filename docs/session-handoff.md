@@ -20,6 +20,19 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 1. Current state
 
+- **Session 106 (2026-12-10), branch `a7-finance-fields` (not merged; baseline decision pending):**
+  - Gates at master 5dc59e2 vs C27b / c27boff: 138/138, 0 skipped, all SAME (s106 / s106off).
+  - E6 done (VM row 24; probes 99, 99b, 99c; saves restored and verified): the UI confirm calls AnswerNegotiation x2 and PostDeal_B
+    directly (not the dispatcher); order, statuses, D (= tomorrow, executed 5 July), fee, ledger, pending, commitment and the move agree
+    with the port. Port fixes: pending freed by the move (c5bbb49), the join's MLUser_Player_InitTraining with the day generator, 23
+    draws (720647d). Residual, not ported: last fee / wage commitment reset during the next day step (coach consumer, trigger unread).
+  - Finance fields: creation clear (d67fb00), monthly zeroing (eb1dfe3), 1 July ledger clear (d0cf267), dump load (f0af6b2), 1 July
+    pending clear after the settlement (9db05bc + 2ab9536; pre-existing gap). Gate s106f5 / s106f5off at 0a6c1c6: 138/138, METRICS /
+    LOG / STEPS SAME; STATE: `user_ledger` (both audits) and idle `finance` (18 checkpoints), attributed in FINDINGS "session 106".
+    s106f6 / s106f6off at bb56944 (with InitTraining) running at handoff time. **Next: user decision on promoting these as C27c;
+    then path U.**
+  - Recorded (user decision): settings coverage audit after paths U, L, I and before S1b closure (guide 18.12); cross-platform research
+    policy, PS4 EBOOT first-class (guide 18.13, CLAUDE.md); S1e scope additions (guide 18.10).
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S1e (career lifecycle),
   S2 (architecture and quality audit), UI, ME (plan section 38; `docs/ml-career-lifecycle-plan.md`). Triage `docs/s1b-triage-2026-11-29.md`.
 - **Baseline: C27** (user conditional approval end of session 101, promoted session 102, master a2ddbf5): C26b plus A7 stage 2b
@@ -434,6 +447,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-10: C27b / c27boff authoritative (C27a / c27aoff historical). Path E = implementation merged, runtime verified by E6. Repeated
+  acceptance stays unverified; command eligibility and upstream restrictions are path U's. Settings coverage audit (guide 18.12) after
+  paths U, L, I, before S1b closure; simulation settings implemented and verified before closure. PS4 EBOOT first-class research source
+  (guide 18.13), Windows exe the behavioural authority. S1e scope additions (guide 18.10); criteria when S1e begins. No configuration
+  refactor during A7. VM row 23 open, T7 disabled.
 - 2026-12-08: guide v5 authoritative (v4 history; `docs/guide-v5-change-summary.md`). Public dashboard kept and documented exactly
   (v5 section 4; the workflow unchanged; widening needs approval; `docs/build_data.py`'s stale docstring not fixed without approval).
   Fidelity terms exact / behavioural / approximate / free; unimplemented is a status; status, fidelity and confidence separate;

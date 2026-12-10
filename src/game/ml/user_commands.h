@@ -48,11 +48,15 @@ struct CommandReport {
 // kind 1 sets the last fee, charges the budget and appends the ledger. Shared by command 3 and the automatic renewal answer.
 void commit_answer(World& w, const Contract& c);
 
-// UserClub_DispatchCommand. `r` receives the reported messages (nothing is posted). Uses w.date as today.
-CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r = nullptr);
+// UserClub_DispatchCommand. `r` receives the reported messages (nothing is posted). Uses w.date as today. `rng` is the game generator,
+// drawn only when the deal executes today and the player joins the user club (MLUser_Player_InitTraining); null: no training entry is
+// made and an issue says so.
+CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r = nullptr,
+                               pes::competition::Xorshift128* rng = nullptr);
 
 // TransferManager_RunDueDeals' mode-0 part: each queued deal with a live contract dated on or before `today` executes and leaves the
 // queue; a deal with no live contract left is dropped. Runs before the station's daily step.
-void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues);
+void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues,
+                        pes::competition::Xorshift128* rng = nullptr);
 
 }  // namespace pes::ml

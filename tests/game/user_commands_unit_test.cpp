@@ -1,8 +1,8 @@
 // A7 path E, internal tests (docs/a7-path-e-criteria-2026-12-09.md section 4: E2 to E5; no game data). They pin the port's static reading
 // (sessions 104/105, probable); they do not verify the game (E6, a VM capture, does).
 //   E2  success on a window-end day (D = today): statuses, finance (pending, commitment, budget, last fee, ledger), the move, the squad
-//       meter, the competing negotiation closed, the reported messages; every other state component unchanged; no generator draw
-//       (run_user_command takes no generator).
+//       meter, the competing negotiation closed, the reported messages; every other state component unchanged. E2g: the joiner's
+//       MLUser_Player_InitTraining draws 23 Below for an outfield player (probe 99c, Bernat); the acceptance itself draws nothing.
 //   E3  (a) an ordinary window day: D = tomorrow, queued, executed by run_due_user_deals on D and not before; window closed: D = the next
 //       window start. (b) fee above the budget: executed, budget negative. (d) pending table full: no reservation, the rest unchanged.
 //       (e) user squad of 40: removed from the seller, not appended, slot 0 points at the user club. (f) unsupported deals and command
@@ -160,6 +160,31 @@ int main() {
     // the station's activation on D: status 4 -> 5 (the apply step stays reported)
     station_daily_step(w.deals.station, w.date, &r);
     CHECK(status_of(w, d.pc) == 5 && status_of(w, d.tc) == 5);
+  }
+  {  // E2g: generator use (probe 99c): no draw at a deferred acceptance; 23 at the execution (InitTraining for the outfield joiner)
+    // The fixture's tables hold no ability list (25 zero ids); give it 20 outfield ids and the five goalkeeper ids (0x10, 0x1C-0x1F).
+    MlTables tg = t;
+    {
+      size_t k = 0;
+      for (int id = 0x0E; id <= 0x26 && k < 20; ++id)
+        if (id != 0x10 && !(id >= 0x1C && id <= 0x1F)) tg.season_dev.ids[k++] = id;
+    }
+    tg.season_dev.ids[20] = 0x10;
+    for (int k = 0; k < 4; ++k) tg.season_dev.ids[size_t(21 + k)] = 0x1C + k;
+    World w = make_world(make_date(2023, 1, 15));
+    const Deal d = add_deal(w);
+    Xorshift128 rng;
+    rng.s = {0x9AB6DDB9u, 0x161DD43Bu, 0x4C6CC0B6u, 0x9ABAF6F9u};  // probe 99b's state at the Mode0 entry (any non-zero state)
+    const Xorshift128 start = rng;
+    run_user_command(w, tg, accept(d), nullptr, &rng);
+    CHECK(rng.s == start.s);
+    std::vector<std::string> issues;
+    run_due_user_deals(w, tg, make_date(2023, 1, 16), nullptr, &issues, &rng);
+    Xorshift128 probe = start;
+    int steps = 0;
+    while (probe.s != rng.s && steps < 1000) { probe.next(); ++steps; }
+    CHECK(steps == 23);
+    for (const auto& i : issues) CHECK(i.find("no generator") == std::string::npos);
   }
   {  // E3 (a): an ordinary window day, D = tomorrow; queued; executed on D, not before
     World w = make_world(make_date(2023, 1, 15));

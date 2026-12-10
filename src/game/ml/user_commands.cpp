@@ -5,6 +5,7 @@
 
 #include "ml/date.h"
 #include "ml/squad_meter.h"
+#include "ml/user_training.h"
 #include "ml/user_renewal.h"
 #include "scout/day_calendar.h"
 
@@ -91,7 +92,8 @@ uint32_t player_of(const Contract& c) { return c.kind == kContractPlayer ? uint3
 
 // TransferManager_ExecuteDeal_Mode0 (0x140F15770) on one deal's contracts: the move record from the PlayerContract (to = its buyer, wage,
 // end) and the TeamContract (from = its seller). Then the user club's 0x10C0015 handlers (deferred: after the moves).
-void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids, DealsReport* r, std::vector<std::string>& issues) {
+void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids, DealsReport* r, std::vector<std::string>& issues,
+                  pes::competition::Xorshift128* rng) {
   const Contract* pc = nullptr;
   const Contract* tc = nullptr;
   for (uint16_t id : ids)
@@ -112,6 +114,16 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
     if (e.ref == moved) e = World::Finance::Pending{};
   if (r) r->station_messages.push_back({kMsgUserMove, m.player});
   if (m.to == w.manager_club) {
+    // The SdComponent 0x10C0015 handler runs inside Mode0 (probe 99c: dispatched synchronously from ExecuteDeal_Mode0). Its FUN_140EF3DC0
+    // calls MLUser_Player_InitTraining for the joiner: probe 99c, Bernat, 23 Below draws, all through 0x140EF3E3D -> 0x1415305F0 and
+    // nothing else drawn in the call. The order against the meter value inside FUN_140EF3DC0 is not read (neither reads the other).
+    if (rng) {
+      std::string issue;
+      training_init(w, m.player, t.season_dev, t.training, *rng, &issue);
+      if (!issue.empty()) issues.push_back(issue);
+    } else {
+      issues.push_back("user join: no generator passed; MLUser_Player_InitTraining (the training entry, Below draws) not run");
+    }
     // MLUser_OnPlayerJoins: the squad-meter entry (FUN_140EF3DC0, meter_value), valued on the squad after the move.
     if (const Team* u = w.team_of(m.to); u && std::find(u->roster.begin(), u->roster.end(), m.player) != u->roster.end()) {
       std::vector<bool> icon(w.players.size());
@@ -130,7 +142,7 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
 
 }  // namespace
 
-CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r) {
+CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   CommandReport rep;
   if (cmd.id != kCmdAcceptPurchase) {
     rep.result = CommandResult::Unsupported;
@@ -211,7 +223,7 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   for (uint16_t id : deal)
     if (const Contract* c = find_contract(d.station, id); c && !date_before(today, c->status_date)) due = true;
   if (due) {
-    execute_deal(w, t, deal, r, rep.issues);
+    execute_deal(w, t, deal, r, rep.issues, rng);
     rep.executed = true;
   } else if (!deal.empty()) {
     d.queued.push_back(deal);
@@ -219,7 +231,8 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   return rep;
 }
 
-void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues) {
+void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues,
+                        pes::competition::Xorshift128* rng) {
   std::vector<std::string> local;
   auto& q = w.deals.queued;
   for (size_t i = 0; i < q.size();) {
@@ -233,7 +246,7 @@ void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport
     if (!due) { ++i; continue; }
     const std::vector<uint16_t> deal = q[i];
     q.erase(q.begin() + std::ptrdiff_t(i));
-    execute_deal(w, t, deal, r, local);
+    execute_deal(w, t, deal, r, local, rng);
   }
   if (issues) for (auto& s : local) if (std::find(issues->begin(), issues->end(), s) == issues->end()) issues->push_back(s);
 }

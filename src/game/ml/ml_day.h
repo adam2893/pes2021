@@ -273,8 +273,8 @@ struct World {
     struct Pending { uint64_t ref = 0xFFFF; int32_t amount = 0; };
     std::vector<Pending> pending;
     // A7 path E (UserFinance_CommitAnswer, session 104/105; probable, static). Two display fields and the transfer ledger. Read only by
-    // the coach comment and UI code found so far. Not loaded from the dump yet: loading them would change the state hashes of the gate
-    // references (docs/a7-path-e-criteria-2026-12-09.md), so a loaded career starts them empty; upgrade with that baseline decision.
+    // the coach comment and UI code found so far. Loaded from the dump (session 106). Career creation clears all three, the monthly
+    // settlement zeroes last_fee and wage_commit, the 1 July step empties the ledger (probe 42).
     int32_t last_fee = 0;     // +0x16ECBF8: Finance_SetLastFee (clamp of the last fee, negative for a purchase)
     int32_t wage_commit = 0;  // +0x16ECC0C: Finance_AddWageCommitment (saturating sum of wage changes)
     // Ledger (EditData +0x16EF2D4, 100 x 52 bytes). Only ref (+0), amount (+0x20) and kind (+0x24) are written; the other bytes are not

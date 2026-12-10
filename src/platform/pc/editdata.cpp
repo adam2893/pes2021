@@ -331,6 +331,17 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     if (e.size() > 0x1798B84) f.fans = u32(e, 0x1798B80);
     if (e.size() >= 0x16F0764 + 34 * 12)
       for (size_t i = 0; i < 34; ++i) f.pending.push_back({u64(e, 0x16F0764 + i * 12), int32_t(u32(e, 0x16F0764 + i * 12 + 8))});
+    // A7 path E fields (session 106): last fee, wage commitment and the ledger (100 x 52 bytes at +0x16EF2D4: ref +0, amount +0x20,
+    // kind +0x24; player id 0 = free). Trailing free entries are not held (World::Finance::ledger).
+    f.last_fee = int32_t(u32(e, 0x16ECBF8));
+    f.wage_commit = int32_t(u32(e, 0x16ECC0C));
+    if (e.size() >= 0x16EF2D4 + 100 * 52) {
+      for (size_t k = 0; k < 100; ++k) {
+        const size_t o = 0x16EF2D4 + 52 * k;
+        f.ledger.push_back({u64(e, o), int32_t(u32(e, o + 0x20)), int32_t(u32(e, o + 0x24))});
+      }
+      while (!f.ledger.empty() && (f.ledger.back().ref >> 32) == 0) f.ledger.pop_back();
+    }
     if (e.size() > 0x1789488) f.level = e[0x1789487];
     for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 750); k < n; ++k)
       for (const auto& tm : w.teams)

@@ -6750,3 +6750,6 @@ slots were full; probe 98 already showed the table persists.
   `tests/engine/fp_policy_test.cpp` (fails with contraction on or fast, passes off). No baseline change follows from it.
 - **U1 residuals recorded:** the capture had no bit-30 clearing move (0 of 94); loan dates (TeamContract +0x14) and buy-out values stay
   unverified at run time; the revised v20 layout passes a loan save / resume check (`user_offer` test).
+- **Final gates s108c / s108coff (2469fce, policy flag in build-opt):** ctest 141 / 141, 0 skipped (fp_policy included); METRICS, LOG,
+  STEPS, IDLE METRICS, IDLE LOG SAME vs c27c / c27coff; STATE and IDLE STATE identical to the control s108b / s108boff and to the
+  experiment s108fpc / s108fpcoff in every component (only player_147 differs from the c27c references, as since s107u1).

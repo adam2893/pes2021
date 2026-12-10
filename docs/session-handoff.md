@@ -29,8 +29,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   - Finance fields: creation clear (d67fb00), monthly zeroing (eb1dfe3), 1 July ledger clear (d0cf267), dump load (f0af6b2), 1 July
     pending clear after the settlement (9db05bc + 2ab9536; pre-existing gap). Gate s106f5 / s106f5off at 0a6c1c6: 138/138, METRICS /
     LOG / STEPS SAME; STATE: `user_ledger` (both audits) and idle `finance` (18 checkpoints), attributed in FINDINGS "session 106".
-    s106f6 / s106f6off at bb56944 (with InitTraining) running at handoff time. **Next: user decision on promoting these as C27c;
-    then path U.**
+    s106f6 / s106f6off at bb56944 (with InitTraining): STATE byte-identical to s106f5. **C27c promoted (user approval 2026-12-10):**
+    master fast-forwarded to b5aa30e (pushed, ls-remote verified); references c27c / c27coff = s106f6 / s106f6off; gates.sh default
+    c27c; REFERENCE_PROVENANCE entry; post-merge gates s106pm / s106pmoff vs c27c / c27coff: every comparison SAME, ctest 137/138 with
+    names_cover_findings failing until the db rebuild after the merge (then passing; the session-105 db-staleness pattern), 0 skipped.
+    **Next: path U** (entry points in private-reference/t7/a7/notes.md "Session 106: path U entry points").
   - Recorded (user decision): settings coverage audit after paths U, L, I and before S1b closure (guide 18.12); cross-platform research
     policy, PS4 EBOOT first-class (guide 18.13, CLAUDE.md); S1e scope additions (guide 18.10).
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S1e (career lifecycle),
@@ -42,7 +45,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   **C27a** (user approval 2026-12-09, session 103): C27 plus the ContractStation id correction (ids from 0, free list first-out,
   save v18, v17 refused; master a095846). Identity-only.
   **C27b** (user approval 2026-12-09, session 105): C27a plus A7 path E (`ml/user_commands`, finance writers and ledger, save v19, v18
-  refused) and the renewal answer's finance step; master ab14d87. References c27b / c27boff (gates.sh default; `REFERENCE_PROVENANCE.md`);
+  refused) and the renewal answer's finance step; master ab14d87. **C27c** (user approval 2026-12-10, session 106): C27b plus the
+  finance fields and the E6 fixes (master b5aa30e); references c27c / c27coff (gates.sh default); c27b / c27boff historical.
+  Former references c27b / c27boff (gates.sh default; `REFERENCE_PROVENANCE.md`);
   c27a / c27aoff and c27 / c27off are historical. C26b / c26boff (`docs/c26b-leave-operation-2026-12-07.md`),
   C26do, C26a and C25 below are historical.
 - **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,

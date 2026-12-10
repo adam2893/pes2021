@@ -33,6 +33,22 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   (asm); float/double mix in OfferValue (asm); corroborate the builder, fee and list choice (Ghidra or asm); seeds for every address
   (Session 107 notes) with FINDINGS "session 107". Tools: `private-reference/t7/a7/cl2.py <dir> <addr>`, `closure_s107.py`, caches
   `ida/s107u/win`.
+  **NEXT (session 108), user decision 2026-12-10: Option A approved** for the record +0x144 bit 30 flag (Player::f147 bit 6; branch
+  `a7-path-u1` at ed41e7a; FINDINGS "session 107 (continued)", notes "Gates s107u1"). Order of work:
+  0. Survey every reader of +0x144 bit 30 (renewal answer, ComAgent offer / answer code, anything ported) before writing it; attribute any
+     METRICS / LOG change to them.
+  1. Carry the contract offer value through the shared move execution (ml::execute_moves / Move) and write bit 30 = (offer value > 0) where
+     ExecuteDeal 0x140F13A40, AddToTeam 0x140F13E90, ExecuteDeal_B 0x140F14770 do; check per path (user deals, club pass, preseason
+     transfer model, T7 agents wired but T7 off) that the game really goes through them. No default offer value for CPU moves.
+  2. Bounded read of ComAgent_BuildContractOffer's offer value (Windows asm + PS4 twin); stop rule (user-agreed): if it needs unread inputs,
+     stop and report, write nothing.
+  3. Bit 4 of +0x147 (+0x144 bit 28): writer (scan byte writes at +0x147 / contract apply), meaning, readers; preserve unrelated bits.
+  4. Constructor: classify only bit 6 as drawn at creation (probe 52: 3,747 / 17,289) in world_diff and original_lineup (bitwise, not the
+     byte); add a constructor research item (initialisation algorithm, RNG consumption, order) to the S1b completeness list.
+  5. Tests: positive / zero / negative offer values, set and clear, other bits kept, user and CPU moves, successive moves, U1 after a move,
+     save / load, RNG. Fix the three failing tests by behaviour, never by exemptions.
+  6. Full gates vs c27c / c27coff, explain every difference. No promotion, no merge before user review. Probe 100 when the user is at the VM
+     (add the player's +0x147 byte before / after execution). Keep T7 off.
   **Session 107, U1 implemented on branch `a7-path-u1` (not merged):** guess rows resolved with PS4 twins, five-entry table read in full,
   UI pre-check classified (UI-only), `ml/user_offer` + save v20 + `player_147` / `user_offer_terms` / `user_offers` state components; probe
   98 Davies vector equal (fee 338,470, value 657,599, wage 43,817, dates); tests `user_offer`. Gates and baseline decision: see section 8

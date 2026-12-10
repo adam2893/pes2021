@@ -935,6 +935,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       f.expense = 0;
       f.transfer_snapshot = f.transfer;
       f.headroom = wage_headroom(w);
+      // Then 0x14133C7E0 ends with four setters called with 0 (session 106, decompile, probable): +0x16ECBFC and +0x16ECC00 (not
+      // modelled), Finance_SetLastFee and Finance_SetWageCommitment. The ledger is not cleared.
+      f.last_fee = 0;
+      f.wage_commit = 0;
     }
   // Contract expiry: on 1 September every club player whose contract ends in August of this year leaves his club, after the
   // monthly settlement (probe 43 1 September: the stored headroom counts the expiring player's wage; B6 F2)

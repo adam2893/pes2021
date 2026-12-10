@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -21,7 +21,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 1. Current state
 
-- **C27d promoted (2026-12-11, user approval; end of session 108):** master e7fc32a (U1, Option A, probe 100 fixes, `-ffp-contract=off`);
+- **C27d promoted (2026-12-11, user approval; end of session 108):** master dac86a9 (code at e7fc32a: U1, Option A, probe 100 fixes, `-ffp-contract=off`);
   references c27d / c27doff = s108c / s108coff; gates.sh default c27d; post-merge gates s108pm / s108pmoff all SAME, ctest 141 / 141,
   0 skipped. Residuals: FINDINGS "session 108 (end)". Main tree on master, clean apart from untracked third-party folders.
   **NEXT (session 109): A7 path U2** (the CPU club's answer and counter-offer; one shared module for path U and later T7; T7 stays off,
@@ -48,11 +48,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   `user_offer_p100`; loan save / resume test. Numerical policy (user-approved experiment): control s108b / s108boff and experiment
   s108fpc / s108fpcoff identical in every gate output; `-ffp-contract=off` project-wide + `fp_policy` test + guide 18.14 (2469fce);
   final gates s108c / s108coff on 2469fce: ctest 141 / 141, 0 skipped; METRICS / LOG / STEPS SAME vs c27c / c27coff; STATE = control = experiment (only player_147 vs c27c). Experiment worktree removed.
-  **NEXT (session 109): user review of U1 + Option A + probe 100 fixes + the numerical policy (branch a7-path-u1), and the baseline
-  decision** (new reference = C27c plus the player_147 component; the flag changes no output). Then U2 (answer / counter, shared with T7;
-  T7 stays off). Residuals: no bit-30 clearing move captured; loan dates and buy-out values unverified at run time; MSVC contraction
-  default unverified (no Windows build). Open reads (not blocking): MLUser_OnPlayerJoins' entry contract value (renewal bit 30), roles
-  of 0x140F006C0 / 0x140F0C6C0 / 0x140BA2970; constructor research item for the other creation-time record bits.
+  (User review done 2026-12-11: approved and promoted as C27d, see the first bullet.)
 - **Session 107 (2026-12-10): path U read (master), then U1 implemented on branch `a7-path-u1` (see NEXT below):** draft builder sub_140EFEDB0, dispatcher offer cases, UI callers,
   fee rule, club-answer probability shape and the submit list choice read (static, IDA; notes `private-reference/t7/a7/notes.md`
   "Session 107"). Scope measured: CPU answer + counter closure = 127 functions / ~8,500 lines (`scope_s107.txt`). **User decision
@@ -66,7 +62,7 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   (asm); float/double mix in OfferValue (asm); corroborate the builder, fee and list choice (Ghidra or asm); seeds for every address
   (Session 107 notes) with FINDINGS "session 107". Tools: `private-reference/t7/a7/cl2.py <dir> <addr>`, `closure_s107.py`, caches
   `ida/s107u/win`.
-  **NEXT (session 108), user decision 2026-12-10: Option A approved** for the record +0x144 bit 30 flag (Player::f147 bit 6; branch
+  **(Done in session 108; kept for its order of work.) NEXT (session 108), user decision 2026-12-10: Option A approved** for the record +0x144 bit 30 flag (Player::f147 bit 6; branch
   `a7-path-u1` at ed41e7a; FINDINGS "session 107 (continued)", notes "Gates s107u1"). Order of work:
   0. Survey every reader of +0x144 bit 30 (renewal answer, ComAgent offer / answer code, anything ported) before writing it; attribute any
      METRICS / LOG change to them.
@@ -110,6 +106,9 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     policy, PS4 EBOOT first-class (guide 18.13, CLAUDE.md); S1e scope additions (guide 18.10).
 - **Stage:** S1b (daily and seasonal simulation). Then S1c (compatibility shortcuts), S1d (news and narrative), S1e (career lifecycle),
   S2 (architecture and quality audit), UI, ME (plan section 38; `docs/ml-career-lifecycle-plan.md`). Triage `docs/s1b-triage-2026-11-29.md`.
+- **Baseline: C27d** (user approval 2026-12-11, session 108; master dac86a9): C27c plus A7 path U1 (save v20), record +0x144 bit 30
+  (`player_147` state component), the probe 100 corrections and `-ffp-contract=off`; references c27d / c27doff (gates.sh default,
+  `REFERENCE_PROVENANCE.md`); c27c / c27coff and older historical. Earlier history:
 - **Baseline: C27** (user conditional approval end of session 101, promoted session 102, master a2ddbf5): C26b plus A7 stage 2b
   (user-club renewal requests on 1 January, the answer round, automatic acceptance on 31 January / 31 August;
   `docs/a7-renewals-criteria-2026-12-08.md`, `docs/a7-renewals-baseline-proposal-2026-12-08.md`), save v17 (versions <= 16 refused),
@@ -125,11 +124,12 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 - **C25** (user decision 2026-12-06): C24 plus B10b's training kind (`ml::training_default_kind`, rule from the PS4 twins,
   4,233/4,233 Windows captured kinds; FINDINGS "session 93", `private-reference/b10b/evidence_s93.md`). The idle audit scouts with probe
   92's block as a fixture (C24 decision).
-- **References:** `c27boff` = C27b code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
+- **References:** `c27doff` = C27d code with scouting off (gates.sh sets PES_AUDIT_SCOUT=off; also for c27coff, c27boff). Older entry:
+  `c27boff` = C27b code with scouting off (PES_AUDIT_SCOUT=off, set by gates.sh). Historical, kept, not gate targets
   for current code: c27a / c27aoff (idle STATE lacks user_ledger / user_deal_terms), c27 / c27off (idle STATE user_station differs by the id correction), c26b / c26boff, c26do / c26dooff, c26a / c26aoff, c25 / c25off, c24, c23, c18 and older. Their idle audits differ
   from current code by design. Renewals-off runs (PES_AUDIT_NO_RENEWALS=1) still equal c26b / c26boff except the METRICS key `run.renewals 0`.
 - **Gates:** `sh private-reference/remediation/gates.sh <tag> [tree] [build-dir] [baseline]`; defaults main tree, `build-opt`
-  (-O2 -g, asserts on, ccache), baseline c27b. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
+  (-O2 -g, asserts on, ccache, -ffp-contract=off), baseline c27d. Runs build, full ctest (without `audit_five_seasons`), tracked known failures apart, the
   five-season audit with step trace, the idle-user audit; compares metrics, log, state, steps.
 - **Latest gates (2026-12-09 session 103, clean):** diagnostics commit c9bc5c4 (A7 item 3 funnel), s103f vs c27a and s103foff vs
   c27aoff: ctest 136/136, 0 skipped; METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME (`run_s103f.log`,
@@ -206,9 +206,8 @@ Use the optimised verification workflow: build-opt, focused tests while working,
     I, then the settings coverage audit (guide 18.12) before S1b closure.
     **Session 107: path U read, staged by user decision** (U1 draft + submit now, answer reported unsupported; U2 answer / counter later
     as one shared module for U and T7). U1 criteria draft: `docs/a7-path-u1-criteria-2026-12-10.md`; status and open reads in section 1
-    "Session 107". U1 reads done, criteria fixed, U1 implemented on branch `a7-path-u1` (3a20636, not merged). **Next for item 4:**
-    session 108 = Option A for record +0x144 bit 30 (section 1 "NEXT (session 108)"), then gates, user review, then U1-6 (probe 100)
-    and U2.
+    "Session 107". U1 reads done, criteria fixed, U1 implemented, Option A and U1-6 (probe 100) done in session 108, merged and promoted
+    as C27d (master dac86a9). **Next for item 4: U2** (section 1 "NEXT (session 109)"), then L, I.
   - Disk (session 104): Mac data volume was 8.1 GB free; 19 regenerable CMake build dirs in `.claude/worktrees/*` and
     `private-reference/wt/old` removed (their small text outputs archived in `private-reference/scratch/wt_build_outputs_2026-12-09/`):
     20 GB free. Not touched (user's other projects): ~/Library/Developer/CoreSimulator (14 GB), XcodeBuildMCP workspaces (9.5 GB),
@@ -566,9 +565,13 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 ## 7. VM, repo, worktrees
 
-- Session 107: branch `a7-path-u1` (main tree, pushed by the post-commit hook) at 3a20636 = master c89a257 + U1 (016ab17), gate
-  evidence (ed41e7a), handoff (3a20636). Not merged: no promotion or merge before user review. Main tree is on this branch; untracked
-  third-party folders only. Probe 100 staged on paper only (`docs/a7-u1-probe100-plan-2026-12-10.md`, no cdb scripts yet).
+- Session 108: `a7-path-u1` fast-forwarded into master (e7fc32a; branch kept on the remote); master dac86a9 after the promotion docs.
+  Main tree on master, clean apart from untracked third-party folders. Experiment worktree `private-reference/wt/fpc` removed. Private
+  backup pushed to Gitea (29c4ad7); a 2.2 GB IDA scratch copy was kept out (unpushed local commit reset with user approval; `t7/a7/s108/
+  *.i64` ignored). VM: probe 100 done, live saves restored to save-backup-pre-probe100 (MD5), probe-state saves in
+  save-backup-post-probe100 (31 Aug 2022 with answered offers); tasks pesprobe100a / b deleted; no probe staged; the stale cdb of probe
+  99c was killed. Probe 100 scripts in `private-reference/probe100/` (lesson: no `;` inside `$$` comment lines, `ba` needs an address
+  register, not `poi(@rsp)`).
 
 - Session 102: `a7-stage2b-renewals-r2` merged (master a2ddbf5; kept on the remote); its worktree
   `.claude/worktrees/agent-aa9faaac2ff55b7f6` and local branch were removed. The remote `a7-stage2b-renewals` (ce82f55) is a stale
@@ -589,7 +592,11 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 106)
+## 8. Last clean verification (session 108)
+
+- 2026-12-11 session 108: C27d post-merge gates s108pm / s108pmoff vs c27d / c27doff on master e7fc32a (code): ctest 141/141, 0
+  skipped; METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME. check_names 1,648 cited / 0 gaps. Before:
+  s108c / s108coff (the reference runs), control s108b / s108boff and experiment s108fpc / s108fpcoff (identical state files).
 
 - 2026-12-10 session 107, branch a7-path-u1 at 016ab17 (NOT clean): gates s107u1 / s107u1off vs c27c / c27coff: build ok; ctest
   136/139, 0 skipped, failing world_diff, clubpass_search, original_lineup (all on Player::f147, the +0x144 bit 30 evidence in

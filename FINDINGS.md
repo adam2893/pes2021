@@ -6577,3 +6577,23 @@ Phase 2 under cdb: confirmed on 4 July, simmed to the next stop (7 July), Bernat
 - c5bbb49 user deal frees the pending entry on the move: no gate effect expected (no user deal in the gate runs).
 Unverified: the clearing code, whether the 1 July pending removal is per move (E6 and probe 42 suggest so) or a table clear; the coach
 consumer's trigger. Track C, no host change.
+
+**Probes 99b and 99c (same day, from save-probe99-start; FINDINGS above for probe 99).** Probe 99b armed UserClub_AnswerNegotiation,
+SdComponent_PostDeal_B, a hardware write watch on the transfer budget and every ExecuteDeal_Mode0 call; probe 99c a write watch on the
+RNG state inside the deal's Mode0 call. All confirmed for this deal (one capture; not universal):
+- The UI confirm calls the negotiation functions directly (sites 0x140CC3364, 0x140CC338C, 0x140CC33AC): AnswerNegotiation(TeamContract
+  id 5, list 0, a4 0), AnswerNegotiation(PlayerContract id 6), PostDeal_B(list 0, slot 0, Date_Invalid). Order of effects: answer 5 ->
+  status 3, status date 5 July (D = tomorrow on an ordinary window day), the budget written once by Finance_AddTransferBudget (-131,141),
+  last fee -131,141, ledger slot 1 {Bernat, -131,141, kind 1}; answer 6 -> status 3, pending {Bernat, 44,585}, wage commitment
+  6,455 -> -38,130 (the new wage); PostDeal_B -> both status 4 (date 5 July). No RNG draw from the first answer to PostDeal_B's return.
+  TeamContract payload: seller 0x1C804A, ref 0x880 / 0xAF92, +0xC = +0x10 = 131,141 (fee), +0x14 0xFFFF. PlayerContract: ref, end
+  31 August 2024, wage 44,585, +0x10 0x30068.
+- Execution on 5 July (= D) in TransferManager_RunDueDeals' Mode0 call (return site 0x140F174D6) for contracts [5, 6], after 44 CPU
+  Mode0 calls the same day. At its return: Bernat's record team0 = the user club, wage 44,585, contract end 31 August 2024; appended
+  last to the user squad (30 -> 31), PSG 32 -> 31; the pending entry freed inside the call; ledger unchanged.
+- Last fee and wage commitment were 0 already at the Mode0 entry on 5 July: reset during the 4 -> 5 July day step before RunDueDeals
+  (the coach consumer 0x140B92910 is the only other caller of both setters; its trigger is not read). Not ported (display fields).
+- RNG: 23 draws inside the deal's Mode0 call, all on its thread through Mode0 -> 0x1414A0418 -> 0x140EDF8C4 -> 0x140EFAA91 ->
+  0x140EFCA19 (SdComponent 0x10C0015 handler) -> 0x140EF3E3D (FUN_140EF3DC0) -> MLUser_Player_InitTraining (0x141530746): the
+  joiner's training entry, one Below(10000) per training ability of an outfield player. So the user-join handler runs synchronously in
+  Mode0, not deferred. Port (this session): the user deal's join calls ml::training_init with the day generator (E2g, 23 draws).

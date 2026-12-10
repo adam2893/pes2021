@@ -325,6 +325,7 @@ function	UserClubTracker_SubmitDraft	0x140f0b060	0x140f0b060	88 54 24 10 48 89 4
 function	SdComponent_EndWrite	0x140f0c560	0x140f0c560	40 53 48 83 EC 20 48 8B 91 90 03 00 00
 function	UserClub_Tracker_FindSlot2	0x140f0c610	0x140f0c610	4C 8B 91 20 04 00 00 45 33 C0 48 89 54 24 10
 function	UserClub_OfferValueGated_B	0x140f0c6c0	0x140f0c6c0	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B8
+function	UserOfferDraft_AppendContract	0x140f0f040	0x140f0f040	40 53 56 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 8B FA 48 8B D9 48 8B 41 08 48 3B D0 73 ?? 48 8B 09 48 3B CA 77 ?? 48 2B F9 48 3B 43 10 75 ?? BA 01 00 00 00 48 8B CB E8 ?? ?? ?? ?? 48 83 E7 F0
 function	TransferManager_ExecuteDealList	0x140f12c40	0x140f12c40	48 85 D2 0F 84 ?? ?? ?? ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60
 function	TransferManager_RecordLoanHistory	0x140f12ff0	0x140f12ff0	48 89 74 24 20 57 48 83 EC 20 48 8B 42 04
 function	TransferManager_HandleMessage	0x140f132a0	0x140f132a0	40 53 48 83 EC 20 48 8B D9 48 85 D2 0F 84 ?? ?? ?? ?? 8B 42 08
@@ -1393,6 +1394,7 @@ site	Finance_UserClubSetup_ClearTrainingCall	0x140ef9653	0x140ef9653	E8 ?? ?? ??
 site	Finance_UserClubSetup_InitTrainingCall	0x140ef9f45	0x140ef9f45	E8 ?? ?? ?? ?? 48 8D 8D 14 01 00 00
 site	SdComponent_OnUserMove@call_FUN_140EF3DC0	0x140efca19	0x140efca19	48 8D 54 24 68 48 8B CE E8 ?? ?? ?? ?? 90 48 8D 4C 24 68 E8 ?? ?? ?? ?? 84 C0
 site	TransferManager_OnContractExpired@phase_0d	0x140f1397a	0x140f1397a	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8D 4D D0 E8 ?? ?? ?? ?? 83 A7 3C 01 00 00 F2
+site	MLTransfer_Player_AddToTeam@store_144	0x140f141da	0x140f141da	89 8F 44 01 00 00 48 8D 4D 0F E8 ?? ?? ?? ??
 site	TransferManager_OnPlayerLeaves@phase_0d	0x140f1560e	0x140f1560e	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8D 4D D0 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
 site	TransferManager_RunDueDeals@ret_ExecuteDeal_Mode0	0x140f174d6	0x140f174d6	4D 8B AC 24 08 01 00 00 33 C0 48 8D 4E 18
 site	MLTransfer_PhaseAfterMove@phase_0d	0x140f17b0d	0x140f17b0d	C6 80 50 01 00 00 0D EB ?? C6 80 50 01 00 00 00 81 A0 40 01 00 00 FF FF FF 3F 48 8B CF
@@ -1548,6 +1550,8 @@ site	ML_UserMatch_WeatherRoll@Below100	0x14154f70c	0x14154f70c	48 8D 8E 60 59 03
 site	Competition_Season_DrawByRegulation@ret_from_ShuffleTeams	0x14155a87c	0x14155a87c	B0 01 48 8B 5C 24 50 48 8B 6C 24 58 48 83 C4 30 41 5E 5F
 site	Competition_Season_DrawPots@ret_from_ShuffleTeams	0x14155deea	0x14155deea	48 83 C3 18 49 3B DC 75 ?? 49 8B FD
 site	Finance_InitBudgets@after_sorts	0x14156686b	0x14156686b	8B 80 44 06 00 00 85 C0 7F ?? 0F 57 C9
+site	Finance_Player_OfferValueBonus@morale_cvt	0x141566dab	0x141566dab	F3 48 0F 2A C1 8B CA 33 C8 F3 0F 59 05 ?? ?? ?? ??
+site	Finance_Player_OfferValueBonus@morale_trunc	0x141566dc4	0x141566dc4	F3 44 0F 2C E0 F7 C1 FF 3F 00 00 75 ??
 site	MLSetup_RemapContracts@loop1_exit	0x14156bcea	0x14156bcea	E8 ?? ?? ?? ?? 8B 55 A8 49 8B CE E8 ?? ?? ?? ?? 48 8B F0
 site	Team_Squad_AddPlayer@SquadFullCheck	0x141571f05	0x141571f05	3D 00 00 28 00 73 ?? 49 8B 00 48 C1 E9 10
 site	Team_Squad_AddPlayer@AutoSelectLineupReturn	0x14157209c	0x14157209c	48 8B 8D 00 09 00 00 48 33 CC E8 ?? ?? ?? ?? 4C 8D 9C 24 10 0A 00 00

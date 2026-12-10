@@ -580,3 +580,20 @@ equivalence is never assumed from structural similarity; platform identities, ad
 seeds in `db/seeds/ps4/` with the three confidences; PS4-derived logic enters `src/game/` only after a Windows reading or a capture
 corroborates it).
 
+### 18.14 Numerical fidelity policy (session 108, 2026-12-10; user-approved experiment, adoption pending review)
+Evidence: probe 100 (record 0x1BAD's offer value 6,211 / cap 7,905 in the game, 6,155 / 7,849 in a port build that fused
+`morale * 0.7f - 50.0f`); the original executable's game code contains no FMA instruction (scan of 194,152 functions: 120 packed FMA4
+`vfmaddps` in three functions of one vectorised library kernel, 0x14237F570..0x142387C30, nothing in simulation code); experiment
+s108fpc / s108fpcoff (`-ffp-contract=off`, same commit as the control s108b / s108boff) removed all 31 fused instructions of the
+control `libpes_game.a` and left every gate output identical (FINDINGS "session 108 (continued)").
+1. **Compiler:** no automatic contraction of multiply and add, on every compiler (`-ffp-contract=off` for clang and GCC; MSVC
+   `/fp:precise` without `/fp:contract`). Set once in `CMakeLists.txt`; `tests/engine/fp_policy_test.cpp` fails if a build contracts.
+   No `-ffast-math`, `-Ofast`, `-funsafe-math-optimizations` or reassociation flags.
+2. **Explicit fused operations:** none in ported game code, unless a function of the original uses an FMA instruction (none found in
+   game code); then `std::fma` at exactly that step, with the address in a comment.
+3. **Operation order:** keep the original's instruction order for every float step (`(B + C)` then `A + that` stays as written);
+   no algebraic rearrangement, no hoisting that changes evaluation order.
+4. **Intermediate precision:** single-precision steps stay `float` (each `mulss` / `addss` rounds to float); double only where the
+   original uses `sd` instructions; conversions as the original (`cvttss2si` = truncation toward zero, `cvtss2si` = current rounding).
+5. **Rounding mode:** round to nearest even (the default); nothing changes MXCSR or the C rounding mode.
+The per-file `#pragma STDC FP_CONTRACT OFF` lines stay as documentation of the steps they protect.

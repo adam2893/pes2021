@@ -6,3 +6,6 @@
 0x141574a06	site	MLSetup_FlagPlayer@set_144_b30	probable	no	or [rbx+144h], 40000000h after draw < (field 0x30 + 2) x 10 or sub_1415717F0 (asm 0x1415749E3..0x141574A04); stored by ml::remap_contracts since session 108
 0x140af09f2	site	PlayerRecord_Copy@copy_144_b30	probable	no	copies record +0x144 bit 30 from the source record (xor / and 40000000h / xor merge)
 0x1412e59de	site	PlayerRecord_Unpack@store_144	probable	no	record +0x144 bit 30 = packed form +0x98 bit 18
+0x140f141da	site	MLTransfer_Player_AddToTeam@store_144	confirmed	no	mov [rdi+144h], ecx: record +0x144 = (old with bit 30 cleared) | (PlayerContract payload +0x10 > 0) << 30; probe 100 run A: 94 of 94 executed moves (14 set, 80 unchanged, 0 cleared), 31 Aug to 1 Sep 2022
+0x141566dab	site	Finance_Player_OfferValueBonus@morale_cvt	confirmed	no	cvtsi2ss of record +0x13C bits 18..24 (morale), then mulss 0.7f and subss 50.0f as separate single-precision steps (no FMA); probe 100: morale 100 gives 20 (record 0x1BAD offer value 6,211 / cap 7,905 equal to the capture only without contraction)
+0x141566dc4	site	Finance_Player_OfferValueBonus@morale_trunc	confirmed	no	cvttss2si of (morale x 0.7f - 50.0f): the bonus morale term, truncated toward zero

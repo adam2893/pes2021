@@ -5,6 +5,16 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# Numerical fidelity policy (guide v5 section 18.14, session 108): every float step rounds as the game's separate scalar SSE instructions
+# do, so the compiler must never fuse a multiply and an add. The original executable's game code has no FMA (one vectorised library kernel
+# aside, 0x14237F570..0x142387C30); clang on arm64 and GCC fuse by default. Enforced by tests/engine/fp_policy_test.cpp.
+if(MSVC)
+  # shortcut: assumes MSVC contracts only with an explicit /fp:contract (not verified here; no MSVC build yet); check before a Windows build.
+  add_compile_options(/fp:precise)
+else()
+  add_compile_options(-ffp-contract=off)
+endif()
+
 # Portable game logic: no SDL, no platform headers; builds headless.
 add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/standings_world.cpp src/game/ml/ml_day.cpp src/game/ml/messages.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/season_refile.cpp src/game/ml/season_lists.cpp src/game/ml/season_creation.cpp src/game/ml/creation_entrants.cpp src/game/ml/creation_continental.cpp src/game/ml/fixture_records.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/ml/world_save.cpp src/game/ml/user_tracker.cpp src/game/ml/user_renewal.cpp src/game/ml/user_commands.cpp src/game/ml/user_offer.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp src/game/ml/career_formations.cpp src/game/ml/entry_table.cpp src/game/ml/regulation_table.cpp src/game/ml/venue_table.cpp src/game/ml/regulation_setup.cpp src/game/ml/regulation_queries.cpp src/game/ml/contract_offer.cpp src/game/ml/date.cpp src/game/ml/career_contracts.cpp src/game/ml/squad_meter.cpp src/game/ml/calendar_fill.cpp src/game/ml/dev_phase.cpp src/game/ml/dev_pass.cpp src/game/ml/user_training.cpp src/game/ml/user_dev_pass.cpp src/game/ml/user_growth.cpp src/game/ml/career_growth.cpp src/game/ml/creation_job.cpp src/game/ml/objectives_cycle.cpp src/game/ml/national_squads.cpp src/game/ml/start_type.cpp src/game/scout/club_plan.cpp src/game/scout/squad_mix.cpp src/game/scout/search_layers.cpp src/game/scout/club_pass.cpp src/game/scout/day_calendar.cpp src/game/scout/scout_step.cpp src/game/scout/scout_day.cpp
  src/game/scout/player_search.cpp)
@@ -27,6 +37,8 @@ add_library(pes_engine STATIC
 target_include_directories(pes_engine PUBLIC src/engine)
 find_package(ZLIB REQUIRED)  # system libz (macOS and iOS SDKs ship it); nothing is downloaded
 target_link_libraries(pes_engine PUBLIC ZLIB::ZLIB)
+add_executable(fp_policy_test tests/engine/fp_policy_test.cpp)
+add_test(NAME fp_policy COMMAND fp_policy_test)
 add_executable(cpk_unit_test tests/engine/cpk_unit_test.cpp)
 target_link_libraries(cpk_unit_test PRIVATE pes_engine)
 add_test(NAME cpk_unit COMMAND cpk_unit_test)

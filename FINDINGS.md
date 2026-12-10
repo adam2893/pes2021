@@ -6713,3 +6713,40 @@ Track B (reads) and C (port). Branch `a7-path-u1`; nothing promoted. Notes `priv
   s107u1 / s107u1off only player_147 changes (18 of 20 checkpoints, from the first build after the start: the bit now follows the
   moves). ctest: s108aoff 139 / 139, 0 skipped; s108a 138 / 139 with names_cover_findings failing only because the db was rebuilt after
   that run (rebuild_names: 1,645 cited, 0 gaps). No promotion; awaiting user review.
+
+## 2026-12-10 session 108 (continued): probe 100 (U1-6) and the +0x144 bit 30 writes at run time (Track B and C)
+
+Probe 100 run A on the VM (`private-reference/probe100/`: scripts, `out/run100a.log`, `out/edit100a_d1.bin` = EditData at the first
+draft, 29 August 2022; the first attempt `out/run100a_try1.log` stopped at a cdb script error, nothing saved). Saves restored (MD5);
+the probe-state saves kept in `save-backup-post-probe100`. Run B (table persistence after a reload) not run: the user's negotiation
+slots were full; probe 98 already showed the table persists.
+
+- **Bit 30 writer, confirmed (run time):** MLTransfer_Player_AddToTeam's store 0x140F141DA ran for 94 moves (mostly CPU deadline-day
+  deals, 31 August, and the user's accepted offer for record 0x1BA7): every new +0x144 = (old & ~bit 30) | (PlayerContract value > 0)
+  << 30; 14 set, 80 unchanged, 0 cleared. The user deal's contract value was 0 (bit kept 0), as the builder's gate gives for a player
+  older than 24 without the bit or a regulation 19 / 80 buyer.
+- **U1-6 (capture vs the port on the dump, `tests/game/user_offer_p100_test.cpp`):** the five submitted offers (Davies transfer, a
+  transfer for record 0xB6, a 0xC loan for 0xB8, a 0xD loan for 0xC5, a transfer for 0x1BAD) agree in the TeamContract fee (+0xC and
+  +0x10), the PlayerContract end / wage / offer value (transfers), the table entry {ref, cap, flag}, and the number of registered
+  contracts and negotiations per offer, after two port corrections:
+  - **No fused multiply-add:** Finance_Player_OfferValueBonus's morale term is `cvttss2si(mulss(morale, 0.7f) - 50.0f)` (asm
+    0x141566DAB..0x141566DC4); clang on arm64 fused it, so morale 100 gave 19 instead of 20 and record 0x1BAD's value 6,155 / cap 7,849
+    instead of the game's 6,211 / 7,905. `user_offer.cpp` now carries `#pragma STDC FP_CONTRACT OFF` like club_pass. The build has no
+    project-wide `-ffp-contract=off`: other float code without the pragma may carry the same risk (not audited).
+  - **A loan registers its TeamContract only** (ids 0x26 and 0x2A, one negotiation each), although the builder appends the BuyOutOption's
+    PlayerContract to the draft vector (sub_140F0F040, decompile line 426). `Contract::BuyOut` now holds that contract's end, wage and
+    offer value (save v20 layout changed on the unmerged branch).
+- Not captured: the loan date (TeamContract +0x14), the buy-out value, the scout records (the scouted flag is the table's), the round
+  deadline beyond 31 August; the offers after the window day (31 August) involve the CPU answer (U2).
+- **Control gates s108b / s108boff (8f3153a, existing compiler flags):** METRICS, LOG, STEPS, IDLE METRICS, IDLE LOG SAME vs c27c /
+  c27coff; STATE and IDLE STATE identical to s108a / s108aoff in every component (the U1 corrections do not reach the audits); ctest
+  139 / 140, 0 skipped, the failure names_cover_findings only (db rebuilt afterwards: 0 gaps).
+- **Experiment s108fpc / s108fpcoff (`-ffp-contract=off`, same commit in worktree private-reference/wt/fpc, build-fpc):** every
+  gate output identical to the control (STATE components included, both audits, scout on and off); ctest 140 / 140, 0 skipped. The
+  flag removed all 31 fused multiply-add instructions of the control `libpes_game.a` (match `captain_score` and lineup `candidates`,
+  the agents-off transfer model, `make_regen`, condition, condition boost, regen, `run_season_switch_post`, `run_day`;
+  `private-reference/t7/a7/s108/fused_ctrl.txt`): latent divergences the audits never reach. The executable's game code has no FMA
+  (`private-reference/t7/a7/s108/fma_scan.py`, `fma_hits.tsv`). Policy proposed as guide v5 18.14 and set in CMakeLists.txt, with
+  `tests/engine/fp_policy_test.cpp` (fails with contraction on or fast, passes off). No baseline change follows from it.
+- **U1 residuals recorded:** the capture had no bit-30 clearing move (0 of 94); loan dates (TeamContract +0x14) and buy-out values stay
+  unverified at run time; the revised v20 layout passes a loan save / resume check (`user_offer` test).

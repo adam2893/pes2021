@@ -311,6 +311,23 @@ int main() {
     tracker_daily_step(a.deals, make_date(2022, 9, 1), false, &ra);
     CHECK(a.deals.lists[0].empty() && a.deals.offers_empty());
   }
+  // Save / resume with loans (v20 layout, session 108): the TeamContract's BuyOutOption with its held PlayerContract terms survives.
+  {
+    World x = seeded({kDavies});
+    const auto r1 = offer(x, kCmdOfferLoan, plain[7], x.players[plain[7]].team0);
+    const auto r2 = offer(x, kCmdOfferShortLoan, plain[6], x.players[plain[6]].team0);
+    CHECK(r1.result == CommandResult::Done && r2.result == CommandResult::Done && r1.contracts.size() == 1 && r2.contracts.size() == 1);
+    const WorldSave ld = load_world(save_session(x, rng0, nullptr));
+    CHECK(snap(ld.world) == snap(x));
+    for (const auto* rr : {&r1, &r2}) {
+      if (rr->contracts.size() != 1) continue;
+      const Contract* a = find_contract(x.deals.station, rr->contracts[0]);
+      const Contract* b = find_contract(ld.world.deals.station, rr->contracts[0]);
+      CHECK(a && b && a->buyout && b->buyout && a->buyout->value == b->buyout->value && a->buyout->end == b->buyout->end &&
+            a->buyout->wage == b->buyout->wage && a->buyout->offer_value == b->buyout->offer_value && b->loan_date == a->loan_date &&
+            b->buyout->end != kDateInvalid && b->buyout->wage > 0);
+    }
+  }
 
   std::printf(fails ? "user_offer_test: FAILED (%d)\n" : "user_offer_test: ok\n", fails);
   return fails ? 1 : 0;

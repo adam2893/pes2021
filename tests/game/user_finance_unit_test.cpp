@@ -6,11 +6,13 @@
 //  - ledger: only with the user club on one side; amount negated when the user buys; kind order 8 > 2 > 5 > kind; first free of 100,
 //    full -> dropped; a freed hole is reused before the end;
 //  - snapshot: no "user_ledger" component until a field is set (the gate hashes of runs without user deals are unchanged);
-//  - save v19 round trip keeps the fields.
+//  - save v19 round trip keeps the fields;
+//  - career creation clears them (session 106).
 #include <cstdio>
 #include <string>
 #include <vector>
 
+#include "ml/creation_job.h"
 #include "ml/ml_day.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
@@ -93,6 +95,19 @@ int main() {
     CHECK(back.world.finance.last_fee == -338470 && back.world.finance.wage_commit == -2000);
     CHECK(back.world.finance.ledger.size() == 1 && back.world.finance.ledger[0].ref == ref(0x36E7, 0x1FBA9));
     CHECK(back.world.finance.ledger[0].amount == -338470 && back.world.finance.ledger[0].kind == 1);
+  }
+  {  // career creation (Finance_ClearClubBlock): last fee, wage commitment, ledger and pending signings cleared
+    World w;
+    w.manager_club = kUser;
+    set_last_fee(w, -5);
+    add_wage_commitment(w, 7);
+    ledger_append(w, ref(1, 11), kCpu, kUser, 500, 1, false);
+    for (uint32_t i = 0; i < 34; ++i) w.finance.pending.push_back({});
+    pending_signing_add(w, ref(2, 12), 900);
+    reset_club_finance(w.finance, CreationJob{}, 0x1D0807E6);
+    CHECK(w.finance.last_fee == 0 && w.finance.wage_commit == 0 && w.finance.ledger.empty());
+    CHECK(w.finance.pending.size() == 34 && w.finance.pending[0].ref == 0xFFFF && w.finance.pending[0].amount == 0);
+    CHECK(!has_comp(w, "user_ledger"));
   }
   std::printf("%s (%d failures)\n", fails ? "FAILED" : "ok", fails);
   return fails ? 1 : 0;

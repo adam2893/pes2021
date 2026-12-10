@@ -54,6 +54,12 @@ void reset_club_finance(World::Finance& f, const CreationJob& job, uint32_t toda
   f.step_add = 0;
   f.month_settled = false;
   f.month_income = f.month_wages = 0;
+  // Finance_ClearClubBlock also clears the A7 path E fields (session 106, decompile, probable): last fee (+0x16ECBF8) and wage
+  // commitment (+0x16ECC0C) 0, the 100 ledger entries free (ref invalid, the rest 0, +0x30 date invalid), the 34 pending signings free.
+  f.last_fee = 0;
+  f.wage_commit = 0;
+  f.ledger.clear();
+  for (auto& p : f.pending) p = World::Finance::Pending{};
 }
 
 void reset_owner_objectives(OwnerObjectives& obj) {

@@ -6668,3 +6668,10 @@ Track C. Branch `a7-path-u1`; nothing promoted. Criteria `docs/a7-path-u1-criter
   `DealsReport::unanswered_offers`, never invented.
 - Unverified: the closed-window deadline walk and loans have no capture (probe 100 staged); the +0x1789480 walk is skipped (not held);
   0x140EE3CE0 (the slot subject's first lookup) not read.
+- **Gates (branch a7-path-u1, 016ab17), and the +0x144 bit 30 writer (probable, asm):** against c27c and c27coff METRICS, LOG and STEPS
+  are SAME; STATE differs only by the added player_147 component. ctest 136/139: world_diff, clubpass_search and original_lineup fail on
+  the newly held Player::f147. Evidence: the bit is seed-dependent at creation (probe 52 runs 1 / 2: 3,747 of 17,289 records), is set on
+  7 more records between probe 98 and probe 95, and is written on every transfer move: TransferManager_ExecuteDeal 0x140F13A40,
+  MLTransfer_Player_AddToTeam 0x140F13E90 and TransferManager_ExecuteDeal_B 0x140F14770 set record +0x144 bit 30 = (the moving
+  PlayerContract's offer value > 0). The port's moves carry no offer value, so the held bit (U1's offer-value gate) goes stale after any
+  port move. Not fixed: holding it correctly needs the offer value on every move path, including the CPU contract builders (not read).

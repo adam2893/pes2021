@@ -9,6 +9,7 @@
 //       ids: no change at all.
 //   E4  (a) unknown ids or slot: no change. (b) the user's own proposal: that answer is skipped (no finance), PostDeal_B still runs.
 //       (c) the same command again on the same day: the static reading charges and moves again (no guard read; recorded, unverified).
+//   E6  the probe 99 vector (Bernat, 4 / 7 July 2022 saves): budget, ledger, pending and rosters before and after.
 //   E5  save and load before the command, after it (deal queued), and after the execution: the resumed run equals the straight run.
 #include <cstdio>
 #include <string>
@@ -124,8 +125,8 @@ int main() {
     CHECK(status_of(w, d.pc) == 4 && status_of(w, d.tc) == 4 && status_of(w, d.rival) == 2);
     CHECK(find_contract(w.deals.station, d.pc)->status_date == w.date);
     // finance: PlayerContract -> pending {ref, wage}, commitment by the headroom change; TeamContract -> last fee, budget, ledger
-    CHECK(w.finance.pending.size() == 1 && w.finance.pending[0].ref == (uint64_t(kTarget) | uint64_t(1000 + kTarget) << 32));
-    CHECK(!w.finance.pending.empty() && w.finance.pending[0].amount == kWage && w.finance.wage_commit == -kWage);
+    // (the reservation is made at the answer and freed by the move, which ran on the same day: E6, probe 99 saves)
+    CHECK(w.finance.pending.size() == 1 && (w.finance.pending[0].ref >> 32) == 0 && w.finance.wage_commit == -kWage);
     CHECK(w.finance.last_fee == -kFee && w.finance.transfer == 1000000 - kFee);
     CHECK(w.finance.ledger.size() == 1 && w.finance.ledger[0].amount == -kFee && w.finance.ledger[0].kind == 1);
     // the move
@@ -171,6 +172,39 @@ int main() {
     CHECK(w.deals.queued.size() == 1 && in_roster(w, 1, kTarget));
     run_due_user_deals(w, t, make_date(2023, 1, 16), nullptr, nullptr);
     CHECK(w.deals.queued.empty() && in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget));
+  }
+  {  // E6 vector (probe 99 saves, 2022-12-10 session 106; VM row 24): Juan Bernat, PSG -> the user club, fee 131,141, accepted on 4 July
+     // 2022 (an ordinary window day), the player in the squad on 7 July. What the two saves show (data.dat finance block, ledger, pending,
+     // team table): transfer budget 641,885 -> 510,744, snapshot unchanged, one ledger entry before {kind 5, amount 0} and the new entry
+     // in slot 1 {the player, -131,141, kind 1}, pending empty before and after, user squad 30 -> 31 with the player appended last, the
+     // seller 32 -> 31. Not in the saves: the acceptance-time state, the execution date (5, 6 or 7 July), the wage and the RNG.
+     // Last fee and wage commitment are 0 on 7 July in the game (the coach consumer 0x140B92910 resets them; its trigger is not read):
+     // not compared. The fixture's calendar holds the January window only, so the ordinary window day is 15 January (D = 16 January)
+     // in place of 4 July: the vector checks the money, ledger, pending and rosters, not the calendar.
+    constexpr int32_t kE6Fee = 131141, kE6Budget = 641885;
+    World w = make_world(make_date(2023, 1, 15), 30);
+    for (uint32_t i = 0; i < 22; ++i) {  // the seller's squad of 32
+      Player p = w.players[20];
+      p.id30 = 5000 + i;
+      w.players.push_back(p);
+      w.dev.push_back(w.dev[20]);
+      w.teams[1].roster.push_back(uint32_t(w.players.size() - 1));
+    }
+    w.finance.transfer = w.finance.transfer_snapshot = kE6Budget;
+    w.finance.ledger = {{uint64_t(0x142) | uint64_t(0x20A70) << 32, 0, 5}};
+    const Deal d = add_deal(w, kE6Fee);
+    CHECK(w.teams[0].roster.size() == 30 && w.teams[1].roster.size() == 32 && w.finance.pending.empty());
+    const CommandReport rep = run_user_command(w, t, accept(d), nullptr);
+    CHECK(rep.result == CommandResult::Done && !rep.executed && rep.activation == make_date(2023, 1, 16));
+    run_due_user_deals(w, t, make_date(2023, 1, 16), nullptr, nullptr);
+    CHECK(w.finance.transfer == 510744 && w.finance.transfer_snapshot == kE6Budget);
+    CHECK(w.finance.ledger.size() == 2 && w.finance.ledger[0].kind == 5 && w.finance.ledger[0].amount == 0);
+    CHECK(w.finance.ledger.size() == 2 && w.finance.ledger[1].ref == (uint64_t(kTarget) | uint64_t(1000 + kTarget) << 32));
+    CHECK(w.finance.ledger.size() == 2 && w.finance.ledger[1].amount == -kE6Fee && w.finance.ledger[1].kind == 1);
+    bool pending_free = true;
+    for (const auto& e : w.finance.pending) pending_free = pending_free && (e.ref >> 32) == 0;
+    CHECK(pending_free);
+    CHECK(w.teams[0].roster.size() == 31 && w.teams[0].roster.back() == kTarget && w.teams[1].roster.size() == 31 && !in_roster(w, 1, kTarget));
   }
   {  // E3 (a): window closed (10 February): D = the next window start (1 July)
     World w = make_world(make_date(2023, 2, 10));

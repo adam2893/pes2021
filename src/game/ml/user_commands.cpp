@@ -104,6 +104,12 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
   m.contract_end = pc->end;
   m.wage = pc->wage;
   execute_moves(w, t.rating, {m}, issues);
+  // The player's pending signing is gone once he has moved (E6, probe 99 saves: the entry the acceptance listed is absent on 7 July 2022,
+  // Bernat in the squad; probe 42: the four 1 July 2021 movers' entries likewise). The removing code is not read (probably the 0x10C0015
+  // handlers): every entry with his ref is freed here, after the move.
+  const uint64_t moved = ref_of(w, m.player);
+  for (auto& e : w.finance.pending)
+    if (e.ref == moved) e = World::Finance::Pending{};
   if (r) r->station_messages.push_back({kMsgUserMove, m.player});
   if (m.to == w.manager_club) {
     // MLUser_OnPlayerJoins: the squad-meter entry (FUN_140EF3DC0, meter_value), valued on the squad after the move.

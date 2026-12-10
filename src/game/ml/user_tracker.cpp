@@ -75,8 +75,21 @@ void on_slot_closed(ContractStation& s, const Negotiation& n, uint32_t date, uin
   }
 }
 
+std::optional<uint32_t> slot_subject(const ContractStation& s, const TrackerSlot& slot) {
+  for (const Negotiation& n : slot.negotiations)
+    if (const Contract* c = negotiation_identity(s, n)) return contract_player(*c);
+  return std::nullopt;
+}
+
+void clear_offer_entry(UserDeals& d, uint32_t player) {
+  for (OfferEntry& e : d.offers)
+    if (!e.empty() && uint16_t(e.ref) == uint16_t(player)) { e = OfferEntry{}; return; }
+}
+
 bool close_slot(UserDeals& d, size_t list, size_t index, bool today_flag, uint32_t today, DealsReport* r) {
   if (list >= d.lists.size() || index >= d.lists[list].size()) return false;
+  if (list == 0)
+    if (const std::optional<uint32_t> p = slot_subject(d.station, d.lists[0][index])) clear_offer_entry(d, *p);
   const uint32_t date = today_flag ? today : next_day(today);
   // The negotiations are copied out first: unregistering contracts must not disturb the walk.
   const std::vector<Negotiation> ns = d.lists[list][index].negotiations;
@@ -125,6 +138,14 @@ void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport*
     slots.erase(std::remove_if(slots.begin(), slots.end(), [](const TrackerSlot& s) { return s.negotiations.empty(); }), slots.end());
   }
   if (reported_118 && event31 && r) r->manager_messages.push_back({kManagerMsgSlotsClosedEvent, 0});
+  if (event31) d.offers = {};
+  // U1: user offers in list 0 still waiting for the CPU club's answer (U2, not ported).
+  if (r)
+    for (const TrackerSlot& slot : d.lists[0])
+      for (const Negotiation& n : slot.negotiations)
+        if (const Contract* c = last_live(d.station, n); c && c->status == 1 && n.rounds.back().kind == 1 && !date_before(today, n.rounds.back().date_a) &&
+                                                         std::find(r->unanswered_offers.begin(), r->unanswered_offers.end(), c->id) == r->unanswered_offers.end())
+          r->unanswered_offers.push_back(c->id);
 }
 
 void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r) {

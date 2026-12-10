@@ -8,6 +8,7 @@
 // is a complete guarantee: a field replaced by another of the same size, padding that absorbs a new small field, a field written twice or in
 // the wrong component, or a changed meaning all pass both checks. Review this file whenever a serialised struct changes.
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -35,7 +36,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
-static_assert(sizeof(pes::ml::World) == 10680, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 10760, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -69,6 +70,8 @@ inline void put_team0(Writer& w, const pes::ml::Player& p) { w.i(p.team0); }
 inline void put_home_club(Writer& w, const pes::ml::Player& p) { w.i(p.home_club); }
 // +0x178/+0x179 (T7 process 23, user decision 2026-12-05): they set Finance_Player_Value, so they change later simulation.
 inline void put_stored_bytes(Writer& w, const pes::ml::Player& p) { w.i(p.stored_age); w.i(p.stored_rating); }
+// +0x147 bits 3..7 (A7 path U1, save v20): loaded, gate the offer value; their own component so the addition shows up alone.
+inline void put_147(Writer& w, const pes::ml::Player& p) { w.i(p.f147); }
 // DevSamplePlayer fields, 9 in all: 7 here, pairs and phase_mark in put_dev_bytes (their own component, dev_bytes).
 inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
@@ -121,6 +124,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("player_id30"); for (const auto& p : W.players) put_id30(w, p); }
   { Writer& w = comp("player_home_club"); for (const auto& p : W.players) put_home_club(w, p); }
   { Writer& w = comp("player_stored_bytes"); for (const auto& p : W.players) put_stored_bytes(w, p); }
+  { Writer& w = comp("player_147"); for (const auto& p : W.players) put_147(w, p); }
   { Writer& w = comp("dev"); w.i(int64_t(W.dev.size())); for (const auto& d : W.dev) put(w, d); }
   { Writer& w = comp("dev_bytes"); for (const auto& d : W.dev) put_dev_bytes(w, d); }
   { Writer& w = comp("teams"); w.i(int64_t(W.teams.size())); for (const auto& t : W.teams) put(w, t); }
@@ -256,6 +260,23 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       w.i(int64_t(W.deals.entry_state.size()));
       for (const auto& [p, st] : W.deals.entry_state) { w.i(p); w.i(st); }
       w.i(W.renewal_gate_word); w.i(W.renewal_gate_byte); w.i(W.renewal_setting);
+    }
+    // A7 path U1: the offer terms of the station's contracts and the five-entry offer table. Each present only once non-default, so runs
+    // without a user offer keep their component lists.
+    const bool terms = std::any_of(W.deals.station.contracts.begin(), W.deals.station.contracts.end(), [](const pes::ml::Contract& c) {
+      return c.offer_value != 0 || c.fee_first != 0 || c.resell || c.buyout;
+    });
+    if (terms) {
+      Writer& w = comp("user_offer_terms");
+      for (const auto& c : W.deals.station.contracts) {
+        w.i(c.id); w.i(c.offer_value); w.i(c.fee_first); w.i(c.resell.has_value()); w.i(c.buyout.has_value());
+        if (c.resell) { w.i(c.resell->value); w.i(c.resell->byte_c); w.i(c.resell->buyer); w.i(c.resell->seller); }
+        if (c.buyout) { w.i(c.buyout->value); w.i(c.buyout->contract); w.i(c.buyout->byte_10); }
+      }
+    }
+    if (!W.deals.offers_empty()) {
+      Writer& w = comp("user_offers");
+      for (const auto& e : W.deals.offers) { w.i(int64_t(e.ref)); w.i(e.cap); w.i(e.scouted); }
     }
   }
   // A7 path E: the contracts' buyer / player / fee / loan date and TransferManager's mode-0 queue, a component of their own that is present

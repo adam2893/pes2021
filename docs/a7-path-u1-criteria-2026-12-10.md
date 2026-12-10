@@ -85,3 +85,19 @@ the user club as the buyer and no pre-check in that function.
   sub_14156D830, sub_14156CCD0, sub_140EE7740 / 0x140EE7870 / 0x140EE77D0 (a2 = 0 and 1).
 - sub_140F41B40 (round kind 2 when the player is in the contract's handle range).
 - Whether bonus options carry values in the draft (their constructors' payload defaults).
+
+## 5. Implementation status (session 107, branch `a7-path-u1`)
+
+- Port: `src/game/ml/user_offer.{h,cpp}` (run_user_command routes 0xB / 0x13 / 0xC / 0xD), `UserDeals::offers`, Contract offer terms,
+  `Player::f147`; save v20 (v19 refused); state components `user_offer_terms`, `user_offers` (only when set) and `player_147`.
+- Five-entry table: layout, init, add (first empty only), find, clears (CloseSlot list 0, PostDeal_B list 0, event-31 day) and
+  persistence: FINDINGS "session 107 (continued)".
+- UI pre-check 0x140EE44E0: read and classified as UI-side eligibility (presentation codes and messages); the dispatcher does not run
+  it, so the command path does not either. Its rule list is in the notes for the UI stage.
+- Tests (`tests/game/user_offer_test.cpp`, needs PES_DATA / PES_PRIVATE): U1-2 on the probe 98 Davies vector (runtime capture, equal);
+  repeated offers; table capacity; close-slot and event-31 clears; scouted vs unscouted (x 0.7); fee waived (PlayerContract only; a waived
+  loan submits nothing); loans 0xC / 0xD (loan date, buy-out value, buy-out contract end); invalid and unsupported commands change
+  nothing; deadline window boundaries (open, capped at the window end, closed -> first status-2 day); the x 1.3 day; no generator draw;
+  save / resume equal, then the tracker's date-B rule.
+- U1-1 done (all rows probable or better except the 0x140EE3CE0 first lookup, noted as a shortcut). U1-5 done (save / load test). U1-6
+  staged: `docs/a7-u1-probe100-plan-2026-12-10.md`. U1-7: gates below (handoff).

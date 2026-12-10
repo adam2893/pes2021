@@ -22,6 +22,9 @@ class DayCalendar {
   bool window_open(uint32_t d) const {                                             // FUN_141571AE0
     return (started(3, d) && !passed(5, d)) || (started(6, d) && !passed(8, d));
   }
+  // Calendar_SeasonEndOf (thunk 0x1415764B0 -> relocated ordinary body 0x144B1FC90): the day before the first of the season month in the
+  // year after d's season start.
+  uint32_t season_end(uint32_t d) const { return season_of(d).second; }
 
  private:
   struct Slot { int type; uint32_t date; };
@@ -30,5 +33,16 @@ class DayCalendar {
   std::pair<uint32_t, uint32_t> season_of(uint32_t d) const;
   bool event_by(int type, uint32_t d, bool inclusive) const;
 };
+
+// Calendar_NextContractWindowEnd (FUN_14156F080, events 5 and 8) / Calendar_NextWindowStart (FUN_14156F330, events 3 and 6) over the
+// World's first event dates (World::event_first, Date_FromMonthDay): the next of the two dates in d's year (day clamped to the month,
+// 0 -> 1), else the earlier one's raw month and day a year on. A missing event is reported and read as 1 January 2020 (the club pass's
+// historical behaviour; moved here unchanged from club_pass.cpp so the user offer shares it).
+uint32_t next_event_pair(const ml::World& w, int ev_a, int ev_b, uint32_t d, std::vector<std::string>& issues);
+
+// Transfer_FeeWaived (FUN_141574E90): the fee is waived (0) when the player has no contract to sell (state nibble above 1 and not 6) or
+// it ends within a year with fewer than two window starts before its end (one more when the window is open today). Moved unchanged from
+// the club pass; shared by it and the user's offer draft (ml/user_offer.h).
+bool transfer_fee_waived(const ml::World& w, const DayCalendar& cal, uint32_t player, uint32_t today, std::vector<std::string>& issues);
 
 }  // namespace pes::scout

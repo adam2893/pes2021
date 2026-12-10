@@ -13,6 +13,7 @@
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 #include "ml/squad.h"
+#include "ml/user_offer.h"
 #include "scout/club_plan.h"
 #include "scout/day_calendar.h"
 #include "team/rating.h"
@@ -139,26 +140,8 @@ class Pass {
     if (it == w_.event_first.end()) { issue("calendar event " + std::to_string(type) + " missing: club-pass dates not valid"); return ml::make_date(2020, 1, 1); }
     return it->second;
   }
-  // FUN_14156F080 (events 5 and 8) / FUN_14156F330 (events 3 and 6): the next of the two event dates in d's year (day clamped to the month,
-  // 0 -> 1), else the earlier one's raw month and day a year on.
-  uint32_t next_of(int ev_a, int ev_b, uint32_t d) {
-    const uint32_t ra = event_date(ev_a), rb = event_date(ev_b);
-    const int y = ml::date_year(d);
-    auto clamp = [&](uint32_t r) {
-      const int m = ml::date_month(r), len = ml::month_length(m);
-      int day = ml::date_day(r);
-      if (len < day) day = len;
-      else if (day == 0) day = 1;
-      return ml::make_date(y, m, day);
-    };
-    const uint32_t a = clamp(ra), b = clamp(rb);
-    const bool a_first = !before(b, a);
-    const uint32_t first = a_first ? a : b, second = a_first ? b : a;
-    const uint32_t third = ml::make_date(y + 1, ml::date_month(a_first ? ra : rb), ml::date_day(a_first ? ra : rb));
-    if (before(d, first)) return first;
-    if (before(d, second)) return second;
-    return third;
-  }
+  // FUN_14156F080 (events 5 and 8) / FUN_14156F330 (events 3 and 6): scout::next_event_pair (day_calendar.h).
+  uint32_t next_of(int ev_a, int ev_b, uint32_t d) { return next_event_pair(w_, ev_a, ev_b, d, rep_.issues); }
 
   // ---- PlanTransfer's inputs ----
   // FUN_140F2BFD0: the club an offer is made to.
@@ -236,25 +219,13 @@ class Pass {
     issue("a fee for a player outside his seller's plan: FUN_140F5D270's default entry not read");
     return 0;
   }
-  // FUN_141574E90: the fee is waived (0) when the player has no contract to sell or it ends within a year with fewer than two window
-  // starts before its end.
-  bool fee_waived(uint32_t p) {
-    const ml::Player& pl = w_.players[p];
-    const uint32_t state = pl.w13c & 0xF;
-    if (state > 1 && state != 6) return true;
-    const uint32_t c = ml::contract_date(pl);
-    if (ml::is_invalid_date(c) || ml::days_between(c, today_) >= 0x16E) return false;
-    int n = window_open(today_) ? 1 : 0;
-    for (uint32_t d = next_of(3, 6, today_); before(d, c); d = next_of(3, 6, d)) ++n;
-    return n < 2;
-  }
+  // FUN_141574E90 (scout::transfer_fee_waived, day_calendar.h).
+  bool fee_waived(uint32_t p) { return transfer_fee_waived(w_, cal_, p, today_, rep_.issues); }
   int32_t fee(uint32_t p, uint32_t buyer, uint32_t seller, bool loan) {
     if (buyer == kNoTeam || seller == kNoTeam) return 0;
     if (fee_waived(p)) return 0;
     const int32_t value = player_value(p);
-    // FUN_140EEC3A0: the buyer's league regulation +0x310 ((bits 17-25) + (bits 8-16)) / 200. shortcut: both fields hold 100 in every
-    // regulation of the vanilla data (199 of 199 in probes 62, 62b and 62c), so the factor is 1; the loader's source of +0x310 is not read.
-    const float league = (100.0f + 100.0f) / 200.0f;
+    const float league = ml::league_fee_factor(w_, buyer);  // FUN_140EEC3A0 (ml/user_offer.h, shared)
     // FUN_140EEE020
     const uint32_t fl = plan_flags(seller, p);
     float g = 0.0f;

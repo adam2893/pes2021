@@ -385,7 +385,7 @@ int main() {
     old[8] = uint8_t(kWorldSaveVersion - 1);
     bool refused = false;
     try { load_world(old); } catch (const std::runtime_error&) { refused = true; }
-    CHECK(refused && kWorldSaveVersion == 19);  // v19: A7 path E finance fields (session 105)
+    CHECK(refused && kWorldSaveVersion == 20);  // v20: A7 path U1 offer table and terms (session 107)
   }
 
   std::printf(fails ? "user_renewal_unit_test: FAILED (%d)\n" : "user_renewal_unit_test: ok\n", fails);

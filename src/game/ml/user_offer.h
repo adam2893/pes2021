@@ -1,0 +1,92 @@
+// A7 path U1: the user club's offer for a player of a CPU club, built and submitted (UserClub_DispatchCommand 0x140EE13C0 cases 0xB /
+// 0x13 transfer, 0xD short loan, 0xC loan). Criteria: docs/a7-path-u1-criteria-2026-12-10.md; reading: private-reference/t7/a7/notes.md
+// "Session 107" (all sections); FINDINGS "session 107". fidelity: behavioural, static (probable; Windows asm with PS4 twins for the fee,
+// cap, wage, buy-out, offer value and its bonus), with the probe 98 Davies offer as the game vector (tests/game/user_offer_test.cpp).
+//
+// What a command does, in the game's order, all in one call and with no draw:
+//   1. UserClub_BuildOfferDraft (0x140EFEDB0): the contracts, in draft order (transfer: TeamContract with a ResellOption, then a
+//      PlayerContract with four bonus options of value 0; loan: PlayerContract, then TeamContract with a BuyOutOption holding it; a waived
+//      fee drops the TeamContract and, for a loan, everything).
+//   2. UserClubTracker_SubmitDraft (0x140F0B060, a2 = 0): the list (UserClubTracker_SubmitListChoice), each contract registered (status 1)
+//      with its own negotiation of one round {kind 1, today, UserOffer_RoundDeadline(today)}, one new slot appended to the list, 0x10C0005
+//      per contract (reported), and for list 0 the offer-table entry (UserClubTracker_OfferTableAdd).
+//   3. The CPU club's answer is U2 (not ported): the round waits at status 1; DealsReport::unanswered_offers names it each day.
+//
+// Fail closed: a command whose inputs the World does not hold (the scout records, the asking price of a user-squad player, missing
+// calendar events) or that this stage does not cover (the user club not the buyer) returns Unsupported before any change. The UI pre-check
+// (0x140EE44E0) is not part of this path: the dispatcher does not call it (UI-side eligibility; notes "UI pre-check").
+#pragma once
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "ml/ml_day.h"
+#include "ml/user_tracker.h"
+
+namespace pes::scout { class DayCalendar; }
+
+namespace pes::ml {
+
+constexpr int kCmdOfferTransfer = 0xB;
+constexpr int kCmdOfferTransferB = 0x13;  // the dispatcher builds the same draft for 0xB and 0x13
+constexpr int kCmdOfferLoan = 0xC;        // builder loan kind 2
+constexpr int kCmdOfferShortLoan = 0xD;   // builder loan kind 1
+constexpr uint32_t kMsgOfferRound = 0x10C0005;      // posted per submitted contract (list 0 / 1)
+constexpr uint32_t kMsgOfferRoundList2 = 0x10C0006;
+
+// Transfer_LeagueFeeFactor (FUN_140EEC3A0): the buyer's league regulation +0x310 ((bits 17-25) + (bits 8-16)) / 200. shortcut: both
+// fields hold 100 in every regulation of the vanilla data (199 of 199 in probes 62, 62b and 62c), so the factor is 1; the loader's source
+// of +0x310 is not read. Shared by the club pass and the user's offer.
+float league_fee_factor(const World& w, uint32_t team);
+
+// 0x140EE7740(player, 0) -> 0x140EE7870: state nibble 3 -> 2; age <= 23 -> 1, <= 29 -> 2, else 1.
+int offer_term_years(int age, int state_nibble);
+
+// Calendar_LoanEndDate (0x14156D830, asm): n 0 -> nullopt-free Date_Invalid; A / B = the event 24 / 25 month and day in `date`'s year, a year
+// on when before `date`; odd n -> the earlier of A and B, even n -> the later one a year back; then + n / 2 years. nullopt when the World
+// holds neither event.
+std::optional<uint32_t> loan_end_date(const World& w, int n, uint32_t date);
+
+// UserOffer_RoundDeadline (0x140F02110): date + 3 days; when that is not after Calendar_SeasonEndOf(date): the window open on `date` ->
+// at most Calendar_NextContractWindowEnd(date - 1 day); closed -> forward day by day to the first day whose Calendar_TransferWindowStatus
+// is 2. nullopt (with an issue) when the window end is not computable or no status-2 day comes within 366 days (the game has no bound).
+std::optional<uint32_t> offer_round_deadline(const World& w, const scout::DayCalendar& cal, uint32_t date, std::vector<std::string>& issues);
+
+// UserOffer_IsScoutedPlayer (0x140EE9800): the player is in a slot of one of the three scout records (World::scout), else the offer table's
+// entry for him has its flag. The caller must have checked that World::scout is held.
+bool offer_scouted(const World& w, uint32_t player);
+
+// Finance_Player_OfferValueBonus (0x141566D30) and Finance_Player_OfferValue (0x141566BB0) for `team` (a handle, invalid allowed).
+int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32_t team);
+int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t team);
+
+// The PlayerContract wage (0x140EEDD80): state nibble 6 -> the record's wage (+0x15C), else MLSetup_PlayerWage(player, buyer).
+int32_t offer_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer);
+
+// UserOffer_FeeCap (0x140EEBDC0) and UserOffer_TransferFee (0x140EEDDD0). nullopt when the cap needs the asking price of a user-squad
+// player (tracker entry object +0x10), which the World does not hold.
+std::optional<int32_t> offer_fee_cap(const World& w, const MlTables& t, uint32_t player, uint32_t team);
+std::optional<int32_t> offer_transfer_fee(const World& w, const MlTables& t, const scout::DayCalendar& cal, uint32_t player, uint32_t buyer,
+                                          uint32_t seller, bool loan, bool short_loan, uint32_t today, std::vector<std::string>& issues);
+
+struct OfferCommand {
+  int id = 0;                  // kCmdOffer*
+  uint32_t player = 0;         // command +4: the player ref's record index ...
+  uint32_t player_id = 0;      // ... and its id (Player::id30); a ref that does not name the record is refused (Invalid)
+  uint32_t buyer = 0xFFFFFFFFu;   // command +12
+  uint32_t seller = 0xFFFFFFFFu;  // command +16
+};
+
+struct OfferReport {
+  enum class Result { Done, Invalid, Unsupported } result = Result::Invalid;
+  int list = 3;                      // the list the draft went to (3: nothing submitted)
+  std::vector<uint16_t> contracts;   // station ids, draft order
+  uint32_t deadline = kDateInvalid;  // the rounds' date B
+  std::vector<std::string> issues;
+};
+
+// One user offer command (build and submit). Uses w.date as today. Never draws.
+OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd, DealsReport* r = nullptr);
+
+}  // namespace pes::ml

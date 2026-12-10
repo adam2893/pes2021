@@ -163,6 +163,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.age = int(u32(e, p + 28) & 63);
     pl.cond = e[p + 0x147] & 7;
     pl.stamina = e[p + 0x146] & 0x7F;
+    pl.f147 = uint8_t(e[p + 0x147] & 0xF8);
     pl.days_out = e[p + 0x148];
     pl.field27 = int(u32(e, p + 24) >> 21 & 0x7F);
     pl.field28 = int(u32(e, p + 20) >> 28 & 7);

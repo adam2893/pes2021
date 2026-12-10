@@ -133,14 +133,18 @@ std::optional<uint32_t> next_window_start(const World& w, uint32_t date) {
   return next_of_event_pair(w, date, kEventSummerWindowStart, kEventWinterWindowStart);
 }
 
-std::optional<uint32_t> renewal_end_date(const World& w, uint32_t player, uint32_t today) {
+std::optional<uint32_t> event5_contract_end(const World& w, uint32_t today, int years) {
   const std::optional<uint32_t> anchor = season_event_date(w, kEventSummerWindowEnd, today);
   if (!anchor) return std::nullopt;
-  const Player& p = w.players[player];
   // guess: Calendar_EventPassedThisSeason(5) is "the event date in this season is before today" (strict); the season placement of
   // season_event_date is the season-start year, exact for an event month at or after the season month (event 5 in an August start).
   const int passed = date_before(*anchor, today) ? 1 : 0;
-  return make_date(date_year(*anchor) + renewal_term(p.age & 0xFF, int(p.w13c & 0xF)) + passed, date_month(*anchor), date_day(*anchor));
+  return make_date(date_year(*anchor) + years + passed, date_month(*anchor), date_day(*anchor));
+}
+
+std::optional<uint32_t> renewal_end_date(const World& w, uint32_t player, uint32_t today) {
+  const Player& p = w.players[player];
+  return event5_contract_end(w, today, renewal_term(p.age & 0xFF, int(p.w13c & 0xF)));
 }
 
 int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan& plan, uint32_t player, const Team& club) {

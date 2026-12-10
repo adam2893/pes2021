@@ -5,6 +5,7 @@
 
 #include "ml/date.h"
 #include "ml/squad_meter.h"
+#include "ml/user_offer.h"
 #include "ml/user_training.h"
 #include "ml/user_renewal.h"
 #include "scout/day_calendar.h"
@@ -144,6 +145,14 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
 
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   CommandReport rep;
+  if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB || cmd.id == kCmdOfferLoan || cmd.id == kCmdOfferShortLoan) {
+    const OfferReport o = run_user_offer(w, t, OfferCommand{cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller}, r);
+    rep.result = o.result == OfferReport::Result::Done ? CommandResult::Done
+               : o.result == OfferReport::Result::Unsupported ? CommandResult::Unsupported : CommandResult::Invalid;
+    rep.issues = o.issues;
+    rep.contracts = o.contracts;
+    return rep;
+  }
   if (cmd.id != kCmdAcceptPurchase) {
     rep.result = CommandResult::Unsupported;
     rep.issues.push_back("command " + std::to_string(cmd.id) + ": not ported");
@@ -217,7 +226,8 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
       }
     }
   if (r) r->station_messages.push_back({kMsgDealList0, deal.empty() ? 0 : deal.front()});
-  // UserClubTracker_ClearList0Entry(subject): the five-entry list-0 table is not modelled (no consumer).
+  // PostDeal_B, list 0: the slot subject's offer-table entry is cleared (0x140EF9520; session 107).
+  clear_offer_entry(d, player);
   // 4. ContractStation_PostDeal_C keeps the status-4 contracts (all of `deal`). 5. TransferManager_ExecuteDealList, mode 0.
   bool due = false;
   for (uint16_t id : deal)

@@ -21,6 +21,8 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
       "player.wage", "player.contract_year", "player.contract_month",
       // squad and loan state, set by the setup's loan and transfer steps (K3) and the user club (K8)
       "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.f148", "dev.user_club",
+      // record +0x147 bits 3..7 (A7 path U1): their creation writer is not read; 0 here
+      "player.f147",
   };
   for (const PlayerFile& f : in_record_order) {
     const auto fc = clubs.find(f.file_club);

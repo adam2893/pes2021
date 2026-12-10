@@ -12,3 +12,16 @@
 0x141565d90	reimplemented	exact	src/game/ml/user_finance.cpp add_transfer_budget	amount clamped to +-99999999, int32 sum (decompile)
 0x14156f330	reimplemented	behavioural	src/game/ml/user_renewal.cpp next_window_start	decompile identical to Calendar_NextContractWindowEnd but for events 3 and 6
 0x14133cce0	reimplemented	exact	src/game/ml/creation_job.cpp reset_club_finance	session 106: also clears last fee, wage commitment, the ledger and the pending signings (decompile); +0x16ECBFC, +0x16ECC00 and the 40- and 10-entry arrays not modelled
+0x140efedb0	reimplemented	behavioural	src/game/ml/user_offer.cpp run_user_offer	A7 path U1: the draft for the user club as buyer (transfer, loan, short loan, waived fee); probe 98 Davies vector equal (fee, end, wage, offer value)
+0x140f0b060	reimplemented	behavioural	src/game/ml/user_offer.cpp run_user_offer	list 0 submit with a2 = 0 (register, rounds, new slot, 0x10C0005 reported, offer-table add); lists 1 and 2 refused
+0x140eeddd0	reimplemented	behavioural	src/game/ml/user_offer.cpp offer_transfer_fee	float / double order from the asm; probe 98: 338,470
+0x140eebdc0	reimplemented	behavioural	src/game/ml/user_offer.cpp offer_fee_cap	the tracker-entry asking price branch is refused (not held)
+0x141566bb0	reimplemented	behavioural	src/game/ml/user_offer.cpp offer_value	single precision as the asm; probe 98: 657,599
+0x141566d30	reimplemented	behavioural	src/game/ml/user_offer.cpp offer_value_bonus	PS4 twin settles the meter branch
+0x140eedd80	reimplemented	behavioural	src/game/ml/user_offer.cpp offer_wage	probe 98: 43,817
+0x140f02110	reimplemented	behavioural	src/game/ml/user_offer.cpp offer_round_deadline	the +0x1789480 walk is skipped (field not held, 0 in every dump); probe 98: 31 Aug 2022
+0x14156d830	reimplemented	behavioural	src/game/ml/user_offer.cpp loan_end_date	asm reading
+0x140ee9800	reimplemented	behavioural	src/game/ml/user_offer.cpp offer_scouted	scout records (World::scout) then the offer table's flag
+0x140ef4280	reimplemented	behavioural	src/game/ml/user_offer.cpp run_user_offer	first empty entry only
+0x140ef9520	reimplemented	behavioural	src/game/ml/user_tracker.cpp clear_offer_entry	matches the record index (shortcut noted)
+0x141574e90	reimplemented	behavioural	src/game/scout/day_calendar.cpp transfer_fee_waived	moved from the club pass unchanged, shared

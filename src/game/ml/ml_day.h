@@ -121,6 +121,9 @@ struct Player {
   // creation values). Finance_Player_Value scales +0x174 by the change since; loaded record fields like stored_value.
   uint8_t stored_age = 0;
   uint8_t stored_rating = 0;
+  // +0x147 bits 3..7 (byte & 0xF8; bits 0..2 are `cond`). Bit 6 = the +0x144 dword's bit 30: Finance_Player_OfferValue's gate in the fee cap
+  // and the offer draft (ml/user_offer.h; set on 13,130 records of the probe 98 dump). Loaded; no port writer; other bits unread.
+  uint8_t f147 = 0;
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 

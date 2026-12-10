@@ -1,0 +1,332 @@
+// See user_offer.h. Provenance per function: FINDINGS "session 107", private-reference/t7/a7/notes.md "Session 107" (Windows asm and PS4
+// twins named in db/seeds/a7s107.tsv and db/seeds/ps4/functions.tsv).
+#include "ml/user_offer.h"
+
+#include <algorithm>
+#include <array>
+
+#include "ml/career_values.h"
+#include "ml/contract_offer.h"
+#include "ml/date.h"
+#include "ml/ml_day_internal.h"
+#include "ml/regulation_queries.h"
+#include "ml/squad_meter.h"
+#include "ml/user_renewal.h"
+#include "scout/day_calendar.h"
+#include "team/rating.h"
+
+namespace pes::ml {
+namespace {
+
+constexpr uint32_t kNoTeam = 0xFFFFFFFFu;
+constexpr int32_t kFeeCeiling = 99999900;  // 0x5F5E09C, unsigned compare (cmova)
+
+uint32_t add_days(uint32_t d, int n) { return date_from_day_number(day_number(d) + n); }
+uint64_t ref_of(const World& w, uint32_t idx) { return uint64_t(idx) | uint64_t(w.players[idx].id30) << 32; }
+
+// UserClub_SquadHoldsPlayer(ref, 0, 0): the manager's club (kind 3) squad holds the player.
+bool squad_holds(const World& w, uint32_t p) {
+  const Team* u = detail::manager_team(w);
+  return u && std::find(u->roster.begin(), u->roster.end(), p) != u->roster.end();
+}
+// Record +0x144 dword bit 30 (byte +0x147 bit 6).
+bool rec144_bit30(const Player& pl) { return (pl.f147 & 0x40) != 0; }
+bool reg_19_or_80(const World& w, uint32_t team) {  // sub_1415718E0 on Competition_Team_GetLeagueRegulation(team, mode 0)
+  if (team == kNoTeam) return false;
+  const int r = first_league_regulation(w, team);
+  return r == 19 || r == 80;
+}
+// sub_1415717F0: age <= 24, or the team slot's league regulation is 19 or 80, or (on loan) the loan club's.
+bool young_or_regulated(const World& w, uint32_t p) {
+  const Player& pl = w.players[p];
+  if ((pl.age & 0xFF) <= 24) return true;
+  if (reg_19_or_80(w, pl.team0)) return true;
+  return on_loan(pl) && reg_19_or_80(w, pl.loan_owner);
+}
+// UserClubTracker_OfferTableFind (0x140F02600) for a valid ref: the first entry with that ref.
+const OfferEntry* find_offer(const UserDeals& d, uint64_t ref) {
+  for (const OfferEntry& e : d.offers)
+    if (!e.empty() && uint16_t(e.ref) == uint16_t(ref) && (e.ref >> 32) == (ref >> 32)) return &e;
+  return nullptr;
+}
+int rating13(const World& w, const MlTables& t, uint32_t p) {  // Player_GetPositionRatingByRef(ref, 0xD, condition 2), a byte
+  std::array<int32_t, pes::team::kGetters> g{};
+  std::copy_n(w.dev[p].f.begin(), g.size(), g.begin());
+  return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+}
+// Calendar_TransferWindowStatus(date, 0, 0) == 2: an unplayed user-club match that day, else the day's events.
+bool window_status_2(const World& w, uint32_t date, std::vector<std::string>& issues) {
+  for (const Match& m : w.matches) {
+    if (m.date != date || m.played) continue;
+    const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
+    if (h && a && (h->user || a->user)) return true;
+  }
+  return event_day_status(w, day_of_year(date), date, w.duty_from, w.august_start, &issues) == 2;
+}
+
+}  // namespace
+
+float league_fee_factor(const World&, uint32_t) { return (100.0f + 100.0f) / 200.0f; }
+
+int offer_term_years(int age, int nibble) {
+  if (nibble == 3) return 2;
+  if (age <= 23) return 1;
+  if (age <= 29) return 2;
+  return 1;
+}
+
+std::optional<uint32_t> loan_end_date(const World& w, int n, uint32_t date) {
+  if (n == 0) return kDateInvalid;
+  const auto e24 = w.event_first.find(24), e25 = w.event_first.find(25);
+  if (e24 == w.event_first.end() || e25 == w.event_first.end()) return std::nullopt;
+  const int y = date_year(date);
+  auto place = [&](uint32_t ev) {  // the event's month and day in the date's year, a year on when before the date
+    const uint32_t d = make_date(y, date_month(ev), date_day(ev));
+    return date_before(d, date) ? make_date(y + 1, date_month(ev), date_day(ev)) : d;
+  };
+  const uint32_t a = place(e24->second), b = place(e25->second);
+  const bool a_first = date_before(a, b);
+  uint32_t r;
+  if (n & 1) r = a_first ? a : b;
+  else { const uint32_t later = a_first ? b : a; r = make_date(date_year(later) - 1, date_month(later), date_day(later)); }
+  return make_date(date_year(r) + (n >> 1), date_month(r), date_day(r));
+}
+
+std::optional<uint32_t> offer_round_deadline(const World& w, const scout::DayCalendar& cal, uint32_t date, std::vector<std::string>& issues) {
+  if (is_invalid_date(date)) date = w.date;
+  uint32_t d = add_days(date, 3);
+  if (date_before(cal.season_end(date), d)) return d;
+  if (cal.window_open(date)) {
+    // shortcut: the walk to EditData +0x1789474 + (+0x1789480) days runs only when +0x1789480 > 1; the World does not hold +0x1789480
+    // (0 in every dump), so it is skipped.
+    const std::optional<uint32_t> end = next_contract_window_end(w, add_days(date, -1));
+    if (!end) { issues.push_back("offer round deadline: events 5 and 8 missing (Calendar_NextContractWindowEnd)"); return std::nullopt; }
+    if (!date_before(d, *end)) d = *end;  // end before d, or equal
+    return d;
+  }
+  for (int k = 0; k <= 366; ++k, d = add_days(d, 1))
+    if (window_status_2(w, d, issues)) return d;
+  issues.push_back("offer round deadline: no transfer-window status-2 day within 366 days (the game loops without a bound)");
+  return std::nullopt;
+}
+
+bool offer_scouted(const World& w, uint32_t player) {
+  const uint64_t ref = ref_of(w, player);
+  if (w.scout)
+    for (const auto& rec : w.scout->records)
+      for (const auto& s : rec.slots)
+        if ((s.ref >> 32) != 0 && uint16_t(s.ref) == uint16_t(ref) && (s.ref >> 32) == (ref >> 32)) return true;
+  const OfferEntry* e = find_offer(w.deals, ref);
+  return e && e->scouted != 0;
+}
+
+int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32_t team) {
+  const Player& pl = w.players[player];
+  const int c = 30 - (pl.age & 0xFF);
+  const int a = int(float(int(pl.w13c >> 18 & 0x7F)) * 0.7f - 50.0f);
+  int b = 0;
+  if (team != kNoTeam) {
+    const Team* tm = w.team_of(team);
+    const float imp = tm ? team_importance(w, t, player, *tm, tm->pos) : 5.0f;  // 5.0 for an invalid team (Player_TeamImportance)
+    b = 35 - int(float(int(imp)) * 15.0f);
+  }
+  int s = 50;
+  if (squad_holds(w, player) && !on_loan(pl)) {
+    if (const auto it = w.squad_meter.find(player); it != w.squad_meter.end()) {
+      s = it->second;
+    } else if (const Team* u = detail::manager_team(w)) {
+      std::vector<bool> icon(w.players.size());
+      for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
+      s = meter_value(w, t, icon, player, *u, u->pos);  // MLSquadMeter_Value(player, kind-3 team)
+    }
+  }
+  const int r = a + b - 4 * s / 10 + c + 20;
+  return std::clamp(r, -50, 100);
+}
+
+int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t team) {
+  const int32_t v = record_value(w, t.rating, player);
+  const int d = offer_value_bonus(w, t, player, team);
+  const float f = float(d) / 100.0f + 1.0f;
+  float m = 1.0f;
+  if (float(d) > 0.0f && !squad_holds(w, player)) {
+    const Player& pl = w.players[player];
+    const float A = float(int(pl.w13c >> 18 & 0x7F)) * 0.001f - 1.0f;
+    const float B = float(int(uint8_t(w.dev[player].f[0x30]))) * 0.5f - 2.0f;
+    const float C = float(rating13(w, t, player)) * 0.1f - 7.5f;
+    const float x = A + (B + C);  // the asm's order: (B + C), then A + that
+    m = x > 2.0f ? 2.0f : (1.0f > x ? 1.0f : x);  // comiss / maxss: NaN keeps x
+  }
+  return int32_t(float(v) * f * m);
+}
+
+int32_t offer_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer) {
+  const Player& pl = w.players[player];
+  if ((pl.w13c & 0xF) == 6) return pl.wage;
+  return setup_player_wage(w, t, player, buyer);
+}
+
+std::optional<int32_t> offer_fee_cap(const World& w, const MlTables& t, uint32_t player, uint32_t team) {
+  const Player& pl = w.players[player];
+  if (squad_holds(w, player) && !on_loan(pl)) return std::nullopt;  // tracker entry -> its asking price (not held)
+  if (const OfferEntry* e = find_offer(w.deals, ref_of(w, player))) return e->cap;
+  if ((pl.w13c & 0xF) != 3 && (rec144_bit30(pl) || young_or_regulated(w, player))) return offer_value(w, t, player, team);
+  return 0;
+}
+
+std::optional<int32_t> offer_transfer_fee(const World& w, const MlTables& t, const scout::DayCalendar& cal, uint32_t player, uint32_t buyer,
+                                          uint32_t seller, bool loan, bool short_loan, uint32_t today, std::vector<std::string>& issues) {
+  if (player >= w.players.size() || buyer == kNoTeam || seller == kNoTeam) return 0;
+  if (scout::transfer_fee_waived(w, cal, player, today, issues)) return 0;
+  int32_t v = int32_t(float(record_value(w, t.rating, player)) * league_fee_factor(w, buyer));
+  const std::optional<int32_t> cap = offer_fee_cap(w, t, player, seller);
+  if (!cap) return std::nullopt;
+  const int32_t c = *cap;
+  if (c > 0 && v > c) v = int32_t(float(c) * 0.9f);
+  if (loan) v = int32_t(double(v) * (short_loan ? 0.2 : 0.3));
+  if (offer_scouted(w, player)) v = int32_t(double(v) * 0.7);
+  if (day_has_event(w, today, kEventSummerWindowEnd) || day_has_event(w, today, kEventWinterWindowEnd)) v = int32_t(double(v) * 1.3);
+  if (c > 0 && v > c) v = int32_t(float(c) * 0.9f);
+  if (uint32_t(v) > uint32_t(kFeeCeiling)) v = kFeeCeiling;
+  return v;
+}
+
+OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd, DealsReport* r) {
+  OfferReport rep;
+  using R = OfferReport::Result;
+  auto refuse = [&](R res, const std::string& why) { rep.result = res; rep.issues.push_back(why); return rep; };
+  int loan_kind;  // the builder's a5
+  if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB) loan_kind = 0;
+  else if (cmd.id == kCmdOfferShortLoan) loan_kind = 1;
+  else if (cmd.id == kCmdOfferLoan) loan_kind = 2;
+  else return refuse(R::Invalid, "offer: not an offer command");
+  const uint32_t p = cmd.player;
+  if (p >= w.players.size() || p > 0xFFFF || w.players[p].id30 != cmd.player_id || cmd.player_id == 0)
+    return refuse(R::Invalid, "offer: the player ref does not name a record");
+  if (w.manager_club == kNoTeam || cmd.buyer != w.manager_club)
+    return refuse(R::Unsupported, "offer: the buyer is not the user club (the CPU-buyer draft and list 1 are not covered by U1)");
+  if (!w.scout) return refuse(R::Unsupported, "offer: the scout records (World::scout) are not held: UserOffer_IsScoutedPlayer cannot run");
+  const uint32_t today = w.date;
+  scout::DayCalendar cal(w, false, rep.issues);
+  const Player& pl = w.players[p];
+
+  // ---- 1. The draft (no change yet). ----
+  std::vector<Contract> draft;
+  const bool waived = scout::transfer_fee_waived(w, cal, p, today, rep.issues);
+  std::optional<Contract> tc;
+  if (!waived) {
+    uint32_t loan_date = kDateInvalid;
+    if (loan_kind != 0) {
+      const std::optional<uint32_t> end = next_contract_window_end(w, add_days(today, -1));
+      if (!end) return refuse(R::Unsupported, "offer: events 5 and 8 missing (Calendar_NextContractWindowEnd)");
+      const std::optional<uint32_t> le = loan_end_date(w, loan_kind, *end);
+      if (!le) return refuse(R::Unsupported, "offer: events 24 and 25 missing (Calendar_LoanEndDate)");
+      loan_date = *le;
+    }
+    const std::optional<int32_t> fee =
+        offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, !is_invalid_date(loan_date), loan_kind == 1, today, rep.issues);
+    if (!fee) return refuse(R::Unsupported, "offer: the fee cap needs a user-squad player's asking price (tracker entry +0x10, not held)");
+    Contract c;
+    c.kind = kContractTeam;
+    c.buyer = cmd.buyer;
+    c.subject = cmd.seller;
+    c.player = p;
+    c.fee = c.fee_first = *fee;
+    c.loan_date = loan_date;
+    tc = c;
+  }
+  auto offer_value_if = [&](uint32_t buyer) -> int32_t {  // the builder's three conditions, then Finance_Player_OfferValue(player, buyer)
+    if (rec144_bit30(pl) || (pl.age & 0xFF) <= 24 || reg_19_or_80(w, buyer)) return offer_value(w, t, p, buyer);
+    return 0;
+  };
+  if (tc && loan_kind != 0) {
+    // BuyOutOption: value = fee(no loan) - fee(loan) as u32; its PlayerContract: event 5's month and day, today's year + 2 (+ 3 once today is
+    // past event 5's month and day), the wage and the offer value. The PlayerContract is in the draft before the TeamContract.
+    const auto f0 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, false, false, today, rep.issues);
+    const auto f1 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, true, loan_kind == 1, today, rep.issues);
+    if (!f0 || !f1) return refuse(R::Unsupported, "offer: the buy-out value needs an asking price (not held)");
+    const auto e5 = w.event_first.find(kEventSummerWindowEnd);
+    if (e5 == w.event_first.end()) return refuse(R::Unsupported, "offer: event 5 missing (the buy-out contract's end)");
+    const int em = date_month(e5->second), ed = date_day(e5->second), tm = date_month(today), td = date_day(today);
+    const bool on_or_before = tm < em || (tm == em && td <= ed);
+    Contract pc;
+    pc.kind = kContractPlayer;
+    pc.buyer = cmd.buyer;
+    pc.subject = p;
+    pc.end = make_date(date_year(today) + (on_or_before ? 2 : 3), em, ed);
+    pc.wage = offer_wage(w, t, p, cmd.buyer);
+    pc.offer_value = offer_value_if(cmd.buyer);
+    draft.push_back(pc);
+    tc->buyout = Contract::BuyOut{int32_t(uint32_t(*f0) - uint32_t(*f1)), kNoContract, 0};
+    draft.push_back(*tc);
+  } else if (loan_kind == 0) {
+    if (tc) {
+      tc->resell = Contract::Resell{0, 0, cmd.buyer, cmd.seller};
+      draft.push_back(*tc);
+    }
+    const std::optional<uint32_t> end = event5_contract_end(w, today, offer_term_years(pl.age & 0xFF, int(pl.w13c & 0xF)));
+    if (!end) return refuse(R::Unsupported, "offer: event 5 or the season month missing (the contract's end)");
+    Contract pc;
+    pc.kind = kContractPlayer;
+    pc.buyer = cmd.buyer;
+    pc.subject = p;
+    pc.end = *end;
+    pc.wage = offer_wage(w, t, p, cmd.buyer);
+    pc.offer_value = offer_value_if(cmd.buyer);
+    pc.options = {0, 0, 0, 0};  // appearance, goal, win and clean-sheet bonus options, each with value 0
+    draft.push_back(pc);
+  }
+
+  // ---- 2. The list (UserClubTracker_SubmitListChoice): the first contract with a verdict decides. ----
+  const Team* job = detail::club_job_team(w);  // EditData_FindTeamByKind(kind 0)
+  const uint32_t team0 = job ? job->handle : kNoTeam;
+  int list = 3;
+  for (const Contract& c : draft) {
+    if (c.kind == kContractTeam) { list = c.buyer == team0 ? 0 : 1; break; }
+    if (c.buyer != team0) { if (c.buyer == kNoTeam) { list = 1; break; } continue; }
+    if (squad_holds(w, p)) return refuse(R::Unsupported, "offer: a tracker entry exists for the player (list 2 from a transfer command, not read)");
+    if (scout::transfer_fee_waived(w, cal, p, today, rep.issues)) { list = 0; break; }
+  }
+  rep.list = list;
+  if (list == 3) {  // nothing to submit (a waived fee on a loan): the draft is popped, nothing else changes
+    rep.result = R::Done;
+    rep.issues.push_back("offer: the draft holds no contract (waived fee on a loan): nothing submitted");
+    return rep;
+  }
+  if (list != 0) return refuse(R::Unsupported, "offer: list " + std::to_string(list) + " submit (not the user buying) not covered by U1");
+  const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, today, rep.issues);
+  if (!deadline) return refuse(R::Unsupported, "offer: the round deadline is not computable");
+  // The offer-table entry's values (UserClubTracker_OfferTableAdd): cap for the player's own club (loan club when on loan), the flag.
+  const uint32_t own = on_loan(pl) ? pl.loan_owner : pl.team0;
+  const std::optional<int32_t> entry_cap = offer_fee_cap(w, t, p, own);
+  if (!entry_cap) return refuse(R::Unsupported, "offer: the offer-table cap needs an asking price (not held)");
+  const bool entry_flag = offer_scouted(w, p);
+
+  // ---- 3. Commit: register in draft order, one negotiation per contract, one slot appended to list 0. ----
+  TrackerSlot slot;
+  for (Contract& c : draft) {
+    const uint16_t id = register_contract(w.deals.station, c, 1);
+    if (id == kNoContract) {  // ids exhausted: the contracts registered so far stay (the game would not reach this; reported)
+      rep.issues.push_back("offer: the station's u16 ids are exhausted");
+      break;
+    }
+    c.id = id;
+    rep.contracts.push_back(id);
+    // Round kind 2 only for a PlayerContract whose player the draft's TeamContract lists among its exchange members (none in U1).
+    slot.negotiations.push_back(Negotiation{{Round{id, 1, today, *deadline}}});
+    if (r) r->station_messages.push_back({kMsgOfferRound, id});
+  }
+  // The BuyOutOption holds the PlayerContract registered with it.
+  if (loan_kind != 0 && rep.contracts.size() == 2)
+    for (Contract& c : w.deals.station.contracts)
+      if (c.id == rep.contracts[1] && c.buyout) c.buyout->contract = rep.contracts[0];
+  w.deals.lists[0].push_back(std::move(slot));
+  for (OfferEntry& e : w.deals.offers)
+    if (e.empty()) { e = OfferEntry{ref_of(w, p), *entry_cap, uint8_t(entry_flag ? 1 : 0)}; break; }
+  rep.deadline = *deadline;
+  rep.result = R::Done;
+  rep.issues.push_back("offer: the CPU club's answer (U2: ComAgent_AnswerOffer and the counter-offer) is not ported; the round waits");
+  return rep;
+}
+
+}  // namespace pes::ml

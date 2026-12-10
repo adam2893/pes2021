@@ -25,7 +25,7 @@ static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save 
 static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 10680, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 10760, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
@@ -123,7 +123,7 @@ template <class A, class... T> void fields(A& a, T&... x) { (f(a, x), ...); }
 template <class A> void f(A& a, Player& p) {
   fields(a, p.age, p.cond, p.stamina, p.days_out, p.field27, p.field28, p.injury_res, p.gk, p.morale, p.last_played, p.wage,
          p.contract_year, p.contract_month, p.f13c, p.team0, p.w13c, p.age_adj, p.growth, p.f149, p.f14a, p.loan_end, p.loan_owner, p.club164,
-         p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.stored_age, p.stored_rating, p.id30);
+         p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.stored_age, p.stored_rating, p.f147, p.id30);
 }
 template <class A> void f(A& a, TeamSearchFields& s) {
   fields(a, s.w63c, s.region3, s.league_slot, s.league_value, s.link_a, s.link_b, s.w598, s.w648, s.related);
@@ -167,14 +167,18 @@ template <class A> void f(A& a, World::Finance& x) {
 template <class A> void f(A& a, OwnerObjective& o) {
   fields(a, o.state, o.started, o.decided, o.reg, o.team, o.squad_ref, o.id_bits, o.news, o.flag, o.bits);
 }
+template <class A> void f(A& a, Contract::Resell& o) { fields(a, o.value, o.byte_c, o.buyer, o.seller); }
+template <class A> void f(A& a, Contract::BuyOut& o) { fields(a, o.value, o.contract, o.byte_10); }
+template <class A> void f(A& a, OfferEntry& e) { fields(a, e.ref, e.cap, e.scouted); }
+template <class A, class T> void f(A& a, std::optional<T>& o);
 template <class A> void f(A& a, Contract& c) { fields(a, c.id, c.kind, c.status, c.status_date, c.subject, c.members, c.end, c.wage, c.options, c.buyer, c.player, c.fee,
-                                                       c.loan_date); }
+                                                       c.loan_date, c.offer_value, c.fee_first, c.resell, c.buyout); }
 template <class A> void f(A& a, ContractStation::Deferred& d) { fields(a, d.date, d.ids); }
 template <class A> void f(A& a, ContractStation& s) { fields(a, s.contracts, s.free_ids, s.max_id, s.deferred); }
 template <class A> void f(A& a, Round& r) { fields(a, r.contract, r.kind, r.date_a, r.date_b); }
 template <class A> void f(A& a, Negotiation& n) { f(a, n.rounds); }
 template <class A> void f(A& a, TrackerSlot& s) { f(a, s.negotiations); }
-template <class A> void f(A& a, UserDeals& d) { fields(a, d.station, d.lists, d.entry_state, d.queued); }
+template <class A> void f(A& a, UserDeals& d) { fields(a, d.station, d.lists, d.entry_state, d.queued, d.offers); }
 template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
 template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.cursor, l.set); }
 template <class A> void f(A& a, SearchIndexEntry& e) { fields(a, e.player, e.team, e.league_value, e.flags, e.mask); }

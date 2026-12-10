@@ -398,7 +398,7 @@
 0x1415765e0	Date_Today	probable	no	writes today's ML date word (pes-porter, probe 45, 2026-11-09)
 0x140f66170	PlayerEvent_DateWindow	probable	no	date window between two calendar events (types 9, 10, 13, 16, 19) (pes-porter, probe 45, 2026-11-09)
 0x140f66300	PlayerEvent_DateWindowWrap	guess	no	wrapping variant of the date window (pes-porter, probe 45, 2026-11-09)
-0x141577aa0	Date_HasCalendarEvent	guess	no	today has a given calendar event (type 8: events 5 or 8) (pes-porter, probe 45, 2026-11-09)
+0x141577aa0	Date_HasCalendarEvent	probable	no	(no arguments): today's (EditData +0x1642A24) day-table row (+0x16034A8 + 708 * day index, 18 slots from +564) holds an event-5 or event-8 slot dated today (decompile 2026-12-10 session 107; UserOffer_TransferFee's 1.3 factor)
 0x141531ab0	Player_AgeCurveClass	probable	no	age-curve class by registered position (table 0x142981FA0) with the per-player 4-bit adjustment at EditData +0x1676324; class 2 = past the curve's first zero (type 18) (pes-porter, probe 45, 2026-11-09)
 0x141532120	Player_AgeCurveHelper	probable	no	(ref, id, age, &band, &value): id 0x6C the age curve of the registered position, else the MLSeason_DevCoefficients row of id at column clamp(age - age_adj); band 0 / 1 / 2 by the sign of the value (2 negative, 1 zero); false only for an invalid ref (disassembly, 2026-12-04)
 0x140f2c370	MLMode_PendingEvents_Find	guess	no	per-player pending-event list of the mode object (pes-porter, probe 45, 2026-11-09)

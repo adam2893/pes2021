@@ -141,6 +141,7 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("player.loan_owner", k, a.loan_owner, g.loan_owner);
     b.cmp("player.club164", k, a.club164, g.club164);
     b.cmp("player.f144", k, a.f144, g.f144);
+    b.cmp("player.f147", k, a.f147, g.f147);
     b.cmp("player.home_club", k, a.home_club, g.home_club);
     b.cmp("player.stored_age", k, a.stored_age, g.stored_age);
     b.cmp("player.stored_rating", k, a.stored_rating, g.stored_rating);

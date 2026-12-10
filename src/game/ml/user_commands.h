@@ -8,6 +8,9 @@
 // executes now (TransferManager_ExecuteDeal_Mode0, ml::execute_moves), a later one is queued (UserDeals::queued) and run_due_user_deals
 // executes it on its date. No funds, squad-size or eligibility check exists on this path (static).
 //
+// Commands 0xB / 0x13 / 0xC / 0xD: the user's offer for a CPU club's player, built and submitted (ml/user_offer.h, path U1); the CPU
+// answer (U2) is not ported and is reported.
+//
 // Every other command id, and command 3 on a deal this port does not cover (a loan, exchange players, the user club as the seller, the
 // 0x10C0009 / ExecuteDeal_B case), returns Unsupported before any change.
 #pragma once
@@ -27,6 +30,11 @@ struct UserCommand {
   uint16_t contract_a = kNoContract;  // command +20 (case 3: answered first)
   uint16_t contract_b = kNoContract;  // command +22
   uint32_t slot = 0;                  // command +24: the tracker slot index
+  // Offer commands 0xB / 0x13 / 0xC / 0xD (A7 path U1, ml/user_offer.h): command +4 player ref (record index and id), +12 buyer, +16 seller.
+  uint32_t player = 0;
+  uint32_t player_id = 0;
+  uint32_t buyer = 0xFFFFFFFFu;
+  uint32_t seller = 0xFFFFFFFFu;
 };
 
 enum class CommandResult {
@@ -41,6 +49,7 @@ struct CommandReport {
   uint32_t activation = kDateInvalid;  // D, the status date of the agreed contracts
   bool executed = false;               // the move ran today (else it is queued when Done)
   std::vector<std::string> issues;     // unported effects of the executed path and the reason for Invalid / Unsupported
+  std::vector<uint16_t> contracts;     // offer commands: the submitted contracts' station ids, draft order
 };
 
 // UserFinance_CommitAnswer (0x140EFD220), the branches with the user club as the buyer and no exchange players: kind 0 reserves the new

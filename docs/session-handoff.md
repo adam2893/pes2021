@@ -33,6 +33,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   (asm); float/double mix in OfferValue (asm); corroborate the builder, fee and list choice (Ghidra or asm); seeds for every address
   (Session 107 notes) with FINDINGS "session 107". Tools: `private-reference/t7/a7/cl2.py <dir> <addr>`, `closure_s107.py`, caches
   `ida/s107u/win`.
+  **Session 107, U1 implemented on branch `a7-path-u1` (not merged):** guess rows resolved with PS4 twins, five-entry table read in full,
+  UI pre-check classified (UI-only), `ml/user_offer` + save v20 + `player_147` / `user_offer_terms` / `user_offers` state components; probe
+  98 Davies vector equal (fee 338,470, value 657,599, wage 43,817, dates); tests `user_offer`. Gates and baseline decision: see section 8
+  and the report of session 107. Probe 100 (U1-6) staged: `docs/a7-u1-probe100-plan-2026-12-10.md` (needs the user at the VM).
   **Later in session 107 (continued): all open items closed** (notes "U1 open items closed"; FINDINGS "session 107"; seeds
   `db/seeds/a7s107.tsv`, `data/a7s107.tsv`, `skip/a7s107.tsv`; rebuild_names 0 gaps). The 3 x 16 table = the scout records (fee x 0.7 for a
   scouted player); loan end = Calendar_LoanEndDate(n, NextContractWindowEnd(today - 1)); round deadline rules; OfferValue / fee precision

@@ -6635,3 +6635,36 @@ counter-offer as one module shared with T7.
   PlayerContract: user buyer with a tracker entry -> 2, fee waived -> 0, invalid buyer -> 1).
 - Unverified: the UI pre-check 0x140EE44E0; Finance_Player_OfferValueBonus 0x141566D30's squad-meter branch; the five-entry table's
   persistence; no runtime capture of a user offer (U1-6).
+
+## 2026-12-10 session 107 (continued): A7 path U1 implemented on branch a7-path-u1 (Track C)
+
+Track C. Branch `a7-path-u1`; nothing promoted. Criteria `docs/a7-path-u1-criteria-2026-12-10.md`; notes
+`private-reference/t7/a7/notes.md` "Session 107 (U1 implementation reads)"; probe plan `docs/a7-u1-probe100-plan-2026-12-10.md`.
+
+- **The four guess rows, now probable (Windows asm, PS4 twins):** UserOffer_FeeCap 0x140EEBDC0 (PS4 RVA 0x12EF460), UserOffer_PlayerWage
+  0x140EEDD80 (PS4 0x12F00F0), UserOffer_BuyOutValue 0x140EEDD30 (PS4 0x12F0050), Finance_Player_OfferValueBonus 0x141566D30 (PS4
+  0x1B47630). PS4 mapping: the fee twin UserOffer_TransferFee was found by the 0x5F5E09C immediate (PS4 0x12EFD10, same constants and
+  order); the cap, wage, buy-out, OfferValue (PS4 0x1B477D0) and bonus twins follow from its callees and callers; the builder twin (PS4
+  0x1271860) only by its callees. All six compared bodies agree with the Windows asm; the PS4 bonus body settled the meter branch the
+  Windows Hex-Rays output garbled (asm agrees). PS4 offsets differ (record +500 / +532 / +514 for +0x13C / +0x15C / +0x14A). No PS4-only
+  logic entered src/game.
+- **Five-entry offer table (probable; persistence confirmed for probe 98):** tracker data +0x330, 5 x 16 {ref, cap, flag}; reset by
+  UserClubTrackerData_Reset 0x140F02CA0; added by 0x140EF4280 into the first empty entry only (no same-ref check: a repeated offer adds
+  a second entry, whose cap and flag come through the first; all five full: nothing); cleared per player by UserClubTracker_ClearList0Entry
+  0x140EF9520 from UserClubTracker_CloseSlot (list 0, slot subject UserClubTracker_SlotSubject 0x140EE39F0) and SdComponent_PostDeal_B
+  (list 0); cleared whole by UserClubTracker_DailyStep on a calendar event-31 day. Probe 98 run A and run B (after a load in a new
+  process) hold the same entry {Davies, 657,599, 1}.
+- **Probe 98 Davies vector (runtime, the port on edit98a_d1.bin):** offer value 657,599 for buyer and seller, wage 43,817, round
+  deadline 31 Aug 2022, PlayerContract end 31 Aug 2023, fee 338,470 with the scouted factor (483,529 without; 483,529 x 0.7 = 338,470),
+  table entry {Davies, 657,599, 1}: all equal to the capture. The fee equality needs the 0.7 factor the flag gives, so the scouted path is
+  consistent with the capture; the scout object identity (ScoutComponent read pointer +0xA48, probe 92's layout) stays probable.
+- **UI pre-check 0x140EE44E0 (read):** returns 1 or a message code (squad size, budgets, loan states, parent club, open negotiations,
+  365-day rules, request limits). The dispatcher path does not call it: UI-side eligibility, not ported in U1.
+- **Port:** `ml/user_offer` (draft, fee, cap, offer value, bonus, wage, loan end date, round deadline, submit, table add); `UserDeals::offers`
+  and the new Contract terms (offer value, first fee, Resell / BuyOut options) in save v20 (v19 refused) and the state components
+  `user_offer_terms` / `user_offers` (present only when set); `Player::f147` (record +0x147 bits 3..7; bit 6 = +0x144 bit 30, the offer-value
+  gate, set on 13,130 records of the probe 98 dump) in its own state component `player_147`; Transfer_FeeWaived and the window-pair date
+  moved from the club pass to `scout/day_calendar` (shared, unchanged); the league fee factor shared. The CPU answer (U2) is reported in
+  `DealsReport::unanswered_offers`, never invented.
+- Unverified: the closed-window deadline walk and loans have no capture (probe 100 staged); the +0x1789480 walk is skipped (not held);
+  0x140EE3CE0 (the slot subject's first lookup) not read.

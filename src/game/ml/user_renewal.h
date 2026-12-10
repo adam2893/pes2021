@@ -64,6 +64,9 @@ std::optional<uint32_t> next_window_start(const World& w, uint32_t date);
 // The creator's end date (sub_14156CCD0): event 5's month and day in today's ML season, year + term, one more when the event has passed
 // this season. nullopt when the World holds no event 5 or no season month.
 std::optional<uint32_t> renewal_end_date(const World& w, uint32_t player, uint32_t today);
+// The same date with the term given: sub_14156CCD0's event-5 date in today's season, + `years`, + 1 when event 5 has passed this season
+// (Calendar_EventPassedThisSeason(5, today)). Shared by the renewal creator and the user's transfer offer (ml/user_offer.h).
+std::optional<uint32_t> event5_contract_end(const World& w, uint32_t today, int years);
 
 // The DailyStepFirst score 0x140F7F230(player, club); `plan` is the club's plan (club_plan.h). A player without a squad-meter entry gets
 // MLSquadMeter_Value (ml/squad_meter.h meter_value; guess: the setup's club-icon phase is read as development phase 0x12).

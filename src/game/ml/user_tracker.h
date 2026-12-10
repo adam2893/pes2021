@@ -8,9 +8,11 @@
 // Single-threaded port: the game's write scopes commit at the end of each dispatch or daily pass, and nothing reads a committed copy
 // while a scope is open, so sequential calls give the same result (no snapshot copies).
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -49,7 +51,38 @@ struct Contract {
   uint32_t player = 0xFFFFFFFFu;
   int32_t fee = 0;
   uint32_t loan_date = kDateInvalid;
+  // A7 path U1 (session 107, ml/user_offer.h). PlayerContract payload +0x10: the offer value (Finance_Player_OfferValue or 0).
+  // TeamContract payload +0xC: the first fee (the draft writes the same value to +0xC and +0x10; `fee` is +0x10, the one the answer
+  // reads). The TeamContract's options: a ResellOption (transfer drafts) or a BuyOutOption (loan drafts).
+  int32_t offer_value = 0;
+  int32_t fee_first = 0;
+  struct Resell {          // ResellOption payload (sub_140F7AEB0 defaults): +0 value, +4 player (the contract's), +0xC byte, +0x10 buyer,
+    int32_t value = 0;     // +0x14 seller
+    uint8_t byte_c = 0;
+    uint32_t buyer = 0xFFFFFFFFu;
+    uint32_t seller = 0xFFFFFFFFu;
+  };
+  struct BuyOut {          // BuyOutOption payload (sub_140F78C80 defaults): +0 value, +8 the PlayerContract handle (here its station id,
+    int32_t value = 0;     // that contract is registered with the same draft), +0x10 byte
+    uint16_t contract = kNoContract;
+    uint8_t byte_10 = 0;
+  };
+  std::optional<Resell> resell;
+  std::optional<BuyOut> buyout;
 };
+
+// The tracker's five-entry offer table (tracker data +0x330, 5 x 16 bytes; session 107): {+0 player ref, +8 fee cap, +0xC scouted flag}.
+// Written by UserClubTracker_OfferTableAdd (0x140EF4280) after a list-0 submit into the first empty entry only (all five full: nothing),
+// read by UserOffer_FeeCap and UserOffer_IsScoutedPlayer, cleared per player by CloseSlot / PostDeal_B (list 0, 0x140EF9520) and whole on
+// a calendar event-31 day (UserClubTracker_DailyStep). Persists through save / load (probe 98). The padding bytes +0xD..+0xF are not
+// written by the game's init (probe 98 shows stale bytes) and not held.
+struct OfferEntry {
+  uint64_t ref = 0xFFFF;  // SquadRef_Invalid: index 0xFFFF, id 0 (empty)
+  int32_t cap = 0;
+  uint8_t scouted = 0;
+  bool empty() const { return (ref >> 32) == 0; }
+};
+constexpr size_t kOfferEntries = 5;
 
 // The game's ContractStation: contracts in station order, the id free list, and the deferred unregistrations (persistent state).
 struct ContractStation {
@@ -83,8 +116,13 @@ struct UserDeals {
   // A7 path E: TransferManager's mode-0 queue (+0x108 list): each deal's contract ids, in queue order. TransferManager_RunDueDeals
   // executes a deal once any of its live contracts is dated on or before today (ml/user_commands.h).
   std::vector<std::vector<uint16_t>> queued;
+  std::array<OfferEntry, kOfferEntries> offers{};  // A7 path U1: the five-entry offer table (see OfferEntry)
+  bool offers_empty() const {
+    return std::all_of(offers.begin(), offers.end(), [](const OfferEntry& e) { return e.empty() && e.cap == 0 && e.scouted == 0; });
+  }
   bool empty() const {
-    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty();
+    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty() &&
+           offers_empty();
   }
 };
 
@@ -100,6 +138,9 @@ struct DealsReport {
   std::vector<std::array<int, 2>> renewal_counts;               // manager message 101: {A requests opened or answered, B skipped for another reason}
   struct Accepted { uint64_t player = 0; uint32_t end = kDateInvalid; int32_t wage = 0; };
   std::vector<Accepted> renewals_accepted;                      // automatic acceptances (record end and wage written)
+  // A7 path U1: list-0 contracts the user club offered (round kind 1, status 1) whose round date has come: the CPU club's answer
+  // (ComAgent_SendNegotiation -> ComAgent_AnswerOffer) is U2, not ported, so nothing answers them (reported, never invented).
+  std::vector<uint16_t> unanswered_offers;
 };
 
 // ContractStation_RegisterContract (0x140F58050). A contract with no id gets one (the free list's first, else 0 or max_id + 1); with an id it is inserted
@@ -115,12 +156,22 @@ bool unregister_contract(ContractStation& s, uint16_t id, DealsReport* r = nullp
 // `today` or invalid, else on `date` (World::deals.station.deferred).
 void on_slot_closed(ContractStation& s, const Negotiation& n, uint32_t date, uint32_t today, DealsReport* r = nullptr);
 
+// The player of a contract (PlayerContract: subject; TeamContract: player); 0x140EE3840 reads payload +0 / +4.
+inline uint32_t contract_player(const Contract& c) { return c.kind == kContractPlayer ? uint32_t(c.subject) : c.player; }
+// A slot's subject player (0x140EE39F0): the first negotiation, in order, whose identity contract names a player. shortcut: the game first
+// asks 0x140EE3CE0 (408 lines, not read); every slot a port producer makes holds negotiations about one player, so the answer is the same.
+std::optional<uint32_t> slot_subject(const ContractStation& s, const TrackerSlot& slot);
+// UserClubTracker_ClearList0Entry (0x140EF9520): the first entry for the player is reset. shortcut: the port matches the record index
+// (the ref's low word); the game compares index and id, which differ only if the record was reused by a regen while the entry stood.
+void clear_offer_entry(UserDeals& d, uint32_t player);
+
 // UserClubTracker_CloseSlot (0x140EF64A0). false when out of range. Closes the slot's negotiations whose last round's contract is live
 // (status 2, then on_slot_closed with today when `today_flag`, else today + 1) and empties the slot (it stays until compaction).
-// Unported: list 0 also clears its subject in the five-entry table (no consumer in this stage).
+// List 0: the slot subject's offer-table entry is cleared first (0x140EF9520, session 107).
 bool close_slot(UserDeals& d, size_t list, size_t index, bool today_flag, uint32_t today, DealsReport* r = nullptr);
 
-// UserClubTracker_DailyStep (0x140F04C70). `event31`: today has calendar event 31. Runs before scouting and the agents' pass.
+// UserClubTracker_DailyStep (0x140F04C70). `event31`: today has calendar event 31. Runs before scouting and the agents' pass. On an
+// event-31 day the five-entry offer table is reset after the lists (and message 109); the 100-entry handle set reset there is not modelled.
 void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport* r = nullptr);
 
 // ContractStation_DailyActivate (0x140F566E0) with the deferred unregistrations: the station block, after the day's deal execution.

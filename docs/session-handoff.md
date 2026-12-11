@@ -34,7 +34,15 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 115): path L (the user club's loans), then path I.** Start from master (U2d merged at bc66250). Criteria doc first,
+- **NEXT (session 115), user decision 2026-12-12: (1) gate-runner fix, (2) probe 101, then path L and path I in fresh sessions.**
+  (1) `private-reference/remediation/gates.sh` reruns `seed_db` and `classify_relocated` (rebuild_names steps 1-2) before ctest, so
+  `names_cover_findings` never fails on a stale db (session 114 post-merge). (2) Probe 101 on the VM (user plays the UI; reuse probe 100
+  scripts and the 29/8/2022 save): offer, CPU counter, revised offer between offer and counter (change a bonus too), then accept; reload
+  and repeat until a second counter appears (prev cap); a rejection/cancel of a counter if the UI offers it (arm UserClubTracker_CloseSlot
+  0x140EF64A0 and UserClub_DispatchCommand 0x140EE13C0). Dump contracts (both fee fields, option payload byte +12), rounds, statuses,
+  dates, RNG via write watch (probe 99c method), finance and execution. One run = outcome compatibility, not universal proof. Correct
+  evidence-backed discrepancies only, no tuning. Then:
+- **Path L (the user club's loans), then path I.** Start from master (U2d merged at bc66250). Criteria doc first,
   on a new branch. Baseline C27d / c27doff unchanged; T7 off; save v21 (U2c and U2d added no state). Known starting points: U1 already
   builds loan drafts (BuyOutOption holding an unregistered PlayerContract; probe 100: one id, one negotiation per loan); path E refuses
   loans ("TransferManager_ApplyLoanTerms for the user club not read") and the 0x10C0009 / ExecuteDeal_B case; the answer side
@@ -778,6 +786,10 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-12 (after session 114, user relaying GPT, approved): probe 101 for the U2d runtime uncertainties before path L (scope in
+  section 1 NEXT); gate runner refreshes the names db; then L and I in fresh sessions, both binaries, shared architecture, T7 off,
+  C27d / c27doff references, no promotion without approval, FINDINGS / handoff / provenance / dashboard registry (keep the subsystem
+  explanations) at integration.
 - 2026-12-11 (session 114): no new user decision. U2d done under the end-of-session-113 directives below (merged without promotion,
   all gates SAME; C27d / c27doff the references; T7 off). Those directives (exact behaviour, shared architecture, both platforms, no
   promotion without approval, dashboard registry at integration) carry on to path L.

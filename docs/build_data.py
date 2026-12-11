@@ -238,7 +238,7 @@ def refresh_progress(data):
         raise ValueError("Future editorial review date")
     areas = {}
     for area in registry["areas"]:
-        if set(area) != {"name", "status", "text"} or area["status"] not in {"exact", "mixed", "approximate", "behavioural", "planned"}:
+        if set(area) != {"name", "status", "text", "why"} or not isinstance(area["why"], str) or not area["why"].strip() or area["status"] not in {"exact", "mixed", "approximate", "behavioural", "planned"}:
             raise ValueError("Invalid public area")
         if area["name"] in areas:
             raise ValueError("Duplicate public area")

@@ -194,6 +194,67 @@ def current_progress():
     history.sort(key=lambda item: item[0])
     return milestones, history
 
+
+def verified_progress():
+    """Extract only validated scalar values; never publish raw private notes."""
+    handoff = (ROOT / "docs" / "session-handoff.md").read_text()
+    findings = (ROOT / "FINDINGS.md").read_text()
+    current = re.search(r"gates\.sh default,\s*(c\d+[a-z]?)\b", handoff, re.I)
+    baseline = current.group(1).upper() if current else None
+    result = {"baseline": baseline, "verified_tests": None, "verified_as_of": None}
+    if baseline:
+        pattern = r"^## (\d{4}-\d{2}-\d{2})[^\n]*\b" + re.escape(baseline) + r" promoted\b[^\n]*\n"
+        matches = list(re.finditer(pattern, findings, re.M | re.I))
+        if matches:
+            m = matches[-1]
+            section = re.split(r"\n## ", findings[m.end():], maxsplit=1)[0]
+            gate = re.search(r"ctest\s+(\d+)\s*/\s*(\d+),\s*0 skipped", section)
+            if gate and gate.group(1) == gate.group(2):
+                result.update(verified_tests=int(gate.group(1)), verified_as_of=m.group(1))
+    return result
+
+def refresh_progress(data):
+    progress = verified_progress()
+    data["verification"] = progress
+    data["headline"]["note"] = (
+        "Historical editorial estimates as of 29 November 2026, not measured completion. "
+        "Current verified regression baseline: " + (progress["baseline"] or "not detected") + ". "
+        "Career creation is complete for the tested scope; daily simulation and transfer negotiation are in progress."
+    )
+    if progress["verified_tests"] is not None:
+        n = progress["verified_tests"]
+        data["checks"]["items"].insert(0, {
+            "value": f"{n} of {n}",
+            "label": "Regression tests passed with zero skips at baseline " + progress["baseline"] +
+                     " on " + progress["verified_as_of"] + " (not a measure of game equivalence)."})
+    else:
+        data["checks"]["items"].insert(0, {"value": "Not detected", "label": "Latest verified regression result unavailable; registered test count is not a pass count."})
+    # Curated public milestones are dated, not presented as live measurements.
+    updates = {
+        "Daily and seasonal simulation (S1b)": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. User negotiation responses and original computer transfer search remain in progress.",
+        "Initial development and scouting": "Initial development and scouting setup are reconstructed; daily scouting is integrated in the audited configuration. Recruitment and remaining lifecycle verification continue.",
+        "Computer-club transfers": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default.",
+        "Finances": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Owner objectives and remaining financial lifecycle checks are outstanding.",
+    }
+    for area in data["areas"]:
+        if area["name"] in updates:
+            area["text"] = updates[area["name"]]
+    data["areas"].extend([
+        {"name": "User transfer negotiations", "status": "mixed", "text": "Offer submission and agreed permanent-transfer execution are implemented for tested paths. Independent club and player responses, counteroffers and remaining loan and incoming-offer paths are in progress."},
+        {"name": "Career persistence", "status": "mixed", "text": "Native simulation save and resume are implemented and regression-tested, including pending negotiations. Full original menu integration and remaining lifecycle coverage are outstanding."},
+        {"name": "Cross-platform research", "status": "mixed", "text": "Windows and PS4 executable research are active; Windows remains the Master League behavioural reference."},
+    ])
+    data["left"] = [
+        {"group": "Current simulation work", "items": ["Club and player offer responses, counteroffers, loans and incoming offers.", "Original computer transfer search verification and activation.", "Remaining career settings, objectives and lifecycle checks."]},
+        {"group": "Playable mode and beyond", "items": ["Compatibility and architecture audit.", "News, management lifecycle and original menu navigation.", "Match engine reconstruction."]},
+    ]
+    data["timeline"].extend([
+        {"date": "2026-12-09", "title": "Contract lifecycle and persistence", "text": "Negotiation state, renewals and save/resume checks integrated."},
+        {"date": "2026-12-11", "title": "User offer submission and numerical fidelity", "text": "Offer submission verified against captured examples; floating-point consistency policy established. Club and player response research continues using both platforms."},
+    ])
+    data["editorial_as_of"] = "2026-12-11"
+    data["headline"]["note"] += " Subsystem descriptions last reviewed " + data["editorial_as_of"] + "."
+
 def main():
     names, counts = compute()
     milestones, history = current_progress()
@@ -216,6 +277,7 @@ def main():
             ],
             "timeline": [{"date": d, "title": t, "text": x} for d, t, x in history],
             "counts": counts, "match_metrics": MATCH_METRICS}
+    refresh_progress(data)
     data["source_commit"] = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
     text = json.dumps(data, indent=2, ensure_ascii=False)
     self_check(text, names)

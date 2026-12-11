@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 109)": A7 path U2, starting with the dependency classification of its closure.
+the active work is section 1 "NEXT (session 110)": A7 path U2, R3 for the player's answer, then the U2a criteria.
 
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
@@ -20,6 +20,27 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 ```
 
 ## 1. Current state
+
+- **Session 109 (2026-12-11): U2 plan and reads R0-R3 (no code; master df8e613 + this handoff; baseline C27d unchanged).**
+  Plan `docs/a7-path-u2-plan-2026-12-11.md` (dependency classification; user-approved with clarifications: status semantics first,
+  one authoritative contract / round store with agent lists referencing station ids, explicit deterministic handling of unsupported
+  r == 1 / counter outcomes (take the draw, freeze the negotiation, report; no re-draw, no message), persistence with each new state
+  component from U2a, renewal-code reuse only after an argument check with separate attribution and port rows, FINDINGS and seeds
+  before code, probe 100 first, VM only when needed). FINDINGS "2026-12-11 session 109"; notes `private-reference/t7/a7/notes.md`
+  "Session 109"; tools `classify_u2.py` (u2/classify.tsv, u2/leaves.tsv), caches `ida/s109/win`.
+  Done: R0 status 3 = the CPU's positive answer (asm + probe 100; "3 = refused" and session 101's swapped r-mapping corrected;
+  `ComAgent_AnswerAgreesNibble3`); R1 answers come on the round deadline B (OnRoundKind1 compares +0x10); R2 one agent component,
+  stage = contract kind; R3 the club's probability for path U read in full (t1 sub_140F7EB40 and helpers, t2, buy-out term with the
+  asm-recovered second argument, resell term, constants: dword_1427F8430 = {70,60,50,40,30} by `renewal_setting`, dword_1434C67D0
+  = 160 read-only in practice), path I branch split off (8 functions), AnswerGuard's transfer branch (decompile).
+  **Scope correction:** each user transfer offer has a second negotiation (PlayerContract) answered by the player's probability
+  sub_140F7E040 (transfer variant, ~53 functions / ~2,700 lines, outside the session-107 closure); U2a covers both.
+  **NEXT (session 110):** finish R3 for the player's answer (sub_140F7E320, sub_140F7C030, sub_140F7C8C0, sub_140F7BCF0,
+  sub_140F7EE50 asm, sub_141538E10 ~300 lines, the .rdata tables 0x1427F88F0..0x1427F8940), AnswerGuard's PlayerContract tracker
+  branch and Offer_Check's user-buyer branch; asm checks of the float terms; PS4 twins where clearer; seeds + FINDINGS; then write
+  the U2a criteria (tests listed by the user: deadline-day processing, immediate answers, several offers, queue order, eligibility
+  failures, probability boundaries, exact RNG consumption, unsupported outcomes, save / resume around the deadline) and code on a branch.
+  Check probe 100 against the port: Davies, 0xB6, 0x1BAD, 0x1BA7 answers (record dumps in `private-reference/probe100/out`).
 
 - **C27d promoted (2026-12-11, user approval; end of session 108):** master dac86a9 (code at e7fc32a: U1, Option A, probe 100 fixes, `-ffp-contract=off`);
   references c27d / c27doff = s108c / s108coff; gates.sh default c27d; post-merge gates s108pm / s108pmoff all SAME, ctest 141 / 141,

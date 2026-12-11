@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9; sessions 109-110, 2026-12-11: U2 plan, status 3 corrected, club and player acceptance chances read, 12 PS4 twins, cross-platform policy made mandatory, CLAUDE.md tracked again, no code change, master 35861e4). session 111, 2026-12-11: U2a reads, criteria and implementation on branch a7-path-u2a (885f9b7; gated, not merged), no code on master (9bf69ac)); session 112, 2026-12-11: U2a merge corrections, gates all SAME, merged without promotion (master 08abc37). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9; sessions 109-110, 2026-12-11: U2 plan, status 3 corrected, club and player acceptance chances read, 12 PS4 twins, cross-platform policy made mandatory, CLAUDE.md tracked again, no code change, master 35861e4). session 111, 2026-12-11: U2a reads, criteria and implementation on branch a7-path-u2a (885f9b7; gated, not merged), no code on master (9bf69ac)); session 112, 2026-12-11: U2a merge corrections, gates all SAME, merged without promotion (master 08abc37); session 113, 2026-12-11: U2c read and implemented (first-round counter-offer), gates all SAME, merged without promotion. This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 113)": U2c (counter-offer generation), criteria first, from the brief there.
+the active work is section 1 "NEXT (session 114)": U2d (the user's reply to a counter-offer, then later rounds), criteria first, from the brief there.
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -34,15 +34,38 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 113): U2c, counter-offer generation (approved 2026-12-11).** Start from master 08abc37 (U2a merged). Criteria doc
-  first (acceptance before code), on a new branch. The brief is item 5 of the session-112 block below; no completed research is repeated.
-  Baseline C27d / c27doff unchanged; T7 off; save v21.
-  User directives (2026-12-11, session 112 accepted and closed): priorities are exact counter-offer generation, the previous-contract
-  dependencies (sub_140EE2A00 / 0x140EE3B40), later negotiation rounds and RNG consumption (full draw order of sub_140F31280 and
-  sub_140F31BD0). Use the Windows and PS4 executables proactively (map PS4 twins early). Reuse the existing negotiation architecture
-  and authoritative state (no parallel implementation). Keep T7 disabled; C27d / c27doff stay the regression references. Update
-  `docs/public-progress.json` in the integration commit. Proceed without routine approval requests; stop only for material
-  architectural decisions, contradictory evidence, unexplained regressions or baseline promotion.
+- **NEXT (session 114): U2d, the user's reply to a CPU counter-offer, then later rounds.** Start from master (U2c merged). Criteria
+  doc first, on a new branch. Baseline C27d / c27doff unchanged; T7 off; save v21 (U2c added no state).
+  Brief (no completed research repeated; reads in FINDINGS "session 113" and notes "Session 113"):
+  - Today a counter is posted (round {counter, kind 2, today, RoundDeadline}, counter registered with status 1, offer left at 1) and
+    then nothing answers it: the tracker's ordinary expiry closes the slot after date B. Read the user's side: accepting a counter
+    (UserClub_AnswerNegotiation 0x140EF4550, status 3 writer) and what the CPU agent does with a status-3 contract on a kind-2 round
+    (ComAgent_OnRoundKind1 sends only kind-1 rounds; ComAgent_EvaluateNegotiation for status 3), up to path E execution.
+  - A new user offer in the same negotiation (round kind 1, second round): the producer (UI path) is unread; the answer then needs the
+    previous contract (read in session 113: Negotiation_RoundContractBack(neg, 4, 1)), AcceptChance with prev (accept_chance
+    `option_term` and the player base assume no prev: sub_140F7E590 gives 100 for a prev with another id), and the counter's prev caps
+    (read). many = rounds > 2 and the rounds-index refusal (> 3) are already ported.
+  - Not covered and unreachable today: answer kind 2 (the score 0x140F7F0F0, PS4 0x12E9E10), the bonus-kind choice in the player
+    counter (shortcut: U1 drafts hold all four options), exchange players.
+  - Windows authority; map PS4 twins early (0x1219700 family already mapped). VM capture only if static reading cannot settle it.
+  User directives of 2026-12-11 still apply: exact behaviour from the executable, reuse the negotiation architecture, T7 off,
+  C27d / c27doff the regression references, `docs/public-progress.json` in the integration commit, stop only for material decisions,
+  contradictory evidence, unexplained regressions or baseline promotion.
+
+- **Session 113 (2026-12-11): U2c read and implemented (Track B reads, Track C code; merged without promotion).** Branch
+  `a7-path-u2c` 3a4271f merged into master. Reads (Windows asm authoritative: Hex-Rays drops every float argument of the two drawing
+  calls): ComAgent_BuildCounterOffer 0x140F289E0 (draw ranges by class / k / chance / hit / many), ComAgent_CounterDrawTeamFee
+  0x140F31BD0 and ComAgent_CounterDrawPlayerWage 0x140F31280 (one draw each, single precision: (1.05, 1.15) is Below(11) + 104),
+  the copy (ContractStatus_CopyFrom), the previous-contract rules (read, not run), PostNegotiationToStation(1) and the station
+  registration. Port: `ml/user_answer` counter_factors / counter_scale / build_counter, `post` registers the counter with status 1 and
+  appends its round; the counter is no longer a boundary; shared `ml/x86_convert.h` (cvtt) replaces three local copies. Test
+  `user_answer` extended (factor tables, draw bounds, probe 100 values reachable: Davies 368,932 = draw 5 of 11, 0xB6 115,114 = cap;
+  counter scenario with save / reload); the U2a counter-boundary expectations were replaced (intended). Criteria
+  `docs/a7-path-u2c-criteria-2026-12-11.md`; seeds a7s113 (+ skip, ports a7u2c, 4 PS4 rows); rebuild_names 1,700 cited / 0 gaps.
+  Gates s113u2c / s113u2coff (c27d / c27doff): all SAME, ctest 142 / 142, 0 skipped. Public progress updated in the merge commit.
+  **Cross-platform coverage (session 113):** Windows first (asm needed at the call sites); PS4 twin 0x1219700 read (every range pair
+  identical, `many` explicit as the 7th argument); 0x121C1A0 / 0x121C440 / 0x12E9E10 mapped by call position, bodies not read (the
+  Windows asm of both drawing functions is short and unambiguous). No difference found.
 
 - **Session 112 (2026-12-11): U2a merge corrections and integration (Track C; no static reading, no PS4 mapping).** Branch commit
   3f14fa3: path E integration scenario as a controlled fixture without skip (club and player p = 100, draw 99; statuses 3, appended
@@ -419,9 +442,9 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 113 on; updated 2026-12-11 at the end of session 112).** A7 user lifecycle, approved roadmap:
-1. Path U, U2c: counter-offer generation (section 1 "NEXT (session 113)", brief and user directives there). Then the U2 boundaries
-   it lifts (later rounds, the previous contract) under the same criteria.
+**Current order (session 114 on; updated 2026-12-11 at the end of session 113).** A7 user lifecycle, approved roadmap:
+1. Path U, U2d: the user's reply to a counter-offer, then later rounds and the previous contract (section 1 "NEXT (session 114)",
+   brief there). U2c (first-round counter generation) done in session 113.
 2. Path L (loans), then path I (offers for the user's players; the eight seller-is-user functions deferred from U2a).
 3. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
 4. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
@@ -658,7 +681,13 @@ continued by the order above.
   departures and free-pool counts); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
   IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
   47 switch only; placement draws are the game's rule, not verified generator state.
-- U2a (merged 2026-12-11, session 112; behavioural, static, probable; no runtime replay of the draws): counter-offers (U2c) and
+- U2c (merged 2026-12-11, session 113; behavioural, static, probable; draws not captured, probe 100 outcome compatibility only): the
+  counter is posted and registered, but nothing answers it yet (U2d): the slot expires after date B. Not ported: the player counter's
+  bonus-kind choice (shortcut: every port PlayerContract holds all four options), answer kind 2 (unread score), the previous-contract
+  caps (read; no second round is produced). ContractStation_Step's kind-2-round side effects are unread; the payload copy is taken as
+  full (probable).
+- U2a (merged 2026-12-11, session 112; behavioural, static, probable; no runtime replay of the draws): counter-offers are generated
+  since U2c (session 113);
   negotiations with an earlier round fail closed and set `first_unsupported` (RNG and negotiation state not the game's from there);
   under Option A the tracker's ordinary expiry still closes such slots after date B, beyond the equivalence boundary. Provisional:
   the daily send's position among run_day blocks 5..8, the league-class rank (+4 = position + 1), the posted round date, the sale
@@ -698,8 +727,9 @@ continued by the order above.
   generators), save-format migration (older versions are refused today).
 - In-process career load vs load after restart: only the restart case is modelled; both need verification.
 - Idle-user audit invariants (roster below 11/18, owner field) must be resolved; unsupported D2b gates assessed.
-- A7 full user lifecycle (T7 criterion A7): counter-offers and later rounds (U2c), loans (path L), offers for the user's players
-  (path I); until then those negotiations fail closed and set `first_unsupported`.
+- A7 full user lifecycle (T7 criterion A7): replies to counter-offers and later rounds (U2d; first-round counters generated since U2c),
+  loans (path L), offers for the user's players (path I); until then later rounds fail closed and set `first_unsupported`, and a
+  posted counter is left to the tracker's expiry.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.
@@ -709,7 +739,7 @@ continued by the order above.
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
-- Save v21 (U2a, on master since 08abc37, session 112; no baseline promotion): UserDeals::agent_lists and first_unsupported; state component
+- Save v21 (U2a, on master since 08abc37, session 112; no baseline promotion; U2c in session 113 added no state): UserDeals::agent_lists and first_unsupported; state component
   `user_agent_lists` (hashed only once set). v20 (U1, C27d): offer table and contract terms. Older versions are refused (strict check).
 - Save v17 (C27, on master since a2ddbf5, confirmed at promotion): renewal state (tracker entry states, contract end / wage /
   options, setting byte +0x1789486, gate fields); v16 and older refused.
@@ -722,7 +752,9 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
-- 2026-12-11: session 112 accepted and closed; U2c directives (section 1 "NEXT (session 113)"). U2a merged without promotion; C27d /
+- 2026-12-11 (session 113): U2c done under the session-112 directives (exact counter generation, previous-contract dependencies,
+  later rounds and RNG consumption as priorities; proceed without routine approval; merge without promotion when all gates are SAME).
+- 2026-12-11: session 112 accepted and closed; U2c directives (now section 1 "NEXT (session 114)" carries them on). U2a merged without promotion; C27d /
   c27doff stay the references; T7 off. Option A for unsupported answer boundaries (no suspended flag, ordinary tracker expiry kept,
   effects beyond the equivalence boundary documented). Path E integration test without a silent skip. CLAUDE.md "Public progress
   records": update `docs/public-progress.json` in each integration commit (plain approved wording; generated output never edited).
@@ -760,6 +792,11 @@ continued by the order above.
 
 ## 7. VM, repo, worktrees
 
+- Session 113: branch `a7-path-u2c` (3a4271f, pushed, kept on the remote) merged into master at a9171ae (origin/master had gained the
+  dashboard PR merge dd79637 first; its restructured `docs/public-progress.json` got the U2c wording in the merge commit). Main tree on
+  master, clean apart from untracked third-party folders. No VM work; no probe staged. Private backup pushed to Gitea (101a0db).
+  Note: the post-commit hook pushes before a manual push, which then reports a false "cannot lock ref"; verify with ls-remote.
+
 - Session 112: `a7-path-u2a` (3f14fa3) merged into master at 08abc37 (branch kept on the remote); master 42eb77d after the handoff
   commits, pushed and verified with ls-remote. Main tree on master, clean apart from untracked third-party folders. No VM work; no
   probe staged; VM state as after session 108. Private backup pushed to Gitea (915f70d).
@@ -791,7 +828,12 @@ continued by the order above.
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 112 on master)
+## 8. Last clean verification (session 113 on master)
+
+- 2026-12-11 session 113: pre-merge gates s113u2c / s113u2coff on branch a7-path-u2c 3a4271f and post-merge gates s113pm / s113pmoff
+  on master a9171ae, all vs c27d / c27doff (`logs/gates_s113*.log`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE
+  all SAME; ctest 142/142, 0 skipped in each run. check_names 1,700 cited / 0 gaps after rebuild_names.sh (rerun after the merge).
+  Focused: `user_answer` ok (0 failures) with PES_DATA / PES_PRIVATE set.
 
 - 2026-12-11 session 112: pre-merge gates s112u2a / s112u2aoff on branch a7-path-u2a 3f14fa3 and post-merge gates s112pm /
   s112pmoff on master 08abc37, all vs c27d / c27doff (`logs/gates_s112*.log`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG,

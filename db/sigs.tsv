@@ -384,7 +384,7 @@ function	ComAgent_SaleProbability	0x140f2c110	0x140f2c110	44 89 4C 24 20 44 89 4
 function	ComAgent_AnswerFromChance	0x140f2c2c0	0x140f2c2c0	45 85 C0 74 ?? 41 83 E8 01 74 ?? 41 83 F8 01 74 ?? B8 03 00 00 00
 function	PlayerContract_GetWage	0x140f2c340	0x140f2c340	48 8B 81 D8 00 00 00 48 85 C0 75 ?? 48 8B 81 E0 00 00 00 48 85 C0 75 ?? 48 8B 81 D0 00 00 00 8B 40 0C
 function	MLMode_PendingEvents_Find	0x140f2c370	0x140f2c370	48 89 54 24 10 53 48 83 EC 20 48 8B DA
-function	ComAgent_AnswerRefusesNibble3	0x140f2c3b0	0x140f2c3b0	40 55 53 57 48 8B EC 48 83 EC 40 48 C7 45 F8 FE FF FF FF 48 8B D9 E8 ?? ?? ?? ?? 84 C0
+function	ComAgent_AnswerAgreesNibble3	0x140f2c3b0	0x140f2c3b0	40 55 53 57 48 8B EC 48 83 EC 40 48 C7 45 F8 FE FF FF FF 48 8B D9 E8 ?? ?? ?? ?? 84 C0
 function	ComAgent_Offer_Check	0x140f2c750	0x140f2c750	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 E8 FE FF FF 48 81 EC F0 01 00 00 48 C7 45 90 FE FF FF FF
 function	ComAgent_Offer_SquadBlocked	0x140f2cfa0	0x140f2cfa0	48 8B C4 44 89 48 20 4C 89 40 18 89 50 10
 function	ComAgent_Offer_FeeRefused	0x140f2d1d0	0x140f2d1d0	40 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 50 48 C7 44 24 40 FE FF FF FF 48 89 9C 24 90 00 00 00
@@ -1410,6 +1410,8 @@ site	ComAgent_RenewContracts@Below3	0x140f28759	0x140f28759	44 8D 48 03 8B 4D 50
 site	ComAgent_PlanTransfer@AfterOfferCheck	0x140f29c87	0x140f29c87	0F B6 D8 48 8D 4C 24 70 E8 ?? ?? ?? ?? 84 DB 0F 85 ?? ?? ?? ?? 40 84 FF
 site	ComAgent_BuildContractOffer@OfferValue_1	0x140f2a215	0x140f2a215	E8 ?? ?? ?? ?? 48 8B 8F E0 00 00 00 89 41 10 C7 45 C8 00 00 00 00
 site	ComAgent_BuildContractOffer@OfferValue_2	0x140f2a24c	0x140f2a24c	E8 ?? ?? ?? ?? 48 8B 8F E0 00 00 00 89 41 10 48 8D 4D D0
+site	ComAgent_AnswerOffer@R2Return2	0x140f2e9b7	0x140f2e9b7	83 F8 02 0F 84 ?? ?? ?? ?? 48 8D 45 A7
+site	ComAgent_AnswerOffer@Return3	0x140f2eaad	0x140f2eaad	BB 03 00 00 00 48 8D 4D D7 E8 ?? ?? ?? ??
 site	MLSetup_Scouting_BuildSquadMix@region	0x140f321a9	0x140f321a9	66 45 89 04 24 6B C2 64 33 D2 F7 F6
 site	MLSetup_Scouting_BuildSquadMix@age_share	0x140f323af	0x140f323af	41 88 85 57 06 00 00 48 8B 7D C7 48 8B 77 08
 site	MLSetup_Scouting_MarkListedPlayers@set_bit17	0x140f325a4	0x140f325a4	81 88 48 01 00 00 00 00 02 00 F6 C1 50
@@ -1420,6 +1422,7 @@ site	Random_ShuffleMsvc@Next	0x140f621e5	0x140f621e5	8B C0 48 3B C6 77 ?? 49 8D 
 site	PlayerEvent_Roll@Below10000	0x140f62852	0x140f62852	F3 0F 10 44 24 34 F3 0F 59 C6 F3 0F 2C C8
 site	PlayerEvent_Roll@Param	0x140f628d3	0x140f628d3	02 C3 48 8D 4C 24 28 88 46 1D E8 ?? ?? ?? ??
 site	PlayerEvent_Other@Below10000	0x140f62b15	0x140f62b15	3B C3 7D ?? 48 8B D7 48 8B CE E8 ?? ?? ?? ??
+site	ComAgent_OnRoundKind1@DeadlineCompare	0x140f95f37	0x140f95f37	44 8B 45 C0 66 44 3B 00 75 ?? 41 8B C8
 site	PlayerSearch_SampleCandidates@AfterBuildPool	0x140f9866f	0x140f9866f	4C 8B 74 24 48 48 8B 4C 24 50 4C 3B F1
 site	PlayerSearch_SampleCandidates@BelowPoolSize	0x140f9877a	0x140f9877a	89 03 48 8D 5B 04 49 FF C7 4D 3B FC
 site	PlayerSearch_CoinFlipFilter@Below100_0x3800	0x140f9893b	0x140f9893b	83 F8 32 7D ?? 8B 43 0C 39 87 98 06 00 00

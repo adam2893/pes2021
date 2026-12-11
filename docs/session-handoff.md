@@ -14,10 +14,18 @@ Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is th
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
 the active work is section 1 "NEXT (session 110)": A7 path U2, R3 for the player's answer, then the U2a criteria.
 
+Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
+
 Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
+
+## 0. Report template for static research sessions (guide v5 18.4, 18.13)
+
+Each session bullet below that includes static research ends with one compact **Cross-platform coverage** line:
+Windows functions / groups read; PS4 mappings attempted (method), succeeded, failed; PS4 functions read; useful findings or
+differences; reason for any Windows-only analysis. Acceptance criteria for a new mechanism name the static sources and verification.
 
 ## 1. Current state
 
@@ -41,6 +49,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
   the U2a criteria (tests listed by the user: deadline-day processing, immediate answers, several offers, queue order, eligibility
   failures, probability boundaries, exact RNG consumption, unsupported outcomes, save / resume around the deadline) and code on a branch.
   Check probe 100 against the port: Davies, 0xB6, 0x1BAD, 0x1BA7 answers (record dumps in `private-reference/probe100/out`).
+  **Cross-platform coverage (session 109):** Windows only: AnswerOffer, OnRoundKind1 / OnMessage_Deal / HandleMessage, the club's
+  probability tree (sub_140F7E800 and helpers), AnswerGuard, the top of the player's probability. PS4 mappings attempted: none. Reason:
+  none adequate; the asm settled the dropped argument and the status mapping, but the large unread player's-answer tree and the float
+  terms should have been mapped to PS4 early (policy tightened 2026-12-11). Session 110 starts by mapping them.
 
 - **C27d promoted (2026-12-11, user approval; end of session 108):** master dac86a9 (code at e7fc32a: U1, Option A, probe 100 fixes, `-ffp-contract=off`);
   references c27d / c27doff = s108c / s108coff; gates.sh default c27d; post-merge gates s108pm / s108pmoff all SAME, ctest 141 / 141,

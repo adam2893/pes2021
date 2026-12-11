@@ -16,7 +16,7 @@ Status words used in this guide: **done** (evidence cited in a named document), 
 ### What changed from v4
 
 1. **Decompiler policy.** IDA Pro 9.5 (Hex-Rays, native import) is the default interactive reader; corrected Ghidra stays for automation and independent second readings; a corroboration rule applies (7.6).
-2. **PS4 research source** with its own rules (8.1).
+2. **Two active static research targets:** the pinned Windows exe and the PS4 eboot, chosen per question (18.13); PS4 evidence rules in 8.1.
 3. **Versions and reference provenance** are explicit: pinned 1.01.00 exe; the 1.07.02 update exe and the PS4 eboot are other versions (5, 5.1).
 4. **Protector rule restated** with the relocated-ordinary-body allowlist (2, 6); the old address-based restriction is gone.
 5. **Verification method and baseline promotion** are specified (18.6, 18.7). Fidelity terms are standardised (10.4).
@@ -66,7 +66,7 @@ Success is **incremental on macOS**: the native host gains functionality at each
 | Decompile the PC exe's gameplay code (`.trace` plus allowlisted relocated bodies) | **Primary analysis.** IDA default, Ghidra second (7.6). |
 | Hook-and-replace in the PC exe (Track B) | **The oracle** for each subsystem written in portable C++. |
 | **Portable engine host that loads the owner's data (Track C)** | **The route to every platform.** |
-| Decompile the PS4 eboot | **Cross-check source** under its own rules (8.1). |
+| Decompile the PS4 eboot | **Active static research target** alongside the PC exe, chosen per question (18.13), under its own evidence rules (8.1). |
 | PES 2020, PES 2015 builds | Oracles for constants and RTTI names. Not available on this machine now. |
 | FL_2026.exe (Football Life 2026) | A related build with a large existing map. Not available now; milestone 3 is blocked on it. |
 | SP Football Life 2027 **database** (FL27) | A modded-database compatibility fixture (11, 18.9), not an address source and not a fidelity reference. |
@@ -209,8 +209,8 @@ Every game address cited in `FINDINGS.md` gets a seed row or a skip reason in th
 - PS4 findings go to `db/seeds/ps4/*.tsv` with **three separate confidences**: PS4 identity, Windows equivalence, behavioural equivalence. No PS4 address appears in the Windows seeds; Windows names are never applied to the PS4 database.
 - **PS4-derived logic enters `src/game/` only after a Windows reading or an original-game capture corroborates it.** PS4 reading alone stays `guess`.
 - The native PS4 IDA database was built with a third-party loader (GPL-3.0, installed only in an isolated `IDAUSR`, not copied into this repo). An independent parse of the eboot's dynamic tables found no Itanium RTTI (no typeinfo vtable, `_ZTI` symbol or typeinfo name string, no `__cxa_throw` or `__dynamic_cast` import); `docs/ida-ghidra-assessment.md` reads this as absence rather than stripping, but the finding is scoped to that parse, so class names are not expected from the PS4 build.
-- PS4 may become the preferred static research source for individual ME subsystems if a future feasibility assessment supports it; Windows remains the authoritative behavioural reference unless the owner approves otherwise.
-- PS4 uses: a second reading where a Windows body is ineligible (the allowlist), format comparisons, readable twins of rules that need confirming. It does not authorise bypassing the allowlist; a PS4 twin of an ineligible Windows body is still only a lead.
+- PS4 may be the preferred static research source for match-engine (ME) subsystems; assess this per subsystem when ME reconstruction starts (18.13 step 7). Windows remains the authoritative behavioural reference unless the owner approves otherwise.
+- PS4 is used as 18.13 describes (primary or second static source, chosen per question), including a readable twin where a Windows body is ineligible (the allowlist). It does not authorise bypassing the allowlist; a PS4 twin of an ineligible Windows body is still only a lead.
 
 ## 9. Track B, part 3: hooks, oracle and VM captures
 
@@ -438,7 +438,7 @@ Order (user definitions, `docs/ml-constructor-plan-2026-11-20.md` section 38; S1
 C++20 and CMake canonical; SDL3 for presentation, input, device. The rules of 10.2 apply. Original-game hooks and adapters live under `src/hooks/`. The Windows VM is used only when the original executable must be inspected, run or hooked. Reassess licences and provenance before any public release.
 
 ### 18.4 Reporting and stopping rules
-For every change report: milestone and track, implementation scope, clean Mac build, regression tests, **separate** original-game evidence, remaining unknowns, commit, next smallest falsifiable check. Do not equate ctest with game fidelity. Do not weaken thresholds or regenerate baselines to mask failures. Stop and diagnose regressions before advancing. Stop for blockers, required VM interaction, significant regressions and baseline-approval decisions; otherwise continue through the approved roadmap without routine approval requests (autonomous execution). After gates A and D, prioritise an actual usable Mac experience over unbounded reverse engineering.
+For every change report: milestone and track, implementation scope, clean Mac build, regression tests, **separate** original-game evidence, remaining unknowns, commit, next smallest falsifiable check; for static research, the cross-platform coverage note (18.13). Do not equate ctest with game fidelity. Do not weaken thresholds or regenerate baselines to mask failures. Stop and diagnose regressions before advancing. Stop for blockers, required VM interaction, significant regressions and baseline-approval decisions; otherwise continue through the approved roadmap without routine approval requests (autonomous execution). After gates A and D, prioritise an actual usable Mac experience over unbounded reverse engineering.
 
 ### 18.5 Fidelity policy (decision 2026-12-01)
 Goal: an independent, portable engine in the OpenMW / OpenRCT2 / OpenTTD mould that keeps PES 2021's identity and modding ecosystem. Four dimensions:
@@ -567,18 +567,38 @@ must be implemented and adequately verified before S1b closure; unresolved excep
 - **Architectural requirement:** distinguish original career settings, internal development switches (scout_day, user_renewals,
   agent_transfers and the other MlOptions flags) and presentation preferences. No configuration refactor during the A7 work.
 
-### 18.13 Cross-platform research policy (user decision 2026-12-10; ongoing)
-The decrypted PS4 EBOOT and its native IDA database (`private-reference/ps4/ida-native/eboot.i64`) are a first-class research source for
-the rest of the reconstruction, not only a fallback when Windows analysis fails. Where equivalent functions can be identified, use both
-binaries to corroborate behaviour, control flow, constants and tables; resolve ambiguous decompilation and incomplete function recovery;
-study Denuvo-protected or obfuscated Windows functions; find clearer implementations of complex mechanisms; improve cross-platform
-mapping and naming coverage; and identify meaningful platform- or version-specific differences. Choose the binary that gives the
-clearest evidence for each question. Use IDA and Ghidra where each adds evidence; no redundant analysis of trivial functions, and no
-reopening of completed investigations only for PS4 corroboration.
-Unchanged: the pinned Windows exe (1.01.00) is the behavioural authority for Master League and the target of runtime verification; PS4
-equivalence is never assumed from structural similarity; platform identities, addresses, versions and confidences stay separate (PS4
-seeds in `db/seeds/ps4/` with the three confidences; PS4-derived logic enters `src/game/` only after a Windows reading or a capture
-corroborates it).
+### 18.13 Cross-platform research policy (user decisions 2026-12-10 and 2026-12-11; ongoing)
+The pinned Windows exe and the decrypted PS4 eboot (native IDA database `private-reference/ps4/ida-native/eboot.i64`) are both active
+static research targets. Windows is the behavioural authority for Master League and the target of runtime verification; it is not
+automatically the preferred static source. PS4 is not a fallback reserved for Windows failures.
+
+Procedure for every substantive static investigation (a mechanism, a function group, or one consequential ambiguous function):
+1. **Select the source.** Before reading, note which binary should give the clearer evidence and why. PS4 is the natural first choice
+   when the Windows body is protected or ineligible (allowlist, section 2), Hex-Rays drops arguments or mangles varargs, floating-point
+   or SIMD code is hard to read, or the mechanism is large and unread. Windows is the natural first choice when names, seeds, sigs or
+   runtime captures already anchor it. Either binary may be the primary static source when this is justified.
+2. **Map early.** At the start of the investigation, map the root functions of the closure to PS4 (shared callees, distinctive
+   constants and tables, strings, call-graph shape, sigs; tools `ida_query.py --platform ps4`, immediate scans). Record each attempt,
+   successful or not, with its method. Mapped pairs start as `guess` Windows equivalence until checked (8.1).
+3. **Read the clearer body; check the other.** Read the primary source in full. Use the other binary to settle ambiguity: dropped
+   arguments, operation order, float or double precision, constants, tables and branch boundaries. Do not re-read trivial functions
+   in both binaries.
+4. **Corroborate consequential findings.** A reading that supports a `probable` or `confirmed` claim, a fidelity class or ported
+   logic is corroborated by the assembly, the other binary, the other decompiler or runtime evidence (7.6). PS4-derived logic enters
+   `src/game/` only after a Windows reading or an original-game capture corroborates it (8.1); Master League behaviour is verified
+   against the pinned Windows exe.
+5. **Record differences.** Platform- or version-specific differences (layout offsets, inlining, constants, branches) go into
+   FINDINGS with both addresses; structural similarity never establishes behavioural equivalence.
+6. **Keep identities apart.** PS4 addresses (platform, image base, RVA) and the three confidences (PS4 identity, Windows equivalence,
+   behavioural equivalence) go to `db/seeds/ps4/`; no PS4 address in Windows seeds; Windows names are never applied to the PS4
+   database. IDA / Ghidra roles (7.6) and `db/` as the authoritative names database are unchanged.
+7. **Match engine.** When ME reconstruction starts, assess per subsystem whether PS4 should be the preferred static source (8.1).
+
+Reporting: every static research report, session handoff and FINDINGS entry for a substantive investigation carries a short
+cross-platform coverage note (Windows functions or groups read; PS4 mappings attempted, succeeded, failed; PS4 functions read; useful
+findings or differences; reason for Windows-only analysis where it applies). Acceptance criteria for a new substantive mechanism name
+the intended static sources (Windows, PS4, both) and the verification approach. No quotas, no redundant analysis of trivial functions,
+and no reopening of completed investigations only for PS4 corroboration.
 
 ### 18.14 Numerical fidelity policy (session 108, 2026-12-10; user-approved experiment, adoption pending review)
 Evidence: probe 100 (record 0x1BAD's offer value 6,211 / cap 7,905 in the game, 6,155 / 7,849 in a port build that fused

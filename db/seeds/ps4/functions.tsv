@@ -18,3 +18,15 @@
 0x1b477d0	Finance_Player_OfferValue	probable	0x141566bb0	probable	probable	session 107 IDA read: float throughout, multiplier terms (B + C) + A, clamp 1..2, as the Windows asm
 0x1b47630	Finance_Player_OfferValueBonus	probable	0x141566d30	probable	probable	session 107 IDA read: meter entry byte +8 when found, else the meter value; resolved the Windows Hex-Rays branch (Windows asm agrees)
 0x1271860	UserClub_BuildOfferDraft	guess	0x140efedb0	probable	none	session 107: calls the fee, buy-out and OfferValue twins (callees only; body not compared)
+0x12ee430	ComAgent_FeeTerm	probable	0x140f7d8a0	probable	probable	session 110 IDA read: 10000 when 0 < cap <= fee; < 300 days loan flag; float (sign * ((total / ref) - 1)) * 100; same as the Windows decompile (operand order commutes)
+0x12eadc0	ComAgent_FeeTerm_Wrap	probable	0x140f7d640	probable	guess	session 110: calls 0x12EE430 with the contract fields
+0x12eb050	ComAgent_BuyOutOrLoanTerm	probable	0x140f7cd30	probable	guess	session 110: calls the buy-out twin 0x12F0050 with the < 300 flag; float (v / w - 1) * 100
+0x12e99f0	ComAgent_ClubAcceptChance	probable	0x140f7e800	probable	guess	session 110: calls the t1 wrapper, t2 wrapper, buy-out and resell twins
+0x12ea380	ComAgent_ClubAcceptBase_Wrap	probable	0x140f7e9f0	probable	guess	session 110: wrapper of 0x12EA4F0; callers 0x12E99F0 and 0x12AA720
+0x12ea4f0	ComAgent_ClubAcceptBase	guess	0x140f7eb40	guess	none	session 110: callee of the t1 wrapper (body not compared yet)
+0x12eb410	ComAgent_ResellTerm	guess	0x140f7d190	probable	none	session 110: only caller the club answer twin (body not compared yet)
+0x12e9780	ComAgent_AcceptChance	probable	0x140f7de50	probable	guess	session 110: calls the club 0x12E99F0 and player 0x12E9BE0 answers
+0x12e9be0	ComAgent_PlayerAcceptChance	probable	0x140f7e040	probable	probable	session 110: identical term order and clamp to the Windows decompile
+0x12ec2e0	ComAgent_PlayerWageBonusTerm	probable	0x140f7c450	probable	probable	session 110: option kinds 0..3 explicit (resolves the Windows dropped argument); K1 and K2b share one table (Windows: two byte-identical tables)
+0x1b806d0	ComAgent_PlayerSquadTrait12Term	probable	0x141538e10	probable	probable	session 110: squad members with phase trait 12: same registered position -5, else +20; Windows asm agrees at 0x1415390E0 / 0x141539333
+0x12ec570	ComAgent_PlayerContractYearsTerm	probable	0x140f7c030	guess	none	session 110 PS4 read: whole years to the end; outside [lo, hi] -> -100000; else trunc(float(int((v - mid) * m)) * factor[cat])

@@ -6798,3 +6798,33 @@ classification script and tables in `private-reference/t7/a7/`, notes "Session 1
   offers' contracts were unregistered (ids reused) and new TeamContracts for the same players appear with status 5; consistent with
   executed loans whose contracts were re-registered as in force, but no move of those records was logged (the probe logged
   AddToTeam only): open.
+
+## 2026-12-11 session 110: U2a reads, club and player acceptance chances, PS4 twins (Track B)
+
+Static reads for the CPU club's and the player's answers to a user offer (A7 path U2a). Notes `private-reference/t7/a7/notes.md`
+"Session 109" / "Session 110"; caches `ida/s109/win`, `ida/s109/ps4`. No code change.
+
+- **Club's chance `ComAgent_ClubAcceptChance` 0x140F7E800 (decompile + asm, probable):** clamp 0..100 of `ComAgent_ClubAcceptBase`
+  0x140F7EB40 (100 at once when the buyer is not the user club, so the detailed terms only vary for user offers; else a base from
+  table `ComAgent_ClubBaseBySetting` 0x1427F8430 = {70, 60, 50, 40, 30} by the career setting byte, plus club-plan, age, phase,
+  calendar, scouted, league and related-club terms), `ComAgent_FeeTerm` 0x140F7D8A0 (10000, i.e. chance 100, when the fee reaches the
+  seller's cap; else the relative fee difference against `UserOffer_TransferFee`), `ComAgent_BuyOutOrLoanTerm` 0x140F7CD30 and
+  `ComAgent_ResellTerm` 0x140F7D190. The argument Hex-Rays dropped at the buy-out call is "seller is the user club and the buyer is
+  not" (asm): path U takes the buy-out term, path I the loan term. An unchanged U1 draft gives a fee term of 0. The seller-is-user
+  branch of the fee term (PlayerEvent valuation, 8 functions) belongs to path I and stays unported.
+- **Player's chance `ComAgent_PlayerAcceptChance` 0x140F7E040 (both binaries):** clamp 0..100 of a base, `ComAgent_PlayerWageBonusTerm`
+  0x140F7C450, a contract-years term, four option terms, an option-set term and, for transfers, `ComAgent_PlayerSquadTrait12Term`
+  0x141538E10 (members of the manager's club squad with development-phase trait 12, other than the player: same registered position
+  -5, else +20). The wage/bonus term weights option kinds 0..3 with tables 0x1427F88F0 {0, 40, 30, 20, 10, 10, 5, 5} (by plan tier),
+  0x1427F8910 {25, 15, 10, 5}, 0x1427F8930 {10, 7, 5, 3} (kind 2, registered position < 9) / 0x1427F8920 {25, 15, 10, 5} (position >= 9)
+  and 0x1427F8940 {20, 10, 7, 5}; an unchanged draft (bonus values 0, drafted wage) gives 0. The contract-years term is -100000 (a
+  certain refusal) outside an age-dependent range of years and 0 for the drafted length (PS4 read; Windows body to compare).
+- `ComAgent_ScoutedFloor` 0x140F7E7A0 reads `ComAgent_RatingCeiling160` 0x1434C67D0: writable .data with initial value 160 and no
+  code writer among its xrefs; treated as 160 only after its initialisation and indirect writers are checked (open).
+- **Cross-platform coverage:** Windows read: the club chance tree, the player chance top level, W, 0x141538E10 (decisive asm points),
+  the tables. PS4 mapped (method: callers of the session-107 fee twin, then call-graph shape and constants; `db/seeds/ps4/functions.tsv`):
+  12 functions, all succeeded, among them AcceptChance 0x12E9780, club chance 0x12E99F0, player chance 0x12E9BE0, fee term 0x12EE430,
+  W 0x12EC2E0, trait-12 term 0x1B806D0. PS4 was the primary reading for 0x141538E10 (162 lines against ~300) and the contract-years
+  helpers, and it settled the option-kind arguments Hex-Rays dropped in W. Difference: PS4 shares one table for K1 / K2-late, which are
+  separate but byte-identical on Windows (no behavioural difference). Not mapped yet: AnswerOffer's twin (candidates 0x129C7E0,
+  0x1218810), the base and option terms (fetched, not read).

@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 110)": A7 path U2, R3 for the player's answer, then the U2a criteria.
+the active work is section 1 "NEXT (session 111)": A7 path U2a, remaining reads (PS4-first where clearer), the two-negotiation questions, then criteria and code.
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -28,6 +28,28 @@ Windows functions / groups read; PS4 mappings attempted (method), succeeded, fai
 differences; reason for any Windows-only analysis. Acceptance criteria for a new mechanism name the static sources and verification.
 
 ## 1. Current state
+
+- **Session 110 (2026-12-11): docs + U2a reads (no code; baseline C27d; T7 off).** Docs e4527e3: cross-platform static research
+  made mandatory (guide v5 18.13 procedure and reporting, 8.1 / table wording, handoff section 0; CLAUDE.md section added, local file:
+  CLAUDE.md is gitignored and backed up with the local extras). User approvals (2026-12-11): session-110 findings and the expanded U2a
+  scope (TeamContract and PlayerContract answers kept as separate mechanisms, never one combined chance); status return value vs
+  persisted status vs lifecycle kept distinct; counter fee construction stays in U2c unless U2a needs it; eight seller-is-user
+  functions deferred to path I with explicit unsupported handling; probe 100's Davies and 0xB6 player answers as regression fixtures.
+  Reads done: club chance tree complete for path U; player chance top level, W (tables, option kinds via PS4), trait-12 term, contract-
+  years helpers (PS4). FINDINGS "2026-12-11 session 110"; seeds a7s110.tsv, data/a7s109.tsv, ps4/functions.tsv (12 PS4 rows).
+  **Cross-platform coverage (session 110):** 12 PS4 twins mapped, all succeeded (AcceptChance, both chances, fee / buy-out / resell /
+  t1 terms, W, trait-12, contract-years); PS4 primary for 0x141538E10 and the contract-years helpers; settled W's dropped option-kind
+  arguments; difference: shared K1 / K2-late table on PS4 (byte-identical on Windows). Not mapped: AnswerOffer (candidates 0x129C7E0 /
+  0x1218810).
+  **NEXT (session 111), PS4-first where clearer:** read the base sub_140F7E320 (PS4 0x12EB810), option terms (0x12EC650 / 0x12EC920 and
+  Windows twins), the contract-years float table and Windows twin of 0x12EC570; AnswerGuard's PlayerContract branch; Offer_Check's
+  user-buyer branch; AnswerOffer's PS4 twin; asm checks of float order and boundaries; constant 160 (initial image, indirect writers).
+  Then answer the two-negotiation questions before criteria: creation and association (U1 commit), processing order (agent lists 0 / 1,
+  SendDueNegotiations order) and deadlines, separate RNG draws (one Below(100) per AnswerOffer call), coupling of eligibility /
+  probability, mixed outcomes (accept + refuse, accept + counter), retention of accepted terms across rounds, and the exact path E
+  conditions for execution. Then FINDINGS, seeds, U2a criteria (tests: deadline day, immediate answers, several offers, queue order,
+  eligibility failures, probability boundaries, exact RNG, unsupported outcomes, independent / mixed club and player answers, no
+  premature execution, save / resume around the deadline and between the two answers), then code on a branch.
 
 - **Session 109 (2026-12-11): U2 plan and reads R0-R3 (no code; master df8e613 + this handoff; baseline C27d unchanged).**
   Plan `docs/a7-path-u2-plan-2026-12-11.md` (dependency classification; user-approved with clarifications: status semantics first,

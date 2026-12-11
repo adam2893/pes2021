@@ -2,3 +2,11 @@
 0x140f95f37	site	ComAgent_OnRoundKind1@DeadlineCompare	probable	no	mov r8d, [var_40] after Date_Today: var_40 = the Negotiation_LastRound copy + 0x10 = the round deadline B; equal to today -> SendNegotiation now, else queued (probe 100 agrees)
 0x140f2eaad	site	ComAgent_AnswerOffer@Return3	probable	no	mov ebx, 3: reached from ComAgent_AnswerGuard nonzero and from r == 0 after AnswerFromChance / 0x140F27A90 (answered yes)
 0x140f2e9b7	site	ComAgent_AnswerOffer@R2Return2	probable	no	cmp eax, 2 / jz to the return of ebx = 2 (refusal); other nonzero r builds the counter-offer (0x140F289E0) and returns 1
+# pc_addr	kind	name	confidence	reviewed	evidence (2026-12-11 session 110: values from the pinned exe's file bytes)
+0x1427f8430	table	ComAgent_ClubBaseBySetting	probable	no	.rdata i32 {70, 60, 50, 40, 30} indexed by EditData byte +0x1789486 (World::renewal_setting) in ComAgent_ClubAcceptBase
+0x1434c67d0	global	ComAgent_RatingCeiling160	probable	no	.data i32, initial 160; two code xrefs, both reads (0x140F7E545, 0x140F7E7D1); initialisation and indirect writers not yet excluded
+0x1427f88f0	table	ComAgent_BonusWeightByTier	probable	no	.rdata i32 {0, 40, 30, 20, 10, 10, 5, 5} by ComAgent_ClubPlan_TierOf: option kind 0 weight
+0x1427f8910	table	ComAgent_BonusWeightK1	probable	no	.rdata i32 {25, 15, 10, 5}: option kind 1 weight by sub_140F7DAF0(buyer)
+0x1427f8920	table	ComAgent_BonusWeightK2Late	probable	no	.rdata i32 {25, 15, 10, 5} (byte-identical to K1; PS4 shares one table): kind 2 when registered position >= 9
+0x1427f8930	table	ComAgent_BonusWeightK2Early	probable	no	.rdata i32 {10, 7, 5, 3}: kind 2 when registered position < 9 (asm jl 9 at 0x140F7C658)
+0x1427f8940	table	ComAgent_BonusWeightK3	probable	no	.rdata i32 {20, 10, 7, 5}: option kind 3 weight

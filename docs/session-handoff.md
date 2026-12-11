@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 112)": A7 path U2a code on a branch, from docs/a7-path-u2a-criteria-2026-12-11.md (reads and criteria done in session 111).
+the active work is section 1, session 111 "NEXT": the review and merge decision for branch a7-path-u2a (U2a implemented and gated in session 111).
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -45,7 +45,16 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   0x12EC920, 0x12EE220), then Windows: all equivalent; AnswerOffer twin mapped (0x1218810; 0x129C7E0 is another AcceptChance caller).
   Windows only: AnswerGuard, Offer_Check, 0x140F27A90, SendDue / SendNegotiation / PostNegotiationToStation, DailyComponentsStep, asm
   float checks (already decompiled on Windows, small, or Windows-specific asm questions).
-  **NEXT (session 112): U2a code on branch `a7-path-u2a`** per the criteria doc section 2: agent lists in World::deals (save version
+  **Later in session 111 (user: "do it in this session"): U2a implemented on branch `a7-path-u2a` (63f5ed1, 5586900 + the save-version
+  pin; NOT merged, NOT promoted).** `ml/accept_chance`, `ml/user_answer`, agent lists + `first_unsupported` (save v21), snapshot
+  component `user_agent_lists` (present only once set), shared `scout::plan_flag_weight` / `player_unsignable`, port rows
+  `db/seeds/ports/a7u2a.tsv`, test `user_answer` (all criteria; probe 100: Davies PC 100 / TC 65, 0xB6 PC 0 / TC 71, consistent with the
+  game's 3 / counter / 2 / counter), FINDINGS "session 111 (continued)", criteria doc section 5. Gates s111u2b / s111u2boff (c27d /
+  c27doff): METRICS / LOG / STATE / STEPS and IDLE all SAME; ctest 142 / 142, 0 skipped after the save-version pin in
+  user_renewal_unit moved to 21 (intended bump). The first run s111u2a(off) is void (build broke on the world_state size guard).
+  **NEXT: the user's review of branch `a7-path-u2a`, then merge / promotion decision** (no baseline change expected: idle all SAME).
+  Then U2c (counter builder) or U2d per the plan.
+  **(Superseded) NEXT (session 112): U2a code on branch `a7-path-u2a`** per the criteria doc section 2: agent lists in World::deals (save version
   bump), `ml/accept_chance` (club and player chances, reuse listed there; the club-side terms are in notes "Session 109" R3 and
   FINDINGS session 110), `ml/user_answer` (deliver_rounds from run_user_offer, send_due_negotiations in run_day at the stop date
   after the scouting block and before block 9, and on passed dates after user_block; answer_offer; post_answer), tests 1-12, port

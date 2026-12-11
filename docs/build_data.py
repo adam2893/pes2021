@@ -231,7 +231,7 @@ def refresh_progress(data):
         data["checks"]["items"].insert(0, {"value": "Not detected", "label": "Latest verified regression result unavailable; registered test count is not a pass count."})
     # Curated public milestones are dated, not presented as live measurements.
     registry = json.loads((ROOT / "docs" / "public-progress.json").read_text())
-    if set(registry) != {"reviewed_at", "focus", "areas", "left", "events"}:
+    if set(registry) != {"reviewed_at", "focus", "areas", "left", "events", "roadmap"}:
         raise ValueError("Unexpected public progress registry fields")
     reviewed = date.fromisoformat(registry["reviewed_at"])
     if reviewed > datetime.now(timezone.utc).date():
@@ -251,6 +251,11 @@ def refresh_progress(data):
         if set(event) != {"date", "title", "text"}:
             raise ValueError("Invalid public event")
         date.fromisoformat(event["date"])
+    for stage in registry["roadmap"]:
+        if len(stage) != 4 or not all(isinstance(x, str) for x in stage) or stage[2] not in {"complete", "active", "mixed", "pending"}:
+            raise ValueError("Invalid roadmap stage")
+    data["roadmap"] = registry["roadmap"]
+    data["focus"] = registry["focus"]
     data["left"] = registry["left"]
     data["timeline"].extend(registry["events"])
     data["timeline"].sort(key=lambda event: event["date"])

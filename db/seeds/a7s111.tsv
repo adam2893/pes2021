@@ -19,3 +19,6 @@
 0x140f7c100	ComAgent_LeagueSlotTerm	probable	no	(a, b, half): b's league among a's three league slots -> 10 / 20, among a's +0x658 trio -> + 10 / 20 (decompile, session 109)
 0x140f7c310	ComAgent_RelatedClubTerm	probable	no	(a, b, half): b among a's three related clubs -> -50 (half) / -30 (decompile, session 109)
 0x14251dd90	StaticInit_Data1434C67B8	guess	no	static initializer: writes 0x1434C67C0 = 0 and pointers to 0x1434C67C8 / 0x1434C67B8; does not touch 0x1434C67D0 (asm)
+0x140f7daf0	ComAgent_BuyerLeagueClass	probable	no	(team): the team's first-league clubs sorted (msvc std::sort, ascending) by the club-ranking entry dword +4; its index < 3 -> 0, < 7 -> 1, >= n - 3 -> 3, else 2; not found -> 0 (decompile session 111; +4 read as the rank: probable)
+0x140f7ba70	Std_SortLeagueRankPairs	probable	no	MSVC std::sort (introsort) over 8-byte {team handle, rank} pairs, comparator < on the second dword; ComAgent_BuyerLeagueClass's sort (decompile session 111)
+0x140f7b170	Std_InsertionSortLeagueRankPairs	probable	no	the insertion-sort step of Std_SortLeagueRankPairs (comparator < on dword +4) (decompile session 111)

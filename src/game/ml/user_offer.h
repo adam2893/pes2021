@@ -10,7 +10,8 @@
 //   2. UserClubTracker_SubmitDraft (0x140F0B060, a2 = 0): the list (UserClubTracker_SubmitListChoice), each contract registered (status 1)
 //      with its own negotiation of one round {kind 1, today, UserOffer_RoundDeadline(today)}, one new slot appended to the list, 0x10C0005
 //      per contract (reported), and for list 0 the offer-table entry (UserClubTracker_OfferTableAdd).
-//   3. The CPU club's answer is U2 (not ported): the round waits at status 1; DealsReport::unanswered_offers names it each day.
+//   3. Each negotiation goes to the CPU agent (U2a, ml/user_answer.h): answered at once when its date B is today, else on B by the day's
+//      ComAgent_SendDueNegotiations. Counter-offers (U2c) are not ported.
 //
 // Fail closed: a command whose inputs the World does not hold (the scout records, the asking price of a user-squad player, missing
 // calendar events) or that this stage does not cover (the user club not the buyer) returns Unsupported before any change. The UI pre-check
@@ -22,6 +23,7 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "competition/league_order.h"
 #include "ml/user_tracker.h"
 
 namespace pes::scout { class DayCalendar; }
@@ -39,6 +41,9 @@ constexpr uint32_t kMsgOfferRoundList2 = 0x10C0006;
 // fields hold 100 in every regulation of the vanilla data (199 of 199 in probes 62, 62b and 62c), so the factor is 1; the loader's source
 // of +0x310 is not read. Shared by the club pass and the user's offer.
 float league_fee_factor(const World& w, uint32_t team);
+
+// Player_GetPositionRatingByRef(ref, 0xD, condition 2) as a byte (the offer value's C term, ComAgent_ScoutedFloor).
+int offer_rating13(const World& w, const MlTables& t, uint32_t player);
 
 // 0x140EE7740(player, 0) -> 0x140EE7870: state nibble 3 -> 2; age <= 23 -> 1, <= 29 -> 2, else 1.
 int offer_term_years(int age, int state_nibble);
@@ -86,7 +91,9 @@ struct OfferReport {
   std::vector<std::string> issues;
 };
 
-// One user offer command (build and submit). Uses w.date as today. Never draws.
-OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd, DealsReport* r = nullptr);
+// Uses w.date as today. Draws only through deliver_negotiation (an answer due today: one Below(100) per answered contract).
+// One user offer command (build, submit, deliver). `rng`: the day's generator for an answer due today (null: queued, reported).
+OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd, DealsReport* r = nullptr,
+                           pes::competition::Xorshift128* rng = nullptr);
 
 }  // namespace pes::ml

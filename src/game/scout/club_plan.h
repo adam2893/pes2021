@@ -61,6 +61,9 @@ uint32_t listing_bits(uint32_t flags);
 // ComAgent_PlanFlagsOfPlayer (0x140EE1AC0): the flags of the player's entry in the plan (a squad member), else FUN_140F5D270's flags for
 // a player the plan does not hold (rated against the plan's average and per-position lows; read 2026-12-01). 0 for a plan without a team.
 uint32_t plan_flags_of(const ml::World& w, const ml::MlTables& t, const ClubPlan& plan, uint32_t player);
+// ComAgent_PlanFlagWeights (0x1427F88D0, .rdata) summed over the set bits 0..7 of a plan-flag word: {0, 30, 20, 10, -10, 10, -20, -30}.
+// The renewal score's 0x140F7CC70 term and ComAgent_PlanFlagWeightTerm (0x140F7CB50, x 3) use these weights.
+int plan_flag_weight(uint32_t flags);
 // ComAgent_ClubPlan_TierOf (0x140EE1C40): the lowest set bit among bits 1..7 of plan_flags_of, 0 when none or the plan has no team.
 int tier_of(const ml::World& w, const ml::MlTables& t, const ClubPlan& plan, uint32_t player);
 

@@ -1,0 +1,50 @@
+// A7 path U2a: the CPU's answers to the user club's offers (criteria docs/a7-path-u2a-criteria-2026-12-11.md; reads FINDINGS sessions
+// 109 to 111, private-reference/t7/a7/notes.md "Session 109" to "Session 111"). fidelity: behavioural, static (probable).
+//
+// The game, in order:
+//   1. Delivery (ComAgent_OnRoundKind1 0x140F95DB0, per posted round of kind 1): status 1, 2 or 4 -> sent at once when the round's date B is
+//      today, else queued on the agent list of the contract's kind (World::deals.agent_lists), in post order.
+//   2. ComAgent_SendDueNegotiations (0x140F94460): lists 0..3 in order, each in queue order; an entry whose B is invalid or not after today
+//      is sent and erased in place. On a shared deadline day every PlayerContract is answered before every TeamContract.
+//   3. ComAgent_SendNegotiation (0x140F94600): the last round's contract must be registered; status 1 -> ComAgent_AnswerOffer; then 2 ->
+//      post 2; 3 / 4 -> post 3 (not for a round of kind 2 at stages 0..1); 1 -> a counter-offer (sub_140F289E0, U2c: not ported).
+//   4. ComAgent_AnswerOffer (0x140F2E780 = PS4 0x1218810): Offer_Check's user branch -> 2; AnswerAgreesNibble3 -> 3; AnswerGuard -> 3; rounds
+//      index > 3 -> 2; then the chance (ml/accept_chance.h), exactly one Below(100), AnswerFromChance, and for r == 1
+//      ComAgent_AnswerStepCounterOrDecide (0x140F27A90, no draw).
+//   5. ComAgent_PostNegotiationToStation (0x140F96DF0): the status on the last round's contract, a new round {same contract, kind 2,
+//      today, ComAgent_RoundDeadline}, and the negotiation reaches the user tracker (UserClubTracker_AddNegotiation, replace in place).
+//
+// Fail closed: a negotiation the port cannot answer (an input the World does not hold, exchange players, more than one round, path I or
+// T7) is erased from the agent list as the game erases it, nothing is drawn or posted, and the report says so. That and a counter-offer
+// (the draw is the game's own; the counter's further draws are not taken) set UserDeals::first_unsupported once: from there the World's
+// RNG and negotiation state are not the game's. Nothing is drawn twice for one entry, and nothing executes (path E stays the user's).
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "competition/league_order.h"
+#include "ml/ml_day.h"
+#include "ml/user_tracker.h"
+
+namespace pes::ml {
+
+// Provisional (criteria section 4): the round date of a posted answer. ComAgent_RoundDeadline (0x140F93B00) for a round of kind 2 and the
+// user club as buyer: today on a day with calendar event 5 or 8, else Calendar_NextContractWindowEnd(today); ComAgent_RoundUsesWindowEnd's
+// vtable +0x58 answer for the user club is not read (probable from probes 96 / 97 and 100). nullopt when the events are missing.
+std::optional<uint32_t> answer_round_deadline(const World& w, uint32_t today);
+// Provisional (criteria section 4): the PlayerSearch sale object exists in Master League (probe 100's answers were posted). Without it
+// the game posts nothing.
+bool sale_object_present(const World& w);
+
+// One posted round of a user offer (the U1 submit, in post order). `rng` null: an answer due today is queued instead (reported).
+void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128* rng,
+                         DealsReport* r, std::vector<std::string>* issues);
+// ComAgent_SendDueNegotiations for `today`.
+void send_due_negotiations(World& w, const MlTables& t, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
+                           std::vector<std::string>* issues);
+bool agent_lists_empty(const UserDeals& d);
+// ComAgent_AnswerFromChance (0x140F2C2C0), answer kind 0: 0 yes, 1 the counter step, 2 refused. `many`: more than two rounds.
+int answer_from_chance(bool hit, int p, bool many);
+
+}  // namespace pes::ml

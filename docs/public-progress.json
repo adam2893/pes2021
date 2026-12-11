@@ -1,11 +1,11 @@
 {
   "reviewed_at": "2026-12-11",
-  "focus": "Independent club and player negotiation responses",
+  "focus": "Counteroffers to user transfer offers",
   "areas": [
     {
       "name": "Daily and seasonal simulation (S1b)",
       "status": "mixed",
-      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. User negotiation responses and original computer transfer search remain in progress."
+      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. User counteroffers and original computer transfer search remain in progress."
     },
     {
       "name": "Initial development and scouting",
@@ -25,7 +25,7 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offer submission and agreed permanent-transfer execution are implemented for tested paths. Independent club and player responses, counteroffers and remaining loan and incoming-offer paths are in progress."
+      "text": "Offer submission, independent club and player responses and agreed permanent-transfer execution are implemented for tested paths. Counteroffers and remaining loan and incoming-offer paths are in progress."
     },
     {
       "name": "Career persistence",
@@ -42,7 +42,7 @@
     {
       "group": "Current simulation work",
       "items": [
-        "Club and player offer responses, counteroffers, loans and incoming offers.",
+        "Counteroffers, loans and incoming offers.",
         "Original computer transfer search verification and activation.",
         "Remaining career settings, objectives and lifecycle checks."
       ]
@@ -66,6 +66,11 @@
       "date": "2026-12-11",
       "title": "User offer submission and numerical fidelity",
       "text": "Offer submission verified against captured examples; floating-point consistency policy established. Club and player response research continues using both platforms."
+    },
+    {
+      "date": "2026-12-11",
+      "title": "Club and player offer responses",
+      "text": "Computer clubs and players now answer user offers independently, with save/resume and regression checks. Counteroffers are the next step."
     }
   ]
 }

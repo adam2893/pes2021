@@ -108,6 +108,19 @@ idle user makes no offers), state unchanged apart from the save version.
   after scouting, before PlayerEvent_DailyStep_ML); an RNG-position probe settles it if a draw-order mismatch appears.
 - Passed dates: run_day's per-date loop does not run scouting or the agents' other components; U2a adds SendDue there so deadlines on
   passed dates are answered, which keeps the interleaving shortcut already recorded in ml_day.cpp.
+- The league-class rank mapping: the ranking entry's +4 is read as position + 1 (probable).
+- The posted round date (`answer_round_deadline`) and the sale object (`sale_object_present`) are provisional (see above).
+- Later rounds (a negotiation with an earlier round) fail closed: the previous contract (`sub_140EE2A00`) is not read.
+- Probe 100 is outcome compatibility only: the computed chances admit the observed outcomes (Davies 3 / counter, 0xB6 2 / counter).
+  The game's draws were not captured, so it is not an RNG or probability replay.
+- Atomic processing boundary: a day's answers are processed in one pass (`send_due_negotiations` for that date); saves are between days.
+  There is no mid-day save support, so no save can fall between two answers of the same day.
+- Unsupported boundaries (user decision 2026-12-11, Option A): no suspended flag and no tracker change for an unsupported outcome. The
+  entry is erased from the agent list (as the game erases it after sending), so it is never evaluated again, draws nothing more, posts
+  no round and produces no deal. `first_unsupported` keeps the first boundary across save / reload; later unsupported events are
+  reported but do not move it. The ordinary tracker expiry continues: after date B the slot closes, the contract goes to status 2 and
+  manager message 118 is sent. These effects occur beyond the recorded equivalence boundary and are not claimed to reproduce the
+  game's handling of that negotiation (the game would post a counter or answer the later round).
 
 ## 5. Implementation status (session 111, branch `a7-path-u2a`)
 
@@ -122,3 +135,8 @@ idle user makes no offers), state unchanged apart from the save version.
   request (2026-12-11).
 - Not verified: the RNG position of the daily send among run_day's blocks 5..8 (no capture with a draw counter); the posted round date
   and the sale object (provisional).
+- Merge corrections (session 112): the path E integration scenario no longer skips silently. It is a controlled fixture (club and
+  player chance 100, draw 99) asserting both statuses 3, the appended rounds, the path E command Done and executed on 31 August, status
+  4, the fee in the budget, ledger and last fee, the wage, and the move between rosters. New save / reload scenarios for a counter and
+  for an unevaluable negotiation check Option A's points (a) to (e) above; a mutation that lets a later event overwrite
+  `first_unsupported` fails both.

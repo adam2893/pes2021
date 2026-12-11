@@ -2,6 +2,7 @@
 // dump (Davies 0x36E7 from Bayern 0x1FC1E7, 29 August 2022, the round date B = 31 August) and the probe 100 run A dump (offers 1 and 2:
 // Davies and record 0xB6 from 0x2C4006). A draw's value is chosen by giving the answer an RNG whose next Below(100) is that value, so each
 // branch is reached on purpose; the game's own draws are not captured. Needs PES_DATA and PES_PRIVATE (skips with 77).
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -172,7 +173,8 @@ int main() {
                   option_term(w, bv, *pc, 2), option_term(w, bv, *pc, 3), ov ? *ov : -1, pc->offer_value, tr ? *tr : -1,
                   w.players[p].age & 0xFF, date_year(pc->end), date_month(pc->end));
     }
-    // 12. Probe 100's outcomes: Davies PlayerContract 3 needs p >= 70 (only a hit at p >= 70 answers yes); 0xB6's 2 needs p < 50; both
+    // 12. Outcome compatibility only, not an RNG or probability replay (the game's draws were not captured): the computed chances admit
+    // the outcomes probe 100 observed. Probe 100's outcomes: Davies PlayerContract 3 needs p >= 70 (only a hit at p >= 70 answers yes); 0xB6's 2 needs p < 50; both
     // TeamContracts became counters, so 0 < p < 100 (0 refuses, 100 always answers yes).
     CHECK(pa && *pa >= 70);
     CHECK(pb && *pb < 50);
@@ -276,30 +278,59 @@ int main() {
     CHECK(w.deals.lists[0].empty());
   }
   {
+    // Controlled fixture, no skip: both chances are 100 and the draw is 99 (the highest Below(100)), so both answers are 3 whatever the
+    // RNG. Club p = 100 from the fee at the seller's cap; player p = 100 from this dump (Davies' base is 100, every other term 0); the
+    // precondition is checked so a change in either fails here instead of silently skipping the path.
     World w = world98();
     Xorshift128 rng = rng_giving(0);
     const Offer o = submit(w, t, kDavies, kBayern, &rng);
-    M(w, o.tc)->fee = 99999900;  // club: p = 100
-    const auto pp = chance(w, t, o.pc, d31);
-    CHECK(pp && *pp > 0);
-    Xorshift128 hit = rng_giving(0);  // Below(100) = 0 < p: a hit for both
+    M(w, o.tc)->fee = 99999900;
+    const auto pp = chance(w, t, o.pc, d31), pt = chance(w, t, o.tc, d31);
+    CHECK(pp && *pp == 100);
+    CHECK(pt && *pt == 100);
+    Xorshift128 hit = rng_giving(99);
+    const Xorshift128 r0 = hit;
     DealsReport r = day(w, t, d31, hit);
-    if (pp && *pp >= 70) {
-      CHECK(r.answers.size() == 2 && r.answers[0].outcome == 3 && r.answers[1].outcome == 3);
-      CHECK(C(w, o.pc)->status == 3 && C(w, o.tc)->status == 3 && w.players[kDavies].team0 == kBayern);
-      // Path E: the user's acceptance executes the agreed purchase (the existing command; status 4).
-      UserCommand acc;
-      acc.id = kCmdAcceptPurchase;
-      acc.contract_a = o.pc;
-      acc.contract_b = o.tc;
-      acc.slot = 0;
-      Xorshift128 erng = rng_giving(0);
-      DealsReport er;
-      const CommandReport cr = run_user_command(w, t, acc, &er, &erng);
-      for (const auto& s : cr.issues) std::printf("  path E issue: %s\n", s.c_str());
-      CHECK(cr.result == CommandResult::Done);
-      CHECK(C(w, o.pc) == nullptr || C(w, o.pc)->status >= 4);
+    CHECK(r.answers.size() == 2 && draws(r0, hit) == 2);
+    for (const auto& a : r.answers) CHECK(a.outcome == 3 && a.chance == 100 && a.drew);
+    CHECK(C(w, o.pc)->status == 3 && C(w, o.tc)->status == 3 && w.players[kDavies].team0 == kBayern && w.deals.queued.empty());
+    for (uint16_t id : {o.pc, o.tc}) {  // the answer's round {kind 2, today, B} appended in the user tracker
+      int found = 0;
+      for (const TrackerSlot& s : w.deals.lists[0])
+        for (const Negotiation& n : s.negotiations)
+          if (n.rounds.front().contract == id) {
+            ++found;
+            CHECK(n.rounds.size() == 2 && n.rounds[1].contract == id && n.rounds[1].kind == 2 && n.rounds[1].date_a == d31 && n.rounds[1].date_b == d31);
+          }
+      CHECK(found == 1);
     }
+    // Path E: the user's acceptance on 31 August (event 5: D = today) executes the agreed purchase at once (status 4, move, finance).
+    w.date = d31;
+    const int32_t fee = C(w, o.tc)->fee, wage = C(w, o.pc)->wage;
+    const int64_t transfer0 = w.finance.transfer;
+    const size_t ledger0 = w.finance.ledger.size();
+    UserCommand acc;
+    acc.id = kCmdAcceptPurchase;
+    acc.contract_a = o.pc;
+    acc.contract_b = o.tc;
+    acc.slot = 0;
+    Xorshift128 erng = rng_giving(0);
+    DealsReport er;
+    const CommandReport cr = run_user_command(w, t, acc, &er, &erng);
+    for (const auto& s : cr.issues) std::printf("  path E issue: %s\n", s.c_str());
+    CHECK(cr.result == CommandResult::Done && cr.executed && cr.activation == d31);
+    CHECK(C(w, o.pc) && C(w, o.pc)->status == 4 && C(w, o.tc) && C(w, o.tc)->status == 4);
+    CHECK(w.finance.last_fee == -fee && w.finance.transfer == transfer0 - fee);
+    CHECK(w.finance.ledger.size() == ledger0 + 1 && w.finance.ledger.back().amount == -fee && w.finance.ledger.back().kind == 1);
+    const Player& dv = w.players[kDavies];
+    CHECK(dv.team0 == w.manager_club && dv.wage == wage);
+    bool in_user = false, in_seller = false;
+    for (const Team& tm : w.teams) {
+      const bool has = std::find(tm.roster.begin(), tm.roster.end(), kDavies) != tm.roster.end();
+      in_user = in_user || (has && tm.handle == w.manager_club);
+      in_seller = in_seller || (has && tm.handle == kBayern);
+    }
+    CHECK(in_user && !in_seller);
   }
 
   // ---- 9. counter-offer boundary: the answer's own draw only, nothing posted, recorded once, no second draw ----
@@ -329,6 +360,71 @@ int main() {
       const WorldSave ws = load_world(save_career(w));
       CHECK(ws.world.deals.first_unsupported.contract == o.tc && ws.world.deals.first_unsupported.date == d31);
     }
+  }
+
+  // ---- 11 (Option A, user decision 2026-12-11). Unsupported boundaries across save / reload, for a counter and for an unevaluable
+  // negotiation: (a) the entry is not re-queued or evaluated again; (b) no further answer draws; (c) no duplicate answer records or posted
+  // rounds and no deal; (d) first_unsupported survives the reload and a later unsupported event does not overwrite it; (e) the ordinary
+  // tracker expiry still runs (slot closed after B, status 2, manager message 118). These effects lie beyond the recorded equivalence
+  // boundary: they are not claimed to be the game's handling of that negotiation. ----
+  for (const bool counter : {true, false}) {
+    World w = world98();
+    Xorshift128 rng = rng_giving(0);
+    const Offer o = submit(w, t, kDavies, kBayern, &rng);
+    w.deals.agent_lists[0].clear();  // the TeamContract alone
+    if (!counter) {  // unevaluable: a second round (sub_140EE2A00's previous contract is not read)
+      Negotiation& n = w.deals.agent_lists[1][0];
+      n.rounds.insert(n.rounds.begin(), n.rounds.front());
+    }
+    const auto pt = chance(w, t, o.tc, d31);
+    CHECK(pt && *pt > 0 && *pt < 100);
+    Xorshift128 c = (pt && *pt >= 70) ? rng_giving(uint32_t(*pt)) : rng_giving(0);  // a counter draw (see 9)
+    const Xorshift128 r0 = c;
+    std::vector<std::string> issues;
+    const DealsReport r31 = day(w, t, d31, c, &issues);
+    CHECK(r31.answers.size() == (counter ? 1u : 0u) && draws(r0, c) == (counter ? 1 : 0));
+    if (counter) CHECK(r31.answers.size() == 1 && r31.answers[0].outcome == 1);
+    CHECK(agent_lists_empty(w.deals) && C(w, o.tc)->status == 1);
+    CHECK(w.deals.first_unsupported.contract == o.tc && w.deals.first_unsupported.date == d31);
+    const auto rounds_of = [&](const World& x, uint16_t id) {
+      size_t n = 0;
+      for (const TrackerSlot& s : x.deals.lists[0])
+        for (const Negotiation& g : s.negotiations)
+          if (g.rounds.front().contract == id) n = g.rounds.size();
+      return n;
+    };
+    CHECK(rounds_of(w, o.tc) == 1);  // nothing posted
+
+    World v = load_world(save_career(w)).world;
+    CHECK(save_career(v) == save_career(w));
+    CHECK(v.deals.first_unsupported.contract == o.tc && v.deals.first_unsupported.date == d31);  // (d)
+    CHECK(agent_lists_empty(v.deals));                                                          // (a)
+    const Xorshift128 r1 = c;
+    const uint32_t team_before = v.players[kDavies].team0;
+    const uint32_t s1 = add_days(d31, 1);
+    DealsReport tr;
+    tracker_daily_step(v.deals, s1, false, &tr);  // (e) the ordinary expiry: B = 31 August has passed
+    bool m118 = false;
+    for (auto [m, a] : tr.manager_messages) m118 = m118 || (m == kManagerMsgSlotClosed && a == 0);
+    CHECK(m118 && v.deals.lists[0].empty());
+    CHECK(C(v, o.tc) == nullptr || C(v, o.tc)->status == 2);
+    for (int i = 1; i <= 3; ++i) CHECK(day(v, t, add_days(d31, i), c).answers.empty());  // (a) (b) (c)
+    CHECK(draws(r1, c) == 0);
+    CHECK(v.deals.queued.empty() && v.players[kDavies].team0 == team_before);  // (c) no deal
+    for (const Contract& x : v.deals.station.contracts) CHECK(x.status != 4 && x.status != 5);
+    // (d) A later unsupported event (a crafted unevaluable entry on 2 September) is reported but does not move the boundary.
+    Contract later;
+    later.kind = kContractTeam;
+    later.buyer = v.manager_club;
+    later.subject = kB6Club;
+    later.player = kB6;
+    later.status = 1;
+    const uint16_t lid = register_contract(v.deals.station, later, 1);
+    const uint32_t s2 = add_days(d31, 2);
+    v.deals.agent_lists[1].push_back(Negotiation{{Round{lid, 1, s2, s2}, Round{lid, 1, s2, s2}}});
+    std::vector<std::string> later_issues;
+    CHECK(day(v, t, s2, c, &later_issues).answers.empty() && draws(r1, c) == 0 && !later_issues.empty());
+    CHECK(v.deals.first_unsupported.contract == o.tc && v.deals.first_unsupported.date == d31);
   }
 
   // ---- 2. an answer due today is given inside the delivery, in post order (TeamContract, then PlayerContract) ----

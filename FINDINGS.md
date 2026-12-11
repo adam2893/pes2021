@@ -6897,3 +6897,22 @@ behavioural, static (probable).
 - Tests: `user_answer` (pure rules plus 11 scenarios on probes 98 / 100: deadline, immediate delivery, queue order with two offers,
   eligibility without draws, p = 0 / 100, AnswerFromChance boundaries 49 / 50 / 69 / 70, mixed answers and the next day's closure, path E
   after two yes answers, the counter boundary, save / resume including a mixed day and the boundary).
+
+## 2026-12-11 session 112: U2a merge corrections (Track C, branch `a7-path-u2a`)
+
+- Path E integration in `user_answer`: the scenario that ran only when the player chance was at least 70 is now a controlled fixture
+  with no skip. Club p = 100 (fee at the seller's cap) and player p = 100 (this dump: Davies' base 100, other terms 0) are checked as
+  preconditions, and the draw is 99, so both answers are 3 whatever the RNG. Asserted: both statuses 3, two draws, the round
+  {kind 2, 31 August, 31 August} appended once per contract, path E Done and executed on 31 August (event 5), status 4 on both
+  contracts, fee in transfer budget / ledger (kind 1) / last fee, the contract wage, the player in the user roster and out of the seller's.
+- Unsupported boundaries, Option A (user decision 2026-12-11): no suspended flag and no tracker change. New save / reload scenarios
+  (a counter, and an unevaluable second-round negotiation) show the entry is not re-queued or evaluated again, no further draws, no
+  answer records or posted rounds and no deal, `first_unsupported` survives the reload and a later unsupported event does not move it,
+  and the ordinary expiry closes the slot after date B (status 2, manager message 118). These effects lie beyond the recorded
+  equivalence boundary and are not claimed to be the game's handling (the game would post a counter or answer the later round).
+  Mutation check: letting `mark_boundary` overwrite fails both scenarios.
+- Probe 100 stays as outcome compatibility only (not an RNG or probability replay). Unresolved, unchanged: the daily send's position
+  among run_day blocks 5..8, the league-class rank mapping (+4 = position + 1), the posted round date, the sale object, later rounds
+  (fail closed). A day's answers are processed in one pass and saves fall between days; no mid-day save support.
+- Static research: none (test and documentation work). Confidence: unchanged (behavioural, probable).
+- Cross-platform coverage: no static reading this session; no PS4 mapping attempted (nothing read).

@@ -644,6 +644,11 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   departures and free-pool counts); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
   IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
   47 switch only; placement draws are the game's rule, not verified generator state.
+- U2a (merged 2026-12-11, session 112; behavioural, static, probable; no runtime replay of the draws): counter-offers (U2c) and
+  negotiations with an earlier round fail closed and set `first_unsupported` (RNG and negotiation state not the game's from there);
+  under Option A the tracker's ordinary expiry still closes such slots after date B, beyond the equivalence boundary. Provisional:
+  the daily send's position among run_day blocks 5..8, the league-class rank (+4 = position + 1), the posted round date, the sale
+  object. Probe 100 is outcome compatibility only. No mid-day save support (a day's answers are one pass).
 - U9 (merged 2026-12-07, implemented with residuals; not exact, not runtime-verified as a whole): progress accumulation below 40
   (draws taken, progress unchanged); its inputs, entry bytes +8..+0x15 and match minutes; the Notify history append; no runtime check
   of the eligible-player list, the Below(n) selection draw and the style change; 8 of probe 81 leg B's 30 DailyStep spans (weekly
@@ -688,7 +693,7 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
-- Save v21 (branch a7-path-u2a, session 111; not on master yet): UserDeals::agent_lists and first_unsupported; state component
+- Save v21 (U2a, on master since 08abc37, session 112; no baseline promotion): UserDeals::agent_lists and first_unsupported; state component
   `user_agent_lists` (hashed only once set). v20 (U1, C27d): offer table and contract terms. Older versions are refused (strict check).
 - Save v17 (C27, on master since a2ddbf5, confirmed at promotion): renewal state (tracker entry states, contract end / wage /
   options, setting byte +0x1789486, gate fields); v16 and older refused.
@@ -730,8 +735,9 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 7. VM, repo, worktrees
 
-- Session 111: main tree checked out on `a7-path-u2a` (885f9b7, pushed; not merged). Master 9bf69ac (research + criteria + handoff).
-  No VM work; no probe staged; VM state as after session 108. `private-reference/` has uncommitted session-111 files (backup pending).
+- Session 112: `a7-path-u2a` (3f14fa3) merged into master at 08abc37 (branch kept on the remote); master 42eb77d after the handoff
+  commits, pushed and verified with ls-remote. Main tree on master, clean apart from untracked third-party folders. No VM work; no
+  probe staged; VM state as after session 108. Private backup pushed to Gitea (915f70d).
 
 - Session 108: `a7-path-u1` fast-forwarded into master (e7fc32a; branch kept on the remote); master dac86a9 after the promotion docs.
   Main tree on master, clean apart from untracked third-party folders. Experiment worktree `private-reference/wt/fpc` removed. Private
@@ -760,7 +766,11 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 108 on master; session 111 on branch a7-path-u2a)
+## 8. Last clean verification (session 112 on master)
+
+- 2026-12-11 session 112: pre-merge gates s112u2a / s112u2aoff on branch a7-path-u2a 3f14fa3 and post-merge gates s112pm /
+  s112pmoff on master 08abc37, all vs c27d / c27doff (`logs/gates_s112*.log`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG,
+  IDLE STATE all SAME; ctest 142/142, 0 skipped in each run. check_names 1,696 cited / 0 gaps after rebuild_names.sh.
 
 - 2026-12-11 session 111, branch a7-path-u2a at 5586900 (code; 885f9b7 adds only the save-version pin in user_renewal_unit and docs):
   gates s111u2b / s111u2boff vs c27d / c27doff (`logs/gates_s111u2b{,off}.log`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG,

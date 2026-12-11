@@ -34,33 +34,51 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   (pushed to origin; clean apart from untracked third-party folders); master 9bf69ac (no U2a code). `private-reference/` has uncommitted
   session-111 material (notes.md "Session 111", `t7/a7/ida/s111/`, asm listings, `remediation/` gate files): run
   `src/tools/privref_backup.sh` (or let the 03:30 job run) before or with step 4. Baseline C27d / c27doff unchanged; T7 off.
-  1. **Path E integration test without the silent skip** (`tests/game/user_answer_test.cpp`, block "5. ... 10."): today the path E part runs
+  1. **Path E integration test without the silent skip (separation approved 2026-12-11)** (`tests/game/user_answer_test.cpp`, block "5. ... 10."): today the path E part runs
      only `if (pp && *pp >= 70)`. Replace it by a controlled fixture that forces both answers to 3 (e.g. club p = 100 via the fee at the
      cap and the player through a deterministic yes, such as a forced draw against a known p >= 70, or the nibble-3 rule) and asserts the
      whole path: both statuses 3, the rounds appended, the path E command Done, status 4, the move and finance effects path E's own tests
      check. Keep the probe 100 block as outcome compatibility only (it is not an RNG or probability replay; say so in its comment).
-  2. **Unsupported boundaries across save / reload (tests):** after a counter and after an unevaluable negotiation, save + load, run
-     further days: no second evaluation, no extra draw, no duplicate agent-list entry, no posted round, no execution; a second unsupported
-     event later leaves `first_unsupported` unchanged (the code only writes it when unset: test it).
-     **Open user decision (asked 2026-12-11, not answered yet):** the frozen contract stays at status 1, so the ported tracker step still
-     closes its slot after date B (status 2 + manager message 118). Option A (recommended): keep that; everything after the boundary is
-     already marked not game-equivalent, and a freeze would itself be invented behaviour. Option B: a persisted "suspended" mark that the
-     tracker skips (small code + save field). Ask the user before choosing; do not implement B without the answer.
+  2. **Unsupported boundaries: user decision 2026-12-11 = Option A (approved).** No suspended flag, no tracker change for unsupported
+     outcomes. Removing the entry from the agent list already prevents repeated evaluation, extra answer draws, duplicate answer
+     messages and unintended execution. The existing tracker expiry continues (status 2 and manager message 118 after date B); document
+     (criteria doc, FINDINGS) that these effects occur beyond the recorded equivalence boundary and are not claimed to reproduce the
+     game's handling of that negotiation. Add save / reload tests, for a counter and for an unevaluable negotiation, proving:
+     (a) the entry is not re-queued or evaluated again; (b) no further answer RNG draws; (c) no duplicate answer records / posted rounds
+     and no deal (queued empty, no move, no status 4 / 5); (d) `first_unsupported` survives save / reload and a later unsupported event
+     does not overwrite it; (e) the ordinary tracker expiry still runs (slot closed after B, message 118) with no special-case code.
   3. **Documentation (criteria doc sections 4 / 5, FINDINGS):** probe 100 = outcome compatibility only; unresolved: the daily send's
      position among run_day blocks 5..8, the league-class rank mapping (ranking entry +4 read as position + 1), the posted round date
      (`answer_round_deadline`, provisional), the sale object (`sale_object_present`, provisional), later rounds (fail closed). State the
      atomic processing boundary: a day's answers are processed in one pass, saves are between days, no mid-day save support.
-  4. **Integration:** focused tests, then gates vs c27d and c27doff (expect all SAME as in s111u2b / s111u2boff); if identical, merge
+  4. **Integration (no further approval needed if every gate passes; user 2026-12-11):** focused tests, then gates vs c27d and c27doff (expect all SAME as in s111u2b / s111u2boff); if identical, merge
      `origin/a7-path-u2a` into master **without promoting a baseline** (push by hand after the merge, verify `git ls-remote origin master`),
      `rebuild_names.sh`, post-merge gates, private backup. Record save v21 and the test count (ctest 142 on the branch; recount after step
      1-2 additions) in `private-reference/remediation/REFERENCE_PROVENANCE.md` (no new reference) and here.
-  5. **U2c, counter-offer generation** (plan `docs/a7-path-u2-plan-2026-12-11.md`): read sub_140F289E0 (672 lines) and its tree with PS4
-     twins (PS4 counter candidate 0x1219700, identity guess: position in 0x1218810 only); the two drawing callees sub_140F31280 / sub_140F31BD0 with their full draw order; the previous
-     contract sub_140EE2A00 and later-round handling (rounds > 1 now fail closed); counter registration (PostNegotiationToStation(1) via
-     the station queue), round construction {kind 2, today, RoundDeadline}, deadlines and retained terms; shared use for user offers and
-     later T7. Remove the counter boundary only once the mechanism is implemented and verified. Probe 100 holds two counters (Davies fee
-     338,470 -> 368,932; 0xB6 103,602 -> 115,114 = its offer-table cap) as first evidence; design a focused VM capture only if static
-     evidence cannot settle the probabilities, the scheduling position or the counter terms. Criteria before code.
+  5. **U2c, counter-offer generation: in a fresh session after the merge (approved 2026-12-11).** Brief, so no completed research is
+     repeated:
+     - Entry point: `ComAgent_AnswerOffer` returns 1 when `ComAgent_AnswerStepCounterOrDecide` (0x140F27A90, read, no RNG) gives 1; the
+       counter is `sub_140F289E0(agent, contract, previous, k, hit, chance, many)` (AnswerOffer call site) (672 lines, unread; PS4 candidate 0x1219700, identity guess),
+       then the out record {kind (last kind == 1) + 1, today, ComAgent_RoundDeadline} and `ComAgent_PostNegotiationToStation(1)`, which
+       queues the counter contract on the station queue (sub_140EEF1C0 on qword_1436FCC88) instead of writing a status (notes "Session 111").
+     - RNG: the counter tree draws in `sub_140F31280` (447 lines) and `sub_140F31BD0` (both call Random_Xorshift128_Below 0x1415872F0);
+       their full draw order and conditions are unread. The answer's own single Below(100) is already ported and precedes them.
+     - Other unread dependencies: `sub_140EE2A00` / 0x140EE3B40 (the previous contract for AcceptChance and the option terms; rounds > 1
+       fail closed today), the counter builder's other callees (list in `private-reference/t7/a7/ida/win/0x140f289e0.json` callees: the
+       option builders 0x140F784B0 / 0x140F793E0 / 0x140F79A30 / 0x140F7A120, sub_140F7F0F0, sub_140F21930, sub_140F265B0, sub_140F2C340,
+       sub_140F41420, sub_140F77E10, ...), and the station queue's registration of a status-1 contract (ContractStation_Step).
+     - Reuse: ml/accept_chance (chance terms; `option_term` assumes no previous contract), ml/user_answer (send / post), the renewal
+       option-chance code (user_renewal.cpp, after an argument check, plan R-rules), the U1 draft builder helpers (fees, wage, offer value).
+     - Evidence: probe 100 counters, both TeamContracts on a kind-2 round {2, 31 Aug, 31 Aug} with status 1: Davies fee 338,470 -> 368,932,
+       0xB6 103,602 -> 115,114 (= its offer-table cap); their PlayerContracts were answered 3 (Davies) and 2 (0xB6). The draws were not
+       captured: the port can only show the counter terms are reachable unless a probe logs the draws.
+     - Unresolved assumptions carried from U2a: the daily send's position among run_day blocks 5..8; the league-class rank (+4 = position
+       + 1); the posted round date (`answer_round_deadline`); the sale object (`sale_object_present`); agent +0xAE8 = 0 at send time.
+     - Acceptance before code (criteria doc for U2c): exact counter terms per branch; the full draw order of both drawing functions with
+       RNG-consumption tests; previous-contract and later-round answers; counter registration, round, deadline and retained terms;
+       persistence; shared use for user offers and later T7 (T7 stays off); the counter boundary is removed only when the counter is
+       implemented and verified. Windows authority, PS4 twins mapped early (guide 18.13). A focused VM capture only if static reading
+       cannot settle the terms, the draw order or the scheduling position.
 
 - **Session 111 (2026-12-11): U2a reads complete + criteria (no code; baseline C27d; T7 off; master 3c45675 + criteria / handoff).**
   FINDINGS "2026-12-11 session 111"; seeds a7s111.tsv, data/a7s111.tsv, skip/a7s111.tsv, ps4/functions.tsv (+13 rows); notes

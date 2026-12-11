@@ -230,29 +230,38 @@ def refresh_progress(data):
     else:
         data["checks"]["items"].insert(0, {"value": "Not detected", "label": "Latest verified regression result unavailable; registered test count is not a pass count."})
     # Curated public milestones are dated, not presented as live measurements.
-    updates = {
-        "Daily and seasonal simulation (S1b)": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. User negotiation responses and original computer transfer search remain in progress.",
-        "Initial development and scouting": "Initial development and scouting setup are reconstructed; daily scouting is integrated in the audited configuration. Recruitment and remaining lifecycle verification continue.",
-        "Computer-club transfers": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default.",
-        "Finances": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Owner objectives and remaining financial lifecycle checks are outstanding.",
-    }
-    for area in data["areas"]:
-        if area["name"] in updates:
-            area["text"] = updates[area["name"]]
-    data["areas"].extend([
-        {"name": "User transfer negotiations", "status": "mixed", "text": "Offer submission and agreed permanent-transfer execution are implemented for tested paths. Independent club and player responses, counteroffers and remaining loan and incoming-offer paths are in progress."},
-        {"name": "Career persistence", "status": "mixed", "text": "Native simulation save and resume are implemented and regression-tested, including pending negotiations. Full original menu integration and remaining lifecycle coverage are outstanding."},
-        {"name": "Cross-platform research", "status": "mixed", "text": "Windows and PS4 executable research are active; Windows remains the Master League behavioural reference."},
-    ])
-    data["left"] = [
-        {"group": "Current simulation work", "items": ["Club and player offer responses, counteroffers, loans and incoming offers.", "Original computer transfer search verification and activation.", "Remaining career settings, objectives and lifecycle checks."]},
-        {"group": "Playable mode and beyond", "items": ["Compatibility and architecture audit.", "News, management lifecycle and original menu navigation.", "Match engine reconstruction."]},
-    ]
-    data["timeline"].extend([
-        {"date": "2026-12-09", "title": "Contract lifecycle and persistence", "text": "Negotiation state, renewals and save/resume checks integrated."},
-        {"date": "2026-12-11", "title": "User offer submission and numerical fidelity", "text": "Offer submission verified against captured examples; floating-point consistency policy established. Club and player response research continues using both platforms."},
-    ])
-    data["editorial_as_of"] = "2026-12-11"
+    registry = json.loads((ROOT / "docs" / "public-progress.json").read_text())
+    if set(registry) != {"reviewed_at", "focus", "areas", "left", "events"}:
+        raise ValueError("Unexpected public progress registry fields")
+    reviewed = date.fromisoformat(registry["reviewed_at"])
+    if reviewed > datetime.now(timezone.utc).date():
+        raise ValueError("Future editorial review date")
+    areas = {}
+    for area in registry["areas"]:
+        if set(area) != {"name", "status", "text"} or area["status"] not in {"exact", "mixed", "approximate", "behavioural", "planned"}:
+            raise ValueError("Invalid public area")
+        if area["name"] in areas:
+            raise ValueError("Duplicate public area")
+        areas[area["name"]] = area
+    data["areas"] = [areas.pop(a["name"], a) for a in data["areas"]] + list(areas.values())
+    for group in registry["left"]:
+        if set(group) != {"group", "items"}:
+            raise ValueError("Invalid public work group")
+    for event in registry["events"]:
+        if set(event) != {"date", "title", "text"}:
+            raise ValueError("Invalid public event")
+        date.fromisoformat(event["date"])
+    data["left"] = registry["left"]
+    data["timeline"].extend(registry["events"])
+    data["timeline"].sort(key=lambda event: event["date"])
+    data["editorial_as_of"] = reviewed.isoformat()
+    data["headline"]["note"] += " Current focus: " + registry["focus"] + "."
+    if (datetime.now(timezone.utc).date() - reviewed).days > 7:
+        data["headline"]["note"] += " Warning: subsystem descriptions have not been reviewed in over seven days."
+    ps4 = ROOT / "db" / "seeds" / "ps4"
+    ps4_rows = {r[0] for p in ps4.glob("functions.tsv") for r in rows(p)}
+    data["counts"]["ps4_named_function_records"] = len(ps4_rows)
+    data["checks"]["items"].insert(0, {"value": str(len(ps4_rows)), "label": "Distinct PS4 function seed records (not verified equivalence)."})
     data["headline"]["note"] += " Subsystem descriptions last reviewed " + data["editorial_as_of"] + "."
 
 def main():

@@ -3,39 +3,100 @@
   "focus": "Counteroffers to user transfer offers",
   "areas": [
     {
+      "name": "Standard career creation",
+      "status": "exact",
+      "text": "Constructed from original files without captured-state dependencies; verification is scoped to tested careers.",
+      "why": "The constructor reads original game data and creation settings rather than loading a captured career as its starting state. Reference comparisons establish that the tested initial careers reproduce the expected state. The label applies to those constructor paths, not every possible modded database or rare creation branch."
+    },
+    {
+      "name": "Original Lineup career creation",
+      "status": "exact",
+      "text": "Both start types are constructed from original files and creation settings and match eleven reference careers across regions, start months and league structures; a few rare branches are tracked as open obligations.",
+      "why": "The alternate starting-squad mode uses the reconstructed constructor and original creation rules. Eleven reference careers across both start types, regions, start months and league structures match the tested initial state. Rare branches outside those captures remain open."
+    },
+    {
       "name": "Daily and seasonal simulation (S1b)",
       "status": "mixed",
-      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. User counteroffers and original computer transfer search remain in progress."
+      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. User counteroffers and original computer transfer search remain in progress.",
+      "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. Transfer negotiations and original CPU recruitment still have unfinished paths; a stable multi-season run does not prove every daily decision matches the game."
     },
     {
       "name": "Initial development and scouting",
       "status": "mixed",
-      "text": "Initial development and scouting setup are reconstructed; daily scouting is integrated in the audited configuration. Recruitment and remaining lifecycle verification continue."
+      "text": "Initial development and scouting setup are reconstructed; daily scouting is integrated in the audited configuration. Recruitment and remaining lifecycle verification continue.",
+      "why": "Initial growth and scouting state are reconstructed and daily scouting is integrated in the audited configuration. Recruitment, later lifecycle behaviour and broader reference verification remain incomplete. Initial-state agreement does not establish exact scouting outcomes throughout a career."
+    },
+    {
+      "name": "National squads and captains",
+      "status": "exact",
+      "text": "Initial national squad selection and captain selection match tested reference careers.",
+      "why": "Initial squad membership and captain selection match tested reference careers. The exact label covers initial selection, not the later national-team management lifecycle, call-ups under every possible condition or user management interfaces."
+    },
+    {
+      "name": "Original menu runtime",
+      "status": "mixed",
+      "text": "Menu animation and font formats are decoded and a first background renders from original resources; menu layout at rest, text binding and navigation are not implemented.",
+      "why": "Original animation and font resources can be decoded and an initial background rendered. This demonstrates resource handling, not a complete menu engine. Layout, dynamic text binding, input and navigation remain unfinished."
+    },
+    {
+      "name": "Match results for computer teams",
+      "status": "exact",
+      "text": "Computer-versus-computer matches reproduce the real game's results and dice rolls, including cup extra time and penalties.",
+      "why": "Captured computer-versus-computer match days allow comparison of results and random draws, including extra time and penalties. The historical check reproduced 661 of 662 results roll for roll, so the label describes the reconstructed rules and tested scope, not a perfect universal match. This is the simulated result generator, not the playable 3D match engine."
+    },
+    {
+      "name": "Daily player condition",
+      "status": "mixed",
+      "text": "Core condition rules match recorded checks; post-match morale remains incomplete.",
+      "why": "Stamina, form, injury countdowns and fatigue-related injury rolls have strong reference agreement, including 20,329 of 20,329 condition levels in the recorded off-season checks. Post-match morale is not fully matched. The combined subsystem is therefore mixed even though several individual rules are exact."
+    },
+    {
+      "name": "Competition calendar",
+      "status": "exact",
+      "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model.",
+      "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod."
+    },
+    {
+      "name": "Contracts, development and the season switch",
+      "status": "mixed",
+      "text": "Loan returns, contract renewals, youth intake, the season-switch development and the replacement of retired players by new young players follow the game. Players also develop a second time on 1 January; the model matches the game's observed results there. Which players choose to retire is our own approximation.",
+      "why": "Loan returns, renewal rules, youth intake, development and retirement replacement have reconstructed paths. The January development check matched 16,646 of 16,668 players in the historical comparison. Retirement selection and other lifecycle details have incomplete or approximate coverage, so the combined subsystem is not classified as exact."
     },
     {
       "name": "Computer-club transfers",
       "status": "approximate",
-      "text": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default."
+      "text": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default.",
+      "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not necessarily select the same players or consume random numbers in the same order as the original. The replacement based on original search and negotiation rules remains disabled by default pending further work and verification."
     },
     {
       "name": "Finances",
       "status": "mixed",
-      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Owner objectives and remaining financial lifecycle checks are outstanding."
+      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Owner objectives and remaining financial lifecycle checks are outstanding.",
+      "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season."
+    },
+    {
+      "name": "Player events",
+      "status": "mixed",
+      "text": "Initial development state is reconstructed; daily event rolls match reference checks given the required state. Further lifecycle work remains.",
+      "why": "Initial event-related state and daily event rolls have reference support: 1,187 of 1,187 recorded rolls matched given the required state. That condition matters because matching a roll does not establish every trigger, consequence, notification or subsequent event lifecycle."
     },
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offer submission, independent club and player responses and agreed permanent-transfer execution are implemented for tested paths. Counteroffers and remaining loan and incoming-offer paths are in progress."
+      "text": "Offer submission, independent club and player responses and agreed permanent-transfer execution are implemented for tested paths. Counteroffers and remaining loan and incoming-offer paths are in progress.",
+      "why": "Offer creation, independent player and club responses and agreed permanent-transfer execution are implemented for tested paths. Counteroffer generation, later rounds, loans and incoming offers remain incomplete. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
     },
     {
       "name": "Career persistence",
       "status": "mixed",
-      "text": "Native simulation save and resume are implemented and regression-tested, including pending negotiations. Full original menu integration and remaining lifecycle coverage are outstanding."
+      "text": "Native simulation save and resume are implemented and regression-tested, including pending negotiations. Full original menu integration and remaining lifecycle coverage are outstanding.",
+      "why": "Native saves preserve simulation state and pending negotiations, with save/reload regression checks. This establishes persistence for the reconstructed host format, not full compatibility with original game saves or original menu integration. Remaining lifecycle coverage is still open."
     },
     {
       "name": "Cross-platform research",
       "status": "mixed",
-      "text": "Windows and PS4 executable research are active; Windows remains the Master League behavioural reference."
+      "text": "Windows and PS4 executable research are active; Windows remains the Master League behavioural reference.",
+      "why": "Windows and PS4 executable analysis provides independent views of original routines and can corroborate their logic. Function mappings and seed records are research evidence, not proof of equivalent runtime behaviour. Windows remains the behavioural reference for Master League; PS4 coverage and platform equivalence are incomplete."
     }
   ],
   "left": [

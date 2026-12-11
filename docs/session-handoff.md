@@ -50,6 +50,12 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   conditions for execution. Then FINDINGS, seeds, U2a criteria (tests: deadline day, immediate answers, several offers, queue order,
   eligibility failures, probability boundaries, exact RNG, unsupported outcomes, independent / mixed club and player answers, no
   premature execution, save / resume around the deadline and between the two answers), then code on a branch.
+  Added by the user (2026-12-11, approving e4527e3 / 56c9bb0): trait-12 term: verify accumulation over all qualifying members,
+  the filter (phase 0 / 23 skip, ref compare), the registered-position compare and any limit; contract-years -100000: follow it
+  through the clamp, AcceptChance, Below(100) and AnswerFromChance before calling it an unconditional refusal (a clamp to 0 still
+  draws; check p == 0 boundaries); extend the dependency classification with the player-response closure (existing ports, shared
+  helpers, generic utilities, new mechanisms; reuse by T7, path L, path I). No further research approval needed: proceed to criteria
+  and the U2a branch.
 
 - **Session 109 (2026-12-11): U2 plan and reads R0-R3 (no code; master df8e613 + this handoff; baseline C27d unchanged).**
   Plan `docs/a7-path-u2-plan-2026-12-11.md` (dependency classification; user-approved with clarifications: status semantics first,

@@ -36,7 +36,8 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
-static_assert(sizeof(pes::ml::World) == 10760, "World changed: serialise the new field in snapshot() and update this size");
+// A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
+static_assert(sizeof(pes::ml::World) == 10864, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -277,6 +278,22 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     if (!W.deals.offers_empty()) {
       Writer& w = comp("user_offers");
       for (const auto& e : W.deals.offers) { w.i(int64_t(e.ref)); w.i(e.cap); w.i(e.scouted); }
+    }
+  }
+  // A7 path U2a: the CPU agent's negotiation lists and the first unsupported boundary, present only once set (idle hashes unchanged).
+  {
+    bool any = W.deals.first_unsupported.set();
+    for (const auto& l : W.deals.agent_lists) any = any || !l.empty();
+    if (any) {
+      Writer& w = comp("user_agent_lists");
+      for (const auto& l : W.deals.agent_lists) {
+        w.i(int64_t(l.size()));
+        for (const auto& n : l) {
+          w.i(int64_t(n.rounds.size()));
+          for (const auto& r : n.rounds) { w.i(r.contract); w.i(r.kind); w.i(r.date_a); w.i(r.date_b); }
+        }
+      }
+      w.i(W.deals.first_unsupported.date); w.i(W.deals.first_unsupported.contract);
     }
   }
   // A7 path E: the contracts' buyer / player / fee / loan date and TransferManager's mode-0 queue, a component of their own that is present

@@ -832,7 +832,7 @@ continued by the order above.
 
 - Session 114: branch `a7-path-u2d` (c5dd3b0, pushed, kept on the remote) merged into master at bc66250 (origin/master unchanged
   since 874e598; merge tree identical to the branch), pushed by hand and verified with ls-remote. Main tree on master, clean apart from
-  untracked third-party folders. No VM work; no probe staged. IDA reads used the scratch copies `private-reference/ida-bench/db/
+  untracked third-party folders. No VM work; no probe staged. Private backup pushed to Gitea (c713530). IDA reads used the scratch copies `private-reference/ida-bench/db/
   {native,ps4}.i64` (caches `t7/a7/ida/s114`).
 
 - Session 113: branch `a7-path-u2c` (3a4271f, pushed, kept on the remote) merged into master at a9171ae (origin/master had gained the

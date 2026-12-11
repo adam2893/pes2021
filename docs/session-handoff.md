@@ -32,6 +32,12 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 - **NEXT (session 113): U2c, counter-offer generation (approved 2026-12-11).** Start from master 08abc37 (U2a merged). Criteria doc
   first (acceptance before code), on a new branch. The brief is item 5 of the session-112 block below; no completed research is repeated.
   Baseline C27d / c27doff unchanged; T7 off; save v21.
+  User directives (2026-12-11, session 112 accepted and closed): priorities are exact counter-offer generation, the previous-contract
+  dependencies (sub_140EE2A00 / 0x140EE3B40), later negotiation rounds and RNG consumption (full draw order of sub_140F31280 and
+  sub_140F31BD0). Use the Windows and PS4 executables proactively (map PS4 twins early). Reuse the existing negotiation architecture
+  and authoritative state (no parallel implementation). Keep T7 disabled; C27d / c27doff stay the regression references. Update
+  `docs/public-progress.json` in the integration commit. Proceed without routine approval requests; stop only for material
+  architectural decisions, contradictory evidence, unexplained regressions or baseline promotion.
 
 - **Session 112 (2026-12-11): U2a merge corrections and integration (Track C; no static reading, no PS4 mapping).** Branch commit
   3f14fa3: path E integration scenario as a controlled fixture without skip (club and player p = 100, draw 99; statuses 3, appended

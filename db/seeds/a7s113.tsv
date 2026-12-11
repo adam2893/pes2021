@@ -1,0 +1,12 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-11 session 113: A7 path U2c reads, IDA native.i64 copy, Windows asm authoritative (Hex-Rays drops the float arguments of both drawing calls), PS4 twin 0x1219700; notes private-reference/t7/a7/notes.md "Session 113")
+0x140f289e0	ComAgent_BuildCounterOffer	probable	no	(agent, contract, prev, k, hit, chance, many): copies the offer (status member +4/+8/+0xC, payload, options), picks draw ranges by class / k / chance / hit / many (asm f28e6b, f28fe3, f296b7, f297b7; PS4 0x1219700 identical), calls the team or player draw, then caps by prev (rounds > 1)
+0x140f31bd0	ComAgent_CounterDrawTeamFee	probable	no	(agent, TeamContract, lo, hi): fee_first x (Below(trunc(hi*100f) - trunc(lo*100f)) + trunc(lo*100f)) / 100f, single precision; capped by UserOffer_FeeCap(player, seller) when > 0; +12 = +16 = fee, +16 -= exchange players values, floor 0 (asm f31c69)
+0x140f31280	ComAgent_CounterDrawPlayerWage	probable	no	(agent, PlayerContract, lo, hi, flag, lo2, hi2): flag -> bonus kind of lowest renewal option chance (0, 1, position <= 3 ? 3 : 2); absent option added (max(5, wage x 0.002/0.003/0.004/0.004)); wage draw with (lo2, hi2) when the option was present, else (lo, hi); one Below (asm f31b06)
+0x140ee3b40	Negotiation_RoundRecordBack	probable	no	(out, neg, kind, back): the round at index count - 1 - back; its contract when kind == 4 or the contract kind matches, with {kind, date A, date B}; else an empty record (dates invalid)
+0x140ee2a00	Negotiation_RoundContractBack	probable	no	(out, neg, kind, back): handle of Negotiation_RoundRecordBack (asm: arguments passed through); AnswerOffer uses (4, 1) = the previous round
+0x140ef8950	Contract_CopyFrom	probable	no	(dst, src, with_options): ContractStatus_CopyFrom then the payload copy (vtable +0x58)
+0x140ef8a40	ContractStatus_CopyFrom	probable	no	status member: +4 status, +8 buyer dword, +0xC status date copied; option list (+16) only when the flag is set
+0x140f21930	Contract_OptionHandleWrite	probable	no	(contract, out, kind): find_if over the write copy (+0xB0) option list; Contract_OptionHandle reads the reader path
+0x140b50050	Contract_GetTermD	probable	no	active status/payload object (+0xD8, else +0xE0, else +0xD0) dword +16 (TeamContract: the fee)
+0x140ef89d0	Option_CopyFrom	guess	no	(dst, src): option payload copy (vtable +0x50) (decompile outline)
+0x140eef1c0	ContractStationQueue_Push	guess	no	PostNegotiationToStation(1) hands the counter to the global queue qword_1436FCC88 through it (body not read)

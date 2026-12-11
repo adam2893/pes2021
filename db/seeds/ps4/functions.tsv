@@ -43,3 +43,7 @@
 0x1ae2a10	Player_Field48Capped	probable	0x141517c30	probable	probable	session 110 / 111: min(field 48, 7), 0 for invalid refs
 0x1b17a80	Player_AgeClass3	probable	0x141512f90	probable	probable	session 110 / 111: age < 24 -> 0, 24..28 -> 1, else 2
 0x1b73200	Random_Xorshift128_Below	guess	0x1415872f0	guess	none	session 111: the single draw site in 0x1218810 (Below(100) before AnswerFromChance); not read
+0x1219700	ComAgent_BuildCounterOffer	probable	0x140f289e0	probable	probable	session 113: decompile prints every draw-range pair of the Windows asm (team k 0 / 1, player k 0 / 2), 7th argument many
+0x121c1a0	ComAgent_CounterDrawTeamFee	probable	0x140f31bd0	probable	none	session 113: called by 0x1219700 at the team draw positions with (lo, hi); body not read
+0x121c440	ComAgent_CounterDrawPlayerWage	probable	0x140f31280	probable	none	session 113: called by 0x1219700 with (lo, hi, flag, lo2, hi2); body not read
+0x12e9e10	ComAgent_CounterKind2Score	guess	0x140f7f0f0	guess	none	session 113: the score 0x1219700 tests against 21 / -20 for answer kind 2; body not read

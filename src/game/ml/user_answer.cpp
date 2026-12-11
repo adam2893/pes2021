@@ -5,8 +5,10 @@
 #include <optional>
 
 #include "ml/accept_chance.h"
+#include "ml/user_offer.h"
 #include "ml/user_renewal.h"
 #include "scout/club_pass.h"
+#include "ml/x86_convert.h"
 #include "scout/day_calendar.h"
 
 namespace pes::ml {
@@ -25,6 +27,9 @@ struct Answer {
   int chance = -1;
   bool drew = false;
   std::string why;
+  int k = 0;          // the answer kind (the counter builder's argument)
+  bool hit = false;
+  bool many = false;  // more than two rounds
 };
 
 // The slot's TeamContract (sub_140EE2A50(slot, 1)): the first negotiation whose identity is a TeamContract.
@@ -96,10 +101,39 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   a.chance = *p;
   const bool hit = int(rng.below(100)) < *p;
   a.drew = true;
-  int r = answer_from_chance(hit, *p, rounds > 2);
+  a.k = k;
+  a.hit = hit;
+  a.many = rounds > 2;
+  int r = answer_from_chance(hit, *p, a.many);
   if (r == 1) r = step_counter_or_decide(w, c, player, hit, k);
   a.outcome = r == 0 ? 3 : r == 2 ? 2 : 1;
   return a;
+}
+
+// sub_140F289E0 (PS4 0x1219700) for a first round (no previous contract: U2a refuses more rounds before the draw). The counter is a copy
+// of the offer (status, buyer, status date, payload and options) with new terms from one draw. nullopt + `why`: not covered, nothing drawn.
+std::optional<Contract> build_counter(const World& w, const MlTables& t, const Contract& c, const Answer& a, pes::competition::Xorshift128& rng,
+                                      std::string& why) {
+  const bool team = c.kind == kContractTeam;
+  const std::optional<CounterFactors> f = counter_factors(team, a.k, a.chance, a.hit, a.many);
+  if (!f) { why = "answer: counter-offer of answer kind " + std::to_string(a.k) + " (no factor table read for it)"; return std::nullopt; }
+  Contract n = c;
+  n.id = kNoContract;
+  if (team) {
+    // sub_140F31BD0: the fee draw on the first fee, capped by UserOffer_FeeCap(player, seller) when the cap is positive; then the fee less
+    // the exchange players' values (none: U2a refuses exchange players before the draw).
+    const std::optional<int32_t> cap = offer_fee_cap(w, t, c.player, uint32_t(c.subject));
+    if (!cap) { why = "answer: the counter's fee cap needs a user-squad player's asking price (tracker entry +0x10, not held)"; return std::nullopt; }
+    int32_t fee = counter_scale(c.fee_first, f->lo, f->hi, rng);
+    if (*cap > 0 && fee > *cap) fee = *cap;
+    n.fee_first = n.fee = fee;
+  } else {
+    // sub_140F31280. shortcut: flag != 0 picks the bonus kind of lowest renewal option chance and adds that option when the contract has
+    // none; the port's PlayerContracts (U1 drafts) hold all four options, so the game's lookup always finds and only the range changes.
+    // Upgrade when a producer makes a PlayerContract without some option (the candidates are ml/user_renewal's probability functions).
+    n.wage = f->flag ? counter_scale(c.wage, f->lo2, f->hi2, rng) : counter_scale(c.wage, f->lo, f->hi, rng);
+  }
+  return n;
 }
 
 void mark_boundary(World& w, uint16_t contract, uint32_t today) {
@@ -107,13 +141,22 @@ void mark_boundary(World& w, uint16_t contract, uint32_t today) {
 }
 
 // ComAgent_PostNegotiationToStation (0x140F96DF0) with 2 or 3.
-void post(World& w, Negotiation n, Contract& c, int status, uint32_t today, std::vector<std::string>* issues) {
+// With 1 (`counter` given) the offer's status is not written: the counter goes to the station queue and ContractStation_Step registers it
+// with status 1 (0x140F51530, lookup -1 -> RegisterContract(.., 1)); the new round names the counter.
+void post(World& w, Negotiation n, Contract& c, int status, uint32_t today, std::vector<std::string>* issues,
+          const Contract* counter = nullptr) {
   if (!sale_object_present(w)) return;
   const std::optional<uint32_t> b = answer_round_deadline(w, today);
   if (!b) { if (issues) issues->push_back("answer: the posted round's date needs events 5 and 8 (not held); nothing posted"); return; }
-  c.status = uint8_t(status);
-  const Round& last = n.rounds.back();
-  n.rounds.push_back(Round{last.contract, uint8_t(last.kind == 1 ? 2 : 1), today, *b});
+  const Round last = n.rounds.back();
+  uint16_t round_contract = last.contract;
+  if (counter) {
+    round_contract = register_contract(w.deals.station, *counter, 1);
+    if (round_contract == kNoContract) { if (issues) issues->push_back("answer: the station's u16 ids are exhausted; counter not posted"); return; }
+  } else {
+    c.status = uint8_t(status);
+  }
+  n.rounds.push_back(Round{round_contract, uint8_t(last.kind == 1 ? 2 : 1), today, *b});
   add_negotiation(w.deals, 0, std::move(n));  // the user tracker replaces its copy (same subject)
 }
 
@@ -147,10 +190,14 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
     const bool excluded = (c->kind >= 2 && c->kind <= 3 && round_kind == 1) || (c->kind <= 1 && round_kind == 2);
     if (!excluded) post(w, n, *c, 3, today, issues);
   } else if (v == 1) {
-    if (issues)
-      issues->push_back("answer: counter-offer for contract " + std::to_string(c->id) +
-                        " (sub_140F289E0, U2c) not ported: its draws are not taken, nothing posted, the contract stays at status 1; RNG not the game's from here");
-    mark_boundary(w, c->id, today);
+    std::string why;
+    const std::optional<Contract> counter = build_counter(w, t, *c, a, rng, why);
+    if (!counter) {
+      if (issues) issues->push_back(why + " (contract " + std::to_string(c->id) + "; the counter's draw is not taken, nothing posted; RNG not the game's from here)");
+      mark_boundary(w, c->id, today);
+      return;
+    }
+    post(w, n, *c, 1, today, issues, &*counter);
   }
 }
 
@@ -162,6 +209,39 @@ std::optional<uint32_t> answer_round_deadline(const World& w, uint32_t today) {
 }
 
 bool sale_object_present(const World&) { return true; }
+
+std::optional<CounterFactors> counter_factors(bool team, int k, int c, bool hit, bool many) {
+  // Assembly of sub_140F289E0 (0x140F28E6B, 0x140F28FE3, 0x140F297B7; Hex-Rays drops these float arguments); PS4 0x1219700 prints the same.
+  auto k0 = [&](CounterFactors r) -> CounterFactors {
+    if (c >= 50) return r;
+    if (c >= 30) return {1.2f, many ? 1.4f : 1.3f};
+    return many ? CounterFactors{1.5f, 2.0f} : CounterFactors{1.2f, 1.3f};
+  };
+  if (team && k == 0) {
+    if (c >= 70) return CounterFactors{1.05f, 1.15f};
+    return k0(hit ? CounterFactors{1.05f, 1.15f} : CounterFactors{1.2f, 1.3f});
+  }
+  if (team && k == 1) {
+    if (c >= 50) return CounterFactors{0.85f, 0.95f};
+    if (c >= 30) return CounterFactors{0.7f, 0.8f};
+    return CounterFactors{0.6f, 0.7f};
+  }
+  if (!team && k == 0) {
+    if (c >= 70) return CounterFactors{1.0f, 1.0f, true, 1.05f, 1.15f};
+    return k0(hit ? CounterFactors{1.05f, 1.15f} : CounterFactors{1.05f, 1.15f, true, 1.2f, 1.3f});
+  }
+  // Team k 2 / player k 1 post an undrawn copy in the game, player k 2 needs the unread score sub_140F7F0F0: not covered (the port's
+  // answers all have k 0).
+  return std::nullopt;
+}
+
+int32_t counter_scale(int32_t v, float lo, float hi, pes::competition::Xorshift128& rng) {
+  // sub_140F31BD0 / sub_140F31280 (assembly 0x140F31C69, 0x140F31B13): single precision, truncating conversions.
+  const int32_t lo100 = cvtt(lo * 100.0f);
+  const int32_t n = cvtt(hi * 100.0f) - lo100;
+  const int32_t r = int32_t(rng.below(uint32_t(n)));
+  return cvtt(float(v) * (float(r + lo100) / 100.0f));
+}
 
 int answer_from_chance(bool hit, int p, bool many) {
   if (p >= 70) return hit ? 0 : 1;

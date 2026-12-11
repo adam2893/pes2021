@@ -4,18 +4,18 @@
 0x140f7d8a0	reimplemented	behavioural	src/game/ml/accept_chance.cpp fee_term	buyer = user club (sign 1); exchange players fail closed; single precision (asm)
 0x140f7cd30	reimplemented	behavioural	src/game/ml/accept_chance.cpp buy_out_term	user-buyer branch (BuyOutOption) only; single precision (asm)
 0x140f7d190	reimplemented	behavioural	src/game/ml/accept_chance.cpp resell_term	sign 1; single precision (asm)
-0x140f7e040	reimplemented	behavioural	src/game/ml/accept_chance.cpp player_accept_chance	transfer variant only; first round only (previous contract sub_140EE2A00 unread); probe 100: Davies 100 (game 3), 0xB6 0 (game 2)
+0x140f7e040	reimplemented	behavioural	src/game/ml/accept_chance.cpp player_accept_chance	transfer variant only; previous PlayerContract passed to the option terms (U2d); probe 100: Davies 100 (game 3), 0xB6 0 (game 2)
 0x140f7e320	reimplemented	behavioural	src/game/ml/accept_chance.cpp player_accept_base	equal term by term on Windows and PS4 (0x12EB810)
 0x140f7cb50	reimplemented	behavioural	src/game/ml/accept_chance.cpp plan_flag_weight_term	weights shared with the renewal score (scout::plan_flag_weight)
 0x140f7c450	reimplemented	behavioural	src/game/ml/accept_chance.cpp wage_bonus_term	int32 wrap on the bonus sum; single precision (asm session 110)
 0x140f7daf0	reimplemented	behavioural	src/game/ml/accept_chance.cpp league_class	the ranking entry's dword +4 read as rank = table position + 1 (probable); msvc_sort ascending
 0x140f7c030	reimplemented	behavioural	src/game/ml/accept_chance.cpp contract_years_term	kind 0; single precision (asm)
-0x140f7c8c0	reimplemented	behavioural	src/game/ml/accept_chance.cpp option_term	no previous contract (first round) only
+0x140f7c8c0	reimplemented	behavioural	src/game/ml/accept_chance.cpp option_term	with the previous PlayerContract (U2d); Contract_OptionIsFixed byte not held (always 0 in port producers: shortcut)
 0x140f7bcf0	reimplemented	behavioural	src/game/ml/accept_chance.cpp offer_value_term	value-0 refusal rule
 0x140f7be70	reimplemented	behavioural	src/game/ml/accept_chance.cpp offer_value_body	integer divisions as the magic constants; single precision 100.0f
 0x141538e10	reimplemented	behavioural	src/game/ml/accept_chance.cpp squad_trait12_term	Windows decompile in full (session 111) and PS4 0x1B806D0
 0x140f7e7a0	reimplemented	behavioural	src/game/ml/accept_chance.cpp scouted_floor	constant 160 (no writer)
-0x140f2e780	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_offer	one Below(100); counter (sub_140F289E0) not ported: draw kept, boundary recorded
+0x140f2e780	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_offer	one Below(100); later rounds with the previous contract (U2d); counter via sub_140F289E0 (U2c)
 0x140f2c2c0	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_from_chance	kind 0 only
 0x140f27a90	reimplemented	behavioural	src/game/ml/user_answer.cpp step_counter_or_decide	no draw
 0x140f2d830	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_guard	user-buyer branches; agent +0xAE8 taken as 0 outside the club pass (probable)

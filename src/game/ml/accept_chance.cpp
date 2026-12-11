@@ -175,14 +175,18 @@ int contract_years_term(const World& w, uint32_t player, uint32_t end, uint32_t 
   return int(float(int(wrap_mul(y - preferred, field48_capped(w, player)))) * factor);
 }
 
-int option_term(const World& w, int base, const Contract& pc, int k) {
+int option_term(const World& w, int base, const Contract& pc, int k, const Contract* prev) {
   const uint32_t player = uint32_t(pc.subject);
   int f = 1;
   if (k == 2 && reg_position(w, player) >= 9) f = 2;
   if (k == 3 && reg_position(w, player) == 0) f = 2;
   const int32_t v = pc.options[size_t(k)];
-  // No previous contract (first round): its option value is 0 and Contract_OptionIsFixed is false.
-  if (v > 0) return f * (base + 10) / 10;
+  const int32_t u = prev ? prev->options[size_t(k)] : 0;  // no previous contract: value 0
+  // shortcut: Contract_OptionIsFixed (sub_140EE9560: prev's option k present with payload byte +12 != 0) -> -100000 when v == 0. The byte
+  // is not held: every option a port producer makes has it 0 (U1 drafts, their copies; the port's counter adds no option, U2c shortcut).
+  // Upgrade together with the U2c bonus-kind shortcut.
+  if (v > 0 && u == 0) return f * (base + 10) / 10;
+  if (v == 0 && u > 0) return -10;
   return 0;
 }
 
@@ -229,14 +233,14 @@ std::optional<int> squad_trait12_term(const World& w, const MlTables& t, uint32_
   return s;
 }
 
-std::optional<int> player_accept_chance(const ChanceContext& c, const Contract& pc) {
+std::optional<int> player_accept_chance(const ChanceContext& c, const Contract& pc, const Contract* prev) {
   const uint32_t player = uint32_t(pc.subject);
   const std::optional<int> base = player_accept_base(c, player, pc.buyer);
   if (!base) return std::nullopt;
   const std::optional<int> wb = wage_bonus_term(c, pc);
   if (!wb) return std::nullopt;
   int32_t s = wrap_add(*wb, contract_years_term(c.w, player, pc.end, c.today));
-  for (int k = 0; k < 4; ++k) s = wrap_add(s, option_term(c.w, *base, pc, k));
+  for (int k = 0; k < 4; ++k) s = wrap_add(s, option_term(c.w, *base, pc, k, prev));
   const std::optional<int> ov = offer_value_term(c, *base, pc);
   if (!ov) return std::nullopt;
   s = wrap_add(s, *ov);

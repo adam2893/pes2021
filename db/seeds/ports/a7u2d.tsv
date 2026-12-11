@@ -1,0 +1,3 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140f0b960	reimplemented	behavioural	src/game/ml/user_offer.cpp run_user_reoffer	list 0 only; register (status 1), round appended in place, posted in draft order, delivered (U2a); the no-match branch not reachable from the draft; docs/a7-path-u2d-criteria-2026-12-11.md
+0x140f006c0	reimplemented	behavioural	src/game/ml/user_offer.cpp run_user_reoffer	copies of the last-round contracts with the user's terms as input (the UI edit is not read); exchange players and a rebuilt BuyOutOption fail closed

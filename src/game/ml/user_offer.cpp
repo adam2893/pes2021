@@ -318,4 +318,68 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   return rep;
 }
 
+OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
+  OfferReport rep;
+  using R = OfferReport::Result;
+  auto refuse = [&](R res, const std::string& why) { rep.result = res; rep.issues.push_back(why); return rep; };
+  if (w.manager_club == kNoTeam) return refuse(R::Unsupported, "re-offer: no user club");
+  if (cmd.slot >= w.deals.lists[0].size() || w.deals.lists[0][cmd.slot].negotiations.empty())
+    return refuse(R::Invalid, "re-offer: no such list-0 slot");
+  const uint32_t today = w.date;
+  scout::DayCalendar cal(w, false, rep.issues);
+
+  // ---- 1. The draft (0x140F006C0): a copy of each negotiation's last-round contract, the user's terms applied. Nothing changes yet. ----
+  TrackerSlot& slot = w.deals.lists[0][cmd.slot];
+  std::vector<Contract> draft;
+  for (const Negotiation& n : slot.negotiations) {
+    if (n.rounds.empty()) return refuse(R::Unsupported, "re-offer: a negotiation without rounds (the draft is aborted)");
+    // shortcut: the UI's gating is not read; a round still waiting for the CPU (kind 1) would leave two copies on the agent list.
+    if (n.rounds.back().kind == 1) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");
+    const Contract* last = find_contract(w.deals.station, n.rounds.back().contract);
+    if (!last || last->kind > kContractTeam) return refuse(R::Unsupported, "re-offer: a last-round contract is not registered or not a player / team contract (the draft is aborted)");
+    if (last->buyer != w.manager_club) return refuse(R::Unsupported, "re-offer: the user club is not the buyer (path I)");
+    if (!last->members.empty()) return refuse(R::Unsupported, "re-offer: exchange players (the draft's squad-ref branch is not read)");
+    Contract d = *last;
+    d.id = kNoContract;
+    if (d.kind == kContractTeam) {
+      if (!is_invalid_date(d.loan_date)) {
+        // The BuyOutOption of the latest round that has one (0x140F006C0 walks the rounds from the last); building a new one is not ported.
+        d.buyout.reset();
+        for (auto it = n.rounds.rbegin(); it != n.rounds.rend() && !d.buyout; ++it)
+          if (const Contract* c = find_contract(w.deals.station, it->contract); c && c->buyout) d.buyout = c->buyout;
+        if (!d.buyout) return refuse(R::Unsupported, "re-offer: a loan without a BuyOutOption in its rounds (the rebuilt option is not ported)");
+      } else if (!d.resell) {
+        d.resell = Contract::Resell{};  // a new ResellOption with its defaults (sub_140F7A800); its +4 takes the contract's player
+      }
+      if (cmd.fee) d.fee = d.fee_first = *cmd.fee;
+    } else {
+      if (cmd.wage) d.wage = *cmd.wage;
+      if (cmd.end) d.end = *cmd.end;
+      if (cmd.options) d.options = *cmd.options;
+      if (cmd.offer_value) d.offer_value = *cmd.offer_value;
+    }
+    draft.push_back(d);
+  }
+  const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, today, rep.issues);
+  if (!deadline) return refuse(R::Unsupported, "re-offer: the round deadline is not computable");
+
+  // ---- 2. Submit (0x140F0B960): register, append the round in place, post in draft order. ----
+  rep.list = 0;
+  std::vector<Negotiation> posted;
+  for (size_t i = 0; i < draft.size(); ++i) {
+    const uint16_t id = register_contract(w.deals.station, draft[i], 1);
+    if (id == kNoContract) { rep.issues.push_back("re-offer: the station's u16 ids are exhausted"); break; }
+    rep.contracts.push_back(id);
+    Negotiation& n = slot.negotiations[i];
+    // List 0: kind 1, or 2 for a PlayerContract whose player the slot's TeamContract lists among its exchange members (none here).
+    n.rounds.push_back(Round{id, 1, today, *deadline});
+    posted.push_back(n);
+    if (r) r->station_messages.push_back({kMsgOfferRound, id});
+  }
+  rep.deadline = *deadline;
+  rep.result = R::Done;
+  for (const Negotiation& n : posted) deliver_negotiation(w, t, n, today, rng, r, &rep.issues);
+  return rep;
+}
+
 }  // namespace pes::ml

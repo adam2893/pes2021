@@ -27,8 +27,9 @@ Contract* find_mut(ContractStation& s, uint16_t id) {
   return nullptr;
 }
 
-// The last round of the negotiation holding contract `id`: tracker list `list` first, then all three (UserClub_AnswerNegotiation's
-// search). guess: the gate reads the negotiation's current (last) round; which round the game passes is not read.
+// The last round of the negotiation holding contract `id` in any round: tracker list `list` first, then all three (UserClub_AnswerNegotiation's
+// search, sub_140F779B0 collecting every round's contract id). The answer works on that round's contract (sub_140ADF6F0), not on `id`
+// (session 114 read; a counter's acceptance names the counter through it).
 const Round* round_of(const UserDeals& d, size_t list, uint16_t id) {
   auto scan = [&](size_t l) -> const Round* {
     for (const TrackerSlot& s : d.lists[l])
@@ -162,10 +163,10 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   UserDeals& d = w.deals;
   const uint32_t today = w.date;
   // Validation and the unsupported deals, before any change.
-  const Contract* a = find_contract(d.station, cmd.contract_a);
-  const Contract* b = find_contract(d.station, cmd.contract_b);
   const Round* ra = round_of(d, 0, cmd.contract_a);
   const Round* rb = round_of(d, 0, cmd.contract_b);
+  const Contract* a = ra ? find_contract(d.station, ra->contract) : nullptr;
+  const Contract* b = rb ? find_contract(d.station, rb->contract) : nullptr;
   if (!a || !b || !ra || !rb || cmd.slot >= d.lists[0].size() || a->kind == b->kind || a->kind > kContractTeam || b->kind > kContractTeam) {
     rep.issues.push_back("accept purchase: unknown contract ids or slot, or not one PlayerContract and one TeamContract");
     return rep;
@@ -189,9 +190,9 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
 
   scout::DayCalendar cal(w, false, rep.issues);
   rep.result = CommandResult::Done;
-  // 1-2. UserClub_AnswerNegotiation for contract_a, then contract_b (list 0, no new round).
-  for (const auto& [id, round] : {std::pair{cmd.contract_a, ra}, std::pair{cmd.contract_b, rb}}) {
-    Contract* c = find_mut(d.station, id);
+  // 1-2. UserClub_AnswerNegotiation for contract_a's negotiation, then contract_b's (list 0, no new round), each on its last round's contract.
+  for (const Round* round : {ra, rb}) {
+    Contract* c = find_mut(d.station, round->contract);
     if (own_proposal(w, *round, *c)) continue;  // the gate skips the answer only; the dispatcher still runs PostDeal_B
     if (c->status != 4) c->status = 3;
     c->status_date = activation_date(w, today, cal, rep.issues);

@@ -30,6 +30,7 @@ struct Answer {
   int k = 0;          // the answer kind (the counter builder's argument)
   bool hit = false;
   bool many = false;  // more than two rounds
+  const Contract* prev = nullptr;  // the previous round's contract (sub_140EE2A00(neg, any kind, back 1)); nullptr: one round
 };
 
 // The slot's TeamContract (sub_140EE2A50(slot, 1)): the first negotiation whose identity is a TeamContract.
@@ -91,12 +92,19 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   // e. sub_140EE6B30: the rounds index.
   const uint32_t rounds = uint32_t(n.rounds.size());
   if ((k == 1 ? rounds >> 1 : (rounds - 1) >> 1) > 3) { a.outcome = 2; return a; }
-  if (rounds > 1) return unsupported("answer: a negotiation with an earlier round (sub_140EE2A00's previous contract is not read)");
-  // f. The chance (no draw), then exactly one Below(100).
+  // The previous contract: the round one before the last, any kind (sub_140EE2A00 -> sub_140EE3B40). The game holds it by handle; the port
+  // finds it in the station, so one no longer registered fails closed here, before the draw.
+  if (rounds > 1) {
+    a.prev = find_contract(w.deals.station, n.rounds[rounds - 2].contract);
+    if (!a.prev) return unsupported("answer: the previous round's contract is no longer registered (its terms are not held)");
+  }
+  // f. The chance (no draw), then exactly one Below(100). ComAgent_AcceptChance (0x140F7DE50): the club's chance takes no previous
+  // contract; the player's takes it only when it is a PlayerContract.
   std::vector<std::string> issues;
   scout::DayCalendar cal(w, false, issues);
   const ChanceContext ctx{w, t, cal, today, issues};
-  const std::optional<int> p = c.kind == kContractTeam ? club_accept_chance(ctx, c) : player_accept_chance(ctx, c);
+  const Contract* prev_pc = a.prev && a.prev->kind == kContractPlayer ? a.prev : nullptr;
+  const std::optional<int> p = c.kind == kContractTeam ? club_accept_chance(ctx, c) : player_accept_chance(ctx, c, prev_pc);
   if (!p) return unsupported(issues.empty() ? "answer: the chance is not computable" : issues.back());
   a.chance = *p;
   const bool hit = int(rng.below(100)) < *p;
@@ -110,8 +118,8 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   return a;
 }
 
-// sub_140F289E0 (PS4 0x1219700) for a first round (no previous contract: U2a refuses more rounds before the draw). The counter is a copy
-// of the offer (status, buyer, status date, payload and options) with new terms from one draw. nullopt + `why`: not covered, nothing drawn.
+// sub_140F289E0 (PS4 0x1219700). The counter is a copy of the offer (status, buyer, status date, payload and options) with new terms from
+// one draw, then capped by the previous round's contract (U2d). nullopt + `why`: not covered, nothing drawn.
 std::optional<Contract> build_counter(const World& w, const MlTables& t, const Contract& c, const Answer& a, pes::competition::Xorshift128& rng,
                                       std::string& why) {
   const bool team = c.kind == kContractTeam;
@@ -127,11 +135,21 @@ std::optional<Contract> build_counter(const World& w, const MlTables& t, const C
     int32_t fee = counter_scale(c.fee_first, f->lo, f->hi, rng);
     if (*cap > 0 && fee > *cap) fee = *cap;
     n.fee_first = n.fee = fee;
+    // Previous-contract rule (PS4 0x1219700 prints the same): k 0, the offer below the previous counter and the previous counter below
+    // this one -> the previous terms (first fee and fee); k 1, the previous first fee above this one -> the same copy. The cap is not
+    // re-applied.
+    if (a.prev && a.prev->kind == kContractTeam &&
+        ((a.k == 0 && c.fee_first < a.prev->fee_first && a.prev->fee_first < n.fee_first) || (a.k == 1 && a.prev->fee_first > n.fee_first))) {
+      n.fee_first = n.fee = a.prev->fee_first;
+      n.fee = a.prev->fee;
+    }
   } else {
     // sub_140F31280. shortcut: flag != 0 picks the bonus kind of lowest renewal option chance and adds that option when the contract has
-    // none; the port's PlayerContracts (U1 drafts) hold all four options, so the game's lookup always finds and only the range changes.
-    // Upgrade when a producer makes a PlayerContract without some option (the candidates are ml/user_renewal's probability functions).
+    // none; the port's PlayerContracts (U1 drafts and their copies) hold all four options, so the game's lookup always finds and only the
+    // range changes. Upgrade when a producer makes a PlayerContract without some option (candidates: ml/user_renewal's probability functions).
     n.wage = f->flag ? counter_scale(c.wage, f->lo2, f->hi2, rng) : counter_scale(c.wage, f->lo, f->hi, rng);
+    // Previous-contract rule: the offer's wage below the previous one and that below the counter's -> the previous wage.
+    if (a.prev && a.prev->kind == kContractPlayer && c.wage < a.prev->wage && a.prev->wage < n.wage) n.wage = a.prev->wage;
   }
   return n;
 }

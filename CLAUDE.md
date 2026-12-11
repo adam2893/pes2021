@@ -167,6 +167,7 @@ The long-term objective is an accurate, portable reconstruction of PES 2021 that
 - Do not repeat failed investigations without a new hypothesis or additional evidence.
 - Preserve unfinished work and research before switching tasks or restarting sessions.
 - Keep handoffs concise and current, including commit hashes, worktree state, verification results, blockers and next actions.
+- Never report `docs/session-handoff.md` as updated until `python3 -I src/tools/handoff_check.py` prints `ok` and sections 1, 2 ("Current order"), 3, 4, 5, 6, 7 and 8 have been read against what the session changed (state, decisions, limitations, repo, branch, backup, verification) and fixed (user decision 2026-12-11). The script checks only mechanical facts; editing the sections just touched is not enough.
 
 ## Context and delegation discipline
 

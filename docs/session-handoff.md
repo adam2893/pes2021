@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 111)": A7 path U2a, remaining reads (PS4-first where clearer), the two-negotiation questions, then criteria and code.
+the active work is section 1 "NEXT (session 112)": A7 path U2a code on a branch, from docs/a7-path-u2a-criteria-2026-12-11.md (reads and criteria done in session 111).
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -29,6 +29,30 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
+- **Session 111 (2026-12-11): U2a reads complete + criteria (no code; baseline C27d; T7 off; master 3c45675 + criteria / handoff).**
+  FINDINGS "2026-12-11 session 111"; seeds a7s111.tsv, data/a7s111.tsv, skip/a7s111.tsv, ps4/functions.tsv (+13 rows); notes
+  `private-reference/t7/a7/notes.md` "Session 111"; caches `ida/s111/{win,ps4}`, asm `asm_*.txt`, tools `decp.py`, `rva.py`,
+  `riprel.py`, `riprefs.py` there; rebuild_names 0 gaps. Read: player base sub_140F7E320 (= PS4 0x12EB810), plan-flag weights,
+  contract-years term (asm: single precision, factor -1 / 1 / 1.5), option terms, offer-value term and body (divisors 10000 / 1400 /
+  3000), trait-12 term in full on Windows (accumulates all members; 16 skipped, not an end marker), AnswerGuard PlayerContract branch,
+  Offer_Check user branch, sub_140F27A90 (U2b step, no RNG: folded into U2a), AnswerOffer PS4 twin 0x1218810, SendDueNegotiations
+  order (PlayerContracts before TeamContracts on a shared day), SendNegotiation / PostNegotiationToStation posting (status write, round
+  {kind 2, today, RoundDeadline}), MLMode_DailyComponentsStep order, constant 160 (no writer: probable). The counter builder's tree
+  draws (sub_140F31280, sub_140F31BD0): an unported counter puts the RNG out of step (reported, not hidden). The club-side float terms
+  (t2, buy-out, resell) asm-checked: single precision.
+  Criteria: `docs/a7-path-u2a-criteria-2026-12-11.md` (effects in order, port design, 12 acceptance criteria, open points).
+  **Cross-platform coverage (session 111):** PS4 first for the base and option / value terms (0x12EB810, 0x12EBC80, 0x12EC650,
+  0x12EC920, 0x12EE220), then Windows: all equivalent; AnswerOffer twin mapped (0x1218810; 0x129C7E0 is another AcceptChance caller).
+  Windows only: AnswerGuard, Offer_Check, 0x140F27A90, SendDue / SendNegotiation / PostNegotiationToStation, DailyComponentsStep, asm
+  float checks (already decompiled on Windows, small, or Windows-specific asm questions).
+  **NEXT (session 112): U2a code on branch `a7-path-u2a`** per the criteria doc section 2: agent lists in World::deals (save version
+  bump), `ml/accept_chance` (club and player chances, reuse listed there; the club-side terms are in notes "Session 109" R3 and
+  FINDINGS session 110), `ml/user_answer` (deliver_rounds from run_user_offer, send_due_negotiations in run_day at the stop date
+  after the scouting block and before block 9, and on passed dates after user_block; answer_offer; post_answer), tests 1-12, port
+  rows, then gates.sh default / off (expect idle audits SAME) and the user's review before promotion. Before coding, check which
+  inputs the World holds (sale object, buyer regulation, Date_HasCalendarEvent's event, PlayerDev_PhaseCategory) and fail closed on
+  the rest.
+
 - **Session 110 (2026-12-11): docs + U2a reads (no code; baseline C27d; T7 off).** Docs e4527e3: cross-platform static research
   made mandatory (guide v5 18.13 procedure and reporting, 8.1 / table wording, handoff section 0; CLAUDE.md section added). CLAUDE.md tracked
   again from 2026-12-11 (user decision); machine-specific values moved to the ignored CLAUDE.local.md (local extras backup). User approvals (2026-12-11): session-110 findings and the expanded U2a
@@ -41,7 +65,7 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   t1 terms, W, trait-12, contract-years); PS4 primary for 0x141538E10 and the contract-years helpers; settled W's dropped option-kind
   arguments; difference: shared K1 / K2-late table on PS4 (byte-identical on Windows). Not mapped: AnswerOffer (candidates 0x129C7E0 /
   0x1218810).
-  **NEXT (session 111), PS4-first where clearer:** read the base sub_140F7E320 (PS4 0x12EB810), option terms (0x12EC650 / 0x12EC920 and
+  **(Done in session 111.) NEXT (session 111), PS4-first where clearer:** read the base sub_140F7E320 (PS4 0x12EB810), option terms (0x12EC650 / 0x12EC920 and
   Windows twins), the contract-years float table and Windows twin of 0x12EC570; AnswerGuard's PlayerContract branch; Offer_Check's
   user-buyer branch; AnswerOffer's PS4 twin; asm checks of float order and boundaries; constant 160 (initial image, indirect writers).
   Then answer the two-negotiation questions before criteria: creation and association (U1 commit), processing order (agent lists 0 / 1,
@@ -268,7 +292,7 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
     **Session 107: path U read, staged by user decision** (U1 draft + submit now, answer reported unsupported; U2 answer / counter later
     as one shared module for U and T7). U1 criteria draft: `docs/a7-path-u1-criteria-2026-12-10.md`; status and open reads in section 1
     "Session 107". U1 reads done, criteria fixed, U1 implemented, Option A and U1-6 (probe 100) done in session 108, merged and promoted
-    as C27d (master dac86a9). **Next for item 4: U2** (section 1 "NEXT (session 111)": U2a reads, criteria, then code), then L, I.
+    as C27d (master dac86a9). **Next for item 4: U2** (section 1 "NEXT (session 112)": U2a code from the criteria doc), then L, I.
   - Disk (session 104): Mac data volume was 8.1 GB free; 19 regenerable CMake build dirs in `.claude/worktrees/*` and
     `private-reference/wt/old` removed (their small text outputs archived in `private-reference/scratch/wt_build_outputs_2026-12-09/`):
     20 GB free. Not touched (user's other projects): ~/Library/Developer/CoreSimulator (14 GB), XcodeBuildMCP workspaces (9.5 GB),

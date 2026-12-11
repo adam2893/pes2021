@@ -11,6 +11,7 @@
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 #include "ml/squad_meter.h"
+#include "ml/user_answer.h"
 #include "ml/user_renewal.h"
 #include "scout/day_calendar.h"
 #include "team/rating.h"
@@ -39,11 +40,6 @@ const OfferEntry* find_offer(const UserDeals& d, uint64_t ref) {
     if (!e.empty() && uint16_t(e.ref) == uint16_t(ref) && (e.ref >> 32) == (ref >> 32)) return &e;
   return nullptr;
 }
-int rating13(const World& w, const MlTables& t, uint32_t p) {  // Player_GetPositionRatingByRef(ref, 0xD, condition 2), a byte
-  std::array<int32_t, pes::team::kGetters> g{};
-  std::copy_n(w.dev[p].f.begin(), g.size(), g.begin());
-  return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
-}
 // Calendar_TransferWindowStatus(date, 0, 0) == 2: an unplayed user-club match that day, else the day's events.
 bool window_status_2(const World& w, uint32_t date, std::vector<std::string>& issues) {
   for (const Match& m : w.matches) {
@@ -55,6 +51,12 @@ bool window_status_2(const World& w, uint32_t date, std::vector<std::string>& is
 }
 
 }  // namespace
+
+int offer_rating13(const World& w, const MlTables& t, uint32_t p) {
+  std::array<int32_t, pes::team::kGetters> g{};
+  std::copy_n(w.dev[p].f.begin(), g.size(), g.begin());
+  return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+}
 
 float league_fee_factor(const World&, uint32_t) { return (100.0f + 100.0f) / 200.0f; }
 
@@ -143,7 +145,7 @@ int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t
     const Player& pl = w.players[player];
     const float A = float(int(pl.w13c >> 18 & 0x7F)) * 0.001f - 1.0f;
     const float B = float(int(uint8_t(w.dev[player].f[0x30]))) * 0.5f - 2.0f;
-    const float C = float(rating13(w, t, player)) * 0.1f - 7.5f;
+    const float C = float(offer_rating13(w, t, player)) * 0.1f - 7.5f;
     const float x = A + (B + C);  // the asm's order: (B + C), then A + that
     m = x > 2.0f ? 2.0f : (1.0f > x ? 1.0f : x);  // comiss / maxss: NaN keeps x
   }
@@ -181,7 +183,7 @@ std::optional<int32_t> offer_transfer_fee(const World& w, const MlTables& t, con
   return v;
 }
 
-OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd, DealsReport* r) {
+OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   OfferReport rep;
   using R = OfferReport::Result;
   auto refuse = [&](R res, const std::string& why) { rep.result = res; rep.issues.push_back(why); return rep; };
@@ -305,12 +307,14 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     slot.negotiations.push_back(Negotiation{{Round{id, 1, today, *deadline}}});
     if (r) r->station_messages.push_back({kMsgOfferRound, id});
   }
+  const std::vector<Negotiation> posted = slot.negotiations;
   w.deals.lists[0].push_back(std::move(slot));
   for (OfferEntry& e : w.deals.offers)
     if (e.empty()) { e = OfferEntry{ref_of(w, p), *entry_cap, uint8_t(entry_flag ? 1 : 0)}; break; }
   rep.deadline = *deadline;
   rep.result = R::Done;
-  rep.issues.push_back("offer: the CPU club's answer (U2: ComAgent_AnswerOffer and the counter-offer) is not ported; the round waits");
+  // ---- 4. Delivery to the CPU agent (U2a, ml/user_answer.h), in post order once the submit is complete. ----
+  for (const Negotiation& n : posted) deliver_negotiation(w, t, n, today, rng, r, &rep.issues);
   return rep;
 }
 

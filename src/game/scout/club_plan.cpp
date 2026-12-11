@@ -23,6 +23,14 @@ uint32_t under(int rating, int low) {
 
 }  // namespace
 
+int plan_flag_weight(uint32_t flags) {
+  static constexpr std::array<int, 8> kWeights{0, 30, 20, 10, -10, 10, -20, -30};
+  int s = 0;
+  for (size_t i = 0; i < kWeights.size(); ++i)
+    if (flags >> i & 1) s += kWeights[i];
+  return s;
+}
+
 int ranking_byte(const ml::World& w, uint32_t handle) {
   const auto it = w.club_rank_byte.find(handle);
   if (it != w.club_rank_byte.end()) return it->second;

@@ -112,6 +112,14 @@ struct Round {
 struct Negotiation { std::vector<Round> rounds; };
 struct TrackerSlot { std::vector<Negotiation> negotiations; };
 
+// A7 path U2a (ml/user_answer.h): where the port first met a mechanism it does not run after a draw the game also takes (a counter-offer:
+// sub_140F289E0's tree draws more). From that point the World's RNG and negotiation state are not the game's; kept so a saved World says so.
+struct UnsupportedBoundary {
+  uint32_t date = kDateInvalid;
+  uint16_t contract = kNoContract;
+  bool set() const { return contract != kNoContract; }
+};
+
 struct UserDeals {
   ContractStation station;
   std::array<std::vector<TrackerSlot>, 3> lists;  // the tracker's lists 0, 1, 2
@@ -122,12 +130,17 @@ struct UserDeals {
   // executes a deal once any of its live contracts is dated on or before today (ml/user_commands.h).
   std::vector<std::vector<uint16_t>> queued;
   std::array<OfferEntry, kOfferEntries> offers{};  // A7 path U1: the five-entry offer table (see OfferEntry)
+  // A7 path U2a: the CPU agent's negotiation lists (agent +0x128 + 24 * kind, 56-byte entries): copies of the negotiations whose round waits
+  // for its date, by the last round's contract kind (0 PlayerContract, 1 TeamContract, 2 / 3 unused here), in queue order.
+  std::array<std::vector<Negotiation>, 4> agent_lists;
+  UnsupportedBoundary first_unsupported;
   bool offers_empty() const {
     return std::all_of(offers.begin(), offers.end(), [](const OfferEntry& e) { return e.empty() && e.cap == 0 && e.scouted == 0; });
   }
   bool empty() const {
     return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty() &&
-           offers_empty();
+           offers_empty() && std::all_of(agent_lists.begin(), agent_lists.end(), [](const auto& l) { return l.empty(); }) &&
+           !first_unsupported.set();
   }
 };
 
@@ -146,6 +159,10 @@ struct DealsReport {
   // A7 path U1: list-0 contracts the user club offered (round kind 1, status 1) whose round date has come: the CPU club's answer
   // (ComAgent_SendNegotiation -> ComAgent_AnswerOffer) is U2, not ported, so nothing answers them (reported, never invented).
   std::vector<uint16_t> unanswered_offers;
+  // A7 path U2a: each CPU answer to a user offer, in the order given. outcome: ComAgent_AnswerOffer's value (2 refused, 3 answered yes,
+  // 1 counter: not ported, nothing posted); chance -1 when no chance was computed; drew: one Below(100) was taken.
+  struct Answer { uint16_t contract = kNoContract; uint8_t outcome = 0; int chance = -1; bool drew = false; };
+  std::vector<Answer> answers;
 };
 
 // ContractStation_RegisterContract (0x140F58050). A contract with no id gets one (the free list's first, else 0 or max_id + 1); with an id it is inserted

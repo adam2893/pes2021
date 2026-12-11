@@ -1,0 +1,67 @@
+// A7 path U2a: the CPU side's acceptance chances for a user offer (ComAgent_AcceptChance 0x140F7DE50): the club's for a TeamContract
+// (ComAgent_ClubAcceptChance 0x140F7E800) and the player's for a PlayerContract (ComAgent_PlayerAcceptChance 0x140F7E040, transfer variant).
+// Two separate mechanisms, never combined. Reads: FINDINGS sessions 109 / 110 / 111, private-reference/t7/a7/notes.md "Session 109" (R3)
+// to "Session 111"; criteria docs/a7-path-u2a-criteria-2026-12-11.md. fidelity: behavioural, static (probable; Windows decompile and asm,
+// PS4 twins in db/seeds/ps4). No draw anywhere in this module.
+//
+// Every function returns nullopt (with an issue) when an input the World does not hold is needed: the caller fails closed before its draw.
+// Only the user club's purchases are covered (buyer = the user club, seller a CPU club): the seller-is-user branch is path I.
+#pragma once
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "ml/ml_day.h"
+#include "ml/user_tracker.h"
+
+namespace pes::scout { class DayCalendar; }
+
+namespace pes::ml {
+
+constexpr int kRefusalTerm = -100000;  // 0xFFFE7960: the terms' "refuse" value (clamped to 0 by the chance)
+
+struct ChanceContext {
+  const World& w;
+  const MlTables& t;
+  const scout::DayCalendar& cal;
+  uint32_t today;
+  std::vector<std::string>& issues;
+};
+
+// ---- the player's chance (PlayerContract) ----
+// ComAgent_PlayerAcceptBase (0x140F7E320 = PS4 0x12EB810), including the scouted floor.
+std::optional<int> player_accept_base(const ChanceContext& c, uint32_t player, uint32_t buyer);
+// ComAgent_PlanFlagWeightTerm (0x140F7CB50): 3 x (weights of the buyer's plan flags - of the club's).
+int plan_flag_weight_term(const World& w, const MlTables& t, uint32_t player, uint32_t buyer, uint32_t club);
+// ComAgent_PlayerWageBonusTerm (0x140F7C450): single-precision ((bonus weights + offered wage) / reference wage - 1) x 100.
+std::optional<int> wage_bonus_term(const ChanceContext& c, const Contract& pc);
+// sub_140F7DAF0: the buyer's place in its league sorted by club rank (0 top three, 1 places 4..7, 3 the last three, else 2; 0 outside).
+int league_class(const World& w, uint32_t team);
+// ComAgent_PlayerContractYearsTerm (0x140F7C030), kind 0.
+int contract_years_term(const World& w, uint32_t player, uint32_t end, uint32_t today);
+// ComAgent_PlayerOptionTerm (0x140F7C8C0) for option kind k against no previous contract (first round).
+int option_term(const World& w, int base, const Contract& pc, int k);
+// ComAgent_PlayerOfferValueTerm (0x140F7BCF0) with its body 0x140F7BE70.
+std::optional<int> offer_value_term(const ChanceContext& c, int base, const Contract& pc);
+int offer_value_body(int base, int32_t value, int32_t cap, int meter, int32_t reference);
+// ComAgent_PlayerSquadTrait12Term (0x141538E10 = PS4 0x1B806D0). nullopt when the phase-trait table is not loaded.
+std::optional<int> squad_trait12_term(const World& w, const MlTables& t, uint32_t player);
+// The whole chance, clamped 0..100.
+std::optional<int> player_accept_chance(const ChanceContext& c, const Contract& pc);
+
+// ---- the club's chance (TeamContract) ----
+// ComAgent_ClubAcceptBase (0x140F7EB40) for the user club as buyer.
+std::optional<int> club_accept_base(const ChanceContext& c, uint32_t player, uint32_t buyer, bool loan);
+// ComAgent_FeeTerm (0x140F7D8A0) for the user club as buyer: 10000 when the fee reaches the seller's cap.
+std::optional<int> fee_term(const ChanceContext& c, const Contract& tc);
+// ComAgent_BuyOutOrLoanTerm (0x140F7CD30), the user-buyer branch (BuyOutOption).
+std::optional<int> buy_out_term(const ChanceContext& c, const Contract& tc);
+// ComAgent_ResellTerm (0x140F7D190), sign 1 (the user club buying).
+int resell_term(int t1, const Contract& tc);
+std::optional<int> club_accept_chance(const ChanceContext& c, const Contract& tc);
+
+// ComAgent_ScoutedFloor (0x140F7E7A0): r = 160 - PositionRating(13, 2); r > 100 -> 100, else max(r, min(v + 20, 100)); the larger of v and that.
+int scouted_floor(int rating13, int v);
+
+}  // namespace pes::ml

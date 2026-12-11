@@ -19,6 +19,10 @@
 
 namespace pes::scout {
 
+// ComAgent_Player_Unsignable (FUN_140F2D520): the record's +0x13C bit 26 is set, its age (field 0x2D) is 45 or more, or its state nibble
+// is 4. Shared by the club pass's offer check and the user branch of ComAgent_Offer_Check (ml/user_answer.h).
+inline bool player_unsignable(const ml::Player& p) { return (p.w13c >> 26 & 1) || (p.age & 0xFF) >= 45 || (p.w13c & 0xF) == 4; }
+
 struct PassDeal {
   uint32_t player = 0;                  // player index
   uint32_t buyer = 0xFFFFFFFFu, seller = 0xFFFFFFFFu;

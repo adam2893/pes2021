@@ -147,7 +147,7 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   CommandReport rep;
   if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB || cmd.id == kCmdOfferLoan || cmd.id == kCmdOfferShortLoan) {
-    const OfferReport o = run_user_offer(w, t, OfferCommand{cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller}, r);
+    const OfferReport o = run_user_offer(w, t, OfferCommand{cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller}, r, rng);
     rep.result = o.result == OfferReport::Result::Done ? CommandResult::Done
                : o.result == OfferReport::Result::Unsupported ? CommandResult::Unsupported : CommandResult::Invalid;
     rep.issues = o.issues;

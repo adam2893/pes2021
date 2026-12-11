@@ -2,6 +2,7 @@
 #include "ml/user_commands.h"
 #include "ml/messages.h"
 #include "ml/user_dev_pass.h"
+#include "ml/user_answer.h"
 #include "ml/user_renewal.h"
 #include "ml/user_growth.h"
 #include "ml/user_training.h"
@@ -789,6 +790,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
 
+  // 8c. A7 path U2a: ComAgent_SendDueNegotiations (0x140F94460), MLMode_DailyComponentsStep's agent block after scouting and before
+  // PlayerEvent_DailyStep_ML (0x140F67630 call order, session 111). Its place among blocks 5..8 is probable (neighbours only).
+  if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, w.date, rng, &R.deals, &R.unsupported);
+
   // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the
   // block draws nothing (the pending-event list and manager lists it needs are not in EditData).
   if (present(Block::Transfer, true))
@@ -816,6 +821,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     for (int64_t d = today + 1; d < next; ++d) {
       const uint32_t dd = date_from_day_number_impl(d);
       user_block(dd);
+      if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);  // U2a (after scouting's place)
       if (!w.deals.queued.empty()) run_due_user_deals(w, t, dd, &R.deals, &R.unsupported, &rng);
       station_daily_step(w.deals.station, dd, &R.deals);
     }

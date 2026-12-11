@@ -256,10 +256,7 @@ class Pass {
   // ---- the offer check (FUN_140F2C750), game kind 9 with neither side the user club ----
   // FUN_140EE8380 through FUN_140EE2AA0 for a CPU club: the squad, less its loaned-in players (d < 0) or plus its loaned-out ones (d > 0).
   bool squad_ok(uint32_t handle, int d) const { return ml::squad_change_allowed(w_, w_.team_of(handle), d); }
-  bool blocked(uint32_t p) const {  // FUN_140F2D520
-    const uint32_t w13c = w_.players[p].w13c;
-    return (w13c >> 26 & 1) || age(p) >= 45 || (w13c & 0xF) == 4;
-  }
+  bool blocked(uint32_t p) const { return player_unsignable(w_.players[p]); }  // FUN_140F2D520
   int check(uint32_t p, uint32_t buyer, bool transfer, int32_t fee) {
     const uint32_t seller = seller_of(p);
     if (user_ != kNoTeam && (buyer == user_ || seller == user_)) { issue("an offer the user club is party to: FUN_140F2C750's user branch not ported"); return 1; }

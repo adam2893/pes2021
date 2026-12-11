@@ -6873,3 +6873,27 @@ Static reads that finish the inputs of the CPU's answer to a user offer (A7 path
   0x1B73200, AnswerFromChance inline); 0x129C7E0 is another AcceptChance caller (not the answer). Windows only: AnswerGuard, Offer_Check,
   0x140F27A90, SendDueNegotiations, the asm float checks (reason: already decompiled on Windows, small, or Windows-specific asm
   questions). Differences: PS4 inlines several helpers (club-plan, league / related trios, the value-0 path); layout offsets differ.
+
+## 2026-12-11 session 111 (continued): U2a implemented on branch `a7-path-u2a` (Track C, not merged)
+
+Code for the CPU's answers to the user club's offers (criteria `docs/a7-path-u2a-criteria-2026-12-11.md`): `ml/accept_chance` (the club's
+and the player's chances, separate), `ml/user_answer` (delivery at the submit, ComAgent_SendDueNegotiations in run_day, AnswerOffer with
+its checks and one draw, posting), UserDeals::agent_lists and first_unsupported (save v21), shared helpers `scout::plan_flag_weight` (the
+renewal score now uses it) and `scout::player_unsignable` (the club pass now uses it). Port rows `db/seeds/ports/a7u2a.tsv`. fidelity:
+behavioural, static (probable).
+
+- **New read for the player's W term:** `ComAgent_BuyerLeagueClass` 0x140F7DAF0 (decompile): the buyer's first-league clubs sorted
+  ascending by the club-ranking entry's dword +4 (MSVC std::sort, sub_140F7BA70 / insertion step 0x140F7B170, comparator `<` on +4);
+  index < 3 -> 0, < 7 -> 1, >= n - 3 -> 3, else 2; not in the league -> 0. The dword +4 is read as the rank (table position + 1): probable.
+- **Probe 100 check (static port against runtime outcomes, test `user_answer`):** on the run A dump with offers 1 and 2 replayed, 31 August:
+  Davies' PlayerContract chance 100 (game: 3, which needs p >= 70), record 0xB6's 0 (game: 2, which needs p < 50), the TeamContracts 65
+  and 71 (game: counters, which need 0 < p < 100). All four consistent; the draws themselves are not captured, so this is a necessary
+  condition, not a replay. Term breakdown: Davies base 100 (scouted floor) + trait-12 +20, every other term 0; 0xB6 base 0, trait-12 -5.
+- **Provisional (isolated in `answer_round_deadline` and `sale_object_present`, never exact):** the posted round's date for a user-club
+  buyer (window end, or today on an event 5 / 8 day) and the PlayerSearch sale object's presence.
+- **Unsupported, explicit:** counter-offers (U2c) keep the answer's own draw, post nothing, leave the contract at 1 and set
+  `first_unsupported` (saved), with the report stating that the RNG is not the game's from there; any input the World does not hold,
+  exchange players, negotiations with earlier rounds, path I and T7 fail closed before the draw and set the same boundary.
+- Tests: `user_answer` (pure rules plus 11 scenarios on probes 98 / 100: deadline, immediate delivery, queue order with two offers,
+  eligibility without draws, p = 0 / 100, AnswerFromChance boundaries 49 / 50 / 69 / 70, mixed answers and the next day's closure, path E
+  after two yes answers, the counter boundary, save / resume including a mixed day and the boundary).

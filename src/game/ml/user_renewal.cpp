@@ -159,16 +159,7 @@ int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan&
   }
   int score = p.morale - meter;  // 0x140F7C240
   // 0x140F7CC70: the plan flags of the player at the club (a valid club: the plan's flags, not the invalid-team fallback).
-  const uint32_t fl = pes::scout::plan_flags_of(w, t, plan, player);
-  int flags = 0;
-  if (fl & 2) flags = 30;
-  if (fl & 4) flags += 20;
-  if (fl & 8) flags += 10;
-  if (fl & 0x10) flags -= 10;
-  if (fl & 0x20) flags += 10;
-  if (fl & 0x40) flags -= 20;
-  if (fl & 0x80) flags -= 30;
-  score += flags;
+  score += pes::scout::plan_flag_weight(pes::scout::plan_flags_of(w, t, plan, player));
   score += -20 * int(w.renewal_setting);
   const int club_rank = pes::scout::ranking_byte(w, club.handle);
   score += 2 * ((p.age & 0xFF) + 5 * (club_rank - player_class_term(w, t, player) - 1));

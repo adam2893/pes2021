@@ -177,3 +177,7 @@ The long-term objective is an accurate, portable reconstruction of PES 2021 that
 - Parallel local computation is permitted within hardware limits; parallel AI reasoning is restricted.
 - Use programmatic analysis for bulk data and retain detailed results on disk. Expand beyond summaries only when necessary to establish correctness.
 - Optimise verified engineering progress per token, not the number of simultaneous investigations.
+
+## Public progress records
+
+When subsystem status, current focus or a public milestone changes, update `docs/public-progress.json` in the same integration commit. Use only approved plain-language descriptions; never copy private research notes. The dashboard generator derives counts and verified baseline evidence automatically. Do not edit generated dashboard output manually. Review the registry date only when the descriptions have actually been reviewed.

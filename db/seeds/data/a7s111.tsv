@@ -1,0 +1,2 @@
+# pc_addr	kind	name	confidence	reviewed	evidence (2026-12-11 session 111)
+0x1427f88d0	table	ComAgent_PlanFlagWeights	probable	no	.rdata i32 x 8 {0, 30, 20, 10, -10, 10, -20, -30} by plan-flag bit 0..7; read by ComAgent_PlanFlagWeightTerm (pinned exe bytes)

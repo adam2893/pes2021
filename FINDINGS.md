@@ -6828,3 +6828,48 @@ Static reads for the CPU club's and the player's answers to a user offer (A7 pat
   helpers, and it settled the option-kind arguments Hex-Rays dropped in W. Difference: PS4 shares one table for K1 / K2-late, which are
   separate but byte-identical on Windows (no behavioural difference). Not mapped yet: AnswerOffer's twin (candidates 0x129C7E0,
   0x1218810), the base and option terms (fetched, not read).
+
+## 2026-12-11 session 111: U2a reads complete (player base and option terms, answer guards, order, RNG; Track B)
+
+Static reads that finish the inputs of the CPU's answer to a user offer (A7 path U2a). Notes `private-reference/t7/a7/notes.md`
+"Session 111"; caches `ida/s111/win`, `ida/s111/ps4`; asm listings `asm_*.txt` there. No code change.
+
+- **Player base `ComAgent_PlayerAcceptBase` 0x140F7E320 (decompile, both binaries term by term, probable):** the renewal-setting base
+  (`ComAgent_ClubBaseBySetting`), `ComAgent_ClubPlanByteTerm` 0x140F7D4D0 (x 20), `ComAgent_PlanFlagWeightTerm` 0x140F7CB50 (3 x the
+  difference of plan-flag weights, table `ComAgent_PlanFlagWeights` 0x1427F88D0 = {0, 30, 20, 10, -10, 10, -20, -30}, the weights the
+  renewal port already uses), phase, contract-end, calendar, age, loan, tier (`Player_Field48Capped` 0x141517C30), sale-object
+  (`PlayerSearch_SaleObjectHoldsPlayer` 0x140F80920), `ComAgent_LeagueSlotTerm` 0x140F7C100 and `ComAgent_RelatedClubTerm` 0x140F7C310
+  terms; clamp 0..100; then the scouted floor (the `ComAgent_ScoutedFloor` rule inline). PS4 0x12EB810 writes the floor differently
+  with identical results.
+- **Contract-years term `ComAgent_PlayerContractYearsTerm` 0x140F7C030 (decompile + asm, probable):** `Date_WholeYearsUntil` 0x14156CD90
+  outside [`Player_ContractYearsShort`, `Player_ContractYearsLong`] -> -100000; else trunc(float(int((years - preferred) x
+  min(field 48, 7))) x factor), factor by `Player_AgeClass3` 0x141512F90: -1.0f / 1.0f / 1.5f (single precision, constants read-only).
+- **Option terms:** `ComAgent_PlayerOptionTerm` 0x140F7C8C0 (an option dropped against a fixed previous one, `Contract_OptionIsFixed`
+  0x140EE9560, -> -100000; an added option -> f x (base + 10) / 10; a removed one -> -10); `ComAgent_PlayerOfferValueTerm` 0x140F7BCF0
+  (offer value 0 with age <= 24 or buyer regulation 19 / 80 -> -100000; else `ComAgent_PlayerOfferValueTerm_Body` 0x140F7BE70: fee
+  cap, squad meter at the user club (`EditData_ManagerTeam` 0x140AB5A10 index 0) and the relative offer value, integer divisions by
+  10000, 1400, 3000, 7). An unchanged U1 draft: option terms 0; the value term depends on the fee cap and the meter (not 0 in general).
+- **-100000 downstream:** the clamp makes p = 0 unless W is large; p = 0 still takes the Below(100) draw, never hits, and
+  AnswerFromChance kind 0 gives 2 (refused). Not an unconditional refusal: W is unbounded above.
+- **Trait-12 term (Windows decompile now read in full):** every squad member is visited; phase 0 / 23 skipped; trait value 16 is
+  skipped, not an end marker (session 110 wording corrected, same result); members whose ref differs from the player count -5 (same
+  registered position) or +20; no cap.
+- **Answer guards for user offers:** `ComAgent_AnswerGuard`'s PlayerContract branch answers yes (3, no draw) only when a slot of
+  tracker list (k == 0 ? 1 : 0) (`UserClubTracker_ListCount` 0x140F0F910, `UserClubTracker_ListSlot` 0x140B502A0,
+  `UserClubTracker_SlotTeamContract` 0x140EE2A50) holds a TeamContract with the player among its exchange refs; U1 drafts have none.
+  `ComAgent_Offer_Check`'s user branch (game kind 9) refuses only an unsignable player or exchange member, or a BuyOutOption with age
+  + 1 >= 45; no squad, strength or fee test.
+- **Step after r == 1, `ComAgent_AnswerStepCounterOrDecide` 0x140F27A90 (decompile, no RNG callee):** TeamContract with exchange refs
+  -> 2, else 1 (counter); PlayerContract whose list slot holds a loan TeamContract -> hit ? 0 (yes) : 2, else 1. The counter builder
+  0x140F289E0 is not read; its callees 0x140F31280 and 0x140F31BD0 draw, so an unported counter puts the World's RNG out of step.
+- **Order and RNG:** one Below(100) per `ComAgent_AnswerOffer` call that passes the guards, none in the chance terms. Due negotiations
+  are sent list by list (index = contract kind), each list in queue order, so on one deadline day every PlayerContract answer draws
+  before every TeamContract answer. Mixed outcomes need no new rule: the ported tracker daily step closes a slot after a refusal (status
+  2, date A passed) or after date B without status 4; execution stays with the user's path E command.
+- `ComAgent_RatingCeiling160` 0x1434C67D0: only two rip-relative references in the code (both reads), no absolute pointer, and the
+  neighbouring initializer `StaticInit_Data1434C67B8` 0x14251DD90 does not write it: 160 in practice (probable).
+- **Cross-platform coverage:** PS4 first for the base (0x12EB810) and the option terms (0x12EC650, 0x12EC920, 0x12EE220), each then read
+  on Windows: all equivalent. AnswerOffer's PS4 twin found: 0x1218810 (no direct callers, vtable; same check order, one draw
+  0x1B73200, AnswerFromChance inline); 0x129C7E0 is another AcceptChance caller (not the answer). Windows only: AnswerGuard, Offer_Check,
+  0x140F27A90, SendDueNegotiations, the asm float checks (reason: already decompiled on Windows, small, or Windows-specific asm
+  questions). Differences: PS4 inlines several helpers (club-plan, league / related trios, the value-0 path); layout offsets differ.

@@ -4,7 +4,7 @@
 0x140f2e9b7	site	ComAgent_AnswerOffer@R2Return2	probable	no	cmp eax, 2 / jz to the return of ebx = 2 (refusal); other nonzero r builds the counter-offer (0x140F289E0) and returns 1
 # pc_addr	kind	name	confidence	reviewed	evidence (2026-12-11 session 110: values from the pinned exe's file bytes)
 0x1427f8430	table	ComAgent_ClubBaseBySetting	probable	no	.rdata i32 {70, 60, 50, 40, 30} indexed by EditData byte +0x1789486 (World::renewal_setting) in ComAgent_ClubAcceptBase
-0x1434c67d0	global	ComAgent_RatingCeiling160	probable	no	.data i32, initial 160; two code xrefs, both reads (0x140F7E545, 0x140F7E7D1); initialisation and indirect writers not yet excluded
+0x1434c67d0	global	ComAgent_RatingCeiling160	probable	no	.data i32, initial 160; two code xrefs, both reads (0x140F7E545, 0x140F7E7D1); session 111: a scan of every rip-relative disp32 in .trace finds only those two, no absolute pointer to it in the image, and the neighbouring static initializer 0x14251DD90 writes +0x1434C67B8 / C0 / C8 only: 160 in practice (a write through a computed pointer is not excluded)
 0x1427f88f0	table	ComAgent_BonusWeightByTier	probable	no	.rdata i32 {0, 40, 30, 20, 10, 10, 5, 5} by ComAgent_ClubPlan_TierOf: option kind 0 weight
 0x1427f8910	table	ComAgent_BonusWeightK1	probable	no	.rdata i32 {25, 15, 10, 5}: option kind 1 weight by sub_140F7DAF0(buyer)
 0x1427f8920	table	ComAgent_BonusWeightK2Late	probable	no	.rdata i32 {25, 15, 10, 5} (byte-identical to K1; PS4 shares one table): kind 2 when registered position >= 9

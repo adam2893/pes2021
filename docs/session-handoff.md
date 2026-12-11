@@ -30,8 +30,8 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 ## 1. Current state
 
 - **Session 110 (2026-12-11): docs + U2a reads (no code; baseline C27d; T7 off).** Docs e4527e3: cross-platform static research
-  made mandatory (guide v5 18.13 procedure and reporting, 8.1 / table wording, handoff section 0; CLAUDE.md section added, local file:
-  CLAUDE.md is gitignored and backed up with the local extras). User approvals (2026-12-11): session-110 findings and the expanded U2a
+  made mandatory (guide v5 18.13 procedure and reporting, 8.1 / table wording, handoff section 0; CLAUDE.md section added). CLAUDE.md tracked
+  again from 2026-12-11 (user decision); machine-specific values moved to the ignored CLAUDE.local.md (local extras backup). User approvals (2026-12-11): session-110 findings and the expanded U2a
   scope (TeamContract and PlayerContract answers kept as separate mechanisms, never one combined chance); status return value vs
   persisted status vs lifecycle kept distinct; counter fee construction stays in U2c unless U2a needs it; eight seller-is-user
   functions deferred to path I with explicit unsupported handling; probe 100's Davies and 0xB6 player answers as regression fixtures.

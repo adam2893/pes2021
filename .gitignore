@@ -43,5 +43,5 @@ Pro Evolution Soccer 2015/
 pt-pc-main/
 __pycache__/
 
-# Project instructions kept local (user decision 2026-12-07); backed up with the local extras to Gitea
-/CLAUDE.md
+# Machine-specific project configuration (CLAUDE.md itself is tracked, user decision 2026-12-11); backed up with the local extras
+/CLAUDE.local.md

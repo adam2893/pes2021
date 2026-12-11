@@ -21,6 +21,11 @@ Continue on your own through the approved S1b roadmap. Keep strict fidelity: beh
 Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
+## Handoff completeness (before saying "handoff updated")
+
+Run `python3 -I src/tools/handoff_check.py` (must print `ok`), then read sections 1, 2 "Current order", 3, 4, 5, 6, 7 and 8 against
+what the session did: new state, decisions, limitations, repo / branch / backup, verification. The script checks only mechanical facts.
+
 ## 0. Report template for static research sessions (guide v5 18.4, 18.13)
 
 Each session bullet below that includes static research ends with one compact **Cross-platform coverage** line:
@@ -116,7 +121,7 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   Windows only: AnswerGuard, Offer_Check, 0x140F27A90, SendDue / SendNegotiation / PostNegotiationToStation, DailyComponentsStep, asm
   float checks (already decompiled on Windows, small, or Windows-specific asm questions).
   **Later in session 111 (user: "do it in this session"): U2a implemented on branch `a7-path-u2a` (63f5ed1, 5586900 + the save-version
-  pin; NOT merged, NOT promoted).** `ml/accept_chance`, `ml/user_answer`, agent lists + `first_unsupported` (save v21), snapshot
+  pin; NOT merged, NOT promoted at that point; merged in session 112 at 08abc37).** `ml/accept_chance`, `ml/user_answer`, agent lists + `first_unsupported` (save v21), snapshot
   component `user_agent_lists` (present only once set), shared `scout::plan_flag_weight` / `player_unsignable`, port rows
   `db/seeds/ports/a7u2a.tsv`, test `user_answer` (all criteria; probe 100: Davies PC 100 / TC 65, 0xB6 PC 0 / TC 71, consistent with the
   game's 3 / counter / 2 / counter), FINDINGS "session 111 (continued)", criteria doc section 5. Gates s111u2b / s111u2boff (c27d /
@@ -414,7 +419,16 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-0. **Session 97 start: user decisions of 2026-12-07 (end of session 96), in this order.**
+**Current order (session 113 on; updated 2026-12-11 at the end of session 112).** A7 user lifecycle, approved roadmap:
+1. Path U, U2c: counter-offer generation (section 1 "NEXT (session 113)", brief and user directives there). Then the U2 boundaries
+   it lifts (later rounds, the previous contract) under the same criteria.
+2. Path L (loans), then path I (offers for the user's players; the eight seller-is-user functions deferred from U2a).
+3. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
+4. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
+Item 0 below is history (sessions 96-108), kept for its decisions and reasoning; its "IN PROGRESS" item 4 is the A7 track now
+continued by the order above.
+
+0. **(History) Session 97 start: user decisions of 2026-12-07 (end of session 96), in this order.**
    1. **DONE (session 97).** C26b promoted: reproduction s97rep / s97repoff all SAME, merged 815ae00, post-merge s97pm / s97pmoff all
       SAME, FINDINGS "session 97", T7 assessment baseline line updated. Original instruction kept for reference:
       **C26b approved for promotion** (subject to the reproduction run). Run gates twice more: tag s97rep vs c26b candidates
@@ -437,7 +451,7 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
       (sessions 88-94; `docs/t7-promotion-assessment-2026-12-05.md`). With agents on the departures already went through
       player_leaves before C26b, so the expected sources of difference are the YouthPath decision loops and the winter leavers.
       Attribute improvements / regressions to the corrected lifecycle. No tuning to the new distributions. Update A1-A8.
-   4. **IN PROGRESS (sessions 97-99).** User decisions 2026-12-08 (session 98): investigation order approved: (1) member vtable
+   4. **(A7 track; superseded as a status by "Current order" above.)** User decisions 2026-12-08 (session 98): investigation order approved: (1) member vtable
       operations, (2) status writers and transition table, (3) HasPlayerWithStatus and the three tracker lists, (4) persistence and
       save/load, (5) January multi-seed (newly approved, DONE) and free-pool accounting alongside, (6) A8/FL27 and remaining A1.
       Static first; targeted VM probes where static reading cannot settle behaviour (e.g. a save inside an open write scope). Port the
@@ -684,6 +698,8 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   generators), save-format migration (older versions are refused today).
 - In-process career load vs load after restart: only the restart case is modelled; both need verification.
 - Idle-user audit invariants (roster below 11/18, owner field) must be resolved; unsupported D2b gates assessed.
+- A7 full user lifecycle (T7 criterion A7): counter-offers and later rounds (U2c), loans (path L), offers for the user's players
+  (path I); until then those negotiations fail closed and set `first_unsupported`.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.
@@ -705,6 +721,15 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 - Not in the World yet: the Agent club plans, the national-team job (+0x1798AB4), user training entry bytes +8..+0x15, the record word at +0x1676324 + 0x186A4 and the second table at +0x72B24.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
+
+- 2026-12-11: session 112 accepted and closed; U2c directives (section 1 "NEXT (session 113)"). U2a merged without promotion; C27d /
+  c27doff stay the references; T7 off. Option A for unsupported answer boundaries (no suspended flag, ordinary tracker expiry kept,
+  effects beyond the equivalence boundary documented). Path E integration test without a silent skip. CLAUDE.md "Public progress
+  records": update `docs/public-progress.json` in each integration commit (plain approved wording; generated output never edited).
+  Cross-platform static research mandatory (CLAUDE.md, guide 18.13); CLAUDE.md tracked again, machine values in CLAUDE.local.md.
+  U2a scope (session 110): TeamContract and PlayerContract answers separate mechanisms; counter fee construction in U2c; probe 100's
+  answers as outcome-compatibility fixtures.
+- 2026-12-11 (session 108): C27d promoted; numerical policy (guide 18.14, `-ffp-contract=off`); +0x144 bit 30 held (Option A of U1).
 
 - 2026-12-10: C27b / c27boff authoritative (C27a / c27aoff historical). Path E = implementation merged, runtime verified by E6. Repeated
   acceptance stays unverified; command eligibility and upstream restrictions are path U's. Settings coverage audit (guide 18.12) after

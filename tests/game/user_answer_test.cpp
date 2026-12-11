@@ -443,12 +443,11 @@ int main() {
     Xorshift128 rng = rng_giving(0);
     const Offer o = submit(w, t, kDavies, kBayern, &rng);
     w.deals.agent_lists[0].clear();  // the TeamContract alone
-    if (!counter) {  // unevaluable: a second round (sub_140EE2A00's previous contract is not read)
-      Negotiation& n = w.deals.agent_lists[1][0];
-      n.rounds.insert(n.rounds.begin(), n.rounds.front());
-    }
     const auto pt = chance(w, t, o.tc, d31);
     CHECK(pt && *pt > 0 && *pt < 100);
+    // Unevaluable: exchange players (the reservation lists of ComAgent_SendNegotiation are not read). U2d: a second round is no longer
+    // unevaluable, so this input replaces it (intended change of the fixture, not of the expectations).
+    if (!counter) M(w, o.tc)->members = {kB6};
     Xorshift128 c = (pt && *pt >= 70) ? rng_giving(uint32_t(*pt)) : rng_giving(0);  // a counter (p >= 70 and a miss, or 50..69)
     const Xorshift128 r0 = c;
     std::vector<std::string> issues;
@@ -490,12 +489,168 @@ int main() {
     later.subject = kB6Club;
     later.player = kB6;
     later.status = 1;
+    later.members = {kDavies};  // exchange players: unevaluable
     const uint16_t lid = register_contract(v.deals.station, later, 1);
     const uint32_t s2 = add_days(d31, 2);
-    v.deals.agent_lists[1].push_back(Negotiation{{Round{lid, 1, s2, s2}, Round{lid, 1, s2, s2}}});
+    v.deals.agent_lists[1].push_back(Negotiation{{Round{lid, 1, s2, s2}}});
     std::vector<std::string> later_issues;
     CHECK(day(v, t, s2, c, &later_issues).answers.empty() && draws(r1, c) == 0 && !later_issues.empty());
     CHECK(v.deals.first_unsupported.contract == o.tc && v.deals.first_unsupported.date == d31);
+  }
+
+  // ---- U2d (docs/a7-path-u2d-criteria-2026-12-11.md section 3). The first answers on 31 August: Davies' player chance is 100 (yes on any
+  // draw) and the club chance 65 (a counter on any draw), so the slot holds {offer, counter} and {PlayerContract, its yes round}. ----
+  auto negotiation_of = [](const World& x, uint16_t first) -> const Negotiation* {
+    for (const TrackerSlot& s : x.deals.lists[0])
+      for (const Negotiation& g : s.negotiations)
+        if (g.rounds.front().contract == first) return &g;
+    return nullptr;
+  };
+  auto countered = [&](World& w, Offer& o, Xorshift128& rng) -> const Contract* {
+    w = world98();
+    o = submit(w, t, kDavies, kBayern, &rng);
+    const auto pp = chance(w, t, o.pc, d31), pt = chance(w, t, o.tc, d31);
+    CHECK(pp && *pp == 100 && pt && *pt >= 50 && *pt < 70);  // preconditions of the fixture (fails here, no silent skip)
+    day(w, t, d31, rng);
+    w.date = d31;
+    const Negotiation* n = negotiation_of(w, o.tc);
+    CHECK(n && n->rounds.size() == 2 && C(w, o.pc)->status == 3);
+    return n && n->rounds.size() == 2 ? C(w, n->rounds[1].contract) : nullptr;
+  };
+  // 1. Accepting the counter: the confirm names the original ids; the answer works on each negotiation's last-round contract.
+  {
+    World w;
+    Offer o;
+    Xorshift128 rng = rng_giving(0);
+    const Contract* k = countered(w, o, rng);
+    CHECK(k && k->id != o.tc && k->status == 1);
+    if (k) {
+      const uint16_t kid = k->id;
+      const int32_t kfee = k->fee, ofee = C(w, o.tc)->fee;
+      const int64_t transfer0 = w.finance.transfer;
+      UserCommand acc;
+      acc.id = kCmdAcceptPurchase;
+      acc.contract_a = o.tc;
+      acc.contract_b = o.pc;
+      acc.slot = 0;
+      Xorshift128 erng = rng_giving(0);
+      const CommandReport cr = run_user_command(w, t, acc, nullptr, &erng);
+      for (const auto& s : cr.issues) std::printf("  accept-counter issue: %s\n", s.c_str());
+      CHECK(cr.result == CommandResult::Done && cr.executed && cr.activation == d31);
+      CHECK(C(w, kid) && C(w, kid)->status == 4 && C(w, o.pc)->status == 4);
+      CHECK(C(w, o.tc)->status == 1 && C(w, o.tc)->fee == ofee);  // the original offer is neither answered nor charged
+      CHECK(w.finance.transfer == transfer0 - kfee && w.finance.last_fee == -kfee && w.finance.ledger.back().amount == -kfee);
+      CHECK(w.players[kDavies].team0 == w.manager_club);
+      std::printf("accept counter: offer %d, counter %d charged\n", ofee, kfee);
+    }
+  }
+  // 2-4, 7. The user's next offer between the offer and the counter: copies registered with status 1, rounds appended, answered at once
+  // (31 August: B = today); the club misses (draw 99) at p >= 70 -> a second counter, capped by the first counter's fee; the player says
+  // yes again; then the user accepts the second counter. Save / reload at each step.
+  {
+    World w;
+    Offer o;
+    Xorshift128 rng = rng_giving(0);
+    const Contract* k1p = countered(w, o, rng);
+    CHECK(k1p != nullptr);
+    if (k1p) {
+      const Contract k1 = *k1p, offer = *C(w, o.tc), pc1 = *C(w, o.pc);
+      const int32_t fee2 = k1.fee_first - 1;
+      // 6. fail closed: an unknown slot, and nothing changes.
+      const auto bytes0 = save_career(w);
+      ReOffer bad;
+      bad.slot = 5;
+      CHECK(run_user_reoffer(w, t, bad, nullptr, &rng).result == OfferReport::Result::Invalid && save_career(w) == bytes0);
+      ReOffer ro;
+      ro.slot = 0;
+      ro.fee = fee2;
+      Xorshift128 g = rng_giving(99);  // the TeamContract is answered first (draft order); its draw 99 misses any p < 100
+      const Xorshift128 g0 = g;
+      std::vector<uint32_t> bounds;
+      g.trace = &bounds;
+      DealsReport rr;
+      const OfferReport rep = run_user_reoffer(w, t, ro, &rr, &g);
+      g.trace = nullptr;
+      for (const auto& s : rep.issues) std::printf("  re-offer issue: %s\n", s.c_str());
+      CHECK(rep.result == OfferReport::Result::Done && rep.contracts.size() == 2 && rep.deadline == d31);
+      CHECK(!w.deals.first_unsupported.set());
+      if (rep.contracts.size() == 2) {
+        const uint16_t t2 = rep.contracts[0], p2 = rep.contracts[1];
+        const Contract *ct2 = C(w, t2), *cp2 = C(w, p2);
+        CHECK(ct2 && ct2->kind == kContractTeam && ct2->fee == fee2 && ct2->fee_first == fee2 && ct2->subject == offer.subject &&
+              ct2->player == offer.player && ct2->buyer == offer.buyer && bool(ct2->resell));
+        CHECK(cp2 && cp2->kind == kContractPlayer && cp2->wage == pc1.wage && cp2->end == pc1.end && cp2->options == pc1.options &&
+              cp2->status == 3);  // answered yes at once (p = 100)
+        // Answers: TeamContract then PlayerContract, one Below(100) each, plus the counter's Below(11).
+        CHECK(rr.answers.size() == 2 && rr.answers[0].contract == t2 && rr.answers[1].contract == p2);
+        CHECK((bounds == std::vector<uint32_t>{100, 11, 100}) && draws(g0, g) == 3);
+        const Negotiation* nt = negotiation_of(w, o.tc);
+        const Negotiation* np = negotiation_of(w, o.pc);
+        CHECK(nt && nt->rounds.size() == 4 && nt->rounds[2].contract == t2 && nt->rounds[2].kind == 1 && nt->rounds[2].date_a == d31 &&
+              nt->rounds[3].kind == 2);
+        CHECK(np && np->rounds.size() == 4 && np->rounds[2].contract == p2 && np->rounds[3].contract == p2 && np->rounds[3].kind == 2);
+        if (rr.answers.size() == 2 && nt && nt->rounds.size() == 4) {
+          // 3. The club chance is the first-round formula on the new fee (no previous-contract term); many: three rounds.
+          std::vector<std::string> is;
+          scout::DayCalendar cal(w, false, is);
+          const ChanceContext ctx{w, t, cal, d31, is};
+          const auto pt2 = club_accept_chance(ctx, *ct2);
+          CHECK(pt2 && rr.answers[0].chance == *pt2 && *pt2 >= 70 && rr.answers[0].outcome == 1);
+          // 4. The second counter: the draw on fee2, the offer-table cap, then the previous counter's terms when fee2 < k1 < draw.
+          Xorshift128 e = g0;
+          e.below(100);
+          int32_t want = counter_scale(fee2, 1.05f, 1.15f, e);
+          const auto cap = offer_fee_cap(w, t, kDavies, kBayern);
+          if (cap && *cap > 0 && want > *cap) want = *cap;
+          const bool capped = fee2 < k1.fee_first && k1.fee_first < want;
+          if (capped) want = k1.fee_first;
+          const Contract* k2 = C(w, nt->rounds[3].contract);
+          CHECK(k2 && k2->id != t2 && k2->status == 1 && k2->fee_first == want && k2->fee == (capped ? k1.fee : want));
+          CHECK(capped || (cap && *cap == k1.fee_first));  // fee2 x 1.04.. exceeds k1 unless k1 is the cap itself
+          std::printf("second counter: offer %d, counter %d, re-offer %d -> %d (cap %d)\n", offer.fee_first, k1.fee_first, fee2,
+                      k2 ? k2->fee : -1, cap ? *cap : -1);
+          // 7. Save / reload holds every round and contract.
+          const auto bytes = save_career(w);
+          CHECK(save_career(load_world(bytes).world) == bytes);
+          // The user accepts the second counter (path E on the last rounds): its fee is charged, the deal executes.
+          const int64_t transfer0 = w.finance.transfer;
+          const int32_t k2fee = k2 ? k2->fee : 0;
+          UserCommand acc;
+          acc.id = kCmdAcceptPurchase;
+          acc.contract_a = o.tc;
+          acc.contract_b = o.pc;
+          acc.slot = 0;
+          Xorshift128 erng = rng_giving(0);
+          const CommandReport cr = run_user_command(w, t, acc, nullptr, &erng);
+          CHECK(cr.result == CommandResult::Done && cr.executed && w.finance.transfer == transfer0 - k2fee);
+          CHECK(C(w, k1.id)->status == 1 && C(w, t2)->status == 1 && C(w, p2)->status == 4);
+          CHECK(w.players[kDavies].team0 == w.manager_club);
+        }
+      }
+    }
+  }
+  // 6. A re-offer while a round waits for the CPU (just submitted) changes nothing.
+  {
+    World w = world98();
+    Xorshift128 rng = rng_giving(0);
+    submit(w, t, kDavies, kBayern, &rng);
+    const auto bytes0 = save_career(w);
+    ReOffer ro;
+    ro.fee = 1;
+    const OfferReport rep = run_user_reoffer(w, t, ro, nullptr, &rng);
+    CHECK(rep.result == OfferReport::Result::Unsupported && rep.contracts.empty() && save_career(w) == bytes0);
+  }
+  // 3. The option terms against the previous PlayerContract (ComAgent_PlayerOptionTerm): added -> f x (base + 10) / 10, kept -> 0,
+  // removed -> -10, none before -> as the first round.
+  {
+    World w = world98();
+    Contract pc, prev;
+    pc.kind = prev.kind = kContractPlayer;
+    pc.subject = prev.subject = kDavies;
+    pc.options = {100, 0, 50, 0};
+    prev.options = {0, 0, 50, 70};
+    CHECK(option_term(w, 60, pc, 0, &prev) == 70 / 10 && option_term(w, 60, pc, 0) == 7);
+    CHECK(option_term(w, 60, pc, 2, &prev) == 0 && option_term(w, 60, pc, 3, &prev) == -10 && option_term(w, 60, pc, 1, &prev) == 0);
   }
 
   // ---- 2. an answer due today is given inside the delivery, in post order (TeamContract, then PlayerContract) ----

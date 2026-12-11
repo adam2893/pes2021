@@ -6951,3 +6951,53 @@ behavioural, static (probable).
 - **Cross-platform coverage:** Windows first (asm needed, Hex-Rays wrong at the call sites); PS4 twin 0x1219700 mapped from the U2a
   candidate and read (all range pairs identical, 7th argument `many` explicit); callees 0x121C1A0 / 0x121C440 / 0x12E9E10 mapped by
   call position, bodies not read (Windows asm of both drawing functions is short and unambiguous). No difference found.
+
+## 2026-12-11 session 114: U2d, the user's reply to a counter and later rounds (Track B reads, Track C code on branch `a7-path-u2d`)
+
+Static, IDA decompile of the pinned exe (Windows authority) with PS4 corroboration; nothing runtime-observed (no capture of a reply to a
+counter exists). Notes `private-reference/t7/a7/notes.md` "Session 114"; criteria `docs/a7-path-u2d-criteria-2026-12-11.md`; seeds
+`db/seeds/a7s114.tsv`, PS4 rows, ports `a7u2d`. Nothing promoted; C27d / c27doff stay the references.
+
+- **Accepting a counter is the path E confirm (probable).** The only list-0 answer site is the UI confirm `UI_ConfirmUserPurchase`
+  (0x140CC30D0): `UserClub_AnswerNegotiation` (0x140EF4550) for the TeamContract and (no loan date) the PlayerContract with a4 = 0, then
+  `SdComponent_PostDeal_B`. The other callers answer list 1 with a4 != 0 (0x140CC37C0, path I) or list a2 (0x140CC4270). AnswerNegotiation
+  finds the negotiation holding the id in any round (`Negotiation_CollectContractIds` 0x140F779B0) and works on its **last round's
+  contract** (`Negotiation_LastRound` 0x140ADF6F0): status 3 unless 4, date D, `UserFinance_CommitAnswer`. So the counter is answered and
+  its fee charged; the original offer keeps status 1. With a4 != 0 (path I) it appends {same contract, kind 2 <-> 1 flipped, today,
+  today + 1} and posts 0x10C0005, so the CPU agent sees a kind-1 round with status 3 (`ComAgent_OnRoundKind1` -> ComAgent_EvaluateNegotiation):
+  not reachable from path U.
+- **The user's next offer (probable).** UI `UI_StartReOfferDraft` (0x140CC3700) -> `UserClubTracker_BuildReOfferDraft` (0x140F006C0,
+  renamed from `UserClub_OfferValueGated_A`): per negotiation of the slot a copy of the last-round contract (`Contract_CopyFrom`:
+  status, buyer, status date, payload), a loan's BuyOutOption from the latest round that has one (`Negotiation_RoundContractAt`
+  0x140EE2310 walk), otherwise a ResellOption copied or new, and for a PlayerContract all four bonus options copied or new. The draft and
+  the selected list / slot go to the tracker. The UI edits the terms (not read). `UI_NegotiationScreen_Submit` (0x140B9E680, mode 1 with
+  the re-offer byte) -> `UserClubTracker_SubmitReOffer` (0x140F0B960 = PS4 0x1277620): each copy queued at the station (status 1 at
+  registration), the round {copy, kind 1, today, `UserOffer_RoundDeadline`} appended to its negotiation in place, 0x10C0005 posted per
+  negotiation in draft order, selection reset (`UserClubTracker_DiscardDraft` 0x140F06EE0 is the cancel). No draw.
+- **The CPU's answer to a later round (probable).** `ComAgent_AnswerOffer` order unchanged. prev = the round before the last (the CPU's
+  counter, or the PlayerContract the CPU answered). `ComAgent_AcceptChance` (0x140F7DE50): the club chance takes **no** prev; the player
+  chance takes prev only when it is a PlayerContract, and only `ComAgent_PlayerOptionTerm` uses it (v > 0 and u == 0 -> f x (base +
+  10) / 10, v == 0 and u > 0 -> -10, v == 0 and prev's option fixed -> -100000, else 0: a bonus kept from the previous round adds
+  nothing). many = rounds > 2. `ComAgent_AnswerStepCounterOrDecide` takes five arguments (no rounds index). The renewal base
+  `ComAgent_RenewalAcceptBase` (0x140F7E590) is the only other prev reader (renewals).
+- **Previous-contract caps of the counter, PS4 corroborated.** PS4 0x1219700 prints the three rules exactly as session 113 read them:
+  team k 0 (offer < prev < counter on the first fee -> prev's first fee and fee), team k 1 (prev > counter -> the same copy), player
+  (offer wage < prev wage < counter wage -> prev wage); applied after the draw and the cap.
+- **Reachability (user directives of 2026-12-11).** Answer kind 2 needs negotiation word +0 == 1 and k 1 a kind-2 round answered by the
+  CPU; path U produces neither, so later rounds keep k = 0. The four-bonus invariant holds: the re-offer draft always attaches all four
+  bonus options. Draws per later round: Below(100) per answered contract plus one Below(n) per counter; none at the acceptance or the
+  re-offer.
+- **Port (branch `a7-path-u2d`, behavioural, probable).** `ml/user_commands`: the acceptance works on each negotiation's last-round
+  contract (correction; identical for every earlier path E case). `ml/user_offer::run_user_reoffer` (list 0; fail closed while a round
+  waits for the CPU, for exchange players, for a loan without a BuyOutOption in its rounds). `ml/user_answer`: prev looked up in the
+  station (fail closed when no longer registered), counter caps. `ml/accept_chance::option_term` with prev; shortcut: the option-fixed
+  byte is not held (0 for every port producer). Fee edits write the first fee and the fee (guess; UI not read). Test `user_answer`:
+  accept a counter (412,933 charged, the 338,470 offer untouched), re-offer at 412,932 answered at once on 31 August (draws {100, 11,
+  100}), the second counter capped back to 412,933, the second counter accepted; option terms against prev; fail-closed re-offers; the
+  Option A fixture's unevaluable input is now exchange players (a second round is supported). VM probe candidate: one re-offer between an
+  offer and its counter (fee fields, round dates, the cap).
+- **Cross-platform coverage:** Windows first (the UI callers and the tracker functions are Windows-read; the decompile is clear).
+  PS4: 0x1219700's previous-contract tail read (identical); the 0x10C0006 immediate occurs in two PS4 functions only, 0x1277620 (one UI
+  caller, switch over lists 2 / 1 / 0, identity compare, list-0 round kind 1 + exchange-member test: twin of 0x140F0B960, probable) and
+  0x1272FA0 (four callers: SubmitDraft candidate, not read). Not mapped: the UI functions and 0x140F006C0 (Windows reading sufficient).
+  No difference found.

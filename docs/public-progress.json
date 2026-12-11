@@ -1,6 +1,6 @@
 {
   "reviewed_at": "2026-12-11",
-  "focus": "Replies to counteroffers and later negotiation rounds",
+  "focus": "Loan negotiations for the user's club",
   "areas": [
     {
       "name": "Standard career creation",
@@ -17,7 +17,7 @@
     {
       "name": "Daily and seasonal simulation (S1b)",
       "status": "mixed",
-      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. Replies to counteroffers and original computer transfer search remain in progress.",
+      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. Loan negotiations, incoming offers and original computer transfer search remain in progress.",
       "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. Transfer negotiations and original CPU recruitment still have unfinished paths; a stable multi-season run does not prove every daily decision matches the game."
     },
     {
@@ -83,8 +83,8 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offer submission, independent club and player responses, first-round counteroffers and agreed permanent-transfer execution are implemented for tested paths. Replies to counteroffers, later rounds and remaining loan and incoming-offer paths are in progress.",
-      "why": "Offer creation, independent player and club responses, first-round counteroffer generation and agreed permanent-transfer execution are implemented for tested paths. Replies to counteroffers, later rounds, loans and incoming offers remain incomplete. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
+      "text": "Offer submission, independent club and player responses, counteroffers, the user's acceptance of a counteroffer, revised offers in later rounds and agreed permanent-transfer execution are implemented for tested paths. Loans and incoming offers are in progress.",
+      "why": "Offer creation, club and player responses, counteroffers with their limits from earlier rounds, the user's replies and agreed permanent-transfer execution are implemented for tested paths. Loans and incoming offers remain incomplete, and the user's editing of revised terms is taken as input rather than reconstructed from the original screens. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
     },
     {
       "name": "Career persistence",
@@ -103,7 +103,7 @@
     {
       "group": "Current simulation work",
       "items": [
-        "Replies to counteroffers, later negotiation rounds, loans and incoming offers.",
+        "Loans and incoming offers in user negotiations.",
         "Original computer transfer search verification and activation.",
         "Remaining career settings, objectives and lifecycle checks."
       ]
@@ -137,6 +137,11 @@
       "date": "2026-12-11",
       "title": "Counteroffers to user offers",
       "text": "Computer clubs and players can now answer a first user offer with a counteroffer on new terms, with regression checks. Replying to a counteroffer is the next step."
+    },
+    {
+      "date": "2026-12-11",
+      "title": "Replies to counteroffers and later rounds",
+      "text": "The user can now accept a counteroffer or make a revised offer, and computer clubs and players answer later rounds with limits taken from earlier rounds, with regression checks. Loans are the next step."
     }
   ],
   "roadmap": [

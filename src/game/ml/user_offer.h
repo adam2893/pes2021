@@ -11,12 +11,13 @@
 //      with its own negotiation of one round {kind 1, today, UserOffer_RoundDeadline(today)}, one new slot appended to the list, 0x10C0005
 //      per contract (reported), and for list 0 the offer-table entry (UserClubTracker_OfferTableAdd).
 //   3. Each negotiation goes to the CPU agent (U2a, ml/user_answer.h): answered at once when its date B is today, else on B by the day's
-//      ComAgent_SendDueNegotiations. Counter-offers (U2c) are not ported.
+//      ComAgent_SendDueNegotiations; a counter-offer is U2c (ml/user_answer.h), the user's next offer U2d (run_user_reoffer below).
 //
 // Fail closed: a command whose inputs the World does not hold (the scout records, the asking price of a user-squad player, missing
 // calendar events) or that this stage does not cover (the user club not the buyer) returns Unsupported before any change. The UI pre-check
 // (0x140EE44E0) is not part of this path: the dispatcher does not call it (UI-side eligibility; notes "UI pre-check").
 #pragma once
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -95,5 +96,23 @@ struct OfferReport {
 // One user offer command (build, submit, deliver). `rng`: the day's generator for an answer due today (null: queued, reported).
 OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd, DealsReport* r = nullptr,
                            pes::competition::Xorshift128* rng = nullptr);
+
+// A7 path U2d (docs/a7-path-u2d-criteria-2026-12-11.md 1.2): the user's next offer in the negotiations of one list-0 slot, after the CPU
+// answered (a counter, or a status). The game: the draft builder 0x140F006C0 copies each negotiation's last-round contract (status, buyer,
+// status date, payload; a loan's BuyOutOption from the latest round that has one, else the ResellOption; all four bonus options), the UI
+// edits the terms (not read: the edits are this command's input), and the submit 0x140F0B960 (PS4 0x1277620) registers each copy with
+// status 1, appends {copy, kind 1, today, UserOffer_RoundDeadline(today)} to its negotiation in place and posts it (0x10C0005, draft order).
+// No draw; the CPU's answer comes through deliver_negotiation (U2a). An unset term keeps the copied value. The fee edit writes the first
+// fee and the fee (guess: the UI is not read; the two producers read so far write both).
+struct ReOffer {
+  size_t slot = 0;                                // list 0 slot (the tracker's selected slot)
+  std::optional<int32_t> fee;                     // TeamContract
+  std::optional<int32_t> wage;                    // PlayerContract
+  std::optional<uint32_t> end;
+  std::optional<std::array<int32_t, 4>> options;  // the four bonus option values, by option kind
+  std::optional<int32_t> offer_value;
+};
+OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, DealsReport* r = nullptr,
+                             pes::competition::Xorshift128* rng = nullptr);
 
 }  // namespace pes::ml

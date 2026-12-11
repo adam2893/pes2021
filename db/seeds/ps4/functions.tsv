@@ -47,3 +47,5 @@
 0x121c1a0	ComAgent_CounterDrawTeamFee	probable	0x140f31bd0	probable	none	session 113: called by 0x1219700 at the team draw positions with (lo, hi); body not read
 0x121c440	ComAgent_CounterDrawPlayerWage	probable	0x140f31280	probable	none	session 113: called by 0x1219700 with (lo, hi, flag, lo2, hi2); body not read
 0x12e9e10	ComAgent_CounterKind2Score	guess	0x140f7f0f0	guess	none	session 113: the score 0x1219700 tests against 21 / -20 for answer kind 2; body not read
+0x1277620	UserClubTracker_SubmitReOffer	probable	0x140f0b960	probable	none	session 114: only caller 0xCF25E0 (UI, as 0x140B9E680); switch over lists 2 / 1 / 0, 0x10C0005 / 0x10C0006, identity compare, list 0 round kind = 1 + 0x12ABEE0 (TeamContract_IncludesPlayer); one of two PS4 functions holding 0x10C0006
+0x1272fa0	UserClubTracker_SubmitDraft	guess	0x140f0b060	guess	none	session 114: the other PS4 function holding 0x10C0006; four callers (UI 0xCF25E0 among them, as 0x140F0B060's); body not read

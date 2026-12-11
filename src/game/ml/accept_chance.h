@@ -40,15 +40,16 @@ std::optional<int> wage_bonus_term(const ChanceContext& c, const Contract& pc);
 int league_class(const World& w, uint32_t team);
 // ComAgent_PlayerContractYearsTerm (0x140F7C030), kind 0.
 int contract_years_term(const World& w, uint32_t player, uint32_t end, uint32_t today);
-// ComAgent_PlayerOptionTerm (0x140F7C8C0) for option kind k against no previous contract (first round).
-int option_term(const World& w, int base, const Contract& pc, int k);
+// ComAgent_PlayerOptionTerm (0x140F7C8C0 = PS4 0x12EC650) for option kind k against the previous PlayerContract (nullptr: first round).
+int option_term(const World& w, int base, const Contract& pc, int k, const Contract* prev = nullptr);
 // ComAgent_PlayerOfferValueTerm (0x140F7BCF0) with its body 0x140F7BE70.
 std::optional<int> offer_value_term(const ChanceContext& c, int base, const Contract& pc);
 int offer_value_body(int base, int32_t value, int32_t cap, int meter, int32_t reference);
 // ComAgent_PlayerSquadTrait12Term (0x141538E10 = PS4 0x1B806D0). nullopt when the phase-trait table is not loaded.
 std::optional<int> squad_trait12_term(const World& w, const MlTables& t, uint32_t player);
-// The whole chance, clamped 0..100.
-std::optional<int> player_accept_chance(const ChanceContext& c, const Contract& pc);
+// The whole chance, clamped 0..100. `prev`: the previous round's PlayerContract (ComAgent_AcceptChance passes it only when the previous
+// round's contract is a PlayerContract); it enters the four option terms only.
+std::optional<int> player_accept_chance(const ChanceContext& c, const Contract& pc, const Contract* prev = nullptr);
 
 // ---- the club's chance (TeamContract) ----
 // ComAgent_ClubAcceptBase (0x140F7EB40) for the user club as buyer.

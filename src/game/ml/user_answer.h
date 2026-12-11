@@ -16,8 +16,11 @@
 //   5. ComAgent_PostNegotiationToStation (0x140F96DF0): the status on the last round's contract, a new round {same contract, kind 2,
 //      today, ComAgent_RoundDeadline}, and the negotiation reaches the user tracker (UserClubTracker_AddNegotiation, replace in place).
 //
-// Fail closed: a negotiation the port cannot answer (an input the World does not hold, exchange players, more than one round, path I or
-// T7) is erased from the agent list as the game erases it, nothing is drawn or posted, and the report says so. That and a counter-offer
+// Later rounds (U2d, docs/a7-path-u2d-criteria-2026-12-11.md): the previous round's contract enters the player's option terms and caps the
+// counter; the club's chance takes none; many = more than two rounds.
+//
+// Fail closed: a negotiation the port cannot answer (an input the World does not hold, exchange players, a previous contract no longer
+// registered, path I or T7) is erased from the agent list as the game erases it, nothing is drawn or posted, and the report says so. That and a counter-offer
 // the port does not cover (answer kind other than 0 / 1, an uncomputable cap) set UserDeals::first_unsupported once: from there the World's
 // RNG and negotiation state are not the game's. Nothing is drawn twice for one entry, and nothing executes (path E stays the user's).
 #pragma once

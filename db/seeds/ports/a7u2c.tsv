@@ -1,4 +1,4 @@
 # pc_addr	port_status	fidelity	src	evidence
-0x140f289e0	reimplemented	behavioural	src/game/ml/user_answer.cpp build_counter / counter_factors	first round, k 0 / 1 tables (team) and k 0 (player); k 2 and prev unsupported; docs/a7-path-u2c-criteria-2026-12-11.md
+0x140f289e0	reimplemented	behavioural	src/game/ml/user_answer.cpp build_counter / counter_factors	k 0 / 1 tables (team) and k 0 (player), the previous-contract caps (U2d, PS4 0x1219700 identical); k 2 unsupported; docs/a7-path-u2c / u2d criteria
 0x140f31bd0	reimplemented	behavioural	src/game/ml/user_answer.cpp counter_scale	single precision as the asm; exchange players fail closed before the draw; probe 100 counter fees reachable
 0x140f31280	reimplemented	behavioural	src/game/ml/user_answer.cpp build_counter	the bonus-kind choice is not ported: every port PlayerContract holds all four options (shortcut, criteria section 2)

@@ -1,0 +1,71 @@
+{
+  "reviewed_at": "2026-12-11",
+  "focus": "Independent club and player negotiation responses",
+  "areas": [
+    {
+      "name": "Daily and seasonal simulation (S1b)",
+      "status": "mixed",
+      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. User negotiation responses and original computer transfer search remain in progress."
+    },
+    {
+      "name": "Initial development and scouting",
+      "status": "mixed",
+      "text": "Initial development and scouting setup are reconstructed; daily scouting is integrated in the audited configuration. Recruitment and remaining lifecycle verification continue."
+    },
+    {
+      "name": "Computer-club transfers",
+      "status": "approximate",
+      "text": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default."
+    },
+    {
+      "name": "Finances",
+      "status": "mixed",
+      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Owner objectives and remaining financial lifecycle checks are outstanding."
+    },
+    {
+      "name": "User transfer negotiations",
+      "status": "mixed",
+      "text": "Offer submission and agreed permanent-transfer execution are implemented for tested paths. Independent club and player responses, counteroffers and remaining loan and incoming-offer paths are in progress."
+    },
+    {
+      "name": "Career persistence",
+      "status": "mixed",
+      "text": "Native simulation save and resume are implemented and regression-tested, including pending negotiations. Full original menu integration and remaining lifecycle coverage are outstanding."
+    },
+    {
+      "name": "Cross-platform research",
+      "status": "mixed",
+      "text": "Windows and PS4 executable research are active; Windows remains the Master League behavioural reference."
+    }
+  ],
+  "left": [
+    {
+      "group": "Current simulation work",
+      "items": [
+        "Club and player offer responses, counteroffers, loans and incoming offers.",
+        "Original computer transfer search verification and activation.",
+        "Remaining career settings, objectives and lifecycle checks."
+      ]
+    },
+    {
+      "group": "Playable mode and beyond",
+      "items": [
+        "Compatibility and architecture audit.",
+        "News, management lifecycle and original menu navigation.",
+        "Match engine reconstruction."
+      ]
+    }
+  ],
+  "events": [
+    {
+      "date": "2026-12-09",
+      "title": "Contract lifecycle and persistence",
+      "text": "Negotiation state, renewals and save/resume checks integrated."
+    },
+    {
+      "date": "2026-12-11",
+      "title": "User offer submission and numerical fidelity",
+      "text": "Offer submission verified against captured examples; floating-point consistency policy established. Club and player response research continues using both platforms."
+    }
+  ]
+}

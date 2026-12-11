@@ -1,4 +1,5 @@
-// A7 path U2a acceptance tests (docs/a7-path-u2a-criteria-2026-12-11.md section 3). Pure rules first; then scenarios on the probe 98 run A
+// A7 path U2a acceptance tests (docs/a7-path-u2a-criteria-2026-12-11.md section 3) and U2c (docs/a7-path-u2c-criteria-2026-12-11.md
+// section 3: the counter-offer). Pure rules first; then scenarios on the probe 98 run A
 // dump (Davies 0x36E7 from Bayern 0x1FC1E7, 29 August 2022, the round date B = 31 August) and the probe 100 run A dump (offers 1 and 2:
 // Davies and record 0xB6 from 0x2C4006). A draw's value is chosen by giving the answer an RNG whose next Below(100) is that value, so each
 // branch is reached on purpose; the game's own draws are not captured. Needs PES_DATA and PES_PRIVATE (skips with 77).
@@ -98,6 +99,38 @@ int main() {
   CHECK(answer_from_chance(true, 50, true) == 1 && answer_from_chance(false, 50, true) == 2);
   CHECK(answer_from_chance(true, 49, true) == 1 && answer_from_chance(false, 49, false) == 2 && answer_from_chance(false, 0, false) == 2);
   CHECK(answer_from_chance(true, 100, false) == 0);
+  // U2c 1. The counter's factor tables (assembly of sub_140F289E0; PS4 0x1219700 prints the same values).
+  {
+    auto eq = [](std::optional<CounterFactors> f, float lo, float hi, bool flag = false, float lo2 = 0, float hi2 = 0) {
+      return f && f->lo == lo && f->hi == hi && f->flag == flag && f->lo2 == lo2 && f->hi2 == hi2;
+    };
+    for (bool many : {false, true}) {  // team, k 0
+      CHECK(eq(counter_factors(true, 0, 70, false, many), 1.05f, 1.15f));
+      CHECK(eq(counter_factors(true, 0, 69, true, many), 1.05f, 1.15f) && eq(counter_factors(true, 0, 50, false, many), 1.2f, 1.3f));
+    }
+    CHECK(eq(counter_factors(true, 0, 49, true, false), 1.2f, 1.3f) && eq(counter_factors(true, 0, 30, false, true), 1.2f, 1.4f));
+    CHECK(eq(counter_factors(true, 0, 29, false, false), 1.2f, 1.3f) && eq(counter_factors(true, 0, 0, true, true), 1.5f, 2.0f));
+    CHECK(eq(counter_factors(true, 1, 50, false, false), 0.85f, 0.95f) && eq(counter_factors(true, 1, 49, true, true), 0.7f, 0.8f));
+    CHECK(eq(counter_factors(true, 1, 29, false, false), 0.6f, 0.7f) && !counter_factors(true, 2, 50, false, false));
+    CHECK(eq(counter_factors(false, 0, 70, false, true), 1.0f, 1.0f, true, 1.05f, 1.15f));  // player, k 0
+    CHECK(eq(counter_factors(false, 0, 69, true, false), 1.05f, 1.15f) && eq(counter_factors(false, 0, 50, false, true), 1.05f, 1.15f, true, 1.2f, 1.3f));
+    CHECK(eq(counter_factors(false, 0, 49, false, false), 1.2f, 1.3f) && eq(counter_factors(false, 0, 30, true, true), 1.2f, 1.4f));
+    CHECK(eq(counter_factors(false, 0, 29, false, true), 1.5f, 2.0f) && eq(counter_factors(false, 0, 29, false, false), 1.2f, 1.3f));
+    CHECK(!counter_factors(false, 1, 50, false, false) && !counter_factors(false, 2, 90, false, false));
+    // U2c 2 / 3. One draw: bound trunc(hi x 100) - trunc(lo x 100), then v x (draw + lo100) / 100 truncated, all in single precision:
+    // 1.05f x 100 rounds to 104.99999f (trunc 104) and 1.15f x 100 to 115.0f, so the (1.05, 1.15) draw is Below(11) + 104. lo = hi still
+    // draws Below(0) once and keeps the value.
+    Xorshift128 g = rng_giving(0), h = g;
+    std::vector<uint32_t> bounds;
+    g.trace = &bounds;
+    const uint32_t d = h.below(11);
+    CHECK(counter_scale(338470, 1.05f, 1.15f, g) == int32_t(338470.0f * (float(int(d) + 104) / 100.0f)) && bounds == std::vector<uint32_t>{11});
+    CHECK(counter_scale(338470, 1.0f, 1.0f, g) == 338470 && bounds.size() == 2 && bounds[1] == 0);
+    CHECK(counter_scale(100000, 1.5f, 2.0f, g) >= 150000 && bounds.back() == 50);
+    Xorshift128 four = rng_giving(0);  // probe 100: Davies 338,470 -> 368,932 is the draw 5 of 11 (factor 1.09)
+    for (uint32_t s = 1;; ++s) { four.s = {123456789u, 362436069u, 521288629u, s}; Xorshift128 c = four; if (c.below(11) == 5) break; }
+    CHECK(counter_scale(338470, 1.05f, 1.15f, four) == 368932);
+  }
   CHECK(scouted_floor(60, 50) == 100 && scouted_floor(100, 50) == 70 && scouted_floor(80, 50) == 80 && scouted_floor(140, 95) == 100);
   CHECK(scouted_floor(140, 30) == 50);  // r = 20 < min(30 + 20, 100)
   CHECK(pes::scout::plan_flag_weight(0xFF) == 0 + 30 + 20 + 10 - 10 + 10 - 20 - 30 && pes::scout::plan_flag_weight(2) == 30 && pes::scout::plan_flag_weight(0x80) == -30);
@@ -139,11 +172,11 @@ int main() {
     CHECK(pp && pt);
     const DealsReport r = day(w, t, d31, none);
     CHECK(r.answers.size() == 2 && r.answers[0].contract == o.pc && r.answers[1].contract == o.tc);  // list 0 before list 1
-    int drew = 0;
-    for (const auto& a : r.answers) drew += a.drew;
-    CHECK(draws(r0, none) == drew && drew == 2);
+    int drew = 0, counters = 0;
+    for (const auto& a : r.answers) { drew += a.drew; counters += a.outcome == 1; }
+    CHECK(draws(r0, none) == drew + counters && drew == 2);  // U2c 4: a counter adds exactly its one draw
     CHECK(agent_lists_empty(w.deals));
-    CHECK(day(w, t, add_days(d31, 1), none).answers.empty() && draws(r0, none) == 2);  // nothing answered or drawn twice
+    CHECK(day(w, t, add_days(d31, 1), none).answers.empty() && draws(r0, none) == drew + counters);  // nothing answered or drawn twice
   }
 
   // ---- 3. several offers on one deadline: every PlayerContract before every TeamContract, submit order inside a list ----
@@ -184,6 +217,23 @@ int main() {
     CHECK(r.answers.size() == 4);
     if (r.answers.size() == 4)
       CHECK(r.answers[0].contract == a.pc && r.answers[1].contract == b.pc && r.answers[2].contract == a.tc && r.answers[3].contract == b.tc);
+    // U2c 6. Outcome compatibility only (the draws were not captured): the counter fees probe 100 logged are reachable values of the
+    // counter rule from the offers (Davies chance 65, 0xB6 chance 71: both (1.05, 1.15) = Below(11) + 104, capped by the offer table).
+    auto reachable = [&](uint16_t tc, uint32_t player, uint32_t seller, int32_t seen) {
+      const Contract* o = C(w, tc);
+      const std::optional<int32_t> cap = offer_fee_cap(w, t, player, seller);
+      if (!o || !cap) return false;
+      for (int k = 104; k < 115; ++k) {
+        int32_t f = int32_t(float(o->fee_first) * (float(k) / 100.0f));
+        if (*cap > 0 && f > *cap) f = *cap;
+        if (f == seen) return true;
+      }
+      return false;
+    };
+    CHECK(reachable(a.tc, kDavies, kBayern, 368932) && reachable(b.tc, kB6, kB6Club, 115114));
+    int counters = 0;
+    for (const auto& x : r.answers) counters += x.outcome == 1;
+    CHECK(counters >= 1);  // the club chances 65 and 71 give a counter on any draw for 65, on a miss for 71
   }
 
   // ---- 4. eligibility failures: no draw ----
@@ -333,41 +383,62 @@ int main() {
     CHECK(in_user && !in_seller);
   }
 
-  // ---- 9. counter-offer boundary: the answer's own draw only, nothing posted, recorded once, no second draw ----
+  // ---- U2c 4-8. The counter-offer: two draws in all, a new registered contract with the drawn fee, the round, no boundary, save / reload ----
   {
     World w = world98();
     Xorshift128 rng = rng_giving(0);
     const Offer o = submit(w, t, kDavies, kBayern, &rng);
     w.deals.agent_lists[0].clear();  // the TeamContract alone
     const auto pt = chance(w, t, o.tc, d31);
-    CHECK(pt && *pt > 0 && *pt < 100);
+    CHECK(pt && *pt >= 50 && *pt < 70);  // Davies' club chance is 65: a counter whatever the draw (hit -> (1.05, 1.15))
     if (pt) {
-      // A counter: p >= 70 and a miss, 50..69 either way, or p < 50 and a hit.
-      Xorshift128 c = *pt >= 70 ? rng_giving(uint32_t(*pt)) : *pt >= 50 ? rng_giving(0) : rng_giving(0);
+      Xorshift128 c = rng_giving(0);  // a hit
       const Xorshift128 r0 = c;
+      Xorshift128 expect = c;
+      std::vector<uint32_t> bounds;
+      c.trace = &bounds;
+      expect.below(100);
+      const Contract offer = *C(w, o.tc);
+      const int32_t fee = counter_scale(offer.fee_first, 1.05f, 1.15f, expect);
+      const std::optional<int32_t> cap = offer_fee_cap(w, t, kDavies, kBayern);
+      const int32_t want = cap && *cap > 0 && fee > *cap ? *cap : fee;
       std::vector<std::string> issues;
+      const uint16_t next = w.deals.station.max_id + 1;
       DealsReport r = day(w, t, d31, c, &issues);
-      CHECK(r.answers.size() == 1 && r.answers[0].outcome == 1 && r.answers[0].drew && draws(r0, c) == 1);
-      CHECK(C(w, o.tc)->status == 1);
-      CHECK(w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == o.tc && w.deals.first_unsupported.date == d31);
-      bool counter_issue = false;
-      for (const auto& s : issues) counter_issue = counter_issue || s.find("counter-offer") != std::string::npos;
-      CHECK(counter_issue);
+      c.trace = nullptr;
+      CHECK(r.answers.size() == 1 && r.answers[0].outcome == 1 && r.answers[0].drew && draws(r0, c) == 2);
+      CHECK((bounds == std::vector<uint32_t>{100, 11}));
+      CHECK(!w.deals.first_unsupported.set() && issues.empty());
+      CHECK(C(w, o.tc)->status == 1 && C(w, o.tc)->fee == offer.fee);  // the offer is untouched
+      const Contract* k = nullptr;
       for (const TrackerSlot& s : w.deals.lists[0])
-        for (const Negotiation& n : s.negotiations) CHECK(n.rounds.size() == 1);  // nothing posted
-      CHECK(day(w, t, add_days(d31, 1), c).answers.empty() && draws(r0, c) == 1);
-      // 11. The boundary survives a save.
-      const WorldSave ws = load_world(save_career(w));
-      CHECK(ws.world.deals.first_unsupported.contract == o.tc && ws.world.deals.first_unsupported.date == d31);
+        for (const Negotiation& n : s.negotiations)
+          if (n.rounds.front().contract == o.tc) {
+            CHECK(n.rounds.size() == 2 && n.rounds[1].kind == 2 && n.rounds[1].date_a == d31 && n.rounds[1].date_b == d31);
+            if (n.rounds.size() == 2) k = C(w, n.rounds[1].contract);
+          }
+      CHECK(k && k->id != o.tc && k->status == 1 && k->kind == kContractTeam);
+      if (k) {
+        CHECK(k->fee == want && k->fee_first == want);
+        CHECK(k->buyer == offer.buyer && k->subject == offer.subject && k->player == offer.player && k->loan_date == offer.loan_date);
+        CHECK(bool(k->resell) == bool(offer.resell) && bool(k->buyout) == bool(offer.buyout));
+        std::printf("counter: offer %d -> %d (cap %d); id %u (next free %u)\n", offer.fee_first, k->fee, cap ? *cap : -1, k->id, next);
+      }
+      CHECK(day(w, t, add_days(d31, 1), c).answers.empty() && draws(r0, c) == 2);  // the counter is the user's to answer
+      const WorldSave ws = load_world(save_career(w));  // U2c 8: no new state, the save holds it
+      CHECK(save_career(ws.world) == save_career(w));
     }
   }
 
-  // ---- 11 (Option A, user decision 2026-12-11). Unsupported boundaries across save / reload, for a counter and for an unevaluable
-  // negotiation: (a) the entry is not re-queued or evaluated again; (b) no further answer draws; (c) no duplicate answer records or posted
+  // ---- 11 (Option A, user decision 2026-12-11). Unsupported boundaries across save / reload. U2c: a counter is no longer a boundary, and
+  // the counter's own fail-closed branches (answer kind other than 0, the fee cap's tracker-entry branch) cannot be reached by the port's
+  // offers (k is 0 for a first round; the chance needs the same cap before the draw), so only the unevaluable
+  // negotiation remains: (a) the entry is not re-queued or evaluated again; (b) no further answer draws; (c) no duplicate answer records or posted
   // rounds and no deal; (d) first_unsupported survives the reload and a later unsupported event does not overwrite it; (e) the ordinary
   // tracker expiry still runs (slot closed after B, status 2, manager message 118). These effects lie beyond the recorded equivalence
   // boundary: they are not claimed to be the game's handling of that negotiation. ----
-  for (const bool counter : {true, false}) {
+  {
+    const bool counter = false;
     World w = world98();
     Xorshift128 rng = rng_giving(0);
     const Offer o = submit(w, t, kDavies, kBayern, &rng);
@@ -378,7 +449,7 @@ int main() {
     }
     const auto pt = chance(w, t, o.tc, d31);
     CHECK(pt && *pt > 0 && *pt < 100);
-    Xorshift128 c = (pt && *pt >= 70) ? rng_giving(uint32_t(*pt)) : rng_giving(0);  // a counter draw (see 9)
+    Xorshift128 c = (pt && *pt >= 70) ? rng_giving(uint32_t(*pt)) : rng_giving(0);  // a counter (p >= 70 and a miss, or 50..69)
     const Xorshift128 r0 = c;
     std::vector<std::string> issues;
     const DealsReport r31 = day(w, t, d31, c, &issues);

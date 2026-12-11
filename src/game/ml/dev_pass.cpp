@@ -6,6 +6,7 @@
 
 #include "competition/league_order.h"
 #include "ml/squad_meter.h"
+#include "ml/x86_convert.h"
 
 // Each float operation is its own statement, as the game's single-precision code rounds after every operation (no fused multiply-add).
 #pragma STDC FP_CONTRACT OFF
@@ -17,7 +18,6 @@ constexpr int kPhases = 23;
 constexpr uint32_t kNoMin = 0xFFFFFFFFu;
 
 // cvttss2si: truncation, with the "integer indefinite" value for NaN and out-of-range inputs.
-int32_t cvtt32(float f) { return f >= -2147483648.0f && f < 2147483648.0f ? int32_t(f) : INT32_MIN; }
 int64_t cvtt64(float f) { return f >= -9223372036854775808.0f && f < 9223372036854775808.0f ? int64_t(f) : INT64_MIN; }
 float round_away(float f) {  // the game's "f >= 0 ? f + 0.5 : f - 0.5" before a truncating conversion (a NaN takes the second arm)
   if (f >= 0.0f) { const float r = f + 0.5f; return r; }
@@ -66,14 +66,14 @@ uint8_t compute_progress(uint32_t fame, uint32_t all_max, uint32_t all_min, uint
     const float tm = b * float(fame - team_min);
     const float s = tm + g;
     const float h = s * 0.5f;  // 0x142565600
-    c = int8_t(cvtt32(round_away(h)));
+    c = int8_t(cvtt(round_away(h)));
   }
   uint8_t p = uint8_t(c);
   const float x = float(p) * float(uint32_t(f30));
   const float y = x / 6.0f;  // 0x14259BDEC
-  const int32_t r1 = cvtt32(round_away(y));
+  const int32_t r1 = cvtt(round_away(y));
   const float z = float(r1 & 0xFF) * 0.9f;  // 0x14258C260
-  p = uint8_t(cvtt32(round_away(z)));
+  p = uint8_t(cvtt(round_away(z)));
   if (skill) p = uint8_t(p + 10);
   return uint8_t(p + age - 15);
 }

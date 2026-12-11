@@ -7,7 +7,9 @@
 //   2. ComAgent_SendDueNegotiations (0x140F94460): lists 0..3 in order, each in queue order; an entry whose B is invalid or not after today
 //      is sent and erased in place. On a shared deadline day every PlayerContract is answered before every TeamContract.
 //   3. ComAgent_SendNegotiation (0x140F94600): the last round's contract must be registered; status 1 -> ComAgent_AnswerOffer; then 2 ->
-//      post 2; 3 / 4 -> post 3 (not for a round of kind 2 at stages 0..1); 1 -> a counter-offer (sub_140F289E0, U2c: not ported).
+//      post 2; 3 / 4 -> post 3 (not for a round of kind 2 at stages 0..1); 1 -> a counter-offer (U2c, docs/a7-path-u2c-criteria-2026-12-11.md):
+//      sub_140F289E0 copies the offer and draws its new fee or wage once; PostNegotiationToStation(1) registers the copy with status 1 and
+//      appends the round {counter, kind 2, today, RoundDeadline}; the offer keeps status 1.
 //   4. ComAgent_AnswerOffer (0x140F2E780 = PS4 0x1218810): Offer_Check's user branch -> 2; AnswerAgreesNibble3 -> 3; AnswerGuard -> 3; rounds
 //      index > 3 -> 2; then the chance (ml/accept_chance.h), exactly one Below(100), AnswerFromChance, and for r == 1
 //      ComAgent_AnswerStepCounterOrDecide (0x140F27A90, no draw).
@@ -16,10 +18,11 @@
 //
 // Fail closed: a negotiation the port cannot answer (an input the World does not hold, exchange players, more than one round, path I or
 // T7) is erased from the agent list as the game erases it, nothing is drawn or posted, and the report says so. That and a counter-offer
-// (the draw is the game's own; the counter's further draws are not taken) set UserDeals::first_unsupported once: from there the World's
+// the port does not cover (answer kind other than 0 / 1, an uncomputable cap) set UserDeals::first_unsupported once: from there the World's
 // RNG and negotiation state are not the game's. Nothing is drawn twice for one entry, and nothing executes (path E stays the user's).
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -44,6 +47,12 @@ void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint
 void send_due_negotiations(World& w, const MlTables& t, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
                            std::vector<std::string>* issues);
 bool agent_lists_empty(const UserDeals& d);
+// The counter-offer's draw ranges (sub_140F289E0 by contract class, answer kind k, chance c, hit, many): the draw uses (lo, hi), or
+// (lo2, hi2) when `flag` is set and the contract holds the chosen bonus option. nullopt: no table read for that class and k.
+struct CounterFactors { float lo = 0, hi = 0; bool flag = false; float lo2 = 0, hi2 = 0; };
+std::optional<CounterFactors> counter_factors(bool team, int k, int c, bool hit, bool many);
+// One counter draw: v x (Below(trunc(hi x 100) - trunc(lo x 100)) + trunc(lo x 100)) / 100 in single precision, truncated.
+int32_t counter_scale(int32_t v, float lo, float hi, pes::competition::Xorshift128& rng);
 // ComAgent_AnswerFromChance (0x140F2C2C0), answer kind 0: 0 yes, 1 the counter step, 2 refused. `many`: more than two rounds.
 int answer_from_chance(bool hit, int p, bool many);
 

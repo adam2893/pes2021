@@ -6916,3 +6916,38 @@ behavioural, static (probable).
   (fail closed). A day's answers are processed in one pass and saves fall between days; no mid-day save support.
 - Static research: none (test and documentation work). Confidence: unchanged (behavioural, probable).
 - Cross-platform coverage: no static reading this session; no PS4 mapping attempted (nothing read).
+
+## 2026-12-11 session 113: U2c counter-offer read and implemented (Track B reads, Track C code on branch `a7-path-u2c`)
+
+- **Counter builder `ComAgent_BuildCounterOffer` (0x140F289E0, probable; PS4 0x1219700).** Hex-Rays drops every float argument of
+  the two drawing calls, so its pseudocode shows identical calls on every branch. The Windows assembly gives the ranges, and the PS4
+  decompile prints the same values. TeamContract, answer kind k = 0: chance >= 70 -> (1.05, 1.15); 50..69 -> hit ? (1.05, 1.15) :
+  (1.2, 1.3); 30..49 -> (1.2, many ? 1.4 : 1.3); below 30 -> many ? (1.5, 2.0) : (1.2, 1.3). k = 1: (0.85, 0.95) / (0.7, 0.8) /
+  (0.6, 0.7) at >= 50 / 30..49 / below 30. PlayerContract k = 0: chance >= 70 -> range (1.0, 1.0) with flag and (1.05, 1.15);
+  50..69 -> (1.05, 1.15), and without a hit also flag and (1.2, 1.3); the lower bands as the team's. k = 2 uses a score
+  (0x140F7F0F0, not read; thresholds 21 / -20, chance 80 / 70). The counter is a copy of the offer: status, buyer and status date of the
+  status member (`ContractStatus_CopyFrom`), the payload, and each option the offer holds.
+- **Draws (one per counter, after the answer's Below(100)).** `ComAgent_CounterDrawTeamFee` (0x140F31BD0): fee = trunc(fee_first x
+  (Below(n) + lo100) / 100) with lo100 = trunc(lo x 100), n = trunc(hi x 100) - lo100, all single precision (asm). The cap is
+  `UserOffer_FeeCap`(player, seller) when it is positive, then exchange players' values are deducted (floor 0). Single precision
+  matters: 1.05f x 100 = 104.99999f, so (1.05, 1.15) is Below(11) + 104. `ComAgent_CounterDrawPlayerWage` (0x140F31280): with the
+  flag, the bonus kind with the lowest renewal option chance among kinds 0, 1 and (registered position <= 3 ? 3 : 2) is looked up. If
+  the counter holds no option of that kind, one is added (value max(5, wage x 0.002 / 0.003 / 0.004 / 0.004)) and the wage draw uses
+  the first range; if it holds one, the second range. Only the wage is redrawn. Below(0) (range 1.0..1.0) still steps the generator.
+- **Previous contract.** `Negotiation_RoundContractBack` (0x140EE2A00) with (any kind, back 1) = the round before the last
+  (`Negotiation_RoundRecordBack` 0x140EE3B40). With it the counter is held at the previous level: team k = 0 when offer < prev < counter
+  (fee_first), team k = 1 when prev > counter; player when offer wage < prev wage < counter wage. Read, not run: the port has no
+  producer of a second round.
+- **Posting.** `ComAgent_PostNegotiationToStation`(1) leaves the offer's status, appends {counter, kind (last kind == 1) + 1, today,
+  RoundDeadline}, queues the counter (`ContractStationQueue_Push` 0x140EEF1C0, guess) and posts the negotiation;
+  `ContractStation_Step` registers the unknown round contract with status 1. Probe 100: both counters status 1 on {2, 31 Aug, 31 Aug};
+  Davies 338,470 -> 368,932 = draw 5 of 11; 0xB6 115,114 = its cap (outcome compatibility; the draws were not captured).
+- **Port (branch `a7-path-u2c`, behavioural, probable).** `ml/user_answer`: `counter_factors`, `counter_scale`, `build_counter`;
+  `post` registers the counter and appends its round. The counter is no longer a boundary. Fail closed: k other than the read tables,
+  an uncomputable cap (neither is reachable from the port's first-round offers). Shortcut: the bonus-kind choice is not ported, because
+  every port PlayerContract (U1 draft) holds all four options, so the game's lookup always finds one. Shared `ml/x86_convert.h` (`cvtt`)
+  replaces three local copies. The option kinds are 0 appearance, 1 win, 2 goal, 3 clean sheet (builder order and renewal kind 2 =
+  Finishing); the U1 draft comment's list order is not the kind order. Criteria: `docs/a7-path-u2c-criteria-2026-12-11.md`.
+- **Cross-platform coverage:** Windows first (asm needed, Hex-Rays wrong at the call sites); PS4 twin 0x1219700 mapped from the U2a
+  candidate and read (all range pairs identical, 7th argument `many` explicit); callees 0x121C1A0 / 0x121C440 / 0x12E9E10 mapped by
+  call position, bodies not read (Windows asm of both drawing functions is short and unambiguous). No difference found.

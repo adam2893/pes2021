@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "ml/ml_day.h"
+#include "ml/x86_convert.h"
 
 // Each step rounds as the game's separate single-precision SSE instructions do.
 #pragma STDC FP_CONTRACT OFF
@@ -40,10 +41,6 @@ namespace {
 // Finance_PositionValueAdj (0x14298A450), by registered position.
 constexpr float kPositionAdj[13] = {-0.6f, 0.0f, 0.0f, 0.0f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.15f, 0.15f, 0.15f, 0.15f};
 
-int32_t cvtt(float f) {  // CVTTSS2SI
-  if (!(f > -2147483904.0f && f < 2147483648.0f)) return INT32_MIN;
-  return static_cast<int32_t>(f);
-}
 
 // Finance_Player_BaseValue (0x141566AD0).
 int32_t base_value(int r) {

@@ -1,4 +1,5 @@
 #include "ml/initial_budgets.h"
+#include "ml/x86_convert.h"
 
 #include <algorithm>
 #include <climits>
@@ -11,10 +12,6 @@ namespace pes::ml {
 namespace {
 
 // CVTTSS2SI: truncation toward zero; NaN and out-of-range give INT_MIN (C++ leaves those undefined).
-int32_t cvtt(float f) {
-  if (!(f > -2147483904.0f && f < 2147483648.0f)) return INT_MIN;
-  return static_cast<int32_t>(f);
-}
 
 // Sum of the first 16 entries with 32-bit wrap-around, as the game's PADDD loop.
 uint32_t top16_sum(const std::vector<uint32_t>& v) {

@@ -752,6 +752,14 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-11 (end of session 113, user relaying GPT): session 113 accepted and closed. U2d in a fresh session, priorities: acceptance,
+  rejection and revised offers in reply to posted counters; previous-contract selection, retained terms, round order, status
+  transitions, deadlines, registration; exact probabilities and RNG consumption for later rounds; path E integration without duplicate
+  execution or accounting; check whether later rounds break the four-bonus invariant or make answer kind 2 reachable; Windows and PS4
+  both (incl. the mapped, unread counter callees); authoritative state and deterministic save / resume. Existing captures first, then
+  targeted probes; outcome compatibility kept apart from exact replay. T7 off; C27d / c27doff references; no promotion without
+  approval; dashboard registry (incl. the subsystem "why" explanations) updated at integration. Proceed without routine approval;
+  stop for material architecture, contradictory evidence, unexplained regressions or baseline promotion.
 - 2026-12-11 (session 113): U2c done under the session-112 directives (exact counter generation, previous-contract dependencies,
   later rounds and RNG consumption as priorities; proceed without routine approval; merge without promotion when all gates are SAME).
 - 2026-12-11: session 112 accepted and closed; U2c directives (now section 1 "NEXT (session 114)" carries them on). U2a merged without promotion; C27d /

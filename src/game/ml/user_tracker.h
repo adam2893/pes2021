@@ -43,7 +43,10 @@ struct Contract {
   // carries none (stage-1 tests). The offer value (payload +0x10) is not held: it is unread (docs/a7-renewals-criteria-2026-12-08.md 4).
   uint32_t end = kDateInvalid;
   int32_t wage = 0;
-  std::array<int32_t, 4> options{};     // by option kind 0..3
+  std::array<int32_t, 4> options{};     // by option kind 0..3; 0 = no option of that kind (every option a contract keeps is non-zero)
+  // A7 path U2e: the bonus option's payload byte +12 (Contract_OptionIsFixed, 0x140EE9560). Set on the option the CPU counter adds
+  // (sub_140F31280); copies keep it.
+  std::array<bool, 4> option_fixed{};
   // A7 path E (session 105, probable). The base status member's +8: the offering club (Offer_Buyer), every kind. TeamContract payload:
   // `subject` is the seller (+0), then the player (+4, a player index here), the fee (+0x10) and the loan date (+0x14, kDateInvalid: no
   // loan); `members` is the ref vector (+0x18), which UserFinance_CommitAnswer treats as exchange players.

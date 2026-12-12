@@ -7,7 +7,9 @@
 //   1. UserClub_BuildOfferDraft (0x140EFEDB0): the contracts, in draft order (transfer: TeamContract with a ResellOption, then a
 //      PlayerContract with four bonus options of value 0; loan: a TeamContract with a BuyOutOption holding a PlayerContract, which is not
 //      registered (probe 100: one id and one negotiation per loan); a waived fee drops the TeamContract and, for a loan, everything).
-//   2. UserClubTracker_SubmitDraft (0x140F0B060, a2 = 0): the list (UserClubTracker_SubmitListChoice), each contract registered (status 1)
+//   2. UserClubTracker_SubmitDraft (0x140F0B060, a2 = 0): the option prune (UserClubTracker_PruneDraftOptions 0x140F07DB0, U2e: the
+//      value-0 bonus options and the default ResellOption are removed, so the committed contracts hold no option unless the user gave one;
+//      probe 101), the list (UserClubTracker_SubmitListChoice), each contract registered (status 1)
 //      with its own negotiation of one round {kind 1, today, UserOffer_RoundDeadline(today)}, one new slot appended to the list, 0x10C0005
 //      per contract (reported), and for list 0 the offer-table entry (UserClubTracker_OfferTableAdd).
 //   3. Each negotiation goes to the CPU agent (U2a, ml/user_answer.h): answered at once when its date B is today, else on B by the day's
@@ -100,7 +102,8 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
 // A7 path U2d (docs/a7-path-u2d-criteria-2026-12-11.md 1.2): the user's next offer in the negotiations of one list-0 slot, after the CPU
 // answered (a counter, or a status). The game: the draft builder 0x140F006C0 copies each negotiation's last-round contract (status, buyer,
 // status date, payload; a loan's BuyOutOption from the latest round that has one, else the ResellOption; all four bonus options), the UI
-// edits the terms (not read: the edits are this command's input), and the submit 0x140F0B960 (PS4 0x1277620) registers each copy with
+// edits the terms (not read: the edits are this command's input), and the submit 0x140F0B960 (PS4 0x1277620) prunes the options as
+// SubmitDraft does (an option value 0 removes that option; a kept option keeps its fixed flag) and registers each copy with
 // status 1, appends {copy, kind 1, today, UserOffer_RoundDeadline(today)} to its negotiation in place and posts it (0x10C0005, draft order).
 // No draw; the CPU's answer comes through deliver_negotiation (U2a). An unset term keeps the copied value. The fee edit writes the first
 // fee and the fee (guess: the UI is not read; the two producers read so far write both).

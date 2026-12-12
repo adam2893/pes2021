@@ -1,0 +1,2 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140f07db0	reimplemented	behavioural	src/game/ml/user_offer.cpp prune_draft_options	user drafts only: bonus value 0 removes the option (and its fixed flag), a ResellOption with byte +0xC 0 is removed; BuyOutOption kept (its UI flag unread: shortcut, path L); renewals not pruned (shortcut until a capture); docs/a7-path-u2e-criteria-2026-12-12.md

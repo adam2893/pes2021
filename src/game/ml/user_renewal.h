@@ -72,6 +72,11 @@ std::optional<uint32_t> event5_contract_end(const World& w, uint32_t today, int 
 // MLSquadMeter_Value (ml/squad_meter.h meter_value; guess: the setup's club-icon phase is read as development phase 0x12).
 int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan& plan, uint32_t player, const Team& club);
 
+// The renewal option probability of one option kind (0x14156BFD0 / 0x141571050 / 0x14156D1D0 / 0x14156C620 for kinds 0 / 1 / 2 / 3):
+// p = max(0, 5 x (18 - rA - rB)) ranked inside `club`'s roster (the player appended when absent), with the kind-2 line and kind-3 position
+// gates. No draw. Shared by the renewal creator and the CPU counter's bonus choice (ml/user_answer, sub_140F31280).
+int renewal_option_chance(const World& w, const MlTables& t, const Team& club, uint32_t player, int kind);
+
 // UserClubTracker renewal creator 0x140EFFCD0. `ui_options` null: automatic (a3 = 1): one Below(100) per option in kRenewalOptionOrder,
 // unconditional, and a Below(10) after each hit. Non-null: the UI path (a3 = 0): no draw, an option hits when the entry is set, base + 10.
 // nullopt, with no draw, when the end date is not computable.

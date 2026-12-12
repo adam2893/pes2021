@@ -182,11 +182,12 @@ int option_term(const World& w, int base, const Contract& pc, int k, const Contr
   if (k == 3 && reg_position(w, player) == 0) f = 2;
   const int32_t v = pc.options[size_t(k)];
   const int32_t u = prev ? prev->options[size_t(k)] : 0;  // no previous contract: value 0
-  // shortcut: Contract_OptionIsFixed (sub_140EE9560: prev's option k present with payload byte +12 != 0) -> -100000 when v == 0. The byte
-  // is not held: every option a port producer makes has it 0 (U1 drafts, their copies; the port's counter adds no option, U2c shortcut).
-  // Upgrade together with the U2c bonus-kind shortcut.
   if (v > 0 && u == 0) return f * (base + 10) / 10;
-  if (v == 0 && u > 0) return -10;
+  if (v == 0) {
+    // Contract_OptionIsFixed (0x140EE9560, PS4 0x12E5730): prev's option k present with payload byte +12 != 0 (the counter's added option).
+    if (prev && u != 0 && prev->option_fixed[size_t(k)]) return kRefusalTerm;
+    if (u > 0) return -10;
+  }
   return 0;
 }
 

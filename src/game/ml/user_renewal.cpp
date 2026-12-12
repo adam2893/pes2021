@@ -166,6 +166,27 @@ int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan&
   return score;
 }
 
+int renewal_option_chance(const World& w, const MlTables& t, const Team& club, uint32_t player, int kind) {
+  // The squad (the club's roster, the player appended when absent), and the two orders it is ranked in.
+  std::vector<uint32_t> squad;
+  for (uint32_t i : club.roster) if (i < w.players.size()) squad.push_back(i);
+  if (std::find(squad.begin(), squad.end(), player) == squad.end()) squad.push_back(player);
+  std::vector<Item> by_rating;
+  for (uint32_t i : squad) by_rating.push_back({i, position_rating_of(w, t, i)});
+  const int rank_b = rank_of(by_rating, player, [](const Item& a, const Item& b) { return a.v > b.v; });  // 0x140B8C8C0: descending
+  std::vector<Item> items;
+  for (uint32_t i : squad) items.push_back({i, value_a(w, kind, i)});
+  const int rank_a = kind == 1 ? rank_of(items, player, [](const Item& a, const Item& b) { return a.v > b.v; })   // 0x140B8C8C0: descending
+                               : rank_of(items, player, [](const Item& a, const Item& b) { return a.v < b.v; });  // 0x140FA4C60: ascending
+  int p = renewal_hit_chance(rank_a, rank_b);
+  // Kind 2 (0x14156D1D0) is 0 unless the player's line (0x141513910 -> 0x141513880 over the registered position: 1-3 -> 0,
+  // 4-8 -> 1, 9-12 -> 2, else 3) is 1 or 2. Session 101: pesemu run of the game's four probability functions on the probe 95 dump
+  // (private-reference/t7/a7/oracle/optprob95.py) gives p296 0 / 0 / 50 / 0 in draw order.
+  if (kind == 2) { const int pos = int(w.dev[player].f[0]); if (pos < 4 || pos > 12) p = 0; }
+  if (kind == 3 && w.dev[player].f[0] > 3) p = 0;  // a goalkeeper-awareness option only for registered positions 0..3
+  return p;
+}
+
 std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, const Team& club, uint32_t player, uint32_t today,
                                            const std::array<bool, 4>* ui_options, pes::competition::Xorshift128& rng) {
   const std::optional<uint32_t> end = renewal_end_date(w, player, today);
@@ -175,14 +196,6 @@ std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, co
   // 0x140EEDD80: a state-6 record keeps its stored wage, else MLSetup_PlayerWage at the club.
   o.wage = (w.players[player].w13c & 0xF) == 6 ? w.players[player].wage : setup_player_wage(w, t, player, club.handle);
 
-  // The squad (the club's roster, the player appended when absent), and the two orders it is ranked in.
-  std::vector<uint32_t> squad;
-  for (uint32_t i : club.roster) if (i < w.players.size()) squad.push_back(i);
-  if (std::find(squad.begin(), squad.end(), player) == squad.end()) squad.push_back(player);
-  std::vector<Item> by_rating;
-  for (uint32_t i : squad) by_rating.push_back({i, position_rating_of(w, t, i)});
-  const int rank_b = rank_of(by_rating, player, [](const Item& a, const Item& b) { return a.v > b.v; });  // 0x140B8C8C0: descending
-
   for (int kind : kRenewalOptionOrder) {
     bool hit;
     int extra;
@@ -190,17 +203,7 @@ std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, co
       hit = (*ui_options)[size_t(kind)];
       extra = 10;
     } else {
-      std::vector<Item> items;
-      for (uint32_t i : squad) items.push_back({i, value_a(w, kind, i)});
-      const int rank_a = kind == 1 ? rank_of(items, player, [](const Item& a, const Item& b) { return a.v > b.v; })   // 0x140B8C8C0: descending
-                                   : rank_of(items, player, [](const Item& a, const Item& b) { return a.v < b.v; });  // 0x140FA4C60: ascending
-      int p = renewal_hit_chance(rank_a, rank_b);
-      // Kind 2 (0x14156D1D0) is 0 unless the player's line (0x141513910 -> 0x141513880 over the registered position: 1-3 -> 0,
-      // 4-8 -> 1, 9-12 -> 2, else 3) is 1 or 2; the draw is still taken. Session 101: pesemu run of the game's four probability
-      // functions on the probe 95 dump (private-reference/t7/a7/oracle/optprob95.py) gives p296 0 / 0 / 50 / 0 in draw order.
-      if (kind == 2) { const int pos = int(w.dev[player].f[0]); if (pos < 4 || pos > 12) p = 0; }
-      if (kind == 3 && w.dev[player].f[0] > 3) p = 0;  // a goalkeeper-awareness option only for registered positions 0..3; the draw is still taken
-      hit = p >= int(rng.below(100));
+      hit = renewal_option_chance(w, t, club, player, kind) >= int(rng.below(100));  // the draw is taken for every kind, p 0 included
       extra = 0;
     }
     if (hit) {
@@ -259,6 +262,9 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
       c.subject = idx;
       c.end = offer->end;
       c.wage = offer->wage;
+      // shortcut: the game submits the creator's draft through SubmitDraft, whose option prune (0x140F07DB0) removes options whose status
+      // byte +2 is clear; the creator never sets it, so the game's renewal contracts would hold no option (static, U2e criteria 2.6). Kept
+      // here until a capture of a list-2 renewal contract's option vector confirms it: clearing them changes the idle audit state (C27d).
       c.options = offer->options;
       c.buyer = w.manager_club;  // the creator's team: the user club (EditData_FindTeamByKind 3), Offer_Buyer's field
       // The player's answer on an event-6 day (criteria 1.6): status 3, no draw. Registered with that status.

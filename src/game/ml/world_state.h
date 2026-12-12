@@ -275,6 +275,14 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
         if (c.buyout) { w.i(c.buyout->value); w.i(c.buyout->end); w.i(c.buyout->wage); w.i(c.buyout->offer_value); w.i(c.buyout->byte_10); }
       }
     }
+    // A7 path U2e: the bonus options' fixed flags (payload byte +12), present only once any is set (no idle or renewal producer).
+    const bool fixed = std::any_of(W.deals.station.contracts.begin(), W.deals.station.contracts.end(), [](const pes::ml::Contract& c) {
+      return std::any_of(c.option_fixed.begin(), c.option_fixed.end(), [](bool b) { return b; });
+    });
+    if (fixed) {
+      Writer& w = comp("user_option_fixed");
+      for (const auto& c : W.deals.station.contracts) { w.i(c.id); for (bool b : c.option_fixed) w.i(b); }
+    }
     if (!W.deals.offers_empty()) {
       Writer& w = comp("user_offers");
       for (const auto& e : W.deals.offers) { w.i(int64_t(e.ref)); w.i(e.cap); w.i(e.scouted); }

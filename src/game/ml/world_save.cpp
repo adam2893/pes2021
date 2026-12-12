@@ -171,7 +171,7 @@ template <class A> void f(A& a, Contract::Resell& o) { fields(a, o.value, o.byte
 template <class A> void f(A& a, Contract::BuyOut& o) { fields(a, o.value, o.end, o.wage, o.offer_value, o.byte_10); }
 template <class A> void f(A& a, OfferEntry& e) { fields(a, e.ref, e.cap, e.scouted); }
 template <class A, class T> void f(A& a, std::optional<T>& o);
-template <class A> void f(A& a, Contract& c) { fields(a, c.id, c.kind, c.status, c.status_date, c.subject, c.members, c.end, c.wage, c.options, c.buyer, c.player, c.fee,
+template <class A> void f(A& a, Contract& c) { fields(a, c.id, c.kind, c.status, c.status_date, c.subject, c.members, c.end, c.wage, c.options, c.option_fixed, c.buyer, c.player, c.fee,
                                                        c.loan_date, c.offer_value, c.fee_first, c.resell, c.buyout); }
 template <class A> void f(A& a, ContractStation::Deferred& d) { fields(a, d.date, d.ids); }
 template <class A> void f(A& a, ContractStation& s) { fields(a, s.contracts, s.free_ids, s.max_id, s.deferred); }

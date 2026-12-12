@@ -48,8 +48,18 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   `build-i2a`) holds the pure functions from a pes-porter (brief `private-reference/t7/a7/s122_porter_brief.md`): `ml/player_event_pick`
   (pick_candidates, pick_clubs, finish_pick, the manager lists, event_valuation, event_valid), the type-table row fields +0x10 / +0x14 /
   +0x18 / +0x1E, `renewal_player_class_term` exported; `player_event_pick_test` (synthetic) and 20 related tests pass, full build ok.
-  Remaining for I2a: PendingEvent's five clubs + value (save v26), Roll's hit order wired to the pick (ml_day / player_event), probe 46 /
-  47 checks, FINDINGS / seeds / ports, gates. Porter notes to carry: the validity test keeps a hit when v < o (session 121 note was
+  Later (4b0fc4b on `a7-i2a`): PendingEvent's five clubs + value (save v26) and the Roll hit order wired to the pick through
+  `PlayerEventHooks::pick` (MlOptions::player_event_step only; an undecidable fee cap or candidate list keeps the hit without a pick,
+  reported); 20 / 20 focused tests pass; gates s122i2a / s122i2aoff on the worktree's build-i2a (flags matched to build-opt: -O2 -g, no
+  NDEBUG) running at handoff time; then the integrated audit vs ia1 (differences expected where a non-squad state-3 player hits: new
+  references, not promoted). Remaining: FINDINGS / seeds / ports for I2a, merge after clean gates.
+  **Criteria 7.3 items 2 / 3 blocked (needs a VM probe, proposal):** the probe 46 / 47 logs hold no pending-record bytes (only club0 via
+  the EditData interest message) and the dump Worlds' fee cap is undecidable for user-squad players, so candidate membership cannot be
+  checked without inventing the value. Proposed probe 103 (VM, user plays a few days of an existing ML save in a window): cdb break after
+  PlayerEvent_PickClubs returns inside PlayerEvent_Roll (0x140F62770; the call site to 0x140F66610), dump the 44-byte record (ref, five
+  clubs, type, days, date, value +0x24, matured) and the generator words before and after the pick; also dump the user tracker's +0x68
+  entry vector (station ids, payload +0 / +8 / +0x10) once at start. Then: replay each hit's candidate list and draws exactly (RNG state
+  known), and the fee cap from the entries. Deferred: needs the user at the VM. Porter notes to carry: the validity test keeps a hit when v < o (session 121 note was
   inverted; corrected); a second Transfer_OfferFee copy (`transfer_offer_fee` in player_event_pick.cpp vs `Pass::fee` in
   scout/club_pass.cpp: unify); list-1 slot TeamContract mode 4 read as mode 1 (sub_140EE3CE0 unread); pass C with no league compares
   against 0xFFFFFFFF (guess); plan flags via plan_flags_of (differs from FUN_140F5D270 only when the player is in the candidate's squad);

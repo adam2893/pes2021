@@ -14,6 +14,9 @@ mode=${1:-all}
 
 free_pct() { memory_pressure | awk -F': ' '/free percentage/ {gsub("%","",$2); print $2}'; }
 free_gb() { df -g / | awk 'NR==2 {print $4}'; }
+# A killed IDA process leaves the unpacked components (.id0 .id1 .id2 .nam .til) next to the .i64; the next open
+# would resume from them. Remove them so every run starts from the packed copy (whose hash stays canonical).
+clean() { for x in id0 id1 id2 nam til; do rm -f "${DB%.i64}.$x"; done; }
 gate() {
   for _ in $(seq 1 120); do
     [ "$(free_gb)" -lt 5 ] && { echo "$(date +%T) stop: disk under 5 GB" >>"$LOG"; exit 2; }
@@ -24,14 +27,14 @@ gate() {
 }
 
 if [ "$mode" != decompile ]; then
-  gate
+  gate; clean
   echo "$(date +%T) inventory start" >>"$LOG"
   timeout 10800 "$PY" "$REPO/src/tools/enrich/ps4_export.py" inventory "$DB" "$REF" >>"$LOG" 2>&1
   echo "$(date +%T) inventory exit $?" >>"$LOG"
 fi
 [ "$mode" = inventory ] && exit 0
 for run in $(seq 1 300); do
-  gate
+  gate; clean
   timeout 3300 "$PY" "$REPO/src/tools/enrich/ps4_export.py" decompile "$DB" "$REF" --max-seconds 3000 >>"$LOG" 2>&1 &
   pid=$!
   # External watchdog: the exporter's own one needs the GIL, which a long Hex-Rays call may hold.

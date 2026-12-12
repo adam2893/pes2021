@@ -170,14 +170,25 @@ def string_anchors(w, p, inv_w, inv_p, idf):
     return {a: b for (a, b) in pairs if len(by_w[a]) == 1 and len(by_p[b]) == 1 and size_ok(w, p, a, b)}
 
 
-def run(w, p, hide, rounds, use_graph, exclude_w=(), exclude_p=()):
+def run(w, p, hide, rounds, use_graph, exclude_w=(), exclude_p=(), seed=None, use_strings=True):
+    """seed: reviewed project pairs (win -> ps4) used as anchors. Suggested names (table suggest) are never read here:
+    the only name signal is callee names present in both IDA databases (imports, CRT), so speculative semantic
+    names cannot feed matching."""
+    if not use_strings:
+        hide = {"w": set(w.tok), "p": set(p.tok)}
     shared = {n for ns in w.callname.values() for n in ns} & {n for ns in p.callname.values() for n in ns}
     inv_w, inv_p, idf = build_index(w, p, shared, hide)
-    anchors = string_anchors(w, p, inv_w, inv_p, idf)
-    for a in list(anchors):
-        if a in exclude_w or anchors[a] in exclude_p:
-            del anchors[a]
-    prov = {a: (0, "unique-string", []) for a in anchors}
+    anchors, prov = {}, {}
+    for a, b in (seed or {}).items():
+        if a in w.size and b in p.size and a not in exclude_w and b not in exclude_p:
+            anchors[a] = b
+            prov[a] = (0, "project-pair", [])
+    if use_strings:
+        taken = set(anchors.values())
+        for a, b in string_anchors(w, p, inv_w, inv_p, idf).items():
+            if a not in anchors and b not in taken and a not in exclude_w and b not in exclude_p:
+                anchors[a] = b
+                prov[a] = (0, "unique-string", [])
     feat, fam = feature_scores(w, p, inv_w, inv_p, idf)
     cand_only = {}
     for r in range(1, rounds + 1):
@@ -250,20 +261,33 @@ def main():
     known = {wa: pa for pa, wa, eq in con.execute(
         "select ea, win_ea, equivalence_conf from known where win_ea is not null") if eq in ("probable", "confirmed")}
     if "--bench" in a:
-        print("benchmark 1: %d project pairs withheld" % len(known))
-        anchors, prov, cand, bw, _ = run(w, p, {}, rounds, use_graph, set(known), set(known.values()))
-        evaluate("project pairs", known, anchors, bw)
+        # Truth 1: reviewed project pairs (seeds, equivalence probable/confirmed) plus pairs written in notes as read
+        # (known_notes, not tentative). All withheld from anchors. Independent of the string signal by construction.
+        truth = dict(known)
+        if con.execute("select 1 from sqlite_master where name='known_notes'").fetchone():
+            for pa, wa in con.execute("select ps4_ea, win_ea from known_notes where tentative=0"):
+                truth.setdefault(wa, pa)
+        for use_s in (True, False):
+            for g_on in (True, False):
+                w2, p2 = Side(win_path, "win"), Side(ps4_path, "ps4")
+                anchors, prov, cand, bw, _ = run(w2, p2, {}, rounds, g_on, set(truth), set(truth.values()),
+                                                 use_strings=use_s)
+                evaluate("B1 project pairs [strings %s, graph %s]" % ("on" if use_s else "off", "on" if g_on else "off"),
+                         truth, anchors, bw)
+        # Benchmark 2 is NOT independent verification: its truth is defined by unique shared strings and is itself
+        # unreviewed. It measures whether non-string signals (constants, graph from the other anchors) rediscover
+        # string-defined pairs when those functions' strings are hidden.
         base = string_anchors(w, p, *build_index(w, p, set(), {}))
         keys = sorted(base)
-        for k in range(5):
+        for k in range(5 if "--all-folds" in a else 1):
             fold = {x: base[x] for x in keys[k::5]}
             w2, p2 = Side(win_path, "win"), Side(ps4_path, "ps4")
-            anchors, prov, cand, bw, _ = run(w2, p2, {"w": set(fold), "p": set(fold.values())}, rounds, use_graph)
-            evaluate("string-anchor fold %d (strings hidden)" % k, fold, anchors, bw)
-            if "--all-folds" not in a:
-                break
+            anchors, prov, cand, bw, _ = run(w2, p2, {"w": set(fold), "p": set(fold.values())}, rounds, use_graph,
+                                             seed=known)
+            evaluate("B2 string-defined fold %d [fold strings hidden; NOT independent]" % k, fold, anchors, bw)
         return
-    anchors, prov, cand, bw, total = run(w, p, {}, rounds, use_graph)
+    anchors, prov, cand, bw, total = run(w, p, {}, rounds, use_graph, seed=known,
+                                         use_strings="--no-strings" not in a)
     for wa, pa in known.items():
         got = anchors.get(wa)
         if got is not None and got != pa:
@@ -275,7 +299,8 @@ def main():
         con.execute("create table xcand(win_ea integer, rank integer, ps4_ea integer, score real)")
         for wa, pa in anchors.items():
             r, sig, sup = prov[wa]
-            con.execute("insert into xmatch values(?,?,?,?,?,?,?)", (wa, pa, "auto-strong", r, sig,
+            con.execute("insert into xmatch values(?,?,?,?,?,?,?)", (wa, pa, {"project-pair": "project-pair",
+                        "unique-string": "string-anchor"}.get(sig, "auto-strong"), r, sig,
                         json.dumps([[hex(x), hex(y), z] for x, y, z in sup]), total.get((wa, pa))))
         for wa, (pa, r, sig, s) in cand.items():
             if wa not in anchors:

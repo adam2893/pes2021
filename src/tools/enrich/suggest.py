@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
-"""Stage G plumbing: build cluster briefs for semantic naming and import the proposals as `suggested`.
+"""Stage G: automated semantic enrichment in bounded cluster batches (proposals stay `suggested`).
 
 usage:
-  python3 src/tools/enrich/suggest.py brief <ps4_ref.sqlite> <out.md> <rva> [<rva> ...] [--hide-known] [--max-lines N]
-  python3 src/tools/enrich/suggest.py import <ps4_ref.sqlite> <proposals.tsv> <source-label>
-  python3 src/tools/enrich/suggest.py score <ps4_ref.sqlite> <proposals.tsv>
+  python3 src/tools/enrich/suggest.py next   <ref> <out_dir> [--batch N] [--bench]   -> writes <out_dir>/batch_<id>.md
+  python3 src/tools/enrich/suggest.py import <ref> <batch_id> <proposals.tsv> <source-label>
+  python3 src/tools/enrich/suggest.py score  <ref> <batch_id>                       (bench batches only)
+  python3 src/tools/enrich/suggest.py status <ref>
 
-brief   writes one markdown file with, per function: pseudocode (truncated to N lines, default 120), callers and
-        callees with their names or proposals, strings, constants, cluster area. Known project identities are
-        given as context, or hidden with --hide-known (benchmark mode). Neighbours that already carry a
-        suggestion are shown with it, so identities propagate through the call graph cluster by cluster.
-import  reads TSV rows `rva  name  role  subsystem  evidence` (header optional) into table suggest(ea, name, role,
-        subsystem, evidence, source, ts). Never touches func names, IDA or db/seeds.
-score   compares proposals with the project names in `known` (held-out benchmark): exact name, same subsystem
-        prefix (first `_` token), and token overlap.
-The brief is derived material: write it under private-reference/enrichment/.
+Loop (driven by the main session, one Sonnet agent at a time, CLAUDE.md): `next` picks the highest-priority
+community (clusters.py) that still has unnamed, unsuggested functions - priority: project identities and
+cross-platform anchors inside or next to it, then neighbours that already carry accepted suggestions, then size -
+and writes a brief of up to N related functions (pseudocode, callers/callees with their names or suggestions,
+strings, area). The agent writes TSV `rva name role subsystem evidence`. `import` validates every row and stores it:
+  accepted -> table suggest (class `suggested`), shown to later briefs as "(suggested, unverified)" so knowledge
+              propagates through the call graph;
+  rejected -> table suggest_rejected with the reason.
+Validation: name shape Subsystem_Area_Action; evidence non-empty and grounded (cites at least one string, callee
+rva, constant or identifier that occurs in that function's pseudocode, strings or callees); no collision with a
+project name of another function; rva belongs to the batch. `unknown` rows are recorded as skipped.
+Separation (README section 6): `suggest` is never read by match.py, never written to IDA, func.name or db/seeds.
+Project identities (known) and verified cross-platform pairs stay in their own tables with their own classes.
+--bench: the batch is drawn from functions with project identities; names are hidden from the brief and
+`score` compares the proposals with them (naming-accuracy benchmark).
 """
 import json
 import re
@@ -22,94 +29,198 @@ import sqlite3
 import sys
 import time
 import zlib
+from pathlib import Path
+
+NAME = re.compile(r"^[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+){1,5}$")
+SCHEMA = """
+create table if not exists suggest(ea integer, name text, role text, subsystem text, evidence text, source text,
+  batch integer, ts text);
+create table if not exists suggest_rejected(ea integer, name text, reason text, source text, batch integer, ts text);
+create table if not exists suggest_batch(id integer primary key, cid integer, eas text, bench integer, status text,
+  ts text);
+"""
 
 
-def label(con, ea):
+def conn(ref):
+    c = sqlite3.connect(ref, timeout=300)
+    c.executescript(SCHEMA)
+    return c
+
+
+def code_of(con, ea):
+    d = con.execute("select status, code from dec where ea=?", (ea,)).fetchone()
+    return zlib.decompress(d[1]).decode() if d and d[1] else ""
+
+
+def label(con, ea, hide_known):
     r = con.execute("select name from func where ea=?", (ea,)).fetchone()
+    out = r[0] if r else "?"
+    if not hide_known:
+        k = con.execute("select name, identity_conf from known where ea=?", (ea,)).fetchone()
+        if k:
+            out += " (project: %s, %s)" % k
     s = con.execute("select name from suggest where ea=? order by ts desc limit 1", (ea,)).fetchone()
-    return (r[0] if r else "?") + (" (suggested: %s)" % s[0] if s else "")
+    if s:
+        out += " (suggested, unverified: %s)" % s[0]
+    return out
 
 
-def brief(con, out, eas, hide, max_lines):
-    con.execute("create table if not exists suggest(ea integer, name text, role text, subsystem text, evidence text, "
-                "source text, ts text)")
-    known = {} if hide else dict(con.execute("select ea, name || ' [' || identity_conf || ']' from known"))
-    parts = ["# Naming brief (%d functions). PS4 eboot, RVAs at image base 0.\n" % len(eas),
-             "Propose for each function: name (Subsystem_Area_Action), role (one line), subsystem, evidence "
-             "(what in the code supports it). Write `unknown` rather than inventing. Output TSV: "
+def pick(con, n, bench):
+    known = {e for (e,) in con.execute("select ea from known")}
+    done = {e for (e,) in con.execute("select ea from suggest union select ea from suggest_rejected")}
+    used = set()
+    for (eas,) in con.execute("select eas from suggest_batch"):
+        used |= set(json.loads(eas))
+    if bench:
+        pool = [e for e in sorted(known) if e not in used]
+        return None, pool[:n]
+    anchored = known | {e for (e,) in con.execute("select ps4_ea from xmatch where status != 'candidate'")} if \
+        con.execute("select 1 from sqlite_master where name='xmatch'").fetchone() else known
+    suggested = {e for (e,) in con.execute("select ea from suggest")}
+    members = {}
+    for ea, cid in con.execute("select ea, cid from cluster"):
+        members.setdefault(cid, []).append(ea)
+    size = dict(con.execute("select ea, size from func"))
+    kind = dict(con.execute("select ea, name_kind from func"))
+    best = None
+    for cid, ms in members.items():
+        todo = [e for e in ms if e not in done and e not in used and e not in known and kind.get(e) == "auto"
+                and 32 <= size.get(e, 0) <= 12000]
+        if not todo:
+            continue
+        ms_set = set(ms)
+        score = 10 * len(ms_set & anchored) + 3 * len(ms_set & suggested) + min(len(todo), 20) / 20
+        if best is None or score > best[0]:
+            best = (score, cid, todo)
+    if best is None:
+        return None, []
+    _, cid, todo = best
+    # related first: functions called by or calling already-identified members, then the rest by address
+    ident = set(members[cid]) & (anchored | suggested)
+    near = {d & 0xFFFFFFFFFFFFFFFF for (d,) in con.execute(
+        "select dst from call where src in (%s)" % ",".join(map(str, ident)))} if ident else set()
+    near |= {s for (s,) in con.execute("select src from call where dst in (%s)" % ",".join(map(str, ident)))} if ident else set()
+    todo.sort(key=lambda e: (e not in near, e))
+    return cid, todo[:n]
+
+
+def brief(con, out, bid, eas, hide, max_lines=120):
+    parts = ["# Naming batch %d (%d functions). PS4 eboot, RVAs at image base 0.\n\n" % (bid, len(eas)),
+             "For each function propose: name (Subsystem_Area_Action, CamelCase parts), role (one line), subsystem, "
+             "evidence (cite the strings, callee rvas, constants or identifiers in the code that support it). "
+             "Neighbour names marked 'suggested, unverified' are earlier guesses, not facts. Write `unknown` as the "
+             "name when the code does not support a meaningful name; do not invent. Output TSV only:\n"
              "rva<TAB>name<TAB>role<TAB>subsystem<TAB>evidence\n"]
     for ea in eas:
-        f = con.execute("select size, name from func where ea=?", (ea,)).fetchone()
-        d = con.execute("select status, code, sig from dec where ea=?", (ea,)).fetchone()
-        code = zlib.decompress(d[1]).decode() if d and d[1] else "(no pseudocode: %s)" % (d[0] if d else "not exported")
+        f = con.execute("select size from func where ea=?", (ea,)).fetchone()
+        code = code_of(con, ea) or "(no pseudocode)"
         lines = code.splitlines()
         if len(lines) > max_lines:
             code = "\n".join(lines[:max_lines]) + "\n... (%d more lines)" % (len(lines) - max_lines)
-        if hide:
-            code = re.sub(r"\b[A-Z][A-Za-z0-9]+_[A-Za-z0-9_]+\b", lambda m: m.group(0) if m.group(0).startswith(
-                ("sub_", "loc_", "LABEL_", "dword_", "qword_", "byte_", "word_", "unk_", "off_")) else "sub_hidden", code)
-        callers = [label(con, s) + "@" + hex(s) for (s,) in con.execute(
+        callers = [label(con, s, hide) + "@" + hex(s) for (s,) in con.execute(
             "select distinct src from call where dst=? limit 12", (ea,))]
-        callees = [label(con, x & 0xFFFFFFFFFFFFFFFF) + "@" + hex(x & 0xFFFFFFFFFFFFFFFF) for (x,) in con.execute(
+        callees = [label(con, x & 0xFFFFFFFFFFFFFFFF, hide) + "@" + hex(x & 0xFFFFFFFFFFFFFFFF) for (x,) in con.execute(
             "select distinct dst from call where src=? limit 25", (ea,))]
         strs = [t for (t,) in con.execute("select text from sref where func=? limit 15", (ea,))]
-        area = con.execute("select area from cluster_info join cluster using(cid) where ea=?", (ea,)).fetchone() if \
-            con.execute("select 1 from sqlite_master where name='cluster'").fetchone() else None
-        parts.append("\n## %s size %d%s\n" % (hex(ea), f[0] if f else 0,
-                                                 " known: " + known[ea] if ea in known else ""))
-        parts.append("cluster area: %s\ncallers: %s\ncallees: %s\nstrings: %s\n" %
-                     (area[0] if area else None, callers, callees, json.dumps(strs)))
-        parts.append("```c\n%s\n```\n" % code)
-    open(out, "w").write("".join(parts))
-    print("brief: %d functions -> %s" % (len(eas), out))
+        area = con.execute("select area from cluster_info join cluster using(cid) where ea=?", (ea,)).fetchone()
+        parts.append("\n## %s (size %d, cluster area %s)\ncallers: %s\ncallees: %s\nstrings: %s\n```c\n%s\n```\n" %
+                     (hex(ea), f[0] if f else 0, area[0] if area else None, callers, callees, json.dumps(strs), code))
+    Path(out).write_text("".join(parts))
 
 
-def read_tsv(path):
-    rows = []
+def grounded(con, ea, evidence):
+    hay = code_of(con, ea) + "\n" + "\n".join(t for (t,) in con.execute("select text from sref where func=?", (ea,)))
+    hay += "\n" + " ".join(hex(d & 0xFFFFFFFFFFFFFFFF) for (d,) in con.execute("select dst from call where src=?", (ea,)))
+    low = hay.lower()
+    cites = re.findall(r"0x[0-9a-fA-F]+", evidence) + re.findall(r"[\"'`]([^\"'`]{3,})[\"'`]", evidence) + \
+        re.findall(r"\b(?:sub_|dword_|qword_|unk_|off_)[0-9A-Fa-f]+\b", evidence)
+    return any(c.lower() in low for c in cites)
+
+
+def do_import(con, bid, path, source):
+    row = con.execute("select eas, bench from suggest_batch where id=?", (bid,)).fetchone()
+    if row is None:
+        raise SystemExit("unknown batch %d" % bid)
+    eas, bench = set(json.loads(row[0])), row[1]
+    known_names = {n: e for e, n in con.execute("select ea, name from known")}
+    ts = time.strftime("%Y-%m-%dT%H:%M:%S")
+    acc = rej = unk = 0
     for line in open(path):
         c = line.rstrip("\n").split("\t")
-        if len(c) < 2 or not c[0].startswith("0x"):
+        if len(c) < 2 or not c[0].strip().lower().startswith("0x"):
             continue
-        rows.append((int(c[0], 16), c[1], *(c[2:5] + [""] * (5 - len(c)))[:3]))
-    return rows
+        ea, name = int(c[0], 16), c[1].strip()
+        role, sub, ev = (c[2:5] + ["", "", ""])[:3]
+        why = None
+        if ea not in eas:
+            why = "rva not in batch"
+        elif name.lower() == "unknown":
+            unk += 1
+            con.execute("insert into suggest_rejected values(?,?,?,?,?,?)", (ea, name, "unknown (skipped)", source, bid, ts))
+            continue
+        elif not NAME.match(name):
+            why = "name shape"
+        elif not ev.strip():
+            why = "no evidence"
+        elif not grounded(con, ea, ev):
+            why = "evidence cites nothing found in the function"
+        elif name in known_names and known_names[name] != ea and not bench:
+            why = "collides with project name of 0x%x" % known_names[name]
+        if why:
+            rej += 1
+            con.execute("insert into suggest_rejected values(?,?,?,?,?,?)", (ea, name, why, source, bid, ts))
+        else:
+            acc += 1
+            con.execute("insert into suggest values(?,?,?,?,?,?,?,?)", (ea, name, role, sub, ev, source, bid, ts))
+    con.execute("update suggest_batch set status='imported' where id=?", (bid,))
+    con.commit()
+    print("batch %d: accepted %d, rejected %d, unknown %d" % (bid, acc, rej, unk))
+
+
+def score(con, bid):
+    tk = lambda s: set(t.lower() for t in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+", s))  # noqa: E731
+    rows = con.execute("select s.name, k.name from suggest s join known k using(ea) where s.batch=?", (bid,)).fetchall()
+    rej = con.execute("select count(*) from suggest_rejected where batch=?", (bid,)).fetchone()[0]
+    n = len(rows)
+    sub = sum(a.split("_")[0].lower() == b.split("_")[0].lower() for a, b in rows)
+    jac = sum(len(tk(a) & tk(b)) / max(len(tk(a) | tk(b)), 1) for a, b in rows)
+    print("bench batch %d: %d named, %d rejected/unknown; same subsystem prefix %d (%.0f%%); mean token Jaccard %.2f" %
+          (bid, n, rej, sub, 100 * sub / max(n, 1), jac / max(n, 1)))
+    for a, b in rows:
+        print("  proposed %-45s project %s" % (a, b))
 
 
 def main():
     a = sys.argv[1:]
-    if len(a) < 3:
+    if len(a) < 2:
         raise SystemExit(__doc__)
     cmd, ref = a[0], a[1]
-    con = sqlite3.connect(ref)
-    con.execute("create table if not exists suggest(ea integer, name text, role text, subsystem text, evidence text, "
-                "source text, ts text)")
-    if cmd == "brief":
-        ml = int(a[a.index("--max-lines") + 1]) if "--max-lines" in a else 120
-        eas = [int(x, 16) for x in a[3:] if x.startswith("0x")]
-        brief(con, a[2], eas, "--hide-known" in a, ml)
-    elif cmd == "import":
-        rows = read_tsv(a[2])
-        ts = time.strftime("%Y-%m-%dT%H:%M:%S")
-        con.executemany("insert into suggest values(?,?,?,?,?,?,?)",
-                        [(ea, n, r, s, e, a[3], ts) for ea, n, r, s, e in rows if n and n != "unknown"])
+    con = conn(ref)
+    if cmd == "next":
+        n = int(a[a.index("--batch") + 1]) if "--batch" in a else 12
+        bench = "--bench" in a
+        cid, eas = pick(con, n, bench)
+        if not eas:
+            print("nothing left")
+            return
+        cur = con.execute("insert into suggest_batch(cid, eas, bench, status, ts) values(?,?,?,?,?)",
+                          (cid, json.dumps(eas), int(bench), "open", time.strftime("%Y-%m-%dT%H:%M:%S")))
+        bid = cur.lastrowid
+        out = Path(a[2]) / ("batch_%d.md" % bid)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        brief(con, out, bid, eas, bench)
         con.commit()
-        print("imported %d proposals (%d unknown skipped)" % (sum(1 for r in rows if r[1] != "unknown"),
-                                                              sum(1 for r in rows if r[1] == "unknown")))
+        print("batch %d cluster %s: %d functions -> %s" % (bid, cid, len(eas), out))
+    elif cmd == "import":
+        do_import(con, int(a[2]), a[3], a[4] if len(a) > 4 else "agent")
     elif cmd == "score":
-        known = dict(con.execute("select ea, name from known"))
-        n = exact = sub = 0
-        tok = 0.0
-        for ea, name, *_ in read_tsv(a[2]):
-            if ea not in known:
-                continue
-            n += 1
-            k = known[ea]
-            exact += name == k
-            sub += name.split("_")[0].lower() == k.split("_")[0].lower()
-            tk = lambda s: set(t.lower() for t in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+", s))  # noqa: E731
-            tok += len(tk(name) & tk(k)) / max(len(tk(name) | tk(k)), 1)
-        print("scored %d: exact %d, same subsystem prefix %d (%.0f%%), mean token Jaccard %.2f" %
-              (n, exact, sub, 100 * sub / max(n, 1), tok / max(n, 1)))
-    con.commit()
+        score(con, int(a[2]))
+    elif cmd == "status":
+        print(dict(con.execute("select status, count(*) from suggest_batch group by status").fetchall()),
+              "suggested", con.execute("select count(*) from suggest").fetchone()[0],
+              "rejected", con.execute("select count(*) from suggest_rejected").fetchone()[0])
+    else:
+        raise SystemExit(__doc__)
 
 
 if __name__ == "__main__":

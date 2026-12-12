@@ -56,3 +56,35 @@ renewal request ever runs (FC1: 0 in five seasons), no event 8 window end in Jan
 
 Not in scope: Calendar_DayHasEvent's exact comparison (whether it tests the slot date against today or only the row) is read with the
 change; if it compares dates, the projection is replaced by a dated query and the difference is listed under CR-3.
+
+## 5. Implementation (branch `calendar-refill`, session 123) and the consumer inventory
+
+Reads added before code (notes "Session 123: calendar reads"; Windows decompile, PS4 twins): Calendar_DayHasEvent is a **dated**
+query (type and full date, PS4 sub_1B6A6F0 the same), so the year-filtered projection is replaced, not kept: `World::calendar` (365
+rows x 18 dated slots) is the only calendar state; `World::events` / `event_first` are removed (save v27). Queries (`ml/calendar.h`):
+`calendar_has_event` (DayHasEvent), `calendar_day_events` (the dated slots of a date), `calendar_event_date` (Date_FromMonthDay: first
+slot of a row, the **last** row wins; the old loader kept the first row), `calendar_row` (Date_ToDayIndex: the port's day index was
+already the 365-day one since 2026-11-17, no leap shift). The setup flag +0x1795D24 = "the manager changed club" (set by
+EventContractListener_ManagerJoins / _ManagerMoves, cleared by MLScene_ProceedStatus): its refill site cannot fire in the port (no
+manager moves). The day-word advance sub_1413069C0 is the 365-day routine the 2026-11-17 entry did not find.
+
+Triggers in `run_day`: event 1 at the step start (`calendar_refill(w.date)`); the year turn as of 1 January whenever the step's
+candidate range reaches it, then the stop is recomputed (equivalent to the game's per-date order: the fill adds only slots dated from
+1 January on and prunes slots over 365 days old; idempotent).
+
+Consumer inventory (113 sites in `private-reference/t7/a7/s123_calendar_consumers.txt`), what each read before, and the effect:
+| Consumer (game function) | Before | Fresh career (July 2020) | Dump career (probe 38, March 2021) |
+|---|---|---|---|
+| `day_has_event` users: renewal acceptance (events 5 / 8), offer x1.3 and round deadlines, U2 answer window, U1 activation date, I2a draw gate | row of the date, types of `w.year` | Jan-Jun never matched from 2021 | rows reused: matched every year (year rules frozen) |
+| renewal requests (event 6, `ml_day` user block) | same | **never ran** (FC1: 0) | ran from January 2022 |
+| tracker event 31 (offer table reset, message 109) | same | Jan-Jun 31 missing | reused |
+| `event_day_status` (stops, user dev pass, window status), `next_stop_day` | same | Jan-Jun stops missing | reused |
+| player-event day flags (events 5 / 8 today / yesterday), roll events 0xE / 0x10 | same | Jan-Jun flags missing | reused |
+| owner reward (event 0x20), objectives (event 1, 0x19), ICC (0x32), reg 108 (54), season events (`world_calendar`) | same | Jan-Jun missing | reused |
+| `event_first` users (window schemes 3/5/6/8, loan ends 24/25, buy-out end, contract remap, ContractLength, club pass dates, player-event windows) | first row holding the type, any year | first row: creation's | first row of the dump |
+| `DayCalendar` (season queries: passed / started this season) | slots rebuilt from the projection, dated by rule | next-year rows unknown (issue) | dated by rule (probable) |
+
+After the change every consumer reads the dated slots the game reads. Expected gate effects (to be attributed in CR-3/CR-4): the January
+1 2022 refill's slots replace the reused rows (same types and month-days except year rules: types 0x15 / 0x16 in May / June when
+(year & 3) == 1, i.e. 2025 drops them where the reused 2021 rows already lacked them in 2022-2024; 0xFFE1 params), `Date_FromMonthDay`'s
+last-row rule, and every state hash (the `calendar` component now holds the dated slots).

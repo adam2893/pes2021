@@ -799,7 +799,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   if (present(Block::Transfer, true))
     block(Block::Transfer, 0, [&] {
       const Team* ut = w.user_team();
-      if (!opt.player_events || !ut) return;
+      if ((!opt.player_events && !opt.player_event_step) || !ut) return;
       PlayerEventDay pd;
       pd.today = next_date;
       pd.event_date = w.event_first;
@@ -807,7 +807,21 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         for (uint16_t ty : w.events[size_t(d)]) pd.today_has_event_5_or_8 = pd.today_has_event_5_or_8 || ty == 5 || ty == 8;
       if (const int d = day_of_year(next_date) - 1; d >= 0 && d < int(w.events.size()))
         for (uint16_t ty : w.events[size_t(d)]) pd.yesterday_has_event_5_or_8 = pd.yesterday_has_event_5_or_8 || ty == 5 || ty == 8;
-      R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *opt.player_events, [&](uint32_t n) { return rng.below(n); });
+      const PlayerEventHooks* hooks = opt.player_events;
+      PlayerEventHooks own;
+      ManagerLists lists;
+      if (!hooks) {  // MlOptions::player_event_step: the World's pending vector and the port's own rules
+        lists = build_manager_lists(manager_input(w, t.rating));
+        own.state = &w.player_events;
+        own.manager = [&](int type, uint32_t p) { return lists.member(type, p); };
+        // MLMode_PendingEvents_Cleanup keeps a record while the player is a user-club player or in state 3 (the candidate walk's rule).
+        own.in_scope = [&](uint32_t p) { return p < w.players.size() && p < w.dev.size() && (w.players[p].team0 == ut->handle || w.dev[p].state == 3); };
+        hooks = &own;
+        R.unsupported.push_back("player events: manager lists of types 1, 2, 4, 5, 6, 10, 11, 12, 14, 17, 20 (false), the matured-record map (false), "
+                                "the lineup cancel 0x140EE9BB0 (false), the club pick FUN_140f66610 (hit kept), the tracker gate 0x140F2F5A8 (0) not "
+                                "ported; manager lists 8 / 9 / 13 read only the dump's recorded user matches");
+      }
+      R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *hooks, [&](uint32_t n) { return rng.below(n); });
     });
 
   // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.

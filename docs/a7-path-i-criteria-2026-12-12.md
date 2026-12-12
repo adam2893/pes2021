@@ -105,3 +105,26 @@ decompiles (IDA, native.i64 copy) unless a line names PS4; runtime evidence is p
 - The CPU's processing of an accepted offer is I3: until then an accepted offer marks the World unsupported instead of executing.
 - Command 2 searches list 1 only (the game's search continues into lists 0..2; `shortcut:` comment in user_commands.cpp).
 - The tracker step's handle-set removal (flag E) stays PlayerContract-only; for a TeamContract slot the handle is unread.
+
+## 6. I2 scope and prerequisites (session 120; criteria before code)
+
+Reads so far (notes "Session 120"): PlayerEvent_OnMatured = the loan end date (one Below(100) < 70 at most; non-loan types give
+Date_Invalid; asm confirms the today - 1 argument). The generator flags the record (byte +40 = the port's `matured`) only when both
+offers pass Offer_Check; a refusal drops the record; a tracker hold voids the hit and leaves the record unflagged. The port's
+`roll_player_events` flags `matured` on the hit itself: I2 corrects that (the probe 46 / 47 flips stay the reference: every logged flip
+was a registered offer or must be explained).
+
+Prerequisites found in session 120 (each a read and port of its own, before the offer generator):
+1. **PlayerEvent_PickClubs** 0x140F66610 (read 2026-11-14, not ported) with PickClubs_Candidates 0x140F635B0 (unread) and
+   PickClubs_Finish 0x140F66D30: the record's clubs (the offer's buyer is sub_140F16C40 / sub_140EE22F0 of the record), its own
+   Below(n) draws on every roll hit, and the drop of a hit without a club (today the `valid_hit` hook). Without it no buyer exists and
+   the generator stream leaves the game's after the first hit.
+2. **The valuation** sub_140F646B0 helpers: 0x1415394A0 (106 lines), 0x140F65E70 (37), 0x141540B00, 0x141536DC0, sub_140F46460(71)
+   (the object read at +12 / +28), and the record value +0x24 (`PendingEvent` holds no field for it yet: its writer must be found).
+   Existing port pieces reused: `offer_fee` (Transfer_OfferFee), `player_value` (Finance_Player_Value), `fee_cap` (sub_140EEBDC0),
+   `ComAgent_BuildContractOffer` (club pass / user_incoming), Offer_Check's user branch (user_offer), `post_incoming_offer` (I1).
+3. **The fee builder** sub_140F2A2B0 with a value (85 lines) and sub_140F64690 (the type flag).
+
+Order: (1) PickClubs (its own criteria: draws and club lists against probe 46 / 47 records, which hold club0), then (2)-(3) and the
+generator, then the agent queue and FlushDeals into `post_incoming_offer`. The integrated audit (IA1) is the integration check; the
+gates stay unaffected (no player-event step there).

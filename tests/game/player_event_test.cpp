@@ -14,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -387,6 +388,60 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
   CHECK(steps_ok >= 71);
 }
 
+// IA1-3 (docs/integrated-audit-criteria-2026-12-12.md): MlOptions::player_event_step equals the explicit-hook path over a local state with
+// the same rules (in-scope test, manager lists built from the world at the block), step by step from probe 46's first dump.
+static void world_step(const std::string& data, const std::string& priv) {
+  const auto tab = pes::platform::read_ml_tables(data + "/../PES2021.exe");
+  World a = pes::platform::load_ml_world(slurp(priv + "/probe46/edit46_1.bin"));
+  World b = a;
+  CHECK(a.user_team() && a.player_events.pending.empty());
+  pes::competition::Xorshift128 ra, rb;
+  ra.s = rb.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  PlayerEventState local;
+  size_t draws = 0, posts = 0, steps_ok = 0, flagged = 0;
+  const int kSteps = 12;
+  for (int s = 0; s < kSteps; ++s) {
+    MlOptions oa;
+    oa.sim_user_matches = true;
+    oa.player_event_step = true;
+    DayReport rpa;
+    run_day(a, tab, ra, &rpa, oa);
+    std::optional<ManagerLists> lists;
+    const Team* ut = b.user_team();
+    PlayerEventHooks hk;
+    hk.state = &local;
+    hk.manager = [&](int ty, uint32_t p) { if (!lists) lists = build_manager_lists(manager_input(b, tab.rating)); return lists->member(ty, p); };
+    hk.in_scope = [&](uint32_t p) { return p < b.players.size() && p < b.dev.size() && (b.players[p].team0 == ut->handle || b.dev[p].state == 3); };
+    MlOptions ob;
+    ob.sim_user_matches = true;
+    ob.player_events = &hk;
+    DayReport rpb;
+    run_day(b, tab, rb, &rpb, ob);
+    bool same = ra.s == rb.s && rpa.blocks.size() == rpb.blocks.size() && rpa.player_events.size() == rpb.player_events.size() &&
+                a.player_events.pending.size() == local.pending.size();
+    for (size_t i = 0; same && i < rpa.blocks.size(); ++i) {
+      same = rpa.blocks[i].kind == rpb.blocks[i].kind && rpa.blocks[i].bounds == rpb.blocks[i].bounds;
+      if (rpa.blocks[i].kind == Block::Transfer) draws += rpa.blocks[i].bounds.size();
+    }
+    for (size_t i = 0; same && i < rpa.player_events.size(); ++i)
+      same = rpa.player_events[i].player == rpb.player_events[i].player && rpa.player_events[i].type == rpb.player_events[i].type &&
+             rpa.player_events[i].param == rpb.player_events[i].param;
+    for (size_t i = 0; same && i < local.pending.size(); ++i) {
+      const PendingEvent& x = a.player_events.pending[i]; const PendingEvent& y = local.pending[i];
+      same = x.player == y.player && x.type == y.type && x.param == y.param && x.date == y.date && x.matured == y.matured;
+    }
+    const bool reported = std::any_of(rpa.unsupported.begin(), rpa.unsupported.end(), [](const std::string& u) { return u.rfind("player events:", 0) == 0; });
+    const bool reported_b = std::any_of(rpb.unsupported.begin(), rpb.unsupported.end(), [](const std::string& u) { return u.rfind("player events:", 0) == 0; });
+    steps_ok += same && reported && !reported_b;
+    posts += rpa.player_events.size();
+  }
+  for (const auto& e : a.player_events.pending) flagged += e.matured;
+  std::printf("IA1-3: %zu of %d steps equal, %zu player-event draws, %zu posts, %zu records (%zu matured) at the end\n", steps_ok, kSteps, draws,
+              posts, a.player_events.pending.size(), flagged);
+  CHECK(steps_ok == size_t(kSteps));
+  CHECK(draws > 0);
+}
+
 int main() {
   synthetic();
   synthetic_conditions();
@@ -476,5 +531,6 @@ int main() {
   CHECK(n_days > 40);
   probe46(priv, pe, rt);
   probe47(priv, pe, rt);
+  world_step(data, priv);
   return fails ? 1 : 0;
 }

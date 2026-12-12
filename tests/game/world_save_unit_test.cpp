@@ -8,6 +8,7 @@
 //     unset and the agents' layers unbuilt, every persistent field equal (agents.difficulty included), and re-saves byte-identically.
 //  5. C26a: the loan bit round-trips through f14a, drives sim_team's post_draw, and a save with f148 byte 2 set does not load.
 //  6. Days out round-trips through days_out; a save with f148 byte 0 set does not load.
+//  7. IA1-2 (docs/integrated-audit-criteria-2026-12-12.md): the pending-event vector (World::player_events) round-trips in both save kinds.
 // The full-world continuation on a real career is season_run_test criterion 6.
 #include <cstdio>
 #include <stdexcept>
@@ -51,6 +52,7 @@ int main() {
   w.training.resize(82); w.training[81].ref = 0x0001A4B200000123ull; w.training[81].kind = 0x17; w.training[81].weights[6] = -3;
   w.training[81].b104 = 5; w.training[81].appearances = 61; w.training[81].since_phase = 15;
   w.training[81].style = 12; w.training[81].style_progress = 0x28; w.training[81].style_progress0 = 7;
+  w.player_events.pending = {{2, 19, 37, 0x1E060714, false, 0xFFFFFFFFu}, {1, 16, 5, 0x0F070816, true, 0x4001}};
 
   pes::competition::Xorshift128 rng;
   rng.s = {1, 2, 3, 0xFFFFFFFFu};
@@ -76,6 +78,17 @@ int main() {
   CHECK(l.training.size() == 82 && l.training[81].ref == 0x0001A4B200000123ull && l.training[81].kind == 0x17 &&
         l.training[81].weights[6] == -3 && l.training[81].b104 == 5 && l.training[81].appearances == 61 && l.training[81].since_phase == 15 &&
         l.training[81].style == 12 && l.training[81].style_progress == 0x28 && l.training[81].style_progress0 == 7);
+  // 7.
+  auto same_pending = [&](const World& x) {
+    if (x.player_events.pending.size() != 2) return false;
+    for (size_t i = 0; i < 2; ++i) {
+      const PendingEvent& a = x.player_events.pending[i]; const PendingEvent& e = w.player_events.pending[i];
+      if (a.player != e.player || a.type != e.type || a.param != e.param || a.date != e.date || a.matured != e.matured || a.club0 != e.club0) return false;
+    }
+    return true;
+  };
+  CHECK(same_pending(l));
+  CHECK(same_pending(load_world(save_career(w)).world));
   CHECK(s.kind == SaveKind::SessionSnapshot && s.rng);
   CHECK(world_state::snapshot(l, *s.rng) == world_state::snapshot(w, rng));
   CHECK(s.rng->s == rng.s && s.rng->trace == nullptr);

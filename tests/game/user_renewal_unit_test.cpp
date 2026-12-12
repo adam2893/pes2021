@@ -387,7 +387,7 @@ int main() {
     old[8] = uint8_t(kWorldSaveVersion - 1);
     bool refused = false;
     try { load_world(old); } catch (const std::runtime_error&) { refused = true; }
-    CHECK(refused && kWorldSaveVersion == 23);  // v23: A7 path L BuyOut::held, UserDeals::queued_b (session 118)
+    CHECK(refused && kWorldSaveVersion == 24);  // v24: World::player_events (integrated audit IA1, session 120)
   }
 
   std::printf(fails ? "user_renewal_unit_test: FAILED (%d)\n" : "user_renewal_unit_test: ok\n", fails);

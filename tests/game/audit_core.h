@@ -14,6 +14,7 @@ struct AuditRun {
   std::string label;  // printed as the start ("AUDIT start <label>") and written as run.start_dump
   int seasons = 5;    // season switches to run; the run ends on 1 October after the last
   bool idle = false;  // true: the user club stays the user's (nobody drives it); false: it is flagged as a CPU club
+  bool events = false;  // integrated policy (with idle): the daily player-event roll on World::player_events (MlOptions::player_event_step)
 };
 
 int audit_main();

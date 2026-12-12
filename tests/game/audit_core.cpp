@@ -811,7 +811,11 @@ int audit_main() {
 
   const std::string start_rel = std::getenv("PES_AUDIT_START") ? std::getenv("PES_AUDIT_START") : "probe38/edit38_1.bin";
   const int seasons = std::getenv("PES_AUDIT_SEASONS") ? std::atoi(std::getenv("PES_AUDIT_SEASONS")) : 5;
-  const bool idle = std::getenv("PES_AUDIT_USER") && std::string(std::getenv("PES_AUDIT_USER")) == "idle";
+  // PES_AUDIT_USER: unset = the CPU policy; idle = the user club kept, nobody drives it; integrated = idle plus the systems the gates
+  // leave out (docs/integrated-audit-criteria-2026-12-12.md; step IA1: the player-event roll). Its references are its own.
+  const std::string user_policy = std::getenv("PES_AUDIT_USER") ? std::getenv("PES_AUDIT_USER") : "";
+  const bool integrated = user_policy == "integrated";
+  const bool idle = user_policy == "idle" || integrated;
   const auto raw = slurp(std::string(priv) + "/" + start_rel);
   if (raw.empty()) { std::printf("start dump %s missing: skipped\n", start_rel.c_str()); return 77; }
   World start = pes::platform::load_ml_world(raw);
@@ -830,7 +834,7 @@ int audit_main() {
     tab.scout.country_region = st.country_region;
     tab.scout.first_country_region = st.first_country_region;
   }
-  return run_audit(std::move(start), tab, AuditRun{start_rel, seasons, idle});
+  return run_audit(std::move(start), tab, AuditRun{start_rel, seasons, idle, integrated});
 }
 
 int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `world` is written by the setup below and by run_until only
@@ -853,7 +857,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     for (const auto& [id, rw] : w.reg_words) std::printf("reginfo %d type %d kind %d period %d area %d parent %d records %zu\n", id, rw.type, rw.kind, int(rw.w308 >> 23 & 0x3F), int(rw.w30c >> 7 & 0x3F), rw.w76, n.count(id) ? n[id] : size_t(0));
     return 0;
   }
-  mput("run.policy", idle ? "idle" : "cpu");
+  mput("run.policy", run.events ? "integrated" : idle ? "idle" : "cpu");
   mput("run.start_dump", start_rel);
   emit_snap("start", take(w, tab, active));
   S.run_mode = true;
@@ -882,6 +886,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (opt.scout_day) mput("run.scout", "1");
   // B7a step 6: the owner-objective cycle is on by default since C8; PES_AUDIT_NO_OBJECTIVES=1 runs the C7 behaviour (research).
   if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }
+  opt.player_event_step = run.events;  // integrated policy only (IA1)
+  std::map<int, size_t> event_posts;   // player-event posts per type over the run (integrated policy)
   // PES_AUDIT_LAYERS=<probe log> (research): the agents' search layers at the start dump, logged by a probe (probe 72 for probe38/edit38_1:
   // its career's save, day 75, no layer pass since). Without it the first window day builds them (scout::run_agents_day's shortcut).
   if (const char* lp = std::getenv("PES_AUDIT_LAYERS"); lp && *lp) {
@@ -1219,6 +1225,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         if (e.day && S.ledger.detail) fold_plans(e.day->agent_plans, S.fn, S.fnu);
         if (e.day) for (const std::string& s : e.day->unsupported) unsupported.push_back(s);
         if (e.day) scout_steps += e.day->scout_steps;
+        if (e.day) for (const auto& pe : e.day->player_events) ++event_posts[pe.type];
         S.ledger.step(w);
         const int64_t today = day_number(e.step_from);
         // Checkpoints (first step at or after the date).
@@ -1249,6 +1256,13 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           const Inv c = check(w, tab, active);
           emit_inv(op, c);
           state_out(op, w, rng);
+          if (run.events) {
+            size_t matured = 0;
+            for (const auto& pe : w.player_events.pending) matured += pe.matured;
+            mput(op + ".player_events.records", w.player_events.pending.size());
+            mput(op + ".player_events.matured", matured);
+            std::printf("[october] player events: %zu pending records, %zu matured\n", w.player_events.pending.size(), matured);
+          }
           print_inv("october", c);
           note(c);
           prev_oct = oct;
@@ -1307,6 +1321,11 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   for (const std::string& s : agent_issues) std::printf("agents issue: %s\n", s.c_str());
   for (const std::string& s : unsupported) std::printf("unsupported: %s\n", s.c_str());
   if (opt.scout_day) { std::printf("scout: %zu steps\n", scout_steps); mput("run.scout_steps", std::to_string(scout_steps)); }
+  if (run.events) {
+    size_t total = 0;
+    for (const auto& [ty, n] : event_posts) { std::printf("player events: type %d posted %zu\n", ty, n); mput("run.player_events.type" + std::to_string(ty), n); total += n; }
+    mput("run.player_events.posts", total);
+  }
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());

@@ -24,8 +24,9 @@ static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise
 static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(PendingEvent) == 24, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 10888, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 10912, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
@@ -147,6 +148,8 @@ template <class A> void f(A& a, pes::team::DevSamplePlayer& d) {
 }
 template <class A> void f(A& a, ManagerLineupSlot& s) { fields(a, s.ref, s.rating); }
 template <class A> void f(A& a, ManagerMatch& m) { f(a, m.lineup); }
+template <class A> void f(A& a, PendingEvent& e) { fields(a, e.player, e.type, e.param, e.date, e.matured, e.club0); }
+template <class A> void f(A& a, PlayerEventState& s) { f(a, s.pending); }
 template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, r.w30c, r.w308, r.w76, r.kind, r.type, r.below, r.w230, r.w2f8); }
 template <class A> void f(A& a, pes::competition::VenuePair& p) { fields(a, p.stadium, p.kind, p.weight); }
 template <class A> void f(A& a, pes::competition::VenueData& v) { fields(a, v.stadiums, v.pairs); }
@@ -205,7 +208,7 @@ template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.events,
          w.event_first, w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.squad_meter, w.reg_teams,
          w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
-         w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.scout_list_date, w.deals, w.renewal_gate_word, w.renewal_gate_byte, w.renewal_setting);
+         w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.scout_list_date, w.deals, w.renewal_gate_word, w.renewal_gate_byte, w.renewal_setting, w.player_events);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.layers, w.agents.layers_built, w.agents.index);
 }
 template <class A> void f(A& a, WorldSave& s) {

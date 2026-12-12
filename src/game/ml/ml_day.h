@@ -401,6 +401,9 @@ struct World {
   uint32_t renewal_gate_word = 0;
   uint8_t renewal_gate_byte = 0;
   uint8_t renewal_setting = 0;
+  // The mode object's pending-event vector (MLMode_PendingEvents_*, FINDINGS 2026-11-12): the state MlOptions::player_event_step rolls on.
+  // Not in EditData (a dump loads it empty); saved (v24); hashed as `player_events` only when non-empty.
+  PlayerEventState player_events;
   const Team* team_of(uint32_t handle) const;
   Team* team_of(uint32_t handle);
   const Team* user_team() const;                   // first user-controlled team
@@ -610,6 +613,9 @@ struct MlOptions {
   // The daily player-event roll (Block::Transfer). Null = the block draws nothing; set = the real roll with these hooks
   // for the state EditData does not hold (see player_event.h).
   const PlayerEventHooks* player_events = nullptr;
+  // Without `player_events`: the roll on World::player_events with the port's own rules (in-scope test, manager lists 8 / 9 / 13 from
+  // the World); every hook without a port keeps its default and the block reports them (DayReport::unsupported). Off in the gates.
+  bool player_event_step = false;
   // T7d: the CPU agents' transfer chain (scout::run_agents_day: club pass, layer passes, flush) on every transfer-window day in the place
   // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6).
   bool agent_transfers = false;

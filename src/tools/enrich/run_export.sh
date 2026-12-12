@@ -32,7 +32,19 @@ fi
 [ "$mode" = inventory ] && exit 0
 for run in $(seq 1 300); do
   gate
-  timeout 3300 "$PY" "$REPO/src/tools/enrich/ps4_export.py" decompile "$DB" "$REF" --max-seconds 3000 >>"$LOG" 2>&1
+  timeout 3300 "$PY" "$REPO/src/tools/enrich/ps4_export.py" decompile "$DB" "$REF" --max-seconds 3000 >>"$LOG" 2>&1 &
+  pid=$!
+  # External watchdog: the exporter's own one needs the GIL, which a long Hex-Rays call may hold.
+  while kill -0 $pid 2>/dev/null; do
+    sleep 10
+    f="$REF.inflight"
+    if [ -f "$f" ] && [ $(( $(date +%s) - $(stat -f %m "$f") )) -gt 150 ] && ! grep -q timeout "$f"; then
+      echo "$(cat "$f") timeout" >"$f"
+      pkill -9 -P $pid; kill -9 $pid 2>/dev/null
+      echo "$(date +%T) watchdog killed run at $(cut -d' ' -f1 "$f")" >>"$LOG"
+    fi
+  done
+  wait $pid
   rc=$?
   echo "$(date +%T) decompile run $run exit $rc" >>"$LOG"
   [ $rc -eq 0 ] && exit 0

@@ -88,3 +88,26 @@ rebuilt from the canonical database and these scripts); curated TSVs and notes u
 No local LLM of useful quality runs on this 16 GB Mac alongside the main session, and cloud plugins would upload
 pseudocode. Proposals are therefore produced by this Claude session or a briefed Sonnet subagent reading small
 clusters from the local reference (the project's existing authorised AI tooling), written back as `suggested`.
+
+## 8. Additional requirements (user, 2026-12-13, second message)
+
+| # | Requirement | Implementation |
+|---|---|---|
+| 1 | Import unregistered mappings from notes and history | `mapscan.py`: pairs written in FINDINGS, docs, research and private notes (Windows address or project name, then `PS4 0x..`/`PS4 twin sub_..` on the same line) -> table `known_notes` (class `noted`, with sources, excerpt, both-read/tentative wording). First scan: 31 pairs, 23 registered, 5 unregistered, 3 with the PS4 side registered under another or no Windows side. pesrecomp's 2026-11-02 string matcher output -> table `historical_match` (56,392 candidate rows, top 5 per Windows function; never anchors or truth). |
+| 2 | No benchmark leakage | `match.py --bench`: B1 (project pairs + notes pairs, withheld) reported for strings on/off x graph on/off. B2 (string-defined pairs) is labelled NOT independent: its truth is unreviewed and string-derived; it measures only rediscovery by non-string signals. A sample of new `auto-strong` matches goes to an independent reviewer (pes-skeptic, Sonnet) with both readings. |
+| 3 | Automated semantic pipeline | `suggest.py next/import/score/status`: priority-ordered cluster batches, one Sonnet agent at a time, validated import (name shape, grounded evidence, no collision with project names), rejected rows kept with reasons, accepted names shown to later briefs as "suggested, unverified". Naming benchmark: `next --bench` hides project names, `score` compares. |
+| 4 | Keep proposed names, identities and equivalence apart | Tables: `suggest` (proposed), `known` (project identities, three confidences), `known_notes` (written pairs), `xmatch` (matcher classes `project-pair`, `string-anchor`, `auto-strong`, `candidate`). `match.py` reads no suggestion; its only name signal is callee names present in both IDA databases. |
+| 5 | Retry queue | `dec` rows with status `fail`, `timeout`, `crash` are the queue (`ref.py stats`); after the main export: `ps4_export.py decompile --retry-failed` with a longer watchdog; failures stay searchable through the inventory tables. |
+| 6 | Measurements | `export_stats.py` (sampled every 5 min into `private-reference/enrichment/export_stats.tsv`): rows per status, 10/60-minute throughput, rolling estimate, ordinary vs large functions, storage, exporter RSS, free memory. |
+| 7 | Integrity | 2026-12-13 10:00: canonical PS4 `9b1082d3...` and Windows `881ad672...` unchanged; the packed work copy still hashes canonical after two killed runs. A killed run leaves unpacked `.id0/.id1/.nam/.til` (1.2 GB, real disk use, not shared with the clone); the next open resumes from them. `run_export.sh` now deletes them before each run. Limit: Hex-Rays stores each decompiled function's guessed type, so output depends on processing order and on the state a run starts from; runs 2+ of the first export started from a killed run's unpacked state (types only). |
+| 8 | Read-only query interface for the primary session | `src/tools/enrich/ref.py` (section 9). |
+
+## 9. Query interface for the primary session (read-only)
+
+    python3 /Users/Adam/Documents/pes2021/.claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py [--json] <command> ...
+
+Opens `private-reference/enrichment/ps4_ref.sqlite` read-only (`mode=ro`; safe while the exporter writes, WAL).
+Commands: `fn <rva|name> [--code]`, `search <fts>`, `str <text>`, `const <value>`, `disp <offset>`,
+`graph <rva> [--depth D]`, `win <win_va|name>`, `related <rva>`, `known [text]`, `stats`, `ida <rva>`.
+Output classes are printed with every match and suggestion; nothing from it is evidence for `probable` or
+`confirmed` without the normal reading (guide 18.13 step 4).

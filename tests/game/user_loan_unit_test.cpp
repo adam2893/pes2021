@@ -118,7 +118,7 @@ static World loan_in_force(Loan& l, bool enabled = true) {
     std::printf("loan_in_force: acceptance not executed\n");
     for (const auto& s : rep.issues) std::printf("  issue: %s\n", s.c_str());
   }
-  station_daily_step(w.deals.station, w.date);
+  station_daily_step(w.deals, w.date);
   tracker_daily_step(w.deals, make_date(2023, 9, 1), false);
   return w;
 }
@@ -148,9 +148,9 @@ int main() {
     for (const auto& e : w.finance.pending) reserved = reserved || (e.ref >> 32) != 0;
     CHECK(!reserved && w.finance.wage_commit == 0);  // the held PlayerContract was neither answered nor executed
     CHECK(w.deals.queued.empty());
-    station_daily_step(w.deals.station, w.date);
+    station_daily_step(w.deals, w.date);
     CHECK(C(w, l.tc)->status == 5 && C(w, l.pc)->status == 4);  // the held contract never activates
-    station_daily_step(w.deals.station, make_date(2023, 12, 31));
+    station_daily_step(w.deals, make_date(2023, 12, 31));
     CHECK(C(w, l.pc) && C(w, l.pc)->status == 4);
   }
   {  // A3: an unticked loan (one TeamContract, no option)
@@ -182,7 +182,7 @@ int main() {
     unchanged(exercise(l.tc), CommandResult::Invalid);  // the player is still the seller's
     run_user_command(w, t, accept_loan(l));
     unchanged(exercise(l.tc), CommandResult::Unsupported);  // accepted, not yet in force
-    station_daily_step(w.deals.station, w.date);
+    station_daily_step(w.deals, w.date);
     unchanged(exercise(l.tc), CommandResult::Unsupported);  // in force, the slot still open
     tracker_daily_step(w.deals, make_date(2023, 9, 1), false);
     w.date = make_date(2023, 9, 1);
@@ -292,7 +292,7 @@ int main() {
     w.date = kLoanEnd;
     CHECK(return_due_loans(w, t.rating) == 1);
     CHECK(C(w, l.pc) && C(w, l.pc)->status == 7 && in_roster(w, 1, kTarget) && !in_roster(w, 0, kTarget));
-    station_daily_step(w.deals.station, w.date);
+    station_daily_step(w.deals, w.date);
     CHECK(!C(w, l.pc) && C(w, l.tc));  // the loan TeamContract's own end is not read: it stays
   }
   {  // L5: an exercised buy-out whose player is still marked on loan at the end (queued, not yet due) keeps its held contract

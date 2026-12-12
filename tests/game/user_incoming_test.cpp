@@ -118,7 +118,7 @@ static void day(World& w, uint32_t d, DealsReport* r = nullptr) {  // the tracke
   w.date = d;
   w.day = day_of_year(d);
   tracker_daily_step(w.deals, d, false, r);
-  station_daily_step(w.deals.station, d, r);
+  station_daily_step(w.deals, d, nullptr, nullptr, r);
 }
 
 int main() {

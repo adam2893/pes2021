@@ -114,6 +114,11 @@ using detail::rating_of;
 using detail::set_morale;
 using detail::tie_winner;
 namespace {
+// Calendar_NextContractWindowEnd for the station's apply step (ml/user_tracker.h WindowEndFn).
+std::optional<uint32_t> station_window_end(const void* w, uint32_t date) { return next_contract_window_end(*static_cast<const World*>(w), date); }
+}  // namespace
+
+namespace {
 
 using pes::competition::Xorshift128;
 
@@ -826,7 +831,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
   if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, w.date, &R.deals, &R.unsupported, &rng);  // TransferManager_RunDueDeals, modes 0 and 1
-  if (!w.deals.empty()) station_daily_step(w.deals.station, w.date, &R.deals);
+  if (!w.deals.empty()) station_daily_step(w.deals, w.date, station_window_end, &w, &R.deals);
   // The dates the step passes without a stop (today + 1 .. next - 1) get their own daily component pass, one date at a time; the end
   // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block and the station block run
   // per date here; scouting, the agents and deal execution still run once per stop, so their interleaving with the tracker on passed
@@ -837,7 +842,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       user_block(dd);
       if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);  // U2a (after scouting's place)
       if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, dd, &R.deals, &R.unsupported, &rng);
-      station_daily_step(w.deals.station, dd, &R.deals);
+      station_daily_step(w.deals, dd, station_window_end, &w, &R.deals);
     }
 
   if (roll_events & 1) roll_flags(true);

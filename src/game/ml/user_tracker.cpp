@@ -36,10 +36,15 @@ const Contract* find_contract(const ContractStation& s, uint16_t id) {
   return nullptr;
 }
 
-Contract* find_loan_contract(ContractStation& s, uint32_t player, uint32_t buyer, uint32_t seller) {
-  for (Contract& c : s.contracts)
-    if (c.kind == kContractTeam && !is_invalid_date(c.loan_date) && c.player == player && c.buyer == buyer && c.subject == seller) return &c;
+const Contract* find_loan_contract(const ContractStation& s, uint32_t player, uint32_t buyer, uint32_t seller, uint8_t status) {
+  for (const Contract& c : s.contracts)
+    if (c.kind == kContractTeam && !is_invalid_date(c.loan_date) && (status == 0 || c.status == status) && c.player == player &&
+        c.buyer == buyer && c.subject == seller)
+      return &c;
   return nullptr;
+}
+Contract* find_loan_contract(ContractStation& s, uint32_t player, uint32_t buyer, uint32_t seller, uint8_t status) {
+  return const_cast<Contract*>(find_loan_contract(std::as_const(s), player, buyer, seller, status));
 }
 
 uint16_t register_contract(ContractStation& s, Contract c, uint8_t status) {
@@ -56,6 +61,7 @@ uint16_t register_contract(ContractStation& s, Contract c, uint8_t status) {
     if (s.max_id == kNoContract || c.id > s.max_id) s.max_id = c.id;
   }
   c.status = status;
+  c.serial = ++s.next_serial;
   s.contracts.push_back(std::move(c));
   return s.contracts.back().id;
 }
@@ -154,7 +160,54 @@ void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport*
           r->unanswered_offers.push_back(c->id);
 }
 
-void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r) {
+ContractRef reference(const Contract& c) { return {c.id, c.serial}; }
+
+const Contract* live(const ContractStation& s, ContractRef ref) {
+  if (ref.id == kNoContract || ref.serial == 0) return nullptr;
+  const Contract* c = find_contract(s, ref.id);
+  return c && c->serial == ref.serial ? c : nullptr;
+}
+Contract* live(ContractStation& s, ContractRef ref) { return const_cast<Contract*>(live(std::as_const(s), ref)); }
+
+namespace {
+
+bool holds(const ContractStation& s, const std::vector<ContractRef>& v, const Contract& c) {
+  return std::any_of(v.begin(), v.end(), [&](ContractRef r) { return live(s, r) == &c; });
+}
+
+// The first live reference in `v` matching `pred`; v.end() when none.
+template <class Pred> std::vector<ContractRef>::iterator find_live(const ContractStation& s, std::vector<ContractRef>& v, Pred pred) {
+  return std::find_if(v.begin(), v.end(), [&](ContractRef r) { const Contract* c = live(s, r); return c && pred(*c); });
+}
+
+// The station apply step by contract kind (true: unregister). See station_daily_step.
+bool apply_unregisters(UserDeals& d, const Contract& c, uint32_t today, WindowEndFn window_end, const void* ctx) {
+  if (date_before(today, c.status_date)) return false;
+  if (c.kind == kContractPlayer) {  // 0x140F56C20
+    const Contract* e = find_entry(d, uint32_t(c.subject));
+    return !(e && !date_before(e->end, today));
+  }
+  if (c.kind == kContractTeam) {  // 0x140F56F30
+    if (c.resell) {  // option kind 5 held: only an enabled option (status byte +2 set) survives the prune
+      const uint32_t later = (c.status_date & 0xFFFF0000u) | uint16_t(c.status_date + 3);
+      const std::optional<uint32_t> end = window_end ? window_end(ctx, later) : std::nullopt;
+      if (!end) {
+        if (!d.first_unsupported.set()) d.first_unsupported = {today, c.id};
+        return false;
+      }
+      if (!date_before(*end, today)) return false;
+    }
+    if (is_invalid_date(c.loan_date)) return true;
+    if ((holds(d.station, d.loaned_in, c) || holds(d.station, d.loaned_out, c)) && !date_before(c.loan_date, today)) return false;
+    return true;
+  }
+  return false;  // other kinds (0x140F21490): kept
+}
+
+}  // namespace
+
+void station_daily_step(UserDeals& d, uint32_t today, WindowEndFn window_end, const void* ctx, DealsReport* r) {
+  ContractStation& s = d.station;
   for (size_t i = 0; i < s.deferred.size();) {
     if (date_before(today, s.deferred[i].date)) { ++i; continue; }
     const std::vector<uint16_t> ids = std::move(s.deferred[i].ids);
@@ -162,15 +215,117 @@ void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r) {
     for (uint16_t id : ids) unregister_contract(s, id, r);
   }
   std::vector<uint16_t> ended;
-  for (Contract& c : s.contracts) {
-    if (c.status == 4 && has_date(c.status_date) && !date_before(today, c.status_date)) {  // date == today activates
-      c.status = 5;
-      if (r) r->apply_requests.push_back(c.id);
+  for (size_t i = 0; i < s.contracts.size(); ++i) {
+    Contract& c = s.contracts[i];
+    bool apply = false;
+    if (c.status == 4) {
+      if (has_date(c.status_date) && !date_before(today, c.status_date)) {  // date == today activates
+        c.status = 5;
+        if (r) r->apply_requests.push_back(c.id);
+        apply = true;
+      }
+    } else if (c.status == 5) {
+      apply = true;
     } else if (c.status == 7) {
       ended.push_back(c.id);
     }
+    // Entries unknown (a World loaded from a dump): the apply step cannot be decided; the contract stays registered (as before session 122).
+    if (apply && d.entries_known && apply_unregisters(d, s.contracts[i], today, window_end, ctx)) ended.push_back(s.contracts[i].id);
   }
   for (uint16_t id : ended) unregister_contract(s, id, r);
+}
+
+const Contract* find_entry(const UserDeals& d, uint32_t player) {
+  for (ContractRef ref : d.entries)
+    if (const Contract* c = live(d.station, ref); c && c->kind == kContractPlayer && uint32_t(c->subject) == player) return c;
+  return nullptr;
+}
+
+void on_deal_executed(UserDeals& d, uint16_t pc) {
+  const Contract* deal = find_contract(d.station, pc);
+  if (!deal || deal->kind != kContractPlayer) return;
+  const uint32_t player = uint32_t(deal->subject);
+  const ContractRef ref = reference(*deal);
+  // The scan erases dead entries in place (the order of the live ones is kept); the first live one about the player is replaced.
+  d.entries.erase(std::remove_if(d.entries.begin(), d.entries.end(), [&](ContractRef e) { return !live(d.station, e); }), d.entries.end());
+  const auto it = find_live(d.station, d.entries, [&](const Contract& c) { return c.kind == kContractPlayer && uint32_t(c.subject) == player; });
+  if (it == d.entries.end()) { d.entries.push_back(ref); return; }
+  live(d.station, *it)->status = 7;
+  *it = ref;
+}
+
+void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, DealsReport* r) {
+  ContractStation& s = d.station;
+  const Contract* pc = m.pc == kNoContract ? nullptr : find_contract(s, m.pc);
+  auto about = [](uint32_t player) { return [player](const Contract& c) { return contract_player(c) == player; }; };
+  auto erase_live = [&](std::vector<ContractRef>& v, std::vector<ContractRef>::iterator it) { v.erase(it); };
+  // sub_140EF1050 / sub_140EF11E0 (type 2): the TeamContract whose seller is the move's `to` and whose player is the move's
+  auto returned = [&](const Contract& c) { return c.kind == kContractTeam && uint32_t(c.subject) == m.to && c.player == m.player; };
+  if (m.from == user_club) {
+    if (pc) {  // the entry about the move PlayerContract's player: status 7, erased
+      if (auto it = find_live(s, d.entries, about(uint32_t(pc->subject))); it != d.entries.end()) {
+        live(s, *it)->status = 7;
+        erase_live(d.entries, it);
+      }
+    }
+    if (m.type == 1) {  // a loan out: the station's loan TeamContract (buyer = to, seller = from)
+      const Contract* tc = find_loan_contract(s, m.player, m.to, m.from, 4);  // status filter 4, then 5 (asm 0x140EFC632 / 0x140EFC69A)
+      if (!tc) tc = find_loan_contract(s, m.player, m.to, m.from, 5);
+      if (tc) d.loaned_out.push_back(reference(*tc));
+    } else if (m.type == 2) {  // a loan return to the parent club: the loaned-in TeamContract about the player
+      if (auto it = find_live(s, d.loaned_in, returned); it != d.loaned_in.end()) erase_live(d.loaned_in, it);
+    } else if (m.type == 0 || (m.type >= 4 && m.type <= 6)) {  // the entry about the player erased and its contract unregistered
+      if (auto it = find_live(s, d.entries, about(m.player)); it != d.entries.end()) {
+        const uint16_t id = live(s, *it)->id;
+        erase_live(d.entries, it);
+        unregister_contract(s, id, r);
+      }
+    }
+    return;
+  }
+  if (m.to != user_club) return;
+  if (pc && pc->kind == kContractPlayer) {
+    const ContractRef ref = reference(*pc);
+    const auto it = find_live(s, d.entries, about(uint32_t(pc->subject)));
+    if (it == d.entries.end()) d.entries.push_back(ref);
+    else if (!(*it == ref)) { live(s, *it)->status = 7; *it = ref; }
+  }
+  if (m.type == 1) {  // a loan in
+    const Contract* tc = find_loan_contract(s, m.player, m.to, m.from, 4);  // asm 0x140EFCFDB / 0x140EFD04A
+    if (!tc) tc = find_loan_contract(s, m.player, m.to, m.from, 5);
+    if (tc) d.loaned_in.push_back(reference(*tc));
+  } else if (m.type == 2) {  // a loaned-out player back: his loaned-out TeamContract erased
+    if (auto it = find_live(s, d.loaned_out, returned); it != d.loaned_out.end()) erase_live(d.loaned_out, it);
+  }
+}
+
+void on_buyout_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m) {
+  ContractStation& s = d.station;
+  if (!(m.from == user_club)) {
+    if (!(m.to == user_club)) return;
+    // to the user club: every loaned-in TeamContract with seller = from and this player -> status 7, erased; then the move's PC appended
+    for (auto it = d.loaned_in.begin(); it != d.loaned_in.end();) {
+      Contract* c = live(s, *it);
+      if (!c) { it = d.loaned_in.erase(it); continue; }
+      if (uint32_t(c->subject) == m.from && c->player == m.player) { c->status = 7; it = d.loaned_in.erase(it); }
+      else ++it;
+    }
+    if (const Contract* pc = m.pc == kNoContract ? nullptr : find_contract(s, m.pc)) d.entries.push_back(reference(*pc));
+    return;
+  }
+  // from the user club: the entry about the player -> status 7, erased; loaned-out TeamContracts with buyer = to and this player likewise
+  for (auto it = d.entries.begin(); it != d.entries.end();) {
+    Contract* c = live(s, *it);
+    if (!c) { it = d.entries.erase(it); continue; }
+    if (c->kind == kContractPlayer && uint32_t(c->subject) == m.player) { c->status = 7; d.entries.erase(it); break; }
+    ++it;
+  }
+  for (auto it = d.loaned_out.begin(); it != d.loaned_out.end();) {
+    Contract* c = live(s, *it);
+    if (!c) { it = d.loaned_out.erase(it); continue; }
+    if (c->buyer == m.to && c->player == m.player) { c->status = 7; it = d.loaned_out.erase(it); }
+    else ++it;
+  }
 }
 
 AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n, DealsReport* r) {

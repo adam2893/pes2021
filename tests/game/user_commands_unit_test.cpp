@@ -158,7 +158,7 @@ int main() {
       CHECK(same);
     }
     // the station's activation on D: status 4 -> 5 (the apply step stays reported)
-    station_daily_step(w.deals.station, w.date, &r);
+    station_daily_step(w.deals, w.date, nullptr, nullptr, &r);
     CHECK(status_of(w, d.pc) == 5 && status_of(w, d.tc) == 5);
   }
   {  // E2g: generator use (probe 99c): no draw at a deferred acceptance; 23 at the execution (InitTraining for the outfield joiner)
@@ -313,7 +313,7 @@ int main() {
       for (uint32_t day = make_date(2023, 1, 15); !date_before(make_date(2023, 1, 17), day); day = date_from_day_number(day_number(day) + 1)) {
         w.date = day;
         run_due_user_deals(w, t, day, nullptr, nullptr);
-        station_daily_step(w.deals.station, day, nullptr);
+        station_daily_step(w.deals, day, nullptr, nullptr, nullptr);
       }
       return w;
     };
@@ -330,7 +330,7 @@ int main() {
       for (uint32_t day : {make_date(2023, 1, 15), make_date(2023, 1, 16), make_date(2023, 1, 17)}) {
         x->date = day;
         run_due_user_deals(*x, t, day, nullptr, nullptr);
-        station_daily_step(x->deals.station, day, nullptr);
+        station_daily_step(x->deals, day, nullptr, nullptr, nullptr);
       }
     CHECK(snap(ql) == snap(q) && snap(q) == snap(want));
     CHECK(snap(load_world(save_career(want)).world) == snap(want));          // after the execution

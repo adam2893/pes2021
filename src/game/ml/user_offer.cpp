@@ -172,8 +172,14 @@ int32_t offer_wage(const World& w, const MlTables& t, uint32_t player, uint32_t 
 
 std::optional<int32_t> offer_fee_cap(const World& w, const MlTables& t, uint32_t player, uint32_t team) {
   const Player& pl = w.players[player];
-  if (squad_holds(w, player) && !on_loan(pl)) return std::nullopt;  // tracker entry -> its asking price (not held)
-  if (const OfferEntry* e = find_offer(w.deals, ref_of(w, player))) return e->cap;
+  if (squad_holds(w, player) && !on_loan(pl)) {
+    // The tracker entry's PlayerContract: its offer value (payload +0x10); no live entry -> the value branch, skipping the five-entry
+    // table (A7 I2a-0). Entries unknown (a World loaded from a dump): not decidable (nullopt; the callers report it).
+    if (!w.deals.entries_known) return std::nullopt;
+    if (const Contract* e = find_entry(w.deals, player)) return e->offer_value;
+  } else if (const OfferEntry* e = find_offer(w.deals, ref_of(w, player))) {
+    return e->cap;
+  }
   if ((pl.w13c & 0xF) != 3 && (has_offer_value_flag(pl) || player_young_or_regulated(w, player))) return offer_value(w, t, player, team);
   return 0;
 }

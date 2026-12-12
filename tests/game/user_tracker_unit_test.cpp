@@ -133,9 +133,9 @@ int main() {
     const uint16_t g = reg(d, 3, 2), h = reg(d, 3, 2);
     on_slot_closed(d.station, neg({g, h}), kTomorrow, kToday);
     CHECK(d.station.contracts.size() == 2 && d.station.deferred.size() == 1 && d.station.deferred[0].ids.size() == 2);
-    station_daily_step(d.station, kToday);  // before its date: nothing
+    station_daily_step(d, kToday);  // before its date: nothing
     CHECK(d.station.contracts.size() == 2 && d.station.deferred.size() == 1);
-    station_daily_step(d.station, kTomorrow);  // on its date
+    station_daily_step(d, kTomorrow);  // on its date
     CHECK(d.station.contracts.empty() && d.station.deferred.empty());
   }
   // CloseSlot: out of range false; flag 1 = today (unregistered now), flag 0 = today + 1 (status 2, deferred); the slot is emptied, kept.
@@ -253,9 +253,9 @@ int main() {
     CHECK(add_negotiation(d, 1, neg({a, b}, kDateInvalid, kYesterday)) == AddResult::Appended);
     tracker_daily_step(d, kToday, false);
     CHECK(d.station.contracts.size() == 2 && status_of(d, b) == 2 && d.station.deferred.size() == 1);
-    station_daily_step(d.station, kToday);
+    station_daily_step(d, kToday);
     CHECK(d.station.contracts.size() == 2);
-    station_daily_step(d.station, kTomorrow);
+    station_daily_step(d, kTomorrow);
     CHECK(d.station.contracts.empty() && d.station.deferred.empty());
   }
   // Station activation: status 4 on its date (== today) activates and is reported, stays registered; a later date or no date does not;
@@ -265,11 +265,11 @@ int main() {
     const uint16_t now = reg(d, 1, 4, kContractPlayer, kToday), later = reg(d, 2, 4, kContractPlayer, kTomorrow);
     const uint16_t undated = reg(d, 3, 4), ended = reg(d, 4, 7), past = reg(d, 5, 4, kContractPlayer, kYesterday);
     DealsReport r;
-    station_daily_step(d.station, kToday, &r);
+    station_daily_step(d, kToday, nullptr, nullptr, &r);
     CHECK(status_of(d, now) == 5 && status_of(d, past) == 5 && status_of(d, later) == 4 && status_of(d, undated) == 4 && !find_contract(d.station, ended));
     CHECK(r.apply_requests == (std::vector<uint16_t>{now, past}));
     DealsReport r2;
-    station_daily_step(d.station, kToday, &r2);
+    station_daily_step(d, kToday, nullptr, nullptr, &r2);
     CHECK(r2.apply_requests.empty());  // reported once
   }
   // Add-or-update.

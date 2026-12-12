@@ -8,7 +8,7 @@
 // fidelity: exact on probe 64 (one career, setting 0): with the same inputs, the remap's output and generator and the normalisation's
 // output equal the game's, byte for byte over the fields below (oracle_prod typed; FINDINGS 2026-11-25).
 //
-// Not stored, as nothing reads them: the club's confederation (+0x140 bits 27-29) and the +0x168 date. The remap's user-player branch (EditData +0x1819540) is not modelled:
+// Not stored, as nothing reads them: the club's confederation (+0x140 bits 27-29). The +0x168 date is handed to the setup pass (below). The remap's user-player branch (EditData +0x1819540) is not modelled:
 // at Master League creation that ref is the invalid ref (probe 64), and the loop skips records with the invalid ref first, so the
 // branch never runs.
 #pragma once
@@ -57,8 +57,11 @@ int contract_years(uint32_t contract, int age, const ContractSetup& s, pes::comp
 // The remap's first loop, over the players in record order (`files` parallel to w.players: the Player.bin contract end and the
 // stored wage). Sets every player's wage (the wage rule at the club in squad slot 0) and contract (year and month; the end day is
 // the month's last), and clears the loan of a player without a club or whose owner is invalid. Draws from `rng` as the game does.
+// `record_168` (optional) receives record +0x168 per player (lines 96-110 of 0x14156B980): 2020-07-01 when the slot-0 club's calendar
+// type is 0 or 3 and the setting is 0 or 3, else 2020-01-01. Its one reader known is the tracker setup pass (ml/user_entries.h), which
+// runs during the same creation, so the World does not hold it.
 void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTables& t, const ContractSetup& s,
-                     pes::competition::Xorshift128& rng);
+                     pes::competition::Xorshift128& rng, std::vector<uint32_t>* record_168 = nullptr);
 
 // MLSetup_NormalizeLoanEnds without the drop option (its flag is 0 at creation, probe 64): each valid loan's end moves onto the
 // loan-end windows and back a year at a time while it is after the contract end; an invalid loan is cleared.

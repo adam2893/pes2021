@@ -72,8 +72,9 @@ int contract_years(uint32_t contract, int age, const ContractSetup& s, pes::comp
 }
 
 void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTables& t, const ContractSetup& s,
-                     pes::competition::Xorshift128& rng) {
+                     pes::competition::Xorshift128& rng, std::vector<uint32_t>* record_168) {
   const bool late_dates = s.setting == 0 || s.setting == 3;
+  if (record_168) record_168->assign(w.players.size(), kDateInvalid);
   for (size_t i = 0; i < w.players.size(); ++i) {
     Player& p = w.players[i];
     const PlayerFile& f = files[i];
@@ -94,6 +95,7 @@ void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTab
     const int years = contract_years(date_from_yyyymmdd(f.contract_end), p.age, s, rng);
     const int calendar = calendar_type(w, t, first_league_regulation(w, p.team0));
     const bool summer = calendar == 0 || calendar == 3;
+    if (record_168) (*record_168)[i] = summer && late_dates ? make_date(2020, 7, 1) : make_date(2020, 1, 1);
     if (no_contract) {
       p.contract_year = p.contract_month = 0;
     } else if (summer) {

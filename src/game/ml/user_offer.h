@@ -74,8 +74,8 @@ int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t
 // The PlayerContract wage (0x140EEDD80): state nibble 6 -> the record's wage (+0x15C), else MLSetup_PlayerWage(player, buyer).
 int32_t offer_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer);
 
-// UserOffer_FeeCap (0x140EEBDC0) and UserOffer_TransferFee (0x140EEDDD0). nullopt when the cap needs the asking price of a user-squad
-// player (tracker entry object +0x10), which the World does not hold.
+// UserOffer_FeeCap (0x140EEBDC0) and UserOffer_TransferFee (0x140EEDDD0). A user-squad player not on loan: his live tracker entry's offer
+// value (A7 I2a-0), else the value branch; nullopt when the entries are unknown (a World loaded from a dump).
 std::optional<int32_t> offer_fee_cap(const World& w, const MlTables& t, uint32_t player, uint32_t team);
 std::optional<int32_t> offer_transfer_fee(const World& w, const MlTables& t, const scout::DayCalendar& cal, uint32_t player, uint32_t buyer,
                                           uint32_t seller, bool loan, bool short_loan, uint32_t today, std::vector<std::string>& issues);

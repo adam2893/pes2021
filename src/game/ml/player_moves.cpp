@@ -190,9 +190,14 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
     if (w.teams[size_t(club_of[idx])].handle == w.manager_club) training_remove(w, idx);
     for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
     roster_add(w, w.teams[owner], idx, rating);
-    p.loan_owner = w.teams[size_t(club_of[idx])].handle;
+    const uint32_t holder = w.teams[size_t(club_of[idx])].handle;
+    p.loan_owner = holder;
     p.loan_end = 0;
     p.f14a &= ~7u;  // probe 42: 395 of 402 returned players lose bits 0..2 (on loan, listed); deal movers lose their listing
+    // MLTransfer_Player_Move's 0x10C0015 for a move touching the user club (move record type 2, no contract): the held loan TeamContract
+    // leaves loaned_in / loaned_out (A7 I2a-0).
+    if (w.deals.entries_known && (holder == w.manager_club || w.teams[owner].handle == w.manager_club))
+      on_user_move(w.deals, w.manager_club, {2, idx, holder, w.teams[owner].handle});
     club_of[idx] = int32_t(owner);
     ++returned;
   }
@@ -239,6 +244,9 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   p.contract_month = 0;
   set_loan_flag(p, false);
   p.loan_end = 0;  // +0x16C = Date_Invalid
+  // The SdComponent 0x10C0015 handler's held-contract part (A7 I2a-0), move record type 5: the entry about the player is erased and its
+  // contract unregistered.
+  if (from != kNoTeamSlot && from == w.manager_club && w.deals.entries_known) on_user_move(w.deals, w.manager_club, {5, player, from, kNoTeamSlot});
 }
 
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue) {
@@ -256,6 +264,9 @@ void contract_expires(World& w, uint32_t player, size_t team, const pes::team::R
   p.contract_month = 0;
   set_loan_flag(p, false);
   p.loan_end = 0;  // +0x16C = Date_Invalid
+  // The same handler for move record type 4 (A7 I2a-0): the entry erased and its contract unregistered.
+  if (team < w.teams.size() && w.teams[team].handle == w.manager_club && w.deals.entries_known)
+    on_user_move(w.deals, w.manager_club, {4, player, w.teams[team].handle, kNoTeamSlot});
 }
 
 namespace {

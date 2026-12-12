@@ -8,6 +8,7 @@
 #include "scout/club_plan.h"
 #include "scout/squad_mix.h"
 #include "ml/calendar_fill.h"
+#include "ml/user_entries.h"
 #include "ml/start_type.h"
 #include "team/rating.h"
 #include "ml/career_formations.h"
@@ -232,7 +233,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   else c.issues.push_back("development tables incomplete: phase pass not run");
   // FUN_141321E30, the next step: every record's morale from its phase, team slot 0 and +0x14A bit 0 (ml::creation_morale)
   if (dev_tables.complete()) pes::ml::creation_morale(w);
-  pes::ml::remap_contracts(w, files, tables, cs, rng);
+  std::vector<uint32_t> record_168;  // record +0x168 per player, for the tracker setup pass below
+  pes::ml::remap_contracts(w, files, tables, cs, rng, &record_168);
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
   std::vector<bool> icon_phase(w.dev.size());  // the phase the pass left: 0x12 is the club-icon phase the meter reads
   for (size_t i = 0; i < w.dev.size(); ++i) icon_phase[i] = w.dev[i].phase == 0x12;
@@ -298,6 +300,11 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       w.players[i].stored_value = files[i].stored_value;
     }
   }
+  // MLSetup_TransferSteps_Run's second pass, the user club tracker's setup pass (0x140F0A230): the squad's entry contracts and the loan
+  // TeamContracts, registered at the station (A7 I2a-0, ml/user_entries.h). Placed after the record fields above (Player.bin's stored
+  // wage and value, which Finance_Player_OfferValue reads and the game holds from the load); the formation replay before them does not
+  // touch the station. Probe 98's station (ids 0..4, 8, 9) holds exactly the offer values this placement gives.
+  pes::ml::create_setup_entries(w, tables, record_168, &c.issues);
   // MLSetup_TransferSteps_Run's last pass, FUN_140F31E50 (its first three passes draw nothing): the club plans' listing bits
   // (FUN_140F32470), the squad mixes (FUN_140F31EF0), then the player search's layer lists, each shuffled (FUN_140F31E80); its four
   // batches draw nothing and write no EditData.

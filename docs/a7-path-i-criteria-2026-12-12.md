@@ -153,6 +153,60 @@ Acceptance: each writer cited with its address and confidence; tests: creation v
 renewal and join updates, save / load round trip, unknown-value reporting; probe 46's eleven hit records: record +0x24 equals the port's
 cap wherever the entry value is known (the dump-loaded fixture supplies it from the log, stated as such).
 
+### 7.1a I2a-0 reads, decisions and acceptance criteria (session 122; written before code)
+
+Reads (notes `t7/a7/notes.md` "Session 122"; Windows decompile, asm where stated; PS4 setup-pass twin 0x1285A20 read): handles are
+weak (count block {count, object, dead byte}; `ContractStation_Unregister` 0x140F58730 sets the dead byte through vtable +32
+0x140EDF920), so every tracker reference to a contract dies when the station unregisters it. The tracker's held-contract object has
+three vectors: +0x68 entries (PlayerContracts), +0x80 loaned-in TeamContracts, +0x98 loaned-out TeamContracts. Every contract they hold
+is registered at the station (the setup pass and the top-up register theirs with status 5 through 0x10C0004; the deal handlers take the
+deal's registered contracts). **Decision:** the port holds references (station id plus a registration serial, the weak handle's
+identity), never copies; the contract's own fields (offer value, end) stay the only authoritative state.
+
+Writers (all probable, decompile; confidences per FINDINGS "session 122"):
+1. Setup pass 0x140F0A230 (creation: MLSetup_TransferSteps_Run 0x140F68300 right after the loan returns; PS4 0x1285A20 identical
+   fields and order): the user squad in roster order, players without a live entry: on loan -> a loaned-in TeamContract {buyer = user
+   club, seller = record +0x160, player, loan date = +0x16C, status date = +0x168} (or the station's existing loan TC); else an entry
+   PlayerContract {buyer = user club, player, end = +0x138, wage = +0x15C, offer value = bit 30 ? Finance_Player_OfferValue(player, user
+   club) : 0, status date = +0x168}; then every record on loan whose slot-0 club is not the user club and +0x160 is: a loaned-out TC
+   {buyer = slot-0 club, seller = user club, player, loan date, status date} and an entry PC {buyer = user club, end = +0x138, or
+   Calendar_NextContractWindowEnd(+0x16C) when +0x138 is earlier than +0x16C (asm 0x140F0AD51..0x140F0AD9A), wage, offer value, status
+   date}. Each new contract registered with status 5 at once (synchronous post), in that order.
+2. Record +0x168 (MLSetup_RemapContracts 0x14156B980): 2020-07-01 when the slot-0 club's calendar type is 0 or 3 and the setup setting
+   is 0 or 3, else 2020-01-01. Not held by the World: the setup pass computes it from the same inputs (one shared helper with the remap).
+3. 0x10C0016 (`SdComponent_OnDealExecuted` 0x140EFAB50, TransferManager_ExecuteDeal with the user club buying, incl. renewals): the
+   first live entry with the deal PC's player -> status 7, replaced in place by the deal PC; none -> appended.
+4. 0x10C0015 (`SdComponent_OnUserMove` 0x140EFC120): leave: the move's PC live -> the entry with its player: status 7, erased; type 1
+   (loan out) -> the station's loan TC appended to loaned-out; type 2 (loan return) -> erased from loaned-in; types 0, 4, 5, 6 -> the
+   entry with the move's player erased and its contract unregistered. Join: the move's PC live -> appended, or replaces another handle
+   (old status 7); type 1 -> loan TC appended to loaned-in; type 2 -> erased from loaned-out.
+5. 0x10C0017 (`SdComponent_OnMessage17` 0x140EFB430, the buy-out): from the user: the entry with the player status 7 and erased,
+   loaned-out TCs of that player and buyer status 7 and erased; to the user: loaned-in TCs of that player and seller status 7 and erased,
+   then the move's PC appended.
+6. `ContractStation_DailyActivate` 0x140F566E0 apply step (replaces the port's shortcut): status 4 with date <= today -> 5 and apply;
+   status 5 -> apply; status 7 -> unregister. PC (0x140F56C20): kept while today < status date, or while the player's live entry has
+   today <= its end; else unregistered. TC (0x140F56F30): kept while today < status date; kept while a ResellOption is held (status byte
+   +2 set: only enabled options survive the prune) and today <= Calendar_NextContractWindowEnd(status date + 3 years); unregistered when
+   the loan date is invalid; kept while held by loaned-in / loaned-out and today <= the loan date; else unregistered. Unregistrations in
+   scan order after the scan.
+7. Not modelled (explicit): the top-up `UserClub_Tracker_CreateSquadEntries` 0x140F087B0 (session start; the port saves its own state),
+   AddSlot's 40-slot table (entry_state keeps only non-zero states), ContractOption_LoadFromSave, the job change (0x10C0018), kinds 2 / 3.
+
+Acceptance (tests `tests/game/user_entries_test.cpp` unless named; written before code):
+1. Creation on the probe 64 / gate fixture: one entry per user-squad player not on loan in roster order, loaned-in / loaned-out TCs and
+   their entry PCs as above, ids in post order from 0, status 5; offer value = OfferValue where bit 30 is set, else 0; status date per 2.
+2. Weak references: an unregistered contract's references are dead at once, also after its id is reused; readers skip them.
+3. Apply step: synthetic cases per branch (PC status date, entry end inclusive, no entry; TC resell window, invalid loan date, loan
+   lists, loan date inclusive; status 7), including 4 -> 5 on the activation day.
+4. Handlers: renewal execution replaces the entry (old status 7, unregistered the next day); a user purchase appends; a sale erases
+   (status 7); a release / expiry erases and unregisters; loan out / loan return / buy-out update the TC lists as in 4 and 5.
+5. `offer_fee_cap` for a squad player not on loan: the live entry's offer value; no live entry -> the value branch; entries unknown
+   (dump-loaded World) -> unsupported (nullopt), reported. The renewal creator uses the entry's value as read (max(OfferValue, value)
+   when the value > 0).
+6. Save / load round trip (save v25) including serials; deterministic resume.
+7. Gates: the created career now registers the entries, so `user_station` appears from day 1 and later station states differ. Every
+   difference is documented by component and attributed to 1-6; baseline approval is requested, nothing excluded from the hash.
+
 ### 7.2 I2a port (after I2a-0)
 
 1. `PendingEvent` holds the five clubs (+8..+24) and the value (+0x24) instead of club0 only (save version bump; club0 stays an accessor).

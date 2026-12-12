@@ -80,7 +80,7 @@ struct Day {  // the user block of run_day for one date, by hand (the wiring its
     if (day_has_event(w, date, kEventRenewals)) renewal_daily_first(w, t, date, rng, &rep, &issues, &st);
     tracker_daily_step(w.deals, date, day_has_event(w, date, kCalendarEventSlotsClosed), &rep);
     renewal_accept_day(w, date, &rep, &issues);
-    station_daily_step(w.deals.station, date, &rep);
+    station_daily_step(w.deals, date, nullptr, nullptr, &rep);
   }
 };
 
@@ -387,7 +387,7 @@ int main() {
     old[8] = uint8_t(kWorldSaveVersion - 1);
     bool refused = false;
     try { load_world(old); } catch (const std::runtime_error&) { refused = true; }
-    CHECK(refused && kWorldSaveVersion == 24);  // v24: World::player_events (integrated audit IA1, session 120)
+    CHECK(refused && kWorldSaveVersion == 25);  // v25: the tracker's held-contract references (A7 I2a-0, session 122)
   }
 
   std::printf(fails ? "user_renewal_unit_test: FAILED (%d)\n" : "user_renewal_unit_test: ok\n", fails);

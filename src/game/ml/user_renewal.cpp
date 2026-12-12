@@ -1,5 +1,7 @@
 // See user_renewal.h. Provenance: private-reference/t7/a7/notes.md (static reads, probes 51, 95, 96, 97), criteria doc 2026-12-08.
 #include "ml/user_renewal.h"
+
+#include "ml/user_offer.h"
 #include "ml/user_commands.h"
 
 #include <algorithm>
@@ -229,11 +231,19 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
   if (!user) return;
   std::optional<pes::scout::ClubPlan> plan;  // built when the first candidate needs a score
   int count_a = 0, count_b = 0;
-  const std::vector<uint32_t> roster = user->roster;  // the walk: guess, roster order stands for the tracker's in-force contract list
-  for (uint32_t idx : roster) {
+  // The walk: the tracker's live entries in order (+0x68), each with its contract's end (payload +8; 0x140F05E60, read session 122). With
+  // the entries unknown (a World loaded from a dump) the user squad in roster order with the record's end stands for it (guess).
+  std::vector<std::pair<uint32_t, uint32_t>> walk;  // {player, end}
+  if (w.deals.entries_known) {
+    for (ContractRef ref : w.deals.entries)
+      if (const Contract* e = live(w.deals.station, ref)) walk.push_back({uint32_t(e->subject), e->end});
+  } else {
+    for (uint32_t idx : user->roster)
+      if (idx < w.players.size()) walk.push_back({idx, contract_date(w.players[idx])});
+  }
+  for (const auto& [idx, end] : walk) {
     if (idx >= w.players.size() || idx >= w.dev.size()) continue;
     Player& p = w.players[idx];
-    const uint32_t end = contract_date(p);
     // Date_DaysBetween(end, today) < 365, unsigned: an end before today is excluded (criteria 1.1). guess: an end on today counts.
     if (!has_date(end) || date_before(end, today) || days_between(end, today) >= 365) continue;
     if (stats) ++stats->candidates;
@@ -268,6 +278,10 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
       // creator's option draws stay (they consume the generator); only the registered contract loses the options.
       c.options = {};
       c.buyer = w.manager_club;  // the creator's team: the user club (EditData_FindTeamByKind 3), Offer_Buyer's field
+      // Payload +0x10 (0x140EFFCD0 lines 197-218): when the player's entry holds an offer value above 0, the larger of it and
+      // Finance_Player_OfferValue(player, user club); else the constructor's 0. Entries unknown: 0 (reported by offer_fee_cap's readers).
+      if (const Contract* e = w.deals.entries_known ? find_entry(w.deals, idx) : nullptr; e && e->offer_value > 0)
+        c.offer_value = std::max(offer_value(w, t, idx, user->handle), e->offer_value);
       // The player's answer on an event-6 day (criteria 1.6): status 3, no draw. Registered with that status.
       const uint16_t id = register_contract(w.deals.station, std::move(c), 3);
       if (id == kNoContract) {
@@ -321,8 +335,11 @@ void renewal_accept_day(World& w, uint32_t today, DealsReport* r, std::vector<st
       for (Contract& e : w.deals.station.contracts) if (e.id == id) c = &e;
       if (!c || c->kind != kContractPlayer || c->subject >= w.players.size()) continue;
       const uint32_t player = uint32_t(c->subject);
-      // The player must have a tracker entry: a member of the user squad (guess: the entry set equals the squad).
-      if (!user || std::find(user->roster.begin(), user->roster.end(), player) == user->roster.end()) continue;
+      // The player must have a tracker entry. Entries known (A7 I2a-0): the live entry; else a member of the user squad (guess: the entry
+      // set equals the squad).
+      if (w.deals.entries_known ? !find_entry(w.deals, player)
+                                : (!user || std::find(user->roster.begin(), user->roster.end(), player) == user->roster.end()))
+        continue;
       // UserClub_AnswerNegotiation(id, 2): status 3 unless 4. SdComponent_PostDeal_B(2, slot, invalid): status 4, entry state 0.
       // guess: the activation date is today (PostDeal_B moves it a day on when sub_141571A90(today) == 0 and to the next window start
       // when the window is closed; neither read, and the acceptance day is a window-end day, so the window is open).
@@ -332,17 +349,18 @@ void renewal_accept_day(World& w, uint32_t today, DealsReport* r, std::vector<st
       c->status = 4;
       c->status_date = today;
       w.deals.entry_state.erase(player);
-      // TransferManager_ExecuteDeal, the same day (probe 97): record end, wage, and +0x144 bit 30 = (offer value > 0). Not written: the
-      // creator 0x140EFFCD0 sets the value only when the player's tracker entry contract has one (then max(Finance_Player_OfferValue,
-      // that value)), and the entry contracts are not held (UserClub_Tracker_CreateSquadEntries: bit 30 ? OfferValue : 0; the join
-      // path is not read). The bit keeps its value: the same as the game's whenever the entry value followed bit 30 (session 108).
+      // TransferManager_ExecuteDeal, the same day (probe 97): record end, wage, and +0x144 bit 30 = (offer value > 0), then message
+      // 0x10C0016: the renewal PlayerContract becomes the player's entry, the old one status 7 (A7 I2a-0). Entries unknown (a World loaded
+      // from a dump): the creator could not take the entry's value, so the bit keeps its value (session 108) and no entry is replaced.
       Player& p = w.players[player];
+      if (w.deals.entries_known) set_offer_value_flag(p, c->offer_value);
       p.wage = c->wage;
       p.contract_year = date_year(c->end);
       p.contract_month = date_month(c->end);
       if (date_day(c->end) != month_length(date_month(c->end)) && issues)
         issues->push_back("renewal end date is not a month's last day: the World keeps year and month only");
       if (r) r->renewals_accepted.push_back({player, c->end, c->wage});
+      if (w.deals.entries_known) on_deal_executed(w.deals, id);
     }
   }
 }

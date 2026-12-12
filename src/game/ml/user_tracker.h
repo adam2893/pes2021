@@ -80,6 +80,17 @@ struct Contract {
   };
   std::optional<Resell> resell;
   std::optional<BuyOut> buyout;
+  // Port identity of one registration (A7 I2a-0, session 122): the game's references are weak handles whose count block dies when
+  // ContractStation_Unregister (0x140F58730) sets its dead byte (vtable +32, 0x140EDF920). A reused station id is a new registration, so
+  // a reference holds {id, serial}. 0 = never registered.
+  uint32_t serial = 0;
+};
+
+// A weak reference to a registered contract (ModeHandle with ModeHandle_IsAlive 0x140EDF7C0): dead once the contract is unregistered.
+struct ContractRef {
+  uint16_t id = kNoContract;
+  uint32_t serial = 0;
+  bool operator==(const ContractRef&) const = default;
 };
 
 // The tracker's five-entry offer table (tracker data +0x330, 5 x 16 bytes; session 107): {+0 player ref, +8 fee cap, +0xC scouted flag}.
@@ -104,7 +115,8 @@ struct ContractStation {
   std::vector<uint16_t> free_ids;
   uint16_t max_id = kNoContract;   // highest id handed out; kNoContract: none yet, the first id is 0 (0x140F580E8, probable; probe 98 fits)
   std::vector<Deferred> deferred;
-  bool empty() const { return contracts.empty() && free_ids.empty() && max_id == kNoContract && deferred.empty(); }
+  uint32_t next_serial = 0;  // the last Contract::serial handed out (port identity, see ContractRef)
+  bool empty() const { return contracts.empty() && free_ids.empty() && max_id == kNoContract && deferred.empty() && next_serial == 0; }
 };
 
 // One round of a negotiation. Round kind is carried, not interpreted.
@@ -143,13 +155,20 @@ struct UserDeals {
   // for its date, by the last round's contract kind (0 PlayerContract, 1 TeamContract, 2 / 3 unused here), in queue order.
   std::array<std::vector<Negotiation>, 4> agent_lists;
   UnsupportedBoundary first_unsupported;
+  // A7 I2a-0 (session 122; docs/a7-path-i-criteria-2026-12-12.md 7.1a): the tracker's held-contract object (tracker +0x428): +0x68 the
+  // entries (PlayerContracts, UserClub_Tracker_FindEntry's), +0x80 the loaned-in and +0x98 the loaned-out TeamContracts. Weak references
+  // to registered contracts, in vector order; a dead one is skipped by every reader (the game erases it lazily in place, which keeps the
+  // order of the live ones). `entries_known`: the setup pass (ml/user_entries.h) built them; false for a World loaded from a dump, whose
+  // entries are unknown (readers report an unsupported boundary).
+  std::vector<ContractRef> entries, loaned_in, loaned_out;
+  bool entries_known = false;
   bool offers_empty() const {
     return std::all_of(offers.begin(), offers.end(), [](const OfferEntry& e) { return e.empty() && e.cap == 0 && e.scouted == 0; });
   }
   bool empty() const {
     return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty() && queued_b.empty() &&
            offers_empty() && std::all_of(agent_lists.begin(), agent_lists.end(), [](const auto& l) { return l.empty(); }) &&
-           !first_unsupported.set();
+           !first_unsupported.set() && entries.empty() && loaned_in.empty() && loaned_out.empty() && !entries_known;
   }
 };
 
@@ -187,9 +206,11 @@ bool unregister_contract(ContractStation& s, uint16_t id, DealsReport* r = nullp
 // `today` or invalid, else on `date` (World::deals.station.deferred).
 void on_slot_closed(ContractStation& s, const Negotiation& n, uint32_t date, uint32_t today, DealsReport* r = nullptr);
 
-// sub_140F592C0 (station, player ref, buyer, seller) as PostDeal_B and ContractExpiry_PostMove use it: the first registered TeamContract
-// with a loan date for that player, buyer and seller (probable; its status filter is not read: any status), nullptr when none.
-Contract* find_loan_contract(ContractStation& s, uint32_t player, uint32_t buyer, uint32_t seller);
+// sub_140F592C0 (station, player ref, buyer, seller, status) = ContractList_FindLoanTeamContract 0x140F4C130: the first registered
+// TeamContract in station order with a valid loan date, that player, buyer and seller, and status `status` (0: any; asm session 122: the
+// setup pass passes 0, the 0x10C0015 handler 4, then 5; PostDeal_B's and ContractExpiry_PostMove's argument is not read: any status).
+Contract* find_loan_contract(ContractStation& s, uint32_t player, uint32_t buyer, uint32_t seller, uint8_t status = 0);
+const Contract* find_loan_contract(const ContractStation& s, uint32_t player, uint32_t buyer, uint32_t seller, uint8_t status = 0);
 // The player of a contract (PlayerContract: subject; TeamContract: player); 0x140EE3840 reads payload +0 / +4.
 inline uint32_t contract_player(const Contract& c) { return c.kind == kContractPlayer ? uint32_t(c.subject) : c.player; }
 // A slot's subject player (0x140EE39F0): the first negotiation, in order, whose identity contract names a player. shortcut: the game first
@@ -211,9 +232,40 @@ void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport*
 // ContractStation_DailyActivate (0x140F566E0) with the deferred unregistrations: the station block, after the day's deal execution.
 // run_day calls this once per calendar date (the stop date and every date the step passes), so a recorded date is processed on that
 // date. shortcut: the processing site of the game's deferred map is not read; "not before" only matters if a date were ever skipped.
-// shortcut: the apply step is not ported, so an activated contract
-// (status 4 -> 5) stays registered and is reported in DealsReport::apply_requests; upgrade with S1e / T7.
-void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r = nullptr);
+// The scan (station order): status 4 with a date on or before today -> 5 (reported in apply_requests) and the apply step; status 5 ->
+// the apply step; status 7 -> unregistered. Apply (A7 I2a-0, criteria 7.1a item 6): a PlayerContract (0x140F56C20) stays while today is
+// before its status date, or while the player's live entry has today on or before its end; a TeamContract (0x140F56F30) stays while today
+// is before its status date, while a ResellOption is held and today is on or before NextContractWindowEnd(status date + 3 years), or, with
+// a valid loan date, while it is held in loaned_in / loaned_out and today is on or before the loan date; otherwise unregistered (after the
+// scan, in scan order). `window_end` is Calendar_NextContractWindowEnd; when it has no answer the contract is kept and the first
+// unsupported boundary is recorded (fail closed: nothing is unregistered on an unknown date). With the entries unknown (a World loaded
+// from a dump) the apply step is not decidable and is skipped: the contract stays registered (the behaviour before session 122).
+using WindowEndFn = std::optional<uint32_t> (*)(const void* ctx, uint32_t date);
+void station_daily_step(UserDeals& d, uint32_t today, WindowEndFn window_end = nullptr, const void* ctx = nullptr, DealsReport* r = nullptr);
+
+// Weak references (ContractRef). `live` answers nullptr for a dead reference (unregistered, or its id since reused).
+ContractRef reference(const Contract& c);
+const Contract* live(const ContractStation& s, ContractRef ref);
+Contract* live(ContractStation& s, ContractRef ref);
+// UserClub_Tracker_FindEntry (0x140F01FE0): the first live entry whose PlayerContract is about `player` (payload +0 = the player).
+const Contract* find_entry(const UserDeals& d, uint32_t player);
+
+// The user club's move handlers for the tracker's held contracts (criteria 7.1a items 3-5). Move record types: 0 a transfer (Mode0 kind
+// 0), 1 a loan (kind 1), 2 a loan return, 3 the buy-out (ExecuteDeal_B), 4 a contract expiry, 5 a departure, 6 (not produced by the
+// port). `pc` is the move record's PlayerContract (+0x20; kNoContract: none).
+struct UserMoveRecord {
+  uint8_t type = 0;
+  uint32_t player = 0xFFFFFFFFu;
+  uint32_t from = 0xFFFFFFFFu, to = 0xFFFFFFFFu;  // team handles
+  uint16_t pc = kNoContract;
+};
+// SdComponent_OnDealExecuted (0x140EFAB50, message 0x10C0016 from TransferManager_ExecuteDeal with the user club buying): the first live
+// entry about the deal PlayerContract's player gets status 7 and is replaced in place by it; none -> it is appended.
+void on_deal_executed(UserDeals& d, uint16_t pc);
+// SdComponent_OnUserMove (0x140EFC120, message 0x10C0015), the held-contract part only (the handler's other steps are elsewhere).
+void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, DealsReport* r = nullptr);
+// SdComponent_OnMessage17 (0x140EFB430, message 0x10C0017: a buy-out move of the user club).
+void on_buyout_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m);
 
 enum class AddResult { Replaced, Appended, Joined, NoSubject, NoSlot, Unsupported };
 // UserClubTracker_AddNegotiation (0x140F093E0): a negotiation with the same subject anywhere (the given list first, then the others) is

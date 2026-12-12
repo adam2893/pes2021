@@ -37,7 +37,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 10912, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11000, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -286,6 +286,17 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     if (!W.deals.offers_empty()) {
       Writer& w = comp("user_offers");
       for (const auto& e : W.deals.offers) { w.i(int64_t(e.ref)); w.i(e.cap); w.i(e.scouted); }
+    }
+    // A7 I2a-0: the tracker's held-contract references (entries, loaned-in, loaned-out) and the registration serials they name. Present
+    // once the entries are known (a created career), so runs on a World loaded from a dump keep their component lists.
+    if (W.deals.entries_known || !W.deals.entries.empty() || !W.deals.loaned_in.empty() || !W.deals.loaned_out.empty()) {
+      Writer& w = comp("user_entries");
+      w.i(W.deals.entries_known); w.i(W.deals.station.next_serial);
+      for (const auto& c : W.deals.station.contracts) { w.i(c.id); w.i(c.serial); }
+      for (const auto* v : {&W.deals.entries, &W.deals.loaned_in, &W.deals.loaned_out}) {
+        w.i(int64_t(v->size()));
+        for (const auto& r : *v) { w.i(r.id); w.i(r.serial); }
+      }
     }
   }
   // A7 path U2a: the CPU agent's negotiation lists and the first unsupported boundary, present only once set (idle hashes unchanged).

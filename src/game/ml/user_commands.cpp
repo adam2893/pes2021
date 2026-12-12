@@ -140,6 +140,10 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
   for (auto& e : w.finance.pending)
     if (e.ref == moved) e = World::Finance::Pending{};
   if (r) r->station_messages.push_back({kMsgUserMove, m.player});
+  // The SdComponent 0x10C0015 handler's held-contract part (A7 I2a-0): the move record carries the deal's PlayerContract (+0x20; a loan
+  // record none); type 0 (Mode0 kind 0) or 1 (a loan).
+  if (w.deals.entries_known && (m.from == w.manager_club || m.to == w.manager_club))
+    on_user_move(w.deals, w.manager_club, {uint8_t(m.loan ? 1 : 0), m.player, m.from, m.to, pc ? pc->id : kNoContract}, r);
   if (m.to == w.manager_club) {
     // The SdComponent 0x10C0015 handler runs inside Mode0 (probe 99c: dispatched synchronously from ExecuteDeal_Mode0). Its FUN_140EF3DC0
     // calls MLUser_Player_InitTraining for the joiner: probe 99c, Bernat, 23 Below draws, all through 0x140EF3E3D -> 0x1415305F0 and
@@ -193,7 +197,9 @@ void execute_deal_b(World& w, const std::vector<uint16_t>& ids, DealsReport* r, 
   execute_buyout(w, BuyoutMove{tc->player, pc->end, pc->wage, pc->offer_value});
   if (tc->buyer == w.manager_club || tc->subject == w.manager_club) {
     if (r) r->station_messages.push_back({kMsgUserBuyout, tc->player});
-    issues.push_back("buy-out move (0x10C0017, TransferManager_PostMessage17): its listeners are not ported");
+    // SdComponent_OnMessage17 (A7 I2a-0): the held contracts (the kind-3 record: from the seller to the buyer, the buy-out PlayerContract).
+    if (w.deals.entries_known) on_buyout_move(w.deals, w.manager_club, {3, tc->player, uint32_t(tc->subject), tc->buyer, pc->id});
+    issues.push_back("buy-out move (0x10C0017, TransferManager_PostMessage17): its other listeners are not ported");
   }
 }
 

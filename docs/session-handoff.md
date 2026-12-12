@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9; sessions 109-110, 2026-12-11: U2 plan, status 3 corrected, club and player acceptance chances read, 12 PS4 twins, cross-platform policy made mandatory, CLAUDE.md tracked again, no code change, master 35861e4). session 111, 2026-12-11: U2a reads, criteria and implementation on branch a7-path-u2a (885f9b7; gated, not merged), no code on master (9bf69ac)); session 112, 2026-12-11: U2a merge corrections, gates all SAME, merged without promotion (master 08abc37); session 113, 2026-12-11: U2c read and implemented (first-round counter-offer), gates all SAME, merged without promotion. session 114, 2026-12-11: U2d read and implemented (accepting a counter, the user's later rounds, previous-contract terms), gates all SAME, merged without promotion (master bc66250); session 115, 2026-12-12: gate-runner fix, probe 101 (re-offer, accept, cancel observed; option-presence discrepancy), test on branch s115-probe101, no production change. This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9; sessions 109-110, 2026-12-11: U2 plan, status 3 corrected, club and player acceptance chances read, 12 PS4 twins, cross-platform policy made mandatory, CLAUDE.md tracked again, no code change, master 35861e4). session 111, 2026-12-11: U2a reads, criteria and implementation on branch a7-path-u2a (885f9b7; gated, not merged), no code on master (9bf69ac)); session 112, 2026-12-11: U2a merge corrections, gates all SAME, merged without promotion (master 08abc37); session 113, 2026-12-11: U2c read and implemented (first-round counter-offer), gates all SAME, merged without promotion. session 114, 2026-12-11: U2d read and implemented (accepting a counter, the user's later rounds, previous-contract terms), gates all SAME, merged without promotion (master bc66250); session 115, 2026-12-12: gate-runner fix, probe 101 (re-offer, accept, cancel observed; option-presence discrepancy), test on branch s115-probe101, no production change; session 116, 2026-12-12: U2e read and implemented (submit option prune, the counter's bonus option, fixed options), gates all SAME, merged without promotion (master 2120c57). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 116)": U2e (option presence, probe 101), then path L, criteria first, from the briefs there.
+the active work is section 1 "NEXT (session 117)": path L (the user club's loans), then path I, criteria first, from the briefs there.
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -34,7 +34,32 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 116): U2e, option presence (probe 101 discrepancy), then path L, then path I.** Start from master (bc66250 + handoff
+- **NEXT (session 117): path L (the user club's loans), then path I.** Start from master 2120c57 (U2e merged). Criteria doc first, on a
+  new branch. Baseline C27d / c27doff; T7 off; save v22. Starting points: the "Path L" bullet below, plus session 116's loan reading:
+  the offer builder's BuyOutOption is created with status byte +2 = 0, so SubmitDraft's prune (0x140F07DB0) removes it unless the UI
+  enables it, and erases its held PlayerContract from the draft (candidate explanation of probe 100's one id per loan; static). Read
+  where the loan screen sets byte +2 (UI near 0x140B9E680, the draft editor), then drop the U2e shortcut in `prune_draft_options`
+  (BuyOutOption kept). Probe 100's loan TCs: check their option vectors if a dump with heap contracts exists, else a short probe.
+  Directives: section 6 (end of session 115: path L and path I without routine approval).
+
+- **Session 116 (2026-12-12): U2e read and implemented (Track B reads, Track C code; merged without promotion).** Branch `a7-path-u2e`
+  d926660 merged into master at 2120c57. Reads: both submits run UserClubTracker_PruneDraftOptions 0x140F07DB0 (PS4 0x1273F70) on the
+  draft before registration: a never-registered option is removed when its status byte +2 is 0 (set only by the UI or copied), a bonus
+  value is 0, a ResellOption's byte +0xC is 0, a BuyOutOption's value is 0 (its held contract erased too), or kind 4; capacity kept
+  (probe 101). The counter's wage draw 0x140F31280 (PS4 0x121C440 read, identical; constants from PS4, Windows .rdata encrypted on
+  disk) adds the lowest-chance bonus option (value max(5, trunc(wage x 0.002 / 0.003 / 0.004 / 0.004)), payload byte +12 = fixed) when
+  absent and draws (lo, hi); present -> (lo2, hi2). Port: `prune_draft_options` (user_offer, both submits; BuyOutOption kept:
+  shortcut), `Contract::option_fixed` (save v22, state component `user_option_fixed` only when set), `build_counter` bonus add via the
+  shared `renewal_option_chance` (extracted from `create_renewal`), `option_term` fixed refusal. Transfer offers' club chance lost the
+  resell term (the game prunes the default ResellOption). Static discrepancy candidate kept unported: renewal options would all be
+  pruned in the game (would change C27d idle state; needs a capture and approval). Directive items 5-7 documented only; "End
+  negotiations" command deferred (CloseSlot side effects unread). Test `user_answer` U2e block; ResellOption expectations updated in
+  `user_offer` and the U2d re-offer test. Criteria `docs/a7-path-u2e-criteria-2026-12-12.md`; seeds a7s116 (+ PS4 rows, ports a7u2e);
+  rebuild_names 1,720 cited / 0 gaps. Gates s116u2e / s116u2eoff: all SAME, ctest 142 / 142, 0 skipped. Public progress updated.
+  **Cross-platform coverage (session 116):** Windows first (submits, prune, option helpers clear); PS4 0x121C440 read in full (needed
+  for the constants), 0x1273F70 mapped from 0x1277620's call order (structure checked); chance twins by call position. No difference.
+
+- **(Done in session 116) NEXT (session 116): U2e, option presence (probe 101 discrepancy), then path L, then path I.** Start from master (bc66250 + handoff
   commits); branch `s115-probe101` (043d182: probe 101 re-offer replay test only, not merged, no gate run) can be merged with U2e or
   first. Criteria doc first, on a new branch. Evidence (notes "Session 115"): the game's submitted contracts hold only the options the
   user gave a value (first-offer PC: option vector capacity 4, size 0; TC: capacity 1, size 0, no ResellOption; re-offer PC: one
@@ -498,11 +523,11 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 115 on; updated 2026-12-11 at the end of session 114).** A7 user lifecycle, approved roadmap:
+**Current order (session 117 on; updated 2026-12-12 at the end of session 116).** A7 user lifecycle, approved roadmap:
 1. Path L (loans), then path I (offers for the user's players; the eight seller-is-user functions deferred from U2a). Section 1
    "NEXT (session 115)". Path U (U1, U2a, U2c, U2d) done in sessions 107-114.
-2. U2e, option presence (probe 101, session 115; section 1 "NEXT (session 116)"), before path L unless the user reorders. Probe 101
-   settled the re-offer, accept and cancel paths at runtime; the UI's term-edit layer stays unread.
+2. U2e done (session 116, merged 2120c57). Path L is next (section 1 "NEXT (session 117)"). Open from U2e: the "End negotiations"
+   command (CloseSlot side effects), the renewal-option prune candidate (capture + approval), the UI term-edit layer (unread).
 3. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
 4. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
 Item 0 below is history (sessions 96-108), kept for its decisions and reasoning; its "IN PROGRESS" item 4 is the A7 track now
@@ -738,15 +763,17 @@ continued by the order above.
   departures and free-pool counts); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
   IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
   47 switch only; placement draws are the game's rule, not verified generator state.
+- U2e (merged 2026-12-12, session 116; behavioural, static, probable; probe 101 agrees for one run): the option prune ported for user
+  drafts only (bonus value 0, default ResellOption); BuyOutOption kept (UI flag unread: shortcut, path L); renewal options not pruned
+  (static discrepancy candidate, shortcut comment in user_renewal.cpp); the UI flag (status byte +2) is implied by a user-given value;
+  the counter's bonus add is static (no capture of a player counter with the add branch); payload copy of options taken as full.
 - U2d (merged 2026-12-11, session 114; behavioural, static, probable; no capture of a reply or second round): the user's term edits are
-  command input (UI edit layer unread; a fee edit writes fee_first and fee: guess); Contract_OptionIsFixed's byte is not held (0 for
-  every port producer: shortcut); a re-offer while a round waits for the CPU, exchange players and a loan without a BuyOutOption in its
+  command input (UI edit layer unread; a fee edit writes fee_first and fee: guess); Contract_OptionIsFixed's byte held since U2e; a re-offer while a round waits for the CPU, exchange players and a loan without a BuyOutOption in its
   rounds fail closed. Probe 101 (session 115): re-offer and accept paths observed (outcome compatible, re-offer draws exact on the
   port's world); "End negotiations" = UserClubTracker_CloseSlot from the UI (not ported as a command); options: see U2e (the port's
   drafts hold value-0 options the game drops). No second counter captured.
 - U2c (merged 2026-12-11, session 113; behavioural, static, probable; draws not captured, probe 100 outcome compatibility only):
-  answered by the user since U2d. Not ported: the player counter's bonus-kind choice (shortcut: every port PlayerContract holds all
-  four options), answer kind 2 (unread score; unreachable from path U). ContractStation_Step's kind-2-round side effects are unread;
+  answered by the user since U2d. The player counter's bonus-kind choice ported in U2e. Not ported: answer kind 2 (unread score; unreachable from path U). ContractStation_Step's kind-2-round side effects are unread;
   the payload copy is taken as full (probable).
 - U2a (merged 2026-12-11, session 112; behavioural, static, probable; no runtime replay of the draws): counter-offers are generated
   since U2c (session 113), later rounds answered since U2d (session 114);
@@ -790,7 +817,7 @@ continued by the order above.
 - In-process career load vs load after restart: only the restart case is modelled; both need verification.
 - Idle-user audit invariants (roster below 11/18, owner field) must be resolved; unsupported D2b gates assessed.
 - A7 full user lifecycle (T7 criterion A7): loans (path L) and offers for the user's players (path I); purchases with counters and
-  later rounds are ported (U2a-U2d, static only). Until L / I, loan acceptance and seller-is-user negotiations fail closed.
+  later rounds are ported (U2a-U2e, static only; U2e option presence agrees with probe 101). Until L / I, loan acceptance and seller-is-user negotiations fail closed.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.
@@ -800,6 +827,7 @@ continued by the order above.
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
+- Save v22 (U2e, master 2120c57, session 116): Contract::option_fixed; state component `user_option_fixed` only once set. v21 refused.
 - Save v21 (U2a, on master since 08abc37, session 112; no baseline promotion; U2c in session 113 and U2d in session 114 added no state): UserDeals::agent_lists and first_unsupported; state component
   `user_agent_lists` (hashed only once set). v20 (U1, C27d): offer table and contract terms. Older versions are refused (strict check).
 - Save v17 (C27, on master since a2ddbf5, confirmed at promotion): renewal state (tracker entry states, contract end / wage /
@@ -813,6 +841,8 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-12 (session 116): no new user decision. U2e done under the end-of-session-115 directives (merged without promotion, all
+  gates SAME); path L next under the same directives.
 - 2026-12-12 (end of session 115, user relaying GPT, approved with my caveats): **U2e before path L.** Do not assume the four-bonus
   invariant; reassess branches deferred on it. (1) Find where value-0 options are removed (draft editor vs submit vs registration; if
   the static read stalls, a short probe with a write watch on the option vector end while the user adds / removes a bonus). (2) Option
@@ -883,6 +913,12 @@ continued by the order above.
 
 ## 7. VM, repo, worktrees
 
+- Session 116: branch `a7-path-u2e` (d926660, pushed, kept on the remote; contains the merged `s115-probe101` test) merged into master
+  at 2120c57 (origin/master unchanged since e99d02a; merge tree identical to the gated branch tree), pushed by hand and verified with
+  ls-remote (the hook push did not land). Main tree on master, clean apart from untracked third-party folders. No VM work. IDA reads on
+  the scratch copies (caches `t7/a7/ida/s116`); helper `private-reference/t7/a7/vt_read.py` (file vtables are encrypted: useless for
+  .rdata). Private backup pushed to Gitea (8012c67, includes session 115 and 116 material).
+
 - Session 115: branch `s115-probe101` (043d182, pushed) holds only the probe 101 test block (clean apart from
   untracked third-party folders); main tree back on master (handoff commits on master). VM: probe 101 done, live saves restored to save-backup-pre-probe101 (MD5),
   probe-state saves in save-backup-post-probe101; task pesprobe101a deleted; a windowless PES2021 process may remain. private-reference
@@ -929,7 +965,12 @@ continued by the order above.
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 114 on master)
+## 8. Last clean verification (session 116 on master)
+
+- 2026-12-12 session 116: pre-merge gates s116u2e / s116u2eoff on branch a7-path-u2e d926660 vs c27d / c27doff
+  (`private-reference/remediation/gates_s116u2e{,off}.out`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME;
+  ctest 142/142, 0 skipped. Master 2120c57's tree is identical to d926660 (no post-merge rerun). check_names 1,720 cited / 0 gaps.
+  Focused: `user_answer` ok (0 failures) with PES_DATA / PES_PRIVATE set.
 
 - 2026-12-12 session 115 (no audit / gate comparison run; no production code change): full ctest on branch s115-probe101 043d182
   (build-opt, `logs/ctest_s115.txt`): ctest 142/142, 0 skipped; focused `user_answer` ok (0 failures) with PES_DATA / PES_PRIVATE set; check_names 1,710 cited / 0 gaps on master (gates.sh pre-ctest block run alone).

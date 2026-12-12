@@ -267,3 +267,61 @@ Open questions (user decision before code):
    draws) - read before code.
 3. (Resolved, session 122) sub_140F665A0 deletes the per-step PlayerEvent_Manager (sub_140F62540 its destructor, 0xE0 bytes): no
    persistent effect; the port's per-step PickManagerLists already end with the step.
+
+### 8.1 I2b decisions, reads and acceptance criteria (session 123; written before code)
+
+User decision 2026-12-13: one shared agent deal queue and one flush, used by the player-event generator and (when enabled) the CPU
+agents' day (T7); I2b may run without T7 through an explicit opt-in configuration; no second offer-delivery implementation; no double
+flush when both run; T7 stays off by default and unpromoted. Independent scheduling assumptions are provisional and named below.
+
+Reads (notes "Session 123"; Windows decompile; FINDINGS 2026-12-13 session 123):
+- ComAgent_DailyClubPass 0x140F2EAF0 (the last component of block 3): FlushDeals when the queue is non-empty; on window status 2 also
+  SearchPassClubs and a second flush. Block 3 order: SendDueNegotiations, PostsSingleDeal_B, **PlayerEvent_DailyStep_ML**, K10,
+  **ComAgent_DailyWork** (club pass, layer passes: they queue too), sub_140F95930, **DailyClubPass**.
+- ComAgent_FlushDeals 0x140F30BF0: every entry in queue order is posted (round {kind 1, today, deadline}, agent +0xAE8 = entry +0x18),
+  then the queue is cleared; nothing happens (queue kept) while the PlayerSearch sale object is dead. The clear is the game's own
+  guarantee that an entry is posted once.
+- Generator (0x140F2F350 lines 157-322): two entries for a transfer (TC then PC), one for a loan; the record's `matured` = 1 only after
+  both checks pass and both are queued; either refusal drops the record. RollHelper 0x140F62A00 already drops a record the tracker holds
+  (lists 0 / 1) before its draw, so the generator's second hold test after a hit cannot fire (same calls, no state change between).
+- Draws on the path: RollHelper's Below(10000); the valuation's Below(10000) when its gate holds (I2a `event_valuation`); OnMatured's
+  Below(100) for a loan type (at most one); ComAgent_ContractLength's Below for a transfer's PC (`contract_offer_end`). Offer_Check (user
+  branch) draws nothing. Order: OnMatured, valuation, flag, TC (fee: the value, else Transfer_OfferFee with check 1 and loan = date
+  valid), Offer_Check(TC), then for a transfer BuildContractOffer (ContractLength draws) and Offer_Check(PC).
+
+Port changes:
+1. `ml::PassDeal` (moved from `scout`, alias kept) and `World::agents.deal_queue` (persistent; save v27; hashed only when non-empty):
+   the agent queue in order, one PassDeal per deal (the game's two entries of a transfer are posted back to back by the flush, and the
+   port's post of one deal posts its TC then its PC: same order).
+2. `ml/agent_queue.{h,cpp}`: `flush_agent_deals(World&, const MlTables&, uint32_t today, DealsReport*, issues)` = ComAgent_FlushDeals:
+   walks the queue in order; a deal whose seller is the manager's club goes to `post_incoming_offer` (I1); a run of consecutive CPU
+   deals goes to `scout::flush_deals` (T7's existing execution, unchanged); then the queue is cleared. The sale object is taken as alive
+   (no port state models its death; stated).
+3. T7 (`scout::run_agents_day`): its planned deals are pushed onto `World::agents.deal_queue` after whatever the player event queued that
+   day, and the day ends with `flush_agent_deals` (one flush, the game's order). Behaviour for CPU-only queues unchanged.
+4. Generator: `PlayerEventHooks::on_matured(PendingEvent&) -> {Flag, Drop}` called on a maturity hit (after the draw and the validity
+   test); without it the record is flagged as before. `MlOptions::player_event_offers` (default false; requires `player_event_step`)
+   sets it: OnMatured (`event_offer_date`), the valuation, the flag (row byte +0x20), the fee, Offer_Check's user branch (one shared
+   function with `user_answer.cpp` step a), BuildContractOffer for a transfer, then either drop or queue + Flag.
+5. Independent scheduler (provisional): with `player_event_offers` on, `run_day` flushes the queue right after the player-event block
+   (DailyClubPass's place in block 3, before TransferManager_RunDueDeals) unless T7 is on and the date is a T7 agents day
+   (`scout::transfer_window_date`), in which case `run_agents_day` flushes after DailyWork's plans. Provisional: the port runs T7's day
+   after `run_day` for the same date, so on those days the station block (blocks 5 / 6) runs before the flush (the game: after).
+6. Integrated audit `PES_AUDIT_OFFERS=1` (with the integrated / fresh policies): turns `player_event_offers` on. Gates unaffected.
+
+Acceptance (tests in `tests/game/user_incoming_test.cpp` and `player_event_test.cpp` unless named):
+- I2b-1 (queue/flush, unit): two queued deals (user seller, CPU seller) flush in order: the first posted to list 1 (I1 effects), the second
+  executed; the queue is empty after; a second flush the same day changes nothing (no double post); the World hash after a second flush
+  equals the hash after the first.
+- I2b-2 (T7 sharing): `run_agents_day` on a window day with an entry already queued by the generator posts it before executing the day's
+  CPU deals, and `run_day` does not flush that day (T7 on); with T7 off `run_day` flushes it. Either way it is posted once.
+- I2b-3 (generator, unit on a constructed World): a maturity hit with a transfer type queues one PassDeal {buyer club0, seller user club,
+  fee = valuation or Transfer_OfferFee, PC end from ContractLength, wage, offer value} and flags the record; a loan type queues a loan
+  with OnMatured's date and no PC; an unsignable player drops the record; the draw bounds in order equal the reads above (rng.trace).
+- I2b-4 (persistence): a World saved with a non-empty queue (between generator and flush is not reachable in `run_day`; the test saves
+  one built directly) round-trips (save v27; v26 refused).
+- I2b-5 (gates): c27e / c27eoff all SAME; integrated vs its reference SAME (the option is off there); FC with `PES_AUDIT_OFFERS=1` records
+  its own reference and lists posted offers per season.
+
+Deviations (stated): the generator's second tracker-hold test is not ported (unreachable); the sale object is always alive; the contract
+groups (qword_1436FCC88) are not modelled beyond the TC-PC pairing of one PassDeal; manager message 63 (RollHelper's miss) is not posted.

@@ -883,8 +883,8 @@ continued by the order above.
 
 ## 7. VM, repo, worktrees
 
-- Session 115: branch `s115-probe101` (043d182, pushed) holds only the probe 101 test block; main tree on that branch (clean apart from
-  untracked third-party folders); master unchanged at da215d7. VM: probe 101 done, live saves restored to save-backup-pre-probe101 (MD5),
+- Session 115: branch `s115-probe101` (043d182, pushed) holds only the probe 101 test block (clean apart from
+  untracked third-party folders); main tree back on master (handoff commits on master). VM: probe 101 done, live saves restored to save-backup-pre-probe101 (MD5),
   probe-state saves in save-backup-post-probe101; task pesprobe101a deleted; a windowless PES2021 process may remain. private-reference
   changes (gates.sh, probe101/, notes) not yet committed: nightly backup at 03:30 or `src/tools/privref_backup.sh`.
 

@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27e). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 123)": path I stage I2a (club pick, valuation), then the I2 generator.
+the active work is section 1 "NEXT (session 123)": path I stage I2b (the generator), then I3.
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -38,7 +38,13 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 123): path I stage I2a, the club pick and the valuation** (criteria `docs/a7-path-i-criteria-2026-12-12.md` 7.2 /
+- **NEXT (session 123): path I stage I2b, the generator** (criteria `docs/a7-path-i-criteria-2026-12-12.md` section 6 / I2b: OnMatured,
+  the fee builder, the flag on success, the drop, the agent queue, FlushDeals); write I2b criteria first. I2a merged (62276eb + 8eac4fe):
+  the pick runs in the integrated audit only on decidable caps (dump Worlds: user-squad hits keep the pre-I2a behaviour, reported).
+  Open from I2a: criteria 7.3 items 2 / 3 blocked on probe 103 (VM, proposal below); unify the two Transfer_OfferFee copies; the
+  constructed-career integrated-audit proposal (user decision).
+
+- **(DONE session 122, merged) NEXT (session 123): path I stage I2a, the club pick and the valuation** (criteria `docs/a7-path-i-criteria-2026-12-12.md` 7.2 /
   7.3; new branch from master 8ad73dc). PS4 PickClubs 0x1242C30 and valuation 0x1243F10 already read and identical (notes "Session 122";
   FINDINGS "session 122"): implement PendingEvent's five clubs + value (save v26), Roll's hit order, PickClubs / Candidates / Finish, the
   manager's two per-step lists, the valuation (its draw gate and the tracker-slot early exit), then verify on probe 46 / 47 as 7.3 says.
@@ -740,7 +746,7 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 123 on; updated 2026-12-13, session 122).** Session 122: I2a-0 done (merged 8ad73dc); next: I2a (PickClubs, valuation), I2b (generator), integrated audit steps IA2-IA5 as their prerequisites land. Path I stage I1 merged (967dd95); then I2
+**Current order (session 123 on; updated 2026-12-13, session 122).** Session 122: I2a-0 done (merged 8ad73dc), I2a done (merged 62276eb); next: I2b (generator), then I2b (generator), integrated audit steps IA2-IA5 as their prerequisites land. Path I stage I1 merged (967dd95); then I2
 (generation), then I3 (CPU handling of an accepted offer, execution with the user as seller), I4 (counter-offers and later rounds).
 Earlier: path L done (session 118, merged c4b2ab6); the renewal prune correction merged and promoted as C27e (4d39f1c). Earlier wording kept below. A7 user lifecycle, approved roadmap:
 1. Path I (section 1 "NEXT (session 120)"): I1 done (session 119, 967dd95); I2 generation (with the eight seller-is-user
@@ -1090,7 +1096,8 @@ continued by the order above.
 - Save v25 (session 122, I2a-0, master 8ad73dc): Contract::serial, ContractStation::next_serial (port identity of a registration: the
   game's weak handles), UserDeals::entries / loaned_in / loaned_out (references {station id, serial}) and entries_known. State component
   `user_entries` only once the entries are known (a constructed career); dump-loaded Worlds keep their component lists. v24 refused.
-  Planned: I2a adds the five clubs and the value to `PendingEvent` (save v26).
+- Save v26 (session 122, I2a, master 62276eb): PendingEvent::clubs (five team handles) and value; component `player_events` hashes them
+  (integrated audit state differs from ia1 there only).
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
@@ -1336,7 +1343,14 @@ continued by the order above.
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 122, master 8ad73dc, C27e)
+## 8. Last clean verification (session 122, master 8eac4fe, C27e)
+
+- Session 122 later (I2a): pre-merge gates s122i2a / s122i2aoff on branch a7-i2a 4b0fc4b (worktree build-i2a, flags -O2 -g as
+  build-opt) vs c27e / c27eoff: every comparison SAME, ctest 146/146, 0 skipped, INPUTS UNCHANGED. Integrated audit s122i2aia vs ia1:
+  METRICS and STEPS SAME; LOG differs by the new unsupported texts (2 new classes); STATE differs only in `player_events` (and `all`) at 19
+  checkpoints (the component now hashes clubs and value; no pick ran: every hit was a user-squad player with an undecidable cap). New
+  integrated references s122i2aia (not promoted). Post-merge gates s122i2apm / s122i2apmoff on master 8eac4fe: running at this commit
+  (result below when done). rebuild_names 1,763 cited, 0 gaps.
 
 - Session 122 (I2a-0): pre-merge gates s122a / s122aoff on 2f61503 vs c27e / c27eoff and post-merge gates s122pm / s122pmoff on master
   8ad73dc (`private-reference/remediation/gates_s122*.out`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME;

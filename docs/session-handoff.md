@@ -50,6 +50,26 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   valuation; verification on probe 46 (11 hits: logged clubs in the port's candidate list, value = cap) and probe 47; then I2b (OnMatured,
   fee builder, flag on success, drop, agent queue, FlushDeals). Baseline C27e / c27eoff; T7 off; save v24. Gates unaffected.
 
+- **User directive 2026-12-12 (end of session 121; accepted session 121 research and the I2a criteria), binding for I2a-0 / I2a:**
+  1. I2a-0: establish the ownership, identity and lifecycle of the tracker-entry PlayerContracts before choosing the representation.
+     Decide whether entries are independent contracts or references to registered station contracts; no duplicated authoritative state.
+     Evidence so far: the entry vector holds handles to PlayerContract objects and the join (0x140EFC120) replaces the entry with the
+     moved (registered) contract, old one status 7, so prefer a reference (station id) where registered; whether setup / top-up entries
+     are ever registered decides if an own value is needed. Read every creation, renewal, transfer, departure, loan and loan-return
+     writer first; PS4 twins proactively; verify initialisation for bit 30 set and clear including the constructor default. Tests:
+     repeated renewals, permanent transfers, loans, loan returns, departures, deterministic save / resume; check stale entries, orphaned
+     contracts, duplicate ownership, wrong fee caps. Keep explicit unsupported reporting for dump-loaded Worlds with unknown values.
+  2. Expected regression impact: the gates start from a created career, so the setup pass creates entries for the whole squad and
+     `UserDeals` (hashed when non-empty) will likely change the gate hashes from day 1. Plan for it: document the exact differences and
+     request baseline approval; never exclude the state from the hash to avoid it. C27e / c27eoff and the IA1 references stay as they are.
+  3. I2a: follow criteria section 7. Read the PS4 PickClubs (0x1242C30) and valuation (0x1243F10) bodies before implementing and
+     corroborate branches, constants, pass order and RNG consumption (the PS4 PickClubs is the best independent check of the draw count,
+     probe 46 being unreplayable). Exact candidate filtering, iteration order, dedup, sort, shuffle and draw counts. Object 71 and the
+     tracker validity byte +12 stay explicit unresolved conditions. Probe 46 / 47 candidate membership is partial behavioural
+     verification, not exact replay.
+  4. Then I2b, I3, I4 under the established workflow; all A7 and S1b closure requirements stay. Exhaust captures and both executables
+     before asking for VM interaction. Clean pre- and post-merge gates, docs, dashboard, verified backups.
+
 - **Session 121 (2026-12-12): I2a reads, criteria, no code (Track B).** Read (FINDINGS "session 121", notes "Session 121"): Roll's hit
   order (record value +0x24 = UserOffer_FeeCap before the param draw; picked clubs appended to the manager's excluded list; drop on no club
   or failed validity); PickClubs' four passes (Below(100) < 20 per passing candidate, need check per slot, Below(|C|) fill), Finish (sort

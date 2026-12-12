@@ -1013,6 +1013,8 @@ continued by the order above.
 
 - Session 118: main tree on master; branch `a7-renewal-prune` (243c13f) merged at 4d39f1c (pushed by hand, verified). C27e / c27eoff
   reference files in `private-reference/remediation/` (read-only, `c27e_refs.sha256`); gates.sh default c27e.
+  Backups verified: GitHub master 7decb8a (C27e docs; ls-remote), Gitea private-reference c3b1c98 and local extras ac6d179 (remote main
+  equal, `logs/privref_backup_s118.log`).
 - Session 118: branch `a7-path-l` (64800c4, pushed by the hook) merged into master at c4b2ab6 (origin/master was 226b88d, an
   ancestor); the merge commit did not trigger the hook: pushed by hand, verified with ls-remote. Main tree on master, clean apart from
   untracked third-party folders. No VM work. IDA reads on the scratch copy (cache `t7/a7/ida/s118`). private-reference changes (notes,

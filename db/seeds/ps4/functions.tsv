@@ -53,3 +53,8 @@
 0x132fe50	UserClub_OnDealMessage	probable	0x140fab010	probable	none	session 119: one of three PS4 functions holding 0x10C000C; 17 lines, no direct callers (vtable), calls 0x1330380 then 0x132FE90 exactly as 0x140FAB010 calls 0x140FAB530 / 0x140FAB0D0
 0x132fe90	UserClub_RouteNegotiation	probable	0x140fab0d0	probable	none	session 119: decompile; routing identical to Windows (kind 2: TC 0, PC 0 or 2 x (dword == 1); kind 1: TC 1, PC 1 or 2); calls 0x1286E50
 0x1286e50	UserClubTracker_AddNegotiation	guess	0x140f093e0	guess	none	session 119: the call of 0x132FE90 at 0x140F093E0's position; body not read
+0x12425f0	PlayerEvent_Roll	probable	0x140f62770	probable	probable	session 121: callers of the FeeCap twin; same hit order (cap -> +36, param draw, date, PickClubs, picked clubs into the manager list, validity); manager constructor inlined (288 bytes)
+0x1242c30	PlayerEvent_PickClubs	guess	0x140f66610	probable	none	session 121: called by the Roll twin at the PickClubs position (707 lines, Candidates / Finish partly inlined); body not compared
+0x1243a30	PlayerEvent_IsValidHit	guess	0x140f65fd0	probable	none	session 121: called by the Roll twin after the pick; calls the valuation twin and FeeCap
+0x1243f10	PlayerEvent_OfferValue	guess	0x140f646b0	probable	none	session 121: calls 0x1244230, FeeCap, OfferFee twin; body not compared
+0x1244230	PlayerEvent_ValueDrawGate	guess	0x140f65e70	probable	none	session 121: called by the valuation twin; calls FeeCap and the OfferFee twin

@@ -7186,3 +7186,34 @@ its own references `ia1`, never promoted). Gates unaffected (vs c27e: all SAME, 
 Unverified: no runtime capture of OnMatured's draw or the loan dates. Cross-platform coverage: Windows only (decompile and assembly
 unambiguous; the asm settled the hidden argument); PS4 twins of OnMatured, the generator and PickClubs not mapped yet (planned first in
 the PickClubs stage, the candidate list being complex).
+
+## 2026-12-12 session 121: path I stage I2a reads (Track B; no code)
+
+- **The roll hit order (`PlayerEvent_Roll` 0x140F62770, probable: decompile; PS4 twin 0x12425F0 the same order).** The record's value
+  +0x24 is `UserOffer_FeeCap` (0x140EEBDC0) of the player for the manager club, taken before the param `Below(hi - lo)`. Then the date,
+  `PlayerEvent_PickClubs` (0x140F66610), every valid picked club appended to the manager's excluded list (0x140F626D0), and the drop
+  when the first club is invalid or `PlayerEvent_IsValidHit` (0x140F65FD0) fails.
+- **`PlayerEvent_PickClubs` (probable, decompile).** Four passes over the candidate list, three slots each: clubs whose league-handle
+  slots (+0x678, `Team_GetLeagueHandleSlot` 0x140F1C850) hold the manager club; clubs in the manager club's +0x658 slots
+  (`Team_GetLinkASlot` 0x140F64D60); clubs whose +0x66C value equals the manager league's kind (`Competition_Regulation_CompetitionKind`
+  0x1415451A0); clubs whose mix regions (+0x64C) equal the player's region. Each passing candidate draws `Below(100) < 20` (the
+  constant at 0x1427F6778 is 100). After each slot the pick stops once it holds the row's club count; at the end a `Below(|C|)` fill.
+  `PlayerEvent_PickClubs_Finish` (0x140F66D30) sorts by team index (0x140F61E60, 0x140F60400), uniques (0x140F62090), shuffles only
+  above the count and copies at most five. The row club counts are 1 to 5 by type (dumped from 0x1427F5D00); the 2026-11-14 entry's
+  "5 for 10, 15, 16; 1 otherwise" is corrected.
+- **Candidates (`PlayerEvent_PickClubs_Candidates` 0x140F635B0, probable).** All clubs (`PlayerEvent_Manager_AllClubs` 0x140F632E0)
+  minus the excluded clubs (`PlayerEvent_Manager_ExcludedClubs` 0x140F62C00: list-0 sellers, list-1 buyers, every pending record's
+  clubs), then the candidate club's plan flags for the player against the row's mask, the plan tier within 1 or 2 of
+  `Player_ClassClubPositionTier` (0x14156FC10), a bigger club when row +0x14 > 0, and team +0x648 <= 0 or >= the valuation.
+- **The valuation's helpers (probable).** `PlayerEvent_ValueDrawGate` (0x140F65E70) short-circuits on row +0x14, so its `Below(10000)`
+  occurs only for types 9, 11, 12, 14, 15 and 17. `Player_PhaseTrait13Factor` (0x1415394A0) is 1.3 for a phase holding trait 13.
+  `EditDataOwner_SlotObject` (0x140F46460) object 71 is read; its writer is unread.
+- **Port gap: the user squad's entry contracts.** For a user-squad player not on loan the fee cap is his tracker-entry PlayerContract's
+  offer value. `UserClub_Tracker_SetupEntries` (0x140F0A230) creates the entries at setup with `Finance_Player_OfferValue` when record
+  +0x144 bit 30 is set. The World does not hold them, so I2a needs stage I2a-0 first (criteria `docs/a7-path-i-criteria-2026-12-12.md`
+  section 7).
+
+Unverified: no capture of the pick's draws (probe 46 logs no RNG state); the PS4 bodies of PickClubs and the valuation are not compared
+line by line. Cross-platform coverage: PS4 twins of Roll, PickClubs, the validity test, the valuation and its draw gate mapped through
+the callers of the FeeCap twin 0x12EF460 (db/seeds/ps4); the Roll twin read in full and identical in order; Windows primary for the
+rest (decompiles unambiguous).

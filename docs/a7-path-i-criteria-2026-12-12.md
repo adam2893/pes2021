@@ -128,3 +128,62 @@ Prerequisites found in session 120 (each a read and port of its own, before the 
 Order: (1) PickClubs (its own criteria: draws and club lists against probe 46 / 47 records, which hold club0), then (2)-(3) and the
 generator, then the agent queue and FlushDeals into `post_incoming_offer`. The integrated audit (IA1) is the integration check; the
 gates stay unaffected (no player-event step there).
+
+## 7. I2a: the club pick, the valuation and the record value (session 121; criteria written before code)
+
+Reads (session 121; notes `t7/a7/notes.md` "Session 121"; Windows decompile, asm where stated; PS4 twins mapped): PlayerEvent_Roll's
+hit order, PlayerEvent_PickClubs and its Candidates / Finish, the manager's two per-step club lists (all clubs, excluded clubs), the
+validity test sub_140F65FD0, the valuation sub_140F646B0 with sub_140F65E70 and the trait factor sub_1415394A0, the type table's
+remaining fields. Static sources: Windows primary (decompiles unambiguous; the plan's tier offset from the asm); PS4 twins Roll 0x12425F0,
+PickClubs 0x1242C30, validity 0x1243A30, valuation 0x1243F10, 0x1244230 (sub_140F65E70) confirm the hit order and call structure.
+
+### 7.1 Prerequisite I2a-0: the user squad's entry contracts (A7 ownership lifecycle)
+
+The fee cap of a user-squad player not on loan (UserOffer_FeeCap's first branch) is the offer value (+0x10) of his tracker-entry
+PlayerContract. It is the record value +0x24 written at every roll hit and the valuation's cap. The World does not hold it. I2a-0 adds it
+as persistent state (`UserDeals`, save version bump), with every writer read first:
+1. creation: the setup pass 0x140F0A230 (read): an entry PlayerContract for every user-squad player and every player the user club has
+   loaned out; +0x10 = Finance_Player_OfferValue(player, user club) when record +0x144 bit 30 is set, else the constructor's value
+   (to confirm: 0);
+2. the mid-career creator sub_140F087B0 (caller sub_140AF22F0; unread), the renewal's execution (does the renewal PlayerContract become
+   the entry?), joins through paths U / E / L / I3 (the moved PlayerContract?), departures and loan returns (unread);
+3. a World loaded from a dump without the entries: the values are unknown; every reader reports an unsupported boundary (no invented
+   value). The port's own creation and later writers make them known.
+Acceptance: each writer cited with its address and confidence; tests: creation values for a created career (bit 30 set and clear),
+renewal and join updates, save / load round trip, unknown-value reporting; probe 46's eleven hit records: record +0x24 equals the port's
+cap wherever the entry value is known (the dump-loaded fixture supplies it from the log, stated as such).
+
+### 7.2 I2a port (after I2a-0)
+
+1. `PendingEvent` holds the five clubs (+8..+24) and the value (+0x24) instead of club0 only (save version bump; club0 stays an accessor).
+2. Roll hit order (0x140F62770): value = fee cap(player, manager club); param = lo + Below(hi - lo); date; PickClubs; each valid picked
+   club appended to the manager's excluded list; drop when club0 is invalid or the validity test fails. Replaces the `valid_hit` hook.
+3. PickClubs: passes A-D (league-handle slots +0x678 holding the manager club; the manager club's +0x658 slots holding the candidate; the
+   candidate's +0x66C values equal to the manager club's league regulation kind; the candidate's mix regions equal to the player's region),
+   one Below(100) < 20 per candidate that passes the test, the need check after each slot, the random fill Below(|C|), Finish (sort by
+   team index with the MSVC sort, unique on the handle, shuffle_msvc only when more than `need`, copy at most min(need, 5)).
+4. Candidates: the all-clubs list (built when empty), the excluded list (built when empty: list-0 sellers, list-1 buyers, every pending
+   record's five clubs, then the clubs appended by hits), plan flags (`plan_flags_of`'s FUN_140F5D270 branch) against the row's mask, the
+   tier tolerance (2 on a window-end day or for types 10, 13, 18), the bigger-club rule when row +0x14 > 0, the fee limit (+0x648 <= 0 or
+   >= value). Both lists reset at the step start (ResetStep 0x140F622A0).
+5. Valuation (0x140F646B0) as read, including its Below(10000) only when sub_140F65E70 holds (short-circuit on row +0x14).
+6. Not ported, explicit: game kind 10 filters (Become a Legend); the owner +0x78 table entry 71 (+12 / +28; writer unread: read as not
+   set, the issue recorded); the tracker slot byte +12 of the validity test (no port command writes it: valid).
+
+### 7.3 I2a acceptance criteria (tests in `tests/game/player_event_test.cpp` unless named)
+
+1. Synthetic PickClubs cases: each pass reached alone, the need check after each slot, duplicates across passes removed by Finish, the
+   shuffle only above `need`, the fill's Below(|C|), the draw count equal to the number of candidates passing each test (exact sequence of
+   `below` arguments).
+2. Candidates on a dump-loaded World (probe 46 step worlds): every club of every new logged record (probe 46: 11 hits) lies in the port's
+   candidate list C for that hit (the draws themselves are not replayable: the log holds no RNG state); a hit the log drops (probe 46: one
+   type 19) has an empty C or fails validity.
+3. Probe 47 record-days: every logged club of a record created in the window lies in C for its creation day (where the creation-day
+   world is available), and the club count equals min(row clubs, distinct picks) wherever |C| >= row clubs.
+4. Valuation: synthetic cases for each branch (object 71 not set, sub_140F65E70 false / true with the draw, the trait-13 factor, the 0.9
+   cap rule); the draw happens only when row +0x14 >= 0.0001 and the other conditions hold.
+5. Save / load: records with clubs and value round-trip; the manager lists are per step (not saved).
+6. RNG: the probe 45 / 46 roll draw sequences stay equal where no hit occurs before them; after a hit the extra Below(100) draws move the
+   chained stream (explained per hit, never fitted).
+7. Gates unaffected (no player-event step there); the integrated audit against `ia1`: every difference explained (new references, not
+   promoted).

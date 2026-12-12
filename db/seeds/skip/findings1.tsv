@@ -63,7 +63,6 @@
 0x14155c250	DrawByRegulation case 0xF drawer (game kinds 8-10); not read
 0x14155efd0	DrawByRegulation case 0xF drawer (other kinds); not read
 0x1413222e0	comparator passed by Competition_Ranking_AssignClubRanks; not read
-0x140f0a230	MLSetup_TransferSteps_Run pass 2 callee, not read
 0x140f1deb0	MLSetup_TransferSteps_Run pass 3 callee, not read
 0x14159e630	knockout writer, not named yet
 0x14155ce20	group drawer join point (probe 27 breakpoint), instruction site

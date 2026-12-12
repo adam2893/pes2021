@@ -10,7 +10,7 @@
 0x140f7c450	reimplemented	behavioural	src/game/ml/accept_chance.cpp wage_bonus_term	int32 wrap on the bonus sum; single precision (asm session 110)
 0x140f7daf0	reimplemented	behavioural	src/game/ml/accept_chance.cpp league_class	the ranking entry's dword +4 read as rank = table position + 1 (probable); msvc_sort ascending
 0x140f7c030	reimplemented	behavioural	src/game/ml/accept_chance.cpp contract_years_term	kind 0; single precision (asm)
-0x140f7c8c0	reimplemented	behavioural	src/game/ml/accept_chance.cpp option_term	with the previous PlayerContract (U2d); Contract_OptionIsFixed byte not held (always 0 in port producers: shortcut)
+0x140f7c8c0	reimplemented	behavioural	src/game/ml/accept_chance.cpp option_term	with the previous PlayerContract (U2d); Contract_OptionIsFixed from Contract::option_fixed (U2e)
 0x140f7bcf0	reimplemented	behavioural	src/game/ml/accept_chance.cpp offer_value_term	value-0 refusal rule
 0x140f7be70	reimplemented	behavioural	src/game/ml/accept_chance.cpp offer_value_body	integer divisions as the magic constants; single precision 100.0f
 0x141538e10	reimplemented	behavioural	src/game/ml/accept_chance.cpp squad_trait12_term	Windows decompile in full (session 111) and PS4 0x1B806D0

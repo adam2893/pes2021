@@ -50,6 +50,18 @@ bool window_status_2(const World& w, uint32_t date, std::vector<std::string>& is
   return event_day_status(w, day_of_year(date), date, w.duty_from, w.august_start, &issues) == 2;
 }
 
+// UserClubTracker_PruneDraftOptions (0x140F07DB0, PS4 0x1273F70), called by both submits before anything is registered: an option that was
+// never registered is removed when its status byte +2 (set only by the UI editor, or copied from an option that had it) is clear, a bonus
+// option's value is 0, or a ResellOption's payload byte +0xC is 0. In the port a bonus value != 0 comes only from the user's terms or a
+// copy of a kept option, so value 0 = removed; the default ResellOption (byte_c 0) is always removed (probe 101: none committed).
+// shortcut: a BuyOutOption is kept (its UI enable flag, byte +2, is not read; dropped, the game also erases its held PlayerContract from
+// the draft); upgrade in path L.
+void prune_draft_options(Contract& c) {
+  for (size_t k = 0; k < c.options.size(); ++k)
+    if (c.options[k] == 0) c.option_fixed[k] = false;
+  if (c.resell && c.resell->byte_c == 0) c.resell.reset();
+}
+
 }  // namespace
 
 int offer_rating13(const World& w, const MlTables& t, uint32_t p) {
@@ -264,9 +276,11 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     pc.end = *end;
     pc.wage = offer_wage(w, t, p, cmd.buyer);
     pc.offer_value = offer_value_if(cmd.buyer);
-    pc.options = {0, 0, 0, 0};  // appearance, goal, win and clean-sheet bonus options, each with value 0
+    pc.options = {0, 0, 0, 0};  // the four bonus options (kinds 0..3), value 0: all removed by the submit's prune (U2e)
     draft.push_back(pc);
   }
+
+  for (Contract& c : draft) prune_draft_options(c);  // SubmitDraft: 0x140F07DB0 before the list choice (0x140F01D20)
 
   // ---- 2. The list (UserClubTracker_SubmitListChoice): the first contract with a verdict decides. ----
   const Team* job = detail::club_job_team(w);  // EditData_FindTeamByKind(kind 0)
@@ -363,7 +377,8 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
   const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, today, rep.issues);
   if (!deadline) return refuse(R::Unsupported, "re-offer: the round deadline is not computable");
 
-  // ---- 2. Submit (0x140F0B960): register, append the round in place, post in draft order. ----
+  // ---- 2. Submit (0x140F0B960): the option prune (0x140F07DB0), then register, append the round in place, post in draft order. ----
+  for (Contract& c : draft) prune_draft_options(c);
   rep.list = 0;
   std::vector<Negotiation> posted;
   for (size_t i = 0; i < draft.size(); ++i) {

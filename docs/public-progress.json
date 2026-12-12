@@ -83,8 +83,8 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offer submission, independent club and player responses, counteroffers, the user's acceptance of a counteroffer, revised offers in later rounds and agreed permanent-transfer execution are implemented for tested paths. Loans and incoming offers are in progress.",
-      "why": "Offer creation, club and player responses, counteroffers with their limits from earlier rounds, the user's replies and agreed permanent-transfer execution are implemented for tested paths. Loans and incoming offers remain incomplete, and the user's editing of revised terms is taken as input rather than reconstructed from the original screens. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
+      "text": "Offer submission, independent club and player responses, counteroffers (including bonus terms a player may demand), the user's acceptance of a counteroffer, revised offers in later rounds and agreed permanent-transfer execution are implemented for tested paths. Loans and incoming offers are in progress.",
+      "why": "Offer creation, the optional contract terms each offer carries, club and player responses, counteroffers with their limits from earlier rounds, the user's replies and agreed permanent-transfer execution are implemented for tested paths. Loans and incoming offers remain incomplete, and the user's editing of revised terms is taken as input rather than reconstructed from the original screens. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
     },
     {
       "name": "Career persistence",
@@ -142,6 +142,11 @@
       "date": "2026-12-11",
       "title": "Replies to counteroffers and later rounds",
       "text": "The user can now accept a counteroffer or make a revised offer, and computer clubs and players answer later rounds with limits taken from earlier rounds, with regression checks. Loans are the next step."
+    },
+    {
+      "date": "2026-12-12",
+      "title": "Optional terms in transfer offers",
+      "text": "Offers now keep only the optional contract terms the user actually set, as an observed game run showed, and a player's counteroffer can add a bonus term of its own, with regression checks. Loans are the next step."
     }
   ],
   "roadmap": [

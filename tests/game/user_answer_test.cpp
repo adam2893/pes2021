@@ -578,7 +578,7 @@ int main() {
         const uint16_t t2 = rep.contracts[0], p2 = rep.contracts[1];
         const Contract *ct2 = C(w, t2), *cp2 = C(w, p2);
         CHECK(ct2 && ct2->kind == kContractTeam && ct2->fee == fee2 && ct2->fee_first == fee2 && ct2->subject == offer.subject &&
-              ct2->player == offer.player && ct2->buyer == offer.buyer && bool(ct2->resell));
+              ct2->player == offer.player && ct2->buyer == offer.buyer && !ct2->resell);  // U2e: the re-offer's new ResellOption is pruned
         CHECK(cp2 && cp2->kind == kContractPlayer && cp2->wage == pc1.wage && cp2->end == pc1.end && cp2->options == pc1.options &&
               cp2->status == 3);  // answered yes at once (p = 100)
         // Answers: TeamContract then PlayerContract, one Below(100) each, plus the counter's Below(11).
@@ -727,6 +727,123 @@ int main() {
     tracker_daily_step(a.deals, add_days(d31, 1), false, &r1);
     tracker_daily_step(d.deals, add_days(d31, 1), false, &r2);
     CHECK(save_career(a) == save_career(d));
+  }
+
+  // ---- U2e (docs/a7-path-u2e-criteria-2026-12-12.md): option presence and the counter's bonus option ----
+  // 3.4: an offer without option k against a previous contract whose option k is fixed (the counter's added option) -> refusal; a non-fixed
+  // one -> -10.
+  {
+    World w = world98();
+    Contract pc, prev;
+    pc.kind = prev.kind = kContractPlayer;
+    pc.subject = prev.subject = kDavies;
+    pc.options = {0, 0, 50, 0};
+    prev.options = {40, 0, 50, 30};
+    prev.option_fixed = {true, false, false, false};
+    CHECK(option_term(w, 60, pc, 0, &prev) == kRefusalTerm && option_term(w, 60, pc, 3, &prev) == -10 && option_term(w, 60, pc, 2, &prev) == 0);
+  }
+  // 3.2: re-offer presence. A bonus given (40, kind 0) is registered alone; the next re-offer without option terms keeps it (copied with its
+  // flag); a re-offer that sets it to 0 has none.
+  {
+    World w;
+    Offer o;
+    Xorshift128 rng = rng_giving(0);
+    if (countered(w, o, rng)) {
+      auto reoffer = [&](std::optional<std::array<int32_t, 4>> opts) -> const Contract* {
+        ReOffer ro;
+        ro.slot = 0;
+        ro.options = opts;
+        Xorshift128 g = rng_giving(0);  // every answer hits
+        const OfferReport rep = run_user_reoffer(w, t, ro, nullptr, &g);
+        for (const auto& s : rep.issues) std::printf("  u2e re-offer issue: %s\n", s.c_str());
+        CHECK(rep.result == OfferReport::Result::Done && rep.contracts.size() == 2);
+        return rep.contracts.size() == 2 ? C(w, rep.contracts[1]) : nullptr;
+      };
+      const Contract* a = reoffer(std::array<int32_t, 4>{40, 0, 0, 0});
+      CHECK(a && a->options == (std::array<int32_t, 4>{40, 0, 0, 0}) && a->option_fixed == (std::array<bool, 4>{}));
+      const Contract* b = reoffer(std::nullopt);
+      CHECK(b && b->options == (std::array<int32_t, 4>{40, 0, 0, 0}));
+      const Contract* c = reoffer(std::array<int32_t, 4>{0, 0, 0, 0});
+      CHECK(c && c->options == (std::array<int32_t, 4>{}));
+      CHECK(save_career(load_world(save_career(w)).world) == save_career(w));
+    }
+  }
+  // 3.3: the counter's bonus option (sub_140F31280, flag != 0: a third round and a miss). The re-offer lowers the wage to 70 % (player
+  // chance 90 < 100); the seed is searched on copies so that the player's draw (after the club's draw and counter draw) misses.
+  {
+    World base;
+    Offer o;
+    Xorshift128 r0 = rng_giving(0);
+    if (countered(base, o, r0)) {
+      const Contract pc1 = *C(base, o.pc);
+      ReOffer ro;
+      ro.slot = 0;
+      ro.wage = int32_t(int64_t(pc1.wage) * 70 / 100);
+      // The player's last-round contract after a re-offer from `w` with generator `g`, and the player's answer.
+      auto run = [&](World& w, Xorshift128 g, const ReOffer& cmd, int& outcome, int& ch) -> const Contract* {
+        DealsReport rr;
+        const OfferReport rep = run_user_reoffer(w, t, cmd, &rr, &g);
+        outcome = ch = -1;
+        for (const auto& an : rr.answers)
+          if (const Contract* x = C(w, an.contract); x && x->kind == kContractPlayer) { outcome = an.outcome; ch = an.chance; }
+        const Negotiation* n = negotiation_of(w, o.pc);
+        return rep.result == OfferReport::Result::Done && n ? C(w, n->rounds.back().contract) : nullptr;
+      };
+      Xorshift128 seed;
+      bool found = false;
+      for (uint32_t s4 = 1; s4 < 5000 && !found; ++s4) {
+        World w = base;
+        seed.s = {123456789u, 362436069u, 521288629u, s4};
+        int out, ch;
+        run(w, seed, ro, out, ch);
+        found = out == 1;
+      }
+      CHECK(found);
+      if (found) {
+        // Added: the first lowest-chance candidate kind (0, 1, then 3 for registered position <= 3 else 2), value max(5, cvtt(wage x c)),
+        // fixed; the draw range is (lo, hi) = (1.0, 1.0) for chance >= 70: the wage is unchanged.
+        const Team* club = base.user_team();
+        const int last = base.dev[kDavies].f[0] <= 3 ? 3 : 2;
+        int kind = 0, low = renewal_option_chance(base, t, *club, kDavies, 0);
+        for (int k : {1, last}) if (const int c = renewal_option_chance(base, t, *club, kDavies, k); low > c) { low = c; kind = k; }
+        const std::array<float, 4> factor = {0.002f, 0.003f, 0.004f, 0.004f};
+        const int32_t value = std::max<int32_t>(5, int32_t(float(*ro.wage) * factor[size_t(kind)]));
+        World w = base;
+        int out, ch;
+        const Contract* k = run(w, seed, ro, out, ch);
+        std::array<int32_t, 4> opts{};
+        opts[size_t(kind)] = value;
+        std::array<bool, 4> fixed{};
+        fixed[size_t(kind)] = true;
+        CHECK(out == 1 && ch == 90 && k && k->options == opts && k->option_fixed == fixed && k->wage == *ro.wage);
+        std::printf("u2e counter: kind %d value %d (wage %d, chance %d)\n", kind, value, *ro.wage, low);
+        CHECK(save_career(load_world(save_career(w)).world) == save_career(w));  // option_fixed survives save / load
+        // Present on the offer: nothing added, the draw range is (lo2, hi2) = (1.05, 1.15).
+        World w2 = base;
+        ReOffer with = ro;
+        with.wage = int32_t(int64_t(pc1.wage) * 60 / 100);  // the option raises the chance: 60 % gives 98, still a miss-able p >= 70
+        std::array<int32_t, 4> given{};
+        given[size_t(kind)] = 100;
+        with.options = given;
+        int out2 = -1, ch2 = -1;
+        const Contract* k2 = nullptr;
+        for (uint32_t s4 = 1; s4 < 5000 && out2 != 1; ++s4) {
+          w2 = base;
+          Xorshift128 g;
+          g.s = {123456789u, 362436069u, 521288629u, s4};
+          k2 = run(w2, g, with, out2, ch2);
+        }
+        CHECK(out2 == 1 && ch2 == 98 && k2 && k2->options == given && k2->option_fixed == (std::array<bool, 4>{}) &&
+              k2->wage >= int32_t(float(*with.wage) * 1.05f) && k2->wage <= int32_t(float(*with.wage) * 1.15f));
+        // 3.4 end to end: the user's next re-offer drops the fixed option -> the player's term is -100000: chance 0, refused.
+        ReOffer drop;
+        drop.slot = 0;
+        drop.options = std::array<int32_t, 4>{};
+        int out3 = -1, ch3 = -1;
+        run(w, rng_giving(0), drop, out3, ch3);
+        CHECK(out3 == 2 && ch3 == 0);
+      }
+    }
   }
 
   std::printf("%s (%d failures)\n", fails ? "FAILED" : "ok", fails);

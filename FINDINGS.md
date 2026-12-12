@@ -7001,3 +7001,53 @@ counter exists). Notes `private-reference/t7/a7/notes.md` "Session 114"; criteri
   caller, switch over lists 2 / 1 / 0, identity compare, list-0 round kind 1 + exchange-member test: twin of 0x140F0B960, probable) and
   0x1272FA0 (four callers: SubmitDraft candidate, not read). Not mapped: the UI functions and 0x140F006C0 (Windows reading sufficient).
   No difference found.
+
+## 2026-12-12 session 116: U2e, option presence and the counter's bonus option (Track B reads, Track C code on branch `a7-path-u2e`)
+
+Static, IDA decompile of the pinned exe (Windows authority) with PS4 corroboration, plus probe 101 (session 115, one VM run, runtime:
+the committed option vectors). Notes `private-reference/t7/a7/notes.md` "Session 115" and "Session 116"; criteria
+`docs/a7-path-u2e-criteria-2026-12-12.md`; seeds `db/seeds/a7s116.tsv`, PS4 rows, ports `a7u2e` (and the 0x140F31280 / 0x140F7C8C0 port
+rows updated). Nothing promoted; C27d / c27doff stay the references.
+
+- **Probe 101 (session 115, runtime, outcome compatibility for one run).** The committed contracts hold only the options the user gave a
+  value: first-offer PlayerContract option vector capacity 4 / size 0, TeamContract capacity 1 / size 0 (no ResellOption), the re-offer's
+  PlayerContract one AppearanceBonus of 40. This corrects session 114's "four-bonus invariant": it holds for drafts, not for committed
+  contracts.
+- **The option prune at submit (probable; static, agrees with probe 101).** `UserClubTracker_PruneDraftOptions` (0x140F07DB0; PS4
+  0x1273F70 by structure) runs in both `UserClubTracker_SubmitDraft` (0x140F0B060) and `UserClubTracker_SubmitReOffer` (0x140F0B960) on
+  the pending draft (`UserClubTracker_PendingDraft` 0x140F01C90) before anything is registered. An option is removed when its status id
+  is 0xFFFF (never registered) and its status byte +2 is 0, or a bonus value is 0 / its player invalid, or a ResellOption's payload byte
+  +0xC is 0 / a ref or team invalid, or a BuyOutOption's value is 0 / its held contract dead, or its kind is 4 or unknown. Removed options
+  are destroyed, the vector cleared with capacity kept (`Contract_ClearWriteOptions` 0x140EF6A00; probe 101's capacity 4 / 1 with size 0),
+  the kept ones pushed back; a removed BuyOutOption's held PlayerContract is erased from the draft.
+- **Status byte +2 (probable).** `ContractOptionBase_Construct` (0x140F77460) creates the status {id 0xFFFF, byte +2 = 0};
+  `ContractOption_CopyStatusFlag` (0x140EF8BF0, via `Option_CopyFrom` 0x140EF89D0) copies byte +2 and not the id. None of the offer
+  builder (0x140EFEDB0), the re-offer builder (0x140F006C0) or the renewal creator (0x140EFFCD0) writes it; the counter's wage draw
+  (0x140F31280) sets it on the option it adds. So only UI-enabled options (or copies of them) with a non-zero value reach the station.
+- **The counter's bonus option (probable; PS4 0x121C440 read, identical).** With flag != 0, `ComAgent_CounterDrawPlayerWage` takes the
+  first lowest of (kind 0, `Renewal_OptionChanceKind0` 0x14156BFD0), (kind 1, 0x141571050), then (kind 3, `Renewal_OptionChanceKind3`
+  0x14156C620) for a registered position <= 3 else (kind 2, 0x14156D1D0). If the counter has an option of that kind
+  (`Contract_OptionHandleWrite` 0x140F21930) the draw uses (lo2, hi2); otherwise it adds one (value max(5, trunc(wage x 0.002 / 0.003 /
+  0.004 / 0.004) for kinds 0 / 1 / 2 / 3, payload byte +12 = 1, status byte +2 = 1) and the draw uses (lo, hi). The Windows constants
+  sit in .rdata that is encrypted on disk; the values come from the PS4 decompile. Payload byte +12 is `Contract_OptionIsFixed`
+  (0x140EE9560): dropping that option in a later offer gives `ComAgent_PlayerOptionTerm` (0x140F7C8C0) -100000.
+- **Discrepancy candidates, not ported (static).** (1) Renewals: `UserClubTracker_DailyStepFirst` (0x140F05E60) submits the creator's
+  draft through SubmitDraft, so every renewal option (byte +2 = 0) would be removed; the port keeps them, because clearing them changes
+  the idle audit state (C27d). Proposed check: dump a list-2 renewal contract's option vector after the 1 January creation. (2) Loans:
+  the builder's BuyOutOption has byte +2 = 0, so unless the UI enables it the game removes it and erases its held PlayerContract: a
+  candidate explanation of probe 100's single id per loan. Path L decides.
+- **Port (branch `a7-path-u2e`, behavioural, probable).** `ml/user_offer::prune_draft_options` in both submits (value-0 bonuses and the
+  default ResellOption removed; BuyOutOption kept: shortcut). `Contract::option_fixed` (save v22; state component `user_option_fixed`
+  only when set). `ml/user_answer::build_counter`: the bonus choice and add, using `renewal_option_chance` (extracted from
+  `create_renewal`, renewal behaviour unchanged). `ml/accept_chance::option_term`: the fixed refusal. Consequence: a transfer offer's club
+  chance no longer has the resell term. Test `user_answer` U2e block (option term, re-offer presence, the counter's added option: Davies
+  kind 0, value 61 at wage 30,671, fixed, save / load; present option -> no add and (1.05, 1.15); dropping the fixed option -> chance 0,
+  refused). Expectations changed (intended): the registered TeamContracts in `user_offer` and the U2d re-offer test hold no ResellOption.
+- **Directive items not changed:** response order (day step: player before club by agent list; submit: club before player by draft
+  order; probe 101 saw both; the port has both); "End negotiations" (UserClubTracker_CloseSlot(list 0, index, flag 0) called by the UI;
+  side effects unread, port command deferred); TeamContract payload +0xC / +0x10 (equal in every probe 101 contract; "first fee" stays a
+  guess).
+- **Cross-platform coverage:** Windows first (the UI submit, both submits, the prune and the option helpers decompile cleanly). PS4
+  0x121C440 read in full (needed for the constants); 0x1273F70 mapped from 0x1277620's call order (prune twin, structure checked, not read
+  line by line); candidate-chance twins 0x1BBA4E0 / 0x1BB9050 / 0x1BB9DB0 / 0x1BB96F0 by call position. Not mapped: the option
+  constructors and copy helpers (short and unambiguous on Windows). No difference found.

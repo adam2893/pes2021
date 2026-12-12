@@ -2,6 +2,7 @@
 #include "ml/user_answer.h"
 
 #include <algorithm>
+#include <array>
 #include <optional>
 
 #include "ml/accept_chance.h"
@@ -144,10 +145,32 @@ std::optional<Contract> build_counter(const World& w, const MlTables& t, const C
       n.fee = a.prev->fee;
     }
   } else {
-    // sub_140F31280. shortcut: flag != 0 picks the bonus kind of lowest renewal option chance and adds that option when the contract has
-    // none; the port's PlayerContracts (U1 drafts and their copies) hold all four options, so the game's lookup always finds and only the
-    // range changes. Upgrade when a producer makes a PlayerContract without some option (candidates: ml/user_renewal's probability functions).
-    n.wage = f->flag ? counter_scale(c.wage, f->lo2, f->hi2, rng) : counter_scale(c.wage, f->lo, f->hi, rng);
+    // sub_140F31280 (PS4 0x121C440, U2e criteria 1.2). flag != 0: of the candidates (kind 0), (kind 1), then (kind 3) for a registered
+    // position <= 3 else (kind 2), the first with the lowest renewal option chance. The counter has an option of that kind: the draw uses
+    // (lo2, hi2). It has none: the option is added (value max(5, cvtt(wage x c)), fixed: payload byte +12 = 1) and the draw uses (lo, hi).
+    bool found = false;
+    if (f->flag) {
+      const uint32_t p = uint32_t(c.subject);
+      const Team* club = w.user_team();  // the probability functions rank inside the user club
+      if (!club || p >= w.players.size() || p >= w.dev.size()) {
+        why = "answer: the counter's bonus choice needs the user club and the player's record";
+        return std::nullopt;
+      }
+      const int last = w.dev[p].f[0] <= 3 ? 3 : 2;  // Player_GetField(record, 0, 12): the registered position
+      const std::array<int, 3> kinds = {0, 1, last};
+      int kind = kinds[0], low = renewal_option_chance(w, t, *club, p, kinds[0]);
+      for (size_t i = 1; i < kinds.size(); ++i) {
+        const int ch = renewal_option_chance(w, t, *club, p, kinds[i]);
+        if (low > ch) { low = ch; kind = kinds[i]; }  // strict: the earlier candidate keeps a tie
+      }
+      found = n.options[size_t(kind)] != 0;  // 0x140F21930: an option of that kind (every kept option is non-zero)
+      if (!found) {
+        constexpr std::array<float, 4> kAddFactor = {0.002f, 0.003f, 0.004f, 0.004f};  // by kind (Windows asm; PS4 decompile)
+        n.options[size_t(kind)] = std::max<int32_t>(5, cvtt(float(c.wage) * kAddFactor[size_t(kind)]));
+        n.option_fixed[size_t(kind)] = true;
+      }
+    }
+    n.wage = found ? counter_scale(c.wage, f->lo2, f->hi2, rng) : counter_scale(c.wage, f->lo, f->hi, rng);
     // Previous-contract rule: the offer's wage below the previous one and that below the counter's -> the previous wage.
     if (a.prev && a.prev->kind == kContractPlayer && c.wage < a.prev->wage && a.prev->wage < n.wage) n.wage = a.prev->wage;
   }

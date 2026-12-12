@@ -81,8 +81,11 @@ int main() {
     const Contract* tc = find_contract(w.deals.station, rep.contracts[0]);
     const Contract* pc = find_contract(w.deals.station, rep.contracts[1]);
     CHECK(tc && tc->kind == kContractTeam && tc->fee == 338470 && tc->fee_first == 338470 && tc->subject == kBayern && tc->player == kDavies &&
-          is_invalid_date(tc->loan_date) && tc->resell && tc->status == 1);
+          is_invalid_date(tc->loan_date) && !tc->resell && tc->status == 1);
+    // U2e: the submit's option prune (0x140F07DB0) removes the default ResellOption and the four value-0 bonus options (probe 101: the
+    // committed TC and PC hold no option).
     CHECK(pc && pc->kind == kContractPlayer && pc->end == make_date(2023, 8, 31) && pc->wage == 43817 && pc->offer_value == 657599 && pc->status == 1);
+    CHECK(pc && pc->options == (std::array<int32_t, 4>{}) && pc->option_fixed == (std::array<bool, 4>{}));
     CHECK(w.deals.lists[0].size() == 1 && w.deals.lists[0][0].negotiations.size() == 2);
     for (const Negotiation& n : w.deals.lists[0][0].negotiations)
       CHECK(n.rounds.size() == 1 && n.rounds[0].kind == 1 && n.rounds[0].date_a == make_date(2022, 8, 29) && n.rounds[0].date_b == make_date(2022, 8, 31));

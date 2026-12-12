@@ -1,0 +1,41 @@
+#!/bin/bash
+# Resumable driver for ps4_export.py (docs/enrichment/README.md). Runs the inventory if missing, then decompile runs
+# of at most 50 minutes each until every function has a dec row. A crash or hang (per-run timeout) is recorded by the
+# next run through the .inflight file. Before each run it waits while system free memory is under 35 % (CLAUDE.md:
+# second heavy job only at >= 40 %, stop below 25 %) and stops when free disk falls under 5 GB.
+# usage: src/tools/enrich/run_export.sh [inventory|decompile|all]
+set -u
+REPO=$(cd "$(dirname "$0")/../../.." && pwd)
+E=${ENRICH_DIR:-/Users/Adam/Documents/pes2021/private-reference/enrichment}
+export IDADIR="/Applications/IDA Professional 9.5.app/Contents/MacOS" IDAUSR="$E/idausr"
+PY=~/Applications/ida-mcp/venv/bin/python
+DB="$E/db/eboot_work.i64"; REF="$E/ps4_ref.sqlite"; LOG="$E/export.log"
+mode=${1:-all}
+
+free_pct() { memory_pressure | awk -F': ' '/free percentage/ {gsub("%","",$2); print $2}'; }
+free_gb() { df -g / | awk 'NR==2 {print $4}'; }
+gate() {
+  for _ in $(seq 1 120); do
+    [ "$(free_gb)" -lt 5 ] && { echo "$(date +%T) stop: disk under 5 GB" >>"$LOG"; exit 2; }
+    [ "$(free_pct)" -ge 35 ] && return 0
+    echo "$(date +%T) waiting: memory free $(free_pct)%" >>"$LOG"; sleep 60
+  done
+  echo "$(date +%T) stop: memory stayed low for 2 h" >>"$LOG"; exit 2
+}
+
+if [ "$mode" != decompile ]; then
+  gate
+  echo "$(date +%T) inventory start" >>"$LOG"
+  timeout 10800 "$PY" "$REPO/src/tools/enrich/ps4_export.py" inventory "$DB" "$REF" >>"$LOG" 2>&1
+  echo "$(date +%T) inventory exit $?" >>"$LOG"
+fi
+[ "$mode" = inventory ] && exit 0
+for run in $(seq 1 300); do
+  gate
+  timeout 3300 "$PY" "$REPO/src/tools/enrich/ps4_export.py" decompile "$DB" "$REF" --max-seconds 3000 >>"$LOG" 2>&1
+  rc=$?
+  echo "$(date +%T) decompile run $run exit $rc" >>"$LOG"
+  [ $rc -eq 0 ] && exit 0
+  [ $rc -eq 1 ] && { echo "$(date +%T) stop: exporter refused or failed to start" >>"$LOG"; exit 1; }
+done
+echo "$(date +%T) stop: 300 runs without finishing" >>"$LOG"; exit 1

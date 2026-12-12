@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Cross-platform matcher: Windows inventory <-> PS4 inventory (Stages E and F).
+
+usage: ~/Applications/enrich-venv/bin/python src/tools/enrich/match.py <ps4_ref.sqlite> <win_ref.sqlite>
+           [--bench] [--no-graph] [--no-strings-for-holdout] [--rounds N] [--write]
+
+Signals (each function becomes a set of tokens; weights are inverse document frequency over both sides):
+  s:  referenced string text                       (family "string")
+  r:  value of a referenced read-only data item     (family "const"; pointer-like values dropped: layouts differ)
+  i:  immediate operand >= 0x100                    (family "const"; image addresses dropped)
+  n:  call to a named callee whose name exists on both sides (CRT/libc)            (family "callname")
+Structure: size ratio plausibility and the call graph. Graph propagation: a candidate (w, p) scores for every
+accepted anchor pair (aw, ap) with aw a callee of w and ap a callee of p (or caller-caller), weighted by
+1/log(2 + degree) so hubs (allocators, asserts) count little.
+
+Round 0 anchors: function pairs sharing a string that occurs in exactly one function on each side (len >= 6).
+Each round: score candidates from rare tokens and from anchor neighbourhoods; accept a pair as `auto-strong` only
+when it is mutual best, beats the runner-up on both sides by MARGIN, and has >= 2 signal families (graph counts as
+one); a mutual best with one family stays `candidate` and is NOT used as an anchor (error containment).
+Every accepted pair records the round and the anchors that supported it.
+
+--bench   withhold the project's PS4<->Windows pairs (enrichment `known` table, equivalence probable/confirmed)
+          from everything, run, and report top-1 / top-5 / false positive / unmatched for them; also a 5-fold
+          cross-validation over round-0 string anchors with their strings hidden.
+--write   store results in <ps4_ref> tables xmatch (accepted) and xcand (top-5 alternatives per Windows function).
+Never writes db/ or the seeds; output is derived material and stays in private-reference/.
+"""
+import json
+import math
+import sqlite3
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")
+MARGIN = 1.3
+DF_MAX = 40          # tokens present in more functions than this (on either side) are not used for candidate generation
+NEIGH_MAX = 40       # neighbourhood cross-products are bounded
+PS4_IMAGE = (0x1000, 0x5C30000)
+WIN_IMAGE = (0x140000000, 0x146000000)
+
+
+def u64(v):
+    return v & 0xFFFFFFFFFFFFFFFF if v is not None else None
+
+
+def pointer_like(v):
+    return PS4_IMAGE[0] <= v < PS4_IMAGE[1] or WIN_IMAGE[0] <= v < WIN_IMAGE[1]
+
+
+class Side:
+    def __init__(self, path, platform):
+        self.platform = platform
+        con = sqlite3.connect("file:%s?mode=ro" % path, uri=True)
+        self.size = dict(con.execute("select ea, size from func"))
+        self.name = dict(con.execute("select ea, name from func"))
+        self.kind = dict(con.execute("select ea, name_kind from func"))
+        self.callees, self.callers = defaultdict(set), defaultdict(set)
+        for s, d in con.execute("select distinct src, dst from call"):
+            d = u64(d)
+            if d in self.size and d != s:
+                self.callees[s].add(d)
+                self.callers[d].add(s)
+        self.tok = defaultdict(set)
+        for f, t in con.execute("select func, text from sref"):
+            if t and len(t.strip()) >= 4:
+                self.tok[f].add("s:" + t.strip())
+        for f, v in con.execute("select func, value from dref where kind='ro' and value is not null"):
+            v = u64(v)
+            if v > 0xFF and not pointer_like(v):
+                self.tok[f].add("r:%x" % v)
+        for f, v in con.execute("select func, value from imm"):
+            v = u64(v)
+            if not pointer_like(v):
+                self.tok[f].add("i:%x" % v)
+        self.callname = {}
+        for s, d in con.execute("select distinct src, dst from call"):
+            n = self.name.get(u64(d))
+            if n and not n.startswith(("sub_", "j_sub_", "nullsub_", "loc_")):
+                self.callname.setdefault(s, set()).add(n.lstrip("_.").split("@")[0])
+        con.close()
+
+
+def family(t):
+    return {"s": "string", "r": "const", "i": "const", "n": "callname"}[t[0]]
+
+
+def build_index(w, p, shared_names, hide):
+    for side in (w, p):
+        for f, ns in side.callname.items():
+            side.tok[f] |= {"n:" + n for n in ns if n in shared_names}
+    for f in hide.get("w", ()):
+        w.tok[f] = {t for t in w.tok[f] if not t.startswith("s:")}
+    for f in hide.get("p", ()):
+        p.tok[f] = {t for t in p.tok[f] if not t.startswith("s:")}
+    inv_w, inv_p = defaultdict(list), defaultdict(list)
+    for f, ts in w.tok.items():
+        for t in ts:
+            inv_w[t].append(f)
+    for f, ts in p.tok.items():
+        for t in ts:
+            inv_p[t].append(f)
+    n = len(w.size) + len(p.size)
+    idf = {}
+    for t in set(inv_w) & set(inv_p):
+        idf[t] = math.log(n / (len(inv_w[t]) + len(inv_p[t])))
+    return inv_w, inv_p, idf
+
+
+def feature_scores(w, p, inv_w, inv_p, idf):
+    sc = defaultdict(float)
+    fam = defaultdict(set)
+    for t, wt in idf.items():
+        lw, lp = inv_w[t], inv_p[t]
+        if len(lw) > DF_MAX or len(lp) > DF_MAX:
+            continue
+        for a in lw:
+            for b in lp:
+                sc[(a, b)] += wt
+                fam[(a, b)].add(family(t))
+    return sc, fam
+
+
+def size_ok(w, p, a, b):
+    sw, sp = max(w.size.get(a, 1), 1), max(p.size.get(b, 1), 1)
+    return 0.15 <= sp / sw <= 8  # clang inlines more: PS4 bodies may be much larger
+
+
+def graph_scores(w, p, anchors):
+    sc = defaultdict(float)
+    sup = defaultdict(list)
+    taken_w, taken_p = set(anchors), set(anchors.values())
+    for aw, ap in anchors.items():
+        for rel in ("callees", "callers"):
+            nw = [x for x in getattr(w, rel)[aw] if x not in taken_w]
+            np_ = [x for x in getattr(p, rel)[ap] if x not in taken_p]
+            if not nw or not np_ or len(nw) > NEIGH_MAX or len(np_) > NEIGH_MAX:
+                continue
+            wt = 1.0 / math.log(2 + len(nw) + len(np_))
+            for a in nw:
+                for b in np_:
+                    sc[(a, b)] += wt
+                    sup[(a, b)].append((aw, ap, rel))
+    return sc, sup
+
+
+def best_tables(total, w, p):
+    bw, bp = defaultdict(list), defaultdict(list)
+    for (a, b), s in total.items():
+        if not size_ok(w, p, a, b):
+            continue
+        bw[a].append((s, b))
+        bp[b].append((s, a))
+    for d in (bw, bp):
+        for k in d:
+            d[k].sort(reverse=True)
+    return bw, bp
+
+
+def string_anchors(w, p, inv_w, inv_p, idf):
+    pairs = defaultdict(int)
+    for t in idf:
+        if t.startswith("s:") and len(t) >= 8 and len(inv_w[t]) == 1 and len(inv_p[t]) == 1:
+            pairs[(inv_w[t][0], inv_p[t][0])] += 1
+    by_w, by_p = defaultdict(set), defaultdict(set)
+    for a, b in pairs:
+        by_w[a].add(b)
+        by_p[b].add(a)
+    return {a: b for (a, b) in pairs if len(by_w[a]) == 1 and len(by_p[b]) == 1 and size_ok(w, p, a, b)}
+
+
+def run(w, p, hide, rounds, use_graph, exclude_w=(), exclude_p=()):
+    shared = {n for ns in w.callname.values() for n in ns} & {n for ns in p.callname.values() for n in ns}
+    inv_w, inv_p, idf = build_index(w, p, shared, hide)
+    anchors = string_anchors(w, p, inv_w, inv_p, idf)
+    for a in list(anchors):
+        if a in exclude_w or anchors[a] in exclude_p:
+            del anchors[a]
+    prov = {a: (0, "unique-string", []) for a in anchors}
+    feat, fam = feature_scores(w, p, inv_w, inv_p, idf)
+    cand_only = {}
+    for r in range(1, rounds + 1):
+        g, sup = graph_scores(w, p, anchors) if use_graph else ({}, {})
+        total = defaultdict(float)
+        for k, s in feat.items():
+            total[k] += s
+        for k, s in g.items():
+            total[k] += 3.0 * s
+        bw, bp = best_tables(total, w, p)
+        new = 0
+        taken_p = set(anchors.values())
+        for a, lst in bw.items():
+            if a in anchors or not lst:
+                continue
+            s, b = lst[0]
+            if b in taken_p or not bp[b] or bp[b][0][1] != a:
+                continue
+            r2w = lst[1][0] if len(lst) > 1 else 0
+            r2p = bp[b][1][0] if len(bp[b]) > 1 else 0
+            if s < MARGIN * r2w or s < MARGIN * r2p:
+                continue
+            fams = set(fam.get((a, b), ())) | ({"graph"} if (a, b) in g else set())
+            if len(fams) >= 2 and a not in exclude_w and b not in exclude_p:
+                anchors[a] = b
+                taken_p.add(b)
+                prov[a] = (r, "+".join(sorted(fams)), sup.get((a, b), [])[:5])
+                new += 1
+            else:
+                cand_only[a] = (b, r, "+".join(sorted(fams)), s)
+        print("round %d: +%d auto-strong (total %d), %d single-family candidates" % (r, new, len(anchors), len(cand_only)),
+              flush=True)
+        if new == 0:
+            break
+    return anchors, prov, cand_only, bw, total
+
+
+def evaluate(label, truth, anchors, bw):
+    top1 = top5 = fp = un = 0
+    rows = []
+    for a, b in truth.items():
+        got = anchors.get(a)
+        ranked = [x for _, x in bw.get(a, [])[:5]]
+        if got == b:
+            top1 += 1
+        elif got is not None:
+            fp += 1
+        if b in ranked or got == b:
+            top5 += 1
+        if got is None and not ranked:
+            un += 1
+        rows.append((a, b, got, ranked.index(b) + 1 if b in ranked else None))
+    n = max(len(truth), 1)
+    print("%s: n=%d accepted-correct %d (%.0f%%), top-5 %d (%.0f%%), accepted-wrong %d (%.0f%%), no candidate %d" %
+          (label, len(truth), top1, 100 * top1 / n, top5, 100 * top5 / n, fp, 100 * fp / n, un))
+    return rows
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) < 2:
+        raise SystemExit(__doc__)
+    ps4_path, win_path = a[0], a[1]
+    rounds = int(a[a.index("--rounds") + 1]) if "--rounds" in a else 8
+    use_graph = "--no-graph" not in a
+    t0 = time.time()
+    p, w = Side(ps4_path, "ps4"), Side(win_path, "win")
+    print("loaded ps4 %d / win %d functions in %.0fs" % (len(p.size), len(w.size), time.time() - t0), flush=True)
+    con = sqlite3.connect(ps4_path)
+    known = {wa: pa for pa, wa, eq in con.execute(
+        "select ea, win_ea, equivalence_conf from known where win_ea is not null") if eq in ("probable", "confirmed")}
+    if "--bench" in a:
+        print("benchmark 1: %d project pairs withheld" % len(known))
+        anchors, prov, cand, bw, _ = run(w, p, {}, rounds, use_graph, set(known), set(known.values()))
+        evaluate("project pairs", known, anchors, bw)
+        base = string_anchors(w, p, *build_index(w, p, set(), {}))
+        keys = sorted(base)
+        for k in range(5):
+            fold = {x: base[x] for x in keys[k::5]}
+            w2, p2 = Side(win_path, "win"), Side(ps4_path, "ps4")
+            anchors, prov, cand, bw, _ = run(w2, p2, {"w": set(fold), "p": set(fold.values())}, rounds, use_graph)
+            evaluate("string-anchor fold %d (strings hidden)" % k, fold, anchors, bw)
+            if "--all-folds" not in a:
+                break
+        return
+    anchors, prov, cand, bw, total = run(w, p, {}, rounds, use_graph)
+    for wa, pa in known.items():
+        got = anchors.get(wa)
+        if got is not None and got != pa:
+            print("CONFLICT project pair win 0x%x -> ps4 0x%x, matcher says 0x%x" % (wa, pa, got))
+    if "--write" in a:
+        con.execute("drop table if exists xmatch")
+        con.execute("create table xmatch(win_ea integer, ps4_ea integer, status text, round integer, signals text, support text, score real)")
+        con.execute("drop table if exists xcand")
+        con.execute("create table xcand(win_ea integer, rank integer, ps4_ea integer, score real)")
+        for wa, pa in anchors.items():
+            r, sig, sup = prov[wa]
+            con.execute("insert into xmatch values(?,?,?,?,?,?,?)", (wa, pa, "auto-strong", r, sig,
+                        json.dumps([[hex(x), hex(y), z] for x, y, z in sup]), total.get((wa, pa))))
+        for wa, (pa, r, sig, s) in cand.items():
+            if wa not in anchors:
+                con.execute("insert into xmatch values(?,?,?,?,?,?,?)", (wa, pa, "candidate", r, sig, None, s))
+        for wa, lst in bw.items():
+            for i, (s, pa) in enumerate(lst[:5]):
+                con.execute("insert into xcand values(?,?,?,?)", (wa, i + 1, pa, s))
+        con.execute("insert or replace into meta values('match', ?)", (json.dumps(
+            {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "auto_strong": len(anchors), "candidates": len(cand),
+             "graph": use_graph, "rounds": rounds}),))
+        con.commit()
+    print("done in %.0fs" % (time.time() - t0))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,5 @@
+# pc_addr	name	confidence	reviewed	evidence (session 123, A7 I2b reads: the agent deal queue and the contract groups; notes t7/a7/notes.md "Session 123")
+0x140eef320	ContractGroups_FindOrAdd	probable	no	walks the group vector (16-byte shared_ptrs): returns the group whose member list holds the contract handle (sub_140EDF5E0), else appends a new group (sub_140EEEE40); the generator's TC entry and the PC without a group (decompile)
+0x140eeee40	ContractGroups_NewGroup	guess	no	makes the shared group object ContractGroups_FindOrAdd appends when no group holds the handle (called once there; unread)
+0x140f64690	PlayerEvent_RowOfferFlag	probable	no	(manager, type) -> the type row's byte +0x20; the generator stores it in both queue entries (+0x18), FlushDeals copies it to agent +0xAE8 (decompile, session 122 read)
+0x140ee8300	PendingEvents_DropRecord	probable	no	called on the generator's refusal and on a tracker-held record (decompile of 0x140F2F350); removes the pending record (sessions 120/122)

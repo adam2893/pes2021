@@ -23,6 +23,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -30,6 +31,7 @@
 #include "ml/ml_day.h"
 #include "competition/league_order.h"
 #include "ml/user_tracker.h"
+#include "scout/day_calendar.h"
 
 namespace pes::scout { class DayCalendar; }
 
@@ -46,6 +48,14 @@ constexpr uint32_t kMsgOfferRoundList2 = 0x10C0006;
 // fields hold 100 in every regulation of the vanilla data (199 of 199 in probes 62, 62b and 62c), so the factor is 1; the loader's source
 // of +0x310 is not read. Shared by the club pass and the user's offer.
 float league_fee_factor(const World& w, uint32_t team);
+
+// Transfer_OfferFee (FUN_140EEC060): the fee `buyer` offers `seller` for `player`. 0 for an invalid player or club, or (with `check`, the
+// transfer-offer flag) when FUN_141574E90 waives it. Then Finance_Player_Value(ref, 0) x the league factor x FUN_140EEE020's factor from the
+// player's entry flags in the seller's plan (FUN_140EE1AC0: `plan_flags`, asked only once the fee is not waived) and the ranking and contract
+// terms, x 0.3 for a loan, snapped to the buyer's +0x598 within 10 %, capped at 99,999,900. One implementation for the club pass
+// (scout/club_pass.cpp), the player event's valuation and draw gate (ml/player_event_pick.cpp) and the player event's offer (A7 I2b).
+int32_t transfer_offer_fee(const World& w, const MlTables& t, const pes::scout::DayCalendar& cal, uint32_t player, uint32_t buyer, uint32_t seller,
+                           bool loan, bool check, uint32_t today, const std::function<uint32_t()>& plan_flags, std::vector<std::string>& issues);
 
 // Player_GetPositionRatingByRef(ref, 0xD, condition 2) as a byte (the offer value's C term, ComAgent_ScoutedFloor).
 int offer_rating13(const World& w, const MlTables& t, uint32_t player);

@@ -47,10 +47,13 @@
 #include "ml/season_run.h"
 #include "ml/rating_metrics.h"
 #include "ml/transfer_metrics.h"
+#include "pc/construct_world.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "pc/probe_layers.h"
 #include "team/rating.h"
+#include "ml/world_save.h"
+#include "vfs/vfs.h"
 
 using namespace pes::ml;
 static const uint32_t kInv = pes::competition::kInvalidTeamHandle;
@@ -147,6 +150,8 @@ struct AuditRunState {
   std::ofstream state_file;  // PES_AUDIT_STATE, opened on first use
   std::ofstream objlog;      // PES_AUDIT_OBJLOG, opened on first use
   size_t removal_total = 0, removal_differ = 0;  // PES_AUDIT_REMOVALS
+  size_t station_max_contracts = 0;  // FC1: the largest station population at any checkpoint
+  uint32_t station_max_serial = 0;
 };
 static AuditRunState S;
 // ---- machine-readable metrics ------------------------------------------------------------------------------------
@@ -655,7 +660,87 @@ static size_t emit_families(const std::string& pfx, int season_end_year, bool ca
 // PES_AUDIT_STATE=<file>: per stage, the hash of every world component and the generator state (src/game/ml/world_state.h), one
 // `stage<TAB>component<TAB>hash` line each. Two runs with equal files had identical worlds and generators at every stage.
 static void players_out(const std::string& stage, const World& w);
+// FC1 station health (docs/integrated-audit-criteria-2026-12-12.md section 3, item 2): the contract station and the tracker's held contracts
+// at a checkpoint. Only for a World whose entries are known (a constructed career); a dump-loaded World emits nothing, so its metrics stay
+// as they were. Report only: the integrity counts are findings to attribute, never a run failure.
+static void emit_station(const std::string& stage, const World& w) {
+  const UserDeals& d = w.deals;
+  if (!d.entries_known) return;
+  const std::string k = stage + ".station.";
+  const ContractStation& st = d.station;
+  std::map<std::string, size_t> n;
+  for (const Contract& c : st.contracts) {
+    ++n[c.kind == kContractPlayer ? "kind.player" : "kind.team"];
+    ++n["status." + std::to_string(c.status)];
+  }
+  size_t deferred = 0;
+  for (const auto& df : st.deferred) deferred += df.ids.size();
+  mput(k + "contracts", st.contracts.size());
+  for (const auto& [key, v] : n) mput(k + key, v);
+  mput(k + "free_ids", st.free_ids.size());
+  mput(k + "deferred_ids", deferred);
+  mput(k + "max_id", st.max_id == kNoContract ? -1 : int(st.max_id));
+  mput(k + "next_serial", st.next_serial);
+  S.station_max_contracts = std::max(S.station_max_contracts, st.contracts.size());
+  S.station_max_serial = std::max(S.station_max_serial, st.next_serial);
+  mput("run.station.max_contracts", S.station_max_contracts);
+  mput("run.station.max_next_serial", S.station_max_serial);
+  // The held references: live / dead, and the kind each list must hold.
+  std::set<uint16_t> referenced;
+  size_t wrong_kind = 0;
+  std::map<uint32_t, size_t> live_entries;  // player -> live entries
+  auto walk = [&](const std::vector<ContractRef>& v, const char* name, bool entry) {
+    size_t live_n = 0, dead_n = 0;
+    for (const ContractRef& r : v) {
+      const Contract* c = live(st, r);
+      if (!c) { ++dead_n; continue; }
+      ++live_n;
+      referenced.insert(c->id);
+      if (entry) {
+        if (c->kind != kContractPlayer) ++wrong_kind;
+        else ++live_entries[contract_player(*c)];
+      } else if (c->kind != kContractTeam || c->loan_date == kDateInvalid) ++wrong_kind;
+    }
+    mput(stage + "." + name + ".live", live_n);
+    mput(stage + "." + name + ".dead", dead_n);
+  };
+  walk(d.entries, "entries", true);
+  walk(d.loaned_in, "loaned_in", false);
+  walk(d.loaned_out, "loaned_out", false);
+  mput(stage + ".refs.wrong_kind", wrong_kind);
+  // Entries against the user squad: an orphan names a player neither in the squad nor on loan from the user club; a missing entry is a
+  // squad player (not loaned in) without one.
+  const Team* ut = w.user_team();
+  const uint32_t uh = ut ? ut->handle : kInv;
+  auto on_loan_from_user = [&](uint32_t p) { return p < w.players.size() && on_loan(w.players[p]) && w.players[p].loan_owner == uh && w.players[p].team0 != uh; };
+  auto loaned_in = [&](uint32_t p) { return p < w.players.size() && on_loan(w.players[p]) && w.players[p].loan_owner != uh; };
+  std::set<uint32_t> squad;
+  if (ut) for (uint32_t p : ut->roster) squad.insert(p);
+  size_t orphan = 0, duplicate = 0, missing = 0;
+  for (const auto& [p, cnt] : live_entries) {
+    if (cnt > 1) ++duplicate;
+    if (!squad.count(p) && !on_loan_from_user(p)) ++orphan;
+  }
+  for (uint32_t p : squad) if (!loaned_in(p) && !live_entries.count(p)) ++missing;
+  mput(stage + ".entries.orphan", orphan);
+  mput(stage + ".entries.duplicate", duplicate);
+  mput(stage + ".entries.missing", missing);
+  // A registered contract nothing names: no live reference, no tracker round, no mode-0 / mode-1 queue entry, no agent-list round, no buy-out
+  // option's held contract.
+  for (const auto& list : d.lists) for (const TrackerSlot& sl : list) for (const Negotiation& ng : sl.negotiations) for (const Round& r : ng.rounds) referenced.insert(r.contract);
+  for (const auto& l : d.agent_lists) for (const Negotiation& ng : l) for (const Round& r : ng.rounds) referenced.insert(r.contract);
+  for (const auto& q : d.queued) referenced.insert(q.begin(), q.end());
+  for (const auto& q : d.queued_b) referenced.insert(q.begin(), q.end());
+  for (const Contract& c : st.contracts) if (c.buyout && c.buyout->held != kNoContract) referenced.insert(c.buyout->held);
+  size_t unref = 0;
+  for (const Contract& c : st.contracts) unref += !referenced.count(c.id);
+  mput(k + "unreferenced", unref);
+  std::printf("[%s] station %zu contracts (next serial %u), entries live %zu, orphan %zu, duplicate %zu, missing %zu, wrong kind %zu, unreferenced %zu\n",
+              stage.c_str(), st.contracts.size(), st.next_serial, live_entries.size(), orphan, duplicate, missing, wrong_kind, unref);
+}
+
 static void state_out(const std::string& stage, const World& w, const pes::competition::Xorshift128& rng) {
+  emit_station(stage, w);
   players_out(stage, w);
   const char* path = std::getenv("PES_AUDIT_STATE");
   if (!path) return;
@@ -816,6 +901,34 @@ int audit_main() {
   const std::string user_policy = std::getenv("PES_AUDIT_USER") ? std::getenv("PES_AUDIT_USER") : "";
   const bool integrated = user_policy == "integrated";
   const bool idle = user_policy == "idle" || integrated;
+  if (const char* fr = std::getenv("PES_AUDIT_FRESH"); fr && *fr) {
+    // Fresh-career audit FC1 (docs/integrated-audit-criteria-2026-12-12.md section 3): the start World from native career creation (the
+    // standard constructor over an empty World, nothing dump-sourced), the integrated policy, the constructor's own generator. Defaults =
+    // probe 58's creation settings (club 101, its clock seed word, coach 136021, budget level 2: the user's menu choices, not outcomes).
+    uint32_t club = 101, seed = 0x049DA7B3u, coach = 136021;
+    int level = 2;
+    if (std::string(fr) != "1") {
+      const auto f = split(fr, ':');
+      if (f.size() != 4) { std::printf("PES_AUDIT_FRESH: expected 1 or <club>:<seed>:<coach>:<budget level>\n"); return 1; }
+      club = uint32_t(std::stoul(f[0], nullptr, 0)); seed = uint32_t(std::stoul(f[1], nullptr, 0));
+      coach = uint32_t(std::stoul(f[2], nullptr, 0)); level = std::stoi(f[3], nullptr, 0);
+    }
+    pes::vfs::Vfs v;
+    v.mount_game(data);
+    const auto c = pes::platform::construct_world(v, std::string(data) + "/../PES2021.exe", club, seed, World{}, {coach, level, true});
+    for (const std::string& n : c.notes) std::printf("constructor note: %s\n", n.c_str());
+    if (!c.ok() || !c.s0) {
+      for (const std::string& i : c.issues) std::printf("constructor issue: %s\n", i.c_str());
+      std::printf("fresh career: the constructor failed its checks (ok %d, s0 %d): the audit cannot run\n", int(c.ok()), int(c.s0));
+      return 1;
+    }
+    char label[96];
+    std::snprintf(label, sizeof label, "fresh:%u:0x%08X:%u:%d", club, seed, coach, level);
+    AuditRun run{label, seasons, true, true};
+    run.rng_state = c.rng.s;
+    run.resume = std::getenv("PES_AUDIT_RESUME") != nullptr;
+    return run_audit(c.world, tab, run);
+  }
   const auto raw = slurp(std::string(priv) + "/" + start_rel);
   if (raw.empty()) { std::printf("start dump %s missing: skipped\n", start_rel.c_str()); return 77; }
   World start = pes::platform::load_ml_world(raw);
@@ -868,6 +981,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
 
   pes::competition::Xorshift128 gen;  // drawn from by run_until only
   gen.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  if (run.rng_state) { gen.s = *run.rng_state; mput("run.fresh", "1"); }  // FC1: the constructor's generator
+  if (run.resume) mput("run.resume", "1");
   if (const char* sd = std::getenv("PES_AUDIT_SEED")) { gen.s[0] ^= uint32_t(std::strtoul(sd, nullptr, 0)); mput("run.seed", std::string(sd)); }  // unset: the fixed default seed
   const pes::competition::Xorshift128& rng = gen;
   state_out("start", w, rng);
@@ -888,6 +1003,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }
   opt.player_event_step = run.events;  // integrated policy only (IA1)
   std::map<int, size_t> event_posts;   // player-event posts per type over the run (integrated policy)
+  size_t resumes = 0;                   // FC1 resume leg: session round trips taken
+  size_t renew_a = 0, renew_b = 0, renew_accepted = 0;  // FC1: renewal counts over the run (entries known only)
   // PES_AUDIT_LAYERS=<probe log> (research): the agents' search layers at the start dump, logged by a probe (probe 72 for probe38/edit38_1:
   // its career's save, day 75, no layer pass since). Without it the first window day builds them (scout::run_agents_day's shortcut).
   if (const char* lp = std::getenv("PES_AUDIT_LAYERS"); lp && *lp) {
@@ -1226,15 +1343,21 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         if (e.day) for (const std::string& s : e.day->unsupported) unsupported.push_back(s);
         if (e.day) scout_steps += e.day->scout_steps;
         if (e.day) for (const auto& pe : e.day->player_events) ++event_posts[pe.type];
+        if (e.day && w.deals.entries_known) {  // FC1: the user renewals a constructed career exercises (manager message 101's A / B, acceptances)
+          for (const auto& rc : e.day->deals.renewal_counts) { renew_a += size_t(rc[0]); renew_b += size_t(rc[1]); }
+          renew_accepted += e.day->deals.renewals_accepted.size();
+        }
         S.ledger.step(w);
         const int64_t today = day_number(e.step_from);
         // Checkpoints (first step at or after the date).
+        bool fired = false;  // FC1 resume leg: a checkpoint ran on this step
         auto cp = [&](int id, int month, int day, auto&& fn) {
           const int key = int(w.date & 0xFFFF) * 100 + id;
           if (cp_done[key]) return;
           const int64_t d = day_number(make_date(int(w.date & 0xFFFF), month, day));
           if (day_number(w.date) < d || today >= d) return;  // fires on the step that crosses the date
           cp_done[key] = true;
+          fired = true;
           fn();
         };
         cp(1, 10, 1, [&] {
@@ -1305,6 +1428,19 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           print_inv("february", c);
           note(c);
         });
+        if (run.resume && fired) {
+          // FC1 save / resume leg: continue from a session save of this step (World, generator, second generator), as a resumed career would.
+          const auto before = world_state::snapshot(w, gen);
+          WorldSave ws = load_world(save_session(w, gen, &alt));
+          if (!ws.rng || !ws.alt || world_state::snapshot(ws.world, *ws.rng) != before) {
+            std::printf("\nRESUME ROUND TRIP CHANGED THE STATE at %s\n", ds(w.date).c_str());
+            std::exit(5);
+          }
+          world = std::move(ws.world);
+          gen = *ws.rng;
+          alt = *ws.alt;
+          ++resumes;
+        }
         break;
       }
     }
@@ -1324,6 +1460,11 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (run.events) {
     size_t total = 0;
     for (const auto& [ty, n] : event_posts) { std::printf("player events: type %d posted %zu\n", ty, n); mput("run.player_events.type" + std::to_string(ty), n); total += n; }
+    if (run.resume) { std::printf("resume round trips: %zu\n", resumes); mput("run.resumes", resumes); }
+    if (w.deals.entries_known) {
+      std::printf("user renewals: message 101 A %zu, B %zu, accepted %zu\n", renew_a, renew_b, renew_accepted);
+      mput("run.renewals.a", renew_a); mput("run.renewals.b", renew_b); mput("run.renewals.accepted", renew_accepted);
+    }
     mput("run.player_events.posts", total);
   }
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);

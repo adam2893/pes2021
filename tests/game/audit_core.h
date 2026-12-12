@@ -6,6 +6,9 @@
 //    (audit_core.cpp AuditRunState), so it may be called more than once per process.
 // Exit codes as the audit's: 0 ran, 3 the run stopped, 4 a structural invariant broke, 2 a competition family failed (strict mode only).
 #pragma once
+#include <array>
+#include <cstdint>
+#include <optional>
 #include <string>
 
 #include "ml/ml_day.h"
@@ -15,6 +18,12 @@ struct AuditRun {
   int seasons = 5;    // season switches to run; the run ends on 1 October after the last
   bool idle = false;  // true: the user club stays the user's (nobody drives it); false: it is flagged as a CPU club
   bool events = false;  // integrated policy (with idle): the daily player-event roll on World::player_events (MlOptions::player_event_step)
+  // Fresh-career audit FC (docs/integrated-audit-criteria-2026-12-12.md section 3): the generator to start from (the constructor's, after the
+  // creation BuildSeason); unset = the audit's fixed seed.
+  std::optional<std::array<uint32_t, 4>> rng_state;
+  // FC1 save / resume leg: after every step on which a checkpoint fired, the World and both generators are replaced by a save_session round
+  // trip (a round trip that changes the state hash fails the run, exit 5).
+  bool resume = false;
 };
 
 int audit_main();

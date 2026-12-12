@@ -42,3 +42,48 @@ Acceptance:
 - IA3: path I I2 / I3 plugged in (maturity posts offers; acceptance completes).
 - IA4: agents on (T7d) as a separate integrated configuration.
 - IA5: the save / resume leg.
+
+## 3. Fresh-career integrated audit FC (user decision 2026-12-13; criteria written before code)
+
+An additional, independent five-season regression configuration that starts from native career creation instead of a game dump, so the
+paths a dump-loaded World cannot run (the tracker's entry contracts, A7 I2a-0; the club pick's fee cap, I2a; later the offer generator,
+I2b) run for five seasons. It is regression protection for the port, **not** original-game fidelity evidence. C27e / c27eoff, `ia1` and
+`s122i2aia` are unchanged (FC writes its own references `audit5f_<tag>.*` / `state5f_<tag>.tsv`).
+
+### FC1 (this step)
+
+Port / harness changes:
+1. `tests/game/audit_core.cpp`: `PES_AUDIT_FRESH=1` (optionally `=<club>:<seed>:<coach>:<budget level>`) builds the start World with
+   `platform::construct_world(vfs, exe, club, seed, World{}, settings)` (no base World, no dump-sourced field: the standard constructor of
+   `creation_constructed_test`) and runs `run_audit` from it with the integrated policy (idle user club, player-event step, renewals) and
+   the constructor's own generator (`ConstructedWorld::rng`, after the creation BuildSeason) instead of the audit's fixed seed. Defaults:
+   club 101, seed word 0x049DA7B3, coach 136021, budget level 2, own fake slots 1, Club Team Lineup = probe 58's creation settings (the
+   user's menu choices of that career, read once from its creation-boundary dump; settings, not outcomes). No scouting fixture (the
+   constructed World has no scout block). `construct_world` failing its own checks (`!ok()`) fails the run (exit 1).
+2. Station-health metrics at every state checkpoint, emitted only when `World::deals.entries_known` (so every dump-loaded run's metrics
+   stay byte-identical): `<stage>.station.contracts` (and per kind, per status), `.free_ids`, `.deferred_ids`, `.max_id`, `.next_serial`;
+   `<stage>.entries.{live,dead}`, `.loaned_in.{live,dead}`, `.loaned_out.{live,dead}`; integrity counts `.entries.orphan` (a live entry
+   whose player is neither in the user squad nor on loan from the user club), `.entries.duplicate` (more than one live entry per player),
+   `.entries.missing` (a user-squad player, not loaned in, with no live entry), `.refs.wrong_kind` (an entry that is not a PlayerContract
+   or a loan reference that is not a TeamContract with a loan date), `.station.unreferenced` (a registered contract no live reference,
+   tracker negotiation, mode-0/1 queue or agent list names: the growth risk), and the run maxima `run.station.max_contracts`,
+   `run.station.max_next_serial`.
+3. Save / resume leg: `PES_AUDIT_RESUME=1` replaces, after every step on which a checkpoint fired, the World, the generator and the second
+   generator with `load_world(save_session(...))`; a round trip whose state hash differs from the World it was taken from is a hard
+   failure (exit 5). The resumed run's state file must equal the uninterrupted run's.
+4. Runner `private-reference/remediation/fresh.sh <tag> [tree] [build] [ref]`: builds `ml_audit_test`, runs the fresh audit twice
+   (uninterrupted, then resumed), compares the two state files, prints the integrity counts per checkpoint and compares with `ref`.
+
+Acceptance:
+- **FC1-1:** gates vs c27e / c27eoff all SAME; integrated audit vs `s122i2aia` METRICS / LOG / STATE / STEPS SAME (the new metrics are
+  emitted only for a World with known entries).
+- **FC1-2:** the fresh audit completes five seasons (exit 0) and records first references (`fc1`); the uninterrupted and resumed state
+  files are identical (deterministic save / resume), and no round trip changes a hash.
+- **FC1-3:** at every checkpoint `entries.orphan`, `entries.duplicate`, `entries.missing` and `refs.wrong_kind` are 0, or each
+  non-zero count is attributed (a port defect is fixed with a test; a game behaviour is documented with its evidence). `station.unreferenced`
+  and the run maxima are recorded; growth without a bound over the five seasons is a finding to attribute, not a pass.
+- **FC1-4:** every `unsupported:` class is listed (expected: the player-event hooks without a port; the club pick now decidable).
+
+Stated gaps: nobody drives the user club in FC1 (idle policy): the user's own transfers, loans and buy-outs (paths E, U, L) are not issued,
+so their entry-contract handlers run only through CPU-side moves, expiries, loan returns and renewals. The scripted user policy is IA2
+(its own criteria). Incoming CPU offers need I2b (generator, shared deal queue) and their execution I3.

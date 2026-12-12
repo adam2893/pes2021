@@ -13,7 +13,6 @@ namespace pes::ml {
 namespace {
 
 constexpr uint32_t kNone = 0xFFFFFFFFu;  // Team_InvalidHandle as the World holds it
-constexpr int32_t kFeeCap = 99999900;    // Transfer_OfferFee's ceiling (0x5F5E09C)
 
 bool same_team(uint32_t a, uint32_t b) { return a == b; }                // index and id: the whole handle
 bool same_id(uint32_t a, uint32_t b) { return ((a ^ b) & 0xFFFFC000u) == 0; }  // the handle's id bits only
@@ -44,29 +43,7 @@ const Contract* slot_team_contract(const ContractStation& s, const TrackerSlot& 
 // trunc(g * (value * league factor)) with g from the seller's plan flags, the ranking bytes and the contract end, x 0.3 for a loan, clamped
 // to the buyer's +0x598 within 1.1 of it, capped at 99,999,900.
 int32_t transfer_offer_fee(PickContext& c, uint32_t player, uint32_t buyer, uint32_t seller, bool loan, bool check) {
-  const World& w = c.w;
-  if (player >= w.players.size() || buyer == kNone || seller == kNone) return 0;
-  if (check && scout::transfer_fee_waived(w, c.cal, player, c.today, c.issues)) return 0;
-  const float league = league_fee_factor(w, buyer);
-  const uint32_t fl = plan_facts_of(c, seller, player).flags & 0xFF;  // FUN_140EE1AC0 then FUN_140EEE020
-  float g = 0.0f;
-  if (fl & 0x02) g = 0.5f;
-  if (fl & 0x04) g = g + 0.2f;
-  if (fl & 0x08) g = g + -0.1f;
-  if (fl & 0x10) g = g + -0.2f;
-  if (fl & 0x20) g = g + 0.2f;
-  if (fl & 0x40) g = g + -0.1f;
-  if (fl & 0x80) g = g + -0.2f;
-  g = float(scout::ranking_byte(w, buyer) - scout::ranking_byte(w, seller)) / 10.0f + 1.0f + g;
-  if (days_between(contract_date(w.players[player]), c.today) < 0x16D) g = g + -0.2f;
-  g = 0.65f < g ? g : 0.65f;
-  float v = float(record_value(w, c.t.rating, player));  // Finance_Player_Value(ref, 0)
-  v = v * league;
-  int32_t f = int32_t(g * v);
-  if (loan) f = int32_t(float(f) * 0.3f);
-  if (const Team* bt = w.team_of(buyer); bt && bt->search.w598 > 0 && f >= bt->search.w598 && f < int32_t(double(bt->search.w598) * 1.1))
-    f = bt->search.w598;
-  return std::min(f, kFeeCap);
+  return ml::transfer_offer_fee(c.w, c.t, c.cal, player, buyer, seller, loan, check, c.today, [&] { return plan_facts_of(c, seller, player).flags; }, c.issues);
 }
 
 // sub_1415394A0: 1.3f when the player's development phase is 1..22 and ConditionBoost_PhaseTraits' first five entries of that row hold

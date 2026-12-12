@@ -31,7 +31,6 @@ using ml::kDateInvalid;
 constexpr std::array<uint8_t, 10> kSellerMinStrength = {60, 60, 60, 65, 65, 70, 70, 75, 75, 80};  // DAT_1427F5A80, by seller rank byte
 constexpr std::array<int32_t, 10> kFeeLimit = {40000, 40000, 40000, 40000, 120000, 360000, 600000, 840000, 1080000, 1440000};  // DAT_1427ED588
 constexpr int32_t kFeeReject = 3200000;  // FUN_140F2D1D0: 0x30D400
-constexpr int32_t kValueCap = 99999900;  // 0x5F5E09C
 
 uint32_t add_days(uint32_t d, int n) { return ml::date_from_day_number(ml::day_number(d) + n); }
 bool before(uint32_t a, uint32_t b) { return ml::date_before(a, b); }
@@ -200,9 +199,6 @@ class Pass {
     return kDateInvalid;
   }
 
-  // Finance_Player_Value(ref, 0) at the player's own club (ml::record_value).
-  int32_t player_value(uint32_t p) const { return ml::record_value(w_, t_.rating, p); }
-
   // MLSetup_PlayerWage (Finance_Player_WageValue) at the buyer.
   int32_t player_wage(uint32_t p, uint32_t buyer) const { return ml::setup_player_wage(w_, t_, p, buyer); }
 
@@ -224,33 +220,9 @@ class Pass {
     issue("a fee for a player outside his seller's plan: FUN_140F5D270's default entry not read");
     return 0;
   }
-  // FUN_141574E90 (scout::transfer_fee_waived, day_calendar.h).
-  bool fee_waived(uint32_t p) { return transfer_fee_waived(w_, cal_, p, today_, rep_.issues); }
   int32_t fee(uint32_t p, uint32_t buyer, uint32_t seller, bool loan) {
     if (buyer == kNoTeam || seller == kNoTeam) return 0;
-    if (fee_waived(p)) return 0;
-    const int32_t value = player_value(p);
-    const float league = ml::league_fee_factor(w_, buyer);  // FUN_140EEC3A0 (ml/user_offer.h, shared)
-    // FUN_140EEE020
-    const uint32_t fl = plan_flags(seller, p);
-    float g = 0.0f;
-    if (fl & 0x02) g = 0.5f;
-    if (fl & 0x04) g = g + 0.2f;
-    if (fl & 0x08) g = g + -0.1f;
-    if (fl & 0x10) g = g + -0.2f;
-    if (fl & 0x20) g = g + 0.2f;
-    if (fl & 0x40) g = g + -0.1f;
-    if (fl & 0x80) g = g + -0.2f;
-    g = float(ranking_byte(w_, buyer) - ranking_byte(w_, seller)) / 10.0f + 1.0f + g;
-    if (ml::days_between(ml::contract_date(w_.players[p]), today_) < 0x16D) g = g + -0.2f;
-    g = 0.65f < g ? g : 0.65f;
-    float v = float(value);
-    v = v * league;
-    int32_t f = int32_t(g * v);
-    if (loan) f = int32_t(float(f) * 0.3f);
-    if (const TeamSearchFields* fb = fields(buyer); fb && fb->w598 > 0 && f >= fb->w598 && f < int32_t(double(fb->w598) * 1.1))
-      f = fb->w598;
-    return std::min(f, kValueCap);
+    return ml::transfer_offer_fee(w_, t_, cal_, p, buyer, seller, loan, true, today_, [&] { return plan_flags(seller, p); }, rep_.issues);
   }
 
   // ---- the offer check (FUN_140F2C750), game kind 9 with neither side the user club ----

@@ -13,6 +13,7 @@
 #include "ml/squad_meter.h"
 #include "ml/user_answer.h"
 #include "ml/user_renewal.h"
+#include "scout/club_plan.h"
 #include "scout/day_calendar.h"
 #include "team/rating.h"
 
@@ -71,6 +72,34 @@ int offer_rating13(const World& w, const MlTables& t, uint32_t p) {
 }
 
 float league_fee_factor(const World&, uint32_t) { return (100.0f + 100.0f) / 200.0f; }
+
+int32_t transfer_offer_fee(const World& w, const MlTables& t, const pes::scout::DayCalendar& cal, uint32_t player, uint32_t buyer, uint32_t seller,
+                           bool loan, bool check, uint32_t today, const std::function<uint32_t()>& plan_flags, std::vector<std::string>& issues) {
+  constexpr uint32_t kNone = 0xFFFFFFFFu;
+  constexpr int32_t kFeeCap = 99999900;  // 0x5F5E09C
+  if (player >= w.players.size() || buyer == kNone || seller == kNone) return 0;
+  if (check && pes::scout::transfer_fee_waived(w, cal, player, today, issues)) return 0;
+  const float league = league_fee_factor(w, buyer);
+  const uint32_t fl = plan_flags() & 0xFF;  // FUN_140EE1AC0 then FUN_140EEE020
+  float g = 0.0f;
+  if (fl & 0x02) g = 0.5f;
+  if (fl & 0x04) g = g + 0.2f;
+  if (fl & 0x08) g = g + -0.1f;
+  if (fl & 0x10) g = g + -0.2f;
+  if (fl & 0x20) g = g + 0.2f;
+  if (fl & 0x40) g = g + -0.1f;
+  if (fl & 0x80) g = g + -0.2f;
+  g = float(pes::scout::ranking_byte(w, buyer) - pes::scout::ranking_byte(w, seller)) / 10.0f + 1.0f + g;
+  if (days_between(contract_date(w.players[player]), today) < 0x16D) g = g + -0.2f;
+  g = 0.65f < g ? g : 0.65f;
+  float v = float(record_value(w, t.rating, player));  // Finance_Player_Value(ref, 0) at the player's own club
+  v = v * league;
+  int32_t f = int32_t(g * v);
+  if (loan) f = int32_t(float(f) * 0.3f);
+  if (const Team* bt = w.team_of(buyer); bt && bt->search.w598 > 0 && f >= bt->search.w598 && f < int32_t(double(bt->search.w598) * 1.1))
+    f = bt->search.w598;
+  return std::min(f, kFeeCap);
+}
 
 int offer_term_years(int age, int nibble) {
   if (nibble == 3) return 2;

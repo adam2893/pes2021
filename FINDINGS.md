@@ -7307,3 +7307,42 @@ apply step's twin (not reached through the FindEntry callers; the Windows date c
 
 Cross-platform coverage: PS4 PickClubs 0x1242C30 and valuation 0x1243F10 read (FINDINGS "session 122"); validity twin 0x1243A30
 consistent (porter's reading); the rest Windows only (decompiles unambiguous).
+
+## 2026-12-13 session 123: fresh-career audit FC1, Transfer_OfferFee shared, I2b queue reads, the calendar refill gap (Tracks B and C; branch `fc1`)
+
+User decisions 2026-12-13: I2a-0 and I2a accepted; a fresh-career integrated audit (FC) approved as an independent regression
+configuration; I2b to deliver offers through one shared agent deal queue and flush, opt-in without T7 (T7 stays off, unpromoted).
+
+- **FC1 harness (port, regression only; not fidelity evidence):** `PES_AUDIT_FRESH=1` builds the start World with the standard constructor
+  (`construct_world` over an empty World: probe 58's creation settings, club 101, seed word 0x049DA7B3, coach 136021, budget level 2) and
+  runs the integrated policy from the constructor's generator. Station-health metrics (population, live / dead references, orphan /
+  duplicate / missing entries, wrong-kind references, unreferenced contracts, run maxima) are emitted only for a World with known entries.
+  `PES_AUDIT_RESUME=1` replaces World and both generators by a `save_session` round trip after every checkpoint step. Runner
+  `private-reference/remediation/fresh.sh`. Criteria: `docs/integrated-audit-criteria-2026-12-12.md` section 3.
+- **FC1 first run (fc1a):** five seasons, exit 0. Uninterrupted and resumed state files identical (16 round trips, no hash change).
+  Orphan, duplicate, missing, wrong-kind and unreferenced counts 0 at all 25 checkpoints. The station shrinks 31 -> 21 -> 12 -> 4 -> 0
+  contracts (October 2021 .. October 2024) and `next_serial` stays 31: no contract is registered after creation, so no user renewal runs
+  (counters: message 101 A 0, B 0, accepted 0). Unsupported classes: 4 (user_dev_pass special phase; the player-event hooks; window
+  status event day; the valuation's owner table entry 71).
+- **Cause: the port never refills the calendar after creation (pre-existing, static + dumps; probable).** Calendar_FillEventSlots
+  (0x1412E8480) is called at creation (Competition_MLSetup_BuildRankings), by ML_DayStep_Outer (0x1413007D0) on a day with calendar
+  event 1 and under a setup flag, and by ML_DayDriver (0x141304810) when the stored year changes. The game's creation-boundary dumps
+  (probe 58 `edit58_bs`, `edit58_ret`) hold rows 0-180 dated 2021 (event 6 on row 0, event 8 on row 30); probe 38 (16 March 2021) holds
+  rows 0-73 dated 2021 and rows 181-365 with both 2020 and 2021 slots. The port keeps per row only the slots dated `w.year` (dump loader
+  and `fill_creation_calendar` alike) and reuses rows every year. Dump-loaded runs inherit the dump year's rows; a career constructed on
+  1 July 2020 (`w.year` 2020) loses January-June 2021 for good (events 6, 8, 24, 25 ...), so `renewal_daily_first` is never called.
+  Proposal (needs approval, may move gate hashes): hold the dated day table, port the refill at the year turn and on event-1 days with
+  its pruning (Calendar_PruneDaySlots and FUN_141576670, unread), re-project `World::events` after each fill.
+- **Transfer_OfferFee shared (port):** the club pass (`Pass::fee`) and the player event pick (`transfer_offer_fee`) held two copies of
+  0x140EEC060. Both now call `ml::transfer_offer_fee` (`ml/user_offer`); the seller-plan flags are asked through a callback only once
+  the fee is not waived, so neither caller's issues change. Focused tests player_event_pick, daily_club_pass, layer_pass,
+  creation_constructed, player_event: pass.
+- **I2b reads (Windows decompile, probable; PS4 not mapped this session, Windows chosen for continuity with the session 120-122 reads of
+  the same chain):** ComAgent_DailyClubPass (0x140F2EAF0) flushes when the agent queue (+0x250, 32-byte entries) is non-empty, then on
+  window status 2 searches and flushes again; no day gate of its own. ComAgent_FlushDeals (0x140F30BF0) posts every entry in order
+  (round kind 1, today, the deadline; agent +0xAE8 = entry +0x18) and then clears the queue, only while the PlayerSearch sale object
+  exists. The generator pushes two entries for a transfer (TeamContract, then PlayerContract) and one for a loan; each holds a shared
+  contract group from ContractGroups_List (0x1436FCC88) through ContractGroups_FindOrAdd (0x140EEF320), the PC joining the TC's group
+  through 0x140EEF1C0; the flag is PlayerEvent_RowOfferFlag (0x140F64690). ComAgent_BuildContractOffer (0x140F2A020) draws only through
+  ComAgent_ContractLength. ComAgent_Offer_Check (0x140F2C750) with the user club as buyer or seller draws nothing (unsignable player,
+  unsignable exchange player, option 6 with age + 1 >= 45). Refusal: PendingEvents_DropRecord (0x140EE8300).

@@ -4,6 +4,7 @@
 #include "ml/user_dev_pass.h"
 #include "ml/user_answer.h"
 #include "ml/user_renewal.h"
+#include "ml/agent_queue.h"
 #include "ml/player_event_pick.h"
 #include "ml/user_offer.h"
 #include "ml/user_growth.h"
@@ -849,6 +850,24 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           const std::optional<bool> valid = event_valid(ctx, r);
           return valid.value_or(true);
         };
+        // A7 I2b (MlOptions::player_event_offers): the maturity hit's offer, queued on the agent's deal queue (ml/agent_queue.h). Not decidable
+        // (a dump-loaded World's entries): the hit is flagged as before, reported.
+        if (opt.player_event_offers)
+          own.on_matured = [&](PendingEvent& e) {
+            PickRecord r;
+            r.player = e.player;
+            r.type = e.type;
+            r.clubs = e.clubs;
+            r.value = e.value;
+            std::vector<std::array<uint32_t, kPickRecordClubs>> pending;
+            for (const PendingEvent& p : w.player_events.pending) pending.push_back(p.clubs);
+            PickContext ctx{w, t, *pick_cal, rng, pick_lists, pending, pick_issues, nullptr, next_date};
+            const std::optional<std::optional<PassDeal>> offer = build_event_offer(ctx, r);
+            if (!offer) { R.unsupported.push_back("player events: the offer is not decidable; the hit is flagged without an offer"); return true; }
+            if (!*offer) return false;
+            queue_deal(w, **offer);
+            return true;
+          };
         hooks = &own;
         R.unsupported.push_back("player events: manager lists of types 1, 2, 4, 5, 6, 10, 11, 12, 14, 17, 20 (false), the matured-record map (false), "
                                 "the lineup cancel 0x140EE9BB0 (false), the tracker gate 0x140F2F5A8 (0), the owner table entry 71 and the "
@@ -857,6 +876,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *hooks, [&](uint32_t n) { return rng.below(n); });
       for (const std::string& s : pick_issues) R.unsupported.push_back("player events: " + s);
     });
+
+  // A7 I2b, the independent scheduler (provisional; docs/a7-path-i-criteria-2026-12-12.md 8.1 item 5): ComAgent_DailyClubPass's flush at
+  // the end of the agents' block, right after the player-event step. On a T7 agents day the T7 day (scout::run_agents_day, run after this
+  // step for the same date) queues its plans and flushes instead, so the queue is drained once.
+  if (opt.player_event_offers && !w.agents.deal_queue.empty() && !(opt.agent_transfers && pes::scout::transfer_window_date(next_date))) {
+    const FlushReport f = flush_agent_deals(w, t, next_date, &R.deals);
+    for (const std::string& s : f.issues) R.unsupported.push_back("agent queue: " + s);
+  }
 
   // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
   if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, w.date, &R.deals, &R.unsupported, &rng);  // TransferManager_RunDueDeals, modes 0 and 1

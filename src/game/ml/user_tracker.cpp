@@ -19,7 +19,11 @@ const Contract* last_live(const ContractStation& s, const Negotiation& n) {
   return n.rounds.empty() ? nullptr : live(s, n.rounds.back());
 }
 
-bool same_subject(const Contract& a, const Contract& b) { return a.kind == b.kind && a.subject == b.subject; }
+// Negotiation_SameSubject (0x140F77B80, decompile session 123): the first live round handle of each negotiation, compared as handles
+// (sub_140EDF5E0): the same registered contract. Station ids are unique among live contracts, so the identity contracts' ids compare.
+// (Before session 123 the port compared kind and payload subject, which made every incoming TeamContract (subject = the user club as
+// seller) replace the previous one.)
+bool same_subject(const Contract& a, const Contract& b) { return a.id == b.id; }
 
 }  // namespace
 

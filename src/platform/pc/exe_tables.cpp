@@ -155,6 +155,7 @@ pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe) {
     std::memcpy(&t.rows[i].gate, &gbits, 4);
     t.rows[i].mask_width = int(int32_t(pe_u32(r, 0x18)));
     t.rows[i].fee_arg = r[0x1E] != 0;
+    t.rows[i].offer_flag = uint8_t(r[0x20]);
   }
   for (size_t r = 0; r < 13; ++r) {
     std::array<int, 26> c{};

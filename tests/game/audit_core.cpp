@@ -1002,6 +1002,10 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   // B7a step 6: the owner-objective cycle is on by default since C8; PES_AUDIT_NO_OBJECTIVES=1 runs the C7 behaviour (research).
   if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }
   opt.player_event_step = run.events;  // integrated policy only (IA1)
+  // A7 I2b: PES_AUDIT_OFFERS=1 (with the integrated or fresh policy) turns the player-event generator and the shared deal queue on.
+  opt.player_event_offers = run.events && std::getenv("PES_AUDIT_OFFERS") != nullptr;
+  if (opt.player_event_offers) mput("run.offers", "1");
+  size_t offers_posted = 0;  // manager message 46 (a new list-1 slot) over the run
   std::map<int, size_t> event_posts;   // player-event posts per type over the run (integrated policy)
   size_t resumes = 0;                   // FC1 resume leg: session round trips taken
   size_t renew_a = 0, renew_b = 0, renew_accepted = 0;  // FC1: renewal counts over the run (entries known only)
@@ -1347,6 +1351,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           for (const auto& rc : e.day->deals.renewal_counts) { renew_a += size_t(rc[0]); renew_b += size_t(rc[1]); }
           renew_accepted += e.day->deals.renewals_accepted.size();
         }
+        if (e.day && opt.player_event_offers)
+          for (const auto& [m, a] : e.day->deals.manager_messages) offers_posted += m == kManagerMsgIncomingOffer;
         S.ledger.step(w);
         const int64_t today = day_number(e.step_from);
         // Checkpoints (first step at or after the date).
@@ -1461,6 +1467,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     size_t total = 0;
     for (const auto& [ty, n] : event_posts) { std::printf("player events: type %d posted %zu\n", ty, n); mput("run.player_events.type" + std::to_string(ty), n); total += n; }
     if (run.resume) { std::printf("resume round trips: %zu\n", resumes); mput("run.resumes", resumes); }
+    if (opt.player_event_offers) { std::printf("player event offers posted to the user club: %zu\n", offers_posted); mput("run.offers.posted", offers_posted); }
     if (w.deals.entries_known) {
       std::printf("user renewals: message 101 A %zu, B %zu, accepted %zu\n", renew_a, renew_b, renew_accepted);
       mput("run.renewals.a", renew_a); mput("run.renewals.b", renew_b); mput("run.renewals.accepted", renew_accepted);

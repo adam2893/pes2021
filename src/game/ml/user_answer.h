@@ -35,6 +35,12 @@
 
 namespace pes::ml {
 
+// ComAgent_Offer_Check (0x140F2C750) in game kind 9 with the user club as buyer or seller (its own branch, notes "Session 123"): refused
+// when the player is unsignable (ComAgent_Player_Unsignable), or a TeamContract holds a BuyOut option (option kind 6) and the player's
+// age + 1 is 45 or more. Exchange players are not covered (callers with exchange players fail closed). No draw. Shared by the CPU
+// answer (step a below) and the player-event generator (A7 I2b).
+bool user_offer_check_refuses(const Player& p, bool team_with_buyout);
+
 // Provisional (criteria section 4): the round date of a posted answer. ComAgent_RoundDeadline (0x140F93B00) for a round of kind 2 and the
 // user club as buyer: today on a day with calendar event 5 or 8, else Calendar_NextContractWindowEnd(today); ComAgent_RoundUsesWindowEnd's
 // vtable +0x58 answer for the user club is not read (probable from probes 96 / 97 and 100). nullopt when the events are missing.

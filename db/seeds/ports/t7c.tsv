@@ -1,2 +1,2 @@
 # pc_addr	port_status	fidelity	src	evidence
-0x140f30bf0	reimplemented	behavioural	src/game/scout/club_pass.cpp execute_deals, flush_deals	the queued deals executed in queue order as TransferManager_ExecuteDeal_Mode0; the negotiation messages between are not modelled (they draw nothing and changed no CPU deal on probe 69: layer_pass check 6, 29 of 29 records equal edit69_181)
+0x140f30bf0	reimplemented	behavioural	src/game/ml/agent_queue.cpp flush_agent_deals; src/game/scout/club_pass.cpp flush_deals	ComAgent_FlushDeals: the shared queue in order, user-seller deals to post_incoming_offer (I1), CPU runs to execute_deals; queue cleared (session 123)

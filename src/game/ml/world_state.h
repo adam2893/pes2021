@@ -37,7 +37,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11000, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11024, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -337,6 +337,14 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     Writer& w = comp("player_events");
     w.i(int64_t(W.player_events.pending.size()));
     for (const auto& e : W.player_events.pending) { w.i(e.player); w.i(e.type); w.i(e.param); w.i(e.date); w.i(e.matured); for (uint32_t k : e.clubs) w.i(k); w.i(e.value); }
+  }
+  if (!W.agents.deal_queue.empty()) {  // A7 I2b: the agent deal queue (empty between days in every port run; hashed only when not)
+    Writer& w = comp("agent_queue");
+    w.i(int64_t(W.agents.deal_queue.size()));
+    for (const auto& d : W.agents.deal_queue) {
+      w.i(d.player); w.i(d.buyer); w.i(d.seller); w.i(d.loan); w.i(d.loan_end); w.i(d.contract_end); w.i(d.wage); w.i(d.offer_value);
+      w.i(d.fee); w.i(d.plan_kind); w.i(d.transfer);
+    }
   }
   // A7 path E: the finance display fields and the ledger. Present only once any is set (no gate run makes a user deal, and they are not
   // loaded from the dump yet), so the existing components and the "all" hash of a run without user deals are unchanged.

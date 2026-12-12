@@ -17,7 +17,7 @@
 0x140fb1970	reimplemented	exact	src/game/scout/player_search.cpp	probe 62d replay from probe 62c MLSetup_Run-return dump (ctest clubpass_search): search draws 4 4 4 4 4 5 equal, 6 planned, 5 movers among them; one scenario
 0x140fb1a30	reimplemented	exact	src/game/scout/player_search.cpp	probe 62d replay from probe 62c MLSetup_Run-return dump (ctest clubpass_search): search draws 4 4 4 4 4 5 equal, 6 planned, 5 movers among them; one scenario
 0x140f29a50	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_PlanTransfer: Pass::plan_transfer; clubpass_search (probe 62c S0) and original_lineup OL_PROBE=62b (S0)
-0x140f2c750	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_Offer_Check: Pass::check, the CPU-buyer path (the user-club branch is reported as an issue)
+0x140f2c750	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_Offer_Check: Pass::check, the CPU-buyer path (the user-club branch is reported as an issue); the user-club branch: ml::user_offer_check_refuses (user_answer.cpp, session 123)
 0x140f2cfa0	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_Offer_SquadBlocked: Pass::check
 0x140f2d520	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_Player_Unsignable: Pass::blocked
 0x140f2d1d0	reimplemented	exact	src/game/scout/club_pass.cpp	ComAgent_Offer_FeeRefused: Pass::check

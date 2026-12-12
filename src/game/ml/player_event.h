@@ -39,7 +39,10 @@ struct PlayerEventTables {
   struct Row { float p = 0; int lo = 0, hi = 0; bool allow_state3 = false; float p_mature = 0; int clubs = 0;  // clubs: byte +0xC, how many clubs PlayerEvent_PickClubs (0x140F66610) writes into the record (at most 5)
     // A7 I2a (session 121, ml/player_event_pick.h): float +0x10 (the valuation's factor), float +0x14 (the bigger-club rule and the valuation's
     // draw gate; 0 for most types), int +0x18 (the plan-flag mask is bits 0..mask_width), byte +0x1E (the fee argument: 1 for types 4 and 20).
-    float value_factor = 1.0f, gate = 0.0f; int mask_width = 0; bool fee_arg = false; };
+    float value_factor = 1.0f, gate = 0.0f; int mask_width = 0; bool fee_arg = false;
+    // A7 I2b: byte +0x20 (sub_140F64690): the generator's queue-entry flag (+0x18), FlushDeals' agent +0xAE8. Byte +0x1E (`fee_arg`) is also
+    // PlayerEvent_OnMatured's loan-type test.
+    int offer_flag = 0; };
   std::array<Row, 22> rows{};                  // by type id 0..21
   std::vector<std::array<int, 26>> curves;     // 13 rows at 0x142981FA0 (position byte + 26 ints): growth by age index
   std::vector<int> curve_pos;                  // their position bytes
@@ -121,6 +124,9 @@ struct PlayerEventHooks {
   // manager's excluded list, then the drop when club0 is invalid or the validity test fails. Set: replaces valid_hit at the hit (the
   // record is passed with player, type, param and date filled); returns false to drop it.
   std::function<bool(PendingEvent& record)> pick;
+  // A7 I2b: the generator of PlayerEvent_DailyStep_ML on a maturity hit (after the draw and the validity test). Returns false to drop the
+  // record (an offer refused); true flags it (`matured`). Null: every hit is flagged (the behaviour before I2b).
+  std::function<bool(PendingEvent& record)> on_matured;
   std::function<int(uint32_t player)> tracker_gate;            // 0x140F2F5A8, code only: 1 = skip the player, 2 = also cancel his unmatured record [0]
   // Called before each Below(10000): the type for a roll draw, 0 for a maturity draw (tests).
   std::function<void(uint32_t player, int type)> on_draw;

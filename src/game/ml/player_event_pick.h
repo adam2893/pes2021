@@ -95,4 +95,21 @@ bool pick_clubs(PickContext& c, PickRecord& r);
 // nullopt when a needed value is not decidable.
 std::optional<bool> event_valid(PickContext& c, const PickRecord& r, bool tracker_flag12 = false);
 
+// A7 I2b (docs/a7-path-i-criteria-2026-12-12.md 8.1): the generator of PlayerEvent_DailyStep_ML (0x140F2F350) for a record whose maturity
+// roll hit. Static (probable), notes "Session 120" / "Session 123".
+//
+// PlayerEvent_OnMatured 0x140F63EE0: the offer's loan end. Date_Invalid (no draw) for a type whose row byte +0x1E is clear. Else v12 =
+// NextWindowStart(NextContractWindowEnd(today - 1)) - 1 day, v23 = NextWindowStart(v12 + 1 day) - 1 day (days stepped on the no-leap
+// month table, as the game's helpers; `today - 1` on the same table is a guess), and the player's tracker entry's contract end E: no
+// entry -> draw; E before v12 -> Date_Invalid (the loan type becomes a transfer offer); E on or after v23 -> draw; else v12. Draw:
+// Below(100) < 70 -> v23, else v12 (one draw at most). nullopt (issue) when the entries are unknown or a window date is not held.
+std::optional<uint32_t> event_offer_date(PickContext& c, const PickRecord& r);
+
+// The offer itself, in the game's order: OnMatured, the valuation (event_valuation, may draw), the row's flag (byte +0x20), the
+// TeamContract's fee (0x140F2A2B0: the valuation, or Transfer_OfferFee(player, club0, user club, loan = date valid, check 1) when it is
+// 0), Offer_Check (user branch), and for a transfer (date invalid) ComAgent_BuildContractOffer (ComAgent_ContractLength draws; wage
+// MLSetup_PlayerWage; offer value Finance_Player_OfferValue) and Offer_Check. Outer nullopt (issue): not decidable. Inner nullopt: an offer
+// was refused (the record is dropped). Otherwise the deal to queue (seller the user club, buyer club0, plan_kind = the flag).
+std::optional<std::optional<PassDeal>> build_event_offer(PickContext& c, const PickRecord& r);
+
 }  // namespace pes::ml

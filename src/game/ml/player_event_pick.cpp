@@ -6,6 +6,10 @@
 #include "ml/career_values.h"
 #include "ml/regulation_queries.h"
 #include "ml/user_offer.h"
+#include "ml/date.h"
+#include "ml/user_tracker.h"
+#include "ml/user_answer.h"
+#include "ml/contract_offer.h"
 #include "ml/user_renewal.h"
 #include "scout/club_plan.h"
 
@@ -246,6 +250,80 @@ std::optional<bool> event_valid(PickContext& c, const PickRecord& r, bool tracke
   if (!o || !cap) return std::nullopt;
   if (*o == *cap || *o == 0) return true;
   return v < *o;
+}
+
+namespace {
+// One day back / forward on the no-leap month table (month_length: February 28) the game's date helpers use.
+uint32_t prev_day_noleap(uint32_t d) {
+  int y = date_year(d), m = date_month(d), dd = date_day(d);
+  if (dd > 1) return make_date(y, m, dd - 1);
+  if (--m < 1) { m = 12; --y; }
+  return make_date(y, m, month_length(m));
+}
+uint32_t next_day_noleap(uint32_t d) {
+  int y = date_year(d), m = date_month(d), dd = date_day(d);
+  if (dd < month_length(m)) return make_date(y, m, dd + 1);
+  if (++m > 12) { m = 1; ++y; }
+  return make_date(y, m, 1);
+}
+}  // namespace
+
+std::optional<uint32_t> event_offer_date(PickContext& c, const PickRecord& r) {
+  const World& w = c.w;
+  if (r.type < 0 || size_t(r.type) >= c.t.pe.rows.size() || !c.t.pe.rows[size_t(r.type)].fee_arg) return kDateInvalid;
+  const std::optional<uint32_t> end1 = next_contract_window_end(w, prev_day_noleap(c.today));
+  const std::optional<uint32_t> start1 = end1 ? next_window_start(w, *end1) : std::nullopt;
+  if (!start1) { add_issue(c.issues, "player event offer: the window dates (events 3 / 5 / 6 / 8) are not held"); return std::nullopt; }
+  const uint32_t v12 = prev_day_noleap(*start1);
+  const std::optional<uint32_t> start2 = next_window_start(w, next_day_noleap(v12));
+  if (!start2) { add_issue(c.issues, "player event offer: the window dates (events 3 / 6) are not held"); return std::nullopt; }
+  const uint32_t v23 = prev_day_noleap(*start2);
+  if (!w.deals.entries_known) { add_issue(c.issues, "player event offer: the tracker entries are unknown (the loan end is not decidable)"); return std::nullopt; }
+  const Contract* e = find_entry(w.deals, r.player);
+  const uint32_t end = e ? e->end : kDateInvalid;
+  if (has_date(end)) {
+    if (date_before(end, v12)) return kDateInvalid;
+    if (date_before(end, v23)) return v12;
+  }
+  return int(c.rng.below(100)) < 70 ? v23 : v12;
+}
+
+std::optional<std::optional<PassDeal>> build_event_offer(PickContext& c, const PickRecord& r) {
+  const World& w = c.w;
+  const uint32_t user = w.manager_club, club = r.club0();
+  if (r.player >= w.players.size() || user == kNone || club == kNone) {
+    add_issue(c.issues, "player event offer: no player, user club or buyer");
+    return std::nullopt;
+  }
+  const std::optional<uint32_t> date = event_offer_date(c, r);
+  if (!date) return std::nullopt;
+  const std::optional<int32_t> value = event_valuation(c, r);
+  if (!value) return std::nullopt;
+  const int flag = c.t.pe.rows[size_t(r.type)].offer_flag;
+  const bool loan = !is_invalid_date(*date);
+  PassDeal d;
+  d.player = r.player;
+  d.buyer = club;
+  d.seller = user;
+  d.transfer = true;
+  d.loan = loan;
+  d.plan_kind = flag;
+  d.fee = *value != 0 ? *value : transfer_offer_fee(c, r.player, club, user, loan, true);
+  const Player& p = w.players[r.player];
+  const bool refused_t = user_offer_check_refuses(p, false);  // the generator's TeamContract carries no option
+  bool refused_c = false;
+  if (loan) {
+    d.loan_end = *date;
+  } else {  // ComAgent_BuildContractOffer(agent, player, club0, Date_Invalid, 0), built even when the TeamContract was refused
+    const std::optional<uint32_t> end = contract_offer_end(w, c.t, r.player, club, c.today, c.rng);
+    if (!end) { add_issue(c.issues, "player event offer: calendar event 5 or 8, or the season month, missing: contract end not valid"); return std::nullopt; }
+    d.contract_end = *end;
+    d.wage = setup_player_wage(w, c.t, r.player, club);
+    d.offer_value = offer_value(w, c.t, r.player, club);
+    refused_c = user_offer_check_refuses(p, false);
+  }
+  if (refused_t || refused_c) return std::optional<PassDeal>{};
+  return std::optional<PassDeal>{d};
 }
 
 }  // namespace pes::ml

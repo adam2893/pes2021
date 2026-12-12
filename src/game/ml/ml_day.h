@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/pass_deal.h"
 #include "competition/derby.h"
 #include "competition/xorshift_alt.h"
 #include "competition/filing.h"
@@ -381,6 +382,10 @@ struct World {
     bool layers_built = false;
     SearchIndex index;       // process-lifetime, like the layers (session snapshot only)
     uint8_t difficulty = 0;  // EditData +0x1789485
+    // A7 I2b (ml/agent_queue.h): the agent's deal queue (+0x250), filled by the player-event generator and the agents' passes, drained by
+    // ComAgent_FlushDeals at the end of the agents' block. Empty between days in every run the port makes (the flush drains it the same
+    // day); saved and hashed anyway (only when non-empty) so no state is lost.
+    std::vector<PassDeal> deal_queue;
   } agents;
   // B3: the user club's scout component (heap in the game; the game's save keeps it: probe 81 leg A after a load). Empty unless the
   // host seeds it (MlOptions::scout_day; a dump does not hold it). Saved and hashed only when present.
@@ -616,6 +621,9 @@ struct MlOptions {
   // Without `player_events`: the roll on World::player_events with the port's own rules (in-scope test, manager lists 8 / 9 / 13 from
   // the World); every hook without a port keeps its default and the block reports them (DayReport::unsupported). Off in the gates.
   bool player_event_step = false;
+  // A7 I2b (docs/a7-path-i-criteria-2026-12-12.md 8.1; with player_event_step): a maturity hit becomes a CPU offer for the user's player
+  // (the generator), queued on World::agents.deal_queue and flushed at DailyClubPass's place (ml/agent_queue.h). Off by default.
+  bool player_event_offers = false;
   // T7d: the CPU agents' transfer chain (scout::run_agents_day: club pass, layer passes, flush) on every transfer-window day in the place
   // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6).
   bool agent_transfers = false;

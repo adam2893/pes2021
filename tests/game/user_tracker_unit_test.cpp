@@ -272,16 +272,18 @@ int main() {
     station_daily_step(d, kToday, nullptr, nullptr, &r2);
     CHECK(r2.apply_requests.empty());  // reported once
   }
-  // Add-or-update.
+  // Add-or-update. Same subject = the same identity contract (the first live round's handle, Negotiation_SameSubject 0x140F77B80,
+  // decompile session 123); another contract about the same player is a new negotiation.
   {
     UserDeals d;
     const uint16_t p = reg(d, 7, 1, kContractTeam);
     CHECK(add_negotiation(d, 1, neg({p}, kToday)) == AddResult::Appended);
-    const uint16_t p2 = reg(d, 7, 1, kContractTeam);  // same subject, another contract
-    CHECK(add_negotiation(d, 1, neg({p2}, kTomorrow)) == AddResult::Replaced && slots(d, 1) == 1 && d.lists[1][0].negotiations[0].rounds[0].date_a == kTomorrow);
+    const uint16_t p2 = reg(d, 7, 1, kContractTeam);  // same player, another contract: its own slot
+    CHECK(add_negotiation(d, 1, neg({p2}, kToday)) == AddResult::Appended && slots(d, 1) == 2);
+    CHECK(add_negotiation(d, 1, neg({p, p2}, kTomorrow)) == AddResult::Replaced && slots(d, 1) == 2 && d.lists[1][0].negotiations[0].rounds[0].date_a == kTomorrow);
     const uint16_t team = reg(d, 500, 1, kContractTeam, kDateInvalid, {7, 8});
     d.lists[0].push_back({{neg({team})}});
-    CHECK(add_negotiation(d, 0, neg({p2}, kYesterday)) == AddResult::Replaced && slots(d, 0) == 1 && nego(d, 0, 0) == 1);  // found in list 1
+    CHECK(add_negotiation(d, 0, neg({p}, kYesterday)) == AddResult::Replaced && slots(d, 0) == 1 && nego(d, 0, 0) == 1);  // found in list 1
     CHECK(d.lists[1][0].negotiations[0].rounds[0].date_a == kYesterday);
     const uint16_t q = reg(d, 8, 1), z = reg(d, 9, 1);
     CHECK(add_negotiation(d, 0, neg({q})) == AddResult::Joined && nego(d, 0, 0) == 2);
@@ -291,18 +293,20 @@ int main() {
     CHECK(add_negotiation(d, 1, neg({kNoContract})) == AddResult::NoSubject);
     // list 1 drops a PlayerContract with no same-subject negotiation and reports message 46 for an appended TeamContract only
     DealsReport r46;
-    CHECK(add_negotiation(d, 1, neg({reg(d, 40, 1)}), &r46) == AddResult::NoSlot && slots(d, 1) == 1 && r46.manager_messages.empty());
+    CHECK(add_negotiation(d, 1, neg({reg(d, 40, 1)}), &r46) == AddResult::NoSlot && slots(d, 1) == 2 && r46.manager_messages.empty());
     const uint16_t t46 = reg(d, 41, 1, kContractTeam);
-    CHECK(add_negotiation(d, 1, neg({t46}), &r46) == AddResult::Appended && slots(d, 1) == 2 && has_msg(r46, kManagerMsgIncomingOffer, t46));
-    // the given list is searched first: the same player in lists 0 and 1 replaces the list-0 one when asked through list 0
+    CHECK(add_negotiation(d, 1, neg({t46}), &r46) == AddResult::Appended && slots(d, 1) == 3 && has_msg(r46, kManagerMsgIncomingOffer, t46));
+    // the given list is searched first: a negotiation on the same contract in lists 0 and 1 is replaced in list 0 when asked through list 0
     UserDeals e;
     const uint16_t t2 = reg(e, 500, 1, kContractTeam, kDateInvalid, {7});
     e.lists[0].push_back({{neg({t2})}});
-    const uint16_t a0 = reg(e, 7, 1), a1 = reg(e, 7, 1);
+    const uint16_t a0 = reg(e, 7, 1);
     e.lists[0][0].negotiations.push_back(neg({a0}, kToday));
-    e.lists[1].push_back({{neg({a1}, kToday)}});
-    CHECK(add_negotiation(e, 0, neg({reg(e, 7, 1)}, kTomorrow)) == AddResult::Replaced);
+    e.lists[1].push_back({{neg({a0}, kToday)}});
+    CHECK(add_negotiation(e, 0, neg({a0}, kTomorrow)) == AddResult::Replaced);
     CHECK(e.lists[0][0].negotiations[1].rounds[0].date_a == kTomorrow && e.lists[1][0].negotiations[0].rounds[0].date_a == kToday);
+    // another contract about the same player joins the TeamContract slot that covers him (list 0), it does not replace
+    CHECK(add_negotiation(e, 0, neg({reg(e, 7, 1)}, kTomorrow)) == AddResult::Joined && e.lists[0][0].negotiations.size() == 3);
   }
 
   // C2: world hash, save and continuation.

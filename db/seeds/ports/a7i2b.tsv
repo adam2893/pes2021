@@ -1,0 +1,6 @@
+# pc_addr	port_status	fidelity	file	note (session 123, A7 I2b: the shared agent deal queue and the player-event generator; docs/a7-path-i-criteria-2026-12-12.md 8.1)
+0x140f344c0	reimplemented	exact	src/game/ml/agent_queue.cpp	ComAgent_DealQueue_Push: queue_deal (World::agents.deal_queue, one PassDeal per deal)
+0x140f2eaf0	reimplemented	behavioural	src/game/ml/ml_day.cpp	ComAgent_DailyClubPass: the flush only (run_day after the player-event step, or run_agents_day on a T7 day); the window-status-2 search not run here
+0x140f63ee0	reimplemented	behavioural	src/game/ml/player_event_pick.cpp	PlayerEvent_OnMatured: event_offer_date (today - 1 on the no-leap table is a guess)
+0x140f2f350	reimplemented	behavioural	src/game/ml/player_event_pick.cpp	PlayerEvent_DailyStep_ML maturity tail only (partial): build_event_offer + the on_matured hook; contract groups and the unreachable second hold test not modelled
+0x140f77b80	reimplemented	exact	src/game/ml/user_tracker.cpp	Negotiation_SameSubject: same_subject compares the identity contracts (corrected session 123)

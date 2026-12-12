@@ -131,7 +131,6 @@
 0x141516930	FUN_14150D990's day-event list builder (2026-11-28); unread
 0x14151cc70	FUN_14150D990's early window test, called twice (2026-11-28); unread
 0x140f2a2b0	ComAgent_PlanTransfer's transfer offer builder (2026-11-28); unread
-0x140f344c0	push onto the agent's deal list +0x250 (2026-11-28); unread
 0x1415905f0	Competition_Team_AtPosition's incomplete-cup branch (needs the runtime result record, absent at creation); read in part by the porter (2026-11-28)
 0x144adc450	relocated ordinary body (not a catalogued start); named at its stub 0x14151C240 (MatchTie_ExtraTimeAwayGoals), read and emulated 2026-11-29
 0x144af18e0	relocated ordinary body (not a catalogued start); named at its thunk 0x141559DE0 (Competition_ClubWorldCup_AppendEntrant), read 2026-11-29

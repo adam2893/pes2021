@@ -7346,3 +7346,34 @@ configuration; I2b to deliver offers through one shared agent deal queue and flu
   through 0x140EEF1C0; the flag is PlayerEvent_RowOfferFlag (0x140F64690). ComAgent_BuildContractOffer (0x140F2A020) draws only through
   ComAgent_ContractLength. ComAgent_Offer_Check (0x140F2C750) with the user club as buyer or seller draws nothing (unsignable player,
   unsignable exchange player, option 6 with age + 1 >= 45). Refusal: PendingEvents_DropRecord (0x140EE8300).
+
+## 2026-12-13 session 123 (later): path I stage I2b, the shared agent deal queue and the player-event generator (Tracks B and C; branch `a7-i2b`)
+
+Criteria `docs/a7-path-i-criteria-2026-12-12.md` 8.1 (written before code). Reads: notes "Session 123" (Windows IDA decompile; PS4 not
+mapped: FlushDeals, DailyClubPass and the queue push are short and unambiguous, and OnMatured's read is session 120's).
+
+- **Shared queue (port, behavioural):** `ml::PassDeal` (moved from `scout`, alias kept), `World::agents.deal_queue` (save v27, state
+  component `agent_queue` only when non-empty), `ml/agent_queue` `queue_deal` (ComAgent_DealQueue_Push 0x140F344C0) and
+  `flush_agent_deals` (ComAgent_FlushDeals 0x140F30BF0): every deal in queue order, a user-seller deal to `post_incoming_offer` (I1), a
+  run of CPU deals to T7's `scout::flush_deals`, then the queue cleared (the game's own once-only guarantee). `scout::run_agents_day`
+  queues its plans and calls the same flush (T7, off by default: its user-seller plans are now posted to the user club as the game's
+  receiver does, instead of being skipped with an issue). The PlayerSearch sale object is taken as alive.
+- **Generator (port, behavioural, static):** `event_offer_date` (PlayerEvent_OnMatured 0x140F63EE0, the no-leap day steps; `today - 1`
+  on that table is a guess) and `build_event_offer` (0x140F2F350's maturity tail: OnMatured, valuation, row flag byte +0x20 =
+  `PlayerEventTables::Row::offer_flag`, the fee through the shared Transfer_OfferFee, Offer_Check's user branch
+  `user_offer_check_refuses`, BuildContractOffer for a transfer). `PlayerEventHooks::on_matured` drops a refused record and flags a
+  queued one; `MlOptions::player_event_offers` (default off) turns it on, with `run_day`'s flush at DailyClubPass's place unless a T7
+  day flushes (provisional scheduling, criteria 8.1 item 5). RollHelper (0x140F62A00) already drops a tracker-held record before its
+  draw, so the generator's second hold test is unreachable and not ported; manager message 63 on a miss is not posted.
+- **I1 defect corrected (static, decompile):** Negotiation_SameSubject (0x140F77B80) compares the two negotiations' first live round
+  handles; the port compared kind and payload subject, so every incoming TeamContract (subject = the user club) replaced the previous
+  list-1 negotiation (probe 101 held 11 list-1 slots at once). `same_subject` now compares the identity contracts. Six
+  `user_tracker_unit` assertions that pinned the old rule were rewritten to the read rule (same intent: replace, cross-list search,
+  list-1 message 46, given list first) plus a join case; no other test changed except the save-version check.
+- **Tests:** `agent_queue` (I2b-1 order and no double post, I2b-4 save / hash), `player_event_pick` generator cases (I2b-3: draws in
+  order, transfer / loan / OnMatured branches, refusal, undecidable). Focused: agent_queue, player_event, player_event_pick,
+  user_incoming, user_tracker_unit, user_renewal_unit, user_commands_unit, user_loan_unit, user_entries, world_save_unit,
+  daily_club_pass, layer_pass pass.
+- **Fresh audit with offers (2 seasons, `PES_AUDIT_OFFERS=1`):** 27 offers posted to the user club; entry integrity counts 0; station
+  `unreferenced` grows about one per transfer offer (8 at October 2020 to 27 at October 2022): the incoming transfers' PlayerContracts
+  stay registered (I1 deviation, their release through the CPU agent's store is unread: I3).

@@ -3,3 +3,4 @@
 0x140eeee40	ContractGroups_NewGroup	guess	no	makes the shared group object ContractGroups_FindOrAdd appends when no group holds the handle (called once there; unread)
 0x140f64690	PlayerEvent_RowOfferFlag	probable	no	(manager, type) -> the type row's byte +0x20; the generator stores it in both queue entries (+0x18), FlushDeals copies it to agent +0xAE8 (decompile, session 122 read)
 0x140ee8300	PendingEvents_DropRecord	probable	no	called on the generator's refusal and on a tracker-held record (decompile of 0x140F2F350); removes the pending record (sessions 120/122)
+0x140f344c0	ComAgent_DealQueue_Push	probable	no	vector<0x20 entry>::push_back on the agent queue (+0x250): grow sub_140F339F0, copy sub_140F26A50; the generator pushes the TC entry then the PC entry (decompile, session 123)

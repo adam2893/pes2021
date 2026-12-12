@@ -13,6 +13,10 @@
 #include "scout/day_calendar.h"
 
 namespace pes::ml {
+
+bool user_offer_check_refuses(const Player& p, bool team_with_buyout) {
+  return pes::scout::player_unsignable(p) || (team_with_buyout && (p.age & 0xFF) + 1 >= 45);
+}
 namespace {
 
 Contract* find_mut(ContractStation& s, uint16_t id) {
@@ -85,8 +89,7 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   if (!c.members.empty()) return unsupported("answer: exchange players (the reservation lists of ComAgent_SendNegotiation) are not covered");
   const Player& pl = w.players[player];
   // a. ComAgent_Offer_Check (0x140F2C750), game kind 9 with the user club as buyer.
-  if (pes::scout::player_unsignable(pl)) { a.outcome = 2; return a; }
-  if (c.kind == kContractTeam && c.buyout && (pl.age & 0xFF) + 1 >= 45) { a.outcome = 2; return a; }
+  if (user_offer_check_refuses(pl, c.kind == kContractTeam && c.buyout.has_value())) { a.outcome = 2; return a; }
   // b. ComAgent_AnswerAgreesNibble3 (0x140F2C3B0).
   if ((pl.w13c & 0xF) == 3) { a.outcome = 3; return a; }
   // c. Answer kind: the negotiation word +0 is 0 for these offers; the last round's kind 1 -> 0.

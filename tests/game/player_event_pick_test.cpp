@@ -612,6 +612,69 @@ void validity() {
   CHECK(!event_valid(c, r, true));
 }
 
+
+// A7 I2b-3: the generator (event_offer_date, build_event_offer). Window events 3 (1 July) and 6 (1 January) added to the fixture.
+void generator() {
+  Fixture f;
+  f.w.events[size_t(day_of_year(make_date(2023, 7, 1)))] = {3};
+  f.w.events[size_t(day_of_year(make_date(2023, 1, 1)))] = {6};
+  f.w.event_first[3] = make_date(2023, 7, 1);
+  f.w.event_first[6] = make_date(2023, 1, 1);
+  f.rebuild_calendar();
+  f.t.pe.rows[kType].offer_flag = 2;
+  PickRecord r = f.record();
+  r.clubs[0] = H(1);
+  {  // a transfer type: no OnMatured draw, the PlayerContract's end drawn by ContractLength (age 26: [3, 5] years -> Below(3))
+    f.trace.clear();
+    PickContext c = f.ctx();
+    CHECK(event_offer_date(c, r) == kDateInvalid && f.trace.empty());
+    const auto o = build_event_offer(c, r);
+    CHECK(o && *o);
+    if (o && *o) {
+      const PassDeal& d = **o;
+      CHECK(d.player == 0 && d.buyer == H(1) && d.seller == H(0) && !d.loan && d.transfer && d.plan_kind == 2);
+      CHECK(has_date(d.contract_end) && d.wage > 0 && d.fee > 0);
+    }
+    CHECK(f.trace == std::vector<uint32_t>{3});
+  }
+  f.t.pe.rows[kType].fee_arg = true;  // a loan type
+  {  // no entry end: one Below(100), the loan end is v12 (30 June 2023) or v23
+    f.trace.clear();
+    PickContext c = f.ctx();
+    const auto d = event_offer_date(c, r);
+    CHECK(d && f.trace == std::vector<uint32_t>{100});
+    CHECK(d && has_date(*d) && date_before(make_date(2023, 6, 29), *d));
+  }
+  {  // the entry's contract ends before v12: Date_Invalid (a transfer offer), no draw
+    f.w.deals.station.contracts[0].end = make_date(2023, 1, 31);
+    f.trace.clear();
+    PickContext c = f.ctx();
+    CHECK(event_offer_date(c, r) == kDateInvalid && f.trace.empty());
+  }
+  {  // the entry ends between v12 and v23: v12, no draw
+    f.w.deals.station.contracts[0].end = make_date(2023, 9, 30);
+    f.trace.clear();
+    PickContext c = f.ctx();
+    CHECK(event_offer_date(c, r) == make_date(2023, 6, 30) && f.trace.empty());
+    const auto o = build_event_offer(c, r);
+    CHECK(o && *o && (*o)->loan && (*o)->loan_end == make_date(2023, 6, 30) && !has_date((*o)->contract_end) && f.trace.empty());
+  }
+  f.t.pe.rows[kType].fee_arg = false;
+  {  // an unsignable player: refused (the record is dropped); the PlayerContract's draw still happens (built before its check)
+    f.w.players[0].age = 45;
+    f.trace.clear();
+    PickContext c = f.ctx();
+    const auto o = build_event_offer(c, r);
+    CHECK(o && !*o && f.trace.size() == 1);
+    f.w.players[0].age = 26;
+  }
+  {  // the entries unknown: not decidable for a loan type
+    f.t.pe.rows[kType].fee_arg = true;
+    f.w.deals.entries_known = false;
+    PickContext c = f.ctx();
+    CHECK(!build_event_offer(c, r));
+  }
+}
 }  // namespace
 
 int main() {
@@ -619,6 +682,7 @@ int main() {
   candidates();
   valuation();
   validity();
+  generator();
   if (fails) std::printf("%d failure(s)\n", fails);
   else std::printf("player_event_pick: all checks passed\n");
   return fails ? 1 : 0;

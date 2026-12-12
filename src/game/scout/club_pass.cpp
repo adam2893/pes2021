@@ -4,6 +4,7 @@
 #include <array>
 #include <stdexcept>
 
+#include "ml/agent_queue.h"
 #include "ml/career_values.h"
 #include "ml/contract_offer.h"
 #include "ml/career_formations.h"
@@ -353,8 +354,11 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   rep.plans.insert(rep.plans.end(), l.plans.begin(), l.plans.end());
   rep.deals.insert(rep.deals.end(), l.deals.begin(), l.deals.end());
   for (const std::string& s : l.issues) add_issue(rep.issues, s);
-  ClubPassReport f = flush_deals(w, t, rep.deals);
-  rep.deals = std::move(f.deals);
+  // ComAgent_DailyClubPass: the day's plans join the agent's queue after whatever the player-event generator queued earlier in the agents'
+  // block (A7 I2b), and one shared flush drains it (ml/agent_queue.h).
+  for (const PassDeal& d : rep.deals) ml::queue_deal(w, d);
+  ml::FlushReport f = ml::flush_agent_deals(w, t, date, nullptr);
+  rep.deals = std::move(f.executed);
   rep.refused = f.refused;
   for (const PassDeal& d : rep.deals) rep.plans.push_back({d.buyer, d.player, d.seller, date, 0, uint8_t(d.plan_kind), 2, uint8_t(w.players[d.player].age), 0xFF});
   for (const std::string& s : f.issues) add_issue(rep.issues, s);

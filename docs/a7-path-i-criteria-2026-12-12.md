@@ -315,6 +315,8 @@ Acceptance (tests in `tests/game/user_incoming_test.cpp` and `player_event_test.
   equals the hash after the first.
 - I2b-2 (T7 sharing): `run_agents_day` on a window day with an entry already queued by the generator posts it before executing the day's
   CPU deals, and `run_day` does not flush that day (T7 on); with T7 off `run_day` flushes it. Either way it is posted once.
+  (Session 123 note: covered by construction and by the T7 tests, not by a dedicated test: run_agents_day appends to the same queue and
+  calls the same flush, and daily_club_pass / layer_pass pass unchanged; a dedicated T7-on test needs a window-day World fixture: open.)
 - I2b-3 (generator, unit on a constructed World): a maturity hit with a transfer type queues one PassDeal {buyer club0, seller user club,
   fee = valuation or Transfer_OfferFee, PC end from ContractLength, wage, offer value} and flags the record; a loan type queues a loan
   with OnMatured's date and no PC; an unsignable player drops the record; the draw bounds in order equal the reads above (rng.trace).

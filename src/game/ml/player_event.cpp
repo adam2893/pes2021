@@ -175,8 +175,12 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
     if (days < e.param) return;
     if (hooks.on_draw) hooks.on_draw(e.player, 0);
     const bool hit = int(below(10000)) < int(tb.rows[size_t(e.type)].p_mature * 10000.0f);
-    if (hit && (!hooks.valid_hit || hooks.valid_hit(e.player, e.type))) e.matured = true;
-    else erase(e.player);
+    if (hit && (!hooks.valid_hit || hooks.valid_hit(e.player, e.type))) {
+      if (hooks.on_matured && !hooks.on_matured(e)) erase(e.player);
+      else e.matured = true;
+    } else {
+      erase(e.player);
+    }
   };
   const bool event_5_8 = day.today_has_event_5_or_8;
   for (const auto& c : cands) {

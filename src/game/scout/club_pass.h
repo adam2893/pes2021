@@ -23,18 +23,7 @@ namespace pes::scout {
 // is 4. Shared by the club pass's offer check and the user branch of ComAgent_Offer_Check (ml/user_answer.h).
 inline bool player_unsignable(const ml::Player& p) { return (p.w13c >> 26 & 1) || (p.age & 0xFF) >= 45 || (p.w13c & 0xF) == 4; }
 
-struct PassDeal {
-  uint32_t player = 0;                  // player index
-  uint32_t buyer = 0xFFFFFFFFu, seller = 0xFFFFFFFFu;
-  bool loan = false;                    // a transfer offer with a loan end and no contract (move record kind 1)
-  uint32_t loan_end = 0x0000FFFFu;
-  uint32_t contract_end = 0x0000FFFFu;  // the contract offer's end (none on a loan)
-  int32_t wage = 0;
-  int32_t offer_value = 0;              // the contract offer's value (Finance_Player_OfferValue at the offer; none on a loan)
-  int32_t fee = 0;
-  int plan_kind = 1;                   // the PlanTransfer kind the entry came with (club pass 1; layer sets: 2 for set 1, 1 for set 2, 0 for 3 and 4)
-  bool transfer = false;                // a transfer offer was made (the player's state not 2 or 4); with !loan also a contract offer
-};
+using PassDeal = ml::PassDeal;  // ml/pass_deal.h (moved for World::agents.deal_queue, A7 I2b)
 
 struct ClubPassReport {
   int window_status = 0;                // FUN_14150D990 at creation (2 runs the pass)

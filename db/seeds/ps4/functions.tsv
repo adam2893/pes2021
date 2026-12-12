@@ -54,9 +54,9 @@
 0x132fe90	UserClub_RouteNegotiation	probable	0x140fab0d0	probable	none	session 119: decompile; routing identical to Windows (kind 2: TC 0, PC 0 or 2 x (dword == 1); kind 1: TC 1, PC 1 or 2); calls 0x1286E50
 0x1286e50	UserClubTracker_AddNegotiation	guess	0x140f093e0	guess	none	session 119: the call of 0x132FE90 at 0x140F093E0's position; body not read
 0x12425f0	PlayerEvent_Roll	probable	0x140f62770	probable	probable	session 121: callers of the FeeCap twin; same hit order (cap -> +36, param draw, date, PickClubs, picked clubs into the manager list, validity); manager constructor inlined (288 bytes)
-0x1242c30	PlayerEvent_PickClubs	guess	0x140f66610	probable	none	session 121: called by the Roll twin at the PickClubs position (707 lines, Candidates / Finish partly inlined); body not compared
+0x1242c30	PlayerEvent_PickClubs	probable	0x140f66610	probable	probable	session 122 IDA read: passes A-D (test, then Below(100) <= 0x13), need check before each next slot, Below(|C|) fill, Finish 0x12455B0; identical to the Windows reading
 0x1243a30	PlayerEvent_IsValidHit	guess	0x140f65fd0	probable	none	session 121: called by the Roll twin after the pick; calls the valuation twin and FeeCap
-0x1243f10	PlayerEvent_OfferValue	guess	0x140f646b0	probable	none	session 121: calls 0x1244230, FeeCap, OfferFee twin; body not compared
+0x1243f10	PlayerEvent_OfferValue	probable	0x140f646b0	probable	probable	session 122 IDA read: tracker-slot early exit, OfferFee arg (type | 0x10) == 20 (= row +0x1E), float +0x10, FeeCap, object 71 min, Below(10000) gate, trait factor, 0.9 cap; identical
 0x1244230	PlayerEvent_ValueDrawGate	guess	0x140f65e70	probable	none	session 121: called by the valuation twin; calls FeeCap and the OfferFee twin
 0x1285a20	UserClub_Tracker_SetupEntries	probable	0x140f0a230	probable	probable	session 122 IDA read: three 0x10C0004 posts; PS4 record offsets +184 (496 end, 532 wage, 544 +0x168, 548 loan end, 511 bit 0x40); the loaned-out end rule identical
 0x12955b0	UserClub_Tracker_CreateSquadEntries	guess	0x140f087b0	probable	none	session 122: two 0x10C0004 posts, calls the OfferValue and FindEntry twins (body not compared)

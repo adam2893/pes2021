@@ -7277,3 +7277,33 @@ are not modelled. Cross-platform coverage: PS4 setup pass 0x1285A20 read (identi
 (three and two 0x10C0004 posts; FindEntry callers); PickClubs 0x1242C30 and valuation 0x1243F10 read for I2a (both identical to the
 Windows reading; the OfferFee argument `(type | 0x10) == 20` equals row byte +0x1E, 1 only for types 4 and 20). Not mapped: the station
 apply step's twin (not reached through the FindEntry callers; the Windows date compares are unambiguous).
+
+## 2026-12-13 session 122 (later): path I stage I2a, the club pick and the valuation in the port (Track C; branch `a7-i2a`)
+
+- **Port.** `ml/player_event_pick`, written by a pes-porter from the session 121 / 122 readings, holds the following, each with
+  synthetic tests (`player_event_pick_test`):
+  - `PlayerEvent_PickClubs` (0x140F66610): passes A-D. Each draws Below(100) < 20 only for a candidate that passes the handle or value
+    test. The need check comes after each slot, then the Below(|C|) fill.
+  - `PlayerEvent_PickClubs_Finish` (0x140F66D30): the MSVC sort on the team index, unique, a shuffle only above need, at most five.
+  - `PlayerEvent_PickClubs_Candidates` (0x140F635B0), with the manager's per-step lists (0x140F632E0, 0x140F62C00).
+  - `PlayerEvent_OfferValue` (0x140F646B0): the tracker-slot early exit, the draw gate 0x140F65E70, the trait factor 0x1415394A0 and
+    the 0.9 cap.
+  - `PlayerEvent_IsValidHit` (0x140F65FD0).
+
+  The type-table rows gain +0x10, +0x14, +0x18 and +0x1E. `PendingEvent` holds the five clubs and the value (save v26).
+  `PlayerEvent_Roll`'s (0x140F62770) hit order runs through `PlayerEventHooks::pick` in `MlOptions::player_event_step`: the value
+  (`UserOffer_FeeCap` with the manager club), the pick, the excluded list, then the drop when club0 is invalid or the validity test
+  fails.
+- **Correction (probable).** `PlayerEvent_IsValidHit` keeps a hit in three cases: the valuation is 0, it equals the cap, or the
+  player's value is below it. It drops the hit when the value is at or above the valuation. The session 121 note had the last case
+  inverted; the decompile and the PS4 twin 0x1243A30 agree on this reading.
+- **Not ported, explicit:** the owner table entry 71 is treated as not set; the tracker slot byte +12 as not set (the hit is valid).
+  The Become a Legend filters are omitted (not ML). On a dump-loaded World, where the entries are unknown, an undecidable cap keeps the
+  hit without a pick and is reported.
+- **Unverified:** no capture of the pick. Criteria 7.3 items 2 and 3 are blocked: the probe 46 / 47 logs do not hold the record's
+  clubs or its value, and the dump Worlds' cap is undecidable for user-squad players. Probe 103 is proposed (handoff). A second
+  Transfer_OfferFee copy exists (`transfer_offer_fee` in player_event_pick.cpp beside the club pass's `Pass::fee`); unifying them is
+  a follow-up.
+
+Cross-platform coverage: PS4 PickClubs 0x1242C30 and valuation 0x1243F10 read (FINDINGS "session 122"); validity twin 0x1243A30
+consistent (porter's reading); the rest Windows only (decompiles unambiguous).

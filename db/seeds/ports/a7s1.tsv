@@ -12,3 +12,11 @@
 0x140f01fe0	reimplemented	exact	src/game/ml/user_tracker.cpp find_entry	static; user_entries_test
 0x140f56c20	reimplemented	behavioural	src/game/ml/user_tracker.cpp station_daily_step (apply_unregisters, PlayerContract)	static, Windows only (date compares); user_entries_test
 0x140f56f30	reimplemented	behavioural	src/game/ml/user_tracker.cpp station_daily_step (apply_unregisters, TeamContract)	static, Windows only; user_entries_test; the resell window via Calendar_NextContractWindowEnd
+0x140f66610	reimplemented	behavioural	src/game/ml/player_event_pick.cpp pick_clubs (wired through PlayerEventHooks::pick in ml_day.cpp)	static (Windows; PS4 0x1242C30 read, identical); player_event_pick_test synthetic; no capture (probe 103 proposed)
+0x140f66d30	reimplemented	behavioural	src/game/ml/player_event_pick.cpp finish_pick	static; player_event_pick_test synthetic
+0x140f635b0	reimplemented	behavioural	src/game/ml/player_event_pick.cpp pick_candidates	static; player_event_pick_test synthetic; plan flags through plan_flags_of (squad entry first)
+0x140f632e0	reimplemented	behavioural	src/game/ml/player_event_pick.cpp manager_all_clubs	static; player_event_pick_test synthetic; Team_GetReserveLink not held (invalid on vanilla data)
+0x140f62c00	reimplemented	behavioural	src/game/ml/player_event_pick.cpp manager_excluded_clubs	static; player_event_pick_test synthetic; list-1 slot mode 4 read as mode 1 (sub_140EE3CE0 unread)
+0x140f65fd0	reimplemented	behavioural	src/game/ml/player_event_pick.cpp event_valid	static (Windows; PS4 0x1243A30 agrees); the tracker slot byte +12 not held (valid)
+0x140f646b0	reimplemented	behavioural	src/game/ml/player_event_pick.cpp event_valuation	static (Windows; PS4 0x1243F10 read, identical); object 71 not ported (not set)
+0x140f65e70	reimplemented	behavioural	src/game/ml/player_event_pick.cpp (the valuation's draw gate)	static; player_event_pick_test synthetic

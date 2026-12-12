@@ -120,6 +120,7 @@ function	Team_GetReserveLink	0x140adf770	0x140adf770	8B 81 2C 06 00 00 89 02 48 
 function	ML_UserClub_Set	0x140adfac0	0x140adfac0	40 53 48 83 EC 20 8B 01 89 44 24 30
 function	Competition_FixtureRecord_Clear	0x140af1db0	0x140af1db0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 33 D2 41 B8 08 02 00 00
 function	Competition_MatchRecord_Clear	0x140af1ed0	0x140af1ed0	40 53 48 83 EC 20 33 D2 41 B8 54 02 00 00
+function	MLMode_StartSession	0x140af22f0	0x140af22f0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 E0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ??
 function	Player_LoadDerivedFields	0x140af2da0	0x140af2da0	40 55 53 56 57 41 54 41 56 41 57 48 8B EC 48 83 EC 30 49 8B F1
 function	Competition_RegulationTable_Has	0x140af9a50	0x140af9a50	44 8B 89 F4 BC D0 00 45 33 C0 45 85 C9
 function	Manager_Messages_Reset	0x140afce60	0x140afce60	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 33 D2 41 B8 C8 B9 08 00
@@ -255,6 +256,7 @@ function	ModeObject_CommitWriteAll	0x140edf760	0x140edf760	40 57 48 83 EC 20 48 
 function	ModeHandle_IsAlive	0x140edf7c0	0x140edf7c0	48 8B 01 80 78 10 00 75 ?? 48 83 78 08 00
 function	ModeObject_HandleMessage	0x140edf7e0	0x140edf7e0	40 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 89 6C 24 60 48 89 74 24 68 48 8B F2 48 8B F9
 function	ModeObject_RegisterMember	0x140edf8f0	0x140edf8f0	48 85 D2 74 ?? 48 89 54 24 10 48 83 EC 28 48 83 E9 80
+function	ModeUnit_MarkHandleDead	0x140edf920	0x140edf920	48 8B 41 78 C6 40 10 01 E9 ?? ?? ?? ??
 function	ModeObject_BeginReadAll	0x140edf930	0x140edf930	48 89 5C 24 08 57 48 83 EC 20 48 8B 99 80 00 00 00 48 8B F9 48 3B 99 88 00 00 00 74 ?? 0F 1F 00 48 8B 0B 48 8B 01 FF 10
 function	ModeObject_BeginWriteAll	0x140edf970	0x140edf970	48 89 5C 24 08 57 48 83 EC 20 48 8B 99 80 00 00 00 48 8B F9 48 3B 99 88 00 00 00 74 ?? 0F 1F 00 48 8B 0B 48 8B 01 FF 50 08
 function	ModeHandle_Get	0x140edf9c0	0x140edf9c0	48 8B 01 48 85 C0 74 ?? 48 8B 40 08
@@ -291,6 +293,8 @@ function	UserOffer_PlayerWage	0x140eedd80	0x140eedd80	89 54 24 10 48 89 4C 24 08
 function	UserOffer_TransferFee	0x140eeddd0	0x140eeddd0	48 8B C4 44 89 40 18 89 50 10 48 89 48 08 55 56 57 48 8B EC
 function	Transfer_FeeMultiplier	0x140eee020	0x140eee020	44 89 44 24 18 89 54 24 10 48 89 4C 24 08 53 56
 function	ContractStationQueue_Push	0x140eef1c0	0x140eef1c0	4C 89 44 24 18 48 89 54 24 10 56 57 41 56 48 83 EC 40
+function	UserClub_Tracker_FindEntryByMove	0x140ef0e10	0x140ef0e10	40 56 57 41 56 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 4D 8B F0 48 8B F2 48 8B F9
+function	UserClub_Tracker_FindEntryIter	0x140ef1370	0x140ef1370	40 56 57 41 56 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 4D 8B F0 48 8B F2 48 8B D9 48 3B CA 0F 84 ?? ?? ?? ?? 48 8B CB
 function	UserClubTrackerData_CopyConstruct	0x140ef2670	0x140ef2670	48 89 4C 24 08 57 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 48 89 5C 24 60 48 8B FA 48 8B D9 E8 ?? ?? ?? ??
 function	UserClubTrackerData_Construct	0x140ef27d0	0x140ef27d0	48 89 4C 24 08 57 48 83 EC 40 48 C7 44 24 30 FE FF FF FF 48 89 5C 24 58 48 8B D9 33 FF 48 89 39 48 89 79 08
 function	UserClubTrackerData_CopyBack	0x140ef37e0	0x140ef37e0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 4C 8B F2 48 8B E9

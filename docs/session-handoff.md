@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27e). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 120)": path I stage I2 (generation of CPU offers for the user's players).
+the active work is section 1 "NEXT (session 120)": first the verification coverage investigation (matrix), then path I stage I2.
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -33,6 +33,28 @@ Windows functions / groups read; PS4 mappings attempted (method), succeeded, fai
 differences; reason for any Windows-only analysis. Acceptance criteria for a new mechanism name the static sources and verification.
 
 ## 1. Current state
+
+- **NEXT (session 120), user directive 2026-12-12 (after accepting and closing I1), in this order:**
+  1. **Verification coverage investigation (before substantial I2 work; documentation, not an audit rewrite).** Establish why the
+     five-season audits supply no player-event hooks (`MlOptions::player_events` null in `tests/game/ml_audit_test.cpp`; only
+     `ml_day_replay_test` / `player_event_test` set them); which implemented player-event behaviours are therefore excluded; which other
+     implemented ML systems are excluded, disabled or bypassed in the audits (start from every `MlOptions` flag and hook in
+     `ml/ml_day.h`: agent_transfers (T7), scout_day, player_events, alt_random, present / on_block overrides, user commands never issued
+     by the idle user, path U / L / I, CPU-CPU flush shortcuts); which dedicated tests and original-game captures verify each. Write
+     `docs/verification-coverage-matrix-<date>.md` distinguishing regression (gates), dedicated tests, original-game behavioural
+     verification and unverified. State what a comprehensive integrated five-season audit needs. Comprehensive integrated simulation
+     verification is a **mandatory S1b closure requirement** (section 4), not an A7 residual.
+  2. **Additional integrated audit configuration** (complements, never replaces, gates.sh): player events, incoming negotiations and the
+     other systems the matrix finds missing; its own references, no promotion of C27e / c27eoff, T7 off, no baseline change without approval.
+  3. **Path I I2, I3, I4** (next bullet). I2 dedicated tests must cover: player-event maturation, eligibility and valuation, exact RNG
+     consumption, offer registration, failed Offer_Checks, record cleanup, deterministic save / resume. Both binaries proactively. Fresh
+     sessions where appropriate; no routine approvals.
+  4. **Mandatory A7 closure items (A7 is not complete when I4 is):** incoming PlayerContract release and ownership lifecycle; manager
+     messages 82 / 83; CloseSlot side effects; path L limitations; response ordering; the two fee fields; every remaining unsupported
+     branch, provisional assumption and incomplete negotiation pathway; end-to-end verification of incoming and outgoing negotiations.
+  5. Working rules: exhaust captures, automated instrumentation and cross-platform static evidence before manual VM interaction; consolidate
+     runtime questions into as few manual probes as practical; usual gates, evidence standards, docs, naming, dashboard, verified backups.
+     Stop for material architecture, contradictory evidence, unexplained regressions, baseline promotion.
 
 - **NEXT (session 120): path I stage I2, generation** (criteria `docs/a7-path-i-criteria-2026-12-12.md` section 2; add I2 acceptance
   criteria there before code, on a new branch from master). Read and port, Windows and PS4: PlayerEvent_OnMatured 0x140F63EE0 (252 lines),
@@ -906,6 +928,9 @@ continued by the order above.
 
 ## 4. Obligations before playable Master League acceptance
 
+- **S1b closure (user decision 2026-12-12, session 119):** comprehensive integrated simulation verification: a five-season audit
+  configuration exercising every implemented simulation system (player events, incoming / outgoing negotiations and whatever the
+  verification coverage matrix finds excluded), complementing the regression gates. Mandatory, not an A7 residual.
 - Gate E management lifecycle (club change, national job, dual jobs, resignation) end to end against captures; S1d N0-N5 and S1e L0-L5
   (`docs/ml-career-lifecycle-plan.md`, VM queue rows 16-18).
 - Physical save-file integration (file I/O, host commands), restart semantics (agents' layers on a game load, host boot seeding of both
@@ -942,6 +967,9 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-12 (end of session 119, user): **I1 accepted and closed.** Coverage investigation and matrix before substantial I2; integrated
+  verification a mandatory S1b closure requirement; an additional integrated audit configuration (complementary; C27e / c27eoff unchanged;
+  T7 off; no promotion without approval); I2-I4 autonomously; A7 closure list (section 1 NEXT item 4); probes consolidated, last resort.
 - 2026-12-12 (session 119 directive, user): path I scope = generation of CPU offers for user players, the eight seller-is-user
   functions, incoming registration / notification / deadlines / tracker lifecycle, the user's acceptance / refusal / counters, the
   CPU's later responses, execution and finance, exact RNG and save / resume; both binaries proactively; shared architecture; criteria

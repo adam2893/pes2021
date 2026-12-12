@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <tuple>
 
+#include "ml/calendar.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
 #include "ml/objectives_cycle.h"
@@ -50,7 +51,7 @@ static ml::World make_world(uint32_t w304, uint32_t teams_in_league, int period 
   w.reg_teams[reg] = {0x4000};
   w.date = ml::make_date(2022, 8, 22);
   w.day = ml::day_of_year(w.date);
-  w.events.assign(366, {});
+  w.calendar.assign(365, ml::CalendarRow{});
   for (size_t id = 0; id < 89; ++id) w.objectives[id].flag = id == 0 ? 0 : id <= 40 ? 1 : id <= 54 ? 2 : 0;
   return w;
 }
@@ -106,7 +107,7 @@ int main() {
   // Unported classes are reported and leave the record as it was; DummyJudge (82, 86..88) is ported and never fires.
   {
     ml::World w = make_world(0x40000000u, 20);
-    w.events[size_t(w.day)].push_back(1);
+    ml::calendar_add(w, 1, w.date);
     w.objectives[7].bits = 0x14;  // counter 5: an unported Judge must not clear it
     ml::ObjectiveDayReport rep;
     ml::objectives_day_step(w, t, none, rep);
@@ -191,7 +192,7 @@ int main() {
     CHECK(request_calls == 0 && rep.reset.empty() && rep.failed.empty());
     ml::objectives_event19(w, t, played, rep, cl);
     CHECK(request_calls == 2 && rep.failed == (std::vector<int>{4, 38}) && w.objectives[6].state == 1);
-    w.events[size_t(w.day)].push_back(0x19);
+    ml::calendar_add(w, 0x19, w.date);
     w.objectives[7].state = 4;  // id bits 0: id 0 has no Request, but state 4 is never reset
     w.objectives[8].id_bits = 8u << 2;
     w.objectives[8].state = 0;

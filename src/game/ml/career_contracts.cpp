@@ -1,4 +1,5 @@
 #include "ml/career_contracts.h"
+#include "ml/calendar.h"
 
 #include <algorithm>
 #include <string>
@@ -36,8 +37,7 @@ ContractSetup creation_contract_setup(const World& w, const MlTables& t, uint32_
   if (const auto aug = august_start(cs.setting)) cs.season_start = *aug ? make_date(2020, 8, 1) : make_date(2020, 1, 1);
   else if (issues) issues->push_back("user league calendar type " + std::to_string(cs.setting) + ": its season start is not established (no capture)");
   for (auto [type_id, field] : {std::pair{5, &cs.event5}, {8, &cs.event8}, {0xF, &cs.event15}, {0x11, &cs.event17}}) {
-    const auto it = w.event_first.find(type_id);
-    if (it != w.event_first.end()) *field = it->second;
+    if (const std::optional<uint32_t> d = calendar_event_date(w, type_id)) *field = *d;
     else if (issues) issues->push_back("calendar event " + std::to_string(type_id) + " missing (K8): contracts and loan ends not valid");
   }
   return cs;

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "competition/club_ranking.h"
+#include "ml/calendar.h"
 #include "ml/user_renewal.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
@@ -55,16 +56,16 @@ static World make_world(size_t n) {
   }
   w.club_rank_byte[kClub] = 5;
   w.club_ranking = {kClub};
-  w.event_first[5] = make_date(2022, 8, 31);
-  w.event_first[8] = make_date(2023, 1, 31);
+  calendar_add(w, 5, make_date(2022, 8, 31));
+  calendar_add(w, 8, make_date(2023, 1, 31));
   w.season_month = 8;
   w.year = 2023;
   w.date = kJan1;
   w.day = 0;
-  w.events.assign(365, {});
-  w.events[size_t(day_of_year(make_date(2023, 1, 1)))] = {6, 31};
-  w.events[size_t(day_of_year(make_date(2023, 1, 31)))] = {8, 31};
-  w.events[size_t(day_of_year(make_date(2023, 8, 31)))] = {5};
+  w.calendar.assign(365, CalendarRow{});
+  calendar_add(w, 6, make_date(2023, 1, 1)); calendar_add(w, 31, make_date(2023, 1, 1));
+  calendar_add(w, 8, make_date(2023, 1, 31)); calendar_add(w, 31, make_date(2023, 1, 31));
+  calendar_add(w, 5, make_date(2023, 8, 31));
   return w;
 }
 
@@ -111,14 +112,14 @@ int main() {
     CHECK(renewal_end_date(w, 0, make_date(2022, 8, 31)) == make_date(2027, 8, 31));  // guess: the event day itself is not passed
     w.players[0].w13c = 3;
     CHECK(renewal_end_date(w, 0, make_date(2023, 1, 1)) == make_date(2025, 8, 31));   // nibble 3: term 2
-    w.event_first.erase(5);
+    calendar_remove_type(w, 5);
     CHECK(!renewal_end_date(w, 0, make_date(2023, 1, 1)));
     World v = make_world(1);
     CHECK(next_contract_window_end(v, make_date(2023, 1, 1)) == make_date(2023, 1, 31));
     CHECK(next_contract_window_end(v, make_date(2023, 1, 31)) == make_date(2023, 8, 31));  // guess: strictly after
     CHECK(next_contract_window_end(v, make_date(2023, 2, 1)) == make_date(2023, 8, 31));
     CHECK(next_contract_window_end(v, make_date(2023, 9, 1)) == make_date(2024, 1, 31));
-    v.event_first.erase(8);
+    calendar_remove_type(v, 8);
     CHECK(!next_contract_window_end(v, make_date(2023, 1, 1)));
   }
 
@@ -219,7 +220,7 @@ int main() {
     CHECK(o && rng.s == before && o->hit[0] && !o->hit[1] && o->hit[2] && !o->hit[3]);
     CHECK(o->options[0] == renewal_option_value(0, 10, o->wage) && o->options[2] == renewal_option_value(2, 10, o->wage) && o->options[1] == 0);
     World nev = make_world(1);
-    nev.event_first.erase(5);
+    calendar_remove_type(nev, 5);
     CHECK(!create_renewal(nev, kTables, club, 0, kJan1, nullptr, rng) && rng.s == before);  // fails closed without a draw
   }
 
@@ -343,6 +344,8 @@ int main() {
     CHECK(w.players[0].contract_year == 2023);
     // U7. The entry state stays 1: a candidate again next 1 January is skipped; after the player leaves the entry goes and he is asked.
     w.players[0].contract_year = 2024; w.players[0].contract_month = 6;
+    // The 1 January 2024 slots the year-turn refill adds (the calendar is dated: the 2023 slots do not answer for 2024).
+    calendar_add(w, 6, make_date(2024, 1, 1)); calendar_add(w, 31, make_date(2024, 1, 1));
     Day nextyear{w, kTables, rng, {}, {}, {}};
     nextyear.run(make_date(2024, 1, 1));
     CHECK(nextyear.st.requests == 0 && w.deals.entry_state.count(0) && w.deals.entry_state.at(0) == kEntryRequested);
@@ -387,7 +390,7 @@ int main() {
     old[8] = uint8_t(kWorldSaveVersion - 1);
     bool refused = false;
     try { load_world(old); } catch (const std::runtime_error&) { refused = true; }
-    CHECK(refused && kWorldSaveVersion == 26);  // v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
+    CHECK(refused && kWorldSaveVersion == 27);  // v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
   }
 
   std::printf(fails ? "user_renewal_unit_test: FAILED (%d)\n" : "user_renewal_unit_test: ok\n", fails);

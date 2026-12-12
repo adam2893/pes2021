@@ -235,15 +235,18 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   b.cmp("calendar.date", "world", ref.date, got.date);
   b.cmp("calendar.day", "world", ref.day, got.day);
   b.cmp("calendar.year", "world", ref.year, got.year);
-  for (size_t d = 0; d < std::max(ref.events.size(), got.events.size()); ++d) {
-    const std::vector<uint16_t> none;
-    b.cmp("calendar.events", "day " + str(d), d < ref.events.size() ? ref.events[d] : none, d < got.events.size() ? got.events[d] : none);
+  for (size_t d = 0; d < std::max(ref.calendar.size(), got.calendar.size()); ++d) {  // the dated slots, as {type, param, date} words
+    auto words = [&](const World& x) {
+      std::vector<uint32_t> v;
+      if (d < x.calendar.size()) for (const CalendarSlot& s : x.calendar[d]) { v.push_back(s.type | uint32_t(s.param) << 16); v.push_back(s.date); }
+      return v;
+    };
+    b.cmp("calendar.slots", "day " + str(d), words(ref), words(got));
   }
   for (size_t d = 0; d < std::max(ref.day_matches.size(), got.day_matches.size()); ++d) {
     const std::vector<int> none;
     b.cmp("calendar.day_matches", "day " + str(d), d < ref.day_matches.size() ? ref.day_matches[d] : none, d < got.day_matches.size() ? got.day_matches[d] : none);
   }
-  cmp_map(b, "calendar.event_first", ref.event_first, got.event_first);
 
   // Competitions.
   b.cmp("competition.reg2_teams", "world", ref.reg2_teams, got.reg2_teams);

@@ -363,7 +363,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     Source src = Source::Dump;
     if (f.rfind("player.", 0) == 0 || f.rfind("dev.", 0) == 0 || f.rfind("team.", 0) == 0 || f.rfind("venue.", 0) == 0 ||
         f == "ranking.club" || f == "ranking.club_rank_byte" || f == "competition.entry_keys" || f == "squad_meter" || f == "calendar.date" || f == "calendar.day" ||
-        f == "calendar.year" || f == "calendar.events" || f == "calendar.event_first" ||
+        f == "calendar.year" || f == "calendar.slots" ||
         f == "competition.regs" || f == "competition.reg_words" || f == "competition.reg_teams" || f == "competition.reg2_teams" ||
         f == "competition.league_keys")
       src = stand.count(f) ? Source::StandIn : Source::Files;

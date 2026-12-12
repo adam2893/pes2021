@@ -2,14 +2,11 @@
 
 #include <algorithm>
 
+#include "ml/calendar.h"
 #include "ml/regulation_queries.h"
 
 namespace pes::ml {
 namespace {
-
-constexpr int kDayRows = 365, kSlots = 18, kEventsPerDate = 9, kNoEvent = 0x3F;
-
-uint32_t next_day(uint32_t d) { return date_from_day_number(day_number(d) + 1); }
 
 }  // namespace
 
@@ -47,30 +44,10 @@ void fill_creation_calendar(World& w, const MlTables& t, bool august, int user_c
   w.day = august ? 181 : 0;
   w.date = august ? make_date(2020, 7, 1) : make_date(2020, 1, 1);
   w.season_month = date_month(w.date);  // +0x1789470: the creation date's month (1 or 7 in probes 62, 62b and 62c; its writer is not read)
-  struct Slot { int type; uint32_t date; };
-  std::vector<std::vector<Slot>> rows(kDayRows);
-  uint32_t date = w.date;
-  auto fill = [&](int row) {
-    const auto list = events_for_date(t, date, user_class, own_fake_slots);
-    auto& r = rows[size_t(row)];
-    for (size_t k = 0; k < list.size() && k < kEventsPerDate; ++k) {
-      const int type = list[k].type;
-      if (type == kNoEvent) continue;
-      if (std::any_of(r.begin(), r.end(), [&](const Slot& s) { return s.type == type && s.date == date; })) continue;
-      if (r.size() < kSlots) r.push_back({type, date});
-    }
-    date = next_day(date);
-  };
-  for (int row = w.day; row < kDayRows; ++row) fill(row);
-  for (int row = 0; row < w.day; ++row) fill(row);
-
-  w.events.assign(366, {});
-  w.event_first.clear();
-  for (int row = 0; row < kDayRows; ++row)
-    for (const Slot& s : rows[size_t(row)]) {
-      w.event_first.emplace(s.type, s.date);
-      if (date_year(s.date) == w.year) w.events[size_t(row)].push_back(uint16_t(s.type));
-    }
+  // The day table holds no event at creation: the fill's prune and its 0xFFE1 fix have nothing to act on (ml/calendar.h).
+  w.calendar.assign(kCalendarRows, CalendarRow{});
+  w.own_fake_slots = own_fake_slots;
+  fill_calendar(w, t, w.date, w.day, user_class, own_fake_slots);
 }
 
 }  // namespace pes::ml

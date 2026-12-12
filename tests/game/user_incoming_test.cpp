@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/calendar.h"
 #include "ml/user_answer.h"
 #include "ml/user_commands.h"
 #include "ml/user_incoming.h"
@@ -64,15 +65,15 @@ static World make_world(uint32_t today) {
   w.year = 2023;
   w.date = today;
   w.day = day_of_year(today);
-  w.events.assign(365, {});
-  w.events[size_t(day_of_year(make_date(2023, 7, 1)))] = {3};
-  w.events[size_t(day_of_year(make_date(2023, 8, 31)))] = {5};
-  w.events[size_t(day_of_year(make_date(2023, 1, 1)))] = {6};
-  w.events[size_t(day_of_year(make_date(2023, 1, 31)))] = {8};
-  w.event_first[3] = make_date(2023, 7, 1);
-  w.event_first[5] = make_date(2023, 8, 31);
-  w.event_first[6] = make_date(2024, 1, 1);
-  w.event_first[8] = make_date(2024, 1, 31);
+  w.calendar.assign(365, CalendarRow{});
+  calendar_add(w, 3, make_date(2023, 7, 1));
+  calendar_add(w, 5, make_date(2023, 8, 31));
+  calendar_add(w, 6, make_date(2023, 1, 1));
+  calendar_add(w, 8, make_date(2023, 1, 31));
+  calendar_add(w, 3, make_date(2023, 7, 1));
+  calendar_add(w, 5, make_date(2023, 8, 31));
+  calendar_add(w, 6, make_date(2024, 1, 1));
+  calendar_add(w, 8, make_date(2024, 1, 31));
   return w;
 }
 

@@ -20,6 +20,7 @@
 
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/calendar.h"
 #include "ml/season_build.h"
 
 using namespace pes::ml;
@@ -39,7 +40,7 @@ static void synthetic() {
   w.date = make_date(2021, 12, 31);
   w.year = 2021;
   w.day = day_of_year(w.date);
-  w.events.assign(366, {});
+  w.calendar.assign(365, CalendarRow{});
   w.day_matches.assign(366, {});
   w.players.resize(3);
   w.dev.resize(3);
@@ -1077,8 +1078,7 @@ static int stop_rule(const World& w, const std::string& log, std::vector<std::st
     if (nx) {
       const uint32_t m = date_from_day_number(nx);
       s += ", model " + std::to_string(m >> 24) + "/" + std::to_string(m >> 16 & 0xFF) + " events";
-      const int doy = day_of_year(m);
-      for (uint16_t ty : w.events[size_t(doy)]) s += " " + std::to_string(ty);
+      for (uint16_t ty : calendar_day_events(w, m)) s += " " + std::to_string(ty);
     }
     bad.push_back(s);
   }

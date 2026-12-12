@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/calendar.h"
 
 namespace pes::ml {
 
@@ -76,9 +77,7 @@ int64_t next_stop_day(const World& w, int64_t today) {
     const uint32_t d = date_from_day_number(n);
     for (const Match& m : w.matches)
       if (m.date == d) return n;
-    const int doy = day_of_year(d);
-    if (doy >= 0 && size_t(doy) < w.events.size())
-      for (uint16_t ty : w.events[size_t(doy)])
+    for (uint16_t ty : calendar_day_events(w, d))
         // 0x22 and 0x23 (10 December 2021, a day with no match): the game did not stop there, probe 45 dump 11 -> 12.
         if (ty != 0x22 && ty != 0x23 && ty != 0x24 && ty != 0x25 && ty != 0x28) return n;
   }

@@ -456,26 +456,19 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     const size_t o = 0x1674D98 + 0x18 * k;
     if (u32(e, o + 4) != 0) w.squad_meter[u16(e, o)] = e[o + 8];
   }
-  w.events.assign(366, {});
   w.day_matches.assign(366, {});
   for (size_t d = 0; d < 366; ++d) {
     const size_t o = kDayTable + d * kDaySize;
     const uint32_t c = u32(e, o + 0x230);
     for (size_t k = 0; k < c && k < 280; ++k) w.day_matches[d].push_back(int16_t(u16(e, o + 2 * k)));
   }
-  // Date_FromMonthDay (0x141575680): the first of the first 365 day rows (18 slots each) that holds the type, any year.
+  // The day table's event slots, as they are (the one authoritative calendar, ml/calendar.h): 365 rows x 18 {type, param, date}.
+  w.calendar.assign(365, pes::ml::CalendarRow{});
+  w.own_fake_slots = e[0x1789466] != 0;
   for (size_t d = 0; d < 365; ++d)
     for (size_t k = 0; k < 18; ++k) {
       const size_t o = kDayTable + d * kDaySize + 0x234 + 8 * k;
-      const uint16_t ty = u16(e, o);
-      if (ty != 0x3F && ty != 0 && ty != 0xFFFF) w.event_first.emplace(int(ty), u32(e, o + 4));
-    }
-  for (size_t d = 0; d < 366; ++d)
-    for (size_t k = 0; k < (kDaySize - 0x234) / 8; ++k) {
-      const size_t o = kDayTable + d * kDaySize + 0x234 + 8 * k;
-      const uint16_t ty = u16(e, o);
-      if (ty == 0x3F) break;
-      if (int(u32(e, o + 4) & 0xFFFF) == w.year) w.events[d].push_back(ty);
+      w.calendar[d][k] = pes::ml::CalendarSlot{u16(e, o), u16(e, o + 2), u32(e, o + 4)};
     }
   return w;
 }

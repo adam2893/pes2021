@@ -34,6 +34,9 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
+- **NEXT (session 121), first: clean gates on master 7d51274** (`gates.sh s121m` vs c27e and `gates.sh s121moff ... c27eoff`, one
+  after another; every comparison SAME, ctest all pass, 0 skipped, "INPUTS UNCHANGED"; no seed / FINDINGS edits while they run). This
+  replaces session 120's c27eoff result (143/144 on a stale names db) and the skipped post-merge run (section 6, end of session 120).
 - **NEXT (session 121): path I stage I2a, the club pick and the valuation** (criteria `docs/a7-path-i-criteria-2026-12-12.md` section
   6; write I2a acceptance criteria there before code, new branch from master). Order: map the PS4 twins of PickClubs 0x140F66610,
   PickClubs_Candidates 0x140F635B0, PickClubs_Finish 0x140F66D30 and the valuation sub_140F646B0 early (the candidate list is complex);
@@ -1007,7 +1010,20 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
-- Session 120 (2026-12-12): no new user decision. Applied: the integrated audit stays a separate configuration with its own references
+- 2026-12-12 (end of session 120, user): **Session 120 matrix and IA1 accepted; IA1 is an experimental regression configuration,
+  not an original-game fidelity reference.** Proceed with I2a then I2b under the handoff: PS4 twins of the three club-pick functions and
+  the valuation mapped and examined before implementation; PickClubs reconstructed in full (eligibility, filtering, ordering,
+  selection, weighting, RNG consumption); valuation helpers corroborated against PS4 and assembly where ambiguous; every default-answer
+  event condition identified with its effect on eligibility, frequency and RNG; no tuning of event frequencies to aggregate statistics.
+  Integrated verification: C27e / c27eoff and the `ia1` references stay unchanged; first RNG divergence and unsupported behaviour
+  tracked explicitly; five-season completion and aggregate counts are not fidelity evidence; IA2-IA5 continue (S1b closure). Gates:
+  rerun the scouting-off gate on master with the corrected names db; no seed edits or names-db rebuilds during a gate run (enforced
+  since session 120: `gates.sh` holds `private-reference/remediation/.gate_lock`, `rebuild_names.sh` refuses while it exists, and the
+  seeds / FINDINGS / probes fingerprint must be unchanged at the end, else "GATE FAIL"); clean full pre-merge **and** post-merge gates
+  with no failure or skip (no "docs-only, no rerun" exception). PickClubs' draw sequence can only be static at first (no capture logs
+  its Below(n) sites): checked indirectly by probe 46 / 47 club0 and chained draw counts; "exact" needs a probe logging those sites,
+  requested only after static and capture evidence is exhausted. T7 off; no promotion without approval.
+- Session 120 (2026-12-12): no other user decision. Applied: the integrated audit stays a separate configuration with its own references
   (`ia1`), never promoted; the gates' C27e / c27eoff unchanged; T7 off.
 - 2026-12-12 (end of session 119, user): **I1 accepted and closed.** Coverage investigation and matrix before substantial I2; integrated
   verification a mandatory S1b closure requirement; an additional integrated audit configuration (complementary; C27e / c27eoff unchanged;

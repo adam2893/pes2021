@@ -4,6 +4,10 @@
 # Heavy steps (signature scan ~45 s, Ghidra JVM 5g) run one after another, never in parallel.
 set -eu
 cd "$(dirname "$0")/../.."
+# A gate run holds this lock (private-reference/remediation/gates.sh): rebuilding the db mid-run makes names_cover_findings read a different
+# db than the run started with (session 120, user decision 2026-12-12). Wait for the gate run to end; never delete the lock of a live run.
+LOCK=/Users/Adam/Documents/pes2021/private-reference/remediation/.gate_lock
+if [ -f "$LOCK" ]; then echo "rebuild_names: gate run in progress ($(cat "$LOCK")); refused"; exit 4; fi
 PESRECOMP="${PESRECOMP:-/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp}"
 PES_EXE="${PES_EXE:-eFootball-PES-2021/eFootball PES 2021/PES2021.exe}"
 PY="$PESRECOMP/.venv/bin/python"

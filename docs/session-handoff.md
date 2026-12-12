@@ -44,6 +44,16 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   manager's two per-step lists, the valuation (its draw gate and the tracker-slot early exit), then verify on probe 46 / 47 as 7.3 says.
   The fee cap now comes from the entries (constructed careers); dump-loaded fixtures keep nullopt (entries unknown): the probe 46 / 47
   checks need the record value from the log or a seeded entry, stated as such. Then I2b.
+  **State (session 122, later):** branch `a7-i2a` (6a64af4, worktree `.claude/worktrees/agent-a1a757b7191ccff56`, build dir
+  `build-i2a`) holds the pure functions from a pes-porter (brief `private-reference/t7/a7/s122_porter_brief.md`): `ml/player_event_pick`
+  (pick_candidates, pick_clubs, finish_pick, the manager lists, event_valuation, event_valid), the type-table row fields +0x10 / +0x14 /
+  +0x18 / +0x1E, `renewal_player_class_term` exported; `player_event_pick_test` (synthetic) and 20 related tests pass, full build ok.
+  Remaining for I2a: PendingEvent's five clubs + value (save v26), Roll's hit order wired to the pick (ml_day / player_event), probe 46 /
+  47 checks, FINDINGS / seeds / ports, gates. Porter notes to carry: the validity test keeps a hit when v < o (session 121 note was
+  inverted; corrected); a second Transfer_OfferFee copy (`transfer_offer_fee` in player_event_pick.cpp vs `Pass::fee` in
+  scout/club_pass.cpp: unify); list-1 slot TeamContract mode 4 read as mode 1 (sub_140EE3CE0 unread); pass C with no league compares
+  against 0xFFFFFFFF (guess); plan flags via plan_flags_of (differs from FUN_140F5D270 only when the player is in the candidate's squad);
+  object 71 and the tracker slot byte +12 unported (explicit).
   Pending proposal (needs the user): an integrated-audit step on a constructed career (the gates and audits start from dumps, so the
   I2a-0 paths run only in dedicated tests).
 

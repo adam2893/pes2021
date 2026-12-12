@@ -40,7 +40,10 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   enables it, and erases its held PlayerContract from the draft (candidate explanation of probe 100's one id per loan; static). Read
   where the loan screen sets byte +2 (UI near 0x140B9E680, the draft editor), then drop the U2e shortcut in `prune_draft_options`
   (BuyOutOption kept). Probe 100's loan TCs: check their option vectors if a dump with heap contracts exists, else a short probe.
-  Directives: section 6 (end of session 115: path L and path I without routine approval).
+  Path L scope (user decision 2026-12-12, end of session 116): buy-out option construction, UI enablement, submit cleanup,
+  registration, execution, expiry and exercise (UserClub_ExerciseBuyOutOption 0x140EFDCA0). Reuse the station, tracker, option prune,
+  negotiation, finance and execution code; no second implementation of shared rules. Both binaries throughout. Directives: section 6
+  (end of session 116).
 
 - **Session 116 (2026-12-12): U2e read and implemented (Track B reads, Track C code; merged without promotion).** Branch `a7-path-u2e`
   d926660 merged into master at 2120c57. Reads: both submits run UserClubTracker_PruneDraftOptions 0x140F07DB0 (PS4 0x1273F70) on the
@@ -528,8 +531,10 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
    "NEXT (session 115)". Path U (U1, U2a, U2c, U2d) done in sessions 107-114.
 2. U2e done (session 116, merged 2120c57). Path L is next (section 1 "NEXT (session 117)"). Open from U2e: the "End negotiations"
    command (CloseSlot side effects), the renewal-option prune candidate (capture + approval), the UI term-edit layer (unread).
-3. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
-4. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
+3. Before A7 closure: CloseSlot side effects and the "End negotiations" command (mandatory); the renewal option-vector VM capture
+   (targeted probe, can be staged alongside a path L probe), then the correction and a separate promotion proposal if confirmed.
+4. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
+5. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
 Item 0 below is history (sessions 96-108), kept for its decisions and reasoning; its "IN PROGRESS" item 4 is the A7 track now
 continued by the order above.
 
@@ -763,6 +768,11 @@ continued by the order above.
   departures and free-pool counts); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
   IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
   47 switch only; placement draws are the game's rule, not verified generator state.
+- Outstanding investigations (user decision 2026-12-12, not completed in session 116): (a) response ordering: probe 101 observed day-step
+  answers player before club and submit-time answers club before player; the port reproduces both orders, but why the day step orders
+  them that way (agent list order) was not read statically; (b) TeamContract payload +0xC / +0x10: equal in every probe 101 contract,
+  the "first fee" reading of +0xC is still a guess; needs a case where they differ (static writer read or a capture). (c) Renewal option
+  prune: VM capture scheduled (section 2). (d) CloseSlot side effects ("End negotiations"): mandatory before A7 closure.
 - U2e (merged 2026-12-12, session 116; behavioural, static, probable; probe 101 agrees for one run): the option prune ported for user
   drafts only (bonus value 0, default ResellOption); BuyOutOption kept (UI flag unread: shortcut, path L); renewal options not pruned
   (static discrepancy candidate, shortcut comment in user_renewal.cpp); the UI flag (status byte +2) is implied by a user-given value;
@@ -841,6 +851,17 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- 2026-12-12 (end of session 116, user): **U2e accepted and closed; path L in a fresh session, then path I** under the established
+  workflow. (1) Renewals: keep the temporary shortcut; schedule a targeted VM capture of a renewal contract's option vector; if the
+  mismatch is confirmed, prepare the correction and a proposed baseline promotion separately (existing baselines must not block
+  evidence-backed corrections). (2) Loans: path L resolves buy-out construction, UI enablement, submit cleanup, registration,
+  execution, expiry and exercise. (3) Explicit rejection ("End negotiations"): a mandatory A7 completion criterion; read and port
+  CloseSlot's complete side effects before A7 closes. (4) The response-ordering and two-fee-field investigations are recorded as
+  outstanding (section 3). Reuse the shared machinery; Windows and PS4 both, especially where Windows data is protected or the
+  decompile is ambiguous; T7 off; C27d / c27doff references; no promotion without approval; FINDINGS, seeds, provenance, handoff and
+  `docs/public-progress.json` at integration (keep the subsystem classification explanations; implementation coverage apart from
+  runtime verification). Stop only for material architecture decisions, contradictory evidence, unexplained regressions or baseline
+  promotion.
 - 2026-12-12 (session 116): no new user decision. U2e done under the end-of-session-115 directives (merged without promotion, all
   gates SAME); path L next under the same directives.
 - 2026-12-12 (end of session 115, user relaying GPT, approved with my caveats): **U2e before path L.** Do not assume the four-bonus

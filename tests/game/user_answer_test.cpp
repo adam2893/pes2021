@@ -629,6 +629,35 @@ int main() {
       }
     }
   }
+  // Probe 101 (session 115, outcome compatibility plus the exact draws at the re-offer): after the counter, the user re-offered fee
+  // 405,826 with an appearance bonus of 40; the game answered inside the submit, TeamContract (draw 26) then PlayerContract (draw 67),
+  // both 3, from the logged generator state c72248d4 000a367d 85ff3f8a 16051316. The world is the port's (the dump loader holds no
+  // tracker), so the chances are the port's own: they must admit those outcomes.
+  {
+    World w;
+    Offer o;
+    Xorshift128 rng = rng_giving(0);
+    if (countered(w, o, rng)) {
+      Xorshift128 g;
+      g.s = {0xc72248d4u, 0x000a367du, 0x85ff3f8au, 0x16051316u};
+      Xorshift128 e = g;
+      CHECK(e.below(100) == 26 && e.below(100) == 67);  // the generator model gives the game's two draws
+      ReOffer ro;
+      ro.slot = 0;
+      ro.fee = 405826;
+      ro.options = std::array<int32_t, 4>{40, 0, 0, 0};
+      DealsReport rr;
+      const OfferReport rep = run_user_reoffer(w, t, ro, &rr, &g);
+      for (const auto& s : rep.issues) std::printf("  probe 101 re-offer issue: %s\n", s.c_str());
+      CHECK(rep.result == OfferReport::Result::Done && rr.answers.size() == 2);
+      if (rr.answers.size() == 2) {
+        std::printf("probe 101 re-offer: club chance %d outcome %d, player chance %d outcome %d\n", rr.answers[0].chance,
+                    rr.answers[0].outcome, rr.answers[1].chance, rr.answers[1].outcome);
+        CHECK(C(w, rr.answers[0].contract)->kind == kContractTeam && C(w, rr.answers[1].contract)->kind == kContractPlayer);
+        CHECK(rr.answers[0].outcome == 3 && rr.answers[1].outcome == 3 && draws(e, g) == 0);  // exactly the two draws, both yes
+      }
+    }
+  }
   // 6. A re-offer while a round waits for the CPU (just submitted) changes nothing.
   {
     World w = world98();

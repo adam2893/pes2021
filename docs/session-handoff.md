@@ -871,7 +871,19 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
-- 2026-12-12 (session 117): no new user decision. Path L reads and probe 102 under the end-of-session-116 directives; the user played
+- 2026-12-12 (end of session 117, user relaying GPT, with my caveats; path L to start in a fresh session): **session 117 accepted;
+  implement path L from the criteria.** Loans with and without an enabled buy-out; keep the active and the held PlayerContract apart;
+  finish the static reads (registration, selling-club acceptance, execution, expiry); successful and refused exercises incl. flag,
+  contract lifecycle, finance and RNG use (caveat: probe 102 saw only an acceptance, so the refusal path is static / probable unless a
+  further probe is staged; stage one only if the static read is ambiguous); reuse negotiation / station / finance / execution code; save /
+  resume over the whole lifecycle; both binaries, mapped-but-unread functions are not corroboration. **Renewal prune correction
+  authorised on a separate branch** (after path L, one gate set at a time): full audits, explain every difference (options feed the
+  renewal chances, so outcomes and RNG may shift: earliest divergence for each), prepare a promotion proposal; no merge or promotion
+  without approval. Keep "End negotiations" (CloseSlot), response ordering and the fee fields as A7 completion items. T7 off; full
+  pre- and post-merge gates vs C27d / c27doff for path L; then path I in a fresh session. FINDINGS, seeds, provenance, handoff and
+  `docs/public-progress.json` at integration (keep the subsystem classification explanations). Stop only for material architecture,
+  contradictory evidence, unexplained regressions or promotion.
+- 2026-12-12 (session 117): no new user decision before the end-of-session directives above. Path L reads and probe 102 under the end-of-session-116 directives; the user played
   the probe to 3 January 2023, so the renewal option capture (item 1 below) is done: mismatch confirmed, correction and promotion
   proposal still need approval.
 - 2026-12-12 (end of session 116, user): **U2e accepted and closed; path L in a fresh session, then path I** under the established
@@ -959,8 +971,10 @@ continued by the order above.
 
 - Session 117: branch `a7-path-l` (docs, seeds, FINDINGS; no code) pushed by the post-commit hook; master unchanged (226b88d). VM:
   probe 102 done, live saves restored to save-backup-pre-probe102 (MD5), probe saves in save-backup-post-probe102, task pesprobe102a
-  deleted, a zombie PES2021 (PID 7580) may remain. private-reference changes (probe102/, notes, scans, IDA caches ida/s117) not yet
-  committed: nightly backup at 03:30 or `src/tools/privref_backup.sh`.
+  deleted. Two windowless PES2021 processes remain (PID 7580 from probe 102, 12048 older): a `taskkill` was refused by this session's
+  permission classifier; they write no saves and go at a VM reboot (kill them by hand if wanted). private-reference changes
+  (probe102/ incl. three EditData dumps, notes, scans, IDA caches ida/s117) backed up manually to Gitea at the end of session 117
+  (private-reference 99804df = remote main, extras ea1766c; LFS on server 993 / 993 objects; `logs/privref_backup_s117.log`).
 
 - Session 116: branch `a7-path-u2e` (d926660, pushed, kept on the remote; contains the merged `s115-probe101` test) merged into master
   at 2120c57 (origin/master unchanged since e99d02a; merge tree identical to the gated branch tree), pushed by hand and verified with

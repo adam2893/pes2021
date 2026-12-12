@@ -9,6 +9,7 @@
 //   U6 gates nonzero: no acceptance and the request lapses on 1 February (status 2, message 118).
 //   U7 entry state persists until the player leaves.
 //   U8 persistence: save and resume on 1 January after the requests, 15 January and 31 January before the acceptance equal the straight run.
+#include <array>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
@@ -290,6 +291,7 @@ int main() {
       CHECK(n.rounds[1].kind == 2 && n.rounds[1].date_a == kJan1 && n.rounds[1].date_b == make_date(2023, 1, 31));
       const Contract* c = find_contract(w.deals.station, n.rounds[0].contract);
       CHECK(c && c->status == 3 && c->kind == kContractPlayer && c->subject == k);
+      CHECK(c && c->options == (std::array<int32_t, 4>{}));  // the submit's prune removes every creator option (probe 102)
       CHECK(c && c->end == (k == 0 ? make_date(2028, 8, 31) : make_date(2028, 8, 31)));  // age 31 -> 5 years, age 24 -> 5 years, + 1
     }
     CHECK(w.deals.entry_state.at(0) == kEntryRequested && w.deals.entry_state.at(1) == kEntryRequested);

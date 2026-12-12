@@ -36,7 +36,10 @@ namespace pes::ml {
 
 struct PlayerEventTables {
   // table 0x1427F5D00 (0x24 bytes): float +4 (roll), float +8 (maturity, 0x140F62B15), byte +0xC (clubs), bytes +0x1C, +0x1D, +0x1F
-  struct Row { float p = 0; int lo = 0, hi = 0; bool allow_state3 = false; float p_mature = 0; int clubs = 0; };  // clubs: byte +0xC, how many clubs PlayerEvent_PickClubs (0x140F66610) writes into the record (at most 5)
+  struct Row { float p = 0; int lo = 0, hi = 0; bool allow_state3 = false; float p_mature = 0; int clubs = 0;  // clubs: byte +0xC, how many clubs PlayerEvent_PickClubs (0x140F66610) writes into the record (at most 5)
+    // A7 I2a (session 121, ml/player_event_pick.h): float +0x10 (the valuation's factor), float +0x14 (the bigger-club rule and the valuation's
+    // draw gate; 0 for most types), int +0x18 (the plan-flag mask is bits 0..mask_width), byte +0x1E (the fee argument: 1 for types 4 and 20).
+    float value_factor = 1.0f, gate = 0.0f; int mask_width = 0; bool fee_arg = false; };
   std::array<Row, 22> rows{};                  // by type id 0..21
   std::vector<std::array<int, 26>> curves;     // 13 rows at 0x142981FA0 (position byte + 26 ints): growth by age index
   std::vector<int> curve_pos;                  // their position bytes

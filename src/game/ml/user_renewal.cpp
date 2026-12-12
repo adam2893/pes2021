@@ -262,10 +262,11 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
       c.subject = idx;
       c.end = offer->end;
       c.wage = offer->wage;
-      // shortcut: the game submits the creator's draft through SubmitDraft, whose option prune (0x140F07DB0) removes options whose status
-      // byte +2 is clear; the creator never sets it, so the game's renewal contracts would hold no option (static, U2e criteria 2.6). Kept
-      // here until a capture of a list-2 renewal contract's option vector confirms it: clearing them changes the idle audit state (C27d).
-      c.options = offer->options;
+      // The game submits the creator's draft through SubmitDraft, whose option prune (UserClubTracker_PruneDraftOptions 0x140F07DB0) removes
+      // every never-registered option whose status byte +2 is clear; the creator never sets it, so the registered renewal contract holds no
+      // option (static, U2e criteria 2.6; probe 102: four renewal contracts on 1 January 2023, 0 options each after the submit). The
+      // creator's option draws stay (they consume the generator); only the registered contract loses the options.
+      c.options = {};
       c.buyer = w.manager_club;  // the creator's team: the user club (EditData_FindTeamByKind 3), Offer_Buyer's field
       // The player's answer on an event-6 day (criteria 1.6): status 3, no draw. Registered with that status.
       const uint16_t id = register_contract(w.deals.station, std::move(c), 3);

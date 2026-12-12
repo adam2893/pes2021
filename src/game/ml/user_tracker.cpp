@@ -173,7 +173,7 @@ void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r) {
   for (uint16_t id : ended) unregister_contract(s, id, r);
 }
 
-AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n) {
+AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n, DealsReport* r) {
   if (list > 2) return AddResult::Unsupported;
   const Contract* id = identity(d.station, n);
   if (!id) return AddResult::NoSubject;
@@ -184,7 +184,10 @@ AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n) {
     for (TrackerSlot& s : d.lists[l])
       for (Negotiation& e : s.negotiations)
         if (const Contract* c = identity(d.station, e); c && same_subject(*c, subject)) { e = std::move(n); return AddResult::Replaced; }
-  if (list == 1) {
+  if (list == 1) {  // 0x140F093E0's list-1 branch: a TeamContract only (Negotiation_LastRound's contract), message 46
+    const Contract* last = find_contract(d.station, n.rounds.back().contract);
+    if (!last || last->kind != kContractTeam) return AddResult::NoSlot;
+    if (r) r->manager_messages.push_back({kManagerMsgIncomingOffer, int(last->id)});
     d.lists[1].push_back({{std::move(n)}});
     return AddResult::Appended;
   }

@@ -1,0 +1,2 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140fab0d0	reimplemented	behavioural	src/game/ml/user_incoming.cpp post_incoming_offer	A7 path I1: the kind-1 routing of a CPU offer for a user player (TeamContract and PlayerContract to list 1); user_incoming A1

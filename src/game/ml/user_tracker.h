@@ -30,6 +30,7 @@ constexpr uint32_t kMsgSlotClosed = 0x10C000E;    // at the station: a tracker s
 constexpr uint32_t kMsgUnregistered = 0x10C0014;  // listener message of ContractStation_Unregister
 constexpr uint32_t kManagerMsgSlotClosed = 118;   // manager message, argument = tracker list number
 constexpr uint32_t kManagerMsgSlotsClosedEvent = 109;  // after any 118 on a day with calendar event 31 (0x1F)
+constexpr uint32_t kManagerMsgIncomingOffer = 46;  // AddNegotiation's new list-1 slot (A7 path I); argument = the contract id
 constexpr uint16_t kCalendarEventSlotsClosed = 31;
 
 struct Contract {
@@ -156,7 +157,7 @@ struct UserDeals {
 // whose in-force switch needs the apply step (not ported), players dropped from the owner's 100-entry handle set (not modelled).
 struct DealsReport {
   std::vector<std::pair<uint32_t, uint64_t>> station_messages;  // {id, contract id} or {kMsgSlotClosed, first contract id of the negotiation}
-  std::vector<std::pair<uint32_t, int>> manager_messages;       // {118, list} then maybe {109, 0}
+  std::vector<std::pair<uint32_t, int>> manager_messages;       // {118, list} then maybe {109, 0}; {46, contract id} (path I)
   std::vector<uint16_t> apply_requests;                         // status 4 -> 5 this pass; the contract stays registered
   std::vector<uint64_t> handle_set_removals;                    // player keys
   // A7 stage 2b (ml/user_renewal.h): what the renewal steps would hand on. Nothing is posted.
@@ -216,10 +217,12 @@ void station_daily_step(ContractStation& s, uint32_t today, DealsReport* r = nul
 
 enum class AddResult { Replaced, Appended, Joined, NoSubject, NoSlot, Unsupported };
 // UserClubTracker_AddNegotiation (0x140F093E0): a negotiation with the same subject anywhere (the given list first, then the others) is
-// replaced in place; else list 1 appends a new slot, list 0 joins the slot whose team contract includes the player. List 2 has no
+// replaced in place; else list 1 appends a new slot when the last round's contract is a TeamContract (vtable +0x50 == 1) and reports
+// manager message 46 (A7 path I, session 119; messages 82 / 83 and the follow-up sub_140F06470 are not ported: conditions unread), any
+// other list-1 negotiation is dropped (NoSlot); list 0 joins the slot whose team contract includes the player. List 2 has no
 // insertion branch (read 2026-12-08: the function returns after the replace scan): a list-2 negotiation is only ever replaced, never
 // added, so NoSlot when there is none; the renewal commit appends the slot itself (user_renewal). Any list above 2: Unsupported.
 // NoSubject: no round's contract is registered, or a list-0 negotiation is not about a player.
-AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n);
+AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n, DealsReport* r = nullptr);
 
 }  // namespace pes::ml

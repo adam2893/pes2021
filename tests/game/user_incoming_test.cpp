@@ -1,0 +1,245 @@
+// A7 path I, stage I1, internal tests (docs/a7-path-i-criteria-2026-12-12.md section 4; no game data). They pin the port's static reading
+// (session 119, probable) and probe 101's one run (deadlines, no CPU answer); they do not verify the game.
+//   A1  posting: deadlines (window end; an event-5/8 day; the next window end after the summer window), registrations, one list-1 slot
+//       with the TeamContract only, message 46, the PlayerContract registered and in no list, a loan without a PlayerContract.
+//   A2  no draw, no agent-list entry, nothing answered on the due date.
+//   A3  lapse: kept on the due date, closed the day after (status 2, 0x10C000E, message 118 list 1), unregistered the following day.
+//   A4  refusal: CloseSlot on list 1.
+//   A5  acceptance (command 2): status 3 and the activation date, finance credit and ledger, the kind-2 round, the World marked
+//       unsupported, nothing executed.
+//   A6  fail closed: wrong seller, foreign player, ids outside list 1.
+//   A7  save / resume between posting and lapse.
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "ml/user_answer.h"
+#include "ml/user_commands.h"
+#include "ml/user_incoming.h"
+#include "ml/world_save.h"
+#include "ml/world_state.h"
+
+using namespace pes::ml;
+using pes::competition::Xorshift128;
+
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+
+static const uint32_t kUser = (5u << 14) | 0, kBuyer = (9u << 14) | 1;
+static const uint32_t kTarget = 4;               // a user player
+static const int32_t kFee = 675400;              // probe 101's first list-1 offer (id 0x11)
+static const int32_t kWage = 42000, kOfferValue = 510000;
+
+// User club (index 0, players 0..19), a CPU club (index 1, players 20..29). Window events 3 (1 July), 5 (31 August), 6 (1 January),
+// 8 (31 January); season July 2023 to June 2024.
+static World make_world(uint32_t today) {
+  World w;
+  for (auto [h, user] : {std::pair{kUser, true}, std::pair{kBuyer, false}}) {
+    Team t;
+    t.handle = h;
+    t.kind = 1;
+    t.user = user;
+    w.teams.push_back(t);
+  }
+  w.players.resize(30);
+  w.dev.resize(30);
+  for (uint32_t i = 0; i < 30; ++i) {
+    Player& p = w.players[i];
+    const bool user = i < 20;
+    p.id30 = 1000 + i;
+    p.age = 26;
+    p.wage = 1000;
+    p.contract_year = 2027;
+    p.contract_month = 8;
+    p.team0 = user ? kUser : kBuyer;
+    w.teams[user ? 0 : 1].roster.push_back(i);
+    w.dev[i].f[0] = 5;
+    if (user) w.squad_meter[i] = 50;
+  }
+  w.manager_club = kUser;
+  w.finance.loaded = true;
+  w.finance.transfer = 1000000;
+  w.finance.wage = 100000;
+  w.season_month = 7;
+  w.year = 2023;
+  w.date = today;
+  w.day = day_of_year(today);
+  w.events.assign(365, {});
+  w.events[size_t(day_of_year(make_date(2023, 7, 1)))] = {3};
+  w.events[size_t(day_of_year(make_date(2023, 8, 31)))] = {5};
+  w.events[size_t(day_of_year(make_date(2023, 1, 1)))] = {6};
+  w.events[size_t(day_of_year(make_date(2023, 1, 31)))] = {8};
+  w.event_first[3] = make_date(2023, 7, 1);
+  w.event_first[5] = make_date(2023, 8, 31);
+  w.event_first[6] = make_date(2024, 1, 1);
+  w.event_first[8] = make_date(2024, 1, 31);
+  return w;
+}
+
+static pes::scout::PassDeal transfer_deal() {
+  pes::scout::PassDeal d;
+  d.player = kTarget;
+  d.buyer = kBuyer;
+  d.seller = kUser;
+  d.transfer = true;
+  d.fee = kFee;
+  d.contract_end = make_date(2027, 6, 30);
+  d.wage = kWage;
+  d.offer_value = kOfferValue;
+  return d;
+}
+static pes::scout::PassDeal loan_deal() {
+  pes::scout::PassDeal d = transfer_deal();
+  d.loan = true;
+  d.loan_end = make_date(2024, 6, 30);
+  d.fee = 57374;
+  return d;
+}
+
+static const Contract* C(const World& w, uint16_t id) { return find_contract(w.deals.station, id); }
+static bool in_any_list(const World& w, uint16_t id) {
+  for (const auto& l : w.deals.lists)
+    for (const TrackerSlot& s : l)
+      for (const Negotiation& n : s.negotiations)
+        for (const Round& r : n.rounds)
+          if (r.contract == id) return true;
+  return false;
+}
+static bool has_mgr(const DealsReport& r, uint32_t m, int a) {
+  for (auto& [x, y] : r.manager_messages) if (x == m && y == a) return true;
+  return false;
+}
+static bool has_station(const DealsReport& r, uint32_t m, uint64_t a) {
+  for (auto& [x, y] : r.station_messages) if (x == m && y == a) return true;
+  return false;
+}
+static std::vector<std::pair<std::string, std::string>> snap(const World& w, const Xorshift128& r) { return world_state::snapshot(w, r); }
+static void day(World& w, uint32_t d, DealsReport* r = nullptr) {  // the tracker step then the station step of one date
+  w.date = d;
+  w.day = day_of_year(d);
+  tracker_daily_step(w.deals, d, false, r);
+  station_daily_step(w.deals.station, d, r);
+}
+
+int main() {
+  const Xorshift128 rng0{{0x12345678u, 0x9abcdef0u, 0x0fedcba9u, 0x87654321u}};
+  const MlTables t;
+  const uint32_t jul4 = make_date(2023, 7, 4), aug31 = make_date(2023, 8, 31), sep1 = make_date(2023, 9, 1), sep2 = make_date(2023, 9, 2);
+  {  // A1 + A2: a transfer offer on 4 July (probe 101: 4/7 -> 31/8)
+    World w = make_world(jul4);
+    DealsReport r;
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, &r);
+    CHECK(rep.posted && rep.due == aug31 && rep.team != kNoContract && rep.player != kNoContract);
+    const Contract* tc = C(w, rep.team);
+    const Contract* pc = C(w, rep.player);
+    CHECK(tc && tc->kind == kContractTeam && tc->status == 1 && tc->fee == kFee && tc->fee_first == kFee && tc->buyer == kBuyer &&
+          tc->subject == kUser && tc->player == kTarget && is_invalid_date(tc->loan_date));
+    CHECK(pc && pc->kind == kContractPlayer && pc->status == 1 && pc->subject == kTarget && pc->buyer == kBuyer && pc->wage == kWage &&
+          pc->end == make_date(2027, 6, 30) && pc->offer_value == kOfferValue);
+    CHECK(w.deals.lists[1].size() == 1 && w.deals.lists[1][0].negotiations.size() == 1 && w.deals.lists[0].empty() && w.deals.lists[2].empty());
+    const Round& rd = w.deals.lists[1][0].negotiations[0].rounds.at(0);
+    CHECK(rd.contract == rep.team && rd.kind == 1 && rd.date_a == jul4 && rd.date_b == aug31);
+    CHECK(!in_any_list(w, rep.player));
+    CHECK(has_mgr(r, kManagerMsgIncomingOffer, rep.team) && r.manager_messages.size() == 1);
+    CHECK(has_station(r, 0x10C0005, rep.team) && has_station(r, 0x10C0005, rep.player));
+    CHECK(agent_lists_empty(w.deals));
+    // A2: nothing answers it on the due date; the generator is not drawn
+    Xorshift128 rng = rng0;
+    DealsReport r2;
+    std::vector<std::string> issues;
+    send_due_negotiations(w, t, aug31, rng, &r2, &issues);
+    CHECK(rng.s == rng0.s && r2.answers.empty() && C(w, rep.team)->status == 1 && C(w, rep.player)->status == 1);
+    // A3: lapse
+    DealsReport r3;
+    day(w, aug31, &r3);
+    CHECK(w.deals.lists[1].size() == 1 && C(w, rep.team)->status == 1 && r3.manager_messages.empty());
+    DealsReport r4;
+    day(w, sep1, &r4);
+    CHECK(C(w, rep.team) && C(w, rep.team)->status == 2 && has_mgr(r4, kManagerMsgSlotClosed, 1) && has_station(r4, kMsgSlotClosed, rep.team));
+    CHECK(w.deals.lists[1].empty());
+    day(w, sep2);
+    CHECK(!C(w, rep.team));
+    CHECK(C(w, rep.player) && C(w, rep.player)->status == 1);  // criteria section 5: the PlayerContract's release is not read
+  }
+  {  // A1: an offer posted on an event-5 day is due that day; after the summer window the next window end (31 January)
+    World w = make_world(aug31);
+    CHECK(post_incoming_offer(w, transfer_deal(), aug31, nullptr).due == aug31);
+    World v = make_world(sep2);
+    CHECK(post_incoming_offer(v, transfer_deal(), sep2, nullptr).due == make_date(2024, 1, 31));
+  }
+  {  // A1: a loan registers the TeamContract only, with its loan date
+    World w = make_world(jul4);
+    DealsReport r;
+    const IncomingReport rep = post_incoming_offer(w, loan_deal(), jul4, &r);
+    CHECK(rep.posted && rep.player == kNoContract && w.deals.station.contracts.size() == 1 && C(w, rep.team)->loan_date == make_date(2024, 6, 30));
+    CHECK(w.deals.lists[1].size() == 1 && r.station_messages.size() == 1);
+  }
+  {  // A4: refusal
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    DealsReport r;
+    CHECK(close_slot(w.deals, 1, 0, false, make_date(2023, 7, 10), &r));
+    CHECK(C(w, rep.team)->status == 2 && w.deals.lists[1].size() == 1 && w.deals.lists[1][0].negotiations.empty() && has_station(r, kMsgSlotClosed, rep.team));
+    day(w, make_date(2023, 7, 11));
+    CHECK(w.deals.lists[1].empty() && !C(w, rep.team));
+  }
+  {  // A5: acceptance on 10 July (window open: activation date = the next day)
+    const uint32_t jul10 = make_date(2023, 7, 10);
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    w.date = jul10;
+    w.day = day_of_year(jul10);
+    UserCommand cmd;
+    cmd.id = kCmdAcceptOffer;
+    cmd.contract_a = rep.team;
+    cmd.contract_b = rep.player;  // the UI may hold it; it is in no list-1 slot, so it is not answered
+    DealsReport r;
+    Xorshift128 rng = rng0;
+    const CommandReport c = run_user_command(w, t, cmd, &r, &rng);
+    CHECK(c.result == CommandResult::Done && rng.s == rng0.s);
+    CHECK(C(w, rep.team)->status == 3 && C(w, rep.team)->status_date == make_date(2023, 7, 11) && c.activation == make_date(2023, 7, 11));
+    CHECK(C(w, rep.player)->status == 1);
+    CHECK(w.finance.transfer == 1000000 + kFee && w.finance.last_fee == kFee);
+    CHECK(w.finance.ledger.size() == 1 && w.finance.ledger[0].amount == kFee && w.finance.ledger[0].kind == 5);
+    const auto& rounds = w.deals.lists[1][0].negotiations[0].rounds;
+    CHECK(rounds.size() == 2 && rounds[1].contract == rep.team && rounds[1].kind == 2 && rounds[1].date_a == jul10 &&
+          rounds[1].date_b == make_date(2023, 7, 11));
+    CHECK(has_station(r, 0x10C0005, rep.team));
+    CHECK(w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == rep.team && w.deals.first_unsupported.date == jul10);
+    CHECK(w.players[kTarget].team0 == kUser);
+  }
+  {  // A6: fail closed
+    World w = make_world(jul4);
+    const auto s0 = snap(w, rng0);
+    pes::scout::PassDeal d = transfer_deal();
+    d.seller = kBuyer;
+    CHECK(!post_incoming_offer(w, d, jul4, nullptr).posted && snap(w, rng0) == s0);
+    d = transfer_deal();
+    d.player = 25;  // the CPU club's own player
+    CHECK(!post_incoming_offer(w, d, jul4, nullptr).posted && snap(w, rng0) == s0);
+    d = transfer_deal();
+    d.buyer = kUser;
+    CHECK(!post_incoming_offer(w, d, jul4, nullptr).posted && snap(w, rng0) == s0);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const auto s1 = snap(w, rng0);
+    UserCommand cmd;
+    cmd.id = kCmdAcceptOffer;
+    cmd.contract_a = rep.player;  // registered, but in no list-1 slot
+    CHECK(run_user_command(w, t, cmd, nullptr, nullptr).result == CommandResult::Invalid && snap(w, rng0) == s1);
+    cmd.contract_a = 0x777;
+    CHECK(run_user_command(w, t, cmd, nullptr, nullptr).result == CommandResult::Invalid && snap(w, rng0) == s1);
+  }
+  {  // A7: save after posting, load, run both to the day after the unregistration
+    World w = make_world(jul4);
+    post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    post_incoming_offer(w, loan_deal(), jul4, nullptr);
+    const WorldSave s = load_world(save_career(w));
+    World v = s.world;
+    CHECK(snap(v, rng0) == snap(w, rng0));
+    for (World* x : {&w, &v})
+      for (uint32_t d = make_date(2023, 8, 30); !date_before(sep2, d); d = date_from_day_number(day_number(d) + 1)) day(*x, d);
+    CHECK(snap(v, rng0) == snap(w, rng0) && w.deals.lists[1].empty());
+  }
+  if (fails == 0) std::printf("user_incoming: all checks passed\n");
+  return fails == 0 ? 0 : 1;
+}

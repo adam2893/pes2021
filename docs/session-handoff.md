@@ -43,8 +43,8 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
   branch of sub_140F31280 adds the lowest-chance bonus option (unported). Reads: where the value-0 options are dropped (SubmitDraft
   0x140F0B060 shows no erase; candidate UI draft editor near 0x140B9E680 / 0x140B9EABF), the ResellOption's absence vs the port's
   `resell`, sub_140F31280's add path; then model option presence (save version bump), keep chances unchanged (absent = value 0 in
-  every term read so far), implement the add. Map PS4 twins early. Baseline C27d / c27doff; T7 off. If the user prefers path L first,
-  U2e waits (it only matters for a PlayerContract counter with flag != 0).
+  every term read so far), implement the add. Map PS4 twins early. Baseline C27d / c27doff; T7 off. Scope and directives: section 6
+  "end of session 115" (approved: U2e first, items 1-8, then path L and path I).
 
 - **Session 115 (2026-12-12): gate-runner fix and probe 101 (Track B runtime; no production code change).** (1) gates.sh runs
   seed_db + classify_relocated on the gated tree before ctest (exit 3 on failure; block and failure path tested; no full gate run).
@@ -813,9 +813,20 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
-- 2026-12-12 (session 115): no new user decision. User information: the game offers no way to revise an offer before the club
-  answers; the counter screen offers renegotiate, accept and end negotiations. The U2e-before-path-L order in section 1 is my proposal
-  under "correct evidence-backed discrepancies" (probe 101 directive), not a user decision.
+- 2026-12-12 (end of session 115, user relaying GPT, approved with my caveats): **U2e before path L.** Do not assume the four-bonus
+  invariant; reassess branches deferred on it. (1) Find where value-0 options are removed (draft editor vs submit vs registration; if
+  the static read stalls, a short probe with a write watch on the option vector end while the user adds / removes a bonus). (2) Option
+  presence for first offers and re-offers. (3) The counter's bonus-selection branch (eligibility, values, selection, RNG use): static /
+  probable unless a probe captures a player counter with the add branch. (4) Windows and PS4 both. (5) Response order: no conflict, the
+  port has both (day step player before club by agent list; inside the submit club before player by draft order; probe 101 saw both):
+  document only. (6) "End negotiations" = a port UserCommand over CloseSlot with provenance (UI direct call, no dispatcher case id),
+  after reading its side effects (status 2, message 0x10C000E, list-0 clear). (7) Fee fields +0xC / +0x10 not resolved by probe 101
+  (equal in every contract): keep the guess explicit. (8) Tests for states the game can produce (absent, retained, removed, added,
+  later rounds, rejection, save / resume; a present value-0 option only if reachable). Full gates incl. both five-season audits vs
+  C27d / c27doff before merging `s115-probe101` and the fixes; T7 off; no promotion. Then path L and path I without routine approval.
+  Update FINDINGS, seeds, provenance, handoff and `docs/public-progress.json`; keep static / runtime / outcome-compatible / exact apart.
+  User information: no way to revise an offer before the club answers; the counter screen offers renegotiate, accept and end
+  negotiations.
 - 2026-12-12 (after session 114, user relaying GPT, approved): probe 101 for the U2d runtime uncertainties before path L (scope in
   section 1 NEXT); gate runner refreshes the names db; then L and I in fresh sessions, both binaries, shared architecture, T7 off,
   C27d / c27doff references, no promotion without approval, FINDINGS / handoff / provenance / dashboard registry (keep the subsystem

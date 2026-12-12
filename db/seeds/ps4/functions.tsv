@@ -58,3 +58,6 @@
 0x1243a30	PlayerEvent_IsValidHit	guess	0x140f65fd0	probable	none	session 121: called by the Roll twin after the pick; calls the valuation twin and FeeCap
 0x1243f10	PlayerEvent_OfferValue	guess	0x140f646b0	probable	none	session 121: calls 0x1244230, FeeCap, OfferFee twin; body not compared
 0x1244230	PlayerEvent_ValueDrawGate	guess	0x140f65e70	probable	none	session 121: called by the valuation twin; calls FeeCap and the OfferFee twin
+0x1285a20	UserClub_Tracker_SetupEntries	probable	0x140f0a230	probable	probable	session 122 IDA read: three 0x10C0004 posts; PS4 record offsets +184 (496 end, 532 wage, 544 +0x168, 548 loan end, 511 bit 0x40); the loaned-out end rule identical
+0x12955b0	UserClub_Tracker_CreateSquadEntries	guess	0x140f087b0	probable	none	session 122: two 0x10C0004 posts, calls the OfferValue and FindEntry twins (body not compared)
+0x127a390	UserClub_Tracker_FindEntry	guess	0x140f01fe0	probable	none	session 122: called by the setup pass and top-up twins at FindEntry's position (body not compared)

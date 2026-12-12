@@ -7217,3 +7217,63 @@ Unverified: no capture of the pick's draws (probe 46 logs no RNG state); the PS4
 line by line. Cross-platform coverage: PS4 twins of Roll, PickClubs, the validity test, the valuation and its draw gate mapped through
 the callers of the FeeCap twin 0x12EF460 (db/seeds/ps4); the Roll twin read in full and identical in order; Windows primary for the
 rest (decompiles unambiguous).
+
+## 2026-12-13 session 122: path I stage I2a-0, the user club tracker's held contracts (Tracks B and C; branch `a7-i2a0`)
+
+Criteria `docs/a7-path-i-criteria-2026-12-12.md` 7.1a (written before code); notes `private-reference/t7/a7/notes.md` "Session 122".
+
+- **Weak references (probable, decompile).** A mode handle points to a 24-byte count block {count, object, dead byte}.
+  `ModeHandle_IsAlive` (0x140EDF7C0) tests the dead byte and the object. `ContractStation_Unregister` (0x140F58730) ends with the
+  contract's vtable +32, `ModeUnit_MarkHandleDead` (0x140EDF920), which sets the dead byte. Every tracker reference to an unregistered
+  contract therefore dies at once; readers skip dead references and the scans erase them in place.
+- **The held-contract object (tracker +0x428; probable).** It has three vectors: +0x68 the entries (PlayerContracts), +0x80 the
+  loaned-in TeamContracts, +0x98 the loaned-out TeamContracts. `UserClub_Tracker_FindEntry` (0x140F01FE0, with 0x140EF1370) returns the
+  first live entry about the player. Every contract the vectors hold is registered at the station, so the port keeps references (station
+  id plus a registration serial), never copies.
+- **Writers (probable, decompile; PS4 for the setup pass).**
+  - `UserClub_Tracker_SetupEntries` (0x140F0A230), called at creation by `MLSetup_TransferSteps_Run` (0x140F68300) right after the loan
+    returns. It walks the user squad in roster order. A player on loan gets a loaned-in TeamContract; any other player gets an entry
+    PlayerContract (end, wage, offer value = `Finance_Player_OfferValue` when record +0x144 bit 30 is set, status date = record +0x168).
+    Then every user loan out gets a loaned-out TeamContract and an entry. Each new contract is registered with status 5 at once through
+    0x10C0004. The PS4 twin 0x1285A20 has the same fields and order.
+  - Record +0x168 (`MLSetup_RemapContracts` 0x14156B980): 2020-07-01 when the slot-0 club's calendar type and the setting are 0 or 3,
+    else 2020-01-01.
+  - 0x10C0016 (`SdComponent_OnDealExecuted_StatusSeven` 0x140EFAB50): the deal's PlayerContract replaces the player's entry (old status
+    7), or is appended.
+  - 0x10C0015 (`SdComponent_OnUserMove_StatusSeven` 0x140EFC120):
+    - Leaving: the move PC's entry gets status 7 and is erased. A loan out appends the station's loan TC (status filter 4, then 5). A
+      loan return erases from loaned-in. Types 0, 4, 5 and 6 erase the entry and unregister its contract.
+    - Joining: the move PC is appended, or it replaces the existing entry (the old one gets status 7). A loan in appends the TC. A loan
+      return erases from loaned-out.
+    - Find predicates: 0x140EF0F30, 0x140EF0E10, 0x140EF0A70, 0x140EF1050, 0x140EF11E0.
+  - 0x10C0017 (`SdComponent_OnMessage17_StatusSeven` 0x140EFB430): the buy-out's TC and entry updates.
+  - The top-up `UserClub_Tracker_CreateSquadEntries` (0x140F087B0) runs at every session start (`MLMode_StartSession` 0x140AF22F0,
+    guess). The port does not model it, because it keeps its own saved state.
+- **`ContractStation_DailyActivate`'s apply step (probable, Windows decompile only).** Status 4 with its date reached becomes 5 and is
+  applied; status 5 is applied; status 7 is unregistered.
+  - PlayerContract (0x140F56C20): kept while today is before its status date, or while the player's live entry has not passed its end.
+  - TeamContract (0x140F56F30): kept while a ResellOption runs to `Calendar_NextContractWindowEnd`(status date + 3 years), or while it
+    is held in a loan list up to its loan date. Without a loan date it is unregistered.
+  - Kinds 2 and 3 (0x140F56460, 0x140F565A0): kept only before their status date. Other kinds (0x140F21490): kept.
+  - This replaces the port's former shortcut, under which activated contracts stayed registered.
+- **Consumers.**
+  - `UserClubTracker_DailyStepFirst` (0x140F05E60) walks the live entries in order, with the entry contract's end.
+  - `UserClubTracker_CreateRenewalContract` (0x140EFFCD0) needs a live entry. When the entry's offer value is above 0 it uses
+    max(`Finance_Player_OfferValue`, that value).
+  - `UserOffer_FeeCap` (0x140EEBDC0) reads the live entry's offer value; with no live entry it uses the value branch.
+- **Port (Track C).** `ml/user_entries` (setup pass at creation, after the record fields `Finance_Player_OfferValue` reads),
+  `ml/user_tracker` (weak references, the handlers, the apply step), the renewal walk and creator, the fee cap and save v25. A World
+  loaded from a dump has unknown entries: the apply step and the handlers are skipped there, and the fee cap reports unsupported.
+- **Runtime corroboration.** Probe 98's station (29/8/2022) holds status-5 PlayerContracts with ids 0..10 for the first squad players.
+  The seven contracts that show no renewal since creation (ids 0 to 4, 8, 9) equal the port's setup pass exactly in player, end, wage
+  and offer value (`user_entries_test`).
+- **Verification.** `user_entries_test` (part A synthetic, part B on the probe 64 and probe 98 clubs) and the focused user_* tests pass.
+  Gates s122a / s122aoff (vs c27e / c27eoff) on 2f61503: every comparison SAME, ctest 145/145, inputs unchanged; integrated audit
+  s122ia vs ia1 SAME. The gate and audit careers are loaded from dumps (entries unknown), so the new paths do not run there:
+  coverage is the dedicated test and constructed careers only (an integrated-audit step on a constructed career is proposed).
+
+Unverified: the apply step and the handlers have no capture of their own (probe 98 is a single snapshot); the top-up and the job change
+are not modelled. Cross-platform coverage: PS4 setup pass 0x1285A20 read (identical), top-up 0x12955B0 and FindEntry 0x127A390 mapped
+(three and two 0x10C0004 posts; FindEntry callers); PickClubs 0x1242C30 and valuation 0x1243F10 read for I2a (both identical to the
+Windows reading; the OfferFee argument `(type | 0x10) == 20` equals row byte +0x1E, 1 only for types 4 and 20). Not mapped: the station
+apply step's twin (not reached through the FindEntry callers; the Windows date compares are unambiguous).

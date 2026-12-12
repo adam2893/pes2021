@@ -1093,6 +1093,9 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- Session 122 (2026-12-12, user, overnight): continue autonomously as long as possible; the context-limit stop rule is relaxed (update
+  the handoff before compaction); use both binaries proactively; document and defer VM probes and approval decisions while independent
+  work continues; keep merging independently verified changes; run expensive tests sequentially; on return, a consolidated summary.
 - Session 121: no new user decisions. I2a-0 (entry contracts) is placed before I2a under the approved roadmap (A7 ownership lifecycle item).
 - 2026-12-12 (end of session 120, user): **Session 120 matrix and IA1 accepted; IA1 is an experimental regression configuration,
   not an original-game fidelity reference.** Proceed with I2a then I2b under the handoff: PS4 twins of the three club-pick functions and
@@ -1224,6 +1227,12 @@ continued by the order above.
 
 ## 7. VM, repo, worktrees
 
+- Session 122: branch `a7-i2a0` (2f61503 code, 8ad73dc FINDINGS / seeds; pushed, kept on the remote) fast-forwarded into master
+  (8ad73dc, pushed by hand, verified with ls-remote), then handoff commits on master (hook). Main tree on master, clean apart from
+  untracked third-party folders. A pes-porter worktree (Claude worktree, branch from master 9856dc2) builds I2a's pure functions
+  (brief `private-reference/t7/a7/s122_porter_brief.md`), awaiting review. IDA: MCP session on `ida-bench/db/native.i64` (closed), batch
+  caches `private-reference/t7/a7/ida/s122/{win,ps4,txt}`. Disk: data volume nearly full at start; keep it above ~5 GB (IDA unpacks
+  2.3 GB). No VM work.
 - Session 121: commits on master only (18e9a5a reads / criteria / seeds; handoff commit after it), pushed by the hook. Main tree on
   master, clean apart from untracked third-party folders. No VM work, no probe, no gate run (no code change; last clean gates: end of session 120, section 8). IDA reads on the scratch
   copies (caches `t7/a7/ida/s121/{win,ps4,txt}`, logs q1-q7, p1-p3). private-reference changes go with the nightly backup.
@@ -1307,7 +1316,15 @@ continued by the order above.
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (end of session 120, master a3dedf5, C27e; session 121 changed no code)
+## 8. Last clean verification (session 122, master 8ad73dc, C27e)
+
+- Session 122 (I2a-0): pre-merge gates s122a / s122aoff on 2f61503 vs c27e / c27eoff and post-merge gates s122pm / s122pmoff on master
+  8ad73dc (`private-reference/remediation/gates_s122*.out`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME;
+  ctest 145/145, 0 skipped, no known-failure lines; INPUTS UNCHANGED in all four. Integrated audit s122ia vs ia1: METRICS, LOG, STATE,
+  STEPS SAME (5 unsupported classes, none new). rebuild_names: 1,763 cited, 0 gaps. Focused (PES_DATA / PES_PRIVATE set):
+  `user_entries` (new; part B: probe 64 / 98 clubs, 40 / 40 offer values, probe 98 7 / 7), user_* ok. No baseline change (the gate and
+  audit careers are dump-loaded: entries unknown).
+
 
 - Session 121: docs, seeds and FINDINGS only (18e9a5a); no gate run needed (code unchanged since the clean run: ctest 144/144, 0 skipped, all SAME); rebuild_names 1,750 cited, 0 gaps. The session 120 results below stand.
 

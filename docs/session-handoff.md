@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9; sessions 109-110, 2026-12-11: U2 plan, status 3 corrected, club and player acceptance chances read, 12 PS4 twins, cross-platform policy made mandatory, CLAUDE.md tracked again, no code change, master 35861e4). session 111, 2026-12-11: U2a reads, criteria and implementation on branch a7-path-u2a (885f9b7; gated, not merged), no code on master (9bf69ac)); session 112, 2026-12-11: U2a merge corrections, gates all SAME, merged without promotion (master 08abc37); session 113, 2026-12-11: U2c read and implemented (first-round counter-offer), gates all SAME, merged without promotion. session 114, 2026-12-11: U2d read and implemented (accepting a counter, the user's later rounds, previous-contract terms), gates all SAME, merged without promotion (master bc66250); session 115, 2026-12-12: gate-runner fix, probe 101 (re-offer, accept, cancel observed; option-presence discrepancy), test on branch s115-probe101, no production change; session 116, 2026-12-12: U2e read and implemented (submit option prune, the counter's bonus option, fixed options), gates all SAME, merged without promotion (master 2120c57); session 117, 2026-12-12: path L reads, probe 102 (loan, buy-out exercise, renewal option capture), criteria on branch a7-path-l, no code; session 118, 2026-12-12: path L implemented (loans with an optional buy-out, acceptance, exercise, expiry; save v23), gates all SAME, merged without promotion (master c4b2ab6). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9; sessions 109-110, 2026-12-11: U2 plan, status 3 corrected, club and player acceptance chances read, 12 PS4 twins, cross-platform policy made mandatory, CLAUDE.md tracked again, no code change, master 35861e4). session 111, 2026-12-11: U2a reads, criteria and implementation on branch a7-path-u2a (885f9b7; gated, not merged), no code on master (9bf69ac)); session 112, 2026-12-11: U2a merge corrections, gates all SAME, merged without promotion (master 08abc37); session 113, 2026-12-11: U2c read and implemented (first-round counter-offer), gates all SAME, merged without promotion. session 114, 2026-12-11: U2d read and implemented (accepting a counter, the user's later rounds, previous-contract terms), gates all SAME, merged without promotion (master bc66250); session 115, 2026-12-12: gate-runner fix, probe 101 (re-offer, accept, cancel observed; option-presence discrepancy), test on branch s115-probe101, no production change; session 116, 2026-12-12: U2e read and implemented (submit option prune, the counter's bonus option, fixed options), gates all SAME, merged without promotion (master 2120c57); session 117, 2026-12-12: path L reads, probe 102 (loan, buy-out exercise, renewal option capture), criteria on branch a7-path-l, no code; session 118, 2026-12-12: path L implemented (loans with an optional buy-out, acceptance, exercise, expiry; save v23), gates all SAME, merged without promotion (master c4b2ab6); session 119, 2026-12-12: path I reads (generator = player events, list-1 routing, probe 101 incoming offers never answered by the CPU) and stage I1 implemented (posting, lapse, refusal, acceptance up to the posted round), gates all SAME, merged without promotion (master 967dd95). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -12,7 +12,7 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27e). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 119)": path I (offers for the user's players).
+the active work is section 1 "NEXT (session 120)": path I stage I2 (generation of CPU offers for the user's players).
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -34,7 +34,34 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 119): path I** (offers for the user's players; the eight seller-is-user functions deferred from U2a; criteria doc
+- **NEXT (session 120): path I stage I2, generation** (criteria `docs/a7-path-i-criteria-2026-12-12.md` section 2; add I2 acceptance
+  criteria there before code, on a new branch from master). Read and port, Windows and PS4: PlayerEvent_OnMatured 0x140F63EE0 (252 lines),
+  the valuation PlayerEvent_OfferValue 0x140F646B0 (read; draws one Below(10000) in one branch) and its helpers 0x1415394A0,
+  0x140F65E70, 0x141540B00, 0x141536DC0, 0x140F62520 -> 0x140F665A0 -> 0x140F62540, sub_140EEBDC0 (UserOffer_FeeCap), sub_140F16C40,
+  sub_140F46460(71), sub_140F64690; the fee builder sub_140F2A2B0 with a value (85 lines; compare club_pass `fee`); the drop path
+  sub_140EE8300; ComAgent_BuildContractOffer's draw on this path; ComAgent_FlushDeals feeding `post_incoming_offer`. Hook it into the
+  port's player-event step (`roll_player_events` maturity: today a hit only flags the record; the game posts the offer and sets byte
+  +40 only when both Offer_Checks pass, else drops the record). The audits supply no player-event hooks, so gates stay unaffected; wiring
+  player events into the audit is a separate baseline decision (not requested). Then I3 (the CPU's handling of an accepted offer:
+  RunDealStep / ProcessDeal / execution with the user as seller) and I4 (counter-offers, AcceptChance's seller-is-user t2). Baseline
+  C27e / c27eoff; T7 off; save v23 (I1 added no state). Notes `private-reference/t7/a7/notes.md` "Session 119".
+
+- **Session 119 (2026-12-12): path I reads and stage I1 (Track B reads, Track C code; merged without promotion).** Branch `a7-path-i`
+  d4708ad merged into master at 967dd95 (tree identical). Reads (notes "Session 119", FINDINGS "session 119"): the generator of CPU
+  offers for user players is PlayerEvent_DailyStep_ML's maturity branch (value 0x140F646B0 = one of the eight deferred functions; the
+  two PostSingleDeal callers are Become-a-Legend only); FlushDeals posts round {1, today, deadline}; UserClub_RouteNegotiation
+  0x140FAB0D0 sends kind-1 TeamContracts to list 1; AddNegotiation inserts only TeamContracts there (message 46; port corrected);
+  Offer_Check's user branch; AnswerNegotiation / CommitAnswer for list 1 (seller credit at the answer); refusal = UI CloseSlot(list,
+  slot). Probe 101's existing dumps: 11 incoming offers, status 1, due 31/8/2022, unanswered by the CPU on and after the due date, lapsing
+  on 1/9. Port: `ml/user_incoming` post_incoming_offer, command 2 (kCmdAcceptOffer; the CPU's handling unsupported ->
+  first_unsupported), commit_answer seller branch. Tests `user_incoming` (new, A1-A7), `user_tracker_unit` (list-1 fixtures moved to
+  TeamContracts). Gates pre-merge s119i / s119ioff and post-merge s119ipm / s119ipmoff (section 8). Public progress updated.
+  **Cross-platform coverage (session 119):** Windows primary (clear decompiles, Windows capture); PS4 receiver 0x132FE50 / 0x132FE90
+  mapped (message immediates, shape) and routing read identical; AddNegotiation twin 0x1286E50 by call position. Valuation / player-event
+  step PS4 pass deferred to I2.
+
+- **(Done in session 119: reads and stage I1) Former NEXT (session 119): path I.**
+  Original text: **path I** (offers for the user's players; the eight seller-is-user functions deferred from U2a; criteria doc
   first, on a new branch from master). Baseline C27e / c27eoff; T7 off; save v23. Reuse the shared negotiation architecture
   (tracker, station, answers, finance, execution); both binaries proactively. **C27e promoted** (user approval 2026-12-12, session
   118): the renewal prune correction merged at 4d39f1c; post-merge gates s119pm / s119pmoff all SAME, ctest 143/143, 0 skipped.
@@ -569,14 +596,15 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 119 on; updated 2026-12-12 at the end of session 118).** Path L done (session 118, merged c4b2ab6); the
-renewal prune correction merged and promoted as C27e (4d39f1c); next: path I. Earlier wording kept below. A7 user lifecycle, approved roadmap:
-1. Path I (section 1 "NEXT (session 119)"; offers
-   for the user's players; the eight seller-is-user functions deferred from U2a). Path U (U1, U2a, U2c, U2d) done in sessions 107-114.
+**Current order (session 120 on; updated 2026-12-12 at the end of session 119).** Path I stage I1 merged (967dd95); next: I2
+(generation), then I3 (CPU handling of an accepted offer, execution with the user as seller), I4 (counter-offers and later rounds).
+Earlier: path L done (session 118, merged c4b2ab6); the renewal prune correction merged and promoted as C27e (4d39f1c). Earlier wording kept below. A7 user lifecycle, approved roadmap:
+1. Path I (section 1 "NEXT (session 120)"): I1 done (session 119, 967dd95); I2 generation (with the eight seller-is-user
+   functions), I3 completion of an accepted offer, I4 counter-offers. Path U (U1, U2a, U2c, U2d) done in sessions 107-114.
 2. U2e done (session 116, merged 2120c57); path L done (session 118, merged c4b2ab6). Open: the "End negotiations" command (CloseSlot
    side effects), the UI term-edit layer (unread), path L's limits (section 3).
 3. Before A7 closure: CloseSlot side effects and the "End negotiations" command (mandatory); the renewal option-vector VM capture
-   (done: probe 102, mismatch confirmed), then the correction and a separate promotion proposal (pending approval).
+   (done: probe 102), the correction promoted as C27e (session 118). Also tracked: response ordering and the two fee fields.
 4. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
 5. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
 Item 0 below is history (sessions 96-108), kept for its decisions and reasoning; its "IN PROGRESS" item 4 is the A7 track now
@@ -807,6 +835,12 @@ continued by the order above.
 
 ## 3. Outstanding limitations of recent work (keep explicit)
 
+- Path I stage I1 (session 119; criteria section 5): no generator yet (I2; the caller supplies the offer terms); an accepted incoming
+  offer posts the reply round and marks `first_unsupported` instead of executing (I3); the PlayerContract of an incoming transfer stays
+  registered (the game's release from the CPU agent's store is unread); messages 82 / 83 and the follow-up sub_140F06470 after a list-1
+  insertion are not reported; command 2 searches list 1 only (`shortcut:`); the tracker step's handle-set removal stays
+  PlayerContract-only (TeamContract handle unread); AddNegotiation's list-0 "buyer is the user club -> nothing" branch not added.
+
 - C26b (promoted 2026-12-07, session 97; residuals, each tracked): the state-3 overage youth leave (FUN_140F17080) is not ported (those
   records retire by the age rule; session 99: it also posts the user-move message 0x10C0015 -> status 7, examine with A1 for youth
   departures and free-pool counts); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
@@ -878,9 +912,10 @@ continued by the order above.
   generators), save-format migration (older versions are refused today).
 - In-process career load vs load after restart: only the restart case is modelled; both need verification.
 - Idle-user audit invariants (roster below 11/18, owner field) must be resolved; unsupported D2b gates assessed.
-- A7 full user lifecycle (T7 criterion A7): offers for the user's players (path I); purchases with counters and later rounds
-  (U2a-U2e) and loans with the buy-out (path L, session 118) are ported (static, probe 101 / 102 outcome agreement). Until I,
-  seller-is-user negotiations fail closed. Before A7 closure also CloseSlot / "End negotiations" and the renewal prune correction.
+- A7 full user lifecycle (T7 criterion A7): offers for the user's players (path I: stage I1 receiving / lapse /
+  refusal / acceptance up to the reply ported in session 119; I2 generation, I3 completion, I4 counters open); purchases with counters
+  and later rounds (U2a-U2e) and loans with the buy-out (path L, session 118) are ported (static, probe 101 / 102 outcome agreement).
+  Until I3 / I4, an accepted incoming offer and the seller-is-user answers fail closed. Before A7 closure also CloseSlot / "End negotiations" and the renewal prune correction.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.
@@ -890,6 +925,7 @@ continued by the order above.
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
+- Session 119 (path I1) added no World state: incoming offers live in the station and tracker list 1 (save v23 unchanged).
 - Save v23 (path L, master c4b2ab6, session 118): Contract::BuyOut::held, UserDeals::queued_b (state component `user_deal_terms`
   gains the queue only once used; `user_offer_terms` writes `held`). v22 refused.
 - Save v22 (U2e, master 2120c57, session 116): Contract::option_fixed; state component `user_option_fixed` only once set. v21 refused.
@@ -905,6 +941,13 @@ continued by the order above.
 - Not in the World yet: the Agent club plans, the national-team job (+0x1798AB4), user training entry bytes +8..+0x15, the record word at +0x1676324 + 0x186A4 and the second table at +0x72B24.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
+
+- 2026-12-12 (session 119 directive, user): path I scope = generation of CPU offers for user players, the eight seller-is-user
+  functions, incoming registration / notification / deadlines / tracker lifecycle, the user's acceptance / refusal / counters, the
+  CPU's later responses, execution and finance, exact RNG and save / resume; both binaries proactively; shared architecture; criteria
+  first; existing captures before probes; C27e / c27eoff references, T7 off; keep CloseSlot, path L limits, response ordering and the two
+  fee fields tracked; full pre- and post-merge gates; FINDINGS, seeds, provenance, handoff, registry; no routine approvals (stop for
+  material architecture, contradictory evidence, unexplained regressions, baseline promotion).
 
 - 2026-12-12 (session 118, user): **C27e promotion approved**; merge the renewal correction, C27e / c27eoff the new references, C27d /
   c27doff immutable history; provenance with evidence, first divergences and hashes; post-merge gates on both; FINDINGS, handoff,
@@ -1011,6 +1054,11 @@ continued by the order above.
 
 ## 7. VM, repo, worktrees
 
+- Session 119: branch `a7-path-i` (d4708ad, pushed by the hook, kept on the remote) merged into master at 967dd95 (origin/master was
+  edcfcfc, an ancestor; merge tree identical to d4708ad); pushed by hand, verified with ls-remote. Main tree on master, clean apart from
+  untracked third-party folders. No VM work, no probe. IDA reads on the scratch copies (caches `t7/a7/ida/s119/{win,ps4}`, compact text
+  `ida/s119/txt`, helper `t7/a7/s119_dump.py`). private-reference changes (notes, caches, gate outputs) go with the nightly backup.
+
 - Session 118: main tree on master; branch `a7-renewal-prune` (243c13f) merged at 4d39f1c (pushed by hand, verified). C27e / c27eoff
   reference files in `private-reference/remediation/` (read-only, `c27e_refs.sha256`); gates.sh default c27e.
   Backups verified: GitHub master 7decb8a (C27e docs; ls-remote), Gitea private-reference c3b1c98 and local extras ac6d179 (remote main
@@ -1079,7 +1127,13 @@ continued by the order above.
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 118 on master 4d39f1c, C27e)
+## 8. Last clean verification (session 119 on master 967dd95, C27e)
+
+- 2026-12-12 session 119: pre-merge gates s119i / s119ioff on branch a7-path-i d4708ad and post-merge gates s119ipm / s119ipmoff on
+  master 967dd95, all vs c27e / c27eoff (`private-reference/remediation/gates_s119i*.out`): METRICS, LOG, STATE, STEPS, IDLE METRICS,
+  IDLE LOG, IDLE STATE all SAME; ctest 144/144, 0 skipped, no known-failure lines, in each run. rebuild_names.sh: check_names 1,734
+  cited / 0 gaps. Focused (PES_DATA / PES_PRIVATE set): `user_incoming`, `user_tracker_unit`, `user_offer`, `user_offer_p100`,
+  `user_answer`, `user_loan_unit`, `user_commands_unit`, `user_finance_unit`, `user_renewal`, `user_renewal_unit` ok.
 
 - 2026-12-12 session 118: post-merge gates s119pm / s119pmoff on master 4d39f1c vs c27e / c27eoff: METRICS, LOG, STATE, STEPS, IDLE
   METRICS, IDLE LOG, IDLE STATE all SAME; ctest 143/143, 0 skipped in each.

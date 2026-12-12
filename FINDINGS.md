@@ -7162,3 +7162,5 @@ rows updated). Nothing promoted; C27d / c27doff stay the references.
   its message immediates (0x10C000C in three functions; 0x132FE50 matches by shape and callees), 0x132FE90's routing read and identical,
   AddNegotiation's twin 0x1286E50 by call position (body not read). The valuation and the player-event step are left for I2 on PS4
   (their constants: the type table is loaded from the exe by the platform layer).
+- **Gates:** pre-merge s119i / s119ioff (branch d4708ad) and post-merge s119ipm / s119ipmoff (master 967dd95) vs c27e / c27eoff: every
+  comparison SAME, ctest 144 / 144, 0 skipped. No baseline change (no path I code runs in the audits).

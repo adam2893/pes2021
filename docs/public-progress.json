@@ -152,6 +152,11 @@
       "date": "2026-12-12",
       "title": "Loans with an optional purchase clause",
       "text": "The user's loan offers can now include a purchase clause, as an observed game run showed; accepted loans move the player on loan, and exercising the clause later completes a permanent transfer, with save/resume and regression checks. Incoming offers are the next step."
+    },
+    {
+      "date": "2026-12-12",
+      "title": "Contract renewals corrected; new regression reference",
+      "text": "Automatic contract-renewal offers no longer keep optional bonus terms, as an observed game run showed. The change affects only stored contract details, and the regression reference was updated with approval after every difference was explained."
     }
   ],
   "roadmap": [

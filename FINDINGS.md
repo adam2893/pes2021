@@ -7114,3 +7114,17 @@ rows updated). Nothing promoted; C27d / c27doff stay the references.
   shortcut's BuyOut expectations replaced by the probe 100 / 102 states).
 - **Cross-platform coverage:** Windows only for these reads: the decompiles are unambiguous and probe 102 corroborates the outcomes; no
   PS4 pass for PostDeal_A/B/C, ContractExpiry_PostMove or the guard (structure clear; no redundant pass). No difference to report.
+
+## 2026-12-12 session 118 (later): C27e promoted (renewal option prune; user approval 2026-12-12)
+
+- **Correction:** the registered renewal PlayerContract holds no option; the creator's option draws stay (`user_renewal.cpp`). Rule:
+  `UserClubTracker_PruneDraftOptions` 0x140F07DB0 removes every never-registered option whose status byte +2 is clear, and the renewal
+  creator never sets it (static, probable). Original-game evidence: probe 102, 1/1/2023: four renewal PlayerContracts submitted by the
+  daily step, 0 options each after the submit (outcome agreement on one run).
+- **Gates:** pre-merge s119rp / s119rpoff on branch a7-renewal-prune 686a66f vs c27d / c27doff: ctest 143 / 143, 0 skipped; METRICS,
+  LOG, STATE, STEPS, IDLE METRICS, IDLE LOG SAME; IDLE STATE differs only in `user_station` and `all`: 12 checkpoints from S2022.feb
+  (c27d), 16 from S2021.feb (c27doff), each the first checkpoint after the run's first automatic renewal requests (the hashed option
+  values; nothing on the idle path reads them). Promoted: C27e / c27eoff = those runs (REFERENCE_PROVENANCE, `c27e_refs.sha256`);
+  C27d / c27doff kept read-only as history. Merged at 4d39f1c; post-merge gates s119pm / s119pmoff vs c27e / c27eoff: every comparison
+  SAME, ctest 143 / 143, 0 skipped: no further difference from the integration.
+- **Cross-platform coverage:** none needed beyond the U2e reading (PS4 0x1273F70 mapped then); the evidence is the Windows capture.

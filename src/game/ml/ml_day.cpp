@@ -866,6 +866,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
             if (!offer) { R.unsupported.push_back("player events: the offer is not decidable; the hit is flagged without an offer"); return true; }
             if (!*offer) return false;
             queue_deal(w, **offer);
+            ++R.offers_queued;
             return true;
           };
         hooks = &own;
@@ -882,6 +883,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // step for the same date) queues its plans and flushes instead, so the queue is drained once.
   if (opt.player_event_offers && !w.agents.deal_queue.empty() && !(opt.agent_transfers && pes::scout::transfer_window_date(next_date))) {
     const FlushReport f = flush_agent_deals(w, t, next_date, &R.deals);
+    R.offers_posted += f.posted_incoming;
     for (const std::string& s : f.issues) R.unsupported.push_back("agent queue: " + s);
   }
 

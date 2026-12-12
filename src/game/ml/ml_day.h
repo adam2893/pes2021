@@ -692,6 +692,9 @@ struct DayReport {
   size_t exhibition_squads_filled = 0;   // exhibition sides given a squad before their simulated match (guess rule, ml_day.cpp fill_exhibition_squad)
   size_t cond_teams = 0, cond_players = 0;
   std::vector<PlayerEventPost> player_events;  // events posted by the daily roll (Block::Transfer)
+  // A7 I2b: offers the generator queued, and offers to the user club the shared flush posted (run_day's flush, plus the T7 day's flush
+  // for the summer window days season_run runs after this step). Queued == posted + refused-at-post shows nothing posted twice or lost.
+  size_t offers_queued = 0, offers_posted = 0;
   int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
   bool boost_derby = false;
   bool advanced = false;                 // a next date with matches was found

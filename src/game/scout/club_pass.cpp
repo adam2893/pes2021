@@ -360,6 +360,7 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   ml::FlushReport f = ml::flush_agent_deals(w, t, date, nullptr);
   rep.deals = std::move(f.executed);
   rep.refused = f.refused;
+  rep.posted_incoming = f.posted_incoming;
   for (const PassDeal& d : rep.deals) rep.plans.push_back({d.buyer, d.player, d.seller, date, 0, uint8_t(d.plan_kind), 2, uint8_t(w.players[d.player].age), 0xFF});
   for (const std::string& s : f.issues) add_issue(rep.issues, s);
   w.date = saved_date;

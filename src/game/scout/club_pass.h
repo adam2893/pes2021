@@ -81,6 +81,7 @@ struct AgentDayReport {
   size_t planned = 0;              // PlanTransfer calls (club pass and layers)
   std::vector<PassDeal> deals;     // executed, in queue order
   size_t refused = 0;              // planned deals the flush's re-check refused
+  size_t posted_incoming = 0;      // A7 I2b: queued offers for user players the shared flush posted to the user club
   std::vector<ml::AgentPlanEntry> plans;  // diagnostic: PlanTransfer calls (outcome 0 / 1), then the executed deals (outcome 2)
   std::vector<std::string> issues;
 };

@@ -55,6 +55,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       if (!opt.agent_transfers) { deals += run_preseason_day(w, t, int(181 + (d - j)), rng); continue; }
       const auto a = pes::scout::run_agents_day(w, t, rng, date_from_day_number(d));
       deals += a.deals.size();
+      day.offers_posted += a.posted_incoming;
       day.agent_plans.insert(day.agent_plans.end(), a.plans.begin(), a.plans.end());
       for (const std::string& s : a.issues) if (std::find(day.agent_issues.begin(), day.agent_issues.end(), s) == day.agent_issues.end()) day.agent_issues.push_back(s);
     }

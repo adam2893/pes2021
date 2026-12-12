@@ -7051,3 +7051,31 @@ rows updated). Nothing promoted; C27d / c27doff stay the references.
   0x121C440 read in full (needed for the constants); 0x1273F70 mapped from 0x1277620's call order (prune twin, structure checked, not read
   line by line); candidate-chance twins 0x1BBA4E0 / 0x1BB9050 / 0x1BB9DB0 / 0x1BB96F0 by call position. Not mapped: the option
   constructors and copy helpers (short and unambiguous on Windows). No difference found.
+
+## 2026-12-12 session 117: path L reads and probe 102 (Track B reads and runtime; no production code change; branch `a7-path-l`)
+
+- **UI enablement (probable):** `UI_OfferEditor_CommitOptions` 0x140B9DA20 is the only UI writer of an option's status byte +2: it writes
+  every draft option from the editor's UI fields (`UI_OfferEditor_GetField` 0x140B9F580): BuyOutOption enabled = UI field 4, value =
+  option value x field 5, held PlayerContract wage from the UI; ResellOption and the four bonuses enabled when their value is non-zero.
+  Correction to session 116: the re-offer builder `UserClubTracker_BuildReOfferDraft` 0x140F006C0 clears byte +2 after its status copy
+  when a local flag is 0 (its meaning not read).
+- **Exercise (probable, probe 102 outcome):** `UserClub_ExerciseBuyOutOption` 0x140EFDCA0 checks a registered loan TeamContract bought by
+  the user club, the player in the user squad and a BuyOutOption; sets the option's payload byte +0x10 itself
+  (`BuyOutOption_SetExercised` 0x140F79190, virtual) and tests it; builds a new TeamContract at the buy-out value plus the held
+  PlayerContract, posts 0x10C0005 (synchronous answer by the seller's agent); on status 3 `SdComponent_PostDeal_A` 0x140EF6FE0 (status 4,
+  activation date, `UserFinance_CommitAnswer`, 0x10C0009) and `TransferManager_ExecuteDeal_B` 0x140F14770 (the conversion: loan bit and
+  loan end cleared, wage / contract end / +0x144 bit 30 from the held PlayerContract).
+- **Loan execution (probable, probe 102 outcome):** a loan TeamContract alone gives `TransferManager_ExecuteDeal_Mode0` 0x140F15770 one
+  kind-1 move (loan bit, loan end = the TeamContract's date, previous club = seller; contract and wage kept). The BuyOutOption's held
+  PlayerContract is registered with the TeamContract when the buy-out is ticked but is left out of the loan move (PostDeal_B's
+  kind-6 option set via `Contract_OptionHandle` 0x140F21630: invalid date; the PostDeal_B lines still to confirm).
+- **Probe 102 (VM, one user-played run, 29/8/2022 save):** loan with buy-out ticked -> TeamContract with one BuyOutOption and the held
+  PlayerContract both registered (probe 100's unticked loans: one id each); accepted, executed 31/8; exercise 31/8: value 321,294,
+  accepted (status 3), converted the same day; player record before / after matches the reads. 1/1/2023: four renewal
+  PlayerContracts created by the daily step hold no option after `UserClubTracker_SubmitDraft` (the U2e prune): the port keeps
+  renewal options (discrepancy; correction and a promotion proposal pending approval).
+- **Open:** `ContractOption_LoadFromSave` 0x140F6DA40 (partial read); loan expiry (`ContractExpiry_PostMove` and the loan
+  TeamContract's unregistration); the tracker registration of the exercise deal; the seller agent's answer rule for the exercise.
+- **Cross-platform coverage:** Windows first (UI, exercise, both executions clear in the decompile). PS4: BuyOutOption constructor
+  0x12F7A40 found by its name string, vtable 0x48E8F40 read, setter slot 14 (0x12F7A30) mapped; a slot-0x70 call scan (1,026 sites)
+  did not find the caller; probe 102 answered it on Windows. No behavioural difference found.

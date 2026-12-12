@@ -23,6 +23,7 @@
 
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/calendar.h"
 
 using namespace pes::ml;
 static int fails = 0;
@@ -216,10 +217,10 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
     // The last step's end date is not in the log: 12 March (the first date that reproduces its draws).
     PlayerEventDay day;
     day.today = s + 1 < 8 ? steps[s + 1].date : make_date(2022, 3, 12);
-    day.event_date = w.event_first;
-    auto has_5_or_8 = [&](int dd) { if (dd >= 0 && dd < int(w.events.size())) for (uint16_t ty : w.events[size_t(dd)]) if (ty == 5 || ty == 8) return true; return false; };
-    day.today_has_event_5_or_8 = has_5_or_8(day_of_year(day.today));
-    day.yesterday_has_event_5_or_8 = has_5_or_8(day_of_year(day.today) - 1);
+    day.event_date = calendar_event_dates(w);
+    auto has_5_or_8 = [&](int64_t dn) { const uint32_t d = date_from_day_number(dn); return calendar_has_event(w, 5, d) || calendar_has_event(w, 8, d); };
+    day.today_has_event_5_or_8 = has_5_or_8(day_number(day.today));
+    day.yesterday_has_event_5_or_8 = calendar_row(day.today) > 0 && has_5_or_8(day_number(day.today) - 1);
     std::set<std::pair<uint32_t, int>> logged;
     for (const auto& d : st.draws) if (!d.pm) logged.insert({d.player, d.type});
     PlayerEventHooks hk;
@@ -320,10 +321,10 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
     PlayerEventDay day;
     day.today = steps[s + 1].date;
     const pes::ml::World* ev = world_of(170);
-    auto has_5_or_8 = [&](int dd) { if (ev && dd >= 0 && dd < int(ev->events.size())) for (uint16_t ty : ev->events[size_t(dd)]) if (ty == 5 || ty == 8) return true; return false; };
-    day.today_has_event_5_or_8 = has_5_or_8(day_of_year(day.today));
-    day.yesterday_has_event_5_or_8 = has_5_or_8(day_of_year(day.today) - 1);
-    if (ev) day.event_date = ev->event_first;
+    auto has_5_or_8 = [&](int64_t dn) { const uint32_t d = date_from_day_number(dn); return ev && (calendar_has_event(*ev, 5, d) || calendar_has_event(*ev, 8, d)); };
+    day.today_has_event_5_or_8 = has_5_or_8(day_number(day.today));
+    day.yesterday_has_event_5_or_8 = calendar_row(day.today) > 0 && has_5_or_8(day_number(day.today) - 1);
+    if (ev) day.event_date = calendar_event_dates(*ev);
     std::vector<PlayerEventCandidate> cands;
     if (w) cands = player_event_candidates(*w);
     else for (const auto& e : st.list) { PlayerEventCandidate c; c.index = e.player; cands.push_back(c); }
@@ -484,9 +485,8 @@ int main() {
     for (const auto& r : d.pe) { logged.insert(uint32_t(r[0])); logged_pairs.insert({uint32_t(r[0]), r[1]}); }
     PlayerEventDay day;
     day.today = days[i + 1].date;  // the roll sees the step's end date
-    day.event_date = w.event_first;
-    if (const int dd = day_of_year(day.today); dd >= 0 && dd < int(w.events.size()))
-      for (uint16_t ty : w.events[size_t(dd)]) day.today_has_event_5_or_8 = day.today_has_event_5_or_8 || ty == 5 || ty == 8;
+    day.event_date = calendar_event_dates(w);
+    day.today_has_event_5_or_8 = calendar_has_event(w, 5, day.today) || calendar_has_event(w, 8, day.today);
     hk.pending = [&](uint32_t p) { return !logged.count(p); };
     const ManagerLists lists = build_manager_lists(manager_input(w, rt));
     hk.manager = [&](int ty, uint32_t p) { return ty == 8 || ty == 9 || ty == 13 ? lists.member(ty, p) : logged_pairs.count({p, ty}) > 0; };

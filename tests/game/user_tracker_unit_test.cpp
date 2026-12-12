@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/calendar.h"
 #include "ml/ml_day.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
@@ -313,7 +314,7 @@ int main() {
   {
     World w;
     w.year = 2021; w.date = make_date(2021, 8, 5); w.day = day_of_year(w.date);
-    w.events.assign(365, {kCalendarEventSlotsClosed});  // an event every day: every day is a stop, and the event-31 test is true
+    for (int64_t n = day_number(make_date(w.year, 1, 1)); n < day_number(make_date(w.year + 1, 1, 1)); ++n) calendar_add(w, kCalendarEventSlotsClosed, date_from_day_number(n));  // an event every day of the year: every day is a stop, and the event-31 test is true
     pes::competition::Xorshift128 rng;
     rng.s = {7, 8, 9, 10};
     const auto empty_hash = world_state::snapshot(w, rng);
@@ -372,9 +373,9 @@ int main() {
         for (auto& [m, a] : rep.deals.manager_messages) if (m == 118) mg.push_back({m, a});
       };
       World daily = w, sparse = w;
-      sparse.events.assign(365, {});
-      sparse.events[size_t(day_of_year(make_date(2021, 8, 5)))] = {kCalendarEventSlotsClosed};
-      sparse.events[size_t(day_of_year(make_date(2021, 8, 12)))] = {kCalendarEventSlotsClosed};
+      sparse.calendar.assign(365, CalendarRow{});
+      calendar_add(sparse, kCalendarEventSlotsClosed, make_date(2021, 8, 5));
+      calendar_add(sparse, kCalendarEventSlotsClosed, make_date(2021, 8, 12));
       pes::competition::Xorshift128 rd = rng, rsp = rng;
       std::vector<std::pair<uint32_t, int>> st_d, mg_d, st_s, mg_s;
       for (int i = 0; i < 7; ++i) { DayReport rep; run_day(daily, tables, rd, &rep, opt); events_of(rep, st_d, mg_d); }
@@ -392,7 +393,7 @@ int main() {
     CHECK(refused);
     // A run with the tracker never filled draws and changes nothing the hash holds.
     World quiet;
-    quiet.year = 2021; quiet.date = w.date; quiet.day = w.day; quiet.events = w.events;
+    quiet.year = 2021; quiet.date = w.date; quiet.day = w.day; quiet.calendar = w.calendar;
     pes::competition::Xorshift128 rq = rng;
     const auto before = world_state::snapshot(quiet, rq);
     DayReport rep;
@@ -415,7 +416,7 @@ int main() {
   {
     World w;
     w.year = 2022; w.date = make_date(2022, 8, 29); w.day = day_of_year(w.date);
-    w.events.assign(365, {kCalendarEventSlotsClosed});
+    for (int64_t n = day_number(make_date(w.year, 1, 1)); n < day_number(make_date(w.year + 1, 1, 1)); ++n) calendar_add(w, kCalendarEventSlotsClosed, date_from_day_number(n));
     pes::competition::Xorshift128 rng;
     rng.s = {11, 12, 13, 14};
     UserDeals& d = w.deals;

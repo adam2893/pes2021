@@ -1,5 +1,6 @@
 // See user_renewal.h. Provenance: private-reference/t7/a7/notes.md (static reads, probes 51, 95, 96, 97), criteria doc 2026-12-08.
 #include "ml/user_renewal.h"
+#include "ml/calendar.h"
 
 #include "ml/user_offer.h"
 #include "ml/user_commands.h"
@@ -103,25 +104,20 @@ int32_t renewal_option_value(int kind, int extra, int32_t wage) {
   return finance_clamp(std::clamp<int64_t>(v, -99999999, 99999999));
 }
 
-bool day_has_event(const World& w, uint32_t date, int type) {
-  const int y = day_of_year(date);
-  if (y < 0 || size_t(y) >= w.events.size()) return false;
-  for (uint16_t ev : w.events[size_t(y)]) if (ev == type) return true;
-  return false;
-}
+bool day_has_event(const World& w, uint32_t date, int type) { return calendar_has_event(w, type, date); }  // Calendar_DayHasEvent (dated)
 
 namespace {
 // Calendar_NextContractWindowEnd's scheme over the event types `ta` and `tb`.
 std::optional<uint32_t> next_of_event_pair(const World& w, uint32_t date, int ta, int tb) {
-  const auto a = w.event_first.find(ta), b = w.event_first.find(tb);
-  if (a == w.event_first.end() || b == w.event_first.end()) return std::nullopt;
+  const std::optional<uint32_t> ea = calendar_event_date(w, ta), eb = calendar_event_date(w, tb);
+  if (!ea || !eb) return std::nullopt;
   // Date_FromMonthDay: the day clamped to the month, 0 -> 1.
   auto in_year = [&](uint32_t ev, int year) {
     const int m = date_month(ev);
     return make_date(year, m, std::clamp(date_day(ev), 1, month_length(m)));
   };
   const int y = date_year(date);
-  std::array<uint32_t, 2> c = {in_year(a->second, y), in_year(b->second, y)};
+  std::array<uint32_t, 2> c = {in_year(*ea, y), in_year(*eb, y)};
   if (date_before(c[1], c[0])) std::swap(c[0], c[1]);
   // guess: "after the date" is strict (a window end falling on the date itself gives the next one; unread at that boundary)
   for (uint32_t d : c) if (date_before(date, d)) return d;

@@ -1,4 +1,5 @@
 #include "scout/club_pass.h"
+#include "ml/calendar.h"
 
 #include <algorithm>
 #include <array>
@@ -141,9 +142,9 @@ class Pass {
   bool started(int type, uint32_t d) const { return cal_.started(type, d); }
   bool window_open(uint32_t d) const { return cal_.window_open(d); }
   uint32_t event_date(int type) {  // Date_FromMonthDay: the first day-table date of the event (month and day used)
-    const auto it = w_.event_first.find(type);
-    if (it == w_.event_first.end()) { issue("calendar event " + std::to_string(type) + " missing: club-pass dates not valid"); return ml::make_date(2020, 1, 1); }
-    return it->second;
+    const std::optional<uint32_t> ev = ml::calendar_event_date(w_, type);
+    if (!ev) { issue("calendar event " + std::to_string(type) + " missing: club-pass dates not valid"); return ml::make_date(2020, 1, 1); }
+    return *ev;
   }
   // FUN_14156F080 (events 5 and 8) / FUN_14156F330 (events 3 and 6): scout::next_event_pair (day_calendar.h).
   uint32_t next_of(int ev_a, int ev_b, uint32_t d) { return next_event_pair(w_, ev_a, ev_b, d, rep_.issues); }
@@ -260,7 +261,7 @@ class Pass {
 }  // namespace
 
 int creation_window_status(const ml::World& w, std::vector<std::string>* issues) {
-  if (w.day < 0 || size_t(w.day) >= w.events.size()) { if (issues) issues->push_back("window status: today's row is not in the calendar"); return 0; }
+  if (w.calendar.size() != ml::kCalendarRows) { if (issues) issues->push_back("window status: the World holds no calendar"); return 0; }
   return ml::event_day_status(w, w.day, w.date, w.duty_from, w.august_start, issues);
 }
 
@@ -337,8 +338,7 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
     w.agents.layers_built = true;
     add_issue(rep.issues, "search layers built at the first window day, not at the setup (World loaded from a dump)");
   }
-  if (w.day >= 0 && size_t(w.day) < w.events.size())
-    for (uint16_t ty : w.events[size_t(w.day)]) rep.club_pass = rep.club_pass || ty == 3 || ty == 6;
+  rep.club_pass = ml::calendar_has_event(w, 3, date) || ml::calendar_has_event(w, 6, date);
   if (rep.club_pass) {
     // PlayerSearch_Index_RebuildStep: the index is rebuilt only here (1 January / 1 July, before the winter youth path and the summer
     // regens), so records reset afterwards stay in their old players' buckets until the next one (FINDINGS session 88).

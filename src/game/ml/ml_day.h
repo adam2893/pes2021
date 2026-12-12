@@ -220,6 +220,15 @@ struct Match {
   bool fin_done = false;    // the user club's per-match income was already booked (loaded results count as booked)
 };
 
+// One event slot of a day-table row (u16 type, u16 param, u32 date); type 0x3F or 0 = free (ml/calendar.h).
+struct CalendarSlot {
+  uint16_t type = 0x3F;
+  uint16_t param = 0xFFFF;
+  uint32_t date = 0x0000FFFFu;  // kDateInvalid
+  bool operator==(const CalendarSlot&) const = default;
+};
+using CalendarRow = std::array<CalendarSlot, 18>;
+
 struct World {
   std::vector<Team> teams;                         // team record order; handle & 0x3FFF is the index
   std::vector<Player> players;
@@ -238,8 +247,10 @@ struct World {
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
   std::vector<ManagerMatch> user_history;          // recorded matches (+4 bit 30) of the first user club, record order; dated or not (player_event manager lists). Matches the model plays are not added.
-  std::vector<std::vector<uint16_t>> events;       // per day of year (366): calendar event types of the current year
-  std::map<int, uint32_t> event_first;             // calendar event type -> date word of its first day-table entry, any year (Date_FromMonthDay)
+  // The day table's event slots (EditData +0x16038A8 + row x 0x2C4 + 0x234): 365 rows (no 29 February) of 18 dated slots; empty = not
+  // held. The one authoritative calendar (session 123): every event read is a dated query over it (ml/calendar.h).
+  std::vector<CalendarRow> calendar;
+  bool own_fake_slots = true;  // EditData +0x1789466 (a creation setting; 1 in every capture): Calendar_EventsForDate's filter at a refill
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order

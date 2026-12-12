@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/calendar.h"
 #include "ml/user_commands.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
@@ -132,7 +133,7 @@ int main() {
     }
   }
   CHECK(plain.size() == 8 && waived.size() == 1);
-  std::printf("event_first 24 %08x, 25 %08x\n", base.event_first.count(24) ? base.event_first.at(24) : 0, base.event_first.count(25) ? base.event_first.at(25) : 0);
+  std::printf("event dates 24 %08x, 25 %08x\n", calendar_event_date(base, 24).value_or(0), calendar_event_date(base, 25).value_or(0));
 
   // U1-2 / RNG: a successful offer changes only the user_* components; the generator passed is not drawn.
   {

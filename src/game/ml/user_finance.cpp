@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/calendar.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
 #include "ml/regulation_queries.h"
@@ -203,8 +204,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   // read 2026-12-03): a row is skipped only when its byte +9 equals "the user league's +0x304 top bits are 01", the target position
   // (bits 6..11 of +0x20 of the first record named by the key's pair row, FUN_140FB6230 via FUN_140FB6070) is at least half the
   // league's team count (FUN_140ED65F0: row +0x30A & 0x7F) and byte +8 is clear; the next key-5 row is then tried.
-  if (event_day >= 0 && size_t(event_day) < w.events.size() && t.owner_pairs.size() == 17 && t.owner_rewards.size() == 12 &&
-      std::count(w.events[size_t(event_day)].begin(), w.events[size_t(event_day)].end(), uint16_t(0x20))) {
+  if (event_day >= 0 && t.owner_pairs.size() == 17 && t.owner_rewards.size() == 12 && calendar_has_event(w, 0x20, w.date)) {
     std::vector<int> ids, states;
     for (int id : objective_tier_list(w))
       if (const auto& r = w.objectives[size_t(id)]; id >= 0x37 && id <= 0x58 && r.flag == 0 && r.state >= 1 && r.state <= 3) {

@@ -1,4 +1,5 @@
 #include "ml/renewal.h"
+#include "ml/calendar.h"
 
 #include <algorithm>
 
@@ -103,7 +104,7 @@ std::vector<uint8_t> club_plan_tiers(const World& w, const MlTables& t, size_t t
 RenewReport renew_contracts(World& w, const MlTables& t, uint32_t today, bool summer, const std::vector<uint8_t>& wage_rating,
                             pes::competition::Xorshift128& rng, const RenewTierFn& tier_of, int age_step) {
   RenewReport rep;
-  auto ev = [&](int k, int m, int d) { const auto it = w.event_first.find(k); return it != w.event_first.end() ? it->second : make_date(int(today & 0xFFFF), m, d); };
+  auto ev = [&](int k, int m, int d) { return calendar_event_date(w, k).value_or(make_date(int(today & 0xFFFF), m, d)); };
   const uint32_t e3 = ev(3, 7, 1), e5 = ev(5, 8, 31), e6 = ev(6, 1, 1);
   if (!w.renew_thr_set) { w.renew_thr = renew_thresholds(e3, e5, e6); w.renew_thr_set = true; }  // filled once, like the game's static table
   const auto thr = w.renew_thr;

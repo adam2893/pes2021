@@ -1,6 +1,7 @@
 // See user_offer.h. Provenance per function: FINDINGS "session 107", private-reference/t7/a7/notes.md "Session 107" (Windows asm and PS4
 // twins named in db/seeds/a7s107.tsv and db/seeds/ps4/functions.tsv).
 #include "ml/user_offer.h"
+#include "ml/calendar.h"
 
 #include <algorithm>
 #include <array>
@@ -110,14 +111,14 @@ int offer_term_years(int age, int nibble) {
 
 std::optional<uint32_t> loan_end_date(const World& w, int n, uint32_t date) {
   if (n == 0) return kDateInvalid;
-  const auto e24 = w.event_first.find(24), e25 = w.event_first.find(25);
-  if (e24 == w.event_first.end() || e25 == w.event_first.end()) return std::nullopt;
+  const std::optional<uint32_t> e24 = calendar_event_date(w, 24), e25 = calendar_event_date(w, 25);
+  if (!e24 || !e25) return std::nullopt;
   const int y = date_year(date);
   auto place = [&](uint32_t ev) {  // the event's month and day in the date's year, a year on when before the date
     const uint32_t d = make_date(y, date_month(ev), date_day(ev));
     return date_before(d, date) ? make_date(y + 1, date_month(ev), date_day(ev)) : d;
   };
-  const uint32_t a = place(e24->second), b = place(e25->second);
+  const uint32_t a = place(*e24), b = place(*e25);
   const bool a_first = date_before(a, b);
   uint32_t r;
   if (n & 1) r = a_first ? a : b;
@@ -291,9 +292,9 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     const auto f0 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, false, false, today, rep.issues);
     const auto f1 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, true, loan_kind == 1, today, rep.issues);
     if (!f0 || !f1) return refuse(R::Unsupported, "offer: the buy-out value needs an asking price (not held)");
-    const auto e5 = w.event_first.find(kEventSummerWindowEnd);
-    if (e5 == w.event_first.end()) return refuse(R::Unsupported, "offer: event 5 missing (the buy-out contract's end)");
-    const int em = date_month(e5->second), ed = date_day(e5->second), tm = date_month(today), td = date_day(today);
+    const std::optional<uint32_t> e5 = calendar_event_date(w, kEventSummerWindowEnd);
+    if (!e5) return refuse(R::Unsupported, "offer: event 5 missing (the buy-out contract's end)");
+    const int em = date_month(*e5), ed = date_day(*e5), tm = date_month(today), td = date_day(today);
     const bool on_or_before = tm < em || (tm == em && td <= ed);
     Contract::BuyOut b;
     b.value = int32_t(uint32_t(*f0) - uint32_t(*f1));

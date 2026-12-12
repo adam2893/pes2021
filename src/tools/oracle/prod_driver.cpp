@@ -27,6 +27,7 @@
 #include "formats/pesdb/pesdb.h"
 #include "match/match_day.h"
 #include "ml/ml_day.h"
+#include "ml/calendar.h"
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/regulation_queries.h"
@@ -248,10 +249,10 @@ int deps(const char* edit, const char* envp, const char* exe, const char* data) 
   // events
   size_t ev_ok = 0;
   for (const auto& [t, d] : env->event) {
-    const auto it = w.event_first.find(t);
-    const bool ok = it != w.event_first.end() && it->second == d;
+    const std::optional<uint32_t> got = pes::ml::calendar_event_date(w, t);
+    const bool ok = got && *got == d;
     ev_ok += ok;
-    if (!ok) std::printf("event %#x: game %#x, World::event_first %#x\n", t, d, it == w.event_first.end() ? 0u : it->second);
+    if (!ok) std::printf("event %#x: game %#x, calendar_event_date %#x\n", t, d, got ? *got : 0u);
   }
   std::printf("event dates: %zu of %zu equal\n", ev_ok, env->event.size());
   // teams
@@ -364,7 +365,7 @@ std::unique_ptr<TypedEnv> typed_env(const std::vector<uint8_t>& e, const char* e
   };
   env.league_regulation = [p](uint32_t team) { return team == 0xFFFFFFFFu ? -1 : pes::ml::first_league_regulation(p->w, team); };
   env.calendar_type = [p](int reg) { return pes::ml::calendar_type(p->w, p->tables, reg); };
-  env.event_date = [p](int type) { return p->w.event_first.at(type); };
+  env.event_date = [p](int type) { return pes::ml::calendar_event_date(p->w, type).value(); };
   return t;
 }
 

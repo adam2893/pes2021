@@ -1,4 +1,5 @@
 #include "ml/contract_offer.h"
+#include "ml/calendar.h"
 
 #include <algorithm>
 #include <array>
@@ -12,10 +13,10 @@
 namespace pes::ml {
 
 std::optional<uint32_t> season_event_date(const World& w, int event, uint32_t today) {
-  const auto it = w.event_first.find(event);
-  if (it == w.event_first.end() || w.season_month < 1 || w.season_month > 12) return std::nullopt;
+  const std::optional<uint32_t> ev = calendar_event_date(w, event);  // Date_FromMonthDay
+  if (!ev || w.season_month < 1 || w.season_month > 12) return std::nullopt;
   const int y0 = date_year(today) - (date_month(today) < w.season_month ? 1 : 0);  // Calendar_SeasonStartOf (0x141576360)'s year
-  return make_date(y0, date_month(it->second), date_day(it->second));
+  return make_date(y0, date_month(*ev), date_day(*ev));
 }
 
 int32_t setup_player_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer) {

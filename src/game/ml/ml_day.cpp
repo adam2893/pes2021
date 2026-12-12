@@ -1,4 +1,5 @@
 #include "ml/ml_day.h"
+#include "ml/calendar.h"
 #include "ml/user_commands.h"
 #include "ml/messages.h"
 #include "ml/user_dev_pass.h"
@@ -290,11 +291,12 @@ std::vector<uint8_t> duty_stamina(World& w, const MlTables& t, uint32_t date, in
 
 int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bool august_start, std::vector<std::string>* issues) {
   auto issue = [&](const std::string& s) { if (issues) issues->push_back(s); };
-  if (day < 0 || size_t(day) >= w.events.size()) return 0;
+  (void)day;  // the dated calendar answers by date (Calendar_DayHasEvent's row is the date's)
+  if (w.calendar.size() != kCalendarRows) return 0;
   const int year = date_year(date), month = date_month(date);
   const bool may_june_of_odd = (year & 3) == 1 && month >= 5 && month <= 6;  // the date's low year byte & 3 == 1
   int status = 0;
-  for (uint16_t ev : w.events[size_t(day)]) {
+  for (uint16_t ev : calendar_day_events(w, date)) {
     if (status == 2) break;
     switch (ev) {
       case 1: case 0x20: case 3: case 5: case 6: case 8: case 0x12: case 0xD: case 0x1A:
@@ -348,6 +350,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   R.day_before = w.day;
   R.date_before = w.date;
   career_loaded(w, t, opt);  // the fallback for a driver that steps a loaded World without calling it at load (no-op once built)
+  // Calendar correction: ML_DayStep_Outer refills the day table at its start on a day with calendar event 1 (Calendar_DayHasEvent, dated).
+  // The second site (after the daily components: !august_start and EditData +0x1795D24, "the manager changed club") cannot fire: the port
+  // has no manager moves. Provisional: the 1 July step's switch and build run before this step in season_run (their order in the game's
+  // day is not read).
+  if (calendar_has_event(w, 1, w.date)) calendar_refill(w, t, w.date);
   DayCtx ctx{w, t, rng, opt, R};
   // The step's helpers live on DayCtx (ml_day_internal.h) so the day_competitions.cpp passes share them; these forward to it.
   auto block = [&](Block k, uint32_t item, auto&& body) { ctx.block(k, item, body); };
@@ -500,6 +507,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // The next stop day (matches or calendar events).
   const int64_t today = day_number(w.date);
   int64_t next = next_stop_day(w, today);
+  // Calendar correction: ML_DayDriver refills the day table when its day advance changes the year (1 January, day word 0), before that
+  // date's events are read. The port's step may pass 1 January, so the refill runs as of 1 January when the step's range reaches it, and
+  // the stop is recomputed (the fill only adds slots dated from 1 January on and prunes slots over 365 days old: earlier dates of the step
+  // read the same slots; it is idempotent for the same date).
+  if (const int64_t jan1 = day_number(make_date(date_year(w.date) + 1, 1, 1)); w.calendar.size() == kCalendarRows && (next <= 0 || next >= jan1)) {
+    calendar_refill(w, t, date_from_day_number(jan1));
+    next = next_stop_day(w, today);
+  }
   bool found = next > 0;
   uint32_t next_date = found ? date_from_day_number(next) : 0;
   if (opt.stop_date && day_number(opt.stop_date) > today) { next = day_number(opt.stop_date); next_date = opt.stop_date; found = true; }
@@ -509,12 +524,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 1a. A7 stage 1: the user club's block of MLMode_DailyComponentsStep (0x140F67630), first, before scouting and the agents. DailyStepFirst
   // (renewals, bids; not ported) precedes the tracker's daily step. Nothing runs on an empty tracker.
-  auto has_event31 = [&](uint32_t date) {
-    const int y = day_of_year(date);
-    if (y < 0 || size_t(y) >= w.events.size()) return false;
-    for (uint16_t ev : w.events[size_t(y)]) if (ev == kCalendarEventSlotsClosed) return true;
-    return false;
-  };
+  auto has_event31 = [&](uint32_t date) { return calendar_has_event(w, kCalendarEventSlotsClosed, date); };
   // A7 stage 2b (MlOptions::user_renewals): DailyStepFirst's requests on event-6 days, then the tracker step, then the automatic acceptance
   // on event-5 / 8 days (the acceptance is entered at the tracker step's neighbour, 0x140F04C60; its place inside the block is probable).
   auto user_block = [&](uint32_t date) {
@@ -759,8 +769,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // new year runs it before the winter switch.
   int roll_events = 0;  // bit 0: 0xE, bit 1: 0x10
   for (int64_t d = today + 1; d <= (found ? next : today + 1); ++d)
-    if (const int y = day_of_year(date_from_day_number_impl(d)); y >= 0 && y < int(w.events.size()))
-      for (uint16_t ty : w.events[size_t(y)]) roll_events |= (ty == 0xE ? 1 : 0) | (ty == 0x10 ? 2 : 0);
+    for (uint16_t ty : calendar_day_events(w, date_from_day_number_impl(d))) roll_events |= (ty == 0xE ? 1 : 0) | (ty == 0x10 ? 2 : 0);
   auto roll_flags = [&](bool europe) {
     if (t.rating.complete()) block(Block::Transfer, 1, [&] { detail::roll_retirement_flags(w, t, europe, rng); });
   };
@@ -810,11 +819,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       if ((!opt.player_events && !opt.player_event_step) || !ut) return;
       PlayerEventDay pd;
       pd.today = next_date;
-      pd.event_date = w.event_first;
-      if (const int d = day_of_year(next_date); d >= 0 && d < int(w.events.size()))
-        for (uint16_t ty : w.events[size_t(d)]) pd.today_has_event_5_or_8 = pd.today_has_event_5_or_8 || ty == 5 || ty == 8;
-      if (const int d = day_of_year(next_date) - 1; d >= 0 && d < int(w.events.size()))
-        for (uint16_t ty : w.events[size_t(d)]) pd.yesterday_has_event_5_or_8 = pd.yesterday_has_event_5_or_8 || ty == 5 || ty == 8;
+      pd.event_date = calendar_event_dates(w);
+      pd.today_has_event_5_or_8 = calendar_has_event(w, 5, next_date) || calendar_has_event(w, 8, next_date);  // Date_HasCalendarEvent (dated)
+      // FUN_140f2d6f0's yesterday test, dated: the day before the roll date (the row before; row 0's predecessor is outside the table).
+      if (calendar_row(next_date) > 0) {
+        const uint32_t y = date_from_day_number_impl(day_number(next_date) - 1);
+        pd.yesterday_has_event_5_or_8 = calendar_has_event(w, 5, y) || calendar_has_event(w, 8, y);
+      }
       const PlayerEventHooks* hooks = opt.player_events;
       PlayerEventHooks own;
       ManagerLists lists;

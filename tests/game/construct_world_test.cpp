@@ -178,7 +178,7 @@ int main() {
       const ml::World vb = platform::load_ml_world(ev);
       const auto cv = platform::construct_world(v, exe, 136, kSeed52, vb);
       const auto dv = ml::compare_worlds(vb, cv.world, cv.stand_ins());
-      for (const char* f : {"calendar.date", "calendar.day", "calendar.year", "calendar.events", "calendar.event_first"}) {
+      for (const char* f : {"calendar.date", "calendar.day", "calendar.year", "calendar.slots"}) {
         const auto* s = field(dv, f);
         if (s) std::printf("January calendar (probe 52 run 3): %-22s %6zu of %6zu equal\n", f, s->equal, s->compared);
         CHECK(s && s->same());

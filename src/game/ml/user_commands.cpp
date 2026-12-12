@@ -76,7 +76,17 @@ void reserve_wage(World& w, uint32_t player, int32_t wage) {
 // UserFinance_CommitAnswer (0x140EFD220) for the branches command 3 reaches: kind 0 with the user club buying, kind 1 with the user club
 // buying and no exchange players (the caller refuses the others first).
 void commit_answer(World& w, const Contract& c) {
-  if (w.manager_club == 0xFFFFFFFFu || c.buyer != w.manager_club) return;  // no manager's club: no user finance
+  if (w.manager_club == 0xFFFFFFFFu) return;  // no manager's club: no user finance
+  if (c.buyer != w.manager_club) {
+    // A TeamContract another club offers (A7 path I, 0x140EFD220 lines 204-289): last fee = +fee, budget += fee, the ledger entry
+    // (ledger_append keeps the selling side). A PlayerContract with another buyer: nothing.
+    if (c.kind == kContractTeam) {
+      set_last_fee(w, c.fee);
+      add_transfer_budget(w, c.fee);
+      ledger_append(w, ref_of(w, c.player), uint32_t(c.subject), c.buyer, c.fee, is_invalid_date(c.loan_date) ? 1 : 2, !c.members.empty());
+    }
+    return;
+  }
   if (c.kind == kContractPlayer) {
     const uint32_t p = uint32_t(c.subject);
     const Player& pl = w.players[p];
@@ -270,6 +280,47 @@ CommandReport run_exercise(World& w, const MlTables& t, const UserCommand& cmd, 
 
 }  // namespace
 
+// Dispatcher case 2 (A7 path I, UI 0x140CC37C0): UserClub_AnswerNegotiation(id, list 1, a4 1) for contract_a, then contract_b. An id that
+// is not the contract of a round in a list-1 slot is skipped (the game's search finds nothing); none found: Invalid, nothing changes.
+// shortcut: the game's search goes on into lists 0..2; the UI passes list-1 ids only, upgrade if another caller appears. Per answer, on the negotiation's last round: the IsOwnProposal gate, status 3 unless 4, the activation date,
+// UserFinance_CommitAnswer, then the round {same contract, kind 2, today, today + 1} and 0x10C0005 when the sale object exists. The CPU
+// agent's handling of that round (ComAgent_RunDealStep / ProcessDeal) is stage I3: not ported, so the answer marks the World unsupported.
+static CommandReport run_accept_offer(World& w, const UserCommand& cmd, DealsReport* r) {
+  CommandReport rep;
+  UserDeals& d = w.deals;
+  const uint32_t today = w.date;
+  auto in_list1 = [&](uint16_t id) -> Negotiation* {
+    for (TrackerSlot& s : d.lists[1])
+      for (Negotiation& n : s.negotiations)
+        for (const Round& rd : n.rounds)
+          if (rd.contract == id && !n.rounds.empty() && find_contract(d.station, n.rounds.back().contract)) return &n;
+    return nullptr;
+  };
+  std::vector<Negotiation*> ns;
+  for (uint16_t id : {cmd.contract_a, cmd.contract_b}) {
+    if (id == kNoContract) continue;
+    if (Negotiation* n = in_list1(id)) ns.push_back(n);  // not found: AnswerNegotiation changes nothing for that id
+  }
+  if (ns.empty()) { rep.issues.push_back("accept offer: no contract id in a list-1 slot"); return rep; }
+  scout::DayCalendar cal(w, false, rep.issues);
+  rep.result = CommandResult::Done;
+  for (Negotiation* n : ns) {
+    const Round last = n->rounds.back();
+    Contract* c = find_mut(d.station, last.contract);
+    if (own_proposal(w, last, *c)) continue;
+    if (c->status != 4) c->status = 3;
+    c->status_date = activation_date(w, today, cal, rep.issues);
+    rep.activation = c->status_date;
+    commit_answer(w, *c);
+    if (!sale_object_present(w)) continue;  // AnswerNegotiation's a4 branch needs the PlayerSearch sale object
+    n->rounds.push_back(Round{last.contract, uint8_t(last.kind == 1 ? 2 : 1), today, date_from_day_number(day_number(today) + 1)});
+    if (r) r->station_messages.push_back({kMsgOfferRound, last.contract});
+    rep.issues.push_back("accept offer: the CPU agent's handling of the answer (ComAgent_RunDealStep / ProcessDeal) is not ported");
+    if (!d.first_unsupported.set()) d.first_unsupported = {today, last.contract};
+  }
+  return rep;
+}
+
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   CommandReport rep;
   if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB || cmd.id == kCmdOfferLoan || cmd.id == kCmdOfferShortLoan) {
@@ -282,6 +333,7 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
     return rep;
   }
   if (cmd.id == kCmdExerciseBuyOut) return run_exercise(w, t, cmd, r, rng);
+  if (cmd.id == kCmdAcceptOffer) return run_accept_offer(w, cmd, r);
   if (cmd.id != kCmdAcceptPurchase) {
     rep.result = CommandResult::Unsupported;
     rep.issues.push_back("command " + std::to_string(cmd.id) + ": not ported");

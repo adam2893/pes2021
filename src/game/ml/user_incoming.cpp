@@ -1,0 +1,64 @@
+#include "ml/user_incoming.h"
+
+#include <optional>
+
+#include "ml/date.h"
+#include "ml/user_answer.h"
+#include "ml/user_offer.h"
+
+namespace pes::ml {
+
+IncomingReport post_incoming_offer(World& w, const scout::PassDeal& deal, uint32_t today, DealsReport* r) {
+  IncomingReport rep;
+  const uint32_t user = w.manager_club;
+  if (user == 0xFFFFFFFFu || deal.seller != user || deal.buyer == user || !w.team_of(deal.buyer)) {
+    rep.issues.push_back("incoming offer: the seller must be the manager's club and the buyer another held club");
+    return rep;
+  }
+  if (deal.player >= w.players.size() ||
+      (w.players[deal.player].team0 != user && (w.players[deal.player].w13c & 0xF) != 3)) {  // PlayerEvent_DailyStep_ML's player filter
+    rep.issues.push_back("incoming offer: the player is not a held record of the user club");
+    return rep;
+  }
+  // ComAgent_RoundDeadline for a round of kind 1 with the user club as seller: the rule answer_round_deadline holds (probe 101's 11 offers).
+  const std::optional<uint32_t> due = answer_round_deadline(w, today);
+  if (!due) {
+    rep.issues.push_back("incoming offer: calendar events 5 / 8 missing, the round date is not computable");
+    return rep;
+  }
+  if (w.deals.station.contracts.size() + 2 > size_t(kNoContract)) {
+    rep.issues.push_back("incoming offer: the station's u16 ids are exhausted");
+    return rep;
+  }
+  // The TeamContract (sub_140F2A2B0): payload +0 the seller, +4 the player, +0xC and +0x10 the fee, +0x14 the loan date; status 1.
+  Contract tc;
+  tc.kind = kContractTeam;
+  tc.buyer = deal.buyer;
+  tc.subject = deal.seller;
+  tc.player = deal.player;
+  tc.fee = tc.fee_first = deal.fee;
+  tc.loan_date = deal.loan ? deal.loan_end : kDateInvalid;
+  rep.team = register_contract(w.deals.station, tc, 1);
+  // The PlayerContract of a transfer (ComAgent_BuildContractOffer): registered with status 1 after the TeamContract (sub_140EEF1C0).
+  if (!deal.loan) {
+    Contract pc;
+    pc.kind = kContractPlayer;
+    pc.buyer = deal.buyer;
+    pc.subject = deal.player;
+    pc.end = deal.contract_end;
+    pc.wage = deal.wage;
+    pc.offer_value = deal.offer_value;
+    rep.player = register_contract(w.deals.station, pc, 1);
+  }
+  rep.due = *due;
+  rep.posted = true;
+  // ComAgent_FlushDeals: one post per queued contract, in queue order (TeamContract first); each reaches the receiver -> list 1.
+  for (uint16_t id : {rep.team, rep.player}) {
+    if (id == kNoContract) continue;
+    if (r) r->station_messages.push_back({kMsgOfferRound, id});
+    add_negotiation(w.deals, 1, Negotiation{{Round{id, 1, today, *due}}}, r);  // the PlayerContract: dropped (NoSlot)
+  }
+  return rep;
+}
+
+}  // namespace pes::ml

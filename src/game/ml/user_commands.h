@@ -31,6 +31,7 @@
 
 namespace pes::ml {
 
+constexpr int kCmdAcceptOffer = 2;     // dispatcher case 2: list 1, the user's acceptance of a CPU offer (A7 path I, stage I1)
 constexpr int kCmdAcceptPurchase = 3;  // dispatcher case 3: list 0, two contract ids and the slot
 constexpr int kCmdExerciseBuyOut = 0x12;  // dispatcher case 0x12: UserClub_ExerciseBuyOutOption(contract_a)
 constexpr uint32_t kMsgDealList1 = 0x10C0009;  // SdComponent_PostDeal_A -> station -> TransferManager (mode 1, ExecuteDeal_B)

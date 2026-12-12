@@ -7128,3 +7128,37 @@ rows updated). Nothing promoted; C27d / c27doff stay the references.
   C27d / c27doff kept read-only as history. Merged at 4d39f1c; post-merge gates s119pm / s119pmoff vs c27e / c27eoff: every comparison
   SAME, ctest 143 / 143, 0 skipped: no further difference from the integration.
 - **Cross-platform coverage:** none needed beyond the U2e reading (PS4 0x1273F70 mapped then); the evidence is the Windows capture.
+
+## 2026-12-12 session 119: path I reads and stage I1 (Track B reads, Track C code; branch `a7-path-i`)
+
+- **Generator of CPU offers for user players (probable, decompile):** `PlayerEvent_DailyStep_ML` 0x140F2F350. A user player's pending
+  player event that matures (`PlayerEvent_RollHelper` 0x140F62A00 hit; voided when the user tracker holds the player in list 0 or 1)
+  becomes a CPU offer: `PlayerEvent_OnMatured` 0x140F63EE0 (buyer, loan date; unread), the value `PlayerEvent_OfferValue` 0x140F646B0
+  (may draw one Below(10000)), the TeamContract from sub_140F2A2B0 with that value and `ComAgent_Offer_Check` 0x140F2C750, for a
+  transfer the PlayerContract from `ComAgent_BuildContractOffer` 0x140F2A020 and Offer_Check; both pass -> registered and queued at agent
+  +0x250 for `ComAgent_FlushDeals` 0x140F30BF0, record byte +40 = 1; either refused -> the record is dropped. The valuation is the
+  t2 reference of AcceptChance's seller-is-user branch (`PlayerEvent_CopyPendingRecord` 0x140EE2100). The other two posters
+  (`ComAgent_BAL_PostOfferForPlayer` 0x140F2FD00, `ComAgent_BAL_PostRenewalOffer` 0x140F2E2B0) are game kind 10 only. The port's player-event
+  step runs only in replay tests (the audits supply no hooks), so generation (stage I2) cannot run in the gates.
+- **Receiving (probable, decompile; PS4 identical):** `UserClub_OnDealMessage` 0x140FAB010 -> `UserClub_RouteNegotiation` 0x140FAB0D0:
+  a kind-1 TeamContract goes to list 1. `UserClubTracker_AddNegotiation` 0x140F093E0 inserts into list 1 only a last-round TeamContract
+  (new slot, manager message 46; 82 / 83 under unread conditions) and drops anything else. Correction to the port (stage 1 appended any
+  kind). `ComAgent_Offer_Check`'s user branch (buyer or seller the user club) tests only Player_Unsignable, the exchange members and the
+  buy-out age.
+- **Runtime (probe 101's existing dumps, one run):** list 1 on 31/8/2022 held 10 CPU TeamContract offers for user players, status 1,
+  one kind-1 round each, created 16/2 to 17/8/2022, all due 31/8/2022; an 11th created on 31/8 was due that day. On 1/9, before the
+  tracker step closed them, all 11 were unchanged: the CPU agent does not answer its own offer; the slots lapse (CloseSlot list 1,
+  message 118).
+- **User answers (probable, decompile):** accept = `UserClub_DispatchCommand` 0x140EE13C0 case 2 / `UI_AnswerOffersForUserPlayer`
+  0x140CC37C0: `UserClub_AnswerNegotiation` 0x140EF4550 (list 1, a4 1): status 3, the activation date, `UserFinance_CommitAnswer`
+  0x140EFD220 (a TeamContract with another buyer: last fee + fee, budget + fee, ledger), round {kind 2, today, today + 1}, 0x10C0005 to the
+  CPU agent (its handling unread: stage I3). Refuse = `UI_CloseNegotiationSlot` 0x140CC34B0 -> CloseSlot(list, slot, 0).
+- **Port (stage I1, behavioural, static + probe 101):** `ml/user_incoming` `post_incoming_offer` (FlushDeals' post of a CPU deal whose
+  seller is the user club: registrations with status 1, round {1, today, answer_round_deadline}, list 1 via the corrected
+  `add_negotiation`, message 46, the PlayerContract registered and untracked, no agent-list entry, no draw); command 2 `kCmdAcceptOffer`
+  (answers up to the posted round, then `first_unsupported`); `commit_answer`'s seller credit. Tests `user_incoming` (new: A1-A7) and
+  `user_tracker_unit` (A8; list-1 fixtures moved to TeamContracts on the new read). Criteria `docs/a7-path-i-criteria-2026-12-12.md`.
+- **Cross-platform coverage:** Windows primary (the decompiles are clear; probe 101 is a Windows capture). PS4: the receiver mapped by
+  its message immediates (0x10C000C in three functions; 0x132FE50 matches by shape and callees), 0x132FE90's routing read and identical,
+  AddNegotiation's twin 0x1286E50 by call position (body not read). The valuation and the player-event step are left for I2 on PS4
+  (their constants: the type table is loaded from the exe by the platform layer).

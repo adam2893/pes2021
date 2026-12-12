@@ -44,8 +44,18 @@ static size_t nego(const UserDeals& d, size_t list, size_t slot) { return d.list
 
 // One list-1 slot with one single-round negotiation: contract status `status`, dates A and B.
 static uint16_t one(UserDeals& d, uint64_t subject, uint8_t status, uint32_t a, uint32_t b) {
-  const uint16_t id = reg(d, subject, status);
+  Contract c;  // list 1 keeps TeamContracts only (0x140F093E0, session 119); the slot's player is the TeamContract's player
+  c.kind = kContractTeam; c.subject = subject; c.player = uint32_t(subject);
+  const uint16_t id = register_contract(d.station, std::move(c), status);
   CHECK(add_negotiation(d, 1, neg({id}, a, b)) == AddResult::Appended);
+  return id;
+}
+
+// A list-1 slot holding a PlayerContract, built directly as stage 1 modelled it: the E rule's handle-set removal is read for PlayerContract
+// subjects only (the handle a TeamContract slot would give is unread), and add_negotiation no longer inserts PlayerContracts into list 1.
+static uint16_t pc_slot(UserDeals& d, uint64_t subject, uint8_t status, uint32_t a, uint32_t b) {
+  const uint16_t id = reg(d, subject, status);
+  d.lists[1].push_back({{neg({id}, a, b)}});
   return id;
 }
 
@@ -138,7 +148,7 @@ int main() {
     CHECK(slots(d, 1) == 2 && nego(d, 1, 1) == 0);
     // a negotiation whose last round's contract is gone is not closed and registers nothing
     UserDeals e;
-    const uint16_t x = reg(e, 5, 1), y = reg(e, 5, 1);
+    const uint16_t x = reg(e, 5, 1, kContractTeam), y = reg(e, 5, 1, kContractTeam);
     CHECK(add_negotiation(e, 1, neg({x, y})) == AddResult::Appended);
     unregister_contract(e.station, y);
     CHECK(close_slot(e, 1, 0, false, kToday) && status_of(e, x) == 1 && e.station.deferred.empty());
@@ -146,7 +156,7 @@ int main() {
   // Daily step: E is strict on date A.
   {
     UserDeals d;
-    const uint16_t a = one(d, 1, 2, kToday, kDateInvalid);  // date A == today
+    const uint16_t a = pc_slot(d, 1, 2, kToday, kDateInvalid);  // date A == today
     DealsReport r;
     tracker_daily_step(d, kToday, false, &r);
     CHECK(slots(d, 1) == 1 && status_of(d, a) == 2 && r.handle_set_removals.empty() && r.manager_messages.empty());
@@ -170,7 +180,7 @@ int main() {
     CHECK(slots(e, 1) == 1 && status_of(e, ag) == 4 && r2.manager_messages.empty());
     // D reads the last round's date B only: an earlier round's lapsed date B does not close.
     UserDeals f;
-    const uint16_t r1 = reg(f, 3, 1), r2id = reg(f, 3, 1);
+    const uint16_t r1 = reg(f, 3, 1, kContractTeam), r2id = reg(f, 3, 1, kContractTeam);
     Negotiation two;
     two.rounds.push_back({r1, 1, kDateInvalid, kYesterday});
     two.rounds.push_back({r2id, 1, kDateInvalid, kTomorrow});
@@ -194,7 +204,7 @@ int main() {
   }
   {
     UserDeals d;  // E beats D: status 2 past date A, and date B lapsed: closed without message 118
-    const uint16_t a = one(d, 1, 2, kYesterday, kYesterday);
+    const uint16_t a = pc_slot(d, 1, 2, kYesterday, kYesterday);
     DealsReport r;
     tracker_daily_step(d, kToday, false, &r);
     CHECK(slots(d, 1) == 0 && status_of(d, a) == 2 && r.manager_messages.empty() && r.handle_set_removals.size() == 1);
@@ -239,7 +249,7 @@ int main() {
   // Unregister covers every round: a two-round negotiation closed by the step loses both contracts on the deferred day.
   {
     UserDeals d;
-    const uint16_t a = reg(d, 1, 1), b = reg(d, 1, 1);
+    const uint16_t a = reg(d, 1, 1, kContractTeam), b = reg(d, 1, 1, kContractTeam);
     CHECK(add_negotiation(d, 1, neg({a, b}, kDateInvalid, kYesterday)) == AddResult::Appended);
     tracker_daily_step(d, kToday, false);
     CHECK(d.station.contracts.size() == 2 && status_of(d, b) == 2 && d.station.deferred.size() == 1);
@@ -265,9 +275,9 @@ int main() {
   // Add-or-update.
   {
     UserDeals d;
-    const uint16_t p = reg(d, 7, 1);
+    const uint16_t p = reg(d, 7, 1, kContractTeam);
     CHECK(add_negotiation(d, 1, neg({p}, kToday)) == AddResult::Appended);
-    const uint16_t p2 = reg(d, 7, 1);  // same subject, another contract
+    const uint16_t p2 = reg(d, 7, 1, kContractTeam);  // same subject, another contract
     CHECK(add_negotiation(d, 1, neg({p2}, kTomorrow)) == AddResult::Replaced && slots(d, 1) == 1 && d.lists[1][0].negotiations[0].rounds[0].date_a == kTomorrow);
     const uint16_t team = reg(d, 500, 1, kContractTeam, kDateInvalid, {7, 8});
     d.lists[0].push_back({{neg({team})}});
@@ -279,6 +289,11 @@ int main() {
     CHECK(add_negotiation(d, 2, neg({z})) == AddResult::NoSlot && slots(d, 2) == 0);  // list 2: replace only (stage 2b reading)
     CHECK(add_negotiation(d, 3, neg({z})) == AddResult::Unsupported && slots(d, 2) == 0);
     CHECK(add_negotiation(d, 1, neg({kNoContract})) == AddResult::NoSubject);
+    // list 1 drops a PlayerContract with no same-subject negotiation and reports message 46 for an appended TeamContract only
+    DealsReport r46;
+    CHECK(add_negotiation(d, 1, neg({reg(d, 40, 1)}), &r46) == AddResult::NoSlot && slots(d, 1) == 1 && r46.manager_messages.empty());
+    const uint16_t t46 = reg(d, 41, 1, kContractTeam);
+    CHECK(add_negotiation(d, 1, neg({t46}), &r46) == AddResult::Appended && slots(d, 1) == 2 && has_msg(r46, kManagerMsgIncomingOffer, t46));
     // the given list is searched first: the same player in lists 0 and 1 replaces the list-0 one when asked through list 0
     UserDeals e;
     const uint16_t t2 = reg(e, 500, 1, kContractTeam, kDateInvalid, {7});
@@ -302,7 +317,7 @@ int main() {
     const uint16_t tc = register_contract(w.deals.station, team, 1);
     w.deals.lists[0].push_back({{neg({tc}, kDateInvalid, kDateInvalid)}});
     uint16_t id[6];
-    for (int i = 0; i < 6; ++i) id[i] = reg(w.deals, 1 + uint64_t(i), 1);
+    for (int i = 0; i < 6; ++i) id[i] = reg(w.deals, 1 + uint64_t(i), 1, i == 3 ? kContractPlayer : kContractTeam);  // list 1: TeamContracts
     CHECK(add_negotiation(w.deals, 1, neg({id[0]}, kDateInvalid, make_date(2021, 8, 6))) == AddResult::Appended);  // lapses on 7 Aug
     CHECK(add_negotiation(w.deals, 1, neg({id[1], id[2]}, kDateInvalid, make_date(2021, 8, 6))) == AddResult::Appended);
     CHECK(add_negotiation(w.deals, 0, neg({id[3]}, kDateInvalid, make_date(2021, 8, 9))) == AddResult::Joined);  // 10 Aug
@@ -411,9 +426,9 @@ int main() {
     CHECK(add_negotiation(d, 0, neg({reg(d, 410, 1)}, make_date(2022, 8, 29), make_date(2022, 8, 31))) == AddResult::Joined);
     CHECK(add_negotiation(d, 0, neg({reg(d, 411, 1)}, make_date(2022, 8, 29), make_date(2022, 8, 31))) == AddResult::Joined);
     for (uint64_t p = 500; p < 505; ++p) {  // list 1: two or three rounds, the first one superseded (status 7) on odd players
-      const uint16_t r1 = reg(d, p, p % 2 ? 7 : 1), r2 = reg(d, p, 1);
+      const uint16_t r1 = reg(d, p, p % 2 ? 7 : 1, kContractTeam), r2 = reg(d, p, 1, kContractTeam);
       Negotiation n = neg({r1, r2}, make_date(2022, 8, 20 + int(p - 500)), make_date(2022, 9, 1 + int(p - 500) * 2));
-      if (p == 502) n.rounds.push_back({reg(d, p, 2), 2, make_date(2022, 8, 30), make_date(2022, 9, 3)});
+      if (p == 502) n.rounds.push_back({reg(d, p, 2, kContractTeam), 2, make_date(2022, 8, 30), make_date(2022, 9, 3)});
       CHECK(add_negotiation(d, 1, std::move(n)) == AddResult::Appended);
     }
     Contract renewal; renewal.subject = 128; renewal.end = make_date(2027, 8, 31); renewal.wage = 268675; renewal.options = {1, 0, 5, 2};

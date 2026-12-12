@@ -83,7 +83,7 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offer submission, independent club and player responses, counteroffers (including bonus terms a player may demand), the user's acceptance of a counteroffer, revised offers in later rounds, agreed permanent transfers and loans, including an optional purchase clause the user can later exercise, are implemented for tested paths. Incoming offers are in progress.",
+      "text": "Offer submission, independent club and player responses, counteroffers (including bonus terms a player may demand), the user's acceptance of a counteroffer, revised offers in later rounds, agreed permanent transfers and loans, including an optional purchase clause the user can later exercise, are implemented for tested paths. Incoming offers from computer clubs for the user's players can now be received, left to lapse, refused or accepted (the first step of the reply); how the computer creates them and completes an accepted sale is in progress.",
       "why": "Offer creation, the optional contract terms each offer carries, club and player responses, counteroffers with their limits from earlier rounds, the user's replies, agreed permanent transfers and loans with an optional purchase clause are implemented for tested paths. Incoming offers remain incomplete, and the user's editing of revised terms is taken as input rather than reconstructed from the original screens. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
     },
     {
@@ -157,6 +157,11 @@
       "date": "2026-12-12",
       "title": "Contract renewals corrected; new regression reference",
       "text": "Automatic contract-renewal offers no longer keep optional bonus terms, as an observed game run showed. The change affects only stored contract details, and the regression reference was updated with approval after every difference was explained."
+    },
+    {
+      "date": "2026-12-12",
+      "title": "Incoming offers: receiving and answering",
+      "text": "Offers from computer clubs for the user's players are now received with their reply deadline, lapse when unanswered, and can be refused or accepted, matching an observed game run, with save/resume and regression checks. Creating these offers and completing an accepted sale are the next steps."
     }
   ],
   "roadmap": [

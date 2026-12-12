@@ -241,3 +241,28 @@ Acceptance (tests `tests/game/user_entries_test.cpp` unless named; written befor
    chained stream (explained per hit, never fitted).
 7. Gates unaffected (no player-event step there); the integrated audit against `ia1`: every difference explained (new references, not
    promoted).
+
+## 8. I2b: the generator (session 122; reads and open questions, criteria to be completed before code)
+
+Reads (notes "Session 120", "Session 122"; Windows decompile):
+- `PlayerEvent_DailyStep_ML` 0x140F2F350's maturity tail: hit = the maturity roll; voided (record untouched, unflagged) when
+  UserClub_TrackerHoldsPlayer (0x140EE9BB0) holds the player (modes 0 and 1). Hit: club = record club0; date = PlayerEvent_OnMatured
+  0x140F63EE0 (the loan end, at most one Below(100) < 70; Date_Invalid for non-loan types or when the entry's contract ends before
+  the window); value = the valuation 0x140F646B0 (may draw); flag = row byte +0x20 (0x140F64690). TC = 0x140F2A2B0(agent, player, club,
+  user club, date, value): fee = value, or Transfer_OfferFee(player, club, user club, loan = date valid, check 1) when the value is 0;
+  payload +0 the user club (seller), +4 the player, +0xC / +0x10 the fee, +0x14 the date; header +8 the club. Offer_Check; with an
+  invalid date also PC = ComAgent_BuildContractOffer(agent, player, club, Date_Invalid, 0) and Offer_Check. Either refused: both built
+  contracts destroyed, the record dropped. Both passed: registered on the global queues (0x140EEF320, 0x140EEF1C0 links the PC to the
+  TC), pushed on the agent's deal queue (+0x250, 0x140F344C0), and only then the record's byte +40 (`matured`) = 1. Step end:
+  sub_140F62520 -> sub_140F665A0 (manager finish; unread).
+- OnMatured needs the player's tracker entry contract end (now held: I2a-0) - undecidable on dump-loaded Worlds.
+- The queued deal is posted by `ComAgent_FlushDeals` (0x140F30BF0) inside `ComAgent_DailyClubPass` (the CPU agents' daily pass, T7) to
+  the user club's receiver; the port's receiver side is `post_incoming_offer` (I1).
+
+Open questions (user decision before code):
+1. The CPU agents' daily pass (T7) is off by default and unpromoted. Should the port flush the generator's queued deals with a minimal
+   FlushDeals of its own (the deal queue and the post only, as I1 already models the post) when T7 is off, or run I2b only with T7 on?
+   Either way the queue is persistent state (save version bump).
+2. Draw counts of ComAgent_BuildContractOffer and Offer_Check on this path (both ported for the club pass; confirm the user-seller branch
+   draws) - read before code.
+3. sub_140F665A0 (manager finish) - read before code.

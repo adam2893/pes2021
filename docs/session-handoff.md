@@ -38,7 +38,7 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 121), first: clean gates on master 7d51274** (`gates.sh s121m` vs c27e and `gates.sh s121moff ... c27eoff`, one
+- **(DONE end of session 120: s121m / s121moff on master a3dedf5 all SAME, 144/144, 0 skipped, inputs unchanged; section 8) NEXT (session 121), first: clean gates on master 7d51274** (`gates.sh s121m` vs c27e and `gates.sh s121moff ... c27eoff`, one
   after another; every comparison SAME, ctest all pass, 0 skipped, "INPUTS UNCHANGED"; no seed / FINDINGS edits while they run). This
   replaces session 120's c27eoff result (143/144 on a stale names db) and the skipped post-merge run (section 6, end of session 120).
 - **NEXT (session 121): path I stage I2a, the club pick and the valuation** (criteria `docs/a7-path-i-criteria-2026-12-12.md` section
@@ -1223,7 +1223,12 @@ continued by the order above.
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (session 120, branch s1b-integrated-audit d6d8bfc, C27e)
+## 8. Last clean verification (end of session 120, master a3dedf5, C27e)
+
+- 2026-12-12 end of session 120 (user-required clean rerun): gates s121m (vs c27e) and s121moff (vs c27eoff) on master a3dedf5
+  (`private-reference/remediation/gates_s121m*.out`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME; ctest
+  144/144, 0 skipped, no known-failure lines; "INPUTS UNCHANGED (9d16b29779ac1c71)" in both (first runs with the gate lock and
+  fingerprint). Master later gained only ca59872 (CLAUDE.md / handoff text). Supersedes the s120ia1off result below.
 
 - 2026-12-12 session 120: gates s120ia1 (vs c27e) and s120ia1off (vs c27eoff) on d6d8bfc (`private-reference/remediation/gates_s120ia1*.out`):
   METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME in both. ctest s120ia1 144/144, 0 skipped; s120ia1off 143/144,

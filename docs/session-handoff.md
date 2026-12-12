@@ -1349,8 +1349,8 @@ continued by the order above.
   build-opt) vs c27e / c27eoff: every comparison SAME, ctest 146/146, 0 skipped, INPUTS UNCHANGED. Integrated audit s122i2aia vs ia1:
   METRICS and STEPS SAME; LOG differs by the new unsupported texts (2 new classes); STATE differs only in `player_events` (and `all`) at 19
   checkpoints (the component now hashes clubs and value; no pick ran: every hit was a user-squad player with an undecidable cap). New
-  integrated references s122i2aia (not promoted). Post-merge gates s122i2apm / s122i2apmoff on master 8eac4fe: running at this commit
-  (result below when done). rebuild_names 1,763 cited, 0 gaps.
+  integrated references s122i2aia (not promoted). Post-merge gates s122i2apm / s122i2apmoff on master 8eac4fe: every comparison
+  SAME, ctest 146/146, 0 skipped, INPUTS UNCHANGED (bf38e88d61865483). rebuild_names 1,763 cited, 0 gaps.
 
 - Session 122 (I2a-0): pre-merge gates s122a / s122aoff on 2f61503 vs c27e / c27eoff and post-merge gates s122pm / s122pmoff on master
   8ad73dc (`private-reference/remediation/gates_s122*.out`): METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME;

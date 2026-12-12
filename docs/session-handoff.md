@@ -25,6 +25,10 @@ Use the optimised verification workflow: build-opt, focused tests while working,
 
 Run `python3 -I src/tools/handoff_check.py` (must print `ok`), then read sections 1, 2 "Current order", 3, 4, 5, 6, 7 and 8 against
 what the session did: new state, decisions, limitations, repo / branch / backup, verification. The script checks only mechanical facts.
+Then, after the handoff and FINDINGS are committed, refresh the Hindsight bank `pes2021` (user decision 2026-12-12; one command, about
+25 parts, replaces the earlier copies by document id; log in `logs/hindsight_sync.log`, every part must say `accepted`):
+`python3 -I private-reference/hindsight_push.py state docs/session-handoff.md > logs/hindsight_sync.log 2>&1 && python3 -I private-reference/hindsight_push.py findings FINDINGS.md >> logs/hindsight_sync.log 2>&1; grep -c accepted logs/hindsight_sync.log`
+Add any new or changed memory file, criteria doc or plan to the same command. Hindsight is a recall aid: the repo files stay authoritative.
 
 ## 0. Report template for static research sessions (guide v5 18.4, 18.13)
 

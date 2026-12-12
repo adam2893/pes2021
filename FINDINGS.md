@@ -7164,3 +7164,25 @@ rows updated). Nothing promoted; C27d / c27doff stay the references.
   (their constants: the type table is loaded from the exe by the platform layer).
 - **Gates:** pre-merge s119i / s119ioff (branch d4708ad) and post-merge s119ipm / s119ipmoff (master 967dd95) vs c27e / c27eoff: every
   comparison SAME, ctest 144 / 144, 0 skipped. No baseline change (no path I code runs in the audits).
+
+## 2026-12-12 session 120: verification coverage matrix, integrated audit IA1, I2 reads (Tracks B and C; branch `s1b-integrated-audit`)
+
+What changed: `docs/verification-coverage-matrix-2026-12-12.md` records which ML systems the gates exercise (none of player events, the
+T7 agents or any user command); `World::player_events` (save v24) and `MlOptions::player_event_step` run the player-event roll on
+persistent state; the audit gains the `integrated` policy (`PES_AUDIT_USER=integrated`, runner `private-reference/remediation/integrated.sh`,
+its own references `ia1`, never promoted). Gates unaffected (vs c27e: all SAME, ctest 144/144, 0 skipped).
+
+- **`PlayerEvent_OnMatured` (0x140F63EE0) is the loan end date (probable, decompile + asm).** A non-loan type gives Date_Invalid. A loan
+  type takes v12 = `Calendar_NextWindowStart` (0x14156F330) of `Calendar_NextContractWindowEnd` (0x14156F080) of today - 1, minus a day,
+  and v23 = the next window start after v12, minus a day. The player's tracker-entry contract end v27 decides: before v12 -> Date_Invalid
+  (the offer becomes a transfer); from v12 to before v23 -> v12; invalid or from v23 -> one `Below(100) < 70` picks v23, else v12. The
+  2026-11-14 note that it "builds negotiation messages" described its caller.
+- **`PlayerEvent_DailyStep_ML` (0x140F2F350) flags a record only after both offers pass Offer_Check (probable, decompile).** A maturity
+  hit is voided by a tracker hold; a refused offer drops the record. The port flags on the hit itself (to be corrected in I2).
+- **I2 prerequisite:** `PlayerEvent_PickClubs` (0x140F66610) names the buyer and draws its own `Below(n)`; its candidate list
+  (0x140F635B0) calls the valuation sub_140F646B0. Not ported; the integrated run keeps every hit without those draws (stated in
+  `docs/integrated-audit-criteria-2026-12-12.md`).
+
+Unverified: no runtime capture of OnMatured's draw or the loan dates. Cross-platform coverage: Windows only (decompile and assembly
+unambiguous; the asm settled the hidden argument); PS4 twins of OnMatured, the generator and PickClubs not mapped yet (planned first in
+the PickClubs stage, the candidate list being complex).

@@ -57,7 +57,7 @@ void append_excluded(PickManagerLists& l, const PickRecord& r);
 struct PlanFacts { int tier = 0; uint32_t flags = 0; };
 
 struct PickContext {
-  const World& w;                         // today = w.date; the user club = w.manager_club (EditData_FindTeamByKind kind 3)
+  const World& w;                         // the user club = w.manager_club (EditData_FindTeamByKind kind 3)
   const MlTables& t;
   const scout::DayCalendar& cal;
   competition::Xorshift128& rng;
@@ -65,6 +65,7 @@ struct PickContext {
   const std::vector<std::array<uint32_t, kPickRecordClubs>>& pending;  // every pending record's clubs, record order (the excluded list)
   std::vector<std::string>& issues;
   std::function<PlanFacts(uint32_t team, uint32_t player)> plan_facts;  // null: build_club_plan + plan_flags_of
+  uint32_t today = 0;                     // Date_Today: the roll's date (PlayerEventDay::today)
 };
 
 // sub_140F632E0 / sub_140F62C00: built when empty, then returned.

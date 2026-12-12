@@ -4,6 +4,8 @@
 #include "ml/user_dev_pass.h"
 #include "ml/user_answer.h"
 #include "ml/user_renewal.h"
+#include "ml/player_event_pick.h"
+#include "ml/user_offer.h"
 #include "ml/user_growth.h"
 #include "ml/user_training.h"
 #include "ml/objectives_cycle.h"
@@ -815,18 +817,45 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       const PlayerEventHooks* hooks = opt.player_events;
       PlayerEventHooks own;
       ManagerLists lists;
+      PickManagerLists pick_lists;  // the manager's per-step club lists (ResetStep at the step start)
+      std::vector<std::string> pick_issues;
+      std::optional<pes::scout::DayCalendar> pick_cal;
       if (!hooks) {  // MlOptions::player_event_step: the World's pending vector and the port's own rules
         lists = build_manager_lists(manager_input(w, t.rating));
         own.state = &w.player_events;
         own.manager = [&](int type, uint32_t p) { return lists.member(type, p); };
         // MLMode_PendingEvents_Cleanup keeps a record while the player is a user-club player or in state 3 (the candidate walk's rule).
         own.in_scope = [&](uint32_t p) { return p < w.players.size() && p < w.dev.size() && (w.players[p].team0 == ut->handle || w.dev[p].state == 3); };
+        // Roll's hit order (A7 I2a): the record value (UserOffer_FeeCap with the manager club), PlayerEvent_PickClubs, the picked clubs
+        // appended to the manager's excluded list (both lists per step: ResetStep 0x140F622A0), the drop when club0 is invalid or the
+        // validity test fails. A cap or a candidate list that is not decidable (a dump-loaded World's entries) keeps the hit without a
+        // pick, reported (the behaviour before I2a).
+        pick_cal.emplace(w, false, pick_issues);
+        own.pick = [&](PendingEvent& e) {
+          const std::optional<int32_t> cap = offer_fee_cap(w, t, e.player, w.manager_club);
+          if (!cap) { R.unsupported.push_back("player events: fee cap not decidable (tracker entries unknown); hit kept without the club pick"); return true; }
+          PickRecord r;
+          r.player = e.player;
+          r.type = e.type;
+          r.value = *cap;
+          std::vector<std::array<uint32_t, kPickRecordClubs>> pending;
+          for (const PendingEvent& p : w.player_events.pending) pending.push_back(p.clubs);
+          PickContext ctx{w, t, *pick_cal, rng, pick_lists, pending, pick_issues, nullptr, next_date};
+          if (!pick_clubs(ctx, r)) { R.unsupported.push_back("player events: club pick not decidable; hit kept without it"); return true; }
+          e.clubs = r.clubs;
+          e.value = r.value;
+          append_excluded(pick_lists, r);
+          if (r.club0() == kNoTeamSlot) return false;
+          const std::optional<bool> valid = event_valid(ctx, r);
+          return valid.value_or(true);
+        };
         hooks = &own;
         R.unsupported.push_back("player events: manager lists of types 1, 2, 4, 5, 6, 10, 11, 12, 14, 17, 20 (false), the matured-record map (false), "
-                                "the lineup cancel 0x140EE9BB0 (false), the club pick FUN_140f66610 (hit kept), the tracker gate 0x140F2F5A8 (0) not "
-                                "ported; manager lists 8 / 9 / 13 read only the dump's recorded user matches");
+                                "the lineup cancel 0x140EE9BB0 (false), the tracker gate 0x140F2F5A8 (0), the owner table entry 71 and the "
+                                "tracker slot byte +12 (not set) not ported; manager lists 8 / 9 / 13 read only the dump's recorded user matches");
       }
       R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *hooks, [&](uint32_t n) { return rng.below(n); });
+      for (const std::string& s : pick_issues) R.unsupported.push_back("player events: " + s);
     });
 
   // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.

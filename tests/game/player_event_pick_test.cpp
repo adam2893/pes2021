@@ -104,7 +104,7 @@ struct Fixture {
     return PickContext{w, t, *cal, rng, lists, pending, issues, [this](uint32_t team, uint32_t) {
                          const auto it = facts.find(team);
                          return it != facts.end() ? it->second : PlanFacts{tier, 0x04};
-                       }};
+                       }, w.date};
   }
   PickRecord record() const { PickRecord r; r.player = 0; r.type = kType; r.value = 123456; return r; }
 };

@@ -71,10 +71,19 @@ struct PlayerEventDay {
 
 // One record of the pending-event vector (0x2C bytes in the game: ref +0, 5 team handles +8, type +0x1C, days +0x1D,
 // date +0x20, a value +0x24 that nothing here reads, matured flag +0x28).
-// club0 = the first of the record's five team handles (+8), 0xFFFFFFFF = none; PlayerEvent_PickClubs fills them (not ported). A flip to matured
+// club0 = the first of the record's five team handles (+8), 0xFFFFFFFF = none; PlayerEvent_PickClubs fills them (A7 I2a, the `pick` hook). A flip to matured
 // posts a type 0x2e message into the EditData message list (200 entries of 0x38 bytes at +0x1819548: type +0, player index u16 +4, club0 +0x1C,
 // date +0x34); see the test (8 of 8 flips). Nothing here writes that list yet.
-struct PendingEvent { uint32_t player = 0; int type = 0; int param = 0; uint32_t date = 0; bool matured = false; uint32_t club0 = 0xFFFFFFFFu; };
+struct PendingEvent {
+  uint32_t player = 0;
+  int type = 0;
+  int param = 0;
+  uint32_t date = 0;
+  bool matured = false;
+  std::array<uint32_t, 5> clubs{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};  // +8..+24, PlayerEvent_PickClubs (A7 I2a)
+  int32_t value = 0;  // +0x24: UserOffer_FeeCap(player, manager club) at the hit (A7 I2a)
+  uint32_t club0() const { return clubs[0]; }
+};
 struct PlayerEventState {
   std::vector<PendingEvent> pending;
   PendingEvent* find(uint32_t player) { for (auto& e : pending) if (e.player == player) return &e; return nullptr; }
@@ -108,6 +117,10 @@ struct PlayerEventHooks {
   std::function<bool(uint32_t player)> matured_gone;           // matured record dropped at cleanup (mode+0x250 map) [false]
   std::function<bool(uint32_t player)> in_lineup;              // 0x140EE9BB0: a pending record is cancelled without a draw [false]
   std::function<bool(uint32_t player, int type)> valid_hit;    // 0x140F65FD0, after a hit and after a maturity draw [true]
+  // Roll's hit order after the param draw (0x140F62770; A7 I2a): the record value, PlayerEvent_PickClubs, the picked clubs appended to the
+  // manager's excluded list, then the drop when club0 is invalid or the validity test fails. Set: replaces valid_hit at the hit (the
+  // record is passed with player, type, param and date filled); returns false to drop it.
+  std::function<bool(PendingEvent& record)> pick;
   std::function<int(uint32_t player)> tracker_gate;            // 0x140F2F5A8, code only: 1 = skip the player, 2 = also cancel his unmatured record [0]
   // Called before each Below(10000): the type for a roll draw, 0 for a maturity draw (tests).
   std::function<void(uint32_t player, int type)> on_draw;

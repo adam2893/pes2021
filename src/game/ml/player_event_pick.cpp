@@ -46,7 +46,7 @@ const Contract* slot_team_contract(const ContractStation& s, const TrackerSlot& 
 int32_t transfer_offer_fee(PickContext& c, uint32_t player, uint32_t buyer, uint32_t seller, bool loan, bool check) {
   const World& w = c.w;
   if (player >= w.players.size() || buyer == kNone || seller == kNone) return 0;
-  if (check && scout::transfer_fee_waived(w, c.cal, player, w.date, c.issues)) return 0;
+  if (check && scout::transfer_fee_waived(w, c.cal, player, c.today, c.issues)) return 0;
   const float league = league_fee_factor(w, buyer);
   const uint32_t fl = plan_facts_of(c, seller, player).flags & 0xFF;  // FUN_140EE1AC0 then FUN_140EEE020
   float g = 0.0f;
@@ -58,7 +58,7 @@ int32_t transfer_offer_fee(PickContext& c, uint32_t player, uint32_t buyer, uint
   if (fl & 0x40) g = g + -0.1f;
   if (fl & 0x80) g = g + -0.2f;
   g = float(scout::ranking_byte(w, buyer) - scout::ranking_byte(w, seller)) / 10.0f + 1.0f + g;
-  if (days_between(contract_date(w.players[player]), w.date) < 0x16D) g = g + -0.2f;
+  if (days_between(contract_date(w.players[player]), c.today) < 0x16D) g = g + -0.2f;
   g = 0.65f < g ? g : 0.65f;
   float v = float(record_value(w, c.t.rating, player));  // Finance_Player_Value(ref, 0)
   v = v * league;
@@ -146,7 +146,7 @@ std::optional<int32_t> event_valuation(PickContext& c, const PickRecord& r) {
   const uint32_t mgr = w.manager_club;
   // The user tracker slot of the player: state +8 != 0 and (event 8 passed this season or event 5 not) -> 0.
   if (const auto st = w.deals.entry_state.find(r.player); st != w.deals.entry_state.end() && st->second != 0)
-    if (c.cal.passed(kEventWinterWindowEnd, w.date) || !c.cal.passed(kEventSummerWindowEnd, w.date)) return 0;
+    if (c.cal.passed(kEventWinterWindowEnd, c.today) || !c.cal.passed(kEventSummerWindowEnd, c.today)) return 0;
   const int32_t base = r.club0() != kNone ? transfer_offer_fee(c, r.player, r.club0(), mgr, row.fee_arg, false)
                                           : record_value(w, c.t.rating, r.player);  // Finance_Player_Value(ref, 0)
   const int32_t v14 = int32_t(float(base) * row.value_factor);
@@ -176,7 +176,7 @@ std::optional<std::vector<uint32_t>> pick_candidates(PickContext& c, const PickR
   const std::vector<uint32_t> excluded = manager_excluded_clubs(c);
   uint32_t mask = 0;
   for (int k = 0; k <= row.mask_width && k < 32; ++k) mask |= 1u << k;
-  const bool window_end = day_has_event(w, w.date, kEventSummerWindowEnd) || day_has_event(w, w.date, kEventWinterWindowEnd);  // sub_141571A90
+  const bool window_end = day_has_event(w, c.today, kEventSummerWindowEnd) || day_has_event(w, c.today, kEventWinterWindowEnd);  // sub_141571A90
   const int tol = window_end || r.type == 10 || r.type == 13 || r.type == 18 ? 2 : 1;  // 0x42400: types 10, 13, 18
   const std::optional<int32_t> value = event_valuation(c, r);  // club0 is still invalid here; may draw
   if (!value) return std::nullopt;

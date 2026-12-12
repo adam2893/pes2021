@@ -83,7 +83,7 @@ int main() {
     if (x.player_events.pending.size() != 2) return false;
     for (size_t i = 0; i < 2; ++i) {
       const PendingEvent& a = x.player_events.pending[i]; const PendingEvent& e = w.player_events.pending[i];
-      if (a.player != e.player || a.type != e.type || a.param != e.param || a.date != e.date || a.matured != e.matured || a.club0 != e.club0) return false;
+      if (a.player != e.player || a.type != e.type || a.param != e.param || a.date != e.date || a.matured != e.matured || a.clubs != e.clubs || a.value != e.value) return false;
     }
     return true;
   };

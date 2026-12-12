@@ -12,8 +12,8 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27d). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 119)": the renewal option prune correction on its own branch (authorised; promotion
-proposal, no merge without approval), then path I.
+the active work is section 1 "NEXT (session 119)": path I (offers for the user's players). The renewal prune correction waits for
+approval (branch a7-renewal-prune, docs/a7-renewal-prune-proposal-2026-12-12.md).
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -35,7 +35,14 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 119): renewal option prune correction, then path I.** Start from master c4b2ab6. On a new branch (user
+- **NEXT (session 119): path I** (offers for the user's players; the eight seller-is-user functions deferred from U2a; criteria doc
+  first, on a new branch from master). Baseline C27d / c27doff; T7 off; save v23. **Pending user decision:** the renewal prune
+  correction and baseline C27e (branch `a7-renewal-prune` 243c13f, proposal `docs/a7-renewal-prune-proposal-2026-12-12.md`; gates
+  s119rp / s119rpoff: everything SAME except idle STATE `user_station` (+ `all`) at 12 / 16 checkpoints, earliest S2022.feb /
+  S2021.feb, explained: the hashed option values only; no draw or metric changes). On approval: gates.sh default c27e, merge,
+  post-merge gates vs c27e / c27eoff, provenance, FINDINGS.
+
+- **(Done in session 118: correction branch and proposal) Former NEXT (session 119): renewal option prune correction, then path I.** Start from master c4b2ab6. On a new branch (user
   authorisation 2026-12-12, end of session 117): renewal PlayerContracts lose every option at the submit (probe 102: four renewals on
   1/1/2023, 0 options each; the game's SubmitDraft prune 0x140F07DB0 also runs for the creator's draft; `shortcut:` comment in
   user_renewal.cpp near line 265). Implement through the shared `prune_draft_options`, run one gate set at a time vs C27d / c27doff,
@@ -565,9 +572,9 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 119 on; updated 2026-12-12 at the end of session 118).** Path L done (session 118, merged c4b2ab6); next:
-the renewal prune correction proposal on its own branch (section 1 "NEXT (session 119)"; probe 102 confirmed the mismatch), then path I. Earlier wording kept below. A7 user lifecycle, approved roadmap:
-1. The renewal prune correction on its own branch with a promotion proposal (section 1 "NEXT (session 119)"), then path I (offers
+**Current order (session 119 on; updated 2026-12-12 at the end of session 118).** Path L done (session 118, merged c4b2ab6); the
+renewal prune correction is on branch a7-renewal-prune with a C27e proposal awaiting approval; next: path I. Earlier wording kept below. A7 user lifecycle, approved roadmap:
+1. Path I (section 1 "NEXT (session 119)"); the renewal prune correction (C27e) awaits approval (offers
    for the user's players; the eight seller-is-user functions deferred from U2a). Path U (U1, U2a, U2c, U2d) done in sessions 107-114.
 2. U2e done (session 116, merged 2120c57); path L done (session 118, merged c4b2ab6). Open: the "End negotiations" command (CloseSlot
    side effects), the UI term-edit layer (unread), path L's limits (section 3).
@@ -814,7 +821,8 @@ continued by the order above.
   the "first fee" reading of +0xC is still a guess; needs a case where they differ (static writer read or a capture). (c) Renewal option
   prune: VM capture scheduled (section 2). (d) CloseSlot side effects ("End negotiations"): mandatory before A7 closure.
 - U2e (merged 2026-12-12, session 116; behavioural, static, probable; probe 101 agrees for one run): the option prune ported for user
-  drafts only (bonus value 0, default ResellOption); the BuyOutOption prune added in path L (session 118); renewal options not pruned
+  drafts only (bonus value 0, default ResellOption); the BuyOutOption prune added in path L (session 118); renewal options not pruned on
+  master (correction on branch a7-renewal-prune, C27e proposal pending approval); renewal options not pruned
   (probe 102 confirmed the game prunes them all: correction and promotion proposal pending approval; shortcut comment in user_renewal.cpp); the UI flag (status byte +2) is implied by a user-given value;
   the counter's bonus add is static (no capture of a player counter with the add branch); payload copy of options taken as full.
 - Path L (merged 2026-12-12, session 118; behavioural, static, probable; probe 102 = outcome check of one run): the game re-registers an
@@ -902,7 +910,7 @@ continued by the order above.
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
 - 2026-12-12 (session 118): no new user decision. Path L implemented and merged without promotion under the end-of-session-117
-  directives (all gates SAME); the renewal prune correction (authorised there on a separate branch) and then path I come next.
+  directives (all gates SAME); the renewal prune correction done on its branch with a C27e proposal (pending approval); path I next.
 - 2026-12-12 (end of session 117, user relaying GPT, with my caveats; path L to start in a fresh session): **session 117 accepted;
   implement path L from the criteria.** Loans with and without an enabled buy-out; keep the active and the held PlayerContract apart;
   finish the static reads (registration, selling-club acceptance, execution, expiry); successful and refused exercises incl. flag,
@@ -1001,6 +1009,8 @@ continued by the order above.
 
 ## 7. VM, repo, worktrees
 
+- Session 118: main tree on master (handoff commits after c4b2ab6); branch `a7-renewal-prune` (243c13f, pushed by the hook; not merged):
+  the renewal correction and its proposal.
 - Session 118: branch `a7-path-l` (64800c4, pushed by the hook) merged into master at c4b2ab6 (origin/master was 226b88d, an
   ancestor); the merge commit did not trigger the hook: pushed by hand, verified with ls-remote. Main tree on master, clean apart from
   untracked third-party folders. No VM work. IDA reads on the scratch copy (cache `t7/a7/ida/s118`). private-reference changes (notes,
@@ -1066,6 +1076,9 @@ continued by the order above.
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
 ## 8. Last clean verification (session 118 on master c4b2ab6)
+
+- 2026-12-12 session 118, branch a7-renewal-prune 686a66f (not merged): gates s119rp / s119rpoff vs c27d / c27doff: ctest 143/143, 0
+  skipped; every comparison SAME except IDLE STATE (`user_station` + `all` only; explained in the proposal).
 
 - 2026-12-12 session 118: pre-merge gates s118l / s118loff on branch a7-path-l 64800c4's tree and post-merge gates s118pm / s118pmoff on
   master c4b2ab6, all vs c27d / c27doff (`private-reference/remediation/gates_s118*.out`): METRICS, LOG, STATE, STEPS, IDLE METRICS,

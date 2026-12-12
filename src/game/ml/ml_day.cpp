@@ -811,7 +811,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     });
 
   // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
-  if (!w.deals.queued.empty()) run_due_user_deals(w, t, w.date, &R.deals, &R.unsupported, &rng);  // TransferManager_RunDueDeals, mode 0
+  if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, w.date, &R.deals, &R.unsupported, &rng);  // TransferManager_RunDueDeals, modes 0 and 1
   if (!w.deals.empty()) station_daily_step(w.deals.station, w.date, &R.deals);
   // The dates the step passes without a stop (today + 1 .. next - 1) get their own daily component pass, one date at a time; the end
   // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block and the station block run
@@ -822,7 +822,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       const uint32_t dd = date_from_day_number_impl(d);
       user_block(dd);
       if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);  // U2a (after scouting's place)
-      if (!w.deals.queued.empty()) run_due_user_deals(w, t, dd, &R.deals, &R.unsupported, &rng);
+      if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, dd, &R.deals, &R.unsupported, &rng);
       station_daily_step(w.deals.station, dd, &R.deals);
     }
 

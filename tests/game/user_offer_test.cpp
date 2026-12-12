@@ -8,6 +8,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <optional>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -192,8 +194,16 @@ int main() {
     const auto rl = offer(y, kCmdOfferLoan, waived[0], y.players[waived[0]].team0);
     CHECK(rl.result == CommandResult::Done && rl.contracts.empty() && y.deals.lists[0].empty() && y.deals.offers_empty() && same_except_deals(before, y));
   }
-  // Loans: PlayerContract then TeamContract with the BuyOutOption; loan end from Calendar_LoanEndDate; buy-out value = fee(no loan) -
-  // fee(loan); the buy-out contract ends on event 5's day two years on (29 August is on or before 31 August).
+  // Loans (A7 path L): loan end from Calendar_LoanEndDate; buy-out value = fee(no loan) - fee(loan); the buy-out contract ends on event 5's
+  // day two years on (29 August is on or before 31 August). A1, buy-out not enabled (probe 100): the prune removes the option and its held
+  // PlayerContract, one TeamContract with no option is registered. A2, enabled (probe 102): the held PlayerContract (the command's wage, no
+  // option) then the TeamContract with one BuyOutOption naming it, both in one list-0 slot, PlayerContract first.
+  auto loan_offer = [&](World& x, int id, uint32_t p, uint32_t seller, bool enable, std::optional<int32_t> value, std::optional<int32_t> wage) {
+    UserCommand c;
+    c.id = id; c.player = p; c.player_id = x.players[p].id30; c.buyer = x.manager_club; c.seller = seller;
+    c.buyout = enable; c.buyout_value = value; c.buyout_wage = wage;
+    return run_user_command(x, t, c, nullptr, nullptr);
+  };
   for (int cmdid : {kCmdOfferLoan, kCmdOfferShortLoan}) {
     World x = seeded({});
     const uint32_t p = plain[7], sel = x.players[p].team0;
@@ -205,16 +215,44 @@ int main() {
     const auto f0 = offer_transfer_fee(x, t, c, p, x.manager_club, sel, false, false, x.date, iss);
     const auto f1 = offer_transfer_fee(x, t, c, p, x.manager_club, sel, true, n == 1, x.date, iss);
     const auto rl = offer(x, cmdid, p, sel);
-    // probe 100: a loan registers its TeamContract only; the buy-out option holds the PlayerContract's terms
     CHECK(rl.result == CommandResult::Done && rl.contracts.size() == 1 && we && le && f0 && f1);
     if (rl.contracts.size() == 1 && le && f0 && f1) {
       const Contract* tc = find_contract(x.deals.station, rl.contracts[0]);
-      CHECK(tc && tc->kind == kContractTeam && tc->loan_date == *le && tc->fee == *f1 && tc->buyout && !tc->resell &&
-            tc->buyout->value == int32_t(uint32_t(*f0) - uint32_t(*f1)) && tc->buyout->end == make_date(2024, 8, 31));
-      CHECK(x.deals.lists[0].back().negotiations.size() == 1);
-      std::printf("loan n=%d: window end %04d-%02d-%02d, loan end %04d-%02d-%02d, fee %d, buy-out %d\n", n, date_year(*we), date_month(*we), date_day(*we),
-                  date_year(*le), date_month(*le), date_day(*le), *f1, tc ? tc->buyout->value : -1);
+      CHECK(tc && tc->kind == kContractTeam && tc->loan_date == *le && tc->fee == *f1 && !tc->buyout && !tc->resell);
+      CHECK(x.deals.lists[0].back().negotiations.size() == 1 && x.deals.station.contracts.size() == 1);
+      std::printf("loan n=%d: window end %04d-%02d-%02d, loan end %04d-%02d-%02d, fee %d\n", n, date_year(*we), date_month(*we), date_day(*we),
+                  date_year(*le), date_month(*le), date_day(*le), *f1);
     }
+    // A2: enabled with the builder's value and a wage of the user's
+    World y = seeded({});
+    const auto ry = loan_offer(y, cmdid, p, sel, true, std::nullopt, 55047);
+    CHECK(ry.result == CommandResult::Done && ry.contracts.size() == 2 && f0 && f1);
+    if (ry.contracts.size() == 2 && f0 && f1) {
+      const Contract* pc = find_contract(y.deals.station, ry.contracts[0]);
+      const Contract* tc = find_contract(y.deals.station, ry.contracts[1]);
+      CHECK(pc && pc->kind == kContractPlayer && pc->status == 1 && pc->subject == p && pc->buyer == y.manager_club && pc->wage == 55047 &&
+            pc->end == make_date(2024, 8, 31) && pc->options == (std::array<int32_t, 4>{}));
+      CHECK(tc && tc->kind == kContractTeam && tc->buyout && tc->buyout->held == ry.contracts[0] && tc->buyout->byte_10 == 0 &&
+            tc->buyout->value == int32_t(uint32_t(*f0) - uint32_t(*f1)) && tc->buyout->wage == 55047 && !tc->resell);
+      CHECK(y.deals.lists[0].size() == 1 && y.deals.lists[0][0].negotiations.size() == 2 &&
+            y.deals.lists[0][0].negotiations[0].rounds.front().contract == ry.contracts[0] &&
+            y.deals.lists[0][0].negotiations[1].rounds.front().contract == ry.contracts[1]);
+    }
+    // enabled with value 0: pruned as in A1
+    World z = seeded({});
+    const auto rz = loan_offer(z, cmdid, p, sel, true, 0, std::nullopt);
+    CHECK(rz.result == CommandResult::Done && rz.contracts.size() == 1 && z.deals.station.contracts.size() == 1 &&
+          !z.deals.station.contracts[0].buyout);
+  }
+  // Buy-out terms on a transfer, or negative terms: Invalid, nothing changes.
+  {
+    World x = seeded({});
+    const auto s0 = snap(x);
+    const uint32_t p = plain[7], sel = x.players[p].team0;
+    CHECK(loan_offer(x, kCmdOfferTransfer, p, sel, true, std::nullopt, std::nullopt).result == CommandResult::Invalid);
+    CHECK(loan_offer(x, kCmdOfferLoan, p, sel, true, -1, std::nullopt).result == CommandResult::Invalid);
+    CHECK(loan_offer(x, kCmdOfferLoan, p, sel, true, std::nullopt, -5).result == CommandResult::Invalid);
+    CHECK(snap(x) == s0);
   }
   // Invalid and unsupported commands change nothing.
   {
@@ -314,21 +352,25 @@ int main() {
     tracker_daily_step(a.deals, make_date(2022, 9, 1), false, &ra);
     CHECK(a.deals.lists[0].empty() && a.deals.offers_empty());
   }
-  // Save / resume with loans (v20 layout, session 108): the TeamContract's BuyOutOption with its held PlayerContract terms survives.
+  // Save / resume with loans (v23 layout, session 118): an enabled BuyOutOption with its held PlayerContract's id survives, and an
+  // unticked loan holds none.
   {
     World x = seeded({kDavies});
-    const auto r1 = offer(x, kCmdOfferLoan, plain[7], x.players[plain[7]].team0);
+    const auto r1 = loan_offer(x, kCmdOfferLoan, plain[7], x.players[plain[7]].team0, true, std::nullopt, std::nullopt);
     const auto r2 = offer(x, kCmdOfferShortLoan, plain[6], x.players[plain[6]].team0);
-    CHECK(r1.result == CommandResult::Done && r2.result == CommandResult::Done && r1.contracts.size() == 1 && r2.contracts.size() == 1);
+    CHECK(r1.result == CommandResult::Done && r2.result == CommandResult::Done && r1.contracts.size() == 2 && r2.contracts.size() == 1);
     const WorldSave ld = load_world(save_session(x, rng0, nullptr));
     CHECK(snap(ld.world) == snap(x));
-    for (const auto* rr : {&r1, &r2}) {
-      if (rr->contracts.size() != 1) continue;
-      const Contract* a = find_contract(x.deals.station, rr->contracts[0]);
-      const Contract* b = find_contract(ld.world.deals.station, rr->contracts[0]);
+    if (r1.contracts.size() == 2) {
+      const Contract* a = find_contract(x.deals.station, r1.contracts[1]);
+      const Contract* b = find_contract(ld.world.deals.station, r1.contracts[1]);
       CHECK(a && b && a->buyout && b->buyout && a->buyout->value == b->buyout->value && a->buyout->end == b->buyout->end &&
             a->buyout->wage == b->buyout->wage && a->buyout->offer_value == b->buyout->offer_value && b->loan_date == a->loan_date &&
-            b->buyout->end != kDateInvalid && b->buyout->wage > 0);
+            b->buyout->held == r1.contracts[0] && b->buyout->end != kDateInvalid && b->buyout->wage > 0);
+    }
+    if (r2.contracts.size() == 1) {
+      const Contract* b = find_contract(ld.world.deals.station, r2.contracts[0]);
+      CHECK(b && !b->buyout);
     }
   }
 

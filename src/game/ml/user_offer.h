@@ -5,11 +5,13 @@
 //
 // What a command does, in the game's order, all in one call and with no draw:
 //   1. UserClub_BuildOfferDraft (0x140EFEDB0): the contracts, in draft order (transfer: TeamContract with a ResellOption, then a
-//      PlayerContract with four bonus options of value 0; loan: a TeamContract with a BuyOutOption holding a PlayerContract, which is not
-//      registered (probe 100: one id and one negotiation per loan); a waived fee drops the TeamContract and, for a loan, everything).
+//      PlayerContract with four bonus options of value 0; loan: the BuyOutOption's held PlayerContract, then the TeamContract holding the
+//      option (probe 102 order); a waived fee drops the TeamContract and, for a loan, everything). A7 path L: the command's buy-out terms
+//      stand for the UI editor's commit.
 //   2. UserClubTracker_SubmitDraft (0x140F0B060, a2 = 0): the option prune (UserClubTracker_PruneDraftOptions 0x140F07DB0, U2e: the
 //      value-0 bonus options and the default ResellOption are removed, so the committed contracts hold no option unless the user gave one;
-//      probe 101), the list (UserClubTracker_SubmitListChoice), each contract registered (status 1)
+//      probe 101; path L: a BuyOutOption not enabled or of value 0 is removed with its held PlayerContract, probe 100 / 102), the list
+//      (UserClubTracker_SubmitListChoice), each contract registered (status 1)
 //      with its own negotiation of one round {kind 1, today, UserOffer_RoundDeadline(today)}, one new slot appended to the list, 0x10C0005
 //      per contract (reported), and for list 0 the offer-table entry (UserClubTracker_OfferTableAdd).
 //   3. Each negotiation goes to the CPU agent (U2a, ml/user_answer.h): answered at once when its date B is today, else on B by the day's
@@ -84,6 +86,13 @@ struct OfferCommand {
   uint32_t player_id = 0;      // ... and its id (Player::id30); a ref that does not name the record is refused (Invalid)
   uint32_t buyer = 0xFFFFFFFFu;   // command +12
   uint32_t seller = 0xFFFFFFFFu;  // command +16
+  // A7 path L, loan commands only: the loan editor's buy-out terms (UI commit sub_140B9DA20, which the port has no UI for). `buyout` =
+  // the option's enable byte +2 (UI field 4); `buyout_value` = the option value after the UI multiplier (field 5), `buyout_wage` = the
+  // held PlayerContract's wage; unset keeps the builder's value. Not enabled (the default) or value 0: the submit's prune removes the
+  // option and its held PlayerContract (probe 100); enabled: both are registered, the PlayerContract first (probe 102).
+  bool buyout = false;
+  std::optional<int32_t> buyout_value;
+  std::optional<int32_t> buyout_wage;
 };
 
 struct OfferReport {

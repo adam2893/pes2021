@@ -36,6 +36,12 @@ const Contract* find_contract(const ContractStation& s, uint16_t id) {
   return nullptr;
 }
 
+Contract* find_loan_contract(ContractStation& s, uint32_t player, uint32_t buyer, uint32_t seller) {
+  for (Contract& c : s.contracts)
+    if (c.kind == kContractTeam && !is_invalid_date(c.loan_date) && c.player == player && c.buyer == buyer && c.subject == seller) return &c;
+  return nullptr;
+}
+
 uint16_t register_contract(ContractStation& s, Contract c, uint8_t status) {
   if (c.id == kNoContract) {
     if (!s.free_ids.empty()) { c.id = s.free_ids.front(); s.free_ids.erase(s.free_ids.begin()); }

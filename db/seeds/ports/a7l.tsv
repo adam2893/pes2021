@@ -1,0 +1,7 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140efdca0	reimplemented	behavioural	src/game/ml/user_commands.cpp run_exercise	checks, the flag, the new TeamContract, the list-0 slot {new TC, held PC}, the synchronous answer through deliver_negotiation with the +24 anchor, PostDeal_A, mode 1; port-only fail-closed states (loan contract not in force or its slot open, held PC unregistered, same-seller negotiation, no generator); docs/a7-path-l-criteria-2026-12-12.md
+0x140ef6fe0	reimplemented	behavioural	src/game/ml/user_commands.cpp run_exercise	the date rule, status 4 + date + commit_answer per negotiation, 0x10C0009 reported
+0x140f14770	reimplemented	behavioural	src/game/ml/player_moves.cpp execute_buyout, user_commands.cpp execute_deal_b	the kind-3 record (loan cleared, held PC wage / end / offer flag, +0x160 kept); exchange players refused; 0x10C0017 reported, listeners not ported; probe 102 record agrees
+0x140f54df0	reimplemented	behavioural	src/game/ml/user_commands.cpp run_user_command	the held contracts left out of the posted deal; the unregistration of non-status-4 ids not ported (pre-existing)
+0x140fcfaf0	reimplemented	behavioural	src/game/ml/player_moves.cpp return_loans_with	the held PlayerContract status 7 of an unexercised user loan, before the return move; the loan TeamContract's own end not read
+0x140f2c0e0	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_guard	the anchor parameter (only the exercise's synchronous answer passes it; not stored in Negotiation: shortcut)

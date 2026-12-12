@@ -171,6 +171,14 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
   for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
     Player& p = w.players[idx];
     if (!p.loan_end || date_key(p.loan_end) > date_key(today)) continue;
+    // ContractExpiry_PostMove (0x140FCFAF0; A7 path L, session 118, probable): before the move, the user station's loan TeamContract for
+    // the player, his holder and his owner (sub_140F592C0) whose BuyOutOption was not exercised (payload byte +0x10 0) ends its held
+    // PlayerContract: status 7, unregistered by the station's next daily step. The loan TeamContract itself is not touched there (its own
+    // end is not read). The station holds only the user club's contracts, so nothing changes for CPU loans.
+    if (on_loan(p) && club_of[idx] >= 0)
+      if (Contract* lc = find_loan_contract(w.deals.station, idx, w.teams[size_t(club_of[idx])].handle, p.loan_owner); lc && lc->buyout && lc->buyout->byte_10 == 0)
+        for (Contract& h : w.deals.station.contracts)
+          if (h.id == lc->buyout->held) h.status = 7;
     const size_t owner = p.loan_owner & 0x3FFF;
     const bool owner_ok = owner < w.teams.size() && w.teams[owner].handle == p.loan_owner && is_club_team(w.teams[owner]);
     if (club_of[idx] < 0 || !owner_ok || int32_t(owner) == club_of[idx]) {
@@ -294,6 +302,16 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
       pl.loan_end = m.loan_end;
     }
   }
+}
+
+void execute_buyout(World& w, const BuyoutMove& m) {
+  Player& pl = w.players[m.player];
+  set_loan_flag(pl, false);
+  pl.loan_end = 0;  // +0x16C = Date_Invalid
+  pl.wage = m.wage;
+  set_offer_value_flag(pl, m.offer_value);
+  pl.contract_year = date_year(m.contract_end);
+  pl.contract_month = date_month(m.contract_end);
 }
 
 size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {

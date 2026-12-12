@@ -54,8 +54,8 @@ bool window_status_2(const World& w, uint32_t date, std::vector<std::string>& is
 // never registered is removed when its status byte +2 (set only by the UI editor, or copied from an option that had it) is clear, a bonus
 // option's value is 0, or a ResellOption's payload byte +0xC is 0. In the port a bonus value != 0 comes only from the user's terms or a
 // copy of a kept option, so value 0 = removed; the default ResellOption (byte_c 0) is always removed (probe 101: none committed).
-// shortcut: a BuyOutOption is kept (its UI enable flag, byte +2, is not read; dropped, the game also erases its held PlayerContract from
-// the draft); upgrade in path L.
+// A BuyOutOption (byte +2 = the command's buy-out choice, value 0 also removes it, its held PlayerContract erased from the draft) is
+// pruned where the first-offer draft is built (run_user_offer), since its enable byte is the command's; a re-offer copy keeps a kept one.
 void prune_draft_options(Contract& c) {
   for (size_t k = 0; k < c.options.size(); ++k)
     if (c.options[k] == 0) c.option_fixed[k] = false;
@@ -207,6 +207,10 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   const uint32_t p = cmd.player;
   if (p >= w.players.size() || p > 0xFFFF || w.players[p].id30 != cmd.player_id || cmd.player_id == 0)
     return refuse(R::Invalid, "offer: the player ref does not name a record");
+  if (loan_kind == 0 && (cmd.buyout || cmd.buyout_value || cmd.buyout_wage))
+    return refuse(R::Invalid, "offer: buy-out terms on a transfer command (only loan drafts hold a BuyOutOption)");
+  if ((cmd.buyout_value && *cmd.buyout_value < 0) || (cmd.buyout_wage && *cmd.buyout_wage < 0))
+    return refuse(R::Invalid, "offer: a negative buy-out value or wage");
   if (w.manager_club == kNoTeam || cmd.buyer != w.manager_club)
     return refuse(R::Unsupported, "offer: the buyer is not the user club (the CPU-buyer draft and list 1 are not covered by U1)");
   if (!w.scout) return refuse(R::Unsupported, "offer: the scout records (World::scout) are not held: UserOffer_IsScoutedPlayer cannot run");
@@ -246,8 +250,9 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   if (tc && loan_kind != 0) {
     // BuyOutOption: value = fee(no loan) - fee(loan) as u32; its PlayerContract: event 5's month and day, today's year + 2 (+ 3 once today is
     // past event 5's month and day), the wage and the offer value. The builder appends that PlayerContract to the draft vector too
-    // (sub_140F0F040, decompile line 426), but the submit registers only the TeamContract (probe 100, two loans: one id, one negotiation
-    // each; why is not read), so the PlayerContract's terms stay in the option.
+    // (sub_140F0F040, decompile line 426), ahead of the TeamContract (probe 102: PC 0x20, TC 0x21, negotiations in that order). The UI
+    // commit (sub_140B9DA20) writes the enable byte +2, the value and the held wage: here the command's terms. The submit's prune then
+    // removes an option not enabled or of value 0 and erases its PlayerContract from the draft (probe 100: one id per loan).
     const auto f0 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, false, false, today, rep.issues);
     const auto f1 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, true, loan_kind == 1, today, rep.issues);
     if (!f0 || !f1) return refuse(R::Unsupported, "offer: the buy-out value needs an asking price (not held)");
@@ -260,7 +265,19 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     b.end = make_date(date_year(today) + (on_or_before ? 2 : 3), em, ed);
     b.wage = offer_wage(w, t, p, cmd.buyer);
     b.offer_value = offer_value_if(cmd.buyer);
-    tc->buyout = b;
+    if (cmd.buyout_value) b.value = *cmd.buyout_value;
+    if (cmd.buyout_wage) b.wage = *cmd.buyout_wage;
+    if (cmd.buyout && b.value != 0) {  // kept by the prune: the held PlayerContract stays in the draft, ahead of the TeamContract
+      Contract held;
+      held.kind = kContractPlayer;
+      held.buyer = cmd.buyer;
+      held.subject = p;
+      held.end = b.end;
+      held.wage = b.wage;
+      held.offer_value = b.offer_value;
+      draft.push_back(held);
+      tc->buyout = b;
+    }
     draft.push_back(*tc);
   } else if (loan_kind == 0) {
     if (tc) {
@@ -309,8 +326,11 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
 
   // ---- 3. Commit: register in draft order, one negotiation per contract, one slot appended to list 0. ----
   TrackerSlot slot;
+  uint16_t held_id = kNoContract;  // the BuyOutOption's PlayerContract, registered just before its TeamContract
   for (Contract& c : draft) {
+    if (c.buyout) c.buyout->held = held_id;
     const uint16_t id = register_contract(w.deals.station, c, 1);
+    if (c.kind == kContractPlayer && loan_kind != 0) held_id = id;
     if (id == kNoContract) {  // ids exhausted: the contracts registered so far stay (the game would not reach this; reported)
       rep.issues.push_back("offer: the station's u16 ids are exhausted");
       break;
@@ -357,11 +377,14 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
     d.id = kNoContract;
     if (d.kind == kContractTeam) {
       if (!is_invalid_date(d.loan_date)) {
-        // The BuyOutOption of the latest round that has one (0x140F006C0 walks the rounds from the last); building a new one is not ported.
+        // The BuyOutOption of the latest round that has one (0x140F006C0 walks the rounds from the last), else a new one, whose enable byte
+        // +2 is 0 by construction: the submit's prune removes it again (guess: the re-offer UI's buy-out editing is not read, and this
+        // command carries no buy-out term). An enabled option holds a registered PlayerContract, which the copy would share or clone (not
+        // read): refused.
         d.buyout.reset();
         for (auto it = n.rounds.rbegin(); it != n.rounds.rend() && !d.buyout; ++it)
           if (const Contract* c = find_contract(w.deals.station, it->contract); c && c->buyout) d.buyout = c->buyout;
-        if (!d.buyout) return refuse(R::Unsupported, "re-offer: a loan without a BuyOutOption in its rounds (the rebuilt option is not ported)");
+        if (d.buyout) return refuse(R::Unsupported, "re-offer: a loan with an enabled buy-out (the held PlayerContract's copy is not read)");
       } else if (!d.resell) {
         d.resell = Contract::Resell{};  // a new ResellOption with its defaults (sub_140F7A800); its +4 takes the contract's player
       }

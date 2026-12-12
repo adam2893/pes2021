@@ -9,12 +9,20 @@
 // executes it on its date. No funds, squad-size or eligibility check exists on this path (static).
 //
 // Commands 0xB / 0x13 / 0xC / 0xD: the user's offer for a CPU club's player, built and submitted (ml/user_offer.h, path U1); the CPU
-// answer (U2) is not ported and is reported.
+// answers through ml/user_answer.h (U2).
 //
-// Every other command id, and command 3 on a deal this port does not cover (a loan, exchange players, the user club as the seller, the
-// 0x10C0009 / ExecuteDeal_B case), returns Unsupported before any change.
+// A7 path L (docs/a7-path-l-criteria-2026-12-12.md; notes "Session 117" / "Session 118"; fidelity: behavioural, static, probable, with
+// probe 102 as the outcome check of one run). Command 3 on a loan: contract_b may be kNoContract (UI_ConfirmUserPurchase answers only the
+// loan TeamContract); PostDeal_B gives the contracts held by the slot's loan BuyOutOptions status 4 with an invalid date and
+// ContractStation_PostDeal_C leaves them out of the deal, so Mode0 makes a pure loan move (TransferManager_ApplyLoanTerms: the loan bit,
+// the loan end, +0x160 the seller). Command 0x12 (UserClub_ExerciseBuyOutOption 0x140EFDCA0): see run_user_command below.
+//
+// Every other command id, and command 3 on a deal this port does not cover (a loan deal holding a PlayerContract that no BuyOutOption
+// holds, exchange players, the user club as the seller, the 0x10C0009 / ExecuteDeal_B case of PostDeal_B), returns Unsupported before any
+// change.
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,6 +32,9 @@
 namespace pes::ml {
 
 constexpr int kCmdAcceptPurchase = 3;  // dispatcher case 3: list 0, two contract ids and the slot
+constexpr int kCmdExerciseBuyOut = 0x12;  // dispatcher case 0x12: UserClub_ExerciseBuyOutOption(contract_a)
+constexpr uint32_t kMsgDealList1 = 0x10C0009;  // SdComponent_PostDeal_A -> station -> TransferManager (mode 1, ExecuteDeal_B)
+constexpr uint32_t kMsgUserBuyout = 0x10C0017;  // TransferManager_PostMessage17: a kind-3 move of the user club (listeners not ported)
 
 struct UserCommand {
   int id = 0;
@@ -35,6 +46,10 @@ struct UserCommand {
   uint32_t player_id = 0;
   uint32_t buyer = 0xFFFFFFFFu;
   uint32_t seller = 0xFFFFFFFFu;
+  // Loan offers 0xC / 0xD (A7 path L): the buy-out terms of OfferCommand (ml/user_offer.h).
+  bool buyout = false;
+  std::optional<int32_t> buyout_value;
+  std::optional<int32_t> buyout_wage;
 };
 
 enum class CommandResult {
@@ -49,7 +64,7 @@ struct CommandReport {
   uint32_t activation = kDateInvalid;  // D, the status date of the agreed contracts
   bool executed = false;               // the move ran today (else it is queued when Done)
   std::vector<std::string> issues;     // unported effects of the executed path and the reason for Invalid / Unsupported
-  std::vector<uint16_t> contracts;     // offer commands: the submitted contracts' station ids, draft order
+  std::vector<uint16_t> contracts;     // offer commands: the submitted contracts' station ids, draft order; exercise: the new TeamContract
 };
 
 // UserFinance_CommitAnswer (0x140EFD220), the branches with the user club as the buyer and no exchange players: kind 0 reserves the new
@@ -60,11 +75,24 @@ void commit_answer(World& w, const Contract& c);
 // UserClub_DispatchCommand. `r` receives the reported messages (nothing is posted). Uses w.date as today. `rng` is the game generator,
 // drawn only when the deal executes today and the player joins the user club (MLUser_Player_InitTraining); null: no training entry is
 // made and an issue says so.
+//
+// Command 0x12, the exercise of a loan's buy-out (contract_a = the loan TeamContract): Invalid without change unless the contract is a
+// registered TeamContract with a loan date, the user club the buyer, the player in the user squad and a BuyOutOption. Then the option's
+// payload byte +0x10 is set (0x140F79190, before its test), a new TeamContract (buyer, player, seller copied; both fees = the option value;
+// no loan date) is registered with status 1 and a new list-0 slot holds {new TC round, held PC round}, each {kind 1, today, today}; the
+// new TC's negotiation goes to the seller's agent at once (0x10C0005), whose ComAgent_AnswerGuard reads the negotiation's +24 contract =
+// the loan TeamContract and accepts without a draw. Accepted (status 3): SdComponent_PostDeal_A (status 4 + the activation date +
+// UserFinance_CommitAnswer per contract) and 0x10C0009: due today -> ExecuteDeal_B (ml::execute_buyout), else the mode-1 queue
+// (UserDeals::queued_b). Port-only fail-closed states (Unsupported, no change): the held PlayerContract not registered, the loan contract
+// not yet in force (status 5) or still named by a tracker slot (the game's squad entry after the move is not ported, so the port's contract
+// ids differ from the game's: probe 102 exercised the re-registered id), another negotiation whose TeamContract has the same seller (the
+// answer's AddNegotiation would land there), no generator, or the answer's round date not computable.
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r = nullptr,
                                pes::competition::Xorshift128* rng = nullptr);
 
-// TransferManager_RunDueDeals' mode-0 part: each queued deal with a live contract dated on or before `today` executes and leaves the
-// queue; a deal with no live contract left is dropped. Runs before the station's daily step.
+// TransferManager_RunDueDeals' mode-0 and mode-1 parts, in that order (0x140F17160): each queued deal with a live contract dated on or
+// before `today` executes (Mode0, or ExecuteDeal_B for the mode-1 queue) and leaves the queue; a deal with no live contract left is
+// dropped. Runs before the station's daily step.
 void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues,
                         pes::competition::Xorshift128* rng = nullptr);
 

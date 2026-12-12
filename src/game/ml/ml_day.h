@@ -880,6 +880,17 @@ struct Move {
 // slot 0 is still written. The club pass and the user deal (ml/user_commands) share it. Unported branches are reported in `issues`
 // (each text once). The order between several moves of one deal is from the decompile only (probable); one-move deals are unaffected.
 void execute_moves(World& w, const pes::team::RatingTables& rating, const std::vector<Move>& moves, std::vector<std::string>& issues);
+// TransferManager_ExecuteDeal_B's move record kind 3 (0x140F14770; A7 path L, session 117; probe 102 player record on 1 January 2023): a
+// loaned player bought by the club that holds him. Record +0x148 bit 16 (the loan bit) cleared and the loan date (+0x16C) Date_Invalid;
+// from the buy-out PlayerContract the wage (+0x15C), +0x144 bit 30 (offer value > 0) and the contract end (+0x138). No squad change, no
+// MLTransfer_PhaseAfterMove (kind-0 records only); +0x160 keeps the former owner (probe 102). Shared by the user's exercise (ml/user_commands).
+struct BuyoutMove {
+  uint32_t player = 0;
+  uint32_t contract_end = 0x0000FFFFu;
+  int32_t wage = 0;
+  int32_t offer_value = 0;
+};
+void execute_buyout(World& w, const BuyoutMove& m);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
 bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
 // The split leagues' second phases (Competition_Playoff_BuildSplit, ProgressionSwitch's split cases), filed when the period-12 phase `league`

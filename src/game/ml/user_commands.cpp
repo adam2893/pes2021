@@ -4,7 +4,9 @@
 #include <array>
 
 #include "ml/date.h"
+#include "ml/ml_day_internal.h"
 #include "ml/squad_meter.h"
+#include "ml/user_answer.h"
 #include "ml/user_offer.h"
 #include "ml/user_training.h"
 #include "ml/user_renewal.h"
@@ -100,14 +102,26 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
   const Contract* tc = nullptr;
   for (uint16_t id : ids)
     if (const Contract* c = find_contract(w.deals.station, id)) (c->kind == kContractPlayer ? pc : tc) = c;
-  if (!pc) { issues.push_back("deal execution: no PlayerContract left in the deal; nothing moved"); return; }
   Move m;
-  m.player = uint32_t(pc->subject);
-  m.from = tc ? tc->subject : w.players[m.player].team0;
-  m.to = pc->buyer;
-  m.contract_end = pc->end;
-  m.wage = pc->wage;
-  m.offer_value = pc->offer_value;
+  if (pc) {
+    m.player = uint32_t(pc->subject);
+    m.from = tc ? tc->subject : w.players[m.player].team0;
+    m.to = pc->buyer;
+    m.contract_end = pc->end;
+    m.wage = pc->wage;
+    m.offer_value = pc->offer_value;
+  } else if (tc && !is_invalid_date(tc->loan_date) && tc->player < w.players.size()) {
+    // No PlayerContract and the TeamContract's loan date valid: one move record kind 1 (to = buyer, from = seller, the loan end); the
+    // contract and the wage stay (probe 102: end and wage unchanged, +0x160 the seller, +0x16C the loan date).
+    m.player = tc->player;
+    m.from = tc->subject;
+    m.to = tc->buyer;
+    m.loan = true;
+    m.loan_end = tc->loan_date;
+  } else {
+    issues.push_back("deal execution: no PlayerContract left in the deal and no loan; nothing moved");
+    return;
+  }
   execute_moves(w, t.rating, {m}, issues);
   // The player's pending signing is gone once he has moved (E6, probe 99 saves: the entry the acceptance listed is absent on 7 July 2022,
   // Bernat in the squad; probe 42: the four 1 July 2021 movers' entries likewise). The removing code is not read (probably the 0x10C0015
@@ -143,18 +157,131 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
   }
 }
 
+// The station ids of the contracts held by the BuyOutOptions of loan TeamContracts among `ids` (sub_140F21630(contract, .., 6) ->
+// held PlayerContract): SdComponent_PostDeal_B's v137 set and ContractStation_PostDeal_C's held list.
+std::vector<uint16_t> held_by_loans(const ContractStation& s, const std::vector<uint16_t>& ids) {
+  std::vector<uint16_t> held;
+  for (uint16_t id : ids)
+    if (const Contract* c = find_contract(s, id); c && c->kind == kContractTeam && !is_invalid_date(c->loan_date) && c->buyout &&
+                                                  c->buyout->held != kNoContract)
+      held.push_back(c->buyout->held);
+  return held;
+}
+bool contains(const std::vector<uint16_t>& v, uint16_t id) { return std::find(v.begin(), v.end(), id) != v.end(); }
+
+// TransferManager_ExecuteDeal_B (0x140F14770) on one buy-out deal: the TeamContract and the PlayerContract of its player give one move
+// record kind 3 (ml::execute_buyout); a user-club kind-3 move posts 0x10C0017 (reported). No finance (PostDeal_A committed it).
+void execute_deal_b(World& w, const std::vector<uint16_t>& ids, DealsReport* r, std::vector<std::string>& issues) {
+  const Contract* tc = nullptr;
+  for (uint16_t id : ids)
+    if (const Contract* c = find_contract(w.deals.station, id); c && c->kind == kContractTeam) tc = c;
+  const Contract* pc = nullptr;
+  for (uint16_t id : ids)
+    if (const Contract* c = find_contract(w.deals.station, id); c && tc && c->kind == kContractPlayer && uint32_t(c->subject) == tc->player) pc = c;
+  if (!tc || !pc || tc->player >= w.players.size()) { issues.push_back("ExecuteDeal_B: no TeamContract with its player's PlayerContract left; nothing moved"); return; }
+  if (!tc->members.empty()) { issues.push_back("ExecuteDeal_B: exchange players (kind-0 records) are not covered; nothing moved"); return; }
+  execute_buyout(w, BuyoutMove{tc->player, pc->end, pc->wage, pc->offer_value});
+  if (tc->buyer == w.manager_club || tc->subject == w.manager_club) {
+    if (r) r->station_messages.push_back({kMsgUserBuyout, tc->player});
+    issues.push_back("buy-out move (0x10C0017, TransferManager_PostMessage17): its listeners are not ported");
+  }
+}
+
+// UserClub_ExerciseBuyOutOption (0x140EFDCA0), dispatcher case 0x12. See user_commands.h.
+CommandReport run_exercise(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
+  CommandReport rep;
+  auto refuse = [&](CommandResult res, const char* why) { rep.result = res; rep.issues.push_back(why); return rep; };
+  UserDeals& d = w.deals;
+  const uint32_t today = w.date;
+  Contract* lt = find_mut(d.station, cmd.contract_a);
+  // The game's checks, each returning without change.
+  if (!lt) return refuse(CommandResult::Invalid, "exercise: no registered contract with that id");
+  if (lt->kind != kContractTeam || w.manager_club == 0xFFFFFFFFu || lt->buyer != w.manager_club || is_invalid_date(lt->loan_date))
+    return refuse(CommandResult::Invalid, "exercise: not a loan TeamContract with the user club as buyer");
+  const Team* u = detail::manager_team(w);
+  if (!u || std::find(u->roster.begin(), u->roster.end(), lt->player) == u->roster.end())
+    return refuse(CommandResult::Invalid, "exercise: the player is not in the user team's slot list");
+  if (!lt->buyout) return refuse(CommandResult::Invalid, "exercise: the loan holds no BuyOutOption");
+  // The port's fail-closed states (see user_commands.h).
+  const uint16_t held = lt->buyout->held;
+  if (const Contract* h = find_contract(d.station, held); !h || h->kind != kContractPlayer || uint32_t(h->subject) != lt->player)
+    return refuse(CommandResult::Unsupported, "exercise: the BuyOutOption's PlayerContract is not registered");
+  if (lt->status != 5)
+    return refuse(CommandResult::Unsupported, "exercise: the loan contract is not in force yet (the squad entry the game registers after the move is not ported)");
+  for (const auto& list : d.lists)
+    for (const TrackerSlot& slot : list)
+      for (const Negotiation& n : slot.negotiations) {
+        for (const Round& rd : n.rounds)
+          if (rd.contract == lt->id) return refuse(CommandResult::Unsupported, "exercise: the loan's tracker slot is still open (the next tracker step clears it)");
+        if (const Contract* c = negotiation_identity(d.station, n); c && c->kind == kContractTeam && c->subject == lt->subject)
+          return refuse(CommandResult::Unsupported, "exercise: another TeamContract negotiation with the same seller (AddNegotiation would take the answer there)");
+      }
+  if (!rng) return refuse(CommandResult::Unsupported, "exercise: the seller's synchronous answer needs the day's generator (none is drawn when the guard applies)");
+  if (!answer_round_deadline(w, today)) return refuse(CommandResult::Unsupported, "exercise: the answer's round date needs events 5 and 8 (not held)");
+
+  rep.result = CommandResult::Done;
+  lt->buyout->byte_10 = 1;  // BuyOutOption_SetExercised (0x140F79190), called before the flag test (probe 102)
+  const Contract anchor = *lt;  // the exercise negotiation's +24 contract (a copy: registering moves the station's storage)
+  Contract n;
+  n.kind = kContractTeam;
+  n.buyer = lt->buyer;
+  n.subject = lt->subject;
+  n.player = lt->player;
+  n.fee = n.fee_first = lt->buyout->value;
+  const uint16_t nid = register_contract(d.station, n, 1);
+  if (nid == kNoContract) { rep.issues.push_back("exercise: the station's u16 ids are exhausted (the flag stays set)"); return rep; }
+  rep.contracts.push_back(nid);
+  const Negotiation a{{Round{nid, 1, today, today}}};
+  d.lists[0].push_back(TrackerSlot{{a, Negotiation{{Round{held, 1, today, today}}}}});  // sub_140F0F790 on list 0
+  if (r) r->station_messages.push_back({kMsgOfferRound, nid});  // 0x10C0005 with the new TeamContract's negotiation only
+  deliver_negotiation(w, t, a, today, rng, r, &rep.issues, &anchor);
+  if (const Contract* c = find_contract(d.station, nid); !c || c->status != 3) {
+    rep.issues.push_back("exercise: the seller's agent did not accept; nothing else changes (the flag, the contract and the slot stay)");
+    return rep;
+  }
+  // SdComponent_PostDeal_A (0x140EF6FE0, a3 invalid): the PostDeal_B date; each negotiation's last-round contract: status 4, the date,
+  // UserFinance_CommitAnswer (TeamContract: last fee, budget, ledger kind 1; PlayerContract: the loaned player's wage reserved).
+  scout::DayCalendar cal(w, false, rep.issues);
+  const uint32_t D = activation_date(w, today, cal, rep.issues);
+  rep.activation = D;
+  std::vector<uint16_t> deal;
+  for (const Negotiation& ng : d.lists[0].back().negotiations) {
+    if (ng.rounds.empty()) continue;
+    if (Contract* c = find_mut(d.station, ng.rounds.back().contract)) {
+      c->status = 4;
+      c->status_date = D;
+      commit_answer(w, *c);
+      deal.push_back(c->id);
+    }
+  }
+  if (r) r->station_messages.push_back({kMsgDealList1, deal.empty() ? kNoContract : deal.front()});
+  // ContractStation_PostDeal_A keeps the status-4 contracts (all of `deal`); TransferManager_ExecuteDealList mode 1.
+  bool due = false;
+  for (uint16_t id : deal)
+    if (const Contract* c = find_contract(d.station, id); c && !date_before(today, c->status_date)) due = true;
+  if (due) {
+    execute_deal_b(w, deal, r, rep.issues);
+    rep.executed = true;
+  } else if (!deal.empty()) {
+    d.queued_b.push_back(deal);
+  }
+  return rep;
+}
+
 }  // namespace
 
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   CommandReport rep;
   if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB || cmd.id == kCmdOfferLoan || cmd.id == kCmdOfferShortLoan) {
-    const OfferReport o = run_user_offer(w, t, OfferCommand{cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller}, r, rng);
+    const OfferReport o = run_user_offer(
+        w, t, OfferCommand{cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller, cmd.buyout, cmd.buyout_value, cmd.buyout_wage}, r, rng);
     rep.result = o.result == OfferReport::Result::Done ? CommandResult::Done
                : o.result == OfferReport::Result::Unsupported ? CommandResult::Unsupported : CommandResult::Invalid;
     rep.issues = o.issues;
     rep.contracts = o.contracts;
     return rep;
   }
+  if (cmd.id == kCmdExerciseBuyOut) return run_exercise(w, t, cmd, r, rng);
   if (cmd.id != kCmdAcceptPurchase) {
     rep.result = CommandResult::Unsupported;
     rep.issues.push_back("command " + std::to_string(cmd.id) + ": not ported");
@@ -162,36 +289,52 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   }
   UserDeals& d = w.deals;
   const uint32_t today = w.date;
-  // Validation and the unsupported deals, before any change.
+  // Validation and the unsupported deals, before any change. contract_b = kNoContract: UI_ConfirmUserPurchase's form for a loan (the
+  // PlayerContract is not answered when the TeamContract has a loan date; 0x140CC30D0).
   const Round* ra = round_of(d, 0, cmd.contract_a);
-  const Round* rb = round_of(d, 0, cmd.contract_b);
+  const Round* rb = cmd.contract_b == kNoContract ? nullptr : round_of(d, 0, cmd.contract_b);
   const Contract* a = ra ? find_contract(d.station, ra->contract) : nullptr;
   const Contract* b = rb ? find_contract(d.station, rb->contract) : nullptr;
-  if (!a || !b || !ra || !rb || cmd.slot >= d.lists[0].size() || a->kind == b->kind || a->kind > kContractTeam || b->kind > kContractTeam) {
-    rep.issues.push_back("accept purchase: unknown contract ids or slot, or not one PlayerContract and one TeamContract");
+  const bool loan_form = cmd.contract_b == kNoContract;
+  if (!a || cmd.slot >= d.lists[0].size() || a->kind > kContractTeam ||
+      (loan_form ? a->kind != kContractTeam || is_invalid_date(a->loan_date)
+                 : !b || a->kind == b->kind || b->kind > kContractTeam)) {
+    rep.issues.push_back("accept purchase: unknown contract ids or slot, or not one PlayerContract and one TeamContract (or one loan TeamContract)");
     return rep;
   }
-  const Contract& pc = a->kind == kContractPlayer ? *a : *b;
+  const Contract* pcp = loan_form ? nullptr : a->kind == kContractPlayer ? a : b;
   const Contract& tc = a->kind == kContractTeam ? *a : *b;
-  if (pc.subject >= w.players.size() || tc.player != uint32_t(pc.subject)) {
+  if (tc.player >= w.players.size() || (pcp && tc.player != uint32_t(pcp->subject))) {
     rep.issues.push_back("accept purchase: the two contracts are not about the same player");
     return rep;
   }
   auto unsupported = [&](const char* why) { rep.result = CommandResult::Unsupported; rep.issues.push_back(why); return rep; };
-  if (!is_invalid_date(tc.loan_date)) return unsupported("accept purchase: a loan (TransferManager_ApplyLoanTerms for the user club not read)");
   if (!tc.members.empty()) return unsupported("accept purchase: exchange players (their move order and wage source not read)");
   if (tc.buyer != w.manager_club) return unsupported("accept purchase: the user club is not the buyer (the seller branch is path U / bids)");
-  // PostDeal_B's v105 test (sub_140F592C0 / sub_140F4C130): another registered loan TeamContract for the same player, buyer and seller
-  // sends the deal to ExecuteDeal_B (0x10C0009), not read. Its status filter is not read: any status counts here.
-  for (const Contract& c : d.station.contracts)
-    if (c.id != tc.id && c.kind == kContractTeam && !is_invalid_date(c.loan_date) && c.player == tc.player && c.buyer == tc.buyer &&
-        c.subject == tc.subject)
-      return unsupported("accept purchase: a registered loan contract for the same clubs (0x10C0009 / ExecuteDeal_B, not read)");
+  std::vector<uint16_t> last;  // the slot's last-round contracts (PostDeal_B's status loop)
+  for (const Negotiation& n : d.lists[0][cmd.slot].negotiations)
+    if (!n.rounds.empty() && find_contract(d.station, n.rounds.back().contract)) last.push_back(n.rounds.back().contract);
+  const std::vector<uint16_t> held = held_by_loans(d.station, last);
+  if (!is_invalid_date(tc.loan_date)) {
+    // Mode0 with a PlayerContract and a loan TeamContract (a PlayerContract that no BuyOutOption holds) is not read.
+    for (uint16_t id : last)
+      if (const Contract* c = find_contract(d.station, id); c && c->kind == kContractPlayer && !contains(held, id))
+        return unsupported("accept purchase: a loan deal with a PlayerContract no BuyOutOption holds (Mode0's loan record with a contract, not read)");
+  } else {
+    // PostDeal_B's v105 test (sub_140F592C0 / sub_140F4C130), for a TeamContract without a loan date: another registered loan TeamContract
+    // for the same player, buyer and seller sends the deal to ExecuteDeal_B (0x10C0009), not read. Its status filter is not read: any
+    // status counts here.
+    for (const Contract& c : d.station.contracts)
+      if (c.id != tc.id && c.kind == kContractTeam && !is_invalid_date(c.loan_date) && c.player == tc.player && c.buyer == tc.buyer &&
+          c.subject == tc.subject)
+        return unsupported("accept purchase: a registered loan contract for the same clubs (0x10C0009 / ExecuteDeal_B, not read)");
+  }
 
   scout::DayCalendar cal(w, false, rep.issues);
   rep.result = CommandResult::Done;
   // 1-2. UserClub_AnswerNegotiation for contract_a's negotiation, then contract_b's (list 0, no new round), each on its last round's contract.
   for (const Round* round : {ra, rb}) {
+    if (!round) continue;  // the loan form: one answer
     Contract* c = find_mut(d.station, round->contract);
     if (own_proposal(w, *round, *c)) continue;  // the gate skips the answer only; the dispatcher still runs PostDeal_B
     if (c->status != 4) c->status = 3;
@@ -201,20 +344,21 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   // 3. SdComponent_PostDeal_B (list 0, the slot, date invalid).
   const uint32_t D = activation_date(w, today, cal, rep.issues);
   rep.activation = D;
-  rep.issues.push_back("PostDeal_B: the sub_140F21630(.., 6) set (contracts given an invalid date) is not read; treated as empty");
+  // Every last-round contract of the slot: status 4 with D; a contract held by a loan's BuyOutOption gets Date_Invalid instead (v137),
+  // and ContractStation_PostDeal_C leaves it out of the deal it posts (it stays registered: status 4).
   std::vector<uint16_t> deal;
   TrackerSlot& slot = d.lists[0][cmd.slot];
   for (const Negotiation& n : slot.negotiations) {
     if (n.rounds.empty()) continue;
     if (Contract* c = find_mut(d.station, n.rounds.back().contract)) {
       c->status = 4;
-      c->status_date = D;
-      deal.push_back(c->id);
+      c->status_date = contains(held, c->id) ? kDateInvalid : D;
+      if (!contains(held, c->id)) deal.push_back(c->id);
     }
   }
   // Other negotiations on the same player: their last-round contract status 2, 0x10C000E each. guess: "same subject" is the player of the
   // negotiation's identity contract, over the three lists (v143's collection is not read in full).
-  const uint32_t player = uint32_t(pc.subject);
+  const uint32_t player = tc.player;
   for (size_t l = 0; l < d.lists.size(); ++l)
     for (size_t s = 0; s < d.lists[l].size(); ++s) {
       if (l == 0 && s == cmd.slot) continue;
@@ -246,19 +390,22 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
 void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues,
                         pes::competition::Xorshift128* rng) {
   std::vector<std::string> local;
-  auto& q = w.deals.queued;
-  for (size_t i = 0; i < q.size();) {
-    bool live = false, due = false;
-    for (uint16_t id : q[i])
-      if (const Contract* c = find_contract(w.deals.station, id)) {
-        live = true;
-        if (!date_before(today, c->status_date)) due = true;
-      }
-    if (!live) { q.erase(q.begin() + std::ptrdiff_t(i)); continue; }  // dead entries are dropped
-    if (!due) { ++i; continue; }
-    const std::vector<uint16_t> deal = q[i];
-    q.erase(q.begin() + std::ptrdiff_t(i));
-    execute_deal(w, t, deal, r, local, rng);
+  for (const bool mode1 : {false, true}) {  // the mode-0 list, then the mode-1 list (0x140F17160)
+    auto& q = mode1 ? w.deals.queued_b : w.deals.queued;
+    for (size_t i = 0; i < q.size();) {
+      bool live = false, due = false;
+      for (uint16_t id : q[i])
+        if (const Contract* c = find_contract(w.deals.station, id)) {
+          live = true;
+          if (!date_before(today, c->status_date)) due = true;
+        }
+      if (!live) { q.erase(q.begin() + std::ptrdiff_t(i)); continue; }  // dead entries are dropped
+      if (!due) { ++i; continue; }
+      const std::vector<uint16_t> deal = q[i];
+      q.erase(q.begin() + std::ptrdiff_t(i));
+      if (mode1) execute_deal_b(w, deal, r, local);
+      else execute_deal(w, t, deal, r, local, rng);
+    }
   }
   if (issues) for (auto& s : local) if (std::find(issues->begin(), issues->end(), s) == issues->end()) issues->push_back(s);
 }

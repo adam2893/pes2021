@@ -219,10 +219,16 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
       if (hooks.on_draw) hooks.on_draw(c.index, type);
       if (int(below(10000)) >= int(row.p * 10000.0f)) continue;
       const int param = row.lo + int(below(uint32_t(row.hi - row.lo)));
-      if (!st || !hooks.valid_hit || hooks.valid_hit(c.index, type)) {
+      PendingEvent rec;
+      rec.player = c.index;
+      rec.type = type;
+      rec.param = param;
+      rec.date = day.today;
+      const bool keep = st && hooks.pick ? hooks.pick(rec) : !st || !hooks.valid_hit || hooks.valid_hit(c.index, type);
+      if (keep) {
         out.push_back({c.index, type, param});
         if (st) {
-          st->pending.push_back({c.index, type, param, day.today, false});
+          st->pending.push_back(rec);
           mature(st->pending.back());  // the record is found again right after the roll: 0 days old, no draw
         }
       }

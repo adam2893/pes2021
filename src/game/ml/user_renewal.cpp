@@ -82,6 +82,8 @@ int player_class_term(const World& w, const MlTables& t, uint32_t idx) {
 
 }  // namespace
 
+int renewal_player_class_term(const World& w, const MlTables& t, uint32_t idx) { return player_class_term(w, t, idx); }
+
 int renewal_term(int age, int nibble) {
   if (nibble == 3) return 2;
   if (age <= 23) return 3;

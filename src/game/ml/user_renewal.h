@@ -48,6 +48,9 @@ struct RenewalOffer {
   std::array<bool, 4> hit{};         // by option kind
 };
 
+// sub_14156FC10 (probable): the player's class, club and position terms clamped to 0..9, 0 for a state-6 record. The renewal score's term; the
+// player-event club pick (ml/player_event_pick.h) compares it with the club plan's tier.
+int renewal_player_class_term(const World& w, const MlTables& t, uint32_t idx);
 // 0x140EE7740(player, 2) with 0x140EE77D0: the preferred contract term in years.
 int renewal_term(int age, int state_nibble);
 // p = max(0, 5 x (18 - rA - rB)): the option's chance (percent) from the player's two ranks in the squad.

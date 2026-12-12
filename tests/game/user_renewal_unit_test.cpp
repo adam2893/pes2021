@@ -387,7 +387,7 @@ int main() {
     old[8] = uint8_t(kWorldSaveVersion - 1);
     bool refused = false;
     try { load_world(old); } catch (const std::runtime_error&) { refused = true; }
-    CHECK(refused && kWorldSaveVersion == 25);  // v25: the tracker's held-contract references (A7 I2a-0, session 122)
+    CHECK(refused && kWorldSaveVersion == 26);  // v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
   }
 
   std::printf(fails ? "user_renewal_unit_test: FAILED (%d)\n" : "user_renewal_unit_test: ok\n", fails);

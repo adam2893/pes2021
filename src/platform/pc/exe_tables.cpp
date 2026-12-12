@@ -150,6 +150,11 @@ pes::ml::PlayerEventTables read_player_event_tables(const std::string& exe) {
     t.rows[i].hi = uint8_t(r[0x1D]);
     t.rows[i].allow_state3 = r[0x1F] != 0;
     t.rows[i].clubs = uint8_t(r[0xC]);
+    const uint32_t fbits = pe_u32(r, 0x10), gbits = pe_u32(r, 0x14);
+    std::memcpy(&t.rows[i].value_factor, &fbits, 4);
+    std::memcpy(&t.rows[i].gate, &gbits, 4);
+    t.rows[i].mask_width = int(int32_t(pe_u32(r, 0x18)));
+    t.rows[i].fee_arg = r[0x1E] != 0;
   }
   for (size_t r = 0; r < 13; ++r) {
     std::array<int, 26> c{};

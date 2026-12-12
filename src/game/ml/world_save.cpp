@@ -24,7 +24,7 @@ static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise
 static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(PendingEvent) == 24, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World) == 11000, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
@@ -148,7 +148,7 @@ template <class A> void f(A& a, pes::team::DevSamplePlayer& d) {
 }
 template <class A> void f(A& a, ManagerLineupSlot& s) { fields(a, s.ref, s.rating); }
 template <class A> void f(A& a, ManagerMatch& m) { f(a, m.lineup); }
-template <class A> void f(A& a, PendingEvent& e) { fields(a, e.player, e.type, e.param, e.date, e.matured, e.club0); }
+template <class A> void f(A& a, PendingEvent& e) { fields(a, e.player, e.type, e.param, e.date, e.matured, e.clubs, e.value); }
 template <class A> void f(A& a, PlayerEventState& s) { f(a, s.pending); }
 template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, r.w30c, r.w308, r.w76, r.kind, r.type, r.below, r.w230, r.w2f8); }
 template <class A> void f(A& a, pes::competition::VenuePair& p) { fields(a, p.stadium, p.kind, p.weight); }

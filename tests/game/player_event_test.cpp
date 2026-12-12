@@ -274,7 +274,7 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
         for (const auto& o : st.list)
           if (o.player == n.player && o.type == n.type && o.date == n.date && !o.matured && n.matured) {
             ++msg_flips;
-            msg_ok += has_interest_message(slurp(dir + "edit46_" + std::to_string(s + 2) + ".bin"), n.player, n.club0, steps[s + 1].date);
+            msg_ok += has_interest_message(slurp(dir + "edit46_" + std::to_string(s + 2) + ".bin"), n.player, n.club0(), steps[s + 1].date);
           }
   }
   std::printf("probe 46: %d of %d matured flips have the type 0x2e message in the next dump\n", msg_ok, msg_flips);
@@ -355,7 +355,7 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
       for (const auto& o : st.list)
         if (const PendingEvent* n = in_next(o); n && !o.matured && n->matured) {
           ++msg_flips;
-          msg_ok += has_interest_message(slurp(dir + "edit47_" + std::to_string(steps[s + 1].day - 169) + ".bin"), n->player, n->club0, steps[s + 1].date);
+          msg_ok += has_interest_message(slurp(dir + "edit47_" + std::to_string(steps[s + 1].day - 169) + ".bin"), n->player, n->club0(), steps[s + 1].date);
         }
   }
   std::printf("probe 47: %d of %d matured flips (in the dump range) have the type 0x2e message in their step's dump\n", msg_ok, msg_flips);
@@ -364,7 +364,7 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
   // PlayerEvent_PickClubs (read, not ported) writes at most row.clubs clubs (FUN_140F66D30): types 10 and 16 hold 4 or 5 (never more), the others 1.
   int club_recs = 0, club_ok = 0;
   for (const auto& st : steps)
-    for (const auto& e : st.list) { ++club_recs; club_ok += e.club0 != 0xFFFFFFFFu && (e.type == 15 || pe.rows[size_t(e.type)].clubs == ((e.type == 10 || e.type == 16) ? 5 : 1)); }  // type 15 wants 5 and holds 1 (too few candidates)
+    for (const auto& e : st.list) { ++club_recs; club_ok += e.club0() != 0xFFFFFFFFu && (e.type == 15 || pe.rows[size_t(e.type)].clubs == ((e.type == 10 || e.type == 16) ? 5 : 1)); }  // type 15 wants 5 and holds 1 (too few candidates)
   std::printf("probe 47: row clubs by type:");
   for (int ty : {10, 13, 15, 16, 18, 19}) std::printf(" %d:%d", ty, pe.rows[size_t(ty)].clubs);
   std::printf("\n");

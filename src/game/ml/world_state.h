@@ -336,7 +336,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   if (!W.player_events.pending.empty()) {
     Writer& w = comp("player_events");
     w.i(int64_t(W.player_events.pending.size()));
-    for (const auto& e : W.player_events.pending) { w.i(e.player); w.i(e.type); w.i(e.param); w.i(e.date); w.i(e.matured); w.i(e.club0); }
+    for (const auto& e : W.player_events.pending) { w.i(e.player); w.i(e.type); w.i(e.param); w.i(e.date); w.i(e.matured); for (uint32_t k : e.clubs) w.i(k); w.i(e.value); }
   }
   // A7 path E: the finance display fields and the ledger. Present only once any is set (no gate run makes a user deal, and they are not
   // loaded from the dump yet), so the existing components and the "all" hash of a run without user deals are unchanged.

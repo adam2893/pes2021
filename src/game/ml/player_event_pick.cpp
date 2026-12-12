@@ -1,0 +1,274 @@
+#include "ml/player_event_pick.h"
+
+#include <algorithm>
+
+#include "competition/club_ranking.h"
+#include "ml/career_values.h"
+#include "ml/regulation_queries.h"
+#include "ml/user_offer.h"
+#include "ml/user_renewal.h"
+#include "scout/club_plan.h"
+
+namespace pes::ml {
+namespace {
+
+constexpr uint32_t kNone = 0xFFFFFFFFu;  // Team_InvalidHandle as the World holds it
+constexpr int32_t kFeeCap = 99999900;    // Transfer_OfferFee's ceiling (0x5F5E09C)
+
+bool same_team(uint32_t a, uint32_t b) { return a == b; }                // index and id: the whole handle
+bool same_id(uint32_t a, uint32_t b) { return ((a ^ b) & 0xFFFFC000u) == 0; }  // the handle's id bits only
+
+void add_issue(std::vector<std::string>& issues, const std::string& s) {
+  if (std::find(issues.begin(), issues.end(), s) == issues.end()) issues.push_back(s);
+}
+
+PlanFacts plan_facts_of(PickContext& c, uint32_t team, uint32_t player) {
+  if (c.plan_facts) return c.plan_facts(team, player);
+  const Team* tm = c.w.team_of(team);
+  if (!tm) return {};
+  const scout::ClubPlan plan = scout::build_club_plan(c.w, c.t, size_t(tm - c.w.teams.data()));
+  return {plan.tier, scout::plan_flags_of(c.w, c.t, plan, player)};
+}
+
+// UserClubTracker_SlotTeamContract(slot, mode) (sub_140EE2A50 -> 0x140EE3CE0, 408 lines, unread). shortcut: mode 1 (list 0) is the first
+// negotiation whose identity is a TeamContract, as ml/user_answer.cpp reads it; mode 4 (list 1) is read the same way, which holds because
+// list 1 only ever receives TeamContracts (add_negotiation). Upgrade when 0x140EE3CE0 is read.
+const Contract* slot_team_contract(const ContractStation& s, const TrackerSlot& slot) {
+  for (const Negotiation& n : slot.negotiations)
+    if (const Contract* tc = negotiation_identity(s, n); tc && tc->kind == kContractTeam) return tc;
+  return nullptr;
+}
+
+// Transfer_OfferFee 0x140EEC060 (ref, buyer, seller, loan, check), as scout/club_pass.cpp Pass::fee reads it (that copy is private to the
+// CPU club pass, which always checks): 0 for an invalid player, buyer or seller, or when `check` and the fee is waived; else
+// trunc(g * (value * league factor)) with g from the seller's plan flags, the ranking bytes and the contract end, x 0.3 for a loan, clamped
+// to the buyer's +0x598 within 1.1 of it, capped at 99,999,900.
+int32_t transfer_offer_fee(PickContext& c, uint32_t player, uint32_t buyer, uint32_t seller, bool loan, bool check) {
+  const World& w = c.w;
+  if (player >= w.players.size() || buyer == kNone || seller == kNone) return 0;
+  if (check && scout::transfer_fee_waived(w, c.cal, player, c.today, c.issues)) return 0;
+  const float league = league_fee_factor(w, buyer);
+  const uint32_t fl = plan_facts_of(c, seller, player).flags & 0xFF;  // FUN_140EE1AC0 then FUN_140EEE020
+  float g = 0.0f;
+  if (fl & 0x02) g = 0.5f;
+  if (fl & 0x04) g = g + 0.2f;
+  if (fl & 0x08) g = g + -0.1f;
+  if (fl & 0x10) g = g + -0.2f;
+  if (fl & 0x20) g = g + 0.2f;
+  if (fl & 0x40) g = g + -0.1f;
+  if (fl & 0x80) g = g + -0.2f;
+  g = float(scout::ranking_byte(w, buyer) - scout::ranking_byte(w, seller)) / 10.0f + 1.0f + g;
+  if (days_between(contract_date(w.players[player]), c.today) < 0x16D) g = g + -0.2f;
+  g = 0.65f < g ? g : 0.65f;
+  float v = float(record_value(w, c.t.rating, player));  // Finance_Player_Value(ref, 0)
+  v = v * league;
+  int32_t f = int32_t(g * v);
+  if (loan) f = int32_t(float(f) * 0.3f);
+  if (const Team* bt = w.team_of(buyer); bt && bt->search.w598 > 0 && f >= bt->search.w598 && f < int32_t(double(bt->search.w598) * 1.1))
+    f = bt->search.w598;
+  return std::min(f, kFeeCap);
+}
+
+// sub_1415394A0: 1.3f when the player's development phase is 1..22 and ConditionBoost_PhaseTraits' first five entries of that row hold
+// trait 13, else 1.0f. nullopt when the trait table is not loaded.
+std::optional<float> trait_factor(PickContext& c, uint32_t player) {
+  if (!c.t.boost.complete()) { add_issue(c.issues, "player event valuation: the phase-trait table is not loaded"); return std::nullopt; }
+  const int phase = c.w.dev[player].phase;
+  if (phase <= 0 || phase >= 23) return 1.0f;
+  const auto& tr = c.t.boost.traits[size_t(phase)];
+  return std::find(tr.begin(), tr.end(), 13) != tr.end() ? 1.3f : 1.0f;  // value 16 (none) never equals 13
+}
+
+// sub_140F65E70: the valuation's draw gate. Short-circuit order as the decompile: row float +0x14 first (no further work below 0.0001).
+std::optional<bool> draw_gate(PickContext& c, const PickRecord& r) {
+  const World& w = c.w;
+  if (r.player >= w.players.size()) return false;
+  const auto& row = c.t.pe.rows[size_t(r.type)];
+  if (!(row.gate >= 0.0001f)) return false;
+  const uint32_t mgr = w.manager_club;
+  const int32_t fee = transfer_offer_fee(c, r.player, r.club0(), mgr, row.fee_arg, true);
+  const int32_t v8 = int32_t(float(fee) * row.value_factor);
+  const std::optional<int32_t> cap = offer_fee_cap(w, c.t, r.player, mgr);
+  if (!cap) { add_issue(c.issues, "player event valuation: the fee cap is not decidable (the user entries are unknown)"); return std::nullopt; }
+  if (*cap == 0 || v8 < *cap) return false;
+  const int rank0 = scout::ranking_byte(w, r.club0());
+  if (!(rank0 == 9 || scout::ranking_byte(w, mgr) < rank0)) return false;
+  return w.renewal_setting > 2;  // EditData byte +0x1789486
+}
+
+}  // namespace
+
+void reset_manager_lists(PickManagerLists& l) { l = PickManagerLists{}; }
+
+void append_excluded(PickManagerLists& l, const PickRecord& r) {
+  for (const uint32_t h : r.clubs)
+    if (h != kNone) l.excluded.push_back(h);
+}
+
+// sub_140F632E0.
+const std::vector<uint32_t>& manager_all_clubs(PickContext& c) {
+  PickManagerLists& l = c.lists;
+  if (!l.all.empty()) return l.all;
+  const World& w = c.w;
+  const Team* mt = w.team_of(w.manager_club);
+  l.all_built = true;
+  if (!mt) return l.all;
+  for (const Team& tm : w.teams) {
+    const uint32_t h = tm.handle;
+    if (h == kNone || tm.roster.empty() || tm.roster.size() > 30 || tm.non_club || same_team(h, w.manager_club)) continue;
+    if ((h >> 14) == 0x136B || (h >> 14) == 0x1409) continue;
+    const bool related = std::any_of(tm.search.related.begin(), tm.search.related.end(), [&](uint32_t r) { return (r >> 14) == (w.manager_club >> 14); });
+    if (related || same_team(h, mt->parent)) continue;  // parent: Team_GetParentClub; the reserve link never matches (see the header)
+    l.all.push_back(h);
+  }
+  return l.all;
+}
+
+// sub_140F62C00.
+const std::vector<uint32_t>& manager_excluded_clubs(PickContext& c) {
+  PickManagerLists& l = c.lists;
+  if (!l.excluded.empty()) return l.excluded;
+  const ContractStation& st = c.w.deals.station;
+  l.excluded_built = true;
+  for (const TrackerSlot& s : c.w.deals.lists[0])
+    if (const Contract* tc = slot_team_contract(st, s)) l.excluded.push_back(uint32_t(tc->subject));  // Offer_Seller
+  for (const TrackerSlot& s : c.w.deals.lists[1])
+    if (const Contract* tc = slot_team_contract(st, s)) l.excluded.push_back(tc->buyer);  // Offer_Buyer
+  for (const auto& rec : c.pending) l.excluded.insert(l.excluded.end(), rec.begin(), rec.end());  // invalid handles included
+  return l.excluded;
+}
+
+std::optional<int32_t> event_valuation(PickContext& c, const PickRecord& r) {
+  const World& w = c.w;
+  if (r.player >= w.players.size()) return 0;
+  if (r.type < 0 || size_t(r.type) >= c.t.pe.rows.size()) { add_issue(c.issues, "player event valuation: type outside the table"); return std::nullopt; }
+  const auto& row = c.t.pe.rows[size_t(r.type)];
+  const uint32_t mgr = w.manager_club;
+  // The user tracker slot of the player: state +8 != 0 and (event 8 passed this season or event 5 not) -> 0.
+  if (const auto st = w.deals.entry_state.find(r.player); st != w.deals.entry_state.end() && st->second != 0)
+    if (c.cal.passed(kEventWinterWindowEnd, c.today) || !c.cal.passed(kEventSummerWindowEnd, c.today)) return 0;
+  const int32_t base = r.club0() != kNone ? transfer_offer_fee(c, r.player, r.club0(), mgr, row.fee_arg, false)
+                                          : record_value(w, c.t.rating, r.player);  // Finance_Player_Value(ref, 0)
+  const int32_t v14 = int32_t(float(base) * row.value_factor);
+  const std::optional<int32_t> cap = offer_fee_cap(w, c.t, r.player, mgr);  // sub_140EEBDC0
+  if (!cap) { add_issue(c.issues, "player event valuation: the fee cap is not decidable (the user entries are unknown)"); return std::nullopt; }
+  // Owner table entry 71 (+12 == 1 and +28 == the player: the value is lowered to the cap and returned): not ported, read as not set.
+  add_issue(c.issues, "player event valuation: EditData owner table entry 71 not modelled (read as not set)");
+  const std::optional<bool> gate = draw_gate(c, r);
+  if (!gate) return std::nullopt;
+  if (*gate && int(c.rng.below(10000)) < int(row.gate * 10000.0f)) return std::min(r.value, *cap);
+  const std::optional<float> f = trait_factor(c, r.player);
+  if (!f) return std::nullopt;
+  int32_t v = int32_t(float(v14) * *f);
+  if (*cap > 0 && *cap <= v) v = int32_t(float(*cap) * 0.9f);
+  return v;
+}
+
+std::optional<std::vector<uint32_t>> pick_candidates(PickContext& c, const PickRecord& r) {
+  const World& w = c.w;
+  if (r.player >= w.players.size() || r.type < 0 || size_t(r.type) >= c.t.pe.rows.size() || w.team_of(w.manager_club) == nullptr) {
+    add_issue(c.issues, "player event club pick: no valid player, type or user club");
+    return std::nullopt;
+  }
+  const auto& row = c.t.pe.rows[size_t(r.type)];
+  const int u = scout::ranking_byte(w, w.manager_club);
+  const int pt = renewal_player_class_term(w, c.t, r.player);  // sub_14156FC10
+  const std::vector<uint32_t> excluded = manager_excluded_clubs(c);
+  uint32_t mask = 0;
+  for (int k = 0; k <= row.mask_width && k < 32; ++k) mask |= 1u << k;
+  const bool window_end = day_has_event(w, c.today, kEventSummerWindowEnd) || day_has_event(w, c.today, kEventWinterWindowEnd);  // sub_141571A90
+  const int tol = window_end || r.type == 10 || r.type == 13 || r.type == 18 ? 2 : 1;  // 0x42400: types 10, 13, 18
+  const std::optional<int32_t> value = event_valuation(c, r);  // club0 is still invalid here; may draw
+  if (!value) return std::nullopt;
+  std::vector<uint32_t> out;
+  for (const uint32_t h : manager_all_clubs(c)) {
+    if (std::find(excluded.begin(), excluded.end(), h) != excluded.end()) continue;
+    const PlanFacts pf = plan_facts_of(c, h, r.player);
+    if ((pf.flags & mask) == 0) continue;
+    if (std::abs(pf.tier - pt) > tol) continue;
+    if (row.gate > 0.0f) {
+      if (u == 9 ? pf.tier < 9 : !(pf.tier > u)) continue;
+    }
+    const Team* tm = w.team_of(h);
+    const int32_t w648 = tm ? tm->search.w648 : 0;
+    if (w648 <= 0 || w648 >= *value) out.push_back(h);
+  }
+  return out;
+}
+
+void finish_pick(std::vector<uint32_t> p, size_t need, PickRecord& r, competition::Xorshift128& rng) {
+  competition::msvc_sort(p, [](uint32_t a, uint32_t b) { return (a & 0x3FFF) < (b & 0x3FFF); });
+  p.erase(std::unique(p.begin(), p.end()), p.end());
+  if (p.size() > need) competition::shuffle_msvc(p, rng);
+  for (size_t i = 0; i < need && i < p.size() && i < kPickRecordClubs; ++i) r.clubs[i] = p[i];
+}
+
+bool pick_clubs(PickContext& c, PickRecord& r) {
+  const World& w = c.w;
+  const std::optional<std::vector<uint32_t>> cand = pick_candidates(c, r);
+  if (!cand) return false;
+  const std::vector<uint32_t>& C = *cand;
+  if (C.empty()) return true;
+  // (game kind 10 only: two extra filters on C, not Master League)
+  const size_t need = size_t(c.t.pe.rows[size_t(r.type)].clubs);
+  const uint32_t mgr = w.manager_club;
+  const Team& mt = *w.team_of(mgr);
+  std::vector<uint32_t> P;
+  auto draw20 = [&] { return c.rng.below(100) < 20; };  // unk_1427F6778 = 100; < 0x14
+  auto done = [&] {
+    if (P.size() < need) return false;
+    finish_pick(std::move(P), need, r, c.rng);
+    return true;
+  };
+  // Pass A: the candidate's league handle slot k holds the user club's id.
+  for (size_t k = 0; k < 3; ++k) {
+    for (const uint32_t h : C) {
+      const Team* tm = w.team_of(h);
+      if (tm && same_id(mgr, tm->search.league_slot[k]) && draw20()) P.push_back(h);
+    }
+    if (done()) return true;
+  }
+  // Pass B: the user club's link slot k (+0x658) holds the candidate.
+  for (size_t k = 0; k < 3; ++k) {
+    for (const uint32_t h : C)
+      if (same_id(mt.search.link_a[k], h) && draw20()) P.push_back(h);
+    if (done()) return true;
+  }
+  // Pass C: the candidate's league value k (+0x66C) equals the competition kind of the user club's league regulation (none: 0xFFFFFFFF,
+  // as the search reads it, guess).
+  const World::RegWords* rw = reg_of(w, first_league_regulation(w, mgr));
+  const uint32_t kind = rw ? uint32_t(rw->kind) : kNone;
+  for (size_t k = 0; k < 3; ++k) {
+    for (const uint32_t h : C) {
+      const Team* tm = w.team_of(h);
+      if (tm && tm->search.league_value[k] == kind && draw20()) P.push_back(h);
+    }
+    if (done()) return true;
+  }
+  // Pass D: the candidate's squad-mix region k (+0x64C) equals the player's region (+0x144, u16).
+  const uint16_t region = uint16_t(w.players[r.player].f144);
+  for (size_t k = 0; k < 3; ++k) {
+    for (const uint32_t h : C) {
+      const Team* tm = w.team_of(h);
+      if (tm && tm->mix_region[k] == region && draw20()) P.push_back(h);
+    }
+    if (done()) return true;
+  }
+  while (P.size() < need) P.push_back(C[c.rng.below(uint32_t(C.size()))]);  // the fill, |C| > 0
+  finish_pick(std::move(P), need, r, c.rng);
+  return true;
+}
+
+std::optional<bool> event_valid(PickContext& c, const PickRecord& r, bool tracker_flag12) {
+  if (!tracker_flag12) return true;  // no slot, or byte +12 == 0 (the port holds no writer of it)
+  const World& w = c.w;
+  if (r.player >= w.players.size()) return std::nullopt;
+  const int32_t v = record_value(w, c.t.rating, r.player);
+  const std::optional<int32_t> o = event_valuation(c, r);
+  const std::optional<int32_t> cap = offer_fee_cap(w, c.t, r.player, w.manager_club);
+  if (!o || !cap) return std::nullopt;
+  if (*o == *cap || *o == 0) return true;
+  return v < *o;
+}
+
+}  // namespace pes::ml

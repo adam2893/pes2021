@@ -265,4 +265,5 @@ Open questions (user decision before code):
    Either way the queue is persistent state (save version bump).
 2. Draw counts of ComAgent_BuildContractOffer and Offer_Check on this path (both ported for the club pass; confirm the user-seller branch
    draws) - read before code.
-3. sub_140F665A0 (manager finish) - read before code.
+3. (Resolved, session 122) sub_140F665A0 deletes the per-step PlayerEvent_Manager (sub_140F62540 its destructor, 0xE0 bytes): no
+   persistent effect; the port's per-step PickManagerLists already end with the step.

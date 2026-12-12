@@ -37,7 +37,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 10864, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 10888, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -272,7 +272,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       for (const auto& c : W.deals.station.contracts) {
         w.i(c.id); w.i(c.offer_value); w.i(c.fee_first); w.i(c.resell.has_value()); w.i(c.buyout.has_value());
         if (c.resell) { w.i(c.resell->value); w.i(c.resell->byte_c); w.i(c.resell->buyer); w.i(c.resell->seller); }
-        if (c.buyout) { w.i(c.buyout->value); w.i(c.buyout->end); w.i(c.buyout->wage); w.i(c.buyout->offer_value); w.i(c.buyout->byte_10); }
+        if (c.buyout) { w.i(c.buyout->value); w.i(c.buyout->end); w.i(c.buyout->wage); w.i(c.buyout->offer_value); w.i(c.buyout->byte_10); w.i(c.buyout->held); }
       }
     }
     // A7 path U2e: the bonus options' fixed flags (payload byte +12), present only once any is set (no idle or renewal producer).
@@ -307,7 +307,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   // A7 path E: the contracts' buyer / player / fee / loan date and TransferManager's mode-0 queue, a component of their own that is present
   // only once any is set, so the renewal runs of the gates (contracts without them) keep their user_station hash.
   {
-    bool any = !W.deals.queued.empty();
+    bool any = !W.deals.queued.empty() || !W.deals.queued_b.empty();
     for (const auto& c : W.deals.station.contracts)
       any = any || c.buyer != 0xFFFFFFFFu || c.player != 0xFFFFFFFFu || c.fee != 0 || c.loan_date != pes::ml::kDateInvalid;
     if (any) {
@@ -315,6 +315,10 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       for (const auto& c : W.deals.station.contracts) { w.i(c.id); w.i(c.buyer); w.i(c.player); w.i(c.fee); w.i(c.loan_date); }
       w.i(int64_t(W.deals.queued.size()));
       for (const auto& q : W.deals.queued) w.vec_i(q);
+      if (!W.deals.queued_b.empty()) {  // A7 path L: the mode-1 queue, only once used (existing hashes unchanged)
+        w.i(int64_t(W.deals.queued_b.size()));
+        for (const auto& q : W.deals.queued_b) w.vec_i(q);
+      }
     }
   }
   // A7 path E: the finance display fields and the ledger. Present only once any is set (no gate run makes a user deal, and they are not

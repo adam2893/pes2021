@@ -72,3 +72,26 @@ save). Confidence: static readings are probable unless marked; probe 102 gives o
   beyond the registration.
 - A5 Save / resume between offer, acceptance and exercise reproduces the same state.
 - A6 Gates: build, ctest (0 skipped), both five-season audits vs C27d / c27doff all SAME (idle runs make no user loans).
+
+## 4. Implementation record (session 118)
+Reads that closed the open points (notes "Session 118", FINDINGS "session 118"): PostDeal_B's held set (status 4, Date_Invalid) and
+ContractStation_PostDeal_C leaving the held contracts out of the posted deal (1.3 confirmed); the exercise's slot (list 0, {new TC,
+held PC}), the negotiation's +24 contract read by ComAgent_AnswerGuard (answer 3, no draw), PostDeal_A in full, the pending reservation
+kept after ExecuteDeal_B (probe 102 dumps); ContractExpiry_PostMove (1.5: held PC status 7, the loan TC untouched); RunDueDeals' queue
+order (mode 0, then mode 1).
+
+Port (section 2): 1. `OfferCommand` / `UserCommand` buy-out terms; the prune of a not-enabled or value-0 option and its held PC at the
+draft; `BuyOut::held` (save v23). 2. Command 3's loan form (contract_b = kNoContract), the held set, the pure loan move in
+`execute_deal`; a loan deal holding a PlayerContract no option holds stays Unsupported. 3. Command 0x12 `run_exercise`, PostDeal_A,
+`execute_buyout` (player_moves.cpp, next to `execute_moves`) through `execute_deal_b`, the mode-1 queue `UserDeals::queued_b` run after
+the mode-0 queue. 4. Expiry: the held PC's status 7 in `return_loans_with`; the loan TC's own end is not read (it stays registered,
+reported here). 5. Save v23.
+
+Deviations and limits, all explicit: the game re-registers an activated loan contract as a squad entry (new id) and empties the slot at
+once; the port keeps the activated contract (the apply step is not ported), so the exercise is refused (Unsupported) until the loan
+contract is in force and its slot cleared, and the contract ids differ from the game's. The +24 anchor is passed only to the
+exercise's synchronous answer (not stored in Negotiation). A re-offer of a loan with an enabled buy-out is refused; an unenabled one is
+re-offered without the option (guess: the rebuilt option's enable byte is 0). The 0x10C0017 listeners and the loan TC's end are reported,
+not ported. Refused exercises (static only, no capture): the flag, the new contract (status 2) and the slot stay.
+
+Tests: `user_offer` (A1, A2, invalid terms, save), `user_loan_unit` (A3, A4 incl. refusal and the mode-1 queue, A5, expiry).

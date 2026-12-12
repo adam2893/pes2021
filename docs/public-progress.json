@@ -1,6 +1,6 @@
 {
   "reviewed_at": "2026-12-11",
-  "focus": "Loan negotiations for the user's club",
+  "focus": "Incoming offers for the user's players",
   "areas": [
     {
       "name": "Standard career creation",
@@ -17,7 +17,7 @@
     {
       "name": "Daily and seasonal simulation (S1b)",
       "status": "mixed",
-      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. Loan negotiations, incoming offers and original computer transfer search remain in progress.",
+      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. Incoming offers and the original computer transfer search remain in progress.",
       "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. Transfer negotiations and original CPU recruitment still have unfinished paths; a stable multi-season run does not prove every daily decision matches the game."
     },
     {
@@ -83,8 +83,8 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offer submission, independent club and player responses, counteroffers (including bonus terms a player may demand), the user's acceptance of a counteroffer, revised offers in later rounds and agreed permanent-transfer execution are implemented for tested paths. Loans and incoming offers are in progress.",
-      "why": "Offer creation, the optional contract terms each offer carries, club and player responses, counteroffers with their limits from earlier rounds, the user's replies and agreed permanent-transfer execution are implemented for tested paths. Loans and incoming offers remain incomplete, and the user's editing of revised terms is taken as input rather than reconstructed from the original screens. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
+      "text": "Offer submission, independent club and player responses, counteroffers (including bonus terms a player may demand), the user's acceptance of a counteroffer, revised offers in later rounds, agreed permanent transfers and loans, including an optional purchase clause the user can later exercise, are implemented for tested paths. Incoming offers are in progress.",
+      "why": "Offer creation, the optional contract terms each offer carries, club and player responses, counteroffers with their limits from earlier rounds, the user's replies, agreed permanent transfers and loans with an optional purchase clause are implemented for tested paths. Incoming offers remain incomplete, and the user's editing of revised terms is taken as input rather than reconstructed from the original screens. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
     },
     {
       "name": "Career persistence",
@@ -103,7 +103,7 @@
     {
       "group": "Current simulation work",
       "items": [
-        "Loans and incoming offers in user negotiations.",
+        "Incoming offers in user negotiations.",
         "Original computer transfer search verification and activation.",
         "Remaining career settings, objectives and lifecycle checks."
       ]
@@ -147,6 +147,11 @@
       "date": "2026-12-12",
       "title": "Optional terms in transfer offers",
       "text": "Offers now keep only the optional contract terms the user actually set, as an observed game run showed, and a player's counteroffer can add a bonus term of its own, with regression checks. Loans are the next step."
+    },
+    {
+      "date": "2026-12-12",
+      "title": "Loans with an optional purchase clause",
+      "text": "The user's loan offers can now include a purchase clause, as an observed game run showed; accepted loans move the player on loan, and exercising the clause later completes a permanent transfer, with save/resume and regression checks. Incoming offers are the next step."
     }
   ],
   "roadmap": [

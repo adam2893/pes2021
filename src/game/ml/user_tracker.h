@@ -65,15 +65,17 @@ struct Contract {
     uint32_t buyer = 0xFFFFFFFFu;
     uint32_t seller = 0xFFFFFFFFu;
   };
-  // BuyOutOption payload (sub_140F78C80 defaults): +0 value, +8 the PlayerContract handle, +0x10 byte. The held PlayerContract (buyer and
-  // player = the TeamContract's) is not registered in the station: probe 100 (two loan offers) shows one new id and one negotiation per
-  // loan, the TeamContract's. Its terms are held here.
+  // BuyOutOption payload (sub_140F78C80 defaults): +0 value, +8 the PlayerContract handle, +0x10 byte (set by the exercise, A7 path L).
+  // The held PlayerContract (buyer and player = the TeamContract's) is registered by the submit only when the option survives the prune,
+  // i.e. the user enabled it (probe 102: PC 0x20 and TC 0x21; probe 100, not enabled: one id per loan). `held` is its station id
+  // (kNoContract while it is a draft); end / wage / offer value are its terms as drafted (the station copy is the registered contract).
   struct BuyOut {
     int32_t value = 0;
     uint32_t end = kDateInvalid;  // the held PlayerContract's payload +8, +0xC, +0x10
     int32_t wage = 0;
     int32_t offer_value = 0;
     uint8_t byte_10 = 0;
+    uint16_t held = kNoContract;
   };
   std::optional<Resell> resell;
   std::optional<BuyOut> buyout;
@@ -132,6 +134,9 @@ struct UserDeals {
   // A7 path E: TransferManager's mode-0 queue (+0x108 list): each deal's contract ids, in queue order. TransferManager_RunDueDeals
   // executes a deal once any of its live contracts is dated on or before today (ml/user_commands.h).
   std::vector<std::vector<uint16_t>> queued;
+  // A7 path L: the mode-1 queue (+0x108 list +0x18): buy-out deals (0x10C0009) not yet due; TransferManager_RunDueDeals runs them after
+  // the mode-0 queue through ExecuteDeal_B.
+  std::vector<std::vector<uint16_t>> queued_b;
   std::array<OfferEntry, kOfferEntries> offers{};  // A7 path U1: the five-entry offer table (see OfferEntry)
   // A7 path U2a: the CPU agent's negotiation lists (agent +0x128 + 24 * kind, 56-byte entries): copies of the negotiations whose round waits
   // for its date, by the last round's contract kind (0 PlayerContract, 1 TeamContract, 2 / 3 unused here), in queue order.
@@ -141,7 +146,7 @@ struct UserDeals {
     return std::all_of(offers.begin(), offers.end(), [](const OfferEntry& e) { return e.empty() && e.cap == 0 && e.scouted == 0; });
   }
   bool empty() const {
-    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty() &&
+    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty() && queued_b.empty() &&
            offers_empty() && std::all_of(agent_lists.begin(), agent_lists.end(), [](const auto& l) { return l.empty(); }) &&
            !first_unsupported.set();
   }
@@ -181,6 +186,9 @@ bool unregister_contract(ContractStation& s, uint16_t id, DealsReport* r = nullp
 // `today` or invalid, else on `date` (World::deals.station.deferred).
 void on_slot_closed(ContractStation& s, const Negotiation& n, uint32_t date, uint32_t today, DealsReport* r = nullptr);
 
+// sub_140F592C0 (station, player ref, buyer, seller) as PostDeal_B and ContractExpiry_PostMove use it: the first registered TeamContract
+// with a loan date for that player, buyer and seller (probable; its status filter is not read: any status), nullptr when none.
+Contract* find_loan_contract(ContractStation& s, uint32_t player, uint32_t buyer, uint32_t seller);
 // The player of a contract (PlayerContract: subject; TeamContract: player); 0x140EE3840 reads payload +0 / +4.
 inline uint32_t contract_player(const Contract& c) { return c.kind == kContractPlayer ? uint32_t(c.subject) : c.player; }
 // A slot's subject player (0x140EE39F0): the first negotiation, in order, whose identity contract names a player. shortcut: the game first

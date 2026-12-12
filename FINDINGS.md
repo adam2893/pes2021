@@ -7079,3 +7079,38 @@ rows updated). Nothing promoted; C27d / c27doff stay the references.
 - **Cross-platform coverage:** Windows first (UI, exercise, both executions clear in the decompile). PS4: BuyOutOption constructor
   0x12F7A40 found by its name string, vtable 0x48E8F40 read, setter slot 14 (0x12F7A30) mapped; a slot-0x70 call scan (1,026 sites)
   did not find the caller; probe 102 answered it on Windows. No behavioural difference found.
+
+## 2026-12-12 session 118: path L implemented (Track B reads, Track C code; branch `a7-path-l`, not merged)
+
+- **PostDeal_B's held set (probable):** `SdComponent_PostDeal_B` 0x140EF73D0 collects, for every slot negotiation whose last-round
+  contract is a loan TeamContract, the PlayerContract held by its kind-6 option (`Contract_OptionHandle` 0x140F21630); its status loop
+  writes status 4 and the activation date to every last-round contract, Date_Invalid instead to the held ones.
+  `ContractStation_PostDeal_C` 0x140F54DF0 erases the held contracts from the deal it posts (0x10C0007), so Mode0 sees the loan
+  TeamContract alone (probe 102: a pure loan move); the held PlayerContract stays registered at status 4 and never activates.
+  `TransferManager_ExecuteDealList` 0x140F12C40 has no other filter. `ContractStation_PostDeal_A` 0x140F52E30: status-4 filter, no
+  kind-6 test.
+- **Exercise, rest (probable; probe 102 outcome):** the new TeamContract's negotiation holds the exercised loan contract at +24
+  (`Negotiation_GetAnchorContract` 0x140F2C0E0 is its getter); `ComAgent_AnswerGuard` 0x140F2D830 tests that contract (loan date, BuyOut
+  payload byte +0x10 set) and answers 3 without a draw. The deal {new TC round, held PC round}, each {kind 1, today, today}, becomes a
+  new list-0 slot (`TrackerList_PushSlot` 0x140F0F790); 0x10C0005 carries the new TeamContract's negotiation only.
+  `SdComponent_PostDeal_A` 0x140EF6FE0 read in full: the PostDeal_B date rule, then status 4 + date + `UserFinance_CommitAnswer` per
+  negotiation, then 0x10C0009. Probe 102 dumps: the PlayerContract's wage reservation (pending {0x110, 55,047}) is still present on
+  1 January 2023 (`TransferManager_ExecuteDeal_B` 0x140F14770 does not free it); record +0x160 keeps the seller. At the exercise the game's
+  loan contract had been re-registered as a squad entry (id 0x22, list 0 empty), and the new TeamContract took the freed id 0x21.
+- **Loan expiry (probable):** `ContractExpiry_PostMove` 0x140FCFAF0: for each player on loan whose loan date has come,
+  `ContractStation_FindLoanContract` 0x140F592C0 (player, holder, owner); an unexercised BuyOutOption's held PlayerContract -> status 7
+  (the station's daily step unregisters it); then 0x10C000D. The loan TeamContract is not touched there.
+- **Queues:** `TransferManager_RunDueDeals` 0x140F17160 runs the mode-2 vector, then the mode-0 list, then the mode-1 list
+  (ExecuteDeal_B).
+- **Port (behavioural, static, probable; probe 102 = outcome check of one run):** loan offers carry the buy-out terms of the UI editor
+  (enable, value, wage; save v23 `BuyOut::held`); not enabled or value 0 -> option and held PlayerContract pruned (probe 100); enabled ->
+  PlayerContract then TeamContract registered in one slot (probe 102 order); command 3's loan form (TeamContract only, as
+  `UI_ConfirmUserPurchase` 0x140CC30D0) with the held set and a pure loan move; command 0x12 (`UserClub_ExerciseBuyOutOption`
+  0x140EFDCA0) with the synchronous guarded answer, PostDeal_A, ExecuteDeal_B (`ml::execute_buyout`) now or through the new mode-1 queue
+  (`UserDeals::queued_b`); expiry's status 7. Re-offers of a loan drop an unenabled option and refuse an enabled one. Port-only
+  fail-closed states: the exercise of a loan contract not yet in force or whose slot is open (the game's squad entry is not ported, so
+  contract ids differ from the game's), a same-seller TeamContract negotiation, no generator. Unported and reported: the 0x10C0017
+  listeners, the loan TeamContract's end. Tests `user_loan_unit` (new: A3, A4, A5, expiry) and `user_offer` (A1, A2; the U2e
+  shortcut's BuyOut expectations replaced by the probe 100 / 102 states).
+- **Cross-platform coverage:** Windows only for these reads: the decompiles are unambiguous and probe 102 corroborates the outcomes; no
+  PS4 pass for PostDeal_A/B/C, ContractExpiry_PostMove or the guard (structure clear; no redundant pass). No difference to report.

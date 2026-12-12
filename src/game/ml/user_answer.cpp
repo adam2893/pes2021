@@ -42,7 +42,9 @@ const Contract* slot_team_contract(const ContractStation& s, const TrackerSlot& 
 }
 
 // ComAgent_AnswerGuard (0x140F2D830) for the user club buying, answer kind k (agent +0xAE8 is 0 outside the club pass's flush: probable).
-bool answer_guard(const World& w, const Contract& c, uint32_t player, int k) {
+// `anchor`: the negotiation's +24 contract handle (sub_140F2C0E0 is its getter), which the last test reads. The exercise sets it to the
+// loan TeamContract (session 118); for the other producers the port uses the round's contract (their +24 is not read).
+bool answer_guard(const World& w, const Contract& c, uint32_t player, int k, const Contract* anchor) {
   const uint32_t nib = w.players[player].w13c & 0xF;
   if (c.buyer == w.manager_club && (nib == 3 || nib == 6)) return true;
   if (k <= 1 && c.kind == kContractPlayer) {
@@ -52,8 +54,9 @@ bool answer_guard(const World& w, const Contract& c, uint32_t player, int k) {
         return true;
     return false;
   }
-  // sub_140F2C0E0: a TeamContract with a loan date and a BuyOutOption whose payload byte +0x10 is set.
-  return c.kind == kContractTeam && !is_invalid_date(c.loan_date) && c.buyout && c.buyout->byte_10 != 0;
+  // The +24 contract: a TeamContract with a loan date and a BuyOutOption whose payload byte +0x10 is set (an exercised buy-out).
+  const Contract& g = anchor ? *anchor : c;
+  return g.kind == kContractTeam && !is_invalid_date(g.loan_date) && g.buyout && g.buyout->byte_10 != 0;
 }
 
 // ComAgent_AnswerStepCounterOrDecide (0x140F27A90): 0 yes, 2 refused, 1 counter. No draw.
@@ -72,7 +75,7 @@ int step_counter_or_decide(const World& w, const Contract& c, uint32_t player, b
 }
 
 Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, const Contract& c, uint32_t today,
-                    pes::competition::Xorshift128& rng) {
+                    pes::competition::Xorshift128& rng, const Contract* anchor) {
   Answer a;
   auto unsupported = [&](std::string why) { a.kind = Answer::Kind::Unsupported; a.why = std::move(why); return a; };
   const uint32_t player = contract_player(c);
@@ -89,7 +92,7 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   // c. Answer kind: the negotiation word +0 is 0 for these offers; the last round's kind 1 -> 0.
   const int k = n.rounds.back().kind == 1 ? 0 : 1;
   // d. ComAgent_AnswerGuard.
-  if (answer_guard(w, c, player, k)) { a.outcome = 3; return a; }
+  if (answer_guard(w, c, player, k, anchor)) { a.outcome = 3; return a; }
   // e. sub_140EE6B30: the rounds index.
   const uint32_t rounds = uint32_t(n.rounds.size());
   if ((k == 1 ? rounds >> 1 : (rounds - 1) >> 1) > 3) { a.outcome = 2; return a; }
@@ -203,7 +206,7 @@ void post(World& w, Negotiation n, Contract& c, int status, uint32_t today, std:
 
 // ComAgent_SendNegotiation (0x140F94600), stage = the contract kind.
 void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
-          std::vector<std::string>* issues) {
+          std::vector<std::string>* issues, const Contract* anchor = nullptr) {
   if (n.rounds.empty()) return;
   Contract* c = find_mut(w.deals.station, n.rounds.back().contract);
   if (!c || c->kind >= 4) return;
@@ -214,7 +217,7 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
     if (sale_object_present(w) && !answer_round_deadline(w, today)) {
       a = Answer{Answer::Kind::Unsupported, 0, -1, false, "answer: the posted round's date needs events 5 and 8 (not held)"};
     } else {
-      a = answer_offer(w, t, n, *c, today, rng);
+      a = answer_offer(w, t, n, *c, today, rng, anchor);
     }
     if (a.kind == Answer::Kind::Unsupported) {
       if (issues) issues->push_back(a.why + " (contract " + std::to_string(c->id) + "; no draw, nothing posted; RNG not the game's from here)");
@@ -295,12 +298,12 @@ bool agent_lists_empty(const UserDeals& d) {
 }
 
 void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128* rng,
-                         DealsReport* r, std::vector<std::string>* issues) {
+                         DealsReport* r, std::vector<std::string>* issues, const Contract* anchor) {
   if (n.rounds.empty() || n.rounds.back().kind != 1) return;
   const Contract* c = find_contract(w.deals.station, n.rounds.back().contract);
   if (!c || !(c->status == 1 || c->status == 2 || c->status == 4) || c->kind >= 4) return;
   if (n.rounds.back().date_b == today) {
-    if (rng) { send(w, t, n, today, *rng, r, issues); return; }
+    if (rng) { send(w, t, n, today, *rng, r, issues, anchor); return; }
     if (issues) issues->push_back("answer: due today but no RNG was given; queued for the day's SendDueNegotiations instead");
   }
   w.deals.agent_lists[c->kind].push_back(n);

@@ -1,13 +1,25 @@
 # Enrichment handoff (live; update at every stage boundary)
 
-Workstream doc: `docs/enrichment/README.md` (brief, rules, acceptance criteria, tool decisions; measured results in
-sections 10-12). Branch `worktree-eboot-enrichment`, worktree `.claude/worktrees/eboot-enrichment`; not merged.
-Query tool for everyone: `ps4ref-query` (a5a5bc9 on origin/master 589a1f0) approved by the user; the primary session
-merges it after its rebuild_names, before the C27f post-merge gates (it owns the master checkout).
-Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `ps4_ref.sqlite` (atomic snapshots by
-`publish.py`). Unraid / VM unavailable for about a week (user, 2026-12-13): do not try them.
+Workstream doc: `docs/enrichment/README.md` (scope in section 0; brief, rules, acceptance criteria, tool decisions;
+measured history in sections 10-14). Branch `worktree-eboot-enrichment`, worktree
+`.claude/worktrees/eboot-enrichment`; not merged. Query tool for everyone: `ps4ref-query` (`src/tools/ps4ref.py`,
+merged by the primary session in master 5f6b24c). Data: `private-reference/enrichment/`. Writers use
+`ps4_work.sqlite`; readers `ps4_ref.sqlite` (atomic snapshots by `publish.py`). This workstream does not use the
+Unraid VM; it stays useful whether or not the VM is available.
 
-## State (2026-12-13, fourth round + session 5 scheduler chain)
+## Scope (user decision 2026-12-13, sixth message; binding, README section 0)
+
+This is an offline static-analysis and reference-enrichment workstream that serves the primary PES 2021 project.
+It is not a second decompilation or reconstruction project. The primary project owns runtime investigation, VM
+debugging, behavioural verification, gameplay reconstruction, C++ implementation and fidelity testing.
+
+Success = how well the primary project can locate, understand and use PS4 evidence, not how much of PES 2021 this
+workstream reconstructs. Prefer work that pays off across the whole executable (RTTI/vtable mapping, matching,
+structures, reference integration) over deep work on one subsystem. Recover enough architecture to make a system
+discoverable (entry points, owning classes, registration, dispatch slots), then stop. A question that needs runtime
+evidence becomes an optional handoff to the primary project (`handoff_primary.md`), never an acceptance gate here.
+
+## State (2026-12-13, after session 5)
 
 | Area | State |
 |---|---|
@@ -17,84 +29,69 @@ Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `p
 | Benchmarks | B1 (53 project pairs) graph-driven; B3 (60 reviewed pairs, biased) feature-driven; reviews: auto-strong 37/3/0, anchors 12/4/5 |
 | ME catalogue | `me_area` + `me/me_catalogue.md`: evidence seeds (step table, gravity, pitch constants, pad imports, referee strings/neighbours, camera/replay) |
 | Structures | `sfamily` 4,127 / `sfield` 48,363 / `sptr` 1,490; type bench mixed on casts, raw offsets always removed |
-| ME architecture | `me/architecture_notes.md`: match class vtable 0x4811d60, setup 0x2d5660 -> 0x2d65b0, frame phases and listeners (`me_listener`, `me_callback`), referee at match+0xD0, ball at +0x7C0, entity family (`me_entity`, 14 vtables); `vtable` 13,115 / `vinherit` 12,795 from relocations |
-| Notes pairs | conflicts were scanner artefacts; 5 unregistered pairs handed to the primary session (`mapscan/review_2026-12-13.md`) |
-| Scheduler chain (session 5) | `me/sched/notes.md`: scheduler = cobra::game DispatcherImpl (Windows RTTI 0x142ac46a0; PS4 vtable 0x498b0f8 by shape + slot agreement); registration queued (cmd type 1) and applied by flush 0x2349aa0; listeners run as JobExecListener jobs between phase nodes of a job graph; job body 0x234ba60 routes queued messages by `(id & mask) == value`, default message {2} = tick; ExecListener tick 0x352ba0 calls target slot +0x18 (ctx, dt) or +0x20 (ctx) by global gate 0x5a7f80f; dt = MatchEnv f32 +0x5c / rate (default 54). Corrections: 0x352860 is a gate allocator, not a priority setter; registration integer = routing id, not priority (probable); referee targets +0xC0/+0xC8/+0xD0 |
+| ME architecture | `me/architecture_notes.md` (with a "Superseded" section): match class vtable 0x4811d60, setup 0x2d5660 -> 0x2d65b0, phases and listeners (`me_listener`, `me_callback`), ball at +0x7C0, entity family (`me_entity`, 14 vtables); `vtable` 13,115 / `vinherit` 12,795 from relocations |
+| Scheduler (session 5) | `me/sched/notes.md` F1-F9: scheduler = cobra::game DispatcherImpl (Windows RTTI 0x142ac46a0; PS4 vtable 0x498b0f8 by shape + slot agreement); registration queued and applied by flush 0x2349aa0; listeners run as JobExecListener jobs on phase nodes of a job graph; job body 0x234ba60 routes queued messages by `(id & mask) == value`, default message {2} = tick; ExecListener tick 0x352ba0 calls target slot +0x18 (ctx, dt) or +0x20 (ctx) by global gate 0x5a7f80f; dt = MatchEnv f32 +0x5c / rate (default 54); exec targets: players match+0x10..+0xB8, referees +0xC0/+0xC8/+0xD0, ball +0x7C0, control +0x788, main +0x790, sub +0x798, optional +0xD8. Corrections: 0x352860 is a gate allocator, not a priority setter; registration integer = routing id, not priority (probable) |
+| Notes pairs | conflicts were scanner artefacts; 5 unregistered pairs handed to and registered by the primary session |
 
-## Decisions for the next session (user, 2026-12-13, after an external GPT review; all adopted)
+## Evidence standards (kept; runtime field relaxed by the scope decision)
 
-Objective: an independent, evidence-backed reconstruction of the PS4 game's architecture, not a larger set of
-Windows-PS4 matches. Reference preparation only: no match-engine implementation.
+- Confidences stay `guess / probable / confirmed`; PS4 findings carry the three confidences (identity, Windows
+  equivalence, behaviour). No parallel scale.
+- Per finding: platform + binary identity, addresses, decisive instructions or pseudocode, evidence chain,
+  confidence, alternatives, dependencies on other unverified findings, static chain (`partial` / `complete`).
+  Runtime is recorded as `not run (primary project)`; it is not required here.
+- Never promote suggested names, synthetic structures or inferred relations into fact. Windows names are never
+  applied to the PS4 database; cross-platform identities are rows with evidence.
+- Unresolved indirect calls are records (site, object source, slot, candidates, status) exposed by the query tool.
+- Dead end: record the blocker, move on. Method: targeted IDA reads, local scripts for bulk work; CLAUDE.md agent
+  limits stand.
 
-Evidence standards:
-- Keep the existing confidence framework (`guess / probable / confirmed`; PS4 three confidences: identity, Windows
-  equivalence, behaviour). Do NOT introduce a parallel E0-E3 scale. Add two fields per finding: static chain
-  (`partial` / `complete`: complete = full assembly or structural chain read) and runtime (`unverified` /
-  `verified`). Cross-platform corroboration recorded separately.
-- Every substantive finding: platform + binary identity, addresses, the decisive instructions/pseudocode, evidence
-  chain, confidence, alternatives, dependencies on other unverified findings. Never promote suggested names,
-  synthetic structures (e.g. the majority "base implementation" of the entity family) or inferred relations into fact.
-- Unresolved indirect calls are first-class records (call site, object source, slot offset, candidate targets,
-  status) exposed by the query tool, never silently dropped.
-- Deferred runtime-verification queue (blocked while the VM is down): hypothesis, addresses, expected observation,
-  proposed probe, in the project's probe-plan form; PS4 cannot be run, so probes target Windows twins where they
-  exist. Update frequencies (simulation vs animation vs render) mostly land here: static work records timestep
-  constants, counters and phase conditions only; one scheduler tick is not assumed to be one frame.
-- Where static evidence cannot settle something, record the blocker and move on; do not loop on dead ends.
-- Method: targeted IDA assembly reads for specific unresolved links (registration triples in 0x2d65b0, delegate
-  dispatch slot), not a general data-flow engine. Agents: CLAUDE.md limits stand (one Opus session, at most one
-  Sonnet subagent at a time); parallelism = independent local scripts.
+## Roadmap (in order)
 
-## Next actions (in order)
+1. RTTI class map (whole executable). Map Windows RTTI vtables (`private-reference/rtti/vtables.tsv`, 13,745 with
+   class names) to PS4 vtables (`vtable`, 13,115) by slot agreement through matched functions (xmatch, project
+   pairs), slot count after the destructor difference (MSVC one deleting dtor vs Itanium D1/D0), shared base slots
+   and constructor shape. Output: table `rtti_map` (ps4_vtable, win_vtable, class, method, evidence, confidence,
+   conflicts) plus a benchmark on vtables with independent identity (the session-5 listener and dispatcher classes,
+   project-confirmed classes). Then propagate: methods of a mapped class become match candidates for the matcher
+   (new signal family `vslot`), and named classes label `sfamily` and `me_entity`.
+2. Matching quality. Benchmark B4 before any further matcher change (independent ground truth; library code
+   apart; hard negatives and no-counterpart functions; many-to-many truth with relation type; precision, top-k,
+   abstentions; no global recall claims; tuning and held-out apart). Then add the `vslot` signal and measure on B1,
+   B3, B4. Priority regions: where Windows code is relocated or protected (Denuvo) and PS4 is the readable copy.
+3. Structure and layout enrichment. For RTTI-named classes: constructor / destructor pairs, object sizes (allocation
+   sizes at constructor call sites), primary vs secondary vtables, adjustment thunks, inherited layouts; attach
+   class names to `sfamily` / `sfield` rows. `vinherit` pairs stay candidates unless RTTI base-class descriptors
+   (Windows) or constructor chains support them. The entity family and the three 28-slot vtables are resolved through
+   this general pass, not a dedicated investigation.
+4. Reference integration (query tool). Expose through ref.py, then the merged ps4ref.py by a reviewed integration
+   commit: classes and RTTI mapping, vtables and slots, ctors/dtors, layouts and field accesses, listener
+   registrations and phases, resolved and unresolved indirect calls, counterparts, evidence, confidence. Import the
+   session-5 findings (`me/sched/notes.md`) as rows. Findings live in the reference, not only in Markdown.
+5. Architectural index. Subsystem entry points with owning class, registration, dispatch slot and Windows
+   counterpart, as a lookup for the primary project. For the match engine: the per-tick entry points are the target
+   classes' slots +0x18 / +0x20 (F9); record them once step 1 names the classes. `me_area` stays the exploratory
+   index; fix only the 400-member truncation (evidence-ranked, paged membership; correlated evidence counted once).
+6. Anchors and naming, targeted: Referee via Windows callers/callees; Team / PlayerSearch / OwnerObjective / Lineup /
+   MatchSim; review gate mandatory; pair 11 stays unsure. Naming only on strongly anchored families.
+7. Incremental refresh (stage J) after each step: new seeds, new primary-project pairs, republish.
 
-1. Scheduler chain: mostly done in session 5 (`me/sched/notes.md` F1-F9, runtime queue R1-R4, unresolved-call
-   records). Remaining: the job-graph runner (DispatcherImpl +176, called from slot 4 0x23489c0) and phase executors
-   (+192): where the phase graph (map +24 name -> begin/end nodes) is built, phase order, threading (Windows RTTI
-   ThreadPool<JobExecutor>, JobExecJob, ExecTaskJob). Phase names have one string reference each (0x2d65b0), so
-   the graph is probably defined from data or by interned names elsewhere; find the writers of map +24.
-1b. New resource (use first for action 2): Windows RTTI (`private-reference/rtti/vtables.tsv`, 13,745 vtables with
-   class names) mapped to PS4 vtables (`vtable` table) by slot agreement through already matched functions
-   (xmatch) plus size/shape; gives class names for anonymous PS4 vtables (players, ball, referee, entity family).
-   Store as a reference table with evidence and confidence, never as fact by name alone.
-2. Object provenance and class identity (exec targets now known from F9: match+0x10..+0xB8 players, +0xC0/+0xC8/+0xD0
-   referees, +0x7C0 ball, +0x788 control 0x2e20f0, +0x790 main 0x348850, +0x798 sub 0x34a910, +0xD8 0x37efe0;
-   their slots +0x18/+0x20 are the per-tick updates): trace writes to Match+0x7C0 (ball) and Match+0xD0 (referee) back to
-   allocation and constructor; prove or refute vtable 0x48123e8 for the ball by provenance, not proximity; 0x4812530
-   stays unassigned until evidence; recover player-array layout, indexing, element types, construction. For the 14
-   entity vtables: ctor/dtor pairs, object sizes, inherited layouts; primary vs secondary vtables, adjustment thunks,
-   genuine inheritance; the three 28-slot vtables 0x4841a38 / 0x4841b28 / 0x4841db8 as a possible intermediate
-   family; explain members with only 2-3 signature hits. The 12,795 `vinherit` pairs stay candidates: shared trivial
-   functions, identical-code folding and common destructors do not establish inheritance.
-3. MatchCommandListener 0x4813b28 (0x34ef20, 0x34e3c0, 0x34f0d0, 0x34f5e0): responsibilities, callers, command ids,
-   payload layouts, dispatch, producers/consumers, relation to the scheduler. No names from the listener string alone.
-4. Then trace simulation subsystems: ball update -> integration / collision / gravity readers (distinguish ball,
-   character, environment physics, animation, generic maths); player update -> movement / animation / input / AI;
-   referee update -> fouls / offside / discipline / rules; controller acquisition -> gameplay input (scePad calls alone
-   are platform handling, not control logic). Timestep and state commit where visible.
-5. Architecture-derived catalogue, separate from the exploratory `me_area` index (kept). Explain the 400 cap exactly
-   (CAP in me_catalogue.py: frontier visited in insertion order, no ranking; count the excluded candidates); replace
-   truncation with evidence-ranked, paged membership; correlated evidence (same string/global) counts once; known
-   noise: referee seeds hit clothing/props/audio, camera seeds hit menu settings, two-level expansion pulls utilities,
-   direct-call traversal misses virtual dispatch. Roles: core simulation, orchestration/dispatch, subsystem support,
-   shared engine utilities, presentation/audio/animation, middleware/platform, UI/configuration, unresolved;
-   multi-membership allowed with evidence. Measure precision on independently reviewed samples.
-6. Benchmark B4 (freeze before any further matcher change; B1 and B3 are development sets, their numbers are not
-   held-out results): ground truth independent of the matcher. Report library code (zlib, Lua 5.1, OpenSSL 1.1.0i:
-   source-level identity) separately from game code; separate independently discovered pairs from matcher-found,
-   manually verified ones (selection bias); include hard negatives (structurally similar, semantically different)
-   and functions without a counterpart (abstention is correct there); many-to-many truth table with relation type
-   (exact / inlined-into / split-across) and scoring rules for partial credit and abstention; precision, recall
-   where supportable, top-k, false positives, abstentions; no global recall claims. Tuning and held-out data apart.
-7. Query tool: expose classes / candidate classes, vtables and slots, ctors/dtors, layouts and field accesses,
-   listener registrations, scheduler phases and priorities, resolved and unresolved indirect calls, ownership,
-   counterparts, evidence and confidence, by extending ref.py (then the merged ps4ref.py via a new reviewed
-   integration commit), not a parallel database. Findings must live in the reference, not only in Markdown.
-8. Anchors: Referee via Windows callers/callees; Team / PlayerSearch / OwnerObjective / Lineup / MatchSim; review gate
-   mandatory; pair 11 stays unsure. Naming: only targeted experiments on strongly anchored families.
+Checkpoint report: what the primary project can now look up that it could not before (new tables and query
+commands, coverage counts, benchmark numbers), separated from regenerated inventories; blockers with the evidence
+needed.
 
-Checkpoint report must separate new discoveries from regenerated inventories and earlier knowledge, and list:
-resolved execution paths, verified class identities and layouts, scheduler and delegate findings, catalogue changes
-and measured precision, cross-platform findings, blockers with the specific evidence needed.
+## Reduced, deferred or transferred (2026-12-13)
+
+| Former item | Decision | Where it goes |
+|---|---|---|
+| Scheduler remainder: job-graph runner (DispatcherImpl +176), phase executors (+192), phase-graph construction, phase order, threading | deferred; enough recovered to locate the system | primary project, on demand; entry points listed in `me/sched/notes.md` |
+| Runtime-verification queue R1-R4 (routing order, threading, dt and rate, gate flag) | transferred as optional questions; no acceptance role | `handoff_primary.md` |
+| Object provenance for ball / referee specifically (0x48123e8, 0x4812530, player-array construction) | reduced: answered by the general RTTI map and constructor pass (roadmap 1 and 3) | here, as part of 1 and 3 |
+| MatchCommandListener deep read (command ids, payload layouts, producers / consumers) | reduced to indexing: vtable, slots, callers, Windows counterpart | here (index); deep read to the primary project |
+| Simulation tracing (ball integration / collision / gravity, player movement / AI, referee fouls / offside, input mapping, timestep, state commit) | transferred | primary project; this workstream supplies entry points and PS4 twins on request |
+| Architecture-derived role catalogue with precision measurement | reduced to the truncation fix and entry-point index (roadmap 5) | here |
+| Update frequencies (simulation vs animation vs render) | transferred | primary project (runtime question) |
+| Further decompilation passes | stopped (README 12, 1b) | none |
 
 ## Lessons (session 5)
 
@@ -104,6 +101,7 @@ and measured precision, cross-platform findings, blockers with the specific evid
 - Hex-Rays drops a preloaded `rsi` argument at some virtual calls (0x2d65b0 referee binds): check the assembly
   before trusting an argument list.
 - In this worktree the Write tool refuses the main checkout's `private-reference/`; write in `.scratch/` and copy.
+- Scope: a subsystem read stops once its entry points, owning classes and dispatch slots are recorded.
 
 ## Lessons (fourth round)
 

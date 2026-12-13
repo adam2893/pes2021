@@ -9,6 +9,39 @@ Generated material (pseudocode, inventories, candidates) is derived from the ebo
 `private-reference/enrichment/`. This branch carries tooling and documentation only. Merging to master needs the
 user's approval.
 
+## 0. Scope (user decision 2026-12-13, sixth message; overrides earlier briefs where they conflict)
+
+This is an offline static-analysis and reference-enrichment workstream that accelerates and supports the primary
+PES 2021 project. It is not a second PES 2021 decompilation or reconstruction project.
+
+| Owned here | Owned by the primary project |
+|---|---|
+| PS4 static decompilation and pseudocode quality | runtime investigation and VM debugging |
+| Windows-PS4 function matching, especially where Windows code is protected (Denuvo) or relocated | behavioural verification and fidelity testing |
+| RTTI-based class identification | gameplay reconstruction (algorithms, scheduler behaviour, physics, AI) |
+| structure, object layout and vtable recovery | C++ implementation in `src/game/` and `src/engine/` |
+| function naming and type recovery where evidence supports it | promotion of PS4 findings into seeds (`db/seeds/ps4`) |
+| architectural indexing and subsystem entry points | |
+| structured, searchable reference data through the query tool (`ps4ref-query`) | |
+| reproducible extraction and enrichment tooling | |
+| targeted static reads that directly help the primary project | |
+
+Rules:
+- No VM runs and no separate runtime-verification programme. A question that needs runtime evidence is written as
+  an optional handoff to the primary project (`handoff_primary.md`). Runtime verification is not an acceptance
+  requirement here.
+- Do not reconstruct gameplay algorithms or subsystems for completeness. Recover enough architecture (entry points,
+  owning classes, registration, dispatch slots, Windows counterparts) to make a system discoverable, then stop.
+- Prefer work that benefits the whole executable: RTTI/vtable mapping, function matching, structure enrichment and
+  reference database integration.
+- The reference must stay useful whether or not the VM is available.
+- Success is measured by how effectively the primary project can locate, understand and use PS4 evidence, not by how
+  much of PES 2021 this workstream reconstructs.
+
+Earlier briefs (section 1 "match-engine preparation", section 3 row ME, and the handoff's 2026-12-13 "independent
+reconstruction of the PS4 game's architecture" objective) are read through this section. Reduced, deferred and
+transferred items are listed in `handoff.md`. All earlier discoveries stand.
+
 ## 1. Brief (summary)
 
 Turn the decrypted PS4 eboot into a persistent, searchable, continuously enrichable reference: complete function
@@ -46,7 +79,9 @@ confidences kept separate; measured benchmarks decide which tools stay.
 | H | Types applied only to a derived copy; effect measured on a sample (pseudocode size, casts, matching). |
 | I | One CLI (`src/tools/enrich/ref.py`) answers the stage I operations in text and JSON without opening IDA. |
 | J | Incremental re-index and re-match without full rebuild; seed changes detected by hash. |
-| ME | Cluster catalogue for the listed match-engine areas with evidence per cluster, all `suggested`. |
+| ME | Cluster catalogue for the listed match-engine areas with evidence per cluster, all `suggested`. Revised by section 0: an entry-point index (owning class, registration, dispatch slot, Windows counterpart), not a reconstruction. |
+| RTTI (added with section 0) | `rtti_map` rows for Windows RTTI vtables mapped to PS4 vtables, each with evidence and confidence; precision measured on vtables with independent identity; conflicts listed, not resolved. |
+| Query (added with section 0) | Classes, vtables and slots, layouts, listener registrations and unresolved indirect calls answerable from `ps4ref-query` without opening IDA. |
 
 ## 4. Tool decisions (measured or checked 2026-12-13)
 
@@ -338,3 +373,18 @@ requires the same starting copy and the same order.
   collision / post_collision / collision_end / exec / draw / camera / commit_registry, per-player / ball / referee
   listeners, match-owned referee at +0xD0 and ball at +0x7C0, ball forwarders, entity family, physics / input seeds)
   is in `private-reference/enrichment/me/architecture_notes.md` with the unresolved relationships.
+
+## 14. Session 5 (2026-12-13): scheduler chain, then scope decision
+
+- Scheduler-to-entity chain read statically (`private-reference/enrichment/me/sched/notes.md`, findings F1-F9):
+  Windows RTTI names the framework (cobra::game::Dispatcher / DispatcherImpl, Listener, JobExecListener,
+  match::*Listener); PS4 DispatcherImpl vtable 0x498b0f8 found by shape and slot agreement; registration is a queued
+  command applied by the flush 0x2349aa0; listeners run as jobs on phase nodes of a job graph; the registration
+  integer routes messages (probable), it is not a priority; ExecListener tick 0x352ba0 calls each target's slot
+  +0x18 (ctx, dt) or +0x20 (ctx); exec targets of the match object listed. Corrections to section 13's notes are
+  marked in `architecture_notes.md` ("Superseded").
+- New resource: the Windows exe's MSVC RTTI (`private-reference/rtti/vtables.tsv`, 13,745 named vtables) names
+  classes the PS4 binary leaves anonymous. Mapping it to the PS4 vtable inventory is now roadmap step 1.
+- Scope decision (section 0): runtime questions moved to `handoff_primary.md`; scheduler internals and simulation
+  tracing deferred or transferred; roadmap reordered around RTTI mapping, matching, structures and query integration
+  (`handoff.md`).

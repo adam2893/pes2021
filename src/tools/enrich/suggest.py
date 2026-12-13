@@ -166,7 +166,9 @@ def brief(con, out, bid, eas, hide, max_lines=160):
     for ea in eas:
         f = con.execute("select size from func where ea=?", (ea,)).fetchone()
         code = code_of(con, ea) or "(no pseudocode)"
-        lines = code.splitlines()
+        lines = [l for l in code.splitlines()  # drop `type vN; // reg` declarations: they filled truncated excerpts
+                 if not re.match(r"^\s+[\w\s\*\[\]:<>,]+\b[va]\d+(\[\d+\])?;\s*//", l)]
+        code = "\n".join(lines)
         if len(lines) > max_lines:
             code = "\n".join(lines[:max_lines]) + "\n... (%d more lines)" % (len(lines) - max_lines)
         callers = [label(con, s, hidden) + "@" + hex(s) for (s,) in con.execute(
@@ -180,8 +182,20 @@ def brief(con, out, bid, eas, hide, max_lines=160):
         if has(con, "iref"):
             strs += ["(via table) " + t for (t,) in con.execute(
                 "select text from iref where func=? and kind='string' and reloc=1 limit 10", (ea,))]
-        subs = [("%s %s %.2f" % r) for r in con.execute(
-            "select label, band, share from subsys where ea=? order by rank", (ea,))] if has(con, "subsys") else []
+        if ea in hidden and has(con, "subsys"):  # benchmark: the target's own seed would leak its subsystem
+            nbs = [s for (s,) in con.execute("select distinct src from call where dst=?", (ea,))] + \
+                  [d & 0xFFFFFFFFFFFFFFFF for (d,) in con.execute("select distinct dst from call where src=?", (ea,))]
+            cnt = {}
+            for nb in nbs:
+                if nb in hidden:
+                    continue
+                r1 = con.execute("select label from subsys where ea=? and rank=1", (nb,)).fetchone()
+                if r1:
+                    cnt[r1[0]] = cnt.get(r1[0], 0) + 1
+            subs = ["%s (rank-1 label of %d neighbours)" % kv for kv in sorted(cnt.items(), key=lambda x: -x[1])[:3]]
+        else:
+            subs = [("%s %s %.2f" % r) for r in con.execute(
+                "select label, band, share from subsys where ea=? order by rank", (ea,))] if has(con, "subsys") else []
         notes = []
         for nb in callers + callees:  # what the project already wrote about neighbours' Windows twins
             m_ = re.search(r"(?:project|Windows twin by matcher[^:]*): ([A-Za-z0-9_]+)", nb)

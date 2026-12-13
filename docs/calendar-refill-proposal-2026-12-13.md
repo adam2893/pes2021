@@ -88,3 +88,24 @@ After the change every consumer reads the dated slots the game reads. Expected g
 1 2022 refill's slots replace the reused rows (same types and month-days except year rules: types 0x15 / 0x16 in May / June when
 (year & 3) == 1, i.e. 2025 drops them where the reused 2021 rows already lacked them in 2022-2024; 0xFFE1 params), `Date_FromMonthDay`'s
 last-row rule, and every state hash (the `calendar` component now holds the dated slots).
+
+## 6. Gate attribution (session 124, 2026-12-13; CR-3 / CR-4)
+
+Run s123cal (branch at 0a5a5ee, before the rebase) against C27e, standard and idle audits:
+- **Stop schedule:** the only step-date differences in five seasons are nine extra stops, 25 May, 22 June and 23 June of 2022, 2023
+  and 2024. No stop is lost, and 2021 / 2025 are unchanged. The executable's event table (0x14298A9E0, class 4 rows) holds type 0x15 on
+  25 May and 22 June and type 0x16 on 26 May and 23 June. `Calendar_EventsForDate` drops both types in May / June when
+  `(year & 3) == 1`, so 2021 and 2025 lack them. C27e reused the 2021 rows every year, so 2022-2024 lacked them too.
+  `event_day_status` gives 0x15 status 1 and 0x16 status 2, and both are stops. 26 May was already a stop through another event.
+- **First divergence:** step 233 (2022-05-26) is the first step after the new 25 May stop. Its RNG differs because the per-stop draws
+  (the training points roll Below(100), the development sample, the scout Below(1000); one per stop, probes 38 / 39 / 40) run once
+  more. Every later metric, log and state difference descends from the extra stops.
+- **Before the first extra stop:** every state component other than `calendar` is identical at every checkpoint up to S2021.feb
+  (February 2022): the 1 January 2022 refill and the dated queries change nothing else. The `calendar` hash differs from the start
+  (the component now holds the dated slots).
+- **Isolation run (s124diag, diagnostic build, not committed):** the branch with types 0x15 / 0x16 suppressed in every May / June
+  (C27e's effective table). Result: STEPS SAME, METRICS SAME, LOG SAME vs C27e, and STATE differs only in `calendar` (and `all`) at
+  all 20 checkpoints. So every non-calendar difference is due to this year rule. In this run, the other expected effects
+  (Date_FromMonthDay's last-row rule, the 0xFFE1 fix, the prune) had no observable effect.
+- **Evidence class:** the year rule is static (Windows decompile, PS4 FillEventSlots agrees, session 123). No game capture covers May /
+  June of an even year. Probe 38 (2021) shows the odd-year absence only. The new stops are therefore **probable**, not confirmed.

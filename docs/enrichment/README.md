@@ -533,7 +533,7 @@ reviewed, samples); `ref.py ns [prefix]`. Densest mapped areas: `mode::offline` 
 dispatch slot, Windows counterpart) are added when the primary project names a subsystem; the match-engine
 entries from session 5 are in `finding` (S5-F8, S5-F9). `ns` is not yet in the master integration branch (v3).
 Session 7: `ns`, `layout`, class roles and annotated pseudocode are in integration branch `enrich-ps4ref-v4`
-(370091f, parent master 60e56a4, supersedes v3 and v2), itself superseded by `enrich-ps4ref-v5` (b814778, adds `ps4_class_roles` in `win`); merge of v5 requested from the primary session.
+(370091f, parent master 60e56a4, supersedes v3 and v2), itself superseded by `enrich-ps4ref-v5` (b814778, adds `ps4_class_roles` in `win`); v5 merged into master as 9c29238.
 
 ## 20. Supplementary benchmark REL v1: relocated Windows functions (2026-12-14, session 7)
 

@@ -39,7 +39,7 @@ evidence becomes an optional handoff to the primary project (`handoff_primary.md
 | Query integration | `ref.py class / vtable / finding / ucall`, `fn` shows vtable slots; `finding` (10), `ucall` (7), `rtti_reviewed` (4) from `findings/*.tsv` via `findings.py`; published; master integration branch `enrich-ps4ref-v3` (5fbced3, on origin/master; `src/tools/ps4ref.py` + `docs/ps4-reference.md` only, includes stage 2-3 classes and class_info) for the primary session to merge; it supersedes `enrich-ps4ref-v2` (78fab10, not merged). v3 does not contain `ns`: the next integration branch adds it |
 | REL v1 (session 7) | frozen supplementary benchmark of relocated Windows functions (README 20): 59 pairs (7 slot, 52 string); matcher 56/56 correct; independent string-free evidence only the 7 slot pairs |
 | Stage 6 anchors (session 7) | done (README 21): anchors2 11 reviewed-same of 21 (3 downgraded); accepted pairs 6,866 -> 6,904; next round 0 eligible: stopped. `naming_metrics.py` provenance table; `win_ctor_leads.py` 59 Windows constructor leads, 55 Windows-corroborated (`handoff_primary.md`) |
-| Integration | `enrich-ps4ref-v5` (b814778, parent master 60e56a4) supersedes v4 (370091f), v3, v2; merge requested from the primary session; check `git merge-base --is-ancestor <sha> master` |
+| Integration | `enrich-ps4ref-v5` (b814778) merged by the primary session into master as 9c29238 (2026-12-14; v2-v4 not merged, superseded). Next integration branch starts from that master |
 | Step 5 namespace index | done (README 19): `ns_index` (first two namespace levels: RTTI classes, mapped, auto-strong, reviewed, samples), `ref.py ns [prefix]`; densest `mode::offline` 224 / 622, `menu` 224 / 984; unmapped: templates 1,588, `commandautomake` 830, `fox::ph` 167. Per-subsystem entry rows only when the primary project names a subsystem |
 
 ## Evidence standards (kept; runtime field relaxed by the scope decision)
@@ -90,8 +90,8 @@ matcher answers. Scoring: `bench_score.py b4|br <dir> <ps4_ref.sqlite> --split t
 ## Roadmap (in order)
 
 Status 2026-12-14 (session 7): all steps done; workstream completion criterion met (README 21). Remaining only on a
-primary-project request: subsystem entry rows (step 5), manual class reads, review of the constructor leads. Open
-item: the primary session merges the integration branch. Benchmark rule: score B4/BR in evaluation mode
+primary-project request: subsystem entry rows (step 5), manual class reads, review of the constructor leads. v5 is
+merged (master 9c29238); no open item. Benchmark rule: score B4/BR in evaluation mode
 (`rtti_map --exclude-truth`, `vslot --families slot-votes,reviewed`, on a copy); the published reference is
 leakage-inflated for B4 (README 21).
 

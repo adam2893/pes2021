@@ -7445,3 +7445,39 @@ mapped: FlushDeals, DailyClubPass and the queue push are short and unambiguous, 
   - I3b: the CPU's execution of an accepted incoming offer (ProcessDeal with the user as seller).
   - The RunDealStep list-4 upsert.
   - Synchronous dispatch is probable; probe 103 V5 checks it.
+
+## 2026-12-13 session 125: A7 I3b reads (the CPU agent and an accepted incoming offer; static only, blocked on runtime)
+
+Track B (static reading) for Track C stage I3b. IDA decompile of the pinned 1.01.00 exe, one reading; PS4 by ps4ref call-graph mapping.
+Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/seeds/a7s125.tsv`, `db/seeds/ps4/functions.tsv`.
+- **probable:** `ComAgentComponentBase_HandleMessage` 0x140F930C0 has no sender filter; 0x10C0005 / 6 -> `ComAgent_OnMessage_Deal`
+  0x140F959F0 (last round kind 1 -> `ComAgent_OnRoundKind1` 0x140F95DB0, kind 2 -> `ComAgent_RunDealStep` 0x140F95A80).
+- **probable:** RunDealStep upserts the negotiation into list 4 (`Negotiation_SameSubject` 0x140F77B80), collects the same-group
+  negotiations (`ComAgent_EvaluateNegotiation` 0x140F96630, flag 0) and branches on the last contract's status: 2 ->
+  `ComAgent_OnCounterOffer`; another collected negotiation at status 2 (`Negotiations_FindOtherCounterPending` 0x140F90710) ->
+  `ComAgent_SendNegotiation` forced; 1 -> send now when the round's date is today, else park in list 2 / 3 by contract kind; 3 or 4 ->
+  `ComAgent_ProcessDeal` 0x140F92090.
+- **probable:** ProcessDeal executes only when EvaluateNegotiation reports the group complete and every collected negotiation's last
+  contract has status 3; then by the negotiation word +0 (0 for FlushDeals' posts) `ComAgent_PostDeal_B` 0x140F92850 (word 1:
+  `ComAgent_PostDeal_A` 0x140F91A20), and each part is purged (`ComAgent_PurgeContract` 0x140F960E0). PostDeal_B: status 4 on every
+  part, deal date = the TeamContract's status date (the user's activation date) or today, every part's status date = that date, post
+  0x10C0007 (0x10C0009 with a BuyOut option) -> ContractStation -> TransferManager (path E's chain). Not complete:
+  `Negotiations_FindTeamContract` 0x140F905E0 and `ComAgent_RoundUsesWindowEnd` 0x140F93DA0 (kind 2: buyer = user club) gate a 0x10C0012
+  post to the user tracker; for an incoming offer (CPU buyer) nothing happens.
+- **Consequence:** the user's accept gives the incoming TeamContract status 3; the PlayerContract (in no tracker list) keeps status 1,
+  so ProcessDeal does nothing at the accept. If the CPU answers the PC (`ComAgent_AnswerOffer` 0x140F2E780 on its round date B),
+  `ComAgent_AnswerGuard` 0x140F2D830 accepts it with no draw (list-1 slot whose TeamContract holds the player; ported in `answer_guard`),
+  and the deal executes on B (or at the accept, when the user accepts on B after the agent step).
+- **Open (conflict, blocks the I3b execution step):** the same static chain predicts the CPU also answers its own incoming TeamContract on
+  B (AnswerOffer always returns 1, 2 or 3), which probe 101 contradicts (11 TCs unanswered on 1/9). Hypotheses in the notes (the agent's
+  lists 0..3 not saved; an unread filter). The PC was never dumped. Runtime check queued as probe 103 V6 (README103.md, session 125):
+  accept one incoming transfer, log the PC's status and the AnswerOffer / ProcessDeal / PostDeal_B / Mode0 hits and the agent lists.
+  No code: executing at the accept, or answering the PC on B, would each be invented until V6 settles it.
+- **Rejected:** `UserAgentComponentBase_HandleMessage` 0x140F3F570 / `UserAgent_InboxInsert` 0x140F40F50 take only negotiations whose
+  buyer is a user slot (team record +1056 bits 26-28 < 2), so `UserPlayerAgent_CloseRoundInWindow` 0x140FA7C90 is not the incoming PC's
+  answer.
+- **Cross-platform coverage (session 125):** Windows read: HandleMessage, OnMessage_Deal, OnRoundKind1, RunDealStep, ProcessDeal,
+  EvaluateNegotiation (return value), 0x140F90710, 0x140F905E0, SameSubject, SendDueNegotiations 0x140F94460, AnswerOffer (returns),
+  SendNegotiation (head), PostDeal_B, the user agent's inbox and CloseRoundInWindow. PS4 (ps4ref): ProcessDeal = sub_122A210 (callers
+  sub_1228870 = OnRoundKind1, read: same branches, no filter; sub_1228B70 = RunDealStep, guess), PostDeal candidates sub_122C550 /
+  sub_122D140 (not seeded). The open question is runtime ordering; PS4 static reading cannot settle it.

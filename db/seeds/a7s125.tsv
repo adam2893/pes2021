@@ -1,0 +1,5 @@
+# pc_addr	name	confidence	reviewed	evidence (session 125, A7 I3b reads: the CPU agent's handling of an accepted incoming offer; notes t7/i3b/notes.md)
+0x140f90710	Negotiations_FindOtherCounterPending	probable	no	(begin, end, &neg): first collected negotiation that is not Negotiation_SameSubject with neg and whose live last-round contract has status 2; RunDealStep's v12 (then SendNegotiation forced) (decompile)
+0x140f905e0	Negotiations_FindTeamContract	probable	no	(begin, end): first collected negotiation whose live last-round contract is a TeamContract (vtable +0x50 == 1); ProcessDeal's not-complete branch (decompile)
+0x140f3f570	UserAgentComponentBase_HandleMessage	probable	no	0x10C0005/6/1C/1D -> UserAgent_InboxInsert; 0x10C0015/18 -> sub_140F3FBB0; 0x10C0016/19 -> sub_140F3F6E0 (decompile; session 98 summary agrees)
+0x140f40f50	UserAgent_InboxInsert	probable	no	buyer valid; ComAgent club plan team == buyer -> plan +8 = 0; buyer team record +1056 bits 26-28 < 2 (a user slot) -> upsert by Negotiation_SameSubject into the slot inbox (component +0xE8 +16 + 24 * slot); only caller UserAgentComponentBase_HandleMessage (decompile)

@@ -43,7 +43,7 @@ def main():
         raise SystemExit(__doc__)
     ref = sys.argv[1]
     seeds = {}
-    for line in open(os.path.join(REPO, "db/seeds/ps4/functions.tsv")):
+    for line in open(os.path.join(MAIN, "db/seeds/ps4/functions.tsv")):  # main checkout, not this worktree
         if line.startswith("0x"):
             c = line.split("\t")
             seeds[int(c[0], 16)] = int(c[3], 16) if c[3].startswith("0x") else None

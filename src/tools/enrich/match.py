@@ -36,6 +36,8 @@ from pathlib import Path
 MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")
 MARGIN = 1.3
 SIZES = {}  # Windows function sizes, set in main() for the benchmark breakdown
+WHY = {}  # last round's reason why a Windows function's top candidate was not accepted (diagnostics)
+SIGNALS = set("srign")  # token families in use: s strings, r rodata values, i immediates, n shared callee names; g graph
 DF_MAX = 40          # tokens present in more functions than this (on either side) are not used for candidate generation
 NEIGH_MAX = 40       # neighbourhood cross-products are bounded
 PS4_IMAGE = (0x1000, 0x5C30000)
@@ -93,6 +95,9 @@ def build_index(w, p, shared_names, hide):
     for side in (w, p):
         for f, ns in side.callname.items():
             side.tok[f] |= {"n:" + n for n in ns if n in shared_names}
+    for side in (w, p):
+        for f in list(side.tok):
+            side.tok[f] = {t for t in side.tok[f] if t[0] in SIGNALS}
     for f in hide.get("w", ()):
         w.tok[f] = {t for t in w.tok[f] if not t.startswith("s:")}
     for f in hide.get("p", ()):
@@ -226,13 +231,20 @@ def run(w, p, hide, rounds, use_graph, exclude_w=(), exclude_p=(), seed=None, us
             if a in anchors or not lst:
                 continue
             s, b = lst[0]
-            if b in taken_p or not bp[b] or bp[b][0][1] != a:
+            fams = set(fam.get((a, b), ())) | graph_families(sup.get((a, b), []))
+            if b in taken_p:
+                WHY[a] = ("taken", b, fams)
+                continue
+            if not bp[b] or bp[b][0][1] != a:
+                WHY[a] = ("not-mutual", b, fams)
                 continue
             r2w = lst[1][0] if len(lst) > 1 else 0
             r2p = bp[b][1][0] if len(bp[b]) > 1 else 0
             if s < MARGIN * r2w or s < MARGIN * r2p:
+                WHY[a] = ("margin %.2f/%.2f" % (s / max(r2w, 1e-9), s / max(r2p, 1e-9)), b, fams)
                 continue
-            fams = set(fam.get((a, b), ())) | graph_families(sup.get((a, b), []))
+            if len(fams) < 2:
+                WHY[a] = ("one-family", b, fams)
             if len(fams) >= 2:  # exclusions only keep withheld pairs out of the seeds; the matcher may still find them
                 anchors[a] = b
                 taken_p.add(b)
@@ -264,9 +276,16 @@ def evaluate(label, truth, anchors, bw):
         rows.append((a, b, got, ranked.index(b) + 1 if b in ranked else None))
     n = max(len(truth), 1)
     r1 = sum(1 for _a, _b, _g, rk in rows if rk == 1)
+    reasons = {}
+    for a, b, g, rk in rows:
+        if g is None and rk == 1 and a in WHY:
+            k = WHY[a][0].split()[0]
+            reasons[k] = reasons.get(k, 0) + 1
     print("%s: n=%d accepted-correct %d (%.0f%%), rank-1 %d (%.0f%%), top-5 %d (%.0f%%), accepted-wrong %d (%.0f%%), "
           "no candidate %d" % (label, len(truth), top1, 100 * top1 / n, r1, 100 * r1 / n, top5, 100 * top5 / n, fp,
                                100 * fp / n, un))
+    if reasons:
+        print("   rank-1 correct but not accepted, by reason: %s" % reasons)
     if SIZES:  # performance by Windows function size band
         bands = defaultdict(lambda: [0, 0, 0, 0])
         for a, b, g, rk in rows:
@@ -292,7 +311,10 @@ def main():
         raise SystemExit(__doc__)
     ps4_path, win_path = a[0], a[1]
     rounds = int(a[a.index("--rounds") + 1]) if "--rounds" in a else 8
-    use_graph = "--no-graph" not in a
+    use_graph = "--no-graph" not in a and ("--signals" not in a or "g" in a[a.index("--signals") + 1])
+    if "--signals" in a:
+        SIGNALS.clear()
+        SIGNALS.update(a[a.index("--signals") + 1].replace("g", ""))
     t0 = time.time()
     p, w = Side(ps4_path, "ps4"), Side(win_path, "win")
     SIZES.update(w.size)
@@ -300,6 +322,31 @@ def main():
     con = sqlite3.connect(ps4_path)
     known = {wa: pa for pa, wa, eq in con.execute(
         "select ea, win_ea, equivalence_conf from known where win_ea is not null") if eq in ("probable", "confirmed")}
+    if "--ablate" in a:
+        # B1 5-fold CV once per signal set (s strings, r rodata, i immediates, n shared callee names, g graph)
+        truth = dict(known)
+        if con.execute("select 1 from sqlite_master where name='known_notes'").fetchone():
+            for pa, wa in con.execute("select ps4_ea, win_ea from known_notes where tentative=0"):
+                truth.setdefault(wa, pa)
+        keys_t = sorted(truth)
+        for sig in a[a.index("--ablate") + 1].split(","):
+            SIGNALS.clear()
+            SIGNALS.update(sig.replace("g", ""))
+            pooled_a, pooled_bw, why = {}, {}, {}
+            for k in range(5):
+                fold = {x: truth[x] for x in keys_t[k::5]}
+                rest = {x: truth[x] for x in truth if x not in fold}
+                w2, p2 = Side(win_path, "win"), Side(ps4_path, "ps4")
+                WHY.clear()
+                anchors, prov, cand, bw, _ = run(w2, p2, {}, rounds, "g" in sig, set(fold), set(fold.values()),
+                                                 seed=rest, use_strings="s" in sig)
+                pooled_a.update({x: anchors[x] for x in fold if x in anchors})
+                pooled_bw.update({x: bw[x] for x in fold if x in bw})
+                why.update({x: WHY[x] for x in fold if x in WHY})
+            WHY.clear()
+            WHY.update(why)
+            evaluate("ablation [%s]" % sig, truth, pooled_a, pooled_bw)
+        return
     if "--bench" in a:
         # Truth 1: reviewed project pairs (seeds, equivalence probable/confirmed) plus pairs written in notes as read
         # (known_notes, not tentative). All withheld from anchors. Independent of the string signal by construction.

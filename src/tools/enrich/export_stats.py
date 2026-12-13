@@ -27,7 +27,7 @@ def mb(p):
 
 def sample(ref):
     con = sqlite3.connect("file:%s?mode=ro" % ref, uri=True)
-    st = dict(con.execute("select status, count(*) from dec group by status").fetchall())
+    st = dict(con.execute("select status, count(*) from dec where ea in (select ea from func) group by status").fetchall())
     done = sum(st.values())
     total = con.execute("select count(*) from func").fetchone()[0] or TOTAL_FALLBACK
     total = max(total, TOTAL_FALLBACK)

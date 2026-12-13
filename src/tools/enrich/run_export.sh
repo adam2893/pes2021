@@ -9,7 +9,7 @@ REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 E=${ENRICH_DIR:-/Users/Adam/Documents/pes2021/private-reference/enrichment}
 export IDADIR="/Applications/IDA Professional 9.5.app/Contents/MacOS" IDAUSR="$E/idausr"
 PY=~/Applications/ida-mcp/venv/bin/python
-DB="$E/db/eboot_work.i64"; REF="$E/ps4_ref.sqlite"; LOG="$E/export.log"
+DB="${ENRICH_DB:-$E/db/eboot_work.i64}"; REF="${ENRICH_REF:-$E/ps4_ref.sqlite}"; LOG="${ENRICH_LOG:-$E/export.log}"
 mode=${1:-all}
 # retry: one more attempt for fail/timeout/crash rows, WATCHDOG seconds per function (default 600; normal runs 150)
 EXTRA=""

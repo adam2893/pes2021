@@ -21,12 +21,11 @@ import sqlite3
 import sys
 import time
 import zlib
-
-import numpy as np
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")  # shared names db, opened read-only
+MAIN_SEEDS = Path("/Users/Adam/Documents/pes2021/db/seeds/ps4")  # main checkout (master): current project knowledge
 RE_VAR = re.compile(r"\b([va])\d+\b")
 RE_AUTO = re.compile(r"\b(sub|loc|locret|j_sub|nullsub)_[0-9A-F]+\b")
 RE_DATA = re.compile(r"\b(dword|qword|word|byte|unk|off|stru|xmmword|ymmword|flt|dbl|asc|a[A-Z]\w*?)_[0-9A-F]{4,}\b")
@@ -45,6 +44,7 @@ def normalise(code: str) -> str:
 
 
 def simhash(tokens) -> int:
+    import numpy as np  # lazy: repro_check imports normalise() inside the IDA venv, which has no numpy
     if len(tokens) < 3:
         return 0
     hs = b"".join(hashlib.blake2b(" ".join(tokens[i:i + 3]).encode(), digest_size=8).digest()
@@ -65,7 +65,7 @@ def import_seeds(con):
         names = {a: (n, c) for a, n, c in m.execute("select pc_addr, name, confidence from functions where name is not null")}
         m.close()
     rows = 0
-    for tsv in sorted((REPO / "db" / "seeds" / "ps4").glob("*.tsv")):
+    for tsv in sorted((MAIN_SEEDS).glob("*.tsv")):
         for line in tsv.read_text().splitlines():
             if not line.strip() or line.startswith("#"):
                 continue

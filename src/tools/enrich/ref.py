@@ -25,9 +25,24 @@ import sys
 import zlib
 from pathlib import Path
 
-DEFAULT_REF = "/Users/Adam/Documents/pes2021/private-reference/enrichment/ps4_ref.sqlite"
-WIN_REF = "/Users/Adam/Documents/pes2021/private-reference/enrichment/win_ref.sqlite"
-MAIN_DB = "/Users/Adam/Documents/pes2021/db/functions.sqlite"
+import os
+
+
+def _root():
+    """Checkout root that holds private-reference/ (the main checkout; a worktree has none): env PS4REF_ROOT, then
+    this file's repository, then the main checkout of a worktree (.claude/worktrees/<name> -> three levels up)."""
+    here = Path(__file__).resolve()
+    cands = [os.environ.get("PS4REF_ROOT")] + [str(p) for p in here.parents]
+    for c in cands:
+        if c and (Path(c) / "private-reference" / "enrichment").is_dir():
+            return Path(c)
+    return Path("/Users/Adam/Documents/pes2021")
+
+
+ROOT = _root()
+DEFAULT_REF = os.environ.get("PS4REF", str(ROOT / "private-reference/enrichment/ps4_ref.sqlite"))
+WIN_REF = str(ROOT / "private-reference/enrichment/win_ref.sqlite")
+MAIN_DB = str(ROOT / "db/functions.sqlite")
 
 
 def ro(path):
@@ -103,6 +118,11 @@ class Ref:
                           self.c.execute("select distinct dst from call where src=? limit 80", (ea,))]
         rec["indirect_calls"] = self.c.execute("select count(*) from icall where func=?", (ea,)).fetchone()[0]
         rec["strings"] = [t for (t,) in self.c.execute("select text from sref where func=? limit 40", (ea,))]
+        if self.has("iref"):  # inferred, through pointer tables; reloc 1 = slot is an ELF relocation
+            rec["indirect_strings"] = [{"text": t, "chain": json.loads(ch), "reloc": rl} for t, ch, rl in self.c.execute(
+                "select text, chain, reloc from iref where func=? and kind='string' limit 30", (ea,))]
+            rec["indirect_func_ptrs"] = self.c.execute("select count(*) from iref where func=? and kind='func'",
+                                                       (ea,)).fetchone()[0]
         if self.has("known"):
             k = self.c.execute("select name, identity_conf, win_ea, win_name, equivalence_conf, behaviour_conf, evidence "
                                "from known where ea=?", (ea,)).fetchone()
@@ -114,8 +134,13 @@ class Ref:
             rec["windows_candidates"] = [{"win": hex(w), "win_name": self.winname(w), "status": st, "signals": sg,
                                           "round": r, "score": sc} for w, st, sg, r, sc in self.c.execute(
                 "select win_ea, status, signals, round, score from xmatch where ps4_ea=?", (ea,))]
+            if self.has("xreview"):
+                for c in rec["windows_candidates"]:
+                    v = self.c.execute("select verdict, reviewer from xreview where ps4_ea=? and win_ea=?",
+                                       (ea, int(c["win"], 16))).fetchone()
+                    c["review"] = "%s (%s)" % v if v else "unreviewed"
         if self.has("suggest"):
-            rec["suggested"] = [dict(zip(("name", "role", "subsystem", "evidence", "by"), r)) for r in self.c.execute(
+            rec["suggested_unverified"] = [dict(zip(("name", "role", "subsystem", "evidence", "by"), r)) for r in self.c.execute(
                 "select name, role, subsystem, evidence, source from suggest where ea=?", (ea,))]
         if with_code:
             rec["code"] = self.code(ea)
@@ -128,8 +153,11 @@ class Ref:
             "select rowid from code_fts where code_fts match ? order by rank limit ?", (q, n))]
 
     def strs(self, sub, n):
-        return [dict(self.label(f), string=t) for f, t in self.c.execute(
-            "select func, text from sref where text like ? limit ?", ("%" + sub + "%", n))]
+        q = "select func, text, 'direct' from sref where text like :t"
+        if self.has("iref"):
+            q += " union select func, text, 'indirect depth ' || depth from iref where kind='string' and text like :t"
+        return [dict(self.label(f), string=t, via=v) for f, t, v in self.c.execute(q + " limit :n",
+                                                                                 {"t": "%" + sub + "%", "n": n})]
 
     def const(self, v, n):
         v = s64(int(v, 0))
@@ -201,7 +229,7 @@ class Ref:
 
     def stats(self):
         st = {"functions": self.c.execute("select count(*) from func").fetchone()[0],
-              "decompile": dict(self.c.execute("select status, count(*) from dec group by status").fetchall()),
+              "decompile": dict(self.c.execute("select status, count(*) from dec where ea in (select ea from func) group by status").fetchall()),
               "calls": self.c.execute("select count(*) from call").fetchone()[0],
               "data_refs": self.c.execute("select count(*) from dref").fetchone()[0],
               "string_refs": self.c.execute("select count(*) from sref").fetchone()[0],
@@ -238,8 +266,53 @@ def show(obj, as_json):
         print(code)
 
 
+def selftest():
+    """Builds a three-function reference in a temporary file and checks the main commands (no real data needed)."""
+    import tempfile
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "t.sqlite")
+    c = sqlite3.connect(p)
+    c.executescript("""
+      create table meta(k text primary key, v text);
+      create table func(ea integer primary key, end_ea integer, size integer, name text, name_kind text, flags integer,
+        nchunks integer, nbb integer, nedges integer, ninsn integer, ncall integer, nicall integer, mnem_hash text,
+        tinfo text, seg text);
+      create table call(src integer, dst integer, site integer); create table icall(func integer, site integer,
+        kind text, disp integer, target integer);
+      create table dref(func integer, target integer, kind text, value integer, tname text);
+      create table sref(func integer, target integer, text text); create table imm(func integer, value integer);
+      create table disp(func integer, base text, value integer, width integer);
+      create table dec(ea integer primary key, status text, err text, warnings text, sig text, lines integer, ms integer,
+        code blob, attempts integer, ts text);
+      create table known(ea integer, name text, identity_conf text, win_ea integer, win_name text,
+        equivalence_conf text, behaviour_conf text, evidence text, source text);
+      insert into func values(16,48,32,'sub_10','auto',0,1,1,0,5,1,0,'',null,'CODE'),
+                             (64,80,16,'sub_40','auto',0,1,1,0,3,0,0,'',null,'CODE'),
+                             (96,112,16,'sub_60','auto',0,1,1,0,3,0,0,'',null,'CODE');
+      insert into call values(16,64,20); insert into sref values(16,4096,'hello table');
+      insert into imm values(64,1234); insert into disp values(64,'rdi',368,4);
+      insert into known values(64,'Test_Known_Fn','probable',5368713216,null,'guess','none','test','t');
+    """)
+    c.execute("insert into dec values(16,'ok',null,null,'int f()',3,1,?,1,'t')", (zlib.compress(b"int f() { return 1; }"),))
+    c.commit()
+    c.close()
+    r = Ref(p)
+    f = r.fn("0x10", True)
+    assert f["callees"] == ["sub_40 [Test_Known_Fn probable]@0x40"], f["callees"]
+    assert f["strings"] == ["hello table"] and "return 1" in f["code"]
+    assert r.fn("Test_Known_Fn")["ea"] == "0x40"
+    assert [x["rva"] for x in r.const("1234", 5)] == ["0x40"]
+    assert [x["rva"] for x in r.disp("0x170", 5)] == ["0x40"]
+    assert [x["rva"] for x in r.strs("table", 5)] == ["0x10"]
+    assert [x["rva"] for x in r.graph("0x40", 1)["callers"]] == ["0x10"]
+    assert r.stats()["functions"] == 3
+    print("selftest ok")
+
+
 def main():
     a = sys.argv[1:]
+    if a[:1] == ["--selftest"]:
+        return selftest()
     ref = DEFAULT_REF
     if "--ref" in a:
         i = a.index("--ref")

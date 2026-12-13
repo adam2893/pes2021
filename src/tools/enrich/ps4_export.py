@@ -282,13 +282,66 @@ def decompile(con, ref, max_seconds, max_funcs, min_ea, retry_failed):
     con.commit()
     if inflight.exists():
         inflight.unlink()
-    left = sum(1 for f in idautils.Functions()) - con.execute("select count(*) from dec").fetchone()[0]
+    finished = {r[0] for r in con.execute("select ea from dec" + (" where status in ('ok','partial') or attempts >= %d" % retry_failed if retry_failed else ""))}
+    left = sum(1 for f in idautils.Functions() if f not in finished)  # functions still to do (orphan rows ignored)
     print("decompile run: %d done (%d usable) in %.0fs; remaining %d" % (n, ok, time.time() - t0, left), flush=True)
     return left
 
 
+def settle(i64, ref, max_seconds):
+    """Pass 1 of the two-pass export: decompile every function in a DERIVED copy and save it, so each function's
+    prototype is stored before pass 2 exports (a single pass drops call arguments depending on order: README 10).
+    Progress = last finished address in <i64>.settle; the copy is saved at the end of every run, so a kill loses
+    at most one run. Functions that timed out, failed or took > 60 s in the first export are skipped."""
+    import ida_hexrays, idautils
+    if "/enrichment/db/derived_" not in str(Path(i64).resolve()):
+        raise SystemExit("settle saves the database: only a derived copy under enrichment/db/derived_* is allowed")
+    ida_hexrays.init_hexrays_plugin()
+    con = sqlite3.connect("file:%s?mode=ro" % ref, uri=True)
+    skip = {e for (e,) in con.execute("select ea from dec where status not in ('ok','partial') or ms > 60000")}
+    con.close()
+    prog = Path(str(i64) + ".settle")
+    start = int(prog.read_text(), 16) + 1 if prog.exists() else 0
+    t0, n, last = time.time(), 0, None
+    for fea in idautils.Functions(start):
+        if time.time() - t0 > max_seconds:
+            break
+        last = fea
+        if fea in skip:
+            continue
+        try:
+            ida_hexrays.decompile(fea, None, ida_hexrays.DECOMP_NO_WAIT | ida_hexrays.DECOMP_NO_CACHE)
+        except Exception:
+            pass
+        n += 1
+        if n % 500 == 0:
+            ida_hexrays.clear_cached_cfuncs()
+    done = last is None or ida_funcs_next(last) is None
+    if last is not None:
+        prog.write_text(hex(last))
+    print("settle run: %d decompiled, last %s, %.0fs, %s" % (n, hex(last) if last else None, time.time() - t0,
+                                                         "complete" if done else "more"), flush=True)
+    return 0 if done else 1
+
+
+def ida_funcs_next(ea):
+    import ida_funcs
+    f = ida_funcs.get_next_func(ea)
+    return f.start_ea if f else None
+
+
 def main():
     a = sys.argv[1:]
+    if len(a) >= 3 and a[0] == "settle":
+        if "/enrichment/db/derived_" not in str(Path(a[1]).resolve()):  # before opening: the run ends with a save
+            raise SystemExit("settle saves the database: only a derived copy under enrichment/db/derived_* is allowed")
+        idapro = open_ida(Path(a[1]), "ps4")
+        ms = int(a[a.index("--max-seconds") + 1]) if "--max-seconds" in a else 3000
+        try:
+            left = settle(a[1], a[2], ms)
+        finally:
+            idapro.close_database(True)  # saves the derived copy (guarded in settle())
+        sys.exit(0 if left == 0 else 3)
     if len(a) < 3 or a[0] not in ("inventory", "decompile"):
         raise SystemExit(__doc__)
     mode, i64, ref = a[0], Path(a[1]), Path(a[2])

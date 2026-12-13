@@ -10,14 +10,17 @@ The brief shows only the two bodies (no class, signals or scores), so the review
 mapping. Verdicts (pair_id, same|different|unsure, reason) go to table xreview. A review never promotes a match.
 """
 import json
+import re
 import sqlite3
 import sys
 import time
 import zlib
 
 
-def cut(s, n=150):
-    lines = s.splitlines()
+def cut(s, n=220):
+    """Drop Hex-Rays local declarations (`  type vN; // reg/stack`), which filled whole truncated excerpts in review
+    2, then keep the first n lines of the body."""
+    lines = [l for l in s.splitlines() if not re.match(r"^\s+[\w\s\*\[\]:<>,]+\b[va]\d+(\[\d+\])?;\s*//", l)]
     return "\n".join(lines[:n]) + ("\n... (%d more lines)" % (len(lines) - n) if len(lines) > n else "")
 
 

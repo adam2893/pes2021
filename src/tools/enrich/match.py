@@ -37,7 +37,8 @@ MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")
 MARGIN = 1.3
 SIZES = {}  # Windows function sizes, set in main() for the benchmark breakdown
 WHY = {}  # last round's reason why a Windows function's top candidate was not accepted (diagnostics)
-SIGNALS = set("srign")  # token families in use: s strings, r rodata values, i immediates, n shared callee names; g graph
+SIGNALS = set("srint")  # token families: s strings, r rodata values, i immediates, n shared callee names, t value-table
+# contents (tables.py); g = graph (separate switch)
 DF_MAX = 40          # tokens present in more functions than this (on either side) are not used for candidate generation
 NEIGH_MAX = 40       # neighbourhood cross-products are bounded
 PS4_IMAGE = (0x1000, 0x5C30000)
@@ -79,6 +80,9 @@ class Side:
             v = u64(v)
             if not pointer_like(v):
                 self.tok[f].add("i:%x" % v)
+        if con.execute("select 1 from sqlite_master where name='rotab'").fetchone():
+            for f, h in con.execute("select func, h from rotab"):  # tables.py: first 32 bytes of value tables
+                self.tok[f].add("t:" + h)
         self.callname = {}
         for s, d in con.execute("select distinct src, dst from call"):
             n = self.name.get(u64(d))
@@ -88,7 +92,7 @@ class Side:
 
 
 def family(t):
-    return {"s": "string", "r": "const", "i": "const", "n": "callname"}[t[0]]
+    return {"s": "string", "r": "const", "i": "const", "n": "callname", "t": "table"}[t[0]]
 
 
 def build_index(w, p, shared_names, hide):

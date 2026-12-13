@@ -127,17 +127,32 @@ def pick(con, n, bench):
     if best is None:
         return None, []
     _, cid, todo = best
-    # related first: functions called by or calling already-identified members, then the rest by address
-    ident = set(members[cid]) & (anchored | suggested)
-    near = {d & 0xFFFFFFFFFFFFFFFF for (d,) in con.execute(
-        "select dst from call where src in (%s)" % ",".join(map(str, ident)))} if ident else set()
-    near |= {s for (s,) in con.execute("select src from call where dst in (%s)" % ",".join(map(str, ident)))} if ident else set()
-    todo.sort(key=lambda e: (e not in near, e))
-    return cid, todo[:n]
+    # a call-graph family: root = an open function adjacent to an identified one (named or anchored), then its open
+    # callees breadth-first, then its open callers; related functions are named together
+    ident = set(members[cid]) & (named | anchored | suggested)
+    open_ = set(todo)
+    callees = lambda e: [d & 0xFFFFFFFFFFFFFFFF for (d,) in con.execute("select distinct dst from call where src=?", (e,))]  # noqa: E731
+    callers = lambda e: [s for (s,) in con.execute("select distinct src from call where dst=?", (e,))]  # noqa: E731
+    roots = [e for e in sorted(open_) if any(x in ident for x in callees(e) + callers(e))] or sorted(open_)
+    fam, queue = [], [roots[0]]
+    while queue and len(fam) < n:
+        e = queue.pop(0)
+        if e in fam or e not in open_:
+            continue
+        fam.append(e)
+        queue += [x for x in callees(e) if x in open_] + [x for x in callers(e) if x in open_]
+    for e in roots:  # top up with other roots of the same community
+        if len(fam) >= n:
+            break
+        if e not in fam:
+            fam.append(e)
+    return cid, fam[:n]
 
 
 def brief(con, out, bid, eas, hide, max_lines=160):
     hidden = set(eas) if hide else set()
+    hidden_names = [n for e in hidden for (n,) in con.execute(
+        "select name from known where ea=? union select win_name from known where ea=? and win_name is not null", (e, e))]
     parts = ["# Naming batch %d (%d functions). PS4 eboot, RVAs at image base 0.\n\n" % (bid, len(eas)),
              "Read every function below in full before answering. For each propose: name (Subsystem_Area_Action, "
              "CamelCase parts), role (one line), subsystem, evidence (cite the callee rvas, neighbour names, constants, "
@@ -162,10 +177,42 @@ def brief(con, out, bid, eas, hide, max_lines=160):
         if own != (con.execute("select name from func where ea=?", (ea,)).fetchone() or ["?"])[0]:
             callers.insert(0, "THIS FUNCTION: " + own)
         strs = [t for (t,) in con.execute("select text from sref where func=? limit 15", (ea,))]
-        area = con.execute("select area from cluster_info join cluster using(cid) where ea=?", (ea,)).fetchone()
-        parts.append("\n## %s (size %d, cluster area %s)\ncallers: %s\ncallees: %s\nstrings: %s\n```c\n%s\n```\n" %
-                     (hex(ea), f[0] if f else 0, area[0] if area else None, callers, callees, json.dumps(strs), code))
+        if has(con, "iref"):
+            strs += ["(via table) " + t for (t,) in con.execute(
+                "select text from iref where func=? and kind='string' and reloc=1 limit 10", (ea,))]
+        subs = [("%s %s %.2f" % r) for r in con.execute(
+            "select label, band, share from subsys where ea=? order by rank", (ea,))] if has(con, "subsys") else []
+        notes = []
+        for nb in callers + callees:  # what the project already wrote about neighbours' Windows twins
+            m_ = re.search(r"(?:project|Windows twin by matcher[^:]*): ([A-Za-z0-9_]+)", nb)
+            if m_ and len(notes) < 6:
+                snip = findings_line(m_.group(1))
+                for hn in hidden_names:  # benchmark: a neighbour's note must not reveal a target's own name
+                    snip = snip.replace(hn, "<hidden>") if snip else snip
+                if snip:
+                    notes.append("%s: %s" % (m_.group(1), snip))
+        parts.append("\n## %s (size %d)\nsubsystem candidates (suggested, from anchors and graph): %s\ncallers: %s\n"
+                     "callees: %s\nstrings: %s\nproject notes on neighbours (Windows build): %s\n```c\n%s\n```\n" %
+                     (hex(ea), f[0] if f else 0, subs or None, callers, callees, json.dumps(strs),
+                      json.dumps(notes) if notes else None, code))
     Path(out).write_text("".join(parts))
+
+
+def has(con, table):
+    return con.execute("select 1 from sqlite_master where name=?", (table,)).fetchone() is not None
+
+
+FINDINGS_CACHE = {}
+
+
+def findings_line(name):
+    """First FINDINGS.md line naming a Windows function (main checkout), shortened: project knowledge for briefs."""
+    if not FINDINGS_CACHE:
+        FINDINGS_CACHE["text"] = Path("/Users/Adam/Documents/pes2021/FINDINGS.md").read_text(errors="replace").splitlines()
+    for line in FINDINGS_CACHE["text"]:
+        if name in line:
+            return re.sub(r"\s+", " ", line.strip())[:220]
+    return None
 
 
 def grounded(con, ea, evidence):
@@ -257,6 +304,42 @@ def main():
         print("batch %d cluster %s: %d functions -> %s" % (bid, cid, len(eas), out))
     elif cmd == "import":
         do_import(con, int(a[2]), a[3], a[4] if len(a) > 4 else "agent")
+    elif cmd == "grade-brief":  # semantic accuracy against the project's written description, not name equality
+        bid, out = int(a[2]), a[3]
+        rows = con.execute("select s.ea, s.name, s.role, s.subsystem, k.name, k.win_name, k.evidence from suggest s "
+                           "join known k using(ea) where s.batch=? group by s.ea", (bid,)).fetchall()
+        parts = ["# Grade proposed descriptions against the project's description (batch %d)\n\n" % bid,
+                 "For each function compare the PROPOSAL with the PROJECT description (from reviewed project research). "
+                 "Score each criterion 2 = correct, 1 = partly, 0 = wrong, na = the project text does not say: purpose, "
+                 "subsystem, inputs, outputs, state_changes (what it writes or changes), relationships (callers/callees "
+                 "named correctly). Ignore naming style and prefix spelling; judge meaning. Output TSV only:\n"
+                 "rva<TAB>purpose<TAB>subsystem<TAB>inputs<TAB>outputs<TAB>state_changes<TAB>relationships<TAB>comment\n"]
+        for ea, n, r, sub, kn, wn, ev in rows:
+            parts.append("\n## %s\nPROPOSAL: %s | %s | subsystem %s\nPROJECT: %s (Windows %s)\n  evidence: %s\n"
+                         "  FINDINGS: %s\n" % (hex(ea), n, r, sub, kn, wn, (ev or "")[:900], findings_line(kn) or
+                                                findings_line(wn or "~") or "-"))
+        Path(out).write_text("".join(parts))
+        print("grade brief: %d proposals -> %s" % (len(rows), out))
+    elif cmd == "grade-import":
+        con.execute("create table if not exists suggest_grade(ea integer, batch integer, purpose text, subsystem text, "
+                    "inputs text, outputs text, state_changes text, relationships text, comment text, grader text)")
+        n = 0
+        for line in open(a[3]):
+            c = line.rstrip("\n").split("\t")
+            if len(c) >= 7 and c[0].startswith("0x"):
+                con.execute("insert into suggest_grade values(?,?,?,?,?,?,?,?,?,?)",
+                            (int(c[0], 16), (con.execute("select batch from suggest where ea=? order by ts desc",
+                             (int(c[0], 16),)).fetchone() or [int(a[2])])[0], *c[1:7], c[7] if len(c) > 7 else "",
+                             a[4] if len(a) > 4 else ""))
+                n += 1
+        con.commit()
+        crit = ("purpose", "subsystem", "inputs", "outputs", "state_changes", "relationships")
+        for k in crit:
+            v = [r[0] for r in con.execute("select %s from suggest_grade" % k)]  # all graded proposals
+            num = [int(x) for x in v if x in ("0", "1", "2")]
+            print("  %-14s mean %.2f of 2 over %d graded (%d na)" % (k, sum(num) / max(len(num), 1), len(num),
+                                                                    len(v) - len(num)))
+        print("imported %d grades" % n)
     elif cmd == "score":
         score(con, int(a[2]))
     elif cmd == "status":

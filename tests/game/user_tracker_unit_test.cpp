@@ -102,7 +102,7 @@ int main() {
     const uint16_t z = reg(d, 1, 2);
     CHECK(z == 0 && find_contract(d.station, 0) && status_of(d, 0) == 2);
     DealsReport r;
-    on_slot_closed(d.station, neg({z}), kToday, kToday, &r);
+    on_slot_closed(d, neg({z}), kToday, kToday, &r);
     CHECK(!find_contract(d.station, 0) && r.station_messages.size() == 2 && r.station_messages[1].second == 0);
     CHECK(d.station.free_ids == std::vector<uint16_t>{0} && reg(d, 5, 1) == 0);
   }
@@ -126,13 +126,13 @@ int main() {
     Negotiation n = neg({a, b, a});  // the first contract twice: unique
     n.rounds.push_back({c, 1, kDateInvalid, kDateInvalid});
     DealsReport r;
-    on_slot_closed(d.station, n, kToday, kToday, &r);
+    on_slot_closed(d, n, kToday, kToday, &r);
     CHECK(d.station.contracts.empty() && d.station.deferred.empty() && r.station_messages.size() == 4);  // 0x10C000E + three unregisters
     const uint16_t e = reg(d, 2, 2), f = reg(d, 2, 2);
-    on_slot_closed(d.station, neg({e, f}), kDateInvalid, kToday);
+    on_slot_closed(d, neg({e, f}), kDateInvalid, kToday);
     CHECK(d.station.contracts.empty());
     const uint16_t g = reg(d, 3, 2), h = reg(d, 3, 2);
-    on_slot_closed(d.station, neg({g, h}), kTomorrow, kToday);
+    on_slot_closed(d, neg({g, h}), kTomorrow, kToday);
     CHECK(d.station.contracts.size() == 2 && d.station.deferred.size() == 1 && d.station.deferred[0].ids.size() == 2);
     station_daily_step(d, kToday);  // before its date: nothing
     CHECK(d.station.contracts.size() == 2 && d.station.deferred.size() == 1);

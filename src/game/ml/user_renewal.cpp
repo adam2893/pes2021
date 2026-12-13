@@ -288,7 +288,7 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
       }
       const std::optional<uint32_t> window_end = next_contract_window_end(w, today);
       if (!window_end) {
-        unregister_contract(w.deals.station, id);
+        release_contract(w.deals, id);
         if (issues) issues->push_back("renewal request: events 5 and 8 missing; the candidate was skipped");
         continue;
       }

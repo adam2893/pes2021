@@ -28,7 +28,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 11008, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 11032, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
@@ -189,9 +189,10 @@ template <class A> void f(A& a, Round& r) { fields(a, r.contract, r.kind, r.date
 template <class A> void f(A& a, Negotiation& n) { f(a, n.rounds); }
 template <class A> void f(A& a, TrackerSlot& s) { f(a, s.negotiations); }
 template <class A> void f(A& a, UnsupportedBoundary& b) { fields(a, b.date, b.contract); }
+template <class A> void f(A& a, UserDeals::Posted& p) { fields(a, p.negotiation, p.group, p.user_club); }
 template <class A> void f(A& a, UserDeals& d) {
   fields(a, d.station, d.lists, d.entry_state, d.queued, d.queued_b, d.offers, d.agent_lists, d.first_unsupported, d.entries, d.loaned_in, d.loaned_out,
-         d.entries_known);
+         d.entries_known, d.agent_posted);
 }
 template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
 template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.cursor, l.set); }

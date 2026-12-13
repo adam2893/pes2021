@@ -79,16 +79,76 @@ bool unregister_contract(ContractStation& s, uint16_t id, DealsReport* r) {
   return true;
 }
 
-void on_slot_closed(ContractStation& s, const Negotiation& n, uint32_t date, uint32_t today, DealsReport* r) {
+void on_slot_closed(UserDeals& d, const Negotiation& n, uint32_t date, uint32_t today, DealsReport* r) {
+  ContractStation& s = d.station;
   std::vector<uint16_t> ids;  // every round's live contract, not only the last (unique, round order)
   for (const Round& rd : n.rounds)
     if (live(s, rd) && std::find(ids.begin(), ids.end(), rd.contract) == ids.end()) ids.push_back(rd.contract);
   if (r && !ids.empty()) r->station_messages.push_back({kMsgSlotClosed, ids.front()});
   if (date == today || is_invalid_date(date)) {
-    for (uint16_t id : ids) unregister_contract(s, id, r);
+    for (uint16_t id : ids) release_contract(d, id, r);  // an id a nested release already took is skipped (false)
   } else if (!ids.empty()) {
     s.deferred.push_back({date, std::move(ids)});
   }
+}
+
+namespace {
+
+// Negotiation_CollectContractIds (0x140F779B0): does a live round hold the contract?
+bool holds_live(const ContractStation& s, const Negotiation& n, uint16_t id) {
+  return std::any_of(n.rounds.begin(), n.rounds.end(), [&](const Round& rd) { return rd.contract == id && live(s, rd); });
+}
+
+// ComAgent_PurgeContract (0x140F960E0): lists 0..3, then list 4.
+void agent_purge(UserDeals& d, uint16_t id) {
+  if (id == kNoContract) return;
+  for (auto& list : d.agent_lists)
+    list.erase(std::remove_if(list.begin(), list.end(), [&](const Negotiation& n) { return holds_live(d.station, n, id); }), list.end());
+  d.agent_posted.erase(std::remove_if(d.agent_posted.begin(), d.agent_posted.end(),
+                                      [&](const UserDeals::Posted& p) { return holds_live(d.station, p.negotiation, id); }),
+                       d.agent_posted.end());
+}
+
+// ComAgent_OnContractUnregistered (0x140F93210), the 0x10C0014 listener; `c` is still registered (see release_contract).
+void agent_on_unregistered(UserDeals& d, const Contract& c, DealsReport* r) {
+  // The contract's group (ContractGroups_List lookup by the contract): the group of a list-4 negotiation holding it, read before the purge.
+  std::optional<ContractRef> group;
+  for (const UserDeals::Posted& p : d.agent_posted)
+    if (holds_live(d.station, p.negotiation, c.id)) { group = p.group; break; }
+  agent_purge(d, c.id);
+  if (c.status == 6) return;
+  if (!group) return;  // no list-4 negotiation shares a group with it: nothing to collect
+  // EvaluateNegotiation(list 4, flag 1): the same-group negotiations in list order (a copy: the steps below change list 4).
+  std::vector<UserDeals::Posted> collected;
+  for (const UserDeals::Posted& p : d.agent_posted)
+    if (p.group == *group) collected.push_back(p);
+  if (c.kind == kContractPlayer) {  // LABEL_32: the released PlayerContract's player still in a group TeamContract (TeamContract_HasPlayer)
+    for (const UserDeals::Posted& p : collected)
+      for (const Round& rd : p.negotiation.rounds)
+        if (const Contract* tc = live(d.station, rd); tc && tc->kind == kContractTeam && tc->player == uint32_t(c.subject)) return;
+  }
+  for (const UserDeals::Posted& p : collected) {
+    if (p.negotiation.rounds.empty()) continue;
+    const Contract* last = live(d.station, p.negotiation.rounds.back());
+    if (!last) continue;
+    const bool user_side = last->kind == kContractTeam && last->subject == p.user_club;  // RoundUsesWindowEnd(agent, 1, last)
+    if (user_side || last->status == 4 || last->status == 5) agent_purge(d, last->id);
+    else on_slot_closed(d, p.negotiation, kDateInvalid, kDateInvalid, r);  // ComAgent_PostSlotClosedToday (0x10C000E, today)
+  }
+}
+
+}  // namespace
+
+bool release_contract(UserDeals& d, uint16_t id, DealsReport* r) {
+  const Contract* c = find_contract(d.station, id);
+  if (!c) return false;
+  const Contract copy = *c;
+  agent_on_unregistered(d, copy, r);
+  return unregister_contract(d.station, id, r);
+}
+
+void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_club) {
+  d.agent_posted.push_back({std::move(n), group, user_club});
 }
 
 std::optional<uint32_t> slot_subject(const ContractStation& s, const TrackerSlot& slot) {
@@ -114,7 +174,7 @@ bool close_slot(UserDeals& d, size_t list, size_t index, bool today_flag, uint32
     if (!last || !live(d.station, *last)) continue;
     for (Contract& c : d.station.contracts)
       if (c.id == last->contract) c.status = 2;  // the status date is left as it is (not read)
-    on_slot_closed(d.station, n, date, today, r);
+    on_slot_closed(d, n, date, today, r);
   }
   d.lists[list][index].negotiations.clear();
   return true;
@@ -216,7 +276,7 @@ void station_daily_step(UserDeals& d, uint32_t today, WindowEndFn window_end, co
     if (date_before(today, s.deferred[i].date)) { ++i; continue; }
     const std::vector<uint16_t> ids = std::move(s.deferred[i].ids);
     s.deferred.erase(s.deferred.begin() + std::ptrdiff_t(i));
-    for (uint16_t id : ids) unregister_contract(s, id, r);
+    for (uint16_t id : ids) release_contract(d, id, r);
   }
   std::vector<uint16_t> ended;
   for (size_t i = 0; i < s.contracts.size(); ++i) {
@@ -236,7 +296,7 @@ void station_daily_step(UserDeals& d, uint32_t today, WindowEndFn window_end, co
     // Entries unknown (a World loaded from a dump): the apply step cannot be decided; the contract stays registered (as before session 122).
     if (apply && d.entries_known && apply_unregisters(d, s.contracts[i], today, window_end, ctx)) ended.push_back(s.contracts[i].id);
   }
-  for (uint16_t id : ended) unregister_contract(s, id, r);
+  for (uint16_t id : ended) release_contract(d, id, r);
 }
 
 const Contract* find_entry(const UserDeals& d, uint32_t player) {
@@ -282,7 +342,7 @@ void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, Dea
       if (auto it = find_live(s, d.entries, about(m.player)); it != d.entries.end()) {
         const uint16_t id = live(s, *it)->id;
         erase_live(d.entries, it);
-        unregister_contract(s, id, r);
+        release_contract(d, id, r);
       }
     }
     return;

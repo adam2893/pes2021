@@ -154,6 +154,18 @@ struct UserDeals {
   // A7 path U2a: the CPU agent's negotiation lists (agent +0x128 + 24 * kind, 56-byte entries): copies of the negotiations whose round waits
   // for its date, by the last round's contract kind (0 PlayerContract, 1 TeamContract, 2 / 3 unused here), in queue order.
   std::array<std::vector<Negotiation>, 4> agent_lists;
+  // A7 I3 (docs/a7-path-i3-criteria-2026-12-13.md): the CPU agent's list 4 (*(agent+0x128)+0x60): every negotiation ComAgent_PostDealMessage
+  // (0x140F94340) posted, in posting order, with its contract group (Negotiation_GetGroup 0x140F01FA0: the shared group ContractGroups_FindOrAdd
+  // gives a TeamContract and the PlayerContract that joins it; held here as the TeamContract's reference) and the agent's user club at posting
+  // (ComAgent_RoundUsesWindowEnd's kind-1 test; constant while the port has no manager moves, S1e). shortcut: the posted copy is kept as
+  // posted; ComAgent_RunDealStep's upsert of later rounds (I3b, CPU handling of answers) is not ported. The release path reads only the round
+  // contract ids, the group and the station, which that upsert does not change.
+  struct Posted {
+    Negotiation negotiation;
+    ContractRef group;
+    uint32_t user_club = 0xFFFFFFFFu;
+  };
+  std::vector<Posted> agent_posted;
   UnsupportedBoundary first_unsupported;
   // A7 I2a-0 (session 122; docs/a7-path-i-criteria-2026-12-12.md 7.1a): the tracker's held-contract object (tracker +0x428): +0x68 the
   // entries (PlayerContracts, UserClub_Tracker_FindEntry's), +0x80 the loaned-in and +0x98 the loaned-out TeamContracts. Weak references
@@ -167,7 +179,7 @@ struct UserDeals {
   }
   bool empty() const {
     return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty() && queued_b.empty() &&
-           offers_empty() && std::all_of(agent_lists.begin(), agent_lists.end(), [](const auto& l) { return l.empty(); }) &&
+           offers_empty() && std::all_of(agent_lists.begin(), agent_lists.end(), [](const auto& l) { return l.empty(); }) && agent_posted.empty() &&
            !first_unsupported.set() && entries.empty() && loaned_in.empty() && loaned_out.empty() && !entries_known;
   }
 };
@@ -202,9 +214,21 @@ const Contract* negotiation_identity(const ContractStation& s, const Negotiation
 // ContractStation_Unregister (0x140F58730): false for an unknown id; else removes it, frees the id, reports kMsgUnregistered.
 bool unregister_contract(ContractStation& s, uint16_t id, DealsReport* r = nullptr);
 
-// ContractStation_OnSlotClosed (0x140F584A0): the live contracts of every round (unique, round order) are unregistered now when `date` is
-// `today` or invalid, else on `date` (World::deals.station.deferred).
-void on_slot_closed(ContractStation& s, const Negotiation& n, uint32_t date, uint32_t today, DealsReport* r = nullptr);
+// ContractStation_OnSlotClosed (0x140F584A0): the live contracts of every round (unique, round order) are released now (release_contract)
+// when `date` is `today` or invalid, else on `date` (World::deals.station.deferred).
+void on_slot_closed(UserDeals& d, const Negotiation& n, uint32_t date, uint32_t today, DealsReport* r = nullptr);
+
+// ContractStation_Unregister with its 0x10C0014 listener (A7 I3): ComAgent_OnContractUnregistered (0x140F93210) runs first (the station
+// posts before it removes; synchronous dispatch, probable), then the removal. false for an unknown id (no second release). The listener:
+// (1) ComAgent_PurgeContract: every agent negotiation (lists 0..3 and list 4) with a live round on the contract is erased; (2) status 6:
+// nothing more; (3) the list-4 negotiations of the contract's group (posting order, not the contract's own) are collected; (4) a released
+// PlayerContract whose player is in a collected negotiation's live TeamContract round (TeamContract_HasPlayer 0x140F41B40): nothing more
+// (the TeamContract still owns the deal); (5) else each collected negotiation with a live last round: purged when that contract is a
+// TeamContract whose seller is the posting user club (ComAgent_RoundUsesWindowEnd 0x140F93DA0, kind 1) or its status is 4 or 5, else
+// closed today (0x10C000E -> on_slot_closed: its contracts released now).
+bool release_contract(UserDeals& d, uint16_t id, DealsReport* r = nullptr);
+// ComAgent_PostDealMessage's list-4 push (A7 I3): `n` posted by the agent whose user club is `user_club`, in group `group`.
+void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_club);
 
 // sub_140F592C0 (station, player ref, buyer, seller, status) = ContractList_FindLoanTeamContract 0x140F4C130: the first registered
 // TeamContract in station order with a valid loan date, that player, buyer and seller, and status `status` (0: any; asm session 122: the

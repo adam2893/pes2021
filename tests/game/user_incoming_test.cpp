@@ -9,6 +9,7 @@
 //       unsupported, nothing executed.
 //   A6  fail closed: wrong seller, foreign player, ids outside list 1.
 //   A7  save / resume between posting and lapse.
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -160,7 +161,8 @@ int main() {
     CHECK(w.deals.lists[1].empty());
     day(w, sep2);
     CHECK(!C(w, rep.team));
-    CHECK(C(w, rep.player) && C(w, rep.player)->status == 1);  // criteria section 5: the PlayerContract's release is not read
+    // A7 I3 (criteria A1): the TeamContract's release closes its group's PlayerContract the same step (ComAgent_OnContractUnregistered)
+    CHECK(!C(w, rep.player) && w.deals.agent_posted.empty() && w.deals.station.contracts.empty());
   }
   {  // A1: an offer posted on an event-5 day is due that day; after the summer window the next window end (31 January)
     World w = make_world(aug31);
@@ -240,6 +242,106 @@ int main() {
     for (World* x : {&w, &v})
       for (uint32_t d = make_date(2023, 8, 30); !date_before(sep2, d); d = date_from_day_number(day_number(d) + 1)) day(*x, d);
     CHECK(snap(v, rng0) == snap(w, rng0) && w.deals.lists[1].empty());
+  }
+
+  // ---- A7 I3: the CPU agent's list 4 and the release path (docs/a7-path-i3-criteria-2026-12-13.md section 4) ----
+  auto free_count = [](const World& w, uint16_t id) { return std::count(w.deals.station.free_ids.begin(), w.deals.station.free_ids.end(), id); };
+  {  // I3-1 posting: both negotiations on list 4, one group (the TeamContract's), the user club recorded
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    CHECK(w.deals.agent_posted.size() == 2);
+    const ContractRef g = reference(*C(w, rep.team));
+    CHECK(w.deals.agent_posted[0].negotiation.rounds.at(0).contract == rep.team && w.deals.agent_posted[1].negotiation.rounds.at(0).contract == rep.player);
+    CHECK(w.deals.agent_posted[0].group == g && w.deals.agent_posted[1].group == g && w.deals.agent_posted[0].user_club == kUser);
+  }
+  {  // I3-2 refusal: TeamContract released on the deferred date, the PlayerContract first (released inside the listener), each id freed once
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    CHECK(close_slot(w.deals, 1, 0, false, make_date(2023, 7, 10), nullptr));
+    CHECK(C(w, rep.player) && w.deals.agent_posted.size() == 2);  // nothing released before the slot-closed date
+    DealsReport r;
+    day(w, make_date(2023, 7, 11), &r);
+    CHECK(!C(w, rep.team) && !C(w, rep.player) && w.deals.agent_posted.empty());
+    const auto& f = w.deals.station.free_ids;
+    CHECK(f.size() == 2 && f[0] == rep.player && f[1] == rep.team && free_count(w, rep.team) == 1 && free_count(w, rep.player) == 1);
+    CHECK(has_station(r, kMsgUnregistered, rep.player) && has_station(r, kMsgUnregistered, rep.team) && has_station(r, kMsgSlotClosed, rep.player));
+    CHECK(!release_contract(w.deals, rep.team) && !release_contract(w.deals, rep.player) && f.size() == 2);  // no second release
+  }
+  {  // I3-3 a withdrawn TeamContract (status 6): only the purge; the PlayerContract stays registered and on list 4
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    for (Contract& c : w.deals.station.contracts) if (c.id == rep.team) c.status = 6;
+    CHECK(release_contract(w.deals, rep.team));
+    CHECK(!C(w, rep.team) && C(w, rep.player) && w.deals.agent_posted.size() == 1 && w.deals.agent_posted[0].negotiation.rounds[0].contract == rep.player);
+  }
+  {  // I3-4 the PlayerContract released first: its group's TeamContract still holds the player -> nothing else is touched (owner guard)
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    CHECK(release_contract(w.deals, rep.player));
+    CHECK(!C(w, rep.player) && C(w, rep.team) && C(w, rep.team)->status == 1 && w.deals.lists[1].size() == 1);
+    CHECK(w.deals.agent_posted.size() == 1 && w.deals.agent_posted[0].negotiation.rounds[0].contract == rep.team);
+  }
+  {  // I3-5 a collected PlayerContract with status 4 (agreed) is only purged, never closed
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    for (Contract& c : w.deals.station.contracts) if (c.id == rep.player) c.status = 4;
+    CHECK(release_contract(w.deals, rep.team));
+    CHECK(!C(w, rep.team) && C(w, rep.player) && C(w, rep.player)->status == 4 && w.deals.agent_posted.empty());
+  }
+  {  // I3-6 competing offers for the same player and an offer for another: each release takes only its own group
+    World w = make_world(jul4);
+    Team other;  // a second held CPU club as the competing buyer
+    other.handle = (11u << 14) | 2;
+    other.kind = 1;
+    w.teams.push_back(other);
+    pes::scout::PassDeal d2 = transfer_deal();
+    d2.buyer = other.handle;
+    pes::scout::PassDeal d3 = transfer_deal();
+    d3.player = 5;
+    const IncomingReport a = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport b = post_incoming_offer(w, d2, jul4, nullptr);
+    const IncomingReport c = post_incoming_offer(w, d3, jul4, nullptr);
+    CHECK(a.posted && b.posted && c.posted && w.deals.agent_posted.size() == 6);
+    CHECK(release_contract(w.deals, a.team));
+    CHECK(!C(w, a.team) && !C(w, a.player) && C(w, b.team) && C(w, b.player) && C(w, c.team) && C(w, c.player) && w.deals.agent_posted.size() == 4);
+    CHECK(release_contract(w.deals, c.team));
+    CHECK(!C(w, c.player) && C(w, b.team) && C(w, b.player) && w.deals.agent_posted.size() == 2);
+  }
+  {  // I3-7 id reuse: a later offer takes the freed ids; the old group's reference does not match the new group
+    World w = make_world(jul4);
+    const IncomingReport a = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const ContractRef ga = reference(*C(w, a.team));
+    CHECK(release_contract(w.deals, a.team));
+    const IncomingReport b = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    CHECK((b.team == a.player || b.team == a.team) && (b.player == a.player || b.player == a.team));
+    CHECK(w.deals.agent_posted.size() == 2 && !(w.deals.agent_posted[0].group == ga) && !live(w.deals.station, ga));
+  }
+  {  // I3-8 acceptance: the accepted deal stays registered and referenced by list 4 (pending CPU execution, I3b: not ported)
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    w.date = make_date(2023, 7, 10);
+    w.day = day_of_year(w.date);
+    UserCommand cmd;
+    cmd.id = kCmdAcceptOffer;
+    cmd.contract_a = rep.team;
+    run_user_command(w, t, cmd, nullptr, nullptr);
+    CHECK(C(w, rep.team) && C(w, rep.team)->status == 3 && C(w, rep.player) && w.deals.agent_posted.size() == 2);
+  }
+  {  // I3-9 a loan (TeamContract only): its release has no group member to close
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, loan_deal(), jul4, nullptr);
+    CHECK(w.deals.agent_posted.size() == 1 && release_contract(w.deals, rep.team) && w.deals.agent_posted.empty() && w.deals.station.contracts.empty());
+  }
+  {  // I3-10 save / resume before and after the release: same state, same continuation; the previous save version is refused elsewhere
+    World w = make_world(jul4);
+    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    close_slot(w.deals, 1, 0, false, make_date(2023, 7, 10), nullptr);
+    World v = load_world(save_career(w)).world;  // before the release date
+    CHECK(snap(v, rng0) == snap(w, rng0) && v.deals.agent_posted.size() == 2);
+    for (World* x : {&w, &v}) day(*x, make_date(2023, 7, 11));
+    CHECK(snap(v, rng0) == snap(w, rng0) && !C(v, rep.player));
+    World u = load_world(save_career(w)).world;  // after it
+    CHECK(snap(u, rng0) == snap(w, rng0) && u.deals.agent_posted.empty());
   }
   if (fails == 0) std::printf("user_incoming: all checks passed\n");
   return fails == 0 ? 0 : 1;

@@ -63,6 +63,27 @@ def main():
     print("both exported %d: identical %d; differing %d of which call args up %d, down %d, equal %d; "
           "call args in differing functions %d -> %d" % (same + more + fewer + eq, same, more + fewer + eq, more,
                                                          fewer, eq, dold, dnew))
+    # prototypes, return types and status transitions over all functions
+    o_rows = {e: (st, sig) for e, st, sig in old.execute("select ea, status, sig from dec where ea in (select ea from func)")}
+    n_rows = {e: (st, sig) for e, st, sig in new.execute("select ea, status, sig from dec")}
+    sig_ch = ret_ch = arity_ch = 0
+    trans = {}
+    for e, (st, sig) in o_rows.items():
+        if e not in n_rows:
+            continue
+        st2, sig2 = n_rows[e]
+        trans[(st, st2)] = trans.get((st, st2), 0) + 1
+        if sig and sig2 and sig != sig2:
+            sig_ch += 1
+            r1, r2 = sig.split("__fastcall")[0].strip(), sig2.split("__fastcall")[0].strip()
+            ret_ch += r1 != r2
+            c1 = sig[sig.find("(") + 1:sig.rfind(")")].count(",") if "(" in sig else -1
+            c2 = sig2[sig2.find("(") + 1:sig2.rfind(")")].count(",") if "(" in sig2 else -1
+            arity_ch += c1 != c2
+    print("prototypes changed %d (return type %d, parameter count %d) of %d compared" % (sig_ch, ret_ch, arity_ch,
+                                                                                        len(o_rows)))
+    print("status transitions (pass1 -> settled, changed only): %s" % {"%s->%s" % k: v for k, v in trans.items()
+                                                                       if k[0] != k[1]})
     if "--swap" in a:
         old.execute("create table if not exists dec_pass1 as select * from dec where 0")
         old.execute("insert into dec_pass1 select * from dec where ea not in (select ea from dec_pass1)")

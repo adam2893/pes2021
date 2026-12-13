@@ -375,6 +375,13 @@ def main():
         if con.execute("select 1 from sqlite_master where name='known_notes'").fetchone():
             for pa, wa in con.execute("select ps4_ea, win_ea from known_notes where tentative=0"):
                 truth.setdefault(wa, pa)
+        if "--b3" in a:  # B3: reviewed `same` pairs outside the project seeds; selection-biased (matcher proposed them)
+            truth = {}
+            for t in ("xreview", "anchor_reviewed"):
+                if con.execute("select 1 from sqlite_master where name=?", (t,)).fetchone():
+                    for wa, pa in con.execute("select win_ea, ps4_ea from %s where verdict='same'" % t):
+                        truth.setdefault(wa, pa)
+            print("B3 truth: %d reviewed pairs (selection-biased)" % len(truth))
         keys_t = sorted(truth)
         for sig in a[a.index("--ablate") + 1].split(","):
             SIGNALS.clear()

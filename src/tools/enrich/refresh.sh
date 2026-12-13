@@ -9,7 +9,7 @@
 set -eu
 WT=$(cd "$(dirname "$0")/../../.." && pwd)
 E=/Users/Adam/Documents/pes2021/private-reference/enrichment
-REF=$E/ps4_ref.sqlite; WIN=$E/win_ref.sqlite
+REF=$E/ps4_work.sqlite; WIN=$E/win_ref.sqlite  # writers use the work db; readers get publish.py snapshots
 PY=~/Applications/enrich-venv/bin/python
 STAMP=$E/refresh.stamp
 "$PY" "$WT/src/tools/enrich/build_index.py" "$REF" --only-new
@@ -25,3 +25,4 @@ if [ "${1:-}" = --force ] || [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$h" ];
 else
   echo "refresh: anchor inputs unchanged ($h), matcher not re-run"
 fi
+python3 "$WT/src/tools/enrich/publish.py" "$REF" "$E/ps4_ref.sqlite"

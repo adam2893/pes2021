@@ -448,3 +448,24 @@ matcher.
 
 Iteration 2 (shared functions) adds nothing measurable on B4 (excluded there by construction): step 2 stops under
 its rule; the shared pairs stay, 77 strong and 343 candidate, with the proxy figure above.
+
+## 18. Stage 3: class structure (2026-12-14)
+
+`class_struct.py` writes `rtti_hier` (Windows MSVC RTTI chain for all 13,745 RTTI vtables: type name, base classes
+with member displacement) and `class_info` (each of the 1,028 mapped classes: PS4 constructors, destructors, other
+functions storing the vtable, object sizes from allocate-then-construct sites, sfamily id, Windows bases with their
+mapped PS4 vtables). Roles from the order of vtable stores at `*a1`: constructor = last store is the class and every
+earlier one a mapped base; destructor = first store is the class, later ones bases. Sizes: allocator size argument
+position learned per allocator (>= 10 sites, >= 80 % at one position; only 0x2c2070, argument 1, qualifies).
+
+| Measure | Result |
+|---|---|
+| hierarchy parsed | 13,745 / 13,745 Windows RTTI vtables |
+| mapped classes with constructor / destructor / size / one size | 433 / 2 / 160 / 156 (of 1,028) |
+| with sfamily / with a mapped base | 449 / 116 |
+| check against sizes read by hand in session 5 | ObjectListener 0x58, ExecListener 0x80, CameraListener 0xA8, CommitRegistryListener 0xDE0: all equal |
+
+Limits: classes constructed inline (base constructor plus a vtable store in the caller, e.g. PostCollisionListener)
+get no constructor or size; destructors are found only where bases are mapped; sizes come from one allocator.
+Stopping condition met (one automated pass over all mapped classes). Query: `ref.py class` shows constructors,
+destructors, sizes and bases. `refresh.sh` runs it after vslot.

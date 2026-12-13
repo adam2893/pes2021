@@ -15,7 +15,8 @@ usage: python3 src/tools/enrich/ref.py [--ref <ps4_ref.sqlite>] [--json] <comman
   known [substring]           project PS4 identities (db/seeds/ps4) with their three confidences
   stats                       coverage and processing numbers
   class <name|win_vt|ps4_vt>  RTTI class map rows (Windows class name -> PS4 vtable, status, evidence families,
-                              candidates; unresolved rows included)
+                              candidates; unresolved rows included), PS4 constructors / destructors, object
+                              sizes from allocation sites, Windows base classes (RTTI) with mapped PS4 vtables
   vtable <ps4_vt>             PS4 vtable slots with labels and the mapped class
   finding [text]              curated static findings (id, claim, addresses, three confidences, static chain)
   ucall [site|text]           unresolved indirect calls (site, object source, slot, candidates, status)
@@ -274,6 +275,17 @@ class Ref:
                 d[k] = hex(d[k]) if d[k] is not None else None
             d["candidates"] = json.loads(d["candidates"] or "[]")
             d.pop("evidence")
+            wv = int(d["win_vtable"], 16)
+            if self.has("class_info"):
+                ci = self.c.execute("select ctors, dtors, sizes, bases from class_info where win_vtable=?",
+                                    (wv,)).fetchone()
+                if ci:
+                    d["ps4_ctors"], d["ps4_dtors"], d["sizes"] = (json.loads(x) for x in ci[:3])
+                    d["bases"] = json.loads(ci[3])  # [Windows base class, mdisp, mapped PS4 vtable]
+            if "bases" not in d and self.has("rtti_hier"):
+                h = self.c.execute("select bases from rtti_hier where win_vtable=?", (wv,)).fetchone()
+                if h:
+                    d["bases"] = json.loads(h[0])
             out.append(d)
         return out
 
@@ -368,6 +380,10 @@ def selftest():
         ps4_vtable integer, ps4_slots integer, status text, votes integer, runner_up integer, slot_agree integer,
         families text, evidence text, candidates text);
       insert into rtti_map values(5368713216,'match::TestListener',0,1,4096,2,'candidate',1,0,1,'slot-votes','{}','[]');
+      create table class_info(win_vtable integer primary key, class text, ps4_vtable integer, status text,
+        ctors text, dtors text, also_stores text, sizes text, size_sites text, sfamily integer, bases text);
+      insert into class_info values(5368713216,'match::TestListener',4096,'candidate','["0x10"]','[]','[]','[128]',
+        '[]',null,'[["match::ObjectListener", 0, null]]');
       create table finding(id, topic, platform, claim, addresses, ps4_identity, win_equivalence, behaviour,
         static_chain, source);
       insert into finding values('T1','scheduler','ps4','test claim','0x40','confirmed','n/a','n/a','complete','t');
@@ -391,6 +407,7 @@ def selftest():
                                              "class": "match::TestListener (candidate)"}]
     assert r.cls("TestListener", 5)[0]["ps4_vtable"] == "0x1000"
     assert r.cls("0x1000", 5)[0]["class"] == "match::TestListener"
+    assert r.cls("TestListener", 5)[0]["sizes"] == [128] and r.cls("0x1000", 5)[0]["ps4_ctors"] == ["0x10"]
     assert r.vtable("0x1000")["slots"][1]["slot"] == 1
     assert r.finding("scheduler")[0]["id"] == "T1" and r.ucall("0x10")[0]["status"] == "open"
     print("selftest ok")

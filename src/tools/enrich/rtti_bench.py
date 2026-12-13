@@ -157,16 +157,29 @@ class WinImage:
         self.m = mmap.mmap(self.f.fileno(), 0, access=mmap.ACCESS_READ)
         pe = struct.unpack_from("<I", self.m, 0x3C)[0]
         nsec, opt = struct.unpack_from("<H", self.m, pe + 6)[0], struct.unpack_from("<H", self.m, pe + 20)[0]
-        base = struct.unpack_from("<Q", self.m, pe + 48)[0]
+        base = self.base = struct.unpack_from("<Q", self.m, pe + 48)[0]
         self.secs = []
         for i in range(nsec):
             vsz, va, rsz, raw = struct.unpack_from("<IIII", self.m, pe + 24 + opt + 40 * i + 8)
             self.secs.append((base + va, rsz, raw))
 
     def q(self, va):
+        return self._get("<Q", va)
+
+    def u32(self, va):
+        return self._get("<I", va)
+
+    def cstr(self, va, n=256):
         for s, rsz, raw in self.secs:
             if s <= va < s + rsz:
-                return self.s.unpack_from("<Q", self.m, raw + va - s)[0]
+                b = self.m[raw + va - s: raw + va - s + n]
+                return b.split(b"\0", 1)[0].decode("latin-1")
+        return None
+
+    def _get(self, fmt, va):
+        for s, rsz, raw in self.secs:
+            if s <= va < s + rsz:
+                return self.s.unpack_from(fmt, self.m, raw + va - s)[0]
         return None
 
 

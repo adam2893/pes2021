@@ -14,12 +14,23 @@ usage: python3 src/tools/ps4ref.py [--ref <ps4_ref.sqlite>] [--json] <command> [
   related <rva> [-n N]        functions sharing rare callees, strings or constants with it (named first)
   known [substring]           project PS4 identities (db/seeds/ps4) with their three confidences
   stats                       coverage and processing numbers
+  class <name|win_vt|ps4_vt>  RTTI class map rows (Windows class name -> PS4 vtable, status, evidence families,
+                              candidates; unresolved rows included), PS4 constructors / destructors, object
+                              sizes from allocation sites, Windows base classes (RTTI) with mapped PS4 vtables
+  layout <class|win_vt|ps4_vt> C-like layout of a mapped class: size, bases, fields f_<offset> with width,
+                              readers / writers, embedded polymorphic sub-objects, checks (fn --code then writes
+                              the owning class's a1 fields as this->f_<offset>)
+  vtable <ps4_vt>             PS4 vtable slots with labels and the mapped class
+  ns [prefix]                 namespace index: RTTI classes per namespace, how many mapped to PS4, samples
+  finding [text]              curated static findings (id, claim, addresses, three confidences, static chain)
+  ucall [site|text]           unresolved indirect calls (site, object source, slot, candidates, status)
   ida <rva>                   prints the ida_query command for a fresh, deeper IDA reading of one function
 
 Addresses: PS4 RVAs at image base 0 (FINDINGS 'PS4 eboot identity'); Windows VAs at 0x140000000.
 Every match row is unreviewed unless its class says otherwise (classes: docs/ps4-reference.md).
 """
 import json
+import re
 import sqlite3
 import sys
 import zlib
@@ -142,9 +153,73 @@ class Ref:
         if self.has("suggest"):
             rec["suggested_unverified"] = [dict(zip(("name", "role", "subsystem", "evidence", "by"), r)) for r in self.c.execute(
                 "select name, role, subsystem, evidence, source from suggest where ea=?", (ea,))]
+        rec["vtable_slots"] = self.slot_classes(ea)
+        if self.has("class_method"):
+            rec["class_roles"] = ["%s %s" % r for r in self.c.execute(
+                "select l.class, m.role from class_method m join class_layout l using(win_vtable) where m.ea=?", (ea,))]
         if with_code:
-            rec["code"] = self.code(ea)
+            rec["code"] = self.annotate(ea, self.code(ea))
         return rec
+
+    def this_class(self, ea):
+        """(win_vtable, class) when the function belongs to exactly one mapped class in a non-inherited role."""
+        if not self.has("class_method"):
+            return None
+        rows = self.c.execute("select distinct m.win_vtable, l.class from class_method m join class_layout l "
+                              "using(win_vtable) where m.ea=? and m.role != 'inherited'", (ea,)).fetchall()
+        return rows[0] if len(rows) == 1 else None
+
+    def annotate(self, ea, code):
+        """Pseudocode with a1 field accesses of the owning class written as this->f_<offset> (class_field rows with the
+        same width only; other accesses stay raw) and a header naming the class. Text only: the IDA database and the
+        stored pseudocode are unchanged."""
+        tc = self.this_class(ea)
+        if not tc or code.startswith(("not exported", "decompilation ")):
+            return code
+        width = dict(self.c.execute("select offset, width from class_field where win_vtable=?", (tc[0],)))
+        st = self.c.execute("select status from rtti_map where win_vtable=?", (tc[0],)).fetchone()
+        return "// this (a1) = %s [rtti_map %s]; this->f_<hex> = class_field offset (ref.py layout)\n%s" % (
+            tc[1], st[0] if st else "?", rewrite_fields(code, width))
+
+    def layout(self, s):
+        """C-like declaration of a mapped class from class_layout / class_field (names f_<offset>, never invented)."""
+        if not self.has("class_layout"):
+            raise SystemExit("this reference has no class_layout table")
+        try:
+            v = int(s, 16)
+            r = self.c.execute("select * from class_layout where win_vtable=? or ps4_vtable=?", (v, v)).fetchone()
+        except ValueError:
+            r = self.c.execute("select * from class_layout where class=?", (s,)).fetchone() or \
+                self.c.execute("select * from class_layout where class like ? order by class", ("%" + s + "%",)).fetchone()
+        if r is None:
+            raise SystemExit("no class layout for %s" % s)
+        cols = [d[0] for d in self.c.execute("select * from class_layout limit 0").description]
+        d = dict(zip(cols, r))
+        st = self.c.execute("select status from rtti_map where win_vtable=?", (d["win_vtable"],)).fetchone()
+        emb = {o: (k, lab) for o, k, lab in json.loads(d["embedded"])}
+        bases = self.c.execute("select bases from class_info where win_vtable=?", (d["win_vtable"],)).fetchone()
+        lines = ["// %s  PS4 vtable %s  Windows vtable %s  rtti_map %s" % (d["class"], hex(d["ps4_vtable"]),
+                 hex(d["win_vtable"]), st[0] if st else "?"),
+                 "// size %s (%s)  Windows bases %s" % (hex(d["size"]) if d["size"] else "unknown", d["size_kind"],
+                                                       bases[0] if bases else "[]"),
+                 "// checks %s" % d["checks"],
+                 "struct %s {" % d["class"].replace("::", "__"),
+                 "  /* 0x0 */ void *vptr;  // %s" % hex(d["ps4_vtable"])]
+        if d["base_size"]:
+            lines.append("  // 0x0 .. %s: largest mapped base with a known size (its fields are inherited)" %
+                         hex(d["base_size"]))
+        for off, wd, types, rd, wr, nf, conf, origin in self.c.execute(
+                "select offset, width, types, readers, writers, nfuncs, conflict, origin from class_field "
+                "where win_vtable=? and offset > 0 order by offset", (d["win_vtable"],)):
+            note = "%d fn, r%d w%d%s%s" % (nf, len(json.loads(rd)), len(json.loads(wr)), ", width conflict" if conf else "",
+                                          ", from base methods" if origin == "base" else "")
+            if off in emb:
+                note += ", sub-object %s %s" % emb.pop(off)
+            lines.append("  /* %s */ %s f_%x;  // %s" % (hex(off), C_TYPE.get(wd, "_BYTE[%d]" % wd), off, note))
+        for off, (k, lab) in sorted(emb.items()):
+            lines.append("  /* %s */ // %s sub-object %s (no direct access)" % (hex(off), k, lab))
+        lines.append("};")
+        return "\n".join(lines)
 
     def search(self, q, n):
         if not self.has("code_fts"):
@@ -202,6 +277,12 @@ class Ref:
         if self.has("xmatch"):
             out["matcher"] = [dict(self.label(p), status=st, signals=sg, round=r, score=sc) for p, st, sg, r, sc in
                               self.c.execute("select ps4_ea, status, signals, round, score from xmatch where win_ea=?", (va,))]
+        if self.has("class_method"):  # class identity of the PS4 twin (automatic; class status in brackets)
+            for row in out["project_pairs"] + out["matcher"]:
+                row["ps4_class_roles"] = ["%s %s [%s]" % r for r in self.c.execute(
+                    "select l.class, m.role, coalesce(t.status, '?') from class_method m join class_layout l "
+                    "using(win_vtable) left join rtti_map t using(win_vtable) where m.ea=? and m.role != 'inherited'",
+                    (int(row["rva"], 16),))]
         if self.has("xcand"):
             out["top5"] = [dict(self.label(p), rank=k, score=sc) for k, p, sc in
                            self.c.execute("select rank, ps4_ea, score from xcand where win_ea=? order by rank", (va,))]
@@ -227,6 +308,88 @@ class Ref:
             "select ea, name, identity_conf, win_ea, win_name, equivalence_conf, behaviour_conf from known "
             "where name like ? order by name", ("%" + (sub or "") + "%",))]
 
+    def slot_classes(self, ea):
+        """PS4 vtables holding the function, with slot index and mapped RTTI class (if any)."""
+        if not self.has("vtable"):
+            return []
+        out = []
+        for a, slots in self.c.execute("select addr, slots from vtable where slots like ?", ('%"' + hex(ea) + '"%',)):
+            idx = [i for i, s in enumerate(json.loads(slots)) if int(s, 16) == ea]
+            row = self.c.execute("select class, status from rtti_map where ps4_vtable=?", (a,)).fetchone() \
+                if self.has("rtti_map") else None
+            out.append({"vtable": hex(a), "slots": idx, "class": "%s (%s)" % row if row else None})
+        return out
+
+    def vtable(self, s):
+        a = int(s, 16)
+        r = self.c.execute("select nslots, slots from vtable where addr=?", (a,)).fetchone()
+        if r is None:
+            raise SystemExit("no PS4 vtable at %s" % hex(a))
+        m = self.c.execute("select class, win_vtable, status, families from rtti_map where ps4_vtable=?",
+                           (a,)).fetchall() if self.has("rtti_map") else []
+        return {"vtable": hex(a), "nslots": r[0],
+                "classes": ["%s win=%s %s [%s]" % (c, hex(w), st, f) for c, w, st, f in m],
+                "slots": [dict(self.label(int(x, 16)), slot=i) for i, x in enumerate(json.loads(r[1]))]}
+
+    def cls(self, s, n):
+        """rtti_map rows by class substring, Windows vtable or PS4 vtable; unresolved rows keep their candidates."""
+        if not self.has("rtti_map"):
+            raise SystemExit("this reference has no rtti_map table")
+        try:
+            v = int(s, 16)
+            q, p = "select * from rtti_map where win_vtable=? or ps4_vtable=?", (v, v)
+        except ValueError:
+            q, p = "select * from rtti_map where class like ? order by class limit ?", ("%" + s + "%", n)
+        cur = self.c.execute(q, p)
+        cols = [d[0] for d in cur.description]
+        out = []
+        for row in cur:
+            d = dict(zip(cols, row))
+            for k in ("win_vtable", "ps4_vtable"):
+                d[k] = hex(d[k]) if d[k] is not None else None
+            d["candidates"] = json.loads(d["candidates"] or "[]")
+            d.pop("evidence")
+            wv = int(d["win_vtable"], 16)
+            if self.has("class_info"):
+                ci = self.c.execute("select ctors, dtors, sizes, bases, dtor_pair from class_info where win_vtable=?",
+                                    (wv,)).fetchone()
+                if ci:
+                    d["ps4_ctors"], d["ps4_dtors"], d["sizes"] = (json.loads(x) for x in ci[:3])
+                    d["bases"] = json.loads(ci[3])  # [Windows base class, mdisp, mapped PS4 vtable]
+                    d["dtor_pair_D1_D0"] = json.loads(ci[4]) if ci[4] else None
+            if "bases" not in d and self.has("rtti_hier"):
+                h = self.c.execute("select bases from rtti_hier where win_vtable=?", (wv,)).fetchone()
+                if h:
+                    d["bases"] = json.loads(h[0])
+            out.append(d)
+        return out
+
+    def table_rows(self, table, where, params):
+        if not self.has(table):
+            raise SystemExit("this reference has no %s table" % table)
+        cur = self.c.execute("select * from %s %s" % (table, where), params)
+        cols = [d[0] for d in cur.description]
+        return [dict(zip(cols, r)) for r in cur]
+
+    def ns(self, s, n):
+        """Namespace index (table ns_index): classes per namespace and how many are mapped to PS4."""
+        rows = self.table_rows("ns_index", "where namespace like ? order by classes desc limit ?",
+                               ((s or "") + "%", n))
+        for r in rows:
+            r["sample"] = json.loads(r["sample"])
+        return rows
+
+    def finding(self, s):
+        """Curated static findings (table finding) whose id, topic, claim or addresses contain the text."""
+        q = "%" + (s or "") + "%"
+        return self.table_rows("finding", "where id like ? or topic like ? or claim like ? or addresses like ?",
+                               (q, q, q, q))
+
+    def ucall(self, s):
+        """Unresolved indirect calls (table ucall), optionally filtered by site or text."""
+        q = "%" + (s or "") + "%"
+        return self.table_rows("ucall", "where site like ? or object_source like ? or candidates like ?", (q, q, q))
+
     def stats(self):
         st = {"functions": self.c.execute("select count(*) from func").fetchone()[0],
               "decompile": dict(self.c.execute("select status, count(*) from dec where ea in (select ea from func) group by status").fetchall()),
@@ -241,7 +404,30 @@ class Ref:
             st["matches"] = dict(self.c.execute("select status, count(*) from xmatch group by status").fetchall())
         if self.has("suggest"):
             st["suggested"] = self.c.execute("select count(*) from suggest").fetchone()[0]
+        if self.has("rtti_map"):
+            st["rtti_map"] = dict(self.c.execute("select status, count(*) from rtti_map group by status").fetchall())
         return st
+
+
+C_TYPE = {1: "_BYTE", 2: "_WORD", 4: "_DWORD", 8: "_QWORD", 16: "_OWORD"}
+_W = {"_BYTE": 1, "char": 1, "unsigned __int8": 1, "__int8": 1, "bool": 1, "_WORD": 2, "__int16": 2,
+      "unsigned __int16": 2, "_DWORD": 4, "int": 4, "unsigned int": 4, "float": 4, "_QWORD": 8, "__int64": 8,
+      "unsigned __int64": 8, "double": 8, "_OWORD": 16, "__m128": 16, "__m128i": 16, "void *": 8}
+_N = r"(0x[0-9A-Fa-f]+|\d+)(?:uLL|LL|i64|u)?"
+# same access forms as structs.py: *(T *)(a1 + N) and *((T *)a1 + k)
+_ACC = [(re.compile(r"\*\(\s*(?:unsigned\s+)?([\w ]+?)\s*\*\s*\)\s*\(\s*a1\s*\+\s*" + _N + r"\s*\)"), False),
+        (re.compile(r"\*\(\s*\(\s*(?:unsigned\s+)?([\w ]+?)\s*\*\s*\)\s*a1\s*\+\s*" + _N + r"\s*\)"), True)]
+
+
+def rewrite_fields(code, width):
+    """Replace a1 field accesses whose (offset, width) is a known field by this->f_<hex offset>."""
+    for rx, scaled in _ACC:
+        def sub(m):
+            w = _W.get(m.group(1).strip())
+            off = int(m.group(2), 0) * (w if scaled else 1) if w else None
+            return "this->f_%x" % off if off is not None and width.get(off) == w else m.group(0)
+        code = rx.sub(sub, code)
+    return code
 
 
 def show(obj, as_json):
@@ -292,8 +478,38 @@ def selftest():
       insert into call values(16,64,20); insert into sref values(16,4096,'hello table');
       insert into imm values(64,1234); insert into disp values(64,'rdi',368,4);
       insert into known values(64,'Test_Known_Fn','probable',5368713216,null,'guess','none','test','t');
+      create table vtable(addr integer primary key, nslots integer, slots text);
+      insert into vtable values(4096, 2, '["0x10", "0x40"]');
+      create table rtti_map(win_vtable integer primary key, class text, col_offset integer, win_slots integer,
+        ps4_vtable integer, ps4_slots integer, status text, votes integer, runner_up integer, slot_agree integer,
+        families text, evidence text, candidates text);
+      insert into rtti_map values(5368713216,'match::TestListener',0,1,4096,2,'candidate',1,0,1,'slot-votes','{}','[]');
+      create table class_info(win_vtable integer primary key, class text, ps4_vtable integer, status text,
+        ctors text, dtors text, also_stores text, sizes text, size_sites text, sfamily integer, bases text,
+        dtor_pair text);
+      insert into class_info values(5368713216,'match::TestListener',4096,'candidate','["0x10"]','[]','[]','[128]',
+        '[]',null,'[["match::ObjectListener", 0, null]]',null);
+      create table class_method(ea integer, win_vtable integer, role text);
+      insert into class_method values(16, 5368713216, 'ctor');
+      create table class_field(win_vtable integer, offset integer, width integer, types text, readers text,
+        writers text, nfuncs integer, conflict integer, origin text);
+      insert into class_field values(5368713216, 124, 4, '["_DWORD"]', '[]', '["0x10"]', 1, 0, 'own');
+      create table class_layout(win_vtable integer primary key, class text, ps4_vtable integer, size integer,
+        size_kind text, base_size integer, extent integer, own_fields integer, base_fields integer,
+        conflicts integer, embedded text, checks text);
+      insert into class_layout values(5368713216,'match::TestListener',4096,128,'one',null,128,1,0,0,
+        '[[8, "base", "match::ObjectListener"]]','{}');
+      create table ns_index(namespace text primary key, classes integer, mapped integer, auto_strong integer,
+        reviewed integer, sample text);
+      insert into ns_index values('match',10,4,1,0,'["match::TestListener"]');
+      create table finding(id, topic, platform, claim, addresses, ps4_identity, win_equivalence, behaviour,
+        static_chain, source);
+      insert into finding values('T1','scheduler','ps4','test claim','0x40','confirmed','n/a','n/a','complete','t');
+      create table ucall(site, object_source, slot, candidates, status, source);
+      insert into ucall values('0x10','obj +8','0x18','none','open','t');
     """)
-    c.execute("insert into dec values(16,'ok',null,null,'int f()',3,1,?,1,'t')", (zlib.compress(b"int f() { return 1; }"),))
+    c.execute("insert into dec values(16,'ok',null,null,'int f()',3,1,?,1,'t')", (zlib.compress(
+        b"int f() { *(_DWORD *)(a1 + 124) = 1; *(_QWORD *)(a1 + 124) = 2; return 1; }"),))
     c.commit()
     c.close()
     r = Ref(p)
@@ -306,6 +522,21 @@ def selftest():
     assert [x["rva"] for x in r.strs("table", 5)] == ["0x10"]
     assert [x["rva"] for x in r.graph("0x40", 1)["callers"]] == ["0x10"]
     assert r.stats()["functions"] == 3
+    assert r.fn("0x40")["vtable_slots"] == [{"vtable": "0x1000", "slots": [1],
+                                             "class": "match::TestListener (candidate)"}]
+    assert r.cls("TestListener", 5)[0]["ps4_vtable"] == "0x1000"
+    assert r.cls("0x1000", 5)[0]["class"] == "match::TestListener"
+    assert r.cls("TestListener", 5)[0]["sizes"] == [128] and r.cls("0x1000", 5)[0]["ps4_ctors"] == ["0x10"]
+    assert r.vtable("0x1000")["slots"][1]["slot"] == 1
+    assert r.ns("ma", 5)[0]["sample"] == ["match::TestListener"]
+    assert r.finding("scheduler")[0]["id"] == "T1" and r.ucall("0x10")[0]["status"] == "open"
+    code = r.fn("0x10", True)["code"]
+    assert "this->f_7c = 1" in code and "*(_QWORD *)(a1 + 124) = 2" in code and "match::TestListener" in code, code
+    assert r.fn("0x10")["class_roles"] == ["match::TestListener ctor"]
+    assert r.win("0x140001000")["project_pairs"][0]["ps4_class_roles"] == []  # 0x40 holds no class role
+    lay = r.layout("TestListener")
+    assert "/* 0x7c */ _DWORD f_7c;" in lay and "base sub-object match::ObjectListener" in lay, lay
+    assert rewrite_fields("*((_DWORD *)a1 + 31)", {124: 4}) == "this->f_7c"
     print("selftest ok")
 
 
@@ -355,6 +586,18 @@ def main():
         show(r.known(args[0] if args else ""), as_json)
     elif cmd == "stats":
         show(r.stats(), as_json)
+    elif cmd == "class":
+        show(r.cls(args[0], n), as_json)
+    elif cmd == "layout":
+        print(r.layout(args[0]))
+    elif cmd == "vtable":
+        show(r.vtable(args[0]), as_json)
+    elif cmd == "ns":
+        show(r.ns(args[0] if args else "", n), as_json)
+    elif cmd == "finding":
+        show(r.finding(args[0] if args else ""), as_json)
+    elif cmd == "ucall":
+        show(r.ucall(args[0] if args else ""), as_json)
     else:
         raise SystemExit(__doc__)
 

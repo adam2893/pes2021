@@ -1338,6 +1338,9 @@ continued by the order above.
 
 - Session 123: master 7c52d3d (pushed by hand, verified with ls-remote), plus the handoff commit. `fc1` and `a7-i2b` (worktree
   `.claude/worktrees/i2b`) are in master.
+- PS4 lookups without IDA (from the EBOOT enrichment session, 2026-12-13): `python3 .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py
+  [--json] fn|search|str|const|disp|graph|win|related|known|stats` on `private-reference/enrichment/ps4_ref.sqlite` (read-only; all
+  169,609 functions with pseudocode, call graph, refs; `win <va>` gives Windows->PS4 match candidates: leads only, not evidence).
 - Session 123, open branch: `calendar-refill` (worktree `.claude/worktrees/cal`, build dir `build-opt` there, ed9eb63 + 0a5a5ee), awaiting
   attribution and approval. Main tree on master, clean apart from untracked third-party folders. IDA: batch caches
   `private-reference/t7/a7/ida/s123{,c}/{win,txt}`; MCP sessions closed (worker limit 1: one database at a time). VM offline at session

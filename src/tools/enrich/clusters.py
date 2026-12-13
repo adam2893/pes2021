@@ -26,15 +26,15 @@ AREAS = {
     "player_ai": r"\b(ai|think|brain|decision|tactic|strategy|mark(ing)?|press(ing)?|support|position(ing)?|formation)\b",
     "ball_physics": r"\b(ball|spin|bounce|trajectory|curve|dribble)\b",
     "collision": r"\b(collision|collide|hit|contact|capsule|sphere|ray)\b",
-    "animation": r"\b(anim|motion|mot|blend|pose|bone|skeleton|ik)\w*",
-    "movement": r"\b(move|run|sprint|turn|step|walk|speed|accel)\w*",
-    "passing": r"\b(pass|cross|through|lob)\w*",
-    "shooting": r"\b(shoot|shot|volley|header|finish)\w*",
+    "animation": r"\b(anim\w*|motion\w*|blend\w*|pose|bone\w*|skeleton)\b",
+    "movement": r"\b(sprint\w*|walk\w*|dash|accel\w*|velocity)\b",
+    "passing": r"\b(pass|passes|passing|through ?pass|lob ?pass|cross(es|ing)?)\b",
+    "shooting": r"\b(shoot\w*|shot|shots|volley\w*)\b",
     "goalkeeping": r"\b(gk|keeper|goalkeeper|save|dive|catch|punch)\w*",
     "referee_rules": r"\b(referee|foul|offside|card|yellow|red|penalty|free ?kick|throw|corner|advantage|var)\b",
-    "input": r"\b(pad|controller|button|stick|input|trigger|vibration)\w*",
-    "camera": r"\b(camera|cam|zoom|fov|view)\w*",
-    "match_state": r"\b(match|kickoff|kick off|half|extra ?time|score|period|whistle|step_)\w*",
+    "input": r"\b(gamepad|controller|button\w*|analog ?stick|vibration)\b",
+    "camera": r"\b(camera\w*|zoom\w*|fov)\b",
+    "match_state": r"\b(kick ?off|half ?time|extra ?time|full ?time|whistle|matchretrywork)\b",
     "replay": r"\b(replay|highlight|playback|record)\w*",
     "network": r"\b(ssl|tls|http|socket|session|lobby|online|nat|rsa|x509|asn1)\w*",
     "render_ui": r"\b(texture|shader|render|draw|font|layout|widget|menu|ui)\w*",
@@ -63,13 +63,21 @@ def main():
     g = nx.Graph()
     g.add_nodes_from(f for f in kind if f not in hubs)
     g.add_edges_from((a, b) for a, b in edges if a not in hubs and b not in hubs)
-    comms = nx.community.louvain_communities(g, seed=2021, resolution=1.0)
+    comms = nx.community.louvain_communities(g, seed=2021, resolution=2.0)  # 1.0 gave 12-18k-function blobs
     comms = sorted((c for c in comms if len(c) >= 3), key=len, reverse=True)
     strings = defaultdict(list)
     for f, t in con.execute("select func, text from sref"):
         strings[f].append(t)
     known = dict(con.execute("select ea, name from known")) if con.execute(
         "select 1 from sqlite_master where name='known'").fetchone() else {}
+    winpref = {}
+    if con.execute("select 1 from sqlite_master where name='xmatch'").fetchone():
+        m = sqlite3.connect("file:/Users/Adam/Documents/pes2021/db/functions.sqlite?mode=ro", uri=True)
+        wn = dict(m.execute("select pc_addr, name from functions where name is not null"))
+        m.close()
+        for w, p_ in con.execute("select win_ea, ps4_ea from xmatch where status != 'candidate'"):
+            if w in wn and "_" in wn[w]:
+                winpref[p_] = wn[w].split("_")[0]
     simd = {}
     for ea, blob in con.execute("select ea, code from dec where code is not null"):
         c = zlib.decompress(blob).decode()
@@ -80,7 +88,7 @@ def main():
     con.execute("create table cluster(ea integer primary key, cid integer)")
     con.execute("drop table if exists cluster_info")
     con.execute("create table cluster_info(cid integer primary key, size integer, bytes integer, area text, "
-                "area_scores text, top_strings text, known text, simd real)")
+                "area_scores text, top_strings text, known text, simd real, win_prefixes text)")
     rows = []
     for cid, c in enumerate(comms):
         con.executemany("insert into cluster values(?,?)", [(f, cid) for f in c])
@@ -93,10 +101,11 @@ def main():
         area = sc.most_common(1)[0][0] if sc and sc.most_common(1)[0][1] >= 2 else None
         top = [t for t, _ in Counter(strs).most_common(8)]
         kn = sorted(known[f] for f in c if f in known)
+        wp = Counter(winpref[f] for f in c if f in winpref)  # subsystem prefixes of named Windows twins
         sd = sum(simd.get(f, 0) for f in c) / len(c)
-        con.execute("insert into cluster_info values(?,?,?,?,?,?,?,?)",
+        con.execute("insert into cluster_info values(?,?,?,?,?,?,?,?,?)",
                     (cid, len(c), sum(size.get(f, 0) for f in c), area, json.dumps(dict(sc.most_common(5))),
-                     json.dumps(top), json.dumps(kn), round(sd, 4)))
+                     json.dumps(top), json.dumps(kn), round(sd, 4), json.dumps(dict(wp.most_common(5)))))
         rows.append((cid, len(c), area, dict(sc.most_common(3)), top[:4], kn[:5], round(sd, 3), min(c)))
     con.commit()
     with open(out / "clusters.tsv", "w") as fh:

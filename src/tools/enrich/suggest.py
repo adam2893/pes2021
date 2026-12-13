@@ -52,13 +52,39 @@ def code_of(con, ea):
     return zlib.decompress(d[1]).decode() if d and d[1] else ""
 
 
-def label(con, ea, hide_known):
+WIN_NAMES = {}
+
+
+def win_names():
+    if not WIN_NAMES:
+        m = sqlite3.connect("file:/Users/Adam/Documents/pes2021/db/functions.sqlite?mode=ro", uri=True)
+        WIN_NAMES.update(m.execute("select pc_addr, name || ' [' || confidence || ']' from functions where name is not null"))
+        m.close()
+    return WIN_NAMES
+
+
+def prefixes(n=60):
+    c = {}
+    for v in win_names().values():
+        if "_" in v:
+            k = v.split("_")[0]
+            c[k] = c.get(k, 0) + 1
+    return [k for k, _ in sorted(c.items(), key=lambda x: -x[1])[:n]]
+
+
+def label(con, ea, hidden):
+    """hidden: functions whose own identity is withheld (benchmark targets): no project name, no Windows match."""
     r = con.execute("select name from func where ea=?", (ea,)).fetchone()
     out = r[0] if r else "?"
-    if not hide_known:
-        k = con.execute("select name, identity_conf from known where ea=?", (ea,)).fetchone()
-        if k:
-            out += " (project: %s, %s)" % k
+    if ea in hidden:
+        return out
+    k = con.execute("select name, identity_conf from known where ea=?", (ea,)).fetchone()
+    if k:
+        out += " (project: %s, %s)" % k
+    elif con.execute("select 1 from sqlite_master where name='xmatch'").fetchone():
+        for w, st in con.execute("select win_ea, status from xmatch where ps4_ea=? and status != 'candidate'", (ea,)):
+            if w in win_names():
+                out += " (Windows twin by matcher, %s, unreviewed: %s)" % (st, win_names()[w])
     s = con.execute("select name from suggest where ea=? order by ts desc limit 1", (ea,)).fetchone()
     if s:
         out += " (suggested, unverified: %s)" % s[0]
@@ -69,7 +95,7 @@ def pick(con, n, bench):
     known = {e for (e,) in con.execute("select ea from known")}
     done = {e for (e,) in con.execute("select ea from suggest union select ea from suggest_rejected")}
     used = set()
-    for (eas,) in con.execute("select eas from suggest_batch"):
+    for (eas,) in con.execute("select eas from suggest_batch where status != 'void'"):
         used |= set(json.loads(eas))
     if bench:
         pool = [e for e in sorted(known) if e not in used]
@@ -105,22 +131,30 @@ def pick(con, n, bench):
 
 
 def brief(con, out, bid, eas, hide, max_lines=120):
+    hidden = set(eas) if hide else set()
     parts = ["# Naming batch %d (%d functions). PS4 eboot, RVAs at image base 0.\n\n" % (bid, len(eas)),
-             "For each function propose: name (Subsystem_Area_Action, CamelCase parts), role (one line), subsystem, "
-             "evidence (cite the strings, callee rvas, constants or identifiers in the code that support it). "
-             "Neighbour names marked 'suggested, unverified' are earlier guesses, not facts. Write `unknown` as the "
-             "name when the code does not support a meaningful name; do not invent. Output TSV only:\n"
-             "rva<TAB>name<TAB>role<TAB>subsystem<TAB>evidence\n"]
+             "Read every function below in full before answering. For each propose: name (Subsystem_Area_Action, "
+             "CamelCase parts), role (one line), subsystem, evidence (cite the callee rvas, neighbour names, constants, "
+             "field offsets or strings in that function that support it). Neighbour names are context of different "
+             "strength: 'project' = reviewed project identity; 'Windows twin by matcher' = unreviewed automatic match to "
+             "a named Windows function; 'suggested, unverified' = an earlier guess. Infer the role from what the code "
+             "does with its callees and fields; use `unknown` only when nothing supports a role. Output TSV only:\n"
+             "rva<TAB>name<TAB>role<TAB>subsystem<TAB>evidence\n",
+             "\nProject subsystem prefixes already in use (reuse one when it fits; Windows names, not answers): %s\n"
+             % ", ".join(prefixes())]
     for ea in eas:
         f = con.execute("select size from func where ea=?", (ea,)).fetchone()
         code = code_of(con, ea) or "(no pseudocode)"
         lines = code.splitlines()
         if len(lines) > max_lines:
             code = "\n".join(lines[:max_lines]) + "\n... (%d more lines)" % (len(lines) - max_lines)
-        callers = [label(con, s, hide) + "@" + hex(s) for (s,) in con.execute(
+        callers = [label(con, s, hidden) + "@" + hex(s) for (s,) in con.execute(
             "select distinct src from call where dst=? limit 12", (ea,))]
-        callees = [label(con, x & 0xFFFFFFFFFFFFFFFF, hide) + "@" + hex(x & 0xFFFFFFFFFFFFFFFF) for (x,) in con.execute(
+        callees = [label(con, x & 0xFFFFFFFFFFFFFFFF, hidden) + "@" + hex(x & 0xFFFFFFFFFFFFFFFF) for (x,) in con.execute(
             "select distinct dst from call where src=? limit 25", (ea,))]
+        own = label(con, ea, hidden)
+        if own != (con.execute("select name from func where ea=?", (ea,)).fetchone() or ["?"])[0]:
+            callers.insert(0, "THIS FUNCTION: " + own)
         strs = [t for (t,) in con.execute("select text from sref where func=? limit 15", (ea,))]
         area = con.execute("select area from cluster_info join cluster using(cid) where ea=?", (ea,)).fetchone()
         parts.append("\n## %s (size %d, cluster area %s)\ncallers: %s\ncallees: %s\nstrings: %s\n```c\n%s\n```\n" %
@@ -184,8 +218,12 @@ def score(con, bid):
     n = len(rows)
     sub = sum(a.split("_")[0].lower() == b.split("_")[0].lower() for a, b in rows)
     jac = sum(len(tk(a) & tk(b)) / max(len(tk(a) | tk(b)), 1) for a, b in rows)
-    print("bench batch %d: %d named, %d rejected/unknown; same subsystem prefix %d (%.0f%%); mean token Jaccard %.2f" %
-          (bid, n, rej, sub, 100 * sub / max(n, 1), jac / max(n, 1)))
+    rest = lambda s: s.split("_", 1)[1] if "_" in s else s  # noqa: E731  action part, prefix convention excluded
+    act = sum(len(tk(rest(a)) & tk(rest(b))) / max(len(tk(rest(a)) | tk(rest(b))), 1) for a, b in rows)
+    hit = sum(bool(tk(rest(a)) & tk(rest(b))) for a, b in rows)
+    print("bench batch %d: %d named, %d rejected/unknown; same subsystem prefix %d (%.0f%%); mean token Jaccard %.2f; "
+          "action part: mean Jaccard %.2f, shares a word %d/%d" %
+          (bid, n, rej, sub, 100 * sub / max(n, 1), jac / max(n, 1), act / max(n, 1), hit, n))
     for a, b in rows:
         print("  proposed %-45s project %s" % (a, b))
 
@@ -197,7 +235,7 @@ def main():
     cmd, ref = a[0], a[1]
     con = conn(ref)
     if cmd == "next":
-        n = int(a[a.index("--batch") + 1]) if "--batch" in a else 12
+        n = int(a[a.index("--batch") + 1]) if "--batch" in a else 6  # small: agents skim large briefs (batch 1)
         bench = "--bench" in a
         cid, eas = pick(con, n, bench)
         if not eas:

@@ -4,7 +4,7 @@
 usage (run through run_export.sh, which sets the environment and restarts after a crash or hang):
   IDADIR=... IDAUSR=<isolated> <ida-mcp venv python> ps4_export.py inventory <work.i64> <ref.sqlite>
   IDADIR=... IDAUSR=<isolated> <ida-mcp venv python> ps4_export.py decompile <work.i64> <ref.sqlite> [--max-seconds N]
-      [--max-funcs N] [--min-ea 0x..] [--retry-failed]
+      [--max-funcs N] [--min-ea 0x..] [--retry-failed MAX_ATTEMPTS]
 
 inventory  one row per IDA function: boundaries, chunks, flags, name kind, type, basic blocks and edges, direct calls
            (with call sites), indirect calls, data references (with the rodata value when the target is read-only),
@@ -240,7 +240,7 @@ def decompile(con, ref, max_seconds, max_funcs, min_ea, retry_failed):
                 inflight.write_text("%s timeout" % hex(current["ea"]))
                 os._exit(4)  # rows since the last commit (< 200) are redone by the next run
     threading.Thread(target=watchdog, daemon=True).start()
-    done = {r[0] for r in con.execute("select ea from dec" + (" where status in ('ok','partial')" if retry_failed else ""))}
+    done = {r[0] for r in con.execute("select ea from dec" + (" where status in ('ok','partial') or attempts >= %d" % retry_failed if retry_failed else ""))}
     t0, n, ok = time.time(), 0, 0
     for fea in idautils.Functions(min_ea):
         if fea in done:
@@ -274,8 +274,8 @@ def decompile(con, ref, max_seconds, max_funcs, min_ea, retry_failed):
                      time.strftime("%Y-%m-%dT%H:%M:%S")))
         n += 1
         ok += status != "fail"
+        con.commit()  # per function: a long decompile must not hold the write lock against readers/importers
         if n % 200 == 0:
-            con.commit()
             ida_hexrays.clear_cached_cfuncs()
         if n % 2000 == 0:
             print("decompile +%d (%d usable) %.0fs last 0x%x" % (n, ok, time.time() - t0, fea), flush=True)
@@ -293,7 +293,7 @@ def main():
         raise SystemExit(__doc__)
     mode, i64, ref = a[0], Path(a[1]), Path(a[2])
     opt = {"--max-seconds": 3000, "--max-funcs": 10 ** 9, "--min-ea": 0}
-    retry = "--retry-failed" in a
+    retry = int(a[a.index("--retry-failed") + 1]) if "--retry-failed" in a else 0  # value: max attempts per function
     for k in opt:
         if k in a:
             opt[k] = int(a[a.index(k) + 1], 0)

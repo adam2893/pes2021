@@ -19,6 +19,7 @@
 #include <set>
 #include <string>
 #include <vector>
+#include "ml/calendar.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "ml/renewal.h"
@@ -99,7 +100,7 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
     A.players[i].w13c = (A.players[i].w13c & ~(0xFFFu << 6)) | (B.players[i].w13c & (0xFFFu << 6));
   }
   // The threshold table is the first call's of the session (calendar unknown here): taken from the later dump's calendar.
-  A.renew_thr = renew_thresholds(B.event_first.at(3), B.event_first.at(5), B.event_first.at(6));
+  A.renew_thr = renew_thresholds(calendar_event_date(B, 3).value(), calendar_event_date(B, 5).value(), calendar_event_date(B, 6).value());
   A.renew_thr_set = true;
   const World A0 = A;
   const auto thr = A0.renew_thr;

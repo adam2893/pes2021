@@ -1,4 +1,5 @@
 #include "ml/objectives_cycle.h"
+#include "ml/calendar.h"
 
 #include <algorithm>
 #include <iterator>
@@ -696,9 +697,7 @@ ObjectiveMatch objective_match_today(const World& w) {
 namespace {
 
 bool event_today(const World& w, uint16_t kind) {  // Calendar_DayHasEvent (0x141576950): today's row holds the kind with today's date
-  if (w.day < 0 || size_t(w.day) >= w.events.size()) return false;
-  const auto& row = w.events[size_t(w.day)];
-  return std::find(row.begin(), row.end(), kind) != row.end();
+  return calendar_has_event(w, kind, w.date);
 }
 
 uint32_t managed_club(const World& w) {

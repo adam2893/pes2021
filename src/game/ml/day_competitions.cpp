@@ -1,6 +1,7 @@
 // The day step's competition passes (moved from run_day in ml_day.cpp, 2026-11-20, engineering audit step 8 stage 5; no change). Each takes the
 // step's DayCtx (ml_day_internal.h); run_day calls them in its order. So far: the season-end playoffs (day_playoffs).
 #include "ml/standings_world.h"
+#include "ml/calendar.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -599,10 +600,7 @@ void day_next_continental(DayCtx& c) {
   // holder rules are not ported.
   {
     auto assoc_of = [&](uint32_t h) { return association_key(w, h); };
-    auto event_today = [&](uint16_t ty) {
-      if (size_t(w.day) < w.events.size()) for (uint16_t e : w.events[size_t(w.day)]) if (e == ty) return true;
-      return false;
-    };
+    auto event_today = [&](uint16_t ty) { return calendar_has_event(w, ty, w.date); };
     const int month = int(w.date >> 16 & 0xFF), dom = int(w.date >> 24);
     if (event_today(0x3A) && !w.next_entrants.count(15)) {
       auto list = next_afc(w, t);
@@ -901,8 +899,7 @@ bool day_icc_entrants(DayCtx& c) {
   // The lists go to World::reg_teams; the groups' fixtures are filed after the transfer area (see below).
   bool icc_new = false;
   {
-    bool ev32 = false;
-    if (size_t(w.day) < w.events.size()) for (uint16_t ty : w.events[size_t(w.day)]) ev32 = ev32 || ty == 0x32;
+    const bool ev32 = calendar_has_event(w, 0x32, w.date);
     if (ev32) {
       constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
       IccPicks p = icc_picks(w, t);
@@ -1070,9 +1067,7 @@ void day_reg108(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int ny = int(nd & 0xFFFF);
     const int64_t d114 = day_number(make_date(ny, 1, 1)) + 114;
-    const int doy = 114;
-    if (day_number(w.date) < d114 && day_number(nd) >= d114 && size_t(doy) < w.events.size() &&
-        std::find(w.events[size_t(doy)].begin(), w.events[size_t(doy)].end(), uint16_t(54)) != w.events[size_t(doy)].end()) {
+    if (day_number(w.date) < d114 && day_number(nd) >= d114 && calendar_has_event(w, 54, date_from_day_number(d114))) {
       uint32_t x = pes::competition::kInvalidTeamHandle, other = pes::competition::kInvalidTeamHandle;
       for (const Match& m : w.matches) if (m.reg == 1 && m.round == 53 && (m.played || m.recorded)) x = tie_winner(m);
       for (const Team& tm : w.teams) if ((tm.handle >> 14) == 5129) other = tm.handle;

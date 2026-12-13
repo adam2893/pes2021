@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/calendar.h"
 #include "ml/player_event_pick.h"
 #include "ml/user_renewal.h"
 
@@ -72,11 +73,10 @@ struct Fixture {
     w.season_month = 7;
     w.date = today;
     w.day = day_of_year(today);
-    w.events.assign(365, {});
-    w.events[size_t(day_of_year(make_date(2023, 8, 31)))] = {5};
-    w.events[size_t(day_of_year(make_date(2023, 1, 31)))] = {8};
-    w.event_first[5] = make_date(2023, 8, 31);
-    w.event_first[8] = make_date(2023, 1, 31);
+    w.calendar.assign(365, CalendarRow{});
+    calendar_add(w, 5, make_date(2023, 8, 31));
+    calendar_add(w, 8, make_date(2023, 1, 31));
+    calendar_add(w, 5, make_date(2022, 8, 31));  // the table holds both seasons' slots (probe 38 rows: 2020 and 2021); the dated queries need 2022-23's
     // The target (player 0) is a user-squad player with an entry whose offer value is the fee cap.
     Contract pc;
     pc.kind = kContractPlayer;
@@ -363,7 +363,7 @@ void candidates() {
     }
     Fixture h;
     h.facts = f.facts;
-    h.w.events[size_t(day_of_year(make_date(2022, 10, 10)))] = {5};  // event 5 today: Calendar_DayIsWindowEnd
+    calendar_add(h.w, 5, make_date(2022, 10, 10));  // event 5 today: Calendar_DayIsWindowEnd
     PickContext c3 = h.ctx();
     CHECK(*pick_candidates(c3, r) == (V{H(1), H(2), H(3), H(4), H(6)}));
   }
@@ -616,10 +616,8 @@ void validity() {
 // A7 I2b-3: the generator (event_offer_date, build_event_offer). Window events 3 (1 July) and 6 (1 January) added to the fixture.
 void generator() {
   Fixture f;
-  f.w.events[size_t(day_of_year(make_date(2023, 7, 1)))] = {3};
-  f.w.events[size_t(day_of_year(make_date(2023, 1, 1)))] = {6};
-  f.w.event_first[3] = make_date(2023, 7, 1);
-  f.w.event_first[6] = make_date(2023, 1, 1);
+  calendar_add(f.w, 3, make_date(2023, 7, 1));
+  calendar_add(f.w, 6, make_date(2023, 1, 1));
   f.rebuild_calendar();
   f.t.pe.rows[kType].offer_flag = 2;
   PickRecord r = f.record();

@@ -24,6 +24,7 @@ struct AuditRun {
   // FC1 save / resume leg: after every step on which a checkpoint fired, the World and both generators are replaced by a save_session round
   // trip (a round trip that changes the state hash fails the run, exit 5).
   bool resume = false;
+  bool resume_every = false;  // PES_AUDIT_RESUME=all: a round trip after every step (covers the calendar refill days), not only at checkpoints
 };
 
 int audit_main();

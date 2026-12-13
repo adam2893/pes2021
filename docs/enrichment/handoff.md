@@ -36,7 +36,7 @@ evidence becomes an optional handoff to the primary project (`handoff_primary.md
 | Stage 1 RTTI map | done (README 16): `rtti_map` 13,745 rows, 1,028 answered (452 auto-strong, 572 candidate, 4 reviewed), 66 ambiguous, rest unresolved; vote family heldout 12/12; strict FP 0; stopped by rule after iteration 2 |
 | Stage 2 vslot | done (README 17): +367 vslot-strong, +1,004 vslot-candidate in xmatch; B4 heldout accepted 39.9 -> 43.6 %, no-string 0 -> 3.7 %, precision 100 %, strict FP 0; stopped by rule after iteration 2; `refresh.sh` runs findings -> rtti_map -> vslot after the matcher |
 | Stage 3 structures | done (README 18): `rtti_hier` 13,745 (Windows bases), `class_info` 1,028 (433 with ctor, 160 with size; hand-read sizes all reproduced) |
-| Query integration | `ref.py class / vtable / finding / ucall`, `fn` shows vtable slots; `finding` (10), `ucall` (7), `rtti_reviewed` (4) from `findings/*.tsv` via `findings.py`; published; master branch `enrich-ps4ref-v2` (78fab10) for the primary session to merge |
+| Query integration | `ref.py class / vtable / finding / ucall`, `fn` shows vtable slots; `finding` (10), `ucall` (7), `rtti_reviewed` (4) from `findings/*.tsv` via `findings.py`; published; master integration branch `enrich-ps4ref-v3` (5fbced3, on origin/master; `src/tools/ps4ref.py` + `docs/ps4-reference.md` only, includes stage 2-3 classes and class_info) for the primary session to merge; it supersedes `enrich-ps4ref-v2` (78fab10, not merged) |
 
 ## Evidence standards (kept; runtime field relaxed by the scope decision)
 
@@ -84,6 +84,10 @@ matcher answers. Scoring: `bench_score.py b4|br <dir> <ps4_ref.sqlite> --split t
 | Workstream | stages 1-5 complete | two consecutive stages add < 1 % query-visible coverage of PS4 functions |
 
 ## Roadmap (in order)
+
+Status 2026-12-14: steps 1-3 done (README 16-18), step 4 done incrementally for them, step 7 wired into
+`refresh.sh`. Next: step 5 (entry-point index), then 6.
+
 
 1. RTTI class map (whole executable). Map Windows RTTI vtables (`private-reference/rtti/vtables.tsv`, 13,745 with
    class names) to PS4 vtables (`vtable`, 13,115) by slot agreement through matched functions (xmatch, project

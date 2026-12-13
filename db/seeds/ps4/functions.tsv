@@ -61,3 +61,5 @@
 0x1285a20	UserClub_Tracker_SetupEntries	probable	0x140f0a230	probable	probable	session 122 IDA read: three 0x10C0004 posts; PS4 record offsets +184 (496 end, 532 wage, 544 +0x168, 548 loan end, 511 bit 0x40); the loaned-out end rule identical
 0x12955b0	UserClub_Tracker_CreateSquadEntries	guess	0x140f087b0	probable	none	session 122: two 0x10C0004 posts, calls the OfferValue and FindEntry twins (body not compared)
 0x127a390	UserClub_Tracker_FindEntry	guess	0x140f01fe0	probable	none	session 122: called by the setup pass and top-up twins at FindEntry's position (body not compared)
+0x1251fb0	ContractStation_Unregister	probable	0x140f58730	probable	none	only function with the immediate 0x10C0014 (17563668); 14 callers, as on Windows; walks the station vector at +400 (ref.py fn, session 124)
+0x12254b0	ComAgent_PostDealMessage	probable	0x140f94340	probable	none	pushes the negotiation onto *(agent+0x160)+0x80 (sub_1214680; 32-byte vectors: list index 4) then posts 0x10C0005 (ref.py decompile, session 124)

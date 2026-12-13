@@ -7377,3 +7377,45 @@ mapped: FlushDeals, DailyClubPass and the queue push are short and unambiguous, 
 - **Fresh audit with offers (2 seasons, `PES_AUDIT_OFFERS=1`):** 27 offers posted to the user club; entry integrity counts 0; station
   `unreferenced` grows about one per transfer offer (8 at October 2020 to 27 at October 2022): the incoming transfers' PlayerContracts
   stay registered (I1 deviation, their release through the CPU agent's store is unread: I3).
+
+## 2026-12-13 session 124: calendar correction attributed and promoted as C27f; I3 reads (ComAgent list 4, contract release) (Tracks B and C)
+
+- **Calendar gate attribution (proposal `docs/calendar-refill-proposal-2026-12-13.md` sections 6-8).** Against C27e, the branch's only
+  stop-schedule change in five seasons is nine extra stops: 25 May, 22 June and 23 June of 2022, 2023 and 2024. The event table
+  (0x14298A9E0, class 4 rows) holds type 0x15 on 25 May / 22 June and 0x16 on 26 May / 23 June. `Calendar_EventsForDate` drops both in
+  May / June when `(year & 3) == 1`, so 2021 and 2025 lack them; C27e reused the 2021 rows in every year. The first divergence is step
+  233 (2022-05-26), right after the new 25 May stop; its generator differs by the per-stop draws (training points Below(100), development
+  sample, scout Below(1000)). Up to S2021.feb no state component except `calendar` differs. **Isolation run s124diag** (diagnostic
+  build, not committed: types 0x15 / 0x16 dropped in every May / June) = C27e in STEPS, METRICS and LOG; STATE differs only in
+  `calendar` / `all`. The other refill effects (`Calendar_FillEventSlots` 0x1412E8480, `Calendar_PruneDaySlots` 0x1412E6E00, the
+  0xFFE1 fix with `Date_InCurrentSeason` 0x141576670, the last-row rule) have no observable effect in this run.
+- **Evidence class: the nine extra stops are probable**: Windows decompile, with PS4 FillEventSlots agreeing (session 123). No runtime
+  capture of May / June of an even year exists (probe 38 shows only the 2021 absence). VM evidence plan: watch for a stop on
+  25 May 2022 (probe 103 add-on).
+- **Promotion (user approval 2026-12-13): C27f** = C27e + I2b + the calendar correction (merge b08a34f; save v28). References are
+  the s124cal / s124caloff runs (`c27f_refs.sha256`). C27e / c27eoff stay historical and read-only. Gates: ctest 148 / 148. In the gate
+  run `pesemu_relocated` was skipped because the worktree lacked the install path; run alone on the same build it passed. All four
+  comparisons first diverge at 2022-05-26. No integrity counter becomes non-zero (`owner_field_not_current_club`, informational, moves
+  by about 0.5 %). CR-2: the creation fill's dated table equals the BuildSeason return dump, 365 / 365 rows. Fresh five seasons:
+  renewals 50 / 50. `PES_AUDIT_RESUME=all` (new) makes 1,077 per-step round trips with STEPS / STATE SAME.
+- **Still open (S1e):** `ML_DayStep_Outer` 0x1413007D0's second refill site (EditData +0x1795D24, "the manager changed club") is not
+  ported because the port has no manager moves. It must be wired when S1e adds the manager's club change.
+- **I3 reads (Windows IDA; notes `private-reference/t7/i3/notes.md`; criteria `docs/a7-path-i3-criteria-2026-12-13.md`; probable).**
+  - Store layout. The ComAgent store `*(agent+0x128)` holds five negotiation vectors: lists 0..3 at `+24*k`, list 4 at `+0x60`. An
+    element is a 56-byte negotiation handle holding a shared reference. Pushes go through `NegotiationVec_PushBack` 0x140F0F6D0, and
+    the bulk appends are 0x140F96070 (k < 4) and 0x140F96020 (list 4).
+  - Posting. `ComAgent_PostDealMessage` 0x140F94340 pushes the posted negotiation onto list 4 before 0x10C0005.
+  - Purge. `ComAgent_PurgeContract` 0x140F960E0 erases, from all five lists, the negotiations that hold the contract's u16 station id
+    (`Negotiation_CollectContractIds` 0x140F779B0). A scan of 15,732 functions found it to be the only list-4 eraser.
+  - Unregistration. `ContractStation_Unregister` 0x140F58730 posts 0x10C0014, handled by `ComAgent_OnContractUnregistered`
+    0x140F93210. It purges first and returns on status 6. Otherwise it collects the list-4 negotiations of the same contract group
+    (`Negotiation_GetGroup` 0x140F01FA0, the shared group of `ContractGroups_FindOrAdd`). Each one is purged when
+    `ComAgent_RoundUsesWindowEnd` 0x140F93DA0 (kind 1: a TeamContract whose seller is the user club) holds or its last status is 4 or
+    5. Otherwise it is closed today (`ComAgent_PostSlotClosedToday` 0x140F918A0, 0x10C000E), which unregisters its contracts.
+  - Consequence. An incoming transfer's PlayerContract is released with its TeamContract. The port's growing `unreferenced` count is
+    this missing path.
+  - Completion. `ComAgent_ProcessDeal` 0x140F92090 purges after PostDeal_A / _B.
+- **Cross-platform coverage (session 124):** PS4 (ref.py) `ContractStation_Unregister` = sub_1251FB0 (the only immediate 0x10C0014;
+  14 callers on both platforms) and `ComAgent_PostDealMessage` = sub_12254B0 (list 4 at +0x80 of 32-byte vectors, agreeing); seeds
+  `db/seeds/ps4/functions.tsv`. The purge / handler twins are not mapped yet. The calendar year rule was already PS4-corroborated in
+  session 123.

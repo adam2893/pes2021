@@ -532,3 +532,27 @@ reviewed, samples); `ref.py ns [prefix]`. Densest mapped areas: `mode::offline` 
 (830), `fox::ph` (167), `fox::impl` (141). Entry-point rows for named subsystems (owning class, registration,
 dispatch slot, Windows counterpart) are added when the primary project names a subsystem; the match-engine
 entries from session 5 are in `finding` (S5-F8, S5-F9). `ns` is not yet in the master integration branch (v3).
+Session 7: `ns`, `layout`, class roles and annotated pseudocode are in integration branch `enrich-ps4ref-v4`
+(370091f, parent master 60e56a4, supersedes v3 and v2); merge requested from the primary session.
+
+## 20. Supplementary benchmark REL v1: relocated Windows functions (2026-12-14, session 7)
+
+BR v1 and B4 v1 stay frozen and unchanged. B4 has 7 pairs whose Windows slot function is a stub of a relocated
+body and none in its `win-relocated` stratum (which tests the body address). `rel_bench.py` builds REL v1
+(`bench/rel_v1/`, sha256 in `rel.sha256`, file read-only; the build refuses to overwrite) over the 1,584 relocated
+bodies the classifier lists as ordinary (`db/relocated_ordinary.tsv`; nothing else in .impdata is used). A function
+is its stub; answers on stub or body count. Truth without matcher output: `slot` (the 7 B4 v1 pairs) and `string`
+(52 one-to-one unique-string pairs, strings >= 6 characters, unique on each side, stub and body counted as one
+Windows function). Split by sha1 of the stub. No negatives. The first build was discarded before any scoring (a
+string with an embedded newline broke the TSV; strings are now whitespace-normalised).
+
+| Stratum | n | accepted coverage / precision | no-string coverage / precision | top-5 |
+|---|---|---|---|---|
+| all | 59 | 56 / 56 correct (94.9 %, 100 %) | 5 / 59, 5 correct | 51 / 59 |
+| slot | 7 | 7 / 7 correct | 5 / 7, 5 correct | 2 / 7 |
+| string | 52 | 49 / 49 correct (94.2 %) | 0 / 52 | 49 / 52 |
+
+Reading: relocated functions with distinctive strings are already paired correctly, but by the string-anchor
+family, which uses the same evidence as the `string` truth; the independent evidence is the 7 `slot` pairs (all
+correct, 5 without strings). String-free matching of relocated functions is therefore measured on 7 pairs only; a
+larger independent set would need reviewed pairs. Score: `rel_bench.py score <bench/rel_v1> <ps4_ref.sqlite>`.

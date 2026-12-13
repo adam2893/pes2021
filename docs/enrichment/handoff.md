@@ -12,7 +12,7 @@ Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `p
 | Area | State |
 |---|---|
 | Decompile | settled two-pass text in the reference (pass 1 in `dec_pass1`): ok 168,982, partial 615, fail 11, timeout 1 |
-| Convergence | repro vs settled: 88/100 small, 30/100 large identical; third pass running (`converge.sh`, `converge.log`; results in `repro_pass3.sqlite`) |
+| Convergence | repro vs settled 88/100 small, 30/100 large; third pass 86/100 small, 49/100 large: no full third pass (README 12, 1b) |
 | Matching | project-pair 44, reviewed-anchor 12, string-anchor 4,775, auto-strong 1,653, candidate 3,497; signals: graph, strings, indirect strings, rodata, immediates, tables, callee names, mapped globals |
 | Benchmarks | B1 (53 project pairs) graph-driven; B3 (60 reviewed pairs, biased) feature-driven; reviews: auto-strong 37/3/0, anchors 12/4/5 |
 | ME catalogue | `me_area` + `me/me_catalogue.md`: evidence seeds (step table, gravity, pitch constants, pad imports, referee strings/neighbours, camera/replay) |
@@ -21,8 +21,6 @@ Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `p
 
 ## Next actions
 
-1. When `converge.sh` ends: read `repro_pass3.sqlite` `repro` table / `converge.log` (pass 3 vs pass 2 identity);
-   decide whether a third pass is worth running in full. Delete `derived_pass3.*` afterwards (regenerable).
 2. Anchor discovery round 2: resolve the 4 unsure sibling-table pairs by comparing the raw table bytes (Windows
    `.rdata` vs PS4 rodata, `tables.py` readers); Referee needs call-graph anchors (its callers/callees on Windows:
    find PS4 twins among match-event dispatchers), OwnerObjective / PlayerSearch / Team need any distinctive anchor.

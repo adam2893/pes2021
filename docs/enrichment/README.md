@@ -317,3 +317,10 @@ stand); the five unregistered pairs are documented with wording and suggested co
 `mapscan/review_2026-12-13.md` and handed to the primary session, which will register them in a later seed pass.
 
 **8. Outage.** No Unraid / VM access attempted; all work local. Disk 39 GB free; canonical hashes unchanged.
+
+**1b. Third pass** (`converge.sh`): settle again on a clone of the settled copy (169,649 functions, 2,505 s), then
+re-decompile the same 200-function sample and compare with the pass-2 text: identical 86/100 small (clean
+re-decompile of pass 2: 88/100) and 49/100 large (30/100). A further pass does not improve ordinary functions and
+only partly converges large ones (about 1.3k functions >= 4 KB): no full third-pass export. The remaining
+differences come from order-dependent type propagation inside a run, not from missing passes; exact reproduction
+requires the same starting copy and the same order.

@@ -46,6 +46,38 @@ evidence becomes an optional handoff to the primary project (`handoff_primary.md
 - Dead end: record the blocker, move on. Method: targeted IDA reads, local scripts for bulk work; CLAUDE.md agent
   limits stand.
 
+## Working rules (user, 2026-12-13, seventh message)
+
+- Ground truth first: benchmarks are built and frozen (sha256 recorded, files read-only) before the mapper or a
+  matcher heuristic they score is developed or tuned. Tuning uses the `tune` split only; `heldout` is reported.
+- Integrate as it lands: each completed table or finding set goes into the reference and the query tool in the same
+  stage (publish after each), not at the end.
+- Report coverage and precision separately; keep unresolved candidates as rows instead of forcing a match.
+- Reproducible tooling is tracked in `src/tools/enrich/`; `.scratch/` holds only throwaway probes.
+
+## Frozen benchmarks
+
+| Benchmark | Location (`private-reference/enrichment/bench/`) | Truth | Size | Baseline |
+|---|---|---|---|---|
+| BR v1 (RTTI class map) | `rtti_v1/` (`rtti_bench.py`) | PS4 vtable named by its constructor or name-getter string (exact RTTI name form, unique); stratum `win-string` when the Windows vtable's slots or constructors reference the same string | 458 positives (366 win-string, 92 ps4-only), 94 Windows-only negatives (strict / analogue) | no mapper yet |
+| B4 v1 (functions) | `b4_v1/` (`b4_bench.py`) | slot correspondence of BR classes: destructor pair located structurally (D0 calls D1 or its thunk target; trivial-dtor rule), cross-checked by the Windows slot calling a learned deallocator; shared functions excluded | 438 pairs (293 win-string), 501 negatives (56 strict, 445 analogue) | `b4_v1_baseline.txt`: accepted coverage 42.5 %, precision 100 %; without string anchors 0.2 %; top-5 49.5 %; strict FP 0 |
+
+Known limits: both are string-derived at class level (score the string-free view); judge/scenario families
+dominate BR; B4 has no library-code stratum and no Windows-relocated pairs; truth agreed with all 198 overlapping
+matcher answers. Scoring: `bench_score.py b4|br <dir> <ps4_ref.sqlite> --split tune|heldout|all`.
+
+## Completion criteria and stopping conditions
+
+| Stage | Complete when | Stop (diminishing returns) when |
+|---|---|---|
+| 1 RTTI map | `rtti_map` covers all 13,745 RTTI vtables with an answer or an explicit unresolved row; BR heldout precision >= 95 % on `win-string`, 0 strict false positives; coverage reported per stratum and over all RTTI vtables | an iteration adds < 2 pp BR tune coverage at unchanged precision, or after 3 iterations |
+| 2 Matching | `vslot` signal measured on B1, B3, B4 tune; B4 heldout accepted precision >= 98 %, strict FP 0; no-string coverage reported | an iteration adds < 1 pp B4 tune no-string coverage, or after 3 iterations |
+| 3 Structures | every `rtti_map` class at `probable` or better has constructor(s), primary vtable and class label on its `sfamily` row, and object size where an allocation site exists (automated) | the automated pass has run once over all mapped classes; manual reads only on a primary-project request |
+| 4 Query | each new table has a ref.py command, a selftest and a row in `docs/ps4-reference.md`; published the same stage | n/a (per stage) |
+| 5 Arch index | entry-point rows (owning class, registration, dispatch slot, Windows counterpart) for the subsystems the primary project names, one level deep | one level reached; no tracing beyond entry points |
+| 6 Anchors | review batches done for the listed families | a batch yields < 50 % `same`, or no distinctive candidates remain |
+| Workstream | stages 1-5 complete | two consecutive stages add < 1 % query-visible coverage of PS4 functions |
+
 ## Roadmap (in order)
 
 1. RTTI class map (whole executable). Map Windows RTTI vtables (`private-reference/rtti/vtables.tsv`, 13,745 with

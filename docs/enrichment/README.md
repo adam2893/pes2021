@@ -388,3 +388,15 @@ requires the same starting copy and the same order.
 - Scope decision (section 0): runtime questions moved to `handoff_primary.md`; scheduler internals and simulation
   tracing deferred or transferred; roadmap reordered around RTTI mapping, matching, structures and query integration
   (`handoff.md`).
+
+## 15. Frozen benchmarks before RTTI mapping and matcher changes (2026-12-13, seventh message)
+
+- BR v1 (`rtti_bench.py`, `bench/rtti_v1/`): 458 PS4 vtables named by constructor or name-getter strings that equal
+  one RTTI class name form (366 corroborated by the same string in the Windows class's slots or constructors), 94
+  Windows-only negative classes. sha256: pos d66690b4..., verified 21ab639f..., neg 39dc506a....
+- B4 v1 (`b4_bench.py`, `bench/b4_v1/`): 438 Windows<->PS4 function pairs from slot correspondence of BR classes
+  (destructor pair found structurally, cross-checked on Windows), 501 negatives (56 strict, 445 render-backend
+  analogue). sha256: pairs 2d2ba20d..., neg 0b8ebdd7....
+- Baseline of the current matcher on B4 (`bench_score.py`): accepted coverage 42.5 %, precision 100 %; without
+  string anchors 0.2 %; top-5 49.5 %; strict false positives 0; 19 accepted answers on analogue negatives.
+- Completion criteria and stopping conditions per stage: `handoff.md`.

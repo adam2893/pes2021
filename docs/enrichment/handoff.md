@@ -20,24 +20,75 @@ Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `p
 | ME architecture | `me/architecture_notes.md`: match class vtable 0x4811d60, setup 0x2d5660 -> 0x2d65b0, frame phases and listeners (`me_listener`, `me_callback`), referee at match+0xD0, ball at +0x7C0, entity family (`me_entity`, 14 vtables); `vtable` 13,115 / `vinherit` 12,795 from relocations |
 | Notes pairs | conflicts were scanner artefacts; 5 unregistered pairs handed to the primary session (`mapscan/review_2026-12-13.md`) |
 
-## Next actions
+## Decisions for the next session (user, 2026-12-13, after an external GPT review; all adopted)
 
-1. ME architecture: identify the ball's own class (0x48123e8 likely) and the player / referee classes among the 14
-   entity vtables (constructors writing those vtables; which match fields they are stored in); find which slot the
-   exec delegate calls on its target; trace call paths from the entity exec methods to the gravity readers
-   (physics), to the scePad callers (input) and to the referee strings; record each link with its evidence in
-   `me/architecture_notes.md`.
-2. ME catalogue precision: rebuild areas from the architecture (entity methods, listener callbacks) instead of
-   seed proximity; classify core / dependency / shared infrastructure / uncertain; report why five areas hit the cap
-   (hubs below 60 callers and indirect edges both widen the frontier).
-3. Anchors: Referee via Windows callers/callees (match-event dispatch), Team / PlayerSearch / OwnerObjective; review
-   gate mandatory; pair 11 stays unsure.
-4. Structures: attach the entity family and match object to `sfamily` (inheritance from `vinherit`), pointer-field
-   types from `sptr`; expose `sfamily/sfield/vtable` through ref.py (`struct` command) and later ps4ref.py.
-5. Benchmark B4: independently selected pairs outside Master League (e.g. project-named Windows functions with
-   reviewed PS4 twins found by humans, or library functions with source-level identity such as zlib/Lua), not
-   matcher-proposed; report by size, stub, indirect dispatch.
-6. Naming: only targeted experiments on strongly anchored families, with structure context.
+Objective: an independent, evidence-backed reconstruction of the PS4 game's architecture, not a larger set of
+Windows-PS4 matches. Reference preparation only: no match-engine implementation.
+
+Evidence standards:
+- Keep the existing confidence framework (`guess / probable / confirmed`; PS4 three confidences: identity, Windows
+  equivalence, behaviour). Do NOT introduce a parallel E0-E3 scale. Add two fields per finding: static chain
+  (`partial` / `complete`: complete = full assembly or structural chain read) and runtime (`unverified` /
+  `verified`). Cross-platform corroboration recorded separately.
+- Every substantive finding: platform + binary identity, addresses, the decisive instructions/pseudocode, evidence
+  chain, confidence, alternatives, dependencies on other unverified findings. Never promote suggested names,
+  synthetic structures (e.g. the majority "base implementation" of the entity family) or inferred relations into fact.
+- Unresolved indirect calls are first-class records (call site, object source, slot offset, candidate targets,
+  status) exposed by the query tool, never silently dropped.
+- Deferred runtime-verification queue (blocked while the VM is down): hypothesis, addresses, expected observation,
+  proposed probe, in the project's probe-plan form; PS4 cannot be run, so probes target Windows twins where they
+  exist. Update frequencies (simulation vs animation vs render) mostly land here: static work records timestep
+  constants, counters and phase conditions only; one scheduler tick is not assumed to be one frame.
+- Where static evidence cannot settle something, record the blocker and move on; do not loop on dead ends.
+- Method: targeted IDA assembly reads for specific unresolved links (registration triples in 0x2d65b0, delegate
+  dispatch slot), not a general data-flow engine. Agents: CLAUDE.md limits stand (one Opus session, at most one
+  Sonnet subagent at a time); parallelism = independent local scripts.
+
+## Next actions (in order)
+
+1. Scheduler-to-entity execution chain (highest priority): scheduler concrete class / vtable, registration method at
+   +0x30 (+48), tick function, phase order, priority ordering, conditions, threading boundaries; `MatchExecListener`
+   0x4813cb8 (0x352ab0, 0x352ba0); delegate layout from ctor 0x3528d0 and target binding at +0x20 (+32); which target
+   virtual slot the delegates call; complete the listener name / vtable / phase / priority triples of 0x2d65b0
+   (assembly where pseudocode is insufficient). Result: match tick -> scheduler -> listener -> delegate -> entity
+   update graph with evidence.
+2. Object provenance and class identity: trace writes to Match+0x7C0 (ball) and Match+0xD0 (referee) back to
+   allocation and constructor; prove or refute vtable 0x48123e8 for the ball by provenance, not proximity; 0x4812530
+   stays unassigned until evidence; recover player-array layout, indexing, element types, construction. For the 14
+   entity vtables: ctor/dtor pairs, object sizes, inherited layouts; primary vs secondary vtables, adjustment thunks,
+   genuine inheritance; the three 28-slot vtables 0x4841a38 / 0x4841b28 / 0x4841db8 as a possible intermediate
+   family; explain members with only 2-3 signature hits. The 12,795 `vinherit` pairs stay candidates: shared trivial
+   functions, identical-code folding and common destructors do not establish inheritance.
+3. MatchCommandListener 0x4813b28 (0x34ef20, 0x34e3c0, 0x34f0d0, 0x34f5e0): responsibilities, callers, command ids,
+   payload layouts, dispatch, producers/consumers, relation to the scheduler. No names from the listener string alone.
+4. Then trace simulation subsystems: ball update -> integration / collision / gravity readers (distinguish ball,
+   character, environment physics, animation, generic maths); player update -> movement / animation / input / AI;
+   referee update -> fouls / offside / discipline / rules; controller acquisition -> gameplay input (scePad calls alone
+   are platform handling, not control logic). Timestep and state commit where visible.
+5. Architecture-derived catalogue, separate from the exploratory `me_area` index (kept). Explain the 400 cap exactly
+   (CAP in me_catalogue.py: frontier visited in insertion order, no ranking; count the excluded candidates); replace
+   truncation with evidence-ranked, paged membership; correlated evidence (same string/global) counts once; known
+   noise: referee seeds hit clothing/props/audio, camera seeds hit menu settings, two-level expansion pulls utilities,
+   direct-call traversal misses virtual dispatch. Roles: core simulation, orchestration/dispatch, subsystem support,
+   shared engine utilities, presentation/audio/animation, middleware/platform, UI/configuration, unresolved;
+   multi-membership allowed with evidence. Measure precision on independently reviewed samples.
+6. Benchmark B4 (freeze before any further matcher change; B1 and B3 are development sets, their numbers are not
+   held-out results): ground truth independent of the matcher. Report library code (zlib, Lua 5.1, OpenSSL 1.1.0i:
+   source-level identity) separately from game code; separate independently discovered pairs from matcher-found,
+   manually verified ones (selection bias); include hard negatives (structurally similar, semantically different)
+   and functions without a counterpart (abstention is correct there); many-to-many truth table with relation type
+   (exact / inlined-into / split-across) and scoring rules for partial credit and abstention; precision, recall
+   where supportable, top-k, false positives, abstentions; no global recall claims. Tuning and held-out data apart.
+7. Query tool: expose classes / candidate classes, vtables and slots, ctors/dtors, layouts and field accesses,
+   listener registrations, scheduler phases and priorities, resolved and unresolved indirect calls, ownership,
+   counterparts, evidence and confidence, by extending ref.py (then the merged ps4ref.py via a new reviewed
+   integration commit), not a parallel database. Findings must live in the reference, not only in Markdown.
+8. Anchors: Referee via Windows callers/callees; Team / PlayerSearch / OwnerObjective / Lineup / MatchSim; review gate
+   mandatory; pair 11 stays unsure. Naming: only targeted experiments on strongly anchored families.
+
+Checkpoint report must separate new discoveries from regenerated inventories and earlier knowledge, and list:
+resolved execution paths, verified class identities and layouts, scheduler and delegate findings, catalogue changes
+and measured precision, cross-platform findings, blockers with the specific evidence needed.
 
 ## Lessons (new this round)
 

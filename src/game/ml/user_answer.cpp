@@ -35,6 +35,7 @@ struct Answer {
   int k = 0;          // the answer kind (the counter builder's argument)
   bool hit = false;
   bool many = false;  // more than two rounds
+  bool seller_user = false;        // A7 I4: the user club is the seller (an incoming offer)
   const Contract* prev = nullptr;  // the previous round's contract (sub_140EE2A00(neg, any kind, back 1)); nullptr: one round
 };
 
@@ -84,8 +85,12 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   auto unsupported = [&](std::string why) { a.kind = Answer::Kind::Unsupported; a.why = std::move(why); return a; };
   const uint32_t player = contract_player(c);
   if (player >= w.players.size()) return unsupported("answer: the contract's player is not held");
-  if (c.buyer != w.manager_club || w.manager_club == 0xFFFFFFFFu)
-    return unsupported("answer: only offers with the user club as buyer are covered (path I and T7 are not)");
+  // A7 I4: an incoming offer's re-offer by the user: the buyer is a CPU club, the seller (subject) the user club (club contracts only).
+  const bool seller_user = w.manager_club != 0xFFFFFFFFu && c.buyer != w.manager_club && c.kind == kContractTeam &&
+                           uint32_t(c.subject) == w.manager_club;
+  if ((c.buyer != w.manager_club && !seller_user) || w.manager_club == 0xFFFFFFFFu)
+    return unsupported("answer: only offers with the user club as buyer or seller are covered (T7 is not)");
+  a.seller_user = seller_user;
   if (!c.members.empty()) return unsupported("answer: exchange players (the reservation lists of ComAgent_SendNegotiation) are not covered");
   const Player& pl = w.players[player];
   // a. ComAgent_Offer_Check (0x140F2C750), game kind 9 with the user club as buyer.
@@ -109,7 +114,7 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   // contract; the player's takes it only when it is a PlayerContract.
   std::vector<std::string> issues;
   scout::DayCalendar cal(w, false, issues);
-  const ChanceContext ctx{w, t, cal, today, issues};
+  const ChanceContext ctx{w, t, cal, today, issues, &rng};
   const Contract* prev_pc = a.prev && a.prev->kind == kContractPlayer ? a.prev : nullptr;
   const std::optional<int> p = c.kind == kContractTeam ? club_accept_chance(ctx, c) : player_accept_chance(ctx, c, prev_pc);
   if (!p) return unsupported(issues.empty() ? "answer: the chance is not computable" : issues.back());
@@ -236,7 +241,16 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
   } else if (v == 3 || v == 4) {
     const bool excluded = (c->kind >= 2 && c->kind <= 3 && round_kind == 1) || (c->kind <= 1 && round_kind == 2);
     if (!excluded) post(w, n, *c, 3, today, issues);
+    if (a.seller_user) {  // the CPU's RunDealStep -> ProcessDeal on the user's own player is I3b (probe 103 V6): never executed
+      if (issues) issues->push_back("agreed incoming counter: execution is I3b (probe 103 V6) (contract " + std::to_string(c->id) + "; posted, not executed)");
+      mark_boundary(w, c->id, today);
+    }
   } else if (v == 1) {
+    if (a.seller_user) {
+      if (issues) issues->push_back("counter: sub_140F289E0 seller-is-user branch not read (contract " + std::to_string(c->id) + "; nothing posted; RNG not the game's from here)");
+      mark_boundary(w, c->id, today);
+      return;
+    }
     std::string why;
     const std::optional<Contract> counter = build_counter(w, t, *c, a, rng, why);
     if (!counter) {

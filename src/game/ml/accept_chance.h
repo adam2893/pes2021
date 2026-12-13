@@ -5,13 +5,14 @@
 // PS4 twins in db/seeds/ps4). No draw anywhere in this module.
 //
 // Every function returns nullopt (with an issue) when an input the World does not hold is needed: the caller fails closed before its draw.
-// Only the user club's purchases are covered (buyer = the user club, seller a CPU club): the seller-is-user branch is path I.
+// The user club as buyer (seller a CPU club) and, from A7 I4, as seller of an incoming offer (club chance only).
 #pragma once
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "competition/league_order.h"
 #include "ml/ml_day.h"
 #include "ml/user_tracker.h"
 
@@ -27,6 +28,8 @@ struct ChanceContext {
   const scout::DayCalendar& cal;
   uint32_t today;
   std::vector<std::string>& issues;
+  // A7 I4: the day's generator, only for the seller-is-user fee term (the pending record's valuation may draw before the answer's draw).
+  pes::competition::Xorshift128* rng = nullptr;
 };
 
 // ---- the player's chance (PlayerContract) ----
@@ -59,7 +62,11 @@ std::optional<int> fee_term(const ChanceContext& c, const Contract& tc);
 // ComAgent_BuyOutOrLoanTerm (0x140F7CD30), the user-buyer branch (BuyOutOption).
 std::optional<int> buy_out_term(const ChanceContext& c, const Contract& tc);
 // ComAgent_ResellTerm (0x140F7D190), sign 1 (the user club buying).
-int resell_term(int t1, const Contract& tc);
+int resell_term(int t1, const Contract& tc, float sign = 1.0f);
+// Seller-is-user (A7 I4; buyer a CPU club, subject the user club): 0x140F7D8A0 with sign -1 and no cap short-circuit, the loan term of
+// 0x140F7CD30 (a2 != 0) and 0x140F7D190 with sign -1. May draw (the pending record's valuation, needs ctx.rng: else nullopt + issue).
+std::optional<int> seller_fee_term(const ChanceContext& c, const Contract& tc);
+int loan_term(const ChanceContext& c, const Contract& tc);
 std::optional<int> club_accept_chance(const ChanceContext& c, const Contract& tc);
 
 // ComAgent_ScoutedFloor (0x140F7E7A0): r = 160 - PositionRating(13, 2); r > 100 -> 100, else max(r, min(v + 20, 100)); the larger of v and that.

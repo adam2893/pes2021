@@ -393,21 +393,28 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
   using R = OfferReport::Result;
   auto refuse = [&](R res, const std::string& why) { rep.result = res; rep.issues.push_back(why); return rep; };
   if (w.manager_club == kNoTeam) return refuse(R::Unsupported, "re-offer: no user club");
-  if (cmd.slot >= w.deals.lists[0].size() || w.deals.lists[0][cmd.slot].negotiations.empty())
-    return refuse(R::Invalid, "re-offer: no such list-0 slot");
+  if (cmd.list != 0 && cmd.list != 1) return refuse(R::Invalid, "re-offer: only lists 0 and 1 are covered (list 2 is not)");
+  const size_t L = size_t(cmd.list);
+  if (cmd.slot >= w.deals.lists[L].size() || w.deals.lists[L][cmd.slot].negotiations.empty())
+    return refuse(R::Invalid, L == 0 ? "re-offer: no such list-0 slot" : "re-offer: no such list-1 slot");
   const uint32_t today = w.date;
   scout::DayCalendar cal(w, false, rep.issues);
 
   // ---- 1. The draft (0x140F006C0): a copy of each negotiation's last-round contract, the user's terms applied. Nothing changes yet. ----
-  TrackerSlot& slot = w.deals.lists[0][cmd.slot];
+  TrackerSlot& slot = w.deals.lists[L][cmd.slot];
   std::vector<Contract> draft;
   for (const Negotiation& n : slot.negotiations) {
     if (n.rounds.empty()) return refuse(R::Unsupported, "re-offer: a negotiation without rounds (the draft is aborted)");
     // shortcut: the UI's gating is not read; a round still waiting for the CPU (kind 1) would leave two copies on the agent list.
-    if (n.rounds.back().kind == 1) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");
+    // List 1 (A7 I4): the CPU's own offer is the only round (it is kind 1 as posted) and is allowed, as is a last round of kind 2; a later
+    // kind-1 round is the user's re-offer waiting for the CPU.
+    const bool cpu_first_round = L == 1 && n.rounds.size() == 1;
+    if (n.rounds.back().kind == 1 && !cpu_first_round) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");
     const Contract* last = find_contract(w.deals.station, n.rounds.back().contract);
     if (!last || last->kind > kContractTeam) return refuse(R::Unsupported, "re-offer: a last-round contract is not registered or not a player / team contract (the draft is aborted)");
-    if (last->buyer != w.manager_club) return refuse(R::Unsupported, "re-offer: the user club is not the buyer (path I)");
+    if (L == 0 && last->buyer != w.manager_club) return refuse(R::Unsupported, "re-offer: the user club is not the buyer (path I)");
+    if (L == 1 && (uint32_t(last->subject) != w.manager_club || last->buyer == w.manager_club || last->kind != kContractTeam))
+      return refuse(R::Unsupported, "re-offer: a list-1 slot needs a TeamContract with the user club as seller and a CPU club as buyer");
     if (!last->members.empty()) return refuse(R::Unsupported, "re-offer: exchange players (the draft's squad-ref branch is not read)");
     Contract d = *last;
     d.id = kNoContract;
@@ -438,7 +445,7 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
 
   // ---- 2. Submit (0x140F0B960): the option prune (0x140F07DB0), then register, append the round in place, post in draft order. ----
   for (Contract& c : draft) prune_draft_options(c);
-  rep.list = 0;
+  rep.list = cmd.list;
   std::vector<Negotiation> posted;
   for (size_t i = 0; i < draft.size(); ++i) {
     const uint16_t id = register_contract(w.deals.station, draft[i], 1);

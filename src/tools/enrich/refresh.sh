@@ -19,6 +19,7 @@ h=$( { cat /Users/Adam/Documents/pes2021/db/seeds/ps4/*.tsv; sqlite3 -readonly "
 if [ "${1:-}" = --force ] || [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$h" ]; then
   "$PY" "$WT/src/tools/enrich/match.py" "$REF" "$WIN" --write --rounds 10 | tail -3
   "$PY" "$WT/src/tools/enrich/clusters.py" "$REF" "$E/clusters"
+  "$PY" "$WT/src/tools/enrich/subsystems.py" "$REF" "$E/subsystems"
   echo "$h" >"$STAMP"
   echo "refresh: anchors changed, matcher and clusters re-run ($h)"
 else

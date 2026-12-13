@@ -28,6 +28,7 @@ def main():
         raise SystemExit("refusing: Windows range reaches protected space")
     os.environ.update({"DIAPHORA_AUTO": "1", "DIAPHORA_EXPORT_FILE": out, "DIAPHORA_FROM_ADDRESS": "%x" % lo,
                        "DIAPHORA_TO_ADDRESS": "\"%x\"" % hi})  # to_address goes through ast.literal_eval: quote it
+    os.environ["DIAPHORA_EXPORT_MICROCODE"] = "False"  # 3.5.1 microcode parser breaks on IDA 9.5 comments
     os.environ.pop("DIAPHORA_USE_DECOMPILER", None)
     import idapro
     if idapro.open_database(i64, False) != 0:

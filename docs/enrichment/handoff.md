@@ -1,45 +1,48 @@
 # Enrichment handoff (live; update at every stage boundary)
 
-Workstream doc: `docs/enrichment/README.md` (brief, rules, acceptance criteria, tool decisions, storage, measured
-results in section 10). Branch `worktree-eboot-enrichment`, worktree `.claude/worktrees/eboot-enrichment`. Not
-merged; merging needs approval. Generated data: `private-reference/enrichment/` (reference `ps4_ref.sqlite`,
-Windows inventory `win_ref.sqlite`, logs, review and suggestion batches).
+Workstream doc: `docs/enrichment/README.md` (brief, rules, acceptance criteria, tool decisions, storage; measured
+results in sections 10 and 11). Branch `worktree-eboot-enrichment`, worktree `.claude/worktrees/eboot-enrichment`.
+Not merged. Integration branch `ps4ref-query` (commit 443c900 on origin/master 06ff1c3: `src/tools/ps4ref.py` +
+`docs/ps4-reference.md` only), not merged, not pushed: merging needs the user's approval. Generated data:
+`private-reference/enrichment/`.
 
-## State (2026-12-13, end of first session)
+## State (2026-12-13, second round)
 
-| Stage | State |
+| Area | State |
 |---|---|
-| A inventory | done: 169,609 PS4 functions; Windows 194,152 (fail-closed: 1,584 eligible `.impdata`, 0 ineligible); FDE audit done (`anomaly` table) |
-| B decompile | done: 168,921 ok, 692 partial; retry pass (`run_export.sh retry`, 600 s watchdog, max 2 attempts) recovered 3 by the last check; deterministic failures stay in `retry_queue` |
-| C index | done: FTS5 + normalised hashes/simhash; `ref.py` lookups 35-180 ms |
-| D import | done: 53 seed rows (`known`), 31 notes pairs (`known_notes`, 5 unregistered + 3 differing), 56,392 historical string-matcher rows (`historical_match`) |
-| E/F matching | done, first version: `xmatch` 42 project pairs, 4,775 string anchors, 1,020 auto-strong, 3,515 candidates; B1 CV 30 % accepted / 83 % top-5 / 0 wrong; blind review 22 same / 0 different / 2 unsure of 24 |
-| G semantics | pipeline running: `suggest.py next/import/score`; bench batches 2-3 (12 names): 0 exact, 1 prefix, 8 share an action word; production batch 5 (cluster 13): 5 accepted, 1 unknown |
-| H types | not started |
-| I query | `ref.py` live; primary session informed (message 2026-12-13) |
-| J refresh | `refresh.sh` written (re-index, mapscan, matcher/clusters on anchor change); not yet run |
-| ME catalogue | `clusters.py` v2 (resolution 2.0, strict keywords, Windows-twin prefixes): 1,561 communities; keyword labels weak (16 ME-labelled); needs better ME signals |
+| Export | 169,609 functions: 168,911 ok, 683 partial, 13 fail, 2 timeout (retry done: 2 attempts each); 26 orphan rows flagged |
+| Two-pass | pass 1 (settle) done in `derived_settled.i64`; pass 2 re-export into `ps4_settled.sqlite` running (`two_pass.sh`, log `export_settled.log`). Then: `settled_compare.py ps4_ref.sqlite ps4_settled.sqlite --swap`, drop `code_fts` and `norm`, `build_index.py`, `refresh.sh --force` |
+| Indirect refs | `iref` 494,623 rows (reloc-marked), `ptable` 21,976 tables |
+| Matching | `xmatch` 42 project pairs, 4,775 string anchors, 1,540 auto-strong, 3,377 candidates (table signal added); reviews 1+2: auto-strong 37 same / 3 unsure / 0 different; candidates 5 / 0 / 2 |
+| Diaphora | targeted range test done; not adopted (README 11, 2b) |
+| Subsystems | `subsys` 19,386 functions labelled (refresh run); middleware dominates; ME regions unreached |
+| Naming | 29 suggestions (5 batches); semantic grading in place (`suggest_grade`); rich context fixes prefixes (5/6 vs 1/12) |
+| Types | `types_bench.py` on vtable families: casts -32 to -43 %, raw offsets -100 %; derived copy not saved |
+| Integration | `ref.py` repo-relative + self-test; ingestion reads main checkout; `refresh.sh` (77 s full, 1.3 s unchanged) |
 
-## Next actions (in order)
+## Next actions
 
-1. When the retry finishes: `src/tools/enrich/refresh.sh` (first run builds the stamp), commit.
-2. Continue `suggest.py` production batches, one Sonnet `pes-namer` at a time, prompt as for batch 5
-   (README section 8 row 3). Stop a run after a few batches and spot-check accepted names against the code.
-3. ME catalogue: label from constants (rodata floats), SIMD density and Windows-twin prefixes rather than strings;
-   second-hop string references (strings reached through pointer tables, e.g. `Match.cpp|MatchRetryWork::*`).
-4. Stage H on a second derived copy: structure recovery for the clusters with project relevance; measure.
-5. Diaphora: run only if a gap shows where its heuristics should help (decision in README section 4).
+1. After pass 2: compare, swap, rebuild index, `refresh.sh --force`, commit; re-run `repro_check.py` against the
+   settled text (expect high identity when re-decompiling from `derived_settled.i64`).
+2. Matching coverage for Competition / OwnerObjective / PlayerSearch / MatchSim / Referee: needs anchors there
+   (project pairs from the main session, table/constant anchors), not more propagation rounds.
+3. Naming: batch priority should prefer families next to strongly identified functions (project pairs, reviewed
+   auto-strong); mixed UI/ML communities gave weak names (batch 8).
+4. Types: save accessor structs for vtable families into a derived copy and re-export those functions; measure
+   naming effect on a bench batch.
+5. ME catalogue: needs ME anchors (Windows MatchSim/Referee twins) before graph labels can reach ME code.
 
-## Lessons
+## Lessons (cumulative)
 
-- Hex-Rays can run for minutes on one function; the in-process watchdog thread is starved by the GIL, so the
-  external watchdog in `run_export.sh` is what works. Commit per function so long calls never hold the write lock.
-- Do not edit `run_export.sh` while it runs (bash reads scripts incrementally); replace atomically or restart.
-- A killed IDA run leaves unpacked components; `run_export.sh` deletes them before each run.
-- Benchmarks: withholding all project pairs at once (and barring them from acceptance) understated the matcher
-  (0 % / 19 %); cross-validation is the realistic setting. B2 is not independent.
-- Naming agents skim long briefs: 6 functions per batch, "read every line" in the prompt; bench mode hides only
-  the targets' own identities. Proposed names give the area and role, rarely the project's exact name.
-- Worktree pre-commit needs `db/functions.sqlite`: `cp -c` from the main checkout, then `touch`.
-- Many shell commands get rewritten by the `rtk` hook and need resubmission; Python patch scripts go in `.scratch/`
-  inside the worktree (the isolation guard blocks writes to the main checkout via Edit/Write).
+- Hex-Rays output depends on decompile order (stored prototypes): single-pass exports drop or add call arguments
+  (pass 1 call sites agree with the callee's own prototype 81 % of the time, settled 96 %). Export from a settled
+  derived copy.
+- The in-process watchdog is GIL-starved; the wrapper's external watchdog works. Commit per function.
+- Exporter "remaining" must count functions without a qualifying row (orphan rows made it negative and looped).
+- Do not edit a running bash script; replace atomically.
+- Diaphora 3.5.1 on IDA 9.5: quote `to_address`, disable microcode export.
+- Bench hygiene: hide the targets' own subsystem seeds and neighbour notes naming them; withheld pairs must stay
+  acceptable (only kept out of seeds); B2 is not independent.
+- Review briefs: drop local declarations before truncating, split large briefs, re-read truncated pairs.
+- The worktree isolation guard rejects some shell commands containing words like "digits"; Python helpers go in
+  `.scratch/`.

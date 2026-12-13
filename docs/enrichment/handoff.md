@@ -1,7 +1,7 @@
 # Enrichment handoff (live; update at every stage boundary)
 
 Workstream doc: `docs/enrichment/README.md` (scope in section 0; brief, rules, acceptance criteria, tool decisions;
-measured history in sections 10-14). Branch `worktree-eboot-enrichment`, worktree
+measured history in sections 10-19). Branch `worktree-eboot-enrichment` (head 56a4f43 before this fix; working tree clean except `.scratch/`), worktree
 `.claude/worktrees/eboot-enrichment`; not merged. Query tool for everyone: `ps4ref-query` (`src/tools/ps4ref.py`,
 merged by the primary session in master 5f6b24c). Data: `private-reference/enrichment/`. Writers use
 `ps4_work.sqlite`; readers `ps4_ref.sqlite` (atomic snapshots by `publish.py`). This workstream does not use the
@@ -19,7 +19,7 @@ structures, reference integration) over deep work on one subsystem. Recover enou
 discoverable (entry points, owning classes, registration, dispatch slots), then stop. A question that needs runtime
 evidence becomes an optional handoff to the primary project (`handoff_primary.md`), never an acceptance gate here.
 
-## State (2026-12-13, after session 5)
+## State (2026-12-14, after roadmap steps 1-3 and 5)
 
 | Area | State |
 |---|---|
@@ -36,7 +36,8 @@ evidence becomes an optional handoff to the primary project (`handoff_primary.md
 | Stage 1 RTTI map | done (README 16): `rtti_map` 13,745 rows, 1,028 answered (452 auto-strong, 572 candidate, 4 reviewed), 66 ambiguous, rest unresolved; vote family heldout 12/12; strict FP 0; stopped by rule after iteration 2 |
 | Stage 2 vslot | done (README 17): +367 vslot-strong, +1,004 vslot-candidate in xmatch; B4 heldout accepted 39.9 -> 43.6 %, no-string 0 -> 3.7 %, precision 100 %, strict FP 0; stopped by rule after iteration 2; `refresh.sh` runs findings -> rtti_map -> vslot after the matcher |
 | Stage 3 structures | done (README 18): `rtti_hier` 13,745 (Windows bases), `class_info` 1,028 (433 with ctor, 160 with size; hand-read sizes all reproduced) |
-| Query integration | `ref.py class / vtable / finding / ucall`, `fn` shows vtable slots; `finding` (10), `ucall` (7), `rtti_reviewed` (4) from `findings/*.tsv` via `findings.py`; published; master integration branch `enrich-ps4ref-v3` (5fbced3, on origin/master; `src/tools/ps4ref.py` + `docs/ps4-reference.md` only, includes stage 2-3 classes and class_info) for the primary session to merge; it supersedes `enrich-ps4ref-v2` (78fab10, not merged) |
+| Query integration | `ref.py class / vtable / finding / ucall`, `fn` shows vtable slots; `finding` (10), `ucall` (7), `rtti_reviewed` (4) from `findings/*.tsv` via `findings.py`; published; master integration branch `enrich-ps4ref-v3` (5fbced3, on origin/master; `src/tools/ps4ref.py` + `docs/ps4-reference.md` only, includes stage 2-3 classes and class_info) for the primary session to merge; it supersedes `enrich-ps4ref-v2` (78fab10, not merged). v3 does not contain `ns`: the next integration branch adds it |
+| Step 5 namespace index | done (README 19): `ns_index` (first two namespace levels: RTTI classes, mapped, auto-strong, reviewed, samples), `ref.py ns [prefix]`; densest `mode::offline` 224 / 622, `menu` 224 / 984; unmapped: templates 1,588, `commandautomake` 830, `fox::ph` 167. Per-subsystem entry rows only when the primary project names a subsystem |
 
 ## Evidence standards (kept; runtime field relaxed by the scope decision)
 
@@ -135,6 +136,16 @@ needed.
 | Architecture-derived role catalogue with precision measurement | reduced to the truncation fix and entry-point index (roadmap 5) | here |
 | Update frequencies (simulation vs animation vs render) | transferred | primary project (runtime question) |
 | Further decompilation passes | stopped (README 12, 1b) | none |
+
+## Lessons (session 6, steps 1-5)
+
+- A PreToolUse hook (caveman/rtk) rewrites Bash commands; in auto mode re-issue the rewritten command exactly. It is
+  not a git hook. The git `post-commit` autopush hook is left untouched.
+- The worktree guard refuses compound or heredoc git commands: run git steps as separate simple calls.
+- Plumbing integration: check the temporary index with `git ls-files -s` before `write-tree` (a mistyped blob hash
+  was caught there once).
+- Benchmark leakage: string-derived truth also feeds the name-string family; score with `--exclude-truth` and per
+  family before reading precision.
 
 ## Lessons (session 5)
 

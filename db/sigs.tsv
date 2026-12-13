@@ -522,7 +522,7 @@ function	PlayerEvent_PickClubs_Finish	0x140f66d30	0x140f66d30	48 89 5C 24 08 48 
 function	MLMode_DailyComponentsStep	0x140f67630	0x140f67630	40 55 48 8B EC 48 83 EC 50 48 C7 45 F0 FE FF FF FF 48 89 5C 24 60 48 8D 4D 20
 function	MLSetup_TransferSteps_Run	0x140f68300	0x140f68300	40 55 53 57 48 8B EC 48 83 EC 50 48 C7 45 F8 FE FF FF FF 48 8D 4D 28
 function	PlayerSearch_SaleObject_DailyRefresh	0x140f68760	0x140f68760	40 53 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 8D 4C 24 48 E8 ?? ?? ?? ?? 90 48 8D 4C 24 48 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ??
-function	ContractOption_LoadFromSave	0x140f6da40	0x140f6da40	48 85 D2 0F 84 ?? ?? ?? ?? 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 E0 F6 FF FF
+function	MLNegotiations_LoadSaveBlock	0x140f6da40	0x140f6da40	48 85 D2 0F 84 ?? ?? ?? ?? 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 E0 F6 FF FF
 function	ContractOptionBase_Construct	0x140f77460	0x140f77460	48 89 4C 24 08 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 48 48 8B D9 E8 ?? ?? ?? ?? C7 43 74 02 00 00 00
 function	Negotiation_CollectContractIds	0x140f779b0	0x140f779b0	40 55 56 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 58 48 8B F2 48 8B 59 20
 function	Negotiation_SameSubject	0x140f77b80	0x140f77b80	40 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 58 48 89 6C 24 60 48 89 74 24 68 48 8B F2 48 8B F9

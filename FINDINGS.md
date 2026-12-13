@@ -7481,3 +7481,11 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   SendNegotiation (head), PostDeal_B, the user agent's inbox and CloseRoundInWindow. PS4 (ps4ref): ProcessDeal = sub_122A210 (callers
   sub_1228870 = OnRoundKind1, read: same branches, no filter; sub_1228B70 = RunDealStep, guess), PostDeal candidates sub_122C550 /
   sub_122D140 (not seeded). The open question is runtime ordering; PS4 static reading cannot settle it.
+- **Agent-list persistence (session 125, later; probable, decompile):** `MLNegotiations_LoadSaveBlock` 0x140F6DA40 (476,532-byte ML
+  negotiation block) rebuilds the CPU agent's lists 0..3 (block +296920 + `MLNegotiations_AgentListOffset` 0x140F75370 = {0, 10000,
+  11000, 21000}; caps 100 / 10 / 100 / 100 entries of 100 bytes: negotiation word, group index, anchor contract id, 8 rounds {contract
+  id, kind, date A, date B}) through `ComAgent_ListK_AppendAll` 0x140F96070, and list 4 (+327920, 250 entries) through
+  `ComAgent_List4_AppendAll` 0x140F96020. So the lists are saved, not transient; hypothesis H1 (older probe 101 offers not queued
+  after the load) is rejected and the I3b conflict stays with probe 103 V6. The port already saves them (save v21 / v29). Not read: the
+  writer, and the cap behaviour at save (list 1 holds 10). Thunk `MLNegotiations_LoadSaveBlock_Thunk` 0x140F717A0. PS4: not mapped
+  (data-layout question, answered by the Windows loader; no ambiguity to corroborate).

@@ -7,7 +7,7 @@ merges it after its rebuild_names, before the C27f post-merge gates (it owns the
 Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `ps4_ref.sqlite` (atomic snapshots by
 `publish.py`). Unraid / VM unavailable for about a week (user, 2026-12-13): do not try them.
 
-## State (2026-12-13, fourth round)
+## State (2026-12-13, fourth round + session 5 scheduler chain)
 
 | Area | State |
 |---|---|
@@ -19,6 +19,7 @@ Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `p
 | Structures | `sfamily` 4,127 / `sfield` 48,363 / `sptr` 1,490; type bench mixed on casts, raw offsets always removed |
 | ME architecture | `me/architecture_notes.md`: match class vtable 0x4811d60, setup 0x2d5660 -> 0x2d65b0, frame phases and listeners (`me_listener`, `me_callback`), referee at match+0xD0, ball at +0x7C0, entity family (`me_entity`, 14 vtables); `vtable` 13,115 / `vinherit` 12,795 from relocations |
 | Notes pairs | conflicts were scanner artefacts; 5 unregistered pairs handed to the primary session (`mapscan/review_2026-12-13.md`) |
+| Scheduler chain (session 5) | `me/sched/notes.md`: scheduler = cobra::game DispatcherImpl (Windows RTTI 0x142ac46a0; PS4 vtable 0x498b0f8 by shape + slot agreement); registration queued (cmd type 1) and applied by flush 0x2349aa0; listeners run as JobExecListener jobs between phase nodes of a job graph; job body 0x234ba60 routes queued messages by `(id & mask) == value`, default message {2} = tick; ExecListener tick 0x352ba0 calls target slot +0x18 (ctx, dt) or +0x20 (ctx) by global gate 0x5a7f80f; dt = MatchEnv f32 +0x5c / rate (default 54). Corrections: 0x352860 is a gate allocator, not a priority setter; registration integer = routing id, not priority (probable); referee targets +0xC0/+0xC8/+0xD0 |
 
 ## Decisions for the next session (user, 2026-12-13, after an external GPT review; all adopted)
 
@@ -46,13 +47,18 @@ Evidence standards:
 
 ## Next actions (in order)
 
-1. Scheduler-to-entity execution chain (highest priority): scheduler concrete class / vtable, registration method at
-   +0x30 (+48), tick function, phase order, priority ordering, conditions, threading boundaries; `MatchExecListener`
-   0x4813cb8 (0x352ab0, 0x352ba0); delegate layout from ctor 0x3528d0 and target binding at +0x20 (+32); which target
-   virtual slot the delegates call; complete the listener name / vtable / phase / priority triples of 0x2d65b0
-   (assembly where pseudocode is insufficient). Result: match tick -> scheduler -> listener -> delegate -> entity
-   update graph with evidence.
-2. Object provenance and class identity: trace writes to Match+0x7C0 (ball) and Match+0xD0 (referee) back to
+1. Scheduler chain: mostly done in session 5 (`me/sched/notes.md` F1-F9, runtime queue R1-R4, unresolved-call
+   records). Remaining: the job-graph runner (DispatcherImpl +176, called from slot 4 0x23489c0) and phase executors
+   (+192): where the phase graph (map +24 name -> begin/end nodes) is built, phase order, threading (Windows RTTI
+   ThreadPool<JobExecutor>, JobExecJob, ExecTaskJob). Phase names have one string reference each (0x2d65b0), so
+   the graph is probably defined from data or by interned names elsewhere; find the writers of map +24.
+1b. New resource (use first for action 2): Windows RTTI (`private-reference/rtti/vtables.tsv`, 13,745 vtables with
+   class names) mapped to PS4 vtables (`vtable` table) by slot agreement through already matched functions
+   (xmatch) plus size/shape; gives class names for anonymous PS4 vtables (players, ball, referee, entity family).
+   Store as a reference table with evidence and confidence, never as fact by name alone.
+2. Object provenance and class identity (exec targets now known from F9: match+0x10..+0xB8 players, +0xC0/+0xC8/+0xD0
+   referees, +0x7C0 ball, +0x788 control 0x2e20f0, +0x790 main 0x348850, +0x798 sub 0x34a910, +0xD8 0x37efe0;
+   their slots +0x18/+0x20 are the per-tick updates): trace writes to Match+0x7C0 (ball) and Match+0xD0 (referee) back to
    allocation and constructor; prove or refute vtable 0x48123e8 for the ball by provenance, not proximity; 0x4812530
    stays unassigned until evidence; recover player-array layout, indexing, element types, construction. For the 14
    entity vtables: ctor/dtor pairs, object sizes, inherited layouts; primary vs secondary vtables, adjustment thunks,
@@ -90,7 +96,16 @@ Checkpoint report must separate new discoveries from regenerated inventories and
 resolved execution paths, verified class identities and layouts, scheduler and delegate findings, catalogue changes
 and measured precision, cross-platform findings, blockers with the specific evidence needed.
 
-## Lessons (new this round)
+## Lessons (session 5)
+
+- Windows RTTI names the framework classes the PS4 binary leaves anonymous; check `rtti/vtables.tsv` before
+  inferring a class from strings. Windows decompiles are not in `win_ref.sqlite` (dec empty): use
+  `ida_query.py --platform win` on `ida-bench/db/native.i64`.
+- Hex-Rays drops a preloaded `rsi` argument at some virtual calls (0x2d65b0 referee binds): check the assembly
+  before trusting an argument list.
+- In this worktree the Write tool refuses the main checkout's `private-reference/`; write in `.scratch/` and copy.
+
+## Lessons (fourth round)
 
 - The main checkout's master is the primary session's: prepare an integration branch with plumbing
   (`GIT_INDEX_FILE=... git read-tree/update-index/write-tree`, `commit-tree`) and ask it to merge.

@@ -13,7 +13,7 @@ Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `p
 |---|---|
 | Decompile | settled two-pass text in the reference (pass 1 in `dec_pass1`): ok 168,982, partial 615, fail 11, timeout 1 |
 | Convergence | repro vs settled 88/100 small, 30/100 large; third pass 86/100 small, 49/100 large: no full third pass (README 12, 1b) |
-| Matching | project-pair 44, reviewed-anchor 12, string-anchor 4,775, auto-strong 1,653, candidate 3,497; signals: graph, strings, indirect strings, rodata, immediates, tables, callee names, mapped globals |
+| Matching | project-pair 44, reviewed-anchor 15, string-anchor 4,775, auto-strong 1,656, candidate 3,490; signals: graph, strings, indirect strings, rodata, immediates, tables, callee names, mapped globals |
 | Benchmarks | B1 (53 project pairs) graph-driven; B3 (60 reviewed pairs, biased) feature-driven; reviews: auto-strong 37/3/0, anchors 12/4/5 |
 | ME catalogue | `me_area` + `me/me_catalogue.md`: evidence seeds (step table, gravity, pitch constants, pad imports, referee strings/neighbours, camera/replay) |
 | Structures | `sfamily` 4,127 / `sfield` 48,363 / `sptr` 1,490; type bench mixed on casts, raw offsets always removed |
@@ -21,13 +21,14 @@ Data: `private-reference/enrichment/`. Writers use `ps4_work.sqlite`; readers `p
 
 ## Next actions
 
-2. Anchor discovery round 2: resolve the 4 unsure sibling-table pairs by comparing the raw table bytes (Windows
-   `.rdata` vs PS4 rodata, `tables.py` readers); Referee needs call-graph anchors (its callers/callees on Windows:
-   find PS4 twins among match-event dispatchers), OwnerObjective / PlayerSearch / Team need any distinctive anchor.
-3. ME catalogue: tighten expansion (cap reached in five areas): weight by indirect edges and shared state, report a
+1. Anchor discovery round 2: three of the four unsure sibling-table pairs were resolved by unique byte-identical
+   tables (now 15 reviewed anchors); pair 11 (246 vs 244 entries) stays unsure. Referee needs call-graph anchors
+   (its Windows callers/callees: find PS4 twins among match-event dispatchers); OwnerObjective / PlayerSearch / Team
+   need any distinctive anchor.
+2. ME catalogue: tighten expansion (cap reached in five areas): weight by indirect edges and shared state, report a
    core per area.
-4. Structures: type pointer fields from `sptr` (nested structs), then measure on pseudocode and on one naming bench.
-5. Naming stays paused; next batches only for families next to project pairs / reviewed anchors.
+3. Structures: type pointer fields from `sptr` (nested structs), then measure on pseudocode and on one naming bench.
+4. Naming stays paused; next batches only for families next to project pairs / reviewed anchors.
 
 ## Lessons (new this round)
 

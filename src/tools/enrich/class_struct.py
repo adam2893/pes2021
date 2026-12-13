@@ -9,7 +9,8 @@ of bases. A fact of the Windows binary; the PS4 class is assumed to share it onl
 class_info (one row per rtti_map row with a PS4 vtable): PS4 constructors (functions whose last vtable store at *a1 is
 this class's vtable; other functions referencing the vtable, such as base initialisers in derived constructors and
 destructors, are listed as also_stores; a function whose first store is this class's vtable and later ones its bases' is a
-destructor), object sizes (allocate-then-construct sites: a call
+destructor; dtor_pair = (D1, D0) located in the PS4 vtable by dtor_pair(), which also removes a D1 body from the
+constructors), object sizes (allocate-then-construct sites: a call
 `vN = alloc(..)` followed within ALLOC_WINDOW lines by `ctor(vN`; size = the allocator's size argument, positions
 learned per allocator, recorded with the allocator and the site), sfamily id, Windows bases and their PS4 vtables
 where mapped. Sizes are observations, not proofs: a site may allocate a derived object; conflicting sizes are kept.
@@ -18,6 +19,7 @@ import collections, json, os, re, sqlite3, sys, zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rtti_bench import WinImage  # noqa: E402
+from b4_bench import dtor_index, THUNK  # noqa: E402
 
 ALLOC_WINDOW = 4
 STORE = re.compile(r"\*\(_QWORD \*\)(?:a1|\(a1 \+ (\d+)\)|v\d+) = &?off_([0-9A-F]+);")
@@ -64,6 +66,24 @@ def role(seq, pv, bases):
     if seq[0] == pv and len(set(seq)) > 1 and all(x in bases for x in seq[1:] if x != pv):
         return "dtor"
     return None
+
+
+def dtor_pair(w, slots, code):
+    """(D1, D0) from the PS4 vtable alone (b4_bench.dtor_index: slot k+1 calls slot k or its one-jump thunk target;
+    D1 = that target when slot k is a thunk), or None when absent or ambiguous."""
+    if not slots:
+        return None
+    thunk = {}
+    for f in set(slots):
+        c = code(f)
+        m = "attributes: thunk" in c and THUNK.search(c)
+        if m:
+            thunk[f] = int(m.group(1), 16)
+    tgt = set(slots) | set(thunk.values())
+    calls = {(s, d) for s, d in w.execute("select src, dst from call where src in (%s)" % ",".join(map(str, set(slots))))
+             if d in tgt}
+    k = dtor_index(slots, calls, thunk)
+    return None if k is None else (thunk.get(slots[k], slots[k]), slots[k + 1])
 
 
 def namespace(cls):
@@ -149,12 +169,17 @@ def run(work, exe, tsv, report=False):
     hier_of = {r[0]: json.loads(r[3]) for r in hier}
     base_vts = {pv: {win_map[td_to_vt[b]] for b, _ in hier_of.get(wv, []) if td_to_vt.get(b) in win_map}
                 for wv, _, pv, _ in mapped}
-    ctors, dtors, also = {}, {}, {}
+    vslots = {a: [int(x, 16) for x in json.loads(s)] for a, s in w.execute("select addr, slots from vtable")}
+    ctors, dtors, also, pair = {}, {}, {}, {}
     for wv, cls, pv, st in mapped:
         got = {"ctor": set(), "dtor": set(), None: set()}
         for f in set(fam.get(pv, (None, []))[1]) | drefs[pv]:
             got[role(stores(code(f)), pv, base_vts[pv])].add(f)
-        ctors[pv], dtors[pv], also[pv] = sorted(got["ctor"]), sorted(got["dtor"]), sorted(got[None])
+        pair[pv] = dtor_pair(w, vslots.get(pv, []), code)
+        if pair[pv]:  # a D1 body whose only vtable store is the class's own looks like a constructor: it is not
+            got["ctor"].discard(pair[pv][0])
+            got["dtor"].update(pair[pv])
+        ctors[pv], dtors[pv], also[pv] = sorted(got["ctor"]), sorted(got["dtor"]), sorted(got[None] - got["dtor"])
     all_ctors = {c for cs in ctors.values() for c in cs}
     callers = collections.defaultdict(set)
     for s, d in w.execute("select src, dst from call"):
@@ -190,7 +215,8 @@ def run(work, exe, tsv, report=False):
         bmap = [[b, d, hex(win_map[td_to_vt[b]]) if td_to_vt.get(b) in win_map else None] for b, d in bases]
         rows.append((wv, cls, pv, st, json.dumps([hex(c) for c in ctors[pv]]), json.dumps([hex(c) for c in dtors[pv]]),
                      json.dumps([hex(c) for c in also[pv]]),
-                     json.dumps(sizes), json.dumps(sz[:20]), fam.get(pv, (None,))[0], json.dumps(bmap)))
+                     json.dumps(sizes), json.dumps(sz[:20]), fam.get(pv, (None,))[0], json.dumps(bmap),
+                     json.dumps([hex(x) for x in pair[pv]]) if pair[pv] else None))
     w.execute("drop table if exists rtti_hier")
     w.execute("create table rtti_hier(win_vtable integer primary key, class text, type_name text, bases text, "
               "nbases integer, attributes integer)")
@@ -201,13 +227,15 @@ def run(work, exe, tsv, report=False):
     w.executemany("insert into ns_index values(?,?,?,?,?,?)", ns_rows(w))
     w.execute("drop table if exists class_info")
     w.execute("create table class_info(win_vtable integer primary key, class text, ps4_vtable integer, status text, "
-              "ctors text, dtors text, also_stores text, sizes text, size_sites text, sfamily integer, bases text)")
-    w.executemany("insert into class_info values(?,?,?,?,?,?,?,?,?,?,?)", rows)
+              "ctors text, dtors text, also_stores text, sizes text, size_sites text, sfamily integer, bases text, "
+              "dtor_pair text)")
+    w.executemany("insert into class_info values(?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     w.commit()
     n = len(rows)
     print(f"rtti_hier {len(hier)}/{len(vt)}; class_info {n}: with ctor {sum(1 for r in rows if r[4] != '[]')}, "
           f"with size {sum(1 for r in rows if r[7] != '[]')}, one size {sum(1 for r in rows if len(json.loads(r[7])) == 1)},"
-          f" sfamily {sum(1 for r in rows if r[9] is not None)}, with dtor {sum(1 for r in rows if r[5] != '[]')}, with mapped base "
+          f" sfamily {sum(1 for r in rows if r[9] is not None)}, with dtor {sum(1 for r in rows if r[5] != '[]')} (pair "
+          f"{sum(1 for r in rows if r[11])}), with mapped base "
           f"{sum(1 for r in rows if any(b[2] for b in json.loads(r[10])))}; alloc sites {len(sites)}")
 
 

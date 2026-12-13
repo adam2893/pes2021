@@ -470,6 +470,60 @@ get no constructor or size; destructors are found only where bases are mapped; s
 Stopping condition met (one automated pass over all mapped classes). Query: `ref.py class` shows constructors,
 destructors, sizes and bases. `refresh.sh` runs it after vslot.
 
+### 18b. Stage 3 supplement: destructors, layouts, fields, validation, readability (2026-12-14, session 7)
+
+The section 18 pass left destructors almost empty (2 of 1,028: its store-order rule needs inline base vtable stores,
+which clang does not emit) and stopped at class facts without layouts. Supplement, one automated pass:
+
+- `class_struct.py` now locates the Itanium destructor pair in the PS4 vtable alone (`dtor_pair`: slot k+1 calls
+  slot k or its one-jump thunk target, the rule B4 v1 froze; in B4 the independent Windows deallocator check
+  rejected 3 of its alignments) and stores it as `class_info.dtor_pair` (D1, D0). A D1 body whose only vtable store
+  is the class's own looked like a constructor: such functions leave `ctors`.
+- `class_layout.py` writes `class_method` (function -> class, role `slot` / `inherited` / `ctor` / `D1` / `D0`),
+  `class_field` (a1 accesses in the class's own functions, origin `own`, or in inherited slots, origin `base`;
+  width conflicts kept) and `class_layout` (size, largest mapped base size, field extent, embedded polymorphic
+  sub-objects from constructors: vtable stores at a1+N or a mapped constructor called on a1+N, `base` when N is the
+  displacement of a polymorphic Windows base, else `member`, with checks).
+
+| Measure | Before (18) | After |
+|---|---|---|
+| classes with destructor pair (D1, D0) | 2 (store order) | 293 |
+| classes with constructor | 433 | 426 (51 constructor-role functions were D1 bodies) |
+| class-role functions (distinct, non-inherited) | n/a | 7,845; 7,216 belong to exactly one class |
+| fields | sfamily only (not per class) | 10,968 in 762 classes (own 10,874, base 94; width conflicts 921) |
+| embedded polymorphic members | n/a | 530 (class known for 63) |
+
+Validation (all reported, none used for tuning):
+
+| Check | Result |
+|---|---|
+| field extent <= object size (classes with one allocation size) | 156 / 156 |
+| largest mapped base size <= derived size | 5 / 5 (few decidable) |
+| polymorphic Windows bases at displacement > 0 found as PS4 sub-objects at the same offset | 2 / 2 (6 more classes have no constructor: not decidable) |
+| cross-platform field check: PS4 a1 field (offset, width) also accessed as [reg + offset] with the same width by the paired Windows function (frozen B4 v1 pairs with a1 fields) | 71 / 129 (55.0 %), control with shifted pairs 14 / 129 (10.9 %); 51 pairs only |
+| session 5 hand-read sizes | unchanged, all equal (section 18) |
+
+The cross-platform check supports that MSVC and clang layouts of these classes coincide in most fields; the misses
+include Windows accesses through registers other than the one holding `this` and inlining differences, so it is a
+lower bound on agreement, not a precision figure. Fields are named only `f_<offset>`; types are Hex-Rays access
+types (`_DWORD`, `float`, ...), not recovered declarations.
+
+Readability (query output only; the IDA database and stored pseudocode are unchanged, Windows names are not applied
+to the PS4 database): `ref.py fn --code` now heads the pseudocode of a function that belongs to exactly one class
+with that class and its rtti_map status, and writes that class's a1 field accesses as `this->f_<offset>` when the
+width matches the field. Over the 7,216 single-class functions: 2,606 rewritten, 20,009 of 23,923 a1 field
+expressions (83.6 %) shown as fields; the rest keep their raw form (width differs from the field's main width).
+`ref.py layout <class>` prints a C-like declaration (size, bases, fields with readers / writers, embedded
+sub-objects, checks). `ref.py fn` lists `class_roles`.
+
+Circularity: class membership comes from rtti_map (slot votes through matched functions and constructor strings);
+fields, roles and layouts are derived from it and feed nothing back (not the matcher, not rtti_map). Correctness of
+a field therefore rests on the class's rtti_map status, shown in every output.
+
+Limits: classes without a constructor or one allocation size get no size; inline-constructed classes (section 18)
+still lack constructors; inherited fields come only from slots shared with a mapped base; non-polymorphic embedded
+members are not detected. Stopping condition unchanged (one automated pass; manual reads on request).
+
 ## 19. Step 5: namespace index (2026-12-14)
 
 `class_struct.py` also writes `ns_index` (per namespace, first two levels: RTTI classes, mapped to PS4, auto-strong,

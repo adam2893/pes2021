@@ -33,4 +33,5 @@ python3 -I "$WT/src/tools/enrich/findings.py" "$REF" "$E/findings"
 python3 -I "$WT/src/tools/enrich/rtti_map.py" "$REF" "$WIN" "$EXE" "$RTTI"
 python3 -I "$WT/src/tools/enrich/vslot.py" "$REF" "$WIN" "$EXE" "$RTTI" | head -1
 python3 -I "$WT/src/tools/enrich/class_struct.py" "$REF" "$EXE" "$RTTI"
+python3 -I "$WT/src/tools/enrich/class_layout.py" "$REF" "$WIN" "$E/bench/b4_v1/b4_pairs.tsv"
 python3 "$WT/src/tools/enrich/publish.py" "$REF" "$E/ps4_ref.sqlite"

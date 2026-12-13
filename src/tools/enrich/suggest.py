@@ -103,6 +103,11 @@ def pick(con, n, bench):
     anchored = known | {e for (e,) in con.execute("select ps4_ea from xmatch where status != 'candidate'")} if \
         con.execute("select 1 from sqlite_master where name='xmatch'").fetchone() else known
     suggested = {e for (e,) in con.execute("select ea from suggest")}
+    # project relevance: PS4 functions with a project identity or matched to a project-named Windows function
+    named = set(known)
+    if con.execute("select 1 from sqlite_master where name='xmatch'").fetchone():
+        named |= {p for w, p in con.execute("select win_ea, ps4_ea from xmatch where status != 'candidate'")
+                  if w in win_names()}
     members = {}
     for ea, cid in con.execute("select ea, cid from cluster"):
         members.setdefault(cid, []).append(ea)
@@ -115,7 +120,8 @@ def pick(con, n, bench):
         if not todo:
             continue
         ms_set = set(ms)
-        score = 10 * len(ms_set & anchored) + 3 * len(ms_set & suggested) + min(len(todo), 20) / 20
+        score = (20 * len(ms_set & named) + 3 * len(ms_set & suggested) + 0.2 * len(ms_set & anchored)
+                 + min(len(todo), 20) / 20)
         if best is None or score > best[0]:
             best = (score, cid, todo)
     if best is None:
@@ -130,7 +136,7 @@ def pick(con, n, bench):
     return cid, todo[:n]
 
 
-def brief(con, out, bid, eas, hide, max_lines=120):
+def brief(con, out, bid, eas, hide, max_lines=160):
     hidden = set(eas) if hide else set()
     parts = ["# Naming batch %d (%d functions). PS4 eboot, RVAs at image base 0.\n\n" % (bid, len(eas)),
              "Read every function below in full before answering. For each propose: name (Subsystem_Area_Action, "

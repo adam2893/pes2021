@@ -1,0 +1,26 @@
+#!/bin/bash
+# Stage J: incremental refresh of the PS4 reference after the main project changes (new seeds, names, notes).
+# Cheap steps only (no IDA): re-import db/seeds/ps4 and notes pairs, re-index new pseudocode rows, and re-run the
+# matcher and clusters when the anchor inputs changed (hash of db/seeds/ps4, the names db and known_notes).
+# The matcher seeds itself from project pairs, so a new confirmed/probable mapping propagates to its neighbours on
+# the next run. New types or functions in IDA need a re-export of the affected functions (ps4_export.py on the
+# derived copy) first; that is a heavy step and is not done here.
+# usage: src/tools/enrich/refresh.sh [--force]
+set -eu
+WT=$(cd "$(dirname "$0")/../../.." && pwd)
+E=/Users/Adam/Documents/pes2021/private-reference/enrichment
+REF=$E/ps4_ref.sqlite; WIN=$E/win_ref.sqlite
+PY=~/Applications/enrich-venv/bin/python
+STAMP=$E/refresh.stamp
+"$PY" "$WT/src/tools/enrich/build_index.py" "$REF" --only-new
+python3 "$WT/src/tools/enrich/mapscan.py" "$REF" --write
+h=$( { cat "$WT"/db/seeds/ps4/*.tsv; sqlite3 -readonly "$REF" "select * from known_notes order by 1,2";
+       sqlite3 -readonly /Users/Adam/Documents/pes2021/db/functions.sqlite "select pc_addr, name from functions where name is not null order by 1"; } | shasum -a 256 | cut -c1-16)
+if [ "${1:-}" = --force ] || [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$h" ]; then
+  "$PY" "$WT/src/tools/enrich/match.py" "$REF" "$WIN" --write --rounds 10 | tail -3
+  "$PY" "$WT/src/tools/enrich/clusters.py" "$REF" "$E/clusters"
+  echo "$h" >"$STAMP"
+  echo "refresh: anchors changed, matcher and clusters re-run ($h)"
+else
+  echo "refresh: anchor inputs unchanged ($h), matcher not re-run"
+fi

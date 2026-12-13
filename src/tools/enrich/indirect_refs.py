@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ps4_export import connect, open_ida, s64  # noqa: E402
+from ps4_export import PROTECTED, connect, open_ida, s64  # noqa: E402
 
 
 def main():
@@ -33,7 +33,8 @@ def main():
     i64, ref = a[0], a[1]
     max_slots = int(a[a.index("--max-slots") + 1]) if "--max-slots" in a else 64
     depth_max = int(a[a.index("--depth") + 1]) if "--depth" in a else 2
-    idapro = open_ida(i64, "ps4")
+    platform = a[a.index("--platform") + 1] if "--platform" in a else "ps4"
+    idapro = open_ida(i64, platform)
     import ida_bytes, ida_fixup, ida_funcs, ida_nalt, ida_segment
     con = connect(ref)
     con.executescript("""
@@ -50,7 +51,15 @@ def main():
         seg = ida_segment.getseg(v)
         return seg is not None and ida_bytes.is_loaded(v)
 
+    impseg = ida_segment.get_segm_by_name(".impdata")
+    imp = (impseg.start_ea, impseg.end_ea) if impseg else None
+
     def kind_of(v):
+        if platform == "win" and (v >= PROTECTED or (imp and imp[0] <= v < imp[1])):
+            return "protected", None  # fail closed: no content read from protected space (CLAUDE.md)
+        return kind_of_open(v)
+
+    def kind_of_open(v):
         fl = ida_bytes.get_flags(v)
         if ida_bytes.is_strlit(fl):
             s = ida_bytes.get_strlit_contents(v, -1, ida_nalt.get_str_type(v))

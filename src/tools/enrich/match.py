@@ -36,8 +36,9 @@ from pathlib import Path
 MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")
 MARGIN = 1.3
 SIZES = {}  # Windows function sizes, set in main() for the benchmark breakdown
+REVIEWED = set()  # Windows addresses of anchor_reviewed pairs judged `same` (seed class reviewed-anchor)
 WHY = {}  # last round's reason why a Windows function's top candidate was not accepted (diagnostics)
-SIGNALS = set("srint")  # token families: s strings, r rodata values, i immediates, n shared callee names, t value-table
+SIGNALS = set("srintjd")  # token families: s strings, r rodata values, i immediates, n shared callee names, t value-table
 # contents (tables.py); g = graph (separate switch)
 DF_MAX = 40          # tokens present in more functions than this (on either side) are not used for candidate generation
 NEIGH_MAX = 40       # neighbourhood cross-products are bounded
@@ -80,9 +81,16 @@ class Side:
             v = u64(v)
             if not pointer_like(v):
                 self.tok[f].add("i:%x" % v)
+        if con.execute("select 1 from sqlite_master where name='iref'").fetchone():  # strings via pointer tables
+            for f, t in con.execute("select func, text from iref where kind='string' and text is not null"):
+                if len(t.strip()) >= 4:
+                    self.tok[f].add("j:" + t.strip())
         if con.execute("select 1 from sqlite_master where name='rotab'").fetchone():
             for f, h in con.execute("select func, h from rotab"):  # tables.py: first 32 bytes of value tables
                 self.tok[f].add("t:" + h)
+        self.rw = defaultdict(set)  # read-write globals referenced (data-reference signal)
+        for f, t in con.execute("select func, target from dref where kind='rw'"):
+            self.rw[f].add(u64(t))
         self.callname = {}
         for s, d in con.execute("select distinct src, dst from call"):
             n = self.name.get(u64(d))
@@ -92,7 +100,7 @@ class Side:
 
 
 def family(t):
-    return {"s": "string", "r": "const", "i": "const", "n": "callname", "t": "table"}[t[0]]
+    return {"s": "string", "r": "const", "i": "const", "n": "callname", "t": "table", "j": "istring", "d": "global"}[t[0]]
 
 
 def build_index(w, p, shared_names, hide):
@@ -157,6 +165,32 @@ def graph_scores(w, p, anchors):
     return sc, sup
 
 
+def map_globals(w, p, anchors):
+    """Pair read-write globals across builds: an anchor pair (aw, ap) votes for every (gw, gp) among the globals
+    both read (only when each reads <= 8, weight 1/(|gw|*|gp|)); a pair is kept when >= 2 distinct anchors vote
+    for it and it is the mutual best. Uses only the anchors given (seeds + string anchors), never suggestions."""
+    votes = defaultdict(float)
+    voters = defaultdict(set)
+    for aw, ap in anchors.items():
+        gw, gp = w.rw.get(aw, set()), p.rw.get(ap, set())
+        if not gw or not gp or len(gw) > 8 or len(gp) > 8:
+            continue
+        wt = 1.0 / (len(gw) * len(gp))
+        for x in gw:
+            for y in gp:
+                votes[(x, y)] += wt
+                voters[(x, y)].add(aw)
+    best_w, best_p = {}, {}
+    for (x, y), v in votes.items():
+        if len(voters[(x, y)]) < 2:
+            continue
+        if v > best_w.get(x, (0, None))[0]:
+            best_w[x] = (v, y)
+        if v > best_p.get(y, (0, None))[0]:
+            best_p[y] = (v, x)
+    return {x: y for x, (v, y) in best_w.items() if best_p.get(y, (0, None))[1] == x}
+
+
 def struct_sim(w, p, a, b):
     """1.0 for equal basic-block count, direct-call count and size; decays with the log ratio of each (clang inlines
     more, so this only orders neighbours of the same anchors, it is not an identity signal on its own)."""
@@ -212,13 +246,22 @@ def run(w, p, hide, rounds, use_graph, exclude_w=(), exclude_p=(), seed=None, us
     for a, b in (seed or {}).items():
         if a in w.size and b in p.size and a not in exclude_w and b not in exclude_p:
             anchors[a] = b
-            prov[a] = (0, "project-pair", [])
+            prov[a] = (0, "reviewed-anchor" if a in REVIEWED else "project-pair", [])
     if use_strings:
         taken = set(anchors.values())
         for a, b in string_anchors(w, p, inv_w, inv_p, idf).items():
             if a not in anchors and b not in taken and a not in exclude_w and b not in exclude_p:
                 anchors[a] = b
                 prov[a] = (0, "unique-string", [])
+    if "d" in SIGNALS:
+        gmap = map_globals(w, p, anchors)
+        for f, gs in w.rw.items():
+            w.tok[f] |= {"d:%x" % g for g in gs if g in gmap}
+        rev = {gp: gw for gw, gp in gmap.items()}
+        for f, gs in p.rw.items():
+            p.tok[f] |= {"d:%x" % rev[g] for g in gs if g in rev}
+        inv_w, inv_p, idf = build_index(w, p, shared, hide)
+        print("global map: %d read-write globals paired through round-0 anchors" % len(gmap), flush=True)
     feat, fam = feature_scores(w, p, inv_w, inv_p, idf)
     cand_only = {}
     for r in range(1, rounds + 1):
@@ -387,7 +430,13 @@ def main():
                                              seed=known)
             evaluate("B2 string-defined fold %d [fold strings hidden; NOT independent]" % k, fold, anchors, bw)
         return
-    anchors, prov, cand, bw, total = run(w, p, {}, rounds, use_graph, seed=known,
+    seed = dict(known)
+    if con.execute("select 1 from sqlite_master where name='anchor_reviewed'").fetchone():
+        for wa, pa in con.execute("select win_ea, ps4_ea from anchor_reviewed where verdict='same'"):
+            if wa not in seed:
+                seed[wa] = pa
+                REVIEWED.add(wa)
+    anchors, prov, cand, bw, total = run(w, p, {}, rounds, use_graph, seed=seed,
                                          use_strings="--no-strings" not in a)
     for wa, pa in known.items():
         got = anchors.get(wa)
@@ -401,7 +450,7 @@ def main():
         for wa, pa in anchors.items():
             r, sig, sup = prov[wa]
             con.execute("insert into xmatch values(?,?,?,?,?,?,?)", (wa, pa, {"project-pair": "project-pair",
-                        "unique-string": "string-anchor"}.get(sig, "auto-strong"), r, sig,
+                        "reviewed-anchor": "reviewed-anchor", "unique-string": "string-anchor"}.get(sig, "auto-strong"), r, sig,
                         json.dumps([[hex(x), hex(y), z] for x, y, z in sup]), total.get((wa, pa))))
         for wa, (pa, r, sig, s) in cand.items():
             if wa not in anchors:

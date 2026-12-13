@@ -85,8 +85,10 @@ matcher answers. Scoring: `bench_score.py b4|br <dir> <ps4_ref.sqlite> --split t
 
 ## Roadmap (in order)
 
-Status 2026-12-14: steps 1-3 done (README 16-18), step 4 done incrementally for them, step 7 wired into
-`refresh.sh`. Next: step 5 (entry-point index), then 6.
+Status 2026-12-14: steps 1-3 done (README 16-18), step 4 done incrementally for them, step 5 delivered as the
+namespace index (README 19; subsystem entry rows on request), step 7 wired into `refresh.sh`. Next: step 6
+(targeted anchors), then the next master integration (adds `ns`). Context of the session that did 1-5 was large:
+start step 6 in a fresh session from this file.
 
 
 1. RTTI class map (whole executable). Map Windows RTTI vtables (`private-reference/rtti/vtables.tsv`, 13,745 with

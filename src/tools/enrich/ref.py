@@ -18,6 +18,7 @@ usage: python3 src/tools/enrich/ref.py [--ref <ps4_ref.sqlite>] [--json] <comman
                               candidates; unresolved rows included), PS4 constructors / destructors, object
                               sizes from allocation sites, Windows base classes (RTTI) with mapped PS4 vtables
   vtable <ps4_vt>             PS4 vtable slots with labels and the mapped class
+  ns [prefix]                 namespace index: RTTI classes per namespace, how many mapped to PS4, samples
   finding [text]              curated static findings (id, claim, addresses, three confidences, static chain)
   ucall [site|text]           unresolved indirect calls (site, object source, slot, candidates, status)
   ida <rva>                   prints the ida_query command for a fresh, deeper IDA reading of one function
@@ -296,6 +297,14 @@ class Ref:
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols, r)) for r in cur]
 
+    def ns(self, s, n):
+        """Namespace index (table ns_index): classes per namespace and how many are mapped to PS4."""
+        rows = self.table_rows("ns_index", "where namespace like ? order by classes desc limit ?",
+                               ((s or "") + "%", n))
+        for r in rows:
+            r["sample"] = json.loads(r["sample"])
+        return rows
+
     def finding(self, s):
         """Curated static findings (table finding) whose id, topic, claim or addresses contain the text."""
         q = "%" + (s or "") + "%"
@@ -384,6 +393,9 @@ def selftest():
         ctors text, dtors text, also_stores text, sizes text, size_sites text, sfamily integer, bases text);
       insert into class_info values(5368713216,'match::TestListener',4096,'candidate','["0x10"]','[]','[]','[128]',
         '[]',null,'[["match::ObjectListener", 0, null]]');
+      create table ns_index(namespace text primary key, classes integer, mapped integer, auto_strong integer,
+        reviewed integer, sample text);
+      insert into ns_index values('match',10,4,1,0,'["match::TestListener"]');
       create table finding(id, topic, platform, claim, addresses, ps4_identity, win_equivalence, behaviour,
         static_chain, source);
       insert into finding values('T1','scheduler','ps4','test claim','0x40','confirmed','n/a','n/a','complete','t');
@@ -409,6 +421,7 @@ def selftest():
     assert r.cls("0x1000", 5)[0]["class"] == "match::TestListener"
     assert r.cls("TestListener", 5)[0]["sizes"] == [128] and r.cls("0x1000", 5)[0]["ps4_ctors"] == ["0x10"]
     assert r.vtable("0x1000")["slots"][1]["slot"] == 1
+    assert r.ns("ma", 5)[0]["sample"] == ["match::TestListener"]
     assert r.finding("scheduler")[0]["id"] == "T1" and r.ucall("0x10")[0]["status"] == "open"
     print("selftest ok")
 
@@ -463,6 +476,8 @@ def main():
         show(r.cls(args[0], n), as_json)
     elif cmd == "vtable":
         show(r.vtable(args[0]), as_json)
+    elif cmd == "ns":
+        show(r.ns(args[0] if args else "", n), as_json)
     elif cmd == "finding":
         show(r.finding(args[0] if args else ""), as_json)
     elif cmd == "ucall":

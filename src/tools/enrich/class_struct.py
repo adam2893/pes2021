@@ -66,6 +66,31 @@ def role(seq, pv, bases):
     return None
 
 
+def namespace(cls):
+    """First two namespace levels of a demangled class name ('mode::offline::X' -> 'mode::offline'); '(global)' for
+    unqualified names, '(template)' for raw template names."""
+    if cls.startswith("?$"):
+        return "(template)"
+    parts = cls.split("::")[:-1] if "::" in cls else []
+    return "::".join(parts[:2]) if parts else "(global)"
+
+
+def ns_rows(w):
+    """Namespace index over rtti_map: classes, mapped (any PS4 answer), auto-strong, reviewed, up to 5 mapped
+    sample classes (secondary vtables, col_offset > 0, are not counted)."""
+    agg = collections.defaultdict(lambda: [0, 0, 0, 0, []])
+    for cls, pv, st in w.execute("select class, ps4_vtable, status from rtti_map where col_offset = 0"):
+        a = agg[namespace(cls)]
+        a[0] += 1
+        if pv is not None:
+            a[1] += 1
+            a[2] += st == "auto-strong"
+            a[3] += st.startswith("reviewed")
+            if len(a[4]) < 5:
+                a[4].append(cls)
+    return [(ns, *v[:4], json.dumps(v[4])) for ns, v in agg.items()]
+
+
 def struct_i32(v):
     return v - (1 << 32) if v is not None and v >= 1 << 31 else v
 
@@ -170,6 +195,10 @@ def run(work, exe, tsv, report=False):
     w.execute("create table rtti_hier(win_vtable integer primary key, class text, type_name text, bases text, "
               "nbases integer, attributes integer)")
     w.executemany("insert into rtti_hier values(?,?,?,?,?,?)", hier)
+    w.execute("drop table if exists ns_index")
+    w.execute("create table ns_index(namespace text primary key, classes integer, mapped integer, "
+              "auto_strong integer, reviewed integer, sample text)")
+    w.executemany("insert into ns_index values(?,?,?,?,?,?)", ns_rows(w))
     w.execute("drop table if exists class_info")
     w.execute("create table class_info(win_vtable integer primary key, class text, ps4_vtable integer, status text, "
               "ctors text, dtors text, also_stores text, sizes text, size_sites text, sfamily integer, bases text)")
@@ -191,6 +220,8 @@ def selftest():
     assert alloc_sites(code, {0x111}) == []
     ctor = "  sub_1(a1);\n  *(_QWORD *)a1 = off_4813C78;\n  *(_QWORD *)a1 = &off_4813CB8;\n"
     assert stores(ctor) == [0x4813C78, 0x4813CB8]
+    assert namespace("mode::offline::X") == "mode::offline" and namespace("A") == "(global)"
+    assert namespace("a::b::c::D") == "a::b" and namespace("?$T@H") == "(template)"
     assert role([1, 2], 2, {1}) == "ctor" and role([2, 1], 2, {1}) == "dtor" and role([2, 1], 1, set()) is None
     print("ok")
 

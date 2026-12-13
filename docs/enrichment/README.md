@@ -469,3 +469,12 @@ Limits: classes constructed inline (base constructor plus a vtable store in the 
 get no constructor or size; destructors are found only where bases are mapped; sizes come from one allocator.
 Stopping condition met (one automated pass over all mapped classes). Query: `ref.py class` shows constructors,
 destructors, sizes and bases. `refresh.sh` runs it after vslot.
+
+## 19. Step 5: namespace index (2026-12-14)
+
+`class_struct.py` also writes `ns_index` (per namespace, first two levels: RTTI classes, mapped to PS4, auto-strong,
+reviewed, samples); `ref.py ns [prefix]`. Densest mapped areas: `mode::offline` 224 / 622 (172 auto-strong),
+`menu` 224 / 984, `onlinemode` 46 / 237, `process` 56 / 634. Unmapped areas: templates (1,588), `commandautomake`
+(830), `fox::ph` (167), `fox::impl` (141). Entry-point rows for named subsystems (owning class, registration,
+dispatch slot, Windows counterpart) are added when the primary project names a subsystem; the match-engine
+entries from session 5 are in `finding` (S5-F8, S5-F9). `ns` is not yet in the master integration branch (v3).

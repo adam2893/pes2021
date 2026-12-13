@@ -35,6 +35,7 @@ from pathlib import Path
 
 MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")
 MARGIN = 1.3
+SIZES = {}  # Windows function sizes, set in main() for the benchmark breakdown
 DF_MAX = 40          # tokens present in more functions than this (on either side) are not used for candidate generation
 NEIGH_MAX = 40       # neighbourhood cross-products are bounded
 PS4_IMAGE = (0x1000, 0x5C30000)
@@ -266,6 +267,18 @@ def evaluate(label, truth, anchors, bw):
     print("%s: n=%d accepted-correct %d (%.0f%%), rank-1 %d (%.0f%%), top-5 %d (%.0f%%), accepted-wrong %d (%.0f%%), "
           "no candidate %d" % (label, len(truth), top1, 100 * top1 / n, r1, 100 * r1 / n, top5, 100 * top5 / n, fp,
                                100 * fp / n, un))
+    if SIZES:  # performance by Windows function size band
+        bands = defaultdict(lambda: [0, 0, 0, 0])
+        for a, b, g, rk in rows:
+            sz = SIZES.get(a, 0)
+            k = "<128" if sz < 128 else "128-1K" if sz < 1024 else "1K-4K" if sz < 4096 else ">=4K"
+            v = bands[k]
+            v[0] += 1
+            v[1] += g == b
+            v[2] += rk is not None or g == b
+            v[3] += g is not None and g != b
+        print("   by size: " + "; ".join("%s n=%d acc %d top5 %d wrong %d" % ((k,) + tuple(v))
+                                         for k, v in sorted(bands.items())))
     if "--verbose" in sys.argv:
         for a, b, g, rk in rows:
             print("   win 0x%x truth 0x%x accepted %s rank %s top %s" % (a, b, hex(g) if g else None, rk,
@@ -282,6 +295,7 @@ def main():
     use_graph = "--no-graph" not in a
     t0 = time.time()
     p, w = Side(ps4_path, "ps4"), Side(win_path, "win")
+    SIZES.update(w.size)
     print("loaded ps4 %d / win %d functions in %.0fs" % (len(p.size), len(w.size), time.time() - t0), flush=True)
     con = sqlite3.connect(ps4_path)
     known = {wa: pa for pa, wa, eq in con.execute(

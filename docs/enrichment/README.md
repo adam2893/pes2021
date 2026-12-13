@@ -111,3 +111,38 @@ Commands: `fn <rva|name> [--code]`, `search <fts>`, `str <text>`, `const <value>
 `graph <rva> [--depth D]`, `win <win_va|name>`, `related <rva>`, `known [text]`, `stats`, `ida <rva>`.
 Output classes are printed with every match and suggestion; nothing from it is evidence for `probable` or
 `confirmed` without the normal reading (guide 18.13 step 4).
+
+## 10. Measured results (2026-12-13)
+
+**Stage A/B export** (`run_export.sh`, idalib 9.5, M1 16 GB, alongside the main session's gates): 169,609 functions;
+`dec` 168,921 ok, 692 partial, 18 fail, 4 timeout (+26 orphan rows flagged in `anomaly`). Large functions (>= 4 KB,
+1,296): mean 1.5 s, max 61.7 s; ordinary (168,313): mean 13 ms, max 1.3 s. Wall time about 1 h 25 min including
+restarts (rolling estimates mid-run ranged up to 7 h because large functions cluster at low addresses). Exporter
+RSS 100-400 MB. Inventory pass 93 s (PS4), 125 s (Windows, 194,152 functions, 1,584 eligible `.impdata` bodies, 0
+ineligible). Reference sqlite after index: 351 MB. Failures: call analysis 7, positive sp 6, stack frame too big 2,
+too big function 2 (deterministic; fix per function on a derived copy only when one matters).
+
+**Boundaries vs .eh_frame** (`fde_check.py`): 169,340 FDEs; match 118,897, `ud2` tail 48,335, IDA shorter 881, longer
+430, FDE start not a function 797, function without FDE 1,066 (same as the import assessment).
+
+**Index** (`build_index.py`): 71 s, 188 MB peak; lookups 35-180 ms (`ref.py fn/const/search`).
+
+**Matching** (`match.py`, 28-45 s per run, 1.9 GB peak). Full run: 42 project pairs, 4,775 unique-string anchors,
+1,020 `auto-strong` (283 graph-only with callee and caller support from >= 2 anchors), 3,515 single-family candidates.
+Benchmarks (`bench5.log`):
+
+| Benchmark | Config | Accepted correct | Top-5 | Accepted wrong |
+|---|---|---|---|---|
+| B1: 53 project pairs, 5-fold CV | strings on, graph on | 30 % | 83 % | 0 |
+| | strings off, graph on | 28 % | 83 % | 0 |
+| | strings on/off, graph off | 0 % | 13 % | 0 |
+| B2: string-defined pairs, strings hidden (NOT independent) | graph on | 6-7 % | 39-41 % | 1 of 4,775 |
+
+By size (B1, graph on): 128 B-1 KB 13/31 accepted, 31/31 top-5; 1-4 KB 1/12, 8/12; < 128 B 1/9, 4/9. Graph
+propagation is what finds Master League twins; strings contribute one pair. First B1 run (all project pairs
+withheld at once, and withheld functions barred from acceptance by a bug) gave 0 % / 19 %: kept as a lesson.
+
+**Independent review 1** (pes-skeptic, Sonnet, blind: both bodies, no class or score; `review/verdicts.tsv`, table
+`xreview`): 24 stratified pairs (8 graph-only auto-strong, 8 other auto-strong, 4 string anchors, 4 single-family
+candidates): 22 same, 0 different, 2 unsure (bodies truncated in the brief). Small sample: an upper bound on the
+error rate is not established.

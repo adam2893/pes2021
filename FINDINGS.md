@@ -7419,3 +7419,29 @@ mapped: FlushDeals, DailyClubPass and the queue push are short and unambiguous, 
   14 callers on both platforms) and `ComAgent_PostDealMessage` = sub_12254B0 (list 4 at +0x80 of 32-byte vectors, agreeing); seeds
   `db/seeds/ps4/functions.tsv`. The purge / handler twins are not mapped yet. The calendar year rule was already PS4-corroborated in
   session 123.
+
+## 2026-12-13 session 124 (later): A7 I3 implemented, the CPU agent's list 4 and the contract release (Tracks B and C; branch `a7-i3`)
+
+- **Reads completed before code** (notes `private-reference/t7/i3/notes.md`, probable).
+  - The LABEL_32 branch of `ComAgent_OnContractUnregistered` 0x140F93210 is taken when the released contract is a PlayerContract (the
+    assembly stores its player ref into the slot the decompile splits).
+  - In that branch, a same-group negotiation whose live TeamContract still lists the player stops the handler. This is the owner
+    guard; `TeamContract_HasPlayer` is 0x140F41B40.
+  - PS4 twins: the handler `sub_1226C50` (same order) and the purge `sub_122BE50`. Both are seeded.
+- **Port** (`ml/user_tracker`):
+  - `UserDeals::agent_posted` holds list 4 (save v29).
+  - `release_contract`: the 0x10C0014 listener first, then the station removal. Every production release site uses it.
+  - `on_slot_closed` takes `UserDeals`.
+  - `post_incoming_offer` pushes both negotiations onto list 4 in one group.
+  - The audit's `unreferenced` count includes list 4.
+  - Kept as is: the posted copy (the CPU agent's RunDealStep upsert is I3b), and the user club recorded at posting (S1e).
+- **Verification:**
+  - `user_incoming` I3-1..I3-10: posting, refusal, lapse, status 6, the owner guard, status 4, competing and simultaneous offers,
+    id reuse, acceptance, loan, and save / resume before and after the release. Each id is freed once, PlayerContract first.
+  - Fresh five seasons with offers and a round trip after every step: 127 offers, `unreferenced` 0 at every checkpoint (before:
+    growing to 27), integrity 0, 1,077 round trips SAME.
+  - Gates s124i3 / s124i3off vs c27f / c27foff: every comparison SAME, ctest 148 / 148, nothing skipped.
+- **Open:**
+  - I3b: the CPU's execution of an accepted incoming offer (ProcessDeal with the user as seller).
+  - The RunDealStep list-4 upsert.
+  - Synchronous dispatch is probable; probe 103 V5 checks it.

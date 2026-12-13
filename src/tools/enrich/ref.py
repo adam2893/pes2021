@@ -17,7 +17,7 @@ usage: python3 src/tools/enrich/ref.py [--ref <ps4_ref.sqlite>] [--json] <comman
   ida <rva>                   prints the ida_query command for a fresh, deeper IDA reading of one function
 
 Addresses: PS4 RVAs at image base 0 (FINDINGS 'PS4 eboot identity'); Windows VAs at 0x140000000.
-Every match row is unreviewed unless its class says otherwise (docs/enrichment/README.md section 6).
+Every match row is unreviewed unless its class says otherwise (classes: docs/ps4-reference.md).
 """
 import json
 import sqlite3
@@ -36,7 +36,7 @@ def _root():
     for c in cands:
         if c and (Path(c) / "private-reference" / "enrichment").is_dir():
             return Path(c)
-    return Path("/Users/Adam/Documents/pes2021")
+    return here.parents[2]  # this checkout; the reference-not-found message then names the expected path
 
 
 ROOT = _root()

@@ -109,3 +109,40 @@ Run s123cal (branch at 0a5a5ee, before the rebase) against C27e, standard and id
   (Date_FromMonthDay's last-row rule, the 0xFFE1 fix, the prune) had no observable effect.
 - **Evidence class:** the year rule is static (Windows decompile, PS4 FillEventSlots agrees, session 123). No game capture covers May /
   June of an even year. Probe 38 (2021) shows the odd-year absence only. The new stops are therefore **probable**, not confirmed.
+
+## 7. Promotion proposal (session 124; needs the user's approval, nothing promoted)
+
+Branch `calendar-refill` rebased on master 06ff1c3 (I2b included): save v28 (the dated calendar after v27's deal queue), World 11008.
+Proposed baseline **C27f** = C27e + the calendar correction; references = the gate runs s124cal / s124caloff (worktree build-opt,
+-O2 -g, asserts on). C27e / c27eoff stay as historical references. Hashes: `private-reference/remediation/s124cal_refs.sha256`.
+
+- **Gates (s124cal vs c27e, s124caloff vs c27eoff):** ctest 148 / 148 passed. `pesemu_relocated` was skipped in the gate run because
+  the worktree lacked the game-install path the test defaults to. With a git-excluded symlink to the main install it was run on its own
+  on the same build and passed (1 / 1). METRICS, LOG, STATE and STEPS differ in all four comparisons (standard and idle, scouting on and
+  off). First diverging step is 233 (2022-05-26) in all four.
+- **Attribution (section 6):** nine extra stops (25 May, 22 / 23 June of 2022-2024: types 0x15 / 0x16, the game's odd-year rule no
+  longer frozen at 2021). They add per-stop draws, and everything later descends from them. The isolation run s124diag equals C27e
+  except for the `calendar` hash. The rebased runs show the same nine dates and the same pattern: no state component other than
+  `calendar` differs before S2021.end, in all four runs.
+- **Metrics:** about 3,400 of about 5,200 metric rows differ per audit (downstream of the RNG shift; individual attribution of
+  downstream rows proposed as not required, as for C26b). Integrity counters: none turns non-zero. Only the informational
+  `owner_field_not_current_club` moves (for example S2025.oct 6433 -> 6458).
+- **Criteria status:** CR-1, CR-6 (calendar_test), CR-2 (creation_constructed_test: the creation fill's dated table equals the BuildSeason
+  return dump, 365 / 365 rows), CR-3 / CR-4 (above). CR-5 and the save / resume leg across the refill days: section 8.
+- **Evidence class of the behaviour change:** static (Windows decompile + PS4 FillEventSlots agreement). No game capture of May / June
+  in an even year: the extra stops are **probable**. A VM capture of 25 May 2022 (stop or not) would confirm it. Proposed as a VM-queue
+  item, not as a promotion blocker.
+
+## 8. Fresh career and save / resume (session 124; CR-5)
+
+- **Fresh five-season audit** (`PES_AUDIT_FRESH=1`, branch build): user renewal requests run (message 101 A 50, accepted 50; FC1 on
+  C27e: 0). Station `next_serial` grows 31 -> 41 -> 50 -> 63 (renewals replace contracts, station steady at 31). Orphan, duplicate,
+  missing, wrong-kind and unreferenced counts stay 0 at every checkpoint.
+- **Save / resume across the refill days:** `PES_AUDIT_RESUME=all` makes a session save / load round trip after every step: 1,077
+  round trips, including the 1 January steps (the year-turn refill) and every event-1 day. No round trip changed the state. The
+  resumed run's STEPS and STATE are identical to the plain run, and its metrics differ only in `run.resume` / `run.resumes`. Outputs:
+  `private-reference/remediation/*5f_s124cal*`. Leap and odd-year boundaries are inside this run (2021-2025 includes leap year 2024 and
+  odd years 2021 / 2023 / 2025).
+- **FC references:** new `fc1` references to be recorded from this run on promotion (audit5f_s124cal / state5f_s124cal).
+
+**Decision needed:** promote C27f (section 7) and re-record the FC1 references, or not. Nothing is merged before approval.

@@ -597,3 +597,39 @@ only read. Names are never written to IDA, `func.name` or `db/seeds`.
 Workstream status: roadmap steps 1-7 done; stage completion criteria met (stage 5 subsystem entry rows remain on
 request). Coverage added: stage 3b 4.3 % of PS4 functions (class identity), stage 6 0.02 % (pairs). Further work
 only on a primary-project request (named subsystem entry rows, manual class reads, review of the leads).
+
+## 22. Public dashboard section "PS4 Eboot Analysis" (2026-12-14, session 7)
+
+Presentation only; no new analysis. The section lives in the existing public dashboard (`adam2893/pes2021-dashboard`,
+`ps4.js`, mount `#ps4-eboot`) and is kept apart from the reconstruction's implementation and fidelity figures.
+
+Data flow:
+1. `refresh.sh` (after every refresh or targeted enrichment) runs `bench_eval.py` (leak-free BR / B4 / REL scores on a
+   copy of the work database, stored in `meta('bench_eval')`), `class_layout.py` (stores validation and annotation
+   metrics in `meta('class_layout')`), publishes the reference, then `win_ctor_leads.py` and
+   `dashboard_export.py`, which writes `docs/ps4-eboot.json` in this branch.
+2. The JSON is committed here and carried to master by an integration branch (plumbing commit, merged by the primary
+   session, as for `ps4ref.py`); GitHub Actions cannot read `private-reference/`, so the file is generated locally.
+3. On every master push, `.github/workflows/deploy-pages.yml` copies `docs/ps4-eboot.json` with `summary.json` and
+   `data.json` to the public repository, where `scripts/validate.mjs` checks shape, accepted-only pair rows and the
+   absence of path and pseudocode markers before deployment.
+
+Sources (single source of truth: the published reference): `func`, `dec`, `vtable`, `vinherit`, `rtti_map`,
+`rtti_hier`, `class_info`, `class_layout`, `class_field`, `class_method`, `xmatch`, `anchor_reviewed`, `xreview`,
+`ns_index`, `finding` / `ucall` / `rtti_reviewed` (curated TSVs under `findings/`, extended this session with the
+earlier architecture discoveries S4-A1..A9, S5-F2, S5-F10, S7-A1..A2), `me_listener`, `me_callback`, `me_entity`,
+`me_area`, meta rows; `db/functions.sqlite` for Windows names and subsystems already public; and
+`docs/enrichment/dashboard_history.json` for the stage narrative, historical measurements (earlier states, with README
+references), the architecture diagram text and the leakage warning.
+
+Deliberately excluded: pseudocode, disassembly, bytes, string and table contents (beyond curated finding summaries),
+suggested names (counted only), candidate pair rows (counted only), the `source` column of findings (private note
+files), file paths, databases and benchmark truth files. `dashboard_export.check_public` refuses an export containing
+a path, a notes-file or TSV name, or a pseudocode marker; the public validator repeats the core checks.
+
+Refresh by hand: `src/tools/enrich/refresh.sh` (or, without re-running the matcher, `bench_eval.py`, `publish.py`, then
+`dashboard_export.py` with the arguments in `refresh.sh`), commit `docs/ps4-eboot.json`, and prepare the next
+integration branch. Future targeted enrichment appears automatically: new curated findings enter the Architecture
+list, new reviewed anchors and identities move the provenance counts, new class mappings and layouts extend the class
+records, and benchmark scores are recomputed in evaluation mode. Narrative entries (a new stage) are added to
+`dashboard_history.json`.

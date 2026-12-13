@@ -21,7 +21,8 @@ from naming_metrics import collect as naming  # noqa: E402
 from win_ctor_leads import leads as ctor_leads  # noqa: E402
 
 ACCEPTED = ("project-pair", "reviewed-anchor", "string-anchor", "auto-strong", "vslot-strong")
-FORBIDDEN = [re.compile(p) for p in (r"/Users/", r"private-reference", r"\.sqlite\b", r"\.i64\b", r"\*\(_[A-Z]+ \*\)",
+FORBIDDEN = [re.compile(p) for p in (r"/Users/", r"private-reference", r"\.sqlite\b", r"\.i64\b", r"notes\.md\b",
+                                     r"\.tsv\b", r"\*\(_[A-Z]+ \*\)",
                                      r"\ba1 \+ \d", r"__fastcall", r"LODWORD\(", r"\bsub_[0-9A-F]{5,}\(")]
 
 
@@ -82,8 +83,10 @@ def build(c, wr, m, hist, commit):
     out["matching"] = matching(c, wr, m)
     out["classes"] = classes(c)
     out["architecture"] = architecture(c)
+    out["architecture"]["diagram"] = hist["architecture_diagram"]
     be = meta(c, "bench_eval")
-    out["benchmarks"] = {"evaluation": be, "history": hist["benchmark_history"], "leakage_warning": hist["leakage_warning"],
+    out["benchmarks"] = {"evaluation": be, "history": hist["benchmark_history"],
+                         "b4_heldout_series": hist["b4_heldout_series"], "leakage_warning": hist["leakage_warning"],
                          "structure_validation": {"checks": cl.get("checks"),
                                                   "cross_platform_fields": cl.get("cross_platform_fields")}}
     out["history"] = {"stages": hist["stages"], "integrations": hist["integrations"]}
@@ -154,12 +157,12 @@ def classes(c):
 
 def architecture(c):
     cols = ["id", "topic", "platform", "claim", "addresses", "ps4_identity", "win_equivalence", "behaviour",
-            "static_chain", "source"]
+            "static_chain"]  # the source column names private note files: not published
     find = [dict(zip(cols, r)) for r in rows(c, "select %s from finding" % ",".join(cols))]
     ucall = [dict(zip(("site", "object_source", "slot", "candidates", "status"), r))
              for r in rows(c, "select site, object_source, slot, candidates, status from ucall")]
     rev = [dict(zip(("ps4_vtable", "win_vtable", "class", "confidence", "evidence"), r))
-           for r in rows(c, "select * from rtti_reviewed")] if c.execute(
+           for r in rows(c, "select ps4_vtable, win_vtable, class, confidence, evidence from rtti_reviewed")] if c.execute(
         "select 1 from sqlite_master where name='rtti_reviewed'").fetchone() else []
     named = sorted({n for (n,) in rows(c, "select listener from me_listener where listener != ''")})
     areas = [[a, n, s] for a, n, s in rows(c, "select area, count(*), sum(depth = 0) from me_area group by area")]

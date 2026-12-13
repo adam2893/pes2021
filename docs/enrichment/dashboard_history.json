@@ -1,93 +1,297 @@
 {
-  "_comment": "Curated history of the PS4 eboot enrichment workstream for the public dashboard (dashboard_export.py). Historical measurements are copied from the README sections named in `ref` because they were taken on earlier states of the reference and cannot be regenerated; current figures are generated from the reference, not from this file. Plain-language summaries only.",
-  "status": {
-    "state": "complete",
-    "since": "2026-12-14",
-    "text": "All roadmap stages are complete and their stopping criteria were met. The workstream now supports the primary reconstruction on request: subsystem entry points, manual class reads and review of identity leads."
+ "_comment": "Curated history of the PS4 eboot enrichment workstream for the public dashboard (dashboard_export.py). Historical measurements are copied from the README sections named in `ref` because they were taken on earlier states of the reference and cannot be regenerated; current figures are generated from the reference, not from this file. Plain-language summaries only.",
+ "status": {
+  "state": "complete",
+  "since": "2026-12-14",
+  "text": "All roadmap stages are complete and their stopping criteria were met. The workstream now supports the primary reconstruction on request: subsystem entry points, manual class reads and review of identity leads."
+ },
+ "stages": [
+  {
+   "id": "E1",
+   "date": "2026-12-13",
+   "title": "Bulk export and searchable reference",
+   "objective": "Decompile every function of the PS4 executable once, in a reproducible way, and make it searchable without opening a disassembler.",
+   "result": "169,609 functions inventoried and decompiled; a two-pass export settles function prototypes so the text is stable; full-text, string, constant and call-graph queries.",
+   "decision": "A full third decompilation pass was rejected: it only converges small functions further (88/100 small, 30/100 large identical before; 86/100 and 49/100 after a third pass).",
+   "benefit": "The primary project can look up any PS4 function by address, string, constant or caller without a disassembler session.",
+   "ref": "README 10-12",
+   "commits": [
+    "9d738f0",
+    "eec3564",
+    "d28153b",
+    "94e3fcc"
+   ]
   },
-  "stages": [
-    {"id": "E1", "date": "2026-12-13", "title": "Bulk export and searchable reference",
-     "objective": "Decompile every function of the PS4 executable once, in a reproducible way, and make it searchable without opening a disassembler.",
-     "result": "169,609 functions inventoried and decompiled; a two-pass export settles function prototypes so the text is stable; full-text, string, constant and call-graph queries.",
-     "decision": "A full third decompilation pass was rejected: it only converges small functions further (88/100 small, 30/100 large identical before; 86/100 and 49/100 after a third pass).",
-     "benefit": "The primary project can look up any PS4 function by address, string, constant or caller without a disassembler session.",
-     "ref": "README 10-12", "commits": ["9d738f0", "eec3564", "d28153b", "94e3fcc"]},
-    {"id": "E2", "date": "2026-12-13", "title": "Cross-platform function matcher",
-     "objective": "Pair PS4 functions with their Windows counterparts from call-graph structure, strings, constants and tables.",
-     "result": "Graph propagation from anchors finds most pairs; strings and table contents add anchors. Blind reviews of 54 pairs: automatically accepted pairs 37 same, 3 unsure, 0 different.",
-     "decision": "Weights were not fitted to the 53 project pairs (that would fit the benchmark). Diaphora was assessed on a targeted range and not adopted as an anchor source (about 64 % precision on truth pairs). Single-family candidates stay out of anchors after 2 of 7 reviewed candidates proved different.",
-     "benefit": "PS4 twins of Windows functions give a second, independently compiled view of the same code.",
-     "ref": "README 10-12", "commits": ["fd413a7", "9e613f3", "4204e45", "8989ddd"]},
-    {"id": "E3", "date": "2026-12-13", "title": "Suggested names kept as hints",
-     "objective": "Test whether agent-proposed names are reliable enough to use.",
-     "result": "In a blind naming benchmark no exact project name was reproduced (0 of 12; the area was usually right).",
-     "decision": "Proposals stay labelled as suggestions and are never used for matching or naming.",
-     "benefit": "No unreviewed names leak into the primary project's naming database.",
-     "ref": "README 10", "commits": ["83c2d2e", "525a796"]},
-    {"id": "E4", "date": "2026-12-13", "title": "Match architecture and scheduler",
-     "objective": "Make the match engine discoverable: owning objects, frame phases, listener registration and the scheduler.",
-     "result": "Complete vtable inventory from relocations (13,115 tables); match class, setup and listener registration graph; the scheduler identified as the framework dispatcher with queued registration and message routing; per-tick entry points of entity updates.",
-     "decision": "Scope decision: runtime questions and simulation tracing were handed to the primary project; the workstream recovers entry points and owning classes, then stops.",
-     "benefit": "Entry points and owning classes for later match-engine work, with open runtime questions written down.",
-     "ref": "README 13-14", "commits": ["a348775", "24f3a0a", "164f197"]},
-    {"id": "E5", "date": "2026-12-13", "title": "Frozen benchmarks",
-     "objective": "Fix ground truth before any mapper or matcher change is tuned.",
-     "result": "BR v1 (458 class identities, 94 Windows-only negatives) and B4 v1 (438 function pairs, 501 negatives) frozen with hashes; tuning and held-out splits fixed by name hash.",
-     "decision": "Tuning uses the tune split only; held-out numbers are reported, never used to choose settings.",
-     "benefit": "Every later improvement claim is measured against the same fixed truth.",
-     "ref": "README 15", "commits": ["53f025d"]},
-    {"id": "S1", "date": "2026-12-14", "title": "Stage 1: Windows RTTI class map",
-     "objective": "Name PS4 vtables with the class names the Windows executable's RTTI carries.",
-     "result": "All 13,745 Windows RTTI vtables have a row; about 1,000 are mapped to a PS4 vtable. Vote-based mapping on held-out truth: 12 of 12 correct, no false positives on Windows-only classes.",
-     "decision": "Stopped after iteration 2: using candidate matches as voters added only 1.3 points at lower precision.",
-     "benefit": "Anonymous PS4 classes and their methods carry the original framework class names as evidence-backed candidates.",
-     "ref": "README 16", "commits": ["869b3b0"]},
-    {"id": "S2", "date": "2026-12-14", "title": "Stage 2: virtual-slot matching",
-     "objective": "Pair the virtual methods of mapped classes slot by slot.",
-     "result": "+367 strong and +1,004 candidate pairs. B4 held-out coverage 39.9 % to 43.6 %, string-free coverage 0 % to 3.7 %, precision 100 %.",
-     "decision": "Stopped after iteration 2 (shared base methods added nothing measurable).",
-     "benefit": "Matches in code without strings, where earlier signals could not reach.",
-     "ref": "README 17", "commits": ["d421d29"]},
-    {"id": "S3", "date": "2026-12-14", "title": "Stage 3: class structures",
-     "objective": "Recover constructors, destructors, object sizes, layouts and fields of mapped classes.",
-     "result": "Windows class hierarchy for every RTTI vtable; constructors, Itanium destructor pairs, sizes from allocation sites, per-class fields and embedded objects, with validation and annotated pseudocode in the query tool.",
-     "decision": "One automated pass over all mapped classes; manual class reads only on request.",
-     "benefit": "Pseudocode of class methods reads as field accesses of a named class instead of raw offsets.",
-     "ref": "README 18, 18b", "commits": ["84c5d2b", "2cff052"]},
-    {"id": "S5", "date": "2026-12-14", "title": "Namespace index",
-     "objective": "Show where the mapped classes are concentrated.",
-     "result": "Per-namespace counts of RTTI classes, mapped classes and strong mappings.",
-     "decision": "Subsystem entry rows are produced only for subsystems the primary project names.",
-     "benefit": "A map of which parts of the program the reference covers well.",
-     "ref": "README 19", "commits": ["56a4f43"]},
-    {"id": "R1", "date": "2026-12-14", "title": "REL v1: relocated Windows functions",
-     "objective": "Measure matching where Windows code bodies were relocated by the protection layer.",
-     "result": "59 frozen pairs; every accepted answer correct; independent string-free evidence covers only the 7 slot pairs.",
-     "decision": "Kept small and supplementary; BR v1 and B4 v1 unchanged.",
-     "benefit": "Relocated functions have a measured, if small, basis for trusting their PS4 twins.",
-     "ref": "README 20", "commits": ["1449395"]},
-    {"id": "S6", "date": "2026-12-14", "title": "Stage 6: targeted anchors and naming leads",
-     "objective": "Add reviewed anchors where coverage was thin and measure identities by provenance.",
-     "result": "11 of 21 widened-discovery candidates reviewed as the same function; accepted pairs 6,866 to 6,904; 59 constructor leads for unnamed Windows functions, 55 corroborated on Windows alone.",
-     "decision": "Stopped: no distinctive candidates remain after the second round.",
-     "benefit": "Leads for naming anonymous Windows functions, each with its evidence chain.",
-     "ref": "README 21", "commits": ["7fa4127"]}
+  {
+   "id": "E2",
+   "date": "2026-12-13",
+   "title": "Cross-platform function matcher",
+   "objective": "Pair PS4 functions with their Windows counterparts from call-graph structure, strings, constants and tables.",
+   "result": "Graph propagation from anchors finds most pairs; strings and table contents add anchors. Blind reviews of 54 pairs: automatically accepted pairs 37 same, 3 unsure, 0 different.",
+   "decision": "Weights were not fitted to the 53 project pairs (that would fit the benchmark). Diaphora was assessed on a targeted range and not adopted as an anchor source (about 64 % precision on truth pairs). Single-family candidates stay out of anchors after 2 of 7 reviewed candidates proved different.",
+   "benefit": "PS4 twins of Windows functions give a second, independently compiled view of the same code.",
+   "ref": "README 10-12",
+   "commits": [
+    "fd413a7",
+    "9e613f3",
+    "4204e45",
+    "8989ddd"
+   ]
+  },
+  {
+   "id": "E3",
+   "date": "2026-12-13",
+   "title": "Suggested names kept as hints",
+   "objective": "Test whether agent-proposed names are reliable enough to use.",
+   "result": "In a blind naming benchmark no exact project name was reproduced (0 of 12; the area was usually right).",
+   "decision": "Proposals stay labelled as suggestions and are never used for matching or naming.",
+   "benefit": "No unreviewed names leak into the primary project's naming database.",
+   "ref": "README 10",
+   "commits": [
+    "83c2d2e",
+    "525a796"
+   ]
+  },
+  {
+   "id": "E4",
+   "date": "2026-12-13",
+   "title": "Match architecture and scheduler",
+   "objective": "Make the match engine discoverable: owning objects, frame phases, listener registration and the scheduler.",
+   "result": "Complete vtable inventory from relocations (13,115 tables); match class, setup and listener registration graph; the scheduler identified as the framework dispatcher with queued registration and message routing; per-tick entry points of entity updates.",
+   "decision": "Scope decision: runtime questions and simulation tracing were handed to the primary project; the workstream recovers entry points and owning classes, then stops.",
+   "benefit": "Entry points and owning classes for later match-engine work, with open runtime questions written down.",
+   "ref": "README 13-14",
+   "commits": [
+    "a348775",
+    "24f3a0a",
+    "164f197"
+   ]
+  },
+  {
+   "id": "E5",
+   "date": "2026-12-13",
+   "title": "Frozen benchmarks",
+   "objective": "Fix ground truth before any mapper or matcher change is tuned.",
+   "result": "BR v1 (458 class identities, 94 Windows-only negatives) and B4 v1 (438 function pairs, 501 negatives) frozen with hashes; tuning and held-out splits fixed by name hash.",
+   "decision": "Tuning uses the tune split only; held-out numbers are reported, never used to choose settings.",
+   "benefit": "Every later improvement claim is measured against the same fixed truth.",
+   "ref": "README 15",
+   "commits": [
+    "53f025d"
+   ]
+  },
+  {
+   "id": "S1",
+   "date": "2026-12-14",
+   "title": "Stage 1: Windows RTTI class map",
+   "objective": "Name PS4 vtables with the class names the Windows executable's RTTI carries.",
+   "result": "All 13,745 Windows RTTI vtables have a row; about 1,000 are mapped to a PS4 vtable. Vote-based mapping on held-out truth: 12 of 12 correct, no false positives on Windows-only classes.",
+   "decision": "Stopped after iteration 2: using candidate matches as voters added only 1.3 points at lower precision.",
+   "benefit": "Anonymous PS4 classes and their methods carry the original framework class names as evidence-backed candidates.",
+   "ref": "README 16",
+   "commits": [
+    "869b3b0"
+   ]
+  },
+  {
+   "id": "S2",
+   "date": "2026-12-14",
+   "title": "Stage 2: virtual-slot matching",
+   "objective": "Pair the virtual methods of mapped classes slot by slot.",
+   "result": "+367 strong and +1,004 candidate pairs. B4 held-out coverage 39.9 % to 43.6 %, string-free coverage 0 % to 3.7 %, precision 100 %.",
+   "decision": "Stopped after iteration 2 (shared base methods added nothing measurable).",
+   "benefit": "Matches in code without strings, where earlier signals could not reach.",
+   "ref": "README 17",
+   "commits": [
+    "d421d29"
+   ]
+  },
+  {
+   "id": "S3",
+   "date": "2026-12-14",
+   "title": "Stage 3: class structures",
+   "objective": "Recover constructors, destructors, object sizes, layouts and fields of mapped classes.",
+   "result": "Windows class hierarchy for every RTTI vtable; constructors, Itanium destructor pairs, sizes from allocation sites, per-class fields and embedded objects, with validation and annotated pseudocode in the query tool.",
+   "decision": "One automated pass over all mapped classes; manual class reads only on request.",
+   "benefit": "Pseudocode of class methods reads as field accesses of a named class instead of raw offsets.",
+   "ref": "README 18, 18b",
+   "commits": [
+    "84c5d2b",
+    "2cff052"
+   ]
+  },
+  {
+   "id": "S5",
+   "date": "2026-12-14",
+   "title": "Namespace index",
+   "objective": "Show where the mapped classes are concentrated.",
+   "result": "Per-namespace counts of RTTI classes, mapped classes and strong mappings.",
+   "decision": "Subsystem entry rows are produced only for subsystems the primary project names.",
+   "benefit": "A map of which parts of the program the reference covers well.",
+   "ref": "README 19",
+   "commits": [
+    "56a4f43"
+   ]
+  },
+  {
+   "id": "R1",
+   "date": "2026-12-14",
+   "title": "REL v1: relocated Windows functions",
+   "objective": "Measure matching where Windows code bodies were relocated by the protection layer.",
+   "result": "59 frozen pairs; every accepted answer correct; independent string-free evidence covers only the 7 slot pairs.",
+   "decision": "Kept small and supplementary; BR v1 and B4 v1 unchanged.",
+   "benefit": "Relocated functions have a measured, if small, basis for trusting their PS4 twins.",
+   "ref": "README 20",
+   "commits": [
+    "1449395"
+   ]
+  },
+  {
+   "id": "S6",
+   "date": "2026-12-14",
+   "title": "Stage 6: targeted anchors and naming leads",
+   "objective": "Add reviewed anchors where coverage was thin and measure identities by provenance.",
+   "result": "11 of 21 widened-discovery candidates reviewed as the same function; accepted pairs 6,866 to 6,904; 59 constructor leads for unnamed Windows functions, 55 corroborated on Windows alone.",
+   "decision": "Stopped: no distinctive candidates remain after the second round.",
+   "benefit": "Leads for naming anonymous Windows functions, each with its evidence chain.",
+   "ref": "README 21",
+   "commits": [
+    "7fa4127"
+   ]
+  }
+ ],
+ "integrations": [
+  {
+   "date": "2026-12-13",
+   "text": "Read-only PS4 query tool merged into the primary project",
+   "commit": "5f6b24c"
+  },
+  {
+   "date": "2026-12-14",
+   "text": "Class map, layouts, namespace index and class roles merged into the primary project's query tool (integration branch v5)",
+   "commit": "9c29238"
+  }
+ ],
+ "benchmark_history": [
+  {
+   "bench": "B4 v1",
+   "label": "Frozen baseline before stages 1-2 (all splits)",
+   "accepted": "186/438 (42.5 %)",
+   "precision": "100 %",
+   "string_free": "1/438 (0.2 %)",
+   "ref": "frozen baseline record"
+  },
+  {
+   "bench": "B4 v1",
+   "label": "Before stage 2, tune / held-out (evaluation mode)",
+   "accepted": "111/250 (44.4 %) / 75/188 (39.9 %)",
+   "precision": "100 %",
+   "string_free": "1/250 / 0/188",
+   "ref": "README 17"
+  },
+  {
+   "bench": "B4 v1",
+   "label": "After stage 2, tune / held-out (evaluation mode)",
+   "accepted": "132/250 (52.8 %) / 82/188 (43.6 %)",
+   "precision": "100 %",
+   "string_free": "22/250 (8.8 %) / 7/188 (3.7 %)",
+   "ref": "README 17"
+  },
+  {
+   "bench": "BR v1",
+   "label": "Stage 1, vote family alone, truth functions barred",
+   "accepted": "tune 20/240 (19 correct) / held-out 12/218 (12 correct)",
+   "precision": "95 % / 100 %",
+   "string_free": "n/a",
+   "ref": "README 16"
+  }
+ ],
+ "leakage_warning": "Scoring the published reference directly gives a B4 held-out coverage of 67 %. That figure is inflated: class identities partly come from the benchmark's own truth strings, and virtual-slot pairs have the same form as B4's truth. Only evaluation-mode figures (truth functions barred, slot pairs restricted to independently mapped classes) are measurements.",
+ "exclusions": [
+  "No decompiled pseudocode, disassembly, bytes or data from either executable.",
+  "No reference databases, benchmark truth files or file-system paths.",
+  "No unreviewed agent-suggested names; suggestions are counted only.",
+  "Windows functions whose bodies are protected and not classified as ordinary relocated code are never analysed or listed."
+ ],
+ "b4_heldout_series": [
+  {
+   "label": "Before stage 2",
+   "accepted_pct": 39.9,
+   "string_free_pct": 0.0,
+   "ref": "README 17"
+  },
+  {
+   "label": "After stage 2",
+   "accepted_pct": 43.6,
+   "string_free_pct": 3.7,
+   "ref": "README 17"
+  }
+ ],
+ "architecture_diagram": {
+  "pipeline": [
+   {
+    "title": "Match object",
+    "text": "class vtable 0x4811d60; owns players, referees, ball and control objects",
+    "provisional": false
+   },
+   {
+    "title": "Setup",
+    "text": "virtual slot 2 calls 0x2d65b0, which builds and registers the listeners",
+    "provisional": false
+   },
+   {
+    "title": "Dispatcher",
+    "text": "cobra::game DispatcherImpl: queued registration applied by a flush",
+    "provisional": false
+   },
+   {
+    "title": "Frame phases",
+    "text": "collision_init, collision, post_collision, collision_end, exec, draw, camera, commit_registry",
+    "provisional": false
+   },
+   {
+    "title": "Listeners",
+    "text": "run as jobs on phase nodes; messages routed by listener id (probable)",
+    "provisional": false
+   },
+   {
+    "title": "Exec delegate",
+    "text": "ExecListener tick over its targets",
+    "provisional": false
+   },
+   {
+    "title": "Entity update",
+    "text": "target slot +0x18 (ctx, dt) or +0x20 (ctx); the target classes are only partly mapped",
+    "provisional": true
+   }
   ],
-  "integrations": [
-    {"date": "2026-12-13", "text": "Read-only PS4 query tool merged into the primary project", "commit": "5f6b24c"},
-    {"date": "2026-12-14", "text": "Class map, layouts, namespace index and class roles merged into the primary project's query tool (integration branch v5)", "commit": "9c29238"}
+  "pipeline_note": "Summarises findings S4-A1 to S4-A4 and S5-F2 to S5-F9. The dashed box has open links. Tick order beyond registration (the job-graph runner) and threading were not read.",
+  "bindings": [
+   {
+    "offset": "+0x10 … +0xB8",
+    "text": "players (22)"
+   },
+   {
+    "offset": "+0xC0 / +0xC8 / +0xD0",
+    "text": "referees"
+   },
+   {
+    "offset": "+0xD8",
+    "text": "optional object: StepupTutorialObjectPanel (class map candidate)"
+   },
+   {
+    "offset": "+0x788",
+    "text": "control object: builds match::registry InfoRef members"
+   },
+   {
+    "offset": "+0x790 / +0x798",
+    "text": "main and sub objects (classes not mapped)"
+   },
+   {
+    "offset": "+0x7C0",
+    "text": "ball (its own class is unresolved)"
+   }
   ],
-  "benchmark_history": [
-    {"bench": "B4 v1", "label": "Frozen baseline before stages 1-2 (all splits)", "accepted": "186/438 (42.5 %)", "precision": "100 %", "string_free": "1/438 (0.2 %)", "ref": "bench/b4_v1_baseline.txt"},
-    {"bench": "B4 v1", "label": "Before stage 2, tune / held-out (evaluation mode)", "accepted": "111/250 (44.4 %) / 75/188 (39.9 %)", "precision": "100 %", "string_free": "1/250 / 0/188", "ref": "README 17"},
-    {"bench": "B4 v1", "label": "After stage 2, tune / held-out (evaluation mode)", "accepted": "132/250 (52.8 %) / 82/188 (43.6 %)", "precision": "100 %", "string_free": "22/250 (8.8 %) / 7/188 (3.7 %)", "ref": "README 17"},
-    {"bench": "BR v1", "label": "Stage 1, vote family alone, truth functions barred", "accepted": "tune 20/240 (19 correct) / held-out 12/218 (12 correct)", "precision": "95 % / 100 %", "string_free": "n/a", "ref": "README 16"}
-  ],
-  "leakage_warning": "Scoring the published reference directly gives a B4 held-out coverage of 67 %. That figure is inflated: class identities partly come from the benchmark's own truth strings, and virtual-slot pairs have the same form as B4's truth. Only evaluation-mode figures (truth functions barred, slot pairs restricted to independently mapped classes) are measurements.",
-  "exclusions": [
-    "No decompiled pseudocode, disassembly, bytes or data from either executable.",
-    "No reference databases, benchmark truth files or file-system paths.",
-    "No unreviewed agent-suggested names; suggestions are counted only.",
-    "Windows functions whose bodies are protected and not classified as ordinary relocated code are never analysed or listed."
-  ]
+  "bindings_note": "Match-object offsets bound to exec listeners in the setup function (finding S5-F9, extended by S7-A1 and S7-A2). Class names from the class map are candidates."
+ }
 }

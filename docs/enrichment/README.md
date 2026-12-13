@@ -152,3 +152,72 @@ batch 1 void (agent read 130 of 1,862 lines, all `unknown`: led to 6-function ba
 exact 0, same subsystem prefix 1, action part shares a word 8 (mean action Jaccard 0.30 and 0.10). The area is
 usually right (offers, counter-offers, transfer events); the project's exact names are not reproduced. Proposals
 therefore stay `suggested` hints. First production batch (5, cluster 13): 5 accepted, 1 unknown, 0 rejected.
+
+## 11. Second round (2026-12-13, user requirements of the third message)
+
+**1. Accounting and integrity.** Unique functions 169,609 = 168,911 ok + 683 partial + 13 fail + 2 timeout (after the
+retry pass: 21 queued, each attempted twice, 6 recovered). 26 further `dec` rows are orphans (addresses that are not
+functions in the clean inventory; created in runs that started from a killed run's unpacked state), flagged in
+`anomaly` (`dec_orphan`) and excluded from all counts; earlier totals (169,635) mixed them in. Attempts are separate
+from status (`dec.attempts`: 169,614 rows with one attempt, 21 with two). Canonical PS4 `9b1082d3...` and Windows
+`881ad672...` and the packed work copy re-verified after all runs. Reproducibility (`repro_check.py`, 400 sampled
+functions re-decompiled from a clean open): identical 51/100 (first run, small), 4/100 (first run, large), 68/100
+and 14/100 (later runs); none equal after normalisation. The first run differs as much as the later ones, so the
+cause is decompile order, not the killed-run state: Hex-Rays stores each function's guessed prototype, and callers
+decompiled later show different argument lists and casts (example: stored `sub_1A16A90(a1)`, clean
+`sub_1A16A90(a1, 4521993)`). Remedy in progress: `two_pass.sh` settles all prototypes in a saved derived copy
+(`derived_settled.i64`, pass 1 done: 169.6k functions in 3,437 s) and re-exports from it into `ps4_settled.sqlite`.
+A refresh is reproducible only for the same pass order from the same starting copy.
+
+**2. Matching.** Rejection reasons and per-signal ablations (`match.py --ablate`, B1 5-fold CV, 53 pairs):
+
+| Signals | Accepted correct | Rank-1 | Top-5 | Wrong |
+|---|---|---|---|---|
+| strings / callee names / tables alone | 0 | 0-2 % | 0-2 % | 0 |
+| rodata values / immediates alone | 0 | 2-6 % | 6-9 % | 0 |
+| graph alone | 38 % | 38 % | 87 % | 0 |
+| graph + strings, + names, + tables | 38 % | 38-40 % | 87 % | 0 |
+| graph + rodata / + immediates | 36 % / 28 % | 43 % / 45 % | 85 % | 0 |
+| all | 30-32 % | 49 % | 83 % | 0 |
+
+Rank-1-correct pairs that are not accepted fail on: single-family support (one anchor; 6-10), the 1.3 margin
+(8-12), not mutual best (1-5). Constant features add rank-1 hits but narrow margins. Weights were not retuned on
+53 pairs (that would fit the benchmark). New signal: value-table contents (`tables.py`: first 32 bytes of read-only
+items without pointers; 835 shared hashes); neutral on B1, but the full run grew `auto-strong` from 1,020 to 1,540
+(319 using the table family) and gave the first accepted twins in Competition (10) and MatchSim (1).
+Coverage gap: named Windows subsystems Competition 430, OwnerObjective 92, PlayerSearch 80, Team 35, Lineup 33,
+MatchSim 20, Referee 14 have 0-10 accepted twins: the graph cannot reach regions without anchors.
+
+Independent review 2 (blind, 30 pairs stratified by method, subsystem, size; truncated bodies re-read with
+declarations removed): cumulative over both reviews (54 pairs): `auto-strong` 37 same / 3 unsure / 0 different;
+`string-anchor` 6 / 1 / 0; single-family `candidate` 5 same / 2 different (both const-only). Candidates stay out
+of the anchors. Nothing is promoted.
+
+**4. Indirect references.** `indirect_refs.py` (bounded: 64 slots, depth 2; full chain kept) + `reloc_mark.py` (ELF
+R_X86_64_RELATIVE table, 230,264 slots; the loader recorded no IDA fixups): 494,623 inferred rows in `iref`
+(func 457,154, of which 453,379 reloc-backed; string 19,883 / 19,878; data 17,586 / 3,333), 21,976 tables in
+`ptable` (9,003 all-function tables >= 3 slots: vtable / dispatch candidates). 1,144 functions gain strings they do
+not reference directly (e.g. the `Match.cpp|MatchRetryWork::STEP_*` table read by `sub_2D2C10`). Direct
+references stay in `dref`/`sref`; `iref` is never mixed into `call`.
+
+**5. Subsystems.** `subsystems.py`: seeds from project pairs and matched named Windows functions (their
+`subsystem`), middleware from direct and indirect strings (OpenSSL, Enlighten, Lua, CRI, Fox engine core, zlib);
+propagation over calls (hubs removed), shared read-write globals and vtable co-membership; keywords and SIMD
+density stored as hints only. 18,425 functions labelled (anchored 2,783, strong 8,419, weak 7,223); most strong
+labels are middleware. A first version without an absolute score floor labelled 4,161 functions `UserClub` from 6
+seeds: fixed (strong needs score >= 0.15; rows under 0.02 dropped).
+
+**3. Naming.** Semantic grading against the project's written descriptions (`suggest.py grade-brief/grade-import`,
+criteria purpose, subsystem, inputs, outputs, state changes, relationships; 0-2): baseline batches 2-3 (12):
+purpose 1.42, subsystem 1.17, relationships 1.86 (inputs/outputs/state mostly `na`: the project text rarely
+states them). Batch 7 with family selection, subsystem candidates from neighbours, project notes on neighbours and
+the prefix vocabulary: subsystem prefix agreement 5/6 (batches 2-3: 1/12), purpose 1.0 (the two 0 scores were
+truncated bodies). Low prefix accuracy before was a convention problem (project codenames such as `ComAgent` or
+`PlayerEvent` cannot be read from code); context fixes it. Bench leaks found and closed before dispatch: targets'
+own subsystem seeds, and neighbour notes naming a target. Briefs now drop local declarations before truncating.
+
+**7. Integration.** `ref.py` resolves `private-reference/` from its own checkout (or the main checkout, or
+`PS4REF_ROOT`), has `--selftest`, shows indirect strings, review verdicts and `suggested_unverified`. Branch
+`ps4ref-query` (commit 443c900, on origin/master 06ff1c3, not merged, not pushed) adds only `src/tools/ps4ref.py` and
+`docs/ps4-reference.md`. Ingestion reads `db/seeds/ps4` and `db/functions.sqlite` from the main checkout (master),
+so `refresh.sh` picks up new project knowledge without this worktree's copy.

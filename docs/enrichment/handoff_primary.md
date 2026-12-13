@@ -20,7 +20,20 @@ equivalents are `probable` unless stated.
 - Per-tick entity updates: each exec target's virtual slot +0x18 (ctx, dt) when the gate is set, +0x20 (ctx)
   otherwise. Targets per match object: players +0x10..+0xB8 (22), referees +0xC0/+0xC8/+0xD0, ball +0x7C0, control
   object +0x788 (ctor PS4 0x2e20f0), main +0x790 (0x348850), sub +0x798 (0x34a910), optional +0xD8 (0x37efe0).
-  Class names for these come from the RTTI map (enrichment roadmap step 1) when it lands.
+  RTTI map result (session 7, automatic): the optional object's constructor 0x37efe0 belongs to
+  `match::StepupTutorialObjectPanel` (rtti_map candidate); the control-object constructor 0x2e20f0 stores vtables of
+  `match::registry::*InfoRef` members (ClothJudgeInfoRef, VanishingSprayInfoRef, CornerFlagInfoRef, GoalPostInfoRef,
+  ConceptArrangeReleaseInfoRef; all candidate) and of unmapped classes; main 0x348850 and sub 0x34a910 store only
+  unmapped vtables. `ps4ref.py layout` / `class` show what is known.
+
+## Naming leads for anonymous Windows functions (automatic, unreviewed)
+
+- 59 Windows functions without a name in `db/functions.sqlite` have an accepted PS4 twin that is the constructor of
+  exactly one RTTI-mapped class: `private-reference/enrichment/leads/win_ctor_leads.tsv` (win_fn, ps4_fn, class,
+  rtti status, pair status, check); `ps4ref.py win <va>` lists `ps4_class_roles`. Column `check` = `win-vtable` (55)
+  when the Windows function or its relocated body references the class's own Windows vtable, a Windows-only check
+  independent of the pair and the class map; `no-ref` (4) otherwise. Slot functions are not listed: Windows RTTI
+  already gives their class. Still automatic: read the constructor before naming.
 - Scheduler internals not read: job-graph runner (DispatcherImpl +176, called from PS4 slot 4 0x23489c0), phase
   executors (+192), construction of the phase-name -> node map (+24), phase order.
 - match::CommandListener (PS4 vtable 0x4813b28, Win 0x142599d18): command ids and payloads.

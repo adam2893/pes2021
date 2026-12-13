@@ -277,6 +277,12 @@ class Ref:
         if self.has("xmatch"):
             out["matcher"] = [dict(self.label(p), status=st, signals=sg, round=r, score=sc) for p, st, sg, r, sc in
                               self.c.execute("select ps4_ea, status, signals, round, score from xmatch where win_ea=?", (va,))]
+        if self.has("class_method"):  # class identity of the PS4 twin (automatic; class status in brackets)
+            for row in out["project_pairs"] + out["matcher"]:
+                row["ps4_class_roles"] = ["%s %s [%s]" % r for r in self.c.execute(
+                    "select l.class, m.role, coalesce(t.status, '?') from class_method m join class_layout l "
+                    "using(win_vtable) left join rtti_map t using(win_vtable) where m.ea=? and m.role != 'inherited'",
+                    (int(row["rva"], 16),))]
         if self.has("xcand"):
             out["top5"] = [dict(self.label(p), rank=k, score=sc) for k, p, sc in
                            self.c.execute("select rank, ps4_ea, score from xcand where win_ea=? order by rank", (va,))]
@@ -527,6 +533,7 @@ def selftest():
     code = r.fn("0x10", True)["code"]
     assert "this->f_7c = 1" in code and "*(_QWORD *)(a1 + 124) = 2" in code and "match::TestListener" in code, code
     assert r.fn("0x10")["class_roles"] == ["match::TestListener ctor"]
+    assert r.win("0x140001000")["project_pairs"][0]["ps4_class_roles"] == []  # 0x40 holds no class role
     lay = r.layout("TestListener")
     assert "/* 0x7c */ _DWORD f_7c;" in lay and "base sub-object match::ObjectListener" in lay, lay
     assert rewrite_fields("*((_DWORD *)a1 + 31)", {124: 4}) == "this->f_7c"

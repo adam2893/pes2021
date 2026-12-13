@@ -45,6 +45,9 @@ def select(ps4, win, out, subs, n):
              if s in subs}
     con = sqlite3.connect("file:%s?mode=ro" % ps4, uri=True)
     have = {wa for (wa,) in con.execute("select win_ea from xmatch where status != 'candidate'")}
+    # a pair already reviewed (same, different or unsure) is not proposed again
+    reviewed = set(con.execute("select win_ea, ps4_ea from anchor_reviewed")) if con.execute(
+        "select 1 from sqlite_master where name='anchor_reviewed'").fetchone() else set()
     cand = defaultdict(list)
     for wa, rank, pa, sc in con.execute("select win_ea, rank, ps4_ea, score from xcand order by win_ea, rank"):
         cand[wa].append((pa, sc))
@@ -53,7 +56,7 @@ def select(ps4, win, out, subs, n):
         if wa in have or not cand.get(wa):
             continue
         (pa, s1), s2 = cand[wa][0], (cand[wa][1][1] if len(cand[wa]) > 1 else 0)
-        if s2 and s1 < 1.5 * s2:
+        if (s2 and s1 < 1.5 * s2) or (wa, pa) in reviewed:
             continue
         rare = [t for t in w.tok.get(wa, set()) & p.tok.get(pa, set()) if df_w[t] <= 3 and df_p[t] <= 3 and t[0] in "tsrij"]
         if not rare:

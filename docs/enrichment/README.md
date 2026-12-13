@@ -533,7 +533,7 @@ reviewed, samples); `ref.py ns [prefix]`. Densest mapped areas: `mode::offline` 
 dispatch slot, Windows counterpart) are added when the primary project names a subsystem; the match-engine
 entries from session 5 are in `finding` (S5-F8, S5-F9). `ns` is not yet in the master integration branch (v3).
 Session 7: `ns`, `layout`, class roles and annotated pseudocode are in integration branch `enrich-ps4ref-v4`
-(370091f, parent master 60e56a4, supersedes v3 and v2); merge requested from the primary session.
+(370091f, parent master 60e56a4, supersedes v3 and v2), itself superseded by `enrich-ps4ref-v5` (b814778, adds `ps4_class_roles` in `win`); merge of v5 requested from the primary session.
 
 ## 20. Supplementary benchmark REL v1: relocated Windows functions (2026-12-14, session 7)
 
@@ -556,3 +556,44 @@ Reading: relocated functions with distinctive strings are already paired correct
 family, which uses the same evidence as the `string` truth; the independent evidence is the 7 `slot` pairs (all
 correct, 5 without strings). String-free matching of relocated functions is therefore measured on 7 pairs only; a
 larger independent set would need reviewed pairs. Score: `rel_bench.py score <bench/rel_v1> <ps4_ref.sqlite>`.
+
+## 21. Stage 6: targeted anchors and naming (2026-12-14, session 7); workstream close
+
+Anchors. The listed families (Referee, Team, PlayerSearch, OwnerObjective, Lineup, MatchSim) have no distinctive
+candidate left: `anchor_discovery.py select` re-proposed only the six anchors1 pairs already judged different or
+unsure (it now skips reviewed pairs). Widened to every subsystem with named Windows functions: 21 candidates
+(`anchors2/`), blind review by a Sonnet skeptic: 14 same, 5 different, 2 unsure; the main session downgraded three
+caveated `same` (pair 13 truncated PS4 excerpt, 17 multipliers equal only modulo 2^31, 21 month table order not
+read) to unsure (reviewer file kept as `verdicts.tsv.reviewer`). 11 enter `anchor_reviewed` (yield 52 %, above the
+50 % stop line). After `refresh.sh --force`: accepted matches 6,866 -> 6,904 (reviewed-anchor 15 -> 26, auto-strong
+1,656 -> 1,683). Next discovery round: 0 eligible, so Stage 6 stops (no distinctive candidates remain).
+
+Benchmarks after the refresh, evaluation mode (`rtti_map --exclude-truth`, `vslot --families slot-votes,reviewed`,
+on a copy, deleted after): B4 tune 132/250 accepted (52.8 %), heldout 82/188 (43.6 %), string-free 22/250 and 7/188,
+precision 100 %, strict false positives 0: identical to section 17 (the new anchors lie outside B4 classes). Scoring
+the published reference directly gives heldout 67.0 %: that number includes BR-truth leakage (class identity from
+the truth strings feeds vslot, whose pairs are B4's truth form) and is not a measurement. REL v1 unchanged (56/56).
+
+Naming by provenance (`naming_metrics.py`; PS4 functions 169,609):
+
+| Source | Kind | PS4 functions |
+|---|---|---|
+| project identities (`known`) | reviewed | 64 |
+| reviewed anchors / matcher review `same` | reviewed | 26 / 48 |
+| accepted twin of a named Windows function | automatic | 73 |
+| class role, class auto-strong or reviewed / candidate (new in 18b) | automatic | 2,731 / 4,528 |
+| agent suggestions | automatic | 29 |
+| any reviewed / only automatic / any | | 138 / 7,321 / 7,459 (4.40 %) |
+
+Windows side: 6,752 anonymous Windows functions have an accepted PS4 twin; for 59 the twin is a mapped class's
+constructor (`win_ctor_leads.py`, `leads/win_ctor_leads.tsv`); in 55 of them the Windows function (or its relocated
+body) itself references that class's Windows vtable, a check independent of the pair and of the class map. Slot
+functions are not leads (Windows RTTI already gives their class). `ref.py win` shows `ps4_class_roles`.
+
+Circularity check: `match.py` rebuilds `xmatch` from seeds, project pairs and reviewed anchors and never reads
+`suggest`, vslot rows or class tables; `rtti_map` votes exclude vslot statuses; class tables, naming metrics and leads
+only read. Names are never written to IDA, `func.name` or `db/seeds`.
+
+Workstream status: roadmap steps 1-7 done; stage completion criteria met (stage 5 subsystem entry rows remain on
+request). Coverage added: stage 3b 4.3 % of PS4 functions (class identity), stage 6 0.02 % (pairs). Further work
+only on a primary-project request (named subsystem entry rows, manual class reads, review of the leads).

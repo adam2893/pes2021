@@ -25,7 +25,7 @@ import zlib
 import numpy as np
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")  # shared names db, opened read-only
 RE_VAR = re.compile(r"\b([va])\d+\b")
 RE_AUTO = re.compile(r"\b(sub|loc|locret|j_sub|nullsub)_[0-9A-F]+\b")

@@ -53,7 +53,7 @@ create index if not exists imm_f on imm(func); create index if not exists disp_v
 create index if not exists disp_f on disp(func); create index if not exists icall_f on icall(func);
 create index if not exists func_name on func(name);
 """
-FUNC_TIMEOUT = 90  # seconds per function
+FUNC_TIMEOUT = int(os.environ.get("ENRICH_FUNC_TIMEOUT", "90"))  # seconds per function (retry passes use more)
 STACK_REGS = {"rsp", "rbp", "esp", "ebp"}
 
 

@@ -56,6 +56,8 @@ class Side:
         self.size = dict(con.execute("select ea, size from func"))
         self.name = dict(con.execute("select ea, name from func"))
         self.kind = dict(con.execute("select ea, name_kind from func"))
+        self.nbb = dict(con.execute("select ea, nbb from func"))
+        self.ncall = dict(con.execute("select ea, ncall from func"))
         self.callees, self.callers = defaultdict(set), defaultdict(set)
         for s, d in con.execute("select distinct src, dst from call"):
             d = u64(d)
@@ -140,9 +142,27 @@ def graph_scores(w, p, anchors):
             wt = 1.0 / math.log(2 + len(nw) + len(np_))
             for a in nw:
                 for b in np_:
-                    sc[(a, b)] += wt
+                    sc[(a, b)] += wt * (0.4 + 0.6 * struct_sim(w, p, a, b))  # shape breaks ties among neighbours
                     sup[(a, b)].append((aw, ap, rel))
     return sc, sup
+
+
+def struct_sim(w, p, a, b):
+    """1.0 for equal basic-block count, direct-call count and size; decays with the log ratio of each (clang inlines
+    more, so this only orders neighbours of the same anchors, it is not an identity signal on its own)."""
+    r = 0.0
+    for dw, dp in ((w.nbb, p.nbb), (w.ncall, p.ncall), (w.size, p.size)):
+        x, y = max(dw.get(a) or 0, 0) + 1, max(dp.get(b) or 0, 0) + 1
+        r += math.exp(-abs(math.log(y / x)))
+    return r / 3
+
+
+def graph_families(support):
+    """Graph evidence counts as separate families (callee side, caller side) only when at least two distinct anchor
+    pairs support it; a single anchor gives the weaker family `graph`."""
+    if len({(x, y) for x, y, _ in support}) < 2:
+        return {"graph"} if support else set()
+    return {"graph-" + rel for _, _, rel in support}
 
 
 def best_tables(total, w, p):
@@ -211,8 +231,8 @@ def run(w, p, hide, rounds, use_graph, exclude_w=(), exclude_p=(), seed=None, us
             r2p = bp[b][1][0] if len(bp[b]) > 1 else 0
             if s < MARGIN * r2w or s < MARGIN * r2p:
                 continue
-            fams = set(fam.get((a, b), ())) | ({"graph"} if (a, b) in g else set())
-            if len(fams) >= 2 and a not in exclude_w and b not in exclude_p:
+            fams = set(fam.get((a, b), ())) | graph_families(sup.get((a, b), []))
+            if len(fams) >= 2:  # exclusions only keep withheld pairs out of the seeds; the matcher may still find them
                 anchors[a] = b
                 taken_p.add(b)
                 prov[a] = (r, "+".join(sorted(fams)), sup.get((a, b), [])[:5])
@@ -242,8 +262,14 @@ def evaluate(label, truth, anchors, bw):
             un += 1
         rows.append((a, b, got, ranked.index(b) + 1 if b in ranked else None))
     n = max(len(truth), 1)
-    print("%s: n=%d accepted-correct %d (%.0f%%), top-5 %d (%.0f%%), accepted-wrong %d (%.0f%%), no candidate %d" %
-          (label, len(truth), top1, 100 * top1 / n, top5, 100 * top5 / n, fp, 100 * fp / n, un))
+    r1 = sum(1 for _a, _b, _g, rk in rows if rk == 1)
+    print("%s: n=%d accepted-correct %d (%.0f%%), rank-1 %d (%.0f%%), top-5 %d (%.0f%%), accepted-wrong %d (%.0f%%), "
+          "no candidate %d" % (label, len(truth), top1, 100 * top1 / n, r1, 100 * r1 / n, top5, 100 * top5 / n, fp,
+                               100 * fp / n, un))
+    if "--verbose" in sys.argv:
+        for a, b, g, rk in rows:
+            print("   win 0x%x truth 0x%x accepted %s rank %s top %s" % (a, b, hex(g) if g else None, rk,
+                  [(round(s, 2), hex(x)) for s, x in bw.get(a, [])[:3]]))
     return rows
 
 
@@ -267,13 +293,23 @@ def main():
         if con.execute("select 1 from sqlite_master where name='known_notes'").fetchone():
             for pa, wa in con.execute("select ps4_ea, win_ea from known_notes where tentative=0"):
                 truth.setdefault(wa, pa)
+        # 5-fold cross-validation: each fold withheld while the other project pairs serve as anchors (how the
+        # matcher is used); results pooled over the folds.
+        keys_t = sorted(truth)
         for use_s in (True, False):
             for g_on in (True, False):
-                w2, p2 = Side(win_path, "win"), Side(ps4_path, "ps4")
-                anchors, prov, cand, bw, _ = run(w2, p2, {}, rounds, g_on, set(truth), set(truth.values()),
-                                                 use_strings=use_s)
-                evaluate("B1 project pairs [strings %s, graph %s]" % ("on" if use_s else "off", "on" if g_on else "off"),
-                         truth, anchors, bw)
+                pooled_a, pooled_bw = {}, {}
+                for k in range(5):
+                    fold = {x: truth[x] for x in keys_t[k::5]}
+                    rest = {x: truth[x] for x in truth if x not in fold}
+                    w2, p2 = Side(win_path, "win"), Side(ps4_path, "ps4")
+                    anchors, prov, cand, bw, _ = run(w2, p2, {}, rounds, g_on, set(fold), set(fold.values()),
+                                                     seed=rest, use_strings=use_s)
+                    pooled_a.update({x: anchors[x] for x in fold if x in anchors})
+                    pooled_bw.update({x: bw[x] for x in fold if x in bw})
+                evaluate("B1 project pairs, 5-fold CV [strings %s, graph %s]" % ("on" if use_s else "off",
+                                                                                "on" if g_on else "off"),
+                         truth, pooled_a, pooled_bw)
         # Benchmark 2 is NOT independent verification: its truth is defined by unique shared strings and is itself
         # unreviewed. It measures whether non-string signals (constants, graph from the other anchors) rediscover
         # string-defined pairs when those functions' strings are hidden.

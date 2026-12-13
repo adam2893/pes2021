@@ -616,10 +616,8 @@ void validity() {
 // A7 I2b-3: the generator (event_offer_date, build_event_offer). Window events 3 (1 July) and 6 (1 January) added to the fixture.
 void generator() {
   Fixture f;
-  f.w.events[size_t(day_of_year(make_date(2023, 7, 1)))] = {3};
-  f.w.events[size_t(day_of_year(make_date(2023, 1, 1)))] = {6};
-  f.w.event_first[3] = make_date(2023, 7, 1);
-  f.w.event_first[6] = make_date(2023, 1, 1);
+  calendar_add(f.w, 3, make_date(2023, 7, 1));
+  calendar_add(f.w, 6, make_date(2023, 1, 1));
   f.rebuild_calendar();
   f.t.pe.rows[kType].offer_flag = 2;
   PickRecord r = f.record();

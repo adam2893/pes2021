@@ -4,6 +4,7 @@
 //          on the same day changes nothing (the World hash is unchanged: no double post).
 //   I2b-4  a World with a non-empty queue round-trips through both save kinds; an empty queue adds no state component.
 // The CPU-to-CPU branch of the flush is T7's execution, covered by the daily club pass and layer pass tests through run_agents_day.
+#include "ml/calendar.h"
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -48,13 +49,11 @@ static World make_world(uint32_t today) {
   w.year = 2023;
   w.date = today;
   w.day = day_of_year(today);
-  w.events.assign(365, {});
-  w.events[size_t(day_of_year(make_date(2023, 7, 1)))] = {3};
-  w.events[size_t(day_of_year(make_date(2023, 8, 31)))] = {5};
-  w.event_first[3] = make_date(2023, 7, 1);
-  w.event_first[5] = make_date(2023, 8, 31);
-  w.event_first[6] = make_date(2024, 1, 1);
-  w.event_first[8] = make_date(2024, 1, 31);
+  w.calendar.assign(kCalendarRows, CalendarRow{});
+  calendar_add(w, 3, make_date(2023, 7, 1));
+  calendar_add(w, 5, make_date(2023, 8, 31));
+  calendar_add(w, 6, make_date(2024, 1, 1));
+  calendar_add(w, 8, make_date(2024, 1, 31));
   return w;
 }
 

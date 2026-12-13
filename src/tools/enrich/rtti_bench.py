@@ -60,7 +60,9 @@ def attribute(code):
     return out
 
 
-def build(ref, work, tsv, out):
+def name_evidence(ref, work, tsv):
+    """(rtti rows, [(ps4_vtable, ps4_slots, win_vtable, class, strings, evidence functions)]): PS4 vtables named by
+    an exact, unique RTTI name form in their constructor or name getter. Shared by the benchmark and rtti_map."""
     r = sqlite3.connect(f"file:{ref}?mode=ro", uri=True)
     w = sqlite3.connect(f"file:{work}?mode=ro", uri=True)
     rtti = []
@@ -123,6 +125,11 @@ def build(ref, work, tsv, out):
             continue
         ctor_list = sorted({ea for *_, ea in hs})
         pos.append((vt, ps4_vt[vt], va, cls, "|".join(strs), ",".join(hex(e) for e in ctor_list)))
+    return rtti, pos, len(ctors)
+
+
+def build(ref, work, tsv, out):
+    rtti, pos, nctors = name_evidence(ref, work, tsv)
     neg = [(va, cls, n) for va, cls, off, n in rtti if off == 0 and any(k in cls for k in WIN_ONLY)]
     os.makedirs(out, exist_ok=True)
     pp, nn = os.path.join(out, "bench_rtti_pos.tsv"), os.path.join(out, "bench_rtti_neg.tsv")
@@ -137,7 +144,7 @@ def build(ref, work, tsv, out):
     with open(os.path.join(out, "bench_rtti.sha256"), "w") as f:
         for p in (pp, nn):
             f.write(f"{hashlib.sha256(open(p, 'rb').read()).hexdigest()}  {os.path.basename(p)}\n")
-    print(f"positives {len(pos)}  negatives {len(neg)}  ctor functions read {len(ctors)}  -> {out}")
+    print(f"positives {len(pos)}  negatives {len(neg)}  ctor functions read {nctors}  -> {out}")
 
 
 class WinImage:

@@ -400,3 +400,26 @@ requires the same starting copy and the same order.
 - Baseline of the current matcher on B4 (`bench_score.py`): accepted coverage 42.5 %, precision 100 %; without
   string anchors 0.2 %; top-5 49.5 %; strict false positives 0; 19 accepted answers on analogue negatives.
 - Completion criteria and stopping conditions per stage: `handoff.md`.
+
+## 16. Stage 1: RTTI class map (2026-12-13)
+
+`rtti_map.py` writes `rtti_map` (one row per Windows RTTI vtable, 13,745) from three families: `slot-votes` (a
+Windows slot function with an accepted cross-platform match votes for PS4 vtables holding the matched function at
+the same slot or one later; functions in > 3 vtables do not vote), `name-string` (`rtti_bench.name_evidence`, the
+class's exact unique name form in the PS4 constructor or name getter) and `reviewed` (identities established by
+reading, `findings/rtti_reviewed.tsv` via `findings.py`).
+
+| Measure | Result |
+|---|---|
+| rows | 13,745: auto-strong 452, candidate 572, reviewed 4, ambiguous 66 (kept with candidates), unresolved 12,651 |
+| coverage of all RTTI vtables | 1,028 answered (7.5 %) |
+| BR, vote family alone, truth functions barred (`--exclude-truth`), heldout | coverage 12/218 (5.5 %), precision 12/12; tune 20/240, 19/20 |
+| BR strict negatives | 0 false positives in every run; analogue (Dx11) 3 auto-strong, 8 candidate (backend analogues) |
+| BR, production rows (not independent: name-string is BR's truth) | 457/458 answered, all correct |
+| Iteration 2 (matcher `candidate` rows as anchors) | +1.3 pp tune coverage, candidate precision 87.5 %: rejected by the stopping rule (< 2 pp) |
+
+Reading: slot votes are limited by function-match coverage (6,494 accepted pairs); classes whose only distinctive
+slot is a name getter (the judge/scenario families that dominate BR) are separable only by the name string.
+Further class coverage comes from stage 2 (new function pairs feed new votes). Integrated: `ref.py class`,
+`vtable`, `finding`, `ucall`, `fn` (vtable slots with class); published; master integration branch
+`enrich-ps4ref-v2` (78fab10: `src/tools/ps4ref.py`, `docs/ps4-reference.md`) awaits the primary session's merge.

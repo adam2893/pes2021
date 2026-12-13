@@ -1,7 +1,7 @@
 """Score the matcher on frozen B4, and the RTTI mapper on frozen BR. Coverage and precision are reported apart.
 
 usage: python3 -I src/tools/enrich/bench_score.py b4 <bench/b4_v1> <ps4_ref.sqlite> [--split tune|heldout|all]
-       python3 -I src/tools/enrich/bench_score.py br <bench/rtti_v1> <ps4_ref.sqlite> [--split tune|heldout|all]
+       python3 -I src/tools/enrich/bench_score.py br <bench/rtti_v1> <ps4_ref.sqlite> [--split ...] [--family F]
        python3 -I src/tools/enrich/bench_score.py selftest
 
 Rules (fixed with the benchmarks, 2026-12-13):
@@ -11,7 +11,7 @@ Rules (fixed with the benchmarks, 2026-12-13):
   function among xcand ranks 1-5. Negatives: an answer on a `strict` negative is a false positive; on an `analogue`
   negative it is counted as analogue. Strata: class stratum x region x split; `no-string` repeats the accepted
   scores without string-anchor answers (the class truth is string-derived).
-- BR: table rtti_map (win_vtable -> ps4_vtable, confidence). coverage = truth rows answered; precision = correct /
+- BR: table rtti_map (win_vtable -> ps4_vtable, status auto-strong | candidate scored apart). coverage = truth rows answered; precision = correct /
   answered; abstention on negatives is correct, an answer on a negative is a false positive (`analogue` reported
   for Dx11-type classes). Unresolved candidates are not answers.
 - Tuning uses `tune` only; `heldout` numbers are reported, never used to choose weights or thresholds.
@@ -80,15 +80,17 @@ def score_b4(d, ref, split):
           f" {neg[('analogue', 'accepted')]}, candidate {neg[('analogue', 'candidate')]}")
 
 
-def score_br(d, ref, split):
+def score_br(d, ref, split, family=None):
     check_freeze(d, "bench_rtti.sha256")
     import hashlib as _h
     c = sqlite3.connect(f"file:{ref}?mode=ro", uri=True)
     if not c.execute("select 1 from sqlite_master where name='rtti_map'").fetchone():
         raise SystemExit("no rtti_map table in this reference")
     ans = {}
-    for wv, pv, conf in c.execute("select win_vtable, ps4_vtable, confidence from rtti_map where ps4_vtable is not null"):
-        ans[wv] = (pv, conf)
+    for wv, pv, conf, fam in c.execute(
+            "select win_vtable, ps4_vtable, status, families from rtti_map where ps4_vtable is not null"):
+        if family is None or family in (fam or '').split(','):
+            ans[wv] = (pv, conf)
     strat = {r[0]: r[3] for r in rows(os.path.join(d, "bench_rtti_pos_verified.tsv"))}
     st = collections.defaultdict(collections.Counter)
     for r in rows(os.path.join(d, "bench_rtti_pos.tsv")):
@@ -100,18 +102,23 @@ def score_br(d, ref, split):
             s = st[key]
             s["n"] += 1
             if wv in ans:
-                s["ans"] += 1
-                s["ok"] += ans[wv][0] == pv
-    print(f"BR ({split})")
+                k = "s" if ans[wv][1] == "auto-strong" else "c"
+                s["ans" + k] += 1
+                s["ok" + k] += ans[wv][0] == pv
+    print(f"BR ({split}{', family ' + family if family else ''})")
     for k, s in sorted(st.items()):
-        print(f"  {k:24s} n={s['n']:4d}  coverage {pct(s['ans'], s['n'])}  precision {pct(s['ok'], s['ans'])}")
+        print(f"  {k:24s} n={s['n']:4d}  auto-strong cov {pct(s['anss'], s['n'])} prec {pct(s['oks'], s['anss'])}"
+              f" | candidate cov {pct(s['ansc'], s['n'])} prec {pct(s['okc'], s['ansc'])}")
     neg = collections.Counter()
     for r in rows(os.path.join(d, "bench_rtti_neg.tsv")):
         kind = "analogue" if any(k in r[1] for k in ANALOGUE) else "strict"
         neg[(kind, "n")] += 1
-        neg[(kind, "ans")] += int(r[0], 16) in ans
-    print(f"  negatives strict {neg[('strict', 'n')]} answered (false positives) {neg[('strict', 'ans')]};"
-          f" analogue {neg[('analogue', 'n')]} answered {neg[('analogue', 'ans')]}")
+        a = ans.get(int(r[0], 16))
+        neg[(kind, "ans")] += a is not None and a[1] == "auto-strong"
+        neg[(kind, "cand")] += a is not None and a[1] != "auto-strong"
+    print(f"  negatives strict {neg[('strict', 'n')]}: auto-strong (false positives) {neg[('strict', 'ans')]},"
+          f" candidate {neg[('strict', 'cand')]}; analogue {neg[('analogue', 'n')]}: auto-strong"
+          f" {neg[('analogue', 'ans')]}, candidate {neg[('analogue', 'cand')]}")
 
 
 def selftest():
@@ -127,6 +134,6 @@ if __name__ == "__main__":
     elif a[:1] == ["b4"] and len(a) >= 3:
         score_b4(a[1], a[2], split)
     elif a[:1] == ["br"] and len(a) >= 3:
-        score_br(a[1], a[2], split)
+        score_br(a[1], a[2], split, a[a.index('--family') + 1] if '--family' in a else None)
     else:
         raise SystemExit(__doc__)

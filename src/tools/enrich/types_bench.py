@@ -33,16 +33,26 @@ def metrics(c):
     return len(CAST.findall(c)) * 100.0 / lines, len(RAW.findall(c)), len(TOK.findall(c))
 
 
+CTYPE = {"float": "float", "double": "double", "int": "int", "__int64": "__int64", "char": "char", "__int16": "__int16",
+         "__m128": "__m128", "__m128i": "__m128i"}
+UTYPE = {1: "unsigned __int8", 2: "unsigned __int16", 4: "unsigned int", 8: "unsigned __int64", 16: "__m128i"}
+
+
 def layout(codes):
-    fields = {}
+    """Field type = the most common observed access type at that offset (float stays float, signed stays signed);
+    Hex-Rays' _DWORD/_QWORD-style names map to the unsigned type of their width."""
+    fields, seen = {}, {}
     for c in codes:
         for rx, scale in ((ACC1, 1), (ACC2, None)):
             for t, off in rx.findall(c):
-                w = WIDTH.get(t.strip())
+                t = t.strip()
+                w = WIDTH.get(t)
                 if not w:
                     continue
                 o = int(off, 0) * (w if scale is None else 1)
                 fields[o] = max(fields.get(o, 0), w)
+                seen.setdefault(o, {}).setdefault((w, t), 0)
+                seen[o][(w, t)] += 1
     out, pos = [], 0
     for o in sorted(fields):
         if o < pos:
@@ -50,8 +60,8 @@ def layout(codes):
         if o > pos:
             out.append("  unsigned __int8 gap_%X[%d];" % (pos, o - pos))
         w = fields[o]
-        out.append("  %s f_%X;" % ({1: "unsigned __int8", 2: "unsigned __int16", 4: "unsigned int", 8: "unsigned __int64",
-                                    16: "__m128i"}[w], o))
+        best = max(((n, t) for (ww, t), n in seen[o].items() if ww == w), default=(0, None))[1]
+        out.append("  %s f_%X;" % (CTYPE.get(best, UTYPE[w]), o))
         pos = o + w
     return out, len(fields)
 

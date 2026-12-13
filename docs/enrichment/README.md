@@ -245,3 +245,75 @@ A family chosen by call-graph proximity (UserClubTracker, batch 7) had too few f
 must be chosen by shared `this` (vtable co-membership), not by community. Effect on matching: none by construction
 (the matcher uses instruction-level features). Effect on naming: not measured yet. HexRaysPyTools and Classy are
 interactive (no headless use); not benchmarked.
+
+## 12. Third round (2026-12-13, user requirements of the fourth message)
+
+**Integration.** `ps4ref-query` rebuilt on origin/master 589a1f0 (commit a5a5bc9: `src/tools/ps4ref.py`,
+`docs/ps4-reference.md`; diff reviewed: 2 files, read-only access, no data; merge-tree clean; self-test ok). The
+primary session owns the checkout of master and confirmed it will merge after its rebuild_names and before the C27f
+post-merge gates. Publication is now atomic: writers use `ps4_work.sqlite`; `publish.py` snapshots it (SQLite backup
+API), switches the copy to rollback-journal mode, runs quick_check and renames it onto `ps4_ref.sqlite`
+(`refresh.sh` ends with it). Ingestion picked up the primary session's two new PS4 seeds (project pairs 42 -> 44).
+
+**1. Settled decompilation** (`two_pass.sh`; pass 1 settle 3,437 s, pass 2 export complete; `settled_compare.py`):
+of 169,591 functions exported both ways 64,910 are identical; 104,681 differ (call arguments up in 17,734, down in
+40,485; call arguments in differing functions 1,742,343 -> 1,519,451). Prototypes changed 50,180 (return type
+25,503, parameter count 9,999). Status: partial->ok 68, fail->ok 2, timeout->ok 1, ok->fail 2, ok->timeout 1.
+Call sites agreeing with the callee's own prototype (2 % sample): pass 1 80.1 %, settled 96.5 %. This is internal
+consistency with Hex-Rays' callee analysis, not verified correctness; one checked case (`sub_1A16A90(a1, 0x450009u)`,
+callee uses a2) shows pass 1 dropping a real argument. The settled text now backs the reference (pass-1 text kept in
+`dec_pass1`): ok 168,982, partial 615, fail 11, timeout 1. Reproducibility from a clean open of the settled copy
+(200 sampled): identical 88/100 small, 30/100 large (pass 1: 51-68 small, 4-14 large). A third pass (settle again,
+re-decompile) is running (`converge.sh`, log `converge.log`).
+
+**2. Anchor discovery** (`anchor_discovery.py`): named Windows functions of Competition, OwnerObjective,
+PlayerSearch, Team, Lineup, MatchSim, Referee without an accepted twin whose top PS4 candidate is distinctive (>= 1.5
+x the runner-up, rare shared table/string/rodata/immediate/indirect-string tokens): 21-22 eligible (19 Competition, 2
+Lineup, 1 MatchSim). Blind anchor review (`anchors1/`): 12 same, 5 different, 4 unsure (sibling tables: Windows
+table rows not visible to the reviewer). The 12 enter as class `reviewed-anchor` (`anchor_reviewed`); different and
+unsure never seed. Without the review gate 5 wrong anchors would have seeded propagation. Coverage after the anchors
+and two new signals: Competition 11 -> 22, Lineup 0 -> 1, MatchSim 1 -> 2; OwnerObjective, PlayerSearch, Team, Referee
+still 0. Windows Referee functions (foul judging, DOGSO, impact speed, foul zones) carry no distinctive constants
+(25.0, 145.0, -1.0) and five are relocated stubs: they need call-graph anchors, not features.
+
+**4. Matcher generalisation.** New signals: Windows indirect references (`indirect_refs.py --platform win`, fail-closed:
+pointer targets in protected space are recorded as `protected`, no content read; 14,465 indirect strings, 303,483
+function pointers, 18,962 tables) feeding an `istring` family; read-write globals paired through round-0 anchors (114
+pairs; family `global`). Benchmark B3 = 60 reviewed `same` pairs outside the seeds (selection-biased: the matcher
+proposed them):
+
+| Signals (5-fold CV) | B1 project pairs (53): accepted / top-5 | B3 reviewed pairs (60): accepted / top-5 |
+|---|---|---|
+| graph | 38 % / 87 % | 0 % / 8 % |
+| graph + tables | 38 % / 87 % | 2 % / 37 % |
+| graph + strings | 38 % / 87 % | 28 % / 50 % |
+| graph + constants | 28-36 % / 85 % | 5 % / 67 % |
+| all (incl. istring, global) | 32 % / 83 % | 62 % / 98 % |
+
+No accepted-wrong in any configuration. Region matters: Master League transfer code is graph-driven, other code is
+feature-driven. All signals stay on by default (small loss on B1, large gain on B3); no weights were fitted.
+Matcher totals after this round: project-pair 44, reviewed-anchor 12, string-anchor 4,775, auto-strong 1,653,
+candidate 3,497.
+
+**3. Match-engine catalogue** (`me_catalogue.py`, table `me_area`, `me/me_catalogue.md`): seeds from evidence, not
+keywords: match_flow 8 (the `Match.cpp|MatchRetryWork` step table read by 0x2d2c10 and seven co-readers
+0x2d2c40-0x2d9810), physics 10 (gravity 9.8 / 9.80665 readers, 0x76f720-0x914cd0), pitch 1 (16.5 and 105), input 7
+(callers of scePadGetControllerInformation / ReadState / SetVibration), referee 78 (strings `RefereeListener`,
+`RetryAuto_OFFSIDE...`, twins of Windows referee neighbours), camera and replay (strings). Expansion over direct and
+indirect (pointer-table) edges, two levels, without hubs, middleware or UI. Five areas reach the 400-member cap:
+the seeds are reliable, the expanded areas are wide; confidence >= 2 members per area: camera 45, input 7,
+match_flow 8, physics 23, pitch 2, referee 83, replay 81. No area is claimed to be the system its name suggests.
+
+**5. Persistent structures** (`structs.py`, tables `sfamily`, `sfield`, `sptr`): 4,127 vtable families (methods share
+`this`), 48,363 fields (18,196 seen in >= 2 functions with one width), 2,209 conflicting offsets, constructor
+candidates (functions storing the family's vtable at a1+0) for 3,521 families, 1,490 pointer fields with
+sub-offsets. Readers and writers per field are stored; names stay `f_<offset>`. Type benchmark on 9 families (3
+middleware, 3 match-engine areas, 3 game): raw `a1+N` removed in 9/9, casts per 100 lines down in 5/9 and up in 4/9
+(14.2 -> 23.6 at worst; 30.1 -> 15.3 at best), tokens down in 7/9. Typing fields from observed access types did not
+change it (accesses are mostly `_DWORD`/`_QWORD`). Effect on naming not yet measured.
+
+**7. Notes pairs.** The three apparent conflicts with db/seeds/ps4 are attribution errors of the scanner (the seeds
+stand); the five unregistered pairs are documented with wording and suggested confidences in
+`mapscan/review_2026-12-13.md` and handed to the primary session, which will register them in a later seed pass.
+
+**8. Outage.** No Unraid / VM access attempted; all work local. Disk 39 GB free; canonical hashes unchanged.

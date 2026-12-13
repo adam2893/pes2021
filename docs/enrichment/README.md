@@ -146,3 +146,9 @@ withheld at once, and withheld functions barred from acceptance by a bug) gave 0
 `xreview`): 24 stratified pairs (8 graph-only auto-strong, 8 other auto-strong, 4 string anchors, 4 single-family
 candidates): 22 same, 0 different, 2 unsure (bodies truncated in the brief). Small sample: an upper bound on the
 error rate is not established.
+
+**Naming benchmark** (`suggest.py --bench`, pes-namer Sonnet, targets' own identities hidden, neighbours shown):
+batch 1 void (agent read 130 of 1,862 lines, all `unknown`: led to 6-function batches). Batches 2-3, 12 names:
+exact 0, same subsystem prefix 1, action part shares a word 8 (mean action Jaccard 0.30 and 0.10). The area is
+usually right (offers, counter-offers, transfer events); the project's exact names are not reproduced. Proposals
+therefore stay `suggested` hints. First production batch (5, cluster 13): 5 accepted, 1 unknown, 0 rejected.

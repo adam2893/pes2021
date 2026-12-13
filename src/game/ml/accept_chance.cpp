@@ -7,6 +7,7 @@
 #include "competition/club_ranking.h"
 #include "ml/dev_phase.h"
 #include "ml/ml_day_internal.h"
+#include "ml/player_event_pick.h"
 #include "ml/regulation_queries.h"
 #include "ml/squad_meter.h"
 #include "ml/user_offer.h"
@@ -322,21 +323,72 @@ std::optional<int> buy_out_term(const ChanceContext& c, const Contract& tc) {
   return int((float(tc.buyout->value) / float(bv) - 1.0f) * 100.0f);
 }
 
-int resell_term(int t1, const Contract& tc) {
+int resell_term(int t1, const Contract& tc, float sign) {
   if (!tc.resell) return 0;
-  constexpr float sign = 1.0f;
   int r = int(float(t1) * sign / 10.0f + 0.0f);
   if (tc.fee_first > 0) r = int(float(int(tc.resell->byte_c)) * sign / 500.0f * 100.0f + float(r));
   return r;
 }
 
+std::optional<int> seller_fee_term(const ChanceContext& c, const Contract& tc) {
+  // sub_140F7D8A0, seller-is-user branch: no cap short-circuit; sign -1. Float order (asm): (total / ref - 1) x sign x 100, truncated.
+  if (!tc.members.empty()) { c.issues.push_back("fee term: exchange players (PlayerSearch_SaleObject_Score) not covered"); return std::nullopt; }
+  const World& w = c.w;
+  const uint32_t buyer = tc.buyer, seller = uint32_t(tc.subject);
+  const bool loan = !is_invalid_date(tc.loan_date);
+  int32_t ref;
+  const PendingEvent* pe = w.player_events.pending.empty() ? nullptr : [&]() -> const PendingEvent* {
+    for (const PendingEvent& e : w.player_events.pending) if (e.player == tc.player) return &e;
+    return nullptr;
+  }();
+  if (pe) {
+    // The player's pending record: ResetStep, the valuation (PlayerEvent_OfferValue, may draw), ResetStep.
+    if (!c.rng) { c.issues.push_back("fee term: the pending record's valuation may draw and no generator was given"); return std::nullopt; }
+    PickManagerLists lists;
+    std::vector<std::array<uint32_t, kPickRecordClubs>> pending;
+    for (const PendingEvent& e : w.player_events.pending) pending.push_back(e.clubs);
+    PickRecord r;
+    r.player = pe->player;
+    r.type = pe->type;
+    r.clubs = pe->clubs;
+    r.value = pe->value;
+    PickContext pc{w, c.t, c.cal, *c.rng, lists, pending, c.issues, nullptr, c.today};
+    const std::optional<int32_t> v = event_valuation(pc, r);
+    if (!v) return std::nullopt;
+    ref = *v;
+  } else {
+    ref = transfer_offer_fee(w, c.t, c.cal, tc.player, buyer, seller, loan, false, c.today, [&]() -> uint32_t {
+      const Team* tm = w.team_of(seller);
+      if (!tm) return 0;
+      return pes::scout::plan_flags_of(w, c.t, pes::scout::build_club_plan(w, c.t, size_t(tm - w.teams.data())), tc.player);
+    }, c.issues);
+  }
+  if (ref == 0) return 0;
+  return int(((float(tc.fee) / float(ref) - 1.0f) * -1.0f) * 100.0f);
+}
+
+int loan_term(const ChanceContext& c, const Contract& tc) {
+  // sub_140F7CD30 with a2 != 0: the buyer's team record +0x63C bits 25..26 == 1 and a loan date.
+  if (is_invalid_date(tc.loan_date)) return 0;
+  const Team* b = c.w.team_of(tc.buyer);
+  if (!b || (b->search.w63c >> 25 & 3) != 1) return 0;
+  return days_between(tc.loan_date, c.today) < 300 ? -10 : 10;
+}
+
 std::optional<int> club_accept_chance(const ChanceContext& c, const Contract& tc) {
   if (tc.player >= c.w.players.size()) { c.issues.push_back("club chance: the contract's player is not held"); return std::nullopt; }
+  const bool loan = !is_invalid_date(tc.loan_date);
+  if (tc.buyer != c.w.manager_club && uint32_t(tc.subject) == c.w.manager_club) {  // seller-is-user (A7 I4)
+    const std::optional<int> t1 = club_accept_base(c, tc.player, tc.buyer, loan);
+    if (!t1) return std::nullopt;
+    const std::optional<int> t2 = seller_fee_term(c, tc);
+    if (!t2) return std::nullopt;
+    return std::clamp(*t1 + *t2 + loan_term(c, tc) + resell_term(*t1, tc, -1.0f), 0, 100);
+  }
   if (uint32_t(tc.subject) == c.w.manager_club || tc.buyer != c.w.manager_club) {
-    c.issues.push_back("club chance: only the user club as buyer is covered (path I and T7 are not)");
+    c.issues.push_back("club chance: only the user club as buyer or as seller is covered (T7 is not)");
     return std::nullopt;
   }
-  const bool loan = !is_invalid_date(tc.loan_date);
   const std::optional<int> t1 = club_accept_base(c, tc.player, tc.buyer, loan);
   if (!t1) return std::nullopt;
   const std::optional<int> t2 = fee_term(c, tc);

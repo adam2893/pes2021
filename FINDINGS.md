@@ -7489,3 +7489,28 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   after the load) is rejected and the I3b conflict stays with probe 103 V6. The port already saves them (save v21 / v29). Not read: the
   writer, and the cap behaviour at save (list 1 holds 10). Thunk `MLNegotiations_LoadSaveBlock_Thunk` 0x140F717A0. PS4: not mapped
   (data-layout question, answered by the Windows loader; no ambiguity to corroborate).
+
+## 2026-12-14 session 126: A7 I4, the user's counter-offers on incoming offers (static, probable; behavioural)
+- **Spec:** `docs/a7-path-i4-criteria-2026-12-13.md` (criteria I4-1..I4-10, written before code). Fidelity: behavioural, static
+  (probable). The incoming-offer generator and T7 stay off by default; nothing on the default path changes.
+- **Implementation (branch a7-i4, 7c1e597 + 9e518a5):** `run_user_reoffer` takes `ReOffer::list` (0 or 1, else Invalid). A list-1 slot
+  is re-offered through the same draft and submit (`UserClubTracker_SubmitReOffer` 0x140F0B960, builder 0x140F006C0): the incoming
+  TeamContract is copied with the user club as the seller. It is allowed on the CPU's single round or a last round of kind 2. The CPU's
+  answer is the unchanged `deliver_negotiation` / `ComAgent_AnswerOffer` 0x140F2E780 chain. `club_accept_chance` gains the
+  seller-is-user branch: t1 = 100; t2 (0x140F7D8A0) with sign -1 and no cap short-circuit, reference = the pending record's valuation
+  (`event_valuation`, 0x140F646B0, whose gate 0x140F65E70 may draw Below(10000) before the answer's Below(100); no generator -> fail
+  closed), else Transfer_OfferFee; float order ((total / ref) - 1) x -1 x 100, truncated (asm); loan term (0x140F7CD30): buyer team
+  +0x63C bits 25..26 == 1 and a loan date -> -10 below 300 days, else 10; resell term (0x140F7D190) with sign -1.
+- **Explicit boundaries:** a CPU counter on the seller-is-user branch (sub_140F289E0, not read) sets `first_unsupported` once after the
+  draws already taken; an agreement (status 3) posts the status and round, then marks the I3b boundary (execution blocked on probe 103
+  V6). Nothing executes; contracts stay registered and owned.
+- **Verification:** new `user_incoming_counter` test (I4-1..I4-9, hand-computed chances, counting generator: draws {10000, 100} when the
+  valuation gate holds, one Below(100) otherwise; refusal lapse and release leave no orphan; save / resume equals the uninterrupted run
+  before and after the answer). Existing user_answer / user_offer / user_incoming / user_tracker_unit / user_commands_unit /
+  user_loan_unit / agent_queue / player_event_pick / world_save_unit unmodified and passing (I4-10). Gates on the unchanged a7-i4
+  worktree: s126i4 vs c27f and s126i4off vs c27foff: METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME; ctest 149/149,
+  0 skipped; inputs unchanged. Port rows `db/seeds/ports/a7i4.tsv`.
+- **Not in I4:** the CPU counter's seller-is-user terms, I3b execution, UI term edits, exchange players, list 2. Integrated-audit coverage
+  of I4 comes with IA2 (scripted user policy).
+- **Cross-platform coverage:** Windows only for I4: every function used was read in earlier sessions (108-121) or by asm in session 125;
+  the open question (I3b) is runtime ordering, which PS4 static reading cannot settle. PS4 SubmitReOffer twin already mapped (0x1277620).

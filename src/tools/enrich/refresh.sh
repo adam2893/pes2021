@@ -34,4 +34,10 @@ python3 -I "$WT/src/tools/enrich/rtti_map.py" "$REF" "$WIN" "$EXE" "$RTTI"
 python3 -I "$WT/src/tools/enrich/vslot.py" "$REF" "$WIN" "$EXE" "$RTTI" | head -1
 python3 -I "$WT/src/tools/enrich/class_struct.py" "$REF" "$EXE" "$RTTI"
 python3 -I "$WT/src/tools/enrich/class_layout.py" "$REF" "$WIN" "$E/bench/b4_v1/b4_pairs.tsv"
+python3 -I "$WT/src/tools/enrich/bench_eval.py" "$REF" "$WIN" "$EXE" "$RTTI" "$E/bench"
 python3 "$WT/src/tools/enrich/publish.py" "$REF" "$E/ps4_ref.sqlite"
+# derived outputs from the published snapshot: constructor leads and the public dashboard export (commit the latter)
+MAIN_DB=/Users/Adam/Documents/pes2021/db/functions.sqlite
+python3 -I "$WT/src/tools/enrich/win_ctor_leads.py" "$E/ps4_ref.sqlite" "$WIN" "$MAIN_DB" "$E/leads/win_ctor_leads.tsv"
+python3 -I "$WT/src/tools/enrich/dashboard_export.py" "$E/ps4_ref.sqlite" "$WIN" "$MAIN_DB" \
+  "$WT/docs/enrichment/dashboard_history.json" "$WT/docs/ps4-eboot.json"

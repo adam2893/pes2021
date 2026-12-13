@@ -21,9 +21,18 @@ def check(win_fn, body, win_vtable, refs):
 
 
 def run(ref, win_ref, main_db, out):
-    c = sqlite3.connect(f"file:{ref}?mode=ro", uri=True)
-    wr = sqlite3.connect(f"file:{win_ref}?mode=ro", uri=True)
-    m = sqlite3.connect(f"file:{main_db}?mode=ro", uri=True)
+    rows = leads(sqlite3.connect(f"file:{ref}?mode=ro", uri=True), sqlite3.connect(f"file:{win_ref}?mode=ro", uri=True),
+                 sqlite3.connect(f"file:{main_db}?mode=ro", uri=True))
+    with open(out, "w") as fh:
+        fh.write("# win_fn\tps4_fn\tclass\trtti_status\tpair_status\tcheck\n")
+        for w, p, cls, cst, pst, k in rows:
+            fh.write(f"{hex(w)}\t{hex(p)}\t{cls}\t{cst}\t{pst}\t{k}\n")
+    print(f"constructor leads {len(rows)}; Windows function references the class's Windows vtable: "
+          f"{sum(1 for r in rows if r[5] == 'win-vtable')}")
+
+
+def leads(c, wr, m):
+    """[(win_fn, ps4_fn, class, rtti_status, pair_status, check)] sorted by Windows address."""
     named = {a for (a,) in m.execute("select pc_addr from functions where name is not null and name != ''")}
     body = dict(m.execute("select pc_addr, impl_addr from functions where impl_addr is not null"))
     ctor = {}
@@ -37,14 +46,7 @@ def run(ref, win_ref, main_db, out):
     refs = {}
     for f, t in wr.execute("select func, target from dref where func in (%s)" % (",".join(map(str, need)) or "0")):
         refs.setdefault(f, set()).add(t)
-    n = 0
-    with open(out, "w") as fh:
-        fh.write("# win_fn\tps4_fn\tclass\trtti_status\tpair_status\tcheck\n")
-        for w, p, wv, cls, cst, pst in sorted(leads):
-            k = check(w, body.get(w), wv, refs)
-            n += k == "win-vtable"
-            fh.write(f"{hex(w)}\t{hex(p)}\t{cls}\t{cst}\t{pst}\t{k}\n")
-    print(f"constructor leads {len(leads)}; Windows function references the class's Windows vtable: {n}")
+    return [(w, p, cls, cst, pst, check(w, body.get(w), wv, refs)) for w, p, wv, cls, cst, pst in sorted(leads)]
 
 
 def selftest():

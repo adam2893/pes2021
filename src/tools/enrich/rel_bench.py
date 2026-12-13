@@ -118,6 +118,7 @@ def score(d, ref):
               f" | no-string cov {pct(s['ns'], s['n'])} prec {pct(s['ns_ok'], s['ns'])}"
               f" | candidate cov {pct(s['cand'], s['n'])} prec {pct(s['cand_ok'], s['cand'])}"
               f" | top5 {pct(s['top5'], s['n'])}")
+    return {k: dict(v) for k, v in st.items()}
 
 
 def selftest():

@@ -153,8 +153,47 @@ def run(work, win_ref=None, pairs=None):
     print("dtor pairs %d; embedded polymorphic members %d (class known %d)" % (
         stat["dtor-pair"], stat["embedded-member"], stat["embedded-member-named"]))
     print("checks: " + ", ".join("%s %d" % kv for kv in sorted(stat.items()) if "=" in kv[0]))
+    metrics = {"classes": len(layout_rows), "methods": dict(rc), "fields": len(field_rows),
+               "own_fields": sum(r[7] for r in layout_rows), "base_fields": sum(r[8] for r in layout_rows),
+               "width_conflicts": sum(r[9] for r in layout_rows),
+               "classes_with_fields": sum(1 for r in layout_rows if r[7] or r[8]), "dtor_pairs": stat["dtor-pair"],
+               "embedded_members": stat["embedded-member"], "embedded_members_named": stat["embedded-member-named"],
+               "checks": {k: v for k, v in stat.items() if "=" in k},
+               "annotation": annotation(w, dec)}
     if win_ref and pairs:
-        cross_check(w, sqlite3.connect("file:%s?mode=ro" % win_ref, uri=True), pairs, dec)
+        metrics["cross_platform_fields"] = cross_check(w, sqlite3.connect("file:%s?mode=ro" % win_ref, uri=True),
+                                                       pairs, dec)
+    w.execute("insert or replace into meta values('class_layout', ?)", (json.dumps(metrics),))
+    w.commit()
+    a = metrics["annotation"]
+    print("annotation: %d single-class functions, %d rewritten, a1 field expressions %d, rewritten %d" % (
+        a["functions"], a["rewritten_functions"], a["expressions"], a["rewritten_expressions"]))
+
+
+def annotation(w, dec):
+    """What ref.py fn --code shows: functions owned by exactly one class (non-inherited role) and how many of their
+    a1 field expressions it writes as this->f_<offset> (same rule as ref.rewrite_fields)."""
+    from ref import _ACC, rewrite_fields
+    owner = collections.defaultdict(set)
+    for ea, wv in w.execute("select ea, win_vtable from class_method where role != 'inherited'"):
+        owner[ea].add(wv)
+    widths = collections.defaultdict(dict)
+    for wv, off, wd in w.execute("select win_vtable, offset, width from class_field"):
+        widths[wv][off] = wd
+    n = changed = before = after = 0
+    for ea, cls in owner.items():
+        if len(cls) != 1:
+            continue
+        code = dec(ea)
+        if not code:
+            continue
+        n += 1
+        b = sum(len(rx.findall(code)) for rx, _ in _ACC)
+        a = sum(len(rx.findall(rewrite_fields(code, widths[next(iter(cls))]))) for rx, _ in _ACC)
+        before += b
+        after += a
+        changed += a < b
+    return {"functions": n, "rewritten_functions": changed, "expressions": before, "rewritten_expressions": before - after}
 
 
 def cross_check(w, wr, pairs_tsv, dec):
@@ -172,10 +211,12 @@ def cross_check(w, wr, pairs_tsv, dec):
         tot += len(acc)
         hit += len(acc & wset(wf))
         ctl += len(acc & wset(pairs[(i + 1) % len(pairs)][0]))
+    out = {"pairs": npair, "accesses": tot, "paired_hits": hit, "control_hits": ctl}
     if tot:
         print("cross-platform field check (B4 v1 pairs with a1 fields: %d): PS4 field accesses %d, found in paired "
               "Windows function %d (%.1f %%), control shifted pairs %d (%.1f %%)" % (
                   npair, tot, hit, 100 * hit / tot, ctl, 100 * ctl / tot))
+    return out
 
 
 def selftest():

@@ -15,6 +15,7 @@ Rules (fixed with the benchmarks, 2026-12-13):
 - BR: table rtti_map (win_vtable -> ps4_vtable, status auto-strong | candidate scored apart). coverage = truth rows answered; precision = correct /
   answered; abstention on negatives is correct, an answer on a negative is a false positive (`analogue` reported
   for Dx11-type classes). Unresolved candidates are not answers.
+- score_b4 / score_br print and return (strata counters, negative counters) for bench_eval.py.
 - Tuning uses `tune` only; `heldout` numbers are reported, never used to choose weights or thresholds.
 """
 import collections, hashlib, os, sqlite3, sys
@@ -79,6 +80,7 @@ def score_b4(d, ref, split):
     print(f"  negatives strict: {neg[('strict', 'n')]}, false positives accepted {neg[('strict', 'accepted')]},"
           f" candidate {neg[('strict', 'candidate')]}; analogue: {neg[('analogue', 'n')]}, answered accepted"
           f" {neg[('analogue', 'accepted')]}, candidate {neg[('analogue', 'candidate')]}")
+    return {k: dict(v) for k, v in st.items()}, {"%s/%s" % k: v for k, v in neg.items()}
 
 
 def score_br(d, ref, split, family=None):
@@ -120,6 +122,7 @@ def score_br(d, ref, split, family=None):
     print(f"  negatives strict {neg[('strict', 'n')]}: auto-strong (false positives) {neg[('strict', 'ans')]},"
           f" candidate {neg[('strict', 'cand')]}; analogue {neg[('analogue', 'n')]}: auto-strong"
           f" {neg[('analogue', 'ans')]}, candidate {neg[('analogue', 'cand')]}")
+    return {k: dict(v) for k, v in st.items()}, {"%s/%s" % k: v for k, v in neg.items()}
 
 
 def selftest():

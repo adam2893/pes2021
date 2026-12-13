@@ -35,9 +35,19 @@ def tally(src):
 
 
 def run(ref, main_db):
-    c = sqlite3.connect(f"file:{ref}?mode=ro", uri=True)
+    r = collect(sqlite3.connect(f"file:{ref}?mode=ro", uri=True), sqlite3.connect(f"file:{main_db}?mode=ro", uri=True))
+    total = r["functions"]
+    print(f"PS4 functions {total}")
+    for k, n in r["sources"].items():
+        print(f"  {k:22s} {n:7d} ({100 * n / total:.2f} %)")
+    w = r["windows"]
+    print(f"Windows: anonymous functions with an accepted PS4 twin {w['anonymous_with_twin']}; twin has a single class "
+          f"role {w['twin_single_class_role']}")
+
+
+def collect(c, m):
+    """{functions, sources: {source: n}, windows: {...}} from a reference connection c and the names db m."""
     has = {r[0] for r in c.execute("select name from sqlite_master")}
-    m = sqlite3.connect(f"file:{main_db}?mode=ro", uri=True)
     named = {a for (a,) in m.execute("select pc_addr from functions where name is not null and name != ''")}
     src = collections.defaultdict(set)
     src["project"] = {e for (e,) in c.execute("select ea from known")} if "known" in has else set()
@@ -63,13 +73,10 @@ def run(ref, main_db):
         src["suggested"] = {e for (e,) in c.execute("select ea from suggest")}
     for k in ("project", "anchor", "review", "twin-named", "class-role strong", "class-role candidate", "suggested"):
         src.setdefault(k, set())
-    total = c.execute("select count(*) from func").fetchone()[0]
-    print(f"PS4 functions {total}")
-    for k, n in tally(src):
-        print(f"  {k:22s} {n:7d} ({100 * n / total:.2f} %)")
     anon = {w: p for w, p in win_twin.items() if w not in named}
-    with_cls = sum(1 for p in anon.values() if len(role_cls.get(p, ())) == 1)
-    print(f"Windows: anonymous functions with an accepted PS4 twin {len(anon)}; twin has a single class role {with_cls}")
+    return {"functions": c.execute("select count(*) from func").fetchone()[0], "sources": dict(tally(src)),
+            "windows": {"anonymous_with_twin": len(anon),
+                        "twin_single_class_role": sum(1 for p in anon.values() if len(role_cls.get(p, ())) == 1)}}
 
 
 def selftest():

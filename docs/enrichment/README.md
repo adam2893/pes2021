@@ -324,3 +324,17 @@ re-decompile of pass 2: 88/100) and 49/100 large (30/100). A further pass does n
 only partly converges large ones (about 1.3k functions >= 4 KB): no full third-pass export. The remaining
 differences come from order-dependent type propagation inside a run, not from missing passes; exact reproduction
 requires the same starting copy and the same order.
+
+## 13. Fourth round (2026-12-13, fifth message): match architecture, vtables
+
+- `ps4ref-query` merged by the primary session (master 5f6b24c); it also registered the five review pairs and two I3
+  twins (refresh: project-pair 51). The export stats sampler (no longer needed) was stopped.
+- `vtables.py`: complete vtable inventory from the ELF's R_X86_64_RELATIVE addends (runs of relocated function
+  pointers): 13,115 candidates (median 5 slots), 12,795 inheritance candidate pairs (identical targets at equal
+  indices). Finds tables never referenced as data (the match class).
+- `me_arch.py`: listener registrations across 38 functions calling the listener naming function 0x2348350 (52
+  registrations, 150 callbacks resolved); `me_entities.py`: 14-member match-entity class family sharing base slots.
+- Architecture evidence chain (match class 0x4811d60, setup 0x2d5660 -> 0x2d65b0, frame phases collision_init /
+  collision / post_collision / collision_end / exec / draw / camera / commit_registry, per-player / ball / referee
+  listeners, match-owned referee at +0xD0 and ball at +0x7C0, ball forwarders, entity family, physics / input seeds)
+  is in `private-reference/enrichment/me/architecture_notes.md` with the unresolved relationships.

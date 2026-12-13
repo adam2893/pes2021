@@ -14,6 +14,11 @@ usage: python3 src/tools/ps4ref.py [--ref <ps4_ref.sqlite>] [--json] <command> [
   related <rva> [-n N]        functions sharing rare callees, strings or constants with it (named first)
   known [substring]           project PS4 identities (db/seeds/ps4) with their three confidences
   stats                       coverage and processing numbers
+  class <name|win_vt|ps4_vt>  RTTI class map rows (Windows class name -> PS4 vtable, status, evidence families,
+                              candidates; unresolved rows included)
+  vtable <ps4_vt>             PS4 vtable slots with labels and the mapped class
+  finding [text]              curated static findings (id, claim, addresses, three confidences, static chain)
+  ucall [site|text]           unresolved indirect calls (site, object source, slot, candidates, status)
   ida <rva>                   prints the ida_query command for a fresh, deeper IDA reading of one function
 
 Addresses: PS4 RVAs at image base 0 (FINDINGS 'PS4 eboot identity'); Windows VAs at 0x140000000.
@@ -142,6 +147,7 @@ class Ref:
         if self.has("suggest"):
             rec["suggested_unverified"] = [dict(zip(("name", "role", "subsystem", "evidence", "by"), r)) for r in self.c.execute(
                 "select name, role, subsystem, evidence, source from suggest where ea=?", (ea,))]
+        rec["vtable_slots"] = self.slot_classes(ea)
         if with_code:
             rec["code"] = self.code(ea)
         return rec
@@ -227,6 +233,68 @@ class Ref:
             "select ea, name, identity_conf, win_ea, win_name, equivalence_conf, behaviour_conf from known "
             "where name like ? order by name", ("%" + (sub or "") + "%",))]
 
+    def slot_classes(self, ea):
+        """PS4 vtables holding the function, with slot index and mapped RTTI class (if any)."""
+        if not self.has("vtable"):
+            return []
+        out = []
+        for a, slots in self.c.execute("select addr, slots from vtable where slots like ?", ('%"' + hex(ea) + '"%',)):
+            idx = [i for i, s in enumerate(json.loads(slots)) if int(s, 16) == ea]
+            row = self.c.execute("select class, status from rtti_map where ps4_vtable=?", (a,)).fetchone() \
+                if self.has("rtti_map") else None
+            out.append({"vtable": hex(a), "slots": idx, "class": "%s (%s)" % row if row else None})
+        return out
+
+    def vtable(self, s):
+        a = int(s, 16)
+        r = self.c.execute("select nslots, slots from vtable where addr=?", (a,)).fetchone()
+        if r is None:
+            raise SystemExit("no PS4 vtable at %s" % hex(a))
+        m = self.c.execute("select class, win_vtable, status, families from rtti_map where ps4_vtable=?",
+                           (a,)).fetchall() if self.has("rtti_map") else []
+        return {"vtable": hex(a), "nslots": r[0],
+                "classes": ["%s win=%s %s [%s]" % (c, hex(w), st, f) for c, w, st, f in m],
+                "slots": [dict(self.label(int(x, 16)), slot=i) for i, x in enumerate(json.loads(r[1]))]}
+
+    def cls(self, s, n):
+        """rtti_map rows by class substring, Windows vtable or PS4 vtable; unresolved rows keep their candidates."""
+        if not self.has("rtti_map"):
+            raise SystemExit("this reference has no rtti_map table")
+        try:
+            v = int(s, 16)
+            q, p = "select * from rtti_map where win_vtable=? or ps4_vtable=?", (v, v)
+        except ValueError:
+            q, p = "select * from rtti_map where class like ? order by class limit ?", ("%" + s + "%", n)
+        cur = self.c.execute(q, p)
+        cols = [d[0] for d in cur.description]
+        out = []
+        for row in cur:
+            d = dict(zip(cols, row))
+            for k in ("win_vtable", "ps4_vtable"):
+                d[k] = hex(d[k]) if d[k] is not None else None
+            d["candidates"] = json.loads(d["candidates"] or "[]")
+            d.pop("evidence")
+            out.append(d)
+        return out
+
+    def table_rows(self, table, where, params):
+        if not self.has(table):
+            raise SystemExit("this reference has no %s table" % table)
+        cur = self.c.execute("select * from %s %s" % (table, where), params)
+        cols = [d[0] for d in cur.description]
+        return [dict(zip(cols, r)) for r in cur]
+
+    def finding(self, s):
+        """Curated static findings (table finding) whose id, topic, claim or addresses contain the text."""
+        q = "%" + (s or "") + "%"
+        return self.table_rows("finding", "where id like ? or topic like ? or claim like ? or addresses like ?",
+                               (q, q, q, q))
+
+    def ucall(self, s):
+        """Unresolved indirect calls (table ucall), optionally filtered by site or text."""
+        q = "%" + (s or "") + "%"
+        return self.table_rows("ucall", "where site like ? or object_source like ? or candidates like ?", (q, q, q))
+
     def stats(self):
         st = {"functions": self.c.execute("select count(*) from func").fetchone()[0],
               "decompile": dict(self.c.execute("select status, count(*) from dec where ea in (select ea from func) group by status").fetchall()),
@@ -241,6 +309,8 @@ class Ref:
             st["matches"] = dict(self.c.execute("select status, count(*) from xmatch group by status").fetchall())
         if self.has("suggest"):
             st["suggested"] = self.c.execute("select count(*) from suggest").fetchone()[0]
+        if self.has("rtti_map"):
+            st["rtti_map"] = dict(self.c.execute("select status, count(*) from rtti_map group by status").fetchall())
         return st
 
 
@@ -292,6 +362,17 @@ def selftest():
       insert into call values(16,64,20); insert into sref values(16,4096,'hello table');
       insert into imm values(64,1234); insert into disp values(64,'rdi',368,4);
       insert into known values(64,'Test_Known_Fn','probable',5368713216,null,'guess','none','test','t');
+      create table vtable(addr integer primary key, nslots integer, slots text);
+      insert into vtable values(4096, 2, '["0x10", "0x40"]');
+      create table rtti_map(win_vtable integer primary key, class text, col_offset integer, win_slots integer,
+        ps4_vtable integer, ps4_slots integer, status text, votes integer, runner_up integer, slot_agree integer,
+        families text, evidence text, candidates text);
+      insert into rtti_map values(5368713216,'match::TestListener',0,1,4096,2,'candidate',1,0,1,'slot-votes','{}','[]');
+      create table finding(id, topic, platform, claim, addresses, ps4_identity, win_equivalence, behaviour,
+        static_chain, source);
+      insert into finding values('T1','scheduler','ps4','test claim','0x40','confirmed','n/a','n/a','complete','t');
+      create table ucall(site, object_source, slot, candidates, status, source);
+      insert into ucall values('0x10','obj +8','0x18','none','open','t');
     """)
     c.execute("insert into dec values(16,'ok',null,null,'int f()',3,1,?,1,'t')", (zlib.compress(b"int f() { return 1; }"),))
     c.commit()
@@ -306,6 +387,12 @@ def selftest():
     assert [x["rva"] for x in r.strs("table", 5)] == ["0x10"]
     assert [x["rva"] for x in r.graph("0x40", 1)["callers"]] == ["0x10"]
     assert r.stats()["functions"] == 3
+    assert r.fn("0x40")["vtable_slots"] == [{"vtable": "0x1000", "slots": [1],
+                                             "class": "match::TestListener (candidate)"}]
+    assert r.cls("TestListener", 5)[0]["ps4_vtable"] == "0x1000"
+    assert r.cls("0x1000", 5)[0]["class"] == "match::TestListener"
+    assert r.vtable("0x1000")["slots"][1]["slot"] == 1
+    assert r.finding("scheduler")[0]["id"] == "T1" and r.ucall("0x10")[0]["status"] == "open"
     print("selftest ok")
 
 
@@ -355,6 +442,14 @@ def main():
         show(r.known(args[0] if args else ""), as_json)
     elif cmd == "stats":
         show(r.stats(), as_json)
+    elif cmd == "class":
+        show(r.cls(args[0], n), as_json)
+    elif cmd == "vtable":
+        show(r.vtable(args[0]), as_json)
+    elif cmd == "finding":
+        show(r.finding(args[0] if args else ""), as_json)
+    elif cmd == "ucall":
+        show(r.ucall(args[0] if args else ""), as_json)
     else:
         raise SystemExit(__doc__)
 

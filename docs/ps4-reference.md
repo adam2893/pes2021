@@ -9,7 +9,7 @@ the reference is being refreshed. If the reference file is missing it says so an
 
 | Command | Answers |
 |---|---|
-| `fn <rva\|name> [--code]` | size, type, callers, callees, direct and indirect strings, project identity (db/seeds/ps4, three confidences), Windows candidates with class and review verdict, unverified semantic suggestions; `--code` prints the Hex-Rays pseudocode |
+| `fn <rva\|name> [--code]` | size, type, callers, callees, direct and indirect strings, project identity (db/seeds/ps4, three confidences), Windows candidates with class and review verdict, unverified semantic suggestions, the PS4 vtables and slots holding the function with their mapped RTTI class; `--code` prints the Hex-Rays pseudocode |
 | `search <fts5 query>` | full-text search over all pseudocode |
 | `str <text>` | functions referencing a string directly or through a pointer table (with depth) |
 | `const <value>` / `disp <offset>` | functions using a constant / accessing `[reg + offset]` |
@@ -17,13 +17,25 @@ the reference is being refreshed. If the reference file is missing it says so an
 | `win <win_va\|name>` | PS4 candidates for a Windows function |
 | `related <rva>` | functions sharing rare callees, strings or constants |
 | `known [text]` | project PS4 identities |
-| `stats` | coverage numbers |
+| `class <name\|win_vtable\|ps4_vtable>` | RTTI class map: Windows class name (from the exe's MSVC RTTI) -> PS4 vtable, status, evidence families, candidates; unresolved rows are listed too |
+| `vtable <ps4_vtable>` | slots of a PS4 vtable with labels and the mapped class |
+| `finding [text]` | curated static findings: claim, addresses, PS4 identity / Windows equivalence / behaviour confidence, static chain (partial or complete), source note |
+| `ucall [site\|text]` | unresolved indirect calls: site, object source, slot, candidate targets, status |
+| `stats` | coverage numbers (including RTTI map counts) |
 | `ida <rva>` | the `ida_query.py --platform ps4` command for a fresh IDA reading |
 
 Classes (never evidence by themselves; guide 18.13 step 4 and 8.1 apply unchanged):
 - project identities: from `db/seeds/ps4` only (`known`);
 - matcher: `project-pair` (a seed pair), `string-anchor`, `auto-strong`, `candidate`: all unreviewed unless a
   review row says otherwise;
+- RTTI class map (`class`, `vtable`): `auto-strong` (two independent evidence families agree: slot votes through
+  matched functions and the class name string in the PS4 constructor or name getter), `candidate` (one family),
+  `ambiguous` (families disagree or tie; both kept), `unresolved` (no evidence), `reviewed` / `reviewed-conflict`
+  (identity established by reading, `finding` source given). Benchmark numbers: enrichment README section 15 and
+  later;
+- `finding`: written by the session that read the code; confidences follow the project scale; runtime behaviour is
+  not verified by the enrichment workstream (questions for runtime evidence are listed in its
+  `docs/enrichment/handoff_primary.md`);
 - `suggested_unverified`: semantic names proposed by agents; never used for matching or naming in `db/`.
 
 Addresses: PS4 RVAs at image base 0; Windows VAs at 0x140000000. Environment overrides: `PS4REF` (reference file),

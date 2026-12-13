@@ -48,3 +48,10 @@ Addresses: PS4 RVAs at image base 0; Windows VAs at 0x140000000. Environment ove
 `PS4REF_ROOT` (checkout holding `private-reference/`).
 
 Self-test (no reference needed): `python3 src/tools/ps4ref.py --selftest`.
+
+Public dashboard: `docs/ps4-eboot.json` is a public-safe export of this reference (counts, statuses, confidences,
+addresses, class names, accepted pairs, class layouts as offsets and widths, curated findings, benchmark results,
+stage history; no pseudocode, binary content or paths). It is generated on the enrichment branch by
+`src/tools/enrich/dashboard_export.py` and arrives here through its integration branches; the master-push workflow
+copies it to the public dashboard's **PS4 Eboot Analysis** section. Data flow, sources and exclusions: enrichment
+README section 22.

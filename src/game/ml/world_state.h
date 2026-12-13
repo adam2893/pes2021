@@ -37,7 +37,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11008, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11032, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -314,6 +314,15 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
         }
       }
       w.i(W.deals.first_unsupported.date); w.i(W.deals.first_unsupported.contract);
+    }
+  }
+  // A7 I3: the CPU agent's list 4, present only once used (the generator and T7 are off by default: existing hashes unchanged).
+  if (!W.deals.agent_posted.empty()) {
+    Writer& w = comp("agent_posted");
+    for (const auto& p : W.deals.agent_posted) {
+      w.i(int64_t(p.negotiation.rounds.size()));
+      for (const auto& r : p.negotiation.rounds) { w.i(r.contract); w.i(r.kind); w.i(r.date_a); w.i(r.date_b); }
+      w.i(p.group.id); w.i(p.group.serial); w.i(p.user_club);
     }
   }
   // A7 path E: the contracts' buyer / player / fee / loan date and TransferManager's mode-0 queue, a component of their own that is present

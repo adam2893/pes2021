@@ -52,11 +52,16 @@ IncomingReport post_incoming_offer(World& w, const scout::PassDeal& deal, uint32
   }
   rep.due = *due;
   rep.posted = true;
-  // ComAgent_FlushDeals: one post per queued contract, in queue order (TeamContract first); each reaches the receiver -> list 1.
+  // ComAgent_FlushDeals: one post per queued contract, in queue order (TeamContract first). ComAgent_PostDealMessage pushes each onto the
+  // agent's list 4 (A7 I3; group = the TeamContract's, which the PlayerContract joins) before the post reaches the receiver -> list 1.
+  const Contract* team = find_contract(w.deals.station, rep.team);
+  const ContractRef group = team ? reference(*team) : ContractRef{};
   for (uint16_t id : {rep.team, rep.player}) {
     if (id == kNoContract) continue;
+    const Negotiation n{{Round{id, 1, today, *due}}};
+    agent_post(w.deals, n, group, user);
     if (r) r->station_messages.push_back({kMsgOfferRound, id});
-    add_negotiation(w.deals, 1, Negotiation{{Round{id, 1, today, *due}}}, r);  // the PlayerContract: dropped (NoSlot)
+    add_negotiation(w.deals, 1, n, r);  // the PlayerContract: dropped (NoSlot)
   }
   return rep;
 }

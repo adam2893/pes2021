@@ -729,6 +729,7 @@ static void emit_station(const std::string& stage, const World& w) {
   // option's held contract.
   for (const auto& list : d.lists) for (const TrackerSlot& sl : list) for (const Negotiation& ng : sl.negotiations) for (const Round& r : ng.rounds) referenced.insert(r.contract);
   for (const auto& l : d.agent_lists) for (const Negotiation& ng : l) for (const Round& r : ng.rounds) referenced.insert(r.contract);
+  for (const auto& p : d.agent_posted) for (const Round& r : p.negotiation.rounds) referenced.insert(r.contract);  // A7 I3: list 4
   for (const auto& q : d.queued) referenced.insert(q.begin(), q.end());
   for (const auto& q : d.queued_b) referenced.insert(q.begin(), q.end());
   for (const Contract& c : st.contracts) if (c.buyout && c.buyout->held != kNoContract) referenced.insert(c.buyout->held);

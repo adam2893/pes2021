@@ -221,3 +221,27 @@ own subsystem seeds, and neighbour notes naming a target. Briefs now drop local 
 `ps4ref-query` (commit 443c900, on origin/master 06ff1c3, not merged, not pushed) adds only `src/tools/ps4ref.py` and
 `docs/ps4-reference.md`. Ingestion reads `db/seeds/ps4` and `db/functions.sqlite` from the main checkout (master),
 so `refresh.sh` picks up new project knowledge without this worktree's copy.
+
+**2b. Diaphora, targeted** (`diaphora_range.py` + `diaphora_eval.py`; Diaphora 3.5.1 on derived clones, decompiler
+off; ranges Windows 0x140EE0000-0x140FB0000 and PS4 0x1200000-0x1340000, 45 truth pairs inside). Two Diaphora issues
+on IDA 9.5, worked around: `to_address` goes through `ast.literal_eval` (pass it as a quoted string), and the
+microcode exporter raises `ValueError: invalid literal for int() with base 16: '}"'` (microcode export off). Export
+2,477 PS4 / 2,238 Windows functions in about 2 min each. Diff: 0 `best`, 255 `partial`, 58 `multimatch`. On the 45
+truth pairs: 9 correct, 5 wrong, 31 unpaired (the custom matcher under CV: about 38 % accepted correct, 0 wrong). Of
+the custom matcher's accepted pairs in range, Diaphora agrees with 8 and disagrees with 1. Decision: no
+whole-program Diaphora export; not an anchor source (precision on truth about 64 %); its pairs could at most become
+one weak signal.
+
+**6. Types** (`types_bench.py`, derived copy of the settled database, not saved): accessor-group structures built
+from the family's stored `a1 + N` accesses and applied as the first parameter of methods sharing one vtable:
+
+| Family (vtable) | Fields | Functions | Casts / 100 lines | Raw `a1+N` | Tokens |
+|---|---|---|---|---|---|
+| 0x495caf8 | 5 | 5 | 23.7 -> 16.1 | 35 -> 0 | 4,639 -> 4,493 |
+| 0x495c770 (identical bodies: template twin) | 5 | 5 | 23.7 -> 16.1 | 35 -> 0 | 4,639 -> 4,493 |
+| 0x49f6298 | 4 | 6 | 43.2 -> 24.7 | 37 -> 0 | 1,772 -> 1,582 |
+
+A family chosen by call-graph proximity (UserClubTracker, batch 7) had too few first-parameter accesses: families
+must be chosen by shared `this` (vtable co-membership), not by community. Effect on matching: none by construction
+(the matcher uses instruction-level features). Effect on naming: not measured yet. HexRaysPyTools and Classy are
+interactive (no headless use); not benchmarked.

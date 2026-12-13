@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-12-11",
+  "reviewed_at": "2026-12-13",
   "focus": "Incoming offers for the user's players",
   "areas": [
     {
@@ -52,9 +52,9 @@
     },
     {
       "name": "Competition calendar",
-      "status": "exact",
-      "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model.",
-      "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod."
+      "status": "mixed",
+      "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model. The yearly calendar of season events is now refilled every year as the game does; a few late-May and June stop days in even-numbered years follow the game's code but have not yet been seen in a recorded game run.",
+      "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod. The yearly refill follows the game's code on both platforms; the even-year May and June stop days are not yet confirmed by a recorded run, so the subsystem is marked mixed until they are."
     },
     {
       "name": "Contracts, development and the season switch",
@@ -162,6 +162,11 @@
       "date": "2026-12-12",
       "title": "Incoming offers: receiving and answering",
       "text": "Offers from computer clubs for the user's players are now received with their reply deadline, lapse when unanswered, and can be refused or accepted, matching an observed game run, with save/resume and regression checks. Creating these offers and completing an accepted sale are the next steps."
+    },
+    {
+      "date": "2026-12-13",
+      "title": "Season calendar refilled every year; new regression reference",
+      "text": "Season events (such as the January contract-renewal requests) now return every year instead of only in the first season, so renewals and later-season scheduling work in new careers. The regression reference was updated with approval after every difference was traced to the change."
     }
   ],
   "roadmap": [

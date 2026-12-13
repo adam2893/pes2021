@@ -927,6 +927,7 @@ int audit_main() {
     AuditRun run{label, seasons, true, true};
     run.rng_state = c.rng.s;
     run.resume = std::getenv("PES_AUDIT_RESUME") != nullptr;
+    run.resume_every = run.resume && std::string(std::getenv("PES_AUDIT_RESUME")) == "all";
     return run_audit(c.world, tab, run);
   }
   const auto raw = slurp(std::string(priv) + "/" + start_rel);
@@ -1439,7 +1440,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           print_inv("february", c);
           note(c);
         });
-        if (run.resume && fired) {
+        if (run.resume && (fired || run.resume_every)) {
           // FC1 save / resume leg: continue from a session save of this step (World, generator, second generator), as a resumed career would.
           const auto before = world_state::snapshot(w, gen);
           WorldSave ws = load_world(save_session(w, gen, &alt));

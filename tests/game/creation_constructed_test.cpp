@@ -26,6 +26,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/calendar.h"
 #include "ml/career_population.h"
 #include "ml/season_creation.h"
 #include "pc/construct_world.h"
@@ -188,6 +189,27 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
   for (const auto& [f, deps] : kDependsOn) CHECK(out_diff.count(f));
   CHECK(out_diff.size() == kDependsOn.size());
   CHECK(got_s1);
+  // CR-2 (docs/calendar-refill-proposal-2026-12-13.md): the creation fill's dated day table equals the return dump's, slot for slot.
+  {
+    size_t rows = 0, rows_eq = 0;
+    int first_bad = -1;
+    for (size_t i = 0; i < ref.calendar.size() && i < got.calendar.size(); ++i) {
+      ++rows;
+      if (ref.calendar[i] == got.calendar[i]) ++rows_eq;
+      else if (first_bad < 0) first_bad = int(i);
+    }
+    std::printf("calendar (dated slots, constructed vs BuildSeason return): %zu of %zu rows equal (sizes %zu / %zu)", rows_eq, rows,
+                ref.calendar.size(), got.calendar.size());
+    if (first_bad >= 0) {
+      std::printf("; first different row %d:", first_bad);
+      for (size_t k = 0; k < 18; ++k) {
+        const auto &a = ref.calendar[size_t(first_bad)][k], &b = got.calendar[size_t(first_bad)][k];
+        if (!(a == b)) std::printf(" [%zu] %x/%x/%08x vs %x/%x/%08x", k, a.type, a.param, a.date, b.type, b.param, b.date);
+      }
+    }
+    std::printf("\n");
+    CHECK(rows == ml::kCalendarRows && ref.calendar.size() == got.calendar.size() && rows_eq == rows);
+  }
   // Sensitivity: the build reads the constructed state, not a copy of the dump. Reversing the constructed club ranking must change it.
   {
     ml::World w = platform::construct_world(v, exe, club, seed, base).world;  // no coach: not built

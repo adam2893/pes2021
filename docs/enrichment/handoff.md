@@ -34,6 +34,7 @@ evidence becomes an optional handoff to the primary project (`handoff_primary.md
 | Notes pairs | conflicts were scanner artefacts; 5 unregistered pairs handed to and registered by the primary session |
 | Benchmarks frozen | BR v1 (458 / 94) and B4 v1 (438 / 501) in `bench/`; B4 baseline accepted coverage 42.5 %, precision 100 %, no-string 0.2 % |
 | Stage 1 RTTI map | done (README 16): `rtti_map` 13,745 rows, 1,028 answered (452 auto-strong, 572 candidate, 4 reviewed), 66 ambiguous, rest unresolved; vote family heldout 12/12; strict FP 0; stopped by rule after iteration 2 |
+| Stage 2 vslot | done (README 17): +367 vslot-strong, +1,004 vslot-candidate in xmatch; B4 heldout accepted 39.9 -> 43.6 %, no-string 0 -> 3.7 %, precision 100 %, strict FP 0; stopped by rule after iteration 2; `refresh.sh` runs findings -> rtti_map -> vslot after the matcher |
 | Query integration | `ref.py class / vtable / finding / ucall`, `fn` shows vtable slots; `finding` (10), `ucall` (7), `rtti_reviewed` (4) from `findings/*.tsv` via `findings.py`; published; master branch `enrich-ps4ref-v2` (78fab10) for the primary session to merge |
 
 ## Evidence standards (kept; runtime field relaxed by the scope decision)

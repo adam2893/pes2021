@@ -423,3 +423,28 @@ slot is a name getter (the judge/scenario families that dominate BR) are separab
 Further class coverage comes from stage 2 (new function pairs feed new votes). Integrated: `ref.py class`,
 `vtable`, `finding`, `ucall`, `fn` (vtable slots with class); published; master integration branch
 `enrich-ps4ref-v2` (78fab10: `src/tools/ps4ref.py`, `docs/ps4-reference.md`) awaits the primary session's merge.
+
+## 17. Stage 2: vslot signal (2026-12-14)
+
+`vslot.py`: for each class with a PS4 vtable in `rtti_map`, the destructor position is found with B4's structural
+rule (`b4_bench.align_classes`, shared code) and the other slots are paired (table `xvslot`, every pair with
+evidence and conflict). Pairs merge into `xmatch` as `vslot-strong` (class `auto-strong` or `reviewed`) or
+`vslot-candidate`, only where the Windows function has no answer and the PS4 function is free. A class whose
+alignment contradicts an accepted match (seen: `ntl::NtlHelper`, slot order differs, like the DispatcherImpl
+overloads) merges nothing (`class-layout`). Inherited functions shared by several vtables are paired only when all
+aligned classes agree in both directions (`consolidate`). `refresh.sh` runs findings, rtti_map and vslot after the
+matcher.
+
+| Measure (B4 v1; evaluation runs use `rtti_map --exclude-truth` and `vslot --families slot-votes,reviewed`) | Before | After |
+|---|---|---|
+| B4 tune: accepted coverage / precision | 111/250 (44.4 %) / 100 % | 132/250 (52.8 %) / 100 % |
+| B4 tune: coverage without string anchors | 1/250 (0.4 %) | 22/250 (8.8 %) |
+| B4 heldout: accepted coverage / precision | 75/188 (39.9 %) / 100 % | 82/188 (43.6 %) / 100 % |
+| B4 heldout: coverage without string anchors | 0/188 | 7/188 (3.7 %) |
+| B4 strict negatives answered | 0 | 0 |
+| B1 / B3 pairs answered by vslot | - | 1/62 / 1/48, both correct (mostly non-virtual code) |
+| Shared-function pairs (not in B4): agreement with existing accepted matches (proxy) | - | 39 agree, 1 conflict |
+| Production (all families): xmatch accepted | 6,499 | 6,866 (+367 vslot-strong); + 1,004 vslot-candidate |
+
+Iteration 2 (shared functions) adds nothing measurable on B4 (excluded there by construction): step 2 stops under
+its rule; the shared pairs stay, 77 strong and 343 candidate, with the proxy figure above.

@@ -51,6 +51,54 @@ def align(win, ps4, d):
     return out
 
 
+def align_classes(r, wr, ps4_slots, win_slots, name, classes):
+    """Destructor position for each (ps4_vtable, win_vtable, label) with ps4 slots == win slots + 1.
+    Rule 1: PS4 slot k+1 calls slot k or its thunk target. Windows deallocators are learned from the rule-1 classes
+    of this call (callees of the Windows slot at d in >= 10 % of them, minimum 5). Rule 2 (trivial destructor): PS4
+    slot k is a nullsub, k+1 a thunk, and the Windows slot k calls a learned deallocator. Every alignment must pass
+    the Windows check (slot d calls a deallocator). Returns ({(pv, wv): (d, ps4 slots, win slots)}, deallocators,
+    skip counts). r / wr: PS4 / Windows reference connections."""
+    win_calls = collections.defaultdict(set)
+    info, skip = [], collections.Counter()
+    for pv, wv, _ in classes:
+        ps, ws = ps4_slots.get(pv, []), win_slots.get(wv, [])
+        if not ps or len(ps) != len(ws) + 1:
+            skip["slot-count"] += 1
+            continue
+        cand = set(ps)
+        thunk = {}
+        for f in cand:
+            row = r.execute("select code from dec where ea=?", (f,)).fetchone()
+            t = row and row[0] and zlib.decompress(row[0]).decode()
+            m = t and "attributes: thunk" in t and THUNK.search(t)
+            if m:
+                thunk[f] = int(m.group(1), 16)
+        tgt = cand | set(thunk.values())
+        calls = {(s, d) for s, d in r.execute(
+            f"select src, dst from call where src in ({','.join(map(str, cand))})") if d in tgt}
+        for wf in ws:
+            if wf and wf not in win_calls:
+                win_calls[wf] = {d for (d,) in wr.execute("select dst from call where src=?", (wf,))}
+        info.append((pv, wv, ps, ws, thunk, dtor_index(ps, calls, thunk)))
+    learn = collections.Counter(x for _, _, _, ws, _, d in info if d is not None for x in win_calls[ws[d]])
+    n1 = sum(1 for *_, d in info if d is not None)
+    win_dealloc = {x for x, k in learn.items() if k >= max(5, n1 // 10)}
+    out = {}
+    for pv, wv, ps, ws, thunk, d in info:
+        if d is None:
+            ks = [k for k in range(len(ws)) if (name.get(ps[k]) or "").startswith("nullsub")
+                  and ps[k + 1] in thunk and win_calls[ws[k]] & win_dealloc]
+            d = ks[0] if len(ks) == 1 else None
+        if d is None:
+            skip["no-unique-dtor"] += 1
+            continue
+        if not win_calls[ws[d]] & win_dealloc:
+            skip["win-dtor-check"] += 1
+            continue
+        out[(pv, wv)] = (d, ps, ws)
+    return out, win_dealloc, skip
+
+
 def band(size):
     return "small" if size < 64 else "medium" if size < 512 else "large"
 
@@ -76,49 +124,18 @@ def build(rtti_dir, ref, work, win_ref, exe, tsv, out):
             c = line.rstrip("\n").split("\t")
             stratum[int(c[0], 16)] = c[3]
     name = dict(r.execute("select ea, name from func"))
-    win_calls = collections.defaultdict(set)
-    info, skip = [], collections.Counter()
+    classes = []
     for line in open(os.path.join(rtti_dir, "bench_rtti_pos.tsv")):
         if line[0] == "#":
             continue
         c = line.rstrip("\n").split("\t")
-        pv, wv, cls = int(c[0], 16), int(c[2], 16), c[3]
-        ps, ws = ps4_slots[pv], win_slots.get(wv, [])
-        if len(ps) != len(ws) + 1:
-            skip["slot-count"] += 1
-            continue
-        cand = set(ps)
-        thunk = {}
-        for f in cand:
-            row = r.execute("select code from dec where ea=?", (f,)).fetchone()
-            t = row and row[0] and zlib.decompress(row[0]).decode()
-            m = t and "attributes: thunk" in t and THUNK.search(t)
-            if m:
-                thunk[f] = int(m.group(1), 16)
-        tgt = cand | set(thunk.values())
-        calls = {(s, d) for s, d in r.execute(
-            f"select src, dst from call where src in ({','.join(map(str, cand))})") if d in tgt}
-        for wf in ws:
-            if wf and wf not in win_calls:
-                win_calls[wf] = {d for (d,) in wr.execute("select dst from call where src=?", (wf,))}
-        info.append((pv, cls, ps, ws, thunk, dtor_index(ps, calls, thunk)))
-    # Windows deallocators, learned from the classes whose PS4 destructor pair rule 1 found: callees of the
-    # Windows slot at d in at least 10 % of them (minimum 5 classes). Used to cross-check every alignment.
-    learn = collections.Counter(x for _, _, _, ws, _, d in info if d is not None for x in win_calls[ws[d]])
-    n1 = sum(1 for *_, d in info if d is not None)
-    win_dealloc = {x for x, k in learn.items() if k >= max(5, n1 // 10)}
+        classes.append((int(c[0], 16), int(c[2], 16), c[3]))
+    result, win_dealloc, skip = align_classes(r, wr, ps4_slots, win_slots, name, classes)
     pairs = []
-    for pv, cls, ps, ws, thunk, d in info:
-        if d is None:  # rule 2: trivial destructor, D1 empty, D0 a thunk (to the deallocator)
-            ks = [k for k in range(len(ws)) if (name.get(ps[k]) or "").startswith("nullsub")
-                  and ps[k + 1] in thunk and win_calls[ws[k]] & win_dealloc]
-            d = ks[0] if len(ks) == 1 else None
-        if d is None:
-            skip["no-unique-dtor"] += 1
+    for pv, wv, cls in classes:
+        if (pv, wv) not in result:
             continue
-        if not win_calls[ws[d]] & win_dealloc:
-            skip["win-dtor-check"] += 1
-            continue
+        d, ps, ws = result[(pv, wv)]
         split = "tune" if int(hashlib.sha1(cls.encode()).hexdigest(), 16) % 2 == 0 else "heldout"
         for wf, pf, i in align(ws, ps, d):
             if not wf or win_use[wf] > 1 or ps4_use[pf] > 1:

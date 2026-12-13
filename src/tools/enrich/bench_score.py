@@ -6,7 +6,8 @@ usage: python3 -I src/tools/enrich/bench_score.py b4 <bench/b4_v1> <ps4_ref.sqli
 
 Rules (fixed with the benchmarks, 2026-12-13):
 - The sha256 files of the benchmark are checked first; a changed truth file stops the run.
-- B4: accepted classes = project-pair, reviewed-anchor, string-anchor, auto-strong; `candidate` scored apart.
+- B4: accepted classes = project-pair, reviewed-anchor, string-anchor, auto-strong, vslot-strong; `candidate` and
+  `vslot-candidate` scored apart.
   coverage = truth pairs with an answer / truth pairs; precision = correct answers / answers; top-5 = truth PS4
   function among xcand ranks 1-5. Negatives: an answer on a `strict` negative is a false positive; on an `analogue`
   negative it is counted as analogue. Strata: class stratum x region x split; `no-string` repeats the accepted
@@ -18,7 +19,7 @@ Rules (fixed with the benchmarks, 2026-12-13):
 """
 import collections, hashlib, os, sqlite3, sys
 
-ACCEPTED = ("project-pair", "reviewed-anchor", "string-anchor", "auto-strong")
+ACCEPTED = ("project-pair", "reviewed-anchor", "string-anchor", "auto-strong", "vslot-strong")
 ANALOGUE = ("Dx11", "DX11", "D3D", "Direct3D", "Dxgi", "DXGI")
 
 

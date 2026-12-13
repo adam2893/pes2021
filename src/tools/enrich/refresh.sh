@@ -25,4 +25,11 @@ if [ "${1:-}" = --force ] || [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$h" ];
 else
   echo "refresh: anchor inputs unchanged ($h), matcher not re-run"
 fi
+# Curated findings, RTTI class map and vslot pairs: every run (seconds; vslot rows must follow the matcher, which
+# rewrites xmatch).
+EXE="/Users/Adam/Documents/pes2021/eFootball-PES-2021/eFootball PES 2021/PES2021.exe"
+RTTI=/Users/Adam/Documents/pes2021/private-reference/rtti/vtables.tsv
+python3 -I "$WT/src/tools/enrich/findings.py" "$REF" "$E/findings"
+python3 -I "$WT/src/tools/enrich/rtti_map.py" "$REF" "$WIN" "$EXE" "$RTTI"
+python3 -I "$WT/src/tools/enrich/vslot.py" "$REF" "$WIN" "$EXE" "$RTTI" | head -1
 python3 "$WT/src/tools/enrich/publish.py" "$REF" "$E/ps4_ref.sqlite"

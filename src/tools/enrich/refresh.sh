@@ -14,7 +14,7 @@ PY=~/Applications/enrich-venv/bin/python
 STAMP=$E/refresh.stamp
 "$PY" "$WT/src/tools/enrich/build_index.py" "$REF" --only-new
 python3 "$WT/src/tools/enrich/mapscan.py" "$REF" --write
-h=$( { cat /Users/Adam/Documents/pes2021/db/seeds/ps4/*.tsv; sqlite3 -readonly "$REF" "select * from known_notes order by 1,2";
+h=$( { cat /Users/Adam/Documents/pes2021/db/seeds/ps4/*.tsv; sqlite3 -readonly "$REF" "select * from known_notes order by 1,2"; sqlite3 -readonly "$REF" "select win_ea, ps4_ea, verdict from anchor_reviewed order by 1,2,3" 2>/dev/null;
        sqlite3 -readonly /Users/Adam/Documents/pes2021/db/functions.sqlite "select pc_addr, name from functions where name is not null order by 1"; } | shasum -a 256 | cut -c1-16)
 if [ "${1:-}" = --force ] || [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$h" ]; then
   "$PY" "$WT/src/tools/enrich/match.py" "$REF" "$WIN" --write --rounds 10 | tail -3

@@ -901,8 +901,8 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 128 on; updated 2026-12-14, session 127, user decision).** IA2 findings (PostDeal_B close scope -> pre-check 2 /
-0x12 + run_validated_command -> window field +0x1674D94) -> settings audit (fresh session) -> T7 local items; I3b blocked on probe 103 V6
+**Current order (session 128 on; updated 2026-12-14, session 127, user decision).** IA2 findings (PostDeal_B close scope DONE in session 128 ->
+pre-check 2 / 0x12 + run_validated_command -> window field +0x1674D94) -> settings audit (fresh session) -> T7 local items; I3b blocked on probe 103 V6
 (section 1 "NEXT (session 128)").
 Earlier: **(session 127 on).** UP1 -> IA2b (both done in session 127) -> settings audit -> T7 local items.
 Match engine: its first step is guide 18.13 step 7 (review the enrichment findings, decide the static source and whether to reactivate
@@ -1145,6 +1145,10 @@ continued by the order above.
 
 ## 3. Outstanding limitations of recent work (keep explicit)
 
+- **Session 128 limits.** PostDeal_B scope: static, probable (no capture); where the game closes competing negotiations for a player who
+  joined the user club (other slots, CPU agent lists) is unread, the port leaves them to expiry; command 3 with a slot contract not at
+  3 / 4 after the answers is Unsupported (the game's partial outcome, answers committed and PostDeal_B skipped, is not ported).
+  Pre-check 2 / 0x12: reads started only (notes "Session 128 reads").
 - **Session 127 limits.** UP1: static, probable, no capture; covers new offers and command 3 only (2, 0x12 and the rest Unsupported); the
   UI's contract argument for command 3 is a guess (the slot's contracts); a loan offer for a player without a contract fails closed;
   codes 19 / 21 need EditData +0x1795DBC (meaning unread); the Become a Legend term of the squad count is omitted. IA2b: almost all
@@ -1274,7 +1278,7 @@ continued by the order above.
   merged; open: IA2 scripted user policy, IA3 path I generator / completion, IA4 agents on, IA5 save / resume leg. Session 123: FC1
   (fresh career, constructed World) and its save / resume leg merged; I2b's generator available as `PES_AUDIT_OFFERS=1`. Sessions 126-127:
   IA2 done (IA2a + IA2b, all eight scenarios; accept-offer paths stop at the I3b boundary, so IA2 closes for them only with I3b).
-- **Calendar correction (session 123, branch `calendar-refill`):** the dated day table and its refill must be promoted (after
+- **Calendar correction: DONE (promoted as C27f in session 124).** Original text: (session 123, branch `calendar-refill`): the dated day table and its refill must be promoted (after
   attribution and the user's approval) before any multi-season result counts: without it a constructed career loses every January-June
   event after its first year and dump careers reuse the dump year's rows.
 - Gate E management lifecycle (club change, national job, dual jobs, resignation) end to end against captures; S1d N0-N5 and S1e L0-L5
@@ -1287,7 +1291,7 @@ continued by the order above.
   refusal / acceptance up to the reply ported in session 119; I2 generation ported in sessions 121-123 (I2b opt-in); I3 completion and
   the incoming contracts' release, I4 counters open); purchases with counters
   and later rounds (U2a-U2e) and loans with the buy-out (path L, session 118) are ported (static, probe 101 / 102 outcome agreement).
-  Until I3 / I4, an accepted incoming offer and the seller-is-user answers fail closed. Before A7 closure also CloseSlot / "End negotiations" and the renewal prune correction.
+  Until I3 / I4, an accepted incoming offer and the seller-is-user answers fail closed. Sessions 127-128: the UI pre-check (UP1) is ported for new offers and command 3; commands 2 / 0x12 and run_validated_command are next. Before A7 closure also CloseSlot / "End negotiations" and the renewal prune correction.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.

@@ -11,17 +11,20 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27f; preserve c27f and c27foff). Then resume at section 1 "NEXT (session 129)" of the handoff. Session 128 finished the pre-checks for commands 2 / 0x12 and run_validated_command (merged 28f8330), read the window field EditData +0x1674D94 (deferred: porting it changes the baseline) and located where the game closes competing negotiations (the user agent; recorded as an obligation).
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27f; preserve c27f and c27foff). Then resume at section 1 "NEXT (session 129)" of the handoff and follow the user decisions of 2026-12-15 in section 6.
 
-Order for this session:
-1. Career settings coverage audit (guide 18.12): for every career / ML setting, its storage, default, values, save / load, readers / writers, simulation effect, port status and verification need. Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13); use the enriched PS4 reference early and report cross-platform coverage.
-2. Then the remaining T7 local items (T7 stays off and unpromoted): split done / static / local verification / runtime / blockers.
-3. Bring to me, do not implement: the +0x1674D94 port (baseline change) and the user agent's competing-negotiation close (section 3 "Session 128 later limits").
-I3b stays deferred until probe 103 V6 runtime evidence is available; do not retry the VM repeatedly.
+Order for this session (each bounded item at most one session; record open remainders as obligations):
+1. IA2 deadline cause: deterministic reproduction and trace of UserOffer_RoundDeadline and the fixture lookup (August-start / next-season fixture hypothesis); no fallback deadline.
+2. User agent inbox: full reading (structure, producers, contents, eligibility, triggers, release, save / load, relation to tracker and agent lists); then the competing-negotiation close if established and reachable in the port; never the old broad same-player close.
+3. User wake date EditData +0x1674D94 on a separate branch, only with all four writers established (else the reader stays off, explicitly); standard and idle audits, every difference explained, baseline change presented for approval, not promoted.
+4. Slot lookup consolidation where the call offsets show equivalence (a difference is a gated behaviour fix); remove merged worktrees after checking for unique work.
+5. Then the career settings coverage audit in a fresh session, then the remaining T7 local items. I3b stays deferred until probe 103 V6; do not retry the VM repeatedly.
 
-Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
+Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): use the enriched PS4 reference early and report cross-platform coverage.
 
-Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration (never edit a worktree while its gate runs). Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
+Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations. Report default and PES_IA2_RETRY=1 results separately.
+
+Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration (never edit a worktree while its gate runs). Keep the verification log, seeds, handoff, runtime register and public dashboard current. Give me short progress summaries and keep working. Stop only for blockers, VM interaction, significant regressions, baseline approvals or material architectural decisions.
 ```
 
 ## Handoff completeness (before saying "handoff updated")
@@ -44,13 +47,29 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 129), in this order (user order of session 127/128; all session-128 items done or deferred with reasons):**
-  1. **Career settings coverage audit** (guide 18.12) in a fresh session: storage, default, values, save / load, readers / writers,
-     simulation effect, port status, verification need, for every career / ML setting.
-  2. **T7 local items** (T7 stays off and unpromoted): split done / static / local verification / runtime / blockers.
-  3. Decisions waiting for the user (section 3 "Session 128 later"): (a) the user wake date EditData +0x1674D94 (port its writers and
-     the window-status reader: changes the idle audit LOG, i.e. a baseline change); (b) the user agent's close of competing
-     negotiations (read its inbox first). I3b stays blocked on probe 103 V6 (VM: do not retry repeatedly).
+- **NEXT (session 129), in this order (user decision 2026-12-15, section 6; each bounded item time-boxed to one session, open
+  remainders recorded as obligations; the settings audit then starts on schedule in a fresh session):**
+  1. **IA2 deadline cause** (independent of the wake date): deterministic reproduction of "offer round deadline: no transfer-window
+     status-2 day within 366 days" (IA2 mixed, after the boundary); trace UserOffer_RoundDeadline 0x140F02110 and the fixture lookup
+     (FUN_14151CC70) against the hypothesis "August start turns event status 2 into 1 and no next-season user fixture exists yet".
+     No fallback deadline.
+  2. **User agent inbox** (before any cleanup): structure and capacity, initialisation and ownership, producers (UserAgent_InboxInsert
+     0x140F40F50 via UserAgentComponentBase_HandleMessage 0x140F3F570), negotiation and contract kinds, eligible buyers and statuses, the
+     triggers 0x10C0016 / 19 (UserAgent_OnDealExecuted 0x140F3F6E0) and 0x10C0015 / 18 (UserAgent_OnUserMove 0x140F3FBB0), release of
+     entries and contracts, save / load, relation to the tracker and agent lists; ps4ref early. Then port the close if the semantics are
+     established; if the inbox has no producer in the port, document it and leave the close unported (no dead code). Never reintroduce
+     the old broad same-player close.
+  3. **User wake date +0x1674D94** (approved to implement on a separate branch; NOT approved to promote): implement only when all four
+     writers are established (0x140FA80B0's caller via vtable 0x1427FBB38 and its payload first; UserClubTracker_SweepWakeDate 0x140F05840;
+     ScoutComponent_StampListDate; ScoutComponent_Step's no-result branch), with initialisation, persistence (rename / extend
+     `World::scout_list_date`) and the window-status reader; otherwise the reader stays off with an explicit unsupported marker. Also
+     correct the over-restrictive "event 2 / 9 ... needs +0x1674D94" issue for dates other than today. Run the standard and idle audits,
+     explain every difference, present the baseline change for approval; preserve c27f / c27foff.
+  4. **Maintenance:** merge the older `slot_team_contract` copies (user_answer.cpp, player_event_pick.cpp: identity round) into
+     `slot_round_contract` only after reading each call site's round offset; where they differ it is a behaviour fix (gate + regression
+     test), not a refactor. Remove merged worktrees (`ia2`, `i4`, `i4b`, `cal`, `i3`, agent-* etc.) after checking each for unique commits
+     and needed evidence. Keep default and PES_IA2_RETRY=1 results reported apart.
+  5. **Career settings coverage audit** (guide 18.12) in a fresh session, then **T7 local items**. I3b stays blocked on probe 103 V6.
 
 - **Session 128 later (2026-12-14; Tracks B, C, verification).** (1) **UP2** (branch `precheck-212` 8ba4c53, 0f72aed, 8682c44; merged
   28f8330): the UI argument of commands 2 / 3 is the whole tracker slot (UI object +0xA8, sub_140CC4730); UserClub_TrackerHoldsPlayer's
@@ -925,10 +944,10 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 129 on; updated 2026-12-14, session 128).** Settings coverage audit (fresh session) -> T7 local items; user
-decisions pending on the wake date +0x1674D94 and the user agent's competing-negotiation close; I3b blocked on probe 103 V6 (section 1
-"NEXT (session 129)"). Session 128 finished: PostDeal_B scope, pre-check 2 / 0x12, run_validated_command, window field read (deferred),
-competing negotiations located (obligation).
+**Current order (session 129 on; updated 2026-12-15, user decision).** IA2 deadline cause -> user agent inbox (then its close) ->
+user wake date on a branch (no promotion without approval) -> slot lookup consolidation and worktree cleanup -> settings coverage audit
+(fresh session) -> T7 local items; I3b blocked on probe 103 V6 (section 1 "NEXT (session 129)"). Session 128 finished: PostDeal_B scope,
+pre-check 2 / 0x12, run_validated_command, window field read, competing negotiations located.
 Earlier: **(session 128 on).** IA2 findings -> pre-check 2 / 0x12 + run_validated_command -> window field +0x1674D94 -> settings audit.
 Earlier: **(session 127 on).** UP1 -> IA2b (both done in session 127) -> settings audit -> T7 local items.
 Match engine: its first step is guide 18.13 step 7 (review the enrichment findings, decide the static source and whether to reactivate
@@ -1175,7 +1194,7 @@ continued by the order above.
   in commands 2 / 3 (the port has no producer); command 2 needs known tracker entries for the fee cap (dump-loaded Worlds: Unsupported);
   the three older `slot_team_contract` copies (identity round, user_answer.cpp / player_event_pick.cpp) are not replaced by
   `slot_round_contract` yet (their call offsets unread). +0x1674D94: writers located by displacement / immediate scans (helpers receiving
-  the block pointer not followed); 0x140FA80B0's caller and payload unread; not ported (decision pending: baseline change). The port's
+  the block pointer not followed); 0x140FA80B0's caller and payload unread; not ported (2026-12-15: approved to implement on a branch once all writers are established; promotion needs approval). The port's
   window-status issue "event 9 ... needs +0x1674D94" is over-cautious for dates other than today (x336 re-offer Unsupported in IA2 mixed);
   correcting it changes the idle LOG. Competing negotiations: the user agent's inbox semantics unread, no port. The +0x1674D94 /
   deadline cause of the IA2 "no status-2 day within 366 days" failures is open (likely no next-season user fixture with the August-start
@@ -1371,6 +1390,15 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- Session 128 end (2026-12-15, user; memory `decisions-2026-12-15-s128.md`): session 128 results accepted. (1) Wake date: implement on a
+  separate branch when initialisation, writers, reader, persistence and effects are established; implementation is not promotion;
+  preserve c27f / c27foff, run standard and idle audits, explain every difference, ask before promoting; runtime-dependent unknowns
+  deferred, never guessed (agreed caveat: no reader with an incomplete writer set). (2) Inbox: investigate fully before the cleanup;
+  implement once established; no broad same-player close. (3) Deadline failures: deterministic reproduction and trace; no fallback
+  deadline. (4) Consolidate the slot lookups only where equivalent (agreed: offsets read first; a difference is a gated fix); remove
+  merged worktrees after checking for unique work. (5) Bounded items must not postpone the settings audit (agreed: one session each,
+  remainders as obligations). No approval needed for supported implementation and investigation; ask before promoting a baseline or a
+  material architectural decision.
 - Session 128 (2026-12-14, user prompt): order pre-check 2 (UI list and TrackerHoldsPlayer first; no exception to make acceptance work)
   -> 0x12 -> run_validated_command -> competing negotiations (record the obligation if evidence is short) -> +0x1674D94 (defer with
   capture requirements, never a guessed date) -> IA2 reruns (default and retry apart); then the settings audit in a fresh session.

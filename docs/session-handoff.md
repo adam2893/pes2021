@@ -43,7 +43,7 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 ## 1. Current state
 
 - **NEXT (session 127), in this order (user decisions 2026-12-14, section 6):**
-  1. **UP1, the UI offer pre-check** (0x140EE44E0, condensed `private-reference/t7/a7/precheck_s107.txt`, notes.md line 868: codes 2
+  1. **UP1, the UI offer pre-check** (0x140EE44E0; start from `private-reference/t7/up1/notes.md` (structure, cases 0x14 / 1 / 3 read, next steps; full decompile there); older notes.md line 868: codes 2
      seller squad below 12, 3 squad above 40, 4 / 5 budgets, 7, 9, 10, 13 / 22, 14, 19, 23 ...): read in full (Windows + ps4ref), criteria,
      port as a UI eligibility function in src/game/ml (the dispatcher does not call it: never refuse inside the commands), decidable codes
      only, others fail closed. Also read what execution does with a full squad (IA2a found a purchase executed into a 40-player squad

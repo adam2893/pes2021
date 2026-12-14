@@ -141,14 +141,13 @@ needed.
 | Update frequencies (simulation vs animation vs render) | transferred | primary project (runtime question) |
 | Further decompilation passes | stopped (README 12, 1b) | none |
 
-## Dashboard section (session 7, pending user decision)
+## Dashboard section (session 7)
 
-- Public section "PS4 Eboot Analysis": presentation commit 6665c41 prepared in a local clone of
-  `adam2893/pes2021-dashboard` (`.scratch/dash-public`, not pushed: the push was blocked by the permission
-  classifier as possible sensitive-information publication; awaiting the user's decision).
+- Public section "PS4 Eboot Analysis": published 2026-12-14 with user approval, public master 6665c41 (local clone
+  `.scratch/dash-public`); the first push attempt was blocked by the permission
+  classifier, the user then approved publication.
 - Master integration branch `enrich-dashboard-v1` (1379d1f, parent 9c29238): `docs/ps4-eboot.json`, workflow copies it
-  to the public repo, `docs/ps4-reference.md` note. Pushed to the private origin; merge NOT requested yet, because the
-  merge would publish the same data through the workflow.
+  to the public repo, `docs/ps4-reference.md` note. Merge requested from the primary session (2026-12-14).
 - Data flow, sources and exclusions: README 22.
 
 ## Lessons (session 7)

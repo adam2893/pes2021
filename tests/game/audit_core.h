@@ -25,6 +25,9 @@ struct AuditRun {
   // trip (a round trip that changes the state hash fails the run, exit 5).
   bool resume = false;
   bool resume_every = false;  // PES_AUDIT_RESUME=all: a round trip after every step (covers the calendar refill days), not only at checkpoints
+  // IA2 (docs/ia2-scripted-user-criteria-2026-12-14.md): the scripted user scenario (audit_script.h), run as steps of one day each with the
+  // script applied between them; empty = the single run_until call of every other policy. Implies the player-event offers.
+  std::string script;
 };
 
 int audit_main();

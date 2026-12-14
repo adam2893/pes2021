@@ -10,3 +10,5 @@
 2026-12-14	s126i4boff	gate	e6afa62	C27FOFF	149	0	0	SAME	SAME	n/a	unchanged	n/a	I4b branch, options-off configuration
 2026-12-14	s126pm2	post-merge	8bcf8cf	C27F	149	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: I4b, PS4 reference policy, dashboard overhaul
 2026-12-14	s126pm2off	post-merge	8bcf8cf	C27FOFF	149	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: I4b, PS4 reference policy, dashboard overhaul (scouting off)
+2026-12-14	s126ia2a	gate	abb3521	C27F	149	0	0	SAME	SAME	n/a	unchanged	n/a	IA2a scripted user audit (test harness)
+2026-12-14	s126ia2aoff	gate	abb3521	C27FOFF	149	0	0	SAME	SAME	n/a	unchanged	n/a	IA2a scripted user audit (test harness; scouting off)

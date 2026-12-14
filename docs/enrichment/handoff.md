@@ -147,7 +147,7 @@ needed.
   `.scratch/dash-public`); the first push attempt was blocked by the permission
   classifier, the user then approved publication.
 - Master integration branch `enrich-dashboard-v1` (1379d1f, parent 9c29238): `docs/ps4-eboot.json`, workflow copies it
-  to the public repo, `docs/ps4-reference.md` note. Merge requested from the primary session (2026-12-14).
+  to the public repo, `docs/ps4-reference.md` note. Merged into master as 0fafd5b; publish run 49194583035 succeeded (public commit fe78205). Later refreshes: regenerate, commit, new integration branch.
 - Data flow, sources and exclusions: README 22.
 
 ## Lessons (session 7)

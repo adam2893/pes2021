@@ -45,5 +45,5 @@
 0x140f0c560	SdComponent_EndWrite	guess	no	(component): copies the write copy back (UserClubTrackerData_CopyBack) and frees it (decompile)
 0x140ee39f0	UserClubTracker_SlotSubject	probable	no	(out, slot): sub_140EE3CE0's ref when valid, else the first negotiation whose contract gives a valid player (Contract_SubjectPlayer) (decompile)
 0x140ee3840	Contract_SubjectPlayer	probable	no	(out, contract): PlayerContract (vtable +0x50 == 0) payload +0; TeamContract (== 1) payload +4; else SquadRef_Invalid (decompile)
-0x140ee3ce0	UserClubTracker_SlotSubjectFirst	guess	no	first lookup of UserClubTracker_SlotSubject (408 lines, not read)
+0x140ee3ce0	UserClubTracker_SlotContract	probable	no	(out, slot, kind, back): kind != 0: the first negotiation whose round at count - 1 - back (Negotiation_RoundRecordBack) holds a live contract of that kind; kind 0: the same search for a PlayerContract, then again for its player (same negotiation); empty when none (decompile, session 128)
 0x1415718e0	Regulation_Is19Or80	probable	no	(regulation id): 19 or 80 (decompile, 1 line)

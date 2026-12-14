@@ -7634,3 +7634,67 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   CPU agent's list) is not read; the port leaves them to their own expiry.
 - **Cross-platform coverage:** Windows only. The slot-local scope is read directly from the decompile (line 233); a PS4 pass would not
   change it. Not re-queried this session.
+
+## 2026-12-14 session 128 (continued): UP2 pre-check 2 / 0x12, run_validated_command, window field +0x1674D94, competing negotiations (Tracks B, C; static, probable)
+- **UI argument (Windows decompile, asm at the call sites):** the negotiation screen (sub_140CC5260 by mode +0x98: 8 list 0, 10 list 1,
+  7 list 1 and list 2) fills UI object +0xA8 with the **whole tracker slot** whose subject is the screen's player (sub_140CC4730), plus
+  the slot's TeamContract (+0xC0) and PlayerContract (+0xC8). Commands 2 and 3 pass +0xA8 to the pre-check, which derives the two
+  contracts itself (0x140EE3CE0 kind 1 / 0, back 0). This settles command 3's argument (session 127 guessed the contract ids; same
+  contracts for the port's producers, which make one single-round negotiation per contract).
+- **UserClub_TrackerHoldsPlayer (0x140EE9BB0):** the third argument is a round offset, not a list. List 0 when the user squad holds the
+  player, else list 1; per slot, the TeamContract at that offset; true when its ref vector (exchange players) holds the player. **Code 9
+  = the player is already an exchange player in a live TeamContract** (last or previous round). A plain incoming offer does not give 9.
+  The port has no exchange-player producer, so 9 cannot occur in port runs today; it is implemented and tested, not special-cased.
+- **Command 2 (accepting an incoming offer):** 18 (player of the user club and five list-0 slots), 9, then for a loan offer 5 (wage
+  headroom minus MLSetup_PlayerWage, empty contract vector) and 3 (user squad + 1 > 40). A player not of the user club: Unsupported.
+- **Command 0x12 (buy-out):** 4 = transfer budget minus the BuyOut value of the **last** live loaned-in TeamContract of the player (the
+  loop has no break and keeps the earlier value on a match without the option); 5 as above.
+- **Port (Track C, branch `precheck-212`):** `offer_precheck(w, t, cmd, player, slot)`, `tracker_holds_player`, shared
+  `slot_round_contract` (0x140EE3CE0) in ml/user_tracker, `run_validated_command` (Validated / Rejected / Unsupported; only Validated
+  runs the unchanged dispatcher; Rejected and Unsupported change nothing and draw nothing: tested on the save image and generator).
+  The IA2 script uses it for every dispatcher command (uncovered commands are no longer run). The three existing `slot_team_contract`
+  copies (identity round) are unchanged: obligation to replace them with `slot_round_contract` once their callers' offsets are read.
+- **EditData +0x1674D94 (MLOwner block +0x1674D90 + 4, "user wake date"):** accessors from displacement / immediate scans of 0x1674D90 /
+  0x1674D94 over the unprotected code (52 functions decompiled; helpers receiving the block pointer not followed). Writers:
+  UserClubTracker_SweepWakeDate 0x140F05840 (ML_DayDriver, before the tracker daily step; window open today: the earliest round date
+  after today among the three lists' last rounds not at status 4 and of the list's kind, else today + 365), 0x140FA80B0 (posts
+  0x10C001A, then the payload's date when the field is invalid or not after today; caller unread), ScoutComponent_StampListDate (ported
+  as `World::scout_list_date`), ScoutComponent_Step's no-result branch (not ported). Readers: Calendar_TransferWindowStatus (events 2 /
+  9, ML kind: only when the queried date is today and +0x1789480 == 0, status 2 iff today equals the field) and 0x140FA80B0. Persistence:
+  EditData (saved with the career); the port saves `scout_list_date` (save v11). **Effect on negotiation deadlines: none.**
+  UserOffer_RoundDeadline walks future dates, where the field is never read. The IA2 "round deadline not computable" failures therefore
+  have another cause: with the August-start flag every event status 2 becomes 1, so only user-club match days give 2, and after the
+  boundary the port holds no next-season user fixture within 366 days (to confirm). **Correction** of the session-127 statement
+  ("inner cause found: +0x1674D94").
+- **Deferred (no code):** porting the field completely needs the sweep, 0x140FA80B0's trigger and the no-result writer, and makes the
+  window-status reader live on event-2 / 9 days (the CPU club pass would run on the wake date). That changes the idle audit (its LOG
+  holds 688 / 700 "needs +0x1674D94" lines in c27f / c27foff), so it needs a baseline decision. Runtime capture that would settle it:
+  daily dumps of EditData +0x1674D94 and +0x1789480 across one transfer window with (a) a user purchase negotiation whose round date
+  is pending, (b) none, (c) a scout list stamp; and a breakpoint on 0x140FA80B0 for its caller and payload.
+- **Competing negotiations when a player joins the user club:** ComAgentComponentBase_HandleMessage has no case for 0x10C0015 /
+  0x10C0016 (CPU agents close negotiations only through contract unregistration 0x10C0014 and slot closes 0x10C000E). The user agent
+  does: UserAgent_OnDealExecuted 0x140F3F6E0 (0x10C0016 / 19) and UserAgent_OnUserMove 0x140F3FBB0 (0x10C0015 / 18) close every inbox
+  negotiation of the buyer's user slot with another buyer (status 2, a closing round {kind 2, today, today}, a message by negotiation
+  kind) and empty that inbox. What the inbox holds (UserAgent_InboxInsert: deal messages 0x10C0005 / 6 / 1C / 1D with a user-slot
+  buyer) is not settled, and the port has no user-agent inbox. **Obligation recorded, nothing ported, no guessed behaviour.**
+- **Cross-platform coverage:** Windows read for every claim (IDA decompile + asm at call sites). PS4: ps4ref `win` for 0x140CC6E80 /
+  0x140CC5630 gave no pair (low-score candidates only); `const 0x10C0015 / 0x10C0016` found four / one PS4 functions, one of them a
+  listener (sub_1332100, class at vtable 0x48E9DB8: 0x10C0015 type 5 -> re-post 0x10C0013) that is not the tracker or the user agent;
+  no PS4 twin read for the pre-check (none mapped). Windows-only for the rest: the questions were argument and offset semantics settled
+  by assembly.
+- **Defect found by the IA2 boundary scenario (fixed, 0f72aed):** Player_BelongsToUserClub is state nibble 3 (the club's own youth
+  players), so an ordinary user-squad player takes command 2's other branch (LABEL_230: Contract_TeamPaysFeeCap 0x140EE8A50, read: live
+  TeamContract, no loan date, fee >= UserOffer_FeeCap(player, seller) > 0; else 2 when the user squad - 1 < 11). The first port had
+  made that branch Unsupported. Regression test in user_precheck (fee at the cap / one below, squad at 12 / 11, unknown entries).
+- **Verification:** gates s128up2b / s128up2boff on `precheck-212` 8682c44 (unchanged worktree) vs c27f / c27foff: every comparison
+  SAME, ctest 150 / 150, 0 skipped, INPUTS UNCHANGED (b1c268e8f9b310d0); merge 28f8330 has the gated tree. An earlier run s128up2 was stopped and discarded: the worktree was edited during it. user_precheck and
+  the focused user_* / squad / agent_queue / player_event tests (26) pass.
+- **IA2 reruns with run_validated_command** (fresh career; outputs `private-reference/ia2b/s128b_*`). Default mode, all exit 0, no
+  invariant violation: boundary 2 seasons (accept offer validated with code 1, reaches the I3b boundary 2020-07-14 as designed; before
+  UP2 it ran without a pre-check); loans 2 (22 acceptances, 1 buy-out done, 2 buy-outs Unsupported by the dispatcher); purchases 2 (27
+  acceptances: 11 done, 16 refused with code 3); incoming_refuse 2 (no command); mixed 5 (boundary 2020-07-30; after it 266 acceptances:
+  24 done, 241 refused (208 code 3, 33 code 12), 1 Unsupported; 44 accept-offer commands validated). Diagnostic daily-retry mode
+  (PES_IA2_RETRY=1, reported apart): loans 2 exit 0, no violation (24 acceptances, 241 buy-out attempts: 2 done, 239 Unsupported by the
+  dispatcher); mixed 5 exit 0, no violation (226 acceptances: 22 done, 204 code 3). The remaining re-offer Unsupported classes are the
+  known ones (window status: event 9 needs +0x1674D94 on future dates x336 in mixed, which the reading above shows is a port
+  over-restriction for dates other than today; recorded with the field's deferral).

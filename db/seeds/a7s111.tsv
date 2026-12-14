@@ -11,7 +11,7 @@
 0x140ee9560	Contract_OptionIsFixed	probable	no	(contract, kind): option kind present and its payload byte +12 != 0 (decompile; Hex-Rays dropped the kind, PS4 0x12E5730 explicit)
 0x140f0f910	UserClubTracker_ListCount	probable	no	(tracker, list): slots of list (< 3, else 0) in the committed data (decompile)
 0x140b502a0	UserClubTracker_ListSlot	probable	no	(tracker, out, list, index): copy of slot index of list (+0x20 + 24 x list) (decompile)
-0x140ee2a50	UserClubTracker_SlotTeamContract	guess	no	(out, slot, 1): the slot's contract of kind 1 through sub_140EE3CE0 (decompile; arguments dropped by Hex-Rays)
+0x140ee2a50	UserClubTracker_SlotTeamContract	probable	no	(out, slot, kind, back): forwards to 0x140EE3CE0 with the 5th argument 0 (asm; Hex-Rays drops the arguments)
 0x140ab5a10	EditData_ManagerTeam	probable	no	(manager block EditData +0x1787D48, out, index byte): dword at block +140 + 4 x index; index 0 = the user club (callers' meter use)
 0x140f27a90	ComAgent_AnswerStepCounterOrDecide	probable	no	(agent, hit, stage, contract, list): TeamContract: exchange refs -> 2, else 1; PlayerContract: the list slot of the player with a loan TeamContract -> hit ? 0 : 2, else 1; no RNG callee (decompile)
 0x140f80920	PlayerSearch_SaleObjectHoldsPlayer	guess	no	(player): the PlayerSearch sale object exists and holds the player (sub_140F56450) (decompile)

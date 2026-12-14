@@ -1,6 +1,6 @@
 # Session handoff (start a fresh session from this file)
 
-Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9; sessions 109-110, 2026-12-11: U2 plan, status 3 corrected, club and player acceptance chances read, 12 PS4 twins, cross-platform policy made mandatory, CLAUDE.md tracked again, no code change, master 35861e4). session 111, 2026-12-11: U2a reads, criteria and implementation on branch a7-path-u2a (885f9b7; gated, not merged), no code on master (9bf69ac)); session 112, 2026-12-11: U2a merge corrections, gates all SAME, merged without promotion (master 08abc37); session 113, 2026-12-11: U2c read and implemented (first-round counter-offer), gates all SAME, merged without promotion. session 114, 2026-12-11: U2d read and implemented (accepting a counter, the user's later rounds, previous-contract terms), gates all SAME, merged without promotion (master bc66250); session 115, 2026-12-12: gate-runner fix, probe 101 (re-offer, accept, cancel observed; option-presence discrepancy), test on branch s115-probe101, no production change; session 116, 2026-12-12: U2e read and implemented (submit option prune, the counter's bonus option, fixed options), gates all SAME, merged without promotion (master 2120c57); session 117, 2026-12-12: path L reads, probe 102 (loan, buy-out exercise, renewal option capture), criteria on branch a7-path-l, no code; session 118, 2026-12-12: path L implemented (loans with an optional buy-out, acceptance, exercise, expiry; save v23), gates all SAME, merged without promotion (master c4b2ab6); session 119, 2026-12-12: path I reads (generator = player events, list-1 routing, probe 101 incoming offers never answered by the CPU) and stage I1 implemented (posting, lapse, refusal, acceptance up to the posted round), gates all SAME, merged without promotion (master 967dd95); session 120, 2026-12-12: verification coverage matrix, integrated audit step IA1 (World::player_events, save v24, `integrated` policy; gates all SAME), I2 reads (OnMatured, generator flagging), PickClubs found to be an I2 prerequisite; session 121, 2026-12-12: I2a reads (PickClubs, candidates, finish, valuation helpers, roll hit order), PS4 twins, I2a / I2a-0 criteria; the user squad's entry contracts found to be an I2a prerequisite (I2a-0), no code (master 18e9a5a). session 122, 2026-12-12/13: I2a-0 implemented (the tracker's held contracts: setup pass, deal handlers, station apply step, renewal walk, fee cap; save v25), gates all SAME, merged (master 8ad73dc); session 126, 2026-12-14: I4 and I4b merged (incoming counter-offers; list-1 round kind corrected), IA2a scripted user audit merged, PS4 reference made a standing resource, dashboard overhaul merged (master 0657d70); session 127 (with its continuation 128), 2026-12-14: PostDeal_B close scope fixed (cdfeb81); UP1 (the UI offer pre-check, read-only, shared Team_SquadCountWithLoans with the user queue term) and IA2b (loans, incoming_refuse, boundary, mixed) merged (master 6283076); session 125, 2026-12-13: clean gate rerun SAME, I3b read (execution blocked on probe 103 V6), I4 reads 3-4, no code; session 124, 2026-12-13: calendar correction promoted as C27f (user approval), fc1b recorded, I3 implemented and merged (c6feb9e), ps4ref merged; session 123, 2026-12-13: FC1 fresh-career audit merged (65a9d26), I2b merged (shared agent deal queue + FlushDeals, opt-in generator; master 7c52d3d), Negotiation_SameSubject corrected, calendar correction implemented on branch `calendar-refill` (approved for implementation, not for promotion; gates differ, attribution pending). This file holds only the current state and the work queue. History is in `FINDINGS.md`
+Consolidated 2026-12-06 (session 93, after C25); updated 2026-12-07 (session 94: U9 merged, T7 late-July fix, A1-A8 criteria approved, FL27 fixture started; session 96: C26a promoted, days-out proposed; session 97: C26b promoted, T7 rebased; session 98: A7 transaction and status reads, January 10 seeds, guide v5 authoritative; session 99, 2026-12-09: A7 status writers and tracker semantics complete, persistence static part, A7 stage 1 and stage 2a merged, save v16, renewal reads started; session 100, 2026-12-08: renewal creation read, probes 95 / 96 observed the renewal lifecycle, criteria draft blocked pending rewrite, no code change, master 10765ec; session 101, 2026-12-08: probe 97, renewal lifecycle settled, criteria rewritten, A7 stage 2b implemented on branch a7-stage2b-renewals-r2, gates run, C27 conditionally approved pending the roster-cap investigation, master 0f20620; session 102, 2026-12-08: roster-cap cause fixed, C27 promoted, master a2ddbf5; session 102 later, 2026-12-09: A7 item 1 (read scopes) done, item 2 needs VM row 22, master aa041eb; session 103, 2026-12-09: probe 98 = VM row 22 done, negotiations persist across save/load, P98 test, C27a promoted (station ids, save v18), A7 item 3 mechanism identified, item 4 planned, master c2e10c2; session 104-105, 2026-12-09: path E read and implemented, C27b promoted, master 5dc59e2; session 106, 2026-12-10: E6 done on the VM (probes 99, 99b, 99c), finance fields loaded and cleared, C27c promoted, roadmap 18.12 / 18.13 recorded, master 8bc0d0a; session 107, 2026-12-10: path U read and staged (U1 / U2), U1 implemented on branch a7-path-u1 (not merged; 3 ctest failures on the +0x144 bit 30 flag, Option A approved for session 108), master c89a257; session 108, 2026-12-10 / 11: Option A, probe 100 (U1-6) and two fixes, numerical policy (guide 18.14), C27d promoted, master dac86a9; sessions 109-110, 2026-12-11: U2 plan, status 3 corrected, club and player acceptance chances read, 12 PS4 twins, cross-platform policy made mandatory, CLAUDE.md tracked again, no code change, master 35861e4). session 111, 2026-12-11: U2a reads, criteria and implementation on branch a7-path-u2a (885f9b7; gated, not merged), no code on master (9bf69ac)); session 112, 2026-12-11: U2a merge corrections, gates all SAME, merged without promotion (master 08abc37); session 113, 2026-12-11: U2c read and implemented (first-round counter-offer), gates all SAME, merged without promotion. session 114, 2026-12-11: U2d read and implemented (accepting a counter, the user's later rounds, previous-contract terms), gates all SAME, merged without promotion (master bc66250); session 115, 2026-12-12: gate-runner fix, probe 101 (re-offer, accept, cancel observed; option-presence discrepancy), test on branch s115-probe101, no production change; session 116, 2026-12-12: U2e read and implemented (submit option prune, the counter's bonus option, fixed options), gates all SAME, merged without promotion (master 2120c57); session 117, 2026-12-12: path L reads, probe 102 (loan, buy-out exercise, renewal option capture), criteria on branch a7-path-l, no code; session 118, 2026-12-12: path L implemented (loans with an optional buy-out, acceptance, exercise, expiry; save v23), gates all SAME, merged without promotion (master c4b2ab6); session 119, 2026-12-12: path I reads (generator = player events, list-1 routing, probe 101 incoming offers never answered by the CPU) and stage I1 implemented (posting, lapse, refusal, acceptance up to the posted round), gates all SAME, merged without promotion (master 967dd95); session 120, 2026-12-12: verification coverage matrix, integrated audit step IA1 (World::player_events, save v24, `integrated` policy; gates all SAME), I2 reads (OnMatured, generator flagging), PickClubs found to be an I2 prerequisite; session 121, 2026-12-12: I2a reads (PickClubs, candidates, finish, valuation helpers, roll hit order), PS4 twins, I2a / I2a-0 criteria; the user squad's entry contracts found to be an I2a prerequisite (I2a-0), no code (master 18e9a5a). session 122, 2026-12-12/13: I2a-0 implemented (the tracker's held contracts: setup pass, deal handlers, station apply step, renewal walk, fee cap; save v25), gates all SAME, merged (master 8ad73dc); session 126, 2026-12-14: I4 and I4b merged (incoming counter-offers; list-1 round kind corrected), IA2a scripted user audit merged, PS4 reference made a standing resource, dashboard overhaul merged (master 0657d70); session 127 (with its continuation 128), 2026-12-14: PostDeal_B close scope fixed (cdfeb81); session 128 later: UP2 pre-checks 2 / 0x12 and run_validated_command merged (28f8330), +0x1674D94 read and deferred; UP1 (the UI offer pre-check, read-only, shared Team_SquadCountWithLoans with the user queue term) and IA2b (loans, incoming_refuse, boundary, mixed) merged (master 6283076); session 125, 2026-12-13: clean gate rerun SAME, I3b read (execution blocked on probe 103 V6), I4 reads 3-4, no code; session 124, 2026-12-13: calendar correction promoted as C27f (user approval), fc1b recorded, I3 implemented and merged (c6feb9e), ps4ref merged; session 123, 2026-12-13: FC1 fresh-career audit merged (65a9d26), I2b merged (shared agent deal queue + FlushDeals, opt-in generator; master 7c52d3d), Negotiation_SameSubject corrected, calendar correction implemented on branch `calendar-refill` (approved for implementation, not for promotion; gates differ, attribution pending). This file holds only the current state and the work queue. History is in `FINDINGS.md`
 and git: the previous long-form handoff (sessions up to 93, every per-session "NEXT SESSION START" block, B5/B6/B7/B10 histories) is
 `git show 8f033a4:docs/session-handoff.md`; the one before the 2026-12-01 consolidation is `git show f37a691:docs/session-handoff.md`.
 
@@ -11,22 +11,17 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27f; preserve c27f and c27foff). Then resume at section 1 "NEXT (session 128)" of the handoff. The IA2 finding 1 fix (PostDeal_B closes only its own slot, merged cdfeb81) and its verification are accepted.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27f; preserve c27f and c27foff). Then resume at section 1 "NEXT (session 129)" of the handoff. Session 128 finished the pre-checks for commands 2 / 0x12 and run_validated_command (merged 28f8330), read the window field EditData +0x1674D94 (deferred: porting it changes the baseline) and located where the game closes competing negotiations (the user agent; recorded as an obligation).
 
 Order for this session:
-1. Incoming offer pre-check (command 2): establish the exact contract list the UI supplies (UI object +0xA8 in 0x140CC6E80; also settles command 3's argument) and the list, status and player-selection semantics of UserClub_TrackerHoldsPlayer (0x140EE9BB0). Do not assume code 9 applies, and do not add an exception merely to make incoming acceptance work.
-2. Buy-out pre-check (command 0x12; the UI passes an empty contract vector: codes 4 / 5).
-3. run_validated_command (approved, conditions in handoff section 6): raw dispatcher unchanged, the shared pre-check only, validated / rejected / unsupported, unsupported is not executed, a rejected command changes no state and draws no RNG; the IA2 script uses it.
-4. Competing negotiations: investigate whether the game closes them elsewhere when a player actually joins the user club (transfer execution and the post-transfer lifecycle, not purchase acceptance). If the evidence is insufficient, record the obligation without guessed behaviour.
-5. Transfer-window field EditData +0x1674D94 (readers, writers, initialisation, persistence, effect on negotiation deadlines). If static evidence runs out, defer it with precise runtime capture requirements; never a guessed date or fallback deadline.
-6. Rerun the relevant IA2 scenarios; report default-mode and diagnostic daily-retry results (PES_IA2_RETRY=1) separately; a focused regression test for every confirmed defect.
-Then update FINDINGS, seeds, the verification log, the registry and the handoff, and end the session. Start the career settings coverage audit in a fresh session from the handoff, then the remaining T7 work. I3b stays deferred until probe 103 V6 runtime evidence is available; do not retry the VM repeatedly.
-
-Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, use the enriched PS4 reference early, and report cross-platform coverage.
+1. Career settings coverage audit (guide 18.12): for every career / ML setting, its storage, default, values, save / load, readers / writers, simulation effect, port status and verification need. Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13); use the enriched PS4 reference early and report cross-platform coverage.
+2. Then the remaining T7 local items (T7 stays off and unpromoted): split done / static / local verification / runtime / blockers.
+3. Bring to me, do not implement: the +0x1674D94 port (baseline change) and the user agent's competing-negotiation close (section 3 "Session 128 later limits").
+I3b stays deferred until probe 103 V6 runtime evidence is available; do not retry the VM repeatedly.
 
 Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
 
-Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals. No further approval is needed for these tasks.
+Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration (never edit a worktree while its gate runs). Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
 ```
 
 ## Handoff completeness (before saying "handoff updated")
@@ -49,7 +44,30 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 1. Current state
 
-- **NEXT (session 128), in this order (continues the session-127 order; UP1 and IA2b done):**
+- **NEXT (session 129), in this order (user order of session 127/128; all session-128 items done or deferred with reasons):**
+  1. **Career settings coverage audit** (guide 18.12) in a fresh session: storage, default, values, save / load, readers / writers,
+     simulation effect, port status, verification need, for every career / ML setting.
+  2. **T7 local items** (T7 stays off and unpromoted): split done / static / local verification / runtime / blockers.
+  3. Decisions waiting for the user (section 3 "Session 128 later"): (a) the user wake date EditData +0x1674D94 (port its writers and
+     the window-status reader: changes the idle audit LOG, i.e. a baseline change); (b) the user agent's close of competing
+     negotiations (read its inbox first). I3b stays blocked on probe 103 V6 (VM: do not retry repeatedly).
+
+- **Session 128 later (2026-12-14; Tracks B, C, verification).** (1) **UP2** (branch `precheck-212` 8ba4c53, 0f72aed, 8682c44; merged
+  28f8330): the UI argument of commands 2 / 3 is the whole tracker slot (UI object +0xA8, sub_140CC4730); UserClub_TrackerHoldsPlayer's
+  third argument is a round offset (code 9 = exchange player elsewhere; a plain incoming offer never gives 9); commands 2 and 0x12 ported
+  (`offer_precheck(w, t, cmd, player, slot)`, shared `slot_round_contract`), `run_validated_command` (Validated / Rejected / Unsupported;
+  only Validated runs the unchanged dispatcher) used by the IA2 script. Defect found by IA2 boundary and fixed (command 2 for ordinary
+  squad players: Player_BelongsToUserClub is nibble 3). Criteria `docs/up2-precheck-2-12-criteria-2026-12-14.md`; seeds up2s128 (+ 3
+  rows updated, struct EditData +0x1674D94). Gates s128up2b / s128up2boff SAME (section 8). (2) **+0x1674D94 read**: "user wake date"
+  (writers UserClubTracker_SweepWakeDate, 0x140FA80B0, scout stamp, scout no-result; reader window status only for today): no effect
+  on negotiation deadlines; port deferred (baseline change; capture requirements in FINDINGS). The session-127 claim that it caused the
+  IA2 deadline failures is corrected. (3) **Competing negotiations**: CPU agents have no 0x10C0015 / 16 handler; the user agent
+  (0x140F3F6E0 / 0x140F3FBB0) closes its slot inbox's other-buyer negotiations; obligation recorded, nothing ported. (4) IA2 reruns
+  default and retry, all exit 0, no violations (FINDINGS). **Cross-platform coverage:** Windows for every claim; ps4ref `win` gave no pair
+  for the UI functions; `const 0x10C0015 / 16` found one unrelated PS4 listener; Windows-only because the questions were argument and
+  offset semantics settled by assembly.
+
+- **(Superseded by session 129 above) NEXT (session 128), in this order (continues the session-127 order; UP1 and IA2b done):**
   1. **IA2 findings (user order, section 6):** (a) DONE (session 128, merged cdfeb81): PostDeal_B closes only its own slot; port fixed,
      regression tests, IA2 loans default and retry 0 violations (FINDINGS "session 128: PostDeal_B"). (b) Pre-check
      branches for commands 2 and 0x12 (the UI's contract argument first), plus `run_validated_command` (section 6 conditions) used by
@@ -907,9 +925,11 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 128 on; updated 2026-12-14, session 127, user decision).** IA2 findings (PostDeal_B close scope DONE in session 128 ->
-pre-check 2 / 0x12 + run_validated_command -> window field +0x1674D94) -> settings audit (fresh session) -> T7 local items; I3b blocked on probe 103 V6
-(section 1 "NEXT (session 128)").
+**Current order (session 129 on; updated 2026-12-14, session 128).** Settings coverage audit (fresh session) -> T7 local items; user
+decisions pending on the wake date +0x1674D94 and the user agent's competing-negotiation close; I3b blocked on probe 103 V6 (section 1
+"NEXT (session 129)"). Session 128 finished: PostDeal_B scope, pre-check 2 / 0x12, run_validated_command, window field read (deferred),
+competing negotiations located (obligation).
+Earlier: **(session 128 on).** IA2 findings -> pre-check 2 / 0x12 + run_validated_command -> window field +0x1674D94 -> settings audit.
 Earlier: **(session 127 on).** UP1 -> IA2b (both done in session 127) -> settings audit -> T7 local items.
 Match engine: its first step is guide 18.13 step 7 (review the enrichment findings, decide the static source and whether to reactivate
 the parallel research session). Earlier: **(session 126 on; updated 2026-12-13, session 125).** Session 125: clean gate rerun SAME; I3b read, execution blocked on probe 103 V6; next I4 up to the answer, then integrated policies, settings audit, T7 (section 1 "NEXT (session 126)"). Earlier: **(session 124 on; updated 2026-12-13, session 123).** Session 123: FC1 merged, I2b merged (7c52d3d); next: the calendar correction (branch calendar-refill, promotion needs approval), FC1 rerun, I3, probe 103, I4 (section 1). Before that: I2b (generator), integrated audit steps IA2-IA5 as their prerequisites land. Path I stage I1 merged (967dd95); then I2
@@ -1151,6 +1171,15 @@ continued by the order above.
 
 ## 3. Outstanding limitations of recent work (keep explicit)
 
+- **Session 128 later limits.** UP2: static, probable (Windows decompile + asm; no capture, no PS4 pair). Exchange players fail closed
+  in commands 2 / 3 (the port has no producer); command 2 needs known tracker entries for the fee cap (dump-loaded Worlds: Unsupported);
+  the three older `slot_team_contract` copies (identity round, user_answer.cpp / player_event_pick.cpp) are not replaced by
+  `slot_round_contract` yet (their call offsets unread). +0x1674D94: writers located by displacement / immediate scans (helpers receiving
+  the block pointer not followed); 0x140FA80B0's caller and payload unread; not ported (decision pending: baseline change). The port's
+  window-status issue "event 9 ... needs +0x1674D94" is over-cautious for dates other than today (x336 re-offer Unsupported in IA2 mixed);
+  correcting it changes the idle LOG. Competing negotiations: the user agent's inbox semantics unread, no port. The +0x1674D94 /
+  deadline cause of the IA2 "no status-2 day within 366 days" failures is open (likely no next-season user fixture with the August-start
+  flag; unconfirmed).
 - **Session 128 limits.** PostDeal_B scope: static, probable (no capture); where the game closes competing negotiations for a player who
   joined the user club (other slots, CPU agent lists) is unread, the port leaves them to expiry; command 3 with a slot contract not at
   3 / 4 after the answers is Unsupported (the game's partial outcome, answers committed and PostDeal_B skipped, is not ported).
@@ -1297,12 +1326,15 @@ continued by the order above.
   refusal / acceptance up to the reply ported in session 119; I2 generation ported in sessions 121-123 (I2b opt-in); I3 completion and
   the incoming contracts' release, I4 counters open); purchases with counters
   and later rounds (U2a-U2e) and loans with the buy-out (path L, session 118) are ported (static, probe 101 / 102 outcome agreement).
-  Until I3 / I4, an accepted incoming offer and the seller-is-user answers fail closed. Sessions 127-128: the UI pre-check (UP1) is ported for new offers and command 3; commands 2 / 0x12 and run_validated_command are next. Before A7 closure also CloseSlot / "End negotiations" and the renewal prune correction.
+  Until I3 / I4, an accepted incoming offer and the seller-is-user answers fail closed. Sessions 127-128: the UI pre-check is ported for new offers and commands 2, 3 and 0x12, and run_validated_command gates every user command. Open before A7 closure: the user agent's close of other-buyer negotiations when a deal executes or a player moves (0x140F3F6E0 / 0x140F3FBB0, unread inbox; nothing ported) and the user wake date EditData +0x1674D94 (writers / reader read, not ported). Before A7 closure also CloseSlot / "End negotiations" and the renewal prune correction.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.
 
 ## 5. Persistent state and save/load
+
+- Session 128: EditData +0x1674D94 (user wake date) is held only through its scout writer as `World::scout_list_date` (save v11); its
+  other writers are not ported (section 3), so the saved value is incomplete for the window-status reader (not used by the port).
 
 - Save v29 on master (session 124, c6feb9e): v28 = `World::calendar` (365 x 18 dated slots, replaces events / event_first; calendar
   correction), v29 = `UserDeals::agent_posted` (the CPU agent's list 4: negotiation, group ContractRef, user club); state component
@@ -1339,6 +1371,9 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
+- Session 128 (2026-12-14, user prompt): order pre-check 2 (UI list and TrackerHoldsPlayer first; no exception to make acceptance work)
+  -> 0x12 -> run_validated_command -> competing negotiations (record the obligation if evidence is short) -> +0x1674D94 (defer with
+  capture requirements, never a guessed date) -> IA2 reruns (default and retry apart); then the settings audit in a fresh session.
 - Session 127 (2026-12-14, user, end of session; memory `decisions-2026-12-14-s127.md`): order (1) PostDeal_B close scope (the 5 -> 2
   renewal close), (2) pre-checks for commands 2 / 0x12, (3) window field +0x1674D94 (static limit -> defer with exact capture
   requirements, never a guessed deadline); then the settings audit in a fresh session; then T7 local items. `run_validated_command`
@@ -1507,6 +1542,11 @@ continued by the order above.
 
 ## 7. VM, repo, worktrees
 
+- Session 128 later: master 28f8330 (merge of `precheck-212`: 8ba4c53, 0f72aed, 8682c44; made in `.claude/worktrees/ia2`, merged and
+  pushed by hand, verified with ls-remote) plus the FINDINGS / seeds / registry / handoff commit. Worktree `ia2` on `precheck-212`
+  (merged; removable). gate125 used for the post-merge gate. IDA scratch: `private-reference/t7/up1/scripts/{disp,val}_scan.py`
+  (read-only idalib scans), outputs under `private-reference/t7/{up1,window,join}/`; the temporary `ida-bench/db/scan.i64` copy was deleted.
+  VM not contacted.
 - Session 128 (continuing session 127): master cdfeb81 (merge of `postdeal-scope` 7c79b65, made in `.claude/worktrees/ia2`, merged; removable) plus the
   log / handoff commit. gate125 detached at cdfeb81.
 - Session 127: master 6283076 (merge of `up1`: 5f924e0 UP1, 789bfe8 IA2b; pushed by hand, verified with ls-remote) plus the
@@ -1625,7 +1665,13 @@ continued by the order above.
   dir`/`robocopy` work; stage copies in `C:\pes\fl27`, then scp. The two copied Data CPKs and the download CPKs in
   `private-reference/fl27/` are not committed yet (binary: LFS through the nightly backup). `private-reference/` is its own repo, backed up nightly to Gitea.
 
-## 8. Last clean verification (sessions 127-128, master cdfeb81, C27f)
+## 8. Last clean verification (sessions 127-128, master 28f8330, C27f)
+
+- Session 128 later: gates s128up2b / s128up2boff on `precheck-212` 8682c44 (worktree `ia2`, unchanged during the runs) vs c27f / c27foff:
+  METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME; ctest 150 / 150, 0 skipped; INPUTS UNCHANGED (b1c268e8f9b310d0).
+  Merge 28f8330 has the gated tree (tree-identical, checked). Post-merge gate on the final master commit: see the row in
+  `docs/verification-log.tsv` (s128pm2). A first run s128up2 was stopped and discarded (worktree edited during it). Focused: user_precheck,
+  26 user_* / squad / agent_queue / player_event tests pass. IA2 reruns: FINDINGS "session 128 (continued)".
 
 - Session 128 (continuing session 127): gates s128pd / s128pdoff on `postdeal-scope` 7c79b65 and post-merge s128pm / s128pmoff on master cdfeb81 (detached
   gate125) vs c27f / c27foff: every comparison SAME; ctest 150 / 150, 0 skipped; INPUTS UNCHANGED (b1c268e8f9b310d0). check_names 1,787

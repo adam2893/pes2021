@@ -221,9 +221,9 @@
       "status": "mixed",
       "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; completing an accepted sale is the open step.",
       "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because completing an accepted sale is not implemented, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
-      "implemented": "Offer submission with optional terms, independent club and player responses, counteroffers and later rounds, loans with a purchase clause; incoming offers: generation from player events (optional), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers. The eligibility check the game's menus run before an offer or a purchase acceptance (full squad, budgets, five open negotiations, contract length for loans) is reconstructed for new offers and purchase acceptances.",
+      "implemented": "Offer submission with optional terms, independent club and player responses, counteroffers and later rounds, loans with a purchase clause; incoming offers: generation from player events (optional), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers. The eligibility check the game's menus run before an offer or a purchase acceptance (full squad, budgets, five open negotiations, contract length for loans) is reconstructed for new offers, purchase acceptances, accepting an incoming offer and exercising a buy-out clause, and every user command now passes through it before it runs.",
       "verified": "Each step is regression-tested with save and resume; several are matched against recorded game runs. A scripted multi-season audit drives the user's offers, loans, revised offers, purchases, buy-out clauses, refusals and counter-offers through the normal commands, asks the eligibility check first, and counts each outcome.",
-      "remaining": "Completing a sale the user accepted (moving the player, the buyer's records, loans); the 'End negotiations' command; the screens where the user edits terms; the eligibility check for the remaining commands; one transfer-window date term that some revised offers need.",
+      "remaining": "Completing a sale the user accepted (moving the player, the buyer's records, loans); the 'End negotiations' command; the screens where the user edits terms; closing other clubs' pending offers when a player joins the user club (located in the game, not yet reconstructed); a daily date the game uses to wake the computer clubs for the user's negotiations (read, deferred: it changes the baseline).",
       "blocked": "Completing an accepted sale is blocked on a recorded game run that settles the order of the computer's answer (the probe virtual machine was unreachable).",
       "next": "Record the game run for accepted sales, then implement the sale; meanwhile the career settings coverage audit.",
       "verification": [
@@ -641,6 +641,11 @@
       "date": "2026-12-14",
       "title": "Transfer eligibility check",
       "text": "The check the game's menus run before the user may start an offer or accept an agreed purchase is reconstructed: a full squad (counting deals already agreed), budgets, the limit of five open negotiations and contract length for loans. The scripted audit now asks it first and covers loans, refusals and a five-season mixed run; the full-squad problem it found earlier no longer occurs."
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Eligibility check for every user command",
+      "text": "Accepting an incoming offer and exercising a loan's buy-out clause now get the game's own eligibility check, using the same negotiation data the game's screen passes. Every user command first passes this check and is either run, refused with the game's message code, or not run when a case is not yet reconstructed. The scripted audits found and fixed one wrong case and pass without errors."
     }
   ],
   "roadmap": [

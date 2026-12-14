@@ -29,9 +29,11 @@ Track B (reads) and C (port). Static reading only (Windows decompile with assemb
    on vanilla teams) and list 0 holds five slots (UserClubTracker_FreePurchaseSlots == 0); 9 as above. Then, for a player of the user
    club (LABEL_235): when the slot's TeamContract has a valid loan date, 5 when UserFinance_WageHeadroomAfter(0, empty, player) < 0
    (headroom - (state 6 ? record +0x15C : MLSetup_PlayerWage(player, user club))), then 3 when the user club's squad + 1 > 40 or
-   Team_SquadCountWithLoans(user, 0, 1) + 1 > 40. A player not of the user club reaches the user club's squad - 1 < 11 test (2) only
-   without Contract_TeamPaysFeeCap (seed guess) and without exchange players: not ported (fail closed; the UI calls command 2 only for
-   a player in the user squad or of the user club and not on loan).
+   Team_SquadCountWithLoans(user, 0, 1) + 1 > 40. A player not of the user club (every squad player whose state nibble is not 3)
+   takes LABEL_230: unless the slot's TeamContract pays the fee cap (Contract_TeamPaysFeeCap 0x140EE8A50, decompile: live, no loan
+   date, fee >= UserOffer_FeeCap(player, seller) > 0) or holds exchange players, 2 when the user club's squad - 1 < 11 or
+   Team_SquadCountWithLoans(user, 1, 0) - 1 < 11. (Session 128 correction during implementation: the first port treated this branch as
+   unreachable; the IA2 boundary scenario hit it with an ordinary squad player.)
 5. **Command 0x12 branch** (lines 955-967): 4 when UserFinance_BudgetAfterBuyOut(0, player) (0x140EECBD0) < 0: budget (EditData
    +0x16ECBF4) - v, v = the BuyOutOption (option 6) value of the last live loaned-in TeamContract (tracker +0x80, in order) whose
    player is the player; 0 when none (a later contract without the option keeps the earlier value). Then 5 when
@@ -46,7 +48,7 @@ Track B (reads) and C (port). Static reading only (Windows decompile with assemb
 - Shared helpers in ml/user_tracker: `slot_round_contract` (0x140EE3CE0) and the pre-check's `tracker_holds_player` uses it. The
   existing shortcut copies of `slot_team_contract` (identity round, user_answer.cpp, player_event_pick.cpp) are not changed in this
   step (their callers pass other arguments; recorded as an obligation).
-- Fail closed (Unsupported): command 2 for a player not of the user club; 0x12 with a non-empty slot, with unknown tracker entries
+- Fail closed (Unsupported): command 2 with exchange players or an undecidable fee cap (unknown tracker entries); 0x12 with a non-empty slot, with unknown tracker entries
   (`entries_known` false) or no user club; every other command id.
 - `run_validated_command(w, t, cmd, r, rng)` (handoff section 6 conditions): builds the UI argument (offers: the command's player, empty
   slot; 3: list 0 slot `cmd.slot`; 2: list 1 slot `cmd.slot`; player = the slot's subject; 0x12: the player of `contract_a`, empty

@@ -984,6 +984,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   const uint32_t old_month = w.date >> 16 & 0xFF;
   const uint32_t old_date = w.date;
   w.date = found ? next_date : date_from_day_number_impl(today + 1);
+  // ML_DayDriver after its day advance (0x14130677C-0x1413067E6): the August-start flag is cleared once the new date reaches the season's
+  // first day (+0x178946C). Dumps: 1 on the 1 July creation day only, 0 from 1 August 2020 on (432 August-career dumps).
+  if (w.august_start && !is_invalid_date(w.season_start) && !date_before(w.date, w.season_start)) w.august_start = false;
   // The winter window: 2 to 31 January, one day at a time over the days this step passes (probe 51: deals every day from 1 to 31 January, none after; the day-1 step is
   // run_winter_switch). The step that ends in January never skips a day of the window.
   for (int64_t d = day_number(old_date) + 1; d <= day_number(w.date); ++d) {

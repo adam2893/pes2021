@@ -430,7 +430,7 @@ Order (user definitions, `docs/ml-constructor-plan-2026-11-20.md` section 38; S1
 | **S1e** | Management lifecycle (L0-L5, 18.10), after S1d | **Not started** |
 | **S2** | Architecture and quality audit, list below | **Not started** |
 | **UI** | Milestones 9b, 9c, 9a (10.6) | **Partly researched** (9b rendering basics); the stage follows S2, and further UI work is sequential task switching (10.6) |
-| **ME** | Milestones 10-12 with referee milestones 6 and 7; detailed subsystem planning required first and deferred | **Not started**. A static feasibility spike found no blocker: the match engine's parameters are data-driven and the relocated bodies reached are mostly ordinary; protection density of the per-frame update is **unknown** (hypothesis, direct edges only) |
+| **ME** | Milestones 10-12 with referee milestones 6 and 7; detailed subsystem planning required first and deferred; its first step is the enrichment review and source decision of 18.13 step 7 | **Not started**. A static feasibility spike found no blocker: the match engine's parameters are data-driven and the relocated bodies reached are mostly ordinary; protection density of the per-frame update is **unknown** (hypothesis, direct edges only) |
 
 **S2 scope:** open items of the 2026-11-18 audit (its sections 10.2-10.4) and the 2026-12-01 audit; duplicated CMake compilation (shared code in suitably scoped static libraries); CMake structure; machine-specific defaults (absolute paths, `PES_DATA` and `PES_PRIVATE` defaults, the pesrecomp venv path) replaced by portable discovery with overrides; headless build and test without SDL, display or game data (game-data tests clearly skipped, never silently); the optimised verification workflow and byte-identical results preserved; five-season idle-user audit as a tracked run; machine-readable progress reporting; `run_audit()` process state; one owner and one writer per persistent World component; `MlTables` split before ME; one read-only player view and one match-result type before ME; `shortcut:` debt that S1c left, with reasons. Also in S2 (decompiler tooling): the shared query wrapper, type propagation from seeds into both databases, RTTI-derived class candidates reviewed into seeds.
 
@@ -577,8 +577,10 @@ Procedure for every substantive static investigation (a mechanism, a function gr
    when the Windows body is protected or ineligible (allowlist, section 2), Hex-Rays drops arguments or mangles varargs, floating-point
    or SIMD code is hard to read, or the mechanism is large and unread. Windows is the natural first choice when names, seeds, sigs or
    runtime captures already anchor it. Either binary may be the primary static source when this is justified.
-2. **Map early.** At the start of the investigation, map the root functions of the closure to PS4 (shared callees, distinctive
-   constants and tables, strings, call-graph shape, sigs; tools `ida_query.py --platform ps4`, immediate scans). Record each attempt,
+2. **Map early.** At the start of the investigation, query the enriched PS4 reference first (`src/tools/ps4ref.py`: accepted
+   Windows-PS4 pairs, classes, field layouts, constructors, vtables, indirect calls; `docs/ps4-reference.md`), then map the remaining
+   root functions of the closure to PS4 (shared callees, distinctive constants and tables, strings, call-graph shape, sigs; tools
+   `ida_query.py --platform ps4`, immediate scans). Automatic pairs and layouts are candidates, not equivalence. Record each attempt,
    successful or not, with its method. Mapped pairs start as `guess` Windows equivalence until checked (8.1).
 3. **Read the clearer body; check the other.** Read the primary source in full. Use the other binary to settle ambiguity: dropped
    arguments, operation order, float or double precision, constants, tables and branch boundaries. Do not re-read trivial functions
@@ -592,11 +594,18 @@ Procedure for every substantive static investigation (a mechanism, a function gr
 6. **Keep identities apart.** PS4 addresses (platform, image base, RVA) and the three confidences (PS4 identity, Windows equivalence,
    behavioural equivalence) go to `db/seeds/ps4/`; no PS4 address in Windows seeds; Windows names are never applied to the PS4
    database. IDA / Ghidra roles (7.6) and `db/` as the authoritative names database are unchanged.
-7. **Match engine.** When ME reconstruction starts, assess per subsystem whether PS4 should be the preferred static source (8.1).
+7. **Match engine.** When ME reconstruction starts, assess per subsystem whether PS4 should be the preferred static source (8.1). Before
+   any new exploratory ME investigation, review the enrichment findings (`docs/enrichment/README.md`: ME entry-point index, clusters,
+   RTTI and class layouts) to list the regions already understood, the reliable anchors and the open regions; decide then whether to
+   reactivate the enrichment workstream as a parallel targeted research session, and whether evidence other than a Windows reading
+   (captures, behavioural tests against the original game) may admit PS4-derived logic for a subsystem (explicit user decision).
+8. **Feed back.** New identities, PS4 mappings and confidences go to `db/seeds` / `db/seeds/ps4` (the only source of truth);
+   `rebuild_names.sh` ends with the reference's incremental refresh (`src/tools/enrich/refresh.sh --no-export`), so they become
+   searchable without a manual step. The public export `docs/ps4-eboot.json` stays a deliberate step of the enrichment branch.
 
 Reporting: every static research report, session handoff and FINDINGS entry for a substantive investigation carries a short
 cross-platform coverage note (Windows functions or groups read; PS4 mappings attempted, succeeded, failed; PS4 functions read; useful
-findings or differences; reason for Windows-only analysis where it applies). Acceptance criteria for a new substantive mechanism name
+findings or differences, including what the enriched reference settled; reason for Windows-only analysis where it applies). Acceptance criteria for a new substantive mechanism name
 the intended static sources (Windows, PS4, both) and the verification approach. No quotas, no redundant analysis of trivial functions,
 and no reopening of completed investigations only for PS4 corroboration.
 

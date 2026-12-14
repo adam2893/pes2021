@@ -109,7 +109,7 @@ void plan_purchases(const World& w, const MlTables& t, Scenario sc, const Script
     for (uint32_t idx : tm->roster) {
       const Player& pl = w.players[idx];
       if (pl.id30 == 0 || on_loan(pl) || pl.age < kMinSeniorAge) continue;
-      if (offer_precheck(w, cmd, idx, {}).kind != PrecheckResult::Kind::Allowed) continue;  // the UI would refuse to start it
+      if (offer_precheck(w, t, cmd, idx, {}).kind != PrecheckResult::Kind::Allowed) continue;  // the UI would refuse to start it
       const std::optional<int32_t> fee = offer_transfer_fee(w, t, cal, idx, w.manager_club, club, false, false, w.date, issues);
       if (!fee || *fee <= 0 || *fee > w.finance.transfer) continue;
       if (!best || *fee < best_fee || (*fee == best_fee && idx < *best)) { best = idx; best_fee = *fee; }
@@ -332,31 +332,22 @@ void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, cons
         c.contract_b = a.contract_b;
         st.boundary_done = true;
       }
-      // The UI pre-check (UP1) before every command the game's UI checks: a refusal (a message code) means the user cannot start it;
-      // an uncovered branch (Unsupported) blocks offers and purchase acceptances (fail closed). Commands whose pre-check branch is not
-      // ported (2, 0x12) run and are counted as such.
-      std::vector<uint16_t> ids;
-      if (a.kind == Action::Kind::AcceptPurchase)
-        for (uint16_t id : {a.contract_a, a.contract_b})
-          if (id != kNoContract) ids.push_back(id);
-      const uint32_t subject = a.kind == Action::Kind::Offer ? a.player : [&] {
-        const Contract* x = find_contract(w.deals.station, a.contract_a);
-        return !x ? 0xFFFFFFFFu : x->kind == kContractPlayer ? uint32_t(x->subject) : x->player;
-      }();
-      const PrecheckResult pre = offer_precheck(w, c.id, subject, ids);
-      const bool ported = a.kind == Action::Kind::Offer || a.kind == Action::Kind::AcceptPurchase;
+      // The UI's order (run_validated_command, UP2): the pre-check with the UI's arguments, then the unchanged dispatcher. A refusal (a
+      // message code) or an uncovered branch (Unsupported) means the user cannot start it: nothing runs.
       watch.counts.add("cmd." + kind + ".attempted");
-      if (pre.kind == PrecheckResult::Kind::Code) {
+      const ValidatedCommand vc = run_validated_command(w, t, c, &dr, &gen);
+      const PrecheckResult& pre = vc.precheck;
+      if (vc.kind == ValidatedCommand::Kind::Rejected) {
         watch.counts.add("cmd." + kind + ".precheck_refused");
         watch.counts.add("precheck." + kind + ".code" + std::to_string(pre.code));
         continue;
       }
-      if (pre.kind == PrecheckResult::Kind::Unsupported) {
+      if (vc.kind == ValidatedCommand::Kind::Unsupported) {
         watch.counts.add("cmd." + kind + ".precheck_unsupported");
         watch.counts.issues[kind + ".precheck_unsupported: " + pre.reason]++;
-        if (ported) continue;
+        continue;
       }
-      const CommandReport rep = run_user_command(w, t, c, &dr, &gen);
+      const CommandReport& rep = vc.report;
       res = rep.result == CommandResult::Done ? 0 : rep.result == CommandResult::Invalid ? 1 : 2;
       issues = rep.issues;
       watch.counts.add("cmd." + kind + "." + result_name(res));

@@ -1,34 +1,54 @@
-// A7 UP1: the UI's pre-check of a user command (UI_TransferOffer_PreCheck 0x140EE44E0, probable). Criteria and reading:
-// docs/up1-offer-precheck-criteria-2026-12-14.md; notes private-reference/t7/up1/notes.md "Session 127 reads". fidelity: behavioural,
-// static (Windows decompile with assembly checks; no PS4 pair, no capture).
+// A7 UP1 / UP2: the UI's pre-check of a user command (UI_TransferOffer_PreCheck 0x140EE44E0, probable). Criteria and reading:
+// docs/up1-offer-precheck-criteria-2026-12-14.md, docs/up2-precheck-2-12-criteria-2026-12-14.md; notes private-reference/t7/up1/notes.md
+// "Session 127 reads", "Session 128 reads". fidelity: behavioural, static (Windows decompile with assembly checks; no PS4 pair, no
+// capture).
 //
 // The game's UI runs this before it lets the user start a command and shows the message of a code other than 1; the dispatcher
-// (ml/user_commands.h) never calls it, so nothing here refuses a command. A read-only query for the UI layer and the scripted user.
+// (ml/user_commands.h) never calls it, so nothing there refuses a command. run_validated_command is the UI's order: pre-check, then the
+// unchanged dispatcher.
 #pragma once
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/user_commands.h"
+#include "ml/user_tracker.h"
 
 namespace pes::ml {
 
 struct PrecheckResult {
   enum class Kind { Allowed, Code, Unsupported } kind = Kind::Unsupported;
-  int code = 0;        // the game's return: 1 allowed, 0 no player record, else the message code (2, 3, 4, 5, 10, 12, 14, 15, 18)
+  int code = 0;        // the game's return: 1 allowed, 0 no player record, else the message code (2, 3, 4, 5, 9, 10, 12, 14, 15, 18)
   std::string reason;  // Unsupported: the unread or uncovered input
 };
 
-// `command`: the dispatcher command id (the pre-check's first argument). `player`: a player index. `contracts`: the deal's station ids
-// (empty for a new offer 0xB / 0x13 / 0xC / 0xD; the slot's contracts for 3, guess for the UI's argument). Uses w.date as today.
-// Covered: new offers 0xB / 0x13 / 0xC / 0xD and command 3 without exchange players; everything else is Unsupported (fail closed).
-PrecheckResult offer_precheck(const World& w, int command, uint32_t player, const std::vector<uint16_t>& contracts);
+// `command`: the dispatcher command id (the pre-check's first argument). `player`: a player index. `slot`: the UI's fourth argument,
+// a tracker slot (UI object +0xA8, sub_140CC4730): empty for a new offer 0xB / 0x13 / 0xC / 0xD and for 0x12; the list-0 slot for 3,
+// the list-1 slot for 2. Uses w.date as today. Covered: new offers, 3 without exchange players, 2 for a player of the user club, 0x12;
+// everything else is Unsupported (fail closed).
+PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, uint32_t player, const TrackerSlot& slot);
+
+// UserClub_TrackerHoldsPlayer (0x140EE9BB0) with flag 0: in list 0 when the user squad holds the player, else list 1, some slot's
+// TeamContract at round offset `back` (slot_round_contract) lists the player among its exchange players (TeamContract_IncludesPlayer).
+bool tracker_holds_player(const World& w, uint32_t player, size_t back);
 
 // sub_14156ED10: the first day from today (today itself on a day with event 5 or 8, else tomorrow) with calendar event 9, or the day
 // after an event-25 day if that comes first. nullopt: no such day within 366 days (or no calendar).
 std::optional<uint32_t> short_loan_start(const World& w);
 // sub_1415708D0 with kind 1 on (y, m): months 6-9 and 3-5 -> 1 January of y + 1, months 1, 2, 10, 11, 12 -> 1 July of y.
 uint32_t short_loan_end(uint32_t date);
+
+// The UI's order for a user command (user decision 2026-12-14): the pre-check with the UI's arguments, then run_user_command unchanged.
+// Validated: the pre-check allowed it and the command ran (`report`). Rejected: a code other than 1 (0 included); Unsupported: no UI
+// argument (a slot index out of range, no slot subject, an unknown 0x12 contract) or an uncovered branch. Rejected and Unsupported run
+// nothing: no state change, no draw.
+struct ValidatedCommand {
+  enum class Kind { Validated, Rejected, Unsupported } kind = Kind::Unsupported;
+  PrecheckResult precheck;
+  CommandReport report;
+};
+ValidatedCommand run_validated_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r = nullptr,
+                                       pes::competition::Xorshift128* rng = nullptr);
 
 }  // namespace pes::ml

@@ -240,6 +240,10 @@ inline uint32_t contract_player(const Contract& c) { return c.kind == kContractP
 // A slot's subject player (0x140EE39F0): the first negotiation, in order, whose identity contract names a player. shortcut: the game first
 // asks 0x140EE3CE0 (408 lines, not read); every slot a port producer makes holds negotiations about one player, so the answer is the same.
 std::optional<uint32_t> slot_subject(const ContractStation& s, const TrackerSlot& slot);
+// UserClubTracker_SlotContract (0x140EE3CE0 through 0x140EE2A50; session 128, probable): the first negotiation, in slot order, whose round
+// at index count - 1 - back (Negotiation_RoundRecordBack 0x140EE3B40) holds a live contract of `kind`; nullptr when none. (The kind-0 search
+// runs twice, the second time for the first one's player: the same negotiation.)
+const Contract* slot_round_contract(const ContractStation& s, const TrackerSlot& slot, uint8_t kind, size_t back);
 // UserClubTracker_ClearList0Entry (0x140EF9520): the first entry for the player is reset. shortcut: the port matches the record index
 // (the ref's low word); the game compares index and id, which differ only if the record was reused by a regen while the entry stood.
 void clear_offer_entry(UserDeals& d, uint32_t player);

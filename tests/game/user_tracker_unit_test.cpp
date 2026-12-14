@@ -498,6 +498,24 @@ int main() {
     }
   }
 
+  // slot_round_contract (0x140EE3CE0, session 129 consolidation): back 0 is the LAST round's live contract, not the identity (first) round;
+  // kContractAnyKind accepts any kind; a dead last round skips the negotiation.
+  {
+    UserDeals d;
+    const uint16_t tc1 = reg(d, 7, 1, kContractTeam, kDateInvalid, {11});
+    const uint16_t tc2 = reg(d, 7, 1, kContractTeam, kDateInvalid, {12});
+    const uint16_t pc = reg(d, 7, 1, kContractPlayer);
+    TrackerSlot slot{{neg({tc1, tc2})}};
+    const Contract* c = slot_round_contract(d.station, slot, kContractTeam, 0);
+    CHECK(c && c->id == tc2 && c->members == std::vector<uint64_t>{12});
+    CHECK(slot_round_contract(d.station, slot, kContractTeam, 1) && slot_round_contract(d.station, slot, kContractTeam, 1)->id == tc1);
+    TrackerSlot pslot{{neg({pc})}};
+    CHECK(!slot_round_contract(d.station, pslot, kContractTeam, 0));
+    CHECK(slot_round_contract(d.station, pslot, kContractAnyKind, 0) && slot_round_contract(d.station, pslot, kContractAnyKind, 0)->id == pc);
+    CHECK(unregister_contract(d.station, tc2));
+    CHECK(!slot_round_contract(d.station, slot, kContractTeam, 0));  // the last round is dead: no fallback to the first
+  }
+
   std::printf("%s\n", fails ? "FAILED" : "user_tracker ok");
   return fails ? 1 : 0;
 }

@@ -33,15 +33,6 @@ PlanFacts plan_facts_of(PickContext& c, uint32_t team, uint32_t player) {
   return {plan.tier, scout::plan_flags_of(c.w, c.t, plan, player)};
 }
 
-// UserClubTracker_SlotTeamContract(slot, mode) (sub_140EE2A50 -> 0x140EE3CE0, 408 lines, unread). shortcut: mode 1 (list 0) is the first
-// negotiation whose identity is a TeamContract, as ml/user_answer.cpp reads it; mode 4 (list 1) is read the same way, which holds because
-// list 1 only ever receives TeamContracts (add_negotiation). Upgrade when 0x140EE3CE0 is read.
-const Contract* slot_team_contract(const ContractStation& s, const TrackerSlot& slot) {
-  for (const Negotiation& n : slot.negotiations)
-    if (const Contract* tc = negotiation_identity(s, n); tc && tc->kind == kContractTeam) return tc;
-  return nullptr;
-}
-
 // Transfer_OfferFee 0x140EEC060 (ref, buyer, seller, loan, check), as scout/club_pass.cpp Pass::fee reads it (that copy is private to the
 // CPU club pass, which always checks): 0 for an invalid player, buyer or seller, or when `check` and the fee is waived; else
 // trunc(g * (value * league factor)) with g from the seller's plan flags, the ranking bytes and the contract end, x 0.3 for a loan, clamped
@@ -112,9 +103,9 @@ const std::vector<uint32_t>& manager_excluded_clubs(PickContext& c) {
   const ContractStation& st = c.w.deals.station;
   l.excluded_built = true;
   for (const TrackerSlot& s : c.w.deals.lists[0])
-    if (const Contract* tc = slot_team_contract(st, s)) l.excluded.push_back(uint32_t(tc->subject));  // Offer_Seller
+    if (const Contract* tc = slot_round_contract(st, s, kContractTeam, 0)) l.excluded.push_back(uint32_t(tc->subject));  // 0x140F62D32: (1, 0); Offer_Seller
   for (const TrackerSlot& s : c.w.deals.lists[1])
-    if (const Contract* tc = slot_team_contract(st, s)) l.excluded.push_back(tc->buyer);  // Offer_Buyer
+    if (const Contract* tc = slot_round_contract(st, s, kContractAnyKind, 0)) l.excluded.push_back(tc->buyer);  // 0x140F62EAE: (4 = any kind, 0); Offer_Buyer
   for (const auto& rec : c.pending) l.excluded.insert(l.excluded.end(), rec.begin(), rec.end());  // invalid handles included
   return l.excluded;
 }

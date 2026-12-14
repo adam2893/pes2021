@@ -39,13 +39,6 @@ struct Answer {
   const Contract* prev = nullptr;  // the previous round's contract (sub_140EE2A00(neg, any kind, back 1)); nullptr: one round
 };
 
-// The slot's TeamContract (sub_140EE2A50(slot, 1)): the first negotiation whose identity is a TeamContract.
-const Contract* slot_team_contract(const ContractStation& s, const TrackerSlot& slot) {
-  for (const Negotiation& n : slot.negotiations)
-    if (const Contract* c = negotiation_identity(s, n); c && c->kind == kContractTeam) return c;
-  return nullptr;
-}
-
 // ComAgent_AnswerGuard (0x140F2D830) for the user club buying, answer kind k (agent +0xAE8 is 0 outside the club pass's flush: probable).
 // `anchor`: the negotiation's +24 contract handle (sub_140F2C0E0 is its getter), which the last test reads. The exercise sets it to the
 // loan TeamContract (session 118); for the other producers the port uses the round's contract (their +24 is not read).
@@ -54,7 +47,7 @@ bool answer_guard(const World& w, const Contract& c, uint32_t player, int k, con
   if (c.buyer == w.manager_club && (nib == 3 || nib == 6)) return true;
   if (k <= 1 && c.kind == kContractPlayer) {
     for (const TrackerSlot& slot : w.deals.lists[k == 0 ? 1 : 0])  // UserClubTracker_ListCount / ListSlot (list = k == 0)
-      if (const Contract* tc = slot_team_contract(w.deals.station, slot);
+      if (const Contract* tc = slot_round_contract(w.deals.station, slot, kContractTeam, 0);  // 0x140F2DADD: (1, 0)
           tc && std::find(tc->members.begin(), tc->members.end(), uint64_t(player)) != tc->members.end())
         return true;
     return false;
@@ -71,7 +64,7 @@ int step_counter_or_decide(const World& w, const Contract& c, uint32_t player, b
   for (const TrackerSlot& slot : w.deals.lists[size_t(k)]) {
     const std::optional<uint32_t> subj = slot_subject(w.deals.station, slot);
     if (!subj || *subj != player) continue;
-    const Contract* tc = slot_team_contract(w.deals.station, slot);
+    const Contract* tc = slot_round_contract(w.deals.station, slot, kContractTeam, 0);  // 0x140F27C1C: (1, 0)
     if (!tc) continue;
     if (is_invalid_date(tc->loan_date)) return 1;
     return hit ? 0 : 2;

@@ -105,15 +105,27 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
       return result(code);
     }
     case kCmdAcceptOffer: {
-      if (!belongs) return unsupported("accept offer: a player not of the user club (Contract_TeamPaysFeeCap branch, guess) is not covered");
       if (!own) return unsupported("accept offer: no user club");
-      if (w.deals.lists[0].size() == 5) code = 18;  // command 2 with a player of the user club, outside the mask 0xA7820
+      if (belongs && w.deals.lists[0].size() == 5) code = 18;  // command 2 with a player of the user club, outside the mask 0xA7820
       if (tracker_holds_player(w, player, 0) || tracker_holds_player(w, player, 1)) code = 9;
       const Contract* tc = slot_round_contract(st, slot, kContractTeam, 0);
-      if (tc && !is_invalid_date(tc->loan_date)) {  // LABEL_235, v153
-        if (negative(wage_headroom(w), offer_wage(w, t, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
-        if (own->roster.size() + 1 > 40 || squad_count_with_loans(w, *own, false, true) + 1 > 40) code = 3;
+      if (tc && !tc->members.empty()) return unsupported("accept offer: exchange players (sub_140EE7030, not read)");
+      if (belongs) {  // LABEL_235
+        if (tc && !is_invalid_date(tc->loan_date)) {  // v153
+          if (negative(wage_headroom(w), offer_wage(w, t, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
+          if (own->roster.size() + 1 > 40 || squad_count_with_loans(w, *own, false, true) + 1 > 40) code = 3;
+        }
+        return result(code);
       }
+      // Contract_TeamPaysFeeCap (0x140EE8A50): a TeamContract without a loan date whose fee reaches UserOffer_FeeCap(player, seller) > 0.
+      bool pays_cap = false;
+      if (tc && is_invalid_date(tc->loan_date)) {
+        const std::optional<int32_t> cap = offer_fee_cap(w, t, player, uint32_t(tc->subject));
+        if (!cap) return unsupported("accept offer: the fee cap is not decidable (tracker entries unknown)");
+        pays_cap = *cap > 0 && tc->fee >= *cap;
+      }
+      // LABEL_230 / 217: the user club's squad would drop below 12.
+      if (!pays_cap && (own->roster.size() - 1 < 11 || squad_count_with_loans(w, *own, true, false) - 1 < 11)) code = 2;
       return result(code);
     }
     case kCmdExerciseBuyOut: {

@@ -205,9 +205,33 @@ int main() {
     w.deals.lists[0].clear();
     CHECK(!tracker_holds_player(w, mine, 0) && !tracker_holds_player(w, mine, 1));
     CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, incoming).code == 1);
-    // Not a player of the user club: fail closed.
-    w.players[mine].w13c = 0;
-    CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, incoming).kind == K::Unsupported);
+    // Exchange players in the incoming TeamContract: fail closed (sub_140EE7030 not read).
+    Contract inx = in;
+    inx.members = {kTarget};
+    CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, slot_of({register_contract(w.deals.station, inx, 1)})).kind == K::Unsupported);
+  }
+  // UP2 command 2 for an ordinary user-squad player (not state 3, so not "of the user club" for Player_BelongsToUserClub): no 18; the
+  // user club's squad - 1 < 11 gives 2 unless the TeamContract pays the fee cap (Contract_TeamPaysFeeCap); the cap needs known entries.
+  {
+    World w = make_world(today, 12, 12);
+    const uint32_t mine = 3;
+    Contract in;
+    in.kind = kContractTeam; in.subject = kUser; in.player = mine; in.buyer = kSeller; in.fee = 1;
+    const TrackerSlot incoming = slot_of({register_contract(w.deals.station, in, 1)});
+    CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, incoming).kind == K::Unsupported);  // entries unknown: the cap is not decidable
+    w.deals.entries_known = true;
+    const std::optional<int32_t> cap = offer_fee_cap(w, t, mine, kUser);
+    CHECK(cap.has_value() && *cap > 0);  // the record value branch: positive for a rated player
+    w.deals.lists[0].resize(5);
+    CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, incoming).code == 1);  // 12 - 1 = 11: allowed; no 18 for this player
+    w.teams[0].roster.pop_back();  // 11 - 1 < 11
+    CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, incoming).code == (*cap > 0 && 1 >= *cap ? 1 : 2));
+    if (cap && *cap > 0) {
+      for (Contract& c : w.deals.station.contracts) c.fee = *cap;  // the fee reaches the cap: no squad test
+      CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, incoming).code == 1);
+      for (Contract& c : w.deals.station.contracts) c.fee = *cap - 1;
+      CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, incoming).code == 2);
+    }
   }
   // UP2 command 2 with a loan offer: 5 at the wage boundary (headroom - MLSetup_PlayerWage), then 3 with 40 in the user squad.
   {
@@ -282,7 +306,6 @@ int main() {
   // Fail closed.
   {
     World w = make_world(today);
-    CHECK(offer_precheck(w, t, 2, kTarget, {}).kind == K::Unsupported);
     CHECK(offer_precheck(w, t, 0x12, kTarget, {}).kind == K::Unsupported);
     CHECK(offer_precheck(w, t, kCmdOfferTransfer, kTarget, slot_of({7})).kind == K::Unsupported);
     CHECK(offer_precheck(w, t, kCmdOfferTransfer, 999, {}).code == 0);

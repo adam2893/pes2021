@@ -25,7 +25,7 @@ struct PrecheckResult {
 
 // `command`: the dispatcher command id (the pre-check's first argument). `player`: a player index. `slot`: the UI's fourth argument,
 // a tracker slot (UI object +0xA8, sub_140CC4730): empty for a new offer 0xB / 0x13 / 0xC / 0xD and for 0x12; the list-0 slot for 3,
-// the list-1 slot for 2. Uses w.date as today. Covered: new offers, 3 without exchange players, 2 for a player of the user club, 0x12;
+// the list-1 slot for 2. Uses w.date as today. Covered: new offers, 3 and 2 without exchange players, 0x12;
 // everything else is Unsupported (fail closed).
 PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, uint32_t player, const TrackerSlot& slot);
 

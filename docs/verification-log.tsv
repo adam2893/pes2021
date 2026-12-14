@@ -22,3 +22,7 @@
 2026-12-14	s128pdoff	gate	7c79b65	C27FOFF	150	0	0	SAME	SAME	n/a	unchanged	n/a	PostDeal_B close scope (scouting off)
 2026-12-14	s128pm	post-merge	cdfeb81	C27F	150	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: PostDeal_B close scope
 2026-12-14	s128pmoff	post-merge	cdfeb81	C27FOFF	150	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: PostDeal_B close scope (scouting off)
+2026-12-14	s128up2b	gate	8682c44	C27F	150	0	0	SAME	SAME	n/a	unchanged	n/a	UP2 pre-check 2 / 0x12, run_validated_command
+2026-12-14	s128up2boff	gate	8682c44	C27FOFF	150	0	0	SAME	SAME	n/a	unchanged	n/a	UP2 (scouting off)
+2026-12-14	s128pm2	post-merge	a49b39b	C27F	150	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: UP2 and session-128 docs
+2026-12-14	s128pm2off	post-merge	a49b39b	C27FOFF	150	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: UP2 (scouting off)

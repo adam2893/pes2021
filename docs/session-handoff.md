@@ -1669,8 +1669,8 @@ continued by the order above.
 
 - Session 128 later: gates s128up2b / s128up2boff on `precheck-212` 8682c44 (worktree `ia2`, unchanged during the runs) vs c27f / c27foff:
   METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE all SAME; ctest 150 / 150, 0 skipped; INPUTS UNCHANGED (b1c268e8f9b310d0).
-  Merge 28f8330 has the gated tree (tree-identical, checked). Post-merge gate on the final master commit: see the row in
-  `docs/verification-log.tsv` (s128pm2). A first run s128up2 was stopped and discarded (worktree edited during it). Focused: user_precheck,
+  Merge 28f8330 has the gated tree (tree-identical, checked). Post-merge s128pm2 / s128pm2off on master a49b39b (detached gate125)
+  vs c27f / c27foff: all SAME, 150 / 150, 0 skipped, INPUTS UNCHANGED (bc01f512b2dfa57f). check_names 1,795 cited, 0 gaps. A first run s128up2 was stopped and discarded (worktree edited during it). Focused: user_precheck,
   26 user_* / squad / agent_queue / player_event tests pass. IA2 reruns: FINDINGS "session 128 (continued)".
 
 - Session 128 (continuing session 127): gates s128pd / s128pdoff on `postdeal-scope` 7c79b65 and post-merge s128pm / s128pmoff on master cdfeb81 (detached

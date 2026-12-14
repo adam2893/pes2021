@@ -1582,6 +1582,7 @@ site	ML_DayDriver@MLObjectives_Event19	0x141305448	0x141305448	E8 ?? ?? ?? ?? 48
 site	ML_DayDriver@DailyCompetitionStepReturn	0x1413056a5	0x1413056a5	48 85 DB 74 ?? C7 45 60 20 00 00 00
 site	ML_DayDriver@Event19KeepPurge	0x1413060c6	0x1413060c6	E8 ?? ?? ?? ?? 49 8D 8F F4 CB 6E 01 E8 ?? ?? ?? ??
 site	ML_DayDriver@ManagerStreaksReset	0x1413061af	0x1413061af	41 81 A7 84 57 7B 01 00 00 00 FF 41 81 A7 88 57 7B 01 FF FF 00 F0
+site	ML_DayDriver@AugustStartTest	0x14130677c	0x14130677c	41 80 BF 25 5D 79 01 01 75 ?? 41 8B 9F 6C 94 78 01
 site	ML_DayDriver@AugustStartClear	0x1413067e6	0x1413067e6	41 C6 87 25 5D 79 01 00 49 8B CC E8 ?? ?? ?? ??
 site	ML_DayDriver_ClearStatusFlag	0x14130688c	0x14130688c	41 C6 87 0D 95 78 01 00 49 8B CC E8 ?? ?? ?? ??
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??

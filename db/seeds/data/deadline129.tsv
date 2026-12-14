@@ -1,1 +1,2 @@
 0x1413067e6	site	ML_DayDriver@AugustStartClear	confirmed	no	mov byte [EditData + 0x1795D25], 0 after the day advance (FUN_1413069C0) when the flag is 1 and Date_Today >= +0x178946C (season start); disassembly 0x14130677C-0x1413067E6 and Ghidra decompile agree; 432 August-career dumps: 1 only on the 2020-07-01 creation day, 0 from 2020-08-01 (session 129, 2026-12-15)
+0x14130677c	site	ML_DayDriver@AugustStartTest	confirmed	no	cmp byte [EditData + 0x1795D25], 1: the August-start flag test before the season-start compare and the clear at 0x1413067E6 (session 129)

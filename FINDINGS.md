@@ -7698,3 +7698,49 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   dispatcher); mixed 5 exit 0, no violation (226 acceptances: 22 done, 204 code 3). The remaining re-offer Unsupported classes are the
   known ones (window status: event 9 needs +0x1674D94 on future dates x336 in mixed, which the reading above shows is a port
   over-restriction for dates other than today; recorded with the field's deferral).
+
+### Session 129 (2026-12-15): IA2 deadline cause (the August-start flag clear) and the user agent inbox (Tracks B, C)
+
+- **Reproduction (deterministic):** IA2 mixed, 5 seasons, default mode, with the new `PES_IA2_TRACE=1` diagnostic in the IA2 driver
+  (tests/game/audit_script.cpp): the six "offer round deadline: no transfer-window status-2 day within 366 days" failures fall on
+  2022-06-11 (x3), 2023-05-26, 2023-06-21 and 2024-05-30. Each has `august_start = 1`, no unplayed user-club match ahead (the season's
+  fixtures are played and the next season is not built yet), and 17 to 19 event days ahead that are status 2 before the August-start
+  demotion but none after it. Output `private-reference/ia2b/s129_trace_mixed.out`.
+- **Cause (confirmed: disassembly, decompile and dumps):** `Calendar_TransferWindowStatus` turns 2 into 1 while EditData +0x1795D25 is
+  set. The game clears that flag in ML_DayDriver after its day advance (`FUN_1413069C0`): at 0x14130677C it tests flag == 1, compares
+  Date_Today with the season start +0x178946C and at 0x1413067E6 stores 0 when today >= season start (Ghidra decompile
+  `tmp-porter16/f141304810.c` lines 1351-1373 and IDA disassembly agree). Dumps: the flag is 1 in the 28 dumps dated 2020-07-01 (creation
+  day) and 0 in all 404 August-career dumps from 2020-08-01 on (`private-reference/t7/deadline/flag_scan.{py,txt}`). A full displacement
+  scan of +0x1795D24..27 (`d25.txt`) finds one other writer of +0x1795D25 (Competition_MLSetup_BuildRankings' set to 1) and nothing else.
+  The port never cleared it, so every world started on the creation day (fresh careers, the probe 52 creation dump) kept the flag for the
+  whole career. The hypothesis "no next-season user fixture yet" is the second half of the cause: with the flag cleared, event days give
+  status 2 and the walk ends at the first one.
+- **Port (branch `ia2-deadline` 3ddc148; gates s129dl / s129dloff vs c27f / c27foff all SAME, ctest 151 / 151, 0 skipped, inputs unchanged (2ce77ce3b70c0478); fresh s129dlfc vs fc1b DIFFERS from STEP 72 (2020-09-23; first state checkpoint S2020.oct), resume SAME: baseline change awaiting approval):** run_day clears `World::august_start` after the date advance once the new date reaches
+  `World::season_start` (ml_day.cpp); the fresh constructor now sets `World::season_start` (+0x178946C, it was left invalid). Regression
+  test `august_start_clear` (probe 52 creation dump: the flag holds before 2020-08-01 and is 0 on reaching it). Seeds deadline129
+  (site 0x1413067E6), struct row +0x1795D25 updated. No fallback deadline.
+- **Effect:** worlds loaded from dumps dated 2020-08-01 or later already hold 0 (the standard and idle audits start 2021-03-16): no change
+  there expected. Creation-started worlds now run, from 1 August 2020, the readers the flag gated: the club pass window status 2 on event
+  days, the user club's training growth (ML_UserClub_DailyStep gate), ML_UserClub_WeeklyStep, the manager streak reset on event 0x19 and
+  the user dev pass status. So the fresh-career references (fc1b) change.
+- **IA2 reruns with the fix** (`private-reference/ia2b/s129_fix_mixed*`): default mode, mixed 5 seasons exit 0, 0 status violations;
+  before-boundary counts identical (boundary 2020-07-30, before the clear); after it: deadline Unsupported 6 -> 0, re-offer list 0
+  Unsupported 4 -> 0, the event 9 / +0x1674D94 issue (336) and the event 55 issue (2) no longer reached, purchase acceptances refused
+  with code 3 (squad above 40) 208 -> 4. Diagnostic daily-retry mode (PES_IA2_RETRY=1, reported apart): mixed 5 exit 0, 0 violations,
+  no deadline issue. Post-boundary results are internal stability evidence only.
+- **Cross-platform coverage:** Windows: ML_DayDriver's clear (asm + Ghidra), UserOffer_RoundDeadline (cached IDA decompile, session 107);
+  PS4: ps4ref `win 0x141304810` gives no project pair (top candidate sub_17FC940, size 13,511, not read); Windows-only because the
+  assembly plus 432 dumps settle the rule.
+
+- **User agent inbox (read; nothing ported).** Notes `private-reference/t7/inbox/notes.md`. Correction of session 125's "Rejected" entry:
+  UserAgent_InboxInsert's index is team record +0x420 bits 26-28 of the buyer, the team class (0 club, 1 national team), not a user slot;
+  the inbox takes every deal message (0x10C0005 / 6 / 1C / 1D) with a club or national-team buyer that reaches the user agent, overwriting
+  the entry of the same negotiation or appending one. 0x10C0016 is posted by TransferManager_ExecuteDeal only when the manager's club is
+  the buyer (0x10C0019 only in game kind 10); 0x10C0015 by MLTransfer_PostUserMove; 0x10C0018 by the manager job listeners. The release
+  (OnDealExecuted / OnUserMove) closes every inbox entry whose buyer differs from the deal buyer (OnUserMove: the To team) with no player
+  test: contract status 2, a closing round on a posted copy, then empties the class list. **Open:** CPU agents post 0x10C0005 to the
+  shared sale object (ComAgent_PostDealMessage); whether the user agent is one of its components (then a user purchase closes
+  market-wide negotiations) is not read. Capture requirement in the notes. Obligation kept; no port, no broad close.
+- **Cross-platform coverage (inbox):** Windows IDA decompiles of the handler, insert, both releases, helpers and PostDealMessage, message
+  immediate scan; PS4: ps4ref `win` for 0x140F3F570 / 0x140F40F50 / 0x140F3F6E0 gives no pair (low-score candidates only);
+  Windows-only for the rest.

@@ -157,6 +157,14 @@ std::optional<uint32_t> slot_subject(const ContractStation& s, const TrackerSlot
   return std::nullopt;
 }
 
+const Contract* slot_round_contract(const ContractStation& s, const TrackerSlot& slot, uint8_t kind, size_t back) {
+  for (const Negotiation& n : slot.negotiations) {
+    if (back >= n.rounds.size()) continue;
+    if (const Contract* c = live(s, n.rounds[n.rounds.size() - 1 - back]); c && c->kind == kind) return c;
+  }
+  return nullptr;
+}
+
 void clear_offer_entry(UserDeals& d, uint32_t player) {
   for (OfferEntry& e : d.offers)
     if (!e.empty() && uint16_t(e.ref) == uint16_t(player)) { e = OfferEntry{}; return; }

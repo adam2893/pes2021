@@ -1,127 +1,551 @@
 {
-  "reviewed_at": "2026-12-13",
-  "focus": "Incoming offers for the user's players",
+  "schema": 2,
+  "reviewed_at": "2026-12-14",
+  "focus": "Incoming offers: integrated audits while completing an accepted sale waits for a recorded game run",
   "areas": [
     {
       "name": "Standard career creation",
       "status": "exact",
       "text": "Constructed from original files without captured-state dependencies; verification is scoped to tested careers.",
-      "why": "The constructor reads original game data and creation settings rather than loading a captured career as its starting state. Reference comparisons establish that the tested initial careers reproduce the expected state. The label applies to those constructor paths, not every possible modded database or rare creation branch."
+      "why": "The constructor reads original game data and creation settings rather than loading a captured career as its starting state. Reference comparisons establish that the tested initial careers reproduce the expected state. The label applies to those constructor paths, not every possible modded database or rare creation branch.",
+      "implemented": "A new career is built from the original game files and creation settings, without loading a captured career.",
+      "verified": "Tested reference careers reproduce the game's initial state; fresh-career audits with save and resume run on every integration.",
+      "remaining": "Rare creation branches and modded databases outside the tested careers.",
+      "blocked": "",
+      "next": "None scheduled; open branches are tracked as obligations.",
+      "verification": [
+        "runtime",
+        "regression",
+        "resume"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Original Lineup career creation",
       "status": "exact",
       "text": "Both start types are constructed from original files and creation settings and match eleven reference careers across regions, start months and league structures; a few rare branches are tracked as open obligations.",
-      "why": "The alternate starting-squad mode uses the reconstructed constructor and original creation rules. Eleven reference careers across both start types, regions, start months and league structures match the tested initial state. Rare branches outside those captures remain open."
+      "why": "The alternate starting-squad mode uses the reconstructed constructor and original creation rules. Eleven reference careers across both start types, regions, start months and league structures match the tested initial state. Rare branches outside those captures remain open.",
+      "implemented": "Both start types (standard and original line-up) share the reconstructed constructor.",
+      "verified": "Eleven reference careers across regions, start months and league structures match the game's initial state.",
+      "remaining": "A few rare branches outside the captured careers.",
+      "blocked": "",
+      "next": "None scheduled.",
+      "verification": [
+        "runtime",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Daily and seasonal simulation (S1b)",
       "status": "mixed",
-      "text": "Career simulation, scouting, development, contracts and seasonal transitions have undergone repeated regression checks. Incoming offers and the original computer transfer search remain in progress.",
-      "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. Transfer negotiations and original CPU recruitment still have unfinished paths; a stable multi-season run does not prove every daily decision matches the game."
+      "text": "The day-by-day career simulation runs for many seasons with competitions, condition, contracts, development, scouting, offers and the season switch; the computer clubs' original transfer search is not yet enabled.",
+      "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. Transfer negotiations and original CPU recruitment still have unfinished paths; a stable multi-season run does not prove every daily decision matches the game.",
+      "implemented": "Day driver, competition scheduling, condition updates, contract and development rules, scouting, user negotiations and incoming offers, season-switch processing, native save and resume.",
+      "verified": "Every integration passes the full regression gate against the approved baseline and a fresh-career audit with a save-and-resume round trip; many individual rules match recorded game runs.",
+      "remaining": "Completing a sale the user accepts, the original computer transfer search (built, not enabled by default), owner objectives, some lifecycle rules and a settings coverage audit.",
+      "blocked": "Completing an accepted sale needs one more recorded game run (the probe virtual machine was unreachable).",
+      "next": "Integrated audits of the accept, refuse, expire and counter paths, then the settings coverage audit before closing S1b.",
+      "verification": [
+        "regression",
+        "resume",
+        "integrity",
+        "longrun",
+        "runtime",
+        "static"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Initial development and scouting",
       "status": "mixed",
       "text": "Initial development and scouting setup are reconstructed; daily scouting is integrated in the audited configuration. Recruitment and remaining lifecycle verification continue.",
-      "why": "Initial growth and scouting state are reconstructed and daily scouting is integrated in the audited configuration. Recruitment, later lifecycle behaviour and broader reference verification remain incomplete. Initial-state agreement does not establish exact scouting outcomes throughout a career."
+      "why": "Initial growth and scouting state are reconstructed and daily scouting is integrated in the audited configuration. Recruitment, later lifecycle behaviour and broader reference verification remain incomplete. Initial-state agreement does not establish exact scouting outcomes throughout a career.",
+      "implemented": "Initial growth, development phases and scouting setup; daily scouting in the audited configuration.",
+      "verified": "Initial state matches reference careers; daily scouting is covered by the regression gate.",
+      "remaining": "Recruitment through scouting and later lifecycle behaviour.",
+      "blocked": "",
+      "next": "Part of the S1b closure audits.",
+      "verification": [
+        "runtime",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "National squads and captains",
       "status": "exact",
       "text": "Initial national squad selection and captain selection match tested reference careers.",
-      "why": "Initial squad membership and captain selection match tested reference careers. The exact label covers initial selection, not the later national-team management lifecycle, call-ups under every possible condition or user management interfaces."
+      "why": "Initial squad membership and captain selection match tested reference careers. The exact label covers initial selection, not the later national-team management lifecycle, call-ups under every possible condition or user management interfaces.",
+      "implemented": "Initial national squad and captain selection.",
+      "verified": "Tested reference careers match.",
+      "remaining": "National-team management over a career (S1e).",
+      "blocked": "",
+      "next": "S1e, after S1b.",
+      "verification": [
+        "runtime"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Original menu runtime",
       "status": "mixed",
       "text": "Menu animation and font formats are decoded and a first background renders from original resources; menu layout at rest, text binding and navigation are not implemented.",
-      "why": "Original animation and font resources can be decoded and an initial background rendered. This demonstrates resource handling, not a complete menu engine. Layout, dynamic text binding, input and navigation remain unfinished."
+      "why": "Original animation and font resources can be decoded and an initial background rendered. This demonstrates resource handling, not a complete menu engine. Layout, dynamic text binding, input and navigation remain unfinished.",
+      "implemented": "Menu animation and font formats are decoded; a first background renders from the user's original resources.",
+      "verified": "Resource decoding checked against the original files.",
+      "remaining": "Menu layout at rest, text binding, input and navigation.",
+      "blocked": "",
+      "next": "Scheduled after the simulation stages (UI stage).",
+      "verification": [
+        "static"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Match results for computer teams",
       "status": "exact",
       "text": "Computer-versus-computer matches reproduce the real game's results and dice rolls, including cup extra time and penalties.",
-      "why": "Captured computer-versus-computer match days allow comparison of results and random draws, including extra time and penalties. The historical check reproduced 661 of 662 results roll for roll, so the label describes the reconstructed rules and tested scope, not a perfect universal match. This is the simulated result generator, not the playable 3D match engine."
+      "why": "Captured computer-versus-computer match days allow comparison of results and random draws, including extra time and penalties. The historical check reproduced 661 of 662 results roll for roll, so the label describes the reconstructed rules and tested scope, not a perfect universal match. This is the simulated result generator, not the playable 3D match engine.",
+      "implemented": "The result generator for computer-versus-computer matches, including extra time and penalties.",
+      "verified": "661 of 662 logged results reproduced roll for roll.",
+      "remaining": "This is not the playable 3D match engine (stage ME).",
+      "blocked": "",
+      "next": "None scheduled.",
+      "verification": [
+        "runtime",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Daily player condition",
       "status": "mixed",
       "text": "Core condition rules match recorded checks; post-match morale remains incomplete.",
-      "why": "Stamina, form, injury countdowns and fatigue-related injury rolls have strong reference agreement, including 20,329 of 20,329 condition levels in the recorded off-season checks. Post-match morale is not fully matched. The combined subsystem is therefore mixed even though several individual rules are exact."
+      "why": "Stamina, form, injury countdowns and fatigue-related injury rolls have strong reference agreement, including 20,329 of 20,329 condition levels in the recorded off-season checks. Post-match morale is not fully matched. The combined subsystem is therefore mixed even though several individual rules are exact.",
+      "implemented": "Stamina, form, injury countdowns and fatigue injuries.",
+      "verified": "20,329 of 20,329 condition levels matched in the recorded off-season checks.",
+      "remaining": "Post-match morale is not fully matched.",
+      "blocked": "",
+      "next": "Morale, when its rules are read.",
+      "verification": [
+        "runtime",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Competition calendar",
       "status": "mixed",
       "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model. The yearly calendar of season events is now refilled every year as the game does; a few late-May and June stop days in even-numbered years follow the game's code but have not yet been seen in a recorded game run.",
-      "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod. The yearly refill follows the game's code on both platforms; the even-year May and June stop days are not yet confirmed by a recorded run, so the subsystem is marked mixed until they are."
+      "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod. The yearly refill follows the game's code on both platforms; the even-year May and June stop days are not yet confirmed by a recorded run, so the subsystem is marked mixed until they are.",
+      "implemented": "Domestic and international competition formats, fixtures, draws and the yearly event calendar.",
+      "verified": "240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches; the yearly refill follows the game's code on both platforms.",
+      "remaining": "A few even-year late-May and June stop days have not been seen in a recorded game run.",
+      "blocked": "Confirming those stop days needs a recorded game run on the probe virtual machine.",
+      "next": "Capture an even-year season end when the virtual machine is available.",
+      "verification": [
+        "runtime",
+        "static",
+        "crossplatform",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Contracts, development and the season switch",
       "status": "mixed",
       "text": "Loan returns, contract renewals, youth intake, the season-switch development and the replacement of retired players by new young players follow the game. Players also develop a second time on 1 January; the model matches the game's observed results there. Which players choose to retire is our own approximation.",
-      "why": "Loan returns, renewal rules, youth intake, development and retirement replacement have reconstructed paths. The January development check matched 16,646 of 16,668 players in the historical comparison. Retirement selection and other lifecycle details have incomplete or approximate coverage, so the combined subsystem is not classified as exact."
+      "why": "Loan returns, renewal rules, youth intake, development and retirement replacement have reconstructed paths. The January development check matched 16,646 of 16,668 players in the historical comparison. Retirement selection and other lifecycle details have incomplete or approximate coverage, so the combined subsystem is not classified as exact.",
+      "implemented": "Loan returns, renewals, youth intake, development at the season switch and on 1 January, retirement replacement.",
+      "verified": "16,646 of 16,668 players fit the January development rule; 775 of 775 retirements identified at a recorded season switch.",
+      "remaining": "Which players choose to retire is still an approximation in general.",
+      "blocked": "",
+      "next": "Part of the S1b closure audits.",
+      "verification": [
+        "runtime",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Computer-club transfers",
       "status": "approximate",
       "text": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default.",
-      "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not necessarily select the same players or consume random numbers in the same order as the original. The replacement based on original search and negotiation rules remains disabled by default pending further work and verification."
+      "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not necessarily select the same players or consume random numbers in the same order as the original. The replacement based on original search and negotiation rules remains disabled by default pending further work and verification.",
+      "implemented": "A behavioural transfer model by default; a reconstruction of the original search and negotiation exists behind an option.",
+      "verified": "The behavioural model keeps plausible squads and volumes over long runs; the original-rule replacement is regression-tested but not promoted.",
+      "remaining": "Verification and activation of the original search.",
+      "blocked": "",
+      "next": "After S1b's user negotiation paths, evaluate and promote the original search.",
+      "verification": [
+        "behavioural",
+        "longrun"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Finances",
       "status": "mixed",
       "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Owner objectives and remaining financial lifecycle checks are outstanding.",
-      "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season."
+      "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season.",
+      "implemented": "Initial finances, transfer accounting and wage commitments.",
+      "verified": "Tested paths match.",
+      "remaining": "Owner objectives and rewards, and the remaining financial lifecycle.",
+      "blocked": "",
+      "next": "Owner objectives (S1b remainder).",
+      "verification": [
+        "runtime",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Player events",
       "status": "mixed",
       "text": "Initial development state is reconstructed; daily event rolls match reference checks given the required state. Further lifecycle work remains.",
-      "why": "Initial event-related state and daily event rolls have reference support: 1,187 of 1,187 recorded rolls matched given the required state. That condition matters because matching a roll does not establish every trigger, consequence, notification or subsequent event lifecycle."
+      "why": "Initial event-related state and daily event rolls have reference support: 1,187 of 1,187 recorded rolls matched given the required state. That condition matters because matching a roll does not establish every trigger, consequence, notification or subsequent event lifecycle.",
+      "implemented": "Event-related state and the daily event roll; the offer generator driven by player events (optional).",
+      "verified": "1,187 of 1,187 recorded rolls matched given the required state.",
+      "remaining": "Every trigger, consequence and notification of the event lifecycle.",
+      "blocked": "",
+      "next": "Part of the S1b closure audits.",
+      "verification": [
+        "runtime",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offer submission, independent club and player responses, counteroffers (including bonus terms a player may demand), the user's acceptance of a counteroffer, revised offers in later rounds, agreed permanent transfers and loans, including an optional purchase clause the user can later exercise, are implemented for tested paths. Incoming offers from computer clubs for the user's players can now be received, left to lapse, refused or accepted (the first step of the reply); how the computer creates them and completes an accepted sale is in progress.",
-      "why": "Offer creation, the optional contract terms each offer carries, club and player responses, counteroffers with their limits from earlier rounds, the user's replies, agreed permanent transfers and loans with an optional purchase clause are implemented for tested paths. Incoming offers remain incomplete, and the user's editing of revised terms is taken as input rather than reconstructed from the original screens. Regression tests and compatible observed outcomes do not yet prove exact negotiation probabilities or random-draw sequences."
+      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; completing an accepted sale is the open step.",
+      "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because completing an accepted sale is not implemented, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
+      "implemented": "Offer submission with optional terms, independent club and player responses, counteroffers and later rounds, loans with a purchase clause; incoming offers: generation from player events (optional), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers.",
+      "verified": "Each step is regression-tested with save and resume; several are matched against recorded game runs.",
+      "remaining": "Completing a sale the user accepted (moving the player, the buyer's records, loans); the 'End negotiations' command; the screens where the user edits terms.",
+      "blocked": "Completing an accepted sale is blocked on a recorded game run that settles the order of the computer's answer (the probe virtual machine was unreachable).",
+      "next": "Record that game run, then implement the sale; meanwhile audit the paths that do not depend on it.",
+      "verification": [
+        "runtime",
+        "static",
+        "crossplatform",
+        "regression",
+        "resume"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Career persistence",
       "status": "mixed",
       "text": "Native simulation save and resume are implemented and regression-tested, including pending negotiations. Full original menu integration and remaining lifecycle coverage are outstanding.",
-      "why": "Native saves preserve simulation state and pending negotiations, with save/reload regression checks. This establishes persistence for the reconstructed host format, not full compatibility with original game saves or original menu integration. Remaining lifecycle coverage is still open."
+      "why": "Native saves preserve simulation state and pending negotiations, with save/reload regression checks. This establishes persistence for the reconstructed host format, not full compatibility with original game saves or original menu integration. Remaining lifecycle coverage is still open.",
+      "implemented": "Native save and resume of the whole simulation state, including pending negotiations and offers.",
+      "verified": "Fresh-career audits save and resume at every step and must reproduce the same state.",
+      "remaining": "Compatibility with original game saves and original menu integration.",
+      "blocked": "",
+      "next": "With the UI stage.",
+      "verification": [
+        "resume",
+        "regression"
+      ],
+      "reviewed_at": "2026-12-14"
     },
     {
       "name": "Cross-platform research",
       "status": "mixed",
-      "text": "Windows and PS4 executable research are active; Windows remains the Master League behavioural reference.",
-      "why": "Windows and PS4 executable analysis provides independent views of original routines and can corroborate their logic. Function mappings and seed records are research evidence, not proof of equivalent runtime behaviour. Windows remains the behavioural reference for Master League; PS4 coverage and platform equivalence are incomplete."
+      "text": "The Windows executable is the behavioural reference; the PS4 executable is a second, independently compiled view used to corroborate readings. The PS4 reference enrichment is complete and is refreshed automatically when names change.",
+      "why": "Windows and PS4 analysis gives two independent views of the same routines. Function pairs and class mappings are research evidence, mostly automatic; only reviewed identities are counted as such. Windows remains the behavioural reference for Master League.",
+      "implemented": "A searchable PS4 reference (decompiled text, Windows-PS4 function pairs, class map and layouts) used in each research session; PS4 counterparts recorded for project functions.",
+      "verified": "Cross-platform agreement supports a reading; it never proves runtime behaviour. See the PS4 Eboot Analysis section for figures.",
+      "remaining": "PS4 coverage of matched functions is partial; most pairs are automatic, not reviewed.",
+      "blocked": "",
+      "next": "Used on demand by every static investigation.",
+      "verification": [
+        "static",
+        "crossplatform"
+      ],
+      "reviewed_at": "2026-12-14"
+    }
+  ],
+  "verification_kinds": [
+    {
+      "kind": "runtime",
+      "label": "Original-game runtime comparisons",
+      "what": "The real game is run on a virtual machine; snapshots and every random roll are logged and the same days are replayed in the reconstruction."
+    },
+    {
+      "kind": "static",
+      "label": "Static executable research",
+      "what": "Rules read from the original executable; supports implementation, not runtime agreement by itself."
+    },
+    {
+      "kind": "crossplatform",
+      "label": "Cross-platform corroboration",
+      "what": "The same routine read in the Windows and PS4 executables; agreement supports a reading."
+    },
+    {
+      "kind": "regression",
+      "label": "Regression equivalence",
+      "what": "Every integration reruns the whole test suite and five-season audits and compares them with the approved baseline. Equivalence to the baseline, not to the original game."
+    },
+    {
+      "kind": "integrity",
+      "label": "Internal simulation integrity",
+      "what": "Audits count impossible states (orphan contracts, missing records); a pass means none were found."
+    },
+    {
+      "kind": "resume",
+      "label": "Save and resume determinism",
+      "what": "A fresh career is saved and resumed at every step; the resumed run must reach the same state."
+    },
+    {
+      "kind": "longrun",
+      "label": "Long-running stability",
+      "what": "Multi-season runs of the model alone, checked for crashes and drift; not a comparison with the game."
+    },
+    {
+      "kind": "behavioural",
+      "label": "Behavioural fidelity",
+      "what": "Plausible outcomes and distributions without reproducing every original decision or random draw."
+    },
+    {
+      "kind": "unsupported",
+      "label": "Unsupported or unverified functionality",
+      "what": "Paths the original game has but the reconstruction does not yet support; audits count them and they are reported explicitly instead of being replaced by invented behaviour."
+    }
+  ],
+  "recorded_checks": [
+    {
+      "value": "661 of 662",
+      "label": "computer-team match results reproduced roll for roll across the logged match days",
+      "kind": "runtime",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "20,329 of 20,329",
+      "label": "player condition levels correct across the off-season days checked",
+      "kind": "runtime",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "240 of 240",
+      "label": "Champions League and Europa League group fixtures built correctly",
+      "kind": "runtime",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "1,187 of 1,187",
+      "label": "player-event dice rolls matched, given the tracked state",
+      "kind": "runtime",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "775 of 775",
+      "label": "players retiring at the season switch identified correctly",
+      "kind": "runtime",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "296 of 296",
+      "label": "World Cup qualifier matches built as the game builds them",
+      "kind": "runtime",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "16,646 of 16,668",
+      "label": "players whose abilities after the 1 January development fit the game's rule",
+      "kind": "runtime",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "473 of 487",
+      "label": "permanent transfers in the July 2021 window given the game's new wage",
+      "kind": "runtime",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "8,022",
+      "label": "matches played by the model in one simulated second season (a run of the model alone, not a comparison)",
+      "kind": "longrun",
+      "as_of": "2026-11"
+    },
+    {
+      "value": "4 x 20",
+      "label": "seasons simulated in four long runs without a crash (a run of the model alone, not a comparison)",
+      "kind": "longrun",
+      "as_of": "2026-11"
+    }
+  ],
+  "historical_metrics": [
+    {
+      "value": "115 of 115",
+      "label": "Unique function signatures found once in the pinned executable image",
+      "scope": "Signature location check only; not a count of reconstructed functions proven equivalent.",
+      "as_of": "2026-11-03"
+    },
+    {
+      "value": "98 of 140",
+      "label": "Cross-version function-start address overlap",
+      "scope": "Address overlap only; 42 compared addresses are documented interior sites. Not function-body equivalence.",
+      "as_of": "2026-11-02"
+    },
+    {
+      "value": "42 of 42",
+      "label": "Reference-version comparator bytes matched",
+      "scope": "A narrow version check, not total byte coverage.",
+      "as_of": "2026-11-02"
     }
   ],
   "left": [
     {
-      "group": "Current simulation work",
+      "group": "Current simulation work (S1b)",
       "items": [
-        "Incoming offers in user negotiations.",
-        "Original computer transfer search verification and activation.",
-        "Remaining career settings, objectives and lifecycle checks."
+        "Completing a sale the user accepted (blocked on one recorded game run).",
+        "Integrated audits of accepting, refusing, letting lapse and countering incoming offers.",
+        "Settings coverage audit, owner objectives and the remaining lifecycle checks before closing S1b.",
+        "Verification and activation of the computer clubs' original transfer search."
       ]
     },
     {
       "group": "Playable mode and beyond",
       "items": [
-        "Compatibility and architecture audit.",
-        "News, management lifecycle and original menu navigation.",
-        "Match engine reconstruction."
+        "Compatibility clean-up (S1c), news (S1d) and management lifecycle (S1e).",
+        "Architecture audit (S2), then the original menus and screens (UI).",
+        "Match engine reconstruction (ME)."
       ]
     }
   ],
   "events": [
     {
+      "date": "2026-11-02",
+      "title": "Project set up",
+      "text": "Tools, notes and a first naming database exist; the host program starts on a Mac."
+    },
+    {
+      "date": "2026-11-03",
+      "title": "Game data readers and first competition rules",
+      "text": "Archive and texture readers match reference tools; the first league and cup rules are read from the game."
+    },
+    {
+      "date": "2026-11-04",
+      "title": "League schedules and cups replay",
+      "text": "Fixture lists and every knockout cup built at career start match the game."
+    },
+    {
+      "date": "2026-11-05",
+      "title": "Season set-up draws",
+      "text": "The shuffles and draws used when a career season is built replay exactly."
+    },
+    {
+      "date": "2026-11-06",
+      "title": "Computer match simulation",
+      "text": "The engine plays computer matches the way the game does, roll for roll, and updates daily condition."
+    },
+    {
+      "date": "2026-11-07",
+      "title": "A whole day, and the first season switch",
+      "text": "Day-by-day driver, injuries, stamina and the first look at transfers and the season rollover."
+    },
+    {
+      "date": "2026-11-08",
+      "title": "Calendar, finances and contracts",
+      "text": "Continental competitions, playoffs, a full free-running season, the first finance layers and contract expiry."
+    },
+    {
+      "date": "2026-11-09",
+      "title": "Player events and consistency",
+      "text": "The daily player-event roll, Italy's playoff and the year-turn behaviour are added; replays are re-checked end to end."
+    },
+    {
+      "date": "2026-11-12",
+      "title": "World Cup draw and pending events",
+      "text": "The World Cup draw is exact on two captures, and the list of pending player events is kept by the model."
+    },
+    {
+      "date": "2026-11-13",
+      "title": "Season-switch money, renewals and youth",
+      "text": "Finances at the season switch, computer contract renewals and the youth intake follow the game."
+    },
+    {
+      "date": "2026-11-15",
+      "title": "Player-event tracking",
+      "text": "The state behind the player-event roll is read from the game."
+    },
+    {
+      "date": "2026-11-16",
+      "title": "Accuracy plan and first audit",
+      "text": "Exact where the rules are read, faithful behaviour elsewhere, approximations labelled. A first audit of five free-running seasons lists what is missing."
+    },
+    {
+      "date": "2026-11-17",
+      "title": "Computer transfers and long runs",
+      "text": "Computer clubs now transfer, loan and sign free agents through both windows. Four 20-season runs found a leap-year bug, now fixed, and the World Cup qualifiers were added."
+    },
+    {
+      "date": "2026-11-18",
+      "title": "Player ratings and money",
+      "text": "The second yearly development step stops ratings drifting down. Computer clubs turn out to have no money in the game, so the model's fees are switched off by default."
+    },
+    {
+      "date": "2026-11-25",
+      "title": "Contracts and squad construction",
+      "text": "Contract remapping, loan normalisation and squad meter verified against reference careers."
+    },
+    {
+      "date": "2026-11-26",
+      "title": "Development and scouting setup",
+      "text": "Initial development fields, growth and scouting setup reconstructed with reference comparisons."
+    },
+    {
+      "date": "2026-11-27",
+      "title": "Standard constructor completed",
+      "text": "Career creation no longer depends on captured state."
+    },
+    {
+      "date": "2026-11-27",
+      "title": "National squads and initial finances",
+      "text": "National squads, captains, finances and season generation integrated into career creation."
+    },
+    {
+      "date": "2026-11-28",
+      "title": "Original Lineup implemented",
+      "text": "Shared constructor matches the first reference career; independent verification remains."
+    },
+    {
+      "date": "2026-11-28",
+      "title": "Career creation complete for tested scope",
+      "text": "Eleven reference careers of both start types reproduced exactly; daily and seasonal simulation work begins."
+    },
+    {
+      "date": "2026-11-28",
+      "title": "Original menu research",
+      "text": "Resource inventory completed; runtime decoding and rendering remain outstanding."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "First daily and seasonal corrections merged",
+      "text": "Development, extra-time and knockout-draw rules from the original executable; the five-season audit is re-baselined."
+    },
+    {
+      "date": "2026-12-07",
+      "title": "Retirement and youth lifecycle corrected; new regression reference",
+      "text": "Approximate leave and retirement shortcuts were replaced by the game's own rules; the regression reference was updated with approval."
+    },
+    {
+      "date": "2026-12-08",
+      "title": "Contract renewal lifecycle observed in the game",
+      "text": "Recorded game runs settled how renewal requests are created, answered and expire; the reconstruction follows them, with a new regression reference after a squad-size limit was corrected."
+    },
+    {
       "date": "2026-12-09",
       "title": "Contract lifecycle and persistence",
       "text": "Negotiation state, renewals and save/resume checks integrated."
+    },
+    {
+      "date": "2026-12-10",
+      "title": "Contract finances and transfer execution",
+      "text": "Agreed transfers now move players and update contract finances as the game does, confirmed in recorded game runs."
     },
     {
       "date": "2026-12-11",
@@ -164,59 +588,123 @@
       "text": "Offers from computer clubs for the user's players are now received with their reply deadline, lapse when unanswered, and can be refused or accepted, matching an observed game run, with save/resume and regression checks. Creating these offers and completing an accepted sale are the next steps."
     },
     {
+      "date": "2026-12-12",
+      "title": "Verification coverage matrix and integrated audits",
+      "text": "Each subsystem's evidence is now tracked by kind (game comparison, static reading, regression, save and resume), and integrated audits run scripted user actions through whole careers."
+    },
+    {
       "date": "2026-12-13",
       "title": "Season calendar refilled every year; new regression reference",
       "text": "Season events (such as the January contract-renewal requests) now return every year instead of only in the first season, so renewals and later-season scheduling work in new careers. The regression reference was updated with approval after every difference was traced to the change."
+    },
+    {
+      "date": "2026-12-13",
+      "title": "Incoming offers generated by the computer",
+      "text": "Computer clubs now create offers for the user's players from the game's player-event rules (optional), sharing one deal queue with the rest of the simulation, with save/resume and regression checks."
+    },
+    {
+      "date": "2026-12-13",
+      "title": "Fresh-career audit",
+      "text": "A new career is simulated for several seasons with a save and resume at every step; the resumed run must reach the same state. It runs on every integration."
+    },
+    {
+      "date": "2026-12-13",
+      "title": "The computer agent's offer list and contract release",
+      "text": "The computer's list of posted offers and the release of a contract when a player moves follow the game's code; regression checks unchanged."
+    },
+    {
+      "date": "2026-12-14",
+      "title": "User counter-offers on incoming offers",
+      "text": "The user can now answer an incoming offer with a counter-offer and later rounds, sharing the rules of the user's own offers; completing an accepted sale waits for one more recorded game run."
+    },
+    {
+      "date": "2026-12-14",
+      "title": "PS4 reference enrichment completed",
+      "text": "The searchable PS4 reference now maps Windows class names to PS4 classes, recovers class layouts and pairs about 6,900 functions across the two executables; it refreshes automatically and is published in the PS4 Eboot Analysis section."
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Verification record and dashboard automation",
+      "text": "Every regression gate now adds a public record (commit, baseline, tests run, failed and skipped, comparison results); the dashboard shows the latest verified commit and flags descriptions that are due for review."
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Revised offers and computer counters on incoming offers",
+      "text": "The user's revised offer on an incoming offer is now handled as the game handles a later round, and the computer's counter-offer uses the same offer builder as the rest of the negotiation code, with regression checks."
     }
   ],
   "roadmap": [
-    [
-      "S1a",
-      "Career creation",
-      "complete",
-      "Complete for tested scope"
-    ],
-    [
-      "S1b",
-      "Master League simulation",
-      "active",
-      "Daily simulation and transfer negotiation"
-    ],
-    [
-      "S1c",
-      "Compatibility and cleanup",
-      "pending",
-      "Remaining shortcuts and compatibility"
-    ],
-    [
-      "S1d",
-      "News and narrative",
-      "mixed",
-      "Partial implementation"
-    ],
-    [
-      "S1e",
-      "Management lifecycle",
-      "pending",
-      "Club and national management"
-    ],
-    [
-      "S2",
-      "Architecture and integration",
-      "pending",
-      "Integration and architecture review"
-    ],
-    [
-      "UI",
-      "Original interface",
-      "mixed",
-      "Early resource and rendering work"
-    ],
-    [
-      "ME",
-      "Match engine",
-      "pending",
-      "Future reconstruction"
-    ]
+    {
+      "id": "S1a",
+      "name": "Career creation",
+      "status": "complete",
+      "summary": "Complete for the tested scope: both start types match reference careers.",
+      "reviewed_at": "2026-12-14",
+      "track": "reconstruction"
+    },
+    {
+      "id": "S1b",
+      "name": "Master League simulation",
+      "status": "active",
+      "summary": "Daily simulation implemented; user negotiations and incoming offers in progress; completing an accepted sale is blocked on a recorded game run; closure audits follow.",
+      "reviewed_at": "2026-12-14",
+      "track": "reconstruction"
+    },
+    {
+      "id": "S1c",
+      "name": "Compatibility and cleanup",
+      "status": "pending",
+      "summary": "Remove remaining compatibility shortcuts after S1b.",
+      "reviewed_at": "2026-12-14",
+      "track": "reconstruction"
+    },
+    {
+      "id": "S1d",
+      "name": "News and narrative",
+      "status": "partial",
+      "summary": "Some news and message generation exists; the rest is scheduled after S1b.",
+      "reviewed_at": "2026-12-14",
+      "track": "reconstruction"
+    },
+    {
+      "id": "S1e",
+      "name": "Management lifecycle",
+      "status": "pending",
+      "summary": "Club and national-team management over a career.",
+      "reviewed_at": "2026-12-14",
+      "track": "reconstruction"
+    },
+    {
+      "id": "S2",
+      "name": "Architecture and integration",
+      "status": "pending",
+      "summary": "Architecture and quality audit before the UI stage.",
+      "reviewed_at": "2026-12-14",
+      "track": "reconstruction"
+    },
+    {
+      "id": "UI",
+      "name": "Original interface",
+      "status": "partial",
+      "summary": "Original menu resources decode and a first background renders; layout, text and navigation are not implemented.",
+      "reviewed_at": "2026-12-14",
+      "track": "reconstruction"
+    },
+    {
+      "id": "ME",
+      "name": "Match engine",
+      "status": "deferred",
+      "summary": "Playable match engine reconstruction, after the career mode; research entry points are recorded.",
+      "reviewed_at": "2026-12-14",
+      "track": "reconstruction"
+    },
+    {
+      "id": "PS4-ENR",
+      "name": "PS4 reference enrichment",
+      "status": "complete",
+      "summary": "Research support workstream: complete, refreshed automatically, extended on request.",
+      "reviewed_at": "2026-12-14",
+      "track": "research"
+    }
   ]
 }

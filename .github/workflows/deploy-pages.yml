@@ -22,6 +22,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0  # build_data.py counts commits since the last verified gate
 
       - name: Generate public summary
         run: python3 docs/build_data.py

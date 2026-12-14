@@ -7540,3 +7540,29 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   which settled the reading in place of a second Windows decompiler pass. Windows authoritative for every ported step.
 - Post-merge gates of the I4 / enrich-ps4ref-v5 integration (9c29238, clean detached worktree): s126pm / s126pmoff all SAME, 149/149,
   0 skipped, inputs unchanged.
+
+## 2026-12-14 session 126: integrated audit IA2a, the scripted user (test harness; no game logic changed)
+- **Spec:** `docs/ia2-scripted-user-criteria-2026-12-14.md` (written before code; section 6 records the rules chosen during
+  implementation). `PES_AUDIT_USER=scripted` with `PES_AUDIT_FRESH` and `PES_AUDIT_SCRIPT=none|renewals|purchases|incoming_counter`
+  (`tests/game/audit_script.{h,cpp}`): the run advances one day step at a time (`run_until(..., 1)`) and applies the script between
+  steps; `plan()` sees a const World and no generator (RNG isolation by construction); actions go only through run_user_offer,
+  run_user_reoffer (list 0 / 1) and run_user_command. Every other policy keeps the single run_until call.
+- **Results (fresh career; counts before / after the first unsupported boundary):** IA2-0: `none` equals the plain fresh run with offers
+  on (LOG, METRICS, STATE). `purchases`, 2 seasons: 41 transfer offers, 13 list-0 re-offers, 11 accepted purchases executed; CPU
+  answers 43 accept / 35 counter / 30 refuse; 26 negotiations reached 3 rounds; 16 list-0 expiries; no boundary. `incoming_counter`, 2
+  seasons: boundary on 2020-07-17 (contract 36, "agreed incoming counter: execution is I3b (probe 103 V6)"), reached by the port itself
+  after 2 re-offers, so nearly all its counts (62 list-1 re-offers, 45 accept / 14 counter / 2 refuse, 46 three-round negotiations)
+  are post-boundary: internal stability only, not original-game evidence. 42 post-boundary list-1 re-offers failed closed on "round
+  deadline not computable" (inner cause not logged yet; IA2b). `renewals`, 1 season: renewals A 10, accepted 10; 236 contracts released.
+  Determinism: two runs identical; resume leg (PES_AUDIT_RESUME=1, 7 round trips) never exited 5.
+- **Status-transition invariant (IA2-2):** watched in every policy, printed only when broken (default output unchanged); 0
+  violations in every scripted run. The strict 1 -> 2 / 3, 3 -> 4 rule of the draft flags valid ported paths (CloseSlot 3 -> 2, the
+  station step 4 -> 5, a renewal 3 -> 4 -> 5 in one step); the rule used is "no backward move except a close; 2, 6 and 7 only to 7".
+- **Port gap found (open):** a purchase executed into a full user squad (40 players) broke the structural invariant
+  `dup_player_12c_set_without_club` (a player with team0 set and no roster place). The game's UI pre-check that refuses an offer or
+  acceptance with a full squad is not ported; the script now respects the limit. Fix: read the pre-check and refuse at the command.
+- **Audit fixture:** the `purchases` run gives the constructed career an empty scout block (UserOffer_IsScoutedPlayer needs the
+  records; a constructed career holds none); scouting itself stays off. Not a claim about career creation.
+- **Gates** on the unchanged ia2 worktree: s126ia2a vs c27f and s126ia2aoff vs c27foff: METRICS, LOG, STATE, STEPS, IDLE METRICS,
+  IDLE LOG, IDLE STATE all SAME; ctest 149/149, 0 skipped; inputs unchanged.
+- **Cross-platform coverage:** none needed (test harness; no new reading).

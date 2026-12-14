@@ -626,6 +626,11 @@
       "date": "2026-12-14",
       "title": "Verification record and dashboard automation",
       "text": "Every regression gate now adds a public record (commit, baseline, tests run, failed and skipped, comparison results); the dashboard shows the latest verified commit and flags descriptions that are due for review."
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Revised offers and computer counters on incoming offers",
+      "text": "The user's revised offer on an incoming offer is now handled as the game handles a later round, and the computer's counter-offer uses the same offer builder as the rest of the negotiation code, with regression checks."
     }
   ],
   "roadmap": [

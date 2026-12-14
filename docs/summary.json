@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14 02:18 UTC",
+  "updated": "2026-12-14 02:21 UTC",
   "freshness": {
     "published": "2026-12-14",
     "editorial_reviewed_at": "2026-12-14",
@@ -10,11 +10,11 @@
   "headline": {
     "stages": {
       "complete": 1,
-      "blocked": 0,
+      "pending": 3,
+      "partial": 2,
       "active": 1,
       "deferred": 1,
-      "pending": 3,
-      "partial": 2
+      "blocked": 0
     },
     "note": "Progress is reported by milestone, not as a percentage: function and test counts do not measure how much of the game is complete. Current focus: Incoming offers: integrated audits while completing an accepted sale waits for a recorded game run."
   },
@@ -726,23 +726,28 @@
       "date": "2026-12-14",
       "title": "Verification record and dashboard automation",
       "text": "Every regression gate now adds a public record (commit, baseline, tests run, failed and skipped, comparison results); the dashboard shows the latest verified commit and flags descriptions that are due for review."
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Revised offers and computer counters on incoming offers",
+      "text": "The user's revised offer on an incoming offer is now handled as the game handles a later round, and the computer's counter-offer uses the same offer builder as the rest of the negotiation code, with regression checks."
     }
   ],
   "counts": {
     "named_addresses": 2123,
     "tests": 150,
-    "port_rows_total": 437,
+    "port_rows_total": 438,
     "port_rows_by_status": {
-      "reimplemented": 426,
+      "reimplemented": 427,
       "in host": 11,
       "verified": 0,
       "named": 0
     },
     "port_rows_by_fidelity": {
       "exact": 282,
-      "behavioural": 155
+      "behavioural": 156
     },
-    "findings_entries": 432,
+    "findings_entries": 433,
     "ps4_named_function_records": 64
   },
   "verification": {
@@ -753,10 +758,10 @@
     "tests_failed": 0,
     "tests_skipped": 0,
     "kind": "post-merge",
-    "master_commit": "dae4bdc",
-    "commits_since_verified": 2,
+    "master_commit": "a5e0785",
+    "commits_since_verified": 4,
     "master_is_verified": false,
-    "code_changed_since_verified": false,
+    "code_changed_since_verified": true,
     "fresh": {
       "date": "2026-12-13",
       "commit": "c6feb9e",
@@ -910,5 +915,5 @@
   },
   "review_flags": [],
   "editorial_as_of": "2026-12-14",
-  "source_commit": "dae4bdc"
+  "source_commit": "a5e0785"
 }

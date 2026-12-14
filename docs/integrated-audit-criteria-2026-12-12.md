@@ -38,7 +38,7 @@ Acceptance:
 
 ## 2. Later steps (each with its own criteria before code)
 
-- IA2: the scripted user policy (deterministic command script for paths E, U, L and the answers to incoming offers).
+- IA2: the scripted user policy, as separate scenarios: criteria `docs/ia2-scripted-user-criteria-2026-12-14.md` (session 126).
 - IA3: path I I2 / I3 plugged in (maturity posts offers; acceptance completes).
 - IA4: agents on (T7d) as a separate integrated configuration.
 - IA5: the save / resume leg.

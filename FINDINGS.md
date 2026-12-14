@@ -7611,3 +7611,26 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   "other negotiations on the same player" close, whose scope over all three lists is a guess (user_commands.cpp); most likely a purchase
   acceptance on the day the renewal came into force. To settle: read PostDeal_B's collection (v143) and whether it skips status 5.
 - **Cross-platform coverage:** none needed (test harness; no new reading).
+
+## 2026-12-14 session 128: PostDeal_B's close scope (IA2 finding 1; Track B reading, Track C fix; static, probable)
+- **Reading (Windows IDA decompile of SdComponent_PostDeal_B 0x140EF73D0):** both walks iterate one tracker slot only: v10 = list a2's
+  slot a3 (data +0x20 + 24 x list, slot a3; decompile line 233). The first walk sets the subject v32 only for a loan TeamContract
+  (payload +0x14 valid) that has no BuyOutOption (option 6); with a BuyOutOption it collects the held PlayerContract (v137) instead. The
+  second walk sends each negotiation of the slot either to the "agreed" set (status 4) or, when v32 is set and the negotiation's last
+  contract is a PlayerContract of that player, to v143 (status 2 and 0x10C000E each). Before setting anything, any agreed-set contract
+  whose status is neither 3 nor 4 makes it return without effect.
+- **Port correction:** the dispatcher's command 3 closed every negotiation on the same player in all three lists (marked guess). That
+  scope is wrong and closed a list-2 renewal in force (status 5 -> 2) in the IA2b daily-retry run. Now nothing outside the slot is
+  touched; the only v143 case (a loan without a buy-out with a PlayerContract in the slot) was already Unsupported. New fail-closed
+  check: a slot contract that would not be at 3 or 4 after the answers -> Unsupported before any change (the game commits the answers
+  and then skips PostDeal_B's effects; that partial outcome is not ported).
+- **Test expectations changed on this evidence:** user_commands_unit E2 and user_loan_unit A3 no longer expect the rival negotiation
+  in another list-0 slot to close (it stays status 1, no 0x10C000E). E4 (b) now gives the own-proposal PlayerContract status 3 (the
+  CPU's acceptance), and a new E4 (b2) checks the status-1 refusal leaves the World unchanged. New regression test: a list-2 renewal in
+  force for the same player stays at 5.
+- **IA2 rerun:** loans 2 seasons, default mode: 0 violations, 22 acceptances, 1 buy-out; diagnostic daily-retry mode
+  (PES_IA2_RETRY=1, reported separately): 0 violations (was 1), 24 acceptances, 2 buy-outs.
+- **Open:** whether and where the game closes competing negotiations for a player who has joined the user club (another slot or a
+  CPU agent's list) is not read; the port leaves them to their own expiry.
+- **Cross-platform coverage:** Windows only. The slot-local scope is read directly from the decompile (line 233); a PS4 pass would not
+  change it. Not re-queried this session.

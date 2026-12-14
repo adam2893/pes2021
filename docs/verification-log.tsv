@@ -32,3 +32,5 @@
 2026-12-15	s129pmoff	post-merge	7767c0d	C27FOFF	151	0	0	SAME	SAME	n/a	unchanged	n/a	merge of ia2-deadline, scouting off
 2026-12-15	s129sl	gate	cd0064c	C27F	151	0	0	SAME	SAME	n/a	unchanged	n/a	slot lookup consolidation (branch slot-consolidate); fresh s129slfc vs fc1c SAME
 2026-12-15	s129sloff	gate	cd0064c	C27FOFF	151	0	0	SAME	SAME	n/a	unchanged	n/a	slot lookup consolidation, scouting off
+2026-12-15	s129pm2	post-merge	ebf26cb	C27F	151	0	0	SAME	SAME	n/a	unchanged	n/a	merge of slot-consolidate; fresh s129pm2fc vs fc1c SAME
+2026-12-15	s129pm2off	post-merge	ebf26cb	C27FOFF	151	0	0	SAME	SAME	n/a	unchanged	n/a	merge of slot-consolidate, scouting off

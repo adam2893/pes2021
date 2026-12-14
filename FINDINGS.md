@@ -7744,3 +7744,10 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
 - **Cross-platform coverage (inbox):** Windows IDA decompiles of the handler, insert, both releases, helpers and PostDealMessage, message
   immediate scan; PS4: ps4ref `win` for 0x140F3F570 / 0x140F40F50 / 0x140F3F6E0 gives no pair (low-score candidates only);
   Windows-only for the rest.
+- **Slot lookup consolidation (merged ebf26cb; gates s129sl / s129sloff and post-merge s129pm2 / s129pm2off all SAME vs c27f / c27foff,
+  ctest 151 / 151, 0 skipped; fresh vs fc1c SAME):** every caller of `UserClubTracker_SlotTeamContract` 0x140EE2A50 (ComAgent_AnswerGuard,
+  ComAgent_AnswerStepCounterOrDecide, the player-event pick's excluded-club list) passes round offset 0 (assembly at each call site);
+  the pick's list-1 call passes kind 4, which `Negotiation_RoundRecordBack` 0x140EE3B40 takes as any kind. The two older port copies
+  read the identity (first) round; all callers now use `slot_round_contract` (0x140EE3CE0: last round, live contract, kind or any).
+  **probable** (static). No audited outcome changed (IA2 mixed byte-identical). Cross-platform coverage: Windows assembly only (argument
+  registers at the call sites; no PS4 pair needed for an offset question).

@@ -32,39 +32,35 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 130):** (1) read the gates of branch `slot-consolidate` (cd0064c; s129sl / s129sloff vs c27f / c27foff, fresh
-  s129slfc vs fc1c; outputs `private-reference/remediation/gates_s129sl*.out`, `fresh_s129slfc.out`): all SAME -> merge (no baseline
-  change), push by hand, verify with ls-remote, post-merge gates on `gate125`, record both with `gate_record.py`; any difference ->
-  attribute it (a behaviour fix: the old copies read the identity round) and present it before merging. (2) User wake date
-  +0x1674D94 on a separate branch (section 2 item 2). (3) Career settings coverage audit in a fresh session (item 3).
+- **NEXT (session 130):** (1) User wake date EditData +0x1674D94 on a separate branch (section 2 item 1). (2) Career settings
+  coverage audit in a fresh session (item 2). Start from a fresh session (session 129 ended near the context limit).
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 129 (2026-12-15; Tracks B, C).** (1) IA2 deadline cause found and fixed: the game's ML_DayDriver clears the August-start
   flag EditData +0x1795D25 once the date reaches the season start (0x1413067E6); the port never did, so creation-started careers demoted
   every event-day window status 2 for the whole career. Merged 7767c0d (user approval), fresh references re-recorded as fc1c.
   (2) User agent inbox read (structure, producers, triggers, release); the routing question blocks the close (runtime row 27); nothing
-  ported. (3) Slot lookups consolidated on branch `slot-consolidate` (gates running at handoff time). (4) Merged worktrees removed.
+  ported. (3) Slot lookups consolidated (one `slot_round_contract`, last round, kind 4 = any): merged ebf26cb, all gates SAME. (4) Merged worktrees removed.
   (5) Handoff consolidated into this snapshot plus `docs/user-decisions.md`, `docs/s1b-obligations.md` and runtime rows 25-28;
   CLAUDE.md consolidated (full previous text `docs/agent-instructions-reference.md`); FINDINGS kept whole with `findings_index.py`.
   Details: FINDINGS "Session 129".
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Merge `slot-consolidate`** after its gates (section 1). Its IA2 mixed run equals the deadline-fix run byte for byte.
-2. **User wake date EditData +0x1674D94** (user decision 2026-12-15: implement on a separate branch, not promotion): only with all four
+1. **User wake date EditData +0x1674D94** (user decision 2026-12-15: implement on a separate branch, not promotion): only with all four
    writers established (0x140FA80B0's caller via vtable 0x1427FBB38 and its payload; UserClubTracker_SweepWakeDate 0x140F05840;
    ScoutComponent_StampListDate; ScoutComponent_Step's no-result branch), initialisation, persistence (rename / extend
    `World::scout_list_date`) and the window-status reader; otherwise the reader stays off with an explicit unsupported marker. Fix the
    over-restrictive "event 2 / 9 needs +0x1674D94" for dates other than today. Standard and idle audits, every difference explained,
    baseline change presented for approval. Reads so far: FINDINGS "session 128"; capture requirement: runtime row 26.
-3. **Career settings coverage audit** (guide 18.12), fresh session: storage, default, values, save / load, readers / writers, simulation
+2. **Career settings coverage audit** (guide 18.12), fresh session: storage, default, values, save / load, readers / writers, simulation
    effect, port status and verification need for every career / ML setting.
-4. **T7 local items** (T7 stays off and unpromoted): split done / static / local verification / runtime / blockers
+3. **T7 local items** (T7 stays off and unpromoted): split done / static / local verification / runtime / blockers
    (`docs/t7-promotion-assessment-2026-12-05.md`).
-5. **A7 closure items** (`docs/s1b-obligations.md` B): CloseSlot side effects and the "End negotiations" command; the user agent's
+4. **A7 closure items** (`docs/s1b-obligations.md` B): CloseSlot side effects and the "End negotiations" command; the user agent's
    close of other-buyer negotiations (after runtime row 27 settles the routing); I3b (after row 25); response ordering and the two fee
    fields.
-6. Remaining residuals by classification in `docs/s1b-obligations.md` B (M before O). Match engine work starts with guide 18.13 step 7.
+5. Remaining residuals by classification in `docs/s1b-obligations.md` B (M before O). Match engine work starts with guide 18.13 step 7.
 
 ## 3. Blockers and unsupported boundaries
 
@@ -77,7 +73,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- None pending at handoff. The slot consolidation needs no approval if its gates are all SAME; any difference is presented first.
+- None pending at handoff. The wake-date branch will need approval before any baseline promotion (user decision 2026-12-15).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -97,12 +93,14 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 129 end: main checkout on branch `master` (7767c0d + the session-129 docs commit), pushed; untracked third-party folders only.
-- Worktrees: `ia2` on `slot-consolidate` (cd0064c, gated, not merged); `gate125` detached at 7767c0d (clean post-merge gate worktree:
-  check out the merge commit detached, run gates.sh with it as tree); `eboot-enrichment` (locked, PS4 reference tooling);
-  `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py), `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt),
-  `s94unc` (unmerged release change, needs approval): kept for their unique work. Removed in session 129: i4, i4b,
-  agent-ad764885393983d37, b4-t10 (no unique commits).
+- Session 129 end: main checkout on branch `master` (ebf26cb = merge of `slot-consolidate`, plus the session-129 handoff commit),
+  pushed and verified with ls-remote; untracked third-party folders only.
+- Worktrees: `ia2` on `slot-consolidate` (cd0064c, merged; free for the next branch: `git -C .claude/worktrees/ia2 checkout -b <branch>
+  master`); `gate125` detached at ebf26cb (clean post-merge gate worktree: check out the merge commit detached, run gates.sh with it as
+  tree); `eboot-enrichment` (locked, PS4 reference tooling); `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py),
+  `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt), `s94unc` (unmerged release change, needs approval): kept for their unique work.
+  Removed in session 129: i4, i4b, agent-ad764885393983d37, b4-t10 (no unique commits). IDA copy `private-reference/ida-bench/db/scan129.i64`
+  deleted at session end.
 - Procedures: a merge commit does not trigger the post-commit autopush (push by hand, check ls-remote); `gate_record.py` in a
   worktree needs `--out` / `--ctest` with absolute `private-reference/remediation/` paths; seed rows need `seed_db.py`,
   `classify_relocated.py`, `sigs.py make`, `check_names.py` before the pre-commit hook accepts them (the Ghidra step of
@@ -110,6 +108,14 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   `scan129.i64`, delete when done); PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
+## 8. Last clean verification (session 129, master ebf26cb, C27f)
+
+- Post-merge s129pm2 / s129pm2off on master ebf26cb (detached `gate125`) vs c27f / c27foff: METRICS, LOG, STATE, STEPS, IDLE METRICS,
+  IDLE LOG, IDLE STATE all SAME; ctest 151/151, 0 skipped; INPUTS UNCHANGED (e7ca37bd6c732e6d). Fresh s129pm2fc vs fc1c SAME (resume
+  SAME). Earlier in session 129, all SAME: s129dl / s129dloff (3ddc148), s129pm / s129pmoff (7767c0d), s129sl / s129sloff (cd0064c).
+  Rows in `docs/verification-log.tsv` (the log starts 2026-12-13; earlier results: FINDINGS session entries, previous handoff in git).
+- IA2 (fresh career, `private-reference/ia2b/s129_*`): mixed 5 seasons default and PES_IA2_RETRY=1 both exit 0, 0 status violations,
+  no deadline failures; the slot consolidation leaves IA2 mixed byte-identical.
 ## 8. Last clean verification (session 129, master 7767c0d, C27f)
 
 - Post-merge s129pm / s129pmoff on master 7767c0d (detached `gate125`) vs c27f / c27foff: METRICS, LOG, STATE, STEPS, IDLE METRICS,

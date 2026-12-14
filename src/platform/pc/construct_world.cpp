@@ -204,6 +204,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables, user_handle, &c.issues);
   w.duty_from = cs.season_start;  // Competition_MLSetup_BuildRankings (0x1412697A0): +0x1789474 = +0x178946C
   w.august_start = august.value_or(false);  // +0x1795D25
+  w.season_start = cs.season_start;         // +0x178946C (BuildRankings); ML_DayDriver clears the August-start flag on reaching it
   // Competition_MLSetup_BuildRankings' development-phase pass (after SetFame, before the remap), on the squads after the loan loader
   // with the team load's captains (both start types; the Original Lineup branches in ml::creation_dev_pass).
   std::map<uint32_t, uint32_t> file_captains;

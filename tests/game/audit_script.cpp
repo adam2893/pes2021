@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include "ml/date.h"
+#include "ml/ml_day.h"
 #include "ml/user_answer.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
@@ -286,6 +287,37 @@ void ScriptWatch::observe(const World& w, const DayReport* day) {
   sync(w, day ? &day->unsupported : nullptr);
 }
 
+// PES_IA2_TRACE=1 (diagnostic): when a re-offer's round deadline finds no status-2 day, print the day, the August-start flag and what the
+// 366-day walk saw: the user club's unplayed matches ahead and the event days that are status 2 before the August-start demotion.
+void trace_deadline(const World& w, const std::vector<std::string>& issues) {
+  static const bool on = std::getenv("PES_IA2_TRACE") != nullptr;
+  if (!on || std::none_of(issues.begin(), issues.end(), [](const std::string& s) { return s.find("no transfer-window status-2") != std::string::npos; }))
+    return;
+  auto ymd = [](uint32_t d) { char b[16]; std::snprintf(b, sizeof b, "%04u-%02u-%02u", d & 0xFFFF, d >> 16 & 0xFF, d >> 24); return std::string(b); };
+  int user_ahead = 0, user_any = 0;
+  uint32_t first_ahead = 0;
+  for (const Match& m : w.matches) {
+    const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
+    if (!(h && a && (h->user || a->user))) continue;
+    ++user_any;
+    if (m.played || day_number(m.date) < day_number(w.date)) continue;
+    if (!user_ahead++ || day_number(m.date) < day_number(first_ahead)) first_ahead = m.date;
+  }
+  int ev2_raw = 0, ev2 = 0;
+  std::string first_raw;
+  for (int k = 3; k <= 3 + 366; ++k) {
+    const uint32_t d = date_from_day_number(day_number(w.date) + k);
+    const int raw = event_day_status(w, day_of_year(d), d, w.duty_from, false, nullptr);
+    const int real = event_day_status(w, day_of_year(d), d, w.duty_from, w.august_start, nullptr);
+    if (raw == 2 && !ev2_raw++) first_raw = ymd(d);
+    if (real == 2) ++ev2;
+  }
+  std::printf("IA2 trace deadline %s august_start=%d duty_from=%s user_matches=%d unplayed_ahead=%d first_ahead=%s event2_days(no aug)=%d first=%s "
+              "event2_days(real)=%d\n",
+              ymd(w.date).c_str(), int(w.august_start), w.duty_from ? ymd(w.duty_from).c_str() : "0", user_any, user_ahead,
+              user_ahead ? ymd(first_ahead).c_str() : "-", ev2_raw, first_raw.empty() ? "-" : first_raw.c_str(), ev2);
+}
+
 const char* offer_kind(int cmd) { return cmd == kCmdOfferLoan ? "loan" : cmd == kCmdOfferShortLoan ? "short_loan" : "transfer"; }
 
 void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, const std::vector<Action>& acts, ScriptState& st, ScriptWatch& watch) {
@@ -303,6 +335,7 @@ void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, cons
       const OfferReport rep = run_user_reoffer(w, t, ro, &dr, &gen);
       res = int(rep.result);
       issues = rep.issues;
+      trace_deadline(w, issues);
     } else {
       UserCommand c;
       if (a.kind == Action::Kind::Offer) {

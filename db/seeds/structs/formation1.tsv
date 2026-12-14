@@ -1,7 +1,7 @@
 # struct	offset	size	name	type	confidence	evidence
 EditData	0xc4ca0c	0x258	formations	FormationRecord[]	probable	600-byte records written by Pesdb_LoadTeams, one per team in team record order plus the user's coach record; team +0x28C holds the index (2026-11-21)
 EditData	0xd0bcf0	4	formation_count	u32	probable	reset to 0 and incremented per record by Pesdb_LoadTeams; 661 at the probe 52 creation (2026-11-21)
-EditData	0x1795d25	1	lineup_rebuild_flag	u8	probable	set by Competition_MLSetup_BuildRankings in its August-start branch; MLSetup_RebuildLineupsByKind runs only when set (0 at Competition_MLSetup_Run entry, 1 at creation) (2026-11-21)
+EditData	0x1795d25	1	lineup_rebuild_flag	u8	probable	set by Competition_MLSetup_BuildRankings in its August-start branch; MLSetup_RebuildLineupsByKind runs only when set (0 at Competition_MLSetup_Run entry, 1 at creation) (2026-11-21); cleared by ML_DayDriver (0x1413067E6) once the date reaches the season start +0x178946C (session 129: 0 in every August-career dump from 2020-08-01)
 FormationRecord	0x0	2	index	u16	probable	the record index (0 = first team) (probe 52) (2026-11-21)
 FormationRecord	0x4	4	coach_id	u32	probable	Coach.bin key of the team's coach; 0xFFFFFFF5 on the user club's new record (probe 52) (2026-11-21)
 FormationRecord	0x8	0x2e	coach_name	char[46]	probable	copied from the Coach.bin record by Pesdb_LoadTeams (probe 52: GUARDIOLA, W. PRYCE, ...) (2026-11-21)

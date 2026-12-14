@@ -1,140 +1,78 @@
 #!/usr/bin/env python3
-"""Build docs/summary.json, the ONLY data file the public dashboard reads.
+"""Build docs/summary.json, the data file of the public dashboard (plus its copy embedded in docs/index.html).
 
-Run from anywhere: python3 docs/build_data.py
+usage: python3 docs/build_data.py            write summary.json (fails on hard errors, prints review flags)
+       python3 docs/build_data.py --check    validate only: exit 1 on hard errors, print review flags, write nothing
+       python3 docs/build_data.py --selftest synthetic checks of the verification and review-flag rules
 
-Privacy rule: summary.json holds counts computed from the private sources plus
-the hand-written plain-language text below. Nothing from the game binary
-(addresses, names, offsets, formulas, ids, paths) may reach it. A self-check at
-the end refuses to write a file that looks like it does. data.json is no longer
-produced and must not be published.
+Single sources (nothing here is hand-counted):
+  docs/public-progress.json   editorial text: subsystems, roadmap, focus, remaining work, changelog, recorded checks
+                              (plain language, reviewed by hand; each subsystem and roadmap entry carries its review date)
+  docs/verification-log.tsv   one row per regression gate (src/tools/gate_record.py, written in the integration commit)
+  db/seeds, CMakeLists.txt, FINDINGS.md   counts of named addresses, ports, fidelity labels, registered tests
+  docs/ps4-eboot.json         PS4 reference statistics (src/tools/enrich/dashboard_export.py)
+Freshness is reported in three parts: publication (this run), editorial review (registry dates) and verification (the
+latest gated commit, compared with the commit being published). Review flags say what a human should look at; they never
+change a description automatically.
+
+Privacy rule: summary.json holds counts and the hand-written plain-language text of the registry. Nothing from the game
+binary (addresses, names, offsets, formulas, ids, paths) may reach it; self_check() refuses to write a file that looks
+like it does.
 """
-import json, re, sys
+import json, re, subprocess, sys
 from datetime import date, datetime, timezone
-import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "summary.json"
+REGISTRY = ROOT / "docs" / "public-progress.json"
+VLOG = ROOT / "docs" / "verification-log.tsv"
+PS4 = ROOT / "docs" / "ps4-eboot.json"
 
-# ---- hand-written content (plain language, no game internals) -------------
-HEADLINE = {
-    "sim_percent": [70, 75],
-    "mode_percent": 30,
-    "note": "Both figures are our own estimates, not measurements. The simulation is the rules engine "
-            "behind Master League (matches, condition, money, calendar, contracts, transfers). It now runs "
-            "20 seasons on its own; what keeps it below 100 is the computer clubs' real transfer search, "
-            "scouting, the user's transfer rules, a few international tournaments and some approximate "
-            "parts. The whole mode also needs menus, transfer negotiation, news and saving, which are not started.",
-}
+AREA_STATUS = {"exact", "mixed", "approximate", "behavioural", "planned"}
+ROAD_STATUS = {"complete", "active", "partial", "blocked", "deferred", "pending"}
+VKINDS = {"runtime", "static", "crossplatform", "regression", "integrity", "resume", "longrun", "behavioural", "unsupported"}
+GATE_KINDS = {"gate", "post-merge", "clean-rerun", "promotion", "fresh", "integrated"}
+MASTER_KINDS = {"post-merge", "clean-rerun"}  # runs on a master commit
+# paths whose change after the verified commit means the published commit's behaviour is not covered by that gate
+CODE_PATHS = ("src/engine", "src/game", "src/platform", "tests", "CMakeLists.txt", "db/seeds/ports")
+VLOG_COLUMNS = ["date", "tag", "kind", "commit", "baseline", "tests_total", "tests_failed", "tests_skipped", "regression",
+                "idle", "resume", "inputs", "unsupported_classes", "note"]
+# review thresholds (days): older entries are flagged for editorial review, never changed automatically
+AREA_REVIEW_DAYS, REGISTRY_REVIEW_DAYS, VERIFY_DAYS, CHANGELOG_LAG_DAYS, PS4_DAYS = 21, 14, 14, 3, 60
 
-AREAS = [
-    {"name": "Match results for computer teams", "status": "exact",
-     "text": "Computer-versus-computer matches reproduce the real game's results and dice rolls, including cup extra time and penalties."},
-    {"name": "Daily player condition", "status": "exact",
-     "text": "Stamina, form, injury countdowns and the daily chance of a tiring injury follow the real game day by day. Morale after matches is mostly right but not fully."},
-    {"name": "Competition calendar", "status": "exact",
-     "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model."},
-    {"name": "Finances", "status": "exact",
-     "text": "Monthly income, prize money, match bonuses, gate receipts, the owner's reward and the fan count are modelled. Several of these match the game to the cent on the checked months."},
-    {"name": "Player events", "status": "exact",
-     "text": "The daily roll that decides which players get a special event is exact, provided the model is told the state the game tracks. Rebuilding that state from scratch is still being checked."},
-    {"name": "Contracts, development and the season switch", "status": "mixed",
-     "text": "Loan returns, contract renewals, youth intake, the season-switch development and the replacement of retired players by new young players follow the game. Players also develop a second time on 1 January; the model matches the game's observed results there. Which players choose to retire is our own approximation."},
-    {"name": "Computer-club transfers", "status": "approximate",
-     "text": "A behaviour model reproduces what computer clubs do in the summer and January windows: the numbers of transfers, loans and free signings and the squad shapes match the game's first two seasons. A moved player's new wage follows the game's rule. It is not the game's own search. The game's computer clubs pay no transfer fees and have no budgets, so by default the model has none either."},
-]
 
-CHECKS_INTRO = ("We saved snapshots of the real game on a Windows virtual machine, logged every random dice roll "
-                "it made between them, and replayed the same days in our own engine. A result only counts "
-                "when the model lands on the same numbers.")
-CHECKS = [
-    {"value": "661 of 662", "label": "computer-team match results reproduced roll for roll across the logged match days"},
-    {"value": "20,329 of 20,329", "label": "player condition levels correct across the off-season days checked"},
-    {"value": "240 of 240", "label": "Champions League and Europa League group fixtures built correctly"},
-    {"value": "1,187 of 1,187", "label": "player-event dice rolls matched, given the tracked state"},
-    {"value": "8,022", "label": "matches played by the model in one simulated second season (a run of the model alone, not a comparison)"},
-    {"value": "775 of 775", "label": "players retiring at the season switch identified correctly"},
-    {"value": "296 of 296", "label": "World Cup qualifier matches built as the game builds them"},
-    {"value": "16,646 of 16,668", "label": "players whose abilities after the 1 January development fit the game's rule"},
-    {"value": "473 of 487", "label": "permanent transfers in the July 2021 window given the game's new wage"},
-    {"value": "4 x 20", "label": "seasons simulated in four long runs without a crash (a run of the model alone, not a comparison)"},
-]
+class Hard(Exception):
+    pass
 
-MATCH_METRICS = {
-    "unique_signatures": {
-        "matched": 115, "total": 115,
-        "label": "Unique function signatures found once in the pinned executable image",
-        "scope": "Signature location check only; this is not a count of reconstructed functions proven equivalent.",
-        "as_of": "2026-11-03",
-    },
-    "function_start_overlap": {
-        "matched": 98, "total": 140,
-        "label": "Cross-version function-start address overlap",
-        "scope": "Address overlap only; 42 compared addresses are documented interior sites. Not function-body or AOT equivalence.",
-        "as_of": "2026-11-02",
-    },
-    "version_comparator_bytes": {
-        "matched": 42, "total": 42,
-        "label": "Reference-version comparator bytes matched",
-        "scope": "A narrow version check, not total byte coverage or AOT output equivalence.",
-        "as_of": "2026-11-02",
-    },
-}
 
-LEFT = [
-    {"group": "Needs the Windows VM", "items": [
-        "Verifying the Champions League and Europa League group-draw values.",
-        "What the game does when the user never renews a contract.",
-        "A long run of the real game, to compare the ages of players many seasons ahead.",
-        "Scouting and the computer clubs' real transfer search."]},
-    {"group": "Offline work that remains", "items": [
-        "Keeping each club's starting line-up in step with squad changes.",
-        "Filling every continental competition place the way the game does.",
-        "The European Championship and the other international tournaments.",
-        "The game's own rule for which players retire, and morale."]},
-    {"group": "Not started", "items": [
-        "Menus and screens for Master League.",
-        "The transfer negotiation flow for the user.",
-        "News and messages.",
-        "Saving and loading a career.",
-        "A real search for CPU transfers (replacing the rough model)."]},
-]
-
-TIMELINE = [
-    ("2026-11-02", "Project set up", "Tools, notes and a first naming database exist; the host program starts on a Mac."),
-    ("2026-11-03", "Game data readers and first competition rules", "Archive and texture readers match reference tools; the first league and cup rules are read from the game."),
-    ("2026-11-04", "League schedules and cups replay", "Fixture lists and every knockout cup built at career start match the game."),
-    ("2026-11-05", "Season set-up draws", "The shuffles and draws used when a career season is built replay exactly."),
-    ("2026-11-06", "Computer match simulation", "The engine plays computer matches the way the game does, roll for roll, and updates daily condition."),
-    ("2026-11-07", "A whole day, and the first season switch", "Day-by-day driver, injuries, stamina and the first look at transfers and the season rollover."),
-    ("2026-11-08", "Calendar, finances and contracts", "Continental competitions, playoffs, a full free-running season, the first finance layers and contract expiry."),
-    ("2026-11-09", "Player events and consistency", "The daily player-event roll, Italy's playoff and the year-turn behaviour are added; replays are re-checked end to end."),
-    ("2026-11-12", "World Cup draw and pending events", "The World Cup draw is exact on two captures, and the list of pending player events is kept by the model."),
-    ("2026-11-13", "Season-switch money, renewals and youth", "Finances at the season switch, computer contract renewals and the youth intake follow the game."),
-    ("2026-11-15", "Player-event tracking", "The state behind the player-event roll is read from the game."),
-    ("2026-11-16", "Accuracy plan and first audit", "Exact where the rules are read, faithful behaviour elsewhere, approximations labelled. A first audit of five free-running seasons lists what is missing."),
-    ("2026-11-17", "Computer transfers and long runs", "Computer clubs now transfer, loan and sign free agents through both windows. Four 20-season runs found a leap-year bug, now fixed, and the World Cup qualifiers were added."),
-    ("2026-11-18", "Player ratings and money", "The second yearly development step stops ratings drifting down. Computer clubs turn out to have no money in the game, so the model's fees are switched off by default."),
-]
-
-# ---- counts computed from the private sources -----------------------------
 def rows(path):
     for line in path.read_text(errors="replace").splitlines():
         if line.strip() and not line.startswith("#"):
             yield line.split("\t")
 
+
+def git(*args):
+    try:
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+
+# ---- counts from the project records ---------------------------------------------------------------------------
 def compute():
     seeds = ROOT / "db" / "seeds"
     addrs, names = set(), set()
     for p in seeds.glob("*.tsv"):
         for r in rows(p):
-            addrs.add(r[0]);
-            if len(r) > 1: names.add(r[1])
+            addrs.add(r[0])
+            if len(r) > 1:
+                names.add(r[1])
     for p in (seeds / "data").glob("*.tsv"):
         for r in rows(p):
             addrs.add(r[0])
-            if len(r) > 2: names.add(r[2])
+            if len(r) > 2:
+                names.add(r[2])
     ports = {"reimplemented": 0, "in host": 0, "verified": 0, "named": 0}
     fid = {"exact": 0, "behavioural": 0}
     for p in (seeds / "ports").glob("*.tsv"):
@@ -144,164 +82,263 @@ def compute():
     cm = (ROOT / "CMakeLists.txt").read_text()
     tests = len(re.findall(r"^\s*add_test\(", cm, re.M))
     for m in re.finditer(r"foreach\(t ([^)]*)\)(.*?)endforeach", cm, re.S):
-        if "add_test(" in m.group(2): tests += len(m.group(1).split()) - 1
+        if "add_test(" in m.group(2):
+            tests += len(m.group(1).split()) - 1
     fnd = (ROOT / "FINDINGS.md").read_text()
-    entries = len(re.findall(r"^#{2,3} \d{4}-\d{2}-\d{2}:", fnd, re.M))
-    return names, {"named_addresses": len(addrs), "tests": tests,
-                   "port_rows_total": sum(ports.values()), "port_rows_by_status": ports,
-                   "port_rows_by_fidelity": fid, "findings_entries": entries}
+    entries = len(re.findall(r"^#{2,3} \d{4}-\d{2}-\d{2}", fnd, re.M))
+    ps4_rows = {r[0] for r in rows(seeds / "ps4" / "functions.tsv")} if (seeds / "ps4" / "functions.tsv").exists() else set()
+    latest_finding = max(re.findall(r"^#{2,3} (\d{4}-\d{2}-\d{2})", fnd, re.M), default=None)
+    return names, {"named_addresses": len(addrs), "tests": tests, "port_rows_total": sum(ports.values()),
+                   "port_rows_by_status": ports, "port_rows_by_fidelity": fid, "findings_entries": entries,
+                   "ps4_named_function_records": len(ps4_rows)}, latest_finding
+
+
+# ---- registry ---------------------------------------------------------------------------------------------------
+def load_registry():
+    reg = json.loads(REGISTRY.read_text())
+    need = {"schema", "reviewed_at", "focus", "areas", "verification_kinds", "recorded_checks", "historical_metrics", "left",
+            "events", "roadmap"}
+    if set(reg) != need or reg["schema"] != 2:
+        raise Hard("public-progress.json: expected schema 2 with fields " + ", ".join(sorted(need)))
+    today = datetime.now(timezone.utc).date()
+    for d in [reg["reviewed_at"]] + [a.get("reviewed_at", "") for a in reg["areas"]] + [s.get("reviewed_at", "") for s in reg["roadmap"]]:
+        try:
+            if date.fromisoformat(d) > today:
+                raise Hard("future review date " + d)
+        except ValueError:
+            raise Hard("invalid review date %r" % d)
+    akeys = {"name", "status", "text", "why", "implemented", "verified", "remaining", "blocked", "next", "verification", "reviewed_at"}
+    seen = set()
+    for a in reg["areas"]:
+        if set(a) != akeys or a["status"] not in AREA_STATUS or not all(isinstance(a[k], str) for k in akeys - {"verification"}):
+            raise Hard("invalid subsystem entry: %s" % a.get("name"))
+        if not a["why"].strip() or not a["implemented"].strip() or not a["next"].strip():
+            raise Hard("subsystem %s needs why, implemented and next" % a["name"])
+        if not set(a["verification"]) <= VKINDS or a["name"] in seen:
+            raise Hard("subsystem %s: unknown verification kind or duplicate" % a["name"])
+        seen.add(a["name"])
+    if {k["kind"] for k in reg["verification_kinds"]} != VKINDS:
+        raise Hard("verification_kinds must describe exactly " + ", ".join(sorted(VKINDS)))
+    for c in reg["recorded_checks"]:
+        if set(c) != {"value", "label", "kind", "as_of"} or c["kind"] not in VKINDS:
+            raise Hard("invalid recorded check: %s" % c.get("label"))
+    for e in reg["events"]:
+        if set(e) != {"date", "title", "text"}:
+            raise Hard("invalid changelog event: %s" % e.get("title"))
+        date.fromisoformat(e["date"])
+    ids = set()
+    for s in reg["roadmap"]:
+        if set(s) != {"id", "name", "status", "summary", "reviewed_at", "track"} or s["status"] not in ROAD_STATUS \
+                or s["track"] not in ("reconstruction", "research") or s["id"] in ids:
+            raise Hard("invalid roadmap stage: %s" % s.get("id"))
+        ids.add(s["id"])
+    for g in reg["left"]:
+        if set(g) != {"group", "items"}:
+            raise Hard("invalid remaining-work group")
+    return reg
+
+
+# ---- verification log -------------------------------------------------------------------------------------------
+def load_vlog():
+    if not VLOG.exists():
+        return []
+    out = []
+    for n, r in enumerate(rows(VLOG)):
+        if len(r) != len(VLOG_COLUMNS):
+            raise Hard("verification-log.tsv row %d: %d columns, expected %d" % (n + 1, len(r), len(VLOG_COLUMNS)))
+        d = dict(zip(VLOG_COLUMNS, r))
+        date.fromisoformat(d["date"])
+        if d["kind"] not in GATE_KINDS or not re.fullmatch(r"[0-9a-f]{7,40}", d["commit"]):
+            raise Hard("verification-log.tsv row %d: bad kind or commit" % (n + 1))
+        d["order"] = n
+        out.append(d)
+    return out
+
+
+def passed(r):
+    return r["tests_failed"] in ("0", "n/a") and r["regression"] == "SAME" and r["idle"] in ("SAME", "n/a") \
+        and r["resume"] in ("SAME", "n/a")
+
+
+def verification(vlog, head):
+    """Latest verified master commit (never the commit being published unless it was gated), with context."""
+    master = [r for r in vlog if r["kind"] in MASTER_KINDS and passed(r)]
+    latest = max(master, key=lambda r: (r["date"], r["order"])) if master else None
+    res = {"verified_commit": None, "verified_as_of": None, "baseline": None, "tests_total": None, "tests_failed": None,
+           "tests_skipped": None, "kind": None, "master_commit": head, "commits_since_verified": None,
+           "master_is_verified": False, "code_changed_since_verified": None, "fresh": None, "recent": []}
+    if latest:
+        same_commit = [r for r in master if r["commit"] == latest["commit"]]
+        res.update(verified_commit=latest["commit"], verified_as_of=latest["date"], kind=latest["kind"],
+                   baseline=next((r["baseline"] for r in same_commit if not r["baseline"].endswith("OFF")), latest["baseline"]),
+                   tests_total=int(latest["tests_total"]), tests_failed=int(latest["tests_failed"]),
+                   tests_skipped=max(int(r["tests_skipped"]) if r["tests_skipped"].isdigit() else 0 for r in same_commit),
+                   configurations=len(same_commit))
+        if head:
+            res["master_is_verified"] = head.startswith(latest["commit"]) or latest["commit"].startswith(head)
+            n = git("rev-list", "--count", "--first-parent", latest["commit"] + "..HEAD")
+            res["commits_since_verified"] = int(n) if n and n.isdigit() else None
+            changed = git("diff", "--name-only", latest["commit"], "HEAD", "--", *CODE_PATHS)
+            res["code_changed_since_verified"] = None if changed is None else bool(changed)
+    fresh = [r for r in vlog if r["kind"] in ("fresh", "integrated")]
+    if fresh:
+        f = max(fresh, key=lambda r: (r["date"], r["order"]))
+        res["fresh"] = {"date": f["date"], "commit": f["commit"], "baseline": f["baseline"], "kind": f["kind"],
+                        "comparison": f["regression"], "resume": f["resume"], "unsupported_classes": f["unsupported_classes"]}
+    keep = ("date", "kind", "commit", "baseline", "tests_total", "tests_failed", "tests_skipped", "regression", "idle",
+            "resume", "inputs", "note")
+    res["recent"] = [{k: r[k] for k in keep} for r in sorted(vlog, key=lambda r: (r["date"], r["order"]), reverse=True)[:16]]
+    return res
+
+
+# ---- PS4 reference ----------------------------------------------------------------------------------------------
+def ps4_summary():
+    if not PS4.exists():
+        return None
+    d = json.loads(PS4.read_text())
+    o = d["overview"]
+    src = o["identities"]["sources"]
+    return {"snapshot": d.get("reference_snapshot"), "status": d["status"]["state"], "functions": o["functions"],
+            "decompiled": o["decompiled_text"], "accepted_pairs": o["accepted_pairs"],
+            "reviewed_identities": src["any reviewed"], "automatic_identities": src["only automatic"],
+            "project_identities": src["project"], "rtti_mapped": o["rtti_mapped"], "rtti_vtables": o["rtti_vtables"]}
+
+
+# ---- review flags -----------------------------------------------------------------------------------------------
+def flags(reg, ver, counts, ps4, latest_finding, today):
+    out = []
+    age = lambda d: (today - date.fromisoformat(d)).days
+    due = [a["name"] for a in reg["areas"] if age(a["reviewed_at"]) > AREA_REVIEW_DAYS]
+    if due:
+        out.append({"kind": "subsystem-review", "text": "%d subsystem descriptions were last reviewed more than %d days ago: %s."
+                    % (len(due), AREA_REVIEW_DAYS, ", ".join(due))})
+    stale_road = [s["id"] for s in reg["roadmap"] if age(s["reviewed_at"]) > AREA_REVIEW_DAYS]
+    if stale_road:
+        out.append({"kind": "roadmap-review", "text": "Roadmap entries due for review: " + ", ".join(stale_road) + "."})
+    if age(reg["reviewed_at"]) > REGISTRY_REVIEW_DAYS:
+        out.append({"kind": "registry-review", "text": "The progress registry was last reviewed on %s." % reg["reviewed_at"]})
+    last_event = max(e["date"] for e in reg["events"])
+    if latest_finding and age(last_event) - age(latest_finding) > CHANGELOG_LAG_DAYS:
+        out.append({"kind": "changelog", "text": "Research records continue to %s but the newest changelog entry is from %s; "
+                    "significant developments may be missing." % (latest_finding, last_event)})
+    if not ver["verified_commit"]:
+        out.append({"kind": "verification", "text": "No verified master commit in the verification record."})
+    elif age(ver["verified_as_of"]) > VERIFY_DAYS:
+        out.append({"kind": "verification", "text": "The latest verified master commit is from %s." % ver["verified_as_of"]})
+    handoff = (ROOT / "docs" / "session-handoff.md").read_text() if (ROOT / "docs" / "session-handoff.md").exists() else ""
+    m = re.search(r"gates\.sh default,\s*(c\d+[a-z]?)\b", handoff, re.I)
+    if m and ver["baseline"] and m.group(1).upper() != ver["baseline"]:
+        out.append({"kind": "baseline", "text": "The session handoff names baseline %s but the latest verified gate used %s."
+                    % (m.group(1).upper(), ver["baseline"])})
+    active = [s["id"] for s in reg["roadmap"] if s["status"] == "active" and s.get("track", "reconstruction") == "reconstruction"]
+    if not active:
+        out.append({"kind": "roadmap", "text": "No roadmap stage is marked active."})
+    if ps4 is None:
+        out.append({"kind": "ps4", "text": "The PS4 reference export is missing."})
+    else:
+        if ps4["snapshot"] and age(ps4["snapshot"][:10]) > PS4_DAYS:
+            out.append({"kind": "ps4", "text": "The PS4 reference export is from %s." % ps4["snapshot"][:10]})
+        if ps4["project_identities"] != counts["ps4_named_function_records"]:
+            out.append({"kind": "ps4", "text": "PS4 project identities differ between the seeds (%d) and the PS4 export (%d): "
+                        "regenerate the export." % (counts["ps4_named_function_records"], ps4["project_identities"])})
+    return out
+
 
 def self_check(text, names):
     bad = []
     for pat in (r"0x[0-9A-Fa-f]", r"\.tsv", r"\.cpp", r"\.hpp", r"\.sqlite", r"FINDINGS\.md", r"/Users/"):
-        if re.search(pat, text): bad.append(pat)
+        if re.search(pat, text):
+            bad.append(pat)
     for n in names:
-        if len(n) >= 6 and n in text: bad.append("seed name " + n)
+        if len(n) >= 6 and n in text:
+            bad.append("seed name " + n)
     if bad:
-        sys.exit("SELF-CHECK FAILED, summary.json not written: " + ", ".join(bad[:10]))
-
-def current_progress():
-    # Publish only allowlisted descriptions, never raw private notes or commit subjects.
-    plan = (ROOT / "docs" / "ml-constructor-plan-2026-11-20.md").read_text()
-    standard = bool(re.search(r"^## 33\. S1a closed: the standard constructor", plan, re.M))
-    original = bool(re.search(r"^## 34\. K9: Master League Original Lineup", plan, re.M)
-                    and "**Delivered:**" in plan.split("## 34. K9:")[-1])
-    k9_closed = bool(re.search(r"^## 35\. K9 closed", plan, re.M))
-    s1b_c3 = bool(re.search(r"^## 37\. S1b progress \(2026-11-29\): baseline C3", plan, re.M))
-    milestones = [
-        {"name": "Standard career creation", "status": "exact" if standard else "mixed",
-         "text": "Constructed from original files without captured-state dependencies; verification is scoped to tested careers." if standard else "Constructor verification in progress."},
-        {"name": "Original Lineup career creation", "status": "exact" if k9_closed else "mixed",
-         "text": "Both start types are constructed from original files and creation settings and match eleven reference careers across regions, start months and league structures; a few rare branches are tracked as open obligations." if k9_closed else ("Implemented and matched on the first reference career; independent regional verification remains." if original else "Implementation and verification pending.")},
-        {"name": "Daily and seasonal simulation (S1b)", "status": "mixed",
-         "text": ("In progress: the user-match pass, in-season development marks and phases, extra-time and knockout-draw rules now follow the original executable; the long-run audit stays within its previous range. Scouting days and user-match opponents await reference captures." if s1b_c3 else "Started: a prioritised inventory of known daily and seasonal differences is in place; work begins with the random-number chain on user-match and scouting days.")},
-    ]
-    history = list(TIMELINE)
-    if standard:
-        history.append(("2026-11-27", "Standard constructor completed", "Career creation no longer depends on captured state."))
-    if original:
-        history.append(("2026-11-28", "Original Lineup implemented", "Shared constructor matches the first reference career; independent verification remains."))
-    if k9_closed:
-        history.append(("2026-11-28", "Career creation complete for tested scope", "Eleven reference careers of both start types reproduced exactly; daily and seasonal simulation work begins."))
-    if s1b_c3:
-        history.append(("2026-11-29", "First daily and seasonal corrections merged", "Development, extra-time and knockout-draw rules from the original executable; the five-season audit is re-baselined."))
-    history.extend([
-        ("2026-11-25", "Contracts and squad construction", "Contract remapping, loan normalisation and squad meter verified against reference careers."),
-        ("2026-11-26", "Development and scouting setup", "Initial development fields, growth and scouting setup reconstructed with reference comparisons."),
-        ("2026-11-27", "National squads and initial finances", "National squads, captains, finances and season generation integrated into career creation."),
-        ("2026-11-28", "Original menu research", "Resource inventory completed; runtime decoding and rendering remain outstanding."),
-    ])
-    history.sort(key=lambda item: item[0])
-    return milestones, history
+        raise Hard("self-check failed, summary.json not written: " + ", ".join(bad[:10]))
 
 
-def verified_progress():
-    """Extract only validated scalar values; never publish raw private notes."""
-    handoff = (ROOT / "docs" / "session-handoff.md").read_text()
-    findings = (ROOT / "FINDINGS.md").read_text()
-    current = re.search(r"gates\.sh default,\s*(c\d+[a-z]?)\b", handoff, re.I)
-    baseline = current.group(1).upper() if current else None
-    result = {"baseline": baseline, "verified_tests": None, "verified_as_of": None}
-    if baseline:
-        pattern = r"^## (\d{4}-\d{2}-\d{2})[^\n]*\b" + re.escape(baseline) + r" promoted\b[^\n]*\n"
-        matches = list(re.finditer(pattern, findings, re.M | re.I))
-        if matches:
-            m = matches[-1]
-            section = re.split(r"\n## ", findings[m.end():], maxsplit=1)[0]
-            gate = re.search(r"ctest\s+(\d+)\s*/\s*(\d+),\s*0 skipped", section)
-            if gate and gate.group(1) == gate.group(2):
-                result.update(verified_tests=int(gate.group(1)), verified_as_of=m.group(1))
-    return result
-
-def refresh_progress(data):
-    progress = verified_progress()
-    data["verification"] = progress
-    data["headline"]["note"] = (
-        "Historical editorial estimates as of 29 November 2026, not measured completion. "
-        "Current verified regression baseline: " + (progress["baseline"] or "not detected") + ". "
-        "Career creation is complete for the tested scope; daily simulation and transfer negotiation are in progress."
-    )
-    if progress["verified_tests"] is not None:
-        n = progress["verified_tests"]
-        data["checks"]["items"].insert(0, {
-            "value": f"{n} of {n}",
-            "label": "Regression tests passed with zero skips at baseline " + progress["baseline"] +
-                     " on " + progress["verified_as_of"] + " (not a measure of game equivalence)."})
+def build():
+    today = datetime.now(timezone.utc).date()
+    names, counts, latest_finding = compute()
+    reg = load_registry()
+    head = git("rev-parse", "--short", "HEAD")
+    ver = verification(load_vlog(), head)
+    ps4 = ps4_summary()
+    fl = flags(reg, ver, counts, ps4, latest_finding, today)
+    road = reg["roadmap"]
+    # reconstruction stages only: research workstreams support the reconstruction but are not part of its progress
+    stage_counts = {s: sum(1 for x in road if x["status"] == s and x["track"] == "reconstruction") for s in ROAD_STATUS}
+    checks = [dict(c) for c in reg["recorded_checks"]]
+    if ver["verified_commit"]:
+        checks.insert(0, {"value": "%d of %d" % (ver["tests_total"] - ver["tests_failed"] - ver["tests_skipped"], ver["tests_total"]),
+                          "label": "tests passed at the latest verified master commit (%s, baseline %s, %s; %d skipped). "
+                                   "Equivalence with the approved baseline, not with the original game."
+                                   % (ver["verified_commit"], ver["baseline"], ver["verified_as_of"], ver["tests_skipped"]),
+                          "kind": "regression", "as_of": ver["verified_as_of"]})
     else:
-        data["checks"]["items"].insert(0, {"value": "Not detected", "label": "Latest verified regression result unavailable; registered test count is not a pass count."})
-    # Curated public milestones are dated, not presented as live measurements.
-    registry = json.loads((ROOT / "docs" / "public-progress.json").read_text())
-    if set(registry) != {"reviewed_at", "focus", "areas", "left", "events", "roadmap"}:
-        raise ValueError("Unexpected public progress registry fields")
-    reviewed = date.fromisoformat(registry["reviewed_at"])
-    if reviewed > datetime.now(timezone.utc).date():
-        raise ValueError("Future editorial review date")
-    areas = {}
-    for area in registry["areas"]:
-        if set(area) != {"name", "status", "text", "why"} or not isinstance(area["why"], str) or not area["why"].strip() or area["status"] not in {"exact", "mixed", "approximate", "behavioural", "planned"}:
-            raise ValueError("Invalid public area")
-        if area["name"] in areas:
-            raise ValueError("Duplicate public area")
-        areas[area["name"]] = area
-    data["areas"] = [areas.pop(a["name"], a) for a in data["areas"]] + list(areas.values())
-    for group in registry["left"]:
-        if set(group) != {"group", "items"}:
-            raise ValueError("Invalid public work group")
-    for event in registry["events"]:
-        if set(event) != {"date", "title", "text"}:
-            raise ValueError("Invalid public event")
-        date.fromisoformat(event["date"])
-    for stage in registry["roadmap"]:
-        if len(stage) != 4 or not all(isinstance(x, str) for x in stage) or stage[2] not in {"complete", "active", "mixed", "pending"}:
-            raise ValueError("Invalid roadmap stage")
-    data["roadmap"] = registry["roadmap"]
-    data["focus"] = registry["focus"]
-    data["left"] = registry["left"]
-    data["timeline"].extend(registry["events"])
-    data["timeline"].sort(key=lambda event: event["date"])
-    data["editorial_as_of"] = reviewed.isoformat()
-    data["headline"]["note"] += " Current focus: " + registry["focus"] + "."
-    if (datetime.now(timezone.utc).date() - reviewed).days > 7:
-        data["headline"]["note"] += " Warning: subsystem descriptions have not been reviewed in over seven days."
-    ps4 = ROOT / "db" / "seeds" / "ps4"
-    ps4_rows = {r[0] for p in ps4.glob("functions.tsv") for r in rows(p)}
-    data["counts"]["ps4_named_function_records"] = len(ps4_rows)
-    data["checks"]["items"].insert(0, {"value": str(len(ps4_rows)), "label": "Distinct PS4 function seed records (not verified equivalence)."})
-    data["headline"]["note"] += " Subsystem descriptions last reviewed " + data["editorial_as_of"] + "."
+        checks.insert(0, {"value": "No record", "label": "No verified master commit in the verification record.",
+                          "kind": "regression", "as_of": today.isoformat()})
+    data = {
+        "updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "freshness": {"published": today.isoformat(), "editorial_reviewed_at": reg["reviewed_at"],
+                      "oldest_subsystem_review": min(a["reviewed_at"] for a in reg["areas"]),
+                      "verification_as_of": ver["verified_as_of"], "ps4_reference_as_of": (ps4 or {}).get("snapshot")},
+        "headline": {"stages": stage_counts,
+                     "note": "Progress is reported by milestone, not as a percentage: function and test counts do not measure "
+                             "how much of the game is complete. Current focus: " + reg["focus"] + "."},
+        "focus": reg["focus"], "areas": reg["areas"], "verification_kinds": reg["verification_kinds"],
+        "checks": {"intro": "Recorded comparisons with the real game (snapshots and every random roll logged on a virtual "
+                            "machine, the same days replayed in the reconstruction), regression results and long runs of the "
+                            "model alone. Each item names its kind and date.", "items": checks},
+        "historical_metrics": reg["historical_metrics"], "left": reg["left"], "roadmap": road,
+        "timeline": sorted(reg["events"], key=lambda e: e["date"]), "counts": counts, "verification": ver, "ps4": ps4,
+        "review_flags": fl, "editorial_as_of": reg["reviewed_at"], "source_commit": head}
+    return data, names, fl
+
+
+def selftest():
+    """Synthetic records: verification picks the newest passing master run, review flags fire on stale entries."""
+    row = lambda d, k, c, b, reg="SAME", f="0", sk="0": dict(zip(VLOG_COLUMNS, [d, "t", k, c, b, "10", f, sk, reg, "SAME", "n/a",
+                                                                                 "unchanged", "n/a", ""]), order=0)
+    log = [row("2026-12-01", "post-merge", "aaaaaaa", "C1"), row("2026-12-02", "gate", "bbbbbbb", "C1"),
+           row("2026-12-03", "post-merge", "ccccccc", "C1", reg="DIFF STATE"), row("2026-12-02", "clean-rerun", "ddddddd", "C1", sk="1")]
+    for i, r in enumerate(log):
+        r["order"] = i
+    v = verification(log, None)
+    assert v["verified_commit"] == "ddddddd" and v["tests_skipped"] == 1 and v["baseline"] == "C1", v
+    assert verification([], None)["verified_commit"] is None
+    area = {"name": "A", "reviewed_at": "2026-11-01"}
+    reg = {"areas": [area], "roadmap": [{"id": "S", "status": "pending", "reviewed_at": "2026-12-10"}],
+           "reviewed_at": "2026-11-01", "events": [{"date": "2026-11-20"}]}
+    ver = {"verified_commit": "ddddddd", "verified_as_of": "2026-11-01", "baseline": "C1"}
+    counts = {"ps4_named_function_records": 5}
+    fl = {f["kind"] for f in flags(reg, ver, counts, {"snapshot": "2026-12-01", "project_identities": 4}, "2026-12-10",
+                                   date(2026, 12, 14))}
+    assert {"subsystem-review", "registry-review", "changelog", "verification", "roadmap", "ps4"} <= fl, fl
+    print("selftest ok")
+
 
 def main():
-    names, counts = compute()
-    milestones, history = current_progress()
-    headline = dict(HEADLINE)
-    headline["sim_percent"] = [80, 85]
-    headline["mode_percent"] = 35
-    headline["note"] = "Editorial estimates as of 29 November 2026, not measured coverage. Career creation (both start types) is complete for the tested scope. The first daily and seasonal simulation corrections are merged; transfer search, objectives, news, persistence and original menus remain."
-    data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "headline": headline, "areas": milestones + [
-                {"name": "Initial development and scouting", "status": "mixed", "text": "Initial growth, development phases, listing decisions and scouting setup match reference checks. In-season development and recruitment remain incomplete."},
-                {"name": "National squads and captains", "status": "exact", "text": "Initial national squad selection and captain selection match tested reference careers."},
-                {"name": "Original menu runtime", "status": "mixed", "text": "Menu animation and font formats are decoded and a first background renders from original resources; menu layout at rest, text binding and navigation are not implemented."},
-            ] + [a for a in AREAS if a["name"] not in ("Finances", "Player events")] + [
-                {"name": "Finances", "status": "mixed", "text": "Initial finance fields match tested careers. Daily owner-objective activation and evaluation remain unimplemented."},
-                {"name": "Player events", "status": "mixed", "text": "Initial development state is reconstructed; daily event rolls match reference checks given the required state. Further lifecycle work remains."},
-            ],
-            "checks": {"intro": CHECKS_INTRO, "items": CHECKS}, "left": [
-                {"group": "Career creation follow-ups", "items": ["Rare creation-day transfer branches involving the user club, tracked as open obligations.", "One fitted continental qualification rule to be replaced by the original rule."]},
-                {"group": "Daily simulation and compatibility", "items": ["Owner-objective activation, evaluation and rewards.", "In-season development, recruitment, transfers and discipline.", "Remaining compatibility shortcuts and architecture audit."]},
-                {"group": "Playable mode and beyond", "items": ["Original menu resource decoding, rendering and navigation.", "User transfer negotiation, news and messages.", "Career persistence and mod compatibility.", "Match engine reconstruction."]},
-            ],
-            "timeline": [{"date": d, "title": t, "text": x} for d, t, x in history],
-            "counts": counts, "match_metrics": MATCH_METRICS}
-    refresh_progress(data)
-    data["source_commit"] = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
-    text = json.dumps(data, indent=2, ensure_ascii=False)
-    self_check(text, names)
+    if sys.argv[1:] == ["--selftest"]:
+        return selftest()
+    check = "--check" in sys.argv[1:]
+    try:
+        data, names, fl = build()
+        text = json.dumps(data, indent=2, ensure_ascii=False)
+        self_check(text, names)
+    except (Hard, ValueError, KeyError) as e:
+        sys.exit("dashboard data error: %s" % e)
+    for f in fl:
+        print("review flag [%s]: %s" % (f["kind"], f["text"]))
+    if check:
+        print("dashboard check ok (%d review flags)" % len(fl))
+        return
     OUT.write_text(text + "\n")
-    # Embed the same JSON in index.html so the page also works from file:// (fetch is blocked there).
     html = ROOT / "docs" / "index.html"
     page = re.sub(r'(<script type="application/json" id="summary-data">).*?(</script>)',
                   lambda m: m.group(1) + text.replace("</", "<\\/") + m.group(2), html.read_text(), flags=re.S)
     html.write_text(page)
-    print("wrote", OUT, len(text), "bytes; self-check passed;", counts)
+    print("wrote", OUT, len(text), "bytes; self-check passed;", data["counts"])
+
 
 if __name__ == "__main__":
     main()

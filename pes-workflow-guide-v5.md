@@ -110,11 +110,13 @@ Rules:
 - **`private-reference/`** is a nested repo whose only remote is the owner's Gitea on Unraid, reached over Tailscale (not through the Cloudflare-proxied name). Binary and large files use Gitea's LFS. A separate "local extras" repo backs up untracked repo files.
 - Backups run through `src/tools/privref_backup.sh` (daily job); it verifies remotes and fails closed. Never add a remote, never push to a third party, never force-push or rewrite history. Excluding non-regenerable material needs approval. Restore and test procedure: `CLAUDE.md`.
 - Derived material may also sit on the owner's own Unraid server and its VMs (decisions 2026-11-30): both are personal, single-user machines, used for headless verification offload. The Mac stays the acceptance environment.
-- **Public dashboard (approved owner exception to the offline rule; decisions 2026-12-04 and 2026-12-08, kept and documented exactly).** `.github/workflows/deploy-pages.yml` runs on every push to master and on manual dispatch and pushes `summary.json`, `data.json` and `index.html` to the public repo `adam2893/pes2021-dashboard`.
+- **Public dashboard (approved owner exception to the offline rule; decisions 2026-12-04 and 2026-12-08, kept and documented exactly).** `.github/workflows/deploy-pages.yml` runs on every push to master and on manual dispatch and pushes `summary.json`, `data.json`, `ps4-eboot.json` and `index.html` to the public repo `adam2893/pes2021-dashboard`.
   - `summary.json` (`docs/build_data.py`): counts plus hand-written text; a self-check refuses addresses, file names and home paths.
   - `data.json` (`docs/build_research.py`): every row of `db/seeds/*.tsv` (address, name, confidence, reviewed, evidence), `db/seeds/data/*.tsv` and `db/seeds/ports/*.tsv`, and the full text of FINDINGS.md's dated sections (home paths redacted). The only content check is a credential grep.
   - Not published: `db/seeds/structs`, `skip` and `ps4` seeds, `private-reference/`, the sqlite db, `sigs.tsv`, executables, assets.
-  - Expanding the scope or changing the workflow needs owner approval. Known stale item, not fixed: the docstring of `docs/build_data.py` still says `data.json` is not published.
+  - `ps4-eboot.json` (`src/tools/enrich/dashboard_export.py`, generated locally from `private-reference/enrichment/` and committed; owner approval 2026-12-14): PS4 reference statistics, addresses, class names, accepted pairs, layouts as offsets and widths, curated findings; no pseudocode or binary content. The exporter and the public validator reject path and pseudocode markers.
+  - `summary.json` sources since 2026-12-14: the registry `docs/public-progress.json` (schema 2), the gate record `docs/verification-log.tsv` (`src/tools/gate_record.py`), generated counts and `ps4-eboot.json`. Progress is reported by milestone, not by percentage. Freshness is reported separately for publication, editorial review and verification. Maintenance duties: `CLAUDE.md` "Public progress records".
+  - Expanding the scope or changing the workflow needs owner approval.
 
 ## 5. Pinned versions
 

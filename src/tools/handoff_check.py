@@ -106,6 +106,15 @@ def main():
         if ph in text:
             fails.append(f"placeholder {ph} left in the handoff")
 
+    # 8. Public dashboard data: hard errors fail the check; review flags are printed for the session to assess (CLAUDE.md
+    # "Public progress records"); they do not fail it, because only a reader can decide whether a description is out of date.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "docs", "build_data.py"), "--check"], capture_output=True, text=True)
+    if r.returncode != 0:
+        fails.append("dashboard data: " + (r.stderr or r.stdout).strip().splitlines()[-1])
+    for line in r.stdout.splitlines():
+        if line.startswith("review flag"):
+            print("DASHBOARD", line)
+
     for f in fails:
         print("STALE:", f)
     print("handoff_check:", "FAIL" if fails else "ok", f"({len(fails)} issues)")

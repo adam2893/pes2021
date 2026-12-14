@@ -1,0 +1,10 @@
+# date	tag	kind	commit	baseline	tests_total	tests_failed	tests_skipped	regression	idle	resume	inputs	unsupported_classes	note
+2026-12-13	s124i3fc	fresh	c6feb9e	FC1B	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	fresh career with offers, save and resume every step
+2026-12-13	s125clean	clean-rerun	95fda66	C27F	148	0	0	SAME	SAME	n/a	unchanged	n/a	clean-checkout rerun of the post-merge gate
+2026-12-13	s125cleanoff	clean-rerun	95fda66	C27FOFF	148	0	0	SAME	SAME	n/a	unchanged	n/a	clean-checkout rerun, options-off configuration
+2026-12-14	s126i4	gate	9e518a5	C27F	149	0	0	SAME	SAME	n/a	unchanged	n/a	I4 branch: the user's counter-offers on incoming offers
+2026-12-14	s126i4off	gate	9e518a5	C27FOFF	149	0	0	SAME	SAME	n/a	unchanged	n/a	I4 branch, options-off configuration
+2026-12-14	s126pm	post-merge	9c29238	C27F	149	0	0	SAME	SAME	n/a	unchanged	n/a	master after the I4 merge
+2026-12-14	s126pmoff	post-merge	9c29238	C27FOFF	149	0	0	SAME	SAME	n/a	unchanged	n/a	master after the I4 merge, options-off
+2026-12-14	s126i4b	gate	e6afa62	C27F	149	0	0	SAME	SAME	n/a	unchanged	n/a	I4b branch
+2026-12-14	s126i4boff	gate	e6afa62	C27FOFF	149	0	0	SAME	SAME	n/a	unchanged	n/a	I4b branch, options-off configuration

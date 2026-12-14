@@ -646,6 +646,11 @@
       "date": "2026-12-14",
       "title": "Eligibility check for every user command",
       "text": "Accepting an incoming offer and exercising a loan's buy-out clause now get the game's own eligibility check, using the same negotiation data the game's screen passes. Every user command first passes this check and is either run, refused with the game's message code, or not run when a case is not yet reconstructed. The scripted audits found and fixed one wrong case and pass without errors."
+    },
+    {
+      "date": "2026-12-15",
+      "title": "Season-start flag cleared like the game",
+      "text": "A flag the game sets on the creation day of a career whose league starts in August is now cleared on the season's first day, as the game does. It had stayed set for the whole career, which kept several daily routines off and left some offer deadlines without a valid date. The scripted five-season audit now completes without those deadline failures; the standard regression checks are unchanged, and the fresh-career references were re-recorded with approval."
     }
   ],
   "roadmap": [

@@ -1,0 +1,184 @@
+# User decisions in force
+
+Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
+
+- Session 129 (2026-12-15, user): merge `ia2-deadline` (the ML_DayDriver August-start flag clear) and record the fresh-career references as fc1c (from run s129dlfc; fc1b kept as history). c27f / c27foff unchanged.
+- Session 129 (2026-12-15, user prompt): consolidate the session handoff into a rolling snapshot (100-200 lines); permanent policy in CLAUDE.md "Handoff maintenance"; documentation only, no change of scope, fidelity or architecture.
+- Session 128 end (2026-12-15, user; memory `decisions-2026-12-15-s128.md`): session 128 results accepted. (1) Wake date: implement on a
+  separate branch when initialisation, writers, reader, persistence and effects are established; implementation is not promotion;
+  preserve c27f / c27foff, run standard and idle audits, explain every difference, ask before promoting; runtime-dependent unknowns
+  deferred, never guessed (agreed caveat: no reader with an incomplete writer set). (2) Inbox: investigate fully before the cleanup;
+  implement once established; no broad same-player close. (3) Deadline failures: deterministic reproduction and trace; no fallback
+  deadline. (4) Consolidate the slot lookups only where equivalent (agreed: offsets read first; a difference is a gated fix); remove
+  merged worktrees after checking for unique work. (5) Bounded items must not postpone the settings audit (agreed: one session each,
+  remainders as obligations). No approval needed for supported implementation and investigation; ask before promoting a baseline or a
+  material architectural decision.
+- Session 128 (2026-12-14, user prompt): order pre-check 2 (UI list and TrackerHoldsPlayer first; no exception to make acceptance work)
+  -> 0x12 -> run_validated_command -> competing negotiations (record the obligation if evidence is short) -> +0x1674D94 (defer with
+  capture requirements, never a guessed date) -> IA2 reruns (default and retry apart); then the settings audit in a fresh session.
+- Session 127 (2026-12-14, user, end of session; memory `decisions-2026-12-14-s127.md`): order (1) PostDeal_B close scope (the 5 -> 2
+  renewal close), (2) pre-checks for commands 2 / 0x12, (3) window field +0x1674D94 (static limit -> defer with exact capture
+  requirements, never a guessed deadline); then the settings audit in a fresh session; then T7 local items. `run_validated_command`
+  approved: raw dispatcher unchanged; the shared offer_precheck only; result validated / rejected / unsupported; unsupported -> not
+  executed; rejected -> no state change, no draw; UI and IA2 script use it. 5 -> 2: original-game evidence decides port vs audit rule.
+  Daily-retry mode diagnostic, reported apart from default mode. IA2 scenarios stay as permanent verification; a focused regression
+  test for every confirmed defect. No further approval needed.
+- Session 126 (2026-12-14, user; memory `decisions-2026-12-14-s126.md`, `ps4-dashboard-publish-approved.md`,
+  `ps4-reference-integration-decision.md`, `gate-record-procedure.md`): order post-merge gates -> I4b -> IA2 as separate scenarios
+  (script sees a const World, never the generator; counts before / after the first boundary; references tag ia2, no promotion) ->
+  settings audit -> T7. Public dashboard widened to `docs/ps4-eboot.json` (approved); dashboard overhaul merged (approved): every gate is
+  recorded with `gate_record.py` in the integration commit, significant merges update `docs/public-progress.json` (CLAUDE.md "Public
+  progress records"). PS4 reference: folded into the cross-platform policy; `db/seeds` / `db/seeds/ps4` canonical, the reference
+  consumes them (rebuild_names step 6); Master League keeps the Windows corroboration rule, revisited explicitly at the match engine;
+  benefits recorded in coverage notes. Do not route tasks to the enrichment session without the user's direct request.
+- Session 125 (2026-12-13, user prompt): keep I3 and C27f; every gate on an unchanged tree, development only in separate worktrees;
+  I3b / I4 reuse the existing execution, finance, registration and contract infrastructure (no parallel CPU transfer system); integrated
+  audits need positive coverage counts per path; generator and T7 stay off by default; VM assumed unavailable (keep a runtime register,
+  no repeated connection attempts); approval only for material architecture or promotions.
+- Session 124 (2026-12-13, user; memory `decisions-2026-12-13-c27f.md`): C27f promoted, fc1b re-recorded, the isolation run suffices
+  (no row-by-row attribution); the nine stops classified probable; I3 lifecycle requirements (owner guard, tests, audits, default path
+  unchanged); approval needed only for later promotions or material architecture; the VM / Unraid may be down for days (do not wait).
+  Earlier the same day: every worktree gate runs pesemu_relocated, T7 and the offer generator off by default, enrichment worktree untouched.
+- Session 123 (2026-12-13, user, two messages; memory `decisions-2026-12-13-i2b.md`): I2a-0 and I2a accepted. Fresh-career integrated
+  audit FC approved (independent regression config, not fidelity evidence; C27e / c27eoff / IA1 unchanged). I2b: one shared deal queue
+  and FlushDeals, opt-in without T7, no second delivery implementation, no double flush, T7 off and unpromoted; architecture accepted,
+  merge after pre / post gates and the verification list (done). Calendar refill: implementation approved on a separate branch,
+  promotion NOT approved; requirements: resolve Calendar_DayHasEvent's comparison first (done: dated), PS4 equivalents, the setup-flag
+  writer, one authoritative dated calendar (projection derived or none), save / resume around both triggers, consumer inventory,
+  attribute every difference, then a promotion proposal; C27e / c27eoff, IA1 and the original FC1 references stay unchanged. FC1 rerun
+  after the calendar correction must show positive execution counts. I3: the original ownership / release lifecycle, no arbitrary
+  cleanup. Probe 103: automate (scripted input), consolidate I2b / I3 / I4 runtime needs, do not block static work. Infra: safe
+  regenerable cleanup only; no further indiscriminate package cleanup. Never modify inputs during active gates.
+
+- Session 122 (2026-12-12, user, overnight): continue autonomously as long as possible; the context-limit stop rule is relaxed (update
+  the handoff before compaction); use both binaries proactively; document and defer VM probes and approval decisions while independent
+  work continues; keep merging independently verified changes; run expensive tests sequentially; on return, a consolidated summary.
+- Session 121: no new user decisions. I2a-0 (entry contracts) is placed before I2a under the approved roadmap (A7 ownership lifecycle item).
+- 2026-12-12 (end of session 120, user): **Session 120 matrix and IA1 accepted; IA1 is an experimental regression configuration,
+  not an original-game fidelity reference.** Proceed with I2a then I2b under the handoff: PS4 twins of the three club-pick functions and
+  the valuation mapped and examined before implementation; PickClubs reconstructed in full (eligibility, filtering, ordering,
+  selection, weighting, RNG consumption); valuation helpers corroborated against PS4 and assembly where ambiguous; every default-answer
+  event condition identified with its effect on eligibility, frequency and RNG; no tuning of event frequencies to aggregate statistics.
+  Integrated verification: C27e / c27eoff and the `ia1` references stay unchanged; first RNG divergence and unsupported behaviour
+  tracked explicitly; five-season completion and aggregate counts are not fidelity evidence; IA2-IA5 continue (S1b closure). Gates:
+  rerun the scouting-off gate on master with the corrected names db; no seed edits or names-db rebuilds during a gate run (enforced
+  since session 120: `gates.sh` holds `private-reference/remediation/.gate_lock`, `rebuild_names.sh` refuses while it exists, and the
+  seeds / FINDINGS / probes fingerprint must be unchanged at the end, else "GATE FAIL"); clean full pre-merge **and** post-merge gates
+  with no failure or skip (no "docs-only, no rerun" exception). PickClubs' draw sequence can only be static at first (no capture logs
+  its Below(n) sites): checked indirectly by probe 46 / 47 club0 and chained draw counts; "exact" needs a probe logging those sites,
+  requested only after static and capture evidence is exhausted. T7 off; no promotion without approval.
+- Session 120 (2026-12-12): no other user decision. Applied: the integrated audit stays a separate configuration with its own references
+  (`ia1`), never promoted; the gates' C27e / c27eoff unchanged; T7 off.
+- 2026-12-12 (end of session 119, user): **I1 accepted and closed.** Coverage investigation and matrix before substantial I2; integrated
+  verification a mandatory S1b closure requirement; an additional integrated audit configuration (complementary; C27e / c27eoff unchanged;
+  T7 off; no promotion without approval); I2-I4 autonomously; A7 closure list (section 1 NEXT item 4); probes consolidated, last resort.
+- 2026-12-12 (session 119 directive, user): path I scope = generation of CPU offers for user players, the eight seller-is-user
+  functions, incoming registration / notification / deadlines / tracker lifecycle, the user's acceptance / refusal / counters, the
+  CPU's later responses, execution and finance, exact RNG and save / resume; both binaries proactively; shared architecture; criteria
+  first; existing captures before probes; C27e / c27eoff references, T7 off; keep CloseSlot, path L limits, response ordering and the two
+  fee fields tracked; full pre- and post-merge gates; FINDINGS, seeds, provenance, handoff, registry; no routine approvals (stop for
+  material architecture, contradictory evidence, unexplained regressions, baseline promotion).
+
+- 2026-12-12 (session 118, user): **C27e promotion approved**; merge the renewal correction, C27e / c27eoff the new references, C27d /
+  c27doff immutable history; provenance with evidence, first divergences and hashes; post-merge gates on both; FINDINGS, handoff,
+  baseline docs, registry; verify GitHub and Gitea backups; then path I directly (shared negotiation architecture, both binaries,
+  T7 off); keep outstanding A7 corrections tracked. No further routine approval; stop for material architecture, contradictory
+  evidence, unexplained regressions or another promotion.
+- 2026-12-12 (session 118, earlier): no new user decision. Path L implemented and merged without promotion under the end-of-session-117
+  directives (all gates SAME); the renewal prune correction done on its branch with a C27e proposal (pending approval); path I next.
+- 2026-12-12 (end of session 117, user relaying GPT, with my caveats; path L to start in a fresh session): **session 117 accepted;
+  implement path L from the criteria.** Loans with and without an enabled buy-out; keep the active and the held PlayerContract apart;
+  finish the static reads (registration, selling-club acceptance, execution, expiry); successful and refused exercises incl. flag,
+  contract lifecycle, finance and RNG use (caveat: probe 102 saw only an acceptance, so the refusal path is static / probable unless a
+  further probe is staged; stage one only if the static read is ambiguous); reuse negotiation / station / finance / execution code; save /
+  resume over the whole lifecycle; both binaries, mapped-but-unread functions are not corroboration. **Renewal prune correction
+  authorised on a separate branch** (after path L, one gate set at a time): full audits, explain every difference (options feed the
+  renewal chances, so outcomes and RNG may shift: earliest divergence for each), prepare a promotion proposal; no merge or promotion
+  without approval. Keep "End negotiations" (CloseSlot), response ordering and the fee fields as A7 completion items. T7 off; full
+  pre- and post-merge gates vs C27d / c27doff for path L; then path I in a fresh session. FINDINGS, seeds, provenance, handoff and
+  `docs/public-progress.json` at integration (keep the subsystem classification explanations). Stop only for material architecture,
+  contradictory evidence, unexplained regressions or promotion.
+- 2026-12-12 (session 117): no new user decision before the end-of-session directives above. Path L reads and probe 102 under the end-of-session-116 directives; the user played
+  the probe to 3 January 2023, so the renewal option capture (item 1 below) is done: mismatch confirmed, correction and promotion
+  proposal still need approval.
+- 2026-12-12 (end of session 116, user): **U2e accepted and closed; path L in a fresh session, then path I** under the established
+  workflow. (1) Renewals: keep the temporary shortcut; schedule a targeted VM capture of a renewal contract's option vector; if the
+  mismatch is confirmed, prepare the correction and a proposed baseline promotion separately (existing baselines must not block
+  evidence-backed corrections). (2) Loans: path L resolves buy-out construction, UI enablement, submit cleanup, registration,
+  execution, expiry and exercise. (3) Explicit rejection ("End negotiations"): a mandatory A7 completion criterion; read and port
+  CloseSlot's complete side effects before A7 closes. (4) The response-ordering and two-fee-field investigations are recorded as
+  outstanding (section 3). Reuse the shared machinery; Windows and PS4 both, especially where Windows data is protected or the
+  decompile is ambiguous; T7 off; C27d / c27doff references; no promotion without approval; FINDINGS, seeds, provenance, handoff and
+  `docs/public-progress.json` at integration (keep the subsystem classification explanations; implementation coverage apart from
+  runtime verification). Stop only for material architecture decisions, contradictory evidence, unexplained regressions or baseline
+  promotion.
+- 2026-12-12 (session 116): no new user decision. U2e done under the end-of-session-115 directives (merged without promotion, all
+  gates SAME); path L next under the same directives.
+- 2026-12-12 (end of session 115, user relaying GPT, approved with my caveats): **U2e before path L.** Do not assume the four-bonus
+  invariant; reassess branches deferred on it. (1) Find where value-0 options are removed (draft editor vs submit vs registration; if
+  the static read stalls, a short probe with a write watch on the option vector end while the user adds / removes a bonus). (2) Option
+  presence for first offers and re-offers. (3) The counter's bonus-selection branch (eligibility, values, selection, RNG use): static /
+  probable unless a probe captures a player counter with the add branch. (4) Windows and PS4 both. (5) Response order: no conflict, the
+  port has both (day step player before club by agent list; inside the submit club before player by draft order; probe 101 saw both):
+  document only. (6) "End negotiations" = a port UserCommand over CloseSlot with provenance (UI direct call, no dispatcher case id),
+  after reading its side effects (status 2, message 0x10C000E, list-0 clear). (7) Fee fields +0xC / +0x10 not resolved by probe 101
+  (equal in every contract): keep the guess explicit. (8) Tests for states the game can produce (absent, retained, removed, added,
+  later rounds, rejection, save / resume; a present value-0 option only if reachable). Full gates incl. both five-season audits vs
+  C27d / c27doff before merging `s115-probe101` and the fixes; T7 off; no promotion. Then path L and path I without routine approval.
+  Update FINDINGS, seeds, provenance, handoff and `docs/public-progress.json`; keep static / runtime / outcome-compatible / exact apart.
+  User information: no way to revise an offer before the club answers; the counter screen offers renegotiate, accept and end
+  negotiations.
+- 2026-12-12 (after session 114, user relaying GPT, approved): probe 101 for the U2d runtime uncertainties before path L (scope in
+  section 1 NEXT); gate runner refreshes the names db; then L and I in fresh sessions, both binaries, shared architecture, T7 off,
+  C27d / c27doff references, no promotion without approval, FINDINGS / handoff / provenance / dashboard registry (keep the subsystem
+  explanations) at integration.
+- 2026-12-11 (session 114): no new user decision. U2d done under the end-of-session-113 directives below (merged without promotion,
+  all gates SAME; C27d / c27doff the references; T7 off). Those directives (exact behaviour, shared architecture, both platforms, no
+  promotion without approval, dashboard registry at integration) carry on to path L.
+
+- 2026-12-11 (end of session 113, user relaying GPT): session 113 accepted and closed. U2d in a fresh session, priorities: acceptance,
+  rejection and revised offers in reply to posted counters; previous-contract selection, retained terms, round order, status
+  transitions, deadlines, registration; exact probabilities and RNG consumption for later rounds; path E integration without duplicate
+  execution or accounting; check whether later rounds break the four-bonus invariant or make answer kind 2 reachable; Windows and PS4
+  both (incl. the mapped, unread counter callees); authoritative state and deterministic save / resume. Existing captures first, then
+  targeted probes; outcome compatibility kept apart from exact replay. T7 off; C27d / c27doff references; no promotion without
+  approval; dashboard registry (incl. the subsystem "why" explanations) updated at integration. Proceed without routine approval;
+  stop for material architecture, contradictory evidence, unexplained regressions or baseline promotion.
+- 2026-12-11 (session 113): U2c done under the session-112 directives (exact counter generation, previous-contract dependencies,
+  later rounds and RNG consumption as priorities; proceed without routine approval; merge without promotion when all gates are SAME).
+- 2026-12-11: session 112 accepted and closed; U2c directives (now section 1 "NEXT (session 114)" carries them on). U2a merged without promotion; C27d /
+  c27doff stay the references; T7 off. Option A for unsupported answer boundaries (no suspended flag, ordinary tracker expiry kept,
+  effects beyond the equivalence boundary documented). Path E integration test without a silent skip. CLAUDE.md "Public progress
+  records": update `docs/public-progress.json` in each integration commit (plain approved wording; generated output never edited).
+  Cross-platform static research mandatory (CLAUDE.md, guide 18.13); CLAUDE.md tracked again, machine values in CLAUDE.local.md.
+  U2a scope (session 110): TeamContract and PlayerContract answers separate mechanisms; counter fee construction in U2c; probe 100's
+  answers as outcome-compatibility fixtures.
+- 2026-12-11 (session 108): C27d promoted; numerical policy (guide 18.14, `-ffp-contract=off`); +0x144 bit 30 held (Option A of U1).
+
+- 2026-12-10: C27b / c27boff authoritative (C27a / c27aoff historical). Path E = implementation merged, runtime verified by E6. Repeated
+  acceptance stays unverified; command eligibility and upstream restrictions are path U's. Settings coverage audit (guide 18.12) after
+  paths U, L, I, before S1b closure; simulation settings implemented and verified before closure. PS4 EBOOT first-class research source
+  (guide 18.13), Windows exe the behavioural authority. S1e scope additions (guide 18.10); criteria when S1e begins. No configuration
+  refactor during A7. VM row 23 open, T7 disabled.
+- 2026-12-08: guide v5 authoritative (v4 history; `docs/guide-v5-change-summary.md`). Public dashboard kept and documented exactly
+  (v5 section 4; the workflow unchanged; widening needs approval; `docs/build_data.py`'s stale docstring not fixed without approval).
+  Fidelity terms exact / behavioural / approximate / free; unimplemented is a status; status, fidelity and confidence separate;
+  port-table schema change planned for S2, no reclassification without evidence. Patched exes: execution and binary hooks unsupported
+  by design; their data, assets and equivalent functionality through portable interfaces may be supported. PS4 update version
+  unresolved (hash is the identity). Milestone 9b partially implemented, paused until the UI stage. A7: investigation order (1)-(6)
+  approved; transaction semantics ported as observable behaviour (snapshots only if A7 shows they matter), reusable for coach
+  contracts in S1e; January ten-seed experiment approved (done); free-pool accounting separates reconstruction-only, vanilla runtime
+  and FL27 evidence; FL27 never establishes vanilla fidelity; VM probes where static reading cannot settle behaviour.
+
+- 2026-12-07 (later): T7 A1-A8 criteria approved with amendments (A2 exact vs behavioural; A3 seeds, no tuning, independent game runs
+  approved in principle; A4 idle audit; A7 full user lifecycle required for playable ML, skip-and-report temporary; A8 FL27 fixture
+  under v1.01.00 rules, secondary). vm.sh read-only access to the FL27 install authorised (copies into private-reference/fl27/, no
+  changes to the install or saves). Stop for review: material departures from the approved A7 architecture, substantial FL27 loader changes, T7 promotion. The 1.07.02 exe is a
+  parked secondary reference (no version comparison now). No further tooling investigations.
+- 2026-12-07: U9 approved and merged; C25 / c25off state references refreshed (schema revision, no C26); U9 tracked as implemented
+  with residuals; T7 residuals to be re-established on C25 before further T7 changes; no T7 promotion or host default change.
+- 2026-12-06: C25 accepted; C24 / C23 historical; host `scout_day` default stays off; T7 not promoted; no new tooling investigation.
+- 2026-12-06: IDA default reader, Ghidra for automation; PS4 namespace rules (CLAUDE.md "Decompilers").
+- 2026-12-04 review: shared match-result record (Match::result); T7 no fitting (keep process 12's 65 floor); S1d engine vs UI split.
+- 2026-12-01: fidelity policy (guide 18.5); raw addresses only as provenance; AS3 scoping before S2, bounded.
+

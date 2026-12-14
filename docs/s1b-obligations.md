@@ -1,0 +1,233 @@
+# S1b obligations and limitations register
+
+The open work before S1b closure and playable Master League acceptance, and the explicit limits of merged work. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15; `git show 8947b77:docs/session-handoff.md` has the full previous text, sections 1-8). FINDINGS stays authoritative for evidence; the roadmap (guide v5 section 18) for milestone scope; runtime questions that need a capture are in `docs/vm-capture-queue.md` (deferred runtime register). The session handoff lists only the current queue and points here.
+
+Classification: **M** = mandatory before S1b closure / playable ML acceptance; **O** = optional research or improvement (only with a concrete lead or after closure). Section A is mandatory as a whole; section B items are classified inline; section C (limits) records unsupported boundaries: each stays explicit until closed or accepted by the user.
+
+## Session 129 updates
+
+- **M, done:** IA2 deadline failures: cause = the missing August-start flag clear (ML_DayDriver 0x1413067E6); merged 7767c0d (FINDINGS "session 129").
+- **M, open (A7 closure):** user agent inbox close of other-buyer negotiations (0x140F3F6E0 / 0x140F3FBB0): read in session 129 (`private-reference/t7/inbox/notes.md`); the routing (is the user agent a component of the shared sale object?) decides its scope; capture row 27 in the runtime register; nothing ported.
+- **M, open:** user wake date EditData +0x1674D94: all four writers before any reader (user decision 2026-12-15); capture row 26.
+- **M, gated, on branch:** slot lookup consolidation (`slot-consolidate` cd0064c: one `slot_round_contract`, last round, kind 4 = any); merge after its gates.
+- **O, open (recorded, not routed; session 127):** no from-scratch rebuild procedure for the PS4 reference databases (excluded from backup as regenerable; `private-reference/enrichment/curated/` holds a TSV dump of the hand-curated tables). Do not route tasks to the enrichment session without the user's direct request.
+
+## A. Obligations before playable Master League acceptance (mandatory)
+
+- **S1b closure (user decision 2026-12-12, session 119):** comprehensive integrated simulation verification: a five-season audit
+  configuration exercising every implemented simulation system (player events, incoming / outgoing negotiations and whatever the
+  verification coverage matrix finds excluded), complementing the regression gates. Mandatory, not an A7 residual. Session 120: the
+  matrix is written (`docs/verification-coverage-matrix-2026-12-12.md`); IA1 (player events on persistent state, `integrated` policy)
+  merged; open: IA2 scripted user policy, IA3 path I generator / completion, IA4 agents on, IA5 save / resume leg. Session 123: FC1
+  (fresh career, constructed World) and its save / resume leg merged; I2b's generator available as `PES_AUDIT_OFFERS=1`. Sessions 126-127:
+  IA2 done (IA2a + IA2b, all eight scenarios; accept-offer paths stop at the I3b boundary, so IA2 closes for them only with I3b).
+- **Calendar correction: DONE (promoted as C27f in session 124).** Original text: (session 123, branch `calendar-refill`): the dated day table and its refill must be promoted (after
+  attribution and the user's approval) before any multi-season result counts: without it a constructed career loses every January-June
+  event after its first year and dump careers reuse the dump year's rows.
+- Gate E management lifecycle (club change, national job, dual jobs, resignation) end to end against captures; S1d N0-N5 and S1e L0-L5
+  (`docs/ml-career-lifecycle-plan.md`, VM queue rows 16-18).
+- Physical save-file integration (file I/O, host commands), restart semantics (agents' layers on a game load, host boot seeding of both
+  generators), save-format migration (older versions are refused today).
+- In-process career load vs load after restart: only the restart case is modelled; both need verification.
+- Idle-user audit invariants (roster below 11/18, owner field) must be resolved; unsupported D2b gates assessed.
+- A7 full user lifecycle (T7 criterion A7): offers for the user's players (path I: stage I1 receiving / lapse /
+  refusal / acceptance up to the reply ported in session 119; I2 generation ported in sessions 121-123 (I2b opt-in); I3 completion and
+  the incoming contracts' release, I4 counters open); purchases with counters
+  and later rounds (U2a-U2e) and loans with the buy-out (path L, session 118) are ported (static, probe 101 / 102 outcome agreement).
+  Until I3 / I4, an accepted incoming offer and the seller-is-user answers fail closed. Sessions 127-128: the UI pre-check is ported for new offers and commands 2, 3 and 0x12, and run_validated_command gates every user command. Open before A7 closure: the user agent's close of other-buyer negotiations when a deal executes or a player moves (0x140F3F6E0 / 0x140F3FBB0, unread inbox; nothing ported) and the user wake date EditData +0x1674D94 (writers / reader read, not ported). Before A7 closure also CloseSlot / "End negotiations" and the renewal prune correction.
+- Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
+- Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
+  Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.
+
+
+## B. Open work items (from the work queue, section 2 of the previous handoff)
+
+A7 closure items (from the approved A7 roadmap):
+
+2. U2e done (session 116, merged 2120c57); path L done (session 118, merged c4b2ab6). Open: the "End negotiations" command (CloseSlot
+   side effects), the UI term-edit layer (unread), path L's limits (section 3).
+3. Before A7 closure: CloseSlot side effects and the "End negotiations" command (mandatory); the renewal option-vector VM capture
+   (done: probe 102), the correction promoted as C27e (session 118). Also tracked: response ordering and the two fee fields.
+4. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
+5. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
+
+Residual items 1-7 (classification: 1 T7 = O until promotion is requested, except A7 which is M; 2 B3 = M for the user-club parts, O for uncaptured Step cases; 3 B7a = O; 4 B10 D2b gates = M (assess before playable ML), others O; 5 S1d = M for S1d closure; 6 B5 = O; 7 VM captures = see the runtime register):
+
+1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted).** Criteria A1-A8 approved with amendments 2026-12-07;
+   status table: `docs/t7-promotion-assessment-2026-12-05.md` section 2. Session 94: residuals re-established on C25 (agents-on runs
+   byte-identical to sessions 88-89); late July fixed (flagged club-less records freed at the switch, agents on only; 18-26 July free
+   127 vs the game's 113, was 63); A3 10-seed spread 90-115 (game inside; provisional, our variability only); A4 agents-on idle audit
+   passing (no new invariant category).
+   - **Next: A7** static read of the user-club tracker component and the offer lifecycle (incoming bids, user offers, renewals, expiry,
+     execution), notes `private-reference/t7/a7/notes.md` (12 decompiles done: ContractLength user rule read; Offer_Check's ML user
+     branch needs tracker state not in the World). A7 scope document approved (item 0.4).
+   - **A8 FL27 fixture:** `private-reference/fl27/README.md` (database copied and hashed, all tables parse, fits v1.01.00 capacities,
+     construct valid without first-season fixtures). Next: vanilla-assumption audit (start from `docs/ml-constructor-plan-2026-11-20.md`
+     section 12), then the start state. **Stop for review** before substantial loader changes.
+   - **Decisions pending (asked 2026-12-07):** (a) unconditional club-less release (branch `s94-release-uncond`): NOT neutral with
+     agents off (C25/c25off diverge from the 2021 build: player hash, wages; draws equal to STEP 716) - attribute and propose as a
+     baseline correction, or keep agents-on only until promotion; (b) FL27 start state: start at a season switch (offline, preferred
+     after the audit) or one EditData dump of a fresh FL27 career on the VM (FL_2027.exe is not the pinned exe).
+   - Other open: A1 unread paths (YouthPath refused-offer, PostPlayerLeaves countdown, FUN_140F5D270 default, the age-20 youth-list
+     records' pre-build release); A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
+     January permanent deals 219 vs 244 (bounded, only with a concrete lead); consolidate the T7 VM captures (independent game runs for
+     A3, club lists, January passes) before asking for VM time; final agents-on gate comparison and promotion recommendation.
+2. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** the season start writer at a switch, the gate date
+   branch, +0x17B5788 high bits, career-load scout initialisation, user-club negotiations/offers (A7). Uncaptured Step cases: grades 7/8,
+   a preference rejection, a kept tier-1 player, the R shuffle with n > 1. Notes `private-reference/b3/notes.md`.
+3. **B7a residuals:** about 95 objective classes static-only (no capture activity); pending rename check of
+   `OwnerObjective_NextMatch_GetRegulationKind` 0x140ED6CE0 (returns a regulation id, not a kind; behaviour already correct).
+4. **B10 residuals:** D2b gates 1, 2, 18-21 unsupported (tracked, `private-reference/b10/notes.md`; assess before playable ML); OPEN-1
+   tie order deferred (user accepted); mid-season joiners; the match term (needs ME's result record). U9 (DailyPointsRoll, merged
+   2026-12-07) residuals, see section 3.
+5. **S1d:** the event-0x19 keep purge (needs ML_DayDriver's r13d and cStack_7c7) and message 0x1B's own free are outstanding; do not
+   infer them (`private-reference/s1d/notes.md`).
+6. **B5:** reg 131 refill (L); C2 (European play-off held clubs) deferred to VM queue row 15.
+7. **VM captures:** rows not staged in `docs/vm-capture-queue.md` (3, 5, 7, 8, 10, 11, 14-18). The user is at the VM when needed;
+   probes via `src/tools/vm.sh` (Unraid VM), restore saves after each probe.
+
+## C. Outstanding limitations of merged work (keep explicit)
+
+- **Session 128 later limits.** UP2: static, probable (Windows decompile + asm; no capture, no PS4 pair). Exchange players fail closed
+  in commands 2 / 3 (the port has no producer); command 2 needs known tracker entries for the fee cap (dump-loaded Worlds: Unsupported);
+  the three older `slot_team_contract` copies (identity round, user_answer.cpp / player_event_pick.cpp) are not replaced by
+  `slot_round_contract` yet (their call offsets unread). +0x1674D94: writers located by displacement / immediate scans (helpers receiving
+  the block pointer not followed); 0x140FA80B0's caller and payload unread; not ported (2026-12-15: approved to implement on a branch once all writers are established; promotion needs approval). The port's
+  window-status issue "event 9 ... needs +0x1674D94" is over-cautious for dates other than today (x336 re-offer Unsupported in IA2 mixed);
+  correcting it changes the idle LOG. Competing negotiations: the user agent's inbox semantics unread, no port. The +0x1674D94 /
+  deadline cause of the IA2 "no status-2 day within 366 days" failures is open (likely no next-season user fixture with the August-start
+  flag; unconfirmed).
+- **Session 128 limits.** PostDeal_B scope: static, probable (no capture); where the game closes competing negotiations for a player who
+  joined the user club (other slots, CPU agent lists) is unread, the port leaves them to expiry; command 3 with a slot contract not at
+  3 / 4 after the answers is Unsupported (the game's partial outcome, answers committed and PostDeal_B skipped, is not ported).
+  Pre-check 2 / 0x12: reads started only (notes "Session 128 reads").
+- **Session 127 limits.** UP1: static, probable, no capture; covers new offers and command 3 only (2, 0x12 and the rest Unsupported); the
+  UI's contract argument for command 3 is a guess (the slot's contracts); a loan offer for a player without a contract fails closed;
+  codes 19 / 21 need EditData +0x1795DBC (meaning unread); the Become a Legend term of the squad count is omitted. IA2b: almost all
+  `mixed` counts are post-boundary (accept offer reaches I3b on 2020-07-30); failed actions are not retried (PES_IA2_RETRY=1 restores it);
+  the exercise refusal "another TeamContract negotiation with the same seller" and the loan re-offer with an enabled buy-out stay
+  Unsupported; one 5 -> 2 renewal close under daily retries is unexplained (section 1 item 3b).
+- **Session 126 limits.** I4 / I4b: an agreement on an incoming offer stops at the I3b boundary (no execution); RunDealStep's status 2
+  (OnCounterOffer) / 3-4 (ProcessDeal) branches for kind-2 rounds and the list-4 upsert of later rounds are not ported; the counter's
+  fee cap needs tracker entries (dump-loaded Worlds fail closed). IA2a: the UI pre-check is not ported (a purchase can execute into a
+  full squad; the script avoids it); the `purchases` scenario gives the constructed career an empty scout block (audit fixture);
+  `incoming_counter` reaches the I3b boundary on 2020-07-17, so most of its counts are post-boundary (internal stability only); 42
+  post-boundary list-1 re-offers fail on "round deadline not computable" (cause not logged); executions are counted from 0x10C0015
+  messages (preseason window-day moves not seen); `ScriptState::last_offer_week` is not carried across a process restart. PS4
+  reference: no from-scratch rebuild procedure (section 1 item 4); the refresh in `rebuild_names.sh` needs the enrich venv and
+  `private-reference/enrichment/ps4_work.sqlite` (skipped with a message otherwise).
+- **Session 125 limits.** I3b: no code; the accepted incoming offer still stops at `first_unsupported` after the user's answer. The
+  static chain (FINDINGS "session 125") and probe 101 disagree on whether the CPU answers its own kind-1 rounds; the incoming PC was never
+  captured. H1 (agent lists 0..3 not saved) unverified. I4 draft builder for list-1 slots unread.
+- **Session 124 limits.** Calendar: the nine even-year 0x15 / 0x16 stops are probable (no runtime capture; VM evidence plan: a stop on
+  25 May 2022 from a save dated before it, probe 103 cannot reach it from the 29/8/2022 save); the manager-changed-club refill
+  (ML_DayStep_Outer, EditData +0x1795D24) is an S1e requirement. I3: list 4 keeps the posted copy (RunDealStep's upsert unported, I3b),
+  the user club is recorded at posting (S1e manager moves), synchronous 0x10C0014 dispatch is probable (probe 103 V5), the sale-object
+  test is taken as live; an accepted incoming offer stays registered (owned by list 4) until I3b executes it.
+- **Session 123 limits.** I2b: (1) the generator runs only with `MlOptions::player_event_offers` (off by default; audits
+  `PES_AUDIT_OFFERS=1`) and only on Worlds whose entries are known; (2) the independent scheduler's place (after the player-event block,
+  before the station blocks) and T7's later flush on window days are provisional (criteria 8.1 item 5); a queued entry waits for the
+  next flush on a T7 window day T7 does not run (January days other than the switch); (3) the PlayerSearch sale object is taken as
+  alive; contract groups (qword_1436FCC88) not modelled beyond one PassDeal; manager message 63 not posted; the generator's second
+  hold test not ported (unreachable); OnMatured's `today - 1` on the no-leap table is a guess; (4) T7's flush reports no DealsReport
+  (its message-46 posts are not in the day report: audits count them through `offers_posted`); (5) the incoming transfers'
+  PlayerContracts stay registered (I1 deviation): station `unreferenced` grows about one per transfer offer (I3). FC1: the idle policy
+  issues no user transfers / loans / buy-outs (IA2 needed); FC1's references `fc1` predate the calendar correction (no renewals). Calendar:
+  not promoted (branch only); the manager-moved refill site cannot fire; DayDriver's PS4 twin unconfirmed; the yesterday test
+  (FUN_140F2D6F0) ported as the dated previous day, unread. Worktree gate runs must set `PESRECOMP_PY` (else `pesemu_relocated` skips).
+
+- **I2a-0 (session 122) limits:** (1) the gates and both audits start from dumps (entries unknown), so the new paths (setup entries,
+  handlers, apply step, renewal walk over entries, entry fee cap) run only in `user_entries_test` and constructed careers; an
+  integrated-audit step on a constructed career is proposed (user decision). (2) Not modelled: the session-start top-up
+  (0x140F087B0), AddSlot's 40-slot table, the job change's second setup call, ContractOption_LoadFromSave, contract kinds 2 / 3.
+  (3) Dump-loaded Worlds: the apply step is skipped (the pre-122 shortcut) and the fee cap of a squad player stays unsupported. (4) The
+  apply step is a Windows-only reading (no PS4 twin located); probe 98 is one snapshot, no capture of the handlers or the apply step.
+  (5) The renewal acceptance's "has a tracker entry" test uses the live entry when known (the 40-slot table stands for it otherwise).
+
+- Session 121: the user squad's tracker-entry contracts (their offer value = UserOffer_FeeCap of a squad player not on loan) are not held; offer_fee_cap returns nullopt there. Blocks an exact record value +0x24, the valuation and the club pick's fee filter (I2a-0). Probe 46 holds no RNG state: the pick's draws cannot be replayed from it (candidate-set checks only).
+- Integrated audit IA1 (session 120; `docs/integrated-audit-criteria-2026-12-12.md`): the club pick (PickClubs) is not ported, so every
+  roll hit is kept and none of its draws is taken (the stream leaves the game's after the first hit); manager lists of types 1, 2, 4,
+  5, 6, 10, 11, 12, 14, 17, 20, the matured-record map, the lineup cancel and the tracker gate keep their defaults (reported per step);
+  manager lists 8 / 9 / 13 read only the dump's recorded user matches (the model's matches have no ratings); the pending list starts
+  empty (assumption: the probe 38 dump does not carry it); player events run once per stop (per-date shortcut); `matured` is set on the
+  hit, not on offer registration (I2b). The `ia1` references are a regression record, not original-game evidence.
+
+- Path I stage I1 (session 119; criteria section 5): no generator yet (I2; the caller supplies the offer terms); an accepted incoming
+  offer posts the reply round and marks `first_unsupported` instead of executing (I3); the PlayerContract of an incoming transfer stays
+  registered (the game's release from the CPU agent's store is unread); messages 82 / 83 and the follow-up sub_140F06470 after a list-1
+  insertion are not reported; command 2 searches list 1 only (`shortcut:`); the tracker step's handle-set removal stays
+  PlayerContract-only (TeamContract handle unread); AddNegotiation's list-0 "buyer is the user club -> nothing" branch not added.
+
+- C26b (promoted 2026-12-07, session 97; residuals, each tracked): the state-3 overage youth leave (FUN_140F17080) is not ported (those
+  records retire by the age rule; session 99: it also posts the user-move message 0x10C0015 -> status 7, examine with A1 for youth
+  departures and free-pool counts); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
+  IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
+  47 switch only; placement draws are the game's rule, not verified generator state.
+- Outstanding investigations (user decision 2026-12-12, not completed in session 116): (a) response ordering: probe 101 observed day-step
+  answers player before club and submit-time answers club before player; the port reproduces both orders, but why the day step orders
+  them that way (agent list order) was not read statically; (b) TeamContract payload +0xC / +0x10: equal in every probe 101 contract,
+  the "first fee" reading of +0xC is still a guess; needs a case where they differ (static writer read or a capture). (c) Renewal option
+  prune: VM capture scheduled (section 2). (d) CloseSlot side effects ("End negotiations"): mandatory before A7 closure.
+- U2e (merged 2026-12-12, session 116; behavioural, static, probable; probe 101 agrees for one run): the option prune ported for user
+  drafts only (bonus value 0, default ResellOption); the BuyOutOption prune added in path L (session 118); renewal contracts hold no
+  option since C27e (session 118, probe 102); formerly renewal options not pruned
+  (probe 102 confirmed the game prunes them all: correction and promotion proposal pending approval; shortcut comment in user_renewal.cpp); the UI flag (status byte +2) is implied by a user-given value;
+  the counter's bonus add is static (no capture of a player counter with the add branch); payload copy of options taken as full.
+- Path L (merged 2026-12-12, session 118; behavioural, static, probable; probe 102 = outcome check of one run): the game re-registers an
+  activated loan contract as a squad entry (new id) and empties its slot; the port keeps the activated contract (apply step not
+  ported), so the exercise fails closed until the loan contract is in force and its slot cleared, and contract ids differ from the
+  game's. The +24 anchor reaches only the exercise's synchronous answer (not stored in Negotiation). Refused exercises, the queued
+  (mode-1) exercise and expiry are static only. Re-offer of a loan with an enabled buy-out refused; an unenabled one re-offered without
+  the option (guess). Not ported, reported: 0x10C0017 listeners, the loan TeamContract's end, ContractStation_PostDeal_C/_A's
+  unregistration of non-status-4 ids (pre-existing).
+- U2d (merged 2026-12-11, session 114; behavioural, static, probable; no capture of a reply or second round): the user's term edits are
+  command input (UI edit layer unread; a fee edit writes fee_first and fee: guess); Contract_OptionIsFixed's byte held since U2e; a re-offer while a round waits for the CPU, exchange players and a loan without a BuyOutOption in its
+  rounds fail closed. Probe 101 (session 115): re-offer and accept paths observed (outcome compatible, re-offer draws exact on the
+  port's world); "End negotiations" = UserClubTracker_CloseSlot from the UI (not ported as a command); options: see U2e (the port's
+  drafts hold value-0 options the game drops). No second counter captured.
+- U2c (merged 2026-12-11, session 113; behavioural, static, probable; draws not captured, probe 100 outcome compatibility only):
+  answered by the user since U2d. The player counter's bonus-kind choice ported in U2e. Not ported: answer kind 2 (unread score; unreachable from path U). ContractStation_Step's kind-2-round side effects are unread;
+  the payload copy is taken as full (probable).
+- U2a (merged 2026-12-11, session 112; behavioural, static, probable; no runtime replay of the draws): counter-offers are generated
+  since U2c (session 113), later rounds answered since U2d (session 114);
+  negotiations the port cannot evaluate (exchange players, a previous contract no longer registered) fail closed and set `first_unsupported` (RNG and negotiation state not the game's from there);
+  under Option A the tracker's ordinary expiry still closes such slots after date B, beyond the equivalence boundary. Provisional:
+  the daily send's position among run_day blocks 5..8, the league-class rank (+4 = position + 1), the posted round date, the sale
+  object. Probe 100 is outcome compatibility only. No mid-day save support (a day's answers are one pass).
+- U9 (merged 2026-12-07, implemented with residuals; not exact, not runtime-verified as a whole): progress accumulation below 40
+  (draws taken, progress unchanged); its inputs, entry bytes +8..+0x15 and match minutes; the Notify history append; no runtime check
+  of the eligible-player list, the Below(n) selection draw and the style change; 8 of probe 81 leg B's 30 DailyStep spans (weekly
+  young-roll days) not attributed draw by draw; the august_start scheduling shortcut (`ml_day.cpp` step 3, `shortcut:` comment).
+- B10b kind (C25): DefaultKind's 30 (record missing) not modelled (unreachable behind KindGate);
+  user-selected kinds >= 0x16 have no capture coverage (the game resets the kind wherever InitTraining runs; the port does the same,
+  only there); PS4 eboot patch identity unresolved (game-version string 1.00.00; user: v1.08 or v1.03); no Windows static reading of
+  DefaultKind / DefaultKindHelper (relocated bodies, not allowlisted).
+- A7 stage 2b renewals (session 101, merged as C27 in session 102, master a2ddbf5): game-exact for the creator draws (8 vectors), selection, end dates,
+  answer and 31 Jan acceptance; wage write and +0x144 bit 30 static (bit 30 not held); offer value not computed; option consumers,
+  gate-field meanings, entry-state-3 writer, handle-set readers unread; acceptance-probability model read in outline, not ported (not
+  on the automatic path); UI path unsupported; tracker step runs every calendar date in the port while the game skipped some (probes
+  96 / 97; harmless for 1 Jan / 31 Jan, both observed). Criteria section 6.
+- A7 (sessions 98-99): every reading is static (IDA decompile, assembly scans, Ghidra second reading on the core functions); no runtime
+  capture; probable at most; status names provisional; caller-held read scopes checked statically in session 102 (no observable snapshot on
+  ported paths; 17 unported functions to check when ported); game save/load of negotiations unknown
+  (VM row 22). Stage 1 / 2a port (master 89dd632, user_tracker.{h,cpp}): no producers; shortcuts marked in code: scouting, agents and
+  deal execution still once per stop (tracker / station per date), free-list order guessed, apply-on-activation and messages
+  118 / 109 / 0x10C00xx reported only, 100-entry set removal reported only, list-0 subject table and list 2 not ported.
+- T7 January (session 98): our 10-seed spread (free 58-68, loan 169-195, perm 192-230) lies below the game's single run (72 / 205 /
+  244) on all three: suspected systematic, not established; no tuning; independent game January captures needed.
+- T7 late-July fix: agents on only; with agents off the same release changes C25 (see queue item 1 decision (a)). A3 acceptance is
+  provisional: one game run against our seed spread.
+- B3: probe 92's scout block is an audit fixture for the probe38/edit38_1 start, not evidence of a career load's scout state. The +0xE8
+  ratings are saved in session snapshots only.
+- Pinned exe is 1.01.00; the 1.07.02 update exe and the PS4 eboot are other versions: no assumed equivalence.
+
+
+## D. Persistent state (current requirements)
+
+- Current save version: v29 (session 124; v28 and older refused). Version history: FINDINGS and git.
+- Session 128: EditData +0x1674D94 (user wake date) is held only through its scout writer as `World::scout_list_date` (save v11); its
+  other writers are not ported (section 3), so the saved value is incomplete for the window-status reader (not used by the port).
+- Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
+  renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
+  loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
+- Not in the World yet: the Agent club plans, the national-team job (+0x1798AB4), user training entry bytes +8..+0x15, the record word at +0x1676324 + 0x186A4 and the second table at +0x72B24.

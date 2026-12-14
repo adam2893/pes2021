@@ -5,7 +5,8 @@
 
 Exit 0 only when every check passes. It checks facts the repository can confirm (save version, gates default baseline, session
 numbers across sections, branches called unmerged that are merged, the ctest count, placeholders, the current branch). It cannot
-judge prose: after it passes, still read sections 1, 2 (current order), 3, 5, 6, 7 and 8 against what the session did.
+judge prose: after it passes, still read sections 1-8 against what the session did. It also checks the rolling-snapshot structure
+and warns when the file exceeds the size target (CLAUDE.md "Handoff maintenance").
 """
 import os
 import re
@@ -114,6 +115,23 @@ def main():
     for line in r.stdout.splitlines():
         if line.startswith("review flag"):
             print("DASHBOARD", line)
+
+    # 9. Rolling-snapshot structure (CLAUDE.md "Handoff maintenance", user decision 2026-12-15): the eight numbered sections exist; one
+    # NEXT block only; no superseded or history blocks kept; size target (warning only: an unusual session may need more).
+    for k in ("1", "2", "3", "4", "5", "6", "7", "8"):
+        if k not in S:
+            fails.append(f"section {k} missing")
+    if len(re.findall(r"NEXT \(session \d+\)", S.get("1", ""))) > 1:
+        fails.append("section 1 holds more than one NEXT block (replace the superseded one)")
+    for marker in ("(Superseded", "(History)", "superseded by"):
+        if marker in text:
+            fails.append(f"obsolete block marker '{marker}' left in the handoff (move its content to its authoritative document)")
+    lines, words = text.count("\n") + 1, len(text.split())
+    tokens = int(len(text) / 4)
+    if lines > 200 or tokens > 5000:
+        print(f"SIZE WARNING: {lines} lines, {words} words, about {tokens} tokens (target 100-200 lines, at most about 5,000 tokens)")
+    else:
+        print(f"size: {lines} lines, {words} words, about {tokens} tokens")
 
     for f in fails:
         print("STALE:", f)

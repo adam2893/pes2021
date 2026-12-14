@@ -43,6 +43,7 @@
 #include "ml/squad.h"
 #include "ml/world_state.h"
 #include "audit_core.h"
+#include "audit_script.h"
 #include "ml/season_build.h"
 #include "ml/season_run.h"
 #include "ml/rating_metrics.h"
@@ -901,6 +902,15 @@ int audit_main() {
   // leave out (docs/integrated-audit-criteria-2026-12-12.md; step IA1: the player-event roll). Its references are its own.
   const std::string user_policy = std::getenv("PES_AUDIT_USER") ? std::getenv("PES_AUDIT_USER") : "";
   const bool integrated = user_policy == "integrated";
+  // PES_AUDIT_USER=scripted (IA2): the fresh-career policy plus a scripted user; PES_AUDIT_SCRIPT=<scenario> (default mixed: IA2b).
+  std::string script_name;
+  if (user_policy == "scripted") {
+    script_name = std::getenv("PES_AUDIT_SCRIPT") ? std::getenv("PES_AUDIT_SCRIPT") : "mixed";
+    if (!std::getenv("PES_AUDIT_FRESH") || !ia2::parse_scenario(script_name)) {
+      std::printf("PES_AUDIT_USER=scripted needs PES_AUDIT_FRESH and PES_AUDIT_SCRIPT = none, renewals, purchases or incoming_counter (IA2a); got '%s'\n", script_name.c_str());
+      return 1;
+    }
+  }
   const bool idle = user_policy == "idle" || integrated;
   if (const char* fr = std::getenv("PES_AUDIT_FRESH"); fr && *fr) {
     // Fresh-career audit FC1 (docs/integrated-audit-criteria-2026-12-12.md section 3): the start World from native career creation (the
@@ -927,6 +937,7 @@ int audit_main() {
     std::snprintf(label, sizeof label, "fresh:%u:0x%08X:%u:%d", club, seed, coach, level);
     AuditRun run{label, seasons, true, true};
     run.rng_state = c.rng.s;
+    run.script = script_name;
     run.resume = std::getenv("PES_AUDIT_RESUME") != nullptr;
     run.resume_every = run.resume && std::string(std::getenv("PES_AUDIT_RESUME")) == "all";
     return run_audit(c.world, tab, run);
@@ -996,6 +1007,10 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
   opt.scout_day = w.scout.has_value();  // PES_AUDIT_SCOUT
+  // IA2 purchases: a user offer needs the scout records (UserOffer_IsScoutedPlayer); a constructed career holds none. The scripted run gives
+  // it the empty block (nobody scouted, ratings zero) after scout_day was decided, so scouting itself stays off as in the fresh run. An audit
+  // fixture, not a claim about the game's career creation.
+  if (run.script == "purchases" && !world.scout) { world.scout.emplace(); mput("run.script_scout_block", "empty"); }
   // A7 stage 2b (proposed baseline, approval pending): the user club's renewal requests and their automatic acceptance are on in the
   // audits; PES_AUDIT_NO_RENEWALS=1 runs C26b behaviour (research and attribution). MlOptions' library default flips at promotion.
   opt.user_renewals = std::getenv("PES_AUDIT_NO_RENEWALS") == nullptr;
@@ -1005,12 +1020,17 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }
   opt.player_event_step = run.events;  // integrated policy only (IA1)
   // A7 I2b: PES_AUDIT_OFFERS=1 (with the integrated or fresh policy) turns the player-event generator and the shared deal queue on.
-  opt.player_event_offers = run.events && std::getenv("PES_AUDIT_OFFERS") != nullptr;
+  opt.player_event_offers = run.events && (std::getenv("PES_AUDIT_OFFERS") != nullptr || !run.script.empty());
   if (opt.player_event_offers) mput("run.offers", "1");
   size_t offers_posted = 0;  // manager message 46 (a new list-1 slot) over the run
   size_t offers_queued = 0, offers_flushed = 0, max_list1 = 0;  // generator queued, shared flush posted, most list-1 slots at a step end
   std::map<int, size_t> event_posts;   // player-event posts per type over the run (integrated policy)
   size_t resumes = 0;                   // FC1 resume leg: session round trips taken
+  // IA2: the status-transition invariant is watched in every policy (reported only when broken); the scripted user's counts only in a script run.
+  ia2::StatusWatch status_watch;
+  const std::optional<ia2::Scenario> scenario = run.script.empty() ? std::nullopt : ia2::parse_scenario(run.script);
+  ia2::ScriptWatch script_watch;
+  ia2::ScriptState script_state;
   size_t renew_a = 0, renew_b = 0, renew_accepted = 0;  // FC1: renewal counts over the run (entries known only)
   // PES_AUDIT_LAYERS=<probe log> (research): the agents' search layers at the start dump, logged by a probe (probe 72 for probe38/edit38_1:
   // its career's save, day 75, no layer pass since). Without it the first window day builds them (scout::run_agents_day's shortcut).
@@ -1360,6 +1380,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           offers_flushed += e.day->offers_posted;
           max_list1 = std::max(max_list1, w.deals.lists[1].size());
         }
+        status_watch.check(w);
+        if (scenario) script_watch.observe(w, e.day);
         S.ledger.step(w);
         const int64_t today = day_number(e.step_from);
         // Checkpoints (first step at or after the date).
@@ -1461,7 +1483,17 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   // The first switch is this year's 1 July when the run starts before it, else next year's.
   const int first_switch_year = start_year + (day_number(w.date) >= day_number(make_date(start_year, 7, 1)) ? 1 : 0);
   try {
-    run_until(world, tab, gen, make_date(first_switch_year + seasons - 1, 10, 1), opt, observe);
+    const uint32_t until = make_date(first_switch_year + seasons - 1, 10, 1);
+    if (!scenario) {
+      run_until(world, tab, gen, until, opt, observe);
+    } else {
+      // IA2: one day step at a time; the scripted user acts between the steps (plan sees no generator; apply draws only the game's).
+      while (day_number(w.date) < day_number(until)) {
+        run_until(world, tab, gen, until, opt, observe, 1);
+        ia2::apply(world, tab, gen, ia2::plan(w, tab, *scenario, script_state), script_state, script_watch);
+        status_watch.check(w);
+      }
+    }
   } catch (const std::exception& e) {
     aborted = true; abort_reason = std::string("exception ") + e.what() + " at " + ds(w.date);
   }
@@ -1486,6 +1518,24 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     }
     mput("run.player_events.posts", total);
   }
+  if (scenario) {
+    const std::string sn = ia2::scenario_name(*scenario);
+    for (const auto& [k, v] : script_watch.counts.n) {
+      std::printf("IA2 %s %s before=%zu after=%zu\n", sn.c_str(), k.c_str(), v[0], v[1]);
+      mput("ia2." + sn + "." + k + ".before", v[0]); mput("ia2." + sn + "." + k + ".after", v[1]);
+    }
+    for (const auto& [k, v] : script_watch.counts.reasons) std::printf("IA2 %s first reason %s: %s\n", sn.c_str(), k.c_str(), v.c_str());
+    const UnsupportedBoundary& b = w.deals.first_unsupported;
+    std::printf("IA2 %s boundary %s date=%s contract=%d text=%s\n", sn.c_str(), b.set() ? "set" : "none", b.set() ? ds(b.date).c_str() : "-", b.set() ? int(b.contract) : -1,
+                b.set() ? script_watch.counts.boundary_text.c_str() : "-");
+    mput("ia2." + sn + ".boundary.set", int(b.set()));
+    if (b.set()) { mput("ia2." + sn + ".boundary.date", ds(b.date)); mput("ia2." + sn + ".boundary.contract", int(b.contract)); }
+  }
+  if (scenario || status_watch.violations) {  // a default run says nothing here unless the invariant broke
+    std::printf("IA2 status transition violations: %zu%s%s\n", status_watch.violations, status_watch.first.empty() ? "" : "; first: ", status_watch.first.c_str());
+    for (const auto& [k, v] : status_watch.histogram) { std::printf("IA2 status transitions %s: %zu\n", k.c_str(), v); mput("ia2.status." + k, v); }
+    mput("ia2.status.violations", status_watch.violations);
+  }
   std::printf("\nEND at %s after %zu day steps, %d season switches\n", ds(w.date).c_str(), steps, switches_done);
   std::printf("first date each invariant exceeded the start baseline:\n");
   for (const auto& [k, v] : first_break) std::printf("   %s: %s\n", k.c_str(), v.c_str());
@@ -1498,9 +1548,10 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   std::printf("audit done\n");
   for (const auto& [k, d] : S.hard_breaks) std::printf("STRUCTURAL INVARIANT BROKEN: %s first at %s\n", k.c_str(), d.c_str());
   mput("run.hard_invariant_breaks", S.hard_breaks.size());
-  // Exit codes: 3 the run stopped (exception or stalled date), 4 a structural invariant broke, 2 (with PES_AUDIT_STRICT_FAMILIES=1) a competition family failed.
+  // Exit codes: 6 (scripted run) an illegal contract status transition, 3 the run stopped (exception or stalled date), 4 a structural invariant broke, 2 (with PES_AUDIT_STRICT_FAMILIES=1) a competition family failed.
   if (aborted) return 3;
   if (!S.hard_breaks.empty()) return 4;
+  if (scenario && status_watch.violations) return 6;  // IA2-2: a contract's status moved a way the rules do not allow
   if ((family_failures || list_failures) && std::getenv("PES_AUDIT_STRICT_FAMILIES") && std::string(std::getenv("PES_AUDIT_STRICT_FAMILIES")) == "1") return 2;
   return 0;
 }

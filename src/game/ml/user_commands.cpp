@@ -101,8 +101,6 @@ void commit_answer(World& w, const Contract& c) {
 
 namespace {
 
-// The subject player of a contract (PlayerContract: subject; TeamContract: player).
-uint32_t player_of(const Contract& c) { return c.kind == kContractPlayer ? uint32_t(c.subject) : c.player; }
 
 // TransferManager_ExecuteDeal_Mode0 (0x140F15770) on one deal's contracts: the move record from the PlayerContract (to = its buyer, wage,
 // end) and the TeamContract (from = its seller). Then the user club's 0x10C0015 handlers (deferred: after the moves).
@@ -388,6 +386,19 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
         return unsupported("accept purchase: a registered loan contract for the same clubs (0x10C0009 / ExecuteDeal_B, not read)");
   }
 
+  // PostDeal_B's status loop (0x140EF73D0, the second walk of the slot): a last-round contract whose status is neither 3 nor 4 makes it
+  // return without changing anything, after the answers have already been committed. That partial outcome is not ported: refuse first.
+  for (const Negotiation& n : d.lists[0][cmd.slot].negotiations) {
+    if (n.rounds.empty()) continue;
+    const Contract* c = find_contract(d.station, n.rounds.back().contract);
+    if (!c) continue;
+    uint8_t st = c->status;
+    for (const Round* round : {ra, rb})
+      if (round && round->contract == c->id && !own_proposal(w, *round, *c) && st != 4) st = 3;
+    if (st != 3 && st != 4)
+      return unsupported("accept purchase: a slot contract not agreed (PostDeal_B returns after the answers without its effects, not ported)");
+  }
+
   scout::DayCalendar cal(w, false, rep.issues);
   rep.result = CommandResult::Done;
   // 1-2. UserClub_AnswerNegotiation for contract_a's negotiation, then contract_b's (list 0, no new round), each on its last round's contract.
@@ -414,21 +425,11 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
       if (!contains(held, c->id)) deal.push_back(c->id);
     }
   }
-  // Other negotiations on the same player: their last-round contract status 2, 0x10C000E each. guess: "same subject" is the player of the
-  // negotiation's identity contract, over the three lists (v143's collection is not read in full).
+  // PostDeal_B closes (status 2, 0x10C000E each) only negotiations of this same slot (v10 = list a2's slot a3, 0x140EF73D0 line 233):
+  // with a loan TeamContract that has no BuyOutOption, the slot's PlayerContract negotiations for that TeamContract's player (v143). No
+  // other list or slot is touched (session 128 read; the earlier scan over the three lists was a guess and closed a list-2 renewal in force,
+  // FINDINGS "IA2b"). That case is refused above (a loan deal with a PlayerContract no BuyOutOption holds), so nothing closes here.
   const uint32_t player = tc.player;
-  for (size_t l = 0; l < d.lists.size(); ++l)
-    for (size_t s = 0; s < d.lists[l].size(); ++s) {
-      if (l == 0 && s == cmd.slot) continue;
-      for (const Negotiation& n : d.lists[l][s].negotiations) {
-        const Contract* id = negotiation_identity(d.station, n);
-        if (!id || player_of(*id) != player || n.rounds.empty()) continue;
-        if (Contract* c = find_mut(d.station, n.rounds.back().contract)) {
-          c->status = 2;
-          if (r) r->station_messages.push_back({kMsgSlotClosed, id->id});
-        }
-      }
-    }
   if (r) r->station_messages.push_back({kMsgDealList0, deal.empty() ? 0 : deal.front()});
   // PostDeal_B, list 0: the slot subject's offer-table entry is cleared (0x140EF9520; session 107).
   clear_offer_entry(d, player);

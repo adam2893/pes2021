@@ -123,7 +123,8 @@ int main() {
     DealsReport r;
     const CommandReport rep = run_user_command(w, t, accept(d), &r);
     CHECK(rep.result == CommandResult::Done && rep.executed && rep.activation == w.date);
-    CHECK(status_of(w, d.pc) == 4 && status_of(w, d.tc) == 4 && status_of(w, d.rival) == 2);
+    // The rival negotiation in slot 1 is untouched: PostDeal_B closes only negotiations of the accepted slot (0x140EF73D0, session 128).
+    CHECK(status_of(w, d.pc) == 4 && status_of(w, d.tc) == 4 && status_of(w, d.rival) == 1);
     CHECK(find_contract(w.deals.station, d.pc)->status_date == w.date);
     // finance: PlayerContract -> pending {ref, wage}, commitment by the headroom change; TeamContract -> last fee, budget, ledger
     // (the reservation is made at the answer and freed by the move, which ran on the same day: E6, probe 99 saves)
@@ -136,7 +137,7 @@ int main() {
     CHECK(p.team0 == kUser && p.loan_owner == kSeller && p.wage == kWage && p.contract_year == 2026 && p.contract_month == 6);
     CHECK((p.w13c & 0xF) == 0 && (p.w13c & 0x30) == 0x30 && w.dev[kTarget].state == 0);
     CHECK(w.squad_meter.count(kTarget) == 1);
-    // messages: slot closed for the rival, deal list 0x10C0007, the user move, manager messages 65 and 28
+    // messages: no slot closed (the rival is in another slot), deal list 0x10C0007, the user move, manager messages 65 and 28
     bool closed = false, list0 = false, moved = false, m28 = false;
     for (auto [m, a] : r.station_messages) {
       closed = closed || (m == kMsgSlotClosed && a == d.rival);
@@ -144,7 +145,7 @@ int main() {
       moved = moved || (m == 0x10C0015 && a == kTarget);
     }
     for (auto [m, a] : r.manager_messages) m28 = m28 || (m == 28 && a == int(kTarget));
-    CHECK(closed && list0 && moved && m28);
+    CHECK(!closed && list0 && moved && m28);
     // no other state changed: every component outside the deal's is equal
     const auto sb = snap(before), sa = snap(w);
     for (const auto& [n, h] : sa) {
@@ -293,9 +294,31 @@ int main() {
     World w = make_world(make_date(2023, 1, 31));
     const Deal d = add_deal(w);
     w.deals.lists[0][0].negotiations[0].rounds.pop_back();  // last round = the user's kind-1 offer
+    // The CPU's acceptance left it at status 3 (PostDeal_B needs every slot contract at 3 or 4); status 1 is refused below.
+    for (Contract& c : w.deals.station.contracts) if (c.id == d.pc) c.status = 3;
     CHECK(run_user_command(w, t, accept(d), nullptr).executed);
     CHECK(w.finance.pending.empty() && w.finance.wage_commit == 0);    // no kind-0 commitment
     CHECK(w.finance.transfer == 1000000 - kFee && in_roster(w, 0, kTarget));
+  }
+  {  // E4 (b2): an own-proposal round still at status 1: PostDeal_B would return after the answers; refused before any change
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    w.deals.lists[0][0].negotiations[0].rounds.pop_back();
+    const World before = w;
+    CHECK(run_user_command(w, t, accept(d), nullptr).result == CommandResult::Unsupported);
+    CHECK(snap(before) == snap(w));
+  }
+  {  // Session 128 (FINDINGS "IA2b"): a list-2 renewal of the same player in force (status 5) is not closed by the acceptance
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    Contract rn;
+    rn.kind = kContractPlayer; rn.subject = kTarget; rn.buyer = kUser; rn.wage = 900; rn.end = kEnd;
+    const uint16_t id = register_contract(w.deals.station, rn, 5);
+    Negotiation n;
+    n.rounds = {{id, 2, kDateInvalid, kDateInvalid}};
+    w.deals.lists[2].push_back({{n}});
+    CHECK(run_user_command(w, t, accept(d), nullptr).result == CommandResult::Done);
+    CHECK(status_of(w, id) == 5 && status_of(w, d.rival) == 1);
   }
   {  // E4 (c): the same command again on the same day (static reading, unverified: no guard was read)
     World w = make_world(make_date(2023, 1, 31));

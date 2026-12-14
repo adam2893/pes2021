@@ -139,7 +139,7 @@ int main() {
     }
     CHECK(C(w, l.tc)->status == 4 && C(w, l.tc)->status_date == w.date);
     CHECK(C(w, l.pc)->status == 4 && C(w, l.pc)->status_date == kDateInvalid);  // held: PostDeal_B's invalid date
-    CHECK(C(w, l.rival)->status == 2);
+    CHECK(C(w, l.rival)->status == 1);  // another slot: PostDeal_B closes only its own slot (0x140EF73D0, session 128)
     const Player& p = w.players[kTarget];
     CHECK(in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget) && p.team0 == kUser);
     CHECK(on_loan(p) && p.loan_end == kLoanEnd && p.loan_owner == kSeller && p.wage == 1000 && p.contract_year == 2027 && p.contract_month == 8);
@@ -217,7 +217,7 @@ int main() {
       CHECK(n && n->kind == kContractTeam && n->fee == kValue && n->fee_first == kValue && is_invalid_date(n->loan_date) && !n->buyout &&
             n->buyer == kUser && n->subject == kSeller && n->player == kTarget && n->status == 4 && n->status_date == w.date);
       CHECK(C(w, l.pc)->status == 4 && C(w, l.pc)->status_date == w.date);
-      // the loan's slot is gone; the rival's (status 2, no round dates) stays; the exercise's slot is appended
+      // the loan's slot is gone; the rival's (status 1, no round dates) stays; the exercise's slot is appended
       CHECK(w.deals.lists[0].size() == 2 && w.deals.lists[0].back().negotiations.size() == 2);
       if (w.deals.lists[0].size() == 2 && w.deals.lists[0].back().negotiations.size() == 2) {
         const auto& a = w.deals.lists[0].back().negotiations[0].rounds;

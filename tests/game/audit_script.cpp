@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 
 #include "ml/date.h"
 #include "ml/user_answer.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
+#include "ml/user_precheck.h"
 #include "ml/user_tracker.h"
 #include "scout/day_calendar.h"
 
@@ -19,7 +21,7 @@ namespace {
 constexpr uint32_t kMsgUserMoveRecorded = 0x10C0015;  // MLTransfer_PostUserMove, posted per executed move of the user club (user_commands.cpp)
 constexpr int kMinSeniorAge = 20;                      // "senior" of the purchases rule (spec section 2): age 20 or more
 constexpr int64_t kWeekDays = 7;
-constexpr size_t kSquadMax = 40;  // the squad limit; the game's UI pre-check (not ported, user_offer.h) keeps a user from buying past it
+constexpr int64_t kBuyOutDelayDays = 30;  // loans: exercise a loaned-in player's buy-out 30 days after his arrival (spec section 2)
 
 using Key = std::pair<uint16_t, uint32_t>;  // contract id, serial
 
@@ -40,12 +42,25 @@ bool lasts_of(const World& w, const TrackerSlot& slot, std::vector<const Contrac
   return true;
 }
 
-void plan_purchases(const World& w, const MlTables& t, const ScriptState& st, std::vector<Action>& out) {
+// The offer command of this window week: purchases -> transfer; loans -> loan / short loan alternating; mixed -> transfer on even weeks,
+// a loan on odd ones.
+// PES_IA2_RETRY=1 (diagnostic): retry failed re-offers and exercises every day, as IA2a did.
+bool skip_failed(const ScriptState& st, const Action& a) {
+  static const bool retry = std::getenv("PES_IA2_RETRY") != nullptr;
+  return !retry && st.failed.count({int(a.kind), a.key}) != 0;
+}
+
+int offer_command(Scenario sc, const ScriptState& st, int64_t week) {
+  const int loan = st.loan_offers % 2 == 0 ? kCmdOfferLoan : kCmdOfferShortLoan;
+  if (sc == Scenario::Loans) return loan;
+  if (sc == Scenario::Mixed && week % 2 == 1) return loan;
+  return kCmdOfferTransfer;
+}
+
+void plan_purchases(const World& w, const MlTables& t, Scenario sc, const ScriptState& st, std::vector<Action>& out) {
   std::set<uint32_t> open_clubs;  // sellers with a negotiation still open (status 1, 3 or 4)
   const Team* user = w.team_of(w.manager_club);
   if (!user) return;
-  const size_t held = user->roster.size() + w.deals.queued.size() + w.deals.queued_b.size();  // squad places taken or promised
-  size_t agreed = 0;                                                                          // CPU-agreed slots (each claims a place)
   for (size_t i = 0; i < w.deals.lists[0].size(); ++i) {
     std::vector<const Contract*> lasts;
     bool waiting;
@@ -56,28 +71,32 @@ void plan_purchases(const World& w, const MlTables& t, const ScriptState& st, st
                          std::any_of(lasts.begin(), lasts.end(), [](const Contract* c) { return c->status == 1; });
     for (const Contract* c : lasts)
       if (c->kind == kContractTeam && (c->status == 1 || c->status == 3 || c->status == 4)) open_clubs.insert(uint32_t(c->subject));
-    if (!waiting && all3 && lasts.size() == 2 && lasts[0]->kind != lasts[1]->kind) {
-      if (held + agreed >= kSquadMax) continue;  // no place: the agreement lapses
-      ++agreed;
-      Action a;
+    // An agreed slot (a transfer: PlayerContract + TeamContract; a loan: the TeamContract alone, or with its held buy-out contract).
+    const bool agreed = !waiting && all3 && std::any_of(lasts.begin(), lasts.end(), [](const Contract* c) { return c->kind == kContractTeam; });
+    if (agreed) {
+      Action a;  // the UI pre-check runs in apply(), against the World as the earlier actions of the step left it
       a.kind = Action::Kind::AcceptPurchase;
       a.slot = i;
       a.contract_a = lasts[0]->id;
-      a.contract_b = lasts[1]->id;
+      a.contract_b = lasts.size() > 1 ? lasts[1]->id : kNoContract;
+      a.key = {lasts[0]->id, lasts[0]->serial};
+      if (skip_failed(st, a)) continue;
       out.push_back(a);
     } else if (counter && user_rounds == 1) {  // one re-offer at the counter's terms; a second counter: nothing
       Action a;
       a.kind = Action::Kind::Reoffer;
       a.list = 0;
       a.slot = i;
+      a.key = {lasts[0]->id, lasts[0]->serial};
+      if (skip_failed(st, a)) continue;
       out.push_back(a);
     }
   }
   std::vector<std::string> issues;
   pes::scout::DayCalendar cal(w, false, issues);
   const int64_t week = day_number(w.date) / kWeekDays;
-  if (held + agreed >= kSquadMax) return;  // no place for one more
   if (week == st.last_offer_week || !cal.window_open(w.date) || !w.finance.loaded) return;
+  const int cmd = offer_command(sc, st, week);
   std::vector<uint32_t> clubs;
   for (const World::LeagueKey& lk : w.league_keys)
     if (std::find(lk.teams.begin(), lk.teams.end(), w.manager_club) != lk.teams.end()) { clubs = lk.teams; break; }
@@ -90,6 +109,7 @@ void plan_purchases(const World& w, const MlTables& t, const ScriptState& st, st
     for (uint32_t idx : tm->roster) {
       const Player& pl = w.players[idx];
       if (pl.id30 == 0 || on_loan(pl) || pl.age < kMinSeniorAge) continue;
+      if (offer_precheck(w, cmd, idx, {}).kind != PrecheckResult::Kind::Allowed) continue;  // the UI would refuse to start it
       const std::optional<int32_t> fee = offer_transfer_fee(w, t, cal, idx, w.manager_club, club, false, false, w.date, issues);
       if (!fee || *fee <= 0 || *fee > w.finance.transfer) continue;
       if (!best || *fee < best_fee || (*fee == best_fee && idx < *best)) { best = idx; best_fee = *fee; }
@@ -97,6 +117,8 @@ void plan_purchases(const World& w, const MlTables& t, const ScriptState& st, st
     if (!best) continue;
     Action a;
     a.kind = Action::Kind::Offer;
+    a.cmd = cmd;
+    a.buyout = cmd != kCmdOfferTransfer && st.loan_offers / 2 % 2 == 1;  // every other pair of loans carries the buy-out
     a.player = *best;
     a.seller = club;
     out.push_back(a);
@@ -104,21 +126,59 @@ void plan_purchases(const World& w, const MlTables& t, const ScriptState& st, st
   }
 }
 
-void plan_incoming(const World& w, std::vector<Action>& out) {
+// loans / mixed: exercise the buy-out of a loaned-in player whose loan TeamContract holds a buy-out option not yet exercised, 30 days
+// after the loan's activation date.
+void plan_buyouts(const World& w, const ScriptState& st, std::vector<Action>& out) {
+  for (const ContractRef& r : w.deals.loaned_in) {
+    const Contract* c = find_contract(w.deals.station, r.id);
+    if (!c || c->serial != r.serial || !c->buyout || c->buyout->byte_10 != 0 || is_invalid_date(c->status_date)) continue;
+    if (day_number(w.date) - day_number(c->status_date) < kBuyOutDelayDays) continue;
+    Action a;
+    a.kind = Action::Kind::ExerciseBuyOut;
+    a.contract_a = c->id;
+    a.key = {c->id, c->serial};
+    if (skip_failed(st, a)) continue;
+    out.push_back(a);
+  }
+}
+
+// Incoming offers (list 1). incoming_counter: re-offer (first at fee x 5 / 4). boundary: accept the first one, once. mixed: by the
+// slot's TeamContract id: id % 4 == 3 accept, even re-offer, odd let it lapse.
+void plan_incoming(const World& w, Scenario sc, const ScriptState& st, std::vector<Action>& out) {
   for (size_t i = 0; i < w.deals.lists[1].size(); ++i) {
     std::vector<const Contract*> lasts;
     bool waiting;
     int k;  // the user's re-offers so far (kind-2 rounds)
-    if (!lasts_of(w, w.deals.lists[1][i], lasts, waiting, k, 2) || waiting || k >= 3) continue;
+    if (!lasts_of(w, w.deals.lists[1][i], lasts, waiting, k, 2) || waiting) continue;
     if (!std::all_of(lasts.begin(), lasts.end(), [](const Contract* c) { return c->status == 1; })) continue;  // agreed, refused or closed: nothing
+    const Contract* tc = nullptr;
+    for (const Contract* c : lasts)
+      if (c->kind == kContractTeam) tc = c;
+    bool accept = false;
+    if (sc == Scenario::Boundary) accept = !st.boundary_done && k == 0;
+    if (sc == Scenario::Mixed) {
+      if (!tc) continue;
+      accept = tc->id % 4 == 3 && k == 0;
+      if (!accept && tc->id % 2 == 1) continue;  // odd ids: no action, the offer lapses
+    }
+    if (accept) {
+      Action a;
+      a.kind = Action::Kind::AcceptOffer;
+      a.slot = i;
+      a.contract_a = lasts[0]->id;
+      a.contract_b = lasts.size() > 1 ? lasts[1]->id : kNoContract;
+      out.push_back(a);
+      if (sc == Scenario::Boundary) return;
+      continue;
+    }
+    if (sc == Scenario::Boundary || k >= 3) continue;
     Action a;
     a.kind = Action::Kind::Reoffer;
     a.list = 1;
     a.slot = i;
-    if (k == 0) {  // the first re-offer asks 25 % more; later ones take the CPU's counter as it stands
-      for (const Contract* c : lasts)
-        if (c->kind == kContractTeam) a.fee = int32_t(int64_t(c->fee) * 5 / 4);
-    }
+    if (k == 0 && tc) a.fee = int32_t(int64_t(tc->fee) * 5 / 4);  // later re-offers take the CPU's counter as it stands
+    a.key = {lasts[0]->id, lasts[0]->serial};
+    if (skip_failed(st, a)) continue;
     out.push_back(a);
   }
 }
@@ -132,6 +192,10 @@ std::optional<Scenario> parse_scenario(const std::string& name) {
   if (name == "renewals") return Scenario::Renewals;
   if (name == "purchases") return Scenario::Purchases;
   if (name == "incoming_counter") return Scenario::IncomingCounter;
+  if (name == "loans") return Scenario::Loans;
+  if (name == "incoming_refuse") return Scenario::IncomingRefuse;
+  if (name == "boundary") return Scenario::Boundary;
+  if (name == "mixed") return Scenario::Mixed;
   return std::nullopt;
 }
 
@@ -141,6 +205,10 @@ const char* scenario_name(Scenario s) {
     case Scenario::Renewals: return "renewals";
     case Scenario::Purchases: return "purchases";
     case Scenario::IncomingCounter: return "incoming_counter";
+    case Scenario::Loans: return "loans";
+    case Scenario::IncomingRefuse: return "incoming_refuse";
+    case Scenario::Boundary: return "boundary";
+    case Scenario::Mixed: return "mixed";
   }
   return "?";
 }
@@ -148,14 +216,17 @@ const char* scenario_name(Scenario s) {
 std::vector<Action> plan(const World& w, const MlTables& t, Scenario s, const ScriptState& st) {
   std::vector<Action> out;
   if (w.manager_club == 0xFFFFFFFFu) return out;
-  if (s == Scenario::Purchases) plan_purchases(w, t, st, out);
-  if (s == Scenario::IncomingCounter) plan_incoming(w, out);
+  if (s == Scenario::Purchases || s == Scenario::Loans || s == Scenario::Mixed) plan_purchases(w, t, s, st, out);
+  if (s == Scenario::Loans || s == Scenario::Mixed) plan_buyouts(w, st, out);
+  if (s == Scenario::IncomingCounter || s == Scenario::Boundary || s == Scenario::Mixed) plan_incoming(w, s, st, out);
+  // incoming_refuse: no action; the offers lapse (the ported dispatcher has no decline command). renewals: automatic only.
   return out;
 }
 
 ScriptWatch::ScriptWatch() {
-  for (const char* k : {"transfer", "reoffer0", "reoffer1", "accept_purchase", "accept_offer"})
-    for (const char* r : {"attempted", "done", "invalid", "unsupported"}) counts.n[std::string("cmd.") + k + "." + r];
+  for (const char* k : {"transfer", "loan", "short_loan", "reoffer0", "reoffer1", "accept_purchase", "accept_offer", "exercise_buyout"})
+    for (const char* r : {"attempted", "done", "invalid", "unsupported", "precheck_refused", "precheck_unsupported"})
+      counts.n[std::string("cmd.") + k + "." + r];
   for (const char* k : {"cpu.accept", "cpu.refuse", "cpu.counter", "rounds3.list0", "rounds3.list1", "vanished.list0", "vanished.list1", "expired.list0",
                         "expired.list1", "user_moves.executed", "renewals.a", "renewals.b", "renewals.accepted", "released.contracts"})
     counts.n[k];
@@ -215,6 +286,8 @@ void ScriptWatch::observe(const World& w, const DayReport* day) {
   sync(w, day ? &day->unsupported : nullptr);
 }
 
+const char* offer_kind(int cmd) { return cmd == kCmdOfferLoan ? "loan" : cmd == kCmdOfferShortLoan ? "short_loan" : "transfer"; }
+
 void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, const std::vector<Action>& acts, ScriptState& st, ScriptWatch& watch) {
   for (const Action& a : acts) {
     DealsReport dr;
@@ -233,33 +306,77 @@ void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, cons
     } else {
       UserCommand c;
       if (a.kind == Action::Kind::Offer) {
-        kind = "transfer";
-        c.id = kCmdOfferTransfer;
+        kind = offer_kind(a.cmd);
+        c.id = a.cmd;
         c.player = a.player;
         c.player_id = w.players[a.player].id30;
         c.buyer = w.manager_club;
         c.seller = a.seller;
+        c.buyout = a.buyout;
         st.last_offer_week = day_number(w.date) / kWeekDays;  // the week is used up whatever the result
+        if (a.cmd != kCmdOfferTransfer) ++st.loan_offers;
       } else if (a.kind == Action::Kind::AcceptPurchase) {
         kind = "accept_purchase";
         c.id = kCmdAcceptPurchase;
         c.contract_a = a.contract_a;
         c.contract_b = a.contract_b;
         c.slot = uint32_t(a.slot);
+      } else if (a.kind == Action::Kind::ExerciseBuyOut) {
+        kind = "exercise_buyout";
+        c.id = kCmdExerciseBuyOut;
+        c.contract_a = a.contract_a;
       } else {
         kind = "accept_offer";
         c.id = kCmdAcceptOffer;
         c.contract_a = a.contract_a;
         c.contract_b = a.contract_b;
+        st.boundary_done = true;
+      }
+      // The UI pre-check (UP1) before every command the game's UI checks: a refusal (a message code) means the user cannot start it;
+      // an uncovered branch (Unsupported) blocks offers and purchase acceptances (fail closed). Commands whose pre-check branch is not
+      // ported (2, 0x12) run and are counted as such.
+      std::vector<uint16_t> ids;
+      if (a.kind == Action::Kind::AcceptPurchase)
+        for (uint16_t id : {a.contract_a, a.contract_b})
+          if (id != kNoContract) ids.push_back(id);
+      const uint32_t subject = a.kind == Action::Kind::Offer ? a.player : [&] {
+        const Contract* x = find_contract(w.deals.station, a.contract_a);
+        return !x ? 0xFFFFFFFFu : x->kind == kContractPlayer ? uint32_t(x->subject) : x->player;
+      }();
+      const PrecheckResult pre = offer_precheck(w, c.id, subject, ids);
+      const bool ported = a.kind == Action::Kind::Offer || a.kind == Action::Kind::AcceptPurchase;
+      watch.counts.add("cmd." + kind + ".attempted");
+      if (pre.kind == PrecheckResult::Kind::Code) {
+        watch.counts.add("cmd." + kind + ".precheck_refused");
+        watch.counts.add("precheck." + kind + ".code" + std::to_string(pre.code));
+        continue;
+      }
+      if (pre.kind == PrecheckResult::Kind::Unsupported) {
+        watch.counts.add("cmd." + kind + ".precheck_unsupported");
+        watch.counts.issues[kind + ".precheck_unsupported: " + pre.reason]++;
+        if (ported) continue;
       }
       const CommandReport rep = run_user_command(w, t, c, &dr, &gen);
       res = rep.result == CommandResult::Done ? 0 : rep.result == CommandResult::Invalid ? 1 : 2;
       issues = rep.issues;
+      watch.counts.add("cmd." + kind + "." + result_name(res));
+      if (res != 0 && a.key.first != kNoContract) st.failed.insert({int(a.kind), a.key});
+      if (res != 0 && !issues.empty()) {
+        watch.counts.reasons.emplace(kind + "." + result_name(res), issues.back());
+        for (const std::string& x : issues) watch.counts.issues[kind + "." + result_name(res) + ": " + x]++;
+      }
+      watch.note_deals(dr);
+      watch.sync(w, &issues);
+      continue;
     }
     // OfferReport::Result is Done, Invalid, Unsupported in that order too.
     watch.counts.add("cmd." + kind + ".attempted");
     watch.counts.add("cmd." + kind + "." + result_name(res));
-    if (res != 0 && !issues.empty()) watch.counts.reasons.emplace(kind + "." + result_name(res), issues.back());
+    if (res != 0 && a.key.first != kNoContract) st.failed.insert({int(a.kind), a.key});
+    if (res != 0 && !issues.empty()) {
+      watch.counts.reasons.emplace(kind + "." + result_name(res), issues.back());
+      for (const std::string& x : issues) watch.counts.issues[kind + "." + result_name(res) + ": " + x]++;
+    }
     watch.note_deals(dr);
     watch.sync(w, &issues);
   }
@@ -281,9 +398,25 @@ void StatusWatch::check(const World& w) {
       std::snprintf(b, sizeof b, "contract %u (serial %u) status %d -> %d at %04u-%02u-%02u", unsigned(c.id), unsigned(c.serial), o, n, w.date & 0xFFFF,
                     w.date >> 16 & 0xFF, w.date >> 24);
       first = b;
+      const auto wh = where.find(k);
+      first += wh == where.end() ? std::string("; not a last-round contract at the previous look") : "; previous look: " + wh->second;
     }
   }
   prev = std::move(cur);
+  where.clear();
+  for (size_t l = 0; l < w.deals.lists.size(); ++l)
+    for (size_t s = 0; s < w.deals.lists[l].size(); ++s) {
+      std::string desc = "list " + std::to_string(l) + " slot " + std::to_string(s) + " lasts";
+      std::vector<Key> keys;
+      for (const Negotiation& n : w.deals.lists[l][s].negotiations) {
+        const Contract* c = n.rounds.empty() ? nullptr : find_contract(w.deals.station, n.rounds.back().contract);
+        if (!c) { desc += " dead"; continue; }
+        desc += " " + std::to_string(c->id) + (c->kind == kContractTeam ? "T" : "P") + ":" + std::to_string(c->status) + "/k" +
+                std::to_string(n.rounds.back().kind) + (c->buyout ? "B" : "");
+        keys.push_back({c->id, c->serial});
+      }
+      for (const Key& k : keys) where[k] = desc;
+    }
 }
 
 }  // namespace ia2

@@ -84,3 +84,18 @@ Rules the spec left open, chosen as the simplest deterministic ones:
   to 7; the histogram of all moves is printed (`IA2 status transitions old>new`). Watched in every policy; a default run prints and stores
   nothing unless it counts a violation (then exit 6 applies to scripted runs only).
 - Output keys of a scripted run start with `ia2.` / `IA2 ` so IA2-0 can drop them when diffing against the plain fresh run.
+
+## 7. IA2b implementation rules (session 127; tests/game/audit_script.{h,cpp})
+- UI pre-check (UP1, ml/user_precheck.h) before every command, against the World as the step's earlier actions left it: a message code
+  means the user cannot start it (counted `cmd.<kind>.precheck_refused` and `precheck.<kind>.code<N>`, command not run); Unsupported
+  blocks offers and purchase acceptances (fail closed, `precheck_unsupported` with its reason) and lets the commands whose pre-check
+  branch is not ported (2 accept offer, 0x12 buy-out) run, counted as such. Offer candidates are filtered by the pre-check (the UI would
+  not start a refused offer). The IA2a squad heuristic (roster + queued + accepted < 40) is removed: code 3 of the acceptance replaces it.
+- loans: the offer command alternates kCmdOfferLoan / kCmdOfferShortLoan per loan offer; every other pair enables the buy-out (default
+  terms). An agreed list-0 slot whose last contracts include a TeamContract with status 3 is accepted (a loan may have no PlayerContract).
+  Buy-outs: a loaned-in TeamContract (UserDeals::loaned_in) with a buy-out option not yet exercised (byte +0x10 == 0), 30 days or more
+  after its status date -> kCmdExerciseBuyOut.
+- incoming_refuse: no action. boundary: the first open incoming offer (no own re-offer) is accepted once (kCmdAcceptOffer).
+- mixed: renewals automatic; one offer per window week, transfer on even weeks and a loan on odd weeks; buy-outs as loans; incoming by
+  the slot's TeamContract id: id % 4 == 3 accept, other odd ids lapse, even ids re-offer as incoming_counter.
+- Every distinct issue text of a non-Done command is printed with its count (`IA2 <scenario> issue xN <kind>.<result>: <text>`).

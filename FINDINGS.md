@@ -7566,3 +7566,48 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
 - **Gates** on the unchanged ia2 worktree: s126ia2a vs c27f and s126ia2aoff vs c27foff: METRICS, LOG, STATE, STEPS, IDLE METRICS,
   IDLE LOG, IDLE STATE all SAME; ctest 149/149, 0 skipped; inputs unchanged.
 - **Cross-platform coverage:** none needed (test harness; no new reading).
+
+## 2026-12-14 session 127: UP1, the UI offer pre-check 0x140EE44E0 (Track C port, Track B reading; static, probable)
+- **Spec:** `docs/up1-offer-precheck-criteria-2026-12-14.md` (written before code); notes `private-reference/t7/up1/notes.md` "Session
+  127 reads". Seeds `db/seeds/up1s127.tsv`, `db/seeds/data/up1s127.tsv`, ports `db/seeds/ports/up1s127.tsv`; UI_TransferOffer_PreCheck
+  0x140EE44E0 raised to probable.
+- **Reading (probable, IDA decompile; the code-10 comparisons checked in assembly at the four Team_GetParentClub call
+  sites of the function):** the first argument is the dispatcher command id (the UI passes 0xB / 0xC / 0xD from its menu items). A new offer passes
+  an empty contract vector. Result 1 allows; otherwise the last true test sets the message code. Codes for a new offer: 18 when tracker
+  list 0 holds exactly five negotiations (0x140EE72F0 = 5 - |list 0|); 10 when the player's slot-0 team equals the user club's parent
+  (team +0x628, invalid on vanilla clubs; 0xB tests validity first, 0x13 / 0xC / 0xD do not, so a club-less player gets 10); 14 (0xC)
+  when the contract ends within 365 days; 15 (0xD) when it ends before the short-loan end (0x14156ED10, then 0x1415708D0 kind 1); 12 on
+  player +0x13C bit 26. Accepting an agreed purchase (command 3): 3 when the user squad + 1 > 40, 4 / 5 on the transfer budget / wage
+  headroom after the deal (wage only for a non-loan), 12, and 2 when the seller would drop below 11. Codes 19 / 21 need EditData
+  +0x1795DBC != 0 (the renewal gate word, 0 in every probe; meaning unread) through the command table 0x14298A7B0.
+- **Team_SquadCountWithLoans 0x140EE2AA0 (probable):** for the user club it also counts the agreed deals queued in the TransferManager
+  mode-0 queue (dated today or later): a purchase +1, a sale -1, with the loan and exchange-player variants of the criteria. The port's
+  `squad_change_allowed` now goes through one shared `squad_count_with_loans` (no change for CPU clubs or an empty queue). This is the
+  rule IA2a's full-squad gap needed; the refusal stays in the UI pre-check (the dispatcher has no squad check, as the game).
+- **Port:** `src/game/ml/user_precheck.{h,cpp}` (`offer_precheck`, read-only), test `user_precheck` (codes, boundaries, last-true order,
+  queue term, fail-closed paths). Unsupported: other commands, contracts on a new offer, exchange players, a loan offer for a player
+  without a contract, EditData +0x1795DBC != 0. Not claimed: message strings; the UI's contract argument for command 3 (guess: the slot's
+  contracts).
+- **Cross-platform coverage:** ps4ref has no pair for 0x140EE44E0 or its neighbours (session 126 attempt); the callees are short and
+  read on Windows with assembly checks, so no further PS4 pass. Windows only.
+
+## 2026-12-14 session 127: integrated audit IA2b, the remaining scripted scenarios (test harness; no game logic changed)
+- **Spec:** `docs/ia2-scripted-user-criteria-2026-12-14.md` section 7 (rules added before the runs). The script asks the UI pre-check
+  (UP1) before every command; the IA2a squad heuristic is gone. Scenarios `loans`, `incoming_refuse`, `boundary`, `mixed` added; every
+  distinct issue text of a refused command is printed; re-offers, acceptances and exercises that failed are not retried daily
+  (`PES_IA2_RETRY=1` restores the IA2a behaviour for diagnosis). Outputs `private-reference/ia2b/*.out`.
+- **Results (fresh career, exit 0, 0 status violations each):** `purchases` 2 seasons: 42 offers, 27 acceptances of which 16 refused by
+  the pre-check with code 3 (squad full: roster + queued deals) and 11 executed; the IA2a invariant break (`dup_player_12c_set_without_club`)
+  no longer occurs. `loans` 2 seasons: 21 loan + 21 short-loan offers, 22 acceptances executed, 1 buy-out exercised (2 refused: another
+  TeamContract negotiation with the same seller), 4 re-offers Unsupported (a loan with an enabled buy-out). `incoming_refuse`: 44 lapses,
+  no boundary. `boundary`: accept offer on 2020-07-14 reaches the I3b boundary as designed. `mixed` 5 seasons: boundary on 2020-07-30
+  (accept offer, I3b), then internal stability only: 59 renewals accepted, 20 purchases / loans executed, 26 acceptances refused with
+  code 3, 2 buy-outs, 38 acceptances Unsupported (a registered loan contract for the same clubs, ExecuteDeal_B).
+- **Cause of the post-boundary "round deadline not computable" (IA2a open item), found:** offer_round_deadline walks forward to a
+  day with transfer-window status 2; on event-9 days other than EditData +0x1789474 the status needs +0x1674D94 (not read), so no day
+  qualifies within 366 days (2,352 such inner issues in incoming_counter). Next read: the +0x1674D94 term of Calendar_TransferWindowStatus.
+- **Found (open, probable):** with daily retries (`PES_IA2_RETRY=1`, loans, 2 seasons) one list-2 renewal PlayerContract in force
+  (status 5, contract 71) moved to status 2 on 2022-02-01. The only writers of status 2 are CloseSlot and the dispatcher's PostDeal_B
+  "other negotiations on the same player" close, whose scope over all three lists is a guess (user_commands.cpp); most likely a purchase
+  acceptance on the day the renewal came into force. To settle: read PostDeal_B's collection (v143) and whether it skips status 5.
+- **Cross-platform coverage:** none needed (test harness; no new reading).

@@ -11,16 +11,22 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27f). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 128)": the remaining IA2 findings (pre-check 2 / 0x12 with run_validated_command,
-window field +0x1674D94; the PostDeal_B close scope is done), then the settings audit (fresh session), then T7 local items; I3b stays blocked on
-probe 103 V6 (run it when the VM answers).
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27f; preserve c27f and c27foff). Then resume at section 1 "NEXT (session 128)" of the handoff. The IA2 finding 1 fix (PostDeal_B closes only its own slot, merged cdfeb81) and its verification are accepted.
 
-Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
+Order for this session:
+1. Incoming offer pre-check (command 2): establish the exact contract list the UI supplies (UI object +0xA8 in 0x140CC6E80; also settles command 3's argument) and the list, status and player-selection semantics of UserClub_TrackerHoldsPlayer (0x140EE9BB0). Do not assume code 9 applies, and do not add an exception merely to make incoming acceptance work.
+2. Buy-out pre-check (command 0x12; the UI passes an empty contract vector: codes 4 / 5).
+3. run_validated_command (approved, conditions in handoff section 6): raw dispatcher unchanged, the shared pre-check only, validated / rejected / unsupported, unsupported is not executed, a rejected command changes no state and draws no RNG; the IA2 script uses it.
+4. Competing negotiations: investigate whether the game closes them elsewhere when a player actually joins the user club (transfer execution and the post-transfer lifecycle, not purchase acceptance). If the evidence is insufficient, record the obligation without guessed behaviour.
+5. Transfer-window field EditData +0x1674D94 (readers, writers, initialisation, persistence, effect on negotiation deadlines). If static evidence runs out, defer it with precise runtime capture requirements; never a guessed date or fallback deadline.
+6. Rerun the relevant IA2 scenarios; report default-mode and diagnostic daily-retry results (PES_IA2_RETRY=1) separately; a focused regression test for every confirmed defect.
+Then update FINDINGS, seeds, the verification log, the registry and the handoff, and end the session. Start the career settings coverage audit in a fresh session from the handoff, then the remaining T7 work. I3b stays deferred until probe 103 V6 runtime evidence is available; do not retry the VM repeatedly.
 
-Continue on your own through the approved S1b roadmap. Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
+Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, use the enriched PS4 reference early, and report cross-platform coverage.
 
-Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals.
+Keep strict fidelity: behaviour taken from the executable, no fitted rules, persistent state, shared implementations.
+
+Use the optimised verification workflow: build-opt, focused tests while working, and the full gates.sh run at each integration. Give me short progress summaries (stage, what's done, what's next) and keep working. Stop only for blockers, VM interaction, significant regressions or baseline approvals. No further approval is needed for these tasks.
 ```
 
 ## Handoff completeness (before saying "handoff updated")

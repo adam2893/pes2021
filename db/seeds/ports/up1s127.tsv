@@ -1,0 +1,5 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140ee44e0	reimplemented	behavioural	src/game/ml/user_precheck.cpp offer_precheck	new offers 0xB / 0x13 / 0xC / 0xD and command 3 without exchange players; other commands and EditData +0x1795DBC != 0 Unsupported (session 127)
+0x140ee2aa0	reimplemented	behavioural	src/game/ml/ml_day.cpp squad_count_with_loans	roster, the user club's mode-0 queue term, loaned-out / loaned-in terms; game kind 10 term omitted (session 127)
+0x14156ed10	reimplemented	behavioural	src/game/ml/user_precheck.cpp short_loan_start	bounded to 366 days (session 127)
+0x1415708d0	reimplemented	behavioural	src/game/ml/user_precheck.cpp short_loan_end	kind 1 only (session 127)

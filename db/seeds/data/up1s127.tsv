@@ -1,0 +1,2 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x14298a7b0	table	UserCommand_LimitTable	probable	no	.rdata, 23 x {u32 cmd, u32 value} read by UserCommand_LimitForCommand (bytes read from the pinned exe, session 127)

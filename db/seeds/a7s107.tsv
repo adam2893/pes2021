@@ -24,7 +24,7 @@
 0x1415717a0	Player_IsYoung24	guess	no	(player): field 45 <= 24 (decompile)
 0x140c77c70	UI_TransferOffer_Begin	guess	no	(this, buyer, seller, ..., player, kind): UI pre-check sub_140EE44E0 == 1 -> UserClub_BuildOfferDraft (kind 12 -> 2, 13 -> 1, else 0) and coach-component fields; else a DialogProceed message (decompile)
 0x140cc45d0	UI_TransferOffer_UserBuyer	guess	no	(a1, player): buyer = the user club, seller = loan club or team slot; UserClub_BuildOfferDraft(.., 0) (decompile)
-0x140ee44e0	UI_TransferOffer_PreCheck	guess	no	(kind, message, player, vec): 1 allows the draft; 1,271 lines, not read
+0x140ee44e0	UI_TransferOffer_PreCheck	probable	no	(command id, message out, player, contracts): returns 1 (allowed), 0, or a message code, the last true test winning; read in session 127 (docs/up1-offer-precheck-criteria-2026-12-14.md; assembly checks of the code-10 sites)
 0x140f56450	PlayerSearch_SaleObject_FeeWaived	probable	no	(object, ref): Transfer_FeeWaived(ref) (decompile, 2 lines)
 0x140ef3910	Date_NextDay	probable	no	(out, date): date + 1 day when valid, written back to date and out (decompile)
 0x140f0f600	UserClubTracker_PushDraft	guess	no	pushes a draft (vector of contract handles) onto tracker +0x428 (decompile outline)

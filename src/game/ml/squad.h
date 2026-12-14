@@ -121,23 +121,20 @@ bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team
 
 inline constexpr uint32_t kNoTeamSlot = 0xFFFFFFFFu;  // Team_InvalidHandle as the dumps hold it
 
-// Team_SquadChangeAllowed (0x140EE8380) for a CPU club through Team_SquadCountWithLoans (0x140EE2AA0): the squad + delta must stay
-// within 11 (delta < 0) and 40 (delta > 0); a loss also counts the squad without its loaned-in players (+0x14A bit 0), a gain also
-// counts the club's loaned-out players. No team -> allowed. The user club's negotiation lists are not counted (not modelled).
+// Team_SquadCountWithLoans (0x140EE2AA0; docs/up1-offer-precheck-criteria-2026-12-14.md): the roster count; for the user club plus its
+// agreed deals waiting in the TransferManager mode-0 queue (UserDeals::queued, dated today or later); plus the club's loaned-out records
+// (+0x14A bit 0, +0x160 the club) unless `no_loaned_out`; minus the roster's loaned-in players unless `keep_loaned_in`. The game's int
+// result, returned as its unsigned word (callers compare it unsigned). The Become a Legend term (game kind 10) is not ML and is omitted.
+uint32_t squad_count_with_loans(const World& w, const Team& tm, bool no_loaned_out, bool keep_loaned_in);
+
+// Team_SquadChangeAllowed (0x140EE8380) through Team_SquadCountWithLoans: the squad + delta must stay within 11 (delta < 0) and 40
+// (delta > 0), both as the roster count and as squad_count_with_loans (a loss: (1, 0); a gain: (0, 1)). No team -> allowed.
 inline bool squad_change_allowed(const World& w, const Team* tm, int delta) {
   if (!tm) return true;
   const uint32_t n = uint32_t(tm->roster.size());
   if ((delta < 0 && n + uint32_t(delta) < 11) || (delta > 0 && n + uint32_t(delta) > 40)) return false;
-  if (delta < 0) {
-    uint32_t in = 0;
-    for (uint32_t x : tm->roster) in += w.players[x].f14a & 1;
-    if (n - in + uint32_t(delta) < 11) return false;
-  }
-  if (delta > 0) {
-    uint32_t out = 0;
-    for (const Player& x : w.players) out += (x.f14a & 1) && x.loan_owner == tm->handle;
-    if (n + out + uint32_t(delta) > 40) return false;
-  }
+  if (delta < 0 && squad_count_with_loans(w, *tm, true, false) + uint32_t(delta) < 11) return false;
+  if (delta > 0 && squad_count_with_loans(w, *tm, false, true) + uint32_t(delta) > 40) return false;
   return true;
 }
 // MLTransfer_Player_RemoveFromTeam (0x140F142B0): Team_Squad_RemovePlayer with the transfer flag (remove_and_repair, the mode 1 repair), then

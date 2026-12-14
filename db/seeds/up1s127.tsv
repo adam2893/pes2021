@@ -1,0 +1,12 @@
+# pc_addr	name	confidence	reviewed	evidence (session 127, A7 UP1: the UI offer pre-check; docs/up1-offer-precheck-criteria-2026-12-14.md; notes t7/up1/notes.md "Session 127 reads")
+0x14156ec70	UserCommand_LimitForCommand	probable	no	(cmd): 0 when EditData +0x1795DBC is 0; else table 0x14298A7B0 (23 {cmd, value}); field 1: cmds 2 / 3 -> 1; cmd in mask 0x59FD00 -> field - 1 unless field > value (decompile + assembly)
+0x140ee72f0	UserClubTracker_FreePurchaseSlots	probable	no	() : 5 - |tracker list 0| (data +0x20, 24-byte entries); 5 without a tracker (decompile)
+0x140ee8a50	Contract_TeamPaysFeeCap	guess	no	(TeamContract): present, loan date +0x14 invalid, fee +0x10 >= UserOffer_FeeCap(player, seller) > 0 (decompile)
+0x140ee8c20	Contract_TeamOpenPaysFeeCap	guess	no	(TeamContract): status != 2 and Contract_TeamPaysFeeCap (decompile)
+0x14156ed10	Calendar_ShortLoanStart	probable	no	(out): today on an event-5/8 day else tomorrow; then the first day with event 9, or stop at a day whose previous day has event 25 (decompile)
+0x1415708d0	Date_LoanPeriodEnd	probable	no	(out, &kind, date): kind 0 -> Date_Invalid; date invalid -> today; kind 1: months 3-9 -> 1 Jan next year, 1/2/10-12 -> 1 Jul; kind 2 other month table (decompile)
+0x140eeca00	UserFinance_TransferBudgetAfter	probable	no	(mode, contracts, player): budget EditData +0x16ECBF4 -/+ the TeamContract fee (+0x10); no contracts: free agent (state 6) -> UserOffer_TransferFee (decompile)
+0x140eec4f0	UserFinance_WageHeadroomAfter	probable	no	(mode, contracts, player): Finance_WageHeadroom -/+ PlayerContract wage (+0xC), a loan TeamContract's option-6 held contract wage instead, +/- exchange players' wages (+0x15C); no contracts: state 6 -> +0x15C else MLSetup_PlayerWage (decompile)
+0x140eecbd0	UserFinance_BudgetAfterBuyOut	probable	no	(mode, player): budget -/+ the BuyOut value of the tracker's loaned-in TeamContract for the player (held-contract +0x80 list, option 6) (decompile)
+0x140ee6b70	UserClub_PreCheckCount23	guess	no	(flag, contracts): compared >= 3 by the pre-check for commands 15 / 16 (code 23); not read
+0x140ee1e50	UserClub_PreCheckDateA	guess	no	(out, player): a date the pre-check's command 0xA compares with today (code 14 at < 365 days); not read

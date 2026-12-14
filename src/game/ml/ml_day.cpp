@@ -202,6 +202,43 @@ void repair_current_map(const World& w, Team& t, const pes::team::RatingTables& 
 }
 }  // namespace
 
+uint32_t squad_count_with_loans(const World& w, const Team& tm, bool no_loaned_out, bool keep_loaned_in) {
+  int32_t n = int32_t(tm.roster.size());
+  const Team* user = w.user_team();
+  if (user && user->handle == tm.handle) {
+    for (const std::vector<uint16_t>& deal : w.deals.queued) {
+      const Contract* tc = nullptr;
+      const Contract* pc = nullptr;
+      for (uint16_t id : deal) {  // the deal's contracts up to the first one that is not agreed (status 4)
+        const Contract* c = find_contract(w.deals.station, id);
+        if (!c) continue;
+        if (c->status != 4) break;
+        (c->kind == kContractTeam ? tc : pc) = c;
+      }
+      if (tc) {
+        if (date_before(tc->status_date, w.date)) continue;
+        const bool loan = !is_invalid_date(tc->loan_date);
+        const int32_t x = int32_t(tc->members.size());
+        if (x > 0) {
+          n += tc->buyer != tm.handle ? (keep_loaned_in ? x : x - 1) : (no_loaned_out ? -x : 1 - x);
+        } else if (tc->buyer == tm.handle) {
+          if (!no_loaned_out || !loan) ++n;
+        } else if (tc->subject == tm.handle) {
+          if (!keep_loaned_in || !loan) --n;
+        }
+      } else if (pc) {
+        if (date_before(pc->status_date, w.date)) continue;
+        if (pc->buyer == tm.handle && !no_loaned_out) ++n;
+      }
+    }
+  }
+  if (!no_loaned_out)
+    for (const Player& x : w.players) n += (x.f14a & 1) && x.loan_owner == tm.handle;
+  if (!keep_loaned_in)
+    for (uint32_t x : tm.roster) n -= w.players[x].f14a & 1;
+  return uint32_t(n);
+}
+
 bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {
   const auto it = std::find(t.roster.begin(), t.roster.end(), player);
   if (it == t.roster.end()) return false;

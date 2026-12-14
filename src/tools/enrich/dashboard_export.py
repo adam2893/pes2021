@@ -81,6 +81,13 @@ def build(c, wr, m, hist, commit):
         "annotation": cl.get("annotation"),
     }
     out["matching"] = matching(c, wr, m)
+    out["matching"]["identity_categories"] = identity_categories(c, xm)
+    ind = meta(c, "indirect") or {}
+    out["overview"]["indirect"] = {"pointer_tables": ind.get("tables"),
+                                   "indirect_strings": c.execute("select count(*) from iref where kind='string'").fetchone()[0],
+                                   "function_pointers": c.execute("select count(*) from iref where kind='func'").fetchone()[0],
+                                   "unresolved_calls_recorded": c.execute("select count(*) from ucall").fetchone()[0]}
+    out["practice"] = {"examples": hist["examples"], "limitations": hist["limitations"], "query_tool": hist["query_tool"]}
     out["classes"] = classes(c)
     out["architecture"] = architecture(c)
     out["architecture"]["diagram"] = hist["architecture_diagram"]
@@ -92,6 +99,37 @@ def build(c, wr, m, hist, commit):
     out["history"] = {"stages": hist["stages"], "integrations": hist["integrations"]}
     out["exclusions"] = hist["exclusions"]
     return out
+
+
+def port_addresses():
+    """Windows addresses with a port row (db/seeds/ports): functions reimplemented in the reconstruction."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    out = set()
+    for dirpath, _, files in os.walk(os.path.join(root, "db", "seeds", "ports")):
+        for f in files:
+            if f.endswith(".tsv"):
+                for line in open(os.path.join(dirpath, f)):
+                    if line.strip() and line[0] != "#":
+                        out.add(int(line.split("\t")[0], 16))
+    return out
+
+
+def identity_categories(c, xm):
+    """Four separate categories, never added together: automatic candidates, automatic accepted pairs, reviewed
+    identities, and the project's recorded PS4 identities with their Windows-equivalence and behaviour confidences;
+    plus how many paired Windows functions have been reimplemented."""
+    ports = port_addresses()
+    known = rows(c, "select win_ea, identity_conf, equivalence_conf, behaviour_conf from known")
+    acc = rows(c, "select win_ea from xmatch where status in (%s)" % ",".join("'%s'" % s for s in ACCEPTED))
+    return {"automatic_candidates": xm.get("candidate", 0) + xm.get("vslot-candidate", 0),
+            "automatic_accepted": sum(xm.get(k, 0) for k in ("string-anchor", "auto-strong", "vslot-strong")),
+            "reviewed_pairs": xm.get("project-pair", 0) + xm.get("reviewed-anchor", 0),
+            "project_identities": len(known),
+            "project_identity_conf": dict(collections.Counter(k[1] for k in known)),
+            "project_equivalence_conf": dict(collections.Counter(k[2] for k in known)),
+            "project_behaviour_conf": dict(collections.Counter(k[3] for k in known)),
+            "pairs_with_reimplemented_windows_function": sum(1 for (w,) in acc if w in ports),
+            "reimplemented_windows_functions": len(ports)}
 
 
 def matching(c, wr, m):

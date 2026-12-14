@@ -293,5 +293,39 @@
    }
   ],
   "bindings_note": "Match-object offsets bound to exec listeners in the setup function (finding S5-F9, extended by S7-A1 and S7-A2). Class names from the class map are candidates."
+ },
+ "examples": [
+  {
+   "date": "2026-12-13",
+   "title": "Contract release on a transfer",
+   "text": "Before the contract-release step was implemented, the PS4 copy of the release handler was located through a constant unique to it in both executables, with the same callers; its offer list matched the Windows reading. The implementation followed the corroborated reading."
+  },
+  {
+   "date": "2026-12-13",
+   "title": "Yearly calendar refill",
+   "text": "The new season stop days introduced by the calendar correction were read in both executables and agree; they are recorded as probable until a game run shows them."
+  },
+  {
+   "date": "2026-12-13",
+   "title": "Answering an accepted incoming offer",
+   "text": "The PS4 copies of the deal-processing steps were mapped and read with the same branches as on Windows, which showed that the open question is the run-time order of the computer's answer, not a missing rule; the work was marked blocked on a recorded game run instead of guessed."
+  },
+  {
+   "date": "2026-12-14",
+   "title": "Searchable reference in every investigation",
+   "text": "The read-only query tool in the main repository answers questions about any PS4 function, string, constant, class or layout without opening a disassembler, and the reference refreshes itself whenever project names change."
+  }
+ ],
+ "limitations": [
+  "Most Windows-PS4 pairs are automatic; only reviewed pairs are identities, and none proves identical run-time behaviour.",
+  "The PS4 executable is a different build and platform; equivalence is never assumed without a Windows reading or a game run.",
+  "Matching without strings is measured on small independent samples (B4 held-out and 7 relocated-function pairs).",
+  "Class names come from the Windows executable's type information; most mapped classes are candidates.",
+  "Recovered fields are offsets and widths of observed accesses, named f_<offset>; their meaning is not inferred.",
+  "Run-time questions (ordering, threading, timing) cannot be answered by static reading and are handed to the main project."
+ ],
+ "query_tool": {
+  "name": "ps4ref",
+  "text": "Read-only command-line queries over the PS4 reference: function records with callers, callees, strings and Windows candidates; full-text search over all pseudocode; strings, constants and structure offsets; call graphs; Windows-to-PS4 lookups; class map, layouts and vtables; namespaces; curated findings; unresolved indirect calls. Pseudocode and evidence stay local; this dashboard publishes only counts and identities."
  }
 }

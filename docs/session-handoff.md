@@ -12,8 +12,9 @@ Continue the PES 2021 portable reconstruction.
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
 Check the repo, branch, worktree state and the current baseline (gates.sh default, c27f). Then resume at "Work queue" in the handoff;
-the active work is section 1 "NEXT (session 128)": the career settings coverage audit, T7 local items, the open reads from IA2b
-(window-status term +0x1674D94, PostDeal_B's close scope); I3b stays blocked on probe 103 V6 (run it when the VM answers).
+the active work is section 1 "NEXT (session 128)": the three IA2 findings (PostDeal_B close scope, pre-check 2 / 0x12 with
+run_validated_command, window field +0x1674D94), then the settings audit (fresh session), then T7 local items; I3b stays blocked on
+probe 103 V6 (run it when the VM answers).
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13): pick the clearer one per investigation, map PS4 equivalents early, and report cross-platform coverage.
 
@@ -43,13 +44,15 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 ## 1. Current state
 
 - **NEXT (session 128), in this order (continues the session-127 order; UP1 and IA2b done):**
-  1. **Career settings coverage audit** (guide 18.12; a fresh session is preferred): every career setting the creation screens offer,
-     where the port reads it, which values are covered, which fail closed.
-  2. **T7 local items** (T7 stays off and unpromoted).
-  3. Open reads found by IA2b (FINDINGS "IA2b"): (a) the +0x1674D94 term of Calendar_TransferWindowStatus on event-9 days other than
-     EditData +0x1789474 (all post-boundary "round deadline not computable" re-offers); (b) SdComponent_PostDeal_B's "other negotiations
-     on the same player" collection (v143): whether it reaches list 2 and status-5 contracts (a 5 -> 2 renewal close under daily
-     retries); (c) the pre-check branches for commands 2 and 0x12 (the UI's contract argument first).
+  1. **IA2 findings (user order, section 6):** (a) SdComponent_PostDeal_B's "other negotiations on the same player" collection (v143):
+     lists, kinds, statuses, player relation; reproduce the 5 -> 2 in a focused test; evidence decides port vs audit rule. (b) Pre-check
+     branches for commands 2 and 0x12 (the UI's contract argument first), plus `run_validated_command` (section 6 conditions) used by
+     the IA2 script. (c) EditData +0x1674D94 in Calendar_TransferWindowStatus (readers, writers, init, save); static limit -> defer
+     with capture requirements. Then rerun the IA2 scenarios (default and, separately, PES_IA2_RETRY=1) and fix the FINDINGS wording
+     that mixed default and retry results.
+  2. **Career settings coverage audit** (guide 18.12) in a fresh session: storage, default, values, save / load, readers / writers,
+     simulation effect, port status, verification need, for every career / ML setting.
+  3. **T7 local items** (T7 stays off and unpromoted): split done / static / local verification / runtime / blockers.
   4. I3b stays blocked on probe 103 V6 (VM 100.88.38.86 unreachable on 2026-12-14 again). Open (recorded, not routed): PS4 reference
      rebuild procedure (session-127 item 4 below).
 
@@ -891,8 +894,9 @@ differences; reason for any Windows-only analysis. Acceptance criteria for a new
 
 ## 2. Work queue (in order)
 
-**Current order (session 128 on; updated 2026-12-14, session 127).** Career settings coverage audit -> T7 local items -> the IA2b open
-reads (window status +0x1674D94, PostDeal_B close scope, pre-check 2 / 0x12); I3b blocked on probe 103 V6 (section 1 "NEXT (session 128)").
+**Current order (session 128 on; updated 2026-12-14, session 127, user decision).** IA2 findings (PostDeal_B close scope -> pre-check 2 /
+0x12 + run_validated_command -> window field +0x1674D94) -> settings audit (fresh session) -> T7 local items; I3b blocked on probe 103 V6
+(section 1 "NEXT (session 128)").
 Earlier: **(session 127 on).** UP1 -> IA2b (both done in session 127) -> settings audit -> T7 local items.
 Match engine: its first step is guide 18.13 step 7 (review the enrichment findings, decide the static source and whether to reactivate
 the parallel research session). Earlier: **(session 126 on; updated 2026-12-13, session 125).** Session 125: clean gate rerun SAME; I3b read, execution blocked on probe 103 V6; next I4 up to the answer, then integrated policies, settings audit, T7 (section 1 "NEXT (session 126)"). Earlier: **(session 124 on; updated 2026-12-13, session 123).** Session 123: FC1 merged, I2b merged (7c52d3d); next: the calendar correction (branch calendar-refill, promotion needs approval), FC1 rerun, I3, probe 103, I4 (section 1). Before that: I2b (generator), integrated audit steps IA2-IA5 as their prerequisites land. Path I stage I1 merged (967dd95); then I2
@@ -1318,9 +1322,13 @@ continued by the order above.
 
 ## 6. User decisions in force (details in CLAUDE.md, FINDINGS and memory)
 
-- Session 127 (2026-12-14): no new user decision; the session-127 prompt repeated the order (UP1, IA2b, settings audit, T7 local
-  items; I3b blocked on probe 103 V6) and the autonomy rules. Implementation choice recorded in the UP1 criteria: the pre-check stays a
-  read-only UI query (the dispatcher never refuses on it), as decided in session 126.
+- Session 127 (2026-12-14, user, end of session; memory `decisions-2026-12-14-s127.md`): order (1) PostDeal_B close scope (the 5 -> 2
+  renewal close), (2) pre-checks for commands 2 / 0x12, (3) window field +0x1674D94 (static limit -> defer with exact capture
+  requirements, never a guessed deadline); then the settings audit in a fresh session; then T7 local items. `run_validated_command`
+  approved: raw dispatcher unchanged; the shared offer_precheck only; result validated / rejected / unsupported; unsupported -> not
+  executed; rejected -> no state change, no draw; UI and IA2 script use it. 5 -> 2: original-game evidence decides port vs audit rule.
+  Daily-retry mode diagnostic, reported apart from default mode. IA2 scenarios stay as permanent verification; a focused regression
+  test for every confirmed defect. No further approval needed.
 - Session 126 (2026-12-14, user; memory `decisions-2026-12-14-s126.md`, `ps4-dashboard-publish-approved.md`,
   `ps4-reference-integration-decision.md`, `gate-record-procedure.md`): order post-merge gates -> I4b -> IA2 as separate scenarios
   (script sees a const World, never the generator; counts before / after the first boundary; references tag ia2, no promotion) ->

@@ -405,11 +405,9 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
   std::vector<Contract> draft;
   for (const Negotiation& n : slot.negotiations) {
     if (n.rounds.empty()) return refuse(R::Unsupported, "re-offer: a negotiation without rounds (the draft is aborted)");
-    // shortcut: the UI's gating is not read; a round still waiting for the CPU (kind 1) would leave two copies on the agent list.
-    // List 1 (A7 I4): the CPU's own offer is the only round (it is kind 1 as posted) and is allowed, as is a last round of kind 2; a later
-    // kind-1 round is the user's re-offer waiting for the CPU.
-    const bool cpu_first_round = L == 1 && n.rounds.size() == 1;
-    if (n.rounds.back().kind == 1 && !cpu_first_round) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");
+    // shortcut: the UI's gating is not read. List 0: a kind-1 round still waits for the CPU (two copies on the agent list). List 1 (A7 I4b,
+    // criteria 1.5): kind 1 is the CPU's offer / counter / refusal (allowed); the user's own round is kind 2 and waits for the CPU.
+    if (n.rounds.back().kind == (L == 0 ? 1 : 2)) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");
     const Contract* last = find_contract(w.deals.station, n.rounds.back().contract);
     if (!last || last->kind > kContractTeam) return refuse(R::Unsupported, "re-offer: a last-round contract is not registered or not a player / team contract (the draft is aborted)");
     if (L == 0 && last->buyer != w.manager_club) return refuse(R::Unsupported, "re-offer: the user club is not the buyer (path I)");
@@ -453,7 +451,8 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
     rep.contracts.push_back(id);
     Negotiation& n = slot.negotiations[i];
     // List 0: kind 1, or 2 for a PlayerContract whose player the slot's TeamContract lists among its exchange members (none here).
-    n.rounds.push_back(Round{id, 1, today, *deadline});
+    // List 1: kind 2, the seller's round (A7 I4b reading 1.1: SubmitReOffer v14 = 2, decompile line 191; PS4 0x1277620 v26 = 2).
+    n.rounds.push_back(Round{id, uint8_t(L == 1 ? 2 : 1), today, *deadline});
     posted.push_back(n);
     if (r) r->station_messages.push_back({kMsgOfferRound, id});
   }

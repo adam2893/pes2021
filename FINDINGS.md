@@ -7514,3 +7514,29 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   of I4 comes with IA2 (scripted user policy).
 - **Cross-platform coverage:** Windows only for I4: every function used was read in earlier sessions (108-121) or by asm in session 125;
   the open question (I3b) is runtime ordering, which PS4 static reading cannot settle. PS4 SubmitReOffer twin already mapped (0x1277620).
+
+## 2026-12-14 session 126: A7 I4b, the CPU buyer's answer to the user's list-1 re-offer (correction of I4; static, probable; behavioural)
+- **Correction (I4 merged 6778b00 appended kind 1):** `UserClubTracker_SubmitReOffer` 0x140F0B960 sets the round kind v14 = 2 before
+  its list switch (decompile line 191): list 0 sets 1 (2 for an exchange PlayerContract, sub_140F41B40), list 1 keeps 2, list 2 sets 1.
+  PS4 corroboration: 0x1277620 (identity probable) case 1 `v26 = 2` / `2 - TeamContract_IncludesPlayer` (0x12ABEE0). So the user's
+  list-1 re-offer is a kind-2 round: kind 1 = the buyer's proposal, kind 2 = the seller's, on both lists.
+- **Consequences, all through existing code:** delivery of a kind-2 round to the CPU = `ComAgent_RunDealStep` 0x140F95A80 status-1
+  branch: sent at once when due, else parked in agent list contract kind + 2 (3 for a TeamContract) and sent by SendDueNegotiations.
+  `ComAgent_SendNegotiation` 0x140F94600 excludes the status-3/4 post when (stage 2..3 and last round kind 1) or (stage 0..1 and last
+  round kind 2): v125 is the last round's kind (`v115 = (v125 == 1) + 1` builds the counter's round kind); the port now passes the
+  stage (the agent list) instead of the contract kind. AnswerOffer's answer kind is k = 1, so the CPU's counter is the session-113
+  counter builder sub_140F289E0 with the k = 1 team factors (chance >= 50: 0.85..0.95; 30..49: 0.7..0.8; < 30: 0.6..0.7), capped by
+  UserOffer_FeeCap (the tracker entry's offer value), and the previous-round rule (prev.fee_first > counter.fee_first -> the previous
+  terms): it has no seller-specific branch, so I4's "seller-is-user branch not read" boundary is removed. Re-offer gating on list 1:
+  allowed after a kind-1 round (the CPU's offer, counter or refusal), refused while the user's kind-2 round waits.
+- **Still explicit boundaries:** agreement -> status 3 posted, then the I3b boundary (probe 103 V6); RunDealStep status 2
+  (OnCounterOffer) and 3/4 (ProcessDeal) for kind-2 rounds, the list-4 upsert of later rounds: not ported.
+- **Verification:** `user_incoming_counter` updated (kind 2, gating, parking in agent list 3 and its send on the date, the counter's
+  draws Below(100) then Below(n) with hand-computed fees for every k = 1 band, the cap, the previous-round rule, a re-offer after the
+  counter, save / resume at parked / countered / re-offered); every other test unmodified. Full ctest 149/149. Gates on the unchanged
+  a7-i4b worktree (e6afa62): s126i4b vs c27f and s126i4boff vs c27foff: METRICS, LOG, STATE, STEPS, IDLE METRICS, IDLE LOG, IDLE STATE
+  all SAME; 0 skipped; inputs unchanged. Port rows: `db/seeds/ports/a7i4b.tsv` (RunDealStep), notes updated in a7i4.tsv and a7u2a.tsv.
+- **Cross-platform coverage:** PS4 used for corroboration of the round kind (one query through `ps4ref.py`, the enriched reference),
+  which settled the reading in place of a second Windows decompiler pass. Windows authoritative for every ported step.
+- Post-merge gates of the I4 / enrich-ps4ref-v5 integration (9c29238, clean detached worktree): s126pm / s126pmoff all SAME, 149/149,
+  0 skipped, inputs unchanged.

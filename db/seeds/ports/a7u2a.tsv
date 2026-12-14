@@ -20,6 +20,6 @@
 0x140f27a90	reimplemented	behavioural	src/game/ml/user_answer.cpp step_counter_or_decide	no draw
 0x140f2d830	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_guard	user-buyer branches; agent +0xAE8 taken as 0 outside the club pass (probable)
 0x140f94460	reimplemented	behavioural	src/game/ml/user_answer.cpp send_due_negotiations	placement in run_day after scouting, before PlayerEvent_DailyStep_ML (probable)
-0x140f94600	reimplemented	behavioural	src/game/ml/user_answer.cpp send	stages 0..1 for user offers; exchange reservation lists fail closed
+0x140f94600	reimplemented	behavioural	src/game/ml/user_answer.cpp send	stages 0..1 for user offers, stages 2..3 for kind-2 rounds to the CPU (A7 I4b: the status 3 / 4 excluded test by stage and the last round's kind, decompile v125); exchange reservation lists fail closed
 0x140f96df0	reimplemented	behavioural	src/game/ml/user_answer.cpp post	statuses 2 / 3; round date provisional (answer_round_deadline); sale object assumed present (provisional)
 0x140f95db0	reimplemented	behavioural	src/game/ml/user_answer.cpp deliver_negotiation	status 1 / 2 / 4, date B equal to today -> at once, else queued

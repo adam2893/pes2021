@@ -2,9 +2,12 @@
 // club is the seller). Internal tests on synthetic Worlds, no game data; they pin the port's static reading (probable), not the game.
 //   I4-1 draft / submit on a list-1 slot        I4-2 gating (refusals leave the World byte for byte)
 //   I4-3 chance terms, hand-computed            I4-4 draws (counting generator)
-//   I4-5 refusal and lapse / release            I4-6 counter stops at the unsupported boundary
+//   I4-5 refusal and lapse / release            I4-6 counter (A7 I4b: built, no longer a boundary)
 //   I4-7 agreement stops at the I3b boundary    I4-8 repeated rounds, the rounds limit
 //   I4-9 save / resume
+// A7 I4b (docs/a7-path-i4b-criteria-2026-12-14.md) corrects I4: the user's list-1 re-offer is a round of kind 2 (SubmitReOffer v14 = 2 before the
+// list switch, decompile line 191; PS4 0x1277620 v26 = 2), so it parks in agent list 3 (stage kind + 2), the CPU's answer rounds are kind 1, and
+// the answer kind is k = 1 (rounds >> 1 limit, counter factors 0.85..0.95 / 0.7..0.8 / 0.6..0.7). Every expectation changed from I4 says so.
 // Fixture values (hand-computed): the target's stored value 1,000,000 (Finance_Player_Value returns it while the stored age is 0); the
 // seller's plan flags for him 0x04 (checked below: g + 0.2f), both ranking bytes 0, contract end 4 years out (Date_DaysBetween is the
 // absolute difference, so the "< 365 days" -0.2f does not apply): Transfer_OfferFee g = 0 + 1 + 0.2f = 1.2f, the reference fee
@@ -12,6 +15,7 @@
 // t2 = trunc((fee / ref - 1) x -1 x 100).
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -130,6 +134,16 @@ static Xorshift128 rng_giving(int v, uint32_t lim10k = 0, bool lt = true) {
   }
 }
 
+// A generator whose next draws are Below(100) == 99 (a miss at chance 75) and then Below(10) == r (the k = 1 counter's draw).
+static Xorshift128 rng_counter(int r, int first = 99) {
+  for (uint32_t s = 1;; ++s) {
+    Xorshift128 g;
+    g.s = {123456789u, 362436069u, 521288629u, s};
+    Xorshift128 c = g;
+    if (int(c.below(100)) == first && int(c.below(10)) == r) return g;
+  }
+}
+
 static std::optional<int> chance(const World& w, const MlTables& t, const Contract& c, Xorshift128* rng, std::vector<std::string>* issues = nullptr) {
   std::vector<std::string> local;
   std::vector<std::string>& is = issues ? *issues : local;
@@ -215,9 +229,11 @@ int main() {
     CHECK(C(w, in.team)->status == 1 && C(w, in.team)->fee == 675400);  // the CPU's offer is untouched
     const auto& rounds = neg(w).rounds;
     CHECK(w.deals.lists[1].size() == 1 && rounds.size() == 2 && rounds[0].contract == in.team && rounds[0].kind == 1 &&
-          rounds[1].contract == rep.contracts[0] && rounds[1].kind == 1 && rounds[1].date_a == jul4 && rounds[1].date_b == jul7);
+          rounds[1].contract == rep.contracts[0] && rounds[1].kind == 2 && rounds[1].date_a == jul4 && rounds[1].date_b == jul7);
     CHECK(r.station_messages.size() == msgs0 + 1 && r.station_messages.back() == std::make_pair(uint32_t(kMsgOfferRound), uint64_t(rep.contracts[0])));
-    CHECK(w.deals.agent_lists[kContractTeam].size() == 1 && w.deals.agent_lists[kContractTeam][0].rounds.back().contract == rep.contracts[0]);
+    // I4b 1.1 / 1.2: the kind-2 round parks in agent list kind + 2 = 3 (ComAgent_RunDealStep), not list 1
+    CHECK(w.deals.agent_lists[3].size() == 1 && w.deals.agent_lists[3][0].rounds.back().contract == rep.contracts[0]);
+    CHECK(w.deals.agent_lists[kContractTeam].empty() && w.deals.agent_lists[2].empty() && w.deals.agent_lists[0].empty());
     // a ResellOption already on the incoming TeamContract is kept (copied with a non-zero byte)
     World v = make_world(jul4);
     const IncomingReport in2 = post_incoming_offer(v, deal(675400), jul4, nullptr);
@@ -253,7 +269,7 @@ int main() {
     const IncomingReport in4 = post_incoming_offer(y, deal(675400), jul4, nullptr);
     M(y, in4.team)->members = {uint64_t(7)};
     CHECK(refused(y, ro, OfferReport::Result::Unsupported));
-    // accepted once; a round waiting for the CPU then refuses a second one; after the CPU's answer (kind 2) it is open again
+    // accepted once; a kind-2 round waiting for the CPU then refuses a second one; after the CPU's answer (kind 1) it is open again (I4b 1.5)
     CHECK(run_user_reoffer(w, t, ro, nullptr, nullptr).result == OfferReport::Result::Done);
     CHECK(refused(w, ro, OfferReport::Result::Unsupported));
     CHECK(neg(w).rounds.size() == 2 && C(w, in.team));
@@ -261,7 +277,7 @@ int main() {
     post_incoming_offer(z, deal(675400), jul4, nullptr);
     ro.fee = kRefuseFee;
     const Run run = reoffer_and_answer(z, t, rng_giving(0), kRefuseFee);
-    CHECK(run.rep.result == OfferReport::Result::Done && neg(z).rounds.size() == 3 && neg(z).rounds.back().kind == 2);
+    CHECK(run.rep.result == OfferReport::Result::Done && neg(z).rounds.size() == 3 && neg(z).rounds.back().kind == 1);  // I4b 1.3: the CPU's refusal is kind 1
     ro.fee = 800000;
     CHECK(run_user_reoffer(z, t, ro, nullptr, nullptr).result == OfferReport::Result::Done && neg(z).rounds.size() == 4);
   }
@@ -372,35 +388,125 @@ int main() {
     CHECK(r.dr.answers.size() == 1 && r.dr.answers[0].outcome == 2 && r.dr.answers[0].chance == 0);
     CHECK(C(w, copy)->status == 2);
     const auto& rounds = neg(w).rounds;
-    CHECK(rounds.size() == 3 && rounds[2].contract == copy && rounds[2].kind == 2 && rounds[2].date_a == jul7 && rounds[2].date_b == aug31);
+    CHECK(rounds.size() == 3 && rounds[2].contract == copy && rounds[2].kind == 1 && rounds[2].date_a == jul7 && rounds[2].date_b == aug31);  // I4b 1.3: kind 1
     CHECK(!w.deals.first_unsupported.set() && r.issues.empty());
     CHECK(w.players[kTarget].team0 == kUser);
     CHECK(w.deals.lists[1].size() == 1);  // the slot stays until the tracker closes it
     for (uint32_t d = make_date(2023, 7, 8); !date_before(make_date(2023, 9, 5), d); d = date_from_day_number(day_number(d) + 1)) day(w, d);
     CHECK(w.deals.lists[1].empty() && w.deals.agent_posted.empty());
     CHECK(!C(w, in.team) && !C(w, copy) && w.deals.station.contracts.empty());  // incl. the PlayerContract (I3 release): no orphan
-    CHECK(w.deals.agent_lists[kContractTeam].empty() && w.deals.agent_lists[kContractPlayer].empty());
+    for (const auto& l : w.deals.agent_lists) CHECK(l.empty());
   }
 
-  {  // I4-6 counter (chance 75, a miss): the boundary, set once, nothing executed or registered
-    World w = make_world(jul4);
-    const IncomingReport in = post_incoming_offer(w, deal(675400), jul4, nullptr);
-    const size_t n0 = w.deals.station.contracts.size();
-    const Run r = reoffer_and_answer(w, t, rng_giving(99), kFee75);
-    const uint16_t copy = r.rep.contracts.at(0);
-    CHECK(r.dr.answers.size() == 1 && r.dr.answers[0].outcome == 1 && r.dr.answers[0].chance == 75 && r.trace == std::vector<uint32_t>{100});
-    CHECK(w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == copy && w.deals.first_unsupported.date == jul7);
-    CHECK(r.issues.size() == 1 && has_issue(r.issues, "sub_140F289E0 seller-is-user"));
-    CHECK(w.deals.station.contracts.size() == n0 + 1 && C(w, copy)->status == 1 && C(w, in.team)->status == 1);  // only the re-offer's copy
-    CHECK(neg(w).rounds.size() == 2);  // no round posted
-    CHECK(w.players[kTarget].team0 == kUser && std::count(w.teams[0].roster.begin(), w.teams[0].roster.end(), kTarget) == 1);
-    CHECK(w.deals.agent_posted.size() == 2 && C(w, in.player) && w.finance.transfer == 1000000 && w.deals.queued.empty());
-    // once: a boundary already set is kept
-    World v = make_world(jul4);
-    post_incoming_offer(v, deal(675400), jul4, nullptr);
-    v.deals.first_unsupported = {make_date(2023, 6, 1), 0x777};
-    reoffer_and_answer(v, t, rng_giving(99), kFee75);
-    CHECK(v.deals.first_unsupported.contract == 0x777 && v.deals.first_unsupported.date == make_date(2023, 6, 1));
+  {  // I4-6 / I4b-4 counter (chance 75, a miss): built by the shared counter builder, k = 1 (reading 1.4), registered status 1, round kind 1
+    // Draws: Below(100) = 99, then Below(n), n = cvtt(0.95f x 100) - cvtt(0.85f x 100) = 95 - 85 = 10: fee = cvtt(1,500,000 x ((r + 85) / 100)).
+    auto expect_fee = [](int r) { return int32_t(1500000.0f * (float(r + 85) / 100.0f)); };
+    for (int r : {0, 5, 9}) {
+      World w = make_world(jul4);
+      add_entry(w, 0);  // the fee cap source (UserOffer_FeeCap = the tracker entry's offer value); 0: no cap
+      const IncomingReport in = post_incoming_offer(w, deal(675400), jul4, nullptr);
+      const size_t n0 = w.deals.station.contracts.size();
+      const Run run = reoffer_and_answer(w, t, rng_counter(r), kFee75);
+      const uint16_t copy = run.rep.contracts.at(0);
+      CHECK(run.dr.answers.size() == 1 && run.dr.answers[0].outcome == 1 && run.dr.answers[0].chance == 75);
+      CHECK((run.trace == std::vector<uint32_t>{100, 10}));
+      const auto& rounds = neg(w).rounds;
+      CHECK(rounds.size() == 3 && rounds[2].kind == 1 && rounds[2].date_a == jul7 && rounds[2].date_b == aug31 && rounds[2].contract != copy);
+      const Contract* cc = rounds.size() == 3 ? C(w, rounds[2].contract) : nullptr;
+      CHECK(cc && cc->status == 1 && cc->kind == kContractTeam && cc->buyer == kBuyer && cc->subject == kUser && cc->fee == expect_fee(r) &&
+            cc->fee_first == expect_fee(r));
+      CHECK(cc && cc->fee >= 1275000 && cc->fee <= 1425000);  // 85 % .. 94 % of the user's 1,500,000
+      CHECK(C(w, copy)->status == 1 && C(w, in.team)->status == 1 && w.deals.station.contracts.size() == n0 + 2);  // the copy and the counter
+      CHECK(!w.deals.first_unsupported.set() && run.issues.empty());
+      CHECK(w.players[kTarget].team0 == kUser && w.finance.transfer == 1000000 && w.deals.queued.empty());
+      for (const auto& l : w.deals.agent_lists) CHECK(l.empty());
+      // the slot reopens: the user can re-offer (last round kind 1)
+      ReOffer ro;
+      ro.list = 1;
+      ro.fee = kFee75;
+      CHECK(run_user_reoffer(w, t, ro, nullptr, nullptr).result == OfferReport::Result::Done && neg(w).rounds.size() == 4 && neg(w).rounds.back().kind == 2);
+    }
+    // the fee cap: the entry's offer value 1,000,000 is below every counter (>= 1,275,000): the counter is the cap
+    {
+      World w = make_world(jul4);
+      add_entry(w, 1000000);
+      post_incoming_offer(w, deal(675400), jul4, nullptr);
+      const Run run = reoffer_and_answer(w, t, rng_counter(9), kFee75);
+      CHECK(run.dr.answers.size() == 1 && run.dr.answers[0].outcome == 1 && neg(w).rounds.size() == 3);
+      CHECK(neg(w).rounds.size() == 3 && C(w, neg(w).rounds[2].contract)->fee == 1000000 && C(w, neg(w).rounds[2].contract)->fee_first == 1000000);
+    }
+    // previous-round rule (k = 1): a second counter below the first counter's first fee takes the first counter's terms; above it, its own
+    for (auto [r1, r2] : {std::pair{9, 0}, std::pair{0, 9}}) {
+      World w = make_world(jul4);
+      add_entry(w, 0);
+      post_incoming_offer(w, deal(675400), jul4, nullptr);
+      reoffer_and_answer(w, t, rng_counter(r1), kFee75);
+      const int32_t f1 = expect_fee(r1), f2 = expect_fee(r2);
+      CHECK(neg(w).rounds.size() == 3 && C(w, neg(w).rounds[2].contract)->fee == f1);
+      const Run run2 = reoffer_and_answer(w, t, rng_counter(r2), kFee75);  // rounds 4 at the answer: many = true, the k = 1 factors do not use it
+      CHECK(run2.dr.answers.size() == 1 && run2.dr.answers[0].outcome == 1 && neg(w).rounds.size() == 5 && neg(w).rounds.back().kind == 1);
+      const Contract* c2 = C(w, neg(w).rounds.back().contract);
+      CHECK(c2 && c2->fee_first == std::max(f1, f2) && c2->fee == std::max(f1, f2) && c2->status == 1);
+      CHECK(!w.deals.first_unsupported.set() && run2.issues.empty());
+    }
+    // the other chance bands of counter_factors (k = 1): >= 50 (0.85, 0.95); 30..49 (0.7, 0.8); < 30 (0.6, 0.7)
+    for (auto [c, lo, hi] : {std::tuple{50, 0.85f, 0.95f}, std::tuple{100, 0.85f, 0.95f}, std::tuple{49, 0.7f, 0.8f}, std::tuple{30, 0.7f, 0.8f},
+                             std::tuple{29, 0.6f, 0.7f}, std::tuple{0, 0.6f, 0.7f}}) {
+      const auto f = counter_factors(true, 1, c, false, false);
+      CHECK(f && f->lo == lo && f->hi == hi);
+      const auto g = counter_factors(true, 1, c, true, true);  // hit / many do not change the k = 1 table
+      CHECK(g && g->lo == lo && g->hi == hi);
+    }
+    // a lower band through the whole flow: fee 1,920,000 (chance 40, a hit counters) and 2,160,000 (chance 20)
+    for (auto [fee, ch, lo100] : {std::tuple{1920000, 40, 70}, std::tuple{2160000, 20, 60}}) {
+      World w = make_world(jul4);
+      add_entry(w, 0);
+      post_incoming_offer(w, deal(675400), jul4, nullptr);
+      Xorshift128 g = rng_giving(0);
+      const Run run = reoffer_and_answer(w, t, g, fee);
+      CHECK(run.dr.answers.size() == 1 && run.dr.answers[0].outcome == 1 && std::abs(run.dr.answers[0].chance - ch) <= 1);
+      CHECK((run.trace == std::vector<uint32_t>{100, 10}));
+      g.below(100);
+      const int r = int(g.below(10));
+      const Contract* cc = neg(w).rounds.size() == 3 ? C(w, neg(w).rounds[2].contract) : nullptr;
+      CHECK(cc && cc->fee == int32_t(float(fee) * (float(r + lo100) / 100.0f)));
+      CHECK(cc && cc->fee >= fee * lo100 / 100 && cc->fee < fee * (lo100 + 10) / 100);
+    }
+    // fail closed without the tracker entries (UserOffer_FeeCap not decidable): no counter drawn or posted, the boundary set once, RNG not the game's
+    {
+      World w = make_world(jul4);
+      post_incoming_offer(w, deal(675400), jul4, nullptr);
+      const size_t n0 = w.deals.station.contracts.size();
+      const Run run = reoffer_and_answer(w, t, rng_counter(3), kFee75);
+      const uint16_t copy = run.rep.contracts.at(0);
+      CHECK(run.dr.answers.size() == 1 && run.dr.answers[0].outcome == 1 && run.trace == std::vector<uint32_t>{100});
+      CHECK(w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == copy && w.deals.first_unsupported.date == jul7);
+      CHECK(run.issues.size() == 1 && has_issue(run.issues, "fee cap"));
+      CHECK(w.deals.station.contracts.size() == n0 + 1 && neg(w).rounds.size() == 2 && C(w, copy)->status == 1);
+      CHECK(w.players[kTarget].team0 == kUser && w.deals.agent_posted.size() == 2 && w.deals.queued.empty());
+      // once: a boundary already set is kept
+      World v = make_world(jul4);
+      post_incoming_offer(v, deal(675400), jul4, nullptr);
+      v.deals.first_unsupported = {make_date(2023, 6, 1), 0x777};
+      reoffer_and_answer(v, t, rng_counter(3), kFee75);
+      CHECK(v.deals.first_unsupported.contract == 0x777 && v.deals.first_unsupported.date == make_date(2023, 6, 1));
+    }
+    // RunDealStep (I4b 1.2) ports only status 1 for a kind-2 round: any other status is not parked or sent (status 2 -> OnCounterOffer, 3 / 4
+    // -> ProcessDeal are not ported); nothing happens
+    for (int st : {2, 3, 4}) {
+      World w = make_world(jul4);
+      post_incoming_offer(w, deal(675400), jul4, nullptr);
+      ReOffer ro;
+      ro.list = 1;
+      ro.fee = kFee75;
+      run_user_reoffer(w, t, ro, nullptr, nullptr);
+      w.deals.agent_lists[3].clear();
+      M(w, neg(w).rounds.back().contract)->status = uint8_t(st);
+      Xorshift128 g = rng0;
+      deliver_negotiation(w, t, neg(w), jul4, &g, nullptr, nullptr, nullptr);
+      CHECK(g.s == rng0.s);
+      for (const auto& l : w.deals.agent_lists) CHECK(l.empty());
+    }
   }
 
   {  // I4-7 agreement (chance 75, a hit): status 3, the kind-2 round, the I3b boundary, never executed
@@ -411,7 +517,7 @@ int main() {
     CHECK(r.dr.answers.size() == 1 && r.dr.answers[0].outcome == 3 && r.trace == std::vector<uint32_t>{100});
     CHECK(C(w, copy)->status == 3);
     const auto& rounds = neg(w).rounds;
-    CHECK(rounds.size() == 3 && rounds[2].contract == copy && rounds[2].kind == 2 && rounds[2].date_a == jul7 && rounds[2].date_b == aug31);
+    CHECK(rounds.size() == 3 && rounds[2].contract == copy && rounds[2].kind == 1 && rounds[2].date_a == jul7 && rounds[2].date_b == aug31);  // I4b 1.3: kind 1
     CHECK(w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == copy && w.deals.first_unsupported.date == jul7);
     CHECK(r.issues.size() == 1 && has_issue(r.issues, "I3b"));
     CHECK(w.players[kTarget].team0 == kUser && std::count(w.teams[0].roster.begin(), w.teams[0].roster.end(), kTarget) == 1);
@@ -420,7 +526,7 @@ int main() {
     CHECK(w.finance.transfer == 1000000 && w.finance.ledger.empty() && w.deals.queued.empty());
   }
 
-  {  // I4-8 repeated rounds: each refused answer reopens the slot; with 10 rounds ((10 - 1) >> 1 = 4 > 3) the answer is a refusal without a draw
+  {  // I4-8 / I4b-6 repeated rounds: each refused answer reopens the slot; k = 1 (I4b 1.4): with 8 rounds (8 >> 1 = 4 > 3, the 4th answer) the answer is a refusal without a draw
     World w = make_world(jul4);
     post_incoming_offer(w, deal(675400), jul4, nullptr);
     for (int i = 1; i <= 5; ++i) {
@@ -428,17 +534,17 @@ int main() {
       CHECK(rounds0 == size_t(2 * i - 1));
       const Run r = reoffer_and_answer(w, t, rng_giving(50), kRefuseFee);
       CHECK(r.rep.result == OfferReport::Result::Done && r.dr.answers.size() == 1 && r.dr.answers[0].outcome == 2);
-      if (i <= 4) CHECK(r.trace == std::vector<uint32_t>{100} && r.dr.answers[0].drew && r.dr.answers[0].chance == 0);
+      if (i <= 3) CHECK(r.trace == std::vector<uint32_t>{100} && r.dr.answers[0].drew && r.dr.answers[0].chance == 0);
       else CHECK(r.trace.empty() && !r.dr.answers[0].drew && r.dr.answers[0].chance == -1);  // the rounds limit: no chance, no draw
-      CHECK(neg(w).rounds.size() == rounds0 + 2 && neg(w).rounds.back().kind == 2 && C(w, neg(w).rounds.back().contract)->status == 2);
+      CHECK(neg(w).rounds.size() == rounds0 + 2 && neg(w).rounds.back().kind == 1 && C(w, neg(w).rounds.back().contract)->status == 2);
       CHECK(!w.deals.first_unsupported.set());
       w.date = jul4;  // the next re-offer starts from the same day (deadline + 3)
       w.day = day_of_year(jul4);
     }
   }
 
-  {  // I4-9 save / resume: after the re-offer (answer not yet due) and after the answer; resume equals the uninterrupted run
-    for (int hit : {0, 99}) {  // an agreement (boundary set) and a counter (boundary set)
+  {  // I4-9 / I4b-7 save / resume at parked (list 3), countered, and re-offered; resume equals the uninterrupted run
+    for (int hit : {0, 99}) {  // an agreement (boundary set) and a counter (no boundary)
       World w = make_world(jul4);
       add_entry(w, 0);
       post_incoming_offer(w, deal(675400), jul4, nullptr);
@@ -446,19 +552,33 @@ int main() {
       ro.list = 1;
       ro.fee = kFee75;
       run_user_reoffer(w, t, ro, nullptr, nullptr);
-      World v = load_world(save_career(w)).world;
-      CHECK(snap(v, rng0) == snap(w, rng0));
-      Xorshift128 ra = rng_giving(hit), rb = ra;
+      World v = load_world(save_career(w)).world;  // parked in agent list 3
+      CHECK(snap(v, rng0) == snap(w, rng0) && v.deals.agent_lists[3].size() == 1);
+      Xorshift128 ra = hit ? rng_counter(4) : rng_giving(0), rb = ra;
       for (auto [x, rng] : {std::pair{&w, &ra}, std::pair{&v, &rb}}) {
         x->date = jul7;
         x->day = day_of_year(jul7);
         send_due_negotiations(*x, t, jul7, *rng, nullptr, nullptr);
       }
-      CHECK(snap(v, ra) == snap(w, ra) && ra.s == rb.s && w.deals.first_unsupported.set());
-      World u = load_world(save_career(w)).world;
+      CHECK(snap(v, ra) == snap(w, ra) && ra.s == rb.s && w.deals.first_unsupported.set() == (hit == 0));
+      World u = load_world(save_career(w)).world;  // after the answer (countered / agreed)
       CHECK(snap(u, ra) == snap(w, ra));
       CHECK(u.deals.first_unsupported.contract == w.deals.first_unsupported.contract && u.deals.first_unsupported.date == w.deals.first_unsupported.date);
-      for (World* x : {&w, &u}) for (uint32_t d = make_date(2023, 7, 8); !date_before(make_date(2023, 9, 5), d); d = date_from_day_number(day_number(d) + 1)) day(*x, d);
+      if (hit) {  // re-offered after the counter, saved parked, answered on the date: all three equal
+        run_user_reoffer(w, t, ro, nullptr, nullptr);
+        run_user_reoffer(u, t, ro, nullptr, nullptr);
+        World q = load_world(save_career(w)).world;
+        CHECK(snap(q, ra) == snap(w, ra) && q.deals.agent_lists[3].size() == 1 && neg(q).rounds.size() == 4);
+        Xorshift128 r1 = rng_counter(1), r2 = r1, r3 = r1;
+        const uint32_t jul10 = make_date(2023, 7, 10);
+        for (auto [x, rng] : {std::tuple{&w, &r1}, std::tuple{&u, &r2}, std::tuple{&q, &r3}}) {
+          x->date = jul10;
+          x->day = day_of_year(jul10);
+          send_due_negotiations(*x, t, jul10, *rng, nullptr, nullptr);
+        }
+        CHECK(snap(u, r1) == snap(w, r1) && snap(q, r1) == snap(w, r1) && r1.s == r2.s && r1.s == r3.s && neg(w).rounds.size() == 5);
+      }
+      for (World* x : {&w, &u}) for (uint32_t d = make_date(2023, 7, 11); !date_before(make_date(2023, 9, 5), d); d = date_from_day_number(day_number(d) + 1)) day(*x, d);
       CHECK(snap(u, ra) == snap(w, ra));
     }
   }

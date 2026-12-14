@@ -18,3 +18,7 @@
 2026-12-14	s127up1off	gate	789bfe8	C27FOFF	150	0	0	SAME	SAME	n/a	unchanged	n/a	UP1 + IA2b (scouting off)
 2026-12-14	s127pm	post-merge	6283076	C27F	150	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: UP1 + IA2b
 2026-12-14	s127pmoff	post-merge	6283076	C27FOFF	150	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: UP1 + IA2b (scouting off)
+2026-12-14	s128pd	gate	7c79b65	C27F	150	0	0	SAME	SAME	n/a	unchanged	n/a	PostDeal_B close scope (own slot only)
+2026-12-14	s128pdoff	gate	7c79b65	C27FOFF	150	0	0	SAME	SAME	n/a	unchanged	n/a	PostDeal_B close scope (scouting off)
+2026-12-14	s128pm	post-merge	cdfeb81	C27F	150	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: PostDeal_B close scope
+2026-12-14	s128pmoff	post-merge	cdfeb81	C27FOFF	150	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge: PostDeal_B close scope (scouting off)

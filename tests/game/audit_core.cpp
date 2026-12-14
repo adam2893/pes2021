@@ -907,7 +907,7 @@ int audit_main() {
   if (user_policy == "scripted") {
     script_name = std::getenv("PES_AUDIT_SCRIPT") ? std::getenv("PES_AUDIT_SCRIPT") : "mixed";
     if (!std::getenv("PES_AUDIT_FRESH") || !ia2::parse_scenario(script_name)) {
-      std::printf("PES_AUDIT_USER=scripted needs PES_AUDIT_FRESH and PES_AUDIT_SCRIPT = none, renewals, purchases or incoming_counter (IA2a); got '%s'\n", script_name.c_str());
+      std::printf("PES_AUDIT_USER=scripted needs PES_AUDIT_FRESH and PES_AUDIT_SCRIPT = none, renewals, purchases, incoming_counter, loans, incoming_refuse, boundary or mixed; got '%s'\n", script_name.c_str());
       return 1;
     }
   }
@@ -1010,7 +1010,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   // IA2 purchases: a user offer needs the scout records (UserOffer_IsScoutedPlayer); a constructed career holds none. The scripted run gives
   // it the empty block (nobody scouted, ratings zero) after scout_day was decided, so scouting itself stays off as in the fresh run. An audit
   // fixture, not a claim about the game's career creation.
-  if (run.script == "purchases" && !world.scout) { world.scout.emplace(); mput("run.script_scout_block", "empty"); }
+  if ((run.script == "purchases" || run.script == "loans" || run.script == "mixed") && !world.scout) { world.scout.emplace(); mput("run.script_scout_block", "empty"); }
   // A7 stage 2b (proposed baseline, approval pending): the user club's renewal requests and their automatic acceptance are on in the
   // audits; PES_AUDIT_NO_RENEWALS=1 runs C26b behaviour (research and attribution). MlOptions' library default flips at promotion.
   opt.user_renewals = std::getenv("PES_AUDIT_NO_RENEWALS") == nullptr;
@@ -1525,6 +1525,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
       mput("ia2." + sn + "." + k + ".before", v[0]); mput("ia2." + sn + "." + k + ".after", v[1]);
     }
     for (const auto& [k, v] : script_watch.counts.reasons) std::printf("IA2 %s first reason %s: %s\n", sn.c_str(), k.c_str(), v.c_str());
+    for (const auto& [k, v] : script_watch.counts.issues) std::printf("IA2 %s issue x%zu %s\n", sn.c_str(), v, k.c_str());
     const UnsupportedBoundary& b = w.deals.first_unsupported;
     std::printf("IA2 %s boundary %s date=%s contract=%d text=%s\n", sn.c_str(), b.set() ? "set" : "none", b.set() ? ds(b.date).c_str() : "-", b.set() ? int(b.contract) : -1,
                 b.set() ? script_watch.counts.boundary_text.c_str() : "-");

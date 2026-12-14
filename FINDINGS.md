@@ -7590,3 +7590,24 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   contracts).
 - **Cross-platform coverage:** ps4ref has no pair for 0x140EE44E0 or its neighbours (session 126 attempt); the callees are short and
   read on Windows with assembly checks, so no further PS4 pass. Windows only.
+
+## 2026-12-14 session 127: integrated audit IA2b, the remaining scripted scenarios (test harness; no game logic changed)
+- **Spec:** `docs/ia2-scripted-user-criteria-2026-12-14.md` section 7 (rules added before the runs). The script asks the UI pre-check
+  (UP1) before every command; the IA2a squad heuristic is gone. Scenarios `loans`, `incoming_refuse`, `boundary`, `mixed` added; every
+  distinct issue text of a refused command is printed; re-offers, acceptances and exercises that failed are not retried daily
+  (`PES_IA2_RETRY=1` restores the IA2a behaviour for diagnosis). Outputs `private-reference/ia2b/*.out`.
+- **Results (fresh career, exit 0, 0 status violations each):** `purchases` 2 seasons: 42 offers, 27 acceptances of which 16 refused by
+  the pre-check with code 3 (squad full: roster + queued deals) and 11 executed; the IA2a invariant break (`dup_player_12c_set_without_club`)
+  no longer occurs. `loans` 2 seasons: 21 loan + 21 short-loan offers, 22 acceptances executed, 1 buy-out exercised (2 refused: another
+  TeamContract negotiation with the same seller), 4 re-offers Unsupported (a loan with an enabled buy-out). `incoming_refuse`: 44 lapses,
+  no boundary. `boundary`: accept offer on 2020-07-14 reaches the I3b boundary as designed. `mixed` 5 seasons: boundary on 2020-07-30
+  (accept offer, I3b), then internal stability only: 59 renewals accepted, 20 purchases / loans executed, 26 acceptances refused with
+  code 3, 2 buy-outs, 38 acceptances Unsupported (a registered loan contract for the same clubs, ExecuteDeal_B).
+- **Cause of the post-boundary "round deadline not computable" (IA2a open item), found:** offer_round_deadline walks forward to a
+  day with transfer-window status 2; on event-9 days other than EditData +0x1789474 the status needs +0x1674D94 (not read), so no day
+  qualifies within 366 days (2,352 such inner issues in incoming_counter). Next read: the +0x1674D94 term of Calendar_TransferWindowStatus.
+- **Found (open, probable):** with daily retries (`PES_IA2_RETRY=1`, loans, 2 seasons) one list-2 renewal PlayerContract in force
+  (status 5, contract 71) moved to status 2 on 2022-02-01. The only writers of status 2 are CloseSlot and the dispatcher's PostDeal_B
+  "other negotiations on the same player" close, whose scope over all three lists is a guess (user_commands.cpp); most likely a purchase
+  acceptance on the day the renewal came into force. To settle: read PostDeal_B's collection (v143) and whether it skips status 5.
+- **Cross-platform coverage:** none needed (test harness; no new reading).

@@ -123,11 +123,11 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
 // status date, payload; a loan's BuyOutOption from the latest round that has one, else the ResellOption; all four bonus options), the UI
 // edits the terms (not read: the edits are this command's input), and the submit 0x140F0B960 (PS4 0x1277620) prunes the options as
 // SubmitDraft does (an option value 0 removes that option; a kept option keeps its fixed flag) and registers each copy with
-// status 1, appends {copy, kind 1, today, UserOffer_RoundDeadline(today)} to its negotiation in place and posts it (0x10C0005, draft order).
+// status 1, appends {copy, kind 1 (list 1: kind 2, A7 I4b), today, UserOffer_RoundDeadline(today)} to its negotiation in place and posts it (0x10C0005, draft order).
 // No draw; the CPU's answer comes through deliver_negotiation (U2a). An unset term keeps the copied value. The fee edit writes the first
 // fee and the fee (guess: the UI is not read; the two producers read so far write both).
 struct ReOffer {
-  int list = 0;                                   // 0, or 1 (A7 I4: a counter-offer on an incoming offer; the user club is the seller)
+  int list = 0;                                   // 0, or 1 (A7 I4 / I4b: a counter-offer on an incoming offer; the user club is the seller; the round is kind 2)
   size_t slot = 0;                                // the slot of that list (the tracker's selected slot)
   std::optional<int32_t> fee;                     // TeamContract
   std::optional<int32_t> wage;                    // PlayerContract

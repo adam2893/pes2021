@@ -4,6 +4,8 @@
 // The game, in order:
 //   1. Delivery (ComAgent_OnRoundKind1 0x140F95DB0, per posted round of kind 1): status 1, 2 or 4 -> sent at once when the round's date B is
 //      today, else queued on the agent list of the contract's kind (World::deals.agent_lists), in post order.
+//      A7 I4b: a round of kind 2 (the user's list-1 re-offer, ComAgent_RunDealStep 0x140F95A80, status 1 only) is sent / queued the same way
+//      with stage = contract kind + 2 (agent list 2 / 3); the stage drives the status 3 / 4 excluded test of step 3.
 //   2. ComAgent_SendDueNegotiations (0x140F94460): lists 0..3 in order, each in queue order; an entry whose B is invalid or not after today
 //      is sent and erased in place. On a shared deadline day every PlayerContract is answered before every TeamContract.
 //   3. ComAgent_SendNegotiation (0x140F94600): the last round's contract must be registered; status 1 -> ComAgent_AnswerOffer; then 2 ->

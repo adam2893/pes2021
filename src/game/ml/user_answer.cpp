@@ -212,9 +212,10 @@ void post(World& w, Negotiation n, Contract& c, int status, uint32_t today, std:
   add_negotiation(w.deals, 0, std::move(n));  // the user tracker replaces its copy (same subject)
 }
 
-// ComAgent_SendNegotiation (0x140F94600), stage = the contract kind.
+// ComAgent_SendNegotiation (0x140F94600). `stage` = the agent list the entry came from (0..3): the contract kind for a kind-1 round, the
+// contract kind + 2 for a kind-2 round to the CPU (A7 I4b reading 1.2); only the status 3 / 4 excluded test reads it.
 void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
-          std::vector<std::string>* issues, const Contract* anchor = nullptr) {
+          std::vector<std::string>* issues, int stage, const Contract* anchor = nullptr) {
   if (n.rounds.empty()) return;
   Contract* c = find_mut(w.deals.station, n.rounds.back().contract);
   if (!c || c->kind >= 4) return;
@@ -239,18 +240,13 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
   if (v == 2) {
     post(w, n, *c, 2, today, issues);
   } else if (v == 3 || v == 4) {
-    const bool excluded = (c->kind >= 2 && c->kind <= 3 && round_kind == 1) || (c->kind <= 1 && round_kind == 2);
+    const bool excluded = (stage >= 2 && stage <= 3 && round_kind == 1) || (stage <= 1 && round_kind == 2);
     if (!excluded) post(w, n, *c, 3, today, issues);
     if (a.seller_user) {  // the CPU's RunDealStep -> ProcessDeal on the user's own player is I3b (probe 103 V6): never executed
       if (issues) issues->push_back("agreed incoming counter: execution is I3b (probe 103 V6) (contract " + std::to_string(c->id) + "; posted, not executed)");
       mark_boundary(w, c->id, today);
     }
   } else if (v == 1) {
-    if (a.seller_user) {
-      if (issues) issues->push_back("counter: sub_140F289E0 seller-is-user branch not read (contract " + std::to_string(c->id) + "; nothing posted; RNG not the game's from here)");
-      mark_boundary(w, c->id, today);
-      return;
-    }
     std::string why;
     const std::optional<Contract> counter = build_counter(w, t, *c, a, rng, why);
     if (!counter) {
@@ -316,26 +312,31 @@ bool agent_lists_empty(const UserDeals& d) {
 
 void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128* rng,
                          DealsReport* r, std::vector<std::string>* issues, const Contract* anchor) {
-  if (n.rounds.empty() || n.rounds.back().kind != 1) return;
+  if (n.rounds.empty() || n.rounds.back().kind > 2) return;
+  const bool to_cpu = n.rounds.back().kind == 2;  // ComAgent_RunDealStep (0x140F95A80), A7 I4b reading 1.2
   const Contract* c = find_contract(w.deals.station, n.rounds.back().contract);
-  if (!c || !(c->status == 1 || c->status == 2 || c->status == 4) || c->kind >= 4) return;
+  if (!c || c->kind >= 4) return;
+  // Kind 2: only status 1 is ported (status 2 -> OnCounterOffer and 3 / 4 -> ProcessDeal are not: nothing happens here).
+  if (to_cpu ? c->status != 1 : !(c->status == 1 || c->status == 2 || c->status == 4)) return;
+  const int stage = c->kind + (to_cpu ? 2 : 0);
   if (n.rounds.back().date_b == today) {
-    if (rng) { send(w, t, n, today, *rng, r, issues, anchor); return; }
+    if (rng) { send(w, t, n, today, *rng, r, issues, stage, anchor); return; }
     if (issues) issues->push_back("answer: due today but no RNG was given; queued for the day's SendDueNegotiations instead");
   }
-  w.deals.agent_lists[c->kind].push_back(n);
+  w.deals.agent_lists[size_t(stage)].push_back(n);
 }
 
 void send_due_negotiations(World& w, const MlTables& t, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
                            std::vector<std::string>* issues) {
-  for (auto& list : w.deals.agent_lists) {
+  for (size_t stage = 0; stage < w.deals.agent_lists.size(); ++stage) {
+    auto& list = w.deals.agent_lists[stage];
     for (size_t i = 0; i < list.size();) {
       // The game never advances past an entry without rounds (Hex-Rays: no exit); none is ever queued here (deliver_negotiation).
       const uint32_t b = list[i].rounds.empty() ? kDateInvalid : list[i].rounds.back().date_b;
       if (is_invalid_date(b) || !date_before(today, b)) {
         const Negotiation n = list[i];
         list.erase(list.begin() + std::ptrdiff_t(i));  // erased whatever the answer (the game erases after sending)
-        send(w, t, n, today, rng, r, issues);
+        send(w, t, n, today, rng, r, issues, int(stage));
       } else {
         ++i;
       }

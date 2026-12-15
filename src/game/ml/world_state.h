@@ -228,7 +228,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(int64_t(W.scout->found.size()));
     for (const auto& e : W.scout->found) entry(e);
     for (uint32_t x : W.scout->ratings) w.i(x);
-    w.i(W.contract_gate); w.i(W.season_start); w.i(W.scout_list_date);
+    w.i(W.contract_gate); w.i(W.season_start); w.i(W.user_wake_date);
   }
   // A7 stage 1: the user club's contract station, its deferred unregistrations and the tracker. Present only once any of it is non-empty
   // (no producer exists yet), so a run that never fills it keeps its component list and its "all" hash.

@@ -59,8 +59,9 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
     const ScoutStepReport r = scout_step(w, b, i, in, rng);
     ++rep.steps;
     rep.issues.insert(rep.issues.end(), r.issues.begin(), r.issues.end());
+    if (r.wake_date != ml::kDateInvalid) w.user_wake_date = r.wake_date;
   }
-  if (!b.found.empty()) w.scout_list_date = scout_list_next_day(w.date);  // FUN_140F1B8A0
+  if (!b.found.empty()) w.user_wake_date = scout_list_next_day(w.date);  // FUN_140F1B8A0
   return rep;
 }
 

@@ -4,7 +4,7 @@
 // Order: the gate; on a stop-status-2 day every slot's flag byte (+0x18) cleared; FUN_140F1BA30 (scout_upkeep); then, unless today is
 // the season's first day (+0x178946C): FUN_140F1D080 (scout_update_ratings), per record with +0x1C set one Below(1000) (draw < 30 / the
 // active count and no chosen player: ScoutComponent_Step mode 1; else last search valid and more than 13 days ago: mode 0), and
-// FUN_140F1B8A0 (a non-empty list stamps World::scout_list_date with tomorrow).
+// FUN_140F1B8A0 (a non-empty list stamps World::user_wake_date with tomorrow).
 // shortcut: the gate's date branch (+0x1789488 clear: today after Calendar_NextContractWindowEnd) is not ported; it reports an issue and
 // the check does not run. +0x1789488 is set in every captured dump. port it with the gate's date helper.
 // shortcut: EditData +0x17B5788 >= 0 is taken as true (World::streaks models bits 0-27 of that word; bit 31 is never set in a dump, as

@@ -403,7 +403,8 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   rep.results = R;
   if (R.empty()) {
     if (!pick && (rec.flags >> 10 & 1) == 0 && Step::valid_refs(rec) == 0) {
-      rep.issues.push_back("no result and no valid slot: the game posts a news item (FUN_1414DC4E0) and sets EditData +0x1674D94, not ported");
+      rep.issues.push_back("no result and no valid slot: the game posts a news item (Manager_Messages_Post 0x1414DC4E0, type 0xB), not ported");
+      rep.wake_date = ml::date_from_day_number(ml::day_number(today) + 1);  // EditData +0x1674D94 = FUN_140B00150(today, 1)
       rec.flags |= 0xC00;
     }
   } else if (pick) {

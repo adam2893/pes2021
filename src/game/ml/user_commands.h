@@ -29,6 +29,8 @@
 #include "ml/ml_day.h"
 #include "ml/user_tracker.h"
 
+namespace pes::scout { class DayCalendar; }
+
 namespace pes::ml {
 
 constexpr int kCmdAcceptOffer = 2;     // dispatcher case 2: list 1, the user's acceptance of a CPU offer (A7 path I, stage I1)
@@ -96,5 +98,18 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
 // dropped. Runs before the station's daily step.
 void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues,
                         pes::competition::Xorshift128* rng = nullptr);
+
+// sub_140EE9050 (player, 0) (session 130, probable): a player not of the user club: true unless on loan (+0x14A bit 0). A user-club
+// player: the first mode-0 queued deal (TransferManager +0xA0 member, sub_140F16C50 / 0x140F114A0: a live contract whose player it is);
+// none -> false; else the deal's first live TeamContract decides (no loan date -> true, a loan date -> false), true when it has none.
+// Only argument 0 is ported (the sweep's).
+bool player_not_loan_bound(const World& w, uint32_t player);
+
+// UserClubTracker_SweepWakeDate (0x140F05840; session 130, probable): from ML_DayDriver (MLDay_TrackerComponentsStep 0x140F67E10), only
+// while the August-start flag is clear. When the transfer window is open today: v = today + 365 days; over lists 0, 1, 2, every slot and
+// negotiation, the last round (0x140ADF6F0): skipped when its contract is live at status 4, or in list 2 when player_not_loan_bound(the
+// round's contract player); else a round of kind (list 1 ? 2 : 1) dated (+0x10, Round::date_b) after today and before v gives v.
+// World::user_wake_date = v. A list-2 round whose contract is gone has no player to test: reported, and the round is not taken.
+void sweep_wake_date(World& w, const scout::DayCalendar& cal, std::vector<std::string>* issues);
 
 }  // namespace pes::ml

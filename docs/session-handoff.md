@@ -33,7 +33,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 1. Current state
 
 - **NEXT (session 130):** (1) User wake date EditData +0x1674D94 on a separate branch (section 2 item 1). (2) Career settings
-  coverage audit in a fresh session (item 2). Start from a fresh session (session 129 ended near the context limit).
+  coverage audit (item 2). (3) T7 local items as mandatory S1b work (item 3). (4) Locally actionable A7 closure items (item 4). While
+  the VM is down, prioritise mandatory local work; runtime questions stay in the capture queue (no repeat investigation without new
+  evidence); no optional research or documentation work (user, 2026-12-15). Every session report keeps the remaining S1b requirements
+  visible, in the plain-English format.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 129 (2026-12-15; Tracks B, C).** (1) IA2 deadline cause found and fixed: the game's ML_DayDriver clears the August-start
@@ -55,8 +58,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
    baseline change presented for approval. Reads so far: FINDINGS "session 128"; capture requirement: runtime row 26.
 2. **Career settings coverage audit** (guide 18.12), fresh session: storage, default, values, save / load, readers / writers, simulation
    effect, port status and verification need for every career / ML setting.
-3. **T7 local items** (T7 stays off and unpromoted): split done / static / local verification / runtime / blockers
-   (`docs/t7-promotion-assessment-2026-12-05.md`).
+3. **T7 (mandatory for S1b: guide 18 S1b row includes CPU transfers; acceptance A1-A8, guide 18.8)**, off by default and unpromoted
+   until owner approval. Local items first: A1 unread paths, A6 club lists after a load, A8 FL27 static audit and five-season runs, the
+   January shortfall (only with a lead); A3 independent game runs need the VM. Status per criterion: `docs/t7-promotion-assessment-2026-12-05.md`.
 4. **A7 closure items** (`docs/s1b-obligations.md` B): CloseSlot side effects and the "End negotiations" command; the user agent's
    close of other-buyer negotiations (after runtime row 27 settles the routing); I3b (after row 25); response ordering and the two fee
    fields.
@@ -86,7 +90,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 129 (2026-12-15): `ia2-deadline` merged and fresh references fc1c recorded (approved); handoff consolidation (this file).
+- Session 129 (2026-12-15): `ia2-deadline` merged and fresh references fc1c recorded (approved); handoff consolidation (this file)
+  approved, not to be reopened without a concrete problem; session 130 order: wake date, settings audit, T7 local items, local A7
+  closure items; T7 confirmed mandatory for S1b.
 - Session 128 end (2026-12-15): wake date on a branch (no reader with an incomplete writer set; no promotion without approval); inbox
   investigated before any cleanup, no broad close; deadline failures reproduced, no fallback deadline; slot lookups consolidated only
   where offsets show equivalence (a difference is a gated fix); bounded items one session each, the settings audit not postponed.

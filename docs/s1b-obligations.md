@@ -51,7 +51,7 @@ A7 closure items (from the approved A7 roadmap):
 4. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
 5. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
 
-Residual items 1-7 (classification: 1 T7 = O until promotion is requested, except A7 which is M; 2 B3 = M for the user-club parts, O for uncaptured Step cases; 3 B7a = O; 4 B10 D2b gates = M (assess before playable ML), others O; 5 S1d = M for S1d closure; 6 B5 = O; 7 VM captures = see the runtime register):
+Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide v5 section 18, S1b row); closure needs A1-A8 (guide 18.8), the final agents-on gate comparison, a recommendation and owner approval to promote (corrected session 129: the consolidation first mislabelled it optional); 2 B3 = M for the user-club parts, O for uncaptured Step cases; 3 B7a = O; 4 B10 D2b gates = M (assess before playable ML), others O; 5 S1d = M for S1d closure; 6 B5 = O; 7 VM captures = see the runtime register):
 
 1. **T7 (CPU agents, `MlOptions::agent_transfers`, default off, not promoted).** Criteria A1-A8 approved with amendments 2026-12-07;
    status table: `docs/t7-promotion-assessment-2026-12-05.md` section 2. Session 94: residuals re-established on C25 (agents-on runs

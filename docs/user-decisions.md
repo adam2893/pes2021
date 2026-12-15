@@ -2,6 +2,7 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 129 end (2026-12-15, user): session 129 and the documentation consolidation approved (do not reopen without a concrete problem). Session 130 order: user wake date, career settings audit, locally actionable A7 closure items; T7 (CPU transfers) is part of S1b (guide 18 S1b row) and mandatory for closure; with the VM unavailable, prioritise mandatory local work and keep runtime questions in the capture queue; no optional research or documentation work; reports in plain English with the remaining S1b requirements visible.
 - Session 129 (2026-12-15, user): merge `ia2-deadline` (the ML_DayDriver August-start flag clear) and record the fresh-career references as fc1c (from run s129dlfc; fc1b kept as history). c27f / c27foff unchanged.
 - Session 129 (2026-12-15, user prompt): consolidate the session handoff into a rolling snapshot (100-200 lines); permanent policy in CLAUDE.md "Handoff maintenance"; documentation only, no change of scope, fidelity or architecture.
 - Session 128 end (2026-12-15, user; memory `decisions-2026-12-15-s128.md`): session 128 results accepted. (1) Wake date: implement on a

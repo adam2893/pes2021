@@ -7892,3 +7892,15 @@ Notes and decompiles: `private-reference/settings131/` (scan `scan_editdata.py`,
   outstanding loan offer, agreed-and-queued deal each keep the CPU model's target at his club with user contracts, lists, queue, offer
   table and finances unchanged, and the agents' search pool without him; control: the agreed deal then executes into the user squad
   only). Without the consumers the test fails 23 checks.
+- **Verification (branch bc8c4ec, build-opt):** IA2 five seasons, s132_mixed: exit 0, 0 status-transition violations, 0 structural
+  violations, renewals 54 requested / 54 accepted, no "seller's squad does not hold" issue; s132_mixed_retry (PES_IA2_RETRY=1): exit 0,
+  0 / 0, renewals 57 / 57. Both differ from ia2s131 (the renewal order's trajectories). Retry mode reaches the existing fail-closed
+  accept-purchase boundary "a registered loan contract for the same clubs (ExecuteDeal_B, not read)" 33 times (default mode 2; the pre-fix
+  branch already 22 in retry mode; ia2s131 0): a known unsupported path the new trajectories reach, not a violation. Gates s132ro /
+  s132rooff vs c27g / c27goff: every comparison SAME, ctest 153 / 153, 0 skipped, INPUTS UNCHANGED. Fresh s132rofc: RESUME STATE SAME
+  (save / resume consistent); byte-identical to the pre-fix branch run s131rofc (the search exclusions change nothing in the fresh
+  career); vs fc1e from STEP 1. **Earliest divergence, exact (step-0 draw-bound trace, gate125 build of a684514 vs branch,
+  `private-reference/ro132/stepdraw/`):** the first 3,637 draws are equal; the branch lacks one Below(1000) at draw 3,637, the scout
+  block's placeholder draw, skipped on 2020-07-01 because the August-start flag is set (ML_DayDriver's tracker region); the following
+  draw bounds match one for one until master takes 2,615 more Below(0) at the end of the step (value-dependent consumption after the
+  shift; block not identified). The acceptance and sweep moves draw nothing.

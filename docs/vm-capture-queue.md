@@ -2,7 +2,7 @@
 
 Every S1b, S1c or K9 item that cannot be closed without a capture from the Windows VM. Ordered so one VM session does the most with the fewest career setups. Staged probes have their files and steps in `private-reference/probeNN/READMEnn.md`. Unstaged rows still need their probe written; that is offline work for the main session, done before the VM session where possible.
 
-Last updated: 2026-12-15 (rows 25-28 moved from the session handoff: probe 103, wake date, inbox routing, calendar stops; session 129). Before: 2026-12-07 (rows 20-21: C26a loan returns, days-out semantics; session 96). Before: 2026-12-04 (session 81 legs A and B staged, leg C dropped; row 19: B10b, user decision 2026-12-04; rows 4 and 9 closed; rows 16-18: S1d/S1e career lifecycle, user decision 2026-12-03).
+Last updated: 2026-12-17 (row 29 and the grouped execution plan, session 131). Before: 2026-12-15 (rows 25-28 moved from the session handoff: probe 103, wake date, inbox routing, calendar stops; session 129). Before: 2026-12-07 (rows 20-21: C26a loan returns, days-out semantics; session 96). Before: 2026-12-04 (session 81 legs A and B staged, leg C dropped; row 19: B10b, user decision 2026-12-04; rows 4 and 9 closed; rows 16-18: S1d/S1e career lifecycle, user decision 2026-12-03).
 
 | order | probe | status | blocks | career / setup | stop condition |
 |---|---|---|---|---|---|
@@ -41,6 +41,37 @@ Rules for every probe: no hot breakpoints, guard the dumps, the simulation must 
 | 29 | ML General Settings non-default values (session 131, `docs/settings-audit-2026-12-17.md`) | not staged | promotes S131-1 / S131-2 and the per-value consumer readings from probable | new careers with: negotiation Easy and Hard (an offer's answer), transfer frequency Low and High (CPU deals in the first window), first window Disabled (no CPU deals before the window end), stops Every day / Every 5 days / Never (the stop dates in one window, +0x1789474 per stop) | the EditData bytes +0x1789480..+0x1789488 after creation and the stop dates / deal counts observed |
 
 Messages (S1d N1-N3) need no session of their own: the message store (manager record +0x80A98 in EditData) is in every full EditData dump, so existing probes are checked offline first; rows 16-18 add the reply-type messages (offers) and their timeouts.
+
+## Grouped execution plan (user decision 2026-12-17, session 131)
+
+The open rows run as nine VM sessions, grouped by starting save and calendar dates. Groups A-D hold the mandatory S1b rows and are
+prepared first, in the order A -> C -> B -> D, interleaved with the S1b implementation roadmap (not a separate workstream). Rules: every
+row keeps its own acceptance criterion, and a successful combined session does not close a row whose own criterion is unmet. Use EditData
+dumps instead of breakpoints where sufficient, and keep hot or high-frequency breakpoints in their own run. Use checkpoint saves (one per
+group start and before each branch point) so a failed capture repeats from the checkpoint, not from the calendar start. Scripts are
+resumable and report success or failure per row. Mutually exclusive outcomes branch from one checkpoint: the negotiation answers branch
+from the save before the answer, and the stops setting can be changed mid-career. First-window transfers and currency are locked after
+creation, so they need separate fresh careers; one career per locked value, with every other variant branched from it.
+
+Status vocabulary: **ready** (execute as soon as the VM is up), **prepared-untested** (instrumentation written, not run), **offline**
+(awaiting offline research before the probe can be written), **vm** (only VM access missing), **manual** (needs the user at the VM).
+
+| Group | Rows (class) | Start | Status per row | Manual steps |
+|---|---|---|---|---|
+| A. Transfer window | 25 (M), 26 (M), 27 (M), 1 (O) | the 29/8/2022 save (probe 103 lineage) | 25 ready (probe 103 staged); 26 offline (the daily +0x1674D94 / +0x1789480 dump list to add to probe 103); 27 offline (routing read, A7 closure); 1 prepared-untested (probe 66e staged in November: recheck) | none expected beyond launching (probe 103's scripted input) |
+| C. Season 3, no debugger | 23 (M), 11 (O) | the probe-51 lineage save of 7/3/2023 | 23 offline (dump date list and offline metrics script); 11 offline | sim to each date with dumps (scripted input to be checked) |
+| B. Summer into January | 19 (M), 13 (M, January part), 20 (O), 21 (O), 7 (O, opportunistic) | the 26 June 2022 save (probe 68-74 lineage) | 19 ready (probe 81 leg B staged); 13 offline (January pass instrumentation, T7); 20, 21 offline; 7 opportunistic | possibly user matches (watch or sim): to be settled when the probe is written |
+| D. New careers | 29 (M), 28 (M), 5 (O), 10 (O, later milestone) | fresh careers: Easy and Hard negotiation, Low and High transfer frequency, first window Disabled, stops Every day / Every 5 days / Never | 29 offline (career list, dump points); 28 offline (one career simmed to May 2022); 5, 10 opportunistic | career creation through the menus (manual unless the scripted input proves reliable) |
+| E. Competitions | 6 (O), 14 (O), 15 (O, if the case occurs) | a pre-24-June save (probe 69/70 lineage) | not prepared (optional) | - |
+| F. Management A | 16 (later milestone) | mid-season save | not prepared | - |
+| G. Management B and sacking | 17, 18 (later milestone) | a save before a season end | not prepared | - |
+| H. Edited creation | 8 (O) | an edited save | not prepared | - |
+| I. U12 gate | 3 (O) | to be decided after the offline read | offline | - |
+
+Group D career plan (minimal setup): one career with the default settings plus Hard negotiation via the offer branch is not possible
+(negotiation is a creation-and-menu setting; it can be changed mid-career, so Easy / Hard branch from one checkpoint of a default career);
+transfer frequency is also changeable mid-career (branch); first window Disabled needs its own career (locked); stops branch from one
+checkpoint. So: two fresh careers (first window Enabled, Disabled), every other value branched from checkpoints of the Enabled career.
 
 ## Consolidated session 81 (2026-12-04, user decision: consolidate to minimise the user's involvement)
 

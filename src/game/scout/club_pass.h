@@ -87,7 +87,8 @@ struct AgentDayReport {
 };
 
 // The CPU agents' transfer work of one in-season day (`date`): ComAgent_DailyWork (0x140F2E190) when its gate holds (FUN_141571900:
-// in season +0x178947C and +0x1789488 are 1 in every dump, so a transfer-window date, 1..31 January and 1 July..31 August), the club pass
+// in season +0x178947C is 1 in every dump, so a transfer-window date, 1..31 January and 1 July..31 August; with +0x1789488 clear also
+// ml::first_window_open), the club pass
 // on a day with event 3 or 6, the four layer passes (w.agents), then ComAgent_DailyClubPass's flush. The renewals that DailyWork runs
 // first on those days are the caller's (the season and winter switches). The World is dated `date` while the agents run.
 AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date);

@@ -129,6 +129,14 @@ std::optional<uint32_t> next_contract_window_end(const World& w, uint32_t date) 
   return next_of_event_pair(w, date, kEventSummerWindowEnd, kEventWinterWindowEnd);
 }
 
+std::optional<bool> first_window_open(const World& w, uint32_t date) {
+  if (w.contract_gate) return true;
+  // Calendar_NextContractWindowEnd takes today for an invalid date (its first test)
+  const std::optional<uint32_t> end = next_contract_window_end(w, w.season_start == kDateInvalid ? w.date : w.season_start);
+  if (!end) return std::nullopt;
+  return date_before(*end, date);  // the gate is false on and before the end date
+}
+
 std::optional<uint32_t> next_window_start(const World& w, uint32_t date) {
   return next_of_event_pair(w, date, kEventSummerWindowStart, kEventWinterWindowStart);
 }

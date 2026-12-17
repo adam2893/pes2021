@@ -119,8 +119,25 @@ int main() {
     CHECK(next_contract_window_end(v, make_date(2023, 1, 31)) == make_date(2023, 8, 31));  // guess: strictly after
     CHECK(next_contract_window_end(v, make_date(2023, 2, 1)) == make_date(2023, 8, 31));
     CHECK(next_contract_window_end(v, make_date(2023, 9, 1)) == make_date(2024, 1, 31));
+    // ComAgent_DailyWorkGate's first-window branch (settings audit S131-1): Enabled always open; Disabled open only after the window
+    // end following the season's first day (invalid: today), closed on the end date itself.
+    World g = make_world(1);
+    g.season_start = make_date(2022, 7, 1);
+    g.date = make_date(2022, 7, 15);
+    CHECK(first_window_open(g, make_date(2022, 7, 15)) == true);
+    g.contract_gate = false;
+    CHECK(first_window_open(g, make_date(2022, 7, 15)) == false);
+    CHECK(first_window_open(g, make_date(2022, 8, 31)) == false);
+    CHECK(first_window_open(g, make_date(2022, 9, 1)) == true);
+    CHECK(first_window_open(g, make_date(2023, 1, 10)) == true);
+    g.season_start = kDateInvalid;
+    g.date = make_date(2023, 1, 5);  // today: the next end is 31 January
+    CHECK(first_window_open(g, make_date(2023, 1, 31)) == false && first_window_open(g, make_date(2023, 2, 1)) == true);
     calendar_remove_type(v, 8);
     CHECK(!next_contract_window_end(v, make_date(2023, 1, 1)));
+    calendar_remove_type(g, 5);
+    calendar_remove_type(g, 8);
+    CHECK(!first_window_open(g, make_date(2023, 2, 1)));
   }
 
   // U3. Candidate window (a small squad opens every request: no score).

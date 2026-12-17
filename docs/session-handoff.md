@@ -32,12 +32,17 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 132):** (1) branch `renewal-order` (worktree ia2, 767bdc7; gates s131ro / s131rooff / s131rofc and IA2 s131ro_mixed* running or done:
-  outputs `private-reference/remediation/gates_s131ro*.out`, `fresh_s131rofc.out`, `private-reference/ia2b/s131ro_*`): evaluate vs c27g / c27goff and
-  fc1e / ia2s131, earliest divergence, IA2 positive acceptance counts; promotion needs approval if a reference changes; (2) the bounded August-start audit
-  (user decision 2026-12-17; scope listed in `private-reference/settings131/august_audit.md`: driver rows D1-D5, 17 other readers; classify, then one
-  corrections branch); (3) A7 closure items; (4) T7; VM capture groups prepared A -> C -> B -> D alongside
-  (`docs/vm-capture-queue.md` "Grouped execution plan"); (5) final S1b acceptance audit.
+- **NEXT (session 132):** (1) branch `renewal-order` (worktree ia2, 767bdc7) is NOT mergeable yet: gates s131ro / s131rooff vs
+  c27g / c27goff all SAME (152/152); fresh s131rofc vs fc1e diverges from STEP 1 (2020-07-02; expected: the scout block's placeholder draw
+  is now skipped while the August-start flag is set; to attribute); but IA2 s131ro_mixed and _retry exit 4: STRUCTURAL INVARIANT BROKEN
+  `player_owned_by_more_than_one_club` and `dup_player_12c_differs_from_roster_club` from 2020-10-03: record idx 317 (id 101316) on the
+  rosters of clubs 101 (user) and 134, team0 101, loan_owner 103 (one-season rerun with a temporary print, `private-reference/ia2b/s131ro_dbg2.out`;
+  the print was not committed). renewal_accept_day changes no rosters, so look at the order change's knock-ons: the acceptance now after
+  the day's deals (on_deal_executed's entry replacement, then a sale or loan of the same player), or the wake-date sweep now earlier.
+  Find the earliest divergence against ia2s131 (one-season step trace with PES_AUDIT_STEPTRACE, master vs branch), fix, regate; then ask
+  for promotion (fresh reference changes). (2) the bounded August-start audit (`private-reference/settings131/august_audit.md`, driver
+  rows D1-D5 and 17 other readers; classify, then one corrections branch); (3) A7 closure; (4) T7; VM groups A -> C -> B -> D alongside;
+  (5) final S1b acceptance audit.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 131 (2026-12-17; Tracks B, C).** Settings audit done and integrated (merge a684514; `docs/settings-audit-2026-12-17.md`;

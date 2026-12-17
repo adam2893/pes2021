@@ -1,0 +1,11 @@
+# pc_addr	name	confidence	reviewed	evidence (session 131: the ML General Settings screen and the setting readers; Windows IDA decompile + asm; docs/settings-audit-2026-12-17.md, notes private-reference/settings131/)
+0x140b471e0	MLMenu_GeneralSettings_Commit	confirmed	no	reads each row's selected index and writes EditData +0x1787A48 based fields: +0x1789485/86/87 bytes, +0x1789488 = (row 3 index == 0), +0x178948C, match level dword +0x1787A48 (also SystemData via 0x1414DB7C0), match time byte +0x1787A4C (0x140AACA60 list), currency +0x17893F8, stops +0x1789480 (index 0/1/2/3 -> 0/31/1/5); screen flag +0x90 clear (mid-career) -> ML_UserMatch_Prepare(1)
+0x1414d64d0	ModeSettings_Reset	confirmed	no	base EditData +0x1787A48: word 1 at +0x17893F4, +0x17893F6 0, currency +0x17893F8 0, dword 0x01020202 at +0x1789485 (2,2,2,1), +0x178948C 0, +0x1789484 0, dates +0x1789474/+0x1789478 invalid, +0x178947C 0, +0x1789480 0 (decompile constants)
+0x1413fb8b0	ModeSettings_Copy	probable	no	field-by-field copy of the +0x1787A48 settings struct (a1 <- a2), including +0x17893F4..+0x178948C
+0x1415683f0	Finance_WageForDisplay_Format	probable	no	salary display +0x178948C == 1 (weekly): (int)((float)wage / 52.0) clamped +-99,999,999 (0 stays 0), then 0x141567C00 formats; callers UI only
+0x141568470	Finance_WageForDisplay	probable	no	the same conversion as 0x1415683F0 returning the value
+0x141568540	Finance_WageDisplayLabelId	probable	no	dword_14298A488[+0x178948C]: the annual / weekly label message id
+0x141567760	Finance_FormatMoney	probable	no	formats a converted amount: sign, digits (0x141512540), currency symbol by +0x17893F8 (dword_143509808), index 5 special; callers UI and 0x141567C00/C50
+0x141567c00	Finance_FormatMoneyDisplay	probable	no	0x141565F50 (currency conversion) then Finance_FormatMoney(..., 1, 1, 0)
+0x141567c50	Finance_FormatMoneyDisplaySigned	guess	no	as 0x141567C00 with the last argument 1 (sign handling)
+0x141565f50	Finance_ToDisplayCurrency	probable	no	stub of the relocated ordinary body 0x144AF2120 (eligible): internal x 12500 Yen / 100 Euro / 110 Dollars / 90 Pounds / 430 Real by +0x17893F8, 0 stays 0, negative unclamped, cap 999,999,900,000, minimum the rate (XOR-encoded constants in .impdata, decoded statically); PS4 0x1B44420 same rates, no minimum

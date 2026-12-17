@@ -7795,3 +7795,51 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   diagnostic) and the fresh LOG and its resume leg (872 each); ctest 152 / 152, 0 skipped; INPUTS UNCHANGED. Recorded as references
   c27g / c27goff / fc1d (c27f / c27foff / fc1c kept; `private-reference/remediation/REFERENCE_PROVENANCE.md`). Classification unchanged:
   statically corroborated, not game-verified (runtime row 26; MLStepContext_Flag4 unread; the TeamSelectRequest writer unsupported).
+
+### Session 131 (2026-12-17): career settings coverage audit; ML General Settings in the port (Tracks B, C; branch `settings131`)
+
+Audit document: `docs/settings-audit-2026-12-17.md` (inventory, storage, defaults, consumers, port status, cross-platform coverage).
+Notes and decompiles: `private-reference/settings131/` (scan `scan_editdata.py`, message decoder `msg.py`, IDA output `dec/win`).
+
+- **The screen.** `ML/MLGeneralSettingsMain`: builder 0x140B47580 (nine rows; seeded until now as `MLSettings_StoreLevels`, guess, wrong:
+  it reads the bytes to build the rows), commit 0x140B471E0 (writes every row through EditData +0x1787A48; a mid-career commit calls
+  ML_UserMatch_Prepare(1)), reset 0x1414D64D0 (dword 0x01020202 at +0x1789485: transfer frequency 2, negotiation 2, budget 2, first
+  window 1; +0x178948C 0, +0x17893F8 0, +0x1789480 0), copy 0x1413FB8B0. Labels from the game's `eng/string/all.str` (message id = group
+  << 16 | index). Rows 3 and 7 are locked mid-career (0x1426A22D8). **confirmed** (read; constants and tables from the exe).
+- **Simulation settings and their readers** (Windows, assembly checked where it decides): transfer frequency +0x1789485 (PlayerSearch
+  Layer_Init / NextClubBatch: batch = PlayerSearch_LayerRows 0x1427FA4B8 [layer][2 + value]); negotiation +0x1789486 (ComAgent_PlayerAccept
+  Base and ClubAcceptBase: table 0x1427F8430 = 70 / 60 / 50 / 40 / 30; UserClub_RenewalScore: imul -0x14; the event draw gate 0x140F65E70:
+  > 2); starting budget +0x1789487 (Finance_InitBudgets factors 0x14298A270 = 0.5 / 0.7 / 1.0 / 5.0 / 20.0; incomes (level + 1) / 3);
+  first window +0x1789488 (ComAgent_DailyWorkGate only); stops +0x1789480 (Calendar_TransferWindowStatus events 2 / 9 / 0x31,
+  UserOffer_RoundDeadline, ScoutComponent_CallerA). **confirmed** for the reads; the behaviour as ported is **probable** (static only).
+- **Stops (+0x1789480)**, Calendar_TransferWindowStatus kind 9, events 2 / 9: 1 Every day -> 2; non-zero and Date_DaysBetween(date,
+  +0x1789474) >= value (counted only when the date is after +0x1789474) -> 2; so 31 "Never" still stops 31 days after the last stop; the
+  wake-date rule only with 0 and the date today; the date equal to +0x1789474 -> 2. Event 0x31 gives 2 only with 0. UserOffer_RoundDeadline
+  with value > 1 and the window open: from date + 3, up to 365 day steps until +0x1789474 + value days or a status-2 day, then the
+  window-end cap. ScoutComponent_CallerA (0x140F1DB90): with 31, ScoutComponent_Step on event-0x31 days 300+ days after the season start
+  (unported; the scout day reports an issue). **probable** (read).
+- **First window Disabled:** ComAgent_DailyWorkGate's branch: no daily work until the date is after Calendar_NextContractWindowEnd(+0x178946C,
+  invalid -> today). Ported as `ml::first_window_open`, used by the scout day and the agents' day. **probable** (read).
+- **Presentation and match settings (deferred, recorded):** salary display +0x178948C (wage / 52 as float, truncated, clamped); currency
+  +0x17893F8 (display = internal x 12,500 Yen / 100 Euro / 110 Dollars / 90 Pounds / 430 Real, cap 999,999,900,000, minimum the rate;
+  relocated eligible body 0x144AF2120, XOR-encoded minimums decoded statically; PS4 0x1B44420 same rates, no minimum); Match Level
+  +0x1787A48 and Match Time +0x1787A4C (ML_UserMatch_Prepare).
+- **Defect found and corrected on the branch:** the fresh-career constructor never set transfer frequency or negotiation (World defaults 0:
+  Low / Easy); the game's are 2 / 2. `CareerSettings` now carries transfer frequency, negotiation, first window and stops with the reset's
+  defaults (levels outside 0..4 and stops outside 0 / 1 / 5 / 31 refused); `world_diff` compares the four fields; World::transfer_stops is
+  saved (v30) and hashed only when non-zero.
+- **Gates on 77bd55b (constructor fix only):** s131 / s131off vs c27g / c27goff every comparison SAME (ctest 152 / 152); fresh s131fc vs
+  fc1d METRICS / LOG / STEPS / RESUME SAME, STATE differs only by the setting value inside the `user_tracker` hash (0 -> 2, the same at all
+  22 stations): in the default fresh run no consumer of the two settings is reached (CPU agents off; no user offer).
+- **Cross-platform coverage:** see the audit document section 6 (screen string anchor PS4 0xD23E40; reset candidate PS4 0x1AC54F0 by its
+  constant; currency PS4 0x1B44420 by its rates; no pairs for the commit, the builder or the status function, read on Windows).
+- **Final gates on de3b177 (S131-1, S131-2, tests):** s131b / s131boff vs c27g / c27goff every comparison SAME (ctest 152 / 152, 0
+  skipped, INPUTS UNCHANGED); fresh s131bfc vs fc1d as on 77bd55b (METRICS / LOG / STEPS / RESUME SAME; STATE only the negotiation value in
+  `user_tracker`). fc1d kept; no reference recorded yet (promotion pending approval).
+- **Earlier conclusions reviewed:** the dump-based gates and T7 runs read +0x1789485 / +0x1789486 from dumps (2 / 2): unaffected. The
+  fresh-career runs fc1b..fc1d reach no consumer of the two settings: unaffected. IA2 (scripted user, fresh constructor) was scored with
+  negotiation 0 (Easy, base 70): rerun s131_mixed / s131_mixed_retry (5 seasons, `private-reference/ia2b/`) exit 0, 0 status-transition
+  violations, metrics differ from session 130 from S2020 (accepted offers 38 -> 27, purchase answers changed). Earliest divergence
+  (one-season step trace, master 8082cb8 vs branch): STEP 5, 2020-07-06 (steps 1-4 equal); attributed to negotiation 0 -> 2, the only
+  changed input with a consumer on the script's path (accept chances, renewal score); transfer frequency is read only by the agents (off).
+  Session 129-130 IA2 outcome statements describe the Easy setting and are superseded by these runs.

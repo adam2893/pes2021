@@ -49,7 +49,7 @@ A7 closure items (from the approved A7 roadmap):
    side effects), the UI term-edit layer (unread), path L's limits (section 3).
 3. Before A7 closure: CloseSlot side effects and the "End negotiations" command (mandatory); the renewal option-vector VM capture
    (done: probe 102), the correction promoted as C27e (session 118). Also tracked: response ordering and the two fee fields.
-4. Settings coverage audit (guide 18.12) after paths U, L, I and before S1b closure.
+4. Settings coverage audit (guide 18.12): done session 131 (`docs/settings-audit-2026-12-17.md`; branch `settings131`: constructor defaults, S131-1 first window Disabled, S131-2 stops values, save v30). Open: S131-2r (M) ScoutComponent_CallerA unported (its stops-31 step); S131-3 (O, UI) salary / currency display; S131-4 (O, ME) Match Level / Time; runtime row 29.
 5. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
 
 Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide v5 section 18, S1b row); closure needs A1-A8 (guide 18.8), the final agents-on gate comparison, a recommendation and owner approval to promote (corrected session 129: the consolidation first mislabelled it optional); 2 B3 = M for the user-club parts, O for uncaptured Step cases; 3 B7a = O; 4 B10 D2b gates = M (assess before playable ML), others O; 5 S1d = M for S1d closure; 6 B5 = O; 7 VM captures = see the runtime register):

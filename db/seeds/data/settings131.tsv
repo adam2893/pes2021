@@ -1,0 +1,9 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1426a22d8	table	MLGeneralSettings_RowEnabledMidCareer	confirmed	no	9 bytes 01 01 01 00 01 01 01 00 01: rows 3 (first window) and 7 (currency) disabled on a mid-career visit (MLMenu_GeneralSettings_BuildRows)
+0x1426a20c8	table	MLGeneralSettings_TransferFrequencyLabels	confirmed	no	5 message ids 0x330097..0x33009B (Low .. High), row 0
+0x1426a20e0	table	MLGeneralSettings_NegotiationLabels	confirmed	no	5 message ids 0x33009C..0x3300A0 (Easy .. Hard), row 1
+0x1426a20f8	table	MLGeneralSettings_BudgetLabels	confirmed	no	5 message ids 0x3300A1..0x3300A5 (Small .. Large), row 2
+0x1426a2330	table	MLGeneralSettings_CurrencyLabels	confirmed	no	5 message ids: Yen, Euro, Dollars, Pounds, Brazilian Real (index = +0x17893F8)
+0x1426a2320	table	MLGeneralSettings_StopsLabels	confirmed	no	4 message ids: Only When There is Progress, Never, Every day, Every 5 days (stored 0 / 31 / 1 / 5)
+0x1426a2348	table	MLGeneralSettings_HelpTexts	confirmed	no	9 help message ids, one per row
+0x14298a488	table	Finance_WageDisplayLabelIds	probable	no	label message id by the salary display setting +0x178948C

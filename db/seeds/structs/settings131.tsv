@@ -1,0 +1,8 @@
+# struct	offset	size	name	type	confidence	evidence
+EditData	0x1789480	0x4	ml_setting_transfer_stops	u32	confirmed	ML General Settings row 8 (Stops during transfer window): commit 0x140B471E0 stores 0 / 31 / 1 / 5 for choices 0..3; reset 0; readers Calendar_TransferWindowStatus, UserOffer_RoundDeadline, ScoutComponent_CallerA
+EditData	0x1789485	0x1	ml_setting_transfer_frequency	u8	confirmed	row 0 (COM transfer frequency, 0 Low .. 4 High; reset 2); PlayerSearch_Layer_Init / NextClubBatch: batch = 0x1427FA4B8[layer][2 + value]
+EditData	0x1789486	0x1	ml_setting_negotiation	u8	confirmed	row 1 (negotiation difficulty, 0 Easy .. 4 Hard; reset 2); ComAgent_PlayerAcceptBase / ClubAcceptBase table 0x1427F8430, UserClub_RenewalScore -20 x value, 0x140F65E70 (> 2)
+EditData	0x1789487	0x1	ml_setting_budget	u8	confirmed	row 2 (starting budget, 0 Small .. 4 Large; reset 2); Finance_InitBudgets factor 0x14298A270, incomes (value + 1) / 3
+EditData	0x1789488	0x1	ml_setting_first_window	u8	confirmed	row 3 (1st window transfers: 1 Enabled, 0 Disabled; reset 1; locked mid-career); ComAgent_DailyWorkGate only
+EditData	0x178948c	0x4	ml_setting_salary_display	u32	confirmed	row 4 (0 Annual, 1 Weekly; reset 0); presentation (wage / 52)
+EditData	0x17893f8	0x4	ml_setting_currency	u32	confirmed	row 7 (0 Yen, 1 Euro, 2 Dollars, 3 Pounds, 4 Real; reset 0, the creation screen proposes a region value; locked mid-career); presentation (Finance_ToDisplayCurrency)

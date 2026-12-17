@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-17, session 130. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-17, session 131. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27g; preserve c27g and c27goff; fresh-career references fc1d). Then resume at section 1 "NEXT (session 131)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27g; preserve c27g and c27goff; fresh-career references fc1d). Then resume at section 1 "NEXT (session 132)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,24 +32,21 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 131):** user order 2026-12-17 (`docs/user-decisions.md`): (1) career settings coverage audit (item 1, fresh
-  session); (2) AcceptRenewals placement and the local A7 closure items (item 2); (3) T7 (item 3); (4) runtime queue when the VM returns;
-  (5) final integrated S1b acceptance audit. Mandatory local work only; no optional research. Keep the remaining S1b requirements
-  visible in every report, in the plain-English format.
+- **NEXT (session 132):** (1) if the user approved: merge `settings131` (de3b177) into master, post-merge gates (c27g / c27goff
+  expected SAME; fresh vs fc1d: STATE differs only by the negotiation value), record the new fresh reference under a new tag (fc1d kept),
+  IA2 references re-recorded from s131_mixed / s131_mixed_retry, gate_record, dashboard event; (2) AcceptRenewals placement and the A7
+  closure items; (3) T7; (4) runtime queue when the VM returns; (5) final S1b acceptance audit. Keep the remaining S1b requirements visible.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
-- **Session 130 (2026-12-17; Tracks B, C).** User wake date EditData +0x1674D94: every writer and the reader read (Windows), the sweep
-  and the scout no-result write ported, the reader consults the field only for today. Merged 8082cb8 with user approval; references
-  re-recorded as c27g / c27goff / fc1d (log-only change: the obsolete diagnostic lines). Found: AcceptRenewals 0x140F04540 runs later in
-  the game (ML_DayDriver, August-flag gated) than in the port. Details: FINDINGS "Session 130".
+- **Session 131 (2026-12-17; Tracks B, C).** Settings coverage audit done (`docs/settings-audit-2026-12-17.md`, FINDINGS "Session 131"):
+  nine ML General Settings rows read (screen, commit, reset defaults, consumers). Branch `settings131` (de3b177, not merged):
+  constructor defaults fixed (transfer frequency / negotiation were 0, game 2), first window Disabled (S131-1), stops values (S131-2,
+  World::transfer_stops, save v30), per-value tests. Awaiting the user's promotion approval (section 4).
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Career settings coverage audit** (guide 18.12; user scope 2026-12-17 in `docs/user-decisions.md`): inventory career / ML /
-   relevant system settings; per setting: storage, default, permitted values, save / load, readers / writers (actual consumers),
-   simulation effect, port status, verification need. Implement missing simulation-relevant settings from executable evidence, bounded
-   to mandatory S1b, each on a gated branch (baseline change -> approval); presentation-only settings recorded for the UI milestone;
-   tests for default and non-default values; PS4 reference where clearer. Regression controls c27g / c27goff / fc1d.
+1. **Integrate `settings131`** after approval (section 1 NEXT). Residuals: S131-2r (M) ScoutComponent_CallerA; S131-3 / S131-4 deferred
+   to UI / ME; runtime row 29.
 2. **AcceptRenewals placement, then A7 closure items** (`docs/s1b-obligations.md` B): first UserClubTracker_AcceptRenewals 0x140F04540's position (game: ML_DayDriver after the wake-date sweep, skipped while the August-start flag is set; establish the order with the static reading and probe 51's timing, focused tests, earliest-divergence analysis, gated); then CloseSlot side effects and the "End negotiations" command; the user agent's
    close of other-buyer negotiations (after runtime row 27 settles the routing); I3b (after row 25); response ordering and the two fee
    fields.
@@ -72,12 +69,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- None pending.
+- **settings131 promotion (asked 2026-12-17):** merge de3b177; new fresh reference (fresh STATE differs from fc1d only by the negotiation
+  value 0 -> 2 inside `user_tracker`); new IA2 references (diverge from STEP 5, 2020-07-06, attributed to negotiation 0 -> 2); save v30.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
-- Save v29 on master (`kWorldSaveVersion` 29; v28 and older refused). Version history: FINDINGS and `world_save.h`.
+- Save v29 on master (`kWorldSaveVersion` 29; v28 and older refused); branch `settings131` raises it to v30 (World::transfer_stops). Version history: FINDINGS and `world_save.h`.
 - Baselines: gates.sh default c27g; scouting-off c27goff (read-only, hashes `c27g_refs.sha256`); fresh-career fc1d
   (`fresh.sh <tag> <tree> build-opt fc1d`; `fc1d_refs.sha256`, read-only). c27f / c27foff / fc1c kept as the previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
@@ -85,6 +83,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 131 (2026-12-17): settings audit approved; fresh defaults 2 / 2 / enabled (direction approved, reference sign-off after gates);
+  S131-1 and S131-2 before integration; per-value behaviour tests; fc1d kept; c27g / c27goff unchanged; no UI / ME research.
 - Session 130 end (2026-12-17): integration accepted; wake date closed subject to game verification (row 26); settings audit scope
   recorded; Hindsight outage must not block work.
 - Session 130 (2026-12-17): `wake-date` merged; references c27g / c27goff / fc1d for the removed diagnostic lines only; order after
@@ -98,14 +98,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 130: main checkout on `master` (8082cb8 = merge of `wake-date`, plus records and this handoff), pushed and verified with ls-remote. Session 129 end: main checkout on branch `master` (ebf26cb = merge of `slot-consolidate`, plus the session-129 handoff commit),
-  pushed and verified with ls-remote; untracked third-party folders only.
-- Worktrees: `ia2` on `wake-date` (a4118bc, merged; free for the next branch: `git -C .claude/worktrees/ia2 checkout -b <branch>
-  master`); `gate125` detached at 8082cb8 (clean post-merge gate worktree: check out the merge commit detached, run gates.sh with it as
+- Session 131: main checkout on master (88fdacb: session records, no code change), pushed by the hook.
+- Branch `settings131` (de3b177, 3 commits over 62c4f8f; worktree ia2) is pushed and not merged.
+- Worktrees: ia2 holds branch `settings131` (do not edit until the merge decision); `gate125` detached at 8082cb8 (clean post-merge gate worktree: check out the merge commit detached, run gates.sh with it as
   tree); `eboot-enrichment` (locked, PS4 reference tooling); `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py),
   `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt), `s94unc` (unmerged release change, needs approval): kept for their unique work.
   Removed in session 129: i4, i4b, agent-ad764885393983d37, b4-t10 (no unique commits). IDA copy `private-reference/ida-bench/db/scan129.i64`
-  deleted at session end. Session 130's `wake130.i64` deleted.
+  deleted at session end. Session 130's `wake130.i64` deleted. Session 131's `set131.i64` (IDA copy) to delete at session end.
 - Procedures: a merge commit does not trigger the post-commit autopush (push by hand, check ls-remote); `gate_record.py` in a
   worktree needs `--out` / `--ctest` with absolute `private-reference/remediation/` paths; seed rows need `seed_db.py`,
   `classify_relocated.py`, `sigs.py make`, `check_names.py` before the pre-commit hook accepts them (the Ghidra step of
@@ -113,11 +112,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   `scan129.i64`, delete when done); PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 130, master 8082cb8)
+## 8. Last clean verification (session 131, branch settings131 de3b177; master unchanged since 8082cb8)
 
-- Post-merge s130pm / s130pmoff on master 8082cb8 (detached `gate125`) vs c27f / c27foff: METRICS, LOG, STATE, STEPS, IDLE METRICS,
-  IDLE STATE SAME; IDLE LOG exactly 688 / 700 removed obsolete diagnostic lines (approved); ctest 152/152, 0 skipped; INPUTS UNCHANGED
-  (a151734396f639e3). Fresh s130pmfc vs fc1c: METRICS, STATE, STEPS, RESUME STATE SAME, LOG -872 (and resume -872) same lines. These
-  runs are the c27g / c27goff / fc1d references. Rows in `docs/verification-log.tsv`.
-- IA2 (fresh career, `private-reference/ia2b/s130_*`): mixed 5 seasons default and PES_IA2_RETRY=1 both exit 0, no violations, metrics
-  byte-identical to session 129.
+- s131b / s131boff (worktree `ia2`, de3b177) vs c27g / c27goff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest
+  152/152, 0 skipped; INPUTS UNCHANGED (6a8d9f8a7f8bbfdb). Fresh s131bfc vs fc1d: METRICS, LOG, STEPS, RESUME STATE SAME; STATE differs
+  only by the negotiation value (0 -> 2) in `user_tracker` (22 stations). Not yet in `docs/verification-log.tsv` (recorded at integration).
+- IA2 (`private-reference/ia2b/s131_mixed*`): default and PES_IA2_RETRY=1 exit 0, 0 violations; metrics differ from s130 (earliest
+  divergence STEP 5, 2020-07-06; negotiation 0 -> 2). Master's last integration verification: session 130 (8082cb8), references c27g /
+  c27goff / fc1d.

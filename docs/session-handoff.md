@@ -32,10 +32,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 132):** (1) branch `renewal-order` (worktree ia2, change staged, not committed: the pre-commit hook needs the worktree
-  db refreshed: `seed_db.py`, `classify_relocated.py`, `sigs.py make`, `check_names.py`): commit, gates vs c27g / c27goff and fresh vs
-  fc1e, earliest divergence, IA2 positive acceptance counts; promotion needs approval if a reference changes; (2) the August-start skipped
-  region (`docs/s1b-obligations.md`); (3) A7 closure items; (4) T7; VM capture groups prepared A -> C -> B -> D alongside
+- **NEXT (session 132):** (1) branch `renewal-order` (worktree ia2, 767bdc7; gates s131ro / s131rooff / s131rofc and IA2 s131ro_mixed* running or done:
+  outputs `private-reference/remediation/gates_s131ro*.out`, `fresh_s131rofc.out`, `private-reference/ia2b/s131ro_*`): evaluate vs c27g / c27goff and
+  fc1e / ia2s131, earliest divergence, IA2 positive acceptance counts; promotion needs approval if a reference changes; (2) the bounded August-start audit
+  (user decision 2026-12-17; scope listed in `private-reference/settings131/august_audit.md`: driver rows D1-D5, 17 other readers; classify, then one
+  corrections branch); (3) A7 closure items; (4) T7; VM capture groups prepared A -> C -> B -> D alongside
   (`docs/vm-capture-queue.md` "Grouped execution plan"); (5) final S1b acceptance audit.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
@@ -100,7 +101,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 7. Repository, branch, worktrees
 
 - Session 131: main checkout on master (a684514 = merge of `settings131`, plus records), pushed; verify with ls-remote.
-- Worktrees: ia2 on branch `renewal-order` (change staged, uncommitted); `gate125` detached at a684514 (clean post-merge gate worktree:
+- Worktrees: ia2 on branch `renewal-order` (767bdc7, gated, not merged); `gate125` detached at a684514 (clean post-merge gate worktree:
   check out the merge commit detached, run gates.sh with it as tree); `eboot-enrichment` (locked, PS4 reference tooling);
   `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py),
   `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt), `s94unc` (unmerged release change, needs approval): kept for their unique work.

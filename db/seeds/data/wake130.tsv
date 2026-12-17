@@ -1,0 +1,4 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x14271e618	table	TeamSelectRequest_Vtable	confirmed	no	RTTI .?AVTeamSelectRequest@menu@@ (COL 0x142CCEC58 at vtable - 8, type descriptor 0x14362D430); slot 36 = TeamSelectRequest_Update
+0x14271eaf0	table	TeamSelectRequestML_Vtable	confirmed	no	RTTI .?AVTeamSelectRequestML@menu@@ (COL 0x142CCED38, type descriptor 0x14362D460); slot 36 = TeamSelectRequestML_Update
+0x14130530b	site	ML_DayDriver@TrackerComponentsStepCall	probable	no	the only call of MLDay_TrackerComponentsStep 0x140F67E10 (straight-line, before Event19 0x141305448 and the day advance; skipped while +0x1795D25 is set) (decompile with addresses, session 130)

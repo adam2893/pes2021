@@ -406,8 +406,12 @@ struct World {
   // EditData +0x178946C, the season's first day (Competition_MLSetup_BuildRankings). Read by the scout day (no scout search on that
   // day). Its writer at a season switch is unread: the loaded value is kept (residual, b3 notes "CallerB wiring").
   uint32_t season_start = kDateInvalid;
-  // EditData +0x1674D94: FUN_140F1B8A0 sets it to today + 1 when the scout list (+0xA68) is not empty. Saved with World::scout.
-  uint32_t scout_list_date = kDateInvalid;
+  // EditData +0x1674D94, the user wake date (MLOwner block +0x1674D90 + 4; session 130, probable). Read by Calendar_TransferWindowStatus
+  // (events 2 / 9, game kind 9: only when the queried date is today; status 2 iff equal). Writers: UserClubTracker_SweepWakeDate
+  // (sweep_wake_date, ML_DayDriver), ScoutComponent_StampListDate (tomorrow, scout_day), ScoutComponent_Step's no-result branch (tomorrow)
+  // and UserPlayerAgent_SetTargetWake (0x140FA80B0), reached only from the menu::TeamSelectRequest / TeamSelectRequestML dialogs, a user
+  // command the port has no producer for. Saved with the career (save v11 slot, formerly scout_list_date).
+  uint32_t user_wake_date = kDateInvalid;
   // A7 stage 1: the user club's contract station and negotiation tracker (ml/user_tracker.h). Empty until a producer fills it; hashed
   // only when non-empty (world_state.h), saved always.
   UserDeals deals;
@@ -845,7 +849,8 @@ void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, Da
 // FUN_14150D990's event loop in game kind 9 (EditData +0x17B5788 >= 0): the status (0, 1, 2) the calendar events of
 // w.events[day] give on `date`; the first event giving 2 ends the loop. `stored` is EditData +0x1789474. The user's
 // national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Events whose rule needs
-// state the World does not hold (0x28, 0x36, 0x37; 2 and 9 off the stored date) add to `issues` and give nothing.
+// state the World does not hold (0x28, 0x36, 0x37) add to `issues` and give nothing. Events 2 and 9 read the user wake
+// date (World::user_wake_date) when `date` is today (w.date).
 // Then the August-start flag turns 2 into 1. Without the match part (FUN_14151CC70: a user-club match today gives 2).
 int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bool august_start,
                      std::vector<std::string>* issues = nullptr);

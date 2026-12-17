@@ -219,7 +219,7 @@ template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.calendar, w.own_fake_slots,
          w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.squad_meter, w.reg_teams,
          w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
-         w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.scout_list_date, w.deals, w.renewal_gate_word, w.renewal_gate_byte, w.renewal_setting, w.player_events, w.agents.deal_queue);
+         w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.user_wake_date, w.deals, w.renewal_gate_word, w.renewal_gate_byte, w.renewal_setting, w.player_events, w.agents.deal_queue);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.layers, w.agents.layers_built, w.agents.index);
 }
 template <class A> void f(A& a, WorldSave& s) {

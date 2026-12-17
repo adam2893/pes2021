@@ -400,7 +400,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     w.renewal_gate_byte = e[0x181ED29];
   }
   w.season_start = u32(e, 0x178946C);
-  w.scout_list_date = u32(e, 0x1674D94);
+  w.user_wake_date = u32(e, 0x1674D94);
   w.club_job = u32(e, 0x1798AB0);
   {
     const uint32_t a = u32(e, 0x17B5784), b = u32(e, 0x17B5788);  // manager record +0x2B0, +0x2B4

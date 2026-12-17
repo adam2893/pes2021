@@ -8,7 +8,8 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
 
 - **M, done:** IA2 deadline failures: cause = the missing August-start flag clear (ML_DayDriver 0x1413067E6); merged 7767c0d (FINDINGS "session 129").
 - **M, open (A7 closure):** user agent inbox close of other-buyer negotiations (0x140F3F6E0 / 0x140F3FBB0): read in session 129 (`private-reference/t7/inbox/notes.md`); the routing (is the user agent a component of the shared sale object?) decides its scope; capture row 27 in the runtime register; nothing ported.
-- **M, open:** user wake date EditData +0x1674D94: all four writers before any reader (user decision 2026-12-15); capture row 26.
+- **M, on branch (session 130, awaiting approval):** user wake date EditData +0x1674D94: all four writers read (sweep and scout no-result write ported; the fourth is the TeamSelectRequest menu command, no producer); the reader consults it only for today (branch `wake-date`; gates SAME except the idle / fresh LOG losing the old issue lines). Capture row 26 would confirm it.
+- **M, open (session 130):** UserClubTracker_AcceptRenewals 0x140F04540 placement: the game runs it in ML_DayDriver's MLDay_TrackerComponentsStep after the wake-date sweep, skipped while the August-start flag is set; the port runs it after the tracker daily step (ML_DayStep_Outer). Order and gate differ on event-5 / 8 days.
 - **M, gated, on branch:** slot lookup consolidation (`slot-consolidate` cd0064c: one `slot_round_contract`, last round, kind 4 = any); merge after its gates.
 - **O, open (recorded, not routed; session 127):** no from-scratch rebuild procedure for the PS4 reference databases (excluded from backup as regenerable; `private-reference/enrichment/curated/` holds a TSV dump of the hand-curated tables). Do not route tasks to the enrichment session without the user's direct request.
 
@@ -92,9 +93,8 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
   in commands 2 / 3 (the port has no producer); command 2 needs known tracker entries for the fee cap (dump-loaded Worlds: Unsupported);
   the three older `slot_team_contract` copies (identity round, user_answer.cpp / player_event_pick.cpp) are not replaced by
   `slot_round_contract` yet (their call offsets unread). +0x1674D94: writers located by displacement / immediate scans (helpers receiving
-  the block pointer not followed); 0x140FA80B0's caller and payload unread; not ported (2026-12-15: approved to implement on a branch once all writers are established; promotion needs approval). The port's
-  window-status issue "event 9 ... needs +0x1674D94" is over-cautious for dates other than today (x336 re-offer Unsupported in IA2 mixed);
-  correcting it changes the idle LOG. Competing negotiations: the user agent's inbox semantics unread, no port. The +0x1674D94 /
+  the block pointer not followed); session 130: all writers read and ported on branch `wake-date` (the menu writer 0x140FA80B0 has no
+  producer); the over-cautious "event 9 ... needs +0x1674D94" issue is removed there (idle / fresh LOG change only). Competing negotiations: the user agent's inbox semantics unread, no port. The +0x1674D94 /
   deadline cause of the IA2 "no status-2 day within 366 days" failures is open (likely no next-season user fixture with the August-start
   flag; unconfirmed).
 - **Session 128 limits.** PostDeal_B scope: static, probable (no capture); where the game closes competing negotiations for a player who
@@ -227,6 +227,8 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 - Current save version: v29 (session 124; v28 and older refused). Version history: FINDINGS and git.
 - Session 128: EditData +0x1674D94 (user wake date) is held only through its scout writer as `World::scout_list_date` (save v11); its
   other writers are not ported (section 3), so the saved value is incomplete for the window-status reader (not used by the port).
+  Session 130 (branch `wake-date`): renamed `World::user_wake_date`, same slot; the sweep and the scout no-result write keep it; the
+  menu writer (TeamSelectRequest dialogs) is not produced by the port.
 - Host save format `src/game/ml/world_save.{h,cpp}`: `save_career` (persistent state, fresh-process values for generators, latch,
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).

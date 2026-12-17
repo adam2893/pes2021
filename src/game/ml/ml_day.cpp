@@ -1,6 +1,7 @@
 #include "ml/ml_day.h"
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
+#include "scout/day_calendar.h"
 #include "ml/messages.h"
 #include "ml/user_dev_pass.h"
 #include "ml/user_answer.h"
@@ -347,10 +348,11 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
       case 0x15: if (!may_june_of_odd) status = 1; break;  // with no national-team job
       case 0x31: status = 2; break;                         // +0x1789480 == 0 and no national-team job
       case 2: case 9:
-        // +0x1789480 is 0 in every dump; today equal to +0x1789474 gives 2 (the +0x1674D94 test also needs today on that date)
+        // Kind 9 (session 130): status 1; with +0x1789480 == 0 (every dump) the queried date equal to today gives 2 iff it is the user wake
+        // date (+0x1674D94), another date nothing more (the +0x1789480 > 0 branches are not taken); then the date equal to +0x1789474 gives 2.
         status = 1;
+        if (date == w.date && date == w.user_wake_date) status = 2;
         if (date == stored) status = 2;
-        else issue("window status: event " + std::to_string(ev) + " on a day other than +0x1789474 needs +0x1674D94 (not read)");
         break;
       case 0xE: case 0xF: case 0x10: case 0x11: case 0x13: case 0x1F: case 0x29: case 0x2A: case 0x2B: case 0x2C: case 0x2D: case 0x2E:
       case 0x32: case 0x33: case 0x34: case 0x35: case 0x38: case 0x39: case 0x3A:
@@ -970,6 +972,16 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // user's match, ids 2, 6, 15..34), then ML_DayDriver's Event19 and EvaluateFlagged with today's date (probes 43 and 74: the day step
   // activates before the user's match, the results follow it the same date). shortcut: their order against ML_Finance_DailyUpdate
   // inside ML_DayDriver is not read; they share no input but the records (the owner reward reads states on event 0x20 days).
+  // ML_DayDriver, before its day advance and Event19 (0x14130530B, straight-line code): MLDay_TrackerComponentsStep's
+  // UserClubTracker_SweepWakeDate, skipped while the August-start flag (+0x1795D25, read at the driver's start) is set. MLStepContext_Flag4,
+  // which also gates it, is taken as clear, as for the step's other gated parts. The sweep reads only the tracker lists, the deal queue
+  // and player clubs / loan bits, which nothing between here and the advance changes.
+  if (!w.august_start) {
+    std::vector<std::string> cal_issues;
+    const pes::scout::DayCalendar cal(w, false, cal_issues);
+    sweep_wake_date(w, cal, &R.unsupported);
+    for (std::string& s : cal_issues) R.unsupported.push_back("wake date: " + s);
+  }
   if (opt.objective_cycle) {
     const ObjectiveMatch block_today = objective_match_today(w);
     objectives_match_tasks(w, t, block_today, R.objectives);

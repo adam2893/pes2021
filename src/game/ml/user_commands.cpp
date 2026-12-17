@@ -469,4 +469,49 @@ void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport
   if (issues) for (auto& s : local) if (std::find(issues->begin(), issues->end(), s) == issues->end()) issues->push_back(s);
 }
 
+
+bool player_not_loan_bound(const World& w, uint32_t player) {
+  const Team* ut = w.user_team();
+  if (player >= w.players.size()) return false;
+  if (!ut || w.players[player].team0 != ut->handle) return !on_loan(w.players[player]);
+  const ContractStation& s = w.deals.station;
+  for (const std::vector<uint16_t>& deal : w.deals.queued) {
+    const bool has_player = std::any_of(deal.begin(), deal.end(), [&](uint16_t id) {
+      const Contract* c = find_contract(s, id);
+      return c && contract_player(*c) == player;
+    });
+    if (!has_player) continue;
+    for (uint16_t id : deal)
+      if (const Contract* c = find_contract(s, id); c && c->kind != kContractPlayer) return is_invalid_date(c->loan_date);  // vtable +0x50 != 0
+    return true;
+  }
+  return false;
+}
+
+void sweep_wake_date(World& w, const scout::DayCalendar& cal, std::vector<std::string>* issues) {
+  const uint32_t today = w.date;
+  if (!cal.window_open(today)) return;
+  uint32_t v = date_from_day_number(day_number(today) + 365);
+  const ContractStation& s = w.deals.station;
+  for (size_t list = 0; list < w.deals.lists.size(); ++list) {
+    const uint8_t kind = list == 1 ? 2 : 1;
+    for (const TrackerSlot& slot : w.deals.lists[list])
+      for (const Negotiation& n : slot.negotiations) {
+        if (n.rounds.empty()) continue;  // 0x140ADF6F0's empty round: kind 0
+        const Round& r = n.rounds.back();
+        const Contract* c = find_contract(s, r.contract);
+        if (c && c->status == 4) continue;
+        if (list == 2) {
+          if (!c) {
+            if (issues) issues->push_back("wake date: a list-2 round whose contract is gone (sub_140EE9050 on SquadRef_Invalid not read); round not taken");
+            continue;
+          }
+          if (player_not_loan_bound(w, contract_player(*c))) continue;
+        }
+        if (r.kind == kind && date_before(today, r.date_b) && date_before(r.date_b, v)) v = r.date_b;
+      }
+  }
+  w.user_wake_date = v;
+}
+
 }  // namespace pes::ml

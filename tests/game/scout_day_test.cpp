@@ -88,7 +88,7 @@ int main() {
         const ml::WorldSave back = ml::load_world(kind == 1 ? ml::save_career(w) : ml::save_session(w, rng, nullptr));
         const auto& a = *w.scout;
         bool same = back.world.scout.has_value() && back.world.contract_gate == w.contract_gate &&
-                    back.world.season_start == w.season_start && back.world.scout_list_date == w.scout_list_date;
+                    back.world.season_start == w.season_start && back.world.user_wake_date == w.user_wake_date;
         if (same) {
           const auto& b = *back.world.scout;
           std::vector<uint8_t> x(3 * 0x1E4), y(3 * 0x1E4);

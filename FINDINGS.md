@@ -7751,3 +7751,42 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
   read the identity (first) round; all callers now use `slot_round_contract` (0x140EE3CE0: last round, live contract, kind or any).
   **probable** (static). No audited outcome changed (IA2 mixed byte-identical). Cross-platform coverage: Windows assembly only (argument
   registers at the call sites; no PS4 pair needed for an offset question).
+
+### Session 130 (2026-12-17): the user wake date EditData +0x1674D94, all writers and the reader (Tracks B, C; branch `wake-date`)
+- **Reader (Calendar_TransferWindowStatus 0x14150D990, events 2 / 9, kind 9; decompile):** status 1; with +0x1789480 == 0 the queried
+  date equal to *today* gives 2 iff it equals +0x1674D94; any other date gives nothing more (the +0x1789480 == 1 / > 1 branches only);
+  then the date equal to +0x1789474 gives 2. Kind 10: 2 iff the date equals +0x1674D94. The port's "event 2 / 9 on a day other than
+  +0x1789474 needs +0x1674D94" issue (688 / 700 idle, 872 fresh lines) was an over-restriction: those queries are never today.
+  **probable.**
+- **Writer 1, UserClubTracker_SweepWakeDate 0x140F05840 (read in full, decompile + stack offsets):** window open today: v = today + 365
+  days; lists 0..2, every slot and negotiation, the last round (Negotiation_LastRound 0x140ADF6F0: {handle, kind +8, +0xC, +0x10}): a
+  live contract at status 4 is skipped; list 2 skips players for which **Player_NotLoanBound 0x140EE9050** (player, 0) is true; a round of
+  kind (list 1 ? 2 : 1) dated (+0x10) after today and before v gives v. A round whose contract is gone is still tested (lists 0 / 1).
+  Called only from MLDay_TrackerComponentsStep 0x140F67E10, which ML_DayDriver calls once (0x14130530B), straight-line before Event19 and
+  the day advance, skipped while the August-start flag +0x1795D25 (read at the driver's start) is set. **probable.**
+- **Player_NotLoanBound (argument 0):** not of the user club -> true unless on loan (+0x14A bit 0); a user-club player -> the first
+  TransferManager deal holding him (TransferManager_FindDealOfPlayer 0x140F16C50 with ContractHandles_FindPlayer 0x140F114A0), none ->
+  false; the deal's first live non-PlayerContract decides (no loan date -> true, loan -> false), none -> true. **probable.**
+- **Writer 2, UserPlayerAgent_SetTargetWake 0x140FA80B0** (UserPlayerAgentComponent vtable slot 18): posts 0x10C001A, sets the field to
+  the payload date when it is invalid or not after today. Only caller UserAgent_SetTargetClub 0x140F400C0 (payload =
+  UserPlayerAgent_TargetDeadline 0x140FA76C0: {team, min(today + 3, next contract window end)}), whose only callers are
+  TeamSelectRequest_Update 0x140C9A5E0 and TeamSelectRequestML_Update 0x140C9ABC0 (vtables 0x14271E618 / 0x14271EAF0, RTTI
+  menu::TeamSelectRequest / TeamSelectRequestML; dialog result 1). A menu command: no simulation producer. **probable** (static).
+- **Writers 3 / 4:** ScoutComponent_StampListDate (tomorrow; already ported); ScoutComponent_Step's no-result branch: Date_AddDays
+  (0x140B00150, month table Date_MonthLength 0x140B00730) today + 1, plus a manager message (type 0xB, not ported). Never reached in the
+  s129 gate, idle or fresh logs.
+- **Port (branch `wake-date`, 1dce4ee + records):** `World::user_wake_date` (the old `scout_list_date`, same save slot, v29 unchanged);
+  `sweep_wake_date` and `player_not_loan_bound` (ml/user_commands) at the ML_DayDriver position; the scout no-result write; the reader
+  consults the field only for today. The menu writer is documented as an unsupported user command. `wake_date_test` pins the reading.
+- **Verification:** gates s130wk / s130wkoff (1dce4ee, unchanged worktree) vs c27f / c27foff: METRICS, LOG, STATE, STEPS, IDLE METRICS,
+  IDLE STATE SAME; IDLE LOG differs only by the removed issue lines (688 / 700); ctest 152 / 152, 0 skipped; INPUTS UNCHANGED. Fresh
+  s130wkfc vs fc1c: METRICS, STATE, STEPS, RESUME SAME, LOG -872 issue lines. Positive path (temporary trace, not committed): fresh
+  career 496 sweeps, all "nothing due" (today + 365); IA2 mixed 5 seasons 496 sweeps, 316 with a due round 1-18 days ahead, 200 reader
+  hits (today == wake date, event 9). IA2 mixed STATE (PES_AUDIT_STATE, master gate125 build vs branch): only the scout component (it
+  holds the field) and `all` differ, at 21 checkpoints; duty, messages and every other component SAME; metrics byte-identical in default
+  and PES_IA2_RETRY=1 mode (exit 0, no violations). The reader's status-2 hits change nothing downstream in these runs.
+- **Obligation found:** UserClubTracker_AcceptRenewals 0x140F04540 runs in the game inside MLDay_TrackerComponentsStep (after the sweep,
+  August-flag gated); the port runs it after the tracker daily step (ML_DayStep_Outer). Recorded in docs/s1b-obligations.md B.
+- **Cross-platform coverage:** ps4ref `win` for 0x140F05840, 0x140FA80B0, 0x140EE9050 and 0x14150D990: no pairs; `search 0x10C001A`
+  finds one PS4 function, sub_12269B0, a ComAgentComponent HandleMessage vslot candidate (a receiver of the message, not the writer).
+  Windows-only reading: the questions were call order and field offsets, settled by Windows assembly.

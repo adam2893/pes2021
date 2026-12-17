@@ -34,5 +34,7 @@
 2026-12-15	s129sloff	gate	cd0064c	C27FOFF	151	0	0	SAME	SAME	n/a	unchanged	n/a	slot lookup consolidation, scouting off
 2026-12-15	s129pm2	post-merge	ebf26cb	C27F	151	0	0	SAME	SAME	n/a	unchanged	n/a	merge of slot-consolidate; fresh s129pm2fc vs fc1c SAME
 2026-12-15	s129pm2off	post-merge	ebf26cb	C27FOFF	151	0	0	SAME	SAME	n/a	unchanged	n/a	merge of slot-consolidate, scouting off
-2026-12-15	s130wk	gate	1dce4ee	C27F	152	0	0	SAME	SAME	n/a	unchanged	n/a	wake-date branch; idle LOG differs only by the removed 'needs +0x1674D94' lines (688 / 700); fresh s130wkfc vs fc1c METRICS/STATE/STEPS/RESUME SAME, LOG -872 same lines
-2026-12-15	s130wkoff	gate	1dce4ee	C27FOFF	152	0	0	SAME	SAME	n/a	unchanged	n/a	wake-date branch; idle LOG differs only by the removed 'needs +0x1674D94' lines (688 / 700); fresh s130wkfc vs fc1c METRICS/STATE/STEPS/RESUME SAME, LOG -872 same lines
+2026-12-15	s130wk	gate	1dce4ee	C27F	152	0	0	SAME	SAME	n/a	unchanged	n/a	wake-date branch; idle LOG differs only by the removed obsolete wake-date warning lines (688 / 700); fresh s130wkfc vs fc1c METRICS/STATE/STEPS/RESUME SAME, LOG -872 same lines
+2026-12-15	s130wkoff	gate	1dce4ee	C27FOFF	152	0	0	SAME	SAME	n/a	unchanged	n/a	wake-date branch; idle LOG differs only by the removed obsolete wake-date warning lines (688 / 700); fresh s130wkfc vs fc1c METRICS/STATE/STEPS/RESUME SAME, LOG -872 same lines
+2026-12-17	s130pm	post-merge	8082cb8	C27F	152	0	0	SAME	SAME	n/a	unchanged	n/a	merge of wake-date; idle LOG differs only by the approved removed diagnostic lines; recorded as c27g / c27goff; fresh s130pmfc vs fc1c -872 same lines, recorded as fc1d
+2026-12-17	s130pmoff	post-merge	8082cb8	C27FOFF	152	0	0	SAME	SAME	n/a	unchanged	n/a	merge of wake-date; idle LOG differs only by the approved removed diagnostic lines; recorded as c27g / c27goff; fresh s130pmfc vs fc1c -872 same lines, recorded as fc1d

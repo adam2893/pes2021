@@ -7790,3 +7790,8 @@ Nothing runtime-observed. Notes `private-reference/t7/i3b/notes.md`; seeds `db/s
 - **Cross-platform coverage:** ps4ref `win` for 0x140F05840, 0x140FA80B0, 0x140EE9050 and 0x14150D990: no pairs; `search 0x10C001A`
   finds one PS4 function, sub_12269B0, a ComAgentComponent HandleMessage vslot candidate (a receiver of the message, not the writer).
   Windows-only reading: the questions were call order and field offsets, settled by Windows assembly.
+- **Integration (2026-12-17, user approval):** merged as 8082cb8. Post-merge s130pm / s130pmoff (gate125 detached at 8082cb8) vs c27f /
+  c27foff and fresh s130pmfc vs fc1c: every comparison SAME except the idle LOG (exactly 688 / 700 removed lines of the obsolete
+  diagnostic) and the fresh LOG and its resume leg (872 each); ctest 152 / 152, 0 skipped; INPUTS UNCHANGED. Recorded as references
+  c27g / c27goff / fc1d (c27f / c27foff / fc1c kept; `private-reference/remediation/REFERENCE_PROVENANCE.md`). Classification unchanged:
+  statically corroborated, not game-verified (runtime row 26; MLStepContext_Flag4 unread; the TeamSelectRequest writer unsupported).

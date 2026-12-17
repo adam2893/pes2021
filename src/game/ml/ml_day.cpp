@@ -346,14 +346,22 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
       case 0x19: if (!august_start || year != 2020) status = 2; break;
       case 0x1B: if (year != 2020 || month != 1) status = 2; break;
       case 0x15: if (!may_june_of_odd) status = 1; break;  // with no national-team job
-      case 0x31: status = 2; break;                         // +0x1789480 == 0 and no national-team job
-      case 2: case 9:
-        // Kind 9 (session 130): status 1; with +0x1789480 == 0 (every dump) the queried date equal to today gives 2 iff it is the user wake
-        // date (+0x1674D94), another date nothing more (the +0x1789480 > 0 branches are not taken); then the date equal to +0x1789474 gives 2.
+      case 0x31: if (w.transfer_stops == 0) status = 2; break;  // +0x1789480 == 0 and no national-team job
+      case 2: case 9: {
+        // Kind 9 (sessions 130, 131): status 1. With +0x1789480 (World::transfer_stops) == 0 and the queried date today: 2 iff it is the
+        // user wake date (+0x1674D94). Otherwise 2 when the setting is 1 (every day), or non-zero and the days from +0x1789474 (`stored`)
+        // to the date (counted only when the date is after it) reach it. Then the date equal to +0x1789474 gives 2.
         status = 1;
-        if (date == w.date && date == w.user_wake_date) status = 2;
+        const uint32_t stops = w.transfer_stops;
+        if (date == w.date && stops == 0) {
+          if (date == w.user_wake_date) status = 2;
+        } else {
+          const int days = date_before(stored, date) ? days_between(date, stored) : 0;
+          if (stops == 1 || (stops != 0 && uint32_t(days) >= stops)) status = 2;
+        }
         if (date == stored) status = 2;
         break;
+      }
       case 0xE: case 0xF: case 0x10: case 0x11: case 0x13: case 0x1F: case 0x29: case 0x2A: case 0x2B: case 0x2C: case 0x2D: case 0x2E:
       case 0x32: case 0x33: case 0x34: case 0x35: case 0x38: case 0x39: case 0x3A:
         status = 1;

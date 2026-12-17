@@ -93,7 +93,7 @@ struct AgentDayReport {
 // first on those days are the caller's (the season and winter switches). The World is dated `date` while the agents run.
 AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date);
 
-// FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x1789480 = 0, +0x17B5788 = 0): today's calendar events
+// FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x17B5788 = 0; +0x1789480 is World::transfer_stops): today's calendar events
 // in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set. Cases that need an unread
 // function add an issue and give 0.
 int creation_window_status(const ml::World& w, std::vector<std::string>* issues);

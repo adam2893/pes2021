@@ -97,6 +97,9 @@ struct CareerSettings {
   int transfer_frequency = 2;
   int negotiation = 2;
   bool first_window = true;
+  // "Stops during transfer window" (dword +0x1789480, World::transfer_stops): menu choices 0, 31 (Never), 1 (Every day), 5 (Every 5
+  // days); the reset's 0 is the default. Another value is refused (a constructor issue).
+  uint32_t stops = 0;
 };
 
 // club: Team.bin id of the user club. seed: the clock seed word the generator starts from at MLSetup_Run (ml::creation_generator; the

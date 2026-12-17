@@ -37,7 +37,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11032, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11040, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -185,6 +185,8 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(int64_t(W.day_matches.size())); for (const auto& d : W.day_matches) w.vec_i(d);
   }
   { Writer& w = comp("duty"); w.i(W.duty_from); w.i(W.august_start); }  // EditData +0x1789474, +0x1795D25
+  // settings audit S131-2: EditData +0x1789480 (World::transfer_stops), present only when non-zero so default runs keep their hashes
+  if (W.transfer_stops != 0) { Writer& w = comp("settings_stops"); w.i(W.transfer_stops); }
   // World::season_month (EditData +0x1789470) and manager_club: setup constants, not in the state baseline
   {
     Writer& w = comp("misc");

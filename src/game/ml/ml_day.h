@@ -421,6 +421,11 @@ struct World {
   uint32_t renewal_gate_word = 0;
   uint8_t renewal_gate_byte = 0;
   uint8_t renewal_setting = 0;
+  // EditData dword +0x1789480, ML General Settings "Stops during transfer window" (settings audit, session 131): 0 "Only when there is
+  // progress" (the reset's default, every dump), 31 "Never", 1 "Every day", 5 "Every 5 days" (the menu values; the readers are generic in the value). Read by
+  // Calendar_TransferWindowStatus (events 2 / 9 / 0x31, ml::event_day_status) and UserOffer_RoundDeadline. Saved (v30); hashed as
+  // `settings_stops` only when non-zero.
+  uint32_t transfer_stops = 0;
   // The mode object's pending-event vector (MLMode_PendingEvents_*, FINDINGS 2026-11-12): the state MlOptions::player_event_step rolls on.
   // Not in EditData (a dump loads it empty); saved (v24); hashed as `player_events` only when non-empty.
   PlayerEventState player_events;

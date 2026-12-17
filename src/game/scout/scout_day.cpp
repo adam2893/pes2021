@@ -29,6 +29,10 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
     return rep;
   }
   if (!*open) return rep;
+  // ScoutComponent_CallerA (0x140F1DB90) runs ScoutComponent_Step on event-0x31 days at least 300 days after the season's first day only
+  // when +0x1789480 is 31 ("Never"); CallerA is not ported (settings audit S131-2 residual).
+  if (w.transfer_stops == 31)
+    rep.issues.push_back("scout day: stops setting 31 (Never): ScoutComponent_CallerA's event-0x31 step is not ported");
   rep.gated = true;
   ScoutBlock& b = *w.scout;
   if (stop_status_2)

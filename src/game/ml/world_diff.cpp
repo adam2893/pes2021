@@ -306,6 +306,7 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   b.cmp("settings.transfer_frequency", "world", int(ref.agents.difficulty), int(got.agents.difficulty));
   b.cmp("settings.negotiation", "world", int(ref.renewal_setting), int(got.renewal_setting));
   b.cmp("settings.first_window", "world", ref.contract_gate, got.contract_gate);
+  b.cmp("settings.stops", "world", ref.transfer_stops, got.transfer_stops);
 
   // Finance.
   const auto& fa = ref.finance;

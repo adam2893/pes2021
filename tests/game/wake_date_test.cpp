@@ -144,6 +144,31 @@ int main() {
     CHECK(event_day_status(w, w.day, today, kDateInvalid, true, &issues) == 1);          // August-start flag: 2 -> 1
     CHECK(issues.empty());
   }
+  {  // settings audit S131-2: "Stops during transfer window" (+0x1789480) in events 2 / 9 and 0x31 (today 20 July 2023)
+    World w = make_world(today);
+    const uint32_t d22 = make_date(2023, 7, 22), d25 = make_date(2023, 7, 25), d17 = make_date(2023, 7, 17), a16 = make_date(2023, 8, 16);
+    for (uint32_t d : {today, d22, d25, a16}) calendar_add(w, 9, d);
+    calendar_add(w, 0x31, d17);
+    std::vector<std::string> issues;
+    w.user_wake_date = kDateInvalid;
+    auto st = [&](uint32_t d, uint32_t stored) { return event_day_status(w, day_of_year(d), d, stored, false, &issues); };
+    const uint32_t s = make_date(2023, 7, 16);  // +0x1789474: the last stop
+    CHECK(st(today, s) == 1 && st(d22, s) == 1);  // 0: only the wake date (today) and the stored date stop
+    w.transfer_stops = 1;
+    CHECK(st(today, s) == 2 && st(d22, s) == 2 && st(d22, kDateInvalid) == 2);  // every day
+    w.transfer_stops = 5;
+    CHECK(st(today, s) == 1 && st(make_date(2023, 7, 20), make_date(2023, 7, 15)) == 2);  // 4 days < 5; 5 days
+    CHECK(st(d22, s) == 2 && st(d25, d22) == 1 && st(d22, kDateInvalid) == 1);  // 6 days; 3 days; no stored date: 0 days
+    CHECK(st(d22, d25) == 1);  // the stored date after the date: not counted
+    w.transfer_stops = 31;  // "Never": still a stop 31 days after the last one
+    CHECK(st(a16, s) == 2 && st(d25, s) == 1);
+    w.user_wake_date = today;  // the wake date counts only with the setting 0
+    CHECK(st(today, s) == 1);
+    CHECK(event_day_status(w, day_of_year(d17), d17, kDateInvalid, false, &issues) == 0);  // 0x31: only with the setting 0
+    w.transfer_stops = 0;
+    CHECK(st(today, s) == 2 && event_day_status(w, day_of_year(d17), d17, kDateInvalid, false, &issues) == 2);
+    CHECK(issues.empty());
+  }
   if (fails) { std::printf("wake_date: %d failures\n", fails); return 1; }
   std::printf("wake_date: ok\n");
   return 0;

@@ -7,6 +7,7 @@
 //   V3 end dates [game]: p302 2028-08-31, p14051 2024-08-31 (probe 51), p296 2025-08-31 (probe 97; same anchor in the probe 95 dump).
 //   V4 run_day wiring: one day step from the probe 95 dump with MlOptions::user_renewals makes the same four requests.
 // The scores are printed (FINDINGS).
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -18,6 +19,7 @@
 #include "ml/user_renewal.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
+#include "scout/club_plan.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -64,6 +66,15 @@ int main() {
               w95.renewal_gate_word, w95.renewal_gate_byte, w95.renewal_setting, w51.user_team()->roster.size(), w51.renewal_gate_word,
               w51.renewal_gate_byte, w51.renewal_setting);
   CHECK(w95.renewal_gate_word == 0 && w95.renewal_gate_byte == 0 && w95.renewal_setting == 2);
+  {  // settings audit: every negotiation level reaches the renewal score (UserClub_RenewalScore 0x140F7F230: imul -0x14 by the byte)
+    World s = w95;
+    const Team& u = *s.user_team();
+    const auto plan = pes::scout::build_club_plan(s, t, size_t(&u - s.teams.data()));
+    const uint32_t p = u.roster.front();
+    std::array<int, 5> sc{};
+    for (uint8_t v = 0; v < 5; ++v) { s.renewal_setting = v; sc[v] = renewal_score(s, t, plan, p, u); }
+    for (int v = 1; v < 5; ++v) CHECK(sc[size_t(v - 1)] - sc[size_t(v)] == 20);
+  }
 
   // V1. The creator's draws.
   const auto creates = states(p95 + "run95.log", "B95_RNG_CREATE"), commits = states(p95 + "run95.log", "B95_RNG_COMMIT");

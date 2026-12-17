@@ -411,7 +411,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.agents.difficulty = uint8_t(settings.transfer_frequency);
   w.renewal_setting = uint8_t(settings.negotiation);
   w.contract_gate = settings.first_window;
-  for (const char* f : {"settings.transfer_frequency", "settings.negotiation", "settings.first_window"}) c.provenance[f] = Source::Derived;
+  if (settings.stops != 0 && settings.stops != 1 && settings.stops != 5 && settings.stops != 31)
+    c.issues.push_back("ML settings: stops during the transfer window " + std::to_string(settings.stops) + " is not a menu value (0, 1, 5, 31)");
+  w.transfer_stops = settings.stops;
+  for (const char* f : {"settings.transfer_frequency", "settings.negotiation", "settings.first_window", "settings.stops"}) c.provenance[f] = Source::Derived;
   if (c.s0) {
     pes::ml::reset_club_finance(w.finance, c.creation_job, w.date);
     for (const char* f : {"finance.loaded", "finance.transfer_snapshot", "finance.headroom", "finance.items", "finance.dest", "finance.expense",

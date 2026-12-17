@@ -284,6 +284,23 @@ int main() {
     const uint32_t closed = at(make_date(2022, 10, 10));
     std::printf("deadline from 10 Oct 2022 (window closed): %04d-%02d-%02d\n", date_year(closed), date_month(closed), date_day(closed));
     CHECK(closed != 0 && !date_before(closed, make_date(2022, 10, 13)));
+    // settings audit S131-2: with the stops setting > 1 an open-window deadline walks on from date + 3 to +0x1789474 + setting days or
+    // the first status-2 day (within 365 steps), then the window-end cap.
+    {
+      World s = x;
+      s.duty_from = make_date(2022, 8, 9);
+      s.transfer_stops = 5;  // walk target 14 August
+      const auto r5 = offer_round_deadline(s, c, make_date(2022, 8, 10), iss);
+      CHECK(r5 && (*r5 == make_date(2022, 8, 13) || *r5 == make_date(2022, 8, 14)));
+      s.duty_from = make_date(2022, 8, 8);  // target 13 August = date + 3: the walk stops at once
+      CHECK(offer_round_deadline(s, c, make_date(2022, 8, 10), iss) == make_date(2022, 8, 13));
+      s.duty_from = make_date(2022, 8, 9);
+      s.transfer_stops = 31;  // target 9 September, after the window end: capped at 31 August unless a status-2 day comes first
+      const auto r31 = offer_round_deadline(s, c, make_date(2022, 8, 10), iss);
+      CHECK(r31 && !date_before(*r31, make_date(2022, 8, 13)) && !date_before(make_date(2022, 8, 31), *r31));
+      s.transfer_stops = 1;  // no walk (the setting must be above 1): + 3 as with 0
+      CHECK(offer_round_deadline(s, c, make_date(2022, 8, 10), iss) == make_date(2022, 8, 13));
+    }
     World e = seeded({});
     e.date = make_date(2022, 8, 31);
     e.day = day_of_year(e.date);

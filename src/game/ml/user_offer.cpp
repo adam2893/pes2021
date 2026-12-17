@@ -131,8 +131,16 @@ std::optional<uint32_t> offer_round_deadline(const World& w, const scout::DayCal
   uint32_t d = add_days(date, 3);
   if (date_before(cal.season_end(date), d)) return d;
   if (cal.window_open(date)) {
-    // shortcut: the walk to EditData +0x1789474 + (+0x1789480) days runs only when +0x1789480 > 1; the World does not hold +0x1789480
-    // (0 in every dump), so it is skipped.
+    // With +0x1789480 (World::transfer_stops) > 1: from date + 3, up to 365 steps of a day until the date reaches +0x1789474 + that
+    // many days (the function's own no-leap month walk; none when +0x1789474 is invalid) or a status-2 day (settings audit S131-2).
+    if (w.transfer_stops > 1) {
+      const std::optional<uint32_t> target =
+          is_invalid_date(w.duty_from) ? std::nullopt : std::optional<uint32_t>(add_days(w.duty_from, int(w.transfer_stops)));
+      for (int i = 0; i < 365; ++i, d = add_days(d, 1)) {
+        if (target && d == *target) break;
+        if (window_status_2(w, d, issues)) break;
+      }
+    }
     const std::optional<uint32_t> end = next_contract_window_end(w, add_days(date, -1));
     if (!end) { issues.push_back("offer round deadline: events 5 and 8 missing (Calendar_NextContractWindowEnd)"); return std::nullopt; }
     if (!date_before(d, *end)) d = *end;  // end before d, or equal

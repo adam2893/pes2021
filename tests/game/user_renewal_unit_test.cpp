@@ -407,7 +407,19 @@ int main() {
     old[8] = uint8_t(kWorldSaveVersion - 1);
     bool refused = false;
     try { load_world(old); } catch (const std::runtime_error&) { refused = true; }
-    CHECK(refused && kWorldSaveVersion == 29);  // v29: the agent's list 4 (A7 I3); v28: the dated calendar; v27: the agent deal queue (A7 I2b); v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
+    // the ML General Settings the simulation reads survive a career save with non-default values (settings audit, session 131)
+    {
+      World z = lifecycle_world();
+      z.transfer_stops = 5; z.agents.difficulty = 4; z.renewal_setting = 0; z.contract_gate = false; z.finance.level = 4;
+      const World lz = load_world(save_career(z)).world;
+      CHECK(lz.transfer_stops == 5 && lz.agents.difficulty == 4 && lz.renewal_setting == 0 && !lz.contract_gate && lz.finance.level == 4);
+      Xorshift128 zr = base;
+      CHECK(world_state::snapshot(lz, zr) == world_state::snapshot(z, zr));
+      World y = z;
+      y.transfer_stops = 31;
+      CHECK(world_state::snapshot(y, zr) != world_state::snapshot(z, zr));  // the setting is in the state hash
+    }
+    CHECK(refused && kWorldSaveVersion == 30);  // v30: World::transfer_stops (settings audit S131-2); v29: the agent's list 4 (A7 I3); v28: the dated calendar; v27: the agent deal queue (A7 I2b); v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
   }
 
   std::printf(fails ? "user_renewal_unit_test: FAILED (%d)\n" : "user_renewal_unit_test: ok\n", fails);

@@ -45,8 +45,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Career settings coverage audit** (guide 18.12), fresh session: storage, default, values, save / load, readers / writers, simulation
-   effect, port status and verification need for every career / ML setting.
+1. **Career settings coverage audit** (guide 18.12; user scope 2026-12-17 in `docs/user-decisions.md`): inventory career / ML /
+   relevant system settings; per setting: storage, default, permitted values, save / load, readers / writers (actual consumers),
+   simulation effect, port status, verification need. Implement missing simulation-relevant settings from executable evidence, bounded
+   to mandatory S1b, each on a gated branch (baseline change -> approval); presentation-only settings recorded for the UI milestone;
+   tests for default and non-default values; PS4 reference where clearer. Regression controls c27g / c27goff / fc1d.
 2. **AcceptRenewals placement, then A7 closure items** (`docs/s1b-obligations.md` B): first UserClubTracker_AcceptRenewals 0x140F04540's position (game: ML_DayDriver after the wake-date sweep, skipped while the August-start flag is set; establish the order with the static reading and probe 51's timing, focused tests, earliest-divergence analysis, gated); then CloseSlot side effects and the "End negotiations" command; the user agent's
    close of other-buyer negotiations (after runtime row 27 settles the routing); I3b (after row 25); response ordering and the two fee
    fields.
@@ -64,6 +67,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **T7 agents** off by default and unpromoted; generator (`MlOptions::player_event_offers`) opt-in.
 - Full list of explicit limits of merged work: `docs/s1b-obligations.md` C.
 
+- **Unraid down (2026-12-17):** VM and the Hindsight server unreachable (HTTP 523). Hindsight refresh for session 130 pending: run the
+  section "Handoff completeness" item 4 command once the server is back (no polling). The repo stays authoritative.
+
 ## 4. Outstanding user decisions
 
 - None pending.
@@ -79,6 +85,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 130 end (2026-12-17): integration accepted; wake date closed subject to game verification (row 26); settings audit scope
+  recorded; Hindsight outage must not block work.
 - Session 130 (2026-12-17): `wake-date` merged; references c27g / c27goff / fc1d for the removed diagnostic lines only; order after
   integration: settings audit, renewal order and A7 closure, T7, runtime queue (VM), final S1b acceptance audit.
 - Session 129 (2026-12-15): `ia2-deadline` merged and fresh references fc1c recorded (approved); handoff consolidation (this file)

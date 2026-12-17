@@ -119,8 +119,25 @@ int main() {
     CHECK(next_contract_window_end(v, make_date(2023, 1, 31)) == make_date(2023, 8, 31));  // guess: strictly after
     CHECK(next_contract_window_end(v, make_date(2023, 2, 1)) == make_date(2023, 8, 31));
     CHECK(next_contract_window_end(v, make_date(2023, 9, 1)) == make_date(2024, 1, 31));
+    // ComAgent_DailyWorkGate's first-window branch (settings audit S131-1): Enabled always open; Disabled open only after the window
+    // end following the season's first day (invalid: today), closed on the end date itself.
+    World g = make_world(1);
+    g.season_start = make_date(2022, 7, 1);
+    g.date = make_date(2022, 7, 15);
+    CHECK(first_window_open(g, make_date(2022, 7, 15)) == true);
+    g.contract_gate = false;
+    CHECK(first_window_open(g, make_date(2022, 7, 15)) == false);
+    CHECK(first_window_open(g, make_date(2022, 8, 31)) == false);
+    CHECK(first_window_open(g, make_date(2022, 9, 1)) == true);
+    CHECK(first_window_open(g, make_date(2023, 1, 10)) == true);
+    g.season_start = kDateInvalid;
+    g.date = make_date(2023, 1, 5);  // today: the next end is 31 January
+    CHECK(first_window_open(g, make_date(2023, 1, 31)) == false && first_window_open(g, make_date(2023, 2, 1)) == true);
     calendar_remove_type(v, 8);
     CHECK(!next_contract_window_end(v, make_date(2023, 1, 1)));
+    calendar_remove_type(g, 5);
+    calendar_remove_type(g, 8);
+    CHECK(!first_window_open(g, make_date(2023, 2, 1)));
   }
 
   // U3. Candidate window (a small squad opens every request: no score).
@@ -390,7 +407,19 @@ int main() {
     old[8] = uint8_t(kWorldSaveVersion - 1);
     bool refused = false;
     try { load_world(old); } catch (const std::runtime_error&) { refused = true; }
-    CHECK(refused && kWorldSaveVersion == 29);  // v29: the agent's list 4 (A7 I3); v28: the dated calendar; v27: the agent deal queue (A7 I2b); v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
+    // the ML General Settings the simulation reads survive a career save with non-default values (settings audit, session 131)
+    {
+      World z = lifecycle_world();
+      z.transfer_stops = 5; z.agents.difficulty = 4; z.renewal_setting = 0; z.contract_gate = false; z.finance.level = 4;
+      const World lz = load_world(save_career(z)).world;
+      CHECK(lz.transfer_stops == 5 && lz.agents.difficulty == 4 && lz.renewal_setting == 0 && !lz.contract_gate && lz.finance.level == 4);
+      Xorshift128 zr = base;
+      CHECK(world_state::snapshot(lz, zr) == world_state::snapshot(z, zr));
+      World y = z;
+      y.transfer_stops = 31;
+      CHECK(world_state::snapshot(y, zr) != world_state::snapshot(z, zr));  // the setting is in the state hash
+    }
+    CHECK(refused && kWorldSaveVersion == 30);  // v30: World::transfer_stops (settings audit S131-2); v29: the agent's list 4 (A7 I3); v28: the dated calendar; v27: the agent deal queue (A7 I2b); v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
   }
 
   std::printf(fails ? "user_renewal_unit_test: FAILED (%d)\n" : "user_renewal_unit_test: ok\n", fails);

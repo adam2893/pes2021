@@ -198,6 +198,23 @@ int main() {
       const uint32_t p = uint32_t(pc->subject);
       const auto base = player_accept_base(ctx, p, pc->buyer);
       const int bv = base ? *base : 0;
+      {  // settings audit: every negotiation level reaches ComAgent_ClubBaseBySetting (70 / 60 / 50 / 40 / 30) in both bases
+        const uint8_t keep = w.renewal_setting;
+        std::optional<int> prev_c, prev_p;
+        for (uint8_t s = 0; s < 5; ++s) {
+          w.renewal_setting = s;
+          const auto cb = club_accept_base(ctx, p, pc->buyer, false), pb2 = player_accept_base(ctx, p, pc->buyer);
+          CHECK(cb && pb2);
+          // the table's step is 10; the clamp to 0..100 and the scouted floor (both after the table term) can only shorten it
+          if (cb && prev_c) CHECK(*prev_c - *cb >= 0 && *prev_c - *cb <= 10);
+          if (pb2 && prev_p) CHECK(*prev_p - *pb2 >= 0 && *prev_p - *pb2 <= 10);
+          std::printf("  negotiation level %u: club base %d, player base %d\n", unsigned(s), cb ? *cb : -1, pb2 ? *pb2 : -1);
+          prev_c = cb; prev_p = pb2;
+        }
+        w.renewal_setting = 5;
+        CHECK(!club_accept_base(ctx, p, pc->buyer, false) && !player_accept_base(ctx, p, pc->buyer));  // outside the table: refused
+        w.renewal_setting = keep;
+      }
       const auto wb = wage_bonus_term(ctx, *pc);
       const auto ov = offer_value_term(ctx, bv, *pc);
       const auto tr = squad_trait12_term(w, t, p);

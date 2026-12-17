@@ -302,6 +302,11 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   b.cmp("renewal.set", "world", ref.renew_thr_set, got.renew_thr_set);
   b.cmp("user_history.size", "world", ref.user_history.size(), got.user_history.size());
   b.cmp("cpu_club_budgets", "world", ref.cpu_club_budgets, got.cpu_club_budgets);
+  // the ML General Settings rows the simulation reads (EditData +0x1789485 / +0x1789486 / +0x1789488; settings audit, session 131)
+  b.cmp("settings.transfer_frequency", "world", int(ref.agents.difficulty), int(got.agents.difficulty));
+  b.cmp("settings.negotiation", "world", int(ref.renewal_setting), int(got.renewal_setting));
+  b.cmp("settings.first_window", "world", ref.contract_gate, got.contract_gate);
+  b.cmp("settings.stops", "world", ref.transfer_stops, got.transfer_stops);
 
   // Finance.
   const auto& fa = ref.finance;

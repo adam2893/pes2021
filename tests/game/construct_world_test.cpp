@@ -303,6 +303,28 @@ int main() {
     }
     CHECK(built > 10);
   }
+  // ML General Settings (settings audit, session 131): the defaults (the reset 0x1414D64D0: transfer frequency 2, negotiation 2,
+  // first window enabled) equal probe 52's creation values; given values reach the World; a level outside 0..4 is refused.
+  {
+    CHECK(e[0x1789485] == 2 && e[0x1789486] == 2 && e[0x1789488] == 1 && e[0x1789480] == 0);
+    for (const char* n : {"settings.transfer_frequency", "settings.negotiation", "settings.first_window", "settings.stops"}) {
+      const auto* s = field(ml::compare_worlds(ref, c.world, c.stand_ins()), n);
+      CHECK(s && s->compared == 1 && s->same());
+      CHECK(c.provenance.at(n) == platform::Source::Derived);
+    }
+    platform::CareerSettings set;
+    set.transfer_frequency = 4;
+    set.negotiation = 0;
+    set.first_window = false;
+    set.stops = 5;
+    const auto cn = platform::construct_world(v, exe, 101, kSeed52, ref, set);
+    CHECK(cn.ok() && cn.world.agents.difficulty == 4 && cn.world.renewal_setting == 0 && !cn.world.contract_gate && cn.world.transfer_stops == 5);
+    set.negotiation = 5;
+    CHECK(!platform::construct_world(v, exe, 101, kSeed52, ref, set).ok());
+    set.negotiation = 2;
+    set.stops = 7;  // not a menu value
+    CHECK(!platform::construct_world(v, exe, 101, kSeed52, ref, set).ok());
+  }
   // Perturbation 1: a constructed field (player.age) changed in the base must not reach the constructed World.
   {
     ml::World base = ref;

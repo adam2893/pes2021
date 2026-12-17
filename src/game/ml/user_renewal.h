@@ -61,6 +61,10 @@ int32_t renewal_option_value(int kind, int extra, int32_t wage);
 // Calendar_NextContractWindowEnd (0x14156F080): of the event 5 and 8 dates in the date's year the first after the date, else the earlier
 // one's month and day a year on. nullopt when the World holds neither event.
 std::optional<uint32_t> next_contract_window_end(const World& w, uint32_t date);
+// ComAgent_DailyWorkGate's first-window branch (0x141571900): with EditData +0x1789488 set (ML General Settings "1st window
+// transfers" Enabled) true; clear (Disabled): true only when `date` is after Calendar_NextContractWindowEnd(+0x178946C, the season's
+// first day; an invalid date means today). nullopt when the World holds neither event 5 nor 8.
+std::optional<bool> first_window_open(const World& w, uint32_t date);
 // Calendar_NextWindowStart (0x14156F330): the same scheme over events 3 and 6 (decompile identical to 0x14156F080 but for the event ids,
 // session 105; probable).
 std::optional<uint32_t> next_window_start(const World& w, uint32_t date);

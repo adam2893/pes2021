@@ -16,6 +16,7 @@
 #include "ml/regulation_queries.h"
 #include "ml/squad.h"
 #include "ml/user_offer.h"
+#include "ml/user_renewal.h"
 #include "scout/club_plan.h"
 #include "scout/day_calendar.h"
 #include "team/rating.h"
@@ -326,6 +327,13 @@ ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competit
 AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date) {
   AgentDayReport rep;
   if (!transfer_window_date(date)) return rep;
+  // ComAgent_DailyWorkGate's first-window branch (+0x1789488 clear: no agent work until the first window's end)
+  const std::optional<bool> open = ml::first_window_open(w, date);
+  if (!open) {
+    add_issue(rep.issues, "agents day: +0x1789488 clear and events 5 / 8 missing (Calendar_NextContractWindowEnd); no agent work");
+    return rep;
+  }
+  if (!*open) return rep;
   rep.ran = true;
   const uint32_t saved_date = w.date;
   const int saved_day = w.day;

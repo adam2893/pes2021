@@ -2,6 +2,7 @@
 #include "scout/scout_day.h"
 
 #include "ml/date.h"
+#include "ml/user_renewal.h"
 #include "scout/club_plan.h"
 #include "scout/scout_step.h"
 
@@ -22,10 +23,16 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
   }
   // ComAgent_DailyWorkGate(today, 0) and EditData +0x17B5788 >= 0 (see the header's shortcuts).
   if (!w.scene_active) return rep;
-  if (!w.contract_gate) {
-    rep.issues.push_back("scout day: +0x1789488 clear needs Calendar_NextContractWindowEnd (not ported); the check did not run");
+  const std::optional<bool> open = ml::first_window_open(w, w.date);
+  if (!open) {
+    rep.issues.push_back("scout day: +0x1789488 clear and events 5 / 8 missing (Calendar_NextContractWindowEnd); the check did not run");
     return rep;
   }
+  if (!*open) return rep;
+  // ScoutComponent_CallerA (0x140F1DB90) runs ScoutComponent_Step on event-0x31 days at least 300 days after the season's first day only
+  // when +0x1789480 is 31 ("Never"); CallerA is not ported (settings audit S131-2 residual).
+  if (w.transfer_stops == 31)
+    rep.issues.push_back("scout day: stops setting 31 (Never): ScoutComponent_CallerA's event-0x31 step is not ported");
   rep.gated = true;
   ScoutBlock& b = *w.scout;
   if (stop_status_2)

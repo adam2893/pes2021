@@ -90,6 +90,16 @@ struct CareerSettings {
   // EditData +0x1789400, the user league regulation: the creation menu asks for it when the user club plays in no league (kinds 0x45,
   // 0x46, 0x49, 0x4B: probes 62h, 62i); -1 = derived from the club (ml::user_region), as for every other club
   int user_league = -1;
+  // ML General Settings rows (screen 0x140B47580, commit 0x140B471E0; defaults from the mode-settings reset 0x1414D64D0, dword
+  // 0x01020202 at +0x1789485: 2 / 2 / 2 / 1). COM transfer frequency (byte +0x1789485, 0 Low .. 4 High; World::agents.difficulty),
+  // negotiation difficulty (byte +0x1789486, 0 Easy .. 4 Hard; World::renewal_setting), first-window transfers (byte +0x1789488,
+  // 1 Enabled; World::contract_gate). Levels outside 0..4 are refused (a constructor issue).
+  int transfer_frequency = 2;
+  int negotiation = 2;
+  bool first_window = true;
+  // "Stops during transfer window" (dword +0x1789480, World::transfer_stops): menu choices 0, 31 (Never), 1 (Every day), 5 (Every 5
+  // days); the reset's 0 is the default. Another value is refused (a constructor issue).
+  uint32_t stops = 0;
 };
 
 // club: Team.bin id of the user club. seed: the clock seed word the generator starts from at MLSetup_Run (ml::creation_generator; the

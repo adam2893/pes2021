@@ -13,9 +13,11 @@
 #include <vector>
 
 #include "ml/creation_job.h"
+#include "ml/finance.h"
 #include "ml/ml_day.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
+#include "scout/search_layers.h"
 
 using namespace pes::ml;
 
@@ -31,6 +33,25 @@ static bool has_comp(const World& w, const std::string& name) {
 
 int main() {
   constexpr uint32_t kUser = 0x19C00A, kCpu = 0x1FC1E7, kOther = 0x4000;
+  {  // settings audit (session 131): every starting-budget level (byte +0x1789487) scales the incomes by (level + 1) / 3
+    const int32_t prize[5] = {2500, 5000, 7500, 10000, 12500}, bonus[5] = {5000, 10000, 15000, 20000, 25000};
+    for (int l = 0; l < 5; ++l) {
+      CHECK(prize_payout(30000, false, 0, 1, l) == prize[l]);
+      CHECK(match_bonus(30000, false, 0, 1, l) == bonus[l]);
+    }
+    CHECK(player_step_income(12000000, 0, 0) < player_step_income(12000000, 0, 2) && player_step_income(12000000, 0, 2) < player_step_income(12000000, 0, 4));
+  }
+  {  // settings audit: every COM transfer frequency (byte +0x1789485) picks its batch size, row byte 2 + frequency (0x1427FA4B8)
+    SearchLayerTables t;
+    t.rows[1] = {0, 0, 3, 4, 5, 6, 7};
+    for (uint8_t d = 0; d < 5; ++d) {
+      SearchLayer L;
+      L.layer = 1;
+      for (uint32_t c = 0; c < 20; ++c) L.clubs.push_back(c);
+      pes::competition::Xorshift128 rng;
+      CHECK(pes::scout::next_club_batch(L, t, d, rng).clubs.size() == size_t(3 + d));
+    }
+  }
   {  // pending signings
     World w;
     for (uint32_t i = 0; i < 34; ++i) CHECK(pending_signing_add(w, ref(i, 100 + i), 1000));

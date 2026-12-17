@@ -70,8 +70,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **T7 agents** off by default and unpromoted; generator (`MlOptions::player_event_offers`) opt-in.
 - Full list of explicit limits of merged work: `docs/s1b-obligations.md` C.
 
-- **Unraid down (2026-12-17):** VM and the Hindsight server unreachable (HTTP 523). Hindsight refresh for session 130 pending: run the
-  section "Handoff completeness" item 4 command once the server is back (no polling). The repo stays authoritative.
+- Hindsight refreshed 2026-12-17 (session 131 end; sessions 130-131, 22 parts accepted). The VM itself was not retried.
 
 ## 4. Outstanding user decisions
 
@@ -111,7 +110,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py),
   `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt), `s94unc` (unmerged release change, needs approval): kept for their unique work.
   Removed in session 129: i4, i4b, agent-ad764885393983d37, b4-t10 (no unique commits). IDA copy `private-reference/ida-bench/db/scan129.i64`
-  deleted at session end. Session 130's `wake130.i64` deleted. Session 131's `set131.i64` (IDA copy) to delete at session end.
+  deleted at session end. Session 130's `wake130.i64` deleted. Session 131's `set131.i64` deleted.
 - Procedures: a merge commit does not trigger the post-commit autopush (push by hand, check ls-remote); `gate_record.py` in a
   worktree needs `--out` / `--ctest` with absolute `private-reference/remediation/` paths; seed rows need `seed_db.py`,
   `classify_relocated.py`, `sigs.py make`, `check_names.py` before the pre-commit hook accepts them (the Ghidra step of

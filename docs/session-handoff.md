@@ -39,8 +39,12 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   rosters of clubs 101 (user) and 134, team0 101, loan_owner 103 (one-season rerun with a temporary print, `private-reference/ia2b/s131ro_dbg2.out`;
   the print was not committed). renewal_accept_day changes no rosters, so look at the order change's knock-ons: the acceptance now after
   the day's deals (on_deal_executed's entry replacement, then a sale or loan of the same player), or the wake-date sweep now earlier.
-  Find the earliest divergence against ia2s131 (one-season step trace with PES_AUDIT_STEPTRACE, master vs branch), fix, regate; then ask
-  for promotion (fresh reference changes). (2) the bounded August-start audit (`private-reference/settings131/august_audit.md`, driver
+  User decision (session 131 end, `docs/user-decisions.md`): isolate the three changes (acceptance move, sweep move, August-start scout
+  suppression) in separate builds; one-season IA2 step trace each vs master (PES_AUDIT_STEPTRACE, PES_IA2_TRACE); trace 101316 through
+  negotiations, contracts, execution, squad add / remove, ownership; decide order-wrong vs latent defect (expected: unported CloseSlot /
+  inbox close); no cleanup hacks or order revert; focused regression test; integration bar: 0 violations both IA2 modes, renewals
+  accepted, c27g / c27goff clean, fresh divergence attributed exactly, save / resume consistent, references preserved. If VM-only
+  evidence (row 27) is needed, bring options to the user. (2) after that, the bounded August-start audit (`private-reference/settings131/august_audit.md`, driver
   rows D1-D5 and 17 other readers; classify, then one corrections branch); (3) A7 closure; (4) T7; VM groups A -> C -> B -> D alongside;
   (5) final S1b acceptance audit.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).

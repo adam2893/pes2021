@@ -572,15 +572,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 1a. A7 stage 1: the user club's block of MLMode_DailyComponentsStep (0x140F67630), first, before scouting and the agents. DailyStepFirst
   // (renewals, bids; not ported) precedes the tracker's daily step. Nothing runs on an empty tracker.
   auto has_event31 = [&](uint32_t date) { return calendar_has_event(w, kCalendarEventSlotsClosed, date); };
-  // A7 stage 2b (MlOptions::user_renewals): DailyStepFirst's requests on event-6 days, then the tracker step, then the automatic acceptance
-  // on event-5 / 8 days (the acceptance is entered at the tracker step's neighbour, 0x140F04C60; its place inside the block is probable).
+  // A7 stage 2b (MlOptions::user_renewals): DailyStepFirst's requests on event-6 days, then the tracker step. The automatic acceptance on
+  // event-5 / 8 days runs later, in ML_DayDriver's tracker step (see `driver_tracker_step` before the scout block).
   auto user_block = [&](uint32_t date) {
     if (opt.user_renewals) {
       renewal_prune_entries(w);
       if (day_has_event(w, date, kEventRenewals)) renewal_daily_first(w, t, date, rng, &R.deals, &R.unsupported);
     }
     if (!w.deals.empty()) tracker_daily_step(w.deals, date, has_event31(date), &R.deals);
-    if (opt.user_renewals) renewal_accept_day(w, date, &R.deals, &R.unsupported);
   };
   user_block(w.date);
 
@@ -624,10 +623,26 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   });
 
+  // ML_DayDriver's MLDay_TrackerComponentsStep (0x140F67E10, called at 0x14130530B): UserClubTracker_SweepWakeDate (0x140F05840), then
+  // UserClubTracker_AcceptRenewals (0x140F04540 via 0x140F04C60), then ScoutComponent_CallerB, then the agent parts (0x140F2E230,
+  // ComAgent_DailyClubPass, ComAgent_SendDueNegotiations; T7, not here). The driver skips the whole region 0x141304BC1-0x14130562A while
+  // the August-start flag it read at its start (+0x1795D25 at 0x1413048CC; test 0x141304BB6) is set (session 131, renewal order).
+  // MLStepContext_Flag4, which also gates the sweep, is taken as clear, as for the step's other gated parts.
+  const bool driver_step = !w.august_start;
+  if (driver_step) {
+    std::vector<std::string> cal_issues;
+    const pes::scout::DayCalendar cal(w, false, cal_issues);
+    sweep_wake_date(w, cal, &R.unsupported);
+    for (std::string& s : cal_issues) R.unsupported.push_back("wake date: " + s);
+    if (opt.user_renewals) renewal_accept_day(w, w.date, &R.deals, &R.unsupported);
+  }
+
   // ScoutComponent_CallerB after the development sample: one Below(1000) at 0x140F1DDD9 per active scout record (probe 38 5 of 5,
   // probe 40 19 of 19 stops: one active record). MlOptions::scout_day runs the check (scout/scout_day.h); off, the placeholder draws
   // the one Below(1000) only. shortcut: placeholder, effect not modelled; promote scout_day once its gate diff is approved.
-  if (opt.scout_day) {
+  if (!driver_step) {
+    // skipped with the driver's tracker step (August-start flag set)
+  } else if (opt.scout_day) {
     block(Block::Scout, 0, [&] {
       const auto sd = pes::scout::scout_day(w, t, stop_status_2, rng);
       R.scout_steps += sd.steps;
@@ -980,16 +995,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // user's match, ids 2, 6, 15..34), then ML_DayDriver's Event19 and EvaluateFlagged with today's date (probes 43 and 74: the day step
   // activates before the user's match, the results follow it the same date). shortcut: their order against ML_Finance_DailyUpdate
   // inside ML_DayDriver is not read; they share no input but the records (the owner reward reads states on event 0x20 days).
-  // ML_DayDriver, before its day advance and Event19 (0x14130530B, straight-line code): MLDay_TrackerComponentsStep's
-  // UserClubTracker_SweepWakeDate, skipped while the August-start flag (+0x1795D25, read at the driver's start) is set. MLStepContext_Flag4,
-  // which also gates it, is taken as clear, as for the step's other gated parts. The sweep reads only the tracker lists, the deal queue
-  // and player clubs / loan bits, which nothing between here and the advance changes.
-  if (!w.august_start) {
-    std::vector<std::string> cal_issues;
-    const pes::scout::DayCalendar cal(w, false, cal_issues);
-    sweep_wake_date(w, cal, &R.unsupported);
-    for (std::string& s : cal_issues) R.unsupported.push_back("wake date: " + s);
-  }
+  // (UserClubTracker_SweepWakeDate runs in the driver's tracker step before the scout block, session 131.)
   if (opt.objective_cycle) {
     const ObjectiveMatch block_today = objective_match_today(w);
     objectives_match_tasks(w, t, block_today, R.objectives);

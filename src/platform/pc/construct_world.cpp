@@ -405,6 +405,13 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     w.finance.level = budget_level;
     c.provenance["finance.level"] = Source::Derived;
   }
+  // the ML General Settings rows the simulation reads (creation settings, CareerSettings)
+  if (settings.transfer_frequency < 0 || settings.transfer_frequency > 4 || settings.negotiation < 0 || settings.negotiation > 4)
+    c.issues.push_back("ML settings: transfer frequency / negotiation level outside 0..4");
+  w.agents.difficulty = uint8_t(settings.transfer_frequency);
+  w.renewal_setting = uint8_t(settings.negotiation);
+  w.contract_gate = settings.first_window;
+  for (const char* f : {"settings.transfer_frequency", "settings.negotiation", "settings.first_window"}) c.provenance[f] = Source::Derived;
   if (c.s0) {
     pes::ml::reset_club_finance(w.finance, c.creation_job, w.date);
     for (const char* f : {"finance.loaded", "finance.transfer_snapshot", "finance.headroom", "finance.items", "finance.dest", "finance.expense",

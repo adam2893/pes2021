@@ -1,12 +1,12 @@
 {
   "schema": 2,
   "reviewed_at": "2026-12-17",
-  "focus": "Career settings audit, then the contract-renewal processing order and the remaining user-transfer closure steps",
+  "focus": "Contract-renewal processing order, then the remaining user-transfer closure steps and computer-club transfers; runtime captures prepared for when the test machine returns",
   "areas": [
     {
       "name": "Standard career creation",
       "status": "exact",
-      "text": "Constructed from original files without captured-state dependencies; verification is scoped to tested careers.",
+      "text": "Constructed from original files without captured-state dependencies, including the Master League general settings the simulation reads (with the game's defaults); verification is scoped to tested careers.",
       "why": "The constructor reads original game data and creation settings rather than loading a captured career as its starting state. Reference comparisons establish that the tested initial careers reproduce the expected state. The label applies to those constructor paths, not every possible modded database or rare creation branch.",
       "implemented": "A new career is built from the original game files and creation settings, without loading a captured career.",
       "verified": "Tested reference careers reproduce the game's initial state; fresh-career audits with save and resume run on every integration.",
@@ -18,7 +18,7 @@
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-14"
+      "reviewed_at": "2026-12-17"
     },
     {
       "name": "Original Lineup career creation",
@@ -249,7 +249,7 @@
         "resume",
         "regression"
       ],
-      "reviewed_at": "2026-12-14"
+      "reviewed_at": "2026-12-17"
     },
     {
       "name": "Cross-platform research",
@@ -656,6 +656,11 @@
       "date": "2026-12-17",
       "title": "User wake date kept like the game",
       "text": "The date the game uses to wake its transfer logic for the user's club is now maintained the way the game does it: every window day it moves to the next due negotiation round, and the calendar reads it only for today. Regression results are unchanged apart from the removal of an obsolete warning, and the reference logs were re-recorded with approval. It is not yet confirmed by a recorded game run."
+    },
+    {
+      "date": "2026-12-17",
+      "title": "Master League settings follow the game",
+      "text": "The nine Master League general settings were traced in the original game: what each stores, its default, and which parts of the simulation read it. New careers now start with the game's defaults (Normal transfer activity and negotiation difficulty), and the settings for first-window transfers and time stops during the transfer window work for every value. Display-only settings (currency, salary display) and match settings are recorded for later stages. Regression results are unchanged; the fresh-career reference changes only by the corrected negotiation value, and the scripted user-offer checks were re-recorded."
     }
   ],
   "roadmap": [

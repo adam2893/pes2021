@@ -1594,8 +1594,12 @@ site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 
 site	ML_DayStep_Outer@FanCounter	0x141300d72	0x141300d72	41 89 87 80 8B 79 01 0F B7 05 ?? ?? ?? ??
 site	ML_DayStep_Outer@ObjectivesTierSet_New	0x141300f5f	0x141300f5f	E8 ?? ?? ?? ?? 48 8B D8 48 8B C8 E8 ?? ?? ?? ?? 48 85 DB 0F 84 ?? ?? ?? ??
 site	ML_DayStep_Outer@MonthMask0xA50_b	0x1413012af	0x1413012af	50 0A 00 00 41 BA FF 00 00 00 0F 1F 80 00 00 00 00
+site	ML_DayDriver@SaveAugustStartFlag	0x1413048cc	0x1413048cc	41 0F B6 87 25 5D 79 01 88 44 24 61
+site	ML_DayDriver@AugustStartSkipTest	0x141304bb6	0x141304bb6	80 7C 24 61 00 0F 85 ?? ?? ?? ?? 8D 47 F7
+site	ML_DayDriver@AugustSkippedRegionStart	0x141304bc1	0x141304bc1	8D 47 F7 83 F8 01 0F 87 ?? ?? ?? ?? 49 8B CC
 site	ML_DayDriver@TrackerComponentsStepCall	0x14130530b	0x14130530b	E8 ?? ?? ?? ?? 90 48 8D 8D 38 01 00 00 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
 site	ML_DayDriver@MLObjectives_Event19	0x141305448	0x141305448	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 1C 20 00 00 00
+site	ML_DayDriver@AugustSkipTarget	0x14130562b	0x14130562b	E8 ?? ?? ?? ?? 48 8B D8 48 8B C8 E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 58 20 00 00 00
 site	ML_DayDriver@DailyCompetitionStepReturn	0x1413056a5	0x1413056a5	48 85 DB 74 ?? C7 45 60 20 00 00 00
 site	ML_DayDriver@Event19KeepPurge	0x1413060c6	0x1413060c6	E8 ?? ?? ?? ?? 49 8D 8F F4 CB 6E 01 E8 ?? ?? ?? ??
 site	ML_DayDriver@ManagerStreaksReset	0x1413061af	0x1413061af	41 81 A7 84 57 7B 01 00 00 00 FF 41 81 A7 88 57 7B 01 FF FF 00 F0

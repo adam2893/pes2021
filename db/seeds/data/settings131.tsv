@@ -7,3 +7,8 @@
 0x1426a2320	table	MLGeneralSettings_StopsLabels	confirmed	no	4 message ids: Only When There is Progress, Never, Every day, Every 5 days (stored 0 / 31 / 1 / 5)
 0x1426a2348	table	MLGeneralSettings_HelpTexts	confirmed	no	9 help message ids, one per row
 0x14298a488	table	Finance_WageDisplayLabelIds	probable	no	label message id by the salary display setting +0x178948C
+0x1413048cc	site	ML_DayDriver@SaveAugustStartFlag	confirmed	no	movzx eax, byte [r15+0x1795D25]; mov [rsp+0x61], al: the August-start flag read once at the driver's start
+0x141304bb6	site	ML_DayDriver@AugustStartSkipTest	confirmed	no	cmp byte [rsp+0x61], 0; jne 0x14130562B: a set flag skips 0x141304BC1-0x14130562A (the tracker step, RunSwitchEvents, PostMatch_MoralePass, Event19, Finance_DailyUpdate)
+0x141304bc1	site	ML_DayDriver@AugustSkippedRegionStart	confirmed	no	first instruction of the region skipped while the August-start flag is set
+0x14130562a	site	ML_DayDriver@AugustSkippedRegionEnd	confirmed	no	last byte of the skipped region (0x14130562B is the jump target)
+0x14130562b	site	ML_DayDriver@AugustSkipTarget	confirmed	no	jump target of 0x141304BB6

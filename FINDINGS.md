@@ -7843,3 +7843,22 @@ Notes and decompiles: `private-reference/settings131/` (scan `scan_editdata.py`,
   (one-season step trace, master 8082cb8 vs branch): STEP 5, 2020-07-06 (steps 1-4 equal); attributed to negotiation 0 -> 2, the only
   changed input with a consumer on the script's path (accept chances, renewal score); transfer frequency is read only by the agents (off).
   Session 129-130 IA2 outcome statements describe the Easy setting and are superseded by these runs.
+- **Integration (2026-12-17, user approval):** merged as a684514. Post-merge s131pm / s131pmoff (gate125 detached at a684514) vs c27g /
+  c27goff every comparison SAME (ctest 152 / 152, 0 skipped, INPUTS UNCHANGED 6b60913497798b04); fresh s131pmfc vs fc1d: STATE only the
+  negotiation value in `user_tracker`, recorded as fc1e (fc1d kept; `private-reference/remediation/REFERENCE_PROVENANCE.md`). IA2
+  references ia2s131_mixed / ia2s131_mixed_retry; s129 / s130 IA2 results marked superseded (`private-reference/ia2b/SUPERSEDED.md`).
+  Save v30 on master. Settings workstream closed subject to S131-2r and runtime row 29.
+
+### Session 131 (2026-12-17, later): the renewal acceptance's place and ML_DayDriver's August-start skip (Track C; branch `renewal-order`)
+
+- **Two component steps.** MLMode_DailyComponentsStep 0x140F67630 (from ML_DayStep_Outer 0x1413007D0) and MLDay_TrackerComponentsStep
+  0x140F67E10 (from ML_DayDriver 0x141304810, call 0x14130530B). Call order in 0x140F67E10: the sale object's 0x140F56B80, then the user
+  tracker's UserClubTracker_SweepWakeDate 0x140F05840, UserClubTracker_AcceptRenewals via 0x140F04C60, ScoutComponent_CallerB, then
+  0x140F2E230, ComAgent_DailyClubPass, ComAgent_SendDueNegotiations, 0x140EEB140, 0x141794490. **confirmed** (decompile call order).
+- **The August-start gate.** ML_DayDriver stores +0x1795D25 at 0x1413048CC ([rsp+0x61]); at 0x141304BB6 a set flag jumps to 0x14130562B,
+  skipping 0x141304BC1-0x14130562A: the tracker step above, MLSeason_RunSwitchEvents 0x140F80FD0, ML_FameAwards_OnEvent,
+  ML_PostMatch_MoralePass 0x141321110, MLObjectives_Event19 0x14132DFB0, ML_Finance_DailyUpdate 0x14133DA00 and further unnamed calls.
+  The flag is set only from an August-start career's creation to the season's first day. **confirmed** (assembly).
+- **Port change (branch):** the sweep and the acceptance move to one driver-step block before the scout block (sweep, then acceptance),
+  both and the scout block (with its placeholder draw) skipped while the flag is set. The acceptance ran before in the daily step's user
+  block, the sweep at the end of the day. Not yet changed: the other calls of the skipped region (obligation, `docs/s1b-obligations.md`).

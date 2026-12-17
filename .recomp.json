@@ -1,0 +1,13 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "eFootball PES 2021",
+  "system": ["Windows", "PS4"],
+  "type": ["decomp", "port"],
+  "original": { "revision": "1.01.00" },
+  "status": "in-progress",
+  "targets": ["macOS"],
+  "approach": "Static reverse engineering of the Windows 1.01.00 executable (PS4 EBOOT as a second reference), reimplemented as portable C++20 and verified against captures from the original game.",
+  "maintainers": [{ "name": "adam2893", "link": "https://github.com/adam2893" }],
+  "links": [{ "label": "Progress dashboard", "url": "https://adam2893.github.io/pes2021-dashboard/" }],
+  "help": ["Reverse engineering", "Testing", "Modding knowledge"]
+}

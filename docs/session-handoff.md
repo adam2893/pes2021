@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-17, session 131. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-17, session 132. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27g; preserve c27g and c27goff; fresh-career references fc1e). Then resume at section 1 "NEXT (session 132)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27g; preserve c27g and c27goff; fresh-career references fc1e). Then resume at section 1 "NEXT (session 133)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,31 +32,21 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 132):** (1) branch `renewal-order` (worktree ia2, 767bdc7) is NOT mergeable yet: gates s131ro / s131rooff vs
-  c27g / c27goff all SAME (152/152); fresh s131rofc vs fc1e diverges from STEP 1 (2020-07-02; expected: the scout block's placeholder draw
-  is now skipped while the August-start flag is set; to attribute); but IA2 s131ro_mixed and _retry exit 4: STRUCTURAL INVARIANT BROKEN
-  `player_owned_by_more_than_one_club` and `dup_player_12c_differs_from_roster_club` from 2020-10-03: record idx 317 (id 101316) on the
-  rosters of clubs 101 (user) and 134, team0 101, loan_owner 103 (one-season rerun with a temporary print, `private-reference/ia2b/s131ro_dbg2.out`;
-  the print was not committed). renewal_accept_day changes no rosters, so look at the order change's knock-ons: the acceptance now after
-  the day's deals (on_deal_executed's entry replacement, then a sale or loan of the same player), or the wake-date sweep now earlier.
-  User decision (session 131 end, `docs/user-decisions.md`): isolate the three changes (acceptance move, sweep move, August-start scout
-  suppression) in separate builds; one-season IA2 step trace each vs master (PES_AUDIT_STEPTRACE, PES_IA2_TRACE); trace 101316 through
-  negotiations, contracts, execution, squad add / remove, ownership; decide order-wrong vs latent defect (expected: unported CloseSlot /
-  inbox close); no cleanup hacks or order revert; focused regression test; integration bar: 0 violations both IA2 modes, renewals
-  accepted, c27g / c27goff clean, fresh divergence attributed exactly, save / resume consistent, references preserved. If VM-only
-  evidence (row 27) is needed, bring options to the user. (2) after that, the bounded August-start audit (`private-reference/settings131/august_audit.md`, driver
-  rows D1-D5 and 17 other readers; classify, then one corrections branch); (3) A7 closure; (4) T7; VM groups A -> C -> B -> D alongside;
-  (5) final S1b acceptance audit.
+- **NEXT (session 133):** (1) branch `renewal-order` (worktree ia2, a03b3ec, pushed) is verified and waits for the user's merge and
+  reference promotion approval (section 4). On approval: merge into master, clean post-merge gates (gate125 detached at the merge),
+  record the fresh reference fc1f (s132rofc) and the IA2 references from s132_mixed / _retry, update dashboard and records. (2) then the
+  bounded August-start audit (`private-reference/settings131/august_audit.md`, driver rows D1-D5 and 17 other readers; classify, then one
+  corrections branch); (3) A7 closure; (4) T7; VM groups A -> C -> B -> D alongside; (5) final S1b acceptance audit.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
-- **Session 131 (2026-12-17; Tracks B, C).** Settings audit done and integrated (merge a684514; `docs/settings-audit-2026-12-17.md`;
-  save v30; references fc1e and ia2s131; fc1d and s129 / s130 IA2 results kept as superseded history). Renewal order: the acceptance runs
-  in ML_DayDriver's tracker step (sweep, acceptance, CallerB), all skipped while the August-start flag is set; the same gate skips more of
-  the driver (FINDINGS "Session 131, later"). VM capture groups A-I recorded.
+- **Session 132 (2026-12-17; Tracks B, C).** Renewal-order structural break: isolated (only the August-start scout skip changes the
+  trajectory); cause a missing original rule: the CPU player search excludes the user's offer-table players (Refresh, 0x140F993A0) and
+  queued-deal players (Rebuild, 0x140F97E80); ported to the T7 search and, behaviourally, to the approximate CPU model (FINDINGS
+  "Session 132", `private-reference/ia2b/ro132/notes.md`).
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **`renewal-order`** (section 1 NEXT), then the **August-start skipped region** obligation.
+1. **`renewal-order`** merge and promotion (section 1 NEXT, after approval), then the **August-start skipped region** obligation.
 2. **A7 closure items** (`docs/s1b-obligations.md` B): CloseSlot side effects and the "End negotiations" command; the user agent's
    close of other-buyer negotiations (after runtime row 27 settles the routing); I3b (after row 25); response ordering and the two fee
    fields.
@@ -78,7 +68,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- None pending (renewal-order promotion will be asked after its gates if a reference changes).
+- **renewal-order promotion (asked session 132):** merge a03b3ec; new fresh reference fc1f = s132rofc (diverges from fc1e at STEP 1,
+  attributed exactly to the skipped scout Below(1000) on the August-start day; RESUME STATE SAME); new IA2 references from s132_mixed /
+  _retry (exit 0, 0 violations; differ from ia2s131); c27g / c27goff unchanged (every comparison SAME).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -92,6 +84,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 132 (2026-12-17): option A for the renewal-order structural break (bounded lifecycle investigation, PS4 used proactively,
+  original rule at its lifecycle stage with focused tests; no reservations / cancellations / cleanup; option C not pursued; full
+  verification before promotion).
 - Session 131 (2026-12-17): settings131 merged (fc1e, ia2s131, save v30); grouped VM plan A-I approved (prepare A -> C -> B -> D
   interleaved with the roadmap; no approval needed for routine probe preparation); settings audit approved; fresh defaults 2 / 2 / enabled (direction approved, reference sign-off after gates);
   S131-1 and S131-2 before integration; per-value behaviour tests; fc1d kept; c27g / c27goff unchanged; no UI / ME research.
@@ -108,13 +103,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 131: main checkout on master (a684514 = merge of `settings131`, plus records), pushed; verify with ls-remote.
-- Worktrees: ia2 on branch `renewal-order` (767bdc7, gated, not merged); `gate125` detached at a684514 (clean post-merge gate worktree:
+- Session 132: main checkout on master (session 132 records on top of a684514), pushed; branch `renewal-order` pushed (a03b3ec); verify with ls-remote.
+- Worktrees: ia2 on branch `renewal-order` (a03b3ec, gated, verified, not merged); `gate125` detached at a684514 (clean post-merge gate worktree:
   check out the merge commit detached, run gates.sh with it as tree); `eboot-enrichment` (locked, PS4 reference tooling);
   `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py),
   `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt), `s94unc` (unmerged release change, needs approval): kept for their unique work.
   Removed in session 129: i4, i4b, agent-ad764885393983d37, b4-t10 (no unique commits). IDA copy `private-reference/ida-bench/db/scan129.i64`
-  deleted at session end. Session 130's `wake130.i64` deleted. Session 131's `set131.i64` deleted.
+  deleted at session end. Session 130's `wake130.i64` deleted. Session 131's `set131.i64` and session 132's `s132.i64` deleted.
 - Procedures: a merge commit does not trigger the post-commit autopush (push by hand, check ls-remote); `gate_record.py` in a
   worktree needs `--out` / `--ctest` with absolute `private-reference/remediation/` paths; seed rows need `seed_db.py`,
   `classify_relocated.py`, `sigs.py make`, `check_names.py` before the pre-commit hook accepts them (the Ghidra step of
@@ -122,10 +117,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   `scan129.i64`, delete when done); PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 131, master a684514)
+## 8. Last clean verification (session 132, branch renewal-order bc8c4ec / a03b3ec)
 
-- Post-merge s131pm / s131pmoff (gate125 detached at a684514) vs c27g / c27goff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE
-  SAME; ctest 152/152, 0 skipped; INPUTS UNCHANGED (6b60913497798b04). Fresh s131pmfc vs fc1d: METRICS, LOG, STEPS, RESUME STATE SAME;
-  STATE only the negotiation value (0 -> 2) in `user_tracker`: recorded as fc1e. Rows in `docs/verification-log.tsv`.
-- IA2 ia2s131_mixed / _retry (build de3b177, code identical to a684514): exit 0, 0 violations; earliest divergence from s130 STEP 5,
-  2020-07-06 (negotiation 0 -> 2).
+- Gates s132ro / s132rooff vs c27g / c27goff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 153/153, 0 skipped;
+  INPUTS UNCHANGED (1a6200c13a4c562d). Fresh s132rofc: RESUME STATE SAME; byte-identical to s131rofc; vs fc1e from STEP 1 (attributed).
+  IA2 s132_mixed / _retry: exit 0, 0 transition and 0 structural violations, renewals 54/54 and 57/57. Rows in the branch's
+  `docs/verification-log.tsv`. Last master verification: session 131 post-merge s131pm / s131pmoff (a684514): every comparison SAME,
+  ctest 152/152 on master, 0 skipped.

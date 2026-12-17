@@ -2,7 +2,7 @@
   "$schema": "https://recomp.fyi/schema/v1.json",
   "game": "eFootball PES 2021",
   "system": ["Windows", "PS4"],
-  "type": ["decomp", "port"],
+  "type": "port",
   "original": { "revision": "1.01.00" },
   "status": "in-progress",
   "targets": ["macOS"],

@@ -67,6 +67,10 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
     }
   }
   std::fill(rostered.begin(), rostered.end(), 0);
+  // Players the game's search does not hand out because of the user club's deals (transfer::Player::search_excluded; session 132).
+  std::vector<uint8_t> unsearchable(w.players.size(), 0);
+  for (uint32_t p : queued_deal_players(w.deals)) if (p < unsearchable.size()) unsearchable[p] = 1;
+  for (uint32_t p : offer_table_players(w.deals)) if (p < unsearchable.size()) unsearchable[p] = 1;
   for (size_t i = 0; i < w.teams.size(); ++i) {
     const Team& tm = w.teams[i];
     if (!is_club_team(tm)) continue;
@@ -81,7 +85,8 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
     for (uint32_t idx : tm.roster) {
       const int v = rating_of(w, idx, t);
       r.push_back(uint8_t(v));
-      c.squad.push_back({idx, v, w.players[idx].age, int(w.players[idx].f14a & 6), w.players[idx].contract_year, int(pes::transfer::pos_group(w.dev[idx].f[0])), w.players[idx].loan_end != 0, w.players[idx].wage});
+      c.squad.push_back({idx, v, w.players[idx].age, int(w.players[idx].f14a & 6), w.players[idx].contract_year, int(pes::transfer::pos_group(w.dev[idx].f[0])), w.players[idx].loan_end != 0, w.players[idx].wage,
+                         unsearchable[idx] != 0});
     }
     c.rating = pes::team::team_rating(r);
     tw.clubs.push_back(std::move(c));
@@ -92,7 +97,8 @@ pes::transfer::World transfer_world(const World& w, const MlTables& t) {
     const Player& p = w.players[idx];
     const int state = int(p.w13c & 0xF);
     if (rostered[idx] || !w.dev[idx].present || state == 3 || state == 4 || (p.w13c >> 26 & 1) || p.loan_end) continue;
-    tw.pool.push_back({uint32_t(idx), rating_of(w, uint32_t(idx), t), p.age, 0, 0, int(pes::transfer::pos_group(w.dev[idx].f[0]))});
+    tw.pool.push_back({uint32_t(idx), rating_of(w, uint32_t(idx), t), p.age, 0, 0, int(pes::transfer::pos_group(w.dev[idx].f[0])), false, 0,
+                       unsearchable[idx] != 0});
   }
   return tw;
 }

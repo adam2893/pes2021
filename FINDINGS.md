@@ -7843,3 +7843,52 @@ Notes and decompiles: `private-reference/settings131/` (scan `scan_editdata.py`,
   (one-season step trace, master 8082cb8 vs branch): STEP 5, 2020-07-06 (steps 1-4 equal); attributed to negotiation 0 -> 2, the only
   changed input with a consumer on the script's path (accept chances, renewal score); transfer frequency is read only by the agents (off).
   Session 129-130 IA2 outcome statements describe the Easy setting and are superseded by these runs.
+
+### Session 132 (2026-12-17): a player moving during an outstanding user negotiation; the CPU search exclusions (Tracks B, C; branch `renewal-order`)
+
+- **Cause of the renewal-order structural break (confirmed by isolation runs, `private-reference/ia2b/ro132/notes.md`):** of the three
+  changes only the August-start scout skip changes the trajectory (one-season IA2 mixed: acceptance move, acceptance also on passed
+  dates, sweep move each give the identical record-317 trace; reverting only the scout skip, or all three, gives exit 0). It shifts the
+  RNG; in the resulting run the user club 101 drafts a loan of record 317 (id 101316) from club 103 on 2020-08-16, the statistical CPU
+  preseason model loans him 103 -> 134 on 2020-08-19, the seller's answer accepts on 2020-08-20 and the user deal executes on 2020-08-22
+  against a seller that no longer holds him (execute_moves' "seller's squad does not hold the player" issue), leaving him on two rosters.
+  Not an order error: a missing original rule (below) plus an incompatibility of the approximate CPU model.
+- **Lifecycle read (Windows IDA decompile, probable):** (1) the seller's answer to a user offer, ComAgent_AnswerOffer 0x140F2E780 ->
+  ComAgent_Offer_Check 0x140F2C750: in game kind 9 with the user club as buyer or seller only ComAgent_Player_Unsignable (player and
+  exchange refs) and, for an option-6 contract, an age test; the seller is recomputed by ComAgent_OfferSeller from the player; no
+  ownership test. (2) ComAgent_Offer_SquadBlocked 0x140F2CFA0 (CPU-CPU branch) refuses when UserClub_TrackerHoldsPlayer(ref, 0, 0 / 1):
+  that tests the player among a live TeamContract's exchange refs (session 128), not the subject: no protection of a player the user is
+  buying. (3) TransferManager_ExecuteDeal_Mode0 0x140F15770: no validity gate; the move record's From is Offer_Seller (the contract's
+  seller), the player's slot-0 team only when the seller is invalid; MLTransfer_Player_RemoveFromTeam 0x140F142B0 removes from that From
+  (seed corrected: it is not the slot-0 team). So the game's execution would behave as the port's does if the player had moved.
+  (4) What prevents the move: the CPU player search. PlayerSearch_Index_Rebuild 0x140F98FD0 builds an exclusion list
+  (0x140F97E80, named PlayerSearch_Index_BuildExclusions) from TransferManager's mode-0 queue (the "Transfer" component, global
+  0x1436FCCC8: per deal its first live TeamContract's player and exchange refs, else its last live PlayerContract's player);
+  PlayerSearch_Index_Include 0x140F989B0 rejects those players. PlayerSearch_Index_Refresh 0x140F98EE0 first calls 0x140F993A0
+  (PlayerSearch_Index_MarkOfferTablePlayers): MarkUsed for the player of each of the user tracker's five offer-table entries (filled at a
+  list-0 submit, transfer and loan alike; cleared by CloseSlot / PostDeal_B, all on an event-31 day); a mark lasts until the next Rebuild
+  (1 July, 1 January, load). The CPU agents only pick players the index hands out, so a player the user has offered for, or whose agreed
+  deal waits in the queue, is not a CPU target. ScoutComponent_UserNegotiates 0x140F1CC60 (only caller ScoutComponent_Upkeep) and
+  UserClub_Tracker_HasPlayerWithStatus 0x140F02790 (callers DailyStepFirst, UserNegotiates, Retirement_IsOnUserTrackerList) are not on
+  the CPU deal path. No cancellation of the user's negotiation when a player moves was found (the inbox close 0x140F3F6E0 / 0x140F3FBB0
+  closes other buyers' negotiations, with no player test).
+- **Classification:** original rule missing from the port: the search exclusions were an explicit T7 shortcut ("read as empty at
+  creation", player_search.cpp). Incompatibility of the approximate model: the default CPU transfer model (pes::transfer, behavioural)
+  has no search index, so it could take any squad player; that is what IA2 hit (T7 off).
+- **Port (Track C):** ml::queued_deal_players and ml::offer_table_players (ml/user_tracker) are the two sources. T7: Search::rebuild
+  excludes the queued-deal players (Include), Search::refresh marks the offer-table players first (exact placement). Approximate
+  model: transfer::Player::search_excluded, set by transfer_world from the same two sources on the day, skipped where on_loan is (no extra
+  draw; equivalence with on_loan tested); fidelity behavioural (the game applies the queue at its rebuild and keeps the marks until the
+  next rebuild; the model reads both on the day). No reservation, cancellation, ownership check or squad cleanup was added.
+- **Residuals:** the offer table has five entries; a sixth simultaneous offer gets none in the game too, so its player stays searchable
+  and the game's execution has no guard (behaviour then unread; would need a capture). The CPU mode-0 queue entries do not exist in the
+  port (CPU deals execute when agreed). Execution with a seller that no longer holds the player keeps its issue line.
+- **Cross-platform coverage:** PS4 ComAgent_Offer_Check sub_1212D00 (pair from session 111) read: same kind-9 / kind-10 / SquadBlocked
+  order, the kind-9 body degraded to a memcpy, so Windows was used for it. New PS4 pairs by structure: PlayerSearch_Index_Rebuild
+  sub_1237230, the exclusion builder sub_1237A70 (global qword_5AA0010 -> data block -> first vector of deal entries, same walk) and
+  PlayerSearch_Index_Include sub_1238220 (identical tests, bitmask 104); found by a constant search (rating window r - 40 <= 0x45). No PS4
+  pair found for 0x140F993A0, Mode0, SquadBlocked, TrackerHoldsPlayer or RemoveFromTeam (ref.py: none); Windows-only for those.
+- **Tests:** `user_deal_search_test` (pure lists; model equivalence with on_loan; probe 98 dump, preseason day 240: outstanding purchase,
+  outstanding loan offer, agreed-and-queued deal each keep the CPU model's target at his club with user contracts, lists, queue, offer
+  table and finances unchanged, and the agents' search pool without him; control: the agreed deal then executes into the user squad
+  only). Without the consumers the test fails 23 checks.

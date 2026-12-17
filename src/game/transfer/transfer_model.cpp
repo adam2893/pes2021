@@ -126,7 +126,7 @@ Pick pick_seller(World& w, const Club& buyer, int flag, double share, int want_d
     size_t i = size_t(below(r, int(c.squad.size())));
     const Player& p = c.squad[i];
     if (priced && !can_afford(buyer, deal_fee(p, DealKind::Perm))) continue;
-    if (p.on_loan || !can_sell(c, p) || (group >= 0 && p.group != group)) continue;
+    if (p.on_loan || p.search_excluded || !can_sell(c, p) || (group >= 0 && p.group != group)) continue;
     if (p.group == int(PosGroup::GK) && count_group(buyer, int(PosGroup::GK)) >= kMaxKeepersToBuy) continue;  // ours, see below
     if (want_listed && !(p.listed & flag)) continue;
     ++found;
@@ -180,7 +180,7 @@ bool sign_free_to(World& w, Club* b, int group, competition::Xorshift128& r, std
   for (int k = 0; k < kPoolCandidates; ++k) {
     const size_t i = size_t(below(r, int(w.pool.size())));
     const Player& p = w.pool[i];
-    if (group >= 0 && p.group != group) continue;
+    if (p.search_excluded || (group >= 0 && p.group != group)) continue;
     const int score = std::abs(p.rating - want) + (p.age < 21 ? 0 : p.age < 25 ? 3 : p.age < 30 ? 10 : 20);
     if (score < best_score) { best_score = score; best = i; }
   }

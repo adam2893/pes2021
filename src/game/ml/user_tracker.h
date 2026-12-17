@@ -249,6 +249,17 @@ const Contract* slot_round_contract(const ContractStation& s, const TrackerSlot&
 // (the ref's low word); the game compares index and id, which differ only if the record was reused by a regen while the entry stood.
 void clear_offer_entry(UserDeals& d, uint32_t player);
 
+// What the CPU player search may not hand out because of the user club's deals (session 132, probable; FINDINGS "Session 132"; consumers:
+// scout/player_search.cpp for the agents, ml/player_moves.cpp for the behavioural CPU transfer model).
+// PlayerSearch_Index_Rebuild's exclusion list (FUN_140F97E80 = PS4 sub_1237A70), read by PlayerSearch_Index_Include: per TransferManager
+// mode-0 deal in queue order, its first registered TeamContract's player (payload +4) and then its exchange players (members), else its last
+// registered PlayerContract's player. The port's mode-0 queue (UserDeals::queued) holds the user club's deals only: CPU deals execute when
+// they are agreed.
+std::vector<uint32_t> queued_deal_players(const UserDeals& d);
+// PlayerSearch_Index_Refresh's first step (FUN_140F993A0): PlayerSearch_Index_MarkUsed for the player of each of the five offer-table
+// entries, in table order (empty entries skipped). The port matches the record index (the ref's low word), as clear_offer_entry does.
+std::vector<uint32_t> offer_table_players(const UserDeals& d);
+
 // UserClubTracker_CloseSlot (0x140EF64A0). false when out of range. Closes the slot's negotiations whose last round's contract is live
 // (status 2, then on_slot_closed with today when `today_flag`, else today + 1) and empties the slot (it stays until compaction).
 // List 0: the slot subject's offer-table entry is cleared first (0x140EF9520, session 107).

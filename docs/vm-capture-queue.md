@@ -68,10 +68,10 @@ Status vocabulary: **ready** (execute as soon as the VM is up), **prepared-untes
 | H. Edited creation | 8 (O) | an edited save | not prepared | - |
 | I. U12 gate | 3 (O) | to be decided after the offline read | offline | - |
 
-Group D career plan (minimal setup): one career with the default settings plus Hard negotiation via the offer branch is not possible
-(negotiation is a creation-and-menu setting; it can be changed mid-career, so Easy / Hard branch from one checkpoint of a default career);
-transfer frequency is also changeable mid-career (branch); first window Disabled needs its own career (locked); stops branch from one
-checkpoint. So: two fresh careers (first window Enabled, Disabled), every other value branched from checkpoints of the Enabled career.
+Group D career plan (minimal setup): negotiation, transfer frequency and stops can be changed mid-career (rows 0, 1 and 8 stay
+enabled on a mid-career visit), so their variants branch from checkpoints of one default career. First-window transfers is locked after
+creation, so Disabled needs a second fresh career. Total: two fresh careers (first window Enabled and Disabled); every other variant is
+a branch from a checkpoint of the Enabled career.
 
 ## Consolidated session 81 (2026-12-04, user decision: consolidate to minimise the user's involvement)
 

@@ -1588,6 +1588,7 @@ site	MLScene_ProceedStatus@SetAgentsActive	0x1412f4413	0x1412f4413	45 88 B4 24 7
 site	MLScene_MatchDayPrep_StoreStatusDate@StopFlagTest	0x1412f9075	0x1412f9075	80 BF 0D 95 78 01 00 74 ?? 48 8D 8F B0 8A 79 01
 site	MLScene_MatchDayPrep_StoreStatusDate@StoreStatusDate	0x1412f90a0	0x1412f90a0	89 87 74 94 78 01 44 89 75 67 48 8D 55 6F
 site	SeasonBuild@NationalRosterWrite	0x1412fd22e	0x1412fd22e	4D 8D 40 08 66 44 89 52 FE 49 83 E9 01
+site	ML_UserMatch_PostFlow@UserMatchPostAugustGate	0x1412fdd39	0x1412fdd39	80 BE 25 5D 79 01 00 0F 85 ?? ?? ?? ?? 3B CB
 site	ML_UserMatch_PostFlow@CallObjectivesUserMatchPost	0x1412fdd59	0x1412fdd59	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 44 24 38 20 00 00 00
 site	ML_UserMatch_PostFlow@WeeklyStepGate	0x1412fe479	0x1412fe479	80 BE 25 5D 79 01 00 75 ?? 8D 43 F7
 site	ML_UserMatch_PostFlow@CallWeeklyStep	0x1412fe49a	0x1412fe49a	E8 ?? ?? ?? ?? C7 44 24 24 20 00 00 00 48 8D 54 24 24 48 8D 4C 24 20 E8 ?? ?? ?? ?? BA 04 00 00 00
@@ -1602,11 +1603,16 @@ site	ML_DayDriver@AugustSkippedRegionStart	0x141304bc1	0x141304bc1	8D 47 F7 83 F
 site	ML_DayDriver@TrackerComponentsStepCall	0x14130530b	0x14130530b	E8 ?? ?? ?? ?? 90 48 8D 8D 38 01 00 00 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
 site	ML_DayDriver@MLObjectives_Event19	0x141305448	0x141305448	E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 1C 20 00 00 00
 site	ML_DayDriver@AugustSkipTarget	0x14130562b	0x14130562b	E8 ?? ?? ?? ?? 48 8B D8 48 8B C8 E8 ?? ?? ?? ?? 48 85 DB 74 ?? C7 45 58 20 00 00 00
+site	ML_DayDriver@AugustSkipCompetitionStep	0x14130567a	0x14130567a	0F B6 5C 24 61 84 DB 75 ?? 41 83 BF BC 5D 79 01 00
 site	ML_DayDriver@DailyCompetitionStepReturn	0x1413056a5	0x1413056a5	48 85 DB 74 ?? C7 45 60 20 00 00 00
+site	ML_DayDriver@AugustSkipMessages	0x1413056dc	0x1413056dc	0F B6 5C 24 61 49 8B CC E8 ?? ?? ?? ??
+site	ML_DayDriver@AugustSkipKeepOnly	0x141305f87	0x141305f87	80 7C 24 61 00 0F 85 ?? ?? ?? ?? 41 81 A7 20 ED 81 01 FF FF FF BF
 site	ML_DayDriver@Event19KeepPurge	0x1413060c6	0x1413060c6	E8 ?? ?? ?? ?? 49 8D 8F F4 CB 6E 01 E8 ?? ?? ?? ??
 site	ML_DayDriver@ManagerStreaksReset	0x1413061af	0x1413061af	41 81 A7 84 57 7B 01 00 00 00 FF 41 81 A7 88 57 7B 01 FF FF 00 F0
 site	ML_DayDriver@AugustStartTest	0x14130677c	0x14130677c	41 80 BF 25 5D 79 01 01 75 ?? 41 8B 9F 6C 94 78 01
 site	ML_DayDriver@AugustStartClear	0x1413067e6	0x1413067e6	41 C6 87 25 5D 79 01 00 49 8B CC E8 ?? ?? ?? ??
+site	ML_DayDriver@AugustSkipDailyUpdate	0x14130681c	0x14130681c	80 7C 24 61 00 75 ?? 41 83 BF BC 5D 79 01 00
+site	ML_DayDriver@UserMatchPrepareCall	0x141306887	0x141306887	E8 ?? ?? ?? ?? 41 C6 87 0D 95 78 01 00
 site	ML_DayDriver_ClearStatusFlag	0x14130688c	0x14130688c	41 C6 87 0D 95 78 01 00 49 8B CC E8 ?? ?? ?? ??
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	Team_AutoSelectLineup_Caller@SetupReturnC	0x141316fe7	0x141316fe7	48 8B 45 A8 80 38 00 0F 84 ?? ?? ?? ??

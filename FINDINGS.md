@@ -7934,3 +7934,51 @@ Notes and decompiles: `private-reference/settings131/` (scan `scan_editdata.py`,
   after the same Below(10000) draws: 27,283 calls before the change, 24,668 after (`private-reference/ro132/stepdraw/`). The same block
   with a state-dependent length, not an additional block; the block is unidentified (S1b obligation, August-start audit). **confirmed**
   (trace comparison) for the run structure; the block's identity is open.
+
+### Session 133 (2026-12-18): the August-start audit; the day step's August-start gates (Tracks B, C; branch `august-start`)
+
+Gameplay: in the first July of a career whose league starts in August, the game pauses most of its daily club routine until the season
+starts: no young-player rolls, no training points, no injury countdown or stamina recovery, no condition updates, no finance update and
+no objective checks. The port ran all of them, which consumed about 31,000 extra random draws over that July. Now it pauses them too.
+
+- **The fresh-run tail draws (attribution, confirmed by measurement):** a temporary marker patch around the four `pes::transfer::run_*_day`
+  calls (`private-reference/ro132/stepdraw/m133/`) shows the whole closing run of Next calls in the step-0 trace (27,283 before the
+  renewal-order merge, 24,668 after) inside the approximate CPU transfer model, nothing after it. Its count depends on the state through
+  rejection sampling (`transfer_model.cpp`, up to 20,000 tries per pick): an expected consequence of the corrected scout draw, not another
+  discrepancy (the model is approximate by design).
+- **The driver's gated sites (Windows, s123 IDA listing; assembly):** ML_DayDriver 0x141304810 saves +0x1795D25 at 0x1413048CC and tests
+  the copy at D1 0x141304BB6 (skips 0x141304BC1-0x14130562A), D2 0x14130567A (ML_DailyCompetitionStep 0x141367010 with
+  Competition_Season_NewTempStep; kinds 8-10), D3 0x1413056DC (message posts, kinds 9-10), D4 0x141305F87 (Manager_Messages_KeepOnly and
+  unnamed calls) and D5 0x14130681C (after the clear at 0x1413067E6, still the saved copy: ML_UserClub_DailyUpdate 0x141330140,
+  MLUser_DevPass_PhaseNotice). D1 holds MLDay_TrackerComponentsStep, MLSeason_RunSwitchEvents, ML_FameAwards_OnEvent,
+  ML_PostMatch_MoralePass 0x141321110, MLObjectives_Event19 0x14132DFB0, ML_Finance_DailyUpdate 0x14133DA00 and a kind-9 scan of
+  transfer deals on calendar events 0x18 / 0x19 (not in the port). ML_UserMatch_Prepare (0x141306887) is not gated. **confirmed**.
+- **ML_UserMatch_PostFlow 0x1412FD680 reads the live flag** at 0x1412FDD39 (skips MLObjectives_UserMatchPost) and 0x1412FE479 (skips the
+  call of ML_UserClub_DailyStep 0x1412E3500 at 0x1412FE49A). ML_YoungPlayer_WeeklyRoll 0x1412DDC40 and ML_UserClub_DailyPointsRoll
+  0x1412DF260 have DailyStep as their only caller; ML_UserClub_DailyUpdate, ML_Finance_DailyUpdate and ML_DailyCompetitionStep have the
+  driver as theirs (IDA xrefs). ML_PlayerDevelopment_DailySample 0x141328230 is reached through 0x141329B90, which the driver calls before
+  its flag test: not gated. **confirmed** (assembly, xrefs).
+- **Port before the change (measured, fresh run, block markers per step):** in steps 0-30 (1-31 July, flag set) the port drew in the weekly
+  roll (30,828 draws), the points roll (31), the development sample and the transfer area; the morale pass, injury, condition and boost
+  blocks had no work in that July (no matches), but their non-draw effects (countdown, recovery) ran.
+- **Change (branch `august-start`):** `run_day` keeps the flag as the step starts (`august_step`) and, while it is set, skips the growth
+  loop with the weekly and points rolls, the tracker step and scout block (as before), the morale pass, the injury countdown and fatigue
+  roll, the duty stamina and recovery, the condition pass, the opponent stamina, the boost, both objective halves and
+  ML_Finance_DailyUpdate with the monthly settlement the port derives from it. The user-match roll (ML_UserMatch_Prepare) stays.
+  Test `august_start_gate` (probe 52 creation dump): none of the gated blocks runs and an injured / tired player keeps his values while
+  the flag is set; they resume after the clear; positive control with the flag cleared; fails 8 checks without the change.
+- **Not changed (recorded):** ML_DailyCompetitionStep (D2) and MLSeason_RunSwitchEvents / ML_FameAwards_OnEvent (D1) have no port block
+  that drew or acted in the fresh July, and their mapping to the port's competition passes is not read; the D1 deal scan and the D3 / D4
+  message blocks are unported (S1d for messages). Inside DailyUpdate the countdown also needs byte +0x1787A4D and today other than
+  +0x178946C (taken as met). The port's monthly settlement trigger ("the step reaches a new month") differs from the game's
+  Calendar_IsWindowMonthTurn 0x141577530 rule (a pre-existing approximation, outside this audit). The user month-turn morale (code not
+  found) is not gated.
+- **Evidence limits:** static (Windows assembly and decompiles); no game dump exists between the 1 July creation and 1 August 2020, so
+  capture row 30 (group D, daily dumps of the first July) is the game check.
+- **Cross-platform coverage (PS4 EBOOT, enriched reference; PS4 addresses as RVAs, image base 0):** PostFlow's reviewed-anchor pair
+  sub_1801030 guards its calls of sub_17BB7D0 (the allocation) and sub_17BB870 (the matcher's DailyStep candidate) with
+  `byte_1CFD39D[v2] == 0 && v95`, the Windows shape. The driver's top candidate sub_17FC940 saves the same byte once at its start
+  (`v165`) and tests the copy at four sites: a D1-like skip, D2, D3 (kinds 9-10 with a field == 0, as Windows) and a block on calendar
+  event 25; 18 PS4 functions read the byte (20 on Windows). No PS4 test matching D5 was found and the DailyUpdate candidate sub_2353F80
+  is not called from sub_17FC940, so D5 rests on Windows alone. The PS4 byte's identity with +0x1795D25 is probable (same save-at-start
+  and gate shapes), not established. Windows stays the authority; PS4 adds structural corroboration for D1-D3 and PostFlow.

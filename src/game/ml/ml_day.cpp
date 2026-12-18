@@ -402,6 +402,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // has no manager moves. Provisional: the 1 July step's switch and build run before this step in season_run (their order in the game's
   // day is not read).
   if (calendar_has_event(w, 1, w.date)) calendar_refill(w, t, w.date);
+  // The August-start flag (EditData +0x1795D25) as the step starts. ML_DayDriver saves it at 0x1413048CC ([rsp+0x61]) and its gated
+  // regions test that copy, D5 even after the flag clear at 0x1413067E6; ML_UserMatch_PostFlow reads the live flag (0x1412FDD39,
+  // 0x1412FE479), which has the same value at that point of the day. While it is set the game runs none of: ML_UserClub_DailyStep (user
+  // growth, ML_YoungPlayer_WeeklyRoll, ML_UserClub_DailyPointsRoll), MLObjectives_UserMatchPost, the driver's tracker step, the
+  // post-match morale pass, MLObjectives_Event19, ML_Finance_DailyUpdate (D1, 0x141304BB6) and ML_UserClub_DailyUpdate (D5,
+  // 0x14130681C). Session 133 audit (FINDINGS "Session 133"); confirmed from the assembly, not yet from a first-July game capture.
+  const bool august_step = w.august_start;
   DayCtx ctx{w, t, rng, opt, R};
   // The step's helpers live on DayCtx (ml_day_internal.h) so the day_competitions.cpp passes share them; these forward to it.
   auto block = [&](Block k, uint32_t item, auto&& body) { ctx.block(k, item, body); };
@@ -585,21 +592,21 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 1b. The user club's training growth (ml/user_growth.h): ML_UserClub_DailyStep's per-player loop, which runs before its young-player
   // roll and its points draw. Gate (0x1412FE479-0x1412FE49A): the August-start flag clear, game kind 9 or 10, and FUN_1412E2640 (an
-  // allocation, non-null). No draws.
-  if (!w.august_start) {
+  // allocation, non-null). No draws. The gate covers the whole of ML_UserClub_DailyStep, so steps 2 and 3 too: ML_YoungPlayer_WeeklyRoll
+  // (0x1412DDC40) and ML_UserClub_DailyPointsRoll (0x1412DF260) have DailyStep as their only caller (IDA xrefs, session 133).
+  if (!august_step) {
     UserGrowthReport ug = user_growth_step(w, t, uint32_t(days));
     for (auto& s : ug.issues) R.unsupported.push_back(std::move(s));
+
+    // 2. Weekly young-player roll (ML_YoungPlayer_WeeklyRoll).
+    if (weekly_due(w.day, days))
+      block(Block::Weekly, 0, [&] { R.weekly_hits = pes::team::weekly_young_roll(roll_teams(w), t.roll, rng).size(); });
+
+    // 3. ML_UserClub_DailyPointsRoll (0x1412DF260; ml/user_training.h training_points_roll). One Below(100) on every logged stop (probe 38
+    // 5 of 5, probe 39 5 of 5, probe 40 19 of 19): every captured entry is at progress 40 with its StyleKey equal to the target, or has
+    // key 0.
+    block(Block::UserPoints, 0, [&] { training_points_roll(w, t.training, uint32_t(days), rng, &R.unsupported); });
   }
-
-  // 2. Weekly young-player roll.
-  if (weekly_due(w.day, days))
-    block(Block::Weekly, 0, [&] { R.weekly_hits = pes::team::weekly_young_roll(roll_teams(w), t.roll, rng).size(); });
-
-  // 3. ML_UserClub_DailyPointsRoll (0x1412DF260, from ML_UserClub_DailyStep; ml/user_training.h training_points_roll). One Below(100)
-  // on every logged stop (probe 38 5 of 5, probe 39 5 of 5, probe 40 19 of 19): every captured entry is at progress 40 with its
-  // StyleKey equal to the target, or has key 0. Placement as before (outside the DailyStep gate above); shortcut: the august_start
-  // gate is not applied here, upgrade when an August-start career is audited.
-  block(Block::UserPoints, 0, [&] { training_points_roll(w, t.training, uint32_t(days), rng, &R.unsupported); });
 
   // 3b. The user-team development pass (FUN_141328ED0, ml/user_dev_pass.h): before the sample, after the day's ability writers, on the
   // day being finished (w.date before the advance below). No draws. diag_d2b (private-reference/b10): 3,728 user-club player-days of
@@ -628,7 +635,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // ComAgent_DailyClubPass, ComAgent_SendDueNegotiations; T7, not here). The driver skips the whole region 0x141304BC1-0x14130562A while
   // the August-start flag it read at its start (+0x1795D25 at 0x1413048CC; test 0x141304BB6) is set (session 131, renewal order).
   // MLStepContext_Flag4, which also gates the sweep, is taken as clear, as for the step's other gated parts.
-  const bool driver_step = !w.august_start;
+  const bool driver_step = !august_step;
   if (driver_step) {
     std::vector<std::string> cal_issues;
     const pes::scout::DayCalendar cal(w, false, cal_issues);
@@ -655,7 +662,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 5. Post-match morale pass (0x141321110, ML_PostMatch_MoralePass; formerly misnamed ML_UserTeam_MonthPass): today's matches in the day table's
   // order; each side that is a club and not the user club, its final XI in slot order: Below(100) < 20 -> morale +1
   // (entries flagged as played; every CPU lineup entry is). probe 38/40: draw counts equal the log in 22 of 22 spans.
-  {
+  // In the driver's region D1 (0x141305409), skipped while the August-start flag is set.
+  if (!august_step) {
     std::vector<uint32_t> movers;
     const size_t today_doy = size_t(w.day);
     std::vector<const Match*> order;
@@ -699,12 +707,16 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // International Champions Cup entrants on the day of event 0x32; their fixtures are filed after the transfer area (day_competitions.cpp).
   const bool icc_new = day_icc_entrants(ctx);
 
-  // 6. Injury countdown.
-  for (Player& p : w.players) p.days_out = pes::team::injury_countdown(p.days_out, days);
+  // 6. Injury countdown. Steps 6 and 7 are ML_UserClub_DailyUpdate (0x141330140), whose only caller is the driver's region D5
+  // (0x14130681C), skipped while the August-start flag is set. Inside it Player_InjuryCountdown also needs byte +0x1787A4D and today
+  // other than the season start +0x178946C: shortcut: both taken as met (the season start is a constructor date, and the August-start
+  // gate covers the step that reaches it in an August-start career; the byte is not read by the port, like +0x1787A4E below).
+  if (!august_step)
+    for (Player& p : w.players) p.days_out = pes::team::injury_countdown(p.days_out, days);
   // Player_InjuryCountdown's fatigue roll: every club side (team +0x420 & 0x1C000000 clear), every available player
   // below 100 stamina, Below(100) < int(((100 - st) * ((2 - res) * 0.15 + 0.33) + 0.7 - injured * 0.2) * days * 0.01)
   // in float32 -> out for Below(13) + 7 days. probe 38/39/40: roll counts equal the log in 25 of 30 spans.
-  {
+  if (!august_step) {
     // The injured count runs over all teams in order (the decompile never resets it per team): each team adds its
     // injured players before its rolls, each hit adds one.
     std::vector<std::pair<uint32_t, int>> roll;  // player, team-start marker (-1 = not first) and its injured count
@@ -749,11 +761,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // 7. ML_UserClub_DailyUpdate (0x141330140) after the fatigue roll: in kind 9 NationalTeam_DutyStamina, then
     // FUN_14132F690: every player record below 100 stamina that the duty did not set recovers for the step's days
     // (EditData +0x1789508; Player_RecoverStamina). Then the condition pass for the teams of the next date, match-record
-    // order. shortcut: the gate byte EditData +0x1787A4E (set in every dump) is taken as set.
-    const auto duty_set = duty_stamina(w, t, next_date, day_of_year(next_date));
-    for (size_t i = 0; i < w.players.size(); ++i)
-      if (!duty_set[i] && w.players[i].stamina < 100)
-        w.players[i].stamina = pes::team::recover_stamina(w.players[i].stamina, w.players[i].field27, days);
+    // order. shortcut: the gate byte EditData +0x1787A4E (set in every dump) is taken as set. All of step 7 up to the boost is skipped
+    // while the August-start flag is set (see step 6); the user-match roll after it is ML_UserMatch_Prepare, which the driver calls
+    // after D5 (0x141306887) whatever the flag (probable: the Below(100)'s site is not placed).
+    if (!august_step) {
+      const auto duty_set = duty_stamina(w, t, next_date, day_of_year(next_date));
+      for (size_t i = 0; i < w.players.size(); ++i)
+        if (!duty_set[i] && w.players[i].stamina < 100)
+          w.players[i].stamina = pes::team::recover_stamina(w.players[i].stamina, w.players[i].field27, days);
+    }
     std::vector<uint32_t> handles;
     const Match* user_match = nullptr;
     const Team* ut = w.user_team();
@@ -763,7 +779,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       handles.push_back(m.away);
       if (!user_match && ut && (m.home == ut->handle || m.away == ut->handle)) user_match = &m;
     }
-    if (!handles.empty()) block(Block::Condition, 0, [&] {
+    if (!august_step && !handles.empty()) block(Block::Condition, 0, [&] {
       for (uint32_t h : handles) {
         Team* tm = w.team_of(h);
         if (!tm) continue;
@@ -780,7 +796,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // pass date gets stamina = clamp(field 0x27 - 10 + 3 * days since the player's last played match, 0, 100); a
     // player with no played match keeps his stamina. probe 44 day 218: 35 of 35 opponent players.
     // shortcut: the gate byte EditData +0x1787A4E (also gating the duty stamina) is taken as set.
-    if (user_match) {
+    if (!august_step && user_match) {
       const uint32_t opp = user_match->home == ut->handle ? user_match->away : user_match->home;
       if (const Team* o = w.team_of(opp); o && !o->user)
         for (uint32_t idx : o->roster) {
@@ -792,7 +808,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
 
     // 8. Condition boost for the user club on its match day.
-    if (user_match && boost_regulation_allowed(w, int(user_match->reg)) && present(Block::Boost, true)) {
+    if (!august_step && user_match && boost_regulation_allowed(w, int(user_match->reg)) && present(Block::Boost, true)) {
       Team* u = w.team_of(ut->handle);
       const uint32_t opp = user_match->home == u->handle ? user_match->away : user_match->home;
       R.boost_derby = pes::competition::rival_eligible(t.rivals, u->handle, opp);
@@ -996,7 +1012,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // activates before the user's match, the results follow it the same date). shortcut: their order against ML_Finance_DailyUpdate
   // inside ML_DayDriver is not read; they share no input but the records (the owner reward reads states on event 0x20 days).
   // (UserClubTracker_SweepWakeDate runs in the driver's tracker step before the scout block, session 131.)
-  if (opt.objective_cycle) {
+  // While the August-start flag is set both halves are skipped: MLObjectives_UserMatchPost behind ML_UserMatch_PostFlow's live-flag test
+  // (0x1412FDD39) and Event19 in the driver's region D1 (0x141305448). probable for manager_streaks_after_match (its place in the gated
+  // block is not read).
+  if (opt.objective_cycle && !august_step) {
     const ObjectiveMatch block_today = objective_match_today(w);
     objectives_match_tasks(w, t, block_today, R.objectives);
     manager_streaks_after_match(w, block_today);  // 0x14132E2A0 after EvaluateMatchTasks
@@ -1006,7 +1025,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // The user club's per-match income, owner reward and stage prizes (ML_Finance_DailyUpdate runs with the date the step
   // starts from: the 27 June owner reward of probe 40 appears in the 26 -> 27 June step, event 0x20 on day 176).
-  if (w.finance.loaded) settle_user_finance(w, t, w.day);
+  // ML_Finance_DailyUpdate (0x14133DA00) is in region D1 (0x1413054B5): skipped while the August-start flag is set, the monthly
+  // settlement below with it (both come from the one call; the settlement's month-turn rule is this port's approximation).
+  if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day);
   const uint32_t old_month = w.date >> 16 & 0xFF;
   const uint32_t old_date = w.date;
   w.date = found ? next_date : date_from_day_number_impl(today + 1);
@@ -1051,7 +1072,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         }
     }
   w.finance.month_settled = false;
-  if (w.finance.loaded && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
+  if (w.finance.loaded && !august_step && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
     if (const Team* u = w.user_team()) {
       auto& f = w.finance;
       int64_t sum = 0, wages = 0;

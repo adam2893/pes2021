@@ -57,8 +57,10 @@ struct Contract {
   int32_t fee = 0;
   uint32_t loan_date = kDateInvalid;
   // A7 path U1 (session 107, ml/user_offer.h). PlayerContract payload +0x10: the offer value (Finance_Player_OfferValue or 0).
-  // TeamContract payload +0xC: the first fee (the draft writes the same value to +0xC and +0x10; `fee` is +0x10, the one the answer
-  // reads). The TeamContract's options: a ResellOption (transfer drafts) or a BuyOutOption (loan drafts).
+  // TeamContract payload +0xC: the gross fee; +0x10 (`fee`, the one the answer and Contract_GetTermD read) is the cash fee, the gross fee
+  // less the summed values of the exchange players (`members`), floored at 0: ComAgent_CounterDrawTeamFee 0x140F31BD0 writes +0xC and
+  // then +0x10 that way (session 133 read; probable). Equal without exchange players, as in every probe 101 contract; the port's paths
+  // that would write them with members fail closed. The TeamContract's options: a ResellOption (transfer drafts) or a BuyOutOption (loan drafts).
   int32_t offer_value = 0;
   int32_t fee_first = 0;
   struct Resell {          // ResellOption payload (sub_140F7AEB0 defaults): +0 value, +4 player (the contract's), +0xC byte, +0x10 buyer,

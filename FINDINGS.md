@@ -8025,3 +8025,43 @@ club routine and 949 transfers over that July). Now it pauses them too.
   8bb5c60) vs c27g / c27goff: every comparison SAME, ctest 154 / 154, 0 skipped; the fresh run and both IA2 modes equal the branch runs
   byte for byte; recorded as fc1g and ia2s133 (fc1f, ia2s132 kept; `private-reference/remediation/REFERENCE_PROVENANCE.md`). The bounded
   August-start audit is closed (reopen only on new material evidence); its residuals stay in `docs/s1b-obligations.md`.
+
+### Session 133 (2026-12-18, later): A7 closure items: "End negotiations" and PostDeal_B's registered-loan route (Tracks B, C; branch `a7-close`)
+
+Gameplay: the user can now end a negotiation from the negotiation screens, as in the game, and buying a player the user already has on
+loan from the same club now completes as the game does it (the loan becomes permanent) instead of stopping as unsupported.
+
+- **"End negotiations"** is the UI action UI_EndNegotiations 0x140CC34B0: it calls UserClubTracker_CloseSlot(tracker, list, index, 0)
+  between the sale object's agent broadcasts (slots 8 and 18). Callers: the negotiation screen 0x140CC19D0 (list `mode != 8` = 1 or 0,
+  and list 2) and 0x140CC6660 (list 2 once 0x140EE44E0 returns 1). It is not a dispatcher command. CloseSlot itself was ported earlier
+  (status 2, 0x10C000E per negotiation, the offer-table clear on list 0); with the flag 0 the contracts are released the next day.
+  **probable** (decompile). Port: `ml::end_negotiations(w, list, index)` (Invalid when out of range, as CloseSlot returns 0).
+- **PostDeal_B's v105** (SdComponent_PostDeal_B 0x140EF73D0, lines 828-919 of the IDA decompile): list 0, for each deal TeamContract
+  without a loan date, ContractStation_FindLoanContract 0x140F592C0 (no status key: any status) finds another registered loan TeamContract
+  for the same player, buyer and seller; then the deal is posted as 0x10C0009 (mode 1) instead of 0x10C0007, nothing else differs.
+  TransferManager_ExecuteDeal_B 0x140F14770 gives the TeamContract's player a kind-3 record whenever his PlayerContract is in the deal
+  (LABEL_93), the buy-out path. **probable** (decompile). Port: the accept-purchase command routes such a deal to `execute_deal_b` (due)
+  or `queued_b`, replacing the former Unsupported stop (IA2 retry mode had reached it 33 times before session 133's August-start change).
+- **The two TeamContract fee fields (obligation B (b) since session 116):** ComAgent_CounterDrawTeamFee 0x140F31BD0 draws
+  v = trunc(+0xC x (Below(trunc(hi x 100) - trunc(lo x 100)) + trunc(lo x 100)) / 100), caps it by UserOffer_FeeCap, writes +0xC = v and
+  then +0x10 = max(0, v - the summed values of the exchange players (0x140EE7060 per member ref)). So +0xC is the gross fee and +0x10 the
+  cash fee net of exchange players, equal whenever a deal has none (every probe 101 contract); the "first fee" reading was wrong.
+  **probable** (decompile). No behaviour change: the port's answer and re-offer paths refuse exchange players (fail closed), so every
+  contract they write has no members; comments corrected (`ml/user_tracker.h`, `user_answer.cpp`).
+- **Response ordering (obligation B (a) since session 116):** ComAgent_OnRoundKind1 0x140F95DB0 queues a negotiation in the agent list
+  numbered by its contract kind (PlayerContract 0, TeamContract 1; + 2 toward the CPU) unless its round is dated today, when
+  ComAgent_SendNegotiation runs at once in arrival (draft) order; ComAgent_SendDueNegotiations 0x140F94460 walks lists 0 to 3 in order,
+  entries in insertion order. So day-step answers come player first and submit-time answers club first (TeamContract drafted first), the
+  two orders probe 101 logged and the port reproduces (`deliver_negotiation`: stage = kind + 2 x to_cpu). **probable** (decompile); no
+  code change.
+- **Tests:** `user_commands_unit_test` E3 (g) (the v105 purchase: Done, 0x10C0009, no mode-0 entry, no squad change, loan bit and loan end
+  cleared when executed) and the End negotiations block (out of range Invalid with no change; the slot empties, status 2, release deferred
+  to the next day).
+- **Verification (branch 55a7a3e):** gates s133a7 / s133a7off vs c27g / c27goff every comparison SAME, ctest 154 / 154, 0 skipped; fresh
+  s133a7fc vs fc1g FRESH METRICS / LOG / STATE / STEPS SAME, RESUME SAME; IA2 mixed default / retry metrics equal ia2s133; the IA2
+  `boundary` scenario is identical on master and the branch: no IA2 scenario reaches the v105 route, so its coverage is the unit test
+  E3 (g) (an integrated loan-then-purchase scenario is an open coverage item).
+- **Cross-platform coverage (PS4 reference, RVAs):** no project pair or matcher candidate for PostDeal_B, ExecuteDeal_B or the UI
+  wrapper (PostDeal_B's top-5 entry sub_2A81EB0, unconfirmed). No PS4 function uses both 0x10C0007 and 0x10C0009 as immediates:
+  0x10C0007 only in sub_1256410 (which always posts it: another poster), 0x10C0009 in sub_1257960 and sub_127B4F0; the v105 branch is
+  not located on PS4. Windows stays the only reading (probable).

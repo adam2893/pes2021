@@ -269,16 +269,37 @@ int main() {
       if (k == 0) d = add_deal(w, kFee, make_date(2023, 6, 30));      // a loan
       else if (k == 1) d = add_deal(w, kFee, kDateInvalid, {3});      // exchange players
       else d = add_deal(w);
-      if (k == 2) {                                                   // a registered loan contract for the same clubs (v105)
-        Contract l;
-        l.kind = kContractTeam; l.subject = kSeller; l.player = kTarget; l.buyer = kUser; l.loan_date = make_date(2023, 6, 30);
-        register_contract(w.deals.station, l, 5);
-      }
+      if (k == 2) continue;                                           // the v105 case is supported since session 133 (E3 (g))
       UserCommand cmd = accept(d);
       if (k == 3) cmd.id = 5;                                         // commands 5 / 0x11 are not ported
       const auto s0 = snap(w);
       CHECK(run_user_command(w, t, cmd, nullptr).result == CommandResult::Unsupported);
       CHECK(snap(w) == s0);
+    }
+  }
+  {  // E3 (g): PostDeal_B's v105 (session 133): a registered loan TeamContract for the same player, buyer and seller sends the purchase to
+     // the mode-1 path (0x10C0009): no mode-0 queue entry and no Mode0 squad move; ExecuteDeal_B's kind-3 record when due, else queued_b.
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    Contract l;
+    l.kind = kContractTeam; l.subject = kSeller; l.player = kTarget; l.buyer = kUser; l.loan_date = make_date(2023, 6, 30);
+    register_contract(w.deals.station, l, 5);
+    w.players[kTarget].f14a |= 1u;                     // on loan until 30 June (the state the loan contract describes)
+    w.players[kTarget].loan_end = l.loan_date;
+    const auto rosters = std::make_pair(w.teams[0].roster, w.teams[1].roster);
+    DealsReport rr;
+    const CommandReport rep = run_user_command(w, t, accept(d), &rr);
+    CHECK(rep.result == CommandResult::Done);
+    CHECK(w.deals.queued.empty());
+    bool msg1 = false;
+    for (const auto& m : rr.station_messages) msg1 = msg1 || m.first == kMsgDealList1;
+    CHECK(msg1);
+    CHECK(std::make_pair(w.teams[0].roster, w.teams[1].roster) == rosters);   // kind 3: no squad change
+    std::printf("  v105 purchase: %s\n", rep.executed ? "executed (ExecuteDeal_B)" : "queued (mode 1)");
+    if (rep.executed) {
+      CHECK(w.deals.queued_b.empty() && (w.players[kTarget].f14a & 1u) == 0 && w.players[kTarget].loan_end == 0);
+    } else {
+      CHECK(w.deals.queued_b.size() == 1);
     }
   }
   {  // E4 (a): unknown ids, a bad slot, two contracts of one kind: Invalid, no change
@@ -358,6 +379,22 @@ int main() {
       }
     CHECK(snap(ql) == snap(q) && snap(q) == snap(want));
     CHECK(snap(load_world(save_career(want)).world) == snap(want));          // after the execution
+  }
+  {  // End negotiations (UI action 0x140CC34B0 -> UserClubTracker_CloseSlot(list, index, 0)): the slot empties, the last round's live
+     // contract goes to status 2 and every live contract of the negotiation is released tomorrow (deferred), not today.
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    const size_t before = w.deals.station.contracts.size();
+    const auto s0 = snap(w);
+    CHECK(end_negotiations(w, 0, 7, nullptr).result == CommandResult::Invalid && snap(w) == s0);   // no such slot: nothing changes
+    CHECK(end_negotiations(w, 3, 0, nullptr).result == CommandResult::Invalid && snap(w) == s0);   // no such list
+    CHECK(end_negotiations(w, 0, 0, nullptr).result == CommandResult::Done);
+    CHECK(w.deals.lists[0][0].negotiations.empty());
+    CHECK(w.deals.station.contracts.size() == before);                        // still registered today
+    bool pc2 = false;
+    for (const Contract& c : w.deals.station.contracts) if (c.id == d.pc) pc2 = c.status == 2;
+    CHECK(pc2);
+    CHECK(!w.deals.station.deferred.empty() && w.deals.station.deferred.back().date == make_date(2023, 2, 1));
   }
   std::printf("%s (%d failures)\n", fails ? "user_commands_unit_test: FAILED" : "user_commands_unit_test: ok", fails);
   return fails ? 1 : 0;

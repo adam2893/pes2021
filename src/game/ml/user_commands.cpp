@@ -325,6 +325,16 @@ static CommandReport run_accept_offer(World& w, const UserCommand& cmd, DealsRep
   return rep;
 }
 
+CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport* r) {
+  CommandReport rep;
+  if (!close_slot(w.deals, list, index, false, w.date, r)) {
+    rep.issues.push_back("end negotiations: no such tracker slot");
+    return rep;
+  }
+  rep.result = CommandResult::Done;
+  return rep;
+}
+
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   CommandReport rep;
   if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB || cmd.id == kCmdOfferLoan || cmd.id == kCmdOfferShortLoan) {
@@ -371,19 +381,22 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   for (const Negotiation& n : d.lists[0][cmd.slot].negotiations)
     if (!n.rounds.empty() && find_contract(d.station, n.rounds.back().contract)) last.push_back(n.rounds.back().contract);
   const std::vector<uint16_t> held = held_by_loans(d.station, last);
+  bool mode1 = false;  // PostDeal_B's v105: the deal goes to TransferManager as 0x10C0009 (mode 1, ExecuteDeal_B) instead of 0x10C0007
   if (!is_invalid_date(tc.loan_date)) {
     // Mode0 with a PlayerContract and a loan TeamContract (a PlayerContract that no BuyOutOption holds) is not read.
     for (uint16_t id : last)
       if (const Contract* c = find_contract(d.station, id); c && c->kind == kContractPlayer && !contains(held, id))
         return unsupported("accept purchase: a loan deal with a PlayerContract no BuyOutOption holds (Mode0's loan record with a contract, not read)");
   } else {
-    // PostDeal_B's v105 test (sub_140F592C0 / sub_140F4C130), for a TeamContract without a loan date: another registered loan TeamContract
-    // for the same player, buyer and seller sends the deal to ExecuteDeal_B (0x10C0009), not read. Its status filter is not read: any
-    // status counts here.
+    // PostDeal_B's v105 test (0x140EF73D0, session 133 read): for a TeamContract without a loan date, ContractStation_FindLoanContract
+    // (0x140F592C0 -> 0x140F4C130; no status key, so any status) finds another registered loan TeamContract for the same player, buyer and
+    // seller, and the deal is posted as 0x10C0009 instead of 0x10C0007 (everything else in PostDeal_B unchanged). ExecuteDeal_B then makes
+    // the TeamContract's player a kind-3 move from his PlayerContract (0x140F14770 LABEL_93: the loaned player bought by the club that
+    // holds him), the path the buy-out exercise uses. probable (static).
     for (const Contract& c : d.station.contracts)
       if (c.id != tc.id && c.kind == kContractTeam && !is_invalid_date(c.loan_date) && c.player == tc.player && c.buyer == tc.buyer &&
           c.subject == tc.subject)
-        return unsupported("accept purchase: a registered loan contract for the same clubs (0x10C0009 / ExecuteDeal_B, not read)");
+        mode1 = true;
   }
 
   // PostDeal_B's status loop (0x140EF73D0, the second walk of the slot): a last-round contract whose status is neither 3 nor 4 makes it
@@ -430,18 +443,19 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   // other list or slot is touched (session 128 read; the earlier scan over the three lists was a guess and closed a list-2 renewal in force,
   // FINDINGS "IA2b"). That case is refused above (a loan deal with a PlayerContract no BuyOutOption holds), so nothing closes here.
   const uint32_t player = tc.player;
-  if (r) r->station_messages.push_back({kMsgDealList0, deal.empty() ? 0 : deal.front()});
+  if (r) r->station_messages.push_back({mode1 ? kMsgDealList1 : kMsgDealList0, deal.empty() ? 0 : deal.front()});
   // PostDeal_B, list 0: the slot subject's offer-table entry is cleared (0x140EF9520; session 107).
   clear_offer_entry(d, player);
-  // 4. ContractStation_PostDeal_C keeps the status-4 contracts (all of `deal`). 5. TransferManager_ExecuteDealList, mode 0.
+  // 4. ContractStation_PostDeal_C keeps the status-4 contracts (all of `deal`). 5. TransferManager_ExecuteDealList, mode 0 (or mode 1).
   bool due = false;
   for (uint16_t id : deal)
     if (const Contract* c = find_contract(d.station, id); c && !date_before(today, c->status_date)) due = true;
   if (due) {
-    execute_deal(w, t, deal, r, rep.issues, rng);
+    if (mode1) execute_deal_b(w, deal, r, rep.issues);
+    else execute_deal(w, t, deal, r, rep.issues, rng);
     rep.executed = true;
   } else if (!deal.empty()) {
-    d.queued.push_back(deal);
+    (mode1 ? d.queued_b : d.queued).push_back(deal);
   }
   return rep;
 }

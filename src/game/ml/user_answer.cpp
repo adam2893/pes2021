@@ -139,7 +139,7 @@ std::optional<Contract> build_counter(const World& w, const MlTables& t, const C
     if (!cap) { why = "answer: the counter's fee cap needs a user-squad player's asking price (tracker entry +0x10, not held)"; return std::nullopt; }
     int32_t fee = counter_scale(c.fee_first, f->lo, f->hi, rng);
     if (*cap > 0 && fee > *cap) fee = *cap;
-    n.fee_first = n.fee = fee;
+    n.fee_first = n.fee = fee;  // +0xC gross, +0x10 net of exchange players: equal here (members fail closed above)
     // Previous-contract rule (PS4 0x1219700 prints the same): k 0, the offer below the previous counter and the previous counter below
     // this one -> the previous terms (first fee and fee); k 1, the previous first fee above this one -> the same copy. The cap is not
     // re-applied.

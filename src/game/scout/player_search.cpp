@@ -14,6 +14,7 @@
 #include "ml/regulation_queries.h"
 #include "ml/season_build.h"
 #include "ml/squad_meter.h"
+#include "ml/user_tracker.h"
 #include "scout/club_plan.h"
 #include "scout/day_calendar.h"
 #include "team/rating.h"
@@ -222,18 +223,21 @@ class Search {
   }
 
   // ---- the index (PlayerSearch_Index_Include 0x140F989B0, _Rebuild 0x140F98FD0, _Refresh 0x140F98EE0) ----
-  bool include(uint32_t p) const {
+  // `excluded`: the rebuild's exclusion list (FUN_140F97E80, ml::queued_deal_players), consulted for players outside the kind-3 team only
+  // (PS4 sub_1238220 agrees).
+  bool include(uint32_t p, const std::vector<uint32_t>& excluded) const {
     const ml::Player& pl = w_.players[p];
     const uint32_t state = pl.w13c & 0xF;
-    // shortcut: the exclusion list FUN_140F97E80 (and the user-club tracker FUN_140F993A0) are read as empty at creation.
-    return w_.dev[p].present && (pl.f14a & 1) == 0 && state != 3 && state != 5 && state != 6 && pl.team0 != user_;
+    return w_.dev[p].present && (pl.f14a & 1) == 0 && state != 3 && state != 5 && state != 6 && pl.team0 != user_ &&
+           std::find(excluded.begin(), excluded.end(), p) == excluded.end();
   }
 
   void rebuild() {
     for (auto& b : idx_->buckets) b.clear();
     std::map<uint32_t, uint32_t> league_values;  // team handle -> league value, per rebuild
+    const std::vector<uint32_t> excluded = ml::queued_deal_players(w_.deals);
     for (uint32_t p = 0; p < w_.players.size(); ++p) {
-      if (!include(p)) continue;
+      if (!include(p, excluded)) continue;
       const int r = rating_at(p, 0xD);
       if (uint32_t(r - 0x28) >= 0x46) continue;
       const ml::Player& pl = w_.players[p];
@@ -269,6 +273,7 @@ class Search {
   }
 
   void refresh() {  // skips entries whose flags are 0, so FUN_140F98D40's marks last until the next rebuild
+    for (uint32_t p : ml::offer_table_players(w_.deals)) mark_used(p);  // FUN_140F993A0, first
     for (auto& b : idx_->buckets)
       for (Entry& e : b) {
         if (e.flags == 0) continue;

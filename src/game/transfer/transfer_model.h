@@ -24,6 +24,11 @@ struct Player {
   int group = 0;             // PosGroup of the registered position (squad_need.h)
   bool on_loan = false;      // loaned in: his club does not own him and the game never moves him (0 of 3,000 moves in probes 42, 43, 47 to 49 were a loaned player)
   int wage = 0;              // annual wage, units of 100 EUR; only read by club_money.h (the wage bill that sets a club's income)
+  // The game's player search does not hand him out (session 132): a player of a deal in TransferManager's queue or of the user's offer table
+  // (ml::queued_deal_players, ml::offer_table_players). Never picked, like on_loan; he still counts in his club's squad. fidelity:
+  // behavioural (the search applies the queue at its rebuild and the offer table as marks lasting until the next rebuild; the model has
+  // no index and reads both on the day).
+  bool search_excluded = false;
 };
 
 struct Club {

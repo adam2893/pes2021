@@ -170,6 +170,34 @@ void clear_offer_entry(UserDeals& d, uint32_t player) {
     if (!e.empty() && uint16_t(e.ref) == uint16_t(player)) { e = OfferEntry{}; return; }
 }
 
+std::vector<uint32_t> queued_deal_players(const UserDeals& d) {
+  std::vector<uint32_t> out;
+  for (const std::vector<uint16_t>& deal : d.queued) {
+    const Contract* tc = nullptr;
+    const Contract* pc = nullptr;
+    for (uint16_t id : deal) {
+      const Contract* c = find_contract(d.station, id);
+      if (!c) continue;
+      if (c->kind == kContractTeam) { tc = c; break; }
+      if (c->kind == kContractPlayer) pc = c;  // the last one stands (the loop keeps overwriting it)
+    }
+    if (tc) {
+      out.push_back(tc->player);
+      for (uint64_t m : tc->members) out.push_back(uint32_t(m));
+    } else if (pc) {
+      out.push_back(uint32_t(pc->subject));
+    }
+  }
+  return out;
+}
+
+std::vector<uint32_t> offer_table_players(const UserDeals& d) {
+  std::vector<uint32_t> out;
+  for (const OfferEntry& e : d.offers)
+    if (!e.empty()) out.push_back(uint32_t(uint16_t(e.ref)));
+  return out;
+}
+
 bool close_slot(UserDeals& d, size_t list, size_t index, bool today_flag, uint32_t today, DealsReport* r) {
   if (list >= d.lists.size() || index >= d.lists[list].size()) return false;
   if (list == 0)

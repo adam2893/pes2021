@@ -7939,7 +7939,8 @@ Notes and decompiles: `private-reference/settings131/` (scan `scan_editdata.py`,
 
 Gameplay: in the first July of a career whose league starts in August, the game pauses most of its daily club routine until the season
 starts: no young-player rolls, no training points, no injury countdown or stamina recovery, no condition updates, no finance update and
-no objective checks. The port ran all of them, which consumed about 31,000 extra random draws over that July. Now it pauses them too.
+no objective checks, and almost no transfers between computer clubs. The port ran all of them (about 31,000 extra random draws in the
+club routine and 949 transfers over that July). Now it pauses them too.
 
 - **The fresh-run tail draws (attribution, confirmed by measurement):** a temporary marker patch around the four `pes::transfer::run_*_day`
   calls (`private-reference/ro132/stepdraw/m133/`) shows the whole closing run of Next calls in the step-0 trace (27,283 before the
@@ -7967,12 +7968,30 @@ no objective checks. The port ran all of them, which consumed about 31,000 extra
   ML_Finance_DailyUpdate with the monthly settlement the port derives from it. The user-match roll (ML_UserMatch_Prepare) stays.
   Test `august_start_gate` (probe 52 creation dump): none of the gated blocks runs and an injured / tired player keeps his values while
   the flag is set; they resume after the clear; positive control with the flag cleared; fails 8 checks without the change.
-- **Not changed (recorded):** ML_DailyCompetitionStep (D2) and MLSeason_RunSwitchEvents / ML_FameAwards_OnEvent (D1) have no port block
-  that drew or acted in the fresh July, and their mapping to the port's competition passes is not read; the D1 deal scan and the D3 / D4
-  message blocks are unported (S1d for messages). Inside DailyUpdate the countdown also needs byte +0x1787A4D and today other than
-  +0x178946C (taken as met). The port's monthly settlement trigger ("the step reaches a new month") differs from the game's
-  Calendar_IsWindowMonthTurn 0x141577530 rule (a pre-existing approximation, outside this audit). The user month-turn morale (code not
-  found) is not gated.
+- **The summer window (game evidence, probe 56):** the CPU agent pass (ComAgent_DailyClubPass in MLDay_TrackerComponentsStep) is in D1.
+  Creation-day CPU rosters are identical in probes 52 and 58 (555 of 555 clubs; `private-reference/aug133/tools/rosters`); the probe 56
+  dump of 1 August 2020 (Arsenal career, flag clear) differs from them in 23 clubs: 6 club-to-club moves and 17 signings of club-less
+  players, none leaving. The port's fresh run changed the team of 949 players over the same July. **confirmed** (dumps) that the game's
+  first July has almost no CPU moves; the path of the 23 is not read. Change: `run_until` runs no summer-window model day (the
+  approximate model's, or T7's agent day) for a step that began with the flag set; behavioural for the approximate model, exact in
+  placement for T7. Test `august_start_gate` part 4: no window deals and unchanged CPU rosters to 1 August, deals again after.
+- **Classification of the other gated routines (user decision 2026-12-18):**
+  - MLSeason_RunSwitchEvents (D1): implemented (`run_season_switch_pre` and the build) and **provably unreachable** while the flag is set:
+    the port runs it only when a step reaches 1 July, and the flag is set only from the 1 July creation to the first 1 August.
+  - ML_DailyCompetitionStep (D2) and the port's competition passes: the event-driven passes (ICC entrants and fixtures on event 0x32,
+    reg 108 on events 8 / 0x36, reg 106 on events 7 / 0x34, the next continental lists on 0x3A, the World Cup on day 216, the season-end
+    draw on 0x38) are **unreachable** in the flag window: the probe 52 calendar has only events 0x01, 0x03, 0x09, 0x3B (1 July) and 0x2F
+    (26 July) in July 2020, and no port code reads 0x2F or 0x3B (type 3 only in the gated T7 club pass). The match-driven passes
+    (knockout draws, playoffs, group stages, knockouts, brackets) need a match played that day: none of the 6,345 matches of the probe 52
+    world is dated in July 2020 (**unreachable for that career**; other league regions not checked: **insufficient evidence**), and
+    which of them sit under ML_DailyCompetitionStep is not read.
+  - ML_FameAwards_OnEvent (D1): **not implemented**.
+  - The D1 transfer-deal scan (kind 9, events 0x18 / 0x19): **not implemented**.
+  - D3 / D4 message blocks (Manager_Messages_Post, Manager_Messages_KeepOnly, 0x141307630 and others): **not implemented** (S1d). The
+    port's `messages_keep_only` is the stop purge of MLScene_MatchDayPrep_StoreStatusDate, a different call, ungated in the game too.
+  - Inside DailyUpdate the countdown also needs byte +0x1787A4D and today other than +0x178946C (taken as met); the port's monthly
+    settlement trigger ("the step reaches a new month") differs from Calendar_IsWindowMonthTurn 0x141577530 (a pre-existing
+    approximation); the user month-turn morale (code not found) is not gated: recorded obligations.
 - **Evidence limits:** static (Windows assembly and decompiles); no game dump exists between the 1 July creation and 1 August 2020, so
   capture row 30 (group D, daily dumps of the first July) is the game check.
 - **Cross-platform coverage (PS4 EBOOT, enriched reference; PS4 addresses as RVAs, image base 0):** PostFlow's reviewed-anchor pair

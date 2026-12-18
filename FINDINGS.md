@@ -8038,6 +8038,18 @@ loan from the same club now completes as the game does it (the loan becomes perm
   TransferManager_ExecuteDeal_B 0x140F14770 gives the TeamContract's player a kind-3 record whenever his PlayerContract is in the deal
   (LABEL_93), the buy-out path. **probable** (decompile). Port: the accept-purchase command routes such a deal to `execute_deal_b` (due)
   or `queued_b`, replacing the former Unsupported stop (IA2 retry mode had reached it 33 times before session 133's August-start change).
+- **The two TeamContract fee fields (obligation B (b) since session 116):** ComAgent_CounterDrawTeamFee 0x140F31BD0 draws
+  v = trunc(+0xC x (Below(trunc(hi x 100) - trunc(lo x 100)) + trunc(lo x 100)) / 100), caps it by UserOffer_FeeCap, writes +0xC = v and
+  then +0x10 = max(0, v - the summed values of the exchange players (0x140EE7060 per member ref)). So +0xC is the gross fee and +0x10 the
+  cash fee net of exchange players, equal whenever a deal has none (every probe 101 contract); the "first fee" reading was wrong.
+  **probable** (decompile). No behaviour change: the port's answer and re-offer paths refuse exchange players (fail closed), so every
+  contract they write has no members; comments corrected (`ml/user_tracker.h`, `user_answer.cpp`).
+- **Response ordering (obligation B (a) since session 116):** ComAgent_OnRoundKind1 0x140F95DB0 queues a negotiation in the agent list
+  numbered by its contract kind (PlayerContract 0, TeamContract 1; + 2 toward the CPU) unless its round is dated today, when
+  ComAgent_SendNegotiation runs at once in arrival (draft) order; ComAgent_SendDueNegotiations 0x140F94460 walks lists 0 to 3 in order,
+  entries in insertion order. So day-step answers come player first and submit-time answers club first (TeamContract drafted first), the
+  two orders probe 101 logged and the port reproduces (`deliver_negotiation`: stage = kind + 2 x to_cpu). **probable** (decompile); no
+  code change.
 - **Tests:** `user_commands_unit_test` E3 (g) (the v105 purchase: Done, 0x10C0009, no mode-0 entry, no squad change, loan bit and loan end
   cleared when executed) and the End negotiations block (out of range Invalid with no change; the slot empties, status 2, release deferred
   to the next day).

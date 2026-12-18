@@ -7934,3 +7934,90 @@ Notes and decompiles: `private-reference/settings131/` (scan `scan_editdata.py`,
   after the same Below(10000) draws: 27,283 calls before the change, 24,668 after (`private-reference/ro132/stepdraw/`). The same block
   with a state-dependent length, not an additional block; the block is unidentified (S1b obligation, August-start audit). **confirmed**
   (trace comparison) for the run structure; the block's identity is open.
+
+### Session 133 (2026-12-18): the August-start audit; the day step's August-start gates (Tracks B, C; branch `august-start`)
+
+Gameplay: in the first July of a career whose league starts in August, the game pauses most of its daily club routine until the season
+starts: no young-player rolls, no training points, no injury countdown or stamina recovery, no condition updates, no finance update and
+no objective checks, and almost no transfers between computer clubs. The port ran all of them (about 31,000 extra random draws in the
+club routine and 949 transfers over that July). Now it pauses them too.
+
+- **The fresh-run tail draws (attribution, confirmed by measurement):** a temporary marker patch around the four `pes::transfer::run_*_day`
+  calls (`private-reference/ro132/stepdraw/m133/`) shows the whole closing run of Next calls in the step-0 trace (27,283 before the
+  renewal-order merge, 24,668 after) inside the approximate CPU transfer model, nothing after it. Its count depends on the state through
+  rejection sampling (`transfer_model.cpp`, up to 20,000 tries per pick): an expected consequence of the corrected scout draw, not another
+  discrepancy (the model is approximate by design).
+- **The driver's gated sites (Windows, s123 IDA listing; assembly):** ML_DayDriver 0x141304810 saves +0x1795D25 at 0x1413048CC and tests
+  the copy at D1 0x141304BB6 (skips 0x141304BC1-0x14130562A), D2 0x14130567A (ML_DailyCompetitionStep 0x141367010 with
+  Competition_Season_NewTempStep; kinds 8-10), D3 0x1413056DC (message posts, kinds 9-10), D4 0x141305F87 (Manager_Messages_KeepOnly and
+  unnamed calls) and D5 0x14130681C (after the clear at 0x1413067E6, still the saved copy: ML_UserClub_DailyUpdate 0x141330140,
+  MLUser_DevPass_PhaseNotice). D1 holds MLDay_TrackerComponentsStep, MLSeason_RunSwitchEvents, ML_FameAwards_OnEvent,
+  ML_PostMatch_MoralePass 0x141321110, MLObjectives_Event19 0x14132DFB0, ML_Finance_DailyUpdate 0x14133DA00 and a kind-9 scan of
+  transfer deals on calendar events 0x18 / 0x19 (not in the port). ML_UserMatch_Prepare (0x141306887) is not gated. **confirmed**.
+- **ML_UserMatch_PostFlow 0x1412FD680 reads the live flag** at 0x1412FDD39 (skips MLObjectives_UserMatchPost) and 0x1412FE479 (skips the
+  call of ML_UserClub_DailyStep 0x1412E3500 at 0x1412FE49A). ML_YoungPlayer_WeeklyRoll 0x1412DDC40 and ML_UserClub_DailyPointsRoll
+  0x1412DF260 have DailyStep as their only caller; ML_UserClub_DailyUpdate, ML_Finance_DailyUpdate and ML_DailyCompetitionStep have the
+  driver as theirs (IDA xrefs). ML_PlayerDevelopment_DailySample 0x141328230 is reached through 0x141329B90, which the driver calls before
+  its flag test: not gated. **confirmed** (assembly, xrefs).
+- **Port before the change (measured, fresh run, block markers per step):** in steps 0-30 (1-31 July, flag set) the port drew in the weekly
+  roll (30,828 draws), the points roll (31), the development sample and the transfer area; the morale pass, injury, condition and boost
+  blocks had no work in that July (no matches), but their non-draw effects (countdown, recovery) ran.
+- **Change (branch `august-start`):** `run_day` keeps the flag as the step starts (`august_step`) and, while it is set, skips the growth
+  loop with the weekly and points rolls, the tracker step and scout block (as before), the morale pass, the injury countdown and fatigue
+  roll, the duty stamina and recovery, the condition pass, the opponent stamina, the boost, both objective halves and
+  ML_Finance_DailyUpdate with the monthly settlement the port derives from it. The user-match roll (ML_UserMatch_Prepare) stays.
+  Test `august_start_gate` (probe 52 creation dump): none of the gated blocks runs and an injured / tired player keeps his values while
+  the flag is set; they resume after the clear; positive control with the flag cleared; fails 8 checks without the change.
+- **The summer window (game evidence, probe 56):** the CPU agent pass (ComAgent_DailyClubPass in MLDay_TrackerComponentsStep) is in D1.
+  Creation-day CPU rosters are identical in probes 52 and 58 (555 of 555 clubs; `private-reference/aug133/tools/rosters`); the probe 56
+  dump of 1 August 2020 (Arsenal career, flag clear) differs from them in 23 clubs: 6 club-to-club moves and 17 signings of club-less
+  players, none leaving. The port's fresh run changed the team of 949 players over the same July. **confirmed** (dumps) that the game's
+  first July has almost no CPU moves; the path of the 23 is not read. Change: `run_until` runs no summer-window model day (the
+  approximate model's, or T7's agent day) for a step that began with the flag set; behavioural for the approximate model, exact in
+  placement for T7. Test `august_start_gate` part 4: no window deals and unchanged CPU rosters to 1 August, deals again after.
+- **Classification of the other gated routines (user decision 2026-12-18):**
+  - MLSeason_RunSwitchEvents (D1): implemented (`run_season_switch_pre` and the build) and **provably unreachable** while the flag is set:
+    the port runs it only when a step reaches 1 July, and the flag is set only from the 1 July creation to the first 1 August.
+  - ML_DailyCompetitionStep (D2) and the port's competition passes: the event-driven passes (ICC entrants and fixtures on event 0x32,
+    reg 108 on events 8 / 0x36, reg 106 on events 7 / 0x34, the next continental lists on 0x3A, the World Cup on day 216, the season-end
+    draw on 0x38) are **unreachable** in the flag window: the probe 52 calendar has only events 0x01, 0x03, 0x09, 0x3B (1 July) and 0x2F
+    (26 July) in July 2020, and no port code reads 0x2F or 0x3B (type 3 only in the gated T7 club pass). The match-driven passes
+    (knockout draws, playoffs, group stages, knockouts, brackets) need a match played that day: none of the 6,345 matches of the probe 52
+    world is dated in July 2020 (**unreachable for that career**; other league regions not checked: **insufficient evidence**), and
+    which of them sit under ML_DailyCompetitionStep is not read.
+  - ML_FameAwards_OnEvent (D1): **not implemented**.
+  - The D1 transfer-deal scan (kind 9, events 0x18 / 0x19): **not implemented**.
+  - D3 / D4 message blocks (Manager_Messages_Post, Manager_Messages_KeepOnly, 0x141307630 and others): **not implemented** (S1d). The
+    port's `messages_keep_only` is the stop purge of MLScene_MatchDayPrep_StoreStatusDate, a different call, ungated in the game too.
+  - Inside DailyUpdate the countdown also needs byte +0x1787A4D and today other than +0x178946C (taken as met); the port's monthly
+    settlement trigger ("the step reaches a new month") differs from Calendar_IsWindowMonthTurn 0x141577530 (a pre-existing
+    approximation); the user month-turn morale (code not found) is not gated: recorded obligations.
+- **Evidence limits:** static (Windows assembly and decompiles); no game dump exists between the 1 July creation and 1 August 2020, so
+  capture row 30 (group D, daily dumps of the first July) is the game check.
+- **Cross-platform coverage (PS4 EBOOT, enriched reference; PS4 addresses as RVAs, image base 0):** PostFlow's reviewed-anchor pair
+  sub_1801030 guards its calls of sub_17BB7D0 (the allocation) and sub_17BB870 (the matcher's DailyStep candidate) with
+  `byte_1CFD39D[v2] == 0 && v95`, the Windows shape. The driver's top candidate sub_17FC940 saves the same byte once at its start
+  (`v165`) and tests the copy at four sites: a D1-like skip, D2, D3 (kinds 9-10 with a field == 0, as Windows) and a block on calendar
+  event 25; 18 PS4 functions read the byte (20 on Windows). No PS4 test matching D5 was found and the DailyUpdate candidate sub_2353F80
+  is not called from sub_17FC940, so D5 rests on Windows alone. The PS4 byte's identity with +0x1795D25 is probable (same save-at-start
+  and gate shapes), not established. Windows stays the authority; PS4 adds structural corroboration for D1-D3 and PostFlow.
+- **Verification (branch `august-start` cd6c6f9, unchanged tree):** gates s133ag / s133agoff vs c27g / c27goff: METRICS, LOG, STATE, STEPS,
+  IDLE METRICS / LOG / STATE SAME (dump audits have the flag clear); ctest 154 / 154, 0 skipped; INPUTS UNCHANGED (aec2403997a9c638).
+  January-start fresh career (club 4095, reg 120, one season): master f7521b0 and the branch give equal steps and metrics. Fresh s133agfc:
+  RESUME STATE SAME; against fc1f the first diverging step is STEP 1 (2020-07-02). Draws by block over steps 0-30 (block-marker traces,
+  `private-reference/aug133/july`, `july_after`): before, weekly roll 30,828, points roll 31, development sample 18,065, transfer area
+  913,390 (the summer-window model days plus the player-event roll); after, development sample 18,053, transfer area 189 (the player-event
+  roll alone); step 0 alone loses 3,061 + 1 + 24,668. Gameplay metrics: first-season summer-window deals 1,916 -> 1,028, October free
+  pool 1,059 -> 1,200, players on loan 726 -> 495, winter perm 245 -> 262 and free signings 26 -> 47, mean rating +0.04; from 2021 the
+  window volumes converge (1,820 vs 1,841 ...), the free pool stays 50 to 120 larger, the user transfer budget 3,149 lower at every
+  season end (probable: the skipped July finance update) and the wage budget higher (+12,146 in 2020, +32,541 in 2024). IA2 s133ag_mixed
+  / _retry: exit 0, 0 status violations, renewals 54 / 54 both; accept_purchase "registered loan contract" stops 2 -> 0 (default) and
+  33 -> 0 (retry): correlated with the absent July CPU moves, not shown to be caused by them.
+- **Classification additions (after the region sweep, `private-reference/aug133/notes.md`):** the match-triggered competition passes are
+  unreachable while the flag is set for every August-start career the port constructs in the sample (8 clubs, 6 leagues, region 1:
+  identical calendar and match dates, 6,345 matches from 2020-08-02; probe 52's game dump agrees); January-start careers have July
+  matches but never the flag; August-start leagues outside region 1, if any, unsampled. The game's 23 first-July moves (probe 56: 3
+  loans and 3 permanent moves between CPU clubs, 17 signings of players outside the world's clubs, all adults with new August contracts)
+  have no port counterpart: MLMode_DailyComponentsStep 0x140F67630 (no flag test; PS4 candidate sub_130DA70, weak, not a reader of the
+  byte) broadcasts the agent HandleMessage slot daily, so deal messages are processed in July; the code that originates them is unread
+  (capture row 30).

@@ -39,6 +39,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     const uint32_t from = w.date;
     emit({RunStage::BeforeStep, from, o.stop_date});
     DayReport day;
+    const bool august_step = w.august_start;  // as the step starts (ML_DayDriver's saved copy; ml_day.cpp run_day)
     run_day(w, t, rng, &day, o);
     ++rep.steps;
     const int64_t now = day_number(w.date);
@@ -49,9 +50,14 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       emit(e);
     }
     // The summer window: one model day per calendar day the step passed, 2 July to 31 August (1 July runs after the switch).
+    // Not while the August-start flag was set as the step began: the game's CPU agent pass (ComAgent_DailyClubPass in
+    // MLDay_TrackerComponentsStep) is in ML_DayDriver's region D1, skipped then (session 133). Game check: the probe 56 dump of 1 August
+    // 2020 (Arsenal career) differs from the creation rosters (identical in probes 52 and 58) by 6 club-to-club moves and 17 signings
+    // of club-less players, against 949 team changes in the port's fresh July before this gate; the 23 moves come from a path not read
+    // (capture row 30). The approximate model's days stand in for the agent pass, so the gate is behavioural there and exact for T7.
     size_t deals = 0;
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
-    for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= now && d <= j + 61; ++d) {
+    for (int64_t d = std::max<int64_t>(today + 1, j + 1); !august_step && d <= now && d <= j + 61; ++d) {
       if (!opt.agent_transfers) { deals += run_preseason_day(w, t, int(181 + (d - j)), rng); continue; }
       const auto a = pes::scout::run_agents_day(w, t, rng, date_from_day_number(d));
       deals += a.deals.size();

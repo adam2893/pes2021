@@ -8001,3 +8001,23 @@ club routine and 949 transfers over that July). Now it pauses them too.
   event 25; 18 PS4 functions read the byte (20 on Windows). No PS4 test matching D5 was found and the DailyUpdate candidate sub_2353F80
   is not called from sub_17FC940, so D5 rests on Windows alone. The PS4 byte's identity with +0x1795D25 is probable (same save-at-start
   and gate shapes), not established. Windows stays the authority; PS4 adds structural corroboration for D1-D3 and PostFlow.
+- **Verification (branch `august-start` cd6c6f9, unchanged tree):** gates s133ag / s133agoff vs c27g / c27goff: METRICS, LOG, STATE, STEPS,
+  IDLE METRICS / LOG / STATE SAME (dump audits have the flag clear); ctest 154 / 154, 0 skipped; INPUTS UNCHANGED (aec2403997a9c638).
+  January-start fresh career (club 4095, reg 120, one season): master f7521b0 and the branch give equal steps and metrics. Fresh s133agfc:
+  RESUME STATE SAME; against fc1f the first diverging step is STEP 1 (2020-07-02). Draws by block over steps 0-30 (block-marker traces,
+  `private-reference/aug133/july`, `july_after`): before, weekly roll 30,828, points roll 31, development sample 18,065, transfer area
+  913,390 (the summer-window model days plus the player-event roll); after, development sample 18,053, transfer area 189 (the player-event
+  roll alone); step 0 alone loses 3,061 + 1 + 24,668. Gameplay metrics: first-season summer-window deals 1,916 -> 1,028, October free
+  pool 1,059 -> 1,200, players on loan 726 -> 495, winter perm 245 -> 262 and free signings 26 -> 47, mean rating +0.04; from 2021 the
+  window volumes converge (1,820 vs 1,841 ...), the free pool stays 50 to 120 larger, the user transfer budget 3,149 lower at every
+  season end (probable: the skipped July finance update) and the wage budget higher (+12,146 in 2020, +32,541 in 2024). IA2 s133ag_mixed
+  / _retry: exit 0, 0 status violations, renewals 54 / 54 both; accept_purchase "registered loan contract" stops 2 -> 0 (default) and
+  33 -> 0 (retry): correlated with the absent July CPU moves, not shown to be caused by them.
+- **Classification additions (after the region sweep, `private-reference/aug133/notes.md`):** the match-triggered competition passes are
+  unreachable while the flag is set for every August-start career the port constructs in the sample (8 clubs, 6 leagues, region 1:
+  identical calendar and match dates, 6,345 matches from 2020-08-02; probe 52's game dump agrees); January-start careers have July
+  matches but never the flag; August-start leagues outside region 1, if any, unsampled. The game's 23 first-July moves (probe 56: 3
+  loans and 3 permanent moves between CPU clubs, 17 signings of players outside the world's clubs, all adults with new August contracts)
+  have no port counterpart: MLMode_DailyComponentsStep 0x140F67630 (no flag test; PS4 candidate sub_130DA70, weak, not a reader of the
+  byte) broadcasts the agent HandleMessage slot daily, so deal messages are processed in July; the code that originates them is unread
+  (capture row 30).

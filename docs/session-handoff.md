@@ -32,19 +32,20 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 134):** (1) the bounded August-start audit (`private-reference/settings131/august_audit.md`, driver rows D1-D5 and 17
-  other readers; classify, then one corrections branch), including the step-0 closing Next run (obligation: identify the block and its
-  length rule); (2) A7 closure, including the 33 retry-mode registered-loan-contract stops; (3) T7; VM groups A -> C -> B -> D
-  prepared alongside (row 31 added to group A); (4) final S1b acceptance audit.
+- **NEXT (session 134):** (1) the user's decision on the `august-start` promotion (section 4); on approval merge `august-start` and
+  `audit-config` (gate the latter's sidecar change with the integration), clean post-merge gates, record the references; (2) A7 closure
+  (the retry-mode loan-contract stops fell to 0 on the branch: confirm after merge); (3) T7; VM groups A -> C -> B -> D alongside (row 30
+  extended); (4) final S1b acceptance audit.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
-- **Session 133 (2026-12-18).** `renewal-order` merged as 9d0d36c with user approval; post-merge gates SAME; fresh reference fc1f and
-  IA2 references ia2s132 recorded (byte-identical post-merge reruns). Session 132's cause and fix: FINDINGS "Session 132". New
-  obligations (user decision 2026-12-18): `docs/s1b-obligations.md` lines 12-16.
+- **Session 133 (2026-12-18).** `renewal-order` merged (9d0d36c), fc1f / ia2s132 recorded. August-start audit on branch
+  `august-start` (b82111e, verified, not merged): the first July of an August-start career now skips what the game skips (daily step,
+  daily update, objectives, finance, summer-window transfer days); FINDINGS "Session 133". Branch `audit-config` (6d3ee77): the
+  PES_AUDIT_CONFIG sidecar; `private-reference/ia2b/run.sh` now takes `default|retry`; gates.sh / fresh.sh unset PES_IA2_RETRY.
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **August-start skipped region** obligation (bounded audit, section 1 NEXT), with the step-0 closing Next run.
+1. **`august-start` promotion** (section 4), then its merge with `audit-config`.
 2. **A7 closure items** (`docs/s1b-obligations.md` B, plus the retry-mode registered-loan-contract stops): CloseSlot side effects and the "End negotiations" command; the user agent's
    close of other-buyer negotiations (after runtime row 27 settles the routing); I3b (after row 25); response ordering and the two fee
    fields.
@@ -66,7 +67,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- None pending.
+- **august-start promotion (asked session 133):** merge b82111e; new fresh reference fc1g = s133agfc (diverges from fc1f at STEP 1,
+  attributed: weekly and points rolls and summer-window model days skipped while the flag is set; RESUME STATE SAME); new IA2 references
+  from s133ag_mixed / _retry (exit 0, 0 violations); c27g / c27goff unchanged (every comparison SAME).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -102,7 +105,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 7. Repository, branch, worktrees
 
 - Session 133: main checkout on master (merge 9d0d36c plus the session 133 records), pushed; verify with ls-remote.
-- Worktrees: ia2 on branch `renewal-order` (a03b3ec, merged; reusable for the next branch); `gate125` detached at 9d0d36c (clean post-merge gate worktree:
+- Worktrees: ia2 on branch `august-start` (b82111e, verified, not merged; `audit-config` 6d3ee77 also unmerged); `gate125` detached at f7521b0 (clean post-merge gate worktree:
   check out the merge commit detached, run gates.sh with it as tree); `eboot-enrichment` (locked, PS4 reference tooling);
   `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py),
   `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt), `s94unc` (unmerged release change, needs approval): kept for their unique work.
@@ -115,9 +118,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   `scan129.i64`, delete when done); PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 133, post-merge at 9d0d36c)
+## 8. Last clean verification (session 133)
 
-- Post-merge s133pm / s133pmoff (gate125 detached at 9d0d36c) vs c27g / c27goff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE
-  SAME; ctest 153/153, 0 skipped; INPUTS UNCHANGED (989e48ca2614663a). Fresh s133pmfc: RESUME STATE SAME, byte-identical to s132rofc
-  (recorded as fc1f). IA2 s133pm_mixed / _retry: identical to s132_mixed / _retry (exit 0, 0 transition and 0 structural violations,
-  renewals 54/54 and 57/57; recorded as ia2s132). Rows in `docs/verification-log.tsv`.
+- Master (post-merge 9d0d36c): s133pm / s133pmoff vs c27g / c27goff every comparison SAME, ctest 153/153; fc1f / ia2s132 recorded.
+- Branch `august-start` cd6c6f9: s133ag / s133agoff vs c27g / c27goff every comparison SAME; ctest 154/154, 0 skipped; INPUTS UNCHANGED
+  (aec2403997a9c638). Fresh s133agfc: RESUME STATE SAME; vs fc1f from STEP 1 (attributed). IA2 s133ag_mixed / _retry: exit 0, 0
+  violations, renewals 54/54 both. Rows in the branch's `docs/verification-log.tsv`.

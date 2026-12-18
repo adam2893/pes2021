@@ -18,8 +18,9 @@
 // the loan end, +0x160 the seller). Command 0x12 (UserClub_ExerciseBuyOutOption 0x140EFDCA0): see run_user_command below.
 //
 // Every other command id, and command 3 on a deal this port does not cover (a loan deal holding a PlayerContract that no BuyOutOption
-// holds, exchange players, the user club as the seller, the 0x10C0009 / ExecuteDeal_B case of PostDeal_B), returns Unsupported before any
-// change.
+// holds, exchange players, the user club as the seller), returns Unsupported before any change. A permanent purchase of a player
+// with a registered loan TeamContract for the same player, buyer and seller (PostDeal_B's v105) goes to the mode-1 path: 0x10C0009,
+// ExecuteDeal_B's kind-3 move (session 133).
 #pragma once
 #include <cstdint>
 #include <optional>
@@ -98,6 +99,13 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
 // dropped. Runs before the station's daily step.
 void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues,
                         pes::competition::Xorshift128* rng = nullptr);
+
+// "End negotiations" (A7 closure, session 133): the UI action 0x140CC34B0, called by the negotiation screens 0x140CC19D0 (list 0 or 1 by
+// screen mode, or list 2) and 0x140CC6660 (list 2 once FUN_140EE44E0 returns 1, not read: the caller decides). It is not a dispatcher
+// command: it calls UserClubTracker_CloseSlot(tracker, list, index, 0) between the sale object's agent broadcasts (slots 8 and 18, not
+// modelled), so each closed negotiation's contracts are released tomorrow (close_slot / on_slot_closed's deferral, today_flag 0).
+// Invalid (nothing changes) when the list or index is out of range, as CloseSlot returns 0 then; an empty slot is closed with no effect.
+CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport* r = nullptr);
 
 // sub_140EE9050 (player, 0) (session 130, probable): a player not of the user club: true unless on loan (+0x14A bit 0). A user-club
 // player: the first mode-0 queued deal (TransferManager +0xA0 member, sub_140F16C50 / 0x140F114A0: a live contract whose player it is);

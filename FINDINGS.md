@@ -7923,3 +7923,14 @@ Notes and decompiles: `private-reference/settings131/` (scan `scan_editdata.py`,
   block's placeholder draw, skipped on 2020-07-01 because the August-start flag is set (ML_DayDriver's tracker region); the following
   draw bounds match one for one until master takes 2,615 more Below(0) at the end of the step (value-dependent consumption after the
   shift; block not identified). The acceptance and sweep moves draw nothing.
+- **Integration (2026-12-18, session 133, user approval):** merged as 9d0d36c. Post-merge s133pm / s133pmoff (gate125 detached at
+  9d0d36c) vs c27g / c27goff: every comparison SAME (ctest 153 / 153, 0 skipped, INPUTS UNCHANGED 989e48ca2614663a). The fresh run
+  s133pmfc and the IA2 runs s133pm_mixed / _retry equal the branch runs s132rofc / s132_mixed / _retry; recorded as fc1f and ia2s132
+  (fc1e, ia2s131 kept; `private-reference/remediation/REFERENCE_PROVENANCE.md`). Status kept distinct: the exclusion rule in the T7
+  search is a static reconstruction (probable); its use in the approximate CPU model is a behavioural adaptation; neither is
+  runtime-confirmed (capture row 31, group A).
+- **The fresh step-0 tail draws (session 133, offline):** in the port, Xorshift128::below(0) is Random_Xorshift128_Next, one state step
+  (`src/game/competition/league_order.h`), so the extra Below(0) calls advance the RNG. In both step-0 traces they are one closing run
+  after the same Below(10000) draws: 27,283 calls before the change, 24,668 after (`private-reference/ro132/stepdraw/`). The same block
+  with a state-dependent length, not an additional block; the block is unidentified (S1b obligation, August-start audit). **confirmed**
+  (trace comparison) for the run structure; the block's identity is open.

@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "reviewed_at": "2026-12-17",
-  "focus": "Contract-renewal processing order, then the remaining user-transfer closure steps and computer-club transfers; runtime captures prepared for when the test machine returns",
+  "reviewed_at": "2026-12-18",
+  "focus": "The first July of August-start careers, then the remaining user-transfer closure steps and computer-club transfers; runtime captures prepared for when the test machine returns",
   "areas": [
     {
       "name": "Standard career creation",
@@ -171,18 +171,18 @@
     {
       "name": "Computer-club transfers",
       "status": "approximate",
-      "text": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default.",
+      "text": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default. Computer clubs leave alone players the user is negotiating for, or has agreed to sign, as the game's search does.",
       "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not necessarily select the same players or consume random numbers in the same order as the original. The replacement based on original search and negotiation rules remains disabled by default pending further work and verification.",
-      "implemented": "A behavioural transfer model by default; a reconstruction of the original search and negotiation exists behind an option.",
+      "implemented": "A behavioural transfer model by default; a reconstruction of the original search and negotiation exists behind an option. The search exclusion of players in the user's open offers and agreed deals is reconstructed from the game in the original-rule search and applied the same way in the default model.",
       "verified": "The behavioural model keeps plausible squads and volumes over long runs; the original-rule replacement is regression-tested but not promoted.",
-      "remaining": "Verification and activation of the original search.",
+      "remaining": "Verification and activation of the original search; deals agreed by computer clubs still complete immediately instead of waiting for their completion date.",
       "blocked": "",
       "next": "After S1b's user negotiation paths, evaluate and promote the original search.",
       "verification": [
         "behavioural",
         "longrun"
       ],
-      "reviewed_at": "2026-12-14"
+      "reviewed_at": "2026-12-18"
     },
     {
       "name": "Finances",
@@ -403,7 +403,7 @@
       "items": [
         "Completing a sale the user accepted (blocked on one recorded game run).",
         "Integrated audits of accepting, refusing, letting lapse and countering incoming offers.",
-        "Settings coverage audit, owner objectives and the remaining lifecycle checks before closing S1b.",
+        "The first July of careers starting in August, owner objectives and the remaining lifecycle checks before closing S1b.",
         "Verification and activation of the computer clubs' original transfer search."
       ]
     },
@@ -661,6 +661,11 @@
       "date": "2026-12-17",
       "title": "Master League settings follow the game",
       "text": "The nine Master League general settings were traced in the original game: what each stores, its default, and which parts of the simulation read it. New careers now start with the game's defaults (Normal transfer activity and negotiation difficulty), and the settings for first-window transfers and time stops during the transfer window work for every value. Display-only settings (currency, salary display) and match settings are recorded for later stages. Regression results are unchanged; the fresh-career reference changes only by the corrected negotiation value, and the scripted user-offer checks were re-recorded."
+    },
+    {
+      "date": "2026-12-18",
+      "title": "Contract renewals in the game's order; computer clubs respect the user's negotiations",
+      "text": "Contract renewals agreed by the user's club are now processed at the same point of the day as in the game, and the days the game skips at the start of an August-start career are skipped too. Testing this exposed a missing rule: in the game, computer clubs do not pursue a player the user has an open offer for, or has agreed to sign, so a player could not end up in two squads. That rule is now reconstructed from the game; it is not yet confirmed by a recorded game run. Regression results are unchanged; the fresh-career and scripted user-offer references were re-recorded with approval."
     }
   ],
   "roadmap": [
@@ -677,7 +682,7 @@
       "name": "Master League simulation",
       "status": "active",
       "summary": "Daily simulation implemented; user negotiations and incoming offers in progress; completing an accepted sale is blocked on a recorded game run; closure audits follow.",
-      "reviewed_at": "2026-12-17",
+      "reviewed_at": "2026-12-18",
       "track": "reconstruction"
     },
     {

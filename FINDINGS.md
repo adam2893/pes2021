@@ -8021,3 +8021,7 @@ club routine and 949 transfers over that July). Now it pauses them too.
   have no port counterpart: MLMode_DailyComponentsStep 0x140F67630 (no flag test; PS4 candidate sub_130DA70, weak, not a reader of the
   byte) broadcasts the agent HandleMessage slot daily, so deal messages are processed in July; the code that originates them is unread
   (capture row 30).
+- **Integration (2026-12-18, user approval):** merged as 8bb5c60 (with `audit-config`). Post-merge s133pm2 / s133pm2off (gate125 at
+  8bb5c60) vs c27g / c27goff: every comparison SAME, ctest 154 / 154, 0 skipped; the fresh run and both IA2 modes equal the branch runs
+  byte for byte; recorded as fc1g and ia2s133 (fc1f, ia2s132 kept; `private-reference/remediation/REFERENCE_PROVENANCE.md`). The bounded
+  August-start audit is closed (reopen only on new material evidence); its residuals stay in `docs/s1b-obligations.md`.

@@ -8053,6 +8053,10 @@ loan from the same club now completes as the game does it (the loan becomes perm
 - **Tests:** `user_commands_unit_test` E3 (g) (the v105 purchase: Done, 0x10C0009, no mode-0 entry, no squad change, loan bit and loan end
   cleared when executed) and the End negotiations block (out of range Invalid with no change; the slot empties, status 2, release deferred
   to the next day).
+- **Verification (branch 55a7a3e):** gates s133a7 / s133a7off vs c27g / c27goff every comparison SAME, ctest 154 / 154, 0 skipped; fresh
+  s133a7fc vs fc1g FRESH METRICS / LOG / STATE / STEPS SAME, RESUME SAME; IA2 mixed default / retry metrics equal ia2s133; the IA2
+  `boundary` scenario is identical on master and the branch: no IA2 scenario reaches the v105 route, so its coverage is the unit test
+  E3 (g) (an integrated loan-then-purchase scenario is an open coverage item).
 - **Cross-platform coverage (PS4 reference, RVAs):** no project pair or matcher candidate for PostDeal_B, ExecuteDeal_B or the UI
   wrapper (PostDeal_B's top-5 entry sub_2A81EB0, unconfirmed). No PS4 function uses both 0x10C0007 and 0x10C0009 as immediates:
   0x10C0007 only in sub_1256410 (which always posts it: another poster), 0x10C0009 in sub_1257960 and sub_127B4F0; the v105 branch is

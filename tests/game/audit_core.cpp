@@ -902,6 +902,19 @@ int audit_main() {
   // leave out (docs/integrated-audit-criteria-2026-12-12.md; step IA1: the player-event roll). Its references are its own.
   const std::string user_policy = std::getenv("PES_AUDIT_USER") ? std::getenv("PES_AUDIT_USER") : "";
   const bool integrated = user_policy == "integrated";
+  // PES_AUDIT_CONFIG=<path>: the effective configuration as this binary reads it, one "NAME=value" (or "NAME unset") line per
+  // switch, written to a sidecar file so the compared logs stay unchanged. Presence-tested switches (PES_IA2_RETRY among them) count
+  // as set even when empty, which is what the line shows.
+  if (const char* cfg = std::getenv("PES_AUDIT_CONFIG")) {
+    std::ofstream out(cfg);
+    for (const char* name : {"PES_AUDIT_FRESH", "PES_AUDIT_RESUME", "PES_AUDIT_USER", "PES_AUDIT_SCRIPT", "PES_IA2_RETRY", "PES_AUDIT_SEASONS",
+                             "PES_AUDIT_START", "PES_AUDIT_SCOUT", "PES_AUDIT_AGENTS", "PES_AUDIT_OFFERS", "PES_AUDIT_NO_RENEWALS",
+                             "PES_AUDIT_NO_OBJECTIVES", "PES_AUDIT_SEED", "PES_AUDIT_STEPTRACE", "PES_AUDIT_STEPSTATE"}) {
+      if (const char* v = std::getenv(name)) out << name << '=' << v << (*v ? "" : "(empty: set)") << '\n';
+      else out << name << " unset\n";
+    }
+    out << "ia2_retry " << (std::getenv("PES_IA2_RETRY") ? "on" : "off") << '\n';
+  }
   // PES_AUDIT_USER=scripted (IA2): the fresh-career policy plus a scripted user; PES_AUDIT_SCRIPT=<scenario> (default mixed: IA2b).
   std::string script_name;
   if (user_policy == "scripted") {

@@ -32,9 +32,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 134):** (1) T7 local items: A4 agents-on five-season audits (standard and idle) on the August-start code, A3 10-seed
-  window volumes, A8 vanilla-assumption static audit, A1 unread paths; (2) A7 items blocked on the VM: I3b (row 25), the inbox close (row
-  27); VM groups A -> C -> B -> D prepared alongside; (3) final S1b acceptance audit.
+- **NEXT (session 134):** (1) T7 A8 static audit: classify the 104 literal id comparisons in `src/game`
+  (`private-reference/t7/a8_s133/reg_literals.txt`) as executable properties (cite the read) or vanilla assumptions; (2) T7 A1 unread
+  paths (process 23 partial, the A1 row of `docs/t7-promotion-assessment-2026-12-05.md`); A4 rerun done (session 133, no new category);
+  A3 unaffected (its runs start from probe 69's flag-clear July); A6 / A3 game runs and A8's FL27 run need the VM; (3) A7 items blocked
+  on the VM: I3b (row 25), the inbox close (row 27); VM groups A -> C -> B -> D prepared alongside; (4) final S1b acceptance audit.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 133 (2026-12-18).** `renewal-order` merged (9d0d36c; fc1f / ia2s132), then `august-start` and `audit-config` (8bb5c60;
@@ -44,7 +46,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **T7 local items** (A4, A3, A8 static, A1), then the S1b acceptance audit; A7 VM-blocked items with the capture groups.
+1. **T7 local items** (A8 static classification, A1), then the S1b acceptance audit; A7 VM-blocked items with the capture groups.
 2. **A7 closure items** (`docs/s1b-obligations.md` B, plus the retry-mode registered-loan-contract stops): CloseSlot side effects and the "End negotiations" command; the user agent's
    close of other-buyer negotiations (after runtime row 27 settles the routing); I3b (after row 25); response ordering and the two fee
    fields.

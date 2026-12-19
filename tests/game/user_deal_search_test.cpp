@@ -90,6 +90,10 @@ int main() {
     const uint16_t e = register_contract(d.station, pc3, 4), f = register_contract(d.station, pc4, 4);
     d.queued = {{a, b, c}, {e, f}, {0x7777}};  // the first TeamContract wins; else the last PlayerContract; a dead id is skipped
     CHECK((queued_deal_players(d) == std::vector<uint32_t>{7, 9, 11, 4}));
+    // queued_deal_of (sub_140F16C50 / 0x140F114A0): the first deal with a live contract of the player: a PlayerContract's subject or a
+    // TeamContract's player, not its exchange members; none -> nullptr.
+    CHECK(queued_deal_of(d, 6) == &d.queued[0] && queued_deal_of(d, 7) == &d.queued[0] && queued_deal_of(d, 3) == &d.queued[1]);
+    CHECK(queued_deal_of(d, 9) == nullptr && queued_deal_of(d, 8) == nullptr);
     d.queued.clear();
     CHECK(queued_deal_players(d).empty());
     d.offers[1] = OfferEntry{uint64_t(42) | uint64_t(0x1234) << 32, 100, 0};

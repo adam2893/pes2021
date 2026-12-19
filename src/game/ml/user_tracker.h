@@ -258,6 +258,10 @@ void clear_offer_entry(UserDeals& d, uint32_t player);
 // registered PlayerContract's player. The port's mode-0 queue (UserDeals::queued) holds the user club's deals only: CPU deals execute when
 // they are agreed.
 std::vector<uint32_t> queued_deal_players(const UserDeals& d);
+// TransferManager_FindDealOfPlayer (sub_140F16C50 with the contract test 0x140F114A0, read session 135): the first mode-0 queued deal
+// (UserDeals::queued) holding a live contract whose player is `player` (a PlayerContract's payload +0, a TeamContract's +4); nullptr when
+// none. Transfer_PlayerHasQueuedDeal (0x140EE9F10) is `queued_deal_of(...) != nullptr`.
+const std::vector<uint16_t>* queued_deal_of(const UserDeals& d, uint32_t player);
 // PlayerSearch_Index_Refresh's first step (FUN_140F993A0): PlayerSearch_Index_MarkUsed for the player of each of the five offer-table
 // entries, in table order (empty entries skipped). The port matches the record index (the ref's low word), as clear_offer_entry does.
 std::vector<uint32_t> offer_table_players(const UserDeals& d);

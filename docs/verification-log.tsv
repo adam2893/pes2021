@@ -55,3 +55,4 @@
 2026-12-19	s135a1	gate	5e080dc	C27G	154	0	1	SAME	SAME	n/a	unchanged	n/a	a1-paths: club pass fee via plan_flags_of; pesemu_relocated skipped in the gate (worktree lacked the eFootball-PES-2021 link), rerun after linking: passed
 2026-12-19	s135a1b	gate	282adfc	C27G	154	0	0	SAME	SAME	n/a	unchanged	n/a	a1-paths: A1-1 age-20 youth leave gate + queued-deal exception (no default change: ICC-eligible user club)
 2026-12-19	s136a1	gate	4548ae8	C27G	155	0	0	SAME	SAME	n/a	unchanged	n/a	a1-paths final tree pre-merge: + switch-level youth departure gate test (youth_departure_gate); no default change
+2026-12-19	s136m	gate	e567175	C27G	155	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of a1-paths (A1 fee fix, A1-1)

@@ -8220,3 +8220,9 @@ Runs on the pinned exe from the 29/8/2022 save (procedure and raw notes: `privat
 - **Cross-platform coverage:** Windows only. The PS4 reference was not queried: the helpers were already seeded from Windows, and the
   question was the port's ordering against one Windows decompile. Before promotion to confirmed: map YouthPath and SquadBlocked in the
   PS4 reference.
+- **A1-2 gate s136a2 and attribution (2026-12-19).** 156 of 156 tests passed, none skipped; idle audit SAME; the default run differs from
+  c27g from STEP 659 (2024-07-01, the 2024 summer switch). A temporary stderr trace in the youth path (reverted, tree clean;
+  `private-reference/a1/s136/a12trace.txt`) finds exactly one refused kept regen in the five-season default run: record 12038, club
+  0x50d419e at 40 players (squad full, the tracker not involved). c27g left it in state 0 without a draw. A1-2 frees it into
+  state 1 or 2 with one Below(2) draw. That extra draw is the earliest divergence; the rest (1 July deals 30 -> 32, October rostered
+  16102 -> 16093, the S2024 hashes) follows from the shifted RNG. Promotion to a new baseline awaits the user's approval.

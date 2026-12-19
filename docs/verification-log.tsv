@@ -63,3 +63,5 @@
 2026-12-20	s136pm	post-merge	1d05836	C27H	156	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of a1-regens (A1-2) vs the promoted C27h: reproduces s136a2
 2026-12-20	s136pmoff	post-merge	1d05836	C27HOFF	156	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of a1-regens vs c27hoff
 2026-12-20	s136pmfc	fresh	1d05836	FC1G	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	master post-merge fresh-career vs fc1g (resume SAME)
+2026-12-20	s136r	gate	35666bc	C27H	157	0	0	SAME	SAME	n/a	unchanged	n/a	probe103-replay (master merged in): replay test runs (V2 / V3 passes), no default change
+2026-12-20	s136rpm	post-merge	0687bba	C27H	157	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of probe103-replay

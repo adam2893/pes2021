@@ -33,8 +33,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 1. Current state
 
 - **NEXT (session 136):** (1) `a1-paths`: s135a1 (5e080dc, fee fix) recorded SAME; A1-1 committed 282adfc (age-20 youth leave gate +
-  queued-deal exception, `queued_deal_of` shared; focused tests 5/5) with gate s135a1b started at session end (check
-  `logs/gate_s135a1b.log`, record it); a SAME result means no default change (ICC-eligible user club); then A1-2 (SignKeptRegens:
+  queued-deal exception, `queued_deal_of` shared; focused tests 5/5) gate s135a1b SAME vs c27g (ctest 154/154, 0 skipped;
+  recorded): no default change; then A1-2 (SignKeptRegens:
   Offer_Check per kept regen, refused -> free list) with a focused test and a gate; A1-2 may move default baselines: stop for approval if
   it does; no synthetic switch test covers A1-1's gate composition yet (helper unit-tested only); (2) merge `probe103-replay` 28c2c00 (replay test; skips without private files) after its gate;
   (3) T7-A8-1 as its own batch (group -> knockout target from regulation +0x78; needs the +0x78 in World or tables); (4) V5 port
@@ -119,7 +119,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 7. Repository, branch, worktrees
 
 - Session 135: master 224397a (A8 records) plus uncommitted session-135 records until the gate ends (FINDINGS probe 103 / A1 sections,
-  seeds `db/seeds/a1s135.tsv`, `db/seeds/skip/s135.tsv`, docs). New worktrees: `a1-paths` (branch, 282adfc: fee fix 5e080dc gated SAME, A1-1 gate s135a1b), `probe103-replay`
+  seeds `db/seeds/a1s135.tsv`, `db/seeds/skip/s135.tsv`, docs). New worktrees: `a1-paths` (branch, 282adfc: fee fix 5e080dc gated SAME, A1-1 282adfc gated SAME s135a1b), `probe103-replay`
   (branch, 28c2c00, unmerged). Probe 103 captures: `private-reference/probe103/` (run103.log, run103b.log, edit103_h1..8.bin, analysis/).
   `s134.i64` still used (A1 reads): delete when A1 is done.
 - Session 134: master unchanged except records. Session 133: main checkout on master (merges 9d0d36c, 8bb5c60 and the records), pushed; verify with ls-remote.

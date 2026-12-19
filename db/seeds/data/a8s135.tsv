@@ -1,0 +1,3 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x141345de7	site	Competition_Season_ProgressionSwitch@KnockoutTargetRead	confirmed	no	movzx ecx, word ptr [rax+78h]: group cases 3/9/15/34/44/47/77 take the knockout regulation from the group regulation +0x78 (decompile and assembly, session 135; obligation T7-A8-1)
+0x141345e01	site	Competition_Season_ProgressionSwitch@DrawByRegulationCall	confirmed	no	call Competition_Season_DrawByRegulation with the +0x78 target (session 135)

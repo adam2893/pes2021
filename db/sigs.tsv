@@ -1651,6 +1651,8 @@ site	Finance_PendingExpense@WriteB	0x14133c43e	0x14133c43e	C0 26 00 00 48 81 C1 
 site	Finance_PendingExpense@WriteC	0x14133c665	0x14133c665	C0 26 00 00 45 85 E4 0F 84 80 00 00 00 85
 site	Finance_SeasonReset@Below21A	0x14133d717	0x14133d717	8D 58 F6 48 8D 54 24 24 49 8B 0F E8 ?? ?? ?? ??
 site	Finance_SeasonReset@Below21B	0x14133d778	0x14133d778	8D 58 F6 8B 4C 24 38 E8 ?? ?? ?? ??
+site	Competition_Season_ProgressionSwitch@KnockoutTargetRead	0x141345de7	0x141345de7	0F B7 48 78 66 89 4D 28 EB ?? 0F B7 4D 28
+site	Competition_Season_ProgressionSwitch@DrawByRegulationCall	0x141345e01	0x141345e01	E8 ?? ?? ?? ?? 41 B0 01 48 8D 55 C8
 site	Competition_Team_CopySplitStageByte@HalveRoundUp	0x14134a87f	0x14134a87f	41 0F B6 8A EE 02 00 00 0F B6 C1 24 01
 site	sub_14134E6C0@fixture_bound_2000	0x14134e910	0x14134e910	3D D0 07 00 00 0F 83 ?? ?? ?? ?? 8B C0 48 69 C8 08 02 00 00 48 8D B3 64 5F D6 00
 site	Competition_Season_Year@call_deal_pool	0x141358414	0x141358414	E8 ?? ?? ?? ?? 33 FF 48 8B 55 BF 48 8B C2

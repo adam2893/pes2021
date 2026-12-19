@@ -8065,3 +8065,55 @@ loan from the same club now completes as the game does it (the loan becomes perm
   wrapper (PostDeal_B's top-5 entry sub_2A81EB0, unconfirmed). No PS4 function uses both 0x10C0007 and 0x10C0009 as immediates:
   0x10C0007 only in sub_1256410 (which always posts it: another poster), 0x10C0009 in sub_1257960 and sub_127B4F0; the v105 branch is
   not located on PS4. Windows stays the only reading (probable).
+
+### Session 135 (2026-12-19): T7 A8 vanilla-assumption classification of the port's id literals (Track B reads; no code change)
+
+Scope: the 104 literal rows of `private-reference/t7/a8_s133/` (about 42 port sites). The classification scheme is the one the user
+approved on 2026-12-19: original engine constant or enumeration / original database identifier / data-derived rule represented by a
+fixed value / port-specific assumption / unresolved. Method: for each site, check whether the literal appears as an immediate, a switch
+case or a subtraction chain at the cited Windows function, its caller or its consumer (IDA dumps under `private-reference/t7/a8_s134/ida/`,
+checked against the disassembly where the reading supports a claim). Notes and the per-site list are in `private-reference/t7/a8_s134/notes.md`.
+
+- **Not id comparisons (engine enumerations or formula values):** manager message 101, `rank - 101`, `below(101)`, parent 0xFFFFFFFF,
+  registered and formation positions, regulation types, training kinds, player event types, search process case labels, round codes.
+- **Original, hardcoded in the exe (the port keeps them; making them moddable data is an optional S1c+ improvement):**
+  - Criterion 0x141502EB0. Qualifier keys 0x14150C930. Include keys 0x141366070. Two-leg 0x141514CD0 (10, 0x4E, 0x35). Knockout drawn
+    0x141348470. Playoffs reg 4 0x141352FC0. Reg 106 reg 10. User finance reg 1. Fixed venue 0x14154E6C0. Standings mode 0x140FC8640.
+    Lists-team-competition 0x141548510 (9, plus 41 / 77 / 104 through `sub ax,29h; cmp ax,3Fh` and a bit test).
+  - Reg 83: Competition_Season_EventDispatcher 0x14135EE70 (`GetRoundDates(83)`, `GetLeaderOrWinnerTeam(.., 83)`). Session 134's
+    immediate check missed it.
+  - Reg 99 at all three of the port's uses: Regulation_GetCalendarType 0x1415762A0 (`!IsLeagueType && id != 99 -> 5`, `id == 99 -> 0`),
+    Competition_SeasonEnd_FilterLeaguesByConfederation 0x141365C50, Competition_Regulation_IccZone 0x141577380.
+  - ICC regs 105 / 107: ICC_SelectEntrants 0x141358BD0 and Competition_Season_YearRoutine 0x141358230 (table lookups,
+    HasRuntimeObject, StoreEntrants of both).
+  - Club World Cup final round 53: Competition_Regulation_GetKnockoutWinnerTeam 0x14151B2E0 (record 0x35, `(+0x204 & 0xFC000000) ==
+    0xD4000000`). CWC reg 1: Competition_Reg108_BuildA 0x141361880 (`GetLeaderOrWinnerTeam(.., 1)`).
+  - Objective ids 41 / 42 / 43 / 45: OwnerObjective_CounterGate 0x140EC26C0 (a subtraction chain `id - 41`, then -1, -1, == 2).
+    Also OwnerObjective_CounterRewrite 0x140EC2880 (43, 45 as arguments).
+  - Italy playoff 82 -> 85: the ids come from Competition_Playoff_BuildPromotion 0x141347160's case 0x52 as arguments of
+    Competition_Playoff_BuildItaly 0x141347590 (target a2, source standings a3). They are not literals in the builder itself.
+  - Prize stages Finance_PrizeForStage 0x141566F10 (`== 41`, `v - 5 > 1`). Special-club region states 0x141267790 (`0 / 2 -> {4, 4, 10}`,
+    `3 / 5 -> {4, 10, 4}`, else `{10, 4, 4}` via a subtraction chain; equal to `special_club_states`). Round-code reg 16
+    Competition_Calendar_DatesReg16 0x1415805B0.
+  - The date-mode regulation ids (106, 85, 160, 161, 62) are keys of Competition_Calendar_GetRoundDates 0x14157F810's id-indexed
+    case byte table (0x1415802E8). The port switches on the date case and names the ids only in comments.
+- **Data-derived rule represented by a fixed value (fidelity defect, obligation T7-A8-1, M):** Competition_Season_ProgressionSwitch
+  0x141345CC0 cases 3, 9, 15, 34, 44, 47, 77. After Competition_Groups_TopTwo, the knockout regulation is the group regulation's
+  `+0x78` word (`movzx ecx, word ptr [rax+78h]` at 0x141345DE7, passed to DrawByRegulation at 0x141345E01, then SetEntrants and the
+  queue). It is not a fixed id. The port hardcodes the targets 3 -> 4, 9 -> 10, 15 -> 16 (competition_rules.cpp / day_competitions.cpp)
+  and 34 -> 35 (World Cup knockout). The parsed `Regulation::next` (+0x78, regulation_table.h) is unused there. Same result on vanilla
+  data: the drawn ids equal the captures (probe 38, probe 47). Under modded regulation data the port would draw into the wrong
+  regulation. The per-id drawers inside DrawByRegulation 0x14155A600 (a switch over ids 2..0x68) remain hardcoded in the exe.
+  **confirmed** for the +0x78 read (decompile and assembly agree); the port's 5 -> 6 (EL) target is not among these cases and is not
+  read here.
+- **Port-specific assumption:** day_brackets' exclusion of regs 83 / 84 (day_competitions.cpp:776). It is structural: their finals
+  are filled earlier by the playoff-final handler. The game's own fill code (Competition_Knockout_LinkRounds) is not read. The slots
+  are confirmed for season 1 on probe 40 only.
+- **Approximate model (already recorded, C24):** development.cpp's inactive abilities 2, 14-17 (probe-table columns that are zero). The
+  exact MLSeason_DevelopPlayer 0x1412DD510 shows 2, 15, 16 as immediates, not 14 or 17. It stays approximate (no new claim).
+- **PS4-only evidence (already recorded):** training_default_kind / training_kind_style (Windows body relocated and unread; PS4
+  0x1B52720).
+- **Unresolved:** none of the rows on the session 134 missing list.
+- **Cross-platform coverage:** the PS4 reference has no pair, matcher or top-5 candidate for ProgressionSwitch 0x141345CC0. The other
+  sites are trivial literal checks, so no PS4 pass was made (CLAUDE.md: no redundant PS4 passes). Windows is the only reading.
+- **Seeds:** Regulation_GetCalendarType 0x1415762A0 raised from guess to probable (read). Every other address above already has a row.

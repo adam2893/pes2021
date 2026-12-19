@@ -76,6 +76,11 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
    - **A8 FL27 fixture:** `private-reference/fl27/README.md` (database copied and hashed, all tables parse, fits v1.01.00 capacities,
      construct valid without first-season fixtures). Next: vanilla-assumption audit (start from `docs/ml-constructor-plan-2026-11-20.md`
      section 12), then the start state. **Stop for review** before substantial loader changes.
+   - **A8 vanilla-assumption classification (done session 135, FINDINGS "Session 135"):** the id literals are original exe
+     constants or ids (kept), except **T7-A8-1 (M)**: ProgressionSwitch 0x141345CC0 takes the group -> knockout target from the group
+     regulation's +0x78 word, where the port hardcodes 3 -> 4, 9 -> 10, 15 -> 16 and 34 -> 35. Fix: resolve the target from the regulation
+     data (`Regulation::next`), with a focused test and a gated integration (identical on vanilla data). Port assumption kept and
+     tracked: day_brackets' 83 / 84 exclusion (the game's fill code is unread).
    - **Decisions pending (asked 2026-12-07):** (a) unconditional club-less release (branch `s94-release-uncond`): NOT neutral with
      agents off (C25/c25off diverge from the 2021 build: player hash, wages; draws equal to STEP 716) - attribute and propose as a
      baseline correction, or keep agents-on only until promotion; (b) FL27 start state: start at a season switch (offline, preferred

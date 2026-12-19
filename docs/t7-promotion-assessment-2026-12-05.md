@@ -57,7 +57,7 @@ default or setting a new baseline.
 | A5 | passing | agents_snapshot_test (January and July splits byte-identical); "agents" hash component | Extend with A7 state |
 | A6 | index passing; club lists open | probe 89: index built at every career load; ours at load (ml::career_loaded) | Club-list lifecycle after a load (shortcut kept; VM) |
 | A7 | open (skip-and-report) | Issues: FUN_140F2C750's user branch, ContractLength's user rule (event 8), MLTransfer_PostUserMove | Scope document (next) |
-| A8 | open | FL27 inventory starting | Fixture build, vanilla-assumption audit, five-season run |
+| A8 | open | FL27 inventory; literal classification done (session 135: original constants except T7-A8-1, group -> knockout target from regulation +0x78) | Fix T7-A8-1, fixture build, five-season run (VM) |
 
 ## 3. History
 

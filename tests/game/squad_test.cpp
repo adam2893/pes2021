@@ -158,6 +158,20 @@ int main() {
     CHECK(sign_kept_regen(w, w.teams[2], 3503, kRt, 0) && w.teams[2].roster.size() == 39, "39 counted: signed");
     CHECK(w.players[3503].f147 == 0x10, "signed with offer value 0: bit 30 cleared, bit 28 kept");
     CHECK(squad_change_allowed(w, nullptr, 1), "no team: allowed");
+    // T7 A1-2: ComAgent_Offer_SquadBlocked also refuses a player the user club's tracker holds (UserClub_TrackerHoldsPlayer, round
+    // offsets 0 and 1): here an exchange player of a list-1 TeamContract (not in the user squad), in the previous round behind a later one.
+    Contract ex;
+    ex.kind = kContractTeam; ex.player = 3700; ex.members = {3504};
+    Contract later;
+    later.kind = kContractTeam; later.player = 3700;
+    const uint16_t exid = register_contract(w.deals.station, ex, 1), lid = register_contract(w.deals.station, later, 1);
+    w.deals.lists[1].push_back(TrackerSlot{{Negotiation{{Round{exid, 1}, Round{lid, 1}}}}});
+    w.players[3600].f14a = 0;  // the other loan back: 39 counted, so only the tracker can refuse
+    CHECK(squad_change_allowed(w, &w.teams[2], 1), "39 counted: the squad allows one more");
+    CHECK(!sign_kept_regen(w, w.teams[2], 3504, kRt, 1000) && w.teams[2].roster.size() == 39, "held by the tracker (back 1): refused");
+    CHECK(w.players[3504].team0 == kNoTeamSlot, "held: slot 0 stays invalid");
+    w.deals.lists[1].clear();
+    CHECK(sign_kept_regen(w, w.teams[2], 3504, kRt, 1000) && w.teams[2].roster.size() == 40, "no longer held: signed");
   }
   {  // 8b: execute_moves writes record +0x144 bit 30 (Player::f147 bit 6) = (the PlayerContract's offer value > 0), as
      // MLTransfer_Player_AddToTeam does with the wage (asm 0x140F141C5, session 108); a loan move has no contract and leaves it; a

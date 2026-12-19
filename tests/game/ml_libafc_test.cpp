@@ -75,9 +75,9 @@ int main() {
     World w = G;
     blank(w, G, {10, 16});
     CHECK(!pes::ml::create_continental_knockout(w, tab, 7));
-    CHECK(pes::ml::create_continental_knockout(w, tab, 16));
-    CHECK(!pes::ml::create_continental_knockout(w, tab, 16));
-    CHECK(pes::ml::create_continental_knockout(w, tab, 10));
+    CHECK(pes::ml::create_continental_knockout(w, tab, 15));
+    CHECK(!pes::ml::create_continental_knockout(w, tab, 15));
+    CHECK(pes::ml::create_continental_knockout(w, tab, 9));
     CHECK(w.reg_teams.at(16) == G.reg_teams.at(16));
     CHECK(w.reg_teams.at(10) == G.reg_teams.at(10));
     compare_stage(w, G, 16, 30, false);

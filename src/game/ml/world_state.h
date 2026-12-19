@@ -41,7 +41,7 @@ static_assert(sizeof(pes::ml::World) == 11040, "World changed: serialise the new
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
-static_assert(sizeof(pes::ml::World::RegWords) == 40, "RegWords changed: serialise the new field and update this size");
+static_assert(sizeof(pes::ml::World::RegWords) == 44, "RegWords changed: serialise the new field and update this size");
 #endif
 
 struct Writer {
@@ -170,7 +170,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(W.reg2_teams);
     w.i(int64_t(W.regs.size())); for (const auto& [a, b] : W.regs) { w.i(a); w.i(b); }
     w.i(int64_t(W.reg_words.size()));
-    for (const auto& [id, r] : W.reg_words) { w.i(id); w.i(r.w300); w.i(r.w304); w.i(r.w30c); w.i(r.w308); w.i(r.w76); w.i(r.kind); w.i(r.type); w.i(r.below); w.i(r.w230); w.i(r.w2f8); }
+    for (const auto& [id, r] : W.reg_words) { w.i(id); w.i(r.w300); w.i(r.w304); w.i(r.w30c); w.i(r.w308); w.i(r.w76); w.i(r.kind); w.i(r.type); w.i(r.below); w.i(r.w230); w.i(r.w2f8); w.i(r.next); }
     put_map_vec(w, W.reg_teams);
     w.i(int64_t(W.league_keys.size())); for (const auto& k : W.league_keys) { w.i(k.key); w.vec_i(k.teams); }
     put_map_vec(w, W.entry_keys);

@@ -418,7 +418,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     const size_t ro = kRegs + i * kRegSize;
     w.reg_words[id] = {u32(e, ro + 0x300), u32(e, ro + 0x304), u32(e, ro + 0x30C), u32(e, ro + 0x308),
                        int(int16_t(u16(e, ro + 0x76))), int(u32(e, ro + 0x80)), int(u32(e, ro + 0x84)), int(int16_t(u16(e, ro + 0x7E))), u32(e, ro + 0x230),
-                       u32(e, ro + 0x2F8)};
+                       u32(e, ro + 0x2F8), int(int16_t(u16(e, ro + 0x78)))};
     // Live team list: u32 handles at +0x170, count = +0x30A & 0x7F (at most 102 fit before +0x308).
     std::vector<uint32_t> live;
     for (size_t k = 0, n = std::min<size_t>(e[ro + 0x30A] & 0x7F, 102); k < n; ++k) live.push_back(u32(e, ro + 0x170 + 4 * k));

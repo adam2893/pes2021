@@ -254,7 +254,7 @@ struct World {
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
-  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0, below = -1; uint32_t w230 = 0, w2f8 = 0; };  // w2f8 = row +0x2F8 (the standings criteria mode, Competition_Standings_SetMode); w230 = row +0x230 (the pot draw's sort key: 1 = national ranking, 0 = club ranking); w76 = row +0x76 (parent id), kind = +0x80, type = +0x84, below = +0x7E (the division below, the relegation target; -1 none); regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0, below = -1; uint32_t w230 = 0, w2f8 = 0; int next = -1; };  // next = row +0x78 (the next stage's regulation id, -1 = 0xFFFF: Competition_Season_ProgressionSwitch's knockout target); w2f8 = row +0x2F8 (the standings criteria mode, Competition_Standings_SetMode); w230 = row +0x230 (the pot draw's sort key: 1 = national ranking, 0 = club ranking); w76 = row +0x76 (parent id), kind = +0x80, type = +0x84, below = +0x7E (the division below, the relegation target; -1 none); regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
   std::map<int, RegWords> reg_words;               // by regulation id
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
   std::vector<std::pair<uint32_t, uint32_t>> nation_ranking;  // national ranking (edit+0x167348C): team handle, rank (1 = best)
@@ -773,13 +773,17 @@ int match_record_outcome(const Match& m, int side);
 // 0x1414E1A70: the winning side's team, kInvalidTeamHandle when the match is drawn or not played.
 uint32_t match_record_winner(const Match& m);
 
-// Files the CL (ko_reg 4), EL (6), Libertadores (10) or AFC (16) knockout stage from the finished group stage (children (k << 10) | 3 or 5):
+// The knockout regulation a finished group stage is drawn into (ProgressionSwitch: the group regulation's +0x78 for 3, 9, 15 and 34 (World Cup); 6 for
+// the EL's 5, unread); -1 for any other group regulation or no next stage.
+int knockout_target(const World& w, int group_reg);
+// Files the knockout stage of group_reg (CL 3, EL 5, Libertadores 9, AFC 15; the target from knockout_target, drawn by the ported drawers
+// of 4, 6, 10 and 16) from the finished group stage (children (k << 10) | group_reg):
 // the group tables (head-to-head first), the pairing of the first round, every round's match records at the lowest
 // free record indices with their dates, reg_teams[ko_reg] = the pairing list. The EL takes the CL group thirds as
 // extras, so the CL groups must be finished too. False (world untouched) when a group is unfinished, the stage
 // exists, or the pairing fails. run_day calls it on the day the last group match is played.
 // created: receives the record indices of the new matches (the caller files them with file_match).
-bool create_continental_knockout(World& w, const MlTables& t, int ko_reg, std::vector<uint32_t>* created = nullptr);
+bool create_continental_knockout(World& w, const MlTables& t, int group_reg, std::vector<uint32_t>* created = nullptr);
 
 // Competition_Calendar_FileMatchOnDay's draws for a newly created match record: PickMatchSlot (kick-off hour and
 // minute; regulation type 3 uses the round code lists), then PickVenue when the regulation asks for one (venue_needed).

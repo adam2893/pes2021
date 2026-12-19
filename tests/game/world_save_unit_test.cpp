@@ -44,7 +44,7 @@ int main() {
   w.matches.push_back(m);
   w.user_history.resize(1); w.user_history[0].lineup[33] = {0x1234567890ull, 7};
   calendar_add(w, 0x19, 0x1E060714); w.reg_teams[105] = {1, 2}; w.squad_meter[2] = 100;
-  w.reg_words[3].below = 4; w.venue.pairs.push_back({300, 2, 9}); w.league_keys.push_back({30, {5, 6}});
+  w.reg_words[3].below = 4; w.reg_words[3].next = 4; w.venue.pairs.push_back({300, 2, 9}); w.league_keys.push_back({30, {5, 6}});
   w.finance.loaded = true; w.finance.month_income = -(1LL << 40); w.finance.entries.push_back({8, 3, 100, 2, 1, true});
   w.objectives[87].squad_ref = 0x123456789ABCull; w.objectives[87].flag = 2;
   w.club_team_lineup = false; w.manager_club = 0x4001; w.season_month = 7; w.objective_latch[88] = 1; w.renew_thr[23] = -1; w.renew_thr_set = true;

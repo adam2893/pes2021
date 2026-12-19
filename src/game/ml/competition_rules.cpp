@@ -364,9 +364,21 @@ int32_t association_key(const World& w, uint32_t h) {
   return tm ? tm->country : 0;
 }
 
-bool create_continental_knockout(World& w, const MlTables& t, int ko, std::vector<uint32_t>* created) {
+int knockout_target(const World& w, int group_reg) {
+  // Competition_Season_ProgressionSwitch (0x141345CC0) cases 3, 9, 0xF and 0x22: after Competition_Groups_TopTwo the knockout regulation is
+  // the group regulation's +0x78 word (0x141345DE7, passed to DrawByRegulation at 0x141345E01; T7-A8-1). The EL's 5 -> 6 is not among
+  // the cases read there: kept fixed until its caller is read.
+  if (group_reg == 5) return 6;
+  if (group_reg != 3 && group_reg != 9 && group_reg != 15 && group_reg != 34) return -1;
+  const auto rw = w.reg_words.find(group_reg);
+  return rw != w.reg_words.end() ? rw->second.next : -1;
+}
+
+bool create_continental_knockout(World& w, const MlTables& t, int group_reg, std::vector<uint32_t>* created) {
   using pes::competition::KnockoutTeam;
   constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
+  // DrawByRegulation (0x14155A600) picks its drawer by the target id (a switch in the exe): 4, 6, 10 and 0x10 are ported.
+  const int ko = knockout_target(w, group_reg);
   if ((ko != 4 && ko != 6 && ko != 10 && ko != 16) || t.cl_ko_dates.size() != 7 || t.el_ko_dates.size() != 9 ||
       t.lib_ko_dates.size() != 10 || t.afc_ko_dates.size() != 8)
     return false;
@@ -377,7 +389,7 @@ bool create_continental_knockout(World& w, const MlTables& t, int ko, std::vecto
   if (ko == 10 || ko == 16) {
     // Competition_Season_ProgressionSwitch cases 9 and 0xF -> FUN_141346180 (the top (+0x304 >> 20 & 0xF) = 2 of every
     // group child, in table order) -> DrawByRegulation(10 / 0x10) -> FUN_14155D040 / FUN_14155C7F0.
-    const int base = ko == 10 ? 9 : 15;
+    const int base = group_reg;
     std::vector<std::vector<uint32_t>> grp;
     for (int k = 1; k <= 8; ++k) {
       bool done = false;
@@ -410,7 +422,7 @@ bool create_continental_knockout(World& w, const MlTables& t, int ko, std::vecto
     // Competition_Season_ProgressionSwitch case 3 / 5 then DrawByRegulation(4 / 6) -> 0x14155CE60 (KnockoutDraw_Setup,
     // KnockoutDraw_Pair): input = per group the winner then the runner-up, then (EL) the 8 CL third-placed clubs in group order.
     std::vector<uint32_t> in;
-    for (auto [base, groups, take] : {std::tuple<int, int, int>{ko == 4 ? 3 : 5, ko == 4 ? 8 : 12, 2}, {3, 8, 3}}) {
+    for (auto [base, groups, take] : {std::tuple<int, int, int>{group_reg, ko == 4 ? 8 : 12, 2}, {3, 8, 3}}) {
       if (take == 3 && ko != 6) break;
       for (int k = 1; k <= groups; ++k) {
         bool done = false;

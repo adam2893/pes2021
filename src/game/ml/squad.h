@@ -25,6 +25,7 @@
 #include <cstdint>
 
 #include "ml/dev_phase.h"
+#include "ml/user_precheck.h"
 #include "ml_day.h"
 
 namespace pes::ml {
@@ -164,8 +165,13 @@ inline void roster_add(World& w, Team& t, uint32_t player, const pes::team::Rati
   if (is_club_team(t) && player < w.players.size()) w.players[player].team0 = t.handle;
 }
 
-// Retirement_SignKeptRegens (0x140F302D0) for one kept regen: the club's offer passes ComAgent_Offer_Check only when the club can take
-// one more (ComAgent_Offer_SquadBlocked -> squad_change_allowed +1); then MLTransfer_Player_AddToTeam (roster_add) and +0x164 = the club.
+// Retirement_SignKeptRegens (0x140F302D0) for one kept regen: the club's offer passes ComAgent_Offer_Check (0x140F2C750) only when
+// ComAgent_Offer_SquadBlocked (0x140F2CFA0) passes: the club can take one more (squad_change_allowed +1) and the user club's tracker does not
+// hold the player (UserClub_TrackerHoldsPlayer with round offsets 0 and 1). The rest of SquadBlocked and of Offer_Check cannot refuse a
+// kept regen (IDA decompiles, session 136): the seller (ComAgent_OfferSeller) is invalid, as the leave operation cleared slot 0, so the
+// seller's -1 test passes (Team_SquadChangeAllowed of an invalid team is 1) and Offer_Check accepts before its seller tests; and
+// ComAgent_Player_Unsignable (bit 26, age 45, state 4) is false after the reset. No draw. Then MLTransfer_Player_AddToTeam (roster_add)
+// and +0x164 = the club.
 // Returns false (nothing changed) when refused. shortcut: the game checks every kept regen's offer before it executes any (FUN_140F94260),
 // so two regens for a club of 39 both pass its check (the second add is then refused by Team_Squad_AddPlayer with slot 0 written);
 // here each offer is checked against the squad as the earlier signings left it, so the second is refused. probable (read); no capture.
@@ -175,7 +181,7 @@ inline void roster_add(World& w, Team& t, uint32_t player, const pes::team::Rati
 // record +0x144 bit 30 = (value > 0). The game builds every kept regen's offer after all the resets; the caller computes it at the signing,
 // so only the club-importance term can see a different squad, which changes the bit only for a record value of 1 or less.
 inline bool sign_kept_regen(World& w, Team& club, uint32_t player, const pes::team::RatingTables& rating, int32_t offer_value) {
-  if (!squad_change_allowed(w, &club, 1)) return false;
+  if (!squad_change_allowed(w, &club, 1) || tracker_holds_player(w, player, 0) || tracker_holds_player(w, player, 1)) return false;
   roster_add(w, club, player, rating);
   if (player < w.players.size()) {
     w.players[player].club164 = club.handle;

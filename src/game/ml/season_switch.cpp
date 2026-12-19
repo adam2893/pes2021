@@ -327,7 +327,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.contract_year = 0; p.contract_month = 0;
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;
-      // A kept record is signed by its club unless the club's squad is full (sign_kept_regen); a refused one stays without a club.
+      // A kept record is signed by its club unless its offer is refused (sign_kept_regen); a refused one is freed below.
       // +0x164 = the keeping club (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave it alone).
       if (stay && !sign_kept_regen(w, w.teams[size_t(from)], idx, t.rating, offer_value(w, t, idx, w.teams[size_t(from)].handle))) {
         refused[idx] = w.teams[size_t(from)].handle;
@@ -348,6 +348,10 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.contract_month = date_month(*end);
       ++out.placed;
     }
+    // Retirement_YouthPath (0x140FD1A30, decompile session 136): after Retirement_SignKeptRegens it walks the kept map in key order; a
+    // record whose slot-0 team is not its keeping club (the offer was refused) is appended to the freed vector, after the freed retirees,
+    // and takes the same Below(2) free-state draw.
+    for (uint32_t idx : kept) if (refused[idx] != kNoTeamSlot) freed.push_back(idx);
     for (uint32_t idx : freed) {
       Player& p = w.players[idx];
       p.w13c |= rng.below(2) == 0 ? 2u : 1u;

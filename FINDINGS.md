@@ -8117,3 +8117,78 @@ checked against the disassembly where the reading supports a claim). Notes and t
 - **Cross-platform coverage:** the PS4 reference has no pair, matcher or top-5 candidate for ProgressionSwitch 0x141345CC0. The other
   sites are trivial literal checks, so no PS4 pass was made (CLAUDE.md: no redundant PS4 passes). Windows is the only reading.
 - **Seeds:** Regulation_GetCalendarType 0x1415762A0 raised from guess to probable (read). Every other address above already has a row.
+
+### Session 135 (2026-12-19): probe 103 runs A and B, offline analysis (Track B runtime; Track C replay test, branch `probe103-replay`)
+
+Runs on the pinned exe from the 29/8/2022 save (procedure and raw notes: `private-reference/probe103/README103.md` "Runs", "V5 analysis",
+"V6 analysis"; replay output `private-reference/probe103/analysis/replay_runA.txt`). The live saves were unchanged afterwards (MD5).
+
+- **V1 (run A completeness): pass.** 16 PlayerEvent_PickClubs hits, each with its return; 8 EditData dumps (hits 1-8).
+- **V3 (record value): 8/8 pass.** `offer_fee_cap(player, manager club)` on each dumped World, with the tracker entries rebuilt from the
+  hit's own ENT dump (live PlayerContracts: player, end, wage, offer value), equals the record's +0x24 written at the roll hit
+  (values 0 to 1,332,000). **confirmed** for these eight cases (runtime capture against the production function).
+- **V2 (exact pick): 7/8 exact.** The production `pick_clubs` reproduces hits 2-8: the five clubs in order, the number of generator steps
+  and the final generator state. The pick still carries its documented limitation (EditData owner table entry 71 read as not set), and
+  matches anyway. Hit 1 (1/9, the first pick after the load) differs: port 14 steps, game 12, different clubs. All four game clubs are in
+  the port's 17-club candidate list. The excluded list's source (the other pending records' clubs, PlayerEvent_Manager memory, not
+  EditData) is only partly known: this run's earlier picks, none before hit 1. So the difference is consistent with exclusions the
+  capture does not hold, and is not attributed as a defect. Status: the I2a pick is exact for the seven replayed cases only. The
+  test (`probe103_pick_replay_test`, skips without the private files) uses the production functions only.
+- **V4 (hits 9-16, no dump):** game generator steps 1, 7, 8, 6, 1, 0, 2, 0 (reported only; no port comparison on a different World).
+- **V5 (release ordering, run A UNREG stacks): PC part consistent, TC timing differs from the criterion's wording.** At the window close
+  (1/9), ten PlayerContracts are unregistered synchronously in one dispatch. The chain is UserClubTracker_CloseSlot -> ContractStation_OnSlotClosed
+  -> ComAgent_OnSlotClosedMsg -> ComAgent_OnContractUnregistered -> ContractStation_OnSlotClosed -> ContractStation_Unregister. No
+  TeamContract Unregister happens in that dispatch. Ten other ids are unregistered on 9/9 by FUN_140F57492 (unnamed, in the day step).
+  Five of them are exactly PC id - 1, consistent with TeamContracts drafted first and released eight days later; this is probably the
+  deferred-map site the port marks as unread. **probable** (pairing by id arithmetic only). The port's on_slot_closed date for the TC
+  is still to be compared.
+- **V6 (accepted incoming offer, run B, van Dijk accepted 29/8): the static reading is corrected.**
+  - On 29/8 the UI accept runs ComAgent_RunDealStep -> ComAgent_ProcessDeal -> ComAgent_PostDeal_B inside its own dispatch, with no
+    ComAgent_AnswerOffer hit that day. The session-125 reading (the CPU agent answers the round through AnswerOffer first) does not hold
+    for the UI accept.
+  - On 30/8 exactly one TransferManager_ExecuteDeal_Mode0 comes from TransferManager_RunDueDeals (the mode-0 queue run in
+    MLMode_DailyComponentsStep). Every other Mode0 hit comes from ContractStation_PostDeal_C (CPU deals).
+  - Reading (probable): the accepted deal is queued on 29/8 and executed on 30/8 by the port's path-E queue mechanism. The player is not
+    identified in the log (no roster dump), so the 30/8 move date is an inference.
+  - Unverifiable here: which writer sets the offer's PC to status 3, and the contract statuses at PostDeal_B.
+- **Cross-platform coverage:** runtime capture on Windows only; no PS4 counterpart for a runtime question.
+- **Seeds:** every named function above already has a seed row. FUN_140F57492 and the UI frames (0x140CC4207, 0x140EF50E9,
+  0x140F560E7, 0x140F520C2) are skipped, unread: `db/seeds/skip/s135.tsv`.
+
+### Session 135 (2026-12-19): T7 A1 unread paths (Track B reads; fix pending on branch `a1-paths`)
+
+- **FUN_140F5D270 "default entry": already read; club pass fixed.** `plan_flags_of` (club_plan.cpp, read 2026-12-01) holds FUN_140F5D270's
+  rule for a player outside the plan. The creation / daily club pass (club_pass.cpp, written 2026-11-28) still reported it as unread
+  and used 0 for the fee's plan flags. Branch `a1-paths` 5e080dc makes the fee use `plan_flags_of` (ComAgent_PlanFlagsOfPlayer
+  0x140EE1AC0 on the seller's plan). Status: ported. Effect is limited to January-start creation and agents-on passes: no default run
+  reports the issue.
+- **Retirement_PostPlayerLeaves 0x140FD0F20 (IDA decompile, session 135; probable).**
+  - The loop covers every record with a valid ref (it yields every 1000). The team is slot 0, else the manager club
+    (EditData_FindTeamByKind 3). A record passes only when Competition_Team_IccEligible(team) equals the argument (1 on 30 June, 0 on
+    31 December).
+  - Then two branches. State 3 (+0x13C & 0xF) with Player_GetField(45) >= 20: posted 0x10C0010 unless sub_140EE9F10(ref) is true.
+    Otherwise bit 26: posted, except when EditData +0x1819540 (the user player) is valid and equals the ref; then the state becomes 4
+    with no post (Become a Legend only: invalid in ML).
+  - **The bits 29-30 countdown is not written here.** Its writer is TransferManager_OnPlayerLeaves 0x140F153B0, already ported in
+    `player_leaves` (C26b). The A1 item "PostPlayerLeaves countdown" was stale: status ported.
+- **sub_140EE9F10 = "the player has a queued deal" (probable).** It calls sub_140F16C50(component, ref), which scans TransferManager's
+  deal list (data object +0x100, else +0x108, else +0xA0; 24-byte entries, each tested by sub_140F114A0 against the ref) and returns that
+  deal's contract list. sub_140F16E30 tests that list for non-empty. Other callers: YouthManager_PostPlayerLeaves, sub_140B37680,
+  sub_1412B4660.
+- **FUN_140F17080** (TransferManager_OnPlayerLeaves, a state-3 player) posts message 0x10C0015 with the player: a notification, not read
+  further (the port already reports it unported in `player_leaves`).
+- **Fidelity defect (A1-1, M): the age-20 youth leave.** The port's switch (season_switch.cpp:421) retires every state-3 record aged 20
+  or more. The game posts it only when (a) no deal is queued for the player and (b) the IccEligible gate matches the call (30 June:
+  IccEligible of slot 0, else of the manager club, true; otherwise on 31 December). Same result for an ICC-eligible user club with no
+  queued youth deal (probe 42: 9 of 9). Different for a user club outside zones 0 / 3, or a youth player with a queued deal. Fix with a
+  focused test on `a1-paths`.
+- **YouthPath refused-offer path (A1-2, M; read, unported).** Retirement_SignKeptRegens 0x140F302D0 (IDA decompile, probable): for each
+  kept record (ref valid, team neither invalid nor the team EditData_FindTeamByKind returns with kind argument 0 and byte pointer 0x1427EC471; assembly
+  0x140F302FA-0x140F30314; the seed's "kind-3 manager team" is to be checked against FindTeamByKind's semantics), ComAgent_BuildContractOffer(agent, ref,
+  team, Date_Invalid, 0), then ComAgent_Offer_Check. A non-zero answer (refused) only logs code 29: no group, no deal. Zero registers the
+  contract's group (ContractGroups_List 0x1436FCC88, sub_140EEF320) and appends a 56-byte deal entry, executed after the loop. So a kept
+  regen is refused exactly when Offer_Check refuses its contract, and Retirement_YouthPath then frees it (Below(2) state draw). The port
+  signs every kept regen. Fix: run the ported Offer_Check (club_pass `check`) per kept regen, the refused ones to the free list, gated
+  (the summer switch uses the same youth_path, so a refusal changes default runs; baseline approval needed if any occurs).
+- **Cross-platform coverage:** Windows decompiles only. The PS4 reference was not queried for these helpers (small helpers, one
+  reading; to do before promotion to confirmed).

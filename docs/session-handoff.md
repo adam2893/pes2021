@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-19, session 134. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-19, session 135. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27g; preserve c27g and c27goff; fresh-career references fc1g; IA2 ia2s133). Then resume at section 1 "NEXT (session 135)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27g; preserve c27g and c27goff; fresh-career references fc1g; IA2 ia2s133). Then resume at section 1 "NEXT (session 136)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,28 +32,31 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 135):** (1) finish T7 A8: hand-review the literals the immediate check did not find, then write the classified table
-  (`private-reference/t7/a8_s134/notes.md` has the scheme, the results and the missing list; IDA dumps in `a8_s134/ida/`, working copy
-  `private-reference/ida-bench/db/s134.i64` kept for this); (2) T7 A1 unread paths, bounded: read every path and give it a status
-  (ported / approximate / unsupported fail-closed); port only paths that affect recruitment, eligibility, valuation, negotiation or execution;
-  (3) integrated IA2 loan-then-buy scenario through the public commands (loan registered, buy in a later window, save / resume mid-loan; checks
-  ownership, squad, loan flags, contract, finances, negotiation state); the new reference needs approval; (4) list of runtime blockers and the
-  final S1b acceptance matrix. A3 / A6 game runs, A8's FL27 run and A7 rows 25 / 27 need the VM; groups A -> C -> B -> D prepared alongside.
+- **NEXT (session 136):** (1) `a1-paths`: s135a1 (5e080dc, fee fix) recorded SAME; A1-1 committed 282adfc (age-20 youth leave gate +
+  queued-deal exception, `queued_deal_of` shared; focused tests 5/5) with gate s135a1b started at session end (check
+  `logs/gate_s135a1b.log`, record it); a SAME result means no default change (ICC-eligible user club); then A1-2 (SignKeptRegens:
+  Offer_Check per kept regen, refused -> free list) with a focused test and a gate; A1-2 may move default baselines: stop for approval if
+  it does; no synthetic switch test covers A1-1's gate composition yet (helper unit-tested only); (2) merge `probe103-replay` 28c2c00 (replay test; skips without private files) after its gate;
+  (3) T7-A8-1 as its own batch (group -> knockout target from regulation +0x78; needs the +0x78 in World or tables); (4) V5 port
+  comparison (on_slot_closed's TC date vs the game's 9/9 release at FUN_140F57492) and V6 follow-ups (FINDINGS "Session 135: probe 103");
+  (5) integrated IA2 loan-then-buy scenario (new reference needs approval); (6) runtime-blocker list and S1b acceptance matrix.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 133 (2026-12-18).** `renewal-order` merged (9d0d36c; fc1f / ia2s132), then `august-start` and `audit-config` (8bb5c60;
   fc1g / ia2s133): the first July of an August-start career follows the game's gates (FINDINGS "Session 133"); the bounded audit is
   closed. `private-reference/ia2b/run.sh <build> <scenario> <seasons> <tag> default|retry` (writes <tag>.config); gates.sh / fresh.sh unset
   PES_IA2_RETRY. A7 closure items merged (3f9a537; FINDINGS "Session 133, later"); post-merge s133pm3 / s133pm3off SAME.
-- **Session 134 (2026-12-19).** A8 classification started (no code change): the 104 rows reduce to about 42 sites; many are engine
-  enumerations, not ids. 29 cited Windows functions checked for the port's literals: most present (including the bitmask test of regs 41 / 77
-  / 104 in 0x141548510); not found yet: regs 82 / 85 (Italy playoff), 83, 105 / 107, 35, 99 (zone), CWC round 53, objective ids 42 / 43 / 45, and
-  day_brackets' 83 / 84 exclusion (capture-derived, likely a port assumption).
+- **Session 134 (2026-12-19).** A8 classification started (no code change).
+- **Session 135 (2026-12-19).** A8 classification done (224397a): every id literal is an original exe constant except T7-A8-1. VM back:
+  probe 103 run A (V1-V5) and 103b (V6, van Dijk accepted 29/8) captured, saves unchanged. Offline: V1 pass, V3 8/8, V2 7/8 exact (hit 1
+  not attributable: excluded list partial), V5 PC release synchronous / TC deferred to 9/9, V6 accept -> ProcessDeal -> PostDeal_B with no
+  AnswerOffer, Mode0 on 30/8 via the mode-0 queue run (player not identified). A1 read: FUN_140F5D270 fixed on `a1-paths`, countdown
+  stale, A1-1 and A1-2 open (M).
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **T7 local items:** A8 classification (in progress), A1 unread paths, the IA2 loan-then-buy scenario; then the runtime-blocker list and the
-   S1b acceptance matrix.
+1. **T7 local items:** A1-1 / A1-2 fixes (`a1-paths`), T7-A8-1, the IA2 loan-then-buy scenario; then the runtime-blocker list and the
+   S1b acceptance matrix. A8 classification done (session 135).
 2. **A7 runtime items:** I3b (row 25) and the inbox close (row 27); local closure done (session 133), kept distinct from these.
 3. **T7 (mandatory for S1b: guide 18 S1b row includes CPU transfers; acceptance A1-A8, guide 18.8)**, off by default and unpromoted
    until owner approval; A4 results are stability only, not game verification. VM items: A3 game runs, A6, A8 FL27 runs. Status per
@@ -62,7 +65,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86 (Unraid, `src/tools/vm.sh`) unreachable since 2026-12-13: probe 103 (row 25) staged; do not retry repeatedly.
+- **VM** 100.88.38.86 reachable again (2026-12-19); probe 103 / 103b run. Row 25's V6 squad-movement date needs a roster dump or the
+  user's observation (not captured).
 - **I3b:** an accepted incoming offer stops at `first_unsupported` (IA2 accept-offer paths end at that boundary); needs row 25.
 - **Inbox close:** unported; scope depends on routing (row 27). Never reintroduce the old broad same-player close.
 - **Wake date (merged 8082cb8):** the menu writer (TeamSelectRequest dialogs) has no port producer; MLStepContext_Flag4 taken as clear.
@@ -87,6 +91,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 135 (2026-12-19): offline probe analysis before any further VM capture (V2-V4 harness reusing production functions, missing
+  inputs unverifiable; V5; V6 via station ids, no execution inferred from a status-5 entry); A1 fee fix first; T7-A8-1 a separate
+  mandatory batch; no T7 promotion or A7 runtime closure until criteria are met.
 - Session 134 (2026-12-19): A8 five-way classification (original constant / original db id / data-derived fixed value / port assumption /
   unresolved; keep game-hardcoded values, moddable data optional later); A1 bounded by status; integrated loan-then-buy IA2 scenario; A4 not game
   verification; T7 stays off; then runtime blockers and the S1b matrix.
@@ -111,6 +118,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
+- Session 135: master 224397a (A8 records) plus uncommitted session-135 records until the gate ends (FINDINGS probe 103 / A1 sections,
+  seeds `db/seeds/a1s135.tsv`, `db/seeds/skip/s135.tsv`, docs). New worktrees: `a1-paths` (branch, 282adfc: fee fix 5e080dc gated SAME, A1-1 gate s135a1b), `probe103-replay`
+  (branch, 28c2c00, unmerged). Probe 103 captures: `private-reference/probe103/` (run103.log, run103b.log, edit103_h1..8.bin, analysis/).
+  `s134.i64` still used (A1 reads): delete when A1 is done.
 - Session 134: master unchanged except records. Session 133: main checkout on master (merges 9d0d36c, 8bb5c60 and the records), pushed; verify with ls-remote.
 - Worktrees: ia2 on branch `a7-close` (merged 3f9a537; reusable); `gate125` detached at 3f9a537 (clean post-merge gate worktree:
   check out the merge commit detached, run gates.sh with it as tree); `eboot-enrichment` (locked, PS4 reference tooling);
@@ -126,10 +137,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   `scan129.i64`, delete when done); PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 133, post-merge 3f9a537)
+## 8. Last clean verification (session 135, branch gate s135a1; master code still 3f9a537's)
 
-- Session 134 changed no code, so no gate ran; master's code is still 3f9a537's (ctest 154/154, 0 skipped, below).
-
-- s133pm3 / s133pm3off (gate125 at 3f9a537) vs c27g / c27goff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest
-  154/154, 0 skipped; INPUTS UNCHANGED (ee16db0cc50108f4). Fresh s133pm3fc vs fc1g: FRESH METRICS / LOG / STATE / STEPS SAME, RESUME STATE
-  SAME. References: c27g / c27goff, fc1g, ia2s133. Rows in `docs/verification-log.tsv`.
+- Session 135: s135a1 (`a1-paths` 5e080dc, unmerged) vs c27g: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 154/154
+  passed with 1 skipped (pesemu_relocated: the worktree lacked the `eFootball-PES-2021` link; rerun after linking: passed); INPUTS UNCHANGED
+  (80dad9520a1a0096). Row in `docs/verification-log.tsv`. Worktrees need that link before a gate (both new worktrees now have it).
+- Master post-merge (session 133, gate125 at 3f9a537): s133pm3 / s133pm3off SAME vs c27g / c27goff, ctest 154/154, 0 skipped; fresh
+  s133pm3fc SAME vs fc1g. References: c27g / c27goff, fc1g, ia2s133.

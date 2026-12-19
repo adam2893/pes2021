@@ -52,3 +52,4 @@
 2026-12-18	s133a7off	gate	55a7a3e	C27GOFF	154	0	0	SAME	SAME	n/a	unchanged	n/a	a7-close (End negotiations, PostDeal_B v105 route, fee-field and ordering readings): every comparison SAME; fresh s133a7fc SAME vs fc1g, RESUME SAME; IA2 mixed / _retry metrics = ia2s133; boundary scenario identical to master (v105 not reached: unit coverage only)
 2026-12-18	s133pm3	post-merge	3f9a537	C27G	154	0	0	SAME	SAME	n/a	unchanged	n/a	merge of a7-close; every comparison SAME; fresh s133pm3fc SAME vs fc1g, RESUME SAME; no reference change
 2026-12-18	s133pm3off	post-merge	3f9a537	C27GOFF	154	0	0	SAME	SAME	n/a	unchanged	n/a	merge of a7-close; every comparison SAME; fresh s133pm3fc SAME vs fc1g, RESUME SAME; no reference change
+2026-12-19	s135a1	gate	5e080dc	C27G	154	0	1	SAME	SAME	n/a	unchanged	n/a	a1-paths: club pass fee via plan_flags_of; pesemu_relocated skipped in the gate (worktree lacked the eFootball-PES-2021 link), rerun after linking: passed

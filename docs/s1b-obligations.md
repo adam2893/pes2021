@@ -85,8 +85,10 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
      agents off (C25/c25off diverge from the 2021 build: player hash, wages; draws equal to STEP 716) - attribute and propose as a
      baseline correction, or keep agents-on only until promotion; (b) FL27 start state: start at a season switch (offline, preferred
      after the audit) or one EditData dump of a fresh FL27 career on the VM (FL_2027.exe is not the pinned exe).
-   - Other open: A1 unread paths (YouthPath refused-offer, PostPlayerLeaves countdown, FUN_140F5D270 default, the age-20 youth-list
-     records' pre-build release); A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
+   - A1 unread paths (session 135, FINDINGS "Session 135: T7 A1"): FUN_140F5D270 ported (club pass fee, branch `a1-paths`); the
+     PostPlayerLeaves countdown was stale (writer TransferManager_OnPlayerLeaves, ported C26b); **A1-1 (M)** the age-20 youth leave
+     lacks the queued-deal exception and the IccEligible gate; **A1-2 (M)** SignKeptRegens' refusal (Offer_Check) unported: kept regens
+     always signed. Both read; fixes on `a1-paths` with gates (A1-2 may need baseline approval). A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
      January permanent deals 219 vs 244 (bounded, only with a concrete lead); consolidate the T7 VM captures (independent game runs for
      A3, club lists, January passes) before asking for VM time; final agents-on gate comparison and promotion recommendation.
 2. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** the season start writer at a switch, the gate date

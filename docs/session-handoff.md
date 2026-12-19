@@ -73,7 +73,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **T7 agents** off by default and unpromoted; generator (`MlOptions::player_event_offers`) opt-in.
 - Full list of explicit limits of merged work: `docs/s1b-obligations.md` C.
 
-- Hindsight refreshed 2026-12-18 (session 133 integration; 22 parts accepted). The VM itself was not retried.
+- Hindsight refresh failed 2026-12-19 (session 135: connection error at initialize); last good refresh 2026-12-18. Retry next session.
 
 ## 4. Outstanding user decisions
 

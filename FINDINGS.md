@@ -8192,3 +8192,31 @@ Runs on the pinned exe from the 29/8/2022 save (procedure and raw notes: `privat
   (the summer switch uses the same youth_path, so a refusal changes default runs; baseline approval needed if any occurs).
 - **Cross-platform coverage:** Windows decompiles only. The PS4 reference was not queried for these helpers (small helpers, one
   reading; to do before promotion to confirmed).
+
+### Session 136 (2026-12-19): T7 A1-1 merged, A1-2 read and fixed (Track B read, Track C port on branch `a1-regens`)
+
+- **A1-1 merged.** Branch `a1-paths` (club-pass fee via plan_flags_of; the age-20 youth leave's IccEligible gate and queued-deal
+  exception) merged after gates s135a1b and s136a1 (SAME vs c27g, 155 of 155). New switch-level test `youth_departure_gate` (probe 47
+  dump 11, 8 cases: summer and 31 December, eligible / ineligible club, queued deal, no club) passes. Only the eligible manager's club
+  case is covered for records at no club (dump 11's user club is eligible). While writing it: the user youth intake
+  (pes::team::youth_intake, 40 places, best first) also releases low-rated state-3 records at the summer switch. A test of the gate
+  must keep its records out of that release.
+- **A1-2 read (IDA decompiles, probable).** Two corrections to session 135's note. (1) The port did not sign every kept regen:
+  `sign_kept_regen` already refused when the squad was full. (2) EditData_FindTeamByKind kind 0 is the manager's club job (seed), so
+  SignKeptRegens skips the user club, as the port does. ComAgent_Offer_Check 0x140F2C750 for a kept regen's PlayerContract: the
+  kind-9 user branch does not apply (the buyer is a CPU club). The seller (ComAgent_OfferSeller 0x140F2BFD0) is invalid, because the
+  leave operation cleared slot 0, so ComAgent_Offer_SquadBlocked 0x140F2CFA0 decides and Offer_Check accepts at the invalid-seller
+  test. SquadBlocked refuses when any of these holds: the buyer cannot take one more (Team_SquadChangeAllowed +1); UserClub_TrackerHoldsPlayer
+  0x140EE9BB0 (flag 0, back 0 and 1) holds the player; ComAgent_Player_Unsignable 0x140F2D520 is set (it cannot be after the reset).
+  The seller -1 test passes for an invalid team. No RNG in the check. The offer's ContractLength draw is taken before the check (port unchanged).
+- **A1-2 defect and fix.** Retirement_YouthPath 0x140FD1A30 (decompile lines after the SignKeptRegens call) walks the kept map in key order
+  after the signing. A record whose slot-0 team is not its keeping club is appended to the freed vector after the freed retirees. Every
+  entry then takes Below(2) (state 1 or 2). The port left a refused regen in state 0 without that draw. Fix on `a1-regens`
+  (2525589): the refused records are appended to `freed` in kept order, and `sign_kept_regen` adds the tracker test. The winter
+  agents-off fitted model keeps its own state-0 result, now marked approximate. Tests: squad_test (tracker refusal); new
+  `kept_regen_refusal` (dump 11 after the pre part, one CPU club padded to 40: 8 of 8 regens free in state 1/2, 0 in state 0; the
+  control club has 6 signed and 2 free). A mutation that removes the append is caught (6 left in state 0). Gate pending: a refusal in
+  the default run changes RNG and states, so baseline approval may be needed.
+- **Cross-platform coverage:** Windows only. The PS4 reference was not queried: the helpers were already seeded from Windows, and the
+  question was the port's ordering against one Windows decompile. Before promotion to confirmed: map YouthPath and SquadBlocked in the
+  PS4 reference.

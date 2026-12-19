@@ -86,9 +86,10 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
      baseline correction, or keep agents-on only until promotion; (b) FL27 start state: start at a season switch (offline, preferred
      after the audit) or one EditData dump of a fresh FL27 career on the VM (FL_2027.exe is not the pinned exe).
    - A1 unread paths (session 135, FINDINGS "Session 135: T7 A1"): FUN_140F5D270 ported (club pass fee, branch `a1-paths`); the
-     PostPlayerLeaves countdown was stale (writer TransferManager_OnPlayerLeaves, ported C26b); **A1-1 (M)** the age-20 youth leave
-     lacks the queued-deal exception and the IccEligible gate; **A1-2 (M)** SignKeptRegens' refusal (Offer_Check) unported: kept regens
-     always signed. Both read; fixes on `a1-paths` with gates (A1-2 may need baseline approval). A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
+     PostPlayerLeaves countdown was stale (writer TransferManager_OnPlayerLeaves, ported C26b); A1-1 (the age-20 youth leave's
+     queued-deal exception and IccEligible gate) fixed and merged 2026-12-19 (gates s135a1b, s136a1 SAME; switch-level test
+     youth_departure_gate); **A1-2 (M)** SignKeptRegens' refusal: fix on `a1-regens` (a refused kept regen is freed with the Below(2) draw;
+     the tracker-holds refusal added), gate pending (may need baseline approval). A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
      January permanent deals 219 vs 244 (bounded, only with a concrete lead); consolidate the T7 VM captures (independent game runs for
      A3, club lists, January passes) before asking for VM time; final agents-on gate comparison and promotion recommendation.
 2. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** the season start writer at a switch, the gate date

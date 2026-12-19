@@ -4,7 +4,7 @@
 // Competition_Season_BuildSeason. Read from the decompiles and disassembly of every function named below (2026-11-28; the rules are
 // summarised in the comments of club_pass.cpp).
 // fidelity: exact by reading on the paths a CPU buyer takes; each branch that needs an unread function (the user club as seller, the
-// window-status cases with unread calls, FUN_140F5D270's default plan entry) is reported in ClubPassReport::issues instead of guessed.
+// window-status cases with unread calls) is reported in ClubPassReport::issues instead of guessed.
 #pragma once
 #include <array>
 #include <cstdint>

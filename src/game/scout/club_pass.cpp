@@ -214,14 +214,11 @@ class Pass {
   }
 
   // ---- the fee (FUN_140EEC060 with the transfer-offer flag) ----
-  uint32_t plan_flags(uint32_t seller, uint32_t p) {  // FUN_140EE1AC0: the player's entry in the seller's plan
+  // ComAgent_PlanFlagsOfPlayer (FUN_140EE1AC0) on the seller's plan: the player's entry, else FUN_140F5D270's flags (plan_flags_of).
+  uint32_t plan_flags(uint32_t seller, uint32_t p) {
     const ml::Team* tm = w_.team_of(seller);
     if (!tm) return 0;
-    const ClubPlan plan = build_club_plan(w_, t_, size_t(tm - w_.teams.data()));
-    for (const PlanEntry& e : plan.squad)
-      if (e.player == p) return e.flags & 0xFF;
-    issue("a fee for a player outside his seller's plan: FUN_140F5D270's default entry not read");
-    return 0;
+    return plan_flags_of(w_, t_, build_club_plan(w_, t_, size_t(tm - w_.teams.data())), p) & 0xFF;
   }
   int32_t fee(uint32_t p, uint32_t buyer, uint32_t seller, bool loan) {
     if (buyer == kNoTeam || seller == kNoTeam) return 0;

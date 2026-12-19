@@ -165,9 +165,18 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
   const bool user_icc = ut && icc_eligible(w, t, ut->handle);
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
-    if (!w.dev[idx].present || !(p.w13c >> 26 & 1)) continue;
-    if (club_of[idx] >= 0 && w.teams[size_t(club_of[idx])].user) continue;
-    if (club_of[idx] >= 0 ? icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle) : user_icc) continue;
+    if (!w.dev[idx].present) continue;
+    const bool gate = club_of[idx] >= 0 ? icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle) : user_icc;
+    // The game's branch order (0x140FD0F20, read session 135): a state-3 record of age 20 or more is posted when the gate is 0 and no
+    // mode-0 queued deal holds it (Transfer_PlayerHasQueuedDeal 0x140EE9F10), the summer's state-3 counterpart (season_switch.cpp);
+    // any other record by bit 26.
+    if ((p.w13c & 0xF) == 3 && p.age >= 20) {
+      if (gate || queued_deal_of(w.deals, idx)) continue;
+    } else {
+      if (!(p.w13c >> 26 & 1)) continue;
+      if (club_of[idx] >= 0 && w.teams[size_t(club_of[idx])].user) continue;
+      if (gate) continue;
+    }
     std::string issue;
     player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating, &issue);  // probe 45 dump se8 (half way through the 1 January step): 586 state-4 leavers
     if (!issue.empty() && agent_issues && std::find(agent_issues->begin(), agent_issues->end(), issue) == agent_issues->end()) agent_issues->push_back(issue);
@@ -296,8 +305,9 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       // The game places a kept regen through Retirement_SignKeptRegens, whose offer ComAgent_Offer_SquadBlocked refuses when the club cannot take
       // one more (sign_kept_regen, as the summer switch and winter_youth_path). Without this check a full club's add was skipped by
       // Team_Squad_AddPlayer while slot 0 was still written (session 102: idle audit, club 1218 at 40, 2 January 2023). A refused record stays
-      // without a club in state 0 with no contract, as the youth path leaves it; the contract draw is still taken (the youth path's offer draws
-      // before its check), so the draws are those of a placed record. +0x164 is set only on signing (sign_kept_regen).
+      // without a club in state 0 with no contract; the contract draw is still taken (the youth path's offer draws before its check), so the
+      // draws are those of a placed record. +0x164 is set only on signing (sign_kept_regen). approximate: the game's youth path frees a
+      // refused record with a Below(2) state draw (detail::youth_path, T7 A1-2); this agents-off model does not.
       const bool signed_on = sign_kept_regen(w, w.teams[to], idx, t.rating, offer_value(w, t, idx, w.teams[to].handle));
       const int years = 1 + int(rng.below(3));
       if (signed_on) {

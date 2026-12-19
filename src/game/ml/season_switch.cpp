@@ -327,7 +327,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.contract_year = 0; p.contract_month = 0;
       if (!is_youth) (stay ? kept : freed).push_back(idx);
       club_of[idx] = stay ? from : -1;
-      // A kept record is signed by its club unless the club's squad is full (sign_kept_regen); a refused one stays without a club.
+      // A kept record is signed by its club unless its offer is refused (sign_kept_regen); a refused one is freed below.
       // +0x164 = the keeping club (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave it alone).
       if (stay && !sign_kept_regen(w, w.teams[size_t(from)], idx, t.rating, offer_value(w, t, idx, w.teams[size_t(from)].handle))) {
         refused[idx] = w.teams[size_t(from)].handle;
@@ -348,6 +348,10 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.contract_month = date_month(*end);
       ++out.placed;
     }
+    // Retirement_YouthPath (0x140FD1A30, decompile session 136): after Retirement_SignKeptRegens it walks the kept map in key order; a
+    // record whose slot-0 team is not its keeping club (the offer was refused) is appended to the freed vector, after the freed retirees,
+    // and takes the same Below(2) free-state draw.
+    for (uint32_t idx : kept) if (refused[idx] != kNoTeamSlot) freed.push_back(idx);
     for (uint32_t idx : freed) {
       Player& p = w.players[idx];
       p.w13c |= rng.below(2) == 0 ? 2u : 1u;
@@ -398,6 +402,8 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   pes::team::RetireScale age_scale;
   if (!flags && t.rating.complete())
     for (uint32_t idx = 0; idx < n; ++idx) if (w.dev[idx].present && club_of[idx] >= 0 && w.players[idx].age >= 27) age_scale.add(w.players[idx].age, rating_of(w, idx, t));
+  const Team* youth_ut = detail::manager_team(w);
+  const bool youth_user_icc = youth_ut && icc_eligible(w, t, youth_ut->handle);
   for (uint32_t idx = 0; idx < n; ++idx) {
     if (!w.dev[idx].present) continue;
     const Player& p = w.players[idx];
@@ -416,9 +422,13 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     } else {
       retire = club_of[idx] >= 0 && pes::team::retires(p.age, rng, p.age >= 27 && t.rating.complete() ? age_scale.of(p.age, rating_of(w, idx, t)) : 1.0);
     }
-    // Retirement_PostPlayerLeaves (0x140FD0F20, read) also posts the leave message for a record in state 3 (+0x13C & 0xF) of
-    // age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players.
-    if (!retire && (p.w13c & 0xF) == 3 && p.age >= 20) retire = true;
+    // Retirement_PostPlayerLeaves(1) (0x140FD0F20, read session 135) also posts the leave message for a record in state 3 (+0x13C & 0xF)
+    // of age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players. Only when the
+    // call's gate holds (Competition_Team_IccEligible of slot 0, the manager's club when none, is 1; the others wait for the 31 December
+    // call, winter_switch) and no mode-0 queued deal holds the player (Transfer_PlayerHasQueuedDeal 0x140EE9F10).
+    if (!retire && (p.w13c & 0xF) == 3 && p.age >= 20 &&
+        (club_of[idx] >= 0 ? icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle) : youth_user_icc) && !queued_deal_of(w.deals, idx))
+      retire = true;
     if (retire) retirees.push_back(idx);
   }
   std::vector<uint8_t> regen(n, 0);

@@ -8226,3 +8226,11 @@ Runs on the pinned exe from the 29/8/2022 save (procedure and raw notes: `privat
   0x50d419e at 40 players (squad full, the tracker not involved). c27g left it in state 0 without a draw. A1-2 frees it into
   state 1 or 2 with one Below(2) draw. That extra draw is the earliest divergence; the rest (1 July deals 30 -> 32, October rostered
   16102 -> 16093, the S2024 hashes) follows from the shifted RNG. Promotion to a new baseline awaits the user's approval.
+- **A1-2 promoted as C27h (2026-12-20, user approval).** Shift check: the branch with the refused record's Below(2) drawn but its state
+  bits left unset gives audit metrics, log and every STEP line byte-identical to s136a2; state differs only at the S2024.build checkpoint
+  (player_13c, dev, all) and is identical from the next checkpoint on. The whole difference from c27g is therefore the one extra draw plus
+  that record's free state; the shift hides no other divergence. Scouting-off gate s136a2off vs c27goff: same divergence, CPU audit files
+  byte-identical to s136a2 (as c27g / c27goff), idle SAME. Unchanged: fresh-career fc1g (s136a2fc every comparison SAME, resume SAME) and
+  IA2 ia2s133 (s136a2_mixed / _retry metrics identical). Merged as 1d05836; references c27h / c27hoff from s136a2 / s136a2off, c27g /
+  c27goff kept (REFERENCE_PROVENANCE.md). Evidence stays probable (static); open: runtime capture, PS4 cross-check, the overage-youth
+  ICC edge case, the agents-off winter state 0 (S1b obligations A1-V1 to A1-V4).

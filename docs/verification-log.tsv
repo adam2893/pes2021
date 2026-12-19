@@ -56,4 +56,10 @@
 2026-12-19	s135a1b	gate	282adfc	C27G	154	0	0	SAME	SAME	n/a	unchanged	n/a	a1-paths: A1-1 age-20 youth leave gate + queued-deal exception (no default change: ICC-eligible user club)
 2026-12-19	s136a1	gate	4548ae8	C27G	155	0	0	SAME	SAME	n/a	unchanged	n/a	a1-paths final tree pre-merge: + switch-level youth departure gate test (youth_departure_gate); no default change
 2026-12-19	s136m	gate	e567175	C27G	155	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of a1-paths (A1 fee fix, A1-1)
-2026-12-19	s136a2	gate	2525589	C27G	156	0	0	DIFF	SAME	n/a	unchanged	n/a	a1-regens A1-2: regression DIFF from STEP 659 2024-07-01 (one refused kept regen, idx 12038 club 0x50d419e at 40, now freed with Below(2)); idle SAME; promotion pending user approval
+2026-12-19	s136a2	gate	2525589	C27G	156	0	0	DIFF	SAME	n/a	unchanged	n/a	a1-regens A1-2: regression DIFF from STEP 659 2024-07-01 (one refused kept regen, idx 12038, its club at 40 players, now freed with Below(2)); idle SAME; promotion pending user approval
+2026-12-20	s136a2off	gate	2525589	C27GOFF	156	0	0	DIFF	SAME	n/a	unchanged	n/a	a1-regens A1-2 scouting-off: same divergence as s136a2 (STEP 659), CPU audit files byte-identical to s136a2; idle SAME
+2026-12-20	c27h	promotion	2525589	C27G	156	0	0	DIFF	SAME	n/a	unchanged	n/a	C27h / c27hoff promoted from s136a2 / s136a2off (user approval); dummy-draw check: the one extra Below(2) explains the whole divergence; fc1g, ia2s133 unchanged
+2026-12-20	s136a2fc	fresh	2525589	FC1G	n/a	n/a	n/a	SAME	n/a	n/a	n/a	5	a1-regens A1-2 fresh-career vs fc1g: unchanged (resume SAME)
+2026-12-20	s136pm	post-merge	1d05836	C27H	156	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of a1-regens (A1-2) vs the promoted C27h: reproduces s136a2
+2026-12-20	s136pmoff	post-merge	1d05836	C27HOFF	156	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of a1-regens vs c27hoff
+2026-12-20	s136pmfc	fresh	1d05836	FC1G	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	master post-merge fresh-career vs fc1g (resume SAME)

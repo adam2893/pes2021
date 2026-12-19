@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "reviewed_at": "2026-12-18",
+  "reviewed_at": "2026-12-19",
   "focus": "Closing the user-transfer lifecycle (A7), then the computer clubs' original transfer search (T7) and the S1b acceptance audit; runtime captures prepared for when the test machine returns",
   "areas": [
     {
@@ -45,7 +45,7 @@
       "verified": "Every integration passes the full regression gate against the approved baseline and a fresh-career audit with a save-and-resume round trip; many individual rules match recorded game runs.",
       "remaining": "Completing a sale the user accepts, the original computer transfer search (built, not enabled by default), owner objectives, some lifecycle rules and a settings coverage audit.",
       "blocked": "Completing an accepted sale needs one more recorded game run (the probe virtual machine was unreachable).",
-      "next": "Integrated audits of the accept, refuse, expire and counter paths, then the settings coverage audit before closing S1b.",
+      "next": "Finish the computer clubs' original transfer search (T7) closure items, then the S1b acceptance matrix.",
       "verification": [
         "regression",
         "resume",
@@ -54,7 +54,7 @@
         "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-14"
+      "reviewed_at": "2026-12-19"
     },
     {
       "name": "Initial development and scouting",
@@ -671,6 +671,11 @@
       "date": "2026-12-18",
       "title": "The first July of an August-start career follows the game",
       "text": "In a career whose league starts in August, the game pauses most of its daily club routine during the first July: no youth rolls or training points, no injury or stamina updates, no finance update, no objective checks and almost no transfers between computer clubs. The reconstruction now pauses the same things. The reference results for new careers and the scripted user-offer checks were re-recorded with approval; results for loaded careers are unchanged. This comes from reading the game's code and its saved data; a recorded run of that first July is still pending."
+    },
+    {
+      "date": "2026-12-19",
+      "title": "Retired players' regenerated records: refused contract offers handled as in the game",
+      "text": "When a retiring player's record is regenerated as a young player and his club cannot take him (for example because the squad is full), the game turns him into a free agent. The project previously left such a record in an invalid state; it now follows the game's code. The change was read from the game's executable and is not yet confirmed by a recorded game run. In the five-season regression run it affects one player in 2024; the regression baseline was re-recorded with approval, and the fresh-career and scripted user-offer references are unchanged."
     }
   ],
   "roadmap": [

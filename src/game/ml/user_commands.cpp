@@ -488,18 +488,11 @@ bool player_not_loan_bound(const World& w, uint32_t player) {
   const Team* ut = w.user_team();
   if (player >= w.players.size()) return false;
   if (!ut || w.players[player].team0 != ut->handle) return !on_loan(w.players[player]);
-  const ContractStation& s = w.deals.station;
-  for (const std::vector<uint16_t>& deal : w.deals.queued) {
-    const bool has_player = std::any_of(deal.begin(), deal.end(), [&](uint16_t id) {
-      const Contract* c = find_contract(s, id);
-      return c && contract_player(*c) == player;
-    });
-    if (!has_player) continue;
-    for (uint16_t id : deal)
-      if (const Contract* c = find_contract(s, id); c && c->kind != kContractPlayer) return is_invalid_date(c->loan_date);  // vtable +0x50 != 0
-    return true;
-  }
-  return false;
+  const std::vector<uint16_t>* deal = queued_deal_of(w.deals, player);
+  if (!deal) return false;
+  for (uint16_t id : *deal)
+    if (const Contract* c = find_contract(w.deals.station, id); c && c->kind != kContractPlayer) return is_invalid_date(c->loan_date);  // vtable +0x50 != 0
+  return true;
 }
 
 void sweep_wake_date(World& w, const scout::DayCalendar& cal, std::vector<std::string>* issues) {

@@ -398,6 +398,8 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   pes::team::RetireScale age_scale;
   if (!flags && t.rating.complete())
     for (uint32_t idx = 0; idx < n; ++idx) if (w.dev[idx].present && club_of[idx] >= 0 && w.players[idx].age >= 27) age_scale.add(w.players[idx].age, rating_of(w, idx, t));
+  const Team* youth_ut = detail::manager_team(w);
+  const bool youth_user_icc = youth_ut && icc_eligible(w, t, youth_ut->handle);
   for (uint32_t idx = 0; idx < n; ++idx) {
     if (!w.dev[idx].present) continue;
     const Player& p = w.players[idx];
@@ -416,9 +418,13 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     } else {
       retire = club_of[idx] >= 0 && pes::team::retires(p.age, rng, p.age >= 27 && t.rating.complete() ? age_scale.of(p.age, rating_of(w, idx, t)) : 1.0);
     }
-    // Retirement_PostPlayerLeaves (0x140FD0F20, read) also posts the leave message for a record in state 3 (+0x13C & 0xF) of
-    // age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players.
-    if (!retire && (p.w13c & 0xF) == 3 && p.age >= 20) retire = true;
+    // Retirement_PostPlayerLeaves(1) (0x140FD0F20, read session 135) also posts the leave message for a record in state 3 (+0x13C & 0xF)
+    // of age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players. Only when the
+    // call's gate holds (Competition_Team_IccEligible of slot 0, the manager's club when none, is 1; the others wait for the 31 December
+    // call, winter_switch) and no mode-0 queued deal holds the player (Transfer_PlayerHasQueuedDeal 0x140EE9F10).
+    if (!retire && (p.w13c & 0xF) == 3 && p.age >= 20 &&
+        (club_of[idx] >= 0 ? icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle) : youth_user_icc) && !queued_deal_of(w.deals, idx))
+      retire = true;
     if (retire) retirees.push_back(idx);
   }
   std::vector<uint8_t> regen(n, 0);

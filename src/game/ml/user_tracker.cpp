@@ -170,6 +170,16 @@ void clear_offer_entry(UserDeals& d, uint32_t player) {
     if (!e.empty() && uint16_t(e.ref) == uint16_t(player)) { e = OfferEntry{}; return; }
 }
 
+const std::vector<uint16_t>* queued_deal_of(const UserDeals& d, uint32_t player) {
+  for (const std::vector<uint16_t>& deal : d.queued)
+    if (std::any_of(deal.begin(), deal.end(), [&](uint16_t id) {
+          const Contract* c = find_contract(d.station, id);
+          return c && contract_player(*c) == player;
+        }))
+      return &deal;
+  return nullptr;
+}
+
 std::vector<uint32_t> queued_deal_players(const UserDeals& d) {
   std::vector<uint32_t> out;
   for (const std::vector<uint16_t>& deal : d.queued) {

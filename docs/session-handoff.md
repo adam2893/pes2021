@@ -32,10 +32,12 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 139):** the runtime programme continues (`docs/runtime-reconciliation-2026-12-20.md`; S1b acceptance stays PAUSED).
-  Start with the section 2 queue: prepare the VM groups (backups checked in session 138: no late-December save exists; the 16/3/2021
-  Liverpool save in `save-backup-2026-11-06` ML00000000 predates 25 May 2022 for row 28). Capture != verification; automated simulation
-  periods for static / port work; stop only for manual VM steps, material behavioural baseline changes, scope decisions or S1b acceptance.
+- **NEXT (session 139):** follow the user decision "Session 139 direction" (`docs/user-decisions.md`): (1) the VM input replayer as
+  reusable infrastructure (`docs/vm-input-replayer-criteria-2026-12-20.md` R1-R6; R4, the ten-day Proceed test, needs the user once and
+  gates any capture use); (2) the exchange-player contract-release correction (queue item 2); (3) the dashboard schema change (queue item
+  3); then rows 13 / 28 with the replayer and the rest of the runtime programme. S1b acceptance stays PAUSED. I3b's acceptance probability
+  stays runtime-unverified (row 33); probe 104's 11 / 11 is one save, not a rule. Backups checked in session 138: no late-December save;
+  the 16/3/2021 Liverpool save (`save-backup-2026-11-06` ML00000000) predates 25 May 2022 for row 28.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 138 (2026-12-20).** I3b merged (15aa65a; criteria `docs/a7-path-i3b-criteria-2026-12-20.md`; FINDINGS "Session 138"):
@@ -49,23 +51,26 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Targeted A2 rerun (group A2b):** row 33 (incoming PC answer: AnswerOffer / AcceptChance returns on a PC of a user player, the
+1. **VM input replayer (approved, sessions 138-139):** implement and test per `docs/vm-input-replayer-criteria-2026-12-20.md` (R1-R6,
+   R4 needs the user once), then use it for the long legs (rows 13, 28). Keep Sider / online proxy DLLs out of the probe VM.
+2. **Exchange-player contract-release correction (M):** `agent_on_unregistered`'s LABEL_32 uses the TeamContract's own player; the game's
+   TeamContract_IncludesPlayer reads the +0x18 ref vector (`docs/s1b-obligations.md` C, session 138). Fix with a test and gates.
+3. **Dashboard schema change (approved, session 139 direction):** extend `docs/public-progress.json` (schema 3), `docs/build_data.py`
+   and `docs/index.html` so each subsystem states implemented, statically supported, runtime-confirmed behaviour and outstanding
+   uncertainties as separate fields; migrate every area, keep `build_data.py --check` passing, review each entry (never invent a status).
+4. **Targeted A2 rerun (group A2b):** row 33 (incoming PC answer: AnswerOffer / AcceptChance returns on a PC of a user player, the
    follow-up after a counter or refusal; user approval "Session 138 I3b"), row 27 optional confirmation (breakpoint 0x140F3F570 logging
    message ids during a purchase), row 26 (the wake word's 31/8 writer: watch the sweep, not 0x140FA80B0), row 31 positive evidence,
    V5-1-V1 write watch once the day-advance object address is known. Static first: Coach slot 17 0x140FA6830 (TargetDeadline's ML
    counterpart) unread.
-1b. **VM input replayer (approved, session 138):** implement and test per `docs/vm-input-replayer-criteria-2026-12-20.md` (R1-R5,
-   R4 needs the user once), then use it for the long legs (rows 13, 28). Keep Sider / online proxy DLLs out of the probe VM.
-2. **I3 release-path obligation (M):** `agent_on_unregistered`'s LABEL_32 uses the TeamContract's own player; the game's
-   TeamContract_IncludesPlayer reads the +0x18 ref vector (`docs/s1b-obligations.md` C, session 138). Fix with a test and gates.
-3. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
+5. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
    rows 23, 11, T7 A3), B3 January pass (row 13; December save or long sim), D new careers (rows 28, 29, 30, 5), T7 A8 FL27
    five-season run. Stage and start autonomously; the user only for manual steps.
-4. **Reconciliation R1 / R2:** rows 1 and 6 criterion by criterion; correct `docs/vm-capture-queue.md` (rows 19, 13, 6, 1, 25, 26, 27,
+6. **Reconciliation R1 / R2:** rows 1 and 6 criterion by criterion; correct `docs/vm-capture-queue.md` (rows 19, 13, 6, 1, 25, 26, 27,
    31, A2 status as "captured, criteria open"); sync obligations, acceptance matrix, dashboard.
-5. **Housekeeping:** PS4 enrichment refresh (`src/tools/enrich/refresh.sh`; clears the dashboard PS4 flag 70 vs 67); `private-reference/ida-bench/db/s134.i64`
+7. **Housekeeping:** PS4 enrichment refresh (`src/tools/enrich/refresh.sh`; clears the dashboard PS4 flag 70 vs 67); `private-reference/ida-bench/db/s134.i64`
    once the row-27 follow-up no longer needs it.
-6. **Then:** IA2 loan-then-buy scenario (reference needs approval), T7 A4 rerun and promotion assessment (T7 off and unpromoted until
+8. **Then:** IA2 loan-then-buy scenario (reference needs approval), T7 A4 rerun and promotion assessment (T7 off and unpromoted until
    approval), the consolidated S1b report for review. Residuals: `docs/s1b-obligations.md` B (M before O).
 
 ## 3. Blockers and unsupported boundaries
@@ -83,6 +88,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 4. Outstanding user decisions
 
 - None open. Pending approval ahead: formal S1b acceptance after the consolidated report.
+- Decided for session 139: "Session 139 direction" (replayer, exchange-player fix, dashboard schema 3).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format

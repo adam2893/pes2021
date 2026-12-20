@@ -19,6 +19,19 @@ Purpose: run long VM simulation legs (rows 13 and 28 first) without the user pre
   match is logged with a timestamp to `replay_<tag>.log` next to the probe output. It never saves the game unless the script names that
   key sequence explicitly, and probe stage scripts keep their MD5 save backups.
 
+## Session 139 direction (user decision "Session 139 direction")
+
+- **Reusable infrastructure:** the replayer and its grammar live in `src/tools/vm/` as a general tool (with a Mac-side parser test);
+  each probe or leg has its own script in its probe folder. No probe-specific logic in the tool.
+- **State verification and unexpected dialogues come from game state, not the screen:** the leg's cdb script prints marker lines (the
+  date at each day step, a break on the dialogue / message posters, any expected state); every input step names the marker it waits for
+  (`expect <regex> within <s>`). An unexpected marker (an `abort_on <regex>` list, e.g. a dialogue poster), a missing expected marker at
+  its timeout, or a focus loss beyond its timeout stops the run.
+- **Failure handling = safe stop:** on any stop the tool sends no further input, writes a structured record (JSON lines: time, step,
+  expected, observed, reason) and leaves the game for the stage script's MD5 save check. No automatic retry or skip that continues into a
+  capture; a rerun is a new, logged run.
+- **Explicit stopping conditions:** `until` markers, maximum run time, maximum events, stop file; each run's log ends with its stop reason.
+
 ## Acceptance criteria
 
 - R1 Parser unit test (Mac, `tests/tools/replay_input_parse_test.py` against the same grammar file): valid lines, comments, nested
@@ -27,8 +40,10 @@ Purpose: run long VM simulation legs (rows 13 and 28 first) without the user pre
 - R3 Trigger test: a cdb run on the game prints a marker; the replayer starts within 1 s of the marker line and logs the match.
 - R4 Game test (user present once): from the 29/8/2022 save, the replayer advances the calendar by Proceed for 10 days, stops on the
   `until` date line, and the save files' MD5 equal the backup afterwards (no save).
-- R5 Focus guard: with another window focused, no key is sent (log shows the wait).
-- First capture use (rows 13 / 28) only after R1-R5 pass; each leg's script and log go to the probe folder.
+- R5 Focus guard: with another window focused, no key is sent (log shows the wait); past its timeout the run stops with that reason.
+- R6 Mismatch stop: a script expecting a marker that never comes stops at the timeout with a structured record; an `abort_on` marker
+  stops at once; in neither case is another input sent.
+- First capture use (rows 13 / 28) only after R1-R6 pass; each leg's script and log go to the probe folder.
 
 ## S2 items approved in the same decision (recorded for the S2 milestone, not S1b work)
 

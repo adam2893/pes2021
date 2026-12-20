@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-20, session 137. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-20, session 138. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s136). Then resume at section 1 "NEXT (session 138)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s138). Then resume at section 1 "NEXT (session 139)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,51 +32,39 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 138):** the user approved the revised runtime programme (`docs/runtime-reconciliation-2026-12-20.md`;
-  decision "Session 138 start"); formal S1b acceptance stays PAUSED (not approved). Work the section 2 queue in order. Rules: distinguish
-  capture completion from verification completion (A2 ran; rows 26, 27, 31 and V5-1-V1 stay open); check the VM save backups for a
-  December save (January pass) and a pre-25-May-2022 save (row 28) before any long simulation; use automated simulation periods for
-  static and port work; stop only for manual VM steps, material behavioural baseline changes (the I3b fix will change IA2: approval),
-  significant scope decisions or formal S1b acceptance.
+- **NEXT (session 139):** the runtime programme continues (`docs/runtime-reconciliation-2026-12-20.md`; S1b acceptance stays PAUSED).
+  Start with the section 2 queue: prepare the VM groups (backups checked in session 138: no late-December save exists; the 16/3/2021
+  Liverpool save in `save-backup-2026-11-06` ML00000000 predates 25 May 2022 for row 28). Capture != verification; automated simulation
+  periods for static / port work; stop only for manual VM steps, material behavioural baseline changes, scope decisions or S1b acceptance.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
-- **Session 133 (2026-12-18).** `renewal-order` merged (9d0d36c; fc1f / ia2s132), then `august-start` and `audit-config` (8bb5c60;
-  fc1g / ia2s133): the first July of an August-start career follows the game's gates (FINDINGS "Session 133"); the bounded audit is
-  closed. `private-reference/ia2b/run.sh <build> <scenario> <seasons> <tag> default|retry` (writes <tag>.config); gates.sh / fresh.sh unset
-  PES_IA2_RETRY. A7 closure items merged (3f9a537; FINDINGS "Session 133, later"); post-merge s133pm3 / s133pm3off SAME.
-- **Session 134 (2026-12-19).** A8 classification started (no code change).
-- **Session 137 (2026-12-20).** V5-1 conditions: 2x2 isolation showed timing has its own IA2 effect (user widened the criterion);
-  order corroborated (decompile, PS4 0x12523B0, probe 103); merged e02dbd9 (ia2s136 promoted, ia2s133 kept). Runtime reconciliation
-  written; probes 104 (I3b answered: incoming PC status 3 from creation, TC waits to the window end) and 105 (A2: Davies purchase
-  executed 31/8; rows 26 / 27 / 31 captured but criteria open; V5-1-V1 watch not captured) run; post-merge gates SAME. FINDINGS "Session 137".
-- **Session 136 (2026-12-19/20).** `probe103-replay` merged (0687bba; s136r / s136rpm SAME). T7-A8-1 merged (c5d26cb; C27i / c27ioff / fc1h, hash migration, approved), V5-1 fixed on `v5-station`; port table accepts `approximate`. `a1-paths` merged (e161f88: A1 fee fix, A1-1 youth departure gate; s136a1 / s136m SAME vs c27g).
-  `a1-regens` merged (1d05836: A1-2, a refused kept regen is freed with the Below(2) draw) and promoted C27h / c27hoff with approval
-  (one extra draw on 2024-07-01; dummy-draw check shows nothing else; fc1g, ia2s133 unchanged; REFERENCE_PROVENANCE.md). Open:
-  A1-V1..V4 (`docs/s1b-obligations.md`). Dashboard deploys of f3c54d1 and 1d05836 failed the self-check (a hex address in a
-  verification-log note; fixed, nothing was published).
-- **Session 135 (2026-12-19).** A8 classification done (224397a): every id literal is an original exe constant except T7-A8-1. VM back:
-  probe 103 run A (V1-V5) and 103b (V6, van Dijk accepted 29/8) captured, saves unchanged. Offline: V1 pass, V3 8/8, V2 7/8 exact (hit 1
-  not attributable: excluded list partial), V5 PC release synchronous / TC deferred to 9/9, V6 accept -> ProcessDeal -> PostDeal_B with no
-  AnswerOffer, Mode0 on 30/8 via the mode-0 queue run (player not identified). A1 read (fixed in session 136).
+- **Session 138 (2026-12-20).** I3b merged (15aa65a; criteria `docs/a7-path-i3b-criteria-2026-12-20.md`; FINDINGS "Session 138"):
+  ComAgent_RoundUsesWindowEnd has no PlayerContract test in ML, so the flush answers the incoming PC at once (one Below(100), AnswerGuard
+  fails: IncludesPlayer reads the ref vector); the user's accept runs ProcessDeal -> PostDeal_B (`agent_process_deal`). IA2: the
+  2020-07-16 accept-offer boundary is gone; new first boundary 2020-07-20 (incoming PC refused / countered: fail closed); ia2s138 promoted
+  (approval). Row 27 answered statically (the Agent entity holds UserCoachAgentComponent in ML; 0x10C0015/16 go to the tracker entity:
+  no inbox close on a purchase); row 26 side result: the ML slot-18 writer does not write the wake word (`private-reference/t7/row27/notes.md`).
+- **Session 137 (2026-12-20).** V5-1 merged (e02dbd9, ia2s136); runtime reconciliation; probes 104 (I3b state) and 105 (A2).
+- Earlier sessions: FINDINGS and `git log` (session 136: a1-paths, a1-regens, probe103-replay, T7-A8-1 merged, C27i / c27ioff / fc1h).
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **I3b port (A7, row 25):** read the writer that creates the incoming offer pair (PC at status 3 with kind-1 and kind-2 rounds on the
-   offer day; TC round B = window end), Windows and PS4 corroboration first, then fix the port's offer creation and run the accept through
-   ProcessDeal -> PostDeal_B. Acceptance: whether the IA2 first unsupported boundary (2020-07-16, accept offer) is eliminated; IA2
-   references change -> approval. Evidence: FINDINGS "Session 137", `private-reference/t7/i3b/notes.md` "Probe 104 run 3". V6 move date
-   from `private-reference/probe104/out*/edit104_d*.bin` (Davies-style roster diff, see `private-reference/probe105/notes.md`).
-2. **Row 27 static read** (which component handles an executed user purchase: posters of 0x10C0015/16/18/19; UserAgent_OnDealExecuted /
-   OnUserMove were not called in probe 105), then prepare and run the targeted A2 rerun (also: row 26's other wake-word writer, row 31
-   positive evidence, V5-1-V1 write watch once the day-advance object address is known).
+1. **Targeted A2 rerun (group A2b):** row 33 (incoming PC answer: AnswerOffer / AcceptChance returns on a PC of a user player, the
+   follow-up after a counter or refusal; user approval "Session 138 I3b"), row 27 optional confirmation (breakpoint 0x140F3F570 logging
+   message ids during a purchase), row 26 (the wake word's 31/8 writer: watch the sweep, not 0x140FA80B0), row 31 positive evidence,
+   V5-1-V1 write watch once the day-advance object address is known. Static first: Coach slot 17 0x140FA6830 (TargetDeadline's ML
+   counterpart) unread.
+1b. **VM input replayer (approved, session 138):** implement and test per `docs/vm-input-replayer-criteria-2026-12-20.md` (R1-R5,
+   R4 needs the user once), then use it for the long legs (rows 13, 28). Keep Sider / online proxy DLLs out of the probe VM.
+2. **I3 release-path obligation (M):** `agent_on_unregistered`'s LABEL_32 uses the TeamContract's own player; the game's
+   TeamContract_IncludesPlayer reads the +0x18 ref vector (`docs/s1b-obligations.md` C, session 138). Fix with a test and gates.
 3. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
    rows 23, 11, T7 A3), B3 January pass (row 13; December save or long sim), D new careers (rows 28, 29, 30, 5), T7 A8 FL27
    five-season run. Stage and start autonomously; the user only for manual steps.
 4. **Reconciliation R1 / R2:** rows 1 and 6 criterion by criterion; correct `docs/vm-capture-queue.md` (rows 19, 13, 6, 1, 25, 26, 27,
    31, A2 status as "captured, criteria open"); sync obligations, acceptance matrix, dashboard.
-5. **Housekeeping:** PS4 enrichment refresh (`src/tools/enrich/refresh.sh`; clears the dashboard PS4 flag 68 vs 67); worktree cleanup
-   (merged a1-paths, a1-regens, probe103-replay, t7-a8-1, v5-station; scratch v5iso) keeping unique work; `private-reference/ida-bench/db/s134.i64`
-   once no longer needed.
+5. **Housekeeping:** PS4 enrichment refresh (`src/tools/enrich/refresh.sh`; clears the dashboard PS4 flag 70 vs 67); `private-reference/ida-bench/db/s134.i64`
+   once the row-27 follow-up no longer needs it.
 6. **Then:** IA2 loan-then-buy scenario (reference needs approval), T7 A4 rerun and promotion assessment (T7 off and unpromoted until
    approval), the consolidated S1b report for review. Residuals: `docs/s1b-obligations.md` B (M before O).
 
@@ -84,7 +72,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 - **VM** 100.88.38.86 up (2026-12-20); probes 104 (three runs) and 105 run; probe scripts `private-reference/probe104|105/gen*.py`
   (stage*.ps1 backs up and MD5-verifies saves; close the game with taskkill after the user is done, then verify saves vs the backup).
-- **I3b:** an accepted incoming offer still stops at `first_unsupported` in the port; the game behaviour is now known (probe 104), port pending.
+- **I3b:** merged; a refused or countered incoming PlayerContract fails closed (unread follow-up; IA2 2020-07-20). I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; scope depends on routing (row 27). Never reintroduce the old broad same-player close.
 - **Wake date (merged 8082cb8):** the menu writer (TeamSelectRequest dialogs) has no port producer; MLStepContext_Flag4 taken as clear.
 - **T7 agents** off by default and unpromoted; generator (`MlOptions::player_event_offers`) opt-in.
@@ -94,20 +82,21 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- None open. Pending approvals ahead: the I3b IA2 reference change; formal S1b acceptance after the consolidated report.
+- None open. Pending approval ahead: formal S1b acceptance after the consolidated report.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
 - Save v31 on master (`kWorldSaveVersion` 31, RegWords::next; v30 and older refused). Version history: FINDINGS and `world_save.h`.
 - Baselines: gates.sh default c27i; scouting-off c27ioff (read-only, `c27i_refs.sha256`; 2026-12-20 from s136k2 / s136k2off, hash migration); fresh-career fc1h
-  (`fresh.sh <tag> <tree> build-opt fc1h`; `fc1h_refs.sha256`, read-only); IA2 ia2s136 (`private-reference/ia2b/ia2s136_refs.sha256`; ia2s133 kept).
+  (`fresh.sh <tag> <tree> build-opt fc1h`; `fc1h_refs.sha256`, read-only); IA2 ia2s138 (`private-reference/ia2b/ia2s138_refs.sha256`; default and retry differ after the boundary; ia2s136 / ia2s133 kept).
   c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
 - Persistence rules for new World fields: `docs/s1b-obligations.md` D.
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 138 I3b (2026-12-20): promote ia2s138 (ia2s136 kept), merge `i3b`, post-merge gates; VM row 33 (incoming PC chance) as an obligation.
 - Session 138 start (2026-12-20, recorded at the end of session 137): runtime programme approved (not S1b acceptance); I3b with Windows / PS4 corroboration and the IA2
   boundary check; row 27 read + targeted A2 rerun; B2, C now; B3, D, FL27 stay mandatory and visible; backups before long sims; R1 / R2 and
   syncs; capture != verification; PS4 refresh and worktree cleanup; optional / later captures deferrable where justified.
@@ -143,27 +132,23 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 137: master e02dbd9 (merge of v5-station), records 1ccce36 and the end-of-session handoff commit; pushed, check ls-remote. Scratch outputs: `private-reference/ia2b/v5iso/`, `private-reference/a1/s137/`, `private-reference/probe104/`, `private-reference/probe105/`. gate125 detached at e02dbd9 (post-merge gates SAME).
-- Session 136: master fd84cf4 plus the end-of-session handoff commit (merges e161f88, 1d05836, 0687bba, c5d26cb); pushed, check ls-remote. Worktrees
-  `a1-paths` (merged, removable), `a1-regens` (merged, removable), `probe103-replay` (merged 0687bba, removable), `t7-a8-1` (merged c5d26cb, removable), `v5-station` (merged e02dbd9, removable); `v5iso` (scratch V5-1 isolation toggles, never merge; removable). `gate125` detached at c5d26cb.
-  `private-reference/ida-bench/db/s134.i64` still present: delete once T7-A8-1 no longer needs it. A1 notes `private-reference/a1/s136/`.
-- Session 134: master unchanged except records. Session 133: main checkout on master (merges 9d0d36c, 8bb5c60 and the records), pushed; verify with ls-remote.
+- Session 138: master 15aa65a (merge of i3b) plus the end-of-session records; pushed, check ls-remote. Removed worktrees: a1-paths,
+  a1-regens, probe103-replay, t7-a8-1, v5-station, i3b (all merged) and v5iso (toggles saved as `private-reference/ia2b/v5iso/v5iso_toggles.patch`).
+  gate125 detached at 15aa65a. New worktrees need an `eFootball-PES-2021` symlink to the main checkout's install, or ctest skips pesemu_relocated.
 - Worktrees: ia2 on branch `a7-close` (merged 3f9a537; reusable); `gate125` (clean post-merge gate worktree:
   check out the merge commit detached, run gates.sh with it as tree); `eboot-enrichment` (locked, PS4 reference tooling);
   `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py),
   `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt), `s94unc` (unmerged release change, needs approval): kept for their unique work.
-  Removed in session 129: i4, i4b, agent-ad764885393983d37, b4-t10 (no unique commits). IDA copy `private-reference/ida-bench/db/scan129.i64`
-  deleted at session end. Session 130's `wake130.i64` deleted. Session 131's `set131.i64` and session 132's `s132.i64` deleted.
-  Session 134's `s134.i64` kept for the A8 hand review (delete when A8 is done).
+  IDA copy `private-reference/ida-bench/db/s134.i64` kept for the row-27 follow-up (Coach slot 17); delete when done.
 - Procedures: a merge commit does not trigger the post-commit autopush (push by hand, check ls-remote); `gate_record.py` in a
   worktree needs `--out` / `--ctest` with absolute `private-reference/remediation/` paths; seed rows need `seed_db.py`,
   `classify_relocated.py`, `sigs.py make`, `check_names.py` before the pre-commit hook accepts them (the Ghidra step of
-  `rebuild_names.sh` runs on the main checkout only); IDA scans work on copies under `private-reference/ida-bench/db/` (session 129:
-  `scan129.i64`, delete when done); PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
+  `rebuild_names.sh` runs on the main checkout only); IDA scans work on copies under `private-reference/ida-bench/db/`; PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 137, master post-merge at e02dbd9)
+## 8. Last clean verification (session 138, master post-merge at 15aa65a)
 
-- s137pm / s137pmoff (gate125 at e02dbd9) vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 157/157
-  passed, 0 failed, 0 skipped; INPUTS UNCHANGED (e08c0f85654a7f95). Fresh s137pmfc SAME vs fc1h, resume SAME; IA2 s137pm_mixed / _retry
-  identical to ia2s136. Rows in `docs/verification-log.tsv`.
+- s138pm / s138pmoff (gate125 at 15aa65a) vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 157/157
+  passed, 0 failed, 0 skipped; INPUTS UNCHANGED (f56ab173d71384a2). Fresh s138pmfc SAME vs fc1h, resume SAME; IA2 s138pm_mixed / _retry
+  identical to ia2s138. Branch gates s138i3b / s138i3boff / s138i3bfc SAME (1 skip: worktree without the install link). Rows in
+  `docs/verification-log.tsv`.

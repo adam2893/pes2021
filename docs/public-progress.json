@@ -414,6 +414,15 @@
         "Architecture audit (S2), then the original menus and screens (UI).",
         "Match engine reconstruction (ME)."
       ]
+    },
+    {
+      "group": "External reference leads (reviewed 2026-12-20)",
+      "items": [
+        "Three public PlayStation 5 and Windows-compatibility projects were read for techniques only; no code was adopted (their licences are GPL / LGPL and they are kept separate).",
+        "Lead for the current work: replaying scripted controller input on the test machine so long simulation runs need no one at the keyboard.",
+        "Leads for the later architecture audit: a checklist of operating-system services the original game uses, and a safer crash report format for the host program.",
+        "A native console build remains a distant option that would come after the interface and renderer work."
+      ]
     }
   ],
   "events": [
@@ -696,6 +705,11 @@
       "date": "2026-12-20",
       "title": "Accepted incoming offers complete",
       "text": "A computer club's offer for one of the user's players now carries the player's own answer from the day it is made, and accepting it completes the sale on the next day, matching a recorded game run. A player who refuses or counters is not yet handled."
+    },
+    {
+      "date": "2026-12-20",
+      "title": "External projects reviewed",
+      "text": "Three public console and compatibility projects were reviewed for techniques that could help testing; findings are recorded privately and no outside code was brought in."
     }
   ],
   "roadmap": [

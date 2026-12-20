@@ -385,9 +385,12 @@ int main() {
     }
     // Stage 2a: one 7-day step (stops only on 5 and 12 Aug) runs the tracker on every passed date like seven 1-day steps (same lists,
     // the same slot-close messages and 118 reports in the same order; 109 needs event 31, which only the daily world has on passed dates).
-    // The station block runs on stops only (V5-1, ContractStation_DailyPass in ML_DayStep_Outer's tail; probe 103 run A): the contracts
-    // the passed dates deferred are still registered after the step and are released at the next stop, in ascending id; the daily world
-    // released them on their dates.
+    // The station block runs on stops only (V5-1): ContractStation_DailyPass (0x140F59140) is reached from ML_DayStep_Outer's tail
+    // (0x1413007D0), which returns early on the days a multi-day advance passes (decompile, session 136); ContractStation_ProcessDeferred
+    // (0x140F57460) walks the deferred std::map in key order, so due entries go in ascending contract id (decompile, session 137). Game
+    // behaviour: probe 103 run A deferred a TeamContract on 1/9 dated 2/9 and released it on 9/9, with ten ids released that day in
+    // ascending order. So the contracts the passed dates deferred are still registered after the step and are released at the next
+    // stop, in ascending id; the daily world released them on their dates.
     {
       auto deals_of = [](const World& x, const pes::competition::Xorshift128& g, bool station) {
         auto all = world_state::snapshot(x, g);

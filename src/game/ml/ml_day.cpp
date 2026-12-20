@@ -979,9 +979,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
   if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, w.date, &R.deals, &R.unsupported, &rng);  // TransferManager_RunDueDeals, modes 0 and 1
   // The station block is ContractStation_DailyPass, reached through PlayerSearch_SaleObject_DailyRefresh in ML_DayStep_Outer's tail: it runs
-  // on the stop (the day a day-begin / day-end scene runs; the tail returns early on the days a multi-day advance passes) and not while
-  // the August-start flag is set (V5-1, session 136; probe 103 run A: a TeamContract deferred to 2/9 released on 9/9).
-  if (!w.deals.empty() && !w.august_start) station_daily_step(w.deals, w.date, station_window_end, &w, &R.deals);
+  // on the stop (the day a day-begin / day-end scene runs; the tail returns early on the days a multi-day advance passes; V5-1, session
+  // 136; probe 103 run A: a TeamContract deferred to 2/9 released on 9/9). The tail is not inside the August-start test.
+  if (!w.deals.empty()) station_daily_step(w.deals, w.date, station_window_end, &w, &R.deals);
   // The dates the step passes without a stop (today + 1 .. next - 1) get their own daily component pass, one date at a time; the end
   // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block, the due negotiations and the
   // due deals run per date here (the station block runs on stops only, see above); scouting and the agents still run once per stop, so

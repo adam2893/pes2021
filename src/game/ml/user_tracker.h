@@ -277,7 +277,7 @@ void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport*
 
 // ContractStation_DailyPass (0x140F59140): ContractStation_DailyActivate (0x140F566E0), then ContractStation_ProcessDeferred (0x140F57460:
 // every deferred entry dated today or earlier, in ascending contract id). run_day calls it once per stop, after the day's deal execution
-// (ML_DayStep_Outer's tail; not on the dates a step passes, not while the August-start flag is set), so a deferred entry is released on
+// (ML_DayStep_Outer's tail; not on the dates a step passes), so a deferred entry is released on
 // the first stop on or after its date (V5-1, session 136).
 // The scan (station order): status 4 with a date on or before today -> 5 (reported in apply_requests) and the apply step; status 5 ->
 // the apply step; status 7 -> unregistered. Apply (A7 I2a-0, criteria 7.1a item 6): a PlayerContract (0x140F56C20) stays while today is

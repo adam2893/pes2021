@@ -275,9 +275,10 @@ bool close_slot(UserDeals& d, size_t list, size_t index, bool today_flag, uint32
 // event-31 day the five-entry offer table is reset after the lists (and message 109); the 100-entry handle set reset there is not modelled.
 void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport* r = nullptr);
 
-// ContractStation_DailyActivate (0x140F566E0) with the deferred unregistrations: the station block, after the day's deal execution.
-// run_day calls this once per calendar date (the stop date and every date the step passes), so a recorded date is processed on that
-// date. shortcut: the processing site of the game's deferred map is not read; "not before" only matters if a date were ever skipped.
+// ContractStation_DailyPass (0x140F59140): ContractStation_DailyActivate (0x140F566E0), then ContractStation_ProcessDeferred (0x140F57460:
+// every deferred entry dated today or earlier, in ascending contract id). run_day calls it once per stop, after the day's deal execution
+// (ML_DayStep_Outer's tail; not on the dates a step passes), so a deferred entry is released on
+// the first stop on or after its date (V5-1, session 136).
 // The scan (station order): status 4 with a date on or before today -> 5 (reported in apply_requests) and the apply step; status 5 ->
 // the apply step; status 7 -> unregistered. Apply (A7 I2a-0, criteria 7.1a item 6): a PlayerContract (0x140F56C20) stays while today is
 // before its status date, or while the player's live entry has today on or before its end; a TeamContract (0x140F56F30) stays while today

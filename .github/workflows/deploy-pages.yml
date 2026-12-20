@@ -41,10 +41,14 @@ jobs:
           # PS4 reference-enrichment export: generated locally from private-reference by
           # src/tools/enrich/dashboard_export.py (Actions cannot read the private reference)
           cp docs/ps4-eboot.json /tmp/pes-public/
+          # External reference catalogue: generated locally by private-reference/extref/build_catalogue.py --public
+          # (user decision session 139: the dashboard may publish the catalogue)
+          cp docs/external-reference.json /tmp/pes-public/
 
           test -s /tmp/pes-public/summary.json
           test -s /tmp/pes-public/data.json
           test -s /tmp/pes-public/ps4-eboot.json
+          test -s /tmp/pes-public/external-reference.json
 
           python3 -m json.tool \
             /tmp/pes-public/summary.json >/dev/null
@@ -52,6 +56,8 @@ jobs:
             /tmp/pes-public/data.json >/dev/null
           python3 -m json.tool \
             /tmp/pes-public/ps4-eboot.json >/dev/null
+          python3 -m json.tool \
+            /tmp/pes-public/external-reference.json >/dev/null
 
           # Keep the research database public; block likely credentials only.
           # -q avoids printing matching secrets into Actions logs.
@@ -80,7 +86,7 @@ jobs:
           cd public-repo
 
           # Public repository owns the presentation and deployment files.
-          cp /tmp/pes-public/summary.json /tmp/pes-public/data.json /tmp/pes-public/ps4-eboot.json .
+          cp /tmp/pes-public/summary.json /tmp/pes-public/data.json /tmp/pes-public/ps4-eboot.json /tmp/pes-public/external-reference.json .
 
           # Keep the legacy embedded summary synchronized without replacing HTML.
           python3 - <<'PY'
@@ -107,7 +113,7 @@ jobs:
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -- summary.json data.json index.html ps4-eboot.json
+          git add -- summary.json data.json index.html ps4-eboot.json external-reference.json
 
           if git diff --cached --quiet; then
             echo "Dashboard already current"

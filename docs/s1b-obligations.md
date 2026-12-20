@@ -117,6 +117,13 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 6. **B5:** reg 131 refill (L); C2 (European play-off held clubs) deferred to VM queue row 15.
 7. **VM captures:** rows not staged in `docs/vm-capture-queue.md` (3, 5, 7, 8, 10, 11, 14-18). The user is at the VM when needed;
    probes via `src/tools/vm.sh` (Unraid VM), restore saves after each probe.
+8. **External-reference follow-ups (session 139, from the FootballLife catalogue; leads, not evidence):** (a) check whether the
+   regulation close 0x141363210 (ResetRegulation + ClearRegulationTeams when the context flag +50 is set or the regulation has a season
+   table; only caller Competition_TeamSlot_ClearForRegulations) runs at the New Year turn in the game and whether the port's winter switch
+   models it (season_build covers rebuilt regulations only); classify M or O after the check. (b) Seed renames from our session 139 reads
+   (naming batch, after a gate lock): 0x141589E90 writes the follower total +0x1798B8C (`Club_FanCount_Reader` is wrong) and clears
+   +0x1798B90, which resolves the "writer not read" note in `wage_headroom`; 0x141794410 is a folded empty function, not
+   `MLUser_DevPass_PhaseNotice`. Catalogue: `private-reference/extref/query.py`.
 
 ## C. Outstanding limitations of merged work (keep explicit)
 

@@ -98,8 +98,8 @@ def load_registry():
     reg = json.loads(REGISTRY.read_text())
     need = {"schema", "reviewed_at", "focus", "areas", "verification_kinds", "recorded_checks", "historical_metrics", "left",
             "events", "roadmap"}
-    if set(reg) != need or reg["schema"] != 2:
-        raise Hard("public-progress.json: expected schema 2 with fields " + ", ".join(sorted(need)))
+    if set(reg) != need or reg["schema"] != 3:
+        raise Hard("public-progress.json: expected schema 3 with fields " + ", ".join(sorted(need)))
     today = datetime.now(timezone.utc).date()
     for d in [reg["reviewed_at"]] + [a.get("reviewed_at", "") for a in reg["areas"]] + [s.get("reviewed_at", "") for s in reg["roadmap"]]:
         try:
@@ -107,13 +107,16 @@ def load_registry():
                 raise Hard("future review date " + d)
         except ValueError:
             raise Hard("invalid review date %r" % d)
-    akeys = {"name", "status", "text", "why", "implemented", "verified", "remaining", "blocked", "next", "verification", "reviewed_at"}
+    # Schema 3 (session 139, user decision "Session 139 direction"): what is implemented, what reading the executable supports, what a
+    # recorded game run confirms and what is still uncertain are separate fields; each must be stated (never left empty).
+    akeys = {"name", "status", "text", "why", "implemented", "static", "runtime", "uncertainties", "blocked", "next", "verification",
+             "reviewed_at"}
     seen = set()
     for a in reg["areas"]:
         if set(a) != akeys or a["status"] not in AREA_STATUS or not all(isinstance(a[k], str) for k in akeys - {"verification"}):
             raise Hard("invalid subsystem entry: %s" % a.get("name"))
-        if not a["why"].strip() or not a["implemented"].strip() or not a["next"].strip():
-            raise Hard("subsystem %s needs why, implemented and next" % a["name"])
+        if not all(a[k].strip() for k in ("why", "implemented", "static", "runtime", "uncertainties", "next")):
+            raise Hard("subsystem %s needs why, implemented, static, runtime, uncertainties and next" % a["name"])
         if not set(a["verification"]) <= VKINDS or a["name"] in seen:
             raise Hard("subsystem %s: unknown verification kind or duplicate" % a["name"])
         seen.add(a["name"])

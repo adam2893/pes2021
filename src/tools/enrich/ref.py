@@ -286,6 +286,7 @@ class Ref:
         if self.has("xcand"):
             out["top5"] = [dict(self.label(p), rank=k, score=sc) for k, p, sc in
                            self.c.execute("select rank, ps4_ea, score from xcand where win_ea=? order by rank", (va,))]
+        out["external_refs"] = external_refs(va)
         return out
 
     def related(self, s, n):
@@ -538,6 +539,30 @@ def selftest():
     assert "/* 0x7c */ _DWORD f_7c;" in lay and "base sub-object match::ObjectListener" in lay, lay
     assert rewrite_fields("*((_DWORD *)a1 + 31)", {124: 4}) == "this->f_7c"
     print("selftest ok")
+
+
+def external_refs(va):
+    """Rows of the external reference catalogue (private-reference/extref/catalogue.tsv, session 139) naming this Windows address.
+    Leads only: external claims are never game evidence. Empty when the catalogue is absent (e.g. a worktree without private-reference)."""
+    import csv, subprocess
+    here = Path(__file__).resolve().parents[3]
+    roots = [here]
+    try:
+        roots.append(Path(subprocess.run(["git", "-C", str(here), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                                         capture_output=True, text=True, timeout=10).stdout.strip()).parent)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for root in roots:
+        f = root / "private-reference" / "extref" / "catalogue.tsv"
+        if f.exists():
+            out = []
+            for r in csv.DictReader(open(f), delimiter="\t"):
+                tok = r["item"].split(" ", 1)[0]
+                if tok.startswith("0x") and int(tok, 16) in (va, va + 0x140000000):
+                    out.append({k: r[k] for k in ("id", "repo", "kind", "item", "value", "coverage", "confidence", "verification",
+                                                   "milestone", "followup")})
+            return out
+    return []
 
 
 def main():

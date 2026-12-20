@@ -16,7 +16,7 @@
 0x141538e10	reimplemented	behavioural	src/game/ml/accept_chance.cpp squad_trait12_term	Windows decompile in full (session 111) and PS4 0x1B806D0
 0x140f7e7a0	reimplemented	behavioural	src/game/ml/accept_chance.cpp scouted_floor	constant 160 (no writer)
 0x140f2e780	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_offer	one Below(100); later rounds with the previous contract (U2d); counter via sub_140F289E0 (U2c)
-0x140f2c2c0	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_from_chance	kind 0 only
+0x140f2c2c0	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_from_chance	kinds 0 and 1 (kind 1 ignoring many rounds since session 140); kind 2 (user renewal) not on the port path
 0x140f27a90	reimplemented	behavioural	src/game/ml/user_answer.cpp step_counter_or_decide	no draw
 0x140f2d830	reimplemented	behavioural	src/game/ml/user_answer.cpp answer_guard	user-buyer branches; agent +0xAE8 taken as 0 outside the club pass (probable)
 0x140f94460	reimplemented	behavioural	src/game/ml/user_answer.cpp send_due_negotiations	placement in run_day after scouting, before PlayerEvent_DailyStep_ML (probable)

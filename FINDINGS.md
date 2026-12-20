@@ -8398,3 +8398,51 @@ Criteria `docs/a7-path-i3b-criteria-2026-12-20.md` (written before code). Notes 
   named addresses in its native sources, 69 coincide with our seeds with agreeing meanings; the others are leads for the catalogue.
 - **Cross-platform coverage.** PS4 twin of OnContractUnregistered read for the call (ps4ref pseudocode: TeamContract kind guard, then
   0x12ABEE0); IncludesPlayer's PS4 reading from session 138 agrees. Replayer and external survey: Windows / VM only (no PS4 relevance).
+
+### Session 140 (2026-12-20): cdb lint gate, row 26 wake word, B8 renames, probe 106 (row 33) (tooling, Track B reads; branch `s140`)
+
+- **Mandatory cdb lint (tooling; user decision "Session 139 closure").** `src/tools/vm/cdb_lint.py` refuses a `;` after a `$$` comment
+  (the rest of the line runs as a command), `$$><` / `$$<` / `$$>a<` inside a `.if` / `.elsif` / `.else` block and `kc`; a quoted
+  breakpoint command is linted as its own script, because it runs later in its own context. One runtime-proven form stays allowed:
+  `.block { .if (...) { $$>< f } }` (probe 99b: `f99_ans.txt` ran `f99_dump.txt` that way and wrote dumps d1..d6). Over every
+  historical probe script it flags probes 62 (the semicolon that froze BuildSeason) and 65 (semicolon), 98 and 102 (`$$><` in `.if`
+  without the outer `.block`; no runtime evidence either way). `src/tools/vm/push_probe.sh <dir>` lints, refuses while cdb.exe runs on
+  the VM (`--new-only` allows only new file names), then copies; live-checked with one file. Test `cdb_lint` (ctest).
+- **Row 26, the wake word's 31/8 year move (static, with probe 105's values; probable).** UserCoachAgentComponent slot 17
+  (0x140FA6830, the ML counterpart of UserPlayerAgent_TargetDeadline; IDA decompile) writes nothing: it returns {team handle,
+  max(today + 10 days, Calendar_NextWindowStart - 45 days)} through its out parameter. Probe 105's EditData +0x1674D94 values match the
+  port's `sweep_wake_date` (UserClubTracker_SweepWakeDate, ML_DayDriver) step by step: on 30/8 the pending Davies round's date B
+  (31/8/2022) is after today and before today + 365, so the word is 31/8/2022; on 31/8 the first day-step entry still shows that value
+  (the breakpoint is at the tracker's entry, before the day's sweep), after the 31/8 sweep no pending date B is after today, so the word
+  becomes today + 365 = 31/8/2023; from 1/9 the window is closed, the sweep does not write, and the value stays. The writing function is
+  not observed (no write watch): behavioural consistency, not attribution.
+- **B8 naming batch (Windows IDA decompile + assembly, probable).** 0x141589E90 is `Club_Followers_ComputeTotal`, not a reader: (team
+  handle, invalid -> the user team) base +0x1798B80 x flt_142991130[min(rank byte +14, 9)], rounded, plus per-squad-player bonuses
+  (tables 0x1429910C8 / 0x1429910D8 by rank < 8; field 48 == 6, or field 48 >= 7 split by the position-13 rating >= 90); stores the total to +0x1798B8C (0x14158A074) and clears +0x1798B90 (0x14158A07A).
+  `wage_headroom`'s comment now names this writer; the target fields +0x1798BA0 / +0x1798B98 still have no read writer. 0x141794410 is
+  `retn 0` (c2 00 00), shared through identical-code folding with CRT destructors: the D2b pass call after a phase change does nothing
+  (`Common_EmptyFunction_Retn0`; was MLUser_DevPass_PhaseNotice, guess).
+- **Probe 106, ComAgent_AnswerOffer at run time (Windows runtime, probable).** Setup: the 26/6/2022 Liverpool save, simulated to
+  8/8/2022, with the user renewing one of their own players.
+  - Calls: 2942 AnswerOffer calls, all from ComAgent_SendNegotiation (return address 0x140F94742), at stage 0 or 1.
+  - CPU-to-CPU negotiations (2939; 601 on the 1/7 window-open day): every one answered 3 with no Below(100) draw.
+    ComAgent_AnswerAgreesNibble3 (0x140F2C3B0) returns nonzero unless the user team is the buyer, or a kind-1 offer has the user team
+    as seller.
+  - The user's renewal (negotiation word +0 = 1, AnswerFromChance kind 2) drew twice:
+    - Chance 90, draw 85: answer 3.
+    - Chance 72, draw 3: answer 1. The draw hit, and the answer was still a counter; on screen the player asked for win bonuses.
+  - Both renewal answers match ComAgent_AnswerFromChance (0x140F2C2C0) kind 2. Its assembly was read this session and agrees with the
+    decompile:
+    - Kind 0: chance >= 70 -> !hit; 50..69 -> (many && !hit) ? 2 : 1; else hit ? 1 : 2.
+    - Kind 1: the same except that 50..69 -> 1 whatever `many` and the hit.
+    - Kind 2: chance >= 80 (>= 70 when score sub_140F7F0F0 < -20) -> !hit; else hit ? 1 : 2.
+  - 0 calls reached ComAgent_OnCounterOffer (0x140F95500).
+  - Open: the user saw the player counter after the first answer, 3. Was the visible counter that answer, or a later step? Not
+    attributed.
+- **Port fix (Track C; `ml/user_answer.cpp`).** `answer_from_chance` applied kind 0's "many rounds and a miss -> refused" to kind 1, the
+  user's re-offer rounds (A7 I4b). For kind 1 at chance 50..69 the game returns the counter step. It now takes the answer kind. Kind 2,
+  the user renewal through AnswerOffer, is not on the port's path (`ml/user_renewal` models renewals separately). The port has no capture
+  of a kind-1 answer: static fix, assembly-backed.
+- **Cross-platform coverage.** Windows only. Slot 17 and the follower total are simple bodies whose Windows reading is unambiguous
+  (decompile agrees with the assembly stores); the empty function is a byte fact. Row 26 rests on probe 105's Windows runtime values.
+  AnswerFromChance has a PS4 lead (0x1218810's callee; seeds/ps4), not needed: the Windows assembly and probe 106 settle the reading.

@@ -71,7 +71,8 @@ struct CounterFactors { float lo = 0, hi = 0; bool flag = false; float lo2 = 0, 
 std::optional<CounterFactors> counter_factors(bool team, int k, int c, bool hit, bool many);
 // One counter draw: v x (Below(trunc(hi x 100) - trunc(lo x 100)) + trunc(lo x 100)) / 100 in single precision, truncated.
 int32_t counter_scale(int32_t v, float lo, float hi, pes::competition::Xorshift128& rng);
-// ComAgent_AnswerFromChance (0x140F2C2C0), answer kind 0: 0 yes, 1 the counter step, 2 refused. `many`: more than two rounds.
-int answer_from_chance(bool hit, int p, bool many);
+// ComAgent_AnswerFromChance (0x140F2C2C0), answer kinds 0 and 1: 0 yes, 1 the counter step, 2 refused. `many`: more than two rounds
+// (kind 0 only). Kind 2 (negotiation word +0 == 1, the user's renewal: thresholds 80 / 70 by sub_140F7F0F0) is not on the port's path.
+int answer_from_chance(int k, bool hit, int p, bool many);
 
 }  // namespace pes::ml

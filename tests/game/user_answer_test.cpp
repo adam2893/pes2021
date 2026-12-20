@@ -94,11 +94,14 @@ static DealsReport day(World& w, const MlTables& t, uint32_t today, Xorshift128&
 
 int main() {
   // ---- pure rules ----
-  CHECK(answer_from_chance(true, 70, false) == 0 && answer_from_chance(false, 70, false) == 1);
-  CHECK(answer_from_chance(true, 69, false) == 1 && answer_from_chance(false, 69, false) == 1 && answer_from_chance(false, 69, true) == 2);
-  CHECK(answer_from_chance(true, 50, true) == 1 && answer_from_chance(false, 50, true) == 2);
-  CHECK(answer_from_chance(true, 49, true) == 1 && answer_from_chance(false, 49, false) == 2 && answer_from_chance(false, 0, false) == 2);
-  CHECK(answer_from_chance(true, 100, false) == 0);
+  CHECK(answer_from_chance(0, true, 70, false) == 0 && answer_from_chance(0, false, 70, false) == 1);
+  CHECK(answer_from_chance(0, true, 69, false) == 1 && answer_from_chance(0, false, 69, false) == 1 && answer_from_chance(0, false, 69, true) == 2);
+  CHECK(answer_from_chance(0, true, 50, true) == 1 && answer_from_chance(0, false, 50, true) == 2);
+  CHECK(answer_from_chance(0, true, 49, true) == 1 && answer_from_chance(0, false, 49, false) == 2 && answer_from_chance(0, false, 0, false) == 2);
+  CHECK(answer_from_chance(0, true, 100, false) == 0);
+  // Kind 1 (0x140F2C301, assembly session 140): 50..69 is the counter step whatever `many` and the hit.
+  CHECK(answer_from_chance(1, false, 69, true) == 1 && answer_from_chance(1, false, 50, true) == 1 && answer_from_chance(1, true, 70, true) == 0);
+  CHECK(answer_from_chance(1, false, 49, true) == 2 && answer_from_chance(1, true, 49, false) == 1);
   // U2c 1. The counter's factor tables (assembly of sub_140F289E0; PS4 0x1219700 prints the same values).
   {
     auto eq = [](std::optional<CounterFactors> f, float lo, float hi, bool flag = false, float lo2 = 0, float hi2 = 0) {

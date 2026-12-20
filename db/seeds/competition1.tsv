@@ -361,7 +361,7 @@
 0x140f7ada0	Finance_OnTransferMoneyB	guess	no	message handler writing the pending expense / item 4 (pes-porter 2026-11-08)
 0x14150e950	Club_FanCount	confirmed	no	base by club-ranking byte (10000, or 15000..140000 for bytes 1-9) + (sum of the 11 largest +0x13C factors * 32) / 11; 123 of 123 dumps (pes-porter 2026-11-08)
 0x140ef9580	Finance_UserClubSetup	probable	no	also writes EditData +0x1798B80 (pes-porter 2026-11-08); session 85: only caller SdComponent_HandleMessage on message 0x10C0018 (manager job change); clears the training table (MLUser_TrainingTable_ClearAll at 0x140EF9653) and re-inits every squad player (MLUser_Player_InitTraining at 0x140EF9F45, Below(10000) draws)
-0x141589e90	Club_FanCount_Reader	guess	no	reads +0x1798B80 (pes-porter 2026-11-08)
+0x141589e90	Club_Followers_ComputeTotal	probable	no	(team handle; invalid -> the user team via EditData_FindTeamByKind) base EditData +0x1798B80 x flt_142991130[min(rank +14, 9)] rounded, plus per-squad-player bonuses (tables 0x1429910C8 / 0x1429910D8 by rank < 8; field 48 == 6, or field 48 >= 7 split by position-13 rating >= 90); writes the total to +0x1798B8C (store 0x14158A074) and clears +0x1798B90 (0x14158A07A); IDA decompile + assembly, session 140 (was Club_FanCount_Reader: it is the writer)
 0x1415698a0	Finance_MirrorFans	probable	no	copies +0x1798B80 into +0x16ECC28 (pes-porter 2026-11-08)
 0x140f3afd0	Unknown_FanField_3AFD0	guess	no	displacement hit +0x10EA near the fan counter; not read (pes-porter 2026-11-08)
 0x141345990	Competition_Libertadores_BuildPlayoff	guess	no	ProgressionSwitch case 8: ordinary code reading reg 9's teams; not ported (pes-porter 2026-11-08)

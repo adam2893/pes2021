@@ -116,6 +116,9 @@ set_tests_properties(pesemu_relocated PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600
 # VM input replayer grammar and stop logic (R1; runs the tool's own parser through pwsh, skips with 77 without pwsh).
 add_test(NAME replay_input_parse COMMAND python3 -I ${CMAKE_SOURCE_DIR}/tests/tools/replay_input_parse_test.py)
 set_tests_properties(replay_input_parse PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+# Mandatory cdb probe-script lint and push_probe.sh refusal (user decision "Session 139 closure").
+add_test(NAME cdb_lint COMMAND python3 -I ${CMAKE_SOURCE_DIR}/tests/tools/cdb_lint_test.py)
+set_tests_properties(cdb_lint PROPERTIES TIMEOUT 120)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   # No system SDL3 for iOS: build the same release brew ships on macOS, statically.

@@ -12,6 +12,7 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 - State acceptance criteria before changing anything. Reading is not verification.
 - `src/engine/` and `src/game/` contain no platform headers or Windows types and never use raw executable addresses as data, keys or lookups; addresses are allowed as provenance in comments, docs, RE tools and probe scripts (2026-12-01).
 - Third-party code is read, not copied, unless its licence allows it. `sider7-master`: treat as MIT with attribution (2026-12-01, guide 9.3). `pes-file-tools-master`: no licence.
+- Probe files reach the VM only through `src/tools/vm/push_probe.sh <dir>`, which runs the mandatory cdb lint (`src/tools/vm/cdb_lint.py`) and copies nothing on a finding (2026-12-20).
 - At most two heavy jobs at once on this Mac (16 GB; 2026-11-28): start a second only with `memory_pressure` >= 40% free, stop it below 25%. Never two Ghidra runs. Builds `-j2`. Long jobs carry a `timeout` and report by background notification; no recurring cron wake-ups.
 
 ## Cross-platform static research (2026-12-11, 2026-12-14; guide v5 18.13, 8.1)

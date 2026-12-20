@@ -123,7 +123,7 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   a.k = k;
   a.hit = hit;
   a.many = rounds > 2;
-  int r = answer_from_chance(hit, *p, a.many);
+  int r = answer_from_chance(k, hit, *p, a.many);
   if (r == 1) r = step_counter_or_decide(w, c, player, hit, k);
   a.outcome = r == 0 ? 3 : r == 2 ? 2 : 1;
   return a;
@@ -314,9 +314,9 @@ int32_t counter_scale(int32_t v, float lo, float hi, pes::competition::Xorshift1
   return cvtt(float(v) * (float(r + lo100) / 100.0f));
 }
 
-int answer_from_chance(bool hit, int p, bool many) {
+int answer_from_chance(int k, bool hit, int p, bool many) {
   if (p >= 70) return hit ? 0 : 1;
-  if (p >= 50) return (many && !hit) ? 2 : 1;
+  if (p >= 50) return (k == 0 && many && !hit) ? 2 : 1;  // kind 1 ignores `many` (0x140F2C301, assembly session 140)
   return hit ? 1 : 2;
 }
 

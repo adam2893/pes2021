@@ -120,6 +120,17 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 
 ## C. Outstanding limitations of merged work (keep explicit)
 
+- **Session 138 limits (branch `i3b`, merge pending the IA2 approval).** I3b: the incoming PlayerContract's counter or refusal fails
+  closed after its draw (the CPU buyer's handling, OnCounterOffer and the player's counter, is not read); IA2 `mixed` reaches that
+  boundary on 2020-07-20 (probe 104: 11 of 11 agreed on one save; the port's chance for these offers is not runtime-checked). The
+  kind-9 component's vtable +0x58 ("is the user club") is inferred, not read. I4 / I4b's agreed incoming re-offer keeps its I3b boundary
+  (the list-4 copy is not upserted with later rounds). The CPU's own incoming TeamContract is still not queued until the window end (probe
+  101; the reason is not read). Obligation (I3 release path, M): `agent_on_unregistered`'s LABEL_32 test compares the TeamContract's own
+  player, the game's TeamContract_IncludesPlayer (0x140F41B40 / PS4 0x12ABEE0) reads the +0x18 ref vector; fix with a test and a gate.
+  Row 27: answered statically (no inbox close on a user purchase; the Agent entity is not the tracker entity); optional runtime check: a
+  breakpoint on 0x140F3F570 logging message ids during a purchase. Row 26: the ML slot-18 writer does not write the wake word; probe
+  105 watched the kind-10 function; Coach slot 17 (0x140FA6830) unread.
+
 - **Session 128 later limits.** UP2: static, probable (Windows decompile + asm; no capture, no PS4 pair). Exchange players fail closed
   in commands 2 / 3 (the port has no producer); command 2 needs known tracker entries for the fee cap (dump-loaded Worlds: Unsupported);
   the three older `slot_team_contract` copies (identity round, user_answer.cpp / player_event_pick.cpp) are not replaced by

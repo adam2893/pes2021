@@ -8334,3 +8334,41 @@ date; IA2 scratch experiments for attribution. Notes and outputs: `private-refer
   inbox close of row 27 did not run on this path (which component handles the executed purchase is still to be read). Row 31: no CPU
   club moved the player while the offer was pending (consistent with the exclusion rule; no positive evidence that one targeted him).
   Notes `private-reference/probe105/notes.md`.
+
+### Session 138 (2026-12-20): I3b ported: the incoming PlayerContract is answered at the flush, the accepted incoming offer executes (Track B reads, Track C code; branch `i3b`)
+
+Criteria `docs/a7-path-i3b-criteria-2026-12-20.md` (written before code). Notes `private-reference/t7/i3b/notes.md` "Session 138".
+
+- **No dedicated writer of the PC's status 3 (static, Windows IDA + PS4 pseudocode, probable).** ComAgent_RoundUsesWindowEnd
+  (0x140F93DA0; PS4 0x1226570, same branches) in game kind 9: round kind 1 -> only a TeamContract whose seller is the user club; the
+  PlayerContract test exists only in game kind 10; round kind 2 -> the buyer is the user club. So FlushDeals' PlayerContract round is due
+  the offer day and ComAgent_OnRoundKind1 (0x140F95DB0) sends it at once: AnswerOffer (0x140F2E780) -> Offer_Check, nibble 3, then
+  ComAgent_AnswerGuard (0x140F2D830; PS4 0x12169F0, same order) fails for this PC: its +0xAE8 == 2 branch never applies to player
+  events (table 0x1427F5D00 byte +0x20, read from the exe: 0 for types 0..20, 1 for type 21), and TeamContract_IncludesPlayer
+  (0x140F41B40; PS4 0x12ABEE0) reads only the TeamContract's +0x18 ref vector, which ComAgent_BuildTeamContractOffer (0x140F2A2B0)
+  leaves empty. One Below(100) against ComAgent_PlayerAcceptChance (0x140F7E040: no seller-is-user shortcut). Answer 3 appends the
+  kind-2 round dated the same day: probe 104's state for all 11 offers.
+- **Port.** `round_deadline` / `round_uses_window_end` (shared; the I3 release path uses the same rule); the flush answers the PC through
+  the shared AnswerOffer (`answer_offer` covers the incoming PC); a counter or refusal of the PC fails closed after its draw (the CPU
+  buyer's handling is not read); `agent_process_deal` (RunDealStep's status-3 branch -> ComAgent_ProcessDeal 0x140F92090 ->
+  ComAgent_PostDeal_B 0x140F92850): both parts status 4 dated with the TeamContract's activation date, 0x10C0007, Mode0 now or the mode-0
+  queue (probe 104 / probe 103 V6: accepted 29/8, executed 30/8), the agent's list-4 entries purged. Tests I3b-1..6
+  (user_incoming_counter_test); the TeamContract-only tests use a fixture helper (no asking price: the PC's answer fails closed before
+  any draw, its boundary cleared with a comment); A5 and agent_queue I2b-1 expectations changed with this reading as the reason.
+- **IA2 (mixed, 5 seasons; default and PES_IA2_RETRY=1 identical in outcome).** The 2020-07-16 accept-offer boundary is gone (accept
+  offer 34 done, 0 unsupported). The new first boundary is 2020-07-20: incoming PlayerContracts refused (contract 36) and countered
+  (contract 32) by the port's draw. Probe 104 had 11 of 11 agreed on one save; whether the game's chances for these offers are lower in
+  IA2's career or the port's chance differs is not settled (no runtime chance capture). Reference change pending approval (ia2s136 kept).
+- **Row 27 (static, probable; with probe 105).** The `Agent` entity (constructor 0x140F347D0, created once by 0x140F34B30 under
+  ComAgent_MLSetup_CreateObjects) holds ComAgentComponent, the user agent component and 0x140F9E330's component. Game kind 9 builds
+  UserCoachAgentComponent (vtable 0x1427FB8A0), kind 10 UserPlayerAgentComponent (0x1427FBAA8). 0x10C0015 (MLTransfer_PostUserMove)
+  and 0x10C0016 (TransferManager_ExecuteDeal 0x140F13A40) are posted to UserClub_TrackerSlots' entity, not to the Agent entity, so an
+  executed user purchase never reaches UserAgent_OnUserMove / OnDealExecuted: probe 105's 0 calls. The port's "no inbox close on a
+  purchase" matches. Row 26 side result: the ML slot-18 variant (0x140FA72E0) posts 0x10C001A and does not write the wake word
+  EditData +0x1674D94 (the kind-10 0x140FA80B0 does); probe 105 watched the kind-10 function. Notes `private-reference/t7/row27/notes.md`.
+- **Cross-platform coverage.** PS4 read for RoundUsesWindowEnd, AnswerGuard and TeamContract_IncludesPlayer (agree); ProcessDeal twin
+  0x122A210 (seed, not re-read). Row 27 Windows only (entity construction and RTTI; the PS4 pass would not settle runtime routing,
+  which probe 105 already shows).
+- **Unverified.** The vtable +0x58 meaning ("is the user club") is inferred from five probes; 0x10C0005 dispatch taken as synchronous;
+  counter / refusal of the incoming PC unported; `agent_on_unregistered`'s LABEL_32 compares the TeamContract's own player where the game's
+  IncludesPlayer reads the ref vector (obligation, not changed).

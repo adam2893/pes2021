@@ -78,7 +78,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **T7 agents** off by default and unpromoted; generator (`MlOptions::player_event_offers`) opt-in.
 - Full list of explicit limits of merged work: `docs/s1b-obligations.md` C.
 
-- Hindsight: refreshed 2026-12-20 (session 137, 24 parts accepted).
+- Hindsight: refreshed 2026-12-20 (session 138, 26 parts accepted).
 
 ## 4. Outstanding user decisions
 

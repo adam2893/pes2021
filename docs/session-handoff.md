@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 140, fresh session):** queue item 0 (mandatory cdb lint gate), then item 1 (targeted A2b rerun, row 33 first), then the VM groups and R1 / R2. S1b acceptance stays
+- **NEXT (session 140):** in a fresh session, queue item 0 (mandatory cdb lint gate), then item 1 (targeted A2b rerun, row 33 first), then the VM groups and R1 / R2. S1b acceptance stays
   PAUSED until the runtime programme is reviewed. The VM input replayer is ON HOLD (user decision "Session 139 replayer"; rows 13 / 28
   stay manual). The external reference workstream is CLOSED; its catalogue stays as a permanent reference (CLAUDE.md "Cross-platform").
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).

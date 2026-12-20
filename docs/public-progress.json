@@ -731,6 +731,11 @@
       "date": "2026-12-20",
       "title": "Exchange-player contract release corrected; VM input replayer built",
       "text": "When a computer club's offer is withdrawn piece by piece, the reconstruction now decides whether the remaining transfer contract still owns the deal the way the game does, by checking the players offered in exchange. A keyboard replayer for the test virtual machine was built and passed five of its six acceptance tests; the full game test is on hold."
+    },
+    {
+      "date": "2026-12-20",
+      "title": "External reference catalogue published",
+      "text": "Public modding and research repositories were surveyed. Football Life's executable turned out to share this version's game code almost byte for byte, so its documented table limits and function addresses could be checked directly: the engine's original team, coach, regulation and player limits are confirmed, several earlier function names gained detail and two were corrected. The catalogue is searchable on this page; each entry is a lead, not evidence about the game."
     }
   ],
   "roadmap": [
@@ -804,6 +809,14 @@
       "status": "complete",
       "summary": "Research support workstream: complete, refreshed automatically, extended on request.",
       "reviewed_at": "2026-12-14",
+      "track": "research"
+    },
+    {
+      "id": "EXT-REF",
+      "name": "External reference enrichment",
+      "status": "complete",
+      "summary": "Twenty public modding and research repositories surveyed and catalogued as leads. Football Life's executable shares this version's code and data layout, so its documented engine limits and function addresses were checked byte for byte; the catalogue stays as a permanent searchable reference, and external claims never count as game evidence.",
+      "reviewed_at": "2026-12-20",
       "track": "research"
     }
   ]

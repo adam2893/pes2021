@@ -710,6 +710,11 @@
       "date": "2026-12-20",
       "title": "External projects reviewed",
       "text": "Three public console and compatibility projects were reviewed for techniques that could help testing; findings are recorded privately and no outside code was brought in."
+    },
+    {
+      "date": "2026-12-20",
+      "title": "Exchange-player contract release corrected; VM input replayer built",
+      "text": "When a computer club's offer is withdrawn piece by piece, the reconstruction now decides whether the remaining transfer contract still owns the deal the way the game does, by checking the players offered in exchange. A keyboard replayer for the test virtual machine was built and passed five of its six acceptance tests; the full game test is on hold."
     }
   ],
   "roadmap": [

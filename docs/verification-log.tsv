@@ -88,3 +88,7 @@
 2026-12-20	s138pmoff	post-merge	15aa65a	C27IOFF	157	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of i3b (A7 I3b) vs c27ioff
 2026-12-20	s138pmfc	fresh	15aa65a	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge fresh-career vs fc1h (resume SAME); IA2 s138pm_mixed / _retry identical to ia2s138
 2026-12-20	s138pm_ia2	integrated	15aa65a	IA2S138	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s138 (post-merge of i3b)
+2026-12-20	s139x	gate	b55b340	C27I	158	0	0	SAME	SAME	n/a	unchanged	n/a	branch s139 (exchange-player release fix, VM input replayer) vs c27i
+2026-12-20	s139xoff	gate	b55b340	C27IOFF	158	0	0	SAME	SAME	n/a	unchanged	n/a	branch s139 vs c27ioff
+2026-12-20	s139xfc	fresh	b55b340	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	branch s139 fresh-career vs fc1h (resume SAME, 16 round trips)
+2026-12-20	s139x_ia2	integrated	b55b340	IA2S138	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	branch s139: IA2 mixed default and retry identical to ia2s138

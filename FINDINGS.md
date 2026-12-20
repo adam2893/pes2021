@@ -8373,3 +8373,28 @@ Criteria `docs/a7-path-i3b-criteria-2026-12-20.md` (written before code). Notes 
 - **Unverified.** The vtable +0x58 meaning ("is the user club") is inferred from five probes; 0x10C0005 dispatch taken as synchronous;
   counter / refusal of the incoming PC unported; `agent_on_unregistered`'s LABEL_32 compares the TeamContract's own player where the game's
   IncludesPlayer reads the ref vector (obligation, not changed).
+
+### Session 139 (2026-12-20): exchange-player contract release, VM input replayer, external references (Track B reads, Track C code, tooling; branch `s139`)
+
+- **LABEL_32 reads the exchange players (static, Windows IDA + PS4 pseudocode, probable).** ComAgent_OnContractUnregistered
+  (0x140F93210; PS4 0x1226C50, same order): when the released contract is a PlayerContract, the loop over the collected negotiations'
+  rounds stops at a TeamContract round (vtable +80 == 1) and calls TeamContract_IncludesPlayer (0x140F41B40; PS4 0x12ABEE0) with the
+  released contract's player ref. IncludesPlayer scans only the 8-byte refs between the payload's +0x18 and +0x20 (u16 id and u32 at +4;
+  a ref whose u32 is 0 matches any entry with u32 0); the TeamContract's own player (+4) is not compared. **Port** (`agent_on_unregistered`):
+  `team_contract_includes` (shared with `tracker_holds_player`) replaces the comparison with the TeamContract's own player. An incoming
+  CPU offer's TeamContract has an empty ref vector (ComAgent_BuildTeamContractOffer, session 138), so releasing its PlayerContract first
+  now reaches step 5: the TeamContract (seller = the user club, RoundUsesWindowEnd kind 1) has its list-4 negotiation purged and stays
+  registered. Tests I3-4 (expectation corrected from this reading), I3-4b (owner guard with an exchange player), I3-4c (the own player
+  does not guard). Gates s139x / s139xoff / s139xfc SAME, IA2 both modes SAME (the port has no exchange-player producer and no reference
+  run releases a PlayerContract before its TeamContract).
+- **VM input replayer (tooling, runtime).** `src/tools/vm/replay_input.ps1`: R1, R2, R3, R5, R6 passed; R4 open (on hold, user
+  decision; `docs/vm-input-replayer-criteria-2026-12-20.md` "Status"). Runtime observations: injected scan-code keys reach a
+  focused Win32 window (Notepad); the cdb console can take the foreground at a breakpoint unless started minimized; the replayer sees a
+  cdb log line 56 ms after cdb writes it (warm). Whether PES 2021 at the ML hub accepts injected keys is not yet shown.
+- **External references (leads, not evidence).** Survey of 20 public repositories (`private-reference/extref139/survey.md`). A byte
+  comparison suggests SP Football Life 2026's executable is PES2021.exe 1.01.00 with appended sections: of 23,907 sites with expected
+  original bytes in FootballLife-new-leagues' Sider modules, 23,723 equal our executable (10 differ, all FL27 constants; 174 lie in their
+  appended code). Byte identity of a site carries the address over (guide section 8); behaviour still needs our own reading. Of the 157
+  named addresses in its native sources, 69 coincide with our seeds with agreeing meanings; the others are leads for the catalogue.
+- **Cross-platform coverage.** PS4 twin of OnContractUnregistered read for the call (ps4ref pseudocode: TeamContract kind guard, then
+  0x12ABEE0); IncludesPlayer's PS4 reading from session 138 agrees. Replayer and external survey: Windows / VM only (no PS4 relevance).

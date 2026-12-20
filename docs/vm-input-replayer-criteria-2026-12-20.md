@@ -45,6 +45,17 @@ Purpose: run long VM simulation legs (rows 13 and 28 first) without the user pre
   stops at once; in neither case is another input sent.
 - First capture use (rows 13 / 28) only after R1-R6 pass; each leg's script and log go to the probe folder.
 
+## Status (session 139): on hold (user decision "Session 139 replayer")
+
+- Built: `src/tools/vm/replay_input.ps1` (grammar extended with `quiet <regex> <s> within <t>`: wait until the marker stops, the game
+  paused), VM self-test `src/tools/vm/selftest/`. R1 pass (ctest replay_input_parse). R2 pass (Notepad file "hello139", 22 events =
+  script). R3 pass (marker match 750 ms after the log write on a cold start; 56 ms on the warm path in R4 try 2). R5 pass. R6 pass
+  (timeout and abort_on stops, 0 events). Stop file pass (ended R4 try 1, 0 events).
+- R4 open (three tries, saves MD5-equal to the backup after each): try 1 a `;` in a cdb `$$` comment froze the game at the first day
+  step; try 2 the cdb console held the foreground (fix: cdb in its own minimized console); try 3 the ENTER after the first pause hit a
+  match day's cutscene, no day step within 30 s, safe stop. Resume needs the match-day key flow and markers for match start / end and
+  the message posters. Notes: `private-reference/replay139/notes.md`.
+
 ## S2 items approved in the same decision (recorded for the S2 milestone, not S1b work)
 
 - OS-services checklist for the platform layer (prospero-win's service inventory and SP-FL-27's DLL override list as the list to check

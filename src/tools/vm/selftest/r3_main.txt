@@ -1,0 +1,4 @@
+$$ R3 (session 139): print one marker line when imm32 loads in the game, then keep running (no breakpoints).
+sxd -c2 ".echo AV2, r, kb 25, q" av
+sxe -c ".echo B139 MARK imm32 ; .echotime ; sxd ld ; gc" ld:imm32
+g

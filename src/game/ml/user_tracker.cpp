@@ -117,6 +117,10 @@ bool round_uses_window_end(uint32_t user_club, uint8_t round_kind, const Contrac
   return false;
 }
 
+bool team_contract_includes(const Contract& tc, uint64_t player) {
+  return std::find(tc.members.begin(), tc.members.end(), player) != tc.members.end();
+}
+
 std::optional<std::vector<uint16_t>> agent_group_last_contracts(const UserDeals& d, uint16_t id) {
   std::optional<ContractRef> group;
   for (const UserDeals::Posted& p : d.agent_posted)
@@ -144,10 +148,10 @@ void agent_on_unregistered(UserDeals& d, const Contract& c, DealsReport* r) {
   std::vector<UserDeals::Posted> collected;
   for (const UserDeals::Posted& p : d.agent_posted)
     if (p.group == *group) collected.push_back(p);
-  if (c.kind == kContractPlayer) {  // LABEL_32: the released PlayerContract's player still in a group TeamContract (TeamContract_HasPlayer)
+  if (c.kind == kContractPlayer) {  // LABEL_32: the released PlayerContract's player is an exchange player of a group TeamContract
     for (const UserDeals::Posted& p : collected)
       for (const Round& rd : p.negotiation.rounds)
-        if (const Contract* tc = live(d.station, rd); tc && tc->kind == kContractTeam && tc->player == uint32_t(c.subject)) return;
+        if (const Contract* tc = live(d.station, rd); tc && tc->kind == kContractTeam && team_contract_includes(*tc, c.subject)) return;
   }
   for (const UserDeals::Posted& p : collected) {
     if (p.negotiation.rounds.empty()) continue;

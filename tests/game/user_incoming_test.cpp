@@ -291,12 +291,34 @@ int main() {
     CHECK(release_contract(w.deals, rep.team));
     CHECK(!C(w, rep.team) && C(w, rep.player) && w.deals.agent_posted.size() == 1 && w.deals.agent_posted[0].negotiation.rounds[0].contract == rep.player);
   }
-  {  // I3-4 the PlayerContract released first: its group's TeamContract still holds the player -> nothing else is touched (owner guard)
+  {  // I3-4 the PlayerContract released first. LABEL_32 of ComAgent_OnContractUnregistered (0x140F93210; PS4 0x1226C50) asks
+     // TeamContract_IncludesPlayer (0x140F41B40; PS4 0x12ABEE0), which reads only the ref vector (+0x18, exchange players); the incoming
+     // TeamContract's is empty (ComAgent_BuildTeamContractOffer), so step 5 runs: the TeamContract's seller is the user club
+     // (RoundUsesWindowEnd kind 1) -> its list-4 negotiation is purged, the contract stays registered with its user-side slot (session 139).
     World w = make_world(jul4);
     const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
+    CHECK(C(w, rep.team)->members.empty());
+    CHECK(release_contract(w.deals, rep.player));
+    CHECK(!C(w, rep.player) && C(w, rep.team) && C(w, rep.team)->status == 1 && w.deals.lists[1].size() == 1);
+    CHECK(w.deals.agent_posted.empty());
+  }
+  {  // I3-4b owner guard: the released PlayerContract's player is an exchange player of the group's TeamContract -> nothing else is touched
+    World w = make_world(jul4);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
+    const uint64_t player = C(w, rep.player)->subject;
+    for (Contract& c : w.deals.station.contracts) if (c.id == rep.team) c.members = {player};
     CHECK(release_contract(w.deals, rep.player));
     CHECK(!C(w, rep.player) && C(w, rep.team) && C(w, rep.team)->status == 1 && w.deals.lists[1].size() == 1);
     CHECK(w.deals.agent_posted.size() == 1 && w.deals.agent_posted[0].negotiation.rounds[0].contract == rep.team);
+  }
+  {  // I3-4c the TeamContract's own player (+4) is not an exchange player: another ref in the vector does not guard
+    World w = make_world(jul4);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
+    const uint64_t player = C(w, rep.player)->subject;
+    CHECK(C(w, rep.team)->player == uint32_t(player));
+    for (Contract& c : w.deals.station.contracts) if (c.id == rep.team) c.members = {player + 1};
+    CHECK(release_contract(w.deals, rep.player));
+    CHECK(C(w, rep.team) && w.deals.agent_posted.empty());
   }
   {  // I3-5 a collected PlayerContract with status 4 (agreed) is only purged, never closed
     World w = make_world(jul4);

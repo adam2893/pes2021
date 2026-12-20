@@ -225,8 +225,8 @@ void on_slot_closed(UserDeals& d, const Negotiation& n, uint32_t date, uint32_t 
 // posts before it removes; synchronous dispatch, probable), then the removal. false for an unknown id (no second release). The listener:
 // (1) ComAgent_PurgeContract: every agent negotiation (lists 0..3 and list 4) with a live round on the contract is erased; (2) status 6:
 // nothing more; (3) the list-4 negotiations of the contract's group (posting order, not the contract's own) are collected; (4) a released
-// PlayerContract whose player is in a collected negotiation's live TeamContract round (TeamContract_HasPlayer 0x140F41B40): nothing more
-// (the TeamContract still owns the deal); (5) else each collected negotiation with a live last round: purged when that contract is a
+// PlayerContract whose player is an exchange player (`members`) of a collected negotiation's live TeamContract round
+// (team_contract_includes): nothing more (the TeamContract still owns the deal); (5) else each collected negotiation with a live last round: purged when that contract is a
 // TeamContract whose seller is the posting user club (ComAgent_RoundUsesWindowEnd 0x140F93DA0, kind 1) or its status is 4 or 5, else
 // closed today (0x10C000E -> on_slot_closed: its contracts released now).
 bool release_contract(UserDeals& d, uint16_t id, DealsReport* r = nullptr);
@@ -236,6 +236,9 @@ void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_cl
 // whose seller is the user club; round kind 2 -> the contract's buyer is the user club; else false. The kind-9 component's vtable +0x58
 // answer is taken as "is the user club" (inferred from probes 96 / 97 / 100 / 101 / 104, its body not read).
 bool round_uses_window_end(uint32_t user_club, uint8_t round_kind, const Contract& c);
+// TeamContract_IncludesPlayer (0x140F41B40; PS4 0x12ABEE0, same reading): the TeamContract's ref vector (payload +0x18, `members`, the
+// exchange players) holds `player`; the TeamContract's own player (+4) is not compared (session 139 read; probable).
+bool team_contract_includes(const Contract& tc, uint64_t player);
 // ComAgent_EvaluateNegotiation over list 4 for the negotiation holding `id` (A7 I3b): the live last-round contracts of the list-4
 // negotiations in its group, in posting order. nullopt: no list-4 negotiation holds `id`.
 std::optional<std::vector<uint16_t>> agent_group_last_contracts(const UserDeals& d, uint16_t id);

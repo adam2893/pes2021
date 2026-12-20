@@ -1,0 +1,7 @@
+# R6a: a marker that never comes: stop at the timeout with a structured record; the tap is never sent.
+max_runtime 60
+max_events 10
+focus_timeout 15
+window notepad
+expect ^B139 NEVER within 5
+0 tap A

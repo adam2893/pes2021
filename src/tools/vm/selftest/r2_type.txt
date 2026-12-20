@@ -1,0 +1,17 @@
+# R2: with Notepad focused, type a known string and save it (Ctrl+S); the log must match the script event for event.
+max_runtime 60
+max_events 40
+focus_timeout 15
+window notepad
+500 tap H
+0 tap E
+0 tap L
+0 tap L
+0 tap O
+0 tap 1
+0 tap 3
+0 tap 9
+0 tap ENTER
+200 key CTRL 1
+0 tap S
+0 key CTRL 0

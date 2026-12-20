@@ -498,6 +498,7 @@ function	PlayerSearch_SaleObject_Score	0x140f56320	0x140f56320	48 83 EC 28 48 8B
 function	ContractStation_DailyActivate	0x140f566e0	0x140f566e0	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78 48 C7 45 D0 FE FF FF FF
 function	ContractStation_ApplyPlayerContract	0x140f56c20	0x140f56c20	48 89 54 24 10 55 56 57 48 8B EC 48 83 EC 60
 function	ContractStation_ApplyTeamContract	0x140f56f30	0x140f56f30	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F0 FE FF FF FF 48 89 9C 24 C0 00 00 00 4C 8B FA
+function	ContractStation_ProcessDeferred	0x140f57460	0x140f57460	48 89 5C 24 20 57 48 83 EC 20 48 8B F9 48 8D 4C 24 30
 function	ContractStation_RegisterContract	0x140f58050	0x140f58050	48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 48 C7 45 F0 FE FF FF FF 48 89 9C 24 C0 00 00 00 45 8B F0
 function	ContractStation_OnSlotClosed	0x140f584a0	0x140f584a0	48 85 D2 0F 84 ?? ?? ?? ?? 48 8B C4 55 57 41 54 41 56 41 57 48 8B EC
 function	ContractStation_Unregister	0x140f58730	0x140f58730	66 89 54 24 10 55 53 56 57 41 56 48 8B EC

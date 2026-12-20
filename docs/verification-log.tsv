@@ -96,3 +96,8 @@
 2026-12-20	s139pmoff	post-merge	b8ef3ab	C27IOFF	158	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of s139 vs c27ioff
 2026-12-20	s139pmfc	fresh	b8ef3ab	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge fresh-career vs fc1h (resume SAME)
 2026-12-20	s139pm_ia2	integrated	b8ef3ab	IA2S138	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s138 (post-merge of s139)
+2026-12-20	s139d	gate	7879cdd	C27I	158	0	0	SAME	SAME	n/a	unchanged	n/a	branch dash3 (dashboard schema 3, external catalogue publication, ref.py external_refs) vs c27i
+2026-12-20	s139fin	post-merge	0cf950f	C27I	158	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of dash3 vs c27i
+2026-12-20	s139finoff	post-merge	0cf950f	C27IOFF	158	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of dash3 vs c27ioff
+2026-12-20	s139finfc	fresh	0cf950f	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge of dash3 fresh-career vs fc1h (resume SAME)
+2026-12-20	s139fin_ia2	integrated	0cf950f	IA2S138	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s138 (post-merge of dash3)

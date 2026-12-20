@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-20, session 138. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-20, session 139. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s138). Then resume at section 1 "NEXT (session 139)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s138). Then resume at section 1 "NEXT (session 140)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,63 +32,49 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 139):** follow the user decision "Session 139 direction" (`docs/user-decisions.md`): (1) the VM input replayer as
-  reusable infrastructure (`docs/vm-input-replayer-criteria-2026-12-20.md` R1-R6; R4, the ten-day Proceed test, needs the user once and
-  gates any capture use); (2) the exchange-player contract-release correction (queue item 2); (3) the dashboard schema change (queue item
-  3); then rows 13 / 28 with the replayer and the rest of the runtime programme. S1b acceptance stays PAUSED. I3b's acceptance probability
-  stays runtime-unverified (row 33); probe 104's 11 / 11 is one save, not a rule. Backups checked in session 138: no late-December save;
-  the 16/3/2021 Liverpool save (`save-backup-2026-11-06` ML00000000) predates 25 May 2022 for row 28.
+- **NEXT (session 140):** queue item 1 below (targeted A2b rerun, row 33 first), then the VM groups and R1 / R2. S1b acceptance stays
+  PAUSED until the runtime programme is reviewed. The VM input replayer is ON HOLD (user decision "Session 139 replayer"; rows 13 / 28
+  stay manual). The external reference workstream is CLOSED; its catalogue stays as a permanent reference (CLAUDE.md "Cross-platform").
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
-  Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
-- **Session 138 (2026-12-20).** I3b merged (15aa65a; criteria `docs/a7-path-i3b-criteria-2026-12-20.md`; FINDINGS "Session 138"):
-  ComAgent_RoundUsesWindowEnd has no PlayerContract test in ML, so the flush answers the incoming PC at once (one Below(100), AnswerGuard
-  fails: IncludesPlayer reads the ref vector); the user's accept runs ProcessDeal -> PostDeal_B (`agent_process_deal`). IA2: the
-  2020-07-16 accept-offer boundary is gone; new first boundary 2020-07-20 (incoming PC refused / countered: fail closed); ia2s138 promoted
-  (approval). Row 27 answered statically (the Agent entity holds UserCoachAgentComponent in ML; 0x10C0015/16 go to the tracker entity:
-  no inbox close on a purchase); row 26 side result: the ML slot-18 writer does not write the wake word (`private-reference/t7/row27/notes.md`).
-- **Session 137 (2026-12-20).** V5-1 merged (e02dbd9, ia2s136); runtime reconciliation; probes 104 (I3b state) and 105 (A2).
-- Earlier sessions: FINDINGS and `git log` (session 136: a1-paths, a1-regens, probe103-replay, T7-A8-1 merged, C27i / c27ioff / fc1h).
+- **Session 139 (2026-12-20).** s139 merged (b8ef3ab): `agent_on_unregistered`'s LABEL_32 now reads the TeamContract's exchange
+  players (TeamContract_IncludesPlayer, Windows + PS4), tests I3-4 corrected, I3-4b / I3-4c; VM input replayer `src/tools/vm/`
+  (R1, R2, R3, R5, R6 pass; R4 open: match-day cutscenes; `private-reference/replay139/notes.md`). dash3 (dashboard schema 3, the
+  external catalogue publication, `ref.py win` external_refs, the enrichment results and obligations B8) merged (0cf950f) and published.
+  External references: 20 repos surveyed; FL_2026 shares 1.01.00's layout (23,723 of 23,907 module sites byte-identical); FL27 vs
+  1.01.00: 894 of 38,983,680 `.trace` bytes differ; vanilla caps confirmed by disassembly (teams 750, coaches 1300, regulations 300,
+  players 30001, fixtures 2000, match records 13000); 72 catalogue addresses match our seeds (44 agree, 10 extend, 2 contradict our
+  names); follow-ups in obligations B8. Catalogue: `private-reference/extref/` (build_catalogue.py, query.py, catalogue.tsv).
+- Earlier sessions: FINDINGS and `git log` (session 138: I3b merged, ia2s138).
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **VM input replayer (approved, sessions 138-139):** implement and test per `docs/vm-input-replayer-criteria-2026-12-20.md` (R1-R6,
-   R4 needs the user once), then use it for the long legs (rows 13, 28). Keep Sider / online proxy DLLs out of the probe VM.
-2. **Exchange-player contract-release correction (M):** `agent_on_unregistered`'s LABEL_32 uses the TeamContract's own player; the game's
-   TeamContract_IncludesPlayer reads the +0x18 ref vector (`docs/s1b-obligations.md` C, session 138). Fix with a test and gates.
-3. **Dashboard schema change (approved, session 139 direction):** extend `docs/public-progress.json` (schema 3), `docs/build_data.py`
-   and `docs/index.html` so each subsystem states implemented, statically supported, runtime-confirmed behaviour and outstanding
-   uncertainties as separate fields; migrate every area, keep `build_data.py --check` passing, review each entry (never invent a status).
-4. **Targeted A2 rerun (group A2b):** row 33 (incoming PC answer: AnswerOffer / AcceptChance returns on a PC of a user player, the
-   follow-up after a counter or refusal; user approval "Session 138 I3b"), row 27 optional confirmation (breakpoint 0x140F3F570 logging
-   message ids during a purchase), row 26 (the wake word's 31/8 writer: watch the sweep, not 0x140FA80B0), row 31 positive evidence,
-   V5-1-V1 write watch once the day-advance object address is known. Static first: Coach slot 17 0x140FA6830 (TargetDeadline's ML
-   counterpart) unread.
-5. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
-   rows 23, 11, T7 A3), B3 January pass (row 13; December save or long sim), D new careers (rows 28, 29, 30, 5), T7 A8 FL27
-   five-season run. Stage and start autonomously; the user only for manual steps.
-6. **Reconciliation R1 / R2:** rows 1 and 6 criterion by criterion; correct `docs/vm-capture-queue.md` (rows 19, 13, 6, 1, 25, 26, 27,
-   31, A2 status as "captured, criteria open"); sync obligations, acceptance matrix, dashboard.
-7. **Housekeeping:** PS4 enrichment refresh (`src/tools/enrich/refresh.sh`; clears the dashboard PS4 flag 70 vs 67); `private-reference/ida-bench/db/s134.i64`
-   once the row-27 follow-up no longer needs it.
-8. **Then:** IA2 loan-then-buy scenario (reference needs approval), T7 A4 rerun and promotion assessment (T7 off and unpromoted until
-   approval), the consolidated S1b report for review. Residuals: `docs/s1b-obligations.md` B (M before O).
+1. **Targeted A2 rerun (group A2b):** row 33 (incoming PC answer: AnswerOffer / AcceptChance on a PC of a user player, the follow-up after
+   a counter or refusal), row 27 optional (0x140F3F570 message ids during a purchase), row 26 (the wake word's 31/8 writer), row 31
+   positive evidence, V5-1-V1 write watch once the day-advance object is known. Static first: Coach slot 17 0x140FA6830 unread.
+2. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
+   rows 23, 11, T7 A3), B3 January pass (row 13), D new careers (rows 28, 29, 30, 5), T7 A8 FL27 five-season run. The user presses Proceed.
+3. **Reconciliation R1 / R2:** rows 1 and 6 criterion by criterion; correct `docs/vm-capture-queue.md` statuses; sync obligations,
+   acceptance matrix, dashboard.
+4. **Obligations B8 (session 139):** the New Year regulation close (0x141363210) vs the winter switch; seed renames 0x141589E90 (writer
+   of +0x1798B8C) and 0x141794410 (folded empty function) as a naming batch.
+5. **Housekeeping:** PS4 enrichment refresh (`src/tools/enrich/refresh.sh`; clears the dashboard PS4 flag 70 vs 67); delete
+   `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; cdb script lint `src/tools/vm/cdb_lint.py` (no `;` in `$$`).
+6. **Then:** IA2 loan-then-buy scenario (reference needs approval), T7 A4 rerun and promotion assessment (T7 off until approval), the
+   consolidated S1b report. Residuals: `docs/s1b-obligations.md` B (M before O). Replayer resume only on user request.
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86 up (2026-12-20); probes 104 (three runs) and 105 run; probe scripts `private-reference/probe104|105/gen*.py`
-  (stage*.ps1 backs up and MD5-verifies saves; close the game with taskkill after the user is done, then verify saves vs the backup).
-- **I3b:** merged; a refused or countered incoming PlayerContract fails closed (unread follow-up; IA2 2020-07-20). I4 / I4b agreed re-offers keep the I3b boundary.
-- **Inbox close:** unported; scope depends on routing (row 27). Never reintroduce the old broad same-player close.
-- **Wake date (merged 8082cb8):** the menu writer (TeamSelectRequest dialogs) has no port producer; MLStepContext_Flag4 taken as clear.
-- **T7 agents** off by default and unpromoted; generator (`MlOptions::player_event_offers`) opt-in.
-- Full list of explicit limits of merged work: `docs/s1b-obligations.md` C.
+- **VM** 100.88.38.86 up (2026-12-20). Session 139 probes: replay self-test (`probe6\vm\selftest`), R4 tries (`probe6\r4`, saves
+  MD5-equal to `save-backup-pre-r4` after each). cdb consoles must start minimized when a tool needs the game in the foreground.
+- **I3b:** a refused or countered incoming PlayerContract fails closed (IA2 2020-07-20). I4 / I4b agreed re-offers keep the I3b boundary.
+- **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
+- **T7 agents** off by default and unpromoted. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
-- Hindsight: refreshed 2026-12-20 (session 138, 26 parts accepted).
+- Hindsight: refresh at the end of session 139 (command in "Handoff completeness").
 
 ## 4. Outstanding user decisions
 
 - None open. Pending approval ahead: formal S1b acceptance after the consolidated report.
-- Decided for session 139: "Session 139 direction" (replayer, exchange-player fix, dashboard schema 3).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -102,6 +88,12 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 139 FootballLife enrichment (2026-12-20): bounded scope (region table, caps, query / ref.py, dashboard counts, typed rows with
+  separate byte / semantic evidence, FL27 vs 1.01.00 comparison, 15-20 S1b leads); port discrepancies become gated fixes; workstream
+  closed when done (done), catalogue permanent. Dashboard publication widened to the external catalogue.
+- Session 139 external references (2026-12-20): survey approved, enrichment bounded by milestone; external claims are leads only.
+- Session 139 replayer (2026-12-20): on hold; R4 open; rows 13 / 28 manual.
+- Session 139 direction (2026-12-20): replayer as reusable infrastructure (done, on hold), exchange-player fix (done), dashboard schema 3 (done).
 - Session 138 I3b (2026-12-20): promote ia2s138 (ia2s136 kept), merge `i3b`, post-merge gates; VM row 33 (incoming PC chance) as an obligation.
 - Session 138 start (2026-12-20, recorded at the end of session 137): runtime programme approved (not S1b acceptance); I3b with Windows / PS4 corroboration and the IA2
   boundary check; row 27 read + targeted A2 rerun; B2, C now; B3, D, FL27 stay mandatory and visible; backups before long sims; R1 / R2 and
@@ -111,50 +103,27 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - Session 137 (2026-12-20): V5-1 criterion widened (order and timing together, each game-backed); ia2s136 promoted; merge done.
 - Session 136 end (2026-12-20): V5-1 approved with conditions (causal isolation 2x2, boundary vs RNG explanation, executable evidence
   for the order, ia2s133 kept, full post-merge gates, V5-1-V1 open, test asserts game behaviour); then V6 and the consolidated S1b report.
-- Session 136 later (2026-12-20): T7-A8-1 re-record as a hash migration, merged; V5-1 from executable evidence with full coverage, stop if a
-  behavioural reference changes; port table gains `approximate`.
-- Session 136 (2026-12-20): promote s136a2 -> C27h and merge `a1-regens` under the promotion protocol (shift check, references kept,
-  A1-2 stays probable, A1-V1..V4 obligations never closed by promotion); then probe103-replay, T7-A8-1, V5, runtime blockers, S1b matrix;
-  approval stops kept for material baseline changes and final S1b acceptance.
-- Session 135 (2026-12-19): offline probe analysis before any further VM capture (V2-V4 harness reusing production functions, missing
-  inputs unverifiable; V5; V6 via station ids, no execution inferred from a status-5 entry); A1 fee fix first; T7-A8-1 a separate
-  mandatory batch; no T7 promotion or A7 runtime closure until criteria are met.
-- Session 134 (2026-12-19): A8 five-way classification (original constant / original db id / data-derived fixed value / port assumption /
-  unresolved; keep game-hardcoded values, moddable data optional later); A1 bounded by status; integrated loan-then-buy IA2 scenario; A4 not game
-  verification; T7 stays off; then runtime blockers and the S1b matrix.
-- Session 133 (2026-12-18): `august-start` + `audit-config` merged, fc1g / ia2s133 (done; no recalibration of the approximate model; audit closed). Earlier: `renewal-order` merged, fc1f / ia2s132; keep the static exclusion rule and its
-  behavioural adaptation distinct, neither runtime-confirmed; four new obligations; then August-start audit, A7 closure, T7, S1b audit.
-- Session 132 (2026-12-17): option A for the renewal-order structural break (bounded lifecycle investigation, PS4 used proactively,
-  original rule at its lifecycle stage with focused tests; no reservations / cancellations / cleanup; option C not pursued; full
-  verification before promotion).
-- Session 131 (2026-12-17): settings131 merged (fc1e, ia2s131, save v30); grouped VM plan A-I approved (prepare A -> C -> B -> D
-  interleaved with the roadmap; no approval needed for routine probe preparation); settings audit approved; fresh defaults 2 / 2 / enabled (direction approved, reference sign-off after gates);
-  S131-1 and S131-2 before integration; per-value behaviour tests; fc1d kept; c27g / c27goff unchanged; no UI / ME research.
-- Session 130 end (2026-12-17): integration accepted; wake date closed subject to game verification (row 26); settings audit scope
-  recorded; Hindsight outage must not block work.
-- Session 130 (2026-12-17): `wake-date` merged; references c27g / c27goff / fc1d for the removed diagnostic lines only; order after
-  integration: settings audit, renewal order and A7 closure, T7, runtime queue (VM), final S1b acceptance audit.
 - Older decisions: `docs/user-decisions.md`.
 
 ## 7. Repository, branch, worktrees
 
-- Session 138: master 15aa65a (merge of i3b) plus the end-of-session records; pushed, check ls-remote. Removed worktrees: a1-paths,
-  a1-regens, probe103-replay, t7-a8-1, v5-station, i3b (all merged) and v5iso (toggles saved as `private-reference/ia2b/v5iso/v5iso_toggles.patch`).
-  gate125 detached at 15aa65a. New worktrees need an `eFootball-PES-2021` symlink to the main checkout's install, or ctest skips pesemu_relocated.
-- Worktrees: ia2 on branch `a7-close` (merged 3f9a537; reusable); `gate125` (clean post-merge gate worktree:
-  check out the merge commit detached, run gates.sh with it as tree); `eboot-enrichment` (locked, PS4 reference tooling);
-  `agent-a063898532623c88a` (4 unmerged oracle commits: spec_scout_step.py),
-  `agent-a8e57708e582e52ce` on `b4` (WIP, unbuilt), `s94unc` (unmerged release change, needs approval): kept for their unique work.
-  IDA copy `private-reference/ida-bench/db/s134.i64` kept for the row-27 follow-up (Coach slot 17); delete when done.
-- Procedures: a merge commit does not trigger the post-commit autopush (push by hand, check ls-remote); `gate_record.py` in a
-  worktree needs `--out` / `--ctest` with absolute `private-reference/remediation/` paths; seed rows need `seed_db.py`,
-  `classify_relocated.py`, `sigs.py make`, `check_names.py` before the pre-commit hook accepts them (the Ghidra step of
-  `rebuild_names.sh` runs on the main checkout only); IDA scans work on copies under `private-reference/ida-bench/db/`; PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
+- Session 139: master 0cf950f (merges of s139 b8ef3ab and dash3 0cf950f) plus the end-of-session records; pushed, check ls-remote.
+  Worktrees s139 and dash3 removed after the merges (all work merged). gate125 detached at 0cf950f. New worktrees need an
+  `eFootball-PES-2021` symlink to the main checkout's install and `db/functions.sqlite` (seed_db.py + classify_relocated.py) before
+  the pre-commit hook accepts a commit.
+- Worktrees: ia2 on branch `a7-close` (merged; reusable); `gate125` (clean post-merge gate worktree); `eboot-enrichment` (locked, PS4
+  reference tooling); `agent-a063898532623c88a` (4 unmerged oracle commits), `agent-a8e57708e582e52ce` on `b4` (WIP), `s94unc`
+  (unmerged release change, needs approval): kept for their unique work. IDA copy `private-reference/ida-bench/db/s134.i64` kept (row 27).
+- Gate runs are serialized by `private-reference/remediation/.gate_lock`: a second gates.sh stops at once; IA2 (run.sh) is not locked.
+- The public site's presentation lives in `adam2893/pes2021-dashboard` (dashboard.js, external.js, validate.mjs; session 139 commits
+  046d392, 079a2d5, 9ba91f2); this repo's deploy workflow ships only the data files (summary, data, ps4-eboot, external-reference).
+- Procedures: a merge commit does not trigger the post-commit autopush (push by hand, check ls-remote); `gate_record.py` takes the gate
+  stdout as `--out` and the verification log as `--log`; IDA scans work on copies under `private-reference/ida-bench/db/`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 138, master post-merge at 15aa65a)
+## 8. Last clean verification (session 139, master post-merge at 0cf950f)
 
-- s138pm / s138pmoff (gate125 at 15aa65a) vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 157/157
-  passed, 0 failed, 0 skipped; INPUTS UNCHANGED (f56ab173d71384a2). Fresh s138pmfc SAME vs fc1h, resume SAME; IA2 s138pm_mixed / _retry
-  identical to ia2s138. Branch gates s138i3b / s138i3boff / s138i3bfc SAME (1 skip: worktree without the install link). Rows in
-  `docs/verification-log.tsv`.
+- s139fin / s139finoff (gate125 at 0cf950f) vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 158/158
+  passed, 0 failed, 0 skipped (replay_input_parse added in session 139); INPUTS UNCHANGED (248a2736846a3036). Fresh s139finfc SAME vs fc1h,
+  resume SAME; IA2 s139fin_mixed / _retry identical to ia2s138. Branch gates s139x / s139xoff / s139xfc / s139d and post-merge s139pm* of
+  b8ef3ab SAME. Rows in `docs/verification-log.tsv`.

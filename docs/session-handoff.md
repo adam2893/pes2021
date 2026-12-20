@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 140):** queue item 1 below (targeted A2b rerun, row 33 first), then the VM groups and R1 / R2. S1b acceptance stays
+- **NEXT (session 140, fresh session):** queue item 0 (mandatory cdb lint gate), then item 1 (targeted A2b rerun, row 33 first), then the VM groups and R1 / R2. S1b acceptance stays
   PAUSED until the runtime programme is reviewed. The VM input replayer is ON HOLD (user decision "Session 139 replayer"; rows 13 / 28
   stay manual). The external reference workstream is CLOSED; its catalogue stays as a permanent reference (CLAUDE.md "Cross-platform").
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
@@ -48,6 +48,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
+0. **Mandatory cdb lint gate (user decision "Session 139 closure"; before any VM probe):** `src/tools/vm/cdb_lint.py` (refuses a `;`
+   inside a `$$` comment, `$$><` inside `.if`, and `kc`) plus `src/tools/vm/push_probe.sh <dir>` that lints every cdb script and only
+   then copies the folder to the VM; probe files reach the VM only through it (CLAUDE.md line, focused test, ctest registration).
 1. **Targeted A2 rerun (group A2b):** row 33 (incoming PC answer: AnswerOffer / AcceptChance on a PC of a user player, the follow-up after
    a counter or refusal), row 27 optional (0x140F3F570 message ids during a purchase), row 26 (the wake word's 31/8 writer), row 31
    positive evidence, V5-1-V1 write watch once the day-advance object is known. Static first: Coach slot 17 0x140FA6830 unread.
@@ -88,6 +91,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 139 closure (2026-12-20): approved; session 140 at A2b; cdb lint a mandatory pre-execution gate; replayer not accepted until
+  in-game input and state detection are shown; the exchange-player correction stays probable until runtime-verified.
 - Session 139 FootballLife enrichment (2026-12-20): bounded scope (region table, caps, query / ref.py, dashboard counts, typed rows with
   separate byte / semantic evidence, FL27 vs 1.01.00 comparison, 15-20 S1b leads); port discrepancies become gated fixes; workstream
   closed when done (done), catalogue permanent. Dashboard publication widened to the external catalogue.

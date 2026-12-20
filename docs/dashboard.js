@@ -34,7 +34,8 @@ road.append(el("p","muted","Roadmap status is editorial, not a measured completi
 for(const group of d.left||[]){const ul=el("ul");group.items.forEach(i=>ul.append(el("li",null,i)));road.append(el("div","panel",null,el("h3",null,group.group),ul));}
 const ml=$("master-league");title(ml,"Master League systems");
 ml.append(el("p","muted","Expand a subsystem to see its scope and limitations. Exact refers to tested scope, not universal equivalence."));
-for(const a of d.areas||[]){ml.append(el("details",null,null,el("summary","line",null,el("span",null,a.name),el("span","tag "+a.status,a.status)),el("p",null,a.text)));}
+const field=(label,v)=>v?[el("p",null,null,el("strong",null,label+": "),v)]:[];
+for(const a of d.areas||[]){ml.append(el("details",null,null,el("summary","line",null,el("span",null,a.name),el("span","tag "+a.status,a.status)),el("p",null,a.text),...field("Implemented",a.implemented),...field("Supported by reading the executable",a.static),...field("Confirmed in recorded game runs",a.runtime),...field("Outstanding uncertainties",a.uncertainties),...field("Blocked",a.blocked),...field("Next",a.next)));}
 const verify=$("verification");title(verify,"Verification");
 verify.append(el("div","panel",null,el("h3",null,"Baseline evidence"),el("p",null,(v.baseline||"Unavailable")+" · "+(v.verified_as_of||"Date unavailable")),el("p","muted","Baseline pass count is distinct from registered tests and later integration runs. Regression equivalence is not original-game equivalence.")));
 verify.append(el("h3",null,"Recorded checks"),el("p","muted","Historical reference comparisons and simulation runs; not a current test suite."));

@@ -5,6 +5,7 @@
 //  C2 continuation: a non-empty tracker built through add_negotiation, saved (session and career), loaded, run N days: same hash as the
 //     uninterrupted run; the hash covers the station, the deferred list and the tracker; an older save version is refused.
 // The rules are static reads (probable); these tests pin the port's reading of them, they do not verify the game.
+#include <algorithm>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
@@ -138,6 +139,29 @@ int main() {
     CHECK(d.station.contracts.size() == 2 && d.station.deferred.size() == 1);
     station_daily_step(d, kTomorrow);  // on its date
     CHECK(d.station.contracts.empty() && d.station.deferred.empty());
+  }
+  // V5-1 (ContractStation_DailyPass 0x140F59140): the activation's releases come first, then ContractStation_ProcessDeferred releases the
+  // entries due on or before the stop in ascending contract id (the map key), whatever their insertion order; an entry dated tomorrow
+  // waits for the next stop even when that stop is eight days later (probe 103 run A: dated 2/9, released 9/9). Save / resume with the
+  // entries pending gives the same releases.
+  {
+    World w;
+    w.year = 2021; w.date = kToday; w.day = day_of_year(w.date);
+    UserDeals& d = w.deals;
+    const uint16_t a = reg(d, 1, 2), b = reg(d, 2, 2), c = reg(d, 3, 7);  // c: status 7, released by the activation scan
+    on_slot_closed(d, neg({b}), kTomorrow, kToday);  // the larger id deferred first
+    on_slot_closed(d, neg({a}), kTomorrow, kToday);
+    CHECK(d.station.deferred.size() == 2 && a < b && b < c);
+    WorldSave saved = load_world(save_career(w));
+    const uint32_t stop = make_date(2021, 8, 18);
+    for (UserDeals* x : {&d, &saved.world.deals}) {
+      DealsReport r;
+      station_daily_step(*x, stop, nullptr, nullptr, &r);
+      std::vector<uint16_t> order;
+      for (const auto& [msg, id] : r.station_messages) if (msg == kMsgUnregistered) order.push_back(id);
+      CHECK(order == (std::vector<uint16_t>{c, a, b}));
+      CHECK(x->station.contracts.empty() && x->station.deferred.empty());
+    }
   }
   // CloseSlot: out of range false; flag 1 = today (unregistered now), flag 0 = today + 1 (status 2, deferred); the slot is emptied, kept.
   {
@@ -359,23 +383,33 @@ int main() {
       step(ld.world, ra, 5);  // 2 + 5 = 7 days, as the uninterrupted run
       CHECK(world_state::snapshot(ld.world, ra) == end_hash);
     }
-    // Stage 2a: one 7-day step (stops only on 5 and 12 Aug) reaches the same tracker and station state as seven 1-day steps, with
-    // the same station messages and 118 reports in the same order (109 needs event 31, which only the daily world has on passed dates).
+    // Stage 2a: one 7-day step (stops only on 5 and 12 Aug) runs the tracker on every passed date like seven 1-day steps (same lists,
+    // the same slot-close messages and 118 reports in the same order; 109 needs event 31, which only the daily world has on passed dates).
+    // The station block runs on stops only (V5-1, ContractStation_DailyPass in ML_DayStep_Outer's tail; probe 103 run A): the contracts
+    // the passed dates deferred are still registered after the step and are released at the next stop, in ascending id; the daily world
+    // released them on their dates.
     {
-      auto deals_of = [](const World& x, const pes::competition::Xorshift128& g) {
+      auto deals_of = [](const World& x, const pes::competition::Xorshift128& g, bool station) {
         auto all = world_state::snapshot(x, g);
         decltype(all) out;
-        for (auto& e : all) if (e.first.rfind("user_", 0) == 0) out.push_back(e);
+        for (auto& e : all)
+          if (e.first.rfind("user_", 0) == 0 && (station || (e.first != "user_station" && e.first != "user_deferred"))) out.push_back(e);
         return out;
       };
       auto events_of = [](const DayReport& rep, std::vector<std::pair<uint32_t, int>>& st, std::vector<std::pair<uint32_t, int>>& mg) {
         for (auto& [m, a] : rep.deals.station_messages) st.push_back({m, int(a)});
         for (auto& [m, a] : rep.deals.manager_messages) if (m == 118) mg.push_back({m, a});
       };
+      auto only = [](const std::vector<std::pair<uint32_t, int>>& v, uint32_t msg) {
+        std::vector<int> out;
+        for (auto& [m, a] : v) if (m == msg) out.push_back(a);
+        return out;
+      };
       World daily = w, sparse = w;
       sparse.calendar.assign(365, CalendarRow{});
       calendar_add(sparse, kCalendarEventSlotsClosed, make_date(2021, 8, 5));
       calendar_add(sparse, kCalendarEventSlotsClosed, make_date(2021, 8, 12));
+      calendar_add(sparse, kCalendarEventSlotsClosed, make_date(2021, 8, 13));
       pes::competition::Xorshift128 rd = rng, rsp = rng;
       std::vector<std::pair<uint32_t, int>> st_d, mg_d, st_s, mg_s;
       for (int i = 0; i < 7; ++i) { DayReport rep; run_day(daily, tables, rd, &rep, opt); events_of(rep, st_d, mg_d); }
@@ -383,8 +417,16 @@ int main() {
       run_day(sparse, tables, rsp, &rep, opt);
       events_of(rep, st_s, mg_s);
       CHECK(rep.days_passed == 7 && sparse.date == daily.date && daily.date == make_date(2021, 8, 12));
-      CHECK(deals_of(sparse, rsp) == deals_of(daily, rd));
-      CHECK(st_s == st_d && mg_s == mg_d && !st_d.empty() && !mg_d.empty());
+      CHECK(deals_of(sparse, rsp, false) == deals_of(daily, rd, false));
+      CHECK(only(st_s, kMsgSlotClosed) == only(st_d, kMsgSlotClosed) && mg_s == mg_d && !mg_d.empty());
+      std::vector<int> released = only(st_d, kMsgUnregistered);
+      CHECK(only(st_s, kMsgUnregistered).empty() && !released.empty() && !sparse.deals.station.deferred.empty());
+      DayReport next;  // the next stop (13 Aug): the deferred contracts go, in ascending id
+      run_day(sparse, tables, rsp, &next, opt);
+      std::vector<std::pair<uint32_t, int>> st_n, mg_n;
+      events_of(next, st_n, mg_n);
+      std::sort(released.begin(), released.end());
+      CHECK(only(st_n, kMsgUnregistered) == released && sparse.deals.station.deferred.empty());
     }
     std::vector<uint8_t> old = save_career(w);
     old[8] = uint8_t(kWorldSaveVersion - 1);  // the version word follows the 8-byte magic

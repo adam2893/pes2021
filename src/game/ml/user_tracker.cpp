@@ -318,12 +318,6 @@ bool apply_unregisters(UserDeals& d, const Contract& c, uint32_t today, WindowEn
 
 void station_daily_step(UserDeals& d, uint32_t today, WindowEndFn window_end, const void* ctx, DealsReport* r) {
   ContractStation& s = d.station;
-  for (size_t i = 0; i < s.deferred.size();) {
-    if (date_before(today, s.deferred[i].date)) { ++i; continue; }
-    const std::vector<uint16_t> ids = std::move(s.deferred[i].ids);
-    s.deferred.erase(s.deferred.begin() + std::ptrdiff_t(i));
-    for (uint16_t id : ids) release_contract(d, id, r);
-  }
   std::vector<uint16_t> ended;
   for (size_t i = 0; i < s.contracts.size(); ++i) {
     Contract& c = s.contracts[i];
@@ -343,6 +337,17 @@ void station_daily_step(UserDeals& d, uint32_t today, WindowEndFn window_end, co
     if (apply && d.entries_known && apply_unregisters(d, s.contracts[i], today, window_end, ctx)) ended.push_back(s.contracts[i].id);
   }
   for (uint16_t id : ended) release_contract(d, id, r);
+  // ContractStation_ProcessDeferred (0x140F57460), after the activation in ContractStation_DailyPass (0x140F59140): the deferred map is
+  // keyed by contract id, so the entries due today or earlier are released in ascending id order (an id already released is skipped).
+  std::vector<uint16_t> due;
+  for (size_t i = 0; i < s.deferred.size();) {
+    if (date_before(today, s.deferred[i].date)) { ++i; continue; }
+    due.insert(due.end(), s.deferred[i].ids.begin(), s.deferred[i].ids.end());
+    s.deferred.erase(s.deferred.begin() + std::ptrdiff_t(i));
+  }
+  std::sort(due.begin(), due.end());
+  due.erase(std::unique(due.begin(), due.end()), due.end());
+  for (uint16_t id : due) release_contract(d, id, r);
 }
 
 const Contract* find_entry(const UserDeals& d, uint32_t player) {

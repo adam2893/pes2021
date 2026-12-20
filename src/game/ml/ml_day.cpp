@@ -978,18 +978,20 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
   if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, w.date, &R.deals, &R.unsupported, &rng);  // TransferManager_RunDueDeals, modes 0 and 1
-  if (!w.deals.empty()) station_daily_step(w.deals, w.date, station_window_end, &w, &R.deals);
+  // The station block is ContractStation_DailyPass, reached through PlayerSearch_SaleObject_DailyRefresh in ML_DayStep_Outer's tail: it runs
+  // on the stop (the day a day-begin / day-end scene runs; the tail returns early on the days a multi-day advance passes) and not while
+  // the August-start flag is set (V5-1, session 136; probe 103 run A: a TeamContract deferred to 2/9 released on 9/9).
+  if (!w.deals.empty() && !w.august_start) station_daily_step(w.deals, w.date, station_window_end, &w, &R.deals);
   // The dates the step passes without a stop (today + 1 .. next - 1) get their own daily component pass, one date at a time; the end
-  // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block and the station block run
-  // per date here; scouting, the agents and deal execution still run once per stop, so their interleaving with the tracker on passed
-  // dates is not the game's (no effect while the tracker has no producer interacting with them).
+  // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block, the due negotiations and the
+  // due deals run per date here (the station block runs on stops only, see above); scouting and the agents still run once per stop, so
+  // their interleaving with the tracker on passed dates is not the game's (no effect while the tracker has no producer interacting with them).
   if ((!w.deals.empty() || opt.user_renewals) && found)
     for (int64_t d = today + 1; d < next; ++d) {
       const uint32_t dd = date_from_day_number_impl(d);
       user_block(dd);
       if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);  // U2a (after scouting's place)
       if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, dd, &R.deals, &R.unsupported, &rng);
-      station_daily_step(w.deals, dd, station_window_end, &w, &R.deals);
     }
 
   if (roll_events & 1) roll_flags(true);

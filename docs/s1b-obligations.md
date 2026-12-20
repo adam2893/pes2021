@@ -256,7 +256,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 
 ## D. Persistent state (current requirements)
 
-- Current save version: v29 (session 124; v28 and older refused). Version history: FINDINGS and git.
+- Current save version: v31 (session 136, RegWords::next; v30 and older refused). Version history: FINDINGS and git.
 - Session 128: EditData +0x1674D94 (user wake date) is held only through its scout writer as `World::scout_list_date` (save v11); its
   other writers are not ported (section 3), so the saved value is incomplete for the window-status reader (not used by the port).
   Session 130 (branch `wake-date`): renamed `World::user_wake_date`, same slot; the sweep and the scout no-result write keep it; the

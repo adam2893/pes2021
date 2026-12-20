@@ -35,7 +35,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **NEXT (session 137):** (1) `v5-station` (49d53f6, V5-1) gates vs c27i / c27ioff, fresh vs fc1h, IA2 vs ia2s133; stop for approval if
   IA2 or any behavioural reference changes (earliest divergence, cause, affected sets); else merge + post-merge; (2) V6 follow-ups (FINDINGS
   "Session 135: probe 103"); (3) integrated IA2 loan-then-buy scenario (new reference needs approval); (4) runtime-blocker reconciliation
-  (incl. A1-V1..V4, T7-A8-1-V1, V5-1-V1/V2) and the S1b acceptance matrix (final acceptance needs approval).
+  (incl. A1-V1..V4, T7-A8-1-V1, V5-1-V1/V2) and the S1b acceptance matrix (draft `docs/s1b-acceptance-matrix-2026-12-20.md`; final acceptance needs approval).
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 133 (2026-12-18).** `renewal-order` merged (9d0d36c; fc1f / ia2s132), then `august-start` and `audit-config` (8bb5c60;

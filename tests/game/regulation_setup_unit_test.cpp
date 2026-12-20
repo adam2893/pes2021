@@ -70,6 +70,13 @@ int main() {
   CHECK(r200 && r200->teams == (std::vector<uint32_t>{6u << 14}));
 
   ml::World w;
+  {
+    auto t2 = t;
+    t2[0].next = 77;  // RegWords::next (+0x78) is carried into the World (T7-A8-1)
+    ml::World w2;
+    ml::set_regulation_state(w2, t2);
+    CHECK(w2.reg_words.at(t2[0].id).next == 77 && w2.reg_words.at(t2[1].id).next == t2[1].next);
+  }
   ml::set_regulation_state(w, t);
   CHECK(w.regs.size() == 10 && w.reg_teams.count(17) && !w.reg_teams.count(3) && w.reg_words.at(166).w304 == 0x100);
   size_t leagues = 0;

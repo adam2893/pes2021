@@ -74,6 +74,21 @@ int main() {
   {
     World w = G;
     blank(w, G, {10, 16});
+    {
+      // T7-A8-1, data-driven target: with the Libertadores groups' +0x78 pointing at 16, their qualifiers go into regulation 16 through
+      // the ported drawer for 16 (the exe picks the drawer by the target id). The 16 entrants are the Libertadores qualifiers, not the AFC's.
+      World m = w;
+      m.reg_words.at(9).next = 16;
+      CHECK(pes::ml::knockout_target(m, 9) == 16);
+      CHECK(pes::ml::create_continental_knockout(m, tab, 9));
+      std::vector<uint32_t> got = m.reg_teams.at(16), want = G.reg_teams.at(10);
+      std::sort(got.begin(), got.end());
+      std::sort(want.begin(), want.end());
+      CHECK(got == want && !m.reg_teams.count(10));
+      size_t n16 = 0;
+      for (const Match& x : m.matches) n16 += x.reg == 16;
+      CHECK(n16 > 0);
+    }
     CHECK(!pes::ml::create_continental_knockout(w, tab, 7));
     CHECK(pes::ml::create_continental_knockout(w, tab, 15));
     CHECK(!pes::ml::create_continental_knockout(w, tab, 15));

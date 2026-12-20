@@ -40,6 +40,9 @@ int main() {
   const size_t n = u32(0xD0BCF4);
   std::printf("regulation table: game %zu records, ours %zu\n", n, t.size());
   CHECK(n == t.size());
+  // T7-A8-1: the knockout targets ProgressionSwitch reads from the group regulations' +0x78 on vanilla data.
+  for (const auto& [grp, ko] : {std::pair<int, int>{3, 4}, {9, 10}, {15, 16}, {34, 35}})
+    for (const auto& g : t) if (g.id == grp) CHECK(g.next == ko);
   std::map<std::string, int> bad;
   std::map<std::string, std::vector<std::string>> eg;  // first mismatches per field
   auto cmp = [&](const char* name, int id, uint64_t game, uint64_t ours) {

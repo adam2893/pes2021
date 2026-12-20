@@ -47,6 +47,10 @@ bool user_offer_check_refuses(const Player& p, bool team_with_buyout);
 // user club as buyer: today on a day with calendar event 5 or 8, else Calendar_NextContractWindowEnd(today); ComAgent_RoundUsesWindowEnd's
 // vtable +0x58 answer for the user club is not read (probable from probes 96 / 97 and 100). nullopt when the events are missing.
 std::optional<uint32_t> answer_round_deadline(const World& w, uint32_t today);
+// ComAgent_RoundDeadline (0x140F93B00) for a round of `round_kind` on contract `c` posted on `today` (A7 I3b): today on a day with calendar
+// event 5 or 8; else the next contract-window end when round_uses_window_end holds, else today. nullopt when that window end is needed
+// and events 5 / 8 are missing.
+std::optional<uint32_t> round_deadline(const World& w, uint32_t today, uint8_t round_kind, const Contract& c);
 // Provisional (criteria section 4): the PlayerSearch sale object exists in Master League (probe 100's answers were posted). Without it
 // the game posts nothing.
 bool sale_object_present(const World& w);

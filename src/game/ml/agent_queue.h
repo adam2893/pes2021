@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "competition/league_order.h"
 #include "ml/ml_day.h"
 #include "ml/user_tracker.h"
 
@@ -27,6 +28,7 @@ struct FlushReport {
 };
 
 // ComAgent_FlushDeals on `today`: every queued deal in order, then the queue is empty. Nothing happens on an empty queue.
-FlushReport flush_agent_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r);
+// `rng`: the day's generator (an incoming offer's PlayerContract is answered with one Below(100), A7 I3b); null queues that answer.
+FlushReport flush_agent_deals(World& w, const MlTables& t, uint32_t today, pes::competition::Xorshift128* rng, DealsReport* r);
 
 }  // namespace pes::ml

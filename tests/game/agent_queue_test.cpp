@@ -83,8 +83,12 @@ int main() {
     queue_deal(w, offer(7, true));
     CHECK(w.agents.deal_queue.size() == 2);
     DealsReport r;
-    const FlushReport f = flush_agent_deals(w, t, jul4, &r);
-    CHECK(f.posted_incoming == 2 && f.executed.empty() && f.issues.empty());
+    Xorshift128 g = rng;
+    const FlushReport f = flush_agent_deals(w, t, jul4, &g, &r);
+    // A7 I3b: the flush answers the transfer's PlayerContract (due today); this fixture holds no asking price for the player, so that
+    // answer fails closed before any draw (one issue, the boundary on the PlayerContract, the generator untouched).
+    CHECK(f.posted_incoming == 2 && f.executed.empty() && f.issues.size() == 1 && f.issues[0].find("asking price") != std::string::npos);
+    CHECK(g.s == rng.s && w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == 1);
     CHECK(w.agents.deal_queue.empty());
     // Queue order: the transfer's TeamContract and PlayerContract, then the loan's TeamContract (station order = post order).
     CHECK(w.deals.station.contracts.size() == 3);
@@ -97,7 +101,7 @@ int main() {
     CHECK(w.deals.lists[1].size() == 2);
     const auto before = world_state::snapshot(w, rng);
     DealsReport r2;
-    const FlushReport f2 = flush_agent_deals(w, t, jul4, &r2);
+    const FlushReport f2 = flush_agent_deals(w, t, jul4, &g, &r2);
     CHECK(f2.posted_incoming == 0 && f2.executed.empty() && r2.station_messages.empty() && r2.manager_messages.empty());
     CHECK(world_state::snapshot(w, rng) == before);
   }

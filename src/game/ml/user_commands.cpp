@@ -284,12 +284,55 @@ CommandReport run_exercise(World& w, const MlTables& t, const UserCommand& cmd, 
 
 }  // namespace
 
+// ComAgent_ProcessDeal (0x140F92090; PS4 0x122A210) for the agent's list-4 group of `contract`, then ComAgent_PostDeal_B (0x140F92850) and
+// TransferManager_ExecuteDealList mode 0 (A7 I3b, docs/a7-path-i3b-criteria-2026-12-20.md reading 9; static, probable; probe 104: the
+// group complete at the accept). Every negotiation the port posts to list 4 has word +0 == 0 (FlushDeals), so PostDeal_B is the branch.
+// Returns false (nothing changed, the caller marks the boundary) for what the port does not cover; true otherwise, executed or not.
+static bool agent_process_deal(World& w, const MlTables& t, uint16_t contract, uint32_t today, DealsReport* r, std::vector<std::string>& issues,
+                        pes::competition::Xorshift128* rng) {
+  UserDeals& d = w.deals;
+  const std::optional<std::vector<uint16_t>> parts = agent_group_last_contracts(d, contract);
+  if (!parts) {
+    issues.push_back("agent ProcessDeal: the answered negotiation is not in the agent's list 4 (its group is unknown); not run");
+    return false;
+  }
+  // EvaluateNegotiation's collection: every live last contract must be at status 3, else ProcessDeal does nothing.
+  for (uint16_t id : *parts)
+    if (find_contract(d.station, id)->status != 3) return true;
+  for (uint16_t id : *parts) {
+    const Contract* c = find_contract(d.station, id);
+    if (c->buyout || !c->members.empty()) {
+      issues.push_back("agent ProcessDeal: a BuyOut option (0x10C0009) or exchange players in the deal are not read; not run");
+      return false;
+    }
+  }
+  // PostDeal_B: the deal date is the TeamContract's status date when valid (the user's activation date), else today; every part status 4
+  // with that date; 0x10C0007 to the station.
+  uint32_t date = kDateInvalid;
+  for (uint16_t id : *parts)
+    if (const Contract* c = find_contract(d.station, id); c->kind == kContractTeam && !is_invalid_date(c->status_date)) date = c->status_date;
+  if (is_invalid_date(date)) date = today;
+  for (uint16_t id : *parts) {
+    Contract* c = find_mut(d.station, id);
+    c->status = 4;
+    c->status_date = date;
+  }
+  if (r) r->station_messages.push_back({kMsgDealList0, parts->empty() ? kNoContract : parts->front()});
+  // ExecuteDealList, mode 0: Mode0 now when dated today or earlier, else the mode-0 queue (probe 104: accepted 29/8, executed 30/8).
+  if (!date_before(today, date)) execute_deal(w, t, *parts, r, issues, rng);
+  else if (!parts->empty()) d.queued.push_back(*parts);
+  // ProcessDeal: each posted negotiation purged from the agent's lists.
+  for (uint16_t id : *parts) agent_purge(d, id);
+  return true;
+}
+
 // Dispatcher case 2 (A7 path I, UI 0x140CC37C0): UserClub_AnswerNegotiation(id, list 1, a4 1) for contract_a, then contract_b. An id that
 // is not the contract of a round in a list-1 slot is skipped (the game's search finds nothing); none found: Invalid, nothing changes.
 // shortcut: the game's search goes on into lists 0..2; the UI passes list-1 ids only, upgrade if another caller appears. Per answer, on the negotiation's last round: the IsOwnProposal gate, status 3 unless 4, the activation date,
 // UserFinance_CommitAnswer, then the round {same contract, kind 2, today, today + 1} and 0x10C0005 when the sale object exists. The CPU
-// agent's handling of that round (ComAgent_RunDealStep / ProcessDeal) is stage I3: not ported, so the answer marks the World unsupported.
-static CommandReport run_accept_offer(World& w, const UserCommand& cmd, DealsReport* r) {
+// agent's handling of that round (A7 I3b): RunDealStep -> ProcessDeal (agent_process_deal); executes once the group is agreed.
+static CommandReport run_accept_offer(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r,
+                                      pes::competition::Xorshift128* rng) {
   CommandReport rep;
   UserDeals& d = w.deals;
   const uint32_t today = w.date;
@@ -319,8 +362,10 @@ static CommandReport run_accept_offer(World& w, const UserCommand& cmd, DealsRep
     if (!sale_object_present(w)) continue;  // AnswerNegotiation's a4 branch needs the PlayerSearch sale object
     n->rounds.push_back(Round{last.contract, uint8_t(last.kind == 1 ? 2 : 1), today, date_from_day_number(day_number(today) + 1)});
     if (r) r->station_messages.push_back({kMsgOfferRound, last.contract});
-    rep.issues.push_back("accept offer: the CPU agent's handling of the answer (ComAgent_RunDealStep / ProcessDeal) is not ported");
-    if (!d.first_unsupported.set()) d.first_unsupported = {today, last.contract};
+    // 0x10C0005 -> ComAgent_RunDealStep (round kind 2, status 3; no collected status-2 negotiation of another subject: every part of an
+    // incoming offer is at status 1 or 3) -> ComAgent_ProcessDeal (A7 I3b).
+    if (!agent_process_deal(w, t, last.contract, today, r, rep.issues, rng) && !d.first_unsupported.set())
+      d.first_unsupported = {today, last.contract};
   }
   return rep;
 }
@@ -347,7 +392,7 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
     return rep;
   }
   if (cmd.id == kCmdExerciseBuyOut) return run_exercise(w, t, cmd, r, rng);
-  if (cmd.id == kCmdAcceptOffer) return run_accept_offer(w, cmd, r);
+  if (cmd.id == kCmdAcceptOffer) return run_accept_offer(w, t, cmd, r, rng);
   if (cmd.id != kCmdAcceptPurchase) {
     rep.result = CommandResult::Unsupported;
     rep.issues.push_back("command " + std::to_string(cmd.id) + ": not ported");

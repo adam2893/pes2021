@@ -5,8 +5,8 @@
 //   A2  no draw, no agent-list entry, nothing answered on the due date.
 //   A3  lapse: kept on the due date, closed the day after (status 2, 0x10C000E, message 118 list 1), unregistered the following day.
 //   A4  refusal: CloseSlot on list 1.
-//   A5  acceptance (command 2): status 3 and the activation date, finance credit and ledger, the kind-2 round, the World marked
-//       unsupported, nothing executed.
+//   A5  acceptance (command 2): status 3 and the activation date, finance credit and ledger, the kind-2 round; with the PlayerContract
+//       not agreed (this fixture cannot answer it) ProcessDeal does nothing: no boundary, nothing executed (A7 I3b).
 //   A6  fail closed: wrong seller, foreign player, ids outside list 1.
 //   A7  save / resume between posting and lapse.
 #include <algorithm>
@@ -25,6 +25,8 @@ using namespace pes::ml;
 using pes::competition::Xorshift128;
 
 static int fails = 0;
+// The flush's generator for the incoming PlayerContract's answer (A7 I3b); its state is not checked by the tests that pass it.
+static pes::competition::Xorshift128 g_post{{1u, 2u, 3u, 4u}};
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
 static const uint32_t kUser = (5u << 14) | 0, kBuyer = (9u << 14) | 1;
@@ -98,6 +100,19 @@ static pes::scout::PassDeal loan_deal() {
   return d;
 }
 
+// The flush's post (A7 I3b) for the tests about the TeamContract: this fixture holds no asking price for the player (no tracker entry),
+// so the incoming PlayerContract's answer fails closed before any draw (first_unsupported on the PC, its issue). That boundary and issue
+// are cleared here; the PlayerContract stays status 1 with one round as before I3b. The I3b tests call post_incoming_offer directly.
+static IncomingReport post_fixture(World& w, const MlTables& t, const pes::scout::PassDeal& d, uint32_t today, DealsReport* r) {
+  const bool was_set = w.deals.first_unsupported.set();
+  IncomingReport in = post_incoming_offer(w, t, d, today, &g_post, r);
+  if (!was_set && in.player != kNoContract && w.deals.first_unsupported.contract == in.player) {
+    w.deals.first_unsupported = UnsupportedBoundary{};
+    std::erase_if(in.issues, [](const std::string& s) { return s.find("asking price") != std::string::npos; });
+  }
+  return in;
+}
+
 static const Contract* C(const World& w, uint16_t id) { return find_contract(w.deals.station, id); }
 static bool in_any_list(const World& w, uint16_t id) {
   for (const auto& l : w.deals.lists)
@@ -130,7 +145,7 @@ int main() {
   {  // A1 + A2: a transfer offer on 4 July (probe 101: 4/7 -> 31/8)
     World w = make_world(jul4);
     DealsReport r;
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, &r);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, &r);
     CHECK(rep.posted && rep.due == aug31 && rep.team != kNoContract && rep.player != kNoContract);
     const Contract* tc = C(w, rep.team);
     const Contract* pc = C(w, rep.player);
@@ -166,20 +181,20 @@ int main() {
   }
   {  // A1: an offer posted on an event-5 day is due that day; after the summer window the next window end (31 January)
     World w = make_world(aug31);
-    CHECK(post_incoming_offer(w, transfer_deal(), aug31, nullptr).due == aug31);
+    CHECK(post_fixture(w, t, transfer_deal(), aug31, nullptr).due == aug31);
     World v = make_world(sep2);
-    CHECK(post_incoming_offer(v, transfer_deal(), sep2, nullptr).due == make_date(2024, 1, 31));
+    CHECK(post_fixture(v, t, transfer_deal(), sep2, nullptr).due == make_date(2024, 1, 31));
   }
   {  // A1: a loan registers the TeamContract only, with its loan date
     World w = make_world(jul4);
     DealsReport r;
-    const IncomingReport rep = post_incoming_offer(w, loan_deal(), jul4, &r);
+    const IncomingReport rep = post_fixture(w, t, loan_deal(), jul4, &r);
     CHECK(rep.posted && rep.player == kNoContract && w.deals.station.contracts.size() == 1 && C(w, rep.team)->loan_date == make_date(2024, 6, 30));
     CHECK(w.deals.lists[1].size() == 1 && r.station_messages.size() == 1);
   }
   {  // A4: refusal
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     DealsReport r;
     CHECK(close_slot(w.deals, 1, 0, false, make_date(2023, 7, 10), &r));
     CHECK(C(w, rep.team)->status == 2 && w.deals.lists[1].size() == 1 && w.deals.lists[1][0].negotiations.empty() && has_station(r, kMsgSlotClosed, rep.team));
@@ -189,7 +204,7 @@ int main() {
   {  // A5: acceptance on 10 July (window open: activation date = the next day)
     const uint32_t jul10 = make_date(2023, 7, 10);
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     w.date = jul10;
     w.day = day_of_year(jul10);
     UserCommand cmd;
@@ -208,7 +223,9 @@ int main() {
     CHECK(rounds.size() == 2 && rounds[1].contract == rep.team && rounds[1].kind == 2 && rounds[1].date_a == jul10 &&
           rounds[1].date_b == make_date(2023, 7, 11));
     CHECK(has_station(r, 0x10C0005, rep.team));
-    CHECK(w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == rep.team && w.deals.first_unsupported.date == jul10);
+    // A7 I3b (criteria reading 9, I3b-5): RunDealStep -> ProcessDeal finds the group's PlayerContract at status 1 (this fixture cannot
+    // answer it): the game does nothing, so no boundary and nothing executes.
+    CHECK(!w.deals.first_unsupported.set() && w.deals.queued.empty());
     CHECK(w.players[kTarget].team0 == kUser);
   }
   {  // A6: fail closed
@@ -216,14 +233,14 @@ int main() {
     const auto s0 = snap(w, rng0);
     pes::scout::PassDeal d = transfer_deal();
     d.seller = kBuyer;
-    CHECK(!post_incoming_offer(w, d, jul4, nullptr).posted && snap(w, rng0) == s0);
+    CHECK(!post_fixture(w, t, d, jul4, nullptr).posted && snap(w, rng0) == s0);
     d = transfer_deal();
     d.player = 25;  // the CPU club's own player
-    CHECK(!post_incoming_offer(w, d, jul4, nullptr).posted && snap(w, rng0) == s0);
+    CHECK(!post_fixture(w, t, d, jul4, nullptr).posted && snap(w, rng0) == s0);
     d = transfer_deal();
     d.buyer = kUser;
-    CHECK(!post_incoming_offer(w, d, jul4, nullptr).posted && snap(w, rng0) == s0);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    CHECK(!post_fixture(w, t, d, jul4, nullptr).posted && snap(w, rng0) == s0);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     const auto s1 = snap(w, rng0);
     UserCommand cmd;
     cmd.id = kCmdAcceptOffer;
@@ -234,8 +251,8 @@ int main() {
   }
   {  // A7: save after posting, load, run both to the day after the unregistration
     World w = make_world(jul4);
-    post_incoming_offer(w, transfer_deal(), jul4, nullptr);
-    post_incoming_offer(w, loan_deal(), jul4, nullptr);
+    post_fixture(w, t, transfer_deal(), jul4, nullptr);
+    post_fixture(w, t, loan_deal(), jul4, nullptr);
     const WorldSave s = load_world(save_career(w));
     World v = s.world;
     CHECK(snap(v, rng0) == snap(w, rng0));
@@ -248,7 +265,7 @@ int main() {
   auto free_count = [](const World& w, uint16_t id) { return std::count(w.deals.station.free_ids.begin(), w.deals.station.free_ids.end(), id); };
   {  // I3-1 posting: both negotiations on list 4, one group (the TeamContract's), the user club recorded
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     CHECK(w.deals.agent_posted.size() == 2);
     const ContractRef g = reference(*C(w, rep.team));
     CHECK(w.deals.agent_posted[0].negotiation.rounds.at(0).contract == rep.team && w.deals.agent_posted[1].negotiation.rounds.at(0).contract == rep.player);
@@ -256,7 +273,7 @@ int main() {
   }
   {  // I3-2 refusal: TeamContract released on the deferred date, the PlayerContract first (released inside the listener), each id freed once
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     CHECK(close_slot(w.deals, 1, 0, false, make_date(2023, 7, 10), nullptr));
     CHECK(C(w, rep.player) && w.deals.agent_posted.size() == 2);  // nothing released before the slot-closed date
     DealsReport r;
@@ -269,21 +286,21 @@ int main() {
   }
   {  // I3-3 a withdrawn TeamContract (status 6): only the purge; the PlayerContract stays registered and on list 4
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     for (Contract& c : w.deals.station.contracts) if (c.id == rep.team) c.status = 6;
     CHECK(release_contract(w.deals, rep.team));
     CHECK(!C(w, rep.team) && C(w, rep.player) && w.deals.agent_posted.size() == 1 && w.deals.agent_posted[0].negotiation.rounds[0].contract == rep.player);
   }
   {  // I3-4 the PlayerContract released first: its group's TeamContract still holds the player -> nothing else is touched (owner guard)
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     CHECK(release_contract(w.deals, rep.player));
     CHECK(!C(w, rep.player) && C(w, rep.team) && C(w, rep.team)->status == 1 && w.deals.lists[1].size() == 1);
     CHECK(w.deals.agent_posted.size() == 1 && w.deals.agent_posted[0].negotiation.rounds[0].contract == rep.team);
   }
   {  // I3-5 a collected PlayerContract with status 4 (agreed) is only purged, never closed
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     for (Contract& c : w.deals.station.contracts) if (c.id == rep.player) c.status = 4;
     CHECK(release_contract(w.deals, rep.team));
     CHECK(!C(w, rep.team) && C(w, rep.player) && C(w, rep.player)->status == 4 && w.deals.agent_posted.empty());
@@ -298,9 +315,9 @@ int main() {
     d2.buyer = other.handle;
     pes::scout::PassDeal d3 = transfer_deal();
     d3.player = 5;
-    const IncomingReport a = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
-    const IncomingReport b = post_incoming_offer(w, d2, jul4, nullptr);
-    const IncomingReport c = post_incoming_offer(w, d3, jul4, nullptr);
+    const IncomingReport a = post_fixture(w, t, transfer_deal(), jul4, nullptr);
+    const IncomingReport b = post_fixture(w, t, d2, jul4, nullptr);
+    const IncomingReport c = post_fixture(w, t, d3, jul4, nullptr);
     CHECK(a.posted && b.posted && c.posted && w.deals.agent_posted.size() == 6);
     CHECK(release_contract(w.deals, a.team));
     CHECK(!C(w, a.team) && !C(w, a.player) && C(w, b.team) && C(w, b.player) && C(w, c.team) && C(w, c.player) && w.deals.agent_posted.size() == 4);
@@ -309,16 +326,16 @@ int main() {
   }
   {  // I3-7 id reuse: a later offer takes the freed ids; the old group's reference does not match the new group
     World w = make_world(jul4);
-    const IncomingReport a = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport a = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     const ContractRef ga = reference(*C(w, a.team));
     CHECK(release_contract(w.deals, a.team));
-    const IncomingReport b = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport b = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     CHECK((b.team == a.player || b.team == a.team) && (b.player == a.player || b.player == a.team));
     CHECK(w.deals.agent_posted.size() == 2 && !(w.deals.agent_posted[0].group == ga) && !live(w.deals.station, ga));
   }
   {  // I3-8 acceptance: the accepted deal stays registered and referenced by list 4 (pending CPU execution, I3b: not ported)
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     w.date = make_date(2023, 7, 10);
     w.day = day_of_year(w.date);
     UserCommand cmd;
@@ -329,12 +346,12 @@ int main() {
   }
   {  // I3-9 a loan (TeamContract only): its release has no group member to close
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, loan_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, loan_deal(), jul4, nullptr);
     CHECK(w.deals.agent_posted.size() == 1 && release_contract(w.deals, rep.team) && w.deals.agent_posted.empty() && w.deals.station.contracts.empty());
   }
   {  // I3-10 save / resume before and after the release: same state, same continuation; the previous save version is refused elsewhere
     World w = make_world(jul4);
-    const IncomingReport rep = post_incoming_offer(w, transfer_deal(), jul4, nullptr);
+    const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     close_slot(w.deals, 1, 0, false, make_date(2023, 7, 10), nullptr);
     World v = load_world(save_career(w)).world;  // before the release date
     CHECK(snap(v, rng0) == snap(w, rng0) && v.deals.agent_posted.size() == 2);

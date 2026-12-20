@@ -472,6 +472,8 @@ function	ComAgent_VersionedMember_BeginWrite	0x140f32780	0x140f32780	40 57 48 83
 function	ComAgent_MarkResaleOnWindowOpen	0x140f32960	0x140f32960	40 55 56 57 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 F8 FE FF FF FF
 function	MLMode_PendingEvents_Add	0x140f33090	0x140f33090	48 8B 89 30 02 00 00 48 89 54 24 10
 function	ComAgent_DealQueue_Push	0x140f344c0	0x140f344c0	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 8B FA 48 8B D9 48 8B 41 08 48 3B D0 73 ?? 48 8B 09 48 3B CA 77 ?? 48 2B F9 48 3B 43 10 75 ?? BA 01 00 00 00 48 8B CB E8 ?? ?? ?? ?? 48 8B 4B 08 48 89 4C 24 40 48 83 E7 E0 48 03 3B 48 89 4C 24 48 48 85 C9 74 ?? 48 8B D7
+function	Agent_Ctor	0x140f347d0	0x140f347d0	48 89 4C 24 08 53 55 56 57 41 56 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 8B F9 48 8D 15 ?? ?? ?? ??
+function	Agent_CreateOnce	0x140f34b30	0x140f34b30	48 83 EC 38 48 C7 44 24 20 FE FF FF FF 48 83 3D ?? ?? ?? ?? 00 75 ?? C7 44 24 40 1D 00 00 00 45 33 C0 BA B8 00 00 00
 function	Vector_Regulation_PushBack	0x140f3ae90	0x140f3ae90	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 48 8B FA 48 8B 49 08 48 3B D1 73 ?? 48 8B 03 48 3B C2 77 ?? 48 2B F8 48 B8 75 6E AF 25 87 B8 CA 14
 function	Unknown_FanField_3AFD0	0x140f3afd0	0x140f3afd0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 18 F8 FF FF 48 81 EC C0 08 00 00 48 C7 45 30 FE FF FF FF
 function	UserAgentComponentBase_HandleMessage	0x140f3f570	0x140f3f570	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 89 74 24 58 48 8B F9 8B 42 08
@@ -637,6 +639,7 @@ function	ComCoachAgent_HandleMessage	0x140fa0980	0x140fa0980	48 83 EC 28 8B 42 0
 function	ComCoachAgent_RefuseRound	0x140fa51c0	0x140fa51c0	40 55 56 57 48 8D 6C 24 B9 48 81 EC D0 00 00 00 48 C7 45 37 FE FF FF FF 48 89 9C 24 F0 00 00 00
 function	UserCoachAgent_CloseRoundOnDate	0x140fa6d30	0x140fa6d30	40 55 53 56 57 41 56 48 8D 6C 24 C9 48 81 EC E0 00 00 00 48 C7 45 2F FE FF FF FF
 function	UserCoachAgent_VtableSlot16	0x140fa7030	0x140fa7030	40 53 48 83 EC 20 33 D2 48 8B D9 E8 ?? ?? ?? ?? BA 01 00 00 00 48 8B CB E8 ?? ?? ?? ??
+function	UserCoachAgent_PostTargetWake	0x140fa72e0	0x140fa72e0	40 57 48 83 EC 50 48 C7 44 24 28 FE FF FF FF 48 89 5C 24 60 48 8B FA 48 8D 4C 24 70
 function	UserPlayerAgent_TargetDeadline	0x140fa76c0	0x140fa76c0	40 56 57 48 83 EC 28 45 8B 08 49 8B F0
 function	UserPlayerAgent_OnContractExpired	0x140fa78c0	0x140fa78c0	48 8B C4 55 56 57 48 83 EC 60 48 C7 40 C8 FE FF FF FF
 function	UserPlayerAgent_CloseRoundInWindow	0x140fa7c90	0x140fa7c90	40 55 53 56 57 41 56 48 8D 6C 24 C0 48 81 EC 40 01 00 00 48 C7 45 38 FE FF FF FF
@@ -649,6 +652,7 @@ function	ScenarioSeasonObjective1Ptn1_PostProcess	0x140fa9bc0	0x140fa9bc0	48 83 
 function	UserClub_OnDealMessage	0x140fab010	0x140fab010	48 83 EC 28 8B 42 08 3D 05 00 0C 01
 function	UserClub_RouteNegotiation	0x140fab0d0	0x140fab0d0	40 55 56 57 41 56 41 57 48 8D 6C 24 C9 48 81 EC B0 00 00 00 48 C7 45 27 FE FF FF FF 48 89 9C 24 E0 00 00 00
 function	YouthManager_DrawPotential	0x140fabb60	0x140fabb60	40 53 48 83 EC 50 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 48 48 8B 42 2C
+function	YouthManager_HandleMessage	0x140fabd60	0x140fabd60	48 83 EC 28 4C 8B C1 48 85 D2 74 ??
 function	YouthManager_OnMoveRecord	0x140fabdb0	0x140fabdb0	40 57 48 83 EC 50 48 C7 44 24 28 FE FF FF FF 48 89 5C 24 60 48 8B DA E8 ?? ?? ?? ?? 48 8B 78 48 C7 44 24 70 00 00 00 00
 function	YouthManager_PostPlayerLeaves	0x140fabf10	0x140fabf10	88 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B8
 function	MLEvent_Dispatch	0x140faf910	0x140faf910	48 85 D2 0F 84 ?? ?? ?? ?? 41 54 41 56

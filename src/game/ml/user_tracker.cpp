@@ -99,7 +99,8 @@ bool holds_live(const ContractStation& s, const Negotiation& n, uint16_t id) {
   return std::any_of(n.rounds.begin(), n.rounds.end(), [&](const Round& rd) { return rd.contract == id && live(s, rd); });
 }
 
-// ComAgent_PurgeContract (0x140F960E0): lists 0..3, then list 4.
+}  // namespace
+
 void agent_purge(UserDeals& d, uint16_t id) {
   if (id == kNoContract) return;
   for (auto& list : d.agent_lists)
@@ -108,6 +109,27 @@ void agent_purge(UserDeals& d, uint16_t id) {
                                       [&](const UserDeals::Posted& p) { return holds_live(d.station, p.negotiation, id); }),
                        d.agent_posted.end());
 }
+
+bool round_uses_window_end(uint32_t user_club, uint8_t round_kind, const Contract& c) {
+  if (user_club == 0xFFFFFFFFu) return false;
+  if (round_kind == 1) return c.kind == kContractTeam && uint32_t(c.subject) == user_club;
+  if (round_kind == 2) return c.buyer == user_club;
+  return false;
+}
+
+std::optional<std::vector<uint16_t>> agent_group_last_contracts(const UserDeals& d, uint16_t id) {
+  std::optional<ContractRef> group;
+  for (const UserDeals::Posted& p : d.agent_posted)
+    if (holds_live(d.station, p.negotiation, id)) { group = p.group; break; }
+  if (!group) return std::nullopt;
+  std::vector<uint16_t> out;
+  for (const UserDeals::Posted& p : d.agent_posted)
+    if (p.group == *group && !p.negotiation.rounds.empty() && live(d.station, p.negotiation.rounds.back()))
+      out.push_back(p.negotiation.rounds.back().contract);
+  return out;
+}
+
+namespace {
 
 // ComAgent_OnContractUnregistered (0x140F93210), the 0x10C0014 listener; `c` is still registered (see release_contract).
 void agent_on_unregistered(UserDeals& d, const Contract& c, DealsReport* r) {
@@ -131,8 +153,7 @@ void agent_on_unregistered(UserDeals& d, const Contract& c, DealsReport* r) {
     if (p.negotiation.rounds.empty()) continue;
     const Contract* last = live(d.station, p.negotiation.rounds.back());
     if (!last) continue;
-    const bool user_side = last->kind == kContractTeam && last->subject == p.user_club;  // RoundUsesWindowEnd(agent, 1, last)
-    if (user_side || last->status == 4 || last->status == 5) agent_purge(d, last->id);
+    if (round_uses_window_end(p.user_club, 1, *last) ||last->status == 4 || last->status == 5) agent_purge(d, last->id);
     else on_slot_closed(d, p.negotiation, kDateInvalid, kDateInvalid, r);  // ComAgent_PostSlotClosedToday (0x10C000E, today)
   }
 }

@@ -410,7 +410,9 @@ struct World {
   // (events 2 / 9, game kind 9: only when the queried date is today; status 2 iff equal). Writers: UserClubTracker_SweepWakeDate
   // (sweep_wake_date, ML_DayDriver), ScoutComponent_StampListDate (tomorrow, scout_day), ScoutComponent_Step's no-result branch (tomorrow)
   // and UserPlayerAgent_SetTargetWake (0x140FA80B0), reached only from the menu::TeamSelectRequest / TeamSelectRequestML dialogs, a user
-  // command the port has no producer for. Saved with the career (save v11 slot, formerly scout_list_date).
+  // command the port has no producer for. That writer is the game-kind-10 class: in Master League the Agent entity holds
+  // UserCoachAgentComponent, whose slot-18 counterpart (0x140FA72E0) posts 0x10C001A and does not write this word (session 138, row 27
+  // notes; static). Saved with the career (save v11 slot, formerly scout_list_date).
   uint32_t user_wake_date = kDateInvalid;
   // A7 stage 1: the user club's contract station and negotiation tracker (ml/user_tracker.h). Empty until a producer fills it; hashed
   // only when non-empty (world_state.h), saved always.

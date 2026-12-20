@@ -8,7 +8,8 @@
 
 namespace pes::ml {
 
-IncomingReport post_incoming_offer(World& w, const scout::PassDeal& deal, uint32_t today, DealsReport* r) {
+IncomingReport post_incoming_offer(World& w, const MlTables& t, const scout::PassDeal& deal, uint32_t today,
+                                   pes::competition::Xorshift128* rng, DealsReport* r) {
   IncomingReport rep;
   const uint32_t user = w.manager_club;
   if (user == 0xFFFFFFFFu || deal.seller != user || deal.buyer == user || !w.team_of(deal.buyer)) {
@@ -20,7 +21,8 @@ IncomingReport post_incoming_offer(World& w, const scout::PassDeal& deal, uint32
     rep.issues.push_back("incoming offer: the player is not a held record of the user club");
     return rep;
   }
-  // ComAgent_RoundDeadline for a round of kind 1 with the user club as seller: the rule answer_round_deadline holds (probe 101's 11 offers).
+  // ComAgent_RoundDeadline for the TeamContract's kind-1 round, the user club as seller: the window end (probe 101's 11 offers). The
+  // PlayerContract's kind-1 round is due today (RoundUsesWindowEnd: no PlayerContract test in game kind 9; probe 104).
   const std::optional<uint32_t> due = answer_round_deadline(w, today);
   if (!due) {
     rep.issues.push_back("incoming offer: calendar events 5 / 8 missing, the round date is not computable");
@@ -58,10 +60,14 @@ IncomingReport post_incoming_offer(World& w, const scout::PassDeal& deal, uint32
   const ContractRef group = team ? reference(*team) : ContractRef{};
   for (uint16_t id : {rep.team, rep.player}) {
     if (id == kNoContract) continue;
-    const Negotiation n{{Round{id, 1, today, *due}}};
+    const bool pc = id == rep.player;
+    const Negotiation n{{Round{id, 1, today, pc ? today : *due}}};
     agent_post(w.deals, n, group, user);
     if (r) r->station_messages.push_back({kMsgOfferRound, id});
     add_negotiation(w.deals, 1, n, r);  // the PlayerContract: dropped (NoSlot)
+    // A7 I3b: the agent's ComAgent_OnRoundKind1. The TeamContract (due at the window end) is not queued: probe 101 found all 11 still
+    // unanswered on 1/9 (the reason is not read). The PlayerContract, due today, is answered at once (SendNegotiation -> AnswerOffer).
+    if (pc) deliver_negotiation(w, t, n, today, rng, r, &rep.issues);
   }
   return rep;
 }

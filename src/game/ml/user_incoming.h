@@ -9,13 +9,17 @@
 //      contract-window end, or today on a calendar event-5/8 day (probe 101: 11 offers created 16/2 to 31/8/2022, all due 31/8/2022).
 //   3. The user club's receiver (sub_140FAB0D0, PS4 0x132FE90) hands a kind-1 TeamContract and the PlayerContract to list 1;
 //      UserClubTracker_AddNegotiation keeps the TeamContract only (new slot, manager message 46). The PlayerContract stays registered.
-//   4. The CPU agent does not answer its own offer (probe 101: all 11 still status 1 with one round on 1/9, before the tracker step closed
-//      them), so nothing is queued on the port's agent lists and nothing is drawn. The slot lapses through the tracker step (flag D).
+//   4. The CPU agent does not answer its own TeamContract (probe 101: all 11 still status 1 with one round on 1/9, before the tracker step
+//      closed them), so the TeamContract is not queued on the port's agent lists. The slot lapses through the tracker step (flag D).
+//   5. A7 I3b (docs/a7-path-i3b-criteria-2026-12-20.md): the PlayerContract's kind-1 round is due today (ComAgent_RoundUsesWindowEnd has no
+//      PlayerContract test in game kind 9), so the agent answers it at once through the shared AnswerOffer: one Below(100); answered 3
+//      it is status 3 with a kind-2 round dated today (probe 104: all 11 offers). A counter or refusal fails closed (first_unsupported).
 #pragma once
 #include <cstdint>
 #include <string>
 #include <vector>
 
+#include "competition/league_order.h"
 #include "ml/ml_day.h"
 #include "ml/user_tracker.h"
 #include "scout/club_pass.h"
@@ -32,7 +36,9 @@ struct IncomingReport {
 
 // ComAgent_FlushDeals' post of one CPU deal whose seller is the manager's club, on `today` (w.date is not read). The deal's fee, loan end,
 // contract end, wage and offer value are taken as given. Invalid (nothing changes) unless the seller is the manager's club, the buyer
-// another club and the player a held record in the user squad.
-IncomingReport post_incoming_offer(World& w, const scout::PassDeal& deal, uint32_t today, DealsReport* r);
+// another club and the player a held record in the user squad. `rng` null: the PlayerContract's answer is queued for the day's
+// SendDueNegotiations instead (reported; deliver_negotiation).
+IncomingReport post_incoming_offer(World& w, const MlTables& t, const scout::PassDeal& deal, uint32_t today,
+                                   pes::competition::Xorshift128* rng, DealsReport* r);
 
 }  // namespace pes::ml

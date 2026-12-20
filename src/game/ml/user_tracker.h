@@ -232,6 +232,15 @@ void on_slot_closed(UserDeals& d, const Negotiation& n, uint32_t date, uint32_t 
 bool release_contract(UserDeals& d, uint16_t id, DealsReport* r = nullptr);
 // ComAgent_PostDealMessage's list-4 push (A7 I3): `n` posted by the agent whose user club is `user_club`, in group `group`.
 void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_club);
+// ComAgent_RoundUsesWindowEnd (0x140F93DA0; PS4 0x1226570) in Master League (game kind 9; A7 I3b reading 2): round kind 1 -> a TeamContract
+// whose seller is the user club; round kind 2 -> the contract's buyer is the user club; else false. The kind-9 component's vtable +0x58
+// answer is taken as "is the user club" (inferred from probes 96 / 97 / 100 / 101 / 104, its body not read).
+bool round_uses_window_end(uint32_t user_club, uint8_t round_kind, const Contract& c);
+// ComAgent_EvaluateNegotiation over list 4 for the negotiation holding `id` (A7 I3b): the live last-round contracts of the list-4
+// negotiations in its group, in posting order. nullopt: no list-4 negotiation holds `id`.
+std::optional<std::vector<uint16_t>> agent_group_last_contracts(const UserDeals& d, uint16_t id);
+// ComAgent_PurgeContract (0x140F960E0): every agent negotiation (lists 0..3, then list 4) with a live round on `id` is erased.
+void agent_purge(UserDeals& d, uint16_t id);
 
 // sub_140F592C0 (station, player ref, buyer, seller, status) = ContractList_FindLoanTeamContract 0x140F4C130: the first registered
 // TeamContract in station order with a valid loan date, that player, buyer and seller, and status `status` (0: any; asm session 122: the

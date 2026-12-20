@@ -9,7 +9,7 @@ namespace pes::ml {
 
 void queue_deal(World& w, const PassDeal& d) { w.agents.deal_queue.push_back(d); }
 
-FlushReport flush_agent_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r) {
+FlushReport flush_agent_deals(World& w, const MlTables& t, uint32_t today, pes::competition::Xorshift128* rng, DealsReport* r) {
   FlushReport rep;
   if (w.agents.deal_queue.empty()) return rep;
   // The queue is taken whole first: a post may not queue again (FlushDeals walks a fixed count, then clears the vector).
@@ -19,7 +19,7 @@ FlushReport flush_agent_deals(World& w, const MlTables& t, uint32_t today, Deals
   auto add_issue = [&](const std::string& s) { if (std::find(rep.issues.begin(), rep.issues.end(), s) == rep.issues.end()) rep.issues.push_back(s); };
   for (size_t i = 0; i < q.size();) {
     if (user != 0xFFFFFFFFu && q[i].seller == user) {
-      const IncomingReport in = post_incoming_offer(w, q[i], today, r);
+      const IncomingReport in = post_incoming_offer(w, t, q[i], today, rng, r);
       if (in.posted) ++rep.posted_incoming;
       for (const std::string& s : in.issues) add_issue(s);
       ++i;

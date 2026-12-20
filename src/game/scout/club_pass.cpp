@@ -362,7 +362,7 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   // ComAgent_DailyClubPass: the day's plans join the agent's queue after whatever the player-event generator queued earlier in the agents'
   // block (A7 I2b), and one shared flush drains it (ml/agent_queue.h).
   for (const PassDeal& d : rep.deals) ml::queue_deal(w, d);
-  ml::FlushReport f = ml::flush_agent_deals(w, t, date, nullptr);
+  ml::FlushReport f = ml::flush_agent_deals(w, t, date, &rng, nullptr);
   rep.deals = std::move(f.executed);
   rep.refused = f.refused;
   rep.posted_incoming = f.posted_incoming;

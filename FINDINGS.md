@@ -8265,10 +8265,19 @@ Runs on the pinned exe from the 29/8/2022 save (procedure and raw notes: `privat
   ML_DayStep_Outer (0x1413007D0) day by day. ML_DayStep_Outer calls MLMode_DailyComponentsStep every day, then returns early unless the
   day-advance object's byte +0x201BC (set by MLDay_BeginScene_Update 0x141301960, the "UpdateDayBeginThread" scene) or +0x201BD (set by
   ML_DayStep_RefreshTodayEvents 0x141306BF0, the "UpdateDayEndThread" scene) is set; its tail (MLSeason_RunSwitchEvents, then
-  PlayerSearch_SaleObject_DailyRefresh -> ContractStation_DailyPass) also needs the August-start flag clear. So the station pass runs on
+  PlayerSearch_SaleObject_DailyRefresh -> ContractStation_DailyPass) sits outside the August-start test (corrected the same day: a first
+  reading from a paged decompile put it inside; brace-depth check of the full decompile). So the station pass runs on
   the stops, not on the days a multi-day advance passes (who clears the two bytes is not read). The four posters of 0x10C000E date it:
   UserClubTracker_CloseSlot today or tomorrow (its flag), SdComponent_PostDeal_B (0x140EF73D0), UserAgent_SetTargetClub (0x140F400C0)
-  and FUN_140F06FC0 today; only CloseSlot defers. Fix on `v5-station` (49d53f6): the station block once per stop (not on passed dates,
-  not while the August-start flag is set), activation then the deferred walk in ascending id. Tests: order (activation release first,
+  and FUN_140F06FC0 today; only CloseSlot defers. Fix on `v5-station` (49d53f6): the station block once per stop (not on passed dates),
+  activation then the deferred walk in ascending id (a first version also skipped it while the August-start flag was set: removed, see
+  above; that version changed IA2 from 2020-07-08). Tests: order (activation release first,
   then ascending id whatever the insertion order), an eight-day gap, save / resume with entries pending (user_tracker_unit); the stage-2a
   test now states the corrected behaviour (a 7-day step defers the passed dates' closes; the next stop releases them in ascending id).
+- **V5-1 gates (d8c5635):** s136v2 / s136v2off vs C27i / c27ioff and fresh s136v2fc vs fc1h: 157 of 157, every comparison SAME, resume
+  SAME (the dump-based audits and the fresh career hold no simultaneous deferred releases). IA2 changes in both modes (their metrics are
+  identical to each other, as before): first state difference after the 2020-07-07 step, `user_station` only; that day three deferred
+  contracts (ids 31, 32, 34) are released together and the new order (ascending id, the game's map order) differs from the old insertion
+  order, so the free-id order and every later reused id differ (temporary trace, reverted); the RNG follows from 2020-10-20. Outcome:
+  0 status-transition violations, the first boundary unchanged (2020-07-16, contract 35), renewals accepted 54 -> 58, accept-offer 53 ->
+  63, purchases 13 -> 11, buy-outs 2 -> 1, list-0 re-offers 10 -> 8. Re-recording IA2 (ia2s133 -> new) awaits the user's approval.

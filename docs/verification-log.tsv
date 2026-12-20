@@ -71,3 +71,8 @@
 2026-12-20	s136kpm	post-merge	c5d26cb	C27I	157	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of t7-a8-1 vs the re-recorded C27i: reproduces s136k2
 2026-12-20	s136kpmoff	post-merge	c5d26cb	C27IOFF	157	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of t7-a8-1 vs c27ioff
 2026-12-20	s136kpmfc	fresh	c5d26cb	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge fresh-career vs fc1h (resume SAME); IA2 both modes identical to ia2s133
+2026-12-20	s136v	gate	f105e51	C27I	157	0	0	SAME	SAME	n/a	unchanged	n/a	v5-station first version (with an August-start skip, later removed): gates SAME; IA2 DIFF from 2020-07-08 (superseded by s136v2)
+2026-12-20	s136v2	gate	d8c5635	C27I	157	0	0	SAME	SAME	n/a	unchanged	n/a	v5-station V5-1 (station block on stops, activation then deferred in ascending id): gates SAME; IA2 changes (approval pending)
+2026-12-20	s136v2off	gate	d8c5635	C27IOFF	157	0	0	SAME	SAME	n/a	unchanged	n/a	v5-station scouting-off
+2026-12-20	s136v2fc	fresh	d8c5635	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	v5-station fresh-career vs fc1h (resume SAME)
+2026-12-20	s136v2_ia2	integrated	d8c5635	IA2S133	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	IA2 mixed default / retry (metrics identical between modes): 3,339 of 6,302 metric lines differ; first state difference 2020-07-08 (user_station: three deferred ids released 2020-07-07 in ascending id 31 32 34 instead of insertion order, so the free-id order and later ids differ), RNG from 2020-10-20; 0 violations, boundary unchanged (2020-07-16), renewals accepted 54 -> 58; promotion pending approval

@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27h; preserve c27h / c27hoff and c27g / c27goff; fresh-career references fc1g; IA2 ia2s133). Then resume at section 1 "NEXT (session 137)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s133). Then resume at section 1 "NEXT (session 137)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,11 +32,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 137):** (1) user decision on T7-A8-1 (section 4); if approved: re-record c27h / c27hoff / fc1g from s136k2 /
-  s136k2off / s136k2fc (hash-only), merge `t7-a8-1`, post-merge gates; (2) V5-1 fix batch (`docs/s1b-obligations.md`: the station block once
-  per step, activation then ContractStation_ProcessDeferred; IA2 references may change: approval); (3) V6 follow-ups (FINDINGS "Session 135:
-  probe 103"); (4) integrated IA2 loan-then-buy scenario (new reference needs approval); (5) runtime-blocker reconciliation (incl.
-  A1-V1..V4) and the S1b acceptance matrix (final acceptance needs approval).
+- **NEXT (session 137):** (1) `v5-station` (49d53f6, V5-1) gates vs c27i / c27ioff, fresh vs fc1h, IA2 vs ia2s133; stop for approval if
+  IA2 or any behavioural reference changes (earliest divergence, cause, affected sets); else merge + post-merge; (2) V6 follow-ups (FINDINGS
+  "Session 135: probe 103"); (3) integrated IA2 loan-then-buy scenario (new reference needs approval); (4) runtime-blocker reconciliation
+  (incl. A1-V1..V4, T7-A8-1-V1, V5-1-V1/V2) and the S1b acceptance matrix (final acceptance needs approval).
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 133 (2026-12-18).** `renewal-order` merged (9d0d36c; fc1f / ia2s132), then `august-start` and `audit-config` (8bb5c60;
@@ -44,7 +43,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   closed. `private-reference/ia2b/run.sh <build> <scenario> <seasons> <tag> default|retry` (writes <tag>.config); gates.sh / fresh.sh unset
   PES_IA2_RETRY. A7 closure items merged (3f9a537; FINDINGS "Session 133, later"); post-merge s133pm3 / s133pm3off SAME.
 - **Session 134 (2026-12-19).** A8 classification started (no code change).
-- **Session 136 (2026-12-19/20).** `probe103-replay` merged (0687bba; s136r / s136rpm SAME). T7-A8-1 on `t7-a8-1` (15054d3), V5 read (V5-1). `a1-paths` merged (e161f88: A1 fee fix, A1-1 youth departure gate; s136a1 / s136m SAME vs c27g).
+- **Session 136 (2026-12-19/20).** `probe103-replay` merged (0687bba; s136r / s136rpm SAME). T7-A8-1 merged (c5d26cb; C27i / c27ioff / fc1h, hash migration, approved), V5-1 fixed on `v5-station`; port table accepts `approximate`. `a1-paths` merged (e161f88: A1 fee fix, A1-1 youth departure gate; s136a1 / s136m SAME vs c27g).
   `a1-regens` merged (1d05836: A1-2, a refused kept regen is freed with the Below(2) draw) and promoted C27h / c27hoff with approval
   (one extra draw on 2024-07-01; dummy-draw check shows nothing else; fc1g, ia2s133 unchanged; REFERENCE_PROVENANCE.md). Open:
   A1-V1..V4 (`docs/s1b-obligations.md`). Dashboard deploys of f3c54d1 and 1d05836 failed the self-check (a hex address in a
@@ -56,7 +55,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **T7 local items:** T7-A8-1 integration, V5-1 fix, V6, the IA2 loan-then-buy scenario; then the runtime-blocker list and the
+1. **T7 local items:** V5-1 integration, V6, the IA2 loan-then-buy scenario; then the runtime-blocker list and the
    S1b acceptance matrix. A8 classification done (session 135); A1-1 / A1-2 merged (session 136).
 2. **A7 runtime items:** I3b (row 25) and the inbox close (row 27); local closure done (session 133), kept distinct from these.
 3. **T7 (mandatory for S1b: guide 18 S1b row includes CPU transfers; acceptance A1-A8, guide 18.8)**, off by default and unpromoted
@@ -78,21 +77,22 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- T7-A8-1 (asked 2026-12-20): approve re-recording c27h / c27hoff / fc1g with the `competitions` hash that now includes RegWords::next
-  (gameplay identical: METRICS / LOG / STEPS SAME, IA2 identical) and merging `t7-a8-1`.
+- None pending.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
-- Save v30 on master (`kWorldSaveVersion` 30, World::transfer_stops; v29 and older refused); v31 on `t7-a8-1` (RegWords::next). Version history: FINDINGS and `world_save.h`.
-- Baselines: gates.sh default c27h; scouting-off c27hoff (read-only, hashes `c27h_refs.sha256`; promoted 2026-12-20 from s136a2 / s136a2off); fresh-career fc1g
-  (`fresh.sh <tag> <tree> build-opt fc1g`; `fc1g_refs.sha256`, read-only); IA2 ia2s133 (`private-reference/ia2b/ia2s133_refs.sha256`).
-  c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
+- Save v31 on master (`kWorldSaveVersion` 31, RegWords::next; v30 and older refused). Version history: FINDINGS and `world_save.h`.
+- Baselines: gates.sh default c27i; scouting-off c27ioff (read-only, `c27i_refs.sha256`; 2026-12-20 from s136k2 / s136k2off, hash migration); fresh-career fc1h
+  (`fresh.sh <tag> <tree> build-opt fc1h`; `fc1h_refs.sha256`, read-only); IA2 ia2s133 (`private-reference/ia2b/ia2s133_refs.sha256`).
+  c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
 - Persistence rules for new World fields: `docs/s1b-obligations.md` D.
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 136 later (2026-12-20): T7-A8-1 re-record as a hash migration, merged; V5-1 from executable evidence with full coverage, stop if a
+  behavioural reference changes; port table gains `approximate`.
 - Session 136 (2026-12-20): promote s136a2 -> C27h and merge `a1-regens` under the promotion protocol (shift check, references kept,
   A1-2 stays probable, A1-V1..V4 obligations never closed by promotion); then probe103-replay, T7-A8-1, V5, runtime blockers, S1b matrix;
   approval stops kept for material baseline changes and final S1b acceptance.
@@ -119,7 +119,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 7. Repository, branch, worktrees
 
 - Session 136: master 1d05836 (merges e161f88, 1d05836) plus the session-136 record commit; pushed, check ls-remote. Worktrees
-  `a1-paths` (merged, removable), `a1-regens` (merged, removable), `probe103-replay` (merged 0687bba, removable), `t7-a8-1` (15054d3, unmerged, pushed). `gate125` detached at 0687bba.
+  `a1-paths` (merged, removable), `a1-regens` (merged, removable), `probe103-replay` (merged 0687bba, removable), `t7-a8-1` (merged c5d26cb, removable), `v5-station` (49d53f6, unmerged, pushed). `gate125` detached at c5d26cb.
   `private-reference/ida-bench/db/s134.i64` still present: delete once T7-A8-1 no longer needs it. A1 notes `private-reference/a1/s136/`.
 - Session 134: master unchanged except records. Session 133: main checkout on master (merges 9d0d36c, 8bb5c60 and the records), pushed; verify with ls-remote.
 - Worktrees: ia2 on branch `a7-close` (merged 3f9a537; reusable); `gate125` (clean post-merge gate worktree:
@@ -136,8 +136,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   `scan129.i64`, delete when done); PS4 lookups: `python3 -I .claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py win|fn|search ...`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 136, master post-merge at 0687bba)
+## 8. Last clean verification (session 136, master post-merge at c5d26cb)
 
-- s136rpm (gate125 at 0687bba) vs c27h: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 157/157 passed, 0 failed,
-  0 skipped; INPUTS UNCHANGED (3903b096761c451e). Earlier: s136pm / s136pmoff vs c27h / c27hoff SAME at
-  1d05836, fresh s136pmfc SAME vs fc1g. Rows in `docs/verification-log.tsv`.
+- s136kpm / s136kpmoff (gate125 at c5d26cb) vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 157/157
+  passed, 0 failed, 0 skipped; INPUTS UNCHANGED (fbd1ba42aa271c2f). Fresh s136kpmfc SAME vs fc1h, resume SAME; IA2 s136kpm_mixed / _retry
+  identical to ia2s133. Rows in `docs/verification-log.tsv`.

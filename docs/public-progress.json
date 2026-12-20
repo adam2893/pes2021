@@ -676,6 +676,11 @@
       "date": "2026-12-19",
       "title": "Retired players' regenerated records: refused contract offers handled as in the game",
       "text": "When a retiring player's record is regenerated as a young player and his club cannot take him (for example because the squad is full), the game turns him into a free agent. The project previously left such a record in an invalid state; it now follows the game's code. The change was read from the game's executable and is not yet confirmed by a recorded game run. In the five-season regression run it affects one player in 2024; the regression baseline was re-recorded with approval, and the fresh-career and scripted user-offer references are unchanged."
+    },
+    {
+      "date": "2026-12-19",
+      "title": "Knockout rounds follow the competition data",
+      "text": "Which knockout round a group stage feeds into is now read from the competition data, as the game does, instead of being fixed in the code. Unmodified data gives the same results as before; modified competition data now changes the draws accordingly, and a round the project cannot yet draw is reported instead of guessed. The regression references were re-recorded for the new saved field only, with approval."
     }
   ],
   "roadmap": [

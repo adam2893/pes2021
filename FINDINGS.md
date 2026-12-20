@@ -8255,3 +8255,20 @@ Runs on the pinned exe from the 29/8/2022 save (procedure and raw notes: `privat
   (ml_day.cpp's per-date loop), so it would release them on 2/9. Fix (separate batch): the station block once per step, activation
   then the deferred walk. Other 0x10C000E posters (SdComponent_PostDeal_B, UserAgent_SetTargetClub, 0x140F06FC0) not read for dates.
   Cross-platform: Windows only (the PS4 reference was not queried; the question was the Windows timing against a Windows capture).
+- **T7-A8-1 merged and the references re-recorded (2026-12-20, user approval; a hash migration).** Tests added before the merge:
+  vanilla targets read from the installed data (regulation_table), set_regulation_state carries `next`, and a data-driven target (the
+  Libertadores groups' +0x78 set to 16 draws their 16 qualifiers into regulation 16 through the drawer for 16). Merge c5d26cb;
+  C27i / c27ioff / fc1h from s136k2 / s136k2off / s136k2fc; post-merge s136kpm / s136kpmoff / s136kpmfc SAME (157 of 157, resume SAME),
+  IA2 both modes identical to ia2s133. C27h / c27hoff / fc1g kept. Not covered: the day step's unsupported-target report (no test drives
+  a group stage to its last match with a modded target). PS4 cross-check of ProgressionSwitch's +0x78 read not done.
+- **V5-1: when the station pass runs (probable, decompile).** MLDay_AdvanceJob_Run (0x141307150) alternates ML_DayDriver and
+  ML_DayStep_Outer (0x1413007D0) day by day. ML_DayStep_Outer calls MLMode_DailyComponentsStep every day, then returns early unless the
+  day-advance object's byte +0x201BC (set by MLDay_BeginScene_Update 0x141301960, the "UpdateDayBeginThread" scene) or +0x201BD (set by
+  ML_DayStep_RefreshTodayEvents 0x141306BF0, the "UpdateDayEndThread" scene) is set; its tail (MLSeason_RunSwitchEvents, then
+  PlayerSearch_SaleObject_DailyRefresh -> ContractStation_DailyPass) also needs the August-start flag clear. So the station pass runs on
+  the stops, not on the days a multi-day advance passes (who clears the two bytes is not read). The four posters of 0x10C000E date it:
+  UserClubTracker_CloseSlot today or tomorrow (its flag), SdComponent_PostDeal_B (0x140EF73D0), UserAgent_SetTargetClub (0x140F400C0)
+  and FUN_140F06FC0 today; only CloseSlot defers. Fix on `v5-station` (49d53f6): the station block once per stop (not on passed dates,
+  not while the August-start flag is set), activation then the deferred walk in ascending id. Tests: order (activation release first,
+  then ascending id whatever the insertion order), an eight-day gap, save / resume with entries pending (user_tracker_unit); the stage-2a
+  test now states the corrected behaviour (a 7-day step defers the passed dates' closes; the next stop releases them in ascending id).

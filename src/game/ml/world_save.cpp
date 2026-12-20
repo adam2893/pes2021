@@ -32,7 +32,7 @@ static_assert(sizeof(World) == 11040, "World changed: save the new field and rai
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World::RegWords) == 40, "RegWords changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::RegWords) == 44, "RegWords changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::LeagueKey) == 32, "LeagueKey changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::ManagerStreaks) == 8, "ManagerStreaks changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::AgentState) == 1888, "AgentState changed: save the new field and raise kWorldSaveVersion");
@@ -156,7 +156,7 @@ template <class A> void f(A& a, PlayerEventState& s) { f(a, s.pending); }
 template <class A> void f(A& a, PassDeal& d) {
   fields(a, d.player, d.buyer, d.seller, d.loan, d.loan_end, d.contract_end, d.wage, d.offer_value, d.fee, d.plan_kind, d.transfer);
 }
-template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, r.w30c, r.w308, r.w76, r.kind, r.type, r.below, r.w230, r.w2f8); }
+template <class A> void f(A& a, World::RegWords& r) { fields(a, r.w300, r.w304, r.w30c, r.w308, r.w76, r.kind, r.type, r.below, r.w230, r.w2f8, r.next); }
 template <class A> void f(A& a, pes::competition::VenuePair& p) { fields(a, p.stadium, p.kind, p.weight); }
 template <class A> void f(A& a, pes::competition::VenueData& v) { fields(a, v.stadiums, v.pairs); }
 template <class A> void f(A& a, World::LeagueKey& k) { fields(a, k.key, k.teams); }

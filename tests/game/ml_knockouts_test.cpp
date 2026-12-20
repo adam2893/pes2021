@@ -50,10 +50,21 @@ int main() {
   CHECK(removed == 29 + 61);
 
   // The EL needs the CL groups, and a stage that exists is not built twice.
+  // T7-A8-1: the knockout targets come from the group regulations' +0x78 in the dump (vanilla: 3 -> 4, 9 -> 10, 15 -> 16, 34 -> 35);
+  // the EL's 5 -> 6 is fixed (unread). A modded target with no ported drawer fails closed and leaves the world untouched.
+  CHECK(pes::ml::knockout_target(w, 3) == 4 && pes::ml::knockout_target(w, 5) == 6 && pes::ml::knockout_target(w, 9) == 10);
+  CHECK(pes::ml::knockout_target(w, 15) == 16 && pes::ml::knockout_target(w, 34) == 35 && pes::ml::knockout_target(w, 4) == -1);
+  {
+    World m = w;
+    m.reg_words.at(3).next = 7;
+    CHECK(pes::ml::knockout_target(m, 3) == 7);
+    CHECK(!pes::ml::create_continental_knockout(m, tab, 3));
+    CHECK(m.matches.size() == w.matches.size() && m.reg_teams == w.reg_teams);
+  }
   CHECK(!pes::ml::create_continental_knockout(w, tab, 7));
-  CHECK(pes::ml::create_continental_knockout(w, tab, 4));
-  CHECK(!pes::ml::create_continental_knockout(w, tab, 4));
-  CHECK(pes::ml::create_continental_knockout(w, tab, 6));
+  CHECK(pes::ml::create_continental_knockout(w, tab, 3));
+  CHECK(!pes::ml::create_continental_knockout(w, tab, 3));
+  CHECK(pes::ml::create_continental_knockout(w, tab, 5));
 
   for (int reg : {4, 6}) {
     CHECK(w.reg_teams.at(reg) == G.reg_teams.at(reg));  // exact pairing list, first leg home = even entries

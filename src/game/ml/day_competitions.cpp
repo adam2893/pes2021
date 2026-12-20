@@ -503,8 +503,7 @@ void day_knockouts(DayCtx& c) {
   // the last group match is played, CL first (its groups end a day before the EL's; the EL needs the CL thirds).
   // probe 38 dump 1: the pairing list, 29 + 61 records, dates and round codes equal the game's (ml_knockouts_test).
   // shortcut: the creation day (the last group match's) is assumed from the groups' own trigger.
-  for (int ko : {4, 6, 10, 16}) {
-    const int base = ko == 4 ? 3 : ko == 6 ? 5 : ko == 10 ? 9 : 15;
+  for (int base : {3, 5, 9, 15}) {
     bool any = false, done = true, today_last = false;
     for (const Match& m : w.matches)
       if (m.reg >= 1024 && (m.reg & 0x3FF) == base) {
@@ -512,8 +511,15 @@ void day_knockouts(DayCtx& c) {
         done = done && (m.played || m.recorded);
         today_last = today_last || (m.played && m.date == w.date);
       }
+    if (!(any && done && today_last)) continue;
+    const int ko = knockout_target(w, base);
+    if (ko != 4 && ko != 6 && ko != 10 && ko != 16) {
+      // unsupported: DrawByRegulation's drawer for this target is not ported (the regulation data names a stage other than vanilla's).
+      R.unsupported.push_back("knockout draw: group regulation " + std::to_string(base) + " -> " + std::to_string(ko) + " has no ported drawer");
+      continue;
+    }
     std::vector<uint32_t> recs;
-    if (any && done && today_last && create_continental_knockout(w, t, ko, &recs)) {
+    if (create_continental_knockout(w, t, base, &recs)) {
       file_records(ko, recs);
       ++R.knockouts_created;
     }
@@ -525,17 +531,20 @@ void day_knockouts(DayCtx& c) {
   // bracket: 8 ties of round 0x2E (12 July), 4 of 0x33 (15 July), 2 of 0x34 (19 July), the final 0x35 and the third place 0x36 (23 July),
   // dates from the rows at 0x14298E2B0 (the flag 1 row of each round). probable (one capture; the draw reads the slot table of the group
   // places, no randomness seen: SE list = fixed permutation of the DR input).
-  if (t.wc_ko_dates.size() == 10 && w.reg_words.count(35)) {
+  // ProgressionSwitch case 34: the knockout regulation is reg 34's +0x78 (T7-A8-1); the drawer below is DrawByRegulation's for 35.
+  if (const int wc_ko = knockout_target(w, 34); t.wc_ko_dates.size() == 10 && w.reg_words.count(wc_ko)) {
     bool any = false, done = true, today_last = false, exists = false;
     for (const Match& m : w.matches) {
-      if (m.reg == 35) exists = true;
+      if (m.reg == wc_ko) exists = true;
       if (m.reg >= 1024 && (m.reg & 0x3FF) == 34) {
         any = true;
         done = done && (m.played || m.recorded);
         today_last = today_last || (m.played && m.date == w.date);
       }
     }
-    if (any && done && today_last && !exists) {
+    if (any && done && today_last && !exists && wc_ko != 35)
+      R.unsupported.push_back("knockout draw: group regulation 34 -> " + std::to_string(wc_ko) + " has no ported drawer");
+    else if (any && done && today_last && !exists) {
       static constexpr int kSlot[16][2] = {{1, 1}, {2, 2}, {3, 1}, {4, 2}, {5, 1}, {6, 2}, {7, 1}, {8, 2}, {2, 1}, {1, 2}, {4, 1}, {3, 2}, {6, 1}, {5, 2}, {8, 1}, {7, 2}};
       std::vector<uint32_t> pairs;
       bool ok = true;
@@ -556,7 +565,7 @@ void day_knockouts(DayCtx& c) {
         std::vector<uint32_t> recs;
         for (const auto& lm : km) {
           Match m;
-          m.reg = 35;
+          m.reg = wc_ko;
           m.round = int(lm.round);
           for (const auto& d : dates)
             if (uint32_t(d.round) == lm.round && uint32_t(d.flags) == lm.kind) { m.date = table_date(w, d.day); break; }
@@ -565,8 +574,8 @@ void day_knockouts(DayCtx& c) {
           m.rules.leg = 2;
           recs.push_back(add_record(w, m));
         }
-        w.reg_teams[35] = pairs;
-        file_records(35, recs);
+        w.reg_teams[wc_ko] = pairs;
+        file_records(wc_ko, recs);
         ++R.knockouts_created;
       }
     }

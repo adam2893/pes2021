@@ -1171,7 +1171,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 // of the step (probe 42/43/44: 86 of 86 non-month-turn steps exact; 1 Sep shows 152 left after 4805 was paid;
 // FUN_14133D5A0 from ML_DayStep_Outer). The 2.0 / 0.5 term (EditData +0x1798B8C vs +0x1798B90) applies to every squad player when
 // +0x1798BA0 is the user club, else to the player whose ref is +0x1798B98/B9C; both targets are unset in all 355 dumps (B6 F4,
-// FINDINGS "B6 F4"), so 1.0 is exact there. unsupported: the fields' writer is not read; a career that sets them is not modelled.
+// FINDINGS "B6 F4"), so 1.0 is exact there. +0x1798B8C is written (and +0x1798B90 cleared) by Club_Followers_ComputeTotal
+// 0x141589E90 (session 140, read). unsupported: the target fields' writer is not read; a career that sets them is not modelled.
 // The popularity counter is recomputed from the squad's +0x13C factors every step (ML_DayStep_Outer 0x141300D72).
 int32_t wage_headroom(const World& w) {
   const Team* u = w.user_team();

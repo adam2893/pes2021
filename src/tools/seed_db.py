@@ -152,7 +152,7 @@ for batch, (struct_, off, size, name, typ, conf, ev) in tsv("db/seeds/structs/*.
 # Port tracking (guide 10.5): every named function is at least 'named'; db/seeds/ports/*.tsv records later stages.
 db.execute("update functions set port_status='named' where name is not null")
 for batch, (addr, status, fidelity, src, ev) in tsv("db/seeds/ports/*.tsv"):
-    assert status in ("named", "reimplemented", "verified", "in host") and fidelity in ("exact", "behavioural", "free"), batch
+    assert status in ("named", "reimplemented", "verified", "in host") and fidelity in ("exact", "behavioural", "approximate", "free"), batch
     cur = db.execute("update functions set port_status=?, fidelity=?, port_src=? where pc_addr=? and name is not null",
                      (status, fidelity, src, int(addr, 16)))
     assert cur.rowcount == 1, "%s: %s is not a named function" % (batch, addr)

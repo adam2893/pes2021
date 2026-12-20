@@ -68,3 +68,6 @@
 2026-12-20	s136k2	gate	15054d3	C27H	157	0	0	DIFF	DIFF	n/a	unchanged	n/a	t7-a8-1 (T7-A8-1, save v31): METRICS / LOG / STEPS SAME, idle METRICS / LOG SAME; STATE differs only in the competitions hash (RegWords::next) at every checkpoint; re-recording pending approval
 2026-12-20	s136k2off	gate	15054d3	C27HOFF	157	0	0	DIFF	DIFF	n/a	unchanged	n/a	t7-a8-1 scouting-off: same as s136k2 (competitions hash only)
 2026-12-20	s136k2fc	fresh	15054d3	FC1G	n/a	n/a	n/a	DIFF	n/a	SAME	n/a	5	t7-a8-1 fresh-career: METRICS / LOG / STEPS SAME, unsupported list SAME, resume SAME; STATE competitions hash only; IA2 s136k2_mixed / _retry identical to ia2s133
+2026-12-20	s136kpm	post-merge	c5d26cb	C27I	157	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of t7-a8-1 vs the re-recorded C27i: reproduces s136k2
+2026-12-20	s136kpmoff	post-merge	c5d26cb	C27IOFF	157	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of t7-a8-1 vs c27ioff
+2026-12-20	s136kpmfc	fresh	c5d26cb	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge fresh-career vs fc1h (resume SAME); IA2 both modes identical to ia2s133

@@ -120,10 +120,9 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 8. **External-reference follow-ups (session 139, from the FootballLife catalogue; leads, not evidence):** (a) check whether the
    regulation close 0x141363210 (ResetRegulation + ClearRegulationTeams when the context flag +50 is set or the regulation has a season
    table; only caller Competition_TeamSlot_ClearForRegulations) runs at the New Year turn in the game and whether the port's winter switch
-   models it (season_build covers rebuilt regulations only); classify M or O after the check. (b) Seed renames from our session 139 reads
-   (naming batch, after a gate lock): 0x141589E90 writes the follower total +0x1798B8C (`Club_FanCount_Reader` is wrong) and clears
-   +0x1798B90, which resolves the "writer not read" note in `wage_headroom`; 0x141794410 is a folded empty function, not
-   `MLUser_DevPass_PhaseNotice`. Catalogue: `private-reference/extref/query.py`.
+   models it (season_build covers rebuilt regulations only); classify M or O after the check. (b) Done in session 140 (FINDINGS
+   "Session 140"): 0x141589E90 Club_Followers_ComputeTotal, 0x141794410 Common_EmptyFunction_Retn0. `wage_headroom`'s target fields
+   +0x1798BA0 / +0x1798B98 still have no read writer. Catalogue: `private-reference/extref/query.py`.
 
 ## C. Outstanding limitations of merged work (keep explicit)
 

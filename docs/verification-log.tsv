@@ -105,3 +105,7 @@
 2026-12-21	s140g2off	gate	29b1225	C27IOFF	159	0	0	SAME	SAME	n/a	unchanged	n/a	branch s140 vs c27ioff
 2026-12-21	s140fc	fresh	29b1225	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	branch s140 fresh-career vs fc1h (resume SAME, 16 round trips)
 2026-12-21	s140_ia2	integrated	29b1225	IA2S138	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	branch s140: IA2 mixed default and retry identical to ia2s138
+2026-12-21	s140pm	post-merge	6d4deff	C27I	159	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of s140 vs c27i
+2026-12-21	s140pmoff	post-merge	6d4deff	C27IOFF	159	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of s140 vs c27ioff
+2026-12-21	s140pmfc	fresh	6d4deff	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge of s140 fresh-career vs fc1h (resume SAME, 16 round trips)
+2026-12-21	s140pm_ia2	integrated	6d4deff	IA2S138	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s138 (post-merge of s140)

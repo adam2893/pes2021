@@ -1,0 +1,6 @@
+# R3: the replayer waits for a marker line printed by cdb on the game and logs the match (latency: match "t" vs "log_mtime").
+max_runtime 300
+max_events 1
+focus_timeout 5
+window PES2021
+expect ^B139 MARK within 240

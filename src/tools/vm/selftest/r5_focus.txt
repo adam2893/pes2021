@@ -1,0 +1,6 @@
+# R5: the target window is not in the foreground: no key is sent, the wait is logged, the run stops at the focus timeout.
+max_runtime 60
+max_events 10
+focus_timeout 5
+window notepad
+0 tap A

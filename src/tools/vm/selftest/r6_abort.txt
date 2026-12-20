@@ -1,0 +1,8 @@
+# R6b: an abort_on marker stops the run at once; the tap is never sent.
+max_runtime 60
+max_events 10
+focus_timeout 15
+window notepad
+abort_on ^B139 DIALOG
+expect ^B139 GO within 30
+0 tap A

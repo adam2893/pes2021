@@ -48,7 +48,7 @@ bool tracker_holds_player(const World& w, uint32_t player, size_t back) {
   const bool in_squad = own && std::find(own->roster.begin(), own->roster.end(), player) != own->roster.end();
   for (const TrackerSlot& slot : w.deals.lists[in_squad ? 0 : 1]) {
     const Contract* tc = slot_round_contract(w.deals.station, slot, kContractTeam, back);
-    if (tc && std::find(tc->members.begin(), tc->members.end(), uint64_t(player)) != tc->members.end()) return true;  // flag 0: any status
+    if (tc && team_contract_includes(*tc, player)) return true;  // flag 0: any status
   }
   return false;
 }

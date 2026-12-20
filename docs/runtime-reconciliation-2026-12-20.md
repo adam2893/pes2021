@@ -80,7 +80,8 @@ Ordered by value per user minute. Every run keeps the probe rules: hardware brea
 guarded dumps, simulation closed before the probe stops, saves backed up and restored.
 
 - **A1 (done): probe 104** (three runs; run 3 answered I3b), 29/8/2022 save: rows 25 (I3b PC status), V6 move date, 26 (daily words). 4 breakpoints, none hot.
-- **A2 (done 2026-12-20, probe 105):** Davies purchase executed 31/8; rows 26 / 27 observations in FINDINGS "Session 137"; row 27 needs a
+- **A2 (done 2026-12-20, probe 105):** Davies purchase executed 31/8; rows 26, 27, 31 captured but their criteria are open (observations in FINDINGS "Session 137"); the V5-1-V1 write
+  watch was not captured (day-advance object address unknown statically); row 27 needs a
   static read of the executed purchase's handler before a targeted rerun. Original plan: 29/8/2022 save: a user purchase offer placed and left pending (rows 26 variant a, 31), then accepted
   and executed (row 27 inbox close at 0x140F3F6E0); V5-1-V1 write watch. Manual: place and accept one offer.
 - **B2:** 26/6/2022 save (probe 68-74 lineage): rows 32 (1 July switch dumps), 20 (loan returns: PostMatchDraw is per player per match,

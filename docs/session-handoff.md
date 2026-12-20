@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s133). Then resume at section 1 "NEXT (session 137)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s133 until the V5-1 conditions are met, then ia2s136). Then resume at section 1 "NEXT (session 137)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,9 +32,16 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 137):** (1) the user's V5-1 decision (section 4): if approved, IA2 -> ia2s136, merge `v5-station` (d8c5635), post-merge; (2) V6 follow-ups (FINDINGS
-  "Session 135: probe 103"); (3) integrated IA2 loan-then-buy scenario (new reference needs approval); (4) runtime-blocker reconciliation
-  (incl. A1-V1..V4, T7-A8-1-V1, V5-1-V1/V2) and the S1b acceptance matrix (draft `docs/s1b-acceptance-matrix-2026-12-20.md`; final acceptance needs approval).
+- **NEXT (session 137):** V5-1 is approved with conditions (`docs/user-decisions.md` "Session 136 end"). In order:
+  (a) causal isolation on `v5-station`: four IA2 runs (both modes), old/new timing x insertion/ascending order; new timing + insertion
+  must equal ia2s133, old timing + ascending must equal s136v2, anything else is a blocker (no merge); (b) explain the 2020-07-16 boundary
+  vs the first RNG difference on 2020-10-20 (session 136 said "first stops": check whether the audit keeps running past the boundary;
+  find the first differing draw in the trace); (c) the ascending order from the assembly, PS4 and probe 103 (several ids released on one
+  day?), else static-only probable; (d) cite the decompile and the probe 103 date in the stage-2a test comment; (e) ia2s136 refs + sha256 +
+  provenance (ia2s133 kept), merge, push by hand + ls-remote, post-merge gates c27i / c27ioff / fc1h / IA2 both modes vs ia2s136, ports row
+  0x140f57460 behavioural on master; V5-1-V1 stays open (timing: one runtime case; stop-day scheduling and order: static). Then V6 follow-ups
+  (FINDINGS "Session 135: probe 103"), the IA2 loan-then-buy scenario (reference needs approval), the acceptance matrix and the
+  consolidated S1b report (six items in the decision; final acceptance needs approval).
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
   Current workstream: A7, the user club's transfer lifecycle, plus the integrated simulation audits that S1b closure requires.
 - **Session 133 (2026-12-18).** `renewal-order` merged (9d0d36c; fc1f / ia2s132), then `august-start` and `audit-config` (8bb5c60;
@@ -76,8 +83,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- V5-1 (asked 2026-12-20): approve re-recording IA2 (ia2s133 -> ia2s136, both modes) from s136v2_mixed / _retry and merging `v5-station`
-  (gates and fresh SAME; IA2 differs from the 2020-07-07 release order; FINDINGS "V5-1 gates").
+- None open. Final S1b acceptance will need approval after the consolidated report.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -91,6 +97,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 136 end (2026-12-20): V5-1 approved with conditions (causal isolation 2x2, boundary vs RNG explanation, executable evidence
+  for the order, ia2s133 kept, full post-merge gates, V5-1-V1 open, test asserts game behaviour); then V6 and the consolidated S1b report.
 - Session 136 later (2026-12-20): T7-A8-1 re-record as a hash migration, merged; V5-1 from executable evidence with full coverage, stop if a
   behavioural reference changes; port table gains `approximate`.
 - Session 136 (2026-12-20): promote s136a2 -> C27h and merge `a1-regens` under the promotion protocol (shift check, references kept,
@@ -118,7 +126,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 136: master 1d05836 (merges e161f88, 1d05836) plus the session-136 record commit; pushed, check ls-remote. Worktrees
+- Session 136: master fd84cf4 plus the end-of-session handoff commit (merges e161f88, 1d05836, 0687bba, c5d26cb); pushed, check ls-remote. Worktrees
   `a1-paths` (merged, removable), `a1-regens` (merged, removable), `probe103-replay` (merged 0687bba, removable), `t7-a8-1` (merged c5d26cb, removable), `v5-station` (d8c5635, unmerged, pushed; gated s136v2). `gate125` detached at c5d26cb.
   `private-reference/ida-bench/db/s134.i64` still present: delete once T7-A8-1 no longer needs it. A1 notes `private-reference/a1/s136/`.
 - Session 134: master unchanged except records. Session 133: main checkout on master (merges 9d0d36c, 8bb5c60 and the records), pushed; verify with ls-remote.

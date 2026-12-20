@@ -8317,3 +8317,20 @@ date; IA2 scratch experiments for attribution. Notes and outputs: `private-refer
   draws Below(100) in the CPU seller's answer to a user offer (`answer_offer`, user_answer.cpp), s136v2 does not (its negotiation set
   differs since 07-12), and the player-event rolls shift after it. Both runs are past the boundary by then, where the port already
   marks the RNG as not the game's. (Caller found with a scratch return-address trace; not in any build.)
+- **I3b answered at runtime (probe 104 run 3, 29/8/2022 save; confirmed for this save, 11 offers consistent).** At the UI accept of an
+  incoming transfer offer, ComAgent_ProcessDeal (0x140F92090) runs inside the accept (called from ComAgent_RunDealStep 0x140F95A80) and
+  ComAgent_PostDeal_B (0x140F92850) follows. The CPU agent's list 4 held 11 incoming offers as TeamContract + PlayerContract pairs: every
+  PlayerContract was already status 3 with a kind-1 and a kind-2 round both dated the offer day (the player's terms agreed when the offer
+  is created); every TeamContract was status 1 with round date B = 31/8/2022, the window end, whatever its offer date. The session 125
+  reading ("the PC keeps status 1, so ProcessDeal does nothing at the accept") is wrong. This also resolves the probe 101 conflict: the CPU
+  does not answer its own TeamContract before the window end. Port defect: the incoming PC is created at status 1 with one kind-1 round.
+  Not yet read: the function that builds the pair at status 3. Notes `private-reference/t7/i3b/notes.md` "Probe 104 run 3". Coverage:
+  Windows runtime only; the PS4 counterpart of the creation writer is still to be mapped with the static read.
+- **Probe 105 (group A2: a user purchase on the 29/8/2022 save; runtime, one case).** The user's offer for record 129961 (Alfonso
+  Davies, Bayern) on 29/8 executed on 31/8, the window-end day, between that day's two UserClubTracker_DailyStep calls (EditData
+  rosters). The wake word EditData +0x1674D94 moved from 31/8/2022 to 31/8/2023 in the same interval, and UserPlayerAgent_SetTargetWake
+  (0x140FA80B0) was not called at all, so another of the word's writers set it (row 26: observation, writer not identified).
+  UserAgent_OnDealExecuted (0x140F3F6E0) and UserAgent_OnUserMove (0x140F3FBB0) were not called although the purchase executed: the
+  inbox close of row 27 did not run on this path (which component handles the executed purchase is still to be read). Row 31: no CPU
+  club moved the player while the offer was pending (consistent with the exclusion rule; no positive evidence that one targeted him).
+  Notes `private-reference/probe105/notes.md`.

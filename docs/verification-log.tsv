@@ -76,3 +76,7 @@
 2026-12-20	s136v2off	gate	d8c5635	C27IOFF	157	0	0	SAME	SAME	n/a	unchanged	n/a	v5-station scouting-off
 2026-12-20	s136v2fc	fresh	d8c5635	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	v5-station fresh-career vs fc1h (resume SAME)
 2026-12-20	s136v2_ia2	integrated	d8c5635	IA2S133	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	IA2 mixed default / retry (metrics identical between modes): 3,339 of 6,302 metric lines differ; first state difference 2020-07-08 (user_station: three deferred ids released 2020-07-07 in ascending id 31 32 34 instead of insertion order, so the free-id order and later ids differ), RNG from 2020-10-20; 0 violations, boundary unchanged (2020-07-16), renewals accepted 54 -> 58; promotion pending approval
+2026-12-20	s137pm	post-merge	e02dbd9	C27I	157	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of v5-station (V5-1) vs c27i
+2026-12-20	s137pmoff	post-merge	e02dbd9	C27IOFF	157	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of v5-station vs c27ioff
+2026-12-20	s137pmfc	fresh	e02dbd9	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge fresh-career vs fc1h (resume SAME); IA2 s137pm_mixed / _retry identical to ia2s136
+2026-12-20	s137pm_ia2	integrated	e02dbd9	IA2S136	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s136 (post-merge of v5-station)

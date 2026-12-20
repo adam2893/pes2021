@@ -42,7 +42,7 @@ comparison, I integrated multi-season audits. Blocker: **local** (offline work),
 | A4 invariants | passing (session 133 run) | not rerun after A1-2 / T7-A8-1 / V5-1 (rerun before the promotion recommendation) |
 | A5 determinism | passing | none |
 | A6 load | index passing; club lists open | none |
-| A7 user club | partial (row 5) | V5-1 station scheduling fixed on `v5-station` (gate pending) |
+| A7 user club | partial (row 5) | V5-1 merged e02dbd9 (ia2s136); I3b answered at runtime by probe 104 (port fix pending) |
 | A8 modded inputs | partial | T7-A8-1 merged (c5d26cb; data-driven knockout target); fixture five-season run open (VM) |
 
 ## 3. Runtime blockers (reconciled with `docs/vm-capture-queue.md`, 2026-12-20)
@@ -64,7 +64,7 @@ Mandatory rows by group (the register's grouped plan, order A -> C -> B -> D). S
 
 ## 4. Local work before an acceptance request (in order)
 
-1. V5-1 gates and integration (approval stop if IA2 or another behavioural reference changes).
+1. V5-1 merged (session 137). Runtime programme: `docs/runtime-reconciliation-2026-12-20.md` (S1b acceptance paused until reviewed).
 2. V6 follow-ups that need no capture; the IA loan-then-buy scenario (its reference needs approval).
 3. S131-2r ScoutComponent_CallerA; the remaining local A7 items; the record-initialisation audit; the spec_transfersteps oracle.
 4. T7: rerun A4 on current master; agents-on gate comparison; promotion recommendation (approval).

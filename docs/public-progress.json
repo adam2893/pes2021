@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "reviewed_at": "2026-12-19",
-  "focus": "Closing the user-transfer lifecycle (A7), then the computer clubs' original transfer search (T7) and the S1b acceptance audit; runtime captures prepared for when the test machine returns",
+  "reviewed_at": "2026-12-20",
+  "focus": "Reviewing the runtime verification programme with the test machine back in use (S1b acceptance paused until then); porting how incoming transfer offers complete, now that a game capture has shown it",
   "areas": [
     {
       "name": "Standard career creation",
@@ -681,6 +681,16 @@
       "date": "2026-12-19",
       "title": "Knockout rounds follow the competition data",
       "text": "Which knockout round a group stage feeds into is now read from the competition data, as the game does, instead of being fixed in the code. Unmodified data gives the same results as before; modified competition data now changes the draws accordingly, and a round the project cannot yet draw is reported instead of guessed. The regression references were re-recorded for the new saved field only, with approval."
+    },
+    {
+      "date": "2026-12-20",
+      "title": "Contract releases follow the game's timing",
+      "text": "Contracts released at a transfer-window close now go on the game's day and in its order, backed by the program code and a game capture; all regression checks pass."
+    },
+    {
+      "date": "2026-12-20",
+      "title": "Incoming offers explained by a game capture",
+      "text": "A capture showed that a computer club's offer for one of the user's players is already agreed with the player when it is made, so accepting it completes the deal at once. Static reading had missed this twice."
     }
   ],
   "roadmap": [

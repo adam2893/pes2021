@@ -90,8 +90,8 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
    - **V5-1 (M, session 136):** the station's deferred releases (ContractStation_ProcessDeferred 0x140F57460) run after
      ContractStation_DailyActivate and once per day step in the game; the port runs them before the activation scan and on every
      passed date (probe 103 run A: TC dated 2/9 released 9/9). Fix on `v5-station` (49d53f6): the station block on stops only
-     (ML_DayStep_Outer's tail returns early on passed days), activation then the deferred walk in ascending id; gate pending (IA2 references may change: approval). Open: **V5-1-V1 (O)** who clears the day-advance
-     bytes +0x201BC / +0x201BD (the early return's exact condition); **V5-1-V2 (O)** PS4 cross-check.
+     (ML_DayStep_Outer's tail returns early on passed days), activation then the deferred walk in ascending id; merged e02dbd9 (ia2s136, post-merge gates SAME; order corroborated by decompile, PS4 and probe 103, session 137). Open: **V5-1-V1 (O)** who clears the day-advance
+     bytes +0x201BC / +0x201BD (the early return's exact condition); **V5-1-V2 (O)** PS4 cross-check: the deferred walk done (0x12523B0, session 137), the stop scheduling open.
    - A1 unread paths (session 135, FINDINGS "Session 135: T7 A1"): FUN_140F5D270 ported (club pass fee, branch `a1-paths`); the
      PostPlayerLeaves countdown was stale (writer TransferManager_OnPlayerLeaves, ported C26b); A1-1 (the age-20 youth leave's
      queued-deal exception and IccEligible gate) fixed and merged 2026-12-19 (gates s135a1b, s136a1 SAME; switch-level test

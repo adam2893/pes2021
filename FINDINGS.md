@@ -8355,10 +8355,11 @@ Criteria `docs/a7-path-i3b-criteria-2026-12-20.md` (written before code). Notes 
   queue (probe 104 / probe 103 V6: accepted 29/8, executed 30/8), the agent's list-4 entries purged. Tests I3b-1..6
   (user_incoming_counter_test); the TeamContract-only tests use a fixture helper (no asking price: the PC's answer fails closed before
   any draw, its boundary cleared with a comment); A5 and agent_queue I2b-1 expectations changed with this reading as the reason.
-- **IA2 (mixed, 5 seasons; default and PES_IA2_RETRY=1 identical in outcome).** The 2020-07-16 accept-offer boundary is gone (accept
-  offer 34 done, 0 unsupported). The new first boundary is 2020-07-20: incoming PlayerContracts refused (contract 36) and countered
+- **IA2 (mixed, 5 seasons; default and PES_IA2_RETRY=1 reported separately).** The 2020-07-16 accept-offer boundary is gone in both
+  (accept offer: default 34 done, retry 36 done, 0 unsupported in either; the two runs' metrics differ by 3,320 lines after the boundary,
+  the retry diagnostic re-attempting failed actions, e.g. buy-out exercises 52 vs 3 attempts). The new first boundary is 2020-07-20: incoming PlayerContracts refused (contract 36) and countered
   (contract 32) by the port's draw. Probe 104 had 11 of 11 agreed on one save; whether the game's chances for these offers are lower in
-  IA2's career or the port's chance differs is not settled (no runtime chance capture). Reference change pending approval (ia2s136 kept).
+  IA2's career or the port's chance differs is not settled (no runtime chance capture). Promoted as ia2s138 with the user's approval (session 138; ia2s136 kept).
 - **Row 27 (static, probable; with probe 105).** The `Agent` entity (constructor 0x140F347D0, created once by 0x140F34B30 under
   ComAgent_MLSetup_CreateObjects) holds ComAgentComponent, the user agent component and 0x140F9E330's component. Game kind 9 builds
   UserCoachAgentComponent (vtable 0x1427FB8A0), kind 10 UserPlayerAgentComponent (0x1427FBAA8). 0x10C0015 (MLTransfer_PostUserMove)

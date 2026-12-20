@@ -70,7 +70,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **T7 agents** off by default and unpromoted. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
-- Hindsight: refresh at the end of session 139 (command in "Handoff completeness").
+- Hindsight: refreshed 2026-12-20 (session 139, 24 parts accepted).
 
 ## 4. Outstanding user decisions
 

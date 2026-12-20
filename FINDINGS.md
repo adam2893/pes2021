@@ -8422,5 +8422,27 @@ Criteria `docs/a7-path-i3b-criteria-2026-12-20.md` (written before code). Notes 
   `wage_headroom`'s comment now names this writer; the target fields +0x1798BA0 / +0x1798B98 still have no read writer. 0x141794410 is
   `retn 0` (c2 00 00), shared through identical-code folding with CRT destructors: the D2b pass call after a phase change does nothing
   (`Common_EmptyFunction_Retn0`; was MLUser_DevPass_PhaseNotice, guess).
+- **Probe 106, ComAgent_AnswerOffer at run time (Windows runtime, probable).** Setup: the 26/6/2022 Liverpool save, simulated to
+  8/8/2022, with the user renewing one of their own players.
+  - Calls: 2942 AnswerOffer calls, all from ComAgent_SendNegotiation (return address 0x140F94742), at stage 0 or 1.
+  - CPU-to-CPU negotiations (2939; 601 on the 1/7 window-open day): every one answered 3 with no Below(100) draw.
+    ComAgent_AnswerAgreesNibble3 (0x140F2C3B0) returns nonzero unless the user team is the buyer, or a kind-1 offer has the user team
+    as seller.
+  - The user's renewal (negotiation word +0 = 1, AnswerFromChance kind 2) drew twice:
+    - Chance 90, draw 85: answer 3.
+    - Chance 72, draw 3: answer 1. The draw hit, and the answer was still a counter; on screen the player asked for win bonuses.
+  - Both renewal answers match ComAgent_AnswerFromChance (0x140F2C2C0) kind 2. Its assembly was read this session and agrees with the
+    decompile:
+    - Kind 0: chance >= 70 -> !hit; 50..69 -> (many && !hit) ? 2 : 1; else hit ? 1 : 2.
+    - Kind 1: the same except that 50..69 -> 1 whatever `many` and the hit.
+    - Kind 2: chance >= 80 (>= 70 when score sub_140F7F0F0 < -20) -> !hit; else hit ? 1 : 2.
+  - 0 calls reached ComAgent_OnCounterOffer (0x140F95500).
+  - Open: the user saw the player counter after the first answer, 3. Was the visible counter that answer, or a later step? Not
+    attributed.
+- **Port fix (Track C; `ml/user_answer.cpp`).** `answer_from_chance` applied kind 0's "many rounds and a miss -> refused" to kind 1, the
+  user's re-offer rounds (A7 I4b). For kind 1 at chance 50..69 the game returns the counter step. It now takes the answer kind. Kind 2,
+  the user renewal through AnswerOffer, is not on the port's path (`ml/user_renewal` models renewals separately). The port has no capture
+  of a kind-1 answer: static fix, assembly-backed.
 - **Cross-platform coverage.** Windows only. Slot 17 and the follower total are simple bodies whose Windows reading is unambiguous
   (decompile agrees with the assembly stores); the empty function is a byte fact. Row 26 rests on probe 105's Windows runtime values.
+  AnswerFromChance has a PS4 lead (0x1218810's callee; seeds/ps4), not needed: the Windows assembly and probe 106 settle the reading.

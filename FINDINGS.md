@@ -8234,3 +8234,24 @@ Runs on the pinned exe from the 29/8/2022 save (procedure and raw notes: `privat
   IA2 ia2s133 (s136a2_mixed / _retry metrics identical). Merged as 1d05836; references c27h / c27hoff from s136a2 / s136a2off, c27g /
   c27goff kept (REFERENCE_PROVENANCE.md). Evidence stays probable (static); open: runtime capture, PS4 cross-check, the overage-youth
   ICC edge case, the agents-off winter state 0 (S1b obligations A1-V1 to A1-V4).
+- **probe103-replay merged (0687bba).** Gates s136r (branch with master merged in) and s136rpm (post-merge) SAME vs C27h, 157 of 157;
+  the replay test runs (V2 / V3 passes printed), it skips only without the private files.
+- **T7-A8-1 fixed on `t7-a8-1` (15054d3).** World::RegWords gains `next` (regulation row +0x78; dump loader and regulation setup; save
+  v31). `knockout_target` follows Competition_Season_ProgressionSwitch (0x141345CC0): for group regulations 3, 9, 15 and 34 the knockout
+  regulation is the group regulation's +0x78; the EL's 5 -> 6 stays fixed (that case is not among those read). `create_continental_knockout`
+  now takes the group regulation; DrawByRegulation's drawers stay keyed by the target id (4, 6, 10, 16, 35), as the exe's switch is; a
+  target without a ported drawer is reported unsupported instead of drawn. Focused test (ml_knockouts): the probe 38 dump gives 4, 6, 10,
+  16, 35; a modded target 7 fails closed with the world untouched. Gates s136k2 / s136k2off vs C27h / c27hoff and fresh s136k2fc vs fc1g:
+  157 of 157, METRICS / LOG / STEPS SAME, idle METRICS / LOG SAME, unsupported list SAME, resume SAME; STATE differs only in the
+  `competitions` component (and `all`) at every checkpoint, because the hashed regulation words now include `next`. IA2 both modes
+  identical to ia2s133. Re-recording the references needs the user's approval.
+- **V5 port comparison: the station's deferred releases run at the wrong time in the port (probable, decompile + probe 103 run A).**
+  ContractStation_DailyPass (0x140F59140) runs ContractStation_DailyActivate, then ContractStation_ProcessDeferred (0x140F57460: every
+  deferred-map entry dated today or earlier is unregistered through ContractStation_Unregister 0x140F58730). Its only caller is
+  PlayerSearch_SaleObject_DailyRefresh, once per ML_DayStep_Outer step. The map's only writer is ContractStation_DeferredInsert
+  (0x140F50780), called by ContractStation_OnSlotClosed. UserClubTracker_CloseSlot (0x140EF64A0) dates its 0x10C000E post today or, with its
+  flag clear, tomorrow (as the port's close_slot). Run A: the TeamContracts closed on 1/9 (dated 2/9) were released on 9/9, so the station
+  pass did not run on 2/9 to 8/9. The port releases deferred entries before the activation scan and on every passed date
+  (ml_day.cpp's per-date loop), so it would release them on 2/9. Fix (separate batch): the station block once per step, activation
+  then the deferred walk. Other 0x10C000E posters (SdComponent_PostDeal_B, UserAgent_SetTargetClub, 0x140F06FC0) not read for dates.
+  Cross-platform: Windows only (the PS4 reference was not queried; the question was the Windows timing against a Windows capture).

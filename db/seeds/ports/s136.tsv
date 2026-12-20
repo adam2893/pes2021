@@ -1,0 +1,2 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x141345cc0	reimplemented	behavioural	src/game/ml/competition_rules.cpp knockout_target, day_competitions.cpp day_knockouts	T7-A8-1 (session 136): cases 3, 9, 15, 34 take the knockout regulation from the group regulation's +0x78 (RegWords::next); EL 5 -> 6 fixed (unread); a target without a ported drawer is reported unsupported; vanilla results unchanged (gates s136k2)

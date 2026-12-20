@@ -79,12 +79,17 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
    - **A8 vanilla-assumption classification (done session 135, FINDINGS "Session 135"):** the id literals are original exe
      constants or ids (kept), except **T7-A8-1 (M)**: ProgressionSwitch 0x141345CC0 takes the group -> knockout target from the group
      regulation's +0x78 word, where the port hardcodes 3 -> 4, 9 -> 10, 15 -> 16 and 34 -> 35. Fix: resolve the target from the regulation
-     data (`Regulation::next`), with a focused test and a gated integration (identical on vanilla data). Port assumption kept and
+     data (`Regulation::next`), with a focused test and a gated integration (identical on vanilla data). Fixed on `t7-a8-1` (15054d3, session 136):
+     gameplay results identical (gates s136k2 / s136k2off, fresh s136k2fc, IA2); STATE `competitions` hash differs (the new field):
+     reference re-recording awaits user approval. The EL's 5 -> 6 target remains fixed (its case not read). Port assumption kept and
      tracked: day_brackets' 83 / 84 exclusion (the game's fill code is unread).
    - **Decisions pending (asked 2026-12-07):** (a) unconditional club-less release (branch `s94-release-uncond`): NOT neutral with
      agents off (C25/c25off diverge from the 2021 build: player hash, wages; draws equal to STEP 716) - attribute and propose as a
      baseline correction, or keep agents-on only until promotion; (b) FL27 start state: start at a season switch (offline, preferred
      after the audit) or one EditData dump of a fresh FL27 career on the VM (FL_2027.exe is not the pinned exe).
+   - **V5-1 (M, session 136):** the station's deferred releases (ContractStation_ProcessDeferred 0x140F57460) run after
+     ContractStation_DailyActivate and once per day step in the game; the port runs them before the activation scan and on every
+     passed date (probe 103 run A: TC dated 2/9 released 9/9). Fix batch after T7-A8-1; IA2 references may change (approval).
    - A1 unread paths (session 135, FINDINGS "Session 135: T7 A1"): FUN_140F5D270 ported (club pass fee, branch `a1-paths`); the
      PostPlayerLeaves countdown was stale (writer TransferManager_OnPlayerLeaves, ported C26b); A1-1 (the age-20 youth leave's
      queued-deal exception and IccEligible gate) fixed and merged 2026-12-19 (gates s135a1b, s136a1 SAME; switch-level test

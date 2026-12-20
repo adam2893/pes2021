@@ -8281,3 +8281,39 @@ Runs on the pinned exe from the 29/8/2022 save (procedure and raw notes: `privat
   order, so the free-id order and every later reused id differ (temporary trace, reverted); the RNG follows from 2020-10-20. Outcome:
   0 status-transition violations, the first boundary unchanged (2020-07-16, contract 35), renewals accepted 54 -> 58, accept-offer 53 ->
   63, purchases 13 -> 11, buy-outs 2 -> 1, list-0 re-offers 10 -> 8. Re-recording IA2 (ia2s133 -> new) awaits the user's approval.
+
+### Session 137 (2026-12-20): V5-1 approval conditions: causal isolation fails (timing has its own effect), release order corroborated (Track B reads and runtime; Track C scratch experiment, no merge)
+
+Coverage: Windows decompile (IDA copy s134.i64) and the PS4 reference for the deferred map; probe 103 run A for the release order and
+date; IA2 scratch experiments for attribution. Notes and outputs: `private-reference/a1/s137/notes.md`, `private-reference/ia2b/v5iso/`.
+
+- **Deferred-release order is ascending contract id (probable; decompile, PS4 and one runtime case).** ContractStation_ProcessDeferred
+  (0x140F57460) walks an MSVC `std::_Tree` in order (begin = head->left, successor by right subtree / parent climb, nil flag +0x19) and
+  erases each due entry through 0x140F5A2B0, which returns the next node. ContractStation_DeferredInsert (0x140F50780) is a unique-key
+  `lower_bound` on the u16 contract id (+0x1C, unsigned <). ContractStation_OnSlotClosed (0x140F584A0, site 0x140F586E2) does
+  `map[id].date = message date` (overwrite) for a date that is neither today nor invalid; a today / invalid date unregisters every id at
+  once in the negotiation's order. So the map is `std::map<u16 id, date>` and due ids go in ascending order. PS4 0x12523B0 has the same
+  walk (u16 key at node +0x1C, nil +0x19, PS4 ContractStation_Unregister then the erase helper): identity, Windows equivalence and
+  behaviour probable. Probe 103 run A: the ten ids released on 9/9 from the walk's call site 0x140F57492 came out strictly ascending,
+  while the slot closes that deferred them on 1/9 ran in non-ascending PlayerContract order (the TC / PC pairing is by id arithmetic
+  only). The port keeps a (date, ids) list and removes duplicates among the due ids. That matches the map because CloseSlot (flag 0) is
+  the only poster that defers, always to today + 1, and the walk runs at every stop, so a re-deferred id's two dates fall due at the
+  same stop.
+- **Causal isolation (2x2, scratch build d8c5635 + toggles; IA2 mixed 5 seasons, both modes).** Old timing + old order = ia2s133 and
+  new + new = s136v2 (the controls hold). But new timing + old order differs from ia2s133 (1,881 metric lines) and old timing + new order
+  differs from s136v2 (1,331 lines; order alone vs old / old: 3,323). The planned criterion (timing has no IA2 effect) fails: per the
+  session 136 approval this was a blocker. The user then widened the criterion (`docs/user-decisions.md` "Session 137"):
+  order and timing together explain every difference, each traced to a game-backed mechanism. The timing effect, with the old order held: 2020 and 2021
+  differ only transiently (before a stop, converging after its station pass). It lasts from the 2022-09-01 window close: the deferred
+  TeamContracts dated 9/2, and the cascade through the agent listeners (38 unregistrations, 10 slot closes), run on 9/2 in the old port
+  and at the 9/9 stop in the branch. 9/9 is the date the game used in probe 103 (deferred 1/9, dated 2/9, released 9/9). With those
+  contracts still registered from 9/2 to 9/8, the tracker and agent lists evolve differently: contract serial 366 vs 365, one squad move,
+  RNG from 2023-01-10.
+- **The 2020-07-16 boundary and the first RNG difference.** The audit records the first unsupported boundary (2020-07-16, contract 35,
+  the CPU agent's handling of an accepted offer; identical in both runs) and keeps running to the end of season 5, with counts split
+  before / after. The session 136 wording "first stops" was wrong. The order effect builds up in the state first: `user_station`
+  2020-07-08, the tracker / offer terms / entries / agent lists 2020-07-12, the deferred list 2020-07-17, finance and the ledger
+  2020-10-10, all without a draw difference. The first differing draw comes in the 2020-10-17 -> 10-20 step, at draw 18,661: ia2s133
+  draws Below(100) in the CPU seller's answer to a user offer (`answer_offer`, user_answer.cpp), s136v2 does not (its negotiation set
+  differs since 07-12), and the player-event rolls shift after it. Both runs are past the boundary by then, where the port already
+  marks the RNG as not the game's. (Caller found with a scratch return-address trace; not in any build.)

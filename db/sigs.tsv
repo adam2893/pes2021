@@ -1555,6 +1555,7 @@ site	MLSetup_Scouting_BuildSquadMix@region	0x140f321a9	0x140f321a9	66 45 89 04 2
 site	MLSetup_Scouting_BuildSquadMix@age_share	0x140f323af	0x140f323af	41 88 85 57 06 00 00 48 8B 7D C7 48 8B 77 08
 site	MLSetup_Scouting_MarkListedPlayers@set_bit17	0x140f325a4	0x140f325a4	81 88 48 01 00 00 00 00 02 00 F6 C1 50
 site	ContractStation_PostMoveMessage@ret	0x140f556ec	0x140f556ec	48 8B 5C 24 20 48 8B 7C 24 28 48 3B DF
+site	ContractStation_OnSlotClosed@call_DeferredInsert	0x140f586e2	0x140f586e2	E8 ?? ?? ?? ?? 48 8B 4D B8 8B 46 38
 site	ComAgent_ClubPlan_CollectStarters@kind9_test	0x140f5e195	0x140f5e195	83 F8 09 0F 85 ?? ?? ?? ?? C7 44 24 28 03 00 00 00
 site	ComAgent_ClubPlan_CollectStarters@auto_lineup_mode2	0x140f5e3ba	0x140f5e3ba	E8 ?? ?? ?? ?? 8B 85 B4 0F 00 00 C1 E8 10
 site	Random_ShuffleMsvc@Next	0x140f621e5	0x140f621e5	8B C0 48 3B C6 77 ?? 49 8D 4C 24 FF

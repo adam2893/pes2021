@@ -8480,7 +8480,9 @@ rolled a chance there and could have the player refuse or counter. The game neve
   - Over five seasons the "incoming PlayerContract refused / countered" boundaries go from 35 / 32 (default) and 28 / 41 (retry) to
     0 / 0.
   - Later differences (rosters from October 2020, the seller-counter boundary count 53 / 52 -> 33 / 33) follow the shifted generator
-    and the agreed deals. They are not attributed one by one.
+    and the agreed deals. They are recorded as consistent with the corrected negotiation rule and RNG consumption, not as individually
+    verified consequences.
+  - Promoted as IA2 reference ia2s141 (user decision "Session 141 IA2"); ia2s138 kept as the historical reference.
 - **Row 33 status.** Runtime corroborated within the observed conditions, supported by the static analysis: a CPU buyer's PlayerContract
   for a user player, at stages 0 / 1 of ComAgent_SendNegotiation, in the 2022 summer window. Not generalised beyond that execution path.
   Not observed: the TeamContract answer when the user is the seller (AnswerOffer answered one CPU TeamContract for 0x143, which

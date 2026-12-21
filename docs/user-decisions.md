@@ -2,6 +2,17 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 141 IA2 (2026-12-21, user): promote s141_mixed / _retry as IA2 reference ia2s141 (ia2s138 kept as the historical reference),
+  merge s141 and run the full post-merge gates.
+  - The earliest divergence (2020-07-16, generator state only) and the unchanged non-IA2 references suffice for the transition.
+  - Downstream IA2 differences are recorded as consistent with the corrected negotiation rule and RNG consumption, not as individually
+    verified causal consequences.
+  - Row 33 stays runtime corroborated within the observed conditions. The two unobserved paths are separate obligations: the
+    user-seller TeamContract answer, and the accepted offer's follow-up.
+  - After the post-merge gates pass: verification log, dashboard, handoff, Hindsight, then the S1b runtime reconciliation queue.
+  - Formal S1b acceptance stays paused.
+- Session 141 I3b fix (2026-12-21, user; option 2): implement the correction on s141, update the three affected tests to the
+  independently established game behaviour, run full verification, and present the evidence before any promotion or merge.
 - Session 140 closure (2026-12-21, user; endorsed GPT's text with Claude's notes): closure approved. Session 141 starts at queue item 1;
   the S1b runtime reconciliation stays the priority.
   - Row 33: first establish from the existing capture whether player 0xFC9 belonged to the user club at the 10/8 refusal. If it

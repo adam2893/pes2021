@@ -35,6 +35,7 @@ struct Answer {
   int k = 0;          // the answer kind (the counter builder's argument)
   bool hit = false;
   bool many = false;  // more than two rounds
+  int score = 0;      // answer kind 2: ComAgent_NegotiationRenewalScore (0x140F7F0F0), read before the draw
   bool seller_user = false;        // A7 I4: the user club is the seller (an incoming offer)
   bool incoming_pc = false;        // A7 I3b: the PlayerContract of an incoming offer (the player's answer to the CPU buyer)
   const Contract* prev = nullptr;  // the previous round's contract (sub_140EE2A00(neg, any kind, back 1)); nullptr: one round
@@ -43,9 +44,15 @@ struct Answer {
 // ComAgent_AnswerGuard (0x140F2D830) for the user club buying, answer kind k (agent +0xAE8 is 0 outside the club pass's flush: probable).
 // `anchor`: the negotiation's +24 contract handle (sub_140F2C0E0 is its getter), which the last test reads. The exercise sets it to the
 // loan TeamContract (session 118); for the other producers the port uses the round's contract (their +24 is not read).
-bool answer_guard(const World& w, const Contract& c, uint32_t player, int k, const Contract* anchor) {
+bool answer_guard(const World& w, const Contract& c, uint32_t player, int k, const Contract* anchor, uint32_t today) {
   const uint32_t nib = w.players[player].w13c & 0xF;
   if (c.buyer == w.manager_club && (nib == 3 || nib == 6)) return true;
+  // Kind 2 (session 143, IDA decompile): today has calendar event 6 or 3 and the player's tracker entry state (+8) is 1 -> yes; then the
+  // shared +24 test below.
+  if (k == 2 && (day_has_event(w, today, kEventRenewals) || day_has_event(w, today, kEventSummerWindowStart))) {
+    const auto st = w.deals.entry_state.find(player);
+    if (st != w.deals.entry_state.end() && st->second == kEntryRequested) return true;
+  }
   if (k <= 1 && c.kind == kContractPlayer) {
     for (const TrackerSlot& slot : w.deals.lists[k == 0 ? 1 : 0])  // UserClubTracker_ListCount / ListSlot (list = k == 0)
       if (const Contract* tc = slot_round_contract(w.deals.station, slot, kContractTeam, 0);  // 0x140F2DADD: (1, 0)
@@ -98,12 +105,17 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   // PlayerContract (contract vtable +0x50 is 0 for it: 0x140421F40 `xor eax, eax`) and for a TeamContract whose seller is not the user
   // club. No draw (probe 107: 8 incoming PlayerContracts of user players answered 3, 0 Below(100) in 9918 answers; session 141).
   if (c.buyer == w.manager_club ? (pl.w13c & 0xF) == 3 : !seller_user) { a.outcome = 3; return a; }
-  // c. Answer kind: the negotiation word +0 is 0 for these offers; the last round's kind 1 -> 0.
-  const int k = n.rounds.back().kind == 1 ? 0 : 1;
+  // c. Answer kind: the negotiation word +0 (1 -> 2, else the last round's kind 1 -> 0, 2 -> 1). The port marks no word: a renewal
+  // negotiation (word 1 in probes 106, 109-111) is the only producer of a PlayerContract the user club buys for its own player
+  // (ComAgent_IsUserRenewal), so that test stands for the word (session 143; probable).
+  const bool renewal = is_user_renewal(w, c);
+  const int k = renewal ? 2 : n.rounds.back().kind == 1 ? 0 : 1;
   // d. ComAgent_AnswerGuard.
-  if (answer_guard(w, c, player, k, anchor)) { a.outcome = 3; return a; }
+  if (answer_guard(w, c, player, k, anchor, today)) { a.outcome = 3; return a; }
   // e. sub_140EE6B30: the rounds index.
   const uint32_t rounds = uint32_t(n.rounds.size());
+  // shortcut: sub_140EE6B30's kind-2 index is not read; kinds 0 and 1 agree below 8 rounds, so kind 2 fails closed from 8 (upgrade on a read).
+  if (k == 2 && rounds >= 8) return unsupported("answer: a renewal negotiation of 8 or more rounds (sub_140EE6B30 kind 2 not read)");
   if ((k == 1 ? rounds >> 1 : (rounds - 1) >> 1) > 3) { a.outcome = 2; return a; }
   // The previous contract: the round one before the last, any kind (sub_140EE2A00 -> sub_140EE3B40). The game holds it by handle; the port
   // finds it in the station, so one no longer registered fails closed here, before the draw.
@@ -120,12 +132,17 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   const std::optional<int> p = c.kind == kContractTeam ? club_accept_chance(ctx, c) : player_accept_chance(ctx, c, prev_pc);
   if (!p) return unsupported(issues.empty() ? "answer: the chance is not computable" : issues.back());
   a.chance = *p;
+  if (k == 2) {  // the score AnswerFromChance and the counter builder take (no draw)
+    const std::optional<int> s = negotiation_renewal_score(w, t, c);
+    if (!s) return unsupported("answer: the renewal score is not computable (UserClub_RenewalScore)");
+    a.score = *s;
+  }
   const bool hit = int(rng.below(100)) < *p;
   a.drew = true;
   a.k = k;
   a.hit = hit;
   a.many = rounds > 2;
-  int r = answer_from_chance(k, hit, *p, a.many);
+  int r = answer_from_chance(k, hit, *p, a.many, a.score);
   if (r == 1) r = step_counter_or_decide(w, c, player, hit, k);
   a.outcome = r == 0 ? 3 : r == 2 ? 2 : 1;
   return a;
@@ -136,7 +153,7 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
 std::optional<Contract> build_counter(const World& w, const MlTables& t, const Contract& c, const Answer& a, pes::competition::Xorshift128& rng,
                                       std::string& why) {
   const bool team = c.kind == kContractTeam;
-  const std::optional<CounterFactors> f = counter_factors(team, a.k, a.chance, a.hit, a.many);
+  const std::optional<CounterFactors> f = counter_factors(team, a.k, a.chance, a.hit, a.many, a.score);
   if (!f) { why = "answer: counter-offer of answer kind " + std::to_string(a.k) + " (no factor table read for it)"; return std::nullopt; }
   Contract n = c;
   n.id = kNoContract;
@@ -283,7 +300,7 @@ std::optional<uint32_t> round_deadline(const World& w, uint32_t today, uint8_t r
 
 bool sale_object_present(const World&) { return true; }
 
-std::optional<CounterFactors> counter_factors(bool team, int k, int c, bool hit, bool many) {
+std::optional<CounterFactors> counter_factors(bool team, int k, int c, bool hit, bool many, int score) {
   // Assembly of sub_140F289E0 (0x140F28E6B, 0x140F28FE3, 0x140F297B7; Hex-Rays drops these float arguments); PS4 0x1219700 prints the same.
   auto k0 = [&](CounterFactors r) -> CounterFactors {
     if (c >= 50) return r;
@@ -303,8 +320,15 @@ std::optional<CounterFactors> counter_factors(bool team, int k, int c, bool hit,
     if (c >= 70) return CounterFactors{1.0f, 1.0f, true, 1.05f, 1.15f};
     return k0(hit ? CounterFactors{1.05f, 1.15f} : CounterFactors{1.05f, 1.15f, true, 1.2f, 1.3f});
   }
-  // Team k 2 / player k 1 post an undrawn copy in the game, player k 2 needs the unread score sub_140F7F0F0: not covered (the port's
-  // answers all have k 0).
+  if (!team && k == 2) {
+    // Answer kind 2, the user's renewal (assembly 0x140F296D2..0x140F297B2, .rdata floats; session 143): by the score
+    // (ComAgent_NegotiationRenewalScore) and the chance.
+    const CounterFactors near{1.0f, 1.0f, true, 1.05f, 1.15f};
+    if (score >= 21) return c >= 80 ? near : CounterFactors{1.3f, 1.7f, true, 1.15f, 1.4f};
+    if (score >= -20) return c >= 80 ? near : CounterFactors{1.3f, 1.7f, true, 1.3f, 2.0f};
+    return c >= 70 ? CounterFactors{1.0f, 1.0f, true, 1.15f, 1.4f} : CounterFactors{1.3f, 1.7f, true, 1.3f, 2.0f};
+  }
+  // Team k 2 / player k 1 post an undrawn copy in the game: not covered.
   return std::nullopt;
 }
 
@@ -316,7 +340,11 @@ int32_t counter_scale(int32_t v, float lo, float hi, pes::competition::Xorshift1
   return cvtt(float(v) * (float(r + lo100) / 100.0f));
 }
 
-int answer_from_chance(int k, bool hit, int p, bool many) {
+int answer_from_chance(int k, bool hit, int p, bool many, int score) {
+  if (k == 2) {  // the renewal: 80, or 70 when the score is below -20 (assembly session 140; score sub_140F7F0F0)
+    if (p >= (score < -20 ? 70 : 80)) return hit ? 0 : 1;
+    return hit ? 1 : 2;
+  }
   if (p >= 70) return hit ? 0 : 1;
   if (p >= 50) return (k == 0 && many && !hit) ? 2 : 1;  // kind 1 ignores `many` (0x140F2C301, assembly session 140)
   return hit ? 1 : 2;

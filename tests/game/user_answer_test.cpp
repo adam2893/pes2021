@@ -119,7 +119,7 @@ int main() {
     CHECK(eq(counter_factors(false, 0, 69, true, false), 1.05f, 1.15f) && eq(counter_factors(false, 0, 50, false, true), 1.05f, 1.15f, true, 1.2f, 1.3f));
     CHECK(eq(counter_factors(false, 0, 49, false, false), 1.2f, 1.3f) && eq(counter_factors(false, 0, 30, true, true), 1.2f, 1.4f));
     CHECK(eq(counter_factors(false, 0, 29, false, true), 1.5f, 2.0f) && eq(counter_factors(false, 0, 29, false, false), 1.2f, 1.3f));
-    CHECK(!counter_factors(false, 1, 50, false, false) && !counter_factors(false, 2, 90, false, false));
+    CHECK(!counter_factors(false, 1, 50, false, false) && counter_factors(false, 2, 90, false, false));
     // U2c 2 / 3. One draw: bound trunc(hi x 100) - trunc(lo x 100), then v x (draw + lo100) / 100 truncated, all in single precision:
     // 1.05f x 100 rounds to 104.99999f (trunc 104) and 1.15f x 100 to 115.0f, so the (1.05, 1.15) draw is Below(11) + 104. lo = hi still
     // draws Below(0) once and keeps the value.

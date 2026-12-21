@@ -176,6 +176,44 @@ int contract_years_term(const World& w, uint32_t player, uint32_t end, uint32_t 
   return int(float(int(wrap_mul(y - preferred, field48_capped(w, player)))) * factor);
 }
 
+bool is_user_renewal(const World& w, const Contract& pc) {
+  if (pc.kind != kContractPlayer || w.manager_club == kNoTeam || pc.buyer != w.manager_club) return false;
+  const uint32_t player = uint32_t(pc.subject);
+  return player < w.players.size() && w.players[player].team0 == w.manager_club;
+}
+
+std::optional<int> negotiation_renewal_score(const World& w, const MlTables& t, const Contract& pc) {
+  const Team* club = w.team_of(pc.buyer);
+  const uint32_t player = uint32_t(pc.subject);
+  if (!club || player >= w.players.size() || player >= w.dev.size()) return std::nullopt;
+  const pes::scout::ClubPlan plan = pes::scout::build_club_plan(w, t, size_t(club - w.teams.data()));
+  return renewal_score(w, t, plan, player, *club);
+}
+
+std::optional<int> renewal_accept_base(const ChanceContext& c, const Contract& pc, const Contract* prev) {
+  if (prev && prev->id != kNoContract && prev->id != pc.id) return 100;
+  const std::optional<int> s = negotiation_renewal_score(c.w, c.t, pc);
+  if (!s) { c.issues.push_back("renewal base: the buyer or the player's record is not held (UserClub_RenewalScore)"); return std::nullopt; }
+  return *s > 20 ? 100 : *s > -20 ? 80 : 50;
+}
+
+std::optional<int> renewal_wage_term(const ChanceContext& c, const Contract& pc) {
+  const int32_t ref = renewal_reference_wage(c.w, c.t, uint32_t(pc.subject), pc.buyer);
+  if (ref == 0) return 0;
+  if (pc.wage >= ref / 2) return wage_bonus_term(c, pc);
+  return kRefusalTerm;
+}
+
+int renewal_years_term(const World& w, uint32_t player, uint32_t end, uint32_t today) {
+  const int age = age_of(w, player);
+  const int y = int(uint32_t(days_between(end, today)) / 365u);  // sub_14156CD90(end, Date_Invalid = today)
+  // Player_ContractYearsLong / Short with kind 2: at most renewal_term without the nibble-3 case, at least 1.
+  if (y > renewal_term(age, 0) || y < 1) return kRefusalTerm;
+  const float factor = age <= 23 ? -1.0f : age <= 28 ? 1.0f : 1.5f;  // Player_AgeClass3 (0x141512F90)
+  const int preferred = renewal_term(age, int(w.players[player].w13c & 0xF));  // Player_PreferredContractYears(player, 2)
+  return int(float(int(wrap_mul(y - preferred, field48_capped(w, player)))) * factor);
+}
+
 int option_term(const World& w, int base, const Contract& pc, int k, const Contract* prev) {
   const uint32_t player = uint32_t(pc.subject);
   int f = 1;
@@ -237,15 +275,18 @@ std::optional<int> squad_trait12_term(const World& w, const MlTables& t, uint32_
 
 std::optional<int> player_accept_chance(const ChanceContext& c, const Contract& pc, const Contract* prev) {
   const uint32_t player = uint32_t(pc.subject);
-  const std::optional<int> base = player_accept_base(c, player, pc.buyer);
+  // ComAgent_IsUserRenewal selects the renewal variant (session 143): its base, wage term, years kind 2, and no trait-12 term.
+  const bool renewal = is_user_renewal(c.w, pc);
+  const std::optional<int> base = renewal ? renewal_accept_base(c, pc, prev) : player_accept_base(c, player, pc.buyer);
   if (!base) return std::nullopt;
-  const std::optional<int> wb = wage_bonus_term(c, pc);
+  const std::optional<int> wb = renewal ? renewal_wage_term(c, pc) : wage_bonus_term(c, pc);
   if (!wb) return std::nullopt;
-  int32_t s = wrap_add(*wb, contract_years_term(c.w, player, pc.end, c.today));
+  int32_t s = wrap_add(*wb, renewal ? renewal_years_term(c.w, player, pc.end, c.today) : contract_years_term(c.w, player, pc.end, c.today));
   for (int k = 0; k < 4; ++k) s = wrap_add(s, option_term(c.w, *base, pc, k, prev));
   const std::optional<int> ov = offer_value_term(c, *base, pc);
   if (!ov) return std::nullopt;
   s = wrap_add(s, *ov);
+  if (renewal) return std::clamp<int32_t>(wrap_add(s, *base), 0, 100);
   const std::optional<int> tr = squad_trait12_term(c.w, c.t, player);
   if (!tr) { c.issues.push_back("player chance: the phase-trait table is not loaded or a phase is outside it"); return std::nullopt; }
   s = wrap_add(s, *tr);

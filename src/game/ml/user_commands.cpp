@@ -370,6 +370,77 @@ static CommandReport run_accept_offer(World& w, const MlTables& t, const UserCom
   return rep;
 }
 
+// Dispatcher case 0x14 (session 143): UserClubTracker_CreateRenewalContract (0x140EFFCD0, a3 = 0) and the commit 0x140F0B060 with 0.
+static CommandReport run_renewal_offer(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
+  CommandReport rep;
+  auto refuse = [&](CommandResult res, std::string why) { rep.result = res; rep.issues.push_back(std::move(why)); return rep; };
+  const Team* user = w.user_team();
+  const uint32_t p = cmd.player;
+  if (!user || p >= w.players.size() || p >= w.dev.size() || w.players[p].team0 != w.manager_club)
+    return refuse(CommandResult::Invalid, "renewal: not a player of the user club");
+  for (const TrackerSlot& slot : w.deals.lists[2])
+    if (const std::optional<uint32_t> s = slot_subject(w.deals.station, slot); s && *s == p)
+      return refuse(CommandResult::Unsupported, "renewal: the player already has a renewal negotiation (re-offer and after-refusal rules not read)");
+  if (!w.deals.entries_known)
+    return refuse(CommandResult::Unsupported, "renewal: the tracker entries are not known (the creator needs the player's entry)");
+  const Contract* entry = find_entry(w.deals, p);
+  if (!entry) return refuse(CommandResult::Invalid, "renewal: the player has no tracker entry (the creator returns)");
+  if (!rng) return refuse(CommandResult::Unsupported, "renewal: no generator given (the player's answer may draw)");
+  if (cmd.renewal && (cmd.renewal->wage <= 0 || std::any_of(cmd.renewal->options.begin(), cmd.renewal->options.end(), [](int32_t v) { return v < 0; })))
+    return refuse(CommandResult::Invalid, "renewal: the wage must be positive and the option values not negative");
+  // a3 = 0: an option is set when the current contract has that kind (base + 10); no draw.
+  std::array<bool, 4> ui{};
+  for (size_t k = 0; k < ui.size(); ++k) ui[k] = entry->options[k] != 0;
+  const std::optional<RenewalOffer> offer = create_renewal(w, t, *user, p, w.date, &ui, *rng);
+  if (!offer) return refuse(CommandResult::Unsupported, "renewal: the creator's end date needs event 5 and the season month (not held)");
+  scout::DayCalendar cal(w, false, rep.issues);
+  const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, w.date, rep.issues);
+  if (!deadline) return refuse(CommandResult::Unsupported, "renewal: the round deadline is not computable");
+  Contract c;
+  c.kind = kContractPlayer;
+  c.subject = p;
+  c.end = offer->end;
+  c.buyer = w.manager_club;
+  // The submit's option prune removes every option the creator made (status byte +2 clear; U2e criteria 2.6, as for the automatic
+  // request). guess: the options the user sets in the menu survive it (byte +2 set by the UI; not read).
+  c.wage = cmd.renewal ? cmd.renewal->wage : offer->wage;
+  if (cmd.renewal) c.options = cmd.renewal->options;
+  // Payload +0x10, the release fee (0x140EFFCD0 lines 197-218): the entry's value above 0 -> the larger of it and the offer value.
+  if (entry->offer_value > 0) c.offer_value = std::max(offer_value(w, t, p, user->handle), entry->offer_value);
+  const uint16_t id = register_contract(w.deals.station, std::move(c), 1);
+  if (id == kNoContract) return refuse(CommandResult::Unsupported, "renewal: the station's u16 ids are exhausted");
+  const Negotiation n{{Round{id, 1, w.date, *deadline}}};
+  w.deals.lists[2].push_back(TrackerSlot{{n}});
+  if (r) r->station_messages.push_back({kMsgOfferRound, id});
+  rep.contracts.push_back(id);
+  rep.result = CommandResult::Done;
+  deliver_negotiation(w, t, n, w.date, rng, r, &rep.issues);
+  return rep;
+}
+
+// Dispatcher case 4: UserClub_AnswerNegotiation(contract_a, list 2) and SdComponent_PostDeal_B(2, slot) on the negotiation whose last round
+// (kind 2: the player's answer or counter) holds contract_a.
+static CommandReport run_accept_renewal(World& w, const UserCommand& cmd, DealsReport* r) {
+  CommandReport rep;
+  bool found = false;
+  for (const TrackerSlot& slot : w.deals.lists[2])
+    for (const Negotiation& n : slot.negotiations)
+      if (!n.rounds.empty() && n.rounds.back().contract == cmd.contract_a && n.rounds.back().kind == 2) found = true;
+  const Contract* c = found ? find_contract(w.deals.station, cmd.contract_a) : nullptr;
+  if (!c || c->status == 2 || c->status == 4 || c->status == 5) {
+    rep.issues.push_back("accept renewal: contract_a is not the answered last round of a list-2 negotiation");
+    return rep;
+  }
+  if (!accept_renewal_contract(w, cmd.contract_a, w.date, r, &rep.issues)) {
+    rep.issues.push_back("accept renewal: not a registered PlayerContract of a player with a tracker entry");
+    return rep;
+  }
+  rep.result = CommandResult::Done;
+  rep.activation = w.date;
+  rep.executed = true;
+  return rep;
+}
+
 CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport* r) {
   CommandReport rep;
   if (!close_slot(w.deals, list, index, false, w.date, r)) {
@@ -391,6 +462,8 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
     rep.contracts = o.contracts;
     return rep;
   }
+  if (cmd.id == kCmdRenewalOffer) return run_renewal_offer(w, t, cmd, r, rng);
+  if (cmd.id == kCmdAcceptRenewal) return run_accept_renewal(w, cmd, r);
   if (cmd.id == kCmdExerciseBuyOut) return run_exercise(w, t, cmd, r, rng);
   if (cmd.id == kCmdAcceptOffer) return run_accept_offer(w, t, cmd, r, rng);
   if (cmd.id != kCmdAcceptPurchase) {

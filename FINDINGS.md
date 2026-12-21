@@ -8618,3 +8618,31 @@ Acceptance criteria: `docs/a7-menu-renewal-criteria-2026-12-21.md`.
 - **Cross-platform coverage.** Windows only. The decompiles are short and unambiguous, and the counter floats come from the assembly
   and the binary's `.rdata`. PS4 leads exist for 0x140F289E0 (0x1219700) and were not needed. Runtime corroboration: probes 106 and
   109-111.
+
+### Session 143 (2026-12-21, continued): the menu renewal port (Track C; branch `renewal`)
+
+Gameplay: the user can now renew a player's contract as in the game's menu. The player answers three days later and agrees, refuses or
+counters, and an accepted renewal changes his contract the same day. Criteria: `docs/a7-menu-renewal-criteria-2026-12-21.md`.
+
+- **Code.**
+  - `ml/accept_chance`: the renewal variant of the player's chance (ComAgent_IsUserRenewal, ComAgent_RenewalAcceptBase,
+    ComAgent_RenewalWageTerm, the kind-2 years term, no trait-12 term) and ComAgent_NegotiationRenewalScore.
+  - `ml/user_answer`: answer kind 2 (the renewal test stands for the negotiation word), AnswerGuard kind 2, AnswerFromChance kind 2
+    and the kind-2 counter factors. Kind 2 fails closed from 8 rounds (sub_140EE6B30's kind-2 index is not read).
+  - `ml/user_commands`: command 0x14 (creator a3 = 0, the U1 commit to list 2, delivery) and command 4 (accept). The accept shares
+    `accept_renewal_contract` with the automatic acceptance (`ml/user_renewal`).
+  - Unsupported: a second renewal while the player has a list-2 negotiation (re-offer, after a refusal); tracker entries unknown; no
+    generator. guess: options the user sets survive the submit's prune.
+- **Runtime comparison (`tests/game/menu_renewal_test.cpp`, on the 29/6 dumps of probes 110 / 111 with the logged terms).**
+  - UserClub_RenewalScore equals the game for all three: Gomez 79, Van Dijk 131, Salah 126.
+  - The chance is exact for Gomez (0) and Salah (70). The asking price comes from the user's screen release fees.
+  - **Van Dijk: 85 against the game's 80 (open).** His terms are base 100, wage term -15, years 0, options 0, offer value 0 (the
+    offer-value term is 0 for any asking price from 0 to 2,000,000). The game's 80 implies a wage term of -20, that is a reference wage
+    (0x140EEDD80 / MLSetup_PlayerWage) near 248,000 where the port computes about 236,000. Not fitted. The test reports it as a known
+    difference.
+  - Flow on the dump: submit on 29/6, answered 2/7. Van Dijk agreed, his accept wrote wage 200,576 and 2027 the same day. Gomez was
+    refused, and a second offer for him fails closed. Salah (chance 70, a hit) countered with an added kind-0 option of 238 (the
+    probe's Appearance Bonus), a wage within x1.3..1.69, and a round to 31/8; accepting the counter writes its wage.
+- **Fidelity.** Behavioural: the static reading, three exact scores, two exact chances, and outcomes matching probes 109-111. One open
+  chance difference (Van Dijk), and a miss at chance >= 80 is unobserved.
+- **Cross-platform coverage.** Windows only (the readings of FINDINGS "Session 143" above).

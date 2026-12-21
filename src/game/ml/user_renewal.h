@@ -104,6 +104,13 @@ void renewal_prune_entries(World& w);
 // not run are appended to `issues`.
 void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
                          std::vector<std::string>* issues, RenewalStats* stats = nullptr);
+// 0x140EEDD80 (the creator's wage and ComAgent_RenewalWageTerm's reference): a state-6 record's stored wage, else MLSetup_PlayerWage(player,
+// club).
+int32_t renewal_reference_wage(const World& w, const MlTables& t, uint32_t player, uint32_t club);
+// One accepted renewal contract: UserClub_AnswerNegotiation(id, list 2) and SdComponent_PostDeal_B(2) as the automatic acceptance runs
+// them (status 4, the entry reset, UserFinance_CommitAnswer, the record's end and wage the same day). False, nothing changed: not a
+// registered PlayerContract of a player with a tracker entry. Shared by renewal_accept_day and the menu accept (ml/user_commands.h).
+bool accept_renewal_contract(World& w, uint16_t id, uint32_t today, DealsReport* r, std::vector<std::string>* issues);
 // UserClubTracker_AcceptRenewals (0x140F04540) for `today`: a no-op unless today has calendar event 5 or 8 and both gate fields are 0.
 void renewal_accept_day(World& w, uint32_t today, DealsReport* r, std::vector<std::string>* issues);
 // True when `date`'s day-table row holds calendar event `type` (the current year's table).

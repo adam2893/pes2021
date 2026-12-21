@@ -59,6 +59,8 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   stage 1), while `user_incoming.h` step 4 says the agent does not answer its own TeamContract (probe 101). Reconcile the two.
   (b) The follow-up after the user accepts an incoming offer: ProcessDeal, PostDeal_B status 4, execution on the activation date.
   The port follows probe 104. Corroborate it on the new no-draw path.
+  Probe 108 (2026-12-21) captured both (a) and (b): the user accepted a CPU bid on 1/7/2022, and the player had left by 3/7.
+  Analysis is pending (`private-reference/probe108/notes.md`).
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.

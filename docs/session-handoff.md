@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 142):** queue item 1 (A2b remainder), then the VM groups and R1 / R2. S1b acceptance stays PAUSED until the
+- **NEXT (session 142):** analyse probe 108 (queue item 1, first bullet), then the rest of item 1 (A2b remainder), then the VM groups and R1 / R2. S1b acceptance stays PAUSED until the
   consolidated report and the user's approval. The VM input replayer is ON HOLD (rows 13 / 28 stay manual). The external reference
   workstream is CLOSED.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
@@ -42,6 +42,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   - IA2 reference ia2s141 promoted (ia2s138 historical). Row 33 is runtime corroborated within the observed conditions.
   - 0xFC9 (probe 106) was a CPU-to-CPU refusal.
   - Results: FINDINGS "Session 141", `private-reference/probe107/notes.md`.
+  - Probe 108 (after the merge): it captured row 33's two unobserved paths (the user accepted a CPU bid for Fabinho on 1/7/2022, and he
+    had left by 3/7). First count: 697 AnswerOffer hits, all answered 3; 620 PostDeal_B hits; re-read contracts at status 4. The deal
+    has not been isolated yet and there is no FINDINGS entry yet: `private-reference/probe108/notes.md`.
 - Session 140: s140 merged (6d4deff): cdb lint gate, probe 106, AnswerFromChance kind-1 fix.
 - Earlier sessions: FINDINGS and `git log`.
 
@@ -68,14 +71,15 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86 up (2026-12-21). Probes 106 and 107 ran from `probe6`; the live saves were restored from
-  `save-backup-pre-probe107` (MD5-checked). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
+- **VM** 100.88.38.86 up (2026-12-21). Probes 106-108 ran from `probe6`; the live saves were restored from
+  `save-backup-pre-probe108` (MD5-checked). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
+  failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2 (the user renewal
   through AnswerOffer) is not on the port path. I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **T7 agents** off by default and unpromoted. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
-- Hindsight: refreshed 2026-12-21 (session 141).
+- Hindsight: refreshed 2026-12-21 (session 141, after probe 108).
 
 ## 4. Outstanding user decisions
 
@@ -119,7 +123,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 141: master 35f83f1 (merge of s141) plus the end-of-session records; pushed, check ls-remote. Worktrees
+- Session 141: master 35f83f1 (merge of s141) plus the end-of-session records and the probe 108 handoff note; pushed, check ls-remote. Worktrees
   `.claude/worktrees/s140` and `s141` are merged and removable (their build dirs too). New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
   -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh. Rebuild the main `build-opt` after switching branches in the main tree.

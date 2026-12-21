@@ -119,3 +119,7 @@
 2026-12-21	s141pmoff	post-merge	35f83f1	C27IOFF	159	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of s141 vs c27ioff
 2026-12-21	s141pmfc	fresh	35f83f1	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge of s141 fresh-career vs fc1h (resume SAME, 16 round trips)
 2026-12-21	s141pm_ia2	integrated	35f83f1	IA2S141	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s141 (post-merge of s141; ia2s141 promoted by user decision Session 141 IA2)
+2026-12-21	s143fc	fresh	4f56a91	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	branch renewal fresh-career vs fc1h (resume SAME, 16 round trips)
+2026-12-21	s143g	gate	4f56a91	C27I	160	0	0	SAME	SAME	n/a	unchanged	n/a	branch renewal (menu renewal port) vs c27i
+2026-12-21	s143goff	gate	4f56a91	C27IOFF	160	0	0	SAME	SAME	n/a	unchanged	n/a	branch renewal (menu renewal port) vs c27ioff
+2026-12-21	s143g_ia2	integrated	4f56a91	IA2S141	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s141 (branch renewal)

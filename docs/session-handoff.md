@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-21, session 140. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-21, session 141. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s138). Then resume at section 1 "NEXT (session 141)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s141). Then resume at section 1 "NEXT (session 142)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,31 +32,27 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 141):** queue item 1 (row 33's incoming-offer case still open), then the VM groups and R1 / R2. S1b acceptance stays
-  PAUSED until the runtime programme is reviewed. The VM input replayer is ON HOLD (user decision "Session 139 replayer"; rows 13 / 28
-  stay manual). The external reference workstream is CLOSED; its catalogue stays as a permanent reference (CLAUDE.md "Cross-platform").
+- **NEXT (session 142):** queue item 1 (A2b remainder), then the VM groups and R1 / R2. S1b acceptance stays PAUSED until the
+  consolidated report and the user's approval. The VM input replayer is ON HOLD (rows 13 / 28 stay manual). The external reference
+  workstream is CLOSED.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
-- **Session 140 (2026-12-20/21).** s140 merged (6d4deff). Pieces:
-  - The cdb lint gate: `cdb_lint.py`, `push_probe.sh`, a CLAUDE.md rule, ctest `cdb_lint`.
-  - Row 26 is consistent with the port's sweep_wake_date. Slot 17 writes nothing; the writer is still not observed.
-  - B8 renames: 0x141589E90 Club_Followers_ComputeTotal and 0x141794410 Common_EmptyFunction_Retn0.
-  - Probe 106 (row 33, 26/6 to 8/8/2022): CPU-to-CPU negotiations agree with no draw (AnswerAgreesNibble3). The user's renewal drew
-    twice, and both answers match AnswerFromChance kind 2.
-  - Port fix: AnswerFromChance kind 1 at chance 50..69 is the counter step whatever `many` (assembly; IA2 and fresh unchanged).
-  - Results: FINDINGS "Session 140", `private-reference/probe106/notes.md`.
-- Earlier sessions: FINDINGS and `git log` (session 139: s139 replayer / exchange-player fix and dash3 merged).
+- **Session 141 (2026-12-21).** s141 merged (35f83f1).
+  - Probe 107: a CPU buyer's PlayerContract for a user player is answered 3 with no draw (8 of 8; the AnswerAgreesNibble3 kind
+    getter). The port now agrees it; the three tests were updated with user approval.
+  - IA2 reference ia2s141 promoted (ia2s138 historical). Row 33 is runtime corroborated within the observed conditions.
+  - 0xFC9 (probe 106) was a CPU-to-CPU refusal.
+  - Results: FINDINGS "Session 141", `private-reference/probe107/notes.md`.
+- Session 140: s140 merged (6d4deff): cdb lint gate, probe 106, AnswerFromChance kind-1 fix.
+- Earlier sessions: FINDINGS and `git log`.
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Targeted A2 rerun (group A2b):** row 33's open case.
-   - The incoming offer: a CPU club bids for a user player; the player's PlayerContract answer, and the follow-up after a counter or a
-     refusal.
-   - Probe 106 did not isolate it. One candidate: 10/8 player 0xFC9, refused by Offer_Check. Check that player against
-     `probe106/out/edit106_d0.bin`.
-   - Also open: was the on-screen counter after answer 3 that answer, or a later step?
-   - The rest of the group: row 27 optional (0x140F3F570 message ids during a purchase), row 31 positive evidence, and the V5-1-V1 write
-     watch once the day-advance object is known.
-   - Row 26's writer is not observed; a write watch on +0x1674D94 is optional.
+1. **A2b remainder:**
+   - Row 33's two unobserved paths (obligations A, session 141): the user-seller TeamContract answer (AnswerOffer answered one in probe
+     107, against `user_incoming.h` step 4), and the follow-up after the user accepts an incoming offer. Each needs a bid that reaches
+     the user; three listings in probe 107 drew none.
+   - The answer-3 downstream trace and the branch 2 renewal comparison with `ml/user_renewal` (obligation A, session 140).
+   - Row 27 optional, row 31 positive evidence, and the V5-1-V1 write watch.
 2. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
    rows 23, 11, T7 A3), B3 January pass (row 13), D new careers (rows 28, 29, 30, 5), T7 A8 FL27 five-season run. The user presses Proceed.
 3. **Reconciliation R1 / R2:** rows 1 and 6 criterion by criterion; correct `docs/vm-capture-queue.md` statuses; sync obligations,
@@ -71,14 +67,14 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86 up (2026-12-21). Probe 106 ran from `probe6`; the live saves were restored from `save-backup-pre-probe106`
-  (MD5-checked). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
-- **I3b:** a refused or countered incoming PlayerContract fails closed (IA2 2020-07-20). AnswerFromChance kind 2 (the user renewal
+- **VM** 100.88.38.86 up (2026-12-21). Probes 106 and 107 ran from `probe6`; the live saves were restored from
+  `save-backup-pre-probe107` (MD5-checked). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
+- **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2 (the user renewal
   through AnswerOffer) is not on the port path. I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **T7 agents** off by default and unpromoted. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
-- Hindsight: refreshed 2026-12-21 (session 140).
+- Hindsight: refreshed 2026-12-21 (session 141).
 
 ## 4. Outstanding user decisions
 
@@ -89,13 +85,18 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 - Save v31 on master (`kWorldSaveVersion` 31, RegWords::next; v30 and older refused). Version history: FINDINGS and `world_save.h`.
 - Baselines: gates.sh default c27i; scouting-off c27ioff (read-only, `c27i_refs.sha256`; 2026-12-20 from s136k2 / s136k2off, hash migration); fresh-career fc1h
-  (`fresh.sh <tag> <tree> build-opt fc1h`; `fc1h_refs.sha256`, read-only); IA2 ia2s138 (`private-reference/ia2b/ia2s138_refs.sha256`; default and retry differ after the boundary; ia2s136 / ia2s133 kept).
+  (`fresh.sh <tag> <tree> build-opt fc1h`; `fc1h_refs.sha256`, read-only); IA2 ia2s141 (`private-reference/ia2b/ia2s141_refs.sha256`; 2026-12-21; ia2s138 / ia2s136 / ia2s133 kept).
   c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
 - Persistence rules for new World fields: `docs/s1b-obligations.md` D.
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 141 IA2 (2026-12-21): ia2s141 promoted (ia2s138 historical), s141 merged; downstream differences are consistent with the
+  rule and RNG change, not individually verified; row 33's two unobserved paths are separate obligations. Session 141 I3b fix: tests
+  follow the game.
+- Session 140 closure (2026-12-21): approved; row 33 targeted probe; answer-3 trace; branch 2 renewal obligation; kind-1 fix stays
+  statically supported.
 - Session 139 closure (2026-12-20): approved; session 140 at A2b; cdb lint a mandatory pre-execution gate; replayer not accepted until
   in-game input and state detection are shown; the exchange-player correction stays probable until runtime-verified.
 - Session 139 FootballLife enrichment (2026-12-20): bounded scope (region table, caps, query / ref.py, dashboard counts, typed rows with
@@ -117,10 +118,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 140: master 6d4deff (merge of s140) plus the end-of-session records; pushed, check ls-remote. The s140 worktree is kept
-  (`.claude/worktrees/s140`, merged; its `build-opt` and `build` dirs are removable). New worktrees need an `eFootball-PES-2021` symlink
-  and `db/functions.sqlite` before the pre-commit hook accepts a commit, and a `build-opt` configure
-  (`-DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh.
+- Session 141: master 35f83f1 (merge of s141) plus the end-of-session records; pushed, check ls-remote. Worktrees
+  `.claude/worktrees/s140` and `s141` are merged and removable (their build dirs too). New worktrees need an `eFootball-PES-2021`
+  symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
+  -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh. Rebuild the main `build-opt` after switching branches in the main tree.
 - Worktrees: ia2 on branch `a7-close` (merged; reusable); `gate125` (clean post-merge gate worktree); `eboot-enrichment` (locked, PS4
   reference tooling); `agent-a063898532623c88a` (4 unmerged oracle commits), `agent-a8e57708e582e52ce` on `b4` (WIP), `s94unc`
   (unmerged release change, needs approval): kept for their unique work. IDA copy `private-reference/ida-bench/db/s134.i64` kept (row 27).
@@ -131,9 +132,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   stdout as `--out` and the verification log as `--log`; IDA scans work on copies under `private-reference/ida-bench/db/`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 140, master post-merge at 6d4deff)
+## 8. Last clean verification (session 141, master post-merge at 35f83f1)
 
-- s140pm / s140pmoff (main tree at 6d4deff) vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 159/159
-  passed, 0 failed, 0 skipped (cdb_lint added); INPUTS UNCHANGED (c80c813c8766018e). Fresh s140pmfc SAME vs fc1h, resume SAME (16 round
-  trips); IA2 s140pm_mixed / _retry identical to ia2s138. Branch gates s140g2 / s140g2off / s140fc / s140_ia2 of 66ba849's parent 29b1225 SAME.
-  Rows in `docs/verification-log.tsv`.
+- s141pm / s141pmoff vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 159/159 passed, 0 failed,
+  0 skipped; INPUTS UNCHANGED (c2d33fd84fee1ff6).
+- Fresh s141pmfc SAME vs fc1h, resume SAME (16 round trips). IA2 s141pm_mixed / _retry identical to ia2s141.
+- Branch gates s141g / s141goff / s141fc SAME. Rows in `docs/verification-log.tsv`.

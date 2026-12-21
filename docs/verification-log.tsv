@@ -111,3 +111,7 @@
 2026-12-21	s140pm_ia2	integrated	6d4deff	IA2S138	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s138 (post-merge of s140)
 2026-12-21	s141fc	fresh	2596a16	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	branch s141 fresh-career vs fc1h (resume SAME, 16 round trips)
 2026-12-21	s141_ia2	integrated	2596a16	IA2S138	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	branch s141: IA2 default and retry differ from ia2s138 (earliest STEP 15 2020-07-16, incoming PC draws removed; FINDINGS session 141); new reference pending user approval
+2026-12-21	s141g	gate	2596a16	C27I	159	0	0	SAME	SAME	n/a	unchanged	n/a	branch s141 (incoming PlayerContract agreed with no draw) vs c27i
+2026-12-21	s141goff	gate	2596a16	C27IOFF	159	0	0	SAME	SAME	n/a	unchanged	n/a	branch s141 vs c27ioff
+2026-12-21	s141fc	fresh	2596a16	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	branch s141 fresh-career vs fc1h (resume SAME, 16 round trips)
+2026-12-21	s141_ia2	integrated	2596a16	IA2S138	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	branch s141: IA2 default and retry differ from ia2s138 (earliest STEP 15 2020-07-16, incoming PC draws removed; FINDINGS session 141); new reference pending user approval

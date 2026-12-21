@@ -8646,3 +8646,49 @@ counters, and an accepted renewal changes his contract the same day. Criteria: `
 - **Fidelity.** Behavioural: the static reading, three exact scores, two exact chances, and outcomes matching probes 109-111. One open
   chance difference (Van Dijk), and a miss at chance >= 80 is unobserved.
 - **Cross-platform coverage.** Windows only (the readings of FINDINGS "Session 143" above).
+
+### Session 144 (2026-12-22): Van Dijk's reference wage, the renewal re-offer, the failed high-chance roll (Track B static; Track C, branch `reoffer`)
+
+Gameplay: after a player counters a renewal, the user can now make him a new offer, as in the game. A player who refused gets no new
+offer (the lockout probe 110 showed). The one open renewal chance (Van Dijk) is explained: the port leaves out a wage bonus that the
+game gives players listed in a competition's season awards.
+
+- **Van Dijk's reference wage (IDA decompile and asm; probable).**
+  - UserOffer_PlayerWage 0x140EEDD80 = record +0x15C for state 6, else MLSetup_PlayerWage 0x1415683B0, which is
+    Finance_Player_WageValue 0x1415681C0 (record, team). ComAgent_RenewalWageTerm 0x140F7C6F0 and ComAgent_PlayerWageBonusTerm
+    0x140F7C450 both use 0x140EEDD80 as the reference. The port reads these correctly.
+  - Finance_Player_WageFactor 0x141568570 adds Finance_Player_StarTerms 0x141568D00 when the state nibble is not 6. The port's
+    `player_value` adds 0 there (a creation-time assumption).
+  - Finance_Player_StarTerms (full read): 0 unless Player_ClassCapped >= 5 and the state is not 1 or 3. Then +30 / +15 / +15 / +15
+    when the player is the ref of the EditData award list of kind 0 / 1 / 2 / 3 (six lists at EditData +0x1824478, all four kinds
+    present), and +10 per key-0 listing in the award table (runtime competition object +0x1130, Competition_Runtime_SubTableD
+    0x1414FF0D0; 92 entries {u32 key, u64 ref}, collected by Competition_AwardTable_Collect 0x140FC1340 through
+    Competition_Runtime_AwardTableByRegulation 0x14157C6A0) of every regulation of type 5, or type 1 with u16 +0x76 = 0xFFFF. Returns
+    sum / 100.
+  - Test on the probe 110 dump (a temporary build, reverted): star term +0.10 gives Van Dijk reference 250,734 (port 237,672), wage
+    term -20 and chance 80, the game's value. The term moves in steps of 0.05: 0.05 gives 83, 0.15 gives 78. Salah's 70 needs 0 (0.10
+    gives 67). So Van Dijk holds exactly one key-0 listing and no award-list entry.
+  - The award lists in the dumps hold 2020 / 2021 entries of other players (the session 2026-11-20 note "no player at creation" is
+    corrected in the seed). The key-0 tables are runtime state, not in the EditData dumps. The EditData copy at +0x1836370
+    (Competition_AwardTable_ReadByPosition 0x140FC0320, a3 1) holds regulation 0x11 keys 3..13, one player each, with Van Dijk at key 5.
+    The writer of key 0 is not read.
+  - A second gap in the same function (asm 0x141568278..0x14156830E): a stored wage (+0x170 > 0) with both stored age (+0x178) and
+    stored rating (+0x179) set is scaled to trunc(Math_PowF 0x1415A17CE(rating / stored rating, float(trunc(|age - stored age|))) x
+    stored wage), clamped 0..99,999,900. The port's `creation_wage` returns the stored wage unscaled. That is equal while the age equals
+    the stored age, and differs after the first age increment. 29 records qualify in the probe 110 dump.
+  - Impact: `player_value` feeds the CPU club pass, player events, season switch, CPU renewals and user offers, so mid-career wages of
+    star players and of the 29 stored-wage players differ from the game. The value factor's star term (Finance_Player_ValueFactor) is
+    also 0 in the port. Recorded in `docs/s1b-obligations.md`. No code change, nothing fitted.
+- **Renewal re-offer (branch `reoffer`).** The session 114 reading of UserClubTracker_SubmitReOffer 0x140F0B960 has a list-2 case
+  (round kind 1); the draft 0x140F006C0 copies the last-round contracts for any list. `run_user_reoffer` now takes list 2 when the last
+  round is the player's counter (status 1). It copies the counter, applies the user's terms, prunes, registers, appends {kind 1, today,
+  offer_round_deadline} and delivers. The answer passes the counter as `prev`, so ComAgent_RenewalAcceptBase gives 100. After a refusal
+  (the user's contract at status 2) command 0x14 and the re-offer are Invalid (probe 110: the menu offers none; the lockout's length is
+  not read). Re-offering an agreed renewal stays Unsupported. Test: Salah's re-offer at his original wage after the counter gets chance 75
+  and a second counter; Gomez is Invalid both ways.
+- **Miss at chance >= 80 (asm, unambiguous; no probe needed).** AnswerFromChance 0x140F2C2C0 kind 2: score > -20 (`jge 0FFFFFFECh` to
+  0x140F2C2E0) compares the chance with 80; at or above, `test dl, dl; setz al` gives 0 on a hit and 1 (the counter step) on a miss.
+  Score < -20 compares with 70. Below the threshold `neg dl; sbb eax, eax; add eax, 2` gives 1 on a hit, 2 on a miss. The port matches.
+  The counter's miss rows are the asm table 0x140F296D2..0x140F297B2 (session 143).
+- **Cross-platform coverage.** ps4ref has no pairs for 0x141568D00, 0x1415681C0 or 0x140FC1340. Windows only: the reads are
+  unambiguous, and Windows is the Master League authority.

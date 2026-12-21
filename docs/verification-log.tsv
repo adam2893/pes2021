@@ -127,3 +127,7 @@
 2026-12-22	s143pmoff	gate	07b881c	C27IOFF	160	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of renewal vs c27ioff
 2026-12-22	s143pmfc	fresh	07b881c	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge of renewal fresh-career vs fc1h (resume SAME, 16 round trips)
 2026-12-22	s143pm_ia2	integrated	07b881c	IA2S141	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s141 (post-merge of renewal)
+2026-12-22	s144g_ia2	integrated	66cc4cc	IA2S141	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s141 (branch reoffer)
+2026-12-22	s144g	gate	66cc4cc	C27I	160	0	1	SAME	SAME	n/a	unchanged	n/a	branch reoffer (renewal re-offer) vs c27i; pesemu_relocated skipped (worktree lacked the game-dir link), rerun with the link: passed
+2026-12-22	s144goff	gate	66cc4cc	C27IOFF	160	0	1	SAME	SAME	n/a	unchanged	n/a	branch reoffer (renewal re-offer) vs c27ioff; pesemu_relocated skipped (worktree lacked the game-dir link), rerun with the link: passed
+2026-12-22	s144fc	fresh	66cc4cc	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	branch reoffer fresh-career vs fc1h (resume SAME)

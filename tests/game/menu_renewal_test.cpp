@@ -1,8 +1,8 @@
 // The user's menu renewal (docs/a7-menu-renewal-criteria-2026-12-21.md; FINDINGS "Session 142" / "Session 143"). Pure rules first: answer
 // kind 2 and its counter factors (assembly session 143). Then the runtime comparison: on the EditData dumps taken at the player's answer
 // (probe 110 dump 1, probe 111 dump 3, both 29 June 2022), a renewal contract with the logged terms gets the logged chance and score.
-// Then the command flow on the probe 110 dump (submit 0x14, the answer, accept 4, refusal, re-offer refused). Needs PES_DATA and
-// PES_PRIVATE for the dumps (skips with 77).
+// Then the command flow on the probe 110 dump (submit 0x14, the answer, accept 4, refusal and its lockout) and on the probe 111 dump (the
+// counter, the re-offer after it, the accept). Needs PES_DATA and PES_PRIVATE for the dumps (skips with 77).
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -64,8 +64,10 @@ static uint16_t register_logged(World& w, const Logged& l) {
   c.offer_value = l.value;
   return register_contract(w.deals.station, c, 1);
 }
-// known_diff: the chance differs from the game and the cause is open (FINDINGS "Session 143": Van Dijk 85 against 80; his wage term
-// -15 implies a reference wage near 236,000 where the game's 80 implies about 248,000). Reported, not asserted, and not fitted.
+// known_diff: the chance differs from the game (Van Dijk 85 against 80). Cause (FINDINGS "Session 144", probable): the reference wage's
+// factor (Finance_Player_WageFactor 0x141568570) adds Finance_Player_StarTerms (0x141568D00), which the port leaves at 0. His 80 needs
+// exactly +0.10 (one competition award-table listing, held by the runtime competition objects, not in the dump); Salah's 70 needs 0.
+// Reported, not asserted, and not fitted.
 static void compare(const World& w, const MlTables& t, uint16_t id, const Logged& l, const char* name, bool known_diff = false) {
   const Contract* c = find_contract(w.deals.station, id);
   std::vector<std::string> issues;
@@ -109,6 +111,12 @@ static CommandReport offer(World& w, const MlTables& t, uint32_t player, int32_t
   cmd.player = player;
   cmd.renewal = UserCommand::RenewalTerms{wage, {}};
   return run_user_command(w, t, cmd, r, &rng);
+}
+static size_t slot_of(const World& w, uint16_t id) {
+  for (size_t i = 0; i < w.deals.lists[2].size(); ++i)
+    for (const Negotiation& n : w.deals.lists[2][i].negotiations)
+      for (const Round& rd : n.rounds) if (rd.contract == id) return i;
+  return size_t(-1);
 }
 static const Negotiation* renewal_of(const World& w, uint16_t id) {
   for (const TrackerSlot& s : w.deals.lists[2])
@@ -202,9 +210,14 @@ int main() {
       std::printf("Van Dijk not agreed (status %d): the accept step is not exercised\n", cd ? int(cd->status) : -1);
       CHECK(false);
     }
-    // A second renewal for the refused player: the menu offers none; the port fails closed with nothing changed.
+    // A second renewal for the refused player: the menu offers none (probe 110): invalid, nothing changed, as a first offer or a re-offer.
     const size_t before = w.deals.station.contracts.size();
-    CHECK(offer(w, t, kGomez.player, kGomez.wage, rng).result == CommandResult::Unsupported && w.deals.station.contracts.size() == before);
+    CHECK(offer(w, t, kGomez.player, kGomez.wage, rng).result == CommandResult::Invalid && w.deals.station.contracts.size() == before);
+    ReOffer ro;
+    ro.list = 2;
+    ro.slot = slot_of(w, gm);
+    ro.wage = kGomez.wage * 2;
+    CHECK(run_user_reoffer(w, t, ro, nullptr, &rng).result == OfferReport::Result::Invalid && w.deals.station.contracts.size() == before);
     // An accept of a refused contract is invalid.
     UserCommand bad;
     bad.id = kCmdAcceptRenewal;
@@ -239,6 +252,32 @@ int main() {
         // this generator's second value is not controlled).
         CHECK(ctr->wage >= int32_t(float(kSalah.wage) * 1.3f) && ctr->wage <= int32_t(float(kSalah.wage) * 1.69f));
         CHECK(ctr->options[0] == int32_t(float(kSalah.wage) * 0.002f));  // 238, the Appearance Bonus the user saw
+        {  // The re-offer after the counter (session 144; SubmitReOffer's list-2 case: round kind 1), on a copy of the World.
+          World w2 = w;
+          Xorshift128 rng2 = rng;
+          ReOffer ro;
+          ro.list = 2;
+          ro.slot = slot_of(w2, ctr->id);
+          ro.wage = kSalah.wage;
+          const OfferReport rr = run_user_reoffer(w2, t, ro, nullptr, &rng2);
+          for (const auto& i : rr.issues) std::printf("  re-offer issue: %s\n", i.c_str());
+          CHECK(rr.result == OfferReport::Result::Done && rr.contracts.size() == 1);
+          const uint16_t rid = rr.contracts.empty() ? kNoContract : rr.contracts[0];
+          const Negotiation* n2 = renewal_of(w2, rid);
+          const Contract* rc = find_contract(w2.deals.station, rid);
+          CHECK(n2 && n2->rounds.size() == 3 && n2->rounds[2].kind == 1 && n2->rounds[2].date_a == due && n2->rounds[2].date_b == make_date(2022, 7, 5));
+          CHECK(rc && rc->status == 1 && rc->wage == kSalah.wage && rc->options[0] == ctr->options[0]);  // the counter's option is copied
+          // While the user's round waits, no further re-offer.
+          CHECK(run_user_reoffer(w2, t, ro, nullptr, &rng2).result == OfferReport::Result::Unsupported);
+          // Its answer: the previous round's contract (the counter) is registered with another id -> base 100 (ComAgent_RenewalAcceptBase).
+          w2.date = make_date(2022, 7, 5);
+          DealsReport r2;
+          std::vector<std::string> is2;
+          send_due_negotiations(w2, t, w2.date, rng2, &r2, &is2);
+          for (const auto& i : is2) std::printf("  re-offer answer issue: %s\n", i.c_str());
+          CHECK(r2.answers.size() == 1);
+          if (!r2.answers.empty()) std::printf("Salah re-offer: outcome %u chance %d\n", r2.answers[0].outcome, r2.answers[0].chance);
+        }
         UserCommand acc;
         acc.id = kCmdAcceptRenewal;
         acc.contract_a = ctr->id;

@@ -1,0 +1,4 @@
+# struct	offset	size	name	type	confidence	evidence
+TeamContractPayload	0x0	0x4	seller	TeamHandle	probable	user_tracker.h (session 105 read); probe 108: 0x0019C00A (user club) on the TeamContract of the player the user sold (FINDINGS "Session 142")
+TeamContractPayload	0x4	0x4	player	u32	probable	player record index (session 105 read); probe 108: 0x12B = Fabinho in the user squad meter
+TeamContractPayload	0x8	0x4	player_db_id	u32	probable	equals the player's Player.bin id in 276 of 276 TeamContract rounds of probe 108 (runtime only; no reader read; FINDINGS "Session 142")

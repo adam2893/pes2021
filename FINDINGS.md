@@ -8489,3 +8489,51 @@ rolled a chance there and could have the player refuse or counter. The game neve
   `user_incoming.h` step 4 says the agent does not answer; to reconcile).
 - **Cross-platform coverage.** Windows only. Two byte-level getters and a runtime capture decide it; the PS4 port of 0x140F2C3B0 was not
   needed.
+
+### Session 142 (2026-12-21): probe 108, the user accepts a CPU bid (row 33's two unobserved paths; Track B runtime, offline analysis)
+
+Gameplay: when the user accepts a CPU club's bid for one of their players, the game agrees the deal the next day and the player leaves
+on that date. The port does the same. The CPU club does not answer its own offer for the user's player a second time; the port agrees.
+
+- **Capture (probe 108, Windows runtime; the 26/6/2022 Liverpool save).** The user accepted a CPU bid for Fabinho (player index 0x12B,
+  Player.bin id 63607, in the user squad meter EditData +0x1674D98) on 1/7/2022. He had left the squad by 3/7. Notes:
+  `private-reference/probe108/notes.md`.
+- **The deal (observed).** One TeamContract, station id 0x20: buyer 0x001B8037, payload +0 seller 0x0019C00A (the user club), +4 the
+  player 0x12B.
+  - ComAgent_ProcessDeal (0x140F92090) and ComAgent_PostDeal_B (0x140F92850) ran on 1/7. At PostDeal_B entry the contract was at
+    status 3 with status date 2/7.
+  - Round 1 (kind 1): 11/3/2022 to 31/8/2022, an offer made in March and due at the summer window end. Round 2 (kind 2): 1/7 to 2/7,
+    the user's accept.
+  - At the next breakpoint hit (2/7) the contract was at status 4 with status date 2/7.
+  - ComAgent_AnswerOffer (0x140F2E780) never answered it: 697 calls, every one logged, none on a TeamContract sold by the user.
+- **Port comparison (static rule against one capture).** `ml/user_commands.cpp` run_accept_offer and agent_process_deal agree on each
+  observed value: status 3, the activation date today + 1 (2/7), the kind-2 round {1/7, 2/7}, PostDeal_B status 4 dated 2/7, and the
+  deal queued for 2/7. The capture agrees with `user_incoming.h` step 4 (the agent does not answer its own TeamContract) and with the
+  TeamContract round's due date (the window end).
+- **Probe 107 correction.** Its TeamContract for player 0x143 was not sold by the user: payload +0 is 0x025880CD, and 0x143 is not in
+  the user squad meter in the probe 107 or 108 dumps. Session 141's "8 PlayerContracts on user players" is 7 squad players plus 0x143,
+  whose club was not read. The no-draw rule rests on the byte-level getters and the 7, so it stands. The step 4 conflict is closed.
+- **TeamContract payload +8.** It holds the player's Player.bin id in 276 of 276 TeamContract rounds (runtime only; no reader read).
+  The port does not hold it. Seeded `db/seeds/structs/s142.tsv`.
+- **Not observed.** Fabinho's PlayerContract at the deal (the ProcessDeal negotiation held only the TeamContract) and the execution day
+  itself (TransferManager Mode0 was not armed). The offer's creation in March is before the save.
+- **Row 33 status.** Both unobserved paths are runtime corroborated within the observed conditions (one accepted bid, 2022 summer
+  window opening day). Not generalised to a bid accepted on a window-end day or with the window closed, or to a loan.
+- **User renewal through AnswerOffer vs `ml/user_renewal` (obligation A, session 140; static + probe 106 log, offline).**
+  - ComAgent_SendNegotiation (0x140F94600; IDA decompile `private-reference/t7/i3b/0x140f94600.c`) maps AnswerOffer's answer to
+    ComAgent_PostNegotiationToStation (0x140F96DF0): 1 -> status 1 with AnswerOffer's out record (the counter's new contract and
+    dates), 2 -> status 2, 3 or 4 at stages 0..1 -> status 3 with an empty record (nothing posted when the handle word at +8 is 2).
+    Decompile only; the assembly was not re-read for this mapping.
+  - Probe 106's renewal (player 0x129, run106.log lines 17918-18619): contract 5 offered on 2/8 (round {kind 1, 2/8, 5/8}); on 5/8
+    answered 3 (chance 90, draw 85). By 8/8 the negotiation held round 2 {kind 2, 5/8, 31/8} with contract 5 at status 3, and round 3
+    {kind 1, 5/8, 8/8} with a new contract 6 at status 1 and the same payload (wage 0x1BAFD, end 31/8/2027). On 8/8 contract 6 was
+    answered 1 (chance 72, draw 3), the counter with the bonus request the user saw.
+  - The state after answer 3 has the port's automatic-renewal shape (criteria 1.6: status 3, a kind-2 round to
+    Calendar_NextContractWindowEnd = 31/8).
+  - Not attributed: who created contract 6 (no user-command breakpoint; a UI re-offer is the likely reading, a guess) and what the
+    screen showed on 5/8. The user's "higher wage" report is not in contract 6's payload.
+  - Comparison result: the port's renewal is the automatic, event-6 path, the guarded answer 3 with no draw (exact on probes 51 / 95 /
+    97). The UI renewal (dispatcher case 0x14) with AnswerFromChance kind 2 and ComAgent_AnswerStepCounterOrDecide (0x140F27A90) is
+    not ported: run_user_command returns Unsupported. The two paths do not overlap, so no behavioural equivalence is claimed.
+    Probabilities, RNG use, counter thresholds, bonus requests and repeated rounds of the UI path stay unported; it fails closed.
+- **Cross-platform coverage.** Windows only. A runtime capture against an existing Windows reading; no PS4 mapping was needed.

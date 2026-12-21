@@ -53,14 +53,16 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   (`ml/user_renewal`). Compare them: probabilities, RNG consumption, counter thresholds, bonus requests, repeated rounds and termination.
   A separate implementation is acceptable once behavioural equivalence is established.
   Also trace answer 3 downstream to the final negotiation state and the displayed response; do not assume the enumeration is the UI
-  outcome. The re-offer fix (kind 1, 50..69) stays statically supported until runtime evidence covers it.
-- **Row 33's unobserved paths (session 141, user decision "Session 141 IA2"; mandatory).** Two paths were not observed at run time.
-  (a) The answer to a CPU buyer's TeamContract when the user club is the seller. Probe 107 saw AnswerOffer answer one (player 0x143,
-  stage 1), while `user_incoming.h` step 4 says the agent does not answer its own TeamContract (probe 101). Reconcile the two.
-  (b) The follow-up after the user accepts an incoming offer: ProcessDeal, PostDeal_B status 4, execution on the activation date.
-  The port follows probe 104. Corroborate it on the new no-draw path.
-  Probe 108 (2026-12-21) captured both (a) and (b): the user accepted a CPU bid on 1/7/2022, and the player had left by 3/7.
-  Analysis is pending (`private-reference/probe108/notes.md`).
+  outcome. Session 142 (FINDINGS "Session 142", static + probe 106 log): the paths do not overlap. The port has only the automatic
+  event-6 renewal (guarded answer 3, no draw); the UI renewal (case 0x14, AnswerFromChance kind 2) is unported and fails closed.
+  After answer 3 the probe 106 renewal reached status 3 with a kind-2 round to the next contract window end, the port's shape. A new
+  kind-1 round (contract 6, same terms) followed the same day; its creator and the screen shown are unattributed. Open: port the UI
+  renewal with the user commands (needs the classification M or O from the user), and attribute contract 6 at run time. The re-offer fix (kind 1, 50..69) stays statically supported until runtime evidence covers it.
+- **Row 33's unobserved paths (session 141, user decision "Session 141 IA2"; mandatory).** Closed in session 142 (probe 108, FINDINGS
+  "Session 142"): runtime corroborated within the observed conditions. (a) No AnswerOffer on a user-sold TeamContract (697 calls);
+  probe 107's TeamContract for 0x143 was sold by a CPU club, so `user_incoming.h` step 4 stands. (b) The accept on 1/7/2022 gave
+  status 3, activation 2/7, PostDeal_B status 4 dated 2/7, as the port does. Not observed: the PlayerContract at the deal and the
+  execution day (the player had left by 3/7).
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.

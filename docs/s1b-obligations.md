@@ -56,8 +56,18 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   outcome. Session 142 (FINDINGS "Session 142", static + probe 106 log): the paths do not overlap. The port has only the automatic
   event-6 renewal (guarded answer 3, no draw); the UI renewal (case 0x14, AnswerFromChance kind 2) is unported and fails closed.
   After answer 3 the probe 106 renewal reached status 3 with a kind-2 round to the next contract window end, the port's shape. A new
-  kind-1 round (contract 6, same terms) followed the same day; its creator and the screen shown are unattributed. Open: port the UI
-  renewal with the user commands (needs the classification M or O from the user), and attribute contract 6 at run time. The re-offer fix (kind 1, 50..69) stays statically supported until runtime evidence covers it.
+  kind-1 round (contract 6, same terms) followed the same day; its creator and the screen shown are unattributed. Probe 109 (session 142): the menu calls the creator (a3 = 0) directly
+  from 0x140CC4450; the offer round is {offer day, offer day + 3}; two answers of 3 at chance 90 / 91 (hits); the user's acceptance put
+  the contract in force the same day (not instrumented). Classified M (user decision "Session 142 renewal"). Plan (about 3 sessions): (1) static reads: the renewal variant of
+  ComAgent_PlayerAcceptChance 0x140F7E040 (base 0x140F7E590, no 0x141538E10 term; option-kind register arguments in assembly), the
+  counter builder 0x140F289E0's factor entry for answer kind 2, the refusal's tracker entry state and re-offer rule; (2) port: a
+  renewal command on the existing creator (a3 = 0, ml/user_renewal), the U1 commit 0x140F0B060 (draft, registration, round {today,
+  today + 3}), AnswerOffer answer kind 2 (AnswerFromChance kind 2, score = renewal_score), the counter, dispatcher case 4 (accept: the
+  automatic acceptance's AnswerNegotiation list 2 + PostDeal_B) and case 7 (CloseSlot); tests; (3) probe 110 comparison, gates, IA2
+  scenario. Reused, already ported: creator, commit, AnswerOffer front, AnswerGuard, AnswerStepCounterOrDecide, list-2 acceptance and
+  activation, CloseSlot, renewal_score, chance tables. Not reconstructed and kept out of scope (recorded residual, O): the consumers
+  of bonus option values (payments). Probe 110 (2026-12-21) covers a miss / refusal, the counter, the accept with before / after
+  EditData, a re-offer, a cancelled draft, and row 31 dumps.
 - **Row 33's unobserved paths (session 141, user decision "Session 141 IA2"; mandatory).** Closed in session 142 (probe 108, FINDINGS
   "Session 142"): runtime corroborated within the observed conditions. (a) No AnswerOffer on a user-sold TeamContract (697 calls);
   probe 107's TeamContract for 0x143 was sold by a CPU club, so `user_incoming.h` step 4 stands. (b) The accept on 1/7/2022 gave

@@ -8536,4 +8536,24 @@ on that date. The port does the same. The CPU club does not answer its own offer
     97). The UI renewal (dispatcher case 0x14) with AnswerFromChance kind 2 and ComAgent_AnswerStepCounterOrDecide (0x140F27A90) is
     not ported: run_user_command returns Unsupported. The two paths do not overlap, so no behavioural equivalence is claimed.
     Probabilities, RNG use, counter thresholds, bonus requests and repeated rounds of the UI path stay unported; it fails closed.
+- **Probe 109, the user's renewal through the menu (Windows runtime; the 26/6/2022 Liverpool save; notes
+  `private-reference/probe109/notes.md`).** The user offered Van Dijk (player 0x128) a renewal on 1/7 and Alisson (0x126) on 11/7.
+  The user reported Van Dijk's talks "finalised" on 4/7, accepted, and in force the same day; Alisson re-signed on 20/7.
+  - Every renewal contract came from UserClubTracker_CreateRenewalContract (0x140EFFCD0) with a3 = 0. All 3 calls returned to
+    0x140CC44DE in UI_Renewal_CreateOffer (0x140CC4450, guess). The menu calls the creator directly, not through
+    UserClub_DispatchCommand case 0x14. One call (Fabinho, 1/7) never reached AnswerOffer: the creator also runs for an offer that
+    is never submitted.
+  - The offer round is {kind 1, offer day, offer day + 3}: 1/7 to 4/7, and 11/7 to 14/7. AnswerOffer answered each on its due day,
+    at stage 0.
+  - The draws were chance 91 / draw 5 and chance 90 / draw 72. Both are hits at chance >= 80, so AnswerFromChance kind 2 gives r = 0
+    and the answer is 3. There was no counter, and AnswerOffer's out record stayed empty.
+  - With probe 106 (90 / 85 -> 3; 72 / 3 -> 1, a counter with a bonus request), four runtime renewal answers agree with the kind-2
+    reading. A miss at chance >= 80 (r = 1, ComAgent_AnswerStepCounterOrDecide) and a refusal (chance < 80 with a miss) have not
+    been observed.
+  - Probe 106's contract 6 is now more likely the user's re-offer from the menu (each menu offer is one creator call here). That
+    probe had no creator breakpoint, so this stays a guess.
+  - Not instrumented (no breakpoint slot): the user's acceptance and the in-force step. The user saw Van Dijk's contract in force on
+    the acceptance day. The port's automatic acceptance writes the contract the same day too (criteria 1.8), but on its own path.
+  - PlayerContract payload +4 holds the player's Player.bin id in 3096 of 3096 PlayerContract rounds of probe 108. The port does not
+    hold it. Seeded `db/seeds/structs/s142.tsv`.
 - **Cross-platform coverage.** Windows only. A runtime capture against an existing Windows reading; no PS4 mapping was needed.

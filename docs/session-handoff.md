@@ -32,9 +32,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 143):** queue item 1 (A2b remainder: row 27 optional, row 31 positive evidence, the V5-1-V1 write watch), then
-  the VM groups and R1 / R2. S1b acceptance stays PAUSED until the consolidated report and the user's approval. The VM input replayer
-  is ON HOLD (rows 13 / 28 stay manual). The external reference workstream is CLOSED.
+- **NEXT (session 143):** probe 110 (menu renewal paths + row 31 dumps) is RUNNING on the VM (started 2026-12-21): when the user
+  reports, stop cdb, restore (`restore110.ps1`), fetch the log and dumps with `vm.sh 'type ...'`, analyse; then the menu renewal port
+  (queue item 1). S1b acceptance stays PAUSED until the consolidated report and the user's approval. The VM input replayer is ON HOLD
+  (rows 13 / 28 stay manual). The external reference workstream is CLOSED.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
 - **Session 142 (2026-12-21), offline analysis, records only (no code change):**
   - Probe 108 analysed: row 33's two unobserved paths are runtime corroborated within the observed conditions. The user's accept of a
@@ -43,7 +44,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
     the player's Player.bin id (seed `db/seeds/structs/s142.tsv`).
   - Renewal comparison: the port's automatic renewal and the game's UI renewal (AnswerFromChance kind 2) do not overlap. The UI path is
     unported and fails closed. Answer 3's downstream state matches the port's shape; contract 6 (a same-day new kind-1 round) is
-    unattributed. Pending user decision: classify the UI renewal port as M or O (section 4).
+    unattributed. The user classified the menu renewal M (section 6).
+  - Probe 109 (menu renewals, Van Dijk 1/7 and Alisson 11/7): the menu calls the creator (a3 = 0) directly from 0x140CC4450; offer
+    round {offer day, + 3}; both answered 3 (chance 90 / 91, hits); the user's acceptance put the contract in force the same day.
+    Saves restored (`restore109.ps1`). Notes: `private-reference/probe109/notes.md`.
   - Results: FINDINGS "Session 142", `private-reference/probe108/notes.md`.
 - Session 141: s141 merged (35f83f1): probe 107, the incoming PlayerContract agreed with no draw; IA2 reference ia2s141.
 - Session 140: s140 merged (6d4deff): cdb lint gate, probe 106, AnswerFromChance kind-1 fix.
@@ -51,8 +55,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **A2b remainder:** row 27 optional, row 31 positive evidence, and the V5-1-V1 write watch. (Row 33's paths and the renewal
-   comparison closed in session 142; the UI renewal port waits for the M / O decision.)
+1. **Menu renewal (M, user decision "Session 142 renewal"; about 3 sessions):** analyse probe 110, static reads, port, tests,
+   gates (plan: `docs/s1b-obligations.md` A, "User renewal via ComAgent_AnswerOffer"). Then the A2b remainder: row 27 optional, row
+   31 positive evidence (probe 110 dumps first), the V5-1-V1 write watch.
 2. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
    rows 23, 11, T7 A3), B3 January pass (row 13), D new careers (rows 28, 29, 30, 5), T7 A8 FL27 five-season run. The user presses Proceed.
 3. **Reconciliation R1 / R2:** rows 1 and 6 criterion by criterion; correct `docs/vm-capture-queue.md` statuses; sync obligations,
@@ -67,8 +72,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86 up (2026-12-21). Probes 106-108 ran from `probe6`; the live saves were restored from
-  `save-backup-pre-probe108` (MD5-checked). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
+- **VM** 100.88.38.86 up (2026-12-21). Probe 110 is running (task pesprobe110, backup save-backup-pre-probe110). Probes 106-109 ran from `probe6`; the live saves were restored from
+  `save-backup-pre-probe109` (MD5-checked). Fetch logs with `vm.sh 'type <path>' > file` (scp failed in session 142). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2 (the user renewal
   through AnswerOffer) is not on the port path. I4 / I4b agreed re-offers keep the I3b boundary.
@@ -79,8 +84,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- UI renewal (session 142): port the user's renewal command (dispatcher case 0x14, AnswerFromChance kind 2, the counter step
-  0x140F27A90) as S1b mandatory (M) or later with the user commands (O)? It fails closed today. Not blocking other work.
 - Pending approval ahead: formal S1b acceptance after the consolidated report.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
@@ -95,7 +98,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 142 (2026-12-21): no new decisions; one pending (section 4, UI renewal M / O).
+- Session 142 renewal (2026-12-21): the menu renewal is S1b M when bounded (assessed about 3 sessions); command and contract
+  lifecycle only, no UI; reuse probes 106 / 109; one consolidated probe 110.
 - Session 141 IA2 (2026-12-21): ia2s141 promoted (ia2s138 historical), s141 merged; downstream differences are consistent with the
   rule and RNG change, not individually verified; row 33's two unobserved paths are separate obligations. Session 141 I3b fix: tests
   follow the game.

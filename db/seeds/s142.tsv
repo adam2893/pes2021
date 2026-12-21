@@ -1,0 +1,2 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-21 session 142: probe 109, the user's renewal through the menu; FINDINGS "Session 142")
+0x140cc4450	UI_Renewal_CreateOffer	guess	no	caller of UserClubTracker_CreateRenewalContract with a3 = 0 (notes t7/a7 "callers sub_140CC4450 (UI)"); probe 109: all 3 menu renewals entered the creator from its site 0x140CC44DE; body not read

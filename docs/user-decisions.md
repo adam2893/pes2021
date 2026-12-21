@@ -2,6 +2,12 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 142 renewal (2026-12-21, user): the manual (menu) contract renewal is S1b mandatory (M), to be completed within S1b when
+  the implementation is reasonably bounded (assessed bounded in session 142: about 3 sessions, FINDINGS "Session 142").
+  - Scope: the underlying simulation command and contract lifecycle (draft, submit, the player's answer and counter, refusal, re-offer,
+    the user's acceptance, activation: end date, wage, bonuses). Not the renewal menu or UI.
+  - Use the existing static evidence and runtime captures (probes 106, 109) and do not repeat investigations; one consolidated
+    follow-up probe (probe 110) for the unobserved paths, combined with the remaining mandatory S1b VM captures where possible.
 - Session 141 IA2 (2026-12-21, user): promote s141_mixed / _retry as IA2 reference ia2s141 (ia2s138 kept as the historical reference),
   merge s141 and run the full post-merge gates.
   - The earliest divergence (2020-07-16, generator state only) and the unchanged non-IA2 references suffice for the transition.

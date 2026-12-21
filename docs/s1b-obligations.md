@@ -47,6 +47,13 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   the incoming contracts' release, I4 counters open); purchases with counters
   and later rounds (U2a-U2e) and loans with the buy-out (path L, session 118) are ported (static, probe 101 / 102 outcome agreement).
   Until I3 / I4, an accepted incoming offer and the seller-is-user answers fail closed. Sessions 127-128: the UI pre-check is ported for new offers and commands 2, 3 and 0x12, and run_validated_command gates every user command. Open before A7 closure: the user agent's close of other-buyer negotiations when a deal executes or a player moves (0x140F3F6E0 / 0x140F3FBB0, unread inbox; nothing ported) and the user wake date EditData +0x1674D94 (writers / reader read, not ported). Before A7 closure also CloseSlot / "End negotiations" and the renewal prune correction.
+- **User renewal via ComAgent_AnswerOffer (session 140, user decision "Session 140 closure"; mandatory).** The game answers a user
+  contract renewal through AnswerOffer with AnswerFromChance kind 2: chance >= 80 (>= 70 when sub_140F7F0F0 < -20) -> !hit, else
+  hit ? counter : refused (probe 106: 90 hit -> 3, 72 hit -> 1 with a bonus request). The port models renewals separately
+  (`ml/user_renewal`). Compare them: probabilities, RNG consumption, counter thresholds, bonus requests, repeated rounds and termination.
+  A separate implementation is acceptable once behavioural equivalence is established.
+  Also trace answer 3 downstream to the final negotiation state and the displayed response; do not assume the enumeration is the UI
+  outcome. The re-offer fix (kind 1, 50..69) stays statically supported until runtime evidence covers it.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.

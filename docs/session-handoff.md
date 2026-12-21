@@ -49,8 +49,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 1. **A2b remainder:**
    - Row 33's two unobserved paths (obligations A, session 141): the user-seller TeamContract answer (AnswerOffer answered one in probe
-     107, against `user_incoming.h` step 4), and the follow-up after the user accepts an incoming offer. Each needs a bid that reaches
-     the user; three listings in probe 107 drew none.
+     107, against `user_incoming.h` step 4), and the follow-up after the user accepts an incoming offer. Probe 108 captured both
+     (2026-12-21: user accepted a CPU bid for Fabinho on 1/7/2022, gone by 3/7; saves restored). Analyse it first: start at
+     `private-reference/probe108/notes.md` (log and dumps in `out/`).
    - The answer-3 downstream trace and the branch 2 renewal comparison with `ml/user_renewal` (obligation A, session 140).
    - Row 27 optional, row 31 positive evidence, and the V5-1-V1 write watch.
 2. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:

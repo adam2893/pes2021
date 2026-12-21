@@ -94,8 +94,10 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   const Player& pl = w.players[player];
   // a. ComAgent_Offer_Check (0x140F2C750), game kind 9 with the user club as buyer.
   if (user_offer_check_refuses(pl, c.kind == kContractTeam && c.buyout.has_value())) { a.outcome = 2; return a; }
-  // b. ComAgent_AnswerAgreesNibble3 (0x140F2C3B0).
-  if ((pl.w13c & 0xF) == 3) { a.outcome = 3; return a; }
+  // b. ComAgent_AnswerAgreesNibble3 (0x140F2C3B0): the user club buying -> yes when the player's nibble is 3; a CPU buyer -> yes for a
+  // PlayerContract (contract vtable +0x50 is 0 for it: 0x140421F40 `xor eax, eax`) and for a TeamContract whose seller is not the user
+  // club. No draw (probe 107: 8 incoming PlayerContracts of user players answered 3, 0 Below(100) in 9918 answers; session 141).
+  if (c.buyer == w.manager_club ? (pl.w13c & 0xF) == 3 : !seller_user) { a.outcome = 3; return a; }
   // c. Answer kind: the negotiation word +0 is 0 for these offers; the last round's kind 1 -> 0.
   const int k = n.rounds.back().kind == 1 ? 0 : 1;
   // d. ComAgent_AnswerGuard.

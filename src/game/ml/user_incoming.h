@@ -12,8 +12,9 @@
 //   4. The CPU agent does not answer its own TeamContract (probe 101: all 11 still status 1 with one round on 1/9, before the tracker step
 //      closed them), so the TeamContract is not queued on the port's agent lists. The slot lapses through the tracker step (flag D).
 //   5. A7 I3b (docs/a7-path-i3b-criteria-2026-12-20.md): the PlayerContract's kind-1 round is due today (ComAgent_RoundUsesWindowEnd has no
-//      PlayerContract test in game kind 9), so the agent answers it at once through the shared AnswerOffer: one Below(100); answered 3
-//      it is status 3 with a kind-2 round dated today (probe 104: all 11 offers). A counter or refusal fails closed (first_unsupported).
+//      PlayerContract test in game kind 9), so the agent answers it at once through the shared AnswerOffer. AnswerAgreesNibble3 answers
+//      a CPU buyer's PlayerContract 3 with no draw (session 141: probe 107, 8 of 8, 0 Below(100); the vtable +0x50 byte reading). It
+//      is status 3 with a kind-2 round dated today (probe 104: all 11 offers). Offer_Check's refusal (2) fails closed (first_unsupported).
 #pragma once
 #include <cstdint>
 #include <string>

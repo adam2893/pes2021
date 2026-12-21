@@ -626,15 +626,16 @@ int main() {
     add_entry(w, 510000);
     return post_incoming_offer(w, t, deal(675400), jul4, &g, r);
   };
-  {  // I3b-2 the flush answers the PlayerContract at once: one Below(100), status 3; the TeamContract untouched
+  {  // I3b-2 the flush answers the PlayerContract at once: AnswerAgreesNibble3 (a CPU buyer's PlayerContract) -> 3 with no chance and no
+     // draw (session 141: probe 107, 8 of 8, 0 Below(100)); status 3; the TeamContract untouched
     World w = make_world(jul4);
     DealsReport r;
     Xorshift128 g = rng0;
     std::vector<uint32_t> trace;
     g.trace = &trace;
     const IncomingReport in = agreed(w, g, &r);
-    CHECK(in.posted && in.issues.empty() && (trace == std::vector<uint32_t>{100}));
-    CHECK(r.answers.size() == 1 && r.answers[0].contract == in.player && r.answers[0].outcome == 3 && r.answers[0].chance == 100 && r.answers[0].drew);
+    CHECK(in.posted && in.issues.empty() && trace.empty() && g.s == rng0.s);
+    CHECK(r.answers.size() == 1 && r.answers[0].contract == in.player && r.answers[0].outcome == 3 && r.answers[0].chance == -1 && !r.answers[0].drew);
     CHECK(C(w, in.player)->status == 3 && is_invalid_date(C(w, in.player)->status_date));  // probe 104: status date 0xFFFF
     CHECK(C(w, in.team)->status == 1 && neg(w).rounds.size() == 1 && neg(w).rounds[0].date_b == aug31);
     CHECK(w.deals.lists[1].size() == 1 && w.deals.lists[0].empty() && w.deals.lists[2].empty());  // the kind-2 PC round adds nothing
@@ -642,26 +643,21 @@ int main() {
     for (const auto& l : w.deals.agent_lists) CHECK(l.empty());
     CHECK(w.deals.agent_posted.size() == 2 && !w.deals.first_unsupported.set());
   }
-  {  // I3b-3 counter / refusal of the PlayerContract: one draw, then fail closed (nothing posted, PC status 1, boundary on the PC)
-    for (int32_t wage : {3000, 3500}) {  // chance 29 (a miss refuses) and 52 (a miss counters)
+  {  // I3b-3 the chance does not decide the incoming PlayerContract (session 141): offers whose chance would be 29 or 52 under the old
+     // reading are agreed the same way, with no draw and no boundary
+    for (int32_t wage : {3000, 3500}) {
       World w = make_world(jul4);
       add_entry(w, 510000);
       pes::scout::PassDeal d = deal(675400);
       d.wage = wage;
-      World probe = w;
-      DealsReport pr;
-      Xorshift128 pg = rng0;
-      post_incoming_offer(probe, t, d, jul4, &pg, &pr);
-      CHECK(pr.answers.size() == 1);
-      const int p = pr.answers.empty() ? 0 : pr.answers[0].chance;
-      CHECK(p == (wage == 3000 ? 29 : 52));
-      Xorshift128 g = rng_giving(99);  // a miss
+      Xorshift128 g = rng_giving(99);
+      const Xorshift128 g0 = g;
       std::vector<uint32_t> trace;
       g.trace = &trace;
-      const IncomingReport in = post_incoming_offer(w, t, d, jul4, &g, nullptr);
-      CHECK((trace == std::vector<uint32_t>{100}));
-      CHECK(C(w, in.player)->status == 1 && w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == in.player &&
-            w.deals.first_unsupported.date == jul4);
+      DealsReport r;
+      const IncomingReport in = post_incoming_offer(w, t, d, jul4, &g, &r);
+      CHECK(trace.empty() && g.s == g0.s && r.answers.size() == 1 && r.answers[0].outcome == 3 && !r.answers[0].drew);
+      CHECK(C(w, in.player)->status == 3 && !w.deals.first_unsupported.set());
       CHECK(w.deals.station.contracts.size() == 3);  // entry, TC, PC: no counter registered
     }
   }

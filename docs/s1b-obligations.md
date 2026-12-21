@@ -54,6 +54,11 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   A separate implementation is acceptable once behavioural equivalence is established.
   Also trace answer 3 downstream to the final negotiation state and the displayed response; do not assume the enumeration is the UI
   outcome. The re-offer fix (kind 1, 50..69) stays statically supported until runtime evidence covers it.
+- **Row 33's unobserved paths (session 141, user decision "Session 141 IA2"; mandatory).** Two paths were not observed at run time.
+  (a) The answer to a CPU buyer's TeamContract when the user club is the seller. Probe 107 saw AnswerOffer answer one (player 0x143,
+  stage 1), while `user_incoming.h` step 4 says the agent does not answer its own TeamContract (probe 101). Reconcile the two.
+  (b) The follow-up after the user accepts an incoming offer: ProcessDeal, PostDeal_B status 4, execution on the activation date.
+  The port follows probe 104. Corroborate it on the new no-draw path.
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
 - Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
   Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.

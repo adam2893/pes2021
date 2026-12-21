@@ -2,6 +2,11 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 144 (2026-12-22, user): session 143 closure approved. Investigate the Van Dijk reference wage from the executable's
+  calculation, with no fitted constants or player-specific adjustments; clarify the refusal lockout against the unsupported re-offer
+  paths and complete re-offer after a counter if small (manual renewals are M); no probe solely for the failed high-chance roll if the
+  assembly settles it; continue row 31, V5-1-V1 and the mandatory VM groups; row 27 deferred unless covered incidentally; keep the
+  focus on closing S1b.
 - Session 142 renewal (2026-12-21, user): the manual (menu) contract renewal is S1b mandatory (M), to be completed within S1b when
   the implementation is reasonably bounded (assessed bounded in session 142: about 3 sessions, FINDINGS "Session 142").
   - Scope: the underlying simulation command and contract lifecycle (draft, submit, the player's answer and counter, refusal, re-offer,

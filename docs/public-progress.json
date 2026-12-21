@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-21",
-  "focus": "Manager contract renewals added and checked against in-game captures; next, the remaining runtime checks on the test machine (S1b acceptance paused until the runtime review)",
+  "focus": "Renewal negotiations completed (re-offers after a counter); next, the remaining runtime checks on the test machine (S1b acceptance paused until the runtime review)",
   "areas": [
     {
       "name": "Standard career creation",
@@ -741,6 +741,11 @@
       "date": "2026-12-21",
       "title": "Player answers in transfer talks checked in the game",
       "text": "Two debugger runs on the test machine recorded about 12,000 player answers during a summer transfer window. When a computer club offers one of the user's players a contract, the player agrees at once with no random roll; the reconstruction had rolled there and could refuse or counter, and now matches the game. The user's own contract renewal follows a separate rule that was confirmed from the same runs; a small re-offer rule was also corrected from the game code. All regression checks are unchanged apart from the scripted-user scenario, whose new reference was approved."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Renewal re-offers",
+      "text": "After a player asks for more, the manager can now make him a new renewal offer, as in the game; a player who broke off talks gets no new offer, as observed on the test machine. The one open difference in the renewal chance was traced to a wage bonus the game gives players named in season awards, which the reconstruction does not model yet; it is recorded as an open item, not adjusted by hand. All regression checks are unchanged."
     },
     {
       "date": "2026-12-21",

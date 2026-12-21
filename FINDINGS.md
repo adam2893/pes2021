@@ -8556,4 +8556,24 @@ on that date. The port does the same. The CPU club does not answer its own offer
     the acceptance day. The port's automatic acceptance writes the contract the same day too (criteria 1.8), but on its own path.
   - PlayerContract payload +4 holds the player's Player.bin id in 3096 of 3096 PlayerContract rounds of probe 108. The port does not
     hold it. Seeded `db/seeds/structs/s142.tsv`.
+- **Probes 110 and 111, the menu renewal's refusal, counter and accept (Windows runtime; the 26/6/2022 Liverpool save; notes
+  `private-reference/probe110/notes.md`, `probe111/notes.md`).** Offers were made on 26/6 and answered on 29/6 (offer day + 3).
+  ComAgent_AnswerFromChance (0x140F2C2C0) entry arguments were logged.
+  - J. Gomez (0x127), the lowest wage: chance 0, score 79, miss, answer 2. The menu then offered no new renewal (user).
+  - Van Dijk (0x128), a little under the recommended wage: chance 80, score 131, hit, answer 3, twice (probes 110 and 111).
+  - Salah (0x12E), wage 119,195: chance 70, score 126, hit, answer 1. The counter (AnswerOffer's out record) is a new PlayerContract
+    with wage 154,953 = trunc(119,195 x 1.3) and round {kind 2, 29/6, 31/8}. The user saw an Appearance Bonus of 238 units, equal to
+    trunc(20 / 10000 x 119,195): option kind 0 at base 10 + 10. Which step added the bonus is not logged.
+  - Each answer agrees with the kind-2 reading: below 80 (the score is not under -20), hit -> 1 and miss -> 2; at 80 or above, a hit
+    -> 3. Not observed: a miss at 80 or above (r = 1, ComAgent_AnswerStepCounterOrDecide).
+  - The accepts: UserClub_AnswerNegotiation (0x140EF4550) with list 2 and a4 0, on the answer day. They are called from the menu site
+    0x140CC43BC, not UserClub_DispatchCommand case 4: Van Dijk's contract 0xB, and Salah's registered counter 0x3B.
+  - The activation is immediate (same day; EditData before and after Van Dijk's accept). Record end +0x138 went from 31/8/2023 to
+    31/8/2027, and salary +0x15C went from 214,616 to 200,576, which is the contract wage. +0x174 and +0x144 did not change. The port's
+    acceptance writes the same end and wage the same day, so its static record write is now runtime corroborated for this path.
+  - The release fee on the contract screen is PlayerContract payload +0x10: Van Dijk 1,392,000 and Salah 1,895,999 units (12,500 yen
+    each). The port stores that word as `offer_value`. Seeded as `release_fee` (`db/seeds/structs/s142.tsv`).
+  - The user's earlier report of a rising salary (probe 110) read release fees as salaries: no discrepancy.
+  - A cancelled draft left nothing in either log. Static reading: the creator only builds the draft; the commit 0x140F0B060 registers
+    it.
 - **Cross-platform coverage.** Windows only. A runtime capture against an existing Windows reading; no PS4 mapping was needed.

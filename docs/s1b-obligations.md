@@ -66,8 +66,10 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   automatic acceptance's AnswerNegotiation list 2 + PostDeal_B) and case 7 (CloseSlot); tests; (3) probe 110 comparison, gates, IA2
   scenario. Reused, already ported: creator, commit, AnswerOffer front, AnswerGuard, AnswerStepCounterOrDecide, list-2 acceptance and
   activation, CloseSlot, renewal_score, chance tables. Not reconstructed and kept out of scope (recorded residual, O): the consumers
-  of bonus option values (payments). Probe 110 (2026-12-21) covers a miss / refusal, the counter, the accept with before / after
-  EditData, a re-offer, a cancelled draft, and row 31 dumps.
+  of bonus option values (payments). Probes 110 / 111 (FINDINGS "Session 142") observed a refusal (chance 0), a counter
+  (chance 70, hit: wage x 1.3, round to 31/8, Appearance Bonus 238), answer 3 at chance 80, the menu accepts (list 2, from 0x140CC43BC)
+  and the same-day activation (end and wage = the contract's; release fee = payload +0x10). Still unobserved: a miss at chance >= 80.
+  Row 31 is not covered (no user transfer offer was made).
 - **Row 33's unobserved paths (session 141, user decision "Session 141 IA2"; mandatory).** Closed in session 142 (probe 108, FINDINGS
   "Session 142"): runtime corroborated within the observed conditions. (a) No AnswerOffer on a user-sold TeamContract (697 calls);
   probe 107's TeamContract for 0x143 was sold by a CPU club, so `user_incoming.h` step 4 stands. (b) The accept on 1/7/2022 gave

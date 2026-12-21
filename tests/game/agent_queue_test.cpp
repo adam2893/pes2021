@@ -85,16 +85,18 @@ int main() {
     DealsReport r;
     Xorshift128 g = rng;
     const FlushReport f = flush_agent_deals(w, t, jul4, &g, &r);
-    // A7 I3b: the flush answers the transfer's PlayerContract (due today); this fixture holds no asking price for the player, so that
-    // answer fails closed before any draw (one issue, the boundary on the PlayerContract, the generator untouched).
-    CHECK(f.posted_incoming == 2 && f.executed.empty() && f.issues.size() == 1 && f.issues[0].find("asking price") != std::string::npos);
-    CHECK(g.s == rng.s && w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == 1);
+    // A7 I3b: the flush answers the transfer's PlayerContract (due today). Session 141: AnswerAgreesNibble3 agrees a CPU buyer's
+    // PlayerContract with no chance and no draw (probe 107), so the missing asking price no longer matters: no issue, no boundary, the
+    // generator untouched, the PlayerContract status 3.
+    CHECK(f.posted_incoming == 2 && f.executed.empty() && f.issues.empty());
+    CHECK(g.s == rng.s && !w.deals.first_unsupported.set());
     CHECK(w.agents.deal_queue.empty());
     // Queue order: the transfer's TeamContract and PlayerContract, then the loan's TeamContract (station order = post order).
     CHECK(w.deals.station.contracts.size() == 3);
     if (w.deals.station.contracts.size() == 3) {
       CHECK(w.deals.station.contracts[0].kind == kContractTeam && w.deals.station.contracts[0].player == 4);
-      CHECK(w.deals.station.contracts[1].kind == kContractPlayer && w.deals.station.contracts[1].subject == 4);
+      CHECK(w.deals.station.contracts[1].kind == kContractPlayer && w.deals.station.contracts[1].subject == 4 &&
+            w.deals.station.contracts[1].status == 3);
       CHECK(w.deals.station.contracts[2].kind == kContractTeam && w.deals.station.contracts[2].player == 7 &&
             w.deals.station.contracts[2].loan_date == make_date(2024, 6, 30));
     }

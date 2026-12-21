@@ -100,9 +100,10 @@ static pes::scout::PassDeal loan_deal() {
   return d;
 }
 
-// The flush's post (A7 I3b) for the tests about the TeamContract: this fixture holds no asking price for the player (no tracker entry),
-// so the incoming PlayerContract's answer fails closed before any draw (first_unsupported on the PC, its issue). That boundary and issue
-// are cleared here; the PlayerContract stays status 1 with one round as before I3b. The I3b tests call post_incoming_offer directly.
+// The flush's post (A7 I3b). Session 141 (probe 107, ComAgent_AnswerAgreesNibble3 for a CPU buyer's PlayerContract): the incoming
+// PlayerContract is answered 3 with no draw and no chance, so it is agreed on the offer day (status 3, probe 104). The boundary clearing
+// below no longer triggers for that answer; it stays for fixtures whose answer would fail closed. The I3b tests call post_incoming_offer
+// directly.
 static IncomingReport post_fixture(World& w, const MlTables& t, const pes::scout::PassDeal& d, uint32_t today, DealsReport* r) {
   const bool was_set = w.deals.first_unsupported.set();
   IncomingReport in = post_incoming_offer(w, t, d, today, &g_post, r);
@@ -151,7 +152,8 @@ int main() {
     const Contract* pc = C(w, rep.player);
     CHECK(tc && tc->kind == kContractTeam && tc->status == 1 && tc->fee == kFee && tc->fee_first == kFee && tc->buyer == kBuyer &&
           tc->subject == kUser && tc->player == kTarget && is_invalid_date(tc->loan_date));
-    CHECK(pc && pc->kind == kContractPlayer && pc->status == 1 && pc->subject == kTarget && pc->buyer == kBuyer && pc->wage == kWage &&
+    // Session 141: the PlayerContract is agreed at the flush (AnswerAgreesNibble3, no draw; probe 104 status 3, probe 107 no draw).
+    CHECK(pc && pc->kind == kContractPlayer && pc->status == 3 && pc->subject == kTarget && pc->buyer == kBuyer && pc->wage == kWage &&
           pc->end == make_date(2027, 6, 30) && pc->offer_value == kOfferValue);
     CHECK(w.deals.lists[1].size() == 1 && w.deals.lists[1][0].negotiations.size() == 1 && w.deals.lists[0].empty() && w.deals.lists[2].empty());
     const Round& rd = w.deals.lists[1][0].negotiations[0].rounds.at(0);
@@ -160,12 +162,12 @@ int main() {
     CHECK(has_mgr(r, kManagerMsgIncomingOffer, rep.team) && r.manager_messages.size() == 1);
     CHECK(has_station(r, 0x10C0005, rep.team) && has_station(r, 0x10C0005, rep.player));
     CHECK(agent_lists_empty(w.deals));
-    // A2: nothing answers it on the due date; the generator is not drawn
+    // A2: nothing answers the TeamContract on the due date; the generator is not drawn
     Xorshift128 rng = rng0;
     DealsReport r2;
     std::vector<std::string> issues;
     send_due_negotiations(w, t, aug31, rng, &r2, &issues);
-    CHECK(rng.s == rng0.s && r2.answers.empty() && C(w, rep.team)->status == 1 && C(w, rep.player)->status == 1);
+    CHECK(rng.s == rng0.s && r2.answers.empty() && C(w, rep.team)->status == 1 && C(w, rep.player)->status == 3);
     // A3: lapse
     DealsReport r3;
     day(w, aug31, &r3);
@@ -210,22 +212,24 @@ int main() {
     UserCommand cmd;
     cmd.id = kCmdAcceptOffer;
     cmd.contract_a = rep.team;
-    cmd.contract_b = rep.player;  // the UI may hold it; it is in no list-1 slot, so it is not answered
+    cmd.contract_b = rep.player;  // the UI may hold it; it is in no list-1 slot, so the command does not answer it
     DealsReport r;
     Xorshift128 rng = rng0;
     const CommandReport c = run_user_command(w, t, cmd, &r, &rng);
     CHECK(c.result == CommandResult::Done && rng.s == rng0.s);
-    CHECK(C(w, rep.team)->status == 3 && C(w, rep.team)->status_date == make_date(2023, 7, 11) && c.activation == make_date(2023, 7, 11));
-    CHECK(C(w, rep.player)->status == 1);
+    // Session 141: the PlayerContract was agreed at the flush, so ProcessDeal's PostDeal_B marks both parts status 4 with the activation
+    // date and queues the deal for that date (ExecuteDealList mode 0; probe 104: accepted 29/8, executed 30/8).
+    CHECK(C(w, rep.team)->status == 4 && C(w, rep.team)->status_date == make_date(2023, 7, 11) && c.activation == make_date(2023, 7, 11));
+    CHECK(C(w, rep.player)->status == 4 && C(w, rep.player)->status_date == make_date(2023, 7, 11));
     CHECK(w.finance.transfer == 1000000 + kFee && w.finance.last_fee == kFee);
     CHECK(w.finance.ledger.size() == 1 && w.finance.ledger[0].amount == kFee && w.finance.ledger[0].kind == 5);
     const auto& rounds = w.deals.lists[1][0].negotiations[0].rounds;
     CHECK(rounds.size() == 2 && rounds[1].contract == rep.team && rounds[1].kind == 2 && rounds[1].date_a == jul10 &&
           rounds[1].date_b == make_date(2023, 7, 11));
     CHECK(has_station(r, 0x10C0005, rep.team));
-    // A7 I3b (criteria reading 9, I3b-5): RunDealStep -> ProcessDeal finds the group's PlayerContract at status 1 (this fixture cannot
-    // answer it): the game does nothing, so no boundary and nothing executes.
-    CHECK(!w.deals.first_unsupported.set() && w.deals.queued.empty());
+    // A7 I3b (criteria reading 9, I3b-5): RunDealStep -> ProcessDeal finds every part agreed: no boundary, the deal is queued for the
+    // activation date and nothing executes today.
+    CHECK(!w.deals.first_unsupported.set() && w.deals.queued.size() == 1);
     CHECK(w.players[kTarget].team0 == kUser);
   }
   {  // A6: fail closed
@@ -355,7 +359,8 @@ int main() {
     CHECK((b.team == a.player || b.team == a.team) && (b.player == a.player || b.player == a.team));
     CHECK(w.deals.agent_posted.size() == 2 && !(w.deals.agent_posted[0].group == ga) && !live(w.deals.station, ga));
   }
-  {  // I3-8 acceptance: the accepted deal stays registered and referenced by list 4 (pending CPU execution, I3b: not ported)
+  {  // I3-8 acceptance: the accepted deal stays registered and referenced by list 4 until it executes (session 141: both parts agreed,
+     // PostDeal_B status 4, queued for the activation date)
     World w = make_world(jul4);
     const IncomingReport rep = post_fixture(w, t, transfer_deal(), jul4, nullptr);
     w.date = make_date(2023, 7, 10);
@@ -364,7 +369,7 @@ int main() {
     cmd.id = kCmdAcceptOffer;
     cmd.contract_a = rep.team;
     run_user_command(w, t, cmd, nullptr, nullptr);
-    CHECK(C(w, rep.team) && C(w, rep.team)->status == 3 && C(w, rep.player) && w.deals.agent_posted.size() == 2);
+    CHECK(C(w, rep.team) && C(w, rep.team)->status == 4 && C(w, rep.player) && w.deals.queued.size() == 1);
   }
   {  // I3-9 a loan (TeamContract only): its release has no group member to close
     World w = make_world(jul4);

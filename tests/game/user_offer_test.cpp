@@ -264,7 +264,7 @@ int main() {
     CHECK(run_user_command(x, t, c, nullptr).result == CommandResult::Invalid);
     c.player_id = x.players[plain[0]].id30; c.buyer = c.seller;
     CHECK(run_user_command(x, t, c, nullptr).result == CommandResult::Unsupported);
-    c.id = 0x14; c.buyer = x.manager_club;
+    c.id = 5; c.buyer = x.manager_club;  // case 5 (sub_140F034D0): not ported (0x14 is the renewal offer since session 143)
     CHECK(run_user_command(x, t, c, nullptr).result == CommandResult::Unsupported);
     CHECK(snap(x) == before);
     World y = base;  // no scout records held

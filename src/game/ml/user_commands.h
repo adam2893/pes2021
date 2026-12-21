@@ -17,12 +17,22 @@
 // ContractStation_PostDeal_C leaves them out of the deal, so Mode0 makes a pure loan move (TransferManager_ApplyLoanTerms: the loan bit,
 // the loan end, +0x160 the seller). Command 0x12 (UserClub_ExerciseBuyOutOption 0x140EFDCA0): see run_user_command below.
 //
+// Menu renewal (session 143, docs/a7-menu-renewal-criteria-2026-12-21.md; fidelity: behavioural, static + probes 106 / 109-111). Command
+// 0x14 builds the draft with the renewal creator (a3 = 0: the options of the player's current contract, base + 10, no draw), applies the
+// user's terms, commits it as U1 does (status 1, list 2, round {kind 1, today, offer_round_deadline}) and posts it to the CPU agent, which
+// answers on the round's date with answer kind 2 (ml/user_answer.h). Command 4 accepts the list-2 negotiation whose last round holds
+// contract_a (an agreed renewal or the player's counter) with the automatic acceptance's code (status 4, record end and wage the same
+// day). The menu calls these tracker functions directly (probes 109-111: return sites 0x140CC44DE and 0x140CC43BC), not the dispatcher;
+// the ids are the dispatcher's cases for the same calls. Unsupported: a renewal for a player who already has a list-2 negotiation (a
+// re-offer, or after a refusal: the menu offers none, probe 110; the rule's state is not read), and unknown tracker entries.
+//
 // Every other command id, and command 3 on a deal this port does not cover (a loan deal holding a PlayerContract that no BuyOutOption
 // holds, exchange players, the user club as the seller), returns Unsupported before any change. A permanent purchase of a player
 // with a registered loan TeamContract for the same player, buyer and seller (PostDeal_B's v105) goes to the mode-1 path: 0x10C0009,
 // ExecuteDeal_B's kind-3 move (session 133).
 #pragma once
 #include <cstdint>
+#include <array>
 #include <optional>
 #include <string>
 #include <vector>
@@ -36,6 +46,8 @@ namespace pes::ml {
 
 constexpr int kCmdAcceptOffer = 2;     // dispatcher case 2: list 1, the user's acceptance of a CPU offer (A7 path I, stage I1)
 constexpr int kCmdAcceptPurchase = 3;  // dispatcher case 3: list 0, two contract ids and the slot
+constexpr int kCmdAcceptRenewal = 4;     // dispatcher case 4: AnswerNegotiation(contract_a, list 2) + PostDeal_B(2): the user accepts a renewal
+constexpr int kCmdRenewalOffer = 0x14;   // dispatcher case 0x14: the renewal creator (a3 = 0) and the commit, for `player`
 constexpr int kCmdExerciseBuyOut = 0x12;  // dispatcher case 0x12: UserClub_ExerciseBuyOutOption(contract_a)
 constexpr uint32_t kMsgDealList1 = 0x10C0009;  // SdComponent_PostDeal_A -> station -> TransferManager (mode 1, ExecuteDeal_B)
 constexpr uint32_t kMsgUserBuyout = 0x10C0017;  // TransferManager_PostMessage17: a kind-3 move of the user club (listeners not ported)
@@ -54,6 +66,12 @@ struct UserCommand {
   bool buyout = false;
   std::optional<int32_t> buyout_value;
   std::optional<int32_t> buyout_wage;
+  // Renewal offer 0x14 (session 143): the terms the user set in the menu; nullopt: the creator's draft as it stands.
+  struct RenewalTerms {
+    int32_t wage = 0;
+    std::array<int32_t, 4> options{};  // by option kind; 0 = none
+  };
+  std::optional<RenewalTerms> renewal;
 };
 
 enum class CommandResult {

@@ -58,7 +58,10 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   After answer 3 the probe 106 renewal reached status 3 with a kind-2 round to the next contract window end, the port's shape. A new
   kind-1 round (contract 6, same terms) followed the same day; its creator and the screen shown are unattributed. Probe 109 (session 142): the menu calls the creator (a3 = 0) directly
   from 0x140CC4450; the offer round is {offer day, offer day + 3}; two answers of 3 at chance 90 / 91 (hits); the user's acceptance put
-  the contract in force the same day (not instrumented). Classified M (user decision "Session 142 renewal"). Plan (about 3 sessions): (1) static reads: the renewal variant of
+  the contract in force the same day (not instrumented). Classified M (user decision "Session 142 renewal"). **Ported in session 143** (branch `renewal`, FINDINGS "Session 143",
+  criteria `docs/a7-menu-renewal-criteria-2026-12-21.md`; branch gates SAME). Open: Van Dijk's chance 85 against the game's 80 (his
+  reference wage, MLSetup_PlayerWage, about 236,000 against about 248,000 implied; scores and the other two chances exact); a miss at
+  chance >= 80 unobserved; re-offer and after-refusal rules fail closed. Original plan: (1) static reads: the renewal variant of
   ComAgent_PlayerAcceptChance 0x140F7E040 (base 0x140F7E590, no 0x141538E10 term; option-kind register arguments in assembly), the
   counter builder 0x140F289E0's factor entry for answer kind 2, the refusal's tracker entry state and re-offer rule; (2) port: a
   renewal command on the existing creator (a3 = 0, ml/user_renewal), the U1 commit 0x140F0B060 (draft, registration, round {today,

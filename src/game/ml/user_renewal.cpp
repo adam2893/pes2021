@@ -195,14 +195,18 @@ int renewal_option_chance(const World& w, const MlTables& t, const Team& club, u
   return p;
 }
 
+int32_t renewal_reference_wage(const World& w, const MlTables& t, uint32_t player, uint32_t club) {
+  // 0x140EEDD80: a state-6 record keeps its stored wage, else MLSetup_PlayerWage at the club.
+  return (w.players[player].w13c & 0xF) == 6 ? w.players[player].wage : setup_player_wage(w, t, player, club);
+}
+
 std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, const Team& club, uint32_t player, uint32_t today,
                                            const std::array<bool, 4>* ui_options, pes::competition::Xorshift128& rng) {
   const std::optional<uint32_t> end = renewal_end_date(w, player, today);
   if (!end) return std::nullopt;
   RenewalOffer o;
   o.end = *end;
-  // 0x140EEDD80: a state-6 record keeps its stored wage, else MLSetup_PlayerWage at the club.
-  o.wage = (w.players[player].w13c & 0xF) == 6 ? w.players[player].wage : setup_player_wage(w, t, player, club.handle);
+  o.wage = renewal_reference_wage(w, t, player, club.handle);
 
   for (int kind : kRenewalOptionOrder) {
     bool hit;
@@ -322,10 +326,45 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
   if ((count_a != 0 || count_b != 0) && r) r->renewal_counts.push_back({count_a, count_b});
 }
 
+bool accept_renewal_contract(World& w, uint16_t id, uint32_t today, DealsReport* r, std::vector<std::string>* issues) {
+  const Team* user = w.user_team();
+  Contract* c = nullptr;
+  for (Contract& e : w.deals.station.contracts) if (e.id == id) c = &e;
+  if (!c || c->kind != kContractPlayer || c->subject >= w.players.size()) return false;
+  const uint32_t player = uint32_t(c->subject);
+  // The player must have a tracker entry. Entries known (A7 I2a-0): the live entry; else a member of the user squad (guess: the entry
+  // set equals the squad).
+  if (w.deals.entries_known ? !find_entry(w.deals, player)
+                            : (!user || std::find(user->roster.begin(), user->roster.end(), player) == user->roster.end()))
+    return false;
+  // UserClub_AnswerNegotiation(id, 2): status 3 unless 4. SdComponent_PostDeal_B(2, slot, invalid): status 4, entry state 0.
+  // guess: the activation date is today (PostDeal_B moves it a day on when sub_141571A90(today) == 0 and to the next window start
+  // when the window is closed; neither read; the automatic acceptance day is a window-end day, so the window is open). The menu accept
+  // (session 143) runs this the same way: probe 111 saw the record's end and wage change on the accept day, 29/6, outside the window.
+  // UserFinance_CommitAnswer kind 0 (the answer's finance step; sessions 104/105): the player is ours, so the wage commitment moves
+  // by old wage - new wage. Display state only (coach comment and UI readers); added session 105 as a separate correction.
+  commit_answer(w, *c);
+  c->status = 4;
+  c->status_date = today;
+  w.deals.entry_state.erase(player);
+  // TransferManager_ExecuteDeal, the same day (probe 97): record end, wage, and +0x144 bit 30 = (offer value > 0), then message
+  // 0x10C0016: the renewal PlayerContract becomes the player's entry, the old one status 7 (A7 I2a-0). Entries unknown (a World loaded
+  // from a dump): the creator could not take the entry's value, so the bit keeps its value (session 108) and no entry is replaced.
+  Player& p = w.players[player];
+  if (w.deals.entries_known) set_offer_value_flag(p, c->offer_value);
+  p.wage = c->wage;
+  p.contract_year = date_year(c->end);
+  p.contract_month = date_month(c->end);
+  if (date_day(c->end) != month_length(date_month(c->end)) && issues)
+    issues->push_back("renewal end date is not a month's last day: the World keeps year and month only");
+  if (r) r->renewals_accepted.push_back({player, c->end, c->wage});
+  if (w.deals.entries_known) on_deal_executed(w.deals, id);
+  return true;
+}
+
 void renewal_accept_day(World& w, uint32_t today, DealsReport* r, std::vector<std::string>* issues) {
   if (w.renewal_gate_word != 0 || w.renewal_gate_byte != 0) return;
   if (!day_has_event(w, today, kEventSummerWindowEnd) && !day_has_event(w, today, kEventWinterWindowEnd)) return;
-  const Team* user = w.user_team();
   std::vector<TrackerSlot>& slots = w.deals.lists[2];
   for (size_t i = slots.size(); i-- > 0;) {  // last slot to first
     std::vector<uint16_t> ids;
@@ -336,38 +375,7 @@ void renewal_accept_day(World& w, uint32_t today, DealsReport* r, std::vector<st
       ids.push_back(c->id);
     }
     if (ids.empty()) continue;
-    for (uint16_t id : ids) {
-      Contract* c = nullptr;
-      for (Contract& e : w.deals.station.contracts) if (e.id == id) c = &e;
-      if (!c || c->kind != kContractPlayer || c->subject >= w.players.size()) continue;
-      const uint32_t player = uint32_t(c->subject);
-      // The player must have a tracker entry. Entries known (A7 I2a-0): the live entry; else a member of the user squad (guess: the entry
-      // set equals the squad).
-      if (w.deals.entries_known ? !find_entry(w.deals, player)
-                                : (!user || std::find(user->roster.begin(), user->roster.end(), player) == user->roster.end()))
-        continue;
-      // UserClub_AnswerNegotiation(id, 2): status 3 unless 4. SdComponent_PostDeal_B(2, slot, invalid): status 4, entry state 0.
-      // guess: the activation date is today (PostDeal_B moves it a day on when sub_141571A90(today) == 0 and to the next window start
-      // when the window is closed; neither read, and the acceptance day is a window-end day, so the window is open).
-      // UserFinance_CommitAnswer kind 0 (the answer's finance step; sessions 104/105): the player is ours, so the wage commitment moves
-      // by old wage - new wage. Display state only (coach comment and UI readers); added session 105 as a separate correction.
-      commit_answer(w, *c);
-      c->status = 4;
-      c->status_date = today;
-      w.deals.entry_state.erase(player);
-      // TransferManager_ExecuteDeal, the same day (probe 97): record end, wage, and +0x144 bit 30 = (offer value > 0), then message
-      // 0x10C0016: the renewal PlayerContract becomes the player's entry, the old one status 7 (A7 I2a-0). Entries unknown (a World loaded
-      // from a dump): the creator could not take the entry's value, so the bit keeps its value (session 108) and no entry is replaced.
-      Player& p = w.players[player];
-      if (w.deals.entries_known) set_offer_value_flag(p, c->offer_value);
-      p.wage = c->wage;
-      p.contract_year = date_year(c->end);
-      p.contract_month = date_month(c->end);
-      if (date_day(c->end) != month_length(date_month(c->end)) && issues)
-        issues->push_back("renewal end date is not a month's last day: the World keeps year and month only");
-      if (r) r->renewals_accepted.push_back({player, c->end, c->wage});
-      if (w.deals.entries_known) on_deal_executed(w.deals, id);
-    }
+    for (uint16_t id : ids) accept_renewal_contract(w, id, today, r, issues);
   }
 }
 

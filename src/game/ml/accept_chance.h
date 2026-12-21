@@ -50,7 +50,21 @@ std::optional<int> offer_value_term(const ChanceContext& c, int base, const Cont
 int offer_value_body(int base, int32_t value, int32_t cap, int meter, int32_t reference);
 // ComAgent_PlayerSquadTrait12Term (0x141538E10 = PS4 0x1B806D0). nullopt when the phase-trait table is not loaded.
 std::optional<int> squad_trait12_term(const World& w, const MlTables& t, uint32_t player);
-// The whole chance, clamped 0..100. `prev`: the previous round's PlayerContract (ComAgent_AcceptChance passes it only when the previous
+// ---- the renewal variant (session 143, docs/a7-menu-renewal-criteria-2026-12-21.md; IDA decompile, probable) ----
+// ComAgent_IsUserRenewal (0x140F80B60): a PlayerContract the user club buys for a player of its own.
+bool is_user_renewal(const World& w, const Contract& pc);
+// ComAgent_NegotiationRenewalScore (0x140F7F0F0): UserClub_RenewalScore (0x140F7F230) of the contract's player and buyer. nullopt when
+// the buyer is not a held club or the player's record is not held.
+std::optional<int> negotiation_renewal_score(const World& w, const MlTables& t, const Contract& pc);
+// ComAgent_RenewalAcceptBase (0x140F7E590): 100 when `prev` is a registered contract other than `pc`; else by the score: > 20 -> 100,
+// > -20 -> 80, else 50.
+std::optional<int> renewal_accept_base(const ChanceContext& c, const Contract& pc, const Contract* prev);
+// ComAgent_RenewalWageTerm (0x140F7C6F0): 0 when the reference wage (0x140EEDD80) is 0; the wage / bonus term when the offered wage is at
+// least half of it; else -100000.
+std::optional<int> renewal_wage_term(const ChanceContext& c, const Contract& pc);
+// ComAgent_PlayerContractYearsTerm (0x140F7C030) with kind 2: years 1 .. renewal_term(age, 0), preferred renewal_term(age, nibble).
+int renewal_years_term(const World& w, uint32_t player, uint32_t end, uint32_t today);
+// The whole chance, clamped 0..100. ComAgent_PlayerAcceptChance (0x140F7E040): the renewal variant when is_user_renewal. `prev`: the previous round's PlayerContract (ComAgent_AcceptChance passes it only when the previous
 // round's contract is a PlayerContract); it enters the four option terms only.
 std::optional<int> player_accept_chance(const ChanceContext& c, const Contract& pc, const Contract* prev = nullptr);
 

@@ -68,11 +68,12 @@ bool agent_lists_empty(const UserDeals& d);
 // The counter-offer's draw ranges (sub_140F289E0 by contract class, answer kind k, chance c, hit, many): the draw uses (lo, hi), or
 // (lo2, hi2) when `flag` is set and the contract holds the chosen bonus option. nullopt: no table read for that class and k.
 struct CounterFactors { float lo = 0, hi = 0; bool flag = false; float lo2 = 0, hi2 = 0; };
-std::optional<CounterFactors> counter_factors(bool team, int k, int c, bool hit, bool many);
+// Answer kind 2 (the renewal, player contracts): by `score` (ComAgent_NegotiationRenewalScore) as well.
+std::optional<CounterFactors> counter_factors(bool team, int k, int c, bool hit, bool many, int score = 0);
 // One counter draw: v x (Below(trunc(hi x 100) - trunc(lo x 100)) + trunc(lo x 100)) / 100 in single precision, truncated.
 int32_t counter_scale(int32_t v, float lo, float hi, pes::competition::Xorshift128& rng);
-// ComAgent_AnswerFromChance (0x140F2C2C0), answer kinds 0 and 1: 0 yes, 1 the counter step, 2 refused. `many`: more than two rounds
-// (kind 0 only). Kind 2 (negotiation word +0 == 1, the user's renewal: thresholds 80 / 70 by sub_140F7F0F0) is not on the port's path.
-int answer_from_chance(int k, bool hit, int p, bool many);
+// ComAgent_AnswerFromChance (0x140F2C2C0): 0 yes, 1 the counter step, 2 refused. `many`: more than two rounds (kind 0 only). Kind 2 (the
+// user's renewal, negotiation word +0 == 1): threshold 80, or 70 when `score` (ComAgent_NegotiationRenewalScore) is below -20.
+int answer_from_chance(int k, bool hit, int p, bool many, int score = 0);
 
 }  // namespace pes::ml

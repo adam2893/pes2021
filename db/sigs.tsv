@@ -720,7 +720,9 @@ function	OwnerObjective_AssignSeason	0x140fb6c60	0x140fb6c60	89 54 24 10 48 89 4
 function	EventContractListener_ManagerJoins	0x140fb9470	0x140fb9470	40 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 17 FE FF FF FF
 function	EventContractListener_ManagerMoves	0x140fb9a60	0x140fb9a60	40 55 53 56 57 41 54 41 56 41 57 48 8D 6C 24 D9 48 81 EC C0 00 00 00 48 C7 45 D7 FE FF FF FF
 function	EventContractListener_HandleMessage	0x140fb9ee0	0x140fb9ee0	48 83 EC 28 4C 8B C1 48 85 D2 75 ??
+function	Competition_AwardTable_ReadByPosition	0x140fc0320	0x140fc0320	44 89 44 24 18 66 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 40
 function	Competition_MatchRecord_TeamSide	0x140fc12a0	0x140fc12a0	48 89 5C 24 08 48 89 74 24 18 57 48 83 EC 20 8B 1A 45 33 C0
+function	Competition_AwardTable_Collect	0x140fc1340	0x140fc1340	48 89 6C 24 10 56 57 41 56 48 83 EC 20 49 8B F8
 function	Competition_Standings_H2hAwayGoals	0x140fc8340	0x140fc8340	8B 44 24 28 4C 8B D2 41 8B 50 0C 45 8B D9 8B CA 41 81 E3 FF 3F 00 00 81 E1 FF 3F 00 00 41 3B CB 75 ?? 41 33 D1 F7 C2 00 C0 FF FF 75 ?? 41 8B 50 10 8B CA 33 C8 F7 C1 FF 3F 00 00 75 ?? 33 D0 F7 C2 00 C0 FF FF 74 ??
 function	Competition_Standings_SetMode	0x140fc8640	0x140fc8640	40 53 55 56 48 83 EC 20 0F B7 DA 48 8B F1
 function	Competition_Standings_H2hGoalDiff	0x140fc87b0	0x140fc87b0	48 89 5C 24 08 8B 44 24 28 4D 8B D0
@@ -1560,6 +1562,7 @@ site	ComAgent_BuildCounterOffer@k2_low_score_factors	0x140f297b2	0x140f297b2	E9 
 site	ComAgent_PlanTransfer@AfterOfferCheck	0x140f29c87	0x140f29c87	0F B6 D8 48 8D 4C 24 70 E8 ?? ?? ?? ?? 84 DB 0F 85 ?? ?? ?? ?? 40 84 FF
 site	ComAgent_BuildContractOffer@OfferValue_1	0x140f2a215	0x140f2a215	E8 ?? ?? ?? ?? 48 8B 8F E0 00 00 00 89 41 10 C7 45 C8 00 00 00 00
 site	ComAgent_BuildContractOffer@OfferValue_2	0x140f2a24c	0x140f2a24c	E8 ?? ?? ?? ?? 48 8B 8F E0 00 00 00 89 41 10 48 8D 4D D0
+site	ComAgent_AnswerFromChance@kind2_thr80	0x140f2c2e0	0x140f2c2e0	41 83 F9 50 7C ?? 33 C0 84 D2 0F 94 C0
 site	ComAgent_AnswerOffer@AfterDraw	0x140f2e957	0x140f2e957	41 3B C4 41 0F 9C C4 0F B6 45 97 88 44 24 28
 site	ComAgent_AnswerOffer@R2Return2	0x140f2e9b7	0x140f2e9b7	83 F8 02 0F 84 ?? ?? ?? ?? 48 8D 45 A7
 site	ComAgent_AnswerOffer@Return3	0x140f2eaad	0x140f2eaad	BB 03 00 00 00 48 8D 4D D7 E8 ?? ?? ?? ??
@@ -1723,6 +1726,9 @@ site	Competition_Season_DrawPots@ret_from_ShuffleTeams	0x14155deea	0x14155deea	4
 site	Finance_InitBudgets@after_sorts	0x14156686b	0x14156686b	8B 80 44 06 00 00 85 C0 7F ?? 0F 57 C9
 site	Finance_Player_OfferValueBonus@morale_cvt	0x141566dab	0x141566dab	F3 48 0F 2A C1 8B CA 33 C8 F3 0F 59 05 ?? ?? ?? ??
 site	Finance_Player_OfferValueBonus@morale_trunc	0x141566dc4	0x141566dc4	F3 44 0F 2C E0 F7 C1 FF 3F 00 00 75 ??
+site	Finance_Player_WageValue@stored_wage	0x141568278	0x141568278	8B AE 70 01 00 00 0F B6 F8 85 ED 0F 8E ?? ?? ?? ??
+site	Finance_Player_WageValue@ratio	0x1415682c0	0x1415682c0	40 0F B6 C7 66 0F 6E C0 0F B6 C3 0F 5B C0
+site	Finance_Player_WageValue@scaled_mul	0x14156830e	0x14156830e	F3 0F 59 D1 EB ?? 8B C5 EB ?? 40 0F B6 C7
 site	MLSetup_RemapContracts@loop1_exit	0x14156bcea	0x14156bcea	E8 ?? ?? ?? ?? 8B 55 A8 49 8B CE E8 ?? ?? ?? ?? 48 8B F0
 site	Team_Squad_AddPlayer@SquadFullCheck	0x141571f05	0x141571f05	3D 00 00 28 00 73 ?? 49 8B 00 48 C1 E9 10
 site	Team_Squad_AddPlayer@AutoSelectLineupReturn	0x14157209c	0x14157209c	48 8B 8D 00 09 00 00 48 33 CC E8 ?? ?? ?? ?? 4C 8D 9C 24 10 0A 00 00

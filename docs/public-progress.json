@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-21",
-  "focus": "Player answers to transfer offers corrected from in-game captures; next, the remaining runtime checks on the test machine (S1b acceptance paused until the runtime review)",
+  "focus": "Manager contract renewals added and checked against in-game captures; next, the remaining runtime checks on the test machine (S1b acceptance paused until the runtime review)",
   "areas": [
     {
       "name": "Standard career creation",
@@ -164,7 +164,7 @@
     {
       "name": "Contracts, development and the season switch",
       "status": "mixed",
-      "text": "Loan returns, contract renewals, youth intake, the season-switch development and the replacement of retired players by new young players follow the game. Players also develop a second time on 1 January; the model matches the game's observed results there. Which players choose to retire is our own approximation.",
+      "text": "Loan returns, contract renewals (automatic, and the manager's own renewal offers with the player's answer, counter-offer and acceptance), youth intake, the season-switch development and the replacement of retired players by new young players follow the game. Players also develop a second time on 1 January; the model matches the game's observed results there. Which players choose to retire is our own approximation.",
       "why": "Loan returns, renewal rules, youth intake, development and retirement replacement have reconstructed paths. The January development check matched 16,646 of 16,668 players in the historical comparison. Retirement selection and other lifecycle details have incomplete or approximate coverage, so the combined subsystem is not classified as exact.",
       "implemented": "Loan returns, renewals, youth intake, development at the season switch and on 1 January, retirement replacement.",
       "static": "Loan returns, renewals and their processing order, youth intake, development and retirement replacement follow the game's code.",
@@ -741,6 +741,11 @@
       "date": "2026-12-21",
       "title": "Player answers in transfer talks checked in the game",
       "text": "Two debugger runs on the test machine recorded about 12,000 player answers during a summer transfer window. When a computer club offers one of the user's players a contract, the player agrees at once with no random roll; the reconstruction had rolled there and could refuse or counter, and now matches the game. The user's own contract renewal follows a separate rule that was confirmed from the same runs; a small re-offer rule was also corrected from the game code. All regression checks are unchanged apart from the scripted-user scenario, whose new reference was approved."
+    },
+    {
+      "date": "2026-12-21",
+      "title": "Manager contract renewals",
+      "text": "The manager can now offer a player a new contract as in the game's renewal screen. Three days later the player agrees, refuses or asks for more (a higher wage and a bonus), and an accepted renewal changes the contract the same day. Five debugger runs on the test machine recorded these answers; the reconstruction reproduces the game's internal scores for all three players checked and the exact acceptance chance for two of them, with one small difference still open. All regression checks are unchanged."
     }
   ],
   "roadmap": [

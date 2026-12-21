@@ -32,11 +32,27 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 144):** implement the menu renewal on a new branch / worktree `renewal` from master, per
-  `docs/a7-menu-renewal-criteria-2026-12-21.md` (reads done in session 143, FINDINGS "Session 143"). Then focused tests, branch gates,
-  merge, post-merge gates. S1b acceptance stays PAUSED until the consolidated report and the user's approval. The VM input replayer is
-  ON HOLD (rows 13 / 28 stay manual). The external reference workstream is CLOSED.
+- **NEXT (session 144):** queue item 1 remainder (row 31 positive evidence, the V5-1-V1 write watch, row 27 optional), then the VM
+  groups and R1 / R2. Open from the renewal port: Van Dijk's chance (85 vs the game's 80; MLSetup_PlayerWage reference) as an
+  investigation item. S1b acceptance stays PAUSED until the consolidated report and the user's approval. The VM input replayer is ON
+  HOLD (rows 13 / 28 stay manual). The external reference workstream is CLOSED.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
+- **Session 142 (2026-12-21), offline analysis, records only (no code change):**
+  - Probe 108 analysed: row 33's two unobserved paths are runtime corroborated within the observed conditions. The user's accept of a
+    CPU bid (Fabinho, 1/7/2022) went status 3, activation 2/7, PostDeal_B status 4 dated 2/7, as the port does. No AnswerOffer on a
+    user-sold TeamContract: probe 107's 0x143 TeamContract was CPU-sold, so `user_incoming.h` step 4 stands. TeamContract payload +8 =
+    the player's Player.bin id (seed `db/seeds/structs/s142.tsv`).
+  - Renewal comparison: the port's automatic renewal and the game's UI renewal (AnswerFromChance kind 2) do not overlap. The UI path is
+    unported and fails closed. Answer 3's downstream state matches the port's shape; contract 6 (a same-day new kind-1 round) is
+    unattributed. The user classified the menu renewal M (section 6).
+  - Probes 110 / 111: refusal, counter (wage x 1.3) and same-day activation observed; release fee = PlayerContract payload +0x10.
+  - Probe 109 (menu renewals, Van Dijk 1/7 and Alisson 11/7): the menu calls the creator (a3 = 0) directly from 0x140CC4450; offer
+    round {offer day, + 3}; both answered 3 (chance 90 / 91, hits); the user's acceptance put the contract in force the same day.
+    Saves restored (`restore109.ps1`). Notes: `private-reference/probe109/notes.md`.
+  - Results: FINDINGS "Session 142", `private-reference/probe108/notes.md`.
+- **Session 143 (2026-12-21):** menu renewal read and ported; `renewal` merged (07b881c). Commands 0x14 (offer) and 4 (accept),
+  answer kind 2, the renewal chance variant and kind-2 counter (FINDINGS "Session 143", criteria doc). Probe comparison: scores exact
+  (3 of 3), chances exact for Gomez and Salah, Van Dijk 85 vs 80 open. Branch gates s143g / s143goff / s143fc / IA2 SAME.
 - **Session 142 (2026-12-21), offline analysis, records only (no code change):**
   - Probe 108 analysed: row 33's two unobserved paths are runtime corroborated within the observed conditions. The user's accept of a
     CPU bid (Fabinho, 1/7/2022) went status 3, activation 2/7, PostDeal_B status 4 dated 2/7, as the port does. No AnswerOffer on a
@@ -60,9 +76,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Menu renewal (M, user decision "Session 142 renewal"; about 3 sessions):** port per the criteria (reads done, session 143), tests,
-   gates (plan: `docs/s1b-obligations.md` A, "User renewal via ComAgent_AnswerOffer"). Then the A2b remainder: row 27 optional, row
-   31 positive evidence (probe 110 made no user transfer offer), the V5-1-V1 write watch.
+1. **A2b remainder:** row 31 positive evidence (a user transfer offer left outstanding in the window, with dumps), the V5-1-V1
+   write watch, row 27 optional. Then the renewal follow-up: Van Dijk's reference wage (MLSetup_PlayerWage at the user club) against
+   probe 110's chance; the unobserved miss at chance >= 80.
 2. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
    rows 23, 11, T7 A3), B3 January pass (row 13), D new careers (rows 28, 29, 30, 5), T7 A8 FL27 five-season run. The user presses Proceed.
 3. **Reconciliation R1 / R2:** rows 1 and 6 criterion by criterion; correct `docs/vm-capture-queue.md` statuses; sync obligations,
@@ -103,7 +119,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 143 (2026-12-21): no new decisions.
+- Session 143 (2026-12-21): no new decisions (the M classification of session 142 was carried out).
 - Session 142 renewal (2026-12-21): the menu renewal is S1b M when bounded (assessed about 3 sessions); command and contract
   lifecycle only, no UI; reuse probes 106 / 109; one consolidated probe 110.
 - Session 141 IA2 (2026-12-21): ia2s141 promoted (ia2s138 historical), s141 merged; downstream differences are consistent with the
@@ -132,7 +148,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 143: records-only commit on master (FINDINGS, criteria doc, seeds, handoff); no branch yet.
+- Session 143: `renewal` merged into master (07b881c); worktree `.claude/worktrees/renewal` merged and removable. gate125 detached at 07b881c for the post-merge gates.
 - Session 142: records-only commit on master (FINDINGS, obligations, capture queue, struct seed, handoff); no branch, no code change.
 - Session 141: master 35f83f1 (merge of s141) plus the end-of-session records and the probe 108 handoff note; pushed, check ls-remote. Worktrees
   `.claude/worktrees/s140` and `s141` are merged and removable (their build dirs too). New worktrees need an `eFootball-PES-2021`
@@ -148,10 +164,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   stdout as `--out` and the verification log as `--log`; IDA scans work on copies under `private-reference/ida-bench/db/`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 141, master post-merge at 35f83f1; still current at session 143: no code change in sessions 142 and 143)
+## 8. Last clean verification (session 143, master post-merge at 07b881c)
 
-- s141pm / s141pmoff vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 159/159 passed, 0 failed,
-  0 skipped; INPUTS UNCHANGED (c2d33fd84fee1ff6).
-- Fresh s141pmfc SAME vs fc1h, resume SAME (16 round trips). IA2 s141pm_mixed / _retry identical to ia2s141.
-- Branch gates s141g / s141goff / s141fc SAME. Rows in `docs/verification-log.tsv`.
-- Session 142 ran no gates: no code or test change, records only.
+- s143pm / s143pmoff vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 160/160 passed, 0 failed,
+  0 skipped; INPUTS UNCHANGED (2b16b2391930780d).
+- Fresh s143pmfc SAME vs fc1h, resume SAME (16 round trips). IA2 s143pm_mixed / _retry identical to ia2s141.
+- Branch gates s143g / s143goff / s143fc / IA2 SAME. Rows in `docs/verification-log.tsv`.

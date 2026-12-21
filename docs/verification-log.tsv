@@ -123,3 +123,7 @@
 2026-12-21	s143g	gate	4f56a91	C27I	160	0	0	SAME	SAME	n/a	unchanged	n/a	branch renewal (menu renewal port) vs c27i
 2026-12-21	s143goff	gate	4f56a91	C27IOFF	160	0	0	SAME	SAME	n/a	unchanged	n/a	branch renewal (menu renewal port) vs c27ioff
 2026-12-21	s143g_ia2	integrated	4f56a91	IA2S141	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s141 (branch renewal)
+2026-12-22	s143pm	gate	07b881c	C27I	160	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of renewal vs c27i
+2026-12-22	s143pmoff	gate	07b881c	C27IOFF	160	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of renewal vs c27ioff
+2026-12-22	s143pmfc	fresh	07b881c	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge of renewal fresh-career vs fc1h (resume SAME, 16 round trips)
+2026-12-22	s143pm_ia2	integrated	07b881c	IA2S141	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s141 (post-merge of renewal)

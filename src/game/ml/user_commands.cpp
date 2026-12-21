@@ -378,9 +378,15 @@ static CommandReport run_renewal_offer(World& w, const MlTables& t, const UserCo
   const uint32_t p = cmd.player;
   if (!user || p >= w.players.size() || p >= w.dev.size() || w.players[p].team0 != w.manager_club)
     return refuse(CommandResult::Invalid, "renewal: not a player of the user club");
+  // A player with a list-2 negotiation: after his refusal the menu offers no new renewal (probe 110); after a counter the next offer is
+  // the re-offer (run_user_reoffer, list 2); a second first offer is not read.
   for (const TrackerSlot& slot : w.deals.lists[2])
-    if (const std::optional<uint32_t> s = slot_subject(w.deals.station, slot); s && *s == p)
-      return refuse(CommandResult::Unsupported, "renewal: the player already has a renewal negotiation (re-offer and after-refusal rules not read)");
+    if (const std::optional<uint32_t> s = slot_subject(w.deals.station, slot); s && *s == p) {
+      for (const Negotiation& n : slot.negotiations)
+        if (const Contract* c = n.rounds.empty() ? nullptr : find_contract(w.deals.station, n.rounds.back().contract); c && c->status == 2)
+          return refuse(CommandResult::Invalid, "renewal: the player refused a renewal (talks broken off: no new offer, probe 110)");
+      return refuse(CommandResult::Unsupported, "renewal: the player already has a renewal negotiation (after a counter: the re-offer, list 2)");
+    }
   if (!w.deals.entries_known)
     return refuse(CommandResult::Unsupported, "renewal: the tracker entries are not known (the creator needs the player's entry)");
   const Contract* entry = find_entry(w.deals, p);

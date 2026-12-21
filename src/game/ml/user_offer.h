@@ -127,7 +127,8 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
 // No draw; the CPU's answer comes through deliver_negotiation (U2a). An unset term keeps the copied value. The fee edit writes the first
 // fee and the fee (guess: the UI is not read; the two producers read so far write both).
 struct ReOffer {
-  int list = 0;                                   // 0, or 1 (A7 I4 / I4b: a counter-offer on an incoming offer; the user club is the seller; the round is kind 2)
+  int list = 0;                                   // 0, or 1 (A7 I4 / I4b: a counter-offer on an incoming offer; the user club is the seller; the round is kind 2),
+                                                  // or 2 (session 144: the user's renewal after the player's counter; round kind 1; Invalid after his refusal)
   size_t slot = 0;                                // the slot of that list (the tracker's selected slot)
   std::optional<int32_t> fee;                     // TeamContract
   std::optional<int32_t> wage;                    // PlayerContract

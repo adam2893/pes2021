@@ -23,8 +23,10 @@
 // answers on the round's date with answer kind 2 (ml/user_answer.h). Command 4 accepts the list-2 negotiation whose last round holds
 // contract_a (an agreed renewal or the player's counter) with the automatic acceptance's code (status 4, record end and wage the same
 // day). The menu calls these tracker functions directly (probes 109-111: return sites 0x140CC44DE and 0x140CC43BC), not the dispatcher;
-// the ids are the dispatcher's cases for the same calls. Unsupported: a renewal for a player who already has a list-2 negotiation (a
-// re-offer, or after a refusal: the menu offers none, probe 110; the rule's state is not read), and unknown tracker entries.
+// the ids are the dispatcher's cases for the same calls. A player who refused (his list-2 negotiation's last contract at status 2) gets
+// no new offer: Invalid (the menu offers none, probe 110; how long the lockout lasts is not read: as long as the negotiation is held).
+// After the player's counter the next offer is the re-offer (ml/user_offer.h run_user_reoffer, list 2, session 144). Unsupported: a
+// second first offer while a list-2 negotiation is held otherwise, and unknown tracker entries.
 //
 // Every other command id, and command 3 on a deal this port does not cover (a loan deal holding a PlayerContract that no BuyOutOption
 // holds, exchange players, the user club as the seller), returns Unsupported before any change. A permanent purchase of a player

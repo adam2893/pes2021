@@ -2,6 +2,7 @@
 // twins named in db/seeds/a7s107.tsv and db/seeds/ps4/functions.tsv).
 #include "ml/user_offer.h"
 #include "ml/calendar.h"
+#include "ml/accept_chance.h"
 
 #include <algorithm>
 #include <array>
@@ -401,10 +402,10 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
   using R = OfferReport::Result;
   auto refuse = [&](R res, const std::string& why) { rep.result = res; rep.issues.push_back(why); return rep; };
   if (w.manager_club == kNoTeam) return refuse(R::Unsupported, "re-offer: no user club");
-  if (cmd.list != 0 && cmd.list != 1) return refuse(R::Invalid, "re-offer: only lists 0 and 1 are covered (list 2 is not)");
+  if (cmd.list < 0 || cmd.list > 2) return refuse(R::Invalid, "re-offer: the list is 0, 1 or 2");
   const size_t L = size_t(cmd.list);
   if (cmd.slot >= w.deals.lists[L].size() || w.deals.lists[L][cmd.slot].negotiations.empty())
-    return refuse(R::Invalid, L == 0 ? "re-offer: no such list-0 slot" : "re-offer: no such list-1 slot");
+    return refuse(R::Invalid, "re-offer: no such list-" + std::to_string(L) + " slot");
   const uint32_t today = w.date;
   scout::DayCalendar cal(w, false, rep.issues);
 
@@ -414,13 +415,23 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
   for (const Negotiation& n : slot.negotiations) {
     if (n.rounds.empty()) return refuse(R::Unsupported, "re-offer: a negotiation without rounds (the draft is aborted)");
     // shortcut: the UI's gating is not read. List 0: a kind-1 round still waits for the CPU (two copies on the agent list). List 1 (A7 I4b,
-    // criteria 1.5): kind 1 is the CPU's offer / counter / refusal (allowed); the user's own round is kind 2 and waits for the CPU.
-    if (n.rounds.back().kind == (L == 0 ? 1 : 2)) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");
+    // criteria 1.5): kind 1 is the CPU's offer / counter / refusal (allowed); the user's own round is kind 2 and waits for the CPU. List 2
+    // (the user's renewal, session 144): as list 0, the user's round is kind 1.
+    if (n.rounds.back().kind == (L == 1 ? 2 : 1)) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");
     const Contract* last = find_contract(w.deals.station, n.rounds.back().contract);
     if (!last || last->kind > kContractTeam) return refuse(R::Unsupported, "re-offer: a last-round contract is not registered or not a player / team contract (the draft is aborted)");
     if (L == 0 && last->buyer != w.manager_club) return refuse(R::Unsupported, "re-offer: the user club is not the buyer (path I)");
     if (L == 1 && (uint32_t(last->subject) != w.manager_club || last->buyer == w.manager_club || last->kind != kContractTeam))
       return refuse(R::Unsupported, "re-offer: a list-1 slot needs a TeamContract with the user club as seller and a CPU club as buyer");
+    if (L == 2) {
+      // The renewal (session 144): the draft and the submit have list-2 cases (session 114 reading: SubmitReOffer appends kind 1 for list
+      // 2). After the player's refusal the menu offers no new renewal (probe 110: Gomez, the user's own contract at status 2); an agreed
+      // renewal is accepted with command 4 (its re-offer is not read).
+      if (last->kind != kContractPlayer || !is_user_renewal(w, *last))
+        return refuse(R::Unsupported, "re-offer: a list-2 slot needs the user club's PlayerContract for its own player");
+      if (last->status == 2) return refuse(R::Invalid, "re-offer: the player refused the renewal (talks broken off: no new offer, probe 110)");
+      if (last->status != 1) return refuse(R::Unsupported, "re-offer: the renewal is agreed (accept it with command 4; a re-offer is not read)");
+    }
     if (!last->members.empty()) return refuse(R::Unsupported, "re-offer: exchange players (the draft's squad-ref branch is not read)");
     Contract d = *last;
     d.id = kNoContract;
@@ -459,7 +470,7 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
     rep.contracts.push_back(id);
     Negotiation& n = slot.negotiations[i];
     // List 0: kind 1, or 2 for a PlayerContract whose player the slot's TeamContract lists among its exchange members (none here).
-    // List 1: kind 2, the seller's round (A7 I4b reading 1.1: SubmitReOffer v14 = 2, decompile line 191; PS4 0x1277620 v26 = 2).
+    // List 1: kind 2, the seller's round (A7 I4b reading 1.1: SubmitReOffer v14 = 2, decompile line 191; PS4 0x1277620 v26 = 2). List 2: kind 1.
     n.rounds.push_back(Round{id, uint8_t(L == 1 ? 2 : 1), today, *deadline});
     posted.push_back(n);
     if (r) r->station_messages.push_back({kMsgOfferRound, id});

@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-21, session 142. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-21, session 143. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s141). Then resume at section 1 "NEXT (session 143)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s141). Then resume at section 1 "NEXT (session 144)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,9 +32,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 143):** the menu renewal port (queue item 1): static reads, then port and tests on a branch. Probes 110 / 111
-  are analysed (FINDINGS "Session 142"); saves restored. S1b acceptance stays PAUSED until the consolidated report and the user's
-  approval. The VM input replayer is ON HOLD (rows 13 / 28 stay manual). The external reference workstream is CLOSED.
+- **NEXT (session 144):** implement the menu renewal on a new branch / worktree `renewal` from master, per
+  `docs/a7-menu-renewal-criteria-2026-12-21.md` (reads done in session 143, FINDINGS "Session 143"). Then focused tests, branch gates,
+  merge, post-merge gates. S1b acceptance stays PAUSED until the consolidated report and the user's approval. The VM input replayer is
+  ON HOLD (rows 13 / 28 stay manual). The external reference workstream is CLOSED.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
 - **Session 142 (2026-12-21), offline analysis, records only (no code change):**
   - Probe 108 analysed: row 33's two unobserved paths are runtime corroborated within the observed conditions. The user's accept of a
@@ -49,13 +50,17 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
     round {offer day, + 3}; both answered 3 (chance 90 / 91, hits); the user's acceptance put the contract in force the same day.
     Saves restored (`restore109.ps1`). Notes: `private-reference/probe109/notes.md`.
   - Results: FINDINGS "Session 142", `private-reference/probe108/notes.md`.
+- **Session 143 (2026-12-21), static reads only:** the renewal variant of the player's chance, AnswerGuard kind 2 and the counter
+  factors for answer kind 2 (FINDINGS "Session 143"); acceptance criteria written. Port helpers to extend: `player_accept_chance`
+  (accept_chance.cpp), `answer_guard`, `answer_from_chance`, `counter_factors` (user_answer.cpp; answer kind from the negotiation is
+  0/1 only today). Note: the port's `player_accept_base` comment cites 0x140F7E320, the transfer branch calls 0x140F7E230 (check).
 - Session 141: s141 merged (35f83f1): probe 107, the incoming PlayerContract agreed with no draw; IA2 reference ia2s141.
 - Session 140: s140 merged (6d4deff): cdb lint gate, probe 106, AnswerFromChance kind-1 fix.
 - Earlier sessions: FINDINGS and `git log`.
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Menu renewal (M, user decision "Session 142 renewal"; about 3 sessions):** static reads (probes 106 / 109-111 done), port, tests,
+1. **Menu renewal (M, user decision "Session 142 renewal"; about 3 sessions):** port per the criteria (reads done, session 143), tests,
    gates (plan: `docs/s1b-obligations.md` A, "User renewal via ComAgent_AnswerOffer"). Then the A2b remainder: row 27 optional, row
    31 positive evidence (probe 110 made no user transfer offer), the V5-1-V1 write watch.
 2. **VM groups (mandatory, keep all visible):** check VM save backups first; B2 (26/6/2022 save: rows 32, 20), C (7/3/2023, no debugger:
@@ -98,6 +103,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 143 (2026-12-21): no new decisions.
 - Session 142 renewal (2026-12-21): the menu renewal is S1b M when bounded (assessed about 3 sessions); command and contract
   lifecycle only, no UI; reuse probes 106 / 109; one consolidated probe 110.
 - Session 141 IA2 (2026-12-21): ia2s141 promoted (ia2s138 historical), s141 merged; downstream differences are consistent with the
@@ -126,6 +132,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
+- Session 143: records-only commit on master (FINDINGS, criteria doc, seeds, handoff); no branch yet.
 - Session 142: records-only commit on master (FINDINGS, obligations, capture queue, struct seed, handoff); no branch, no code change.
 - Session 141: master 35f83f1 (merge of s141) plus the end-of-session records and the probe 108 handoff note; pushed, check ls-remote. Worktrees
   `.claude/worktrees/s140` and `s141` are merged and removable (their build dirs too). New worktrees need an `eFootball-PES-2021`
@@ -141,7 +148,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   stdout as `--out` and the verification log as `--log`; IDA scans work on copies under `private-reference/ida-bench/db/`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 141, master post-merge at 35f83f1; still current at session 142, no code change since)
+## 8. Last clean verification (session 141, master post-merge at 35f83f1; still current at session 143: no code change in sessions 142 and 143)
 
 - s141pm / s141pmoff vs c27i / c27ioff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 159/159 passed, 0 failed,
   0 skipped; INPUTS UNCHANGED (c2d33fd84fee1ff6).

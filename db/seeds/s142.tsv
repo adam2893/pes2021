@@ -1,2 +1,4 @@
 # pc_addr	name	confidence	reviewed	evidence (2026-12-21 session 142: probe 109, the user's renewal through the menu; FINDINGS "Session 142")
 0x140cc4450	UI_Renewal_CreateOffer	guess	no	caller of UserClubTracker_CreateRenewalContract with a3 = 0 (notes t7/a7 "callers sub_140CC4450 (UI)"); probe 109: all 3 menu renewals entered the creator from its site 0x140CC44DE; body not read
+0x140f7f0f0	ComAgent_NegotiationRenewalScore	probable	no	IDA decompile (session 143): the negotiation's last-round contract -> UserClub_RenewalScore 0x140F7F230(player, Offer_Buyer); 0 for an empty handle; AnswerOffer's and ComAgent_BuildCounterOffer's score for answer kind 2 (probes 110 / 111: 79, 131, 126)
+0x140f7c6f0	ComAgent_RenewalWageTerm	probable	no	IDA decompile (session 143): ref = 0x140EEDD80(player, buyer); ref 0 -> 0; offer wage (payload +0xC) >= ref / 2 -> ComAgent_PlayerWageBonusTerm, else -100000; the renewal variant's wage term in ComAgent_PlayerAcceptChance

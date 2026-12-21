@@ -8577,3 +8577,44 @@ on that date. The port does the same. The CPU club does not answer its own offer
   - A cancelled draft left nothing in either log. Static reading: the creator only builds the draft; the commit 0x140F0B060 registers
     it.
 - **Cross-platform coverage.** Windows only. A runtime capture against an existing Windows reading; no PS4 mapping was needed.
+
+### Session 143 (2026-12-21): the menu renewal's static reads (Track B; Windows IDA decompile + assembly; no code change)
+
+Gameplay: when the user renews a player's contract through the menu, the player's acceptance follows its own formula and
+counter-offer table. Both are now read, so the port can implement the command (S1b mandatory, user decision "Session 142 renewal").
+Acceptance criteria: `docs/a7-menu-renewal-criteria-2026-12-21.md`.
+
+- **ComAgent_PlayerAcceptChance (0x140F7E040), the renewal variant (ComAgent_IsUserRenewal 0x140F80B60 true).**
+  - Base: ComAgent_RenewalAcceptBase (0x140F7E590). A previous round whose contract id differs gives 100. Otherwise the score
+    s = UserClub_RenewalScore (0x140F7F230)(player, buyer) gives s > 20 -> 100, -20 < s <= 20 -> 80, else 50.
+  - Wage term: ComAgent_RenewalWageTerm (0x140F7C6F0). ref = 0x140EEDD80(player, buyer); ref 0 -> 0; an offer wage >= ref / 2 ->
+    ComAgent_PlayerWageBonusTerm (0x140F7C450); else -100000.
+  - Years term: ComAgent_PlayerContractYearsTerm (0x140F7C030) with kind 2. The minimum is Player_ContractYearsShort (0x140EE7870):
+    1 for kind 2. The maximum is Player_ContractYearsLong (0x140EE77D0) at kind 2: age <= 23 -> 3, <= 31 -> 5, <= 34 -> 2, else 1.
+    The preferred term is Player_PreferredContractYears (0x140EE7740): 2 for nibble 3, else the kind-2 maximum.
+  - The four option terms (args 0..3, explicit in the decompile) and the offer value term are those of the transfer variant.
+  - No ComAgent_PlayerSquadTrait12Term (0x141538E10). Clamp 0..100.
+- **The answer-kind-2 score.** ComAgent_NegotiationRenewalScore (0x140F7F0F0) is UserClub_RenewalScore of the last round's player and
+  buyer. It was a skip row ("not read") and is now named.
+- **ComAgent_AnswerGuard (0x140F2D830), kind 2.** Today has calendar event 6 or 3, and the player's tracker entry state (+8) is 1 ->
+  nonzero (answer 3, no draw). Then comes the shared +24 test. This is the automatic renewal's guarded answer (criteria 1.6).
+- **ComAgent_BuildCounterOffer (0x140F289E0), answer kind 2 (assembly 0x140F296D2..0x140F297B2, .rdata floats read from the
+  binary).** The score is 0x140F7F0F0; ComAgent_CounterDrawPlayerWage (0x140F31280) gets (lo = xmm2, hi = xmm3, flag, lo2, hi2):
+
+  | Score | Chance | (lo, hi, flag, lo2, hi2) |
+  |---|---|---|
+  | >= 21 | >= 80 | {1.0, 1.0, 1, 1.05, 1.15} |
+  | >= 21 | < 80 | {1.3, 1.7, 1, 1.15, 1.4} |
+  | -20..20 | >= 80 | {1.0, 1.0, 1, 1.05, 1.15} |
+  | -20..20 | < 80 | {1.3, 1.7, 1, 1.3, 2.0} |
+  | < -20 | >= 70 | {1.0, 1.0, 1, 1.15, 1.4} |
+  | < -20 | < 70 | {1.3, 1.7, 1, 1.3, 2.0} |
+
+  Hex-Rays drops xmm2 / xmm3; the stack pair agrees with its output (1.15 = 0x3F933333, 1.4, 1.05, 1.3, 2.0).
+  - Probe 111's Salah (score 126, chance 70, hit) fits the second row with an added kind-0 option (238 = cvtt(119,195 x 0.002)) and the
+    wage draw at r = 0 of 40 (x1.3). This is consistent, not a check of the draw.
+- **Not read:** who writes the tracker entry state for a menu offer, and the rule that blocks a new offer after a refusal (probe 110).
+  The port fails closed there (criteria).
+- **Cross-platform coverage.** Windows only. The decompiles are short and unambiguous, and the counter floats come from the assembly
+  and the binary's `.rdata`. PS4 leads exist for 0x140F289E0 (0x1219700) and were not needed. Runtime corroboration: probes 106 and
+  109-111.

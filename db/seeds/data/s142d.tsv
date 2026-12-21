@@ -1,3 +1,5 @@
 # addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
 0x140cc44de	site	UI_Renewal_CreateOffer@ret_CreateRenewalContract	confirmed	no	return address of every UserClubTracker_CreateRenewalContract call in probe 109 (3 of 3, r8 = 0, the menu path; not UserClub_DispatchCommand) (2026-12-21)
 0x140cc43bc	site	UI_Renewal_Accept@ret_AnswerNegotiation	confirmed	no	return address of every UserClub_AnswerNegotiation call made by accepting a renewal in the menu (probes 110 / 111: 3 of 3, list 2, a4 0; not UserClub_DispatchCommand case 4) (2026-12-21)
+0x140f296d2	site	ComAgent_BuildCounterOffer@call_NegotiationRenewalScore	confirmed	no	answer kind 2 branch: the score call; the factor selection (lo / hi in xmm2 / xmm3, flag / lo2 / hi2 on the stack) follows to 0x140F297B2 (session 143 assembly; FINDINGS "Session 143")
+0x140f297b2	site	ComAgent_BuildCounterOffer@k2_low_score_factors	confirmed	no	answer kind 2, score < -20 and chance >= 70: hi2 1.4 / lo2 1.15 loads, then the shared store at 0x140F29706 (session 143 assembly)

@@ -59,9 +59,10 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   kind-1 round (contract 6, same terms) followed the same day; its creator and the screen shown are unattributed. Probe 109 (session 142): the menu calls the creator (a3 = 0) directly
   from 0x140CC4450; the offer round is {offer day, offer day + 3}; two answers of 3 at chance 90 / 91 (hits); the user's acceptance put
   the contract in force the same day (not instrumented). Classified M (user decision "Session 142 renewal"). **Ported in session 143** (branch `renewal`, FINDINGS "Session 143",
-  criteria `docs/a7-menu-renewal-criteria-2026-12-21.md`; branch gates SAME). Open: Van Dijk's chance 85 against the game's 80 (his
-  reference wage, MLSetup_PlayerWage, about 236,000 against about 248,000 implied; scores and the other two chances exact); a miss at
-  chance >= 80 unobserved; re-offer and after-refusal rules fail closed. Original plan: (1) static reads: the renewal variant of
+  criteria `docs/a7-menu-renewal-criteria-2026-12-21.md`; branch gates SAME). Session 144 (FINDINGS "Session 144", branch `reoffer`):
+  the re-offer after the player's counter is ported (run_user_reoffer list 2); after a refusal a new offer or re-offer is Invalid (probe
+  110 lockout; its length not read); a miss at chance >= 80 is settled by the assembly (counter step; no probe). Van Dijk's 85 against
+  80 is explained by the wage star term (see the next item); it stays a reported difference until that item is decided. Original plan: (1) static reads: the renewal variant of
   ComAgent_PlayerAcceptChance 0x140F7E040 (base 0x140F7E590, no 0x141538E10 term; option-kind register arguments in assembly), the
   counter builder 0x140F289E0's factor entry for answer kind 2, the refusal's tracker entry state and re-offer rule; (2) port: a
   renewal command on the existing creator (a3 = 0, ml/user_renewal), the U1 commit 0x140F0B060 (draft, registration, round {today,
@@ -73,6 +74,16 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   (chance 70, hit: wage x 1.3, round to 31/8, Appearance Bonus 238), answer 3 at chance 80, the menu accepts (list 2, from 0x140CC43BC)
   and the same-day activation (end and wage = the contract's; release fee = payload +0x10). Still unobserved: a miss at chance >= 80.
   Row 31 is not covered (no user transfer offer was made).
+- **Wage value: star term and stored-wage scaling (session 144; classification pending the user's decision).** Finance_Player_WageValue
+  0x1415681C0 differs from the port's `player_value` / `creation_wage` in two ways (FINDINGS "Session 144", static, asm). (1) Its factor
+  adds Finance_Player_StarTerms 0x141568D00 for class >= 5 players (EditData award lists, +30 / +15; the runtime competition award
+  tables' key 0, +10 per listing). The port adds 0, which is exact only while no such listing exists (career creation). The value factor's
+  star term is 0 in the port too. (2) A stored wage (+0x170) with stored age and rating bytes is scaled by (rating / stored
+  rating)^trunc(|age - stored age|); the port returns it unscaled (29 records in the probe 110 dump; equal until the first age increment).
+  Effect: mid-career wages (CPU club pass, player events, season switch, CPU renewals, user offers, the renewal reference) of listed
+  star players and stored-wage players. Evidence: Van Dijk's renewal chance is exact with +0.10. Fixing (2) is small (a read is
+  complete) but changes the multi-season baselines (needs approval). (1) needs the award lists loaded and kept current and the award
+  table's writer (season-end awards, not read), so it is a new subsystem.
 - **Row 33's unobserved paths (session 141, user decision "Session 141 IA2"; mandatory).** Closed in session 142 (probe 108, FINDINGS
   "Session 142"): runtime corroborated within the observed conditions. (a) No AnswerOffer on a user-sold TeamContract (697 calls);
   probe 107's TeamContract for 0x143 was sold by a CPU club, so `user_incoming.h` step 4 stands. (b) The accept on 1/7/2022 gave

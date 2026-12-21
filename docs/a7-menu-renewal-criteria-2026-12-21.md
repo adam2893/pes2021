@@ -36,12 +36,16 @@ Labels: [game] runtime capture, [static] decompile or assembly reading, [port] e
    list 2, a4 0) directly [game]) runs the automatic acceptance's per-slot code: status 4, the entry reset, UserFinance_CommitAnswer,
    and the same-day record writes (end, wage, +0x144 bit 30) [game: probe 111, end 31/8/2027 and wage 200,576 on the accept day].
 5. **End negotiations** on a renewal slot: the existing CloseSlot (list 2).
+6. **Re-offer after the player's counter** (session 144): UserClubTracker_BuildReOfferDraft 0x140F006C0 and SubmitReOffer 0x140F0B960
+   on list 2 (round kind 1, {today, offer_round_deadline}) [static: session 114 reading]; the counter copied with the user's terms,
+   pruned, registered at status 1 and delivered; the answer's `prev` is the counter, so the base is 100 [static]. After the player's
+   refusal a new offer and a re-offer are Invalid [game: probe 110, the menu offers none].
 
 ## Explicitly unsupported (fail closed, before any change or draw)
 
-- A new renewal for a player whose renewal was refused (the menu offers none [game: probe 110]; the rule's state is not read).
-- A miss at chance >= 80 goes to ComAgent_AnswerStepCounterOrDecide, which is ported but not observed for kind 2: supported statically,
-  stated as such.
+- A second first offer (command 0x14) while the player's list-2 negotiation is held, other than after a refusal (Invalid, above); a
+  re-offer of an agreed renewal. The refusal lockout's length is not read: the port keeps it while the negotiation is held.
+- A miss at chance >= 80 goes to the counter step: established by the assembly of 0x140F2C2C0 (session 144), not observed.
 - Bonus payments (the option values' consumers): residual O, values stay on the contract.
 
 ## Verification

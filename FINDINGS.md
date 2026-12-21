@@ -8446,3 +8446,44 @@ Criteria `docs/a7-path-i3b-criteria-2026-12-20.md` (written before code). Notes 
 - **Cross-platform coverage.** Windows only. Slot 17 and the follower total are simple bodies whose Windows reading is unambiguous
   (decompile agrees with the assembly stores); the empty function is a byte fact. Row 26 rests on probe 105's Windows runtime values.
   AnswerFromChance has a PS4 lead (0x1218810's callee; seeds/ps4), not needed: the Windows assembly and probe 106 settle the reading.
+
+### Session 141 (2026-12-21): row 33, the incoming PlayerContract is agreed with no draw (Track B runtime + bytes, Track C fix; branch `s141`)
+
+Gameplay: when a CPU club makes an offer for one of the user's players, the player agrees to the CPU club's contract at once. The port
+rolled a chance there and could have the player refuse or counter. The game never does on this path.
+
+- **Probe 106 candidate (offline, session 141).** Player 0xFC9, refused on 10/8 by Offer_Check, is not a user player: he is absent from
+  the user squad meter (EditData +0x1674D98) and squad stats (+0x1675158) in the 29/6 dump, the buyer is a CPU club, and the user made
+  no transfers. It was a CPU-to-CPU refusal.
+- **Probe 107 (Windows runtime; the 26/6/2022 Liverpool save, the user listed players across three attempts).**
+  - Calls: 9918 AnswerOffer calls and 0 Below(100) draws. No bid reached the user on screen.
+  - In the logged-detail window (the first 4000 calls), CPU clubs' contracts on user players:
+    - 8 PlayerContracts: 0x127, 0x12C, 0x149, 0x143, 0x142, 0x36E3, 0x141 and 0x128, from 3/7 to 31/8.
+    - 1 TeamContract, for 0x143.
+  - All 9 were answered 3 with no draw.
+- **Static reason (bytes).** ComAgent_AnswerAgreesNibble3 (0x140F2C3B0) returns nonzero, so AnswerOffer returns 3 before the chance,
+  under either condition:
+  - The buyer is not the user club and the contract's kind getter is not 1. The PlayerContract's getter 0x140421F40 is `33 c0 c3`,
+    returning 0; the TeamContract's getter 0x140A4C0F0 is `b8 01 00 00 00 c3`, returning 1.
+  - The contract is a TeamContract whose seller is not the user club.
+  - A user-club buyer keeps the nibble-3 test.
+- **Port fix (`ml/user_answer.cpp` step b; tests user_incoming, user_incoming_counter, agent_queue updated with user approval).** The
+  session 138 reading drew one Below(100) and applied the player's chance. The incoming PlayerContract is now agreed (3) with no chance
+  and no draw. An accepted incoming offer then finds both parts agreed: ProcessDeal posts status 4 and queues the deal for the
+  activation date (probe 104: accepted 29/8, executed 30/8). Offer_Check's refusal (2) still fails closed.
+- **Verification (s141 at 2596a16).**
+  - s141g / s141goff vs c27i / c27ioff: SAME (ctest 159/159).
+  - Fresh s141fc vs fc1h: SAME, resume SAME (16 round trips).
+  - IA2 differs from ia2s138 in both modes. Earliest divergence: the default-mode step trace is equal to STEP 14 (2020-07-15) and
+    differs at STEP 15 (2020-07-16), in the generator state only. ia2s138 drew Below(100) for that day's incoming PlayerContracts, and
+    its first refused / countered PCs (contracts 36, 32, 37) fall on that day.
+  - Over five seasons the "incoming PlayerContract refused / countered" boundaries go from 35 / 32 (default) and 28 / 41 (retry) to
+    0 / 0.
+  - Later differences (rosters from October 2020, the seller-counter boundary count 53 / 52 -> 33 / 33) follow the shifted generator
+    and the agreed deals. They are not attributed one by one.
+- **Row 33 status.** Runtime corroborated within the observed conditions, supported by the static analysis: a CPU buyer's PlayerContract
+  for a user player, at stages 0 / 1 of ComAgent_SendNegotiation, in the 2022 summer window. Not generalised beyond that execution path.
+  Not observed: the TeamContract answer when the user is the seller (AnswerOffer answered one CPU TeamContract for 0x143, which
+  `user_incoming.h` step 4 says the agent does not answer; to reconcile).
+- **Cross-platform coverage.** Windows only. Two byte-level getters and a runtime capture decide it; the PS4 port of 0x140F2C3B0 was not
+  needed.

@@ -116,7 +116,9 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
       const auto by = t.bye_tables.find(uint32_t(list.size()));
       const auto& bye = by != t.bye_tables.end() ? by->second : none;
       const uint32_t type = uint32_t(rw->type), mode = rw->w300 >> 29, entrants = rw->w308 >> 16 & 0x7F;
-      for (const auto& km : pes::competition::knockout_matches(list, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); })) {
+      auto ties = pes::competition::knockout_matches(list, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); });
+      if (rw->w304 >> 9 & 1) ties.push_back({0x36, 2, pes::competition::kBye, pes::competition::kBye, 0});  // the third-place match (reg 46: probe 114)
+      for (const auto& km : ties) {
         Match m;
         m.reg = reg;
         m.round = int(km.round);

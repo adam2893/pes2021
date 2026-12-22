@@ -139,8 +139,9 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
      queued-deal exception and IccEligible gate) fixed and merged 2026-12-19 (gates s135a1b, s136a1 SAME; switch-level test
      youth_departure_gate); A1-2 SignKeptRegens' refusal (a refused kept regen is freed with the Below(2) draw; the tracker-holds refusal
      added) merged 2026-12-20 and promoted as C27h / c27hoff (user approval; attribution in REFERENCE_PROVENANCE.md; fc1g, ia2s133
-     unchanged). Evidence static only (probable). Open verification obligations from A1 (M unless noted): **A1-V1** a runtime capture of a
-     refused kept regen (VM queue); **A1-V2** PS4 cross-check of Retirement_YouthPath and ComAgent_Offer_SquadBlocked (O: before any
+     unchanged). **A1-V1 done** (probe 113, session 145: forced refusal; append order, last Below(2) draws and states 1 / 2 as ported; each
+     offer is checked twice, so squad.h's "shortcut" note on sign_kept_regen is to be corrected with the next code batch). Open
+     verification obligations from A1 (M unless noted): **A1-V2** PS4 cross-check of Retirement_YouthPath and ComAgent_Offer_SquadBlocked (O: before any
      promotion to confirmed); **A1-V3** overage youth at no club when the manager's club is not ICC-eligible (the probe 47 save has no such
      case; untested); **A1-V4** agents-off winter path: a refused regen stays in state 0 (fitted model, marked approximate; not the game's
      YouthPath Below(2)). A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
@@ -159,10 +160,9 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 6. **B5:** reg 131 refill (L); C2 (European play-off held clubs) deferred to VM queue row 15.
 7. **VM captures:** rows not staged in `docs/vm-capture-queue.md` (3, 5, 7, 8, 10, 11, 14-18). The user is at the VM when needed;
    probes via `src/tools/vm.sh` (Unraid VM), restore saves after each probe.
-8. **External-reference follow-ups (session 139, from the FootballLife catalogue; leads, not evidence):** (a) check whether the
-   regulation close 0x141363210 (ResetRegulation + ClearRegulationTeams when the context flag +50 is set or the regulation has a season
-   table; only caller Competition_TeamSlot_ClearForRegulations) runs at the New Year turn in the game and whether the port's winter switch
-   models it (season_build covers rebuilt regulations only); classify M or O after the check. (b) Done in session 140 (FINDINGS
+8. **External-reference follow-ups (session 139, from the FootballLife catalogue; leads, not evidence):** (a) Done in session 145 (FINDINGS
+   "Session 145"): the regulation close 0x141363210 runs at the New Year turn over the same regulations the build refills, and
+   run_year_build models it. O residual: reg 9's group lists stay stale in the port until the February draw. (b) Done in session 140 (FINDINGS
    "Session 140"): 0x141589E90 Club_Followers_ComputeTotal, 0x141794410 Common_EmptyFunction_Retn0. `wage_headroom`'s target fields
    +0x1798BA0 / +0x1798B98 still have no read writer. Catalogue: `private-reference/extref/query.py`.
 

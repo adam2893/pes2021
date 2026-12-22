@@ -60,7 +60,7 @@ Cost: VM wall time including game start under cdb; user = manual steps.
 | 29 | settings non-default values | not staged | no | per-value consumers read | M | group D: two fresh careers, branches by checkpoint; manual career creation |
 | 30 | August-start first July (23 moves) | not staged | no | origin unknown | M | group D: fresh August-start career, daily dumps through July |
 | 31 | search exclusions during a user negotiation | not staged; dump list offline | no | rule probable | O | group A run A2 |
-| 32 | A1-V1 refused kept regen | not staged | no | A1-2 probable | M | group B run B2: dumps before / after the 1 July 2022 switch; force the roster only if no case occurs |
+| 32 | A1-V1 refused kept regen | probe 113 (forced) | yes | A1-2 corroborated | M | group B run B2: dumps before / after the 1 July 2022 switch; force the roster only if no case occurs |
 
 ## New runtime obligations since 17 December
 
@@ -93,6 +93,7 @@ guarded dumps, simulation closed before the probe stops, saves backed up and res
 
 ## Tasks
 
-- R1: check rows 1 and 6 criterion by criterion against the captured outputs; correct the register.
-- R2: correct the register rows 19 and 13 now (this document is the record).
+- R1: done in session 145. Row 1 closed (probe 66f and probe 81 leg A); row 6 closed (probe 77: reg 155 and C28; C29 except reg 131's
+  refill; C2 is row 15).
+- R2: done in session 145 (register rows 1, 6, 13, 19 and 32 corrected).
 - After probe 104: analyse, then stage A2; prepare B2 and C in parallel offline.

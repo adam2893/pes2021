@@ -1,0 +1,4 @@
+# addr	kind	name	confidence	reviewed	evidence   (probe 113, 2026-12-22)
+0x140f2cff2	site	ComAgent_Offer_SquadBlocked@after_gain_test	confirmed	no	return site of Team_SquadChangeAllowed(buyer, +1), al the result; probe 113: 1043 hits in Retirement_SignKeptRegens, 5 forced to 0
+0x140fd2238	site	Retirement_YouthPath@append_refused	confirmed	no	appends a kept regen whose slot-0 team is not its keeping club to the freed vector (rdx = ref); probe 113: exactly the 5 forced refs
+0x140fd22fb	site	Retirement_YouthPath@after_Below2	confirmed	no	eax the draw, rdi the record: 0 -> state 2, else state 1; probe 113: 277 draws, the refused regens last

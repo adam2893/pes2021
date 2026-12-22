@@ -36,7 +36,7 @@ comparison, I integrated multi-season audits. Blocker: **local** (offline work),
 
 | Criterion | Status | Change this session |
 |---|---|---|
-| A1 mechanism | partial | A1 fee fix and A1-1 merged (e161f88); A1-2 merged and promoted C27h (1d05836). Open: A1-V1 runtime capture of a refused regen, A1-V2 PS4 cross-check, A1-V3 overage youth with an ICC-ineligible manager club, A1-V4 agents-off winter state 0; process 23 partial |
+| A1 mechanism | partial | A1 fee fix and A1-1 merged (e161f88); A1-2 merged and promoted C27h (1d05836). Open: A1-V1 done (probe 113, forced), A1-V2 PS4 cross-check, A1-V3 overage youth with an ICC-ineligible manager club, A1-V4 agents-off winter state 0; process 23 partial |
 | A2 per-pass | probe 69 exact; probe 73 behavioural | none (capture dependency) |
 | A3 volumes | provisional | none (independent game runs needed) |
 | A4 invariants | passing (session 133 run) | not rerun after A1-2 / T7-A8-1 / V5-1 (rerun before the promotion recommendation) |
@@ -58,7 +58,7 @@ Mandatory rows by group (the register's grouped plan, order A -> C -> B -> D). S
 | C | 23 | club-less under-21 stock, season 3+ | offline | unchanged |
 | B | 19 | B10b training growth | ready (probe 81 leg B staged) | unchanged |
 | B | 13 | T7 January passes | offline | unchanged |
-| B | 32 | A1-V1: a refused kept regen (1 July 2022 switch from the 26 June 2022 save) | not staged (new) | needs a CPU club at 40 after the departures when a retiree is kept; force the roster if none occurs |
+| B | 32 | A1-V1: a refused kept regen (1 July 2022 switch from the 26 June 2022 save) | done (probe 113, forced; session 145) | needs a CPU club at 40 after the departures when a retiree is kept; force the roster if none occurs |
 | D | 28, 29, 30 | calendar stops, settings values, August-start July | offline | unchanged |
 | - | V5-1-V1 (O) | who clears the day-advance bytes +0x201BC / +0x201BD | static first | a capture would confirm the stop / passed-day split directly — answered by probe 112 (session 144): set once per stop by BeginScene_Update / RefreshTodayEvents, cleared by protected .impdata code; no writes on passed days |
 

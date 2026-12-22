@@ -8702,17 +8702,61 @@ only on the days the game stops on.
 - **Run.** Liverpool 26/6/2022 save to 7/7/2022, one cdb process (notes `private-reference/probe112/notes.md`). The run froze at load
   (an unguarded EditData read before the day hook) and was resumed with guarded handlers typed into the cdb console. Saves restored.
 - **Row 31 (runtime corroboration of the static rule).** The MarkUsed call in PlayerSearch_Index_MarkOfferTablePlayers
-  (0x140F99478) marked the user's offered players at every index refresh, 1 to 4 times a day, 1-7/7/2022: two refused offers on
-  1-4/7 (still in the offer table days after the refusal) and Phillips (agreed, accepted) and Wollacott (agreed, unanswered) on 4-7/7.
+  (0x140F99478) marked the user's offered players at every index refresh, 1 to 4 times a day, 1-7/7/2022: two offers on
+  1-4/7 (corrected in session 145: they were pending until their refusal on 4/7, not refused earlier) and Phillips (agreed, accepted) and Wollacott (agreed, unanswered) on 4-7/7.
   None of the four changed club in the dumps of 27/6, 1/7, 3/7 and 7/7. The 1 July rebuild's PlayerSearch_Index_BuildExclusions
   (return site 0x140F99038) held 7 players, all at the user club on 1/7 and at other clubs on 3/7: the queued moves executed after the
-  rebuild. Not shown: a CPU club attempting to buy a marked player (the search loop was not instrumented). Open: how long a refused
-  offer stays in the offer table (compare the port).
+  rebuild. Not shown: a CPU club attempting to buy a marked player (the search loop was not instrumented). The offer-table
+  lifetime question is answered in session 145 (the port's rule fits).
 - **V5-1-V1 (answered).** Day-advance object = poi(g_MLDayAdvanceObject 0x1436F9DC0), from MLDay_AdvanceObject_Get 0x140E98C40.
   Per stop: +0x201BD cleared, MLDay_BeginScene_Update sets +0x201BC (0x1413019DE), +0x201BC cleared, ML_DayStep_RefreshTodayEvents sets
   +0x201BD (0x141306D9C), which stays set to the next stop. Both clears run in .impdata bodies that are not listed relocated-ordinary
   (0x14478C53F, 0x14478F7C6; not analysed) under one ordinary caller chain (return 0x1414A0389). On the passed days 2/7, 5/7 and 6/7
   neither byte was written, as the session 136 V5-1 reading and port require (station block once per stop).
-- **Row 32.** Dumps before (27/6) and after (3/7, 7/7) the 1 July switch are held; the refused-kept-regen check is offline work, not
-  done yet.
+- **Row 32.** Dumps before (27/6) and after (3/7, 7/7) the 1 July switch are held; analysed in session 145 (no refusal occurred).
 - **Cross-platform coverage.** Runtime capture on Windows; no PS4 work needed.
+
+### Session 145 (2026-12-22): row 32 captured with a forced case (probe 113), the offer-table lifetime, obligation B8 closed (Track B; no code change)
+
+Gameplay: checks three background rules of the summer and winter turnover against game data: what happens to a generated youngster
+whose club has no room, how long an answered transfer offer blocks a player, and which competitions are emptied on 1 January.
+
+- **Row 32: no refused kept regen in any held capture (confirmed for these dumps).** `private-reference/probe112/row32/` (refused.py,
+  scan_all.py, scan_loans.py). Probe 112's dump 2 (1/7/2022, inside the switch) is the youth path's input: 828 records in state 4, 799
+  with countdown 0. By 3/7, of the 638 whose keeping club is a CPU club and which left the user youth list aside, 527 are at a club and
+  111 are free in state 1 / 2 (17.4%; the Below(10) rule expects 20%); no regen is club-less in state 0. The gain test counts the roster
+  plus the loaned-out players (Team_SquadChangeAllowed 0x140EE8380): over nine captured switches (probes 42, 47, 48, 51, 69, 71, 74,
+  77, 112) no keeping club (+0x164) could stand at 40 when the offers were checked, except club 19 in probe 74 (36 to 40 over a
+  month), which signed its retiree. So none of them shows A1-2's refusal branch; probe 113 below forces it.
+- **Row 31 follow-up: the offer-table lifetime fits the port (probable).** The two first offers of probe 112 were marked on 1, 2, 3 and
+  4/7 and no longer on 5/7; the two new offers are marked from 4/7, after the old ones in the same day. The dump file times put the
+  user's report of both refusals after the 3/7 stop. The port gives an offer of 1/7 the deadline 4/7 (date + 3), dates the refusal round
+  4/7 and closes the slot, which clears the entry, on the first daily step after that date: 5/7. Session 144's statement that refused
+  offers stay marked for days is withdrawn. The offer and refusal days are inferred, not logged.
+- **Obligation B8 closed: the New Year regulation close is modelled (probable, IDA decompile; dumps).** Competition_Season_EventDriver
+  0x141314FC0 builds two key lists from Competition_SeasonEventTable 0x14298CA30: `day` keys go to Competition_Season_BuildSeason,
+  `day2` keys to Competition_TeamSlot_ClearForRegulations 0x141314350, which runs first and ends in Competition_Season_CloseRegulations
+  0x141363210 (ResetRegulation plus ClearRegulationTeams). In the table the two days are equal for every key but 5 (reg 1: build day
+  332, close day 181). On 1 January the closed and the built keys are therefore the same (1, 2 and 4). Dumps: across two New Years (probe 45
+  30/12/2021 to 1/1/2022, a mid-step snapshot; probe 51 19/12/2022 to 1/1/2023) the close leaves regs 10, 16, 160, 161 and reg 9's
+  eight groups empty with +0x304 bit 8 clear, and the rest refilled. The port does this in run_year_build (ml_year_build_test
+  checks 10, 16, 160 and 161). Across 1 July (probes 47 and 112) reg 1 goes from 4 clubs to the new Champions League holder alone.
+  Residual (optional): the port keeps the old live lists of reg 9's groups until the February draw; the only reader found is
+  association_key, and its effect was not measured.
+- **Probe 113: a refused kept regen (runtime, forced; confirmed for the path after the refusal).** `private-reference/probe113/`
+  (gen113.py holds the criteria written before the run; analyse.py, passes.py; dumps MD5-checked). Liverpool 26/6/2022 save. In
+  Retirement_SignKeptRegens 0x140F302D0, the result of Team_SquadChangeAllowed(+1) inside ComAgent_Offer_SquadBlocked (read at
+  0x140F2CFF2) was set to "no room" for 5 of 524 kept regens: the refusal is manipulated, everything after it is the game's.
+  Exactly those 5 were appended to the freed vector (call 0x140FD2238), in record order. They took the last 5 of the 277 Below(2) draws
+  (0x140FD22FB), one each, after the 272 freed retirees. On 2/7 all 277 are free in state 2 on draw 0 and state 1 otherwise, none in
+  state 0; the 5 are at no club without a contract, unchanged on 3/7. This is the order, the draw count and the states of the port's
+  A1-2 (C27h). Not shown: a natural refusal, and the tracker-holds refusal.
+- **Every offer is checked twice (runtime; corrects a port comment).** The 524 offers are first all checked in record order, before any
+  signing (roster count constant per club, 142 of 142 clubs with two or more). Then the 519 accepted ones are posted one by one by
+  ComAgent_PostDealMessages 0x140F94260 and checked again, in the same order, against the squad as the earlier signings left it (the count
+  rises by one per check, 142 of 142). So for a club of 39 with two kept regens the second fails its second check, as in the port's
+  sign_kept_regen. The "shortcut" note there (squad.h: both pass, slot 0 written) is wrong: the port's rule is the game's. That the second
+  refusal leaves slot 0 clear, so that the record is freed like the forced ones, is probable (read, not captured). The comment is to be
+  corrected with the next code batch.
+- **Cross-platform coverage.** PS4 not queried: the event-driver question was unambiguous in one Windows decompile plus dumps, and rows
+  31 and 32 are Windows captures.

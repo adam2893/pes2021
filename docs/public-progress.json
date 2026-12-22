@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-21",
+  "reviewed_at": "2026-12-22",
   "focus": "Renewal negotiations completed (re-offers after a counter); next, the remaining runtime checks on the test machine (S1b acceptance paused until the runtime review)",
   "areas": [
     {
@@ -751,6 +751,11 @@
       "date": "2026-12-21",
       "title": "Manager contract renewals",
       "text": "The manager can now offer a player a new contract as in the game's renewal screen. Three days later the player agrees, refuses or asks for more (a higher wage and a bonus), and an accepted renewal changes the contract the same day. Five debugger runs on the test machine recorded these answers; the reconstruction reproduces the game's internal scores for all three players checked and the exact acceptance chance for two of them, with one small difference still open. All regression checks are unchanged."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Season turnover of young players checked in the game",
+      "text": "When a club has no room for a newly generated young player, the game releases him as a free player. A debugger run on the test machine forced five such cases; the order, the random draws and the resulting player states are the ones the reconstruction already uses. No simulation code changed."
     }
   ],
   "roadmap": [

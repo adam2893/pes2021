@@ -605,6 +605,7 @@ function	ComAgentComponentBase_HandleMessage	0x140f930c0	0x140f930c0	40 53 48 83
 function	ComAgent_OnContractUnregistered	0x140f93210	0x140f93210	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 28 FF FF FF 48 81 EC D8 01 00 00 48 C7 85 C0 00 00 00 FE FF FF FF
 function	ComAgent_RoundDeadline	0x140f93b00	0x140f93b00	4C 89 4C 24 20 57 48 83 EC 40 48 C7 44 24 30 FE FF FF FF
 function	ComAgent_RoundUsesWindowEnd	0x140f93da0	0x140f93da0	4C 89 44 24 18 55 56 57 48 8D 6C 24 B9 48 81 EC A0 00 00 00
+function	ComAgent_PostDealMessages	0x140f94260	0x140f94260	40 57 48 83 EC 40 48 C7 44 24 28 FE FF FF FF 48 89 5C 24 50 48 89 74 24 58 48 8B DA 48 8B F1
 function	ComAgent_PostDealMessage	0x140f94340	0x140f94340	48 85 D2 0F 84 ?? ?? ?? ?? 57 48 83 EC 50 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 8B DA 48 8B F9
 function	ComAgent_SendDueNegotiations	0x140f94460	0x140f94460	48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 40 48 C7 40 B8 FE FF FF FF 48 89 58 08 48 89 68 18 48 89 70 20 48 8B E9
 function	ComAgent_SendNegotiation	0x140f94600	0x140f94600	48 8B C4 4C 89 40 18 89 50 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 B8 FD FF FF
@@ -976,6 +977,7 @@ function	Competition_Season_FillShortList	0x1413624c0	0x1413624c0	48 8B C4 55 41
 function	Competition_Season_LeagueCupPairs	0x141362980	0x141362980	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 90 00 00 00 48 C7 45 27 FE FF FF FF
 function	Competition_Season_ResetRegulation	0x141363040	0x141363040	48 89 5C 24 10 56 48 83 EC 20 0F B7 DA E8 ?? ?? ?? ?? 0F B7 CB
 function	Competition_Season_ClearRegulationTeams	0x141363170	0x141363170	48 89 5C 24 08 57 48 83 EC 20 0F B7 DA E8 ?? ?? ?? ??
+function	Competition_Season_CloseRegulations	0x141363210	0x141363210	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F2 48 8B F9 E8 ?? ?? ?? ?? 48 8B 1E 48 3B 5E 08 74 ?? 80 7F 32 00 75 ?? 0F B7 0B E8 ?? ?? ?? ?? 84 C0 74 ?? 0F B7 13 48 8B CF E8 ?? ?? ?? ?? 0F B7 13
 function	Competition_Season_StoreCopaArgentina	0x141363b00	0x141363b00	48 8B C4 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 58 10 48 89 70 18 4C 8B E1 0F 57 C0
 function	Competition_Season_StoreNationalCups	0x141364370	0x141364370	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 58 48 C7 45 D8 FE FF FF FF
 function	Competition_Season_BuildNationalCups	0x141364ab0	0x141364ab0	44 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF
@@ -1563,6 +1565,7 @@ site	ComAgent_PlanTransfer@AfterOfferCheck	0x140f29c87	0x140f29c87	0F B6 D8 48 8
 site	ComAgent_BuildContractOffer@OfferValue_1	0x140f2a215	0x140f2a215	E8 ?? ?? ?? ?? 48 8B 8F E0 00 00 00 89 41 10 C7 45 C8 00 00 00 00
 site	ComAgent_BuildContractOffer@OfferValue_2	0x140f2a24c	0x140f2a24c	E8 ?? ?? ?? ?? 48 8B 8F E0 00 00 00 89 41 10 48 8D 4D D0
 site	ComAgent_AnswerFromChance@kind2_thr80	0x140f2c2e0	0x140f2c2e0	41 83 F9 50 7C ?? 33 C0 84 D2 0F 94 C0
+site	ComAgent_Offer_SquadBlocked@after_gain_test	0x140f2cff2	0x140f2cff2	84 C0 0F 84 ?? ?? ?? ?? 48 8B 94 24 E0 01 00 00
 site	ComAgent_AnswerOffer@AfterDraw	0x140f2e957	0x140f2e957	41 3B C4 41 0F 9C C4 0F B6 45 97 88 44 24 28
 site	ComAgent_AnswerOffer@R2Return2	0x140f2e9b7	0x140f2e9b7	83 F8 02 0F 84 ?? ?? ?? ?? 48 8D 45 A7
 site	ComAgent_AnswerOffer@Return3	0x140f2eaad	0x140f2eaad	BB 03 00 00 00 48 8D 4D D7 E8 ?? ?? ?? ??
@@ -1583,12 +1586,16 @@ site	PlayerSearch_SampleCandidates@AfterBuildPool	0x140f9866f	0x140f9866f	4C 8B 
 site	PlayerSearch_SampleCandidates@BelowPoolSize	0x140f9877a	0x140f9877a	89 03 48 8D 5B 04 49 FF C7 4D 3B FC
 site	PlayerSearch_CoinFlipFilter@Below100_0x3800	0x140f9893b	0x140f9893b	83 F8 32 7D ?? 8B 43 0C 39 87 98 06 00 00
 site	PlayerSearch_CoinFlipFilter@Below100_0x700	0x140f98970	0x140f98970	83 F8 32 7D ?? 8B 87 94 06 00 00 33 43 08
+site	PlayerSearch_Index_Rebuild@after_BuildExclusions	0x140f99038	0x140f99038	E8 ?? ?? ?? ?? 48 8B 48 48 48 89 4D D0
 site	PlayerSearch_Index_Rebuild@ContractWordRead	0x140f991c6	0x140f991c6	41 8B 86 38 01 00 00 89 45 58 48 8D 55 C0
+site	PlayerSearch_Index_MarkOfferTablePlayers@call_MarkUsed	0x140f99478	0x140f99478	E8 ?? ?? ?? ?? FF C3 83 FB 05 72 ?? 48 8D 4C 24 50
 site	ComAgent_TopUpPositions@Below3	0x140fb29a0	0x140fb29a0	FF C0 83 F8 0E 73 ?? FF 44 83 1C 48 83 EF 01
 site	ComAgent_TopUpPositions@Below5	0x140fb29e2	0x140fb29e2	83 C0 04 83 F8 0E 73 ?? FF 44 83 1C
 site	ComAgent_TopUpPositions@Below4	0x140fb2a22	0x140fb2a22	83 C0 09 83 F8 0E 73 ?? FF 44 83 1C
 site	Retirement_RollFlags@Below101	0x140fd0d4f	0x140fd0d4f	45 33 E4 3B F8 0F 8E ?? ?? ?? ?? 81 8E 3C 01 00 00 00 00 00 04
 site	Retirement_PostPlayerLeaves@IccEligibleGate	0x140fd10d0	0x140fd10d0	E8 ?? ?? ?? ?? 84 C0 74 ?? 45 84 F6 0F 84 ?? ?? ?? ?? EB ??
+site	Retirement_YouthPath@append_refused	0x140fd2238	0x140fd2238	E8 ?? ?? ?? ?? EB ?? 48 8D 55 FF 48 8B CE
+site	Retirement_YouthPath@after_Below2	0x140fd22fb	0x140fd22fb	48 8B D7 49 8B CF 85 C0 75 ?? E8 ?? ?? ?? ??
 site	sub_141264601@fl26reg64_region_cmp	0x141264659	0x141264659	3D 80 0E 00 00 74 ?? 8B 8F 08 03 00 00
 site	sub_141264880@fl26reg64_region_mov	0x141264b51	0x141264b51	41 BC 01 00 00 26 41 81 FF 2C 01 00 00
 site	Competition_MLSetup_Run@CallCollectKind8	0x1412671a5	0x1412671a5	E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? EB ??
@@ -1619,6 +1626,7 @@ site	Competition_Season_EventDriver@caller_ret	0x141300b47	0x141300b47	84 C0 74 
 site	ML_DayStep_Outer@FanCounter	0x141300d72	0x141300d72	41 89 87 80 8B 79 01 0F B7 05 ?? ?? ?? ??
 site	ML_DayStep_Outer@ObjectivesTierSet_New	0x141300f5f	0x141300f5f	E8 ?? ?? ?? ?? 48 8B D8 48 8B C8 E8 ?? ?? ?? ?? 48 85 DB 0F 84 ?? ?? ?? ??
 site	ML_DayStep_Outer@MonthMask0xA50_b	0x1413012af	0x1413012af	50 0A 00 00 41 BA FF 00 00 00 0F 1F 80 00 00 00 00
+site	MLDay_BeginScene_Update@set_201BC	0x1413019de	0x1413019de	48 83 BB 88 00 00 00 00 0F 85 ?? ?? ?? ?? 89 75 8B
 site	ML_DayDriver@SaveAugustStartFlag	0x1413048cc	0x1413048cc	41 0F B6 87 25 5D 79 01 88 44 24 61
 site	ML_DayDriver@AugustStartSkipTest	0x141304bb6	0x141304bb6	80 7C 24 61 00 0F 85 ?? ?? ?? ?? 8D 47 F7
 site	ML_DayDriver@AugustSkippedRegionStart	0x141304bc1	0x141304bc1	8D 47 F7 83 F8 01 0F 87 ?? ?? ?? ?? 49 8B CC
@@ -1636,6 +1644,7 @@ site	ML_DayDriver@AugustStartClear	0x1413067e6	0x1413067e6	41 C6 87 25 5D 79 01 
 site	ML_DayDriver@AugustSkipDailyUpdate	0x14130681c	0x14130681c	80 7C 24 61 00 75 ?? 41 83 BF BC 5D 79 01 00
 site	ML_DayDriver@UserMatchPrepareCall	0x141306887	0x141306887	E8 ?? ?? ?? ?? 41 C6 87 0D 95 78 01 00
 site	ML_DayDriver_ClearStatusFlag	0x14130688c	0x14130688c	41 C6 87 0D 95 78 01 00 49 8B CC E8 ?? ?? ?? ??
+site	ML_DayStep_RefreshTodayEvents@set_201BD	0x141306d9c	0x141306d9c	48 83 BF 88 00 00 00 00 0F 85 ?? ?? ?? ?? 33 DB
 site	Competition_Season_EventDriver@ret_from_BuildSeason	0x1413155df	0x1413155df	84 DB 75 ?? 84 C0 75 ?? 40 32 FF EB ??
 site	Team_AutoSelectLineup_Caller@SetupReturnC	0x141316fe7	0x141316fe7	48 8B 45 A8 80 38 00 0F 84 ?? ?? ?? ??
 site	ML_PostMatch_MoralePass@Draw	0x141321a65	0x141321a65	83 F8 14 0F 8D ?? ?? ?? ?? 8B 8F 3C 01 00 00
@@ -1689,6 +1698,7 @@ site	Competition_Season_OrderUserLeague@Below5	0x141366b47	0x141366b47	48 8B CB 
 site	Competition_Season_BuildFixturesAndEnter@EntrantsModeGate	0x1413ac1b7	0x1413ac1b7	8B 80 04 03 00 00 C1 E8 08 A8 01 74 ?? 8B 87 84 00 00 00
 site	Competition_SlotPick_FillCountry@loop_start	0x1413b80df	0x1413b80df	4C 8B 64 24 38 49 8B DC 48 8B BC 24 A0 00 00 00
 site	Competition_SlotPick_FillCountry@loop_next	0x1413b8208	0x1413b8208	48 83 C3 04 48 3B DD 0F 85 ?? ?? ?? ??
+site	DayAdvance_ClearCaller@ret	0x1414a0389	0x1414a0389	3C 01 75 ?? C7 43 2C 02 00 00 00 48 8B 03
 site	EditDataOwner_Create@AllocSize	0x1414b60b8	0x1414b60b8	BA E0 00 00 00 48 8D 4C 24 40 E8 ?? ?? ?? ?? 48 89 44 24 48 48 85 C0 74 ?? 48 8B C8 E8 ?? ?? ?? ?? 90 48 89 05 ?? ?? ?? ?? EB ??
 site	sub_1414B6F50@edit_block_alloc	0x1414b6f72	0x1414b6f72	BA 68 70 87 01 48 8D 4C 24 40 E8 ?? ?? ?? ??
 site	Derby_Array@ReadA	0x1414b8c26	0x1414b8c26	E4 B5 84 01 66 0F 1F 44 00 00 33 C9

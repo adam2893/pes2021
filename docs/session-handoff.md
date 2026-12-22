@@ -44,7 +44,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   the reference wage omits Finance_Player_StarTerms (+0.10 gives exactly 80); a second gap, stored-wage scaling, in the same function.
   Neither ported (pending decision). Miss at chance >= 80 settled by the assembly. FINDINGS "Session 144". Branch gates s144g / s144goff
   / s144fc / IA2 SAME (pesemu_relocated skipped in the new worktree for want of the game-dir link; rerun with the link passed).
-  Post-merge gates SAME (section 8).
+  Post-merge gates SAME (section 8). Probe 112 (VM, 26/6 -> 7/7/2022): row 31 corroborated, V5-1-V1 answered, row 32 dumps held.
 - Session 143: menu renewal ported, `renewal` merged (07b881c). Session 142: probes 108-111 analysed. Earlier: FINDINGS and `git log`.
 
 ## 2. Work queue (the only authoritative queue; in order)
@@ -69,15 +69,18 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   (MD5-checked). Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp to the VM fails since session 142). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
-- **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2 (the user renewal
-  is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.
+- **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2
+  (the user's renewal) is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **T7 agents** off by default and unpromoted. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
-- Hindsight: refreshed 2026-12-21 (session 142).
+- Hindsight: refreshed 2026-12-22 (session 144, 24 accepted).
 
 ## 4. Outstanding user decisions
 
+- Wage-value gaps (session 144, `docs/s1b-obligations.md` "Wage value: star term and stored-wage scaling"): stored-wage scaling within
+  S1b (small; changes the multi-season baselines, needs approval) and the star term deferred (needs season-awards data, a new
+  subsystem) was proposed; classification and timing await the user.
 - Pending approval ahead: formal S1b acceptance after the consolidated report.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
@@ -123,8 +126,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 144: `reoffer` merged into master (3436bb9, sigs bb4cc1d); worktree `.claude/worktrees/reoffer` merged and removable
-  (the `renewal` worktree was removed). gate125 detached at bb4cc1d for the post-merge gates.
+- Session 144: `reoffer` merged into master (3436bb9, sigs bb4cc1d), then records-only commits (post-merge gates, probe 112 analysis);
+  master d02b95c pushed (ls-remote checked). private-reference 75767268 (probe 112 out, notes, rescue scripts; Gitea by the daily job).
+  Worktree `.claude/worktrees/reoffer` merged and removable (the `renewal` worktree was removed). gate125 detached at bb4cc1d.
 - Session 142: records-only commit on master (FINDINGS, obligations, capture queue, struct seed, handoff); no branch, no code change.
 - Session 141: master 35f83f1 (merge of s141) plus the end-of-session records and the probe 108 handoff note; pushed, check ls-remote. Worktrees
   `.claude/worktrees/s140` and `s141` are merged and removable (their build dirs too). New worktrees need an `eFootball-PES-2021`

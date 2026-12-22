@@ -73,20 +73,22 @@ numbers and are not traced one by one. No invariant broke and no health counter 
 | Star-player term of the reference wage (decision D2): star renewals and wages stay slightly low | S1d / S1e (season awards) |
 | Default transfer model is approximate: fewer club-less youngsters than the game | T7 milestone (D3) |
 | Knockout rounds of the European, Asian and American national finals are not filled (S145-2) | S1c |
-| Management changes, jobs, owner meetings, most news messages | S1d, S1e |
+| Management changes, jobs, the calendar refill after a club change, owner meetings, awards, most news messages | S1d, S1e |
 | Development phases 1, 2, 20, 21; the match's part of player growth; match level and time | ME |
-| Save files of the original, restart rules, migration of old saves | host stage |
+| Save files of the original, restart rules, migration of old saves, saving in the middle of a day | host stage |
 | User commands that stop with a report: exchange players in counters, a second negotiation with the same seller at a buy-out, re-offer of a loan with a buy-out, a counter or refusal by a sold player | S1c |
 | About 95 owner objective classes read but never seen active | S1c, or when a capture shows one |
-| Rare competition cases without capture (rows 14, 15, 20, 21 of the capture queue) | S1c |
+| Rare competition cases without capture (rows 14 and 15 of the capture queue; leagues with an August start outside the captured region; stale group lists of regulation 9 until February; the refill of regulation 131) | S1c |
+| Rules read in the code but never seen in a capture: training style progress and user-chosen training kinds, overage youth leaving, rare scouting grades and preference refusals, days out after a return (rows 20, 21) | S1c |
 | Wake date with a scout's find: equal on 5 of 8 stops in probe 115 | S1c (accepted, D5) |
 
 | Computer clubs' offers to the user: their delivery place in the day is provisional; the event checks that need manager lists and the record map keep default answers | S1d, with the messages |
 | Payments of contract bonuses; the messages and listeners after a player joins | S1d |
 | Careers loaded from a memory capture of the original (a research path) miss the user's tracker entries | none: not a player feature |
 
-The milestones in this table are proposals except where a decision is named. The full register is `docs/s1b-obligations.md` section C. PENDING: check that
-register line by line against this table before the request.
+The milestones in this table are proposals except where a decision is named. The full register is `docs/s1b-obligations.md`. Its section C and
+the open lines of section B were compared with this table on 2026-12-23. Not repeated here: missing cross-checks against the PS4 version (they limit the confidence, not the
+behaviour) and points where the port follows the original on purpose. All of this describes version 1.01.00 of the game.
 
 ## 5. Decision D3, the numbers
 

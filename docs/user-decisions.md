@@ -2,6 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145 (2026-12-22, user; GPT's text endorsed with Claude's corrections): promote the `winter-order` results as c27j / c27joff, fc1i and ia2s145 (previous
+  references kept), merge `winter-order` into master, push, and rerun all post-merge gates.
+  - Record the expected first divergence (5 August 2023) and the evidence. Keep these apart in FINDINGS and on the dashboard: the 5 August 2023 filing is
+    runtime-confirmed; 2027 is static only; the knockout rounds after the groups are outstanding; the T7 order is corrected except the development / builds
+    order (S145-1); the January transfer shortfall is unresolved; later downstream differences are not individually traced.
+  - No scope expansion of the branch before the merge. After the gates: the mandatory S1b runtime captures, and an S1b closure checklist (captures
+    with VM time, outstanding code, the wage-value decision, deferrable items, acceptance and reporting requirements). The aim is a finite path to closure.
+  - Still open for the user: the wage-value gaps, and whether T7 stays in S1b or becomes its own milestone.
 - Session 144 (2026-12-22, user): session 143 closure approved. Investigate the Van Dijk reference wage from the executable's
   calculation, with no fitted constants or player-specific adjustments; clarify the refusal lockout against the unsupported re-offer
   paths and complete re-offer after a counter if small (manual renewals are M); no probe solely for the failed high-chance roll if the

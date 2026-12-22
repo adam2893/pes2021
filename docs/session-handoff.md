@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27i; preserve c27i / c27ioff, c27h / c27hoff and c27g / c27goff; fresh-career references fc1h; IA2 ia2s141). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27j; preserve c27j / c27joff, c27i / c27ioff and c27h / c27hoff; fresh-career references fc1i; IA2 ia2s145). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,9 +32,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** branch `winter-order` is gated and awaits the user's approval of new references (section 4). On approval: record them as
-  c27j / c27joff, fc1i and ia2s145 (from s145g / s145goff / s145fc / s145g_mixed*, checksums, provenance, gates.sh default), merge, push by hand,
-  `rebuild_names.sh` on master, post-merge gates against the new references, progress event, Hindsight refresh.
+- **NEXT (session 146):** the post-merge gates of `winter-order` (tags s145pm*, `private-reference/remediation/run_s145pm.sh`; read the *.chain.log files if this
+  still says so), then the S1b closure checklist for the user (user decision, session 145).
   Then the remaining VM groups (section 2 item 2); the game is closed and the saves are restored. S1b acceptance stays PAUSED until the
   consolidated report and the user's approval. The VM input replayer is ON HOLD (rows 13 / 28 stay manual). The external reference
   workstream is CLOSED.
@@ -84,8 +83,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **New references for f96c5dd and the merge of `winter-order`** (default simulation changes from 5 August 2023 on; evidence FINDINGS "Session 145,
-  continued", gates in section 8).
+- **T7 in S1b or its own milestone:** the January shortfall (T7 A3) has no known cause. Proposed: one time-boxed attempt, then close S1b with T7 off.
 - Wage-value gaps (session 144, `docs/s1b-obligations.md` "Wage value: star term and stored-wage scaling"): stored-wage scaling within
   S1b (small; changes the multi-season baselines, needs approval) and the star term deferred (needs season-awards data, a new
   subsystem) was proposed; classification and timing await the user.
@@ -95,15 +93,17 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 5. Baseline and save format
 
 - Save v31 on master (`kWorldSaveVersion` 31, RegWords::next; v30 and older refused). Version history: FINDINGS and `world_save.h`.
-- Baselines: gates.sh default c27i; scouting-off c27ioff (read-only, `c27i_refs.sha256`; 2026-12-20 from s136k2 / s136k2off, hash migration); fresh-career fc1h
-  (`fresh.sh <tag> <tree> build-opt fc1h`; `fc1h_refs.sha256`, read-only); IA2 ia2s141 (`private-reference/ia2b/ia2s141_refs.sha256`; 2026-12-21; ia2s138 / ia2s136 / ia2s133 kept).
+- Baselines: gates.sh default c27j; scouting-off c27joff (read-only, `c27j_refs.sha256`; 2026-12-22 from s145g / s145goff); fresh-career fc1i
+  (`fresh.sh <tag> <tree> build-opt fc1i`; `fc1i_refs.sha256`); IA2 ia2s145 (`private-reference/ia2b/ia2s145_refs.sha256`). They differ from the previous
+  c27i / c27ioff / fc1h / ia2s141 (kept) from 5 August 2023 on.
   c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
 - Persistence rules for new World fields: `docs/s1b-obligations.md` D.
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 145 (2026-12-22): no new decisions.
+- Session 145 (2026-12-22): new references and the merge of `winter-order` approved; claims kept apart (2023 confirmed, 2027 static only, knockouts
+  outstanding, T7 order corrected except S145-1, January shortfall open); then the VM captures and a finite S1b closure checklist.
 - Session 144 (2026-12-22): session 143 closure approved; investigate Van Dijk without fitting; assembly may settle the high-chance
   miss without a probe; continue row 31, V5-1-V1 and the mandatory VM groups, row 27 deferred unless incidental; focus on closing S1b.
 - Session 143 (2026-12-21): no new decisions (the M classification of session 142 was carried out).
@@ -136,7 +136,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 7. Repository, branch, worktrees
 
 - Session 145: branch `winter-order` (worktree `.claude/worktrees/winter-order`, off master 994da36): dff43ce, f96c5dd, records, `gate_record.py` fix (a gate
-  whose files differ was not recordable). Pushed, not merged. gate125 detached at dff43ce. private-reference: probe113, probe114 and probe112/row32 are new (Gitea by the daily job).
+  whose files differ was not recordable). Merged into master on 2026-12-22 (worktree removable). private-reference: probe113, probe114 and probe112/row32 are new (Gitea by the daily job).
 - Removable merged worktrees: `.claude/worktrees/reoffer`, `s140`, `s141` (their build dirs too). New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
   -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh. Rebuild the main `build-opt` after switching branches in the main tree.

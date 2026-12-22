@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-22",
-  "focus": "Renewal negotiations completed (re-offers after a counter); next, the remaining runtime checks on the test machine (S1b acceptance paused until the runtime review)",
+  "focus": "National-team tournaments of August 2023 corrected against a recorded game run; next, the remaining runtime checks on the test machine and the S1b closure checklist (S1b acceptance paused until the runtime review)",
   "areas": [
     {
       "name": "Standard career creation",
@@ -145,12 +145,12 @@
     {
       "name": "Competition calendar",
       "status": "mixed",
-      "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model. The yearly calendar of season events is now refilled every year as the game does; a few late-May and June stop days in even-numbered years follow the game's code but have not yet been seen in a recorded game run.",
-      "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod. The yearly refill follows the game's code on both platforms; the even-year May and June stop days are not yet confirmed by a recorded run, so the subsystem is marked mixed until they are.",
+      "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. The national-team tournaments set up on 5 August 2023 (among them the European finals and a 14-team cup that was missing before) match a recorded game run. Their knockout rounds after the groups are not filled in yet. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model. The yearly calendar of season events is now refilled every year as the game does; a few late-May and June stop days in even-numbered years follow the game's code but have not yet been seen in a recorded game run.",
+      "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod. All 92 tournament matches of 5 August 2023 agree with a recorded run in place, round and date; the draw itself is random. The same tournaments returning in 2027 follows from the game's code only. The yearly refill follows the game's code on both platforms; the even-year May and June stop days are not yet confirmed by a recorded run, so the subsystem is marked mixed until they are.",
       "implemented": "Domestic and international competition formats, fixtures, draws and the yearly event calendar.",
-      "static": "Formats, fixtures, draws and the yearly event refill follow the game's code on both platforms, including the even-year late-May and June stop days.",
-      "runtime": "240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches; next-season continental draws exact.",
-      "uncertainties": "The even-year late-May and June stop days have not been seen in a recorded game run; competitions or mods outside the tested ones.",
+      "static": "Formats, fixtures, draws and the yearly event refill follow the game's code on both platforms, including the even-year late-May and June stop days. The national tournaments returning in 2027 rests on the Windows code alone.",
+      "runtime": "240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches; 92 of 92 national-tournament matches of 5 August 2023 (place, round and date); next-season continental draws exact.",
+      "uncertainties": "The knockout rounds of the national tournaments after their groups are not built; their return in 2027 has not been seen in a recorded run. The even-year late-May and June stop days have not been seen in a recorded game run; competitions or mods outside the tested ones.",
       "blocked": "Confirming those stop days needs a recorded game run on the probe virtual machine.",
       "next": "Capture an even-year season end when the virtual machine is available.",
       "verification": [
@@ -159,7 +159,7 @@
         "crossplatform",
         "regression"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-22"
     },
     {
       "name": "Contracts, development and the season switch",
@@ -185,15 +185,15 @@
       "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not necessarily select the same players or consume random numbers in the same order as the original. The replacement based on original search and negotiation rules remains disabled by default pending further work and verification.",
       "implemented": "A behavioural transfer model by default; a reconstruction of the original search and negotiation exists behind an option. The search exclusion of players in the user's open offers and agreed deals is reconstructed from the game in the original-rule search and applied the same way in the default model.",
       "static": "The original search and negotiation, including the exclusion of players in the user's open offers and agreed deals, are reconstructed from the executable behind an option.",
-      "runtime": "None for the original search yet. The default behavioural model keeps plausible squads and volumes over long runs (behavioural, not a game comparison).",
-      "uncertainties": "Verification and activation of the original search; deals agreed by computer clubs complete immediately instead of on their completion date.",
+      "runtime": "One recorded game run from March 2023 to February 2024, compared with the original search switched on: summer volumes are close to the model's range and the number of young players without a club grows as in the game, but January moves are clearly too few. The default behavioural model keeps plausible squads and volumes over long runs (behavioural, not a game comparison).",
+      "uncertainties": "Verification and activation of the original search; too few January moves, mostly loans of 17-year-olds, cause not found; the 1 January order of player development and season set-up still differs from the game; deals agreed by computer clubs complete immediately instead of on their completion date.",
       "blocked": "",
       "next": "After S1b's user negotiation paths, evaluate and promote the original search.",
       "verification": [
         "behavioural",
         "longrun"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-22"
     },
     {
       "name": "Finances",
@@ -756,6 +756,11 @@
       "date": "2026-12-22",
       "title": "Season turnover of young players checked in the game",
       "text": "When a club has no room for a newly generated young player, the game releases him as a free player. A debugger run on the test machine forced five such cases; the order, the random draws and the resulting player states are the ones the reconstruction already uses. No simulation code changed."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "National-team tournaments corrected",
+      "text": "A recorded game run to February 2024 showed that the European national-team finals are drawn again in 2023, not 2024, and that a 14-team national cup was missing. Both are fixed: all 92 matches set up on 5 August 2023 agree with the game in place, round and date. The next occurrence in 2027 follows from the game's code and has not been observed; the knockout rounds after the groups are still to be done. The project's reference results were renewed with this change: they are identical up to 5 August 2023, and later differences were not traced one by one. For the computer clubs' original transfer search (not enabled by default), the order of the 1 January steps was corrected, but January transfers are still too few."
     }
   ],
   "roadmap": [

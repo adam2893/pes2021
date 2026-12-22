@@ -8813,6 +8813,13 @@ dumps, MD5-checked, with the generator words. One game run; day-to-day values ar
   players: 30 September has the same 67 matches in another record order, because the new tournament records occupy other slots.
   From step 530 (3 October) the generator differs as well. So the rest of the world changes through two channels only, the August draws and the record order,
   up to the step where the runs part for good; later steps were not attributed one by one.
+- **What is and is not established (2026-12-22).** Confirmed by the capture: the 5 August 2023 filing (which tournaments, their entrants, record slots, rounds and
+  dates; the sides given the game's lists, since the port's own draw is random and pairs other teams). Probable, static only: the
+  2027 recurrence of keys 12 and 13; no capture spans it. Outstanding: the knockout rounds after the groups (S145-2). T7: the order of returns, leavers, ageing,
+  agents and youth path is corrected; the port still develops before the season builds, the reverse of the game (S145-1), and the January
+  transfer shortfall is unresolved. The later downstream differences of the new baselines were not individually traced.
+- **Baselines (user approval 2026-12-22):** c27j / c27joff, fc1i and ia2s145 replace c27i / c27ioff, fc1h and ia2s141, which are kept. Expected and observed first
+  difference: 5 August 2023 (STEP 491, fresh STEP 635).
 - **Not ported, optional (S145-2):** filling regs 42, 43 and 45 after their groups (date functions 0x1415824B0 and 0x1415822B0, tables 0x14298E3A0 and
   0x14298E420). No capture spans July 2024.
 - **Cross-platform coverage.** Windows chosen: dumps and short, unambiguous decompiles. The PS4 reference was queried for 0x14157E850,

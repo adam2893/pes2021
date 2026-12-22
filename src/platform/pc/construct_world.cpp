@@ -6,6 +6,7 @@
 
 #include "formats/pesdb/pesdb.h"
 #include "scout/club_plan.h"
+#include "scout/scout_day.h"
 #include "scout/squad_mix.h"
 #include "ml/calendar_fill.h"
 #include "ml/user_entries.h"
@@ -306,6 +307,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // wage and value, which Finance_Player_OfferValue reads and the game holds from the load); the formation replay before them does not
   // touch the station. Probe 98's station (ids 0..4, 8, 9) holds exactly the offer values this placement gives.
   pes::ml::create_setup_entries(w, tables, record_168, &c.issues);
+  w.scout = pes::scout::scout_creation_block(cs.season_start);  // its third pass, 0x140F1DEB0
   // MLSetup_TransferSteps_Run's last pass, FUN_140F31E50 (its first three passes draw nothing): the club plans' listing bits
   // (FUN_140F32470), the squad mixes (FUN_140F31EF0), then the player search's layer lists, each shuffled (FUN_140F31E80); its four
   // batches draw nothing and write no EditData.

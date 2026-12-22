@@ -48,6 +48,7 @@
 #include "ml/season_run.h"
 #include "ml/rating_metrics.h"
 #include "ml/transfer_metrics.h"
+#include "pc/career_files.h"
 #include "pc/construct_world.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -951,6 +952,7 @@ int audit_main() {
     AuditRun run{label, seasons, true, true};
     run.rng_state = c.rng.s;
     run.script = script_name;
+    pes::platform::read_scout_countries(v, tab.scout);
     run.resume = std::getenv("PES_AUDIT_RESUME") != nullptr;
     run.resume_every = run.resume && std::string(std::getenv("PES_AUDIT_RESUME")) == "all";
     return run_audit(c.world, tab, run);
@@ -1020,10 +1022,6 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
   opt.scout_day = w.scout.has_value();  // PES_AUDIT_SCOUT
-  // IA2 purchases: a user offer needs the scout records (UserOffer_IsScoutedPlayer); a constructed career holds none. The scripted run gives
-  // it the empty block (nobody scouted, ratings zero) after scout_day was decided, so scouting itself stays off as in the fresh run. An audit
-  // fixture, not a claim about the game's career creation.
-  if ((run.script == "purchases" || run.script == "loans" || run.script == "mixed") && !world.scout) { world.scout.emplace(); mput("run.script_scout_block", "empty"); }
   // A7 stage 2b (proposed baseline, approval pending): the user club's renewal requests and their automatic acceptance are on in the
   // audits; PES_AUDIT_NO_RENEWALS=1 runs C26b behaviour (research and attribution). MlOptions' library default flips at promotion.
   opt.user_renewals = std::getenv("PES_AUDIT_NO_RENEWALS") == nullptr;

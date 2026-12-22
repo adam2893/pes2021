@@ -899,6 +899,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the
   // block draws nothing (the pending-event list and manager lists it needs are not in EditData).
   if (present(Block::Transfer, true))
+  // MLMode_DailyComponentsStep's scouting block (ScoutComponent_CallerA), before its agent block below: the finds are posted, the list emptied.
+  if (opt.scout_day) pes::scout::scout_post_day(w, found ? next_date : date_from_day_number_impl(today + 1), R.unsupported);
+
     block(Block::Transfer, 0, [&] {
       const Team* ut = w.user_team();
       if ((!opt.player_events && !opt.player_event_step) || !ut) return;

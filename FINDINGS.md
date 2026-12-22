@@ -8871,3 +8871,28 @@ offer, as in the game. Before, renewals and transfers ignored the hand-set wage 
 - **Difference trace of the order change, against the commit before it:** identical up to the step into 2 January 2022 (step 159), the first new
   year. There the development and the builds swap their places in the draw sequence, so everything later is a different random course. Checks that
   do not depend on the course: no new failure or invariant line in either five-season audit. 24 of 24 focused tests pass (none skipped).
+
+### Session 145, closure package B (2026-12-22): scouting at career start and after a find (Track C, branch `s1b-close`)
+
+Gameplay: a new career now starts with the user's scouts in the state the game gives them, so scouting runs from the first day of a career built
+from the installed files. When scouts find a player, the find is reported once and the list is emptied. Before, the port kept the list and
+set a new wake-up date for the user on every following day.
+
+- **I2, posting the finds (S131-2r; static, probable).** ScoutComponent_CallerA 0x140F1DB90 runs inside MLMode_DailyComponentsStep 0x140F67630 on the arrival day, after
+  ML_DayDriver. ScoutComponent_PostFound 0x140F1B5C0 sends message 0x24 for each found entry of category 6, 7 or 8, otherwise 0x2F with the count, and
+  empties the found list (+0xA68). It draws nothing. Runtime side: in probe 114's dumps the user's wake date stays in the past between finds, which a list
+  that is never emptied would not allow. The message texts and the screen they open are not ported (reported).
+- **The search for event 0x31 (stops set to "Never") cannot run.** The type is not in the static table 0x14298A9E0 (200 rows) and in none of 172
+  dumps over 26 months, so nothing was ported for it.
+- **I3, the block at career creation (probable; equals one capture).** ScoutComponent_InitBlock 0x140F1C8F0, then the third setup pass ScoutComponent_SetupRecords 0x140F1DEB0:
+  three records with the career's first day, record 0 active, records 1 and 2 inactive, 32 empty entries. The result equals the block captured by probe 92
+  field by field (`scout_day_test`). The scouts' country list comes from the user's own Country.bin; it equals the table in the dump.
+- The career's first day (+0x178946C) is 2020-08-01 in every dump up to February 2024: it is never rewritten, so there is no season-start writer to port.
+  The gate's first-window branch was already ported in session 131.
+- **Difference trace against the commit before it.** Idle-user audit, five seasons: all 946 steps have the same generator state; only the `scout` component of the saved
+  state differs (19 checkpoints). Fresh career: first difference at step 32, 2 August 2020, where the user's scouts now draw (scout steps 0 -> 134);
+  everything later is a different random course. Failure and invariant lines 23 before and 23 after. 29 of 29 scouting, creation, save and career
+  tests pass, none skipped.
+- The audit's scripted scenarios no longer need their empty scout block (a fixture); they use the constructed one.
+- Cross-platform coverage: ps4ref has no confirmed pair for these functions (0x140F1B5C0 has one candidate, eboot RVA 0x126B330, score 0.76, not checked).
+  Windows only; probe 92 decides the start state.

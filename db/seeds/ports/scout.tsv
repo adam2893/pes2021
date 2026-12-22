@@ -17,3 +17,7 @@
 0x140f19e60	reimplemented	exact	src/game/scout/scout_step.cpp scout_step (shuffle_msvc over R)	static read: same loop as Std_ShuffleU64; scout_step_test M1 v1 (3 results, 1 kept); draws not compared with a capture (M2 pending)
 0x140f1dc80	reimplemented	exact	src/game/scout/scout_day.cpp scout_day (MlOptions::scout_day, default off)	scout_day_test W2: probe 81 leg A three days chained, generator, records and ratings byte-exact; gate date branch and +0x17B5788 high bits not ported
 0x140f1b8a0	reimplemented	exact	src/game/scout/scout_day.cpp scout_list_next_day	static read; leg A list always empty (the write never ran in a capture)
+0x140f1db90	reimplemented	behavioural	src/game/scout/scout_day.cpp scout_post_day	gate and list emptying; its search for stops 31 cannot run (event 0x31 is not in the event table), a calendar holding the event is reported
+0x140f1b5c0	reimplemented	behavioural	src/game/scout/scout_day.cpp scout_post_day	the emptying only; the messages wait for the news stage (S1d)
+0x140f1c8f0	reimplemented	exact	src/game/scout/scout_day.cpp scout_creation_block	scout_day_test: equal to the fields probe 92's block still holds from the setup
+0x140f1deb0	reimplemented	exact	src/game/scout/scout_day.cpp scout_creation_block	same evidence

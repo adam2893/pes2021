@@ -2,6 +2,12 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145, S1b closure plan (2026-12-22, user; a pasted text without words of the user's own): it calls the S1b closure checklist approved, asks for a brief consolidation
+  of the remaining work and says to proceed without waiting for further routine approval.
+  - D1 to D5 are taken as recommended in `docs/s1b-closure-checklist.md` section 3 (Claude said so to the user before starting; no objection so far).
+  - Conditions: check real dependencies before combining; do not weaken evidence requirements, skip mandatory verification or obscure the cause of
+    baseline changes; keep separate commits and evidence records where traceability needs them.
+  - New references still go to the user for approval.
 - Session 145 (2026-12-22, user; GPT's text endorsed with Claude's corrections): promote the `winter-order` results as c27j / c27joff, fc1i and ia2s145 (previous
   references kept), merge `winter-order` into master, push, and rerun all post-merge gates.
   - Record the expected first divergence (5 August 2023) and the evidence. Keep these apart in FINDINGS and on the dashboard: the 5 August 2023 filing is

@@ -10,19 +10,29 @@ Speed measured without a debugger: just under 6 minutes per game month (probe 11
 
 | Run | Rows | What | VM time |
 |---|---|---|---|
-| V-A (probe 115, staged) | 30, 29, 5 | New career, first window enabled: from 1 July 2020 to September at the default settings; then three branches from one checkpoint (transfer frequency lowest with stops Every 5 days; highest with Every day; stops Never). No debugger | about 50 min of simulation (four times two game months), plus creating the career by hand |
-| V-B (probe 115, same sitting) | 29 | New career, first window Disabled, to September. No debugger | about 15 min plus creation |
-| V-D (probe 116, prepared) | 29 | Negotiation difficulty Easy and Hard: the two renewal offers of probe 110 repeated on the 26/6/2022 save, with the debugger | about 20 to 30 min (estimate) |
+| V-A (probe 115, staged) | 30, 29, 5 | New career at the default settings, 1 July 2020 to 8 August; then in the same career: frequency lowest, negotiation easiest, stops Every day to 16 August; frequency highest, negotiation hardest, Every 5 days to 26 August; Never to September. No debugger | about 13 min of simulation, plus creating the career by hand |
+| V-B (probe 115, same sitting) | 29 | New career, first window Disabled, to September. No debugger | about 13 min plus creation |
+| V-D (probe 116, prepared) | 29 | Negotiation difficulty Easy and Hard. **Replaced by emulation** of the game's own functions for every setting value (evidence class: oracle equivalence, stated as such). The probe stays prepared and runs only if the emulation cannot | 0, else about 20 to 30 min |
 | V-C | 13 | January passes of the CPU agents: from the 7/3/2023 save to 31 December (about 55 min), checkpoint save, January with breakpoints | about 1 h plus January under the debugger (no precedent, unknown). **Only if T7 stays in S1b (decision D3)** |
 
 No longer needed on the VM: row 28 (answered by probe 47, see FINDINGS), T7 A8 (its approved criteria run it offline on the Mac), row 27 (answered
 statically, session 140), row 26 if D5 is accepted.
 
+## 1a. Execution plan (2026-12-22, user request to consolidate)
+
+- **Packages.** A: I1 and S145-1 (separate commits and traces, one set of new references). B: I2 and I3 (one component, one set of port files). C: I4.
+  D: I5, I6, I7, each on its own (they share neither code nor evidence). E: the time-boxed T7 January attempt (D3). F: probe 115.
+- **Order.** B, C and D run while the user plays F. Then one integration of A to D and F's results: focused tests and a five-season trace per
+  commit, then one full gate chain, one name rebuild and one approval of the new references. The gates after the merge, with the agents-on audit added, are
+  the acceptance gates of section 5 if the tree does not change afterwards. E is off by default and blocks nothing.
+- **Not combined.** The traces of A's two changes: a joint trace would hide which change moved the references.
+
 ## 2. Implementation and offline work still mandatory
 
 | # | Item | Size |
 |---|---|---|
-| I1 | Wage value: scaling of the stored wage (D1) | small; new references need approval |
+| I1 | Wage value: scaling of the stored wage (D1) | **done on `s1b-close`** (6e5afe8); new references need approval |
+| S145-1 | 1 January: builds before the development | **done on `s1b-close`** (98f3336); same new references |
 | I2 | S131-2r: ScoutComponent_CallerA (scouting with stops "Never") | bounded read and port |
 | I3 | B3 scouting: season-start writer, gate date branch, scout state at career load | bounded read and port |
 | I4 | IA2 loan-then-buy scenario (approved; its new reference needs approval) | small |
@@ -31,7 +41,7 @@ statically, session 140), row 26 if D5 is accepted.
 | I7 | The `spec_transfersteps` emulation check runs again, or its dependent results are stated as static | bounded, one attempt |
 | I8 | T7, only if it stays in S1b (D3): A3 January (one time-boxed attempt), A4 rerun, A6 club lists after a load, A8 five-season FL27 run offline, IA4, agents-on gate comparison, recommendation | the only item with no known bound |
 
-## 3. Decisions for the user
+## 3. Decisions (D1 to D5 taken as recommended, 2026-12-22, `docs/user-decisions.md`)
 
 - **D1, stored-wage scaling. Recommended: port it in S1b.** The game scales the stored wage of 29 players by (rating / stored rating) to the power of the
   years since; the port pays it unscaled. In probe 114, 15 of 16 wage changes of these players equal the scaled value to the unit and none
@@ -47,9 +57,8 @@ statically, session 140), row 26 if D5 is accepted.
 
 ## 4. Deferrable without weakening S1b
 
-Rows 3, 5, 6 remainder, 7, 8, 14, 15, 20, 21, 27, 31; S145-1 (1 January development before the builds) and S145-2 (knockouts of the national tournaments); A1-V2, A1-V3, A1-V4,
+Rows 3, 5, 6 remainder, 7, 8, 14, 15, 20, 21, 27, 31; S145-2 (knockouts of the national tournaments); A1-V2, A1-V3, A1-V4,
 T7-A8-1-V1; the objective classes without capture; exchange-player terms in commands 2 / 3. Each stays listed as a limit.
-S145-1 is a known order difference in the default simulation: it is small, but it changes the references, so it is best taken together with I1 if the user wants it.
 
 ## 5. Acceptance request
 

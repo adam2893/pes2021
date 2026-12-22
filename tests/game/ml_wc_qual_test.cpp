@@ -9,6 +9,9 @@
 //  B. From the world alone (entry keys 0..4, national ranking, squads): each master's entrant set equals the game's list (5 of 5 regulations), and
 //     in each group the r-th team comes from the r-th rank block (the pot rule), as the game's lists do. The order inside a pot is random and not compared.
 //  C. The build is repeatable (a second call from its own result files the same records) and free_include_key frees every record of key 11.
+//  F. The 5 August 2023 step (probe 114, dumps of 4 and 7 August; its own skip message without them): with the game's lists for regs 44, 46, 104 and
+//     41, every record of keys 12 and 13 equals the game's in slot, round, date and sides, and regs 42, 43 and 45 are empty in both. From the
+//     world alone through the day step: the four entrant sets equal the game's, reg 46's pots are in rating order as the game's, and the records fill the same slots.
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -21,6 +24,7 @@
 
 #include "ml/ml_day.h"
 #include "ml/season_build.h"
+#include "ml/season_run.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -119,7 +123,9 @@ int main() {
   {  // D: include key 13 (reg 41 and its group children, the 5 August 2020 step) with the game's list: records and lists as in A
     const auto inc13 = tab.include_regs.find(13);
     CHECK(inc13 != tab.include_regs.end());
-    CHECK(include_key_event_year(tab, 13) == 2020 && include_key_event_year(tab, 12) == 2019 && include_key_event_year(tab, 11) == 2016);
+    CHECK(include_key_event_year(tab, 13, 2020) == 2020 && include_key_event_year(tab, 13, 2021) == 2020);
+    CHECK(include_key_event_year(tab, 13, 2023) == 2019 && include_key_event_year(tab, 13, 2024) == 2019);  // fires in 2023, not 2024 (probe 114)
+    CHECK(include_key_event_year(tab, 12, 2020) == 2019 && include_key_event_year(tab, 11, 2020) == 2016);
     const std::vector<uint32_t> g41 = G.reg_teams.at(41);
     CHECK(g41.size() == 24);
     World w = G;
@@ -160,6 +166,59 @@ int main() {
     }
     std::printf("E: key 13: entrant set %s, %zu of %zu pots equal\n", set_ok ? "equal" : "differs", pots_ok, per);
     CHECK(set_ok && pots_ok == per);
+  }
+  const auto d4 = slurp(std::string(priv) + "/probe114/out/edit114_20230804.bin"), d7 = slurp(std::string(priv) + "/probe114/out/edit114_20230807.bin");
+  if (d4.empty() || d7.empty()) std::printf("F: probe 114 dumps missing: part F skipped\n");
+  else {  // F
+    const World before = pes::platform::load_ml_world(d4), after = pes::platform::load_ml_world(d7);
+    std::vector<int> regs = tab.include_regs.at(12);
+    regs.insert(regs.end(), tab.include_regs.at(13).begin(), tab.include_regs.at(13).end());
+    auto same_slots = [&](const World& w, bool sides) {
+      size_t ok = 0, n = 0;
+      for (int id : regs) {
+        if (!after.reg_words.count(id)) continue;
+        const auto x = recs_of(w, id), y = recs_of(after, id);
+        CHECK(x.size() == y.size());
+        n += y.size();
+        for (const auto& [slot, a] : y) {
+          const auto it = x.find(slot);
+          ok += it != x.end() && it->second.round == a.round && it->second.date == a.date && (!sides || (it->second.home == a.home && it->second.away == a.away));
+        }
+      }
+      std::printf("F: %zu of %zu records equal (%s)\n", ok, n, sides ? "slot, round, date, sides; the game's lists" : "slot, round, date; the day step");
+      CHECK(n == 92 && ok == n);  // 24 (reg 44) + 14 (46) + 18 (104) + 36 (41)
+    };
+    World w = before;
+    pes::competition::Xorshift128 rng;
+    rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    free_include_key(w, tab, 12);
+    free_include_key(w, tab, 13);
+    std::map<int, std::vector<uint32_t>> lists;
+    for (int m : {41, 44, 46, 104}) lists[m] = after.reg_teams.at(m);
+    build_include_key(w, tab, 12, 2023, rng, lists);
+    build_include_key(w, tab, 13, 2023, rng, lists);
+    same_slots(w, true);
+
+    w = before;
+    run_until(w, tab, rng, after.date, {});
+    same_slots(w, false);
+    auto sorted = [](std::vector<uint32_t> v) { std::sort(v.begin(), v.end()); return v; };
+    for (int m : {41, 44, 46, 104}) CHECK(sorted(w.reg_teams.at(m)) == sorted(after.reg_teams.at(m)));
+    for (int m : {42, 43, 45}) CHECK((!w.reg_teams.count(m) || w.reg_teams.at(m).empty()) && recs_of(w, m).empty() && recs_of(after, m).empty());
+    // Put back through the slot table, the game's list and ours are pots of 4 in team rating order (ties are random: the candidates are shuffled).
+    const auto& slot = tab.pot_tables.at(14);
+    const auto rating = season_team_keys(before, tab);
+    for (const World* x : {&after, static_cast<const World*>(&w)}) {
+      int lo[4] = {999, 999, 999, 999}, hi[4] = {-1, -1, -1, -1};
+      const auto& l = x->reg_teams.at(46);
+      for (size_t i = 0; i < l.size(); ++i) {
+        const size_t pot = size_t(slot[i] - 1) / 4;
+        lo[pot] = std::min(lo[pot], rating.at(l[i]));
+        hi[pot] = std::max(hi[pot], rating.at(l[i]));
+      }
+      std::printf("F: reg 46 pot ratings %d-%d, %d-%d, %d-%d, %d-%d\n", lo[0], hi[0], lo[1], hi[1], lo[2], hi[2], lo[3], hi[3]);
+      for (int k = 0; k < 3; ++k) CHECK(lo[k] >= hi[k + 1]);
+    }
   }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;

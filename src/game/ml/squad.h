@@ -172,11 +172,9 @@ inline void roster_add(World& w, Team& t, uint32_t player, const pes::team::Rati
 // seller's -1 test passes (Team_SquadChangeAllowed of an invalid team is 1) and Offer_Check accepts before its seller tests; and
 // ComAgent_Player_Unsignable (bit 26, age 45, state 4) is false after the reset. No draw. Then MLTransfer_Player_AddToTeam (roster_add)
 // and +0x164 = the club.
-// Returns false (nothing changed) when refused. shortcut: the game checks every kept regen's offer before it executes any (FUN_140F94260),
-// so two regens for a club of 39 both pass its check (the second add is then refused by Team_Squad_AddPlayer with slot 0 written);
-// here each offer is checked against the squad as the earlier signings left it, so the second is refused. probable (read); no capture.
-// fidelity: behavioural (the same-day multi-offer order differs from the game; user decision 2026-12-02: acceptable provisionally, no
-// dedicated capture for this edge case).
+// Returns false (nothing changed) when refused. The game checks every kept regen's offer first, then checks each again when it executes it,
+// against the squad as the earlier signings left it (probe 113: the second pass's club counts rise by one per check, 142 of 142 clubs), so a
+// club of 39 takes one of two, as here. The refused record is freed by the youth path (probe 113, 5 forced refusals).
 // `offer_value`: the offer's PlayerContract value (ComAgent_BuildContractOffer: Finance_Player_OfferValue(player, club)); AddToTeam writes
 // record +0x144 bit 30 = (value > 0). The game builds every kept regen's offer after all the resets; the caller computes it at the signing,
 // so only the club-importance term can see a different squad, which changes the bit only for a record value of 1 or less.

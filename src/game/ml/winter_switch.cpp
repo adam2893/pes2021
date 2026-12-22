@@ -128,7 +128,10 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng);
 // count 1 stayed in state 4, and 17 state-4 records with count 1 on 19 December were placed (t7/scripts/jan1order.py).
 // The count is set by the leave operation (player_leaves, C26b): 0 for f[0x30] <= 4, 2 above, 3 for the user club's loanee. A +0x164 that is
 // not a club's handle frees the record without a draw (ours; the game would draw for any valid handle). Returns how many were reset.
-static size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng, std::vector<std::string>* unsupported) {
+// It runs at the end of the step (ML_DayStep_Outer: MLSeason_RunSwitchEvents after MLSeason_DevelopAll), so the new players are 16 and are not
+// developed that day. Probe 114: the dump taken as the date became 1 January 2024 has every player aged and no reset; on 3 January the 502
+// resets are 16.
+size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng, std::vector<std::string>* unsupported) {
   if (!(t.regen.complete() && t.season_dev.complete() && t.rating.complete())) return winter_retirements(w, t, rng);
   const size_t n = w.players.size();
   const Team* mt = detail::manager_team(w);
@@ -146,8 +149,7 @@ static size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng, s
   return yp.reset;
 }
 
-size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues,
-                         std::vector<std::string>* unsupported, std::vector<AgentPlanEntry>* agent_plans) {
+size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues) {
   const size_t n = w.players.size();
   auto is_club = [](const Team& tm) { return is_club_team(tm); };
   std::vector<int32_t> club_of(n, -1);
@@ -206,13 +208,9 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
       if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k));  // same rule as the summer (not checked on a winter capture)
     }
   }
-  // 4. Moves. With agent_issues: the CPU agents' 1 January work (after the renewals, as in ComAgent_DailyWork), then Retirement_YouthPath
+  // 4. Moves. With agent_issues the CPU agents move players after the ageing instead (run_winter_agents), and winter_youth_path ends the step
   // (probe 51: the step's 462 deals are 27 agent deals, then the 435 placements in record order).
-  if (agent_issues) {
-    const size_t deals = run_agents(w, t, rng, make_date(new_year, 1, 1), *agent_issues, agent_plans);
-    winter_youth_path(w, t, rng, unsupported);
-    return deals;
-  }
+  if (agent_issues) return 0;
   // The behaviour model's moves: contracts stay as they were.
   auto tw = transfer_world(w, t);
   if (tw.clubs.size() < 2) return 0;
@@ -223,6 +221,12 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
   apply_deals(w, t, deals, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
   return deals.size();
+}
+
+// The CPU agents' 1 January work (ComAgent_DailyWork, after its renewals), with the ages after the ageing (probe 114, as winter_youth_path).
+size_t run_winter_agents(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>& issues,
+                         std::vector<AgentPlanEntry>* plans) {
+  return run_agents(w, t, rng, make_date(new_year, 1, 1), issues, plans);
 }
 
 // The 1 January step develops every player a second time with the season development's rule (ML_Player_SeasonDevelop 0x1412DD510), with the

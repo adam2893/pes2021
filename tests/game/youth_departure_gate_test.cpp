@@ -30,8 +30,7 @@
 
 namespace pes::ml {
 // The 1 January step's switch (winter_switch.cpp; declared for ml_day.cpp only).
-size_t run_winter_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues,
-                         std::vector<std::string>* unsupported, std::vector<AgentPlanEntry>* agent_plans);
+size_t run_winter_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues);
 }  // namespace pes::ml
 
 namespace ml = pes::ml;
@@ -140,7 +139,7 @@ int main() {
     place(w, youth[3], -1);
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
-    (void)ml::run_winter_switch(w, t, rng, 2023, nullptr, nullptr, nullptr);
+    (void)ml::run_winter_switch(w, t, rng, 2023, nullptr);
     auto state = [&](size_t k) { return int(w.players[youth[k]].w13c & 0xF); };
     std::printf("winter states: ineligible %d, eligible %d, ineligible+queued %d, no club %d\n", state(0), state(1), state(2), state(3));
     CHECK(state(0) == 4);

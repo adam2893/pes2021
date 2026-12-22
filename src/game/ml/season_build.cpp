@@ -120,23 +120,23 @@ void sort_by_nation_rank(const World& w, std::vector<uint32_t>& l) {
       if (rank(l[j]) < rank(l[i])) std::swap(l[i], l[j]);
 }
 // The entry keys of each regulation FUN_14135E760 builds (FUN_14150C930 0x14150C930: case 0x24 pushes key 0, 0x25 key 2, 0x26 key 3, 0x27 key 4,
-// 0x28 key 1; 0x29 key 0, 0x2C key 4, 0x68 key 2 then key 3: it falls through into 0x26's case).
+// 0x28 key 1; 0x29 key 0, 0x2C key 4, 0x2E key 1, 0x68 key 2 then key 3: it falls through into 0x26's case).
 std::vector<int> qualifier_entry_keys(int reg) {
   switch (reg) {
     case 36: case 41: return {0};
     case 37: return {2};
     case 38: return {3};
     case 39: case 44: return {4};
-    case 40: return {1};
+    case 40: case 46: return {1};
     case 104: return {2, 3};
     default: return {};
   }
 }
-// The regulations Competition_Season_YearTurnStepC (0x141366070) passes to FUN_14135E760, in call order (0x2E left out: see season_build.h).
+// The regulations Competition_Season_YearTurnStepC (0x141366070) passes to FUN_14135E760, in call order.
 std::vector<int> include_key_masters(int key) {
   switch (key) {
     case 11: return {36, 37, 38, 39, 40};
-    case 12: return {44, 104};
+    case 12: return {44, 46, 104};
     case 13: return {41};
     default: return {};
   }
@@ -161,9 +161,11 @@ std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128
           if (tm.roster.size() >= 11) { cand.push_back(tm.handle); if (tm.user) user.push_back(tm.handle); }
           break;
         }
-  // User-controlled sides (+0x41D != 0xFF) go first, shuffled; then the rest by national ranking (the Master League game kind, 9 or 10).
+  // User-controlled sides (+0x41D != 0xFF) go first, shuffled; then the rest by national ranking (the Master League game kind, 9 or 10); reg 0x2E
+  // is not in the picker's ranking list, so its rest is shuffled (0x141556200, read session 145).
   pes::competition::shuffle_teams(user, rng);
-  sort_by_nation_rank(w, cand);
+  if (reg == 46) pes::competition::shuffle_teams(cand, rng);
+  else sort_by_nation_rank(w, cand);
   for (const auto* src : {&user, &cand})
     for (uint32_t h : *src) {
       if (out.size() >= want) break;
@@ -191,9 +193,9 @@ WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, Xorshif
   return build_include_key(w, t, 11, year, rng, given);
 }
 
-int include_key_event_year(const MlTables& t, int key) {
+int include_key_event_year(const MlTables& t, int key, int date_year) {
   for (const auto& e : t.season_events)
-    if (e.key == key && e.day == 216) return e.year < 0 ? -1 : e.year + (key == 13 ? 1 : 0);
+    if (e.key == key && e.day == 216) return e.year < 0 ? -1 : e.year + (key == 13 && (date_year == 2020 || date_year == 2021) ? 1 : 0);
   return -1;
 }
 
@@ -211,6 +213,11 @@ WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, 
     if (std::find(regs.begin(), regs.end(), m) == regs.end()) continue;
     const auto g = given.find(m);
     lists[m] = g != given.end() ? g->second : wc_qualifier_entrants(w, m, rng);
+    if (g == given.end() && reg_of(w, m)->type == 3) {  // reg 0x2E: Competition_Season_DrawPots, as the national cups (team rating, pots of 4)
+      const auto team_keys = season_team_keys(w, t);
+      pes::competition::sort_by_key_desc(lists[m], [&](uint32_t h) { const auto k = team_keys.find(h); return uint8_t(k == team_keys.end() ? 0 : k->second); });
+      if (const auto tb = t.pot_tables.find(unsigned(lists[m].size())); tb != t.pot_tables.end()) pes::competition::draw_pots(lists[m], tb->second, rng);
+    }
     std::vector<int> kids;
     for (const auto& [id, c] : w.reg_words) if (id != m && c.w76 == m) kids.push_back(id);  // ascending ids, as the game's child order (probe 38: 1063, 2087)
     if (kids.empty() || lists[m].size() % kids.size() != 0) continue;
@@ -218,13 +225,17 @@ WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, 
     for (size_t k = 0; k < kids.size(); ++k)
       lists[kids[k]].assign(lists[m].begin() + std::ptrdiff_t(k * per), lists[m].begin() + std::ptrdiff_t((k + 1) * per));
   }
-  // RegisterAll in include-table order: parents keep their list, group children file their league fixtures in the lowest free slots.
+  // The masters in their call order, each followed by its children: parents keep their list, group children and the knockout file their fixtures in
+  // the lowest free slots (probe 114: regs 44, 46, 104; the include table has 104 first).
+  const auto masters = include_key_masters(key);
+  const auto place = [&](int r) { return std::find(masters.begin(), masters.end(), r & 0x3FF) - masters.begin(); };
+  std::stable_sort(regs.begin(), regs.end(), [&](int a, int b) { return place(a) < place(b); });
   // Dates: the date case's day numbers count from 1 January of year + 1, from the event day (5 August, day 216) on from 1 January of `year`.
   for (int r : regs) {
     const auto it = lists.find(r);
     if (it == lists.end()) continue;
     ++R.lists_set;
-    if (reg_of(w, r)->type == 1) {
+    if (reg_of(w, r)->type == 1 || reg_of(w, r)->type == 3) {
       const auto recs = refile_regulation(w, t, r, it->second, rng, true, &R.undated, year + 1, 216);
       R.regs_filed += !recs.empty();
       R.records_filed += recs.size();

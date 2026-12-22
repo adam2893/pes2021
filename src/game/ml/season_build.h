@@ -96,13 +96,14 @@ WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, pes::co
 // 0x29), read 2026-11-29. Entry keys (0x14150C930): 0x29 -> 0, 0x2C -> 4, 0x2E -> 1, 0x68 -> 2 then 3. DrawByRegulation (0x14155A600) sends
 // 0x29, 0x2C and 0x68 to the same pot draw (FUN_1415299B0) as 0x24..0x28. Key 13 (reg 41 and its six group children) is checked against the
 // 2020 step's result in probe 38 (ml_wc_qual). Key 11 is build_wc_qualifiers.
-// shortcut: reg 0x2E (key 12) gets no list: DrawByRegulation sends it to Competition_Season_DrawPots, whose inputs for it are not read;
-// upgrade when that path is read.
+// DrawByRegulation sends reg 0x2E (key 12, a 14-team knockout) to Competition_Season_DrawPots: every team of entry key 1, sorted by team rating
+// and dealt from pots of 4. Probe 114 (5 August 2023): the game's list, put back through the slot table, gives pots in rating order.
 WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, pes::competition::Xorshift128& rng,
                                 const std::map<int, std::vector<uint32_t>>& given = {});
-// The year of an include key's day-216 season event (Competition_Season_EventDriver compares its low 2 bits); key 13 with the loader's +1
-// (apply_loader_year_bump); -1 when absent. shortcut: assumes the table was loaded in 2020 or 2021 (one session from the career's start).
-int include_key_event_year(const MlTables& t, int key);
+// The year of an include key's day-216 season event on a day of `date_year` (Competition_Season_EventDriver compares its low 2 bits); -1 when
+// absent. The driver loads the event table for every step, and the loader adds 1 to key 13's year only while the date is in 2020 or 2021
+// (apply_loader_year_bump), so key 13 fires in 2020, 2023, 2027 ... Probe 114: reg 41 is drawn again on 5 August 2023, dated July 2024.
+int include_key_event_year(const MlTables& t, int key, int date_year);
 // The entrants of one regulation FUN_14135E760 builds (36 to 41, 44, 104) in group order (see above); empty when an entry key or the
 // regulation is missing.
 std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, pes::competition::Xorshift128& rng);

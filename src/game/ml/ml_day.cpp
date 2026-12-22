@@ -379,8 +379,11 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
 }
 
 // The 1 January step's contract, retirement-flag and transfer pass (defined in winter_switch.cpp).
-size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues,
-                         std::vector<std::string>* unsupported, std::vector<AgentPlanEntry>* agent_plans);
+size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues);
+// With the CPU agents: their 1 January pass after the ageing, and the retirees' youth path at the end of the step (winter_switch.cpp).
+size_t run_winter_agents(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>& issues,
+                         std::vector<AgentPlanEntry>* plans);
+size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng, std::vector<std::string>* unsupported);
 // The season development again on 1 January, after the ageing (defined in winter_switch.cpp).
 void winter_development(World& w, const MlTables& t, Xorshift128& rng);
 
@@ -858,20 +861,22 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // before the player-event roll (probe 45 dump 20 -> edit45_se8, 1 January: 17,289 of 17,289 records in use,
   // 0 of 7,712 unused; bits cleared on 1,983 of 1,983). Code not found. probable.
   if (((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF) != (w.date & 0xFFFF)) {
-    // Contracts, the retirement flag and the winter moves see the ages before the ageing.
+    const int new_year = int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF);
+    // Contracts, the retirement flag and the behaviour model's winter moves see the ages before the ageing (the renewals add the year themselves).
     block(Block::WinterSwitch, 0, [&] {
-      R.agent_deals += run_winter_switch(w, t, rng, int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF),
-                                         opt.agent_transfers ? &R.agent_issues : nullptr, &R.unsupported, &R.agent_plans);
+      R.agent_deals += run_winter_switch(w, t, rng, new_year,
+                                         opt.agent_transfers ? &R.agent_issues : nullptr);
     });
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
       if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
+    if (opt.agent_transfers)
+      block(Block::WinterSwitch, 1, [&] { R.agent_deals += run_winter_agents(w, t, rng, new_year, R.agent_issues, &R.agent_plans); });
     block(Block::WinterDevelopment, 0, [&] { winter_development(w, t, rng); });
     // The season events due on day 0 (include table keys 1, 2 and 4: calendar-year leagues, the Libertadores and AFC
     // families) rebuild their regulations: ResetRegulation (0x141363040, from FillEntrantLists) frees every match record
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
     // none of the 2021-22 regulations (key 0, 3, 5 ...) lose one. edit45_se8 is a snapshot in the middle of the step; the
     // SetEntrants log of the same step and the dump of 21 February 2022 hold the new lists and records (the build below).
-    const int new_year = int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF);
     if (!t.year_turn_regs.empty()) {
       // The continental families' old-year records go here (the 31 December builds of regs 8 / 15, dated in the new year, stay); the build frees the
       // other regulations itself, after it has read their final tables.
@@ -883,6 +888,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         run_year_build(w, t, new_year, rng, &keys);
       });
     }
+    if (opt.agent_transfers) block(Block::WinterSwitch, 2, [&] { winter_youth_path(w, t, rng, &R.unsupported); });
   }
 
   // 8c. A7 path U2a: ComAgent_SendDueNegotiations (0x140F94460), MLMode_DailyComponentsStep's agent block after scouting and before

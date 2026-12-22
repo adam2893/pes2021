@@ -25,6 +25,12 @@ def parse_out(text):
     total = re.search(r"tests passed(?:, \d+ tests failed)? out of (\d+)", text)
     verdict = dict(re.findall(r"^(?:FRESH )?(IDLE (?:METRICS|LOG|STATE)|RESUME STATE|METRICS|LOG|STATE|STEPS) (SAME|DIFF\w*)",
                               text, re.M))
+    # gates.sh and fresh.sh print a verdict only when files are equal; a difference shows as cmp's "differ:" line (or the first diverging step).
+    for name, ext, other in re.findall(r"^\S*/((?:audit|state)5[fi]?)_\S+\.(tsv|log) \S*/([a-z]+5[a-z]*)_\S+ differ: ", text, re.M):
+        key = "RESUME STATE" if other == "state5fr" else "STATE" if name.startswith("state") else "METRICS" if ext == "tsv" else "LOG"
+        verdict["IDLE " + key if name.endswith("i") else key] = "DIFF"
+    if re.search(r"^first diverging step", text, re.M):
+        verdict["STEPS"] = "DIFF"
 
     def group(keys):
         seen = {k: verdict[k] for k in keys if k in verdict}
@@ -108,6 +114,12 @@ def selftest():
     assert row("f", "fresh", "c6feb9e", "FC1B", "2026-12-13", fr, "", "")[5:13] == [
         "n/a", "n/a", "n/a", "SAME", "n/a", "SAME", "n/a", "5"]
     assert parse_out(out.replace("STATE SAME\nSTEPS", "STATE DIFF\nSTEPS"))["regression"] == "DIFF STATE"
+    cmp = lambda f, a, b: f"/r/{f % a} /r/{f % b} differ: char 9, line 2\n"
+    dif = (out.replace("METRICS SAME\nLOG SAME\nSTATE SAME\nSTEPS SAME\n", cmp("audit5_%s.tsv", "x", "c") + "LOG SAME\n" + cmp("state5_%s.tsv", "x", "c") +
+                       "first diverging step (baseline): < STEP 9\n", 1).replace("IDLE LOG SAME\n", cmp("audit5i_%s.log", "x", "c")))
+    assert (parse_out(dif)["regression"], parse_out(dif)["idle"]) == ("DIFF METRICS,STATE,STEPS", "DIFF LOG"), parse_out(dif)
+    frd = fr.replace("FRESH STATE SAME\n", cmp("state5f_%s.tsv", "x", "fc")).replace("RESUME STATE SAME\n", "/r/state5f_x.tsv /r/state5fr_x.tsv differ: char 9, line 2\n")
+    assert (parse_out(frd)["regression"], parse_out(frd)["resume"]) == ("DIFF STATE", "DIFF RESUME STATE"), parse_out(frd)
     ct = "100% tests passed out of 147\n\nThe following tests did not run:\n\t 22 - pesemu_relocated (Skipped)\n"
     assert parse_ctest(ct) == (147, 0, 1)
     assert parse_ctest("98% tests passed, 3 tests failed out of 149\n") == (149, 3, 0)

@@ -140,14 +140,59 @@ functions ran in the emulation oracle (`src/tools/oracle/spec_ball_motion.py`) a
   (`boundCheckRotationDecRate`), which made the ball reach 10^14 m/s. The port still matched, but those flights tested little. The
   recording was made again with integer fields kept integer.
 
-### Leads for automation (not evaluated)
+### Random numbers of a match (Windows, read in full)
 
-- `match::Player`, `BallControl`, `MatchControl`, `Sub`, the referees and many animation actions have `*RetryWork` types (56 names in
-  the executable, 31 of them in the animation namespace).
-  The names suggest the state saved for the training mode's retry function. If so, the game has its own snapshot of match state:
-  **guess**, names only.
-- `match::SituationData` with ball, player, object and route parts, `match::situation::Loader`, and the load step
-  `STEP_LOAD_SITUATION_LOAD0` (PS4 string) suggest that matches can start from a described situation: **guess**, names only.
+- `match::RandomControl` (constructor 0x1404356E0, table 0x14259BC00) holds the match's own generator: three channels of the four-channel
+  LCG already named in the seeds (`Random_LcgSet_*`; formula there). State at object +8. **Confirmed** by reading.
+- Its base constructor 0x1404357E0 seeds from the clock. The constructor then calls 0x140435E10, which seeds the channels again with
+  1000, 2000 and 3000 times one number: `RandomInfo` +24 in the match registry. **Confirmed** by reading. So one 32-bit number fixes the
+  starting state of all three channels.
+- 0x140435BA0 draws four values when the object is created, and 0x140435EF0 draws four more: a raw draw, 0-99, 0-1 and a fraction. All are
+  published in `RandomInfo`, where any match code can read them. The second function is called by 0x140435B30, whose caller was not
+  found; that it runs once per update is **probable** (its shape: draw, publish, release).
+- `RandomInfo` starts as zero (0x140A6CB80). The only writer of the seed found is step 5 of the match setup (0x141FE20A0). It takes the
+  number from a message; step 4 sends this machine's own seed. No other writer was found, in ordinary code or in the 1,584 listed
+  relocated bodies.
+- Does an offline match then always start from seed 0? **Guess**, with evidence on both sides. For: no other writer is visible. Against:
+  step 4 would be pointless if the seed it sends were always 0, so a writer may sit in unlisted protected code or work through a stored
+  pointer. Question 1 for the VM in the handoff settles it.
+- Prediction for a runtime check, computed by the original functions in the oracle: with seed 0 the constructor leaves 0, 59, 1 at
+  `RandomControl` +40, +44, +45, and the per-match values are 2683, 6, 1 and 0.4118. With seed 1 they are 4447, 15, 0 and 31387, 71, 1, 0.0068.
+- The setup passes the seed in a message, probably to the opponent of an online match, and there is an `OnlineCommandListener` beside `CommandListener`. That fits a match that
+  both sides compute from the same seed and the same commands, which would make the engine repeatable: **guess**. Other sources of
+  randomness (clock, other generators, thread order) have not been searched for.
+
+### Where the true match state lives (Windows, RTTI)
+
+Every match object keeps its restorable state in a base class named `<Class>RetryWork`, at a fixed offset. The rest of the object is
+references and derived data. Offsets are from the RTTI hierarchy: **confirmed** as class layout. That the block holds the whole state is
+**probable** (the developers' name for it), and the block sizes are not measured.
+
+| Object | State block at | Table | Update |
+|---|---|---|---|
+| `match::Match` | +8 (+8 is the setup step) | 0x142596DC8 | 0x14041AAE0 (setup steps) |
+| `match::MatchControl` | +24 | 0x1425984C0 | 0x140421BC0 |
+| `match::Sub` | +16 | 0x142597580 | 0x14041ECF0 |
+| `match::RandomControl` | +8 | 0x14259BC00 | 0x140435EF0 |
+| `match::BallControl` | +24 | 0x1425988B0 | 0x140424BC0 |
+| `match::Player` | +2392, and `Human` +16 | 0x1426329A8 | 0x140925750 |
+| `match::AnimePlayer` | +2760, and `anime::Human` +8 | 0x1425E34D8 | not read |
+| `referee::Referee`, chief, linesman | +2384, `Human` +16; chief and linesman also +12296 | 0x142641E78, 0x1426420F0, 0x142642348 | not read |
+| `ai::Team` | +8 | 0x1425C4880 | not read |
+| `ai::Judge`, `ai::ActionSelectorManager`, `ai::TeamMemberChange` | +8 | 0x1425C50F0, 0x1425C6380, 0x1425C5FC0 | not read |
+| `match::CursorManager`, `record::Record` | +8 | 0x14259BD90, 0x142640180 | not read |
+| `match::CommandListener` / `Command`, `CommandPlayer` | +40 / +16 | 0x142599D18, 0x14260D060, 0x142610DF0 | not read |
+| 31 animation actions (dribble, trap, kick, tackle, sliding, ...) | mostly +8 | see `private-reference/me/tools/derived.py` | not read |
+
+### Automation leads, evaluated
+
+- **Built-in snapshot: not available.** Only the destructor of `match::Player` takes the address of its state block, so this build has the
+  layout but no code that saves or restores it as a block. The table above is still the list of what a snapshot tool would have to copy.
+- **Situation loader: narrow but usable.** `match::situation::Loader` (0x1404341D0, reader 0x1404343C0) reads 22 entries (used flag, player
+  number, x, z) from a small constants file. The match setup asks for `positionCK_<n>_<m>` or `positionPK_<n>` and only for the set-piece
+  practice kinds. These are plain files in `constant_positionCK.bin` and `constant_positionPK.bin`, so starting positions there can be
+  changed without touching the executable. The richer `SituationData` types (ball, players, routes) are registered, but no user was found
+  yet.
 - No string hints at a built-in headless or computer-versus-computer debug mode (11 patterns searched). A missing string proves nothing.
 
 ### Cross-platform coverage

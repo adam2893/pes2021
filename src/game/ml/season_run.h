@@ -54,7 +54,8 @@ struct RunReport {
 //  - A step that reaches 1 July is followed, before anything else, by run_season_switch_pre, season_team_keys, run_season_build,
 //    run_season_switch_post and the 1 July window day (the game's order, FINDINGS 2026-11-19), also when that step is the last one allowed or 1 July is `until`. A world dated 1 July is therefore always past its
 //    switch, as a game dump of that date is (probable, probe 42), and a run that starts on 1 July does not switch again.
-//  - After each step, run_preseason_day for each window day 182..242 the step passed, whether or not this run made that season's switch.
+//  - After each step, run_preseason_day for each window day 182..242 the step passed, whether or not this run made that season's switch;
+//    while the first window is closed (ml::first_window_open) only the club pass of the day the step stops on.
 //  - Throws std::runtime_error when a step does not advance the date.
 // Switches, builds and window days do not count against max_steps.
 RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& rng, uint32_t until, const MlOptions& opt = {},

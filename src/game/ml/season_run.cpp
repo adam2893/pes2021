@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "ml/user_renewal.h"
 #include "scout/club_pass.h"
 #include "scout/player_search.h"
 
@@ -57,7 +58,12 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     size_t deals = 0;
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); !august_step && d <= now && d <= j + 61; ++d) {
-      if (!opt.agent_transfers) { deals += run_preseason_day(w, t, int(181 + (d - j)), rng); continue; }
+      if (!opt.agent_transfers) {
+        // "1st window transfers" Disabled: the game's agents only fill short squads, on the days it stops for the user (probe 115, career 3).
+        if (first_window_open(w, date_from_day_number(d)).value_or(true)) deals += run_preseason_day(w, t, int(181 + (d - j)), rng);
+        else if (d == now) deals += pes::scout::run_creation_club_pass(w, t, rng).deals.size();
+        continue;
+      }
       const auto a = pes::scout::run_agents_day(w, t, rng, date_from_day_number(d));
       deals += a.deals.size();
       day.offers_posted += a.posted_incoming;

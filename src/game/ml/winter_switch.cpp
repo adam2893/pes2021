@@ -23,6 +23,7 @@
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/squad_meter.h"
+#include "ml/user_renewal.h"
 #include "ml/season_build.h"
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
@@ -339,6 +340,9 @@ size_t run_winter_window_day(World& w, const MlTables& t, int january_day, Xorsh
                              std::vector<AgentPlanEntry>* agent_plans) {
   if (january_day == 2 && !agent_issues) winter_retirements(w, t, rng);  // with the agents the 1 January step resets them (winter_youth_path)
   if (agent_issues) return run_agents(w, t, rng, make_date(int(w.date & 0xFFFF), 1, january_day), *agent_issues, agent_plans);
+  // "1st window transfers" Disabled: as in the summer (ml::run_until), only the club pass of a day the game stops on.
+  const uint32_t date = make_date(int(w.date & 0xFFFF), 1, january_day);
+  if (!first_window_open(w, date).value_or(true)) return date == w.date ? pes::scout::run_creation_club_pass(w, t, rng).deals.size() : 0;
   auto tw = transfer_world(w, t);
   if (tw.clubs.size() < 2) return 0;
   const auto deals = pes::transfer::run_winter_window_day(tw, january_day, rng);

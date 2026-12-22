@@ -1,6 +1,6 @@
 # S1b closure report (DRAFT, 2026-12-23, session 145)
 
-**Status: draft, not an acceptance claim.** It is prepared for section 5 of `docs/s1b-closure-checklist.md`. Fields marked PENDING wait for careers 2 and 3 of probe 115,
+**Status: draft, not an acceptance claim.** It is prepared for section 5 of `docs/s1b-closure-checklist.md`. Fields marked PENDING wait for
 the user's approval of the new references, the merge and the gates after it. Evidence stays in FINDINGS and the documents named; this report only collects it.
 
 ## 1. What S1b delivers, in plain words
@@ -23,7 +23,7 @@ executable; **regression** = only shown not to change. Numbers are those of `doc
 | 1 | Daily simulation over several seasons | met for the tested scope | runtime on many subsystems; five-season audits; tests 161 of 161 | exact and behavioural parts mixed, listed per batch in the S1b inventory; morale after matches partial |
 | 2 | Integrated verification | met for the tested scope, agents-on after merge PENDING | five-season audits (active and idle user), a constructed career with save / resume, user scenarios with and without retries, `loan_buy` | regression evidence: it finds breaks, it does not prove equality with the game |
 | 3 | Calendar corrected | met | runtime for the 2022 stops (probe 47); static | the even-year stops of 2023 and 2024 rest on the same rule, static |
-| 4 | Settings audit | PENDING (careers 2 and 3) | static for all rows; oracle for every value of the transfer settings; runtime for the default and "Never" | match level and time belong to the match engine, salary display and currency to the UI |
+| 4 | Settings audit | met with one named exception | static for all rows; oracle for every value of the transfer settings; runtime for all four stops values (exact), the first window and both ends of the transfer frequency | **exception: the transfer frequency has no effect in the default transfer model** (section 5); negotiation difficulty not captured in the game; match level and time belong to the match engine, salary display and currency to the UI |
 | 5 | The user's transfers, loans, renewals, incoming offers | met for the tested scope | runtime (probes 98 to 113) for the outcomes observed; static for the rest | computer clubs' offers to the user are **off by default** (section 5a); wake date accepted under decision D5; unsupported cases fail closed (section 4) |
 | 6 | Original transfer search (T7) | moved out by decision D3, to be confirmed PENDING | runtime: see section 5 | the default model stays in use |
 | 7 | Management lifecycle (sacking, job offers, national teams) | moved to S1d / S1e (decision D4) | - | - |
@@ -60,6 +60,7 @@ What moves the proposed references (branch `s1b-close`, chain s145d at 415bec1, 
 | Stored wages of 29 players scaled by their rating | 6e5afe8 | wages of these players, first at the 2021 season build; the random numbers do not move | runtime: 15 of 16 wage changes (probe 114), renewals of probes 42, 47 and 48 |
 | Scouting at career start and with stops "Never" | 292e6ec | constructed careers | static; oracle for the settings |
 | Computer clubs' moves of 1 August in a new career | 371484b | fresh career, step 31 (1 August 2020) | runtime, exact: 25 of 25 moves, 555 squads |
+| "1st window transfers" Disabled respected everywhere | (this change) | none: no reference uses the setting | runtime (probe 115, career 3) |
 | All lists of 5 August drawn before the fixtures are filed | 3c8ff5c | August 2023 tournaments; audits from step 662 | runtime, exact: 332 of 332 records |
 
 Size: against c27j, 242 season metrics above 50 change by 0.42 % in the median and 26 by more than 10 %; against fc1i 1.26 % and 23. Later differences follow from the shifted random
@@ -71,7 +72,7 @@ numbers and are not traced one by one. No invariant broke and no health counter 
 | Limit | Proposed milestone |
 |---|---|
 | Star-player term of the reference wage (decision D2): star renewals and wages stay slightly low | S1d / S1e (season awards) |
-| Default transfer model is approximate: fewer club-less youngsters than the game | T7 milestone (D3) |
+| Default transfer model is approximate: fewer club-less youngsters than the game; the transfer frequency setting has no effect | T7 milestone (D3) |
 | Knockout rounds of the European, Asian and American national finals are not filled (S145-2) | S1c |
 | Management changes, jobs, the calendar refill after a club change, owner meetings, awards, most news messages | S1d, S1e |
 | Development phases 1, 2, 20, 21; the match's part of player growth; match level and time | ME |
@@ -100,12 +101,17 @@ Players who change clubs. T7 is the original search, off by default; "default" i
 | 7 to 21 August 2020 | 204 | about 204 | about 512 |
 | 21 to 27 August 2020 | 199 | about 287 | about 139 |
 | 27 to 31 August 2020 | 222 | about 211 | about 51 |
-| Summer 2023, club to club | 1,056 | 1,072 / 1,088 | not measured |
-| Summer 2023, loans | 346 | 290 / 322 | not measured |
-| January 2024, permanent | 213 | 151 / 176 | not measured |
-| January 2024, loans | 217 | 148 / 123 | not measured |
+| Frequency lowest, 1 to 4 August 2020 | 2 | 4 / 3 | 176 |
+| Frequency highest, 4 to 19 August 2020 | 234 | 241 / 252 | 578 |
+| Frequency highest, 19 to 31 August 2020 | 775 | 844 / 840 | 229 |
+| Summer 2023, permanent | 888 | 875 / 904 | 989 / 998 |
+| Summer 2023, loans | 332 | 302 / 297 | 600 / 566 |
+| January 2024, permanent | 213 | 151 / 176 | 250 / 249 |
+| January 2024, loans | 217 | 148 / 123 | 212 / 207 |
+| January 2024, free signings | 17 | 13 / 15 | 72 / 81 |
 
-T7 is nearer to the game in time and volume, except in January, where the cause of the shortfall was not found. Switching it on would be a new, larger change of all references and needs its own
+Two values are two random courses. T7 is nearer to the game in time and volume and follows the frequency setting, except in January: there its cause of the shortfall was not found and the default
+model is nearer in permanent moves and loans. Switching it on would be a new, larger change of all references and needs its own
 acceptance (criteria A3, A6 and A8 are open). Recommendation unchanged: close S1b with T7 off and make T7 the next piece of work.
 
 ## 5a. Open question found while writing this report (D6)

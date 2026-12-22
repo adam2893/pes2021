@@ -9025,3 +9025,27 @@ qualifying groups of 5 August are drawn exactly as the original draws them, orde
   The earlier summer figures (this session's probe 114 comparison) started from the game's dump of 1 July 2023, which lies inside that day's step before the youth resets, so its free signings are not comparable with the port's; the June start is.
   January 2024 with the second search: permanent 151 / 176, loans 148 / 123, free 13 / 15 (game 213 / 217 / 17): the shortfall stays.
 - Tools: `private-reference/probe115/*.cpp`, `status_emu.py`. Cross-platform coverage: Windows captures and decompiles; the PS4 executable adds nothing to a draw-exact capture.
+
+### Session 145, probe 115, careers 2 and 3 (2026-12-23): the transfer settings in the game, and what "1st window transfers: Disabled" really stops (Tracks B and C, branch `s1b-close`)
+
+Gameplay: with "1st window transfers" disabled, the computer clubs now stay almost quiet in the first window, as in the original (2 moves in August 2020; the default model made about 780).
+Offers for the user's players stop as well. The setting for the computer clubs' transfer frequency still has no effect in the default transfer model.
+
+- **Capture.** Club 107, both created 1 July 2020, no debugger, no transfers of the user's. Career 2: frequency 0, negotiation 0, stops every day to 4 August, then 4 / 4 / every 5 days to 31 August
+  (14 dumps, `private-reference/probe115/out/c2`). Career 3: first window Disabled, the rest default, to 19 September (8 dumps, `out/c3`). Log `out/snap115_all.log`.
+- **The club pass of 1 August, two more careers (confirmed, exact).** From the game's 1 July generator state advanced 13,361 draws, the same number as in career 1, the port makes the game's 24 and 23 deals, leaves
+  0 of 555 club squads different and ends on the game's 1 August state. It runs with the first window Disabled too. Test `season_start_club_pass` part 1 (three careers).
+- **What the setting gates (confirmed for the club pass and the daily search; probable for the player events).** ComAgent_DailyWorkGate 0x141571900 guards ComAgent_DailyWork 0x140F2E190 (index rebuild, layer searches),
+  the scouts and PlayerEvent_DailyStep_ML 0x140F2F350. ComAgent_DailyClubPass 0x140F2EAF0 has no such test. In career 3 two players join club 1595 between 1 and 21 August and nobody else moves until 31 August.
+  - Port before: `run_agents_day` left the whole day out; the default model ignored the setting (780 moves from 1 to 21 August); the player events ignored it. This corrects "no daily work" of session 131.
+  - Port now: the gate closes the daily search, the default model's window days and the player events. The club pass runs on the days the game stops on. From the game's 1 August dump both models give 2 moves, both to club 1595, none
+    after (which players depends on the generator, not compared). Test part 3. No reference uses the setting.
+- **Stops (confirmed).** The port's day-status rule gives the game's next stop on 17 of 17 intervals (every day 3, every 5 days 8, default 6), with match days. The stored date +0x1789474 agrees on 16 of 17 chained steps.
+  The one miss is the day the user changed the setting: the game had decided that day's status when the stop's menu opened (flag +0x178950D set, +0x1789478 = today), the port decides it when the day is left.
+  The port has no command for changing settings yet; recorded for the UI's settings screen.
+- **Wake date.** Equal on 15 of 17 steps; the two misses (27 August in career 2, 16 September in career 3) are dates of a scout's find, as in career 1 (probable; the scout state is not in the dumps).
+- **Transfer frequency, evidence for decision D3.** Players who change clubs in career 2 up to 4 (lowest), 9, 14, 19, 22, 27 and 31 August (highest): game 2 / 36 / 61 / 137 / 115 / 385 / 275; the original search (T7), two seeds,
+  4 / 38 / 78 / 125 / 157 / 371 / 316 and 3 / 30 / 89 / 133 / 188 / 391 / 261; default model 176 / 189 / 214 / 175 / 68 / 110 / 51. The default model does not read the setting, so it is an explicit limit while T7 is off.
+  - Default model in January 2024 (from the game's dump, two seeds): permanent 250 / 249, loans 212 / 207, free 72 / 81 (game 213 / 217 / 17; T7 151 / 176, 148 / 123, 13 / 15). There the default model is nearer in permanent moves and loans.
+  - Summer 2023 from the game's dump of 1 July: permanent game 888, default 989 / 998, T7 875 / 904; loans 332, 600 / 566, 302 / 297.
+- Tools: `probe115/pass_c2.cpp`, `august_set.cpp`, `chain_all.sh`, `moves.cpp`; `s1bclose/callers.py`. Cross-platform coverage: Windows captures and Windows decompiles of the gate's callers; no PS4 pair exists for the gate, and the captures decide.

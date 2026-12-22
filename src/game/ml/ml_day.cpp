@@ -912,6 +912,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     block(Block::Transfer, 0, [&] {
       const Team* ut = w.user_team();
       if ((!opt.player_events && !opt.player_event_step) || !ut) return;
+      if (!first_window_open(w, next_date).value_or(true)) return;  // behind ComAgent_DailyWorkGate
       PlayerEventDay pd;
       pd.today = next_date;
       pd.event_date = calendar_event_dates(w);

@@ -10,8 +10,9 @@ Speed measured without a debugger: just under 6 minutes per game month (probe 11
 
 | Run | Rows | What | VM time |
 |---|---|---|---|
-| V-A (probe 115, staged) | 30, 29, 5 | New career at the default settings, 1 July 2020 to 8 August; then in the same career: frequency lowest, negotiation easiest, stops Every day to 16 August; frequency highest, negotiation hardest, Every 5 days to 26 August; Never to September. No debugger | about 13 min of simulation, plus creating the career by hand |
-| V-B (probe 115, same sitting) | 29 | New career, first window Disabled, to September. No debugger | about 13 min plus creation |
+| V-A (probe 115, first career **done** 2026-12-22) | 30, 5, part of 29 | Default settings from 1 July 2020, then stops Never to 19 September. Rows 30 and 5 answered exactly; the default and Never parts of row 29 recorded | done |
+| V-A2 (probe 115, second career) | 29 | New career: frequency lowest, negotiation easiest, stops Every day to 4 August; then frequency highest, negotiation hardest, Every 5 days to the end of August (about 9 stops). No debugger | short; plus creating the career by hand |
+| V-B (probe 115, third career) | 29 | New career, first window Disabled, to September. No debugger | about 13 min plus creation |
 | V-D (probe 116, prepared) | 29 | Negotiation difficulty Easy and Hard. **Done by emulation** of the game's own functions for every setting value (`spec_ml_settings.py`, session 145; evidence class: oracle equivalence). The probe is not needed | 0 |
 | V-C | 13 | January passes of the CPU agents: from the 7/3/2023 save to 31 December (about 55 min), checkpoint save, January with breakpoints | about 1 h plus January under the debugger (no precedent, unknown). **Only if T7 stays in S1b (decision D3)** |
 
@@ -39,6 +40,8 @@ statically, session 140), row 26 if D5 is accepted.
 | I5 | Player record initialisation audit (PlayerRecord_Init / Unpack / Copy) | **done**: read, no draws, no ported reader of the missing fields; nothing to port |
 | I6 | D2b gates 1, 2, 18-21 assessed; idle-user audit categories explained or fixed | **done**: gates read and decided where the data allows it; both idle categories explained |
 | I7 | The `spec_transfersteps` emulation check runs again, or its dependent results are stated as static | **done**: it runs to its end, generator equal to the capture; the limit was too low |
+| R30 | Capture row 30: the computer clubs' moves of 1 August in an August-start career | **done on `s1b-close`** (session 145, probe 115; exact); same new references |
+| R5 | Capture row 5: all lists of 5 August drawn before any fixture is filed | **done on `s1b-close`** (exact); same new references |
 | I8 | T7, only if it stays in S1b (D3): A3 January (one time-boxed attempt), A4 rerun, A6 club lists after a load, A8 five-season FL27 run offline, IA4, agents-on gate comparison, recommendation | the time-boxed January attempt is **done** (session 145, FINDINGS closure package E): no cause found, so T7 stays off and becomes its own milestone (D3); nothing of I8 is left in S1b |
 
 ## 3. Decisions (D1 to D5 taken as recommended, 2026-12-22, `docs/user-decisions.md`)
@@ -52,6 +55,8 @@ statically, session 140), row 26 if D5 is accepted.
 - **D3, T7 (computer clubs' original transfer search). Recommended: one time-boxed attempt at the January shortfall, then close S1b with T7 off and make T7 its own
   milestone.** Cost of splitting: the default transfer model stays, with fewer club-less youngsters than the game (ages 16-19 in February 2024: 76 / 92 / 33 / 19 against
   114 / 170 / 103 / 72).
+  **New evidence after the decision (probe 115, FINDINGS):** in August 2020 and in summer 2023 the original search is much closer to the game than the default model (summer 2023: club-to-club 1,072 / 1,088
+  against the game's 1,056); only January stays too low. To be confirmed or changed by the user together with the new references.
 - **D4, later milestones. Recommended:** management lifecycle to S1d / S1e; save-file handling, restart behaviour and save migration to the host stage before the UI.
 - **D5, row 26 (user wake date). Recommended: accept.** Probe 105's values follow the port's rule day by day; the scout-list variant was not observed.
 

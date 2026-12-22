@@ -25,6 +25,10 @@ The previous version (session-88 proposal, evidence table, residual classificati
   213 / 217, port 147-170 / 124-131. With January 2023 this makes two game Januaries above the port's maximum: the January shortfall is
   systematic. It is concentrated in 17-year-olds. A3 stays open for January.
   Session 145, closure package E: measured again after the 1 January order correction, 164-173 / 117-143; join-date rule, number of passes and loan length excluded as causes. T7 leaves S1b (D3).
+- **Session 145, probe 115 and the second club search.** The agents' day now searches the clubs again after its deals on days of window status 2 (exact on probe 48). The summer 2023 figures above started
+  from a dump taken inside the game's 1 July step; from the 28 June dump to 15 September the port gives (two seeds) club to club 1,072 / 1,088 against 1,056, free adults 52 / 61 against 54, free youths
+  124 / 108 against 99, loans 290 / 322 against 346. August 2020 (probe 115), players changing clubs per interval: game 30 / 204 / 199 / 222, T7 about 36 / 204 / 287 / 211, default model about 290 / 512 / 139 / 51.
+  January 2024 stays low: 151 / 176 permanent and 148 / 123 loans against 213 and 217.
 - **A3 Window volumes.** Like-for-like windows and definitions: daily and cumulative volumes; free signings, loans, permanent deals; age
   and rating distributions; club-less pools; process-level activity; squad composition and replenishment. Day-to-day variation inside
   one game run is not run-to-run variation. Reconstruction: 10 seeds from the same start (individual results, min, max, mean, median,

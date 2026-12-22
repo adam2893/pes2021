@@ -8996,3 +8996,32 @@ Gameplay: nothing changes; the computer clubs' original transfer search stays sw
 - So the rate of deals is too low across kinds, ages and loan lengths, while the supply of players is equal (session above). Nothing was fitted. By decision D3 the
   question moves to T7's own milestone; the next useful evidence is a capture of the agents' passes in January (runtime register row 13).
 - Tools: `private-reference/probe114/jan_chain.cpp`, `row23b/`. Cross-platform coverage: Windows captures only.
+
+### Session 145, probe 115, first career (2026-12-22): the computer clubs' moves of 1 August, a second club search, and the 5 August draw (Tracks B and C, branch `s1b-close`)
+
+Gameplay: in a career that starts in August, the computer clubs now make their first transfers on 1 August, as in the original (25 moves in the captured career). The national-team
+qualifying groups of 5 August are drawn exactly as the original draws them, order and kick-off times included.
+
+- **Capture.** Career 1: club id 107, coach 136021, created 1 July 2020, played to 19 September without transfers of the user's, default settings, from 21 August stops "Never". Eleven EditData dumps with the generator state at each stop
+  (`private-reference/probe115/out/`, `snap115_partial.log`). No debugger. Careers 2 and 3 (other settings) are not played yet.
+- **Row 30, answered (confirmed, exact).** The setup sends 875 loans back. Beyond that, exactly 25 players change clubs before 1 August, and all 25 are one club pass of 1 August: ComAgent_DailyClubPass
+  0x140F2EAF0 calls ComAgent_SearchPassClubs 0x140F2B310 when Calendar_TransferWindowStatus 0x14150D990 gives 2, which holds on 1 August because today is the setup's stop date (+0x1789474) and the
+  August-start flag has just been cleared. From the game's 1 July generator state advanced 13,361 draws, `scout::run_creation_club_pass` makes the 25 deals, leaves all 555 club squads equal to the game's, and after 1,171
+  draws ends on the game's 1 August state (26984ad6 8d323a83 88c429bd 0f2b3b8f). The position was found by trying every one between the two dumps; the July days' own draws are not reproduced.
+  The 23 moves of probe 56 have the same origin (probable; that career was not replayed). Port: `ml::run_until`, on the step that clears the flag, with either transfer model. Test `season_start_club_pass`.
+  `august_start_gate` expected unchanged squads through 1 August; it now asserts them to 31 July and moves on the step to 1 August, by this capture.
+- **The second club search of a day (confirmed; T7 only).** On 1 July 2022 (probe 48) the log's draws 147,952 to 148,662 are a club search after the day's deals have executed, not a layer pass: position quotas and samples for four clubs.
+  With the first pass's deals executed, the port finds the same four clubs in the same order with the same 711 draws; three of the four signings are in the next day's dump, and the pool sizes of the third club are larger by the players the layers had
+  planned (probe 48 holds no layer state). This corrects "The layer passes are 3,486 to 148,662 ... 44 PlanTransfer" (2026-11-30, T7a): the layers end at 147,951 with 40 planned transfers, the second search plans 4.
+  `scout::run_agents_day` now flushes, searches again on a day of window status 2, and flushes again. Test `daily_club_pass`.
+  Not ported: the same function's second call of the day, from MLDay_TrackerComponentsStep 0x140F67E10 (it acts only while a club is still short after the search above).
+- **Row 5, answered (confirmed, exact).** Between the dumps of 1 and 7 August 2020 (25,570 draws apart) the lists of regulations 36 to 41 take draws 6,397 to 6,488, one after the other, and the port's picker gives all six in order.
+  So every list of the day is drawn before any fixture is filed. The port filed the first tournament's fixtures (568 kick-off draws) before drawing regulation 41's groups; `build_include_keys` now takes all events due on the day.
+  Regulations 36 to 41 and their groups: 332 of 332 records equal in slot, round, date, sides, kick-off time and venue. Test `ml_wc_qual` part G.
+- **Row 29, default settings and "Never" (partly answered).** The stop date +0x1789474 written at each stop equals the port's rule on 8 of 8 chained steps; the port's day-status rule gives the game's next stop on 6 of 8 intervals, all 5 with "Never".
+  The other two are the jump to the season start and a step in which the wake date was written while days passed. The user wake date is equal on 5 of 8; the three misses fit a scout's find dating it to the next day (probable; scout state is not in the dumps).
+- **T7 against the default model, new evidence for decision D3.** Players who change clubs per interval of August 2020 (to 7, 21, 27 and 31 August): game 30 / 204 / 199 / 222, T7 about 36 / 204 / 287 / 211, default model about 290 / 512 / 139 / 51.
+  Summer 2023, from the game's dump of 28 June to 15 September, two seeds with the second search: club to club game 1,056, port 1,072 / 1,088; free adults 54, port 52 / 61; free youths 99, port 124 / 108; loans 346, port 290 / 322.
+  The earlier summer figures (this session's probe 114 comparison) started from the game's dump of 1 July 2023, which lies inside that day's step before the youth resets, so its free signings are not comparable with the port's; the June start is.
+  January 2024 with the second search: permanent 151 / 176, loans 148 / 123, free 13 / 15 (game 213 / 217 / 17): the shortfall stays.
+- Tools: `private-reference/probe115/*.cpp`, `status_emu.py`. Cross-platform coverage: Windows captures and decompiles; the PS4 executable adds nothing to a draw-exact capture.

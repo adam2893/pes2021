@@ -26,5 +26,5 @@ Updated 2026-12-22. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Baseline
 
-Running at the time of writing: build-opt (RelWithDebInfo, -O2 -g), then ctest without `audit_five_seasons`. Logs: `logs/me_build.log`,
-`logs/me_ctest.txt`. The session 144 reference on master is 160 passed, 0 failed, 0 skipped.
+2026-12-22, before any code change: build clean, ctest 160 passed, 0 failed, 0 skipped (454 s; `audit_five_seasons` excluded as in
+`gates.sh`). Logs: `logs/me_build.log`, `logs/me_ctest.txt`.

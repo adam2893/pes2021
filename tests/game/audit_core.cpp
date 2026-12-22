@@ -721,7 +721,10 @@ static void emit_station(const std::string& stage, const World& w) {
   size_t orphan = 0, duplicate = 0, missing = 0;
   for (const auto& [p, cnt] : live_entries) {
     if (cnt > 1) ++duplicate;
-    if (!squad.count(p) && !on_loan_from_user(p)) ++orphan;
+    if (squad.count(p) || on_loan_from_user(p)) continue;
+    ++orphan;
+    const Player* pl = p < w.players.size() ? &w.players[p] : nullptr;
+    if (pl) std::printf("[%s] orphan entry: player %u, club %x, on loan %d (owner %x, end %x)\n", stage.c_str(), p, pl->team0, int(on_loan(*pl)), pl->loan_owner, pl->loan_end);
   }
   for (uint32_t p : squad) if (!loaned_in(p) && !live_entries.count(p)) ++missing;
   mput(stage + ".entries.orphan", orphan);
@@ -949,10 +952,10 @@ int audit_main() {
     }
     char label[96];
     std::snprintf(label, sizeof label, "fresh:%u:0x%08X:%u:%d", club, seed, coach, level);
+    pes::platform::read_scout_countries(v, tab.scout);
     AuditRun run{label, seasons, true, true};
     run.rng_state = c.rng.s;
     run.script = script_name;
-    pes::platform::read_scout_countries(v, tab.scout);
     run.resume = std::getenv("PES_AUDIT_RESUME") != nullptr;
     run.resume_every = run.resume && std::string(std::getenv("PES_AUDIT_RESUME")) == "all";
     return run_audit(c.world, tab, run);

@@ -22,7 +22,7 @@ namespace {
 constexpr uint32_t kMsgUserMoveRecorded = 0x10C0015;  // MLTransfer_PostUserMove, posted per executed move of the user club (user_commands.cpp)
 constexpr int kMinSeniorAge = 20;                      // "senior" of the purchases rule (spec section 2): age 20 or more
 constexpr int64_t kWeekDays = 7;
-constexpr int64_t kBuyOutDelayDays = 30;  // loans: exercise a loaned-in player's buy-out 30 days after his arrival (spec section 2)
+constexpr int64_t kBuyOutDelayDays = 30;  // loans: exercise a loaned-in player's buy-out 30 days after his arrival (spec section 2); loan_buy: bid for him
 
 using Key = std::pair<uint16_t, uint32_t>;  // contract id, serial
 
@@ -44,7 +44,7 @@ bool lasts_of(const World& w, const TrackerSlot& slot, std::vector<const Contrac
 }
 
 // The offer command of this window week: purchases -> transfer; loans -> loan / short loan alternating; mixed -> transfer on even weeks,
-// a loan on odd ones.
+// a loan on odd ones; loan_buy -> loan / short loan alternating (its transfer offers are plan_loan_purchase's).
 // PES_IA2_RETRY=1 (diagnostic): retry failed re-offers and exercises every day, as IA2a did.
 bool skip_failed(const ScriptState& st, const Action& a) {
   static const bool retry = std::getenv("PES_IA2_RETRY") != nullptr;
@@ -53,9 +53,32 @@ bool skip_failed(const ScriptState& st, const Action& a) {
 
 int offer_command(Scenario sc, const ScriptState& st, int64_t week) {
   const int loan = st.loan_offers % 2 == 0 ? kCmdOfferLoan : kCmdOfferShortLoan;
-  if (sc == Scenario::Loans) return loan;
+  if (sc == Scenario::Loans || sc == Scenario::LoanBuy) return loan;
   if (sc == Scenario::Mixed && week % 2 == 1) return loan;
   return kCmdOfferTransfer;
+}
+
+// loan_buy: a transfer offer to the owner of a player the user club holds on loan, 30 days after the loan's activation date, once per loan.
+// The agreed purchase then meets the registered loan contract (PostDeal_B's v105 route).
+bool plan_loan_purchase(const World& w, const MlTables& t, const pes::scout::DayCalendar& cal, const ScriptState& st, const std::set<uint32_t>& open_clubs,
+                        std::vector<std::string>& issues, std::vector<Action>& out) {
+  for (const ContractRef& r : w.deals.loaned_in) {
+    const Contract* c = find_contract(w.deals.station, r.id);
+    if (!c || c->serial != r.serial || is_invalid_date(c->status_date) || !on_loan(w.players[c->player]) || open_clubs.count(uint32_t(c->subject))) continue;
+    if (day_number(w.date) - day_number(c->status_date) < kBuyOutDelayDays) continue;
+    Action a;
+    a.kind = Action::Kind::Offer;
+    a.cmd = kCmdOfferTransfer;
+    a.player = c->player;
+    a.seller = uint32_t(c->subject);
+    a.key = {c->id, c->serial};
+    if (st.failed.count({int(a.kind), a.key})) continue;
+    const std::optional<int32_t> fee = offer_transfer_fee(w, t, cal, a.player, w.manager_club, a.seller, false, false, w.date, issues);
+    if (!fee || *fee <= 0 || *fee > w.finance.transfer) continue;
+    out.push_back(a);
+    return true;
+  }
+  return false;
 }
 
 void plan_purchases(const World& w, const MlTables& t, Scenario sc, const ScriptState& st, std::vector<Action>& out) {
@@ -97,6 +120,7 @@ void plan_purchases(const World& w, const MlTables& t, Scenario sc, const Script
   pes::scout::DayCalendar cal(w, false, issues);
   const int64_t week = day_number(w.date) / kWeekDays;
   if (week == st.last_offer_week || !cal.window_open(w.date) || !w.finance.loaded) return;
+  if (sc == Scenario::LoanBuy && plan_loan_purchase(w, t, cal, st, open_clubs, issues, out)) return;
   const int cmd = offer_command(sc, st, week);
   std::vector<uint32_t> clubs;
   for (const World::LeagueKey& lk : w.league_keys)
@@ -119,7 +143,7 @@ void plan_purchases(const World& w, const MlTables& t, Scenario sc, const Script
     Action a;
     a.kind = Action::Kind::Offer;
     a.cmd = cmd;
-    a.buyout = cmd != kCmdOfferTransfer && st.loan_offers / 2 % 2 == 1;  // every other pair of loans carries the buy-out
+    a.buyout = sc != Scenario::LoanBuy && cmd != kCmdOfferTransfer && st.loan_offers / 2 % 2 == 1;  // every other pair of loans carries the buy-out
     a.player = *best;
     a.seller = club;
     out.push_back(a);
@@ -197,6 +221,7 @@ std::optional<Scenario> parse_scenario(const std::string& name) {
   if (name == "incoming_refuse") return Scenario::IncomingRefuse;
   if (name == "boundary") return Scenario::Boundary;
   if (name == "mixed") return Scenario::Mixed;
+  if (name == "loan_buy") return Scenario::LoanBuy;
   return std::nullopt;
 }
 
@@ -210,6 +235,7 @@ const char* scenario_name(Scenario s) {
     case Scenario::IncomingRefuse: return "incoming_refuse";
     case Scenario::Boundary: return "boundary";
     case Scenario::Mixed: return "mixed";
+    case Scenario::LoanBuy: return "loan_buy";
   }
   return "?";
 }
@@ -217,7 +243,7 @@ const char* scenario_name(Scenario s) {
 std::vector<Action> plan(const World& w, const MlTables& t, Scenario s, const ScriptState& st) {
   std::vector<Action> out;
   if (w.manager_club == 0xFFFFFFFFu) return out;
-  if (s == Scenario::Purchases || s == Scenario::Loans || s == Scenario::Mixed) plan_purchases(w, t, s, st, out);
+  if (s == Scenario::Purchases || s == Scenario::Loans || s == Scenario::Mixed || s == Scenario::LoanBuy) plan_purchases(w, t, s, st, out);
   if (s == Scenario::Loans || s == Scenario::Mixed) plan_buyouts(w, st, out);
   if (s == Scenario::IncomingCounter || s == Scenario::Boundary || s == Scenario::Mixed) plan_incoming(w, s, st, out);
   // incoming_refuse: no action; the offers lapse (the ported dispatcher has no decline command). renewals: automatic only.
@@ -348,6 +374,7 @@ void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, cons
         c.buyout = a.buyout;
         st.last_offer_week = day_number(w.date) / kWeekDays;  // the week is used up whatever the result
         if (a.cmd != kCmdOfferTransfer) ++st.loan_offers;
+        if (a.key.first != kNoContract) st.failed.insert({int(a.kind), a.key});  // one bid per loan, whatever the result
       } else if (a.kind == Action::Kind::AcceptPurchase) {
         kind = "accept_purchase";
         c.id = kCmdAcceptPurchase;
@@ -389,6 +416,9 @@ void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, cons
         watch.counts.reasons.emplace(kind + "." + result_name(res), issues.back());
         for (const std::string& x : issues) watch.counts.issues[kind + "." + result_name(res) + ": " + x]++;
       }
+      if (a.kind == Action::Kind::AcceptPurchase &&  // the purchase of a player whose loan contract is registered
+          std::any_of(dr.station_messages.begin(), dr.station_messages.end(), [](const auto& m) { return m.first == kMsgDealList1; }))
+        watch.counts.add("accept_purchase.registered_loan");
       watch.note_deals(dr);
       watch.sync(w, &issues);
       continue;

@@ -8920,3 +8920,20 @@ setting value. One error was found and corrected: how the game classifies a day 
   (16 and 20 checkpoints), because the monthly development turn reads the same day status. The audit's "needs unread calls" lines (15) are gone.
 - Not covered: a career in which the player changes the settings on the screen (probe 115 is staged for that).
 - Cross-platform coverage: ps4ref has no pair for 0x14150D990 (its candidate is a different function); Windows only, decided by emulation.
+
+### Session 145, closure item I4 (2026-12-22): buying a player who is already on loan at the user's club (Track C, branch `s1b-close`)
+
+Gameplay: no change to the game code. A new five-season test career now covers a case no earlier one reached: the user borrows a player and then buys him from his owner.
+
+- **Scenario `loan_buy`** (IA2, `tests/game/audit_script.cpp`): 30 days after a loan starts the script sends the owner a transfer bid, once per loan. Run: exit 0, no unsupported
+  boundary, no invalid status change; two runs give the same metrics and states. 69 loan offers, 14 bids for borrowed players, 30 agreements accepted, 8 of them through the route for a player with a
+  registered loan (metric `accept_purchase.registered_loan`; 0 in every earlier scenario), 22 moves executed for the user. 130 further acceptances were refused by the
+  pre-check because the squad was full (code 3).
+- **One orphaned contract entry, explained (static, probable; no capture).** The user's purchase of player 325 was due on 1 July 2021; his loan ended on 30 June. The loan return sends him
+  back first, then the purchase only rewrites the contract, so the user has paid and does not have the player. The original code does the same:
+  ContractExpiry_PostMove 0x140FCFAF0 posts the return move for every loan whose end has come, whether or not the option was exercised or a purchase is
+  agreed (the option's state only decides whether the held contract is marked expired), and TransferManager_ExecuteDeal_B 0x140F14770 never looks at the club the player is
+  at. It moves exchange players only. The case needs an agreement made while the window is closed for a loan that ends the day before the window opens. The
+  existing `loans` scenario contains it too. Kept as it is; the audit now prints one line per orphaned entry.
+- Not captured: this case in the original game. It is recorded as a limit, not as confirmed behaviour.
+- Cross-platform coverage: the PS4 executable was not consulted; both Windows functions are short and unambiguous here.

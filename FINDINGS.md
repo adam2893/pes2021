@@ -8863,3 +8863,11 @@ offer, as in the game. Before, renewals and transfers ignored the hand-set wage 
 - **Difference trace, five seasons against c27j:** the generator state is identical at all 945 steps. The saved states differ in the players'
   component only, first at the 2021 season build; the audit log differs only in the wage and club wage bill lines. Same with the idle user.
 - Cross-platform coverage: Windows only; ps4ref has no pair for 0x1415681C0 (session 144), and four Windows captures decide it.
+- **S145-1, 1 January order (now observed; it was read from the code only).** `edit45_se8` was taken inside the 1 January 2022 step, at the 8th
+  SetEntrants call of the season builds. Against the day before (dump 20): age changed on 17,289 of 17,289 players, all 4,762 match records of the
+  calendar-year regulations are gone, abilities changed on 11 players only. The development had not run, so the builds come first. Probe 114's
+  dump of 1 January 2024 is earlier in its step (all ages changed, abilities on 7 players, match records untouched); by 3 January abilities changed on 17,150. The port now
+  develops after the builds and before the youth path, as ML_DayStep_Outer 0x1413007D0 does. Tool `private-reference/s1bclose/order45.cpp`.
+- **Difference trace of the order change, against the commit before it:** identical up to the step into 2 January 2022 (step 159), the first new
+  year. There the development and the builds swap their places in the draw sequence, so everything later is a different random course. Checks that
+  do not depend on the course: no new failure or invariant line in either five-season audit. 24 of 24 focused tests pass (none skipped).

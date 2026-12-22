@@ -871,7 +871,6 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
     if (opt.agent_transfers)
       block(Block::WinterSwitch, 1, [&] { R.agent_deals += run_winter_agents(w, t, rng, new_year, R.agent_issues, &R.agent_plans); });
-    block(Block::WinterDevelopment, 0, [&] { winter_development(w, t, rng); });
     // The season events due on day 0 (include table keys 1, 2 and 4: calendar-year leagues, the Libertadores and AFC
     // families) rebuild their regulations: ResetRegulation (0x141363040, from FillEntrantLists) frees every match record
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
@@ -888,6 +887,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         run_year_build(w, t, new_year, rng, &keys);
       });
     }
+    // MLSeason_DevelopAll runs after the season events in ML_DayStep_Outer: the builds above read the ratings before it.
+    block(Block::WinterDevelopment, 0, [&] { winter_development(w, t, rng); });
     if (opt.agent_transfers) block(Block::WinterSwitch, 2, [&] { winter_youth_path(w, t, rng, &R.unsupported); });
   }
 

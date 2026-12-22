@@ -32,19 +32,19 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** the post-merge gates of `winter-order` (tags s145pm*, `private-reference/remediation/run_s145pm.sh`; read the *.chain.log files if this
-  still says so), then the S1b closure checklist for the user (user decision, session 145).
-  Then the remaining VM groups (section 2 item 2); the game is closed and the saves are restored. S1b acceptance stays PAUSED until the
-  consolidated report and the user's approval. The VM input replayer is ON HOLD (rows 13 / 28 stay manual). The external reference
-  workstream is CLOSED.
+- **NEXT (session 146):** the finite list in `docs/s1b-closure-checklist.md`. First the user's decisions D1 to D5 (section 4) and probe 115 (staged 2026-12-22: new
+  careers, rows 30, 29, 5; steps in `private-reference/probe115/README115.md`; task pessnap115, watcher log snap115.log, end marker file stop115; afterwards
+  post115.ps1, restore115.ps1), then probe 116 (prepared, not staged). Offline work needing no decision: checklist I2, I3, I5, I6, I7. S1b acceptance stays PAUSED until the
+  consolidated report and the user's approval. The VM input replayer is ON HOLD. The external reference workstream is CLOSED.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
-- **Session 145 (2026-12-22), branch `winter-order` (two code commits, FINDINGS "Session 145" and "Session 145, continued"):**
+- **Session 145 (2026-12-22), `winter-order` merged (abb7edb, sigs 4a1c037; FINDINGS "Session 145", "continued", "follow-up"):**
   - Probe 113: row 32 done (the forced refusal equals the port's A1-2); B8 closed; R1 / R2 register corrections.
   - Probe 114 (7/3/2023 simulated to 1/2/2024, 23 dumps): rows 23 and 11 answered, T7 A3 volumes measured.
   - dff43ce (T7, agents on only): on 1 January the players age before the CPU agents' pass and the retirees' youth path runs last. Default baselines unchanged.
   - f96c5dd (default simulation): the European finals draw (reg 41) recurs in 2023 and 2027, not 2024 and 2028; the 14-team cup reg 46 is drawn and filed on
     5 August 2023. 92 of 92 records equal the game's. Changes every default reference from 5 August 2023 on.
   - T7 A3: summer 2023 volumes near the port's range; January 2024 systematically short (mostly 17-year-olds, loans above all). Cause not found, nothing fitted.
+  - Answered from existing captures: row 28 (2022 stops, probe 47); the stored-wage scaling (15 of 16 wage changes exact, probe 114). T7 A8 needs no VM.
 - **Session 144 (2026-12-22):** `reoffer` merged (3436bb9; sigs bb4cc1d). The renewal re-offer after the player's counter
   (run_user_reoffer list 2); after a refusal a new offer or re-offer is Invalid (probe 110). Van Dijk's 85 vs 80 explained (probable):
   the reference wage omits Finance_Player_StarTerms (+0.10 gives exactly 80); a second gap, stored-wage scaling, in the same function.
@@ -55,23 +55,15 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Next code batch:** the wage-value change once the user decides. Row 27 deferred (optional).
-2. **VM groups (mandatory, keep all visible):** B2 remainder (row 20 loan returns, its own run; row 21 if an injured user player), B3 January
-   pass (row 13), D new careers (rows 28, 29, 30, 5), T7 A8 FL27 five-season run. The user presses Proceed. Group C is done (probe 114).
-3. **Reconciliation R1 / R2:** done (session 145): rows 1, 6, 13, 19 and 32 corrected in the register. Row 13's January part stays open.
-4. **Obligations B8:** done (session 145).
-5. **Housekeeping:** PS4 enrichment refresh (`src/tools/enrich/refresh.sh`; clears the dashboard PS4 flag 70 vs 67); delete
-   `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it. `rebuild_names.sh` step 4 fails inside
-   `.claude/worktrees`, because Ghidra rejects a path element starting with '.'. Run steps 1-5 by hand with the project path, or fix the
-   script.
-6. **Then:** T7 A3 January lead (supply is equal, the port's agents loan fewer 17-year-olds; `private-reference/probe114/notes.md`), IA2 loan-then-buy scenario (reference needs approval), T7 A4 rerun and promotion
-   assessment (T7 off until approval), optional S145-1 (1 January builds before the development) and S145-2 (knockouts after the national groups), the
-   consolidated S1b report. Residuals: `docs/s1b-obligations.md` B (M before O). Replayer resume only on user request.
+1. **`docs/s1b-closure-checklist.md`** (runs V-A to V-D, items I1 to I8, decisions D1 to D5). Scope rule there: a discovery joins only if it breaks a matrix requirement.
+2. **Housekeeping:** PS4 dashboard export (flag 70 vs 67: `src/tools/enrich/refresh.sh` with export); remove the merged worktrees (section 7); delete
+   `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* dumps on the VM (copies verified).
+3. **After S1b or on request:** checklist section 4 (deferrable items), replayer.
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86 up (2026-12-22). Probes 106-114 ran from `probe6`; saves restored after probe 114 (MD5), the game is
-  closed; about 14 GB free, edit113_* / edit114_* dumps still there. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
+- **VM** 100.88.38.86 up (2026-12-22). Probes 106-114 ran from `probe6`; saves restored after probe 114 (MD5); probe 115 staged (backup
+  `save-backup-pre-probe115`); about 13 GB free, edit113_* / edit114_* dumps still there. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2
@@ -79,15 +71,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **T7 agents** off by default and unpromoted. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
-- Hindsight: last refreshed for session 144; refresh after the `winter-order` merge.
+- Hindsight: refreshed 2026-12-22 (session 145).
 
 ## 4. Outstanding user decisions
 
-- **T7 in S1b or its own milestone:** the January shortfall (T7 A3) has no known cause. Proposed: one time-boxed attempt, then close S1b with T7 off.
-- Wage-value gaps (session 144, `docs/s1b-obligations.md` "Wage value: star term and stored-wage scaling"): stored-wage scaling within
-  S1b (small; changes the multi-season baselines, needs approval) and the star term deferred (needs season-awards data, a new
-  subsystem) was proposed; classification and timing await the user.
-- Pending approval ahead: formal S1b acceptance after the consolidated report.
+- D1 to D5 in `docs/s1b-closure-checklist.md` section 3: stored-wage scaling (recommended: port in S1b), star-player wage term (defer), T7 boundary (one time-boxed attempt, then
+  its own milestone), later-milestone items, row 26 accepted.
+- Pending approval ahead: new references after D1; formal S1b acceptance after the consolidated report.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -150,11 +140,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   stdout as `--out`, the verification log as `--log` and, in a worktree, `--dir` = the main tree's `private-reference/remediation`; IDA scans work on copies under `private-reference/ida-bench/db/`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 145, branch `winter-order`; master last gated in session 144)
+## 8. Last clean verification (session 145, master post-merge at 4a1c037; later commits are records only)
 
-- **Master, sessions 144 and 145** (gated at bb4cc1d; later master commits changed no code): s144pm / s144pmoff vs c27i / c27ioff, s144pmfc vs fc1h and IA2 vs ia2s141 all SAME;
-  ctest 160/160 passed, 0 failed, 0 skipped.
-- **Branch `winter-order`, first commit dff43ce:** s145a vs c27i all SAME; ctest 160/160 passed, 0 failed, 0 skipped.
-- **Branch head a267d82:** s145g / s145goff: ctest 160/160 passed, 0 failed, 0 skipped, INPUTS UNCHANGED (87e3a9a35539d416). Every reference DIFFERS, as predicted, first at
-  5 August 2023 (STEP 491; fresh STEP 635; IA2 first logged difference October 2023); competition-family failures 0, no new invariant or unsupported
-  class; fresh resume SAME. Rows in `docs/verification-log.tsv`.
+- s145pm / s145pmoff vs c27j / c27joff: METRICS, LOG, STATE, STEPS, IDLE METRICS / LOG / STATE SAME; ctest 160/160 passed, 0 failed, 0 skipped; INPUTS UNCHANGED
+  (b364d7f751661de8).
+- Fresh s145pmfc SAME vs fc1i, resume SAME, 5 known unsupported classes. IA2 s145pm_mixed / _retry identical to ia2s145.
+- Branch gates s145a (dff43ce, SAME as c27i), s145g / s145goff / s145fc / IA2 (a267d82, first difference 5 August 2023 as predicted). Rows in `docs/verification-log.tsv`.

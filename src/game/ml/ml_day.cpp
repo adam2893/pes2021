@@ -327,16 +327,21 @@ std::vector<uint8_t> duty_stamina(World& w, const MlTables& t, uint32_t date, in
 }
 }  // namespace
 
-int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bool august_start, std::vector<std::string>* issues) {
-  auto issue = [&](const std::string& s) { if (issues) issues->push_back(s); };
-  (void)day;  // the dated calendar answers by date (Calendar_DayHasEvent's row is the date's)
+bool season_event_day(const MlTables& t, uint32_t date) {
+  const int day = calendar_row(date);
+  return std::any_of(t.season_events.begin(), t.season_events.end(), [&](const auto& e) { return e.day == day || e.day2 == day; });
+}
+
+int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august_start) {
   if (w.calendar.size() != kCalendarRows) return 0;
-  const int year = date_year(date), month = date_month(date);
-  const bool may_june_of_odd = (year & 3) == 1 && month >= 5 && month <= 6;  // the date's low year byte & 3 == 1
+  // The year and month tests and the days since the last stop use today's date, not the queried one.
+  const int year = date_year(w.date), month = date_month(w.date);
+  const bool may_june_of_odd = (year & 3) == 1 && month >= 5 && month <= 6;  // the low year byte & 3 == 1
+  auto is_user = [&](uint32_t handle) { const Team* tm = w.team_of(handle); return tm && tm->user; };
   int status = 0;
-  for (uint16_t ev : calendar_day_events(w, date)) {
+  for (const CalendarSlot& slot : w.calendar[size_t(calendar_row(date))]) {  // the row's slots, whatever year they are dated
     if (status == 2) break;
-    switch (ev) {
+    switch (slot.type) {
       case 1: case 0x20: case 3: case 5: case 6: case 8: case 0x12: case 0xD: case 0x1A:
       case 0x17: case 0x1C: case 0x1D: case 0x1E: case 0x2F:
         status = 2;
@@ -348,15 +353,15 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
       case 0x15: if (!may_june_of_odd) status = 1; break;  // with no national-team job
       case 0x31: if (w.transfer_stops == 0) status = 2; break;  // +0x1789480 == 0 and no national-team job
       case 2: case 9: {
-        // Kind 9 (sessions 130, 131): status 1. With +0x1789480 (World::transfer_stops) == 0 and the queried date today: 2 iff it is the
-        // user wake date (+0x1674D94). Otherwise 2 when the setting is 1 (every day), or non-zero and the days from +0x1789474 (`stored`)
-        // to the date (counted only when the date is after it) reach it. Then the date equal to +0x1789474 gives 2.
+        // Kind 9 (sessions 130, 131, 145): status 1. With +0x1789480 (World::transfer_stops) == 0 and the queried date today: 2 iff it is
+        // the user wake date (+0x1674D94). Otherwise 2 when the setting is 1 (every day), or non-zero and the days from +0x1789474
+        // (`stored`) to today (counted only when today is after it) reach it. Then the date equal to +0x1789474 gives 2.
         status = 1;
         const uint32_t stops = w.transfer_stops;
         if (date == w.date && stops == 0) {
           if (date == w.user_wake_date) status = 2;
         } else {
-          const int days = date_before(stored, date) ? days_between(date, stored) : 0;
+          const int days = date_before(stored, w.date) ? days_between(w.date, stored) : 0;
           if (stops == 1 || (stops != 0 && uint32_t(days) >= stops)) status = 2;
         }
         if (date == stored) status = 2;
@@ -366,14 +371,16 @@ int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bo
       case 0x32: case 0x33: case 0x34: case 0x35: case 0x38: case 0x39: case 0x3A:
         status = 1;
         break;
-      case 0x28: case 0x36: case 0x37:
-        issue("window status: event " + std::to_string(ev) + " needs unread calls");
+      case 0x28:  // Competition_Round_IsTeamInFixtures(16, 51, the user's club)
+        if (std::any_of(w.matches.begin(), w.matches.end(),
+                        [&](const Match& m) { return m.reg == 16 && m.round == 51 && (is_user(m.home) || is_user(m.away)); }))
+          status = 2;
         break;
+      case 0x36: case 0x37: status = is_user(knockout_winner(w, 1)) ? 2 : 1; break;
       default:
         break;
     }
   }
-  // Competition_SeasonEvents_Load's dates can only turn a status other than 2 into 1; then the August-start flag
   if (status == 2 && august_start) status = 1;
   return status;
 }
@@ -430,7 +437,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (h && a && (h->user || a->user)) { user_plays_today = true; break; }
   }
-  const bool stop_status_2 = user_plays_today || event_day_status(w, w.day, w.date, w.duty_from, w.august_start) == 2;
+  const bool stop_status_2 = user_plays_today || event_day_status(w, w.date, w.duty_from, w.august_start) == 2;
 
   // +0x13C >> 6 & 0xFFF rises by one per step for every player who played (flag +0xC bit 22) in a match dated in the step,
   // capped at 3000: probe 44, 1,737 of 1,738 players on one step, the other at the cap (confirmed, 7 steps). Code not found.
@@ -892,6 +899,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     if (opt.agent_transfers) block(Block::WinterSwitch, 2, [&] { winter_youth_path(w, t, rng, &R.unsupported); });
   }
 
+  // MLMode_DailyComponentsStep's scouting block (ScoutComponent_CallerA), before its agent block below: the finds are posted, the list emptied.
+  if (opt.scout_day) pes::scout::scout_post_day(w, found ? next_date : date_from_day_number_impl(today + 1), R.unsupported);
+
   // 8c. A7 path U2a: ComAgent_SendDueNegotiations (0x140F94460), MLMode_DailyComponentsStep's agent block after scouting and before
   // PlayerEvent_DailyStep_ML (0x140F67630 call order, session 111). Its place among blocks 5..8 is probable (neighbours only).
   if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, w.date, rng, &R.deals, &R.unsupported);
@@ -899,9 +909,6 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the
   // block draws nothing (the pending-event list and manager lists it needs are not in EditData).
   if (present(Block::Transfer, true))
-  // MLMode_DailyComponentsStep's scouting block (ScoutComponent_CallerA), before its agent block below: the finds are posted, the list emptied.
-  if (opt.scout_day) pes::scout::scout_post_day(w, found ? next_date : date_from_day_number_impl(today + 1), R.unsupported);
-
     block(Block::Transfer, 0, [&] {
       const Team* ut = w.user_team();
       if ((!opt.player_events && !opt.player_event_step) || !ut) return;

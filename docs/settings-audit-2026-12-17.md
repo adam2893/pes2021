@@ -74,8 +74,9 @@ match-time byte at +4. Match Level / Time belong to the match engine milestone; 
 ## 4. Obligations (S1b, `docs/s1b-obligations.md`)
 
 - S131-1 and S131-2: implemented on `settings131` (static, probable).
-- **S131-2r (M, residual):** ScoutComponent_CallerA (0x140F1DB90) is unported; with stops 31 it runs ScoutComponent_Step on event-0x31 days
-  300 or more days after the season start (the scout day reports an issue).
+- **S131-2r: done (session 145, `s1b-close`).** ScoutComponent_CallerA (0x140F1DB90) empties the scouts' found list on the day the step arrives at
+  (`scout_post_day`). Its search for stops 31 needs an event-0x31 day, which the event table 0x14298A9E0 does not have and none of 172 dumps holds.
+- **Row 29 under emulation (session 145):** `src/tools/oracle/spec_ml_settings.py`; stops, first window and negotiation (FINDINGS, closure package B).
 - **S131-3 (O, UI milestone):** salary display and currency formatting from the rules above.
 - **S131-4 (O, match engine milestone):** Match Level / Match Time inputs to ML_UserMatch_Prepare.
 - **Runtime:** independent game verification of the non-default settings (`docs/vm-capture-queue.md`).

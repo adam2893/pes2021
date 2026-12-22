@@ -4,7 +4,7 @@
 // Competition_Season_BuildSeason. Read from the decompiles and disassembly of every function named below (2026-11-28; the rules are
 // summarised in the comments of club_pass.cpp).
 // fidelity: exact by reading on the paths a CPU buyer takes; each branch that needs an unread function (the user club as seller, the
-// window-status cases with unread calls) is reported in ClubPassReport::issues instead of guessed.
+// a World without a calendar) is reported in ClubPassReport::issues instead of guessed.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -94,8 +94,8 @@ struct AgentDayReport {
 AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date);
 
 // FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x17B5788 = 0; +0x1789480 is World::transfer_stops): today's calendar events
-// in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set. Cases that need an unread
-// function add an issue and give 0.
+// in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set.
+// A World without a calendar adds an issue and gives 0.
 int creation_window_status(const ml::World& w, std::vector<std::string>* issues);
 
 }  // namespace pes::scout

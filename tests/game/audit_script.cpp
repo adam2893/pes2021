@@ -307,8 +307,8 @@ void trace_deadline(const World& w, const std::vector<std::string>& issues) {
   std::string first_raw;
   for (int k = 3; k <= 3 + 366; ++k) {
     const uint32_t d = date_from_day_number(day_number(w.date) + k);
-    const int raw = event_day_status(w, day_of_year(d), d, w.duty_from, false, nullptr);
-    const int real = event_day_status(w, day_of_year(d), d, w.duty_from, w.august_start, nullptr);
+    const int raw = event_day_status(w, d, w.duty_from, false);
+    const int real = event_day_status(w, d, w.duty_from, w.august_start);
     if (raw == 2 && !ev2_raw++) first_raw = ymd(d);
     if (real == 2) ++ev2;
   }

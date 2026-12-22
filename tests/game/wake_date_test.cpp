@@ -133,41 +133,56 @@ int main() {
     const uint32_t d2 = make_date(2023, 7, 26);
     calendar_add(w, 9, today);
     calendar_add(w, 9, d2);
-    std::vector<std::string> issues;
     w.user_wake_date = today;
-    CHECK(event_day_status(w, w.day, today, kDateInvalid, false, &issues) == 2);
+    CHECK(event_day_status(w, today, kDateInvalid, false) == 2);
     w.user_wake_date = d2;
-    CHECK(event_day_status(w, w.day, today, kDateInvalid, false, &issues) == 1);
-    CHECK(event_day_status(w, day_of_year(d2), d2, kDateInvalid, false, &issues) == 1);  // not today
-    CHECK(event_day_status(w, day_of_year(d2), d2, d2, false, &issues) == 2);           // +0x1789474
+    CHECK(event_day_status(w, today, kDateInvalid, false) == 1);
+    CHECK(event_day_status(w, d2, kDateInvalid, false) == 1);  // not today
+    CHECK(event_day_status(w, d2, d2, false) == 2);           // +0x1789474
     w.user_wake_date = today;
-    CHECK(event_day_status(w, w.day, today, kDateInvalid, true, &issues) == 1);          // August-start flag: 2 -> 1
-    CHECK(issues.empty());
+    CHECK(event_day_status(w, today, kDateInvalid, true) == 1);          // August-start flag: 2 -> 1
   }
   {  // settings audit S131-2: "Stops during transfer window" (+0x1789480) in events 2 / 9 and 0x31 (today 20 July 2023)
     World w = make_world(today);
-    const uint32_t d22 = make_date(2023, 7, 22), d25 = make_date(2023, 7, 25), d17 = make_date(2023, 7, 17), a16 = make_date(2023, 8, 16);
-    for (uint32_t d : {today, d22, d25, a16}) calendar_add(w, 9, d);
+    const uint32_t d22 = make_date(2023, 7, 22), d25 = make_date(2023, 7, 25), d17 = make_date(2023, 7, 17);
+    for (uint32_t d : {today, d22, d25}) calendar_add(w, 9, d);
     calendar_add(w, 0x31, d17);
-    std::vector<std::string> issues;
     w.user_wake_date = kDateInvalid;
-    auto st = [&](uint32_t d, uint32_t stored) { return event_day_status(w, day_of_year(d), d, stored, false, &issues); };
-    const uint32_t s = make_date(2023, 7, 16);  // +0x1789474: the last stop
+    auto st = [&](uint32_t d, uint32_t stored) { return event_day_status(w, d, stored, false); };
+    const uint32_t s = make_date(2023, 7, 16);  // +0x1789474: the last stop, 4 days before today
     CHECK(st(today, s) == 1 && st(d22, s) == 1);  // 0: only the wake date (today) and the stored date stop
     w.transfer_stops = 1;
     CHECK(st(today, s) == 2 && st(d22, s) == 2 && st(d22, kDateInvalid) == 2);  // every day
-    w.transfer_stops = 5;
-    CHECK(st(today, s) == 1 && st(make_date(2023, 7, 20), make_date(2023, 7, 15)) == 2);  // 4 days < 5; 5 days
-    CHECK(st(d22, s) == 2 && st(d25, d22) == 1 && st(d22, kDateInvalid) == 1);  // 6 days; 3 days; no stored date: 0 days
-    CHECK(st(d22, d25) == 1);  // the stored date after the date: not counted
+    w.transfer_stops = 5;  // the days run from the last stop to today, whatever date is asked about (0x14150D990 under emulation, session 145)
+    CHECK(st(today, s) == 1 && st(d22, s) == 1 && st(d25, s) == 1);
+    const uint32_t s15 = make_date(2023, 7, 15);
+    CHECK(st(today, s15) == 2 && st(d25, s15) == 2);
+    CHECK(st(d22, d25) == 1 && st(d25, d22) == 1 && st(d22, kDateInvalid) == 1);  // a stored date after today, or none: not counted
     w.transfer_stops = 31;  // "Never": still a stop 31 days after the last one
-    CHECK(st(a16, s) == 2 && st(d25, s) == 1);
+    CHECK(st(d25, make_date(2023, 6, 19)) == 2 && st(d25, make_date(2023, 6, 20)) == 1);
     w.user_wake_date = today;  // the wake date counts only with the setting 0
     CHECK(st(today, s) == 1);
-    CHECK(event_day_status(w, day_of_year(d17), d17, kDateInvalid, false, &issues) == 0);  // 0x31: only with the setting 0
+    CHECK(event_day_status(w, d17, kDateInvalid, false) == 0);  // 0x31: only with the setting 0
     w.transfer_stops = 0;
-    CHECK(st(today, s) == 2 && event_day_status(w, day_of_year(d17), d17, kDateInvalid, false, &issues) == 2);
-    CHECK(issues.empty());
+    CHECK(st(today, s) == 2 && event_day_status(w, d17, kDateInvalid, false) == 2);
+  }
+  {  // the calendar row answers for its day in any year; the year and month tests use today; events 0x28 and 0x36; season-event days
+    World w = make_world(today);
+    calendar_add(w, 3, make_date(2023, 9, 1));
+    calendar_add(w, 0xC, make_date(2023, 9, 2));
+    calendar_add(w, 0x28, make_date(2023, 9, 3));
+    calendar_add(w, 0x36, make_date(2023, 9, 4));
+    auto st = [&](int y, int d) { return event_day_status(w, make_date(y, 9, d), kDateInvalid, false); };
+    CHECK(st(2023, 1) == 2 && st(2024, 1) == 2);
+    CHECK(st(2020, 2) == 2);  // 0xC: 2 because today is after 2020
+    CHECK(st(2023, 3) == 0 && st(2023, 4) == 1);  // no play-off match of the user's club; no Champions League winner
+    Match m; m.reg = 16; m.round = 51; m.date = make_date(2023, 8, 22);
+    for (const Team& tm : w.teams) if (tm.user) m.away = tm.handle;
+    w.matches.push_back(m);
+    CHECK(st(2023, 3) == 2);
+    MlTables t;
+    t.season_events.push_back({13, calendar_row(make_date(2021, 8, 5)), 2021, 331, -1});
+    CHECK(season_event_day(t, make_date(2024, 8, 5)) && !season_event_day(t, make_date(2024, 8, 6)));
   }
   if (fails) { std::printf("wake_date: %d failures\n", fails); return 1; }
   std::printf("wake_date: ok\n");

@@ -11,7 +11,8 @@
 //      MLUser_DevPass_Notify (entry +0x110 = 0); otherwise an old phase in 1..0x16 whose PlayerDev_Bucket (dev_bucket) is higher than
 //      the bucket takes it, with the same notify.
 // Not modelled (tracked in private-reference/b10/notes.md; each counted in the report when reached): the special-phase gates of phases
-// 1, 2, 18, 19, 20 and 21 (their inputs are not in the World; the gate is taken as false, so the candidate is skipped), the 40-entry
+// 1, 2, 18, 19, 20 and 21 (their inputs are not in the World; the gate is taken as false, so the candidate is skipped; where
+// the World's data already excludes the phase, special_phase_excluded answers and nothing is counted), the 40-entry
 // stamp table +0x181C1B0 the phase change writes (read only by gates 18 and 19), the Notify history list +0x16C6CF0 and its messages,
 // and FUN_141794410 (S1d).
 #pragma once
@@ -37,9 +38,9 @@ struct UserDevPassReport {
 
 // Calendar_IsWindowMonthTurn (0x141577530, disassembly read 2026-12-03) on today: today's window status (FUN_14150D990 with its first
 // flag 1) is 1 or 2, and the first day from tomorrow (up to 365 days) whose status (flag 0) is 1 or 2 lies in another month. The status
-// is ml::event_day_status's event part or a user-club match on the day (flag 1: any match dated that day; flag 0: one not yet played).
-// FUN_14151CC70's side and national checks are not read: probable. Event rules needing unmodelled state add to `issues`.
-bool window_month_turn(const World& w, std::vector<std::string>* issues = nullptr);
+// is ml::event_day_status's event part, ml::season_event_day or a user-club match on the day (flag 1: any match dated that day; flag 0: one not yet played).
+// FUN_14151CC70's side and national checks are not read: probable.
+bool window_month_turn(const World& w, const MlTables& t);
 
 // PlayerDev_AddProgress (0x141537040, decompile read): progress += delta (clamped at 0 below); a positive delta reaching 0xFF - delta
 // leaves 0xFF alone, else gives 0xFF to a player outside the manager's club (World::club_job) and, to one inside it, 0xFF only when his

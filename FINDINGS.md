@@ -8896,3 +8896,27 @@ set a new wake-up date for the user on every following day.
 - The audit's scripted scenarios no longer need their empty scout block (a fixture); they use the constructed one.
 - Cross-platform coverage: ps4ref has no confirmed pair for these functions (0x140F1B5C0 has one candidate, eboot RVA 0x126B330, score 0.76, not checked).
   Windows only; probe 92 decides the start state.
+
+### Session 145, register row 29 (2026-12-22): the transfer settings, checked by running the game's own functions (Tracks B and C, branch `s1b-close`)
+
+Gameplay: the General Settings for transfer stops, transfer frequency, negotiation difficulty and first window behave as in the game at every
+setting value. One error was found and corrected: how the game classifies a day when the user has the stops set to "every 5 days" or "once a month".
+
+- **Method (evidence class: oracle equivalence, not a runtime capture of a changed setting).** `src/tools/oracle/spec_ml_settings.py` runs the original functions on six dumps
+  (2020-08-01, 2021-05-09, 2021-11-18, 2022-09-01, 2023-08-02, 2024-02-01) with each setting value written into the dump's settings block;
+  `settings_port.cpp` prints the port's answers for the same dumps. Two callees that read an object outside the dump (0x140F80920, 0x140F80A10) are declared
+  as answered 0; the tool states this in its output.
+- **Results.** Day status, 365 days x 4 stop settings x 6 dumps: 8,760 of 8,760 equal after the correction. Before it, 165 of 1,460 differed on one dump.
+  Transfer window gate: 5,280 of 5,280 equal. Negotiation difficulty: the renewal score term is 40, 20, 0, -20, -40 for all 191 players evaluated, the player's
+  base chance 20, 10, 0, -10, -20 (63 cases, 2 of them at a clamp), the selling club's base chance follows table 0x1427F8430 (70, 60, 50, 40, 30; 65 cases). The port
+  already used these values.
+- **Correction (`ml::event_day_status`).** The game counts the days since the last stop up to **today**, not up to the queried day, and tests year and month of today. It reads every
+  slot of the day's calendar row (Calendar_DayRowEventTypes 0x141516930), whatever year the slot is dated. Days of the 15 season-event rows count as status 1.
+  Event 0x28 gives 2 when the user's club plays in round 51 of regulation 16; events 0x36 and 0x37 give 2 when the user's club won its knockout, else 1. These three
+  were reported as unread before.
+- **Changed test expectation.** Two expected values in `wake_date_test` (stops 5 and 31) came from the earlier reading, days counted to the queried day. They now
+  follow the emulated original. The evidence is the 8,760-day comparison above.
+- **Difference trace against package B:** idle user and fresh career: all metrics and generator states equal; only the user squad's development progress differs
+  (16 and 20 checkpoints), because the monthly development turn reads the same day status. The audit's "needs unread calls" lines (15) are gone.
+- Not covered: a career in which the player changes the settings on the screen (probe 115 is staged for that).
+- Cross-platform coverage: ps4ref has no pair for 0x14150D990 (its candidate is a different function); Windows only, decided by emulation.

@@ -260,7 +260,7 @@ class Pass {
 
 int creation_window_status(const ml::World& w, std::vector<std::string>* issues) {
   if (w.calendar.size() != ml::kCalendarRows) { if (issues) issues->push_back("window status: the World holds no calendar"); return 0; }
-  return ml::event_day_status(w, w.day, w.date, w.duty_from, w.august_start, issues);
+  return ml::event_day_status(w, w.date, w.duty_from, w.august_start);
 }
 
 ClubPassReport run_creation_club_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng) {

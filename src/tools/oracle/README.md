@@ -25,6 +25,7 @@ for VM captures. Chain-level questions (what state a function actually saw in th
 | `oracle_prod seed` | Recovers the generator's seed word at the contract remap from a dump taken after the setup (all 2^32 words against the drawn contract years); research only, production takes the seed as a parameter |
 | `oracle_prod fieldscan` | Player.bin bit fields equal to, or determining, a player-record field (used for +0x14C and +0x150) |
 | `spec_contract_chain.py` | K7 chain level: the port on the setup's own inputs vs the probe 61 BuildSeason-entry capture |
+| `spec_ml_settings.py` | The ML General Settings (stops, first window, negotiation 0..4) in `Calendar_TransferWindowStatus`, `ComAgent_DailyWorkGate`, `UserClub_RenewalScore` and the two accept bases vs `settings_port.cpp` on EditData dumps; about 25 s per dump; build line in the header of `settings_port.cpp` |
 
 ## Rules the runner enforces
 

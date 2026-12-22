@@ -857,14 +857,14 @@ void career_loaded(World& w, const MlTables& t, const MlOptions& opt);
 void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport* report = nullptr,
              const MlOptions& opt = {});
 
-// FUN_14150D990's event loop in game kind 9 (EditData +0x17B5788 >= 0): the status (0, 1, 2) the calendar events of
-// w.events[day] give on `date`; the first event giving 2 ends the loop. `stored` is EditData +0x1789474. The user's
-// national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Events whose rule needs
-// state the World does not hold (0x28, 0x36, 0x37) add to `issues` and give nothing. Events 2 and 9 read the user wake
-// date (World::user_wake_date) when `date` is today (w.date).
-// Then the August-start flag turns 2 into 1. Without the match part (FUN_14151CC70: a user-club match today gives 2).
-int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bool august_start,
-                     std::vector<std::string>* issues = nullptr);
+// Calendar_TransferWindowStatus (0x14150D990) in game kind 9 (EditData +0x17B5788 >= 0), without its match part (0x14151CC70: a
+// user-club match on the day gives 2) and season-event part (season_event_day): the status (0, 1, 2) the events in the calendar row of
+// `date` give; the first event giving 2 ends the loop; then the August-start flag turns 2 into 1. `stored` is EditData +0x1789474.
+// The user's national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Compared with the game's
+// function under emulation (src/tools/oracle/spec_ml_settings.py).
+int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august_start);
+// Its last part: one of Competition_SeasonEvents_Load's 15 rows names this day of the year, in any year: a status 0 becomes 1.
+bool season_event_day(const MlTables& t, uint32_t date);
 
 // Season switch (probe 42 day 180 -> 181; call after run_day has reached 1 July). Exact from the data: loan returns, the
 // retirement set (+0x13C bit 26 flags), small state changes (morale, bits 4/5). Behaviour models: development (each

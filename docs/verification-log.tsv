@@ -148,3 +148,7 @@
 2026-12-22	s145c	gate	fb74e4b	C27J	160	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close packages A-E; DIFF from step 159 (1 January order) and stored wages; superseded by s145d
 2026-12-22	s145coff	gate	fb74e4b	C27JOFF	160	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close packages A-E, same causes
 2026-12-22	s145c_ia2	integrated	fb74e4b	IA2S145	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	IA2 mixed default and retry differ from ia2s145 (packages A-E); loan_buy and agents-on fresh exit 0
+2026-12-23	s145d	gate	415bec1	C27J	161	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close with rows 30 and 5: vs s145c only the 5 August 2023 tournaments' fixtures (first state change S2023.oct matches), then step 662 when they are played
+2026-12-23	s145doff	gate	415bec1	C27JOFF	161	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close with rows 30 and 5, same causes
+2026-12-23	s145dfc	fresh	415bec1	FC1I	n/a	n/a	n/a	DIFF METRICS,LOG,STATE,STEPS	n/a	SAME	n/a	3	s1b-close with rows 30 and 5: DIFF from step 31, the club pass of 1 August 2020
+2026-12-23	s145d_ia2	integrated	415bec1	IA2S145	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	IA2 mixed default and retry differ from ia2s145 (August-start career: scouting, club pass of 1 August); 0 status transition violations in both and in loan_buy; agents-on fresh exit 0

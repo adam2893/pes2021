@@ -39,7 +39,7 @@ statically, session 140), row 26 if D5 is accepted.
 | I5 | Player record initialisation audit (PlayerRecord_Init / Unpack / Copy) | **done**: read, no draws, no ported reader of the missing fields; nothing to port |
 | I6 | D2b gates 1, 2, 18-21 assessed; idle-user audit categories explained or fixed | **done**: gates read and decided where the data allows it; both idle categories explained |
 | I7 | The `spec_transfersteps` emulation check runs again, or its dependent results are stated as static | **done**: it runs to its end, generator equal to the capture; the limit was too low |
-| I8 | T7, only if it stays in S1b (D3): A3 January (one time-boxed attempt), A4 rerun, A6 club lists after a load, A8 five-season FL27 run offline, IA4, agents-on gate comparison, recommendation | the only item with no known bound |
+| I8 | T7, only if it stays in S1b (D3): A3 January (one time-boxed attempt), A4 rerun, A6 club lists after a load, A8 five-season FL27 run offline, IA4, agents-on gate comparison, recommendation | the time-boxed January attempt is **done** (session 145, FINDINGS closure package E): no cause found, so T7 stays off and becomes its own milestone (D3); nothing of I8 is left in S1b |
 
 ## 3. Decisions (D1 to D5 taken as recommended, 2026-12-22, `docs/user-decisions.md`)
 

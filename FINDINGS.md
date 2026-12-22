@@ -8983,3 +8983,16 @@ number generator exactly where the real game left it.
   instructions. The default limit is now 40 billion (about 30 minutes of run time).
 - The results that rest on this tool (session of 2026-11-26, K7 stage) are oracle equivalence again. The second part of the script (`--daystep`) was not run.
 - Cross-platform coverage: not applicable (a check of the Windows executable's own function).
+
+### Session 145, closure package E (2026-12-22): the one time-boxed attempt at T7's January shortfall (Track C, no code change)
+
+Gameplay: nothing changes; the computer clubs' original transfer search stays switched off. With it on, the clubs still make too few deals in January.
+
+- **Measured again after the 1 January order correction** (probe 114, 31 December 2023 to 1 February 2024, port chained from March with three seeds): permanent moves game 213, port 164 / 173 / 170 (before
+  147 to 170); new loans game 217, port 117 / 129 / 143 (before 124 to 131). The gap remains.
+- **Three leads tested, none explains it.** (1) A rule on the date a player joined his club: the two unported readers in the 0x140F code area (0x140F45A40, 0x140FAA670) are a news
+  template for the user's club and a listener without a direct caller, not the clubs' search. (2) Too few passes: the port already runs one agents' day per calendar date in January.
+  (3) A missing kind of loan: the game's January loans end on 30 June (134) and 31 December (88); the port has both, each about half (68 / 51 and 66 / 66).
+- So the rate of deals is too low across kinds, ages and loan lengths, while the supply of players is equal (session above). Nothing was fitted. By decision D3 the
+  question moves to T7's own milestone; the next useful evidence is a capture of the agents' passes in January (runtime register row 13).
+- Tools: `private-reference/probe114/jan_chain.cpp`, `row23b/`. Cross-platform coverage: Windows captures only.

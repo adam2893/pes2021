@@ -98,7 +98,7 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   probe 107's TeamContract for 0x143 was sold by a CPU club, so `user_incoming.h` step 4 stands. (b) The accept on 1/7/2022 gave
   status 3, activation 2/7, PostDeal_B status 4 dated 2/7, as the port does. Not observed: the PlayerContract at the deal and the
   execution day (the player had left by 3/7).
-- Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
+- Results resting on `spec_transfersteps`: it runs again (session 145, closure item I7); only its instruction limit was too low. Oracle equivalence re-established.
 - Constructor research item (session 108): done in session 145 (FINDINGS, closure item I5). PlayerRecord_Init / Copy / Unpack draw nothing; the fields the port does
   not hold have no ported reader. The club-join date (+0x168) enters the World with its first user (phase gates 18 / 19, news).
 

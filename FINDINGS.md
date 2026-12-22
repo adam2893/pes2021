@@ -8970,3 +8970,16 @@ Gameplay: nothing changes. The check answers whether a career built by the port 
   nothing is ported now. The join date enters the World with its first user.
 - Confidence: probable (search for the field offsets in the code plus the dumps; indirect accesses would not be found).
 - Cross-platform coverage: Windows only, whole-record dumps decide the values.
+
+### Session 145, closure item I7 (2026-12-22): the emulated career setup runs to its end again (Track B, branch `s1b-close`)
+
+Gameplay: nothing changes. The strongest check of the career's first transfer search is valid again: the original setup function, run in the emulator, leaves the random
+number generator exactly where the real game left it.
+
+- **Result.** `src/tools/oracle/spec_transfersteps.py` on `ts65b.dmp`: MLSetup_TransferSteps_Run returned; 550 generator calls, all from MLSetup_TransferSteps_Scouting 0x140F31E50; generator at the end
+  9767aa4c 52074700 5a877f54 8c19ba6e, equal to probe 65b. The layer lists hold 29, 70, 180 and 275 entries, built after 0, 28, 97 and 276 calls.
+- **Cause of the stop recorded on 2026-11-29.** There was no endless loop at 0x1414BB790. The setup sends back about 880 loans, each about 8 million emulated
+  instructions, together over 7 billion; the script stopped at 3 billion. The old and the present emulator reach the same state at 300 million
+  instructions. The default limit is now 40 billion (about 30 minutes of run time).
+- The results that rest on this tool (session of 2026-11-26, K7 stage) are oracle equivalence again. The second part of the script (`--daystep`) was not run.
+- Cross-platform coverage: not applicable (a check of the Windows executable's own function).

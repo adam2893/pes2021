@@ -27,7 +27,7 @@ comparison, I integrated multi-season audits. Blocker: **local** (offline work),
 | 8 | Physical save files, restart semantics, save-format migration (obligations A) | partial | D (save v31 round trips; older versions refused by policy) | file I/O, host commands, agents' layers on a game load, in-process load vs restart | local + decision (migration policy) |
 | 9 | Idle-user audit invariants; D2b gates assessed (obligations A) | met | I (idle audit), O (dump counts) | explained in session 145 (FINDINGS closure item I6) | - |
 | 10 | Constructor record initialisation audit (obligations A, session 108) | met | S, O (four dumps) | read in full in session 145 (closure item I5): no draws; the fields not held have no ported reader | - |
-| 11 | Results resting on spec_transfersteps (obligations A) | open | - | the oracle spins at 0x1414BB790 | local |
+| 11 | Results resting on spec_transfersteps (obligations A) | met | D (emulation oracle: end state of the generator equal to probe 65b, 550 calls) | - | - |
 | 12 | B3 scouting user-club parts (residual 2 = M) | met-tested-scope | S, D, O (probe 92: start state), I | done in session 145 (closure package B); the find messages' screen is not ported | - |
 | 13 | B10 D2b gates assessed before playable ML (residual 4 = M) | met | S, O (3,728 player-days; 36,963 table entries) | phases 1, 2, 20, 21 need user-match counters (match engine) | later |
 | 14 | Explicit unsupported boundaries (obligations C) | met (as a register) | the register itself | each boundary stays until closed or accepted by the user | decision |

@@ -1,7 +1,7 @@
 # Match engine: feasibility and proposed roadmap
 
-Draft of 2026-12-22 for the user's review. Evidence: `docs/me/findings.md`. This is a proposal, not an approved milestone plan. The
-formal ME milestone has not started, and S1b stays the primary project.
+Approved by the user on 2026-12-22 as the plan of the preliminary workstream (terms: `docs/me/README.md`, points 15 to 24). Evidence:
+`docs/me/findings.md`. The formal ME milestone has not started, and S1b stays the primary project.
 
 ## Verdict
 
@@ -9,18 +9,19 @@ formal ME milestone has not started, and S1b stays the primary project.
 
 - The code can be read: 39 of 15,303 match functions are blocked (0.25 %), and no major subsystem is blocked as a whole.
 - One piece is done end to end. Ball flight, bounce and roll are ported and equal the original in the oracle, bit for bit on 72,000 states.
-- The engine is built to repeat itself. Online play depends on two machines computing the same match from seeds and commands.
+- The engine is built for two machines to compute the same online match from seeds and commands. Whether an offline match can be repeated
+  is a hypothesis until F4 tests it.
 - The original functions can be run and compared offline, so most checks need neither the VM nor a person.
 
 What could still change the verdict:
 
 | Risk | Why it matters | What settles it |
 |---|---|---|
-| **Movement comes from animation data** | player positions are the root motion of animations; without the data and the selection rules there is no movement | F2 image, then the animation formats (M3) |
+| **Movement comes from animation data** | player positions are the root motion of animations. The formats are read and root motion is checked on all clips (`docs/me/animation.md`); **open is the code that selects and blends clips** | A1, then M3 |
 | Size | the player update alone reaches 1,960 functions and 167,690 instructions; the ported ball code is under 1 % of that | the pace of M1 and M2 |
 | Oracle on live objects | 1,102 calls through pointers in the player update; no match image exists yet | VM session 1 |
-| Last-bit mathematics | the Windows library, the Mac library and possibly other PCs differ in the last bit, and small differences grow over a match | F1 |
-| Hidden clock or thread effects | a match might not repeat even with equal seeds | F4 |
+| Last-bit mathematics | small differences grow over a match | **closed by F1** for the library version on the VM |
+| Hidden clock or thread effects | a match might not repeat even with equal seeds. That online play stays in step does not prove it for an offline match | F4, by experiment |
 | Blocked functions | up to 39 need PS4 pairing or stay unsupported | each when reached |
 
 No calendar estimate is given: one finished subsystem is too little to calculate from.
@@ -40,10 +41,11 @@ These come first. Their purpose is that every later subsystem is tested by machi
 
 ### F1 Exact mathematics
 
-Own versions of the Windows library functions in use (`sinf`, `cosf`, `acosf`, `tanf`, `atan2f`, `expf`, `powf`) and of the game's own sine
-table and arctangent.
-**Done when:** each equals the original code in the oracle on every tested input (at least 1 million per function, plus all special
-values), and the library variant is named.
+Own versions of the Windows library functions in use and of the game's own sine table and arctangent. Criteria and results:
+`docs/me/f1-math-criteria.md`.
+**Done when:** F1-1 to F1-10 there pass. Functions of one number are compared on **every** possible input; functions of two numbers are sampled
+and reported as sampled.
+**State:** done except F1-5, which needs the threads of a running match (VM session 1).
 **Needs the user:** no.
 
 ### F2 Snapshot into the oracle
@@ -77,9 +79,19 @@ An experiment is a small text file: situation, change, seeds, number of runs, wh
   VM and fetches the files. Fixed scenarios use edited position files and the forced kick, only in a separate copy of the game.
 
 **Done when:** ten matches run overnight without a person, every run is complete or marked failed, and the VM is restored after each.
-**Needs the user:** once, for the input replayer's game test (R4), and for approval of the separate game copy.
+**Needs the user:** once, for the input replayer's game test (R4, planned as the last part of VM session 1). The separate game copy is approved in
+principle (2026-12-22): its own folder and its own save folder, never the original installation, and nothing in it while S1b uses the VM.
 
-Order: F1 can start now. VM session 1 opens F2 and F3. F4 and F5 follow, with F5's oracle half directly after F2.
+### A1 Animation selection (early, next to the foundation)
+
+Moved forward from M3 because it is the largest risk. The formats are done, and so is the chain from the player's decision to the clip
+for one kind of movement (`docs/me/animation.md`). Next: the other kinds, the moment of change, how running clips are blended, how contact points correct the root. VM session 1 records the running clips of every player in every frame, so clip data and real positions can be compared without more play.
+**Done when:** for one kind of movement (running without the ball) the chain from request to clip number to root position is read, and the
+original functions run in the oracle on a match image give the recorded positions; or the reason why not is written down.
+**Stop rule:** reading only until the image exists. No port before M3.
+**Needs the user:** no, apart from VM session 1.
+
+Order: F1 is done but for one check. A1's reading goes on without the VM. VM session 1 opens F2 and F3. F4 and F5 follow, with F5's oracle half directly after F2.
 
 ## Subsystem milestones after the foundation
 
@@ -89,7 +101,7 @@ Each one follows the same path: criteria, reading, oracle cases, port, deliberat
 |---|---|---|---|
 | M1 | Ball complete: contact with players, posts, net; path observers | 90 / 4,723 | F1, F3 |
 | M2 | Kick: solver, parameters by action, error from ability | 57 / 8,395 and more | M1 |
-| M3 | Player movement: animation formats, selection, root motion | 476 / 57,279 and more | F2 |
+| M3 | Player movement: selection, blending, root motion | 476 / 57,279 and more | F2, A1 |
 | M4 | Commands: controller to player action | 97 / 3,519 | M3 |
 | M5 | Player decisions | 1,064 / 55,451 | M2, M3 |
 | M6 | Goalkeepers | 1,006 functions (animation part) | M3, M5 |
@@ -100,14 +112,30 @@ Each one follows the same path: criteria, reading, oracle cases, port, deliberat
 Fidelity follows guide 18.5: on-pitch play is exact where the executable gives the rule. A subsystem may use a behavioural standard only
 with a written acceptance test. Rendering, commentary and camera are separate work.
 
-## Second VM: short check
+## Second VM: closed
 
-Not recommended now. A second VM would need its own graphics device, storage and activation of the game. The state of the host was not
+Not pursued (user, 2026-12-22) unless resource contention really appears. A second VM would need its own graphics device, storage and activation of the game. The state of the host was not
 checked, because that would have used S1b's machine. The gain is small: the oracle needs no VM, and VM session 1 is short. Review it at
 F5, when unattended matches and S1b probes would compete for the machine.
 
 ## Decisions that will need the user
 
-1. Whether this order is right, before the formal milestone starts.
-2. A separate game copy on the VM for F4 and F5 (seed writes, edited data files).
-3. Merging this branch: the ball port, tools and documents. A full `gates.sh` run comes first.
+The order was approved on 2026-12-22. Still open:
+
+1. The separate game copy for F4 and F5: the plan below, before it is created (approved in principle).
+2. Merging this branch: the ball port, tools and documents. A full `gates.sh` run comes first.
+
+## Plan of the separate game copy (for F4 and F5; nothing done yet)
+
+Purpose: seed writes and edited practice data without any risk to the original installation or to S1b.
+
+1. **When:** only in a VM window that S1b has released, and never while S1b runs a probe.
+2. **Check first, read only:** free disk space on the VM, size of the game folder, where the game keeps saves and settings.
+3. **Copy** the game folder to a new folder next to it. The original folder is only read. File hashes of both executables must be equal.
+4. **Own saves:** a second Windows user account on the VM has its own documents folder, so the live saves cannot be reached by mistake. Whether the
+   game starts under a second account is not known. If it does not, the live save folder is backed up (`vm_save_backup.ps1`), and the copy is
+   used only with a script that restores and checks the folder's hashes afterwards.
+5. **Changes** go only into the copy: edited position files through the game's normal data folders, seeds through a debugger at match start. The
+   executable stays as it is, and nothing touches the protection.
+6. **Marking:** every recording from the copy carries the change and the seed in its name and is never used as a reference capture.
+7. **Removal:** delete the copy and the account; the hashes of the original folder and of the live saves must equal those from before.

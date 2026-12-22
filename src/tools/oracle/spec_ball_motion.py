@@ -3,14 +3,12 @@
 (0x141E73720) under emulation and records their results for tests/game/ball_motion_replay_test.cpp, which compares the port with them.
 Criteria: docs/me/poc-ball-criteria.md. Defined inputs, by reading the code that uses them: the registry pointer 0x1436F3DC8 -> +0x2C0
 match environment -> u16 +26 match mode. The unit factors 0x14349F740 / 0x14349F780 are the .data file image (1.0).
-sqrtf is the correctly rounded IEEE root. sinf and cosf (rotation only) are this machine's, not the Windows runtime's.
+sqrtf, sinf and cosf run the bytes of the Windows library the game uses (winmaths.py).
 
-usage: spec_ball_motion.py <exe> <constant_match.raw> <out.bin> [--steps N] [--launches N] [--seed S]
+usage: spec_ball_motion.py <exe> <constant_match.raw> <ucrtbase.img> <out.bin> [--steps N] [--launches N] [--seed S]
 """
 from __future__ import annotations
 
-import ctypes
-import ctypes.util
 import math
 import os
 import random
@@ -21,6 +19,7 @@ from capstone import CS_ARCH_X86, CS_MODE_64, Cs
 
 sys.path.insert(0, os.path.dirname(__file__))
 from pesemu import Emu  # noqa: E402
+from winmaths import WindowsMaths  # noqa: E402
 from unicorn import UC_HOOK_BLOCK, UC_HOOK_CODE  # noqa: E402
 from unicorn.x86_const import UC_X86_REG_MXCSR, UC_X86_REG_XMM0  # noqa: E402
 
@@ -93,18 +92,9 @@ def random_state(r: random.Random, kind: str) -> bytes:
 
 
 class Ball:
-    def __init__(self, exe: str) -> None:
+    def __init__(self, exe: str, library: str) -> None:
         self.e = e = Emu(exe, footprint=False)
-        libm = ctypes.CDLL(ctypes.util.find_library('m'))
-        def unary(fn):
-            def h(emu):
-                x = emu.mu.reg_read(UC_X86_REG_XMM0)
-                v = struct.unpack('<f', struct.pack('<I', x & 0xFFFFFFFF))[0]
-                emu.mu.reg_write(UC_X86_REG_XMM0, x >> 32 << 32 | bits(fn(v)))
-            return h
-        for n in ('sqrtf', 'sinf', 'cosf', 'acosf'):
-            g = getattr(libm, n); g.restype, g.argtypes = ctypes.c_float, [ctypes.c_float]
-            e.import_handlers[n] = unary(g)
+        WindowsMaths(library).install(e)
         registry = e.synthetic('match registry', 0x400)
         self.env = e.synthetic('match environment', 0x100)
         e.define(REGISTRY, struct.pack('<Q', registry), 'registry pointer', 'read at 0x140876798')
@@ -140,10 +130,10 @@ def instructions(exe: str) -> dict[int, int]:
 
 
 def main() -> None:
-    exe, raw, path = sys.argv[1:4]
+    exe, raw, library, path = sys.argv[1:5]
     opt = lambda k, d: int(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else d
     r = random.Random(opt('--seed', 1))
-    b = Ball(exe)
+    b = Ball(exe, library)
     mu = b.e.mu
     section = ball_section(open(raw, 'rb').read())
     # The last set has a friction curve from -1 to 0 km/h on every surface: a ball without horizontal speed then sits exactly on a corner

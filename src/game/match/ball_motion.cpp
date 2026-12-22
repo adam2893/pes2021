@@ -4,6 +4,8 @@
 #include <cmath>
 #include <limits>
 
+#include "math/crt_math.h"
+
 // The original has no fused multiply-add. Operation order follows it throughout: regrouping a sum changes the last bit.
 #pragma STDC FP_CONTRACT OFF
 
@@ -84,7 +86,7 @@ void rotate(Quaternion& q, const Vec3& spin, float spin_squared, float dt) {
   Vec3 axis = spin;
   if (rate != 0.0f) axis = {spin.x / rate, spin.y / rate, spin.z / rate};
   const float half_angle = rate * dt * 0.5f;
-  const float s = std::sin(half_angle), c = std::cos(half_angle);
+  const float s = math::crt_sin(half_angle), c = math::crt_cos(half_angle);
   const Vec3 r{axis.x * s, axis.y * s, axis.z * s};
   const Quaternion n{((q.z * r.y - q.y * r.z) + q.x * c) + q.w * r.x, ((q.x * r.z - q.z * r.x) + q.y * c) + q.w * r.y,
                      ((q.y * r.x - q.x * r.y) + q.z * c) + q.w * r.z, ((q.w * c - q.x * r.x) - q.y * r.y) - q.z * r.z};

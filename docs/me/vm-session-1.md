@@ -3,7 +3,7 @@
 Approved by the user on 2026-12-22, to run **once S1b releases the VM**. Not run yet. Everything here only reads the game: no debugger,
 no breakpoint, no change to the executable, to data files or to saves.
 
-One tool does the whole session. `src/tools/vm/me_record.ps1` waits for the game, notices when a match starts, and stores about 130 small
+One tool does the whole session. `src/tools/vm/me_record.ps1` waits for the game, notices when a match starts, and stores about 240 small
 memory areas for every frame of the match. Once, after 60 seconds of open play, it pauses the game and writes a full memory image
 (about 4 GB). The game then goes on by itself.
 
@@ -22,7 +22,9 @@ The agent stages and starts the recorder first and says when to begin. The user 
    a header, two or three shots, a tackle. Quality does not matter. Then leave the match.
 5. **Practice.** In the training menu, start a corner practice and take one corner. Do the same for a free kick and a penalty, if the menu
    offers them. If one is not there, skip it and say so.
-6. Say "done". Close the game or leave it open. The agent stops the recorder and fetches the files.
+6. Say "done" and leave the game open. The agent stops the recorder and checks that the recordings are complete.
+7. **Input replayer test (only if the agent says so).** A separate last part, after the recordings are safe on the Mac. The user loads the
+   save the agent names and then only watches: the tool presses the keys itself. Nothing is saved. Details: "Last part" below.
 
 If the game does not come back 5 minutes after the freeze, or if it crashes, say so and stop there. Nothing is lost: no save is involved.
 
@@ -38,6 +40,10 @@ If the game does not come back 5 minutes after the freeze, or if it crashes, say
 | A | Can the oracle run the original update functions from a real match? | one frame computed from the image equals the next recorded frame |
 | C | What does a button press look like as a command? | the command area next to the ball and player reaction |
 | C | What does each kind of kick write into the kick record? | records of passes, shots, headers with the resulting ball state |
+| A, C | Does the clip that plays give the player's position? (step A1) | for every player and frame: clip number, its time, mirror flag, speed and stature factor, against the root motion in the game's clip files |
+| A | At which rate does the match count animation time? | the float `rate` (0x14351AE54) in every frame |
+| A | Is the stature factor body height / 180? | the factor of all 22 players against the first value of their parameter block (+1924) |
+| A | In which floating-point mode do the match threads run? (F1-5) | MXCSR of every thread, read from the image: 0x1F80 expected |
 | Practice | What starts the set-piece layouts? | value of match information +5460, and positions equal to the data file |
 
 ## Acceptance criteria
@@ -51,6 +57,34 @@ If the game does not come back 5 minutes after the freeze, or if it crashes, say
 - V1-4 Every question in the table has an answer or is listed as open with the reason. No answer is inferred from missing data.
 - V1-5 After the session the VM has no recorder process, no task `pesme1` and no change outside `probe6\me_*`.
 
+- V1-6 The image is reusable: `match_image.py` finds the match objects in it, runs one original function, and `rewind()` restores every byte.
+
+## How the captured match is reused
+
+`src/tools/oracle/match_image.py` turns one memory image into a laboratory on the Mac. It exists and is tested on an older image taken in the menus
+(`match_image` in ctest):
+
+- original functions run on the captured state, with the Windows library's own mathematics;
+- any input can be changed before a run (ability, position, seed, kick record);
+- `rewind()` puts every byte back, so one image serves any number of runs without the game and without a person;
+- it lists the match objects and the float mode of every thread;
+- memory that the image lacks stops the run with its address. Nothing is filled in.
+
+What only a match image can show: whether the update functions run through with locks, thread-local data and calls through pointers. The image is
+kept in `private-reference/me/session1/out/` with its SHA-256 and backed up with the rest of `private-reference/`.
+
+## Last part: the input replayer's game test (R4)
+
+Criteria: `docs/vm-input-replayer-criteria-2026-12-20.md`. This is S1b's tool and test; it joins this session only to save the user a second
+appointment. Conditions, all required:
+
+1. The recorder has stopped, its files are on the Mac with equal SHA-256, and `recording.py summary` reads them. So the test cannot touch the
+   reference captures.
+2. The game was closed and started again after the recordings: the test runs under the debugger, the captures must not.
+3. S1b agrees that its probe files and saves are free, and the saves are backed up with MD5 first.
+4. The open points of the last try are solved beforehand: key flow on a match day, markers for match start and end and for message
+   posters. **They are not solved yet.** Until then this part is left out and the session ends at step 6.
+
 ## Why this session is the base for automated experiments
 
 The user's condition was that these captures must also prepare experiments without a person. Each later step depends on one result:
@@ -63,8 +97,7 @@ The user's condition was that these captures must also prepare experiments witho
 | **Repeating a match from seeds and commands** | location and values of all seeds, and the format of the commands |
 | **Fixed scenarios** (free kick, corner, wall) | the trigger for the position files. The forced kick in the ball constants is already checked in the oracle |
 
-So after this session the next request for manual play should be the exception. Still open is the input replayer's last game test (R4 in
-`docs/vm-input-replayer-criteria-2026-12-20.md`), which needs the user present once.
+So after this session the next request for manual play should be the exception.
 
 ## Agent's procedure
 

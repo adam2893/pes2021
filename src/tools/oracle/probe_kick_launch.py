@@ -4,7 +4,7 @@ direction) into the ball's first state. Checks its arithmetic against plain rule
 Defined inputs, by reading the code that uses them: the constant table 0x1437F4808 -> entry 4 -> +8 (0x141E5CA20), the frame rate
 0x14351AE54 (0x141E532D0), the ball record's surface +10141 and its sample 1 (0x140A6CF70). sinf / cosf / acosf are this machine's.
 
-usage: probe_kick_launch.py <exe> <constant_match.raw> [--kicks N] [--seed S]
+usage: probe_kick_launch.py <exe> <constant_match.raw> <ucrtbase.img> [--kicks N] [--seed S]
 """
 from __future__ import annotations
 
@@ -24,10 +24,10 @@ TURN = 2 * math.pi
 
 
 def main() -> None:
-    exe, raw = sys.argv[1:3]
+    exe, raw, library = sys.argv[1:4]
     opt = lambda k, d: int(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else d
     r = random.Random(opt('--seed', 1))
-    b = Ball(exe)
+    b = Ball(exe, library)
     e = b.e
     consts, _ = b.load(ball_section(open(raw, 'rb').read()))
     print('shipped: rotationCustom %d, speedCustom %d' % tuple(e.read(consts + ROTATION_CUSTOM, 2)))

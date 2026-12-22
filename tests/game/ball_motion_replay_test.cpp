@@ -1,7 +1,6 @@
 // The ported ball (match/ball_motion.h, match/ball_constants.h) against recorded results of the original functions, run in the emulation
 // oracle by src/tools/oracle/spec_ball_motion.py: the constants loader, single steps and whole 250-step trajectories.
-// Position, velocity, spin, no-spin timer and flag are compared bit for bit. Rotation goes through sinf and cosf, which differ between C
-// libraries, so it is compared with a tolerance and its exact matches are counted.
+// Everything is compared bit for bit, rotation included: both sides use the Windows library's sine and cosine (math/crt_math.h).
 // usage: ball_motion_replay_test [cases.bin]; default $PES_PRIVATE/me/ball/cases.bin, skips (77) without it.
 #include <array>
 #include <bit>
@@ -80,12 +79,12 @@ BallState state_of(const Recorded& r) {
 bool same(uint32_t a, uint32_t b) { return a == b || (std::isnan(std::bit_cast<float>(a)) && std::isnan(std::bit_cast<float>(b))); }
 
 struct Tally {
-  size_t states = 0, wrong = 0, nan = 0, rotation_exact = 0, rotation_far = 0;
+  size_t states = 0, wrong = 0, nan = 0;
 
-  void compare(const Recorded& want, const BallState& got, float rotation_tolerance, const char* what, size_t index, size_t step) {
+  void compare(const Recorded& want, const BallState& got, const char* what, size_t index, size_t step) {
     const Recorded have = record(got);
     ++states;
-    for (size_t w = 0; w < kRotationWord; ++w) {
+    for (size_t w = 0; w < kWords; ++w) {
       if (same(have[w], want[w])) continue;
       if (++wrong <= 5)
         std::printf("%s %zu step %zu: word %zu is %08x (%.9g), original %08x (%.9g)\n", what, index, step, w, have[w],
@@ -93,18 +92,10 @@ struct Tally {
       break;
     }
     nan += std::isnan(got.position.x + got.position.y + got.position.z + got.velocity.x + got.velocity.y + got.velocity.z);
-    bool exact = true, near = true;
-    for (size_t w = kRotationWord; w < kWords; ++w) {
-      exact &= same(have[w], want[w]);
-      near &= same(have[w], want[w]) || std::fabs(std::bit_cast<float>(have[w]) - std::bit_cast<float>(want[w])) <= rotation_tolerance;
-    }
-    rotation_exact += exact;
-    rotation_far += !near;
   }
   bool report(const char* what) const {
-    std::printf("%s: %zu states, %zu differ (%zu are not-a-number in both); rotation: %zu bit-identical, %zu outside the tolerance\n", what,
-                states, wrong, nan, rotation_exact, rotation_far);
-    return states > 0 && wrong == 0 && rotation_far == 0;
+    std::printf("%s: %zu states, %zu differ (%zu are not-a-number in both)\n", what, states, wrong, nan);
+    return states > 0 && wrong == 0;
   }
 };
 
@@ -160,7 +151,7 @@ int run(const std::string& path) {
     const auto dt = in.get<float>();
     BallState s = state_of(in.get<Recorded>());
     step_ball(s, c, dt, {flags[0] != 0, flags[1] != 0, flags[2] != 0, flags[3] != 0});
-    steps.compare(in.get<Recorded>(), s, 1e-6f, "single step", i, 0);
+    steps.compare(in.get<Recorded>(), s, "single step", i, 0);
   }
   ok &= steps.report("single steps");
 
@@ -171,7 +162,7 @@ int run(const std::string& path) {
     const auto flags = in.get<std::array<uint8_t, 4>>();
     const auto rate = in.get<float>();
     const auto states = simulate_ball(state_of(in.get<Recorded>()), c, rate, flags[0] != 0, static_cast<int>(length), flags[1] != 0);
-    for (size_t k = 0; k < length; ++k) flights.compare(in.get<Recorded>(), states[k], 1e-4f, "trajectory", i, k);
+    for (size_t k = 0; k < length; ++k) flights.compare(in.get<Recorded>(), states[k], "trajectory", i, k);
   }
   ok &= flights.report("trajectories");
   return ok && in.done() ? 0 : 1;

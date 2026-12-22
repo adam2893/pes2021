@@ -1,0 +1,15 @@
+// The game's own cheap sine and arctangent, used by match code next to the C runtime's functions.
+// Source: PES2021.exe 1.01.00, 0x140A92C80 (sine) and 0x140A92D40 / 0x140A92DC0 (arctangent).
+// fidelity: exact, NaN results compared as NaN and not by their bits. Criteria and results: docs/me/f1-math-criteria.md (F1-3).
+#pragma once
+
+namespace pes::math {
+
+// amplitude * sin(degrees), from a table with 512 steps per quarter turn and linear interpolation. Meant for -360 to 720 degrees: only one
+// turn is added or taken off, and outside that range the result can be plus or minus the amplitude.
+float table_sine(float degrees, float amplitude);
+
+// The angle of (x, y) in radians, up to about 0.01 off. For x = 0 it is plus or minus a quarter turn, never 0.
+float rough_atan2(float y, float x);
+
+}  // namespace pes::math

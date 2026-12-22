@@ -1,9 +1,8 @@
 // The ball between two contacts with players: flight, bounce, roll and rest, one fixed step at a time.
 // Ports the integrator (0x140876360), its air forces (0x140874470) and the simulation loop (0x140873EE0). The game runs the loop once per
 // kick for 250 steps and plays the result back.
-// fidelity: exact against the original functions run in the emulation oracle, on the recorded states (position, velocity, spin, timer and
-// flag bit for bit; tests/game/ball_motion_replay_test.cpp). Rotation is exact up to the C library's sinf and cosf. Not checked against a
-// capture of a real match yet.
+// fidelity: exact against the original functions run in the emulation oracle, on the recorded states (bit for bit, rotation included;
+// tests/game/ball_motion_replay_test.cpp). Not checked against a capture of a real match yet.
 // Not ported: what sets the launch speed and spin, contact with players, posts and net, and the loop's four observers.
 // Axes: y is up, x and z span the pitch; metres, seconds, radians per second.
 #pragma once

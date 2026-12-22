@@ -12,6 +12,8 @@ primary project. Nothing here is merged until the user approves integration.
 | `docs/me/roadmap.md` | feasibility assessment, coverage by subsystem, proposed ME milestones |
 | `docs/me/vm-session-1.md` | the one planned read-only capture session, with the user's steps |
 | `docs/me/poc-ball-criteria.md` | ball proof of concept: criteria and what its result means |
+| `docs/me/f1-math-criteria.md` | exact Windows mathematics: criteria, results, rules for later ports |
+| `docs/me/animation.md` | animation files, root motion, how a clip is chosen, what is open |
 | `docs/me/naming-proposals.tsv` | proposed function names, in seed format; moved to `db/seeds` only at integration |
 | `private-reference/me/` | everything derived from Konami binaries: outputs, decompiles, notes |
 
@@ -46,14 +48,33 @@ The user approved a revised plan with these terms:
 13. The ball proof of concept and its evidence stay as they are. No expansion into full engine work.
 14. Everything stays off master until the user has reviewed it.
 
+### Third message (user, 2026-12-22, roadmap approved)
+
+15. The roadmap and its foundation-first order are approved. F1 starts now. This is still a preliminary parallel workstream, not the formal
+    ME milestone.
+16. Animation formats and root motion are investigated now, beside the foundation work, because they are the largest technical risk.
+    Existing community research and tools are checked before any format is reconstructed again.
+17. F1 criteria must cover the Windows library variant, the floating-point environment, SIMD behaviour, special values and compiler
+    differences. **Exhaustive proof and sampled comparison are always reported as different things.** A million equal results are strong
+    evidence, not proof.
+18. The six unread clock functions and other possible sources of non-repeatable results are investigated. That online play is
+    synchronised does not establish that offline play repeats; only an experiment does.
+19. VM session 1 is approved as documented and coordinated with S1b. The input replayer's last game test joins the same session where that does
+    not compromise the reference captures.
+20. Captured match memory must be reusable for emulation, differential testing and controlled experiments.
+21. A separate game copy for seed writes and edited practice data is approved in principle, isolated from the original installation and S1b.
+22. No further work on a second VM unless real contention justifies it.
+23. The complete verification suite runs on the final unchanged branch before integration approval is requested.
+24. Overarching: the reconstruction needs as little manual play from the user as technically possible.
+
 ## Validation classes
 
 Every result names the class it has reached. A higher class is never implied by a lower one.
 
 | Class | Meaning | Reached so far |
 |---|---|---|
-| V1 bit-exact | the port equals the original function in the oracle, bit for bit, on the tested inputs | ball constants, position, velocity, spin, timers and flags in flight, bounce and roll |
-| V2 tolerance | the port equals the original within a stated tolerance | ball rotation (1e-6 per step, 1e-4 per trajectory) |
+| V1 bit-exact | the port equals the original function in the oracle, bit for bit, on the tested inputs | the Windows library's and the game's own mathematics (functions of one number: every input); ball constants and the whole ball state, rotation included, in flight, bounce and roll |
+| V2 tolerance | the port equals the original within a stated tolerance | nothing at present (ball rotation was here until F1) |
 | V3 emulator-observed | the original function ran in the oracle and did what the reading says; nothing is ported | kick launch and the forced-kick constants |
 | V4 live-game | compared with a recording of the unmodified running game | nothing yet |
 

@@ -34,7 +34,7 @@
 0x140a927b0	Random_LcgSet_GaussianByAbility	probable	no	ability 40 to 99 gives spread 5.0 to 0.5
 0x140a92880	Random_LcgSet_Step	probable	no	advances a channel
 0x140a928b0	Random_LcgSet_Checksum	confirmed	no	XOR of the four channel words
-0x140a92c80	Math_SinCosTable	probable	no	512 entries per quarter turn, linear interpolation
+0x140a92c80	Math_TableSine	confirmed	no	angle in degrees times amplitude; 512 entries per quarter turn, sine rounded to 6 decimals, linear interpolation; src/game/math/angle.cpp equal on 2,000 million pairs
 0x1407324b0	Shot_DrawError	probable	no	Gaussian draws from the player's generator, called from 0x140731D80
 0x1408397a0	Pass_PlanWithError	guess	no	pass planning with Gaussian draws; body read in part
 0x1404341d0	SituationLoader_Load	probable	no	match::situation::Loader
@@ -44,3 +44,35 @@
 0x142160e30	OnlineCommandListener_Update	probable	no	command exchange and one checksum per second
 0x142161b90	OnlineSync_CollectState	probable	no	positions, generator checksums, officials, ball, score
 0x142172d80	OnlineSync_Digest16	probable	no	16-bit digest of the collected state
+0x140a92d40	Math_RoughAtan2	confirmed	no	rough arctangent; src/game/math/angle.cpp, 2,000 million pairs equal; 0x140A92DC0 is a second entry
+0x141e532d0	Match_FrameRate	confirmed	no	returns the float at 0x14351AE54; used as frames per second by the ball loop and all animation time conversions
+0x1406abe40	AnimeTable_Load	confirmed	no	loads Animetable, Kickinfo, Idletable, Movetable, Freemove, Freemoveoption, Slidedribble .bin
+0x1406ac3c0	AnimeTable_Unload	confirmed	no	frees the same buffers and clears the loaded flags
+0x1406abba0	AnimeTable_Get	confirmed	no	returns the selection table object 0x1436F2378
+0x1406abb30	AnimeTable_GetClip	confirmed	no	clip number of row and column; row 1989 column 2 gives 2484
+0x1406abd60	AnimeTable_IsMirrored	confirmed	no	mirror flag of row and column
+0x1406abdd0	AnimeTable_HasClip	confirmed	no	whether the cell is filled
+0x1406b20e0	MotionInfo_Load	confirmed	no	loads the Mbinfo tables through the path table 0x14344DC40
+0x1406aef60	MotionInfo_UnpackTable	probable	no	selects the unpacker of one table
+0x1406ae810	MotionInfo_ClipBlock	probable	no	pointers to the records of one clip (912-byte blocks)
+0x1406b0ed0	MotionInfo_Get	confirmed	no	returns the motion information object
+0x1406af620	MotionInfo_BlendOutFrame	confirmed	no	blend-out frame at a playback speed and the current rate
+0x1406af8e0	MotionInfo_HitFrame	confirmed	no	hit frame of one hit at a playback speed and the current rate
+0x1406f0f70	AnimePlayer_SetMotion	confirmed	no	its debug text SetMotion %s(m:%d) names the arguments
+0x1406e68c0	AnimePlayer_ElapsedFrame	confirmed	no	rate x time + 0.5 of a running clip
+0x1406e72a0	AnimePlayer_RootAtBlendOut	probable	no	root offset in metres with mirror and stature factor
+0x1406e7830	AnimePlayer_RootAtHit	probable	no	as above for the first hit
+0x1406eb210	AnimePlayer_SetStature	probable	no	factor +15128 = first value of the player parameter block / 180
+0x1406cab20	AnimePlayer_ChooseMovement	probable	no	speed class, style and direction to row and column
+0x141eb4650	AnimePlayer_UpdateFrame	probable	no	advances the animation object, rebuilds the list of running clips
+0x141fb03d0	MatchListener_Ctor	confirmed	no	RTTI vtable of game_mode::MatchListener; saves _get_FMA3_enable and calls _set_FMA3_enable(0)
+0x141fb0fd0	MatchListener_Dtor	confirmed	no	puts the saved FMA3 switch back
+0x1406ba900	AnimePlayer_StepMovement	probable	no	advances the movement timers, then branches on the present movement state; calls AnimePlayer_ChooseMovement
+0x1406b7560	AnimePlayer_BuildMovementRequest	probable	no	copies style, pace, destination and look-at point from the action request into the movement request
+0x1406b8340	AnimePlayer_StepMotion	probable	no	builds the movement request, runs the movement step, starts the chosen clip
+0x1406ce820	AnimePlayer_ChooseStart	probable	no	rows of idle_0_3_run clips
+0x1406d6780	AnimePlayer_ChooseRunTurn	probable	no	rows of run_x_y_angle clips
+0x1406d2f60	AnimePlayer_ChooseRunToSideBack	probable	no	rows of run_x_y_side and run_x_y_back clips
+0x1406d38d0	AnimePlayer_ChooseBackToRun	probable	no	rows of back_x_y_run clips
+0x1406b93a0	AnimePlayer_ChooseStanding	probable	no	random draw among standing rows
+0x1406e6bf0	AnimePlayer_RandomBelow	probable	no	draw of channel 2 of the generator at +13008, modulo the argument

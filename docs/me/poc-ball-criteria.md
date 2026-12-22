@@ -31,6 +31,8 @@ frame time. The POC therefore covers the ball between two contacts. It is not a 
 - Position, velocity and spin: **exact against the original code on the tested states** (oracle equivalence).
 - Rotation: depends on `sinf` and `cosf` of the original's runtime library. The oracle uses this Mac's functions for both sides, so a
   pass proves the formula, not the last bit on Windows.
+  *Later (F1): the oracle now runs the Windows library's own functions and the port has its own exact copies. Rotation is compared bit for bit
+  and is equal, so it is in the same class as position and velocity.*
 - It is not proof of in-game behaviour. That needs a capture of a real trajectory: one memory dump while the ball is in the air.
 
 ## Stop rule

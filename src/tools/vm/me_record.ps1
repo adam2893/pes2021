@@ -56,7 +56,7 @@ public class ProcessMemory : IMemory {
 
 public class MatchRecorder {
   // addresses and offsets: docs/me/findings.md
-  const long Image = 0x140000000, Registry = 0x1436F3DC8, Players = 0x1436F3FC0;
+  const long Image = 0x140000000, Registry = 0x1436F3DC8, Players = 0x1436F3FC0, Rate = 0x14351AE54;
   static readonly Dictionary<long, string> Tables = new Dictionary<long, string> {
     { 0x14259BC00, "random" }, { 0x142599D18, "command" }, { 0x1425988B0, "ballcontrol" }, { 0x142597580, "sub" }, { 0x1425984C0, "control" } };
   class Window { public string Name; public long Address; public int Size, At; }
@@ -91,11 +91,15 @@ public class MatchRecorder {
     var l = new List<Window>(); long o;
     long info = Pointer(registry + 624), env = Pointer(registry + 704), ball = Pointer(registry + 64);
     Add(l, "info.state", info + 4440, 144); Add(l, "info.restart", info + 5440, 112); Add(l, "info.play", info + 5940, 72);
-    Add(l, "env", env, 128); Add(l, "ball.path", ball, 216); Add(l, "ball.now", ball + 10096, 480);
+    Add(l, "env", env, 128); Add(l, "rate", Rate, 4); Add(l, "ball.path", ball, 216); Add(l, "ball.now", ball + 10096, 480);
     for (int i = 0; i < 22; i++) {
       long p = Pointer(Players + 8 * i);
       Add(l, "player" + i + ".body", p + 1560, 860); Add(l, "player" + i + ".random", p + 41832, 24);
       Add(l, "player" + i + ".action", p + 28824 + 9300, 44); Add(l, "player" + i + ".kick", p + 28824 + 11200, 80);
+      // Animation: place of the root, list of running clips with their times, clip asked for, stature factor and last SetMotion arguments,
+      // movement request kept from the frame before.
+      Add(l, "player" + i + ".root", p + 28824 + 8, 56); Add(l, "player" + i + ".clips", p + 28824 + 840, 224);
+      Add(l, "player" + i + ".clip", p + 28824 + 2784, 4); Add(l, "player" + i + ".motion", p + 28824 + 15128, 120); Add(l, "player" + i + ".move", p + 28824 + 10096, 104);
     }
     for (int i = 0; i < 3; i++) { long q = Pointer(Players + 176 + 8 * i); if (q != 0) Add(l, "official" + i, q + 1560, 60); }
     if (objects.TryGetValue("random", out o)) { Add(l, "random", o, 136); long d = Referenced(o + 56); Add(l, "randominfo", d, 64); }
@@ -185,7 +189,7 @@ function Say($s) { $l = "$(Get-Date -Format 'HH:mm:ss.fff') $s"; $l; if (-not $S
 
 if ($SelfTest) {
   $m = New-Object FakeMemory
-  [void]$m.Block(0x1436F3DC8, 0x400); [void]$m.Block(0x20000000, 0x4000); [void]$m.Block(0x21000000, 0x4000); [void]$m.Block(0x22000000, 0x100); [void]$m.Block(0x23000000, 0x4000)
+  [void]$m.Block(0x1436F3DC8, 0x400); [void]$m.Block(0x14351AE54, 4); [void]$m.Block(0x20000000, 0x4000); [void]$m.Block(0x21000000, 0x4000); [void]$m.Block(0x22000000, 0x100); [void]$m.Block(0x23000000, 0x4000)
   [void]$m.Block(0x30000000, 0x10000); [void]$m.Block(0x31000000, 0x4000)
   $m.Put(0x1436F3DC8, 0x20000000); $m.Put(0x20000000 + 624, 0x21000000); $m.Put(0x20000000 + 704, 0x22000000); $m.Put(0x20000000 + 64, 0x23000000)
   0..21 | ForEach-Object { [void]$m.Block(0x40000000 + 0x100000 * $_, 108000); $m.Put(0x1436F3FC0 + 8 * $_, 0x40000000 + 0x100000 * $_) }

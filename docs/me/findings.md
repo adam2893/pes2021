@@ -124,14 +124,13 @@ functions ran in the emulation oracle (`src/tools/oracle/spec_ball_motion.py`) a
 | P-2 one step | 12,000 steps, 0 differ in position, velocity, spin, timer or flag |
 | P-3 trajectories | 240 launches x 250 steps = 60,000 states, 32,970 ground contacts, 0 differ |
 | P-4 coverage | 1,110 of 1,110 instructions of the integrator and the air forces reached |
-| P-5 deliberate faults | 18 of 18 detected (`src/tools/me/ball_faults.py`) |
+| P-5 deliberate faults | 18 of 18 detected (`src/tools/me/faults.py ball`) |
 | P-6 tests | `ball_motion` (made-up constants) and `ball_motion_replay` (recorded cases; skips without them) |
 | P-7 rules | no platform headers, no addresses as data, fused multiply-add off |
 
 - Fidelity: **exact against the original code on the tested states** (oracle equivalence). No capture of a real match has been compared.
-- Rotation: 0 states outside the tolerance (1e-6 for a step, 1e-4 for a trajectory). The last bit differs in part because clang merges
-  `sinf` and `cosf` into one call; with two separate calls an earlier recording of 5,000 states matched bit for bit. The Windows
-  library's own last bit is untested.
+- Rotation: first compared with a tolerance, because the port and the oracle used the Mac's sine and cosine. **Since F1 it is exact:** the
+  oracle runs the Windows library's own code, the port uses `crt_sin` and `crt_cos`, and all 72,000 states are equal bit for bit.
 - Float mode: recording a quarter of the steps again with denormals flushed changed nothing. Static search found denormal flushing only in
   two places that restore the old mode afterwards (0x1422D2470, 0x14238F56E). A mode set by the protected start-up code or a system
   library would not be seen by this search.
@@ -277,7 +276,8 @@ Per frame, for each player (**confirmed** by reading as a chain; what the inner 
 ## 2026-12-22: sources of randomness (Windows)
 
 Method: every direct call to a generator function from all match classes, 14 calls deep, plus an import check for clock and `rand`
-functions. No `rand`, Mersenne Twister or xorshift was found in match code. Limit: calls through pointers are not followed.
+functions. No `rand` or Mersenne Twister was found in match code; two xorshift generators belong to the tutorial (see the section on the clock
+readers below, which corrects an earlier "none"). Limit: calls through pointers are not followed.
 
 **Correction.** The earlier section names two draw functions. There are more: 0x140A924E0 (range), 0x140A92530 (range on channel 1, 65 sites, mostly
 AI), 0x140A92590 (Gaussian, channel 2), 0x140A927B0 (Gaussian scaled by ability) and 0x140A92880 (raw step). 0x140A928B0 returns a checksum of the
@@ -302,15 +302,16 @@ four channels and draws nothing.
   (`match::registry::online::Interface`): slot 17 answers "is this online", slot 55 supplies the shared seed. Offline a null object
   answers false and 0.
 - Clock reads outside the generators: controller rumble (0x1414A4340), and 0x142133ED0, 0x1404E8F10, 0x1404E99E0, 0x1404E9A80, 0x1404A02F0,
-  0x1404A1230, which are not read. An effect of these on play is **not excluded**.
+  0x1404A1230. These six are read now; see the section on the clock readers below.
 
 ### Evidence that the simulation repeats from seeds and commands
 
 - Online, the two machines exchange commands (`OnlineCommandListener`, 0x142160E30). Once per second of play each computes a 16-bit checksum and
   compares it (0x142161A30, 0x142161B90, digest 0x142172D80). It covers the 22 player positions, each player's generator, the officials, the
   ball and the score data. A game built this way must give the same result on both machines from the same seeds and commands.
-- So a replay from seeds and commands should be possible: **probable**. A running test is still needed, because offline play may use code
-  that online play does not.
+- **This does not establish that an offline match can be repeated.** Offline play seeds from the clock, may use code that online play does
+  not, and the online check covers only the fields it compares, once per second. Offline repeatability is a **hypothesis** until F4
+  shows it by experiment: the same seeds and commands twice, compared frame by frame.
 - The list of fields in that checksum is the developers' own definition of "the same match", so our comparison tool uses the same fields.
 
 ### Threads
@@ -379,9 +380,9 @@ Static count of what each entry point reaches: functions, instructions, and call
 - Existing images were taken in menus, without a match.
 - **Windows mathematics.** The oracle must run the Windows library's own code from the image, not this Mac's. Over 10,000 inputs each, the two
   differ in the last bit for 0.7 to 5.5 % of inputs (`atan2f` 5.5, `tanf` 4.4, `acosf` 2.5, `sinf` 1.3, `cosf` 1.1, `expf` 0.7, `powf` 0.7) and
-  never for `sqrtf`. The VM uses the library's SSE2 code (version 10.0.19041.3636), which the oracle can execute. A PC whose library picks
-  its FMA code may give other last bits, so "exact" must name the library variant.
-- An exact port needs its own copy of these functions, written from published algorithms and tested against the image.
+  never for `sqrtf`. The VM uses the library's SSE2 code (version 10.0.19041.3636), which the oracle can execute.
+  **Corrected below:** the game switches the library's other variant (FMA3) off for a match, so other PCs do not differ on that account.
+- An exact port needs its own copy of these functions. It exists since F1 (next sections).
 
 ## 2026-12-22: protected-code coverage by subsystem
 
@@ -416,3 +417,51 @@ Per-subsystem runs of `coverage.py`, 12 calls deep. "Blocked" is code that the p
 Windows was the source for all of it: the questions concern Windows seeds, clock use, the Windows library and protection. PS4 was used
 for the scheduler phases only (earlier notes). The PS4 twins of the kick solver, the player update and the generators were not looked up; no
 difference between the platforms was searched for.
+
+## 2026-12-22: F1, which mathematics the match uses
+
+- **The match turns the FMA3 variant off (confirmed, assembly).** The constructor of `game_mode::MatchListener` (0x141FB03D0) reads the library's
+  FMA3 switch (`_get_FMA3_enable`, 0x141FB0C0D), keeps the value at 0x1437F89EC and sets the switch to 0 (0x141FB0C1B). The destructor (0x141FB0FD0) puts
+  the old value back (0x141FB1174). These are the only uses in the executable. So the SSE2 variant is the reference on every PC with this
+  library version, and the earlier risk "PCs with FMA differ" is closed. It suits a game that must compute the same match on two
+  machines. That is a reading of intent, not proof that a match repeats.
+- **Library:** `ucrtbase.dll` 10.0.19041.3636, time stamp 81cf5d89, taken from a memory image of the VM. A newer Windows may ship other code; not
+  checked.
+- **Which functions.** From the per-frame code of player, ball, match control and referee, by direct calls (number of calling functions):
+  `sqrtf` 292, `cosf` 9, `sinf` 9, `atan2f` 6, `powf` 6, `acosf` 4, `fmodf` 4, `floor` 1, `floorf` 1, `tanf` 1. All match classes together add `atanf` 4, `asinf` 3,
+  `expf` 2, `logf` 1, `ceil` and `ceilf`.
+- **Floating-point mode.** In an image taken in the menus 66 of 67 threads have MXCSR 0x1F80 (round to nearest, denormals kept). One thread has
+  0x9FC0 (denormals flushed); which one it is was not found. Match threads are **not confirmed**: VM session 1 reads them from its image.
+- **Processor-dependent instructions.** `rsqrtps` (333 places), `rcpps` (71) and `rcpss` (1) give results that differ between Intel and AMD. From
+  the per-frame code of player, ball, AI and referee **none is reached** by direct calls. From all match classes one function is reached,
+  0x141EAF270, through camera, replay and demo listeners. Calls through pointers are not followed.
+- **The game's own functions.** 0x140A92C80 is amplitude times sine of an angle in degrees (710 call sites): 512 steps per quarter turn with
+  linear interpolation. Its table is the sine rounded to six decimals, so the port computes it and holds no game data. 0x140A92D40 (935 call
+  sites) with 0x140A92DC0 is an approximate arctangent of two values.
+
+### Result
+
+`src/game/math/crt_math.*` (library) and `angle.*` (the game's own) reproduce these functions. Method, claims and the full table: `docs/me/f1-math-criteria.md`.
+
+### What the comparison taught
+
+- **Sampling missed a real fault.** One constant of the power function had two digits missing. 41 million and 100 million pairs showed no
+  difference; one pair in 1,000 million did (1.032958984375 squared, a tie between two floats). The fix came with a second, independent check: every
+  constant of the port must occur in the library image. The pair is now in the list of special values.
+- **A limit that fits is not the limit.** The cosine changes method at 500,000, not at 8,388,608 as the first differences suggested. Both
+  values pass the comparison. The image decides.
+
+## 2026-12-22: the six unread clock readers, and other sources of chance
+
+| Function | What it is | Effect on a normal match |
+|---|---|---|
+| 0x1404E8F10, 0x1404E99E0, 0x1404E9A80 | camera of the pause menu (`menu::MatchPauseCameraSetting`, `...Bg`) | none on the simulation: **probable** |
+| 0x1404A02F0, 0x1404A1230 | tutorial "advanced feints and tricks" (`match::StepupTutorialAdvancedFeintsAndTricks`) | none: **probable** |
+| 0x142133ED0 | called by a think unit of the ball player's AI (`match::ai::bp::ThinkUnitOnePattern`, 0x142133C80); one case seeds an xorshift from the clock and picks an opponent | returns at once when registry +944 is empty; that slot belongs to the step-up tutorial: **probable** |
+
+- **Correction:** an earlier note said that match code holds no xorshift. It holds two, 0x142133ED0 and its helper 0x14032B3E0.
+- The scan for inline generators was repeated with a working control: it now finds the five known generator functions in match code, and besides
+  them only these two. An earlier run searched for the multiplier with the wrong sign and could not have found anything of the kind.
+- **Still possible, not excluded:** a time step taken from the real clock (session 1 records the step of every frame); memory that is read before it is
+  written; order of threads; results that depend on addresses, such as sorting by pointer; the process-wide generators. None of these
+  can be ruled out by reading alone. F4 decides by experiment.

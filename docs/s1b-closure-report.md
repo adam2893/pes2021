@@ -1,0 +1,123 @@
+# S1b closure report (DRAFT, 2026-12-23, session 145)
+
+**Status: draft, not an acceptance claim.** It is prepared for section 5 of `docs/s1b-closure-checklist.md`. Fields marked PENDING wait for careers 2 and 3 of probe 115,
+the user's approval of the new references, the merge and the gates after it. Evidence stays in FINDINGS and the documents named; this report only collects it.
+
+## 1. What S1b delivers, in plain words
+
+A Master League career runs day by day over several seasons without the original program: fixtures and competitions, results of simulated matches, condition and injuries,
+player growth, ageing and retirement, contracts and wages, club finances, owner objectives, scouting, the computer clubs' transfers, and the user's own purchases,
+loans, renewals and answers to offers (scouting and the computer clubs' offers to the user are switched off by default, section 5a). A career can be created from the user's game files and saved and resumed with the same result. There is no match play and no
+menu yet: those are the match engine and the UI milestones.
+
+**Not claimed.** That a career equals the original's day for day. Single mechanisms are exact where section 2 says so. As a whole, a career is a behavioural reconstruction with
+the limits of section 4.
+
+## 2. Requirements
+
+Evidence: **runtime** = compared with captures of the original game; **oracle** = compared with the original's own functions run in the emulator; **static** = read in the
+executable; **regression** = only shown not to change. Numbers are those of `docs/s1b-acceptance-matrix-2026-12-20.md`.
+
+| # | Requirement | Status proposed | Evidence | Confidence and what it does not cover |
+|---|---|---|---|---|
+| 1 | Daily simulation over several seasons | met for the tested scope | runtime on many subsystems; five-season audits; tests 161 of 161 | exact and behavioural parts mixed, listed per batch in the S1b inventory; morale after matches partial |
+| 2 | Integrated verification | met for the tested scope, agents-on after merge PENDING | five-season audits (active and idle user), a constructed career with save / resume, user scenarios with and without retries, `loan_buy` | regression evidence: it finds breaks, it does not prove equality with the game |
+| 3 | Calendar corrected | met | runtime for the 2022 stops (probe 47); static | the even-year stops of 2023 and 2024 rest on the same rule, static |
+| 4 | Settings audit | PENDING (careers 2 and 3) | static for all rows; oracle for every value of the transfer settings; runtime for the default and "Never" | match level and time belong to the match engine, salary display and currency to the UI |
+| 5 | The user's transfers, loans, renewals, incoming offers | met for the tested scope | runtime (probes 98 to 113) for the outcomes observed; static for the rest | computer clubs' offers to the user are **off by default** (section 5a); wake date accepted under decision D5; unsupported cases fail closed (section 4) |
+| 6 | Original transfer search (T7) | moved out by decision D3, to be confirmed PENDING | runtime: see section 5 | the default model stays in use |
+| 7 | Management lifecycle (sacking, job offers, national teams) | moved to S1d / S1e (decision D4) | - | - |
+| 8 | Physical save files, restart, migration of old saves | moved to the host stage (decision D4) | round trip and resume tests of the port's own format | the original's save file is not written |
+| 9 | Idle-user career explained | met | five-season idle audit; dump counts | - |
+| 10 | Player record initialisation | met | static; runtime (four dumps) | - |
+| 11 | Career setup emulation runs to its end | met | oracle: generator equal to probe 65b | - |
+| 12 | Scouting for the user's club | met for the tested scope | runtime (probe 92 start state); static | **off by default** (section 5a); the find messages' screen is not ported |
+| 13 | Special development phases | met, four phases later | runtime (3,728 player-days) | phases 1, 2, 20 and 21 need counters from played matches |
+| 14 | Unsupported cases explicit | met | the register itself, fail-closed checks | section 4 |
+
+## 3. Reference history
+
+Every change of the reference results had an attribution and the user's approval. Full record: `private-reference/remediation/REFERENCE_PROVENANCE.md`.
+
+| References | Date | Reason |
+|---|---|---|
+| C25, C26a, C26do, C26b | 2026-12-06 and 12-07 | user training kinds, loan status, days out, the complete leave operation |
+| C27, a, b, c | 2026-12-08 to 12-10 | the user club's renewals, contract ids, user purchases and the finance fields behind them |
+| C27d, C27e | 2026-12-11 and 12-12 | user offers and the floating-point policy (results unchanged), renewal options |
+| C27f, fc1b | 2026-12-13 | dated calendar: nine more stops, renewals in later years |
+| C27g, fc1d, fc1e | 2026-12-17 | an obsolete diagnostic line removed; the default negotiation setting |
+| fc1f, fc1g, ia2s132, ia2s133 | 2026-12-18 | acceptance order, August start |
+| C27h, C27i, fc1h, ia2s136 | 2026-12-20 | refused youth players, state format (no change of behaviour), release order |
+| ia2s138, ia2s141 | 2026-12-20 and 12-21 | accepted incoming offers |
+| C27j, fc1i, ia2s145 | 2026-12-22 | national tournaments of 5 August |
+| successors from the s145d runs | **PENDING approval** | below |
+
+What moves the proposed references (branch `s1b-close`, chain s145d at 415bec1, ctest 161 passed, 0 failed, 0 skipped):
+
+| Change | Commit | First effect | Evidence |
+|---|---|---|---|
+| 1 January: squads completed before the players develop | 98f3336 | main audits, step 159 (2 January 2022) | runtime order (probe 45) |
+| Stored wages of 29 players scaled by their rating | 6e5afe8 | wages of these players, first at the 2021 season build; the random numbers do not move | runtime: 15 of 16 wage changes (probe 114), renewals of probes 42, 47 and 48 |
+| Scouting at career start and with stops "Never" | 292e6ec | constructed careers | static; oracle for the settings |
+| Computer clubs' moves of 1 August in a new career | 371484b | fresh career, step 31 (1 August 2020) | runtime, exact: 25 of 25 moves, 555 squads |
+| All lists of 5 August drawn before the fixtures are filed | 3c8ff5c | August 2023 tournaments; audits from step 662 | runtime, exact: 332 of 332 records |
+
+Size: against c27j, 242 season metrics above 50 change by 0.42 % in the median and 26 by more than 10 %; against fc1i 1.26 % and 23. Later differences follow from the shifted random
+numbers and are not traced one by one. No invariant broke and no health counter is above zero. One test expectation changed with the game's evidence:
+`august_start_gate` now expects the moves on 1 August.
+
+## 4. Explicit limits, with their milestone
+
+| Limit | Proposed milestone |
+|---|---|
+| Star-player term of the reference wage (decision D2): star renewals and wages stay slightly low | S1d / S1e (season awards) |
+| Default transfer model is approximate: fewer club-less youngsters than the game | T7 milestone (D3) |
+| Knockout rounds of the European, Asian and American national finals are not filled (S145-2) | S1c |
+| Management changes, jobs, owner meetings, most news messages | S1d, S1e |
+| Development phases 1, 2, 20, 21; the match's part of player growth; match level and time | ME |
+| Save files of the original, restart rules, migration of old saves | host stage |
+| User commands that stop with a report: exchange players in counters, a second negotiation with the same seller at a buy-out, re-offer of a loan with a buy-out, a counter or refusal by a sold player | S1c |
+| About 95 owner objective classes read but never seen active | S1c, or when a capture shows one |
+| Rare competition cases without capture (rows 14, 15, 20, 21 of the capture queue) | S1c |
+| Wake date with a scout's find: equal on 5 of 8 stops in probe 115 | S1c (accepted, D5) |
+
+| Computer clubs' offers to the user: their delivery place in the day is provisional; the event checks that need manager lists and the record map keep default answers | S1d, with the messages |
+| Payments of contract bonuses; the messages and listeners after a player joins | S1d |
+| Careers loaded from a memory capture of the original (a research path) miss the user's tracker entries | none: not a player feature |
+
+The milestones in this table are proposals except where a decision is named. The full register is `docs/s1b-obligations.md` section C. PENDING: check that
+register line by line against this table before the request.
+
+## 5. Decision D3, the numbers
+
+Players who change clubs. T7 is the original search, off by default; "default" is the approximate model in use.
+
+| Period | Game | T7 | Default |
+|---|---|---|---|
+| 1 to 7 August 2020 | 30 | about 36 | about 290 |
+| 7 to 21 August 2020 | 204 | about 204 | about 512 |
+| 21 to 27 August 2020 | 199 | about 287 | about 139 |
+| 27 to 31 August 2020 | 222 | about 211 | about 51 |
+| Summer 2023, club to club | 1,056 | 1,072 / 1,088 | not measured |
+| Summer 2023, loans | 346 | 290 / 322 | not measured |
+| January 2024, permanent | 213 | 151 / 176 | not measured |
+| January 2024, loans | 217 | 148 / 123 | not measured |
+
+T7 is nearer to the game in time and volume, except in January, where the cause of the shortfall was not found. Switching it on would be a new, larger change of all references and needs its own
+acceptance (criteria A3, A6 and A8 are open). Recommendation unchanged: close S1b with T7 off and make T7 the next piece of work.
+
+## 5a. Open question found while writing this report (D6)
+
+Three finished parts are switched off in the options a program gets by default (`MlOptions`): the scouting of the user's club (`scout_day`), the daily events of the user's players
+(`player_event_step`) and the computer clubs' offers for them (`player_event_offers`). The program that runs careers (`src/platform/ml_cli.cpp`) does not switch them on. A user of today's
+program would get no scouting results and no offers.
+
+- The user decided on 2026-12-06 to leave scouting off in the host. The reason then was that the scouting state was known only from a capture; since session 145 a new career builds it itself.
+- The user scenarios (IA2) run with all three on: five seasons, 0 status-transition violations, 77 offers in the `mixed` run and 160 in `loan_buy`. The constructed career runs with
+  scouting and player events on.
+- The references do not depend on the defaults: the audits set each option themselves.
+- Recommended: switch the three on for careers with a user club, in the program and not in the library default, before the acceptance request. The limits of section 4 stay reported.
+
+## 6. Verification for the request
+
+PENDING: gates after the merge on one unchanged tree (main, scouting off, fresh career with resume, user scenarios, agents on), with passed, failed and skipped tests.

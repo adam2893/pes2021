@@ -58,7 +58,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 2. Work queue (the only authoritative queue; in order)
 
 1. **`docs/s1b-closure-checklist.md`** (runs V-A to V-D, items I1 to I8, decisions D1 to D5). Scope rule there: a discovery joins only if it breaks a matrix requirement.
-2. **Housekeeping:** PS4 dashboard export (flag 70 vs 67: `src/tools/enrich/refresh.sh` with export); delete
+2. **Housekeeping:** delete
    `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* dumps on the VM (copies verified).
 3. **After S1b or on request:** checklist section 4 (deferrable items), replayer.
 
@@ -82,7 +82,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   and 3. Attribution: main audit from step 159 (2022-01-02, S145-1), fresh career from step 31 (2020-08-01, row 30), row 5 from the August 2023 tournaments.
 - **D3 again:** probe 115 shows the original transfer search (T7) much closer to the game than the default in August 2020 and summer 2023; January stays too low.
   The user confirms "off, own milestone" or changes it.
-- Formal S1b acceptance after the consolidated report.
+- **D6 (new):** scouting, daily player events and the computer clubs' offers for the user's players are finished but off by default; recommended: switch them on in the program
+  that runs careers (`docs/s1b-closure-report.md` section 5a).
+- Formal S1b acceptance after the consolidated report (draft: `docs/s1b-closure-report.md`).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format

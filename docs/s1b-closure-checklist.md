@@ -44,7 +44,7 @@ statically, session 140), row 26 if D5 is accepted.
 | R5 | Capture row 5: all lists of 5 August drawn before any fixture is filed | **done on `s1b-close`** (exact); same new references |
 | I8 | T7, only if it stays in S1b (D3): A3 January (one time-boxed attempt), A4 rerun, A6 club lists after a load, A8 five-season FL27 run offline, IA4, agents-on gate comparison, recommendation | the time-boxed January attempt is **done** (session 145, FINDINGS closure package E): no cause found, so T7 stays off and becomes its own milestone (D3); nothing of I8 is left in S1b |
 
-## 3. Decisions (D1 to D5 taken as recommended, 2026-12-22, `docs/user-decisions.md`)
+## 3. Decisions (D1 to D5 taken as recommended, 2026-12-22, `docs/user-decisions.md`; D6 open)
 
 - **D1, stored-wage scaling. Recommended: port it in S1b.** The game scales the stored wage of 29 players by (rating / stored rating) to the power of the
   years since; the port pays it unscaled. In probe 114, 15 of 16 wage changes of these players equal the scaled value to the unit and none
@@ -58,6 +58,9 @@ statically, session 140), row 26 if D5 is accepted.
   **New evidence after the decision (probe 115, FINDINGS):** in August 2020 and in summer 2023 the original search is much closer to the game than the default model (summer 2023: club-to-club 1,072 / 1,088
   against the game's 1,056); only January stays too low. To be confirmed or changed by the user together with the new references.
 - **D4, later milestones. Recommended:** management lifecycle to S1d / S1e; save-file handling, restart behaviour and save migration to the host stage before the UI.
+- **D6, what a career has switched on (found 2026-12-23, open; it touches matrix requirements 5 and 12). Recommended: switch on** the scouting, the daily player events and the
+  computer clubs' offers for the user's players in the program that runs careers. All three are finished and run in the user scenarios, but are off by default; for scouting this
+  is the user's decision of 2026-12-06, whose reason (state known only from a capture) is gone. Details: `docs/s1b-closure-report.md` section 5a (draft report).
 - **D5, row 26 (user wake date). Recommended: accept.** Probe 105's values follow the port's rule day by day; the scout-list variant was not observed.
 
 ## 4. Deferrable without weakening S1b

@@ -56,7 +56,7 @@ def frames(prefix: str) -> Iterator[Frame]:
                         delta = f.read(size)
                         if len(delta) < size: raise EOFError
                         last ^= int.from_bytes(delta, 'little')  # each frame is stored as its difference from the one before
-                        yield Frame(number, bool(stable), ticks, last.to_bytes(size, 'little'), layout)
+                        yield Frame(number, bool(stable & 1), ticks, last.to_bytes(size, 'little'), layout)
                     else: sys.exit('%s: bad record %r' % (path, kind))
             except EOFError: print('%s: ends inside a record (recorder stopped)' % path, file=sys.stderr)
 
@@ -101,9 +101,9 @@ def compare(a: str, b: str) -> None:
 def selftest(directory: str) -> None:
     got = list(frames(directory + '/me_t_m1'))
     assert [f.number for f in got] == list(range(1, 2002)), len(got)
-    assert all(struct.unpack_from('<q', f['player0.body'], POSITION)[0] == 7 * f.number for f in got[:2000])
-    assert all(f.stable for f in got[:2000]) and not got[2000].stable
-    assert [f.number for f in frames(directory + '/me_t_m2')] == [5]
+    assert all(f.stable and struct.unpack_from('<q', f['player0.body'], POSITION)[0] == 7 * min(f.number, 2000) for f in got)
+    assert [(f.number, f.stable) for f in frames(directory + '/me_t_m2')] == [(2002, False)]
+    assert [f.number for f in frames(directory + '/me_t_m3')] == [5]
     print('recording selftest ok: %d frames' % len(got))
 
 

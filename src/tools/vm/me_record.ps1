@@ -61,8 +61,16 @@ public class MatchRecorder {
     { 0x14259BC00, "random" }, { 0x142599D18, "command" }, { 0x1425988B0, "ballcontrol" }, { 0x142597580, "sub" }, { 0x1425984C0, "control" } };
   class Window { public string Name; public long Address; public int Size, At; }
   readonly IMemory m; readonly string prefix; readonly Action<string> say; readonly byte[] eight = new byte[8];
-  List<Window> windows; byte[] now, before, again; Dictionary<string, long> objects; long registry, first; GZipStream file; int parts, inPart, match;
-  public int Frames, Unstable; public uint Frame, Phase;
+  List<Window> windows; byte[] now, before, again; Dictionary<string, long> objects; long registry, first, info, env, ball, seen; GZipStream file; int parts, inPart, match;
+  public int Frames, Unstable; public uint Frame, Phase; public bool Published; public double LostAfter = 5;
+
+  // The registry holds the match information, the environment and the ball only during a part of every frame and is zero in the rest.
+  // Their addresses stay the same during a match, so the last ones seen are kept.
+  void Look() {
+    long i = Pointer(registry + 624), e = Pointer(registry + 704), b = Pointer(registry + 64);
+    Published = i != 0 && e != 0 && b != 0;
+    if (Published) { info = i; env = e; ball = b; seen = Stopwatch.GetTimestamp(); }
+  }
 
   public MatchRecorder(IMemory memory, string pathPrefix, Action<string> log) { m = memory; prefix = pathPrefix; say = log; }
   long Pointer(long a) { return m.Read(a, eight, 0, 8) ? BitConverter.ToInt64(eight, 0) : 0; }
@@ -72,16 +80,26 @@ public class MatchRecorder {
   // a registry reference: +16 node, node +16 data
   long Referenced(long reference) { long node = Pointer(reference + 16); return node == 0 ? 0 : Pointer(node + 16); }
 
+  // The search reads all private memory of the game (seconds, and slow when the game is partly in the page file). Later matches search only
+  // the regions that held objects before, and all of them only when an object is missing there.
+  readonly HashSet<long> homes = new HashSet<long>(); int known;
   Dictionary<string, long> FindObjects() {
+    var found = homes.Count > 0 ? Search(true) : null;
+    if (found == null || found.Count < known) found = Search(false);
+    known = Math.Max(known, found.Count);
+    foreach (var f in found) say("  " + f.Key + " at " + f.Value.ToString("x"));
+    return found;
+  }
+  Dictionary<string, long> Search(bool homesOnly) {
     var found = new Dictionary<string, long>(); var chunk = new byte[1 << 20];
-    foreach (var region in m.Writable())
+    foreach (var region in m.Writable()) if (!homesOnly || homes.Contains(region.Key))
       for (long a = region.Key; a < region.Key + region.Value; a += chunk.Length) {
         int n = (int)Math.Min(chunk.Length, region.Key + region.Value - a);
         if (!m.Read(a, chunk, 0, n)) continue;
         for (int i = 0; i + 8 <= n; i += 8) {
           if (chunk[i + 3] != 0x42 || chunk[i + 4] != 1 || chunk[i + 5] != 0) continue;
           string name; if (!Tables.TryGetValue(BitConverter.ToInt64(chunk, i), out name)) continue;
-          if (found.ContainsKey(name)) say("second " + name + " object at " + (a + i).ToString("x")); else found[name] = a + i;
+          if (found.ContainsKey(name)) say("second " + name + " object at " + (a + i).ToString("x")); else { found[name] = a + i; homes.Add(region.Key); }
         }
       }
     return found;
@@ -89,7 +107,6 @@ public class MatchRecorder {
 
   List<Window> Layout() {
     var l = new List<Window>(); long o;
-    long info = Pointer(registry + 624), env = Pointer(registry + 704), ball = Pointer(registry + 64);
     Add(l, "info.state", info + 4440, 144); Add(l, "info.restart", info + 5440, 112); Add(l, "info.play", info + 5940, 72);
     Add(l, "env", env, 128); Add(l, "rate", Rate, 4); Add(l, "ball.path", ball, 216); Add(l, "ball.now", ball + 10096, 480);
     for (int i = 0; i < 22; i++) {
@@ -124,7 +141,7 @@ public class MatchRecorder {
 
   void OpenPart() {
     ClosePart();
-    file = new GZipStream(new FileStream(prefix + "_m" + match + "_" + (parts++).ToString("000") + ".bin.gz", FileMode.CreateNew), CompressionMode.Compress);
+    file = new GZipStream(new FileStream(prefix + "_m" + match + "_" + (parts++).ToString("000") + ".bin.gz", FileMode.CreateNew), CompressionLevel.Fastest);
     var s = new StringBuilder(); foreach (var w in windows) s.Append(w.Name).Append(' ').Append(w.Size).Append(' ').Append(w.Address.ToString("x")).Append('\n');
     var h = Encoding.ASCII.GetBytes(s.ToString());
     file.WriteByte((byte)'H'); file.Write(BitConverter.GetBytes(h.Length), 0, 4); file.Write(h, 0, h.Length);
@@ -137,9 +154,13 @@ public class MatchRecorder {
   // true when a match is live and its layout is known
   public bool Attach() {
     long r = Pointer(Registry), p = Pointer(Players);
-    if (r == 0 || p == 0 || Pointer(r + 624) == 0 || Pointer(Players + 8 * 21) == 0) { if (registry != 0) { say("match ended, frames " + Frames); ClosePart(); } registry = 0; first = 0; windows = null; return false; }
-    bool restarted = inPart > 0 && Word(Pointer(r + 624) + 4504) < Frame;                    // the frame counter went back
-    if (r != registry || p != first || restarted) { registry = r; first = p; ClosePart(); match++; parts = 0; inPart = 0; Frame = 0; objects = FindObjects(); say("match " + match + " found; objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray())); windows = null; }
+    bool live = r != 0 && p != 0 && Pointer(Players + 8 * 21) != 0;
+    if (live && registry == 0) { registry = r; Look(); if (!Published) { registry = 0; return false; } }
+    else if (live && r == registry) Look();
+    if (!live || (Stopwatch.GetTimestamp() - seen) / (double)Stopwatch.Frequency > LostAfter) { if (first != 0) { say("match ended, frames " + Frames); ClosePart(); } registry = 0; first = 0; windows = null; return false; }
+    if (r != registry) { registry = 0; first = 0; ClosePart(); return false; }               // attached again at the next call
+    bool restarted = inPart > 0 && Word(info + 4504) < Frame;                                // the frame counter went back
+    if (p != first || restarted) { first = p; ClosePart(); match++; parts = 0; inPart = 0; Frame = 0; objects = FindObjects(); say("match " + match + " found; objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray())); windows = null; }
     var l = Layout();
     if (!Same(windows, l)) {
       windows = l; int size = l[l.Count - 1].At + l[l.Count - 1].Size; now = new byte[size]; before = new byte[size]; again = new byte[size];
@@ -150,7 +171,7 @@ public class MatchRecorder {
 
   // one poll: returns true when a new frame was stored. A frame is stable when two whole reads in a row are equal.
   public bool Poll() {
-    long info = Pointer(registry + 624); if (info == 0) return false;
+    Look();
     uint f = Word(info + 4504); if (f <= Frame && Frames > 0) return false;       // a lower number is a new match: Attach starts its recording
     bool ok = false; int tries = 0;
     if (!ReadAll(now)) return false;
@@ -158,7 +179,8 @@ public class MatchRecorder {
     Frame = Word(info + 4504); Phase = Word(info + 4460);
     if (inPart >= 1800) OpenPart();
     for (int i = 0; i < now.Length; i++) before[i] ^= now[i];
-    file.WriteByte((byte)'F'); file.Write(BitConverter.GetBytes(Frame), 0, 4); file.WriteByte((byte)tries); file.WriteByte((byte)(ok ? 1 : 0));
+    Look();                                                    // flags: 1 = stable, 2 = the registry entries were set after the read
+    file.WriteByte((byte)'F'); file.Write(BitConverter.GetBytes(Frame), 0, 4); file.WriteByte((byte)tries); file.WriteByte((byte)((ok ? 1 : 0) + (Published ? 2 : 0)));
     file.Write(BitConverter.GetBytes(Stopwatch.GetTimestamp()), 0, 8); file.Write(before, 0, before.Length);
     Buffer.BlockCopy(now, 0, before, 0, now.Length);
     Frames++; inPart++; if (!ok) Unstable++;
@@ -166,7 +188,9 @@ public class MatchRecorder {
   }
   static bool Equal(byte[] a, byte[] b) { for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false; return true; }
   // the stored frame still stands in memory
-  public bool Unchanged() { return ReadAll(again) && Equal(now, again); }
+  public bool Unchanged() { Look(); return ReadAll(again) && Equal(now, again); }
+  public void Resumed() { seen = Stopwatch.GetTimestamp(); }                               // the pause for a snapshot does not count as a lost match
+  public string Slots() { return "match information " + info.ToString("x") + ", environment " + env.ToString("x") + ", ball " + ball.ToString("x") + ", registry entries " + (Published ? "set" : "zero"); }
 }
 '@
 if ($SelfTest) { $code += @'
@@ -199,11 +223,19 @@ if ($SelfTest) {
   if (-not $r.Attach()) { 'selftest FAILED: no match'; exit 1 }
   foreach ($f in 1..2000) { $m.Put(0x21000000 + 4504, $f); $m.Put(0x40000000 + 1572, 7 * $f); if (-not $r.Poll()) { "selftest FAILED: frame $f"; exit 1 } }
   if ($r.Poll()) { 'selftest FAILED: same frame stored twice'; exit 1 }
+  $slots = @{ 624 = 0x21000000; 704 = 0x22000000; 64 = 0x23000000 }
+  foreach ($k in $slots.Keys) { $m.Put(0x20000000 + $k, 0) }
+  $m.Put(0x21000000 + 4504, 2001); if (-not $r.Attach() -or -not $r.Poll()) { 'selftest FAILED: match lost when the registry entries were zero'; exit 1 }
+  if (Test-Path "$dir/me_t_m2_000.bin.gz") { 'selftest FAILED: zero registry entries started a second match'; exit 1 }
+  $r.LostAfter = 0.2; Start-Sleep -Milliseconds 300; $r.Resumed(); if (-not $r.Attach()) { 'selftest FAILED: match lost after a pause'; exit 1 }
+  $r.LostAfter = 0; if ($r.Attach()) { 'selftest FAILED: a match without registry entries never ends'; exit 1 }; $r.LostAfter = 5
+  foreach ($k in $slots.Keys) { $m.Put(0x20000000 + $k, $slots[$k]) }
+  if (-not $r.Attach()) { 'selftest FAILED: match not found again'; exit 1 }
   if ($r.Unstable -ne 0) { 'selftest FAILED: quiet memory called unstable'; exit 1 }
-  $m.Tear = $true; $m.Put(0x21000000 + 4504, 2001); [void]$r.Poll(); $m.Tear = $false
+  $m.Tear = $true; $m.Put(0x21000000 + 4504, 2002); [void]$r.Poll(); $m.Tear = $false
   if ($r.Unstable -ne 1) { 'selftest FAILED: moving memory called stable'; exit 1 }
   $m.Put(0x21000000 + 4504, 5); if ($r.Poll()) { 'selftest FAILED: second match stored in the first'; exit 1 }; [void]$r.Attach(); [void]$r.Poll(); $r.ClosePart()
-  if (-not (Test-Path "$dir/me_t_m2_000.bin.gz")) { 'selftest FAILED: second match not kept apart'; exit 1 }
+  if (-not (Test-Path "$dir/me_t_m3_000.bin.gz")) { 'selftest FAILED: second match not kept apart'; exit 1 }
   $m.Put(0x1436F3DC8, 0); if ($r.Attach()) { 'selftest FAILED: match end not seen'; exit 1 }
   "selftest ok $dir"; exit 0
 }
@@ -211,11 +243,12 @@ if ($SelfTest) {
 Add-Type -Namespace Me -Name Clock -MemberDefinition '[DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);'
 [void][Me.Clock]::timeBeginPeriod(1)
 if ($DumpAfter -gt 0 -and (Test-Path "$Out\me_$Tag.dmp")) { Say "me_$Tag.dmp exists: choose another -Tag"; exit 1 }
-Say "recorder start tag $Tag, snapshot after $DumpAfter s, limit $Minutes min"
-$until = (Get-Date).AddMinutes($Minutes); $mem = $null; $gpid = 0; $rec = $null; $dumped = $DumpAfter -le 0; $playing = 0; $check = 0
+(Get-Process -Id $PID).PriorityClass = 'High'                   # the task scheduler starts programs below normal: the game then starves the recorder
+Say "recorder start tag $Tag, snapshot after $DumpAfter s, limit $Minutes min, clock $([Diagnostics.Stopwatch]::Frequency) per second"
+$until = (Get-Date).AddMinutes($Minutes); $mem = $null; $gpid = 0; $rec = $null; $dumped = $DumpAfter -le 0; $playing = 0; $check = 0; $g = $null
 try {
   while ((Get-Date) -lt $until -and -not (Test-Path "$Out\me_record.stop")) {
-    $g = Get-Process PES2021 -EA SilentlyContinue | Sort-Object WorkingSet64 -Descending | Select-Object -First 1
+    if (-not $g -or $g.HasExited) { $g = Get-Process PES2021 -EA SilentlyContinue | Sort-Object WorkingSet64 -Descending | Select-Object -First 1 }   # slow: not in every round
     if (-not $g) { if ($rec) { $rec.ClosePart(); $rec = $null; $mem.Close(); $gpid = 0; Say 'game closed' }; Start-Sleep 2; continue }
     if ($g.Id -ne $gpid) {
       $mem = New-Object ProcessMemory($g.Id); $gpid = $g.Id
@@ -228,9 +261,9 @@ try {
       if ($rec.Poll()) { if ($rec.Phase -eq 1) { $playing++ } } else { [Threading.Thread]::Sleep(1) }
       if (-not $dumped -and $playing -ge 60 * $DumpAfter -and $rec.Phase -eq 1) {
         [Threading.Thread]::Sleep(3)                           # still the same frame 3 ms later: the simulation is between two updates
-        if ($rec.Unchanged()) {
+        if ($rec.Unchanged() -and ($rec.Published -or $playing -ge 60 * $DumpAfter + 600)) {   # with the registry entries set if that comes up in time
           $mem.Suspend()
-          try { if ($rec.Unchanged()) { Say "snapshot at frame $($rec.Frame)"; Say "snapshot $($mem.Dump("$Out\me_$Tag.dmp"))"; $dumped = $true } } finally { $mem.Resume() }
+          try { if ($rec.Unchanged()) { Say "snapshot at frame $($rec.Frame), $($rec.Slots())"; Say "snapshot $($mem.Dump("$Out\me_$Tag.dmp"))"; $dumped = $true } } finally { $mem.Resume(); $rec.Resumed() }
         }
       }
     }

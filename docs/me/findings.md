@@ -65,8 +65,9 @@ Below a horizontal speed of 2.78 m/s (squared limit 7.716) only gravity acts, 9.
   between two limits from the constants block, so drag drops in a middle speed band.
 - The Magnus force is the cross product of velocity and spin, scaled by a speed that is capped at 23.61 m/s (85 km/h).
 - When the byte at state +116 is set, the spin is taken from a table of six vectors in the state, one per 0.4 s, instead of the ball's
-  own spin. This looks like the knuckle-shot effect: **guess**. Where the six vectors are filled, and whether that uses random draws,
-  is open.
+  own spin. The force then scales with the constants the game itself names `nonSpinMin`, `nonSpinMax` and `nonSpinRate`, so this is the
+  no-spin (knuckle) shot: **probable**. The first contact with the ground clears it. Where the six vectors are filled, and whether that
+  uses random draws, is open.
 
 ### The ball moves along a precomputed trajectory
 
@@ -91,16 +92,53 @@ corroborated**. Equal behaviour is **probable** until both are run on the same i
   the field meanings are **probable** (PS4 use).
 - The update interpolates between two samples, drops the samples that have passed, and appends one simulated sample per step.
 - The integrator takes the state (position, velocity, spin, surface index, timers), a constants block, the time step and flags. The
-  PS4 body has no random draw. It reads two unit constants held in globals, and the match mode: in mode 10 the ground lies 2.44 lower
+  PS4 body has no random draw. It reads two unit constants held in globals, and the match mode: in mode 10 the ground lies 2.55 m lower
   outside |x| > 60 or |z| > 39.7.
 - The Windows integrator's imported math calls are `sqrtf` (seven sites), and `sinf` / `cosf` (one each). On PS4 the sine and cosine
   serve only the rotation quaternion. `sqrtf` is correctly rounded on every platform, so position and velocity can be compared bit
   for bit.
 - 39 other call sites use the same integrator (0x14085C000-0x14086C000 and others), so the port would also serve the code that
   predicts passes and shots. That use is a **guess** until those callers are read.
-- Open: the integrator's constants. The offsets it reads do not match the shipped `ball.o` section directly (offset 68 holds 464 and
-  offset 72 holds 496, which look like array offsets), so the loader rearranges the section. The runtime layout is to be read from the
-  Windows loader or the PS4 twin.
+- The loop's time step is 1 / rate (a float global read by 0x141E532D0). The first step after a kick may keep the launch velocity.
+  0x140872240 sets position, velocity and spin of a new kick (found in the callers, effects read only in part: **probable**).
+
+### The ball constants
+
+- 0x141E73720 expands the shipped section `ball.o` (1,040 bytes of `constant_match.bin`) into the runtime block: scalars are copied in
+  order, and 24 fields are offsets to six values, one per pitch surface. 0x141E73EE0 names all 66 fields. **Confirmed**: the loader was
+  run in the oracle on the shipped section and six variants, and `decode_ball_constants` gives the same 740 bytes each time.
+- The integrator divides by `gounnderprob` (one fast flat contact in that many becomes a skidding grounder). The remainder of the ball's
+  x position in millimetres decides, not a random draw. A mod that sets it to 0 would crash the original; the decoder refuses it.
+- By the drag formula, a mod that sets `dragSpeedMax` above twice `dragSpeedMin` gives negative drag at some speeds. Shipped: 97 and 57.
+
+## 2026-12-22: the ball proof of concept passes
+
+`src/game/match/ball_constants.*` and `ball_motion.*` port the loader, the integrator, the air forces and the loop. The original
+functions ran in the emulation oracle (`src/tools/oracle/spec_ball_motion.py`) and their results were recorded in
+`private-reference/me/ball/cases.bin`. Criteria: `docs/me/poc-ball-criteria.md`.
+
+| Criterion | Result |
+|---|---|
+| P-1 constants | 7 sections equal to the game's loader, byte for byte; malformed sections refused |
+| P-2 one step | 12,000 steps, 0 differ in position, velocity, spin, timer or flag |
+| P-3 trajectories | 240 launches x 250 steps = 60,000 states, 32,970 ground contacts, 0 differ |
+| P-4 coverage | 1,110 of 1,110 instructions of the integrator and the air forces reached |
+| P-5 deliberate faults | 18 of 18 detected (`src/tools/me/ball_faults.py`) |
+| P-6 tests | `ball_motion` (made-up constants) and `ball_motion_replay` (recorded cases; skips without them) |
+| P-7 rules | no platform headers, no addresses as data, fused multiply-add off |
+
+- Fidelity: **exact against the original code on the tested states** (oracle equivalence). No capture of a real match has been compared.
+- Rotation: 0 states outside the tolerance (1e-6 for a step, 1e-4 for a trajectory). The last bit differs in part because clang merges
+  `sinf` and `cosf` into one call; with two separate calls an earlier recording of 5,000 states matched bit for bit. The Windows
+  library's own last bit is untested.
+- Float mode: recording a quarter of the steps again with denormals flushed changed nothing. Static search found denormal flushing only in
+  two places that restore the old mode afterwards (0x1422D2470, 0x14238F56E). A mode set by the protected start-up code or a system
+  library would not be seen by this search.
+- Not covered: the four observers of the loop, the state bytes the integrator never touches (+36 and +140 to +267), and what sets the
+  launch. The unit factors 0x14349F740 and 0x14349F780 are taken as the 1.0 in the file; a run-time change is not excluded.
+- One harness error is worth remembering: the first variants wrote float bits into an integer field that ships as 0
+  (`boundCheckRotationDecRate`), which made the ball reach 10^14 m/s. The port still matched, but those flights tested little. The
+  recording was made again with integer fields kept integer.
 
 ### Leads for automation (not evaluated)
 

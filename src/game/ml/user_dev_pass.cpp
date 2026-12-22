@@ -33,6 +33,21 @@ bool is_in_phase_elsewhere(const World& w, uint32_t idx, int phase) {
   return false;
 }
 
+// What the World holds is enough to say that PlayerDev_SpecialPhaseGate (0x14153D290 and its callees, read session 145) is false for `ph`.
+bool special_phase_excluded(const World& w, const pes::team::DevTables& t, uint32_t idx, int ph) {
+  const World::TrainingEntry* e = find_training_entry(w, idx);
+  const int apps = e ? e->appearances : 0, age = w.players[idx].age, mark = w.dev[idx].phase_mark;
+  switch (ph) {
+    case 1: return apps == 0;                                   // wants +0x10C != 0 (and +0x13C == 3)
+    case 2: return apps < 10;                                   // +0x138 == 10: the user matches in which he had the top rating
+    case 18: case 19:                                           // the phase-change stamp wants a category-6 phase, no stamp the mark and age 30
+      return phase_category(t, w.dev[idx].phase) != 6 && (mark != ph || age < 30);
+    case 20: return apps < 50 || age > 21;
+    case 21: return !e || age > 23;                             // the top three of +0x16C, at least 10
+    default: return false;
+  }
+}
+
 }  // namespace
 
 bool window_month_turn(const World& w, const MlTables& t) {
@@ -104,6 +119,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
     const DevBytes b{d.phase, d.pairs, uint8_t(d.progress)};
     const int n = next_phase(b, t.dev, [&](int ph) {
       if (ph >= 14 && ph <= 17) return !is_in_phase_elsewhere(w, idx, ph);
+      if (special_phase_excluded(w, t.dev, idx, ph)) return false;
       ++r.unsupported_gate[size_t(ph)];
       r.issues.push_back("user_dev_pass: special-phase gate " + std::to_string(ph) + " not ported (player " + std::to_string(idx) +
                          "); taken as false");

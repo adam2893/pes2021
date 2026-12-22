@@ -8937,3 +8937,24 @@ Gameplay: no change to the game code. A new five-season test career now covers a
   existing `loans` scenario contains it too. Kept as it is; the audit now prints one line per orphaned entry.
 - Not captured: this case in the original game. It is recorded as a limit, not as confirmed behaviour.
 - Cross-platform coverage: the PS4 executable was not consulted; both Windows functions are short and unambiguous here.
+
+### Session 145, closure item I6 (2026-12-22): special development phases, and what an inactive user's career still reports (Tracks B and C, branch `s1b-close`)
+
+Gameplay: no result changes. The six special development phases of the user's players that the port does not compute (1, 2, 18 to 21) are now understood: four of them can only
+be reached after the user has played matches, which needs the match engine.
+
+- **Gates read (PlayerDev_SpecialPhaseGate 0x14153D290 and its callees 0x14153D0A0, 0x14153D440, 0x14153DD90, 0x14153CDD0; probable).** Phase 1 needs an appearance and the table entry's join state 3 (set
+  by MLUser_OnPlayerJoins 0x140EF3DC0); phase 2 needs ten matches with the top rating (counter written by MLUser_MatchPost_TrainingCounters 0x14132ADD0); phase 20 needs 50 appearances at age 21 or
+  less; phase 21 a place among the best three of a match counter (MatchSim_UserMatchRecordPlayer 0x141349EE0) at age 23 or less. Phases 18 and 19 use the date of the last phase change, the date the player joined
+  the club, and the age.
+- **Runtime side.** 508 dumps hold 36,963 entries of the user's table. The counters of phases 2 and 21 are 0 in all of them, and no entry
+  combines join state 3 with an appearance, so no capture shows phase 1, 2 or 21 being reached. 4,350 entries have 50 appearances or more (phase 20's first condition).
+- **Port.** `special_phase_excluded` answers "no" where the data the port holds already decides it. Only cases that remain open are reported as unsupported. In the five-season idle and
+  fresh careers none remains (before: 1,172 and 341 reports). Metrics, generator states and saved states of the fresh career are identical.
+- **Obligation.** The match counters come with the match engine; the join date and the date of the last phase change with their first user. Until then phases 1, 2, 20 and 21 cannot occur in the port.
+- **Inactive user, categories explained.** (a) Players whose "owner" field (+0x164) is not their club: the original never clears the field when a player moves. The game's own dumps show
+  the same growth: 1,750 in March 2021, 4,260 on 1 July 2023 and 4,912 on 3 October 2023, the port 1,750, 4,232 and 5,007. Not an error. (b) The user's squad falls below 18 (first on 3 October 2024 in
+  the five-season idle audit), because nobody signs players for an inactive user. Checked on probe 114, whose user was inactive from March 2023 to February 2024: the port started from its first
+  dump keeps the same squad as the game at all four compared dates (32, 32, 29 and 29 players; the same three leave in summer 2023, nobody joins). A squad below 18 itself was not
+  captured; the drop there is the same rule carried on for one more summer (probable).
+- Tool: `private-reference/s1bclose/idle_cats.py`. Cross-platform coverage: Windows only; the gates are short functions, and the counters are settled by dumps.

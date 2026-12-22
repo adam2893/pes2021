@@ -27,7 +27,7 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
 - **O, open (session 133):** August-start leagues outside league region 1 (if any) were not sampled for July matches; the call ownership of the match-triggered competition passes (under ML_DailyCompetitionStep or not) is unread.
 - **O, open (session 133):** inside ML_UserClub_DailyUpdate, Player_InjuryCountdown also needs byte +0x1787A4D and today other than +0x178946C (taken as met); the port's monthly settlement trigger ("the step reaches a new month") is not Calendar_IsWindowMonthTurn 0x141577530; the user month-turn morale (code not found) is ungated.
 - **O, open (session 133; S1d / later):** unimplemented routines in the driver's August-gated regions: ML_FameAwards_OnEvent, the D1 transfer-deal scan (kind 9, events 0x18 / 0x19), the D3 / D4 message blocks (S1d messages).
-- **M, open (session 131, S131-2r, B3 scouting residual):** ScoutComponent_CallerA 0x140F1DB90 unported (its daily step 0x140F1B5C0 and, with stops 31 "Never", ScoutComponent_Step on event-0x31 days 300+ days after the season start; the scout day reports the 31 case).
+- **M, done on `s1b-close` (session 145; S131-2r, B3 scouting residual):** ScoutComponent_CallerA 0x140F1DB90 empties the found list (`scout_post_day`); its search with stops 31 cannot run (event 0x31 is not in the game's event table). The messages it posts wait for S1d.
 - **Done session 131 (superseded entry below):** - **M, open (session 130):** UserClubTracker_AcceptRenewals 0x140F04540 placement: the game runs it in ML_DayDriver's MLDay_TrackerComponentsStep after the wake-date sweep, skipped while the August-start flag is set; the port runs it after the tracker daily step (ML_DayStep_Outer). Order and gate differ on event-5 / 8 days.
 - **M, gated, on branch:** slot lookup consolidation (`slot-consolidate` cd0064c: one `slot_round_contract`, last round, kind 4 = any); merge after its gates.
 - **O, open (recorded, not routed; session 127):** no from-scratch rebuild procedure for the PS4 reference databases (excluded from backup as regenerable; `private-reference/enrichment/curated/` holds a TSV dump of the hand-curated tables). Do not route tasks to the enrichment session without the user's direct request.
@@ -49,7 +49,8 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
 - Physical save-file integration (file I/O, host commands), restart semantics (agents' layers on a game load, host boot seeding of both
   generators), save-format migration (older versions are refused today).
 - In-process career load vs load after restart: only the restart case is modelled; both need verification.
-- Idle-user audit invariants (roster below 11/18, owner field) must be resolved; unsupported D2b gates assessed.
+- Idle-user audit invariants (roster below 18, owner field) and the D2b gates: assessed and explained in session 145 (FINDINGS, closure item I6). Rest: the
+  user-match counters of phases 1, 2, 20 and 21 come with the match engine; the join date and the phase-change date with their first user.
 - A7 full user lifecycle (T7 criterion A7): offers for the user's players (path I: stage I1 receiving / lapse /
   refusal / acceptance up to the reply ported in session 119; I2 generation ported in sessions 121-123 (I2b opt-in); I3 completion and
   the incoming contracts' release, I4 counters open); purchases with counters
@@ -110,7 +111,7 @@ A7 closure items (from the approved A7 roadmap):
    side effects), the UI term-edit layer (unread), path L's limits (section 3).
 3. Done session 133 (merged 3f9a537): the "End negotiations" command (`ml::end_negotiations`; CloseSlot itself ported earlier), the fee fields (+0xC gross, +0x10 net of exchange players) and the response ordering (agent list = contract kind) explained. Earlier text: CloseSlot side effects and the "End negotiations" command (mandatory); the renewal option-vector VM capture
    (done: probe 102), the correction promoted as C27e (session 118). Also tracked: response ordering and the two fee fields.
-4. Settings coverage audit (guide 18.12): done session 131 (`docs/settings-audit-2026-12-17.md`; branch `settings131`: constructor defaults, S131-1 first window Disabled, S131-2 stops values, save v30). Open: S131-2r (M) ScoutComponent_CallerA unported (its stops-31 step); S131-3 (O, UI) salary / currency display; S131-4 (O, ME) Match Level / Time; runtime row 29.
+4. Settings coverage audit (guide 18.12): done session 131 (`docs/settings-audit-2026-12-17.md`; branch `settings131`: constructor defaults, S131-1 first window Disabled, S131-2 stops values, save v30). S131-2r done (session 145). Open: S131-3 (O, UI) salary / currency display; S131-4 (O, ME) Match Level / Time; runtime row 29.
 5. Then items 1-7 below (T7 stays off and unpromoted; B3, B7a, B10, S1d, B5 residuals; VM captures).
 
 Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide v5 section 18, S1b row); closure needs A1-A8 (guide 18.8), the final agents-on gate comparison, a recommendation and owner approval to promote (corrected session 129: the consolidation first mislabelled it optional); 2 B3 = M for the user-club parts, O for uncaptured Step cases; 3 B7a = O; 4 B10 D2b gates = M (assess before playable ML), others O; 5 S1d = M for S1d closure; 6 B5 = O; 7 VM captures = see the runtime register):
@@ -155,12 +156,13 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
      YouthPath Below(2)). A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
      January permanent deals 219 vs 244 (bounded, only with a concrete lead); consolidate the T7 VM captures (independent game runs for
      A3, club lists, January passes) before asking for VM time; final agents-on gate comparison and promotion recommendation.
-2. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** the season start writer at a switch, the gate date
-   branch, +0x17B5788 high bits, career-load scout initialisation, user-club negotiations/offers (A7). Uncaptured Step cases: grades 7/8,
+2. **B3 residuals (scouting wired behind `MlOptions::scout_day`, host default off):** closed in session 145: the season start writer (+0x178946C is
+   the career's first day and never rewritten), the gate date branch (session 131), the scout state of a new career. Left: +0x17B5788 high bits,
+   user-club negotiations/offers (A7). Uncaptured Step cases: grades 7/8,
    a preference rejection, a kept tier-1 player, the R shuffle with n > 1. Notes `private-reference/b3/notes.md`.
 3. **B7a residuals:** about 95 objective classes static-only (no capture activity); pending rename check of
    `OwnerObjective_NextMatch_GetRegulationKind` 0x140ED6CE0 (returns a regulation id, not a kind; behaviour already correct).
-4. **B10 residuals:** D2b gates 1, 2, 18-21 unsupported (tracked, `private-reference/b10/notes.md`; assess before playable ML); OPEN-1
+4. **B10 residuals:** D2b gates 1, 2, 18-21 assessed (session 145, FINDINGS closure item I6; user-match counters = match engine); OPEN-1
    tie order deferred (user accepted); mid-season joiners; the match term (needs ME's result record). U9 (DailyPointsRoll, merged
    2026-12-07) residuals, see section 3.
 5. **S1d:** the event-0x19 keep purge (needs ML_DayDriver's r13d and cStack_7c7) and message 0x1B's own free are outstanding; do not
@@ -208,7 +210,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 - **Session 126 limits.** I4 / I4b: an agreement on an incoming offer stops at the I3b boundary (no execution); RunDealStep's status 2
   (OnCounterOffer) / 3-4 (ProcessDeal) branches for kind-2 rounds and the list-4 upsert of later rounds are not ported; the counter's
   fee cap needs tracker entries (dump-loaded Worlds fail closed). IA2a: the UI pre-check is not ported (a purchase can execute into a
-  full squad; the script avoids it); the `purchases` scenario gives the constructed career an empty scout block (audit fixture);
+  full squad; the script avoids it); the constructed career holds the setup's scout block since session 145 (the empty-block fixture is gone);
   `incoming_counter` reaches the I3b boundary on 2020-07-17, so most of its counts are post-boundary (internal stability only); 42
   post-boundary list-1 re-offers fail on "round deadline not computable" (cause not logged); executions are counted from 0x10C0015
   messages (preseason window-day moves not seen); `ScriptState::last_offer_week` is not carried across a process restart. PS4

@@ -9,6 +9,10 @@ primary project. Nothing here is merged until the user approves integration.
 | `docs/me/README.md` | scope, decisions, acceptance criteria, order of work |
 | `docs/me/findings.md` | evidence and results (this branch's stand-in for FINDINGS.md) |
 | `docs/me/handoff.md` | current state and next action |
+| `docs/me/roadmap.md` | feasibility assessment, coverage by subsystem, proposed ME milestones |
+| `docs/me/vm-session-1.md` | the one planned read-only capture session, with the user's steps |
+| `docs/me/poc-ball-criteria.md` | ball proof of concept: criteria and what its result means |
+| `docs/me/naming-proposals.tsv` | proposed function names, in seed format; moved to `db/seeds` only at integration |
 | `private-reference/me/` | everything derived from Konami binaries: outputs, decompiles, notes |
 
 ## Decisions (user, 2026-12-22)
@@ -30,6 +34,30 @@ The user approved a revised plan with these terms:
 7. The limits of two heavy jobs and one Ghidra run count this session and the S1b session together. This session uses its own IDA
    copies.
 8. Baseline is a build plus ctest. The full `gates.sh` waits for integration.
+
+### Second message (user, 2026-12-22, after the ball proof of concept)
+
+9. The read-only captures are approved once S1b releases the VM. They are consolidated into one session with exact steps.
+10. Before any further manual play is requested, the captures must be checked for their use as a base for automated experiments.
+11. Research priorities: player update chain and kick launch; every source of randomness, clock use and thread order; whether the
+    state blocks suffice for restoration; set-piece practice data as repeatable scenarios; how far the oracle can reach (movement,
+    kicks, AI); protected-code coverage by subsystem.
+12. The roadmap makes automated experimentation, differential testing and snapshot / replay its foundation milestones.
+13. The ball proof of concept and its evidence stay as they are. No expansion into full engine work.
+14. Everything stays off master until the user has reviewed it.
+
+## Validation classes
+
+Every result names the class it has reached. A higher class is never implied by a lower one.
+
+| Class | Meaning | Reached so far |
+|---|---|---|
+| V1 bit-exact | the port equals the original function in the oracle, bit for bit, on the tested inputs | ball constants, position, velocity, spin, timers and flags in flight, bounce and roll |
+| V2 tolerance | the port equals the original within a stated tolerance | ball rotation (1e-6 per step, 1e-4 per trajectory) |
+| V3 emulator-observed | the original function ran in the oracle and did what the reading says; nothing is ported | kick launch and the forced-kick constants |
+| V4 live-game | compared with a recording of the unmodified running game | nothing yet |
+
+Static readings without a run belong to none of these classes. They carry `confirmed | probable | guess` only.
 
 ## Step 1: per-frame match update and protected-code coverage
 

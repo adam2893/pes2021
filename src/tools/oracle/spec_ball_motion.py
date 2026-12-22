@@ -102,7 +102,7 @@ class Ball:
                 v = struct.unpack('<f', struct.pack('<I', x & 0xFFFFFFFF))[0]
                 emu.mu.reg_write(UC_X86_REG_XMM0, x >> 32 << 32 | bits(fn(v)))
             return h
-        for n in ('sqrtf', 'sinf', 'cosf'):
+        for n in ('sqrtf', 'sinf', 'cosf', 'acosf'):
             g = getattr(libm, n); g.restype, g.argtypes = ctypes.c_float, [ctypes.c_float]
             e.import_handlers[n] = unary(g)
         registry = e.synthetic('match registry', 0x400)

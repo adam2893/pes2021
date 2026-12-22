@@ -1,0 +1,113 @@
+# Match engine: feasibility and proposed roadmap
+
+Draft of 2026-12-22 for the user's review. Evidence: `docs/me/findings.md`. This is a proposal, not an approved milestone plan. The
+formal ME milestone has not started, and S1b stays the primary project.
+
+## Verdict
+
+**Rebuilding the match engine from the Windows executable is feasible: probable.** Reasons:
+
+- The code can be read: 39 of 15,303 match functions are blocked (0.25 %), and no major subsystem is blocked as a whole.
+- One piece is done end to end. Ball flight, bounce and roll are ported and equal the original in the oracle, bit for bit on 72,000 states.
+- The engine is built to repeat itself. Online play depends on two machines computing the same match from seeds and commands.
+- The original functions can be run and compared offline, so most checks need neither the VM nor a person.
+
+What could still change the verdict:
+
+| Risk | Why it matters | What settles it |
+|---|---|---|
+| **Movement comes from animation data** | player positions are the root motion of animations; without the data and the selection rules there is no movement | F2 image, then the animation formats (M3) |
+| Size | the player update alone reaches 1,960 functions and 167,690 instructions; the ported ball code is under 1 % of that | the pace of M1 and M2 |
+| Oracle on live objects | 1,102 calls through pointers in the player update; no match image exists yet | VM session 1 |
+| Last-bit mathematics | the Windows library, the Mac library and possibly other PCs differ in the last bit, and small differences grow over a match | F1 |
+| Hidden clock or thread effects | a match might not repeat even with equal seeds | F4 |
+| Blocked functions | up to 39 need PS4 pairing or stay unsupported | each when reached |
+
+No calendar estimate is given: one finished subsystem is too little to calculate from.
+
+## Which subsystems can be read
+
+| Readable on Windows, nothing blocked | Readable, with single blocked functions |
+|---|---|
+| ball, match control, main, referee per frame, AI classes, goalkeeper animation | player (1), animation (1), team AI (3), ball-player AI (2), controller input (1), referee classes (4), replay (4), camera (5), match framework (20) |
+
+PS4 evidence is needed for those single functions only, never for a whole subsystem. None is paired yet. PS4-only logic stays out of
+`src/game/` until a Windows reading or a capture supports it.
+
+## Foundation milestones
+
+These come first. Their purpose is that every later subsystem is tested by machines, not by the user.
+
+### F1 Exact mathematics
+
+Own versions of the Windows library functions in use (`sinf`, `cosf`, `acosf`, `tanf`, `atan2f`, `expf`, `powf`) and of the game's own sine
+table and arctangent.
+**Done when:** each equals the original code in the oracle on every tested input (at least 1 million per function, plus all special
+values), and the library variant is named.
+**Needs the user:** no.
+
+### F2 Snapshot into the oracle
+
+Load a memory image of a running match and run single update functions from it.
+**Done when:** for ball, one player and one referee, one computed frame equals the next recorded frame, or every difference is explained;
+and anything missing from the image stops the run with a clear message.
+**Needs the user:** VM session 1.
+
+### F3 Recording and differential testing
+
+The recorder and its decoder exist (self-tested only). To add: comparison of port, oracle and recording in one report that names the
+first frame, object and field that differ; and a checksum over the same fields that the game's own online check uses.
+**Done when:** the report finds each of ten deliberate faults at the right frame and object, and two equal recordings give no difference.
+**Needs the user:** VM session 1 for real recordings.
+
+### F4 Replay from seeds and commands
+
+Rules for the port: all match state in plain values, all random numbers from named generators, no clock, saving and restoring is a copy.
+For the original: write recorded seeds at match start in an isolated test session, and check that the match repeats.
+**Done when:** the port gives the same checksum for every frame after a restore at any frame; and for the original, two runs with equal
+seeds and no input stay equal for a full half, or the first difference is explained.
+**Needs the user:** no, once F5 works.
+
+### F5 Automated experiments
+
+An experiment is a small text file: situation, change, seeds, number of runs, what to measure. It runs in one of two places:
+
+- **In the oracle** (from F2): thousands of runs of one function with one input changed. Example: shot error against shooting ability.
+- **In the game on the VM:** the input replayer drives the menus, the computer plays both teams, the recorder records, and a script restores the
+  VM and fetches the files. Fixed scenarios use edited position files and the forced kick, only in a separate copy of the game.
+
+**Done when:** ten matches run overnight without a person, every run is complete or marked failed, and the VM is restored after each.
+**Needs the user:** once, for the input replayer's game test (R4), and for approval of the separate game copy.
+
+Order: F1 can start now. VM session 1 opens F2 and F3. F4 and F5 follow, with F5's oracle half directly after F2.
+
+## Subsystem milestones after the foundation
+
+Each one follows the same path: criteria, reading, oracle cases, port, deliberate faults, comparison with a recording.
+
+| | Subsystem | Size (functions / instructions) | Depends on |
+|---|---|---|---|
+| M1 | Ball complete: contact with players, posts, net; path observers | 90 / 4,723 | F1, F3 |
+| M2 | Kick: solver, parameters by action, error from ability | 57 / 8,395 and more | M1 |
+| M3 | Player movement: animation formats, selection, root motion | 476 / 57,279 and more | F2 |
+| M4 | Commands: controller to player action | 97 / 3,519 | M3 |
+| M5 | Player decisions | 1,064 / 55,451 | M2, M3 |
+| M6 | Goalkeepers | 1,006 functions (animation part) | M3, M5 |
+| M7 | Team AI and tactics | 1,359 / 176,564 | M5 |
+| M8 | Referee: fouls, cards, offside, advantage | 1,191 / 75,249 | M3; severity rules can go earlier |
+| M9 | Match flow: set pieces, halves, substitutions, injuries, result back to Master League | not measured | M4 to M8 |
+
+Fidelity follows guide 18.5: on-pitch play is exact where the executable gives the rule. A subsystem may use a behavioural standard only
+with a written acceptance test. Rendering, commentary and camera are separate work.
+
+## Second VM: short check
+
+Not recommended now. A second VM would need its own graphics device, storage and activation of the game. The state of the host was not
+checked, because that would have used S1b's machine. The gain is small: the oracle needs no VM, and VM session 1 is short. Review it at
+F5, when unattended matches and S1b probes would compete for the machine.
+
+## Decisions that will need the user
+
+1. Whether this order is right, before the formal milestone starts.
+2. A separate game copy on the VM for F4 and F5 (seed writes, edited data files).
+3. Merging this branch: the ball port, tools and documents. A full `gates.sh` run comes first.

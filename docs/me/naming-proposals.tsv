@@ -1,0 +1,46 @@
+# pc_addr	name	confidence	reviewed	evidence (match-engine investigation 2026-12-22, docs/me/findings.md; proposals only, not in db/seeds until integration)
+0x140418940	Match_RegisterListeners	confirmed	no	registers players, referees, ball, main, sub and control objects with the scheduler
+0x140925750	MatchPlayer_Update	probable	no	match::Player running slot (+0x10): frame counter, decision, animation request
+0x140925470	MatchPlayer_Decide	probable	no	called by the player update; calls 0x140926B00 and 0x140928FC0
+0x1409f1640	MatchPlayer_LateUpdate	probable	no	match::Player +0x48: position from root motion, velocity as difference, history, contact step
+0x1406edce0	AnimePlayer_ContactStep	probable	no	on the touch event marks the kick record and has it filled
+0x1406e47a0	AnimePlayer_FillKickRecord	probable	no	switch over the action kind with one parameter function per kind
+0x140424bc0	BallControl_Update	probable	no	match::BallControl running slot
+0x140424d70	BallControl_ApplyTouches	probable	no	leads to 0x140425A90 and 0x140425010
+0x140425010	BallControl_SolveTouches	probable	no	per touching player: solver, average of several, launch
+0x140865b80	KickSolver_InitContext	probable	no	builds the context used by 0x140865D70
+0x140865d70	KickSolver_Solve	probable	no	chooses a solver by kick record +88 and returns velocity and spin
+0x140870a40	Ball_ApplyKick	probable	no	(ball, player, velocity, spin, record, contested) passes to the launch
+0x140874860	Ball_Launch	confirmed	no	writes velocity and spin of a kick; run in the oracle on 2,000 kicks (probe_kick_launch.py)
+0x1408722c0	Ball_SetState	probable	no	direct setter of the ball state
+0x140872240	Ball_SetMotion	probable	no	sets position, velocity and spin
+0x14086d6f0	Ball_ResolveContacts	guess	no	writes ball state on contact; body read in part
+0x140870e90	Ball_AdvancePath	probable	no	steps along the precomputed path by dt
+0x140876020	BallPath_SimulateAll	probable	no	fills the 250 samples
+0x140876200	BallPath_AppendSample	probable	no	adds one simulated sample
+0x140a6cf70	BallPath_GetSample	confirmed	no	sample i: 40 bytes from +0x88, count 250
+0x140873ee0	Ball_SimulateLoop	confirmed	no	ported as simulate_ball, bit-identical in the oracle
+0x140876360	Ball_IntegrateStep	confirmed	no	ported, bit-identical in the oracle; all instructions reached
+0x140874470	Ball_AirForces	confirmed	no	gravity, drag, Magnus; ported, bit-identical in the oracle
+0x141e73720	BallConstants_Load	confirmed	no	expands the section ball.o; ported, byte-identical in the oracle
+0x141e73ee0	BallConstants_NameFields	confirmed	no	names all 66 fields
+0x1404356e0	RandomControl_Ctor	confirmed	no	stores table 0x14259BC00 and seeds the match generator
+0x140435e10	RandomControl_SeedFromMatch	confirmed	no	channels = 1000, 2000 and 3000 times the match seed
+0x140435ef0	RandomControl_Update	probable	no	draws four values and publishes them in RandomInfo
+0x140a923b0	Random_LcgSet_InitWith	probable	no	(obj, x) alternative initial values
+0x140a924e0	Random_LcgSet_Range	probable	no	draw reduced to a range
+0x140a92530	Random_LcgSet_RangeChannel1	probable	no	range draw on channel 1, 65 sites
+0x140a92590	Random_LcgSet_Gaussian	probable	no	Gaussian draw, channel 2
+0x140a927b0	Random_LcgSet_GaussianByAbility	probable	no	ability 40 to 99 gives spread 5.0 to 0.5
+0x140a92880	Random_LcgSet_Step	probable	no	advances a channel
+0x140a928b0	Random_LcgSet_Checksum	confirmed	no	XOR of the four channel words
+0x140a92c80	Math_SinCosTable	probable	no	512 entries per quarter turn, linear interpolation
+0x1407324b0	Shot_DrawError	probable	no	Gaussian draws from the player's generator, called from 0x140731D80
+0x1408397a0	Pass_PlanWithError	guess	no	pass planning with Gaussian draws; body read in part
+0x1404341d0	SituationLoader_Load	probable	no	match::situation::Loader
+0x1404343c0	SituationLoader_ReadPositions	confirmed	no	22 entries of used flag, player number, x, z
+0x14041a710	Match_LoadSetPiecePositions	probable	no	chooses positionCK or positionPK by match information +5460
+0x1404294c0	CommandListener_Update	probable	no	offline command update
+0x142160e30	OnlineCommandListener_Update	probable	no	command exchange and one checksum per second
+0x142161b90	OnlineSync_CollectState	probable	no	positions, generator checksums, officials, ball, score
+0x142172d80	OnlineSync_Digest16	probable	no	16-bit digest of the collected state

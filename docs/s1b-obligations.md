@@ -82,7 +82,7 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   (chance 70, hit: wage x 1.3, round to 31/8, Appearance Bonus 238), answer 3 at chance 80, the menu accepts (list 2, from 0x140CC43BC)
   and the same-day activation (end and wage = the contract's; release fee = payload +0x10). Still unobserved: a miss at chance >= 80.
   Row 31 is not covered (no user transfer offer was made).
-- **Wage value: star term and stored-wage scaling (session 144; classification pending the user's decision).** Finance_Player_WageValue
+- **Wage value: star term and stored-wage scaling (session 144; classification pending the user's decision; session 145: the scaling is confirmed on probe 114, 15 of 16 wage changes exact, FINDINGS "Session 145, follow-up"; decisions D1 and D2 in `docs/s1b-closure-checklist.md`).** Finance_Player_WageValue
   0x1415681C0 differs from the port's `player_value` / `creation_wage` in two ways (FINDINGS "Session 144", static, asm). (1) Its factor
   adds Finance_Player_StarTerms 0x141568D00 for class >= 5 players (EditData award lists, +30 / +15; the runtime competition award
   tables' key 0, +10 per listing). The port adds 0, which is exact only while no such listing exists (career creation). The value factor's
@@ -217,7 +217,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 - **Session 125 limits.** I3b: no code; the accepted incoming offer still stops at `first_unsupported` after the user's answer. The
   static chain (FINDINGS "session 125") and probe 101 disagree on whether the CPU answers its own kind-1 rounds; the incoming PC was never
   captured. H1 (agent lists 0..3 not saved) unverified. I4 draft builder for list-1 slots unread.
-- **Session 124 limits.** Calendar: the nine even-year 0x15 / 0x16 stops are probable (no runtime capture; VM evidence plan: a stop on
+- **Session 124 limits.** (Updated in session 145: the 2022 stops of 25 May, 22 and 23 June are confirmed by probe 47; 2023 and 2024 static.) Calendar: the nine even-year 0x15 / 0x16 stops are probable (no runtime capture; VM evidence plan: a stop on
   25 May 2022 from a save dated before it, probe 103 cannot reach it from the 29/8/2022 save); the manager-changed-club refill
   (ML_DayStep_Outer, EditData +0x1795D24) is an S1e requirement. I3: list 4 keeps the posted copy (RunDealStep's upsert unported, I3b),
   the user club is recorded at posting (S1e manager moves), synchronous 0x10C0014 dispatch is probable (probe 103 V5), the sale-object

@@ -19,7 +19,7 @@ comparison, I integrated multi-season audits. Blocker: **local** (offline work),
 |---|---|---|---|---|---|
 | 1 | Daily simulation runs multi-season with competitions, condition, contracts, development (guide 18 S1b row) | met-tested-scope | R, D, O (many subsystem captures), I (five-season gates, FC1, IA2) | morale after matches (partial), residual rows of obligations B | local |
 | 2 | Comprehensive integrated simulation verification (obligations A, 2026-12-12) | partial | I: gates (CPU, idle), FC1 fresh + save / resume, IA1, IA2 (eight scenarios, both modes); coverage matrix `docs/verification-coverage-matrix-2026-12-12.md` | IA2 accept-offer paths end at the I3b boundary; IA loan-then-buy scenario (approved, not built; new reference needs approval); agents-on integrated run (IA4) | local + runtime (row 25) |
-| 3 | Calendar correction promoted before multi-season results count (obligations A) | met | C27f (session 124) and successors | nine even-year 0x15 / 0x16 stops probable (row 28) | runtime |
+| 3 | Calendar correction promoted before multi-season results count (obligations A) | met | C27f (session 124) and successors | none for 2022 (row 28 answered from probe 47, session 145); the 2023 and 2024 stops rest on the same rule, static | runtime |
 | 4 | Settings coverage audit (guide 18.12) | partial | S, D (`docs/settings-audit-2026-12-17.md`) | S131-2r ScoutComponent_CallerA (M); row 29 non-default values | local + runtime |
 | 5 | A7 full user lifecycle: purchases, counters, loans, renewals, incoming offers, end negotiations (obligations A, T7 A7) | partial | S, D, O (probes 98-103 outcome checks) | I3b execution of an accepted incoming offer (row 25 run B captured; V6 follow-ups open); inbox close of other-buyer negotiations (row 27); wake-date confirmation (row 26) | local + runtime |
 | 6 | T7 CPU transfers, criteria A1-A8, agents-on gate comparison, recommendation, approval (guide 18.8; residual 1 = M) | partial | see section 2 | A2 probe 73 generator state (capture); A3 independent game runs; A6 club lists; A7 (row 5); A8 fixture run; promotion decision | local + runtime + decision |
@@ -45,28 +45,7 @@ comparison, I integrated multi-season audits. Blocker: **local** (offline work),
 | A7 user club | partial (row 5) | V5-1 merged e02dbd9 (ia2s136); I3b answered at runtime by probe 104 (port fix pending) |
 | A8 modded inputs | partial | T7-A8-1 merged (c5d26cb; data-driven knockout target); fixture five-season run open (VM) |
 
-## 3. Runtime blockers (reconciled with `docs/vm-capture-queue.md`, 2026-12-20)
+## 3. Remaining work
 
-Mandatory rows by group (the register's grouped plan, order A -> C -> B -> D). Status as in the register unless noted.
-
-| Group | Row | Blocks | Status | Note (2026-12-20) |
-|---|---|---|---|---|
-| A | 25 | I3b (accepted incoming offer), V5 | run (probe 103 / 103b, session 135) | V5 analysed: PC synchronous, TC deferred; V5-1 fixed locally. V6 follow-ups (squad-movement date, Mode0 player) still need a roster dump or observation |
-| A | 26 | wake date | offline | unchanged |
-| A | 27 | inbox close of other-buyer negotiations | not staged | unchanged |
-| A | 31 (O) | search exclusions | offline | unchanged |
-| C | 23 | club-less under-21 stock, season 3+ | offline | unchanged |
-| B | 19 | B10b training growth | ready (probe 81 leg B staged) | unchanged |
-| B | 13 | T7 January passes | offline | unchanged |
-| B | 32 | A1-V1: a refused kept regen (1 July 2022 switch from the 26 June 2022 save) | done (probe 113, forced; session 145) | needs a CPU club at 40 after the departures when a retiree is kept; force the roster if none occurs |
-| D | 28, 29, 30 | calendar stops, settings values, August-start July | offline | unchanged |
-| - | V5-1-V1 (O) | who clears the day-advance bytes +0x201BC / +0x201BD | static first | a capture would confirm the stop / passed-day split directly — answered by probe 112 (session 144): set once per stop by BeginScene_Update / RefreshTodayEvents, cleared by protected .impdata code; no writes on passed days |
-
-## 4. Local work before an acceptance request (in order)
-
-1. V5-1 merged (session 137). Runtime programme: `docs/runtime-reconciliation-2026-12-20.md` (S1b acceptance paused until reviewed).
-2. V6 follow-ups that need no capture; the IA loan-then-buy scenario (its reference needs approval).
-3. S131-2r ScoutComponent_CallerA; the remaining local A7 items; the record-initialisation audit; the spec_transfersteps oracle.
-4. T7: rerun A4 on current master; agents-on gate comparison; promotion recommendation (approval).
-5. Decide with the user which rows of section 1 belong to later milestones (row 7) and the save-migration policy (row 8).
-6. Then the VM groups A -> C -> B -> D, and the final acceptance request with this matrix updated.
+Replaced on 2026-12-22 by the finite list in `docs/s1b-closure-checklist.md` (runtime captures, implementation, user decisions, deferrable items, acceptance
+request). The former sections 3 and 4 are in git: `git show 4a1c037:docs/s1b-acceptance-matrix-2026-12-20.md`.

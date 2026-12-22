@@ -8824,3 +8824,22 @@ dumps, MD5-checked, with the generator words. One game run; day-to-day values ar
   0x14298E420). No capture spans July 2024.
 - **Cross-platform coverage.** Windows chosen: dumps and short, unambiguous decompiles. The PS4 reference was queried for 0x14157E850,
   0x141583DB0, 0x141556200, 0x140FD19A0 and 0x1412E2770: no candidate for any, so no PS4 corroboration.
+
+### Session 145, follow-up (2026-12-22): even-year calendar stops and the stored-wage rule checked on existing captures (Tracks B and C)
+
+What changed for the game: nothing in the port. Two S1b questions are answered from captures already on disk, so one mandatory VM run is no longer needed and the
+stored-wage gap has game evidence. Milestone S1b.
+
+- **Even-year stops (register row 28; confirmed for 2022).** Session 124 wrote that no capture of May or June of an even year exists. That was wrong: probe 47 logged
+  every day step (MatchSim_RunDay 0x141333AD0) from 14 March to 25 July 2022. Its May and June 2022 steps include 25 May, 22 June and 23 June, the
+  three stops the calendar correction (C27f) added, and otherwise equal the port's 2022 list, except that the game also stops on 27 and
+  29 June. Cause of those two not looked for: the capture has a user club, the compared port run (c27j) has none. The same rule for
+  2023 and 2024 stays static.
+- **Stored wage scaling (Finance_Player_WageValue 0x1415681C0; confirmed on probe 114).** 29 players hold a stored wage, age and rating. The rule read in session 144, stored wage x
+  (rating / stored rating) ^ |age - stored age|, truncated, was applied to six dumps from 7 March 2023 to 1 February 2024. These players' contract wage changed 16
+  times between dumps; 15 new wages equal the scaled value at one end of the interval to the unit, none equals the unscaled stored wage. The
+  port pays the unscaled wage. By 1 February 2024, 25 of the 29 differ by more than 10 %. Two records had been reset to 17-year-olds by March 2023: the game pays 6,904 and
+  3,853, the unscaled values are 35,000 and 23,000. Not ported yet (user decision D1, `docs/s1b-closure-checklist.md`). Tool `private-reference/probe114/wage29.cpp`.
+- **T7 A8** (FL27) is an offline run by its approved criteria (`docs/fl27-acceptance-criteria-2026-12-07.md`, start state from a season switch); the runtime reconciliation listed it as a VM
+  run by mistake.
+- Cross-platform coverage: Windows captures only; no static reading was needed.

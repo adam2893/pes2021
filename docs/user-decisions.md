@@ -2,6 +2,13 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145, D3 and D6 (2026-12-23, user; a pasted text approving both):
+  - **D3:** the computer clubs' original transfer search (T7) stays off in S1b; its remaining work is a dedicated follow-up milestone. Keep all code, captures, findings and acceptance criteria.
+    Say plainly that the transfer frequency setting has no effect under the default model; add no artificial workaround.
+  - **D6:** scouting, the daily player events and the computer clubs' offers for the user's players are on by default. This replaces the decision of 2026-12-06 to leave scouting off in the host.
+  - The final verification covers the three together: five seasons, idle user, save / resume, regression checks. Earlier configurations and references stay for comparison. Combine gate runs where that is safe.
+  - After the gates: present the new references for approval, then the merge and the consolidated acceptance report. No reopening of finished work and no wider scope unless a discrepancy blocks acceptance.
+  - The VM went to the match-engine work once the original saves were restored and verified (done 2026-12-23: 7 of 7 files equal by MD5). S1b plans no further VM run.
 - Session 145, S1b closure plan (2026-12-22, user; a pasted text without words of the user's own): it calls the S1b closure checklist approved, asks for a brief consolidation
   of the remaining work and says to proceed without waiting for further routine approval.
   - D1 to D5 are taken as recommended in `docs/s1b-closure-checklist.md` section 3 (Claude said so to the user before starting; no objection so far).

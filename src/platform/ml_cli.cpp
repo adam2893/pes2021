@@ -38,7 +38,8 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
     rng.s[0] ^= n * 0x9E3779B9u;
     rng.s[3] ^= n;
   }
-  pes::ml::MlOptions opt;
+  pes::ml::MlOptions opt = pes::ml::career_options(w);
+  if (std::getenv("PES_ML_BARE")) opt = {};  // research: the options before 2026-12-23 (no player events, no offers, no scouts)
   // The game's second generator (owner objective 39), seeded from the clock at boot in the game; fixed here like rng so runs repeat.
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
   opt.alt_random = &alt;

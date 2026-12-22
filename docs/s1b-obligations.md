@@ -26,7 +26,9 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
 - **M, done on `s1b-close` (session 145; capture row 30):** the first-July CPU moves of an August-start career are the club pass of 1 August (ComAgent_DailyClubPass with window status 2); ported with either transfer model, exact on probe 115 (25 moves, 555 squads, generator).
 - **O, open (session 145; T7 only):** ComAgent_DailyClubPass runs a second time each day from MLDay_TrackerComponentsStep; on a day of window status 2 a club still short after `run_agents_day`'s second search would search once more. Not ported.
 - **M, done on `s1b-close` (session 145; capture row 29):** "1st window transfers" Disabled now also stops the default model's window days and the player events, and no longer stops the club pass (probe 115, career 3).
-- **Limit while T7 is off (session 145):** the transfer frequency setting has no effect in the default transfer model.
+- **Limit while T7 is off (session 145; user decision 2026-12-23):** the transfer frequency setting has no effect in the default transfer model. No workaround. T7's open items moved to the T7 milestone
+  (`docs/t7-promotion-assessment-2026-12-05.md` section 0); the lines about T7 below stay as its evidence and are no longer S1b obligations.
+- **M, done on `s1b-close` (session 145, D6):** scouting, player events and the computer clubs' offers for user players on by default (`ml::career_options`).
 - **O, open (S131-5, UI):** the settings screen must leave the current day's stop status as it was decided before the change.
 - **O, open (session 133):** August-start leagues outside league region 1 (if any) were not sampled for July matches; the call ownership of the match-triggered competition passes (under ML_DailyCompetitionStep or not) is unread.
 - **O, open (session 133):** inside ML_UserClub_DailyUpdate, Player_InjuryCountdown also needs byte +0x1787A4D and today other than +0x178946C (taken as met); the port's monthly settlement trigger ("the step reaches a new month") is not Calendar_IsWindowMonthTurn 0x141577530; the user month-turn morale (code not found) is ungated.

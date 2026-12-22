@@ -81,7 +81,7 @@ match-time byte at +4. Match Level / Time belong to the match engine milestone; 
 - **S131-3 (O, UI milestone):** salary display and currency formatting from the rules above.
 - **S131-4 (O, match engine milestone):** Match Level / Match Time inputs to ML_UserMatch_Prepare.
 - **Runtime (done, session 145, probe 115):** stops every day / every 5 days / Never / default, first window Disabled, frequency lowest and highest (FINDINGS). Negotiation difficulty: emulation only.
-- **Open limit:** the default transfer model does not read the transfer frequency; only the original search (T7, off by default) does. Decision D3.
+- **Open limit:** the default transfer model does not read the transfer frequency; only the original search (T7, off by default) does. User decision 2026-12-23: a named limit until the T7 milestone, no workaround.
 - **O, UI milestone (S131-5):** a change of the stops setting must not alter the status of the day it is made on: the game decides that status when the stop's menu opens (flag +0x178950D).
 
 ## 5. Inventory only (other global settings)

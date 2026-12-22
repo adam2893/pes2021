@@ -32,58 +32,53 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** work on branch `s1b-close` (worktree `.claude/worktrees/winter-order`), ahead of master (`git log master..s1b-close`), **not merged**. In order:
-  1. Probe 115, careers 2 and 3 (row 29; the user plays by hand, steps in `private-reference/probe115/README115.md`). The recorder `pessnap115` was running on 2026-12-23
-     and career 2 had not started. Afterwards: fetch the dumps, create `C:\games\PES2021\probe6\stop115`, run post115.ps1, then restore115.ps1 with PES closed, and delete
-     the VM task `pesrun115`. Record row 29 in FINDINGS and the capture queue.
-  2. Ask the user to approve the new references (section 4), then merge, rebuild_names, post-merge gates with the agents-on audit.
-  3. Consolidated S1b report and the user's formal acceptance (`docs/s1b-closure-checklist.md` section 5). Acceptance stays PAUSED until then.
+- **NEXT (session 146):** branch `s1b-close` (worktree `.claude/worktrees/winter-order`), ahead of master (`git log master..s1b-close`), **not merged**. All S1b captures are done and
+  D1 to D6 are decided. In order:
+  1. One gate chain on the final tree, tag **s145f** (`private-reference/remediation/run_s145f.sh`, output `run_s145f.out`): the earlier configurations are expected SAME against s145d*; the new defaults
+     (`PES_AUDIT_DEFAULTS=1`, tag s145fdef: five seasons, idle user, save / resume) get their first reference. Record the rows with `gate_record.py`.
+  2. Ask the user to approve the new references (section 4), promote them, merge, rebuild_names, post-merge gates.
+  3. Final S1b report (`docs/s1b-closure-report.md`, fields PENDING) and the user's formal acceptance (`docs/s1b-closure-checklist.md` section 5).
+  4. Then the T7 milestone (`docs/t7-promotion-assessment-2026-12-05.md` section 0).
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
 - **Session 145 on `s1b-close` (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
   - Default simulation: stored-wage scaling (6e5afe8), 1 January builds before the development (98f3336), scouting with stops "Never", season-start writer and state at
     load (292e6ec), the computer clubs' moves of 1 August in an August-start career (371484b, probe 115: 25 of 25 deals, exact), all lists of 5 August
     drawn before any fixture is filed (3c8ff5c, probe 115: 332 of 332 records).
+  - Probe 115, careers 2 and 3: transfer settings and stops follow the port's rules; first window Disabled corrected (7381834).
+  - Defaults (user decision D6): `ml::career_options` switches on scouting, player events and incoming offers for a career with a user club; `MlOptions{}` stays the bare set for tests.
+    `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits.
   - T7 only (off by default): the day's second club search after the first one's deals (033e332). DailyClubPass's second daily call from the tracker step is open (O).
   - IA2 scenario `loan_buy` added (09e5ce7). Row 29's difficulty settings answered by emulation (afd42f2).
   - `august_start_gate_test` now expects the moves on 1 August, by probe 115's evidence; tell the user again at the approval.
 - **Session 145, `winter-order` merged into master (abb7edb):** European finals draw and reg 46 (f96c5dd), T7 1 January order (dff43ce); probes 113 and 114 analysed.
-- **Session 144 (2026-12-22):** `reoffer` merged (3436bb9; sigs bb4cc1d). The renewal re-offer after the player's counter
-  (run_user_reoffer list 2); after a refusal a new offer or re-offer is Invalid (probe 110). Van Dijk's 85 vs 80 explained (probable):
-  the reference wage omits Finance_Player_StarTerms (+0.10 gives exactly 80); a second gap, stored-wage scaling, in the same function.
-  Neither ported (pending decision). Miss at chance >= 80 settled by the assembly. FINDINGS "Session 144". Branch gates s144g / s144goff
-  / s144fc / IA2 SAME (pesemu_relocated skipped in the new worktree for want of the game-dir link; rerun with the link passed).
-  Post-merge gates SAME (section 8). Probe 112: row 31 corroborated, V5-1-V1 answered.
+- Session 144: `reoffer` merged (3436bb9), the renewal re-offer after the player's counter. FINDINGS "Session 144".
 - Session 143: menu renewal ported, `renewal` merged (07b881c). Session 142: probes 108-111 analysed. Earlier: FINDINGS and `git log`.
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **`docs/s1b-closure-checklist.md`** (runs V-A to V-D, items I1 to I8, decisions D1 to D5). Scope rule there: a discovery joins only if it breaks a matrix requirement.
+1. **`docs/s1b-closure-checklist.md`** (runs, items and decisions are done; section 5 remains). Scope rule there: a discovery joins only if it breaks a matrix requirement.
 2. **Housekeeping:** delete
-   `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* dumps on the VM (copies verified).
-3. **After S1b or on request:** checklist section 4 (deferrable items), replayer.
+   `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified) when the match-engine work has released it.
+3. **After S1b:** the T7 milestone. On request: checklist section 4 (deferrable items), replayer.
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86 up (2026-12-22). Probes 106-114 ran from `probe6`; saves restored after probe 114 (MD5); probe 115 in progress (backup
-  `save-backup-pre-probe115`); about 13 GB free, edit113_* / edit114_* dumps still there. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
+- **VM** 100.88.38.86: **released to the match-engine session on 2026-12-23** (its task pesme1, files me_* in `probe6`); start nothing there until it says the VM is free. The saves from before
+  probe 115 were restored and compared (7 of 7 files equal). About 13 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2
   (the user's renewal) is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
-- **T7 agents** off by default and unpromoted. Full list of explicit limits: `docs/s1b-obligations.md` C.
+- **T7 agents** off by default; own milestone after S1b (D3). While off, the transfer frequency setting has no effect. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
 - Hindsight: refreshed 2026-12-22 (session 145).
 
 ## 4. Outstanding user decisions
 
-- D1 to D5 were taken as recommended (2026-12-22, `docs/user-decisions.md`).
-- **New references** (successors of c27j / c27joff / fc1i / ia2s145, from s145d / s145doff / s145dfc / s145d_mixed, plus a first `loan_buy` reference): ask after careers 2
-  and 3. Attribution: main audit from step 159 (2022-01-02, S145-1), fresh career from step 31 (2020-08-01, row 30), row 5 from the August 2023 tournaments.
-- **D3 again:** probe 115 shows the original transfer search (T7) much closer to the game than the default in August 2020 and summer 2023; January stays too low.
-  The user confirms "off, own milestone" or changes it.
-- **D6 (new):** scouting, daily player events and the computer clubs' offers for the user's players are finished but off by default; recommended: switch them on in the program
-  that runs careers (`docs/s1b-closure-report.md` section 5a).
+- D1 to D6 are decided (`docs/user-decisions.md`).
+- **New references** (successors of c27j / c27joff / fc1i / ia2s145, plus first references for `loan_buy` and the new defaults): ask when chain s145f has passed. Attribution: main audit from
+  step 159 (2022-01-02, S145-1), fresh career from step 31 (2020-08-01, row 30), row 5 from the August 2023 tournaments; 7381834 and the defaults change no existing configuration.
 - Formal S1b acceptance after the consolidated report (draft: `docs/s1b-closure-report.md`).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
@@ -99,35 +94,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 145 (2026-12-23): T7 off in S1b and its own milestone, no workaround for the frequency setting; scouting, player events and incoming offers on by default, verified together;
+  combine gate runs where safe; no wider scope unless a discrepancy blocks acceptance; VM released to the match engine.
 - Session 145 (2026-12-22): new references and the merge of `winter-order` approved; claims kept apart (2023 confirmed, 2027 static only, knockouts
   outstanding, T7 order corrected except S145-1, January shortfall open); then the VM captures and a finite S1b closure checklist.
 - Session 144 (2026-12-22): session 143 closure approved; investigate Van Dijk without fitting; assembly may settle the high-chance
   miss without a probe; continue row 31, V5-1-V1 and the mandatory VM groups, row 27 deferred unless incidental; focus on closing S1b.
 - Session 143 (2026-12-21): no new decisions (the M classification of session 142 was carried out).
-- Session 142 renewal (2026-12-21): the menu renewal is S1b M when bounded (assessed about 3 sessions); command and contract
-  lifecycle only, no UI; reuse probes 106 / 109; one consolidated probe 110.
-- Session 141 IA2 (2026-12-21): ia2s141 promoted (ia2s138 historical), s141 merged; downstream differences are consistent with the
-  rule and RNG change, not individually verified; row 33's two unobserved paths are separate obligations. Session 141 I3b fix: tests
-  follow the game.
-- Session 140 closure (2026-12-21): approved; row 33 targeted probe; answer-3 trace; branch 2 renewal obligation; kind-1 fix stays
-  statically supported.
-- Session 139 closure (2026-12-20): approved; session 140 at A2b; cdb lint a mandatory pre-execution gate; replayer not accepted until
-  in-game input and state detection are shown; the exchange-player correction stays probable until runtime-verified.
-- Session 139 FootballLife enrichment (2026-12-20): bounded scope (region table, caps, query / ref.py, dashboard counts, typed rows with
-  separate byte / semantic evidence, FL27 vs 1.01.00 comparison, 15-20 S1b leads); port discrepancies become gated fixes; workstream
-  closed when done (done), catalogue permanent. Dashboard publication widened to the external catalogue.
-- Session 139 external references (2026-12-20): survey approved, enrichment bounded by milestone; external claims are leads only.
-- Session 139 replayer (2026-12-20): on hold; R4 open; rows 13 / 28 manual.
-- Session 139 direction (2026-12-20): replayer as reusable infrastructure (done, on hold), exchange-player fix (done), dashboard schema 3 (done).
-- Session 138 I3b (2026-12-20): promote ia2s138 (ia2s136 kept), merge `i3b`, post-merge gates; VM row 33 (incoming PC chance) as an obligation.
-- Session 138 start (2026-12-20, recorded at the end of session 137): runtime programme approved (not S1b acceptance); I3b with Windows / PS4 corroboration and the IA2
-  boundary check; row 27 read + targeted A2 rerun; B2, C now; B3, D, FL27 stay mandatory and visible; backups before long sims; R1 / R2 and
-  syncs; capture != verification; PS4 refresh and worktree cleanup; optional / later captures deferrable where justified.
-- Session 137 later (2026-12-20): reconcile the runtime programme (done: `docs/runtime-reconciliation-2026-12-20.md`), I3b capture first,
-  start staged probes autonomously, static-first = targeting not exhausting; S1b acceptance paused until the programme is reviewed.
-- Session 137 (2026-12-20): V5-1 criterion widened (order and timing together, each game-backed); ia2s136 promoted; merge done.
-- Session 136 end (2026-12-20): V5-1 approved with conditions (causal isolation 2x2, boundary vs RNG explanation, executable evidence
-  for the order, ia2s133 kept, full post-merge gates, V5-1-V1 open, test asserts game behaviour); then V6 and the consolidated S1b report.
 - Older decisions: `docs/user-decisions.md`.
 
 ## 7. Repository, branch, worktrees

@@ -641,10 +641,10 @@ struct MlOptions {
   // for the state EditData does not hold (see player_event.h).
   const PlayerEventHooks* player_events = nullptr;
   // Without `player_events`: the roll on World::player_events with the port's own rules (in-scope test, manager lists 8 / 9 / 13 from
-  // the World); every hook without a port keeps its default and the block reports them (DayReport::unsupported). Off in the gates.
+  // the World); every hook without a port keeps its default and the block reports them (DayReport::unsupported). On in career_options, off in the gates.
   bool player_event_step = false;
   // A7 I2b (docs/a7-path-i-criteria-2026-12-12.md 8.1; with player_event_step): a maturity hit becomes a CPU offer for the user's player
-  // (the generator), queued on World::agents.deal_queue and flushed at DailyClubPass's place (ml/agent_queue.h). Off by default.
+  // (the generator), queued on World::agents.deal_queue and flushed at DailyClubPass's place (ml/agent_queue.h). On in career_options.
   bool player_event_offers = false;
   // T7d: the CPU agents' transfer chain (scout::run_agents_day: club pass, layer passes, flush) on every transfer-window day in the place
   // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6).
@@ -657,13 +657,19 @@ struct MlOptions {
   // Null: the game's missing object (Random_GlobalAlt_Below gives 0).
   pes::competition::XorshiftAlt* alt_random = nullptr;
   // B3: the user club's daily scout check (scout::scout_day, ScoutComponent_CallerB) in the place of the one-draw placeholder
-  // (Block::Scout). Needs World::scout (else it reports an issue and draws nothing). Off: the placeholder (approved baseline).
+  // (Block::Scout). Needs World::scout (else it reports an issue and draws nothing). Off: the placeholder. On in career_options.
   bool scout_day = false;
   // A7 stage 2b (ml/user_renewal.h): the user club's renewal requests on 1 January and their automatic acceptance on 31 August / 31 January.
   // Changes the generator stream and the squad's contracts. On since baseline C27 (user approval 2026-12-08, session 101, promoted
   // session 102); off: the C26b behaviour.
   bool user_renewals = true;
 };
+
+// The options a running career uses (user decision 2026-12-23): with a user club, the daily player events, the CPU clubs' offers for its
+// players and the scouts are on; the scouts only when the World holds their block (a new career or a save; a memory dump has none and keeps
+// the placeholder draw). The CPU clubs' original transfer search (agent_transfers) stays off, so the transfer frequency setting has no
+// effect. MlOptions{} stays the bare set that the replay tests and the reference audits choose from.
+MlOptions career_options(const World& w);
 
 struct BlockReport {
   Block kind = Block::Match;

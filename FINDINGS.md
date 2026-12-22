@@ -9049,3 +9049,12 @@ Offers for the user's players stop as well. The setting for the computer clubs' 
   - Default model in January 2024 (from the game's dump, two seeds): permanent 250 / 249, loans 212 / 207, free 72 / 81 (game 213 / 217 / 17; T7 151 / 176, 148 / 123, 13 / 15). There the default model is nearer in permanent moves and loans.
   - Summer 2023 from the game's dump of 1 July: permanent game 888, default 989 / 998, T7 875 / 904; loans 332, 600 / 566, 302 / 297.
 - Tools: `probe115/pass_c2.cpp`, `august_set.cpp`, `chain_all.sh`, `moves.cpp`; `s1bclose/callers.py`. Cross-platform coverage: Windows captures and Windows decompiles of the gate's callers; no PS4 pair exists for the gate, and the captures decide.
+
+### Session 145, career defaults (2026-12-23, user decision D6): scouting, player events and incoming offers on (Track C, branch `s1b-close`)
+
+Gameplay: a career with a user club now has its scouts working, daily events for its players, and offers from computer clubs for them, without switching anything on.
+
+- `ml::career_options` is the one place that decides what a running career uses; `src/platform/ml_cli.cpp` starts from it. `MlOptions{}` stays the bare set for replay tests and the reference audits, so no reference changes
+  because of this. `PES_AUDIT_DEFAULTS=1` makes the audit use the function; `PES_ML_BARE=1` gives the program the earlier set. Test: `construct_world`.
+- The scouts run only when the World holds their block (new career, save). A World loaded from a memory dump has none and keeps the placeholder draw.
+- The computer clubs' original transfer search stays off (D3): the transfer frequency setting has no effect under the default model. No cross-platform work: a choice of defaults, no new reading.

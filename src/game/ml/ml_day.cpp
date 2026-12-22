@@ -1255,4 +1255,13 @@ int detail::rating_of(const World& w, uint32_t idx, const MlTables& t) {
   return pes::team::player_rating(g, t.rating);
 }
 
+MlOptions career_options(const World& w) {
+  MlOptions o;
+  const bool user = w.user_team() != nullptr;
+  o.scout_day = user && w.scout.has_value();
+  o.player_event_step = user;
+  o.player_event_offers = user;
+  return o;
+}
+
 }  // namespace pes::ml

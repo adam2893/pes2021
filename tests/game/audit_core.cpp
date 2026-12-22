@@ -912,7 +912,7 @@ int audit_main() {
   if (const char* cfg = std::getenv("PES_AUDIT_CONFIG")) {
     std::ofstream out(cfg);
     for (const char* name : {"PES_AUDIT_FRESH", "PES_AUDIT_RESUME", "PES_AUDIT_USER", "PES_AUDIT_SCRIPT", "PES_IA2_RETRY", "PES_AUDIT_SEASONS",
-                             "PES_AUDIT_START", "PES_AUDIT_SCOUT", "PES_AUDIT_AGENTS", "PES_AUDIT_OFFERS", "PES_AUDIT_NO_RENEWALS",
+                             "PES_AUDIT_START", "PES_AUDIT_SCOUT", "PES_AUDIT_AGENTS", "PES_AUDIT_OFFERS", "PES_AUDIT_DEFAULTS", "PES_AUDIT_NO_RENEWALS",
                              "PES_AUDIT_NO_OBJECTIVES", "PES_AUDIT_SEED", "PES_AUDIT_STEPTRACE", "PES_AUDIT_STEPSTATE"}) {
       if (const char* v = std::getenv(name)) out << name << '=' << v << (*v ? "" : "(empty: set)") << '\n';
       else out << name << " unset\n";
@@ -1017,14 +1017,18 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (const char* sd = std::getenv("PES_AUDIT_SEED")) { gen.s[0] ^= uint32_t(std::strtoul(sd, nullptr, 0)); mput("run.seed", std::string(sd)); }  // unset: the fixed default seed
   const pes::competition::Xorshift128& rng = gen;
   state_out("start", w, rng);
-  MlOptions opt;
+  // PES_AUDIT_DEFAULTS=1 (with the integrated or scripted policy): the options a running career uses (ml::career_options), instead of the
+  // configuration the switches below choose. Its references are its own.
+  const bool defaults = std::getenv("PES_AUDIT_DEFAULTS") != nullptr;
+  MlOptions opt = defaults ? career_options(w) : MlOptions{};
+  if (defaults) mput("run.defaults", "1");
   opt.sim_user_matches = true;
   // The game's second generator (owner objective 39): the game seeds it from the clock at boot; the audit fixes the seed so runs repeat.
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
   opt.alt_random = &alt;
   opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
   if (opt.agent_transfers) mput("run.agents", "1");
-  opt.scout_day = w.scout.has_value();  // PES_AUDIT_SCOUT
+  if (!defaults) opt.scout_day = w.scout.has_value();  // PES_AUDIT_SCOUT
   // A7 stage 2b (proposed baseline, approval pending): the user club's renewal requests and their automatic acceptance are on in the
   // audits; PES_AUDIT_NO_RENEWALS=1 runs C26b behaviour (research and attribution). MlOptions' library default flips at promotion.
   opt.user_renewals = std::getenv("PES_AUDIT_NO_RENEWALS") == nullptr;
@@ -1032,9 +1036,9 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (opt.scout_day) mput("run.scout", "1");
   // B7a step 6: the owner-objective cycle is on by default since C8; PES_AUDIT_NO_OBJECTIVES=1 runs the C7 behaviour (research).
   if (std::getenv("PES_AUDIT_NO_OBJECTIVES")) { opt.objective_cycle = false; mput("run.objectives", "0"); }
-  opt.player_event_step = run.events;  // integrated policy only (IA1)
+  if (!defaults) opt.player_event_step = run.events;  // integrated policy only (IA1)
   // A7 I2b: PES_AUDIT_OFFERS=1 (with the integrated or fresh policy) turns the player-event generator and the shared deal queue on.
-  opt.player_event_offers = run.events && (std::getenv("PES_AUDIT_OFFERS") != nullptr || !run.script.empty());
+  if (!defaults) opt.player_event_offers = run.events && (std::getenv("PES_AUDIT_OFFERS") != nullptr || !run.script.empty());
   if (opt.player_event_offers) mput("run.offers", "1");
   size_t offers_posted = 0;  // manager message 46 (a new list-1 slot) over the run
   size_t offers_queued = 0, offers_flushed = 0, max_list1 = 0;  // generator queued, shared flush posted, most list-1 slots at a step end

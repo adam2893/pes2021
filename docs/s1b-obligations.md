@@ -99,8 +99,8 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   status 3, activation 2/7, PostDeal_B status 4 dated 2/7, as the port does. Not observed: the PlayerContract at the deal and the
   execution day (the player had left by 3/7).
 - Results resting on `spec_transfersteps` stay unconfirmed until it runs again (it spins at 0x1414BB790).
-- Constructor research item (session 108, S1b completeness): the record's creation-time initialisation as a whole (PlayerRecord_Init /
-  Unpack / Copy bits, their order and any draws) beyond the fields held today; f147 is equal on probe 62, other packed bits are unaudited.
+- Constructor research item (session 108): done in session 145 (FINDINGS, closure item I5). PlayerRecord_Init / Copy / Unpack draw nothing; the fields the port does
+  not hold have no ported reader. The club-join date (+0x168) enters the World with its first user (phase gates 18 / 19, news).
 
 
 ## B. Open work items (from the work queue, section 2 of the previous handoff)

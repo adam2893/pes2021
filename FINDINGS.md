@@ -8958,3 +8958,15 @@ be reached after the user has played matches, which needs the match engine.
   dump keeps the same squad as the game at all four compared dates (32, 32, 29 and 29 players; the same three leave in summer 2023, nobody joins). A squad below 18 itself was not
   captured; the drop there is the same rule carried on for one more summer (probable).
 - Tool: `private-reference/s1bclose/idle_cats.py`. Cross-platform coverage: Windows only; the gates are short functions, and the counters are settled by dumps.
+
+### Session 145, closure item I5 (2026-12-22): which player record fields the constructor leaves out (Track B, branch `s1b-close`)
+
+Gameplay: nothing changes. The check answers whether a career built by the port starts with incomplete player records.
+
+- PlayerRecord_Init 0x140AA1700, PlayerRecord_Copy 0x140AF06D0 and PlayerRecord_Unpack 0x1412E4C60 were read in full. They draw no random numbers, so nothing is missing from the generator's course.
+- **Fields the port does not hold (values from four dumps, creation to February 2024):** the national squad references +0x130 and +0x134; the contract end's day +0x13B (31, or 0 without a contract);
+  +0x140 bits 7 to 29 (non-default for about 350 players at creation, 8 later); +0x158 (0 at creation, set for 2 to 8 players later); the club-join date +0x168 (1 January or 1 July 2020 at creation).
+- **Who reads the join date:** the gates of phases 18 and 19 (item I6), the contract tracker's squad entries (0x140F087B0) and awards and news code that is not ported. No ported rule reads any of these fields, so
+  nothing is ported now. The join date enters the World with its first user.
+- Confidence: probable (search for the field offsets in the code plus the dumps; indirect accesses would not be found).
+- Cross-platform coverage: Windows only, whole-record dumps decide the values.

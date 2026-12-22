@@ -19,6 +19,8 @@
 //  8. The career-load boundary (ml::career_loaded): a change made after it and before the first step (a menu action in the host; here a
 //     player's abilities) does not reach the index, which keeps the load build; without the call, run_day's fallback build would see the
 //     change. career_loaded is a no-op with agents off and on a World whose index is built (a session snapshot).
+//  9. The retirees reset by the event-day step (1 July, 1 January) are 16 on the day after: the 1 January youth path runs after the ageing
+//     (probe 114: 502 resets on 3 January 2024, all 16; fails before session 145, when they were aged to 17).
 // Skips (77) without PES_DATA / PES_PRIVATE or the dumps.
 #include <cstdio>
 #include <cstdlib>
@@ -116,7 +118,17 @@ static void run_case(const char* name, const World& start, const MlTables& t, co
     // A split at the load date runs no step, so nothing is built yet (probe 69's dump is dated 30 June).
     if (i == 0 && wr.date != start.date) CHECK(wr.agents.index.built && now == at_load, "%s: at the first split the index is not the load build", name);
     if (i == 0 && wr.date == start.date) CHECK(!wr.agents.index.built, "%s: an index built before any step", name);
-    if (i == 1) CHECK(now != at_load, "%s: no rebuild on the event day", name);
+    if (i == 1) {
+      CHECK(now != at_load, "%s: no rebuild on the event day", name);
+      size_t reset = 0, other = 0;
+      for (size_t p = 0; p < start.players.size() && p < start.dev.size(); ++p) {
+        if (!start.dev[p].present || !wr.dev[p].present || wr.players[p].age >= start.players[p].age) continue;
+        ++reset;
+        other += wr.players[p].age != 16;
+      }
+      std::printf("%s: %zu players reset, %zu not 16\n", name, reset, other);
+      CHECK(reset > 0 && other == 0, "%s: %zu of %zu reset players are not 16", name, other, reset);
+    }
     if (i == 2) CHECK(now == prev, "%s: the index was rebuilt after the event day", name);
     prev = now;
     if (i + 1 == splits.size()) {

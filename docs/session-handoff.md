@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27j; preserve c27j / c27joff, c27i / c27ioff and c27h / c27hoff; fresh-career references fc1i; IA2 ia2s145). The open work is on branch s1b-close (unmerged). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27k; preserve c27k / c27koff, c27j / c27joff and c27i / c27ioff; fresh-career references fc1j and, for the career defaults, fd1; IA2 ia2s145f). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,12 +32,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** branch `s1b-close` (worktree `.claude/worktrees/winter-order`), ahead of master (`git log master..s1b-close`), **not merged**. All S1b captures are done and
+- **NEXT (session 146):** branch `s1b-close` (worktree `.claude/worktrees/winter-order`) merged on 2026-12-23. All S1b captures are done and
   D1 to D6 are decided. In order:
-  1. Gate chain on the final tree **done** (s145f at 576d90f, section 8).
-  2. Wait for the user's approval of the new references (section 4). Then `private-reference/remediation/promote_c27k.sh`, the gates.sh default, REFERENCE_PROVENANCE.md,
-     `private-reference/s1bclose/progress.py` (dashboard text, run in the worktree), the merge, rebuild_names and the post-merge gates.
-  3. Final S1b report (`docs/s1b-closure-report.md`, fields PENDING) and the user's formal acceptance (`docs/s1b-closure-checklist.md` section 5).
+  1. References c27k / c27koff, fc1j, ia2s145f, fd1 approved and promoted (2026-12-23); `s1b-close` merged into master.
+  2. Post-merge gates on master (chain `run_s145pf.sh`, worktree gate125): all expected SAME; report any difference to the user.
+  3. Complete section 7 of `docs/s1b-closure-report.md`, then ask for the user's formal acceptance (`docs/s1b-closure-checklist.md` section 5).
   4. Then the T7 milestone (`docs/t7-promotion-assessment-2026-12-05.md` section 0).
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
 - **Session 145 on `s1b-close` (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
@@ -77,23 +76,22 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 4. Outstanding user decisions
 
 - D1 to D6 are decided (`docs/user-decisions.md`).
-- **New references** (successors of c27j / c27joff / fc1i / ia2s145, plus first references for `loan_buy` and the new defaults): **asked 2026-12-23**, proposed names c27k / c27koff, fc1j, ia2s145f, fd1 (career defaults). Attribution: main audit from
-  step 159 (2022-01-02, S145-1), fresh career from step 31 (2020-08-01, row 30), row 5 from the August 2023 tournaments; 7381834 and the defaults change no existing configuration.
-- Formal S1b acceptance after the consolidated report (draft: `docs/s1b-closure-report.md`).
+- **Formal S1b acceptance** (`docs/s1b-closure-report.md`), after the post-merge gates.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
 - Save v31 on master (`kWorldSaveVersion` 31, RegWords::next; v30 and older refused). Version history: FINDINGS and `world_save.h`.
-- Baselines: gates.sh default c27j; scouting-off c27joff (read-only, `c27j_refs.sha256`; 2026-12-22 from s145g / s145goff); fresh-career fc1i
-  (`fresh.sh <tag> <tree> build-opt fc1i`; `fc1i_refs.sha256`); IA2 ia2s145 (`private-reference/ia2b/ia2s145_refs.sha256`). They differ from the previous
-  c27i / c27ioff / fc1h / ia2s141 (kept) from 5 August 2023 on.
+- Baselines (2026-12-23, from s145f*): gates.sh default c27k; scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
+  (`PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
+  Previous c27j / c27joff / fc1i / ia2s145 and c27i / c27ioff / fc1h / ia2s141 kept.
   c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
 - Persistence rules for new World fields: `docs/s1b-obligations.md` D.
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 145 (2026-12-23, later): references and merge approved; report contents fixed; any post-merge difference is reported; then the acceptance request.
 - Session 145 (2026-12-23): T7 off in S1b and its own milestone, no workaround for the frequency setting; scouting, player events and incoming offers on by default, verified together;
   combine gate runs where safe; no wider scope unless a discrepancy blocks acceptance; VM released to the match engine.
 - Session 145 (2026-12-22): new references and the merge of `winter-order` approved; claims kept apart (2023 confirmed, 2027 static only, knockouts
@@ -105,7 +103,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 145: branch `s1b-close`, checked out in the worktree `.claude/worktrees/winter-order` (from master 9239424, pushed, unmerged). Branch `winter-order` is merged.
+- Session 145: branch `s1b-close`, checked out in the worktree `.claude/worktrees/winter-order`; it and `winter-order` are merged.
   private-reference: probe112/row32, probe113, probe114, probe115 and s1bclose are new (Gitea by the daily job).
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
@@ -123,7 +121,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 8. Last clean verification (session 145, master post-merge at 4a1c037; later commits are records only)
 
 - Branch `s1b-close` at 576d90f (2026-12-23, chain s145f, INPUTS UNCHANGED 483e1f10f1408131): ctest 161/161 passed, 0 failed, 0 skipped, main and scouting-off. Main, scouting-off, fresh career, IA2 default / retry,
-  `loan_buy` and agents-on all SAME as chain s145d (415bec1), which differs from the current references as predicted (section 4). Career defaults s145fdef: five seasons, idle user, resume SAME.
+  `loan_buy` and agents-on all SAME as chain s145d (415bec1), which differs from c27j / fc1i / ia2s145 as predicted (REFERENCE_PROVENANCE.md). Career defaults s145fdef: five seasons, idle user, resume SAME.
 - Master: s145pm / s145pmoff vs c27j / c27joff all SAME; ctest 160/160 passed, 0 failed, 0 skipped; INPUTS UNCHANGED (b364d7f751661de8).
 - Fresh s145pmfc SAME vs fc1i, resume SAME, 5 known unsupported classes. IA2 s145pm_mixed / _retry identical to ia2s145.
 - Branch gates s145a (dff43ce, SAME as c27i), s145g / s145goff / s145fc / IA2 (a267d82, first difference 5 August 2023 as predicted). Rows in `docs/verification-log.tsv`.

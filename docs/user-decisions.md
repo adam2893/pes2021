@@ -2,6 +2,11 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145, references and merge (2026-12-23, user; GPT's text endorsed with Claude's four notes):
+  - Promote c27k / c27koff, fc1j, ia2s145f (with `loan_buy`) and fd1 (career defaults); keep all earlier references and their history. Merge `s1b-close`, push, post-merge gates.
+  - The S1b acceptance report states: every original requirement (the three moved ones as moved, not met), functionality with evidence level, an exact / behavioural / unverified split, all limits and deferred
+    obligations with T7, the default configuration, reference and verification history (summary plus the log), the recommended next milestone. Dashboard and Hindsight updated.
+  - No further investigation or scope unless the post-merge gates show a regression; any difference there is reported to the user, not only one judged blocking. Then ask for the formal S1b acceptance.
 - Session 145, D3 and D6 (2026-12-23, user; a pasted text approving both):
   - **D3:** the computer clubs' original transfer search (T7) stays off in S1b; its remaining work is a dedicated follow-up milestone. Keep all code, captures, findings and acceptance criteria.
     Say plainly that the transfer frequency setting has no effect under the default model; add no artificial workaround.

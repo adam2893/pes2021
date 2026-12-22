@@ -1,5 +1,7 @@
 # S1b acceptance matrix (draft, 2026-12-20, session 136)
 
+**Final statuses (2026-12-23): `docs/s1b-closure-report.md` section 2.** This table is the state before the closure work.
+
 Status: **preparation draft, not an acceptance claim.** Final S1b acceptance needs the user's approval (user decisions 2026-12-19 and
 2026-12-20). This matrix collects the closure requirements of S1b (guide v5 section 18, S1b row; `docs/s1b-obligations.md` section A;
 T7 criteria A1-A8, `docs/t7-promotion-assessment-2026-12-05.md`; the settings audit, guide 18.12; the integrated audit,

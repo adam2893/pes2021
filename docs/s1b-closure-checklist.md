@@ -32,11 +32,11 @@ statically, session 140), row 26 if D5 is accepted.
 
 | # | Item | Size |
 |---|---|---|
-| I1 | Wage value: scaling of the stored wage (D1) | **done on `s1b-close`** (6e5afe8); new references need approval |
+| I1 | Wage value: scaling of the stored wage (D1) | **done** (6e5afe8); references approved 2026-12-23 |
 | S145-1 | 1 January: builds before the development | **done on `s1b-close`** (98f3336); same new references |
-| I2 | S131-2r: ScoutComponent_CallerA (scouting with stops "Never") | **done on `s1b-close`** (package B); new references need approval |
+| I2 | S131-2r: ScoutComponent_CallerA (scouting with stops "Never") | **done** (package B); references approved 2026-12-23 |
 | I3 | B3 scouting: season-start writer, gate date branch, scout state at career load | **done on `s1b-close`** (package B); same new references |
-| I4 | IA2 loan-then-buy scenario | **done on `s1b-close`** (scenario `loan_buy`); its new reference needs approval |
+| I4 | IA2 loan-then-buy scenario | **done on `s1b-close`** (scenario `loan_buy`); its first reference approved 2026-12-23 |
 | I5 | Player record initialisation audit (PlayerRecord_Init / Unpack / Copy) | **done**: read, no draws, no ported reader of the missing fields; nothing to port |
 | I6 | D2b gates 1, 2, 18-21 assessed; idle-user audit categories explained or fixed | **done**: gates read and decided where the data allows it; both idle categories explained |
 | I7 | The `spec_transfersteps` emulation check runs again, or its dependent results are stated as static | **done**: it runs to its end, generator equal to the capture; the limit was too low |

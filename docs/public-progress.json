@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-22",
-  "focus": "National-team tournaments of August 2023 corrected against a recorded game run; next, the remaining runtime checks on the test machine and the S1b closure checklist (S1b acceptance paused until the runtime review)",
+  "focus": "Closing the career simulation stage (S1b): all planned recorded runs are done, finished features are on by default, and the final report is in preparation; next, the computer clubs' original transfer search",
   "areas": [
     {
       "name": "Standard career creation",
@@ -41,14 +41,14 @@
     {
       "name": "Daily and seasonal simulation (S1b)",
       "status": "mixed",
-      "text": "The day-by-day career simulation runs for many seasons with competitions, condition, contracts, development, scouting, offers and the season switch; the computer clubs' original transfer search is not yet enabled.",
-      "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. Transfer negotiations and original CPU recruitment still have unfinished paths; a stable multi-season run does not prove every daily decision matches the game.",
-      "implemented": "Day driver, competition scheduling, condition updates, contract and development rules, scouting, user negotiations and incoming offers (including completing an accepted sale), season-switch processing, native save and resume.",
+      "text": "The day-by-day career simulation runs for many seasons with competitions, condition, contracts, development, scouting, offers and the season switch. Scouting, daily player events and computer clubs' offers for the manager's players are now on in every new career. The computer clubs' original transfer search is a separate next stage.",
+      "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. The original search the computer clubs use for transfers is not switched on; a stable multi-season run does not prove every daily decision matches the game.",
+      "implemented": "Day driver, competition scheduling, condition updates, contract and development rules, scouting, user negotiations and incoming offers (including completing an accepted sale), season-switch processing, native save and resume. Finished features are switched on by default.",
       "static": "Many daily rules, their order and their gating (including the August-start rules) are reconstructed from the Windows executable and cross-checked against the PS4 build.",
-      "runtime": "Many individual rules match recorded game runs; every integration passes the full regression gate and a fresh-career audit with a save-and-resume round trip (regression consistency, not proof against the game).",
-      "uncertainties": "The computer clubs' original transfer search (built, not enabled), owner objectives, a player's refusal or counter to an incoming offer, and the open items of the runtime verification programme.",
+      "runtime": "Many individual rules match recorded game runs. In three recorded careers the computer clubs' moves of 1 August 2020 agree completely, and the days on which the simulation stops follow the game's rule. Every integration passes the full regression gate and a fresh-career audit with a save-and-resume round trip (regression consistency, not proof against the game).",
+      "uncertainties": "The computer clubs' original transfer search (built, not enabled), most owner objectives not seen in a recorded run, and rare cases listed as limits in the closure report.",
       "blocked": "",
-      "next": "Finish the runtime verification programme on the test machine, then the consolidated S1b report for review (S1b acceptance paused until then).",
+      "next": "The consolidated S1b report and its acceptance.",
       "verification": [
         "regression",
         "resume",
@@ -57,24 +57,24 @@
         "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-22"
     },
     {
       "name": "Initial development and scouting",
       "status": "mixed",
-      "text": "Initial development and scouting setup are reconstructed; daily scouting is integrated in the audited configuration. Recruitment and remaining lifecycle verification continue.",
-      "why": "Initial growth and scouting state are reconstructed and daily scouting is integrated in the audited configuration. Recruitment, later lifecycle behaviour and broader reference verification remain incomplete. Initial-state agreement does not establish exact scouting outcomes throughout a career.",
-      "implemented": "Initial growth, development phases and scouting setup; daily scouting in the audited configuration.",
+      "text": "Initial development and scouting setup are reconstructed; daily scouting runs in every new career. Remaining lifecycle verification continues.",
+      "why": "Initial growth and scouting state are reconstructed and daily scouting is part of every new career. Later lifecycle behaviour and broader reference verification remain incomplete. Initial-state agreement does not establish exact scouting outcomes throughout a career.",
+      "implemented": "Initial growth, development phases and scouting setup; daily scouting, on by default, including the posting of finds when the simulation never stops.",
       "static": "Initial growth, development phases and scouting setup follow the game's code.",
       "runtime": "Initial state matches reference careers; daily scouting is covered by the regression gate (consistency, not a game comparison).",
       "uncertainties": "Recruitment through scouting, later lifecycle behaviour and exact scouting outcomes over a career.",
       "blocked": "",
-      "next": "Part of the S1b closure audits.",
+      "next": "The message screen for finds comes with the news stage.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-22"
     },
     {
       "name": "National squads and captains",
@@ -149,7 +149,7 @@
       "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod. All 92 tournament matches of 5 August 2023 agree with a recorded run in place, round and date; the draw itself is random. The same tournaments returning in 2027 follows from the game's code only. The yearly refill follows the game's code on both platforms; the extra May and June stop days are confirmed for 2022 by a recorded run and rest on the code for 2023 and 2024.",
       "implemented": "Domestic and international competition formats, fixtures, draws and the yearly event calendar.",
       "static": "Formats, fixtures, draws and the yearly event refill follow the game's code on both platforms, including the extra late-May and June stop days. The national tournaments returning in 2027 rests on the Windows code alone.",
-      "runtime": "240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches; 92 of 92 national-tournament matches of 5 August 2023 (place, round and date); the late-May and June stop days of 2022; next-season continental draws exact.",
+      "runtime": "240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches; 92 of 92 national-tournament matches of 5 August 2023 (place, round and date); all 332 match records set up on 5 August 2020, including the draw; the late-May and June stop days of 2022; next-season continental draws exact.",
       "uncertainties": "The knockout rounds of the national tournaments after their groups are not built; their return in 2027 has not been seen in a recorded run. In June 2022 the game stopped on two more days than the reconstruction, whose cause is not looked for yet (the recorded career has a user club); competitions or mods outside the tested ones.",
       "blocked": "",
       "next": "The knockout rounds of the national tournaments (optional before S1b closes).",
@@ -181,14 +181,14 @@
     {
       "name": "Computer-club transfers",
       "status": "approximate",
-      "text": "The default simulation uses a behavioural transfer model. Reconstruction of the original search and negotiation mechanisms is in progress and the replacement is not enabled by default. Computer clubs leave alone players the user is negotiating for, or has agreed to sign, as the game's search does.",
-      "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not necessarily select the same players or consume random numbers in the same order as the original. The replacement based on original search and negotiation rules remains disabled by default pending further work and verification.",
+      "text": "The default simulation uses a behavioural transfer model. A reconstruction of the original search exists and is close to the game in the summer windows, but its January windows are too quiet, so it stays off and becomes its own stage. Until then the game's 'transfer frequency' setting has no effect. The setting that switches the first transfer window off is respected.",
+      "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not select the same players as the original or spread the moves over the window in the same way. The reconstruction of the original search follows the recorded volumes in August 2020 and summer 2023 closely, also at the lowest and highest transfer frequency; in January it makes too few moves and the cause is not found.",
       "implemented": "A behavioural transfer model by default; a reconstruction of the original search and negotiation exists behind an option. The search exclusion of players in the user's open offers and agreed deals is reconstructed from the game in the original-rule search and applied the same way in the default model.",
       "static": "The original search and negotiation, including the exclusion of players in the user's open offers and agreed deals, are reconstructed from the executable behind an option.",
-      "runtime": "One recorded game run from March 2023 to February 2024, compared with the original search switched on: summer volumes are close to the model's range and the number of young players without a club grows as in the game, but January moves are clearly too few. The default behavioural model keeps plausible squads and volumes over long runs (behavioural, not a game comparison).",
-      "uncertainties": "Verification and activation of the original search; too few January moves, mostly loans of 17-year-olds, cause not found; the 1 January order of player development and season set-up still differs from the game; deals agreed by computer clubs complete immediately instead of on their completion date.",
+      "runtime": "Four recorded careers. The computer clubs' moves on 1 August 2020 (25, 24 and 23 deals) agree completely with the game. With the original search switched on, summer 2023 gives 875 to 904 permanent moves against the game's 888, January 2024 151 to 176 against 213; the default model gives 989 to 998 and about 250. With the first window disabled the game and both models make the same 2 moves.",
+      "uncertainties": "Too few January moves in the original search, cause not found; the default model ignores the transfer frequency setting and spreads the moves differently from the game.",
       "blocked": "",
-      "next": "After S1b's user negotiation paths, evaluate and promote the original search.",
+      "next": "A dedicated stage for the original search, directly after S1b.",
       "verification": [
         "behavioural",
         "longrun"
@@ -198,48 +198,48 @@
     {
       "name": "Finances",
       "status": "mixed",
-      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Owner objectives and remaining financial lifecycle checks are outstanding.",
+      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. The wages of 29 players whose stored wage the game adjusts by rating now follow the game. Season awards and remaining lifecycle checks are outstanding.",
       "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season.",
       "implemented": "Initial finances, transfer accounting and wage commitments.",
       "static": "Initial finances, transfer accounting and wage commitments follow the game's code for tested paths.",
-      "runtime": "Tested paths match recorded game state.",
-      "uncertainties": "Owner objectives and rewards, and the remaining financial lifecycle.",
+      "runtime": "Tested paths match recorded game state; 15 of 16 recorded wage changes of the adjusted players agree exactly.",
+      "uncertainties": "Most owner objectives have not been seen in a recorded run; star players' wages stay slightly low until season awards exist.",
       "blocked": "",
-      "next": "Owner objectives (S1b remainder).",
+      "next": "Season awards, with the news and management stages.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-22"
     },
     {
       "name": "Player events",
       "status": "mixed",
       "text": "Initial development state is reconstructed; daily event rolls match reference checks given the required state. Further lifecycle work remains.",
       "why": "Initial event-related state and daily event rolls have reference support: 1,187 of 1,187 recorded rolls matched given the required state. That condition matters because matching a roll does not establish every trigger, consequence, notification or subsequent event lifecycle.",
-      "implemented": "Event-related state and the daily event roll; the offer generator driven by player events (optional).",
-      "static": "Event-related state and the daily event roll follow the game's code; the offer generator driven by player events is optional.",
+      "implemented": "Event-related state, the daily event roll and the offers that follow from player events, all on by default.",
+      "static": "Event-related state, the daily event roll and the offer generator follow the game's code.",
       "runtime": "1,187 of 1,187 recorded rolls matched given the required state.",
       "uncertainties": "Every trigger, consequence and notification of the event lifecycle.",
       "blocked": "",
-      "next": "Part of the S1b closure audits.",
+      "next": "Notifications come with the news stage.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-22"
     },
     {
       "name": "User transfer negotiations",
       "status": "mixed",
       "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale now completes as the game does, through the player's agreement given when the offer is made.",
-      "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because a player's refusal or counter to an incoming offer is not yet handled, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
-      "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (optional), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, and completing an accepted sale.",
+      "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because some rare combinations stop with a report, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
+      "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (on by default), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, and completing an accepted sale.",
       "static": "Each step is reconstructed from the Windows executable and cross-checked against the PS4 build where useful, including the player's answer given when an incoming offer is made.",
       "runtime": "Several steps match recorded game runs, including an accepted incoming offer completing on the next day; each step is regression-tested with save and resume, and a scripted multi-season audit drives the user commands.",
-      "uncertainties": "The player's acceptance chance for incoming offers is not yet checked against the game; a player's refusal or counter to an incoming offer is not handled (the simulation stops cleanly there); the user's term-editing screens are taken as input; negotiation probabilities and random-draw sequences are not proven by regression tests.",
+      "uncertainties": "Some rare combinations are not handled and stop with a report (for example exchange players in counter-offers); the user's term-editing screens are taken as input; negotiation probabilities and random-draw sequences are not proven by regression tests.",
       "blocked": "",
-      "next": "Runtime check of the incoming-offer acceptance chance on the test machine; the remaining closure steps.",
+      "next": "The remaining rare combinations, after S1b.",
       "verification": [
         "runtime",
         "static",
@@ -247,7 +247,7 @@
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-22"
     },
     {
       "name": "Career persistence",
@@ -264,7 +264,7 @@
         "resume",
         "regression"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-22"
     },
     {
       "name": "Cross-platform research",
@@ -417,10 +417,8 @@
     {
       "group": "Current simulation work (S1b)",
       "items": [
-        "Handling a player who refuses or counters a computer club's offer (unread; the simulation stops cleanly there).",
-        "Integrated audits of accepting, refusing, letting lapse and countering incoming offers.",
-        "Owner objectives and the remaining lifecycle checks before closing S1b.",
-        "Verification and activation of the computer clubs' original transfer search."
+        "The consolidated S1b report and its acceptance.",
+        "Then the computer clubs' original transfer search as its own stage (January windows too quiet)."
       ]
     },
     {
@@ -761,6 +759,11 @@
       "date": "2026-12-22",
       "title": "National-team tournaments corrected",
       "text": "A recorded game run to February 2024 showed that the European national-team finals are drawn again in 2023, not 2024, and that a 14-team national cup was missing. Both are fixed: all 92 matches set up on 5 August 2023 agree with the game in place, round and date. The next occurrence in 2027 follows from the game's code and has not been observed; the knockout rounds after the groups are still to be done. The project's reference results were renewed with this change: they are identical up to 5 August 2023, and later differences were not traced one by one. For the computer clubs' original transfer search (not enabled by default), the order of the 1 January steps was corrected, but January transfers are still too few."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Career simulation: finished features on by default",
+      "text": "New careers now have working scouts, daily events for the manager's players and offers from computer clubs for them, without switching anything on. Three recorded careers on the test machine checked the start of a season: the computer clubs' moves of 1 August 2020 and the 332 match records of 5 August agree completely with the game, and the simulation respects the setting that disables the first transfer window. The wages of 29 players now follow the game's adjustment by rating. The computer clubs' original transfer search stays off and becomes its own stage; until then the transfer frequency setting has no effect. The project's reference results were renewed with these changes."
     }
   ],
   "roadmap": [
@@ -776,8 +779,16 @@
       "id": "S1b",
       "name": "Master League simulation",
       "status": "active",
-      "summary": "Daily simulation implemented; user negotiations and incoming offers in progress; completing an accepted sale is blocked on a recorded game run; closure audits follow.",
-      "reviewed_at": "2026-12-20",
+      "summary": "Daily simulation, user negotiations, incoming offers and scouting are implemented and switched on; all planned recorded game runs are done. The final report and its acceptance remain.",
+      "reviewed_at": "2026-12-22",
+      "track": "reconstruction"
+    },
+    {
+      "id": "T7",
+      "name": "Original transfer search",
+      "status": "partial",
+      "summary": "The computer clubs' own search and negotiation rules, reconstructed and close to the game in summer; January windows are still too quiet. Next stage after S1b.",
+      "reviewed_at": "2026-12-22",
       "track": "reconstruction"
     },
     {

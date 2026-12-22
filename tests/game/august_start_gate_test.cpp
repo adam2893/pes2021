@@ -91,17 +91,21 @@ int main() {
   check(c.players[tired].stamina > 50, "control: stamina did not recover");
 
   // 4. The season driver: no summer-window model day while the flag is set (the game's agent pass is in D1), so the CPU rosters
-  // reach 1 August as created; from 1 August the window days run again.
+  // reach 31 July as created. The step to 1 August clears the flag and runs that day's club pass (probe 115: 25 CPU moves on 1 August 2020;
+  // season_start_club_pass_test compares them), and from then on the window days run again.
   {
     pes::ml::World s = base;
     pes::competition::Xorshift128 rng;
-    const pes::ml::RunReport r = pes::ml::run_until(s, tab, rng, start);
+    const pes::ml::RunReport r = pes::ml::run_until(s, tab, rng, pes::ml::make_date(2020, 7, 31));
+    check(s.august_start, "flag cleared before the season start");
     check(r.preseason_deals == 0, "summer-window deals while the flag was set");
     size_t changed = 0;
     for (size_t k = 0; k < s.teams.size() && k < base.teams.size(); ++k)
       if (!base.teams[k].user && !base.teams[k].non_club && s.teams[k].roster != base.teams[k].roster) ++changed;
     if (changed) std::printf("  %zu CPU rosters changed before 1 August\n", changed);
     check(changed == 0, "CPU rosters changed while the flag was set");
+    const pes::ml::RunReport first = pes::ml::run_until(s, tab, rng, start);
+    check(!s.august_start && first.preseason_deals > 0, "no club pass on the step that clears the flag");
     const pes::ml::RunReport r2 = pes::ml::run_until(s, tab, rng, pes::ml::make_date(2020, 8, 15));
     check(r2.preseason_deals > 0, "no summer-window deals after the clear");
   }

@@ -1,0 +1,3 @@
+# pc_addr	reason (2026-12-22 session 144, probe 112)
+0x14478c53f	.impdata body not listed relocated-ordinary: observed only as the writer clearing +0x201BC (probe 112 watch); not analysed (fail closed)
+0x14478f7c6	.impdata body not listed relocated-ordinary: observed only as the writer clearing +0x201BD (probe 112 watch); not analysed (fail closed)

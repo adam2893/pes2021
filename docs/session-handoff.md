@@ -32,11 +32,12 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 145):** analyse probe 112 (started 2026-12-22 from the Liverpool 26/6/2022 save: row 31 index marks and 1 July
-  exclusions, row 32 switch dumps, V5-1-V1 write watch; notes to `private-reference/probe112/notes.md`; restore with
-  `restore112.ps1`), then the remaining VM groups (section 2 item 2) and R1 / R2. Pending user decision: the wage-value gaps
-  (`docs/s1b-obligations.md` "Wage value: star term and stored-wage scaling"). S1b acceptance stays PAUSED until the consolidated report
-  and the user's approval. The VM input replayer is ON HOLD (rows 13 / 28 stay manual). The external reference workstream is CLOSED.
+- **NEXT (session 145):** row 32 offline analysis on probe 112's dumps (refused kept regen across the 1 July switch:
+  `private-reference/probe112/out/edit112_{1,3,4}.bin`); the row 31 follow-up (refused offers stay in the offer table for days: compare
+  the port); then the remaining VM groups (section 2 item 2) and R1 / R2. Probe 112 done and analysed for rows 31 and V5-1-V1 (FINDINGS
+  "Session 144, continued"; saves restored). Pending user decision: the wage-value gaps (`docs/s1b-obligations.md` "Wage value: star
+  term and stored-wage scaling"). S1b acceptance stays PAUSED until the consolidated report and the user's approval. The VM input
+  replayer is ON HOLD (rows 13 / 28 stay manual). The external reference workstream is CLOSED.
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
 - **Session 144 (2026-12-22):** `reoffer` merged (3436bb9; sigs bb4cc1d). The renewal re-offer after the player's counter
   (run_user_reoffer list 2); after a refusal a new offer or re-offer is Invalid (probe 110). Van Dijk's 85 vs 80 explained (probable):
@@ -48,7 +49,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Probe 112 analysis:** rows 31 and 32, V5-1-V1 (scripts and generator `private-reference/probe112/`; row 27 deferred, optional).
+1. **Probe 112 remainder:** row 32 analysis; the offer-table lifetime of refused offers (row 31 follow-up). Row 27 deferred (optional).
    Then the wage-value decision once the user gives it.
 2. **VM groups (mandatory, keep all visible):** B2 remainder (row 20 loan returns, its own run; row 21 if an injured user player), C (7/3/2023, no debugger:
    rows 23, 11, T7 A3), B3 January pass (row 13), D new careers (rows 28, 29, 30, 5), T7 A8 FL27 five-season run. The user presses Proceed.
@@ -64,8 +65,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86 up (2026-12-22). Probes 106-112 ran from `probe6`. Probe 112's staging backed the live saves up to
-  `save-backup-pre-probe112` (MD5-checked); after the run, stop cdb / PES and run `restore112.ps1`. Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp to the VM fails since session 142). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
+- **VM** 100.88.38.86 up (2026-12-22). Probes 106-112 ran from `probe6`; live saves restored from `save-backup-pre-probe112`
+  (MD5-checked). Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
+  A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp to the VM fails since session 142). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2 (the user renewal
   is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.

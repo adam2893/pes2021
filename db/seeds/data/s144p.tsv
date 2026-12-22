@@ -1,0 +1,7 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1436f9dc0	global	g_MLDayAdvanceObject	probable	no	the day-advance object pointer returned by MLDay_AdvanceObject_Get 0x140E98C40 (mov rax, cs:qword_1436F9DC0; ret); bytes +0x201BC / +0x201BD watched in probe 112 (session 144)
+0x140f99038	site	PlayerSearch_Index_Rebuild@after_BuildExclusions	confirmed	no	return site of the only PlayerSearch_Index_BuildExclusions call (lea rdx, [rbp+var_28] out vector); probe 112: 7 queued-move players on 1/7/2022
+0x140f99478	site	PlayerSearch_Index_MarkOfferTablePlayers@call_MarkUsed	confirmed	no	call PlayerSearch_Index_MarkUsed with rdx = the offer-table player ref; probe 112: the user's offered players at every refresh 1-7/7/2022
+0x1413019de	site	MLDay_BeginScene_Update@set_201BC	confirmed	no	instruction after mov byte [rax+201BCh], 1; probe 112 watch: once per stop (session 144)
+0x141306d9c	site	ML_DayStep_RefreshTodayEvents@set_201BD	confirmed	no	instruction after the +0x201BD set; probe 112 watch: once per stop, stays set to the next stop (session 144)
+0x1414a0389	site	DayAdvance_ClearCaller@ret	guess	no	return address under both clears of +0x201BC / +0x201BD (chain 0x1414A0389 <- 0x1414A0256 <- 0x1414A017E; probe 112); containing function not read

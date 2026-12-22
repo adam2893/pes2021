@@ -68,7 +68,7 @@ Cost: VM wall time including game start under cdb; user = manual steps.
 |---|---|---|---|
 | I3b PC status (row 25 extension) | who sets the incoming PlayerContract to status 3 before ProcessDeal; static failed twice | M | answered by probe 104 run 3 (runs 1-2 failed: probe script errors) |
 | V6 move date | the accepted deal's execution date (30/8 inferred) | M (A7 row 5) | EditData d0..d4 captured (runs 1 and 3); roster comparison offline pending |
-| V5-1-V1 | who clears the day-advance bytes +0x201BC / +0x201BD | O | write watch on both bytes in any multi-day advance (cheap; add to a group A / B run) |
+| V5-1-V1 | who clears the day-advance bytes +0x201BC / +0x201BD | O | write watch on both bytes in any multi-day advance (cheap; add to a group A / B run) — answered by probe 112 (session 144): set once per stop by BeginScene_Update / RefreshTodayEvents, cleared by protected .impdata code; no writes on passed days |
 | A1-V3 | overage youth at no club when the club is not ICC-eligible | O | needs a non-ICC user club save; later |
 | A1-V4 | agents-off winter refused regen | O | port-side model question; static |
 | T7 A3 | independent game volume runs | M (T7 criterion) | group C season-3 dumps double as volume data; January pass = row 13 |

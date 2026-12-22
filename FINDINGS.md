@@ -8692,3 +8692,27 @@ game gives players listed in a competition's season awards.
   The counter's miss rows are the asm table 0x140F296D2..0x140F297B2 (session 143).
 - **Cross-platform coverage.** ps4ref has no pairs for 0x141568D00, 0x1415681C0 or 0x140FC1340. Windows only: the reads are
   unambiguous, and Windows is the Master League authority.
+
+### Session 144 (2026-12-22, continued): probe 112, rows 31 and 32, V5-1-V1 (Track B runtime; no code change)
+
+Gameplay: confirms in the game that players the user is negotiating for stay off the CPU clubs' shopping lists, and that players
+already committed to a move are excluded from the summer rebuild of the transfer search. Confirms that the day's station pass runs
+only on the days the game stops on.
+
+- **Run.** Liverpool 26/6/2022 save to 7/7/2022, one cdb process (notes `private-reference/probe112/notes.md`). The run froze at load
+  (an unguarded EditData read before the day hook) and was resumed with guarded handlers typed into the cdb console. Saves restored.
+- **Row 31 (runtime corroboration of the static rule).** The MarkUsed call in PlayerSearch_Index_MarkOfferTablePlayers
+  (0x140F99478) marked the user's offered players at every index refresh, 1 to 4 times a day, 1-7/7/2022: two refused offers on
+  1-4/7 (still in the offer table days after the refusal) and Phillips (agreed, accepted) and Wollacott (agreed, unanswered) on 4-7/7.
+  None of the four changed club in the dumps of 27/6, 1/7, 3/7 and 7/7. The 1 July rebuild's PlayerSearch_Index_BuildExclusions
+  (return site 0x140F99038) held 7 players, all at the user club on 1/7 and at other clubs on 3/7: the queued moves executed after the
+  rebuild. Not shown: a CPU club attempting to buy a marked player (the search loop was not instrumented). Open: how long a refused
+  offer stays in the offer table (compare the port).
+- **V5-1-V1 (answered).** Day-advance object = poi(g_MLDayAdvanceObject 0x1436F9DC0), from MLDay_AdvanceObject_Get 0x140E98C40.
+  Per stop: +0x201BD cleared, MLDay_BeginScene_Update sets +0x201BC (0x1413019DE), +0x201BC cleared, ML_DayStep_RefreshTodayEvents sets
+  +0x201BD (0x141306D9C), which stays set to the next stop. Both clears run in .impdata bodies that are not listed relocated-ordinary
+  (0x14478C53F, 0x14478F7C6; not analysed) under one ordinary caller chain (return 0x1414A0389). On the passed days 2/7, 5/7 and 6/7
+  neither byte was written, as the session 136 V5-1 reading and port require (station block once per stop).
+- **Row 32.** Dumps before (27/6) and after (3/7, 7/7) the 1 July switch are held; the refused-kept-regen check is offline work, not
+  done yet.
+- **Cross-platform coverage.** Runtime capture on Windows; no PS4 work needed.

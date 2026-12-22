@@ -60,7 +60,7 @@ Mandatory rows by group (the register's grouped plan, order A -> C -> B -> D). S
 | B | 13 | T7 January passes | offline | unchanged |
 | B | 32 | A1-V1: a refused kept regen (1 July 2022 switch from the 26 June 2022 save) | not staged (new) | needs a CPU club at 40 after the departures when a retiree is kept; force the roster if none occurs |
 | D | 28, 29, 30 | calendar stops, settings values, August-start July | offline | unchanged |
-| - | V5-1-V1 (O) | who clears the day-advance bytes +0x201BC / +0x201BD | static first | a capture would confirm the stop / passed-day split directly |
+| - | V5-1-V1 (O) | who clears the day-advance bytes +0x201BC / +0x201BD | static first | a capture would confirm the stop / passed-day split directly — answered by probe 112 (session 144): set once per stop by BeginScene_Update / RefreshTodayEvents, cleared by protected .impdata code; no writes on passed days |
 
 ## 4. Local work before an acceptance request (in order)
 

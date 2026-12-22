@@ -157,3 +157,8 @@
 2026-12-23	s145ffc	fresh	576d90f	S145DFC	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	fresh career, earlier configuration, SAME as s145dfc
 2026-12-23	s145fdef	fresh	576d90f	none	n/a	n/a	n/a	n/a	n/a	SAME	n/a	3	FIRST REFERENCE RUN of the career defaults (PES_AUDIT_DEFAULTS=1): scouting, player events and incoming offers together, five seasons, idle user; 152 offers queued and posted, 305 event posts, 132 scout steps; no new invariant break; state and steps equal the earlier configuration with PES_AUDIT_OFFERS=1
 2026-12-23	s145f_ia2	integrated	576d90f	S145D_IA2	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default, mixed retry and loan_buy identical to s145d_*; agents-on fresh career metrics and state identical to s145dag
+2026-12-23	s145pf	post-merge	54e3506	C27K	161	0	0	SAME	SAME	n/a	unchanged	n/a	master after the s1b-close merge, SAME; ctest 161 of 161
+2026-12-23	s145pfoff	post-merge	54e3506	C27KOFF	161	0	0	SAME	SAME	n/a	unchanged	n/a	scouting off, SAME; ctest 161 of 161
+2026-12-23	s145pf_ia2	integrated	54e3506	IA2S145F	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	post-merge: IA2 mixed default, mixed retry and loan_buy identical to ia2s145f; agents-on fresh career metrics and state identical to s145fag
+2026-12-23	s145pffc	fresh	54e3506	FC1J	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	post-merge: fresh career with save / resume, SAME
+2026-12-23	s145pfdef	fresh	54e3506	FD1	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	post-merge: career defaults (scouting, player events, incoming offers; PES_AUDIT_DEFAULTS=1), idle user, save / resume, SAME

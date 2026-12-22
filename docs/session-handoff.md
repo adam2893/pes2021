@@ -35,8 +35,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **NEXT (session 146):** branch `s1b-close` (worktree `.claude/worktrees/winter-order`) merged on 2026-12-23. All S1b captures are done and
   D1 to D6 are decided. In order:
   1. References c27k / c27koff, fc1j, ia2s145f, fd1 approved and promoted (2026-12-23); `s1b-close` merged into master.
-  2. Post-merge gates on master (chain `run_s145pf.sh`, worktree gate125): all expected SAME; report any difference to the user.
-  3. Complete section 7 of `docs/s1b-closure-report.md`, then ask for the user's formal acceptance (`docs/s1b-closure-checklist.md` section 5).
+  2. Post-merge gates on master done, all SAME (section 8).
+  3. **Waiting for** the user's formal acceptance (`docs/s1b-closure-checklist.md` section 5).
   4. Then the T7 milestone (`docs/t7-promotion-assessment-2026-12-05.md` section 0).
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
 - **Session 145 on `s1b-close` (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
@@ -48,7 +48,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
     `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits.
   - T7 only (off by default): the day's second club search after the first one's deals (033e332). DailyClubPass's second daily call from the tracker step is open (O).
   - IA2 scenario `loan_buy` added (09e5ce7). Row 29's difficulty settings answered by emulation (afd42f2).
-  - `august_start_gate_test` now expects the moves on 1 August, by probe 115's evidence; tell the user again at the approval.
+  - `august_start_gate_test` now expects the moves on 1 August, by probe 115's evidence (told to the user at the approval).
 - **Session 145, `winter-order` merged into master (abb7edb):** European finals draw and reg 46 (f96c5dd), T7 1 January order (dff43ce); probes 113 and 114 analysed.
 - Session 144: `reoffer` merged (3436bb9), the renewal re-offer after the player's counter. FINDINGS "Session 144".
 - Session 143: menu renewal ported, `renewal` merged (07b881c). Session 142: probes 108-111 analysed. Earlier: FINDINGS and `git log`.
@@ -71,12 +71,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **T7 agents** off by default; own milestone after S1b (D3). While off, the transfer frequency setting has no effect. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
-- Hindsight: refreshed 2026-12-22 (session 145).
+- **S145-3 (O):** one overdue loan at an October checkpoint in the scripted-user runs, present in older references, not examined (`docs/s1b-obligations.md`).
+- Hindsight: refreshed 2026-12-23 (session 145).
 
 ## 4. Outstanding user decisions
 
 - D1 to D6 are decided (`docs/user-decisions.md`).
-- **Formal S1b acceptance** (`docs/s1b-closure-report.md`), after the post-merge gates.
+- **Formal S1b acceptance** (`docs/s1b-closure-report.md`): requested on 2026-12-23.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -118,10 +119,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   stdout as `--out`, the verification log as `--log` and, in a worktree, `--dir` = the main tree's `private-reference/remediation`; IDA scans work on copies under `private-reference/ida-bench/db/`.
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
 
-## 8. Last clean verification (session 145, master post-merge at 4a1c037; later commits are records only)
+## 8. Last clean verification (session 145, master post-merge at 54e3506; later commits are records only)
 
-- Branch `s1b-close` at 576d90f (2026-12-23, chain s145f, INPUTS UNCHANGED 483e1f10f1408131): ctest 161/161 passed, 0 failed, 0 skipped, main and scouting-off. Main, scouting-off, fresh career, IA2 default / retry,
-  `loan_buy` and agents-on all SAME as chain s145d (415bec1), which differs from c27j / fc1i / ia2s145 as predicted (REFERENCE_PROVENANCE.md). Career defaults s145fdef: five seasons, idle user, resume SAME.
-- Master: s145pm / s145pmoff vs c27j / c27joff all SAME; ctest 160/160 passed, 0 failed, 0 skipped; INPUTS UNCHANGED (b364d7f751661de8).
-- Fresh s145pmfc SAME vs fc1i, resume SAME, 5 known unsupported classes. IA2 s145pm_mixed / _retry identical to ia2s145.
-- Branch gates s145a (dff43ce, SAME as c27i), s145g / s145goff / s145fc / IA2 (a267d82, first difference 5 August 2023 as predicted). Rows in `docs/verification-log.tsv`.
+- Master 54e3506 (2026-12-23, chain s145pf in gate125, INPUTS UNCHANGED 99655a4f5f3a2e40): ctest 161/161 passed, 0 failed, 0 skipped, main and scouting-off. SAME: main vs c27k, scouting-off vs c27koff, fresh vs fc1j,
+  career defaults vs fd1 (both resume SAME), IA2 mixed / retry / loan_buy vs ia2s145f, agents-on fresh vs s145fag.
+- Branch `s1b-close` at 576d90f (chain s145f): the runs the references come from. Rows in `docs/verification-log.tsv`.

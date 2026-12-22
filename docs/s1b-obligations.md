@@ -28,6 +28,8 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
 - **M, done on `s1b-close` (session 145; capture row 29):** "1st window transfers" Disabled now also stops the default model's window days and the player events, and no longer stops the club pass (probe 115, career 3).
 - **Limit while T7 is off (session 145; user decision 2026-12-23):** the transfer frequency setting has no effect in the default transfer model. No workaround. T7's open items moved to the T7 milestone
   (`docs/t7-promotion-assessment-2026-12-05.md` section 0); the lines about T7 below stay as its evidence and are no longer S1b obligations.
+- **S145-3 (O, found while proofreading the acceptance report, 2026-12-23):** in the IA2 runs with user loans the audit counter `loan_overdue_not_returned` is 1 at one October checkpoint and 0 at the next one
+  (ia2s141, ia2s145, ia2s145f; also `loan_buy`). Present before this session, so not a regression. Not examined; next step: name the player and his loan end date at that checkpoint.
 - **M, done on `s1b-close` (session 145, D6):** scouting, player events and the computer clubs' offers for user players on by default (`ml::career_options`).
 - **O, open (S131-5, UI):** the settings screen must leave the current day's stop status as it was decided before the change.
 - **O, open (session 133):** August-start leagues outside league region 1 (if any) were not sampled for July matches; the call ownership of the match-triggered competition passes (under ML_DailyCompetitionStep or not) is unread.

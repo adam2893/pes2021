@@ -1,6 +1,6 @@
 # S1b acceptance report (2026-12-23, session 145)
 
-**Status: complete except for the gates on master after the merge (section 7).** The project owner decides the acceptance. Evidence stays in FINDINGS and the documents named; this report collects it and claims nothing beyond the captures.
+**Status: complete; submitted for the project owner's formal acceptance.** The project owner decides the acceptance. Evidence stays in FINDINGS and the documents named; this report collects it and claims nothing beyond the captures.
 
 **In one paragraph.** Of the 14 requirements of S1b, 11 are met for the tested scope and three were moved to later milestones by the owner's decisions (original transfer search, management
 lifecycle, save files and restart). They are not claimed as met. A career runs five seasons, with an idle or an acting user; the runs with an idle user end in the same state when they are saved and resumed on the way.
@@ -12,7 +12,7 @@ player growth, ageing and retirement, contracts and wages, club finances, owner 
 loans, renewals and answers to offers. A career can be created from the user's game files and saved and resumed with the same result. There is no match play and no
 menu yet: those are the match engine and the UI milestones.
 
-**Not claimed.** That a career equals the original's day for day. Single mechanisms are exact where section 2 says so. As a whole, a career is a behavioural reconstruction with
+**Not claimed.** That a career equals the original's day for day. Single mechanisms are exact where section 2a says so. As a whole, a career is a behavioural reconstruction with
 the limits of section 4.
 
 ## 2. Requirements
@@ -23,7 +23,7 @@ executable; **regression** = only shown not to change. Numbers are those of `doc
 | # | Requirement | Status proposed | Evidence | Confidence and what it does not cover |
 |---|---|---|---|---|
 | 1 | Daily simulation over several seasons | met for the tested scope | runtime on many subsystems; five-season audits; tests 161 of 161 | exact and behavioural parts mixed, listed per batch in the S1b inventory; morale after matches partial |
-| 2 | Integrated verification | met for the tested scope, gates after the merge PENDING | five-season audits (active and idle user), a constructed career with save / resume, user scenarios with and without retries, `loan_buy` | regression evidence: it finds breaks, it does not prove equality with the game |
+| 2 | Integrated verification | met for the tested scope, confirmed on master after the merge | five-season audits (active and idle user), a constructed career with save / resume, user scenarios with and without retries, `loan_buy` | regression evidence: it finds breaks, it does not prove equality with the game |
 | 3 | Calendar corrected | met | runtime for the 2022 stops (probe 47); static | the even-year stops of 2023 and 2024 rest on the same rule, static |
 | 4 | Settings audit | met with one named exception | static for all rows; oracle for every value of the transfer settings; runtime for all four stops values (exact), the first window and both ends of the transfer frequency | **exception: the transfer frequency has no effect in the default transfer model** (sections 5 and 6); negotiation difficulty not captured in the game; match level and time belong to the match engine, salary display and currency to the UI |
 | 5 | The user's transfers, loans, renewals, incoming offers | met for the tested scope | runtime (probes 98 to 113) for the outcomes observed; static for the rest | wake date accepted under decision D5; unsupported cases fail closed (section 4) |
@@ -90,7 +90,9 @@ What moved the last references (branch `s1b-close`, final chain s145f at 576d90f
 | All lists of 5 August drawn before the fixtures are filed | 3c8ff5c | August 2023 tournaments; audits from step 662 | runtime, exact: 332 of 332 records |
 
 Size: against c27j, 242 season metrics above 50 change by 0.42 % in the median and 26 by more than 10 %; against fc1i 1.26 % and 23. Later differences follow from the shifted random
-numbers and are not traced one by one. No invariant broke and no health counter is above zero. One test expectation changed with the game's evidence:
+numbers and are not traced one by one. No kind of invariant break is new. Audit counters above zero, the same kinds as in the earlier references: the stale owner field of players (the original has it too,
+checked on its captures), the squad of a user who signs nobody falling below 18 players, up to three clubs below 18 at the start of a new career and one at a season build, and one loan still open after its
+end date at one October check of each run with a scripted user (S145-3, not examined). One test expectation changed with the game's evidence:
 `august_start_gate` now expects the moves on 1 August.
 
 ## 4. Limits and deferred obligations, with their milestone
@@ -109,6 +111,7 @@ numbers and are not traced one by one. No invariant broke and no health counter 
 | Rare competition cases without capture (rows 14 and 15 of the capture queue; leagues with an August start outside the captured region; stale group lists of regulation 9 until February; the refill of regulation 131) | S1c |
 | Rules read in the code but never seen in a capture: training style progress and user-chosen training kinds, overage youth leaving, rare scouting grades and preference refusals, days out after a return (rows 20, 21) | S1c |
 | Wake date with a scout's find: equal on 5 of 8 stops in probe 115 | S1c (accepted, D5) |
+| Runs with a scripted user: one loan is still open after its end date at one October check and gone at the next one (S145-3); cause not examined | S1c |
 | Computer clubs' offers to the user: their delivery place in the day is provisional; the event checks that need manager lists and the record map keep default answers | S1d, with the messages |
 | Payments of contract bonuses; the messages and listeners after a player joins | S1d |
 | Careers loaded from a memory capture of the original (a research path) miss the user's tracker entries | none: not a player feature |
@@ -164,10 +167,20 @@ acts is covered by the user scenarios, which already ran with all three on.
 
 Final branch chain s145f (576d90f): 161 of 161 tests passed, 0 failed, 0 skipped, with scouting on and off; all earlier configurations identical to the chain before it; the defaults as in section 6.
 
-PENDING: gates on master after the merge.
+Master after the merge (54e3506, chain s145pf, one unchanged tree):
 
-History: `docs/verification-log.tsv` holds every recorded run since 2026-12-13 with commit, reference and result; earlier runs are in FINDINGS and `REFERENCE_PROVENANCE.md`. The log keeps failed and
-differing runs too. Regression runs show that nothing changed unintentionally; they are not evidence of equality with the game.
+| Run | Compared with | Result |
+|---|---|---|
+| Tests, scouting on and off | - | 161 of 161 passed in both, 0 failed, 0 skipped |
+| Five seasons, main and idle user, scouting on | c27k | identical |
+| Five seasons, main and idle user, scouting off | c27koff | identical |
+| New career, five seasons, save and resume | fc1j | identical; resumed run ends in the same state |
+| New career with the defaults of section 6, idle user, save and resume | fd1 | identical; resumed run ends in the same state |
+| Scripted user, default and retry mode, and loan then purchase | ia2s145f | identical |
+| New career with the original transfer search on | run s145fag | identical |
+
+History: `docs/verification-log.tsv` holds every recorded run since 2026-12-13 with commit, reference and result; earlier runs are in FINDINGS and `REFERENCE_PROVENANCE.md`. The log keeps runs
+with differences too. Regression runs show that nothing changed unintentionally; they are not evidence of equality with the game.
 
 ## 8. Recommended next milestone: T7
 

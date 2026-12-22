@@ -44,13 +44,13 @@ const OfferEntry* find_offer(const UserDeals& d, uint64_t ref) {
   return nullptr;
 }
 // Calendar_TransferWindowStatus(date, 0, 0) == 2: an unplayed user-club match that day, else the day's events.
-bool window_status_2(const World& w, uint32_t date, std::vector<std::string>& issues) {
+bool window_status_2(const World& w, uint32_t date) {
   for (const Match& m : w.matches) {
     if (m.date != date || m.played) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (h && a && (h->user || a->user)) return true;
   }
-  return event_day_status(w, day_of_year(date), date, w.duty_from, w.august_start, &issues) == 2;
+  return event_day_status(w, date, w.duty_from, w.august_start) == 2;
 }
 
 // UserClubTracker_PruneDraftOptions (0x140F07DB0, PS4 0x1273F70), called by both submits before anything is registered: an option that was
@@ -139,7 +139,7 @@ std::optional<uint32_t> offer_round_deadline(const World& w, const scout::DayCal
           is_invalid_date(w.duty_from) ? std::nullopt : std::optional<uint32_t>(add_days(w.duty_from, int(w.transfer_stops)));
       for (int i = 0; i < 365; ++i, d = add_days(d, 1)) {
         if (target && d == *target) break;
-        if (window_status_2(w, d, issues)) break;
+        if (window_status_2(w, d)) break;
       }
     }
     const std::optional<uint32_t> end = next_contract_window_end(w, add_days(date, -1));
@@ -148,7 +148,7 @@ std::optional<uint32_t> offer_round_deadline(const World& w, const scout::DayCal
     return d;
   }
   for (int k = 0; k <= 366; ++k, d = add_days(d, 1))
-    if (window_status_2(w, d, issues)) return d;
+    if (window_status_2(w, d)) return d;
   issues.push_back("offer round deadline: no transfer-window status-2 day within 366 days (the game loops without a bound)");
   return std::nullopt;
 }

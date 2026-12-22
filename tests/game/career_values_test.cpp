@@ -49,6 +49,14 @@ static void unit() {
   v.stored_age = 25;  // stored 50 <= 100 falls through to the formula
   ml::ValueInput f = v; f.stored_value = 0;
   CHECK(ml::finance_player_value(v) == ml::finance_player_value(f));
+  // Stored wage (probe 114, records 1969 and 1979: contract wages 6,904 and 15,072 on 7 March 2023).
+  ml::WageInput wi; wi.rating = 70;
+  CHECK(ml::finance_player_wage({35000, 17, 32, 78}, wi) == 6904);
+  CHECK(ml::finance_player_wage({35000, 17, 0, 78}, wi) == 35000 && ml::finance_player_wage({35000, 17, 32, 0}, wi) == 35000);
+  CHECK(ml::finance_player_wage({0, 17, 32, 78}, wi) == ml::player_value(wi));
+  wi.rating = 82;
+  CHECK(ml::finance_player_wage({12000, 22, 19, 76}, wi) == 15072);
+  CHECK(ml::finance_player_wage({12000, 19, 19, 82}, wi) == ml::creation_wage(12000, wi));
   // formula: rating 64, age 20, CB, fame 580, class 1, a rank-8 tier-2 club -> 6559 (an Arsenal player of probe 52)
   ml::ValueInput a; a.rating = 64; a.age = 20; a.position = 1; a.fame = 580; a.cls = 1; a.team_valid = true; a.rank_byte = 8; a.tier = 2;
   CHECK(ml::finance_player_value(a) == 6559);

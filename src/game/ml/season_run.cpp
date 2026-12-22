@@ -4,7 +4,9 @@
 #include <stdexcept>
 #include <utility>
 
+#include "ml/user_renewal.h"
 #include "scout/club_pass.h"
+#include "scout/player_search.h"
 
 namespace pes::ml {
 
@@ -51,19 +53,34 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     }
     // The summer window: one model day per calendar day the step passed, 2 July to 31 August (1 July runs after the switch).
     // Not while the August-start flag was set as the step began: the game's CPU agent pass (ComAgent_DailyClubPass in
-    // MLDay_TrackerComponentsStep) is in ML_DayDriver's region D1, skipped then (session 133). Game check: the probe 56 dump of 1 August
-    // 2020 (Arsenal career) differs from the creation rosters (identical in probes 52 and 58) by 6 club-to-club moves and 17 signings
-    // of club-less players, against 949 team changes in the port's fresh July before this gate; the 23 moves come from a path not read
-    // (capture row 30). The approximate model's days stand in for the agent pass, so the gate is behavioural there and exact for T7.
+    // MLDay_TrackerComponentsStep) is in ML_DayDriver's region D1, skipped then (session 133). The approximate model's days stand in for the
+    // agent pass, so the gate is behavioural there and exact for T7.
     size_t deals = 0;
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); !august_step && d <= now && d <= j + 61; ++d) {
-      if (!opt.agent_transfers) { deals += run_preseason_day(w, t, int(181 + (d - j)), rng); continue; }
+      if (!opt.agent_transfers) {
+        // "1st window transfers" Disabled: the game's agents only fill short squads, on the days it stops for the user (probe 115, career 3).
+        if (first_window_open(w, date_from_day_number(d)).value_or(true)) deals += run_preseason_day(w, t, int(181 + (d - j)), rng);
+        else if (d == now) deals += pes::scout::run_creation_club_pass(w, t, rng).deals.size();
+        continue;
+      }
       const auto a = pes::scout::run_agents_day(w, t, rng, date_from_day_number(d));
       deals += a.deals.size();
       day.offers_posted += a.posted_incoming;
       day.agent_plans.insert(day.agent_plans.end(), a.plans.begin(), a.plans.end());
       for (const std::string& s : a.issues) if (std::find(day.agent_issues.begin(), day.agent_issues.end(), s) == day.agent_issues.end()) day.agent_issues.push_back(s);
+    }
+    // The step that reaches the season start of an August-start career (the flag is clear again): ComAgent_DailyClubPass (0x140F2EAF0) runs
+    // with window status 2, because today is the setup's stop date +0x1789474. The same pass as a January career's creation day, with either
+    // transfer model. exact: the 25 CPU moves and the generator of probe 115's 1 August 2020 (season_start_club_pass_test).
+    if (august_step && !w.august_start) {
+      const auto c = pes::scout::run_creation_club_pass(w, t, rng);
+      deals += c.deals.size();
+      if (opt.agent_transfers) {  // the agent's persistent index keeps this pass's players marked until its next rebuild
+        pes::scout::Searcher index(w, t, rng);
+        for (const auto& cs : c.searches) for (const auto& r : cs.results) index.mark_used(r.player);
+      }
+      for (const std::string& s : c.issues) if (std::find(day.agent_issues.begin(), day.agent_issues.end(), s) == day.agent_issues.end()) day.agent_issues.push_back(s);
     }
     rep.preseason_deals += deals;
     {

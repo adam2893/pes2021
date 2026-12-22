@@ -18,7 +18,7 @@
 
 namespace ia2 {
 
-enum class Scenario { None, Renewals, Purchases, IncomingCounter, Loans, IncomingRefuse, Boundary, Mixed };
+enum class Scenario { None, Renewals, Purchases, IncomingCounter, Loans, IncomingRefuse, Boundary, Mixed, LoanBuy };
 std::optional<Scenario> parse_scenario(const std::string& name);  // nullopt: unknown
 const char* scenario_name(Scenario s);
 
@@ -31,7 +31,8 @@ struct Action {
   size_t slot = 0;                                       // Reoffer, AcceptPurchase
   std::optional<int32_t> fee;                            // Reoffer
   uint16_t contract_a = pes::ml::kNoContract, contract_b = pes::ml::kNoContract;  // AcceptPurchase, AcceptOffer, ExerciseBuyOut (a)
-  std::pair<uint16_t, uint32_t> key{pes::ml::kNoContract, 0};  // Reoffer / ExerciseBuyOut: the contract (id, serial) a failure is kept under
+  std::pair<uint16_t, uint32_t> key{pes::ml::kNoContract, 0};  // Reoffer / ExerciseBuyOut: the contract (id, serial) a failure is kept under;
+                                                               // Offer (loan_buy): the loan whose player is to be bought, tried once
 };
 
 // What plan() needs beyond the World. Held by the driver (not in the World, not touched by the resume leg).
@@ -42,7 +43,7 @@ struct ScriptState {
   int64_t loan_offers = 0;
   bool boundary_done = false;
   // Re-offers, purchase acceptances and buy-out exercises that ended Invalid or Unsupported, by (kind, contract id, serial): not tried again (the World does
-  // not change for them, so a daily retry only repeats the same refusal).
+  // not change for them, so a daily retry only repeats the same refusal). Also the loans whose player loan_buy has already bid for.
   std::set<std::pair<int, std::pair<uint16_t, uint32_t>>> failed;
 };
 

@@ -10,28 +10,42 @@ Speed measured without a debugger: just under 6 minutes per game month (probe 11
 
 | Run | Rows | What | VM time |
 |---|---|---|---|
-| V-A (probe 115, staged) | 30, 29, 5 | New career, first window enabled: from 1 July 2020 to September at the default settings; then three branches from one checkpoint (transfer frequency lowest with stops Every 5 days; highest with Every day; stops Never). No debugger | about 50 min of simulation (four times two game months), plus creating the career by hand |
-| V-B (probe 115, same sitting) | 29 | New career, first window Disabled, to September. No debugger | about 15 min plus creation |
-| V-D (probe 116, prepared) | 29 | Negotiation difficulty Easy and Hard: the two renewal offers of probe 110 repeated on the 26/6/2022 save, with the debugger | about 20 to 30 min (estimate) |
+| V-A (probe 115, first career **done** 2026-12-22) | 30, 5, part of 29 | Default settings from 1 July 2020, then stops Never to 19 September. Rows 30 and 5 answered exactly; the default and Never parts of row 29 recorded | done |
+| V-A2 (probe 115, second career **done** 2026-12-23) | 29 | Frequency and negotiation at both ends, stops Every day and Every 5 days: all 11 stops as the port's rule | done |
+| V-B (probe 115, third career **done** 2026-12-23) | 29 | First window Disabled: all 6 stops as the rule; the port's handling of the setting corrected (R29) | done |
+| V-D (probe 116, prepared) | 29 | Negotiation difficulty Easy and Hard. **Done by emulation** of the game's own functions for every setting value (`spec_ml_settings.py`, session 145; evidence class: oracle equivalence). The probe is not needed | 0 |
 | V-C | 13 | January passes of the CPU agents: from the 7/3/2023 save to 31 December (about 55 min), checkpoint save, January with breakpoints | about 1 h plus January under the debugger (no precedent, unknown). **Only if T7 stays in S1b (decision D3)** |
 
 No longer needed on the VM: row 28 (answered by probe 47, see FINDINGS), T7 A8 (its approved criteria run it offline on the Mac), row 27 (answered
 statically, session 140), row 26 if D5 is accepted.
 
+## 1a. Execution plan (2026-12-22, user request to consolidate)
+
+- **Packages.** A: I1 and S145-1 (separate commits and traces, one set of new references). B: I2 and I3 (one component, one set of port files). C: I4.
+  D: I5, I6, I7, each on its own (they share neither code nor evidence). E: the time-boxed T7 January attempt (D3). F: probe 115.
+- **Order.** B, C and D run while the user plays F. Then one integration of A to D and F's results: focused tests and a five-season trace per
+  commit, then one full gate chain, one name rebuild and one approval of the new references. The gates after the merge, with the agents-on audit added, are
+  the acceptance gates of section 5 if the tree does not change afterwards. E is off by default and blocks nothing.
+- **Not combined.** The traces of A's two changes: a joint trace would hide which change moved the references.
+
 ## 2. Implementation and offline work still mandatory
 
 | # | Item | Size |
 |---|---|---|
-| I1 | Wage value: scaling of the stored wage (D1) | small; new references need approval |
-| I2 | S131-2r: ScoutComponent_CallerA (scouting with stops "Never") | bounded read and port |
-| I3 | B3 scouting: season-start writer, gate date branch, scout state at career load | bounded read and port |
-| I4 | IA2 loan-then-buy scenario (approved; its new reference needs approval) | small |
-| I5 | Player record initialisation audit (PlayerRecord_Init / Unpack / Copy) | read; port only what differs |
-| I6 | D2b gates 1, 2, 18-21 assessed; idle-user audit categories explained or fixed | assessment |
-| I7 | The `spec_transfersteps` emulation check runs again, or its dependent results are stated as static | bounded, one attempt |
-| I8 | T7, only if it stays in S1b (D3): A3 January (one time-boxed attempt), A4 rerun, A6 club lists after a load, A8 five-season FL27 run offline, IA4, agents-on gate comparison, recommendation | the only item with no known bound |
+| I1 | Wage value: scaling of the stored wage (D1) | **done** (6e5afe8); references approved 2026-12-23 |
+| S145-1 | 1 January: builds before the development | **done on `s1b-close`** (98f3336); same new references |
+| I2 | S131-2r: ScoutComponent_CallerA (scouting with stops "Never") | **done** (package B); references approved 2026-12-23 |
+| I3 | B3 scouting: season-start writer, gate date branch, scout state at career load | **done on `s1b-close`** (package B); same new references |
+| I4 | IA2 loan-then-buy scenario | **done on `s1b-close`** (scenario `loan_buy`); its first reference approved 2026-12-23 |
+| I5 | Player record initialisation audit (PlayerRecord_Init / Unpack / Copy) | **done**: read, no draws, no ported reader of the missing fields; nothing to port |
+| I6 | D2b gates 1, 2, 18-21 assessed; idle-user audit categories explained or fixed | **done**: gates read and decided where the data allows it; both idle categories explained |
+| I7 | The `spec_transfersteps` emulation check runs again, or its dependent results are stated as static | **done**: it runs to its end, generator equal to the capture; the limit was too low |
+| R30 | Capture row 30: the computer clubs' moves of 1 August in an August-start career | **done on `s1b-close`** (session 145, probe 115; exact); same new references |
+| R5 | Capture row 5: all lists of 5 August drawn before any fixture is filed | **done on `s1b-close`** (exact); same new references |
+| R29 | Capture row 29: "1st window transfers" Disabled in the default model, the player events and the club pass | **done on `s1b-close`** (session 145, probe 115); no reference changes |
+| I8 | T7, only if it stays in S1b (D3): A3 January (one time-boxed attempt), A4 rerun, A6 club lists after a load, A8 five-season FL27 run offline, IA4, agents-on gate comparison, recommendation | the time-boxed January attempt is **done** (session 145, FINDINGS closure package E): no cause found, so T7 stays off and becomes its own milestone (D3); nothing of I8 is left in S1b |
 
-## 3. Decisions for the user
+## 3. Decisions (D1 to D5 taken as recommended, 2026-12-22, `docs/user-decisions.md`; D3 confirmed and D6 decided 2026-12-23)
 
 - **D1, stored-wage scaling. Recommended: port it in S1b.** The game scales the stored wage of 29 players by (rating / stored rating) to the power of the
   years since; the port pays it unscaled. In probe 114, 15 of 16 wage changes of these players equal the scaled value to the unit and none
@@ -42,14 +56,20 @@ statically, session 140), row 26 if D5 is accepted.
 - **D3, T7 (computer clubs' original transfer search). Recommended: one time-boxed attempt at the January shortfall, then close S1b with T7 off and make T7 its own
   milestone.** Cost of splitting: the default transfer model stays, with fewer club-less youngsters than the game (ages 16-19 in February 2024: 76 / 92 / 33 / 19 against
   114 / 170 / 103 / 72).
+  **New evidence after the decision (probe 115, FINDINGS):** in August 2020 and in summer 2023 the original search is much closer to the game than the default model (summer 2023: club-to-club 1,072 / 1,088
+  against the game's 1,056); only January stays too low. To be confirmed or changed by the user together with the new references.
+  Careers 2 and 3 add: the original search follows the transfer frequency setting closely at its lowest and highest value; the default model ignores it, so the setting would do
+  nothing in S1b. In January the default model is nearer to the game in permanent moves and loans. Decided 2026-12-23: T7 stays off, own milestone (`docs/t7-promotion-assessment-2026-12-05.md`
+  section 0); the setting without effect is a named limit.
 - **D4, later milestones. Recommended:** management lifecycle to S1d / S1e; save-file handling, restart behaviour and save migration to the host stage before the UI.
+- **D6, what a career has switched on. Decided 2026-12-23: on by default.** `ml::career_options` gives every career with a user club the scouting, the daily player events and the computer clubs' offers for
+  the user's players; the program uses it (`src/platform/ml_cli.cpp`). The reference audits keep choosing their own configuration; `PES_AUDIT_DEFAULTS=1` audits the defaults.
 - **D5, row 26 (user wake date). Recommended: accept.** Probe 105's values follow the port's rule day by day; the scout-list variant was not observed.
 
 ## 4. Deferrable without weakening S1b
 
-Rows 3, 5, 6 remainder, 7, 8, 14, 15, 20, 21, 27, 31; S145-1 (1 January development before the builds) and S145-2 (knockouts of the national tournaments); A1-V2, A1-V3, A1-V4,
+Rows 3, 5, 6 remainder, 7, 8, 14, 15, 20, 21, 27, 31; S145-2 (knockouts of the national tournaments); A1-V2, A1-V3, A1-V4,
 T7-A8-1-V1; the objective classes without capture; exchange-player terms in commands 2 / 3. Each stays listed as a limit.
-S145-1 is a known order difference in the default simulation: it is small, but it changes the references, so it is best taken together with I1 if the user wants it.
 
 ## 5. Acceptance request
 

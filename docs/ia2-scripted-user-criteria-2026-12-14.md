@@ -31,6 +31,8 @@ false), so the user-squad fee cap and other user paths fail closed there.
 - `boundary`: accept the first incoming offer (kCmdAcceptOffer) to exercise the I3b boundary deliberately; then continue (internal
   stability only).
 - `mixed`: five seasons: renewals + purchases + loans + incoming_counter on TC id parity, accept on id % 4 == 3.
+- `loan_buy` (session 145, closure item I4): loans as in `loans` without the buy-out exercise; 30 days after a loan's activation one transfer bid to the
+  owner of the borrowed player, once per loan. Reaches the acceptance route for a player with a registered loan.
 
 ## 3. Counts (per scenario; attempted / succeeded / rejected (Invalid, Unsupported) separately; before / after the first boundary)
 offers submitted (transfer, loan, short loan), CPU acceptances, CPU refusals, CPU counters, user re-offers (list 0 / 1), repeated rounds

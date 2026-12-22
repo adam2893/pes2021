@@ -23,6 +23,7 @@
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/squad_meter.h"
+#include "ml/user_renewal.h"
 #include "ml/season_build.h"
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
@@ -205,7 +206,7 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
       int x = int(rng.below(uint32_t(tot))), add = 1;
       for (int j = 0; j < 5; ++j) { if (x < wt[j]) { add = j + 1; break; } x -= wt[j]; }
       p.contract_year += add;
-      if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k));  // same rule as the summer (not checked on a winter capture)
+      if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k), 1);  // same rule as the summer (not checked on a winter capture)
     }
   }
   // 4. Moves. With agent_issues the CPU agents move players after the ageing instead (run_winter_agents), and winter_youth_path ends the step
@@ -339,6 +340,9 @@ size_t run_winter_window_day(World& w, const MlTables& t, int january_day, Xorsh
                              std::vector<AgentPlanEntry>* agent_plans) {
   if (january_day == 2 && !agent_issues) winter_retirements(w, t, rng);  // with the agents the 1 January step resets them (winter_youth_path)
   if (agent_issues) return run_agents(w, t, rng, make_date(int(w.date & 0xFFFF), 1, january_day), *agent_issues, agent_plans);
+  // "1st window transfers" Disabled: as in the summer (ml::run_until), only the club pass of a day the game stops on.
+  const uint32_t date = make_date(int(w.date & 0xFFFF), 1, january_day);
+  if (!first_window_open(w, date).value_or(true)) return date == w.date ? pes::scout::run_creation_club_pass(w, t, rng).deals.size() : 0;
   auto tw = transfer_world(w, t);
   if (tw.clubs.size() < 2) return 0;
   const auto deals = pes::transfer::run_winter_window_day(tw, january_day, rng);

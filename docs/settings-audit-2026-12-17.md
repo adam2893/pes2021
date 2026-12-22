@@ -62,7 +62,8 @@ match-time byte at +4. Match Level / Time belong to the match engine milestone; 
 - `platform::CareerSettings` gains `transfer_frequency`, `negotiation`, `first_window` and `stops` with the reset's defaults (2, 2,
   enabled, 0); `construct_world` writes them into the World (provenance Derived) and refuses levels outside 0..4 and stops outside the
   menu values 0 / 1 / 5 / 31; `world_diff` compares the four fields (`settings.*`).
-- S131-1: `ml::first_window_open` (ComAgent_DailyWorkGate's +0x1789488 branch), used by the scout day and the agents' day.
+- S131-1: `ml::first_window_open` (ComAgent_DailyWorkGate's +0x1789488 branch), used by the scout day and the agents' day. Session 145: also by the default model's window days and the player events;
+  the club pass of a day the game stops on is not behind it (probe 115).
 - S131-2: `World::transfer_stops` (+0x1789480; loaded from dumps, saved v30, hashed as `settings_stops` only when non-zero) read by
   `event_day_status` (events 2 / 9 / 0x31) and `offer_round_deadline` (the walk for values above 1).
 - Tests (behaviour per value, static): `construct_world_test` (defaults equal probe 52's dump; non-default values; refusals),
@@ -74,11 +75,14 @@ match-time byte at +4. Match Level / Time belong to the match engine milestone; 
 ## 4. Obligations (S1b, `docs/s1b-obligations.md`)
 
 - S131-1 and S131-2: implemented on `settings131` (static, probable).
-- **S131-2r (M, residual):** ScoutComponent_CallerA (0x140F1DB90) is unported; with stops 31 it runs ScoutComponent_Step on event-0x31 days
-  300 or more days after the season start (the scout day reports an issue).
+- **S131-2r: done (session 145, `s1b-close`).** ScoutComponent_CallerA (0x140F1DB90) empties the scouts' found list on the day the step arrives at
+  (`scout_post_day`). Its search for stops 31 needs an event-0x31 day, which the event table 0x14298A9E0 does not have and none of 172 dumps holds.
+- **Row 29 under emulation (session 145):** `src/tools/oracle/spec_ml_settings.py`; stops, first window and negotiation (FINDINGS, closure package B).
 - **S131-3 (O, UI milestone):** salary display and currency formatting from the rules above.
 - **S131-4 (O, match engine milestone):** Match Level / Match Time inputs to ML_UserMatch_Prepare.
-- **Runtime:** independent game verification of the non-default settings (`docs/vm-capture-queue.md`).
+- **Runtime (done, session 145, probe 115):** stops every day / every 5 days / Never / default, first window Disabled, frequency lowest and highest (FINDINGS). Negotiation difficulty: emulation only.
+- **Open limit:** the default transfer model does not read the transfer frequency; only the original search (T7, off by default) does. User decision 2026-12-23: a named limit until the T7 milestone, no workaround.
+- **O, UI milestone (S131-5):** a change of the stops setting must not alter the status of the day it is made on: the game decides that status when the stop's menu opens (flag +0x178950D).
 
 ## 5. Inventory only (other global settings)
 

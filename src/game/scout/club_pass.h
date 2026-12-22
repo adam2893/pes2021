@@ -4,7 +4,7 @@
 // Competition_Season_BuildSeason. Read from the decompiles and disassembly of every function named below (2026-11-28; the rules are
 // summarised in the comments of club_pass.cpp).
 // fidelity: exact by reading on the paths a CPU buyer takes; each branch that needs an unread function (the user club as seller, the
-// window-status cases with unread calls) is reported in ClubPassReport::issues instead of guessed.
+// a World without a calendar) is reported in ClubPassReport::issues instead of guessed.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -78,7 +78,9 @@ ClubPassReport flush_deals(ml::World& w, const ml::MlTables& t, const std::vecto
 struct AgentDayReport {
   bool ran = false;                // `date` is a transfer-window date
   bool club_pass = false;          // a day with calendar event 3 or 6 (FUN_141576950)
-  size_t planned = 0;              // PlanTransfer calls (club pass and layers)
+  size_t planned = 0;              // PlanTransfer calls (club passes and layers)
+  bool second_pass = false;        // the clubs searched again after the flush (window status 2)
+  size_t second_planned = 0;       // its PlanTransfer calls, counted in `planned` too
   std::vector<PassDeal> deals;     // executed, in queue order
   size_t refused = 0;              // planned deals the flush's re-check refused
   size_t posted_incoming = 0;      // A7 I2b: queued offers for user players the shared flush posted to the user club
@@ -88,14 +90,14 @@ struct AgentDayReport {
 
 // The CPU agents' transfer work of one in-season day (`date`): ComAgent_DailyWork (0x140F2E190) when its gate holds (FUN_141571900:
 // in season +0x178947C is 1 in every dump, so a transfer-window date, 1..31 January and 1 July..31 August; with +0x1789488 clear also
-// ml::first_window_open), the club pass
-// on a day with event 3 or 6, the four layer passes (w.agents), then ComAgent_DailyClubPass's flush. The renewals that DailyWork runs
+// ml::first_window_open): the club pass on a day with event 3 or 6, the four layer passes (w.agents). Then ComAgent_DailyClubPass, which has no such gate: the flush and, on a day of
+// window status 2, one more club pass with its flush. The renewals that DailyWork runs
 // first on those days are the caller's (the season and winter switches). The World is dated `date` while the agents run.
 AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date);
 
 // FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x17B5788 = 0; +0x1789480 is World::transfer_stops): today's calendar events
-// in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set. Cases that need an unread
-// function add an issue and give 0.
+// in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set.
+// A World without a calendar adds an issue and gives 0.
 int creation_window_status(const ml::World& w, std::vector<std::string>* issues);
 
 }  // namespace pes::scout

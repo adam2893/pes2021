@@ -190,7 +190,7 @@ std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128
 }
 
 WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, Xorshift128& rng, const std::map<int, std::vector<uint32_t>>& given) {
-  return build_include_key(w, t, 11, year, rng, given);
+  return build_include_keys(w, t, {11}, year, rng, given);
 }
 
 int include_key_event_year(const MlTables& t, int key, int date_year) {
@@ -199,17 +199,22 @@ int include_key_event_year(const MlTables& t, int key, int date_year) {
   return -1;
 }
 
-WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, Xorshift128& rng, const std::map<int, std::vector<uint32_t>>& given) {
+WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<int>& keys, int year, Xorshift128& rng,
+                                 const std::map<int, std::vector<uint32_t>>& given) {
   WcBuildReport R;
-  const auto inc = t.include_regs.find(key);
-  if (inc == t.include_regs.end()) return R;
-  std::vector<int> regs;
-  for (int r : inc->second) if (reg_of(w, r)) regs.push_back(r);
-  // ResetRegulation on every regulation of the key (FillEntrantLists), then the stored lists: the five masters' picks and their children's equal slices.
+  std::vector<int> regs, masters;
+  for (int key : keys) {
+    const auto inc = t.include_regs.find(key);
+    if (inc == t.include_regs.end()) continue;
+    for (int r : inc->second) if (reg_of(w, r)) regs.push_back(r);
+    for (int m : include_key_masters(key)) masters.push_back(m);
+  }
+  // ResetRegulation on every regulation of the keys (FillEntrantLists), then the stored lists: the masters' picks and their children's equal
+  // slices. Every list of the day is drawn before any fixture is filed (probe 115: regs 36 to 41 take 92 consecutive draws).
   for (int r : regs) { R.records_freed += free_records(w, r).size(); w.reg_teams.erase(r); }
   clear_competition_slots(w, regs);  // ResetRegulation's slot part, as in build_regs
   std::map<int, std::vector<uint32_t>> lists;
-  for (int m : include_key_masters(key)) {
+  for (int m : masters) {
     if (std::find(regs.begin(), regs.end(), m) == regs.end()) continue;
     const auto g = given.find(m);
     lists[m] = g != given.end() ? g->second : wc_qualifier_entrants(w, m, rng);
@@ -227,7 +232,6 @@ WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, 
   }
   // The masters in their call order, each followed by its children: parents keep their list, group children and the knockout file their fixtures in
   // the lowest free slots (probe 114: regs 44, 46, 104; the include table has 104 first).
-  const auto masters = include_key_masters(key);
   const auto place = [&](int r) { return std::find(masters.begin(), masters.end(), r & 0x3FF) - masters.begin(); };
   std::stable_sort(regs.begin(), regs.end(), [&](int a, int b) { return place(a) < place(b); });
   // Dates: the date case's day numbers count from 1 January of year + 1, from the event day (5 August, day 216) on from 1 January of `year`.

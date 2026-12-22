@@ -144,3 +144,16 @@
 2026-12-22	s145pmoff	post-merge	4a1c037	C27JOFF	160	0	0	SAME	SAME	n/a	unchanged	n/a	master post-merge of winter-order vs c27joff
 2026-12-22	s145pmfc	fresh	4a1c037	FC1I	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge of winter-order fresh-career vs fc1i (resume SAME)
 2026-12-22	s145pm_ia2	integrated	4a1c037	IA2S145	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s145 (post-merge of winter-order)
+2026-12-22	s145cfc	fresh	fb74e4b	FC1I	n/a	n/a	n/a	DIFF METRICS,LOG,STATE,STEPS	n/a	SAME	n/a	3	s1b-close packages A-E; DIFF from step 32 (scouting)
+2026-12-22	s145c	gate	fb74e4b	C27J	160	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close packages A-E; DIFF from step 159 (1 January order) and stored wages; superseded by s145d
+2026-12-22	s145coff	gate	fb74e4b	C27JOFF	160	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close packages A-E, same causes
+2026-12-22	s145c_ia2	integrated	fb74e4b	IA2S145	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	IA2 mixed default and retry differ from ia2s145 (packages A-E); loan_buy and agents-on fresh exit 0
+2026-12-23	s145d	gate	415bec1	C27J	161	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close with rows 30 and 5: vs s145c only the 5 August 2023 tournaments' fixtures (first state change S2023.oct matches), then step 662 when they are played
+2026-12-23	s145doff	gate	415bec1	C27JOFF	161	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close with rows 30 and 5, same causes
+2026-12-23	s145dfc	fresh	415bec1	FC1I	n/a	n/a	n/a	DIFF METRICS,LOG,STATE,STEPS	n/a	SAME	n/a	3	s1b-close with rows 30 and 5: DIFF from step 31, the club pass of 1 August 2020
+2026-12-23	s145d_ia2	integrated	415bec1	IA2S145	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	IA2 mixed default and retry differ from ia2s145 (August-start career: scouting, club pass of 1 August); 0 status transition violations in both and in loan_buy; agents-on fresh exit 0
+2026-12-23	s145f	gate	576d90f	S145D	161	0	0	SAME	SAME	n/a	unchanged	n/a	s1b-close final tree (first window Disabled, career defaults): SAME as s145d; ctest 161 of 161
+2026-12-23	s145foff	gate	576d90f	S145DOFF	161	0	0	SAME	SAME	n/a	unchanged	n/a	scouting off, SAME as s145doff
+2026-12-23	s145ffc	fresh	576d90f	S145DFC	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	fresh career, earlier configuration, SAME as s145dfc
+2026-12-23	s145fdef	fresh	576d90f	none	n/a	n/a	n/a	n/a	n/a	SAME	n/a	3	FIRST REFERENCE RUN of the career defaults (PES_AUDIT_DEFAULTS=1): scouting, player events and incoming offers together, five seasons, idle user; 152 offers queued and posted, 305 event posts, 132 scout steps; no new invariant break; state and steps equal the earlier configuration with PES_AUDIT_OFFERS=1
+2026-12-23	s145f_ia2	integrated	576d90f	S145D_IA2	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default, mixed retry and loan_buy identical to s145d_*; agents-on fresh career metrics and state identical to s145dag

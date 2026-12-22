@@ -190,6 +190,13 @@ pes::ml::CoachPool career_coach_pool(const pes::vfs::Vfs& vfs) {
   return pool;
 }
 
+void read_scout_countries(const pes::vfs::Vfs& vfs, pes::scout::ScoutTables& out) {
+  const auto cb = vfs.read("common/etc/pesdb/Country.bin");
+  out.country_region.clear();
+  for (const auto& c : pesdb::parse_countries(cb.data(), cb.size())) out.country_region.emplace(c.id, c.region);
+  if (!out.country_region.empty()) out.first_country_region = out.country_region.begin()->second;  // EditData's table is in id order
+}
+
 std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe) {
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
   const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");

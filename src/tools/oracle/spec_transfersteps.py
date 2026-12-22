@@ -28,6 +28,9 @@ AT_ENTRY = (0x3F982801, 0xBE7DCA10, 0x891376E2, 0x12B10FF2)  # boundary 4 (after
 PASSES = {0x140F6837C: 'LoanReturns_Run', 0x140F684C8: 'FUN_140F0A230', 0x140F6859A: 'FUN_140F1DEB0', 0x140F686D3: 'FUN_140F31E50'}
 
 
+# The setup returns about 880 loans at some 8 million instructions each; 3 billion (the former limit) stopped inside them. About 30 minutes.
+MAX_INSNS = 40_000_000_000
+
 def main() -> None:
     exe, dump = sys.argv[1], sys.argv[2]
     opt = lambda k, d: int(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else d
@@ -167,7 +170,7 @@ def main() -> None:
     for site, name in PASSES.items():
         e.on(site, lambda em, name=name: marks.append((name, len(calls))))
 
-    r = e.call(0x140F68300, max_insns=opt('--max', 3_000_000_000))
+    r = e.call(0x140F68300, max_insns=opt('--max', MAX_INSNS))
     print('MLSetup_TransferSteps_Run: %s, %d instructions' % (r.stop, r.instructions))
     print('  heap: top %#x of %#x, %d blocks live' % (e.heap_top - pesemu.HEAP, pesemu.HEAP_SIZE, len(e._sizes)))
     if not r.ok:  # where it stopped: rip and the .text return addresses on the stack (innermost first)
@@ -229,7 +232,7 @@ def main() -> None:
         alive = bool(hobj) and e.read(hobj + 0x10, 1) == b'\0' and comp != 0
         print('daystep: handle %s, object %#x, component %#x, alive %s' % (r1.stop, hobj, comp, alive))
         if alive:
-            r2 = e.call(0x140F67630, comp, max_insns=opt('--max', 3_000_000_000))
+            r2 = e.call(0x140F67630, comp, max_insns=opt('--max', MAX_INSNS))
             words = struct.unpack('<4I', e.read(gen, 16))
             print('MLMode_DailyComponentsStep: %s; generator %08x %08x %08x %08x %s; calls %d' % (
                 r2.stop, *words, 'EQUAL to S0' if words == S0 else 'different from S0', len(calls) - n0))

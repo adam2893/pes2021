@@ -15,7 +15,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from spec_ball_motion import CONSTANTS, STATE, Ball, ball_section, f32  # noqa: E402
+from spec_ball_motion import CONSTANTS, INERTIA, STATE, Ball, ball_section, f32  # noqa: E402
 
 LAUNCH, ANGLE, TABLE, FRAME_RATE = 0x140874860, 0x14046F230, 0x1437F4808, 0x14351AE54
 RECORD, SURFACE, SAMPLE_1 = 10576, 10141, 8 * (5 + 17)
@@ -47,7 +47,8 @@ def main() -> None:
         e.define(args, f32(*pos, 0, *vel, 0, *spin), 'kick', 'arguments 4 to 6')
         res = e.call(LAUNCH, out, 0, ball, args, args + 16, args + 32, 1, max_insns=100_000)
         assert res.ok, res.stop
-        return list(struct.unpack('<9f', e.read(out, 36)))
+        s = struct.unpack('<9f', e.read(out, 36))
+        return [*s[:6], *(c / INERTIA for c in s[6:])]  # the state holds angular momentum
 
     worst_v = worst_w = worst_a = 0.0
     n = opt('--kicks', 2000)

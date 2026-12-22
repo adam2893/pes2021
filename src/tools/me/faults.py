@@ -33,6 +33,10 @@ BALL_FAULTS = [
     ('launch step ignored', MOTION, 'options.launch_step && ', 'false && '),
     ('stop speed ignored', MOTION, 'if (stop * stop > v.z * v.z + v.x * v.x)', 'if (false)'),
     ('rotation direction', MOTION, 'q.z * r.y - q.y * r.z', 'q.y * r.z - q.z * r.y'),
+    ('contact blends spin with momentum', MOTION, 'target_x * scale * kBallInertia', 'target_x * scale'),
+    ('no-spin list taken as spin', MOTION, 'spin = spin_of(ball.no_spin_sequence[static_cast<size_t>(interval) % ball.no_spin_sequence.size()]);',
+     'spin = ball.no_spin_sequence[static_cast<size_t>(interval) % ball.no_spin_sequence.size()];'),
+    # the inertia in the vertical target is no fault to look for: that target is always 0
     ('two constants swapped', DECODER, 'c.drag_speed_max, c.drag_speed_min', 'c.drag_speed_min, c.drag_speed_max'),
 ]
 MATH_FAULTS = [

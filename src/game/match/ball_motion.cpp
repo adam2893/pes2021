@@ -44,18 +44,21 @@ int32_t truncate(float v) {
   return v >= -2147483648.0f && v < 2147483648.0f ? static_cast<int32_t>(v) : std::numeric_limits<int32_t>::min();
 }
 
+Vec3 spin_of(const Vec3& angular_momentum) {
+  return {kBallInverseInertia * angular_momentum.x, kBallInverseInertia * angular_momentum.y, kBallInverseInertia * angular_momentum.z};
+}
+
 // Gravity, drag and the sideways (Magnus) force, as an acceleration. Advances the no-spin timer.
-Vec3 air_acceleration(BallState& ball, const BallConstants& c, float dt, bool simplified) {
+Vec3 air_acceleration(BallState& ball, Vec3 spin, const BallConstants& c, float dt, bool simplified) {
   const Vec3 v = ball.velocity;
   const float horizontal_squared = v.z * v.z + v.x * v.x;
   if (horizontal_squared <= kAirForceSpeedSquared) return {0.0f, -kGravity, 0.0f};
   const float speed = std::sqrt(horizontal_squared);
 
-  Vec3 spin = ball.spin;
   if (ball.no_spin) {
     ball.no_spin_time = dt + ball.no_spin_time;
     const int32_t interval = truncate(ball.no_spin_time / kNoSpinInterval);
-    if (interval >= 0) spin = ball.no_spin_sequence[static_cast<size_t>(interval) % ball.no_spin_sequence.size()];
+    if (interval >= 0) spin = spin_of(ball.no_spin_sequence[static_cast<size_t>(interval) % ball.no_spin_sequence.size()]);
   }
 
   // The drag crisis: drag grows with speed up to the lower drag speed, falls up to the upper one, then grows again.
@@ -168,7 +171,7 @@ SpinKick spin_kick(const BallConstants& c, size_t surface, const Vec3& arrival, 
 }
 
 // The spin after a contact: a blend from the present spin to the one of a ball rolling at the speed it leaves with.
-void spin_after_contact(Vec3& spin, const BallConstants& c, size_t surface, const Vec3& leaving, float fall_kmh, float blend_xz) {
+void spin_after_contact(Vec3& momentum, const BallConstants& c, size_t surface, const Vec3& leaving, float fall_kmh, float blend_xz) {
   const float lift = leaving.y * 0.0f;
   float target_x = (leaving.z - lift) / kBallRadius;
   const float target_y = (leaving.x * 0.0f - leaving.z * 0.0f) / kBallRadius;
@@ -177,21 +180,21 @@ void spin_after_contact(Vec3& spin, const BallConstants& c, size_t surface, cons
   float scale = 1.0f;
   if (squared * 0.5f * 0.5f / kPi / kPi > c.bound_roll_max * c.bound_roll_max)
     scale = c.bound_roll_max / (std::sqrt(squared) * 0.5f / kPi);
-  target_x *= scale;
-  target_z *= scale;
-  spin.x = (target_x - spin.x) * blend_xz + spin.x;
-  spin.z = (target_z - spin.z) * blend_xz + spin.z;
+  momentum.x = (target_x * scale * kBallInertia - momentum.x) * blend_xz + momentum.x;
+  momentum.z = (target_z * scale * kBallInertia - momentum.z) * blend_xz + momentum.z;
 
   const float t = ramp_up(fall_kmh, c.bound_to_rotation_speed_min_y[surface], c.bound_to_rotation_speed_max_y[surface]);
   const float base_y = t * c.bound_to_rotation_add_rate_y[surface] + c.bound_to_rotation_base_y[surface];
-  const float change_y = target_y - spin.y;
+  const float change_y = target_y * kBallInertia - momentum.y;
   const float strong = base_y * 2.5f;
   const float blend_y = (base_y - strong) * (ramp_up(std::fabs(change_y), 0.0f, 0.01f) * 100.0f) / 100.0f + strong;
-  spin.y = change_y * (blend_y > 1.0f ? 1.0f : (0.0f > blend_y ? 0.0f : blend_y)) + spin.y;
+  momentum.y = change_y * (blend_y > 1.0f ? 1.0f : (0.0f > blend_y ? 0.0f : blend_y)) + momentum.y;
 }
 
-// Bounce or roll: new velocity and spin for a ball that reached the ground in this step. `start` is the state before the step.
-void touch_ground(BallState& ball, const BallState& start, const BallConstants& c, size_t surface, float ground, float dt, bool simplified) {
+// Bounce or roll: new velocity and momentum for a ball that reached the ground in this step. `start` is the state before the step, `spin`
+// its spin.
+void touch_ground(BallState& ball, const BallState& start, const Vec3& spin, const BallConstants& c, size_t surface, float ground, float dt,
+                  bool simplified) {
   const Vec3 arrival = start.velocity;
   const float horizontal_speed = std::sqrt(arrival.x * arrival.x + arrival.z * arrival.z);
   const float horizontal_kmh = to_kmh(horizontal_speed);
@@ -228,14 +231,14 @@ void touch_ground(BallState& ball, const BallState& start, const BallConstants& 
     bool top_spin = false;
     if (!rolling) {
       const float per_radius = friction / kBallRadius;
-      const SpinKick k = spin_kick(c, surface, arrival, start.spin, horizontal_speed, spin_blend, per_radius * v.z / friction,
+      const SpinKick k = spin_kick(c, surface, arrival, spin, horizontal_speed, spin_blend, per_radius * v.z / friction,
                                    per_radius * (0.0f - v.x) / friction);
       kick = k.velocity;
       bounce += k.bounce_add;
       top_spin = k.forward;
     }
     const Vec3 leaving{kick.x * kick_rate + v.x * friction, kick.y * kick_rate + friction * 0.0f, kick.z * kick_rate + v.z * friction};
-    spin_after_contact(ball.spin, c, surface, leaving, fall_kmh, rolling || top_spin ? 1.0f : spin_blend);
+    spin_after_contact(ball.angular_momentum, c, surface, leaving, fall_kmh, rolling || top_spin ? 1.0f : spin_blend);
 
     // The slowest fall a contact at this speed counts as.
     const float least = from_kmh(horizontal_kmh * c.natural_bound_a[surface] + c.natural_bound_b);
@@ -265,11 +268,11 @@ void step_ball(BallState& ball, const BallConstants& constants, float dt, const 
   const BallState start = ball;
   const Vec3& p = start.position;
   const Vec3& v = start.velocity;
-  const Vec3& w = start.spin;
+  const Vec3 w = spin_of(start.angular_momentum);
   const float spin_squared = (w.y * w.y + w.x * w.x) + w.z * w.z;
   const bool moving = p.y > kBallRadius || spin_squared > 0.0f || (v.x * v.x + v.y * v.y) + v.z * v.z > 0.0f;
   if (moving) {
-    const Vec3 a = air_acceleration(ball, constants, dt, options.simplified);
+    const Vec3 a = air_acceleration(ball, w, constants, dt, options.simplified);
     ball.velocity = {a.x * dt + v.x, a.y * dt + v.y, a.z * dt + v.z};
     ball.position = {dt * ball.velocity.x + p.x, dt * ball.velocity.y + p.y, dt * ball.velocity.z + p.z};
   }
@@ -278,7 +281,7 @@ void step_ball(BallState& ball, const BallConstants& constants, float dt, const 
   const float ground = ground_height(ball.position, options.raised_pitch);
   if (moving && ground > ball.position.y) {
     const size_t surface = start.surface < kPitchSurfaces ? start.surface : 1;
-    touch_ground(ball, start, constants, surface, ground, dt, options.simplified);
+    touch_ground(ball, start, w, constants, surface, ground, dt, options.simplified);
   } else {
     ball.velocity = {(ball.position.x - p.x) / dt, (ball.position.y - p.y) / dt, (ball.position.z - p.z) / dt};
   }

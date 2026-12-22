@@ -90,7 +90,7 @@ void test_flight() {
   CHECK(std::fabs(slow.velocity.y + 9.80665f * kStep) < 1e-4f && std::fabs(slow.velocity.x - 1) < 1e-4f);  // gravity only
 
   BallState fast;
-  fast.position = {0, 5, 0}, fast.velocity = {20, 0, 0}, fast.spin = {0, 30, 0};
+  fast.position = {0, 5, 0}, fast.velocity = {20, 0, 0}, fast.angular_momentum = {0, 30 * kBallInertia, 0};
   const auto flight = simulate_ball(fast, c, 60, false, 30);
   CHECK(flight.size() == 30 && flight.back().velocity.x < 20 && flight.back().velocity.x > 15);
   CHECK(flight.back().position.z < -0.05f);  // spin about +y turns a ball travelling along +x towards -z

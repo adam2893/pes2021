@@ -34,6 +34,8 @@ frame time. The POC therefore covers the ball between two contacts. It is not a 
   *Later (F1): the oracle now runs the Windows library's own functions and the port has its own exact copies. Rotation is compared bit for bit
   and is equal, so it is in the same class as position and velocity.*
 - It is not proof of in-game behaviour. That needs a capture of a real trajectory: one memory dump while the ball is in the air.
+  *Done on 2026-12-23 (class V4): 4,617 moving steps and 114 whole flights from real matches are equal bit for bit, after one error was
+  corrected that the oracle could not show (moment of inertia, `findings.md`, "VM session 1"). Test: ctest `ball_capture`.*
 
 ## Stop rule
 

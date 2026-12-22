@@ -2,7 +2,8 @@
 // Ports the integrator (0x140876360), its air forces (0x140874470) and the simulation loop (0x140873EE0). The game runs the loop once per
 // kick for 250 steps and plays the result back.
 // fidelity: exact against the original functions run in the emulation oracle, on the recorded states (bit for bit, rotation included;
-// tests/game/ball_motion_replay_test.cpp). Not checked against a capture of a real match yet.
+// tests/game/ball_motion_replay_test.cpp), and against the steps between recorded frames of real matches
+// (src/tools/me/ball_capture_check.cpp; docs/me/findings.md has the numbers and the limits).
 // Not ported: what sets the launch speed and spin, contact with players, posts and net, and the loop's four observers.
 // Axes: y is up, x and z span the pitch; metres, seconds, radians per second.
 #pragma once
@@ -22,11 +23,14 @@ struct Quaternion {
 };
 
 inline constexpr float kBallRadius = 0.10868593f;
+// A solid ball of 0.43 kg. The game keeps angular momentum, not spin: momentum = inertia * spin (kg m^2 / s, rad/s).
+inline constexpr float kBallInertia = 0.4f * 0.43f * kBallRadius * kBallRadius;
+inline constexpr float kBallInverseInertia = 1.0f / kBallInertia;
 
 struct BallState {
-  Vec3 position, velocity, spin;
-  // No-spin flight (the game's "nonSpin"): the sideways force follows a fixed list of spins, one per 0.4 s, instead of the real spin. The
-  // first bounce ends it.
+  Vec3 position, velocity, angular_momentum;
+  // No-spin flight (the game's "nonSpin"): the sideways force follows a fixed list of spins (kept as angular momentum), one per 0.4 s,
+  // instead of the real spin. The first bounce ends it.
   bool no_spin = false;
   float no_spin_time = 0;
   std::array<Vec3, 6> no_spin_sequence{};

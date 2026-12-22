@@ -48,7 +48,7 @@ Recorded record(const BallState& s) {
   Recorded r{};
   size_t at = 0;
   const auto put = [&](const Vec3& v) { for (float f : {v.x, v.y, v.z}) r[at++] = std::bit_cast<uint32_t>(f); };
-  put(s.position), put(s.velocity), put(s.spin);
+  put(s.position), put(s.velocity), put(s.angular_momentum);
   at = 10;
   r[at++] = std::bit_cast<uint32_t>(s.no_spin_time);
   for (const Vec3& v : s.no_spin_sequence) put(v);
@@ -64,7 +64,7 @@ BallState state_of(const Recorded& r) {
   size_t at = 0;
   const auto word = [&] { return std::bit_cast<float>(r[at++]); };
   const auto vec = [&] { const float x = word(), y = word(), z = word(); return Vec3{x, y, z}; };
-  s.position = vec(), s.velocity = vec(), s.spin = vec();
+  s.position = vec(), s.velocity = vec(), s.angular_momentum = vec();
   at = 10;
   s.no_spin_time = word();
   for (Vec3& v : s.no_spin_sequence) v = vec();

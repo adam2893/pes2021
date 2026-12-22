@@ -2,7 +2,8 @@
 """Spec: the ball between two contacts. Runs the original integrator (0x140876360), simulation loop (0x140873EE0) and constants loader
 (0x141E73720) under emulation and records their results for tests/game/ball_motion_replay_test.cpp, which compares the port with them.
 Criteria: docs/me/poc-ball-criteria.md. Defined inputs, by reading the code that uses them: the registry pointer 0x1436F3DC8 -> +0x2C0
-match environment -> u16 +26 match mode. The unit factors 0x14349F740 / 0x14349F780 are the .data file image (1.0).
+match environment -> u16 +26 match mode. The state holds angular momentum; the ball's inertia and its inverse (0x14349F740, 0x14349F780)
+are 1.0 in the file and are set by the start-up initializer 0x140875F20, which runs here first. A running game holds the same values.
 sqrtf, sinf and cosf run the bytes of the Windows library the game uses (winmaths.py).
 
 usage: spec_ball_motion.py <exe> <constant_match.raw> <ucrtbase.img> <out.bin> [--steps N] [--launches N] [--seed S]
@@ -23,7 +24,8 @@ from winmaths import WindowsMaths  # noqa: E402
 from unicorn import UC_HOOK_BLOCK, UC_HOOK_CODE  # noqa: E402
 from unicorn.x86_const import UC_X86_REG_MXCSR, UC_X86_REG_XMM0  # noqa: E402
 
-STEP, AIR, LOOP, LOADER = 0x140876360, 0x140874470, 0x140873EE0, 0x141E73720
+STEP, AIR, LOOP, LOADER, SET_INERTIA = 0x140876360, 0x140874470, 0x140873EE0, 0x141E73720, 0x140875F20
+INERTIA = struct.unpack('<f', struct.pack('<I', 0x3B05277E))[0]
 CODE = {'step': (STEP, 0x140877490), 'air': (AIR, 0x1408747EF)}
 REGISTRY, ENV_SLOT, ENV_MODE = 0x1436F3DC8, 0x2C0, 26
 STATE, USED, CONSTANTS = 268, 140, 740
@@ -62,8 +64,10 @@ def vary(section: bytes, r: random.Random) -> bytes:
 
 
 def state(pos, vel, spin, surface=1, no_spin=False, timer=0.0, table=None, quat=(0.0, 0.0, 0.0, 1.0)) -> bytes:
+    """spin and table in rad/s; the state keeps them as angular momentum"""
     table = table or [(0.0, 0.0, 0.0)] * 6
-    b = f32(*pos) + f32(*vel) + f32(*spin) + bytes(4) + f32(timer) + b''.join(f32(*t) for t in table)
+    momentum = lambda v: f32(*(c * INERTIA for c in v))
+    b = f32(*pos) + f32(*vel) + momentum(spin) + bytes(4) + f32(timer) + b''.join(momentum(t) for t in table)
     b += struct.pack('<B3xI', no_spin, surface) + f32(*quat)
     assert len(b) == USED
     return b + bytes(STATE - USED)
@@ -95,6 +99,7 @@ class Ball:
     def __init__(self, exe: str, library: str) -> None:
         self.e = e = Emu(exe, footprint=False)
         WindowsMaths(library).install(e)
+        assert e.call(SET_INERTIA).ok and e.read(0x14349F740, 4) == struct.pack('<I', 0x3B05277E)
         registry = e.synthetic('match registry', 0x400)
         self.env = e.synthetic('match environment', 0x100)
         e.define(REGISTRY, struct.pack('<Q', registry), 'registry pointer', 'read at 0x140876798')

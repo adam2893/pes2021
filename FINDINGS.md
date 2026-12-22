@@ -9058,3 +9058,5 @@ Gameplay: a career with a user club now has its scouts working, daily events for
   because of this. `PES_AUDIT_DEFAULTS=1` makes the audit use the function; `PES_ML_BARE=1` gives the program the earlier set. Test: `construct_world`.
 - The scouts run only when the World holds their block (new career, save). A World loaded from a memory dump has none and keeps the placeholder draw.
 - The computer clubs' original transfer search stays off (D3): the transfer frequency setting has no effect under the default model. No cross-platform work: a choice of defaults, no new reading.
+- Verified (run s145fdef, 576d90f): five seasons, idle user, 16 save / resume round trips with the same end state, 152 offers queued and posted, 305 event posts, 132 scout steps, no new invariant break. Attribution: the
+  earlier configuration plus `PES_AUDIT_OFFERS=1` gives the same state and step trace byte for byte; without the offers the first difference is step 18 (2020-07-19). Regression evidence, not a comparison with the game.

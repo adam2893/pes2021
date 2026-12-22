@@ -152,3 +152,7 @@
 2026-12-23	s145doff	gate	415bec1	C27JOFF	161	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	s1b-close with rows 30 and 5, same causes
 2026-12-23	s145dfc	fresh	415bec1	FC1I	n/a	n/a	n/a	DIFF METRICS,LOG,STATE,STEPS	n/a	SAME	n/a	3	s1b-close with rows 30 and 5: DIFF from step 31, the club pass of 1 August 2020
 2026-12-23	s145d_ia2	integrated	415bec1	IA2S145	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	IA2 mixed default and retry differ from ia2s145 (August-start career: scouting, club pass of 1 August); 0 status transition violations in both and in loan_buy; agents-on fresh exit 0
+2026-12-23	s145f	gate	576d90f	S145D	161	0	0	SAME	SAME	n/a	unchanged	n/a	s1b-close final tree (first window Disabled, career defaults): SAME as s145d; ctest 161 of 161
+2026-12-23	s145foff	gate	576d90f	S145DOFF	161	0	0	SAME	SAME	n/a	unchanged	n/a	scouting off, SAME as s145doff
+2026-12-23	s145ffc	fresh	576d90f	S145DFC	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	fresh career, earlier configuration, SAME as s145dfc
+2026-12-23	s145f_ia2	integrated	576d90f	S145D_IA2	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default, mixed retry and loan_buy identical to s145d_*; agents-on fresh career metrics and state identical to s145dag

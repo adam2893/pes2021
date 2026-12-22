@@ -34,9 +34,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 - **NEXT (session 146):** branch `s1b-close` (worktree `.claude/worktrees/winter-order`), ahead of master (`git log master..s1b-close`), **not merged**. All S1b captures are done and
   D1 to D6 are decided. In order:
-  1. One gate chain on the final tree, tag **s145f** (`private-reference/remediation/run_s145f.sh`, output `run_s145f.out`): the earlier configurations are expected SAME against s145d*; the new defaults
-     (`PES_AUDIT_DEFAULTS=1`, tag s145fdef: five seasons, idle user, save / resume) get their first reference. Record the rows with `gate_record.py`.
-  2. Ask the user to approve the new references (section 4), promote them, merge, rebuild_names, post-merge gates.
+  1. Gate chain on the final tree **done** (s145f at 576d90f, section 8).
+  2. Wait for the user's approval of the new references (section 4). Then `private-reference/remediation/promote_c27k.sh`, the gates.sh default, REFERENCE_PROVENANCE.md,
+     `private-reference/s1bclose/progress.py` (dashboard text, run in the worktree), the merge, rebuild_names and the post-merge gates.
   3. Final S1b report (`docs/s1b-closure-report.md`, fields PENDING) and the user's formal acceptance (`docs/s1b-closure-checklist.md` section 5).
   4. Then the T7 milestone (`docs/t7-promotion-assessment-2026-12-05.md` section 0).
 - **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
@@ -77,7 +77,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 4. Outstanding user decisions
 
 - D1 to D6 are decided (`docs/user-decisions.md`).
-- **New references** (successors of c27j / c27joff / fc1i / ia2s145, plus first references for `loan_buy` and the new defaults): ask when chain s145f has passed. Attribution: main audit from
+- **New references** (successors of c27j / c27joff / fc1i / ia2s145, plus first references for `loan_buy` and the new defaults): **asked 2026-12-23**, proposed names c27k / c27koff, fc1j, ia2s145f, fd1 (career defaults). Attribution: main audit from
   step 159 (2022-01-02, S145-1), fresh career from step 31 (2020-08-01, row 30), row 5 from the August 2023 tournaments; 7381834 and the defaults change no existing configuration.
 - Formal S1b acceptance after the consolidated report (draft: `docs/s1b-closure-report.md`).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
@@ -122,8 +122,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (session 145, master post-merge at 4a1c037; later commits are records only)
 
-- Branch `s1b-close` at 415bec1 (2026-12-23, chain s145d, tree unchanged): ctest 161/161 passed, 0 failed, 0 skipped, main and scouting-off; audits, fresh career and IA2
-  DIFF against the references as predicted (section 4), resume SAME, 0 status-transition violations, `loan_buy` and the agents-on fresh career exit 0.
+- Branch `s1b-close` at 576d90f (2026-12-23, chain s145f, INPUTS UNCHANGED 483e1f10f1408131): ctest 161/161 passed, 0 failed, 0 skipped, main and scouting-off. Main, scouting-off, fresh career, IA2 default / retry,
+  `loan_buy` and agents-on all SAME as chain s145d (415bec1), which differs from the current references as predicted (section 4). Career defaults s145fdef: five seasons, idle user, resume SAME.
 - Master: s145pm / s145pmoff vs c27j / c27joff all SAME; ctest 160/160 passed, 0 failed, 0 skipped; INPUTS UNCHANGED (b364d7f751661de8).
 - Fresh s145pmfc SAME vs fc1i, resume SAME, 5 known unsupported classes. IA2 s145pm_mixed / _retry identical to ia2s145.
 - Branch gates s145a (dff43ce, SAME as c27i), s145g / s145goff / s145fc / IA2 (a267d82, first difference 5 August 2023 as predicted). Rows in `docs/verification-log.tsv`.

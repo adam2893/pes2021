@@ -21,7 +21,7 @@ executable; **regression** = only shown not to change. Numbers are those of `doc
 | # | Requirement | Status proposed | Evidence | Confidence and what it does not cover |
 |---|---|---|---|---|
 | 1 | Daily simulation over several seasons | met for the tested scope | runtime on many subsystems; five-season audits; tests 161 of 161 | exact and behavioural parts mixed, listed per batch in the S1b inventory; morale after matches partial |
-| 2 | Integrated verification | met for the tested scope, agents-on after merge PENDING | five-season audits (active and idle user), a constructed career with save / resume, user scenarios with and without retries, `loan_buy` | regression evidence: it finds breaks, it does not prove equality with the game |
+| 2 | Integrated verification | met for the tested scope, gates after the merge PENDING | five-season audits (active and idle user), a constructed career with save / resume, user scenarios with and without retries, `loan_buy` | regression evidence: it finds breaks, it does not prove equality with the game |
 | 3 | Calendar corrected | met | runtime for the 2022 stops (probe 47); static | the even-year stops of 2023 and 2024 rest on the same rule, static |
 | 4 | Settings audit | met with one named exception | static for all rows; oracle for every value of the transfer settings; runtime for all four stops values (exact), the first window and both ends of the transfer frequency | **exception: the transfer frequency has no effect in the default transfer model** (section 5); negotiation difficulty not captured in the game; match level and time belong to the match engine, salary display and currency to the UI |
 | 5 | The user's transfers, loans, renewals, incoming offers | met for the tested scope | runtime (probes 98 to 113) for the outcomes observed; static for the rest | wake date accepted under decision D5; unsupported cases fail closed (section 4) |
@@ -50,9 +50,9 @@ Every change of the reference results had an attribution and the user's approval
 | C27h, C27i, fc1h, ia2s136 | 2026-12-20 | refused youth players, state format (no change of behaviour), release order |
 | ia2s138, ia2s141 | 2026-12-20 and 12-21 | accepted incoming offers |
 | C27j, fc1i, ia2s145 | 2026-12-22 | national tournaments of 5 August |
-| successors from the s145d runs | **PENDING approval** | below |
+| c27k / c27koff, fc1j, ia2s145f (with `loan_buy`), fd1 (names proposed; runs s145f*) | **PENDING approval** | below; fd1 is the first reference for the career defaults |
 
-What moves the proposed references (branch `s1b-close`, chain s145d at 415bec1, ctest 161 passed, 0 failed, 0 skipped):
+What moves the proposed references (branch `s1b-close`, final chain s145f at 576d90f, ctest 161 passed, 0 failed, 0 skipped; every earlier configuration identical to chain s145d at 415bec1):
 
 | Change | Commit | First effect | Evidence |
 |---|---|---|---|
@@ -61,7 +61,7 @@ What moves the proposed references (branch `s1b-close`, chain s145d at 415bec1, 
 | Scouting at career start and with stops "Never" | 292e6ec | constructed careers | static; oracle for the settings |
 | Computer clubs' moves of 1 August in a new career | 371484b | fresh career, step 31 (1 August 2020) | runtime, exact: 25 of 25 moves, 555 squads |
 | "1st window transfers" Disabled respected everywhere | 7381834 | none: no reference uses the setting | runtime (probe 115, career 3) |
-| Scouting, player events and incoming offers on by default | the commit after 7381834 | none for the existing references (they choose their own configuration); a first reference for the new defaults | user decision D6 |
+| Scouting, player events and incoming offers on by default | 576d90f | none for the existing references (they choose their own configuration); a first reference for the new defaults | user decision D6 |
 | All lists of 5 August drawn before the fixtures are filed | 3c8ff5c | August 2023 tournaments; audits from step 662 | runtime, exact: 332 of 332 records |
 
 Size: against c27j, 242 season metrics above 50 change by 0.42 % in the median and 26 by more than 10 %; against fc1i 1.26 % and 23. Later differences follow from the shifted random
@@ -119,6 +119,10 @@ acceptance (criteria A3, A6 and A8 are open). Decided on 2026-12-23: S1b closes 
 `ml::career_options` switches on the scouting of the user's club, the daily events of the user's players and the computer clubs' offers for them, for every career with a user club. Before, all three were off by
 default. The scouts need their state in the career: a new career and a save have it; a career loaded from a memory capture of the original (the program's `--ml-days` command, a research path and today the only
 way the program itself starts a career) does not and keeps the placeholder. The earlier configurations stay available and keep their references.
+
+Verified together (run s145fdef): five seasons with an idle user, 1,077 day steps, 5 season switches, 132 scouting steps, 305 event posts, 152 offers made and all delivered, 50 renewals. The run with save and resume
+(16 round trips) ends in the same state; no invariant breaks that did not break before; no competition failed. The result equals, step by step, the earlier configuration with the offers switched on. A user who
+acts is covered by the user scenarios, which already ran with all three on.
 
 ## 6. Verification for the request
 

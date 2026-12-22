@@ -8839,7 +8839,27 @@ stored-wage gap has game evidence. Milestone S1b.
   (rating / stored rating) ^ |age - stored age|, truncated, was applied to six dumps from 7 March 2023 to 1 February 2024. These players' contract wage changed 16
   times between dumps; 15 new wages equal the scaled value at one end of the interval to the unit, none equals the unscaled stored wage. The
   port pays the unscaled wage. By 1 February 2024, 25 of the 29 differ by more than 10 %. Two records had been reset to 17-year-olds by March 2023: the game pays 6,904 and
-  3,853, the unscaled values are 35,000 and 23,000. Not ported yet (user decision D1, `docs/s1b-closure-checklist.md`). Tool `private-reference/probe114/wage29.cpp`.
+  3,853, the unscaled values are 35,000 and 23,000. Ported in closure package A (below). Tool `private-reference/probe114/wage29.cpp`.
 - **T7 A8** (FL27) is an offline run by its approved criteria (`docs/fl27-acceptance-criteria-2026-12-07.md`, start state from a season switch); the runtime reconciliation listed it as a VM
   run by mistake.
 - Cross-platform coverage: Windows captures only; no static reading was needed.
+
+### Session 145, closure package A (2026-12-22): stored wages in the season (Track C, branch `s1b-close`)
+
+Gameplay: 29 players have a wage set by hand in the game's data. Their pay now follows their rating and age when they renew, move or get an
+offer, as in the game. Before, renewals and transfers ignored the hand-set wage and offers used it unchanged.
+
+- **I1, stored wage (Finance_Player_WageValue 0x1415681C0; confirmed on four captures).** The port had three copies of the wage rule: the
+  offers' copy returned the stored wage unscaled, the copies of the renewals and of the season switch / permanent moves never read it. They are
+  one function now (`detail::wage_rule` over `finance_player_wage`, `career_values.h`). The branch was read again in the assembly
+  (0x141568278..0x14156830E); nothing is fitted. The 1 January renewals pass the age after the day's ageing, as their other rules do.
+- Runtime comparison, renewed contracts whose wage equals the game's (`tests/game/renewal_test.cpp`), before -> after: probe 48 (1 July 2022)
+  5,133 -> 5,151 of 5,153; probe 42 (1 July 2021) 3,161 -> 3,174 of 3,176; probe 47 (1 July 2022) 5,141 -> 5,159 of 5,161. On probe 42 the renewed
+  loan returnees go from 104 to 105 of 105. The two reset retirees with a stored wage, the 2 misses of the 805 of probe 48, hold the rule's
+  value too (records 1969 and 1977: 6,196 and 3,507 at age 16). The unit test holds two contract wages of probe 114 (6,904 and 15,072).
+- **What is left are star players.** The 6 remaining misses are records 1289 and 962 (both 2022 captures), 6871 and 811: class 5 to 7, no stored
+  wage, the game pays 6 to 19 % more. This fits the unported star term (Finance_Player_StarTerms 0x141568D00, decision D2); the term itself was
+  not evaluated for them (probable). Size of that limit: 2 of about 5,150 renewals a summer.
+- **Difference trace, five seasons against c27j:** the generator state is identical at all 945 steps. The saved states differ in the players'
+  component only, first at the 2021 season build; the audit log differs only in the wage and club wage bill lines. Same with the idle user.
+- Cross-platform coverage: Windows only; ps4ref has no pair for 0x1415681C0 (session 144), and four Windows captures decide it.

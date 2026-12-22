@@ -38,6 +38,14 @@ int32_t creation_wage(uint32_t stored_wage, const WageInput& in) {
 
 namespace {
 
+// The stored branch Finance_Player_WageValue and Finance_Player_Value share: trunc(powf(rating / stored rating, |age - stored age|) x stored).
+int32_t scaled_stored(int32_t stored, int rating, int stored_rating, int age, int stored_age) {
+  const float ratio = static_cast<float>(rating & 0xFF) / static_cast<float>(stored_rating & 0xFF);
+  const float expo = static_cast<float>(cvtt(std::fabs(static_cast<float>((age & 0xFF) - (stored_age & 0xFF)))));
+  const float f = (expo == 0.0f || ratio == 1.0f) ? 1.0f : std::pow(ratio, expo);
+  return cvtt(f * static_cast<float>(stored));
+}
+
 // Finance_PositionValueAdj (0x14298A450), by registered position.
 constexpr float kPositionAdj[13] = {-0.6f, 0.0f, 0.0f, 0.0f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.15f, 0.15f, 0.15f, 0.15f};
 
@@ -76,13 +84,16 @@ int32_t clamp_value(int32_t v) { return v > 99999900 ? 99999900 : std::max(1, v)
 
 }  // namespace
 
+int32_t finance_player_wage(const StoredWage& s, const WageInput& in) {
+  if (s.wage <= 0) return player_value(in);
+  if (s.stored_age == 0 || s.stored_rating == 0) return s.wage;
+  return std::clamp(scaled_stored(s.wage, in.rating, s.stored_rating, s.age, s.stored_age), 0, 99999900);
+}
+
 int32_t finance_player_value(const ValueInput& in) {
   if (in.stored_value > 0) {
     if (in.stored_age == 0 || in.stored_rating == 0) return in.stored_value;
-    const float ratio = static_cast<float>(in.rating & 0xFF) / static_cast<float>(in.stored_rating & 0xFF);
-    const float expo = static_cast<float>(cvtt(std::fabs(static_cast<float>((in.age & 0xFF) - (in.stored_age & 0xFF)))));
-    const float f = (expo == 0.0f || ratio == 1.0f) ? 1.0f : std::pow(ratio, expo);
-    const int32_t v = cvtt(f * static_cast<float>(in.stored_value));
+    const int32_t v = scaled_stored(in.stored_value, in.rating, in.stored_rating, in.age, in.stored_age);
     if (v > 100) return clamp_value(v);
   }
   const int32_t base = base_value(in.rating & 0xFF);

@@ -82,7 +82,7 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
   (chance 70, hit: wage x 1.3, round to 31/8, Appearance Bonus 238), answer 3 at chance 80, the menu accepts (list 2, from 0x140CC43BC)
   and the same-day activation (end and wage = the contract's; release fee = payload +0x10). Still unobserved: a miss at chance >= 80.
   Row 31 is not covered (no user transfer offer was made).
-- **Wage value: star term and stored-wage scaling (session 144; classification pending the user's decision; session 145: the scaling is confirmed on probe 114, 15 of 16 wage changes exact, FINDINGS "Session 145, follow-up"; decisions D1 and D2 in `docs/s1b-closure-checklist.md`).** Finance_Player_WageValue
+- **Wage value: star term (O, limit D2) and stored-wage scaling (done in session 145, closure I1, FINDINGS "closure package A"; the text below is the state before it; session 145: the scaling is confirmed on probe 114, 15 of 16 wage changes exact, FINDINGS "Session 145, follow-up"; decisions D1 and D2 in `docs/s1b-closure-checklist.md`).** Finance_Player_WageValue
   0x1415681C0 differs from the port's `player_value` / `creation_wage` in two ways (FINDINGS "Session 144", static, asm). (1) Its factor
   adds Finance_Player_StarTerms 0x141568D00 for class >= 5 players (EditData award lists, +30 / +15; the runtime competition award
   tables' key 0, +10 per listing). The port adds 0, which is exact only while no such listing exists (career creation). The value factor's

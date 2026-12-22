@@ -21,6 +21,7 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/career_values.h"
 #include "ml/contract_offer.h"
 #include "ml/user_training.h"
 #include "ml/regulation_queries.h"
@@ -66,20 +67,20 @@ constexpr uint16_t kRenewExt[2][3][2][5] = {
 }  // namespace
 
 namespace detail {
-// The wage rule (finance.h player_value) for record `idx` at club `team` (-1 = none) with the rating given.
-int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team) {
+int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int age_step) {
+  const Player& p = w.players[idx];
   WageInput in;
   in.rating = rating;
-  in.f13c = w.players[idx].f13c;
+  in.f13c = p.f13c;
   in.f30 = w.dev[idx].f[0x30];
-  in.f149 = w.players[idx].f149;
+  in.f149 = p.f149;
   if (team >= 0) {
     in.team_valid = true;
     const auto it = w.club_rank_byte.find(w.teams[size_t(team)].handle);
     in.rank_byte = it != w.club_rank_byte.end() ? it->second : 0;
     in.tier = w.teams[size_t(team)].tier;
   }
-  return player_value(in);
+  return finance_player_wage({int32_t(p.stored_wage), p.age + age_step, p.stored_age, p.stored_rating}, in);
 }
 
 }  // namespace detail

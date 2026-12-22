@@ -205,7 +205,7 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
       int x = int(rng.below(uint32_t(tot))), add = 1;
       for (int j = 0; j < 5; ++j) { if (x < wt[j]) { add = j + 1; break; } x -= wt[j]; }
       p.contract_year += add;
-      if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k));  // same rule as the summer (not checked on a winter capture)
+      if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k), 1);  // same rule as the summer (not checked on a winter capture)
     }
   }
   // 4. Moves. With agent_issues the CPU agents move players after the ageing instead (run_winter_agents), and winter_youth_path ends the step

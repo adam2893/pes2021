@@ -54,8 +54,9 @@ inline const Team* club_job_team(const World& w) {
 size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, pes::competition::Xorshift128& rng,
                              std::vector<std::pair<uint32_t, int>>* drawn = nullptr);
 
-// The wage rule (finance.h player_value) for record `idx` at club `team` (-1 = none) with the rating given (season_switch.cpp).
-int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
+// Finance_Player_WageValue (career_values.h finance_player_wage) for record `idx` at club `team` (index, -1 = none) with the rating given
+// (season_switch.cpp). `age_step` is added to the age where the world still holds the ages before the 1 January step.
+int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int age_step = 0);
 
 // Retirement_YouthPath (0x140FD1A30) for the records `retirees` with the exe's tables: the user's youth intake, the reset to age 16 and the
 // placement (club_of[idx]: the club whose Below(10) keeps the record, -1 for none), contracts, free states, f13c and wages (season_switch.cpp).

@@ -85,9 +85,9 @@ int32_t season_vary(int32_t v, int draw);
 // - 1,382,250) times a clamped factor, trunc, clamped to [0, 99,999,900]. factor = (f13c - 1000) / 10000 + 1 + (rank_byte - 5) / 20 +
 // (5 - tier) / 20 (tier 0 gives 0) + (min(f30, 7) - 4) / 20 + f149 / 500, clamped to [0.1, 100]; the rank and tier terms exist only when
 // the value is asked for a team (team_valid; rank_byte = the club's club-ranking entry byte +0xE, 0 when it has none). Not ported: the
-// four star-player terms of FUN_141568D00 (zero for ordinary players) and the branch for a record whose +0x170 is above 0 (29 records
-// in the world, a stored value). confirmed: probe 48 dump 6, 803 of 805 reset retirees (509 kept, 294 free; the 2 others have +0x170
-// set) and 5009 of 5029 CPU renewals (rating before the season's development, f13c after it).
+// four star-player terms of FUN_141568D00 (zero for ordinary players). A record whose +0x170 is above 0 (29 in the world) takes
+// career_values.h finance_player_wage instead. confirmed: probe 48 dump 6, 803 of 805 reset retirees (509 kept, 294 free; the 2 others have
+// +0x170 set) and 5009 of 5029 CPU renewals (rating before the season's development, f13c after it).
 struct WageInput { int rating = 0; uint32_t f13c = 0; int f30 = 0; int f149 = 0; bool team_valid = false; int rank_byte = 0; int tier = 0; };
 int32_t player_value(const WageInput& in);
 

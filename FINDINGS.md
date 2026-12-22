@@ -8806,6 +8806,13 @@ dumps, MD5-checked, with the generator words. One game run; day-to-day values ar
 - **Port (f96c5dd).** `include_key_event_year` takes the date's year; reg 46 as above; one reset pass; master order. ml_wc_qual part F: with the
   game's lists 92 of 92 records equal in slot, round, date and sides; through the day step from 4 August 92 of 92 in slot, round and
   date, the four entrant sets equal. The order inside a pot is random and not compared.
+- **Effect on the default audit, attributed (observed, port against port).** f96c5dd against dff43ce, five seasons, CPU agents off: 490 steps identical, first
+  difference step 491 = 5 August 2023. With the generator put back after the August filing in both versions, only the
+  tournament state differs from that step until step 528 (29 September), with the same generator state at every step. There the condition pass, which
+  walks the next date's teams in match-record order, makes the same 10,639 draws with the same bounds, but gives them to other
+  players: 30 September has the same 67 matches in another record order, because the new tournament records occupy other slots.
+  From step 530 (3 October) the generator differs as well. So the rest of the world changes through two channels only, the August draws and the record order,
+  up to the step where the runs part for good; later steps were not attributed one by one.
 - **Not ported, optional (S145-2):** filling regs 42, 43 and 45 after their groups (date functions 0x1415824B0 and 0x1415822B0, tables 0x14298E3A0 and
   0x14298E420). No capture spans July 2024.
 - **Cross-platform coverage.** Windows chosen: dumps and short, unambiguous decompiles. The PS4 reference was queried for 0x14157E850,

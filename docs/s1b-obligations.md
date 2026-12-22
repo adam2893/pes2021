@@ -7,8 +7,8 @@ Classification: **M** = mandatory before S1b closure / playable ML acceptance; *
 ## Session 145 updates
 
 - **M, done on branch `winter-order` (dff43ce):** the 1 January step with the CPU agents: ageing before the agents' pass, the retirees' youth path last (row 23, probe 114).
-- **M, on branch, baseline decision pending (f96c5dd):** key 13 (reg 41) fires in 2020, 2023, 2027; reg 46 drawn and filed; filing order of the 5 August step (row 11, probe 114).
-- **M, open (T7 A3):** January volumes: two independent game Januaries (2023 and 2024) lie above every port seed; most of the gap is 17-year-olds (loans 80 against 25 to 38). Lead: which clubs offer them on loan. No fitting.
+- **M, on branch, gated (s145g), new references and merge await approval (f96c5dd):** key 13 (reg 41) fires in 2020, 2023, 2027; reg 46 drawn and filed; filing order of the 5 August step (row 11, probe 114).
+- **M, open (T7 A3):** January volumes: two independent game Januaries (2023 and 2024) lie above every port seed; most of the gap is 17-year-olds (loans 80 against 25 to 38). The supply is equal (clubs' 16-year-olds on 31 December: game 1146, port 1174 and 1175; squad sizes alike), so the lead is the agents' January decision rate. No fitting.
 - **O, open (S145-1):** the 1 January step develops the players before the builds; the game builds first (ML_DayStep_Outer order), so the calendar-year cups' pot keys use pre-development ratings. Agents on and off; moves the default baseline.
 - **O, open (S145-2):** regs 42, 43 and 45 (knockouts of the European, Asian and American finals) are not filled after their groups; date rules read, not ported; no capture of July 2024.
 

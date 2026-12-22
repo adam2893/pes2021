@@ -136,3 +136,7 @@
 2026-12-22	s144pmfc	fresh	bb4cc1d	FC1H	n/a	n/a	n/a	SAME	n/a	SAME	n/a	5	master post-merge of reoffer fresh-career vs fc1h (resume SAME)
 2026-12-22	s144pm_ia2	integrated	bb4cc1d	IA2S141	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	IA2 mixed default and retry identical to ia2s141 (post-merge of reoffer)
 2026-12-22	s145a	gate	dff43ce	C27I	160	0	0	SAME	SAME	n/a	unchanged	n/a	branch winter-order, commit 1 (agents-on 1 January order) vs c27i
+2026-12-22	s145g	gate	a267d82	C27I	160	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	branch winter-order (national tournaments of August 2023); first difference 5 August 2023 as predicted, new references await approval
+2026-12-22	s145goff	gate	a267d82	C27IOFF	160	0	0	DIFF METRICS,LOG,STATE,STEPS	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	branch winter-order vs c27ioff; first difference 5 August 2023 as predicted
+2026-12-22	s145fc	fresh	a267d82	FC1H	n/a	n/a	n/a	DIFF METRICS,LOG,STATE,STEPS	n/a	SAME	n/a	5	branch winter-order fresh-career vs fc1h; first difference 5 August 2023 as predicted (resume SAME)
+2026-12-22	s145g_ia2	integrated	a267d82	IA2S141	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	IA2 mixed default and retry vs ia2s141 (branch winter-order); first logged difference October 2023

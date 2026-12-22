@@ -359,15 +359,32 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   rep.plans.insert(rep.plans.end(), l.plans.begin(), l.plans.end());
   rep.deals.insert(rep.deals.end(), l.deals.begin(), l.deals.end());
   for (const std::string& s : l.issues) add_issue(rep.issues, s);
-  // ComAgent_DailyClubPass: the day's plans join the agent's queue after whatever the player-event generator queued earlier in the agents'
-  // block (A7 I2b), and one shared flush drains it (ml/agent_queue.h).
-  for (const PassDeal& d : rep.deals) ml::queue_deal(w, d);
-  ml::FlushReport f = ml::flush_agent_deals(w, t, date, &rng, nullptr);
-  rep.deals = std::move(f.executed);
-  rep.refused = f.refused;
-  rep.posted_incoming = f.posted_incoming;
-  for (const PassDeal& d : rep.deals) rep.plans.push_back({d.buyer, d.player, d.seller, date, 0, uint8_t(d.plan_kind), 2, uint8_t(w.players[d.player].age), 0xFF});
-  for (const std::string& s : f.issues) add_issue(rep.issues, s);
+  // ComAgent_DailyClubPass 0x140F2EAF0: the day's plans join the agent's queue after whatever the player-event generator queued earlier in the
+  // agents' block (A7 I2b), and one shared flush drains it (ml/agent_queue.h).
+  std::vector<PassDeal> queued = std::move(rep.deals);
+  rep.deals.clear();
+  const auto flush = [&] {
+    for (const PassDeal& d : queued) ml::queue_deal(w, d);
+    ml::FlushReport f = ml::flush_agent_deals(w, t, date, &rng, nullptr);
+    rep.refused += f.refused;
+    rep.posted_incoming += f.posted_incoming;
+    for (const PassDeal& d : f.executed) rep.plans.push_back({d.buyer, d.player, d.seller, date, 0, uint8_t(d.plan_kind), 2, uint8_t(w.players[d.player].age), 0xFF});
+    for (const std::string& s : f.issues) add_issue(rep.issues, s);
+    rep.deals.insert(rep.deals.end(), std::make_move_iterator(f.executed.begin()), std::make_move_iterator(f.executed.end()));
+  };
+  flush();
+  // Then, on a day of window status 2 (1 July and 1 January, and the days the game stops for the user in the window), the clubs still short
+  // of players search once more on the squads the flush left, and a second flush follows (exact on probe 48's 1 July 2022 log).
+  if (ml::event_day_status(w, date, w.duty_from, w.august_start) == 2) {
+    ClubPassReport c = run_daily_club_pass(w, t, rng);
+    rep.second_pass = true;
+    rep.second_planned = c.planned;
+    rep.planned += c.planned;
+    rep.plans.insert(rep.plans.end(), c.plans.begin(), c.plans.end());
+    for (const std::string& s : c.issues) add_issue(rep.issues, s);
+    queued = std::move(c.deals);
+    flush();
+  }
   w.date = saved_date;
   w.day = saved_day;
   return rep;

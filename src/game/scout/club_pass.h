@@ -78,7 +78,9 @@ ClubPassReport flush_deals(ml::World& w, const ml::MlTables& t, const std::vecto
 struct AgentDayReport {
   bool ran = false;                // `date` is a transfer-window date
   bool club_pass = false;          // a day with calendar event 3 or 6 (FUN_141576950)
-  size_t planned = 0;              // PlanTransfer calls (club pass and layers)
+  size_t planned = 0;              // PlanTransfer calls (club passes and layers)
+  bool second_pass = false;        // the clubs searched again after the flush (window status 2)
+  size_t second_planned = 0;       // its PlanTransfer calls, counted in `planned` too
   std::vector<PassDeal> deals;     // executed, in queue order
   size_t refused = 0;              // planned deals the flush's re-check refused
   size_t posted_incoming = 0;      // A7 I2b: queued offers for user players the shared flush posted to the user club

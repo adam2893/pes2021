@@ -8760,3 +8760,53 @@ whose club has no room, how long an answered transfer offer blocks a player, and
   corrected with the next code batch.
 - **Cross-platform coverage.** PS4 not queried: the event-driver question was unambiguous in one Windows decompile plus dumps, and rows
   31 and 32 are Windows captures.
+
+### Session 145, continued (2026-12-22): group C captured (probe 114): rows 23 and 11, the 1 January order, the August tournaments, T7 volumes (Tracks B and C; branch `winter-order`)
+
+Gameplay: the January turnover now makes its new youngsters 16 years old as in the game, when the CPU clubs' own transfer system is on.
+The national-team tournaments are drawn in the right summer: the European finals of July 2024 were a year late, and the 14-team African
+tournament was never drawn. Milestone S1b (row 11, row 23) and T7 (A3).
+
+Capture: `private-reference/probe114/` (snap114.ps1, read-only, no debugger). The 7/3/2023 save was simulated to 1/2/2024; 23 EditData
+dumps, MD5-checked, with the generator words. One game run; day-to-day values are not a spread.
+
+- **1 January order (observed; order in code probable, IDA decompile).** The dump taken as the date became 1 January 2024 holds the 302
+  loan returns, the 555 leavers (state 4, contracts cleared) and age + 1 on all 17,289 players, but no renewal, no ability change, no deal
+  and no reset. On 3 January the 502 reset players are 16. ML_DayStep_Outer 0x1413007D0 runs MLMode_DailyComponentsStep (renewals, CPU
+  agents), the season events, MLSeason_DevelopAll 0x1412E2770, and last MLSeason_RunSwitchEvents, which reaches Retirement_YouthPath through
+  0x140FD19A0 (events 3 and 6).
+- **Port defect, agents on only (fixed, dff43ce).** `winter_youth_path` ran before the ageing and the development, so every winter reset was
+  17 on 1 January and had been developed once. Now: returns, leavers, renewals, ageing, agents, development, builds, youth path.
+  The renewals already used age + 1. Test: agents_snapshot check 9 (every reset is 16). The port still develops before the
+  builds, the reverse of the game's order, with agents on or off: not changed (it moves the default baseline); obligation S145-1.
+- **Row 23 answered (observed; port behaviour equal within its seeds).** The game's club-less under-21 stock keeps growing after February
+  2023: ages 16 / 17 / 18 / 19 are 38 / 117 / 78 / 5 on 7/3/2023, 177 / 108 / 72 / 3 on 15/9/2023 and 114 / 170 / 103 / 72 on 1/2/2024. The port with
+  agents on, from the same March dump, three seeds, fixed code: February 117 / 152 / 107 / 75, 108 / 132 / 103 / 73 and 98 / 136 / 105 / 73. Clubs with a
+  young player above 0x40: game 530, port 528 to 532. With agents off: 76 / 92 / 33 / 19 (the default model does not
+  accumulate them). So the accumulation of session 103 is the game's behaviour, not a port fault.
+- **T7 A3, summer 2023 (one game run, three port seeds):** permanent 888 (port 854 to 885), new loans 332 (279 to 308), free signings 85 (74 to 86).
+- **T7 A3, January 2024: a systematic shortfall (second independent game January above every port seed).** 31 December to 1 February, port
+  chained from March on fixed code: permanent 213 (port 147 to 170), new loans 217 (124 to 131). By age most of it is
+  17-year-olds, the previous summer's resets: loans 80 (25 to 38), permanent 48 (25 to 38); permanent 25-29: 49 (32 to 38); the players reset that
+  day: 95 (71 to 83). Starting the port from the game's own 31 December or 3 January dump gives less still (loans 77 to 115), but such a start lacks the
+  agents' search layers (session "T7d-5"). Cause not found; lead: which clubs offer 17-year-olds on loan in January. Nothing fitted.
+- **Row 11: key 12 and key 13 on 5 August 2023 (confirmed for 2023: dumps of 4 and 7 August, and the code).** Competition_SeasonEvents_Load
+  0x14157E850 adds 1 to key 13's year only while today is in 2020 or 2021, and Competition_Season_EventDriver loads the table on every
+  step. So key 13 (reg 41, the 24-team European finals, and its knockout reg 42) fires in 2020, 2023 and, by the rule, 2027. The port had
+  2020, 2024, 2028. In the dumps reg 41 has the same 24 teams in new groups with 36 records in July 2024, and reg 42's 2021 list and
+  records are gone. Key 12: reg 44 (16 teams), reg 104 (12) and reg 46 (14) are filed; regs 43 and 45 are empty before and after. So
+  the August step does not fill 42, 43 or 45. Reg 42 still held 16 teams and 15 records of July 2021, so it is filled after the groups.
+- **Reg 46 (0x2E), read and ported.** Entrants: every team of entry key 1 (14). The picker 0x141556200 shuffles them, because reg 0x2E is not in its
+  ranking list. Competition_Season_DrawPots 0x14155D5C0 sorts by team rating and deals pots of 4. The game's list put back
+  through the slot table gives pots rated 79-80, 76-78, 72-75 and 70-72; the tie at 72 (teams 34 and 37) falls either way. Byes: 0x142988F30 (after teams 1
+  and 8). Dates: case 19, Competition_Calendar_DatesReg46 0x141583DB0, table 0x14298E1C0. The third-place match follows +0x304 bit 9
+  (set on regs 1, 35, 43, 45 and 46).
+- **Filing order (observed).** The regulations of both keys are reset before any is filed (the new records start in key 13's old slots), then the
+  masters are filed in call order (44, 46, 104, then 41), not in include-table order (104 first).
+- **Port (f96c5dd).** `include_key_event_year` takes the date's year; reg 46 as above; one reset pass; master order. ml_wc_qual part F: with the
+  game's lists 92 of 92 records equal in slot, round, date and sides; through the day step from 4 August 92 of 92 in slot, round and
+  date, the four entrant sets equal. The order inside a pot is random and not compared.
+- **Not ported, optional (S145-2):** filling regs 42, 43 and 45 after their groups (date functions 0x1415824B0 and 0x1415822B0, tables 0x14298E3A0 and
+  0x14298E420). No capture spans July 2024.
+- **Cross-platform coverage.** Windows chosen: dumps and short, unambiguous decompiles. The PS4 reference was queried for 0x14157E850,
+  0x141583DB0, 0x141556200, 0x140FD19A0 and 0x1412E2770: no candidate for any, so no PS4 corroboration.

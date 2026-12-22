@@ -41,7 +41,7 @@ Cost: VM wall time including game start under cdb; user = manual steps.
 | 8 | K9-R1..R5, R7 creation branches | not staged; needs edited data | no | no | O | group H |
 | 9 | D2b user player table | done offline from dumps | yes (existing dumps) | - | closed | - |
 | 10 | UI screenshots | not staged | no | - | L (UI milestone) | 10 min, manual |
-| 11 | C21 key 12 (2023 build) | not staged | no | key 12 probable | O | group C (season 3 lineage) |
+| 11 | C21 key 12 (2023 build) | captured (probe 114) | yes | keys 12 and 13 confirmed for 2023; port fixed (f96c5dd) | O | done; the July 2024 knockouts (regs 42, 43, 45) have no capture |
 | 12 | 70 agent layer state | done 2026-11-30 | yes | - | closed | - |
 | 13 | 73 / 81: January pass (T7), score map, scout block | late-July, score map, scout block captured; January open | partly | no | M (January part, T7 A3 volumes) | no late-December save: a long sim from 26/6/2022 or 29/8/2022 (about 2 h, scripted Proceed) |
 | 14 | C28 residual, Copa Argentina row | not staged | no | model's deferred row matches probe 45 | O | group E |
@@ -51,7 +51,7 @@ Cost: VM wall time including game start under cdb; user = manual steps.
 | 20 | C26a loan returns post-match draw | not staged | no | static C26a reading | O | group B run B2 (below) |
 | 21 | days-out countdown vs growth | not staged | no | no | O | group B run B2 if an injured user player exists |
 | 22 | 98 A7 persistence | done 2026-12-09 | yes | - | closed | - |
-| 23 | A7 item 3 club-less u21 stock, season 3+ | not staged | no | no | M | group C: no breakpoints, three dumps; about 1.5 h of scripted Proceed from 7/3/2023 |
+| 23 | A7 item 3 club-less u21 stock, season 3+ | captured (probe 114) | yes | the game accumulates as the port with agents on; winter reset age fixed (dff43ce) | M | done |
 | 24 | 99 path E purchase | done 2026-12-10 | yes | variants static | closed (variants O) | - |
 | 25 | 103 V1-V6 (I3b, V5) | run A / 103b analysed; V5 fixed (V5-1 merged e02dbd9) | yes | PC status unanswered after two static passes | M | **probe 104 run 3 done 2026-12-20: answered** (incoming PC status 3 from creation, TC round B = window end; FINDINGS "Session 137"); remaining: the creation writer (static) and the port fix |
 | 26 | wake date +0x1674D94 | merged statically (wake-date); capture confirms | partial in probe 104 (daily words) | all four writers read | M | probe 104 logs the daily words; the pending-purchase variant needs a user offer (group A run A2) |

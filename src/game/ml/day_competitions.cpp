@@ -963,32 +963,20 @@ void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
   const MlOptions& opt = c.opt;
   auto block = [&](Block k, uint32_t item, auto&& body) { c.block(k, item, body); };
 
-  // World Cup qualifiers (regs 36 to 40, include key 11, event day 216 of 2020, 2024, 2028 ...): the entrants are picked by national ranking from the
-  // entry keys, drawn into groups and filed (build_wc_qualifiers, season_build.h). The step before 2021 is not in any capture; the build is checked
-  // against the 2021 lists and records of probe 38 (ml_wc_qual).
-  if (t.date_cases.count(12) && t.include_regs.count(11)) {
-    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
-    const int ny = int(nd & 0xFFFF);
-    const int64_t d5 = day_number(make_date(ny, 8, 5));
-    if ((ny & 3) == 0 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(36))
-      block(Block::Filing, 36, [&] { build_wc_qualifiers(w, t, ny, rng); });
-  }
-
-  // Include keys 12 (regs 0x2C, 0x2E, 0x68 and their groups) and 13 (reg 0x29, six groups): the same
-  // step on day 216 = 5 August of the years whose low 2 bits equal their event's (key 12: 2023, 2027 ...; key 13: 2020, then 2023,
-  // 2027 ..., include_key_event_year), in event-table order after key 11 (build_include_key; key 13 equals probe 38's 2020 result).
-  // The game resets the regulations of every event of the day before it files any (probe 114: the new records fill key 13's old slots first).
+  // The national tournaments of 5 August (event day 216, build_include_keys): the World Cup qualifiers (key 11, regs 36 to 40: 2020, 2024, 2028
+  // ...), key 12 (regs 0x2C, 0x2E, 0x68 and their groups: 2023, 2027 ...) and key 13 (reg 0x29, six groups: 2020, then 2023, 2027 ...,
+  // include_key_event_year), in event-table order. The entrants come from the entry keys by national ranking.
   {
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int ny = int(nd & 0xFFFF);
     const int64_t d5 = day_number(make_date(ny, 8, 5));
-    const auto master = [](int key) { return key == 13 ? 41 : 44; };
     std::vector<int> due;
-    if (day_number(w.date) < d5 && day_number(nd) >= d5)
+    if (day_number(w.date) < d5 && day_number(nd) >= d5) {
+      if ((ny & 3) == 0 && t.date_cases.count(12) && t.include_regs.count(11) && w.reg_words.count(36)) due.push_back(11);
       for (const int key : {12, 13})
-        if (const int ey = include_key_event_year(t, key, ny); ey >= 0 && ((ny ^ ey) & 3) == 0 && t.include_regs.count(key) && w.reg_words.count(master(key))) due.push_back(key);
-    if (due.size() > 1) for (const int key : due) free_include_key(w, t, key);
-    for (const int key : due) block(Block::Filing, uint32_t(master(key)), [&] { build_include_key(w, t, key, ny, rng); });
+        if (const int ey = include_key_event_year(t, key, ny); ey >= 0 && ((ny ^ ey) & 3) == 0 && t.include_regs.count(key) && w.reg_words.count(key == 13 ? 41 : 44)) due.push_back(key);
+    }
+    if (!due.empty()) block(Block::Filing, due.front() == 11 ? 36u : due.front() == 12 ? 44u : 41u, [&] { build_include_keys(w, t, due, ny, rng); });
   }
 
   // World Cup group stage (reg 34, children (k << 10) | 34): season event 10 (day 216 = 5 August, year low bits 1: 2021, 2025 ...)

@@ -12,6 +12,9 @@
 //  F. The 5 August 2023 step (probe 114, dumps of 4 and 7 August; its own skip message without them): with the game's lists for regs 44, 46, 104 and
 //     41, every record of keys 12 and 13 equals the game's in slot, round, date and sides, and regs 42, 43 and 45 are empty in both. From the
 //     world alone through the day step: the four entrant sets equal the game's, reg 46's pots are in rating order as the game's, and the records fill the same slots.
+//  G. The 5 August 2020 step itself (probe 115, dumps of 1 and 7 August; its own skip message without them): from the game's generator, the six
+//     lists of keys 11 and 13 equal the game's in order (so the order inside every pot) and every record equals the game's, kick-off and
+//     venue included (so the filing draws follow all the lists' draws).
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -37,10 +40,10 @@ static std::vector<uint8_t> slurp(const std::string& p) {
   return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {});
 }
 
-struct Rec { int round; uint32_t date, home, away; };
+struct Rec { int round; uint32_t date, home, away; int hour, minute, venue; bool night; };
 static std::map<uint32_t, Rec> recs_of(const World& w, int reg) {
   std::map<uint32_t, Rec> v;
-  for (const Match& m : w.matches) if (m.reg == reg) v[m.record] = {m.round, m.date, m.home, m.away};
+  for (const Match& m : w.matches) if (m.reg == reg) v[m.record] = {m.round, m.date, m.home, m.away, m.hour, m.minute, m.venue, m.night};
   return v;
 }
 
@@ -131,7 +134,7 @@ int main() {
     World w = G;
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
-    const auto r = build_include_key(w, tab, 13, 2020, rng, {{41, g41}});
+    const auto r = build_include_keys(w, tab, {13}, 2020, rng, {{41, g41}});
     size_t kids = 0, kids_ok = 0, recs_ok = 0, recs_n = 0;
     for (int id : inc13->second) {
       if (!w.reg_words.count(id) || w.reg_words.at(id).type != 1) continue;
@@ -191,12 +194,9 @@ int main() {
     World w = before;
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
-    free_include_key(w, tab, 12);
-    free_include_key(w, tab, 13);
     std::map<int, std::vector<uint32_t>> lists;
     for (int m : {41, 44, 46, 104}) lists[m] = after.reg_teams.at(m);
-    build_include_key(w, tab, 12, 2023, rng, lists);
-    build_include_key(w, tab, 13, 2023, rng, lists);
+    build_include_keys(w, tab, {12, 13}, 2023, rng, lists);
     same_slots(w, true);
 
     w = before;
@@ -219,6 +219,34 @@ int main() {
       std::printf("F: reg 46 pot ratings %d-%d, %d-%d, %d-%d, %d-%d\n", lo[0], hi[0], lo[1], hi[1], lo[2], hi[2], lo[3], hi[3]);
       for (int k = 0; k < 3; ++k) CHECK(lo[k] >= hi[k + 1]);
     }
+  }
+  const std::string p115 = std::string(priv) + "/probe115/out/edit115_t2n2w1s0_2020";
+  const auto a1 = slurp(p115 + "0801.bin"), a7 = slurp(p115 + "0807.bin");
+  if (a1.empty() || a7.empty()) std::printf("G: probe 115 dumps missing: part G skipped\n");
+  else {  // G
+    World w = pes::platform::load_ml_world(a1);
+    const World after = pes::platform::load_ml_world(a7);
+    pes::competition::Xorshift128 rng;
+    rng.s = {0x26984ad6, 0x8d323a83, 0x88c429bd, 0x0f2b3b8f};  // the 1 August dump's generator
+    for (int k = 0; k < 6397; ++k) rng.next();                 // to the draw's start (found by trying every position up to the 7 August state)
+    build_include_keys(w, tab, {11, 13}, 2020, rng);
+    size_t lists_ok = 0, recs_ok = 0, recs_n = 0, kick = 0;
+    std::vector<int> regs = tab.include_regs.at(11);
+    regs.insert(regs.end(), tab.include_regs.at(13).begin(), tab.include_regs.at(13).end());
+    for (int m : {36, 37, 38, 39, 40, 41}) lists_ok += w.reg_teams[m] == after.reg_teams.at(m) && !after.reg_teams.at(m).empty();
+    for (int id : regs) {
+      const auto x = recs_of(w, id), y = recs_of(after, id);
+      CHECK(x.size() == y.size());
+      recs_n += y.size();
+      for (const auto& [slot, g] : y) {
+        const auto it = x.find(slot);
+        recs_ok += it != x.end() && it->second.round == g.round && it->second.date == g.date && it->second.home == g.home && it->second.away == g.away;
+        kick += it != x.end() && it->second.hour == g.hour && it->second.minute == g.minute && it->second.night == g.night && it->second.venue == g.venue;
+      }
+    }
+    std::printf("G: %zu of %zu kick-off times and venues equal (the filing draws)\n", kick, recs_n);
+    std::printf("G: %zu of 6 lists equal in order, %zu of %zu records equal (slot, round, date, sides)\n", lists_ok, recs_ok, recs_n);
+    CHECK(lists_ok == 6 && recs_n > 300 && recs_ok == recs_n && kick == recs_n);
   }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;

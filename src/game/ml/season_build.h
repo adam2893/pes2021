@@ -98,8 +98,10 @@ WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, pes::co
 // 2020 step's result in probe 38 (ml_wc_qual). Key 11 is build_wc_qualifiers.
 // DrawByRegulation sends reg 0x2E (key 12, a 14-team knockout) to Competition_Season_DrawPots: every team of entry key 1, sorted by team rating
 // and dealt from pots of 4. Probe 114 (5 August 2023): the game's list, put back through the slot table, gives pots in rating order.
-WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, pes::competition::Xorshift128& rng,
-                                const std::map<int, std::vector<uint32_t>>& given = {});
+// `keys`: the events due on the same day, in event-table order (11, 12, 13). All their regulations are reset first, then every list is drawn,
+// then the fixtures are filed, whose kick-off draws follow the lists' (exact on probe 115's 5 August 2020 step, ml_wc_qual part G).
+WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<int>& keys, int year, pes::competition::Xorshift128& rng,
+                                 const std::map<int, std::vector<uint32_t>>& given = {});
 // The year of an include key's day-216 season event on a day of `date_year` (Competition_Season_EventDriver compares its low 2 bits); -1 when
 // absent. The driver loads the event table for every step, and the loader adds 1 to key 13's year only while the date is in 2020 or 2021
 // (apply_loader_year_bump), so key 13 fires in 2020, 2023, 2027 ... Probe 114: reg 41 is drawn again on 5 August 2023, dated July 2024.

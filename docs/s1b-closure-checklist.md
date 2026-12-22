@@ -10,8 +10,9 @@ Speed measured without a debugger: just under 6 minutes per game month (probe 11
 
 | Run | Rows | What | VM time |
 |---|---|---|---|
-| V-A | 30, 29 (and 5 at no cost, if it runs to 6 August) | New career (starts on 1 July 2020 with the August-start flag), first window enabled: daily dumps through the first July; then branches from one checkpoint for negotiation Easy / Hard, transfer frequency Low / High and stops Every day / Every 5 days / Never | about 1.5 h (estimate: one month plus seven branches of one to two months; career creation by hand has no measured time) |
-| V-B | 29 | New career, first window Disabled: to the end of that window | about 20 min (estimate) |
+| V-A (probe 115, staged) | 30, 29, 5 | New career, first window enabled: from 1 July 2020 to September at the default settings; then three branches from one checkpoint (transfer frequency lowest with stops Every 5 days; highest with Every day; stops Never). No debugger | about 50 min of simulation (four times two game months), plus creating the career by hand |
+| V-B (probe 115, same sitting) | 29 | New career, first window Disabled, to September. No debugger | about 15 min plus creation |
+| V-D (probe 116, prepared) | 29 | Negotiation difficulty Easy and Hard: the two renewal offers of probe 110 repeated on the 26/6/2022 save, with the debugger | about 20 to 30 min (estimate) |
 | V-C | 13 | January passes of the CPU agents: from the 7/3/2023 save to 31 December (about 55 min), checkpoint save, January with breakpoints | about 1 h plus January under the debugger (no precedent, unknown). **Only if T7 stays in S1b (decision D3)** |
 
 No longer needed on the VM: row 28 (answered by probe 47, see FINDINGS), T7 A8 (its approved criteria run it offline on the Mac), row 27 (answered

@@ -30,13 +30,12 @@
 0x140a923b0	Random_LcgSet_InitWith	probable	no	(obj, x) alternative initial values
 0x140a924e0	Random_LcgSet_Range	probable	no	draw reduced to a range
 0x140a92530	Random_LcgSet_RangeChannel1	probable	no	range draw on channel 1, 65 sites
-0x140a92590	Random_LcgSet_Gaussian	probable	no	Gaussian draw, channel 2
+0x140a92590	Random_LcgSet_Gaussian	probable	no	channel 2; whole number 0..99 around 50 x (1 + third argument), width in the second; Box-Muller, out-of-range values drawn again; read
 0x140a927b0	Random_LcgSet_GaussianByAbility	probable	no	ability 40 to 99 gives spread 5.0 to 0.5
 0x140a92880	Random_LcgSet_Step	probable	no	advances a channel
 0x140a928b0	Random_LcgSet_Checksum	confirmed	no	XOR of the four channel words
 0x140a92c80	Math_TableSine	confirmed	no	angle in degrees times amplitude; 512 entries per quarter turn, sine rounded to 6 decimals, linear interpolation; src/game/math/angle.cpp equal on 2,000 million pairs
 0x1407324b0	Shot_DrawError	probable	no	Gaussian draws from the player's generator, called from 0x140731D80
-0x1408397a0	Pass_PlanWithError	guess	no	pass planning with Gaussian draws; body read in part
 0x1404341d0	SituationLoader_Load	probable	no	match::situation::Loader
 0x1404343c0	SituationLoader_ReadPositions	confirmed	no	22 entries of used flag, player number, x, z
 0x14041a710	Match_LoadSetPiecePositions	probable	no	chooses positionCK or positionPK by match information +5460
@@ -94,7 +93,7 @@
 0x1406ec700	AnimePlayer_GetKickFoot	probable	no	byte +6586 of the part at +2744; compared with ability 52, 0 = preferred foot of the captured player
 0x1406eb670	AnimePlayer_SeedRandom	confirmed	no	seeds the generator at +13008 from the clock and the player number; 22 captured generators step back to such seeds
 0x1406ebf30	AnimePlayer_RandomChance	probable	no	true with the given percentage, drawn from the generator at +13008
-0x140721800	AnimePlayer_PlanKick	probable	no	the draws of the kick error in the first two frames after the button
+0x140721800	AnimePlayer_PlanKickSpin	probable	no	plans the spin of a kick: curl ability +33, foot, weak foot accuracy, six draws; not the error
 0x141af34b0	AnimeObject_CountClips	probable	no	counts clips with a weight in the present and the previous half of both layers
 0x141af2c20	AnimeObject_FindClip	probable	no	index to layer, half and slot
 0x141af3330	AnimeObject_GetClipSpeed	confirmed	no	48-byte record +20; time step of the clip = frame time x this value
@@ -136,3 +135,13 @@
 0x140871b50	Quaternion_Normalise	confirmed	no	divides by the length; no rotation when all are 0; equals the port in the recorded ball frames
 0x14086d570	Ball_Draw	probable	no	draw step of the ball: normalises the rotation at +224 and passes place and rotation to the scene object (+696)
 0x142160a60	OnlineSync_SumWholeNumbers	probable	no	whole-number part of the online checksum: ball, energy, statistics
+0x1408397a0	Kick_ApplyError	confirmed	no	spoils direction, height angle and speed of the launch at the contact; effect equal in 210 of 210 values (oracle)
+0x14083cc30	Kick_GetErrorSize	confirmed	no	limit, side chance and bell width for direction, height and speed, and the kind of contact; limits and widths equal in 576 of 576 values (oracle); contact kinds read in outline
+0x1408413c0	Kick_MixFactors	confirmed	no	four factors sorted from the largest, r = (r x next + next) / 2; equal in 576 of 576 calls (oracle)
+0x1408414a0	Kick_AdjustErrorByAction	probable	no	changes limits and side chances by action number; read
+0x140720ae0	Kick_ContactBall	probable	no	launch after the contact with a moving ball; called by Kick_ApplyError; read in outline
+0x1408183c0	Shot_Solve	probable	no	aim point, spin and speed to a launch; flies the ball up to 250 steps and compensates the curve
+0x14071ecf0	AnimePlayer_GetKickTopSpeed	probable	no	lowest and highest speed of a kick in km/h; kicking power +42, foot, turn; draws
+0x14080efc0	Shot_GetLaunchVelocity	probable	no	launch velocity of a shot, called by Shot_Solve
+0x14071cde0	AnimePlayer_GetKickHeightWindow	probable	no	limits of the height angle by distance and effective ability
+0x140723320	AnimePlayer_GetKickPressure	probable	no	0..1 from the three nearest opponents and the effective ability

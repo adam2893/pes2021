@@ -7,9 +7,10 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
   match in every compared byte (507 frames, ball at rest). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
   with a recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
-- **F5, oracle half, has a tool:** `src/tools/me/kick_experiment.py` reads a small text file (kick, player, direction, power, abilities, seeds of the kick error)
+- **F5, oracle half, done:** `src/tools/me/kick_experiment.py` reads a small text file (kick, player, direction, power, abilities, seeds of the kick error)
   and writes one line per kick, all from the original code. It covers kicks of the player on the ball only. Results so far: which generator makes the kick error,
-  how ability and weak foot become one number (checked against the original), spread of shots (`findings.md`, "the action object and how good a kick is").
+  how ability and weak foot become one number, how that number becomes the size of the error of a shot or pass (96 runs of four kicks, no difference; the ability
+  narrows a bell curve, the limit stays), spread of shots (`findings.md`, "the action object and how good a kick is"). Not checked: poor contacts, headers, volleys, set pieces.
 - **F3 done: one report.** Real game, original offline and port write runs in one format; `src/tools/me/match_report.py` names the first frame, object and field that differ. Ten of ten
   deliberate faults found. The ported ball equals the original offline in a shot that was never played (181 frames).
 - **F1 done: exact Windows mathematics** (`f1-math-criteria.md`), including the float mode of the match threads.
@@ -21,16 +22,16 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. What costs and refills energy is read and checked (`findings.md`, "energy of the players"). Open: conditions of the
   other movement states, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
+- **Tests:** full ctest on b0a0087 (2026-12-23): 168 of 168 passed. Later commits so far change documents only. `gates.sh` has not run on this branch.
 - No change to `src/engine/`, `db/seeds/`, FINDINGS.md or master.
 
 ## Next
 
-1. **F5, oracle half:** how the kick ability becomes the size of the error (planner 0x140721800, 0x14071ECF0). Reading, then a check with `kick_experiment.py`.
-2. A full ctest on the current branch, when the S1b session (T7) reports its gate chain as finished. Only then is the state after F3 verified as a whole.
-3. A later VM session: match C, practice, input replayer (R4). Needs a controller and a smoother game. The corrected recorder must be copied to the VM first.
-4. F4, game half, and F5, VM half: need the separate game copy (user decision). The clock-seeded generators to write at match start are known (`findings.md`, "Matches A and B from the first frame").
-5. Left for M3, reading only: which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions of the other movement states, contacts, one goalkeeper.
-6. Before integration: `gates.sh` on the final unchanged branch, then ask the user. Not requested yet.
+1. Offline reading that helps M2 and M3 (item 4 below), or the poor contacts of a kick (kinds 0 to 2 of 0x14083CC30).
+2. A later VM session: match C, practice, input replayer (R4). Needs a controller and a smoother game. The corrected recorder must be copied to the VM first.
+3. F4, game half, and F5, VM half: need the separate game copy (user decision). The clock-seeded generators to write at match start are known (`findings.md`, "Matches A and B from the first frame").
+4. Left for M3, reading only: which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions of the other movement states, contacts, one goalkeeper.
+5. Before integration: `gates.sh` on the final unchanged branch, then ask the user. Not requested yet.
 
 ## Open questions
 

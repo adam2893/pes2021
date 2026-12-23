@@ -77,7 +77,8 @@ seeds and no input stay equal for a full half, or the first difference is explai
 An experiment is a small text file: situation, change, seeds, number of runs, what to measure. It runs in one of two places:
 
 - **In the oracle** (from F2): thousands of runs of one function with one input changed. Example: shot error against shooting ability. Whole frames work too, with
-  buttons pressed by a script (2026-12-23): about 30 seconds for one kick.
+  buttons pressed by a script (2026-12-23): about 30 seconds for one kick, 3 seconds when only the contact frame is repeated. The example is answered:
+  how an ability becomes the size of a kick's error is read and checked (`findings.md`, 2026-12-23). **This half is done.**
 - **In the game on the VM:** the input replayer drives the menus, the computer plays both teams, the recorder records, and a script restores the
   VM and fetches the files. Fixed scenarios use edited position files and the forced kick, only in a separate copy of the game.
 
@@ -95,7 +96,7 @@ original functions run in the oracle on a match image give the recorded position
 **Stop rule:** reading only until the image exists. No port before M3.
 **Needs the user:** no, apart from VM session 1.
 
-Order: F1, F2 and F3 are done, and A1 for running without the ball. Next: F5's oracle half (from the kick ability to the size of the error). F4's game half and F5's VM half need the
+Order: F1, F2 and F3 are done, and A1 for running without the ball. F5's oracle half is done too. F4's game half and F5's VM half need the
 separate game copy.
 
 ## Subsystem milestones after the foundation

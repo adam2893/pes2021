@@ -247,7 +247,7 @@ kick, from the player's own generator:
 | What | Function | Called from |
 |---|---|---|
 | shot error | 0x1407324B0 | 0x140731D80 |
-| pass planning | 0x1408397A0 | 0x140717C50 |
+| error of every kick (first taken for pass planning) | 0x1408397A0 | 0x140717C50 |
 | two others, purpose not read | 0x140955050, 0x1405AE0E0 | |
 | spread by ability: ability 40 to 99 gives a spread of 5.0 down to 0.5 | 0x140A927B0, used by 0x14092ED30 | player decision 0x140928FC0 |
 
@@ -644,7 +644,9 @@ Shot at 50 % power, same state, one generator changed per run:
 | match generator | none |
 | **action object's generator (+13008)** | direction, height, spin, a little speed |
 
-The draws happen in the first two frames after the button (11 and 12 draws), 17 frames before the contact: in the kick planner 0x140721800 and in 0x14071ECF0.
+Draws happen in the first two frames after the button (11 and 12 draws) and again at the contact, 17 frames later. The early ones and part of the later ones belong to the
+plan of the kick: 0x140721800 plans the spin and 0x14071ECF0 the top speed. **The error itself is drawn only at the contact**, in 0x1408397A0 ("How an ability
+becomes the size of the error" below; an earlier version of this note put it into the plan).
 
 ### The effective ability (confirmed: read, and equal to the original in the oracle)
 
@@ -695,9 +697,56 @@ Spread is the standard deviation.
 - With 12 seeds the ratio of two spreads is loose: resampled, 65 against 99 gives 1.4 to 3.3 in direction and 2.2 to 3.5 in height (95 %). **40 and 65 cannot be told apart**, which
   agrees with the flat start of the curve.
 - For one seed, the shots of all four abilities mostly lie on one side of the mean and come closer to it as finishing rises. Three seeds are exceptions (6, 7 and 8:
-  40 is closer than 65, or 99 farther than 80). So the error is not one draw times one factor. The code agrees: some terms are drawn with a chance in percent (0x140721800).
+  40 is closer than 65, or 99 farther than 80). The reason is in the next section: the ability changes the width of a bell curve that is cut off at its limit and drawn again, so another
+  width can lead to another draw.
 - **Limits.** One position, about 72 m from the goal: flown on with the ported ball, none of the 25 shots tried reaches the goal line. So these numbers describe the launch,
   not goals. A position near the goal needs another image, or players moved in this one. The other players were the same in all runs.
+
+### How an ability becomes the size of the error (confirmed: read, and equal to the original in the oracle)
+
+At the contact the game first computes the perfect launch, then spoils it. 0x14083CC30 decides how much can go wrong, 0x1408397A0 draws and applies it. Direction,
+height angle and speed each get three numbers:
+
+| | Limit | Width of the bell curve | Chance of the positive side (this shot) |
+|---|---|---|---|
+| Direction | (1 - Q) x 22.5 degrees | 0.75 + 4.25 x (1 - W) x (1 - W) | 50 % |
+| Height angle | (1 - Q) x 22.5 degrees | same rule | 75 % (too high) |
+| Speed | (1 - Q) x 30 %; for shots with contact group 1 or 2 only a quarter of it | same rule | 0 % (always too slow) |
+
+- Q and W are between 0 and 1. Each is mixed from four factors (0x1408413C0: sorted from the largest, then again and again `r = (r x next + next) / 2`), so the worst factor
+  counts most. Three of the factors describe the situation: position of the ball and body, speed, opponents close by.
+- **The ability enters W as `0.25 + 0.75 x e`,** with e the effective ability of the section above. In Q it only has small effects through the situation.
+- The error is `|N - 50| / 50 x limit`. N is a number from 0 to 99 from a bell curve around 50 (0x140A92590, Box-Muller with a table for the logarithm); numbers outside are drawn again.
+- A second roll can move the error towards its full limit: `error x (1 - s) + limit x s`. Seen in passes, not in the two shots.
+- A third outcome is a poor contact (kinds 0 to 2 of 0x14083CC30). Its chance falls with the effective ability. It occurred in 26 of 48 passes and in none of the 48 shots.
+  Its chances are read only in outline, its effect is not checked.
+- The result goes through the game's rough arctangent and sine table, then through 0x140720AE0, which adds the way the ball was already moving. In the test shot that step leaves about 81 % of the error in direction.
+
+**So a good finisher does not have a smaller worst case, but far fewer bad shots.** The test shot at 50 % power:
+
+| Finishing | Limit of direction | Width | Spread of direction by this rule | after 0x140720AE0 (x 0.81) | measured above, 12 shots |
+|---|---|---|---|---|---|
+| 40 | 5.3 degrees | 3.50 | 2.9 | 2.3 | 2.0 |
+| 65 | 5.2 | 2.68 | 2.7 | 2.2 | 2.2 |
+| 80 | 4.9 | 1.63 | 2.1 | 1.7 | 1.6 |
+| 99 | 4.7 | 0.93 | 1.2 | 1.0 | 1.0 |
+
+Full power doubles the limits (9.9 degrees at 65, 9.8 at 99): there the factor of the situation falls from 0.85 to 0.61.
+
+**Check** (`session1/experiments/x_error_rule.py`, output `error_rule.txt`): the contact frame of four kicks (shots at 50 % and 100 % power, short pass, long pass), four values of the
+ability and six states of the generator each, 96 runs. The rule computed outside the original agrees in all of them: effective ability 96 of 96, mixed factors 576 of 576 and limits and
+widths 576 of 576 in every bit; effect on the launch 210 of 210 within 0.0001 degrees and 0.00001 of the speed. The other 26 runs were poor contacts.
+
+**Limits.** One player and one position; whether other feet and body parts follow the same rule was not tried. How the situation factors are computed is read in outline only: they are long tables by body part,
+direction and speed. The predicted spreads come from a simulation of the rule with an exact logarithm, not from the original function. Headers, volleys and
+set pieces were not tried. Nothing is ported.
+
+### How a shot is aimed (probable: read, partly followed)
+
+0x1406E4874 picks the function by kind of action; a normal shot goes to 0x1408183C0. It takes the aim point (action object +11220), the spin from 0x140721800 and the speed from 0x14080EFC0,
+flies the ball forward for up to 250 steps and turns the launch back by the angle that the spin would bend it. So the curve is compensated before the error is added. Forcing single
+draws showed it: another choice of spin turned the launch by 5 degrees with nothing else changed (`draw_force.txt`). Limits on the height come from 0x14071CDE0, and the pressure of the three nearest opponents
+from 0x140723320.
 
 ## 2026-12-23: energy of the players
 

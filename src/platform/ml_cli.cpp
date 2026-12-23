@@ -43,11 +43,11 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   // The game's second generator (owner objective 39), seeded from the clock at boot in the game; fixed here like rng so runs repeat.
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
   opt.alt_random = &alt;
-  // PES_ML_AGENTS=1: the CPU agents' transfers (MlOptions::agent_transfers) and one "moves" line per step: the club changes of the step by kind
-  // (free signing, loan, permanent, released), from the club rosters before and after.
+  // PES_ML_AGENTS=1 (research): the CPU agents' transfers (MlOptions::agent_transfers) and one "moves" line per step: the club changes of the step by
+  // kind (free signing, loan, permanent, released), from the club rosters before and after. 0: the behaviour model. Unset: the career's default, no lines.
   const char* agents_env = std::getenv("PES_ML_AGENTS");
   const bool moves = agents_env && agents_env[0] == '1';
-  opt.agent_transfers = moves;
+  if (agents_env && *agents_env) opt.agent_transfers = moves;
   auto club_of = [](const pes::ml::World& x) {
     std::vector<int32_t> c(x.players.size(), -1);
     for (size_t k = 0; k < x.teams.size(); ++k)

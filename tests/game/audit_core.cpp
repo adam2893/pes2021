@@ -1026,7 +1026,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   // The game's second generator (owner objective 39): the game seeds it from the clock at boot; the audit fixes the seed so runs repeat.
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
   opt.alt_random = &alt;
-  opt.agent_transfers = std::getenv("PES_AUDIT_AGENTS") != nullptr;  // T7d: the CPU agents' chain instead of the transfer model
+  // PES_AUDIT_AGENTS (T7d): the CPU agents' chain instead of the transfer model; 0 = the model, also with PES_AUDIT_DEFAULTS.
+  if (const char* ag = std::getenv("PES_AUDIT_AGENTS")) opt.agent_transfers = std::string(ag) != "0";
   if (opt.agent_transfers) mput("run.agents", "1");
   if (!defaults) opt.scout_day = w.scout.has_value();  // PES_AUDIT_SCOUT
   // A7 stage 2b (proposed baseline, approval pending): the user club's renewal requests and their automatic acceptance are on in the

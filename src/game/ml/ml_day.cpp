@@ -1269,6 +1269,7 @@ int detail::rating_of(const World& w, uint32_t idx, const MlTables& t) {
 
 MlOptions career_options(const World& w) {
   MlOptions o;
+  o.agent_transfers = true;
   const bool user = w.user_team() != nullptr;
   o.scout_day = user && w.scout.has_value();
   o.player_event_step = user;

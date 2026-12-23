@@ -608,6 +608,9 @@ set_tests_properties(audit_five_seasons PROPERTIES SKIP_RETURN_CODE 77 LABELS au
 # The same audit with the dump's user club kept as the user club (nobody drives it), through the first season switch: an aborted or stalled run (exit 3) or a broken structural invariant (exit 4) fails it.
 add_test(NAME audit_idle_one_season COMMAND ml_audit_test)
 set_tests_properties(audit_idle_one_season PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000 ENVIRONMENT "PES_AUDIT_USER=idle;PES_AUDIT_SEASONS=1")
+# A new career with the options a running career uses (ml::career_options: the original transfer search, scouting, player events, incoming offers), through the first season switch.
+add_test(NAME audit_career_defaults_one_season COMMAND ml_audit_test)
+set_tests_properties(audit_career_defaults_one_season PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000 ENVIRONMENT "PES_AUDIT_FRESH=1;PES_AUDIT_USER=integrated;PES_AUDIT_DEFAULTS=1;PES_AUDIT_SEASONS=1")
 # Preseason deal records on a non-2021 season (loans, contracts, free signings; skips without PES_DATA / PES_PRIVATE).
 add_executable(squad_add_capture_test tests/game/squad_add_capture_test.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp)
 target_include_directories(squad_add_capture_test PRIVATE src/platform)

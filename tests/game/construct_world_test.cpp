@@ -315,11 +315,11 @@ int main() {
     // The options a running career uses (user decision 2026-12-23): a new career has the scouts' block, a memory dump has not; without a user
     // club nothing of the user's runs.
     const ml::MlOptions on = ml::career_options(platform::construct_world(v, exe, 101, kSeed52, ml::World{}, {136021, 2, true}).world);
-    CHECK(on.scout_day && on.player_event_step && on.player_event_offers && on.user_renewals && !on.agent_transfers);
+    CHECK(on.scout_day && on.player_event_step && on.player_event_offers && on.user_renewals && on.agent_transfers);
     ml::World other = ref;
     CHECK(other.user_team() && !other.scout);
     const ml::MlOptions dump = ml::career_options(other);
-    CHECK(!dump.scout_day && dump.player_event_step && dump.player_event_offers && !dump.agent_transfers);
+    CHECK(!dump.scout_day && dump.player_event_step && dump.player_event_offers && dump.agent_transfers);
     for (ml::Team& x : other.teams) x.user = false;
     const ml::MlOptions none = ml::career_options(other);
     CHECK(!none.scout_day && !none.player_event_step && !none.player_event_offers);

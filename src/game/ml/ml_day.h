@@ -648,7 +648,7 @@ struct MlOptions {
   // (the generator), queued on World::agents.deal_queue and flushed at DailyClubPass's place (ml/agent_queue.h). On in career_options.
   bool player_event_offers = false;
   // T7d: the CPU agents' transfer chain (scout::run_agents_day: club pass, layer passes, flush) on every transfer-window day in the place
-  // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6).
+  // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6). On in career_options.
   bool agent_transfers = false;
   // B7a step 6: the owner-objective cycle (objectives_cycle.h) in the day step, and the switch keeps the records (Event19 on 30 June
   // resets the finished ones) instead of clearing every state. On since baseline C8 (user approval 2026-12-01); off: the C7 behaviour
@@ -666,10 +666,10 @@ struct MlOptions {
   bool user_renewals = true;
 };
 
-// The options a running career uses (user decision 2026-12-23): with a user club, the daily player events, the CPU clubs' offers for its
-// players and the scouts are on; the scouts only when the World holds their block (a new career or a save; a memory dump has none and keeps
-// the placeholder draw). The CPU clubs' original transfer search (agent_transfers) stays off, so the transfer frequency setting has no
-// effect. MlOptions{} stays the bare set that the replay tests and the reference audits choose from.
+// The options a running career uses (user decision 2026-12-23): the CPU clubs' original transfer search (agent_transfers, T7); with a user club,
+// the daily player events, the CPU clubs' offers for its players and the scouts, the scouts only when the World holds their block (a new career
+// or a save; a memory dump has none and keeps the placeholder draw). MlOptions{} stays the bare set that the replay tests and the reference
+// audits choose from.
 MlOptions career_options(const World& w);
 
 struct BlockReport {

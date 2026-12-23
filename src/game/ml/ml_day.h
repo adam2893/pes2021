@@ -290,7 +290,8 @@ struct World {
     struct Entry { int reg = -1; int32_t stage = 0, prize = 0, bonus = 0, gate = 0; bool done = false; };
     std::vector<Entry> entries;
     // Sum of the two sides' attendances of the user's home matches (the live match object, not in the dump); 0 = gate
-    // receipts not modelled. probe 40 / 43 / 38: 53042 gives 318, 1273, 1591 and 3182 exactly (Liverpool).
+    // receipts not modelled. probe 40 / 43 / 38: 35361 gives 318, 1273, 1591 and 3182 exactly (Liverpool; 35350 to
+    // 35361 fit).
     int32_t attendance = 0;
     // Season figures (+0x16ECC20 and +0x16ECC24, reset on the 1 July step by an inline block of Finance_AccrueStepIncome 0x14133D5A0), the
     // user club's position in the club-ranking table (entry +4; -1 = no entry) and the date word at +0x16F0724.

@@ -134,22 +134,24 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     if (rw_it == w.reg_words.end()) continue;
     const auto& rw = rw_it->second;
     entry_for(f, m.reg);  // the record the game opens for the match's regulation
-    // FUN_141547350(reg, 1): a child regulation is never league-type; otherwise FUN_1414CF750 (taken as regulation type 1).
-    const bool league = rw.w76 == -1 && rw.type == 1;
+    // Competition_Reg_IsPlainLeague (0x141547350) with its flag set: a league-type regulation (by its period) that is no child of another.
+    const bool league = rw.w76 == -1 && is_league_type(int(rw.w308 >> 23 & 0x3F));
     const bool home = m.home == u->handle;
     const uint32_t opp = home ? m.away : m.home;
     pes::competition::VenueReg vr;  // Competition_Match_VenueNeeded: a neutral-venue match earns no gate
     vr.found = true; vr.type = rw.type; vr.kind = rw.kind; vr.parent = rw.w76;
     if (home && f.attendance > 0 && !pes::competition::venue_needed(vr, m.round, m.rules.leg)) {
-      const int32_t gate = gate_base(f.attendance, league, rw.kind);
+      const int32_t gate = gate_base(f.attendance, league, rw.w304, rw.kind);
       const int outcome = [&] {
         const int c = result_code(m);
         return c == 3 ? 2 : (c == 1) == home ? 0 : 1;
       }();
       const auto ur = w.club_rank_byte.find(u->handle), orr = w.club_rank_byte.find(opp);
       const bool both = ur != w.club_rank_byte.end() && orr != w.club_rank_byte.end();
-      const bool derby = pes::competition::rival_eligible(t.rivals, u->handle, opp);
-      const int32_t share = gate_receipt(gate, outcome, both, both ? ur->second : 0, both ? orr->second : 0, derby);
+      // Team_GetRelation leaves the kind at 0 without a Derby.bin record, so only a record of kind 2 or more takes the raise away.
+      const auto relation = pes::competition::get_relation(t.derbies, m.home, m.away);
+      const bool raised = !relation || relation->kind <= 1;
+      const int32_t share = gate_receipt(gate, outcome, both, both ? ur->second : 0, both ? orr->second : 0, raised);
       if (share > 0) add_item(0, share);
     }
     // Finance_MatchBonusAmount (0x141567540): no bonus in league-type regulations; the table row {resolved reg, stage} gives

@@ -107,16 +107,16 @@ int32_t prize_for_stage(const std::vector<int>& list, int reg_type, uint32_t w30
   return idx < list.size() ? int32_t(list[idx]) : 0;
 }
 
-int32_t gate_base(int attendance_sum, bool league_type, int kind) {
+int32_t gate_base(int attendance_sum, bool league_type, uint32_t w304, int kind) {
   int mult = 1;
-  if (league_type) mult = 2;
+  if (league_type) mult = (w304 >> 30) < 2 ? 2 : 1;
   else if (kind == 1 || kind == 6 || kind == 7 || kind == 0x5B) mult = 2;
   else if (kind == 2 || kind == 4 || kind == 8) mult = 5;
   else if (kind == 3 || kind == 5 || kind == 0x30) mult = 4;
   return int32_t(float(uint32_t(mult * attendance_sum)) * 0.12f);
 }
 
-int32_t gate_receipt(int32_t gate, int outcome, bool both_ranked, int user_rank, int opp_rank, bool derby) {
+int32_t gate_receipt(int32_t gate, int outcome, bool both_ranked, int user_rank, int opp_rank, bool raised) {
   if (gate == 0) return 0;
   float f = 0.05f;
   if (outcome == 0) {
@@ -124,7 +124,7 @@ int32_t gate_receipt(int32_t gate, int outcome, bool both_ranked, int user_rank,
   } else if (outcome == 2 && both_ranked && user_rank < opp_rank) {
     f = 0.1f;
   }
-  return round_away(float(gate) * f * (derby ? 1.5f : 1.0f));
+  return round_away(float(gate) * f * (raised ? 1.5f : 1.0f));
 }
 
 uint32_t fan_counter(bool has_rank, int rank_byte, std::vector<uint32_t> f13c) {
